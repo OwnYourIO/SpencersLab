@@ -82,7 +82,15 @@ its own measurement date; the node baseline is the two-state record below).
     be pre-computed (arms register individually only once a module loads; deletions offset
     migrations), the AC states the SET transition and the dev records the measured end-state
     in review notes as the next tip's baseline. **Making a count green by deleting, skipping,
-    or `todo`-ing a suite or arm is a FAILED chunk, not a passed one.**
+    or `todo`-ing a suite or arm is a FAILED chunk, not a passed one.** **ATTRIBUTION RULE
+    (W1, added 2026-11-24 after the tsc ledger misattributed 16 test-code defects to
+    implementation chunks — the same rule governs BOTH ledgers, node and tsc): a designed red
+    must be attributed to the chunk that can ACTUALLY clear it. A red in TEST CODE belongs to
+    the test author (routed repair), never to the chunk whose subject the test names — an
+    implementation chunk inherits a test-code red it cannot fix (dev is tests-read-only), and
+    a file-level red that merely swaps error class when the implementation lands
+    (`ERR_MODULE_NOT_FOUND` → `SyntaxError`/`TypeError` from a test defect) never turns green
+    and must not be counted as that chunk's progress.**
 - **Test surfaces are PRE-WRITTEN (the Test Writing stage has run):** every chunk's tests
   already exist at the tip — the nine `card-runner-*.test.ts` files, the
   `tests/{card-reconcile,cf140-ad73,cf140-drift,cf140-forge,cf140-handoff,cf140-intake,
@@ -114,12 +122,39 @@ its own measurement date; the node baseline is the two-state record below).
 - container (C11 only): `docker build => no-daemon, CI-deferred` recorded honestly in
   `commands_run`; with `Deployment` unchecked the Forgejo `containers-build.yaml` proof defers
   to the owner's push/PR — the chunk says so, it never claims a build it cannot run.
-- typecheck (O1 = ADOPT, ruled 2026-11-23; active from C20 on — C20 runs before C03, so every
-  TS chunk develops under it): `npx --yes --package=typescript@<pin> --package=@types/node@<pin>
-  -- tsc --noEmit -p tsconfig.opencode.json` — the `<pin>` literals freeze when C20's R-11
-  probe records them (coord flips this line then); NEVER bare `npx tsc` (the deprecated 2.0.4
-  stub-package trap). If the probe forces the package.json fallback shape, this line re-states
-  it from C20's record. Plan-Commands-only — CI addition is a deferred ask.
+- typecheck (O1 = ADOPT, ruled 2026-11-23; active from C20 on — C20 ran before C03, so every
+  TS chunk develops under it). **FULL RUN LINE (W6: the precondition leg is part of the
+  command contract — on a fresh tree WITHOUT `node_modules` the pinned command alone yields
+  `TS2688 Cannot find type definition file for 'node'`, which is NOT a code defect):**
+  `npm ci` (from the committed lockfile; exit 0, 4 pkgs) THEN
+  `npx --yes --package=typescript@7.0.2 --package=@types/node@26.6.6 -- tsc --noEmit -p
+  tsconfig.opencode.json` — pins FROZEN by C20's R-11 probe (dev-measured 2026-11-24):
+  `typescript@7.0.2` is the `latest` dist-tag and the native compiler port (full check
+  measured at 0.94 s); `@types/node@26.6.6` aligns to the ts7.0 tag and the host's Node v26
+  family. The 5.x fallback existed but was NOT triggered — the fixed-shape error sets are
+  byte-identical between 7.0.2 and 5.9.3 (diff-verified). NEVER bare `npx tsc` (the
+  deprecated 2.0.4 stub-package trap — `--package=typescript@` is spelled explicitly wherever
+  this command appears). The npm surface landed in the OWNER-RULED SCOPED shape (ESM-scope
+  ruling 2026-11-24T17:26:09Z, W8 correction — the earlier "singular root `package.json`
+  carrying `type: module`" prose is superseded): root `package.json` = devDependencies-only
+  with the exact frozen pins and NO `type` field (a root `type` would reclassify every `.js`
+  in the repo and break the SHA-pinned vendored `render-graphs.js` CommonJS CLI), +
+  `package-lock.json`, + TWO scoped `{"type": "module"}` files at `.opencode/plugin/package.json`
+  and `tests/opencode/package.json`, + the `.gitignore` `node_modules/` line.
+  **Gate expectation is PER-TIP (C20 AC1's ledger, the same cascade shape as the node suite),
+  with the W1-corrected composition:** zero errors on the pre-existing surfaces + no new
+  errors per chunk; the measured 25-error residual at the C20 tip splits **9 import-class**
+  (TS2307, one per `card-runner-*.test.ts` file — DESIGNED RED owned by
+  C03/C04/C08/C12/C13/C14/C15×3, clearing as each lands its implementation) **+ 16
+  test-code defects** (2×TS2305 + 7×TS7006 + 2×TS2556 + 3×TS2554 + 1×TS2339 + 1×TS2353 —
+  TEST-AUTHOR-owned, repair routed NOW, NOT attributable to any implementation chunk; two are
+  latent RUNTIME breakers: `readFileSync` imported from `node:crypto` in
+  card-runner-commands:57 + card-runner-compaction:98, and `supersession(o)` called with zero
+  required args at card-runner-registry:531/546/552 — the 16 MUST land before C14/C15 launch
+  or those chunks' owned node files cannot green). Clean gate exit 0 is reached only as
+  C03→C15 each implement their subject AND the 16 test-code repairs have landed; no chunk
+  greens a designed red by weakening the gate. Plan-Commands-only — CI addition remains a
+  deferred ask.
 - **Measured baseline red ledger (2026-11-23T21:2xZ, clean HEAD — MEASURED, never inferred):**
   (1) `rulesync generate --check` RED — AGENTS.md stale (C01 repairs). The clobber is not
   theoretical: it fired TWICE during this planning session (once from the planning session's
@@ -280,10 +315,15 @@ Eight landed as recommended; the two overrides (Q-A, dev/test lane) are the load
    `node_modules/` line, `.rulesync/skills/typescript-strict/` (vendored, MIT, SHA-pinned +
    `VENDORED.md`, the comment-slop/aislop pattern) and `.rulesync/skills/plugin-lanes-ts/`
    (repo-local) + generated mirrors; a root `package.json` ONLY if the R-11 probe proves the
-   npx-flag shape cannot resolve `@types/node` (probe-forced fallback, recorded). Command shape
-   stays `npx --yes --package=typescript@<pin> -- tsc --noEmit -p tsconfig.opencode.json` —
-   never bare `npx tsc` (the 2.0.4 stub trap); R-11's 10-second bare-tsc probe runs before the
-   pin freezes (C20 records the literal; coord flips this Commands line's `<pin>` placeholder).
+   npx-flag shape cannot resolve `@types/node` (probe-forced fallback, recorded — IT WAS
+   FORCED, and the landed shape follows the owner's ESM-scope ruling 2026-11-24T17:26:09Z:
+   root = devDependencies-only + exact pins + NO `type` field; the `"type": "module"`
+   declaration is SCOPED to `.opencode/plugin/package.json` + `tests/opencode/package.json`).
+   Command shape frozen 2026-11-24: `npx --yes --package=typescript@7.0.2 --package=@types/node@26.6.6 --
+   tsc --noEmit -p tsconfig.opencode.json` —
+   never bare `npx tsc` (the 2.0.4 stub trap); R-11's 10-second bare-tsc probe ran before the
+   pin freeze (the Commands line above now carries the frozen literals — the scheduled flip
+   executed by the plan author with the C20 vocabulary correction).
    tsc stays plan-Commands-only — CI addition remains a deferred ask.
 2. **O2 = ABSORB** — card-runner owns question detection via the durable Form read;
    `question-notify` stays owner-disabled and BYTE-UNTOUCHED (verified compatible: T15 reads
