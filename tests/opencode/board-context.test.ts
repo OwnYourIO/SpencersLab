@@ -116,12 +116,12 @@ import * as plugin from "../../.opencode/plugin/board-context/index.ts";
 // The single formatter the hook's collectedAt now rides (cf-96 C09 T2) — the
 // test imports it directly to prove both geometries flow through it.
 // Home law: this import mirrors the live source's import at the chunk tip it
-// runs — pipeline-locks owns and exports the formatter from HEAD through C14
-// (card-runner does not exist until C03; the plugin is deleted at C15).
-// Named successor (cf-140 C03): C03 re-homes the formatter to card-runner and
-// re-points the source import; this import moves with it in C03's own test
-// pass, so C15's deletion needs no further change here.
-import { localIso } from "../../.opencode/plugin/pipeline-locks/index.ts";
+// runs — cf-140 C03 re-homed the formatter to card-runner and re-pointed
+// board-context's source import, so this import moved with it in C03's own
+// test pass. Designed transition red: file-level ERR_MODULE_NOT_FOUND until
+// C03 dev lands the move; C15's plugin deletion then needs no further
+// change here (the home is permanent).
+import { localIso } from "../../.opencode/plugin/card-runner/index.ts";
 
 const mod = plugin as Record<string, any>;
 

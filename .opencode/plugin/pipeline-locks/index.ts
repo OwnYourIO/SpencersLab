@@ -64,6 +64,16 @@
 import { randomUUID } from "node:crypto";
 import fsp from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+// The single displayed-stamp formatter (cf-96 OQ4) re-homed to card-runner
+// by cf-140 C03: this file imports the leaf and re-exports it for its
+// importers while it lives (C15's deletion then needs no re-point — the
+// home is permanent). The cross-plugin import is deliberate: discovery
+// loads the files it scans (opencode.ai/docs/plugins, "From local files"),
+// so importing a leaf function registers nothing a second time. This edge
+// is the one exception to the "duplicated, never imported" precedent the
+// header states for shared MCP mechanics.
+import { localIso } from "../card-runner/index.ts";
+export { localIso };
 
 // Single sources for C07's parity greps — each of these literals must occur
 // exactly once in this file (core suite K1, A15's python parity reader).
@@ -220,51 +230,6 @@ const defaultTimers = {
   setTimeout: (fn: any, ms: number) => setTimeout(fn, ms),
   clearTimeout: (handle: any) => clearTimeout(handle),
 };
-
-// The one formatter behind every displayed ISO stamp this pipeline writes: the
-// lock, audit, timeouts and reap-meta sites below, plus board-context's
-// collection stamp, which imports it. Stamp shape is a contract, so exactly
-// one implementation moves when the rule does (cf-96 OQ4; C09 note: two
-// implementations WILL drift), and it is exported rather than local for that
-// importer. The cross-plugin import is deliberate — the one exception to this
-// file's "duplicated, never imported" precedent above, which covers transport
-// mechanics: plugin discovery loads the FILES it scans (opencode.ai/docs/plugins,
-// "From local files"; board-context.test.ts's header records the same), so
-// importing a leaf function registers nothing a second time.
-export function localIso(ms?: number): string {
-  // Workspace-local ISO-8601 with an explicit offset while `$TZ` names a zone
-  // this runtime resolves; the UTC `Z` spelling of the SAME instant otherwise.
-  // Unset, blank, and an unresolvable zone all land on that fallback, so a bad
-  // `$TZ` costs a shape and never a write. Milliseconds ride through so
-  // `Date.parse(localIso(x)) === x` holds and either spelling parses back to
-  // the instant it was stamped from.
-  const date = new Date(typeof ms === "number" && Number.isFinite(ms) ? ms : Date.now());
-  const zone = typeof process.env.TZ === "string" ? process.env.TZ.trim() : "";
-  if (!zone) return date.toISOString();
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: zone,
-      timeZoneName: "longOffset",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(date);
-    const field = (type: string): string => parts.find((part) => part.type === type)?.value ?? "";
-    // longOffset answers "GMT-07:00"; an empty remainder or a zero offset is
-    // UTC, and `Z` is that offset's own ISO-8601 designator — one spelling per
-    // instant, so a TZ=UTC workspace and the fallback never look like two
-    // different eras of the same contract.
-    let offset = field("timeZoneName").replace(/^GMT/, "");
-    if (offset === "" || offset === "+00:00" || offset === "-00:00") offset = "Z";
-    return `${field("year")}-${field("month")}-${field("day")}T${field("hour")}:${field("minute")}:${field("second")}.${String(date.getMilliseconds()).padStart(3, "0")}${offset}`;
-  } catch {
-    return date.toISOString();
-  }
-}
 
 export function sanitizePipelineKey(name: string): string {
   // Lock files are named after the key, so everything outside

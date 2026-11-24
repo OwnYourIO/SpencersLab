@@ -63,13 +63,15 @@
 // DEFAULT_ENABLED and the flip is nothing else. "No half-proven hook ships
 // on" still holds — only the citation's author changed.
 
-// The collection stamp below rides pipeline-locks' single formatter (cf-96
-// OQ4): stamp shape is a contract with one implementation, so a copy here would
-// drift the moment the rule moves. Discovery registers the files it scans — an
-// import of a leaf function adds no plugin entry — which is why this edge is
-// open where pipeline-locks' header keeps its shared MCP mechanics duplicated,
-// never imported.
-import { localIso } from "../pipeline-locks/index.ts";
+// The collection stamp below rides card-runner's single formatter (cf-96
+// OQ4; the cf-140 C03 re-home — the single implementation re-homed there,
+// and this import re-pointed with it; pipeline-locks imports the same leaf
+// and re-exports it while it lives): stamp shape is a contract with one
+// implementation, so a copy here would drift the moment the rule moves.
+// Discovery registers the files it scans — an import of a leaf function adds
+// no plugin entry — which is why this edge is open where pipeline-locks'
+// header keeps its shared MCP mechanics duplicated, never imported.
+import { localIso } from "../card-runner/index.ts";
 
 const MCP_SERVER_KEY = "dev-boards";
 const BOARD_TITLE = "AI-Dev";
