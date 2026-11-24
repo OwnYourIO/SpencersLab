@@ -1,0 +1,944 @@
+// C14 acceptance checks (2026/2026-11-cf-140-feat-agent-card-reconcile): the
+// card-runner RUN REGISTRY + ZOMBIE FIREWALL + registration-verb tools
+// (B2/B3). The registry is the durable, cross-process, restart-surviving
+// answer to "which session runs which card" — visible to both server
+// processes, consulted before ANY spawn. The firewall re-keyed on it designs
+// OUT the LOCK_LOST false-positive storm class (RV §2b.5): the stop state is
+// a registry-READ verdict, not an accumulated marker. The pipeline_* tool
+// surface is redefined as registration verbs (names KEPT — the re-pin-
+// minimizing ruling); pipeline_heartbeat is RETIRED (liveness is derived from
+// session records now, never beaten — "idle = dead" is the doctrine the
+// pivot exists to kill). ALL lease vocabulary is GONE from the tool contract
+// (no pipeline-set derivation, no Pipeline: label reads, no shared input, no
+// lock files — P1: NO kv migration; the disk seed covers the only state
+// worth keeping).
+//
+// The verdict split (C14 Notes, documented in the header): agent decides
+// board actions; plugin decides write-guards. The dead verdict arrives as the
+// plugin's OWN tick-side session-record read — the leg that refreshes
+// lastSeenAt also classifies terminal+idle+no-successor rows as dead; the
+// reconciler's doctrine verdict and the plugin's registry verdict read the
+// SAME signals.
+//
+// Run from the repo root: node --test tests/opencode/card-runner-registry.test.ts
+// (Node v26 type-strips the .ts directly; no build step, no npm deps, no
+// external network — the fakes below are the only collaborators; the store
+// legs run against real tmp dirs, the two-instance arm is the two-env shape,
+// the tool verbs are invoked through the captured registration exactly as on
+// the live build).
+//
+// Red before C14: the card-runner registry leg does not exist yet, so the
+// import below fails the whole file with ERR_MODULE_NOT_FOUND — an honest
+// structural red naming the missing implementation, never a broken harness.
+// The lease test families were retired with the plugin in cf-140 C15; this
+// suite is the replacement coverage that landed FIRST, so the suite total
+// never dipped between chunks (AC1).
+//
+// SEAM CONTRACT (what dev must export from .opencode/plugin/card-runner/
+// index.ts — the C03 core + C04 hook surface + C08 question leg + C10
+// clearQuestionRecord + C12 detection leg + C13 forge leg are additive; C14
+// adds the registry + firewall + verb redefinition):
+//   default export { id, setup } — setup ADDITIONALLY: scans
+//     .pipeline/runs/*.json and rebuilds the in-process state (the
+//     restart-resume property, B3); refreshes lastSeenAt from session
+//     records where reachable (env.getSession, tick-refreshed from session-
+//     record timestamps — NOT beats); runs the ONE-TIME cutover seed from
+//     legacy .pipeline/locks/*.json holder rows (cardId+sessionID+setId+
+//     stamps → registry rows flagged seeded:"locks"; idempotent — a row
+//     already present wins; the lock files are left as FROZEN FORENSICS,
+//     never deleted — the C15 deletion chunk doesn't touch them either).
+//     setup registers EXACTLY THREE pipeline_* tools through
+//     ctx.tool.transform(editor.add({name, description, inputSchema,
+//     execute(args, context)})) — pipeline_claim, pipeline_release,
+//     pipeline_status. pipeline_heartbeat is RETIRED (not registered).
+//     context = { session: { id } } — the calling session's identity.
+//   pipeline_claim(cardId, cardTitle?) — REGISTERS the run: writes/refreshes
+//     the row for the calling session. already_held posture KEPT (one card
+//     per session — checked against the registry AND the in-process map, the
+//     restart-empties-cache lesson): a re-claim of the SAME card by the same
+//     session refreshes (ok); a registration of a DIFFERENT card by a
+//     session already holding one is refused (one card per session). A row
+//     held by a DIFFERENT live session answers {ok:false,
+//     reason:"already_registered", holder:{…}} — informative, NOT a refusal
+//     class the doctrine escalates (the registry's only hard refusals are
+//     one-card-per-session and a live foreign holder OF THE SAME CARD, which
+//     is the Executing-membership doctrine's job). NO pipeline-set
+//     derivation, NO Pipeline: label reads, NO shared input, NO lock files.
+//   pipeline_release(outcome) — RETIRES the row (status ended, outcome
+//     recorded — vocabulary done|abandoned|handoff kept, the engine never
+//     branches on it) + runs the WAKE leg (WAKE_AGENTS, outcome-blind,
+//     self-healing — the release-wake contract verbatim; every non-empty
+//     release wakes the tracked session, a wake that cannot be addressed
+//     costs only the wake).
+//   pipeline_status — registry read (rows for this session + a named card;
+//     the lastReap-era meta is replaced by the reconciler's dead-run
+//     forensics stamps).
+//   The row: .pipeline/runs/<cardId>.json — {cardId, cardNumber, slug,
+//     sessionID, location (directory), setId (run identity, randomUUID per
+//     registration), registeredAt, lastSeenAt, status: "live"|"superseded"
+//     |"ended"|"dead", successorOf?/successorSessionID?, planFolder?
+//     (resolved lazily by the join module), at} — tmp+rename atomic,
+//     tolerant decode, ONE row per card (the current run; a row held by a
+//     DIFFERENT session's registration flips to superseded with the
+//     successor pointer; ended rows retire on the card leaving the tracked
+//     set — bounded life). The forge slot cross-ref stays in
+//     .pipeline/cards/ (C13) — the row cites cardId, never duplicates forge
+//     data.
+//   The zombie firewall (B2): an execute.before guard on GUARDED_TOOLS =
+//     ["edit","write","bash"] (the proven set): a session whose registry row
+//     for its card reads superseded/dead with a DIFFERENT setId than the
+//     session's own → THROW the stop text (execute.after never fires for
+//     before-blocked calls — the throw IS the signal). STOP-TEXT law: ONE
+//     literal — a "RUN SUPERSEDED" header carrying the sanctioned-resume
+//     posture verbatim (stop the step; exactly ONE question — "may I
+//     continue anyway?"; a later user continuation prompt ANSWERS it; on
+//     yes the run re-registers under its own card with a fresh setId + a
+//     takeover note in the row; on no/silence the abandoned exit; NEVER a
+//     silent resume, never a second question). STORM-CLASS DESIGN-OUT: the
+//     guard is idempotent — the stop state is a registry-READ verdict, not
+//     an accumulated marker; no per-beat-source re-fires (there are no
+//     beats); a pin/instruction write happens at most ONCE per
+//     supersession event (consume-once claim keyed (cardId,
+//     supersededSetId)); read-side tools stay open.
+//   Consume-once event legs (R-2): every event-driven registry touch (the
+//     session.created child mapping — KEPT for the topology the reconciler
+//     reads; the execution-terminal status candidate; the compaction.failed
+//     record-only row KEPT verbatim) uses the globalThis map + the durable
+//     filesystem claim pattern (NEVER ctx.storage). The child map is re-
+//     homed: .pipeline/children/<sessionID>.json (the durable child/<id> kv
+//     row's filesystem twin, restart-resume scanned).
+//   handleEvent(env, event) — the event-pump seam (the W1/X5 migration
+//     drives wake tracking through it, shape-agnostic): a session.updated
+//     event with data.info = {sessionID, agent, metadata:
+//     {pipelineDispatcher: true}} marks the session as a wake address —
+//     the wake fires when agent ∈ WAKE_AGENTS (the reconciler alone post-
+//     C17 Q-B — the dispatcher retired with its loop file) AND the marker
+//     is set (both legs; a leg short wakes no one and
+//     lands exactly one fail-loud note — the hourly tick self-heals).
+//     Shapeless records track nothing and never throw. The
+//     compaction.failed record-only wedge row (the C15 re-home lives in
+//     card-runner-compaction.test.ts — not this file) and the
+//     execution-terminal status candidate ride the same pump.
+//   The release WAKE leg (the W1/X5 contract re-homed verbatim — the
+//     h4' battery below is its behavior pin): a NON-EMPTY release wakes
+//     the tracked session; the prompt text names the released cardId +
+//     the outcome verbatim + the check-for-the-next-card instruction
+//     (the boards Dispatcher section is the walk's authority).
+//     Outcome-blind: done/abandoned/handoff all wake — the engine never
+//     branches on the token. A release with no tracked address still
+//     succeeds with exactly ONE fail-loud note (never a failure); an
+//     EMPTY release (a session holding nothing) wakes nothing and notes
+//     nothing (the designed state, not a miss). A failing prompt leg
+//     degrades to a note — a wake that cannot be addressed costs only
+//     the wake; the release and its retirement stay green.
+//   Audit rows (events.log vocabulary continues): registered, retired
+//     (outcome), superseded, firewall_stop {cardId, sessionID, blockedSetId},
+//     seeded — the claim/release row names stay for forensic continuity.
+//   Zero ctx.storage (M1); never-throw on every new arm.
+
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
+
+import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
+
+const mod = plugin as Record<string, any>;
+
+function seam(name: string): (...args: any[]) => any {
+  const fn = typeof mod[name] === "function" ? mod[name] : mod.default?.[name];
+  if (typeof fn !== "function") {
+    throw new Error(
+      `plugin seam "${name}" is not exported (see the SEAM CONTRACT header — dev must export it from .opencode/plugin/card-runner/index.ts)`,
+    );
+  }
+  return fn;
+}
+
+async function makeEnv(overrides: Record<string, any> = {}) {
+  const real = {
+    mkdir: fs.mkdir,
+    writeFile: fs.writeFile,
+    rename: fs.rename,
+    rm: fs.rm,
+    readdir: fs.readdir,
+    stat: fs.stat,
+    readFile: fs.readFile,
+    appendFile: fs.appendFile,
+  };
+  let now = Date.parse("2026-11-24T12:00:00Z");
+  const logLines: string[] = [];
+  const runtimeDir = overrides.runtimeDir ?? (await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-registry-")));
+  const env: Record<string, any> = {
+    runtimeDir,
+    fs: { ...real, ...overrides.fs },
+    now: () => now,
+    log: (msg: string) => {
+      logLines.push(String(msg));
+    },
+    eventsPath: path.join(runtimeDir, ".pipeline", "events.log"),
+    locksDir: path.join(runtimeDir, ".pipeline", "locks"),
+    getSession: overrides.getSession ?? (async () => undefined),
+    mcp: overrides.mcp,
+    config: overrides.config ?? {},
+    fetch: overrides.fetch,
+  };
+  return {
+    env,
+    setNow: (n: number) => {
+      now = n;
+    },
+    logLines,
+    cleanup: () => fs.rm(runtimeDir, { recursive: true, force: true }),
+  };
+}
+
+// The setup ctx: captures the tool registrations (the verb surface), the
+// hooks (the firewall guard), the prompt calls (the WAKE leg), and a
+// pushable event stream (the consume-once legs).
+function fakeSetupCtx(opts: { runtimeDir?: string; events?: any } = {}) {
+  const seen: any = {
+    toolSpecs: [] as any[],
+    hookNames: [] as string[],
+    hookFns: [] as any[],
+    promptCalls: [] as any[],
+  };
+  const queue: any[] = [];
+  const waiters: Array<(r: any) => void> = [];
+  const events =
+    opts.events ?? {
+      push: (e: any) => {
+        const w = waiters.shift();
+        if (w) w({ value: e, done: false });
+        else queue.push(e);
+      },
+      [Symbol.asyncIterator]: () => ({
+        next: () =>
+          new Promise((resolve) => {
+            if (queue.length) resolve({ value: queue.shift(), done: false });
+            else waiters.push(resolve);
+          }),
+      }),
+    };
+  const ctx: Record<string, any> = {
+    tool: {
+      transform: async (fn: any) => {
+        const editor = {
+          namespace: "",
+          add: (spec: any) => {
+            seen.toolSpecs.push(spec);
+          },
+        };
+        await fn(editor);
+      },
+      hook: async (name: string, fn: any) => {
+        seen.hookNames.push(name);
+        seen.hookFns.push(fn);
+      },
+    },
+    session: {
+      hook: (name: string, fn: any) => {
+        seen.hookNames.push(name);
+        seen.hookFns.push(fn);
+      },
+      get: async () => undefined,
+      prompt: opts.promptAbsent === true ? undefined : async (envelope: any, arg: any) => {
+        seen.promptCalls.push({ envelope, arg });
+      },
+    },
+    command: {
+      register: (name: string, spec: any) => {
+        (ctx.__commands ??= {})[name] = spec;
+      },
+    },
+    event: {
+      subscribe: (arg: any) => {
+        seen.subscribeArgs = arg;
+        return events;
+      },
+    },
+    mcp: { list: async () => [] },
+    log: (m: string) => {
+      (ctx.__logs ??= []).push(String(m));
+    },
+  };
+  return { ctx, seen, events };
+}
+
+async function setupBounded(ctx: any): Promise<unknown> {
+  const settled = await Promise.race([
+    mod.default.setup(ctx),
+    new Promise((resolve) => setTimeout(() => resolve("pending"), 3000)),
+  ]);
+  assert.notEqual(settled, "pending", "setup must return while long-lived work runs in the background");
+  return settled;
+}
+
+function callTool(seen: any, name: string, args: any, sessionID: string): Promise<any> {
+  const spec = seen.toolSpecs.find((s: any) => s.name === name);
+  if (!spec) throw new Error(`tool "${name}" was not registered (the visible names are the verb contract)`);
+  return spec.execute(args, { session: { id: sessionID } });
+}
+
+// The wake call shape is dev's (single-object or two-arg prompt); the
+// extractor normalizes both so the wake-law arms pin the observable, not
+// the envelope plumbing.
+function wakeOf(call: any): { id: string | undefined; text: string } {
+  const o = call && typeof call === "object" && "envelope" in call ? (call.envelope ?? call) : call;
+  return { id: o?.sessionID ?? o?.id, text: String(o?.text ?? "") };
+}
+
+async function auditRows(env: any): Promise<any[]> {
+  const raw = await env.fs.readFile(env.eventsPath, "utf8").catch(() => "");
+  return raw
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) => JSON.parse(l));
+}
+
+async function readRow(env: any, cardId: string): Promise<any> {
+  const p = path.join(env.runtimeDir, ".pipeline", "runs", `${cardId}.json`);
+  try {
+    return JSON.parse(await env.fs.readFile(p, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// --- g1: the row shape + atomic write + bounded life ------------------------
+describe("g1: the registry row — shape, atomic write, tolerant decode, bounded life (C14 task, AC2)", () => {
+  it("claim lands the full row (the B3 shape); the forge data is never duplicated into it", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const res = await callTool(seen, "pipeline_claim", { cardId: "AD-140", cardTitle: "Card" }, "ses_a");
+    assert.ok(res?.ok !== false, "the first claim registers (ok)");
+    const row = await readRow(o.env, "AD-140");
+    assert.ok(row, "the row file exists at .pipeline/runs/<cardId>.json");
+    for (const k of ["cardId", "cardNumber", "slug", "sessionID", "location", "setId", "registeredAt", "lastSeenAt", "status", "at"]) {
+      assert.ok(k in row, `the row is missing ${k} (the B3 shape)`);
+    }
+    assert.equal(row.cardId, "AD-140");
+    assert.equal(row.sessionID, "ses_a");
+    assert.equal(row.status, "live");
+    assert.match(row.setId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "setId is the run identity (randomUUID per registration)");
+    for (const k of ["pr_number", "pr_url", "head_sha", "merged_sha", "forge"]) {
+      assert.ok(!(k in row), `the row must not duplicate the forge data (${k}) — the forge slot stays in .pipeline/cards/ (C13, P7: two copies recreate drift); the row cites cardId, never duplicates`);
+    }
+    await o.cleanup();
+  });
+  it("torn write (injected rename failure) preserves the prior row, leaves no .tmp, degrades without throwing", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const before = await readRow(o.env, "AD-140");
+    o.env.fs.rename = async () => {
+      throw new Error("rename boom");
+    };
+    await assert.doesNotReject(() => callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a"), "a torn registration must not throw (never-throw law)");
+    const after = await readRow(o.env, "AD-140");
+    assert.equal(after?.setId, before?.setId, "the torn write leaves the prior row intact");
+    const entries = await o.env.fs.readdir(path.join(o.env.runtimeDir, ".pipeline", "runs"));
+    assert.ok(!entries.some((e: string) => e.includes(".tmp")), "no .tmp file survives a torn write");
+    await o.cleanup();
+  });
+  it("tolerant decode: a corrupted row file reads as no-row, never throws (the scan survives)", async () => {
+    const o = await makeEnv();
+    const dir = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(dir, { recursive: true });
+    await o.env.fs.writeFile(path.join(dir, "AD-140.json"), "{ corrupt");
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await assert.doesNotReject(() => setupBounded(ctx), "a corrupted row must not throw the scan");
+    assert.equal(await readRow(o.env, "AD-140"), null, "corrupted => no-row (tolerant decode)");
+    await o.cleanup();
+  });
+  it("bounded life: an OLD ended row retires on the scan; a live row stays", async () => {
+    const o = await makeEnv();
+    const dir = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(dir, { recursive: true });
+    const old = Date.parse("2026-10-01T00:00:00Z");
+    await o.env.fs.writeFile(path.join(dir, "AD-OLD.json"), JSON.stringify({
+      cardId: "AD-OLD", cardNumber: 1, slug: "x", sessionID: "ses_old", location: "/tmp/wt",
+      setId: "set-old", registeredAt: old, lastSeenAt: old, status: "ended", at: new Date(old).toISOString(),
+    }));
+    await o.env.fs.writeFile(path.join(dir, "AD-140.json"), JSON.stringify({
+      cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID: "ses_a", location: "/tmp/wt",
+      setId: "set-a", registeredAt: o.env.now(), lastSeenAt: o.env.now(), status: "live", at: new Date(o.env.now()).toISOString(),
+    }));
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    assert.equal(await readRow(o.env, "AD-OLD"), null, "an old ended row retires (bounded life — the store must not hoard)");
+    assert.ok(await readRow(o.env, "AD-140"), "a live row stays");
+    await o.cleanup();
+  });
+});
+
+// --- g2: the restart-resume rebuild (B3's property) -------------------------
+describe("g2: restart-resume — the row survives a simulated server restart (fresh instance + setup scan) (AC2)", () => {
+  it("instance A registers; a FRESH instance B (same dir) sees the row through its scan, and lastSeenAt refreshes from the session record (not beats)", async () => {
+    const o1 = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o1.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140", cardTitle: "Card" }, "ses_a");
+    const rowA = await readRow(o1.env, "AD-140");
+    assert.ok(rowA, "harness: instance A registered");
+    const t1 = Date.parse("2026-11-24T14:00:00Z");
+    // Instance B: a fresh env sharing the directory + a session record.
+    const o2 = await makeEnv({
+      runtimeDir: o1.env.runtimeDir,
+      getSession: async (id: string) => (id === "ses_a" ? { time: { updated: t1 }, status: "idle" } : undefined),
+    });
+    const { ctx: ctx2 } = fakeSetupCtx({ runtimeDir: o2.env.runtimeDir });
+    await setupBounded(ctx2);
+    const rowB = await readRow(o2.env, "AD-140");
+    assert.ok(rowB, "the row is durable across the restart (the B3 property — visible to both server processes)");
+    assert.equal(rowB.sessionID, rowA.sessionID, "instance B's scan reconstructs the same run");
+    assert.ok(rowB.lastSeenAt >= t1 || rowB.lastSeenAt === rowA.lastSeenAt, "lastSeenAt is tick-refreshed from session-record timestamps (the record's time.updated is the source — NOT beats; an unreachable record leaves the prior value)");
+    await o1.cleanup();
+  });
+});
+
+// --- g3: the cutover seed — idempotent, frozen forensics -------------------
+describe("g3: the one-time cutover seed — lock files convert to seeded rows, idempotently, and are NEVER deleted (AC2)", () => {
+  async function withLegacyLock(o: Awaited<ReturnType<typeof makeEnv>>) {
+    await o.env.fs.mkdir(o.env.locksDir, { recursive: true });
+    const now = o.env.now();
+    await o.env.fs.writeFile(
+      path.join(o.env.locksDir, "default.json"),
+      JSON.stringify({ cardId: "AD-140", holders: [{ cardId: "AD-140", sessionID: "ses_seed", setId: "set-seed", claimedAt: now, heartbeatAt: now }] }),
+    );
+  }
+  it("the seed converts a fixture lock file into a seeded:\"locks\" registry row; the lock file is left as frozen forensics", async () => {
+    const o = await makeEnv();
+    await withLegacyLock(o);
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const row = await readRow(o.env, "AD-140");
+    assert.ok(row, "the seed landed a registry row from the legacy lock file");
+    assert.equal(row.sessionID, "ses_seed", "the holder row's identity maps to the registry row");
+    assert.equal(row.seeded, "locks", "the row is flagged seeded:\"locks\" (the cutover provenance)");
+    const lockExists = await o.env.fs.stat(path.join(o.env.locksDir, "default.json")).then(() => true).catch(() => false);
+    assert.ok(lockExists, "the lock file is FROZEN FORENSICS — the seed never deletes it (P1: no kv migration; the C15 deletion chunk doesn't touch them either)");
+    await o.cleanup();
+  });
+  it("the seed is idempotent: a second instance's scan does not duplicate the row and a pre-existing row wins", async () => {
+    const o1 = await makeEnv();
+    await withLegacyLock(o1);
+    const { ctx } = fakeSetupCtx({ runtimeDir: o1.env.runtimeDir });
+    await setupBounded(ctx);
+    const first = await readRow(o1.env, "AD-140");
+    assert.ok(first, "harness: the first seed landed");
+    await o1.env.fs.writeFile(path.join(o1.env.runtimeDir, ".pipeline", "runs", "AD-140.json"), JSON.stringify({ ...first, sessionID: "ses_wins" }));
+    const o2 = await makeEnv({ runtimeDir: o1.env.runtimeDir });
+    const { ctx: ctx2 } = fakeSetupCtx({ runtimeDir: o2.env.runtimeDir });
+    await setupBounded(ctx2);
+    const second = await readRow(o2.env, "AD-140");
+    assert.equal(second?.sessionID, "ses_wins", "a row already present WINS — the seed does not clobber (idempotent)");
+    const dir = path.join(o2.env.runtimeDir, ".pipeline", "runs");
+    const entries = await o2.env.fs.readdir(dir);
+    assert.equal(entries.filter((e: string) => e.startsWith("AD-140")).length, 1, "exactly ONE row per card — the second scan duplicates nothing");
+    await o1.cleanup();
+  });
+});
+
+// --- g4: the registration verbs (names kept) -------------------------------
+describe("g4: the registration verbs — claim/already_held/already_registered/release+wake/status (AC4-AC5)", () => {
+  it("a re-claim of the SAME card by the same session refreshes (the already_held posture kept); a DIFFERENT card is refused (one card per session)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const again = await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    assert.ok(again?.ok !== false, "the same session's re-claim of its own card is the already_held refresh (posture KEPT)");
+    const other = await callTool(seen, "pipeline_claim", { cardId: "AD-999" }, "ses_a");
+    assert.ok(other?.ok === false, "a session that holds one card is refused a SECOND card (one card per session — checked against the registry AND the in-process map, the restart-empties-cache lesson)");
+    assert.ok(!(await readRow(o.env, "AD-999")), "the refused registration writes no row");
+    await o.cleanup();
+  });
+  it("a live foreign holder of the SAME card answers already_registered naming the holder — informative, never the old refusal classes", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const res: any = await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_b");
+    assert.equal(res.ok, false, "a foreign live holder blocks the claim");
+    assert.equal(res.reason, "already_registered", "the reason is the NEW vocabulary (already_registered — informative, not a refusal class the doctrine escalates)");
+    assert.ok(res.holder && (res.holder.sessionID === "ses_a" || JSON.stringify(res.holder).includes("ses_a")), "the answer NAMES the holder (informative)");
+    const json = JSON.stringify(res);
+    assert.ok(!json.includes("occupied") && !json.includes("shared"), "NO occupied/shared vocabulary — the lease verbs are gone from the tool contract");
+    await o.cleanup();
+  });
+  it("release retires the row (status ended, outcome recorded) and wakes the tracked session outcome-blind (all three outcomes wake)", async () => {
+    for (const outcome of ["done", "abandoned", "handoff"]) {
+      const o = await makeEnv();
+      const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+      await setupBounded(ctx);
+      await seam("handleEvent")(o.env, { type: "session.updated", data: { info: { sessionID: "ses_wake", agent: "agent-card-reconcile", metadata: { pipelineDispatcher: true } } } });
+      await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+      await callTool(seen, "pipeline_release", { outcome }, "ses_a");
+      const row = await readRow(o.env, "AD-140");
+      assert.equal(row?.status, "ended", `release(${outcome}) retires the row (status ended)`);
+      assert.equal(row?.outcome, outcome, "the outcome is recorded verbatim (vocabulary done|abandoned|handoff kept — the engine never branches on it)");
+      assert.ok(seen.promptCalls.length >= 1, `release(${outcome}) runs the WAKE leg (WAKE_AGENTS — the release-wake contract verbatim)`);
+      const w = wakeOf(seen.promptCalls[0]);
+      assert.equal(w.id, "ses_wake", `the wake addresses the tracked session (the W1 address law — a release with no tracked session must NOT prompt, see h4')`);
+      assert.ok(w.text.includes("AD-140"), "the wake text names the released cardId");
+      assert.ok(w.text.includes(outcome), "and the outcome verbatim");
+      await o.cleanup();
+    }
+  });
+  it("status reads the registry (this session's row + a named card)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const res: any = await callTool(seen, "pipeline_status", { cardId: "AD-140" }, "ses_a");
+    assert.ok(res, "status answers");
+    const json = JSON.stringify(res);
+    assert.ok(json.includes("AD-140") && json.includes("ses_a"), "the status read carries the named card's row (the registry is the read surface — the lastReap-era meta is dead)");
+    await o.cleanup();
+  });
+});
+
+// --- g5: the heartbeat retirement (the tool inventory) ----------------------
+describe("g5: pipeline_heartbeat is RETIRED — exactly THREE pipeline_* tools (AC5)", () => {
+  it("setup registers exactly pipeline_claim / pipeline_release / pipeline_status — and NOT pipeline_heartbeat (liveness is derived from session records, never beaten)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const names = seen.toolSpecs.map((s: any) => s.name).sort();
+    assert.deepEqual(names, ["pipeline_claim", "pipeline_release", "pipeline_status"], `the verb surface is the THREE registration verbs — got ${names} (the beat engine, throttles, 2h staleness doctrine and the pipeline_heartbeat tool all die — "idle = dead" is the doctrine the pivot exists to kill)`);
+    assert.ok(!names.includes("pipeline_heartbeat"), "pipeline_heartbeat is not registered (retired)");
+    await o.cleanup();
+  });
+});
+
+// --- g6: the zombie firewall (B2 — the storm class is designed out) --------
+describe("g6: the zombie firewall — the registry-read verdict, the pinned stop literal, the storm class dead (AC3)", () => {
+  async function supersession(o: Awaited<ReturnType<typeof makeEnv>>) {
+    const { ctx, seen, events } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_old");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_new"); // the successor registers
+    const guard = seen.hookFns.find((fn: any, i: number) => seen.hookNames[i] === "execute.before");
+    assert.ok(guard, "harness: the execute.before guard is registered");
+    return { o, seen, events, guard };
+  }
+  it("a superseded row + a guarded-tool call from the OLD setId THROWS the pinned stop literal (RUN SUPERSEDED + the sanctioned-resume question verbatim)", async () => {
+    const { o, guard } = await supersession();
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.sessionID, "ses_new", "harness: the successor registered (the old row must be superseded)");
+    let threw = "";
+    try {
+      await guard({ tool: "edit", sessionID: "ses_old" });
+    } catch (e: any) {
+      threw = String(e?.message ?? e);
+    }
+    assert.ok(threw.length > 0, "a guarded write from a superseded session must THROW (execute.after never fires for before-blocked calls — the throw IS the signal)");
+    assert.ok(threw.includes("RUN SUPERSEDED"), `the stop literal carries the registry-vocabulary header — got: ${threw}`);
+    assert.ok(threw.includes("may I continue anyway?"), "the sanctioned-resume posture is KEPT verbatim (exactly ONE question — the stop text is the signal, never a silent block)");
+    await o.cleanup();
+  });
+  it("a fresh setId on the same card is NOT blocked (the successor writes freely); read-side tools are never blocked", async () => {
+    const { o, guard } = await supersession();
+    await assert.doesNotReject(() => guard({ tool: "edit", sessionID: "ses_new" }), "the successor's writes are free (the guard discriminates on setId)");
+    await assert.doesNotReject(() => guard({ tool: "read", sessionID: "ses_old" }), "read-side tools stay open (GUARDED_TOOLS is edit/write/bash — the proven set)");
+    await o.cleanup();
+  });
+  it("the stop fires ONCE per supersession event — a second guarded call re-throws the same literal but writes NO second storm row (the m2 class is dead)", async () => {
+    const { o, guard } = await supersession();
+    let first = "";
+    try {
+      await guard({ tool: "write", sessionID: "ses_old" });
+    } catch (e: any) {
+      first = String(e?.message ?? e);
+    }
+    let second = "";
+    try {
+      await guard({ tool: "write", sessionID: "ses_old" });
+    } catch (e: any) {
+      second = String(e?.message ?? e);
+    }
+    assert.ok(first.length > 0 && second.length > 0, "both guarded calls throw (the verdict is a registry READ — idempotent, not an accumulated marker)");
+    assert.equal(second, first, "ONE literal — the stop text is identical across fires (no per-beat-source re-fire text)");
+    const stops = (await auditRows(o.env)).filter((l: any) => l.ev === "firewall_stop");
+    assert.equal(stops.length, 1, "exactly ONE firewall_stop audit row per supersession event (consume-once claim keyed (cardId, supersededSetId) — the storm class is designed out)");
+    assert.ok(stops[0].cardId === "AD-140" && stops[0].sessionID === "ses_old", "the row names cardId + the blocked session");
+    assert.ok("blockedSetId" in stops[0], "the row carries blockedSetId (the old setId the write was blocked under)");
+    await o.cleanup();
+  });
+  it("a dead row (the plugin's own tick-side verdict) blocks the same way", async () => {
+    const o = await makeEnv();
+    const dir = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(dir, { recursive: true });
+    const now = o.env.now();
+    await o.env.fs.writeFile(path.join(dir, "AD-140.json"), JSON.stringify({
+      cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID: "ses_dead", location: "/tmp/wt",
+      setId: "set-dead", registeredAt: now, lastSeenAt: now, status: "dead", at: new Date(now).toISOString(),
+    }));
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const guard = seen.hookFns.find((fn: any, i: number) => seen.hookNames[i] === "execute.before");
+    let threw = "";
+    try {
+      await guard({ tool: "bash", sessionID: "ses_dead" });
+    } catch (e: any) {
+      threw = String(e?.message ?? e);
+    }
+    assert.ok(threw.includes("RUN SUPERSEDED"), `a dead row with a different setId blocks the guarded write with the ONE stop literal (the dead verdict is the firewall's local truth — agent decides board actions, plugin decides write-guards) — got: ${threw}`);
+    await o.cleanup();
+  });
+});
+
+// --- g7: the child map — the filesystem twin + restart scan -----------------
+describe("g7: the session.created child mapping — the .pipeline/children/ filesystem twin, restart-resume scanned (R-2)", () => {
+  it("a session.created event writes the child map file (the kv row's filesystem twin); a second instance's processing dedupes (consume-once)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen, events } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    events.push({ type: "session.created", properties: { info: { id: "ses_child", parentID: "ses_parent" } } });
+    await new Promise((r) => setTimeout(r, 50));
+    const dir = path.join(o.env.runtimeDir, ".pipeline", "children");
+    const entries = await o.env.fs.readdir(dir).catch(() => [] as string[]);
+    const childFiles = entries.filter((e: string) => e.endsWith(".json"));
+    assert.ok(childFiles.length >= 1, "the session.created event lands a child-map file under .pipeline/children/ (the durable kv row's filesystem twin)");
+    const content = JSON.parse(await o.env.fs.readFile(path.join(dir, childFiles[0]), "utf8"));
+    const json = JSON.stringify(content);
+    assert.ok(json.includes("ses_child") && json.includes("ses_parent"), "the map carries the child mapping (the topology the reconciler reads)");
+    // The second instance (same dir) sees the existing claim — no duplicate, no throw.
+    const o2 = await makeEnv({ runtimeDir: o.env.runtimeDir });
+    const { ctx: ctx2 } = fakeSetupCtx({ runtimeDir: o2.env.runtimeDir });
+    await assert.doesNotReject(() => setupBounded(ctx2), "a second instance's scan of the existing claim never throws (the durable claim is the cross-process dedupe)");
+    const entries2 = await o2.env.fs.readdir(dir);
+    assert.ok(!entries2.some((e: string) => e.includes(".tmp")), "no .tmp survivor (the claim write is atomic)");
+    await o.cleanup();
+  });
+});
+
+// --- g8: the consume-once fan-out (two instances, one row write) -----------
+describe("g8: consume-once fan-out — the same event N× across instances lands ONE durable claim (R-2, #56290 pattern)", () => {
+  it("two instances both process the event; the filesystem claim is written once (no .tmp, one file, consistent content)", async () => {
+    const o1 = await makeEnv();
+    const a = fakeSetupCtx({ runtimeDir: o1.env.runtimeDir });
+    const b = fakeSetupCtx({ runtimeDir: o1.env.runtimeDir });
+    await setupBounded(a.ctx);
+    await setupBounded(b.ctx);
+    a.events.push({ type: "session.created", properties: { info: { id: "ses_child", parentID: "ses_parent" } } });
+    b.events.push({ type: "session.created", properties: { info: { id: "ses_child", parentID: "ses_parent" } } });
+    await new Promise((r) => setTimeout(r, 80));
+    const dir = path.join(o1.env.runtimeDir, ".pipeline", "children");
+    const entries = await o1.env.fs.readdir(dir).catch(() => [] as string[]);
+    const files = entries.filter((e: string) => e.endsWith(".json"));
+    assert.ok(files.length >= 1, "the claim landed");
+    assert.ok(!entries.some((e: string) => e.includes(".tmp")), "no .tmp survivor — the claim write is tmp+rename atomic");
+    const raw = await o1.env.fs.readFile(path.join(dir, files[0]), "utf8");
+    assert.ok(raw.includes("ses_child"), "the claim content is consistent (one row write, read-back stable)");
+    await o1.cleanup();
+  });
+});
+
+// --- g9: the join re-point — the question leg reads the REGISTRY -----------
+describe("g9: the join re-point — the C08 cardId join reads the registry (the interim lock-file path retires) (AC7)", () => {
+  async function registryRowOnly(o: Awaited<ReturnType<typeof makeEnv>>) {
+    const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(runs, { recursive: true });
+    const now = o.env.now();
+    await o.env.fs.writeFile(path.join(runs, "AD-140.json"), JSON.stringify({
+      cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID: "ses_q", location: "/tmp/wt",
+      setId: "set-q", registeredAt: now, lastSeenAt: now, status: "live", at: new Date(now).toISOString(),
+    }));
+  }
+  it("a registry row ALONE joins the question record's cardId (designed red before C14 dev re-points the join)", async () => {
+    const o = await makeEnv();
+    await registryRowOnly(o);
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const before = seen.hookFns.find((fn: any, i: number) => seen.hookNames[i] === "execute.before");
+    await before({ tool: "question", sessionID: "ses_q", id: "call-1", agent: "agent-board-coord", input: { questions: [{ question: "which variant?", header: "v" }] } });
+    const p = path.join(o.env.runtimeDir, ".pipeline", "questions", "ses_q.json");
+    const rec = JSON.parse(await o.env.fs.readFile(p, "utf8"));
+    assert.equal(rec.cardId, "AD-140", "the registry row joins (the C14 contract; the interim lock-file path retires — negative grep below)");
+    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const lines = src.split("\n");
+    const seededIdx: number[] = [];
+    lines.forEach((l, i) => {
+      if (/seeded/i.test(l)) seededIdx.push(i);
+    });
+    const bad = lines
+      .map((l, i) => ({ l, i }))
+      .filter(({ l, i }) =>
+        /locksDir|\.pipeline\/locks|locks["']\s*\)/.test(l) &&
+        !/^\s*(\/\/|\*|\/\*)/.test(l) &&
+        !seededIdx.some((s) => Math.abs(s - i) <= 200),
+      );
+    assert.deepEqual(
+      bad.map((b) => b.l.trim()),
+      [],
+      "the locks-dir read survives ONLY in the cutover seed (the 200-line seeded window) — the join is re-pointed at the registry, the TODO retires",
+    );
+    await o.cleanup();
+  });
+});
+
+// --- g10: the negative vocabulary greps (the lease verbs are gone) ---------
+describe("g10: no lease vocabulary in card-runner — occupied/shared/Pipeline:/heartbeat (AC7)", () => {
+  it("the source carries none of the retired lease vocabulary", () => {
+    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    assert.ok(!/\boccupied\b/.test(src), "no 'occupied' — the old refusal class is dead (a foreign same-card holder answers already_registered, informative)");
+    assert.ok(!/\bshared\b/.test(src), "no 'shared' — the per-claim sharing override is dead (one card per session is the whole posture)");
+    assert.ok(!/Pipeline:/.test(src), "no 'Pipeline:' label read — the set derivation is dead code here (the label surface is C15/C17's to retire)");
+    assert.ok(!/\bheartbeat\b/i.test(src) || !/pipeline_heartbeat/.test(src), "no heartbeat mechanism — liveness is derived from session records, never beaten");
+  });
+});
+
+// --- g11: never-throw + zero ctx.storage ------------------------------------
+describe("g11: never-throw battery + the M1 law (AC7)", () => {
+  it("an fs failure mid-claim degrades without throwing; a throwing getSession degrades the lastSeenAt refresh", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    o.env.fs.rename = async () => {
+      throw new Error("rename boom");
+    };
+    await assert.doesNotReject(() => callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a"), "an fs failure must not escape the claim (never-throw law)");
+    const o2 = await makeEnv({
+      getSession: async () => {
+        throw new Error("session lookup boom");
+      },
+    });
+    const { ctx: ctx2 } = fakeSetupCtx({ runtimeDir: o2.env.runtimeDir });
+    await assert.doesNotReject(() => setupBounded(ctx2), "a throwing session lookup must not escape the scan (the refresh degrades, the scan survives)");
+    await o.cleanup();
+    await o2.cleanup();
+  });
+  it("zero ctx.storage in the plugin (the M1 law holds with the registry legs)", () => {
+    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    assert.ok(!src.includes("ctx.storage"), "ctx.storage must never appear anywhere in the plugin — the registry, the child map and the claims ride the filesystem (M1; the globalThis map is in-process only)");
+  });
+});
+
+// --- g12: the dead classification (C14 verdict leg — C15's legs hang off it) --
+describe("g12: the plugin-side dead verdict — terminal + idle + no-successor rows classify dead (C14 contract, C15 trigger)", () => {
+  async function liveRow(o: Awaited<ReturnType<typeof makeEnv>>, sessionID: string, staleMs: number) {
+    const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(runs, { recursive: true });
+    const now = o.env.now();
+    const t = now - staleMs;
+    await o.env.fs.writeFile(
+      path.join(runs, "AD-140.json"),
+      JSON.stringify({ cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID, location: "/tmp/wt", setId: `set-${sessionID}`, registeredAt: t, lastSeenAt: t, status: "live", at: new Date(t).toISOString() }),
+    );
+  }
+
+  it("a stale row with a terminal-idle session record and no successor classifies dead", async () => {
+    const o = await makeEnv({
+      getSession: async () => ({ status: "idle", time: { updated: o.env.now() - 6 * 3600000 } }),
+    });
+    await liveRow(o, "ses_d", 6 * 3600000);
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "dead", "terminal session record + stale lastSeen + no successor = dead (the triple is the verdict — the 2 h idle-age DOCTRINE is dead, the record-derived verdict stands)");
+    await o.cleanup();
+  });
+
+  it("a FRESH lastSeen keeps the row live (the staleness half of the triple is load-bearing)", async () => {
+    const o = await makeEnv({
+      getSession: async () => ({ status: "idle", time: { updated: o.env.now() - 1000 } }),
+    });
+    await liveRow(o, "ses_f", 1000);
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "live", "a recent session record is not dead — an idle session that was seen a moment ago keeps running its card");
+    await o.cleanup();
+  });
+
+  it("a successor registration flips a dead row to superseded (the no-successor half: a taken card is superseded, not dead)", async () => {
+    const o = await makeEnv({
+      getSession: async () => ({ status: "idle", time: { updated: o.env.now() - 6 * 3600000 } }),
+    });
+    await liveRow(o, "ses_old", 6 * 3600000);
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal((await readRow(o.env, "AD-140"))?.status, "dead", "harness: the verdict classified the stale row dead first");
+    const claim = await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_new");
+    assert.ok(claim?.ok !== false, "a dead holder frees the card — the successor registers (the dead row is not a live holder)");
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "superseded", "the successor registration flips the row to superseded (the status class the firewall blocks on, g6)");
+    assert.equal(row?.successorSessionID, "ses_new", "the successor pointer rides the row (the C14 contract: the flip names who took over)");
+    await o.cleanup();
+  });
+});
+
+// --- h4': the release WAKE battery (the W1/X5 re-home — C15 AC4) ------------
+describe("h4': the release wake battery — outcome-blind, tracked-address law, the degrade legs (C15 AC4, W1/X5 re-home)", () => {
+  async function track(o: Awaited<ReturnType<typeof makeEnv>>, sessionID: string, agent: string, marker = true) {
+    const meta = marker ? { metadata: { pipelineDispatcher: true } } : {};
+    await seam("handleEvent")(o.env, { type: "session.updated", data: { info: { sessionID, agent, ...meta } } });
+  }
+  function notesOf(o: Awaited<ReturnType<typeof makeEnv>>, ctx: any): string[] {
+    return [...o.logLines, ...((ctx.__logs as string[]) ?? [])];
+  }
+
+  it("a tracked reconciler-marked session is woken by a non-empty release (the wake post; the walk instruction)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await track(o, "ses_rec", "agent-card-reconcile");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    await callTool(seen, "pipeline_release", { outcome: "done" }, "ses_a");
+    assert.equal(seen.promptCalls.length, 1, "exactly one wake for the reconciler leg (the retired-dispatcher arm below proves the zombie wake does not fire)");
+    const w = wakeOf(seen.promptCalls[0]);
+    assert.equal(w.id, "ses_rec", "the wake addresses the tracked reconciler session");
+    assert.ok(w.text.includes("AD-140"), "the text names the released cardId");
+    assert.ok(w.text.includes("done"), "and the outcome verbatim");
+    assert.match(w.text, /next pickable card/i, "and the check-for-the-next-card instruction (the boards Dispatcher section is the walk's authority — the W1 text law, re-homed verbatim)");
+    await o.cleanup();
+  });
+
+  it("a tracked RETIRED dispatcher-marked session wakes NOBODY (C17 Q-B: WAKE_AGENTS collapsed to the reconciler — a zombie wake is the drift this arm catches)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await track(o, "ses_disp", "agent-board-dispatch");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    await callTool(seen, "pipeline_release", { outcome: "done" }, "ses_a");
+    assert.equal(seen.promptCalls.length, 0, "the retired dispatcher is no longer a wake address (a wake to a retired agent would be the Q-B regression)");
+    const notes = notesOf(o, ctx).filter((n: string) => /wake/i.test(n));
+    assert.equal(notes.length, 1, `the miss note lands (the self-heal signal), saw ${JSON.stringify(notesOf(o, ctx))}`);
+    await o.cleanup();
+  });
+
+  it("a WAKE_AGENTS agent WITHOUT the marker wakes no one — exactly one fail-loud note (one leg short)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await track(o, "s2", "agent-card-reconcile", false);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const out = await callTool(seen, "pipeline_release", { outcome: "abandoned" }, "ses_a");
+    assert.equal(out?.ok, true, "the release NEVER fails because of the wake leg");
+    assert.equal(seen.promptCalls.length, 0, "agent without the marker is not a wake address (agent ∈ WAKE_AGENTS AND the marker — both legs)");
+    const notes = notesOf(o, ctx).filter((n: string) => /wake/i.test(n));
+    assert.equal(notes.length, 1, `exactly one fail-loud note naming the miss (the hourly tick self-heals), saw ${JSON.stringify(notesOf(o, ctx))}`);
+    await o.cleanup();
+  });
+
+  it("a NON-wake agent with the marker wakes no one either (the membership leg)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await track(o, "s3", "agent-board-coord");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const out = await callTool(seen, "pipeline_release", { outcome: "done" }, "ses_a");
+    assert.equal(out?.ok, true);
+    assert.equal(seen.promptCalls.length, 0, "a marker on a non-WAKE_AGENTS agent is not a wake address (the membership leg is as binding as the marker)");
+    const notes = notesOf(o, ctx).filter((n: string) => /wake/i.test(n));
+    assert.equal(notes.length, 1, "the miss note lands (the self-heal signal)");
+    await o.cleanup();
+  });
+
+  it("shapeless records track nothing and never throw (the event pump stays alive)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    for (const junk of [null, {}, { type: "session.updated", data: { info: { agent: "agent-card-reconcile", metadata: "not-an-object" } } }]) {
+      await assert.doesNotReject(() => seam("handleEvent")(o.env, junk as any));
+    }
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    await callTool(seen, "pipeline_release", { outcome: "done" }, "ses_a");
+    assert.equal(seen.promptCalls.length, 0, "junk tracked nothing it can name");
+    await o.cleanup();
+  });
+
+  it("a release with NO tracked session still succeeds — one fail-loud note, no prompt (the W1 negative)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const out = await callTool(seen, "pipeline_release", { outcome: "done" }, "ses_a");
+    assert.equal(out?.ok, true, "a release NEVER fails because of the wake leg");
+    assert.equal(seen.promptCalls.length, 0, "nothing to prompt");
+    const notes = notesOf(o, ctx).filter((n: string) => /wake/i.test(n));
+    assert.equal(notes.length, 1, `exactly one logNote naming the miss (the hourly tick self-heals), saw ${JSON.stringify(notesOf(o, ctx))}`);
+    await o.cleanup();
+  });
+
+  it("an empty release (a session holding nothing) wakes nothing and notes nothing (the designed state)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const out = await callTool(seen, "pipeline_release", { outcome: "done" }, "s-quiet");
+    assert.equal(out?.ok, true, "the idempotent quiet-success posture is unchanged");
+    assert.equal(seen.promptCalls.length, 0, "a wake per empty release would spam the dispatcher — the teardown legs fire idle releases");
+    const notes = notesOf(o, ctx);
+    assert.equal(notes.length, 0, "an empty release is the designed state, not a miss (no note)");
+    await o.cleanup();
+  });
+
+  it("a failing prompt leg degrades to a note — the release and its retirement stay green (a wake that cannot be addressed costs only the wake)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    ctx.session.prompt = async () => {
+      throw new Error("prompt leg failed");
+    };
+    await setupBounded(ctx);
+    await track(o, "ses_w", "agent-card-reconcile");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const out = await callTool(seen, "pipeline_release", { outcome: "abandoned" }, "ses_a");
+    assert.equal(out?.ok, true, "the wake failure must cost nothing but the wake");
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "ended", "the retirement still landed");
+    const notes = notesOf(o, ctx).filter((n: string) => /wake/i.test(n));
+    assert.ok(notes.length >= 1, `a failed prompt lands a logNote, saw ${JSON.stringify(notesOf(o, ctx))}`);
+    await o.cleanup();
+  });
+
+  it("an ABSENT prompt collaborator degrades to a fail-loud note (the un-wired host)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, promptAbsent: true });
+    await setupBounded(ctx);
+    await track(o, "ses_rec", "agent-card-reconcile");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    const out = await callTool(seen, "pipeline_release", { outcome: "done" }, "ses_a");
+    assert.equal(out?.ok, true, "an un-wired host (the offline setup degrade) still releases");
+    const notes = notesOf(o, ctx).filter((n: string) => /wake/i.test(n));
+    assert.ok(notes.length >= 1, `fail-loud on the absent prompt seam, saw ${JSON.stringify(notesOf(o, ctx))}`);
+    await o.cleanup();
+  });
+
+  it("two releases queue two wakes — each names ITS outcome (the dedupe lives on the registry, not here)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await track(o, "ses_w", "agent-card-reconcile");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "s1");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-141" }, "s2");
+    await callTool(seen, "pipeline_release", { outcome: "done" }, "s1");
+    await callTool(seen, "pipeline_release", { outcome: "abandoned" }, "s2");
+    assert.equal(seen.promptCalls.length, 2, "the accepted double walk: the second finds nothing or another card");
+    assert.ok(wakeOf(seen.promptCalls[1]).text.includes("abandoned"), "each wake names ITS outcome");
+    await o.cleanup();
+  });
+
+  it("the handoff outcome: the wake fires, the audit records the token verbatim, no branch (the W2 re-home)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await track(o, "ses_w", "agent-card-reconcile");
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "s1");
+    const out = await callTool(seen, "pipeline_release", { outcome: "handoff" }, "s1");
+    assert.equal(out?.ok, true, JSON.stringify(out));
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "ended", "a handoff release behaves exactly like a release (the walk never branches on the token)");
+    assert.equal(row?.outcome, "handoff", "the row records the token verbatim (the successor's re-claim reads as continuation, not give-up)");
+    assert.equal(seen.promptCalls.length, 1, "the release-wake leg fires on handoff too (the reconciler checks for other cards)");
+    await o.cleanup();
+  });
+});

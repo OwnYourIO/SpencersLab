@@ -884,7 +884,7 @@ fi
 # chunks run green without re-opening these arms"). Everything else cf-106
 # declares already rides this set: scripts/* covers C03a's
 # scripts/session-noop-audit.sh, tests/* covers tests/cf106-noop/**, and
-# .opencode/plugin/{pipeline-locks,question-notify,board-context}/*,
+# .opencode/plugin/{card-runner (the C15 re-home of the lease-era plugin),question-notify,board-context}/*,
 # .agents/loops/*, containers/wekan-mcp/*, skills/{wekan-mcp,wekan-board-provision}/*,
 # .rulesync/* + .opencode/{agents,commands,skills}/* and AGENTS.md cover the
 # remaining chunk file lists. Red posture: this arm is the plan-time red —
@@ -1024,7 +1024,7 @@ if want t14; then
       .rulesync/skills/role-code/*|.opencode/skills/role-code/*|\
       .rulesync/skills/role-debug/*|.opencode/skills/role-debug/*|\
       .opencode/opencode.jsonc|.opencode/plugin/board-context/*|\
-      .opencode/plugin/pipeline-locks/*|\
+      .opencode/plugin/card-runner/*|\
       .opencode/plugin/question-notify/*|.agents/loops/*|\
       skills/wekan-mcp/*|skills/wekan-api/*|containers/wekan-mcp/*|skills/container-creation/*|\
       "$AS_SRC"/references/permissions.md|"$AS_GEN"/references/permissions.md|\
@@ -1295,6 +1295,13 @@ fi
 # is gone, (d) --help/usage text names all three, (e) fixture behavior: one
 # fresh session of EACH name -> LIVE; only stale ones of the three -> RUN;
 # a fresh FOREIGN agent -> RUN.
+# cf-140 C17 RE-POINT (Q-B = RETIRE, ruled): the fourth leg is
+# agent-card-reconcile — the dispatch name retires with the agent (the
+# liveness set is the final four: three board-coord names + the
+# reconciler). The --help/usage sweep keeps its three-name loop (the
+# C01/C03 task shape: the filter-line edit and nothing else in the gate);
+# the drift control strips the RECONCILER leg (the fourth leg is what
+# moved at Q-B, so it is the regression leg).
 if want t20; then
   grep -qF '"agent-board-coord"' "$GATE" \
     || fail "t20[C03]: $GATE lacks the exact quoted alias name (red before C03)"
@@ -1302,15 +1309,17 @@ if want t20; then
     || fail "t20[C03]: $GATE lacks the exact quoted -local name (red before C03)"
   grep -qF '"agent-board-coord-pr"' "$GATE" \
     || fail "t20[C03]: $GATE lacks the exact quoted -pr name (red before C03)"
-  # cf-126 C01 AC3 re-pin: the disjunction becomes the QUADRUPLE — the
-  # dispatcher counts as LIVE while active (its own time.updated freshness
-  # within the 15-min threshold; ACTIVE-ONLY, the OQ2 ruling: no heartbeat
-  # machinery). The exact filter line is the chunk's quoted shape: the triple
+  # cf-126 C01 AC3 re-pin (cf-140 C17 re-point): the disjunction is the
+  # QUADRUPLE — the fourth agent counts as LIVE while active (its own
+  # time.updated freshness within the 15-min threshold; ACTIVE-ONLY, the
+  # OQ2 ruling: no heartbeat machinery). The fourth leg moved from
+  # agent-board-dispatch to agent-card-reconcile at Q-B (RETIRE, ruled);
+  # the exact filter line is the chunk's quoted shape: the triple
   # expression GAINS the fourth leg, nothing else in the gate moves.
-  grep -qF '"agent-board-dispatch"' "$GATE" \
-    || fail "t20[cf-126 C01]: $GATE lacks the exact quoted agent-board-dispatch name (red before C01 dev)"
-  grep -qF 'map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch"))' "$GATE" \
-    || fail "t20[cf-126 C01]: $GATE's liveness disjunction is not the quadruple on the exact map(select(...)) line (the triple + the fourth leg, in that order)"
+  grep -qF '"agent-card-reconcile"' "$GATE" \
+    || fail "t20[cf-140 C17 re-pin]: $GATE lacks the exact quoted agent-card-reconcile name (designed red before C17 dev)"
+  grep -qF 'map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))' "$GATE" \
+    || fail "t20[cf-140 C17 re-pin]: $GATE's liveness disjunction is not the quadruple on the exact map(select(...)) line (the triple + the reconciler as the fourth leg, in that order)"
   ! grep -qE 'startswith|StartsWith|\| startswith' "$GATE" \
     || fail "t20[C03]: $GATE matches agent names by prefix — C03 pins explicit enumeration (agents-sync lesson: exact names only)"
   ! grep -qF 'map(select(.agent == "agent-board-coord"))' "$GATE" \
@@ -1325,7 +1334,7 @@ if want t20; then
   # filter-line edit and NO other gate change (AC3), so widening the help
   # pin would force an out-of-scope usage edit on dev. The FIXTURE loop below
   # is what extends to the quadruple.
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-board-dispatch; do
+  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile; do
     envelope "$(sess "ses_$n" "$n" "fresh $n run" 2400 360)" >"$TMP/t20-$n.json"
     run_gate --json "$TMP/t20-$n.json"
     expect_verdict "t20 fixture: one fresh $n session counts as live" 2 "^GATE: LIVE ses_$n( |$)"
@@ -1333,27 +1342,29 @@ if want t20; then
   envelope "$(sess ses_a1 agent-board-coord 'stale alias' 2400 1200)" \
            "$(sess ses_a2 agent-board-coord-local 'stale local' 2400 1200)" \
            "$(sess ses_a3 agent-board-coord-pr 'stale pr' 2400 1200)" \
-           "$(sess ses_a4 agent-board-dispatch 'stale dispatch' 2400 1200)" >"$TMP/t20_stale.json"
+           "$(sess ses_a4 agent-card-reconcile 'stale reconciler' 2400 1200)" >"$TMP/t20_stale.json"
   run_gate --json "$TMP/t20_stale.json"
-  expect_verdict "t20 fixture: only stale board-coord/dispatcher sessions -> RUN" 0 '^GATE: RUN( |$)'
+  expect_verdict "t20 fixture: only stale board-coord/reconciler sessions -> RUN" 0 '^GATE: RUN( |$)'
   envelope "$(sess ses_x agent-coord-pr 'fresh foreign coord' 2400 120)" >"$TMP/t20_foreign.json"
   run_gate --json "$TMP/t20_foreign.json"
   expect_verdict "t20 fixture: a fresh NON-board-coord session stays RUN" 0 '^GATE: RUN( |$)'
   # Fabricated-drift control (cf-126 C01 Tests: "a fabricated drift (removing
-  # the dispatcher name) reddens"): a copy of the landed filter minus the
-  # fourth leg must answer RUN to a fresh dispatcher session — the LIVE
-  # verdict flows from the name leg, not an incidental match. Pre-C01 the
-  # copy equals the script and this leg passes trivially; the greps above are
-  # the designed red until dev lands the quadruple.
-  sed 's/ or .agent == "agent-board-dispatch"//' "$GATE" >"$TMP/t20-nodisp.sh" \
+  # the dispatcher name) reddens", re-pointed by C17: strip the RECONCILER
+  # name — the fourth leg is what moved at Q-B, so it is the regression
+  # leg): a copy of the landed filter minus the fourth leg must answer RUN
+  # to a fresh reconciler session — the LIVE verdict flows from the name
+  # leg, not an incidental match. Pre-C17 the copy equals the script and
+  # this leg passes trivially; the greps above are the designed red until
+  # dev lands the quadruple.
+  sed 's/ or .agent == "agent-card-reconcile"//' "$GATE" >"$TMP/t20-norec.sh" \
     || fail "t20 control: the gate script is unreadable (harness fault)"
   RC=0
-  GATE_NOW_MS="$NOW_MS" timeout 30 bash "$TMP/t20-nodisp.sh" --json "$TMP/t20-agent-board-dispatch.json" >"$TMP/g.out" 2>"$TMP/g.err" || RC=$?
+  GATE_NOW_MS="$NOW_MS" timeout 30 bash "$TMP/t20-norec.sh" --json "$TMP/t20-agent-card-reconcile.json" >"$TMP/g.out" 2>"$TMP/g.err" || RC=$?
   [ "$RC" -eq 0 ] \
-    || fail "t20 control: the dispatcher-leg-stripped copy answered rc=$RC (first line '$(head -1 "$TMP/g.out")') — want RUN: the fixture pair cannot tell the legs apart unless the stripped copy degrades"
+    || fail "t20 control: the reconciler-leg-stripped copy answered rc=$RC (first line '$(head -1 "$TMP/g.out")') — want RUN: the fixture pair cannot tell the legs apart unless the stripped copy degrades"
   head -1 "$TMP/g.out" | grep -qE '^GATE: RUN' \
-    || fail "t20 control: the dispatcher-leg-stripped copy still counted the fresh dispatcher LIVE — the quadruple pin is vacuous (name-leg matching not proven)"
-  ok "t20[C03 + cf-126 C01]: liveness set = the four explicit ids (alias + -local + -pr + agent-board-dispatch) as the exact quadruple filter line, no prefix matching, old single-literal filter gone; fixtures prove LIVE each / RUN stale-only / RUN foreign, and the leg-stripped copy degrades to RUN (the dispatcher leg is load-bearing)"
+    || fail "t20 control: the reconciler-leg-stripped copy still counted the fresh reconciler LIVE — the quadruple pin is vacuous (name-leg matching not proven)"
+  ok "t20[C03 + cf-126 C01 + cf-140 C17 re-pin]: liveness set = the four explicit ids (alias + -local + -pr + agent-card-reconcile) as the exact quadruple filter line, no prefix matching, old single-literal filter gone; fixtures prove LIVE each / RUN stale-only / RUN foreign, and the leg-stripped copy degrades to RUN (the reconciler leg is load-bearing)"
 fi
 
 # --- t18: Session origin block contract across all four command files (C03) ---

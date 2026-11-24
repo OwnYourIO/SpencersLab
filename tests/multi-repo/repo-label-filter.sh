@@ -2,7 +2,11 @@
 # C01 contract (2026/2026-10-cf-93-feat-multi-repo-pipeline): the boards skill
 # carries the `Repo:` pickup filter (filter, NOT a lock), the repo-identity
 # rule, and the four exact label spellings; AGENTS.md declares this repo's
-# identity; the pipeline-locks plugin stays byte-unchanged and Pipeline:-only.
+# identity; the engine plugin reads NO labels at all (cf-140 C17: the
+# Pipeline: labels persist on the board as human organization — human-owned
+# posture unchanged — but carry NO engine meaning; the cf-93 era pin
+# "byte-unchanged and Pipeline:-only" is superseded by the mechanism's
+# retirement).
 #
 # Contract source: chunks/C01.md "## Tests" + Acceptance criteria. AC trace:
 # t1[AC1] t2[AC1+regression] t3[AC3] t4[AC2] t5[AC4].
@@ -39,7 +43,7 @@ SKILL=.opencode/skills/boards/SKILL.md
 SKILL_SRC=.rulesync/skills/boards/SKILL.md
 AGENTS_MD=AGENTS.md
 RULES_SRC=.rulesync/rules/overview.md
-PLUGIN=.opencode/plugin/pipeline-locks/index.ts
+PLUGIN=.opencode/plugin/card-runner/index.ts
 HOURLY_GEN=.opencode/commands/pipeline-boards-hourly.md
 GATE_SCRIPT=scripts/agent-board-coord-gate.sh
 
@@ -220,39 +224,42 @@ fi
 # chunk of cf-106 can ever satisfy (C08 landed, C09 is next). The permanent
 # contract is the content: the label/lock behaviour those legs exist to protect.
 if want t3; then
+  # cf-140 C17 re-point: the lease machinery (LABEL_PREFIX + derivePipelineSet)
+  # retired with the lease — the doctrine is that the Pipeline: labels persist
+  # on the board as human organization with NO engine meaning, so the engine
+  # reads NO labels at all. The pin is the retirement: zero label machinery
+  # in the plugin source. (The cf-93 era pin — byte-unchanged + Pipeline:-
+  # only + the three degradation controls — retires with the mechanism; its
+  # zero-Repo:-awareness leg survives, implied by zero label reading.)
   cat >"$TMP/lock-surface.py" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
 def bad(msg):
     print(f'FAIL: t3 {msg}', file=sys.stderr)
     sys.exit(1)
-if 'export const LABEL_PREFIX = "Pipeline:";' not in src:
-    bad('LABEL_PREFIX no longer the exact Pipeline: literal')
-if 'derivePipelineSet' not in src or '.startsWith(LABEL_PREFIX)' not in src:
-    bad('derivePipelineSet lost its Pipeline:-prefix filter')
+if 'LABEL_PREFIX' in src:
+    bad('LABEL_PREFIX is back — the label machinery retired with the lease (C17: the Pipeline: labels are human-owned board organization; the engine never reads them)')
+if 'derivePipelineSet' in src:
+    bad('derivePipelineSet is back — the derivation paragraphs retired with the lease (C17)')
+if re.search(r'\.startsWith\(\s*"Pipeline', src):
+    bad('a Pipeline:-prefix filter is back — the engine never reads the Pipeline: labels (C17 doctrine)')
 if re.search(r'Repo:', src):
-    bad('the plugin mentions Repo: at all — Repo: is invisible to the lock surface by construction (RESEARCH A2)')
+    bad('the plugin mentions Repo: at all — Repo: is invisible to the engine by construction (RESEARCH A2; a fortiori post-lease)')
 print('ok')
 PY
   if ! python3 "$TMP/lock-surface.py" "$PLUGIN" >"$TMP/t3-live.out" 2>&1; then
     cat "$TMP/t3-live.out" >&2
-    fail "t3[AC3]: the plugin-source contract is not satisfied (reason above)"
+    fail "t3[cf-140 C17 AC2]: the plugin-source retirement contract is not satisfied (reason above)"
   fi
-  # Satisfiable in both directions: every content arm bites on a fabricated
-  # degradation, and the real plugin passes all three.
-  sed 's/export const LABEL_PREFIX = "Pipeline:";/export const LABEL_PREFIX = "Pipeline:"\nexport const REPO_PREFIX = "Repo:";/' "$PLUGIN" >"$TMP/pl-repo-aware.ts"
-  cmp -s "$PLUGIN" "$TMP/pl-repo-aware.ts" && fail "t3[AC3]: harness — the repo-aware control copy is identical to $PLUGIN"
-  python3 "$TMP/lock-surface.py" "$TMP/pl-repo-aware.ts" >/dev/null 2>&1 \
-    && fail "t3[AC3]: NEGATIVE CONTROL FAILED — a plugin that mentions Repo: still passes the zero-awareness arm"
-  sed 's/export const LABEL_PREFIX = "Pipeline:";/export const LABEL_PREFIX = "Pipeline ";/' "$PLUGIN" >"$TMP/pl-wrong-prefix.ts"
-  cmp -s "$PLUGIN" "$TMP/pl-wrong-prefix.ts" && fail "t3[AC3]: harness — the wrong-prefix control copy is identical to $PLUGIN"
-  python3 "$TMP/lock-surface.py" "$TMP/pl-wrong-prefix.ts" >/dev/null 2>&1 \
-    && fail "t3[AC3]: NEGATIVE CONTROL FAILED — a re-pinned LABEL_PREFIX still passes the exact-literal arm"
-  sed 's/\.startsWith(LABEL_PREFIX)/.startsWith("default")/' "$PLUGIN" >"$TMP/pl-no-filter.ts"
-  cmp -s "$PLUGIN" "$TMP/pl-no-filter.ts" && fail "t3[AC3]: harness — the no-filter control copy is identical to $PLUGIN"
-  python3 "$TMP/lock-surface.py" "$TMP/pl-no-filter.ts" >/dev/null 2>&1 \
-    && fail "t3[AC3]: NEGATIVE CONTROL FAILED — derivePipelineSet without the prefix filter still passes"
-  ok "t3[AC3]: $PLUGIN keeps the exact Pipeline: literal, the derivePipelineSet prefix filter and zero Repo: awareness, with three fabricated degradations each reddening its own arm"
+  # Creep-back control (A10/A14 discipline): a label reader planted into a
+  # temp copy must be rejected (the C17-era regression shape — the retired
+  # mechanism creeping back in).
+  cp "$PLUGIN" "$TMP/pl-crept.ts"
+  printf '\nexport const LABEL_PREFIX = "Pipeline:";\nexport function derivePipelineSet() {}\n' >> "$TMP/pl-crept.ts"
+  cmp -s "$PLUGIN" "$TMP/pl-crept.ts" && fail "t3[cf-140 C17]: harness — the crept-back control copy is identical to $PLUGIN"
+  python3 "$TMP/lock-surface.py" "$TMP/pl-crept.ts" >/dev/null 2>&1 \
+    && fail "t3[cf-140 C17]: NEGATIVE CONTROL FAILED — a crept-back label reader still passes the zero-label-machinery arm"
+  ok "t3[cf-140 C17 AC2]: $PLUGIN carries zero label machinery (the lease retired — the labels are human-owned board organization with no engine meaning); the crept-back control bites"
 
   # This repo's agent surface carries no Repo: pickup semantics: the filter's
   # single home is the boards skill (t1 pins it there); a second prose home in

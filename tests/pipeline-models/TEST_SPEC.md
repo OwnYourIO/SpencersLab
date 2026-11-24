@@ -233,7 +233,9 @@ and the cite-don't-restate posture stay as the leg already enforces them.
 
 Six surfaces carry the scheduled runner's model byte:
 `.agents/loops/pipeline-worker.md`, `.rulesync/rules/overview.md`, generated
-`AGENTS.md`, `tests/opencode/pipeline-locks-tick.test.ts`,
+`AGENTS.md`, `.agents/loops/card-reconcile.md` (the C17 re-point — the Q-A
+end-state carrier; it replaced the lease-era tick test, deleted with the
+plugin in C15),
 `tests/provider-loops/surface.sh` (t1 + t3) and
 `tests/agent-board-coord/agents-md.sh` (c11). The cf-143 leg was an empty-diff
 inventory that failed on ANY touch of the rules/loop pair — it blocked precisely

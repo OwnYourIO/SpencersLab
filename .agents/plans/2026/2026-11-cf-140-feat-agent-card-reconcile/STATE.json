@@ -31,6 +31,25 @@
   },
   "coord_session": "ses_df6746e69ffe3r6oWe58jKqW2N",
   "test_session": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+  "test_writing": {
+    "session": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+    "status": "DONE, two faults routed back to the author (validation-at-fault law, no user question)",
+    "handback_at": "2026-11-24T02:54:28Z",
+    "coverage": {
+      "new_suites": ["tests/cf140-retire/", "tests/cf140-intake/", "tests/cf140-handoff/", "tests/card-reconcile/", "tests/cf140-ad73/", "tests/cf140-drift/", "tests/cf140-forge/", "tests/plugin-lanes-ts/", "tests/opencode/card-runner-{alerts,block,commands,compaction,core,detect,forge,question,registry}.test.ts", "tests/wekan-mcp/card-activities.sh", "2 wekan-board-provision fixtures"],
+      "node_measured": "355 registered / 343 pass / 12 fail (baseline was 393/393/0 at HEAD before this session; the -52 registered is the board-context.test.ts import fault, NOT a design)",
+      "aislop": "100/100, 0 issues on 13 in-scope files (shell suites are outside aislop's language scope, verified via scan --help)"
+    },
+    "faults_routed_back": [
+      "F1 premature re-point: board-context.test.ts imports localIso from card-runner (absent until C03) while the live plugin still uses pipeline-locks -> 52 green tests unregistered for the three chunks that precede C03; fix = re-point to the current home with C03 owning the migration, or a runtime-probe transition guard; plus audit for other re-points naming absent modules",
+      "F2 report accuracy: rulesync-surface.sh declared untouched but IS modified (pipeline_* allow loop 4->3 per P4; the EDIT is correct, the REPORT is not) -> reconcile files_changed against git status, since chunk staging and C19 m3 trust the list"
+    ],
+    "gates_reopened": "C01/C20/C02 done-gates cannot treat an un-importable suite file as designed-red until F1 is repaired; the legitimate designed-red set is the new card-runner/cf140-* batteries plus the four pre-existing arms (N8, M8, agents-md c13, provider-loops t14)"
+  },
+  "mechanism_update": {
+    "clobber_root_cause": "PRE-EXISTING AT HEAD, not a one-off planning slip: committed AGENTS.md (102 lines in Pipeline worker iterations) vs committed overview.md (67 generated); the dispatcher block is absent from HEAD's source, so ANY bare generate reproduces the loss, including from inside gate.sh t14's idempotence ladder (snapshot taken after the first generate, so the clobber hides and only reddens t16) and a nested wekan-mcp t6 run, which actually clobbered the worktree during test authoring and was restored. AGENTS.md is content-clean at the current commit (verified).",
+    "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
+  },
   "current_wave": 1,
   "updated_at": "2026-11-23T21:28:16Z",
   "kickoff": {

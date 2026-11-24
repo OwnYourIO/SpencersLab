@@ -58,11 +58,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9; do WANT["h$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do WANT["h$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^h[1-9]$ ]] || fail "unknown check id '$a' (expected H1..H9)"
+    [[ "$lc" =~ ^h(1[0-9]|[1-9])$ ]] || fail "unknown check id '$a' (expected H1..H10)"
     WANT["$lc"]=1
   done
 fi
@@ -417,6 +417,43 @@ if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
   ok "H9[C04]: the q27 trio's priorities/wire ids stand and the served-context comment equals the rows' limit.context (parity invariant; the dated retarget rides the gate receipt)"
+fi
+
+# --- H10: cf-140 C16 — the pointer-law wording is byte-stable across the rename ---
+# The C16 sweep rewords the plugin name (the lease-era plugin → card-runner) + any
+# lease-vocabulary sentence in the 25 subagent compaction paragraphs; every
+# other sentence stays BYTE-IDENTICAL. This arm pins the two universal
+# pointer-law tokens in all 25 bodies (sources + mirrors) and the
+# relaunch-FRESH sentence in the seven bodies that carry it (the four
+# relaunch-fresh + the three board-coord — per-file, so a drift that
+# rewords one body's sentence reddens on the file name).
+if want h10; then
+  PIPE16=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
+          agent-board-coord-pr agent-board-dispatch agent-plan agent-test agent-explore agent-research
+          agent-dev-local agent-dev-pr agent-review agent-dev-deploy agent-dev-deploy-pr)
+  STAND9=(code code-pr dev dev-local dev-pr debug planner ask review)
+  FRESH7="agent-plan agent-test agent-explore agent-research agent-board-coord agent-board-coord-local agent-board-coord-pr"
+  for side in ".rulesync/subagents" ".opencode/agents"; do
+    for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+      f="$side/$n.md"
+      [ -f "$f" ] || fail "H10[cf-140 C16]: $f missing (harness fault)"
+      sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
+      [ -n "$sec" ] || fail "H10[cf-140 C16]: $f lacks the '## Compaction & fresh-start' section (N1's pin names it)"
+      case "$sec" in
+        *"compact pointer"*"keyed instructions note"*) : ;;
+        *) fail "H10[cf-140 C16]: $f's section lost the pointer-law wording (the compact-pointer / keyed-instructions-note sentence) — the C16 rename is name+vocabulary-only, the contract sentences are byte-stable";;
+      esac
+    done
+    for n in $FRESH7; do
+      f="$side/$n.md"
+      sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
+      case "$sec" in
+        *"FRESH on the full brief"*) : ;;
+        *) fail "H10[cf-140 C16]: $f's section lost the relaunch-FRESH sentence (FRESH on the full brief) — byte-stable across the rename";;
+      esac
+    done
+  done
+  ok "H10[cf-140 C16]: the pointer-law wording is byte-stable across the rename — 25/25 bodies carry the compact-pointer/keyed-note sentence, the seven fresh-brief bodies keep FRESH on the full brief (sources + mirrors)"
 fi
 
 printf 'PASS: handoff doctrine + repo-config checks (%d ok)\n' "$checks"

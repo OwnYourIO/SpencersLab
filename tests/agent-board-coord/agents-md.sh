@@ -486,7 +486,7 @@ if want c7; then
       .agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge/*|\
       .agents/plans/2026/2026-10-bug-board-coord-dev-boards-allow/*|\
       skills/wekan-mcp/*|skills/wekan-api/*|containers/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board-context/*|\
-      .opencode/plugin/pipeline-locks/*|\
+      .opencode/plugin/card-runner/*|\
       .opencode/plugin/question-notify/*|.agents/loops/*|\
       .agents/plans/2026/2026-10-cf-75-bug-wekan-mcp-skill/*|\
       .agents/plans/2026/2026-10-docs-wekan-mcp-arg-ergonomics/*|\
@@ -790,45 +790,47 @@ fi
 # are one generated pair: overview.md is the source, AGENTS.md regenerates, so
 # both surfaces must carry the doctrine or the mirror and the law disagree.
 # Needles only (the semantic pairing, never a prose copy): loop vehicle = the
-# NEW pipeline-dispatch.md, the dispatcher agent name, the release wake, the
-# delegated exit, the fallback path; plus the agent-* paragraph naming
-# agent-board-dispatch beside the family. DESIGNED RED until C01 edits
-# overview.md and regenerates. c8's section-allow set already admits "Pipeline
-# worker iterations" and "Agents" — no widening owed here.
+# card-reconcile.md, the agent-card-reconcile name (the cf-140 C17 RE-POINT —
+# Q-B retired the dispatcher: the pairing is the reconciler's loop file + agent),
+# the release wake, the delegated exit, the fallback path; plus the agent-*
+# paragraph naming agent-card-reconcile beside the family. DESIGNED RED until
+# C17 rewords the paragraph and regenerates. c8's section-allow set already
+# admits "Pipeline worker iterations" and "Agents" — no widening owed here.
 if want c13; then
   for f in "$RULES_SRC" AGENTS.md; do
     [ -f "$f" ] || fail "c13[C01 AC7]: $f missing (harness fault)"
-    python3 "$TMP/negwin.py" --ci "$f" 2400 'pipeline-dispatch' 'agent-board-dispatch' \
-      || fail "c13[C01 AC7]: $f's worker section does not pair the NEW loop file pipeline-dispatch.md with the agent-board-dispatch runner — the OQ1 second-file ruling must read in the doctrine (red before C01 dev)"
+    python3 "$TMP/negwin.py" --ci "$f" 2400 'card-reconcile.md' 'agent-card-reconcile' \
+      || fail "c13[cf-140 C17 re-pin of C01 AC7]: $f's worker section does not pair the loop file card-reconcile.md with the agent-card-reconcile runner — the successor second-file ruling must read in the doctrine (designed red before C17 dev)"
     python3 "$TMP/negwin.py" --ci "$f" 2400 'release' 'wake' 'delegated' \
       || fail "c13[C01 AC7/D6/D15]: $f never pairs the lock-release wake with the delegated no-op exit — both are the dispatcher model's visible surface in the worker paragraph (red before C01 dev)"
     python3 "$TMP/negwin.py" --ci "$f" 2400 'fallback' 'walk' \
       || fail "c13[C01 AC7/D5]: $f lost the fallback law (the walk stays in the coord for /pipeline-boards, /pipeline-boards-hourly and a manual named-card launch — the evaluation answer) — must stay stated (red before C01 dev)"
-    # The gate now counts the dispatcher name (OQ2): the worker paragraph must
-    # pair the gate with the dispatcher for the cutover to read truthfully.
-    python3 "$TMP/negwin.py" --ci "$f" 900 'gate' 'dispatcher' \
-      || fail "c13[C01 AC7/OQ2]: $f's worker paragraph never pairs the gate with the dispatcher — the widened liveness count is part of the shape it must teach (red before C01 dev)"
+    # The gate counts the reconciler name (OQ2): the worker paragraph must
+    # pair the gate with the reconciler for the shape to read truthfully.
+    python3 "$TMP/negwin.py" --ci "$f" 900 'gate' 'reconciler' \
+      || fail "c13[cf-140 C17 re-pin of C01 AC7/OQ2]: $f's worker paragraph never pairs the gate with the reconciler — the widened liveness count is part of the shape it must teach (designed red before C17 dev)"
     # The Agents-section roster mention (AC7 tail).
-    python3 "$TMP/negwin.py" --ci "$f" 1600 'agent-board-coord-pr' 'agent-board-dispatch' \
-      || fail "c13[C01 AC7]: $f's agent-family paragraph does not name agent-board-dispatch beside the board-coord variants (red before C01 dev)"
+    python3 "$TMP/negwin.py" --ci "$f" 1600 'agent-board-coord-pr' 'agent-card-reconcile' \
+      || fail "c13[cf-140 C17 re-pin of C01 AC7]: $f's agent-family paragraph does not name agent-card-reconcile beside the board-coord variants (designed red before C17 dev)"
   done
   # Fabricated-drift control: a copy with the loop-file name moved out of
   # every window must redden the pairing arms (c10/c11 control discipline).
   python3 - "$RULES_SRC" "$TMP/c13-off.md" <<'PY'
 import sys
-t = open(sys.argv[1], encoding="utf-8").read().replace("pipeline-dispatch", "pipeline-XXXXX")
+t = open(sys.argv[1], encoding="utf-8").read().replace("card-reconcile.md", "XXXXX.md")
 open(sys.argv[2], "w", encoding="utf-8").write(t)
 PY
-  if python3 "$TMP/negwin.py" --ci "$TMP/c13-off.md" 2400 'pipeline-dispatch' 'agent-board-dispatch' >/dev/null 2>&1; then
+  if python3 "$TMP/negwin.py" --ci "$TMP/c13-off.md" 2400 'card-reconcile.md' 'agent-card-reconcile' >/dev/null 2>&1; then
     fail "c13 control: the renamed-loop-file copy still passed the pairing arm — the pin is vacuous"
   fi
-  ok "c13[C01 AC7]: worker paragraph states the dispatcher model (loop vehicle, runner, release wake, delegated, fallback, gate count) and the family paragraph names agent-board-dispatch, on rules source AND generated AGENTS.md; the fabricated rename control reddens"
+  ok "c13[cf-140 C17 re-pin of C01 AC7]: worker paragraph states the reconciler model (loop vehicle, runner, release wake, delegated, fallback, gate count) and the family paragraph names agent-card-reconcile, on rules source AND generated AGENTS.md; the fabricated rename control reddens"
 fi
 
 # --- c14: cf-126 C02 AC5 — the privilege paragraph gains the global-MCP line ----
 # The MCP section's "Agent privilege rules" paragraph gains one line (the
-# C02 task): the coord family + agent-board-dispatch carry the tier-less
-# global-* and readonly-global-* grants, the admin-* tier stays
+# C02 task; cf-140 C17 re-point: the grant line's fourth name is now
+# agent-card-reconcile — the coord family + the reconciler carry the
+# tier-less global-* and readonly-global-* grants, the admin-* tier stays
 # user-confirmation-gated as for the code agent. The per-server TABLE is
 # byte-unchanged (c4 pins its dev row; a table edit reddens there and in
 # c8's section diff) — this arm pins the paragraph line alone. DESIGNED RED

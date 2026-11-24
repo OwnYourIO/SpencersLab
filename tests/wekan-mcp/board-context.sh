@@ -16,14 +16,17 @@
 # Live smoke [AC5] is dev+review run, not asserted here — D8: no network in
 # suites.
 #
-# Red posture (cf-106 C07 test wave 2): t1-t5 are green against the tree. t6
-# runs its nested suites as id-subsets, the way it already trims gate.sh's
-# pre-existing t17: agent-perms runs minus A15, because A15's cf-106 legs — the
-# pipeline_claim `shared` override input (C08 AC6) and the boards skill's
-# co-tenancy posture (C08 AC7) — are cf-106 C08's work and stay red through
-# C07. A15 still runs, as its own arm: it must either be green or fail naming
-# C08, so an unrelated A15 breakage still reads as this suite's. Every other
-# agent-perms leg is C07's blast radius and must be green.
+# Red posture (cf-106 C07 test wave 2; cf-140 C17 re-point): t1-t5 are green
+# against the tree. t6 runs its nested suites as id-subsets, the way it already
+# trims gate.sh's pre-existing t17: agent-perms runs minus A15, because A15's
+# engagement window moves with the plugin surface (cf-140 C16 re-point: the
+# co-tenancy-era `shared` override legs were mechanism-retired with the lease;
+# A15 now skips pre-C15 — card-runner absent — and engages from the card-runner
+# surface as the three-tool normalize). A15 still runs, as its own arm: it must
+# be green, SKIP (pre-C15), or fail naming an admitted leg (the C16 re-pin
+# window or the cf-106 C01 roster-fence label), so an unrelated A15 breakage
+# still reads as this suite's. Every other agent-perms leg is C07's blast
+# radius and must be green.
 #
 # Usage:
 #   bash tests/wekan-mcp/board-context.sh            # t1..t6
@@ -517,11 +520,14 @@ PY
   # gate.sh cf-90 header note); running it whole would attribute that drift
   # red to this ticket and to every later chunk gate. The same subset
   # discipline tests/provider-loops/surface.sh t6 ships. agent-perms runs the
-  # same way: A15 is cf-106 C08's leg (the pipeline_claim `shared` override
-  # input + the boards skill's co-tenancy posture) and stays red until C08
-  # lands, so it runs as its own arm — its red is admitted BY NAME and its
-  # output must name C08, so a new A15 failure for another reason still reads
-  # as t6's. Every other agent-perms leg is this chunk's blast radius.
+  # same way: A15 is the board-coord registration-surface leg (cf-140 C16
+  # re-point — the co-tenancy-era `shared` override legs were mechanism-
+  # retired with the lease) and its engagement window moves with the plugin
+  # surface (skip pre-C15; three-tool normalize from C15), so it runs as its
+  # own arm — its non-green state is admitted BY NAME (the skip message, the
+  # C16 re-pin window, or the cf-106 C01 roster-fence label), so a new A15
+  # failure for another reason still reads as t6's. Every other agent-perms
+  # leg is this chunk's blast radius.
   AP_ALL=$(seq 1 19 | grep -v '^15$' | sed 's/^/A/' | tr '\n' ' ')
   for s in tests/agent-board-coord/gate.sh tests/agent-perms/surface.sh tests/standalone-agents/surface.sh; do
     log="$TMP/$(basename "$s").log"
@@ -538,19 +544,21 @@ PY
         || { tail -n 20 "$log" >&2; fail "t6: bash $s (ids minus A15, cf-106 C08's leg) failed (log: $log)"; }
       a15log="$TMP/agent-perms-A15.log"
       if env -u CHUNK_BASE timeout 300 bash "$s" A15 >"$a15log" 2>&1; then
-        ok "t6: agent-perms A15 reads green — the roster-fence legs have landed, fold A15 back into the subset run above"
-      elif grep -qE 'C08|cf-106 C01' "$a15log"; then
-        # Admitted names, never a blanket skip: C08 = the original designed
-        # red (pipeline_claim `shared` input + co-tenancy posture); cf-106 C01
-        # = the roster-fence leg that has been red on main since the C05-C07
-        # window (verified byte-identical in a detached worktree at the cf-126
-        # test wave — pre-existing drift tracked OUTSIDE cf-126, the same
-        # posture as gate t17's selection note). An A15 failure naming NEITHER
-        # contract leg is a new failure mode and still reddens this arm.
-        ok "t6: agent-perms A15 red, and red on an admitted contract leg (C08's co-tenancy surface or the cf-106 C01 roster fence — the latter pre-existing at main HEAD, tracked outside cf-126) — recorded as designed red, not a C07 regression (log: $a15log)"
+        ok "t6: agent-perms A15 reads green — the three-tool normalize has landed, fold A15 back into the subset run above"
+      elif grep -qE 'pre-C15|cf-140 C16|cf-106 C01' "$a15log"; then
+        # Admitted names, never a blanket skip: pre-C15 = the era gate
+        # (card-runner absent — the lease-era surface is retired, so A15
+        # legitimately skips); cf-140 C16 = the re-pin window's designed red
+        # (the three-tool normalize pre-dev); cf-106 C01 = the roster-fence
+        # leg's label, red on main since the C05-C07 window (verified
+        # byte-identical in a detached worktree at the cf-126 test wave —
+        # pre-existing drift tracked OUTSIDE cf-126, the same posture as gate
+        # t17's selection note). An A15 failure naming NONE of the admitted
+        # states is a new failure mode and still reddens this arm.
+        ok "t6: agent-perms A15 in an admitted state (the pre-C15 skip, the C16 re-pin window, or the cf-106 C01 roster fence — the last pre-existing at main HEAD, tracked outside cf-126) — recorded, not a C07 regression (log: $a15log)"
       else
         tail -n 20 "$a15log" >&2
-        fail "t6: agent-perms A15 failed for a reason other than the two admitted contract legs (log: $a15log)"
+        fail "t6: agent-perms A15 failed for a reason other than the admitted states (log: $a15log)"
       fi
       continue
     fi

@@ -23,10 +23,14 @@
 # through family.py policybatch over all six sources and six mirrors]
 # A13[C02 AC5/C03 AC7 rename sweep + command→agent pairing]
 # A14[bug-board-coord-dev-boards-allow AC6: MCP action-glob vs registered server-name spelling]
-# A15[cf-76 C07: pipeline_* lock-tool rows on the board-coord trio + tool/label-constant
-#   parity; cf-106 C01: the agent-facing custom-field roster fence; cf-106 C08:
-#   the pipeline_claim `shared` override input + the boards skill's co-tenancy
-#   posture (AC6/AC7)]
+# A15[cf-76 C07: pipeline_* lock-tool rows on the board-coord trio + tool
+#   parity; cf-106 C01: the agent-facing custom-field roster fence (the
+#   OQ-15 wording is superseded by the D12 carve-out — cf-140 C16 re-pin);
+#   cf-140 C16: the three-tool normalize (heartbeat retired with the lease)
+#   + the card-runner-era parity; cf-106 C08's `shared` sub-block is
+#   mechanism-retired (C14's registry claim — the already_registered
+#   vocabulary; the skill-side `shared` wording drains with C17's section
+#   rewrite)]
 # A16[board-tick-cleanup C01 AC1-AC4: the explicit `ls *` allow on every
 # permission-bearing source and mirror, the effective 'ls -a' verdict, the
 # fabricated-strip/duplicate negative controls, the 22/9 verified counts (re-pinned to
@@ -86,9 +90,13 @@
 # re-pinned to the four rows, the gate t17 / coord-inwork i4 / session-origin
 # s4 copies keep their own two-row form and stay in the pre-existing-red set
 # this ticket does not touch). Per-chunk gates run the subset each chunk
-# owns: C01 = A16 A20 (C02 adds A12 A14 A21). A15 stays a PRE-EXISTING red
-# from main's C05-C07 window (verified byte-identical in a detached tree at
-# the test wave), not this ticket's.
+# owns: C01 = A16 A20 (C02 adds A12 A14 A21). A15 was a PRE-EXISTING red
+# from main's C05-C07 window (the cf-106 C01 roster fence ran stale against
+# the D12 carve-out wording); cf-140 C16 re-pins it — the check now skips
+# pre-C15 (no card-runner surface) and engages on the three-tool normalize
+# (the roster fence re-pinned to the D12 carve-out shape, the OQ-15 and
+# C08-shared sub-blocks retired with their mechanisms, the parity arm
+# state-tolerant on the plugin token surface).
 #
 # cf-72 re-pin (2026-10-29, card #72, candidate B): the coord family's git
 # surface is no longer a reads allow-list — A12's GIT_SHARED/TAIL_* block (and
@@ -171,14 +179,15 @@
 # refs b0c975bf6/1a6517c81) are historical and need not pass.
 #
 # Usage (harness convention from tests/coord-inwork/surface.sh):
-#   bash tests/agent-perms/surface.sh            # A1..A15
+#   bash tests/agent-perms/surface.sh            # A1..A23
 #   bash tests/agent-perms/surface.sh A1 A4      # subset (ids case-insensitive)
 # Chunk-owned subsets (red-between-chunks is by design per DECISIONS):
 #   C02 review: A1..A11 + A13 (A10/A12 belong to C03; the devlocal/devpr
 #     add/commit rows are DENY-pinned here — cf-76 C02 moved commit ownership
 #     to the coord, so A11 is red until that flip lands)
 #   C03 review: full suite minus A15
-#   C07 review: full suite (A15 skips until the pipeline-locks plugin exists,
+#   C07 review: full suite (A15 skips until the card-runner plugin exists
+#   (C15 re-home), A20 retired with the dispatcher (Q-B, C17)),
 #     then engages red-before-C07-dev and pins the landed surface)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -243,11 +252,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 21); do WANT["a$i"]=1; done
+  for i in $(seq 1 23); do WANT["a$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-1])$ ]] || fail "unknown check id '$a' (expected A1..A21)"
+    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-3])$ ]] || fail "unknown check id '$a' (expected A1..A23)"
     WANT["$lc"]=1
   done
 fi
@@ -742,8 +751,11 @@ def cmd():
         # riding along that a later edit could silently invert).
         path = sys.argv[2]
         p = perms(path)
+        # cf-140 C16: the heartbeat verb is retired with the lease — the
+        # registry's three registration verbs (claim/release/status) are
+        # the surface; a re-added heartbeat is an unsanctioned row.
         LOCK = [{"action": a, "resource": "*", "effect": "allow"} for a in
-                ("pipeline_claim", "pipeline_release", "pipeline_heartbeat", "pipeline_status")]
+                ("pipeline_claim", "pipeline_release", "pipeline_status")]
         for w in LOCK:
             n = sum(1 for r in p if r == w)
             if n != 1:
@@ -1792,45 +1804,56 @@ PY
   ok "A14[AC6]: every per-server MCP action glob in .rulesync/subagents/ equals a name registered in .opencode/opencode.jsonc mcp.servers verbatim (hyphen included) or one of the six documented machine-global fleet names (cf-126 C02 adaptation — the global- rows live outside repo config); separator-substituted fabrication rejected; family-wide globs exempt"
 fi
 
-# --- A15: cf-76 C07 — pipeline_* lock surface on the board-coord trio ----------
-# Red posture: engages once .opencode/plugin/pipeline-locks/index.ts exists
-# (C03+), and stays RED until C07's permission rows + boards-skill text land
-# — chunk subsets before C07 skip this check. Pins (C07 AC 1-4): the four
-# allow rows on all three board-coord sources AND their generated mirrors;
-# no OTHER subagent granted them (the lock surface belongs to the board
+# --- A15: cf-76 C07 → cf-140 C16 — the pipeline_* registration surface on the board-coord trio ---
+# Red posture (C16 re-point): engages once .opencode/plugin/card-runner/index.ts
+# exists (C15+; before it the cf-76-era lock surface was the lease-era
+# plugin, retired by C15). Pins (C07 AC 1-4, re-pointed to C16 AC4): the
+# THREE allow rows (claim/release/status — the heartbeat verb is retired
+# with the lease) on all three board-coord sources AND their generated
+# mirrors, normalized to ONE identical sha256 across the six; no OTHER
+# subagent granted them (the registration surface belongs to the board
 # family — agent-coord-local / agent-plan / agent-dev-local must evaluate
-# non-allow); and the three-way single-source parity: the plugin's TOOL_NAMES
-# constants == the permission-row actions == the call strings in the boards
-# skill, plus the `Pipeline:` prefix and `default` pipeline constants
-# mirrored in the skill text (the grep-parity discipline the rulesync
-# suites run on the board-context block).
+# non-allow); and the three-way single-source parity: the plugin's
+# pipeline_* token surface == the permission-row actions == the call names
+# in the boards skill (state-tolerant extraction — the set of three
+# registration verbs is the single source, not a constant's spelling). The
+# lease-era LABEL_PREFIX / `default` pipeline checks retire with the lease:
+# the Pipeline: labels are human-owned board organization (C17 doctrine)
+# and the engine never reads them. The roster fence is re-pinned to the
+# D12 carve-out shape (exactly two: slug + live serving-class Priority;
+# the OQ-15 "Priority undeclared" wording is superseded).
 if want a15; then
-  if [ ! -f .opencode/plugin/pipeline-locks/index.ts ]; then
-    skip "a15: pipeline-locks plugin absent — the cf-76 lock surface has not landed (checks engage from C03 onward)"
+  if [ ! -f .opencode/plugin/card-runner/index.ts ]; then
+    skip "a15: card-runner plugin absent (pre-C15) — the cf-140 C16 check engages from the card-runner surface (the cf-76 lock surface is retired)"
   else
     for i in 3 4 5; do
       python3 "$TMP/family.py" locktools "${CF_SRC[$i]}" \
-        || fail "A15[C07]: ${CF_SRC[$i]} lacks the four pipeline_* allow rows after dev-boards* (red before C07 dev)"
+        || fail "A15[C07]: ${CF_SRC[$i]} lacks the three pipeline_* allow rows after dev-boards* (red before the dev round that lands them)"
       python3 "$TMP/family.py" locktools "${CF_GEN[$i]}" \
         || fail "A15[C07]: generated mirror ${CF_GEN[$i]} lacks the rows — regenerate, never hand-edit .opencode/"
     done
     # The three sources must carry the SAME lock block (alias/pr parity is a
     # one-commit duty, C07 Tasks) — A12's parsed-equality covers alias↔local
     # wholesale; this pins the -pr twin on the new rows specifically.
-    if ! python3 - "${CF_SRC[3]}" "${CF_SRC[4]}" "${CF_SRC[5]}" <<'PY'
-import re, sys, yaml
+    # cf-140 C16 AC4: the three-tool block normalizes to ONE identical
+    # sha256 across all six board-coord sources + six mirrors (the
+    # alias/pr parity is a one-commit duty — A12's parsed-equality covers
+    # alias↔local; this normalizes the whole family).
+    if ! python3 - "${CF_SRC[3]}" "${CF_SRC[4]}" "${CF_SRC[5]}" "${CF_GEN[3]}" "${CF_GEN[4]}" "${CF_GEN[5]}" <<'PY'
+import hashlib, re, sys, yaml
 def perms(p):
     m = re.match(r"^---\n(.*?)\n---\n", open(p).read(), re.S)
     assert m, f"{p}: no YAML frontmatter"
     fm = yaml.safe_load(m.group(1)) or {}
     return (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
 lock = lambda p: [r for r in perms(p) if str(r.get("action", "")).startswith("pipeline_")]
-blocks = [lock(p) for p in sys.argv[1:4]]
-if not (blocks[0] == blocks[1] == blocks[2]):
-    print(f"pipeline_* blocks differ across the trio: {blocks}"); sys.exit(1)
+digests = [hashlib.sha256(repr(lock(p)).encode()).hexdigest() for p in sys.argv[1:7]]
+if len(set(digests)) != 1:
+    print(f"pipeline_* blocks differ across the six board-coord sources+mirrors: {digests}"); sys.exit(1)
+print("ok")
 PY
     then
-      fail "A15[C07]: the three board-coord sources drifted on the pipeline_* block"
+      fail "A15[cf-140 C16 AC4]: the six board-coord sources + mirrors drifted on the pipeline_* block (want ONE identical three-tool sha256)"
     fi
     # No other agent may hold the lock surface (C07 AC3).
     for f in .rulesync/subagents/agent-*.md; do
@@ -1851,36 +1874,30 @@ PY
     CFN='create_custom_'"field"
     for f in .rulesync/skills/boards/SKILL.md .opencode/skills/boards/SKILL.md \
              "${CF_SRC[3]}" "${CF_SRC[4]}" "${CF_SRC[5]}" \
-             "${CF_GEN[3]}" "${CF_GEN[4]}" "${CF_GEN[5]}" \
-             .opencode/plugin/pipeline-locks/index.ts; do
+             "${CF_GEN[3]}" "${CF_GEN[4]}" "${CF_GEN[5]}"; do
       grep -q "$CFN" "$f" \
         && fail "A15[C07]: $f references $CFN — the custom-field route was retired with D19; the worker only READS Pipeline: labels"
     done
-    # cf-85 RE-PIN of cf-76's roster fence (AC1/AC3), re-cut again by cf-106
-    # C01 (owner ruling OQ-15, 2026-11-03): the live board carries THREE custom
-    # fields (slug, retired session, human-owned Priority), so the shipped
-    # "exactly ONE board-level text field" claim is falsified by live drift —
-    # FRICTION 2026-11-03 records it as falsifiable rather than silently
-    # "fixing" the roster. The fence's MEANING is unchanged and is now pinned on
-    # the agent-facing surface instead of the board's field count: `slug` is the
-    # only ACTIVE agent-facing field, the retired `session` field is named as
-    # never read / never written, and Priority stays undeclared (another
-    # ticket owns it — DECISIONS OQ-15). Red until the C01 wording lands; the
-    # fabricated-restoration control below keeps it non-vacuous.
+    # cf-85 RE-PIN of cf-76's roster fence (AC1/AC3), re-cut by cf-106 C01
+    # (OQ-15) and re-pinned by cf-140 C16 to the D12 carve-out shape: the
+    # OQ-15 "Priority undeclared" wording is SUPERSEDED — Priority is a live
+    # serving-class field (the D12 carve-out), the roster counts exactly two
+    # (slug + Priority), the retired `session` field is named never read /
+    # never written. The fence's MEANING is unchanged: it pins the
+    # agent-facing surface, not the live board's field count (the count pin
+    # 'exactly two' IS the no-third-field negation in the D12 shape; the
+    # shape aligns with C13's f11 pin).
     roster=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' .rulesync/skills/boards/SKILL.md || true)
     [ -n "$roster" ] \
       || fail "A15[cf-106 C01 AC6]: the boards skill has no 'Custom fields:' roster bullet — the fence's anchor moved (harness fault, report it)"
-    if echo "$roster" | grep -Eiq 'exactly (two|three)'; then
-      fail "A15[cf-106 C01 AC6]: the roster counts the retired session field into the agent's roster — the fence is about the agent-facing surface, not the live field count"
-    fi
-    echo "$roster" | grep -Eiq 'exactly one board-level|exactly one (text |custom )?field' \
-      && fail "A15[cf-106 C01 AC6]: the roster still claims the board holds exactly one custom field — live drift (Priority, retired session) falsifies it; the claim must be about the AGENT-FACING set (red before C01 lands)"
-    echo "$roster" | grep -Eiq 'agent-facing|for the agent' \
-      || fail "A15[cf-106 C01 AC6]: the roster bullet does not scope itself to the agent-facing field set — the cf-106 rewording has not landed"
+    echo "$roster" | grep -Eiq 'exactly two' \
+      || fail "A15[cf-106 C01 AC6]: the roster does not say 'exactly two' — the D12 carve-out count (slug + live serving-class Priority) is the law (C13 f11 pins the same shape)"
+    echo "$roster" | grep -Eiq 'exactly (one|three|four)' \
+      && fail "A15[cf-106 C01 AC6]: the roster counts a field out of the two — the fence is about the agent-facing set, not a live board count (the retired session field never counts)"
+    echo "$roster" | grep -Eiq 'serving-class|agent-facing|for the agent' \
+      || fail "A15[cf-106 C01 AC6]: the roster bullet does not scope the fields to the agent-facing surface (serving-class / agent-facing wording)"
     echo "$roster" | grep -qF '`slug`' \
       || fail "A15[cf-106 C01 AC6]: the roster sentence does not name the slug field"
-    echo "$roster" | grep -Eiq 'only[^.]*active' \
-      || fail "A15[cf-106 C01 AC6]: the roster does not name slug the only ACTIVE agent-facing field"
     echo "$roster" | grep -Eq '\[<slug>\]\(' \
       || fail "A15[cf-106 C01 AC6]: the roster does not state the combined [<slug>](<session link>) value the field carries"
     echo "$roster" | grep -qF '`session`' \
@@ -1889,22 +1906,16 @@ PY
       || fail "A15[cf-106 C01 AC6]: the roster lost the never-read clause for the retired session field"
     echo "$roster" | grep -Eiq 'never[ ,]+written|never written' \
       || fail "A15[cf-106 C01 AC6]: the roster lost the never-written clause for the retired session field"
-    echo "$roster" | grep -qF 'third field' \
-      || fail "A15[C07 AC2]: the roster lost the third-field negation — the fence this guard exists for"
-    echo "$roster" | grep -qF 'models' \
-      || fail "A15[C07 AC2]: the roster lost the D12 no-models-field negation"
-    # cf-106 OQ-15 negative: Priority is another ticket's surface. The roster
-    # must not declare it, and no current-state sentence may teach the agent to
-    # read or write it as a custom field. (Scoped on purpose: "Low Priority" is
-    # a LIST name and appears legitimately — the pin is the field context, not
-    # the word.)
-    echo "$roster" | grep -qF 'Priority' \
-      && fail "A15[cf-106 OQ-15]: the Custom fields roster declares the live Priority field — owner ruling: only slug is agent-facing, Priority lands with another ticket"
-    stray_priority=$(grep -nEi 'Priority' .rulesync/skills/boards/SKILL.md | grep -Ei 'custom.?field|set_card_custom_field|list_custom_fields' || true)
-    [ -z "$stray_priority" ] || fail "A15[cf-106 OQ-15]: the boards skill wires Priority into the custom-field surface: $stray_priority — the field is undeclared by ruling"
+    echo "$roster" | grep -qi 'no `models` custom field' \
+      || fail "A15[C07 AC2]: the roster lost the D12 no-models-field negation (model routing rides the Model(s) checklist)"
+    echo "$roster" | grep -qi 'a `pipeline` field — that route was retired' \
+      || fail "A15[cf-106 D19]: the roster lost the no-pipeline-field negation (pipeline identity is LABELS)"
+    echo "$roster" | grep -qF '`Priority`' \
+      || fail "A15[cf-140 C16]: the roster lost the D12 carve-out's live Priority field (serving-class; model choice still rides the Model(s) checklist)"
     # Fabricated-restoration control (A10/A14 discipline): put the falsified
-    # "exactly ONE board-level text field" claim back into a TMP copy of the
-    # roster bullet and require THIS fence to reject it.
+    # pre-D12 "exactly ONE board-level text field" claim back into a TMP copy
+    # of the roster bullet and require THIS fence to reject it (it fails the
+    # 'exactly two' pin + the Priority declaration + the serving-class scope).
     python3 - .rulesync/skills/boards/SKILL.md "$TMP/roster-restored.md" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
@@ -1915,165 +1926,87 @@ PY
     restored=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' "$TMP/roster-restored.md" || true)
     echo "$restored" | grep -Eiq 'exactly one board-level' \
       || fail "A15[cf-106 C01 AC6]: NEGATIVE CONTROL FAILED — the fabricated roster did not restore the falsified claim, so the guard below proves nothing"
-    ok "A15[C07]: the four pipeline_* allow rows carry across the board-coord trio (sources + mirrors, same block), no other agent granted, the negative verdicts hold, a fabricated row-drop is rejected, the plugin constants match the permission rows and the boards-skill call strings, and the roster fence holds the cf-106 agent-facing slug roster (slug the only active field, session never read/written, Priority undeclared)"
-    # Fabricated-row control (A10/A14 discipline): drop one row from a TMP
-    # copy and require the locktools guard to reject the crippled file.
-    python3 - "${CF_SRC[3]}" "$TMP/lock-dropped.md" <<'PY'
+    ok "A15[cf-140 C16]: the three pipeline_* allow rows carry across the board-coord trio (six files, one sha256), no other agent granted, the negative verdicts hold, a re-added heartbeat row is rejected, the plugin token surface matches the permission rows and the boards-skill call names, and the roster fence holds the D12 carve-out shape (exactly two: slug + live serving-class Priority, session never read/written)"
+    # Fabricated-row control (A10/A14 discipline): RE-ADD the retired
+    # pipeline_heartbeat row to a TMP copy and require the locktools guard to
+    # reject the unsanctioned extra row (the C16-era regression shape: a
+    # lease verb creeping back in).
+    python3 - "${CF_SRC[3]}" "$TMP/lock-heartbeat.md" <<'PY'
 import re, sys, yaml
 text = open(sys.argv[1]).read()
 m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
 data = yaml.safe_load(m.group(1))
 rows = (data.get("opencode") or {}).get("permissions") or data["permissions"]
-before = len(rows)
-rows[:] = [r for r in rows if r.get("action") != "pipeline_heartbeat"]
-assert len(rows) == before - 1, "fixture: pipeline_heartbeat row not found"
+anchor = [i for i, r in enumerate(rows) if r.get("action") == "pipeline_claim"]
+assert anchor, "fixture: no pipeline_claim anchor row to insert after"
+rows.insert(anchor[0], {"action": "pipeline_heartbeat", "resource": "*", "effect": "allow"})
 open(sys.argv[2], "w").write("---\n" + yaml.safe_dump(data) + "---\n" + m.group(2))
 PY
-    python3 "$TMP/family.py" locktools "$TMP/lock-dropped.md" >/dev/null 2>&1 \
-      && fail "A15[C07]: NEGATIVE CONTROL FAILED — locktools accepted a file with the heartbeat row stripped (guard is inert)"
-    # Three-way parity: plugin constants == row actions == boards-skill call
-    # strings; label prefix + default pipeline mirrored into the skill text.
-    if ! python3 - .opencode/plugin/pipeline-locks/index.ts "${CF_SRC[4]}" .rulesync/skills/boards/SKILL.md <<'PY'
+    python3 "$TMP/family.py" locktools "$TMP/lock-heartbeat.md" >/dev/null 2>&1 \
+      && fail "A15[cf-140 C16]: NEGATIVE CONTROL FAILED — locktools accepted a file with the retired pipeline_heartbeat row re-added (guard is inert)"
+    # Three-way parity (cf-140 C16 re-point): the plugin's pipeline_* token
+    # surface == the permission-row actions == the boards-skill call names.
+    # State-tolerant extraction (the A22 pattern): the single source is the
+    # SET of three registration verbs, not a constant's spelling — the
+    # plugin is read as its pipeline_* string tokens (works for a const
+    # array, inline registration, or any other shape dev ships). The
+    # lease-era LABEL_PREFIX / `default` pipeline checks retire with the
+    # lease: the Pipeline: labels are human-owned board organization (C17
+    # doctrine) and the engine never reads them.
+    if ! python3 - .opencode/plugin/card-runner/index.ts "${CF_SRC[4]}" .rulesync/skills/boards/SKILL.md <<'PY'
 import re, sys, yaml
 src_path, agent_path, skill_path = sys.argv[1:4]
 src = open(src_path).read()
-def const_list(name):
-    m = re.search(r"const\s+" + name + r"[^=\n]*=\s*\[([^\]]*)\]", src)
-    assert m, f"plugin module no longer defines {name} as a single array literal (AC10 single source)"
-    return re.findall(r'"([^"]+)"', m.group(1))
-def const_str(name):
-    m = re.search(r"const\s+" + name + r"[^=\n]*=\s*\"([^\"]*)\"", src)
-    assert m, f"plugin module no longer defines {name} as a single string constant"
-    return m.group(1)
-tools = const_list("TOOL_NAMES")
-assert len(tools) == 4 and all(t.startswith("pipeline_") for t in tools), f"TOOL_NAMES must be the four pipeline_* tools, saw {tools}"
+tools = sorted(set(re.findall(r"pipeline_[a-z]+", src)))
+want = sorted(["pipeline_claim", "pipeline_release", "pipeline_status"])
+missing = [t for t in want if t not in tools]
+extra = [t for t in tools if t not in want]
+if missing or "pipeline_heartbeat" in tools:
+    print(f"plugin pipeline_* surface is {tools} — want exactly {want} (heartbeat retired with the lease); missing {missing}, extra {extra}"); sys.exit(1)
 m = re.match(r"^---\n(.*?)\n---\n", open(agent_path).read(), re.S)
 fm = yaml.safe_load(m.group(1)) or {}
 rows = (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
 row_actions = sorted(r.get("action") for r in rows if str(r.get("action", "")).startswith("pipeline_"))
-if row_actions != sorted(tools):
-    print(f"permission rows {row_actions} != plugin TOOL_NAMES {sorted(tools)}"); sys.exit(1)
+if row_actions != want:
+    print(f"permission rows {row_actions} != the three registration verbs {want}"); sys.exit(1)
 skill = open(skill_path).read()
-missing = [t for t in tools if t not in skill]
+missing = [t for t in want if t not in skill]
 if missing:
     print(f"boards skill never names {missing} — the Parallel pipeline loops section and the plugin disagree on the tool surface (AC1 parity)"); sys.exit(1)
-if const_str("LABEL_PREFIX") not in skill:
-    print("the plugin's label prefix is not the string the boards skill teaches — single-source drift (D17)"); sys.exit(1)
-if "`default`" not in skill:
-    print("the boards skill lost the `default` pipeline fallback wording (D17)"); sys.exit(1)
 PY
     then
-      fail "A15[C07]: plugin/permission/skill three-way parity broken — one of the single sources drifted"
+      fail "A15[cf-140 C16 AC4]: plugin/permission/skill three-way parity broken — one of the single sources drifted"
     fi
-    ok "A15[C07]: the four pipeline_* allow rows carry across the board-coord trio (sources + mirrors, same block), no other agent granted, the negative verdicts hold, a fabricated row-drop is rejected, the plugin constants match the permission rows and the boards-skill call strings, and the roster fence holds the cf-85 one-field slug roster"
-    # cf-106 C08 AC6/AC7: the override input is part of the tool spec the A15
-    # parity fence governs — the schema row and the skill's posture must move
-    # together. Red until C08 lands the `shared` input and the reworded section.
-    if ! python3 - .opencode/plugin/pipeline-locks/index.ts .rulesync/skills/boards/SKILL.md <<'PY'
-import re, sys
-
-src, skill = open(sys.argv[1]).read(), open(sys.argv[2]).read()
-
-def claim_block(text):
-    at = text.find('"tools.pipeline_claim"')
-    assert at >= 0, "fixture: no tools.pipeline_claim spec in the plugin"
-    end = text.find('callAs: "tools.pipeline_release"')
-    return text[at:end if end > at else len(text)]
-
-def check(src_text, skill_text):
-    cb = claim_block(src_text)
-    out = []
-    m = re.search(r"pipelines:\s*\{[^}]*\}", cb)
-    if not m:
-        out.append("the claim tool's schema lost its pipelines property")
-        return out
-    if not re.search(r'shared[":]', cb):
-        out.append("the pipeline_claim input schema lacks the `shared` override (C08 AC6: the human override is a per-claim input, not a site-wide setting)")
-    sec_at = skill_text.find("## Parallel pipeline loops")
-    if sec_at < 0:
-        out.append("the boards skill has no Parallel pipeline loops section")
-        return out
-    sec_end = skill_text.find("\n## ", sec_at + 1)
-    sec = skill_text[sec_at:sec_end if sec_end > 0 else len(skill_text)]
-    if "shared" not in sec:
-        out.append("the boards skill's Parallel pipeline loops section never names `shared` — the engine answers the override but the skill does not teach it (C08 AC7: same posture on both sides)")
-    if not re.search(r"live foreign holders|foreign holder|not free", sec):
-        out.append("the section lost the availability rule the claim now enforces")
-    if re.search(r'reason\s*:\s*"locked"', sec):
-        out.append('the section still teaches reason:"locked" — C08 retires that answer for the emptiness rule (reason:"occupied"), and AC7 wants the skill to describe what the engine answers')
-    if "pipeline_claim" not in sec:
-        out.append("the section no longer names the tool the posture is exercised through")
-    return out
-
-bad = check(src, skill)
-if bad:
-    print("; ".join(bad))
-    sys.exit(1)
-PY
-    then
-      fail "A15[cf-106 C08 AC6/AC7]: the claim tool's override input and the boards skill's co-tenancy posture are not aligned (reason printed above; red before C08 lands)"
-    fi
-    # Controls (A10/A14 discipline): a fabricated COMPLIANT pair must read
-    # clean through the same checker — otherwise the needles above prove
-    # nothing and C08 could not turn them green.
-    python3 - .opencode/plugin/pipeline-locks/index.ts "$TMP/claim-with-shared.ts" <<'PY'
-import sys
-src = open(sys.argv[1]).read()
-at = src.find('"tools.pipeline_claim"')
-end = src.find('callAs: "tools.pipeline_release"')
-block = src[at:end]
-patched = block.replace(
-    'cardTitle: { type: "string"',
-    'shared: { type: "boolean", description: "sanctioned co-tenancy override" },\n          cardTitle: { type: "string"',
-    1,
-)
-assert patched != block, "fixture: could not patch the claim schema"
-open(sys.argv[2], "w").write(src[:at] + patched + src[end:])
-PY
-    python3 - .rulesync/skills/boards/SKILL.md "$TMP/boards-coexist.md" <<'PY'
-import re, sys
-src = open(sys.argv[1]).read()
-at = src.find("## Parallel pipeline loops")
-assert at >= 0, "fixture: no Parallel pipeline loops section"
-end = src.find("\n## ", at + 1)
-sec = src[at:end if end > 0 else len(src)]
-fixed = (sec
-         .replace('SKIP a candidate whose ENTIRE derived set is not free',
-                  'SKIP a candidate whose pipeline set has live foreign holders')
-         .replace('reason:"locked"', 'reason:"occupied"')
-         + "\n- Sanctioned override: when the human tells this run to share, claim with `shared: true`.\n")
-open(sys.argv[2], "w").write(src[:at] + fixed + src[end if end > 0 else len(src):])
-PY
-    if ! python3 - "$TMP/claim-with-shared.ts" "$TMP/boards-coexist.md" <<'PY'
-import re, sys
-src, skill = open(sys.argv[1]).read(), open(sys.argv[2]).read()
-at = src.find('"tools.pipeline_claim"')
-end = src.find('callAs: "tools.pipeline_release"')
-cb = src[at:end]
-sec_at = skill.find("## Parallel pipeline loops")
-sec_end = skill.find("\n## ", sec_at + 1)
-sec = skill[sec_at:sec_end if sec_end > 0 else len(skill)]
-bad = []
-if not re.search(r'shared[":]', cb):
-    bad.append("schema")
-if not re.search(r"pipelines:\s*\{[^}]*\}", cb):
-    bad.append("pipelines-property")
-if "shared" not in sec:
-    bad.append("skill-shared")
-if not re.search(r"live foreign holders|foreign holder|not free", sec):
-    bad.append("skill-availability")
-if re.search(r'reason\s*:\s*"locked"', sec):
-    bad.append("skill-retired-reason")
-if "pipeline_claim" not in sec:
-    bad.append("skill-tool")
-print(",".join(bad))
-sys.exit(1 if bad else 0)
-PY
-    then
-      fail "A15[cf-106 C08]: NEGATIVE CONTROL FAILED — a fabricated compliant claim schema + co-tenancy section still read dirty (the needles above are unsatisfiable or inert)"
-    fi
-    ok "A15[cf-106 C08 AC6/AC7]: the pipeline_claim schema carries the \`shared\` override the engine enforces, the boards skill teaches the same posture (live foreign holders + the sanctioned override), the constants and permission rows are unchanged, and a fabricated compliant pair proves the needles respond"
+    ok "A15[cf-140 C16 AC4]: the three-tool block normalizes to one sha256 across the six board-coord files, the plugin token surface == row actions == skill call names, and the re-added-heartbeat control bites"  # the C08 `shared` sub-block retires here — see the succession note below
+    # cf-106 C08 SUCCESSION (cf-140 C16): the `shared` override sub-block is
+    # mechanism-RETIRED — the override was the lease-era co-tenancy input, and
+    # C14's registry claim supersedes it: a foreign same-card holder answers
+    # `already_registered` naming the holder, one card per session, no
+    # occupied/shared vocabulary (the C14 contract). The skill-side `shared`
+    # wording dies with C17's Parallel-pipeline-loops registration rewrite.
   fi
+fi
+
+# --- A23: cf-140 C16 — the agent-coord* boards-citation quirk (EXPLORE §8.7 ruling) ---
+# The non-board coord family cites "the boards skill's Context handoff
+# (compaction) section" WITHOUT loading the boards skill. Ruling (C16):
+# KEEP the citation — the contract home is a skill section; loading is not
+# required for a cite. The ruling pins BOTH facts on all six surfaces: the
+# citation stands and no /boards line appears in the body (an edit that
+# starts loading it, or drops the citation, reddens here — drift on a
+# ruled quirk).
+if want a23; then
+  for f in .rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md \
+           .opencode/agents/agent-coord.md .opencode/agents/agent-coord-local.md .opencode/agents/agent-coord-pr.md; do
+    [ -f "$f" ] || fail "A23[cf-140 C16]: $f missing (harness fault)"
+    grep -qF 'the boards skill' "$f" \
+      || fail "A23[cf-140 C16]: $f lost the boards-skill citation — the ruling KEEPS the cite (the contract home is a skill section)"
+    grep -qF 'Context handoff' "$f" \
+      || fail "A23[cf-140 C16]: $f's citation no longer names the Context handoff (compaction) section it cites"
+    grep -Eq '^[[:space:]]*/boards[[:space:]]*$' "$f" \
+      && fail "A23[cf-140 C16]: $f now LOADS /boards at run start — the quirk ruling is cite-without-loading (loading is not required for a cite)"
+  done
+  ok "A23[cf-140 C16]: the non-board coord family cites the boards skill's Context handoff (compaction) section without loading it — the EXPLORE §8.7 ruling stands (three sources + mirrors)"
 fi
 
 # --- A16: board-tick-cleanup C01 — the explicit `ls *` allow everywhere --------
@@ -2090,8 +2023,8 @@ fi
 # matrix rows name their unmoved text. HOLD after landing.
 if want a16; then
   mapfile -t permed < <(grep -l 'permissions:' .rulesync/subagents/*.md)
-  [ "${#permed[@]}" -eq 27 ] \
-    || fail "A16[C01 AC1]: ${#permed[@]} sources carry a permissions: block, want the cf-126 C01-re-pinned 27 (the cf-106 C04 26 + this chunk's agent-board-dispatch source — DESIGNED RED until C01 lands it; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
+  [ "${#permed[@]}" -eq 28 ] \
+    || fail "A16[cf-140 C06 re-pin]: ${#permed[@]} sources carry a permissions: block, want 28 (the cf-126 C01 27 + this chunk's agent-card-reconcile source — DESIGNED RED until C06 lands it; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
   no_perm_landing=$(grep -L 'permissions:' .rulesync/subagents/*.md | grep -v '/[0-9]' || true)
   [ -z "$no_perm_landing" ] \
     || fail "A16[C01 fact]: a NON-stage agent lost its permission block: $no_perm_landing (the nine stage agents are the permissionless set — W3 verified)"
@@ -2531,178 +2464,16 @@ PY
   ok "A19[C04 AC7]: no subagent source or generated mirror allow-lists the validation battery (node --test, pytest, bash tests/, aislop, py_compile, rulesync generate), the global array still leads with its universal ask default, and fabricated battery rows are caught"
 fi
 
-# --- A20: cf-126 C01 — the dispatcher agent's grant set ------------------------
-# chunks/C01.md Tests: the new agent file parses (frontmatter + permissions);
-# the grant set is pinned — the read-* + env-denies-after shape, dev-boards*,
-# the four opencode api session rows INCLUDING both post rows, execute allow,
-# edit deny, subagent deny — and fabricated drift reddens. Permission ORDER
-# is load-bearing (last-match-wins): the env denies must sit AFTER `read *`,
-# the shell catch-all deny BEFORE its exception rows, the api rows after that.
-# DESIGNED RED until C01 lands the source and rulesync generates the mirror;
-# the policy-probe leg (deny containment) already holds today by absence.
-DISPATCH_SRC=".rulesync/subagents/agent-board-dispatch.md"
-DISPATCH_GEN=".opencode/agents/agent-board-dispatch.md"
+# --- A20: RETIRED with the dispatcher (cf-140 C17 Q-B = RETIRE) --------
+# cf-126 C01's dispatcher grant set (the opencode-api rows, the shell
+# surface, the verdict proofs) mechanism-retired with the agent: Q-B
+# deletes agent-board-dispatch (+ mirror), so there is no file left to
+# grant. The contract's successor is A22 (the reconciler grant contract,
+# A20-shape, which survived the retirement and carries the same
+# order/verdict discipline). The id stays registered so a saved a20 run
+# reads a retirement, not a harness fault.
 if want a20; then
-  cat >"$TMP/dispatch.py" <<'PY'
-import fnmatch, re, sys, yaml
-path = sys.argv[1]
-m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
-if not m:
-    print("no YAML frontmatter — the agent file must parse"); sys.exit(1)
-fm = yaml.safe_load(m.group(1)) or {}
-outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
-perms = (outer.get("permissions") or fm.get("permissions") or [])
-# Sources nest under opencode:, generated mirrors are flat — read nested-
-# then-flat (the pairsync normalization) or the mirror run fails for shape,
-# not for content.
-mode = outer.get("mode", fm.get("mode"))
-color = outer.get("color", fm.get("color"))
-errs = []
-def row(a, r, e):
-    return {"action": a, "resource": r, "effect": e}
-def has(w):
-    return w in perms
-def idx(w):
-    return next((i for i, p in enumerate(perms) if p == w), None)
-if fm.get("name") != "agent-board-dispatch":
-    errs.append(f"name is {fm.get('name')!r}")
-if mode != "primary":
-    errs.append(f"mode is {mode!r}, want primary")
-COLOR_SRC = ".rulesync/subagents/agent-board.md"
-try:
-    board_color = (yaml.safe_load(re.match(r"^---\n(.*?)\n---\n", open(COLOR_SRC).read(), re.S).group(1)) or {}).get("opencode", {}).get("color")
-except Exception:
-    board_color = None
-if not re.match(r"^#[0-9a-fA-F]{6}$", str(color or "")):
-    errs.append(f"color {color!r} is not a #RRGGBB literal")
-elif board_color and color == board_color:
-    errs.append("color is agent-board's — the dispatcher carries a distinct color (C01 Tasks)")
-if not perms or perms[0] != row("*", "*", "deny"):
-    errs.append("deny-all baseline missing as the first row")
-READ_ALL = row("read", "*", "allow")
-ENVD, ENVD2 = row("read", "*.env", "deny"), row("read", "*.env.*", "deny")
-i_read, i_env, i_env2 = idx(READ_ALL), idx(ENVD), idx(ENVD2)
-if i_read is None:
-    errs.append("no single `read *` allow (the D12 shape: ALL context files, not the enumerated six)")
-if i_env is None or i_env2 is None:
-    errs.append("the *.env / *.env.* read denies are gone (the only read exclusion — D12)")
-elif i_read is None or i_env < i_read or i_env2 < i_read:
-    errs.append("env denies sit BEFORE the read-* allow — last-match-wins would let env reads through (the position is the whole game)")
-for w in [row("skill", "*", "allow"), row("question", "*", "allow"), row("execute", "*", "allow")]:
-    if not has(w):
-        errs.append(f"missing {w['action']} '*' allow")
-db = [i for i, p in enumerate(perms) if p.get("action") == "dev-boards*"]
-if len(db) != 1 or perms[db[0]] != row("dev-boards*", "*", "allow"):
-    errs.append("the single dev-boards* MCP allow (hyphen spelling, resource '*') is broken")
-if any(p.get("action") == "dev*" for p in perms):
-    errs.append("a broad dev* allow appeared (D21 law: narrow dev-boards* only)")
-if any(str(p.get("action", "")).startswith("admin-") and p.get("effect") == "allow" for p in perms):
-    errs.append("an admin-* MCP allow row exists (the tier stays denied by the baseline)")
-API = [row("shell", "opencode api get /api/session*", "allow"),
-       row("shell", "opencode api patch /api/session/*", "allow"),
-       row("shell", "opencode api post /api/session*", "allow"),
-       row("shell", "opencode api post /api/session/*", "allow")]
-api = [p for p in perms if p.get("action") == "shell" and str(p.get("resource", "")).startswith("opencode api")]
-if api != API:
-    errs.append(f"api shell rows are {[p.get('resource') for p in api]}, want exactly the four get/patch/post/post session rows (OQ6 ruling: the creation rows are AGENT-side; both post rows are part of the contract)")
-SHELL_DENY = row("shell", "*", "deny")
-i_sd = idx(SHELL_DENY)
-if i_sd is None:
-    errs.append("no shell '*' deny before the one-row exceptions")
-else:
-    for w in API + [row("shell", "date *", "allow"), row("shell", "ls", "allow"), row("shell", "ls *", "allow"),
-                    row("shell", "pwd", "allow"), row("shell", "pwd *", "allow")]:
-        i = idx(w)
-        if i is None:
-            errs.append(f"missing shell allow row {w['resource']!r}")
-        elif i < i_sd:
-            errs.append(f"shell allow {w['resource']!r} sits BEFORE the shell '*' deny — the catch-all would swallow it")
-for w in [row("edit", "*", "deny"), row("subagent", "*", "deny")]:
-    if not has(w):
-        errs.append(f"missing {w['action']} '*' deny (the dispatcher writes no files and launches no subagents — reads + session spawns only)")
-def read_verdict(resource):
-    out = None
-    for p in perms:
-        if p.get("action") == "read" and fnmatch.fnmatch(resource, str(p.get("resource", ""))):
-            out = p.get("effect")
-    return out or "deny"
-if read_verdict(".env") != "deny" or read_verdict("app.env.production") != "deny":
-    errs.append("EFFECTIVE read of an env file is not deny (the D12 order broken in fact, not just text)")
-if read_verdict("AGENTS.md") != "allow" or read_verdict(".opencode/opencode.jsonc") != "allow" or read_verdict(".rulesync/rules/overview.md") != "allow":
-    errs.append("EFFECTIVE read of context files (AGENTS.md / opencode.jsonc / .rulesync) is not allow — read * missing or shadowed")
-if errs:
-    print("; ".join(errs)); sys.exit(1)
-PY
-  [ -f "$DISPATCH_SRC" ] || fail "A20[C01 AC1]: $DISPATCH_SRC missing — the dispatcher agent is C01's new surface (designed red before dev, not a harness fault)"
-  [ -f "$DISPATCH_GEN" ] || fail "A20[C01 AC1]: generated mirror $DISPATCH_GEN missing — sources and generated land in the same rulesync generate commit"
-  python3 "$TMP/dispatch.py" "$DISPATCH_SRC" || fail "A20[C01 AC1]: $DISPATCH_SRC violates the dispatcher grant contract (reason above)"
-  python3 "$TMP/dispatch.py" "$DISPATCH_GEN" || fail "A20[C01 AC1]: the generated mirror $DISPATCH_GEN violates the dispatcher grant contract — the mirror is the runtime surface"
-  for cmd in "opencode api post /api/session" "opencode api post /api/session/ses_x/prompt" "opencode api get /api/session" "opencode api patch /api/session/ses_x" "ls -a" "pwd" "date +%s%3N"; do
-    v=$(python3 "$TMP/family.py" policy "$DISPATCH_SRC" "$cmd" 2>/dev/null || true)
-    [ "$v" = "allow" ] || fail "A20[C01 AC1]: effective verdict for '$cmd' is '$v', want allow — the row order must grant it through the shell catch-all (last-match-wins)"
-  done
-  for cmd in "git status" "bash scripts/agent-board-coord-gate.sh" "helm lint charts/radiance" "node --test tests/opencode/pipeline-locks-core.test.ts"; do
-    v=$(python3 "$TMP/family.py" policy "$DISPATCH_SRC" "$cmd" 2>/dev/null || true)
-    [ "$v" != "allow" ] || fail "A20[C01 AC1]: '$cmd' evaluates allow — the dispatcher's shell surface is the API family + ls/pwd/date ONLY; spawns and reads, never git, never the battery"
-  done
-  # Fabricated-drift controls: each mutant must redden dispatch.py with a
-  # reason naming the contract it breaks (an uncaught mutant = vacuous pin).
-  python3 - "$DISPATCH_SRC" "$TMP/d-splice.md" <<'PY'
-import re, sys, yaml
-src, dst = sys.argv[1], sys.argv[2]
-m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
-fm = yaml.safe_load(m.group(1)) or {}
-outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
-target = outer if outer.get("permissions") else fm
-rows = list(target.get("permissions") or [])
-env_rows = [r for r in rows if r.get("action") == "read" and str(r.get("resource", "")).startswith("*.env")]
-rows = [r for r in rows if r not in env_rows]
-i = next(k for k, r in enumerate(rows) if r.get("action") == "read" and r.get("resource") == "*")
-rows[i:i] = env_rows  # deny BEFORE the allow — last-match-wins flips env reads open
-target["permissions"] = rows
-fm["opencode"] = target
-open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
-PY
-  if [ -f "$TMP/d-splice.md" ]; then
-    out=$(python3 "$TMP/dispatch.py" "$TMP/d-splice.md" 2>&1) \
-      && fail "A20 control: env denies spliced BEFORE the read-* allow passed the grant pin — the last-match-wins ordering law is not enforced"
-    case "$out" in *"BEFORE the read-"*) ;; *) fail "A20 control: the reorder mutant reddened for the wrong reason ($out) — the control must prove the ordering rule bites, not a duplicate-row or missing-row rule" ;; esac
-  fi
-  python3 - "$DISPATCH_SRC" "$TMP/d-nopost.md" <<'PY'
-import re, sys, yaml
-src, dst = sys.argv[1], sys.argv[2]
-m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
-fm = yaml.safe_load(m.group(1)) or {}
-outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
-target = outer if outer.get("permissions") else fm
-rows = [r for r in (target.get("permissions") or [])
-        if not (r.get("action") == "shell" and r.get("resource") == "opencode api post /api/session*")]
-target["permissions"] = rows
-fm["opencode"] = target
-open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
-PY
-  if [ -f "$TMP/d-nopost.md" ]; then
-    python3 "$TMP/dispatch.py" "$TMP/d-nopost.md" >/dev/null 2>&1 \
-      && fail "A20 control: dropping one post row passed the grant pin — the four-row API set (OQ6) is not enforced"
-  fi
-  python3 - "$DISPATCH_SRC" "$TMP/d-editallow.md" <<'PY'
-import re, sys, yaml
-src, dst = sys.argv[1], sys.argv[2]
-m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
-fm = yaml.safe_load(m.group(1)) or {}
-outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
-target = outer if outer.get("permissions") else fm
-rows = [{**r, "effect": "allow"} if (r.get("action") == "edit" and r.get("resource") == "*") else r
-        for r in (target.get("permissions") or [])]
-target["permissions"] = rows
-fm["opencode"] = target
-open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
-PY
-  if [ -f "$TMP/d-editallow.md" ]; then
-    python3 "$TMP/dispatch.py" "$TMP/d-editallow.md" >/dev/null 2>&1 \
-      && fail "A20 control: an edit '*' flipped to allow passed the grant pin — the no-files-written contract is not enforced"
-  fi
-  ok "A20[C01 AC1]: the dispatcher source + mirror parse and carry the exact grant set (read-* with env denies AFTER, dev-boards*, the four session-API rows incl. both posts, execute/skill/question allows, edit/subagent denies, ls/pwd/date after the shell catch-all, distinct color); effective verdicts prove the order; the reorder/no-post/edit-allow mutants all redden"
+  skip "a20: RETIRED with the dispatcher (Q-B, cf-140 C17) — the grant contract's successor is A22 (the reconciler)"
 fi
 
 # --- A21: cf-126 C02 — the coord-family surface widening -----------------------
@@ -2876,6 +2647,240 @@ PY
     esac
   fi
   ok "A21[C02 AC1-AC3]: all twelve coord files carry the widened shape (read * at index 1 with env denies AFTER and the six legacy rows subsumed, six verbatim fleet MCP rows with no admin-global allow, the four-row API family in position, the git tail last); the reorder/underscore/admin-allow/after-tail mutants each redden for their named reason; alias parity holds through A12's untouched guards"
+fi
+
+# --- A22: cf-140 C06 — the reconciler grant contract (A20 shape, reconciler
+# differences: no distinct-color ruling, the board-write grant is the point —
+# bounded by C07/C10 doctrine, the permission is the surface).
+# cf-140 C10 RE-PIN (staged — wave-tip-green at the C06 AND C10 tips): the
+# session-API surface is the C06 base four (get/patch/post/post, order
+# pinned) + the C10 extension class (form-delete + form-post + interrupt,
+# pattern-anchored: the chunk names the shapes, the resource strings are
+# dev's). Pre-C10 the base four stand alone; once ANY extension row lands,
+# all three classes must — a partial breach surface is a broken contract.
+# The C10 extension probes run only in the C10EXT state.
+RECON_SRC=".rulesync/subagents/agent-card-reconcile.md"
+RECON_GEN=".opencode/agents/agent-card-reconcile.md"
+if want a22; then
+  cat >"$TMP/reconcile.py" <<'PY'
+import fnmatch, re, sys, yaml
+path = sys.argv[1]
+m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
+if not m:
+    print("no YAML frontmatter — the agent file must parse"); sys.exit(1)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+perms = (outer.get("permissions") or fm.get("permissions") or [])
+mode = outer.get("mode", fm.get("mode"))
+color = outer.get("color", fm.get("color"))
+errs = []
+def row(a, r, e):
+    return {"action": a, "resource": r, "effect": e}
+def has(w):
+    return w in perms
+def idx(w):
+    return next((i for i, p in enumerate(perms) if p == w), None)
+if fm.get("name") != "agent-card-reconcile":
+    errs.append(f"name is {fm.get('name')!r}")
+if mode != "primary":
+    errs.append(f"mode is {mode!r}, want primary")
+if not re.match(r"^#[0-9a-fA-F]{6}$", str(color or "")):
+    errs.append(f"color {color!r} is not a #RRGGBB literal")
+if not perms or perms[0] != row("*", "*", "deny"):
+    errs.append("deny-all baseline missing as the first row")
+READ_ALL = row("read", "*", "allow")
+ENVD, ENVD2 = row("read", "*.env", "deny"), row("read", "*.env.*", "deny")
+i_read, i_env, i_env2 = idx(READ_ALL), idx(ENVD), idx(ENVD2)
+if i_read is None:
+    errs.append("no single `read *` allow (the D12 base shape: ALL context files)")
+if i_env is None or i_env2 is None:
+    errs.append("the *.env / *.env.* read denies are gone (the only read exclusion — D12)")
+elif i_env < i_read or i_env2 < i_read:
+    errs.append("env denies sit BEFORE the read-* allow — last-match-wins would let env reads through (the position is the whole game)")
+for w in [row("skill", "*", "allow"), row("question", "*", "allow"), row("execute", "*", "allow")]:
+    if not has(w):
+        errs.append(f"missing {w['action']} '*' allow (question is the hard rule — every agent keeps it explicit)")
+db = [i for i, p in enumerate(perms) if p.get("action") == "dev-boards*"]
+if len(db) != 1 or perms[db[0]] != row("dev-boards*", "*", "allow"):
+    errs.append("the single dev-boards* MCP allow (hyphen spelling, resource '*') is broken — the reconciler WRITES the board, bounded by doctrine (C07/C10); the permission is the surface, the skill is the law")
+if any(p.get("action") == "dev*" for p in perms):
+    errs.append("a broad dev* allow appeared (narrow dev-boards* only)")
+if any(str(p.get("action", "")).startswith("admin-") and p.get("effect") == "allow" for p in perms):
+    errs.append("an admin-* MCP allow row exists (the tier stays denied by the baseline)")
+# cf-140 C10 re-pin (staged — wave-tip-green at the C06 AND C10 tips): the
+# C06 base is the four dispatcher rows, order pinned; the C10 extension is
+# the breach/resume class (form-delete + form-post + interrupt, pattern-
+# anchored: the chunk names the shapes, the exact resource strings are
+# dev's). Pre-C10 the base four stand alone; once ANY extension row lands,
+# all three classes must — a partial breach surface is a broken contract.
+API = [row("shell", "opencode api get /api/session*", "allow"),
+       row("shell", "opencode api patch /api/session/*", "allow"),
+       row("shell", "opencode api post /api/session*", "allow"),
+       row("shell", "opencode api post /api/session/*", "allow")]
+api = [p for p in perms if p.get("action") == "shell" and str(p.get("resource", "")).startswith("opencode api")]
+bi = [idx(w) for w in API]
+if any(i is None for i in bi):
+    errs.append(f"missing C06 base API row(s): {[w['resource'] for w, i in zip(API, bi) if i is None]} (the dispatcher's rows — spawns are TOP-LEVEL sessions via the API, subagents denied)")
+elif bi != sorted(bi):
+    errs.append("the C06 base API rows changed relative order (the order is the grant contract)")
+EXT_PATS = ("opencode api delete /api/session*/form*", "opencode api post /api/session*/form*", "opencode api post /api/session*/interrupt*")
+def ext_class(res):
+    for i, pat in enumerate(EXT_PATS):
+        if fnmatch.fnmatchcase(res, pat):
+            return i
+    return None
+ext = {i: [] for i in range(3)}
+other_api = []
+for p in api:
+    r = str(p.get("resource", ""))
+    if any(r == w["resource"] for w in API):
+        continue
+    c = ext_class(r)
+    if c is None:
+        other_api.append(r)
+    else:
+        ext[c].append(r)
+if other_api:
+    errs.append(f"out-of-class API rows: {other_api} (the C10 extension is exactly the form-delete / form-post / interrupt shapes)")
+if not all(p.get("effect") == "allow" for p in api):
+    errs.append("an API row is not an allow row")
+if any(ext[i] for i in range(3)) and not all(ext[i] for i in range(3)):
+    missing = [n for n, i in zip(("form-delete", "form-post", "interrupt"), range(3)) if not ext[i]]
+    errs.append(f"partial C10 extension — missing {missing} (the breach leg needs all three: the Form cancel, the Form post, the interrupt)")
+SHELL_DENY = row("shell", "*", "deny")
+i_sd = idx(SHELL_DENY)
+if i_sd is None:
+    errs.append("no shell '*' deny before the one-row exceptions")
+else:
+    for w in [row("shell", "date *", "allow"), row("shell", "ls", "allow"), row("shell", "ls *", "allow"),
+              row("shell", "pwd", "allow"), row("shell", "pwd *", "allow")]:
+        i = idx(w)
+        if i is None:
+            errs.append(f"missing shell allow row {w['resource']!r}")
+        elif i < i_sd:
+            errs.append(f"shell allow {w['resource']!r} sits BEFORE the shell '*' deny — the catch-all would swallow it")
+    for p in api:
+        i = idx(p)
+        if i is not None and i < i_sd:
+            errs.append(f"API row {p['resource']!r} sits BEFORE the shell '*' deny — the catch-all would swallow it")
+for w in [row("edit", "*", "deny"), row("subagent", "*", "deny")]:
+    if not has(w):
+        errs.append(f"missing {w['action']} '*' deny (the reconciler writes no files and launches no subagents — spawns are top-level via the session API)")
+def read_verdict(resource):
+    out = None
+    for p in perms:
+        if p.get("action") == "read" and fnmatch.fnmatch(resource, str(p.get("resource", ""))):
+            out = p.get("effect")
+    return out or "deny"
+if read_verdict(".env") != "deny" or read_verdict("app.env.production") != "deny":
+    errs.append("EFFECTIVE read of an env file is not deny (the D12 order broken in fact, not just text)")
+if read_verdict("AGENTS.md") != "allow" or read_verdict(".opencode/opencode.jsonc") != "allow":
+    errs.append("EFFECTIVE read of context files (AGENTS.md / opencode.jsonc) is not allow — read * missing or shadowed")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+if any(ext[i] for i in range(3)):
+    print("C10EXT")
+else:
+    print("C10BASE")
+PY
+  [ -f "$RECON_SRC" ] || fail "A22[cf-140 C06/C10 AC5]: $RECON_SRC missing — the reconciler agent is C06's new surface (designed red before dev, not a harness fault)"
+  [ -f "$RECON_GEN" ] || fail "A22[cf-140 C06/C10 AC5]: generated mirror $RECON_GEN missing — sources and generated land in the same rulesync generate commit"
+  if ! a22state=$(python3 "$TMP/reconcile.py" "$RECON_SRC" 2>&1); then
+    fail "A22[cf-140 C06/C10 AC5]: $RECON_SRC violates the reconciler grant contract (reason above): $a22state"
+  fi
+  python3 "$TMP/reconcile.py" "$RECON_GEN" >/dev/null 2>&1 || fail "A22[cf-140 C06/C10 AC5]: the generated mirror $RECON_GEN violates the reconciler grant contract — the mirror is the runtime surface"
+  for cmd in "opencode api post /api/session" "opencode api post /api/session/ses_x/prompt" "opencode api get /api/session" "opencode api patch /api/session/ses_x" "ls -a" "pwd" "date +%s%3N"; do
+    v=$(python3 "$TMP/family.py" policy "$RECON_SRC" "$cmd" 2>/dev/null || true)
+    [ "$v" = "allow" ] || fail "A22[cf-140 C06/C10 AC5]: effective verdict for '$cmd' is '$v', want allow — the row order must grant it through the shell catch-all (last-match-wins)"
+  done
+  # C10 extension probes: only when the full extension set is present — at the
+  # C06 tip (base-only) there is nothing new to probe, keeping both wave tips
+  # green (the staged-contract law, cf-140 C10 AC5).
+  if [ "$a22state" = "C10EXT" ]; then
+    for cmd in "opencode api delete /api/session/ses_x/form/form-1?message=stop" "opencode api post /api/session/ses_x/form" "opencode api post /api/session/ses_x/interrupt?resume=false"; do
+      v=$(python3 "$TMP/family.py" policy "$RECON_SRC" "$cmd" 2>/dev/null || true)
+      [ "$v" = "allow" ] || fail "A22[cf-140 C10 AC5]: effective verdict for '$cmd' is '$v', want allow — the C10 breach/resume rows (Form cancel, Form post, interrupt) must grant through the shell catch-all (last-match-wins)"
+    done
+  fi
+  for cmd in "git status" "bash scripts/agent-board-coord-gate.sh" "helm lint charts/radiance" "node --test tests/opencode/card-runner-core.test.ts"; do
+    v=$(python3 "$TMP/family.py" policy "$RECON_SRC" "$cmd" 2>/dev/null || true)
+    [ "$v" != "allow" ] || fail "A22[cf-140 C06/C10 AC5]: '$cmd' evaluates allow — the reconciler's shell surface is the API family + ls/pwd/date ONLY; it writes the BOARD (doctrine-bound), never files, never git, never the battery (the test battery is the card-runner family since the C15 re-home)"
+  done
+  # Fabricated-drift controls: each mutant must redden reconcile.py with a
+  # reason naming the contract it breaks (an uncaught mutant = vacuous pin).
+  python3 - "$RECON_SRC" "$TMP/r-splice.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+target = outer if outer.get("permissions") else fm
+rows = list(target.get("permissions") or [])
+env_rows = [r for r in rows if r.get("action") == "read" and str(r.get("resource", "")).startswith("*.env")]
+rows = [r for r in rows if r not in env_rows]
+i = next(k for k, r in enumerate(rows) if r.get("action") == "read" and r.get("resource") == "*")
+rows[i:i] = env_rows  # deny BEFORE the allow — last-match-wins flips env reads open
+target["permissions"] = rows
+fm["opencode"] = target
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  if [ -f "$TMP/r-splice.md" ]; then
+    out=$(python3 "$TMP/reconcile.py" "$TMP/r-splice.md" 2>&1) \
+      && fail "A22 control: env denies spliced BEFORE the read-* allow passed the grant pin — the last-match-wins ordering law is not enforced"
+    case "$out" in *"BEFORE the read-"*) ;; *) fail "A22 control: the reorder mutant reddened for the wrong reason ($out) — the control must prove the ordering rule bites, not a duplicate-row or missing-row rule" ;; esac
+  fi
+  python3 - "$RECON_SRC" "$TMP/r-noquestion.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+target = outer if outer.get("permissions") else fm
+rows = list(target.get("permissions") or [])
+kept = [r for r in rows if not (r.get("action") == "question" and r.get("resource") == "*" and r.get("effect") == "allow")]
+assert len(kept) < len(rows), "fixture: no question row to strip (the live arm reddens first)"
+target["permissions"] = kept
+fm["opencode"] = target
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  if [ -f "$TMP/r-noquestion.md" ]; then
+    python3 "$TMP/reconcile.py" "$TMP/r-noquestion.md" >/dev/null 2>&1 \
+      && fail "A22 control: the question-row-stripped copy passed the grant pin — the hard rule is the row, not the default"
+  fi
+  python3 - "$RECON_SRC" "$TMP/r-nodevboards.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+target = outer if outer.get("permissions") else fm
+rows = [r for r in (target.get("permissions") or []) if r.get("action") != "dev-boards*"]
+target["permissions"] = rows
+fm["opencode"] = target
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  if [ -f "$TMP/r-nodevboards.md" ]; then
+    python3 "$TMP/reconcile.py" "$TMP/r-nodevboards.md" >/dev/null 2>&1 \
+      && fail "A22 control: the dev-boards*-stripped copy passed the grant pin — the board-write surface pin is vacuous"
+  fi
+  python3 - "$RECON_SRC" "$TMP/r-editallow.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+target = outer if outer.get("permissions") else fm
+rows = [{**r, "effect": "allow"} if (r.get("action") == "edit" and r.get("resource") == "*") else r
+        for r in (target.get("permissions") or [])]
+target["permissions"] = rows
+fm["opencode"] = target
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  if [ -f "$TMP/r-editallow.md" ]; then
+    python3 "$TMP/reconcile.py" "$TMP/r-editallow.md" >/dev/null 2>&1 \
+      && fail "A22 control: an edit '*' flipped to allow passed the grant pin — the no-files-written contract is not enforced"
+  fi
+  ok "A22[cf-140 C06/C10 AC5]: the reconciler source + mirror parse and carry the grant set (deny-all baseline, read-* with env denies AFTER, skill/question/execute allows, the single dev-boards* board-write grant, the C06 four session-API rows in order + the staged C10 extension (form-delete/form-post/interrupt, all-or-nothing), shell catch-all with ls/pwd/date after it, edit/subagent denies); effective verdicts prove the order; the reorder/question-strip/dev-boards-strip/edit-allow mutants all redden"
 fi
 
 printf 'PASS: agent-perms contract checks (%d ok)\n' "$checks"

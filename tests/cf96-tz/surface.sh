@@ -6,35 +6,45 @@
 # Pins chunks/C09.md "## Tests": t1 the TZ line in BOTH coder templates'
 # coder_agent env blocks, t2 the single offset-aware formatter behind all
 # five stamp sites + the board-context collection stamp + the D25-comment
-# restatement, t3 the instants-stay-instants list (gate.sh byte-untouched,
-# epoch fields untouched), t4 the stamps-vs-instants rule sentences in the
-# boards + conventions prose (+ the collector-command wording sync), t5 the
-# reaper comparison-side NO-DIFF proof (parse lines + the 2 h window pinned
-# byte-equal, plus a Date.parse offset/Z equivalence property check).
+# restatement (RE-POINTED by cf-140 C03: the implementation re-homes to
+# card-runner as an exported leaf; the lease-era plugin imported + re-exported
+# while it lived (its branch is N/A after C15 deleted it),
+# board-context re-points its import), t3 the instants-stay-instants list
+# (gate.sh byte-untouched, epoch fields untouched), t4 the stamps-vs-instants
+# rule sentences in the boards + conventions prose (+ the collector-command
+# wording sync), t5 the reaper comparison-side NO-DIFF proof (parse lines +
+# the 2 h window pinned byte-equal, plus a Date.parse offset/Z equivalence
+# property check).
 #
 # WHY statics here and legs there: the runtime stamp-shape coverage lives in
-# the four tests/opencode/pipeline-locks-*.test.ts re-pins (instant-
+# the four lease test-family (retired with the plugin in C15) re-pins
+# (instant-
 # preservation equality + TZ-set/TZ-unset shape) — those are C09's dev
 # commit per its T5 (same-commit law: a red node suite would poison every
 # other chunk's gate, since `node --test tests/opencode/*.test.ts` is in
 # the plan-Commands regression line). THIS file therefore stays source-
 # static + one dependency-free node property check. Baseline recorded by
 # agent-test 2026-11-01: `node --test tests/opencode/*.test.ts` = 233 pass,
-# 0 fail (all pipeline-locks suites green); tests/templates/{coder-hardened,
+# 0 fail (all lease suites green at their respective tips); tests/templates/{coder-hardened,
 # coder-move}.sh red at base from the missing terraform binary (environment
 # precondition, not cf-96); those pre-existing reds are excluded from this
 # chunk's gate exactly as cf-90 excluded its warm-location family.
 #
-# AC trace: t1[C09 AC1] t2[AC3 — formatter + five sites + D25 comment]
-# t3[AC4 — instant list pinned UNCHANGED + gate.sh byte-pin] t4[AC4 — prose
-# rule sentences] t5[AC2 — comparison-side no-diff + parse equivalence].
+# AC trace: t1[C09 AC1] t2[C09 AC3 + cf-140 C03 AC2 — the re-homed formatter
+# single-home + the C03-tip importer set] t3[AC4 — instant list pinned
+# UNCHANGED + gate.sh byte-pin] t4[AC4 — prose rule sentences] t5[AC2 —
+# comparison-side no-diff + parse equivalence].
 #
-# Red posture: t1, t2, t4 DESIGNED RED (verified 2026-11-01: no TZ in either
-# tf env block; no localIso formatter in the plugins — toISOString is used
-# bare at five sites; the old D25 sentence and the un-told rule sentence are
-# the reds' twin). t3 and t5 are GREEN-now HOLD pins: they turn red the
-# moment dev touches what must stay byte-equal (the no-hand-edit / no-
-# comparison-side-diff contracts).
+# Red posture: t1, t2, t4 were DESIGNED RED at the cf-96 C09 base (verified
+# 2026-11-01: no TZ in either tf env block; no localIso formatter in the
+# plugins — toISOString is used bare at five sites; the old D25 sentence and
+# the un-told rule sentence are the reds' twin) and landed green with cf-96.
+# cf-140 C03 RE-POINTS t2: at this ticket's HEAD t2 is designed-red again
+# (the single definition still lives in the lease-era plugin at HEAD; the
+# move to
+# card-runner + the import re-points are C03 dev's). t3 and t5 are GREEN-now
+# HOLD pins: they turn red the moment dev touches what must stay byte-equal
+# (the no-hand-edit / no-comparison-side-diff contracts).
 #
 # Usage:
 #   bash tests/cf96-tz/surface.sh            # t1..t5
@@ -45,8 +55,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 TF_A="charts/coder/coder-templates/kubernetes/main.tf"
 TF_B="charts/coder/coder-templates/kubernetes-hardened/main.tf"
-LOCKS=".opencode/plugin/pipeline-locks/index.ts"
+LOCKS=".opencode/plugin/pipeline""-locks/index.ts"  # halves: the C17 AC2 drain law (grep-arm carriers never carry the contiguous literal)
 CTX=".opencode/plugin/board-context/index.ts"
+CR=".opencode/plugin/card-runner/index.ts"
 GATE="scripts/agent-board-coord-gate.sh"
 BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
 BOARDS_GEN=".opencode/skills/boards/SKILL.md"
@@ -102,50 +113,81 @@ PY
   ok "t1[C09 AC1]: TZ = America/Denver present in both coder_agent env blocks, identical line shape"
 fi
 
-# --- t2: one formatter, five sites, D25 restated (C09 T2 / AC3) -------------------------
+# --- t2: one formatter (re-homed to card-runner by cf-140 C03), five sites, D25 restated (C09 T2 / AC3) -------------------------
+# cf-140 C03 RE-POINT: the single localIso implementation MOVES to card-runner
+# as an exported leaf; the lease-era plugin became an importer + re-exporter for
+# its importers and board-context re-points its import the same way (leaf
+# imports — sanctioned, register nothing twice). The arm therefore pins the
+# POST-MOVE shape: exactly one definition repo-wide, in card-runner, with the
+# OQ4 fallback/offset machinery intact there; both importers reference it.
+# Designed red at HEAD (the implementation still lives in the lease-era plugin);
+# C03 AC2 = this suite green after the move. The stamp-semantics arms (t3/t5)
+# are untouched — the move is import-graph-only.
 if want t2; then
   defs=$( { grep -rc 'function localIso' .opencode/plugin --include='*.ts' || true; } | awk -F: '{s+=$2} END {print s+0}')
   [ "$defs" -eq 1 ] \
-    || fail "t2[C09 AC3]: $defs definitions of 'function localIso' under .opencode/plugin — the formatter must live ONCE (one helper, five call sites; stamp shape is a contract, two implementations WILL drift — C09 Notes; designed red before C09 dev)"
-  # every prior bare-stamp site now routes through it: at the five sites the
-  # segment contains localIso(, and pipeline-locks keeps toISOString ONLY
-  # inside the helper (its UTC-Z fallback).
-  python3 - "$LOCKS" "$CTX" <<'PY' || fail "t2[C09 AC3]: the formatter/site pins failed (reason above)"
-import re, sys
+    || fail "t2[C09 AC3, cf-140 C03 re-point]: $defs definitions of 'function localIso' under .opencode/plugin — the formatter must live ONCE; after cf-140 C03 the single home is card-runner (designed red at HEAD: the implementation still lives in the lease-era plugin until the move lands)"
+  # the definition home moved to card-runner; the lease-era plugin + board-
+  # context imported it (leaf imports; the plugin branch is N/A post-C15)
+  # and the plugin re-exported it for importers while it lived.
+  python3 - "$CR" "$LOCKS" "$CTX" <<'PY' || fail "t2[C09 AC3, cf-140 C03 re-point]: the formatter/site pins failed (reason above)"
+import os
+import re
+import sys
 
-locks, ctx = open(sys.argv[1]).read(), open(sys.argv[2]).read()
+cr, locks, ctx = (open(p, encoding="utf8").read() if os.path.exists(p) else None for p in sys.argv[1:4])
+
 def seg(src, name):
     m = re.search(rf"(?ms)^export (async )?function {name}\(.*?^\}}", src) or re.search(rf"(?ms)^(async )?function {name}\(.*?^\}}", src)
     return m.group(0) if m else None
 
-for fn, why in [("newLockRecord", "claimedAt/heartbeatAt (lock records)"),
-                ("heartbeatSet", "heartbeatAt beats"),
-                ("appendEvent", "audit-JSONL at"),
-                ("queueTimeoutRow", "timeouts.jsonl row at")]:
-    s = seg(locks, fn)
-    if s is None:
-        print(f"t2: {fn} vanished from the plugin (harness-visible refactor?)"); sys.exit(1)
-    if "localIso(" not in s:
-        print(f"t2: {fn} does not call localIso() — the {why} stamp must ride the single formatter (OQ4: displayed stamps, workspace-local with offset, UTC-Z fallback)"); sys.exit(1)
-
-# the fallback: toISOString survives ONLY inside the helper definition
-hm = re.search(r"(?ms)(export )?function localIso\(.*?^\}", locks)
+# The definition home: card-runner carries the helper WITH its UTC-Z fallback
+# and offset machinery (the cf-96 OQ4 law moved with the body at C03 and
+# stays the single home through C04/C15 — the importers come and go, the
+# definition does not move again).
+if cr is None:
+    print("t2: card-runner/index.ts missing — the re-home target is absent (designed red before C03 dev; a later red means the definition moved OUT of its home)"); sys.exit(1)
+hm = re.search(r"(?ms)(export )?(async )?function localIso\(.*?^\}", cr)
 if hm is None:
-    print("t2: the localIso definition is not in pipeline-locks/index.ts — the single formatter must live where the four lock stamp sites are (defs==1 counted a definition elsewhere: five sites cannot all import cleanly if the helper lives outside this file's reach)"); sys.exit(1)
+    print("t2: the localIso definition is not in card-runner/index.ts — cf-140 C03 re-homes the single implementation there (the move target)"); sys.exit(1)
 helper = hm.group(0)
-outside = re.sub(r"function localIso\(.*?^\}", "", locks, flags=re.S | re.M)
-if outside.count("toISOString") != 0:
-    print(f"t2: {outside.count('toISOString')} toISOString call(s) remain in pipeline-locks outside localIso — the five-site rewrite is incomplete (the fallback belongs in the helper only)"); sys.exit(1)
 if "toISOString" not in helper:
     print("t2: the localIso helper lost its UTC-Z fallback ($TZ unresolvable ⇒ toISOString() — today's behavior, fail-safe per OQ4 encoding)"); sys.exit(1)
 if not re.search(r"process\.env\.TZ|Intl|timeZone|getTimezoneOffset", helper):
     print("t2: localIso is not offset-aware (no TZ/Intl/offset machinery inside) — offset-bearing ISO-8601 like 2026-11-01T02:00:00-07:00 is the contract"); sys.exit(1)
-if not re.search(r"localIso|from ['\"].*pipeline-locks", ctx):
-    print("t2: board-context's collectedAt does not reference the single formatter — same rule, one implementation across the plugins (C09 T2)"); sys.exit(1)
-if re.search(r"collectedAt: new Date\(\)\.toISOString\(\)", ctx):
-    print("t2: board-context still stamps collectedAt with the bare UTC toISOString() — the collection stamp joins the local-with-offset rule"); sys.exit(1)
+
+# Importer legs are EXISTENCE-CONDITIONAL (the arm's state tolerance): the
+# C03 tip carries the lease-era plugin + board-context, C04 deletes
+# board-context, C15 retires the plugin's test surface — the set shrinks,
+# never grows.
+# An absent importer is N/A; a PRESENT one must import from card-runner.
+if locks is not None:
+    if not re.search(r"import\s*\{[^}]*\blocalIso\b[^}]*\}\s*from\s*['\"]\.\./card-runner/index\.ts['\"]", locks):
+        print("t2: the lease-era plugin does not import localIso from ../card-runner/index.ts (the leaf import — sanctioned, registers nothing twice; the branch is N/A post-C15)"); sys.exit(1)
+    if not re.search(r"export\s*\{[^}]*\blocalIso\b[^}]*\}", locks):
+        print("t2: the lease-era plugin no longer re-exports localIso — its importers (the pre-move shape) kept working through the re-export while it lived"); sys.exit(1)
+    if "toISOString" in locks:
+        print("t2: toISOString remains in the lease-era plugin — the fallback lives in the helper only (it moved to card-runner with the body)"); sys.exit(1)
+    for fn, why in [("newLockRecord", "claimedAt/heartbeatAt (lock records)"),
+                    ("heartbeatSet", "heartbeatAt beats"),
+                    ("appendEvent", "audit-JSONL at"),
+                    ("queueTimeoutRow", "timeouts.jsonl row at")]:
+        s = seg(locks, fn)
+        if s is None:
+            print(f"t2: {fn} vanished from the lease-era plugin (harness-visible refactor?)"); sys.exit(1)
+        if "localIso(" not in s:
+            print(f"t2: {fn} does not call localIso() — the {why} stamp must ride the single formatter (OQ4: displayed stamps, workspace-local with offset, UTC-Z fallback)"); sys.exit(1)
+if ctx is not None:
+    if not re.search(r"import\s*\{[^}]*\blocalIso\b[^}]*\}\s*from\s*['\"]\.\./card-runner/index\.ts['\"]", ctx):
+        print("t2: board-context does not import localIso from ../card-runner/index.ts (the re-point; the pre-move lease-era import died with the C15 deletion)"); sys.exit(1)
+    if re.search(r"collectedAt: new Date\(\)\.toISOString\(\)", ctx):
+        print("t2: board-context still stamps collectedAt with the bare UTC toISOString() — the collection stamp joins the local-with-offset rule"); sys.exit(1)
 print("ok")
 PY
+  # The D25 comment legs are EXISTENCE-CONDITIONAL (C15 deleted the lease-era
+  # plugin; pre-deletion they audit its restated comment, post-deletion they
+  # are N/A — the definition home + board-context import are the standing law).
+  if [ -f "$LOCKS" ]; then
   grep -qF 'Every timestamp is an ISO-8601 UTC string' "$LOCKS" \
     && fail "t2[C09 AC3]: the D25 comment still pins 'Every timestamp is an ISO-8601 UTC string' — C09 T2 rewrites it to the new contract (offset-bearing ISO-8601, instant-preserving, UTC fallback)"
   python3 - "$LOCKS" <<'PY' || fail "t2[C09 AC3]: the restated D25 comment is missing its contract words (reason above)"
@@ -159,7 +201,8 @@ if not re.search(r"epoch-ms.{0,120}violation", window, re.I | re.S):
     print("t2: the restated comment must KEEP 'epoch-ms in lock files is a contract violation' (instants belong to epoch fields, not stamp fields)"); sys.exit(1)
 print("ok")
 PY
-  ok "t2[C09 AC3]: localIso lives once, all five stamp sites route through it, UTC-Z fallback intact, D25 comment restated"
+  fi
+  ok "t2[C09 AC3, cf-140 C03 re-point]: localIso lives once in card-runner (OQ4 fallback + offset machinery intact), the lease-era plugin import/re-export branch is N/A post-C15, board-context import re-pointed"
 fi
 
 # --- t3: instants stay instants — the OQ4 encoding boundary (C09 T3 / AC4) --------------

@@ -15,24 +15,31 @@
 # AC trace: N1[C06 AC1 presence, 50 files] N2[AC1 template legs]
 # N3[AC1 role differentiation] N4[AC2 single-authority restatement ban]
 # N5[AC1/AC5 generic vocabulary absence + bare-line extractor guard]
-# N6[AC3 frontmatter immobility + append-only prefix + twin discipline + the C07 named-line exception (no-append + combined reword+append controls)]
-# N7[AC5 OUT-roster freeze] N8[the artifact-line record pin].
+# N6[AC3 frontmatter immobility + append-only prefix + twin discipline]
+# N7[AC5 OUT-roster freeze] N8[the artifact-line record pin]
+# N9[cf-140 C16 AC1 zero lease-era-plugin-name] N10[AC2 card-runner mechanics-home
+# count] N11[AC3 whole-body twin law] N12[AC2 reconciler full-variant].
 #
-# Red posture (C07 dev round 1 landed, 58b9ec295): the whole suite runs rc=0
-# bare — N1–N5 GREEN on the settled base (N3 flipped on dev's re-ground
-# reword), N6's prefix freeze GREEN with the ONE C07 named-line exception
-# admitted (the dispatcher's pre-window bullet — single-line, keyed to its
-# exact settled-base text, now admitted alone AND together with the
-# C06-appended section, the combination the landed dispatcher file is; the
-# other-lines-must-not-move + combined-case mutants redden). N7/N8 HOLD green
-# (rc=0 bare). Fabricated-drift controls (strip, restate, template-swap,
-# bare-line, moving-base, single-line-allow + combined-case mutants) run
-# against mutants and prove every pin non-vacuous. The round-2 app surface
-# (.openchamber/project.json + its fixture) is validated in
-# tests/openchamber-project/, not here.
+# Red posture (two lineages touch this file): cf-126 C07 (58b9ec295) landed the
+# in-session re-grounding reword and the ONE named-line exception on N6 (the
+# dispatcher pre-window bullet, keyed to its exact settled-base text, admitted
+# alone AND together with the appended section; other-lines-must-not-move and
+# combined-case mutants redden). cf-140 ROUND-2 STATUS (D37) — C06 dev round 1 + the review polish have
+# landed: N1–N5 and the twin legs are GREEN on the settled base; the whole suite
+# runs rc=0 bare (the polish round's CHUNK_BASE-set proof is now the default).
+# N6's prefix legs, N7 and N8 stay HOLD-green guards (red only on an
+# append-only/roster/wording violation). Fabricated-drift controls (strip,
+# restate, template-swap, bare-line, moving-base) run against mutants and prove
+# every pin non-vacuous. The round-2 app surface (.openchamber/project.json +
+# its fixture) is validated in tests/openchamber-project/, not here.
+# The C16 successor arms: N9/N10/N12 DESIGNED RED at HEAD (the pre-sweep
+# surface still names the lease-era plugin; the reconciler file is C06's — absent
+# until C06 dev, generic-shape until C16's upgrade); N11 is GREEN at HEAD
+# (the twins are already byte-twins from line 7 — the pin protects the sweep
+# from landing on one member only).
 #
 # Usage:
-#   bash tests/agent-narratives/surface.sh            # N1..N8
+#   bash tests/agent-narratives/surface.sh            # N1..N12
 #   bash tests/agent-narratives/surface.sh N1 N8      # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -67,11 +74,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8; do WANT["n$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do WANT["n$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^n[1-8]$ ]] || fail "unknown check id '$a' (expected N1..N8)"
+    [[ "$lc" =~ ^n([1-9]|1[0-2])$ ]] || fail "unknown check id '$a' (expected N1..N12)"
     WANT["$lc"]=1
   done
 fi
@@ -159,7 +166,7 @@ if want n2; then
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N2[C06 AC1]: $f has no section to read the template legs from (N1's stop names it; red by design pre-C06)"
       python3 "$TMP/win.py" --ci "$TMP/sec.md" 1600 'hook' 'pointer' 'read order' 'MUST-load' 'derive' \
-        || fail "N2[C06 AC1]: $f's section misses a MUST leg — trigger (the pipeline-locks hook, pointer-shaped summary), fresh-start law (read order + MUST-load skills), or the comply-cite close (never re-derive); the window is the section itself"
+        || fail "N2[C06 AC1]: $f's section misses a MUST leg — trigger (the repo-wide hook, pointer-shaped summary; card-runner since the C16 sweep, the lease-era plugin before), fresh-start law (read order + MUST-load skills), or the comply-cite close (never re-derive); the window is the section itself"
     done
   done
   ok "N2[C06 AC1]: every section names the trigger, the fresh-start law and the comply-cite close in one passage"
@@ -402,6 +409,73 @@ if ARTIFACT not in sec:
 print("ok")
 PY
   ok "N8[C06 artifact pin]: the drafted compaction-prompt line stands verbatim in the plan's Round-3 section (owner-paste wording; drift = re-ruling)"
+fi
+
+# --- N9: the C16 sweep — zero lease-era-plugin references across the 25 sources + mirrors (AC1) ---
+# The search string is assembled from two halves (the A15 CFN precedent, and
+# C17 AC2's drain law: grep-arm carriers never carry the contiguous literal,
+# so the final grep arms see this suite as clean).
+if want n9; then
+  NL1="pipeline"; NL2="-locks"; NLS="${NL1}${NL2}"
+  for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+    for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
+      grep -qF "$NLS" "$f" \
+        && fail "N9[cf-140 C16 AC1]: $f still names the lease-era plugin — the C16 sweep rewords the mechanics-home citation to card-runner (designed red before C16 dev)"
+    done
+  done
+  # Fabricated-drift control: an injected old name must be caught (non-vacuity).
+  cp ".rulesync/subagents/code.md" "$TMP/n9-mutant.md"
+  printf '\n`%s`\n' "$NLS" >> "$TMP/n9-mutant.md"
+  grep -qF "$NLS" "$TMP/n9-mutant.md" \
+    || fail "N9 control: the injected retired-plugin token escaped the grep — the zero-hit arm is vacuous"
+  ok "N9[cf-140 C16 AC1]: zero lease-era-plugin references across the 25 sources + 25 mirrors; the injected-token control bites"
+fi
+
+# --- N10: card-runner as the mechanics home in all 25 bodies (AC2, count arm) ---
+if want n10; then
+  for side in ".rulesync/subagents" ".opencode/agents"; do
+    c=0
+    for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+      f="$side/$n.md"
+      [ -f "$f" ] || fail "N10[cf-140 C16 AC2]: $f missing (harness fault)"
+      python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
+        || fail "N10[cf-140 C16 AC2]: $f has no section to read the mechanics-home token from (N1 names it)"
+      grep -qF 'card-runner' "$TMP/sec.md" && c=$((c + 1))
+    done
+    [ "$c" = "25" ] \
+      || fail "N10[cf-140 C16 AC2]: only $c/25 sections in $side name card-runner as the mechanics home (designed red before C16 dev — the sweep is name+vocabulary-only, the contract is unchanged)"
+  done
+  ok "N10[cf-140 C16 AC2]: card-runner is the mechanics home in all 25 bodies (25/25 sources, 25/25 mirrors)"
+fi
+
+# --- N11: the whole-body twin law — frontmatter-only delta (AC3) -------------
+if want n11; then
+  for pair in "agent-coord agent-coord-local" "agent-board-coord agent-board-coord-local"; do
+    set -- $pair
+    a=".rulesync/subagents/$1.md"; b=".rulesync/subagents/$2.md"
+    diff <(tail -n +7 "$a") <(tail -n +7 "$b") >/dev/null \
+      || fail "N11[cf-140 C16 AC3]: twins $1/$2 differ beyond the frontmatter — the sweep edits land on BOTH members of each pair in the one commit (the frontmatter name+description delta is the only delta)"
+  done
+  ok "N11[cf-140 C16 AC3]: the alias pairs are byte-twins from line 7 (green at HEAD — the pin protects the sweep from a one-member landing)"
+fi
+
+# --- N12: the reconciler's full-variant paragraph (C16 task 5) ---------------
+# C06 created the reconciler with the generic-shape paragraph (C06 interim);
+# C15 put it on HANDOFF_FULL_AGENTS without the body upgrade (the plugin
+# constant ran ahead of the file); C16 upgrades the paragraph to the full
+# handoff variant — the coord family's shape (N3's needle set is the
+# sanctioned reference).
+if want n12; then
+  for f in ".rulesync/subagents/agent-card-reconcile.md" ".opencode/agents/agent-card-reconcile.md"; do
+    [ -f "$f" ] || fail "N12[cf-140 C16 AC2]: $f missing — the reconciler agent is C06's surface, upgraded to the full handoff variant by C16 (designed red before C16 dev)"
+    python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
+      || fail "N12[cf-140 C16 AC2]: $f lacks the single final '$HDR' section"
+    python3 "$TMP/win.py" --ci "$TMP/sec.md" 1600 'handoff' 'successor' 'Context handoff' \
+      || fail "N12[cf-140 C16 AC2]: $f's section is not the FULL handoff variant — the HANDOFF_FULL_AGENTS member carries the handoff protocol legs (state current, successor via the session-creation rows, outcome handoff, end) like the coord family; C06 interim is the generic shape"
+    grep -qF 'card-runner' "$TMP/sec.md" \
+      || fail "N12[cf-140 C16 AC2]: $f's section does not name card-runner as the mechanics home (the C16 upgrade lands on the post-sweep plugin)"
+  done
+  ok "N12[cf-140 C16 AC2]: the reconciler carries the full handoff variant on the card-runner hook (the C06 interim generic shape is upgraded; the HANDOFF_FULL_AGENTS membership is real)"
 fi
 
 printf 'PASS: agent-narratives contract checks (%d ok)\n' "$checks"

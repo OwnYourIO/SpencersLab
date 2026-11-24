@@ -111,7 +111,11 @@
 //         agent "agent-board-dispatch" AND metadata.pipelineDispatcher true
 //         (X1 arms in the engine suite pin the tracking; the marker is a
 //         sibling of pipelineNoop in the same metadata namespace, never
-//         nested);
+//         nested); cf-140 C06: the membership widens to WAKE_AGENTS
+//         (dispatcher + reconciler) and these W arms drive the address
+//         through the event seam — the tracking surface's SHAPE (the
+//         cf-126 single field at this tip) is not pinned here, the wake's
+//         observable (target + text + the miss note) is the contract;
 //       sessionPrompt?(input:{sessionID, text}) => Promise<any>  the
 //         ctx.session.prompt seam (the /pipeline-tick say() posture).
 //     On every successful release whose `released` set is NON-EMPTY, after
@@ -852,10 +856,9 @@ describe("V2 releaseLockSet per holder (cf-106 C08 AC 3)", () => {
 // Red until C01 dev lands the wake leg (the seam the header contract names),
 // green after; W2 additionally waits on C03's vocabulary leg.
 // ---------------------------------------------------------------------------
-describe("W1 the release wake — non-empty releases ping the tracked dispatcher (C01 AC5, D6)", () => {
+describe("W1 the release wake — non-empty releases ping the tracked session (C01 AC5, D6; cf-140 C06 re-point: the address rides the event seam, the tracking shape is not pinned)", () => {
   function wakeEnv(opts: any = {}) {
     const env = baseEnv();
-    env.dispatcherSessionID = opts.dispatcher === undefined ? "ses_disp" : opts.dispatcher;
     const prompts: any[] = [];
     const notes: string[] = [];
     env.sessionPrompt = opts.noPrompt
@@ -868,8 +871,20 @@ describe("W1 the release wake — non-empty releases ping the tracked dispatcher
     return { env, prompts, notes };
   }
 
+  // cf-140 C06 re-point: tracking is membership-based at the C06 tip
+  // (agent ∈ WAKE_AGENTS AND the marker), so the address is driven through
+  // the event seam — an arm that injected the tracking field directly would
+  // pin the field's shape, which is dev's, not the contract's.
+  const track = async (env: any, sid: string) => {
+    await seam("handleEvent")(env, {
+      type: "session.updated",
+      data: { info: { sessionID: sid, agent: "agent-board-dispatch", metadata: { pipelineDispatcher: true } } },
+    });
+  };
+
   it("a done release with a tracked dispatcher prompts it with cardId + outcome + the walk instruction", async () => {
     const { env, prompts } = wakeEnv();
+    await track(env, "ses_disp");
     const res = await seam("claimLockSet")(env, { cardId: "card-9", pipelines: ["a", "b"], sessionID: "s1" });
     const out = await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" });
     assert.equal(out.ok, true);
@@ -884,27 +899,29 @@ describe("W1 the release wake — non-empty releases ping the tracked dispatcher
 
   it("the return shape is frozen — {ok, released, setId}, and the wake never moves it", async () => {
     const { env } = wakeEnv();
+    await track(env, "ses_disp");
     await seam("claimLockSet")(env, { cardId: "c1", pipelines: ["a"], sessionID: "s1" });
     const out = await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" });
     assert.deepEqual(Object.keys(out).sort(), ["ok", "released", "setId"], "C04/C05 teardown legs rely on this exact shape (C01 Notes for dev: the wake must not change it)");
   });
 
-  it("no tracked dispatcher: the release still succeeds with one fail-loud note and no throw (C01 AC5 negative)", async () => {
-    const { env, prompts, notes } = wakeEnv({ dispatcher: null });
+  it("no tracked session: the release still succeeds with one fail-loud note and no throw (C01 AC5 negative)", async () => {
+    const { env, prompts, notes } = wakeEnv();
     await seam("claimLockSet")(env, { cardId: "c1", pipelines: ["a"], sessionID: "s1" });
     const out = await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" });
     assert.equal(out.ok, true, "a release NEVER fails because of the wake leg");
     assert.equal(prompts.length, 0, "nothing to prompt");
-    assert.equal(notes.filter((n) => /dispatcher/i.test(n)).length, 1, `exactly one logNote naming the miss (the hourly tick self-heals), saw ${JSON.stringify(notes)}`);
+    assert.equal(notes.filter((n) => /wake/i.test(n)).length, 1, `exactly one logNote naming the miss (the hourly tick self-heals), saw ${JSON.stringify(notes)}`);
   });
 
   it("a failing prompt leg degrades to a note — the release and its cleanup stay green (negative control)", async () => {
     const { env, notes } = wakeEnv({ promptThrows: true });
+    await track(env, "ses_disp");
     await seam("claimLockSet")(env, { cardId: "c1", pipelines: ["a"], sessionID: "s1" });
     const out = await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "abandoned" });
     assert.equal(out.ok, true, "the wake failure must cost nothing but the wake");
     assert.deepEqual(lockFiles(env), [], "the set is still released");
-    assert.ok(notes.some((n) => /dispatcher|wake/i.test(n)), `a failed prompt lands a logNote, saw ${JSON.stringify(notes)}`);
+    assert.ok(notes.some((n) => /wake/i.test(n)), `a failed prompt lands a logNote, saw ${JSON.stringify(notes)}`);
   });
 
   it("an empty release (a session holding nothing) wakes nothing", async () => {
@@ -918,6 +935,7 @@ describe("W1 the release wake — non-empty releases ping the tracked dispatcher
 
   it("two releases queue two wakes — the dedupe lives on the lock surface, not here", async () => {
     const { env, prompts } = wakeEnv();
+    await track(env, "ses_disp");
     await seam("claimLockSet")(env, { cardId: "c1", pipelines: ["a"], sessionID: "s1" });
     await seam("claimLockSet")(env, { cardId: "c2", pipelines: ["b"], sessionID: "s2" });
     await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" });
@@ -928,7 +946,12 @@ describe("W1 the release wake — non-empty releases ping the tracked dispatcher
 
   it("the wake fires even with no sessionPrompt collaborator at all (absent seam behaves like the miss)", async () => {
     const env = baseEnv();
-    env.dispatcherSessionID = "ses_disp";
+    // cf-140 C06 re-point: track via the event seam (shape-agnostic); the
+    // sessionPrompt collaborator stays absent — that is the arm's subject.
+    await seam("handleEvent")(env, {
+      type: "session.updated",
+      data: { info: { sessionID: "ses_disp", agent: "agent-board-dispatch", metadata: { pipelineDispatcher: true } } },
+    });
     const notes: string[] = [];
     env.log = (line: string) => void notes.push(line);
     await seam("claimLockSet")(env, { cardId: "c1", pipelines: ["a"], sessionID: "s1" });
@@ -941,7 +964,11 @@ describe("W1 the release wake — non-empty releases ping the tracked dispatcher
 describe("W2 the handoff outcome — vocabulary + behavior, zero logic branch (C03 AC2, D7/OQ7)", () => {
   it("a release with outcome handoff frees the set, audits the token verbatim, and fires the wake", async () => {
     const env = baseEnv();
-    env.dispatcherSessionID = "ses_disp";
+    // cf-140 C06 re-point: the address rides the event seam (shape-agnostic).
+    await seam("handleEvent")(env, {
+      type: "session.updated",
+      data: { info: { sessionID: "ses_disp", agent: "agent-board-dispatch", metadata: { pipelineDispatcher: true } } },
+    });
     const prompts: any[] = [];
     env.sessionPrompt = async (input: any) => void prompts.push(input);
     const res = await seam("claimLockSet")(env, { cardId: "c1", pipelines: ["a", "b"], sessionID: "s1" });
@@ -975,8 +1002,9 @@ describe("W2 the handoff outcome — vocabulary + behavior, zero logic branch (C
 
   it("the done/abandoned vocabulary and behavior are unchanged by the new token", async () => {
     const env = baseEnv();
+    // cf-140 C06 re-point: no tracking event = no tracked address (the
+    // shape-agnostic negative — the miss note is the arm's only wake surface).
     env.sessionPrompt = async () => {};
-    env.dispatcherSessionID = null;
     env.log = () => {};
     await seam("claimLockSet")(env, { cardId: "c1", pipelines: ["a"], sessionID: "s1" });
     assert.equal((await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" })).ok, true);

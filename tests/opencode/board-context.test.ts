@@ -114,7 +114,7 @@ import { createServer, type Server, type AddressInfo } from "node:http";
 import * as plugin from "../../.opencode/plugin/board-context/index.ts";
 // The single formatter the hook's collectedAt now rides (cf-96 C09 T2) — the
 // test imports it directly to prove both geometries flow through it.
-import { localIso } from "../../.opencode/plugin/pipeline-locks/index.ts";
+import { localIso } from "../../.opencode/plugin/card-runner/index.ts";
 
 const mod = plugin as Record<string, any>;
 
@@ -424,7 +424,7 @@ function fakeCallTool(opts: any = {}) {
 
 // The durable once-mark seam (C03): positional set(key, value), get(key) ->
 // undefined when absent, remove(key) — the tolerant adapter shape
-// pipeline-locks probes confirmed on v2.1.4.
+// lease-era plugin probes confirmed on v2.1.4 (card-runner re-homes the leaf, cf-140 C15).
 function fakeStorage(seed: Record<string, number> = {}) {
   const items: Record<string, number> = { ...seed };
   const calls = { get: 0, set: 0, remove: 0 };
@@ -1225,7 +1225,7 @@ describe("C03 /reload-board-context — the executor answers through session.pro
       const handler = seen.handlers[0].handler;
 
       await spec.execute({ sessionID: "ses_x" });
-      assert.equal(seen.prompts.length, 1, "the reply rides ctx.session.prompt exactly once (the pipeline-locks say pattern)");
+      assert.equal(seen.prompts.length, 1, "the reply rides ctx.session.prompt exactly once (the plugin say pattern — card-runner re-home, cf-140 C15)");
       assert.equal(seen.prompts[0].sessionID, "ses_x", "the reply posts on the invocation's own envelope");
       const text = String(seen.prompts[0].text);
       const headerAt = text.indexOf("Board context (collected");

@@ -95,17 +95,22 @@ PY
   then checks=$((checks + 1)); else fail 't1: the filtered-count contract is not satisfied (reason printed above)'; fi
 fi
 
-# --- t2: the gate script's logic is confined to the sanctioned quadruple; --help legend intact (AC2) --
+# --- t2: the gate script's logic is confined to the sanctioned liveness set; --help legend intact (AC2) --
 # cf-126 C01 AC3 SUPERSESSION (why): the card-mandated liveness quadruple
 # REWRITES the map(select ...) filter line, so "the diff touches comment
 # lines only" is unsatisfiable BY DESIGN. The stated law — the script's
 # executable logic must not change beyond what the card commands — is
-# re-pinned as CONTENT: the filter line pinned to exactly the quadruple,
+# re-pinned as CONTENT: the filter line pinned to exactly the liveness set,
 # the verdict emissions byte-exact, the operand defaults intact, the
 # marker-blind + board-blind bans intact; comment and usage prose may move
 # (the usage legend MUST, or it teaches the retired triple). Controls strip
 # semantic tokens, never bytes. The --help legend and the D11 rationale legs
 # below are unchanged.
+# cf-140 C06 RE-PIN (transition), finalized by C17 (Q-B = RETIRE, ruled):
+# the sanctioned set is the final FOUR (agent-card-reconcile is the fourth
+# leg; agent-board-dispatch retires with the agent). The usage legend must
+# name the four, or it teaches a gate that hides a liveness name (the same
+# silent-drop the C06 same-commit law guards against).
 if want t2; then
   T2D="/tmp/opencode/multi-repo-t2.$$.d"; mkdir -p "$T2D"; trap 'rm -rf "$T2D"' EXIT
   cat >"$T2D/gatecontent.py" <<'PY'
@@ -114,9 +119,9 @@ import sys
 text = open(sys.argv[1]).read()
 errs = []
 QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local"'
-        ' or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch"))')
+       ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact quadruple filter line — the ONLY executable change cf-126 C01 AC3 sanctions (the triple or any wider edit is drift)")
+    errs.append("the liveness disjunction is not the exact four-name filter line — the final sanctioned set post-Q-B (the cf-126 transition shape or any other edit is drift)")
 if text.count('.agent == ') != 4:
     errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the four on the single filter line")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
@@ -136,25 +141,30 @@ print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY
   python3 "$T2D/gatecontent.py" "$GATE_SCRIPT" \
-    || fail "t2[cf-126 re-pin of AC2]: $GATE_SCRIPT violates the gate CONTENT law (reason above) — the executable surface moved beyond the sanctioned quadruple"
-  sed 's/ or .agent == "agent-board-dispatch"//' "$GATE_SCRIPT" >"$T2D/t2-mquad.sh"
-  if python3 "$T2D/gatecontent.py" "$T2D/t2-mquad.sh" >/dev/null 2>&1; then
-    fail "t2 control: the dispatcher-leg-stripped mutant passed — the quadruple confinement pin is vacuous"
+    || fail "t2[cf-126 re-pin of AC2, cf-140 C17 re-pin]: $GATE_SCRIPT violates the gate CONTENT law (reason above) — the executable surface moved beyond the sanctioned four-name final set"
+  # C17 drift control (the chunk's own spec): strip the RECONCILER name —
+  # the fourth leg is what moved at Q-B, so it is the regression leg.
+  # (The C06 transition control — strip the dispatch leg — retires: the leg
+  # is gone by Q-B, so the sed is a no-op and the control would be vacuous.)
+  sed 's/ or .agent == "agent-card-reconcile"//' "$GATE_SCRIPT" >"$T2D/t2-mreconcile.sh"
+  if python3 "$T2D/gatecontent.py" "$T2D/t2-mreconcile.sh" >/dev/null 2>&1; then
+    fail "t2 control: the reconciler-leg-stripped mutant passed — the four-name final pin (cf-140 C17) is vacuous"
   fi
   sed 's/GATE: RUN %s/GATE: RUN/' "$GATE_SCRIPT" >"$T2D/t2-mverdict.sh"
   if python3 "$T2D/gatecontent.py" "$T2D/t2-mverdict.sh" >/dev/null 2>&1; then
     fail "t2 control: a mutated RUN emission passed the verdict leg — the emissions pin is vacuous"
   fi
-  ok "t2[cf-126 re-pin of AC2]: the gate's executable logic is confined to the sanctioned quadruple (filter line exact, verdict emissions byte-exact, bans intact, defaults/flags present), and the leg-stripped and verdict-mutated copies redden"
+  ok "t2[cf-126 re-pin of AC2, cf-140 C17 re-pin]: the gate's executable logic is confined to the sanctioned four-name final set (filter line exact, verdict emissions byte-exact, bans intact, defaults/flags present), and the leg-stripped and verdict-mutated copies redden"
 
   help_out=$(bash "$GATE_SCRIPT" --help 2>&1) || fail "t2: bash $GATE_SCRIPT --help exited non-zero"
   for marker in 'GATE: RUN' 'GATE: LIVE' 'GATE: SKIP'; do
     printf '%s\n' "$help_out" | grep -qF "$marker" || fail "t2: --help lost the '$marker' verdict legend"
   done
   # The usage legend follows the filter (the retired triple-ids sentence would
-  # teach a gate that hides the dispatcher): four ids named in --help.
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-board-dispatch; do
-    printf '%s\n' "$help_out" | grep -qF "\"$n\"" || fail "t2[cf-126 C01]: --help never names \"$n\" — the usage legend teaches the liveness set, and C01 moved the set to the quadruple"
+  # teach a gate that hides a liveness name): four ids named in --help (the
+  # final set post-Q-B; the dispatch name retires with the agent).
+  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile; do
+    printf '%s\n' "$help_out" | grep -qF "\"$n\"" || fail "t2[cf-126 C01, cf-140 C17 re-pin]: --help never names \"$n\" — the usage legend teaches the liveness set (the final four post-Q-B)"
   done
   ok "t2: --help exits 0 printing the GATE: RUN / GATE: LIVE / GATE: SKIP legend and the four explicit liveness ids"
 

@@ -1097,8 +1097,13 @@ describe("X1 dispatcher tracking through the event stream (C01 AC5 seam, D6)", (
   });
 });
 
-describe("X2 the compaction hook — FULL leg for the coord variants and the dispatcher (C03 AC1, D8/D9/OQ3; C07 re-pin: in-session re-grounding)", () => {
-  const FULL = ["agent-coord", "agent-coord-local", "agent-coord-pr", "agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch"];
+describe("X2 the compaction hook — FULL leg for the coord variants and the dispatcher (C03 AC1, D8/D9/OQ3; cf-126 C07 re-pin: in-session re-grounding; cf-140 C06: + the reconciler)", () => {
+  // cf-140 C06: HANDOFF_FULL_AGENTS gains agent-card-reconcile (the
+  // compaction-pointer variant — a small edit to the doomed file, re-homed
+  // verbatim at C15). The const is module-private, so this loop is its
+  // behavior pin: every FULL member must get the pointer-shape summary +
+  // the handoff entry.
+  const FULL = ["agent-coord", "agent-coord-local", "agent-coord-pr", "agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch", "agent-card-reconcile"];
 
   function compEnv(opts: any = {}) {
     const { env } = baseEnv();
@@ -1399,5 +1404,87 @@ describe("X4 compaction-failed listener — record-only wedge audit (C05 AC1/AC3
     assert.ok(status.groups.some((g: any) => g.cardId === "card1"), "status still reads the claim past the unknown row");
     await seam("handleEvent")(env, { type: "session.execution.failed", data: { sessionID: "s1" } });
     assert.ok(readEvents(env).some((l: any) => l.ev === "exec_failed"), "the exec path still audits after the wedge row");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// cf-140 C06 — the dual-leg wake: the tracked session's agent may be EITHER
+// WAKE_AGENTS member (dispatcher + reconciler, transition shape). The
+// tracking surface's SHAPE (cf-126's single field at this tip vs a widened
+// C06 surface) is not pinned here — the arms drive tracking through the
+// event seam and assert the wake's observable (target + text + the miss
+// note). HANDOFF_FULL_AGENTS gains the reconciler (the X2 FULL-array
+// extension is its behavior pin; the const is module-private).
+// Red at HEAD: the reconciler leg is untracked (the plugin still gates on
+// DISPATCHER_AGENT alone); the dispatcher parity arm stays green.
+// ---------------------------------------------------------------------------
+describe("X5 the dual-leg wake — a marked session of either WAKE_AGENTS member is the wake address (C06 AC3)", () => {
+  const rec = (sessionID: string, agent: string, extra: any) => ({
+    type: "session.updated",
+    data: { info: { sessionID, agent, metadata: { pipelineDispatcher: true }, ...extra } },
+  });
+
+  async function trackAndRelease(agent: string, sid: string) {
+    const { env } = baseEnv();
+    const prompts: any[] = [];
+    const notes: string[] = [];
+    env.sessionPrompt = async (input: any) => {
+      prompts.push(input);
+    };
+    env.log = (line: string) => void notes.push(line);
+    await seam("handleEvent")(env, rec(sid, agent, {}));
+    await seam("claimLockSet")(env, { cardId: "card-x5", pipelines: ["a"], sessionID: "s1" });
+    const out = await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" });
+    return { out, prompts, notes };
+  }
+
+  it("a tracked reconciler-marked session is woken by a non-empty release (the wake post; outcome-blind)", async () => {
+    const { out, prompts } = await trackAndRelease("agent-card-reconcile", "ses_rec");
+    assert.equal(out.ok, true);
+    assert.equal(prompts.length, 1, "exactly one wake for the reconciler leg (red before C06 dev — the plugin still tracks the dispatcher only)");
+    assert.equal(prompts[0].sessionID, "ses_rec", "the wake addresses the tracked reconciler session");
+    assert.match(prompts[0].text, /card-x5/, "the text names the released cardId");
+    assert.match(prompts[0].text, /done/, "and the outcome verbatim");
+  });
+
+  it("parity: a tracked dispatcher-marked session is still woken (the existing leg survives the transition)", async () => {
+    const { out, prompts } = await trackAndRelease("agent-board-dispatch", "ses_disp");
+    assert.equal(out.ok, true);
+    assert.equal(prompts.length, 1, "exactly one wake for the dispatcher leg");
+    assert.equal(prompts[0].sessionID, "ses_disp");
+    assert.match(prompts[0].text, /card-x5/);
+    assert.match(prompts[0].text, /done/);
+  });
+
+  it("one leg short tracks nothing: a WAKE_AGENTS agent WITHOUT the marker wakes no one, and the miss note lands", async () => {
+    const { env } = baseEnv();
+    const prompts: any[] = [];
+    const notes: string[] = [];
+    env.sessionPrompt = async (input: any) => {
+      prompts.push(input);
+    };
+    env.log = (line: string) => void notes.push(line);
+    await seam("handleEvent")(env, { type: "session.updated", data: { info: { sessionID: "s2", agent: "agent-card-reconcile" } } });
+    await seam("claimLockSet")(env, { cardId: "c2", pipelines: ["a"], sessionID: "s1" });
+    const out = await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "abandoned" });
+    assert.equal(out.ok, true, "the release NEVER fails because of the wake leg");
+    assert.equal(prompts.length, 0, "agent without the marker is not a wake address (agent ∈ WAKE_AGENTS AND metadata.pipelineDispatcher === true — both legs)");
+    assert.equal(notes.filter((n) => /wake/i.test(n)).length, 1, `exactly one fail-loud note naming the miss (the hourly tick self-heals), saw ${JSON.stringify(notes)}`);
+  });
+
+  it("a shapeless record still tracks nothing and never throws (the event pump stays alive — the X1 law extended to the wider membership)", async () => {
+    const { env } = baseEnv();
+    const prompts: any[] = [];
+    const notes: string[] = [];
+    env.sessionPrompt = async (input: any) => {
+      prompts.push(input);
+    };
+    env.log = (line: string) => void notes.push(line);
+    for (const junk of [null, {}, { type: "session.updated", data: { info: { agent: "agent-card-reconcile", metadata: "not-an-object" } } }]) {
+      await seam("handleEvent")(env, junk as any);
+    }
+    await seam("claimLockSet")(env, { cardId: "c3", pipelines: ["a"], sessionID: "s1" });
+    await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" });
+    assert.equal(prompts.length, 0, "junk tracked nothing it can name");
   });
 });
