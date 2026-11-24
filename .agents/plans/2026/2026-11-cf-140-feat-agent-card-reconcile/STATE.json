@@ -421,6 +421,18 @@
             "posture": "both are mechanical and functionality-preserving, so per pipeline-gates they are routed SILENTLY to the test session - no owner question raised; a reviewer never edits tests, and the coordinator has no tests write grant"
           },
           "new_friction_learned": "aislop 0.20.0 `scan --changes` is git-detection-blind in this linked worktree (branch shows 'unknown', scope 0 despite files modified vs HEAD) - the instructed command is VACUOUS pre-commit, so slop validation must be confirmed by full-tree scan filtered to the diff paths. Also: these suites stop at the first red, so per-arm subset runs are mandatory for a full matrix. Next-tip node baseline stays 407/396/11."
+        },
+        {
+          "stage": "review-repair round (V1 + V2 routed to the test author per the gates law)",
+          "session": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+          "status": "repairs landed; narrow re-review in flight (ses_df40aa056ffebTxY5mD8R6nXnD)",
+          "files": ["tests/agent-board-coord/agents-md.sh", "tests/cf140-drift/surface.sh", "tests/dispatcher/surface.sh"],
+          "v1": "locator made whitespace-flexible; proven BOTH directions against the canonical PRE-C01 cf-126 text (git show 428adfa34^:AGENTS.md) - present matches, fabricated deletion reddens with a named alternative. The old regex measured NO-MATCH on that canonical text, confirming the control had been inert all along.",
+          "v2": "new d6 arm re-lands the Q-A dispatch-value pin as an existence-guarded transition-window leg (C17 retires it with the file), proven three ways: present-value passes, fabricated strata-q4 fails, guard skips only when the file is genuinely absent. d3's header no longer claims a value pin it does not carry; d3 assertions byte-untouched.",
+          "audit_beyond_the_brief": "grepping its own 14 authored suites, the author found and fixed TWO MORE latent literal-space locators (tests/dispatcher/surface.sh D10 citation pin + D13 floor pin) - the same bug waiting for C07's prose wrap. C07 therefore inherits pins that cannot go silently inert once its Reconcile section lands.",
+          "posture_guarded": "the three files must not turn any designed red green. The D10/D13 fixes are CLAIMED posture-neutral (still stop at D1, same 'section Reconcile not found' failure); re-review verifies independently, because 'made an inert control live' and 'made a control pass anyway' are indistinguishable in a hand-back.",
+          "honest_side_effect": "the author's own aislop runs appended 2 lines to the TRACKED .aislop/history.jsonl artifact, which briefly reddened c7 (the arm correctly saw an out-of-union change); it restored the artifact and re-verified c7 green. Lesson for every later session here: validation tooling that writes tracked artifacts can dirty the tree underneath a scope-admit gate.",
+          "node": "407/396/11 unchanged (bash-only edits) per the author; re-review re-measures."
         }
       ]
     },
