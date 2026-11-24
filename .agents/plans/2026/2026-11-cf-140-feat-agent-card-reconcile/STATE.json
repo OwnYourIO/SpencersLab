@@ -611,8 +611,57 @@
       "depends_on": [
         "C01"
       ],
-      "status": "pending",
-      "ruled": "O1 = ADOPT (owner 2026-11-23T21:17Z): scheduled — runs after C01 and BEFORE C03 so every TS chunk develops under the tsc gate; R-11 probe freezes the Commands pins"
+      "status": "in_progress",
+      "dev_session": "ses_df3fd0fafffe2tSF0JTXO3P1gf",
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "review_session": "ses_df15bca4cffez5xaeBDsI1J3m4",
+      "last_verdict": "BLOCKED (validation_at_fault x3 arms; implementation surface itself sound)",
+      "ruled": "O1 = ADOPT (owner 2026-11-23T21:17Z): scheduled — runs after C01 and BEFORE C03 so every TS chunk develops under the tsc gate; R-11 probe freezes the Commands pins",
+      "handoffs": [
+        {
+          "stage": "dev round 1 (probe + gate + vendoring + skill)",
+          "status": "DONE with 4 open items escalated to coord",
+          "headline": "R-11 probe EXECUTED, not reasoned: without @types/node the gate yields 7x TS2591 + 5 cascade (R1's weakest claim confirmed); adding @types/node via the npx --package flag alone changed NOTHING (bare tsc's typeRoots walk never sees the npx cache), which FORCED the probe shape — devDependencies root package.json + committed lockfile + gitignored node_modules. Pins frozen typescript@7.0.2 + @types/node@26.6.6; the 5.x fallback never triggered (error sets byte-identical across majors). node_modules/ NOT materialized on npm 11.17.0, so the .gitignore line is recorded as a safety net for other versions, not as verified behavior.",
+          "escalated": "plan Commands pin flip (no coord plan-file grant either -> routed to agent-plan); n1 pins target nodenext which NO published tsc accepts (TS6046 on both majors) making AC1 exit-0 unsatisfiable; 5 test-file type errors (test-side lane); 25 card-runner type errors left as designed reds"
+        },
+        {
+          "stage": "plan correction (agent-plan)",
+          "status": "DONE",
+          "headline": "Plan-side defect, not an implementation one: the spec said `module/target: nodenext` (a target-vs-module vocabulary confusion; nodenext is a MODULE value). Corrected to module nodenext + target esnext; Commands flipped to the frozen literals; AC1 restated PER-TIP (zero errors in pre-existing surfaces, the 25 as owned designed reds, clean exit 0 only at C15) because 'gate green on the existing tree' was unsatisfiable as written. Rejected alternative: keep nodenext and exempt TS6046 — that permanently enshrines a compiler error as allowed noise."
+        },
+        {
+          "stage": "test-author repairs 1+2 (routed, gates law, silent)",
+          "status": "DONE",
+          "headline": "n1 re-pinned to target esnext; the 5 routed type errors fixed (AddressInfo lives in node:net under @types/node 26.6.6; calls annotated string[]). Self-caught a THIRD inert pin in its own arm: n1 printed mismatch diagnostics but never sys.exit(1), so it reported GREEN against an un-flipped tsconfig — impossible result investigated rather than reported. Plumbing restored, red proven post-re-pin, green proven non-vacuous."
+        },
+        {
+          "stage": "dev round 2 (vocabulary flip + owner ESM ruling)",
+          "status": "DONE with 1 permission-routed item",
+          "headline": "tsconfig target -> esnext (n1 red pre-flip, green post-flip); skill prose corrected + mirror via sanctioned generate; owner's scoped-ESM shape applied — root package.json type field REMOVED, .opencode/plugin/package.json created (0 errors in .opencode/plugin/** live). tests/opencode/package.json write DENIED by the tests/** floor; dev did NOT side-channel and instead proved the end state with a no-tree-write repo-root-analog temp probe: exactly 25 errors, 0 storm, 0 TS6046.",
+          "owner_ruling": "scope type:module to the two type-stripped surfaces rather than root, because root reclassifies every .js — concretely .agents/skills/writing-skills/render-graphs.js, a shebang'd CJS CLI in SHA-pinned third-party content nobody may hand-edit. My initial claim (helper.js) was wrong: it is read via fs.readFileSync and served to a browser, never require'd. Corrected before acting."
+        },
+        {
+          "stage": "test-author scoped file (the denied half)",
+          "status": "DONE",
+          "headline": "tests/opencode/package.json created byte-identical to the plugin-side file; gate -> exactly 25 errors all nine card-runner files, 0 storm, 0 TS6046, 0 in .opencode/plugin/** and 0 in pre-existing tests; node unchanged at 407/396/11 with set identity verified by name; render-graphs.js sha-identical to HEAD; root package.json has no type field."
+        },
+        {
+          "stage": "review (fresh session, code tier)",
+          "session": "ses_df15bca4cffez5xaeBDsI1J3m4",
+          "verdict": "BLOCKED — validation_at_fault (3 arms)",
+          "implementation_sound": "tsc gate 25/9-files/0-elsewith composition verified by error code; fresh-tree repro (npm ci from the committed lockfile) reproduces the identical 25; node 407/396/11, 0 skip 0 todo; suppression sweep proven ZERO across tsconfig, both scoped files, plugin tree, tests and every + line of the branch diff; pipeline-locks `as` widening judged LEGITIMATE not a cover-up (slot genuinely written at 2608, three late-bound slots assigned 2585/2609/2622 before registration, closed shape so typo'd keys still redden, non-setup reads go through env: any behind presence guards); provenance gold standard (VENDORED.md five facts, real signed 2026-11-11 microsoft/typescript-skills SHA, local body differs from upstream blob by exactly the declared license line, .curated/ uncommitted, mirrors generated not hand-edited); no permission row widened; runtime inference settled three ways, not by counts (zero import.meta/__dirname/__filename/require/module.exports in either subtree, no .js at all under the scoped dirs, and node --test importing all four plugins at unchanged numbers)",
+          "findings": {
+            "W1_major_AC1_is_false_for_16_of_25": "16 of the 25 are TEST-CODE defects no implementation chunk fixes, not unresolved-import fallout: readFileSync imported from node:crypto (actually used) and supersession(o) called with zero required args at registry:531/546/552 — two LATENT RUNTIME BREAKERS (C15 would swap one file-level red for another; C14 would TypeError at its own tip). 'Clean exit 0 at C15' is unreachable as written. Route: agent-test repairs all 16 BEFORE C14/C15 launch; coord amends AC1/Commands to the 9+16 split with owners.",
+            "W2_major_fourth_inert_pin": "the owner's ESM-scope ruling has NO green pin — n5 passes with the rejected root-type shape AND with the scoped files deleted. Fourth instance of this ticket's signature class (c11, dispatch-value, n1, now this).",
+            "W3_blocked_arms": "agents-md.sh c7 + gate.sh t14 lack .gitignore in the admit union; gate.sh t12's agents-sync trio-carve contradicts the chunk's sanctioned minimal matrix edit. All three red against C20's OWN sanctioned paths, and dev cannot fix them (tests/** floor) — mechanical, test-side.",
+            "W4_coord_fault": "STATE.json chunks.C20 had no handoffs array and status pending despite the full round history, making the brief's read order unsatisfiable; reconstructed by the reviewer from DECISIONS + chunk annotations. Fixed by coord immediately after the verdict.",
+            "W5_plan_fault": "C20 Tasks mandate the subagent wiring while Files-in-scope omits those paths — dev's justified out-of-list edit traces to this task/scope mismatch in the plan, not to dev ignoring scope.",
+            "W6": "plan Commands + the skill's gate line omit the npm ci precondition leg (fresh tree measures TS2688 without it).",
+            "W7_W8_nits": "n1's stale 'module/target nodenext' header comment; plan/chunk text still describing a singular root package.json, superseded by the ruling (DECISIONS governs)."
+          }
+        }
+      ]
     }
   },
   "blocked": [],
