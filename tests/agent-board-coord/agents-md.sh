@@ -718,7 +718,11 @@ PY
   if ! python3 - "$RULES_SRC" "$TMP/rules-noroute.md" <<'PY'
 import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r"The\s+Provider label is per-card routing.*?unlabeled-card ask\)\.\s", t, re.S)
+# The inter-word gap is \s+, not a literal space: the canonical cf-126
+# AGENTS.md wraps the sentence ("…unlabeled-card\nask)."), and a literal
+# space cannot cross a newline even under re.S — a locator shape-coupled to
+# incidental wrapping is inert on the base shape (V1, 2026-11-24).
+m = re.search(r"The\s+Provider label is per-card routing.*?unlabeled-card\s+ask\)\.\s", t, re.S)
 if not m:
     sys.exit("c11 control: the routing sentence is not in the expected shape in " + sys.argv[1])
 open(sys.argv[2], "w", encoding="utf-8").write(t[:m.start()] + t[m.end():])

@@ -329,9 +329,12 @@ if not (q < d):
 # subsection. The pin keys the citation's shape, never the body — a full
 # procedure body written early would still carry the citation, so this
 # cannot over-pin C10's future text.
-if not re.search(r'breach procedure.{0,60}awaiting answers', body, re.S):
+# \s+ between the citation's words: the locator must survive a wrap (V1 class,
+# 2026-11-24 — a literal space cannot cross a newline even under re.S).
+if not re.search(r'breach\s+procedure.{0,60}awaiting\s+answers', body, re.S):
     print('the row-1 breach citation (the breach procedure, the Awaiting Answers subsection) is missing from the matrix — C07 writes the citation, C10 fills the subsection'); sys.exit(1)
-c = body.find('breach procedure')
+bm = re.search(r'breach\s+procedure', body)
+c = bm.start() if bm else -1
 if c >= d:
     print('the breach citation does not precede the dead-run row — it is the question row 1\'s reference (B1)'); sys.exit(1)
 print('ok')
@@ -444,7 +447,9 @@ m = re.search(r'(?ms)^#+[^\n]*Reconcile[^\n]*\n(.*?)(?=^##(?!#)[^\n]*$|\Z)', tex
 if not m:
     print('section "Reconcile" not found'); sys.exit(1)
 low = m.group(1).lower()
-if not re.search(r'absence\s+means\s+.{0,40}not running here', low, re.S):
+# \s+ inside the quoted phrase: same V1-class wrap tolerance as the
+# matrix-order citation above (a literal space cannot cross a wrap).
+if not re.search(r'absence\s+means\s+.{0,40}not\s+running\s+here', low, re.S):
     print('the process-agnostic floor is missing: /api/session/active is PROCESS-LOCAL — absence means "not running here", never "idle" (the two-server topology law; RESEARCH 1.1/1.5)'); sys.exit(1)
 if not re.search(r'never\s+.{0,24}idle', low, re.S):
     print('the floor must state that absence from one port is NEVER "idle" (the process-agnostic liveness floor)'); sys.exit(1)

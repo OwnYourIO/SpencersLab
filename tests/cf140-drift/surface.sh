@@ -7,28 +7,35 @@
 # suites (noop-marker N8, pipeline-models M8, agents-md c13/c7, provider-loops
 # t14/t6 stay ledgered; C01 dev re-pins N8 and adds the admit lines there per
 # the chunk's own tasks). d3 mirrors the N8 re-pin target state (worker frozen
-# at the radiance literal, the dispatch file flipped to the Q-A ruled value),
-# d4 mirrors the M8-H pairing leg extended by the dispatch carrier for the
-# transition window, d5 proves the cf-140 admit lines are what let this
-# ticket's own committed docs paths through the scope unions.
+# at the radiance literal; the C17 end state: the dispatch file deleted by
+# Q-B, card-reconcile.md carrying the ruled row), d4 mirrors the M8-H pairing
+# leg (the final six carrier set), d5 proves the cf-140 admit lines are what
+# let this ticket's own committed docs paths through the scope unions, and
+# d6 pins the dispatch file's Q-A ruled value for the transition window
+# (existence-guarded; C17 retires the arm).
 #
 # AC trace: d1[AC1 --check green] d2[AC2 source parity + AC3 dispatcher tokens
 # and contiguous runner-model shape] d3[AC4 loop-file mirror of the N8 re-pin
-# target: worker byte-frozen, dispatch row flipped] d4[AC5 the seven-surface
-# runner-literal pairing — the six M8-H carriers + the dispatch file]
-# d5[AC6 partial — the cf-140 admit lines are present and load-bearing].
+# target: worker byte-frozen; the C17 end state (dispatch file deleted,
+# card-reconcile.md carrying the ruled row)] d4[AC5 the six-surface
+# runner-literal pairing — the final M8-H carrier set] d5[AC6 partial — the
+# cf-140 admit lines are present and load-bearing] d6[AC4 transition window:
+# the dispatch file's ruled value pinned while it exists (C01→C16); C17
+# retires the arm].
 #
 # Red posture: designed-red until C01 dev lands the overview.md merge + the
 # dispatch flip + the admit lines; d3's worker leg and d5's control machinery
 # are green at base (the worker file is already radiance; the controls prove
-# the checks bite).
+# the checks bite). d6 is green from the C01 tip (the flip landed with the
+# file); after the C17 deletion the existence guard skips it — the pin dies
+# with the surface, never a false red at C17.
 #
 # Offline-deterministic text pins + the rulesync --check gate (report-only,
 # never a worktree generate — the C01 HARD PRECONDITION). No server, no board
 # call.
 #
 # Usage:
-#   bash tests/cf140-drift/surface.sh           # d1..d5
+#   bash tests/cf140-drift/surface.sh           # d1..d6
 #   bash tests/cf140-drift/surface.sh d2 d4     # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -54,10 +61,10 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5; do WANT["d$i"]=1; done
+  for i in 1 2 3 4 5 6; do WANT["d$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^d[1-5]$ ]] || fail "unknown check id '$a' (expected d1..d5)"
+    [[ "$a" =~ ^d[1-6]$ ]] || fail "unknown check id '$a' (expected d1..d6)"
     WANT["$a"]=1
   done
 fi
@@ -161,16 +168,18 @@ if want d2; then
   ok "d2[cf-140 C17 re-pin of AC2/AC3]: the source carries the reconciler structure + the gate-script sentence + the contiguous runner literal (windowed); the stripped-copy control reddens"
 fi
 
-# --- d3: the N8 re-pin target state — worker frozen, dispatch row flipped ----
+# --- d3: the N8 re-pin target state — worker frozen; the C17 end state -------
 # The measured-red N8 legs (ledgered, NOT edited here) pin a superseded world:
 # the negative leg still expects the worker file at the 2026-11-09 strata-q4
 # literal (the 2026-11-22 ruling moved the six carriers and missed this arm)
 # and the C04-state leg expects the pre-Q-A 27b-radiance value. This arm
 # mirrors the RE-PIN TARGET the chunk orders: the worker file stays byte-
-# frozen at the radiance literal (with the lineage), and the dispatch file
-# carries the Q-A ruled value. C01 dev lands the flip; C17 then deletes the
-# dispatch file (Q-B) — after C17 this leg's dispatch half dies with the file,
-# the worker half stays (never delete an assertion — the N8 re-pin law).
+# frozen at the radiance literal (with the lineage), and the C17 end state
+# pins the dispatch file's DELETION (Q-B) + card-reconcile.md carrying the
+# ruled row. It never pins the dispatch file's mid-window value — that pin is
+# d6, the transition-window leg (V2: a header claiming a value pin this arm
+# does not carry is the defect being repaired). The worker half stays after
+# C17 (never delete an assertion — the N8 re-pin law).
 if want d3; then
   [ -f "$LOOP" ] || fail "d3: $LOOP missing (harness fault)"
   [ -f "$LOOPD" ] || fail "d3: $LOOPD missing (harness fault — the file exists at HEAD)"
@@ -206,6 +215,34 @@ if want d3; then
     fail "d3 control: the fabricated repurposing copy still matched the untouched pin — the negative arm is vacuous"
   fi
   ok "d3[cf-140 C17 re-pin of AC4]: the worker file is byte-frozen at the radiance literal (hash + agent row + lineage); the dispatch file is deleted by Q-B and card-reconcile.md carries the ruled model row; the repurposing mutant reddens"
+fi
+
+# --- d6: the dispatch runner row's transition-window pin (C01 AC4) ----------
+# The Q-A flip's ruled value (the owner overrode the planner's recommendation)
+# is pinned here while the dispatch file exists — the 16 chunk tips C01→C16.
+# Without this leg the value is unpinned for the whole window: N8's dispatch
+# arms are retired, d3 pins the file's DELETION (the C17 end state), and
+# d4/M8-H's carrier set is the final six without the dispatch file (V2,
+# DECISIONS 2026-11-24 — "coverage migrates, never vanishes").
+# Existence-guarded: while $LOOPD exists its `^model:` row must equal $RUNNER;
+# after the C17 deletion the guard skips and the pin dies with the surface
+# (never a false red at C17). C17 retires this arm (its own re-point removes
+# the block; d3's worker half + the card-reconcile.md leg stay).
+# Green from the C01 tip (the flip landed with the file); the stale-row
+# control below proves the pin is keyed to the row, not vacuously green.
+if want d6; then
+  if [ ! -f "$LOOPD" ]; then
+    skip "d6[C01 AC4 transition window]: $LOOPD is gone — the C17 deletion has landed; this arm is retired by C17 (the ruled value's pin moves to card-reconcile.md via d3)"
+  else
+    grep -qE "^model: $RUNNER\$" "$LOOPD" \
+      || fail "d6[C01 AC4 transition window]: $LOOPD's model row is not the Q-A ruled $RUNNER — the owner-ruled flip value must be pinned while the file exists (C01→C16)"
+    # Drift control: a temp copy with the row flipped to a stale pre-Q-A
+    # value must be rejected (a pin that passes a stale row is the V2 class).
+    sed 's/^model: .*/model: gpu-ai\/qwen3.8-flash-next-strata-q4/' "$LOOPD" >"$TMP/d6-stale.md"
+    grep -qE "^model: $RUNNER\$" "$TMP/d6-stale.md" \
+      && fail "d6 control: the planted stale strata-q4 row still passed the pin — the leg is inert"
+    ok "d6[C01 AC4 transition window]: the dispatch file's model row carries the Q-A ruled radiance literal while the file exists (dies with the C17 deletion — C17 retires this arm); the planted stale row reddens"
+  fi
 fi
 
 # --- d4: runner-literal pairing across the six surfaces (AC5) --------------
