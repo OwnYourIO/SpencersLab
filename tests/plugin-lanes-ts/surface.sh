@@ -69,7 +69,7 @@ PY
 
 # --- n1: the tsconfig key set (AC1/AC3, the R1 F5 list) ---------------------
 # Every key pinned: the Node-shaped compilerOptions the R-11 probe ran against
-# (noEmit; module/target nodenext; allowImportingTsExtensions;
+# (noEmit; module nodenext + target esnext; allowImportingTsExtensions;
 # erasableSyntaxOnly; verbatimModuleSyntax; strict; types ["node"]) and the
 # two-surface include (the type-stripped surfaces only — the tsc gate type-
 # checks exactly what node --test runs, nothing else).
@@ -106,26 +106,32 @@ def strip_jsonc(s):
 t = open(sys.argv[1], encoding="utf8").read()
 cfg = json.loads(strip_jsonc(t))
 co = cfg.get("compilerOptions", {})
+# target "esnext", not "nodenext" — nodenext is a module value only; as a target it is TS6046 on every published major (2026-11-24 spec correction; do not move it back).
 want = {
     "noEmit": True,
     "module": "nodenext",
-    "target": "nodenext",
+    "target": "esnext",
     "allowImportingTsExtensions": True,
     "erasableSyntaxOnly": True,
     "verbatimModuleSyntax": True,
     "strict": True,
     "types": ["node"],
 }
+bad = False
 for k, v in want.items():
     if co.get(k) != v:
         print(f"compilerOptions.{k} = {co.get(k)!r}, want {v!r} (the R1 F5 Node-shaped list — the TS7 hard defaults the gate rides on)")
+        bad = True
 inc = sorted(cfg.get("include", []))
 want_inc = [".opencode/plugin/**/*.ts", "tests/opencode/**/*.test.ts"]
 if inc != want_inc:
     print(f"include = {inc!r}, want {want_inc!r} (the type-stripped surfaces exactly — nothing else type-checks under the gate)")
+    bad = True
+if bad:
+    sys.exit(1)
 print("ok")
 PY
-  ok "n1[AC1/AC3]: tsconfig.opencode.json carries the R1 F5 key set (noEmit, module/target nodenext, allowImportingTsExtensions, erasableSyntaxOnly, verbatimModuleSyntax, strict, types [node]) + the two-surface include"
+  ok "n1[AC1/AC3]: tsconfig.opencode.json carries the R1 F5 key set (noEmit, module nodenext + target esnext, allowImportingTsExtensions, erasableSyntaxOnly, verbatimModuleSyntax, strict, types [node]) + the two-surface include"
 fi
 
 # --- n2: the command spelling — pin tokens + the stub-trap negative (AC3) ---
@@ -275,8 +281,9 @@ if want n5; then
   if [ ! -f package.json ]; then
     ok "n5[AC6]: package.json absent — the zero-dep posture holds (the npx flags carry typescript + @types/node; no local node_modules surface)"
   else
-    python3 - <<'PY' || fail "n5[AC6]: a package.json exists but is not devDependencies-only — the npx ephemeral-env posture allows a devDependencies-only shape, nothing else (no runtime deps, no bin surface)"
+    python3 - <<'PY' || fail "n5[AC6]: the npm-surface package.json set does not carry the owner-ruled scoped-ESM shape (diagnostics above)"
 import json
+import os
 import sys
 
 cfg = json.load(open("package.json", encoding="utf8"))
@@ -286,11 +293,26 @@ if "dependencies" in cfg:
 if not cfg.get("devDependencies"):
     print("no devDependencies — a package.json with neither shape is neither the absent posture nor the devDependencies-only fallback")
     sys.exit(1)
+# The owner's ESM-scope ruling (2026-11-24T17:26:09Z): the "type" declaration
+# is scoped to the two type-stripped surfaces, never root — a root "type"
+# reclassifies the vendored writing-skills .js (CJS) into broken ESM.
+if "type" in cfg:
+    print(f"root type present: {cfg['type']!r} — the rejected shape; the declaration lives only in the two scoped files")
+    sys.exit(1)
+for scoped in (".opencode/plugin/package.json", "tests/opencode/package.json"):
+    if not os.path.isfile(scoped):
+        print(f"{scoped} missing — the scoped ESM declaration the ruling requires")
+        sys.exit(1)
+    data = json.load(open(scoped, encoding="utf8"))
+    if data != {"type": "module"}:
+        wanted = '{"type": "module"}'
+        print(f"{scoped} = {data!r} — the ruled shape is exactly {wanted}")
+        sys.exit(1)
 print("ok")
 PY
     grep -qE '^/?node_modules/?$' .gitignore \
       || fail "n5[AC6]: package.json exists (the probe forced the fallback shape) but .gitignore does not cover node_modules/ — the npx-cache materialization must stay out of git"
-    ok "n5[AC6]: package.json is devDependencies-only (the probe-forced fallback shape) with node_modules/ gitignored"
+    ok "n5[AC6]: the npm-surface package.json set carries the ruled shape — root devDependencies-only with NO type, both scoped files exactly {type: module}, node_modules/ gitignored"
   fi
 fi
 

@@ -198,7 +198,7 @@ async function makeEnv(overrides: Record<string, any> = {}) {
 // The setup ctx: captures the tool registrations (the verb surface), the
 // hooks (the firewall guard), the prompt calls (the WAKE leg), and a
 // pushable event stream (the consume-once legs).
-function fakeSetupCtx(opts: { runtimeDir?: string; events?: any } = {}) {
+function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: boolean } = {}) {
   const seen: any = {
     toolSpecs: [] as any[],
     hookNames: [] as string[],
@@ -294,8 +294,8 @@ async function auditRows(env: any): Promise<any[]> {
   const raw = await env.fs.readFile(env.eventsPath, "utf8").catch(() => "");
   return raw
     .split("\n")
-    .filter((l) => l.trim())
-    .map((l) => JSON.parse(l));
+    .filter((l: string) => l.trim())
+    .map((l: string) => JSON.parse(l));
 }
 
 async function readRow(env: any, cardId: string): Promise<any> {
@@ -518,7 +518,8 @@ describe("g5: pipeline_heartbeat is RETIRED — exactly THREE pipeline_* tools (
 
 // --- g6: the zombie firewall (B2 — the storm class is designed out) --------
 describe("g6: the zombie firewall — the registry-read verdict, the pinned stop literal, the storm class dead (AC3)", () => {
-  async function supersession(o: Awaited<ReturnType<typeof makeEnv>>) {
+  async function supersession() {
+    const o = await makeEnv();
     const { ctx, seen, events } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
     await setupBounded(ctx);
     await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_old");

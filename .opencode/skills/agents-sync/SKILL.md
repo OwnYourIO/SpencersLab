@@ -39,7 +39,7 @@ Roles: `coord` (primary, orchestrates), `plan` (planner), `research` (deep resea
 **Skill assignment is per agent, in its `## Skills` section** (every agent is also told to load extra task-relevant skills as it goes):
 1. **Plan-driven first** — load the skills the plan lists; if the plan lists none, evaluate the task against the skills available to the agent and load the most relevant set.
 2. **Role pins** — a MUST-load list per role where the repo pins one (this repo: dev → `helm-bjw-s-chart`, `gitops-workflows`, `helm-chart-creation`, `executing-plans`; coord roles carry no task skills and instead get an explicit roster of the four agents they may launch). Overlay variants (other repos) pin their overlay's role skills the same way.
-3. **Runtime picks** — each agent loads further relevant skills dynamically, referenced with the `/skill-name` prefix.
+3. **Runtime picks** — each agent loads further relevant skills dynamically, referenced with the `/skill-name` prefix. Plugin-lane work (`.opencode/plugin/**`, `tests/opencode/**`) loads `plugin-lanes-ts`, and `typescript-strict` as well when repairing type errors.
 
 **Per-ticket plan layout** (one folder holds everything for a ticket):
 

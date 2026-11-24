@@ -2513,7 +2513,7 @@ export default {
         pin: bindPin(ctx),
         // Resolved once at first board use, outside the D24-pinned per-card
         // call sequence (see openBoardClient).
-        boardId: null,
+        boardId: null as string | null,
         // cf-126 C01 (D6): the wake's address, written by handleEvent's
         // tracking leg, and its prompt seam. An absent ctx.session.prompt
         // leaves sessionPrompt unset, so the wake's own degrade line names
@@ -2547,6 +2547,34 @@ export default {
         // C05 replaced C03's no-op stub without changing either call site.
         reapStale: async (o: any) => await reapStale(env, { trigger: String(o?.trigger ?? "timer") }),
         signal: shutdown.signal,
+      } as {
+        runtimeDir: string;
+        locksDir: string;
+        eventsPath: string;
+        timeoutsPath: string;
+        metaPath: string;
+        now: () => number;
+        claims: Map<string, any>;
+        sessToRoot: Map<string, string>;
+        executing: Set<string>;
+        lastBeat: Map<string, number>;
+        negative: Map<string, number>;
+        storage: any;
+        pin: any;
+        boardId: string | null;
+        dispatcherSessionID: null;
+        sessionPrompt?: (input: any) => Promise<any>;
+        instructions?: { entry: { put: (input: any) => Promise<any> } };
+        sessionGet: (sessionID: string) => Promise<any>;
+        reapStale: (o: any) => Promise<any>;
+        signal: AbortSignal;
+        // Assigned in the setup body below, before first use (config at the
+        // loadConfig seam, client/callHA via lazy MCP discovery): the trailing
+        // cast names the slots without adding keys to the runtime object
+        // (type-only widening; Node's type stripping erases it).
+        config: any;
+        client: { callTool: (name: string, args: any) => Promise<any> };
+        callHA: (toolName: string, args: any) => Promise<any>;
       };
 
       // D8: the only options channel — .pipeline/config.json read here, at

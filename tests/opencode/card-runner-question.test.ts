@@ -350,7 +350,7 @@ describe("q4: fan-out dedupe — the same ask N× writes ONE record; both call-i
     const shared = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-q4-"));
     let writes = 0;
     const counting = {
-      writeFile: async (p: any, ...rest: any[]) => {
+      writeFile: async (p: any, ...rest: [data: any, options?: any]) => {
         if (String(p).includes(".pipeline/questions/") && !String(p).endsWith(".tmp")) writes += 1;
         else if (String(p).endsWith(".tmp")) writes += 1;
         return fs.writeFile(p, ...rest);
@@ -377,7 +377,7 @@ describe("q4: fan-out dedupe — the same ask N× writes ONE record; both call-i
     const shared = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-q4b-"));
     let writes = 0;
     const counting = {
-      writeFile: async (p: any, ...rest: any[]) => {
+      writeFile: async (p: any, ...rest: [data: any, options?: any]) => {
         if (String(p).includes(".pipeline/questions/")) writes += 1;
         return fs.writeFile(p, ...rest);
       },
@@ -581,7 +581,7 @@ describe("q7: form.created — enriches without re-stamping, creates minimal sou
     await seam("handleFormCreated")(o.env, ev);
     await seam("handleFormCreated")(o.env, ev); // the fan-out second delivery
     const raw = await o.env.fs.readFile(o.env.eventsPath, "utf8").catch(() => "");
-    const audit = raw.split("\n").filter((l) => l.includes('"question_recorded"') && l.includes('"ses_ev2"'));
+    const audit = raw.split("\n").filter((l: string) => l.includes('"question_recorded"') && l.includes('"ses_ev2"'));
     assert.equal(audit.length, 1, "one event id = one audit line (the consume-once guard, same as the hook leg)");
     await o.cleanup();
   });
@@ -685,7 +685,7 @@ describe("q11: the question_recorded audit row lands in events.log with its cont
     await mod.default.setup(ctx);
     await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
     const raw = await o.env.fs.readFile(o.env.eventsPath, "utf8").catch(() => "");
-    const lines = raw.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+    const lines = raw.split("\n").filter((l: string) => l.trim()).map((l: string) => JSON.parse(l));
     const audit = lines.filter((l: any) => l.ev === "question_recorded");
     assert.equal(audit.length, 1, "exactly one audit line per recorded ask");
     const a = audit[0];

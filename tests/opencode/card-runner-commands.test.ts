@@ -54,7 +54,8 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createHash, readFileSync } from "node:crypto";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";

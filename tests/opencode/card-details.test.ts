@@ -44,7 +44,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createServer, type Server, type AddressInfo } from "node:http";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 
 import * as plugin from "../../.opencode/plugin/board-context/index.ts";
 

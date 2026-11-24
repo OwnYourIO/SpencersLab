@@ -109,7 +109,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { createServer, type Server, type AddressInfo } from "node:http";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 
 import * as plugin from "../../.opencode/plugin/board-context/index.ts";
 // The single formatter the hook's collectedAt now rides (cf-96 C09 T2) — the
@@ -454,7 +455,7 @@ function fakeStorage(seed: Record<string, number> = {}) {
 }
 
 function fakeHandlerDeps(opts: any = {}) {
-  const calls = { getAgent: [], resolve: [], log: [] };
+  const calls: { getAgent: string[]; resolve: string[]; log: string[] } = { getAgent: [], resolve: [], log: [] };
   const deps = {
     getAgent: async (sessionID: string) => {
       calls.getAgent.push(sessionID);

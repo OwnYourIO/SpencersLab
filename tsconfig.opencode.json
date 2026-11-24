@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    // Node v26 type-strips the included surface with zero type-checking, so
+    // this is the only type gate for it. The options mirror Node's
+    // type-stripping contract — erasable syntax only, .ts extensions in
+    // local imports, verbatim module syntax, node: prefixes — so a tsc pass
+    // approximates what Node accepts at runtime. Hand-written, never tsc
+    // --init (the generated shape is a general build config, not Node's).
+    "noEmit": true,
+    "module": "nodenext",
+    "target": "esnext",
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "types": ["node"]
+  },
+  "include": [
+    ".opencode/plugin/**/*.ts",
+    "tests/opencode/**/*.test.ts"
+  ]
+}

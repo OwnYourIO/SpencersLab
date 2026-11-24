@@ -611,12 +611,12 @@
       "depends_on": [
         "C01"
       ],
-      "status": "in_progress",
+      "status": "done",
       "dev_session": "ses_df3fd0fafffe2tSF0JTXO3P1gf",
-      "dev_rounds": 2,
-      "review_rounds": 1,
+      "dev_rounds": 3,
+      "review_rounds": 2,
       "review_session": "ses_df15bca4cffez5xaeBDsI1J3m4",
-      "last_verdict": "BLOCKED (validation_at_fault x3 arms; implementation surface itself sound)",
+      "last_verdict": "APPROVED (round 2, repairs verified by reproduction)",
       "ruled": "O1 = ADOPT (owner 2026-11-23T21:17Z): scheduled — runs after C01 and BEFORE C03 so every TS chunk develops under the tsc gate; R-11 probe freezes the Commands pins",
       "handoffs": [
         {
@@ -660,6 +660,26 @@
             "W6": "plan Commands + the skill's gate line omit the npm ci precondition leg (fresh tree measures TS2688 without it).",
             "W7_W8_nits": "n1's stale 'module/target nodenext' header comment; plan/chunk text still describing a singular root package.json, superseded by the ruling (DECISIONS governs)."
           }
+        },
+        {
+          "stage": "test-author repair round (W1 x16, W2 n5, W3 admit/carve, W7 header)",
+          "session": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+          "status": "DONE",
+          "headline": "All 16 test-code defects repaired with NO contract change and no plan question: crypto->node:fs readFileSync split in commands+compaction; supersession revealed as a FACTORY (all three call sites destructure its return and hold no `o`), fixed with one line constructing `await makeEnv()` internally so g6's zombie-firewall bodies stayed byte-identical; 7x (l: string); 2x writeFile rest typed as the tuple; promptAbsent?: boolean formalizing what the ctx code at line 247 already did. Gate residual now exactly 9x TS2307, one per card-runner file, zero elsewhere. n5 grown into a real two-directional pin of the owner's ruling; its FIRST draft carried a Python SyntaxError (nested quotes in an f-string) that would have made it a FIFTH inert pin - caught by the real-tree probe before any measurement was reported. c7/t14 admit the full C20 Files-in-scope set, not just .gitignore (the suite stops at first red, so a partial admit would have reddened on package.json next); t12 narrowed on measured grounds that rulesync's SKILL.md transform is NOT verbatim (folds description: >-, drops targets:, drops the post-frontmatter blank), so the raw cmp guard stays trio-only and hand-edited mirrors still redden.",
+          "files": ["tests/opencode/card-runner-{commands,compaction,registry,detect,question}.test.ts", "tests/plugin-lanes-ts/surface.sh", "tests/agent-board-coord/agents-md.sh", "tests/agent-board-coord/gate.sh"]
+        },
+        {
+          "stage": "dev round 3 (W6 skill-side leg, routed because the planner role is denied .rulesync/skills/**)",
+          "session": "ses_df3fd0fafffe2tSF0JTXO3P1gf",
+          "status": "DONE",
+          "headline": "npm ci precondition sentence added to the skill gate section with the verbatim wording the planner recorded in DECISIONS rather than improvised; mirror changed ONLY via the sanctioned generate; --check green, second generate no-op, t12/t14 and n1-n6 stayed green on the regenerated output. Disclosed one micro-deviation: kept the 'Run it pinned:' label as the anchor and inserted the sentence before it. Also stated plainly that an aislop scan over markdown is vacuous by construction and did not present it as cleanliness."
+        },
+        {
+          "stage": "review round 2 (repairs only, reproduction standard)",
+          "verdict": "APPROVED - no blockers, two nits",
+          "reproduced": "gate 9x TS2307 composition verified by code AND file; all W1 fixes judged intent-preserving with the g6 assertions untouched in every hunk, corroborated hard by node's 9 reds staying class ERR_MODULE_NOT_FOUND (the swap-to-SyntaxError scenario is gone); n5's four negative probes run BY THE REVIEWER in fabricated trees (root-type / missing scoped / emptied / planted dependencies all RED, real tree GREEN); hand-edited-mirror probe: control green, single appended line RED exit 1; every designed red byte-identical in message, t17 still red for its ORIGINAL agent-coord.md reason with that file untouched - nothing greened, moved, or re-owned; tree integrity by porcelain md5, only the reviewer's own chunk note added",
+          "nits_for_later_lanes": "R2-1: t12's comment credits 'the t14 regenerate leg', but t14 run1 canonicalizes rather than reddens - the true catcher is the --check arms; fix wording on the next agents-md/gate pass. R2-2: append the test-author r3 and dev r3 lanes to this handoffs array before the commit record (done by coord immediately after).",
+          "cascade_ledger_at_this_tip": "node 407/396/11 (9 card-runner ERR_MODULE_NOT_FOUND: core->C03, block->C04, question->C08, detect->C12, forge->C13, registry->C14, compaction+commands+alerts->C15; X2/X5->C06). tsc: the same nine files, one TS2307 each, same owners, no unowned residual. Shell: N4 + N8-leg, c13, t20, provider-loops t6/t8 -> C17 (N8-leg needs C06 first); t17 pre-existing unowned; dispatcher D1 -> C07; cf140-drift d2/d3/d4 legs -> C17/C06. Whole-ticket tsc exit 0 arrives only as C03->C15 each clear their TS2307."
         }
       ]
     }

@@ -273,8 +273,8 @@ async function auditRows(env: any): Promise<any[]> {
   const raw = await env.fs.readFile(env.eventsPath, "utf8").catch(() => "");
   return raw
     .split("\n")
-    .filter((l) => l.trim())
-    .map((l) => JSON.parse(l));
+    .filter((l: string) => l.trim())
+    .map((l: string) => JSON.parse(l));
 }
 
 // --- d1: the store row shape + atomic write + torn protection ---------------

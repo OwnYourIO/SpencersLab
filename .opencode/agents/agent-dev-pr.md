@@ -184,6 +184,8 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 
+Plugin-lane chunks (touching `.opencode/plugin/**` or `tests/opencode/**`) additionally load `/plugin-lanes-ts` — the repo's TS contract — and `/typescript-strict` as well when repairing type errors.
+
 The testing tiers a `-pr` push feeds are `pipeline-push-pr`'s `-pr testing flow (assumed)` section — draft PR = unit tier, ready PR = integration tier, CI runs both on the pushed branch, and every mechanic is assumed in place under the L7-L12 ledger cards. Push the branch and report the CI expectation; never implement or restate those mechanics.
 
 ## Compaction & fresh-start
