@@ -39,7 +39,8 @@ four `EXPLORE-*.md` scouts. Evidence classes and round cites carry through the c
 ## Commands
 
 Validation is real for this repo (no unit-test suite beyond these, no docker daemon, no helm
-surface in this ticket). Baselines measured 2026-11-23 on this worktree.
+surface in this ticket). Baselines measured 2026-11-23/24 on this worktree (each line carries
+its own measurement date; the node baseline is the two-state record below).
 
 - drift: `npx --yes rulesync@37.0.0 generate --check` — RED at HEAD (AGENTS.md stale; C01
   repairs). Green from C01 on, after every chunk that touches `.rulesync/` sources.
@@ -54,10 +55,44 @@ surface in this ticket). Baselines measured 2026-11-23 on this worktree.
   that chunk's own commit (the house law); the double-run idempotence check (run `generate`
   twice, second a no-op, `git status --porcelain` empty) is a coordinator/review action —
   OWNER/coord-post-C01-only, never a planning action.
-- runtime tests: `node --test tests/opencode/*.test.ts` — baseline **393 pass / 0 fail**
-  (measured). The count may move only with a recorded per-chunk rationale: a chunk that renames
-  or replaces a plugin migrates coverage, it never silently drops it (retired test names get a
-  named successor or a review-note rationale).
+- runtime tests: `node --test tests/opencode/*.test.ts` — **TWO-STATE BASELINE RECORD**
+  (corrected 2026-11-24, plan-author entry in DECISIONS — the pre-Test-Writing number went
+  stale when the test surface landed; node-suite expectations are stated as the CURRENT
+  designed-red set per chunk tip, never as an absolute historic count):
+  - **Historical (pre-Test-Writing) baseline:** 393 pass / 0 fail, measured at `2345be369` —
+    kept as a valid historical fact, never as a chunk target.
+  - **CURRENT tip baseline (post-Test-Writing + the localIso re-point repair, measured
+    2026-11-24): 407 registered / 396 pass / 11 fail.** The 11 are the DESIGNED-RED ledger,
+    each owned by the chunk that greens it (every card-runner test file's header names its
+    owning chunk): NINE file-level `ERR_MODULE_NOT_FOUND` structural reds — the card-runner
+    plugin does not exist until C03 — `card-runner-core` (C03), `card-runner-block` (C04),
+    `card-runner-question` (C08), `card-runner-detect` (C12), `card-runner-forge` (C13),
+    `card-runner-registry` (C14), `card-runner-compaction` + `card-runner-commands` +
+    `card-runner-alerts` (all three C15); plus TWO behavioral reds in
+    `pipeline-locks-engine.test.ts` (otherwise 80/82): **X2** (compaction FULL leg + the
+    reconciler name) and **X5** (dual-leg wake, WAKE_AGENTS) — both owned by **C06**.
+    `board-context.test.ts` is green again standalone (53/53) after its localIso import was
+    re-pointed to pipeline-locks (f8bf7b1d2); the interim 355/343/12 state is retired.
+  - **THE CASCADE RULE (every chunk's node AC reads against it):** a chunk's expectation is
+    stated against the tip it INHERITS (the previous chunk's review notes record the measured
+    counts); the designed-red set neither grows nor shrinks, and NO designed red turns green
+    except by the chunk that owns it; every existing green stays green; a retired suite gets a
+    named successor ledger (migrated arms re-landed and named, mechanism-retired arms named
+    with the ruling behind them — coverage migrates, it never vanishes); where a count cannot
+    be pre-computed (arms register individually only once a module loads; deletions offset
+    migrations), the AC states the SET transition and the dev records the measured end-state
+    in review notes as the next tip's baseline. **Making a count green by deleting, skipping,
+    or `todo`-ing a suite or arm is a FAILED chunk, not a passed one.**
+- **Test surfaces are PRE-WRITTEN (the Test Writing stage has run):** every chunk's tests
+  already exist at the tip — the nine `card-runner-*.test.ts` files, the
+  `tests/{card-reconcile,cf140-ad73,cf140-drift,cf140-forge,cf140-handoff,cf140-intake,
+  cf140-retire}/` shell families, the updated fixtures and the re-pointed arms (e.g.
+  board-context.test.ts's localIso import, f8bf7b1d2). Each chunk file's "## Tests" section
+  and any "Create: tests/…" line is the historical SPEC of those pins, not a dev task: dev
+  treats every test surface as READ-ONLY (role-dev law), implements toward the existing pins,
+  and never authors, edits, deletes, skips or `todo`s a test — a test judged faulty routes
+  through coord (mechanical repair → the test session; functionality-changing → owner
+  question), never through the dev session.
 - shell contract suites (bash, repo root; per-chunk subsets in the chunk files):
   `tests/agent-board-coord/{gate.sh,rulesync-surface.sh,agents-md.sh}`,
   `tests/dispatcher/surface.sh`, `tests/noop-marker/surface.sh` (N1–N8),
@@ -106,7 +141,9 @@ surface in this ticket). Baselines measured 2026-11-23 on this worktree.
   `tests/pipeline-models/surface.sh` M8[C05] — the pipeline-models SKILL class-table re-pin is
   the radiance-multi-instance ticket's own pending C05; cf-140 must not touch it (one branch,
   one concern) — every suite AC in this plan means "green except the ledgered allowed reds".
-  GREEN at HEAD: `node --test tests/opencode/*.test.ts` 393/393, noop-marker N1–N7, N4,
+  GREEN at HEAD (pre-Test-Writing measurement; the node line is superseded by the TWO-STATE
+  record above — the current tip is 407/396/11 with the ledgered designed reds):
+  noop-marker N1–N7, N4,
   dispatcher surface, agent-perms, session-origin b0–b6, wekan-mcp families, gate.sh t1–t20
   (its scope legs excepted as the runs show).
 
