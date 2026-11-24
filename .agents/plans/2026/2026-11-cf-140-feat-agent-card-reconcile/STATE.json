@@ -367,7 +367,62 @@
       "size": "S",
       "wave": 1,
       "depends_on": [],
-      "status": "pending"
+      "status": "done",
+      "dev_session": "ses_df471ddf0ffeur7dg2rTEhDeRi",
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "review_session": "ses_df42fc4adffeRYedGOqcsaiTEH",
+      "last_verdict": "APPROVED",
+      "handoffs": [
+        {
+          "stage": "dev round 1",
+          "status": "DONE (dev scope) + 1 in-scope item BLOCKED, routed to test session",
+          "chunk": "C01",
+          "deviations": "python in-place splice for the overview.md section after an edit call died on the output limit mid-arguments (an interim mis-wrapped edit was corrected by the splice; no denied path touched); FOURTH pin-driven wrap deviation beyond the three sanctioned - `unlabeled-card ask).` kept on one 78-char line so the pre-written c11 routing-control regex can match, and dev measured that the committed cf-126 base ALSO fails that control, i.e. the pin is inert on the base shape (see DECISIONS: candidate test-side defect, review decides whether overview.md keeps bending or agent-test fixes the control); gate t14's own bare-generate arm regenerated AGENTS.md mid-battery, this time in the CORRECT post-repair direction",
+          "verified": [
+            "overview.md merge = cf-126 dispatcher structure (byte-true to git show HEAD:AGENTS.md) + contiguous `runner model gpu-ai/qwen3.8-flash-next-radiance` + worker BYTE-UNTOUCHED claim re-dated as history",
+            "pipeline-dispatch.md Q-A flip + comment lineage (fingerprint rotation SUPERSEDED BY RETIREMENT); N8-pinned tokens all meaningful; body byte-intact",
+            "pipeline-worker.md byte-frozen vs HEAD, checked pre/post/finally",
+            "no git add, no commit, no AGENTS.md hand-edit",
+            "node --test EXACTLY 407/396/11 with the same 11 designed reds - count UNCHANGED, the anti-tamper gate held",
+            "grep -rn strata-q4 tests/opencode/ => zero matches",
+            "aislop scan --changes clean 100/100",
+            "coord independently re-verified the dispatcher doctrine survived the suite's regeneration: git grep -c over agent-board-dispatch|pipeline-dispatch.md|delegated in AGENTS.md = 6"
+          ],
+          "not_coord_verified": "the suite matrix (cf140-drift d1 green / d2-d4 designed / agents-md c11 AGENTS-side / provider-loops / gate) is dev-reported; the coordinator has no node/bash/npx grant, so AC closure is agent-review's measurement in step 5b",
+          "open": "d5 / AC6 admit lines cannot green until agent-test lands them (dev was correctly denied by `edit tests/**: deny` and refused a side-channel per D13)"
+        },
+        {
+          "stage": "test-side admit lines (routed, landed)",
+          "session": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+          "status": "DONE",
+          "files": ["tests/agent-board-coord/gate.sh", "tests/agent-board-coord/agents-md.sh"],
+          "measured": "d5 GREEN, c7 GREEN, t14 GREEN (both arms, incl. the bare-generate idempotence ladder confirming the second run is a no-op with the repair staged); c11 GREEN earlier than expected because round 1's regeneration already fixed the AGENTS.md side",
+          "reds_declared_not_absorbed": "C17-owned designed: d2, d3, d4, c13, t20; pre-existing unowned: t17 (agent-coord.md vs the cf-58 C03 API-containment contract), reported rather than taken into C01",
+          "safety": "ran git status before AND after every suite run; the 7-file set survived intact, both protected source files unharmed, no checkout/stash/restore used"
+        },
+        {
+          "stage": "round 2 (generate + AC battery)",
+          "status": "in flight",
+          "staged_at": "2026-11-24T03:20:00Z",
+          "staged_paths": [".rulesync/rules/overview.md", ".agents/loops/pipeline-dispatch.md", "AGENTS.md", "tests/agent-board-coord/gate.sh", "tests/agent-board-coord/agents-md.sh"],
+          "staged_verified_by": "git diff --cached --stat = exactly those five, 107 insertions / 42 deletions; nothing stray, so the sequence law's stage-before-generate precondition is met",
+          "expectation": "bare generate is now a NO-OP verification (AGENTS.md content must not move); second generate run must leave the tree empty outside the plan folder; --check green; node stays exactly 407/396/11"
+        },
+        {
+          "stage": "review (fresh session, planning was NOT used - code tier per card assignment)",
+          "session": "ses_df42fc4adffeRYedGOqcsaiTEH",
+          "verdict": "APPROVED",
+          "measured_by_reviewer": "node 407/396/11 with the 11-FAIL SET verified individually (9 card-runner module-not-found owned C03/C04/C08/C12/C13/C14/C15x3 + engine X2/X5 owned C06) - the SET matches, not merely the arithmetic; generate --check GREEN (proves AGENTS.md is a source-only regeneration of the repaired overview.md); cf140-drift d1/d5 green; agents-md c1-c12 green; gate t1-t16 green incl both t14 arms; provider-loops t1-t5/t7/t9/t10 green; noop-marker N1-N3/N5-N7 green + N8 worker legs green; pipeline-models M1-M7 green; zero strata-q4 in tests/opencode/; pipeline-worker.md byte-identical to HEAD; pipeline-models SKILL.md untouched; index byte-stable through the whole battery",
+          "substance_rulings": ["drift repair correct in DIRECTION (source now carries cf-126 dispatcher doctrine; every claim truthfulness-checked against the shipped loop files and the gate script)", "Q-A/Q-B fidelity confirmed: row flipped, supersession-by-retirement stated, no owed re-approval, N8 tokens all truthful", "scope exactly the five paths, nothing crept in", "dev's 78-char wrap bend ruled SEMANTICALLY INERT and may stay, but must never be repeated - docs do not bend around regexes"],
+          "validation_at_fault_routed_to_test_session": {
+            "V1_c11_defective_locator": "agents-md.sh c11's routing-deletion control regex embeds a literal space that cannot match the canonical cf-126 wrap; measured HEAD AGENTS.md = NO MATCH, so the control is inert on the very text it exists to protect. Fix test-side: make the inter-word space flexible (`unlabeled-card\\s+ask\\)\\.`), keeping the deletion semantics - the pattern already does this for `The\\s+Provider`.",
+            "V2_coverage_vanished_not_migrated": "the Q-A dispatch-row flip has NO green pin anywhere in the C01->C17 window: N8's dispatch arms retired, d3 asserts the file's DELETION not its VALUE, d4/M8-H exclude the carrier, nothing else names `pipeline-dispatch.md model:`. Violates the plan's own 'coverage migrates, never vanishes' rule. Fix: re-land a transition-window leg (value-checked while the file exists, dying naturally at C17) and correct d3's stale header claim.",
+            "posture": "both are mechanical and functionality-preserving, so per pipeline-gates they are routed SILENTLY to the test session - no owner question raised; a reviewer never edits tests, and the coordinator has no tests write grant"
+          },
+          "new_friction_learned": "aislop 0.20.0 `scan --changes` is git-detection-blind in this linked worktree (branch shows 'unknown', scope 0 despite files modified vs HEAD) - the instructed command is VACUOUS pre-commit, so slop validation must be confirmed by full-tree scan filtered to the diff paths. Also: these suites stop at the first red, so per-arm subset runs are mandatory for a full matrix. Next-tip node baseline stays 407/396/11."
+        }
+      ]
     },
     "C02": {
       "title": "AD-73 sibling sweep: retire legacy session field from live contract docs",
