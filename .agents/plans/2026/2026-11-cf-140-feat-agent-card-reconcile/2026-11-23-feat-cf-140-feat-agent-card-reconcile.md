@@ -221,12 +221,48 @@ its own measurement date; the node baseline is the two-state record below).
   said "all 15 one cause"; the per-arm measurement split it 11+4 with different
   owners-of-record — the same error class as a stale number, arriving as a false
   consolidation rather than a stale value).
+  (9) `tests/wekan-mcp/slug-stack.sh` S5 RED — measured 2026-11-25 during C02's banner
+  verification and NOT caused by it: the boards skill is BYTE-IDENTICAL to HEAD (git diff
+  empty), so this red pre-exists at HEAD, unledgered until now (the ledger's old
+  "wekan-mcp families GREEN" line was a batch-run lower bound — method clause (i) exactly).
+  Cause per the arm's own message: the cf-106 roster-contract wording vs the live
+  custom-fields bullet (it cites OQ-15/D19-fence reasons and self-labels "red before C01's
+  rewording lands" — a rewording that either never landed or landed differently). Ownership
+  TBD by coord attribution (candidate classes: a stale test-side arm needing re-pin, or a
+  boards-skill reword owned by a later chunk) — deliberately NOT assigned here: per-arm
+  cause is measured, owner is not guessed. Sibling arms S1–S4 green; cf140-ad73 a2's
+  single-home law green (the retired-posture sentence S5's bullet carries is intact).
   GREEN at HEAD — DATED (pre-Test-Writing measurement, superseded twice over: the node line
   by the TWO-STATE record above, and the `dispatcher surface` + `agent-perms` lines by
   ledger items (6) and (7) — dispatcher surface is now the 15-arm red set, A15 is
   engaged-red): noop-marker N1–N7, N4,
   session-origin b0–b6, wekan-mcp families, gate.sh t1–t20
   (its scope legs excepted as the runs show).
+
+- **PRE-DISPATCH PERMISSION CHECK (added 2026-11-25 after C02's floor round-trip — the
+  fourth plan-side defect that cost an honest lane a round; mechanical, run before EVERY
+  chunk dispatch):** coord checks the chunk's Files-in-scope against the executing role's
+  ACTUAL edit grants — grep the `action: edit` rows of `.rulesync/subagents/agent-<role>*.md`,
+  last match wins — never against what the chunk file asserts. Dev-lane grant map (measured
+  2026-11-25, `agent-dev-local.md:10-90`, identical in both dev files): DENY = `tests/**`
+  (incl. fixtures + test-file deletions), `.agents/plans/*/*` (per-ticket folders AND
+  templates — the matcher's `*` crosses `/`, so depth ≥2; plans-ROOT dated files fall
+  through to allow), `AGENTS.md` + `.opencode/{agents,commands,skills}/**` (hand-edit —
+  the sanctioned route is `rulesync generate` in shell), `.kilo/**`,
+  `.agents/{skills,agents,commands}/**`, `charts/**/tests/**`, `containers/**/tests/**`;
+  ASK (unattended runs treat ask as BLOCKED) = `.rulesync/**` EXCEPT `rules/**` + `skills/**`
+  (so `subagents/**` and `commands/**` are ask-class), `.opencode/opencode.jsonc`,
+  `skills-lock.json`, `rulesync.jsonc`; ALLOW = everything else (plugins, `scripts/**`,
+  containers non-tests, `skills/**`, `.rulesync/{rules,skills}/**`, `.agents/loops/**`,
+  root files). Any DENY/ASK path in a chunk's Files-in-scope gets its LANE NAMED in the
+  dispatch brief: plans-tree → plan/coord; `tests/**` → test author; ask-class → interactive
+  approval arranged or coord lane; generated surfaces → `rulesync generate`, never hand-edit.
+  **A route existing is not authorization to take it:** the floor is on the `edit` TOOL, and
+  shell/python splices into denied paths are physically possible — using one is a
+  side channel, not a workaround (the D13 precedent the C02 dev lane correctly cited). The
+  correct move on a denial is exactly what that lane did: report `not-run (denied)`
+  verbatim, attempt no side channel, leave the tree byte-identical (md5-verified). A denial
+  is a DISPATCH defect to route, never the lane's problem to solve.
 
 ## Chunks
 
