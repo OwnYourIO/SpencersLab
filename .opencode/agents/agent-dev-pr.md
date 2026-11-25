@@ -46,6 +46,9 @@ permissions:
     resource: .rulesync/skills/**
     effect: allow
   - action: edit
+    resource: .rulesync/subagents/**
+    effect: allow
+  - action: edit
     resource: AGENTS.md
     effect: deny
   - action: edit
