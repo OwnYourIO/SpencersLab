@@ -20,13 +20,18 @@
 #      + "exactly one Reconcile iteration".
 #   r4 the gate-script FIVE-name pin (the transition liveness set; C17
 #      finalizes) with the fabricated-strip control.
-#   r5 WAKE_AGENTS parity, A15-style three-way normalize: the plugin
-#      constant == the wake loop files' agent set; every wake agent is
-#      gate-counted (a rename silently drops the session from the gate's
-#      count); the doctrine-named wake agent at this tip (the dispatcher)
-#      sits in gate-filter ∩ boards-skill names — the reconciler's
-#      boards-skill name lands with C07's Reconcile section, so this leg
-#      pins the dispatcher only and stays green through C06.
+#   r5 WAKE_AGENTS parity, A15-style three-way normalize: CARD-RUNNER's
+#      constant (the C15 re-home surface — at this tip the constant still
+#      lives in the pipeline-locks plugin, so the read is the designed red)
+#      == the wake loop file's agent set, ONE name (the reconciler alone;
+#      post-Q-B a second member is the retired dispatcher creeping back, a
+#      missing member is a dead wake); every wake agent is gate-counted (a
+#      rename silently drops the session from the gate's liveness count —
+#      the same-commit law); the wake agent's name lands in the boards skill
+#      (the Reconcile section — C07's); the fabricated-drift control widens
+#      the roster with a phantom and must redden. DESIGNED RED at this tip:
+#      the C15 re-home + the C17 collapse (the two-name transition set to
+#      the one-name final) are both unlanded; green only when both have.
 #   r6 the card-runner injection roster (C04's BOARD_COORD_AGENTS) includes
 #      agent-card-reconcile.
 #
@@ -39,9 +44,12 @@
 # noop-marker N4/N8 and provider-loops re-pins are LEDGERED suites this
 # author never edits — their C06 re-pin lands via the hand-back ledger.
 #
-# Red posture: r1-r6 DESIGNED RED at HEAD (agent + loop file uncreated,
-# the plugin still exports DISPATCHER_AGENT not WAKE_AGENTS, the gate is
-# the four-name set, card-runner does not exist yet).
+# Red posture at the cf-140 C06 tip (measured 2026-11-25): r1 red — the
+# compaction paragraph carries the pre-C15 pipeline-locks-hook wording; C16's
+# sweep re-points it (designed red). r5 red — the C15 re-home + C17 collapse
+# window (above). r2/r3/r4/r6 green — the C06 dev surface has landed (the agent
+# + loop file exist, the gate is the FIVE-name transition set, card-runner
+# exists and carries the reconciler in its injection roster).
 #
 # Offline-deterministic text pins; no server, no board call.
 #

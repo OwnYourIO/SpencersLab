@@ -6,6 +6,16 @@
 // chunks/C04.md AC 1-7; the core suite re-run and the four pre-existing
 // suites are plan Commands duties.
 //
+// BASELINE LEDGER (cf-140 C06 tip, measured 2026-11-25 by the C06 test lane):
+// engine 84/84 — the 82 base + the two fabricated-roster control legs (the
+// X2/X5 wakeRosterMutant controls landed after the C06 AC6 "reaches 82/82"
+// count; 82/82 is the pre-control historical count, never the current
+// baseline). Full suite at the same tip: 580 registered / 407 pass / 173
+// fail, 0 cancelled / 0 skipped / 0 todo; the 173-fail designed-red set by
+// owner is ledgered in the C06 review notes (the authoritative tip source per
+// the plan's cascade rule — this line is the in-tree pointer, not a second
+// count).
+//
 // Human-stop policy (D20): there is NO waiting-detection machinery — the
 // clock keeps ticking through stop points and an idle lock simply goes
 // stale. This suite pins that absence (AC 6: the question/permission grep)

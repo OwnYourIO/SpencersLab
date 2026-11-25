@@ -45,16 +45,27 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 # cf-126 C06 round-2 (D37 AA3, adopted from the polish round's deviation 2):
-# SETTLED chunk-base, not a floating HEAD. The tree against which the narrative
-# appends + the round-2 fold-ins are legitimate is the C06 test-wave commit —
-# c372d0276 (verified: 25 bodies carry no section there; the dev append 5dfb8736b
-# and polish fold-ins 010aa3ca6 are pure appends/inside-section edits above it;
-# the OUT roster is byte-identical vs it). HEAD-as-default reddens every future
-# SANCTIONED fold-in the moment the base moves (a fold-in edits bytes a moved
-# base still carries) — the prefix-freeze law is "immovable vs the CHUNK base".
-# Per-recorded-hash pinning follows the settled-constants precedent (C02 review's
-# promotion item); the CHUNK_BASE override env stays honored.
-BASE="${CHUNK_BASE:-c372d02760adc67e80f8ed66e5030af43307e163}"
+# SETTLED chunk-base, not a floating HEAD — the prefix-freeze law is
+# "immovable vs the CHUNK base", and the constant moves only on a sanctioned
+# contract change recorded here. History: c372d0276 (the cf-126 C06 test-wave
+# commit — 25 bodies carry no section there; the dev append 5dfb8736b and the
+# polish fold-ins 010aa3ca6 are pure appends/inside-section edits above it)
+# moved to fff061997 (the cf-140 C05 commit; re-point 2026-11-25 per the C06
+# review record m5 — C05's SANCTIONED CARD*.yaml grant-row insertion + the coord
+# writer-step sentence, declared in C05.md Files in scope / Tasks / AC3 / Notes
+# for dev, moved the frontmatter and one mid-body paragraph of the three
+# board-coord sources; the C05 battery omitted this suite, so the red rode
+# un-ledgered until this lane measured it in a clean-clone reproduction).
+# Verified at the new constant (2026-11-25): all 25 in-scope bodies carry the
+# section at fff061997, the OUT roster is byte-identical vs it, and C06's
+# committed work (a68091d98) touches none of the 25 — it adds the two NEW
+# reconciler surfaces, which sit outside this suite's 25-file roster by
+# construction. HEAD-as-default reddens
+# every future SANCTIONED fold-in the moment the base moves (a fold-in edits
+# bytes a moved base still carries). Per-recorded-hash pinning follows the
+# settled-constants precedent (C02 review's promotion item); the CHUNK_BASE
+# override env stays honored.
+BASE="${CHUNK_BASE:-fff061997fc45178075578859e2234be608e5d5a}"
 PLAN=".agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/2026-11-17-feat-compaction-pipeline-sessions.md"
 
 PIPE16=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
