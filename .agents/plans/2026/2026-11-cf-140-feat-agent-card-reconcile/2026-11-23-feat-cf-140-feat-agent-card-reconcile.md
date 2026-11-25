@@ -232,6 +232,18 @@ its own measurement date; the node baseline is the two-state record below).
   boards-skill reword owned by a later chunk) — deliberately NOT assigned here: per-arm
   cause is measured, owner is not guessed. Sibling arms S1–S4 green; cf140-ad73 a2's
   single-home law green (the retired-posture sentence S5's bullet carries is intact).
+  (10) `tests/agent-board-coord/agents-md.sh` c7 + `tests/agent-board-coord/rulesync-surface.sh`
+  c8 RED (measured 2026-11-25) — the SCOPE-ADMIT class, routed: the C05 template leg
+  (plan-lane, pre-dispatch-rule application #2) legitimately edits
+  `.agents/plans/templates/PLAN.md`, a path C05's Files-in-scope DECLARES but the admit
+  unions never grew to carry (the C01 admit covers the ticket folder, not `templates/`) —
+  the same class as C20's W3 (.gitignore/npm surface). Resolution is the test author
+  widening the c7/c8 unions with the declared template path; NOT loosening the arms, NOT
+  bending the template line, NOT reverting it. Until the admit lands both suites stop at
+  that first red (agents-md c1–c6 green, c8–c13 unreached with the ledgered c13/C17 standing;
+  rulesync-surface 9 arms green, remainder unreached) — no arm reads the template's BYTES
+  (verified: no template-content or byte-lockstep arm exists in the tree; seaweedfs t7.3
+  pins only the dev-policy verdict on the path, unaffected by content).
   GREEN at HEAD — DATED (pre-Test-Writing measurement, superseded twice over: the node line
   by the TWO-STATE record above, and the `dispatcher surface` + `agent-perms` lines by
   ledger items (6) and (7) — dispatcher surface is now the 15-arm red set, A15 is
