@@ -441,7 +441,40 @@
       "size": "S",
       "wave": 1,
       "depends_on": [],
-      "status": "pending",
+      "status": "done",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "sessions": {
+        "dev_denied": "ses_defd5cfa3ffeT40X8WEmhsMMAt",
+        "plan_applied": "ses_df5d118bfffeX932lT2gClJ4CY",
+        "test_adjudication": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+        "review": "ses_defbdbc94ffe2d6NVnax6H6Y5Q"
+      },
+      "handoffs": [
+        {
+          "lane": "dev (blocked, reported honestly)",
+          "status": "not-run (denied)",
+          "note": "the chunk's only content task was a plans-tree runbook edit, which dev's `edit .agents/plans/*/*: deny` floor forbids. No side channel attempted, tree left md5-identical to HEAD, banner handed back verbatim for re-land. The refusal was correct; the dispatch error was mine."
+        },
+        {
+          "lane": "plan (applied the banner)",
+          "status": "DONE",
+          "note": "banner inserted at the stated anchor, verbatim from the dev lane; numstat 12/0 additions-only proven by review, so every dated instruction below it is byte-unchanged."
+        },
+        {
+          "lane": "test (S5 adjudication)",
+          "status": "DONE — CASE A",
+          "note": "slug-stack S5 was a stale pin, not a doc regression: OQ-15 was time-limited, cf-105 landed the anticipated roster under owner approval, the compliant wording was clobbered by a merge (proven by ancestry: 2259c9322 not an ancestor of 01317f447^), and cf-124 D20 scoped the Priority write law explicitly away from the roster count. Split re-pin: agent-facing-surface scope, D19 fence, D12 no-models negation, retired-session prohibition and no-single-field guard all KEPT with fabricated-drift controls; 'exactly two' and Priority inverted to positive law; the two superseded demands dropped and named. S1-S5 = 5 ok, exit 0. No .rulesync/ edit was warranted."
+        },
+        {
+          "lane": "review",
+          "verdict": "APPROVED",
+          "measured": "cf140-ad73 3/0 with a1's green proven live (re-reddened against the pre-banner HEAD runbook); cf96-lifecycle 7/7; slug-stack S1-S4 green and S5 handled by the adjudication lane, not absorbed; generate --check green; AC2 sweep re-run — 7 custom-field-sense lines, all allowed (boards posture sentence the single home, 3 frozen-history passages, 3 subagent re-affirmations judged POINTERS not a second home); AC5 board verified untouched, session field alive, AD-73 checklists intact-unswept",
+          "sibling_completeness": "AD-73's ask is content-complete on the agent side; only the board-level field deletion remains and it is owner-owned (C19 runbook leg). The closing summary must read 'docs swept, field deletion pending owner'.",
+          "nits_deferred": "N1 cf140-ad73:140 unescaped backtick (cosmetic, checks counted correctly); N2 the dev lane's '90 lines' aggregate not exactly reproducible (201 raw at this tip; the 7-hit discrimination reproduces) — reported, not reconciled"
+        }
+      ],
       "sibling": "AD-73 card _id qMMB5XRQpX9JXdbxZ (grouped sibling ask lands here)"
     },
     "C03": {
@@ -736,6 +769,8 @@
   "plan_notes": {
     "batched_round": "all ten answers folded 2026-11-23 (DECISIONS 'Batched question round' = authority): O1 adopt / O2 absorb / O3 both / O4 no-mint / O5 Forgejo-prod / O6 owner-probes-at-C19 / Q-A radiance-extends-to-dispatch (OVERRIDDEN) / Q-B retire / dev+test tier = gpu-ai/qwen3.8-27b-radiance-tp2 (OVERRIDDEN, P-T2 precondition gates Test Writing) / measured-stamps-only clock law",
     "precondition_PT2": "before the Test Writing launch the coord MUST prove gpu-ai/qwen3.8-27b-radiance-tp2 reachable (k8s replicas/readiness read or a one-token completion); on 502/refusal: ONE owner question — boot the pod or re-rule the code tier back to API flash; never quietly re-route; a dead code tier stalls the whole implementation phase",
-    "bare_generate_ban": "bare `rulesync generate` is BANNED in this worktree until C01's overview.md repair is staged (two planning-session clobbers, both restored+verified; suites generate in temp copies — they are safe); pre-C01 use `generate --check` only"
+    "bare_generate_ban": "SUPERSEDED as of C01 (`428adfa34`): the ban's condition was 'until the overview.md repair is staged', and that repair is committed, so regeneration from source is now the sanctioned direction and `generate --check` is green. What remains in force: never run bare `generate` merely to INSPECT drift (it rewrites AGENTS.md from source), `.opencode/**` mirrors are generation-owned and never hand-edited, and every generation step is followed by `--check` green plus a second-run no-op. History: two planning-session clobbers plus one inside gate.sh t14's own ladder, all restored and verified.",
+    "grant_widening": "OWNER RULING 2026-11-25: `edit .rulesync/subagents/**: allow` added to agent-dev-local.md + agent-dev-pr.md (twin law, one commit, mirrors regenerated). Reason: wave-4 payloads (C16 ~25 agent paragraphs + permission rows, C18 coord intake rewrite, C05 three board-coord sources) sat on an `ask` row, which denies unattended lanes. Deliberately NOT extended to the test lane (its payloads are tests/**, and it has no chunk need for agent-definition writes). Additions-only: 4 rows across 2 sources + 2 mirrors, 0 rows deleted or modified, positioned after the `.rulesync/**: ask` row because last match wins. AGENTS.md and .opencode/{agents,commands,skills}/** remain denied, so a lane may change an agent definition but not forge its mirror. ACCEPTED RESIDUAL RISK: an unattended dev lane can now edit any role's permission block, including the tests/** deny that bounded these lanes and caught five defects this run. STANDING COMPENSATING AC for every remaining chunk: review diffs .rulesync/subagents/** and reports any action: edit|shell|subagent row change against the authorizing ruling; an unexplained row change is CHANGES_REQUESTED. Verified pre-commit: generate --check green, second generate no-op, agent-perms A1-A14 pass including A2 (parses the dev pair's rule lists, requires source/mirror identical, so a one-sided edit would have reddened); first FAIL is A15, the already-ledgered C16-window arm.",
+    "c05_dispatch_note": "C05 is now fully dev-lane executable (its three board-coord sources were the blocked part). Its `pipeline-conventions` + templates read-order legs remain plan-lane (dev denies .agents/plans/*/*), and its test re-points stay test-lane. Dispatch all three lanes, then review the merged tree."
   }
 }
