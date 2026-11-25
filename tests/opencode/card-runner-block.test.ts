@@ -562,19 +562,19 @@ describe("b1: setup registers exactly one prompt hook; the agent filter is exact
     assert.equal(hooks.filter(([n]) => n === "prompt").length, 1);
     assert.ok(((ctx as any).__logs ?? []).length >= 1, "the missing command surface degrades with a line");
   });
-  it("isBoardCoordAgent accepts exactly the C04 quadruple and nothing else (no prefix, no glob)", () => {
+  it("isBoardCoordAgent accepts exactly the C06 quintuple and nothing else (no prefix, no glob)", () => {
     const is = seam("isBoardCoordAgent");
-    for (const agent of ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch"]) {
-      assert.equal(is(agent), true, `${agent} must pass the filter (the C04 quadruple; C06 widens it with agent-card-reconcile — C06's arm pins that shape)`);
+    for (const agent of ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch", "agent-card-reconcile"]) {
+      assert.equal(is(agent), true, `${agent} must pass the filter (the C06 transition quintuple — the C04 quadruple + the reconciler; C17 finalizes the shape)`);
     }
     for (const agent of ["agent-board-coord-extended", "agent-coord", "agent-board", "code", "agent-coord-local", "build", "", undefined, null]) {
-      assert.equal(is(agent as any), false, `${String(agent)} must not pass the filter (EXACT name — a prefix match would admit the -extended class and the C06 widener would be unreachable)`);
+      assert.equal(is(agent as any), false, `${String(agent)} must not pass the filter (EXACT name — a prefix match would admit the -extended class; the whole-value law is what makes the roster entries distinguishable)`);
     }
   });
   it("the roster is whole values — no globs, no prefixes", () => {
     const roster = (mod.BOARD_COORD_AGENTS ?? mod.default?.BOARD_COORD_AGENTS) as string[];
     assert.ok(Array.isArray(roster), "BOARD_COORD_AGENTS must be exported");
-    assert.deepEqual([...roster].sort(), ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch"]);
+    assert.deepEqual([...roster].sort(), ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch", "agent-card-reconcile"]);
     for (const entry of roster) assert.ok(!entry.includes("*"), `roster entry ${entry} is a glob, not a whole value`);
   });
   it("the retired card-details leg is ABSENT from the source (no claim-time tool hook, no amendAnswer)", () => {

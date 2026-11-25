@@ -598,7 +598,38 @@
       "depends_on": [
         "C01"
       ],
-      "status": "pending"
+      "status": "in_review",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": null,
+      "sessions": {
+        "dev": "ses_def07ff8affeKZAAU3SpsaBmca",
+        "test": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+        "review": "ses_deeaee04fffeQrQRNJd9xCq0sB"
+      },
+      "grant_proof": "the `.rulesync/subagents/**` write was PERMITTED, not denied — the owner's 2026-11-25 grant did exactly what it was ruled to do: C06's central deliverable (a new agent definition) was dev-impossible before it and landed dev-executed in one round, with no `not-run (denied)` detour",
+      "handoffs": [
+        {
+          "lane": "dev",
+          "status": "DONE",
+          "created": [".rulesync/subagents/agent-card-reconcile.md (20 permission rows, last-match-wins ordering documented)", ".opencode/agents/agent-card-reconcile.md (sanctioned regenerate, single file written)", ".agents/loops/card-reconcile.md (five-field frontmatter, radiance literal per Q-A derivation, owner-legs comment, D30 plain-text tick)"],
+          "wake_posture": "TWO-NAME transition set, correct at this tip because C17 owns retirement. Shaped so C17's collapse is a ONE-LINE array trim: tracking, wake and the handoff set all derive from WAKE_AGENTS rather than restating it — no logic re-touch. This is the state-tolerant rule applied to implementation, not only to pins.",
+          "cleared": "engine X2+X5 (82/82 then), A16 (28th permission-bearing source), A22 (reconciler grant contract, source+mirror), N8 successor-shape arm, cf140-drift d4, M8-H pairing leg, card-reconcile r2/r3/r4/r6",
+          "left_red_by_design": "r1 (C16 compaction wording), r5 (C15 re-home + C17 collapse), c6's dispatch-deletion half (C17), D1–D8 (C07/C17 two-owner), c13/N4/t20/d2/d3 (C17), A15 (C16 window), N9/N10/N12 (C16), M8[C05] (other ticket), t17/N6 (pre-existing)",
+          "flagged_for_test_lane": "three stale arms: N3 single-home scan flagging the reconciler surfaces, card-runner-block roster quadruple-vs-quintuple, provider-loops t6 gate content"
+        },
+        {
+          "lane": "test",
+          "status": "DONE",
+          "accepted": "N3 ACCEPTED as a scope-ADMIT widening (the C06 body carries the token as a citation-with-pointer, not a recipe restatement; the single home is unchanged). Chose widen over narrow deliberately: narrowing would delete the tree-wide stray scan, the only mechanism that catches a genuine second home elsewhere. Proved both directions with the shipped checker: a fabricated second home in an un-allowed surface reddens; the allowed reconciler path does not. card-runner-block roster pin ACCEPTED (re-pinned to the mandated quintuple; confirmed r6 is a GENUINE split — inclusion vs full-set identity — not two arms with conflicting expectations of one fact)",
+          "declined": "provider-loops t6 DECLINED as C17-owned, and correct: the arm is self-labeled 'cf-140 C17 Q-B re-point' and pins the FINAL four-name filter. Re-pinning it to the five-name transition state would have greened the transition and broken the post-C17 pin — greening another chunk's designed red to satisfy a hand-back. Dev's request rested on a partial read (saw the count move, missed the pin's own label).",
+          "controls_proven": "fabricated-roster mutants: wakeRosterMutant() copies the plugin tree, drops exactly one WAKE_AGENTS member, and THROWS rather than silently passing if the mutation is a no-op. X5's green is membership-gated, not name presence; X2's green proves HANDOFF_FULL_AGENTS spreads WAKE_AGENTS (same mutant demotes the reconciler to the generic note while agent-coord keeps the full protocol). Engine 84/84. Also hoisted N8's checker to a shipped script so live and mutant run identical code, plus a runner-literal drift control.",
+          "measured": "node 580/407/173 verified by NAME-DIFF across the set transition (175 not reproducible at fff061997 — C06 plugin work pre-landed there), not count arithmetic. tsc exit 0, --check green, .aislop/history.jsonl sha256 unchanged"
+        },
+        {
+          "coord_method_note": "I checked dev's work with `git grep -c 'action:'` and the new agent file appeared to contain ZERO rows against dev's claim of twenty. My tooling was wrong, not dev: `git grep` silently skips UNTRACKED paths, and a brand-new file is untracked. I nearly escalated a nonexistent overstatement. Passed the trap to the test lane and to review: count new files with ls/git status. The question I DID need answered is whether the pins assert row ORDER and not merely the row SET — in this permission model a correct set in the wrong position silently means something else, and the test lane confirmed A22/r1 do positional checks plus effective-verdict simulation."
+        }
+      ]
     },
     "C07": {
       "title": "boards skill Reconcile doctrine: tick loop, decision matrix, spawn contract",
@@ -811,6 +842,7 @@
     "precondition_PT2": "before the Test Writing launch the coord MUST prove gpu-ai/qwen3.8-27b-radiance-tp2 reachable (k8s replicas/readiness read or a one-token completion); on 502/refusal: ONE owner question — boot the pod or re-rule the code tier back to API flash; never quietly re-route; a dead code tier stalls the whole implementation phase",
     "bare_generate_ban": "SUPERSEDED as of C01 (`428adfa34`): the ban's condition was 'until the overview.md repair is staged', and that repair is committed, so regeneration from source is now the sanctioned direction and `generate --check` is green. What remains in force: never run bare `generate` merely to INSPECT drift (it rewrites AGENTS.md from source), `.opencode/**` mirrors are generation-owned and never hand-edited, and every generation step is followed by `--check` green plus a second-run no-op. History: two planning-session clobbers plus one inside gate.sh t14's own ladder, all restored and verified.",
     "grant_widening": "OWNER RULING 2026-11-25: `edit .rulesync/subagents/**: allow` added to agent-dev-local.md + agent-dev-pr.md (twin law, one commit, mirrors regenerated). Reason: wave-4 payloads (C16 ~25 agent paragraphs + permission rows, C18 coord intake rewrite, C05 three board-coord sources) sat on an `ask` row, which denies unattended lanes. Deliberately NOT extended to the test lane (its payloads are tests/**, and it has no chunk need for agent-definition writes). Additions-only: 4 rows across 2 sources + 2 mirrors, 0 rows deleted or modified, positioned after the `.rulesync/**: ask` row because last match wins. AGENTS.md and .opencode/{agents,commands,skills}/** remain denied, so a lane may change an agent definition but not forge its mirror. ACCEPTED RESIDUAL RISK: an unattended dev lane can now edit any role's permission block, including the tests/** deny that bounded these lanes and caught five defects this run. STANDING COMPENSATING AC for every remaining chunk: review diffs .rulesync/subagents/** and reports any action: edit|shell|subagent row change against the authorizing ruling; an unexplained row change is CHANGES_REQUESTED. Verified pre-commit: generate --check green, second generate no-op, agent-perms A1-A14 pass including A2 (parses the dev pair's rule lists, requires source/mirror identical, so a one-sided edit would have reddened); first FAIL is A15, the already-ledgered C16-window arm.",
+    "c17_scope_gaps": "THREE holes in MY C17 brief, reported by the C06 lanes — gaps in plan text, not lane errors. C17 must carry all three before its dev launches: (a) `agent-perms A16` re-pin 28->27 when the dispatch agent source is deleted (A16 counts permission-bearing sources; deleting one is a C17 edit that reddens A16 unless re-pinned); (b) **`BOARD_COORD_AGENTS` final shape is UNSPECIFIED** — C17 is silent on whether the retired dispatcher name drops out of the roster or remains as a dead member, and two arms ride on it (the `card-runner-block` full-set pin and `r6` inclusion). My current read: the name should DROP, because a dead member in a live injection filter is the same category as the stale present-tense doc claims C05 had to scrub, and because `r5` pins a one-name WAKE end-state — but that is an inference from direction, NOT a ruling in the plan, so it needs an explicit line in C17 (or an owner ruling) rather than a lane guessing; (c) `card-reconcile r4`'s gate pin must go 5->4 names, and the card-reconcile suite is absent from C17's stated re-pin families. Related but distinct and already ledgered: `provider-loops t6` and `multi-repo t2` pin the FINAL four-name filter and are correctly left red at the C06 tip — the test lane declined to re-pin them, which was the right call and the second time a lane refused my/another lane's instruction to green an arm belonging to a later chunk.",
     "c05_dispatch_note": "C05 is now fully dev-lane executable (its three board-coord sources were the blocked part). Its `pipeline-conventions` + templates read-order legs remain plan-lane (dev denies .agents/plans/*/*), and its test re-points stay test-lane. Dispatch all three lanes, then review the merged tree."
   }
 }

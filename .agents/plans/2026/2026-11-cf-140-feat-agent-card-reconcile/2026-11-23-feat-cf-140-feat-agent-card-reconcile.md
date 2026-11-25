@@ -232,6 +232,9 @@ its own measurement date; the node baseline is the two-state record below).
   boards-skill reword owned by a later chunk) — deliberately NOT assigned here: per-arm
   cause is measured, owner is not guessed. Sibling arms S1–S4 green; cf140-ad73 a2's
   single-home law green (the retired-posture sentence S5's bullet carries is intact).
+  **RESOLUTION (dated, per the numbers rule — annotated, never rewritten): slug-stack measured
+  5/5 GREEN at the C06 tip (its review battery); the S5 red was a batch-run lower-bound entry,
+  since resolved, unowned by C06.**
   (10) `tests/agent-board-coord/agents-md.sh` c7 + `tests/agent-board-coord/rulesync-surface.sh`
   c8 RED (measured 2026-11-25) — the SCOPE-ADMIT class, routed: the C05 template leg
   (plan-lane, pre-dispatch-rule application #2) legitimately edits
@@ -244,6 +247,14 @@ its own measurement date; the node baseline is the two-state record below).
   rulesync-surface 9 arms green, remainder unreached) — no arm reads the template's BYTES
   (verified: no template-content or byte-lockstep arm exists in the tree; seaweedfs t7.3
   pins only the dev-policy verdict on the path, unaffected by content).
+  **RESOLUTION (dated 2026-11-25): the admit widenings landed via the routed test-author
+  repairs — agents-md c7 and rulesync-surface c8 are green at the C06 tip (its review
+  battery; c13/C17-designed and c19/owner-flip reds stand behind the stop).**
+  **TIP AUTHORITY (the numbers rule, restated where a reader lands): from C06 onward the
+  authoritative measured state is the LATEST CHUNK'S REVIEW NOTES — C06's review carries the
+  full battery map, the designed-red ownership ledger and the baseline for every later tip
+  (node 580/407/173, engine 84/84, tsc exit 0 at its tip). Ledger items (1)–(10) above are
+  the dated planning/correction-time record: annotated when resolved, never rewritten.**
   (11) `tests/wekan-mcp/skill-surface.sh` t5 RED — **re-attributed by C05's review to C11, not
   owner-owned.** Cause measured: `tools.sh` t2 hardcodes `READS=20` naming
   `list_card_activities`/`whoami` under a "cf-140 C11" comment, and C11's AC owns the registry
@@ -377,7 +388,14 @@ schedule is enabled.
 
 - **B1 (blocker, pinned):** the question-paused branch precedes the dead-run branch in the
   reconcile decision order — a paused session stays busy forever (R3) and must never read as
-  dead; degrade on a missed ask is conservative (do not spawn; flag owner).
+  dead; degrade on a missed ask is conservative (do not spawn; flag owner). **WHERE IT LANDS
+  (corrected 2026-11-25, C06 review finding 6): C07 is where the decision-order doctrine
+  actually lands in a role text — C06 shipped only the surfaces that CITE it (its texts omit
+  the guarantee by the chunk's own cite-never-restate design, not by gap), and until C07 the
+  guarantee exists solely as the measured-red suite pins D10 (row order + swap control) and
+  W4 (never-spawn-over-pending + injection control), owned C07/C10. The premise that C06
+  carried B1 in a role definition is corrected everywhere it appeared; C07's dispatch is the
+  highest-stakes launch of wave 2.**
 - **B2/B3 (blockers):** the zombie firewall and the durable cross-process run registry ship in
   C14 BEFORE leases die in C15; the firewall's false-positive storm class (RV §2b.5: 8-row
   spurious `stolen` on a live claim) is designed out — idempotent one-shot stop text, never

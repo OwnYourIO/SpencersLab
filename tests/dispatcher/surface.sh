@@ -631,10 +631,18 @@ if want c6; then
   [ -f ".opencode/agents/agent-card-reconcile.md" ] \
     || fail "C6[cf-140 C06]: generated mirror .opencode/agents/agent-card-reconcile.md missing (sources and generated land in the same rulesync generate commit)"
   [ -f .agents/loops/pipeline-worker.md ] \
-    || fail "C6[cf-140 C17 re-pin]: .agents/loops/pipeline-worker.md missing — the byte-frozen legacy loop is never deleted (harness fault)"
-  [ ! -f .agents/loops/pipeline-dispatch.md ] \
-    || fail "C6[cf-140 C17 re-pin]: .agents/loops/pipeline-dispatch.md still exists — Q-B (RETIRE, ruled) deletes it; a surviving dispatch file is the Q-B regression"
-  ok "C6[cf-140 C17 re-pin]: the successor surface exists — card-reconcile.md (agent: agent-card-reconcile) + the agent source + mirror, the byte-frozen worker beside it, the dispatch file deleted by Q-B"
+    || fail "C6[cf-140 C06]: .agents/loops/pipeline-worker.md missing — the byte-frozen legacy loop is never deleted (harness fault)"
+  # The dispatch file's DELETION is C17's pin (t8's two-file set + its
+  # fabricated re-creation control, N4's count) — c6 pins the C06 surface
+  # only, so it greens at C06's tip with the dispatcher still beside it.
+  # Drift control (fabricated, the arm's own check expression): a copy whose
+  # agent row is re-pointed to a different agent must fail — a pattern that
+  # matches any row is vacuous.
+  sed 's/^agent: agent-card-reconcile$/agent: agent-board-dispatch/' .agents/loops/card-reconcile.md >"$TMP/c6-drift.md"
+  if grep -qE '^agent: agent-card-reconcile$' "$TMP/c6-drift.md"; then
+    fail "C6 control: the agent-row re-pointed to a different agent passed the pin — the check is vacuous"
+  fi
+  ok "C6[cf-140 C06]: the successor surface exists — card-reconcile.md (agent: agent-card-reconcile) + the agent source + mirror, the byte-frozen worker beside it; the dispatch file's deletion is t8's pin (C17)"
 fi
 
 # --- W1: the Awaiting Answers subsection's clock + fallback chain (C10 AC1) --

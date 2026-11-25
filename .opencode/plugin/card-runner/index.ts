@@ -469,9 +469,8 @@ export const FETCH_TIMEOUT_MS = 8_000;
 // session alike — the restamp duty rides this note.
 export const DEFAULT_ENABLED = true;
 
-// The C04 roster: exact agent names, whole values (no prefixes, no globs).
-// C06 widens it with agent-card-reconcile — this chunk pins the C04
-// shape.
+// The C04 roster, widened by C06: exact agent names, whole values (no
+// prefixes, no globs).
 export const BOARD_COORD_AGENTS = [
   "agent-board-coord",
   "agent-board-coord-local",
@@ -482,6 +481,9 @@ export const BOARD_COORD_AGENTS = [
   // names — it is retired with the plugin; the dispatcher rides the roster
   // only.
   "agent-board-dispatch",
+  // cf-140 C06: a reconciler tick is board-decision context, so its first
+  // prompt may ride the block (the hook mark suppresses repeats).
+  "agent-card-reconcile",
 ];
 
 export function isBoardCoordAgent(agent: unknown): boolean {

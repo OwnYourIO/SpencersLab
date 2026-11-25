@@ -448,6 +448,23 @@ PY
     *"missing ruled file"*) ;;
     *) fail "t8 control: the missing-file fixture reddened for the wrong reason ($out)" ;;
   esac
+  # cf-140 C06: the dispatch file's DELETION pin moved here from the C06
+  # surface arm (which must green at C06's tip, the dispatcher still beside
+  # it) — this fixture names the regression: a RETIRED pipeline-dispatch.md
+  # creeping back is the extra file the two-file set rejects.
+  mkdir -p "$TMP/dispatch-back"
+  cp .agents/loops/pipeline-worker.md "$TMP/dispatch-back/"
+  if [ -f .agents/loops/card-reconcile.md ]; then
+    cp .agents/loops/card-reconcile.md "$TMP/dispatch-back/"
+  fi
+  printf -- '---\nname: pipeline-dispatch\nschedule: 0 * * * *\nenabled: true\nmodel: x\nagent: y\n---\nbody\n' >"$TMP/dispatch-back/pipeline-dispatch.md"
+  if out=$(python3 "$TMP/loopset.py" "$TMP/dispatch-back" 2>&1); then
+    fail "t8 control: the re-created pipeline-dispatch.md fixture passed the two-file set pin — the Q-B regression guard is vacuous"
+  fi
+  case "$out" in
+    *"third loop file"*"pipeline-dispatch.md"*) ;;
+    *) fail "t8 control: the re-created dispatch fixture reddened for the wrong reason ($out)" ;;
+  esac
   # The retired file name may survive ONLY in this ticket's records and the
   # retirement runbook (dated history is history); never in a live surface.
   strays=$(grep -rln 'pipeline-dispatch' .agents/loops .rulesync .opencode scripts AGENTS.md 2>/dev/null || true)

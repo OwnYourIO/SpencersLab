@@ -85,13 +85,15 @@
 //     stay — the literal is one constant, never a forked near-clone.
 //   On lock-lost the pin payload also carries the takeover hint: the reaped
 //     cardId, the pipeline set and a reap stamp read from locks/.reaped/.
-//   cf-126 C01/C03 additions (X arms; repo-wide hook scope — the OQ3 ruling):
+//   cf-126 C01/C03 additions (X arms; repo-wide hook scope — the OQ3 ruling);
+//     cf-140 C06 re-targets the tracking leg to the WAKE_AGENTS set:
 //     handleEvent gains ONE tracking leg: a session.created/session.updated
-//     record carrying agent "agent-board-dispatch" AND
-//     metadata.pipelineDispatcher === true writes the record's sessionID
-//     into env.dispatcherSessionID — the leg sits BEFORE the parentID
-//     early-return (the dispatcher is top-level) and touches nothing else;
-//     a record matching only one leg tracks nothing; the leg never throws.
+//     record carrying a WAKE_AGENTS member (the two-name transition set —
+//     dispatcher + reconciler) AND metadata.pipelineDispatcher === true
+//     writes the record's sessionID into env.dispatcherSessionID — the leg
+//     sits BEFORE the parentID early-return (the tracked sessions are
+//     top-level) and touches nothing else; a record matching only one leg
+//     tracks nothing; the leg never throws.
 //   handleCompaction(env, event) -> Promise<void> — the body of the ONE
 //     process-wide compaction hook (it fires for every session; the agent
 //     SELECTS the instruction variant, never gates):
@@ -135,6 +137,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import * as plugin from "../../.opencode/plugin/pipeline-locks/index.ts";
 
@@ -1097,6 +1100,41 @@ describe("X1 dispatcher tracking through the event stream (C01 AC5 seam, D6)", (
   });
 });
 
+// ---------------------------------------------------------------------------
+// cf-140 C06 — fabricated-roster control (the X2/X5 "cleared for the RIGHT
+// reason" proof): a copy of the plugin with ONE member dropped from the
+// WAKE_AGENTS literal must change behavior exactly where the live arms
+// green — the reconciler stops being a wake address (X5) and drops out of
+// the FULL handoff leg (X2's const spreads WAKE_AGENTS), while a surviving
+// member keeps its behavior (the mutation is surgical). The arms drive the
+// live module through the event seam and assert observables; a name that
+// merely sits in the source would not survive this mutant, so the control
+// separates "the gate is membership" from "the name is present". Never
+// calls the module's setup(): a red assert must not leak live beat timers
+// (the X2 setup arm's finally-cleanup law, found at test-wave run).
+async function wakeRosterMutant(dropMember: string): Promise<Record<string, any>> {
+  const tmp = mkdtempSync("/tmp/opencode/pllocks-mutant.XXXXXX");
+  try {
+    mkdirSync(join(tmp, "plugin", "pipeline-locks"), { recursive: true });
+    mkdirSync(join(tmp, "plugin", "card-runner"), { recursive: true });
+    // pipeline-locks imports ../card-runner/index.ts (localIso) — the sibling
+    // must ride along or the dynamic import dies on the link.
+    writeFileSync(join(tmp, "plugin", "card-runner", "index.ts"), readFileSync(".opencode/plugin/card-runner/index.ts", "utf8"));
+    const decl = /WAKE_AGENTS\s*=\s*\[[^\]]*\]/.exec(PLUGIN_SRC);
+    if (!decl) throw new Error("control setup: the WAKE_AGENTS declaration region is not found in the live source — the mutation cannot be surgical");
+    const region = decl[0];
+    const target = [`"${dropMember}"`, `'${dropMember}'`].find((q) => region.includes(q));
+    if (!target) throw new Error(`control setup: ${dropMember} is absent from the live WAKE_AGENTS literal — the control would be vacuous`);
+    // Drop the member with exactly one adjacent comma (either position).
+    const next = region.replace(new RegExp(`\\s*,\\s*${target}`), "").replace(new RegExp(`${target}\\s*,`), "");
+    if (next === region) throw new Error("control setup: the mutation was a no-op (the member could not be removed) — the control would be vacuous");
+    writeFileSync(join(tmp, "plugin", "pipeline-locks", "index.ts"), PLUGIN_SRC.replace(region, next));
+    return await import(pathToFileURL(join(tmp, "plugin", "pipeline-locks", "index.ts")).href);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 describe("X2 the compaction hook — FULL leg for the coord variants and the dispatcher (C03 AC1, D8/D9/OQ3; cf-126 C07 re-pin: in-session re-grounding; cf-140 C06: + the reconciler)", () => {
   // cf-140 C06: HANDOFF_FULL_AGENTS gains agent-card-reconcile (the
   // compaction-pointer variant — a small edit to the doomed file, re-homed
@@ -1219,6 +1257,24 @@ describe("X2 the compaction hook — FULL leg for the coord variants and the dis
       // instead of reporting the red (found at test-wave run).
       if (typeof settled === "function") settled();
     }
+  });
+
+  it("fabricated-roster control: WAKE_AGENTS without the reconciler demotes it to the generic leg (the FULL gain is the spread, not a stray name)", async () => {
+    const m = await wakeRosterMutant("agent-card-reconcile");
+    const handle = (typeof m.handleCompaction === "function" ? m.handleCompaction : m.default?.handleCompaction) as (e: any, ev: any) => Promise<void>;
+    if (typeof handle !== "function") throw new Error("control setup: the mutant module exposes no handleCompaction seam");
+    const { env, puts } = compEnv();
+    const request: any = { text: "", system: "" };
+    await handle(env, { sessionID: "ses_m1", agent: "agent-card-reconcile", request });
+    assert.match(puts[0].text ?? "", /no pipeline protocol runs in this session/, "the demoted reconciler takes the GENERIC note — the FULL leg requires the WAKE_AGENTS spread membership, which the mutant removed");
+    assert.doesNotMatch(puts[0].text ?? "", /run the pipeline handoff protocol/, "no full-leg protocol text in the demoted note");
+    // Surgical: an explicit member (agent-coord, never spread) keeps the FULL
+    // leg — the mutant removed exactly one member, nothing else.
+    const surgical = compEnv();
+    const request2: any = { text: "", system: "" };
+    await handle(surgical.env, { sessionID: "ses_m2", agent: "agent-coord", request: request2 });
+    assert.match(surgical.puts[0].text ?? "", /run the pipeline handoff protocol/, "the explicit FULL member still takes the full protocol — the mutation is surgical");
+    assert.match(surgical.puts[0].text ?? "", /STATE\.json/, "and the plan-folder state leg stands with it");
   });
 });
 
@@ -1415,8 +1471,11 @@ describe("X4 compaction-failed listener — record-only wedge audit (C05 AC1/AC3
 // event seam and assert the wake's observable (target + text + the miss
 // note). HANDOFF_FULL_AGENTS gains the reconciler (the X2 FULL-array
 // extension is its behavior pin; the const is module-private).
-// Red at HEAD: the reconciler leg is untracked (the plugin still gates on
-// DISPATCHER_AGENT alone); the dispatcher parity arm stays green.
+// State-tolerant: green at the C06 tip (the two-name transition set); the
+// dispatcher parity arm retires with the name — C17 collapses WAKE_AGENTS
+// to the reconciler (Q-B = RETIRE) and the repointed wake arms own the
+// one-name shape. The fabricated-roster control below proves the green is
+// WAKE_AGENTS membership, not a name that merely sits in the source.
 // ---------------------------------------------------------------------------
 describe("X5 the dual-leg wake — a marked session of either WAKE_AGENTS member is the wake address (C06 AC3)", () => {
   const rec = (sessionID: string, agent: string, extra: any) => ({
@@ -1441,7 +1500,7 @@ describe("X5 the dual-leg wake — a marked session of either WAKE_AGENTS member
   it("a tracked reconciler-marked session is woken by a non-empty release (the wake post; outcome-blind)", async () => {
     const { out, prompts } = await trackAndRelease("agent-card-reconcile", "ses_rec");
     assert.equal(out.ok, true);
-    assert.equal(prompts.length, 1, "exactly one wake for the reconciler leg (red before C06 dev — the plugin still tracks the dispatcher only)");
+    assert.equal(prompts.length, 1, "exactly one wake for the reconciler leg (the C06 transition gain; the fabricated-roster control below proves the gate is WAKE_AGENTS membership, not name presence)");
     assert.equal(prompts[0].sessionID, "ses_rec", "the wake addresses the tracked reconciler session");
     assert.match(prompts[0].text, /card-x5/, "the text names the released cardId");
     assert.match(prompts[0].text, /done/, "and the outcome verbatim");
@@ -1486,5 +1545,38 @@ describe("X5 the dual-leg wake — a marked session of either WAKE_AGENTS member
     await seam("claimLockSet")(env, { cardId: "c3", pipelines: ["a"], sessionID: "s1" });
     await seam("releaseLockSet")(env, { sessionID: "s1", outcome: "done" });
     assert.equal(prompts.length, 0, "junk tracked nothing it can name");
+  });
+
+  it("fabricated-roster control: WAKE_AGENTS without the reconciler wakes no one for it, and the surviving member still wakes (the gate is membership, not name presence)", async () => {
+    const m = await wakeRosterMutant("agent-card-reconcile");
+    const handleEvent = (typeof m.handleEvent === "function" ? m.handleEvent : m.default?.handleEvent) as (e: any, ev: any) => Promise<void>;
+    const claim = (typeof m.claimLockSet === "function" ? m.claimLockSet : m.default?.claimLockSet) as (e: any, i: any) => Promise<any>;
+    const release = (typeof m.releaseLockSet === "function" ? m.releaseLockSet : m.default?.releaseLockSet) as (e: any, i: any) => Promise<any>;
+    if (typeof handleEvent !== "function" || typeof claim !== "function" || typeof release !== "function") {
+      throw new Error("control setup: the mutant module exposes no handleEvent/claimLockSet/releaseLockSet seams");
+    }
+    const wakeAndRelease = async (agent: string, sid: string) => {
+      const { env } = baseEnv();
+      const prompts: any[] = [];
+      const notes: string[] = [];
+      env.sessionPrompt = async (input: any) => void prompts.push(input);
+      env.log = (line: string) => void notes.push(line);
+      await handleEvent(env, rec(sid, agent, {}));
+      await claim(env, { cardId: "card-x5m", pipelines: ["a"], sessionID: "s1" });
+      await release(env, { sessionID: "s1", outcome: "done" });
+      return { prompts, notes };
+    };
+    // The dropped member: marked, but no wake address — the miss note is the
+    // only cost (fail-loud, the tick self-heals).
+    const dropped = await wakeAndRelease("agent-card-reconcile", "ses_mrec");
+    assert.equal(dropped.prompts.length, 0, "a reconciler-marked session is NOT a wake address without the WAKE_AGENTS member — the live arm's green is membership-gated, not name presence");
+    assert.equal(dropped.notes.filter((n) => /wake/i.test(n)).length, 1, "and exactly one miss note lands (the release never fails on the wake leg)");
+    // Surgical: the first surviving (non-dropped) member of the live roster
+    // still wakes — the mutation removed exactly one member.
+    const survivors = (mod.WAKE_AGENTS as string[]).filter((n) => n !== "agent-card-reconcile");
+    assert.ok(survivors.length > 0, "control setup: the live WAKE_AGENTS roster has no surviving member — the surgical leg cannot be proven");
+    const surgical = await wakeAndRelease(survivors[0], "ses_msurv");
+    assert.equal(surgical.prompts.length, 1, `the surviving member ${survivors[0]} still wakes — the mutation is surgical`);
+    assert.match(surgical.prompts[0].text, /card-x5m/, "and its wake text names the released card");
   });
 });

@@ -55,11 +55,13 @@ usage() {
 agent-board-coord-gate.sh — session operand of the /pipeline-boards-hourly gate
 
 Answers one question: is another board-coord session working right now? The
-liveness set is the four explicit agent ids — "agent-board-coord" (the alias
+liveness set is the five explicit agent ids — "agent-board-coord" (the alias
 the hourly launch creates), "agent-board-coord-local" and
-"agent-board-coord-pr" (the variants a manual run uses), and
+"agent-board-coord-pr" (the variants a manual run uses),
 "agent-board-dispatch" (the shared dispatcher session the pipeline-dispatch
-loop runs) — so no live run hides behind a name the gate does not count.
+loop runs) and "agent-card-reconcile" (the scheduled card reconciler —
+the transition set, C17 finalizes) — so no live run hides behind a name
+the gate does not count.
 The WeKan Executing operand is the agent's own turn (read-only dev-boards) and
 only runs on LIVE — this script never touches a board.
 
@@ -95,11 +97,13 @@ Flags:
   --help                  This text.
 
 Liveness set: sessions whose agent is exactly one of "agent-board-coord",
-"agent-board-coord-local", "agent-board-coord-pr", or
-"agent-board-dispatch" (explicit enumeration — each scheduled-surface name
-counts, missing one would let two runs collide), minus
---self, minus anything created inside --grace. No directory or project
-scoping — interactive and worktree launches are supposed to count (D11).
+"agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch"
+(the shared dispatcher session) or "agent-card-reconcile" (the scheduled
+card reconciler — the transition set, C17 finalizes) (explicit
+enumeration — each scheduled-surface name counts, missing one would let two
+runs collide), minus --self, minus anything created inside --grace. No
+directory or project scoping — interactive and worktree launches are supposed
+to count (D11).
 
 Failure policy: fail-closed. A missing dependency, an unreachable CLI, a
 non-JSON response, an exhausted page cap, or an unreadable, empty, malformed,
@@ -228,7 +232,7 @@ if ! jq -r \
   --arg self "$self" '
   def clamped($ms): ($ms | if . < 0 then 0 else . end);
   . as $all
-  | map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch"))
+  | map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch" or .agent == "agent-card-reconcile"))
   | map(select(.id != $self))
   | map(select((($now - (.time.created // 0)) | clamped(.)) >= $grace_ms))
   | map(

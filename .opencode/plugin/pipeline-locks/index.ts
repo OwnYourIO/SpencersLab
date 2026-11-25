@@ -79,11 +79,13 @@ export { localIso };
 // exactly once in this file (core suite K1, A15's python parity reader).
 export const LABEL_PREFIX = "Pipeline:";
 export const DEFAULT_PIPELINE = "default";
-// The shared dispatcher session (cf-126 C01, D6): the release wake's address.
-// The plugin tracks its id from the event stream when the record carries this
-// agent AND the metadata.pipelineDispatcher marker (a sibling of the no-op
-// marker in the same metadata namespace, never nested).
-export const DISPATCHER_AGENT = "agent-board-dispatch";
+// The release wake's address (cf-126 C01, D6; cf-140 C06 transition): the
+// plugin tracks its id from the event stream when the record carries a
+// WAKE_AGENTS member AND the metadata.pipelineDispatcher marker (a sibling
+// of the no-op marker in the same metadata namespace, never nested). The
+// two-name set wakes both scheduled surfaces during the transition; C17
+// collapses the list to the reconciler when the dispatcher retires.
+export const WAKE_AGENTS = ["agent-board-dispatch", "agent-card-reconcile"];
 export const TOOL_NAMES = ["pipeline_claim", "pipeline_release", "pipeline_heartbeat", "pipeline_status"];
 
 // The release outcome vocabulary (cf-126 C03, D7/OQ7): done = the card
@@ -813,7 +815,8 @@ async function findClaim(env: any, sessionID: string): Promise<any | null> {
   return null;
 }
 
-// cf-126 C01 (D6): every non-empty release wakes the tracked dispatcher so
+// cf-126 C01 (D6; cf-140 C06): every non-empty release wakes the tracked
+// wake session (a WAKE_AGENTS member — the two-name transition set) so
 // the next pickable card is found without waiting for the hourly tick. The
 // wake never branches on the outcome value — done, abandoned and the C03
 // handoff release all queue the same walk prompt (multiple releases in one
@@ -824,7 +827,7 @@ async function wakeDispatcher(env: any, cardId: any, outcome: any): Promise<void
   const dispatcher = typeof env?.dispatcherSessionID === "string" ? env.dispatcherSessionID : "";
   const what = `card=${String(cardId ?? "?")} outcome=${String(outcome ?? "?")}`;
   if (!dispatcher) {
-    logNote(env, `release wake skipped (${what}): no tracked dispatcher session — the hourly tick self-heals`);
+    logNote(env, `release wake skipped (${what}): no tracked wake session — the hourly tick self-heals`);
     return;
   }
   if (typeof env?.sessionPrompt !== "function") {
@@ -1311,12 +1314,12 @@ export async function handleEvent(env: any, event: any): Promise<void> {
       // cf-126 C01 (D6): dispatcher tracking sits ABOVE the parentID
       // early-return below — the dispatcher is a top-level session, so the
       // child-mapping gate would otherwise never read its record. Both legs
-      // must agree (exact agent id AND the pipelineDispatcher marker);
+      // must agree (a WAKE_AGENTS member AND the pipelineDispatcher marker);
       // malformed or single-legged records track nothing and never throw,
       // or the event pump would die for a shape the compat twin can emit.
       const recAgent = String(data?.agent ?? data?.info?.agent ?? "");
       const recMeta: any = data?.metadata ?? data?.info?.metadata;
-      if (recAgent === DISPATCHER_AGENT && recMeta && typeof recMeta === "object" && recMeta.pipelineDispatcher === true) {
+      if (WAKE_AGENTS.includes(recAgent) && recMeta && typeof recMeta === "object" && recMeta.pipelineDispatcher === true) {
         env.dispatcherSessionID = sessionID;
       }
       const parentID = String(data?.parentID ?? data?.info?.parentID ?? "");
@@ -1422,7 +1425,9 @@ const HANDOFF_FULL_AGENTS = [
   "agent-board-coord",
   "agent-board-coord-local",
   "agent-board-coord-pr",
-  DISPATCHER_AGENT,
+  // cf-140 C06: the reconciler joins with the wake set — C17's collapse of
+  // WAKE_AGENTS removes the retired dispatcher from the handoff set too.
+  ...WAKE_AGENTS,
 ];
 
 // D9: the pointer law omits what's-done/what's-next ON PURPOSE — the small

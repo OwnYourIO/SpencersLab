@@ -74,6 +74,8 @@ BOARD_GEN=".opencode/skills/boards/SKILL.md"
 LOOP=".agents/loops/pipeline-worker.md"
 LOOPD=".agents/loops/pipeline-dispatch.md"
 LOOPR=".agents/loops/card-reconcile.md"
+AG_SRC=".rulesync/subagents/agent-card-reconcile.md"
+AG_GEN=".opencode/agents/agent-card-reconcile.md"
 RULES_SRC=".rulesync/rules/overview.md"
 HOURLY=".rulesync/commands/pipeline-boards-hourly.md"
 
@@ -303,11 +305,51 @@ if want n3; then
   # "Pipeline worker iterations" section must NAME the exit to summarize it
   # (AC7); the generated AGENTS.md sits outside the scanned roots. Restating the
   # RECIPE there stays the defect the window pins are for.
+  # cf-140 C06: the two reconciler agent surfaces (source + generated mirror)
+  # join the ALLOW set for the same citation reason — the C06 spec moves the
+  # `delegated` vocabulary into the agent body as a CITATION with a pointer
+  # (the body names the marker and defers to the loop file / the boards skill's
+  # Reconcile section, "never re-derive from this paragraph"), not a
+  # restatement of the recipe. The single home (boards pair + plugin reader) is
+  # unchanged; the allow-list class (cf-126 C01's overview.md entry) is the
+  # scope-admit class, NOT a scan-scope narrowing — the tree-wide stray scan
+  # stays, so a genuine second home anywhere else still reddens (the
+  # fabricated control below proves both directions).
   if ! out=$(python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
-        --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md" \
+        --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
         .rulesync .opencode skills 2>&1); then
     printf '%s\n' "$out" >&2
     fail "N3[cf-106 C03b AC1 + cf-126 C01]: a marker reason token found outside the boards pair + the plugin comment + the rules source (delegated only) — a third normative copy of the marker vocabulary (cite the subsection, never restate it)"
+  fi
+  # Fabricated-second-home controls (the SAME shipped scanner, the SAME tokens +
+  # allow list as the live leg — a reconstructed check proves nothing): the
+  # widened arm must (a) still redden on a genuine second home in another
+  # surface (the widening did not shrink the scan) and (b) let through ONLY the
+  # two reconciler surfaces (the allow is scoped to the two files, not a tree).
+  # Skipped pre-dev: with the reconciler surface absent the arm is green by
+  # design and there is no admitted surface to control against.
+  if [ -f "$AG_SRC" ]; then
+    mkdir -p "$TMP/n3-fx/.rulesync/subagents" "$TMP/n3-fx/.rulesync/skills/other"
+    cp "$AG_SRC" "$TMP/n3-fx/.rulesync/subagents/"
+    printf -- '---\nname: other\n---\nthe exit ends with the delegated marker\n' >"$TMP/n3-fx/.rulesync/skills/other/SKILL.md"
+    if out=$( cd "$TMP/n3-fx" && python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
+          --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
+          .rulesync 2>&1 ); then
+      fail "N3 control: a fabricated second home in an un-allowed surface passed the widened scan — the guard can no longer catch a real fork (a widened pin that cannot redden is a defect, not a fix)"
+    fi
+    case "$out" in
+      *"other/SKILL.md: delegated"*) ;;
+      *) fail "N3 control: the fabricated second home reddened for the wrong reason ($out)" ;;
+    esac
+    mkdir -p "$TMP/n3-allow/.rulesync/subagents"
+    cp "$AG_SRC" "$TMP/n3-allow/.rulesync/subagents/"
+    if (cd "$TMP/n3-allow" && python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
+          --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
+          .rulesync >/dev/null 2>&1); then
+      :
+    else
+      fail "N3 control: the reconciler-surface copy at the allowed path was flagged — the allow entry is not scoped to the two reconciler files (over-broad)"
+    fi
   fi
   # cf-106 C03b AC3: the gate SCRIPT stays marker-blind — it prints a verdict and
   # touches no session; the RUN that reads the verdict marks and archives.
@@ -323,7 +365,7 @@ if want n3; then
   # minimalism forbids the write there) — the command must stay marker-blind.
   grep -qF 'pipelineNoop' "$HOURLY" \
     && fail "N3[C02 OQ5]: $HOURLY restates the marker — the gate paths stay uncovered and the contract keeps its two homes"
-  ok "N3[C02 AC4]: marker key pinned to skill(1)+mirror(1)+plugin; scheduled comparison plugin-only; hourly command stays marker-blind"
+  ok "N3[C02 AC4]: marker key pinned to skill(1)+mirror(1)+plugin; scheduled comparison plugin-only; hourly command stays marker-blind; the widened `delegated` allow (the two reconciler surfaces) still reddens on a fabricated second home and flags nothing else"
 fi
 
 # --- N4: scheduler docs truth (AC6, OQ10 docs-only ruling) ----------------------
@@ -538,9 +580,9 @@ if want n8; then
   # The successor's shape arm (designed red before C06 dev; the file
   # lands with C06, its model row carries the radiance literal by the
   # Q-A ruling — C17's deletion of the dispatch file does not touch it).
-  [ -f "$LOOPR" ] \
-    || fail "N8[C17 AC5, DESIGNED RED]: $LOOPR missing — the successor scheduled-task file is C06's surface (the dispatch file is deleted by Q-B, so the roster's second member is the reconciler's)"
-  python3 - "$LOOPR" <<'PY' || fail "N8[C17 AC5]: the card-reconcile loop file fails its frontmatter contract (reason above)"
+  # One shipped checker for the live file AND the mutant (the control runs
+  # the same code the live leg runs; a reconstructed check proves nothing).
+  cat >"$TMP/n8check.py" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n?([\s\S]*)$", text, re.S)
@@ -569,7 +611,26 @@ if errs:
     sys.exit(1)
 print("ok")
 PY
-  ok "N8[cf-140 C17]: the worker file reads byte-untouched (agent row + the 2026-11-22 radiance literal; the repurposing mutant reddens) and the card-reconcile loop file carries its five-field shape with the radiance model row — the dispatch-file arms retire with the Q-B deletion"
+  [ -f "$LOOPR" ] \
+    || fail "N8[C17 AC5, DESIGNED RED]: $LOOPR missing — the successor scheduled-task file is C06's surface (the dispatch file is deleted by Q-B, so the roster's second member is the reconciler's)"
+  python3 "$TMP/n8check.py" "$LOOPR" || fail "N8[C17 AC5]: the card-reconcile loop file fails its frontmatter contract (reason above)"
+  # Lineage-drift control (fabricated, the SAME shipped checker): the model
+  # row is the Q-A-ruled runner literal — the file comment states it moves
+  # only by a fresh owner ruling, so a flipped literal is the regression the
+  # pin exists to catch. A copy with the row re-pointed to a different lane
+  # must redden for the NAMED reason; a pin that cannot see a flipped
+  # literal is the un-pinned-dispatch-row class (V2, DECISIONS 2026-11-24).
+  sed 's|^model: gpu-ai/qwen3.8-flash-next-radiance$|model: gpu-ai/qwen3.8-flash|' "$LOOPR" >"$TMP/n8-drift.md"
+  grep -qF 'model: gpu-ai/qwen3.8-flash-next-radiance' "$TMP/n8-drift.md" \
+    && fail "N8 control: the fabricated lineage copy is byte-identical on the model row — the mutation did not happen (harness fault)"
+  if out=$(python3 "$TMP/n8check.py" "$TMP/n8-drift.md" 2>&1); then
+    fail "N8 control: a copy with the model row re-pointed to a different lane passed the shipped checker — the lineage pin is vacuous"
+  fi
+  case "$out" in
+    *"model is"*"radiance"*) ;;
+    *) fail "N8 control: the lineage-drift copy reddened for the wrong reason ($out)" ;;
+  esac
+  ok "N8[cf-140 C17]: the worker file reads byte-untouched (agent row + the 2026-11-22 radiance literal; the repurposing mutant reddens) and the card-reconcile loop file carries its five-field shape with the radiance model row — a lineage-flipped copy reddens for the named reason; the dispatch-file arms retire with the Q-B deletion"
 fi
 
 printf 'PASS: no-op marker contract checks (%d ok)\n' "$checks"
