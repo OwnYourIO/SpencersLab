@@ -1,0 +1,105 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-11-25T01:46:15Z, from get_card_details via coordinator agent-board-coord (cf-140 C05 dogfood)
+# writer: coordinator agent-board-coord (cf-140 C05 dogfood)   role: claimed card of this run
+id: zKf2GkiwPgeDmfpu2
+card_number: 140
+title: "Rework pipeline and context to support agent-card-reconcile"
+description: |
+  Currently, the agent-board-coord goes through a song and dance getting the current cards and deciding which to take and process. The thing is, this needlessly takes time and tokens when the logic could be handled deterministically by the plugin itself. We'll have to at least build in dependencies to the initial board fetch, potentially other fields. A big thing here is to avoid polluting the coordinator's context with card mechanical junk.
+
+  I've played around with this some in AD-126 (already merged to main), but would like to make a pretty significant pivot from the way that works. On the AD-126 thread I'm fixing compaction handling (by continuing the same session after compaction), so you don't have to worry about it so much. Here I'm concerned with the pipeline-locks and board-context plugins, so it makes sense to start by exploring those. These hold the crux of my approach. That is to make as many decisions deterministically as possible and preload agents with the context they need to make decisions rather than allowing them to make mistakes with tools. My goal here is to create a new plugin that replaces pipeline-locks and board-context called card-runner. It'll power the agents flow, so needs to be correct in ways I'm not currently seeing. To support this correctness, you need to research a couple of things. First is skills to support writing typescript as that's what the plugins are written in, as well as if there are any skills for writing opencode plugins specifically. To be clear, these are separate research topics.
+
+  It's not the typical flow, but I think at this point it makes sense to review the existing plugin code and agent context. Use the openrouter 2.4t model for this review.
+  There are a couple of things this code gets right. The full board report passed to the dispatcher contains the correct information for making next card decisions. Similarly, the agent-board-coord agents get the next available card to work. 
+  However, there are also some issues. In both the above cases that information should only be provided on it's first message, but is getting included with all followup messages as well. Additionally, locks seem to stomp on each other and I often have to allow pipelines to continue when manually running multiple cards from one pipeline.
+
+  That's what I've seen briefly testing the current behavior. What I'd like to pivot to looks more like this:
+  - Transition the dispatcher to be a agent-card-reconcile. This should get the board decision making context on every it receives, as well as current agent/subagent status for the sessions running in opencode. 
+    It should use these sources to detect:
+    - If a session has finished (both in terms of the agent run, as well as if the card's objective has been completed), 
+    - If the agent(s) have raised an unanswered question (only consider questions unanswered if left for greater than 15 minutes). Have the agent record the questions and stop until the user returns and start the next available task in the pipeline.
+    - If the user has made changes to the card since the last reconciliation loop, those should be passed onto the relevant agent(s). What we can detect will require it's own round of research. Worst case it's simply detecting when the swimlane/list the card is in changes, but would be cool to get a history of the card changes for a more precise update. 
+  - The agent should also have access to forgejo issues and pull requests. I'm not sure what the best way to access and organize this information is though, so please explore and what I have and do a round of research of best practices and what others have done. It'd be nice if we could tag or label the pr/issue with the card ID.
+  With that information, it can update cards or sessions as needed.
+  The session awareness and ability to create new sessions are new OpenChamber or opencode features. So you should plan on a round of research to understand exactly how those work. 
+
+  Something I'm realizing is when questions timeout after 15 minutes, the agent should move the card to a new Awaiting Answers list. Add this to the board skill that addresses board setup tasks. Include a task at the end of all this work to run the initialization agent to catchup my board.
+
+  You'll also need to make updates to the agent-board-coord variants. First, the way I'd like it to work is to have no card fetching expectations (though it still needs to understand the mechanics of working with the cards). The expectation is that the reconciliation loop call will include the card text with it's initial call to the new session, that it'll be handed a card ID to lookup by the user, or that it'll be called with the pipeline-boards command to find and work the next card. If none of those are present, it can use the MCP tool to get some cards to propose to the user. It also makes sense to identify what's now not needed in terms of locking mechanism. Assumption is if user starts 2 sessions on the same pipeline, that's a non-event.
+
+  One additional bit of context management is that I think the subagents would benefit from seeing exactly what's on the card. To support that, the agent-board-coord variants need to take the card it gets and write it as yaml to the planning folder. We should include yaml output support in the MCP tool so that the agent can simply dump the card text. We also need to include in the plan file map(s) an explanation of what that file holds and that agents should read it.
+
+  This is a pretty massive undertaking, so plan on doing each research topic/ask in a separate sessions, and in parallel (no more than 4 at a time please). Same for the exploration!
+  Because it's so big, I have some specific desires for agents at steps: 
+  - coord: api flash
+  - planner: api 2.4t
+  - chunk reviewer: api flash
+  - overall reviewer: api 2.4t
+  - research, explore, and others: gpu-ai radiance tp2 27b 
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: 0
+parent_id: null
+label_ids: [3PGnrD, f3sKNX]
+labels:
+  3PGnrD: "Pipeline: Context"
+  f3sKNX: "Provider: API"
+custom_fields:
+  Priority: "5"
+  session: null
+  slug: "[cf-140-feat-agent-card-reconcile](https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com/?session=ses_df6746e69ffe3r6oWe58jKqW2N)"
+slug_stack: ["cf-140-feat-agent-card-reconcile"]
+current_slug: "cf-140-feat-agent-card-reconcile"
+checklists:
+  - id: TeMtwFLQ4QE4xejYS
+    title: "Model(s)"
+    items:
+      - title: "Qwen Flash"
+        finished: true
+  - id: KAb8NceTHwurJMRZX
+    title: "Services"
+    items:
+      - title: "home"
+        finished: true
+      - title: "agent context"
+        finished: true
+  - id: CurzX3d5755uYzpWf
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+  - id: 2jirHkLiHtdTjc5aj
+    title: "Lifecycle"
+    items:
+      - title: "Exploration"
+        finished: true
+      - title: "Pre Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Post Research"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+  - id: 838XDxALvqcuW4Qod
+    title: "Human in the Loop"
+    items:
+      - title: "Planning"
+        finished: true
+      - title: "Final Review"
+        finished: true
+dependencies:
+  - to_id: PpN4g7xQDD4LXEuPW
+    type: related-to
+    color: "#eb144c"

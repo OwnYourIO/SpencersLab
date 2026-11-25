@@ -549,7 +549,47 @@
       "depends_on": [
         "C04"
       ],
-      "status": "pending"
+      "status": "in_review",
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "sessions": {
+        "dev": "ses_def9d5fcaffeZZHNZy6Xb0F2s1",
+        "test": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+        "plan_template": "ses_df5d118bfffeX932lT2gClJ4CY",
+        "coord": "self (dogfood CARD.yaml + CARD-AD-73.yaml, byte-verified)"
+      },
+      "handoffs": [
+        {
+          "lane": "dev (contract)",
+          "status": "DONE",
+          "landed": "wekan-mcp CARD.yaml schema section (single home, 16 keys), boards-skill consumer subsection citing it, pipeline-conventions layout + board-run read order at position 2, kickoff write step in all three board-coord sources + mirrors",
+          "permission_row": "ONE sanctioned `action: edit` row added per coord source and mirror: `.agents/plans/**/CARD*.yaml: allow`, appended after the FRICTION.md allow with nothing denying after it. Authorized by C05's note-for-dev (the coord's edit allows were path-literal, so without it the contract is unimplementable). COORD VERIFIED INDEPENDENTLY: present once in each of 3 sources + 3 mirrors, generate --check green, second run no-op."
+        },
+        {
+          "lane": "test (six pin defects cleared + three collateral re-pins)",
+          "status": "DONE",
+          "class_one_new_variant": "the UNSATISFIABLE pin: `tok not in body.lower()` with tok='CARD.yaml' never lowercased, so no document could ever satisfy t4/y1/y4. The inverse of the four inert pins this ticket caught, and costlier differently: a permanently-red arm trains every reader to treat red as noise. Named in the arm comments.",
+          "silent_abort": "y2 died with NO fail line (casing cascade -> home_scan empty -> `homes=$(...)` inherited exit 1 under `set -euo pipefail`). Root cause AND reporting fixed: the arm now emits its reason before it can abort. A suite that dies silently is worse than one reporting red, because the next lane cannot tell a contract defect from a harness defect.",
+          "rulings_applied": "y6: the ARM was wrong, the fixtures right (comment-prefixed header + nested indents are canonical per the boards footer law); no reshaping of CARD*.yaml, and non-vacuity kept via truncated-copy and dropped-field controls. c2: the PIN was stale, the row mandated; re-pinned as an EXACT four-row enumeration (not match-whatever-is-present) with a removal control that bites.",
+          "self_caught": "its first A24 re-pin was ITSELF stale — a truncated `ls | head -45` gave 27 where the tree has 36. Same stale-enumeration class the numbers rule exists to prevent, caught in-lane and corrected.",
+          "a24_final": "GREEN with the 36-name roster and a measured verdict map (allow = dev pair + debug's pre-existing broad row; ask = test, dev-deploy pair, code/code-pr, dev family; deny = rest) plus FOUR negative controls: duplicate row, row moved above the ask line (verdict proven to fall to ask), lane-sweep deviation, mirror-shape duplicate.",
+          "collateral": "a21 base-tail law re-pinned to permit the sanctioned C05 block-closer (any other tail movement still reddens); gate t14 + agents-md c7 + rulesync-surface c8 admit `.agents/plans/templates/PLAN.md` (third instance of the undeclared-union class)",
+          "node": "578/403/175 exact, 175 fail NAMES bijectively identical to the C04-tip ledger after normalizing an earlier extraction artifact; 0 skip / 0 todo / no new file"
+        },
+        {
+          "lane": "plan (templates/PLAN.md)",
+          "status": "DONE",
+          "note": "one additions-only map line, BOARD-RUNS-ONLY phrased, cite-never-restate (no field enumeration, so the single-home arm cannot read it as duplication); no placeholder CARD.yaml created in templates/"
+        },
+        {
+          "attribution_conflicts_for_review_to_adjudicate": [
+            "skill-surface t5 (18 vs 20 `@mcp.tool` reads): the test lane calls it OWNER-OWNED; the plan ledger and R5's finding assign the 18->20 count to C11 (the two additive read tools). One is wrong and the difference matters — owner-owned means nobody fixes it in this ticket, C11-owned means a chunk must clear it.",
+            "handoff h9 (q27 parity): the test lane calls it 'C04-window, owner-owned'; the C01-era ledger recorded H9 as pre-existing unowned. Needs a cause read, not a guess."
+          ],
+          "review": { "status": "dispatched", "scope": "merged three-lane tip; AC1-AC9; both attribution conflicts; verify the six arms are live in both directions rather than merely green" }
+        }
+      ]
     },
     "C06": {
       "title": "agent-card-reconcile: agent + loop file (radiance runner literal per Q-A) + wake re-target + gate liveness set",

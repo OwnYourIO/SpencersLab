@@ -61,9 +61,18 @@
 #
 # Offline-deterministic text pins over the trees; no server, no board call.
 #
+# cf-140 C05 (2026-11-25, agent-test): Y1-Y6 pin the CARD.yaml contract —
+# schema-section anchors (t2 cross-parity), the single-home repo-wide law,
+# the four home-rule shape anchors, the board-run read-order position-2 entry
+# (conventions source + mirror + the templates map line), the board-coord
+# kickoff write step + twin-byte law, and the live dogfood fixture parity
+# (drift-tolerant: no item counts/names). DESIGNED RED (provisional — the
+# dev lane writes the schema section in this worktree): y1/y2/y3/y4/y5 until
+# the section + write step land; y6 GREEN at the C05 tip (fixtures landed).
+#
 # Usage:
-#   bash tests/dispatcher/surface.sh           # D1..D15, C6, W1..W9
-#   bash tests/dispatcher/surface.sh D2 W3     # subset
+#   bash tests/dispatcher/surface.sh           # D1..D15, C6, W1..W9, Y1..Y6
+#   bash tests/dispatcher/surface.sh D2 W3 Y6  # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -82,11 +91,12 @@ declare -A WANT=()
 if [ "$#" -eq 0 ]; then
   for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do WANT["d$i"]=1; done
   for i in 1 2 3 4 5 6 7 8 9; do WANT["w$i"]=1; done
+  for i in 1 2 3 4 5 6; do WANT["y$i"]=1; done
   WANT["c6"]=1
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^(d[1-9]|d1[0-5]|w([1-8]|9)|c6)$ ]] || fail "unknown check id '$a' (expected D1..D15, W1..W9, or C6)"
+    [[ "$lc" =~ ^(d[1-9]|d1[0-5]|w([1-8]|9)|c6|y[1-6])$ ]] || fail "unknown check id '$a' (expected D1..D15, W1..W9, C6, or Y1..Y6)"
     WANT["$lc"]=1
   done
 fi
@@ -116,6 +126,78 @@ for n in needles:
     pts.append(i)
 if max(pts) - min(pts) > span:
     print(f'section "{title}" needles span {max(pts) - min(pts)} > {span} — scattered'); sys.exit(1)
+PY
+
+cat >"$TMP/cardyaml.py" <<'PY'
+# cf-140 C05: the CARD.yaml schema-section checker (y1/y2/y3 share it — one
+# implementation, live checks and fabricated controls alike, cf-52 lesson).
+#   check FILE — exit 0 iff some ## / ### section of FILE carries the full
+#     documented key set (read out of card-details.sh t2's KEYS literal —
+#     the cross-parity source, so the doc and the tool cannot drift) + the
+#     four contract tokens (get_card_details, CARD.yaml, collected, freeze).
+#   shapes FILE — exit 0 iff the full-enumeration section also carries the
+#     four home-rule shape anchors (y3): .agents/plans + slug (folder-by-
+#     slug), landed (Worktree-unchecked = the landed checkout), CARD-AD-
+#     (grouped sibling), re-pick|frozen (re-pick — a 2-token disjunction,
+#     the ruling's core words; a legitimate reword that misses both reddens
+#     and is adjudicated, not silently re-pinned).
+#   keys — print the documented key set (for the arms' synthetic fixtures).
+import re, sys
+
+def keys():
+    m = re.search(r"KEYS = \{([^}]*)\}", open("tests/wekan-mcp/card-details.sh").read(), re.S)
+    if not m:
+        print("cardyaml: card-details.sh t2's KEYS literal not found (the cross-parity source moved — report, do not blame dev)"); sys.exit(3)
+    ks = re.findall(r'"([^"]+)"', m.group(1))
+    if len(ks) != 16:
+        print(f"cardyaml: t2's documented key set is {len(ks)} names, want the 16 (the cross-parity source itself drifted)"); sys.exit(3)
+    return ks
+
+def section(path):
+    for p in re.split(r"(?m)^#{2,3}[^#\n]", open(path).read()):
+        if all(re.search(r"\b" + re.escape(k) + r"\b", p) for k in keys()):
+            return p
+    return None
+
+def check(path):
+    body = section(path)
+    if body is None:
+        print(f"cardyaml: {path}: no section carries the full 16-field enumeration (the CARD.yaml schema section is missing, or a field list was dropped)")
+        return False
+    for t, w in [("get_card_details", "the payload provenance"), ("CARD.yaml", "the dump file name"),
+                ("collected", "the mandatory snapshot stamp"), ("freeze", "the snapshot-never-a-freeze posture")]:
+        if t.lower() not in body.lower():
+            print(f"cardyaml: {path}: the schema section lost {w} ({t})")
+            return False
+    return True
+
+def shapes(path):
+    body = section(path)
+    if body is None:
+        print(f"cardyaml: {path}: no section carries the full 16-field enumeration (the shape check has no section to read)")
+        return False
+    errs = []
+    if not (re.search(r"\.agents/plans", body) and re.search(r"\bslug", body, re.I)):
+        errs.append("shape 1 (folder-by-slug): the section does not name the .agents/plans folder pattern with its slug naming")
+    if "landed" not in body.lower():
+        errs.append("shape 2 (Worktree-unchecked = the landed checkout): the section lost the 'landed' anchor")
+    if "CARD-AD-" not in body:
+        errs.append("shape 3 (grouped sibling = CARD-AD-<n>.yaml): the section lost the sibling naming pattern")
+    if not re.search(r"re-pick|frozen", body, re.I):
+        errs.append("shape 4 (Rework re-pick = the new run's folder, the old dump frozen history): the section lost both the re-pick and the frozen-history anchors")
+    for e in errs:
+        print(f"cardyaml: {path}: {e}")
+    return not errs
+
+op = sys.argv[1]
+if op == "check":
+    sys.exit(0 if check(sys.argv[2]) else 1)
+elif op == "shapes":
+    sys.exit(0 if shapes(sys.argv[2]) else 1)
+elif op == "keys":
+    print(" ".join(keys()))
+else:
+    print(f"cardyaml: unknown op {op}"); sys.exit(2)
 PY
 
 cat >"$TMP/stripcopy.py" <<'PY'
@@ -949,6 +1031,241 @@ PY
     fi
   fi
   ok "W9[cf-140 C12 AC9]: matrix row 5 cites the C12 detection/forward contract (subject intact, the C10 interim wording retired) in source AND mirror; the token-stripped copy reddens"
+fi
+
+# --- Y1-Y6: cf-140 C05 — the CARD.yaml contract pins (agent-test, 2026-11-25) ---
+# Red posture at this tip (PROVISIONAL — the dev lane is writing the schema
+# section in this worktree; re-measure at the dev's report): y1/y2/y3 red
+# (the schema section not yet landed), y4 red (the conventions read-order leg
+# not yet landed; the templates leg is green — the map line has landed),
+# y5 red (the kickoff write step not yet landed; the twin law is green at
+# HEAD), y6 GREEN (the dogfood fixtures have landed and carry 16/16 keys).
+# Each arm carries a fabricated-drift control per the suite convention.
+if want y1; then
+  [ -f "skills/wekan-mcp/SKILL.md" ] || fail "y1[cf-140 C05 AC1]: skills/wekan-mcp/SKILL.md missing (harness fault)"
+    # Pin-defect class (cf-140 C05, DECISIONS 2026-11-25): the UNSATISFIABLE pin
+  # — the sixth variant, the dangerous mirror of this ticket's four inert
+  # pins. The first draft checked `tok not in body.lower()` with the token
+  # never lowercased, so NO document could ever satisfy the arm (a
+  # "CARD.yaml" literal never matches a lowercased body). Root cause shared
+  # with the inert class: a pin landed without proving both directions. This
+  # arm therefore carries both proofs: it must pass on the landed tree AND
+  # red on a fabricated violation (the controls below); any re-pin keeps
+  # both.
+python3 "$TMP/cardyaml.py" check "skills/wekan-mcp/SKILL.md" || fail "y1[cf-140 C05 AC1]: the schema-section anchors are not present — broken — the section is landed, so a drift here is real (reason above)"
+  # Non-vacuity: a full fabrication must pass; one missing a payload field
+  # (swimlane_id) must fail (the cross-parity drift control).
+  k=$(python3 "$TMP/cardyaml.py" keys)
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/y1-full.md"
+  python3 "$TMP/cardyaml.py" check "$TMP/y1-full.md" || fail "y1[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — a full fabrication failed the field check (the pin is unsatisfiable)"
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do [ "$x" = "swimlane_id" ] || printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/y1-drop.md"
+  python3 "$TMP/cardyaml.py" check "$TMP/y1-drop.md" >/dev/null 2>&1 && fail "y1[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — a section missing one payload field (swimlane_id) passed (the pin is decoration)"
+  ok "y1[cf-140 C05 AC1]: the CARD.yaml schema section is present in skills/wekan-mcp/SKILL.md with the full 16-field payload enumeration (t2 cross-parity, read from the suite's own KEYS literal) + the header-stamp and posture tokens; a field-dropped fabrication reddens, a full fabrication passes"
+fi
+if want y2; then
+  # single-home: the full field enumeration lives in exactly one doc repo-
+  # wide (a second copy — the boards skill or an agent file — is a second
+  # prose schema a later round would read as normative; it must red).
+  # Pin-defect class (cf-140 C05 defect 3, DECISIONS 2026-11-25): the
+  # UNSATISFIABLE pin's worst cascade — every `check` failing made home_scan
+  # return empty, and under set -euo pipefail the `homes=$(home_scan .)`
+  # assignment inherited the last check's exit 1 and ABORTED THE SUITE WITH
+  # NO FAIL LINE. A suite that dies without naming why is strictly worse
+  # than one that reports a red: the next lane cannot tell a defect from an
+  # environment failure. Both legs are fixed: the casing (root cause) and
+  # the reporting (home_scan returns 0 — a last-candidate miss is data, the
+  # count, not a fatal status — so the arm below always emits its own fail
+  # reason). Both-direction proof stands: this arm must pass on the landed
+  # tree (exactly one home, re-proven here, not inherited) AND red on a
+  # fabricated second home (the control below); any re-pin keeps both.
+  home_scan() {  # $1 = tree root; prints the files owning a full-enumeration section
+    local f
+    for f in $(grep -rl "swimlane_id" --include='*.md' --exclude-dir=.git --exclude-dir=node_modules "$1" 2>/dev/null || true); do
+      python3 "$TMP/cardyaml.py" check "$f" >/dev/null 2>&1 && printf '%s\n' "$f"
+    done
+    return 0  # a last-candidate check miss is data (the count), not a fatal status
+  }
+  homes=$(home_scan .)
+  n=$(printf '%s\n' "$homes" | grep -c . || true)
+  [ "$n" -eq 1 ] || fail "y2[cf-140 C05 AC1]: the full 16-field enumeration exists in $n docs repo-wide, want exactly one (0 = the schema section has not landed — designed red until the dev's section; 2+ = a second prose schema home)"
+  [ "$(printf '%s\n' "$homes" | head -1 | sed "s|^\./||")" = "skills/wekan-mcp/SKILL.md" ] || fail "y2[cf-140 C05 AC1]: the single full-enumeration home is not skills/wekan-mcp/SKILL.md ($homes)"
+  # Non-vacuity: a tree carrying two full-enumeration homes must count two.
+  mkdir -p "$TMP/y2tree"
+  k=$(python3 "$TMP/cardyaml.py" keys)
+  for side in a b; do
+    { printf '## Card dump (CARD.yaml)\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/y2tree/$side.md"
+  done
+  [ "$(home_scan "$TMP/y2tree" | grep -c . || true)" -eq 2 ] \
+    || fail "y2[cf-140 C05 AC1]: NEGATIVE CONTROL FAILED — the single-home scan misses a fabricated second home (the repo-wide arm is decoration)"
+  ok "y2[cf-140 C05 AC1]: the full 16-field field enumeration exists in exactly one doc repo-wide, and it is skills/wekan-mcp/SKILL.md (a fabricated second home in a boards-skill-shaped doc reddens the scan)"
+fi
+if want y3; then
+  [ -f "skills/wekan-mcp/SKILL.md" ] || fail "y3[cf-140 C05 AC2]: skills/wekan-mcp/SKILL.md missing (harness fault)"
+  python3 "$TMP/cardyaml.py" shapes "skills/wekan-mcp/SKILL.md" || fail "y3[cf-140 C05 AC2]: the home-rule shape anchors are not all present in the schema section — designed red until the dev's section lands (reason above)"
+  # Non-vacuity: a full fabrication with the shape tokens must pass; one with
+  # 'landed' stripped must fail (the shape check is keyed to the anchors).
+  k=$(python3 "$TMP/cardyaml.py" keys)
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; printf 'Home: .agents/plans/<yyyy>/<yyyy-mm>-<type>-<slug>/ named by the run slug; Worktree-unchecked runs live in the landed checkout tree; siblings are CARD-AD-<n>.yaml; a Rework re-pick writes its new run folder, the old dump stays frozen history.\n'; } >"$TMP/y3-full.md"
+  python3 "$TMP/cardyaml.py" shapes "$TMP/y3-full.md" || fail "y3[cf-140 C05 AC2]: NEGATIVE CONTROL FAILED — a full fabrication with all four shape anchors failed the shape check (the pin is unsatisfiable)"
+  sed -i 's/landed/checked/g' "$TMP/y3-full.md"
+  python3 "$TMP/cardyaml.py" shapes "$TMP/y3-full.md" >/dev/null 2>&1 && fail "y3[cf-140 C05 AC2]: NEGATIVE CONTROL FAILED — the copy with the 'landed' anchor stripped still passed (the shape pin is decoration)"
+  ok "y3[cf-140 C05 AC2]: the schema section carries the home rule's four shape anchors (folder-by-slug, landed-checkout for Worktree-unchecked, CARD-AD-<n> siblings, re-pick/frozen-history) in ONE place; a full fabrication with the anchors passes, the 'landed'-stripped copy reddens"
+fi
+if want y4; then
+  # read-order: pipeline-conventions (source + mirror) names CARD.yaml at
+  # board-run read-order position 2 — between the STATE.json entry and the
+  # chunk-file entry, scoped to board runs (a run with no card has no such
+  # file; an unconditional entry is wrong, so the scoping token is pinned).
+  for f in .rulesync/skills/pipeline-conventions/SKILL.md .opencode/skills/pipeline-conventions/SKILL.md; do
+    [ -f "$f" ] || fail "y4[cf-140 C05 AC4]: $f missing (harness fault)"
+    if ! python3 - "$f" <<'PY'
+import re, sys
+path = sys.argv[1]
+lines = open(path).read().splitlines()
+i_state = next((i for i, l in enumerate(lines) if re.match(r"^\s*\d+\.\s", l) and "STATE.json" in l), None)
+if i_state is None:
+    print(f"{path}: no numbered read-order entry for STATE.json (the read-order list moved — report, do not blame dev)"); sys.exit(3)
+region = [i_state]
+j = i_state + 1
+while j < len(lines) and re.match(r"^\s*\d+\.\s", lines[j]):
+    region.append(j); j += 1
+i_card = next((i for i in region if "CARD.yaml" in lines[i]), None)
+if i_card is None:
+    print(f"{path}: the read order does not name CARD.yaml (C05 adds it at board-run position 2 — designed red until the dev lands it)"); sys.exit(1)
+if not re.search(r"board[\s-]?runs?\b", lines[i_card], re.I):
+    print(f"{path}: the CARD.yaml read-order entry is not scoped to board runs ('{lines[i_card].strip()}') — a run with no card has no such file; an unconditional entry is wrong (the BOARD RUNS ONLY scoping is the pin)"); sys.exit(1)
+i_chunk = next((i for i in region if re.search(r"chunk", lines[i], re.I) and "CARD.yaml" not in lines[i]), None)
+if i_chunk is None:
+    print(f"{path}: no numbered read-order entry for the chunk file (the position-2 order anchor is gone)"); sys.exit(3)
+if not (i_state < i_card < i_chunk):
+    print(f"{path}: the CARD.yaml entry ({i_card}) is not between STATE.json ({i_state}) and the chunk file ({i_chunk}) — board-run position 2 is after STATE.json, before the chunk file"); sys.exit(1)
+print("ok")
+PY
+    then fail "y4[cf-140 C05 AC4]: $f read-order pin not satisfied (reason above)"; fi
+  done
+  # the templates map line (the plan lane's landed leg): one `card:` entry,
+  # board-run scoped, naming the dump and citing the schema home.
+  # Pin-defect class (cf-140 C05 defect 4, DECISIONS 2026-11-25): the
+  # UNSATISFIABLE pin again — the first draft compared `tok` (a mixed-case
+  # "CARD.yaml" literal) against `l.lower()`, so the token could never be
+  # found and the leg failed for ANY document. Root cause shared with the
+  # inert class: a pin landed without proving both directions; this leg must
+  # therefore pass on the landed tree AND red when the map line loses a
+  # token (the `if ! python3` shape reports the python reason before it can
+  # abort — the silent-abort variant, defect 3, is closed the same way).
+  if ! python3 - .agents/plans/templates/PLAN.md <<'PY'
+import re, sys
+lines = [l for l in open(sys.argv[1]).read().splitlines() if re.match(r"^card:", l)]
+if len(lines) != 1:
+    print(f"templates/PLAN.md: {len(lines)} 'card:' map lines, want exactly one"); sys.exit(1)
+l = lines[0]
+for tok, why in [("CARD.yaml", "the dump file name"),
+                ("board", "the board-run scoping (a non-board folder has no such file)"),
+                ("cite", "the schema-home citation (cite, never restate)")]:
+    if tok.lower() not in l.lower():
+        print(f"templates/PLAN.md: the card map line lost {why} ({tok})"); sys.exit(1)
+print("ok")
+PY
+  then fail "y4[cf-140 C05 AC4]: the templates/PLAN.md map line pin is not satisfied (reason above)"; fi
+  ok "y4[cf-140 C05 AC4]: pipeline-conventions (source + mirror) names CARD.yaml at board-run read-order position 2 (between STATE.json and the chunk file, board-run scoped — the non-board-run exclusion is the pin) and templates/PLAN.md carries the one board-run-scoped card map line (landed)"
+fi
+if want y5; then
+  # the kickoff write step in all three board-coord sources + mirrors:
+  # ONE get_card_details -> write CARD.yaml [+ sibling dumps] -> cite the
+  # schema home.
+  for f in .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md .opencode/agents/agent-board-coord.md .opencode/agents/agent-board-coord-local.md .opencode/agents/agent-board-coord-pr.md; do
+    [ -f "$f" ] || fail "y5[cf-140 C05 AC3]: $f missing (harness fault)"
+    if ! python3 - "$f" <<'PY'
+import re, sys
+path = sys.argv[1]
+body = open(path).read()
+errs = []
+for tok, why in [("get_card_details", "the kickoff read (ONE call)"),
+                ("CARD.yaml", "the dump write"),
+                ("CARD-AD-", "the grouped-sibling dump")]:
+    if tok not in body:
+        errs.append(f"the kickoff write step lost {why} ({tok})")
+if not re.search(r"schema home|wekan-mcp", body, re.I):
+    errs.append("the write step lost the schema-home citation (cite, never restate)")
+for e in errs:
+    print(f"{path}: {e}")
+sys.exit(1 if errs else 0)
+PY
+    then fail "y5[cf-140 C05 AC3]: $f does not carry the kickoff write step — designed red until the dev lands the step in the three board-coord sources + mirrors (reason above)"; fi
+  done
+  # twin-byte law: alias == -local (frontmatter-stripped bodies byte-identical);
+  # -pr = -local + additions only (the known delta classes ride as insertions).
+  if ! python3 - <<'PY'
+import re, sys
+def body(p):
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(p).read(), re.S)
+    if not m:
+        print(f"{p}: no frontmatter boundary (harness fault)"); sys.exit(3)
+    return m.group(2)
+a = body(".rulesync/subagents/agent-board-coord.md")
+l = body(".rulesync/subagents/agent-board-coord-local.md")
+p = body(".rulesync/subagents/agent-board-coord-pr.md")
+if a != l:
+    print("y5: the alias and -local bodies are not byte-twins (diff = frontmatter only is the twin law)"); sys.exit(1)
+la, lp = l.splitlines(), p.splitlines()
+it = iter(lp)
+if not all(any(x == y for y in it) for x in la):
+    print("y5: the -pr body is not -local + additions only (a shared line changed or was dropped — the known delta classes ride as insertions only)"); sys.exit(1)
+print("ok")
+PY
+  then fail "y5[cf-140 C05 AC3]: the board-coord twin-byte law is broken (reason above)"; fi
+  ok "y5[cf-140 C05 AC3]: all three board-coord sources + mirrors carry the kickoff write step (one get_card_details -> write CARD.yaml [+ sibling dumps] -> cite the schema home) and the twin law holds (alias == -local byte-twin; -pr = -local + additions only)"
+fi
+if want y6; then
+  cat >"$TMP/fixture_check.py" <<'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path).read()
+KEYS = ["id", "card_number", "title", "description", "list_id", "swimlane_id",
+        "archived", "sort", "parent_id", "label_ids", "labels", "custom_fields",
+        "slug_stack", "current_slug", "checklists", "dependencies"]
+errs = []
+for k in KEYS:
+    if not re.search(r"(?m)^\s{0,2}" + re.escape(k) + r":", text):
+        errs.append(f"top-level key {k} missing")
+# sub-shape/header keys: indentation-, list-dash- and comment-tolerant — the
+# fixtures carry `  - to_id: …` (dependencies), `        finished: true`
+# (checklist items) and `# collected: … / # writer: …` (header stamps).
+for k in ("to_id", "finished", "collected", "writer"):
+    if not re.search(r"(?m)^\s*(#\s*)?-?\s*" + re.escape(k) + r":", text):
+        errs.append(f"sub-shape/header key {k} missing (dependencies carry to_id/type/color; checklist items carry title/finished; the header carries the mandatory collected stamp + writer identity)")
+if "get_card_details" not in text:
+    errs.append("the header lost the get_card_details provenance")
+# drift-tolerant by construction: NO item counts, NO item names — the AD-73
+# sibling carries its own legacy 15-item Human-in-the-Loop, 11-item Lifecycle
+# and the retired Qwen 27b item name (the arm must not assume the 13-item
+# generation).
+for e in errs:
+    print(f"{path}: {e}")
+sys.exit(1 if errs else 0)
+PY
+  for f in .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/CARD.yaml .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/CARD-AD-73.yaml; do
+    [ -f "$f" ] || fail "y6[cf-140 C05 AC5]: $f missing (the dogfood fixture is absent)"
+    python3 "$TMP/fixture_check.py" "$f" || fail "y6[cf-140 C05 AC5]: $f does not carry the full schema field set (reason above)"
+  done
+  # Non-vacuity: a truncated copy (the dependencies tail removed) and a
+  # field-dropped copy must both redden.
+  base=".agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/CARD.yaml"
+  python3 - "$base" "$TMP/y6-trunc.yaml" <<'PY'
+import sys
+lines = open(sys.argv[1]).read().splitlines(keepends=True)
+i = next((i for i, l in enumerate(lines) if l.startswith("dependencies:")), None)
+assert i is not None, "control fault: no dependencies section in the live fixture (the live arm reddens first)"
+open(sys.argv[2], "w").writelines(lines[:i])
+PY
+  python3 "$TMP/fixture_check.py" "$TMP/y6-trunc.yaml" >/dev/null 2>&1 && fail "y6[cf-140 C05 AC5]: NEGATIVE CONTROL FAILED — a truncated copy (dependencies removed) passed (the key-presence pin is decoration)"
+  python3 - "$base" "$TMP/y6-drop.yaml" <<'PY'
+import sys
+out = [l for l in open(sys.argv[1]) if not l.startswith("swimlane_id:")]
+open(sys.argv[2], "w").writelines(out)
+PY
+  python3 "$TMP/fixture_check.py" "$TMP/y6-drop.yaml" >/dev/null 2>&1 && fail "y6[cf-140 C05 AC5]: NEGATIVE CONTROL FAILED — a copy with the swimlane_id field dropped passed (the key-presence pin is decoration)"
+  ok "y6[cf-140 C05 AC5]: the live dogfood fixtures (CARD.yaml card 140 + CARD-AD-73.yaml sibling) carry the full 16-key schema field set + the dependency/checklist sub-shape keys + the mandatory header stamp (collected + writer + get_card_details provenance) — drift-tolerant (no item counts/names: the AD-73 legacy 15-item HITL / 11-item Lifecycle / retired Qwen 27b name are tolerated); a truncated copy and a field-dropped copy both redden"
 fi
 
 printf 'PASS: dispatcher doctrine contract checks (%d ok)\n' "$checks"

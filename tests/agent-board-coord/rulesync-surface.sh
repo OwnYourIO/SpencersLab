@@ -259,7 +259,10 @@ fi
 
 # --- c2: the generated agent — frontmatter contract (C03 AC3, D21) ------------
 if want c2; then
-  python3 - "$AGENT_GEN" <<'EOF' || fail "c2: generated agent-board-coord frontmatter violates the contract"
+  # cf-140 C05 re-pin: the checker is hoisted to c2perm.py so the live
+  # check and the removal control below run the SAME code (a control that
+  # shadows the checker in a second copy can drift from it).
+  cat >"$TMP/c2perm.py" <<'EOF'
 import re, sys, yaml
 text = open(sys.argv[1]).read()
 m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
@@ -342,9 +345,19 @@ if re.search(r"resource: code\b", src_txt) or os.path.exists(".rulesync/subagent
 if subs != want_subs:
     errs.append(f"subagent allows {subs}, want exactly {want_subs}")
 edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
-want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"])
+# cf-140 C05 (mandated by the chunk note-for-dev): the exact edit-allow
+# enumeration grows three -> four. The CARD*.yaml dump row is the chunk's
+# requirement, not lane improvisation (verified landed once in each source
+# and mirror, appended after the FRICTION.md allow). The pin STAYS an exact
+# enumeration — count + membership are the point; a list that merely
+# matches whatever is present stops being a guard, so the removal control
+# below must redden. Same "prove both directions" requirement as the
+# ticket's unsatisfiable-pin class (DECISIONS 2026-11-25); this instance is
+# its sibling: a pin landed against the pre-C05 contract state — re-pin
+# to the contract, never to a tree snapshot.
+want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/CARD*.yaml"])
 if sorted(edits) != want_edits:
-    errs.append(f"edit allows are {edits}, want ONLY the three plan-state files")
+    errs.append(f"edit allows are {edits}, want ONLY the four plan-state + dump files")
 if errs:
     print("; ".join(errs))
     sys.exit(1)
@@ -356,7 +369,32 @@ if not deny_all or not boards_allow or boards_allow[0] < deny_all[0]:
     print("the dev-boards allow does not follow the leading deny-all (last-match-wins would deny it)")
     sys.exit(1)
 EOF
-  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, three edit allows only)"
+  python3 "$TMP/c2perm.py" "$AGENT_GEN" \
+    || fail "c2: generated agent-board-coord frontmatter violates the contract (reason above)"
+  # Negative control: removing the CARD*.yaml row must redden the SAME
+  # shipped checker — exact-enumeration guard, proven non-vacuous.
+  python3 - "$AGENT_GEN" "$TMP/c2-nocard.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+target = outer if "permissions" in outer else fm
+rows = list(target.get("permissions") or [])
+kept = [r for r in rows if not (r.get("action") == "edit" and r.get("resource") == ".agents/plans/**/CARD*.yaml")]
+if len(kept) == len(rows):
+    print("control fault: no CARD*.yaml row in the mirror — the live arm reddens first")
+    sys.exit(0)
+target["permissions"] = kept
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  if [ -s "$TMP/c2-nocard.md" ]; then
+    if out=$(python3 "$TMP/c2perm.py" "$TMP/c2-nocard.md" 2>&1); then
+      fail "c2 control: removing the CARD*.yaml row passed the exact edit enumeration — the guard matches whatever is present (the count is the point)"
+    fi
+    case "$out" in *"edit allows are"*) ;; *) fail "c2 control: the removed-row mutant reddened for the wrong reason ($out) — the pin must name the edit enumeration" ;; esac
+  fi
+  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, FOUR edit allows: the three plan-state files + the cf-140 C05 CARD*.yaml dump row (exact enumeration; the removal control reddens))"
 
   # cf-58 C02/C03 re-pin: the PORT_REF frozen-permission-walk (the second
   # arm of this check) is RETIRED — the sanctioned delta grew from "the two
@@ -761,6 +799,7 @@ if want c8; then
       .agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/*|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
       .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
+      .agents/plans/templates/PLAN.md|\
       .openchamber/project.json|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\

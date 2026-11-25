@@ -244,6 +244,21 @@ its own measurement date; the node baseline is the two-state record below).
   rulesync-surface 9 arms green, remainder unreached) — no arm reads the template's BYTES
   (verified: no template-content or byte-lockstep arm exists in the tree; seaweedfs t7.3
   pins only the dev-policy verdict on the path, unaffected by content).
+  (11) `tests/wekan-mcp/skill-surface.sh` t5 RED — **re-attributed by C05's review to C11, not
+  owner-owned.** Cause measured: `tools.sh` t2 hardcodes `READS=20` naming
+  `list_card_activities`/`whoami` under a "cf-140 C11" comment, and C11's AC owns the registry
+  count move; the file still carries 18. The test lane's "owner-owned" label almost certainly
+  conflated this with a DIFFERENT suite's genuinely owner-owned `port-brother-ptouch` t5 (item 8).
+  Material difference: owner-owned means no chunk clears it; C11-owned means C11 must.
+  (12) `tests/handoff/surface.sh` H9 RED — **re-attributed by C05's review: pre-existing on the
+  CAUSE, not a C04-window red, and "unowned" is wrong about the FIX.** By ancestry the
+  262044/200000 half-move arrived via `54cc84188` (2026-11-22), an ancestor of C03's and C04's own
+  commits, and cf-140 never touched the file. The remedy is an owner-side one-line comment retarget
+  in `.opencode/opencode.jsonc` (200000 -> 262144) or an owner ruling — ask-class config no lane may
+  edit unattended. So it is neither a chunk's to clear nor genuinely unowned; it rides the final
+  summary as an owner leg.
+  (13) `tests/agent-board-coord/rulesync-surface.sh` c19 RED — owner **C16** (the AD-73 field-count
+  flip), confirmed by C05's review, unchanged in reason across every run since.
   GREEN at HEAD — DATED (pre-Test-Writing measurement, superseded twice over: the node line
   by the TWO-STATE record above, and the `dispatcher surface` + `agent-perms` lines by
   ledger items (6) and (7) — dispatcher surface is now the 15-arm red set, A15 is

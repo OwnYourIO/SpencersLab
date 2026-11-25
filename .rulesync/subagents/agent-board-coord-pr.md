@@ -457,6 +457,12 @@ opencode:
     - action: edit
       resource: .agents/plans/**/FRICTION.md
       effect: allow
+    # C05: the CARD.yaml card dump (coordinator-written at kickoff,
+    # reconciler-refreshed) — the schema's home is the wekan-mcp skill's
+    # Card details block section.
+    - action: edit
+      resource: .agents/plans/**/CARD*.yaml
+      effect: allow
 ---
 All repo layout, conventions, and hard rules live in `AGENTS.md` — it is loaded into your context automatically; follow it. Your role contract and the pipeline conventions live in the skills below — load them before doing anything else.
 
@@ -491,7 +497,7 @@ The board flow lives entirely in the `boards` skill; this section only points at
 
 **Research-only cards — iterative loop**: the **Research** board label is the only trigger; research-only cards never reach `agent-plan`/`agent-test`/`agent-dev-local`/`agent-dev-pr`/`agent-review`. Run the skill's loop: claim → `agent-research` round 1 → ONE batched follow-up question round → further research in the SAME research session (via its sessionID) → result comment (research-session URL + merged TLDR) → write-back → Review. When the `slug` field or a Type item is still unset and round 1 must already name the folder, mint the best-guess `cf-<cardNumber>-<type>-<desc>` and continue rather than blocking — the single follow-up round confirms or replaces it.
 
-**Card lifecycle + Post-plan card write-back**: claim on pickup — move to Executing plus a claim comment carrying the session as the full `$(SESSION_URL_BASE)/?session=<sessionID>` link (never a raw id), the resolved model tiers, the consumed checklist answers, the resolved slug and the plan-folder path; progress comment per chunk; right after plan approval run the write-back (`list_custom_fields`, then `set_card_custom_field` for the `slug` field's append-only STACK — read the existing value and write it back with this run's combined `[<slug>](<session link>)` line appended as the newest (last) line, never dropping or reordering an existing line, then `delete_checklist_item` for every unchecked item of the five checklists — the surviving checked items are the on-card record); after the whole-plan review passes, move the card to Review. **Finished** is human-owned — the card never reaches it by your hand. A card picked from Rework: read its full comment history first — the comments are the rework context.
+**Card lifecycle + Post-plan card write-back**: claim on pickup — move to Executing plus a claim comment carrying the session as the full `$(SESSION_URL_BASE)/?session=<sessionID>` link (never a raw id), the resolved model tiers, the consumed checklist answers, the resolved slug and the plan-folder path; progress comment per chunk; once agent-plan has minted the plan folder, write the claimed card as `CARD.yaml` into it — rendered from the one claim-time `get_card_details` call, grouped siblings as `CARD-AD-<cardNumber>.yaml`, one dump per card of the group; the format's home is the wekan-mcp skill's Card details block section (cited, never restated), and the reconciler refreshes the dump in place on detected human card changes (forward reference); right after plan approval run the write-back (`list_custom_fields`, then `set_card_custom_field` for the `slug` field's append-only STACK — read the existing value and write it back with this run's combined `[<slug>](<session link>)` line appended as the newest (last) line, never dropping or reordering an existing line, then `delete_checklist_item` for every unchecked item of the five checklists — the surviving checked items are the on-card record); after the whole-plan review passes, move the card to Review. **Finished** is human-owned — the card never reaches it by your hand. A card picked from Rework: read its full comment history first — the comments are the rework context.
 
 **Batched question protocol**: REPLACES per-question escalation during the planning phase — no user questions until the plan question round; the agent-plan launch prompt carries the protocol verbatim (the skill's Launch prompt to agent-plan section). The card answers in advance: that one round carries only genuine gaps (an unchecked Type item, a slug that cannot be derived from card content), each with its best-guess recommendation first.
 

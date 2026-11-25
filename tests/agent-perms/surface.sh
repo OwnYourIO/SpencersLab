@@ -179,7 +179,7 @@
 # refs b0c975bf6/1a6517c81) are historical and need not pass.
 #
 # Usage (harness convention from tests/coord-inwork/surface.sh):
-#   bash tests/agent-perms/surface.sh            # A1..A23
+#   bash tests/agent-perms/surface.sh            # A1..A24
 #   bash tests/agent-perms/surface.sh A1 A4      # subset (ids case-insensitive)
 # Chunk-owned subsets (red-between-chunks is by design per DECISIONS):
 #   C02 review: A1..A11 + A13 (A10/A12 belong to C03; the devlocal/devpr
@@ -253,11 +253,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 23); do WANT["a$i"]=1; done
+  for i in $(seq 1 24); do WANT["a$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-3])$ ]] || fail "unknown check id '$a' (expected A1..A23)"
+    [[ "$lc" =~ ^a([1-9]|1[0-9]|2[0-4])$ ]] || fail "unknown check id '$a' (expected A1..A24)"
     WANT["$lc"]=1
   done
 fi
@@ -784,6 +784,23 @@ def cmd():
         for r in perms(path):
             a = str(r.get("action", ""))
             if action == a or _fm.fnmatch(action, a):
+                out = r.get("effect")
+        print(out)
+    elif op == "policyedit":
+        # cf-140 C05 (A24): the edit-action twin of policy — the SAME
+        # last-match-wins loop (cf-72's single shipped projection), lifted
+        # to probe (action, resource) pairs: `policyedit FILE RESOURCE`.
+        # A24's grant verdicts and its moved-row control both run through
+        # this, so the verdicts are proven through the shipped matcher
+        # (cf-52: the controls exercise the same code the live run uses).
+        import fnmatch as _fm
+        path, command = sys.argv[2], sys.argv[3]
+        out = None
+        for r in perms(path):
+            a = str(r.get("action", ""))
+            if not (a == "edit" or _fm.fnmatch("edit", a)):
+                continue
+            if _fm.fnmatch(command, str(r.get("resource", ""))):
                 out = r.get("effect")
         print(out)
     else:
@@ -2531,11 +2548,16 @@ if any(str(p.get("action", "")).startswith("admin-global") and p.get("effect") =
 if any(p.get("effect") == "allow" and p.get("action") in FLEET and p.get("resource") != "*" for p in perms):
     errs.append("a fleet MCP row carries a non-'*' resource (the row shape is action NAME*, resource '*', allow)")
 last = perms[-1]
+C05_CLOSE = {"action": "edit", "resource": ".agents/plans/**/CARD*.yaml", "effect": "allow"}
 if base_path:
-    # The tail law as the file's own comment states it: the git/push floor
-    # rows (and the plan-state edit rows that close the block) are the
-    # load-bearing LAST rows — the widening must leave the block's final
-    # row EXACTLY where base had it. Comparing against the base copy is the
+    # The tail law, re-pinned for cf-140 C05 (stale-pin class, DECISIONS
+    # 2026-11-25 — the law predated the chunk's note-for-dev, which
+    # mandates the CARD*.yaml row appended AFTER the base tail): the
+    # block's final row must stay EXACTLY where base had it — new rows
+    # land before the tail, never after it (the push floor/exception
+    # ladder is load-bearing) — EXCEPT the sanctioned C05 extension: the
+    # CARD*.yaml row closing the block DIRECTLY BEHIND the base tail.
+    # Any other movement reddens. Comparing against the base copy is the
     # honest form of "never reorder", the one a prose grep could not be.
     mb = re.match(r"^---\n(.*?)\n---\n", open(base_path).read(), re.S)
     if not mb:
@@ -2544,8 +2566,11 @@ if base_path:
         fmb = yaml.safe_load(mb.group(1)) or {}
         ob = fmb.get("opencode") if isinstance(fmb.get("opencode"), dict) else {}
         pb = ob.get("permissions") or fmb.get("permissions") or []
-        if pb and perms[-1] != pb[-1]:
-            errs.append(f"the LAST permission row moved vs base ({pb[-1]} -> {perms[-1]}) — new rows land before the tail, never after it (the push floor/exception ladder is load-bearing)")
+        tail = pb[-1] if pb else None
+        c05_ok = (perms[-1] == C05_CLOSE and tail is not None
+                 and len(perms) > len(pb) and perms[-2] == tail)
+        if tail is not None and not (perms[-1] == tail or c05_ok):
+            errs.append(f"the LAST permission row moved vs base ({tail} -> {perms[-1]}) — new rows land before the tail, never after it, EXCEPT the sanctioned cf-140 C05 CARD*.yaml row closing the block directly behind the base tail (the push floor/exception ladder is load-bearing)")
 elif not (last.get("action") == "shell" and str(last.get("resource", "")).startswith("git")):
     errs.append("no base copy and the last row is not a git row (harness fault — the caller must pass the base copy)")
 if errs:
@@ -2554,7 +2579,7 @@ PY
   for f in "${CF_SRC[@]}" "${CF_GEN[@]}"; do
     if git cat-file -e "${BASE}:${f}" 2>/dev/null; then
       git show "${BASE}:${f}" >"$TMP/w-base.md"
-      python3 "$TMP/widened.py" "$f" "$TMP/w-base.md" || fail "A21[C02 AC1/AC3]: $f does not carry the widened shape on the base-tail law (reason above) — designed red until C02 lands, then a drift on ANY of the six sources AND its mirror reddens here; the family count holds at six"
+      python3 "$TMP/widened.py" "$f" "$TMP/w-base.md" || fail "A21[C02 AC1/AC3]: $f does not carry the widened shape on the base-tail law (reason above) — C02/C05 are landed, so a red here is real drift on one of the six sources OR its mirror (the tail law admits only the sanctioned C05 CARD*.yaml block-closer directly behind the base tail); the family count holds at six"
     else
       python3 "$TMP/widened.py" "$f" || fail "A21[C02 AC1/AC3]: $f does not carry the widened shape (reason above; no base copy at $BASE — the tail leg is skipped, the shape legs are not)"
     fi
@@ -2651,7 +2676,7 @@ PY
       *) fail "A21 control: the after-tail mutant reddened for the wrong reason ($out) — the pin must name the tail law" ;;
     esac
   fi
-  ok "A21[C02 AC1-AC3]: all twelve coord files carry the widened shape (read * at index 1 with env denies AFTER and the six legacy rows subsumed, six verbatim fleet MCP rows with no admin-global allow, the four-row API family in position, the git tail last); the reorder/underscore/admin-allow/after-tail mutants each redden for their named reason; alias parity holds through A12's untouched guards"
+  ok "A21[C02 AC1-AC3]: all twelve coord files carry the widened shape (read * at index 1 with env denies AFTER and the six legacy rows subsumed, six verbatim fleet MCP rows with no admin-global allow, the four-row API family in position, the base tail last or the sanctioned cf-140 C05 CARD*.yaml row directly behind it); the reorder/underscore/admin-allow/after-tail mutants each redden for their named reason; alias parity holds through A12's untouched guards"
 fi
 
 # --- A22: cf-140 C06 — the reconciler grant contract (A20 shape, reconciler
@@ -2886,6 +2911,220 @@ PY
       && fail "A22 control: an edit '*' flipped to allow passed the grant pin — the no-files-written contract is not enforced"
   fi
   ok "A22[cf-140 C06/C10 AC5]: the reconciler source + mirror parse and carry the grant set (deny-all baseline, read-* with env denies AFTER, skill/question/execute allows, the single dev-boards* board-write grant, the C06 four session-API rows in order + the staged C10 extension (form-delete/form-post/interrupt, all-or-nothing), shell catch-all with ls/pwd/date after it, edit/subagent denies); effective verdicts prove the order; the reorder/question-strip/dev-boards-strip/edit-allow mutants all redden"
+fi
+
+# --- A24: cf-140 C05 — the dev-lane subagent-source grant surface pin (owner-adopted) ---
+# The owner widened the dev lanes (f907d93c3): one `edit .rulesync/subagents/**:
+# allow` row per dev-lane source (twin law, mirrors via rulesync generate). The
+# procedural control (review diffs per chunk) was judged thin against wave 4's
+# ~25-file bulk agent edits — a silently dropped row hides in diff noise. This
+# arm sits in agent-perms on purpose: dev lanes cannot write tests/**, so the
+# guard sits out of reach of exactly what it bounds.
+# Pins: (1) exactly ONE grant row in each dev-lane source, at the pinned
+# position (after the `.rulesync/**: ask` row, before the `AGENTS.md` deny —
+# the position is the grant: before the ask row, last-match-wins kills it);
+# (2) the same row in both generated mirrors (permdelta's A2 parity — the
+# rule-list parse reused, the arm that already catches one-sided drift);
+# (3) a lane-wide verdict sweep THROUGH the shipped matcher (family.py
+# policyedit — the edit-action twin of policy, the same last-match-wins
+# loop), pinned as the tree shows (the brief's "every other lane = deny" is
+# inaccurate for several lanes; re-pinned to the real file set after the
+# first draft missed the non-agent-* files — the ticket's stale-enumeration
+# pin-defect class, DECISIONS 2026-11-25: prove both directions, never pin a
+# tree snapshot from a truncated listing). The verdict map (measured per row,
+# both trees the same 36-file set):
+#   allow: the dev pair (agent-dev-local/-pr — the C05 subagent-source
+#     SPECIFIC grant row, position-pinned per file by grantcheck below) +
+#     debug (its PRE-EXISTING broad `edit * allow` row, no .rulesync row at
+#     all — a different surface, not C05's; pinned here so a change of that
+#     surface reddens with a named reason)
+#   ask:   agent-test + the dev-deploy pair (their shared `.rulesync/**: ask`
+#     row), code/code-pr (their broad `edit * ask` row), the standalone
+#     dev/dev-local/dev-pr (`edit * allow` at row 0, then `.rulesync/**: ask`
+#     at row 6 — last-match-wins lands on the ask)
+#   deny/None: the 13 other agent lanes (deny-all baseline), ask/planner/
+#     review (deny-all baseline), the 9 SDLC stage files (no edit row at all
+#     — the honest pin is the property, not a literal deny: no lane besides
+#     the dev pair carries a subagent-source SPECIFIC grant; debug's allow
+#     rides the broad row)
+# agent-card-reconcile (C06's, optional — A22's designed red) joins as deny
+# when it lands.
+# (4) negative controls: a fabricated SECOND row, a MOVED row (before the ask
+# row, where last-match-wins kills it — the verdict must fall to ask), and
+# the mirror-shape half — all must redden.
+# Green at HEAD (the grant is committed at f907d93c3).
+if want a24; then
+  python3 "$TMP/permdelta.py" dev "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" \
+    || fail "A24[cf-140 C05]: agent-dev-local source/mirror rule-list parity or the tests/** deny contract is broken (the grant row's mirror half is unproven)"
+  python3 "$TMP/permdelta.py" dev "$DEV_PR_SRC" "$DEV_PR_GEN" \
+    || fail "A24[cf-140 C05]: agent-dev-pr source/mirror rule-list parity or the tests/** deny contract is broken (the grant row's mirror half is unproven)"
+  grantcheck() {  # $1 = file; exit 0 = the single-row position pin holds
+    python3 - "$1" <<'PY'
+import re, sys, yaml
+path = sys.argv[1]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(path).read(), re.S)
+if not m:
+    print(f"{path}: no YAML frontmatter — the agent file must parse"); sys.exit(1)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode")
+rows = (outer.get("permissions") or []) if isinstance(outer, dict) and "permissions" in outer \
+    else (fm.get("permissions") or [])
+GRANT = {"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"}
+ASK = {"action": "edit", "resource": ".rulesync/**", "effect": "ask"}
+AGM = {"action": "edit", "resource": "AGENTS.md", "effect": "deny"}
+gi = [i for i, r in enumerate(rows) if r == GRANT]
+ai = [i for i, r in enumerate(rows) if r == ASK]
+mi = [i for i, r in enumerate(rows) if r == AGM]
+errs = []
+if len(gi) != 1:
+    errs.append(f"the grant row (edit .rulesync/subagents/** allow) appears {len(gi)} times, want exactly one")
+if len(ai) != 1:
+    errs.append(f"the .rulesync/** ask row (the position anchor) appears {len(ai)} times, want one")
+if len(mi) != 1:
+    errs.append(f"the AGENTS.md deny row (the position anchor) appears {len(mi)} times, want one")
+if not errs:
+    g, a, mm = gi[0], ai[0], mi[0]
+    if not (a < g < mm):
+        errs.append(f"the grant row (index {g}) is not strictly between the ask row ({a}) and the AGENTS.md deny row ({mm}) — before the ask row, last-match-wins kills the grant (ask wins); the position IS the grant")
+for e in errs:
+    print(f"{path}: {e}")
+sys.exit(1 if errs else 0)
+PY
+  }
+  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" "$DEV_PR_SRC" "$DEV_PR_GEN"; do
+    grantcheck "$f" || fail "A24[cf-140 C05]: the grant-row pin is not satisfied in $f (reason above)"
+  done
+  # (3): the lane-wide verdict sweep — the shipped matcher's edit-action twin
+  # (family.py policyedit). Roster: the 18 agent-* lane files + the 9 SDLC
+  # stage files that share the subagents directory (0-pipeline..7b-docs-dev —
+  # they carry NO edit rows, so the honest pin is the property, not a literal
+  # deny: no lane besides the dev pair may answer ALLOW). agent-card-reconcile
+  # (C06's, optional — A22's designed red) joins as deny when it lands.
+  ROSTER="0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev agent-board agent-board-coord agent-board-coord-local agent-board-coord-pr agent-board-dispatch agent-coord agent-coord-local agent-coord-pr agent-dev-deploy agent-dev-deploy-pr agent-dev-local agent-dev-pr agent-explore agent-fuser agent-plan agent-research agent-review agent-test ask code code-pr debug dev dev-local dev-pr planner review"  # 36 lane files: 18 agent-* pipeline lanes + 9 SDLC stage files + 9 standalone (ask, code, code-pr, debug, dev, dev-local, dev-pr, planner, review)
+  for tree in .rulesync/subagents .opencode/agents; do
+    for r in $ROSTER; do
+      [ -f "$tree/$r.md" ] || fail "A24[cf-140 C05]: $tree/$r.md is missing (roster drift — record the shape, do not blame dev)"
+    done
+    for g in $(ls "$tree"); do
+      b=${g%.md}
+      [ "$b" = "agent-card-reconcile" ] && continue
+      case " $ROSTER " in *" $b "*) ;; *) fail "A24[cf-140 C05]: $tree carries $b.md without a pinned verdict (pin its verdict — a new lane writing subagent sources is a grant-surface change)" ;; esac
+    done
+  done
+  for f in .rulesync/subagents/*.md .opencode/agents/*.md; do
+    b=$(basename "$f" .md)
+    case "$b" in
+      agent-dev-local|agent-dev-pr|debug) want="allow" ;;
+      agent-test|agent-dev-deploy|agent-dev-deploy-pr|code|code-pr|dev|dev-local|dev-pr) want="ask" ;;
+      *) want="not-allow" ;;  # the property, not a literal: the 13 other agent lanes + ask/planner/review deny by the deny-all baseline, the 9 SDLC stage files carry no edit row (None)
+    esac
+    got=$(python3 "$TMP/family.py" policyedit "$f" ".rulesync/subagents/agent-coord.md")
+    case "$want/$got" in
+      allow/allow|ask/ask) ;;
+      not-allow/*)
+        case "$got" in deny|None|"") ;; *) fail "A24[cf-140 C05]: $f edit verdict on .rulesync/subagents/** is '$got' — only the dev pair (C05 specific grant) + debug (pre-existing broad edit * allow) may answer allow; the seven ask lanes (test + dev-deploy pair via the shared .rulesync/** ask row, code/code-pr via the broad edit * ask row, the dev family via the .rulesync/** ask row after its broad allow) answer ask; every other lane must not answer allow" ;; esac ;;
+      *) fail "A24[cf-140 C05]: $f edit verdict on .rulesync/subagents/** is '$got', want '$want' (dev pair allow; test + dev-deploy pair ask; every other lane must not answer allow)" ;;
+    esac
+  done
+  # (4): negative controls — the shape-aware splice discipline of A19 (source:
+  # rows nested under opencode:; mirror: top level).
+  python3 - "$DEV_LOCAL_SRC" "$TMP/a24-second.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+assert m, "no frontmatter"
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode")
+key = "opencode" if isinstance(outer, dict) and "permissions" in outer else None
+target = outer if key else fm
+rows = list(target.get("permissions") or [])
+assert any(r.get("resource") == ".rulesync/subagents/**" for r in rows), "control fault: no grant row in the source (the live arm reddens first)"
+rows.append({"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"})
+target["permissions"] = rows
+if key:
+    fm["opencode"] = target
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  grantcheck "$TMP/a24-second.md" && fail "A24[cf-140 C05]: NEGATIVE CONTROL FAILED — a fabricated second grant row passed (the single-row pin is decoration)"
+  # Moved BEFORE the ask row: last-match-wins kills it — the position pin must
+  # fire AND the verdict must fall to ask (the moved row stops taking effect).
+  python3 - "$DEV_LOCAL_SRC" "$TMP/a24-moved.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+assert m, "no frontmatter"
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode")
+key = "opencode" if isinstance(outer, dict) and "permissions" in outer else None
+target = outer if key else fm
+rows = list(target.get("permissions") or [])
+gi = [i for i, r in enumerate(rows) if r == {"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"}]
+ai = [i for i, r in enumerate(rows) if r == {"action": "edit", "resource": ".rulesync/**", "effect": "ask"}]
+assert len(gi) == 1 and len(ai) == 1, "control fault: grant/ask row missing in the source (the live arm reddens first)"
+row = rows.pop(gi[0])
+rows.insert(ai[0], row)  # BEFORE the ask row — last-match-wins kills it
+target["permissions"] = rows
+if key:
+    fm["opencode"] = target
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  grantcheck "$TMP/a24-moved.md" && fail "A24[cf-140 C05]: NEGATIVE CONTROL FAILED — a grant row moved before the ask row passed (the position pin is decoration)"
+  mv=$(python3 "$TMP/family.py" policyedit "$TMP/a24-moved.md" ".rulesync/subagents/agent-coord.md")
+  [ "$mv" = "ask" ] || fail "A24[cf-140 C05]: NEGATIVE CONTROL FAILED — the moved row's verdict is '$mv', want 'ask' (last-match-wins must kill the moved row)"
+  # (4c): lane-sweep deviation — a fabricated grant row spliced into a
+  # NON-dev lane (agent-test) must flip its edit verdict to allow, and the
+  # sweep's not-allow case must catch exactly that verdict: the sweep is the
+  # guard that a wave-4 bulk edit dropping or misplacing the grant into the
+  # wrong lane reddens, not just the per-file single-row position pin.
+  python3 - "$TEST_SRC" "$TMP/a24-sweep.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+assert m, "no frontmatter"
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode")
+key = "opencode" if isinstance(outer, dict) and "permissions" in outer else None
+target = outer if key else fm
+rows = list(target.get("permissions") or [])
+rows.append({"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"})
+target["permissions"] = rows
+if key:
+    fm["opencode"] = target
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  sv=$(python3 "$TMP/family.py" policyedit "$TMP/a24-sweep.md" ".rulesync/subagents/agent-coord.md")
+  # The sweep's not-allow case PASSES only deny/None/"" and CATCHES allow:
+  # the splice must produce allow (the verdict only a grant row yields), and
+  # allow must fall OUT of the pass set — that is the sweep biting.
+  case "$sv" in
+    deny|None|"")
+      fail "A24 control: the fabricated grant row did not flip agent-test's edit verdict out of the not-allow set (got '$sv') — the splice cannot prove the sweep bites" ;;
+    allow)
+      # caught by the sweep's not-allow case — exactly what the guard is for.
+      ;;
+    *)
+      fail "A24 control fault: the splice produced an unexpected verdict '$sv' (want the grant row's 'allow' or a not-allow value)" ;;
+  esac
+  # Mirror shape (top-level rows): a duplicate splice there must read too —
+  # the A19 lesson: a shape-blind check is a moved blind spot.
+  python3 - "$DEV_LOCAL_GEN" "$TMP/a24-second-mirror.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+assert m, "no frontmatter"
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode")
+if isinstance(outer, dict) and "permissions" in outer:
+    print("fixture: this mirror nests its rows — the mirror-shape control has no target"); raise SystemExit(2)
+rows = list(fm.get("permissions") or [])
+assert any(r.get("resource") == ".rulesync/subagents/**" for r in rows), "control fault: no grant row in the mirror (the live arm reddens first)"
+rows.append({"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"})
+fm["permissions"] = rows
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  [ $? -eq 0 ] || fail "A24[cf-140 C05]: the mirror-shape fixture could not be built (the mirror's row shape drifted — report, do not blame dev)"
+  grantcheck "$TMP/a24-second-mirror.md" && fail "A24[cf-140 C05]: NEGATIVE CONTROL FAILED — a fabricated second grant row in the mirror's top-level row shape passed (the check is shape-blind)"
+  ok "A24[cf-140 C05]: the dev-lane subagent-source grant is pinned — exactly one 'edit .rulesync/subagents/** allow' row per dev source at the position last-match-wins makes load-bearing (after the .rulesync/** ask row, before the AGENTS.md deny), the same row in both mirrors (permdelta parity), the lane-wide verdict sweep through the shipped matcher over the full 36-file tree (dev pair allow via the C05 specific grant + debug allow via its pre-existing broad edit * allow; the seven ask lanes via their .rulesync/** ask or broad edit * ask rows; the 13 other agent lanes + ask/planner/review deny by baseline, the 9 SDLC stage files carry no edit row — no lane besides the dev pair carries a subagent-source specific grant), and the second-row / moved-row (verdict falls to ask) / lane-sweep-deviation / mirror-shape controls all redden"
 fi
 
 printf 'PASS: agent-perms contract checks (%d ok)\n' "$checks"
