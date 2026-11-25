@@ -53,14 +53,16 @@ opencode:
     - action: edit
       resource: .rulesync/skills/**
       effect: allow
-      # cf-140 C04 sweep (owner ruling 2026-11-25): wave-4 re-pins (C16's ~25 agent Compaction
+      # cf-140 C02 permission sweep (owner ruling 2026-11-25, DECISIONS "the owner widens the
+      # dev lane's grant"): wave-4 re-pins (C16's ~25 agent Compaction
       # paragraphs, C18's coord intake rewrite) and C05/C06/C10's agent-file rows are the chunk
       # payload, but `.rulesync/**: ask` above made them unwritable in an unattended lane — `ask`
       # is deny with no human at the prompt. Scoped to subagents sources only: rules/skills keep
       # their own rows, generated mirrors stay generation-owned (`.opencode/agents/**` denies
       # below), so a lane can change an agent definition but never hand-write its mirror.
       # RESIDUAL RISK, accepted by the owner: a dev lane can now edit any role's permission block,
-      # including the `tests/**` deny that has bounded these lanes all run. Compensating control is
+      # including the `tests/**` deny that has bounded these lanes throughout this run.
+      # Compensating control is
       # a standing chunk AC — every review diffs `.rulesync/subagents/**` and reports any
       # `action: edit|shell|subagent` row change against the ruling that authorized it; an
       # unexplained row change is CHANGES_REQUESTED. Rows here are ordered: last match wins.
