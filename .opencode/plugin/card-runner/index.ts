@@ -1,20 +1,75 @@
-// OpenCode V2 location plugin: the card-runner core — the inert first
-// landing of the plugin that replaces the lease locks + board-context
-// (cf-140 pivot: the agent-card-reconcile loop owns card mechanics, the
-// plugin owns the cross-process state the loop reads and the once-mark
-// that keeps the board block out of follow-up prompts).
+// OpenCode V2 location plugin: card-runner — the plugin that replaces the
+// lease locks + the retired board-block prefetch (cf-140 pivot: the
+// agent-card-reconcile loop owns card mechanics; the plugin owns the
+// cross-process state the loop reads and the once-mark that keeps the board
+// block out of follow-up prompts).
 //
-// C03 ships the scaffold every later leg builds on: the export shape, the
+// C03 shipped the scaffold every later leg builds on: the export shape, the
 // never-throw setup, the canonical-root resolution (the D10 port), the
-// filesystem once-mark module that replaces the storage-based guard
+// filesystem once-mark module that replaces the process-scoped store guard
 // (symptom (a)'s proven root cause — the mark lived in a process-scoped
 // store and the follow-up-serving process had no binding, so it never
 // advanced), the config reader (the D8 loader pattern), the re-homed
-// localIso leaf, and the audit leg. It registers NOTHING — no prompt hook,
-// no tools, no commands — because plugin files hot-reload into live
-// sessions on this host: a half-wired hook would fire immediately against
-// real board runs. The inert law lifts at C04, the same commit that
-// deletes board-context.
+// localIso leaf, and the audit leg. C04 lifts the inert law: it registers
+// exactly ONE prompt hook (the board-block leg, migrated from the retired
+// prefetch plugin, which is DELETED in this same commit — two live prompt
+// hooks would double-inject between commits) and the board-block reload
+// command, and wires the once-mark to the C03 filesystem module. The
+// claim-time card-details TOOL hook is RETIRED, not migrated: the claim
+// answer is the lock-identity channel and card dumps belong out of tool
+// answers (RV §4.1) — the interim law is the coord calling get_card_details
+// itself ONCE for the claimed card, and the CARD.yaml dump contract lands
+// in C05 (forward reference, never a gap).
+// Deletion order is durable law: the prompt hook and the board-block deletion are ONE commit, and in the working tree the deletion PRECEDES the registration — a zero-injector window degrades, a two-injector window corrupts (plugin files hot-reload into live sessions, so the reverse order would double-inject the board block into sessions running right now; no test can catch the violation after the fact).
+//
+// Why raw MCP JSON-RPC: plugins run in the OpenCode server process, outside
+// any agent session — the session's MCP tools exist for models, not for
+// plugins. The JSON-RPC-over-streamable-HTTP recipe lives in
+// skills/wekan-api/references/wekan-mcp-ops.md (OIDC is disabled on the
+// wekan-mcp deployments: no token here). dev-boards authenticates server-side
+// (login-mint, wekan-mcp skill), so this plugin handles no credentials and
+// hardcodes no ingress host — the URL is discovered at runtime from
+// ctx.mcp.list(), falling back to parsing .opencode/opencode.jsonc.
+//
+// Never-throw is a correctness requirement, not a style rule: a prompt hook
+// that throws or hangs blocks admission outright (OpenCode V2 docs: "If
+// preparation fails or is interrupted, OpenCode does not admit the prompt") —
+// the scheduled run would die at dispatch. Every arm degrades to an
+// unmodified prompt plus one stderr line, and the whole board fetch races a
+// FETCH_TIMEOUT_MS budget so a hanging leg cannot stall admission
+// indefinitely.
+//
+// Once-per-session, durable: the refresh command mints a fresh messageID per
+// attempt, so server-side id-dedup never protects the prompt hook — the
+// guard keys the sessionID. The mark is a file at the canonical root
+// (.pipeline/once/<sessionID>.json, the C03 module, NO TTL): two live
+// opencode server processes load this plugin independently and share the
+// filesystem, so a follow-up riding the OTHER process sees the mark and
+// stays suppressed — the exact failure class the process-scoped mark had
+// (RV §2(a)). A failed or hanging attempt still consumes the mark (write
+// BEFORE fetch): re-firing the fetch on every later prompt of a degraded run
+// would pay the admission budget repeatedly for a block the run can resolve
+// itself (absence is normal per the boards consumer rule). The canonical-
+// header scan is the second belt: a prompt already carrying a pasted block
+// (the collector-command paste path) or the refresh command's own reply is
+// marked without injecting. A missing once surface degrades with one line
+// and does not inject — the mark is the ONLY suppression state; there is no
+// in-memory fallback (a process-local guess is exactly the symptom-(a)
+// class).
+//
+// The block format has one normative home — the "Board context block schema"
+// section of skills/wekan-mcp/SKILL.md. formatBlock below mirrors its bytes;
+// tests/wekan-mcp/skill-surface.sh t3 keeps the schema owned by that markdown
+// file alone (code mirrors are not doc copies).
+//
+// Shipping state: the board-block leg ships here at cf-140 C04 — the retired
+// prefetch plugin (merged on main as cf-75 C04, 7bbca8195, behind the AC6
+// degraded outcome; enabled by the 2026-10-29 OQ7 ruling that re-statused
+// the live-fire legs as agent-owned) is DELETED in the same commit. The
+// live-fire proof citations beside DEFAULT_ENABLED are that run's evidence;
+// scripts/board-preload-probe.sh re-points its legs at this plugin post-
+// merge so the legs re-run against it. "No half-proven hook ships on"
+// still holds — only the surface the citation names moved.
 //
 // The four laws, recorded at the top by the plan:
 //
@@ -34,10 +89,7 @@
 // 3. LEAF-IMPORT law — nothing imports this file except the exported leaf
 //    functions below; discovery loads the files it scans, so importing a
 //    leaf function registers nothing a second time (the dual-registration
-//    law). This file itself imports no non-leaf machinery from a sibling:
-//    resolveRoot is a PORT of the lease-era plugin's D10 chain, not an
-//    import, because that plugin's copy dies with the plugin at C15 and
-//    cross-importing it would keep a dead plugin load-bearing.
+//    law). This file itself imports no non-leaf machinery from a sibling.
 //
 // 4. NODE ERASABLE-SYNTAX contract (R1 F4) — this file type-strips on Node
 //    v26 with zero type-checking: erasable syntax only (no enum, no
@@ -46,7 +98,7 @@
 //    The pinned tsc gate (cf-140 C20) is the only type check.
 //
 // House shape: the plain `{ id, async setup(ctx) }` default-export object
-// the three existing plugins ship (NOT the docs' Plugin.define wrapper, no
+// the existing plugins ship (NOT the docs' Plugin.define wrapper, no
 // runtime @opencode/plugin dependency). D31 degrade-never-throw: the whole
 // setup body sits in a try/catch — a sync throw in setup wedged an
 // ephemeral location load in the lease-era C01 probe, and a plugin load
@@ -54,13 +106,14 @@
 // deps env so the suites run offline against tmp dirs. Hand-written;
 // rulesync must never generate or delete this file.
 //
-// Chunk map (cf-140): C03 (this state) ships the inert core above; C04
-// absorbs board-context + the prompt-hook leg (and deletes board-context);
-// C08 the question flow; C12 card-change detection + bounded forwarding;
-// C13 the forge linkage; C14 the run registry + zombie firewall + the
-// registration-verb tools; C15 the compaction re-home (the lease-era
-// plugin dies). The seam export surface stays additive — later chunks
-// extend this file, never reshape what the core suite pins.
+// Chunk map (cf-140): C03 shipped the inert core above; C04 lifts the inert
+// law — the board-block prompt-hook leg (migrated from the retired prefetch
+// plugin, deleted in the same commit) + the board-block reload command; C08
+// the question flow; C12 card-change detection + bounded forwarding; C13 the
+// forge linkage; C14 the run registry + zombie firewall + the registration-
+// verb tools; C15 the compaction re-home (the lease-era plugin dies). The
+// seam export surface stays additive — later chunks extend this file, never
+// reshape what the core suite pins.
 
 import { randomUUID } from "node:crypto";
 import fsp from "node:fs/promises";
@@ -103,17 +156,16 @@ export interface CardRunnerConfig {
 }
 
 // The one formatter behind every displayed ISO stamp this pipeline writes —
-// the audit rows below, and (through the leaf import + re-export) the
-// lease-era plugin's lock, timeouts and reap-meta sites plus board-
-// context's collection stamp while that plugin lives. Stamp shape is a
-// contract, so exactly one implementation moves when the rule does (cf-96
-// OQ4): cf-140 C03 re-homed it here, the lease-era plugin imports the
-// leaf and re-exports it for its importers until C15 deletes it, board-
-// context re-points its import, and C15's deletion leaves this file the
-// permanent home. The cross-plugin import is deliberate: discovery loads
-// the files it scans (opencode.ai/docs/plugins, "From local files"), so
-// importing a leaf function registers nothing a second time — the
-// leaf-import law above.
+// the audit rows below, the board-block collection stamp below, and (through
+// the leaf import + re-export) the lease-era plugin's lock, timeouts and
+// reap-meta sites while it lives until C15 deletes it; C15's deletion
+// leaves this file the permanent home. Stamp shape is a contract, so
+// exactly one implementation moves when the rule does (cf-96 OQ4): cf-140
+// C03 re-homed it here, and the lease-era plugin imports the leaf and
+// re-exports it for its importers. The cross-plugin import is deliberate:
+// discovery loads the files it scans (opencode.ai/docs/plugins, "From local
+// files"), so importing a leaf function registers nothing a second time —
+// the leaf-import law above.
 export function localIso(ms?: number): string {
   // Workspace-local ISO-8601 with an explicit offset while `$TZ` names a zone
   // this runtime resolves; the UTC `Z` spelling of the SAME instant otherwise.
@@ -183,8 +235,8 @@ export async function resolveRoot(deps: any, startDir: string): Promise<string> 
 // re-injection leg dies with this, and a mark of any age still suppresses;
 // stale marks die by sweep, not by age (the §2.2 timeouts-hoard lesson:
 // bound the store's life when the session is terminal, not on a clock).
-// Tolerant decode (the claimOnce proven shape — the lease-era board-
-// context's typeof === "number" test is the failed one): a storage or
+// Tolerant decode (the claimOnce proven shape — the lease-era board-block
+// plugin's typeof === "number" test is the failed one): a storage or
 // round-trip that stringifies the value must still read back, so a
 // number-text at decodes to the number.
 
@@ -229,12 +281,13 @@ export async function writeOnceMark(env: any, sessionID: string, at?: number): P
 export async function readOnceMark(env: any, sessionID: string): Promise<number | null> {
   // Tolerant decode (law 2's read side): a number at OR a stringified
   // number both read back as the number — the claimOnce proven shape, the
-  // one the lease-era board-context's typeof === "number" test got wrong
-  // (a stringified round-trip read as undefined, the mark never advanced
-  // on the storage-less process, symptom (a)). Missing file, malformed
-  // JSON, or a wrong-shape record all answer null — never a throw: a
-  // broken mark file is "no mark" here, and the once semantics re-inject
-  // at most one block, which the canonical-header scan still dedupes.
+  // one the lease-era board-block plugin's typeof === "number" test got
+  // wrong (a stringified round-trip read as undefined, the mark never
+  // advanced on the storage-less process, symptom (a)). Missing file,
+  // malformed JSON, or a wrong-shape record all answer null — never a
+  // throw: a broken mark file is "no mark" here, and the once semantics
+  // re-inject at most one block, which the canonical-header scan still
+  // dedupes.
   const fsx = storeFs(env);
   try {
     const raw = await fsx.readFile(join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, ONCE_DIR, `${sessionID}.json`), "utf8");
@@ -374,6 +427,507 @@ export async function appendAudit(env: any, obj: any): Promise<void> {
   }
 }
 
+// --- The C04 board-block leg (migrated; the retired prefetch plugin's
+// prompt-hook surface re-targeted at the C03 filesystem once-mark) -------
+
+const MCP_SERVER_KEY = "dev-boards";
+const BOARD_TITLE = "AI-Dev";
+const SWIMLANE_TITLE = "In Process";
+// The schema's canonical header prefix — the idempotence scan and the
+// fetched-block sanity check share it.
+const CANONICAL_HEADER = "Board context (collected";
+// The admission-latency budget: a hanging leg must never hold the first
+// prompt's admission open-endedly (RESEARCH.md Implication 2).
+export const FETCH_TIMEOUT_MS = 8_000;
+// The retired prefetch plugin's 12 s card-details budget died with its leg;
+// this 8 s constant is the ONLY admission bound, kept verbatim as a ruling.
+// live-fire 2026-10-29T21:17Z-22:03Z (worktree probes, C03 T4):
+// LF1 p ses_bpplf1202610292117081098922 — the block read back in the
+//   first prompt, zero structural dev-boards reads;
+// LF2 p ses_bpplf2202610292117161098922 — the plain-text loop door
+//   fires the hook too, OQ-a closed live (no /pipeline-tick swap owed);
+// LF4 p x3 + 1 fail recorded — ses_e76799437ffeu7jSBjRwXU2z6Q,
+//   ses_e765394b2ffe7ao3oKjw0MXfQK and ses_e765029a3ffeiZBUjzM3XSD4sG
+//   wrote the marker live with the probeSentinel sibling intact;
+//   ses_e767600b8ffe0dz1BfG8kA1fAu wrapped its api call in `cd … &&`,
+//   the whole-string shell allow denied it, the run ended unmarked
+//   (alert stands — the safe direction) and the leg prompt since pins
+//   the bare command shape;
+// LF5 p — the 220244Z record: succeeded + manual shape + well-formed
+//   marker ⇒ the conjunction keeps alerting, and the user confirmed the
+//   finished-push receipt ~22:03Z (one per run, not a double-fire);
+// LF6 degraded per the approved OQ-N2 ceiling — kind:"scheduled" is
+//   OpenChamber-stamped and the shared server runs main-checkout
+//   plugins until merge, so C02's both-direction unit matrix is the
+//   pin and the first post-merge hourly fire the optional belt;
+// LF7 p — no FETCH_TIMEOUT_MS (8000 ms) breach or degrade line in the
+//   211708Z instance logs.
+// Evidence: /tmp/opencode/board-preload-probe/ run dirs 211702Z,
+// 211708Z, 211730Z, 212124Z, 215900Z, 220244Z (context/record/log
+// readbacks) + the chunk Review-notes ledger. OQ-e caveat: OIDC
+// re-enablement breaks this credential-free MCP leg for plugin and
+// session alike — the restamp duty rides this note.
+export const DEFAULT_ENABLED = true;
+
+// The C04 roster: exact agent names, whole values (no prefixes, no globs).
+// C06 widens it with agent-card-reconcile — this chunk pins the C04
+// shape.
+export const BOARD_COORD_AGENTS = [
+  "agent-board-coord",
+  "agent-board-coord-local",
+  "agent-board-coord-pr",
+  // cf-126 C01: the shared dispatcher reads the board on every tick and its
+  // first prompt is the first tick, so the structural block helps it too.
+  // The claim-time card-details leg used to key on the claim tool, never on
+  // names — it is retired with the plugin; the dispatcher rides the roster
+  // only.
+  "agent-board-dispatch",
+];
+
+export function isBoardCoordAgent(agent: unknown): boolean {
+  // EXACT-name match: a prefix match would admit the -extended class and a
+  // C06 widener would be unreachable.
+  return BOARD_COORD_AGENTS.includes(agent as string);
+}
+
+// Mirrors the schema fence byte-for-byte: the body under the header line is
+// one strict YAML document (the header itself is not part of the document),
+// card_number is quoted in both derive states so the parsed type stays a
+// string across the key-absent degrade, and the footer is `#` comment lines —
+// the schema (wekan-mcp skill) declares all three part of the block. Pure —
+// the collection stamp comes from the input, never a clock read, so tests and
+// callers own the timestamp.
+export function formatBlock(fields: any): string {
+  const boardKey = fields.boardKey ? String(fields.boardKey) : "";
+  const pair = (entry: any) => `  ${JSON.stringify(entry.name)}: ${entry.id}`;
+  const cardNumber = (card: any) =>
+    JSON.stringify(boardKey ? `${boardKey}-${card.cardNumber}` : String(card.cardNumber));
+  const cardsBlock = (cards: any[]) =>
+    cards.length === 0
+      ? "    cards: []"
+      : [
+          "    cards:",
+          ...cards.map(
+            (card: any) =>
+              `      - card_number: ${cardNumber(card)}\n` +
+              `        card_id: ${card.cardId}\n` +
+              `        labels: [${(Array.isArray(card.labels) ? card.labels : [])
+                .map((name: any) => JSON.stringify(name))
+                .join(", ")}]`,
+          ),
+        ].join("\n");
+  return [
+    `Board context (collected ${fields.collectedAt}, ${fields.serverId})`,
+    `board_id: ${fields.boardId}`,
+    `swimlane_id: ${fields.swimlaneId}`,
+    "lists:",
+    ...(fields.lists ?? []).map(
+      (list: any) =>
+        `  - title: ${JSON.stringify(list.name)}\n` +
+        `    id: ${list.id}\n` +
+        cardsBlock(Array.isArray(list.cards) ? list.cards : []),
+    ),
+    "custom_fields:",
+    ...(fields.customFields ?? []).map(pair),
+    "labels:",
+    ...(fields.labels ?? []).map(pair),
+    ...(boardKey
+      ? []
+      : [
+          "# card_number values are bare: the get_board projection carried no board key at collection time.",
+        ]),
+    "# Cards are a collection-time snapshot — the walk's get_card confirmation",
+    "# and claim-before-move absorb drift. Checklist ids are not included — they",
+    "# are live per-card data, resolved at use time. On any id-shaped call",
+    "# error, re-resolve this block against the live board before retrying.",
+  ].join("\n");
+}
+
+// WeKan MCP payloads arrive as an array or wrapped under an envelope key
+// ({boards: [...]}, {result: [...]}) — the two result shapes are pinned in
+// wekan-mcp-ops.md, the envelope key name is not, so unwrap the first array.
+function asArray(value: any): any[] {
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === "object") {
+    const found = Object.values(value).find((entry) => Array.isArray(entry));
+    if (Array.isArray(found)) return found;
+  }
+  return [];
+}
+
+// The collector's resolution sequence (wekan-mcp skill): board by title ->
+// get_board (labels + the board key, the card_number prefix source) ->
+// swimlane by title -> lists filtered by swimlane id (titles repeat across
+// swimlanes; list_lists items carry swimlane_id) -> custom fields keyed on
+// `name` -> preload_board, asked lean ({ board_id, with_checklists: false }
+// — the arg contract's home is the wekan-mcp skill, cited not restated) with
+// exactly ONE build-tolerant board_id-only retry: a deployed pre-bump build
+// answers the unknown lean arg with a deterministic validation error
+// (measured, cf-123 R2 D14), and the block's fence never renders checklist
+// state, so the lean ask only bounds the payload. The In Process scope is
+// applied client-side: a server-side title filter would answer an empty
+// grouping on a renamed swimlane, and every list rendering cards: [] reads as
+// an empty board — the throw here degrades to no block instead. A successful
+// preload whose swimlane grouping is absent renders every list empty cards +
+// one stderr line, never a throw. Unknown titles throw — the caller's failure
+// policy turns that into an untouched prompt.
+export async function resolveBoardContext(deps: any, opts: any): Promise<string> {
+  const { callTool, log } = deps;
+  const { boardTitle, swimlaneTitle, serverId, collectedAt } = opts;
+
+  const boards = asArray(await callTool("list_boards", {}));
+  const board = boards.find((b: any) => b?.title === boardTitle);
+  if (!board) throw new Error(`board not found: ${boardTitle}`);
+
+  const boardInfo = await callTool("get_board", { board_id: board.id });
+  const swimlanes = asArray(await callTool("list_swimlanes", { board_id: board.id }));
+  const swimlane = swimlanes.find((s: any) => s?.title === swimlaneTitle);
+  if (!swimlane) throw new Error(`swimlane not found: ${swimlaneTitle}`);
+
+  const lists = asArray(await callTool("list_lists", { board_id: board.id }));
+  const laneLists = lists.filter((l: any) => l?.swimlane_id === swimlane.id);
+  const customFields = asArray(await callTool("list_custom_fields", { board_id: board.id }));
+  let preload: any;
+  try {
+    preload = await callTool("preload_board", { board_id: board.id, with_checklists: false });
+  } catch {
+    // Exactly ONE build-tolerant retry of an idempotent read; the second
+    // failure propagates — a failed preload rejects the whole resolve (the
+    // outer never-throw budget turns that into an untouched prompt), never
+    // a half-shaped block.
+    preload = await callTool("preload_board", { board_id: board.id });
+  }
+
+  const laneGrouping = asArray(preload?.swimlanes).find((s: any) => s?.id === swimlane.id);
+  if (!laneGrouping) {
+    (typeof log === "function" ? log : console.error)(
+      "board context: the preload carried no swimlane grouping for the target lane — every list renders empty cards",
+    );
+  }
+  const labelNames =
+    preload?.label_names && typeof preload.label_names === "object" ? preload.label_names : {};
+  const cardsFor = (listId: any) => {
+    const entry = asArray(laneGrouping?.lists).find((l: any) => l?.id === listId);
+    if (!entry) return [];
+    return asArray(entry.cards)
+      .filter((card: any) => card?.archived !== true)
+      .sort(
+        (a: any, b: any) =>
+          (typeof a?.sort === "number" ? a.sort : 0) - (typeof b?.sort === "number" ? b.sort : 0),
+      )
+      .map((card: any) => ({
+        cardNumber: card?.card_number,
+        cardId: card?.id,
+        labels: asArray(card?.label_ids).map((id: any) => labelNames[id] ?? id),
+      }));
+  };
+
+  return formatBlock({
+    collectedAt,
+    serverId,
+    boardId: board.id,
+    swimlaneId: swimlane.id,
+    boardKey: boardInfo?.key,
+    lists: laneLists.map((l: any) => ({ name: l.title, id: l.id, cards: cardsFor(l.id) })),
+    customFields: customFields.map((f: any) => ({ name: f.name, id: f.id })),
+    labels: asArray(boardInfo?.labels).map((l: any) => ({ name: l.name, id: l.id })),
+  });
+}
+
+// Streamable-HTTP answers as SSE frames or plain JSON; "data:" frames win when
+// present. Anything unparseable is null — never a throw on the failure path.
+export function parseSseData(text: string): any | null {
+  try {
+    if (text.includes("data:")) {
+      const data = text
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .pop()
+        ?.slice(5)
+        .trim();
+      return data ? JSON.parse(data) : null;
+    }
+    return text.trim() ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
+}
+
+// wekan-mcp-ops.md: tool results arrive in result.structuredContent.result or
+// as a JSON string in result.content[].text needing a second parse — prefer
+// structured, fall through to the text parts.
+export function unwrapToolResult(rpcBody: any): any {
+  if (rpcBody?.error) throw new Error(`MCP error ${rpcBody.error.code}: ${rpcBody.error.message}`);
+  const result = rpcBody?.result;
+  if (!result) throw new Error("MCP response carried no result");
+  // A tool-level error result is not a payload: the pre-bump unknown-arg
+  // rejection (measured, cf-123 R2 D14) arrives as an isError text part, and
+  // parsing that text as data is how a failed preload would reach the caller
+  // wearing the every-list cards: [] shape the resolve law above forbids. An
+  // isError answer throws, like the protocol-error arm does.
+  if (result.isError === true) {
+    const firstText = asArray(result.content).find(
+      (part: any) => part?.type === "text" && typeof part.text === "string",
+    );
+    throw new Error(`tool call reported isError: ${firstText?.text ?? "no text part"}`);
+  }
+  const structured = result.structuredContent;
+  if (structured && typeof structured === "object") {
+    return structured.result !== undefined ? structured.result : structured;
+  }
+  for (const part of asArray(result.content)) {
+    if (part?.type === "text" && typeof part.text === "string") {
+      try {
+        return JSON.parse(part.text);
+      } catch {
+        return part.text;
+      }
+    }
+  }
+  return result;
+}
+
+// Named-server match, no credentials: the live catalog first, then the project
+// config text (question-notify's parsing precedent — locate the quoted server
+// key, take the first url after it). null means "no URL discovered", which the
+// handler degrades; there is no invented default.
+export async function resolveMcpUrl(deps: any): Promise<string | null> {
+  try {
+    const list = await deps.mcpList?.();
+    const entries = Array.isArray(list) ? list : asArray(list?.servers);
+    for (const entry of entries) {
+      const [name, cfg] = Array.isArray(entry) ? entry : [entry?.name, entry];
+      if (name === MCP_SERVER_KEY && typeof cfg?.url === "string") return cfg.url;
+    }
+  } catch {
+    // catalog unavailable — fall through to the config arm
+  }
+  try {
+    const raw = await deps.readConfig();
+    if (typeof raw !== "string") return null;
+    const idx = raw.indexOf(`"${MCP_SERVER_KEY}"`);
+    if (idx < 0) return null;
+    const match = raw.slice(idx).match(/"url"\s*:\s*"([^"]+)"/);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+// The claim-time card-details leg is RETIRED here, not migrated: the claim
+// answer is the lock-identity channel (pipeline-locks D28) and card dumps
+// belong out of tool answers (RV §4.1), so the tool-hook on the claim tool,
+// its 12 s budget, its field-shape tolerance and its block formatter all die
+// with the retired plugin. Interim law (until C05 lands the CARD.yaml dump
+// contract): the coord calls get_card_details itself ONCE for the claimed
+// card — today's degrade shape, which is already the live behavior.
+
+// Multi-line and padded values would break the line-per-field format the doc
+// home and the parity pin read, so every value lands on one line.
+function oneLine(value: any): string {
+  if (value === null || value === undefined) return "";
+  return String(value).replace(/\s+/g, " ").trim();
+}
+
+// The prompt hook's deps ride injected seams (suite shape): getAgent resolves
+// the agent name for a session, resolve runs the six-leg fetch for a server
+// id, log is the degrade line, fetchTimeoutMs overrides the admission budget
+// (tests), once is the C03 filesystem mark adapter { write, read } — NO
+// in-memory fallback: a missing once degrades with one line and does not
+// inject, the mark is the ONLY suppression state.
+export function createPromptHandler(deps: any, opts: any = {}) {
+  const enabled = opts?.enabled ?? DEFAULT_ENABLED;
+  const safeLog = (message: string): void => {
+    try {
+      deps.log(message);
+    } catch {
+      // a broken logger cannot break the degrade law — the throw cannot
+      // escape the hook
+    }
+  };
+
+  return async (event: any): Promise<void> => {
+    if (!enabled) return;
+    try {
+      const sessionID: string | undefined = event?.sessionID;
+      const text = event?.prompt?.text;
+      if (!sessionID || typeof text !== "string") return;
+
+      // The agent filter is checked BEFORE any board work: a non-board-coord
+      // prompt costs nothing (no resolve, no mark, no log). Dual read,
+      // question-notify's tolerant shape: the prompt event carries no agent
+      // field on the checked types, but a present string is free.
+      const agent =
+        typeof event?.agent === "string" ? event.agent : await deps.getAgent(sessionID);
+      if (!isBoardCoordAgent(agent)) return;
+
+      const once = deps.once;
+      if (!once || typeof once.write !== "function" || typeof once.read !== "function") {
+        // No in-memory fallback: a process-local guess is exactly the
+        // symptom-(a) class (the mark the other process never saw). One
+        // line, no injection — the mark is the ONLY suppression state.
+        safeLog("once-mark surface absent — not injecting (the mark is the only suppression state)");
+        return;
+      }
+
+      // The canonical-header scan is the second belt: a prompt already
+      // carrying a pasted block (the collector-command paste path) or the
+      // refresh command's own reply is marked WITHOUT injecting — brief-
+      // carried spawns never double-inject.
+      if (text.includes(CANONICAL_HEADER)) {
+        await once.write(sessionID);
+        return;
+      }
+      const seen = await once.read(sessionID);
+      if (seen != null) return; // no-TTL mark: a mark of any age suppresses
+
+      // Write BEFORE fetch: a failed or hanging attempt still consumes the
+      // mark — re-firing the fetch on every later prompt of a degraded run
+      // would pay the admission budget repeatedly for a block the run can
+      // resolve itself (absence is designed-normal).
+      await once.write(sessionID);
+      const block = await withinBudget(
+        Promise.resolve(deps.resolve(MCP_SERVER_KEY)),
+        deps.fetchTimeoutMs ?? FETCH_TIMEOUT_MS,
+        "prompt board context",
+      );
+      if (typeof block !== "string" || !block.startsWith(CANONICAL_HEADER)) {
+        safeLog("board context unresolved — prompt left untouched");
+        return;
+      }
+      // Append-only: rewriting the text would stale the attachment and
+      // mention offsets the expanded command text may carry.
+      event.prompt.text = `${text}\n\n${block}`;
+    } catch (err: any) {
+      safeLog(`prompt hook degraded: ${err?.message ?? err}`);
+    }
+  };
+}
+
+// The race never rejects with an unhandled rejection: the work promise is
+// wrapped into a settled-marker so a late board-fetch failure cannot crash the
+// server process after the budget already fired. `leg` names the caller's own
+// leg in the breach text: each leg has its own budget constant and its own
+// consumer, so a shared label would blame the wrong one in the log line.
+async function withinBudget<T>(work: Promise<T>, ms: number, leg = "board fetch"): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const settled = work.then(
+    (value) => ({ state: "done" as const, value }),
+    (error) => ({ state: "failed" as const, error }),
+  );
+  try {
+    const outcome: any = await Promise.race([
+      settled,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ state: "timeout" as const }), ms);
+      }),
+    ]);
+    if (outcome.state === "done") return outcome.value;
+    if (outcome.state === "failed") throw outcome.error;
+    throw new Error(`${leg} exceeded its ${ms} ms budget`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// One MCP-over-HTTP session per resolve: initialize -> notifications/
+// initialized -> tools/call (wekan-mcp-ops.md recipe). Transport failures
+// throw into the handler's degrade arm.
+function makeCallTool(url: string): (name: string, args: any) => Promise<any> {
+  let sessionId: string | null = null;
+  let seq = 0;
+
+  const post = async (method: string, params: any) => {
+    const isNotification = method.startsWith("notifications/");
+    const payload: any = { jsonrpc: "2.0", method, params };
+    if (!isNotification) payload.id = ++seq;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    };
+    if (sessionId) headers["Mcp-Session-Id"] = sessionId;
+    const res = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    sessionId = res.headers.get("mcp-session-id") ?? sessionId;
+    if (isNotification) return null;
+    const body = parseSseData(await res.text());
+    if (body === null) throw new Error(`unparseable ${method} response`);
+    return body;
+  };
+
+  return async (name, args) => {
+    if (!sessionId) {
+      await post("initialize", {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "opencode-card-runner", version: "1.0.0" },
+      });
+      await post("notifications/initialized", {});
+    }
+    const body = await post("tools/call", { name, arguments: args });
+    return unwrapToolResult(body);
+  };
+}
+
+// The board-block reload command: a manual refresh of the once-per-session
+// block. The executor itself NEVER marks — a failed fetch must leave the
+// session's first-prompt attempt intact, and a successful reply is marked by
+// the hook's header scan when the host dispatches it.
+const RELOAD_CMD_NAME = "reload-board-context";
+
+function buildReloadCommand(ctx: any, resolveBlock: (serverId: string) => Promise<string>, log: (line: string) => void) {
+  const say = async (envelope: any, text: string): Promise<void> => {
+    try {
+      // The post rides the invocation envelope (the live host's
+      // SessionPromptInput carries the text at the top level); the same
+      // object second keeps two-arg seams honest — a bare string envelope
+      // must not spread into numeric junk keys on the prompt call.
+      const base = envelope?.prompt && typeof envelope.prompt === "object" ? envelope.prompt : {};
+      const payload = {
+        ...base,
+        sessionID: envelope?.sessionID,
+        text,
+        delivery: envelope?.delivery,
+      };
+      await ctx?.session?.prompt?.(payload, payload);
+    } catch (err: any) {
+      log(`refresh reply could not be posted: ${err?.message ?? err}`);
+    }
+  };
+  return {
+    name: RELOAD_CMD_NAME,
+    description:
+      "Fetch a fresh AI-Dev board context block and post it into this session as a reply — the manual refresh of the once-per-session board block. Takes no arguments.",
+    execute: async (input: any, _arg: any): Promise<string> => {
+      let reply: string;
+      let summary: string;
+      try {
+        const block = await withinBudget(
+          Promise.resolve(resolveBlock(MCP_SERVER_KEY)),
+          FETCH_TIMEOUT_MS,
+          "reload board context",
+        );
+        if (typeof block !== "string" || !block.startsWith(CANONICAL_HEADER)) {
+          reply = "board context refresh failed: the fetch returned no board context block";
+          summary = reply;
+        } else {
+          reply = block;
+          summary = "board context refreshed";
+        }
+      } catch (err: any) {
+        reply = `board context refresh failed: ${oneLine(err?.message ?? err)}`;
+        summary = reply;
+      }
+      await say(input, reply);
+      return summary;
+    },
+  };
+}
+
 export const plugin = {
   id: "local.card-runner",
   async setup(ctx: any): Promise<void> {
@@ -390,16 +944,6 @@ export const plugin = {
       }
     };
     try {
-      // C03 is inert: it resolves the root, reads the config (D8: the only
-      // options channel — .pipeline/config.json read at setup through the
-      // seam, no module-scope fs read; C03 reserves the keys, the later
-      // chunks consume them), and appends the setup audit row. It
-      // registers NO hooks, NO tools, NO commands — the inert-plugin law:
-      // a half-wired hook fires on hot reload into live sessions, and the
-      // prompt hook is C04's, the same commit board-context dies.
-      // The once-mark sweep leg waits for a state source: classifying
-      // terminal/archived needs the run registry (C14), and a sweep
-      // without one would be a blind no-op, so C03 does not call it.
       const hasLocation = ctx?.location != null;
       const startDir =
         typeof ctx?.location?.directory === "string" && ctx.location.directory !== ""
@@ -429,6 +973,62 @@ export const plugin = {
       };
       await readConfig(env);
       await appendAudit(env, { ev: "setup", root });
+
+      // C04: the inert law lifts. EXACTLY ONE prompt hook (the board-block
+      // leg) + the reload command. The claim-time tool-hook leg is retired —
+      // no tool hook is registered (interim law: the coord calls
+      // get_card_details itself once; C05 lands the CARD.yaml dump
+      // contract).
+      const discoverUrl = async (): Promise<string> => {
+        const url = await resolveMcpUrl({
+          mcpList: async () => ctx.mcp?.list?.(),
+          readConfig: async (): Promise<string | null> => {
+            try {
+              return await fsp.readFile(join(root, ".opencode", "opencode.jsonc"), "utf8");
+            } catch {
+              return null;
+            }
+          },
+        });
+        if (!url) throw new Error(`no URL discovered for ${MCP_SERVER_KEY}`);
+        return url;
+      };
+      // One resolve seam for both consumers: the prompt hook's first fetch
+      // and the refresh command's on-demand fetch run the same six legs.
+      const resolveBlock = async (serverId: string): Promise<string> =>
+        resolveBoardContext(
+          { callTool: makeCallTool(await discoverUrl()) },
+          {
+            boardTitle: BOARD_TITLE,
+            swimlaneTitle: SWIMLANE_TITLE,
+            serverId,
+            collectedAt: localIso(),
+          },
+        );
+      const handler = createPromptHandler({
+        getAgent: async (sessionID: string) => (await ctx.session.get({ sessionID }))?.agent,
+        resolve: resolveBlock,
+        log,
+        once: {
+          write: (sessionID: string) => writeOnceMark(env, sessionID),
+          read: (sessionID: string) => readOnceMark(env, sessionID),
+        },
+      });
+      await ctx.session.hook("prompt", handler);
+
+      // The command surface is tolerant of both host shapes: a direct
+      // register (name, spec) first, then the docs' transform(editor) — a
+      // host with neither degrades with one line, the hook stands alone.
+      const command = buildReloadCommand(ctx, resolveBlock, log);
+      if (typeof ctx?.command?.register === "function") {
+        await ctx.command.register(RELOAD_CMD_NAME, command);
+      } else if (typeof ctx?.command?.transform === "function") {
+        await ctx.command.transform((editor: any) => {
+          editor.add(command);
+        });
+      } else {
+        log("setup degraded: ctx.command absent — the reload command is not registered");
+      }
     } catch (err: any) {
       log(`setup degraded: ${String(err?.message ?? err)}`);
     }
@@ -437,4 +1037,22 @@ export const plugin = {
 
 // The named seams also live on the default export object (the SEAM
 // CONTRACT: named exports, also reachable off the default export).
-export default Object.assign(plugin, { resolveRoot, writeOnceMark, readOnceMark, sweepOnceMarks, readConfig, localIso, appendAudit });
+export default Object.assign(plugin, {
+  resolveRoot,
+  writeOnceMark,
+  readOnceMark,
+  sweepOnceMarks,
+  readConfig,
+  localIso,
+  appendAudit,
+  BOARD_COORD_AGENTS,
+  isBoardCoordAgent,
+  formatBlock,
+  resolveBoardContext,
+  parseSseData,
+  unwrapToolResult,
+  resolveMcpUrl,
+  createPromptHandler,
+  FETCH_TIMEOUT_MS,
+  DEFAULT_ENABLED,
+});

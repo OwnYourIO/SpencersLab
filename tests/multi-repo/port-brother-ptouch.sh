@@ -278,7 +278,7 @@ PY
   done
   [ -d "$PT/.agents/plans/templates" ] || fail "t5: plan templates missing"
   [ -d "$PT/.opencode/plugin/aislop-gate" ] && fail 't5: aislop-gate ported — DECISIONS exclude it here too' || true
-  for p in card-runner question-notify board-context; do
+  for p in card-runner question-notify; do
     [ -f "$PT/.opencode/plugin/$p/index.ts" ] || fail "t5: plugin $p missing"
   done
   ok "t5: scripts, templates and the three (not four) plugins landed"

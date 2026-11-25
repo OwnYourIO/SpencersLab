@@ -84,6 +84,98 @@
 //     the invocation envelope (text on the arg); a failed fetch posts one
 //     line, the executor NEVER marks (the hook's header scan marks a
 //     successful reply), and it never throws.
+//
+// ── 85-arm succession ledger (C04 AC1: visible here + in the review notes) ──
+// Retired with their legs: tests/opencode/board-context.test.ts (53 arms) +
+// tests/opencode/card-details.test.ts (32 arms). Every arm is accounted for by
+// name: MIGRATED (the value rides a named arm in this file — b1–b11 pre-
+// written, M1–M9 added as the migrated remainder) or MECHANISM-RETIRED (the
+// mechanism dies with the leg; the ruling is stated). Tally: 85 = 53
+// MIGRATED + 32 MECHANISM-RETIRED. The registered count drops by exactly 85;
+// the M-arm additions are the succession growth.
+//
+// board-context.test.ts — 53 arms (50 MIGRATED, 3 MECHANISM-RETIRED)
+//   S1 formatBlock (8): fence byte-parity → b6a1 | purity (the stamp comes
+//     from the input, never a clock read) → M1a1 (carries the card-details
+//     N15a2/a3 value) | the unchanged canonical header anchor → b6a1 + b4 |
+//     the strict-YAML single-document body → b6a2 | card_number stays a YAML
+//     string in both derive states → M1a2 | boardKey prefix derivation →
+//     b6a3 | the no-key pinned degrade form → b6a4 + b5a6 | the schema-owner
+//     (wekan-mcp skill) fence-token cross-check → M1a3
+//   S2 resolve (10): six-leg order + lean preload → b5a1 | name/title mapping
+//     + In Process scope → M2a1 | per-list join (empty-list render, archived
+//     skip, ascending sort, unknown label raw) → M2a2 | prefixed card_numbers
+//     from the get_board key, no extra leg → b6a3 + b5a1 | the no-key degrade
+//     → b5a6 | missing-swimlane loud reject → b5a4 | no-grouping cards:[] +
+//     one line → b5a5 | the one board_id-only retry → b5a2 | mid-sequence
+//     failure propagation → b5a3 + b8a2
+//   S3 agent filter (3): the exact four ids → b1a3 | whole-value roster →
+//     b1a4 | the claim-time card-details path keyed on the claim tool →
+//     MECHANISM-RETIRED (the claim-time leg dies with the file — the interim
+//     law is the coord calling get_card_details itself once; C05 lands the
+//     CARD.yaml dump contract)
+//   S4 once-guard (6): the cross-instance mark → b2 | the per-session guard →
+//     M3a1 | fresh messageIDs → b2 (the follow-up rides a new messageID) |
+//     non-coord skip without consuming the slot → M3a2 + b8a5 | the absent-
+//     storage in-memory fallback → MECHANISM-RETIRED (NO in-memory fallback —
+//     a missing once surface degrades with one line and does not inject; the
+//     mark is the ONLY suppression state, the M1 law) | the 6 h TTL stale-
+//     mark arm → MECHANISM-RETIRED (the NO-TTL ruling: a mark of any age
+//     still suppresses; stale marks die by sweep, not by age — C14's state
+//     source)
+//   S5 idempotence (1): the header-carrying prompt untouched + marked → b4
+//   S6 never-throw (6): rejecting resolve consumes the mark → b3 + b8a2 |
+//     rejecting session lookup (tolerant dual-read) → b8a1 | event.agent
+//     preferred over the session lookup → M4a1 | the garbage/empty block
+//     never injects → M4a2 | the hang settles within the budget → b7a2 | the
+//     bounded 8 s budget constant → b7a1
+//   S7 URL discovery (4): all → M5 (re-targeted at card-runner's resolveMcpUrl
+//     — the raw-MCP JSON-RPC transport migrates with the discovery)
+//   S8 result unwrap (3): all → M6 (unwrapToolResult / parseSseData re-
+//     targeted at card-runner)
+//   S9 setup wiring (6): shipped shape + exactly one prompt hook → b1a1 | the
+//     DEFAULT_ENABLED gate → M7a1 (inverted per C04 Notes: the live-fire
+//     proof citations migrate into the card-runner header) | enabled:false →
+//     M7a2 | no-opts default → M7a3 (inverted: the in-memory-fallback-era arm
+//     becomes the no-once degrade arm) | the /reload-board-context command →
+//     M7a4 + b1a1 | the missing-command degrade line → b1a2
+//   C03 /reload (2): the success reply + the reply's header-scan mark →
+//     b9a1 + b4 | the failure one-line reply, never marks → b9a2
+//   S10 scope guards (3): the cards: projection presence → M8a1 | the six
+//     legs + the list_cards_in_list ban → M8a2 | the ON-constant live-fire
+//     runbook citation → M8a3
+//   cf-96 C09 zone (1): the localIso stamp shapes in both geometries → M9
+//     (the import re-homed to card-runner at C03; the arm re-targets its
+//     seam)
+//
+// card-details.test.ts — 32 arms (3 MIGRATED, 29 MECHANISM-RETIRED)
+//   seam presence (2): the tool name/budget/formatter/claim-handler exports →
+//     MECHANISM-RETIRED (the claim-time tool hook dies; its 12 s budget
+//     constant dies with the leg — the 8 s admission ruling rides b7a1) |
+//     budget independence from the prompt-hook budget (AC4) →
+//     MECHANISM-RETIRED (card-runner carries one admission budget, pinned by
+//     b7a1)
+//   predicate matrix (10): the three coord-agent fires, the five refusal
+//     shapes, the non-board-coord no-fire, the no-double-fire →
+//     MECHANISM-RETIRED (the claim-time tool hook dies with the leg; the
+//     filter value rides b1a3/b8a5, the once-semantics value rides b2/b3)
+//   degrade law (3): card-read throw / tool absent / budget overrun →
+//     MECHANISM-RETIRED (the leg dies; the never-throw law rides b8)
+//   block format one home (6): the formatter-append, the doc parity, and the
+//     four doc-tamper responsiveness arms → MECHANISM-RETIRED as the
+//     card-details doc parity (formatCardBlock-into-tool-answer dies with the
+//     leg); the value is succeeded by C05's CARD.yaml schema pins (the
+//     wekan-mcp skill's Card-details-block-schema section gains the producer-
+//     retired note in the same commit)
+//   collection stamp N15 (3): the footer stamp shape → MECHANISM-RETIRED
+//     (the card-details footer dies with the leg; the stamp shape rides M9 +
+//     the cf96-tz suite) | the per-payload byte-stability → M1a1 | the
+//     fresh-read fresh stamp → M1a1
+//   claim-time block (7): the execute.after registration plus the six answer-
+//     shape amendments plus the refused-claim unchanged → MECHANISM-RETIRED
+//     (the formatCardBlock-into-tool-answer + amendAnswer field-shape
+//     tolerance die with the leg)
+//   prompt-hook path (1): one prompt hook + the 8 s constant → b1a1 + b7a1
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -431,10 +523,14 @@ function yamlBody(block: string): any {
 }
 
 // A hostile ctx whose log throws — the D31 degrade law: even a broken log
-// cannot take setup down.
+// cannot take setup down. The command surface answers BOTH host shapes (the
+// contract's ctx.command.transform spec and a plain register): whichever the
+// plugin uses, the spec lands in one shared map so the b1/b9/M7 arms pin
+// "exactly one spec named reload-board-context" on either implementation.
 function fakeSetupCtx(extra: Record<string, any> = {}) {
   const hooks: Array<[string, any]> = [];
   const commands: Record<string, any> = {};
+  const specs: any[] = [];
   const ctx: Record<string, any> = {
     ...extra,
     session: {
@@ -442,11 +538,12 @@ function fakeSetupCtx(extra: Record<string, any> = {}) {
       prompt: async (envelope: any, arg: any) => { (ctx.__posted ??= []).push({ envelope, arg }); },
     },
     command: {
-      register: (name: string, spec: any) => { commands[name] = spec; },
+      register: (name: string, spec: any) => { commands[name] = spec; specs.push(spec); },
+      transform: async (fn: (c: any) => void) => { await fn({ add: (s: any) => { commands[s.name] = s; specs.push(s); } }); },
     },
     log: (m: string) => { (ctx.__logs ??= []).push(String(m)); },
   };
-  return { ctx, hooks, commands };
+  return { ctx, hooks, commands, specs };
 }
 
 // --- b1: one prompt hook, exact-name agent filter, dispatcher included -----
@@ -556,7 +653,7 @@ describe("b5: resolveBoardContext — six-leg order, lean preload, one build-tol
     const block = await seam("resolveBoardContext")({ callTool, log: () => { /* ok */ } }, opts);
     assert.equal(block, EXPECTED_BLOCK, "the retry path ships the same block — the fallback is transparent to the consumer");
     assert.equal(calls.length, 7, "the fallback path is exactly SEVEN legs with the preload leg twice CONSECUTIVELY and no other leg repeated — the retry is one call, idempotent, bounded");
-    assert.deepEqual(calls[5].args, { board_id: "TNQJ2BrXovngTS".replace("ovngTS", "ovngTS"), with_checklists: false }, "the first attempt still asked lean");
+    assert.deepEqual(calls[5].args, { board_id: "TNQJ2BrXenZovngTS", with_checklists: false }, "the first attempt still asked lean");
     assert.deepEqual(calls[6].args, { board_id: "TNQJ2BrXenZovngTS" }, "the retry passes { board_id } ONLY — the build-tolerant shape");
   });
   it("rejects when BOTH preload variants fail — the one-shot fallback does not swallow the degrade family (the second failure propagates)", async () => {
@@ -613,7 +710,8 @@ describe("b7: the 8 s admission budget — the constant ruling + the hang race (
     assert.equal(ms, 8000, `FETCH_TIMEOUT_MS=${ms} — the 8 s admission-latency ruling is a fixed constant (prompt admission must never wait unbounded; the budget delays only the dispatch HTTP response)`);
   });
   it("settles within the budget when the resolve leg hangs (the bounded race, not a transport abort, is the guard)", async () => {
-    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", resolveHangs: true, fetchTimeoutMs: 30 });
+    const o = await makeOnceEnv();
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", resolveHangs: true, fetchTimeoutMs: 30, once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });
     const ev = coordEvent("ses_b7", "msg_1");
     const budgetMs = 5000;
@@ -626,6 +724,7 @@ describe("b7: the 8 s admission budget — the constant ruling + the hang race (
     assert.equal(err, null, "a hanging leg must resolve the hook, not stall it");
     assert.equal(ev.prompt.text, "run the hourly board gate", "the prompt stays untouched when the budget fires");
     assert.equal(calls.log.length, 1, "the budget degrade is one line");
+    await o.cleanup();
   });
 });
 
@@ -710,20 +809,369 @@ describe("b10: zero ctx.storage references in the plugin (the M1 law — C03 t9 
   });
 });
 
-// --- b11: the board-context absence — no live-surface references ---------
-describe("b11: board-context is DELETED — no live-surface references outside the recorded allow-list (C04 AC6)", () => {
-  it("grep -rn 'board-context' over tests/ scripts/ .opencode/ returns only the allow-list (designed red at HEAD: the plugin + its suite + the pre-repoint references still exist)", () => {
-    const out = execFileSync("grep", ["-rn", "board-context", "tests/", "scripts/", ".opencode/", "--include=*" ], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    // the allow-list: this file (the succession record names its predecessors)
-    // and the re-pinned suite that keeps its filename (content re-targeted to
-    // card-runner by C04; the label is the suite's name, not a live surface).
-    const ALLOW = ["tests/opencode/card-runner-block.test.ts", "tests/wekan-mcp/board-context.sh"];
-    const offending = out
-      .split("\n")
-      .filter((l) => l.trim())
-      .map((l) => l.split(":")[0])
-      .filter((p) => !ALLOW.includes(p))
-      .filter((p, i, arr) => arr.indexOf(p) === i);
-    assert.deepEqual(offending, [], `live-surface references to the deleted board-context plugin remain: ${offending.join(", ")} — C04 deletes the plugin in the SAME commit as the hook registration (two live prompt hooks would double-inject between commits); the allow-list is the succession record + the re-pinned suite label`);
+// --- b11: board-context absence - the AC6-corrected scope, FILE/COUNT/CLASS pin ---
+// PIN CHOICE (2026-11-24 close-out direction, recorded here because it is the
+// arm's contract): the arm's purpose is "no NEW live-surface reference
+// appears", so the pin is class membership + count + file identity - NOT the
+// line texts. The close-out lane reworded three of pipeline-locks' five
+// provenance lines (present-tense -> past-tense, provenance re-pointed at
+// card-runner) without changing the allow-list shape; a byte-pinned prose
+// list reddens on any future wording fix (the arm-too-tight failure family,
+// the mirror of the pin-defect class this ticket keeps hitting). What the
+// triple pins: which files may carry the substring (class (a) file identity),
+// that the class-(c) file carries EXACTLY five lines and every one is a
+// comment, and that every other line classifies into a surviving-surface
+// class - anything that classifies into no class is a live-surface reference
+// to the deleted plugin and reddens. A new file carrying the substring, a
+// sixth class-(c) line, or a non-comment class-(c) line all redden.
+describe("b11: board-context is DELETED - no live surface treats it as existent (AC6 corrected scope, 2026-11-24 revision; file/count/class pin)", () => {
+  it("grep -rn 'board-context' over tests/ scripts/ .opencode/ skills/ .rulesync/ classifies every hit into a recorded allow-list class (designed red: the one genuine plugin reference + the suite short form, C15 scrub targets)", () => {
+    const out = execFileSync("grep", ["-rn", "board-context", "tests/", "scripts/", ".opencode/", "skills/", ".rulesync/", "--include=*"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    // Class (a) SUCCESSION RECORDS (file identity): this file's ledger names
+    // its predecessors; the re-pinned suite keeps its filename by ruling (the
+    // label is the suite's name, not a live surface).
+    const SUCCESSION = ["tests/opencode/card-runner-block.test.ts", "tests/wekan-mcp/board-context.sh"];
+    // Class (b) SURVIVING COMMAND NAMES: /reload-board-context is named in
+    // AC6 (migrated into card-runner by this chunk's own design; the plain
+    // literal spelling is required - a split-string disguise greps away, so
+    // any non-command occurrence in the plugin still reddens); the
+    // /wekan-board-context collector command is a surviving surface in the
+    // same sense (AC6's stated rationale - "a surviving command whose name
+    // happens to contain the substring is NOT a live surface referencing a
+    // deleted plugin" - is name-agnostic).
+    const COMMANDS = ["reload-board-context", "wekan-board-context"];
+    // Class (b') THE SURVIVING SUITE FILENAME: board-context.sh (the
+    // re-pinned suite, filename kept by ruling). Documentation must name the
+    // suite BY its filename to be allowed - the bare possessive short form
+    // stays ambiguous with the plugin and reddens until it says .sh.
+    const SUITE = "board-context.sh";
+    // Class (d) SURVIVING-SURFACE COMPOUND SHORTHAND: the two documentation
+    // compounds that name the surviving artifact and its collection work.
+    // Stripped as EXACT compounds - the plugin is never "collection" or
+    // "block" (the block is the Board-context data block the wekan-mcp
+    // schema defines), so a bare or backticked name, or a name followed by
+    // "plugin", still reddens.
+    const COMPOUNDS = ["board-context collection", "board-context block"];
+    // Class (c) FROZEN PROVENANCE COMMENTS (file identity + count + comment
+    // class, NOT text): exactly five comment lines in the hard-boundary file
+    // that dies at C15. The wording may move (the close-out reworded three
+    // of the five without changing the shape); the count and the comment-
+    // ness may not. C15 retires the file WITH them - at that tip this arm's
+    // class-(c) legs are C15's to re-pin (count to zero / file-gone).
+    const PLUG = ".opencode/plugin/pipeline-locks/index.ts";
+    const wantPlug = 5;
+    const plugLines: string[] = [];
+    const offending: string[] = [];
+    for (const line of out.split("\n").filter((l) => l.trim())) {
+      const parts = line.split(":");
+      const path = parts[0];
+      const text = parts.slice(2).join(":").trim(); // grep -rn output: path:line:text
+      if (SUCCESSION.includes(path)) continue;
+      if (path === PLUG) {
+        plugLines.push(text);
+        continue;
+      }
+      let minus = text;
+      for (const s of [...COMMANDS, SUITE, ...COMPOUNDS]) minus = minus.split(s).join("");
+      if (!minus.includes("board-context")) continue;
+      offending.push(`${path}: ${text}`);
+    }
+    assert.equal(
+      plugLines.length,
+      wantPlug,
+      `pipeline-locks must carry EXACTLY ${wantPlug} board-context provenance lines (frozen until C15 retires the file - count + file identity pinned, wording may move); found ${plugLines.length}: ${JSON.stringify(plugLines)}`,
+    );
+    const nonComment = plugLines.filter((t) => !t.startsWith("//"));
+    assert.deepEqual(
+      nonComment,
+      [],
+      `every pipeline-locks board-context line must be a COMMENT (a frozen provenance annotation, not a live surface); non-comment: ${JSON.stringify(nonComment)}`,
+    );
+    assert.deepEqual(offending, [], `a live surface treats board-context as existent (doctrine attribution, producer citation, permission row, schema home, plugin behavior): ${offending.join(" | ")} - AC6's intent is live surfaces; a surviving surface whose name happens to contain the substring (the two surviving commands, the re-pinned suite filename, the artifact compounds) is NOT such a reference`);
+  });
+});
+// ── M1–M9: the migrated remainder (succession arms not covered by b1–b11) ──
+// Each arm is a 1:1-or-better re-target of a named arm in the two retired
+// suites (the ledger above names the mapping). The fixtures are this file's
+// (EXPECTED_BLOCK/DEGRADED_BLOCK/FIELDS/LISTS_PROJECTION, the once-env, the
+// handler deps) — the migrated arms ride the C04 seams, never the storage-era
+// fakes the old suites used.
+
+// --- M1: formatBlock migrations — purity, type stability, schema owner ------
+describe("M1: formatBlock migrated arms — stamp-from-input purity, YAML type stability, schema owner (succession of S1 + the N15 value)", () => {
+  it("is pure: the collected stamp comes from the input, never a clock read (carries the N15 per-payload byte-stability value)", () => {
+    const changed = seam("formatBlock")({ ...FIELDS, collectedAt: "2026-11-01T00:00:00Z", serverId: "admin-global-wekan" });
+    assert.ok(changed.startsWith("Board context (collected 2026-11-01T00:00:00Z, admin-global-wekan)"), changed.split("\n")[0]);
+    assert.equal(changed.slice(changed.indexOf("\n")), EXPECTED_BLOCK.slice(EXPECTED_BLOCK.indexOf("\n")));
+    // N15a2/a3 value: re-rendering the same payload is byte-stable; a fresh
+    // input stamp renders a fresh header (above).
+    const again = seam("formatBlock")({ ...FIELDS, collectedAt: "2026-11-01T00:00:00Z", serverId: "admin-global-wekan" });
+    assert.equal(again, changed, "re-rendering the same payload must not re-stamp it — the per-payload stamp is the input's, never a clock read");
+  });
+  it("card_number stays a YAML STRING in both derive states — the quoting keeps the type stable across the degrade", () => {
+    const check = (body: string, state: string) => {
+      const doc = yamlBody(body);
+      for (const entry of doc.lists) {
+        for (const card of entry.cards ?? []) {
+          assert.equal(typeof card.card_number, "string", `(${state}) card_number ${card.card_number} parsed as ${typeof card.card_number} — a bare scalar would be an int (the DECISIONS type-unstable rejection)`);
+        }
+      }
+    };
+    // the recorded fixtures pin the shapes; the formatter renderings pin the
+    // plugin itself (a quote dropped on the degrade path must red here, not
+    // only in the byte-parity arms).
+    check(DEGRADED_BLOCK, "fixture degrade");
+    check(EXPECTED_BLOCK, "fixture derived");
+    check(seam("formatBlock")({ ...FIELDS }), "formatter derived");
+    const { boardKey: _bk, ...noKey } = FIELDS;
+    check(seam("formatBlock")(noKey as any), "formatter degrade");
+  });
+  it("cross-checks the schema owner (the wekan-mcp skill) carries the same fence tokens and the degrade note bytes", () => {
+    const skill = readFileSync("skills/wekan-mcp/SKILL.md", "utf8");
+    assert.ok(skill.includes("Board context (collected"), "SKILL.md lost the canonical schema header");
+    for (const label of ["board_id", "swimlane_id", "custom_fields", "labels"]) {
+      assert.ok(skill.includes(label), `SKILL.md schema no longer names the ${label} field`);
+    }
+    for (const label of ["card_number", "card_id"]) {
+      assert.ok(skill.includes(label), `SKILL.md schema no longer names the ${label} per-card field`);
+    }
+    assert.ok(skill.includes(DEGRADED_NOTE), "SKILL.md no longer documents the pinned degrade note bytes (the probe/degrade law must be visible to consumers)");
+    assert.ok(/board.{0,12}key/i.test(skill), "SKILL.md no longer names the board key as the card_number derivation source");
+  });
+});
+
+// --- M2: resolveBoardContext migrations — mapping/scope, per-list join ------
+describe("M2: resolveBoardContext migrated arms — name/title mapping + swimlane scope, per-list card join (succession of S2)", () => {
+  const opts = { boardTitle: "AI-Dev", swimlaneTitle: "In Process", serverId: SERVER_ID, collectedAt: COLLECTED_AT };
+  it("maps custom fields by name, lists by title, and keeps the scope to the In Process swimlane", async () => {
+    const { callTool } = fakeCallTool();
+    const block = await seam("resolveBoardContext")({ callTool, log: () => { /* ok */ } }, opts);
+    assert.ok(!block.includes("FARMONLY000000001"), "a Farm-swimlane list leaked into the In Process block");
+    assert.ok(!block.includes("CARD0000000000098"), "a Farm-swimlane card leaked into the In Process block");
+    assert.ok(block.includes('"slug": RaNeqvh9YoT4bnkZ8'), "custom fields must key on the JSON.stringify-quoted name field");
+    assert.ok(block.includes('- title: "Not Started"') && block.includes("id: XhDyShvuwhGWzWH2z"), "lists must map title (quoted) = name, id bare");
+  });
+  it("joins per-list cards from the preload grouping: empty-list render, archived skip, sort ascending, unknown label raw", async () => {
+    const { callTool } = fakeCallTool();
+    const block = await seam("resolveBoardContext")({ callTool, log: () => { /* ok */ } }, opts);
+    const reworkAt = block.indexOf('- title: "Rework"');
+    assert.ok(reworkAt >= 0, "Rework (absent from the export) must still render from the list_lists leg");
+    assert.ok(block.slice(reworkAt, reworkAt + 60).includes("cards: []"), "the list the preload grouping does not carry renders cards: []");
+    assert.ok(!block.includes("AD-99") && !block.includes("CARD0000000000099"), "the archived card must not render");
+    assert.ok(block.indexOf('card_number: "AD-7"') < block.indexOf('card_number: "AD-123"'),
+      "cards render sort-ascending — the fixture preload delivers them out of order, so only the plugin's own sort explains the pin");
+    assert.ok(block.includes('labels: ["jXX4GM", "Research"]'), "an unknown label id emits the raw id beside the resolved names");
+  });
+});
+
+// --- M3: once-mark migrations — per-session guard, skip-without-consume ----
+describe("M3: once-mark migrated arms — per-session (not global) guard, non-coord skip without consuming the slot (succession of S4)", () => {
+  it("keeps the guard per-session (not global): a different session still gets its block", async () => {
+    const o = await makeOnceEnv();
+    const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
+    const handler = seam("createPromptHandler")(deps, { enabled: true });
+    await handler(coordEvent("ses_ma", "msg_1"));
+    const b = coordEvent("ses_mb", "msg_2");
+    assert.equal(await runHandler(handler, b), null);
+    assert.ok(b.prompt.text.includes(EXPECTED_BLOCK), "the guard must key the sessionID, not be global");
+    assert.equal(typeof await o.once.read("ses_mb"), "number", "the second session consumed its own mark");
+    await o.cleanup();
+  });
+  it("skips non-coord sessions without consuming their once-slot", async () => {
+    const o = await makeOnceEnv();
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-coord", once: o.once });
+    const handler = seam("createPromptHandler")(deps, { enabled: true });
+    const plain = coordEvent("ses_p", "msg_1");
+    assert.equal(await runHandler(handler, plain), null);
+    assert.equal(plain.prompt.text, "run the hourly board gate");
+    assert.equal(calls.resolve.length, 0, "a non-coord session must never be fetched for");
+    assert.equal(await o.once.read("ses_p"), null, "a non-coord session must not consume the mark");
+    await o.cleanup();
+  });
+});
+
+// --- M4: handler migrations — dual-read, empty-resolve degrade --------------
+describe("M4: handler migrated arms — event.agent dual-read, the empty-resolve degrade (succession of S6)", () => {
+  it("prefers event.agent and only falls back to the session lookup", async () => {
+    const o = await makeOnceEnv();
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-coord", once: o.once });
+    const handler = seam("createPromptHandler")(deps, { enabled: true });
+    const ev = { sessionID: "ses_m4", messageID: "msg_1", agent: "agent-board-coord-pr", prompt: { text: "hi" } };
+    await handler(ev);
+    assert.equal(calls.getAgent.length, 0, "the dual-read must not pay a lookup when the event carries the agent");
+    assert.ok(ev.prompt.text.includes(EXPECTED_BLOCK), "the event-carried agent must admit the injection (without a once surface this arm would be vacuous — the injection pin needs the mark surface live)");
+    await o.cleanup();
+  });
+  it("an empty resolve answer never injects (the prompt stays untouched, one degrade line)", async () => {
+    const o = await makeOnceEnv();
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord", resolveValue: "", once: o.once });
+    const handler = seam("createPromptHandler")(deps, { enabled: true });
+    const ev = coordEvent("ses_m4e", "msg_1");
+    assert.equal(await runHandler(handler, ev), null);
+    assert.equal(ev.prompt.text, "run the hourly board gate");
+    assert.equal(calls.resolve.length, 1, "the empty-answer arm pays the fetch (the once surface is live) — the pin is on the empty answer, not on a missing surface");
+    assert.equal(calls.log.length, 1);
+    await o.cleanup();
+  });
+});
+
+// --- M5: resolveMcpUrl migrations — discovery, config fallback, no creds ----
+describe("M5: resolveMcpUrl migrated arms — named-server match, config fallback, no credentials (succession of S7; the raw-MCP JSON-RPC transport migrates with it)", () => {
+  const BOARD_URL = "https://mcp.example.test/dev-boards/mcp";
+  it("prefers a ctx.mcp.list hit for the dev-boards server", async () => {
+    const url = await seam("resolveMcpUrl")({
+      mcpList: async () => [{ name: "dev-playwright", url: "https://mcp.example.test/other/mcp" }, { name: "dev-boards", url: BOARD_URL }],
+      readConfig: async () => null,
+    });
+    assert.equal(url, BOARD_URL);
+  });
+  it("falls back to parsing the project config, matching the named server only", async () => {
+    const jsonc = `{
+  "mcp": {
+    "dev-playwright": { "type": "remote", "url": "https://mcp.example.test/playwright/mcp" },
+    "dev-boards": { "type": "remote", "url": "${BOARD_URL}" }
+  }
+}`;
+    const url = await seam("resolveMcpUrl")({
+      mcpList: async () => [],
+      readConfig: async () => jsonc,
+    });
+    assert.equal(url, BOARD_URL);
+  });
+  it("survives a throwing mcp.list via the config arm, and answers null with no source", async () => {
+    const jsonc = `{ "mcp": { "dev-boards": { "url": "${BOARD_URL}" } } }`;
+    const url = await seam("resolveMcpUrl")({ mcpList: async () => { throw new Error("catalog unavailable"); }, readConfig: async () => jsonc });
+    assert.equal(url, BOARD_URL);
+    const none = await seam("resolveMcpUrl")({ mcpList: async () => [], readConfig: async () => null });
+    assert.equal(none, null, "no URL is the documented degrade, not an invented default");
+  });
+  it("carries no credentials and the plugin source hardcodes no ingress host (OIDC disabled — no token needed)", () => {
+    const source = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    for (const banned of ["mcp.dev.scifi.farm", "wekan.spencerslab.com", "WEKAN_TOKEN", "WEKAN_PASSWORD", "Authorization"]) {
+      assert.ok(!source.includes(banned), `plugin source contains ${banned} — discovery must resolve at runtime and credentials never live in the plugin (wekan-mcp-ops.md: OIDC disabled on the wekan-mcp deployments)`);
+    }
+  });
+});
+
+// --- M6: result-unwrap migrations — structuredContent vs text double-parse --
+describe("M6: result-unwrap migrated arms — both SSE frame shapes, the double-parse, the isError throw (succession of S8)", () => {
+  const PAYLOAD = { boards: [{ id: "TNQJ2BrXenZovngTS", title: "AI-Dev" }] };
+  it("both SSE frame shapes answer", () => {
+    const parse = seam("parseSseData");
+    const sse = parse(`event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"ok":true}}\n`);
+    assert.deepEqual(sse, { jsonrpc: "2.0", id: 1, result: { ok: true } });
+    assert.deepEqual(parse(`{"jsonrpc":"2.0","id":2,"result":{"ok":"plain"}}`), { jsonrpc: "2.0", id: 2, result: { ok: "plain" } });
+    assert.equal(parse("no json here"), null, "an unparseable frame degrades to null, never throws");
+  });
+  it("structuredContent and a JSON-encoded text part yield the same payload", () => {
+    const unwrap = seam("unwrapToolResult");
+    const structured = unwrap({ result: { content: [{ type: "text", text: "unrelated" }], structuredContent: { result: PAYLOAD } } });
+    const doubleParsed = unwrap({ result: { content: [{ type: "text", text: JSON.stringify(PAYLOAD) }] } });
+    assert.deepEqual(structured, PAYLOAD);
+    assert.deepEqual(doubleParsed, PAYLOAD);
+  });
+  it("throws on an isError tool result carrying the tool's own text (the D14-measured pre-bump answer must reach the caller as a FAILURE, not a parseable payload)", () => {
+    const unwrap = seam("unwrapToolResult");
+    const toolText = "1 validation error for call[preload_board]\nwith_checklists\n  Unexpected keyword argument [unexpected_keyword_argument]";
+    assert.throws(
+      () => unwrap({ result: { content: [{ type: "text", text: toolText }], isError: true } }),
+      (err: any) => String(err?.message ?? "").includes("1 validation error for call[preload_board]")
+        && String(err?.message ?? "").includes("with_checklists"),
+      "the throw message carries the tool's first text part",
+    );
+  });
+});
+
+// --- M7: setup-wiring migrations — the DEFAULT_ENABLED gate era (inverted) --
+describe("M7: setup wiring migrated arms — DEFAULT_ENABLED gate, enabled:false, no-opts default, the command spec (succession of S9, inverted for C04)", () => {
+  it("defaults follow DEFAULT_ENABLED — an explicit boolean gate; ON only ships with the live-fire proof recorded in the source", () => {
+    const enabled = mod.DEFAULT_ENABLED ?? mod.default?.DEFAULT_ENABLED;
+    assert.equal(typeof enabled, "boolean", "DEFAULT_ENABLED must be an explicit boolean gate");
+    if (enabled === true) {
+      const source = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+      assert.match(source, /live-fire/i, "shipping the hook ON requires the live-fire proof recorded in the source (C04 Notes: the citation migrates into the card-runner header); no half-broken hook stays on");
+    }
+  });
+  it("the enabled:false arm never touches the prompt and never fetches", async () => {
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord" });
+    const handler = seam("createPromptHandler")(deps, { enabled: false });
+    const ev = coordEvent("ses_a", "msg_1");
+    assert.equal(await runHandler(handler, ev), null);
+    assert.equal(ev.prompt.text, "run the hourly board gate");
+    assert.equal(calls.resolve.length, 0);
+    assert.equal(calls.log.length, 0, "the OFF arm is the shipped degrade path — silent, not an error log per prompt");
+  });
+  it("with no opts the handler behaves exactly like the shipped default (C04 inversion: the in-memory-fallback era becomes the no-once degrade)", async () => {
+    const { deps, calls } = fakeHandlerDeps({ agent: "agent-board-coord" });
+    const handler = seam("createPromptHandler")(deps);
+    const ev = coordEvent("ses_a", "msg_1");
+    await handler(ev);
+    const enabled = mod.DEFAULT_ENABLED ?? mod.default?.DEFAULT_ENABLED;
+    if (enabled) {
+      // No `once` injected: the mark is the ONLY suppression state (no
+      // in-memory fallback — the M1 law), so the arm degrades with one line
+      // and the block never injects.
+      assert.equal(calls.log.length, 1, "the ON era without a once surface degrades with one line (the in-memory fallback is mechanism-retired)");
+      assert.equal(ev.prompt.text, "run the hourly board gate", "a degraded prompt is untouched");
+    } else {
+      assert.equal(calls.resolve.length, 0, "the OFF era never fetches");
+      assert.equal(calls.log.length, 0, "the OFF arm is silent");
+    }
+    assert.equal(ev.prompt.text.includes(EXPECTED_BLOCK), false, "without an injected once surface the block never injects — the mark is the ONLY suppression state");
+  });
+  it("registers the /reload-board-context command spec — exactly one, named, described — through the host command surface", async () => {
+    const { ctx, specs } = fakeSetupCtx();
+    await mod.default.setup(ctx);
+    assert.equal(specs.length, 1, `exactly one command spec registered, saw ${JSON.stringify(specs.map((s: any) => s.name))}`);
+    const spec = specs[0];
+    assert.equal(spec.name, "reload-board-context", "the command is the human-typed refresh surface (D30: never a loop-body one)");
+    assert.ok(typeof spec.description === "string" && spec.description.length > 0, "the spec carries its description (the catalog text)");
+  });
+});
+
+// --- M8: scope-guard migrations — cards projection, six legs, ON citation ---
+describe("M8: scope guards migrated arms — the cards: projection, the six internalized legs, the ON-constant citation (succession of S10, re-targeted to the card-runner source/header)", () => {
+  const PLUGIN = ".opencode/plugin/card-runner/index.ts";
+  it("carries the cards: projection (the presence arm — the inversion of the old absence pin)", () => {
+    const source = readFileSync(PLUGIN, "utf8");
+    assert.ok((source.match(/cards:/g) ?? []).length >= 1,
+      "the plugin source lost the cards: section marker — the per-list cards are the enabled surface (re-pinned deliberately, never weakened back to the absence shape)");
+  });
+  it("lists the six resolution legs it internalizes, preload_board included — and still bans list_cards_in_list", () => {
+    const source = readFileSync(PLUGIN, "utf8");
+    for (const leg of ["list_boards", "get_board", "list_swimlanes", "list_lists", "list_custom_fields", "preload_board"]) {
+      assert.ok(source.includes(leg), `leg ${leg} vanished — the six-leg structure+cards prefetch is the enabled surface`);
+    }
+    assert.ok(!source.includes("list_cards_in_list"),
+      "list_cards_in_list joined the prefetch — WeKan's by-list endpoint strips cardNumber/labelIds server-side; the cards come from preload_board's whole-board export (Option 1, the plan's MCP-tool evaluation)");
+  });
+  it("an ON constant only ships with the live-fire runbook citation beside it (era arm — the citation migrates into the card-runner header per C04 Notes)", () => {
+    const enabled = mod.DEFAULT_ENABLED ?? mod.default?.DEFAULT_ENABLED;
+    if (enabled !== true) return; // OFF era: nothing to certify yet
+    const source = readFileSync(PLUGIN, "utf8");
+    assert.match(source, /live-fire 2026-\d\d-\d\dT/,
+      "the flip needs the runbook-shaped proof citation (C04 Notes: the live-fire proof citations migrate into the card-runner header) — no half-proven hook ships on");
+    assert.match(source, /worktree probes/,
+      "the citation must claim exactly what ran: worktree-instance evidence, not main-checkout proof (Notes for dev: do not claim location proof the run never had)");
+  });
+});
+
+// --- M9: the cf-96 C09 zone — the stamp shapes in both geometries ----------
+describe("cf-96 C09 zone coverage — the collection stamp header in both geometries (succession; the import re-homed to card-runner at C03, the seam re-targeted)", () => {
+  it("stamps local-with-offset when $TZ resolves and UTC Z when it does not (cf-96 AC3)", () => {
+    const STAMP_SHAPE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}(?:Z|[+-]\d{2}:\d{2})$/;
+    // The shape's own anchors must not survive embedding mid-pattern.
+    const headerRe = new RegExp(`^Board context \\(collected ${STAMP_SHAPE.source.slice(1, -1)}, dev-boards\\)$`);
+    const savedTZ = process.env.TZ;
+    try {
+      process.env.TZ = "America/Denver";
+      assert.match(seam("formatBlock")({ ...FIELDS, collectedAt: seam("localIso")() }).split("\n")[0], headerRe,
+        "the offset stamp keeps the header sentence true — an offset IS ISO-8601 (C09 T2)");
+      delete process.env.TZ;
+      assert.match(seam("formatBlock")({ ...FIELDS, collectedAt: seam("localIso")() }).split("\n")[0], headerRe,
+        "$TZ unset: the Z-fallback stamp renders the same header shape");
+    } finally {
+      if (savedTZ === undefined) delete process.env.TZ; else process.env.TZ = savedTZ;
+    }
   });
 });

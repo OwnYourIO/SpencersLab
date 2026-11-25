@@ -7,7 +7,7 @@ description: Use when an agent calls the lab's wekan-mcp board servers through M
 
 The one surface guide for the lab's wekan-mcp servers: what they are, every
 tool's call shape, the projection gotchas, the failure modes with their
-recoveries, and the board-context block schema. Load it before trial-and-error
+recoveries, and the board block schema. Load it before trial-and-error
 — every rule here was mined from recorded agent friction (the cf-70, cf-52,
 cf-58, cf-49, lidarr and dev-boards-allow runs), so those round-trips do not
 get rediscovered through validation errors.
@@ -115,7 +115,8 @@ Full per-tool argument tables, each row stamped live probe or source-only:
 ## Board context block schema
 
 The single normative home of this format. Producers — the
-`/wekan-board-context` collector command and the board-coord prefetch plugin —
+`/wekan-board-context` collector command and the card-runner board-coord prompt
+hook (the retired prefetch plugin's leg, moved at cf-140 C04) —
 emit it exactly as written here; consumers (the `boards` flow) treat it as a
 resolved id map plus a per-list card snapshot instead of re-running the
 resolution calls:
@@ -171,11 +172,15 @@ schema.
 
 ## Card details block schema
 
-The single normative home of this format. The producer is the board-context
-plugin's claim-time leg: on a successful `pipeline_claim` from a board-coord
-agent it calls `get_card_details` and appends this block to the claim answer,
-so the run reads the card it just took in the same turn. `formatCardBlock` in
-`.opencode/plugin/board-context/index.ts` mirrors these bytes.
+The single normative home of this format. The producer's claim-time delivery
+leg was RETIRED at cf-140 C04 (2026-11-24): the tool hook on
+`pipeline_claim` that called `get_card_details` and appended this block to
+the claim answer is gone with the plugin that carried it — the claim answer
+is the lock-identity channel, and card dumps belong out of tool answers (RV
+§4.1). The `get_card_details` TOOL and its payload contract stay LIVE — only
+the claim-answer delivery leg died; the interim law is the coord calling
+`get_card_details` itself ONCE for the claimed card, and the CARD.yaml dump
+contract lands in cf-140 C05 (forward reference, never a gap).
 
 ```text
 card_details: <title> (#<cardNumber>)

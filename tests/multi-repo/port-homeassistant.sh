@@ -225,7 +225,7 @@ if want t4; then
   ok "t4: cost-title.ts + extensions/group-costs + Coder.code-workspace byte-identical to pre-flight"
 
   # AC2: three pipeline plugins present ALONGSIDE the kept one; no aislop-gate.
-  for p in card-runner question-notify board-context; do
+  for p in card-runner question-notify; do
     [ -f "$HA/.opencode/plugin/$p/index.ts" ] || fail "t4: plugin $p missing — copy IN without touching cost-title.ts (C07 Tasks)"
   done
   [ -d "$HA/.opencode/plugin/aislop-gate" ] && fail 't4: aislop-gate was ported — excluded by DECISIONS' || true

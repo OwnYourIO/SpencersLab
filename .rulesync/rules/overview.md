@@ -56,10 +56,10 @@ container images (`containers/`). **ArgoCD applies everything — never
   `plugin/` (`aislop-gate` quality gate on edits; `question-notify` pushes a
   Home Assistant notification to the user's phone when an `agent-*` session
   asks a question, a top-level session finishes or stops on a failure, or a
-  permission approval is still pending 15 s; `board-context` prefetches the
-  AI-Dev board structure into the first prompt of a board-coord tick, so the
-  hourly run starts with the ids resolved) and `opencode.jsonc` (dev half
-  of the agent tool config — see below).
+  permission approval is still pending 15 s; `card-runner`'s prompt hook
+  prefetches the AI-Dev board structure into the first prompt of a
+  board-coord tick, so the hourly run starts with the ids resolved) and
+  `opencode.jsonc` (dev half of the agent tool config — see below).
 - `.rulesync/` — the single source of truth for AI-tool config: `rules/`
   (→ this `AGENTS.md`), `subagents/` (→ `.opencode/agents/`), `commands/`
   (→ `.opencode/commands/`), `skills/` (→ `.opencode/skills/`: the

@@ -41,11 +41,11 @@
 // lock-identity channel is the tool responses themselves; the instruction pin
 // arms stay capability-gated and light up silently on a future release.
 //
-// Precedents: .opencode/plugin/question-notify/ and board-context/ — the
-// plain `{ id, async setup(ctx) }` default-export object those two ship (the
-// docs' wrapper-based authoring example is not the shape this repo ships;
-// the core suite pins this one), degrade-never-throw, and store seams taking
-// an injected deps env so the suites run offline against tmp dirs.
+// Precedents: .opencode/plugin/question-notify/ and the deleted board-block
+// prefetch plugin (cf-140 C04, former home .opencode/plugin/board-context/) —
+// the plain `{ id, async setup(ctx) }` default-export object both shipped (the
+// docs' wrapper-based authoring example is not the shape this repo ships; the
+// core suite pins this one), degrade-never-throw, and store seams taking an injected deps env so the suites run offline against tmp dirs.
 // Hand-written; rulesync must never generate or delete this file.
 //
 // Chunk map (cf-76): C03 shipped the lock store + the four tools; C04 added
@@ -1567,11 +1567,11 @@ export function startEngine(env: any): { stop(): void } {
 
 // Raw MCP-over-HTTP mechanics: asArray/parseSseData/unwrapToolResult/
 // makeCallTool are copied verbatim from .opencode/plugin/board-context/
-// index.ts (the recipe provenance lives in that file's header and in
+// index.ts (the deleted board-block prefetch plugin, cf-140 C04; the recipe
+// provenance lives in card-runner's header and in
 // skills/wekan-api/references/wekan-mcp-ops.md). Duplicated, never imported:
 // plugin discovery loads every module under .opencode/plugin/, so a cross-
-// plugin import would register board-context a second time as a dependency
-// entry of this plugin.
+// plugin import of board-context would have registered it a second time as a dependency entry of this plugin.
 function asArray(value: any): any[] {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object") {
@@ -1662,11 +1662,11 @@ function makeCallTool(url: string): (name: string, args: any) => Promise<any> {
 // arms in order: ctx.mcp.transform editor.get — the only ctx view whose
 // entries carry full server configs (question-notify's verified shape) — then
 // the ctx.mcp.list() scan (compat twin for builds whose list answers
-// configs). opts.projectConfig adds board-context's third leg, the project-
-// config text: dev-boards is configured in the project file, while the HA
-// admin entry lives in the machine-global config that file cannot show — so
-// HA discovery stops at the two live arms. Never rejects: null means no URL
-// and every caller owns its degrade.
+// configs). opts.projectConfig adds the third leg, board-context's (the
+// deleted board-block prefetch plugin, cf-140 C04) — the project-config text:
+// dev-boards is configured in the project file, while the HA admin entry
+// lives in the machine-global config that file cannot show — so HA discovery
+// stops at the two live arms. Never rejects: null means no URL and every caller owns its degrade.
 async function discoverMcpUrl(ctx: any, serverKey: string, opts: any = {}): Promise<string | null> {
   let url: string | undefined;
   let registration: any;

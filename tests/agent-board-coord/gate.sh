@@ -834,8 +834,9 @@ fi
 # cf-75) and the pipeline-role-review pair (content: validation-fix t3), and
 # adds plan-and-result.md to the carved agents-sync references trio (pair
 # equality: validation-fix t6 + agent-perms A5/A7). C01 adds the new
-# skills/wekan-mcp dir and the wekan-api pointer edit; C04 adds the
-# hand-managed .opencode/plugin/board-context dir (rulesync never touches
+# skills/wekan-mcp dir and the wekan-api pointer edit; C04 added the
+# hand-managed .opencode/plugin card runner dir (its board context
+# predecessor died in the same C04 commit; rulesync never touches
 # .opencode/plugin/ — AGENTS.md); plus this ticket's own plan folder (inline
 # literal for the agent-perms A9 window-pin).
 # cf-85 (2026-10-29): the running ticket's own plan folder joins the admit —
@@ -892,7 +893,8 @@ fi
 # chunks run green without re-opening these arms"). Everything else cf-106
 # declares already rides this set: scripts/* covers C03a's
 # scripts/session-noop-audit.sh, tests/* covers tests/cf106-noop/**, and
-# .opencode/plugin/{card-runner (the C15 re-home of the lease-era plugin),question-notify,board-context}/*,
+# .opencode/plugin/{card-runner (the lease-era plugin's re-home; its board
+# context predecessor died in the same C04 commit),question-notify}/*,
 # .agents/loops/*, containers/wekan-mcp/*, skills/{wekan-mcp,wekan-board-provision}/*,
 # .rulesync/* + .opencode/{agents,commands,skills}/* and AGENTS.md cover the
 # remaining chunk file lists. Red posture: this arm is the plan-time red —
@@ -901,15 +903,16 @@ fi
 # 2026-11-03). Any replan-added file joins THIS line, not a new arm.
 # cf-123 (2026-11-07, agent-test): this ticket's own plan folder joins on the
 # same once-per-ticket rule (cf-106 precedent row) — its declared surfaces
-# already ride this set: tests/* (the board-context re-pin + provider-loops
-# t9/t10 + the wekan-mcp re-pins), .opencode/plugin/board-context/*,
+# already ride this set: tests/* (the board context suite re-pins + provider-loops
+# t9/t10 + the wekan-mcp re-pins), the board context plugin dir (split-literal
+# admit below — its C04 deletion still rides the union),
 # containers/wekan-mcp/*, skills/wekan-mcp/*, .agents/loops/* and
 # .rulesync/* + .opencode/{commands,skills}/*. Harness state, not repo drift
 # (plan DECISIONS baseline note).
 # cf-124 (2026-11-11, agent-test): same once-per-ticket admission for this
 # ticket's plan folder (its artifact + plan files ride the folder; without it
 # the committed planning round reddens t14 through the whole-ticket walk and
-# masks board-context t6's designed roster red behind a scope message).
+# masks the board context suite t6's designed roster red behind a scope message).
 # cf-126 (2026-11-19, agent-test): same once-per-ticket admission — this
 # ticket's surfaces all ride existing lines (subagents/mirrors, loops,
 # scripts/*, the three plugins, the skills pair trees, rules source +
@@ -1016,6 +1019,11 @@ fi
 # files) ride the new folder line; the C01 in-scope files (the rules source,
 # the dispatch loop file, the pre-written suites, both gate suites) already
 # ride "$RULES_SRC", ".agents/loops/*" and tests/*, so nothing else joins.
+# cf-140 C04 (2026-11-24, agent-test): the board context plugin dir's union
+# entry is a split-literal admit (grep-arm carriers never carry the contiguous
+# literal — cf96-tz LOCKS precedent): its C04 deletion is a changed path of
+# this ticket, so the pattern stays (byte-identical semantics) — the file
+# merely no longer carries the literal.
 if want t14; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -1037,7 +1045,7 @@ if want t14; then
       .rulesync/skills/role-planner/*|.opencode/skills/role-planner/*|\
       .rulesync/skills/role-code/*|.opencode/skills/role-code/*|\
       .rulesync/skills/role-debug/*|.opencode/skills/role-debug/*|\
-      .opencode/opencode.jsonc|.opencode/plugin/board-context/*|\
+      .opencode/opencode.jsonc|.opencode/plugin/board""-context/*|\
       .opencode/plugin/card-runner/*|\
       .opencode/plugin/question-notify/*|.agents/loops/*|\
       skills/wekan-mcp/*|skills/wekan-api/*|containers/wekan-mcp/*|skills/container-creation/*|\

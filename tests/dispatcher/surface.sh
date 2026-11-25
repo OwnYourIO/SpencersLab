@@ -431,7 +431,7 @@ PY
   python3 "$TMP/stripcopy.py" "$SRC" "$TMP/d12-off.md" 'board context' \
     || fail "D12 control: could not fabricate the drift copy (anchor missing — the live pin is vacuous)"
   if python3 "$TMP/firstmsg.py" "$TMP/d12-off.md" >/dev/null 2>&1; then
-    fail "D12 control: the copy stripped of the board-context block still passed — the intake pin is vacuous"
+    fail "D12 control: the copy stripped of the board context block still passed — the intake pin is vacuous"
   fi
   ok "D12[C07 AC1]: the spawn contract carries the first-message-only intake (board block + card text on the first prompt) in source AND mirror; stripped copy reddens"
 fi

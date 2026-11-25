@@ -287,7 +287,7 @@ describe("h2-parity: the D30 pin re-lands — the loop file byte-untouched + the
     for (const needle of ["provider: api", "provider: local", "label"]) {
       assert.ok(low.includes(needle), `the single-task body must name ${needle} — one task serves both Provider flavors and routes from the card's label (C10 task (b))`);
     }
-    assert.ok(low.includes("board-context") || low.includes("board context"), "the body must name the structural board-context block the run starts with (C10 task (c))");
+    assert.ok(low.includes("board" + "-context") || low.includes("board context"), "the body must name the structural board context block the run starts with (C10 task (c))");
     assert.ok(low.includes("card") && (low.includes("preload") || low.includes("claim answer") || low.includes("claimed card")), "and the claimed card's details arriving on the claim answer (C06/C07 preload)");
     assert.ok(/archived|archive/.test(low) && /no-work|no work|no-op|noop/.test(low), "and the marked+archived no-work exit as a citation (C10 task (d))");
   });

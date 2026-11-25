@@ -16,6 +16,15 @@
 # Live smoke [AC5] is dev+review run, not asserted here — D8: no network in
 # suites.
 #
+# cf-140 C04 RE-TARGET (2026-11-24): the board context PLUGIN dies in the
+# same commit as the card-runner hook registration (two live prompt hooks
+# would double-inject between commits). This suite's filename survives by
+# ruling (the b11 succession allow-list records it); t1-t6 target the
+# surviving surfaces (the agent-board agent, the wekan board context
+# collector command, the boards skill, the permissions matrix, the rulesync
+# regen, the gate) and stay green post-deletion — the plugin surface they
+# once probed is C04's card-runner-block suite's domain now.
+#
 # Red posture (cf-106 C07 test wave 2; cf-140 C17 re-point): t1-t5 are green
 # against the tree. t6 runs its nested suites as id-subsets, the way it already
 # trims gate.sh's pre-existing t17: agent-perms runs minus A15, because A15's

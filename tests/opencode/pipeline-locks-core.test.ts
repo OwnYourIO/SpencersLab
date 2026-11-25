@@ -12,7 +12,7 @@
 // This file lives in the repo-root tests/ tree, deliberately NOT under
 // .opencode/: plugin discovery loads every .ts it scans there, so a test file
 // inside the plugin dir would be imported as a plugin entry at server startup
-// (the question-notify.test.ts / board-context.test.ts placement rule).
+// (the question-notify.test.ts placement rule).
 //
 // Red before C03: the module does not exist yet, so the import below fails
 // the whole file with ERR_MODULE_NOT_FOUND — an honest structural red naming
@@ -145,7 +145,7 @@
 //   default export: { id: "local.pipeline-locks", async setup(ctx) } — the
 //   plain-object shape of the two shipped plugins (NOT Plugin.define);
 //   setup never throws (every ctx member optional-chained with a stderr
-//   line, board-context degrade policy) and returns a callable cleanup fn.
+//   line, the board context degrade policy) and returns a callable cleanup fn.
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -309,7 +309,7 @@ async function setupBounded(ctx: any): Promise<any> {
     mod.default.setup(ctx),
     new Promise((resolve) => setTimeout(() => resolve("pending"), 2000)),
   ]);
-  assert.notEqual(settled, "pending", "setup must return while long-lived work runs in the background (board-context precedent)");
+  assert.notEqual(settled, "pending", "setup must return while long-lived work runs in the background (the card-runner precedent)");
   return settled;
 }
 
@@ -331,14 +331,14 @@ describe("K1 constants and module hygiene (AC 10)", () => {
   });
 
   it("uses the shipped plain-object plugin shape, not Plugin.define (AC 10, verified fact 1)", () => {
-    assert.ok(!PLUGIN_SRC.includes("Plugin.define"), "the docs' Plugin.define shape is not what this repo ships (question-notify/board-context precedent)");
+    assert.ok(!PLUGIN_SRC.includes("Plugin.define"), "the docs' Plugin.define shape is not what this repo ships (question-notify/card-runner precedent)");
     assert.equal(mod.default?.id, "local.pipeline-locks");
     assert.equal(typeof mod.default?.setup, "function");
   });
 
   it("carries no hardcoded MCP URLs, hosts or credentials (AC 10)", () => {
     for (const banned of ["http://", "https://", "scifi.farm", "spencerslab", "Authorization"]) {
-      assert.ok(!PLUGIN_SRC.includes(banned), `plugin source contains ${banned} — URLs are discovered at runtime (board-context/question-notify precedent)`);
+      assert.ok(!PLUGIN_SRC.includes(banned), `plugin source contains ${banned} — URLs are discovered at runtime (card-runner/question-notify precedent)`);
     }
   });
 

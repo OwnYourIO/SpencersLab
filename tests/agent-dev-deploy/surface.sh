@@ -32,8 +32,8 @@
 # this suite's t6 shape), admitted the live [-]deploy pair in A13's retired-
 # token lookaheads, and MOVED THE MATRIX: permissions.md gained the
 # dev-deploy/dev-deploy-pr rows plus the coord/coord-pr roster cells (the
-# agents-sync law — the duty C03's worktree_remove grant kept), with tests/
-# wekan-mcp/board-context.sh t4 re-settled to the new bytes. The re-pin lands
+# agents-sync law — the duty C03's worktree_remove grant kept), with the
+# wekan-mcp board context suite's t4 (filename retained) re-settled to the new bytes. The re-pin lands
 # in the test round (sole test author; the C06 dev tree shipped no test
 # edits). gate t17 / coord-inwork i4 / session-origin s4 / kickoff-branch m4
 # roster and ladder arms stay UNTOUCHED — those ids are pre-existing-red

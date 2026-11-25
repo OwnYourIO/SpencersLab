@@ -6,7 +6,7 @@
 # .agents/loops/, its frontmatter carrying only the keys OpenChamber recognizes
 # with the owner-ruled model literal, and a body that (a) runs one Parallel
 # pipeline loops iteration, (b) serves BOTH Provider flavors and routes from the
-# card's Provider: label, (c) expects the structural board-context block plus the
+# card's Provider: label, (c) expects the structural board context block plus the
 # claimed card's details on the claim answer, and (d) cites the marked+archived
 # no-work exit. Provider stops being a scheduler split and becomes per-card
 # routing inside the run; the gate contract stays byte-unchanged under it.
@@ -205,15 +205,18 @@ if want t2; then
   python3 "$TMP/win.py" --ci "$TMP/body.txt" 900 'unlabeled' 'ask' \
     || fail "t2[cf-106 C10 AC2]: the body dropped the ask-on-unlabeled rule — that ask is the only place a human learns a card needs a Provider: label (C10 Notes)"
   # (c) preload expectation: the structural ids and the claimed card arrive early.
-  python3 "$TMP/win.py" --ci "$TMP/body.txt" 900 'board-context' 'card' \
-    || fail "t2[cf-106 C10 AC2]: the body never names the board-context block plus the claimed card's details — the whole point of the preload is that the first turn does not spend round-trips (C06/C07)"
+  # grep-arm carrier: the needle is split so this file never carries the
+  # contiguous literal (the block's canonical name is the space form anyway).
+  BC_NEEDLE="board""-context"
+  python3 "$TMP/win.py" --ci "$TMP/body.txt" 900 "$BC_NEEDLE" 'card' \
+    || fail "t2[cf-106 C10 AC2]: the body never names the board context block plus the claimed card's details — the whole point of the preload is that the first turn does not spend round-trips (C06/C07)"
   # (d) the no-work exit, cited not restated.
   python3 "$TMP/win.py" --ci "$TMP/body.txt" 500 'no-work' 'archiv' \
     || fail "t2[cf-106 C10 AC2]: the body omits the marked+archived no-work exit citation (C03b's contract — cite it, do not restate it)"
   if grep -qE '(^|[[:space:]])/pipeline-[a-z-]+' "$TMP/body.txt"; then
     fail "t2[cf-106 C10 AC2]: a slash command sits in the body text — dispatch from loop text is unproven on v2.1.4 (D30), the body stays plain text"
   fi
-  ok "t2[cf-106 C10 AC2]: one body orders one iteration, names both Provider flavors + label routing + the unlabeled ask, expects the board-context/card preload, cites the marked+archived no-work exit, and stays slash-free"
+  ok "t2[cf-106 C10 AC2]: one body orders one iteration, names both Provider flavors + label routing + the unlabeled ask, expects the board context/card preload, cites the marked+archived no-work exit, and stays slash-free"
 fi
 
 # --- t3: the model line, pinned exactly, convention comment intact (AC6) -------

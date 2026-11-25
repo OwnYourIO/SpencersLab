@@ -1,6 +1,6 @@
-// C03 acceptance checks (2026/2026-11-cf-140-feat-agent-card-reconcile): the
-// card-runner plugin CORE — the inert first landing of the plugin that will
-// own the prompt-hook leg (C04), the question flow (C08), the detect leg
+// C03/C04 acceptance checks (2026/2026-11-cf-140-feat-agent-card-reconcile):
+// the card-runner plugin CORE — C04 lifts the inert first landing into the
+// prompt-hook leg (C04), the question flow (C08), the detect leg
 // (C12), the forge linkage (C13), the registry (C14) and the compaction
 // re-home (C15). This file pins the core: the export shape, the degrade-
 // never-throw setup, the resolve-root chain (the D10 port), the once-mark
@@ -15,7 +15,7 @@
 // This file lives in the repo-root tests/ tree, deliberately NOT under
 // .opencode/: plugin discovery loads every .ts it scans there, so a test file
 // inside the plugin dir would be imported as a plugin entry at server startup
-// (the question-notify.test.ts / board-context.test.ts placement rule).
+// (the question-notify.test.ts placement rule).
 //
 // Red before C03: the module does not exist yet, so the import below fails
 // the whole file with ERR_MODULE_NOT_FOUND — an honest structural red naming
@@ -27,10 +27,12 @@
 //   default export { id, setup }: id === "local.card-runner"; setup(ctx) is
 //     async and its WHOLE BODY is degrade-never-throw (D31): a ctx with every
 //     surface missing resolves with one degrade line per missing leg it
-//     needs, and a ctx whose log itself throws still resolves. The C03
-//     landing registers NO hooks, NO tools, NO commands (the inert-plugin
-//     law — a half-wired hook would fire on hot reload into live sessions;
-//     the prompt hook lands in C04, the same commit board-context dies).
+//     needs, and a ctx whose log itself throws still resolves. C04 lifts
+//     the inert law: setup registers EXACTLY ONE prompt hook (the board-block
+//     leg, agent-filtered on the exact-name BOARD_COORD_AGENTS quadruple) +
+//     the /reload-board-context command, and NO claim-time tool hook — that
+//     leg is retired, not migrated (same commit the board context plugin
+//     dies; a second live prompt hook would double-inject).
 //   resolveRoot(deps, startDir: string) -> Promise<string>   (the D10 port —
 //     card-runner's OWN copy; NO cross-import of non-leaf machinery — the
 //     lease-era plugin's copy died with the plugin, cf-140 C15)
@@ -47,7 +49,7 @@
 //     state, not free state). A failing tmp write leaves a pre-existing mark
 //     INTACT and leaves no ".tmp" entry in the directory.
 //   readOnceMark(env, sessionID: string) -> Promise<number|null>
-//     TOLERANT decode (the claimOnce proven shape, NOT board-context's
+//     TOLERANT decode (the claimOnce proven shape, NOT the board context plugin's
 //     failed typeof === "number"): {at} as an epoch-ms number OR a
 //     stringified number both read back as the number; missing file /
 //     malformed JSON / wrong shape -> null, NEVER a throw. NO TTL: a mark of
@@ -80,8 +82,8 @@
 //     Date.parse(localIso(x)) === x). The plugin became a leaf importer of
 //     this home while it lived (`import { localIso } from "../card-runner/
 //     index.ts"` — sanctioned, registers nothing twice) and re-exported it
-//     for importers; board-context re-points the same way and now imports
-//     the leaf directly.
+//     for importers (the board context plugin's import leg died at C04 with
+//     its file — pipeline-locks is the standing importer until C15).
 //   ZERO-ctx.storage law: the whole file never references ctx.storage (the
 //     filesystem + shared db only — the M1 law, grep-pinned in t9 below and
 //     in C04's b10 arm across the whole file).
@@ -163,20 +165,38 @@ describe("t2: setup never throws on a hostile ctx (C03 AC5, D31 degrade law)", (
     const hostile: Record<string, any> = { log: () => { throw new Error("log boom"); } };
     await mod.default.setup(hostile);
   });
-  it("C03 registers no hooks, no tools, no commands (the inert-plugin law)", async () => {
-    const hooks: string[] = [];
-    const tools: string[] = [];
-    const commands: string[] = [];
+  it("C04 lifts the inert law: EXACTLY ONE prompt hook + the /reload-board-context command (the board context plugin dies in the same commit — a second live prompt hook would double-inject)", async () => {
+    const hooks: Array<[string, any]> = [];
+    const commands: Record<string, any> = {};
+    const specs: any[] = [];
     const fake: Record<string, any> = {
-      session: { hook: (name: string) => { hooks.push(name); } },
-      tool: { register: (name: string) => { tools.push(name); } },
-      command: { register: (name: string) => { commands.push(name); } },
+      session: {
+        hook: (name: string, fn: any) => { hooks.push([name, fn]); },
+        prompt: async () => { /* the reload command posts through it at invocation */ },
+      },
+      command: {
+        register: (name: string, spec: any) => { commands[name] = spec; specs.push(spec); },
+        transform: async (fn: (c: any) => void) => { await fn({ add: (s: any) => { commands[s.name] = s; specs.push(s); } }); },
+      },
       log: () => { /* degrade lines */ },
     };
     await mod.default.setup(fake);
-    assert.deepEqual(hooks, [], "C03 must register NO ctx.session.hook (the prompt hook is C04's, same commit as the board-context deletion — a half-wired hook fires on hot reload into live sessions)");
-    assert.deepEqual(tools, [], "C03 must register NO ctx.tool");
-    assert.deepEqual(commands, [], "C03 must register NO ctx.command");
+    assert.deepEqual(hooks.map(([n]) => n), ["prompt"], "EXACTLY ONE ctx.session.hook('prompt') — a second live prompt hook double-injects (the board context plugin deletion lands in the same commit on purpose)");
+    assert.ok(typeof hooks[0][1] === "function", "the prompt hook must be a handler function, not a bare name");
+    assert.ok(commands["reload-board-context"], "the /reload-board-context command is registered when the host provides ctx.command (the migrated manual refresh surface — its name legitimately contains the substring)");
+  });
+  it("the agent filter is exact-name on the C04 quadruple — a prefix match would admit the -extended class and re-inject broadly", () => {
+    const is = seam("isBoardCoordAgent");
+    for (const agent of ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch"]) {
+      assert.equal(is(agent), true, `${agent} must pass the filter (the C04 quadruple; C06 widens with agent-card-reconcile — C06's arm pins that shape)`);
+    }
+    for (const agent of ["agent-board-coord-extended", "agent-coord", "agent-board", "code", ""]) {
+      assert.equal(is(agent as any), false, `${String(agent)} must not pass (EXACT name — a prefix match catches unrelated agents and re-injects broadly)`);
+    }
+  });
+  it("the retired claim-time leg is ABSENT from the source (no execute.after / amendAnswer / CLAIM_TOOLS anywhere)", () => {
+    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    assert.ok(!/CLAIM_TOOLS|amendAnswer|execute\.after/.test(src), "the claim-time card-details hook family (CLAIM_TOOLS / execute.after / amendAnswer) must be RETIRED, not migrated — the interim law is the coord calling get_card_details itself once (C05 lands the CARD.yaml dump contract)");
   });
 });
 
@@ -239,7 +259,7 @@ describe("t4: once-mark write/read via tmp+rename (C03 AC4)", () => {
 
 // --- t5: the tolerant decode -------------------------------------------------
 describe("t5: readOnceMark tolerant decode (the claimOnce proven shape)", () => {
-  it("a stringified at reads back as a number (NOT board-context's failed typeof === 'number')", async () => {
+  it("a stringified at reads back as a number (NOT the board context plugin's failed typeof === 'number')", async () => {
     const a = await makeEnv();
     await fs.mkdir(path.join(a.env.runtimeDir, ".pipeline", "once"), { recursive: true });
     await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "once", "ses_str.json"), JSON.stringify({ at: "1732000000000" }));

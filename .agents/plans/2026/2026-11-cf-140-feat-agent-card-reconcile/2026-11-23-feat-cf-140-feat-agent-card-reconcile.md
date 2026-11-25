@@ -61,8 +61,18 @@ its own measurement date; the node baseline is the two-state record below).
   designed-red set per chunk tip, never as an absolute historic count):
   - **Historical (pre-Test-Writing) baseline:** 393 pass / 0 fail, measured at `2345be369` —
     kept as a valid historical fact, never as a chunk target.
-  - **CURRENT tip baseline (post-Test-Writing + the localIso re-point repair, measured
-    2026-11-24): 407 registered / 396 pass / 11 fail.** The 11 are the DESIGNED-RED ledger,
+  - **Dated historical measurement (post-Test-Writing + the localIso re-point repair,
+    PRE-C03, measured 2026-11-24): 407 registered / 396 pass / 11 fail.** Per the ADOPTED
+    numbers rule (DECISIONS 2026-11-24): absolute counts are measurements with a shelf life,
+    never authority — the AUTHORITATIVE tip source is the LATEST CHUNK'S REVIEW NOTES (each
+    chunk's review records the measured end-state as the next tip's baseline); post-C03 the
+    live node set is the expanded arm-level red set (the nine file-level structural reds
+    converted to individually-registered arms when the module landed — the ~201-red set the
+    C03-cycle reviews measured), closing chunk by chunk. **The asymmetry, restated once more
+    at this exact point so it cannot be re-conflated: the TSC gate CLOSED at C03 (tip
+    `3fee7e8cb`) and STAYS exit 0 at every tip after; the NODE ledger still closes chunk by
+    chunk, with C15 the first fully-green NODE tip.** The 11 were the DESIGNED-RED ledger at
+    that dated tip,
     each owned by the chunk that greens it (every card-runner test file's header names its
     owning chunk): NINE file-level `ERR_MODULE_NOT_FOUND` structural reds — the card-runner
     plugin does not exist until C03 — `card-runner-core` (C03), `card-runner-block` (C04),
@@ -141,20 +151,23 @@ its own measurement date; the node baseline is the two-state record below).
   in the repo and break the SHA-pinned vendored `render-graphs.js` CommonJS CLI), +
   `package-lock.json`, + TWO scoped `{"type": "module"}` files at `.opencode/plugin/package.json`
   and `tests/opencode/package.json`, + the `.gitignore` `node_modules/` line.
-  **Gate expectation is PER-TIP (C20 AC1's ledger, the same cascade shape as the node suite),
-  with the W1-corrected composition:** zero errors on the pre-existing surfaces + no new
-  errors per chunk; the measured 25-error residual at the C20 tip splits **9 import-class**
-  (TS2307, one per `card-runner-*.test.ts` file — DESIGNED RED owned by
-  C03/C04/C08/C12/C13/C14/C15×3, clearing as each lands its implementation) **+ 16
-  test-code defects** (2×TS2305 + 7×TS7006 + 2×TS2556 + 3×TS2554 + 1×TS2339 + 1×TS2353 —
-  TEST-AUTHOR-owned, repair routed NOW, NOT attributable to any implementation chunk; two are
-  latent RUNTIME breakers: `readFileSync` imported from `node:crypto` in
-  card-runner-commands:57 + card-runner-compaction:98, and `supersession(o)` called with zero
-  required args at card-runner-registry:531/546/552 — the 16 MUST land before C14/C15 launch
-  or those chunks' owned node files cannot green). Clean gate exit 0 is reached only as
-  C03→C15 each implement their subject AND the 16 test-code repairs have landed; no chunk
-  greens a designed red by weakening the gate. Plan-Commands-only — CI addition remains a
-  deferred ask.
+   **Gate expectation — MEASURED TRUTH post-C03 (corrected 2026-11-24, supersedes the
+   per-tip composition ledger it replaces): the tsc gate is at clean EXIT 0 from C03's tip
+   (`3fee7e8cb`) onward.** The nine import-class TS2307 reds all shared ONE import target —
+   `.opencode/plugin/card-runner/index.ts` — so they could only ever close TOGETHER, in the
+   one chunk that created it (C03), never spread across C04/C08/C12/C13/C14/C15; and the 16
+   test-author-owned test-code repairs (including both latent runtime breakers — the
+   `node:crypto` `readFileSync` imports and the zero-arg `supersession(o)` calls) landed in
+   the same window. The tsc residual-ownership table therefore COLLAPSES TO ONE HISTORICAL
+   LINE: *9 import-class reds closed together at C03 (single shared import target); 16
+   test-code reds closed via the routed test-author repair, before C03's tip.* Standing
+   expectation from C03 on: **the gate STAYS exit 0 at every tip** — any tsc error appearing
+   in a later chunk is NEW drift owned by that chunk (or a routed test-side repair), never an
+   inherited designed red; no chunk greens a red by weakening the gate. **THE TWO LEDGERS ARE
+   NOT SYMMETRIC — conflating them is how the pessimistic error survived a correction round:
+   the TSC ledger closed at C03; the NODE ledger still closes chunk by chunk (C15 remains the
+   first fully-green NODE tip), and the node cascade + attribution rules above stand
+   unchanged.** Plan-Commands-only — CI addition remains a deferred ask.
 - **Measured baseline red ledger (2026-11-23T21:2xZ, clean HEAD — MEASURED, never inferred):**
   (1) `rulesync generate --check` RED — AGENTS.md stale (C01 repairs). The clobber is not
   theoretical: it fired TWICE during this planning session (once from the planning session's
@@ -176,10 +189,43 @@ its own measurement date; the node baseline is the two-state record below).
   `tests/pipeline-models/surface.sh` M8[C05] — the pipeline-models SKILL class-table re-pin is
   the radiance-multi-instance ticket's own pending C05; cf-140 must not touch it (one branch,
   one concern) — every suite AC in this plan means "green except the ledgered allowed reds".
-  GREEN at HEAD (pre-Test-Writing measurement; the node line is superseded by the TWO-STATE
-  record above — the current tip is 407/396/11 with the ledgered designed reds):
-  noop-marker N1–N7, N4,
-  dispatcher surface, agent-perms, session-origin b0–b6, wekan-mcp families, gate.sh t1–t20
+  (6) DISPATCHER family — **enumerated PER-ARM** (the test lane's measurement,
+  2026-11-24T21:18:18Z; a batch run cannot produce this list — see the method clauses
+  below): ALL 15 arms of `tests/dispatcher/surface.sh` red, from TWO DISTINCT CAUSES —
+  **D1–D4 + D9–D15 (11 arms): `section "Reconcile" not found` → owned by C07** (the section
+  C07 dev creates); **D5–D8 (4 arms): `needle "reconciler" not in section "Card pickup" /
+  "Card lifecycle" / "Stage map" / "Provider filtering"`** — the cf-140 C17 cross-ref
+  re-pins looking ahead to reconciler wording that C07's doctrine adds to sections that
+  ALREADY EXIST (D6 carries the suite's own "C07 cross-ref" label) — TWO-OWNER arms:
+  **pinned by C17, satisfied by C07** (greened by C07's wording; C17's re-pin must not
+  expect them to green for the section-creation reason). No arm is red for any third cause.
+  (7) `tests/agent-perms/surface.sh` A15 STATE TRANSITION (recorded so a guard engaging is
+  not misread as damage): A15 now measures **ENGAGED-RED, not SKIP** — card-runner's
+  presence in the tree makes A15's C16-window leg run, and its message names the
+  `pipeline_*` allow-rows leg, red-before-the-dev-round BY DESIGN. Both SKIP and engaged-red
+  are admitted by A15's own law; the subagent dirs are byte-identical to HEAD, so this is
+  NOT C04 drift — it is the expected consequence of C04 landing. AUTHORITATIVE for the next
+  tip's ledger: stays engaged-red through C16 and greens in C16's dev round. (8)
+  `tests/multi-repo/port-brother-ptouch.sh` t5 = **OWNER-OWNED, not a chunk red**
+  (`plugin card-runner missing`): held until the owner re-syncs the port; its sibling t4
+  pins that nothing may be committed in the target repos. EXCLUDED from every chunk's
+  designed-red ownership set (named here so it never drifts into C07's or C17's).
+  **LEDGER METHOD CLAUSES (added 2026-11-24, the generalization the dispatcher measurement
+  forced — they bind every shell family in this ticket, not just dispatcher):** (i) an
+  enumeration taken from a stop-at-first-red suite is a LOWER BOUND, never a complete set —
+  a batch run reports the first red and never measures the arms after it, so any ledger
+  entry derived from one is structurally incomplete; enumerate per-arm before writing an
+  ownership set; (ii) enumerate per-arm and record the CAUSE per arm, not just the owner —
+  a set that shares an owner need not share a cause, and a single-cause summary imposed on
+  un-per-arm-read data erases the mixed cause set (the correction brief's own first pass
+  said "all 15 one cause"; the per-arm measurement split it 11+4 with different
+  owners-of-record — the same error class as a stale number, arriving as a false
+  consolidation rather than a stale value).
+  GREEN at HEAD — DATED (pre-Test-Writing measurement, superseded twice over: the node line
+  by the TWO-STATE record above, and the `dispatcher surface` + `agent-perms` lines by
+  ledger items (6) and (7) — dispatcher surface is now the 15-arm red set, A15 is
+  engaged-red): noop-marker N1–N7, N4,
+  session-origin b0–b6, wekan-mcp families, gate.sh t1–t20
   (its scope legs excepted as the runs show).
 
 ## Chunks

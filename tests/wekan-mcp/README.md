@@ -3,7 +3,8 @@
 Static + offline-exec checks over `containers/wekan-mcp/wekan_mcp/server.py`
 (the tool registry and payload shapes), the MCP catalog docs
 (`skills/wekan-mcp/SKILL.md`, `references/call-shapes.md`), and the
-board-context plugin/collector surfaces that consume them. No suite here starts
+the card runner prompt-hook + the wekan board context collector surfaces that
+consume them. No suite here starts
 a server or touches the network: the live `tools/list` readbacks stay
 USER-owned (the deployed image lags the repo source).
 
@@ -48,5 +49,5 @@ at the first red, so run id-subsets).
 | Leg | Status | Why |
 |---|---|---|
 | `card-details.sh` t5 | green — C07's dev round landed the fail-the-call | a shipped-behaviour pin now: the executed half distinguishes a failed items read from a genuinely empty checklist offline; the mechanism half bans the swallow shapes, with a swallow-free /tmp copy as the green-side control, five fabricated degradations as red controls, and the typed `isinstance`-guard + raise spelling accepted at synthetic and file level (round-3 R3-M1) |
-| `agent-perms/surface.sh` A15 | green — C08 landed | `board-context.sh` t6 still runs A15 as its own arm and prints a fold-back note when it is green |
+| `agent-perms/surface.sh` A15 | green — C08 landed | the board context suite t6 (filename retained) still runs A15 as its own arm and prints a fold-back note when it is green |
 | `agent-board-coord/gate.sh` t17 | red — tracked outside cf-106 | pre-existing warm-location permissions drift; every t6-style id-subset already excludes it |

@@ -338,7 +338,7 @@ describe("q3: the record is durable + cross-process — a fresh instance reads t
     await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
     const b = await makeEnv({ runtimeDir: shared }); // the second process
     const rec = await seam("readQuestionRecord")(b.env, "ses_q");
-    assert.ok(rec, "the fresh instance must see the ask — the FILE answers, not a per-process map (the exact failure class the board-context in-memory guard had)");
+    assert.ok(rec, "the fresh instance must see the ask — the FILE answers, not a per-process map (the exact failure class the board context plugin's in-memory guard had)");
     assert.equal(rec.askedAt, a.env.now());
     await fs.rm(shared, { recursive: true, force: true });
   });

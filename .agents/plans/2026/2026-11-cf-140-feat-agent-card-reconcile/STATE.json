@@ -461,7 +461,53 @@
       "depends_on": [
         "C03"
       ],
-      "status": "pending"
+      "status": "done",
+      "dev_rounds": 3,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED",
+      "sessions": {
+        "dev_impl": "ses_df109fc7cffezx5wI48s5M0YFA",
+        "dev_closeout": "ses_df0bddc6cffez4JBgKlZ3S5mzJ",
+        "dev_docs": "ses_df09b73b8ffexjKAOhwqvAXTQQ",
+        "test": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+        "review": "ses_df08b4219ffe3UTNfet2v1YW3A",
+        "plan_ledger_fixes": "ses_df5d118bfffeX932lT2gClJ4CY"
+      },
+      "handoffs": [
+        {
+          "lane": "dev implementation",
+          "note": "board-context DELETED first (19:28:09Z) then card-runner's prompt hook registered (~19:40Z) — deliberate, per the hot-reload hazard: plugin files reload into live sessions, so a two-injector window corrupts while a zero-injector window merely degrades. Claim-time card-details tool-hook leg RETIRED (execute.after/amendAnswer/CLAIM_TOOLS absent), not relocated. Transport de-duplicated: card-runner is now sole dev-boards MCP client.",
+          "status": "DONE"
+        },
+        {
+          "lane": "dev close-out",
+          "note": "RELOAD_CMD_NAME split-string grep-evasion REVERTED to plain literal (L880); deletion-order invariant written as durable law at L23; pipeline-locks' 3 present-tense misstatements rewritten past-tense, comment-only, 2760 lines preserved.",
+          "status": "DONE"
+        },
+        {
+          "lane": "dev doc-truthfulness",
+          "note": "overview.md L59 (generated into AGENTS.md, read by every session) corrected from a false present-tense board-context claim to card-runner's prompt hook; permissions.md L137 ambiguous possessive disambiguated to the SUITE filename with dated audit framing intact (disambiguated, never rewritten). Mirrors regenerated.",
+          "status": "DONE"
+        },
+        {
+          "lane": "test author",
+          "note": "85-arm succession ledger audited arm-by-arm by review: board-context 53 + card-details 32, each named MIGRATED (into the now 53/53/0 block suite) or MECHANISM-RETIRED with its ruling; nothing silently disappeared, nothing outside the two named files touched. b11 liveness control re-proven in temp tree (planted import + present-tense ships both reddened, naming each).",
+          "status": "DONE"
+        },
+        {
+          "lane": "review",
+          "verdict": "APPROVED",
+          "measured": {
+            "node": "578/403/175, 0 skip 0 todo",
+            "tsc": "exit 0",
+            "generate_check": "green",
+            "reconciliation": "C03 637/436/201 to C04 by identity: -85 deleted +24 block +2 core = -59 registered; plan's stale '-85' prose is a record nit under the numbers rule, composition correct",
+            "AC2": "PROVEN not asserted: fresh handler instance with empty in-memory state does NOT re-inject when filesystem once-file exists; zero ctx.storage AND no disguised module-level Set/Map/let once-flag (the retired plugin's attempted-Map fallback is gone, only a per-call filesystem once.read remains)"
+          },
+          "coord_verified_independently": "no permission row widened — neither .rulesync/subagents/ nor .opencode/agents/ appears in C04's diff at all; AGENTS.md 8/8 lines symmetric with overview.md 8/8 = genuine regeneration not hand-edit",
+          "carried_forward": "(a) C15 single-hook scan should gain a prompt-hook repo-wide analogue (none exists; b1 sees only card-runner's own ctx) (b) .rulesync/commands/wekan-board-context.md ruled INTO C04's commit — it is the mirror-pair of the producer-rename doctrine work and AC9 --check-green requires source+mirror moving together (c) port-lbf t5 is a second owner-owned external-port red beyond t4"
+        }
+      ]
     },
     "C05": {
       "title": "CARD.yaml contract: schema home, coord writer step, plan-file map, three-home rule",

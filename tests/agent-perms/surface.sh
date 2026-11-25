@@ -235,11 +235,12 @@ SUITE_PUSH="tests/pipeline-push-pr/surface.sh"
 SUITE_STANDALONE="tests/standalone-agents/surface.sh"
 SUITE_MODELS="tests/pipeline-models/surface.sh"
 
-# The D4 carve set, grown to the cf-75 C02 trio (2026-10-27): exactly these
-# six paths may move inside the agents-sync dirs; the exclusion regex is
+# The D4 carve set, grown to the cf-140 C20 four-file set (2026-11-23):
+# exactly these eight paths (four files, source + generated) may move inside
+# the agents-sync dirs; the exclusion regex is
 # grepped inside both guarded suites (A7) and its literal moves in lockstep
 # across gate.sh t12, coord-inwork i5 and A7's needles.
-CARVE_RE='^(\.rulesync|\.opencode)/skills/agents-sync/references/(permissions|pipeline-overview|plan-and-result)\.md$'
+CARVE_RE='^(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result)\.md)$'
 
 checks=0
 FAILED=0
@@ -962,22 +963,26 @@ fi
 
 # --- A7: re-pin HOLD posture — carve present, sanctioned agents-sync delta -----
 # cf-75 C02 re-pin (2026-10-27): the carve trio grew with plan-and-result.md;
-# the needles below must match the exclusion lines in gate.sh t12 and
+# cf-140 C20 (2026-11-23) carves the SKILL.md pair too (the sanctioned
+# 'Runtime picks' wiring clause — source edit + mirror-regenerate only; the
+# SKILL.md pair cannot ride the byte-equality loop because rulesync's SKILL.md
+# transform is not verbatim, its mirror integrity rides the generate --check
+# arm): the needles below must match the exclusion lines in gate.sh t12 and
 # coord-inwork i5 byte-for-byte, and those two lines must match each other —
 # all four sites move together or A7 goes red (the three-way lockstep is the
 # point: a carve widened in one suite only must leak the freeze elsewhere).
 if want a7; then
   python3 "$TMP/blockwin.py" "$SUITE_GATE" t12 \
-    "grep -v -x -E -e '(\\.rulesync|\\.opencode)/skills/agents-sync/references/(permissions|pipeline-overview|plan-and-result)\\.md'" \
+    "grep -v -x -E -e '(\\.rulesync|\\.opencode)/skills/agents-sync/(SKILL\\.md|references/(permissions|pipeline-overview|plan-and-result)\\.md)'" \
     || fail "A7[AC6-AC7]: gate.sh t12 lacks the D4 carve exclusion line — the re-pin did not land"
   python3 "$TMP/blockwin.py" "$SUITE_SURFACE" i5 \
-    "grep -v -x -E -e '(\\.rulesync|\\.opencode)/skills/agents-sync/references/(permissions|pipeline-overview|plan-and-result)\\.md'" \
+    "grep -v -x -E -e '(\\.rulesync|\\.opencode)/skills/agents-sync/(SKILL\\.md|references/(permissions|pipeline-overview|plan-and-result)\\.md)'" \
     || fail "A7[AC6-AC7]: surface.sh i5 lacks the D4 carve exclusion line — the re-pin did not land"
   others=$( { git diff --name-only "$BASE" -- .rulesync/skills/agents-sync .opencode/skills/agents-sync 2>/dev/null || true;
               git ls-files --others --exclude-standard -- .rulesync/skills/agents-sync .opencode/skills/agents-sync; } \
             | grep -Ev "$CARVE_RE" || true )
-  [ -z "$others" ] || { printf '%s\n' "$others" >&2; fail "A7[AC6-AC7]: agents-sync paths changed vs $BASE beyond the six carved references files (base: $BASE) — the byte-freeze carve is EXACTLY permissions.md + pipeline-overview.md + plan-and-result.md (source and generated), no other frozen-dir edit is sanctioned"; }
-  ok "A7[AC6-AC7]: t12/i5 carve lines present; no agents-sync delta vs $BASE outside the carved six (worktree included)"
+  [ -z "$others" ] || { printf '%s\n' "$others" >&2; fail "A7[AC6-AC7]: agents-sync paths changed vs $BASE beyond the carved eight (base: $BASE) — the byte-freeze carve is EXACTLY SKILL.md + references/permissions.md + pipeline-overview.md + plan-and-result.md (source and generated), no other frozen-dir edit is sanctioned"; }
+  ok "A7[AC6-AC7]: t12/i5 carve lines present; no agents-sync delta vs $BASE outside the carved eight (worktree included)"
 fi
 
 # --- A8: parse-safety of every touched suite (AC6-parse-safety) ----------------

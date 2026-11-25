@@ -134,8 +134,9 @@ No-git-write roster: `planner`, `ask`, the standalone `review`, and the pipeline
   INLINE role contract — no `pipeline-role-explore` skill until the role
   grows (negative-pinned). The 2026-10-21 research-join precedent replayed:
   the roster enumeration arms move with the add — agent-perms A12's roster
-  want and A16's permission-bearing source count, board-context's byte-pinned
-  coord-pr settled row, rulesync-surface's c2 board-mirror roster (six→seven).
+  want and A16's permission-bearing source count,
+  tests/wekan-mcp/board-context.sh's byte-pinned coord-pr settled row,
+  rulesync-surface's c2 board-mirror roster (six→seven).
   The five-role expectations in gate t17 / coord-inwork i4 / session-origin
   s4 are pre-existing cf-90-C06 drift reds, ruled out of this ticket's re-pin
   duty (they belong to their own drift ticket, DECISIONS test-Q2).

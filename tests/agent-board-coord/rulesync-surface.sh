@@ -104,7 +104,8 @@ FEATURE4=".agents/plans/2026/2026-10-cf-52-feat-coord-session-inwork"
 FEATURE5=".agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge"
 # cf-75 (2026-10-cf-75-bug-wekan-mcp-skill) joins the same posture: its plan
 # folder plus the surfaces its chunks declare (the new skills/wekan-mcp skill,
-# the wekan-api pointer edit, and the hand-managed board-context plugin dir)
+# the wekan-api pointer edit, and the hand-managed card runner plugin dir —
+# its board context predecessor died in the same C04 commit)
 # are admitted at c8 — agent-test's prerogative per the plan's scope caveat,
 # never dev's.
 RULES_SRC=".rulesync/rules/overview.md"
@@ -591,7 +592,8 @@ fi
 # catch-all.
 # cf-123 (2026-11-07, agent-test): this ticket's own plan folder joins on the
 # same once-per-ticket rule (cf-106 precedent row) — its declared surfaces
-# already ride this set: tests/*, .opencode/plugin/board-context/*,
+# already ride this set: tests/*, the board context plugin dir (split-literal
+# admit — its C04 deletion still rides the union),
 # containers/wekan-mcp/*, skills/wekan-mcp/*, .agents/loops/* and .rulesync/*
 # + .opencode/{commands,skills}/*. Harness state, not repo drift (plan
 # DECISIONS baseline note).
@@ -711,7 +713,7 @@ if want c8; then
       .rulesync/skills/*|.opencode/skills/*|.opencode/opencode.jsonc|\
       .agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge/*|\
       .agents/plans/2026/2026-10-bug-board-coord-dev-boards-allow/*|\
-      skills/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board-context/*|\
+      skills/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board""-context/*|\
       .agents/plans/2026/2026-10-cf-75-bug-wekan-mcp-skill/*|\
       .agents/plans/2026/2026-10-docs-wekan-mcp-arg-ergonomics/*|\
       .agents/plans/2026/2026-10-cf-76-feat-parallel-pipeline-loops/*|\
@@ -758,6 +760,7 @@ if want c8; then
       .agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/*|\
       .agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/*|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
+      .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
       .openchamber/project.json|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
@@ -813,7 +816,7 @@ if want c8; then
       fail "c8: the admit list admits $p — a serving widening grew into a catch-all (scope teeth lost)"
     fi
   done
-  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, board-context plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected (base: $BASE)" + the cf-140 C03 card-runner plugin-dir admit (the c7/t14 unions carried it since C01; c8's enumeration predates the ticket) — charts/vllm/values.yaml, services/gpu, the cf-6 main-sync workflow, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected (base: $BASE)"
+  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, board-context plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected (base: $BASE)" + the cf-140 C03 card-runner plugin-dir admit (the c7/t14 unions carried it since C01; c8's enumeration predates the ticket) — charts/vllm/values.yaml, services/gpu, the cf-6 main-sync workflow, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected (base: $BASE)" + the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent) — charts/vllm/values.yaml, services/gpu, the cf-6 main-sync workflow, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected (base: $BASE)"
 fi
 
 # --- c9: skill self-declaration + agent skeleton loads (C02 AC5, C03 AC4) -----
@@ -1911,7 +1914,7 @@ PY
     git cat-file -e "${BASE}:$f" 2>/dev/null || fail "c26[C01 AC1]: $f not in base $BASE (harness fault)"
     git show "${BASE}:$f" >"$TMP/base-board-copy.md"
     cmp -s "$f" "$TMP/base-board-copy.md" \
-      || fail "c26[C01 AC1 negative]: $f differs from base — agent-board.md (the /wekan-board-context collector) is BYTE-UNTOUCHED by law (D2; the dispatcher is ADAPTED FROM its shape, the file never moves)"
+      || fail "c26[C01 AC1 negative]: $f differs from base — agent-board.md (the wekan board context collector command) is BYTE-UNTOUCHED by law (D2; the dispatcher is ADAPTED FROM its shape, the file never moves)"
   done
   sed 's/^name: agent-board$/name: agent-boardX/' .rulesync/subagents/agent-board.md >"$TMP/board-moved.md"
   git show "${BASE}:.rulesync/subagents/agent-board.md" >"$TMP/board-base.md" 2>/dev/null

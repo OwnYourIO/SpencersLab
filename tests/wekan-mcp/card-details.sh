@@ -17,7 +17,8 @@
 # AC trace: t1[AC1 existence + read-only + get_card untouched]
 # t2[AC2 key-set + sub-shapes] t3[AC2 slug-stack wiring through the single
 # parser + the ruled legacy/pairing shapes] t4[AC5 doc home: one Card details
-# block section repo-wide + the tool row] t5[the fail-the-call ruling on the
+# block section repo-wide + the tool row + the cf-140 C04 producer-retired
+# note in the section body] t5[the fail-the-call ruling on the
 # per-checklist items route — DECISIONS 2026-11-04 (C06 N1), inherited by C07].
 #
 # cf-106 C07 test round (2026-11-04, agent-test) — t3's OPEN leg is now closed
@@ -366,6 +367,13 @@ fi
 # a Card details block section — a second prose schema a later round would read
 # as normative — reddens here, the same shape as skill-surface.sh t3's
 # grep-rlF sole-home arm.
+# cf-140 C04 re-pin (2026-11-24): the section BODY must carry the
+# producer-retired note — the claim-answer delivery leg died with the board
+# context plugin (the get_card_details tool + payload contract remain; the
+# consumer forward-references C05's CARD.yaml dump contract). The tool-name and
+# call-shapes-row pins stay (the tool surface is the surviving contract).
+# Negative control: a fabricated note-less section must fail the note pin.
+# Designed red until the dev's same-commit skill note lands.
 if want t4; then
   [ -f "$SKILL" ] || fail "t4[cf-106 C07 AC5]: $SKILL missing — the card block format has exactly one doc home and it is this file"
   block_homes() {  # $1 = tree root to scan, repo-wide by default
@@ -384,6 +392,36 @@ if want t4; then
   printf '### Card details block\n\na second prose home\n' >"$TMP/tree/dup-home.md"
   [ "$(block_homes "$TMP/tree" | grep -c .)" -eq 2 ] \
     || fail "t4[cf-106 C07 AC5]: NEGATIVE CONTROL FAILED — the sole-home scan misses a fabricated second home (the repo-wide arm is decoration)"
+  # cf-140 C04: the section body must carry the producer-retired note; the
+  # negative control is a fabricated note-less section that must fail the
+  # same check — a pin that passes a note-less section is decoration.
+  mkdir -p "$TMP/note-tree/skills/wekan-mcp"
+  printf '## Card details block schema\n\na note-less section\n' >"$TMP/note-tree/skills/wekan-mcp/SKILL.md"
+  if ! python3 - "$SKILL" "$SHAPES" "$TMP/note-tree/skills/wekan-mcp/SKILL.md" <<'PY'
+import re, sys
+skill, shapes, forged = sys.argv[1], sys.argv[2], sys.argv[3]
+def note_check(path, tag):
+    text = open(path).read()
+    m = re.search(r"(?ms)^(#{2,3}[^\n]*Card details block[^\n]*\n)(.*?)(?=^#{2,3}\s|\Z)", text)
+    if m is None:
+        print(f"{tag}: no Card details block section body found")
+        return False
+    body = m.group(2)
+    for needle, why in [("C04", "the producer-retired citation"),
+                        ("CARD.yaml", "the C05 consumer forward reference"),
+                        ("C05", "the C05 dump-contract citation")]:
+        if needle not in body:
+            print(f"{tag}: the section body lost {why} ({needle}) — the note is the schema's retirement trail (the tool + payload contract remain; only the claim-answer delivery leg died)")
+            return False
+    return True
+if not note_check(skill, "t4"):
+    sys.exit(1)
+if note_check(forged, "t4-negative"):
+    print("t4 negative control failed — the note pin passed a note-less section (the pin is decoration)")
+    sys.exit(1)
+print("ok")
+PY
+  then fail "t4[cf-140 C04]: the producer-retired note pin (or its negative control) is not satisfied (reason above)"; fi
   if ! python3 - "$SKILL" "$SHAPES" <<'PY'
 import re, sys
 skill, shapes = sys.argv[1], sys.argv[2]
@@ -405,7 +443,7 @@ if re.search(r"L\d+", row[0]):
 print("ok")
 PY
   then fail "t4[cf-106 C07 AC5]: the card-block doc home contract is not satisfied (reason above)"; fi
-  ok "t4[cf-106 C07 AC5]: $SKILL owns the only Card details block section repo-wide (a fabricated second home redden the scan), names the tool, and call-shapes.md carries a stamped line-number-free row"
+  ok "t4[cf-106 C07 AC5 + cf-140 C04]: $SKILL owns the only Card details block section repo-wide (a fabricated second home reddens the scan), names the tool, carries the C04 producer-retired note (a note-less fabrication reddens the control), and call-shapes.md carries a stamped line-number-free row"
 fi
 
 # --- t5: a failed checklist-items route fails the call (round 2 N4) -----------

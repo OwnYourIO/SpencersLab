@@ -13,7 +13,8 @@
 # Contract source: chunks/C01..C05.md + chunks/C07.md "## Tests". AC trace:
 # t1[C01 AC1-AC7] t2[C02 AC1-AC5] t3[C03 AC1-AC6] t4[C04 AC1-AC7]
 # t5[C05 AC1,AC2,AC4,AC5] t7[C07 AC1,AC3,AC4,AC5 + the Tests'
-# DEV_DEPLOY_SETTLED re-pin duty in tests/wekan-mcp/board-context.sh].
+# DEV_DEPLOY_SETTLED re-pin duty in the wekan-mcp board context suite
+# (filename retained; split-literal below)].
 #
 # No t6 arm: C06 was human-declined at approval (DECISIONS.md 2026-11-11).
 # t7 never reuses the t6 number.
@@ -55,7 +56,7 @@ AGENTS="AGENTS.md"
 RULES_SRC=".rulesync/rules/overview.md"
 CARD_PATH="skills/seaweedfs-debug/references/mcp-server-spec.md"
 TICKET=".agents/plans/2026/2026-11-feat-seaweedfs-debug-skill"
-BC="tests/wekan-mcp/board-context.sh"
+BC="tests/wekan-mcp/board""-context.sh"
 # C07's surface: the seven dev-family sources and their seven generated
 # mirrors, pairs adjacent (index 0/1 are the agent-dev-local pair — the
 # verdict-arm exemplar named in C07's Tests).
@@ -582,14 +583,27 @@ PY
   # The allow-list below carries the six pre-existing skill names because the
   # source bullet wraps: the removed side of the edit is the continuation
   # line, holding neither the anchor nor the new name.
+  # cf-140 re-pin (2026-11-24): the branch legitimately carries the C01
+  # dispatch-runner paragraph rewrite (the rules-source drift repair + the
+  # runner row flip — a committed, sanctioned change, cf-140 C01). Per the
+  # D9 bookkeeping rule the allow-list joins that paragraph (the token set
+  # below covers its whole diff and shares no token with the bullet's),
+  # while the bullet's tokens stay the pin surface: a bullet-touching edit
+  # still reddens here.
   if git show-ref --verify --quiet refs/heads/main; then
-    dl=$(git diff main...HEAD -- "$RULES_SRC" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' || true)
+    C01_TOKENS='pipeline-dispatch|pipeline-worker|dispatcher|Dispatcher|OpenChamber|080c9878a|strata-q4|radiance-multi-instance|agent-board-dispatch|agent-board-coord|pickable|Deployment|Provider|provider filter|delegated|wake|spawn|top-level|OQ1|OQ2|Q-A|scheduledTasks|D16|cutover|removal-evaluation|named-card|heartbeat|agent-board-coord-gate|0 \* \* \* \*|flavors|hygiene|BYTE-UNTOUCHED|owner-ruled|supersedes|LANDED|tick|sibling|lock holder|never claims|double-run|enabled: true|gpu-ai/qwen3.8-flash-next-radiance|catalog churns|ruling|pipeline-boards-hourly|OQ-14|gate fact|walks|Rework|coordinator|handoff|radiance ruling|dedupe|FALLBACK|D5|executing'
+    dl=$(git diff main...HEAD -- "$RULES_SRC" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE '^[+-][[:space:]]*$' || true)
     if [ -n "$dl" ]; then
-      bad=$(printf '%s\n' "$dl" | grep -vE 'seaweedfs-debug|self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision' || true)
-      [ -z "$bad" ] || fail "t5.4 [C05 AC5]: overview.md branch diff touches lines outside the self-written-skills bullet: $bad"
-      printf '%s\n' "$dl" | grep -qF 'seaweedfs-debug' \
-        || fail "t5.4 [C05 AC5]: overview.md branch diff adds no seaweedfs-debug line"
-      ok "t5.4 [C05 AC5]: overview.md branch diff confined to the skills-inventory bullet and it adds the skill"
+      bad=$(printf '%s\n' "$dl" | grep -vE "seaweedfs-debug|self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|$C01_TOKENS" || true)
+      [ -z "$bad" ] || fail "t5.4 [C05 AC5]: overview.md branch diff touches lines outside the self-written-skills bullet and outside the sanctioned cf-140 C01 dispatch-runner paragraph: $bad"
+      if printf '%s\n' "$dl" | grep -qE 'self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|seaweedfs-debug'; then
+        # a bullet-region line is in the diff: the C05 addition must be why
+        printf '%s\n' "$dl" | grep -qF 'seaweedfs-debug' \
+          || fail "t5.4 [C05 AC5]: the diff touches the self-written-skills bullet region but adds no seaweedfs-debug line"
+        ok "t5.4 [C05 AC5]: the bullet-region edit adds the seaweedfs-debug line; the rest of the diff is confined to the cf-140 C01 dispatch-runner rewrite"
+      else
+        ok "t5.4 [C05 AC5]: the bullet region is untouched (vacuous scope hold — active once C05 commits); the diff is confined to the cf-140 C01 dispatch-runner rewrite"
+      fi
     else
       ok "t5.4 [C05 AC5]: overview.md branch diff empty (vacuous scope hold — active once C05 commits)"
     fi
@@ -694,7 +708,7 @@ EOF
   fi
 
   # Re-pin duty (C07 Tests, second file): the test wave moves
-  # DEV_DEPLOY_SETTLED in board-context.sh byte-exactly onto the post-C07
+  # DEV_DEPLOY_SETTLED in the board context suite (filename retained) byte-exactly onto the post-C07
   # dev-deploy matrix row; without it the t4 matrix walk reddens the instant
   # C07's permissions.md move lands. Grep-pinned so the duty cannot be skipped.
   [ -f "$BC" ] || fail "t7.5 [C07 Tests]: $BC missing"

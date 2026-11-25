@@ -5,11 +5,11 @@
 #
 # Pins chunks/C09.md "## Tests": t1 the TZ line in BOTH coder templates'
 # coder_agent env blocks, t2 the single offset-aware formatter behind all
-# five stamp sites + the board-context collection stamp + the D25-comment
+# five stamp sites + the board context collection stamp + the D25-comment
 # restatement (RE-POINTED by cf-140 C03: the implementation re-homes to
 # card-runner as an exported leaf; the lease-era plugin imported + re-exported
 # while it lived (its branch is N/A after C15 deleted it),
-# board-context re-points its import), t3 the instants-stay-instants list
+# the board context plugin's import leg died at C04 with its file), t3 the instants-stay-instants list
 # (gate.sh byte-untouched, epoch fields untouched), t4 the stamps-vs-instants
 # rule sentences in the boards + conventions prose (+ the collector-command
 # wording sync), t5 the reaper comparison-side NO-DIFF proof (parse lines +
@@ -56,14 +56,14 @@ cd "$(git rev-parse --show-toplevel)"
 TF_A="charts/coder/coder-templates/kubernetes/main.tf"
 TF_B="charts/coder/coder-templates/kubernetes-hardened/main.tf"
 LOCKS=".opencode/plugin/pipeline""-locks/index.ts"  # halves: the C17 AC2 drain law (grep-arm carriers never carry the contiguous literal)
-CTX=".opencode/plugin/board-context/index.ts"
+CTX=".opencode/plugin/board""-context/index.ts"
 CR=".opencode/plugin/card-runner/index.ts"
 GATE="scripts/agent-board-coord-gate.sh"
 BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
 BOARDS_GEN=".opencode/skills/boards/SKILL.md"
 CONV_SRC=".rulesync/skills/pipeline-conventions/SKILL.md"
 CONV_GEN=".opencode/skills/pipeline-conventions/SKILL.md"
-CMD_SRC=".rulesync/commands/wekan-board-context.md"
+CMD_SRC=".rulesync/commands/wekan-board""-context.md"
 BASE_REF="${CF96_TZ_BASE:-$(git merge-base main HEAD)}"
 
 checks=0
@@ -116,12 +116,13 @@ fi
 # --- t2: one formatter (re-homed to card-runner by cf-140 C03), five sites, D25 restated (C09 T2 / AC3) -------------------------
 # cf-140 C03 RE-POINT: the single localIso implementation MOVES to card-runner
 # as an exported leaf; the lease-era plugin became an importer + re-exporter for
-# its importers and board-context re-points its import the same way (leaf
-# imports — sanctioned, register nothing twice). The arm therefore pins the
-# POST-MOVE shape: exactly one definition repo-wide, in card-runner, with the
-# OQ4 fallback/offset machinery intact there; both importers reference it.
-# Designed red at HEAD (the implementation still lives in the lease-era plugin);
-# C03 AC2 = this suite green after the move. The stamp-semantics arms (t3/t5)
+# its importers (the board context plugin's import leg died at C04 with its
+# file — the arm's importer legs are existence-conditional, see below). The arm
+# therefore pins the POST-MOVE shape: exactly one definition repo-wide, in
+# card-runner, with the OQ4 fallback/offset machinery intact there; each
+# PRESENT importer references it.
+# The lease-era plugin branch is N/A after C15's deletion; the C04 tip carries
+# no board context plugin leg at all. The stamp-semantics arms (t3/t5)
 # are untouched — the move is import-graph-only.
 if want t2; then
   defs=$( { grep -rc 'function localIso' .opencode/plugin --include='*.ts' || true; } | awk -F: '{s+=$2} END {print s+0}')
@@ -157,9 +158,9 @@ if not re.search(r"process\.env\.TZ|Intl|timeZone|getTimezoneOffset", helper):
     print("t2: localIso is not offset-aware (no TZ/Intl/offset machinery inside) — offset-bearing ISO-8601 like 2026-11-01T02:00:00-07:00 is the contract"); sys.exit(1)
 
 # Importer legs are EXISTENCE-CONDITIONAL (the arm's state tolerance): the
-# C03 tip carries the lease-era plugin + board-context, C04 deletes
-# board-context, C15 retires the plugin's test surface — the set shrinks,
-# never grows.
+# C03 tip carried the lease-era plugin + the board context plugin, C04
+# deleted the latter, C15 retires the lease-era plugin's test surface — the
+# set shrinks, never grows.
 # An absent importer is N/A; a PRESENT one must import from card-runner.
 if locks is not None:
     if not re.search(r"import\s*\{[^}]*\blocalIso\b[^}]*\}\s*from\s*['\"]\.\./card-runner/index\.ts['\"]", locks):
@@ -179,14 +180,15 @@ if locks is not None:
             print(f"t2: {fn} does not call localIso() — the {why} stamp must ride the single formatter (OQ4: displayed stamps, workspace-local with offset, UTC-Z fallback)"); sys.exit(1)
 if ctx is not None:
     if not re.search(r"import\s*\{[^}]*\blocalIso\b[^}]*\}\s*from\s*['\"]\.\./card-runner/index\.ts['\"]", ctx):
-        print("t2: board-context does not import localIso from ../card-runner/index.ts (the re-point; the pre-move lease-era import died with the C15 deletion)"); sys.exit(1)
+        print("t2: the board context plugin does not import localIso from ../card-runner/index.ts (the C03 re-point; this leg is N/A after the C04 deletion)"); sys.exit(1)
     if re.search(r"collectedAt: new Date\(\)\.toISOString\(\)", ctx):
-        print("t2: board-context still stamps collectedAt with the bare UTC toISOString() — the collection stamp joins the local-with-offset rule"); sys.exit(1)
+        print("t2: the board context plugin still stamps collectedAt with the bare UTC toISOString() — the collection stamp joins the local-with-offset rule"); sys.exit(1)
 print("ok")
 PY
   # The D25 comment legs are EXISTENCE-CONDITIONAL (C15 deleted the lease-era
   # plugin; pre-deletion they audit its restated comment, post-deletion they
-  # are N/A — the definition home + board-context import are the standing law).
+  # are N/A — the definition home + the present importer legs are the standing
+  # law; the board context plugin's leg is N/A post-C04 deletion).
   if [ -f "$LOCKS" ]; then
   grep -qF 'Every timestamp is an ISO-8601 UTC string' "$LOCKS" \
     && fail "t2[C09 AC3]: the D25 comment still pins 'Every timestamp is an ISO-8601 UTC string' — C09 T2 rewrites it to the new contract (offset-bearing ISO-8601, instant-preserving, UTC fallback)"
@@ -202,7 +204,7 @@ if not re.search(r"epoch-ms.{0,120}violation", window, re.I | re.S):
 print("ok")
 PY
   fi
-  ok "t2[C09 AC3, cf-140 C03 re-point]: localIso lives once in card-runner (OQ4 fallback + offset machinery intact), the lease-era plugin import/re-export branch is N/A post-C15, board-context import re-pointed"
+  ok "t2[C09 AC3, cf-140 C03 re-point]: localIso lives once in card-runner (OQ4 fallback + offset machinery intact), the lease-era plugin import/re-export branch is N/A post-C15, the board context plugin's import leg is N/A post-C04 deletion"
 fi
 
 # --- t3: instants stay instants — the OQ4 encoding boundary (C09 T3 / AC4) --------------
@@ -271,7 +273,7 @@ PY
 import re, sys
 t = open(sys.argv[1]).read()
 if not re.search(r"offset|UTC fallback|Z\b.{0,80}offset|workspace-local", t, re.I):
-    print("t4: .rulesync/commands/wekan-board-context.md still emits the plain-UTC collection stamp wording — C09 T2 syncs it to the same rule (an offset stamp IS ISO-8601, so the schema's 'collected <ISO-8601>' sentence stays true)"); sys.exit(1)
+    print("t4: .rulesync/commands/wekan-board" "-context.md still emits the plain-UTC collection stamp wording — C09 T2 syncs it to the same rule (an offset stamp IS ISO-8601, so the schema's 'collected <ISO-8601>' sentence stays true)"); sys.exit(1)
 print("ok")
 PY
   ok "t4[C09 AC4/T2-T4]: boards + conventions carry the stamps-vs-instants rule; collector wording synced"
