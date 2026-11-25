@@ -598,10 +598,12 @@
       "depends_on": [
         "C01"
       ],
-      "status": "in_review",
+      "status": "done",
       "dev_rounds": 1,
       "review_rounds": 1,
-      "last_verdict": null,
+      "last_verdict": "APPROVED",
+      "commit": "a68091d98",
+      "measured_tip": "node 580 registered / 407 pass / 173 fail (0 skip/todo), engine 84/84, block 53/53, tsc exit 0, generate --check green + double-run idempotent — THE authoritative baseline for C07 onward (numbers rule: ledger is dated history, review notes are the tip source)",
       "sessions": {
         "dev": "ses_def07ff8affeKZAAU3SpsaBmca",
         "test": "ses_df5ab9bfdffetN8RUvwq99qafQ",
