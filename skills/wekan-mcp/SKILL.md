@@ -22,23 +22,28 @@ carrying the checklist extras and the enabled flag) were source-checked
 2026-11-01 (the extension 2026-11-02) against upstream v12.65 and were
 NEVER live-probed (no bearer in a pipeline session) — their rows carry
 `source-only 2026-11` until the C10 deploy-chain probe upgrades them. The
-deployed build can lag the repo source, so docs are claims and the live
-`tools/list` is fact.
+cf-140 C11 additions (`list_card_activities`, `whoami`) were source-checked
+2026-11 against upstream v12.99 and were NEVER live-probed (no bearer in a
+pipeline session) — their rows carry `source-only 2026-11` until the
+owner's C19 probes upgrade them. The deployed build can lag the repo
+source, so docs are claims and the live `tools/list` is fact.
 
 ## Servers and tiers
 
 | Server id | Deployment | Write surface | Credential |
 |---|---|---|---|
-| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 39 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
-| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 39 tools | one long-lived service-user bearer in the pod env |
+| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 41 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
+| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 41 tools | one long-lived service-user bearer in the pod env |
 | `readonly-global-wekan` | gpu `wekan-readonly` deployment | none — with `WEKAN_MCP_READ_ONLY=true` write tools are never registered, so they are absent from `tools/list` and uncallable even by accident | same bearer story as the admin tier |
 
 All three run the image built from `containers/wekan-mcp`, and every read or
 write is scoped to the service user's board membership. Deployment wiring and
 the raw-REST fallback are the `wekan-api` skill's ground.
 
-The cf-96 surface plus cf-106 C07's `get_card_details` (39 = 18 reads + 21 writes, repo source; NOT deployed until
-the C10 bump — probe `tools/list` before trusting any of it): reads
+The cf-96 surface plus cf-106 C07's `get_card_details` and the cf-140 C11
+reads (41 = 20 reads + 21 writes, repo source; the C11 rows NOT deployed
+until the owner's C19 probe chain — probe `tools/list` before trusting any
+of it): reads
 `list_board_dependencies` (board-wide Red Strings lines), `list_card_dependencies`
 (one card's stored edges) and `preload_board` (one export call reshaped to
 swimlane→list→cards, each group carrying its `title` beside its `id`, +
@@ -71,6 +76,21 @@ op) and `set_card_labels` (bulk add/remove labels on ≤500 cards — the route 
 retires the rules-engine label round-trip); plus `create_card`'s trailing
 optional `parent_id`, a two-step create→PUT lineage that never rolls back and
 never draws an edge by itself (kind-1 follow-ups are parentId-only).
+
+## C11 read additions (cf-140)
+
+The cf-140 C11 reads — `list_card_activities` and `whoami` (41 = 20 reads
++ 21 writes, repo source; NOT deployed until the owner's C19 probe chain —
+probe `tools/list` before trusting either). Both stay `source-only 2026-11`
+until the owner's C19 probes upgrade them — the O6 ruling: the scoped
+`fields=activities` + `cardId` export behavior, the `modifiedAt`-no-bump
+fact, and the admin export flags are repo-source facts here, never
+pod-proved (the arms pin source shapes, never live behavior).
+
+| Tool | Required | Optional | Response shape | Evidence |
+|---|---|---|---|---|
+| `list_card_activities` | `board_id`, `card_id` | — | a flat list of the card's activity rows, slimmed to the seven classifier fields in the wire vocabulary (id, the activity type, `userId`, `cardId`, `value`, `oldValue`, `createdAt` — the exact wire keys live in the tool docstring); one scoped export GET (`fields=activities`, the `cardId` scope key, attachments off) filtered to the card client-side before slimming; a card with no activities answers `[]`, a bodyless / 200-with-error / 4xx answer RAISES — the payload carries no degradation flag, so an empty list is a card with no activities | source-only 2026-11 |
+| `whoami` | — | — | `{user_id, username}` — the startup-validated `GET /api/user` identity re-asked per call (a token that expired since startup rides the client's refresh-on-401 re-mint; never a second login); board-independent | source-only 2026-11 |
 
 ## Call-shape rules
 

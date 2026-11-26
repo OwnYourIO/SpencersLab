@@ -6,10 +6,11 @@ token stays out of the model's context.
 
 ## What this gives you
 
-- **39 typed tools** covering the high-frequency WeKan operations:
+- **41 typed tools** covering the high-frequency WeKan operations:
   read (boards, lists, swimlanes, cards, comments, checklists, automation
   rules, board custom fields, board members, card dependency lines, whole-board
-  preload, one-card details — `get_card_details` answers a single card with its
+  preload, one-card details, per-card activity history, the service user's
+  own identity — `get_card_details` answers a single card with its
   labels named, its field values raw, every checklist with item titles and tick
   state, its dependency lines and the parsed `slug` stack) and write (create lists, rename a board title, create swimlanes,
   create board labels,
@@ -151,6 +152,8 @@ API facts (token semantics, `WITH_API`, endpoint reference).
 | `edit_card_dependency` | write | Re-type/re-style an existing edge (PUT target-scoped route; at least one of type/color/icon; same client-side type gate) |
 | `remove_card_dependency` | write | **Destructive** — remove one card→card edge (the third bounded destructive op; neither card is touched) |
 | `set_card_labels` | write | Bulk add/remove board labels across ≤500 cards in one POST (AD-74 — retires the rules-engine label round-trip); omitted lists are no-ops; cap and board-label ids gated client-side before sending |
+| `list_card_activities` | read | Per-card activity history via the scoped board export (the `cardId` scope key, `fields=activities`, attachments off — the streaming exporter scopes to the export's cards) — slimmed to the seven classifier fields in the wire vocabulary (id, the activity type, `userId`, `cardId`, `value`, `oldValue`, `createdAt`; the exact wire keys in the tool docstring), the export's bulk `users[]` section and inline avatars stripped from the answer; the scoped answer is filtered to the card client-side before slimming; a card with no activities answers `[]`, a bodyless / 200-with-error / 4xx export answer RAISES — the payload carries no degradation flag, so an empty list is a card with no activities |
+| `whoami` | read | The service user's own `{user_id, username}` — the startup-validated `GET /api/user` identity re-asked per call (a token that expired since startup rides the client's refresh-on-401 re-mint; never a second login); board-independent |
 
 Entity-level destructive tools (`delete_board`, `delete_card`,
 `delete_list`, `remove_member`) are **intentionally omitted**. The three

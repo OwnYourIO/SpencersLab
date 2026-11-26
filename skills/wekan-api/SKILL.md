@@ -37,7 +37,7 @@ in-repo server (`containers/wekan-mcp`), published as
   (Keycloak OIDC audience `wekan-readonly`): read tools only; write tools are
   never registered (`WEKAN_MCP_READ_ONLY=true`).
 - **`wekan-admin`** — `https://mcp.gpu.spencerslab.com/wekan-admin/mcp`
-  (audience `wekan-admin`): the full 39-tool surface. The two gpu tiers share
+  (audience `wekan-admin`): the full 41-tool surface. The two gpu tiers share
   one long-lived `WEKAN_TOKEN`.
 - **`boards`** on the dev cluster — the pipeline board-intake endpoint. It
   authenticates by login-mint instead: the pod gets `WEKAN_USERNAME` +
@@ -45,7 +45,7 @@ in-repo server (`containers/wekan-mcp`), published as
   item's URI field) and the client exchanges the pair for a bearer at
   startup, re-minting once on a 401.
 
-The server exposes 39 typed tools:
+The server exposes 41 typed tools:
 
 - **Read:** `list_boards`, `get_board`, `list_lists`, `list_swimlanes`,
   `list_cards_in_list`, `get_card`, `list_comments`, `list_checklists`,
@@ -72,7 +72,25 @@ The server exposes 39 typed tools:
   `[{to_id, type, color}]`, and the `slug` field both ways — `slug_stack`
   oldest-first plus `current_slug` (newest); archived cards flagged not
   dropped, and a card that does not read as a card document raises rather
-  than answering empty)
+  than answering empty), `list_card_activities` (one scoped board export GET
+  — `fields=activities` plus the `cardId` scope key, attachments off; the
+  v12.99 streaming exporter scopes its activitySelector to the export's
+  cards) filtered to the card client-side and slimmed to the seven
+  classifier fields in the wire vocabulary (id, the activity type, `userId`,
+  `cardId`, `value`, `oldValue`, `createdAt` — the exact wire keys are the
+  tool docstring's contract); the export's ungated `users[]` section and
+  inline base64 avatars are stripped from the answer (the admin
+  `disableExportAvatars` flag state was never read from the live instance —
+  the O6 probe leg); a bodyless / 200-with-error / 4xx answer RAISES — the
+  payload carries no degradation flag, so `[]` is a card with no activities)
+  and `whoami` (the service user's own `{user_id, username}` — the
+  unspoofable actor key the self-change filter leans on: an activity's
+  `userId` comes from the bearer token, so the agent's own id comes from
+  the token, not a body field; re-asks the startup-validated `GET /api/user`
+  read per call through the shared client — a token that expired since
+  startup rides the client's refresh-on-401 re-mint, never a second login;
+  board-independent; a failed or error-body answer RAISES, a null `username`
+  is an absent value, not an outage)
 - **Write** (every tier except `wekan-readonly`): `create_card` (optional
   `default_checked` map — checklist title → item titles to arrive CHECKED;
   bounded-polls the rules-created checklist, then PUTs the exact-title

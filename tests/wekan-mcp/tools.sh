@@ -55,6 +55,16 @@
 # writes; owner ruling #2: the board key is DERIVED by consumers, never a new
 # tool).
 #
+# cf-140 C11 test round (2026-11-23, agent-test): the two additive READ tools
+# (list_card_activities — per-card activity history — and whoami — the
+# service-user identity) join the READS side (18 + 21 -> 20 + 21, 41
+# distinct). t2's pin hardcodes the 20 with both names under its in-arm
+# "cf-140 C11" comment, introduced at 2de7f4788 — this ticket's Test Writing
+# battery, so the red before C11's dev landed was a C11-OWNED DESIGNED RED
+# (2026-11-26 DECISIONS attribution ruling; a lane's "pre-existing, not this
+# ticket" label misread the introducing commit as prior art). Doc counts ride
+# the live registry-parity read (the cf-106 C07 shape — no literal moves).
+#
 # Statics-only by design (D8): the image has no pytest harness and none is
 # introduced; the live 25-tool round-trip is user acceptance after M1-M3.
 #

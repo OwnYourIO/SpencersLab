@@ -27,6 +27,14 @@
 # a doc-row change with NO registry move, and its offline arm lives in
 # tools.sh t10 (which t5 nests).
 #
+# cf-140 C11 test round (2026-11-23, agent-test): t5 is the chain that
+# re-runs tools.sh, so C11's t2 re-pin (READS 18 -> 20, the two additive
+# READ tools) reddened t5 by pure cascade — a C11-OWNED DESIGNED RED,
+# cleared by C11's server.py + skill-doc landing (2026-11-26 DECISIONS
+# attribution ruling; the "pre-existing, not this ticket" label is
+# rejected). t4 is untouched in shape: its row count reads live out of
+# server.py, so the two new C11 call-shapes rows ride it without a re-pin.
+#
 # Statics-only by design (D8 precedent: no network in suites — the live
 # dev-boards smoke is C03's, dev+run side). Red before C01: t1-t4/t7 fail on
 # the absent skill directory, t6 on the unlisted skill name — every red names
@@ -208,7 +216,7 @@ if want t5; then
     ok "t5: bash $TOOLS_SUITE stays green — the wekan-api pinned regions were not disturbed (C01 AC4)"
   else
     tail -n 20 "$log" >&2
-    fail "t5: $TOOLS_SUITE broke (log: $log) — C01 edits outside the t5/t9 pinned regions or the test is faulty"
+    fail "t5: $TOOLS_SUITE broke (log: $log) — C01/C11 edits outside the pinned regions (the C11 registry re-pin cleared with C11's server.py + skill-doc landing) or the test is faulty"
   fi
 fi
 

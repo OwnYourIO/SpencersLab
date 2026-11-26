@@ -37,8 +37,9 @@
 # surviving, and no name registered twice. t6 replaced every 38 literal with the
 # shared registry-parity helper (claims + rows + a count-presence arm, so deleting
 # a count cannot slip past a claims-only scan) plus the 27-count residue scan.
-# t7 lost its stale "at 31" wording. The absolute registry size (18 + 21) is now
-# pinned exactly once, in tools.sh t2.
+# t7 lost its stale "at 31" wording. The absolute registry size (18 + 21 at
+# cf-106 C07; 20 + 21 after cf-140 C11's two additive READ tools) is pinned
+# exactly once, in tools.sh t2.
 #
 # CF89_BASE=<ref> re-points the base blob the readonly-tier row pin diffs
 # against (default: merge-base of main and HEAD — the pre-ticket state).

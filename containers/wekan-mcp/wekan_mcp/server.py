@@ -1784,6 +1784,90 @@ def set_card_labels(
     }
 
 
+@mcp.tool
+def list_card_activities(board_id: str, card_id: str) -> list[dict]:
+    """
+    Per-card activity history for change detection: every activity the
+    card's own export scope answers, slimmed to the seven fields the
+    classifier weighs — id, the activity type, userId, cardId, value,
+    oldValue, createdAt. The activity documents are server-only with no
+    schema, so the tool stays dumb and passes the v12.99 wire vocabulary
+    through (only the Mongo _id is normalized to id, like every other
+    response). One GET of the scoped board export (fields=activities, the
+    cardId scope key, attachments=false): the streaming exporter scopes
+    its activitySelector to the export's cards (v12.99 EXPORT_SCOPE_KEYS),
+    so the answer is this card's history plus whatever the scope pull
+    includes — the client-side cardId filter below is the card's own
+    boundary.
+
+    Degrade law, the preload_board pattern: a bodyless or non-JSON export
+    answer, a 200-with-error-body answer (the site-wide "disable all
+    exports" admin switch is the kill switch this layer degrades on), and
+    any 4xx fail the call — the answer carries no degradation flag, so an
+    empty list can only be a card with no activities. The export appends
+    an ungated users[] section and may inline avatars as base64 unless
+    the admin disableExportAvatars is on; both are stripped from the
+    answer so the payload term stays server-side — the O6 probe leg,
+    source-only, never probed from an agent session. Read only: writes
+    nothing.
+    """
+    doc = _wekan.get(
+        f"/api/boards/{board_id}/export"
+        f"?fields=activities&cardId={card_id}"
+        f"&attachments=false"
+    )
+    _embedded_error(doc, "list_card_activities")
+    if not isinstance(doc, dict) or not doc:
+        raise WekanError(
+            f"list_card_activities: the export answer is not a board document "
+            f"(got {type(doc).__name__}) — a bodyless or error answer is a "
+            f"failure, not an empty history"
+        )
+    return [
+        {
+            "id": a.get("_id"),
+            "activityType": a.get("activityType"),
+            "userId": a.get("userId"),
+            "cardId": a.get("cardId"),
+            "value": a.get("value"),
+            "oldValue": a.get("oldValue"),
+            "createdAt": a.get("createdAt"),
+        }
+        for a in (doc.get("activities") or [])
+        if isinstance(a, dict) and a.get("cardId") == card_id
+    ]
+
+
+@mcp.tool
+def whoami() -> dict:
+    """
+    The service user's own identity — the actor key the self-change filter
+    is unspoofable on: an activity's userId comes from the bearer token,
+    so the agent's own id must come from the token, not a body field.
+    Reuses the identity path startup already computed — the same GET
+    /api/user read the server takes once at startup, through the shared
+    client — and re-asks it per call: a token that expired since startup
+    rides the client's refresh-on-401 re-mint, the designed resilience,
+    not a second login the tool performs.
+
+    A failed route, a 200-with-error-body answer, or an answer that is not
+    a user document fails the call — the shape is the guard, never a null
+    answer (a null username is an absent value, not an outage). Read only:
+    writes nothing.
+    """
+    me = _wekan.get("/api/user")
+    _embedded_error(me, "whoami")
+    if not isinstance(me, dict):
+        raise WekanError(
+            f"whoami: the /api/user answer is not a user document "
+            f"(got {type(me).__name__})"
+        )
+    return {
+        "user_id": me.get("_id"),
+        "username": me.get("username"),
+    }
+
+
 def main() -> None:
     host = os.environ.get("WEKAN_MCP_HOST", "0.0.0.0")
     port = int(os.environ.get("WEKAN_MCP_PORT", "8080"))
