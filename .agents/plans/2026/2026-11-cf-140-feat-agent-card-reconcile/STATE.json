@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 2,
- "updated_at": "2026-11-26T14:24:00Z",
+ "updated_at": "2026-11-26T15:40:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -811,7 +811,7 @@
     "tests/opencode/card-runner-question.test.ts",
     "tests/opencode/card-runner-registry.test.ts"
    ],
-   "measured_tip": "node 583 registered / 441 pass / 142 fail (0 skip/todo); C08 suite 39/38/1 (sole red q6-4, C14); registry 36/3/33 byte-identical; tsc pinned exit 0; generate --check green; aislop 94/100 0 errors - THE authoritative baseline for C09/C10/C11 onward",
+   "measured_tip": "node 584/442/142 at 5059819a1; question suite 40/39/1 (sole red q6-4, C14); R-2 teardown arm + R-3 cross-process skip-rung arm landed with external teeth proofs",
    "ac1_adjudication": "AC1 demanded the suite go FULLY GREEN and could not: 19 arms asserted against a tmp dir the plugin can never learn about (fake ctx carried no ctx.location; the C14 suite dead runtimeDir hints a channel intended and never wired). PLAN-SIDE unsatisfiable claim - the fifth in this plan. Fixed harness-side (location fixture) plus nine named per-arm seam re-points. The dev REFUSED to add a test-only backdoor to production code, which was correct.",
    "findings_closed": [
     "F-1 MAJOR: handleFormCreated read event.sessionID FLAT; the repo-proven bus shape nests it under data (R3 SSE capture; pipeline-locks handleEvent dual-read law). Every real form.created was silently dropped AFTER its id was consumed by the claim - the accelerator dead on arrival while all q7 arms passed, because they invented flat events and the harness had no ctx.event surface: pump and type filter exercised by ZERO arms. Fixed by dual-read + envelope and flat-twin arms.",
@@ -863,8 +863,20 @@
    "depends_on": [
     "C01"
    ],
-   "status": "in_progress",
-   "dispatch_note": "HELD until the C08 re-review lands so the reviewer measures a stable tip. Spec + dry-run only; the live apply stays owner-run at the Final Review stop (O3 = BOTH lists provisioned)."
+   "status": "done",
+   "dispatch_note": "HELD until the C08 re-review lands so the reviewer measures a stable tip. Spec + dry-run only; the live apply stays owner-run at the Final Review stop (O3 = BOTH lists provisioned).",
+   "commit": "1d6f86b4d",
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED",
+   "sessions": {
+    "dev": "ses_de97438a8ffeaIU1kOHUgZkoHf",
+    "test": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+    "review": "ses_de7b2b221ffe1jUxBrSKRdjMIz"
+   },
+   "measured_tip": "node 583/441/142 at e43c65528 (fail set identical by name - C09 moved no node state); wekan-board-provision 16 ok; checklist-cutover t1-t10 green; cf140-handoff m2 green, m1/m3 C19-red; generate --check green",
+   "landed": "Awaiting Answers + Timeout engine ensures (two ensures, [] on re-run, deterministic, 29->31 with head preserved as an ordered subsequence across all nine fixtures); provision-skill spec bullets; boards-skill Board-facts ownership + Timeout ensure truth; retired D22 wording removed",
+   "open_minor_M1": "the never-mirror-like-Inbox claim is code-partial: mirror_titles excludes only Inbox, so a human-placed Backlog homonym would mirror+bucket+rule (measured probe; no spec-reachable state hits it). Folded into the truthfulness pass now rather than left to C19."
   },
   "C10": {
    "title": "Question-flow wiring: breach + resume procedures, B1 decision-order guarantee",
@@ -875,14 +887,27 @@
     "C08",
     "C09"
    ],
-   "status": "pending"
+   "status": "in_progress"
   },
   "C11": {
    "title": "wekan-mcp additive reads: list_card_activities + whoami (container, CI-deferred)",
    "size": "M",
    "wave": 3,
    "depends_on": [],
-   "status": "in_progress"
+   "status": "done",
+   "commit": "6ae140857",
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED",
+   "sessions": {
+    "dev": "ses_de972c704ffeLqiTama5p1UxnZ",
+    "test": "ses_df5ab9bfdffetN8RUvwq99qafQ",
+    "review": "ses_de7b21b22ffeucv9p4lplM2xYG"
+   },
+   "measured_tip": "node 584/442/142 (the +1 arm is the C08 test leg; fail set byte-identical at 189 names); wekan-mcp cascade green: tools 10, skill-surface 8, create-list 6, board-provisioning 9, rest-overview 7, card-activities 7; stay-green dependencies 18, card-details 5, slug-stack 8; registry 20/21/41; aislop 91/100 zero errors, both warnings pre-existing; server.py 1798 -> 1882 (+84)",
+   "landed": "list_card_activities + whoami; degrade law upheld (a failed activities route fails the call, never answers empty); docs source-only per O6; activityType confined to server.py per the t7 ban; no new deps, no version bump, build no-daemon CI-deferred",
+   "cascade_correction": "RECORD: six suites x ONE flipped arm each (tools t2, skill-surface t5, create-list t4, board-provisioning t7, rest-overview t5, card-activities a1). Per-suite t2 arms were green at the tip - token/shape pins, not count members. My launch brief over-counted by reading nested stderr leaks as paired failures.",
+   "omission_class": "fifth instance: skills/wekan-api/SKILL.md edited but undeclared. Adjudicated LAWFUL NECESSITY (parity claims scanned by four arms including stay-green dependencies) but the declaration was still wrong; amended before staging."
   },
   "C21": {
    "title": "card-runner index.ts zero-behaviour split — probe-first, barrel seam, neutrality-proven",
@@ -1079,7 +1104,12 @@
   "split_decision_pending_owner": "R-6: the reviewer gave an evidence-based read that a dedicated split chunk before C12 is the low-risk path; I have put it to the owner rather than absorbing a 21st chunk into an approved plan unilaterally.",
   "loop_tasks_ruling": "RULED not pending (owner 2026-11-26): loop tasks stay enabled:false THROUGH FINAL REVIEW; fingerprint approval is the owner's explicit gate at the C19 handoff, never an agent step; the M-1 window-truth question is thereby SETTLED — 'no scheduled taker runs, by owner ruling' is a design fact C17's rewrite states",
   "tip_history_2026_11_26": "C08 committed d44974470 — node 583/441/142 (question suite 39/38/1, registry composition byte-identical), tsc exit 0, --check green (C08 RE-REVIEW notes = tip authority); C09 + C11 awaiting review, uncommitted at record time; C09's cascade produced three test-side re-pins in flight; next tip authority = C09/C11 review notes",
-  "clock_discontinuity": "Host wall clock jumped ~7h37m forward mid-run (06:29Z -> 14:06Z). Timestamps either side are not comparable. Route to C10/C15 authoring: staleness, dead-run classification, the 2h reap and the breach window must not be plain wall-clock subtraction."
+  "clock_discontinuity": "Host wall clock jumped ~7h37m forward mid-run (06:29Z -> 14:06Z). Timestamps either side are not comparable. Route to C10/C15 authoring: staleness, dead-run classification, the 2h reap and the breach window must not be plain wall-clock subtraction.",
+  "tip_authority": "Committed chain: C08 d44974470 -> records ed22f8583/6e1bd3efb/e43c65528 -> C09 1d6f86b4d -> C11 6ae140857 -> test legs 5059819a1 -> truthfulness ff090e2a8. CURRENT TIP ff090e2a8, node 584/442/142 (fail set 189 names). Twelve of 21 chunks done (C01-C09, C11, C20); C10 in flight; then C21 (dep C10) -> C12.",
+  "c10_launch_truth": "C10 deps (C07, C08, C09) all committed. Its Files-in-scope names tests/dispatcher/surface.sh and tests/opencode/card-runner-question.test.ts as MODIFY - the SEVENTH stale scope claim, and it contradicts the pre-written-surface law: dev reads tests as spec, never edits them. Corrected in the launch brief. AC8 is pre-satisfied by C08/C09/C11; C10 is doctrine + breach-timing (iv) + the AC7a clock-withhold law + clearing dispatcher W1-W7.",
+  "whoami_null_owned_by_C12": "C11 minor-2: list_card_activities fails on an empty dict but whoami accepts {} and answers user_id null. C12 self-change filter keys on user_id and null reads as \"never self\" - a silent behaviour fork, not a fold-to-empty. No arm owns it; assigned to the C12 pass with an arm rather than a drive-by.",
+  "c11_minor3": "a non-empty dict without an activities key answers [] via doc.get() or [] - the silent-empty family again, consistent with the documented v12.99 contract; belongs to the same C12 pass as minor-2 so both get one arm set instead of two partial fixes.",
+  "closed_after_reviews": "Truthfulness pass ff090e2a8 closed C08 R-2 (teardown comment now states the documented \"may return cleanup\" contract, logic untouched) and C09 M1 (mirror exclusion extended to all three never-mirrored lists, derived from the named constants; the bullet now says what holds). A third false universal was found by sweeping (\"every Backlog list title is mirrored\") and fixed unasked. M1 closed in the HONEST direction - code lifted to the promise, not prose watered down - after the lane verified no pre-written arm pinned the old behaviour. C09 M1 is therefore no longer open, and C08 R-2/R-3 are fully closed."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
