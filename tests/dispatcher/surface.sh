@@ -419,6 +419,44 @@ bm = re.search(r'breach\s+procedure', body)
 c = bm.start() if bm else -1
 if c >= d:
     print('the breach citation does not precede the dead-run row — it is the question row 1\'s reference (B1)'); sys.exit(1)
+# Label<->content binding (M-2 hardening, 2026-11-26): the ordinal IS the
+# row's identity — a renumber with the physical order intact makes every
+# prose reference to "row N" false in the source (the matrix header cites
+# row 1's question branch; W9 and C12's AC9 cite row 5 by number; the spawn
+# contract cites row 3). The subject tokens are the row IDENTITIES: they
+# survive the per-row behavior re-points (C12 re-points row 5's clause — the
+# subject stays, per W9's row-survival law). Scoped to the matrix window so
+# numbered sub-steps a later chunk adds in OTHER section paragraphs cannot
+# collide with the ordinal set.
+mk = body.find('the decision matrix')
+if mk < 0:
+    print('the decision-matrix heading is missing from the section'); sys.exit(1)
+ex = body.find('\nexits', mk)
+ex = len(body) if ex < 0 else ex
+window = body[mk:ex].splitlines()
+items, pos = {}, {}
+for i, line in enumerate(window):
+    im = re.match(r'^(\d+)\.\s', line)
+    if im:
+        n = int(im.group(1))
+        items.setdefault(n, []).append(line)
+        pos.setdefault(n, i)
+subjects = {
+    1: 'metadata.kind',        # the question branch (the Form read, X4)
+    2: 'retire tracking',      # objective met
+    3: 'compaction handoff',   # the successor re-point (M2)
+    4: 'dead run',             # the dead-run verdict
+    5: 'card changed',         # the card-changed row (W9's subject)
+    6: 'busy/running',         # do nothing
+}
+for n in sorted(subjects):
+    if len(items.get(n, [])) != 1:
+        print(f'matrix ordinal {n} is missing or duplicated ({len(items.get(n, []))} "{n}." lines in the window) — the ordered list must be one-row-per-ordinal'); sys.exit(1)
+    if subjects[n] not in items[n][0]:
+        print(f'matrix row {n} is not the {subjects[n]!r} row — the label<->content binding is broken (a renumber drift: the ordinal moved off its subject, or the subject off its ordinal — every prose reference to row {n} is now false in the source)'); sys.exit(1)
+seq = [pos[n] for n in sorted(subjects)]
+if seq != sorted(seq):
+    print(f'the matrix ordinals stand out of ascending physical order ({seq}) — the sequence-position binding is broken (the order is law, B1)'); sys.exit(1)
 print('ok')
 PY
   for f in "$SRC" "$GEN"; do
@@ -455,7 +493,50 @@ PY
   if python3 "$TMP/matrixorder.py" "$TMP/d10-cite.md" >/dev/null 2>&1; then
     fail "D10 control B: the copy with the breach citation stripped still passed — the citation pin is vacuous"
   fi
-  ok "D10[C07 AC2]: the decision matrix's question row (row 1, carrying the Awaiting-Answers breach citation) precedes every dead-run row in source AND mirror; the row-swapped and citation-stripped copies redden"
+  # Fabricated-drift control C (M-2 label<->content binding): swap the 1. and
+  # 2. ORDINAL LABELS in a temp copy, the lines physically in place — the
+  # reviewer's label-swap mutant. The physical order stays intact, so the
+  # anchor-order checks pass; only the binding check can see it. The copy
+  # must redden for the named binding reason.
+  cat >"$TMP/d10-renumber.py" <<'PY'
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+lines = open(src, encoding="utf8").read().splitlines(keepends=True)
+start = end = None
+for i, l in enumerate(lines):
+    if start is None and 'the decision matrix' in l.lower():
+        start = i
+    if start is not None and l.lower().startswith('exits'):
+        end = i
+        break
+if start is None or end is None:
+    print(f'control fault: matrix window missing (start={start}, end={end}) — the live pin is vacuous'); sys.exit(3)
+n1 = n2 = 0
+for i in range(start, end):
+    if lines[i].startswith('1. '):
+        lines[i] = '2. ' + lines[i][3:]
+        n1 += 1
+    elif lines[i].startswith('2. '):
+        lines[i] = '1. ' + lines[i][3:]
+        n2 += 1
+if n1 != 1 or n2 != 1:
+    print(f'control fault: the label swap misapplied (n1={n1}, n2={n2}) — the mutation did not happen'); sys.exit(3)
+open(dst, "w", encoding="utf8").writelines(lines)
+PY
+  # The mutation must either land (exit 0, file written) or hard-fail the arm:
+  # a control that cannot fabricate its mutant is vacuous, not proof (a
+  # missing-file silent skip would let a broken mutation green the arm).
+  if ! out=$(python3 "$TMP/d10-renumber.py" "$SRC" "$TMP/d10-renumber.md" 2>&1); then
+    fail "D10 control C: the label-swap mutant could not be fabricated ($out) — the control is vacuous, not proof"
+  fi
+  if out=$(python3 "$TMP/matrixorder.py" "$TMP/d10-renumber.md" 2>&1); then
+    fail "D10 control C: the label-swapped copy (1./2. exchanged, physical order intact) passed the pin — the label<->content binding is unguarded (the M-2 gap: prose referring to row 1's question branch would be false in the source)"
+  fi
+  case "$out" in
+    *"matrix row 1"*"binding"*"broken"*) ;;
+    *) fail "D10 control C: the label-swapped copy reddened for the wrong reason ($out)" ;;
+  esac
+  ok "D10[C07 AC2 + M-2]: the decision matrix's question row (row 1, carrying the Awaiting-Answers breach citation) precedes every dead-run row in source AND mirror, each ordinal binds its row identity (the 1-6 label<->content map) with the labeled lines in ascending physical order; the row-swapped, citation-stripped and label-swapped (1./2. exchanged, physical order intact) copies redden"
 fi
 
 # --- D11: successor-chain resolution BEFORE any spawn (M2, C07 AC3) ----------

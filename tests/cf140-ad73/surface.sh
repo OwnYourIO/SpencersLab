@@ -137,10 +137,10 @@ if want a2; then
   [ -s "$TMP/live.txt" ] || fail "a2: the live-contract surface enumeration is empty (harness fault — the four directories must exist)"
   # (a) the sweep is zero at the live surface.
   if python3 "$TMP/scan.py" "$TMP/live.txt" >"$TMP/scan.out" 2>&1; then
-    ok "a2[AC2 zero-leg]: no live-contract file (.rulesync/skills, .rulesync/subagents, scripts, .opencode/plugin) instructs a read/write of the `session` custom field"
+    ok "a2[AC2 zero-leg]: no live-contract file (.rulesync/skills, .rulesync/subagents, scripts, .opencode/plugin) instructs a read/write of the \`session\` custom field"
   else
     cat "$TMP/scan.out" >&2
-    fail "a2[AC2]: a live-contract surface instructs a read/write of the `session` custom field (hits above) — the cf-85 flip left a consumer behind; the single home is the boards skill's retired-posture sentence"
+    fail "a2[AC2]: a live-contract surface instructs a read/write of the \`session\` custom field (hits above) — the cf-85 flip left a consumer behind; the single home is the boards skill's retired-posture sentence"
   fi
   # (b) fabricated-drift control: inject a call-shape instruction into a temp
   # copy of a skill file — the scan must catch it (an uncaught mutant means

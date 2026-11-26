@@ -7,10 +7,12 @@
 #      baseline + the granted rows (question allowed — hard rule, dev-boards*
 #      single grant, execute, the four opencode-api session rows, edit denied,
 #      subagents denied) + the MUST-load skill trio + the compaction paragraph
-#      (cf-140 C17 re-point landed: the C16 sweep has landed, so the hook
-#      wording pins card-runner directly — the C06–C15 transitional state
-#      tolerance is closed by the rename; the heading stays, and the full
-#      handoff variant is pinned by the C16 N12 arm).
+#      pinning the card-runner-hook shape directly. DESIGNED RED at this tip:
+#      the live file still carries the pre-C15 pipeline-locks-hook wording —
+#      C15's re-home moves the mechanics home into card-runner and C16's
+#      sweep re-points the paragraph; green when both have landed (the
+#      heading stays, and the full handoff variant is pinned by the C16
+#      N12 arm in agent-narratives).
 #   r2 the loop file frontmatter family shape (N8-style: recognized keys,
 #      no unknowns, the five decided fields) + the model literal (the Q-A-
 #      ruled radiance runner, moves only by a fresh owner ruling) + the
@@ -44,7 +46,9 @@
 # noop-marker N4/N8 and provider-loops re-pins are LEDGERED suites this
 # author never edits — their C06 re-pin lands via the hand-back ledger.
 #
-# Red posture at the cf-140 C06 tip (measured 2026-11-25): r1 red — the
+# Red posture at the cf-140 C07 tip (measured 2026-11-26; the arm states are
+# unchanged from the C06 tip — C07's only agent-file change is the body's
+# B1 order line, which r3's token set does not key on): r1 red — the
 # compaction paragraph carries the pre-C15 pipeline-locks-hook wording; C16's
 # sweep re-points it (designed red). r5 red — the C15 re-home + C17 collapse
 # window (above). r2/r3/r4/r6 green — the C06 dev surface has landed (the agent

@@ -365,7 +365,7 @@ if want n3; then
   # minimalism forbids the write there) — the command must stay marker-blind.
   grep -qF 'pipelineNoop' "$HOURLY" \
     && fail "N3[C02 OQ5]: $HOURLY restates the marker — the gate paths stay uncovered and the contract keeps its two homes"
-  ok "N3[C02 AC4]: marker key pinned to skill(1)+mirror(1)+plugin; scheduled comparison plugin-only; hourly command stays marker-blind; the widened `delegated` allow (the two reconciler surfaces) still reddens on a fabricated second home and flags nothing else"
+  ok "N3[C02 AC4]: marker key pinned to skill(1)+mirror(1)+plugin; scheduled comparison plugin-only; hourly command stays marker-blind; the widened \`delegated\` allow (the two reconciler surfaces) still reddens on a fabricated second home and flags nothing else"
 fi
 
 # --- N4: scheduler docs truth (AC6, OQ10 docs-only ruling) ----------------------
