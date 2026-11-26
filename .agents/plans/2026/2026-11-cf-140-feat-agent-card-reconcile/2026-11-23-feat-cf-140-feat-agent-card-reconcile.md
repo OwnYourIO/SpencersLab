@@ -264,6 +264,11 @@ its own measurement date; the node baseline is the two-state record below).
   full battery map, the designed-red ownership ledger and the baseline for every later tip
   (node 580/407/173, engine 84/84, tsc exit 0 at its tip). Ledger items (1)–(10) above are
   the dated planning/correction-time record: annotated when resolved, never rewritten.**
+  TIP HISTORY (dated line, 2026-11-26): C08 COMMITTED at `d44974470` — node **583/441/142**
+  (0 skip/todo; the question suite 39/38/1, registry composition byte-identical), tsc exit 0,
+  `--check` green, per the C08 RE-REVIEW notes (the current tip authority). C09 + C11 are
+  AWAITING REVIEW and UNCOMMITTED at this record; C09's cascade produced three test-side
+  re-pins now in flight. The next tip authority = the C09/C11 review notes when they land.
   (11) `tests/wekan-mcp/skill-surface.sh` t5 RED — **re-attributed by C05's review to C11, not
   owner-owned.** Cause measured: `tools.sh` t2 hardcodes `READS=20` naming
   `list_card_activities`/`whoami` under a "cf-140 C11" comment, and C11's AC owns the registry
@@ -354,7 +359,8 @@ mirror in the SAME commit.
 | C09 | Awaiting Answers + Timeout provisioning: skill spec bullets + engine ensures + fixtures | M | 2 | [C01] | provision-engine pair (skill + `scripts/provision-board.py`); O3 = BOTH ruled; apply stays owner-run at the Final Review stop |
 | C10 | Question-flow wiring: breach + resume procedures, B1 decision-order guarantee | M | 2 | [C07, C08, C09] | joins doctrine (C07), the record (C08) and the list (C09) into the flow the card asks for |
 | C11 | wekan-mcp additive reads: `list_card_activities` + `whoami` (container, CI-deferred) | M | 3 | [] | independent container chain; C12 consumes it capability-gated (degrade = snapshot-diff-only); evidence source-only until O6 probes |
-| C12 | Card-change detection + bounded forwarding (`.pipeline/cards/` store, M6 bounds) | L | 3 | [C05, C07, C10] | forwards rewrite CARD.yaml (C05) and ride the run-state matrix + resume doctrine (C07/C10); classifier source-only until O6 probes |
+| C21 | card-runner index.ts zero-behaviour split — probe-first, barrel seam, neutrality-proven (OWNER-RULED 2026-11-26, R-6 accepted) | L | 3 | [C10] | after C10 (the final wave-2 shape of the file) and before C12 (the first big pile-on); C13/C14/C15 inherit the precedence transitively via C12/C14 — all four add plugin code to this one module |
+| C12 | Card-change detection + bounded forwarding (`.pipeline/cards/` store, M6 bounds) | L | 3 | [C05, C07, C10, C21] | forwards rewrite CARD.yaml (C05) and ride the run-state matrix + resume doctrine (C07/C10); the detect leg writes into C21's split shape; classifier source-only until O6 probes |
 | C13 | Forgejo awareness: branch→PR lookup (O5 canonical = Forgejo prod), `Card:` trailer doctrine, forge record slot | M | 3 | [C12] | forge deltas forward through C12's bounded-forward machinery; record slot rides its store; read-only per O4 |
 | C14 | Run registry + zombie firewall + registration-verb tools (B2/B3) | L | 4 | [C06, C08, C12] | registry joins session↔card for firewall + reconcile; question records and card records feed rows |
 | C15 | Retire pipeline-locks: compaction re-home, commands, no-op predicate, T15 untouched | L | 4 | [C14] | the registry must exist before the leases die (firewall + restart-resume replace them); T15 needs NO re-point (verified: it reads only question-notify's source) |
@@ -384,7 +390,9 @@ stay on API tiers and keep working, but nothing gets implemented or test-written
    dead, CARD.yaml contract live, TS gate live): C01 → {C02, C20} → C03 → C04 → C05
    (C20 before C03 — O1 adopted; C02 independent).
 2. **Wave 2 — reconcile + question flow**: C06 → C07; C08, C09 (parallel with C06/C07); C10.
-3. **Wave 3 — reconciler capabilities**: C11 (anytime), C12 → C13.
+3. **Wave 3 — reconciler capabilities**: **C21 (the owner-ruled split, FIRST — its probe
+   gate can terminate the chunk legitimately: hold-the-file is an outcome)** → C12 → C13;
+   C11 (anytime, independent container chain).
 4. **Wave 4 — lock retirement + re-pins** (largest blast radius; deliberately last among code
    waves so every earlier wave tip keeps the proven lock system live): C14 → C15 → {C16, C17}
    → C18.

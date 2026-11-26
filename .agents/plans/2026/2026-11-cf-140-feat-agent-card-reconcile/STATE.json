@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 2,
- "updated_at": "2026-11-26T06:26:01Z",
+ "updated_at": "2026-11-26T14:12:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -796,10 +796,10 @@
    "depends_on": [
     "C03"
    ],
-   "status": "in_review",
+   "status": "done",
    "dev_rounds": 3,
-   "review_rounds": 1,
-   "last_verdict": "CHANGES_REQUESTED (round 1) - repairs landed, re-review in flight",
+   "review_rounds": 2,
+   "last_verdict": "APPROVED (re-review: no blockers, no majors; F-1 closed at the live shape with the closing arm proven in BOTH directions by reproduction)",
    "sessions": {
     "dev": "ses_dea3509e0ffeMkV9KskC7SvVo6",
     "test": "ses_df5ab9bfdffetN8RUvwq99qafQ",
@@ -811,7 +811,7 @@
     "tests/opencode/card-runner-question.test.ts",
     "tests/opencode/card-runner-registry.test.ts"
    ],
-   "measured_tip": "node 583 registered / 441 pass / 142 fail (0 skip/todo); C08 suite 39/38/1 (sole red q6-4, C14-designed); registry 36/3/33 composition byte-identical; tsc pinned gate exit 0; generate --check green; aislop 0 errors on touched files",
+   "measured_tip": "node 583 registered / 441 pass / 142 fail (0 skip/todo); C08 suite 39/38/1 (sole red q6-4, C14); registry 36/3/33 byte-identical; tsc pinned exit 0; generate --check green; aislop 94/100 0 errors - THE authoritative baseline for C09/C10/C11 onward",
    "ac1_adjudication": "AC1 demanded the suite go FULLY GREEN and could not: 19 arms asserted against a tmp dir the plugin can never learn about (fake ctx carried no ctx.location; the C14 suite dead runtimeDir hints a channel intended and never wired). PLAN-SIDE unsatisfiable claim - the fifth in this plan. Fixed harness-side (location fixture) plus nine named per-arm seam re-points. The dev REFUSED to add a test-only backdoor to production code, which was correct.",
    "findings_closed": [
     "F-1 MAJOR: handleFormCreated read event.sessionID FLAT; the repo-proven bus shape nests it under data (R3 SSE capture; pipeline-locks handleEvent dual-read law). Every real form.created was silently dropped AFTER its id was consumed by the claim - the accelerator dead on arrival while all q7 arms passed, because they invented flat events and the harness had no ctx.event surface: pump and type filter exercised by ZERO arms. Fixed by dual-read + envelope and flat-twin arms.",
@@ -825,7 +825,36 @@
     "RULING CONTRADICTION SHIPPED IN A COMMENT: the repair round wrote that C14 firewall execute.before registration must PRECEDE this block, justified by the .find-first-match locator - the FALLBACK the owner had already rejected in C14 AC9, placed in the most authoritative-looking spot a future lane reads. Rewritten to state the ruling (legitimate second registrant; disjoint tool filters are why order is unconstrained; behaviour-identified exactly-one-thrower). Found by grepping the file, not by reading the hand-back, which described the change faithfully.",
     "DEFAULT_QUESTION_DEDUCE_WINDOW_MS - DEDUCE for DEDUPE, exported, beside a correctly spelled config key which hid it. Blast radius checked first: nothing outside the file names the symbol, so four in-file sites now instead of a cross-file sweep after C10/C15 import the typo."
    ],
-   "owner_ruling_c10_clock": "(c)+(b): questionDedupeWindowMs 30000 (fan-out swallow, seconds-class) split from questionWindowMs 900000 (breach meaning) + the ask-identity ladder. Root cause: one constant serving two unrelated quantities, letting a live minutes-old question be breached up to ~15 min early. Module change routed to C08 (module owner) because C10 declares no plugin file."
+   "owner_ruling_c10_clock": "(c)+(b): questionDedupeWindowMs 30000 (fan-out swallow, seconds-class) split from questionWindowMs 900000 (breach meaning) + the ask-identity ladder. Root cause: one constant serving two unrelated quantities, letting a live minutes-old question be breached up to ~15 min early. Module change routed to C08 (module owner) because C10 declares no plugin file.",
+   "commit": "d44974470",
+   "red_decomposition_142": "detect 37 (C12) + compaction 34 (C15) + registry 33 (C14) + alerts 15 (C15) + forge 12 (C13) + commands 8 (C14/C15) + question 1 (q6-4 C14) + core 2 (C15 board-key)",
+   "review_routed": [
+    {
+     "id": "R-1",
+     "owner": "plan lane",
+     "item": "chunks/C08.md Config-keys bullet still carries the PRE-ruling conflation (dated amendment owed) + a stale 15-minute parenthetical in the test header"
+    },
+    {
+     "id": "R-2",
+     "owner": "test lane queue",
+     "item": "\"the host calls the returned cleanup unconditionally\" is precedent-backed but unevidenced and unarm'd - soften the claim + add a 2-line arm"
+    },
+    {
+     "id": "R-3",
+     "owner": "test lane queue",
+     "item": "the file-rung SKIP branch has lab proof but no shipped arm - 3-line child-B extension"
+    },
+    {
+     "id": "R-4",
+     "owner": "C17 brief",
+     "item": "card-runner pipeline-locks comment citations grew 1 -> 6 lines; j8 file set unchanged but C17 drain list should say so"
+    },
+    {
+     "id": "R-6",
+     "owner": "coord -> owner decision",
+     "item": "SPLIT RECOMMENDATION: schedule a dedicated card-runner split chunk BEFORE C12, probe-first (the pinned discovery-glob fact blocks naive sibling files), index.ts stays the seam barrel, three potentially-fighting pins enumerated and shown barrel-safe. File is ~1569 lines vs the 400-line gate limit and C10-C15 all touch it. Adding a chunk to an APPROVED 20-chunk plan is owner-owned."
+    }
+   ]
   },
   "C09": {
    "title": "Awaiting Answers + Timeout provisioning: skill spec bullets + engine ensures + fixtures (O3 = BOTH ruled)",
@@ -834,7 +863,7 @@
    "depends_on": [
     "C01"
    ],
-   "status": "pending",
+   "status": "in_progress",
    "dispatch_note": "HELD until the C08 re-review lands so the reviewer measures a stable tip. Spec + dry-run only; the live apply stays owner-run at the Final Review stop (O3 = BOTH lists provisioned)."
   },
   "C10": {
@@ -853,7 +882,17 @@
    "size": "M",
    "wave": 3,
    "depends_on": [],
-   "status": "pending"
+   "status": "in_progress"
+  },
+  "C21": {
+   "title": "card-runner index.ts zero-behaviour split — probe-first, barrel seam, neutrality-proven",
+   "size": "L",
+   "wave": 3,
+   "depends_on": [
+    "C10"
+   ],
+   "status": "pending",
+   "ruled": "OWNER APPROVED 2026-11-26 ('Add a split chunk before C12', accepting the C08 re-review R-6 verbatim): scheduled FIRST in wave 3; probe pass/fail is a STOP condition returning to the owner; 'hold the file, record why' is a legitimate terminal state; hard constraint zero behaviour change (tempted fixes route to FRICTION)"
   },
   "C12": {
    "title": "Card-change detection + bounded forwarding (.pipeline/cards store, M6 bounds)",
@@ -862,7 +901,8 @@
    "depends_on": [
     "C05",
     "C07",
-    "C10"
+    "C10",
+    "C21"
    ],
    "status": "pending"
   },
@@ -1034,6 +1074,24 @@
   "c14_brief_truth": "AC9 is SPLIT: the q1-1 behavioural re-scope LANDED in pass 5 (verify-only, green at both tips); the g6/g7/g9 behaviour-locator re-pin is NOT done (pass 5 was fixture-only under no-assertion-change) and stays queued, beside AC10 seeded-window layout work.",
   "fixture_roster": "Six setup-driving suites still lack the ctx.location fixture and will write into the MAIN checkout .pipeline/ as their chunks land: compaction 13 calls (worst, C15), commands 6 (C15), block 5 (C04/C05), alerts 4 (C10/C15), core 3 (C03), pipeline-locks-core 5 (C03 legacy, retires at C15). registry FIXED. Recorded per owning chunk, not as a plan-level note.",
   "file_size_debt": "card-runner/index.ts is ~1569 lines against a 400-line aislop limit - ~1060 at the C08 tip and growing every chunk; three chunks deferred it as out of scope. A warning every lane has learned to skip has stopped functioning as a control. Re-review asked for an evidence-based recommendation on scheduling a split BEFORE C10-C15 add more. Recommendation only, not performed during review.",
-  "numbers_rule_clause_iii": "Method clause (iii) added: a green arm must be SHOWN to have executed the mechanism it claims to test - every failure-injection arm needs the injection own observable effect asserted. The eighth variant of the pin-defect family: an arm whose STIMULUS is swallowed by a correct guard upstream, so it reports green forever and no mutation of the subject reddens it. Binding on C10/C12 batteries and every review non-vacuity pass."
+  "numbers_rule_clause_iii": "Method clause (iii) added: a green arm must be SHOWN to have executed the mechanism it claims to test - every failure-injection arm needs the injection own observable effect asserted. The eighth variant of the pin-defect family: an arm whose STIMULUS is swallowed by a correct guard upstream, so it reports green forever and no mutation of the subject reddens it. Binding on C10/C12 batteries and every review non-vacuity pass.",
+  "wave2_state": "C06 C07 C08 done; C09 (provisioning pair) and C11 (wekan-mcp additive reads, wave-3-independent, dispatched early) now running in parallel on disjoint file sets. C10 is the remaining wave-2 chunk and is gated by C09 (deps: C07+C08+C09).",
+  "split_decision_pending_owner": "R-6: the reviewer gave an evidence-based read that a dedicated split chunk before C12 is the low-risk path; I have put it to the owner rather than absorbing a 21st chunk into an approved plan unilaterally.",
+  "loop_tasks_ruling": "RULED not pending (owner 2026-11-26): loop tasks stay enabled:false THROUGH FINAL REVIEW; fingerprint approval is the owner's explicit gate at the C19 handoff, never an agent step; the M-1 window-truth question is thereby SETTLED — 'no scheduled taker runs, by owner ruling' is a design fact C17's rewrite states",
+  "tip_history_2026_11_26": "C08 committed d44974470 — node 583/441/142 (question suite 39/38/1, registry composition byte-identical), tsc exit 0, --check green (C08 RE-REVIEW notes = tip authority); C09 + C11 awaiting review, uncommitted at record time; C09's cascade produced three test-side re-pins in flight; next tip authority = C09/C11 review notes",
+  "clock_discontinuity": "Host wall clock jumped ~7h37m forward mid-run (06:29Z -> 14:06Z). Timestamps either side are not comparable. Route to C10/C15 authoring: staleness, dead-run classification, the 2h reap and the breach window must not be plain wall-clock subtraction."
+ },
+ "lock": {
+  "cardId": "zKf2GkiwPgeDmfpu2",
+  "card_title": "AD-140 Rework pipeline and context to support agent-card-reconcile",
+  "pipelines": [
+   "Context"
+  ],
+  "setId": "a5ac428a-f366-4732-8bbd-1335f086d969",
+  "reclaimed_at": "2026-11-26T14:12:00Z",
+  "prior_setId": "34617c28-d3a9-4561-8e33-d4d7d296d7a9",
+  "prior_setId_lost": "pruned by the timer reaper after a ~7h37m host clock forward jump; heartbeat appeared >2h stale",
+  "sibling": "AD-73 (qMMB5XRQpX9JXdbxZ) rides this claim; a separate claim answers already_held under the one-session-one-card law, and its Pipeline: CICD label is held by another session",
+  "owner_ruling": "re-claim and continue"
  }
 }
