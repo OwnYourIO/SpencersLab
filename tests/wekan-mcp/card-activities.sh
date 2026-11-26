@@ -18,6 +18,38 @@
 # server.py through registry-parity (never a literal to re-pin) and reports
 # under a1.
 #
+# a8/a9 (2026-11-26, the two C12-assigned wekan-mcp findings from the C11
+# review record — chunks/C11.md Findings minor-2/minor-3 — need their own
+# home; C12 is fenced out of tests/wekan-mcp/):
+#   a8 — whoami guard asymmetry (minor-2): a falsy/empty /api/user answer
+#        must FAIL the call, not answer {user_id: null, username: null}
+#        (a null identity the self-change filter reads as "never self" — a
+#        silent behaviour fork, not a fold-to-empty). The documented
+#        contract's distinction is pinned exactly: a null USERNAME on a
+#        valid document is an absent value, not an outage (stays a valid
+#        answer); a null IDENTITY from an empty/unusable answer is an
+#        outage (fails the call).
+#   a9 — the activities-key ruling (minor-3): SOURCE CHECK (O6 posture —
+#        the repo's pinned v12.99, source-only, never a pod-proved
+#        assertion): the preload_board docstring's source note (server.py,
+#        the streaming-export contract) and the S11-exportFields note in
+#        dependencies.sh both say unselected sections — comments,
+#        activities, subtasks — come back as EMPTY arrays. OMISSION-ON-
+#        EMPTY IS NOT REAL: the exporter always emits the section key, so
+#        an ABSENT activities key on a non-empty board document is a
+#        malformed/unexpected answer, distinguishable from the only valid
+#        empty answer (a present empty list) — and answering [] via
+#        `or []` is the silent-empty defect family again. RULING: the
+#        absent key fails the call; the extraction carries no fold.
+#
+# a8/a9 DESIGNED RED posture (pipeline order — the test lands first, red by
+# design; a dev lane then fixes the code, never the test): the held
+# server.py fix (the `not me` guard half + the absent-key guard / fold
+# removal) has not landed, so both arms red at this tip naming the exact
+# defect; the mutants are today's code shape, satisfiable by construction,
+# so the controls bite at HEAD. The arms green when the fix lands — by the
+# fix, never by a test edit.
+#
 # Each arm carries a fabricated-mutant control: a copy of server.py /
 # SKILL.md / pyproject.toml with the contract broken (the write-class
 # registration, the wrong export scope, the bulk pass-through, the missing
@@ -32,7 +64,7 @@
 # owner's push/PR (the C11 gate shape, never a claimed build).
 #
 # Usage:
-#   bash tests/wekan-mcp/card-activities.sh           # a1..a7
+#   bash tests/wekan-mcp/card-activities.sh           # a1..a9
 #   bash tests/wekan-mcp/card-activities.sh a1 a3     # subset
 set -euo pipefail
 
@@ -50,10 +82,10 @@ ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7; do WANT["a$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9; do WANT["a$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^a([1-7])$ ]] || fail "unknown check id '$a' (expected a1..a7)"
+    [[ "$a" =~ ^a([1-9])$ ]] || fail "unknown check id '$a' (expected a1..a9)"
     WANT["$a"]=1
   done
 fi
@@ -229,6 +261,168 @@ elif arm == "a6":
                 f"row is NEVER live-probed from an agent session; the stamp "
                 f"stays source-only until the owner's C19 probes upgrade it")
     print("ok")
+elif arm == "a8":
+    src = open(path).read()
+    tree = ast.parse(src)
+    fns = [n for n in tree.body
+           if isinstance(n, ast.FunctionDef) and n.name == "whoami"]
+    if len(fns) != 1:
+        die(f"a8: whoami is defined {len(fns)} times in {path} (want "
+            f"exactly once) — harness shape")
+    fn = fns[0]
+    # The answer variable: assigned from the shared client's .get(...) read.
+    av = None
+    for n in fn.body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 \
+           and isinstance(n.targets[0], ast.Name) \
+           and isinstance(n.value, ast.Call) \
+           and isinstance(n.value.func, ast.Attribute) \
+           and n.value.func.attr == "get":
+            av = n.targets[0].id
+            break
+    if av is None:
+        die("a8: harness shape — the /api/user answer variable is not an "
+            "assignment from a ...get(...) call in the whoami body")
+    # The guard: a top-level If whose test names the answer variable and
+    # whose body raises, positioned BEFORE the first return (a guard after
+    # the return is dead code — a silently inert pin).
+    ret_idx = next((i for i, n in enumerate(fn.body)
+                    if isinstance(n, ast.Return)), len(fn.body))
+    # n.body is a LIST of statements — walk each statement (ast.walk takes
+    # a node, not a list).
+    guards = [(i, n) for i, n in enumerate(fn.body)
+             if isinstance(n, ast.If) and i < ret_idx
+             and any(isinstance(t, ast.Name) and t.id == av
+                     for t in ast.walk(n.test))
+             and any(isinstance(s, ast.Raise)
+                     for stmt in n.body for s in ast.walk(stmt))]
+    if not guards:
+        die(f"a8: no raise-guard on the {av} answer before the return — "
+            f"the call fails on nothing and an empty/unusable answer rides "
+            f"through as {{user_id: null, username: null}} (the silent "
+            f"behaviour fork: a null user_id reads as 'never self' on the "
+            f"self-change filter)")
+    v = re.escape(av)
+    okg = False
+    for i, g in guards:
+        t = ast.unparse(g.test)
+        # Half 1: the non-dict case (the existing guard, must stay).
+        non_dict = re.search(r"isinstance\(\s*" + v + r"\s*,\s*dict\s*\)", t)
+        # Half 2: a FALSY (empty) whole-document case on the answer
+        # variable itself — never on a field: `not <var>.get("username")`
+        # is the inverse of the contract (a null username is an absent
+        # value, not an outage; the guard is about document usability).
+        falsy = re.search(
+            r"(?:not\s+" + v + r"(?![\w.])"
+            r"|len\(\s*" + v + r"\s*\)\s*(?:==\s*0|<\s*1)"
+            r"|" + v + r"\s*==\s*\{\s*\}"
+            r"|" + v + r"\s+is\s+None)", t)
+        if non_dict and falsy:
+            okg = True
+    if not okg:
+        die(f"a8: the whoami guard covers the non-dict half but not a "
+            f"FALSY (empty) {av} answer — an empty/unusable /api/user "
+            f"answer is accepted and answers {{user_id: null, username: "
+            f"null}}: a null identity that the self-change filter (keyed "
+            f"on user_id) reads as 'never self' is a silent behaviour "
+            f"fork, not an outage. The contract distinction: a null "
+            f"USERNAME on a valid document is an absent value, not an "
+            f"outage — the guard must reject the unusable document (the "
+            f"sibling list_card_activities guard's 'not doc' half, "
+            f"matched: `if not isinstance({av}, dict) or not {av}`)")
+    # The contract's other half: the guard must NOT test the username
+    # field. A null username on a VALID document is an absent value, not
+    # an outage, and stays a valid answer — a username-field guard would
+    # reject a valid identity and fork the self-change filter the other
+    # way (every activity would read as self).
+    u = [ast.unparse(g.test) for _, g in guards
+         if re.search(r"username", ast.unparse(g.test))]
+    if u:
+        die(f"a8: the whoami guard tests the USERNAME field (guard test "
+            f"{u[0]!r}) — the contract distinction is inverted: a null "
+            f"username on a VALID document is an absent value, not an "
+            f"outage, and stays a valid answer; only the document's "
+            f"usability (non-dict / falsy whole document) may fail the "
+            f"call (a username-field guard would reject a valid identity "
+            f"and fork the self-change filter the other way)")
+    print("ok")
+elif arm == "a9":
+    src = open(path).read()
+    tree = ast.parse(src)
+    fns = [n for n in tree.body
+           if isinstance(n, ast.FunctionDef)
+           and n.name == "list_card_activities"]
+    if len(fns) != 1:
+        die(f"a9: list_card_activities is defined {len(fns)} times in "
+            f"{path} (want exactly once) — harness shape")
+    fn = fns[0]
+    # The answer variable: assigned from the shared client's .get(...) read.
+    av = None
+    for n in fn.body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 \
+           and isinstance(n.targets[0], ast.Name) \
+           and isinstance(n.value, ast.Call) \
+           and isinstance(n.value.func, ast.Attribute) \
+           and n.value.func.attr == "get":
+            av = n.targets[0].id
+            break
+    if av is None:
+        die("a9: harness shape — the export answer variable is not an "
+            "assignment from a ...get(...) call in the body")
+    bounds = min(len(fn.body),
+                 next((i for i, n in enumerate(fn.body)
+                      if isinstance(n, ast.Return)), len(fn.body)))
+    # Leg 1: an absent-activities-key guard — a raise on a negative
+    # membership test of the key on the answer document, before the
+    # return (an absent key is malformed; only a PRESENT empty list is a
+    # valid empty answer).
+    g1 = False
+    for i, n in enumerate(fn.body):
+        if isinstance(n, ast.If) and i < bounds \
+           and any(isinstance(s, ast.Raise)
+                   for stmt in n.body for s in ast.walk(stmt)):
+            t = ast.unparse(n.test)
+            # ast.unparse quotes string constants with SINGLE quotes —
+            # match both quote styles or the guard is never recognized.
+            if re.search(r'(?:not\s+[\"\']activities[\"\']\s+in\s+' + re.escape(av) +
+                        r'(?![\w.])|[\"\']activities[\"\']\s+not\s+in\s+' + re.escape(av) +
+                        r'(?![\w.]))', t):
+                g1 = True
+    if not g1:
+        die("a9: no raise-guard on an ABSENT activities key in the export "
+            f"document ({av}) — a non-empty document without the key "
+            "answers [] through the extraction fold. The v12.99 source "
+            "note (the preload_board docstring + the S11-exportFields pin "
+            "in dependencies.sh, both source-only): unselected sections "
+            "come back as EMPTY arrays — the key is ALWAYS present, so "
+            "an absent key is a malformed/unexpected answer, not a card "
+            "with no activities; answering [] is the silent-empty defect "
+            "family again (this payload carries no degradation flag, so a "
+            "keyless [] is indistinguishable from a degraded pull)")
+    # Leg 2: the extraction carries no absent-key fold — no `or []`
+    # fallback, no .get with a default (a present empty list is the only
+    # valid empty answer). A ListComp's iterable is generators[0].iter
+    # (no .iter attribute — that is GeneratorExp's).
+    iters = [ast.unparse(c.generators[0].iter) for c in ast.walk(fn)
+            if isinstance(c, ast.ListComp) and c.generators
+            and re.search(r"activities", ast.unparse(c.generators[0].iter))]
+    if not iters:
+        die("a9: harness shape — no activities extraction found in the "
+            "body (the pinned surface is the list comprehension over the "
+            "answer document's activities section)")
+    for it in iters:
+        if re.search(r"or\s*\[", it):
+            die(f"a9: the activities extraction folds an absent key into "
+                f"an empty list (iterable {it!r} carries an `or []`/`or "
+                f"[..]` fold) — a keyless [] is the silent-empty defect; "
+                f"the v12.99 note makes a present empty list the ONLY "
+                f"valid empty answer")
+        if re.search(r"get\(\s*[\"']activities[\"']\s*,", it):
+            die(f"a9: the activities extraction reads the key through "
+                f".get with a default ({it!r}) — a default re-folds the "
+                f"absent key into an answer")
+    print("ok")
+
 else:  # a7
     text = open(path).read()
     m = re.search(r"dependencies\s*=\s*\[(.*?)\]", text, re.S)
@@ -375,6 +569,101 @@ if want a7; then
     fail "a7 control: the added-dependency mutant passed the a7 check — the no-new-dependency pin is vacuous"
   fi
   ok "a7[cf-140 C11 AC5]: pyproject dependencies stay exactly {fastmcp, httpx} (the httpx-only client posture, no new dependency); the added-dependency mutant reddens"
+fi
+
+# --- a8: the whoami guard — the falsy-payload asymmetry (C11 record minor-2) ---
+# DESIGNED RED at this tip: today's guard is the non-dict half only, so an
+# empty /api/user answer answers {user_id: null, username: null} — the null
+# identity the self-change filter reads as "never self" (a silent behaviour
+# fork, not a fold-to-empty). Greens when the held fix lands the falsy half
+# (`or not me` or an equivalent whole-document falsiness test).
+if want a8; then
+  if ! run_check a8 "$SERVER"; then
+    fail "a8[cf-140 C11 record minor-2]: the whoami guard contract is not satisfied (reason above)"
+  fi
+  cat > "$TMP/a8-mutant.py" <<'PY'
+@mcp.tool
+def whoami() -> dict:
+    """Empty-payload mutant: a falsy /api/user answer is accepted and the
+    null identity rides through (today's guard shape — the non-dict half
+    only, no falsy half)."""
+    me = _wekan.get("/api/user")
+    _embedded_error(me, "whoami")
+    if not isinstance(me, dict):
+        raise WekanError("whoami: the /api/user answer is not a user document")
+    return {"user_id": me.get("_id"), "username": me.get("username")}
+PY
+  if run_check a8 "$TMP/a8-mutant.py" >/dev/null 2>&1; then
+    fail "a8 control: the empty-payload mutant passed the a8 check — the falsy-guard pin is vacuous"
+  fi
+  cat > "$TMP/a8-mutant2.py" <<'PY'
+@mcp.tool
+def whoami() -> dict:
+    """Username-field-guard mutant: the guard tests the username field —
+    a valid document with a null username is rejected (the inverse of the
+    contract: a null username is an absent value, not an outage)."""
+    me = _wekan.get("/api/user")
+    _embedded_error(me, "whoami")
+    if not isinstance(me, dict) or not me or not me.get("username"):
+        raise WekanError("whoami: the /api/user answer is not a user document")
+    return {"user_id": me.get("_id"), "username": me.get("username")}
+PY
+  if run_check a8 "$TMP/a8-mutant2.py" >/dev/null 2>&1; then
+    fail "a8 control: the username-field-guard mutant passed the a8 check — the absent-value-not-outage pin is vacuous"
+  fi
+  ok "a8[cf-140 C11 record minor-2]: the whoami guard rejects both a non-dict AND a falsy (empty) /api/user answer — a null identity from an empty/unusable response fails the call (the outage the self-change filter must not read as 'never self'), while a valid document's null username stays a valid answer (an absent value, not an outage); the empty-payload mutant reddens, the username-field-guard mutant reddens"
+fi
+
+# --- a9: the activities-key ruling — absent key fails, no fold (C11 record minor-3) ---
+# DESIGNED RED at this tip: today's extraction folds an absent key into []
+# via `or []` with no absent-key guard. The v12.99 source note (the
+# preload_board docstring + the S11 pin in dependencies.sh — both
+# source-only) makes a present empty list the ONLY valid empty answer.
+# Greens when the held fix lands the absent-key guard and removes the fold.
+if want a9; then
+  if ! run_check a9 "$SERVER"; then
+    fail "a9[cf-140 C11 record minor-3]: the activities-key contract is not satisfied (reason above)"
+  fi
+  cat > "$TMP/a9-mutant.py" <<'PY'
+@mcp.tool
+def list_card_activities(board_id: str, card_id: str) -> list[dict]:
+    """Fold mutant: an absent activities key folds to [] via `or []` with
+    no absent-key guard (today's shape)."""
+    doc = _wekan.get(f"/api/boards/{board_id}/export?fields=activities&cardId={card_id}&attachments=false")
+    _embedded_error(doc, "list_card_activities")
+    if not isinstance(doc, dict) or not doc:
+        raise WekanError("list_card_activities: not a board document")
+    return [{"id": a.get("_id"), "activityType": a.get("activityType"),
+             "userId": a.get("userId"), "cardId": a.get("cardId"),
+             "value": a.get("value"), "oldValue": a.get("oldValue"),
+             "createdAt": a.get("createdAt")}
+            for a in (doc.get("activities") or []) if isinstance(a, dict)]
+PY
+  if run_check a9 "$TMP/a9-mutant.py" >/dev/null 2>&1; then
+    fail "a9 control: the or-[] fold mutant passed the a9 check — the absent-key pin is vacuous"
+  fi
+  cat > "$TMP/a9-mutant2.py" <<'PY'
+@mcp.tool
+def list_card_activities(board_id: str, card_id: str) -> list[dict]:
+    """Fold-alongside-guard mutant: the absent-key guard is present but
+    the extraction still carries the `or []` fold (the pin is that NO
+    fold rides the extraction, guard or no guard)."""
+    doc = _wekan.get(f"/api/boards/{board_id}/export?fields=activities&cardId={card_id}&attachments=false")
+    _embedded_error(doc, "list_card_activities")
+    if not isinstance(doc, dict) or not doc:
+        raise WekanError("list_card_activities: not a board document")
+    if "activities" not in doc:
+        raise WekanError("list_card_activities: the export document lacks the activities key")
+    return [{"id": a.get("_id"), "activityType": a.get("activityType"),
+             "userId": a.get("userId"), "cardId": a.get("cardId"),
+             "value": a.get("value"), "oldValue": a.get("oldValue"),
+             "createdAt": a.get("createdAt")}
+            for a in (doc.get("activities") or []) if isinstance(a, dict)]
+PY
+  if run_check a9 "$TMP/a9-mutant2.py" >/dev/null 2>&1; then
+    fail "a9 control: the guard-with-fold mutant passed the a9 check — the no-fold pin is vacuous"
+  fi
+  ok "a9[cf-140 C11 record minor-3]: an absent activities key on a non-empty board document fails the call (the v12.99 source note — the preload_board docstring + the S11 pin in dependencies.sh: unselected sections come back as EMPTY arrays, the key is always present — an absent key is malformed, not an empty history) and the extraction carries no or-[]/.get-default fold (a present empty list is the only valid empty answer); the no-guard fold mutant reddens, the guard-with-fold mutant reddens"
 fi
 
 printf 'PASS: wekan-mcp card-activities checks (%d ok)\n' "$checks"
