@@ -15,8 +15,10 @@ the apply steps below, gated by a human-confirmed plan.
 ## The spec the engine diffs against
 
 - **Lists**: every Backlog list title is mirrored into the Planning
-  swimlane. Lists that exist only in Planning (or Farm) are left alone —
-  the sync never deletes a list absent from Backlog.
+  swimlane, except the three never-mirrored lists (`Inbox`, `Awaiting
+  Answers`, `Timeout`) — the engine's mirror exclusion is by title
+  (case-insensitive). Lists that exist only in Planning (or Farm) are
+  left alone — the sync never deletes a list absent from Backlog.
 - **Bucket labels**: one `Bucket: <list>` label per mirrored Planning
   list, colored `darkgreen` — the board's "Bucket Color" swatch.
 - **Rules**: per Planning list, two single-action rules —
@@ -43,7 +45,9 @@ the apply steps below, gated by a human-confirmed plan.
   exits — only the reconciler moves a card IN (breach) and OUT (answer
   landed → `Executing`); humans may re-shelve. Like `Inbox` it is NEVER
   mirrored into Planning and NEVER given a `Bucket:` label or a rule
-  pair — it is not a Planning-vocabulary list.
+  pair — the mirror exclusion is by title (case-insensitive), so a
+  human-placed Backlog homonym would not mirror either; it is not a
+  Planning-vocabulary list.
 - **Timeout**: the reaper-destination list in the **In Process**
   swimlane, likewise ensured (O3 = PROVISION BOTH, ruled 2026-11-23 —
   not optional), with the same never-mirrored, never-`Bucket:`,

@@ -1349,10 +1349,14 @@ export const plugin = {
     // plugin load failure would poison the server's plugin group. A ctx
     // whose log itself throws still resolves: the logger wrapper catches,
     // and nothing below may let the throw escape. Aborting this signal is
-    // the cancellation channel for the form.created pump — the host calls
-    // the returned cleanup unconditionally (the pipeline-locks proven
-    // shape), so it is returned even on the degrade path; without it each
-    // hot reload leaked one live stream consumer.
+    // the cancellation channel for the form.created pump. The host's
+    // documented lifecycle contract: setup may return a cleanup function
+    // that runs when the plugin unloads (the pipeline-locks proven shape);
+    // the invocation is not documented as unconditional. It is returned
+    // even on the degrade path because without it each hot reload leaks
+    // one live stream consumer; the q13 R-2 arm (the harness captures the
+    // setup return and calls it) is the evidence the abort stops the
+    // pump, not a host guarantee.
     const shutdown = new AbortController();
     const log = (line: string): void => {
       try {
@@ -1529,8 +1533,9 @@ export const plugin = {
       // surviving pump would keep consuming the stream — and writing
       // accelerator rows — past this location's unload, one leak per hot
       // reload (the N-2 class the pipeline-locks teardown shape exists
-      // to close; the host calls this cleanup unconditionally, the
-      // degrade path included).
+      // to close). The host only documents that a returned cleanup runs
+      // when the plugin unloads; the q13 R-2 arm is the evidence this
+      // abort stops the pump, not a host guarantee.
       shutdown.abort();
     };
   },

@@ -202,15 +202,25 @@ def swimlane_titles(snapshot, swimlane_name):
 
 
 def mirror_titles(backlog_titles):
-    """Backlog titles minus Inbox, deduplicated case-insensitively.
+    """Backlog titles minus the three never-mirrored lists, deduplicated case-insensitively.
 
     Inbox is a parking list, never a bucket: the first ruling excludes it
-    from the Planning mirror (C01 AC3).
+    from the Planning mirror (C01 AC3). Awaiting Answers and Timeout are
+    In Process outcome lists — never Planning-vocabulary lists — so a
+    human-placed Backlog homonym of either is excluded the same way:
+    the exclusion is by title (case-insensitive), and a homonym in
+    Backlog must not earn a Planning mirror, a Bucket label, or a rule
+    pair.
     """
+    never_mirror = {
+        INBOX_LIST.lower(),
+        AWAITING_ANSWERS_LIST.lower(),
+        TIMEOUT_LIST.lower(),
+    }
     mirror, seen = [], set()
     for title in backlog_titles:
         key = title.lower()
-        if key == INBOX_LIST.lower() or key in seen:
+        if key in never_mirror or key in seen:
             continue
         seen.add(key)
         mirror.append(title)
