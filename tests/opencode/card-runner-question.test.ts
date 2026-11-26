@@ -221,8 +221,11 @@ function fakeSetupCtx(extra: Record<string, any> = {}) {
 // setNow / injected fs failures reach the record leg only through the
 // exported seams (the 12-green-arm pattern), and the globalThis askClaims
 // map makes every arm that writes a record need a unique sessionID — a
-// reused id dedupes against the earlier arm's claim (the 15-minute
-// default window spans the whole file run).
+// reused id dedupes against the earlier arm's claim (the 30-second
+// seconds-class DEDUPE window (questionDedupeWindowMs) spans the whole
+// file run, and the same-callId rung is any-age; the 15-minute BREACH
+// window (questionWindowMs, enforced reconciler-side C10) is a separate
+// quantity and no longer spans this file).
 async function harness(overrides: Record<string, any> = {}) {
   const directory =
     overrides.runtimeDir ??
@@ -236,8 +239,8 @@ async function harness(overrides: Record<string, any> = {}) {
       g(typeof arg === "string" ? arg : arg?.sessionID);
   }
   if (overrides.event) ctx.event = overrides.event;
-  await mod.default.setup(ctx);
-  return { o, ctx, hooks, directory };
+  const cleanup = await mod.default.setup(ctx);
+  return { o, ctx, hooks, directory, cleanup };
 }
 
 async function readRawRecord(env: any, sessionID: string): Promise<any> {
@@ -450,7 +453,7 @@ describe("q4: fan-out dedupe — the same ask N× writes ONE record; both call-i
     assert.equal(rec.callId, "call-1");
     await a.o.cleanup();
   });
-  it("cross-PROCESS: a FRESH process's read of the first process's record is the FILE alone — the durable rung the in-process map cannot reach (F-5)", async () => {
+  it("cross-PROCESS: a FRESH process's read of the first process's record is the FILE alone (F-5) — and its same-callId RE-DELIVERY before the read is swallowed by the file's SKIP branch (R-3): the durable rung in both directions", async () => {
     const shared = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-q4c-"));
     const sid = "ses_q12c";
     const pluginPath = path.resolve(".opencode/plugin/card-runner/index.ts");
@@ -470,6 +473,7 @@ await h({ tool: "question", sessionID: sid, id: "cross-1", agent: "agent-board-c
     const childB = `
 import * as plugin from ${JSON.stringify(pluginPath)};
 import * as fsx from "node:fs/promises";
+import * as pathx from "node:path";
 const [shared, sid] = process.argv.slice(2);
 const env = {
   runtimeDir: shared,
@@ -477,8 +481,28 @@ const env = {
   now: () => Date.now(),
   log: () => {},
 };
+const auditPath = pathx.join(shared, ".pipeline", "events.log");
+const countQ = async () => {
+  try {
+    const lines = (await fsx.readFile(auditPath, "utf8")).split("\\n").filter(Boolean);
+    return lines.filter((l) => l.includes("question_recorded")).length;
+  } catch { return 0; }
+};
+const rec0 = await plugin.readQuestionRecord(env, sid);
+const before = await countQ();
+// Re-deliver BEFORE reading (the R-3 skip branch): this process's
+// globalThis map is EMPTY, so the file rung is the only rung. SAME
+// callId, DIFFERENT first-question text: the spawn gap is seconds
+// (inside the 30-second dedupe window), so the same-text window rung
+// is disabled by the text — ONLY the callId-identity rung (the rung
+// that swallows at any age, lab L1 in-process) can swallow this
+// delivery. A working skip leaves the record byte-for-byte: no
+// rewrite, no re-stamp (a re-stamp strictly advances the wall-clock
+// stamp), no second audit row.
+await plugin.recordQuestionAsk(env, { tool: "question", sessionID: sid, id: "cross-1", agent: "agent-board-coord", input: { questions: [{ question: "cross-process re-delivery" }] } });
+const after = await countQ();
 const rec = await plugin.readQuestionRecord(env, sid);
-console.log(JSON.stringify({ ok: !!rec, callId: rec?.callId ?? null, source: rec?.source ?? null, askedAtType: typeof rec?.askedAt }));
+console.log(JSON.stringify({ ok: !!rec, callId: rec?.callId ?? null, source: rec?.source ?? null, askedAt: rec?.askedAt ?? null, askedAtBefore: rec0?.askedAt ?? null, auditBefore: before, auditAfter: after }));
 `;
     const pA = path.join(shared, "childA.mjs");
     const pB = path.join(shared, "childB.mjs");
@@ -495,6 +519,17 @@ console.log(JSON.stringify({ ok: !!rec, callId: rec?.callId ?? null, source: rec
     assert.equal(verdict.ok, true, "a FRESH process reads the first process's record through the FILE — the in-process globalThis claim map cannot span the process boundary, so this rung (the write-before-return file) is the durable cross-process claim");
     assert.equal(verdict.callId, "cross-1", "the file is the record — the callId stands across the boundary");
     assert.equal(verdict.source, "hook");
+    assert.equal(verdict.auditBefore, 1, "the first process's single record write is the baseline audit state (child A wrote exactly one question_recorded row)");
+    assert.equal(
+      verdict.askedAt,
+      verdict.askedAtBefore,
+      "the FRESH process's same-callId re-delivery (run BEFORE the read, different first-question text so only the callId-identity rung — the any-age rung — can swallow it) left the stamp byte-for-byte untouched — the skip branch fired through the FILE (the process map is empty); a missed skip re-stamps to the second process's wall clock, which strictly advances the stamp",
+    );
+    assert.equal(
+      verdict.auditAfter,
+      1,
+      "the re-delivery appended NO second question_recorded row — the skip branch ran and the re-delivery was swallowed (clause iii: the injection's own observable effect, not 'it did not crash')",
+    );
     await fs.rm(shared, { recursive: true, force: true });
   });
   it("the R-3 call-id tolerance: the outer-execute id and the nested per-call id (since 2.3.1) dedupe to ONE ask within the window", async () => {
@@ -917,6 +952,68 @@ describe("q13: the setup event pump — filter -> pump -> record end-to-end at t
     );
     assert.equal(rec.source, "event");
     assert.equal(rec.askedAt, t);
+    await o.cleanup();
+  });
+  it("setup returns the cleanup, and calling it aborts a still-open pump stream — no further rows (R-2: the teardown leg is armed, not just asserted in a comment)", async () => {
+    // The host's lifecycle contract (OpenCode V2 plugin docs, Lifecycle
+    // section, fetched 2026-11-26): "setup … may return a cleanup
+    // function that runs when the plugin unloads." The plugin's D31
+    // body never lets setup throw to the host (internal try/catch +
+    // logger wrapper), so that documented invocation covers the
+    // plugin's internal degrade path; what this arm proves is the
+    // mechanism the comment describes: the returned function exists,
+    // is callable, and its abort stops the pump (the N-2 leak class —
+    // one surviving stream consumer per hot reload).
+    const events: any[] = [];
+    let release: () => void = () => {};
+    const gate = () => new Promise<void>((r) => (release = r));
+    const stream = (async function* () {
+      while (true) {
+        if (events.length) yield events.shift();
+        else await gate();
+      }
+    })();
+    const { o, cleanup } = await harness({
+      event: { subscribe: async () => stream },
+    });
+    assert.equal(
+      typeof cleanup,
+      "function",
+      "setup returns the cleanup function (the host's documented lifecycle contract — the returned cleanup runs when the plugin unloads)",
+    );
+    const auditCount = async () => {
+      try {
+        const lines = (
+          await fs.readFile(path.join(o.env.runtimeDir, ".pipeline", "events.log"), "utf8")
+        )
+          .split("\n")
+          .filter(Boolean);
+        return lines.filter((l) => l.includes("question_recorded")).length;
+      } catch {
+        return 0;
+      }
+    };
+    const t = Date.parse("2026-11-24T23:30:00Z");
+    events.push({ id: "r2-1", created: t, type: "form.created", sessionID: "ses_r2" });
+    release();
+    const first = await waitForRecord(o.env, "ses_r2");
+    assert.ok(first, "the still-open stream pumped the first event before the cleanup — the pump is LIVE (a vacuous arm would never get here)");
+    assert.equal(await auditCount(), 1, "the live pump's one record write is the baseline audit state");
+    await cleanup();
+    // The second event would record only if the pump SURVIVED the
+    // cleanup: the fake stream ignores the signal, so the operative
+    // cancellation path is the loop's post-yield abort check — release
+    // resumes the generator, the pull delivers the event, and the check
+    // must break the loop before the handler runs.
+    events.push({ id: "r2-2", created: t + 31_000, type: "form.created", sessionID: "ses_r2b" });
+    release();
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(
+      await readRawRecord(o.env, "ses_r2b"),
+      null,
+      "after the cleanup, the still-open stream's next event must NOT record — the abort broke the loop before the handler (a surviving consumer is the N-2 leak class, one per hot reload)",
+    );
+    assert.equal(await auditCount(), 1, "the aborted pump appended NO second question_recorded row — the injection's own observable effect (clause iii)");
     await o.cleanup();
   });
 });
