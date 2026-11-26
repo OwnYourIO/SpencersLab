@@ -179,7 +179,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -531,7 +531,18 @@ function fakeSetupCtx(extra: Record<string, any> = {}) {
   const hooks: Array<[string, any]> = [];
   const commands: Record<string, any> = {};
   const specs: any[] = [];
+  // Location fixture (C15 AC11, registry F-2 shape): without a location the
+  // plugin's root resolution falls back to process.cwd(), whose .git file
+  // (a worktree) resolves to the MAIN checkout, and every .pipeline/ write
+  // this suite drives lands in the main checkout's live .pipeline/
+  // (verified by per-arm state diff, never local observation). Call sites
+  // that pass their own location via extra keep precedence (the spread
+  // order is the override law) and mint no fixture dir.
+  const runtimeDir = extra.location ? null : mkdtempSync(path.join(os.tmpdir(), "card-runner-block-"));
   const ctx: Record<string, any> = {
+    ...(runtimeDir
+      ? { location: { directory: runtimeDir, project: { canonical: runtimeDir } } }
+      : {}),
     ...extra,
     session: {
       hook: (name: string, fn: any) => { hooks.push([name, fn]); },

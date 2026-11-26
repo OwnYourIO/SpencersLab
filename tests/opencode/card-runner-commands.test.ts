@@ -120,6 +120,16 @@ function fakeSetupCtx(opts: { runtimeDir?: string } = {}) {
     hookNames: [] as string[],
   };
   const ctx: Record<string, any> = {
+    // Location fixture (C15 AC11, registry F-2 shape): wires the
+    // previously-dead runtimeDir option into the plugin's root resolution.
+    // Without it setup falls back to process.cwd(), whose .git file (a
+    // worktree) resolves to the MAIN checkout, and the setup audit line —
+    // and every .pipeline/ write this suite drives — lands in the main
+    // checkout's live .pipeline/ (verified by per-arm state diff, never
+    // local observation).
+    location: opts.runtimeDir
+      ? { directory: opts.runtimeDir, project: { canonical: opts.runtimeDir } }
+      : undefined,
     tool: {
       transform: async (fn: any) => {
         await fn({ namespace: "", add: () => {} });

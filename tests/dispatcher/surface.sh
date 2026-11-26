@@ -951,8 +951,18 @@ PY
     fi
     # C12 tip: the interim wording is gone from the file — retirement confirmed.
   done
-  python3 "$TMP/stripcopy.py" "$SRC" "$TMP/w6-off.md" 're-read card.yaml' \
-    || fail "W6 control: could not fabricate the drift copy (anchor missing — the live pin is vacuous)"
+  # cf-140 C10 re-pin (2026-11-26, review finding 1): the strip anchor is the
+  # CANONICAL uppercase token. The arm's own messages name `re-read CARD.yaml`,
+  # the chunk's Resume-procedure contract line quotes it capitalized, and the
+  # file is canonically CARD.yaml (pipeline-conventions; all six coord bodies)
+  # — the lowercase needles had been written to the doc, and the doc had bent
+  # to match (the c11 class: docs do not bend around regexes). The live window
+  # pin stays --ci (a presence pin, case-blind by design — the casing law is
+  # the doctrine's, not this pin's); the anchor being exact means a future
+  # casing bend of the doc makes this control die loudly instead of passing
+  # silently over the bent text.
+  python3 "$TMP/stripcopy.py" "$SRC" "$TMP/w6-off.md" 're-read CARD.yaml' \
+    || fail "W6 control: the canonical 're-read CARD.yaml' anchor is missing from $SRC — the doc casing bent away from the contract (restore the capital; the --ci live pin still matches, the doctrine does not)"
   if python3 "$TMP/minwin.py" --ci "$TMP/w6-off.md" 2400 'back to executing' 're-read card.yaml' >/dev/null 2>&1; then
     fail "W6 control: the copy with the re-read-CARD.yaml forward line stripped still passed — the resume pin is vacuous"
   fi

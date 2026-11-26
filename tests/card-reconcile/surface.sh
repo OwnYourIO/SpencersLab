@@ -23,8 +23,9 @@
 #   r4 the gate-script FIVE-name pin (the transition liveness set; C17
 #      finalizes) with the fabricated-strip control.
 #   r5 WAKE_AGENTS parity, A15-style three-way normalize: CARD-RUNNER's
-#      constant (the C15 re-home surface — at this tip the constant still
-#      lives in the pipeline-locks plugin, so the read is the designed red)
+#      constant (the C15 re-home surface — the arm is era-gated on the
+#      card-runner file: skipped pre-C15, engaged after; it never reads
+#      the lease-era plugin's wake surface, which dies with the file)
 #      == the wake loop file's agent set, ONE name (the reconciler alone;
 #      post-Q-B a second member is the retired dispatcher creeping back, a
 #      missing member is a dead wake); every wake agent is gate-counted (a
@@ -147,26 +148,63 @@ if any(p.get("action") == "dev*" for p in perms):
     errs.append("a broad dev* allow appeared (narrow dev-boards* only)")
 if any(str(p.get("action", "")).startswith("admin-") and p.get("effect") == "allow" for p in perms):
     errs.append("an admin-* MCP allow row exists (the tier stays denied by the baseline)")
+# C06 base four, order pinned — the dispatcher's rows (spawns are TOP-LEVEL
+# sessions via the API). The C10 extension (form-delete / form-post /
+# interrupt) is the SAME staged form A22 pins (agent-perms): pattern-anchored
+# classes, all-or-nothing — the chunk names the shapes, the exact resource
+# strings are dev's, so the pin tracks grant-string drift by pattern rather
+# than by literal and the two arms cannot fork on the next grant change.
 API = [row("shell", "opencode api get /api/session*", "allow"),
        row("shell", "opencode api patch /api/session/*", "allow"),
        row("shell", "opencode api post /api/session*", "allow"),
        row("shell", "opencode api post /api/session/*", "allow")]
 api = [p for p in perms if p.get("action") == "shell" and str(p.get("resource", "")).startswith("opencode api")]
-if api != API:
-    errs.append(f"api shell rows are {[p.get('resource') for p in api]}, want exactly the four get/patch/post/post session rows (the dispatcher's rows — spawns are top-level via the API)")
+bi = [idx(w) for w in API]
+if any(i is None for i in bi):
+    errs.append(f"missing C06 base API row(s): {[w['resource'] for w, i in zip(API, bi) if i is None]} (the dispatcher's rows — spawns are TOP-LEVEL sessions via the API)")
+elif bi != sorted(bi):
+    errs.append("the C06 base API rows changed relative order (the order is the grant contract)")
+EXT_PATS = ("opencode api delete /api/session*/form*", "opencode api post /api/session*/form*", "opencode api post /api/session*/interrupt*")
+def ext_class(res):
+    for i, pat in enumerate(EXT_PATS):
+        if fnmatch.fnmatchcase(res, pat):
+            return i
+    return None
+ext = {i: [] for i in range(3)}
+other_api = []
+for p in api:
+    r = str(p.get("resource", ""))
+    if any(r == w["resource"] for w in API):
+        continue
+    c = ext_class(r)
+    if c is None:
+        other_api.append(r)
+    else:
+        ext[c].append(r)
+if other_api:
+    errs.append(f"out-of-class API rows: {other_api} (the C10 extension is exactly the form-delete / form-post / interrupt shapes — the staged A22 form)")
+if any(ext[i] for i in range(3)) and not all(ext[i] for i in range(3)):
+    missing = [n for n, i in zip(("form-delete", "form-post", "interrupt"), range(3)) if not ext[i]]
+    errs.append(f"partial C10 extension — missing {missing} (the breach leg needs all three: the Form cancel, the Form post, the interrupt)")
+if not all(p.get("effect") == "allow" for p in api):
+    errs.append("an API row is not an allow row")
 SHELL_DENY = row("shell", "*", "deny")
 i_sd = idx(SHELL_DENY)
 if i_sd is None:
     errs.append("no shell '*' deny before the one-row exceptions")
 else:
-    for w in API + [row("shell", "date *", "allow"), row("shell", "ls", "allow"),
-                   row("shell", "ls *", "allow"), row("shell", "pwd", "allow"),
-                   row("shell", "pwd *", "allow")]:
+    for w in [row("shell", "date *", "allow"), row("shell", "ls", "allow"),
+             row("shell", "ls *", "allow"), row("shell", "pwd", "allow"),
+             row("shell", "pwd *", "allow")]:
         i = idx(w)
         if i is None:
             errs.append(f"missing shell allow row {w['resource']!r}")
         elif i < i_sd:
             errs.append(f"shell allow {w['resource']!r} sits BEFORE the shell '*' deny — the catch-all would swallow it")
+    for p in api:
+        i = idx(p)
+        if i is not None and i < i_sd:
+            errs.append(f"API row {p['resource']!r} sits BEFORE the shell '*' deny — the catch-all would swallow it")
 for w in [row("edit", "*", "deny"), row("subagent", "*", "deny")]:
     if not has(w):
         errs.append(f"missing {w['action']} '*' deny (no subagent roster — spawns are TOP-LEVEL sessions via the API; no file writes)")
@@ -371,7 +409,7 @@ open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) 
 PY
   python3 "$TMP/contract.py" "$TMP/no-devboards.md" >/dev/null 2>&1 \
     && fail "r1[C06 AC5] NEGATIVE CONTROL FAILED — the dev-boards* grant-stripped copy passed the contract (the arm is decoration)"
-  ok "r1[C06 AC1/AC5]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four API rows, edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and both negative controls redden"
+  ok "r1[C06 AC1/AC5]: agent source + mirror exist and carry the reconciler grant contract (deny-all baseline, question/execute/skill allows, the single dev-boards* grant, the four C06 base API rows in order + the all-or-nothing C10 extension class — the A22 staged form, pattern-anchored), edit + subagent denies), the MUST-load trio, the pre-C15 compaction paragraph — and both negative controls redden"
 fi
 
 # --- r2: the loop file family shape + model literal + owner-legs tokens ----

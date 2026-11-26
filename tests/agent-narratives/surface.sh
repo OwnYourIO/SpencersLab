@@ -27,6 +27,11 @@
 # combined-case mutants redden). cf-140 ROUND-2 STATUS (D37) — C06 dev round 1 + the review polish have
 # landed: N1–N5 and the twin legs are GREEN on the settled base; the whole suite
 # runs rc=0 bare (the polish round's CHUNK_BASE-set proof is now the default).
+# cf-140 C10 posture (CLOSED 2026-11-26): C10 landed at a3011dfbb and the
+# follow-up re-pin advanced the base to it — N6's prefix legs are GREEN at
+# this tip (red-on-nothing; the sanctioned AC7 sentence is inside the frozen
+# prefix at the new base), the moving-base self-test keeps it biting, and the
+# comment block above records both re-pins.
 # N6's prefix legs, N7 and N8 stay HOLD-green guards (red only on an
 # append-only/roster/wording violation). Fabricated-drift controls (strip,
 # restate, template-swap, bare-line, moving-base) run against mutants and prove
@@ -65,7 +70,36 @@ cd "$(git rev-parse --show-toplevel)"
 # bytes a moved base still carries). Per-recorded-hash pinning follows the
 # settled-constants precedent (C02 review's promotion item); the CHUNK_BASE
 # override env stays honored.
-BASE="${CHUNK_BASE:-fff061997fc45178075578859e2234be608e5d5a}"
+# cf-140 C10 re-pin (2026-11-26, review record m5; relocation checked FIRST and
+# is structurally closed): C10's AC7 cancelled-Form stop sentence — declared in
+# C10.md Files in scope / Tasks / AC7 / Notes for dev — extends one mid-body
+# paragraph (Batched question protocol) of the three board-coord sources,
+# INSIDE the frozen prefix. "Outside the frozen prefix" was checked before this
+# rotation and cannot host the sentence: every base file ENDS with the section,
+# so a tail must open with the section header — a duplicate the single-section
+# shape law (extract.py) rejects — or be a non-header tail the N6 tail rule
+# rejects; and the W-arm needles couple the stop message to the Boards section.
+# The sentence genuinely belongs inside: the base advanced fff061997 ->
+# 10e07bd7c (the then-authoritative tip, C10's parent; the only 25-roster delta
+# vs the old base is the agent-card-reconcile pair, outside the roster by
+# construction). Until C10's commit landed, the arm red on exactly that
+# sanctioned sentence (ledgered here, not a silent red); the FOLLOW-UP RE-PIN
+# LANDED (2026-11-26, C10 commit a3011dfbb): the base advanced 10e07bd7c ->
+# a3011dfbb, and the sanctioned sentence is now INSIDE the frozen prefix at
+# the new base (the mid-body move this ledger anticipated). Boundary, stated
+# explicitly: the frozen prefix is the whole body of all 25 in-scope files as
+# of a3011dfbb (to end of file — the base ends with the section, so a legal
+# file's tail region is empty at this base). Verified at the new constant
+# (2026-11-26, second leg): all 25 in-scope bodies carry the section at
+# a3011dfbb, the OUT roster is byte-identical vs it, the working tree carries
+# ZERO deltas inside the 25, N6 is red-on-nothing at this tip, and the
+# arm's moving-base self-test (the fold-in fixture) still bites on the
+# advanced base (an inert pin would pass the real legs but fail the self-test).
+# Verified at the first constant (2026-11-26): all 25 in-scope bodies carry the
+# section at 10e07bd7c, the OUT roster is byte-identical vs it, and the
+# working-tree deltas inside the 25 are exactly the three coord pairs carrying
+# the sanctioned sentence.
+BASE="${CHUNK_BASE:-a3011dfbb814070ced55e1dd69ac971790530301}"
 PLAN=".agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/2026-11-17-feat-compaction-pipeline-sessions.md"
 
 PIPE16=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local

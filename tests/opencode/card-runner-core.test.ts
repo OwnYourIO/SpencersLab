@@ -90,7 +90,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -155,21 +155,41 @@ describe("t1: default-export shape {id, setup} + the id literal (C03 AC1/AC5)", 
 
 // --- t2: setup degrade-never-throw (hostile ctx) + the inert-law pin -------
 describe("t2: setup never throws on a hostile ctx (C03 AC5, D31 degrade law)", () => {
-  it("a ctx with every surface missing resolves and degrades with lines", async () => {
+  it("a ctx with every surface missing but the location fixture resolves and degrades with lines", async () => {
     const lines: string[] = [];
-    const hostile: Record<string, any> = { log: (m: string) => lines.push(String(m)) };
+    // Location fixture (C15 AC11, registry F-2 shape): without it setup's
+    // audit write resolves the root through process.cwd()'s .git file
+    // (worktree -> MAIN checkout) — the fixture keeps the degrade test's
+    // writes in a temp root (verified by per-arm state diff, never local
+    // observation). Every other surface stays missing — that is the hostile.
+    const runtimeDir = mkdtempSync(path.join(os.tmpdir(), "card-runner-core-"));
+    const hostile: Record<string, any> = {
+      location: { directory: runtimeDir, project: { canonical: runtimeDir } },
+      log: (m: string) => lines.push(String(m)),
+    };
     await mod.default.setup(hostile);
     assert.ok(lines.length >= 1, "the degrade must speak at least one line (a silent degrade hides the failure class)");
   });
   it("a ctx whose log itself throws still resolves (the throw cannot escape)", async () => {
-    const hostile: Record<string, any> = { log: () => { throw new Error("log boom"); } };
+    // Location fixture (C15 AC11, registry F-2 shape) — same rationale as the
+    // hostile-above test: the setup audit write stays in a temp root.
+    const runtimeDir = mkdtempSync(path.join(os.tmpdir(), "card-runner-core-"));
+    const hostile: Record<string, any> = {
+      location: { directory: runtimeDir, project: { canonical: runtimeDir } },
+      log: () => { throw new Error("log boom"); },
+    };
     await mod.default.setup(hostile);
   });
   it("C04 lifts the inert law: EXACTLY ONE prompt hook + the /reload-board-context command (the board context plugin dies in the same commit — a second live prompt hook would double-inject)", async () => {
     const hooks: Array<[string, any]> = [];
     const commands: Record<string, any> = {};
     const specs: any[] = [];
+    // Location fixture (C15 AC11, registry F-2 shape) — same rationale as the
+    // t2 hostile tests: keeps this registration test's setup writes in a temp
+    // root instead of the main checkout's live .pipeline/.
+    const runtimeDir = mkdtempSync(path.join(os.tmpdir(), "card-runner-core-"));
     const fake: Record<string, any> = {
+      location: { directory: runtimeDir, project: { canonical: runtimeDir } },
       session: {
         hook: (name: string, fn: any) => { hooks.push([name, fn]); },
         prompt: async () => { /* the reload command posts through it at invocation */ },
