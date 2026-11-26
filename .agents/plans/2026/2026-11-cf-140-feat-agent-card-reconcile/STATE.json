@@ -887,7 +887,13 @@
     "C08",
     "C09"
    ],
-   "status": "in_progress"
+   "status": "done",
+   "commit": "a3011dfbb",
+   "dev_rounds": 2,
+   "review_rounds": 1,
+   "last_verdict": "CHANGES_REQUESTED (round 1) -> repairs landed -> APPROVED as committed; the three validation_at_fault arms were fixed test-side at 892f962fc/5d403dcdc and the casing restore landed inside a3011dfbb",
+   "measured_tip": "node 595/444/151 at the C10 tip (post 5d403dcdc test round); dispatcher W1-W8 green, W9 C12; r1 first-red cause restored to C16 bodytok; N6 green after BASE advance to a3011dfbb",
+   "status_note": "STATE had been left at in_progress across the commit and the review round - corrected 2026-11-26 by measuring git log, the same drift class as the C03/C05/C07 corrections. Thirteen chunks are done, not twelve."
   },
   "C11": {
    "title": "wekan-mcp additive reads: list_card_activities + whoami (container, CI-deferred)",
