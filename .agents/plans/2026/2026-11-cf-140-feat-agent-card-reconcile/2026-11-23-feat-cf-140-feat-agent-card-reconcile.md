@@ -220,7 +220,16 @@ its own measurement date; the node baseline is the two-state record below).
   un-per-arm-read data erases the mixed cause set (the correction brief's own first pass
   said "all 15 one cause"; the per-arm measurement split it 11+4 with different
   owners-of-record — the same error class as a stale number, arriving as a false
-  consolidation rather than a stale value).
+  consolidation rather than a stale value; (iii) **a green arm must be shown to have EXECUTED
+  the mechanism it claims to test** (added 2026-11-26, the eighth pin-defect variant — the
+  q2 atomicity arm was broken BEFORE this ticket ever ran it: its same-`now` second delivery
+  was preempted by the 15-minute dedupe guard, so the injected rename failure never executed
+  and the arm passed while testing nothing — distinct from an arm that cannot fail and from
+  an arm that can never pass: this one reports green indefinitely and NO mutation of the
+  subject reddens it). Every failure-injection arm therefore needs a control proving the
+  injected failure ACTUALLY FIRES (assert the injection's own observable effect — the error
+  path taken, the prior state preserved — not merely "the arm did not crash"). Binding on
+  the C10/C12 batteries coming up and on every review's non-vacuity pass.
   (9) `tests/wekan-mcp/slug-stack.sh` S5 RED — measured 2026-11-25 during C02's banner
   verification and NOT caused by it: the boards skill is BYTE-IDENTICAL to HEAD (git diff
   empty), so this red pre-exists at HEAD, unledgered until now (the ledger's old
@@ -301,6 +310,29 @@ its own measurement date; the node baseline is the two-state record below).
   correct move on a denial is exactly what that lane did: report `not-run (denied)`
   verbatim, attempt no side channel, leave the tree byte-identical (md5-verified). A denial
   is a DISPATCH defect to route, never the lane's problem to solve.
+- **STANDING OPERATIONAL NOTE (2026-11-26, from the C08 dev run — applies to every lane):**
+  any lane running a suite that drives a plugin's `setup` MAY WRITE to the MAIN CHECKOUT's
+  `.pipeline/` — the plugin resolves its canonical root through the worktree's `.git` file,
+  so test-run state (measured example: the registry suite's g9 arm writing a `ses_q` question
+  record into the main checkout on every full-suite run since C08's hook landed) lands in
+  `/home/coder/SpencersLab/.pipeline/`, invisible to this worktree's `git status`. That
+  directory is gitignored and PLUGIN-OWNED under the AGENTS.md ownership rule (agents never
+  read, write or delete `.pipeline/` files — the tools/ownership law): it must NOT be deleted
+  by an agent — REPORT it instead. **PER-SUITE FIXTURE ROSTER (test-lane pass-5 inventory, 2026-11-26 — replaces the
+  class-level generalization with named owners; the requirement is ALSO written into each
+  owning chunk so it is not left to a plan-level note a lane may not read):** still LACKING
+  the `ctx.location` fixture — `card-runner-compaction` (**13 setup calls — the worst
+  offender**), `card-runner-commands` (6, owner C15), `card-runner-block` (5, owners C04/C05),
+  `card-runner-alerts` (4, owners C10/C15), `card-runner-core` (3, owner C03),
+  `pipeline-locks-core` (5, C03-legacy — LOWER severity: the legacy plugin's setup has no
+  `appendAudit`; that debt retires with the file at C15). FIXED this round:
+  `card-runner-registry` — fixture landed with composition BYTE-IDENTICAL (36 arms, same
+  3 green/33 red, no assertion changed; g9's red reason shifted exactly as predicted, keeping
+  its C14 owner). ALREADY fixtured: question-notify, permission-ask-notify, pipeline-locks
+  engine/tick/reap. Verification method (the mechanism, measured): residue lands in the MAIN
+  CHECKOUT's `.pipeline/` via `resolveRoot`'s worktree `.git`-file derivation — invisible in
+  this worktree — so the registry fix was verified by PER-ARM STATE DIFF, not local
+  observation; every remaining fixture leg verifies the same way.
 
 ## Chunks
 
