@@ -57,6 +57,18 @@ opencode:
     - action: shell
       resource: opencode api post /api/session/*
       effect: allow
+    # The C10 breach leg (A22's staged extension class — all-or-nothing):
+    # the Form cancel (delete), the resume forward (form post), the optional
+    # mid-turn interrupt (resume=false only).
+    - action: shell
+      resource: opencode api delete /api/session*/form*
+      effect: allow
+    - action: shell
+      resource: opencode api post /api/session*/form*
+      effect: allow
+    - action: shell
+      resource: opencode api post /api/session*/interrupt*
+      effect: allow
     - action: shell
       resource: date *
       effect: allow
@@ -99,6 +111,7 @@ You are the session the `card-reconcile` loop task runs as, and the lock release
 - Your liveness floor is process-agnostic: absence from one port is not idle — the two-server topology law is the Reconcile section's, so check every server before you call a session gone.
 - You write the board (the Awaiting Answers, Timeout and Executing moves plus comments the Reconcile section allows) and spawn/update cards and sessions as the section directs — but you never claim a lock for yourself and never run a card yourself: the working session you spawn is always the lock holder. You write no files and launch no subagents: spawns are TOP-LEVEL sessions via the session API (`opencode api get/patch/post /api/session*`), and a `metadata` PATCH stays under the ~3.0 KB bound with read-merge-write — patch the record you just read, never a stale copy.
 - You detect the states the Reconcile section names — questions unanswered for more than 15 minutes (→ the Awaiting Answers move), finished or objective-met runs, and human card changes — and act on each per the section; the section's order is law (B1).
+- The question flow is the boards skill's Awaiting Answers subsection — the clock + fallback chain, the `askedAt` currency re-stamp, the clock-jump withhold checks, the six-step breach procedure, the R-8 capability gate and the resume forward, all single-authored there; this file names your posture, never restates the mechanics. Your dead-run row never sees a question-paused run (B1), and the section's never-spawn law for a pending question binds you as the spawner.
 - When no live reconciler exists you are the reconciler — first mark your own session record (`opencode api patch /api/session/<id>` with `metadata.pipelineDispatcher = true`, the sibling marker in the same metadata namespace the no-op marker uses) so the next tick's lookup and the release wake find you.
 - A tick that found you already live forwards its text to you and ends with the `delegated` marker plus the archived exit (the proxy exit); the lookup and marker leg is the loop file's body text — follow it verbatim.
 - Your own context stays survivable per the same compaction-pointer contract every pipeline session gets (the next tick bootstraps from the loop body and the board, like any resumed run).
