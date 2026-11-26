@@ -90,12 +90,30 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync } from "node:fs";
+import { readFileSync, readdirSync, mkdtempSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
 
 const mod = plugin as Record<string, any>;
 
@@ -215,7 +233,7 @@ describe("t2: setup never throws on a hostile ctx (C03 AC5, D31 degrade law)", (
     }
   });
   it("the retired claim-time leg is ABSENT from the source (no execute.after / amendAnswer / CLAIM_TOOLS anywhere)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!/CLAIM_TOOLS|amendAnswer|execute\.after/.test(src), "the claim-time card-details hook family (CLAIM_TOOLS / execute.after / amendAnswer) must be RETIRED, not migrated — the interim law is the coord calling get_card_details itself once (C05 lands the CARD.yaml dump contract)");
   });
 });
@@ -454,7 +472,7 @@ describe("h4: readConfig consolidation — the board keys land, the lease keys d
 // --- t9: the ZERO-ctx.storage law (grep arm) ---------------------------------
 describe("t9: zero ctx.storage references (the M1 law, grep-pinned)", () => {
   it("the plugin source never references ctx.storage (filesystem + shared db only)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!src.includes("ctx.storage"), "ctx.storage must never appear — the once-mark + config ride the filesystem at the canonical root; a storage reference is the M1 violation the house greps for");
   });
 });

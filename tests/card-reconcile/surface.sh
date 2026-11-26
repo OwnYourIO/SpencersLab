@@ -70,6 +70,7 @@ LOOPR=".agents/loops/card-reconcile.md"
 GATE=scripts/agent-board-coord-gate.sh
 CR=".opencode/plugin/card-runner/index.ts"
 CR_PLUGIN=".opencode/plugin/card-runner/index.ts"
+CR_DIR=".opencode/plugin/card-runner"
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
 RUNNER="gpu-ai/qwen3.8-flash-next-radiance"
@@ -486,12 +487,19 @@ fi
 # gate-counted, and the skill names the reconciler. Era-gated on the
 # card-runner surface (the lease-era plugin's wake surface is retired
 # with the plugin, cf-140 C15 — no pre-C15 world for this arm).
+# cf-140 C21 re-scope (2026-11-26, pre-move): the read is the whole
+# card-runner module set (every .ts, sorted, newline-joined) — the split
+# moves the surface into leg modules; pre-move the set is {index.ts} and
+# the read is identical to the old single-file read. The claim is
+# unchanged: WAKE_AGENTS (wherever the C15 re-home lands it in the set)
+# must equal the loop file's single agent.
 if want r5; then
   if [ ! -f "$CR_PLUGIN" ]; then
     skip "r5: card-runner plugin absent (pre-C15) — the wake contract re-homed with the plugin; this arm engages from the card-runner surface"
   else
     [ -f "$LOOPR" ] || fail "r5[cf-140 C17 AC3]: $LOOPR missing (designed red before dev)"
-    python3 - "$CR_PLUGIN" "$LOOPR" "$GATE" "$BD_SRC" "$BD_GEN" <<'PY' || fail "r5[cf-140 C17 AC3]: the WAKE_AGENTS parity failed (reason above)"
+    { for f in "$CR_DIR"/*.ts; do cat "$f"; printf '\n'; done; } >"$TMP/r5-cr-set.ts"
+    python3 - "$TMP/r5-cr-set.ts" "$LOOPR" "$GATE" "$BD_SRC" "$BD_GEN" <<'PY' || fail "r5[cf-140 C17 AC3]: the WAKE_AGENTS parity failed (reason above)"
 import re, sys
 
 def norm(names):
@@ -527,7 +535,8 @@ PY
     # member must redden the parity (a constant that ignores its loop
     # file is vacuous). The retired-dispatcher creep is the C17-era
     # regression shape — a re-added second member reddens the same way.
-    python3 - "$CR_PLUGIN" "$TMP/cr-phantom.ts" <<'PY'
+    # Reads the same module-set concatenation as the live leg.
+    python3 - "$TMP/r5-cr-set.ts" "$TMP/cr-phantom.ts" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.search(r"(WAKE_AGENTS\s*=\s*\[)([^\]]*)(\])", text)
@@ -566,9 +575,16 @@ PY
 fi
 
 # --- r6: the card-runner roster includes the reconciler (C06 AC8) ----------
+# cf-140 C21 re-scope (2026-11-26, pre-move): the read is the whole
+# card-runner module set (every .ts, sorted, newline-joined) — the split
+# moves the surface into leg modules; pre-move the set is {index.ts} and
+# the read is identical to the old single-file read. The claim is
+# unchanged: the exported BOARD_COORD_AGENTS list (wherever it lands in
+# the set) must name agent-card-reconcile.
 if want r6; then
   [ -f "$CR" ] || fail "r6[C06]: $CR missing — the C04 card-runner surface is the roster home (designed red before C04/C06 dev)"
-  python3 - "$CR" <<'PY' || fail "r6[C06]: the BOARD_COORD_AGENTS roster pin failed (reason above)"
+  { for f in "$CR_DIR"/*.ts; do cat "$f"; printf '\n'; done; } >"$TMP/r6-cr-set.ts"
+  python3 - "$TMP/r6-cr-set.ts" <<'PY' || fail "r6[C06]: the BOARD_COORD_AGENTS roster pin failed (reason above)"
 import re, sys
 
 src = open(sys.argv[1]).read()

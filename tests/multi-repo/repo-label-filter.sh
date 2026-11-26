@@ -247,19 +247,36 @@ if re.search(r'Repo:', src):
     bad('the plugin mentions Repo: at all — Repo: is invisible to the engine by construction (RESEARCH A2; a fortiori post-lease)')
 print('ok')
 PY
-  if ! python3 "$TMP/lock-surface.py" "$PLUGIN" >"$TMP/t3-live.out" 2>&1; then
+  # cf-140 C21 re-scope (2026-11-26, pre-move): the scan runs over the
+  # whole card-runner module set (every .ts, sorted, newline-joined);
+  # pre-move the set is {index.ts} — the same scan. The creep-back
+  # control plants its label reader into a copy of ONE member of the set
+  # (the first, deterministic) and re-runs the scan with that copy in
+  # place — a token in any file of the set reddens (pre-move that member
+  # is index.ts; post-move it is a real leg, not an assumed barrel).
+  { for f in .opencode/plugin/card-runner/*.ts; do cat "$f"; printf '\n'; done; } >"$TMP/t3-cr-set.ts"
+  if ! python3 "$TMP/lock-surface.py" "$TMP/t3-cr-set.ts" >"$TMP/t3-live.out" 2>&1; then
     cat "$TMP/t3-live.out" >&2
     fail "t3[cf-140 C17 AC2]: the plugin-source retirement contract is not satisfied (reason above)"
   fi
   # Creep-back control (A10/A14 discipline): a label reader planted into a
-  # temp copy must be rejected (the C17-era regression shape — the retired
-  # mechanism creeping back in).
-  cp "$PLUGIN" "$TMP/pl-crept.ts"
+  # copy of one set member must be rejected (the C17-era regression shape —
+  # the retired mechanism creeping back into a leg module).
+  FIRST_TS=$(ls .opencode/plugin/card-runner/*.ts | LC_ALL=C sort | head -1)
+  cp "$FIRST_TS" "$TMP/pl-crept.ts"
   printf '\nexport const LABEL_PREFIX = "Pipeline:";\nexport function derivePipelineSet() {}\n' >> "$TMP/pl-crept.ts"
-  cmp -s "$PLUGIN" "$TMP/pl-crept.ts" && fail "t3[cf-140 C17]: harness — the crept-back control copy is identical to $PLUGIN"
-  python3 "$TMP/lock-surface.py" "$TMP/pl-crept.ts" >/dev/null 2>&1 \
+  cmp -s "$FIRST_TS" "$TMP/pl-crept.ts" && fail "t3[cf-140 C17]: harness — the crept-back control copy is identical to its source file"
+  # The scan domain is the whole set: rebuild the concatenation with the
+  # planted copy in place of the clean source file.
+  {
+    for f in .opencode/plugin/card-runner/*.ts; do
+      if [ "$f" = "$FIRST_TS" ]; then cat "$TMP/pl-crept.ts"; else cat "$f"; fi
+      printf '\n'
+    done
+  } >"$TMP/t3-crept-set.ts"
+  python3 "$TMP/lock-surface.py" "$TMP/t3-crept-set.ts" >/dev/null 2>&1 \
     && fail "t3[cf-140 C17]: NEGATIVE CONTROL FAILED — a crept-back label reader still passes the zero-label-machinery arm"
-  ok "t3[cf-140 C17 AC2]: $PLUGIN carries zero label machinery (the lease retired — the labels are human-owned board organization with no engine meaning); the crept-back control bites"
+  ok "t3[cf-140 C17 AC2]: the card-runner module set carries zero label machinery (the lease retired — the labels are human-owned board organization with no engine meaning); the crept-back control bites"
 
   # This repo's agent surface carries no Repo: pickup semantics: the filter's
   # single home is the boards skill (t1 pins it there); a second prose home in

@@ -77,12 +77,30 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
 
 const mod = plugin as Record<string, any>;
 
@@ -291,7 +309,7 @@ describe("f3: credential-free — NO Authorization header, no FORGEJO_* env read
     await o.cleanup();
   });
   it("the module reads no FORGEJO_* env (the scope trap stays a comment for a future writer ticket, not a read)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!/env[^\n]{0,40}FORGEJO_/.test(src), "no FORGEJO_* env read anywhere in card-runner (O4 credential-free; the scope trap — a wrongly-scoped token fails where no token succeeds — is recorded for a future writer ticket, never read here)");
   });
 });

@@ -40,6 +40,7 @@ PR_SRC=".rulesync/skills/pipeline-push-pr/SKILL.md"
 PR_GEN=".opencode/skills/pipeline-push-pr/SKILL.md"
 BOARDS_SRC=".rulesync/skills/boards/SKILL.md"
 PLUGIN=".opencode/plugin/card-runner/index.ts"
+PLUGIN_DIR=".opencode/plugin/card-runner"
 
 TMP="${TMP:-$(mktemp -d /tmp/opencode/cf140-forge-test.XXXXXX)}"
 
@@ -153,15 +154,19 @@ if want f10; then
 fi
 
 # --- f11: the X6 + credential + roster negative greps (AC8) ------------------
+# cf-140 C21 re-scope (2026-11-26, pre-move): the plugin greps run over
+# the whole card-runner module set (every .ts, the split's leg modules);
+# pre-move the set is {index.ts} — the same grep. The negative pins are
+# stricter post-move by construction (a token in any leg reddens).
 if want f11; then
   if [ -f "$PLUGIN" ]; then
-    if grep -qF 'labels=' "$PLUGIN"; then
-      fail "f11[cf-140 C13 AC8]: $PLUGIN carries a labels= filter — X6 rejection: a labels= filter naming a missing label silently returns UNFILTERED results; the join is branch name + Card: trailer + PR-body footer, NO labels"
+    if grep -rqF 'labels=' "$PLUGIN_DIR"; then
+      fail "f11[cf-140 C13 AC8]: the card-runner module set carries a labels= filter — X6 rejection: a labels= filter naming a missing label silently returns UNFILTERED results; the join is branch name + Card: trailer + PR-body footer, NO labels"
     fi
-    if grep -Eq 'env[[:alnum:]_.]{0,40}FORGEJO_' "$PLUGIN"; then
-      fail "f11[cf-140 C13 AC8/AC3]: $PLUGIN reads a FORGEJO_* env — O4 credential-free: no PAT is minted, no writer exists, both forges serve this repo publicly (the scope trap stays a recorded comment for a future writer ticket, never a read)"
+    if grep -rqE 'env[[:alnum:]_.]{0,40}FORGEJO_' "$PLUGIN_DIR"; then
+      fail "f11[cf-140 C13 AC8/AC3]: the card-runner module set reads a FORGEJO_* env — O4 credential-free: no PAT is minted, no writer exists, both forges serve this repo publicly (the scope trap stays a recorded comment for a future writer ticket, never a read)"
     fi
-    ok "f11[cf-140 C13 AC8]: the module (present) carries no labels= filter (X6) and no FORGEJO_* env read (O4)"
+    ok "f11[cf-140 C13 AC8]: the module set (present) carries no labels= filter (X6) and no FORGEJO_* env read (O4)"
   else
     fail "f11[cf-140 C13 AC8]: $PLUGIN missing — the forge leg is C13's new surface (designed red before dev, not a harness fault)"
   fi

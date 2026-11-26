@@ -104,12 +104,30 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
 
 const mod = plugin as Record<string, any>;
 
@@ -386,7 +404,7 @@ describe("d2: the canonical projection follows the R4 Rank-1 field law (AC2)", (
     const keys = JSON.stringify(Object.keys(p));
     assert.ok(!keys.includes("sort"), "sort must not be a projection key — it churns when other cards insert (X7)");
     assert.ok(!JSON.stringify(p).includes("1000"), "the sort VALUE must not leak into the projection");
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!src.includes("updatedAt"), "the card document has NO updatedAt field (X7) — any code naming it is wrong (AC2 negative grep)");
     await o.cleanup();
   });
@@ -796,7 +814,7 @@ describe("d12: the audit rows land in events.log with their contract fields (C12
 // --- d13: the M1 law holds with the new legs (AC8) ---------------------------
 describe("d13: zero ctx.storage in the new legs (the M1 grep arm holds)", () => {
   it("the source never references ctx.storage (the record and the store ride the filesystem at the canonical root)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!src.includes("ctx.storage"), "ctx.storage must never appear anywhere in the plugin — the store rides <runtimeDir>/.pipeline/cards/ (M1)");
   });
 });

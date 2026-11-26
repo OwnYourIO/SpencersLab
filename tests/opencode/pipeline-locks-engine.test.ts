@@ -1129,7 +1129,14 @@ async function wakeRosterMutant(dropMember: string): Promise<Record<string, any>
     mkdirSync(join(tmp, "plugin", "card-runner"), { recursive: true });
     // pipeline-locks imports ../card-runner/index.ts (localIso) — the sibling
     // must ride along or the dynamic import dies on the link.
-    writeFileSync(join(tmp, "plugin", "card-runner", "index.ts"), readFileSync(".opencode/plugin/card-runner/index.ts", "utf8"));
+    // cf-140 C21 re-scope (pre-move): the split moves the card-runner
+    // surface into a module set under the dir — the copy must carry
+    // EVERY .ts or the barrel's static leg imports die on the link.
+    // Pre-move the set is {index.ts} — the same copy as before.
+    for (const f of readdirSync(".opencode/plugin/card-runner")) {
+      if (!f.endsWith(".ts")) continue;
+      writeFileSync(join(tmp, "plugin", "card-runner", f), readFileSync(join(".opencode/plugin/card-runner", f), "utf8"));
+    }
     const decl = /WAKE_AGENTS\s*=\s*\[[^\]]*\]/.exec(PLUGIN_SRC);
     if (!decl) throw new Error("control setup: the WAKE_AGENTS declaration region is not found in the live source — the mutation cannot be surgical");
     const region = decl[0];

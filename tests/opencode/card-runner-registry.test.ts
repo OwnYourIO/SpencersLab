@@ -138,12 +138,30 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
 
 const mod = plugin as Record<string, any>;
 
@@ -672,7 +690,7 @@ describe("g9: the join re-point — the C08 cardId join reads the registry (the 
     const p = path.join(o.env.runtimeDir, ".pipeline", "questions", "ses_q.json");
     const rec = JSON.parse(await o.env.fs.readFile(p, "utf8"));
     assert.equal(rec.cardId, "AD-140", "the registry row joins (the C14 contract; the interim lock-file path retires — negative grep below)");
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     const lines = src.split("\n");
     const seededIdx: number[] = [];
     lines.forEach((l, i) => {
@@ -697,7 +715,7 @@ describe("g9: the join re-point — the C08 cardId join reads the registry (the 
 // --- g10: the negative vocabulary greps (the lease verbs are gone) ---------
 describe("g10: no lease vocabulary in card-runner — occupied/shared/Pipeline:/heartbeat (AC7)", () => {
   it("the source carries none of the retired lease vocabulary", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!/\boccupied\b/.test(src), "no 'occupied' — the old refusal class is dead (a foreign same-card holder answers already_registered, informative)");
     assert.ok(!/\bshared\b/.test(src), "no 'shared' — the per-claim sharing override is dead (one card per session is the whole posture)");
     assert.ok(!/Pipeline:/.test(src), "no 'Pipeline:' label read — the set derivation is dead code here (the label surface is C15/C17's to retire)");
@@ -726,7 +744,7 @@ describe("g11: never-throw battery + the M1 law (AC7)", () => {
     await o2.cleanup();
   });
   it("zero ctx.storage in the plugin (the M1 law holds with the registry legs)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!src.includes("ctx.storage"), "ctx.storage must never appear anywhere in the plugin — the registry, the child map and the claims ride the filesystem (M1; the globalThis map is in-process only)");
   });
 });

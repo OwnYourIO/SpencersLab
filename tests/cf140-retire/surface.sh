@@ -45,6 +45,7 @@ WORKER=".agents/loops/pipeline-worker.md"
 LOOPR=".agents/loops/card-reconcile.md"
 GATE="scripts/agent-board-coord-gate.sh"
 PLUGIN_CR=".opencode/plugin/card-runner/index.ts"
+PLUGIN_CR_DIR=".opencode/plugin/card-runner"
 AGENTS_MD="AGENTS.md"
 WORKER_HASH="d0dd6a4eaa2a6cd95bb723c8e68795400d238ac57e28c1add9a1d21c30049b09"
 # j8's search string — assembled from two halves so this suite (and the N9
@@ -146,12 +147,17 @@ if want j3; then
     grep -qF "$Q" "$TMP/j3-sec.md" \
       || fail "j3[C17 AC1]: $f's section lacks the sanctioned question '$Q' — the one-sanctioned-question resume posture is VERBATIM (a later user continuation prompt answers it; fresh registration + takeover note on yes, abandoned exit on no/silence, never a silent resume)"
   done
+  # cf-140 C21 re-scope (2026-11-26, pre-move): the plugin greps run over
+  # the whole card-runner module set (every .ts, the split's leg modules);
+  # pre-move the set is {index.ts} — the same grep. The three-way normalize
+  # claim is unchanged: the plugin (wherever the stop literal lands in the
+  # set) carries the SAME stop + question as the skill and AGENTS.md.
   [ -f "$PLUGIN_CR" ] \
     || fail "j3[C17 AC1]: $PLUGIN_CR missing — the plugin-side leg of the three-way normalize has no surface (designed red before the card-runner surface lands)"
-  grep -qF "$S" "$PLUGIN_CR" \
-    || fail "j3[C17 AC1]: $PLUGIN_CR lacks the '$S' stop literal — the plugin and the skill must carry the SAME stop (three-way normalize)"
-  grep -qF "$Q" "$PLUGIN_CR" \
-    || fail "j3[C17 AC1]: $PLUGIN_CR lacks the sanctioned question '$Q' — the plugin's stop literal and the skill's resume text are one string"
+  grep -rqF "$S" "$PLUGIN_CR_DIR" \
+    || fail "j3[C17 AC1]: the card-runner module set lacks the '$S' stop literal — the plugin and the skill must carry the SAME stop (three-way normalize)"
+  grep -rqF "$Q" "$PLUGIN_CR_DIR" \
+    || fail "j3[C17 AC1]: the card-runner module set lacks the sanctioned question '$Q' — the plugin's stop literal and the skill's resume text are one string"
   grep -qF "$Q" "$AGENTS_MD" \
     || fail "j3[C17 AC1]: $AGENTS_MD's worker rules lost the sanctioned question '$Q' — the doctrine summary and the doctrine home must agree"
   ok "j3[C17 AC1]: the firewall resume text is one verbatim literal across skill (source + mirror), plugin, and AGENTS.md (the stop + the sanctioned question)"

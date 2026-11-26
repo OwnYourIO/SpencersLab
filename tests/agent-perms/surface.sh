@@ -1975,7 +1975,14 @@ PY
     # lease-era LABEL_PREFIX / `default` pipeline checks retire with the
     # lease: the Pipeline: labels are human-owned board organization (C17
     # doctrine) and the engine never reads them.
-    if ! python3 - .opencode/plugin/card-runner/index.ts "${CF_SRC[4]}" .rulesync/skills/boards/SKILL.md <<'PY'
+    # cf-140 C21 re-scope (2026-11-26, pre-move): the read is the whole
+    # card-runner module set (every .ts, sorted, newline-joined) — the
+    # split moves the surface into leg modules; pre-move the set is
+    # {index.ts} and the read is identical to the old single-file read.
+    # The claim is unchanged: the set of pipeline_* tokens across the set
+    # is exactly the three registration verbs (a token in any leg reddens).
+    { for f in .opencode/plugin/card-runner/*.ts; do cat "$f"; printf '\n'; done; } >"$TMP/a15-cr-set.ts"
+    if ! python3 - "$TMP/a15-cr-set.ts" "${CF_SRC[4]}" .rulesync/skills/boards/SKILL.md <<'PY'
 import re, sys, yaml
 src_path, agent_path, skill_path = sys.argv[1:4]
 src = open(src_path).read()

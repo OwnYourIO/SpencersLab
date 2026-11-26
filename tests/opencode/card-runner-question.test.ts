@@ -117,7 +117,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -129,6 +129,59 @@ const execFileP = promisify(execFile);
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
 
 const mod = plugin as Record<string, any>;
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
+
+// The single module co-residing both question-path seams — the q10-it2
+// positional law's host. DESIGN CALL (deliberate, recorded here and in
+// the hand-back): the ordering law (handleFormCreated follows
+// recordQuestionAsk) is meaningful ONLY inside the module that owns both
+// seams. A directory-concatenation scope would make i1/i2 a file-scan
+// order, not a code order — the inert-pin class (the dev's warning is
+// right). Pre-move the only co-residing file is index.ts — a
+// byte-identical read to the old arm. Post-split the plan lands both
+// seams in the question module; if the barrel also re-exports them, the
+// NON-barrel file is the law's home (the barrel's export order is not the
+// path's code order). If the seams are split across modules, no single
+// file carries the law — the arm reds naming the drift instead of
+// guessing an order across a concatenation. The region notify( scan stays
+// on that same module.
+function questionPathHost(): string {
+  const dir = ".opencode/plugin/card-runner";
+  const files = readdirSync(dir).filter((f: string) => f.endsWith(".ts")).sort();
+  const both = files.filter((f: string) => {
+    const s = readFileSync(path.join(dir, f), "utf8");
+    return s.includes("recordQuestionAsk") && s.includes("handleFormCreated");
+  });
+  if (both.length === 0) {
+    throw new Error(
+      "q10 harness: no single module co-resides recordQuestionAsk + handleFormCreated — the ordering law has no host (a seams split across modules is a drift the arm must name, not smooth over with a concatenation order)",
+    );
+  }
+  const nonBarrel = both.filter((f: string) => f !== "index.ts");
+  if (nonBarrel.length > 1) {
+    throw new Error(
+      `q10 harness: ${nonBarrel.length} non-barrel modules co-reside both seams (${nonBarrel.join(", ")}) — the ordering law's host is ambiguous; the arm reds rather than pick a file-scan order`,
+    );
+  }
+  return readFileSync(path.join(dir, nonBarrel.length === 1 ? nonBarrel[0] : both[0]), "utf8");
+}
 
 function seam(name: string): (...args: any[]) => any {
   const fn = typeof mod[name] === "function" ? mod[name] : mod.default?.[name];
@@ -657,7 +710,7 @@ describe("q6: the cardId join — STAGED (C08-C13 lock-file join / C14 registry 
     await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q19" }));
     const rec = await readRawRecord(o.env, "ses_q19");
     assert.equal(rec?.cardId, "AD-140", "the registry row joins the record (designed red before C14 dev re-points the join from the lock files to the registry)");
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     const lines = src.split("\n");
     const seededIdx: number[] = [];
     lines.forEach((l, i) => {
@@ -821,11 +874,11 @@ describe("q9: never-throw battery — hostile ctx, missing surfaces, fs failures
 // --- q10: zero ctx.storage + zero notify in the question path (AC6-AC7) ---
 describe("q10: M1 + the O2 separation — no ctx.storage anywhere, no HA/MCP notify in the question path (AC6, AC7)", () => {
   it("the source never references ctx.storage (the M1 law holds with the new legs)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!src.includes("ctx.storage"), "ctx.storage must never appear anywhere in the plugin — the record rides the filesystem at the canonical root");
   });
   it("the question path reaches no notify surface (alerting is the reconciler's C10 breach procedure — the O2 separation)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = questionPathHost();
     const i1 = src.indexOf("recordQuestionAsk");
     const i2 = src.indexOf("handleFormCreated");
     assert.ok(i1 >= 0 && i2 > i1, "harness: both question-path seams must be locatable in the source (red before C08 dev — the leg is not written yet)");

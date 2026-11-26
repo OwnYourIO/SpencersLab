@@ -79,9 +79,27 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
 
 const mod = plugin as Record<string, any>;
 
@@ -483,7 +501,7 @@ describe("h3-aa: the awaiting-answers.jsonl (C10) joins the jsonl family — the
 // --- h3: the source hygiene (R8 re-home, card-runner shape) -----------------
 describe("h3-hygiene: no HA host literal, the named-constant discovery, no credential (R8 re-home)", () => {
   it("the alert transport rides the ONE named server constant; no HA host/URL/credential literal in the source", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.equal((src.match(/"admin-global-homeassistant"/g) ?? []).length, 1, "admin-global-homeassistant appears once — as the named constant (runtime discovery only; the server key is the contract, the host is not)");
     assert.ok(!/homeassistant\.(com|farm|local|io)/.test(src), "no HA host literal — discovery is runtime-only (a hard-coded host would drift the fleet)");
     assert.ok(!/scifi\.farm/.test(src), "no scifi.farm literal (the lease-era ban survives the re-home)");

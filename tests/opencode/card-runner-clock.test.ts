@@ -100,7 +100,7 @@
 //     outside it. The fabricated-drift control proves the scan bites.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -113,6 +113,24 @@ const SRC = ".opencode/plugin/card-runner/index.ts";
 const SEVEN_H = 7 * 3600 * 1000;
 const SIX_H = 6 * 3600 * 1000;
 const SIXTEEN_MIN = 16 * 60 * 1000;
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
 
 function seam(name: string): (...args: any[]) => any {
   const fn = typeof mod[name] === "function" ? mod[name] : mod.default?.[name];
@@ -295,11 +313,11 @@ function reportVisible(o: Awaited<ReturnType<typeof makeEnv>>, rows: string[]): 
 describe("c1: the jump-checked elapsed helper exists and every staleness comparison routes through it (C15 clock law)", () => {
   it("the helper is exported and the clock_jump_detected vocabulary is in the source (designed red until C15 dev lands the retrofit)", () => {
     assert.equal(typeof seam("elapsedJumpChecked"), "function", "C15's clock-law retrofit has not landed — the jump-checked elapsed helper is not exported (designed red; owner: C15 dev; a green C10/C15 battery is NOT clock-safe until this passes)");
-    const src = readFileSync(SRC, "utf8");
+    const src = pluginSource();
     assert.ok(src.includes("clock_jump_detected"), "the clock_jump_detected withhold vocabulary is absent from the plugin source (C15 retrofit not landed — designed red)");
   });
   it("the routing law: no raw wall-delta arithmetic outside the helper (fabricated-drift control proves the scan bites)", () => {
-    const src = readFileSync(SRC, "utf8");
+    const src = pluginSource();
     const rawDelta = /Date\.now\(\)\s*-\s*[A-Za-z_$]|\b[A-Za-z_$][A-Za-z0-9_$]*\s*-\s*Date\.now\(\)/;
     assert.ok(!rawDelta.test(src), "a raw wall-delta comparison (Date.now() - stamp) sits outside the helper — the routing law is the whole point of the retrofit (the single-wall-clock arithmetic that just failed)");
     // Fabricated-drift control: a reintroduced raw delta must RED the same

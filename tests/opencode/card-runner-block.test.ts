@@ -179,13 +179,31 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync } from "node:fs";
+import { readFileSync, readdirSync, mkdtempSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
+
+// cf-140 C21 re-scope (2026-11-26, pre-move): the plugin is being split
+// into a module set under .opencode/plugin/card-runner/ (the C21 probe
+// proved plugin discovery is dir-index-only — a nested .ts is never a
+// plugin entry, so the split is safe). The claims below are about the
+// plugin as a whole, so the read is the concatenation of every .ts in
+// the directory (sorted, newline-joined). Pre-move the set is {index.ts}
+// — byte-identical to the old single-file read; post-move it covers every
+// leg module without a re-pin. Only the read's scope changed; every
+// assertion is verbatim (change SCOPE, never the CLAIM).
+function pluginSource(): string {
+  const dir = ".opencode/plugin/card-runner";
+  return readdirSync(dir)
+    .filter((f: string) => f.endsWith(".ts"))
+    .sort()
+    .map((f: string) => readFileSync(path.join(dir, f), "utf8"))
+    .join("\n");
+}
 
 const mod = plugin as Record<string, any>;
 
@@ -589,7 +607,7 @@ describe("b1: setup registers exactly one prompt hook; the agent filter is exact
     for (const entry of roster) assert.ok(!entry.includes("*"), `roster entry ${entry} is a glob, not a whole value`);
   });
   it("the retired card-details leg is ABSENT from the source (no claim-time tool hook, no amendAnswer)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!/CLAIM_TOOLS|amendAnswer|execute\.after/.test(src), "the claim-time card-details hook family (CLAIM_TOOLS / execute.after / amendAnswer) must be RETIRED, not migrated — the interim law is the coord calling get_card_details itself once");
   });
 });
@@ -815,7 +833,7 @@ describe("b9: the /reload-board-context command — posts block or failure text,
 // --- b10: zero ctx.storage in the injection path (grep arm, whole file) --
 describe("b10: zero ctx.storage references in the plugin (the M1 law — C03 t9 extended to the whole file)", () => {
   it("the source never references ctx.storage (the once-mark + config ride the filesystem at the canonical root)", () => {
-    const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const src = pluginSource();
     assert.ok(!src.includes("ctx.storage"), "ctx.storage must never appear anywhere in the plugin — the C03 law extended across the C04 hook leg");
   });
 });
@@ -1057,7 +1075,7 @@ describe("M5: resolveMcpUrl migrated arms — named-server match, config fallbac
     assert.equal(none, null, "no URL is the documented degrade, not an invented default");
   });
   it("carries no credentials and the plugin source hardcodes no ingress host (OIDC disabled — no token needed)", () => {
-    const source = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
+    const source = pluginSource();
     for (const banned of ["mcp.dev.scifi.farm", "wekan.spencerslab.com", "WEKAN_TOKEN", "WEKAN_PASSWORD", "Authorization"]) {
       assert.ok(!source.includes(banned), `plugin source contains ${banned} — discovery must resolve at runtime and credentials never live in the plugin (wekan-mcp-ops.md: OIDC disabled on the wekan-mcp deployments)`);
     }
@@ -1142,14 +1160,13 @@ describe("M7: setup wiring migrated arms — DEFAULT_ENABLED gate, enabled:false
 
 // --- M8: scope-guard migrations — cards projection, six legs, ON citation ---
 describe("M8: scope guards migrated arms — the cards: projection, the six internalized legs, the ON-constant citation (succession of S10, re-targeted to the card-runner source/header)", () => {
-  const PLUGIN = ".opencode/plugin/card-runner/index.ts";
   it("carries the cards: projection (the presence arm — the inversion of the old absence pin)", () => {
-    const source = readFileSync(PLUGIN, "utf8");
+    const source = pluginSource();
     assert.ok((source.match(/cards:/g) ?? []).length >= 1,
       "the plugin source lost the cards: section marker — the per-list cards are the enabled surface (re-pinned deliberately, never weakened back to the absence shape)");
   });
   it("lists the six resolution legs it internalizes, preload_board included — and still bans list_cards_in_list", () => {
-    const source = readFileSync(PLUGIN, "utf8");
+    const source = pluginSource();
     for (const leg of ["list_boards", "get_board", "list_swimlanes", "list_lists", "list_custom_fields", "preload_board"]) {
       assert.ok(source.includes(leg), `leg ${leg} vanished — the six-leg structure+cards prefetch is the enabled surface`);
     }
@@ -1159,7 +1176,7 @@ describe("M8: scope guards migrated arms — the cards: projection, the six inte
   it("an ON constant only ships with the live-fire runbook citation beside it (era arm — the citation migrates into the card-runner header per C04 Notes)", () => {
     const enabled = mod.DEFAULT_ENABLED ?? mod.default?.DEFAULT_ENABLED;
     if (enabled !== true) return; // OFF era: nothing to certify yet
-    const source = readFileSync(PLUGIN, "utf8");
+    const source = pluginSource();
     assert.match(source, /live-fire 2026-\d\d-\d\dT/,
       "the flip needs the runbook-shaped proof citation (C04 Notes: the live-fire proof citations migrate into the card-runner header) — no half-proven hook ships on");
     assert.match(source, /worktree probes/,
