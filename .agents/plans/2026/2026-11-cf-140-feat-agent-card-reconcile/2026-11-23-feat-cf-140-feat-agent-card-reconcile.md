@@ -448,6 +448,46 @@ schedule is enabled.
   line (<300 chars), hash-dedupe, coalesce, cap 5 per card then a human-visible flag (P3).
 - **M7:** dropping leases makes single-scheduler an OWNER-enforced invariant — C17 states it in
   the boards skill + AGENTS.md, and C19's runbook makes task retirement an explicit owner leg.
+- **THE CLOCK LAW (named requirement, owner-ruled 2026-11-26 from the measured lock-loss
+  incident — DECISIONS 14:12:00Z):** the host wall clock is UNTRUSTED — a ~7h37m FORWARD JUMP
+  inside one session (06:29:19Z → 14:06:54Z) fired the timer reap at 08:10:49Z and pruned this
+  run's LIVE lease while its heartbeat never stopped: the lease lapsed because the CLOCK MOVED,
+  not through inactivity, and the host has form (the plan's first commit records an earlier
+  measured-clock correction; DECISIONS now carries stamps from both sides of the discontinuity).
+  Every aliveness judgement this ticket ships is wall-clock subtraction — the 2 h stale reap,
+  C10's 15-min breach window, the reconciler's dead-run/zombie classification, C15's
+  registry-derived liveness, C13's forge TTL — and a forward jump makes every live lease look
+  expired SIMULTANEOUSLY (the mass false-zombie case: spawn onto paused-but-live cards, the
+  precise accident B1's ordering exists to prevent, which ordering does NOT cover because it
+  protects question-pauses, not clock arithmetic); a backward jump is the inverse (a dead run
+  stays "fresh" indefinitely). **LAW: no staleness/expiry verdict may be
+  `now − lastStamp > threshold` on a single wall clock.** Adopted shape — (1) JUMP-DETECT +
+  WITHHOLD as the in-process law: elapsed measured BOTH wall (`Date.now`) and monotonic
+  (`hrtime`); the deltas diverging beyond tolerance = the clock moved = the expiry-driven
+  action is WITHHELD + a `clock_jump_detected` audit row + reported; NEVER a silent fallback to
+  the other clock (a silent fallback is exactly how a mass false-zombie becomes invisible).
+  (2) CORROBORATION FLOOR for restart-surviving decisions: the monotonic baseline is
+  process-lifetime-scoped, so a jump during downtime or between the two server processes is
+  undetectable by cross-check at the first post-restart decision — every expiry-driven action
+  therefore ALSO requires ≥1 NON-TIMESTAMP corroborating signal (card list membership, registry
+  row status, terminal `outcome`/`time.idle` fields, active-map presence in ANY process);
+  corroboration absent or ambiguous = withhold + report. Wall-arithmetic rules (the gate's
+  tree-age floor, record `time.*` freshness) can NEVER corroborate wall arithmetic — circular,
+  excluded. (3) ASYMMETRY: forward jump fails SAFE toward "ALIVE, do not act" (no reap, breach,
+  supersede, dead verdict, or spawn-over — spawns independently protected by the
+  Executing-membership pre-spawn re-check, a non-timestamp signal); backward jump fails toward
+  "DO-NOT-EXPIRE, ESCALATE" — the withhold must be LOUD (owner-visible escalation, not an audit
+  row alone, because silent waiting IS the dead-lease-forever harm), while reclamation backed by
+  non-timestamp evidence (the terminal conjunction) PROCEEDS under a dirty clock — the withhold
+  applies to arithmetic, never to evidence-backed verdicts. Lane posture when the clock has
+  moved: REFUSE TO ACT ON ARITHMETIC AND REPORT — never pick a clock, never silently re-base
+  stamps. Homes: C10 AC9 (the breach leg's doctrine-side withhold-on-anomaly), C15 AC12 (the
+  plugin-side jump-checked elapsed helper + corroboration floor for registry liveness and every
+  card-runner elapsed comparison, binding C14's classification leg retroactively via C15's
+  helper home), C12's shape check (detection is hash-delta, jump-safe by construction), C21's
+  preservation duty (the split keeps every elapsed comparison identifiable for the retrofit).
+  COVERAGE TRUTH: the current pre-written arms do NOT cover clock safety — a green battery does
+  NOT mean clock-safe (FRICTION-recorded; the routed arm obligations are named in C10/C15).
 - **~3.0 KB session-metadata PATCH limit** (RV m3): all reconciler session-record bookkeeping
   stays small; metadata writes are read-merge-write (whole-replace law).
 - **Deployed-surface lag:** every new consumer leg is capability-gated with the family degrade
