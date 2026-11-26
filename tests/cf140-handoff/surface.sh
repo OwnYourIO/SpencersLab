@@ -19,7 +19,10 @@
 # counts + the per-token injection controls run once it lands); m2 GREEN at
 # HEAD (protective — the canonical post-apply fixture is pre-existing and the
 # engine's zero-action output is byte-stable; the teeth control proves the
-# engine is not vacuously empty); m3 DESIGNED RED at HEAD (the runbook is
+# engine is not vacuously empty; cf-140 C09 re-pin: the canonical fixture
+# moved to C09's provisioned end-state snapshot — under the grown engine spec
+# the pre-C09 full-provisioned fixture is no longer the post-apply state, it
+# now returns exactly the two create_list ensures); m3 DESIGNED RED at HEAD (the runbook is
 # absent; the parity arm reads the suite list from the plan file, so the arm
 # tracks the plan, never a hardcoded copy).
 #
@@ -35,7 +38,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 PLAN=".agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/2026-11-23-feat-cf-140-feat-agent-card-reconcile.md"
 RUNBOOK=".agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/HANDOFF-runbook.md"
-FIXTURE_PROV="tests/wekan-board-provision/fixtures/ai-dev-full-provisioned.json"
+FIXTURE_PROV="tests/wekan-board-provision/fixtures/ai-dev-awaiting-answers-provisioned.json"
 FIXTURE_DRIFT="tests/wekan-board-provision/fixtures/ai-dev-live-2026-10-31.json"
 
 checks=0
@@ -125,9 +128,14 @@ fi
 # The provision flow's apply contract: a post-apply state re-dry-runs to an
 # EMPTY action plan (zero actions — the re-run is the verify step), and the
 # engine is offline-deterministic (two dry-runs on the same fixture are
-# byte-identical, AC6). The canonical post-apply fixture is the fully
-# provisioned snapshot; the teeth control uses a NOT-fully-provisioned
-# fixture and requires a NON-empty plan (the engine is not vacuously empty).
+# byte-identical, AC6). The canonical post-apply fixture is C09's provisioned
+# end-state snapshot (the fully-provisioned state plus the two C09 In-Process
+# ensure lists, cf-140 C09 re-pin): under the grown engine spec it is the
+# state that returns [] — the pre-C09 ai-dev-full-provisioned.json now
+# returns exactly the two create_list ensures (it predates them), so it is no
+# longer the post-apply state. The teeth control uses a NOT-fully-provisioned
+# fixture and requires a NON-empty plan (the engine is not vacuously empty —
+# 28 actions under the grown spec, unaffected by the C09 growth).
 # The LIVE post-apply re-run (the owner-confirmed board) is C19's
 # commands_run evidence, never a suite arm.
 if want m2; then
