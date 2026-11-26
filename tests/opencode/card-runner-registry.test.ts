@@ -222,7 +222,17 @@ function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: 
           }),
       }),
     };
+  // Location fixture (F-2): wires the previously-dead runtimeDir option
+  // into the plugin's root resolution. Without it setup falls back to
+  // process.cwd(), whose .git file (a worktree) resolves to the MAIN
+  // checkout, and the setup audit line — and, at the C08+ tip, the
+  // registered question hook's record + audit — land in the main
+  // checkout's live .pipeline/. A test must not mutate the repository
+  // it is testing, even a gitignored path.
   const ctx: Record<string, any> = {
+    location: opts.runtimeDir
+      ? { directory: opts.runtimeDir, project: { canonical: opts.runtimeDir } }
+      : undefined,
     tool: {
       transform: async (fn: any) => {
         const editor = {

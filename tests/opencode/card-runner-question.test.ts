@@ -61,14 +61,27 @@
 //     citing the chunk, not in this suite.
 //     Consume-once fan-out guard (#56290/R-3): the hook may fire N× per
 //     event (multi-instance setup() fan-out — every instance subscribes
-//     the whole stream); dedupe on (sessionID, tool, callId) with the
-//     call-id tolerance law — since 2.3.1 nested Code-Mode calls carry
-//     their OWN call id, so the key accepts BOTH the outer-execute and the
-//     nested per-call shapes: same-session + same-tool within a short
-//     window is one ask (in-process globalThis map + the durable record
-//     itself as the cross-process claim — write-before-return; a second
+//     the whole stream). Dedupe on (sessionID, tool) with the ask-
+//     IDENTITY ladder (the 2026-11-26 ruling, the F-4 window split):
+//     same callId -> re-delivery, swallow; different callId carrying the
+//     SAME first-question text within the DEDUPE window -> the R-3 mixed
+//     outer/nested shapes of ONE ask, swallow with the first-arriving id
+//     standing (since 2.3.1 nested Code-Mode calls carry their OWN call
+//     id, so the key accepts BOTH the outer-execute and the nested
+//     per-call shapes); different text, or any delivery OUTSIDE the
+//     dedupe window -> a genuine new ask -> overwrite/re-stamp; no-call-
+//     id degenerate deliveries stay loud with the window-only fallback.
+//     The DEDUPE window is seconds-class (config key
+//     questionDedupeWindowMs, default 30000 — #56290 re-deliveries
+//     spread over seconds); the CARD's 15-minute BREACH window is a
+//     separate quantity (questionWindowMs, 900000, enforced
+//     reconciler-side C10) and no longer doubles as the dedupe window.
+//     The rungs: in-process globalThis map first (the fast path — within
+//     one process it always preempts the file), then the durable record
+//     itself as the cross-process claim (write-before-return; a second
 //     instance's read of an existing fresh record for the same session
-//     skips the rewrite).
+//     skips the rewrite; across the process boundary the map cannot
+//     reach, so the file is the whole claim).
 //     Audit: ONE `question_recorded` events.log line per recorded ask
 //     {sessionID, cardId, askedAt, source: "hook"}.
 //   handleFormCreated(env, event) -> Promise<void> — the `form.created`
@@ -94,9 +107,13 @@
 //     already-cleared record is the retry path). A failed removal
 //     degrades with a line, never throws (never-throw law: the tool
 //     execution must not fail because of a clear).
-//   DEFAULT_QUESTION_WINDOW_MS: 900000 — the CARD's 15-min window (config
-//     key questionWindowMs, read here per the C03 readConfig seam),
-//     enforced reconciler-side (C10).
+//   DEFAULT_QUESTION_WINDOW_MS: 900000 — the CARD's 15-min BREACH window
+//     (config key questionWindowMs, read here per the C03 readConfig
+//     seam), enforced reconciler-side (C10). The fan-out DEDUPE window
+//     is a SEPARATE seconds-class quantity (config key
+//     questionDedupeWindowMs, default 30000 — the 2026-11-26 F-4 split;
+//     one constant no longer serves both the re-delivery swallow and the
+//     breach clock).
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -104,6 +121,10 @@ import { readFileSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileP = promisify(execFile);
 
 import * as plugin from "../../.opencode/plugin/card-runner/index.ts";
 
@@ -183,6 +204,42 @@ function fakeSetupCtx(extra: Record<string, any> = {}) {
   return { ctx, hooks };
 }
 
+// The handler-driven arms' location fixture (zero plugin change): without
+// ctx.location the plugin's setup resolves its root to this checkout
+// (absent location -> process.cwd() -> the worktree's .git file) and the
+// handler-driven record lands in the checkout's real .pipeline/. A test
+// must not mutate the repository it is testing, even a gitignored path —
+// the same law holds for any other suite that drives the plugin's setup.
+// The fixture's directory is shared with makeEnv's runtimeDir, so the
+// handler's record and the arm's readRawRecord look at the same file.
+// ctx.session.get mirrors the arm's env getSession: the plugin's internal
+// env reads the session-record fallback off the host ctx, never off an
+// injected env.
+//
+// Two record-leg facts the fixture does NOT bridge (the plugin builds its
+// internal env with the host's real clock and the real fs): an arm's
+// setNow / injected fs failures reach the record leg only through the
+// exported seams (the 12-green-arm pattern), and the globalThis askClaims
+// map makes every arm that writes a record need a unique sessionID — a
+// reused id dedupes against the earlier arm's claim (the 15-minute
+// default window spans the whole file run).
+async function harness(overrides: Record<string, any> = {}) {
+  const directory =
+    overrides.runtimeDir ??
+    (await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-question-")));
+  const o = await makeEnv({ runtimeDir: directory, ...overrides });
+  const { ctx, hooks } = fakeSetupCtx();
+  ctx.location = { directory, project: { canonical: directory } };
+  if (overrides.getSession) {
+    const g = overrides.getSession;
+    ctx.session.get = (arg: any) =>
+      g(typeof arg === "string" ? arg : arg?.sessionID);
+  }
+  if (overrides.event) ctx.event = overrides.event;
+  await mod.default.setup(ctx);
+  return { o, ctx, hooks, directory };
+}
+
 async function readRawRecord(env: any, sessionID: string): Promise<any> {
   const p = path.join(env.runtimeDir, ".pipeline", "questions", `${sessionID}.json`);
   try {
@@ -203,70 +260,76 @@ const askEvent = (over: Record<string, any> = {}) => ({
 
 // --- q1: hook registration + the filter order (tool -> agent -> prefix) ----
 describe("q1: setup registers the execute.before hook; the filter order is tool -> agent (event, session-record fallback) -> prefix (C08 task)", () => {
-  it("setup registers exactly one ctx.tool.hook('execute.before') when the host provides ctx.tool", async () => {
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
+  it("exactly one execute.before hook RECORDS a question ask (the behaviour pin — a second non-recording registrant is legitimate, so the pin is order- and registrant-count-insensitive: green at the C08 tip and at the C14 tip with the zombie firewall, any registration order)", async () => {
+    const { o, hooks } = await harness();
     const before = hooks.filter(([n]) => n === "execute.before");
-    assert.equal(before.length, 1, "exactly ONE execute.before hook — a second one would double-record every ask (the fan-out guard is the dedupe surface, not a second hook)");
+    let recording = 0;
+    for (let i = 0; i < before.length; i++) {
+      const sid = `ses_q1b${i}`;
+      try {
+        await before[i][1](askEvent({ sessionID: sid }));
+      } catch {
+        // a guard registrant (the C14 zombie firewall) may reject a call —
+        // a rejection is a non-recording, not a failure of this pin
+      }
+      if (await readRawRecord(o.env, sid)) recording += 1;
+    }
+    assert.equal(recording, 1, "exactly ONE execute.before whose BEHAVIOUR records a question ask — a second RECORDING registrant would double-record every ask (the fan-out guard is the dedupe surface, not a second recoder); a non-recording registrant (a guard) is legitimate and does not count");
+    await o.cleanup();
   });
   it("a ctx without ctx.tool degrades with a line and does not throw (the leg is capability-gated)", async () => {
-    const { ctx, hooks } = fakeSetupCtx();
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-question-ctx-"));
+    const { ctx, hooks } = fakeSetupCtx({ location: { directory: dir, project: { canonical: dir } } });
     delete (ctx as any).tool;
     await mod.default.setup(ctx);
     assert.equal(hooks.filter(([n]) => n === "execute.before").length, 0, "no hook surface, no hook");
     assert.ok(((ctx as any).__logs ?? []).length >= 1, "the missing tool surface degrades with a line");
+    await fs.rm(dir, { recursive: true, force: true });
   });
   it("the tool filter comes first: a non-question tool records nothing and logs nothing", async () => {
-    const o = await makeEnv();
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
+    const { o, hooks } = await harness();
     const handler = hooks.filter(([n]) => n === "execute.before")[0][1];
-    await handler({ tool: "read", sessionID: "ses_q", input: {} });
-    assert.equal(await readRawRecord(o.env, "ses_q"), null, "a non-question tool must not record");
+    await handler({ tool: "read", sessionID: "ses_q3", input: {} });
+    assert.equal(await readRawRecord(o.env, "ses_q3"), null, "a non-question tool must not record");
     await o.cleanup();
   });
   it("the agent gate: an agent- PREFIXED agent records; an un-prefixed agent records nothing", async () => {
-    const o1 = await makeEnv();
-    const { ctx: c1, hooks: h1 } = fakeSetupCtx();
-    await mod.default.setup(c1);
-    await h1.filter(([n]) => n === "execute.before")[0][1](askEvent({ agent: "agent-board-coord" }));
-    assert.ok(await readRawRecord(o1.env, "ses_q"), "an agent- prefixed agent passes the gate");
+    const { o: o1, hooks: h1 } = await harness();
+    await h1.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q4a", agent: "agent-board-coord" }));
+    assert.ok(await readRawRecord(o1.env, "ses_q4a"), "an agent- prefixed agent passes the gate");
     await o1.cleanup();
-    const o2 = await makeEnv();
-    const { ctx: c2, hooks: h2 } = fakeSetupCtx();
-    await mod.default.setup(c2);
-    await h2.filter(([n]) => n === "execute.before")[0][1](askEvent({ agent: "code" }));
-    assert.equal(await readRawRecord(o2.env, "ses_q"), null, "an un-prefixed agent (code) must not record — the gate is the agent- prefix, not the tool");
+    const { o: o2, hooks: h2 } = await harness();
+    await h2.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q4b", agent: "code" }));
+    assert.equal(await readRawRecord(o2.env, "ses_q4b"), null, "an un-prefixed agent (code) must not record — the gate is the agent- prefix, not the tool");
     await o2.cleanup();
   });
   it("the session-record fallback: no event.agent, but getSession answers an agent- name — records", async () => {
-    const o = await makeEnv({ getSession: async (sid: string) => (sid === "ses_fb" ? { agent: "agent-board-coord" } : undefined) });
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
+    const { o, hooks } = await harness({ getSession: async (sid: string) => (sid === "ses_fb" ? { agent: "agent-board-coord" } : undefined) });
     await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_fb", agent: undefined }));
     assert.ok(await readRawRecord(o.env, "ses_fb"), "the session-record fallback supplies the agent (the question-notify proven order)");
     await o.cleanup();
   });
   it("the fallback is throw-safe: a throwing getSession reads as undefined — no record, no throw", async () => {
-    const o = await makeEnv({ getSession: async () => {
+    const { o, hooks } = await harness({ getSession: async () => {
       throw new Error("session lookup failed");
     } });
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
     const err = await (async () => {
-      await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ agent: undefined }));
+      await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q6", agent: undefined }));
       return null;
     })();
     assert.equal(err, null, "a throwing session lookup must not escape the hook");
-    assert.equal(await readRawRecord(o.env, "ses_q"), null, "an unknown agent records nothing (silent gate — no agent, no record, no log)");
+    assert.equal(await readRawRecord(o.env, "ses_q6"), null, "an unknown agent records nothing (silent gate — no agent, no record, no log)");
     await o.cleanup();
   });
   it("no agent anywhere (no event.agent, the lookup answers nothing): no record, no log", async () => {
     const o = await makeEnv();
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ agent: undefined }));
-    assert.equal(await readRawRecord(o.env, "ses_q"), null);
+    // Seam-driven for the silence leg (F-3): only through the seam is the
+    // arm's log channel live — the handler's internal env logs to the ctx
+    // logger, never the arm env, so the handler-path log assert could
+    // never fail. The hook is a pass-through to this seam, so the seam
+    // IS the gate's path.
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q7", agent: undefined }));
+    assert.equal(await readRawRecord(o.env, "ses_q7"), null);
     assert.equal(o.logLines.length, 0, "the gate is silent — a non-record is not a degrade");
     await o.cleanup();
   });
@@ -277,12 +340,13 @@ describe("q2: the durable record — field shape, localIso stamp, tmp+rename ato
   it("a recorded ask carries every field of the contract shape (askedAt epoch-ms, at = the instant-preserving localIso stamp, callId from event.id)", async () => {
     const o = await makeEnv();
     o.setNow(Date.parse("2026-11-24T13:30:00Z"));
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const rec = await readRawRecord(o.env, "ses_q");
+    // Seam-driven: the seam IS the hook body, and only through it does the
+    // arm's setNow reach the record leg (the handler's internal env stamps
+    // with the host's real clock — no clock channel; the 12-green pattern).
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q8" }));
+    const rec = await readRawRecord(o.env, "ses_q8");
     assert.ok(rec, "the record file must exist after a recorded ask");
-    assert.equal(rec.sessionID, "ses_q");
+    assert.equal(rec.sessionID, "ses_q8");
     assert.equal(typeof rec.askedAt, "number", "askedAt is EPOCH-ms (an instant, not a stamp — the cf-96 instant law)");
     assert.equal(rec.askedAt, Date.parse("2026-11-24T13:30:00Z"), "askedAt is env.now() — the stamp exists whenever the hook saw the ask (the clock split: the 15-min CLOCK is C10's, this chunk guarantees the stamp)");
     assert.equal(rec.callId, "call-1", "callId is event.id");
@@ -293,32 +357,45 @@ describe("q2: the durable record — field shape, localIso stamp, tmp+rename ato
     await o.cleanup();
   });
   it("the header shape: a header-only first question falls back to the header (the qn firstQuestion shape); callId falls back to event.messageID", async () => {
-    const o = await makeEnv();
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ id: undefined, messageID: "msg-9", input: { questions: [{ header: "the header only" }] } }));
-    const rec = await readRawRecord(o.env, "ses_q");
+    const { o, hooks } = await harness();
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q9", id: undefined, messageID: "msg-9", input: { questions: [{ header: "the header only" }] } }));
+    const rec = await readRawRecord(o.env, "ses_q9");
     assert.equal(rec.questionText, "the header only", "question ?? header — the qn firstQuestion shape");
     assert.equal(rec.callId, "msg-9", "callId falls back to event.messageID");
     await o.cleanup();
   });
   it("tmp+rename atomicity: a failed rename leaves the PRIOR record intact and leaves no .tmp behind", async () => {
     const o = await makeEnv();
-    o.setNow(Date.parse("2026-11-24T13:30:00Z"));
-    const first = askEvent();
-    const second = askEvent({ id: "call-2", input: { questions: [{ question: "second ask" }] } });
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    const h = hooks.filter(([n]) => n === "execute.before")[0][1];
-    await h(first);
+    // Seam-driven (the injected rename failure is observable only through
+    // the arm's env — the handler's internal env writes through the real
+    // fs). The second delivery sits just OUTSIDE the 30-second dedupe
+    // window (the seconds-class constant after the F-4 split): inside it
+    // the fan-out guard preempts the write and the failure leg never runs.
+    const t1 = Date.parse("2026-11-24T13:30:00Z");
+    o.setNow(t1);
+    const first = askEvent({ sessionID: "ses_q10" });
+    const second = askEvent({ sessionID: "ses_q10", id: "call-2", input: { questions: [{ question: "second ask" }] } });
+    await seam("recordQuestionAsk")(o.env, first);
+    // Re-pointed to the SPLIT constant (the 2026-11-26 ruling): just
+    // outside the 30-second DEDUPE window (+1ms past it). The 15-minute
+    // breach window is a separate quantity (questionWindowMs, 900000) and
+    // no longer doubles as the dedupe window.
+    o.setNow(t1 + 30_001);
     const realRename = o.env.fs.rename;
     o.env.fs.rename = async () => {
       throw new Error("rename boom");
     };
-    await h(second); // must not throw (the never-throw law, q9)
+    await seam("recordQuestionAsk")(o.env, second); // must not throw (the never-throw law, q9)
     o.env.fs.rename = realRename;
-    const rec = await readRawRecord(o.env, "ses_q");
-    assert.equal(rec.askedAt, Date.parse("2026-11-24T13:30:00Z"), "the failed second write left the first record intact (atomicity)");
+    // Clause-(iii) proof that the failure leg RAN (not just that the
+    // arithmetic moved): a preempted (deduped) delivery attempts no write
+    // and logs nothing; a degraded write names the injected failure.
+    assert.ok(
+      o.logLines.some((l: string) => l.includes("rename boom")),
+      "the injected rename failure degrades with a named line — the second write was ATTEMPTED (outside the dedupe window), not deduped away",
+    );
+    const rec = await readRawRecord(o.env, "ses_q10");
+    assert.equal(rec.askedAt, t1, "the failed second write left the first record intact (atomicity)");
     assert.equal(rec.callId, "call-1");
     const dir = path.join(o.env.runtimeDir, ".pipeline", "questions");
     const entries = await o.env.fs.readdir(dir).catch(() => [] as string[]);
@@ -331,16 +408,18 @@ describe("q2: the durable record — field shape, localIso stamp, tmp+rename ato
 // context in-memory guard) -----------------------------------------------
 describe("q3: the record is durable + cross-process — a fresh instance reads the file (AC2)", () => {
   it("a FRESH env (empty in-memory state, shared runtimeDir) reads the first instance's ask", async () => {
-    const shared = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-q3-"));
-    const a = await makeEnv({ runtimeDir: shared });
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const b = await makeEnv({ runtimeDir: shared }); // the second process
-    const rec = await seam("readQuestionRecord")(b.env, "ses_q");
+    const { o: a, hooks, directory } = await harness();
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q11" }));
+    const b = await makeEnv({ runtimeDir: directory }); // the second process
+    const rec = await seam("readQuestionRecord")(b.env, "ses_q11");
     assert.ok(rec, "the fresh instance must see the ask — the FILE answers, not a per-process map (the exact failure class the board context plugin's in-memory guard had)");
-    assert.equal(rec.askedAt, a.env.now());
-    await fs.rm(shared, { recursive: true, force: true });
+    // The handler stamps with the host's real clock (no clock channel into
+    // the internal env) — the injected-clock shape is pinned by the seam
+    // arms (q2); here the claim is that the stamp exists, is a finite
+    // epoch-ms, and is fresh at the moment the hook ran.
+    assert.equal(typeof rec.askedAt, "number", "askedAt is a finite epoch-ms");
+    assert.ok(Math.abs(rec.askedAt - Date.now()) < 300_000, "the stamp is fresh — set whenever the hook saw the ask");
+    await a.cleanup();
   });
 });
 
@@ -348,53 +427,97 @@ describe("q3: the record is durable + cross-process — a fresh instance reads t
 describe("q4: fan-out dedupe — the same ask N× writes ONE record; both call-id shapes dedupe (AC3, R-3)", () => {
   it("the same event delivered to two instances (the #56290 fan-out) writes ONE record", async () => {
     const shared = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-q4-"));
-    let writes = 0;
-    const counting = {
-      writeFile: async (p: any, ...rest: [data: any, options?: any]) => {
-        if (String(p).includes(".pipeline/questions/") && !String(p).endsWith(".tmp")) writes += 1;
-        else if (String(p).endsWith(".tmp")) writes += 1;
-        return fs.writeFile(p, ...rest);
-      },
-    };
-    const a = await makeEnv({ runtimeDir: shared, fs: counting });
-    const b = await makeEnv({ runtimeDir: shared, fs: counting });
-    const ca = fakeSetupCtx();
-    const cb = fakeSetupCtx();
-    await mod.default.setup(ca.ctx);
-    await mod.default.setup(cb.ctx);
-    const ha = ca.hooks.filter(([n]) => n === "execute.before")[0][1];
-    const hb = cb.hooks.filter(([n]) => n === "execute.before")[0][1];
-    const ev = askEvent();
+    const a = await harness({ runtimeDir: shared });
+    const b = await harness({ runtimeDir: shared });
+    const ha = a.hooks.filter(([n]) => n === "execute.before")[0][1];
+    const hb = b.hooks.filter(([n]) => n === "execute.before")[0][1];
+    const ev = askEvent({ sessionID: "ses_q12" });
     await ha(ev);
     await hb(ev); // the second instance: same session + tool + callId
-    const rec = await readRawRecord(a.env, "ses_q");
+    const rec = await readRawRecord(a.o.env, "ses_q12");
     assert.ok(rec, "the record exists");
-    assert.equal(writes, 1, `the fan-out guard must collapse N deliveries into ONE record write (counted ${writes}) — the durable record is the cross-process claim (write-before-return, fresh-record read skips the rewrite)`);
+    // The write itself is unobservable from the arm (the handler's
+    // internal env writes through the real fs, past any injected counting
+    // wrapper) — the observable claim is the audit line: one
+    // question_recorded line per record write (q11 pins the 1:1).
+    const raw = await a.o.env.fs.readFile(a.o.env.eventsPath, "utf8").catch(() => "");
+    const audit = raw
+      .split("\n")
+      .filter((l: string) => l.trim())
+      .map((l: string) => JSON.parse(l))
+      .filter((l: any) => l.ev === "question_recorded" && l.sessionID === "ses_q12");
+    assert.equal(audit.length, 1, "the fan-out guard must collapse N deliveries into ONE record write (one question_recorded line) — within ONE process the globalThis claim map is the operative rung (it preempts the file); the durable FILE rung the cross-process claim names is exercised by the dedicated child-process arm below, where the map cannot span the process boundary (write-before-return, fresh-record read skips the rewrite)");
     assert.equal(rec.callId, "call-1");
+    await a.o.cleanup();
+  });
+  it("cross-PROCESS: a FRESH process's read of the first process's record is the FILE alone — the durable rung the in-process map cannot reach (F-5)", async () => {
+    const shared = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-q4c-"));
+    const sid = "ses_q12c";
+    const pluginPath = path.resolve(".opencode/plugin/card-runner/index.ts");
+    const childA = `
+import * as plugin from ${JSON.stringify(pluginPath)};
+const [shared, sid] = process.argv.slice(2);
+const ctx = {
+  location: { directory: shared, project: { canonical: shared } },
+  log: () => {},
+  session: { hook: () => {} },
+  tool: { hook: (name, fn) => { globalThis.__hook = [name, fn]; } },
+};
+await plugin.default.setup(ctx);
+const [, h] = globalThis.__hook;
+await h({ tool: "question", sessionID: sid, id: "cross-1", agent: "agent-board-coord", input: { questions: [{ question: "cross-process" }] } });
+`;
+    const childB = `
+import * as plugin from ${JSON.stringify(pluginPath)};
+import * as fsx from "node:fs/promises";
+const [shared, sid] = process.argv.slice(2);
+const env = {
+  runtimeDir: shared,
+  fs: { readFile: (p) => fsx.readFile(p, "utf8"), readdir: fsx.readdir, stat: fsx.stat, writeFile: fsx.writeFile, rename: fsx.rename, rm: fsx.rm, mkdir: fsx.mkdir, appendFile: fsx.appendFile },
+  now: () => Date.now(),
+  log: () => {},
+};
+const rec = await plugin.readQuestionRecord(env, sid);
+console.log(JSON.stringify({ ok: !!rec, callId: rec?.callId ?? null, source: rec?.source ?? null, askedAtType: typeof rec?.askedAt }));
+`;
+    const pA = path.join(shared, "childA.mjs");
+    const pB = path.join(shared, "childB.mjs");
+    await fs.writeFile(pA, childA);
+    await fs.writeFile(pB, childB);
+    // Sequential spawn IS the happens-before: child A's exit (the record
+    // is written and fs-synchronous before exit) precedes child B's
+    // start — no timer, no race. The two processes share NOTHING but the
+    // directory: the globalThis claim map cannot span the boundary, so a
+    // read that succeeds here is the file, full stop.
+    await execFileP("node", [pA, shared, sid]);
+    const runB = await execFileP("node", [pB, shared, sid]);
+    const verdict = JSON.parse(runB.stdout);
+    assert.equal(verdict.ok, true, "a FRESH process reads the first process's record through the FILE — the in-process globalThis claim map cannot span the process boundary, so this rung (the write-before-return file) is the durable cross-process claim");
+    assert.equal(verdict.callId, "cross-1", "the file is the record — the callId stands across the boundary");
+    assert.equal(verdict.source, "hook");
     await fs.rm(shared, { recursive: true, force: true });
   });
   it("the R-3 call-id tolerance: the outer-execute id and the nested per-call id (since 2.3.1) dedupe to ONE ask within the window", async () => {
-    const shared = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-q4b-"));
-    let writes = 0;
-    const counting = {
-      writeFile: async (p: any, ...rest: [data: any, options?: any]) => {
-        if (String(p).includes(".pipeline/questions/")) writes += 1;
-        return fs.writeFile(p, ...rest);
-      },
-    };
-    const a = await makeEnv({ runtimeDir: shared, fs: counting });
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    const h = hooks.filter(([n]) => n === "execute.before")[0][1];
+    const o = await makeEnv();
     const t1 = Date.parse("2026-11-24T14:00:00Z");
-    a.setNow(t1);
-    await h(askEvent({ id: "outer-123" }));
-    await h(askEvent({ id: "nested-456", input: { questions: [{ question: "nested second delivery" }] } })); // same session + tool, the nested shape, same window
-    const rec = await readRawRecord(a.env, "ses_q");
-    assert.equal(rec.callId, "outer-123", "the first-arriving id stands — the nested id within the window is the SAME ask (R-3: normalize by storing whichever id arrives)");
+    o.setNow(t1);
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q13", id: "outer-123" }));
+    // Same first-question TEXT on both deliveries (the re-pin to the
+    // ruling's identity ladder): the R-3 tolerance survives by
+    // first-question-text equality within the dedupe window, not by
+    // window conflation (the F-4 split). Same t1 = within the window.
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q13", id: "nested-456" })); // same session + tool, the nested id shape, the SAME first-question text, within the dedupe window
+    const rec = await readRawRecord(o.env, "ses_q13");
+    assert.equal(rec.callId, "outer-123", "the first-arriving id stands — different callId + same first-question text within the dedupe window is the SAME ask (R-3 identity: normalize by storing whichever id arrives)");
     assert.equal(rec.askedAt, t1, "the original askedAt stands — the second delivery did not re-stamp");
-    assert.equal(writes, 1, "ONE write for both id shapes (the dedupe key tolerates both)");
-    await fs.rm(shared, { recursive: true, force: true });
+    const raw = await o.env.fs.readFile(o.env.eventsPath, "utf8").catch(() => "");
+    const audit = raw
+      .split("\n")
+      .filter((l: string) => l.trim())
+      .map((l: string) => JSON.parse(l))
+      .filter((l: any) => l.ev === "question_recorded" && l.sessionID === "ses_q13");
+    assert.equal(audit.length, 1, "ONE write for both id shapes (one question_recorded line — the dedupe key tolerates both)");
+    await o.cleanup();
   });
 });
 
@@ -402,27 +525,36 @@ describe("q4: fan-out dedupe — the same ask N× writes ONE record; both call-i
 describe("q5: a NEW ask from the same session overwrites (one pending per session — a batched round is ONE call)", () => {
   it("a different callId OUTSIDE the dedupe window overwrites the record", async () => {
     const o = await makeEnv();
+    // Seam-driven: the two deliveries must straddle the dedupe window on
+    // the arm's clock — through the handler the internal env's real clock
+    // would put them milliseconds apart, inside any window.
+    // Re-pointed to the SPLIT constant (the 2026-11-26 ruling): t2 is
+    // just OUTSIDE the 30-second dedupe window (+1ms past it) — the
+    // minimal outside-window case, pinning the boundary itself. The
+    // 15-minute breach window (questionWindowMs, 900000) is a separate
+    // quantity and no longer doubles as the dedupe window. Same
+    // first-question TEXT on both deliveries: this arm isolates the
+    // WINDOW rung of the identity ladder (the different-text rung is
+    // separate — C10's AC8 pins it end-to-end). Overwrite vs swallow is
+    // still distinguished at the shorter window: a swallowed delivery
+    // leaves callId "ask-one" and askedAt t1; the asserts demand the
+    // flip.
     const t1 = Date.parse("2026-11-24T15:00:00Z");
-    const t2 = t1 + 3600000; // well outside any "short" dedupe window
+    const t2 = t1 + 30_001; // just outside the 30-second dedupe window
     o.setNow(t1);
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    const h = hooks.filter(([n]) => n === "execute.before")[0][1];
-    await h(askEvent({ id: "ask-one" }));
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q14", id: "ask-one" }));
     o.setNow(t2);
-    await h(askEvent({ id: "ask-two", input: { questions: [{ question: "the new ask", header: "h" }] } }));
-    const rec = await readRawRecord(o.env, "ses_q");
-    assert.equal(rec.callId, "ask-two", "the new ask (outside the window) overwrote the record");
-    assert.equal(rec.askedAt, t2);
-    assert.equal(rec.questionText, "the new ask");
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q14", id: "ask-two" })); // same first-question text, different callId, outside the window
+    const rec = await readRawRecord(o.env, "ses_q14");
+    assert.equal(rec.callId, "ask-two", "the new ask (outside the window) overwrote the record — a swallow would leave 'ask-one'");
+    assert.equal(rec.askedAt, t2, "the overwrite re-stamped to the new delivery's instant — a swallow would leave t1");
+    assert.equal(rec.questionText, "Which variant for this chunk?", "the record carries the (same) first question's text");
     await o.cleanup();
   });
   it("a batched round (multiple questions in ONE call) is ONE record with the first question's text", async () => {
-    const o = await makeEnv();
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ input: { questions: [{ question: "first of the batch" }, { question: "second of the batch" }] } }));
-    const rec = await readRawRecord(o.env, "ses_q");
+    const { o, hooks } = await harness();
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q15", input: { questions: [{ question: "first of the batch" }, { question: "second of the batch" }] } }));
+    const rec = await readRawRecord(o.env, "ses_q15");
     assert.equal(rec.questionText, "first of the batch", "one pending question per session is the tool's own shape — the batched round is ONE call, the first question's text is the record's");
     await o.cleanup();
   });
@@ -447,58 +579,48 @@ describe("q6: the cardId join — STAGED (C08-C13 lock-file join / C14 registry 
   // The join-state probe: a registry-row-only fixture joins => the C14 registry
   // join is live; it does not => the C08-C13 lock-file join is the live one.
   async function joinState(): Promise<"registry" | "locks"> {
-    const o = await makeEnv();
-    await withRegistryRow(o, "AD-140", "ses_q");
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const rec = await readRawRecord(o.env, "ses_q");
+    const { o, hooks } = await harness();
+    await withRegistryRow(o, "AD-140", "ses_q20p");
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q20p" }));
+    const rec = await readRawRecord(o.env, "ses_q20p");
     const state = rec?.cardId === "AD-140" ? "registry" : "locks";
     await o.cleanup();
     return state;
   }
   it("with a lock file AND a registry row (both present) the row carries the cardId at EITHER tip (the staged fixture is tip-independent)", async () => {
-    const o = await makeEnv();
-    await withLock(o, "AD-140", "ses_q");
-    await withRegistryRow(o, "AD-140", "ses_q");
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const rec = await readRawRecord(o.env, "ses_q");
+    const { o, hooks } = await harness();
+    await withLock(o, "AD-140", "ses_q16");
+    await withRegistryRow(o, "AD-140", "ses_q16");
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q16" }));
+    const rec = await readRawRecord(o.env, "ses_q16");
     assert.equal(rec.cardId, "AD-140", "the join (lock file pre-C14, registry at the C14 tip) yields the cardId — plugin-side read of plugin-owned files, sanctioned");
     await o.cleanup();
   });
   it("without any fixture the row carries cardId: null and never throws (both tips — the degrade is recorded in the row, never a failure)", async () => {
-    const o = await makeEnv();
+    const { o, hooks } = await harness();
     const err = await (async () => {
-      const { ctx, hooks } = fakeSetupCtx();
-      await mod.default.setup(ctx);
-      await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
+      await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q17" }));
       return null;
     })();
     assert.equal(err, null, "the join degrades, never throws");
-    const rec = await readRawRecord(o.env, "ses_q");
+    const rec = await readRawRecord(o.env, "ses_q17");
     assert.equal(rec.cardId, null);
     await o.cleanup();
   });
   it("a fixture for ANOTHER session does not join (the join is on sessionID — both tips)", async () => {
-    const o = await makeEnv();
+    const { o, hooks } = await harness();
     await withLock(o, "AD-999", "ses_other");
     await withRegistryRow(o, "AD-999", "ses_other");
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const rec = await readRawRecord(o.env, "ses_q");
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q18" }));
+    const rec = await readRawRecord(o.env, "ses_q18");
     assert.equal(rec.cardId, null, "a foreign session's row must not join this session's record");
     await o.cleanup();
   });
   it("C14 contract: a registry row ALONE joins (the lock file is no longer the join's source) and the locks-dir read survives only in the seed (negative grep, 200-line seeded window)", async () => {
-    const o = await makeEnv();
-    await withRegistryRow(o, "AD-140", "ses_q");
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const rec = await readRawRecord(o.env, "ses_q");
+    const { o, hooks } = await harness();
+    await withRegistryRow(o, "AD-140", "ses_q19");
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q19" }));
+    const rec = await readRawRecord(o.env, "ses_q19");
     assert.equal(rec?.cardId, "AD-140", "the registry row joins the record (designed red before C14 dev re-points the join from the lock files to the registry)");
     const src = readFileSync(".opencode/plugin/card-runner/index.ts", "utf8");
     const lines = src.split("\n");
@@ -522,12 +644,10 @@ describe("q6: the cardId join — STAGED (C08-C13 lock-file join / C14 registry 
   });
   it("state-aware: the LOCK-ONLY fixture joins pre-C14 and is RETIRED at the C14 tip (the interim path dies with the re-point)", async () => {
     const state = await joinState();
-    const o = await makeEnv();
-    await withLock(o, "AD-140", "ses_q");
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const rec = await readRawRecord(o.env, "ses_q");
+    const { o, hooks } = await harness();
+    await withLock(o, "AD-140", "ses_q20");
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q20" }));
+    const rec = await readRawRecord(o.env, "ses_q20");
     if (state === "registry") {
       assert.equal(rec?.cardId, null, "C14 tip: the lock file is frozen forensics — a lock-only fixture no longer joins (the registry is the join's sole source)");
     } else {
@@ -543,11 +663,12 @@ describe("q7: form.created — enriches without re-stamping, creates minimal sou
     const o = await makeEnv();
     const t1 = Date.parse("2026-11-24T16:00:00Z");
     o.setNow(t1);
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    await seam("handleFormCreated")(o.env, { id: "form-1", sessionID: "ses_q", created: t1 + 30000 });
-    const rec = await readRawRecord(o.env, "ses_q");
+    // The hook record is written through the seam: only there does the
+    // arm's clock stamp it (the handler's internal env uses the host's
+    // real clock).
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q21" }));
+    await seam("handleFormCreated")(o.env, { id: "form-1", sessionID: "ses_q21", created: t1 + 30000 });
+    const rec = await readRawRecord(o.env, "ses_q21");
     assert.equal(rec.askedAt, t1, "the hook's askedAt stands — the event only enriches, never re-stamps");
     await o.cleanup();
   });
@@ -562,15 +683,12 @@ describe("q7: form.created — enriches without re-stamping, creates minimal sou
     await o.cleanup();
   });
   it("a volatile-stream miss is a designed state: a malformed event never crashes, the hook record stands alone", async () => {
-    const o = await makeEnv();
-    o.setNow(Date.parse("2026-11-24T18:00:00Z"));
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    const before = await readRawRecord(o.env, "ses_q");
-    await assert.doesNotReject(seam("handleFormCreated")(o.env, { id: "form-3", sessionID: "ses_q" }), "a created-less event must not throw (events are volatile-by-contract)");
+    const { o, hooks } = await harness();
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q23" }));
+    const before = await readRawRecord(o.env, "ses_q23");
+    await assert.doesNotReject(seam("handleFormCreated")(o.env, { id: "form-3", sessionID: "ses_q23" }), "a created-less event must not throw (events are volatile-by-contract)");
     await assert.doesNotReject(seam("handleFormCreated")(o.env, null as any), "a shapeless event must not throw");
-    const after = await readRawRecord(o.env, "ses_q");
+    const after = await readRawRecord(o.env, "ses_q23");
     assert.equal(after.askedAt, before.askedAt, "the hook record stands untouched when the event leg misses");
     await o.cleanup();
   });
@@ -621,21 +739,26 @@ describe("q8: a stale record reads — no TTL on the read, never throws (the slu
 describe("q9: never-throw battery — hostile ctx, missing surfaces, fs failures degrade (AC5)", () => {
   it("a ctx with every surface missing resolves setup and degrades with lines (no throw)", async () => {
     const lines: string[] = [];
-    await mod.default.setup({ log: (m: string) => lines.push(String(m)) });
+    // the location fixture is host identity, not a capability surface — it
+    // keeps the setup audit line out of the checkout's real .pipeline/
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-question-ctx-"));
+    await mod.default.setup({ log: (m: string) => lines.push(String(m)), location: { directory: dir, project: { canonical: dir } } });
     assert.ok(lines.length >= 1, "the degrade must speak");
+    await fs.rm(dir, { recursive: true, force: true });
   });
   it("an fs.writeFile failure on a NEW record: no throw, no record, a degrade line", async () => {
     const o = await makeEnv({ fs: { writeFile: async () => {
       throw new Error("write boom");
     } } });
+    // Seam-driven: the injected fs failure is observable only through the
+    // arm's env (the handler's internal env writes through the real fs,
+    // and its degrade lines go to the ctx logger, not the arm's).
     const err = await (async () => {
-      const { ctx, hooks } = fakeSetupCtx();
-      await mod.default.setup(ctx);
-      await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
+      await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q28" }));
       return null;
     })();
-    assert.equal(err, null, "an fs failure must not escape the hook (the tool execution must not fail because of a record)");
-    assert.equal(await readRawRecord(o.env, "ses_q"), null, "no record on a failed write");
+    assert.equal(err, null, "an fs failure must not escape the record leg (the never-throw law — the tool execution must not fail because of a record)");
+    assert.equal(await readRawRecord(o.env, "ses_q28"), null, "no record on a failed write");
     assert.ok(o.logLines.length >= 1, "a degrade line names the failure");
     await o.cleanup();
   });
@@ -650,10 +773,13 @@ describe("q9: never-throw battery — hostile ctx, missing surfaces, fs failures
     await o.cleanup();
   });
   it("a throwing ctx surface in setup does not escape (the D31 degrade law, C03, extended to the tool surface)", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "card-runner-question-ctx-"));
     await assert.doesNotReject(mod.default.setup({ tool: { hook: () => {
       throw new Error("hook boom");
     } }, log: () => {
-      /* ok */ } }));
+      /* ok */
+    }, location: { directory: dir, project: { canonical: dir } } }));
+    await fs.rm(dir, { recursive: true, force: true });
   });
 });
 
@@ -678,18 +804,19 @@ describe("q11: the question_recorded audit row lands in events.log with its cont
   it("a recorded ask emits exactly one question_recorded line carrying sessionID + cardId + askedAt + source", async () => {
     const o = await makeEnv();
     await o.env.fs.mkdir(o.env.locksDir, { recursive: true });
-    await o.env.fs.writeFile(path.join(o.env.locksDir, "default.json"), JSON.stringify({ cardId: "AD-140", holders: [{ cardId: "AD-140", sessionID: "ses_q" }] }));
+    await o.env.fs.writeFile(path.join(o.env.locksDir, "default.json"), JSON.stringify({ cardId: "AD-140", holders: [{ cardId: "AD-140", sessionID: "ses_q33" }] }));
     const t1 = Date.parse("2026-11-24T20:00:00Z");
     o.setNow(t1);
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
+    // Seam-driven: the arm's clock and the lock-file join are observable
+    // only through the arm's env (the handler's internal env reads its
+    // own locksDir and stamps with the host's real clock).
+    await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q33" }));
     const raw = await o.env.fs.readFile(o.env.eventsPath, "utf8").catch(() => "");
     const lines = raw.split("\n").filter((l: string) => l.trim()).map((l: string) => JSON.parse(l));
     const audit = lines.filter((l: any) => l.ev === "question_recorded");
     assert.equal(audit.length, 1, "exactly one audit line per recorded ask");
     const a = audit[0];
-    assert.equal(a.sessionID, "ses_q");
+    assert.equal(a.sessionID, "ses_q33");
     assert.equal(a.cardId, "AD-140");
     assert.equal(a.askedAt, t1);
     assert.equal(a.source, "hook", "the hook's rows are source: hook (the event accelerator's are source: event)");
@@ -700,14 +827,12 @@ describe("q11: the question_recorded audit row lands in events.log with its cont
 // --- q12: the C10 breach clear — the record module exposes a remove verb ---
 describe("q12: clearQuestionRecord — the C10 breach step (5) is a reconciler-side file op on the C08 module API", () => {
   it("clears a recorded ask: the record reads null afterwards; a second clear is a no-op (one pass, idempotent — the re-clear is the retry path)", async () => {
-    const o = await makeEnv();
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
-    assert.ok(await readRawRecord(o.env, "ses_q"), "harness: the record exists before the clear");
-    await seam("clearQuestionRecord")(o.env, "ses_q");
-    assert.equal(await seam("readQuestionRecord")(o.env, "ses_q"), null, "the cleared record reads as null — the breach procedure's step (5) clears the C08 record");
-    await assert.doesNotReject(seam("clearQuestionRecord")(o.env, "ses_q"), "a second clear must be a no-op, never a throw (idempotent one-pass breach)");
+    const { o, hooks } = await harness();
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q34" }));
+    assert.ok(await readRawRecord(o.env, "ses_q34"), "the record exists before the clear");
+    await seam("clearQuestionRecord")(o.env, "ses_q34");
+    assert.equal(await seam("readQuestionRecord")(o.env, "ses_q34"), null, "the cleared record reads as null — the breach procedure's step (5) clears the C08 record");
+    await assert.doesNotReject(seam("clearQuestionRecord")(o.env, "ses_q34"), "a second clear must be a no-op, never a throw (idempotent one-pass breach)");
     await o.cleanup();
   });
   it("clearing a never-recorded session is a no-op, never a throw", async () => {
@@ -716,18 +841,82 @@ describe("q12: clearQuestionRecord — the C10 breach step (5) is a reconciler-s
     await o.cleanup();
   });
   it("a failed removal degrades with a line and never throws (mechanism-agnostic: rm and writeFile both fail-injected)", async () => {
-    const o = await makeEnv();
-    const { ctx, hooks } = fakeSetupCtx();
-    await mod.default.setup(ctx);
-    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent());
+    const { o, hooks } = await harness();
+    await hooks.filter(([n]) => n === "execute.before")[0][1](askEvent({ sessionID: "ses_q36" }));
     o.env.fs.rm = async () => {
       throw new Error("rm boom");
     };
     o.env.fs.writeFile = async () => {
       throw new Error("write boom");
     };
-    await assert.doesNotReject(seam("clearQuestionRecord")(o.env, "ses_q"), "a failing removal must not escape the clear (the tool execution must not fail because of a clear)");
+    await assert.doesNotReject(seam("clearQuestionRecord")(o.env, "ses_q36"), "a failing removal must not escape the clear (the tool execution must not fail because of a clear)");
     assert.ok(o.logLines.length >= 1, "a degrade line names the failure");
+    await o.cleanup();
+  });
+});
+
+// --- q13: the setup event pump — the form.created leg end-to-end at the
+// LIVE bus shape (F-1: the R3 envelope {id, created, type, data,
+// location}; the flat twin is part of the dual-read contract, not a
+// leftover) -------------------------------------------------------------
+describe("q13: the setup event pump — filter -> pump -> record end-to-end at the live shape (F-1 dual-read: the envelope + the flat twin)", () => {
+  // The pump is fire-and-forget inside setup (a void async loop over the
+  // subscribed stream). The fake stream yields the events; the arm polls
+  // the record file with a bounded wait — a bypassed pump (no ctx.event
+  // surface) or a broken type filter leaves no record and the wait
+  // expires RED, so the arm executes the mechanism it claims to test.
+  async function pumpHarness(events: any[]) {
+    return await harness({
+      event: {
+        subscribe: async (_arg: any) =>
+          (async function* () {
+            for (const e of events) yield e;
+          })(),
+      },
+    });
+  }
+  async function waitForRecord(env: any, sessionID: string, attempts = 200): Promise<any> {
+    for (let i = 0; i < attempts; i++) {
+      const rec = await readRawRecord(env, sessionID);
+      if (rec) return rec;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    return null;
+  }
+  it("the ENVELOPE-shaped form.created (the R3 live bus shape) is filtered, pumped, and records end-to-end", async () => {
+    const t = Date.parse("2026-11-24T22:00:00Z");
+    // The noise event is FLAT-shaped on purpose: if the type filter
+    // breaks, the flat read would record it — the filter leg is
+    // observable. (A flat-shaped non-form.created event is what a
+    // mis-filtered stream would expose to the handler.)
+    const noise = { id: "noise-1", created: t, type: "session.created", sessionID: "ses_q41n" };
+    const envelope = { id: "form-env-1", created: t, type: "form.created", data: { sessionID: "ses_q41" }, location: "/tmp/wt" };
+    const { o } = await pumpHarness([noise, envelope]);
+    const rec = await waitForRecord(o.env, "ses_q41");
+    assert.ok(
+      rec,
+      "the pump must have delivered the ENVELOPE to handleFormCreated — a bypassed pump or a broken type filter leaves no record (the F-1 dead-on-arrival class: the live bus shape is the envelope, and the pre-fix FLAT read sees nothing in it — the F-1 dual-read fix is in flight; this arm is authored to the live shape, per the R3 SSE capture and the pipeline-locks dual-read law its 84/84 engine suite pins feeding {type, data:{sessionID}})",
+    );
+    assert.equal(rec.source, "event", "the event-accelerated rows are flagged source: event");
+    assert.equal(rec.askedAt, t, "askedAt = the event created epoch-ms (the R3 fallback chain's first rung)");
+    assert.equal(
+      await readRawRecord(o.env, "ses_q41n"),
+      null,
+      "the type filter: the non-form.created event (a flat shape that WOULD record if the filter broke) records nothing",
+    );
+    await o.cleanup();
+  });
+  it("the FLAT-shaped form.created twin delivers too (the dual-read law: both shapes are the contract, not one or the other)", async () => {
+    const t = Date.parse("2026-11-24T23:00:00Z");
+    const flat = { id: "form-flat-1", created: t, type: "form.created", sessionID: "ses_q42" };
+    const { o } = await pumpHarness([flat]);
+    const rec = await waitForRecord(o.env, "ses_q42");
+    assert.ok(
+      rec,
+      "the flat shape must deliver through the pump too — the dual-read law pins BOTH shapes (the pre-fix tree reads only flat; the post-fix tree reads flat + envelope); a flat-only read would orphan this twin the moment the dual-read lands",
+    );
+    assert.equal(rec.source, "event");
+    assert.equal(rec.askedAt, t);
     await o.cleanup();
   });
 });
