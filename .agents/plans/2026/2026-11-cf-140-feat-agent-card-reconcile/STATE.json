@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 2,
- "updated_at": "2026-11-26T14:12:00Z",
+ "updated_at": "2026-11-26T14:24:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1092,6 +1092,9 @@
   "prior_setId": "34617c28-d3a9-4561-8e33-d4d7d296d7a9",
   "prior_setId_lost": "pruned by the timer reaper after a ~7h37m host clock forward jump; heartbeat appeared >2h stale",
   "sibling": "AD-73 (qMMB5XRQpX9JXdbxZ) rides this claim; a separate claim answers already_held under the one-session-one-card law, and its Pipeline: CICD label is held by another session",
-  "owner_ruling": "re-claim and continue"
+  "owner_ruling": "re-claim and continue",
+  "status": "LOST (a5ac428a) — owner ruling 14:24Z: continue lockless knowingly, annotate each commit",
+  "owner_ruling_2": "continue lockless knowingly; no further re-claim attempts; every commit marked lockless",
+  "unresolved": "pipeline_status returns zero groups while all lock files exist with 14:20 mtimes; cause undetermined from sanctioned surfaces"
  }
 }
