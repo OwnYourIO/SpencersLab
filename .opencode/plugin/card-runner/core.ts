@@ -1,0 +1,352 @@
+// card-runner core leg: the .pipeline/ filesystem surface (config,
+// once-mark, canonical root, audit) + the block-leg constants and the
+// coord roster. The barrel keeps the localIso definition (cf96-tz t2:
+// the single formatter lives in index.ts), so this leg imports that one
+// leaf back; the legs import this, never a sibling leg (star shape).
+import { randomUUID } from "node:crypto";
+import fsp from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { localIso } from "./index.ts";
+
+// The runtime surface at the canonical root — the .pipeline/ tree
+// (conventions: DECISIONS header; once/, events.log, config.json).
+// Plugin-owned: agents never read or write it.
+export const RUNTIME_DIR = ".pipeline";
+const ONCE_DIR = "once";
+export const EVENTS_FILE = "events.log";
+const CONFIG_FILE = "config.json";
+
+// D8 pattern: plugin options ride .pipeline/config.json ONLY — an optional
+// file at the canonical root; anything absent or unusable lands on these
+// baked defaults. C03 reserves the card-runner keys; the later chunks
+// consume them (forwardCap -> C12's per-card bound, questionWindowMs ->
+// C10's 15-minute BREACH clock, questionDedupeWindowMs -> C08's
+// seconds-class fan-out dedupe window — the two are SPLIT quantities,
+// the 2026-11-26 ruling: one constant serving both let a genuine second
+// ask minutes old stay suppressed and a stale stamp breach the live
+// question up to ~15 min early, haNotify -> the alert legs, forge ->
+// C13's capability gate). The forge default is state-tolerant across the
+// C03 -> C13 window: the C03 tip ships the disabled-leg shape, C13's tip
+// the O5-ruled canonical surface; the reader fills missing sub-keys with
+// the tip's defaults, never with a coercion.
+const DEFAULT_FORWARD_CAP = 5;
+// The card's 15-minute BREACH window (C10's clock, enforced
+// reconciler-side against askedAt) — NOT the fan-out dedupe window.
+export const DEFAULT_QUESTION_WINDOW_MS = 900000;
+// The seconds-class fan-out DEDUPE window (#56290 re-deliveries spread
+// over seconds) — the swallow that decides re-delivery vs a genuine new
+// ask in the identity ladder; deliberately << the breach window.
+export const DEFAULT_QUESTION_DEDUPE_WINDOW_MS = 30000;
+const DEFAULT_HA_NOTIFY = true;
+const FORGE_DEFAULTS = { enabled: false, baseUrl: "", owner: "", repo: "" };
+
+export interface ForgeConfig {
+  enabled: boolean;
+  baseUrl: string;
+  owner: string;
+  repo: string;
+}
+
+export interface CardRunnerConfig {
+  forwardCap: number;
+  questionWindowMs: number;
+  questionDedupeWindowMs: number;
+  haNotify: boolean;
+  forge: ForgeConfig;
+}
+
+export async function resolveRoot(deps: any, startDir: string): Promise<string> {
+  // The D10 canonical-root chain, ported (not imported — the leaf-import
+  // law: card-runner's own copy; the lease-era plugin keeps its own until
+  // C15 deletes it). ctx.location.project.canonical (probe-confirmed string
+  // path equal to the main checkout root) -> git-common-dir derivation from
+  // a worktree .git file -> the start dir. Pure fs reads through the
+  // injected readFile; every miss falls through and the function never
+  // throws — a bad guess at the root is worse than the start dir it came
+  // from.
+  const canonical = typeof deps?.canonical === "string" && deps.canonical ? deps.canonical : null;
+  if (canonical) return canonical;
+  try {
+    if (typeof deps?.readFile === "function" && typeof startDir === "string" && startDir) {
+      const raw = String(await deps.readFile(join(startDir, ".git")));
+      const gitdir = /^gitdir:\s*(.+?)\s*$/m.exec(raw)?.[1];
+      // Only the .git/worktrees/<name> suffix strips; any other gitdir target
+      // (plain linked worktrees, submodule layouts) is not a provable common
+      // dir and falls through instead of guessing.
+      const common = gitdir ? /^(.*)\/\.git\/worktrees\/[^/]+$/.exec(gitdir)?.[1] : null;
+      if (common) return common;
+    }
+  } catch {
+    // .git is a directory in a main checkout (or unreadable): the leg missed.
+  }
+  return typeof startDir === "string" && startDir ? startDir : process.cwd();
+}
+
+// The once-mark module: the cross-process replacement for the storage-
+// based guard (law 2). A mark is one file per session at
+// <canonical root>/.pipeline/once/<sessionID>.json carrying { at: epoch-
+// ms }. NO TTL — once per session, period: the lease-era 6-hour TTL
+// re-injection leg dies with this, and a mark of any age still suppresses;
+// stale marks die by sweep, not by age (the §2.2 timeouts-hoard lesson:
+// bound the store's life when the session is terminal, not on a clock).
+// Tolerant decode (the claimOnce proven shape — the lease-era board-block
+// plugin's typeof === "number" test is the failed one): a storage or
+// round-trip that stringifies the value must still read back, so a
+// number-text at decodes to the number.
+
+export function storeFs(env: any): any {
+  // Tests inject single fs members to exercise failure legs; production
+  // rides the promises API (a sync fs call here would block the server
+  // event loop).
+  return env?.fs ?? fsp;
+}
+
+export function logNote(env: any, line: string): void {
+  const text = `[card-runner] ${line}`;
+  if (typeof env?.log === "function") env.log(text);
+  else console.error(text);
+}
+
+export async function writeOnceMark(env: any, sessionID: string, at?: number): Promise<void> {
+  // tmp sibling + rename (the writeLockAtomic discipline: a torn file is
+  // unreadable state, not free state) — readers in the OTHER process never
+  // observe a half-written mark. On a failed tmp write or rename the live
+  // file keeps its previous bytes: the tmp is what fails, never the
+  // target, and the failed tmp is cleaned before the error rethrows.
+  const fsx = storeFs(env);
+  const dir = join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, ONCE_DIR);
+  const target = join(dir, `${sessionID}.json`);
+  await fsx.mkdir(dir, { recursive: true });
+  const tmp = `${target}.${randomUUID()}.tmp`;
+  const stamp = typeof at === "number" && Number.isFinite(at) ? at : (typeof env?.now === "function" ? env.now() : Date.now());
+  try {
+    await fsx.writeFile(tmp, JSON.stringify({ at: stamp }, null, 2));
+    await fsx.rename(tmp, target);
+  } catch (err: any) {
+    try {
+      await fsx.rm(tmp, { force: true });
+    } catch {
+      // a tmp that never landed needs no cleanup
+    }
+    throw err;
+  }
+}
+
+export async function readOnceMark(env: any, sessionID: string): Promise<number | null> {
+  // Tolerant decode (law 2's read side): a number at OR a stringified
+  // number both read back as the number — the claimOnce proven shape, the
+  // one the lease-era board-block plugin's typeof === "number" test got
+  // wrong (a stringified round-trip read as undefined, the mark never
+  // advanced on the storage-less process, symptom (a)). Missing file,
+  // malformed JSON, or a wrong-shape record all answer null — never a
+  // throw: a broken mark file is "no mark" here, and the once semantics
+  // re-inject at most one block, which the canonical-header scan still
+  // dedupes.
+  const fsx = storeFs(env);
+  try {
+    const raw = await fsx.readFile(join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, ONCE_DIR, `${sessionID}.json`), "utf8");
+    const parsed = JSON.parse(String(raw));
+    if (!parsed || typeof parsed !== "object") return null;
+    const at = parsed.at;
+    if (typeof at === "number" && Number.isFinite(at)) return at;
+    if (typeof at === "string" && at.trim() !== "") {
+      const n = Number(at);
+      if (Number.isFinite(n)) return n;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function sweepOnceMarks(env: any, stateOf: (sessionID: string) => "live" | "terminal" | "archived"): Promise<void> {
+  // Best-effort housekeeping, never correctness: a mark the session state
+  // classifies terminal or archived is removed (bounded store life — the
+  // §2.2 timeouts-hoard lesson); live marks are untouched, and a mark
+  // stateOf cannot classify (throw, unknown) stays. Housekeeping by the
+  // failure policy: any fs failure — a missing dir, a readdir that throws,
+  // an rm that throws — resolves silently, because a broken .pipeline/
+  // must not take the plugin down and a mark left behind costs one
+  // re-injection at most, not a correctness loss.
+  try {
+    const fsx = storeFs(env);
+    const dir = join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, ONCE_DIR);
+    const entries = await fsx.readdir(dir);
+    for (const name of entries) {
+      const file = String(name);
+      if (!file.endsWith(".json")) continue;
+      const sessionID = file.slice(0, -5);
+      let state: string;
+      try {
+        state = stateOf(sessionID);
+      } catch {
+        continue; // an unclassifiable session's mark stays — housekeeping never deletes on a guess
+      }
+      if (state !== "terminal" && state !== "archived") continue;
+      try {
+        await fsx.rm(join(dir, file), { force: true });
+      } catch {
+        // a mark left behind is store size, not a contract
+      }
+    }
+  } catch {
+    // a sweep that cannot run today runs on the next load
+  }
+}
+
+// The config reader: the D8 loader pattern — read at setup through the
+// seam, per-key wrong-type fallback WITHOUT coercion (a wrong-typed value
+// takes its default, it is never Number()ed or trimmed into shape, so a
+// config typo cannot quietly rewrite a bound into NaN or a string), a
+// malformed file costs exactly one log line and never a throw (a plugin
+// that refuses to load is worse than one on defaults). The result carries
+// the card-runner keys ONLY — foreign keys, top-level or not, are dropped
+// by the closed shape (the C15 dead lease keys die the same way, quietly).
+export async function readConfig(env: any): Promise<CardRunnerConfig> {
+  const cfg: CardRunnerConfig = {
+    forwardCap: DEFAULT_FORWARD_CAP,
+    questionWindowMs: DEFAULT_QUESTION_WINDOW_MS,
+    questionDedupeWindowMs: DEFAULT_QUESTION_DEDUPE_WINDOW_MS,
+    haNotify: DEFAULT_HA_NOTIFY,
+    forge: { ...FORGE_DEFAULTS },
+  };
+  const warn = (line: string): void => {
+    try {
+      if (typeof env?.log === "function") env.log(`config.json: ${line}`);
+    } catch {
+      // a broken logger cannot break the loader contract
+    }
+  };
+  let raw: unknown;
+  try {
+    const fsx = storeFs(env);
+    raw = await fsx.readFile(join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, CONFIG_FILE), "utf8");
+  } catch (err: any) {
+    if (err?.code === "ENOENT") return cfg; // the normal state — no file, no warn
+    warn(`read failed (${String(err?.code ?? err)}) — defaults stand`);
+    return cfg;
+  }
+  let parsed: any;
+  try {
+    parsed = JSON.parse(String(raw));
+  } catch {
+    warn("file is not valid JSON — defaults stand");
+    return cfg;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    warn("file is not a JSON object — defaults stand");
+    return cfg;
+  }
+  for (const key of ["forwardCap", "questionWindowMs", "questionDedupeWindowMs"] as const) {
+    const value = parsed[key];
+    if (value === undefined) continue;
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) cfg[key] = value;
+    else warn(`${key} is not a positive number — default stands`);
+  }
+  if (parsed.haNotify !== undefined) {
+    if (typeof parsed.haNotify === "boolean") cfg.haNotify = parsed.haNotify;
+    else warn("haNotify is not a boolean — default stands");
+  }
+  if (parsed.forge !== undefined) {
+    if (parsed.forge && typeof parsed.forge === "object" && !Array.isArray(parsed.forge)) {
+      const f = parsed.forge;
+      if (f.enabled !== undefined) {
+        if (typeof f.enabled === "boolean") cfg.forge.enabled = f.enabled;
+        else warn("forge.enabled is not a boolean — default stands");
+      }
+      for (const key of ["baseUrl", "owner", "repo"] as const) {
+        if (f[key] !== undefined) {
+          if (typeof f[key] === "string" && f[key]) cfg.forge[key] = f[key];
+          else warn(`forge.${key} is not a string — default stands`);
+        }
+      }
+    } else warn("forge is not an object — defaults stand");
+  }
+  return cfg;
+}
+
+// The audit leg: JSONL rows appended to the SAME .pipeline/events.log the
+// lease-era plugin writes — the existing vocabulary, an `at` localIso stamp
+// plus an `ev` discriminator (new row kinds arrive with the later legs).
+// The target is the env's eventsPath when the host names one (the C08 leg
+// surface; the injected arm envs set it to their own tmp file), the
+// runtimeDir composition otherwise — both resolve to the same file on the
+// production env, so the preference changes no behaviour there.
+// Fire-and-forget: a broken path logs one line and resolves — an audit
+// write must never fail or block the action it records.
+export async function appendAudit(env: any, obj: any): Promise<void> {
+  const fsx = storeFs(env);
+  const line = JSON.stringify({ at: localIso(typeof env?.now === "function" ? env.now() : Date.now()), ...obj }) + "\n";
+  try {
+    const target =
+      typeof env?.eventsPath === "string" && env.eventsPath !== ""
+        ? env.eventsPath
+        : join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, EVENTS_FILE);
+    if (typeof fsx.mkdir === "function") await fsx.mkdir(dirname(target), { recursive: true });
+    await fsx.writeFile(target, line, { encoding: "utf8", flag: "a" });
+  } catch (err: any) {
+    logNote(env, `audit append failed: ${String(err?.code ?? err)}`);
+  }
+}
+
+export const MCP_SERVER_KEY = "dev-boards";
+export const BOARD_TITLE = "AI-Dev";
+export const SWIMLANE_TITLE = "In Process";
+// The schema's canonical header prefix — the idempotence scan and the
+// fetched-block sanity check share it.
+export const CANONICAL_HEADER = "Board context (collected";
+// The admission-latency budget: a hanging leg must never hold the first
+// prompt's admission open-endedly (RESEARCH.md Implication 2).
+export const FETCH_TIMEOUT_MS = 8_000;
+// The retired prefetch plugin's 12 s card-details budget died with its leg;
+// this 8 s constant is the ONLY admission bound, kept verbatim as a ruling.
+// live-fire 2026-10-29T21:17Z-22:03Z (worktree probes, C03 T4):
+// LF1 p ses_bpplf1202610292117081098922 — the block read back in the
+//   first prompt, zero structural dev-boards reads;
+// LF2 p ses_bpplf2202610292117161098922 — the plain-text loop door
+//   fires the hook too, OQ-a closed live (no /pipeline-tick swap owed);
+// LF4 p x3 + 1 fail recorded — ses_e76799437ffeu7jSBjRwXU2z6Q,
+//   ses_e765394b2ffe7ao3oKjw0MXfQK and ses_e765029a3ffeiZBUjzM3XSD4sG
+//   wrote the marker live with the probeSentinel sibling intact;
+//   ses_e767600b8ffe0dz1BfG8kA1fAu wrapped its api call in `cd … &&`,
+//   the whole-string shell allow denied it, the run ended unmarked
+//   (alert stands — the safe direction) and the leg prompt since pins
+//   the bare command shape;
+// LF5 p — the 220244Z record: succeeded + manual shape + well-formed
+//   marker ⇒ the conjunction keeps alerting, and the user confirmed the
+//   finished-push receipt ~22:03Z (one per run, not a double-fire);
+// LF6 degraded per the approved OQ-N2 ceiling — kind:"scheduled" is
+//   OpenChamber-stamped and the shared server runs main-checkout
+//   plugins until merge, so C02's both-direction unit matrix is the
+//   pin and the first post-merge hourly fire the optional belt;
+// LF7 p — no FETCH_TIMEOUT_MS (8000 ms) breach or degrade line in the
+//   211708Z instance logs.
+// Evidence: /tmp/opencode/board-preload-probe/ run dirs 211702Z,
+// 211708Z, 211730Z, 212124Z, 215900Z, 220244Z (context/record/log
+// readbacks) + the chunk Review-notes ledger. OQ-e caveat: OIDC
+// re-enablement breaks this credential-free MCP leg for plugin and
+// session alike — the restamp duty rides this note.
+export const DEFAULT_ENABLED = true;
+
+// The C04 roster, widened by C06: exact agent names, whole values (no
+// prefixes, no globs).
+export const BOARD_COORD_AGENTS = [
+  "agent-board-coord",
+  "agent-board-coord-local",
+  "agent-board-coord-pr",
+  // cf-126 C01: the shared dispatcher reads the board on every tick and its
+  // first prompt is the first tick, so the structural block helps it too.
+  // The claim-time card-details leg used to key on the claim tool, never on
+  // names — it is retired with the plugin; the dispatcher rides the roster
+  // only.
+  "agent-board-dispatch",
+  // cf-140 C06: a reconciler tick is board-decision context, so its first
+  // prompt may ride the block (the hook mark suppresses repeats).
+  "agent-card-reconcile",
+];
+
+export function isBoardCoordAgent(agent: unknown): boolean {
+  // EXACT-name match: a prefix match would admit the -extended class and a
+  // C06 widener would be unreachable.
+  return BOARD_COORD_AGENTS.includes(agent as string);
+}
