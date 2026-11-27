@@ -63,10 +63,16 @@
 //     (synthetic + delivery:"queue" + caller-supplied idempotent inbox id;
 //     inbox list/update/cancel are HTTP-only and never needed);
 //     getSession?(sessionID) — the run-state delivery-table lookup (the
-//     C07 table: running/idle -> deliver; no-op ended
-//     (openchamber.kind==="scheduled" AND pipelineNoop.reason non-empty) ->
-//     NEVER wake; successor -> deliver to the successor once;
-//     gone/archived (undefined) -> persist undelivered in the store row).
+//     C08 seam; the C07 table, THREE rows — the distinction is a property
+//     of the env itself (typeof + the call's result), never inferred from
+//     arm order): (1) ABSENT from the env (the harness supplied no lookup)
+//     or the lookup THROWS -> the state is unknown -> DELIVER (fail-open:
+//     a misclassification costs exactly one deduped forward); (2) PRESENT
+//     and returns undefined -> the session is gone/archived -> persist
+//     undelivered in the store row (never lost, never re-woken); (3)
+//     PRESENT and returns a state object -> running/idle -> deliver; no-op
+//     ended (openchamber.kind==="scheduled" AND pipelineNoop.reason
+//     non-empty) -> NEVER wake; successor -> deliver to the successor once.
 //     The SELF-CHANGE FILTER (R4 §3 — mandatory or the loop oscillates):
 //     primary = actor identity via whoami (capability-gated: tool absent ->
 //     fall to the free pass); free pass = hook-blind fields (a delta in
@@ -143,11 +149,18 @@ function seam(name: string): (...args: any[]) => any {
 
 // The injected env (the C08 makeEnv shape + the C12 surfaces): a
 // node:fs/promises subset backed by a real tmp dir, single fs members
-// overridable for failure injection, an overridable now(), the optional
-// session-state lookup, the optional mcp capability surface, and the C03
-// config seam (forwardCap default 5). The runtimeDir override is the
-// two-instance shape: a FRESH env object sharing the directory is a reader
-// with empty in-memory state.
+// overridable for failure injection, an overridable now(), the session-state
+// lookup as a WORLD CARRIER (the re-pin ruling — the C07 table's rows are a
+// property of the env itself, never inferred from arm order): NO override
+// leaves the env WITHOUT a getSession at all (the "lookup absent" world,
+// row 1: unknown state -> deliver, fail-open); an override supplies the
+// lookup function and its RETURN is the lookup's answer — a lookup that
+// returns undefined is the distinct "present but found nothing" world (row 2:
+// gone/archived -> persist undelivered); the discriminator is
+// `typeof env.getSession === "function"`, asserted per arm below. Plus the
+// optional mcp capability surface and the C03 config seam (forwardCap default
+// 5). The runtimeDir override is the two-instance shape: a FRESH env object
+// sharing the directory is a reader with empty in-memory state.
 async function makeEnv(overrides: Record<string, any> = {}) {
   const real = {
     mkdir: fs.mkdir,
@@ -171,7 +184,16 @@ async function makeEnv(overrides: Record<string, any> = {}) {
     },
     eventsPath: path.join(runtimeDir, ".pipeline", "events.log"),
     locksDir: path.join(runtimeDir, ".pipeline", "locks"),
-    getSession: overrides.getSession ?? (async () => undefined),
+    // The world carrier (the re-pin ruling): the lookup's ABSENCE is a world,
+    // never a default. No override leaves the env without a getSession (the
+    // "lookup absent" world — row 1: unknown state -> deliver); an override
+    // supplies the lookup function whose undefined return is the DISTINCT
+    // "present but found nothing" world (row 2: gone/archived -> persist
+    // undelivered). Before the re-pin the `?? (async () => undefined)`
+    // fallback made both worlds observationally identical on the env.
+    ...(overrides.getSession
+      ? { getSession: overrides.getSession }
+      : {}),
     mcp: overrides.mcp,
     config: overrides.config ?? {},
   };
@@ -482,6 +504,7 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
   });
   it("a hook-blind-field delta with no agent attribution => classified human, EXACTLY one forward; the replayed tick is a no-op (fail-open + dedupe)", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(card())) });
     await seam("writeCardStore")(o.env, rec);
     const c = fakeTickCtx();
@@ -534,6 +557,7 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
 describe("d6: degrade arms — tool-absent classification, both-path rows, MCP failure (AC6)", () => {
   it("list_card_activities ABSENT: snapshot-only classification still classifies the hook-blind delta, never fails", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(card())) });
     await seam("writeCardStore")(o.env, rec);
     const c = fakeTickCtx();
@@ -593,6 +617,7 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
   }
   it("the forward line is <300 chars, names the changed fields, and carries the coarse actor class", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const c = fakeTickCtx();
     await oneForward(o, c, { title: "A very long human-edited title that must still fit the bound" });
     assert.equal(c.forwards.length, 1);
@@ -605,6 +630,7 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
   });
   it("delivery is 'queue' with a non-empty idempotent inbox id; a replayed tick forwards nothing", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const c = fakeTickCtx();
     const opts = await oneForward(o, c, { title: "One" });
     assert.equal(c.forwards[0].opts?.delivery, "queue", "the forward leg is synthetic + delivery:'queue' (inbox list/update/cancel are HTTP-only and never needed)");
@@ -616,6 +642,7 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
   });
   it("COALESCE: two deltas in one tick => ONE forward naming both fields", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const c = fakeTickCtx();
     await oneForward(o, c, { title: "T2", description: "D2" });
     assert.equal(c.forwards.length, 1, "multiple edits in one tick coalesce into ONE forward (the per-tick bound)");
@@ -625,6 +652,7 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
   });
   it("CAP: 5 forwards per card per run (forwardCap default), the 6th => STOP + comment ONCE + card_forward_capped row", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const c = fakeTickCtx();
     let comments = 0;
     o.env.mcp = {
@@ -654,6 +682,15 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
 });
 
 // --- d8: the run-state delivery-table interop (the C07 table, R4 §4.4) -----
+// The C07 table is THREE rows and the row is a property of the env (the
+// re-pin ruling): (1) lookup ABSENT from the env (or the lookup throwing) ->
+// unknown state -> DELIVER (fail-open — a misclassification costs exactly one
+// deduped forward); (2) lookup PRESENT returning undefined -> gone/archived ->
+// persist undelivered, never recreate (DESIGNED RED at this tip — the plugin
+// still fail-opens on that row; the needle is the §3.2 table's gone row,
+// written into the failing assertion's message); (3) lookup PRESENT returning
+// a state object -> running/idle deliver / no-op ended NEVER wake / successor
+// delivered once.
 describe("d8: the delivery table — never wake a no-op end, successor once, gone/archived persist undelivered (AC5, C07 table)", () => {
   async function deltaTick(getSession: any, cardDoc: any) {
     const o = await makeEnv({ getSession });
@@ -669,6 +706,7 @@ describe("d8: the delivery table — never wake a no-op end, successor once, gon
       async () => ({ openchamber: { kind: "scheduled" }, pipelineNoop: { reason: "no card" } }),
       card({ title: "no-op target" }),
     );
+    assert.equal(typeof o.env.getSession, "function", "world: the lookup is PRESENT and returns a state object (C07 row 3 — the world lives in the env, never inferred from arm order)");
     assert.equal(c.forwards.length, 0, "a no-op ended session is NEVER woken (openchamber.kind==='scheduled' AND pipelineNoop.reason non-empty)");
     const back = await seam("readCardStore")(o.env, "AD-140");
     assert.ok(back, "the store row still lands — the undelivered change PERSISTS in the row (never lost, never re-woken)");
@@ -678,12 +716,14 @@ describe("d8: the delivery table — never wake a no-op end, successor once, gon
     await o.cleanup();
   });
   it("a handoff successor is delivered to ONCE", async () => {
-    const { c } = await deltaTick(async () => ({ successor: "ses_2" }), card({ title: "successor target" }));
+    const { o, c } = await deltaTick(async () => ({ successor: "ses_2" }), card({ title: "successor target" }));
+    assert.equal(typeof o.env.getSession, "function", "world: the lookup is PRESENT and returns a state object (C07 row 3 — the world lives in the env, never inferred from arm order)");
     assert.equal(c.forwards.length, 1, "the successor is delivered to exactly once (the handoff row's M2 posture: deliver, do not re-spawn)");
   });
   it("gone/archived (no session state): persist undelivered, never recreate, no forward", async () => {
     const { o, c } = await deltaTick(async () => undefined, card({ title: "gone target" }));
-    assert.equal(c.forwards.length, 0, "a gone/archived session is never recreated — the change persists undelivered (spawn ownership stays the coordinator's)");
+    assert.equal(typeof o.env.getSession, "function", "world: the lookup is PRESENT on the env and returned undefined — the gone/archived row (C07 row 2; the world lives in the env, never inferred from arm order)");
+    assert.equal(c.forwards.length, 0, "§3.2 run-state table, gone row — gone/archived → never recreate, persist undelivered, spawn ownership stays the coordinator's: the undelivered change PERSISTS in the store row with NO forward. DESIGNED RED at this tip: the plugin still fail-opens on a present-but-undefined lookup answer (the re-pin ruling's test-first half; the code lands in the dev lane)");
     const back = await seam("readCardStore")(o.env, "AD-140");
     assert.ok(back, "the store row persists the undelivered state");
     await o.cleanup();
@@ -694,6 +734,7 @@ describe("d8: the delivery table — never wake a no-op end, successor once, gon
 describe("d9: the forward leg rewrites CARD.yaml with the new snapshot stamp; the line names the file, never pastes content (AC7)", () => {
   it("a human delta rewrites CARD.yaml (new snapshot header) and the forward line names the file without pasting card content", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const planDir = path.join(o.env.runtimeDir, "plan");
     await o.env.fs.mkdir(planDir, { recursive: true });
     const before = "snapshot hash-0\ntitle: Title\n";
@@ -784,6 +825,7 @@ describe("d11: never-throw battery — fs failures, hostile ctx, malformed state
 describe("d12: the audit rows land in events.log with their contract fields (C12 task)", () => {
   it("a human delta emits card_changed {cardId, fields[], actor, classified} and card_forwarded {cardId, sessionID, inboxId, chars} with a localIso at", async () => {
     const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     o.setNow(Date.parse("2026-11-24T14:00:00Z"));
     const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(card())) });
     await seam("writeCardStore")(o.env, rec);
