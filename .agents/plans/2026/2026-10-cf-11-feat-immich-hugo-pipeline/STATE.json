@@ -1,11 +1,30 @@
 {
   "feature": "2026-10-cf-11-feat-immich-hugo-pipeline",
-  "plan_status": "complete",
+  "plan_status": "approved",
+  "reopened_2026_11_27": {
+    "reason": "OWNER DIRECTIVE (in-session): 'you have a final review, but I can't find the actual work' — the review was genuine at 11-24 but its merge-ready verdict went STALE: the cf-88 branch (33f51293d) never merged while ~100 runner-territory commits landed on main (cf-55 r5 replicas-10-on-one-registration D57, r6 registration research + C17 attempt, r8 restore-pre-C17 revert, cf-159 build refactor taking main's reverted runner chart + its own g7 fifth class). Main carries NONE of the host slice.",
+    "claim": {
+      "mode": "takeover fresh claim (released/reaped lineage)",
+      "key": "3wb5ejxZj36juM2a9 (card-id)",
+      "setId": "4be520ff-269d-4350-9e11-0dddde4a5746",
+      "at": "2026-11-27T20:05Z",
+      "note": "CICD (the card's derived label set) live-held by #56 — card-id key per the PIPELINE-LOCK-LOST recovery law; owner continuation = the sanctioned answer."
+    },
+    "rulings_to_reconfirm": [
+      "RESOLVED 2026-11-27: owner RE-CONFIRMED 'still same record' knowing the docker twin is now 10-replicas-on-one-registration (cf-55 D57) — the shared ActionRunner row 22a71ee4 stands; the host daemon joins as #11 with last-Declare-wins labels and shared task cursor (fleet-wide WATCH, per e50650f10 + cf-55 r6 research). The committed why-comment updated to the two-ruling, fleet-scale posture by the re-land dev leg."
+    ],
+    "landings": [
+      "REBASE cf-88 onto current origin/main with conflict adjudication: chart seam vs the reverted-current chart (urlFromDomain vs main's explicit runner.url values-key pattern — likely SUPERSEDED: main's comment documents runner.url as the pinned-slice pattern), services/gpu slice vs the evolved file, the TWO different g7 fifth classes must FUSE not stack, custom-values host block re-anchored, ACT_LABELS vs whatever labels main ships now.",
+      "Record-duplication observation: the four cf-11 record commits appear on main twice (f5f26873d/a3f57bd08/47fff75c1/3362dd961 == 81f7c4690/bdd259024/8ed9014dd/7a59b4862 by subject) — replay artifact in the 11-24->27 lane merges; cosmetic, no content conflict.",
+      "Owner legs unchanged: merge + Actions seed (5 secrets + IMMICH_URL)."
+    ]
+  },
   "final_review": {
     "at": "2026-11-24",
     "session": "ses_df4656413ffeZJiKhWX0kfp3Bm",
     "model": "gpu-ai/qwen3.8-27b-radiance-tp2 (owner directive supersedes planning-tier map)",
     "verdict": "APPROVED",
+    "status_2026_11_27": "SUPERSEDED-BY-GROUND-SHIFT: the verdict was real at 11-24 but its merge-ready premise died with ~100 runner-territory commits on main (see reopened_2026_11_27). The plan re-runs a final review only after the re-landed cf-88 leg is green.",
     "evidence": "All six validation legs own-hands green: host suite PASS 22 ok (h1-h8), branch suite PASS 20 ok, pure-main control 19 ok (fresh detached worktree @ b89acb5df, disclosed substitution), helm lint pass, aislop 0/0, hadolint 0 errors, C01 suite 53/53. Adversarial re-proofs: all 8 fence shapes re-verified on own scratch harness (test session's harness was ad-hoc, not on disk); degenerate fifth/fourth-class shapes confirmed backstopped RED at g2 — suite as a whole not weakened. Whole-plan coherence: goal met (C01/C02/C03/C08 merged, C04/C05 dropped by ruling, C06/C07 owner-push-closed re-verified by fresh public clone of site main, cf-88 chain b89acb5df->4d4474a78->e50650f10->33f51293d clean, zero overlap with main's advance, merges as-is). DECISIONS/FRICTION consistency confirmed; orphan research-folder surface verified empty/zero git footprint.",
     "findings": "minor (record-only): g7 fifth-class header claims value-exact but is count+membership; degenerate combos fence-green yet suite-red at g2 backstop; same pattern pre-exists in approved 4th class; recorded in chunks/C03.md. No action.",
     "remaining_after_approval": [
