@@ -59,7 +59,7 @@
     "logspam-evidence": "DONE ses_de2910960ffeg9us45PaluOkMy -> LOGSPAM.md (105 lines) + relay of 7 folder files to /tmp/opencode/carry-cf159/ (md5-verified; line counts 464/139/105/73/82/76/97). Headline: biggest noise = build-charts git fetch ref-enumeration ~976 ln + helm dep chatter ~700 + cr echo ~250 per fan push; diag dumps only ~72 ln (smallest target); act platform noise ~21% NOT gateable; renovate ~95% info-artifacts (but owner ruled default stays info). Dev-instance logs unsampleable (runner down) — inference fallback documented.",
     "chunk-development": "ALL DONE: C01 3ab9ca435, C03 94067440b, C04 86b3682c2, C02 a471403bb",
     "chunk-review": "ALL DONE: four chunks, all r1 APPROVED, zero blockers/majors",
-    "final-review": "APPROVED r1 2026-11-27T19:30Z ses_de1ca23b5ffewtiLy6OfiGtlhr — all 7 suites + ci-surface + helm lint + hermetic template + aislop green at final state; cross-chunk coherence verified; zero blockers/majors. HITL stop point (card): owner confirmation required before card->Review + pipeline_release.",
+    "final-review": "APPROVED r1 2026-11-27T19:30Z ses_de1ca23b5ffewtiLy6OfiGtlhr; REOPENED by owner post-merge: P1 diagnosed UI-shape (no fix), P2 real pre-existing marker bug -> C05 fix cycle running (DIAGNOSE-MERGE.md, agent-plan delta launched).",
     "deployment": "skipped (unchecked)",
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
@@ -176,6 +176,16 @@
       "summary": "Merged origin/main (f3c6976c3) INTO the ticket branch per owner 'merge in main' request + D10 ruling: charts/forgejo-runner (values+templates+Chart.yaml), dev/gpu-forgejo-runner suites, custom-values/services = MAIN's reverted side (C18 port dropped to record — the card's runner issue was resolved by r8's revert); build-charts.yaml INTEGRATED (cf-133 C09 dead-run/empty-before arms byte-preserved under our unified gate + forgejo.* trio + CHANGED-set loops + DEBUG capture; EVENT_SHA cite :95->:96 re-aimed in main-sync comment + suite L488); C02/C03/C04 fully survive.",
       "commands": "reviewer-verified: build-charts 45/45, main-sync 18/18 (:96 live, zero stale :95), bootstrap 20/20, renovate 10/10, dev/gpu 62/22 (main's reverted suites green), containers 49+d21 (byte-inherited from main, b4c51d0e7 owner-roll admitted), ci-surface t1-3+admitted t4, aislop 135 files 0/0, diff --check clean, staged partition cmp-verified",
       "landing_state": "origin/main IS ancestor of branch HEAD 3e18457a1 -> owner's merge into main = clean fast-forward, zero conflicts; owner confirmed no merge pending in the main checkout"
+    },
+    {
+      "chunk": "diagnose-merge",
+      "at": "2026-11-27T20:49+00:00",
+      "session": "ses_de17782ddffeWU9zug0tSPu5XU",
+      "status": "DONE -> DIAGNOSE-MERGE.md (299 ln, 11 sections)",
+      "verdicts": "P1 = UI shape, NOT step loss (act 13.2.0 shows uses:-jobs as [Set up, Complete] with the called workflow inline in the wrapper log — healthy fan #362 same shape; runbook note only). P2 = REAL but PRE-EXISTING bug, not merge-caused: first seen pre-merge fan #364 (18:25Z), repeats #366/#367; chain: no-op fan -> CHARTS=[] -> bump skipped -> act leaves ${{ steps.bump.outputs.sha }} UNRESOLVED (GitHub would empty it) -> 3-hop propagation -> main-sync.yaml:177 TARGET= -> bash bad substitution BEFORE the D54 fallback. Introducers: aab9c2728 (C14) + eca699c33 (C15) + 1ada03a50 (no-write branch). cf-159 + merge 3e18457a1 = ZERO delta on every affected token. Reproduces on every no-op fan; marker stuck at b50a5395c. F3 bonus: forgejo.event_name resolves INCONSISTENTLY in inline called jobs (#364 workflow_call vs #366/#367 outer push) -> silently bypasses the marker anchor on those fires. Suite gap: no leg models act expression resolution for skipped jobs (t33/t16 GitHub-assumption).",
+      "fix_design": "DIAGNOSE-MERGE.md section 8: F1 empty sha= write on no-bump branch + F2 needs-shape re-aim (OWNER FORK: always-run bump w/ red-smoke commit landing vs skip-path + F3 belt only) + F3 leaked-literal guard in the advance shell (D54 fallback must run) + gap legs (build-charts empty-sha= executed pin; main-sync t17 leaked-literal staging arm)",
+      "open_questions": "Q1 F2 shape ruling; Q2 event_name inconsistency: research-or-record; F3 timing note low priority",
+      "next_suggested": "C05 fix chunk via agent-plan from section 8; owner fork answers folded before dev"
     }
   ]
 }
