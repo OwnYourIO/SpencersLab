@@ -253,6 +253,125 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   they ride the final summary comment for the owner. Lifecycle
   'Follow-up cards created' stays unchecked — no Inbox cards created.
 
+## C06 owner rulings (2026-11-27, push-model change — answered in-message)
+
+- 2026-11-27 human D13 (guard scope, verbatim: "The guard should be prod OR
+  dev, except for push-gh which stays prod."): every `main-sync.yaml` job
+  guard becomes contains-based membership over {prod, dev} — the
+  `dev,prod` comma-list form the ROLE law already provides — so the fan's
+  work jobs run when the executing instance carries either role;
+  `push-gh` alone stays `contains(vars.ROLE,'prod')` (only prod writes
+  GitHub). No job is dev-ONLY: it is (prod OR dev) everywhere except push-gh.
+- 2026-11-27 human D14 (push targets, verbatim: "I mean push the main branch
+  on prod forgejo to the upstream branch on dev and proxy-backup. To be
+  clear, these pushes should actually remain prod only."): the current
+  `push-dev` main→main shape is REPLACED by two prod-only push jobs taking
+  prod-main content to the branch named `upstream` on (1) the dev instance
+  repo CuratedForest/SpencersLab.git (remote `dev` =
+  ssh://git@git.scifi.farm:22222/...) and (2) the separate Proxy-Backup repo
+  CuratedForest/Proxy-Backup.git (remote `proxy-backup`, same dev-forge
+  host) — deliberate cross-repo backup per owner. Both jobs guarded
+  `contains(vars.ROLE,'prod')`. Credentials per the secret law (planner
+  picks the reuse-vs-new-secret shape from the file's current push-gh/
+  push-dev mechanism; proxy-backup is a distinct repo → its own
+  owner-minted write PAT placeholder rides the runbook-comment pattern).
+- Sequencing: C06 depends C05 (same file main-sync.yaml; C05 owns the
+  advance-marker region next). Test legs fold into the SAME test session.
+
+## C06 design decisions (2026-11-27, plan — D13/D14 cited, not restated)
+
+- 2026-11-27 plan D15 (the C06 design decisions):
+  (1) **Job shape: TWO separate prod-only jobs** (not one job with two
+  steps) — the file's house shape is one job per push destination (the
+  push-gh / push-dev precedent); a red mirror push stays isolated from the
+  other (a dev-upstream refusal does not mask a successful proxy-backup
+  push and vice versa), and the suite pins each job's guard / env /
+  refspec separately.
+  (2) **Names**: the `push-dev` job is REPLACED by `push-dev-upstream`
+  (the destination is explicit in the name — the `upstream` branch of the
+  dev instance repo, not its main); `push-proxy-backup` is new. The old
+  `push-dev` main→main mirror is gone (D14).
+  (3) **Guard idiom: ONE consistent shape** — the house
+  `contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')` for the five
+  work jobs; the three push jobs (push-gh + the two backup pushes, D14:
+  "these pushes should actually remain prod only") stay byte-exactly
+  `contains(vars.ROLE, 'prod')`. No job is dev-only; NO `vars.ROLE == null`
+  widening enters the file — unset ROLE renders empty → nothing fires, the
+  same fail-safe as today (the per-file polarity law holds; build-
+  containers' widen stays the documented exception, untouched).
+  (4) **Credentials (the reuse-vs-new-secret shape, from the file's current
+  mechanism)**: the dev-repo upstream push REUSES the existing placement
+  `vars.PUSH_URL_DEV` + `secrets.PUSH_TOKEN_DEV` (same repo the old push-
+  dev targeted — only the refspec changes main→upstream; no new key). The
+  distinct Proxy-Backup repo gets its own placement pair `vars.PUSH_URL_
+  PROXY_BACKUP` + `secrets.PUSH_TOKEN_PROXY_BACKUP` (its own owner-minted
+  write PAT — a distinct repo cannot ride the dev repo's PAT; the runbook
+  comment joins the header's placement documentation, the `PUSH_URL_*` /
+  `PUSH_TOKEN_*` naming pattern; minted on the prod instance, the only
+  writer). D14's ssh URLs (ssh://git@git.scifi.farm:22222/...) are the
+  LOCAL git remotes identifying the repos/hosts for the runbook only — the
+  workflow keeps the file's established `https://x-access-token`
+  composition and the no-instance-URL-literals law (the minted var must be
+  the https form the `${PUSH_URL#https://}` strip expects).
+  (5) **Push posture**: plain, never force, ONE push statement per backup
+  job, refspec exactly `HEAD:refs/heads/upstream`; a refusal (diverged
+  target / non-FF) exits the step red under `set -euo pipefail` naming the
+  step — the loud-red class; a successful push on an already-current
+  target is the calm-green (the plain push succeeds — the up-to-date case
+  is not a refusal). The D54-era classify law is honored at the push level;
+  no `--force` / `+refs` / `push -f` anywhere.
+  (6) **Marker interaction — assessed SAFE, the law untouched (not
+  re-derived)**: `advance-marker` is Forgejo-local — it pushes
+  `ci/last-built` to the EXECUTING instance's own repo (same-repo
+  credential, no PAT) and reads nothing cross-instance. On a dev-role fan
+  the dev instance develops its OWN local marker: the dev-role builders are
+  prod-guarded no-ops (build-charts' five jobs all `contains(prod)`;
+  build-containers' release job is prod-or-null → skipped on `dev`), so
+  `bump_sha` is empty → the C05 sanitizer's event-sha fallback → the first
+  dev fan CREATES the dev-repo-local `ci/last-built` (a plain push to a
+  missing ref succeeds); subsequent dev fans run the normal `marker..sha`
+  dance against the dev-local ref. Builder-side resolvers on the first dev
+  fan see a missing marker → the designed no-marker arm (full-set
+  detection on the empty tree), and the dev-role publish jobs are
+  prod-guarded no-ops — nothing published, nothing red. The D53/D54
+  endpoint/classify law is byte-untouched; the new surface is one
+  dev-repo-local ref — a runbook note, not a mechanism change.
+  (7) **Double-publish — assessed SAFE**: every shared destination keeps a
+  single writer — GitHub main: push-gh (prod-only); the dev repo's
+  `upstream` branch: push-dev-upstream (prod-only); the Proxy-Backup repo:
+  push-proxy-backup (prod-only); the dev repo's `main`: written by the dev
+  instance's own pushes — the old prod→dev `main:main` mirror is GONE (D14
+  replaced it with the `upstream`-branch mirror), so no ref has a prod/dev
+  writer pair; the pushes cannot ping-pong (the header law, now carried by
+  the three prod-only push jobs). The FF-guard law (plain push, never
+  force, refusal-classify) is intact on every push. The dev stage's own
+  new surfaces (its local marker, its ArgoCD fan-out — the designed
+  unset-vault warn-and-skip-green posture covers a dev instance without
+  its own key pairs, runbook note: the dev instance's ArgoCD key pairs
+  must target the dev-stage clusters — the fleet-blind shape cannot
+  distinguish, instance-side config is the placement; its Coder template
+  publish — the coder workflow's EXISTING `contains(dev) || contains(prod)`
+  internal guard, which the flip activates on the dev Coder — the designed
+  shape, not a C06 invention) are the D13 design intent. No guard-leg
+  beyond the suite pins is needed.
+  (8) **Landing interaction (b)**: C06 edits our branch's pre-rework
+  `main-sync.yaml` (the guard lines, the push jobs, the header re-truths);
+  origin/main's cf-139 rework has already restructured sync-fanout there —
+  at landing, main's side wins the rework region and the C06 surface must
+  be re-applied on top of the reworked shape; C06 ADDS to the recorded
+  reconciliation surface (the t3 job-set / t5 credential-matrix pins are
+  the re-aim carriers either way). Reconciliation stays the owner landing-
+  leg note (the DECISIONS post-landing record).
+
+## C06 approval (2026-11-27, coord question round)
+
+- 2026-11-27 human D16: "Approve as drafted (Recommended)" — C06 executes as
+  planned (D13/D14/D15 shape, incl. the three runbook consequences:
+  dev-local marker, dev fan-out going live with dev-stage ArgoCD key pairs,
+  dev-main de-mirroring). Owner-side pre-first-fire: mint the Proxy-Backup
+  write PAT as PUSH_TOKEN_PROXY_BACKUP (+ PUSH_URL_PROXY_BACKUP placement)
+  on the prod instance. plan_status -> approved (C05+C06).
+
 ## Deferred
 
 - The dev node capacity issue (5/10 runner pods unschedulable, EXPLORE §3.2) —

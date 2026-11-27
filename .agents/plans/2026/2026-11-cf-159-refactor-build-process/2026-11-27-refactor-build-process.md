@@ -56,7 +56,9 @@ question 9 and DECISIONS D8.
   except the admitted reds; re-verified on the branch tip b555e1120 at C05
   planning time — the two post-landing commits are docs-only, file-disjoint —
   `forgejo-build-charts` 45/45 and `forgejo-main-sync` 18/18 re-run green at
-  b555e1120):
+  b555e1120. **C06 adds legs** (to `forgejo-main-sync.sh` in the same test
+  session fold: the t3/t5/t8/t9 guard/credential re-aims + the refspec /
+  guard-class legs — the C05 legs stay untouched):
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
   `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
@@ -85,6 +87,7 @@ question 9 and DECISIONS D8.
 | C04 | Unify the builder family (gate shape, context, repo-add) | L | 3 | [C03] | same file (build-charts.yaml) + the package-leg comment re-truth; sequential review gates keep the suite green between chunks |
 | C02 | Quiet-by-default / DEBUG-gated output (evidence-driven; errexit untouched) | M | 4 | [C03, C04] | its build-charts.yaml legs (fetch-quiet, output capture) must wrap the settled package-step shape (C03) and the extracted repo-add script (C04) so the suite re-aims once against the final shape (DECISIONS D6) |
 | C05 | Post-landing delta: the no-op-fan marker fix (F1 empty-`sha=` write + the F3 sanitizer port, owner-ruled) | M | 5 | [] | content-disjoint from the settled chunks; file-level sequence on `build-charts.yaml` lands on the C02/C03/C04 settled shape (the bump job region is otherwise untouched by C05 — the `nothing to bump` branch is outside the C02 capture and C04 gate shapes), so the settled pins (t22/t37 heal, t42 capture, t6 repo-add) must stay green |
+| C06 | main-sync push-model change (D13 guard flip to prod-or-dev + D14 two prod-only `upstream`-branch backup pushes replacing `push-dev`) | M | 6 | [C05] | same-file sequence on `main-sync.yaml` after the C05 sanitizer region lands — C06 owns the header / guard lines / push jobs, C05 owns the advance-marker region (disjoint regions; C06's suite re-aims run against the C05-ported tree, D15 design decisions recorded) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -94,8 +97,9 @@ Ids keep the draft names; the table is listed in wave order.
 3. C04
 4. C02
 5. C05
+6. C06
 
-## Post-landing delta (C05 — added at the owner's reopen after the merge landed)
+## Post-landing delta (C05 + C06 — added at the owner's reopen after the merge landed)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -125,6 +129,25 @@ landing, main's side wins the cf-139 rework region (a separate landed ticket,
 the D10 precedent); the advance-marker region is byte-identical on both sides
 after C05's port; the `forgejo-main-sync.sh` landing reconciliation (our
 t1–t19 vs main's re-pinned suite) is an owner landing-leg call.
+
+**C06 — the push-model change (owner rulings D13/D14, recorded in-message
+during the C05 test wave):** (D13) every `main-sync.yaml` job guard becomes
+contains-based membership over {prod, dev} so the fan's work jobs run on
+either stage — `push-gh` alone stays prod-only; unset ROLE still fires
+nothing (the file's narrow polarity law). (D14) the `push-dev` main→main
+mirror is REPLACED by two prod-only push jobs taking prod-main content to
+the `upstream` branch on the dev instance repo and the separate Proxy-
+Backup repo (deliberate cross-repo backup, owner-ruled) — never force, the
+D54-era classify posture, credentials instance-side (the dev repo reuses the
+existing `PUSH_URL_DEV` / `PUSH_TOKEN_DEV` placement; the distinct Proxy-
+Backup repo gets its own owner-minted write-PAT placement — D15). Design
+decisions (job shape, names, credential split, the marker + double-publish
+assessment) are in DECISIONS D15. The marker interaction is assessed SAFE
+(the marker is Forgejo-local per instance — the dev instance develops its
+own local `ci/last-built`; the D53/D54 law is untouched, not re-derived)
+and double-publish is assessed SAFE (every shared destination keeps a single
+prod-only writer; the FF/classify law intact) — both recorded in D15 + the
+chunk, no open question minted.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
