@@ -125,14 +125,20 @@
 // verb tools; C15 the compaction re-home (the lease-era plugin dies). The
 // seam export surface stays additive — later chunks extend this file, never
 // reshape what the core suite pins.
-// The module set (cf-140 C21): core.ts (config, once-mark, canonical
+// The module set (cf-140 C21 + C12): core.ts (config, once-mark, canonical
 // root, audit, the block-leg constants + the coord roster),
 // block-fetch.ts + block-hook.ts (the board-block leg, cut at the
-// resolution/hook seam) and question.ts (the C08 question flow). Star
-// shape: the legs import the core leg (and the localIso leaf, whose
-// single home is this file per cf96-tz t2) — never a sibling leg;
-// this file is the barrel: the never-throw setup, the registrations,
-// and the re-export surface.
+// resolution/hook seam), question.ts (the C08 question flow) and
+// detect.ts (the C12 card-change detection + bounded forwarding leg: the
+// .pipeline/cards/ per-card store, the canonical projection + content hash,
+// the self-change classifier, the M6 forward leg, the bounded-life
+// retirement). Star shape: the legs import the core leg (and the localIso
+// leaf, whose single home is this file per cf96-tz t2) — never a sibling
+// leg; this file is the barrel: the never-throw setup, the registrations,
+// and the re-export surface. The barrel is the SOLE entry: a leg module
+// loaded as an entry point crashes on this file's eager Object.assign TDZ
+// (the C21 measured hazard) — the cycle is safe in the supported direction
+// only (barrel first), and no leg carries module-scope side effects.
 
 import fsp from "node:fs/promises";
 import { join } from "node:path";
@@ -140,6 +146,7 @@ import { EVENTS_FILE, MCP_SERVER_KEY, RUNTIME_DIR, appendAudit, readConfig, read
 import { formatBlock, makeCallTool, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 import { RELOAD_CMD_NAME, buildReloadCommand, createPromptHandler } from "./block-hook.ts";
 import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
+import { applyCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 
 // The one formatter behind every displayed ISO stamp this pipeline writes —
 // the audit rows below, the board-block collection stamp below, and (through
@@ -416,9 +423,24 @@ export default Object.assign(plugin, {
   clearQuestionRecord,
   DEFAULT_QUESTION_WINDOW_MS,
   DEFAULT_QUESTION_DEDUPE_WINDOW_MS,
+  // C12 card-change detection + bounded forwarding seams (additive): the
+  // canonical projection + content hash, the .pipeline/cards/ per-card
+  // store (read/write/retire — bounded life), and the ONE apply function.
+  projectCard,
+  hashCardProjection,
+  readCardStore,
+  writeCardStore,
+  retireCardStore,
+  applyCardTick,
 });
 
 export { BOARD_COORD_AGENTS, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, EVENTS_FILE, FETCH_TIMEOUT_MS, RUNTIME_DIR, appendAudit, isBoardCoordAgent, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark } from "./core.ts";
+// C21 minor-4 (2026-11-26 record): the two config interfaces were silently
+// dropped from the barrel surface at the split (zero consumers, inert) —
+// restored here so the re-export surface stays complete. Type-only (erasable
+// syntax contract, R1 F4): erased by Node's type-strip, no runtime binding.
+export type { CardRunnerConfig, ForgeConfig } from "./core.ts";
 export { formatBlock, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 export { createPromptHandler } from "./block-hook.ts";
 export { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
+export { applyCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
