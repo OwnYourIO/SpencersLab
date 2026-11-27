@@ -52,7 +52,10 @@ cd "$(git rev-parse --show-toplevel)"
 # cf-126 C06 round-2 (D37 AA3, adopted from the polish round's deviation 2):
 # SETTLED chunk-base, not a floating HEAD — the prefix-freeze law is
 # "immovable vs the CHUNK base", and the constant moves only on a sanctioned
-# contract change recorded here. History: c372d0276 (the cf-126 C06 test-wave
+# contract change recorded here. (Superseded 2026-11-27 by the ROUND-4 re-pin
+# below the rotation history: the default is now the COMPUTED fork point —
+# the settled-constant ritual survives only as the CHUNK_BASE override.)
+# History: c372d0276 (the cf-126 C06 test-wave
 # commit — 25 bodies carry no section there; the dev append 5dfb8736b and the
 # polish fold-ins 010aa3ca6 are pure appends/inside-section edits above it)
 # moved to fff061997 (the cf-140 C05 commit; re-point 2026-11-25 per the C06
@@ -99,7 +102,32 @@ cd "$(git rev-parse --show-toplevel)"
 # section at 10e07bd7c, the OUT roster is byte-identical vs it, and the
 # working-tree deltas inside the 25 are exactly the three coord pairs carrying
 # the sanctioned sentence.
-BASE="${CHUNK_BASE:-a3011dfbb814070ced55e1dd69ac971790530301}"
+# cf-140 ROUND-4 re-pin (2026-11-27, owner ruling — DECISIONS 06:10 "INVESTIGATE
+# REMOVING the settled-base hash"): the absolute anchor is RETIRED, not rotated.
+# Measured after the rebase, a3011dfbb is no longer an ancestor of HEAD — it
+# resolves only while a safety ref pins it — so every history rewrite silently
+# invalidates this guard; the hash was rotated twice that day before the
+# mechanism was questioned. The default is the computed fork point, the shape
+# provider-loops:63, board-provisioning:65, card-details:62,
+# hourly-board-check:38 and forgejo-lfs:94 already use: it follows the branch's
+# own onto-point, so rebase and rotation durability come for free (main and
+# origin/main both answer 51ab56ae073c here — verified, not assumed).
+# NOT the `${CHUNK_BASE:-HEAD}` shape (agents-md.sh:70, gate.sh:149,
+# rulesync-surface.sh:87, agent-perms:195): HEAD compares each body against
+# itself, startswith(self) is trivially true, and the prefix freeze dies
+# vacuously — the inert-pin class this arm has already produced once. Accepted
+# cost, stated not hidden: an upstream edit to a frozen body now lands inside
+# the base and is ABSORBED, not flagged — the guard freezes the branch's
+# divergence from the fork point, never repo-wide immutability (the same
+# weakening recorded for the computed-base proposal in DECISIONS 2026-11-27).
+# CHUNK_BASE stays honored as the deliberate-pin override. Post-change
+# posture: N6 is red on exactly the sanctioned mid-body insertions the history
+# block above records — the board-coord trio (C05 writer-step + C10
+# stop-sentence) and the dev-local/dev-pr grant pair (C02, A24-pinned) — which
+# is the one-time rebase reconciliation DECISIONS 2026-11-27 declared
+# unavoidable; it resolves by folding those records into the anchor's own
+# base, never by advancing a literal (no rotation returns).
+BASE="${CHUNK_BASE:-$(git merge-base main HEAD)}"
 PLAN=".agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/2026-11-17-feat-compaction-pipeline-sessions.md"
 
 PIPE16=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
