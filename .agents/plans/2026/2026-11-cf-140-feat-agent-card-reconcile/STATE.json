@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-27T06:35:00Z",
+ "updated_at": "2026-11-27T07:05:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -961,8 +961,8 @@
     "C10",
     "C21"
    ],
-   "status": "changes_requested",
-   "commit": "535c75799",
+   "status": "done",
+   "commit": "923bbc0d1",
    "commit_note": "C12 was committed at 03:50:43Z by the bot identity WITHOUT a coordinator-side review pass -- this session was interrupted by a location shutdown between the dev hand-back and dispatching its review. Contents verified as exactly the dev's 4 declared files (detect.ts 621 new, index.ts 34, boards SKILL + mirror 4 each), so nothing extra rode in. Review is now dispatched and owed before any merge.",
    "sessions": {
     "dev": "ses_de5df1d2cffewK2r9yvfiJEuA1",
@@ -971,9 +971,9 @@
    },
    "measured_tip_dev": "node 595/481/114 (37 detect reds cleared, 1 reported unsatisfiable: d8 gone/archived); dispatcher 30/30 with W9 cleared; tsc exit 0; aislop 0 errors; generate --check green",
    "d8_ruling": "OWNER RULED (re-asked after two cancelled prompts, answer recorded pre-shutdown): RE-PIN THE HARNESS DEFAULT -- drop makeEnv's `getSession ?? (async () => undefined)` fallback so \"lookup absent\" != \"lookup ran, found nothing\", then the leg gains the three-line distinction (absent -> deliver; present-but-undefined -> gone -> persist undelivered). Test-first, then code. Routed to the test lane.",
-   "review_rounds": 4,
+   "review_rounds": 5,
    "dev_rounds": 4,
-   "last_verdict": "CHANGES_REQUESTED (round 3) — B4 blocker. All 9 claimed numbers verified with an EMPTY red-name diff; validation_at_fault: none; the fix is provably survivable by all 51 arms (B4 is unpinned, not pinned-wrong).",
+   "last_verdict": "APPROVED (final narrow verification at 923bbc0d1). validation_at_fault: none. C13 unblock confirmed (forward leg hash-identical to round 2 across all eight delivery functions).",
    "measured_tip_reviewer": "node 595/481/114 bijective to C21 tip minus the 37 detect arms; dispatcher 31/31 (W9 green on its own needle; reviewer reproduced D10 swap/cite-strip/label-swap + W9 token-strip externally); tsc exit 0; generate --check green; aislop 0 errors/2 warns/93",
    "blockers": {
     "B1_syn_shape": "ctx.session.synthetic called as syn(message,{delivery,id}) at detect.ts:503 -- the live 2.3.2 contract is ONE input object {sessionID, text}. Production forwards can never land. The fake ctx accepted any shape and no arm named the target session. BOTH lanes owe it: the test file's own seam contract authored the wrong shape.",
@@ -1043,7 +1043,17 @@
    "b4_fix_shape": "SUPERSEDED MY OWN INSTRUCTION. I told the dev a last-writer-vs-self-stamp conjunct; a second pass implemented that verbatim and measured that it STILL MUTES the human-first order (human@10:40 -> self@11:00 = 0 forwards). Correct shape: the floor is the WATERMARK -- the field latest activity must be self AND strictly after lastActivitySeen. Verified: 51/51 green, both orders forward, suppression intact. Dev and test lanes both corrected by follow-up; test lane must add Face B (human-first) as a named arm and prove three states: red at shipped, red at the insufficient conjunct, green at the watermark floor.",
    "M9_major": "Comment channel is dead end-to-end on the host: the 16-key get_card_details payload carries NO comments and that is the tick only read, while the resume procedure and the sanctioned stop text still promise \"answer lands as a card change\". So the promise is currently UNVERIFIABLE, not merely mis-attributed -- this sits UNDERNEATH B4. Reviewer asked for a C14 ruling: add a list_comments leg to the tick read, or reword both places to observable channels only. UNRESOLVED: needs the owner to say what the answer channel actually IS in the intended product (a Form response vs a card comment), because that decides whether this is a missing read or stale doctrine. Not silently fixed by a lane.",
    "double_dispatch_error": "MY PROCESS ERROR: the first C12 round-3 review looked hung (no result), so I dispatched a second one without confirming the first had died. It had not -- it completed. Two reviewers ran against one lease and both appended blocks to chunks/C12.md. Consequence was net positive this time (the second caught that my prescribed fix shape was insufficient, and that the first block missed two stale sites and one precedence divergence), but it was avoidable and it risks wasted spend and interleaved writes. Correction adopted: before restarting a \"hung\" subagent, check its session artifacts first -- here the tree and chunk file showed it was alive and writing, and a restart should only happen after confirming no in-flight writes.",
-   "record_discrepancy_reconciled": "plan_notes.file_size_debt said PENDING owner decision while DECISIONS 06:10 recorded the owner APPROVING the detect split. Reconciled here: APPROVED, scheduled as C22 at end of wave 3 (after C13, before C14). The stale \"pending\" wording is corrected rather than left to contradict the ruling."
+   "record_discrepancy_reconciled": "plan_notes.file_size_debt said PENDING owner decision while DECISIONS 06:10 recorded the owner APPROVING the detect split. Reconciled here: APPROVED, scheduled as C22 at end of wave 3 (after C13, before C14). The stale \"pending\" wording is corrected rather than left to contradict the ruling.",
+   "measured_tip": "node 627/514/113 with red-name set EMPTY-diff vs 0e052e978; detect 62/62; barrel 8/8; dispatcher 31/31; tsc exit 0; --check green; board-context t6 still red as documented; wekan-mcp dependencies 18 ok / slug-stack 8 ok / registry 20-21-41",
+   "over_escalation_cost": "WORST CASE measured: 5 forwards per card per run-row (default forwardCap), then STOP with exactly 1 card comment + 1 card_forward_capped audit row (probe P3: [1,1,1,1,1,0,0]). Settled card = 0 forwards/tick regardless of history; stale rankable human on the CHANGED field = 0; human on an UNCHANGED field = 0; one rankable human action = exactly 1 forward and suppression returns next window. Persistent channel only for unrankable human stamps on fields the run edits (legacy pre-stamp rows).",
+   "suppression_alive": true,
+   "residuals_non_gating": [
+    "nit-1: J2 arm title says \"snake preferred\" at this tip (one-line reword, test lane)",
+    "nit-2: CAP_FLAG_TEXT hard-codes \"five\" (round-3 minor)",
+    ":80 M9 clause and the DECISIONS M9 line still to land (coord)",
+    "C14 carries unchanged: agentPublishedHashes publisher, canonical vocabulary incl. the first-non-null/NULL case, value-equality conjunct, no acts.some copying, successor ordering"
+   ],
+   "history_note": "B4 took FOUR review rounds and three fix rounds; every round a fully green battery coexisted with a wrong semantic. The mechanism that finally worked was arms-first with a MIDDLE control state (red at shipped, red at my insufficient prescription, green at the floor) -- and the test lane caught my own dictated shape as insufficient via face B. Standing lesson for C13/C14/C15 briefs: a fix round must be required to name the state that would prove the prescription itself wrong."
   },
   "C13": {
    "title": "Forgejo awareness: branch->PR lookup (O5 canonical = Forgejo prod, ruled), Card: trailer doctrine, forge record slot (O4: read-only, no PAT)",
@@ -1232,7 +1242,8 @@
   "pending_rulings_applied": "Owner rulings received before the shutdown and now in motion: (1) wekan-mcp fold family -- TIER 1 FIXED NOW (10 preload_board section folds), tier 2 (~20 whole-response REST folds) and the write-echo family each get their OWN follow-up card, since phantom-success is not the silent-empty class; (2) d8 harness re-pin as above.",
   "fix_discipline_C12": "C12 is committed and failing review. Remedy is a follow-up fix commit on top; NEVER amend/rebase the landed commit -- published-history rewriting is forbidden and the evidence trail (commit + CHANGES_REQUESTED review + fix) is worth more than a tidy history. d8 leg fix (owner-ruled persist-undelivered) now UNBLOCKED because the review has landed; folds into this fix round.",
   "re_review_gate": "C13 stays blocked until the C12 re-review passes on the forward leg.",
-  "rebase_gated_on_review": "The rebase is queued behind the C12 round-4 fix commit and its re-review, because rewriting SHAs invalidates comparison bases the lanes cite (0e052e978, b5c98a435, 465ea52d9). Also to be re-fetched first: cf-159 is live on this host and may add upstream movement."
+  "rebase_gated_on_review": "The rebase is queued behind the C12 round-4 fix commit and its re-review, because rewriting SHAs invalidates comparison bases the lanes cite (0e052e978, b5c98a435, 465ea52d9). Also to be re-fetched first: cf-159 is live on this host and may add upstream movement.",
+  "rebase_next": "Now: (1) safety ref, (2) re-fetch (cf-159 is live on this host and may move origin/main further), (3) rebase, resolving the 9 conflict files -- generated surfaces (AGENTS.md, .opencode/agents, .opencode/skills) resolved in their .rulesync SOURCES then regenerated, never text-merged; (4) full battery post-rebase; (5) THEN dispatch C13 on the settled base rather than rebasing under a live lane."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
