@@ -253,3 +253,71 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   cleanup or a future run there; the worktree copy is authoritative.
 - Duplicate worktree `cf-159-refactor-build-process-2` — removed at step-10
   cleanup (D5).
+
+## Post-landing delta (2026-11-27, plan — the C05 fix cycle)
+
+- 2026-11-27 human D9 (post-merge ruling, verbatim via coord): F2 =
+  "Keep skip + F3 belt only" — the bump job stays needs-skipped on no-op
+  fans; the fix is F1 (the explicit empty `sha=` write on the `nothing to
+  bump` branch, the 1ada03a50 no-write lineage) + the F3 consumer-side
+  sanitizer in `main-sync.yaml`. EXPLICITLY ACCEPTED CONSEQUENCE: the D47.1
+  full-tree self-heal stays skipped on no-op fires (and on red-smoke
+  fires, the bump job stays needs-gated on test-build). Rejected: the F2
+  always-run bump re-aim (`needs: [changes]`; release + forgejo-publish
+  `needs: [bump, test-build, changes]` — the red-smoke would let the
+  version walk land before the blocked publish, the D47.2-adjacent sub-
+  question the owner declined) and the `needs.*.result` gate (no fleet
+  precedent on this 15.0.10/act instance; the context-adoption convention
+  refuses betting a workflow on an unproven context field). The F3 belt's
+  CANONICAL SHAPE = the owner-landed `2c3a2d301` sanitizer (single-quoted
+  `RAW=` capture of the `needs.build-charts.outputs.bump_sha` expression;
+  `case "$RAW" in ""|*'{{'*)` → the `$GITHUB_SHA` fallback; 40-hex win
+  arm; resolved-malformed LOUD `exit 1` naming bump_sha — pinned by main's
+  t14 contract + 4-scenario sim): C05 ports it BYTE-FAITHFULLY into the
+  branch rather than minting a sibling shape (the post-port region is
+  byte-identical to origin/main → zero conflict surface on the fix region
+  at landing; the owner already landed and reviewed this exact belt; the
+  silent calm fallback satisfies the calm posture, and the loud class is a
+  strict superset of §8 F3's silent fall-through — a resolved-but-
+  malformed value must go RED, never fall back quietly).
+- 2026-11-27 plan (the `event_name` watch note — owner ruling "Record and
+  watch", no hardening chunk, no research): act 13.2.0's `forgejo.event_
+  name` resolves INCONSISTENTLY in the inline called-job context (`workflow_
+  call` in fan #364, the outer `push` in #366/#367 — same platform, same
+  files, consecutive fires); on the outer-event fires the marker step's
+  non-call early-exit branch (build-charts.yaml:65-68) fires, silently
+  bypassing the marker anchor and degrading detection to the `before..sha`
+  arm (functionally benign on the observed fires — the arm covers the push
+  range). WATCH FOR: a chart-changing fan landing on the `empty changed set
+  on a real before..sha range` warning instead of the `changed set verified
+  empty: marker..sha` line (the marker anchor un-bypassed) — if observed
+  repeatedly, source-level act context-resolution analysis is the follow-up
+  candidate (DIAGNOSE-MERGE §8 F4). No chunk, no research — the ruling
+  stands.
+- 2026-11-27 plan (the P1 runbook note — owner ruling: runbook note only,
+  no workflow change): on this Forgejo 15.0.10 / act 13.2.0 fleet, a
+  `uses:` job in the fan (build-containers / build-charts / push-coder-
+  templates) ALWAYS displays exactly [Set up job, Complete job]; the called
+  workflow's full step list is visible (a) INLINE in the wrapper job's log
+  (the called jobs execute there — see healthy fan #362's 8m22s build-
+  charts log) and (b) in the called workflow's own standalone runs, which
+  appear as separate "Called from main-sync" runs. The 2-step rows on a
+  no-op fan are the correct platform shape, not a regression. The real
+  signal of a broken fan is the `advance-marker` red + ~27s duration, not
+  the 2-step rows.
+- 2026-11-27 plan (origin/main moved past the landing — recorded, NOT
+  re-based/merged: git writes are the coordinator's, the landing leg is
+  the owner's): the tip is `2c3a2d301`, 20 commits beyond the b7db9a59f
+  landing — the cf-139 ArgoCD fan-out rework chain (the 22-row org key-
+  pair env enumeration C10, the fleet-blind blobs + inline filter C13/C14,
+  the `EVT_REF` fold, the runbook/contract adaptations) + the deploy-
+  incident sanitizer `2c3a2d301` (the F3 belt C05 ports). The post-landing
+  delta touches `main-sync.yaml` (the rework region + the sanitizer hunk)
+  and RE-PINS `tests/services/forgejo-main-sync.sh` (a 940-line rewrite
+  carrying t14); ZERO delta on `build-charts.yaml` / `forgejo-build-
+  charts.sh`. At landing: main's side wins the cf-139 rework region
+  (separate landed ticket — the D10 "the functional side" precedent); the
+  advance-marker region is byte-identical on both sides after C05's port;
+  the `forgejo-main-sync.sh` landing reconciliation (our t1–t19 vs main's
+  re-pinned suite) is an owner landing-leg call. The ticket branch stays
+  at b555e1120; no rebase/merge by the pipeline.
