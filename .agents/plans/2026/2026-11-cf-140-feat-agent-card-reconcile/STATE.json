@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-27T05:45:00Z",
+ "updated_at": "2026-11-27T06:10:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1231,5 +1231,10 @@
   "status": "LOST (a5ac428a) — owner ruling 14:24Z: continue lockless knowingly, annotate each commit",
   "owner_ruling_2": "continue lockless knowingly; no further re-claim attempts; every commit marked lockless",
   "unresolved": "pipeline_status returns zero groups while all lock files exist with 14:20 mtimes; cause undetermined from sanctioned surfaces"
+ },
+ "rulings_2026_11_27": {
+  "split": "detect.ts split APPROVED, scheduled end of wave 3 (after C13, before C14). Correction: file-too-large is a WARN, not a CI gate (failBelow:80 / error-severity only) -- urgency was overstated in my earlier framing.",
+  "integration": "REBASE chosen over merge. Sequenced after the C12 round-3 review lands (it cites SHAs the rebase rewrites). SHAs are local/unpushed so no published-history rule is engaged.",
+  "n6": "Settled-base hash investigated: agent-narratives:98 is the ONLY suite in the repo hardcoding a 40-char SHA; every other anchor is ${CHUNK_BASE:-HEAD} or $(git merge-base main HEAD). Proposal = align to the convention, keep CHUNK_BASE override, keep cf-55 allow_bullet repair, drop the rotations. Caveat: append-only assertion is already FALSE for the post-rebase merged bodies -- reconciliation must be done honestly at rebase, not dodged by re-pointing the anchor."
  }
 }
