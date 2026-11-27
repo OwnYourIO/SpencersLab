@@ -239,6 +239,20 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   session); coordinator commits the merge after re-verifying the full suite;
   no commit by code.
 
+## Owner rounds post-landing (2026-11-27, coord session)
+
+- 2026-11-27 human D11 (C05 approval): "Approve C05 (Recommended)" — the
+  marker-fix delta (F1 empty-sha= write + byte-faithful port of the
+  owner-landed 2c3a2d301 sanitizer + suite gap legs t46/t47/t19 + t15
+  re-aim) runs as planned. Owner answered via message (the question tool
+  aborted twice — answers treated as authoritative, same channel).
+- 2026-11-27 human D12 (follow-up cards): "No cards" — the three triage
+  findings (media/dev/infra shared-egress RCA from 05:16Z with the
+  merge exonerated; media ArgoCD dex/notifications v3.2.3-vs-v3.5.6 tag
+  drift; gpu repo-server 206-restart chronic pattern) are NOT carded;
+  they ride the final summary comment for the owner. Lifecycle
+  'Follow-up cards created' stays unchecked — no Inbox cards created.
+
 ## Deferred
 
 - The dev node capacity issue (5/10 runner pods unschedulable, EXPLORE §3.2) —

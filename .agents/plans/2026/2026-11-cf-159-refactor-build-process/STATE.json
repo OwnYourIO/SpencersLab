@@ -2,7 +2,7 @@
   "feature": "cf-159-refactor-build-process",
   "folder": ".agents/plans/2026/2026-11-cf-159-refactor-build-process",
   "plan_file": "2026-11-27-refactor-build-process.md",
-  "plan_status": "awaiting-approval",
+  "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
   "updated_at": "2026-11-27T21:18+00:00",
   "kickoff": {
@@ -59,7 +59,7 @@
     "logspam-evidence": "DONE ses_de2910960ffeg9us45PaluOkMy -> LOGSPAM.md (105 lines) + relay of 7 folder files to /tmp/opencode/carry-cf159/ (md5-verified; line counts 464/139/105/73/82/76/97). Headline: biggest noise = build-charts git fetch ref-enumeration ~976 ln + helm dep chatter ~700 + cr echo ~250 per fan push; diag dumps only ~72 ln (smallest target); act platform noise ~21% NOT gateable; renovate ~95% info-artifacts (but owner ruled default stays info). Dev-instance logs unsampleable (runner down) — inference fallback documented.",
     "chunk-development": "ALL DONE: C01 3ab9ca435, C03 94067440b, C04 86b3682c2, C02 a471403bb",
     "chunk-review": "ALL DONE: four chunks, all r1 APPROVED, zero blockers/majors",
-    "final-review": "APPROVED r1 2026-11-27T19:30Z ses_de1ca23b5ffewtiLy6OfiGtlhr; REOPENED by owner post-merge: P1 diagnosed UI-shape (no fix), P2 real pre-existing marker bug -> C05 fix cycle running (DIAGNOSE-MERGE.md, agent-plan delta launched).",
+    "final-review": "APPROVED r1 2026-11-27T19:30Z ses_de1ca23b5ffewtiLy6OfiGtlhr; REOPENED post-merge: owner reported P1 (2-step jobs = diagnosed UI shape, runbook note only) + P2 (advance-marker bad substitution = real, PRE-EXISTING cf-55 C14/C15 lineage, merge exonerated). Owner rulings (answered in-message): C05 APPROVED (keep-skip + F3 belt, event_name record-and-watch); NO follow-up cards (egress findings ride the final summary). C05 test wave -> dev -> review -> delta re-review.",
     "deployment": "skipped (unchecked)",
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
