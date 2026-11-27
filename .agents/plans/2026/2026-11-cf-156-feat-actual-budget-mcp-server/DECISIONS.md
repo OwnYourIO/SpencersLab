@@ -292,3 +292,360 @@ owner-owned.
 - **Correction to my own contract understanding, and a permission fact worth knowing:** `chunks/C03.md`'s Notes bullet contradicted itself — "dev commits C03 on the ticket branch" beside "the coordinator remains the sole committer". The C03 dev followed the contract and the coordinator committed. When I tried to fix the chunk line directly, **`edit` was denied on `chunks/*`**: chunk files belong to the planner, so the authoritative correction lives here and `agent-plan` applies the one-line text fix. My writable set in the folder is `STATE.json`, `DECISIONS.md`, `FRICTION.md` — which is exactly what `pipeline-role-coord` says and what I briefly forgot.
 - **Nit recorded, not fixed:** the suite's s5 PVC pass message narrates `deletionPolicy Delete` boilerplate although a PVC has no such field and the checked extras are kind/namespace/RWO/5Gi. The checks are honest; only the label overstates. Left alone rather than churning a passing suite.
 - **Consequence of the owner's UUIDs, now unavoidable:** C02 was delivered inert because the credentials could not exist. They exist, so on the next ArgoCD sync the ExternalSecrets resolve and the MCP server can actually start and connect to wuulf. The only thing keeping it read-only is the absence of `--enable-write`.
+
+## 2026-11-27 — C04 replan: the owner's four post-merge rulings (BINDING) + the SSO design decisions
+
+### The owner's four instructions (2026-11-26/27, verbatim record, binding — folded as C04, not re-litigated)
+
+1. **Credential placement (the rework trigger).** The two credential UUIDs
+   (`actualbudget-mcp-key: 29e97ab5-…`, `actualbudget-mcp-bearer: 075f18ca-…`) must
+   live in the `wuulf-budget: bitwardenIds:` per-app block of
+   `custom-values/home/prod-values.yaml`; the **dead top-level copies are deleted**.
+   No base-chart change, no `customValuesUrl` annotation wiring, no convention
+   deviation (no service-values UUID placement). Root cause of the live failure: the
+   per-app `wuulf-budget` Application never reads the top-level `bitwardenIds` map
+   (the corrected mechanism check — EXPLORE 2026-11-27 — is the authoritative read:
+   the generator element carries only the merged per-app block + `shared-storage` +
+   `subDomain`; the per-app custom block IS delivered via the appset
+   `valuesObject`), so the live MCP ExternalSecrets carry the literal sentinel
+   `remoteRef.key: OVERRIDE_VIA_CUSTOM_VALUES` (`SecretSyncedError`) and the MCP pod
+   sits `Pending` / `CreateContainerConfigError` (zero restarts — the container never
+   started).
+2. **The hivetools entry key rename `actual-budget` → `wuulf-budget`** (the owner's
+   choice). Derived object set (grounded in the `generic-mcpserver` /
+   `generic-mcp-ingress` templates, not a pattern): `MCPServer mcp-wuulf-budget`,
+   proxy Service `mcp-mcp-wuulf-budget-proxy:8080`, headless
+   `mcp-mcp-wuulf-budget-headless`, pod `mcp-wuulf-budget-0`, label
+   `toolhive-name=mcp-wuulf-budget`, OIDC audience `wuulf-budget` (inert — ToolHive
+   OIDC is disabled chart-wide), public path `/wuulf-budget` on
+   `mcp.home-lab.spencerslab.com`. The entry's `secrets[].name` / `claimName` are
+   already release-prefixed (`home-wuulf-budget-mcp-*`) — key-independent, unchanged;
+   the pod-local volume name `actual-budget-mcp-data` stays (C03 ruling — not a
+   cluster object; the stale-name sweep tolerates it). **Client-visible URL change —
+   owner-accepted:** `https://mcp.home-lab.spencerslab.com/actual-budget/…` →
+   `https://mcp.home-lab.spencerslab.com/wuulf-budget/…`; existing MCP client configs
+   must be re-pointed. Multi-instance story: the later `bri` MCP ticket adds its own
+   entry key + its own UUID block — no name collision (distinct keys,
+   release-prefixed object names). The shared-UUID-pair hazard (pre-C04 OQ4 wording)
+   is dissolved by the per-app placement: a second instance enabling the gate without
+   its own UUIDs renders the chart sentinel (a visible `SecretSyncedError`) instead of
+   silently resolving wuulf's credentials.
+3. **The wuulf-only per-instance SSO secret.** A per-instance SSO ExternalSecret
+   carrying `ACTUAL_OPENID_SERVER_HOSTNAME = https://wuulf-budget.<domain>` for
+   **wuulf only** — the OIDC fix. The `Invalid redirect URL` 400 comes from
+   **Actual's own `isValidRedirectUrl` gate** (UI `returnUrl` host vs stored
+   `server_hostname` host, re-saved on every start by the forced bootstrap on the
+   pinned 26.10.0 source) — the stored value is the regressed `https://login.
+   <domain>` constant (`9e347b84c`, 2026-08-05); Keycloak is never contacted, and
+   the owner's Keycloak redirect URIs + web origins for `budget.` / `bri-budget.` /
+   `wuulf-budget.` **DID land and are correct and complete** (live read-only SQL,
+   2026-11-27 — Prerequisite 1 SATISFIED). `home-actualbudget` (the umbrella) and
+   `bri-budget` stay **untouched** (consistent with the earlier wuulf-only ruling on
+   the `enable-openid` defect — the pre-existing instances' OIDC login stays broken
+   and is named in the final summary). **No new Bitwarden item is minted or needed**:
+   the per-instance secret re-pulls the existing `actualbudget-sso-secret` item
+   (LOGIN username/password + URI; UUID `3f3ebb88-…` already delivered per-app in the
+   `wuulf-budget:` custom block) — only the hostname constant is per-instance. A
+   genuinely per-instance value requiring a **new** Bitwarden item (e.g. a per-instance
+   Keycloak client) is an **owner prerequisite for a future ticket — stated, never
+   invented**.
+4. **The validation-insufficiency lesson.** C04 adds an AC that the UUIDs land on
+   the path the **per-app** Application actually reads (the merged per-app block —
+   service block ← custom block, `appset-charts.yaml:36` merge → templatePatch →
+   `helm.valuesObject` → chart values — with **no manual UUID injection of any
+   kind**), and records that a render which injects values manually (`-f` extracted
+   map — the C03 recipe) is **NOT evidence of ArgoCD delivery; the post-sync live
+   check is**. The 1:1 sentinel check is re-pointed at the real pairing — **chart
+   sentinel ↔ the consuming per-app custom block key** — with unpaired top-level
+   custom keys **flagged as dead** (dead config is what misled the C03 round: the
+   48/0 green suite passed on a broken deploy). The suite re-pin is authored by a
+   **FRESH Test Writing session before C04 dev**; the stale-name sweep, the
+   `--enable-write`-absence, and the gate legs are kept.
+
+### The F1/F2 retraction (grounded in the corrected mechanism check — not re-litigated)
+
+- **F1 (UUIDs into the service `wuulf-budget:` block) — retracted.** It *would* have
+  worked via the same `valuesObject`, but it is convention-violating (real UUIDs
+  belong in `custom-values/`). The correction makes it unnecessary.
+- **F2 (a `customValuesUrl` annotation wiring — base-chart bump) — withdrawn.** The
+  mechanism **already delivers** the per-app custom block (live element evidence: the
+  `home-charts-appset` element for `wuulf-budget` carries
+  `bitwardenIds.actualbudget-sso-secret: 3f3ebb88-…`); nothing is missing. **The
+  per-app custom block is the only sanctioned placement.**
+
+### The SSO design decisions (recorded with the grounding that settled them)
+
+- **Gate key: `sso.perInstanceSecret`** (chart default `false`; the wuulf per-app block
+  sets `true`). Nil-safe `index` gate in the same vocabulary as the `mcp.enabled`
+  gate (`{{- if index .Values "sso" "perInstanceSecret" }}`). The chart carries no
+  `sso` key today — no name collision. The chart gains the sentinel
+  `actualbudget-sso-secret: OVERRIDE_VIA_CUSTOM_VALUES` (the fail-loud guard for a
+  release that opens the SSO gate without supplying the UUID; resolved per-app by the
+  `wuulf-budget:` block's existing `3f3ebb88-…` — the `bri-budget:` block also
+  carries it, asserted as regression).
+- **New chart template** `charts/actualbudget/templates/secret-actualbudget-sso-
+  instance.yaml`: `{{ .Release.Name }}-sso-secret` (release-prefixed — renders
+  `home-wuulf-budget-sso-secret` for the wuulf release; collision-safe, the C03
+  pattern), `creationPolicy: Owner` + `deletionPolicy: Delete` (repo convention for
+  credential ES) + `refreshInterval: 1h` + `template.engineVersion: v2`, the three
+  pulls at byte-parity with `services/home/prod/templates/secret-actualbudget-sso.yaml`
+  (`bitwarden-login` username → `client_id` → `ACTUAL_OPENID_CLIENT_ID`;
+  `bitwarden-login` password → `client_secret` → `ACTUAL_OPENID_CLIENT_SECRET`;
+  `bitwarden-uri` → `discovery_url` → `ACTUAL_OPENID_DISCOVERY_URL`) with
+  `remoteRef.key` = `index .Values "bitwardenIds" "actualbudget-sso-secret"`, the
+  verbatim boilerplate + `conversionStrategy: Default` / `decodingStrategy: None` /
+  `metadataPolicy: None` block.
+- **The per-instance hostname — the minimal per-instance expression, no new value
+  invented:** `ACTUAL_OPENID_SERVER_HOSTNAME: "https://{{ (index .Values
+  "app-template" "global" "nameOverride") | default .Chart.Name }}.{{ .Values.domain
+  }}"` — derived from the instance's own `nameOverride` (the per-app block sets
+  `wuulf-budget`; the chart default is the chart name — the in-chart precedent
+  expression, the same shape `pvc-data-default.yaml` uses) with `domain` reaching the
+  per-app chart via `helm.parameters` (`appset-charts.yaml:73-76`, verified 2026-11-27)
+  → renders `https://wuulf-budget.<domain>`. Constants `ACTUAL_OPENID_ENFORCE:
+  "true"` + `ACTUAL_USER_CREATION_MODE: "login"` mirror the shared template.
+- **The wuulf envFrom override:** the chart hardcodes `envFrom: - secretRef: name:
+  "actualbudget-sso-secret"` (a list — a per-app value REPLACES it on deep-merge);
+  the wuulf per-app block sets
+  `app-template.controllers.actual.containers.main.envFrom: - secretRef: name:
+  home-wuulf-budget-sso-secret` (the deterministic release name `home-wuulf-budget`
+  = `serviceName-appName` is the exact name the new template renders). The `bri` /
+  `home-actualbudget` blocks carry no override — the chart default stands (the shared
+  secret is unchanged for the two existing instances).
+- **The `hostname` regression's provenance (recorded so nobody "fixes" it the other
+  way):** `9e347b84c` (2026-08-05, "ACTUAL_OPENID_SERVER_HOSTNAME needs to point to
+  login not budget") changed the shared template's constant from the app host to the
+  `login.` host — which fails Actual's own `isValidRedirectUrl` gate for every app
+  host. The fix is per-instance (wuulf) only; the shared template and the two
+  pre-existing instances stay exactly as they are.
+
+### Verified at C04 replan time (2026-11-27, grounding the decisions above)
+
+- **The corrected per-app value flow** (the authoritative read — EXPLORE "Mechanism
+  correction check (2026-11-27)"): `home` base Application (base-chart source;
+  `valueFiles`: service values file → custom-values URL, custom wins) → base chart
+  renders `home-charts-appset` (per-app block = service block ← custom block, merged
+  at `appset-charts.yaml:36` — `merge $extraValues (index $.Values $appName)`) →
+  templatePatch → `helm.valuesObject` (lines 115-122) → final chart values = chart
+  defaults ← `valueFiles: [values.yaml]` (a no-op: no repo-root `values.yaml`; the
+  chart's own file re-applied, resolved against `charts/actualbudget`) ←
+  `valuesObject`. The **top-level** `bitwardenIds` map is NOT part of the per-app
+  pipeline (the live element carries only the app block + `shared-storage` +
+  `subDomain`); the per-app custom block IS delivered (the same element carries
+  `bitwardenIds.actualbudget-sso-secret: 3f3ebb88-…` — the distinguishing evidence;
+  the umbrella's SSO ES cannot distinguish the path because the UUID value is
+  identical at both levels). `domain` / `clusterName` additionally reach the per-app
+  chart via `helm.parameters` (`appset-charts.yaml:73-76`).
+- **The live failure state (2026-11-27, the rework trigger):** MCP pod
+  `mcp-actual-budget-0` `Pending` / `CreateContainerConfigError: secret
+  "home-wuulf-budget-mcp-bearer" not found` (zero restarts — the kubelet wait
+  message is authoritative; the operator's `CrashLoopBackOff` condition mislabels it),
+  both MCP ExternalSecrets `Ready: False` / `SecretSyncedError` with `remoteRef.key`
+  literally `"OVERRIDE_VIA_CUSTOM_VALUES"` (the derived Secrets absent; the MCP SA is
+  `forbidden` on `get secrets`), PVC `home-wuulf-budget-mcp-data` `Bound` 5Gi; the
+  wuulf app pod `Running 1/1` (its envFrom target `actualbudget-sso-secret` exists —
+  the shared ES is `Ready: True / SecretSynced` with the real UUID).
+- **The hivetools name derivation, grounded in the actual templates (not a pattern):**
+  `generic-mcpserver.yaml` — `metadata.name: mcp-{{ $name }}` +
+  `oidcConfigRef.audience: {{ $config.oidc.audience | default $name }}`;
+  `generic-mcp-ingress.yaml` — ONE shared `Ingress mcp-multi-server-ingress` on host
+  `mcp.{{ subDomain|clusterName }}.{{ domain }}` (home:
+  `mcp.home-lab.spencerslab.com`, `cluster-wildcard-cert`), one `path: /{{ $name }}`
+  (Prefix) per enabled server → `mcp-mcp-{{ $name }}-proxy:8080` (the operator
+  prefixes service names with `mcp-`); the operator also derives the
+  StatefulSet/pod `mcp-<name>` / `mcp-<name>-0` + label
+  `toolhive-name=mcp-<name>` + the `-headless` Service (mcp-servers.md + the live
+  object naming). For the key `wuulf-budget`: `MCPServer mcp-wuulf-budget`, path
+  `/wuulf-budget`, proxy Service `mcp-mcp-wuulf-budget-proxy`, headless
+  `mcp-mcp-wuulf-budget-headless`, pod `mcp-wuulf-budget-0`.
+- **`charts/actualbudget/values.yaml` (origin/main):** `mcp: {enabled: false}` chart
+  default + the `bitwardenIds` map with exactly the two MCP sentinels (no SSO key
+  today); `envFrom: - secretRef: name: "actualbudget-sso-secret"` hardcoded under
+  `app-template.controllers.actual.containers.main` (a list — overridable: a per-app
+  value replaces it on deep-merge); the chart defines no SSO template (the four
+  templates are the two MCP ExternalSecrets + the MCP data PVC + the ungated
+  `pvc-data-default.yaml`); no `sso` / `perInstanceSecret` key anywhere (no name
+  collision for the C04 gate); the `nameOverride` lives under `app-template.global`
+  (the in-chart precedent expression for per-instance naming).
+- **The shared SSO template** (`services/home/prod/templates/secret-actualbudget-sso.yaml`,
+  rendered by the service chart via the `home` base Application) — where the hostname
+  value is set today: the rendered constant `ACTUAL_OPENID_SERVER_HOSTNAME:
+  "https://login.{{ .Values.domain }}"` (regressed by `9e347b84c`), `ACTUAL_OPENID_
+  ENFORCE: "true"`, `ACTUAL_USER_CREATION_MODE: "login"`, the three pulls with
+  `remoteRef.key` = `index .Values "bitwardenIds" "actualbudget-sso-secret"` resolved
+  through the service chart's TOP-LEVEL values (the top-level custom mirror); the
+  per-app custom block carries the same UUID (live element evidence) — what a
+  chart-level template consumes.
+- **The OIDC failure trace (EXPLORE Q3, grounded in the pinned v26.10.0 source +
+  live Keycloak):** the `Invalid redirect URL` 400 is produced by Actual's own
+  `isValidRedirectUrl` gate (`app-account.js` → `accounts/openid.ts`: true only when
+  the UI `returnUrl` host equals the stored `server_hostname` host) — the UI at
+  `https://wuulf-budget.spencerslab.com` presents that host, the stored value is
+  `https://login.spencerslab.com` → mismatch → 400, Keycloak never contacted; the
+  Keycloak-side redirect (`https://login.spencerslab.com/account/login`) is
+  unregistered and routes to Keycloak itself. Live Keycloak (read-only SQL): client
+  `actualbudget` (realm `SpencersLab`) carries redirect URIs + web origins for
+  `budget.` / `bri-budget.` / **`wuulf-budget.`** (the `wuulf-budget` entry is NEW —
+  the 2026-11-23 baseline had only the first two). The same gate failure applies to
+  the pre-existing `budget.`/`bri-budget.` instances (shared secret, same `login.`
+  hostname) — out of scope by the wuulf-only ruling.
+- **`custom-values/home/prod-values.yaml` layout (origin/main):** the DEAD top-level
+  MCP UUID copies (~lines 30-31); the `bri-budget:` / `wuulf-budget:` /
+  `actualbudget:` per-app blocks carry only `actualbudget-sso-secret: 3f3ebb88-…`;
+  the top-level `actualbudget-sso-secret` mirror + the 8 pre-existing top-level
+  mirrors are ALIVE (the umbrella templates consume top-level).
+
+## 2026-11-27 — model routing moved to the cloud dense lane (owner act, resource exhaustion)
+
+- **What happened:** the owner stopped my in-flight `agent-plan` correction (running on `gpu-ai/qwen3.8-27b-radiance-tp2`) and restarted it on the hosted dense model: *"I stopped the subagent and restarted it with a cloud 27b because I ran out of resources locally."* The local TP2 lane is out of capacity, so the 2026-11-23 ruling that put every tier on it is superseded by resources, not preference.
+- **Routing for the rest of the run:** `openrouter/qwen/qwen3.8-27b` for both planning and code tiers. This still honours the card's `Model(s)` answer — `Qwen Dense` — only the local-vs-hosted serving choice changed.
+- **The correction landed on the cloud model.** `chunks/C04.md` and the plan now carry the owner's actual design: a **per-release** SSO ExternalSecret (`{{ .Release.Name }}-sso-secret`, gate default off, wuulf on) that **re-pulls the existing shared `actualbudget-sso-secret` item — no new Bitwarden item** — with the **generated** `ACTUAL_OPENID_SERVER_HOSTNAME` (`https://<nameOverride>.<domain>`) inside the secret data. The shared service-chart template is **not** deleted, so the two live instances stay byte-unchanged by construction (bri render md5 parity and umbrella Deployment sha256 parity are ACs).
+- **My misread, on the record:** my first amendment brief told the planner to move the hostname *out* of the secret into container env. The owner said *"have the release name be apart of the secret so that it's generated different for different apps"* — the **object name** is per-release and the hostname stays inside the secret. Corrected before any implementation, so nothing was built against my reading.
+- **Why the shared template survives:** deleting it would stop whichever Application produces the secret both live instances consume, and their pods' `envFrom` would lose it — an outage caused by a naming change on instances this ticket must not touch.
+- **`plan_status` is `draft`:** C04 needs the owner's approval at the pause, then a **fresh** Test Writing session re-pins s5/s6 (1:1 moves to chart-sentinel ↔ consuming per-app block, dead top-level keys flagged, the C03 `-f` injection recipe retired as an AC), then C04 dev, chunk review, final-review re-run. F4 stays evidence-gated to the MCP container's first post-sync logs.
+
+### Posture (2026-11-27 replan)
+
+- **`plan_status` → `draft`** (the 2026-11-26 replan precedent: the owner rulings
+  are recorded binding; approval happens at the pause). C04 = wave 4,
+  `depends_on: [C01, C02, C03]` — all landed in upstream history (`cad58eb6e`,
+  `f3c6976c3`; the branch rebased onto `origin/main`, worktree clean at the tip).
+- **Sequencing:** no dev commits (the coordinator is the sole committer —
+  uncommitted → the coordinator commits C04 on the ticket branch after review
+  approval); never push; `main` never advanced or touched; ArgoCD applies
+  everything (no `kubectl apply`); no cluster mutation; `readonly-*` MCP tiers only;
+  no Bitwarden/Keycloak mutation by any agent (the Keycloak side has already landed).
+  The post-merge verification is a **named follow-up** (sync → ExternalSecret
+  `Ready: True / SecretSynced` → read the MCP container's **first logs** to settle
+  F4 by evidence — the 26.12.x pin move merges only if the log line proves a
+  key-route auth failure; if it authenticates, F4 is not needed — never
+  pre-empted on speculation).
+- **Expected first post-merge sync (not a defect):** the three per-app
+  ExternalSecrets flip to `Ready: True / SecretSynced`; `mcp-wuulf-budget-0` starts
+  (the old-named object prune is a low-risk swap — the old pod never ran); the wuulf
+  app pod restarts consuming `home-wuulf-budget-sso-secret` (Running 1/1); the SSO
+  login flow completes end-to-end on the already-registered Keycloak side. The
+  `budget` / `bri-budget` instances' OIDC login stays broken (named in the final
+  summary).
+
+## 2026-11-27 — C04 CORRECTION: the owner ruling re-read (the SSO design retracted,
+the per-release-secret shape adopted)
+
+### The owner's words (2026-11-27, verbatim, answering the C04 approval question)
+
+> *"OK, so I want to share the sso secret, but have the release name be apart of the
+> secret so that it's generated different for different apps."*
+
+### The misread (recorded)
+
+The first 2026-11-27 amendment brief **misread** this ruling as "keep the shared
+secret object, deliver the hostname as a generated container ENV value on the chart's
+main container" (hostname out of the secret's data map). That env-based design is
+**RETIRED in full**. The precise read is:
+
+1. **Share the credential source** — one Bitwarden item (`actualbudget-sso-secret`,
+   `3f3ebb88-…`) feeds every instance. No new Bitwarden item, no duplicated
+   credentials.
+2. **The rendered Secret/ExternalSecret object NAME carries the release name** —
+   `{{ .Release.Name }}-sso-secret` (the C03 release-prefixed pattern) — so each
+   release gets its OWN secret object whose data can differ.
+3. **`ACTUAL_OPENID_SERVER_HOSTNAME` stays INSIDE that secret's data map**, generated
+   per release from `nameOverride` + `domain` (wuulf's copy says
+   `https://wuulf-budget.<domain>` instead of inheriting `https://login.<domain>` from
+   `9e347b84c`). It is NOT a container env var, NOT a hardcoded literal.
+4. The shared UUID stays reachable for all of it via the proven per-app block
+   injection (`.Values.bitwardenIds.actualbudget-sso-secret` per-app merge — not
+   re-opened; it does work, the credential-placement investigation proved it).
+
+### What changed (the section above is superseded in its SSO design, kept verbatim as
+the round-1 record)
+
+- **Retracted:** the `sso.perInstanceSecret` gate key and the
+  `secret-actualbudget-sso-instance.yaml` template name, and the "hostname delivered
+  as container env" variant (never even written into the files — the correction
+  landed before any dev).
+- **Adopted (replaces the above for C04):** the gate key is `sso.perReleaseSecret`
+  (chart default `false`; the wuulf per-app block `true`) and the new chart template
+  is `charts/actualbudget/templates/secret-actualbudget-sso-release.yaml`, rendering
+  `{{ .Release.Name }}-sso-secret` (→ `home-wuulf-budget-sso-secret` for wuulf) with
+  the three pulls at `remoteRef.key` = the **shared** item UUID (per-app
+  `valuesObject` delivery) + `ACTUAL_OPENID_SERVER_HOSTNAME` =
+  `https://{{ (index .Values "app-template" "global" "nameOverride") | default
+  .Chart.Name }}.{{ .Values.domain }}` + the `ENFORCE`/`CREATION_MODE` constants,
+  `creationPolicy: Owner` + `deletionPolicy: Delete` (repo convention).
+- **Added (the load-bearing live-workload constraint):** the **shared
+  service-chart SSO template is NOT deleted or modified** — C04 ADDs the per-release
+  chart template without touching the shared one. The wuulf per-app block gets the
+  `envFrom` override (the list-replacement trap, now the delivery path) pointing the
+  wuulf app at its own release-prefixed secret.
+
+### The live-workload analysis (evidence, not optimism — quoted from `origin/main`)
+
+The shared `ExternalSecret` template lives in `services/home/prod/templates/
+secret-actualbudget-sso.yaml` and is rendered by the **base `home` Application**
+(service chart) as the single shared object:
+
+- Template: L4 `name: "actualbudget-sso-secret"` (metadata) + L8-9 `name:
+  "actualbudget-sso-secret"` (target) + `creationPolicy: Owner`; L16
+  `ACTUAL_OPENID_SERVER_HOSTNAME: "https://login.{{ .Values.domain }}"` — the
+  `login.` regression (`9e347b84c`, 2026-08-05, re-saved on every start by the forced
+  bootstrap).
+- **Consumer 1 — `home-actualbudget` (the umbrella):** `services/home/prod/
+  values.yaml` L892 top-level `actualbudget:` block — **NOT a chart consumer**
+  (`services/home/prod/Chart.yaml` carries no `actualbudget` dependency, verified
+  2026-11-26); L908-910 `envFrom: - secretRef: name: "actualbudget-sso-secret"`;
+  L928 the broken `01-enable-openid:` initContainer. After C04: the chart's new
+  per-release template renders NOTHING into the `home` Application manifest; the
+  shared object its `envFrom` references is still produced by the service chart →
+  **no prune, env wiring intact, OIDC env unchanged (still the `login.` value — the
+  wuulf-only ruling).**
+- **Consumer 2 — `home-bri-budget`:** `bri-budget:` block L961-964 carries ONLY
+  `app-template.global.nameOverride: bri-budget` → no `envFrom` override → the chart
+  default `charts/actualbudget/values.yaml` L33-36 `envFrom: - secretRef: name:
+  "actualbudget-sso-secret"` stands. With the `sso.perReleaseSecret` chart default
+  `false`, the per-release template renders EMPTY for bri → **zero new objects, the
+  bri chart render byte-identical (md5 parity), the `envFrom` target still produced
+  by the `home` Application → no prune, OIDC env unchanged.**
+- **The deletion consequence (why ADD-without-DELETE is the adopted shape):**
+  deleting the shared template would drop `actualbudget-sso-secret` from the `home`
+  Application manifest → ArgoCD prunes the shared `Secret` on the next sync → both
+  consumers' `envFrom` references dangle → the kubelet blocks both pods with
+  `CreateContainerConfigError: secret "actualbudget-sso-secret" not found` — the
+  **exact hard-fail mode observed live on the MCP secret** (zero restarts, 2026-11-27
+  probe). The ESO template-data-key-drop semantics (removed vs stale, version-
+  dependent) are recorded as a risk with the dev-time verification check (deployed
+  ESO version + its release-notes behavior), but C04 **never triggers that
+  mechanism** — the shared template's data map is byte-unchanged, so no shared-
+  Secret key is ever dropped.
+- **A single template cannot serve both (checked, rejected with reasons):** the
+  per-release name (`{{ .Release.Name }}-sso-secret`) exists only in the per-app
+  chart flow — the appset element carries the per-app `helm.releaseName`
+  (`appset-charts.yaml`); the service chart is rendered ONCE by the `home` base
+  Application with NO per-release context and a single fixed object name. Two
+  templates therefore coexist, both pulling the SAME Bitwarden item: the shared one
+  (service chart, TOP-LEVEL UUID resolution) + the per-release one (chart, per-app
+  `valuesObject` UUID resolution).
+
+### Consequences recorded
+
+- **Risks (plan):** the shared-secret mutation mechanism (recorded, never
+  materialized by C04) + the wuulf app pod's transient `envFrom` flip at first sync
+  (the release-named Secret is a pure creation; if the app syncs a beat before the
+  ES syncs, a brief `CreateContainerConfigError` self-heals on the next loop —
+  visible, not silent; the shared object exists throughout, no cross-instance
+  outage).
+- **Named future follow-up (owner's choice, NOT this ticket):** migrating the two
+  running instances onto per-release secrets once wuulf works — it deletes the
+  shared template and re-points the consumers' `envFrom` names in the SAME change
+  (or the pods hard-fail — the documented prune consequence); the umbrella is not a
+  chart consumer, so that migration is an architectural change belonging to a
+  future ticket.
+- **Everything else in C04 stands unchanged:** the credential-placement fix (both
+  mcp UUIDs into the `wuulf-budget.bitwardenIds` per-app block, dead top-level
+  copies deleted), the `hivetools.mcp` key rename `actual-budget` → `wuulf-budget`
+  with all derived names grounded in the templates, the live-path render AC
+  replacing the retired `-f` injection recipe, the bri/umbrella byte-parity and
+  collision proofs (now including the shared-object-PRESENT + shared-template-
+  diff-empty legs + the generated-not-literal leg), the s5/s6 re-pin spec for a
+  fresh Test Writing session, and F4 gated on the MCP container's first
+  post-sync logs.
