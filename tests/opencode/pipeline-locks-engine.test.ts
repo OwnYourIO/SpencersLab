@@ -1284,13 +1284,13 @@ describe("X2 the compaction hook — FULL leg for the coord variants and the dis
     const request: any = { text: "", system: "" };
     await handle(env, { sessionID: "ses_m1", agent: "agent-card-reconcile", request });
     assert.match(puts[0].text ?? "", /no pipeline protocol runs in this session/, "the demoted reconciler takes the GENERIC note — the FULL leg requires the WAKE_AGENTS spread membership, which the mutant removed");
-    assert.doesNotMatch(puts[0].text ?? "", /run the pipeline handoff protocol/, "no full-leg protocol text in the demoted note");
+    assert.doesNotMatch(puts[0].text ?? "", /re-ground IN THIS session/i, "no full-leg re-grounding text in the demoted note (cf-126 C07 retired the phrase this negative once keyed — re-pointed, never dropped, so the negative discriminates again)");
     // Surgical: an explicit member (agent-coord, never spread) keeps the FULL
     // leg — the mutant removed exactly one member, nothing else.
     const surgical = compEnv();
     const request2: any = { text: "", system: "" };
     await handle(surgical.env, { sessionID: "ses_m2", agent: "agent-coord", request: request2 });
-    assert.match(surgical.puts[0].text ?? "", /run the pipeline handoff protocol/, "the explicit FULL member still takes the full protocol — the mutation is surgical");
+    assert.match(surgical.puts[0].text ?? "", /re-ground IN THIS session/i, "the explicit FULL member still takes the full in-place re-grounding note — the mutation is surgical");
     assert.match(surgical.puts[0].text ?? "", /STATE\.json/, "and the plan-folder state leg stands with it");
   });
 });

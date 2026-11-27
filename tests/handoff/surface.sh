@@ -203,12 +203,17 @@ if want h5; then
       || fail "H5[C03 AC4/D15 + C07 re-pin]: $f's Context-handoff section does not state the dispatcher's reset shape — C07: the dispatcher re-grounds IN PLACE (loop body + marker + board reads re-consumed at the boundary; the proxy behavior and the card-spawn job stand) — the reset-per-marker spawn-end is retired (designed red until C07 dev rewords line (e); 're-grounds' is the line-(e) verb — the intro's 're-grounding' and the (f) scope note's generic-leg 'successor-bootstrap' are different phrases)"
     hits=$(python3 "$TMP/sectneg.py" "$f" 'Context handoff' 'running facts' 'then ending' 'spawn the successor')
     [ -z "$hits" ] || fail "H5[cf-126 C07 AC3]: $f's Context-handoff section still carries the retired close-protocol tokens ($hits) — the spawn-end shape left with the doctrine swap (designed red pre-landing; the (f) scope note's generic-leg 'successor-bootstrap' wording is a different phrase and stays)"
-    python3 "$TMP/sectwin.py" --ci "$f" 1400 'Dispatcher (shared session)' 're-ground' 'marker' \
-      || fail "H5[C03 AC4/D15 + C07 re-pin]: $f's Dispatcher section does not carry the reworded reset cite — the in-session contract sentence (still cite-only for mechanics — the plugin owns them) (designed red until C07 dev rewords the cite)"
-    hits=$(python3 "$TMP/sectneg.py" "$f" 'Dispatcher (shared session)' 'successor dispatcher')
-    [ -z "$hits" ] || fail "H5[cf-126 C07 AC3]: $f's Dispatcher section still carries the retired successor-dispatcher bootstrap ($hits) — the reworded cite says the dispatcher re-grounds in place (designed red pre-landing)"
+    # NEEDLE NOTE (2026-11-27, this lane): the spec's literal pair 're-ground'/'marker'
+    # cannot pass here under sectwin's first-occurrence semantics (first 're-ground' is
+    # the spawn contract's 're-grounding' at 2877, first 'marker' the delegated-marker
+    # Exits bullet at 6767 — span 3890 > 1400). These two needles are unique in the
+    # section and land in the one reworded reset sentence — the claim, tightened.
+    python3 "$TMP/sectwin.py" --ci "$f" 1400 'Reconcile loop' 're-grounds in place' 'marker lookup' \
+      || fail "H5[C03 AC4/D15 + C07 re-pin]: $f's Reconcile section (renamed from Dispatcher (shared session) at cf-140 C07) does not carry the reworded reset cite — the in-session contract sentence (still cite-only for mechanics — the plugin owns them)"
+    hits=$(python3 "$TMP/sectneg.py" "$f" 'Reconcile loop' 'successor dispatcher')
+    [ -z "$hits" ] || fail "H5[cf-126 C07 AC3]: $f's Reconcile section still carries the retired successor-dispatcher bootstrap ($hits) — the reworded cite says the dispatcher re-grounds in place"
   done
-  ok "H5[C03 AC4/D15 + C07 re-pin]: the dispatcher's in-place re-grounding reset (line (e)) + the reworded Dispatcher-section cite (retired spawn-end tokens absent; source + mirror)"
+  ok "H5[C03 AC4/D15 + C07 re-pin]: the dispatcher's in-place re-grounding reset (line (e)) + the reworded Reconcile-section cite (anchor renamed from Dispatcher (shared session) at cf-140 C07; retired spawn-end tokens absent; source + mirror)"
 fi
 
 # --- H6: the repo-wide scope note, cite-only (line f, the OQ3 ruling) ------------
