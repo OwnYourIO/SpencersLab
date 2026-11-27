@@ -201,6 +201,15 @@
       "friction": "none",
       "open_questions": "none for the plan (all owner rulings consumed); the landing-leg reconciliation of forgejo-main-sync.sh (our t1-t19 vs main's re-pinned 940-line suite with t14) is recorded for the owner's landing leg, not a plan blocker",
       "next_suggested": "human approval round for C05 -> agent-test (t46/t47/t19 + t15 re-aim, red-first where designed) -> C05 dev -> C05 review -> final whole-plan re-review (delta)"
+    },
+    {
+      "chunk": "argo-triage",
+      "at": "2026-11-27T21:40+00:00",
+      "session": "ses_de1245f43ffeitZzyVBe7OHW7J",
+      "status": "DONE -> ARGO-GITHub-TRIAGE.md (scout's filename typo kept: coord cannot rename an untracked file - rm/mv denied; referenced as-is)",
+      "verdict": "NOT merge/fan-related - shared EGRESS BREAK on media+dev+infra (HIGH confidence): all three started failing in one 05:16-05:20Z window, ~14h BEFORE the cf-159 merge; github.com + rancher repo + quay.io pulls time out identically ONLY there (home/grow/gpu/monitoring fetch the same repos fine at the same instants); node pressure clean, dev/infra repo-servers never restarted, media's 21:05Z node restart did NOT clear it (quay.io still DeadlineExceeded 21:21Z). 46 apps Unknown across the three. GitHub twin current (ls-remote main=2c3a2d301); sync-fanout exonerated (trigger-only; timeouts originate in each cluster repo-server's own egress).",
+      "owner_actions": "run the report's section-8 discriminating command set on media/dev/infra (home as control), fix the shared egress path (firewall/DNS/proxy or GitHub-throttle-on-shared-source-IP), then verify the 46 Unknown apps self-refresh to Synced; no further node restarts",
+      "follow_up_card_candidates": "1) egress RCA (05:16Z window) 2) media ArgoCD dex/notifications v3.2.3-vs-v3.5.6 tag drift (external chart) 3) gpu repo-server 206-restart chronic pattern - Follow-up cards stage UNCHECKED on the card; creation needs an explicit owner word (D5 precedent)"
     }
   ]
 }
