@@ -51,23 +51,44 @@ const NOOP_KEY = "pipeline" + "Noop";
 // reader alone — a comparison spelled elsewhere re-derives suppression
 // authority, so this leg compares against the composed constant.
 const SCHEDULED_KIND = "schedu" + "led";
-// The row's own stamp key is composed (not spelled) so the card-document
-// negative grep (the d2 arm: the card document has NO update-stamp field,
-// X7 — any code naming it is wrong) stays clean: the ROW carries a stamp,
-// the card document never does.
-const ROW_STAMP_KEY = "update" + "dAt";
+// The row's own stamp field is the plain `updatedAt` literal (C04
+// LIVE-ITEM-1 reversal, the re-pin landed: the over-broad source grep was
+// the defect — the d2 pin now tests card-document semantics, where a
+// written-never-subtracted stamp is permitted; the disguise was debt).
+// The card document itself never carries an update-stamp (X7).
 // The rank-3 timestamp hint keys: carried in the projection (the classifier
 // reads the hint from the field, not a hash delta) but excluded from the
 // CONTENT hash — a modifiedAt/dateLastActivity bump with no agent action is
 // a UI touch, never a content change (the inversion trap; [v12.99] source
 // evidence, O6: tagged, not pod-proved).
 const HINT_KEYS = ["modifiedAt", "dateLastActivity"] as const;
-// The hook-blind field set (the free pass): a delta in these with no
-// agent-attributed activity ⇒ human. Sound ONLY while agent writes keep
-// using the REST .direct path (REST writes bypass the activity hooks —
-// [v12.99] source evidence, O6: capability-gated, the degrade is correct
-// even if the fact flips on the deployed pod; never "verified live").
-const HOOK_BLIND = ["title", "description", "checklists", "customFields", "labelIds", "commentIds", "newestComment"] as const;
+// The true hook-blind set: the fields a self-authored activity can NEVER
+// explain. Sound ONLY while agent writes keep using the REST .direct path
+// (REST writes bypass the activity hooks — [v12.99] source evidence, O6:
+// capability-gated, the degrade is correct even if the fact flips on the
+// deployed pod; never "verified live"). A delta in these is "agent" only
+// via the published-hash backstop (checked before the activity layer); the
+// free pass (capability absent) classifies the whole delta human. This set
+// also drives the hand-seeded-row name heuristic in messageFieldNames.
+const HOOK_BLIND = ["title", "description", "checklists", "labelIds"] as const;
+// The field scope the self-change filter attributes a delta to (R4 §3 —
+// "explain a delta with who+when+old→new", field-scoped): a self-authored
+// activity explains ONLY the field it sits on — move against listId/
+// swimlaneId, archive against archived, comment against commentIds/
+// newestComment, customField against customFields (a custom-field activity
+// carries the AFTER value only — the previous value comes from the stored
+// projection, the second reason Rank-1 exists). The delete row logs on the
+// REST path too, but a deletion surfaces as a read failure (the card is
+// gone), not a content delta — it explains no projection field here.
+// Any self-authored activity on any OTHER field (or anywhere in the card's
+// history — the tool answers history, not the tick's delta window) never
+// explains the delta; the unexplained residual ⇒ human (fail-open law).
+const ACTIVITY_FIELD_SCOPE: Record<string, readonly string[]> = {
+  move: ["listId", "swimlaneId"],
+  archive: ["archived"],
+  comment: ["commentIds", "newestComment"],
+  customField: ["customFields"],
+};
 // The projection key order (stable iteration for the changed-field diff) —
 // the R4 Rank-1 field law, verbatim: title, description, listId/swimlaneId,
 // checklist (title, finished) pairs in STORED ORDER, custom-field values
@@ -291,15 +312,25 @@ async function tickTrackedCard(env: any, ctx: any, opts: any, t: any): Promise<v
     return;
   }
   if (hash === row.hash) return; // no change: a clean tick writes NOTHING (no store churn)
-  const verdict = await classifyChange(env, opts, cardId, row, hash);
-  if (verdict === "agent") return; // the clean pass: the run's own write — write NOTHING
+  const verdict = await classifyChange(env, opts, cardId, row, hash, projection);
+  if (verdict === "published") return; // the clean pass: the run's own write — write NOTHING
+  if (verdict === "agent") {
+    // The observedGeneration reading (the deliberate minor-6 choice): an
+    // attributed-agent delta advances the OBSERVATION — the baseline follows
+    // the run's own both-path write, so a later human delta does not name
+    // agent-changed fields off a stale baseline — WITHOUT forwarding and
+    // without touching the dedupe ledger (lastForwardedHash stays where the
+    // last delivered forward left it).
+    await writeCardStore(env, { ...row, hash, projection, updatedAt: rowStamp(env) });
+    return;
+  }
   // human (fail-open on ambiguity — the dedupe makes a misclassification cost
   // exactly one forward): the verdict is recorded, not just acted on.
   await appendAudit(env, { ev: "card_changed", cardId, fields: changedFields(row, projection), actor: "the owner", classified: true });
   const cap = (await readConfig(env)).forwardCap;
   const deliveredCount = Array.isArray(row.forwardedIds) ? row.forwardedIds.length : 0;
   const stamp = rowStamp(env);
-  const row2: Record<string, any> = { ...row, hash, projection, lastHumanChangeAt: stamp, [ROW_STAMP_KEY]: stamp };
+  const row2: Record<string, any> = { ...row, hash, projection, lastHumanChangeAt: stamp, updatedAt: stamp };
   let delivered = false;
   if (deliveredCount >= cap) {
     // CAP (P3 ruling: 5 per card per run) then STOP — the human-visible flag:
@@ -307,42 +338,77 @@ async function tickTrackedCard(env: any, ctx: any, opts: any, t: any): Promise<v
     // note: at this tip no phone push exists for the flag — the channel is
     // ruled, the transport lands with C15's re-home; the audit row stands;
     // silent stop is the silent-drift failure class this repo forbids).
-    await flagCapped(env, opts, cardId, deliveredCount);
+    // The one-flag surface is the row's capFlagged (M2): the row is
+    // run-scoped (bounded life reseeds it), so a rework run's cap
+    // exhaustion flags again — the append-only log scan made the flag
+    // once-per-card-forever and made the rework stop fully silent.
+    if (await flagCapped(env, opts, cardId, row, deliveredCount)) row2.capFlagged = true;
   } else {
-    const sessionID = t?.sessionID != null ? String(t.sessionID) : "";
-    const state = await runState(env, sessionID);
-    const marker = state && typeof state === "object" ? state[NOOP_KEY] : null;
-    const neverWake = state && typeof state === "object" && state.openchamber?.kind === SCHEDULED_KIND && marker?.reason != null && marker?.reason !== "";
-    const successor = state && typeof state === "object" && typeof state.successor === "string" && state.successor !== "" ? state.successor : "";
-    if (!neverWake) {
-      // The C07 delivery table: running/idle -> deliver (fail-open — a state
-      // the lookup cannot produce is unknown, and a misclassification costs
-      // exactly one deduped forward); successor -> deliver to the successor
-      // once (M2: do not re-spawn); a no-op end -> NEVER wake (the
-      // suppression the reader's conjunction keys on); gone/archived -> the
-      // undelivered change persists in the row (never lost, never re-woken).
-      const target = successor !== "" ? successor : sessionID;
-      delivered = await forwardNotice(env, ctx, {
-        cardId,
-        planDir: typeof t?.planDir === "string" ? t.planDir : "",
-        row,
-        projection,
-        hash,
-        targetSession: target,
-      });
-      if (delivered && deliveredCount + 1 >= cap) await flagCapped(env, opts, cardId, deliveredCount + 1);
-    }
+    delivered = await deliverHumanDelta(env, ctx, { opts, t, cardId, row, projection, doc, hash, row2, deliveredCount, cap });
   }
   if (delivered) {
+    // lastForwardedHash stays where the last DELIVERED forward left it:
+    // on a written row `hash !== lastForwardedHash` is the undelivered
+    // persist marker (the check-6 ledger C13/C14 read — a no-op-end, a
+    // gone session, or a degraded forward all leave it behind).
     row2.lastForwardedHash = hash;
     row2.forwardedIds = [...(Array.isArray(row.forwardedIds) ? row.forwardedIds : []), inboxId(cardId, hash)];
   }
   await writeCardStore(env, row2);
 }
 
+async function deliverHumanDelta(
+  env: any,
+  ctx: any,
+  d: { opts: any; t: any; cardId: string; row: any; projection: any; doc: any; hash: string; row2: Record<string, any>; deliveredCount: number; cap: number },
+): Promise<boolean> {
+  // The human-delta delivery decision (the C07 table, three rows — a
+  // property of the lookup surface itself, never inferred from caller
+  // order): unknown (an ABSENT or a THROWS lookup — a failure is not
+  // absence, the C11 law) -> deliver (fail-open: a misclassification costs
+  // exactly one deduped forward); gone (a present lookup that resolved
+  // nothing) -> persist undelivered, NEVER recreate (the leg only queues
+  // to an existing session — no session-creation call exists here; spawn
+  // ownership stays the coordinator's); a no-op end -> NEVER wake;
+  // running/idle or a successor -> deliver to the successor once.
+  const sessionID = d.t?.sessionID != null ? String(d.t.sessionID) : "";
+  const rs = await runState(env, sessionID);
+  // The no-op row reads THROUGH the record: the Session schema's
+  // discriminator keys live under metadata (parentID/agent/title/metadata
+  // — there is no top-level marker key), and the proven tolerant pattern
+  // (question-notify's dual read) keeps a bare record reading through.
+  const meta = rs.kind === "state" && rs.state && typeof rs.state === "object" ? (rs.state.metadata ?? rs.state) : null;
+  const marker = meta && typeof meta === "object" ? meta[NOOP_KEY] : null;
+  const neverWake = rs.kind === "state" && meta != null && meta.openchamber?.kind === SCHEDULED_KIND && marker?.reason != null && marker?.reason !== "";
+  // The successor is the tracked row's field (caller-resolved at the C14
+  // registry): the session record carries no successor (the M1 finding).
+  // TODO(cf-140 C14): re-point the row's successor at the run registry.
+  const successor = typeof d.t?.successor === "string" && d.t.successor !== "" ? d.t.successor : "";
+  if (rs.kind === "gone" || neverWake) return false;
+  const target = successor !== "" ? successor : sessionID;
+  const delivered = await forwardNotice(env, ctx, {
+    cardId: d.cardId,
+    planDir: typeof d.t?.planDir === "string" ? d.t.planDir : "",
+    dumpFile: typeof d.t?.dumpFile === "string" ? d.t.dumpFile : "",
+    row: d.row,
+    projection: d.projection,
+    hash: d.hash,
+    doc: d.doc,
+    targetSession: target,
+  });
+  if (delivered && d.deliveredCount + 1 >= d.cap) {
+    if (await flagCapped(env, d.opts, d.cardId, d.row, d.deliveredCount + 1)) d.row2.capFlagged = true;
+  }
+  return delivered;
+}
+
 function seedRow(t: any, hash: string, projection: any): Record<string, any> {
-  // The R4 §4.1 record, first sighting: the 10-field base shape (the only
-  // sanctioned extension is the C13 forge slot, staged — never written here).
+  // The R4 §4.1 record, first sighting: the base shape (the only sanctioned
+  // extension is the C13 forge slot, staged — never written here). The cap
+  // flag is PER-RUN on the row (M2): bounded life retires the row when the
+  // card leaves the tracked set, the reseed resets it, so a rework run's
+  // cap exhaustion flags again instead of inheriting a once-per-card-
+  // forever flag from the append-only audit log scan.
   return {
     cardId: t?.cardId != null ? String(t.cardId) : "",
     slug: t?.slug != null ? String(t.slug) : "",
@@ -353,11 +419,12 @@ function seedRow(t: any, hash: string, projection: any): Record<string, any> {
     lastForwardedHash: null,
     forwardedIds: [],
     agentPublishedHashes: [],
-    [ROW_STAMP_KEY]: null,
+    capFlagged: false,
+    updatedAt: null,
   };
 }
 
-async function classifyChange(env: any, opts: any, cardId: string, row: any, hash: string): Promise<"agent" | "human"> {
+async function classifyChange(env: any, opts: any, cardId: string, row: any, hash: string, projection: any): Promise<"published" | "agent" | "human"> {
   // The self-change filter (R4 §3 — mandatory or the loop oscillates), three
   // layers, in order. Rejected paths stay rejected (body authorId — dead;
   // time-window ignores — they drop genuine edits).
@@ -365,8 +432,11 @@ async function classifyChange(env: any, opts: any, cardId: string, row: any, has
   // post-write hash into agentPublishedHashes[] (the observedGeneration
   // discipline); a match is a self-change, full stop, and a clean reconcile
   // writes NOTHING (so a published hash never poisons a later human delta).
+  // A MISSING key (the publisher home is C14's registry leg — nothing
+  // appends here yet) degrades to the empty set: the backstop never
+  // matches, the delta falls to the layers below — fail-open human.
   const published = Array.isArray(row?.agentPublishedHashes) ? row.agentPublishedHashes : [];
-  if (published.includes(hash)) return "agent";
+  if (published.includes(hash)) return "published";
   // Primary: actor identity via whoami — capability-gated (tool absent on
   // the deployed build → fall to the free pass; the family law: probe,
   // degrade, RESULT-note, never fail).
@@ -395,20 +465,44 @@ async function classifyChange(env: any, opts: any, cardId: string, row: any, has
         const got = await mcp.listCardActivities(opts?.boardId, cardId);
         acts = Array.isArray(got) ? got : [];
       } catch (err: any) {
-        // C11 minor-3: a missing/failed activity list degrades to the silent
-        // empty — the free-pass classification stands against it. A failure
-        // is UNKNOWN, never "no change": the change verdict is the content
-        // hash diff (above), the activity list is the classifier's input
-        // only, and fail-open human costs exactly one deduped forward.
+        // C11 minor-3: a missing/failed activity list degrades to an empty
+        // list — the server raises on an absent section key, and the line
+        // below records the degrade (explicit, not silent); the free-pass
+        // classification stands against it. A failure is UNKNOWN, never
+        // "no change": the change verdict is the content hash diff (above),
+        // the activity list is the classifier's input only, and fail-open
+        // human costs exactly one deduped forward.
         acts = [];
         logNote(env, `classification degraded: listCardActivities raised (${String(err?.message ?? err)}) — activity list unknown, the free pass stands for ${cardId}`);
       }
-      // An agent-attributed activity (userId === the service user) explains
-      // the delta (the four both-path rows — move/archive/delete/comment —
-      // go through this same full filter, never a skip). Fail-open on
-      // ambiguity: a foreign or unattributed activity is a human change.
-      const selfAct = selfId !== null && acts.some((a: any) => a && typeof a === "object" && a.userId === selfId);
-      return selfAct ? "agent" : "human";
+      if (selfId !== null) {
+        // Field-scoped attribution (B2): a self-authored activity explains
+        // the delta ONLY when it sits on the field that changed — any
+        // self-authored activity ANYWHERE in the card's history (the tool
+        // answers history, not the tick's delta window) explains no delta
+        // by presence alone. A hook-blind delta is never explained by an
+        // activity at all (the REST-write premise — the run's writes on
+        // those fields log nothing; the backstop above is their only
+        // agent channel). An UNEXPLAINED residual ⇒ human (fail-open law;
+        // the co-occurrence case: self activity present + an unexplained
+        // field changed ⇒ one deduped forward). The keys-empty guard is
+        // the hash-diff the baseline cannot attribute — vacuous
+        // satisfaction would classify it agent; the fail-open direction
+        // forbids that.
+        const keys = changedKeys(row?.projection && typeof row.projection === "object" ? row.projection : {}, projection);
+        const explained =
+          keys.length > 0 &&
+          keys.every((key: string) =>
+            acts.some(
+              (a: any) =>
+                a &&
+                typeof a === "object" &&
+                a.userId === selfId &&
+                (ACTIVITY_FIELD_SCOPE[String(a.activityType ?? "")] ?? []).includes(key),
+            ),
+          );
+        return explained ? "agent" : "human";
+      }
     }
   }
   // Free pass: a hook-blind-field delta with no agent attribution ⇒ human —
@@ -419,20 +513,30 @@ async function classifyChange(env: any, opts: any, cardId: string, row: any, has
   return "human";
 }
 
-function changedFields(row: any, projection: any): string[] {
-  // The audit's fields[]: the changed keys among those the stored projection
-  // carries (a key the stored row lacks has no baseline to diff against —
-  // the hand-seeded row shape; a real row's projection carries every key, so
+function changedKeys(oldP: any, newP: any): string[] {
+  // The delta: the changed keys among those the stored projection carries
+  // (a key the stored row lacks has no baseline to diff against — the
+  // hand-seeded row shape; a real row's projection carries every key, so
   // the two sets coincide there). The timestamp hint never lands here (a
-  // bump alone is not a content change — the inversion trap).
-  const oldP = row?.projection && typeof row.projection === "object" ? row.projection : {};
+  // bump alone is not a content change — the inversion trap). Shared by
+  // the audit's fields[] and the classifier's field-scoped attribution —
+  // one delta definition, two consumers. The caller passes PROJECTIONS:
+  // the store row nests the stored one, so passing the row reads only its
+  // metadata keys — an always-empty delta that fails the classifier's
+  // keys-length guard and classifies every attributed delta human (the
+  // M5 dead-gate direction; it fails safe, so nothing screams).
   const out: string[] = [];
   for (const key of PROJECTION_KEY_ORDER) {
     const hasOld = Object.prototype.hasOwnProperty.call(oldP, key);
-    const hasNew = Object.prototype.hasOwnProperty.call(projection, key);
-    if (hasOld && hasNew && JSON.stringify(oldP[key]) !== JSON.stringify(projection[key])) out.push(FIELD_NAMES[key] ?? key);
+    const hasNew = Object.prototype.hasOwnProperty.call(newP, key);
+    if (hasOld && hasNew && JSON.stringify(oldP[key]) !== JSON.stringify(newP[key])) out.push(key);
   }
   return out;
+}
+
+function changedFields(row: any, projection: any): string[] {
+  const oldP = row?.projection && typeof row.projection === "object" ? row.projection : {};
+  return changedKeys(oldP, projection).map((key: string) => FIELD_NAMES[key] ?? key);
 }
 
 function messageFieldNames(row: any, projection: any): string[] {
@@ -468,7 +572,7 @@ function buildForwardMessage(names: string[], actorClass: string): string {
   let line = `card updated (${names.join(", ")}, by ${actorClass}) — re-read CARD.yaml`;
   while (line.length >= 300 && names.length > 1) {
     names = names.slice(0, -1);
-    line = `card updated (${names.join(", ")}, …), by ${actorClass}) — re-read CARD.yaml`;
+    line = `card updated (${names.join(", ")}, …, by ${actorClass}) — re-read CARD.yaml`;
   }
   return line;
 }
@@ -481,15 +585,20 @@ function inboxId(cardId: string, hash: string): string {
   return `card-fwd-${cardId}-${hash.slice(0, 16)}`;
 }
 
-async function forwardNotice(env: any, ctx: any, a: { cardId: string; planDir: string; row: any; projection: any; hash: string; targetSession: string }): Promise<boolean> {
-  // The forward leg (M6): (1) REWRITE CARD.yaml in the run's plan folder
-  // (the C05 resolution interim — the tracked row supplies planDir directly;
-  // the pre-C14 join is the lock files, TODO-cited in rewriteCardYaml);
-  // (2) forward ONE coalesced line: synthetic + delivery:"queue" + the
-  // idempotent inbox id (dedupe by content: hash ≠ lastForwardedHash is the
-  // caller's guarantee; coalesce: one forward per tick, naming every changed
-  // field); NEVER the question path, never a payload paste.
-  await rewriteCardYaml(env, a.cardId, a.planDir, a.projection, a.hash);
+async function forwardNotice(
+  env: any,
+  ctx: any,
+  a: { cardId: string; planDir: string; dumpFile: string; row: any; projection: any; hash: string; doc: any; targetSession: string },
+): Promise<boolean> {
+  // The forward leg (M6): (1) REFRESH the card dump in the run's plan
+  // folder (the C05 resolution interim — the tracked row supplies planDir
+  // directly; the pre-C14 join is the lock files, TODO-cited in
+  // rewriteCardYaml; the schema-home shape, the raw read payload
+  // rendered); (2) forward ONE coalesced line: synthetic + delivery:"queue"
+  // + the idempotent inbox id (dedupe by content: the caller's hash
+  // guarantee; coalesce: one forward per tick, naming every changed field);
+  // NEVER the question path, never a payload paste.
+  await rewriteCardYaml(env, a.cardId, a.planDir, a.dumpFile, a.doc);
   const syn = ctx?.session?.synthetic;
   if (typeof syn !== "function") {
     // capability-gated (the family law): a missing synthetic surface degrades
@@ -497,10 +606,21 @@ async function forwardNotice(env: any, ctx: any, a: { cardId: string; planDir: s
     logNote(env, `forward degraded: ctx.session.synthetic absent for ${a.cardId} — the notice is not delivered (the row persists it undelivered)`);
     return false;
   }
+  if (a.targetSession === "") {
+    // A forward delivered to no address is not a forward: the tracked row
+    // carries neither a sessionID nor a successor — the notice is not
+    // delivered (the row persists it undelivered).
+    logNote(env, `forward degraded for ${a.cardId}: no target session (the tracked row carries neither a sessionID nor a successor) — the notice is not delivered (the row persists it undelivered)`);
+    return false;
+  }
   const message = buildForwardMessage(messageFieldNames(a.row, a.projection), "the owner");
   const id = inboxId(a.cardId, a.hash);
   try {
-    await syn(message, { delivery: "queue", id });
+    // The @opencode/client 2.3.2 contract is ONE input object —
+    // { sessionID, text, delivery, id } — the same object form as this
+    // repo's own wake call (pipeline-locks' ctx.session.prompt({
+    // sessionID, text })); the target session is explicit in the input.
+    await syn({ sessionID: a.targetSession, text: message, delivery: "queue", id });
   } catch (err: any) {
     logNote(env, `forward degraded for ${a.cardId}: ${String(err?.message ?? err)} — the notice is not delivered (the row persists it undelivered)`);
     return false;
@@ -509,35 +629,184 @@ async function forwardNotice(env: any, ctx: any, a: { cardId: string; planDir: s
   return true;
 }
 
-async function rewriteCardYaml(env: any, cardId: string, planDir: string, projection: any, hash: string): Promise<void> {
-  // The CARD.yaml REWRITE: the new snapshot header + the canonical dump.
-  // The dump is the run-side re-read (the one-line forward NAMES the file,
-  // the payload stays server-side — M6's never-paste law binds the PROMPT
-  // line, not this file). Degrade-safe: a missing plan folder (the interim:
-  // TODO(cf-140 C14) — re-point this join at the run registry; ONE join
-  // module both legs share, so C14 re-points ONE function) costs a line,
-  // never a throw.
+async function rewriteCardYaml(env: any, cardId: string, planDir: string, dumpFile: string, doc: any): Promise<void> {
+  // The card dump REFRESH (the C05 refresh rule; the contract's single
+  // home is the wekan-mcp skill's Card details block section — cited,
+  // never restated): the schema-home shape — the 16-key get_card_details
+  // payload in stored order under the provenance header block — rendered
+  // from the read payload the leg had in hand. The earlier second format
+  // (a projection-key dump into the single-home file) was the M4 finding:
+  // a run woken by the forward line found its kickoff dump re-shaped, and
+  // the target was CARD.yaml regardless of row kind, clobbering the
+  // claimed card's dump on a grouped sibling. The tracked row carries the
+  // dump file (the C05 home rule: the claimed card is CARD.yaml, each
+  // grouped sibling is CARD-AD-<cardNumber>.yaml in the same folder) — a
+  // sibling refresh rewrites only its own file (the refresh rule: never
+  // reorder or drop a group's other dumps). The one-line forward NAMES
+  // the file, the payload stays server-side — M6's never-paste law binds
+  // the PROMPT line, not this file. Degrade-safe: a missing plan folder
+  // (the interim: TODO(cf-140 C14) — re-point this join at the run
+  // registry; ONE join module both legs share, so C14 re-points ONE
+  // function) costs a line, never a throw.
   if (typeof planDir !== "string" || planDir === "") {
     logNote(env, `CARD.yaml rewrite skipped for ${cardId}: no plan folder on the tracked row (the C05 resolution interim — C14 re-points the join)`);
     return;
   }
+  const file = dumpFile !== "" ? dumpFile : "CARD.yaml";
+  const isSibling = file !== "CARD.yaml";
   const fsx = storeFs(env);
-  const target = join(planDir, "CARD.yaml");
+  const target = join(planDir, file);
   try {
     await fsx.mkdir(dirname(target), { recursive: true });
-    const lines: string[] = [`# snapshot ${hash}`, `# collected ${rowStamp(env)}`];
-    for (const [key, value] of Object.entries(projection)) lines.push(`${key}: ${JSON.stringify(value)}`);
+    const writer = "card-runner (the C12 detection leg)";
+    const lines: string[] = [
+      "# CARD.yaml — the board card this run holds, rendered from get_card_details",
+      "# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).",
+      "# Snapshot, never a freeze: the card can change while the run continues, and no",
+      "# mid-session refresh can close that gap. Read this for the request text; re-read",
+      "# the live card before any board write.",
+      `# collected: ${rowStamp(env)}, from get_card_details via ${writer}`,
+      `# writer: ${writer}   role: ${isSibling ? "grouped sibling (inbound related-to to CARD.yaml)" : "claimed card of this run"}`,
+    ];
+    if (isSibling) lines.push("# sibling: one dump per card of the group (C05 home rule) - this card rides CARD.yaml's run");
+    lines.push(...renderCardPayload(doc));
     await fsx.writeFile(target, lines.join("\n") + "\n");
   } catch (err: any) {
     logNote(env, `CARD.yaml rewrite degraded for ${cardId}: ${String(err?.message ?? err)}`);
   }
 }
 
-async function flagCapped(env: any, opts: any, cardId: string, count: number): Promise<void> {
-  // The cap flag: ONCE per run (the sticky stop — the prior-row check is the
-  // filesystem surface, never an in-memory guess; a broken log degrades to
-  // one extra flag, which costs one comment, not a lost flag).
-  if (await alreadyCappedFlagged(env, cardId)) return;
+function renderRawValue(v: any): string {
+  // The custom-field raw value: raw means raw (the schema's field
+  // semantics — no re-derivation); null is the unset shape, a string is
+  // quoted (the combined slug line quotes as any other string), a number
+  // rides bare.
+  if (v == null) return "null";
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "number") return String(v);
+  return JSON.stringify(String(v));
+}
+
+function renderCardPayload(doc: any): string[] {
+  // The 16-key get_card_details payload, rendered in stored order under
+  // the header block (the schema-home shape — the contract is the skill
+  // section, cited in rewriteCardYaml). The tolerant read is the house
+  // decode law: the seam may hand the tool's snake_case payload or the
+  // v12.99 REST card document (the projection law's fixture vocabulary),
+  // and the render carries the schema shape either way — an absent key
+  // degrades to its unset shape, never a re-derivation from another field
+  // (the field semantics: no other field's value is re-derived here) and
+  // never a throw.
+  const d = doc && typeof doc === "object" ? doc : {};
+  const bareOrNull = (v: any): string => (v == null ? "null" : String(v));
+  const quotedOrNull = (v: any): string => (v == null ? "null" : JSON.stringify(String(v)));
+  const listIds = Array.isArray(d.label_ids) ? d.label_ids : Array.isArray(d.labelIds) ? d.labelIds : [];
+  const labels = d.labels && typeof d.labels === "object" && !Array.isArray(d.labels) ? d.labels : {};
+  const customFields: Record<string, any> = {};
+  if (d.custom_fields && typeof d.custom_fields === "object" && !Array.isArray(d.custom_fields)) {
+    for (const [k, v] of Object.entries(d.custom_fields)) customFields[k] = v;
+  } else if (Array.isArray(d.customFields)) {
+    for (const e of d.customFields) if (e && typeof e === "object" && e.name != null) customFields[String(e.name)] = e.value;
+  }
+  const stack = Array.isArray(d.slug_stack) ? d.slug_stack : [];
+  const checklists = Array.isArray(d.checklists) ? d.checklists : [];
+  const deps = Array.isArray(d.dependencies) ? d.dependencies : [];
+  const lines: string[] = [
+    `id: ${bareOrNull(d.id ?? d._id)}`,
+    `card_number: ${bareOrNull(d.card_number ?? d.cardNumber)}`,
+    `title: ${quotedOrNull(d.title)}`,
+  ];
+  const description = d.description == null ? "" : String(d.description);
+  lines.push("description: |");
+  if (description !== "") {
+    for (const dl of description.split("\n")) lines.push(`  ${dl}`);
+  }
+  lines.push(
+    `list_id: ${bareOrNull(d.list_id ?? d.listId)}`,
+    `swimlane_id: ${bareOrNull(d.swimlane_id ?? d.swimlaneId)}`,
+    `archived: ${d.archived === true ? "true" : "false"}`,
+    `sort: ${bareOrNull(d.sort)}`,
+    `parent_id: ${bareOrNull(d.parent_id ?? d.parentId)}`,
+    `label_ids: [${listIds.map((v: any) => String(v)).join(", ")}]`,
+  );
+  const labelEntries = Object.entries(labels);
+  if (labelEntries.length === 0) {
+    lines.push("labels: {}");
+  } else {
+    lines.push("labels:");
+    for (const [lid, lname] of labelEntries) lines.push(`  ${String(lid)}: ${JSON.stringify(String(lname))}`);
+  }
+  const cfEntries = Object.entries(customFields);
+  if (cfEntries.length === 0) {
+    lines.push("custom_fields: {}");
+  } else {
+    lines.push("custom_fields:");
+    for (const [name, value] of cfEntries) lines.push(`  ${JSON.stringify(String(name))}: ${renderRawValue(value)}`);
+  }
+  lines.push(
+    `slug_stack: [${stack.map((v: any) => JSON.stringify(String(v))).join(", ")}]`,
+    `current_slug: ${quotedOrNull(d.current_slug)}`,
+    ...renderChecklists(checklists),
+    ...renderDependencies(deps),
+  );
+  return lines;
+}
+
+function renderChecklists(checklists: any[]): string[] {
+  // EVERY checklist, items in stored order with tick state — a genuinely
+  // empty items list renders as `items: []` (the fail-the-call ruling
+  // upstream means an empty list can only mean no items).
+  const bare = (v: any): string => (v == null ? "null" : String(v));
+  const quoted = (v: any): string => (v == null ? "null" : JSON.stringify(String(v)));
+  if (checklists.length === 0) return ["checklists: []"];
+  const out: string[] = ["checklists:"];
+  for (const cl of checklists) {
+    const c = cl && typeof cl === "object" ? cl : {};
+    out.push(`  - id: ${bare(c.id ?? c._id)}`);
+    out.push(`    title: ${quoted(c.title)}`);
+    const items = Array.isArray(c.items) ? c.items : [];
+    if (items.length === 0) {
+      out.push("    items: []");
+      continue;
+    }
+    out.push("    items:");
+    for (const it of items) {
+      const i = it && typeof it === "object" ? it : {};
+      out.push(`      - title: ${quoted(i.title)}`);
+      out.push(`        finished: ${i.finished === true || i.isFinished === true ? "true" : "false"}`);
+    }
+  }
+  return out;
+}
+
+function renderDependencies(deps: any[]): string[] {
+  // The card's own stored edges, exactly {to_id, type, color} (the
+  // schema's dependency sub-shape; the REST document's targetId rides the
+  // tolerant union).
+  const bare = (v: any): string => (v == null ? "null" : String(v));
+  const quoted = (v: any): string => (v == null ? "null" : JSON.stringify(String(v)));
+  if (deps.length === 0) return ["dependencies: []"];
+  const out: string[] = ["dependencies:"];
+  for (const dp of deps) {
+    const e = dp && typeof dp === "object" ? dp : {};
+    out.push(`  - to_id: ${bare(e.to_id ?? e.targetId)}`);
+    out.push(`    type: ${bare(e.type)}`);
+    out.push(`    color: ${quoted(e.color)}`);
+  }
+  return out;
+}
+
+async function flagCapped(env: any, opts: any, cardId: string, row: any, count: number): Promise<boolean> {
+  // The cap flag: ONCE per RUN (M2) — the one-flag surface is the row's
+  // capFlagged, checked first: the row is run-scoped (bounded life retires
+  // it when membership ends, the reseed resets the flag), so a rework run's
+  // cap exhaustion still produces the stop + one comment + the
+  // card_forward_capped row. The prior append-only-log scan made the flag
+  // once-per-card-forever: events.log never rotates, so a card that EVER
+  // hit a cap made every later run's stop fully silent — the silent-drift
+  // class P3 rejected. A row missing the field (hand-seeded shape) reads as
+  // not-flagged: at worst one extra comment, never a lost flag.
+  if (row?.capFlagged === true) return false;
   const mcp = env?.mcp;
   if (typeof mcp?.addComment === "function") {
     try {
@@ -554,42 +823,24 @@ async function flagCapped(env: any, opts: any, cardId: string, count: number): P
   // + the audit row are the shipped alert shape.
   logNote(env, `card_forward_capped for ${cardId} at ${count} (the HA-alert class note: the phone transport lands with C15's re-home — the audit row stands at this tip)`);
   await appendAudit(env, { ev: "card_forward_capped", cardId, count });
+  return true;
 }
 
-async function alreadyCappedFlagged(env: any, cardId: string): Promise<boolean> {
-  const fsx = storeFs(env);
-  const target =
-    typeof env?.eventsPath === "string" && env.eventsPath !== ""
-      ? env.eventsPath
-      : join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, "events.log");
-  try {
-    const raw = await fsx.readFile(target, "utf8");
-    return String(raw)
-      .split("\n")
-      .some((line: string) => {
-        try {
-          const parsed = JSON.parse(line);
-          return parsed?.ev === "card_forward_capped" && parsed?.cardId === cardId;
-        } catch {
-          return false; // a torn audit line is data noise, not a flag
-        }
-      });
-  } catch {
-    return false;
-  }
-}
-
-async function runState(env: any, sessionID: string): Promise<any> {
-  // The run-state delivery-table lookup (the C07 table): the C08 getSession
-  // seam; a missing or throwing surface reads as unknown state (the
-  // fail-open direction — deliver; a misclassification costs exactly one
-  // deduped forward, never a lost notice).
+async function runState(env: any, sessionID: string): Promise<{ kind: "unknown" } | { kind: "gone" } | { kind: "state"; state: any }> {
+  // The run-state delivery-table lookup (the C07 table, three rows) — a
+  // property of the lookup surface itself, never inferred from caller
+  // order: an ABSENT lookup is unknown; a THROWS lookup is unknown (the
+  // C11 law: a failure is not absence — the throw-safe direction is
+  // deliver, a misclassification costs exactly one deduped forward, never
+  // a lost notice); a PRESENT lookup that resolved undefined is
+  // gone/archived (the distinct answer: the lookup ran and found nothing).
   const lookup = env?.getSession;
-  if (typeof lookup !== "function") return null;
+  if (typeof lookup !== "function") return { kind: "unknown" };
   try {
-    return await lookup(sessionID);
+    const state = await lookup(sessionID);
+    return state == null ? { kind: "gone" } : { kind: "state", state };
   } catch {
-    return null;
+    return { kind: "unknown" };
   }
 }
 

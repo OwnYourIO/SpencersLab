@@ -59,9 +59,28 @@
 //     listCardActivities?(boardId, cardId), addComment?(boardId, cardId,
 //     text) } — the capability-gated surface (the family law: probe the
 //     tool catalog, degrade, RESULT-note, never fail).
-//     ctx extensions: session.synthetic(message, opts) — the forward leg
-//     (synthetic + delivery:"queue" + caller-supplied idempotent inbox id;
-//     inbox list/update/cancel are HTTP-only and never needed);
+//     ctx extensions: session.synthetic(input) — the forward leg is ONE
+//     INPUT OBJECT (the verified @opencode/client@2.3.2 SessionApi
+//     contract — SessionSyntheticInput = { sessionID: string (REQUIRED —
+//     the target session), text: string (REQUIRED — the one-line forward),
+//     id? (the caller-supplied idempotent inbox id), delivery? ("queue"),
+//     resume?, metadata?, description? }; the HTTP route
+//     POST /api/session/{id}/synthetic is session-scoped by construction,
+//     and the repo's own proven live call shape is the same object form —
+//     pipeline-locks' wake ctx.session.prompt({ sessionID, text, … })).
+//     The call is syn({ sessionID: <target>, text: <line>, delivery:
+//     "queue", id: <inbox id> }). A bare-string call (or an input missing
+//     sessionID/text) names no target and the host's admission REJECTS it
+//     (the catch degrades with a line; the notice is not delivered, the
+//     row persists it undelivered) — an unaddressed forward is not a
+//     forward. The harness fake mirrors that admission (a non-object
+//     input, or a missing/empty sessionID or text, throws — the
+//     admission-reject shape) and records EVERY attempt (admitted or
+//     rejected) so an arm can separate the delivery DECISION (a call was
+//     made) from the admitted TRANSPORT (the call carried the shape and
+//     named the target); every forward-asserting arm asserts the admitted
+//     call's sessionID (the routing law). Inbox list/update/cancel are
+//     HTTP-only and never needed.
 //     getSession?(sessionID) — the run-state delivery-table lookup (the
 //     C08 seam; the C07 table, THREE rows — the distinction is a property
 //     of the env itself (typeof + the call's result), never inferred from
@@ -73,16 +92,31 @@
 //     PRESENT and returns a state object -> running/idle -> deliver; no-op
 //     ended (openchamber.kind==="scheduled" AND pipelineNoop.reason
 //     non-empty) -> NEVER wake; successor -> deliver to the successor once.
-//     The SELF-CHANGE FILTER (R4 §3 — mandatory or the loop oscillates):
-//     primary = actor identity via whoami (capability-gated: tool absent ->
-//     fall to the free pass); free pass = hook-blind fields (a delta in
-//     title/description/checklists/custom-fields/labels with no
-//     agent-attributed activity => human — sound ONLY while agent writes
-//     keep using the REST .direct path; name the mechanism in a code
-//     comment); backstop = agent-published hash (the run's own writes
-//     publish their post-write hash into agentPublishedHashes[] — a clean
-//     reconcile writes NOTHING). Rejected paths stay rejected (body authorId
-//     dead; time-window ignores drop genuine edits). Fail-open on ambiguity
+//     The SELF-CHANGE FILTER (R4 §3 — mandatory or the loop oscillates),
+//     three layers in order: backstop = agent-published hash (the run's
+//     own writes publish their post-write hash into agentPublishedHashes[]
+//     — a match is a self-change that writes NOTHING; a MISSING key
+//     degrades to the empty set — fail-open, the delta falls through);
+//     primary = FIELD-SCOPED attribution (R4 §3's "explain a delta with
+//     who+when+old→new"): a self-authored activity explains the delta ONLY
+//     when it sits on the field that changed — move against
+//     listId/swimlaneId, archive against archived, comment against
+//     commentIds/newestComment, customField against customFields (the
+//     ACTIVITY_FIELD_SCOPE table; a delete activity explains NO projection
+//     field — a deletion surfaces as a read failure, not a content delta).
+//     Any self-authored activity ANYWHERE in the card's history (the tool
+//     answers history, not the tick's delta window — and every claimed
+//     card carries self-authored rows from its own run) explains no delta
+//     by presence alone: the CO-OCCURRENCE case (self activity present +
+//     an unexplained field changed) classifies HUMAN => one deduped
+//     forward. A hook-blind delta (title/description/checklists/
+//     custom-fields/labels) is never explained by an activity at all —
+//     sound ONLY while agent writes keep using the REST .direct path
+//     (REST writes bypass the activity hooks; name the mechanism in a
+//     code comment) — the backstop is their only agent channel. Free pass
+//     (the whoami/activities capability absent or raised) = the whole
+//     delta human. Rejected paths stay rejected (body authorId dead;
+//     time-window ignores drop genuine edits). Fail-open on ambiguity
 //     (treat as human) — the dedupe makes a misclassification cost exactly
 //     one forward.
 //     The FORWARD leg (M6 bounds, the RV ruling verbatim): on a human delta
@@ -207,22 +241,53 @@ async function makeEnv(overrides: Record<string, any> = {}) {
   };
 }
 
-// The tick ctx: captures every synthetic forward; a missing surface is the
-// degrade arm's subject.
+// The tick ctx: mirrors the host's admission on the forward leg (the
+// @opencode/client@2.3.2 SessionSyntheticInput contract — ONE input
+// object { sessionID, text, id?, delivery?, … }; a bare-string call, or a
+// missing/empty sessionID or text, names no target and is REJECTED with
+// a throw — the admission-reject shape; an unaddressed forward is not a
+// forward). `attempts` records every call (admitted or rejected) so an
+// arm can separate the delivery DECISION (a call was made) from the
+// admitted TRANSPORT (the call carried the shape and named the target);
+// `forwards` captures the admitted calls with their target session. A
+// missing session surface is the degrade arm's subject; a supplied
+// over.session (the raised-syn arm) stands in for the whole surface.
 function fakeTickCtx(over: Record<string, any> = {}) {
-  const forwards: Array<{ message: string; opts: any }> = [];
+  const attempts: Array<{ admitted: boolean; rejectedReason?: string; arg: any }> = [];
+  const forwards: Array<{ input: any; sessionID: string; text: string; delivery?: string; id?: string }> = [];
   const ctx: Record<string, any> = {
     ...over,
-    session: {
-      synthetic: (message: string, opts: any = {}) => {
-        forwards.push({ message: String(message), opts });
+    session: over.session ?? {
+      synthetic: (input: any) => {
+        const ok =
+          input !== null &&
+          typeof input === "object" &&
+          typeof (input as any).sessionID === "string" &&
+          (input as any).sessionID !== "" &&
+          typeof (input as any).text === "string";
+        if (!ok) {
+          attempts.push({
+            admitted: false,
+            arg: input,
+            rejectedReason: "admission rejected: the synthetic input is not one { sessionID, text, … } object naming a target session — a bare-string call names no target (the @opencode/client@2.3.2 contract; an unaddressed forward is not a forward)",
+          });
+          throw new Error("synthetic admission rejected: the input is not one { sessionID, text, … } object naming a target session");
+        }
+        attempts.push({ admitted: true, arg: input });
+        forwards.push({
+          input,
+          sessionID: (input as any).sessionID,
+          text: (input as any).text,
+          delivery: (input as any).delivery,
+          id: (input as any).id,
+        });
       },
     },
     log: (m: string) => {
       (ctx.__logs ??= []).push(String(m));
     },
   };
-  return { ctx, forwards };
+  return { ctx, forwards, attempts };
 }
 
 // A mutable card reader: the tick's get_card_details source. nextCard lets
@@ -420,14 +485,41 @@ describe("d2: the canonical projection follows the R4 Rank-1 field law (AC2)", (
     assert.notEqual(JSON.stringify(a), JSON.stringify(b), "a NEW edge is a content change");
     await o.cleanup();
   });
-  it("NEGATIVE: sort is EXCLUDED entirely (X7 churn) and updatedAt is named nowhere (X7)", async () => {
+  it("NEGATIVE: sort is EXCLUDED entirely (X7 churn); the card document names no updatedAt (X7, the projection leg); a wall-clock delta against an updatedAt is compared NOWHERE (the comparison-semantics leg — the C04 LIVE-ITEM-1 re-scope: the over-broad source-token grep is fixed; a plain updatedAt used for stamping-and-excluding is permitted, a now-source-vs-updatedAt subtraction is caught)", async () => {
     const o = await makeEnv();
     const p = seam("projectCard")(card());
     const keys = JSON.stringify(Object.keys(p));
     assert.ok(!keys.includes("sort"), "sort must not be a projection key — it churns when other cards insert (X7)");
     assert.ok(!JSON.stringify(p).includes("1000"), "the sort VALUE must not leak into the projection");
-    const src = pluginSource();
-    assert.ok(!src.includes("updatedAt"), "the card document has NO updatedAt field (X7) — any code naming it is wrong (AC2 negative grep)");
+    assert.ok(!keys.includes("updatedAt"), "the card document has NO updatedAt field (X7) — the projection must not name one (it would be reading a field that does not exist on the document)");
+    // The comparison-semantics pin (the correctly-scoped negative): a
+    // timestamp is a carried-and-excluded hint, never compared — a
+    // subtraction of a now-source against an updatedAt reference (either
+    // order, through Date.parse / new Date() alike) is the wall-clock
+    // delta the inversion trap forbids. A plain updatedAt used for
+    // stamping-and-excluding (the row's own stamp) sits on no minus
+    // against a now-source and stays permitted — the C04 LIVE-ITEM-1
+    // ruling: the plain literal is required, the over-broad grep was the
+    // defect (the split-string key it produced is disguise debt, routed
+    // for revert).
+    const stripped = pluginSource()
+      .split("\n")
+      .map((l: string) => {
+        const i = l.indexOf("//");
+        return i >= 0 ? l.slice(0, i) : l;
+      })
+      .join("\n");
+    const NOW_MINUS_STAMP = [
+      /Date\.now\(\)\s*-\s*[^,;{}]{0,160}?[uU]pdatedAt\b/,
+      /\b\w+\.now\(\)\s*-\s*[^,;{}]{0,160}?[uU]pdatedAt\b/,
+      /[uU]pdatedAt\b[^,;{}]{0,160}?-\s*Date\.now\(\)/,
+      /[uU]pdatedAt\b[^,;{}]{0,160}?-\s*\w+\.now\(\)/,
+    ];
+    const hit = NOW_MINUS_STAMP.find((re: RegExp) => re.test(stripped));
+    assert.ok(
+      !hit,
+      `a wall-clock delta is compared against an updatedAt reference somewhere in the plugin (pattern ${hit?.source}) — timestamps are carried and excluded, never subtracted from a now-source (the inversion trap: a bump with no agent action must not read as a content change)`,
+    );
     await o.cleanup();
   });
   it("the timestamp hint is carried SEPARATELY in the projection (Rank 3, the inversion trap)", async () => {
@@ -512,7 +604,9 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
     o.env.mcp = cardMcp(card({ title: "Human edit" }));
     const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
     await seam("applyCardTick")(o.env, c.ctx, opts);
-    assert.equal(c.forwards.length, 1, "fail-open on ambiguity: a hook-blind delta with no agent attribution classifies human and forwards exactly once");
+    assert.equal(c.attempts.length, 1, "fail-open on ambiguity: a hook-blind delta with no agent attribution makes the delivery decision — one attempt");
+    assert.equal(c.forwards.length, 1, "fail-open on ambiguity: a hook-blind delta with no agent attribution classifies human and forwards exactly once (the transport leg is the B1 contract shape)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     const rows = (await auditRows(o.env)).filter((l: any) => l.ev === "card_changed");
     assert.equal(rows.length, 1);
     assert.equal(rows[0].classified, true, "the card_changed row carries classified (the filter's verdict is recorded, not just acted on)");
@@ -524,32 +618,61 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
     assert.equal((await auditRows(o.env)).filter((l: any) => l.ev === "card_forwarded").length, 1, "exactly one card_forwarded row across the replay");
     await o.cleanup();
   });
-  it("whoami-gated: an agent-attributed activity (userId === the service user) explains the delta => clean; a foreign userId => human", async () => {
+  it("whoami-gated, delta-scoped: a self-authored move activity sitting on the changed field (listId) explains the delta => clean; a foreign userId => human (the B2 re-pin: the fixture distinguishes the explained FIELD from the delta's FIELD — the old title-delta + self-activity fixture conflated them and pinned the any-activity gate's death as correct; the stored row carries the FULL projection — a hand-seeded row lacking the changed key's baseline would fall to the keys-empty fail-open guard, a different documented path)", async () => {
     const o = await makeEnv();
     const before = card();
-    const after = card({ title: "Changed" });
-    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)) });
+    const after = card({ listId: "list-2" });
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before) });
     await seam("writeCardStore")(o.env, rec);
     const c = fakeTickCtx();
     o.env.mcp = cardMcp(after, {
       whoami: async () => ({ user_id: "svc-1", username: "svc" }),
-      listCardActivities: async () => [{ id: "act-1", activityType: "update", userId: "svc-1", value: "Changed" }],
+      listCardActivities: async () => [{ id: "act-1", activityType: "move", userId: "svc-1" }],
     });
     const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
     await seam("applyCardTick")(o.env, c.ctx, opts);
-    assert.equal(c.forwards.length, 0, "the whoami-gated filter: an agent-attributed activity (userId === the service user) explains the delta — clean pass, no forward");
-    // A foreign actor: the same delta is a human change.
+    assert.equal(c.forwards.length, 0, "the field-scoped filter: a self-authored move activity sitting on the changed field (listId) explains the delta — clean pass, no forward");
+    // A foreign actor on the SAME field: the delta is a human change.
     const o2 = await makeEnv();
+    assert.notEqual(typeof o2.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     await seam("writeCardStore")(o2.env, rec);
     const c2 = fakeTickCtx();
     o2.env.mcp = cardMcp(after, {
       whoami: async () => ({ user_id: "svc-1", username: "svc" }),
-      listCardActivities: async () => [{ id: "act-2", activityType: "update", userId: "human-9", value: "Changed" }],
+      listCardActivities: async () => [{ id: "act-2", activityType: "move", userId: "human-9" }],
     });
     await seam("applyCardTick")(o2.env, c2.ctx, opts);
-    assert.equal(c2.forwards.length, 1, "a foreign-actor activity is a human change — one forward");
+    assert.equal(c2.attempts.length, 1, "a foreign-actor delta makes the delivery decision (one attempt) — classified human, not muted");
+    assert.equal(c2.forwards.length, 1, "a foreign-actor activity is a human change — one forward (the transport leg is the B1 contract shape: one { sessionID, text, … } object)");
+    assert.equal(c2.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await o.cleanup();
     await o2.cleanup();
+  });
+  it("CO-OCCURRENCE (the B2 case that was missing entirely): self-authored comment+move in the card's history + a hook-blind title delta they cannot explain => HUMAN => one forward (the shipped any-activity gate swallows this — the human channel muted on every claimed card; designed red on the shipped gate, green under the field-scoped rule; the stored row carries the FULL projection — a hand-seeded row lacking the changed key's baseline would fall to the keys-empty fail-open guard, a different documented path)", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const before = card();
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before) });
+    await seam("writeCardStore")(o.env, rec);
+    const c = fakeTickCtx();
+    // Every claimed card carries self-authored rows from its own run (the
+    // claim comment + the Executing move): the dominant board state.
+    o.env.mcp = cardMcp(card({ title: "Co-occurrence" }), {
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => [
+        { id: "act-c", activityType: "comment", userId: "svc-1" },
+        { id: "act-m", activityType: "move", userId: "svc-1" },
+      ],
+    });
+    const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
+    await seam("applyCardTick")(o.env, c.ctx, opts);
+    assert.equal(c.attempts.length, 1, "B2 co-occurrence: self-authored activity present in history + a delta the self-activity CANNOT explain (title is hook-blind — the REST-write premise: no activity explains it) must make the delivery decision as HUMAN. The shipped gate (any self-authored activity anywhere in the card's history explains any delta) swallows this — every claimed card carries self rows from its own run, so the human channel is permanently muted on the dominant board state");
+    assert.equal(c.forwards.length, 1, "B2 co-occurrence: the unexplained residual classifies human — exactly one forward (the transport leg is the B1 contract shape; the shipped 2-arg call is rejected by the host admission)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    const rows = (await auditRows(o.env)).filter((l: any) => l.ev === "card_changed");
+    assert.equal(rows.length, 1, "the co-occurrence delta lands a card_changed row");
+    assert.ok(rows[0].fields.includes("title"), "the card_changed row names the (unexplained) changed field");
+    await o.cleanup();
   });
 });
 
@@ -566,15 +689,21 @@ describe("d6: degrade arms — tool-absent classification, both-path rows, MCP f
       () => seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) }),
       "an absent capability must degrade, never fail",
     );
-    assert.equal(c.forwards.length, 1, "the free pass (hook-blind field, no agent attribution) still classifies human and forwards — the degrade is correct, the forward is not lost");
+    assert.equal(c.attempts.length, 1, "an absent capability still makes the delivery decision — one attempt (the degrade never mutes the channel)");
+    assert.equal(c.forwards.length, 1, "the free pass (hook-blind field, no agent attribution) still classifies human and forwards — the degrade is correct, the forward is not lost (the transport leg is the B1 contract shape)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await o.cleanup();
   });
-  it("the four both-path rows (move/archive/delete/comment) go through the FULL filter — an agent-authored one is clean", async () => {
-    for (const type of ["move", "archive", "delete", "comment"]) {
+  it("the four both-path rows (move/archive/delete/comment) go through the FULL filter, delta-scoped — a self-authored one sitting on the changed field is clean; delete explains NO projection field (a deletion surfaces as a read failure, not a content delta) => human (B2 re-pin: the old fixture put a title delta against all four types, conflating the explained field with the delta's field)", async () => {
+    for (const [type, delta] of [
+      ["move", { listId: "list-2" }],
+      ["archive", { archived: true }],
+      ["comment", { comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-3" }] }],
+    ] as Array<[string, Record<string, any>]>) {
       const o = await makeEnv();
       const before = card();
-      const after = card({ title: "Both-path" });
-      const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)) });
+      const after = card(delta);
+      const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before) });
       await seam("writeCardStore")(o.env, rec);
       const c = fakeTickCtx();
       o.env.mcp = cardMcp(after, {
@@ -582,9 +711,29 @@ describe("d6: degrade arms — tool-absent classification, both-path rows, MCP f
         listCardActivities: async () => [{ id: `act-${type}`, activityType: type, userId: "svc-1" }],
       });
       await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
-      assert.equal(c.forwards.length, 0, `the ${type} activity row must go through the full filter (agent-attributed => clean), not be skipped`);
+      assert.equal(c.forwards.length, 0, `the ${type} activity row must go through the full filter delta-scoped (a self-authored ${type} sitting on the field it changed => clean), not be skipped`);
       await o.cleanup();
     }
+    // delete: a self-authored delete activity explains NO projection field
+    // (a deletion surfaces as a read failure, not a content delta) — an
+    // unexplained residual classifies human. Green under the field-scoped
+    // rule; on the shipped any-activity gate this half is designed red
+    // (the gate swallows it — the same B2 death, the delete face).
+    const od = await makeEnv();
+    const beforeD = card();
+    const afterD = card({ title: "Post-delete" });
+    const recD = row({ hash: seam("hashCardProjection")(seam("projectCard")(beforeD)), projection: seam("projectCard")(beforeD) });
+    await seam("writeCardStore")(od.env, recD);
+    const cd = fakeTickCtx();
+    od.env.mcp = cardMcp(afterD, {
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => [{ id: "act-delete", activityType: "delete", userId: "svc-1" }],
+    });
+    await seam("applyCardTick")(od.env, cd.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(od.env.runtimeDir, "plan") }) });
+    assert.equal(cd.attempts.length, 1, "B2 (delete face): a self-authored delete activity explains NO projection field (a deletion surfaces as a read failure, not a content delta) — the unexplained residual must make the delivery decision as HUMAN. The shipped any-activity gate swallows it (designed red on the shipped gate).");
+    assert.equal(cd.forwards.length, 1, "B2 (delete face): the unexplained residual classifies human — exactly one forward (the transport leg is the B1 contract shape)");
+    assert.equal(cd.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    await od.cleanup();
   });
   it("an MCP getCardDetails failure: ONE retry, then the tick's detection skips — never throws, no detection rows", async () => {
     const o = await makeEnv();
@@ -601,6 +750,106 @@ describe("d6: degrade arms — tool-absent classification, both-path rows, MCP f
     assert.equal(mcp.calls(), 2, "exactly one retry — the failed read is retried once, then the tick's detection skips");
     assert.equal(c.forwards.length, 0, "a failed read detects nothing — no forward, no misclassification");
     assert.equal((await auditRows(o.env)).filter((l: any) => l.ev === "card_changed").length, 0, "no detection rows from a failed read");
+    await o.cleanup();
+  });
+  it("RAISED whoami: identity unresolved — the degrade line fires, the free pass stands, the hook-blind delta still classifies human (the logged distinction: identity UNRESOLVED vs identity RESOLVED with no self-authored activity — different code paths; collapsing them is how the B2 death stays invisible)", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(card())) });
+    await seam("writeCardStore")(o.env, rec);
+    const c = fakeTickCtx();
+    o.env.mcp = cardMcp(card({ title: "raised whoami" }), {
+      whoami: async () => {
+        throw new Error("whoami boom");
+      },
+      listCardActivities: async () => [],
+    });
+    await assert.doesNotReject(
+      () => seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) }),
+      "a raised identity lookup must degrade, never fail the tick (never-throw law)",
+    );
+    assert.ok(o.logLines.some((l: string) => l.includes("identity unresolved, the free pass stands")), "the whoami-raise degrade line must fire (the logged distinction: identity UNRESOLVED)");
+    assert.ok(!o.logLines.some((l: string) => l.includes("activity list unknown, the free pass stands")), "the whoami-raise path must NOT log the activities-raise line — the two degrade truths stay distinguishable (collapsing them is how the B2 death stays invisible)");
+    assert.equal(c.attempts.length, 1, "the raised-whoami degrade still makes the delivery decision (free pass -> human) — one attempt, not a muted channel");
+    assert.equal(c.forwards.length, 1, "the free pass stands against a raised identity lookup — the hook-blind delta classifies human and forwards (the transport leg is the B1 contract shape)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    await o.cleanup();
+  });
+  it("RAISED listCardActivities (identity RESOLVED): activity list unknown — the DISTINCT degrade line fires, the free pass stands, the delta still classifies human", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(card())) });
+    await seam("writeCardStore")(o.env, rec);
+    const c = fakeTickCtx();
+    o.env.mcp = cardMcp(card({ title: "raised activities" }), {
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => {
+        throw new Error("activities boom");
+      },
+    });
+    await assert.doesNotReject(
+      () => seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) }),
+      "a raised activity lookup must degrade, never fail the tick (never-throw law)",
+    );
+    assert.ok(o.logLines.some((l: string) => l.includes("activity list unknown, the free pass stands")), "the activities-raise degrade line must fire (the logged distinction: identity RESOLVED, activity list UNKNOWN)");
+    assert.ok(!o.logLines.some((l: string) => l.includes("identity unresolved, the free pass stands")), "the activities-raise path must NOT log the whoami-raise line — the two degrade truths stay distinguishable (collapsing them is how the B2 death stays invisible)");
+    assert.equal(c.attempts.length, 1, "the raised-activities degrade still makes the delivery decision (free pass -> human) — one attempt, not a muted channel");
+    assert.equal(c.forwards.length, 1, "the free pass stands against a raised activity lookup — the hook-blind delta classifies human and forwards (the transport leg is the B1 contract shape)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    await o.cleanup();
+  });
+  it("RAISED addComment (the cap-flag comment fails): the flag degrades with its own line, the cap row still lands, the stop stays sticky (never-throw)", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const c = fakeTickCtx();
+    let commentAttempts = 0;
+    o.env.mcp = {
+      getCardDetails: async () => card({ title: "t0" }),
+      addComment: async () => {
+        commentAttempts += 1;
+        throw new Error("comment boom");
+      },
+    };
+    const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
+    for (let i = 1; i <= 6; i += 1) {
+      o.env.mcp.getCardDetails = async () => card({ title: `t${i}` });
+      await assert.doesNotReject(() => seam("applyCardTick")(o.env, c.ctx, opts), "a raised cap-flag comment must not escape the tick (never-throw law)");
+    }
+    assert.equal(c.forwards.length, 5, "the first five human deltas forward (the cap is reached on the 6th; the transport leg is the B1 contract shape)");
+    assert.equal(commentAttempts, 1, "the cap flag comment is attempted ONCE even when it raises — the flag does not retry");
+    assert.ok(o.logLines.some((l: string) => l.includes("cap flag comment degraded")), "the cap-flag comment raise must degrade with its own line (the flag's own degrade path fires)");
+    const capped = (await auditRows(o.env)).filter((l: any) => l.ev === "card_forward_capped");
+    assert.equal(capped.length, 1, "the card_forward_capped row still lands when the flag comment raises — the human-visible stop is the audit row, not the comment");
+    // A 7th tick in the capped state: still no forward, still one comment attempt.
+    o.env.mcp.getCardDetails = async () => card({ title: "t7" });
+    await assert.doesNotReject(() => seam("applyCardTick")(o.env, c.ctx, opts), "the capped-state tick must not throw");
+    assert.equal(c.forwards.length, 5, "the stop is sticky — a later tick in the capped state does not forward");
+    assert.equal(commentAttempts, 1, "the flag comment does not repeat (the row's capFlagged surface)");
+    await o.cleanup();
+  });
+  it("RAISED syn (the admitted transport raises): the forward leg degrades with its own line, the tick survives, no card_forwarded row, the row persists the undelivered state (hash != lastForwardedHash)", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(card())) });
+    await seam("writeCardStore")(o.env, rec);
+    const c = fakeTickCtx({
+      session: {
+        synthetic: async () => {
+          throw new Error("syn boom");
+        },
+      },
+    });
+    o.env.mcp = cardMcp(card({ title: "raised syn" }));
+    await assert.doesNotReject(
+      () => seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) }),
+      "a raised delivery (synthetic admission) must degrade, never fail the tick (never-throw law)",
+    );
+    assert.ok(o.logLines.some((l: string) => l.includes("forward degraded for") && l.includes("syn boom")), "the raised-syn degrade line must fire with the injected error named");
+    const fwd = (await auditRows(o.env)).filter((l: any) => l.ev === "card_forwarded");
+    assert.equal(fwd.length, 0, "a raised delivery writes NO card_forwarded row — the undelivered notice is not a delivered one");
+    const back = await seam("readCardStore")(o.env, "AD-140");
+    assert.ok(back, "the store row still lands — the undelivered change PERSISTS (never lost)");
+    assert.equal(back.lastForwardedHash, null, "the undelivered persist marker: hash advanced, lastForwardedHash untouched (hash !== lastForwardedHash)");
     await o.cleanup();
   });
 });
@@ -622,10 +871,11 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
     await oneForward(o, c, { title: "A very long human-edited title that must still fit the bound" });
     assert.equal(c.forwards.length, 1);
     const f = c.forwards[0];
-    assert.ok(f.message.length > 0 && f.message.length < 300, `the forward line is ${f.message.length} chars — the bound is <300 (the 240-char MAX_OUTBOUND_MESSAGE precedent)`);
-    assert.ok(f.message.includes("title"), "the template names the changed field");
-    assert.ok(/re-read card\.yaml/i.test(f.message), "the template is 'card updated (<fields>, by <class>) — re-read CARD.yaml'");
-    assert.ok(/by (the owner|a run)/.test(f.message), "the actor class wording is coarse: by the owner / by a run (the filter's output is a class, not an identity claim)");
+    assert.ok(f.text.length > 0 && f.text.length < 300, `the forward line is ${f.text.length} chars — the bound is <300 (the 240-char MAX_OUTBOUND_MESSAGE precedent)`);
+    assert.ok(f.text.includes("title"), "the template names the changed field");
+    assert.ok(/re-read card\.yaml/i.test(f.text), "the template is 'card updated (<fields>, by <class>) — re-read CARD.yaml'");
+    assert.ok(/by (the owner|a run)/.test(f.text), "the actor class wording is coarse: by the owner / by a run (the filter's output is a class, not an identity claim)");
+    assert.equal(f.sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await o.cleanup();
   });
   it("delivery is 'queue' with a non-empty idempotent inbox id; a replayed tick forwards nothing", async () => {
@@ -633,8 +883,9 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
     assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const c = fakeTickCtx();
     const opts = await oneForward(o, c, { title: "One" });
-    assert.equal(c.forwards[0].opts?.delivery, "queue", "the forward leg is synthetic + delivery:'queue' (inbox list/update/cancel are HTTP-only and never needed)");
-    assert.ok(typeof c.forwards[0].opts?.id === "string" && c.forwards[0].opts.id.length > 0, "the inbox id is caller-supplied and non-empty — derived from (cardId, hash), never a timestamp");
+    assert.equal(c.forwards[0].delivery, "queue", "the forward leg is synthetic + delivery:'queue' (inbox list/update/cancel are HTTP-only and never needed) — the delivery rides INSIDE the input object (the B1 contract)");
+    assert.ok(typeof c.forwards[0].id === "string" && c.forwards[0].id.length > 0, "the inbox id is caller-supplied and non-empty — derived from (cardId, hash), never a timestamp");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     o.env.mcp = cardMcp(card({ title: "One" })); // same state: the replay
     await seam("applyCardTick")(o.env, c.ctx, opts);
     assert.equal(c.forwards.length, 1, "a replayed tick with the same id/state forwards nothing — first admission wins, retried payload/metadata/delivery ignored (the upstream contract)");
@@ -646,8 +897,9 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
     const c = fakeTickCtx();
     await oneForward(o, c, { title: "T2", description: "D2" });
     assert.equal(c.forwards.length, 1, "multiple edits in one tick coalesce into ONE forward (the per-tick bound)");
-    const m = c.forwards[0].message;
+    const m = c.forwards[0].text;
     assert.ok(m.includes("title") && m.includes("description"), "the coalesced line names BOTH changed fields");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await o.cleanup();
   });
   it("CAP: 5 forwards per card per run (forwardCap default), the 6th => STOP + comment ONCE + card_forward_capped row", async () => {
@@ -685,45 +937,54 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
 // The C07 table is THREE rows and the row is a property of the env (the
 // re-pin ruling): (1) lookup ABSENT from the env (or the lookup throwing) ->
 // unknown state -> DELIVER (fail-open — a misclassification costs exactly one
-// deduped forward); (2) lookup PRESENT returning undefined -> gone/archived ->
-// persist undelivered, never recreate (DESIGNED RED at this tip — the plugin
-// still fail-opens on that row; the needle is the §3.2 table's gone row,
-// written into the failing assertion's message); (3) lookup PRESENT returning
-// a state object -> running/idle deliver / no-op ended NEVER wake / successor
-// delivered once.
+// deduped forward); (2) lookup PRESENT returning undefined -> gone/archived
+// -> persist undelivered, never recreate; (3) lookup PRESENT returning a
+// state object -> running/idle deliver / no-op ended NEVER wake / successor
+// delivered once. The arms pin the DECISION, not the transport side-effect:
+// a suppression row (no-op ended, gone) asserts NO delivery attempt at all —
+// a rejected call is not a suppression (the undelivered-persisted state is
+// the row's hash ≠ lastForwardedHash marker); a delivery row asserts the
+// attempt AND the admitted target session (an unaddressed forward is not a
+// forward).
 describe("d8: the delivery table — never wake a no-op end, successor once, gone/archived persist undelivered (AC5, C07 table)", () => {
-  async function deltaTick(getSession: any, cardDoc: any) {
+  async function deltaTick(getSession: any, cardDoc: any, tOver: Record<string, any> = {}) {
     const o = await makeEnv({ getSession });
     const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(card())) });
     await seam("writeCardStore")(o.env, rec);
     const c = fakeTickCtx();
     o.env.mcp = cardMcp(cardDoc);
-    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan"), ...tOver }) });
     return { o, c };
   }
-  it("a no-op ended session (scheduled + non-empty reason) is NEVER woken; the undelivered change persists in the store row", async () => {
+  it("a no-op ended session (scheduled + non-empty reason) is NEVER woken — no delivery attempt at all; the undelivered change persists in the store row", async () => {
     const { o, c } = await deltaTick(
       async () => ({ openchamber: { kind: "scheduled" }, pipelineNoop: { reason: "no card" } }),
       card({ title: "no-op target" }),
     );
     assert.equal(typeof o.env.getSession, "function", "world: the lookup is PRESENT and returns a state object (C07 row 3 — the world lives in the env, never inferred from arm order)");
-    assert.equal(c.forwards.length, 0, "a no-op ended session is NEVER woken (openchamber.kind==='scheduled' AND pipelineNoop.reason non-empty)");
+    assert.equal(c.attempts.length, 0, "a no-op ended session is NEVER woken — the suppression is BEFORE the transport (zero delivery attempts), not a rejected call (openchamber.kind==='scheduled' AND pipelineNoop.reason non-empty)");
+    assert.equal(c.forwards.length, 0, "a no-op ended session is NEVER woken — no forward");
     const back = await seam("readCardStore")(o.env, "AD-140");
     assert.ok(back, "the store row still lands — the undelivered change PERSISTS in the row (never lost, never re-woken)");
     // The next tick (same no-op state) must not re-forward either.
     await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
-    assert.equal(c.forwards.length, 0, "a later tick against the same no-op session stays silent");
+    assert.equal(c.attempts.length, 0, "a later tick against the same no-op session stays silent — still zero delivery attempts");
     await o.cleanup();
   });
-  it("a handoff successor is delivered to ONCE", async () => {
-    const { o, c } = await deltaTick(async () => ({ successor: "ses_2" }), card({ title: "successor target" }));
+  it("a handoff successor is delivered to ONCE, addressed to the successor session (the tracked row's successor field — the session record carries none, the M1 finding)", async () => {
+    const { o, c } = await deltaTick(async () => ({ successor: "ses_2" }), card({ title: "successor target" }), { row: { successor: "ses_2" } });
     assert.equal(typeof o.env.getSession, "function", "world: the lookup is PRESENT and returns a state object (C07 row 3 — the world lives in the env, never inferred from arm order)");
-    assert.equal(c.forwards.length, 1, "the successor is delivered to exactly once (the handoff row's M2 posture: deliver, do not re-spawn)");
+    assert.equal(c.attempts.length, 1, "the successor row makes the delivery decision — one attempt (not suppressed, not muted)");
+    assert.equal(c.forwards.length, 1, "the successor is delivered to exactly once (the handoff row's M2 posture: deliver, do not re-spawn; the transport leg is the B1 contract shape)");
+    assert.equal(c.forwards[0].sessionID, "ses_2", "the successor delivery is addressed to the SUCCESSOR session (ses_2), not the dead predecessor (ses_1) — the routing law: an unaddressed forward is not a forward");
+    const back = await seam("readCardStore")(o.env, "AD-140");
+    assert.ok(back, "the store row lands — the delivered change is ledgered");
   });
-  it("gone/archived (no session state): persist undelivered, never recreate, no forward", async () => {
+  it("gone/archived (no session state): persist undelivered, never recreate, NO delivery attempt", async () => {
     const { o, c } = await deltaTick(async () => undefined, card({ title: "gone target" }));
     assert.equal(typeof o.env.getSession, "function", "world: the lookup is PRESENT on the env and returned undefined — the gone/archived row (C07 row 2; the world lives in the env, never inferred from arm order)");
-    assert.equal(c.forwards.length, 0, "§3.2 run-state table, gone row — gone/archived → never recreate, persist undelivered, spawn ownership stays the coordinator's: the undelivered change PERSISTS in the store row with NO forward. DESIGNED RED at this tip: the plugin still fail-opens on a present-but-undefined lookup answer (the re-pin ruling's test-first half; the code lands in the dev lane)");
+    assert.equal(c.attempts.length, 0, "§3.2 run-state table, gone row — gone/archived → never recreate, persist undelivered, spawn ownership stays the coordinator's: the row's delivery decision is NO ATTEMPT AT ALL (a rejected call is not a suppression; a transport failure masking the decision is the false-green this pin closes). DESIGNED RED on the shipped runState (absent/throws/ran-undefined collapsed into one null — the leg still delivers into a gone session); green under the three-line distinction (absent→deliver, throws→deliver, ran-undefined→gone→persist).");
+    assert.equal(c.forwards.length, 0, "the gone row persists undelivered with NO forward");
     const back = await seam("readCardStore")(o.env, "AD-140");
     assert.ok(back, "the store row persists the undelivered state");
     await o.cleanup();
@@ -745,13 +1006,14 @@ describe("d9: the forward leg rewrites CARD.yaml with the new snapshot stamp; th
     const marker = "card-payload-marker-xyz";
     o.env.mcp = cardMcp(card({ title: marker }));
     await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir }) });
-    assert.equal(c.forwards.length, 1, "harness: the forward must land");
+    assert.equal(c.forwards.length, 1, "harness: the forward must land (admitted — the transport leg is the B1 contract shape)");
     const after = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
     assert.notEqual(after, before, "the forward leg REWRITES CARD.yaml in the run's plan folder");
     assert.ok(/snapshot/i.test(after), "the rewrite stamps the new snapshot header");
-    const m = c.forwards[0].message;
+    const m = c.forwards[0].text;
     assert.ok(m.includes("CARD.yaml"), "the one-line forward NAMES the file (re-read CARD.yaml)");
     assert.ok(!m.includes(marker), "the forward NEVER pastes card content into the prompt (M6 — the payload stays server-side)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await o.cleanup();
   });
 });
@@ -840,11 +1102,13 @@ describe("d12: the audit rows land in events.log with their contract fields (C12
     assert.ok(typeof changed[0].actor === "string" && changed[0].actor.length > 0, "card_changed names the actor class (by the owner / by a run — coarse, not an identity claim)");
     assert.equal(typeof changed[0].classified, "boolean", "card_changed records the classified verdict");
     const fwd = rows.filter((l: any) => l.ev === "card_forwarded");
-    assert.equal(fwd.length, 1, "exactly one card_forwarded row");
+    assert.equal(c.attempts.length, 1, "the human delta makes the delivery decision — one attempt");
+    assert.equal(fwd.length, 1, "exactly one card_forwarded row (a delivered forward — the transport leg is the B1 contract shape: the shipped 2-arg call is rejected by the host admission, so no card_forwarded row lands on the shipped shape)");
     assert.equal(fwd[0].cardId, "AD-140");
     assert.equal(fwd[0].sessionID, "ses_1", "the forwarded row names the target session");
-    assert.equal(fwd[0].inboxId, c.forwards[0].opts?.id, "the row's inboxId is the forwarded inbox id (the idempotent dedupe key)");
-    assert.equal(fwd[0].chars, c.forwards[0].message.length, "the row's chars is the forwarded line's length");
+    assert.equal(fwd[0].inboxId, c.forwards[0].id, "the row's inboxId is the forwarded inbox id (the idempotent dedupe key)");
+    assert.equal(fwd[0].chars, c.forwards[0].text.length, "the row's chars is the forwarded line's length");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     for (const r of [changed[0], fwd[0]]) {
       assert.ok(typeof r.at === "string" && Number.isFinite(Date.parse(r.at)), "the row carries a localIso stamp");
       assert.equal(Date.parse(r.at), Date.parse("2026-11-24T14:00:00Z"), "at is the instant-preserving localIso stamp (cf-96 contract: Date.parse(at) === the instant)");
