@@ -97,19 +97,35 @@
 //     own writes publish their post-write hash into agentPublishedHashes[]
 //     — a match is a self-change that writes NOTHING; a MISSING key
 //     degrades to the empty set — fail-open, the delta falls through);
-//     primary = FIELD-SCOPED attribution (R4 §3's "explain a delta with
-//     who+when+old→new"): a self-authored activity explains the delta ONLY
-//     when it sits on the field that changed — move against
-//     listId/swimlaneId, archive against archived, comment against
-//     commentIds/newestComment, customField against customFields (the
-//     ACTIVITY_FIELD_SCOPE table; a delete activity explains NO projection
-//     field — a deletion surfaces as a read failure, not a content delta).
-//     Any self-authored activity ANYWHERE in the card's history (the tool
-//     answers history, not the tick's delta window — and every claimed
-//     card carries self-authored rows from its own run) explains no delta
-//     by presence alone: the CO-OCCURRENCE case (self activity present +
-//     an unexplained field changed) classifies HUMAN => one deduped
-//     forward. A hook-blind delta (title/description/checklists/
+//     primary = FIELD-SCOPED + WATERMARKED attribution (R4 §3's
+//     "explain a delta with who+when+old→new" — the "when" is the B3
+//     watermark): a self-authored activity explains the delta ONLY when it
+//     sits on the field that changed — moveCard/moveCardBoard against
+//     listId/swimlaneId, archivedCard/restoredCard against archived,
+//     addComment against commentIds/newestComment,
+//     setCustomField/unsetCustomField against customFields (the
+//     ACTIVITY_FIELD_SCOPE table, keys the pinned v12.99 activityType
+//     vocabulary — a deletion explains NO projection field: it surfaces as
+//     a read failure, not a content delta) — AND its server-time
+//     (createdAt, the tool's 7-field slim carries it) is strictly AFTER
+//     the row's lastActivitySeen watermark (the max self-activity server
+//     time observed at the row's last write: a same-clock sequence
+//     ordering — the guaranteed stale claim move/comment must not explain
+//     a later human delta; NEVER a local-now subtraction, the clock law;
+//     an absent watermark explains nothing — fail-open human, one
+//     deduped forward; an activityType in neither the table nor the
+//     pinned vocabulary — a newer server's type — explains nothing, the
+//     fail-open direction holds absolutely). Any self-authored activity
+//     ANYWHERE in the card's history (the tool answers history, not the
+//     tick's delta window — and every claimed card carries self-authored
+//     rows from its own run) explains no delta by presence alone: the
+//     CO-OCCURRENCE case (self activity present + an unexplained field
+//     changed) classifies HUMAN => one deduped forward, and the
+//     B3 SWALLOW case (a stale self move in the card's history + a
+//     LATER human list move) must classify HUMAN too — the pre-watermark
+//     self activity cannot explain the post-watermark delta (red on the
+//     round-2 presence-match shape, green on this watermarked gate — the
+//     B3 pair pin). A hook-blind delta (title/description/checklists/
 //     custom-fields/labels) is never explained by an activity at all —
 //     sound ONLY while agent writes keep using the REST .direct path
 //     (REST writes bypass the activity hooks; name the mechanism in a
@@ -341,16 +357,55 @@ const card = (over: Record<string, any> = {}): any => ({
   ...over,
 });
 
+// The TOOL's snake_case payload — the 16-key get_card_details shape, VERBATIM
+// from the wekan-mcp server (server.py: the card-details tool builds exactly
+// these keys, in stored order; single-word keys are case-identical, the
+// multi-word keys are snake, custom_fields is a NAME-KEYED MAP not the
+// camel array, dependencies ride {to_id, type, color}). The field set is
+// never narrowed below this 16-key schema home — all 16 keys ride the
+// fixture (the ones the projection does not consume, like labels and
+// slug_stack, ride too: a narrowed fixture would let a narrowed reader pass).
+// OUT OF THE PAYLOAD: there is no `comments` section in this shape at all —
+// a comment edit is not a case variant of a payload key, it is simply not a
+// payload surface (the comment hash arm stays exercised on the camel shape,
+// the d3 comment arm). The two vocabularies are ADDITIVE: this fixture
+// family never replaces the camel `card()` one — both shapes stay exercised.
+const cardTool = (over: Record<string, any> = {}): any => ({
+  id: "card-1",
+  card_number: 140,
+  title: "Title",
+  description: "desc",
+  list_id: "list-1",
+  swimlane_id: "lane-1",
+  archived: false,
+  sort: 1000,
+  parent_id: null,
+  label_ids: ["lb-b", "lb-a"],
+  labels: { "lb-a": "Label A", "lb-b": "Label B" },
+  custom_fields: { slug: "cf-140", Priority: 3 },
+  slug_stack: ["cf-140"],
+  current_slug: "cf-140",
+  checklists: [{ id: "cl-1", title: "Checklist", items: [{ title: "item", finished: false }] }],
+  dependencies: [{ to_id: "card-2", type: "blocks", color: "#ff0000" }],
+  ...over,
+});
+
 // One tracked run: the C05 plan-folder resolution interim (the lock-file
 // join) is dev's leg; the test supplies planDir directly.
 const tracked = (over: Record<string, any> = {}) => [
   { cardId: "AD-140", slug: "cf-140-x", sessionID: "ses_1", planDir: over.planDir ?? "", ...over.row },
 ];
 
-// A store row in the chunk's 10-field shape (the R4 §4.1 record). The C13
-// forge slot (staged, the A22 pattern) is NOT part of the C12 base fixture:
-// a written row may or may not carry it, and the d1 arm validates its shape
-// when present.
+// A store row in the 11-field base shape (the R4 §4.1 record + capFlagged,
+// the M2-ruled per-run flag — seedRow's base; the chunk's 10-field line is
+// stale, listed in the round-3 hand-back). Two optional-and-shaped (A22)
+// extensions are NOT part of the base fixture: the C13 forge slot (staged —
+// a written row may or may not carry it, the d1 arm validates its shape
+// when present) and lastActivitySeen (the B3 watermark — a number, the
+// server-epoch-ms rank of a server ISO stamp; the field appears on a row
+// ONLY after the leg has observed a self-activity — the d1 arm validates
+// its shape when present, the absent-watermark arm pins its absence on the
+// freshly seeded row, and a fresh seed never carries it).
 const row = (over: Record<string, any> = {}) => ({
   cardId: "AD-140",
   slug: "cf-140-x",
@@ -361,6 +416,7 @@ const row = (over: Record<string, any> = {}) => ({
   lastForwardedHash: null,
   forwardedIds: [] as string[],
   agentPublishedHashes: [] as string[],
+  capFlagged: false,
   updatedAt: "2026-11-24T12:00:00Z",
   ...over,
 });
@@ -384,17 +440,22 @@ async function auditRows(env: any): Promise<any[]> {
 
 // --- d1: the store row shape + atomic write + torn protection ---------------
 describe("d1: the store row shape, the atomic write, and torn-write protection (C12 task, AC3)", () => {
-  it("writeCardStore lands the full row: the C12 10-field base always, the C13 forge slot optional-and-shaped (staged, the A22 pattern)", async () => {
+  it("writeCardStore lands the full row: the 11-field base always (capFlagged, M2-ruled), the C13 forge slot and the B3 watermark optional-and-shaped (staged, the A22 pattern — lastActivitySeen appears on a row only after a self-activity observation)", async () => {
     const o = await makeEnv();
     await seam("writeCardStore")(o.env, row());
     const back = await seam("readCardStore")(o.env, "AD-140");
     assert.ok(back, "the row file must exist after a write");
-    const base = ["agentPublishedHashes", "cardId", "forwardedIds", "hash", "lastForwardedHash", "lastHumanChangeAt", "projection", "sessionID", "slug", "updatedAt"];
+    const base = ["agentPublishedHashes", "cardId", "capFlagged", "forwardedIds", "hash", "lastForwardedHash", "lastHumanChangeAt", "projection", "sessionID", "slug", "updatedAt"];
     const keys = Object.keys(back);
     const missing = base.filter((k) => !keys.includes(k));
-    assert.deepEqual(missing, [], "the R4 §4.1 record shape: all ten C12 base fields present");
+    assert.deepEqual(missing, [], "the R4 §4.1 record shape: all eleven base fields present (the ten C12 base + capFlagged, the M2-ruled per-run flag)");
+    assert.equal(back.capFlagged, false, "the seeded base carries capFlagged false (the per-run flag: the bounded life retires the row, the reseed resets it)");
     const extra = keys.filter((k) => !base.includes(k));
-    assert.ok(extra.length === 0 || (extra.length === 1 && extra[0] === "forge"), `the only sanctioned extension is the C13 forge slot, got extras: ${extra}`);
+    const unsanctioned = extra.filter((k) => k !== "forge" && k !== "lastActivitySeen");
+    assert.deepEqual(unsanctioned, [], `the only sanctioned extensions are the C13 forge slot and the B3 watermark (both A22: optional-and-shaped), got unsanctioned extras: ${unsanctioned}`);
+    if (back.lastActivitySeen !== undefined) {
+      assert.equal(typeof back.lastActivitySeen, "number", "lastActivitySeen when present is shaped (a number — the server-epoch-ms rank of a server ISO stamp; the row stores the rank, never the string)");
+    }
     if (back.forge !== undefined) {
       const FORGE_STATES = ["landed", "pending", "none", "unknown"];
       assert.ok(FORGE_STATES.includes(back.forge.state), `forge.state ${back.forge.state} is outside the ${FORGE_STATES} vocabulary (P7: ONE record, plugin-owned)`);
@@ -559,6 +620,13 @@ describe("d3: hashCardProjection — deterministic, sort-blind, order-blind wher
     assert.equal(h(card()), h(card({ comments: [{ _id: "cm-2" }, { _id: "cm-1" }] })), "the comment ID-SET is order-blind");
     assert.notEqual(h(card()), h(card({ comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-3" }] })), "a new comment is a content change (the both-path rows' discriminator)");
   });
+  it("M7 (additive — the camel leg above stays as-is, both shapes exercised): the TOOL's snake_case 16-key payload — a slug edit (the custom_fields name-keyed map), a move (list_id) and a label edit (label_ids) EACH change the projection hash (the camel-only reader freezes all three — the M7 blind fields; the tolerant case-pair reader is the fix). The comments section is OUT of the payload (asserted, not a case variant — the comment discriminator stays exercised by the camel leg)", () => {
+    assert.ok(!("comments" in cardTool()), "out-of-surface fact: the 16-key get_card_details payload carries NO comments section — a comment edit is not a payload case variant (the comment hash arm lives on the camel shape, above)");
+    const before = cardTool();
+    assert.notEqual(h(before), h(cardTool({ custom_fields: { slug: "cf-140-y", Priority: 3 } })), "M7 slug bite: a slug edit (the custom_fields name-keyed MAP — not the camel array) is a content change — the hash must move (the camel-only reader ignores the map and freezes it: designed red on the shipped tip)");
+    assert.notEqual(h(before), h(cardTool({ list_id: "list-2" })), "M7 move bite: a move (list_id) is a content change — the hash must move (the camel-only reader reads listId only and freezes it: designed red on the shipped tip)");
+    assert.notEqual(h(before), h(cardTool({ label_ids: ["lb-b", "lb-a", "lb-c"] })), "M7 label bite: a label edit (the label_ids SET) is a content change — the hash must move (the camel-only reader reads labelIds only and freezes it: designed red on the shipped tip)");
+  });
 });
 
 // --- d4: cross-instance durability (AC3, the two-process simulation) --------
@@ -594,6 +662,29 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
     assert.equal(bytesAfter, bytesBefore, "a clean tick writes NOTHING — the store row is byte-identical (the controller discipline: detection/classification/forwarding funnel through one idempotent pass)");
     await o.cleanup();
   });
+  it("M8: the published-hash backstop with an ABSENT agentPublishedHashes key (the publisher home is C14's registry leg — nothing appends it here yet) degrades to the empty set: the backstop never matches, the delta falls to the actor layer, fails open human, at most one deduplicated forward. NO publisher-existence assertion: the contract is the degrade, not a publisher", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const rec: Record<string, any> = { ...row() };
+    delete rec.agentPublishedHashes; // the absent key — the hand-seeded shape (the C14 publisher home appends nothing yet)
+    rec.hash = seam("hashCardProjection")(seam("projectCard")(card()));
+    rec.projection = seam("projectCard")(card());
+    await seam("writeCardStore")(o.env, rec);
+    const c = fakeTickCtx();
+    o.env.mcp = cardMcp(card({ title: "published-pin" }), {
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => [], // the actor layer RUNS: identity resolved, zero self activities — nothing explains
+    });
+    const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
+    await seam("applyCardTick")(o.env, c.ctx, opts);
+    assert.equal(c.attempts.length, 1, "M8 publisher pin: an absent key must degrade to the empty set — the backstop never matches, the delta FALLS THROUGH to the actor layer, and the unexplained residual makes the delivery decision (one attempt, not a muted channel)");
+    assert.equal(c.forwards.length, 1, "M8 publisher pin: the actor layer finds no explaining self activity — fail-open human, exactly one forward (the transport leg is the B1 contract shape)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    assert.equal((await auditRows(o.env)).filter((l: any) => l.ev === "card_forwarded").length, 1, "exactly one card_forwarded row — the undelivered-by-absence path never lands a row of its own");
+    await seam("applyCardTick")(o.env, c.ctx, opts); // the replayed tick (identical state)
+    assert.equal(c.forwards.length, 1, "at most ONE deduplicated forward — the replayed tick reuses the content hash (first admission wins; the absent backstop costs no second forward)");
+    await o.cleanup();
+  });
   it("a hook-blind-field delta with no agent attribution => classified human, EXACTLY one forward; the replayed tick is a no-op (fail-open + dedupe)", async () => {
     const o = await makeEnv();
     assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
@@ -618,37 +709,62 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
     assert.equal((await auditRows(o.env)).filter((l: any) => l.ev === "card_forwarded").length, 1, "exactly one card_forwarded row across the replay");
     await o.cleanup();
   });
-  it("whoami-gated, delta-scoped: a self-authored move activity sitting on the changed field (listId) explains the delta => clean; a foreign userId => human (the B2 re-pin: the fixture distinguishes the explained FIELD from the delta's FIELD — the old title-delta + self-activity fixture conflated them and pinned the any-activity gate's death as correct; the stored row carries the FULL projection — a hand-seeded row lacking the changed key's baseline would fall to the keys-empty fail-open guard, a different documented path)", async () => {
+  it("B3 (the round-3 re-pin, both faces, one fixture family, the fixture clock law — both server stamps come from the fixture, never a server-stamp-minus-local-clock subtraction): the row's lastActivitySeen watermark — a self-authored activity explains a delta ONLY on the field it sits on AND strictly after the watermark. SUPPRESSION face: a self move STRICTLY after the watermark => agent => zero forwards, no audit row (suppression survives the fix; the observed max advances the watermark, the baseline follows the run's own write). NON-SUPPRESSION face: the claim move's own time IS the watermark (a stale self move AT it) + a LATER human list move => human => one forward (designed red on the shipped tip: its pre-watermark gate explains by field presence alone — the guaranteed stale claim move swallows the later human delta, the B3 mute). The fixtures carry BOTH the pre-alignment (tip-table) spelling and the pinned v12.99 spelling: each state is pinned by the spelling its table knows — the tip by presence, the fixed gate by the watermark.", async () => {
+    // Fixture-sequenced server stamps (the clock law: no local clock is read
+    // here — the constants are the fixture's own, the ordering is sequenced
+    // in the fixture: T_WM < T_AFTER, T_LATER > T_WM).
+    const T_WM = Date.parse("2026-11-24T10:30:00Z");
+    const T_AFTER_ISO = "2026-11-24T10:45:00Z"; // strictly after the watermark
+    const T_LATER_ISO = "2026-11-24T11:30:00Z"; // the later human list move
+    // --- SUPPRESSION face ------------------------------------------------
     const o = await makeEnv();
     const before = card();
     const after = card({ listId: "list-2" });
-    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before) });
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before), lastActivitySeen: T_WM });
     await seam("writeCardStore")(o.env, rec);
     const c = fakeTickCtx();
     o.env.mcp = cardMcp(after, {
       whoami: async () => ({ user_id: "svc-1", username: "svc" }),
-      listCardActivities: async () => [{ id: "act-1", activityType: "move", userId: "svc-1" }],
+      listCardActivities: async () => [
+        { id: "act-move", activityType: "move", userId: "svc-1" }, // the tip-table spelling — the shipped tip's gate explains through this one (presence, no time check)
+        { id: "act-move-card", activityType: "moveCard", userId: "svc-1", createdAt: T_AFTER_ISO }, // the pinned v12.99 spelling — the fixed gate explains through this one, gated on the watermark
+      ],
     });
     const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
     await seam("applyCardTick")(o.env, c.ctx, opts);
-    assert.equal(c.forwards.length, 0, "the field-scoped filter: a self-authored move activity sitting on the changed field (listId) explains the delta — clean pass, no forward");
-    // A foreign actor on the SAME field: the delta is a human change.
+    assert.equal(c.forwards.length, 0, "B3 suppression face: a self move STRICTLY AFTER the row's watermark, sitting on the changed field (listId), explains the delta — agent, clean pass, ZERO forwards (suppression survives the fix: the watermark neither mutes a genuine later agent write nor hands the field to the stale claim move)");
+    assert.equal((await auditRows(o.env)).filter((l: any) => l.ev === "card_changed").length, 0, "B3 suppression face: the clean agent pass writes NO card_changed row (the controller discipline — no store churn beyond the baseline advance, no audit rows)");
+    const back = await readRawRow(o.env, "AD-140");
+    assert.equal(back.hash, seam("hashCardProjection")(seam("projectCard")(after)), "B3 suppression face: the agent-advance write follows the run's own both-path write — the baseline is the new state (a later human delta does not name agent-changed fields off a stale baseline)");
+    assert.equal(typeof back.lastActivitySeen, "number", "B3 suppression face: the written row carries the watermark field shaped (a number — the server-epoch-ms rank; present on both states: the tip via the row's seeded value, the fix via the max-observed merge)");
+    assert.equal(back.lastActivitySeen, Date.parse(T_AFTER_ISO), "B3 suppression face: the watermark ADVANCES to the max self-activity server time observed at this write (the seenMax merge — max-only, same-clock ranking, never a local-now comparison). DESIGNED RED on the shipped tip: its agent-advance write predates the watermark persistence (the field stays at the seeded value); the merge is the fix");
+    await o.cleanup();
+    // --- NON-SUPPRESSION face (the B3 swallow) ---------------------------
     const o2 = await makeEnv();
     assert.notEqual(typeof o2.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
-    await seam("writeCardStore")(o2.env, rec);
+    const before2 = card();
+    const after2 = card({ listId: "list-3" }); // the LATER human list move
+    const rec2 = row({ hash: seam("hashCardProjection")(seam("projectCard")(before2)), projection: seam("projectCard")(before2), lastActivitySeen: T_WM });
+    await seam("writeCardStore")(o2.env, rec2);
     const c2 = fakeTickCtx();
-    o2.env.mcp = cardMcp(after, {
+    o2.env.mcp = cardMcp(after2, {
       whoami: async () => ({ user_id: "svc-1", username: "svc" }),
-      listCardActivities: async () => [{ id: "act-2", activityType: "move", userId: "human-9" }],
+      listCardActivities: async () => [
+        { id: "act-claim", activityType: "move", userId: "svc-1", createdAt: "2026-11-24T10:30:00Z" }, // the guaranteed stale claim move — its time IS the watermark (AT it; the strict > gate excludes the tie)
+        { id: "act-claim-card", activityType: "moveCard", userId: "svc-1", createdAt: "2026-11-24T10:30:00Z" }, // the pinned spelling, at the watermark — the same-second tie fails open to human by design
+        { id: "act-human", activityType: "moveCard", userId: "human-9", createdAt: T_LATER_ISO }, // the later human list move
+      ],
     });
-    await seam("applyCardTick")(o2.env, c2.ctx, opts);
-    assert.equal(c2.attempts.length, 1, "a foreign-actor delta makes the delivery decision (one attempt) — classified human, not muted");
-    assert.equal(c2.forwards.length, 1, "a foreign-actor activity is a human change — one forward (the transport leg is the B1 contract shape: one { sessionID, text, … } object)");
+    const opts2 = { boardId: "board-1", tracked: tracked({ planDir: path.join(o2.env.runtimeDir, "plan") }) };
+    await seam("applyCardTick")(o2.env, c2.ctx, opts2);
+    assert.equal(c2.attempts.length, 1, "B3 non-suppression face: the stale self move (AT the watermark — the strict > gate excludes the tie) must NOT explain the later human list move — the unexplained residual makes the delivery decision as HUMAN. DESIGNED RED on the shipped tip: its pre-watermark gate explains by field presence alone — the guaranteed stale claim move swallows the human delta (the B3 mute: the human channel dead on every claimed card)");
+    assert.equal(c2.forwards.length, 1, "B3 non-suppression face: exactly one forward (the transport leg is the B1 contract shape: one { sessionID, text, … } object)");
     assert.equal(c2.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
-    await o.cleanup();
+    const back2 = await readRawRow(o2.env, "AD-140");
+    assert.equal(back2.lastActivitySeen, T_WM, "B3 non-suppression face: the watermark does NOT advance on a stale observation (the seenMax merge is max-only: the observed max equals the recorded value — the claim move's own time stays the watermark)");
     await o2.cleanup();
   });
-  it("CO-OCCURRENCE (the B2 case that was missing entirely): self-authored comment+move in the card's history + a hook-blind title delta they cannot explain => HUMAN => one forward (the shipped any-activity gate swallows this — the human channel muted on every claimed card; designed red on the shipped gate, green under the field-scoped rule; the stored row carries the FULL projection — a hand-seeded row lacking the changed key's baseline would fall to the keys-empty fail-open guard, a different documented path)", async () => {
+  it("CO-OCCURRENCE (the B2 case that was missing entirely): self-authored comment+move in the card's history + a hook-blind title delta they cannot explain => HUMAN => one forward (designed red on the PRE-B2 any-activity shipped gate — the human channel muted on every claimed card; the tip's field-scoped gate and the watermarked gate both classify it human already: title is hook-blind in every table spelling — no activity type maps to it, so the residual stands unexplained. The stored row carries the FULL projection — a hand-seeded row lacking the changed key's baseline would fall to the keys-empty fail-open guard, a different documented path)", async () => {
     const o = await makeEnv();
     assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
     const before = card();
@@ -666,12 +782,91 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
     });
     const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
     await seam("applyCardTick")(o.env, c.ctx, opts);
-    assert.equal(c.attempts.length, 1, "B2 co-occurrence: self-authored activity present in history + a delta the self-activity CANNOT explain (title is hook-blind — the REST-write premise: no activity explains it) must make the delivery decision as HUMAN. The shipped gate (any self-authored activity anywhere in the card's history explains any delta) swallows this — every claimed card carries self rows from its own run, so the human channel is permanently muted on the dominant board state");
+    assert.equal(c.attempts.length, 1, "B2 co-occurrence: self-authored activity present in history + a delta the self-activity CANNOT explain (title is hook-blind — the REST-write premise: no activity explains it) must make the delivery decision as HUMAN. The PRE-B2 shipped gate (any self-authored activity anywhere in the card's history explains any delta) swallows this — every claimed card carries self rows from its own run, so the human channel is permanently muted on the dominant board state");
     assert.equal(c.forwards.length, 1, "B2 co-occurrence: the unexplained residual classifies human — exactly one forward (the transport leg is the B1 contract shape; the shipped 2-arg call is rejected by the host admission)");
     assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     const rows = (await auditRows(o.env)).filter((l: any) => l.ev === "card_changed");
     assert.equal(rows.length, 1, "the co-occurrence delta lands a card_changed row");
     assert.ok(rows[0].fields.includes("title"), "the card_changed row names the (unexplained) changed field");
+    await o.cleanup();
+  });
+  it("B3 operator pin: the SAME-SECOND TIE — a self move whose createdAt IS the row's watermark — fails open to HUMAN (the strict > gate; a future edit flipping > to >= would let the tie explain the human delta — the exact B3 mute class, arriving by operator instead of by design. The fixture carries both table spellings: the tip's spelling explains by presence (the tip has no time check at all — the pin's designed red is the >= MUTANT, clause iii: the mutant reddens here, the strict gate passes)", async () => {
+    const T_WM_ISO = "2026-11-24T10:30:00Z"; // the watermark — the fixture's own constant
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const before = card();
+    const after = card({ listId: "list-9" }); // a human list move, stamped LATER (the card's own state)
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before), lastActivitySeen: Date.parse(T_WM_ISO) });
+    await seam("writeCardStore")(o.env, rec);
+    const c = fakeTickCtx();
+    o.env.mcp = cardMcp(after, {
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => [
+        { id: "act-tie-card", activityType: "moveCard", userId: "svc-1", createdAt: T_WM_ISO }, // the pinned spelling — AT the watermark: the tie
+        { id: "act-tie", activityType: "move", userId: "svc-1" }, // the tip-table spelling (no createdAt — the tip's gate has no time check: presence explains)
+      ],
+    });
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
+    assert.equal(c.attempts.length, 1, "B3 tie pin: a same-second tie must make the delivery decision — one attempt, the channel is not muted");
+    assert.equal(c.forwards.length, 1, "B3 tie pin: createdAt === lastActivitySeen classifies HUMAN — the strict > gate fails open to one deduped forward; a >= flip would let the self move explain the human delta (designed red on the >= mutant; the shipped tip — no time check at all — explains via the presence spelling, so it is red there too)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    await o.cleanup();
+  });
+  it("B3 clean-tick non-advance: an UNCHANGED card writes NOTHING — the watermark does not move, even though a NEWER self activity sits in the card's history (the no-advance-on-clean-tick property is what makes stale-watermark bugs detectable: a watermark that advanced on a clean tick would let a later stale self move explain a genuine human delta)", async () => {
+    const T_WM_ISO = "2026-11-24T10:30:00Z";
+    const T_NEWER_ISO = "2026-11-24T11:00:00Z"; // the tempting newer self activity (history only — the card itself is unchanged)
+    const o = await makeEnv();
+    const before = card();
+    const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before), lastActivitySeen: Date.parse(T_WM_ISO) });
+    await seam("writeCardStore")(o.env, rec);
+    const rowPath = path.join(o.env.runtimeDir, ".pipeline", "cards", "AD-140.json");
+    const bytesBefore = await o.env.fs.readFile(rowPath, "utf8");
+    const c = fakeTickCtx();
+    o.env.mcp = cardMcp(before, {
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => [
+        { id: "act-clean", activityType: "moveCard", userId: "svc-1", createdAt: T_NEWER_ISO }, // strictly newer than the watermark — the temptation a buggy advance would pick up
+      ],
+    });
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
+    assert.equal(c.forwards.length, 0, "a clean tick (hash === row.hash) writes nothing — no forward");
+    const bytesAfter = await o.env.fs.readFile(rowPath, "utf8");
+    assert.equal(bytesAfter, bytesBefore, "a clean tick writes NOTHING — the store row is byte-identical (the controller discipline: the tick's single idempotent pass returns before any write)");
+    assert.equal((await readRawRow(o.env, "AD-140")).lastActivitySeen, Date.parse(T_WM_ISO), "the watermark did NOT move: a clean tick does not observe-and-advance the history's newer self activity — advancing on an unchanged card is the stale-watermark bug this pin closes");
+    assert.equal((await auditRows(o.env)).length, 0, "a clean tick writes NO audit row");
+    await o.cleanup();
+  });
+  it("B3 first-observation doctrine: an ABSENT watermark explains NOTHING — fail-open human, at most one deduplicated forward ('no observation history' is a capability-degrade state, and a degrade must stay distinguishable from a real answer: the row with no observation history classifies, it does not suppress). The A22 shape is pinned in the same arm: the freshly seeded row carries NO lastActivitySeen key — the field appears only after the leg has observed a self-activity (the human-delta write is an observation: the key lands shaped, and the next tick's gate has a finite watermark)", async () => {
+    const T_VALID_ISO = "2026-11-24T10:45:00Z";
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const before = card();
+    // First sighting: the card is tracked, no row yet — the seed.
+    const c0 = fakeTickCtx();
+    o.env.mcp = cardMcp(before);
+    await seam("applyCardTick")(o.env, c0.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
+    const seeded = await readRawRow(o.env, "AD-140");
+    assert.ok(seeded, "the first-sighting seed lands (there is no prior state to diff — no forward)");
+    assert.ok(!("lastActivitySeen" in seeded), "A22 shape: the freshly seeded row carries NO lastActivitySeen key (optional-and-shaped — the field appears ONLY after the leg has observed a self-activity; a seeded constant would collapse the first-observation degrade into a real answer)");
+    // The delta: a self activity with a valid server time, on the field — but the row has no watermark.
+    const after = card({ listId: "list-2" });
+    const c = fakeTickCtx();
+    o.env.mcp = cardMcp(after, {
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => [
+        { id: "act-absent-card", activityType: "moveCard", userId: "svc-1", createdAt: T_VALID_ISO }, // valid server time, on the field — the full explaining shape
+        { id: "act-absent", activityType: "move", userId: "svc-1" }, // the tip-table spelling
+      ],
+    });
+    const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
+    await seam("applyCardTick")(o.env, c.ctx, opts);
+    assert.equal(c.attempts.length, 1, "B3 first-observation: the no-watermark row must make the delivery decision (one attempt — the degrade is not a muted channel)");
+    assert.equal(c.forwards.length, 1, "B3 first-observation: with NO watermark recorded, a self activity — valid server time, on the field — explains NOTHING: the gate fails open to HUMAN, one deduped forward. DESIGNED RED on the shipped tip: its gate has no watermark at all — presence on the field explains (the tip-table spelling swallows the delta, the B3 mute)");
+    assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    const observed = await readRawRow(o.env, "AD-140");
+    assert.equal(observed.lastActivitySeen, Date.parse(T_VALID_ISO), "the FIRST observation — even on the human-delta write — advances the watermark (seenMax on both row-writing paths): the key now exists, shaped (a number), and the next tick's gate has a finite watermark");
+    await seam("applyCardTick")(o.env, c.ctx, opts); // the replayed tick (identical state)
+    assert.equal(c.forwards.length, 1, "at most ONE deduplicated forward — the replayed tick reuses the content hash (first admission wins)");
     await o.cleanup();
   });
 });
@@ -694,31 +889,62 @@ describe("d6: degrade arms — tool-absent classification, both-path rows, MCP f
     assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await o.cleanup();
   });
-  it("the four both-path rows (move/archive/delete/comment) go through the FULL filter, delta-scoped — a self-authored one sitting on the changed field is clean; delete explains NO projection field (a deletion surfaces as a read failure, not a content delta) => human (B2 re-pin: the old fixture put a title delta against all four types, conflating the explained field with the delta's field)", async () => {
-    for (const [type, delta] of [
-      ["move", { listId: "list-2" }],
-      ["archive", { archived: true }],
-      ["comment", { comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-3" }] }],
-    ] as Array<[string, Record<string, any>]>) {
+  it("the both-path rows (move/archive/comment) go through the FULL filter, delta-scoped + watermarked — B3 re-pin, both faces, one fixture family, both table spellings (the tip by presence, the fixed gate by the watermark; the fixture clock law: every server stamp is the fixture's own constant, sequenced in the fixture, never a server-stamp-minus-local-clock subtraction). SUPPRESSION face: a self-authored one STRICTLY AFTER the row's watermark, sitting on the field it changed => clean (zero forwards). NON-SUPPRESSION face: the stale self one AT the watermark (the claim write's own time) + the same-field delta a LATER human action produced => human (one forward — designed red on the shipped tip, whose pre-watermark gate swallows it, the B3 mute). Delete explains NO projection field (a deletion surfaces as a read failure, not a content delta) => human in every state", async () => {
+    const T_WM_ISO = "2026-11-24T10:30:00Z"; // the watermark (the fixture constant)
+    const T_AFTER_ISO = "2026-11-24T10:45:00Z"; // strictly after
+    const T_LATER_ISO = "2026-11-24T11:30:00Z"; // the later human action
+    const TYPES: Array<[string, string, string, Record<string, any>]> = [
+      ["move", "moveCard", "listId", { listId: "list-2" }],
+      ["archive", "archivedCard", "archived", { archived: true }],
+      ["comment", "addComment", "comments", { comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-3" }] }],
+    ];
+    for (const [oldType, newType, field, delta] of TYPES) {
+      // --- SUPPRESSION face (green on both states) ----------------------
       const o = await makeEnv();
       const before = card();
       const after = card(delta);
-      const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before) });
+      const rec = row({ hash: seam("hashCardProjection")(seam("projectCard")(before)), projection: seam("projectCard")(before), lastActivitySeen: Date.parse(T_WM_ISO) });
       await seam("writeCardStore")(o.env, rec);
       const c = fakeTickCtx();
       o.env.mcp = cardMcp(after, {
         whoami: async () => ({ user_id: "svc-1", username: "svc" }),
-        listCardActivities: async () => [{ id: `act-${type}`, activityType: type, userId: "svc-1" }],
+        listCardActivities: async () => [
+          { id: `act-${oldType}`, activityType: oldType, userId: "svc-1" }, // the tip-table spelling — the shipped tip's gate explains through this one (presence, no time check)
+          { id: `act-${newType}`, activityType: newType, userId: "svc-1", createdAt: T_AFTER_ISO }, // the pinned v12.99 spelling — the fixed gate explains through this one, gated on the watermark
+        ],
       });
       await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
-      assert.equal(c.forwards.length, 0, `the ${type} activity row must go through the full filter delta-scoped (a self-authored ${type} sitting on the field it changed => clean), not be skipped`);
+      assert.equal(c.forwards.length, 0, `B3 suppression face (${oldType}/${newType}): the self-authored ${newType} STRICTLY AFTER the row's watermark, sitting on the changed field (${field}), explains the delta — clean pass, ZERO forwards, not skipped (suppression survives the fix for every both-path type)`);
       await o.cleanup();
+      // --- NON-SUPPRESSION face (designed red on the shipped tip) ------
+      const o2 = await makeEnv();
+      assert.notEqual(typeof o2.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+      const before2 = card();
+      const after2 = card(delta); // the same-field delta the LATER human action produced
+      const rec2 = row({ hash: seam("hashCardProjection")(seam("projectCard")(before2)), projection: seam("projectCard")(before2), lastActivitySeen: Date.parse(T_WM_ISO) });
+      await seam("writeCardStore")(o2.env, rec2);
+      const c2 = fakeTickCtx();
+      o2.env.mcp = cardMcp(after2, {
+        whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+        listCardActivities: async () => [
+          { id: `act-stale-${oldType}`, activityType: oldType, userId: "svc-1", createdAt: T_WM_ISO }, // the stale self one AT the watermark (the tip-table spelling — the shipped tip's gate swallows through it)
+          { id: `act-stale-${newType}`, activityType: newType, userId: "svc-1", createdAt: T_WM_ISO }, // the pinned spelling, at the watermark — the same-second tie fails open to human by design (the strict > gate)
+          { id: `act-human-${newType}`, activityType: newType, userId: "human-9", createdAt: T_LATER_ISO }, // the later human action
+        ],
+      });
+      await seam("applyCardTick")(o2.env, c2.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o2.env.runtimeDir, "plan") }) });
+      assert.equal(c2.attempts.length, 1, `B3 non-suppression face (${oldType}/${newType}): the stale self one (AT the watermark) must NOT explain the later human ${field} delta — the unexplained residual makes the delivery decision as HUMAN. DESIGNED RED on the shipped tip: its pre-watermark gate explains by field presence alone — the stale self one swallows the human delta (the B3 mute, the ${oldType} face)`);
+      assert.equal(c2.forwards.length, 1, `B3 non-suppression face (${oldType}/${newType}): exactly one forward (the transport leg is the B1 contract shape)`);
+      assert.equal(c2.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+      await o2.cleanup();
     }
     // delete: a self-authored delete activity explains NO projection field
     // (a deletion surfaces as a read failure, not a content delta) — an
-    // unexplained residual classifies human. Green under the field-scoped
-    // rule; on the shipped any-activity gate this half is designed red
-    // (the gate swallows it — the same B2 death, the delete face).
+    // unexplained residual classifies human. Green on the tip's field-scoped
+    // gate and the watermarked gate alike (delete is in no table spelling —
+    // a read failure, not a content delta); designed red on the PRE-B2
+    // any-activity shipped gate (which swallows it — the same B2 death, the
+    // delete face).
     const od = await makeEnv();
     const beforeD = card();
     const afterD = card({ title: "Post-delete" });
@@ -730,7 +956,7 @@ describe("d6: degrade arms — tool-absent classification, both-path rows, MCP f
       listCardActivities: async () => [{ id: "act-delete", activityType: "delete", userId: "svc-1" }],
     });
     await seam("applyCardTick")(od.env, cd.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(od.env.runtimeDir, "plan") }) });
-    assert.equal(cd.attempts.length, 1, "B2 (delete face): a self-authored delete activity explains NO projection field (a deletion surfaces as a read failure, not a content delta) — the unexplained residual must make the delivery decision as HUMAN. The shipped any-activity gate swallows it (designed red on the shipped gate).");
+    assert.equal(cd.attempts.length, 1, "B2 (delete face): a self-authored delete activity explains NO projection field (a deletion surfaces as a read failure, not a content delta) — the unexplained residual must make the delivery decision as HUMAN (designed red on the PRE-B2 any-activity shipped gate — the same B2 death, the delete face)");
     assert.equal(cd.forwards.length, 1, "B2 (delete face): the unexplained residual classifies human — exactly one forward (the transport leg is the B1 contract shape)");
     assert.equal(cd.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
     await od.cleanup();
@@ -931,6 +1157,53 @@ describe("d7: the forward leg's M6 bounds — chars, queue+id idempotence, coale
     assert.equal(comments, 1, "the comment does not repeat");
     await o.cleanup();
   });
+  it("M8: the cap flag is PER-RUN on the row — run1 caps (the comment ONCE + the card_forward_capped row + capFlagged sticky within the run), the row RETIRES when membership ends, the reseed RESETS the flag, run2 caps AGAIN (a 2nd comment + a 2nd capped row; the rework run's cap exhaustion must flag again — the append-only-log scan made it once-per-card-forever and the rework stop fully silent, the M2 death)", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const c = fakeTickCtx();
+    let comments = 0;
+    o.env.mcp = {
+      getCardDetails: async () => card({ title: "t0" }),
+      addComment: async () => {
+        comments += 1;
+      },
+    };
+    const opts = { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) };
+    // RUN 1: the seed tick (first sighting, no forward) + five human deltas
+    // (the 5th delivers and flags) + a 6th delta in the capped state (no
+    // forward, no repeat comment — the within-run stickiness).
+    for (let i = 1; i <= 6; i += 1) {
+      o.env.mcp.getCardDetails = async () => card({ title: `t${i}` });
+      await seam("applyCardTick")(o.env, c.ctx, opts);
+    }
+    assert.equal(c.forwards.length, 5, "M8 run1: forwardCap 5 — the 6th human delta must NOT forward (the cap stop)");
+    assert.equal(comments, 1, "M8 run1: the cap flag is a card comment ONCE (the row's capFlagged surface makes the stop sticky within the run — the flag does not repeat)");
+    const capped1 = (await auditRows(o.env)).filter((l: any) => l.ev === "card_forward_capped");
+    assert.equal(capped1.length, 1, "M8 run1: exactly one card_forward_capped row (the human-visible stop)");
+    const row1 = await seam("readCardStore")(o.env, "AD-140");
+    assert.equal(row1.capFlagged, true, "M8 run1: the row's capFlagged surface is true after the cap (the one-flag surface is the row, not the log)");
+    // MEMBERSHIP ENDS: the card leaves the tracked set => the row retires
+    // (the bounded life — the store must not hoard).
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: [] });
+    assert.equal(await seam("readCardStore")(o.env, "AD-140"), null, "M8 retirement: a card that leaves the tracked set retires its record on a later tick (the bounded life — the cap flag's per-run scope rides on this)");
+    // RUN 2: the reseed (a fresh row — capFlagged false, no forwarded ids)
+    // + five human deltas (the 5th delivers and flags AGAIN) + a 6th in the
+    // capped state (no forward, no 3rd comment — the new run's stickiness).
+    o.env.mcp.getCardDetails = async () => card({ title: "r2-0" });
+    await seam("applyCardTick")(o.env, c.ctx, opts); // the reseed tick (first sighting of run2)
+    assert.equal(c.forwards.length, 5, "M8 run2: the reseed writes a baseline, not a forward (there is no prior state to diff)");
+    for (let i = 1; i <= 6; i += 1) {
+      o.env.mcp.getCardDetails = async () => card({ title: `r2-${i}` });
+      await seam("applyCardTick")(o.env, c.ctx, opts);
+    }
+    assert.equal(c.forwards.length, 10, "M8 run2: five NEW forwards in the rework run (the row did not inherit run1's forwarded ledger — the reseed reset it)");
+    assert.equal(comments, 2, "M8 run2: the rework run's cap exhaustion flags AGAIN — a 2nd comment (the M2 death: the append-only-log scan would have made this stop fully silent; the row's capFlagged, reset by the reseed, is the one-flag surface)");
+    const capped2 = (await auditRows(o.env)).filter((l: any) => l.ev === "card_forward_capped");
+    assert.equal(capped2.length, 2, "M8 run2: a 2nd card_forward_capped row (one per capped run — the human-visible stop is per-run, not once-per-card-forever)");
+    const row2 = await seam("readCardStore")(o.env, "AD-140");
+    assert.equal(row2.capFlagged, true, "M8 run2: the reseeded row's capFlagged is true after run2's cap (the flag reset by the reseed, set again by the exhaustion)");
+    await o.cleanup();
+  });
 });
 
 // --- d8: the run-state delivery-table interop (the C07 table, R4 §4.4) -----
@@ -969,6 +1242,21 @@ describe("d8: the delivery table — never wake a no-op end, successor once, gon
     // The next tick (same no-op state) must not re-forward either.
     await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
     assert.equal(c.attempts.length, 0, "a later tick against the same no-op session stays silent — still zero delivery attempts");
+    await o.cleanup();
+  });
+  it("M8: a no-op marker NESTED under metadata (the Session schema's actual home — the discriminator keys live under metadata; there is no top-level marker key on a real record) is NEVER woken — no delivery attempt at all (the dual read: metadata ?? the bare record — a flat-only read, which ignores the metadata home, would DELIVER into a marked no-op end: the regression this pin closes, clause iii: the flat-only mutant reddens here and passes under the dual read; the flat arm above pins the other side of the dual)", async () => {
+    const { o, c } = await deltaTick(
+      async () => ({ metadata: { openchamber: { kind: "scheduled" }, pipelineNoop: { reason: "no card" } } }),
+      card({ title: "nested no-op target" }),
+    );
+    assert.equal(typeof o.env.getSession, "function", "world: the lookup is PRESENT and returns a state object (C07 row 3 — the world lives in the env, never inferred from arm order)");
+    assert.equal(c.attempts.length, 0, "M8 nested-metadata: a no-op ended session with the marker NESTED under metadata is NEVER woken — the suppression is BEFORE the transport (zero delivery attempts), not a rejected call (openchamber.kind==='scheduled' AND pipelineNoop.reason non-empty, read THROUGH the record)");
+    assert.equal(c.forwards.length, 0, "M8 nested-metadata: no forward — a flat-only read (metadata ignored) would deliver ONE attempt into the marked no-op end; the dual read stands");
+    const back = await seam("readCardStore")(o.env, "AD-140");
+    assert.ok(back, "the undelivered change PERSISTS in the row (never lost, never re-woken)");
+    // The next tick (same nested no-op state) must not re-forward either.
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
+    assert.equal(c.attempts.length, 0, "a later tick against the same nested no-op session stays silent — still zero delivery attempts");
     await o.cleanup();
   });
   it("a handoff successor is delivered to ONCE, addressed to the successor session (the tracked row's successor field — the session record carries none, the M1 finding)", async () => {
@@ -1014,6 +1302,55 @@ describe("d9: the forward leg rewrites CARD.yaml with the new snapshot stamp; th
     assert.ok(m.includes("CARD.yaml"), "the one-line forward NAMES the file (re-read CARD.yaml)");
     assert.ok(!m.includes(marker), "the forward NEVER pastes card content into the prompt (M6 — the payload stays server-side)");
     assert.equal(c.forwards[0].sessionID, "ses_1", "the forward is delivered to the tracked row's session — an unaddressed forward is not a forward");
+    await o.cleanup();
+  });
+  it("M8: the sibling dump — a tracked row carrying dumpFile: 'CARD-AD-73.yaml' (the C05 home rule: the claimed card is CARD.yaml, each grouped sibling is CARD-AD-<cardNumber>.yaml in the same folder) refreshes ONLY its own file; CARD.yaml stays BYTE-UNTOUCHED (the M4 death: a run woken by a sibling's forward found its kickoff dump re-shaped — the target was CARD.yaml regardless of row kind, clobbering the claimed card's dump on a grouped sibling). Both files render the single 16-key schema-home shape (provenance header + the role line + the # sibling: line on the sibling) — one serialization per file, never a second", async () => {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const planDir = path.join(o.env.runtimeDir, "plan");
+    await o.env.fs.mkdir(planDir, { recursive: true });
+    const cardYamlPrior = "prior claimed dump\ntitle: Title\n";
+    const sibYamlPrior = "prior sibling dump\ntitle: Sibling\n";
+    await o.env.fs.writeFile(path.join(planDir, "CARD.yaml"), cardYamlPrior);
+    await o.env.fs.writeFile(path.join(planDir, "CARD-AD-73.yaml"), sibYamlPrior);
+    const claimBefore = card();
+    const sibBefore = card({ _id: "card-73", title: "Sibling" });
+    await seam("writeCardStore")(o.env, row({ hash: seam("hashCardProjection")(seam("projectCard")(claimBefore)), projection: seam("projectCard")(claimBefore) }));
+    await seam("writeCardStore")(o.env, row({ cardId: "AD-73", slug: "cf-140-sib", sessionID: "ses_1", hash: seam("hashCardProjection")(seam("projectCard")(sibBefore)), projection: seam("projectCard")(sibBefore) }));
+    const c = fakeTickCtx();
+    const mcpState: Record<string, any> = { claim: claimBefore, sib: sibBefore };
+    o.env.mcp = {
+      getCardDetails: async (_b: string, cardId: string) => (cardId === "AD-73" ? mcpState.sib : mcpState.claim),
+    };
+    const two = [
+      { cardId: "AD-140", slug: "cf-140-x", sessionID: "ses_1", planDir },
+      { cardId: "AD-73", slug: "cf-140-sib", sessionID: "ses_1", planDir, dumpFile: "CARD-AD-73.yaml" },
+    ];
+    // Tick 1: ONLY the sibling changes (a human delta on the sibling row).
+    mcpState.sib = card({ _id: "card-73", title: "Sibling edited" });
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: two });
+    assert.equal(c.forwards.length, 1, "M8 sibling: the sibling's human delta forwards once (the sibling rides CARD.yaml's run — one bounded line, the B1 contract shape)");
+    const sibAfter1 = await o.env.fs.readFile(path.join(planDir, "CARD-AD-73.yaml"), "utf8");
+    assert.notEqual(sibAfter1, sibYamlPrior, "M8 sibling: the sibling refresh REWRITES its own file (CARD-AD-73.yaml)");
+    const claimAfter1 = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
+    assert.equal(claimAfter1, cardYamlPrior, "M8 sibling: the sibling refresh leaves CARD.yaml BYTE-UNTOUCHED (the M4 death: the target was CARD.yaml regardless of row kind, clobbering the claimed card's dump on a grouped sibling — the refresh rule: never clobber a group's other dumps)");
+    assert.ok(sibAfter1.includes("# collected: ") && sibAfter1.includes("from get_card_details"), "M8 sibling: the sibling dump carries the provenance header block (the schema-home shape)");
+    assert.ok(sibAfter1.includes("role: grouped sibling (inbound related-to to CARD.yaml)"), "M8 sibling: the sibling dump carries the sibling ROLE line (the single 16-key schema-home shape, the role line the discriminator)");
+    assert.ok(sibAfter1.includes("# sibling: one dump per card of the group (C05 home rule)"), "M8 sibling: the sibling dump carries the # sibling: line (C05 home rule)");
+    assert.equal(sibAfter1.split("# writer: ").length - 1, 1, "M8 sibling: no second serialization — exactly one header block + one payload per file");
+    assert.ok(sibAfter1.includes("id: card-73") && sibAfter1.includes("card_number:") && sibAfter1.includes("list_id:") && sibAfter1.includes("custom_fields:") && sibAfter1.includes("dependencies:"), "M8 sibling: the dump renders the 16-key schema-home payload in stored order under the header (the raw read payload rendered — the tolerant read: the camel document degrades to the schema shape, an absent key to its unset shape)");
+    // Tick 2: ONLY the claimed card changes — CARD.yaml refreshes, the
+    // sibling file stays.
+    mcpState.claim = card({ title: "Claim edited" });
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: two });
+    assert.equal(c.forwards.length, 2, "M8 claimed: the claimed card's human delta forwards once (per card per tick — the sibling's earlier forward is not replayed)");
+    assert.ok(c.forwards[1].text.includes("re-read CARD.yaml"), "M8 claimed: the claimed card's forward carries the template tail (the one-line-names-file law — the line names the run's primary dump; the sibling's file naming lives in its dump header, the C05 home rule makes the mapping discoverable)");
+    const claimAfter2 = await o.env.fs.readFile(path.join(planDir, "CARD.yaml"), "utf8");
+    assert.notEqual(claimAfter2, claimAfter1, "M8 claimed: the claimed card refresh REWRITES CARD.yaml");
+    assert.ok(claimAfter2.includes("role: claimed card of this run"), "M8 claimed: the claimed dump carries the claimed ROLE line — both files render the single 16-key schema-home shape, the role line the only discriminator");
+    assert.equal(claimAfter2.split("# writer: ").length - 1, 1, "M8 claimed: no second serialization on the claimed dump either");
+    const sibAfter2 = await o.env.fs.readFile(path.join(planDir, "CARD-AD-73.yaml"), "utf8");
+    assert.equal(sibAfter2, sibAfter1, "M8 sibling: the sibling file is UNTOUCHED by the claimed card's refresh (never reorder or drop a group's other dumps)");
     await o.cleanup();
   });
 });

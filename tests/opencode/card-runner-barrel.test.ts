@@ -1,0 +1,146 @@
+// C12 M8-5 acceptance check (2026/2026-11-cf-140-feat-agent-card-reconcile):
+// the BARREL-STAYS-THE-SOLE-ENTRY law — the plugin's discovery surface is
+// the directory index (the C21 probe: plugin discovery is dir-index-only —
+// a nested .ts is never a plugin entry, so the split is safe), and a leg
+// loaded as an entry point crashes on the barrel's eager Object.assign TDZ
+// (a designed state, never a support path — the CI pin proposal, landed as
+// this test-side arm).
+//
+// The leg set is RE-DERIVED from the barrel's own module references (never
+// inherited as a count): every `from "./<leg>.ts"` in index.ts is a leg —
+// a new leg module added to the barrel extends arm (b) automatically, and
+// the named set is the assertion (the current five: core, block-fetch,
+// block-hook, question, detect).
+//
+// Arm (a): the BARREL-first child loads and uses a live seam (the control
+// that keeps arm (b) from being vacuous — a barrel that resolved to an
+// empty module would not be caught by (b) alone; (a) exercises the
+// surface: a named seam's typeof + a call-time use of the back-edge
+// binding localIso, which is what "loaded cleanly" means).
+// Arm (b): a LEG-first child (one per derived leg) — the crash set is the
+// pinned contract: block-fetch, block-hook, core and detect REJECT at load
+// with the named TDZ error ("before initialization") — the leg's back-edge
+// import triggers the barrel's evaluation while the shared core leg is
+// still in-progress, and the barrel's Object.assign reads a core const the
+// in-progress module has not yet declared (a designed state, never a
+// support path). The question leg is the structural exception, pinned as
+// such (observation for the dev lane, not a support path: question's
+// barrel import precedes its core import, so the barrel pulls core in
+// FRESH — fully evaluated — before its Object.assign runs, and the barrel
+// reads only question's hoisted function bindings from the in-progress
+// question module; the discovery surface stays the dir index — the law
+// binds discovery, the crash state is the back-edge structure's shadow).
+//
+// Run from the repo root: node --test tests/opencode/card-runner-barrel.test.ts
+// (Node v26 type-strips the .ts imports directly; no build step, no npm
+// deps — the child processes are the only collaborators: throwaway scripts
+// in mkdtemp dirs, never a mutation of the live plugin).
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import * as os from "node:os";
+import * as path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const PLUGIN_DIR = ".opencode/plugin/card-runner";
+
+// The leg set, re-derived from the barrel's own module references (never
+// inherited as a count).
+function derivedLegs(): string[] {
+  const src = readFileSync(path.join(PLUGIN_DIR, "index.ts"), "utf8");
+  const names = new Set<string>();
+  const re = /from "\.\/([a-zA-Z0-9_-]+)\.ts"/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) names.add(m[1]);
+  return [...names].sort();
+}
+
+// One throwaway child process importing the given module (the absolute
+// path's file URL — the child is a .mjs, the imported plugin file is .ts,
+// type-stripped by Node v26). Returns the exit code + both streams.
+function runChild(dir: string, name: string, modulePath: string, useSurface: boolean): { code: number; stdout: string; stderr: string } {
+  const script = path.join(dir, `child-${name}.mjs`);
+  const url = JSON.stringify(pathToFileURL(modulePath).href);
+  const body = useSurface
+    ? `import m from ${url};\nconsole.log("loaded", typeof m.applyCardTick, typeof m.localIso, m.localIso(Date.parse("2026-11-24T12:00:00Z")));\n`
+    : `import ${url};\nconsole.log("loaded");\n`;
+  writeFileSync(script, body);
+  try {
+    const stdout = execFileSync(process.execPath, [script], { encoding: "utf8", cwd: process.cwd() });
+    return { code: 0, stdout: String(stdout), stderr: "" };
+  } catch (err: any) {
+    return { code: Number.isFinite(err?.status) ? err.status : 1, stdout: String(err?.stdout ?? ""), stderr: String(err?.stderr ?? "") };
+  }
+}
+
+describe("M8-5: the barrel-stays-the-sole-entry law (the C21 probe pin, the CI pin proposal)", () => {
+  const legs = derivedLegs();
+  it("the derived leg set is the FIVE named legs (re-derived from the barrel's own imports — never inherited as a count; a new leg module extends the arm set automatically)", () => {
+    assert.deepEqual(
+      legs,
+      ["block-fetch", "block-hook", "core", "detect", "question"],
+      `the barrel's leg set is the five named legs (re-derived from index.ts's module references), got: ${legs}`,
+    );
+  });
+  it("arm (a): the BARREL-first child loads and uses a live seam (the control: the barrel resolves to a real surface — typeof on a named seam + a call-time use of the back-edge binding localIso; a barrel that resolved to an empty module would pass arm (b) vacuously and be caught only here)", () => {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "card-runner-barrel-"));
+    try {
+      const r = runChild(tmp, "barrel", path.join(PLUGIN_DIR, "index.ts"), true);
+      assert.equal(r.code, 0, `the barrel-first child must load cleanly (the barrel is the sanctioned entry — the discovery surface is the dir index): ${r.stderr}`);
+      assert.ok(
+        /^loaded function function \d{4}-/.test(r.stdout),
+        `the loaded barrel must expose a LIVE surface — typeof applyCardTick 'function', typeof localIso 'function', and a call-time use of the back-edge binding (the deferred cross-module read that makes the barrel-first load clean), got: ${r.stdout}`,
+      );
+    } finally {
+      void rm(tmp, { recursive: true, force: true });
+    }
+  });
+  // The per-leg contract (pinned, with the mechanism named per leg): the
+  // four back-edge legs reject with the named TDZ error; question loads
+  // cleanly (barrel-before-core import order — the barrel reads only
+  // question's hoisted functions, and the window consts it carries live
+  // in core, fully evaluated before the barrel's Object.assign runs).
+  const TDZ_LEGS = ["block-fetch", "block-hook", "core", "detect"];
+  const CLEAN_LEGS = ["question"];
+  it("the derived leg set partitions into the TDZ crash set and the clean-load set (the partition IS the back-edge structure — a change to either side is a contract change, not a refactor)", () => {
+    assert.deepEqual(
+      legs.filter((l: string) => TDZ_LEGS.includes(l)).sort(),
+      TDZ_LEGS,
+      `the TDZ crash set is the four back-edge legs, got: ${legs}`,
+    );
+    assert.deepEqual(
+      legs.filter((l: string) => CLEAN_LEGS.includes(l)).sort(),
+      CLEAN_LEGS,
+      `the clean-load set is the question leg (the structural exception, pinned — never a support path), got: ${legs}`,
+    );
+  });
+  for (const leg of TDZ_LEGS) {
+    it(`arm (b): the LEG-first child (${leg}) REJECTS at load with the named TDZ error ("before initialization") — the leg's back-edge import triggers the barrel's evaluation while the shared core leg is in-progress, and the barrel's Object.assign reads a core const the in-progress module has not yet declared (a designed state, never a support path)`, () => {
+      const tmp = mkdtempSync(path.join(os.tmpdir(), "card-runner-barrel-"));
+      try {
+        const r = runChild(tmp, leg, path.join(PLUGIN_DIR, `${leg}.ts`), false);
+        assert.notEqual(r.code, 0, `a leg loaded as the entry point must crash (the designed state): exit ${r.code}`);
+        assert.ok(
+          r.stderr.includes("before initialization"),
+          `the crash must be the named TDZ error (ReferenceError: Cannot access '<binding>' before initialization — the barrel's eager Object.assign reads a const the in-progress module has not yet declared), got: ${r.stderr.slice(0, 400)}`,
+        );
+      } finally {
+        void rm(tmp, { recursive: true, force: true });
+      }
+    });
+  }
+  for (const leg of CLEAN_LEGS) {
+    it(`arm (b): the LEG-first child (${leg}) loads CLEANLY (the pinned structural exception — question's barrel import precedes its core import, so the barrel pulls core in fresh and reads only question's hoisted functions; the discovery surface stays the dir index — the crash state is the back-edge shadow, the law binds discovery)`, () => {
+      const tmp = mkdtempSync(path.join(os.tmpdir(), "card-runner-barrel-"));
+      try {
+        const r = runChild(tmp, leg, path.join(PLUGIN_DIR, `${leg}.ts`), false);
+        assert.equal(r.code, 0, `the ${leg}-first child must load cleanly (the pinned exception — not a support path; the barrel's surface still stands, arm (a) pins it): ${r.stderr}`);
+        assert.ok(r.stdout.startsWith("loaded"), `the ${leg} entry must complete evaluation (the entry ran to its console.log), got: ${r.stdout}`);
+      } finally {
+        void rm(tmp, { recursive: true, force: true });
+      }
+    });
+  }
+});
