@@ -1802,9 +1802,13 @@ def list_card_activities(board_id: str, card_id: str) -> list[dict]:
 
     Degrade law, the preload_board pattern: a bodyless or non-JSON export
     answer, a 200-with-error-body answer (the site-wide "disable all
-    exports" admin switch is the kill switch this layer degrades on), and
-    any 4xx fail the call — the answer carries no degradation flag, so an
-    empty list can only be a card with no activities. The export appends
+    exports" admin switch is the kill switch this layer degrades on),
+    any 4xx, and an export document lacking the activities key fail the
+    call — the answer carries no degradation flag and the exporter always
+    emits the section key (unselected sections come back as empty arrays
+    on the pinned v12.99 surface), so a present empty list is the only
+    valid empty answer: an empty list can only be a card with no
+    activities. The export appends
     an ungated users[] section and may inline avatars as base64 unless
     the admin disableExportAvatars is on; both are stripped from the
     answer so the payload term stays server-side — the O6 probe leg,
@@ -1823,6 +1827,16 @@ def list_card_activities(board_id: str, card_id: str) -> list[dict]:
             f"(got {type(doc).__name__}) — a bodyless or error answer is a "
             f"failure, not an empty history"
         )
+    if "activities" not in doc:
+        # The exporter always emits the section key — unselected sections
+        # come back as empty arrays on the pinned v12.99 surface — so a
+        # non-empty document lacking it is malformed; only a present empty
+        # list is the valid "no activities" answer.
+        raise WekanError(
+            "list_card_activities: the export document lacks the activities "
+            "key — an absent section is a malformed answer, not an empty "
+            "history"
+        )
     return [
         {
             "id": a.get("_id"),
@@ -1833,7 +1847,7 @@ def list_card_activities(board_id: str, card_id: str) -> list[dict]:
             "oldValue": a.get("oldValue"),
             "createdAt": a.get("createdAt"),
         }
-        for a in (doc.get("activities") or [])
+        for a in doc["activities"]
         if isinstance(a, dict) and a.get("cardId") == card_id
     ]
 
@@ -1850,17 +1864,18 @@ def whoami() -> dict:
     rides the client's refresh-on-401 re-mint, the designed resilience,
     not a second login the tool performs.
 
-    A failed route, a 200-with-error-body answer, or an answer that is not
-    a user document fails the call — the shape is the guard, never a null
-    answer (a null username is an absent value, not an outage). Read only:
-    writes nothing.
+    A failed route, a 200-with-error-body answer, an empty document, or an
+    answer that is not a user document fails the call — the shape is the
+    guard, never a null answer (a null username is an absent value, not an
+    outage). Read only: writes nothing.
     """
     me = _wekan.get("/api/user")
     _embedded_error(me, "whoami")
-    if not isinstance(me, dict):
+    if not isinstance(me, dict) or not me:
         raise WekanError(
             f"whoami: the /api/user answer is not a user document "
-            f"(got {type(me).__name__})"
+            f"(got {type(me).__name__}) — a bodyless or empty answer is a "
+            f"failure, not a null identity"
         )
     return {
         "user_id": me.get("_id"),
