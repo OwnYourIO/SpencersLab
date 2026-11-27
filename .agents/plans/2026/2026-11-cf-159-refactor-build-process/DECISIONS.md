@@ -372,6 +372,20 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   write PAT as PUSH_TOKEN_PROXY_BACKUP (+ PUSH_URL_PROXY_BACKUP placement)
   on the prod instance. plan_status -> approved (C05+C06).
 
+## Drift record (2026-11-27, coord)
+
+- 2026-11-27 coord D17 (origin/main moved AGAIN): during C05 dev, local
+  `main` advanced to `51ab56ae0` (cf-133 merge 22:09Z) — past both the
+  19:30Z landing-review point and the `2c3a2d301` tip C05/C06 planned
+  against. Consequence: gpu-forgejo-runner **g7 reds as baseline drift**
+  (services/dev calendar hunk 26.11.5 on main vs 26.11.1 on our pre-dated
+  branch — dev proved the branch's own diff touches zero g7 inputs). NOT a
+  C05 defect; the owner landing-leg reconciliation now covers: (a) the
+  forgejo-main-sync.sh re-pin union, (b) g7/calendar-pin drift vs moved
+  main. Resolution path = the branch re-syncs origin/main at landing (next
+  integration commit) or the owner lands via PR where CI runs against the
+  true base.
+
 ## Deferred
 
 - The dev node capacity issue (5/10 runner pods unschedulable, EXPLORE §3.2) —
