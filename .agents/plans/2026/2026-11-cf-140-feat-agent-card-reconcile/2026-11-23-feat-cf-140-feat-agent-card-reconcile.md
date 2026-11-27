@@ -130,8 +130,12 @@ its own measurement date; the node baseline is the two-state record below).
 - provision engine: `python3 scripts/provision-board.py --fixture <snapshot.json> --dry-run`
   (offline, deterministic, zero board effect); the zero-action re-run invariant guards applies.
 - container (C11 only): `docker build => no-daemon, CI-deferred` recorded honestly in
-  `commands_run`; with `Deployment` unchecked the Forgejo `containers-build.yaml` proof defers
-  to the owner's push/PR — the chunk says so, it never claims a build it cannot run.
+  `commands_run`; with `Deployment` unchecked the Forgejo `build-containers.yaml` proof defers
+  to the owner's push/PR — the chunk says so, it never claims a build it cannot run. (Workflow
+  RENAMED from `containers-build.yaml` by upstream cf-55 C15; landed on this branch via the
+  2026-11-27 rebase — dated in-place re-point per the doc-truth law, DECISIONS
+  2026-11-27T22:45:26Z; chunks/C11.md's frozen cites carry their own amendment, and
+  EXPLORE-wekan-mcp.md/RESEARCH-r5 keep theirs as dated evidence.)
 - typecheck (O1 = ADOPT, ruled 2026-11-23; active from C20 on — C20 ran before C03, so every
   TS chunk develops under it). **FULL RUN LINE (W6: the precondition leg is part of the
   command contract — on a fresh tree WITHOUT `node_modules` the pinned command alone yields
@@ -284,6 +288,23 @@ its own measurement date; the node baseline is the two-state record below).
   summary as an owner leg.
   (13) `tests/agent-board-coord/rulesync-surface.sh` c19 RED — owner **C16** (the AD-73 field-count
   flip), confirmed by C05's review, unchanged in reason across every run since.
+  (14) **REBASE-ADAPTATION REDS at the post-rebase tip `900674f39`** (measured per-arm by the plan
+  lane 2026-11-27; OWNER: the ruling-A delta window — `DELTA-ruling-A-2026-11-27.md` §0/§3; they
+  are UNOWNED reds until that window lands, which is why it precedes the C13 dispatch):
+  (a) `pipeline-locks-engine.test.ts` X2 fabricated-roster control — engine measured **83/84**, the
+  surgical-leg needle asserts `run the pipeline handoff protocol`, a phrase upstream cf-126 C07
+  retired from HANDOFF_FULL_NOTE (the demoted-side negative passes but is VACUOUS — re-pointed with
+  it, spec T1); (b) `tests/handoff/surface.sh` H5 leg 2 — the section anchor `Dispatcher (shared
+  session)` died on cf-140 C07's rename to `Reconcile loop` (spec T2; H1–H4/H6–H8 green, H9 the
+  item-(12) owner leg); (c) `card-runner-block.test.ts` b11 — offending set EXACTLY the two
+  `tests/agent-board-coord/*` c7/c8 ok-messages the rebase merged back to the board-context spelling
+  (ruling 2 re-point, spec T3; the classifier and allow-list arrays are NEVER edited). Unchanged
+  beside them: board-context t6 (C17); dispatcher **31/31 GREEN** re-measured at this tip.
+  **TIP HISTORY (dated line, 2026-11-27): the REBASE LANDED — tip `900674f39`, 62 commits over
+  origin/main, tree clean, `generate --check` green, dispatcher 31/31.** Every pre-rebase SHA cited
+  in chunk records (`923bbc0d1`, `0e052e978`, `465ea52d9`, …) is dated history — the rebase rewrote
+  them; post-rebase equivalents resolve via the reflog/rebase map, never by citing an old hash as
+  live. The delta window's review notes become the next tip authority (numbers rule).
   GREEN at HEAD — DATED (pre-Test-Writing measurement, superseded twice over: the node line
   by the TWO-STATE record above, and the `dispatcher surface` + `agent-perms` lines by
   ledger items (6) and (7) — dispatcher surface is now the 15-arm red set, A15 is
@@ -498,6 +519,28 @@ schedule is enabled.
   (the 2767-line precedent); warnings don't gate CI, errors + the floor do.
 - Checklist-generation ambiguity is live (M3): the reconciler's spawn brief consumes checklists
   per the boards skill's Transition rule — cited, never restated.
+- **REBASE-BORNE DOCTRINE CONFLICT — RULED, DELTA SPECCED (added 2026-11-27, DECISIONS
+  2026-11-27T22:45:26Z; single home `DELTA-ruling-A-2026-11-27.md`):** upstream cf-126 C07
+  (`58b9ec295`) rewrote the compaction doctrine to IN-PLACE RE-GROUNDING ("A coord keeps its lock
+  and its card; no successor spawn, no handoff release, no end") while this plan's Reconcile
+  surfaces (C07/C10/C12) carried the successor machinery — matrix row 3, the `handoff` release
+  outcome in the wake contract, the delivery table's successor row, C14's successor-ordering duty.
+  The conflict was invisible from either branch alone; it arrived via the rebase's own measurements
+  (three suite arms red at the merged tip — ledger item (14)), which is the standing argument for
+  integrating early and ruling before dispatching lanes. **OWNER RULING A: adopt main's in-place
+  re-grounding.** Load-bearing consequences for every later lane: matrix row 3 is REDEFINED as the
+  strictly-narrower LEGACY-successor case with NO renumbering (D10's ordinal↔identity map, W9's
+  unique `5.` line and every shipped "row N" citation stay true — renumbering was weighed and
+  rejected as the dangerous option); `handoff` is a DEPRECATED-BUT-ACCEPTED release token (zero
+  engine/registry behavior change — the pre-written W2/g4/:959 arms pin its acceptance, so retiring
+  it would manufacture unsatisfiable pins); C14's successor-ordering note is VOID (re-point = the
+  successor's own fresh claim replaces the tracked row; successor fields are lineage-only, never a
+  delivery override); release-wake (C06's re-target, C17's collapse) and the C08 question flow are
+  UNCHANGED — orthogonal to compaction; loop file + agent bodies need ZERO edits. The B2/B3
+  firewall bullet above STANDS: the superseded population survives ruling A (Rework re-picks, owner
+  relaunch-FRESH, takeovers, legacy successors) — only the compaction-successor writer is gone. The
+  delta window (dev: six boards-skill fragments + regenerate; test: T1–T3 re-pins) lands BEFORE the
+  C13 dispatch; C22 (detect.ts split) stays scheduled after C13, before C14.
 
 ## Ticket-folder map (what agents read)
 
