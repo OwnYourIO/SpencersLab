@@ -663,8 +663,8 @@ w = checkouts[0].get('with') or {}
 need(type(w.get('fetch-depth')) is int and w.get('fetch-depth') == 0,
      f'advance checkout fetch-depth is {w.get("fetch-depth")!r}, expected the integer 0 (the tolerance classify needs the common history)')
 body = '\n'.join(str(s.get('run', '')) for s in adv.get('steps') or [] if isinstance(s, dict) and 'run' in s)
-need('outputs.bump_sha' in body and re.search(r'TARGET=\$\{TARGET:-\$GITHUB_SHA\}', body),
-     f'no bump_sha-or-GITHUB_SHA target chain in the advance body — bump commit if this range minted one, else the event sha (C15 §B; D53: an event-sha-only endpoint would re-enter B1 forever, a bump-sha-only chain strands no-chart fires)')
+need(re.search(r"RAW='[^']*\$\{\{\s*needs\.build-charts\.outputs\.bump_sha\s*\}\}'", body),
+     f'no single-quoted RAW= capture of needs.build-charts.outputs.bump_sha in the advance body — the D54 endpoint decision (bump commit if this range minted one, else the event sha; the C05 F3 sanitizer, full contract at t19) is absent (C15 §B; D53: an event-sha-only endpoint would re-enter B1 forever, a bump-sha-only chain strands no-chart fires)')
 push_stmts = [ln.split('#', 1)[0].strip() for ln in body.splitlines()
               if re.search(r'git\s+push', ln) and not ln.strip().startswith('#')]
 need(push_stmts, 'no executable git push in advance-marker')
@@ -682,7 +682,7 @@ PY
 then
   fail "t15: see the t15 detail above"
 fi
-ok "t15: advance-marker needs all three builders, no result function, full-depth checkout, the bump_sha-or-GITHUB_SHA target chain, plain push of the \$TARGET endpoint onto ci/last-built with the ancestor tolerance body, no force, no secret (C15 §B + C04 OQ10, AC4/AC5; executed next)"
+ok "t15: advance-marker needs all three builders, no result function, full-depth checkout, the RAW-captured bump_sha endpoint decision (C05 re-aim; full sanitizer contract at t19), plain push of the \$TARGET endpoint onto ci/last-built with the ancestor tolerance body, no force, no secret (C15 §B + C04 OQ10, AC4/AC5; executed next)"
 
 # --- t16: EXECUTED aggregate-advance battery on a scratch bare remote ------------
 # The advance-exec half of the old containers t17 migrates here (C15 §D):
@@ -705,6 +705,11 @@ body = '\n'.join(runs)
 
 
 def stage(bump_value):
+    # The injection values are BARE (no extra quoting): pre-port they land
+    # in a bare TARGET= assignment, post-port (the C05 F3 sanitizer) inside
+    # the single-quoted RAW='...' capture — a quoted value would land its
+    # quote characters inside the capture and the 40-hex arm would
+    # loud-red the explicit arms (the 2-line-chain-era staging artifact).
     b = re.sub(r'\$\{\{[^}]*outputs\.bump_sha[^}]*\}\}', bump_value, body)
     # Everything else interpolates informational values (the diag ROLE
     # echo): emptying it keeps the script runnable and cannot hide a
@@ -712,8 +717,8 @@ def stage(bump_value):
     return re.sub(r'\$\{\{[^}]*\}\}', '""', b)
 
 
-body_e = stage('"@BUMP@"')
-body_f = stage('""')
+body_e = stage('@BUMP@')
+body_f = stage('')
 if '@BUMP@' not in body_e:
     print('FAIL: t16: the advance body never reads needs.build-charts.outputs.bump_sha (t15 owns the shape; staging found nothing to inject)', file=sys.stderr)
     sys.exit(1)
@@ -907,5 +912,131 @@ then
   fail "t18: see the t18 detail above"
 fi
 ok "t18: every build-charts.yaml:<line> cite (workflow comment + this suite's messages) resolves to the live EVENT_SHA env pair — stale line anchors can no longer land red-free (scout §C; C14/C15 anchor re-derivation enforced)"
+
+# --- t19: the F3 sanitizer contract — the leaked-literal belt (C05 AC4, D9) ----
+# The no-op fan's failure (DIAGNOSE-MERGE P2): act 13.2.0 hands an
+# unresolved called-workflow output through as LITERAL expression text; the
+# pre-sanitizer 2-line chain explodes on the literal (bad substitution)
+# before the D54 fallback can run, and a resolved-but-malformed value rode
+# to the push uncaught. The D9 ruling: keep skip + the F3 belt only — the
+# canonical shape is the owner-landed sanitizer (the silent calm fallback
+# satisfies the calm posture; the loud class is its strict superset — a
+# resolved-but-malformed value goes red, never falls back quietly).
+# EXECUTED FIRST — the pre-port red must be the incident itself (the
+# literal arm exploding bad-substitution), not a static absence: the
+# four-scenario simulation (main's t14 shape, renumbered to this suite's
+# id space — t17/t18 taken), then the static contract pins: the single-
+# quoted RAW= capture (the quotes keep the literal inert), the case
+# dispatch, the guard pattern, the 40-hex win arm, the loud branch, the
+# two bans.
+if ! python3 - "$WF" <<'PY'
+import os, re, subprocess, sys, tempfile, yaml
+
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+jobs = doc.get('jobs') or {}
+adv = jobs.get('advance-marker')
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t19: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+need(isinstance(adv, dict), 'no advance-marker job (harness fault — t15 owns that red)')
+body = '\n'.join(str(s.get('run', '')) for s in adv.get('steps') or [] if isinstance(s, dict) and 'run' in s)
+
+# EXECUTED — the four-scenario decision-block simulation (main's t14 shape,
+# renumbered; the stub GITHUB_SHA is the event sha; the block is extracted
+# from the first RAW=/TARGET= line carrying outputs.bump_sha to the esac
+# line (post-port) or the TARGET=${TARGET:-...} default line (pre-port)).
+# Arm 1 runs the block AS-IS: act hands the unresolved output through as
+# literal expression text (DIAGNOSE-MERGE P2) — no substitution is the
+# fidelity. The resolved arms substitute the expression with the resolved
+# value, bare (pre-port it lands in a bare TARGET= assignment, post-port
+# inside the single-quoted RAW='...' capture).
+lines = body.splitlines()
+starts = [i for i, l in enumerate(lines) if 'outputs.bump_sha' in l and re.search(r'\b(RAW|TARGET)=', l)]
+need(starts, 'no endpoint-decision line (a RAW=/TARGET= carrying outputs.bump_sha) in the advance body — nothing to simulate (the pre-port chain is gone and the post-port RAW= line never landed)')
+start = starts[0]
+end = start
+for j in range(start + 1, min(start + 40, len(lines))):
+    if lines[j].strip() == 'esac':
+        end = j
+        break
+    if re.match(r'\s*TARGET=\$\{TARGET:-', lines[j]):
+        end = j
+
+block = '\n'.join(lines[start:end + 1])
+
+
+def stage(value):
+    if value == 'LITERAL':
+        return block
+    return re.sub(r'\$\{\{[^}]*outputs\.bump_sha[^}]*\}\}', value, block)
+
+
+STUB = 'a' * 40  # the stub event sha
+
+
+def arm(name, value, want_rc, want_target, want_err=None, banned_target_tokens=()):
+    fd, path = tempfile.mkstemp(prefix='forgejo-t19-', suffix='.sh')
+    with os.fdopen(fd, 'w') as f:
+        f.write('set -euo pipefail\n')
+        f.write(f'GITHUB_SHA="{STUB}"\n')
+        f.write('TARGET=\n')
+        f.write(stage(value))
+        f.write('\n')
+        f.write('printf "TARGET=%s\\n" "$TARGET"\n')
+    r = subprocess.run(['bash', path], capture_output=True, text=True, timeout=60)
+    os.unlink(path)
+    tline = [l for l in r.stdout.splitlines() if l.startswith('TARGET=')]
+    target = tline[0][len('TARGET='):] if tline else None
+    tail = (r.stderr.strip() or r.stdout.strip() or '-')[-160:]
+    need(r.returncode == want_rc,
+         f'{name}: the decision block exited {r.returncode}, expected {want_rc} — {tail}')
+    if want_target is not None:
+        need(target == want_target,
+             f'{name}: TARGET is {target!r}, expected {want_target!r} — {tail}')
+    if want_err is not None:
+        need(want_err in (r.stderr or ''),
+             f'{name}: stderr {(r.stderr.strip()[:160] or "-")!r} does not name {want_err!r} — the loud branch must be diagnosable')
+    for tok in banned_target_tokens:
+        need(target is not None and tok not in target,
+             f'{name}: TARGET {target!r} carries {tok!r} — the expression text leaked into the endpoint')
+
+
+# 1 the literal pass-through (the incident itself): the unresolved literal
+# rides the block; the belt must fall back to the event sha, expression
+# text never reaching TARGET.
+arm('the literal pass-through (the incident)', 'LITERAL', 0, STUB,
+    banned_target_tokens=('{{', 'bump_sha'))
+# 2 the resolved empty: the F1 empty write's consumer arm — the fallback.
+arm('the resolved empty', '', 0, STUB)
+# 3 the valid 40-hex: the bump commit wins the endpoint (D53).
+arm('the resolved 40-hex bump commit', 'b' * 40, 0, 'b' * 40)
+# 4 the resolved garbage: the loud branch — red naming bump_sha.
+arm('the resolved garbage', 'resolved-not-a-sha', 1, None, want_err='bump_sha')
+
+# STATIC — the F3 belt contract
+need(re.search(r"^\s*RAW='[^']*\$\{\{\s*needs\.build-charts\.outputs\.bump_sha\s*\}\}'\s*$", body, re.M),
+     'no single-quoted RAW= capture of the needs.build-charts.outputs.bump_sha expression on its own line — the quotes keep the act literal leak inert; the C05 F3 belt is absent (D9)')
+need(re.search(r'case\s+"\$RAW"\s+in', body),
+     'no case "$RAW" dispatch — a capture without the dispatch is dead text')
+need('""|*\'{{\'*' in body,
+     'no ""|*\'{{\'* guard pattern — the unresolved-literal arm (the incident\'s shape) is not routed to the event-sha fallback')
+need("grep -Eq '^[0-9a-f]{40}$'" in body,
+     'no 40-hex acceptance arm — a resolved bump commit cannot win the endpoint (D53)')
+need(re.search(r'echo\s+"[^"]*bump_sha[^"]*"\s+>&2', body) and 'exit 1' in body,
+     'no loud resolved-malformed branch naming bump_sha + exit 1 — a resolved-but-malformed value must go red, never fall back quietly (D9)')
+need(not re.search(r'TARGET\s*=\s*["\']?\$\{\{', body),
+     'a bare TARGET=${{ ... }} assignment has revived (direct or quoted — both explode or leak the unresolved literal; the RAW capture is the only safe shape)')
+need(not re.search(r'TARGET\s*=\s*\$\{TARGET:-', body),
+     'the ${TARGET:-...} default trick has revived — the bare expression assignment explodes before any default on TARGET could apply (the D54 pre-sanitizer chain)')
+PY
+then
+  fail "t19: see the t19 detail above"
+fi
+ok "t19: the F3 sanitizer contract — single-quoted RAW= capture, case dispatch, the \"\"|*'{{'* guard, the 40-hex win arm, the loud malformed branch naming bump_sha + exit 1, the bare-assignment and default-trick bans; executed four-scenario sim: the literal pass-through falls back green with no expression text, the empty falls back, a 40-hex wins, resolved garbage goes red naming bump_sha (C05 AC4, D9; main's t14 shape renumbered)"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"

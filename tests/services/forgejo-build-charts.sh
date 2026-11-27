@@ -3452,4 +3452,127 @@ then
 fi
 ok "t45: the set -euo pipefail occurrence count is invariant — 42 workflow run blocks (14/11/7/5/3/2) + the three script set lines, with the set -u flip mutation proven on every file (C02 AC6, D2)"
 
+# --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
+# The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
+# the never-written step-output key leaves act's needs-chain expression
+# UNRESOLVED — a literal the consumer then explodes on before the D54
+# fallback can run. The F1 write makes the missing-key-vs-empty distinction
+# load-bearing: an explicit empty sha= resolves to empty (the consumer's
+# fallback consumes it). Executed whole-step over the stub shims (the
+# t35/t42/t43 pattern): empty CHARTS_JSON -> the version walk prints nothing
+# -> [ -z "$bumped" ] -> the nothing-to-bump branch; assert rc 0 + the output
+# file carries sha=. Red at base: the 1ada03a50 no-write lineage exits 0
+# without the write.
+if ! python3 - "$WF" <<'PY'
+import os, re, shutil, subprocess, sys, tempfile, yaml
+
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+jobs = doc.get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t46: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+def bump_step_body():
+    for s in (jobs.get('bump') or {}).get('steps', []):
+        if isinstance(s, dict) and 'nothing to bump' in str(s.get('run', '')):
+            return str(s.get('run', ''))
+    return None
+
+
+def normalize(body):
+    b = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', body)
+    left = [l for l in b.splitlines() if '${{' in l]
+    if left:
+        print(f'FAIL: t46: the staged step still carries an unnormalized interpolation: {left[0].strip()[:90]!r} — harness fault', file=sys.stderr)
+        sys.exit(1)
+    return b
+
+
+def run_bump(body):
+    sb = tempfile.mkdtemp(prefix='forgejo-t46-')
+    shim = os.path.join(sb, 'shim')
+    os.makedirs(shim)
+    # git: fetch/reset/config no-op (no remote to talk to); the rest pass
+    # through to the real git (the success arm's rev-parse is t33's pin).
+    with open(os.path.join(shim, 'git'), 'w') as f:
+        f.write('#!/bin/sh\nif [ "$1" = "fetch" ] || [ "$1" = "reset" ] || [ "$1" = "config" ]; then exit 0; fi\nexec /usr/bin/git "$@"\n')
+    # curl: the -o target must exist (the version walk opens it); the stub
+    # creates it empty — an empty published index guards nothing, the walk is
+    # the derivation term and the index only guards re-mints.
+    with open(os.path.join(shim, 'curl'), 'w') as f:
+        f.write('#!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in -o) shift; if [ -n "$1" ]; then : > "$1"; fi;; esac; shift; done\nexit 0\n')
+    with open(os.path.join(shim, 'helm'), 'w') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+    with open(os.path.join(shim, 'cr'), 'w') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+    for n in ('git', 'curl', 'helm', 'cr'):
+        os.chmod(os.path.join(shim, n), 0o755)
+    out = os.path.join(sb, 'out.txt')
+    e = os.environ.copy()
+    e['PATH'] = shim + os.pathsep + e['PATH']
+    e['CHARTS_JSON'] = '[]'
+    e['PUBLISHED_INDEX'] = 'https://example.invalid'
+    e['GITHUB_ACTOR'] = 'test'
+    e['GITHUB_OUTPUT'] = out
+    e['DEBUG'] = ''  # the platform renders an unset repo variable as empty; a missing env would die under set -u
+    r = subprocess.run(['bash', '-c', body], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
+    return r, out, sb
+
+
+body = bump_step_body()
+need(body is not None, 'no bump step with a nothing-to-bump branch to execute (harness fault — t33 owns the step red)')
+r, out, sb = run_bump(normalize(body))
+try:
+    need(r.returncode == 0,
+         f'the bump step exited {r.returncode} on the empty changed set, expected 0 — the nothing-to-bump branch must exit clean ({(r.stderr.strip() or r.stdout.strip())[-160:]!r})')
+    need('nothing to bump' in r.stdout,
+         f'the run did not take the nothing-to-bump branch — stdout tail {(r.stdout.strip()[-160:] or "-")!r} (harness fault: the walk minted work over an empty set)')
+    written = os.path.exists(out) and any(l.startswith('sha=') for l in open(out).read().splitlines())
+    need(written,
+         'the output file carries no sha= line — the nothing-to-bump branch exits 0 WITHOUT the explicit empty write (the 1ada03a50 no-write lineage); C05 F1: act leaves a never-written step output unresolved — the literal the main-sync chain then explodes on (DIAGNOSE-MERGE P2)')
+finally:
+    shutil.rmtree(sb, ignore_errors=True)
+PY
+then
+  fail "t46: see the t46 detail above"
+fi
+ok "t46: the bump step executed over the stub shims with an empty CHARTS_JSON — the nothing-to-bump branch exits 0 and writes the explicit empty sha= (C05 F1: the missing-key-vs-empty distinction is load-bearing — act leaves a never-written key unresolved, the literal the main-sync F3 belt guards); the success arm's sha=$(git rev-parse HEAD) emission stays pinned (t33)"
+
+# --- t47: static needs-shape ruling pin — the KEPT skip chain (C05 AC3, D9) ---
+# The F2 always-run re-aim is REJECTED (D9): a red-smoke fire would let the
+# version walk land before the blocked publish. The no-op fan's needs-skip is
+# the designed path the F3 belt protects — pin the three needs lists exactly;
+# a re-aim to the F2 shape (bump [changes]; release + forgejo-publish [bump,
+# test-build, changes]) without a fresh ruling reddens.
+if ! python3 - "$WF" <<'PY'
+import sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t47: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+for jn in ('bump', 'release', 'forgejo-publish'):
+    need(jn in jobs, f'no {jn} job in the workflow (harness fault — t1 owns that red)')
+
+need(list(jobs['bump'].get('needs') or []) == ['test-build', 'changes'],
+     f"bump.needs is {jobs['bump'].get('needs')!r}, expected exactly [test-build, changes] — the KEPT skip chain (D9: keep skip + F3 belt only; on a no-op fan the bump job stays needs-skipped, the D47.1 self-heal skipped with it — the accepted consequence)")
+need(list(jobs['release'].get('needs') or []) == ['bump', 'changes'],
+     f"release.needs is {jobs['release'].get('needs')!r}, expected exactly [bump, changes] — the publish rides the skip chain (a re-aim to the F2 always-run shape [bump, test-build, changes] without a fresh ruling reddens)")
+need(list(jobs['forgejo-publish'].get('needs') or []) == ['bump', 'changes'],
+     f"forgejo-publish.needs is {jobs['forgejo-publish'].get('needs')!r}, expected exactly [bump, changes] — the publish rides the skip chain (a re-aim to the F2 always-run shape [bump, test-build, changes] without a fresh ruling reddens)")
+PY
+then
+  fail "t47: see the t47 detail above"
+fi
+ok "t47: the needs-shape ruling pin — bump [test-build, changes], release + forgejo-publish [bump, changes]: the KEPT skip chain (D9: the F2 always-run re-aim is rejected — a red-smoke fire would let the version walk land before the blocked publish; the no-op fan's needs-skip is the designed path the F3 belt protects)"
+
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"
