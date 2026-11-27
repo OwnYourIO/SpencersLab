@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-27T06:10:00Z",
+ "updated_at": "2026-11-27T06:35:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -971,9 +971,9 @@
    },
    "measured_tip_dev": "node 595/481/114 (37 detect reds cleared, 1 reported unsatisfiable: d8 gone/archived); dispatcher 30/30 with W9 cleared; tsc exit 0; aislop 0 errors; generate --check green",
    "d8_ruling": "OWNER RULED (re-asked after two cancelled prompts, answer recorded pre-shutdown): RE-PIN THE HARNESS DEFAULT -- drop makeEnv's `getSession ?? (async () => undefined)` fallback so \"lookup absent\" != \"lookup ran, found nothing\", then the leg gains the three-line distinction (absent -> deliver; present-but-undefined -> gone -> persist undelivered). Test-first, then code. Routed to the test lane.",
-   "review_rounds": 2,
-   "dev_rounds": 3,
-   "last_verdict": "CHANGES_REQUESTED (round 2). Round-1 items ALL verified landed (B1, B2 co-occurrence face, M1 nested, M2 reflag, M3, M4 sibling isolation, d8 three-line, ROW_STAMP_KEY revert with a planted now-minus-updatedAt mutant reddening -- the order was right). Helper extractions audited neutral, no fourth extraction, longest function exactly 88. validation_at_fault: NONE -- no shipped arm asserts a falsehood today.",
+   "review_rounds": 3,
+   "dev_rounds": 4,
+   "last_verdict": "CHANGES_REQUESTED (round 3) — B4 blocker. All 9 claimed numbers verified with an EMPTY red-name diff; validation_at_fault: none; the fix is provably survivable by all 51 arms (B4 is unpinned, not pinned-wrong).",
    "measured_tip_reviewer": "node 595/481/114 bijective to C21 tip minus the 37 detect arms; dispatcher 31/31 (W9 green on its own needle; reviewer reproduced D10 swap/cite-strip/label-swap + W9 token-strip externally); tsc exit 0; generate --check green; aislop 0 errors/2 warns/93",
    "blockers": {
     "B1_syn_shape": "ctx.session.synthetic called as syn(message,{delivery,id}) at detect.ts:503 -- the live 2.3.2 contract is ONE input object {sessionID, text}. Production forwards can never land. The fake ctx accepted any shape and no arm named the target session. BOTH lanes owe it: the test file's own seam contract authored the wrong shape.",
@@ -1012,7 +1012,7 @@
     "M8": "five adjudicated-but-unlanded test legs (nested-metadata fixture, cross-run cap, publisher-home pin, sibling-dump, minor-3 barrel pin)",
     "board_context_t6": "still failing as documented -- NOT silently fixed; C17 window"
    },
-   "c13_gate": "Reviewer: C13 MAY build on the forward leg -- transport is sound and vocabulary-free (forge ids derive from forge state, not card projections); B3/M7 live in detection/attribution and the leg has zero production callers until C14 wires it. I am nevertheless holding C13 until round 3 lands, because the headroom ruling is unresolved and C13 adds barrel wiring on top of a file that is about to change again.",
+   "c13_gate": "REVIEWER: C13 MAY build on the forward leg now — deliverHumanDelta/forwardNotice/flagCapped/inboxId/buildForwardMessage verified byte-identical to the round-2 verified state by hunk-range proof; B4 sits one function away. Duty: C13 must NOT copy the acts.some attribution shape. I am still sequencing C13 after the rebase, because boards-skill and AGENTS.md conflicts could change what C13 reads.",
    "headroom_numbers_for_owner": {
     "detect.ts": "872 lines vs the 441 warn trigger = 2.0x",
     "barrel index.ts": "446 (was 424 after C21 -- C12 spent all 17 lines of headroom and then 22)",
@@ -1026,7 +1026,20 @@
     "reds_pending": "d5-3 + d6-2 red because fixtures seed no lastActivitySeen -> absent-watermark fail-open human; shape forwarded to the test lane (number rank, strictly less than createdAt, optional-and-shaped per A22, seedRow keeps the 10-field base)",
     "measured": "node 600/485/115 (= the 465ea52d9 baseline, two reds = the in-flight re-pins), dispatcher 31/31, tsc exit 0, --check green, aislop 0 errors, detect.ts 872->892"
    },
-   "clock_law_exception": "FIRST non-fail-safe edge: a SERVER-clock forward jump can re-admit a stale self activity as explaining a human delta -- the mute direction. Backward jump fails safe. Full analysis + three unruled mitigations in DECISIONS 2026-11-27T05:45:00Z. C13/C14 briefs must not assume the clock law closes."
+   "clock_law_exception": "FIRST non-fail-safe edge: a SERVER-clock forward jump can re-admit a stale self activity as explaining a human delta -- the mute direction. Backward jump fails safe. Full analysis + three unruled mitigations in DECISIONS 2026-11-27T05:45:00Z. C13/C14 briefs must not assume the clock law closes.",
+   "B4": {
+    "defect": "existential attribution: keys.every(key => acts.some(a => explains(a,key))) asks whether ANY post-watermark self activity sits on the field, not whether the LAST writer was self. A later human activity in the same window is swallowed and the agent branch advances the baseline, permanently losing the human change.",
+    "measured_paths": "self comment + later human comment (0 forwards); self move + later human move-back (0); agent slug write swallowing human Priority write (0)",
+    "why_it_matters": "the breach procedure writes the question comment itself, the answer arrives as a human comment, and the resume stop-text promises a wake — B4 voids the ticket's headline flow inside one tick",
+    "ruling": "FIX NOW, NOT C14. Last-writer conjunct on the same stamps/table, no C11 widening, no new clock reliance, plus three interleave arms.",
+    "clock_entry_correction": "my 05:45:00Z claim of a non-fail-safe clock edge is SUPERSEDED: v12.99 has no sequence field (mitigation ii source-dead), the forward-jump mute is unreachable (immutable stamps, max-only rank), the real jump-side case fails OPEN. The mute is B4 and clock-independent."
+   },
+   "new_stale_sites": [
+    "detect.ts:8 (false ten-field claim)",
+    "detect.ts:335 (line THIS commit wrote, wrong base-field count vs d1 arm)",
+    "detect.ts:428 (doubly stale sanctioned-extension claim)",
+    "detect.ts:141 (\"snake preferred\" is FALSE — camel wins deterministically, and the precedence is unpinned)"
+   ]
   },
   "C13": {
    "title": "Forgejo awareness: branch->PR lookup (O5 canonical = Forgejo prod, ruled), Card: trailer doctrine, forge record slot (O4: read-only, no PAT)",
