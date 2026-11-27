@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-27T04:20:00Z",
+ "updated_at": "2026-11-27T05:30:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -971,9 +971,9 @@
    },
    "measured_tip_dev": "node 595/481/114 (37 detect reds cleared, 1 reported unsatisfiable: d8 gone/archived); dispatcher 30/30 with W9 cleared; tsc exit 0; aislop 0 errors; generate --check green",
    "d8_ruling": "OWNER RULED (re-asked after two cancelled prompts, answer recorded pre-shutdown): RE-PIN THE HARNESS DEFAULT -- drop makeEnv's `getSession ?? (async () => undefined)` fallback so \"lookup absent\" != \"lookup ran, found nothing\", then the leg gains the three-line distinction (absent -> deliver; present-but-undefined -> gone -> persist undelivered). Test-first, then code. Routed to the test lane.",
-   "review_rounds": 1,
-   "dev_rounds": 2,
-   "last_verdict": "CHANGES_REQUESTED -- review POSTDATED the commit (shutdown gap) and found 2 blockers + 4 majors. Committed at 535c75799; remedy is a fix commit on top, never a history rewrite.",
+   "review_rounds": 2,
+   "dev_rounds": 3,
+   "last_verdict": "CHANGES_REQUESTED (round 2). Round-1 items ALL verified landed (B1, B2 co-occurrence face, M1 nested, M2 reflag, M3, M4 sibling isolation, d8 three-line, ROW_STAMP_KEY revert with a planted now-minus-updatedAt mutant reddening -- the order was right). Helper extractions audited neutral, no fourth extraction, longest function exactly 88. validation_at_fault: NONE -- no shipped arm asserts a falsehood today.",
    "measured_tip_reviewer": "node 595/481/114 bijective to C21 tip minus the 37 detect arms; dispatcher 31/31 (W9 green on its own needle; reviewer reproduced D10 swap/cite-strip/label-swap + W9 token-strip externally); tsc exit 0; generate --check green; aislop 0 errors/2 warns/93",
    "blockers": {
     "B1_syn_shape": "ctx.session.synthetic called as syn(message,{delivery,id}) at detect.ts:503 -- the live 2.3.2 contract is ONE input object {sessionID, text}. Production forwards can never land. The fake ctx accepted any shape and no arm named the target session. BOTH lanes owe it: the test file's own seam contract authored the wrong shape.",
@@ -1002,7 +1002,23 @@
     "NO SUCH RULING EXISTS (correcting the lane, not the code): the hand-back says the file-size warning is \"owner-ruled pending, recorded in ac5e25afc -- no split done, per the ruling\". ac5e25afc records it as PENDING. The lane inferred an authority from a note that said pending. No split was performed, which is the safe direction, but no future brief may cite an owner ruling on headroom until the owner answers.",
     "ROW_STAMP_KEY name kept with its \"update\"+\"dAt\" composition because the test re-pin is still in flight -- correct per instruction (a half-revert is worse than none), but it must be reverted once the pin is honest."
    ],
-   "new_class_found": "SEAM VOCABULARY DIVERGENCE: the detect fakes feed camelCase v12.99 REST documents while the real get_card_details answers snake_case. The tolerant union renders both so projection arms stay green -- but this is the SAME root pattern as B1 and the F-1 envelope: a fake that accepts a shape the host does not produce hides the mismatch. Duties: (i) C14 settles the canonical vocabulary, (ii) fixtures carry the host's real shape with the union kept for tolerance, never camelCase-only."
+   "new_class_found": "SEAM VOCABULARY DIVERGENCE: the detect fakes feed camelCase v12.99 REST documents while the real get_card_details answers snake_case. The tolerant union renders both so projection arms stay green -- but this is the SAME root pattern as B1 and the F-1 envelope: a fake that accepts a shape the host does not produce hides the mismatch. Duties: (i) C14 settles the canonical vocabulary, (ii) fixtures carry the host's real shape with the union kept for tolerance, never camelCase-only.",
+   "round2_new_blockers": {
+    "B3_presence_not_delta": "The field-scoped gate matches by PRESENCE of a self-authored activity, not by that activity explaining THIS delta. A run's own claim-move/claim-comment (guaranteed on every claimed card, per C11) therefore permanently explains every LATER human list move and comment: measured 0 forwards on both. The code contradicts its own cited law (who + when + old->new) and its own comment. Currently armed-not-live only because of M7.",
+    "M7_projectCard_camel_only": "projectCard reads camelCase keys against a snake/absent-key source, so the projection is blind to slug-edit, move and label-edit changes (three blind-probes measured) and comments are not in the payload at all. The ACTIVITY_FIELD_SCOPE table keys also match no real v12.99 activityType.",
+    "coupling_WARNING": "B3 and M7 must be fixed TOGETHER. A correct scope table WITHOUT the B3 watermark ACTIVATES the mute that is currently only armed -- fixing half of it turns a latent bug into a live one. The tool's 7-field slim drops oldListId, so value-matching listId is off the table without widening C11's surface: the watermark must ride server clock time."
+   },
+   "round2_other": {
+    "M8": "five adjudicated-but-unlanded test legs (nested-metadata fixture, cross-run cap, publisher-home pin, sibling-dump, minor-3 barrel pin)",
+    "board_context_t6": "still failing as documented -- NOT silently fixed; C17 window"
+   },
+   "c13_gate": "Reviewer: C13 MAY build on the forward leg -- transport is sound and vocabulary-free (forge ids derive from forge state, not card projections); B3/M7 live in detection/attribution and the leg has zero production callers until C14 wires it. I am nevertheless holding C13 until round 3 lands, because the headroom ruling is unresolved and C13 adds barrel wiring on top of a file that is about to change again.",
+   "headroom_numbers_for_owner": {
+    "detect.ts": "872 lines vs the 441 warn trigger = 2.0x",
+    "barrel index.ts": "446 (was 424 after C21 -- C12 spent all 17 lines of headroom and then 22)",
+    "projection C13-C15 barrel growth": "~500-545",
+    "reviewer recommendation": "fix round 3 first, then a C21-playbook split; no owner ruling exists and none was assumed"
+   }
   },
   "C13": {
    "title": "Forgejo awareness: branch->PR lookup (O5 canonical = Forgejo prod, ruled), Card: trailer doctrine, forge record slot (O4: read-only, no PAT)",
