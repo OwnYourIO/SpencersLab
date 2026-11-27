@@ -52,23 +52,26 @@ question 9 and DECISIONS D8.
   bare `helm template` needs a copy-side dependency update):
   `rm -rf /tmp/opencode/forgejo-runner-tpl && cp -r charts/forgejo-runner /tmp/opencode/forgejo-runner-tpl && (cd /tmp/opencode/forgejo-runner-tpl && helm dependency update . && helm template forgejo-runner .)`
 - test (contract suites, run per-directory — no unit-test suite in this repo;
-  baseline RE-MEASURED at rework time 2026-11-27 on the branch tip 1d7979c1e —
-  base 1d46d1c84 = a91627e06 + 2 CI-bump commits (file-disjoint: the two
-  Chart.yaml versions) + 2 docs commits (file-disjoint with the suites); all
-  offline, all green except the one admitted red):
-  `bash tests/services/dev-forgejo-runner.sh` (67 ok)
-  `bash tests/services/gpu-forgejo-runner.sh` (25 ok — corrects the 24 recorded at
-  planning: the a91627e06 tree also reports 25, the earlier handoff number was
-  stale)
-  `bash tests/services/forgejo-build-charts.sh` (34 ok)
+  baseline = the POST-LANDING tree b7db9a59f per the merge review, all green
+  except the admitted reds; re-verified on the branch tip b555e1120 at C05
+  planning time — the two post-landing commits are docs-only, file-disjoint —
+  `forgejo-build-charts` 45/45 and `forgejo-main-sync` 18/18 re-run green at
+  b555e1120):
+  `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
+  green at landing)
+  `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
+  green at landing)
+  `bash tests/services/forgejo-build-charts.sh` (45 ok)
   `bash tests/services/forgejo-main-sync.sh` (18 ok)
-  `bash tests/services/forgejo-build-containers.sh` (50 ok)
+  `bash tests/services/forgejo-build-containers.sh` (49 ok + **admitted red d21**
+  — byte-inherited from main, the owner-roll content at b4c51d0e7; admitted,
+  excluded from chunk gates)
   `bash tests/services/forgejo-builder-bootstrap.sh` (20 ok)
   `bash tests/services/forgejo-renovate.sh` (10 ok)
   `bash tests/services/forgejo-ci-surface.sh` — **admitted pre-existing red t4**
-  at base (stale `docker-build.yaml` prose in `skills/seaweedfs-debug/` —
-  cf-55 D44 admitted-reds class, unrelated to this thread; t1–t3 green); review
-  gates a chunk on the legs that chunk's change owns, not on this base red.
+  (stale `docker-build.yaml` prose in `skills/seaweedfs-debug/` — cf-55 D44
+  admitted-reds class, unrelated to this thread; t1–t3 green); review gates a
+  chunk on the legs that chunk's change owns, not on these base reds.
 - quality gate: `npx aislop` (CI: `aislop ci --changes` — every touched file must
   clear the score floor with no error-severity findings)
 - docker build: `docker build => no-daemon, CI-deferred` (no container changes in
@@ -81,6 +84,7 @@ question 9 and DECISIONS D8.
 | C03 | Scope chart packaging to the changed set | M | 2 | [] | independent of C01 (chart+tests vs build-charts.yaml); first owner of build-charts.yaml in the re-ordered sequence |
 | C04 | Unify the builder family (gate shape, context, repo-add) | L | 3 | [C03] | same file (build-charts.yaml) + the package-leg comment re-truth; sequential review gates keep the suite green between chunks |
 | C02 | Quiet-by-default / DEBUG-gated output (evidence-driven; errexit untouched) | M | 4 | [C03, C04] | its build-charts.yaml legs (fetch-quiet, output capture) must wrap the settled package-step shape (C03) and the extracted repo-add script (C04) so the suite re-aims once against the final shape (DECISIONS D6) |
+| C05 | Post-landing delta: the no-op-fan marker fix (F1 empty-`sha=` write + the F3 sanitizer port, owner-ruled) | M | 5 | [] | content-disjoint from the settled chunks; file-level sequence on `build-charts.yaml` lands on the C02/C03/C04 settled shape (the bump job region is otherwise untouched by C05 — the `nothing to bump` branch is outside the C02 capture and C04 gate shapes), so the settled pins (t22/t37 heal, t42 capture, t6 repo-add) must stay green |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -89,6 +93,38 @@ Ids keep the draft names; the table is listed in wave order.
 2. C03
 3. C04
 4. C02
+5. C05
+
+## Post-landing delta (C05 — added at the owner's reopen after the merge landed)
+
+The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
+post-merge no-op chart fan red on `advance-marker` — diagnosed in
+`DIAGNOSE-MERGE.md` (P1 = the platform's `uses:` job UI shape, runbook note
+only; P2 = a REAL but PRE-EXISTING marker bug: act 13.2.0 leaves an
+unresolved `steps.bump.outputs.sha` chain as a literal that bash dies on
+before the D54 event-sha fallback can run; every no-op fan reds until fixed).
+Owner rulings (DECISIONS D9): **F2 = "keep skip + F3 belt only"** (the bump
+job stays needs-skipped on no-op fans; D47.1 full-tree self-heal stays
+skipped there — accepted consequence); the fix = F1 (the explicit empty
+`sha=` write on the `nothing to bump` branch, the 1ada03a50 no-write
+lineage) + the F3 consumer-side sanitizer in `main-sync.yaml`, ported
+BYTE-FAITHFULLY from the owner-landed `2c3a2d301` (the same fix already on
+origin/main, pinned by its t14 — see the DECISIONS D9 record for the shape
+ruling). `event_name` inconsistency = record-and-watch (DECISIONS watch note
+only, no chunk, no research).
+
+**origin/main moved past the landing** (recorded, NOT re-based/merged — git
+writes are the coordinator's, the landing leg is the owner's): the tip is
+`2c3a2d301`, 20 commits beyond b7db9a59f — the cf-139 ArgoCD fan-out rework
+chain (22-row env enumeration C10, fleet-blind blobs+filter C13/C14, the
+`EVT_REF` fold) + the deploy-incident sanitizer `2c3a2d301`. The delta touches
+`main-sync.yaml` (the rework region + the sanitizer hunk) and re-pins
+`tests/services/forgejo-main-sync.sh` (a 940-line rewrite carrying t14);
+**zero** delta on `build-charts.yaml` / `forgejo-build-charts.sh`. At
+landing, main's side wins the cf-139 rework region (a separate landed ticket,
+the D10 precedent); the advance-marker region is byte-identical on both sides
+after C05's port; the `forgejo-main-sync.sh` landing reconciliation (our
+t1–t19 vs main's re-pinned suite) is an owner landing-leg call.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round

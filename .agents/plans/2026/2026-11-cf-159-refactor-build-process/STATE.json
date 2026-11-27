@@ -2,9 +2,9 @@
   "feature": "cf-159-refactor-build-process",
   "folder": ".agents/plans/2026/2026-11-cf-159-refactor-build-process",
   "plan_file": "2026-11-27-refactor-build-process.md",
-  "plan_status": "complete",
+  "plan_status": "awaiting-approval",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-11-27T19:55+00:00",
+  "updated_at": "2026-11-27T21:18+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -64,7 +64,7 @@
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
   },
-  "wave": 4,
+  "wave": 5,
   "chunks": {
     "C01": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1", "dev_session": "ses_de21dc419ffeNvw4ZtIoqfscM5", "handoffs": [
       { "at": "2026-11-27T16:30+00:00", "status": "DONE", "files": ["charts/forgejo-runner/values.yaml (33+/7-, byte-identical to git show 67569ebfe:charts/forgejo-runner/values.yaml per cmp; working diff == git diff 5cef0f6c6 67569ebfe per diff)"],
@@ -93,6 +93,7 @@
         "friction": "6+ shell location-shutdowns mitigated per FRICTION; two self-inflicted smoke-stub quirks diagnosed+fixed" },
       { "at": "2026-11-27T18:05+00:00", "session": "ses_de25d9737ffe30G29C1r2lvVEF", "status": "DONE (validation repair: t18 github.sha -> forgejo.sha, mechanical, same :95 cite, intent byte-preserved)", "commands": "conflict verify pre-edit pass; main-sync 18/18 GREEN exit 0; positive scratch 18 ok; negative mutation (line 95 -> github.sha) halts at t18 naming the line — teeth intact; suite 0x github.sha; aislop ci --changes pass", "notes": "no re-cite needed (anchor still line 95 of the 579-line file); scratch artifacts + logs at /tmp/opencode/t18-teeth* for traceability; C04 AC5 main-sync half now satisfied" },
       { "at": "2026-11-27T18:20+00:00", "session": "ses_de1ef8dffffei5sAM0NJkijyPu", "status": "APPROVED (r1, zero blockers/majors; one minor recorded, spec-mandated)", "commands": "build-charts t1-t39 green halt-at-t40 as designed; main-sync 18/18; containers 49+t9 red-first; bootstrap 19+b6 red; renovate halt t5 red; dev 69/70; gpu 27; ci-surface t1-3+admitted t4; aislop pass; bash -n pass; mode 755 confirmed", "notes": "unified gate line byte-identical across the three builders; event-family adoption exactly fleet-precedented, zero github.event*/github.sha left; repo-add extraction byte-faithful (next-not-exit, empty-REPOSITORY silent, oci guard via t21 battery); die() cwd-guard judged contract-consistent; C03 loops byte-intact; t18 re-aim accepted. Minor (Deferred, no action): script set -eu lacks pipefail vs original run-block — spec-mandated header shape, practical consequence ~nil (test-build lints same charts; repo-add failures still redden)" } ] },
+    "C05": { "status": "pending", "wave": 5, "depends_on": [], "note": "post-landing delta chunk (owner reopen after merge): F1 empty-sha write + F3 sanitizer port from owner-landed 2c3a2d301 (D9 ruling: keep skip + F3 belt only); content-disjoint from settled chunks, file-level sequence on build-charts.yaml after the C02/C03/C04 settled shape" }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
   "handoffs": [
@@ -186,6 +187,20 @@
       "fix_design": "DIAGNOSE-MERGE.md section 8: F1 empty sha= write on no-bump branch + F2 needs-shape re-aim (OWNER FORK: always-run bump w/ red-smoke commit landing vs skip-path + F3 belt only) + F3 leaked-literal guard in the advance shell (D54 fallback must run) + gap legs (build-charts empty-sha= executed pin; main-sync t17 leaked-literal staging arm)",
       "open_questions": "Q1 F2 shape ruling; Q2 event_name inconsistency: research-or-record; F3 timing note low priority",
       "next_suggested": "C05 fix chunk via agent-plan from section 8; owner fork answers folded before dev"
+    },
+    {
+      "chunk": "plan",
+      "at": "2026-11-27T21:18+00:00",
+      "session": "agent-plan post-landing delta (spawned by coord; owner rulings consumed, not re-asked)",
+      "model": "gpu-ai/qwen3.8-27b-radiance-tp2 (planning tier)",
+      "status": "DONE (C05 delta planned, awaiting approval)",
+      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + wave order gain C05; Commands re-baselined to the post-landing tree; Post-landing delta section)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C05.md (new)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D9 owner ruling + event_name watch note + P1 runbook note + origin/main-moved record)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json"],
+      "commands_run": "git grounding (branch b555e1120; f3c6976c3 IS ancestor; origin/main tip MOVED to 2c3a2d301 — 20 commits past landing, all cf-139 rework + the deploy-incident sanitizer; zero delta on build-charts.yaml / forgejo-build-charts.sh) + git show of 2c3a2d301 (the F3 belt already landed on main, t14-pinned) + region diff our main-sync.yaml vs origin/main (sanitizer hunk is the fix-region delta; cf-139 rework region is the out-of-scope delta) + git apply --check of the 2c3a2d301 hunk on our branch (pass — byte-faithful port feasible) + baseline re-run at b555e1120: forgejo-build-charts 45/45 rc 0, forgejo-main-sync 18/18 rc 0 + leg-shape reads (t15 pins the pre-sanitizer chain -> validation-at-fault re-aim; t16 five arms verified green-by-construction post-port; no existing pin on 'nothing to bump'; idiom pin is shape-not-count) => pass",
+      "summary": "C05 (wave 5, depends_on none — content-disjoint from settled chunks; file-level sequence on build-charts.yaml after the C02/C03/C04 settled shape): F1 the explicit empty sha= write on the 'nothing to bump' branch (1ada03a50 lineage; missing-key-vs-empty is load-bearing under act; outputs declaration + needs graph untouched per the keep-skip ruling) + F3 the 2c3a2d301 sanitizer ported BYTE-FAITHFULLY (the owner-landed canonical belt — D9: the brief's calm-announce sibling shape rejected in favor of the landed shape, zero fix-region conflict at landing; silent calm fallback + loud malformed class). Suite legs for agent-test: build-charts t46 (executed empty-sha write, teeth on both write arms) + t47 (needs-shape ruling pin, kept shape); main-sync t19 (static contract + 4-scenario sim, main's t14 shape renumbered) + t15 re-aim via validation-at-fault + t16 verify-only. DECISIONS: D9 ruling + event_name watch note (record-and-watch) + P1 runbook note + origin/main-moved record (tip 2c3a2d301; landing-leg reconciliation notes). plan_status: awaiting-approval (chunk map gains C05 pending).",
+      "deviations": "the brief's F3 wording asked for a 'calm one-line announce' on the fallback; the plan adopts the owner-landed 2c3a2d301 shape (silent calm fallback + loud malformed red) instead — recorded in DECISIONS D9 as the canonical belt (the owner already landed and reviewed it; a sibling shape would mint a landing conflict on exactly the fix region; the silent fallback satisfies the calm posture and the loud class is a strict superset of section-8 F3)",
+      "friction": "none",
+      "open_questions": "none for the plan (all owner rulings consumed); the landing-leg reconciliation of forgejo-main-sync.sh (our t1-t19 vs main's re-pinned 940-line suite with t14) is recorded for the owner's landing leg, not a plan blocker",
+      "next_suggested": "human approval round for C05 -> agent-test (t46/t47/t19 + t15 re-aim, red-first where designed) -> C05 dev -> C05 review -> final whole-plan re-review (delta)"
     }
   ]
 }
