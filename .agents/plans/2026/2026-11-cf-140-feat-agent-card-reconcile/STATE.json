@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-27T05:30:00Z",
+ "updated_at": "2026-11-27T05:45:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1018,7 +1018,15 @@
     "barrel index.ts": "446 (was 424 after C21 -- C12 spent all 17 lines of headroom and then 22)",
     "projection C13-C15 barrel growth": "~500-545",
     "reviewer recommendation": "fix round 3 first, then a C21-playbook split; no owner ruling exists and none was assumed"
-   }
+   },
+   "round3": {
+    "status": "DONE uncommitted, awaiting the paired test re-pin",
+    "landed": "B3 server-stamp watermark (lastActivitySeen, strictly-after, same-second ties fail open), M7 seven tolerant snake/camel pairs with the 16-key schema-home preserved, ACTIVITY_FIELD_SCOPE rewritten to the real pinned v12.99 vocabulary (moveCard/moveCardBoard, archivedCard/restoredCard, addComment, set/unsetCustomField)",
+    "refusals": "no invented activity types for labelIds/checklists/title/description; setCustomField value-equality deferred (slim drops the field name); no C11 payload widening; no publisher for agentPublishedHashes",
+    "reds_pending": "d5-3 + d6-2 red because fixtures seed no lastActivitySeen -> absent-watermark fail-open human; shape forwarded to the test lane (number rank, strictly less than createdAt, optional-and-shaped per A22, seedRow keeps the 10-field base)",
+    "measured": "node 600/485/115 (= the 465ea52d9 baseline, two reds = the in-flight re-pins), dispatcher 31/31, tsc exit 0, --check green, aislop 0 errors, detect.ts 872->892"
+   },
+   "clock_law_exception": "FIRST non-fail-safe edge: a SERVER-clock forward jump can re-admit a stale self activity as explaining a human delta -- the mute direction. Backward jump fails safe. Full analysis + three unruled mitigations in DECISIONS 2026-11-27T05:45:00Z. C13/C14 briefs must not assume the clock law closes."
   },
   "C13": {
    "title": "Forgejo awareness: branch->PR lookup (O5 canonical = Forgejo prod, ruled), Card: trailer doctrine, forge record slot (O4: read-only, no PAT)",
