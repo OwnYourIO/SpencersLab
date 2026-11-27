@@ -5,8 +5,10 @@
 // churn, no forwards, no audit rows).
 //
 // The per-card store <runtimeDir>/.pipeline/cards/<cardId>.json carries the
-// R4 §4.1 record (the 10-field shape; the only sanctioned extension is the
-// C13 forge slot, staged — this leg never writes it). BOUNDED LIFE: a card
+// R4 §4.1 record (the 11-field base — the ten C12 fields + capFlagged, the
+// M2-ruled per-run flag; the sanctioned extensions are the C13 forge slot
+// and the B3 watermark, both optional-and-shaped (A22) — this leg never
+// writes the forge slot). BOUNDED LIFE: a card
 // that leaves the tracked set (Executing + Awaiting Answers membership ends)
 // retires its row on a later tick (the timeouts-hoard lesson: bound the
 // store's life when membership ends, never on a clock).
@@ -72,12 +74,14 @@ const HINT_KEYS = ["modifiedAt", "dateLastActivity"] as const;
 // also drives the hand-seeded-row name heuristic in messageFieldNames.
 const HOOK_BLIND = ["title", "description", "checklists", "labelIds"] as const;
 // The field scope the self-change filter attributes a delta to (R4 §3 —
-// who + field + when, field-scoped + watermarked per B3): a self-authored
-// activity explains ONLY the field it sits on, and only when its
-// server-time is strictly after the row's lastActivitySeen watermark (the
-// max self-activity time observed at the row's last write — same-clock
-// ordering; the guaranteed claim move/comment must not explain a later
-// human delta). The keys are the pinned v12.99 activityType vocabulary
+// who + field + when, field-scoped, watermarked + last-writer per B3/B4):
+// a post-watermark SELF activity explains the field it sits on ONLY when
+// no post-watermark HUMAN activity sits on it (a post-watermark human write
+// unmutes in either order — the B4 mute, the breach flow's
+// question→answer face). The watermark is the row's lastActivitySeen — the
+// max self-activity time observed at the row's last write (same-clock
+// ordering; the guaranteed claim move/comment — AT it — must not explain a
+// later human delta). The keys are the pinned v12.99 activityType vocabulary
 // (R4 §1.2; source-only per O6 — never "verified live"). Deletion explains
 // no field (a read failure, not a content delta); hook-blind fields (title,
 // description, checklists, labels) carry no pinned activity type — our
@@ -138,10 +142,12 @@ export function projectCard(card: any): Record<string, any> {
   // checklist (title, finished) pairs in STORED ORDER (a reorder is a real
   // change). `sort` is excluded entirely (X7 churn). M7: the read source
   // is the tool's snake_case payload or the v12.99 REST document — every
-  // case-variant key reads a tolerant pair (snake preferred, camel
-  // fallback, absent → the unset shape, never a throw); the field set is
-  // the documented 16-key schema-home, never narrowed (the single-home law
-  // and the sibling-dump isolation ride on it).
+  // case-variant key reads a tolerant pair, DETERMINISTICALLY camel-first
+  // (the `??` chain reads the camel key before the snake; absent → the
+  // unset shape, never a throw; the arm pinning that outcome is the test
+  // lane's, and canonicalizing the vocabulary is C14's call); the field
+  // set is the documented 16-key schema-home, never narrowed (the
+  // single-home law and the sibling-dump isolation ride on it).
   const c = card && typeof card === "object" ? card : {};
   const str = (v: any): string | null => (v == null ? null : String(v));
   const checklists = Array.isArray(c.checklists)
@@ -332,7 +338,7 @@ async function tickTrackedCard(env: any, ctx: any, opts: any, t: any): Promise<v
   // when the observed max is newer (same-clock ranking, never a local
   // comparison); the field is written only when a value exists
   // (optional-and-shaped, the A22 pattern — a row written before any
-  // capability-observation keeps the 10-field base).
+  // capability-observation keeps the 11-field base, capFlagged included).
   const recorded = typeof row?.lastActivitySeen === "number" ? row.lastActivitySeen : NaN;
   const wmMerged =
     cl.lastActivitySeen != null ? (Number.isNaN(recorded) || cl.lastActivitySeen > recorded ? cl.lastActivitySeen : recorded) : Number.isNaN(recorded) ? null : recorded;
@@ -425,12 +431,14 @@ async function deliverHumanDelta(
 }
 
 function seedRow(t: any, hash: string, projection: any): Record<string, any> {
-  // The R4 §4.1 record, first sighting: the base shape (the only sanctioned
-  // extension is the C13 forge slot, staged — never written here). The cap
-  // flag is PER-RUN on the row (M2): bounded life retires the row when the
-  // card leaves the tracked set, the reseed resets it, so a rework run's
-  // cap exhaustion flags again instead of inheriting a once-per-card-
-  // forever flag from the append-only audit log scan.
+  // The R4 §4.1 record, first sighting: the 11-field base (the ten C12
+  // fields + capFlagged, the M2-ruled per-run flag — bounded life retires
+  // the row when the card leaves the tracked set, the reseed resets it, so
+  // a rework run's cap exhaustion flags again instead of inheriting a
+  // once-per-card-forever flag from the append-only audit log scan). The
+  // sanctioned extensions are the C13 forge slot (staged — never written
+  // here) and the B3 watermark (A22 — a fresh seed has no observation, so
+  // it never carries the field).
   return {
     cardId: t?.cardId != null ? String(t.cardId) : "",
     slug: t?.slug != null ? String(t.slug) : "",
@@ -449,14 +457,13 @@ function seedRow(t: any, hash: string, projection: any): Record<string, any> {
 async function classifyChange(env: any, opts: any, cardId: string, row: any, hash: string, projection: any): Promise<{ verdict: "published" | "agent" | "human"; lastActivitySeen: number | null }> {
   // The self-change filter (R4 §3 — mandatory or the loop oscillates), three
   // layers, in order. Rejected paths stay rejected (body authorId — dead;
-  // time-window ignores — they drop genuine edits).
-  // Backstop: the agent-published hash — the run's own writes publish their
-  // post-write hash into agentPublishedHashes[] (the observedGeneration
-  // discipline); a match is a self-change, full stop, and a clean reconcile
-  // writes NOTHING (so a published hash never poisons a later human delta).
-  // A MISSING key (the publisher home is C14's registry leg — nothing
-  // appends here yet) degrades to the empty set: the backstop never
-  // matches, the delta falls to the layers below — fail-open human.
+  // time-window ignores — they drop genuine edits). Backstop: the
+  // agent-published hash — the run's own writes publish their post-write hash
+  // into agentPublishedHashes[] (the observedGeneration discipline); a match
+  // is a self-change and a clean reconcile writes NOTHING (a published hash
+  // never poisons a later human delta). A MISSING key (the publisher home is
+  // C14's registry leg — nothing appends here yet) degrades to the empty set:
+  // the backstop never matches, the delta falls to the layers below — fail-open human.
   const published = Array.isArray(row?.agentPublishedHashes) ? row.agentPublishedHashes : [];
   if (published.includes(hash)) return { verdict: "published", lastActivitySeen: null };
   // Primary: actor identity via whoami — capability-gated (tool absent on
@@ -468,17 +475,15 @@ async function classifyChange(env: any, opts: any, cardId: string, row: any, has
     try {
       svc = await mcp.whoami();
     } catch (err: any) {
-      // An identity lookup that RAISES (the wekan-mcp guard: a malformed
-      // /api/user answer fails the call) degrades explicitly to "identity
-      // unresolved" — the free pass stands, the tick never dies on it, and
-      // the line keeps it distinct from "resolved, no self activity found".
+      // An identity lookup that RAISES (the wekan-mcp guard: a malformed /api/user answer
+      // fails the call) degrades explicitly to "identity unresolved" — the free pass stands; the line distinguishes it from "resolved, no self activity found".
       svc = null;
       logNote(env, `classification degraded: whoami raised (${String(err?.message ?? err)}) — identity unresolved, the free pass stands for ${cardId}`);
     }
     if (svc && typeof svc === "object") {
       // C11 minor-2 (ruled): a null user_id reads as "never self" — the
-      // identity gate stays ACTIVE but self-matching can never succeed (a
-      // silent behaviour fork, never a fold-to-empty of the whole gate).
+      // identity gate stays ACTIVE but self-matching can never succeed (never
+      // a fold-to-empty of the whole gate).
       const selfId = typeof svc.user_id === "string" && svc.user_id !== "" ? svc.user_id : null;
       let acts: any[] = [];
       try {
@@ -494,17 +499,21 @@ async function classifyChange(env: any, opts: any, cardId: string, row: any, has
         logNote(env, `classification degraded: listCardActivities raised (${String(err?.message ?? err)}) — activity list unknown, the free pass stands for ${cardId}`);
       }
       if (selfId !== null) {
-        // Field-scoped + watermarked attribution (B2+B3): a self-authored
-        // activity explains the delta ONLY on the changed field AND
-        // strictly after the row's lastActivitySeen watermark — the max
-        // self-activity server time seen at the row's last write
-        // (same-clock ranking, never a local-now comparison, no TTL): the
-        // guaranteed stale claim move/comment cannot explain a later
-        // delta; an absent watermark explains nothing (fail-open human,
-        // one deduped forward). A hook-blind delta is never explained by
-        // an activity at all (the REST-write premise — the backstop above
-        // is its only agent channel); the keys-empty guard is the
-        // hash-diff the baseline cannot attribute (vacuous satisfaction
+        // Field-scoped, watermarked, last-writer attribution (B2+B3+B4): a
+        // post-watermark SELF activity on the changed field explains it ONLY
+        // when no post-watermark HUMAN activity sits on the same field — a
+        // post-watermark human write unmutes in either order (the B4 mute,
+        // the breach flow's question→answer face; an unrankable stamp on the
+        // field leaves the ordering unknown, fail-open — it may be the later
+        // human write). The watermark — max self-activity server time seen at
+        // the row's last write (same-clock ranking, never a local-now
+        // comparison, no TTL) — is the floor on both sides: the guaranteed
+        // claim move (AT the watermark) and any self write the row's last
+        // write already observed cannot explain a later delta; an absent
+        // watermark explains nothing (fail-open human, one deduped forward);
+        // a hook-blind delta is never explained by an activity at all (the
+        // backstop above is its only agent channel); the keys-empty guard is
+        // the hash-diff the baseline cannot attribute (vacuous satisfaction
         // would classify it agent; fail-open forbids that).
         const keys = changedKeys(row?.projection && typeof row.projection === "object" ? row.projection : {}, projection);
         const wm = typeof row?.lastActivitySeen === "number" ? row.lastActivitySeen : NaN;
@@ -513,23 +522,24 @@ async function classifyChange(env: any, opts: any, cardId: string, row: any, has
           .map((a: any) => Date.parse(a.createdAt))
           .filter((t: number) => Number.isFinite(t));
         const seenMax = selfTimes.length > 0 ? Math.max(...selfTimes) : null;
-        const explains = (a: any, key: string): boolean =>
-          !!a &&
-          typeof a === "object" &&
-          a.userId === selfId &&
-          Date.parse(String(a.createdAt ?? "")) > wm &&
-          (ACTIVITY_FIELD_SCOPE[String(a.activityType ?? "")] ?? []).includes(key);
-        const explained = keys.length > 0 && Number.isFinite(wm) && keys.every((key: string) => acts.some((a: any) => explains(a, key)));
+        const explains = (key: string): boolean => {
+          const onKey = acts.filter((a: any) => a && typeof a === "object" && (ACTIVITY_FIELD_SCOPE[String(a.activityType ?? "")] ?? []).includes(key));
+          if (onKey.length === 0) return false;
+          const stamps = onKey.map((a: any) => Date.parse(String(a.createdAt ?? "")));
+          const postWmSelf = onKey.some((a: any, i: number) => a.userId === selfId && Number.isFinite(stamps[i]) && stamps[i] > wm);
+          if (!postWmSelf) return false; // the time floor: a self write observed at/before the row's last write (the guaranteed claim move) cannot explain a later delta
+          return onKey.every((a: any, i: number) => a.userId === selfId || (Number.isFinite(stamps[i]) ? stamps[i] <= wm : false)); // a post-watermark (or unrankable — it may be the later human write) non-self on the field unmutes, fail-open
+        };
+        const explained = keys.length > 0 && Number.isFinite(wm) && keys.every(explains);
         return { verdict: explained ? "agent" : "human", lastActivitySeen: seenMax };
       }
     }
   }
-  // Free pass: a hook-blind-field delta with no agent attribution ⇒ human —
-  // sound ONLY while agent writes keep using the REST .direct path (REST
-  // writes bypass the activity hooks — [v12.99] source evidence, O6:
-  // capability-gated, the degrade is correct even if the fact flips on the
-  // deployed pod; never "verified live"). No observation here (the
-  // capability was absent or degraded), so the watermark does not advance.
+  // Free pass: a delta with no agent attribution ⇒ human — sound ONLY while
+  // agent writes keep using the REST .direct path (REST writes bypass the
+  // activity hooks — [v12.99] source evidence, O6: capability-gated, the
+  // degrade is correct even if the fact flips on the deployed pod; never
+  // "verified live"); no observation here, so the watermark does not advance.
   return { verdict: "human", lastActivitySeen: null };
 }
 

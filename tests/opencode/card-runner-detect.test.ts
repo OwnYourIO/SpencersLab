@@ -627,6 +627,75 @@ describe("d3: hashCardProjection — deterministic, sort-blind, order-blind wher
     assert.notEqual(h(before), h(cardTool({ list_id: "list-2" })), "M7 move bite: a move (list_id) is a content change — the hash must move (the camel-only reader reads listId only and freezes it: designed red on the shipped tip)");
     assert.notEqual(h(before), h(cardTool({ label_ids: ["lb-b", "lb-a", "lb-c"] })), "M7 label bite: a label edit (the label_ids SET) is a content change — the hash must move (the camel-only reader reads labelIds only and freezes it: designed red on the shipped tip)");
   });
+  it("J2 precedence (pinned, NO flip this round — the canonical-vocabulary decision is C14's): with BOTH spellings present with different values, the CAMEL value wins on every tolerant pair — the read is a first-non-null ?? chain (listId ?? list_id, swimlaneId ?? swimlane_id, parentId ?? parent_id, targetId ?? to_id per dependency edge), an Array.isArray ladder (labelIds over label_ids; the customFields array over the custom_fields map), or an OR (checklist finished || isFinished). The source comment (projectCard's M7 note) claims 'snake preferred' — FALSE: the deterministic precedence is camel first, and this pin records the code's actual behaviour, not a semantic choice. FLAG for C14: the precedence is 'first non-NULL', not 'camel unconditionally' — a present-NULL camel value defers to the snake spelling (asserted below), so a C14 ruling that canonicalizes the snake tool payload would also have to rule the null case; pinning camel-first now cements an ordering the host's own 16-key tool payload would contradict if C14 goes snake-canonical. Both single-vocabulary legs stay exercised (the camel card() leg above, the snake cardTool() leg above) — neither spelling becomes vestigial", () => {
+    // listId: camel present-non-null + a different snake value
+    assert.equal(h(card({ listId: "list-c", list_id: "list-s" })), h(card({ listId: "list-c" })), "listId: camel present-non-null wins — the different snake value changes nothing");
+    assert.notEqual(h(card({ listId: "list-c", list_id: "list-s" })), h(card({ listId: "list-s" })), "the camel value governs — the projection is not the snake value");
+    // present-null camel + snake value present → the snake governs (the ?? fall-through: first non-null) — a minimal object: card() would keep its non-null listId default in the comparison operand
+    assert.equal(h({ listId: null, list_id: "list-s" }), h({ list_id: "list-s" }), "listId: a PRESENT-NULL camel value defers to the snake spelling (the ?? chain — first non-null, not 'camel unconditionally')");
+    // swimlaneId
+    assert.equal(h(card({ swimlaneId: "lane-c", swimlane_id: "lane-s" })), h(card({ swimlaneId: "lane-c" })), "swimlaneId: camel present-non-null wins");
+    // parentId (card() carries parentId: null — the present-null camel default)
+    assert.equal(h(card({ parentId: "parent-c", parent_id: "parent-s" })), h(card({ parentId: "parent-c" })), "parentId: camel present-non-null wins over a different snake value");
+    assert.equal(h({ parentId: null, parent_id: "parent-s" }), h({ parent_id: "parent-s" }), "parentId: a PRESENT-NULL camel value defers to the snake value (the ?? chain — first non-null; card()'s own parentId default is a present null, so the fixture carries the same shape)");
+    // dependency-edge targetId ?? to_id
+    assert.equal(
+      h(card({ dependencies: [{ targetId: "t-c", type: "x" }, { targetId: "t-c2", to_id: "t-s2", type: "y" }] })),
+      h(card({ dependencies: [{ targetId: "t-c", type: "x" }, { targetId: "t-c2", type: "y" }] })),
+      "dependency edge: camel targetId wins — the different snake to_id is ignored while the camel is present-non-null",
+    );
+    assert.equal(
+      h(card({ dependencies: [{ targetId: null, to_id: "t-s", type: "y" }] })),
+      h(card({ dependencies: [{ to_id: "t-s", type: "y" }] })),
+      "dependency edge: a present-null targetId defers to to_id (the per-edge ?? fall-through)",
+    );
+    // labelIds: the Array.isArray ladder — the first non-null ARRAY wins
+    assert.equal(h(card({ labelIds: ["lb-c"], label_ids: ["lb-s"] })), h(card({ labelIds: ["lb-c"] })), "labels: the camel array wins over a different snake array");
+    assert.equal(h({ labelIds: null, label_ids: ["lb-s"] }), h({ label_ids: ["lb-s"] }), "labels: a present-null camel array defers to the snake array (the ladder is first non-null array, not 'camel unconditionally')");
+    // customFields: the camel array branch over the snake name-keyed map
+    assert.equal(
+      h(card({ customFields: [{ name: "n", value: "vc" }], custom_fields: { n: "vs" } })),
+      h(card({ customFields: [{ name: "n", value: "vc" }] })),
+      "custom fields: the camel array wins over a different snake map",
+    );
+    assert.equal(
+      h({ customFields: null, custom_fields: { n: "vs" } }),
+      h({ custom_fields: { n: "vs" } }),
+      "custom fields: a present-null camel array defers to the snake map (the object-guarded branch — a minimal object: card() would keep its default camel array in the comparison operand)",
+    );
+    // checklist items: OR semantics (not a pair) — either flag true sets the pair
+    assert.equal(
+      h(card({ checklists: [{ title: "cl", items: [{ title: "i", finished: true, isFinished: false }] }] })),
+      h(card({ checklists: [{ title: "cl", items: [{ title: "i", finished: true }] }] })),
+      "checklist: finished true + isFinished false == finished true only (the OR — both spellings true-side equal)",
+    );
+    assert.equal(
+      h(card({ checklists: [{ title: "cl", items: [{ title: "i", finished: false, isFinished: true }] }] })),
+      h(card({ checklists: [{ title: "cl", items: [{ title: "i", isFinished: true }] }] })),
+      "checklist: isFinished true alone == finished true (the OR)",
+    );
+    // non-vacuity control: a value still moves the hash (the arm cannot pass by making everything equal)
+    assert.notEqual(h(card({ listId: "list-c", list_id: "list-s" })), h(card()), "control: the camel-governed value still differs from the baseline — the precedence is doing work");
+  });
+  it("J3 null vs absent (decided and stated, not observed): a key PRESENT-BUT-NULL degrades to the SAME unset shape as a fully ABSENT key — and this is the CORRECT behaviour, pinned as the decode law. In the 16-key tool payload every unset field serializes as null (server.py builds it with .get(): list_id, parent_id, sort all null when unset), and in the REST camel document the unset key is omitted — the SAME logical state in two host shapes. A reader that distinguished present-null from absent would make the same logical card hash differently by host shape, breaking the tolerant decode law (absent → the unset shape, never a re-derivation from another field, never a throw). The reader's mechanism (the ?? chain, the Array.isArray ladder, the object guard, the === true OR) treats present-null as absent by construction; the pin is the law, the mechanism is its evidence. The one cross-shape consequence is pinned explicitly: a present-null camel value defers to a present snake value (first non-null) — flagged for C14 alongside the J2 precedence pin", () => {
+    // present-null ≡ absent, per mechanism (fresh minimal objects — no fixture shadowing)
+    assert.equal(h({ listId: null }), h({}), "listId present-null hashes like absent (str(null ?? undefined) → the unset shape)");
+    assert.equal(h({ list_id: null }), h({}), "list_id present-null hashes like absent");
+    assert.equal(h({ swimlaneId: null }), h({}), "swimlaneId present-null ≡ absent");
+    assert.equal(h({ swimlane_id: null }), h({}), "swimlane_id present-null ≡ absent");
+    assert.equal(h({ parentId: null, parent_id: null }), h({}), "both spellings present-null ≡ both absent");
+    assert.equal(h({ labelIds: null }), h({}), "labelIds present-null: the Array.isArray ladder skips it → the empty set, same as absent");
+    assert.equal(h({ label_ids: null }), h({}), "label_ids present-null ≡ absent");
+    assert.equal(h({ customFields: null }), h({}), "customFields present-null: not an array → the map branch, absent → {} — same as absent");
+    assert.equal(h({ custom_fields: null }), h({}), "custom_fields present-null: the object guard (falsy null) skips it → {} — same as absent");
+    assert.equal(h({ comments: null }), h({}), "comments present-null: not an array → [] — same as absent");
+    assert.equal(h({ checklists: null }), h({}), "checklists present-null: not an array → [] — same as absent");
+    assert.equal(h({ dependencies: null }), h({}), "dependencies present-null: not an array → [] — same as absent");
+    // the cross-shape consequence (flagged for C14 with J2)
+    assert.equal(h({ listId: null, list_id: "ls" }), h({ list_id: "ls" }), "present-null camel + present snake → the snake governs (first non-null — the decode law's cross-shape consequence)");
+    // non-vacuity control: a real value still moves the hash
+    assert.notEqual(h({ listId: "x" }), h({}), "control: a value-present key still moves the hash — the arm cannot pass vacuously");
+  });
 });
 
 // --- d4: cross-instance durability (AC3, the two-process simulation) --------
@@ -868,6 +937,181 @@ describe("d5: the self-change filter — published-hash clean pass, hook-blind f
     await seam("applyCardTick")(o.env, c.ctx, opts); // the replayed tick (identical state)
     assert.equal(c.forwards.length, 1, "at most ONE deduplicated forward — the replayed tick reuses the content hash (first admission wins)");
     await o.cleanup();
+  });
+});
+
+// --- d14: the B4 interleave window (the last-writer conjunct — three
+// families x three named faces; the stopgap arms the B4 ruling requires) ----
+// The reviewer proved all 51 existing arms survive the last-writer fix, so
+// B4 is UNPINNED rather than pinned-wrong: these nine arms are what stop
+// the class coming back. The clock law: every server stamp below is the
+// fixture's own constant, sequenced in the fixture (T_WM < T1 < T2) — no
+// server stamp is ever subtracted from a local clock. The three faces
+// (named, per the round-4 correction — both orders are separate arms, not
+// one fixture read two ways):
+//   A self-then-human:  self@T1, human@T2 (T2 > T1 > watermark) ⇒ 1 forward, human.
+//   B human-then-self:  human@T1, self@T2 (T2 > watermark) ⇒ 1 forward, human.
+//                       THE face the insufficient last-writer conjunct passes
+//                       to silence (the self write is the field's last writer,
+//                       post-watermark — its shape still classifies it agent:
+//                       0 forwards), and the one that tells whether the landed
+//                       fix is actually right.
+//   C suppression-survives: a pure self activity last, strictly after the
+//                       watermark, nothing after it ⇒ 0 forwards. A fix that
+//                       greens A and B by over-escalating reddens C.
+// Clause (iii) at three states (throwaway copies, never the live plugin):
+//   state 1 — the shipped existential gate (0e052e978; A and B red, C green);
+//   state 2 — the insufficient self-stamp last-writer conjunct (reconstructed;
+//             A green, B red — the mute, C green);
+//   state 3 — the watermark-floor form (a post-watermark HUMAN activity on the
+//             field unmutes in either order; A/B/C all green).
+describe("d14: the B4 interleave window — co-occurrence on one field within one tick window: A/B => one forward human, C => zero forwards (the last-writer conjunct's stopgap arms)", () => {
+  const T_WM_ISO = "2026-11-24T10:30:00Z"; // the seeded watermark (the fixture constant)
+  const T_SELF_A_ISO = "2026-11-24T10:45:00Z"; // face A: the self write (T1)
+  const T_HUMAN_A_ISO = "2026-11-24T11:30:00Z"; // face A: the later human write (T2 > T1 > wm)
+  const T_HUMAN_B_ISO = "2026-11-24T10:40:00Z"; // face B: the human write (T1)
+  const T_SELF_B_ISO = "2026-11-24T11:00:00Z"; // face B/C: the self write (T2 > wm)
+
+  // One interleave tick: the watermarked row seeded at `before`, the `after`
+  // card delivered, the activity list as given. World: the lookup ABSENT
+  // (C07 row 1 — unknown state delivers; the world lives in the env, never
+  // inferred from arm order).
+  async function tick(before: any, after: any, acts: any[]) {
+    const o = await makeEnv();
+    assert.notEqual(typeof o.env.getSession, "function", "world: the lookup is ABSENT from the env (C07 row 1 — unknown state delivers; the world lives in the env, never inferred from arm order)");
+    const rec = row({
+      hash: seam("hashCardProjection")(seam("projectCard")(before)),
+      projection: seam("projectCard")(before),
+      lastActivitySeen: Date.parse(T_WM_ISO),
+    });
+    await seam("writeCardStore")(o.env, rec);
+    const c = fakeTickCtx();
+    o.env.mcp = {
+      getCardDetails: async () => after,
+      whoami: async () => ({ user_id: "svc-1", username: "svc" }),
+      listCardActivities: async () => acts,
+      addComment: async () => {},
+    };
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: tracked({ planDir: path.join(o.env.runtimeDir, "plan") }) });
+    return { o, c };
+  }
+
+  // The human-face contract (A and B): the delivery decision made (one attempt
+  // — the channel is not muted), one deduped forward to the tracked session,
+  // the card_changed row naming the changed field, the baseline following the
+  // DELIVERED observation (the human state becomes the new baseline — not
+  // lost; the B4 mute instead advances the baseline WITHOUT the forward and
+  // loses the human half permanently), and the watermark advancing to the max
+  // SELF stamp observed (the human stamp never pushes it — the seenMax self
+  // filter).
+  async function assertHumanFace(o: any, c: any, after: any, field: string, selfMax: number, name: string) {
+    assert.equal(c.attempts.length, 1, `${name}: the human half must make the delivery decision — one attempt (the channel is not muted)`);
+    assert.equal(c.forwards.length, 1, `${name}: exactly one deduplicated forward`);
+    assert.equal(c.forwards[0].sessionID, "ses_1", `${name}: the forward is delivered to the tracked row's session — an unaddressed forward is not a forward`);
+    const rows = (await auditRows(o.env)).filter((l: any) => l.ev === "card_changed");
+    assert.equal(rows.length, 1, `${name}: the human delta lands a card_changed row`);
+    assert.ok(rows[0].fields.includes(field), `${name}: the card_changed row names the changed field (${field})`);
+    const back = await readRawRow(o.env, "AD-140");
+    assert.equal(back.hash, seam("hashCardProjection")(seam("projectCard")(after)), `${name}: the baseline follows the DELIVERED observation — the B4 mute instead advances the baseline without the forward and loses the human half permanently`);
+    assert.equal(back.lastActivitySeen, selfMax, `${name}: the watermark advances to the max SELF-activity stamp observed (the human stamp never pushes it)`);
+    await o.cleanup();
+  }
+
+  // The agent-face contract (C): zero attempts, zero forwards, no
+  // card_changed row, the baseline following the run's own write, the
+  // watermark advanced to the observed self stamp. A fix that greens A and B
+  // by over-escalating (classifying the run's own write human) reddens here.
+  async function assertAgentFace(o: any, c: any, after: any, selfStamp: number, name: string) {
+    assert.equal(c.attempts.length, 0, `${name}: a clean agent pass makes NO delivery attempt`);
+    assert.equal(c.forwards.length, 0, `${name}: ZERO forwards — a fix that over-escalates to green A/B reddens this face`);
+    assert.equal((await auditRows(o.env)).filter((l: any) => l.ev === "card_changed").length, 0, `${name}: the clean agent pass writes NO card_changed row`);
+    const back = await readRawRow(o.env, "AD-140");
+    assert.equal(back.hash, seam("hashCardProjection")(seam("projectCard")(after)), `${name}: the agent-advance write follows the run's own both-path write`);
+    assert.equal(back.lastActivitySeen, selfStamp, `${name}: the watermark advances to the observed self stamp (max-only)`);
+    await o.cleanup();
+  }
+
+  const STATE_MATRIX = "STATE MATRIX — face A: DESIGNED RED at the shipped existential gate (0e052e978: a post-watermark self activity PRESENT on the field explains, order-blind — the B4 mute, 0 forwards); GREEN under both last-writer conjuncts (the self write is not the field's last writer — the human answer is later). Face B: DESIGNED RED at the shipped existential gate AND at the insufficient self-stamp last-writer conjunct (the self write IS the field's last writer, post-watermark — it still mutes: 0 forwards); GREEN only at the watermark-floor form (a post-watermark HUMAN activity on the field unmutes regardless of order). Face C: GREEN in all three states — it is the over-escalation detector.";
+
+  it(`B4 P1 face A (self-then-human, comment): the run's own question comment (self addComment @${T_SELF_A_ISO}) then the HUMAN's answer (addComment @${T_HUMAN_A_ISO}, T2 > T1 > watermark) on the same field, one tick window ⇒ exactly one forward, classified HUMAN, baseline follows the delivered observation. ${STATE_MATRIX}`, async () => {
+    const before = card();
+    const after = card({ comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-3" }, { _id: "cm-4" }] }); // cm-3 the run's question, cm-4 the human's answer
+    const { o, c } = await tick(before, after, [
+      { id: "act-self", activityType: "addComment", userId: "svc-1", createdAt: T_SELF_A_ISO },
+      { id: "act-human", activityType: "addComment", userId: "human-9", createdAt: T_HUMAN_A_ISO },
+    ]);
+    await assertHumanFace(o, c, after, "comments", Date.parse(T_SELF_A_ISO), "B4 P1 face A (self-then-human, comment)");
+  });
+  it(`B4 P1 face B (human-then-self, comment) — THE DISCRIMINATOR: the HUMAN's answer (addComment @${T_HUMAN_B_ISO}) then the run's own question comment (addComment @${T_SELF_B_ISO}, T2 > watermark) on the same field, one tick window ⇒ exactly one forward, classified HUMAN. This is the face the insufficient self-stamp last-writer conjunct passes to silence (the self write is the field's last writer, post-watermark — 0 forwards under it) and the one that tells whether the landed fix is actually right. ${STATE_MATRIX}`, async () => {
+    const before = card();
+    const after = card({ comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-4" }, { _id: "cm-3" }] }); // cm-4 the human's answer (arrived first), cm-3 the run's question (arrived later)
+    const { o, c } = await tick(before, after, [
+      { id: "act-human", activityType: "addComment", userId: "human-9", createdAt: T_HUMAN_B_ISO },
+      { id: "act-self", activityType: "addComment", userId: "svc-1", createdAt: T_SELF_B_ISO },
+    ]);
+    await assertHumanFace(o, c, after, "comments", Date.parse(T_SELF_B_ISO), "B4 P1 face B (human-then-self, comment)");
+  });
+  it(`B4 P1 face C (suppression-survives, comment): a pure self activity last — the run's own question comment (addComment @${T_SELF_B_ISO}, strictly after the watermark), nothing after it ⇒ ZERO forwards, no card_changed row, baseline follows the run's own write. ${STATE_MATRIX}`, async () => {
+    const before = card();
+    const after = card({ comments: [{ _id: "cm-1" }, { _id: "cm-2" }, { _id: "cm-3" }] }); // cm-3 the run's question only
+    const { o, c } = await tick(before, after, [
+      { id: "act-self", activityType: "addComment", userId: "svc-1", createdAt: T_SELF_B_ISO },
+    ]);
+    await assertAgentFace(o, c, after, Date.parse(T_SELF_B_ISO), "B4 P1 face C (suppression-survives, comment)");
+  });
+
+  it(`B4 P2 face A (self-then-human, move): the run's move (self moveCard @${T_SELF_A_ISO}, to the run's list) then the HUMAN's counter-move (moveCard @${T_HUMAN_A_ISO}, T2 > T1 > watermark) on the same field — the card's final state (the human's list) is a live listId delta ⇒ exactly one forward, classified HUMAN. ${STATE_MATRIX}`, async () => {
+    const before = card(); // listId "list-1"
+    const after = card({ listId: "list-3" }); // the human's counter-move target
+    const { o, c } = await tick(before, after, [
+      { id: "act-self", activityType: "moveCard", userId: "svc-1", createdAt: T_SELF_A_ISO },
+      { id: "act-human", activityType: "moveCard", userId: "human-9", createdAt: T_HUMAN_A_ISO },
+    ]);
+    await assertHumanFace(o, c, after, "list", Date.parse(T_SELF_A_ISO), "B4 P2 face A (self-then-human, move)");
+  });
+  it(`B4 P2 face B (human-then-self, move) — THE DISCRIMINATOR: the human's counter-move (moveCard @${T_HUMAN_B_ISO}) then the run's move-back (moveCard @${T_SELF_B_ISO}, T2 > watermark) — the card's final state (the run's list, ≠ the baseline) is a live listId delta ⇒ exactly one forward, classified HUMAN. ${STATE_MATRIX}`, async () => {
+    const before = card(); // listId "list-1"
+    const after = card({ listId: "list-2" }); // the run's move-back target (≠ the baseline — the delta is live)
+    const { o, c } = await tick(before, after, [
+      { id: "act-human", activityType: "moveCard", userId: "human-9", createdAt: T_HUMAN_B_ISO },
+      { id: "act-self", activityType: "moveCard", userId: "svc-1", createdAt: T_SELF_B_ISO },
+    ]);
+    await assertHumanFace(o, c, after, "list", Date.parse(T_SELF_B_ISO), "B4 P2 face B (human-then-self, move)");
+  });
+  it(`B4 P2 face C (suppression-survives, move): a pure self activity last — the run's move (moveCard @${T_SELF_B_ISO}, strictly after the watermark), nothing after it ⇒ ZERO forwards, no card_changed row, baseline follows the run's own write. ${STATE_MATRIX}`, async () => {
+    const before = card(); // listId "list-1"
+    const after = card({ listId: "list-2" }); // the run's move target only
+    const { o, c } = await tick(before, after, [
+      { id: "act-self", activityType: "moveCard", userId: "svc-1", createdAt: T_SELF_B_ISO },
+    ]);
+    await assertAgentFace(o, c, after, Date.parse(T_SELF_B_ISO), "B4 P2 face C (suppression-survives, move)");
+  });
+
+  it(`B4 P8 face A (self-then-human, custom-field): the agent's slug write (self setCustomField @${T_SELF_A_ISO}) swallowing the HUMAN's Priority write (setCustomField @${T_HUMAN_A_ISO}, T2 > T1 > watermark) — both writes land on the one shared projection key customFields ⇒ exactly one forward, classified HUMAN. This is the face the C14-DEFERRED value-equality conjunct was supposed to cover: with the last-writer conjunct landed, the deferral is tolerable — the field's latest-writer order + the time floor gate the suppression, and a name-agnostic value-equality conjunct would be weak anyway (the 7-field slim drops the field NAME). ${STATE_MATRIX}`, async () => {
+    const before = card(); // customFields: slug "cf-140", Priority 3
+    const after = card({ customFields: [{ name: "slug", value: "cf-140-a" }, { name: "Priority", value: 5 }] }); // the agent's slug write + the human's Priority write
+    const { o, c } = await tick(before, after, [
+      { id: "act-self", activityType: "setCustomField", userId: "svc-1", createdAt: T_SELF_A_ISO },
+      { id: "act-human", activityType: "setCustomField", userId: "human-9", createdAt: T_HUMAN_A_ISO },
+    ]);
+    await assertHumanFace(o, c, after, "custom fields", Date.parse(T_SELF_A_ISO), "B4 P8 face A (self-then-human, custom-field)");
+  });
+  it(`B4 P8 face B (human-then-self, custom-field) — THE DISCRIMINATOR: the HUMAN's Priority write (setCustomField @${T_HUMAN_B_ISO}) then the agent's slug write (setCustomField @${T_SELF_B_ISO}, T2 > watermark) on the one shared projection key customFields ⇒ exactly one forward, classified HUMAN. ${STATE_MATRIX}`, async () => {
+    const before = card(); // customFields: slug "cf-140", Priority 3
+    const after = card({ customFields: [{ name: "slug", value: "cf-140-a" }, { name: "Priority", value: 5 }] });
+    const { o, c } = await tick(before, after, [
+      { id: "act-human", activityType: "setCustomField", userId: "human-9", createdAt: T_HUMAN_B_ISO },
+      { id: "act-self", activityType: "setCustomField", userId: "svc-1", createdAt: T_SELF_B_ISO },
+    ]);
+    await assertHumanFace(o, c, after, "custom fields", Date.parse(T_SELF_B_ISO), "B4 P8 face B (human-then-self, custom-field)");
+  });
+  it(`B4 P8 face C (suppression-survives, custom-field): a pure self activity last — the agent's slug write (setCustomField @${T_SELF_B_ISO}, strictly after the watermark), nothing after it ⇒ ZERO forwards (the suppression gate is the time floor + last-writer order; the value-equality conjunct remains C14's surface-widening revisit). ${STATE_MATRIX}`, async () => {
+    const before = card(); // customFields: slug "cf-140", Priority 3
+    const after = card({ customFields: [{ name: "slug", value: "cf-140-a" }, { name: "Priority", value: 3 }] }); // the agent's slug write only
+    const { o, c } = await tick(before, after, [
+      { id: "act-self", activityType: "setCustomField", userId: "svc-1", createdAt: T_SELF_B_ISO },
+    ]);
+    await assertAgentFace(o, c, after, Date.parse(T_SELF_B_ISO), "B4 P8 face C (suppression-survives, custom-field)");
   });
 });
 
