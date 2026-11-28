@@ -91,6 +91,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, mkdtempSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -489,5 +490,29 @@ describe("t10: localIso parity — the instant-preserving stamp (cf-96 OQ4 law)"
     const localIso = seam("localIso");
     const s = localIso(1732000000000);
     assert.ok(/Z$|[+-]\d{2}:?\d{2}$/.test(s), `expected a Z or an explicit trailing offset — got ${s}`);
+  });
+});
+
+// --- t11: the runtime directory stays ignored (lease K1 successor) ----------
+describe("t11: .pipeline/ remains gitignored with the plugin-owned stores (the lease's K1 gitignore leg, succession-table S5)", () => {
+  it("the repo's .gitignore carries the .pipeline/ entry, and git-check-ignore confirms it governs the card-runner stores", () => {
+    // K1-4 successor: the lease plugin pinned its lock dir out of git; the
+    // successor stores (runs rows, children twins, timeouts + awaiting-answers
+    // jsonl, events.log) live under the SAME .pipeline/ root and must stay
+    // untracked when part B deletes the lease plugin — the ignore entry
+    // OUTLIVES the plugin, this arm is what keeps that from silently
+    // reversing.
+    const ignore = readFileSync(".gitignore", "utf8").split("\n").map((l: string) => l.trim());
+    assert.ok(ignore.includes(".pipeline/"), "the .pipeline/ ignore line stands (it was the lease plugin's law; the registry inherits the root)");
+    for (const probe of [".pipeline/runs/AD-140.json", ".pipeline/children/x.json", ".pipeline/timeouts.jsonl", ".pipeline/events.log"]) {
+      let ignored = false;
+      try {
+        execFileSync("git", ["check-ignore", "-q", probe], { stdio: "ignore" });
+        ignored = true;
+      } catch {
+        ignored = false;
+      }
+      assert.ok(ignored, `git itself treats ${probe} as ignored (the entry governs, not just exists)`);
+    }
   });
 });

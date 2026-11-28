@@ -435,6 +435,26 @@ describe("h3-board: the board leg — swimlane-echo title resolution, the exact 
     assert.equal((await readJsonl(o.env, "timeouts.jsonl")).length, 1, "one queued row per card");
     await o.cleanup();
   });
+  it("the dead-run comment AND the timeouts.jsonl row carry the takeover hint (the lease V4-1/V4-2 legs — the Timeout triage was never a dead end, succession-table S6)", async () => {
+    // V4 successor law: both the on-card marker and the durable row must
+    // name the sanctioned exit (a fresh run may continue the card under the
+    // registry with the owner's approval) — the lease carried it in the
+    // comment + degrade row; the alerts leg re-homed the SAME sentence via
+    // the ONE builder (a per-path fork of the hint is the drift this pin
+    // closes). Planted-violation proof this round: dropping the hint from
+    // either surface reddens exactly this arm.
+    const o = await makeEnv();
+    const rec = recordingClient({ move_card: new Error("no Timeout list yet") });
+    o.env.client = rec.client;
+    await seam("moveCardToTimeout")(o.env, { cardId: "AD-140", sessionID: "ses_v4", setId: "set-v4" });
+    const rows = await readJsonl(o.env, "timeouts.jsonl");
+    assert.equal(rows.length, 1, "the degrade row landed (the queue is the triage mechanism)");
+    assert.ok(typeof rows[0].takeover === "string" && /registers the card again/i.test(rows[0].takeover), `the ROW carries the takeover hint (the sanctioned resume is spelled to the owner where they read it), saw ${JSON.stringify(rows[0].takeover)}`);
+    const comments = rec.calls.filter((c: any) => c.name === "add_comment");
+    assert.equal(comments.length, 1, "the comment leg fired (degraded move, best-effort marker)");
+    assert.ok(/registers the card again/i.test(String(comments[0]?.args?.comment)), "the COMMENT carries the SAME hint sentence through the one builder (the move-path and degrade-path texts cannot drift — one constant, two surfaces)");
+    await o.cleanup();
+  });
 });
 
 // --- h3: the verdict trigger (C14 dead classification → the legs) ----------
@@ -519,6 +539,53 @@ describe("h3-aa: the awaiting-answers.jsonl (C10) joins the jsonl family — the
 });
 
 // --- h3: the source hygiene (R8 re-home, card-runner shape) -----------------
+// --- h3-race: the alert stamp vs the live trigger (the MAJOR-C race fix) -----
+describe("h3-race: the alertedAt stamp re-reads under identity — a takeover healed mid-alert-flight is NOT resurrected dead, and the stamp still lands when nothing moved (the alerts.ts race fix the trigger exposed)", () => {
+  it("the stamp re-reads: a same-session takeover claim that lands BETWEEN the alert row-read and the stamp survives — the row stays LIVE with its takeover tag (with the re-read reverted, the stale dead copy overwrites it: this arm is that fix's pin)", async () => {
+    // Deterministic window, no sleeps: the alert pass appends the
+    // timeouts.jsonl row BEFORE stamping; the hook heals the row exactly
+    // inside that window (awaited, so the pass cannot pass it by racing).
+    let o: any;
+    let healed = false;
+    const realAppend = fs.appendFile;
+    const hooks: Record<string, any> = {
+      appendFile: async (p: any, data: any, opts?: any) => {
+        if (!healed && String(p).endsWith("timeouts.jsonl")) {
+          healed = true;
+          await seam("claimRun")(o.env, { cardId: "AD-R1" }, { session: { id: "ses_r1" } }); // the sanctioned own-dead resume
+        }
+        return (realAppend as any)(p, data, opts);
+      },
+    };
+    o = await makeEnv({ fs: hooks });
+    const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(runs, { recursive: true });
+    const t = Date.now() - 7200000;
+    await o.env.fs.writeFile(path.join(runs, "AD-R1.json"), JSON.stringify({ cardId: "AD-R1", cardNumber: 140, slug: "x", sessionID: "ses_r1", location: "/tmp/wt", setId: "set-r1", registeredAt: t, lastSeenAt: t, status: "dead", deadAt: t, at: new Date(t).toISOString() }));
+    await seam("refreshAndClassify")(o.env);
+    assert.equal(healed, true, "harness: the heal fired inside the alert window (the hook met the pass, not the timeout)");
+    const row = JSON.parse(await o.env.fs.readFile(path.join(runs, "AD-R1.json"), "utf8"));
+    assert.equal(row.status, "live", "the healed takeover SURVIVES the stamp — the re-read found a moved row and abstained (pre-fix, the stale dead snapshot was written back here: a dead copy resurrected over the new run, the takeover erased, the alert storm re-armed)");
+    assert.equal(row.takeover, true, "the resume tag rides on — the overwrite would also have erased it");
+    assert.notEqual(row.setId, "set-r1", "the fresh identity holds (the re-claim's new setId is not rolled back by a dead world's stamp)");
+    await o.cleanup();
+  });
+  it("the stamp still LANDS when the row did not move: a plain dead run gets alertedAt, and a second pass stays silent (the fix abstains on movement — it must not abstain forever)", async () => {
+    const o = await makeEnv();
+    const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(runs, { recursive: true });
+    const t = Date.now() - 7200000;
+    await o.env.fs.writeFile(path.join(runs, "AD-R2.json"), JSON.stringify({ cardId: "AD-R2", cardNumber: 140, slug: "x", sessionID: "ses_r2", location: "/tmp/wt", setId: "set-r2", registeredAt: t, lastSeenAt: t, status: "dead", deadAt: t, at: new Date(t).toISOString() }));
+    await seam("refreshAndClassify")(o.env);
+    const stamped = JSON.parse(await o.env.fs.readFile(path.join(runs, "AD-R2.json"), "utf8"));
+    assert.ok(stamped.alertedAt != null, "the identity-matched stamp lands (an always-abstain implementation would leave every dead row re-alerting — the storm the durable claim exists to stop)");
+    const before = (await readJsonl(o.env, "timeouts.jsonl")).length;
+    await seam("refreshAndClassify")(o.env);
+    assert.equal((await readJsonl(o.env, "timeouts.jsonl")).length, before, "the second pass is silent: alertedAt held, the claim sticks (consume-once across passes)");
+    await o.cleanup();
+  });
+});
+
 describe("h3-hygiene: no HA host literal, the named-constant discovery, no credential (R8 re-home)", () => {
   it("the alert transport rides the ONE named server constant; no HA host/URL/credential literal in the source", () => {
     const src = pluginSource();
