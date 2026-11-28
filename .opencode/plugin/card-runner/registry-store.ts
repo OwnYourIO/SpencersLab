@@ -162,11 +162,22 @@ export function recordTimeUpdated(record: any): number | null {
 }
 
 export function recordTerminal(record: any): boolean {
-  // Field-PRESENCE conjunction (the clock law's non-timestamp half): a
-  // terminal outcome stamp, an idle timestamp, or the record's own terminal
-  // status answer it. An unreadable status answers NOT terminal — the verdict
-  // fails safe toward alive; only the conjunction with staleness + no newer
-  // registration ever writes dead.
+  // Field-PRESENCE DISJUNCTION: any one of a terminal outcome stamp, an idle
+  // timestamp, or the record's own idle/finished status answers true. The
+  // CLOCK LAW ruling phrases the corroborator as the finished CONJUNCTION
+  // (terminal outcome ∧ time.idle PRESENT ∧ card in Executing) — the
+  // board-membership leg of that conjunction is NOT here, it lives in the
+  // reconciler's doctrine (the boards skill's Reconcile matrix rows, which
+  // only acts on cards this registry tracks); this site keeps the
+  // field-presence half. C17 companion caveat: the status leg reads
+  // record.status, and production records carry no documented status enum —
+  // R3 ruled session.idle/session.status must never be depended on, so this
+  // leg must not be re-enchanting a signal the host does not emit. The
+  // predicate decision (tighten to outcome ∧ time.idle, or drop the status
+  // leg) is routed to C17's rewrite, not this chunk. An unreadable record
+  // answers NOT terminal — the verdict fails safe toward alive, and only
+  // field-presence evidence plus (on a clean clock) staleness, or that
+  // field-presence alone under a withhold, ever writes dead.
   if (!record || typeof record !== "object") return false;
   if (record.outcome != null) return true;
   if (record.time && typeof record.time === "object" && record.time.idle != null) return true;
@@ -286,7 +297,7 @@ async function formPending(env: any, sessionID: string): Promise<boolean | null>
   // false-zombie state C14 measured, re-lived by a spelling (C15 review
   // blocker). Capability-gated per the R-8 law: an absent seam answers null
   // (unknown) — the CONSERVATIVE degrade, where the dead verdict may not
-  // rest on freshness/staleness alone; the terminal-record conjunction is
+  // rest on freshness/staleness alone; the terminal field-PRESENCE half is
   // the evidence that still carries it, and the unknown gets flagged.
   // The pending hold is never sticky: this read runs fresh on every
   // classification pass, so the hold ends the moment the Form leaves pending
@@ -315,13 +326,16 @@ async function recordIdentityOk(env: any, row: any, record: any): Promise<boolea
 }
 
 export async function refreshAndClassify(env: any): Promise<void> {
-  // Background kick from setup: a transport-bound leg may not stall plugin
-  // load. CLOCK LAW (C15 retrofit, the owner-ruled composition): the ONE
-  // staleness comparison measures through the jump-checked helper — a
-  // detected jump/uncertain gap WITHHOLDS the dead write (the helper
-  // appends the clock_jump_detected row + the owner-visible report); the
-  // terminal-record conjunction is the named non-timestamp corroborator, so
-  // an evidence-backed reclamation PROCEEDS under a dirty clock while a
+  // Background kick from setup, and from every bounded EXEC_TERMINAL trigger
+  // (the pump's kickClassifyPass in the firewall leg): a transport-bound leg
+  // may not stall plugin load or the event pump. CLOCK LAW (C15 retrofit,
+  // the owner-ruled composition): the ONE staleness comparison measures
+  // through the jump-checked helper — a detected jump/uncertain gap
+  // WITHHOLDS the dead write (the helper appends the clock_jump_detected row
+  // + the owner-visible report); recordTerminal's field-PRESENCE evidence is
+  // the named non-timestamp corroborator (its comment states what the
+  // predicate is and where the ruled conjunction's missing leg lives), so an
+  // evidence-backed reclamation PROCEEDS under a dirty clock while a
   // freshness-only claim never does. A pending Form (the X4 read) blocks the
   // verdict outright — the false-zombie class C14's falsification reproduced.
   // Unparseable stamps never satisfy staleness (C14 residual, kept).
@@ -336,17 +350,22 @@ export async function refreshAndClassify(env: any): Promise<void> {
     const lastSeen = Math.max(prior, updated ?? prior);
     let next = { ...row, lastSeenAt: lastSeen };
     const terminal = recordTerminal(record);
-    // Corroboration for the staleness read, in the law's own vocabulary:
-    // the terminal-record conjunction (the non-timestamp fields the dead
-    // verdict is built from) or an active session record (busy/running —
-    // presence as "live", which never needs the stale read to act).
+    // Corroboration for the staleness read: the record's terminal
+    // field-presence (recordTerminal — its comment carries the conjunction/
+    // disjunction truth and the C17 routing) or an ACTIVE record. The active
+    // leg reads record.status, which production does not document as an
+    // emitted enum (R3: never depend on session.idle/session.status emission)
+    // — where the host answers no status, the leg simply never corroborates
+    // (absent ≠ busy, fail-safe toward the withhold), and C17's rewrite owns
+    // whether it stays. A live run's protection does not rest on this leg:
+    // the reclaim below is gated on `terminal` regardless of the clock.
     const active = String(record.status ?? record?.state ?? "") === "busy" || String(record.status ?? "") === "running";
     const clk = await elapsedJumpChecked(env, lastSeen, { sessionID: String(row.sessionID ?? ""), corroborated: terminal || active });
     // The asymmetry, exact: with a trustworthy clock the verdict is the C14
     // triple — terminal ∧ STALE ∧ no-successor, and the stale half needs a
     // parseable stamp (unparseable/NaN never satisfies a staleness claim).
     // With the arithmetic withheld (detected jump or unconfirmed restart
-    // gap) the stale half cannot be measured; the terminal conjunction is
+    // gap) the stale half cannot be measured; the terminal field-presence is
     // evidence, not arithmetic, and reclamation proceeds on it — while a
     // freshness-only claim never fires at all (the false-zombie direction
     // the withhold exists to protect).

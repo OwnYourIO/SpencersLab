@@ -154,7 +154,7 @@ import { applyCardTick as detectCardTick, hashCardProjection, projectCard, readC
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
 import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
-import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
+import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 import { elapsedJumpChecked } from "./clock.ts";
 import { handleCompaction, recordCompactionFailure, HANDOFF_ENTRY_KEY } from "./compaction.ts";
 import { TICK_PROMPT, buildCommandSpecs } from "./commands.ts";
@@ -664,6 +664,9 @@ export default Object.assign(plugin, {
   claimRun,
   releaseRun,
   registryStatus,
+  // C15 MAJOR-C: the bounded pump re-trigger lives in the firewall leg (it
+  // shares the pump's state); the seam is the barrel's.
+  kickClassifyPass,
   handleEvent,
   cutoverSeedFromLocks,
   scanRegistry,
@@ -732,7 +735,7 @@ export { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./regist
 // cross-cycle bindings are live well before any call).
 export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow } from "./registry-store.ts";
 export { buildVerbSpecs, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
-export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
+export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 // C15 (the retirement re-home): the clock leg's jump-checked helper, the
 // compaction contract, the commands, and the dead-run alert/forensics legs
 // join the star. Same rule as the C22 lines above: re-export lines only —

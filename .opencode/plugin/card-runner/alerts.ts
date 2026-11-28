@@ -248,6 +248,13 @@ export async function alertDeadRuns(env: any, rows: any[]): Promise<void> {
 async function storeRowStamp(env: any, row: any): Promise<void> {
   // The alertedAt stamp is written through the store's own atomic verb (the
   // tmp+rename discipline); a failed stamp costs a re-alert next pass, and
-  // the durable row claim usually catches it first.
-  await writeRunRow(env, { ...row, alertedAt: nowOf(env), at: localIso(nowOf(env)) });
+  // the durable row claim usually catches it first. The row is RE-READ under
+  // its identity and stamped only while it is still the same dead run: the
+  // MAJOR-C trigger runs passes live alongside claims, and a stale-snapshot
+  // write here would lost-update-overwrite a just-healed takeover (dead copy
+  // resurrected over the live row). A moved row needs no stamp — the alert
+  // already fired for it, and the new run earns its own verdict.
+  const fresh = await readRowSync(env, String(row?.cardId ?? ""));
+  if (!fresh || fresh.status !== "dead" || String(fresh.setId ?? "") !== String(row?.setId ?? "")) return;
+  await writeRunRow(env, { ...fresh, alertedAt: nowOf(env), at: localIso(nowOf(env)) });
 }

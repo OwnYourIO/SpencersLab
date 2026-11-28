@@ -25,7 +25,7 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { RUNTIME_DIR, logNote, storeFs } from "./core.ts";
-import { appendRunAudit, localIso, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow, recordCompactionFailure } from "./index.ts";
+import { appendRunAudit, localIso, listRunRows, nowOf, readRowSync, registryView, refreshAndClassify, safeName, writeRunRow, recordCompactionFailure } from "./index.ts";
 
 const TRACKED_DIR = "tracked";
 const CHILDREN_DIR = "children";
@@ -161,6 +161,70 @@ export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
 const CREATED_EVENTS = ["session.created", "session.updated"];
 const EXEC_TERMINAL = ["session.execution.succeeded", "session.execution.failed", "session.execution.interrupted"];
 
+// The MAJOR-C re-trigger (owner ruling 2026-11-28 "yes"): a terminal event
+// re-runs the classification pass here, so a withheld or not-yet-stale verdict
+// no longer waits for the next plugin load. Bounded deliberately:
+//   - COALESCE, not a queue: one pass runs per env at a time; events arriving
+//     mid-pass set a single trailing re-run. The pass re-derives the whole
+//     store, so N events cost at most running+1 passes, never N.
+//   - the same event id never starts a second pass: #56290's fan-out
+//     re-delivers one event to every subscription in the process, so ids are
+//     claimed in a process-scoped FIFO set (the question leg's
+//     formCreatedClaims precedent, bound 4096). The claim bounds TRIGGERS
+//     only — the pass is idempotent and the alert legs keep their durable
+//     per-card claim (row alertedAt + the timeouts.jsonl line), so the second
+//     server process converges without double-alerting.
+//   - no timer: the trailing re-run is a promise continuation on the running
+//     pass, not a schedule — the ticket's state stays filesystem/derivation,
+//     never daemons, on a host already running two servers.
+//   - clock-law bound: this only re-runs refreshAndClassify; every staleness
+//     read still measures through the jump-checked helper, so a withheld
+//     verdict withholds again on every pass, whatever triggered it.
+// Synchronous, never throws (the pump must not await transport-bound work
+// inline — #55318); a failed pass lands one log line and the next kick
+// retries. Per-env state is a WeakMap (the clock leg's pattern): locations
+// pump, and coalesce, independently.
+type KickState = { running: boolean; rerun: boolean };
+const kickStates = new WeakMap<object, KickState>();
+const kickClaims: Set<string> = ((globalThis as Record<string, any>).__cardRunnerKickClaims ??= new Set());
+
+export function kickClassifyPass(env: any, eventId?: unknown): void {
+  try {
+    const cacheable = env !== null && (typeof env === "object" || typeof env === "function");
+    if (!cacheable) return; // no per-env state to coalesce on: the next real kick covers the store
+    if (typeof eventId === "string" && eventId !== "") {
+      const key = `${env.runtimeDir ?? ""}\u0000${eventId}`;
+      if (kickClaims.has(key)) return; // the same delivery, kicked once (fan-out guard)
+      kickClaims.add(key);
+      if (kickClaims.size > 4096) {
+        const oldest = kickClaims.values().next().value;
+        if (oldest !== undefined) kickClaims.delete(oldest);
+      }
+    }
+    const state: KickState = kickStates.get(env) ?? { running: false, rerun: false };
+    kickStates.set(env, state);
+    if (state.running) {
+      state.rerun = true; // the trailing pass covers this event and any after it
+      return;
+    }
+    state.running = true;
+    void (async () => {
+      for (;;) {
+        try {
+          await refreshAndClassify(env);
+        } catch (err: any) {
+          logNote(env, `kicked classify pass failed: ${String(err?.message ?? err)}`);
+        }
+        if (!state.rerun) break;
+        state.rerun = false;
+      }
+      state.running = false;
+    })();
+  } catch (err: any) {
+    logNote(env, `classify kick failed: ${String(err?.message ?? err)}`);
+  }
+}
+
 export async function handleEvent(env: any, event: any): Promise<void> {
   // The registry's event pump (the R-2 legs, consume-once via globalThis
   // map + durable files — never a process-scoped store binding). Shapeless
@@ -215,14 +279,17 @@ export async function handleEvent(env: any, event: any): Promise<void> {
     }
 
     if (EXEC_TERMINAL.includes(type)) {
-      // Status candidate, record-only: a turn end is not an iteration end
-      // (the B.9 law), and the dead verdict stays the tick's triple — this
-      // leg names the candidate so the next pass (or C15's alerting) has
-      // the join; it decides nothing.
+      // Status candidate, record-only for the VERDICT itself (the B.9 law: a
+      // turn end is not an iteration end — the dead verdict stays the
+      // classification pass's triple). Since the MAJOR-C ruling this leg also
+      // KICKS that pass (bounded, coalesced, clock-law bound — see
+      // kickClassifyPass), so the join this row names is acted on within the
+      // same load instead of waiting for the next one.
       if (sessionID === "") return;
       const rows = await listRunRows(env);
       const row = rows.find((r: any) => r.sessionID === sessionID && r.status === "live");
       await appendRunAudit(env, { ev: "exec_terminal", sessionID, kind: type, cardId: row?.cardId ?? null, setId: row?.setId ?? null });
+      kickClassifyPass(env, event?.id ?? event?.messageID);
     }
   } catch (err: any) {
     logNote(env, `registry event failed for ${String(event?.type ?? "?")}: ${String(err?.message ?? err)}`);
