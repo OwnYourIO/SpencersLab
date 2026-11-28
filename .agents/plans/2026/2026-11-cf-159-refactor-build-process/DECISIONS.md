@@ -494,6 +494,32 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   (cache-isolation PR 13823 lineage) — image tag is CI/renovate-owned,
   NOT hand-bumped here (hard rule).
 
+## Step-9 records refresh (2026-11-28T21:17Z, coord)
+
+- 2026-11-28 coord D33 (final-delta-2 APPROVED; records refresh — plan-file
+  edit denied by the coord permission floor, corrections authoritative HERE):
+  (1) Plan 'STILL OPEN: OQ-C07-b/c' line is SUPERSEDED — both CLOSED by D30
+  (NARROW main-sync input-free; renovate/builder-bootstrap OUT), and D31
+  adopted the uses:-research answer (expansion = drop runs-on on uses:
+  wrappers; legacy inline was the 2-step shape; event-as-input unnecessary,
+  F3-class dissolves server-side). (2) Commands final counts:
+  forgejo-build-charts **49/49**, forgejo-main-sync **20/20**,
+  forgejo-push-mirrors **9/9**, forgejo-push-argocd **10/10**,
+  forgejo-build-containers **51 + d21(admitted)**, bootstrap 20/20,
+  renovate 10/10, coder 15/7/9, notes green (r6 cleared post-commit,
+  verified), ci-surface t1-EIGHT green + t4/t8 admitted, dev 62, gpu
+  16+g7-halt (D17, resolves at owner re-merge), aislop 0/0. (3) C05/C06/C07
+  statuses complete in the chunk map; whole-arc narration C01->C07 legible
+  from plan + DECISIONS. (4) Carried minors for the owner sweep pairing:
+  mirror-push.sh:56 select-metachar arm, main-sync 151-168 -> 150-166 cite
+  (2 sites), argocd-fanout.py stale caller prose, ci-surface t8
+  audio-ad-detection.sh:11 token, plan-text 43-vs-42 inventory figure (D2).
+  (5) FRICTION note: the commit grant was INTERMITTENT all session (~6
+  denials, each recovered on retry — measure, don't trust the first red).
+- 2026-11-28 coord: **step-9 report delivered to owner; HITL final stop —
+  awaiting owner sign-off for card->Review + pipeline_release(done)**.
+  plan_status: complete. Session stays In-work until the owner marks it.
+
 ## C07 test-wave adjudications (2026-11-28, coord)
 
 - 2026-11-28 coord D32 (test-wave fold, cf-55 D50/D51 precedent):
