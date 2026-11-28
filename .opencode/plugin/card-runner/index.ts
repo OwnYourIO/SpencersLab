@@ -83,7 +83,7 @@
 //    sharing one db; every cross-process read must answer "which process
 //    am I asking?" from a process-agnostic surface. All state below lives
 //    at the canonical repo root on the filesystem (the .pipeline/ surface,
-//    plugin-owned — agents never read or write it) or in the shared db.
+//    plugin-owned — agents never read or write it) or in the one db.
 //
 // 2. ZERO storage-binding law (M1) — no guard in this file may ride a
 //    process-scoped store binding: the once-mark is a file at the
@@ -125,17 +125,17 @@
 // verb tools; C15 the compaction re-home (the lease-era plugin dies). The
 // seam export surface stays additive — later chunks extend this file, never
 // reshape what the core suite pins.
-// The module set (cf-140 C21 + C12 + C13): core.ts (config, once-mark, canonical
-// root, audit, the block-leg constants + the coord roster),
-// block-fetch.ts + block-hook.ts (the board-block leg, cut at the
+// The module set (cf-140 C21 + C12 + C13 + C22 + C14): core.ts (config,
+// once-mark, canonical root, audit, the block-leg constants + the coord
+// roster), block-fetch.ts + block-hook.ts (the board-block leg, cut at the
 // resolution/hook seam), question.ts (the C08 question flow),
-// detect.ts (the C12 card-change detection + bounded forwarding leg: the
-// .pipeline/cards/ per-card store, the canonical projection + content hash,
-// the self-change classifier, the M6 forward leg, the bounded-life
-// retirement) and forge.ts (the C13 forge-awareness leg: the credential-free
-// branch→PR lookup, the P7 record slot on the store row, the transition-only
-// bounded forward — its store seams arrive injected, the atomic row write
-// stays single-homed in detect.ts). Star shape: the legs import the core leg
+// detect.ts (the C12 store/projection family) + detect-classify.ts +
+// detect-forward.ts + detect-render.ts (the C22 families), forge.ts (the
+// C13 forge-awareness leg), registry-store.ts + registry.ts + firewall.ts
+// (the C14 run registry: durable rows + cutover seed + tick verdicts, the
+// registration verbs + join + publisher, the zombie guard + wake + event
+// pump) — their store seams arrive injected, the atomic row write stays
+// single-homed in detect.ts. Star shape: the legs import the core leg
 // (and the localIso
 // leaf, whose single home is this file per cf96-tz t2) — never a sibling
 // leg; this file is the barrel: the never-throw setup, the registrations,
@@ -152,6 +152,9 @@ import { RELOAD_CMD_NAME, buildReloadCommand, createPromptHandler } from "./bloc
 import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
 import { applyCardTick as detectCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
+import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
+import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
+import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_ROSTER, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 
 // The one formatter behind every displayed ISO stamp this pipeline writes —
 // the audit rows below, the board-block collection stamp below, and (through
@@ -199,17 +202,27 @@ export function localIso(ms?: number): string {
   }
 }
 
-// The C12+C13 composed tick (the ONE apply entry the reconciler drives):
-// the detection pass owns the card-content diff and the row writes, the
-// forge pass runs after it and reads the row the detection pass left — so a
-// forge slot update can never clobber a hash/stamp write, and the
-// clean-tick-writes-nothing law stays detection-pass-owned. The store seams
-// arrive as parameters (star shape: a leg imports core, never a sibling leg;
-// the barrel wires a leg to another leg's surface by injection, and the
-// atomic row write stays single-homed in detect.ts).
+// The C12+C13+C14 composed tick (the ONE apply entry the reconciler drives):
+// the tracked entries are first enriched from the RUN REGISTRY (the join:
+// sessionID / planFolder / dumpFile ride the row, so a caller that names
+// only a card still forwards to the right session and the right dump —
+// M4's sibling-dump home), the detection pass owns the card-content diff
+// and the row writes, the forge pass runs after it and reads the row the
+// detection pass left — so a forge slot update can never clobber a
+// hash/stamp write — and the publish pass runs LAST: it records the run's
+// own observed generations into agentPublishedHashes (the M3 home) after
+// every attribution write of this tick is durable. The store seams arrive
+// as parameters (star shape: a leg imports core, never a sibling leg; the
+// barrel wires a leg to another leg's surface by injection, and the atomic
+// row write stays single-homed in detect.ts).
 export async function applyCardTick(env: any, ctx: any, opts: any): Promise<void> {
-  await detectCardTick(env, ctx, opts);
-  await forgeTickPass(env, ctx, opts, { read: readCardStore, write: writeCardStore });
+  const tracked = await enrichTracked(env, opts?.tracked);
+  const tickOpts = opts && typeof opts === "object" ? { ...opts, tracked } : { tracked };
+  const storeSeams = { read: readCardStore, write: writeCardStore };
+  const before = await snapshotRowHashes(env, storeSeams, tracked);
+  await detectCardTick(env, ctx, tickOpts);
+  await forgeTickPass(env, ctx, tickOpts, storeSeams);
+  await publishObservedHashes(env, storeSeams, tracked, before);
 }
 
 export const plugin = {
@@ -265,9 +278,10 @@ export const plugin = {
         log,
         // C08 leg surfaces (additive to the C03 shape): the session-record
         // fallback lookup for the agent gate (a throwing or missing
-        // surface reads as undefined — the throw-safe fallback), the
-        // locks dir the interim cardId join reads, and the events path
-        // the audit leg appends.
+        // surface reads as undefined — the throw-safe fallback) and the
+        // events path the audit leg appends. The C14 registry leg needs
+        // one more: the wake delivery seam, assigned only when the host
+        // has it (an absent seam is the "un-wired host" degrade shape).
         getSession: (sessionID: string) => {
           try {
             return ctx?.session?.get?.({ sessionID });
@@ -275,11 +289,23 @@ export const plugin = {
             return undefined; // a throwing lookup reads as undefined
           }
         },
-        locksDir: join(root, RUNTIME_DIR, "locks"),
+        sessionPrompt: typeof ctx?.session?.prompt === "function" ? (input: any) => ctx.session.prompt(input) : undefined,
         eventsPath: join(root, RUNTIME_DIR, EVENTS_FILE),
       };
       await readConfig(env);
       await appendAudit(env, { ev: "setup", root });
+
+      // C14: the restart-resume rebuild runs SYNCHRONOUSLY (the suites and
+      // the next claim read the store the instant setup returns): the
+      // one-time cutover seed from the lease-era holder rows (idempotent —
+      // a row already present wins; the holder files stay frozen forensics),
+      // then the registry scan (in-process view rebuild + bounded-life
+      // retirement of old ended rows). The session-record refresh + dead
+      // classification is transport-bound and runs in the background: a
+      // hanging record lookup may delay a verdict, never plugin load.
+      await cutoverSeedFromLocks(env);
+      await scanRegistry(env);
+      void refreshAndClassify(env).catch((err: any) => log(`registry refresh failed: ${String(err?.message ?? err)}`));
 
       // C04: the inert law lifts. EXACTLY ONE prompt hook (the board-block
       // leg) + the reload command. The claim-time tool-hook leg is retired
@@ -348,9 +374,25 @@ export const plugin = {
         log("setup degraded: ctx.command absent — the reload command is not registered");
       }
 
+      // C14: the registration-verb tool surface — EXACTLY THREE pipeline_*
+      // tools (the names the whole doctrine cites; the pulse verb is retired,
+      // liveness derives from session records). Capability-gated like every
+      // other surface: an absent transform degrades with one line and the
+      // store legs still load (the suites' ctx shapes differ on purpose).
+      if (typeof ctx?.tool?.transform === "function") {
+        try {
+          await ctx.tool.transform((editor: any) => {
+            for (const spec of buildVerbSpecs(env)) editor.add(spec);
+          });
+        } catch (err: any) {
+          log(`registration verbs degraded: ${String(err?.message ?? err)}`);
+        }
+      } else {
+        log("setup degraded: no ctx.tool.transform — the registration verbs are not registered, store seams still load");
+      }
+
       // C08: the question-detection leg. Capability-gated: EXACTLY ONE
-      // execute.before tool hook when the host provides the tool surface
-      // (a second hook would double-record every ask — the fan-out guard
+      // execute.before tool hook RECORDS a question ask (the fan-out guard
       // is the dedupe surface, not a second hook); a missing surface
       // degrades with one line and the C03/C04 legs stand. NO push, NO
       // cooldown: this leg only RECORDS (alerting is the reconciler's
@@ -363,8 +405,34 @@ export const plugin = {
         } catch (err: any) {
           log(`question hook registration degraded: ${String(err?.message ?? err)}`);
         }
+        // C14: the zombie firewall — the SECOND execute.before registrant,
+        // the legitimate one AC9 rules order-free (the two filters are
+        // disjoint: tool === "question" here, the guarded write set there,
+        // so registration order changes no observable behaviour — the
+        // registry suite locates each hook BY BEHAVIOUR). Order IS chosen
+        // here: the committed question-suite join arms locate the recorder
+        // positionally ([0]), so the recorder registers first and those
+        // arms stay green through the transition; nothing may read that
+        // choice as a contract (AC9, owner-ruled 2026-11-26).
+        try {
+          const guard = makeFirewallGuard(env);
+          await ctx.tool.hook("execute.before", async (event: any) => {
+            try {
+              await guard(event);
+            } catch (err: any) {
+              // Only the stop's own literal may reach the host (the throw
+              // IS the signal on the shipping fact: a before-blocked call
+              // never runs the after leg). An internal failure must not
+              // block normal work.
+              if (err instanceof Error && err.message === RUN_SUPERSEDED_STOP) throw err;
+              log(`execute.before firewall failed open: ${String(err?.message ?? err)}`);
+            }
+          });
+        } catch (err: any) {
+          log(`firewall hook registration degraded: ${String(err?.message ?? err)}`);
+        }
       } else {
-        log("setup degraded: ctx.tool absent — the question hook is not registered");
+        log("setup degraded: ctx.tool absent — the question hook and the firewall guard are not registered");
       }
       // The form.created accelerator: the same capability-gated posture.
       // A subscription that cannot start must not reject setup (the hook
@@ -381,6 +449,13 @@ export const plugin = {
                   if (shutdown.signal.aborted) break; // the teardown's cancellation contract
                   if (event?.type === "form.created") {
                     await handleFormCreated(env, event);
+                  } else {
+                    // C14: the registry's event pump legs (child mapping +
+                    // wake-address tracking + execution-terminal status
+                    // candidates). handleEvent branches on nothing else and
+                    // never throws; the failed-compaction wedge listener
+                    // joins with C15's re-home (its suite owns those arms).
+                    await handleEvent(env, event);
                   }
                 }
               } catch (err: any) {
@@ -458,6 +533,30 @@ export default Object.assign(plugin, {
   lookupForgePr,
   forgeTickPass,
   fetchPullsDelta,
+  // C14 run-registry + zombie-firewall seams (additive): the registration
+  // verbs' engines (the tools wrap these), the event pump leg, the cutover
+  // seed / scan / refresh legs, the ONE join both later legs share, the
+  // publisher + tick enrichment, the wake delivery, and the firewall's
+  // constants (the suites grep the stop literal and the verb inventory).
+  claimRun,
+  releaseRun,
+  registryStatus,
+  handleEvent,
+  cutoverSeedFromLocks,
+  scanRegistry,
+  refreshAndClassify,
+  joinRun,
+  publishAgentHash,
+  publishObservedHashes,
+  snapshotRowHashes,
+  enrichTracked,
+  wakeOnRelease,
+  makeFirewallGuard,
+  buildVerbSpecs,
+  RUN_RELEASE_OUTCOMES,
+  GUARDED_TOOLS,
+  WAKE_ROSTER,
+  RUN_SUPERSEDED_STOP,
 });
 
 export { BOARD_COORD_AGENTS, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, EVENTS_FILE, FETCH_TIMEOUT_MS, RUNTIME_DIR, appendAudit, isBoardCoordAgent, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark } from "./core.ts";
@@ -481,3 +580,16 @@ export { rowStamp } from "./detect.ts";
 export { changedFields, classifyChange, messageFieldNames } from "./detect-classify.ts";
 export { deliverHumanDelta, flagCapped, inboxId } from "./detect-forward.ts";
 export { rewriteCardYaml } from "./detect-render.ts";
+// C14 (the run registry + zombie firewall): the three legs below join the
+// star (store rows / verbs+join+publisher / guard+wake+pump). Same rule as
+// the C22 lines above: re-export lines only — registrations live in setup,
+// the seam object above is the full surface, and no logic moves into the
+// barrel to even out the split.
+export { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
+// The store's helpers ride the barrel for the C14 sibling legs (star shape:
+// a leg reaches another leg's surface through the barrel only, never by a
+// direct import; all of these are hoisted function declarations, so the
+// cross-cycle bindings are live well before any call).
+export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow } from "./registry-store.ts";
+export { buildVerbSpecs, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
+export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_ROSTER, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";

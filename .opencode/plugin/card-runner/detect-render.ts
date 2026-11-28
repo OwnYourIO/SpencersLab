@@ -31,9 +31,9 @@ export async function rewriteCardYaml(env: any, cardId: string, planDir: string,
   // reorder or drop a group's other dumps). The one-line forward NAMES
   // the file, the payload stays server-side — M6's never-paste law binds
   // the PROMPT line, not this file. Degrade-safe: a missing plan folder
-  // (the interim: TODO(cf-140 C14) — re-point this join at the run
-  // registry; ONE join module both legs share, so C14 re-points ONE
-  // function) costs a line, never a throw.
+  // costs a line, never a throw — the join that resolves it lives in the
+  // run-registry leg (C14: ONE join module, the tick's enrich pass fills
+  // planDir/dumpFile from the run row).
   if (typeof planDir !== "string" || planDir === "") {
     logNote(env, `CARD.yaml rewrite skipped for ${cardId}: no plan folder on the tracked row (the C05 resolution interim — C14 re-points the join)`);
     return;

@@ -97,7 +97,7 @@ export function createPromptHandler(deps: any, opts: any = {}) {
 // wrapped into a settled-marker so a late board-fetch failure cannot crash the
 // server process after the budget already fired. `leg` names the caller's own
 // leg in the breach text: each leg has its own budget constant and its own
-// consumer, so a shared label would blame the wrong one in the log line.
+// consumer, so one label naming both would blame the wrong leg in the line.
 async function withinBudget<T>(work: Promise<T>, ms: number, leg = "board fetch"): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const settled = work.then(

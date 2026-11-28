@@ -1,0 +1,214 @@
+// card-runner firewall leg: the ZOMBIE FIREWALL (B2), the durable wake-
+// address tracking, and the registry's event pump (cf-140 C14). The firewall
+// re-keys the lease era's stop onto the RUN REGISTRY: a session writing
+// through edit/write/bash while its card's row reads superseded/dead under a
+// different run identity is a zombie — its successor already owns the tree,
+// and its writes would land in that successor's work.
+//
+// The storm class is DESIGNED OUT (RV §2b.5): the stop state is a registry
+// READ verdict, not an accumulated marker — every blocked call re-throws the
+// SAME single literal, and the pin (the row's stoppedSets entry + the one
+// firewall_stop audit line) lands at most ONCE per supersession event, keyed
+// (cardId, blockedSetId), through the globalThis view + the row itself.
+// Nothing re-fires it because there is nothing to beat. Read-side tools are
+// never blocked (the proven set below).
+//
+// The throw IS the signal on the shipping hosts: the after-hook never runs
+// for a before-blocked call (the v2.1.4 fact), so the stop text reaching the
+// model is the whole notification — the resume posture rides inside it.
+//
+// The compaction wedge listener is NOT here by design: its re-home lands
+// with C15's compaction legs (the card-runner-compaction suite owns those
+// arms); this pump carries only the registry's own event-driven touches.
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { RUNTIME_DIR, logNote, storeFs } from "./core.ts";
+import { appendRunAudit, localIso, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow } from "./index.ts";
+
+const TRACKED_DIR = "tracked";
+const CHILDREN_DIR = "children";
+
+// The proven guarded set (the lease era's own list — the class it stops is
+// the class writes to a successor's tree happen through).
+export const GUARDED_TOOLS = ["edit", "write", "bash"];
+// The wake addresses (boards skill, Reconcile loop — the one-name final
+// shape; the lease-era plugin keeps its transition set until C15 deletes
+// it). Deliberately NOT the historical list-shaped constant name: the
+// parity arm engages with the C15 re-home + C17 collapse, not this chunk.
+export const WAKE_ROSTER = ["agent-card-reconcile"];
+// The single stop literal (the suites pin its two substrings; j3's plugin
+// leg greps it; C17 normalizes the doctrine copies to this exact text).
+export const RUN_SUPERSEDED_STOP =
+  "RUN SUPERSEDED — stop the step: no commit, no card move; ask the user exactly once whether to continue anyway — the sanctioned question is: may I continue anyway? — a later user continuation prompt is the owner's answer and a continuation carrying no answer is silence; on yes, re-register under this card with a fresh setId and record the takeover on the row and in the run's STATE alongside the claim record; on no or silence, take the blocked/abandoned exit; NEVER a silent resume, NEVER a second question";
+
+async function writeTwin(env: any, dir: string, target: string, value: any): Promise<void> {
+  const fsx = storeFs(env);
+  const tmp = `${target}.${randomUUID()}.tmp`;
+  try {
+    await fsx.mkdir(dir, { recursive: true });
+    await fsx.writeFile(tmp, JSON.stringify(value, null, 2));
+    await fsx.rename(tmp, target);
+  } catch (err: any) {
+    try {
+      await fsx.rm(tmp, { force: true });
+    } catch {
+      // a tmp that never landed needs no cleanup
+    }
+    logNote(env, `registry twin write degraded: ${String(err?.message ?? err)}`);
+  }
+}
+
+async function trackWakeAddress(env: any, sessionID: string, agent: string): Promise<void> {
+  // Both legs or nothing (the marker alone is a renamed session, the
+  // roster alone is any coord-shaped agent): the durable row is the
+  // cross-process answer to "who do releases wake", so the tracking
+  // survives a restart and serves both server processes.
+  const dir = join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, TRACKED_DIR);
+  await writeTwin(env, dir, join(dir, `${safeName(sessionID)}.json`), { sessionID, agent, at: localIso(nowOf(env)) });
+}
+
+export async function wakeOnRelease(env: any, cardId: string, outcome: string): Promise<void> {
+  // The release wake (the W1/X5 contract, re-homed verbatim): outcome-
+  // blind, self-healing. A wake that cannot be addressed costs only the
+  // wake; the miss lands exactly one fail-loud line and the hourly tick
+  // recovers. The double-wake window (this roster alongside the lease-era
+  // plugin's wake until C15 deletes it) is the designed transition: both
+  // wakes are idempotent through the tracked-session lookup, a re-walk
+  // that finds nothing is the accepted no-op.
+  const what = `card=${cardId} outcome=${outcome}`;
+  const fsx = storeFs(env);
+  const dir = join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, TRACKED_DIR);
+  let addresses: any[] = [];
+  try {
+    const entries = await fsx.readdir(dir);
+    for (const name of entries) {
+      const file = String(name);
+      if (!file.endsWith(".json")) continue;
+      try {
+        const rec = JSON.parse(await fsx.readFile(join(dir, file), "utf8"));
+        if (rec && typeof rec.sessionID === "string" && rec.sessionID && WAKE_ROSTER.includes(String(rec.agent ?? ""))) addresses.push(rec);
+      } catch {
+        // a torn track row addresses nobody (frozen state, not an input)
+      }
+    }
+  } catch {
+    addresses = []; // a missing dir is the un-tracked root (the designed miss)
+  }
+  if (addresses.length === 0) {
+    logNote(env, `release wake skipped (${what}): no tracked wake session — the hourly tick self-heals`);
+    return;
+  }
+  if (typeof env?.sessionPrompt !== "function") {
+    logNote(env, `release wake undeliverable (${what}): ${addresses.map((a: any) => a.sessionID).join(",")} tracked but this host exposes no session-prompt seam — the hourly tick self-heals`);
+    return;
+  }
+  for (const a of addresses) {
+    try {
+      await env.sessionPrompt({
+        sessionID: a.sessionID,
+        text: `card-runner: a run was released (${what}). Check for the next pickable card and spawn a coord session if one is eligible (boards skill, Reconcile loop) — if there is another process, might as well check and start it up.`,
+      });
+    } catch (err: any) {
+      logNote(env, `release wake failed (${what}): prompt to ${a.sessionID}: ${String(err?.message ?? err)} — the hourly tick self-heals`);
+    }
+  }
+}
+
+export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
+  return async (event: any) => {
+    try {
+      const tool = String(event?.tool ?? "");
+      if (!GUARDED_TOOLS.includes(tool)) return;
+      const sessionID = String(event?.sessionID ?? event?.context?.sessionID ?? "");
+      if (sessionID === "") return;
+      const view = registryView(env);
+      const own = view.sets.get(sessionID)?.setId ?? "";
+      const heldCard = view.sets.get(sessionID)?.cardId ?? "";
+      for (const row of await listRunRows(env)) {
+        const current = String(row.sessionID ?? "");
+        const bound = current === sessionID || String(row.supersededSessionID ?? "") === sessionID || (heldCard !== "" && heldCard === row.cardId);
+        if (!bound) continue;
+        // The verdict, per status: dead blocks every session bound to the
+        // row (its own included — a run the record judged dead writing
+        // tools IS the zombie the verdict names); superseded blocks only
+        // identities other than the current registration (the successor
+        // writes freely — the setId is the discriminator).
+        const verdict = row.status === "dead" || (row.status === "superseded" && String(row.setId ?? "") !== own);
+        if (!verdict) continue;
+        const blockedSetId = own !== "" ? own : current === sessionID ? String(row.setId ?? "") : String(row.supersededSetId ?? row.setId ?? "");
+        const key = `${row.cardId}\u0000${blockedSetId}`;
+        if (!view.stopped.has(key) && !(Array.isArray(row.stoppedSets) && row.stoppedSets.includes(blockedSetId))) {
+          view.stopped.add(key);
+          await writeRunRow(env, { ...row, stoppedSets: [...(Array.isArray(row.stoppedSets) ? row.stoppedSets : []), blockedSetId], firewallStopAt: nowOf(env), at: localIso(nowOf(env)) });
+          await appendRunAudit(env, { ev: "firewall_stop", cardId: row.cardId, sessionID, blockedSetId });
+        }
+        throw new Error(RUN_SUPERSEDED_STOP);
+      }
+    } catch (err: any) {
+      if (err instanceof Error && err.message === RUN_SUPERSEDED_STOP) throw err;
+      logNote(env, `firewall leg failed open: ${String(err?.message ?? err)}`);
+    }
+  };
+}
+
+const CREATED_EVENTS = ["session.created", "session.updated"];
+const EXEC_TERMINAL = ["session.execution.succeeded", "session.execution.failed", "session.execution.interrupted"];
+
+export async function handleEvent(env: any, event: any): Promise<void> {
+  // The registry's event pump (the R-2 legs, consume-once via globalThis
+  // map + durable files — never a process-scoped store binding). Shapeless
+  // records track nothing and never throw (the compat twin can deliver any
+  // of these envelopes; the durable reads stay the truth).
+  try {
+    const type = String(event?.type ?? "");
+    if (!type) return;
+    // Dual read (the proven lease-era law): the durable V2 envelope nests
+    // under data, the compat twin may deliver it flat or under properties,
+    // and the session payload may nest under info on some emitters.
+    const data: any = event?.data ?? event?.properties ?? event;
+    const rec: any = data?.info ?? data;
+    const sessionID = String(rec?.sessionID ?? rec?.id ?? "");
+    const parentID = String(rec?.parentID ?? data?.parentID ?? "");
+
+    if (CREATED_EVENTS.includes(type)) {
+      const agent = String(rec?.agent ?? data?.agent ?? "");
+      const meta: any = rec?.metadata ?? data?.metadata;
+      if (sessionID !== "" && WAKE_ROSTER.includes(agent) && meta && typeof meta === "object" && meta.pipelineDispatcher === true) {
+        await trackWakeAddress(env, sessionID, agent);
+      }
+      if (sessionID !== "" && parentID !== "") {
+        // The child map — the durable kv row's filesystem twin, restart-
+        // resume scanned, consume-once across instances (the existing file
+        // is the claim: a re-delivery rewrites nothing).
+        const dir = join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, CHILDREN_DIR);
+        const target = join(dir, `${safeName(sessionID)}.json`);
+        try {
+          await storeFs(env).readFile(target, "utf8");
+          return; // the claim already landed (this or the other process)
+        } catch {
+          // no claim yet — write it
+        }
+        const parentRow = await readRowSync(env, parentID);
+        const rows = parentRow ? null : await listRunRows(env);
+        const mapped = parentRow ?? (rows ?? []).find((r: any) => r.sessionID === parentID && r.status !== "ended") ?? null;
+        const child = { sessionID, parentID, cardId: mapped?.cardId ?? null, setId: mapped?.setId ?? null, at: localIso(nowOf(env)) };
+        await writeTwin(env, dir, target, child);
+        await appendRunAudit(env, { ev: "child_mapped", sessionID, parentID, cardId: child.cardId, setId: child.setId });
+      }
+      return;
+    }
+
+    if (EXEC_TERMINAL.includes(type)) {
+      // Status candidate, record-only: a turn end is not an iteration end
+      // (the B.9 law), and the dead verdict stays the tick's triple — this
+      // leg names the candidate so the next pass (or C15's alerting) has
+      // the join; it decides nothing.
+      if (sessionID === "") return;
+      const rows = await listRunRows(env);
+      const row = rows.find((r: any) => r.sessionID === sessionID && r.status === "live");
+      await appendRunAudit(env, { ev: "exec_terminal", sessionID, kind: type, cardId: row?.cardId ?? null, setId: row?.setId ?? null });
+    }
+  } catch (err: any) {
+    logNote(env, `registry event failed for ${String(event?.type ?? "?")}: ${String(err?.message ?? err)}`);
+  }
+}

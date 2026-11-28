@@ -80,12 +80,18 @@ export function projectCard(card: any): Record<string, any> {
   // checklist (title, finished) pairs in STORED ORDER (a reorder is a real
   // change). `sort` is excluded entirely (X7 churn). M7: the read source
   // is the tool's snake_case payload or the v12.99 REST document — every
-  // case-variant key reads a tolerant pair, DETERMINISTICALLY camel-first
-  // (the `??` chain reads the camel key before the snake; absent → the
-  // unset shape, never a throw; the arm pinning that outcome is the test
-  // lane's, and canonicalizing the vocabulary is C14's call); the field
-  // set is the documented 16-key schema-home, never narrowed (the
-  // single-home law and the sibling-dump isolation ride on it).
+  // case-variant key reads a tolerant pair, deterministically first-non-
+  // null camel-then-snake (the `??` chain: an unset camel key falls to the
+  // snake twin; BOTH present answers the camel one — the C13-pinned shape;
+  // absent falls to the unset shape, never a throw). Canonical form is the
+  // TOOL payload (snake_case, the live get_card_details home) — the REST
+  // camel twin is tolerated on read, never rewritten. The NULL case is
+  // ruled (C14): a present-null answer equals an absent one — an unset
+  // value must not hash differently by host shape, so custom-field
+  // entries with a null value drop from the projection exactly as missing
+  // ones do (the `??` chains already agree). The field set is the
+  // documented 16-key schema-home, never narrowed (the single-home law and
+  // the sibling-dump isolation ride on it).
   const c = card && typeof card === "object" ? card : {};
   const str = (v: any): string | null => (v == null ? null : String(v));
   const checklists = Array.isArray(c.checklists)
@@ -106,12 +112,13 @@ export function projectCard(card: any): Record<string, any> {
       const bn = b?.name != null ? String(b.name) : "";
       return an < bn ? -1 : an > bn ? 1 : 0;
     })) {
-      if (entry && typeof entry === "object" && entry.name != null) customFields[String(entry.name)] = entry.value;
+      if (entry && typeof entry === "object" && entry.name != null && entry.value != null) customFields[String(entry.name)] = entry.value;
     }
   } else if (c.custom_fields && typeof c.custom_fields === "object") {
     // The tool payload's name-keyed dict: insert in sorted-name order
     // (the hash is key-order-sensitive — the same law as the camel branch).
-    for (const [name, value] of Object.entries(c.custom_fields).sort((a: [string, unknown], b: [string, unknown]) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) customFields[name] = value;
+    // Present-null values drop with the camel branch's law: unset is unset.
+    for (const [name, value] of Object.entries(c.custom_fields).sort((a: [string, unknown], b: [string, unknown]) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) if (value != null) customFields[name] = value;
   }
   const labelSource = Array.isArray(c.labelIds) ? c.labelIds : Array.isArray(c.label_ids) ? c.label_ids : [];
   const labelIds = [...new Set(labelSource.map((v: any) => String(v)))].sort();

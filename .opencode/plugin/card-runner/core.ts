@@ -321,8 +321,8 @@ export const FETCH_TIMEOUT_MS = 8_000;
 //   marker ⇒ the conjunction keeps alerting, and the user confirmed the
 //   finished-push receipt ~22:03Z (one per run, not a double-fire);
 // LF6 degraded per the approved OQ-N2 ceiling — kind:"scheduled" is
-//   OpenChamber-stamped and the shared server runs main-checkout
-//   plugins until merge, so C02's both-direction unit matrix is the
+//   OpenChamber-stamped and the server process running main-checkout code
+//   until merge, so C02's both-direction unit matrix is the
 //   pin and the first post-merge hourly fire the optional belt;
 // LF7 p — no FETCH_TIMEOUT_MS (8000 ms) breach or degrade line in the
 //   211708Z instance logs.
@@ -339,7 +339,7 @@ export const BOARD_COORD_AGENTS = [
   "agent-board-coord",
   "agent-board-coord-local",
   "agent-board-coord-pr",
-  // cf-126 C01: the shared dispatcher reads the board on every tick and its
+  // cf-126 C01: one dispatcher session reads the board on every tick and its
   // first prompt is the first tick, so the structural block helps it too.
   // The claim-time card-details leg used to key on the claim tool, never on
   // names — it is retired with the plugin; the dispatcher rides the roster

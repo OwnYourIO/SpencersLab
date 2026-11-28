@@ -102,9 +102,9 @@ async function forwardNotice(
   a: { cardId: string; planDir: string; dumpFile: string; row: any; projection: any; hash: string; doc: any; targetSession: string },
 ): Promise<boolean> {
   // The forward leg (M6): (1) REFRESH the card dump in the run's plan
-  // folder (the C05 resolution interim — the tracked row supplies planDir
-  // directly; the pre-C14 join is the lock files, TODO-cited in
-  // rewriteCardYaml; the schema-home shape, the raw read payload
+  // folder (the tracked row supplies planDir — from C14 the tick's
+  // registry-enrich pass fills it from the run row's resolved planFolder,
+  // the join contract's single home; the schema-home shape, the raw read payload
   // rendered); (2) forward ONE coalesced line: synthetic + delivery:"queue"
   // + the idempotent inbox id (dedupe by content: the caller's hash
   // guarantee; coalesce: one forward per tick, naming every changed field);

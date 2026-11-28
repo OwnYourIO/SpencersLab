@@ -5,7 +5,7 @@
 // leg.
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { localIso } from "./index.ts";
+import { localIso, joinRun } from "./index.ts";
 import { DEFAULT_QUESTION_DEDUPE_WINDOW_MS, RUNTIME_DIR, appendAudit, logNote, readConfig, storeFs } from "./core.ts";
 
 // The C08 question-detection leg (O2 = ABSORB, ruled 2026-11-23): the
@@ -67,7 +67,7 @@ const QUESTIONS_DIR = "questions";
 // which the reconciler's durable Form read resolves. The map is
 // process-scoped (globalThis) while instances are per-location: on the
 // proven topology every location canonicalises to one root, so the first
-// hook to fire records into the shared root and the map only
+// hook to fire records into that root and the map only
 // short-circuits re-deliveries — a two-project host would need location
 // scoping; it belongs on the R-2 re-prove checklist (fan-out factor +
 // location scoping) before the reconciler relies on record presence.
@@ -126,42 +126,17 @@ async function writeQuestionRecord(env: any, record: any): Promise<void> {
 }
 
 async function joinCardId(env: any, sessionID: string): Promise<string | null> {
-  // The interim lock-holder join (C08-C13): the .pipeline/locks/*.json
-  // holder rows (cardId + sessionID). Plugin-side reads of plugin-owned
-  // files are sanctioned (the agent-never-read law binds AGENTS, not
-  // plugins). No holder row for the session => null — the reconciler joins
-  // via slug-stack/board instead; the degrade is recorded in the row, never
-  // a failure. Any read failure (missing dir, a throwing readdir, a
-  // malformed file) degrades to null the same way.
-  // TODO(cf-140 C14): re-point this join at the run registry
-  // (.pipeline/runs/<cardId>.json); the lock file then becomes frozen
-  // forensics, read only by the cutover seed.
-  try {
-    const fsx = storeFs(env);
-    const dir = String(
-      env?.locksDir ?? join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, "locks"),
-    );
-    const entries = await fsx.readdir(dir);
-    for (const name of entries) {
-      const file = String(name);
-      if (!file.endsWith(".json")) continue;
-      let parsed: any;
-      try {
-        parsed = JSON.parse(String(await fsx.readFile(join(dir, file), "utf8")));
-      } catch {
-        continue; // a malformed lock file degrades to a miss
-      }
-      const holders = Array.isArray(parsed?.holders) ? parsed.holders : [];
-      const hit = holders.find(
-        (h: any) =>
-          h && h.sessionID === sessionID && typeof h.cardId === "string" && h.cardId !== "",
-      );
-      if (hit) return hit.cardId;
-    }
-  } catch {
-    // missing dir or a throwing readdir: the join degrades, never throws
-  }
-  return null;
+  // The run-registry join (C14 re-point of the C08-C13 interim): the row
+  // whose CURRENT holder is this session names the card (joinRun is the ONE
+  // join module both legs share). The holder files are frozen forensics —
+  // read only by the cutover seed — and a lock-only fixture no longer joins.
+  // No row for the session => null — the reconciler joins via slug-stack/
+  // board instead; the degrade is recorded in the row, never a failure. Any
+  // read failure degrades to null the same way (plugin-side reads of
+  // plugin-owned files are sanctioned — the agent-never-read law binds
+  // AGENTS, not plugins).
+  const run = await joinRun(env, sessionID);
+  return run ? run.cardId : null;
 }
 
 async function dedupeWindowMs(env: any): Promise<number> {
@@ -180,7 +155,7 @@ async function dedupeWindowMs(env: any): Promise<number> {
     : DEFAULT_QUESTION_DEDUPE_WINDOW_MS;
 }
 
-// The ask-identity ladder (the 2026-11-26 ruling) as a shared predicate:
+// The ask-identity ladder (the 2026-11-26 ruling), one predicate for both rungs:
 // ref is a map claim ({askedAt, windowMs, callId, text}) or a durable
 // record ({askedAt, callId, questionText}) — the two rungs differ only
 // in where the reference row lives. The ladder:
