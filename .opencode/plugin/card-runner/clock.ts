@@ -28,14 +28,17 @@ import { DEFAULT_CLOCK_JUMP_TOLERANCE_MS, appendAudit, logNote, readConfig } fro
 // Synthetic seam clocks (an injected env.now diverging from the process wall
 // beyond tolerance) measure the harness's own timeline; the process
 // monotonic is a DIFFERENT clock there and cannot falsify it — the helper
-// trusts the seam and stays silent (the suites' stepped clocks are not host
-// jumps).
+// trusts the seam, SAYS SO (a once-per-env clock_seam_trusted audit row +
+// a log line, and `mode` on every verdict), and production never reaches
+// the mode because the setup env mounts now as Date.now. The law's promise
+// is "never pick a clock silently": the pick stays, the silence does not.
 type ClockVerdict = {
   elapsedMs: number;
   direction: "clean" | "forward" | "backward" | "restart-gap";
   jumped: boolean;
   needsCorroboration: boolean;
   withHeld: boolean;
+  mode: "seam-pair" | "live" | "synthetic";
 };
 
 type ClockState = {
@@ -54,7 +57,11 @@ function monoMs(): number {
 }
 
 async function clockState(env: any): Promise<ClockState> {
-  const existing = clockStates.get(env);
+  // WeakMap keys must be objects; a primitive env gets an uncached live-mode
+  // state (unreachable from every call site today — the guard keeps the
+  // leg's never-throw posture true for any future one).
+  const cacheable = env !== null && (typeof env === "object" || typeof env === "function");
+  const existing = cacheable ? clockStates.get(env) : undefined;
   if (existing) return existing;
   let toleranceMs = DEFAULT_CLOCK_JUMP_TOLERANCE_MS;
   try {
@@ -67,14 +74,32 @@ async function clockState(env: any): Promise<ClockState> {
   const wall = hasSeamPair ? Number(env.wallNow()) : typeof env?.now === "function" ? Number(env.now()) : Date.now();
   const mono = hasSeamPair ? Number(env.monotonicMs()) : monoMs();
   let mode: ClockState["mode"] = hasSeamPair ? "seam-pair" : "live";
+  const seamNow = wall;
+  const realNow = Date.now();
   if (!hasSeamPair && typeof env?.now === "function") {
     // Mode probe: the seam clock vs the process wall. A harness seam far off
     // the process wall is the suite's own injected timeline.
-    const real = Date.now();
-    if (Math.abs(wall - real) > toleranceMs) mode = "synthetic";
+    if (Math.abs(seamNow - realNow) > toleranceMs) mode = "synthetic";
   }
   const state: ClockState = { mode, wallBaseline: wall, monoBaseline: mono, toleranceMs, reported: new Set() };
-  clockStates.set(env, state);
+  if (cacheable) clockStates.set(env, state);
+  if (mode === "synthetic") {
+    // The clock pick is never silent: one audit row per env, at the moment
+    // the mode freezes. This is a declared harness accommodation, not a
+    // host-jump report — its own ev keeps the clock_jump_detected family
+    // meaning "the wall moved against the monotonic" exactly.
+    await appendAudit(env, {
+      ev: "clock_seam_trusted",
+      handling: "seam-trusted",
+      mode: "synthetic",
+      seamNowMs: seamNow,
+      wallNowMs: realNow,
+      divergenceMs: seamNow - realNow,
+      toleranceMs,
+      detail: "the injected env.now sits beyond tolerance from the process wall — this env runs a synthetic timeline; the process monotonic cannot falsify it and the jump-withhold does not bind here (a production env mounts now as the process wall and never reaches this mode)",
+    });
+    logNote(env, `clock mode synthetic: seam clock trusted for this env (divergence ${Math.round(seamNow - realNow)} ms) — recorded, never a silent clock pick`);
+  }
   return state;
 }
 
@@ -127,10 +152,10 @@ export async function elapsedJumpChecked(env: any, sinceWallMs: number, ctx?: an
   };
   if (unusable) {
     // A NaN stamp can never satisfy a staleness claim (C14 residual, kept).
-    return { elapsedMs: 0, direction: "clean", jumped: false, needsCorroboration: true, withHeld: true };
+    return { elapsedMs: 0, direction: "clean", jumped: false, needsCorroboration: true, withHeld: true, mode: state.mode };
   }
   if (state.mode === "synthetic") {
-    return { elapsedMs: wallDelta, direction: "clean", jumped: false, needsCorroboration: !corroborated, withHeld: false };
+    return { elapsedMs: wallDelta, direction: "clean", jumped: false, needsCorroboration: !corroborated, withHeld: false, mode: state.mode };
   }
   const divergence = (wall - state.wallBaseline) - monoLife;
   const jumped = Math.abs(divergence) > state.toleranceMs;
@@ -138,12 +163,12 @@ export async function elapsedJumpChecked(env: any, sinceWallMs: number, ctx?: an
     const direction = divergence > 0 ? "forward" : "backward";
     const handling = direction === "forward" ? "withheld — failing safe toward alive, do not act" : "WITHHELD AND ESCALATED LOUD — never a silent wait";
     await report(`jump:${direction}`, direction, handling, "the wall moved beyond tolerance against the monotonic baseline — the clock moved, the arithmetic is withheld");
-    return { elapsedMs: anchored, direction, jumped: true, needsCorroboration: !corroborated, withHeld: true };
+    return { elapsedMs: anchored, direction, jumped: true, needsCorroboration: !corroborated, withHeld: true, mode: state.mode };
   }
   const gap = wallDelta - monoLife > state.toleranceMs; // the stamp predates this process's view of the clock
   if (gap && !corroborated) {
     await report("gap:unconfirmed", "restart-gap", "WITHHELD AND ESCALATED LOUD — the first post-restart decision cannot corroborate its own baseline", "durable stamp predates the process baseline — a jump across downtime is undetectable at the first post-restart decision");
-    return { elapsedMs: wallDelta, direction: "restart-gap", jumped: false, needsCorroboration: true, withHeld: true };
+    return { elapsedMs: wallDelta, direction: "restart-gap", jumped: false, needsCorroboration: true, withHeld: true, mode: state.mode };
   }
   if (gap && corroborated) {
     // The evidence carries the ACTION; the gap itself still gets the loud
@@ -155,5 +180,5 @@ export async function elapsedJumpChecked(env: any, sinceWallMs: number, ctx?: an
     // The floor bites on a clean clock too: arithmetic never acts alone.
     await report("floor:uncorroborated", "clean", "WITHHELD — the corroboration floor is the law, not an option", "expiry arithmetic with no non-timestamp corroborating signal");
   }
-  return { elapsedMs: Number.isFinite(anchored) ? anchored : wallDelta, direction: "clean", jumped: false, needsCorroboration: !corroborated, withHeld: !corroborated };
+  return { elapsedMs: Number.isFinite(anchored) ? anchored : wallDelta, direction: "clean", jumped: false, needsCorroboration: !corroborated, withHeld: !corroborated, mode: state.mode };
 }

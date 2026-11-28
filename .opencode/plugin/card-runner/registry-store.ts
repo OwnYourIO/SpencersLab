@@ -280,14 +280,22 @@ async function formPending(env: any, sessionID: string): Promise<boolean | null>
   // The X4 discriminator (re-homed duty from C14's falsification): a run
   // parked on a pending Form is ALIVE — its session record may read idle +
   // stale, and the matrix's row 1 precedes every dead verdict. The durable
-  // Form read is the truth, never a timestamp heuristic. Capability-gated
-  // per the R-8 law: an absent listForms seam answers null (unknown) — the
-  // CONSERVATIVE degrade, where the dead verdict may not rest on
-  // freshness/staleness alone; the terminal-record conjunction is the
-  // evidence that still carries it, and the unknown gets flagged.
-  if (typeof env?.listForms !== "function") return null;
+  // Form read is the truth, never a timestamp heuristic. env.sessionForms is
+  // the ONE seam name the barrel setup mounts; a reader/mount name split
+  // makes every verdict take the absent-degrade branch silently — the
+  // false-zombie state C14 measured, re-lived by a spelling (C15 review
+  // blocker). Capability-gated per the R-8 law: an absent seam answers null
+  // (unknown) — the CONSERVATIVE degrade, where the dead verdict may not
+  // rest on freshness/staleness alone; the terminal-record conjunction is
+  // the evidence that still carries it, and the unknown gets flagged.
+  // The pending hold is never sticky: this read runs fresh on every
+  // classification pass, so the hold ends the moment the Form leaves pending
+  // — C10's breach-cancel (form.cancelled at >15 min) is what bounds the
+  // never-answered case; a permanently-pending Form on a truly dead run
+  // cannot outlive the next pass after that cancel lands.
+  if (typeof env?.sessionForms !== "function") return null;
   try {
-    const res = await env.listForms(sessionID);
+    const res = await env.sessionForms(sessionID);
     const forms = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.forms) ? res.forms : [];
     return forms.some((f: any) => f?.metadata?.kind === "question" && (f?.state?.status === "pending" || f?.status === "pending"));
   } catch {
