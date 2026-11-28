@@ -221,7 +221,7 @@ async function makeEnv(overrides: Record<string, any> = {}) {
 // The setup ctx: captures the tool registrations (the verb surface), the
 // hooks (the firewall guard), the prompt calls (the WAKE leg), and a
 // pushable event stream (the consume-once legs).
-function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: boolean; getSession?: (sessionID: string) => any } = {}) {
+function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: boolean; getSession?: (sessionID: string) => any; formList?: (sessionID: string) => any } = {}) {
   const seen: any = {
     toolSpecs: [] as any[],
     hookNames: [] as string[],
@@ -282,6 +282,17 @@ function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: 
       // (the dev-reported harness gap). No override keeps the previous
       // unreachable-host shape (async () => undefined) untouched.
       get: async (arg: any = {}) => (opts.getSession ? await opts.getSession(arg?.sessionID) : undefined),
+      // C15 repair (the mount blocker): the barrel mounts
+      // ctx.session.form.list as env.sessionForms — AC4a's reader consumes
+      // THAT name. g13 arms drive a mutable holder through this exact key so
+      // a reader/mount split reddens them by name, never hides from them.
+      ...(opts.formList
+        ? {
+            form: {
+              list: async (arg: any = {}) => await opts.formList!(arg?.sessionID),
+            },
+          }
+        : {}),
       prompt: opts.promptAbsent === true ? undefined : async (envelope: any, arg: any) => {
         seen.promptCalls.push({ envelope, arg });
       },
@@ -995,6 +1006,98 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
     assert.equal(row?.supersededSetId, "set-ses_old", "the lineage carries the displaced run's setId (the identity the firewall keys on — identity, not label)");
     assert.ok(typeof row?.supersededAt === "number", "the displacement is timestamped (same wall the claim stamped)");
     assert.ok(!("successorSessionID" in row) && !("successorOf" in row), "the self-referential successor fields are GONE by design (a row naming its occupant cannot also need a pointer to it) — forensics survive via superseded* + the audit row");
+    await o.cleanup();
+  });
+});
+
+// --- g13: AC4a faces — the pending-Form hold through the MOUNT (C15 repair) --
+// The repair's blocker was a reader/mount name split (the reader asked for a
+// seam key the mount never wrote): every dead verdict silently took the
+// absent-degrade branch, and 639 greens hid it BECAUSE the arms built their
+// own envs. These arms are mount-driven by construction — stale row seeded,
+// ctx.session.form.list held by a mutable holder, setupBounded kicks the
+// production classification pass, the assertions read the disk + notes.
+describe("g13: AC4a the pending-Form hold and the formProbe faces — driven through the setup-mounted channel, non-sticky (the C15 repair)", () => {
+  const FORM_PENDING = [{ id: "form-1", metadata: { kind: "question" }, state: { status: "pending" } }];
+  const FORM_ANSWERED = [{ id: "form-1", metadata: { kind: "question" }, state: { status: "answered" } }];
+  const FORM_CANCELLED = [{ id: "form-1", metadata: { kind: "question" }, state: { status: "cancelled" } }]; // C10's breach-cancel shape
+  async function staleRow(o: Awaited<ReturnType<typeof makeEnv>>, sessionID: string) {
+    const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
+    await o.env.fs.mkdir(runs, { recursive: true });
+    const t = Date.now() - 6 * 3600000; // subject-clock anchored (one wall, as g12's re-pin established)
+    await o.env.fs.writeFile(path.join(runs, "AD-140.json"), JSON.stringify({ cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID, location: "/tmp/wt", setId: `set-${sessionID}`, registeredAt: t, lastSeenAt: t, status: "live", at: new Date(t).toISOString() }));
+  }
+  const rec = () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }); // terminal+stale: the reclamation path IS reached, the Form is the only remaining gate
+  function noteTexts(o: any, ctx: any): string[] {
+    return [...o.logLines, ...((ctx.__logs as string[]) ?? [])];
+  }
+
+  it("P: a pending question Form holds the verdict — row stays live, NO run_dead row, the withhold note names the Form corroboration, and the firewall does not block the parked run", async () => {
+    const o = await makeEnv({ getSession: async () => rec() });
+    await staleRow(o, "ses_p");
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, getSession: () => rec(), formList: () => FORM_PENDING });
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "live", "the pending Form outranks the timestamps (row 1 precedes every dead verdict — C14's falsification face, now wired for real)");
+    const deads = (await auditRows(o.env)).filter((l: any) => l.ev === "run_dead");
+    assert.equal(deads.length, 0, "no run_dead row while the Form is pending (the hold is a real stop, not a note beside the write)");
+    const notes = noteTexts(o, ctx).filter((n: string) => /withheld.*pending question Form/i.test(n));
+    assert.ok(notes.length >= 1, `the withhold note names the Form corroboration (owner-visible, not silent), saw ${JSON.stringify(noteTexts(o, ctx))}`);
+    // the firewall does not block a parked run: NO execute.before registrant
+    // throws for the pending session (its row reads live — identity verdict
+    // never fires; the question hook passes edit through by filter).
+    for (let i = 0; i < seen.hookFns.length; i += 1) {
+      if (seen.hookNames[i] !== "execute.before") continue;
+      await assert.doesNotReject(() => seen.hookFns[i]({ tool: "edit", sessionID: "ses_p" }), "a parked run keeps its writes (the hold protects the run, it does not freeze it)");
+    }
+    await o.cleanup();
+  });
+
+  it("A: an answered Form proceeds with formProbe \"clear\" (the hold releases when the answer lands — the read is fresh every pass)", async () => {
+    const o = await makeEnv({ getSession: async () => rec() });
+    await staleRow(o, "ses_a2");
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, getSession: () => rec(), formList: () => FORM_ANSWERED });
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal((await readRow(o.env, "AD-140"))?.status, "dead", "answered + terminal + stale => dead proceeds (the Form read is the truth, and it says not-pending)");
+    const deads = (await auditRows(o.env)).filter((l: any) => l.ev === "run_dead");
+    assert.equal(deads.length, 1, "exactly one run_dead row for the one reclamation");
+    assert.equal(deads[0].formProbe, "clear", "the verdict records the CORROBORATION IT CONSUMED: the Form surface was read and answered — probe clear (a silent 'was it consulted?' guess is the disconnected-wire class)");
+    await o.cleanup();
+  });
+
+  it("N: an absent Form surface proceeds with formProbe \"absent\" AND the R-8 flag note (the degrade is recorded, never silent — and never rests on freshness alone: the terminal conjunction carries it)", async () => {
+    const o = await makeEnv({ getSession: async () => rec() });
+    await staleRow(o, "ses_n");
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, getSession: () => rec() }); // NO formList: ctx.session.form absent — the mount answers undefined exactly as an un-wired host would
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal((await readRow(o.env, "AD-140"))?.status, "dead", "surface absent + terminal conjunction => reclamation proceeds (the R-8 conservative degrade still carries evidence-backed deads)");
+    const deads = (await auditRows(o.env)).filter((l: any) => l.ev === "run_dead");
+    assert.equal(deads[0]?.formProbe, "absent", "the probe class names WHY: absent (never a silent fallback to 'clear' — the distinction is the whole point of the repair)");
+    const notes = noteTexts(o, ctx).filter((n: string) => /Form surface is absent/i.test(n));
+    assert.ok(notes.length >= 1, "the flag note lands (unknown-Form deads are owner-visible, the degrade must not read as a corroborated verdict)");
+    await o.cleanup();
+  });
+
+  it("BC: pending holds, C10's form.cancelled releases on the NEXT pass — the hold is non-sticky (a permanently-pending Form cannot outlive the breach-cancel)", async () => {
+    const o = await makeEnv({ getSession: async () => rec() });
+    await staleRow(o, "ses_bc");
+    const forms = { current: FORM_PENDING };
+    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, getSession: () => rec(), formList: () => forms.current });
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal((await readRow(o.env, "AD-140"))?.status, "live", "pass 1: pending holds");
+    forms.current = FORM_CANCELLED; // C10's breach procedure settles the Form (>15 min unanswered)
+    const { ctx: ctx2 } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, getSession: () => rec(), formList: () => forms.current });
+    await setupBounded(ctx2); // the second instance's pass reads the SAME mutable holder — a per-env frozen copy would hide a sticky hold
+    await new Promise((r) => setTimeout(r, 80));
+    const row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "dead", "pass 2 after the cancel: dead proceeds — the hold ends the moment the Form leaves pending (this read runs fresh every classification pass; stickiness would be the never-answered zombie-lock the law forbids)");
+    const deads = (await auditRows(o.env)).filter((l: any) => l.ev === "run_dead");
+    assert.equal(deads.length, 1, "exactly one run_dead row across both passes (pass 1 held, pass 2 acted — no half-verdict residue)");
+    assert.equal(deads[0].formProbe, "clear", "the cancelled Form reads not-pending: probe clear");
     await o.cleanup();
   });
 });

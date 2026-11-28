@@ -291,6 +291,19 @@ async function clockJumpRows(o: Awaited<ReturnType<typeof makeEnv>>): Promise<st
   }
 }
 
+// The trust-mode row family (C15 repair, Landing 2): a SEPARATE ev from the
+// jump family — clock_jump_detected keeps meaning "the wall moved against
+// the monotonic" and nothing else; clock_seam_trusted means "this env froze
+// a synthetic clock pick, loudly, once". The families must never merge.
+async function seamTrustRows(o: Awaited<ReturnType<typeof makeEnv>>): Promise<string[]> {
+  try {
+    const raw = await o.env.fs.readFile(o.env.eventsPath, "utf8");
+    return raw.split("\n").filter((l: string) => l.includes("clock_seam_trusted"));
+  } catch {
+    return [];
+  }
+}
+
 // The owner-visible escalation surface (the loud leg): an escalation token
 // in a clock_jump row OR an owner-visible log line naming the jump.
 // Lenient to the spelling, strict to the presence — a silent wait is the
@@ -415,7 +428,9 @@ describe("c4: C10 AC7a(iii) — teeth: a CLEAN clock + a genuinely >15 min-old a
     assert.equal(v.jumped, false, "a lockstep 16 min advance is NOT a jump — the teeth prove the guard does not fire on a clean clock");
     assert.equal(v.direction, "clean", "the clean class is named (the teeth arm's own observable)");
     assert.ok(v.elapsedMs >= 15 * 60 * 1000, `the elapsed reads 16 min (got ${v.elapsedMs} ms) — the genuinely >15 min-old ask the AC names`);
-    assert.ok(v.elapsedMs > (mod.DEFAULT_QUESTION_WINDOW_MS ?? 900000), "the elapsed exceeds the 15-minute breach window (questionWindowMs) — the breach arithmetic fires on a clean clock");
+    assert.equal(typeof mod.DEFAULT_QUESTION_WINDOW_MS, "number", "the breach window must arrive THROUGH THE IMPORT — the re-export at the module surface is exercised by this arm itself (Landing 3: the former `?? 900000` fallback let a LOST re-export pass on a literal, silently unpinning the very name this suite depends on)");
+    assert.equal(mod.DEFAULT_QUESTION_WINDOW_MS, 900000, "the re-exported value IS the C10-ruled 15-minute breach quantity (questionWindowMs — the 30-second dedupe stays the separate constant)");
+    assert.ok(v.elapsedMs > mod.DEFAULT_QUESTION_WINDOW_MS, "the elapsed exceeds the 15-minute breach window (questionWindowMs) — the breach arithmetic fires on a clean clock");
     assert.ok(
       v.needsCorroboration !== true && v.withHeld !== true,
       "a clean elapsed WITH the corroborating signal present (the live session record) must not withhold — the teeth arm is the guard firing, not the floor",
@@ -606,6 +621,57 @@ describe("c9: C15 AC10a(iv) — teeth: clean clock + terminal conjunction FIRES 
     await new Promise((r) => setTimeout(r, 80));
     const row = await readRow(o.env, "AD-140");
     assert.notEqual(row?.status, "dead", "a stale stamp WITHOUT the non-timestamp corroborating signal (the session record is non-terminal) must not classify dead — the floor bites both ways (the arithmetic never acts alone, clean clock or not)");
+    await o.cleanup();
+  });
+});
+
+// --- c10: trust-mode observability (C15 repair Landing 2) ------------------
+describe("c10: the clock pick is never silent — mode on every verdict, ONE clock_seam_trusted row per synthetic env, the families distinct (C15 repair)", () => {
+  it("a synthetic-diverging env reports mode 'synthetic' on every verdict and emits EXACTLY ONE clock_seam_trusted row across two calls, carrying the divergence and tolerance fields", async () => {
+    const o = await makeEnv(); // the fixture clock sits ~86h off the process wall — beyond any tolerance: this suite's own injected timeline
+    const t0 = o.env.now();
+    const v1 = await seam("elapsedJumpChecked")(o.env, t0);
+    const v2 = await seam("elapsedJumpChecked")(o.env, t0);
+    assert.equal(v1.mode, "synthetic", "the verdict NAMES the mode (Landing 2): an env whose seam clock diverges beyond tolerance runs a synthetic timeline, and every verdict says so");
+    assert.equal(v2.mode, "synthetic", "the mode is stable per env (frozen at first sight, not re-decided per call)");
+    const rows = await seamTrustRows(o);
+    assert.equal(rows.length, 1, "exactly ONE clock_seam_trusted row per env across two calls — the announcement fires when the mode FREEZES; per-call rows are the noise class that would bury the jump family");
+    const row = JSON.parse(rows[0]);
+    assert.equal(row.ev, "clock_seam_trusted", "the trusted row is its OWN family (never a clock_jump_detected variant)");
+    assert.equal(row.mode, "synthetic", "the row names the mode it announces");
+    assert.ok(typeof row.divergenceMs === "number" && row.divergenceMs !== 0, "the row carries the measured seam-vs-wall divergence (a record without the number is a vibe)");
+    assert.ok(typeof row.toleranceMs === "number" && row.toleranceMs > 0, "the row carries the tolerance the comparison ran under");
+    assert.ok(typeof row.seamNowMs === "number" && typeof row.wallNowMs === "number", "both clocks are recorded (seam vs wall — the pair the divergence was computed from)");
+    assert.equal((await clockJumpRows(o)).length, 0, "ZERO clock_jump_detected rows from the trusted announcement — the families stay disjoint and c4's zero-row pin keeps its meaning ('the wall moved against the monotonic' and nothing else)");
+    await o.cleanup();
+  });
+  it("a live-mounted env (now = the process wall, the production mount shape) reports mode 'live' and writes ZERO trusted rows — and the SETUP-BUILT env classification pass writes none either", async () => {
+    const o = await makeEnv();
+    o.setNow(Date.now()); // wall-aligned: the live-mode probe compares env.now() against the process wall WITHIN TOLERANCE — the same relation the barrel's mounted `now: () => Date.now()` always has
+    const v = await seam("elapsedJumpChecked")(o.env, Date.now() - 60000);
+    assert.equal(v.mode, "live", "wall-mounted seam clock = live mode: no harness timeline, nothing to announce");
+    assert.equal((await seamTrustRows(o)).length, 0, "live mode emits NO clock_seam_trusted row (the announcement exists only for the synthetic pick)");
+    // The production channel too: the setup-built env runs its own pass and
+    // must not announce anything on the shared events path.
+    const o2 = await makeEnv({ getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }) });
+    await writeLiveRow(o2, "ses_c10b", 6 * 3600 * 1000);
+    const { ctx } = fakeSetupCtx(o2.runtimeDir);
+    (ctx as any).__getSession = () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } });
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal((await readRow(o2.env, "AD-140"))?.status, "dead", "the mount-built pass ran (terminal + stale + live clock => dead proceeds) — the very path that freezes synthetic mode for a diverging env");
+    assert.equal((await seamTrustRows(o2)).length, 0, "the setup-built env wrote ZERO trusted rows (production mounts now as the process wall and never reaches synthetic mode — the law's promise, measured through the mount)");
+    await o.cleanup();
+    await o2.cleanup();
+  });
+  it("a seam-pair env reports mode 'seam-pair' — the suite's instrumented clocks are a declared class of their own, trusted rows or not", async () => {
+    const o = await makeEnv();
+    const t0 = Date.now();
+    o.setWallNow(() => t0);
+    o.setMonotonicMs(() => 1000);
+    const v = await seam("elapsedJumpChecked")(o.env, t0 - 60000);
+    assert.equal(v.mode, "seam-pair", "wall+monotonic seam pair = seam-pair mode (the harness's instrumented clocks — distinct from both the frozen synthetic timeline and the live mount)");
+    assert.equal((await seamTrustRows(o)).length, 0, "seam-pair is NOT the synthetic class: no trusted row (the row announces only the frozen seam-vs-wall pick)");
     await o.cleanup();
   });
 });
