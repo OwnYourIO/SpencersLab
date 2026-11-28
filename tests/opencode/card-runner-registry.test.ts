@@ -545,6 +545,45 @@ describe("g5: pipeline_heartbeat is RETIRED — exactly THREE pipeline_* tools (
 });
 
 // --- g6: the zombie firewall (B2 — the storm class is designed out) --------
+// BEHAVIOUR LOCATOR (C14 AC9, owner ruling Decision 1 2026-11-26 — replaces
+// the shipped `.find` first-match locator, the FRICTION-2026-11-26 defect):
+// the guard is identified by WHAT IT DOES, never by registration position.
+// Every registered execute.before hook is probed with a superseded guarded
+// call; the hook that THROWS THE PINNED STOP LITERAL is the firewall, and
+// EXACTLY ONE must. Zero = loud "firewall does not fire" red (the B2 breach
+// this suite exists to catch — the probe is the direct behavioural check the
+// review's discrimination demands, so locator-class and firewall-class
+// attribution collapse into one honest signal). Two-or-more = loud
+// "duplicated guard" red — a condition no order-pin can ever see, which is
+// what makes this locator strictly stronger than first-match. Reorder-safe
+// by construction: the two families' tool filters are DISJOINT (question
+// hook: tool==="question"; guard: edit/write/bash), so registration order
+// changes no observable behaviour — proven by the swap mutant, not claimed.
+// The probe IS a real guarded fire: worlds that count firewall_stop rows
+// see consume-once across probe + subsequent fires, exactly the claim the
+// row-counting arm pins (first fire writes the ONE row; later fires only
+// re-throw).
+async function locateGuard(seen: any, probe: Record<string, any>): Promise<any> {
+  const throwers: any[] = [];
+  for (let i = 0; i < seen.hookFns.length; i += 1) {
+    if (seen.hookNames[i] !== "execute.before") continue;
+    let msg = "";
+    try {
+      await seen.hookFns[i]({ ...probe });
+    } catch (e: any) {
+      msg = String(e?.message ?? e);
+    }
+    if (msg.includes("RUN SUPERSEDED")) throwers.push(seen.hookFns[i]);
+  }
+  assert.equal(
+    throwers.length,
+    1,
+    throwers.length === 0
+      ? "the firewall does not fire: NO execute.before registrant threw the pinned stop literal on a superseded guarded call (behaviour-probed across every registrant — this is the B2 breach, not a locator miss)"
+      : `duplicated guard: ${throwers.length} execute.before registrants threw the pinned stop literal — exactly ONE hook may own the supersession verdict (an order-pin would take the first silently and read green)`,
+  );
+  return throwers[0];
+}
 describe("g6: the zombie firewall — the registry-read verdict, the pinned stop literal, the storm class dead (AC3)", () => {
   async function supersession() {
     const o = await makeEnv();
@@ -552,8 +591,7 @@ describe("g6: the zombie firewall — the registry-read verdict, the pinned stop
     await setupBounded(ctx);
     await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_old");
     await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_new"); // the successor registers
-    const guard = seen.hookFns.find((fn: any, i: number) => seen.hookNames[i] === "execute.before");
-    assert.ok(guard, "harness: the execute.before guard is registered");
+    const guard = await locateGuard(seen, { tool: "edit", sessionID: "ses_old" });
     return { o, seen, events, guard };
   }
   it("a superseded row + a guarded-tool call from the OLD setId THROWS the pinned stop literal (RUN SUPERSEDED + the sanctioned-resume question verbatim)", async () => {
@@ -610,7 +648,7 @@ describe("g6: the zombie firewall — the registry-read verdict, the pinned stop
     }));
     const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
     await setupBounded(ctx);
-    const guard = seen.hookFns.find((fn: any, i: number) => seen.hookNames[i] === "execute.before");
+    const guard = await locateGuard(seen, { tool: "bash", sessionID: "ses_dead" });
     let threw = "";
     try {
       await guard({ tool: "bash", sessionID: "ses_dead" });
@@ -680,12 +718,41 @@ describe("g9: the join re-point — the C08 cardId join reads the registry (the 
       setId: "set-q", registeredAt: now, lastSeenAt: now, status: "live", at: new Date(now).toISOString(),
     }));
   }
+  // RECORDER LOCATOR (same AC9 behaviour-identification ruling as
+  // locateGuard — the shipped first-match `.find` was order-bearing here
+  // too, and worse: at the C14 tip it can return the FIREWALL for a
+  // question-join arm, testing the wrong hook under an honest-looking
+  // needle). Each execute.before registrant gets a question event with a
+  // DISTINCT sessionID; exactly one must LAND A RECORD. A throwing
+  // non-recording registrant counts as non-recording (q1-1's try/catch
+  // property — the firewall passes a question call legitimately and must
+  // not confuse this locator any more than it confuses q1-1).
+  async function locateRecorder(o: Awaited<ReturnType<typeof makeEnv>>, seen: any): Promise<any> {
+    const recorders: any[] = [];
+    for (let i = 0; i < seen.hookFns.length; i += 1) {
+      if (seen.hookNames[i] !== "execute.before") continue;
+      const sid = `ses_g9loc${i}`;
+      try {
+        await seen.hookFns[i]({ tool: "question", sessionID: sid, id: `call-loc-${i}`, agent: "agent-board-coord", input: { questions: [{ question: "locator probe", header: "v" }] } });
+      } catch {
+        // a guard registrant may reject — a rejection is non-recording, not a locator failure
+      }
+      try {
+        await o.env.fs.readFile(path.join(o.env.runtimeDir, ".pipeline", "questions", `${sid}.json`), "utf8");
+        recorders.push(seen.hookFns[i]);
+      } catch {
+        // no record file — non-recording
+      }
+    }
+    assert.equal(recorders.length, 1, `exactly ONE execute.before registrant records a question ask — got ${recorders.length} (the fan-out guard is the dedupe surface, not a second recorder; zero means the question leg is absent, two means every ask double-records)`);
+    return recorders[0];
+  }
   it("a registry row ALONE joins the question record's cardId (designed red before C14 dev re-points the join)", async () => {
     const o = await makeEnv();
     await registryRowOnly(o);
     const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
     await setupBounded(ctx);
-    const before = seen.hookFns.find((fn: any, i: number) => seen.hookNames[i] === "execute.before");
+    const before = await locateRecorder(o, seen);
     await before({ tool: "question", sessionID: "ses_q", id: "call-1", agent: "agent-board-coord", input: { questions: [{ question: "which variant?", header: "v" }] } });
     const p = path.join(o.env.runtimeDir, ".pipeline", "questions", "ses_q.json");
     const rec = JSON.parse(await o.env.fs.readFile(p, "utf8"));
