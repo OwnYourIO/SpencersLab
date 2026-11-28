@@ -462,7 +462,7 @@ describe("d1: the store row shape, the atomic write, and torn-write protection (
       const fkeys = Object.keys(back.forge).sort();
       const fmissing = ["checked_at", "state"].filter((k) => !fkeys.includes(k));
       assert.deepEqual(fmissing, [], "the forge slot carries state + checked_at (the TTL staleness clock)");
-      const fextra = fkeys.filter((k) => !["pr_number", "pr_url", "head_sha", "merged_sha"].includes(k));
+      const fextra = fkeys.filter((k) => !["state", "checked_at", "pr_number", "pr_url", "head_sha", "merged_sha"].includes(k));
       assert.deepEqual(fextra, [], `no unsanctioned forge fields: ${fextra}`);
     }
     assert.equal(back.hash, "hash-a");

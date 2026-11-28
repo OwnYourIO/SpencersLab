@@ -9,7 +9,7 @@
 // The leg set is RE-DERIVED from the barrel's own module references (never
 // inherited as a count): every `from "./<leg>.ts"` in index.ts is a leg —
 // a new leg module added to the barrel extends arm (b) automatically, and
-// the named set is the assertion (the current five: core, block-fetch,
+// the named set is the assertion (the current six: core, block-fetch,
 // block-hook, question, detect).
 //
 // Arm (a): the BARREL-first child loads and uses a live seam (the control
@@ -77,11 +77,11 @@ function runChild(dir: string, name: string, modulePath: string, useSurface: boo
 
 describe("M8-5: the barrel-stays-the-sole-entry law (the C21 probe pin, the CI pin proposal)", () => {
   const legs = derivedLegs();
-  it("the derived leg set is the FIVE named legs (re-derived from the barrel's own imports — never inherited as a count; a new leg module extends the arm set automatically)", () => {
+  it("the derived leg set is the SIX named legs (re-derived from the barrel's own imports — never inherited as a count; a new leg module extends the arm set automatically)", () => {
     assert.deepEqual(
       legs,
-      ["block-fetch", "block-hook", "core", "detect", "question"],
-      `the barrel's leg set is the five named legs (re-derived from index.ts's module references), got: ${legs}`,
+      ["block-fetch", "block-hook", "core", "detect", "forge", "question"],
+      `the barrel's leg set is the six named legs (re-derived from index.ts's module references — C13 added forge, this announce is its re-pin), got: ${legs}`,
     );
   });
   it("arm (a): the BARREL-first child loads and uses a live seam (the control: the barrel resolves to a real surface — typeof on a named seam + a call-time use of the back-edge binding localIso; a barrel that resolved to an empty module would pass arm (b) vacuously and be caught only here)", () => {
@@ -98,17 +98,21 @@ describe("M8-5: the barrel-stays-the-sole-entry law (the C21 probe pin, the CI p
     }
   });
   // The per-leg contract (pinned, with the mechanism named per leg): the
-  // four back-edge legs reject with the named TDZ error; question loads
-  // cleanly (barrel-before-core import order — the barrel reads only
-  // question's hoisted functions, and the window consts it carries live
-  // in core, fully evaluated before the barrel's Object.assign runs).
-  const TDZ_LEGS = ["block-fetch", "block-hook", "core", "detect"];
+  // five back-edge legs reject with the named TDZ error (forge joins them
+  // at C13 — measured: its leg-first child dies on 'BOARD_COORD_AGENTS' at
+  // index.ts:425); question loads cleanly (barrel-before-core import order —
+  // the barrel reads only question's hoisted functions, and the window
+  // consts it carries live in core, fully evaluated before the barrel's
+  // Object.assign runs). The named set and TDZ_LEGS must move TOGETHER: the
+  // per-leg loops iterate the static lists, so a leg added to one only
+  // leaves its crash unpinned while the partition arm still reads green.
+  const TDZ_LEGS = ["block-fetch", "block-hook", "core", "detect", "forge"];
   const CLEAN_LEGS = ["question"];
   it("the derived leg set partitions into the TDZ crash set and the clean-load set (the partition IS the back-edge structure — a change to either side is a contract change, not a refactor)", () => {
     assert.deepEqual(
       legs.filter((l: string) => TDZ_LEGS.includes(l)).sort(),
       TDZ_LEGS,
-      `the TDZ crash set is the four back-edge legs, got: ${legs}`,
+      `the TDZ crash set is the five back-edge legs, got: ${legs}`,
     );
     assert.deepEqual(
       legs.filter((l: string) => CLEAN_LEGS.includes(l)).sort(),

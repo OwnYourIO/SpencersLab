@@ -137,7 +137,12 @@ async function makeEnv(overrides: Record<string, any> = {}) {
     },
     eventsPath: path.join(runtimeDir, ".pipeline", "events.log"),
     locksDir: path.join(runtimeDir, ".pipeline", "locks"),
-    getSession: overrides.getSession ?? (async () => undefined),
+    // V1 piece 1 (C13 review, the three-way runState law): NO getSession key
+    // unless an override supplies one — a default `async () => undefined` is
+    // "lookup ran, found nothing" (the GONE world that kills every forge
+    // forward), not the "lookup absent" (unknown) world the arms run in.
+    // Mirrors the detect file's re-pin; the world lives in the env.
+    ...(overrides.getSession ? { getSession: overrides.getSession } : {}),
     mcp: overrides.mcp,
     config: overrides.config ?? {},
     fetch: overrides.fetch,
@@ -157,8 +162,13 @@ function fakeTickCtx(over: Record<string, any> = {}) {
   const ctx: Record<string, any> = {
     ...over,
     session: {
-      synthetic: (message: string, opts: any = {}) => {
-        forwards.push({ message: String(message), opts });
+      // V1 piece 2 (the B1 contract): the host calls synthetic with ONE object
+      // ({sessionID, text, delivery, id}); capturing the retired two-argument
+      // shape made the fake more permissive than the host — the forward
+      // landed as "[object Object]" with an empty opts, and the shape/
+      // idempotent-id asserts could not see the real call.
+      synthetic: (input: any = {}) => {
+        forwards.push({ message: String(input?.text ?? ""), opts: { delivery: input?.delivery, id: input?.id, sessionID: input?.sessionID } });
       },
     },
     log: (m: string) => {
@@ -391,27 +401,38 @@ describe("f5: the forge record slot — the P7 shape in the store row + the chec
 
 // --- f6: the transition-only forward (≤3 lines, idempotent id, no bodies) --
 describe("f6: the transition-only forward — ONCE per transition, ≤3 lines, the idempotent id, no body content (C13 AC5)", () => {
-  async function forgeTick(o: Awaited<ReturnType<typeof makeEnv>>, c: ReturnType<typeof fakeTickCtx>, pr: any, planDir: string) {
+  async function forgeTick(o: Awaited<ReturnType<typeof makeEnv>>, c: ReturnType<typeof fakeTickCtx>, pr: any, planDir: string, hours = 0) {
     const f = forgeFetch(async () => ({ ok: true, status: 200, json: async () => pr }));
     o.env.fetch = f;
     o.env.mcp = cardMcp(card());
+    o.setNow(Date.parse("2026-11-24T12:00:00Z") + hours * 3600000); // V1 piece 4: real ticks are hourly; the TTL window is one tick (the review's proof: at a frozen now the same-state tick and the transition tick demand opposite re-lookup behaviour at one instant — unsatisfiable by literal)
+    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: [{ ...tracked()[0], planDir }] });
+    return f;
+  }
+  async function seedOnce(o: Awaited<ReturnType<typeof makeEnv>>) {
+    // V1 piece 3: seed ONCE with the COMPUTED projection hash — a per-tick
+    // reseed with a dummy hash erases the dedup slot, and once the GONE
+    // fallback is gone a dummy-hash row fires a human-delta card forward on
+    // every tick, swamping the transition counts (the rejected first
+    // recipe: pieces 1+2+3-dummy+no-clock measured 13→11).
+    const p0 = seam("projectCard")(card());
+    const h0 = seam("hashCardProjection")(p0);
     const rec = {
       cardId: "AD-140", slug: "cf-140-feat-x", sessionID: "ses_1",
-      hash: "hash-a", projection: { title: "Title" }, lastHumanChangeAt: null,
+      hash: h0, projection: p0, lastHumanChangeAt: null,
       lastForwardedHash: null, forwardedIds: [], agentPublishedHashes: [],
       updatedAt: "2026-11-24T12:00:00Z",
     };
     await seam("writeCardStore")(o.env, rec);
-    await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: [{ ...tracked()[0], planDir }] });
-    return f;
   }
   it("none→pending forwards ONCE; the same state again forwards NOTHING (the idempotent id); pending→landed forwards again", async () => {
     const o = await makeEnv();
     const c = fakeTickCtx();
     const planDir = path.join(o.env.runtimeDir, "plan");
+    await seedOnce(o);
     await forgeTick(o, c, null, planDir); // none (404)
     assert.equal(c.forwards.length, 0, "the initial none state is the baseline — no forward");
-    await forgeTick(o, c, prAnswer(), planDir); // none → pending
+    await forgeTick(o, c, prAnswer(), planDir, 1); // none → pending
     assert.equal(c.forwards.length, 1, "none→pending is a transition — exactly one forward");
     const first = c.forwards[0];
     const lines = first.message.split("\n").filter((l) => l.trim());
@@ -421,9 +442,9 @@ describe("f6: the transition-only forward — ONCE per transition, ≤3 lines, t
     assert.ok(!first.message.includes("PR-BODY-MARKER"), "NEVER PR bodies/timelines/diffs — the body content must not reach the forward");
     assert.equal(first.opts?.delivery, "queue", "via the C12 forward machinery (synthetic + delivery:'queue')");
     assert.ok(typeof first.opts?.id === "string" && first.opts.id.length > 0, "the idempotent inbox id is caller-supplied (derived from (cardId, 'forge', state, head_sha))");
-    await forgeTick(o, c, prAnswer(), planDir); // pending → pending (same state)
+    await forgeTick(o, c, prAnswer(), planDir, 2); // pending → pending (same state)
     assert.equal(c.forwards.length, 1, "the same state twice forwards ONCE — the idempotent id makes a re-tick a no-op (first admission wins)");
-    await forgeTick(o, c, prAnswer({ merged_at: "2026-11-24T11:00:00Z", state: "closed" }), planDir); // pending → landed
+    await forgeTick(o, c, prAnswer({ merged_at: "2026-11-24T11:00:00Z", state: "closed" }), planDir, 3); // pending → landed
     assert.equal(c.forwards.length, 2, "pending→landed is a transition — the 'did it land?' forward lands exactly once");
     await o.cleanup();
   });
@@ -431,14 +452,17 @@ describe("f6: the transition-only forward — ONCE per transition, ≤3 lines, t
     const o = await makeEnv();
     const c = fakeTickCtx();
     const planDir = path.join(o.env.runtimeDir, "plan");
-    await forgeTick(o, c, prAnswer(), planDir); // baseline pending
+    await seedOnce(o);
+    await forgeTick(o, c, prAnswer(), planDir); // baseline pending → forward
     const fBoom = forgeFetch(async () => {
       throw new Error("boom");
     });
     o.env.fetch = fBoom;
     o.env.mcp = cardMcp(card());
+    o.setNow(Date.parse("2026-11-24T13:00:00Z"));
     await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: [{ ...tracked()[0], planDir }] });
     assert.equal(c.forwards.length, 2, "*→unknown is a transition — the degraded answer forwards once (the recorded reason, never a stall)");
+    o.setNow(Date.parse("2026-11-24T14:00:00Z"));
     await seam("applyCardTick")(o.env, c.ctx, { boardId: "board-1", tracked: [{ ...tracked()[0], planDir }] });
     assert.equal(c.forwards.length, 2, "a repeated unknown (no state change) does not re-forward");
     await o.cleanup();
