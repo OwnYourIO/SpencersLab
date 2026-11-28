@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-28T00:20:00Z",
+ "updated_at": "2026-11-28T01:10:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1063,9 +1063,33 @@
    "depends_on": [
     "C12"
    ],
-   "status": "blocked",
+   "status": "in_review",
    "blocked_reason": "Held pending the C12 fix round and the headroom ruling -- C13 builds on the forward leg",
-   "gate_state_2026_11_27": "BOTH named gates CLEARED: the C12 re-review PASSED (last_verdict APPROVED, final narrow verification at pre-rebase 923bbc0d1) and the headroom ruling LANDED (detect.ts split approved = C22, after C13, before C14). The rebase landed at 900674f39. REMAINING SEQUENCING (the coord's dispatch decision, DELTA §7): the ruling-A delta window lands FIRST — it owns the three unowned rebase-adaptation reds (plan ledger item (14)) and a red with no named owner may not ride an inherited tip; the delta is disjoint from C13's forge leg (boards SKILL + four test files vs detect/forge code). After the window's review notes become the tip authority, C13 dispatches, then C22."
+   "gate_state_2026_11_27": "BOTH named gates CLEARED: the C12 re-review PASSED (last_verdict APPROVED, final narrow verification at pre-rebase 923bbc0d1) and the headroom ruling LANDED (detect.ts split approved = C22, after C13, before C14). The rebase landed at 900674f39. REMAINING SEQUENCING (the coord's dispatch decision, DELTA §7): the ruling-A delta window lands FIRST — it owns the three unowned rebase-adaptation reds (plan ledger item (14)) and a red with no named owner may not ride an inherited tip; the delta is disjoint from C13's forge leg (boards SKILL + four test files vs detect/forge code). After the window's review notes become the tip authority, C13 dispatches, then C22.",
+   "commit": "616cab446",
+   "review_rounds": 1,
+   "dev_rounds": 1,
+   "last_verdict": "BLOCKED on three validation-at-fault TEST pins (V1/V2/V3) -- the IMPLEMENTATION passed every independent check the reviewer ran. Chunk completes with one test-lane fix round; no dev round needed.",
+   "sessions": {
+    "dev": "ses_de099246dffeQ8LEtcBd3nz3qU",
+    "review": "ses_de07f588affe96XOWNXLRkeH03",
+    "test": "ses_df5ab9bfdffetN8RUvwq99qafQ"
+   },
+   "measured_tip": "node 627/522/105 at 616cab446 (inherited 627/514/113; forge 11->2, barrel 0->1). Composition wrapper verified by 5 hostile cases, not by the fetch-grep: degraded detect still reaches forge, throwing synthetic persists undelivered with no false audit row, future-dated stamp takes the loud re-check, fetch-absent vs disabled produce byte-identical store rows + audit streams. Leg placement verified by crash (TDZ at index.ts:425), not by import order. Citations 7=7.",
+   "validation_at_fault": [
+    "V1 card-runner-forge.test.ts f6 :408/:430 -- four-piece recipe (drop getSession fallback, one-object synthetic capture, seed ONCE with the COMPUTED hash, hourly clock steps); expectations verbatim; the lane's own first recipe was falsified by its probe (13->11) and it reported that",
+    "V2 card-runner-barrel.test.ts :80-86 + :105 -- add forge to BOTH the named set and TDZ_LEGS; one list alone leaves the crash unpinned while the partition arm reads green",
+    "V3 card-runner-detect.test.ts:465 -- d1 sanctioned list must gain required state/checked_at (vacuous today, live when C14 writes slots)"
+   ],
+   "minor_findings": [
+    "Minor 1: new aislop ai-slop hardcoded-url warn on core.ts:46 -- explained by the O5 canonical-host ruling (recorded, not a defect to fix in C13)",
+    "Minor 2: the lane's wording \"the unknown reason lives in the audit row\" is inaccurate -- it is the log line + forward text. Comment-only; rides the next dev touch of that file (NOT folded into the test round)."
+   ],
+   "reviewer_adjudications": [
+    "Doctrine trim is NOT a W6 repeat: f9's live pins match, the pressure is a strip-first-occurrence anti-vacuity control, and the sentence is truthful/complete. Difference from W6: that arm could not fail on correct text; this one can.",
+    "c19 vs f11 opposite roster states at opposite tips: real, both stand, byte-identical era reasons at both tips.",
+    "The two remaining forge reds: implementation is on the RIGHT side; fixtures are stale against the three-way, B1 one-object, and reseed/frozen-clock rulings."
+   ]
   },
   "C14": {
    "title": "Run registry + zombie firewall + registration-verb tools (B2/B3)",
@@ -1250,7 +1274,10 @@
   "cancellation_note": "Two lanes cancelled mid-dispatch; both verified to have left zero partial edits (clean tree, generate --check green). No orphaned state to reconcile.",
   "delta_window_2026_11_27": "LANDED: 0f2f9145e (boards skill doctrine -- six rows kept, row 3 = legacy guard, handoff deprecated-but-accepted), 32e488df8 (N6 anchor -> computed merge-base), 5b959eb0d (T1-T3 test re-pins). Coord-verified independently: dispatcher 31/31, node 627/514/113 (both window arms cleared, fail roster = the 8 designed chunks), bash -n clean on every shell file touched.",
   "c13_gate_final": "C13 UNBLOCKED against baseline 627/514/113. Duties: (1) do NOT copy the presence-based acts.some attribution shape (C12 rounds 2-4); (2) create its own forge leg module -- no pre-created seam exists; (3) fix-shape discipline: a fix round must name the state that would prove its OWN prescription wrong (the B4 lesson: my dictated shape passed every existing arm; only an added face exposed it).",
-  "n6_owner_decision_open": "N6 STILL RED, owner decision. All five red pairs are branch-introduced (origin/main == merge-base, so nothing upstream is implicated) and each was reviewed when it landed. (a) narrow the append-only law to frontmatter immobility + section-tail -- body prose is already covered by N3/N4/N5 vocabulary bans, token strips, A24 permission pins; the arm title itself leads with \"frontmatter immobility\"; coord lean. (b) keep strict prefix + per-file named-line allow-list -- maximum freeze, reintroduces per-edit ceremony. (c) leave permanently red as a C17-owned designed red -- an always-red arm is an unread arm."
+  "n6_owner_decision_open": "N6 STILL RED, owner decision. All five red pairs are branch-introduced (origin/main == merge-base, so nothing upstream is implicated) and each was reviewed when it landed. (a) narrow the append-only law to frontmatter immobility + section-tail -- body prose is already covered by N3/N4/N5 vocabulary bans, token strips, A24 permission pins; the arm title itself leads with \"frontmatter immobility\"; coord lean. (b) keep strict prefix + per-file named-line allow-list -- maximum freeze, reintroduces per-edit ceremony. (c) leave permanently red as a C17-owned designed red -- an always-red arm is an unread arm.",
+  "wave3_sequence_2026_11_28": "Settled order: (1) test round V1+V2+V3 -> fix commits on top of 616cab446 (running now, on flash by the owner's 23:05 directive); (2) C22 (detect.ts split, probe-free since discovery is settled); (3) C14. C14 must NOT start against the current tip -- V1/V2 are reds on the inherited tree.",
+  "c14_carries_now": "lookupForgePr/forgeTickPass/fetchPullsDelta are on the barrel surface; applyCardTick keeps its exact call shape; the forge accelerator is exported-but-never-tick-called, so \"at most one delta per tick\" binds any future caller. Plus: agentPublishedHashes publisher (M3), canonical vocabulary incl. first-non-null/NULL, value-equality conjunct, sibling-dump leg, void of the successor-ordering note per ruling A, and the Minor 2 comment fix.",
+  "c13_review_note": "Reviewer also declined MY framing once: I flagged the doctrine prose trim as a possible W6 repeat; it adjudicated it legitimate because the strip control can fail on wrong text, unlike W6's case-sensitivity artifact. Recorded so I do not over-apply the W6 precedent."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
