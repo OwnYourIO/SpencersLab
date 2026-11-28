@@ -142,7 +142,7 @@
     "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
   },
   "current_wave": 3,
-  "updated_at": "2026-11-28T01:16:52Z",
+  "updated_at": "2026-11-28T02:39:56Z",
   "kickoff": {
     "slug": "cf-140-feat-agent-card-reconcile",
     "card": "zKf2GkiwPgeDmfpu2",
@@ -1113,7 +1113,8 @@
         "C08",
         "C12"
       ],
-      "status": "pending"
+      "status": "dev_committed_review_pending",
+      "note": "Committed ad53913ac. Node tip 631/560/71 (fail set down from 102; registered/pass grew with coverage — the accepted neutrality reading). Registry suite 34/36 — both reds harness limits, not behaviour; q6-4 cleared BOTH legs (AC10 satisfied). As-executed record + three false-as-written AC annotations landed in chunks/C14.md (AC1 FULLY-GREEN/82-82/red-set claims; AC6's unexecuted live-probe parenthetical = the lane's deviation (3)). FALSIFICATION FINDING → named C15 obligation: formPending-class corroborator before any dead verdict (pending-Form + idle/stale record flipped dead and the firewall blocked a live run — false-zombie at plugin scale, reproduced with controls). Wedge leg (compaction.failed record-only) DEFERRED to C15 by ruling (8 of its 33 pins would green prematurely); side effect recorded: the compaction disposal-on-unload arm is green VACUOUSLY until C15 lands the leg. WAKE_ROSTER naming UNRESOLVED — owner routed to test-lane read; C15 lands rename + r5 re-pin together. Register-question-first = lower-damage choice vs ≥12 positional arms. Lane touched NO test file and reported its grant boundary. Review round STILL OWED — the as-executed record is the hand-back input, never a substitute."
     },
     "C15": {
       "title": "Retire pipeline-locks: compaction re-home, commands, no-op predicate (T15 verified untouched)",
@@ -1294,7 +1295,8 @@
     "leg_announce_law_2026_11_28": "NEW STANDING RULE, learned the hard way in C13 and now proven twice: a new leg module must be added to BOTH the barrel suite's named leg set AND its TDZ_LEGS list. Enumeration-only was MEASURED to leave the crash unpinned while every arm reads green (8/8), because the per-leg loops iterate the static lists independently. C22 splits detect.ts into sub-legs, so it MUST re-derive the partition rather than inherit counts: some sub-legs will carry the back-edge (TDZ side) and some may not. The partition is a fact per leg about import order, not a property of being a leg.",
     "c22_dispatch_notes": "Probe-free (C21 Result A settled: nested .ts under .opencode/plugin/card-runner/ is NOT entered as a plugin entry). Split detect.ts (902 lines) along its four internal families: store/projection, classification (classifyChange + ACTIVITY_FIELD_SCOPE + watermark), forwarding (the eight delivery-side functions, hash-certified stable since round 2 -- DO NOT touch their bodies), rendering (renderCardPayload/CARD.yaml writer). Barrel stays sole registrant + sole entry; star shape (legs -> core only, never leg -> leg); no module-scope side effects; zero behaviour change; neutrality PROVEN by state-diff (628/526/102 name-identical), reach-diff (per-family planted defect reddens the owning arm -- the C21 method), and diff-class audit (moves + scaffolding only). detect.ts holds ZERO elapsed comparisons (C12/C13 verified) so C15's clock map must come out unchanged in CONTENT, only in module location: `isAskRedelivery`/`pruneAskClaims` live in question.ts, `forgeSlotFresh` in forge.ts.",
     "c22_chunk_file": "AUTHORED retroactively 2026-11-28 (chunks/C22.md) — the plan_notes entries (file_size_debt, c22_dispatch_notes, leg_announce_law_2026_11_28, wave3_sequence_2026_11_28) remain the dispatch-time history; C22.md is now the contract for the owed review round, and the standing rule is DECISIONS-recorded: no chunk dispatches without a chunk file",
-    "j8_mechanism_2026_11_28": "VERIFIED: j8 leg 1 is DIRECTORY-RECURSIVE over .opencode/plugin/ (fails on any hit) — no plugin-side file enumeration exists; the enumerated allow-list is leg 2's (tests/ + .agents/, three recorded survivors). The C21 record's 'j8 file set gains question.ts' consequence is superseded as mechanism-wrong (DECISIONS 2026-11-28). Citation count at C22 tip: 7 = barrel 5 + question.ts 1 + detect-forward.ts 1; C17's drain scrubs all seven to zero"
+    "j8_mechanism_2026_11_28": "VERIFIED: j8 leg 1 is DIRECTORY-RECURSIVE over .opencode/plugin/ (fails on any hit) — no plugin-side file enumeration exists; the enumerated allow-list is leg 2's (tests/ + .agents/, three recorded survivors). The C21 record's 'j8 file set gains question.ts' consequence is superseded as mechanism-wrong (DECISIONS 2026-11-28). Citation count at C22 tip: 7 = barrel 5 + question.ts 1 + detect-forward.ts 1; C17's drain scrubs all seven to zero",
+    "tip_history_2026_11_28_c14": "C14 committed ad53913ac: node 631 registered / 560 pass / 71 fail (fail set down from 102 at the C22 tip); registry suite 34/36 (two harness-limit reds); q6-4 both legs cleared; tsc/--check status per the lane hand-back. Concurrent test lane: barrel announce + four re-pins in flight. C14 review OWED. Review notes remain the tip authority per the numbers rule; prior tip notes (C08-era, C22-probe-era) stand as dated history."
   },
   "lock": {
     "cardId": "zKf2GkiwPgeDmfpu2",
