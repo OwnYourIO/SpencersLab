@@ -1211,7 +1211,17 @@ describe("g14: the execution-terminal legs — exec_terminal audits the join, a 
     await new Promise((r) => setTimeout(r, 120));
     const rows = (await auditRows(o.env)).filter((l: any) => l.ev === "exec_terminal");
     assert.equal(rows.length, 3, "one status-candidate row per terminal event (record-only, no dedupe across DIFFERENT events — the wedge discipline, same family)");
-    assert.deepEqual(rows.map((r: any) => r.kind), ["session.execution.succeeded", "session.execution.failed", "session.execution.interrupted"], "the kind is recorded verbatim (the verdict's input vocabulary survives)");
+    // SET, never sequence: the pump dispatches its legs fire-and-forget (the
+    // #55318 law part B keeps), so completion ORDER is timing BY DESIGN —
+    // sorting both sides keeps the exactly-once-per-kind law (three distinct
+    // kinds in three rows: a duplicate or a missing kind cannot survive the
+    // comparison) while removing the order the arm was never entitled to pin
+    // (part-B review: the ordered deepEqual made this arm flaky, 51→50/1).
+    assert.deepEqual(
+      rows.map((r: any) => r.kind).sort(),
+      ["session.execution.failed", "session.execution.interrupted", "session.execution.succeeded"],
+      "exactly one exec_terminal row per terminal kind, asserted as a SET (the count above locks the size; this locks the membership)",
+    );
     assert.ok(rows.every((r: any) => r.cardId === "AD-140"), "each row names the join from the registry (informative, never guessed)");
     const row = await readRow(o.env, "AD-140");
     assert.equal(row?.status, "live", "B.9 SURVIVES AS LAW: no terminal event releases, ends, or kills the row — release is a verb the run chooses, death is the classification triple. (Lease E4-3 'succeeded clears executing but NEVER releases' + E4-4/5's failed-stamps/releaseOnFailure machinery retire WITH THE LEASE: no beats to stop, no per-member files to stamp, and the owner's stop doctrine now rides the stop text + the dead triple, not the event.)");

@@ -179,7 +179,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, mkdtempSync } from "node:fs";
+import { readFileSync, readdirSync, mkdtempSync, existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -581,7 +581,15 @@ describe("b1: setup registers exactly one prompt hook; the agent filter is exact
     const { ctx, hooks, commands } = fakeSetupCtx();
     await mod.default.setup(ctx);
     assert.equal(hooks.filter(([n]) => n === "prompt").length, 1, "exactly ONE prompt hook — a second live prompt hook double-injects (the board-context deletion lands in the same commit on purpose)");
-    assert.deepEqual(hooks.map(([n]) => n), ["prompt"], "no other hook is registered by C04 (the card-details tool hook is RETIRED, not migrated)");
+    // PART-B RE-PIN: the compaction registration joined the roster (the
+    // lease retired in the same commit), so the old exact-array pin is
+    // stale BY DESIGN. Its law — no surprise hook types — migrates to a
+    // closed SET plus per-name counts: a second "prompt" OR a second
+    // "compaction" registration reddens here (both planted-duplicate cases
+    // proven in the part-B mirror; array membership could not catch a
+    // duplicate, which is why this counts).
+    assert.equal(hooks.filter(([n]) => n === "compaction").length, 1, "exactly ONE compaction hook registered — the single-owner rule at the registration level (h5 owns the file level)");
+    assert.deepEqual([...new Set(hooks.map(([n]) => n))].sort(), ["compaction", "prompt"], "no hook type beyond the two owners (the card-details tool hook stays RETIRED, not migrated — C04's law survives the roster growth)");
     assert.ok(commands["reload-board-context"], "the /reload-board-context command is registered when the host provides ctx.command");
   });
   it("a host without ctx.command degrades with one line and still registers the one prompt hook", async () => {
@@ -854,7 +862,7 @@ describe("b10: zero ctx.storage references in the plugin (the M1 law — C03 t9 
 // to the deleted plugin and reddens. A new file carrying the substring, a
 // sixth class-(c) line, or a non-comment class-(c) line all redden.
 describe("b11: board-context is DELETED - no live surface treats it as existent (AC6 corrected scope, 2026-11-24 revision; file/count/class pin)", () => {
-  it("grep -rn 'board-context' over tests/ scripts/ .opencode/ skills/ .rulesync/ classifies every hit into a recorded allow-list class (designed red: the one genuine plugin reference + the suite short form, C15 scrub targets)", () => {
+  it("grep -rn 'board-context' over tests/ scripts/ .opencode/ skills/ .rulesync/ classifies every hit into a recorded allow-list class (part-B closure: the class-(c) freeze expired with its file — the path must be ABSENT and its hits offend; the two former offenders were re-pointed in the repair round)", () => {
     const out = execFileSync("grep", ["-rn", "board-context", "tests/", "scripts/", ".opencode/", "skills/", ".rulesync/", "--include=*"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     // Class (a) SUCCESSION RECORDS (file identity): this file's ledger names
     // its predecessors; the re-pinned suite keeps its filename by ruling (the
@@ -881,23 +889,24 @@ describe("b11: board-context is DELETED - no live surface treats it as existent 
     // schema defines), so a bare or backticked name, or a name followed by
     // "plugin", still reddens.
     const COMPOUNDS = ["board-context collection", "board-context block"];
-    // Class (c) FROZEN PROVENANCE COMMENTS (file identity + count + comment
-    // class, NOT text): exactly five comment lines in the hard-boundary file
-    // that dies at C15. The wording may move (the close-out reworded three
-    // of the five without changing the shape); the count and the comment-
-    // ness may not. C15 retires the file WITH them - at that tip this arm's
-    // class-(c) legs are C15's to re-pin (count to zero / file-gone).
-    const PLUG = ".opencode/plugin/pipeline-locks/index.ts";
-    const wantPlug = 5;
-    const plugLines: string[] = [];
+    // Class (c) — CLOSED BY ITS OWN END CONDITION (part B, 2026-11-29): the
+    // freeze read "exactly five provenance lines until C15 retires the
+    // file"; part B retired the file. Post-retirement shape: the directory
+    // must NOT EXIST, and the scan no longer class-exempts the path — any
+    // hit under it (comment or live code) is a reference to a surface that
+    // should be gone, and offending. This stays a falsifiable law, not a
+    // tautology about a missing file: the part-B mirror recreates the path
+    // with provenance comments AND a live line, and the arm reddens.
+    const PLUG_PATH = ".opencode/plugin/pipeline-locks";
+    assert.ok(!existsSync(PLUG_PATH), `the retired lease plugin directory must be ABSENT after part B — found ${PLUG_PATH} back on disk (a resurrected file is exactly the live surface class (c) used to freeze)`);
     const offending: string[] = [];
     for (const line of out.split("\n").filter((l) => l.trim())) {
       const parts = line.split(":");
       const path = parts[0];
       const text = parts.slice(2).join(":").trim(); // grep -rn output: path:line:text
       if (SUCCESSION.includes(path)) continue;
-      if (path === PLUG) {
-        plugLines.push(text);
+      if (path.startsWith(PLUG_PATH)) {
+        offending.push(`${path}: ${text}`); // no class anymore: the path itself is the violation
         continue;
       }
       let minus = text;
@@ -905,18 +914,7 @@ describe("b11: board-context is DELETED - no live surface treats it as existent 
       if (!minus.includes("board-context")) continue;
       offending.push(`${path}: ${text}`);
     }
-    assert.equal(
-      plugLines.length,
-      wantPlug,
-      `pipeline-locks must carry EXACTLY ${wantPlug} board-context provenance lines (frozen until C15 retires the file - count + file identity pinned, wording may move); found ${plugLines.length}: ${JSON.stringify(plugLines)}`,
-    );
-    const nonComment = plugLines.filter((t) => !t.startsWith("//"));
-    assert.deepEqual(
-      nonComment,
-      [],
-      `every pipeline-locks board-context line must be a COMMENT (a frozen provenance annotation, not a live surface); non-comment: ${JSON.stringify(nonComment)}`,
-    );
-    assert.deepEqual(offending, [], `a live surface treats board-context as existent (doctrine attribution, producer citation, permission row, schema home, plugin behavior): ${offending.join(" | ")} - AC6's intent is live surfaces; a surviving surface whose name happens to contain the substring (the two surviving commands, the re-pinned suite filename, the artifact compounds) is NOT such a reference`);
+    assert.deepEqual(offending, [], `a live surface treats board-context as existent (doctrine attribution, producer citation, permission row, schema home, plugin behavior — or a resurrected pipeline-locks path): ${offending.join(" | ")} - AC6's intent is live surfaces; a surviving surface whose name happens to contain the substring (the two surviving commands, the re-pinned suite filename, the artifact compounds) is NOT such a reference`);
   });
 });
 // ── M1–M9: the migrated remainder (succession arms not covered by b1–b11) ──

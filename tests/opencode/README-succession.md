@@ -230,6 +230,19 @@ reverted; S8 is the only arm that sees that bug.
   A never-settling host read is reachable by design. Needs a dev decision (fire-and-forget for
   transport-bound legs, mirroring `kickClassifyPass`'s synchronous contract) + then the arm.
 
+### Part-B closure (2026-11-29, commit `944389426` + this test-side round)
+
+Verified against this table: registered 663→484 = −179 exactly; the 6 new arms (S1–S8 set)
+survived the deletion byte-identical; the part-B acceptance items 2–4 closed — both h1
+double-hook survivors turned GREEN by the deletion itself, and h6 now ships the C15 AC7
+TEMPORARY class as an enumerated per-file count table (58 files / 79 hits, no wildcards;
+plant-new-reference and silent-drift both proven red in the part-B mirror; C16 owns the 52
+agent rows, C17 the boards pair, overview/AGENTS, question-notify's ruled row, and scripts).
+Item 5 of this round's routing: the g14 exec-terminal arm is SET-based now (the pump's
+fire-and-forget dispatch makes order timing by design; 5/5 stable runs recorded), and the
+two hook-roster pins (core t2, block b2-era) moved to per-name counts + closed sets (planted
+duplicates of BOTH names reddened all three registration/count arms in the mirror).
+
 ### Part-B acceptance checklist (this table's teeth)
 
 1. Deletion commit must keep: 179→0 lease arms while card-runner suites rise to ≥ 134-migrated

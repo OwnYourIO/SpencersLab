@@ -220,8 +220,21 @@ describe("t2: setup never throws on a hostile ctx (C03 AC5, D31 degrade law)", (
       log: () => { /* degrade lines */ },
     };
     await mod.default.setup(fake);
-    assert.deepEqual(hooks.map(([n]) => n), ["prompt"], "EXACTLY ONE ctx.session.hook('prompt') — a second live prompt hook double-injects (the board context plugin deletion lands in the same commit on purpose)");
-    assert.ok(typeof hooks[0][1] === "function", "the prompt hook must be a handler function, not a bare name");
+    // PART-B RE-PIN: setup now also registers the compaction hook (the
+    // lease's last live law migrated in the same commit that retired it) —
+    // the array grew, but the LAWS this arm guards did not change: exactly
+    // one prompt hook (double-injection rule) AND exactly one compaction
+    // hook (single-owner rule, repo-wide — h5 pins it at the file level).
+    // Counts per name, plus a closed SET of hook types: membership alone
+    // would let a second prompt (or compaction) slip through the combined
+    // array, which is precisely the planted-duplicate case this arm must
+    // redden (proven in the part-B mirror).
+    const promptHooks = hooks.filter(([n]) => n === "prompt");
+    const compactionHooks = hooks.filter(([n]) => n === "compaction");
+    assert.equal(promptHooks.length, 1, "EXACTLY ONE ctx.session.hook('prompt') — a second live prompt hook double-injects (the board context plugin deletion landed in the same commit on purpose)");
+    assert.equal(compactionHooks.length, 1, "EXACTLY ONE ctx.session.hook('compaction') — the repo-wide single-owner rule (h5 scans the files; this scans the registrations; a planted second one reddens HERE)");
+    assert.deepEqual([...new Set(hooks.map(([n]) => n))].sort(), ["compaction", "prompt"], "no hook type beyond the two owners is registered (the closed-set law the old exact-array pin carried, kept as a set now that the roster legitimately grew)");
+    assert.ok(typeof promptHooks[0][1] === "function" && typeof compactionHooks[0][1] === "function", "both hooks carry handler functions, not bare names");
     assert.ok(commands["reload-board-context"], "the /reload-board-context command is registered when the host provides ctx.command (the migrated manual refresh surface — its name legitimately contains the substring)");
   });
   it("the agent filter is exact-name on the C04 quadruple — a prefix match would admit the -extended class and re-inject broadly", () => {

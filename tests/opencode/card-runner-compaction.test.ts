@@ -539,26 +539,119 @@ describe("h5: the single-owner compaction scan + the T15 byte-diff arm + the re-
 
 // --- h6: the drained allow-list grep (C15 AC7 temporary class -> C17 final shape) ---
 describe("h6: zero live-surface references to the retired plugin name outside the final allow-list (C17 AC2 drain of the C15 temporary class)", () => {
-  it("the repo carries no references outside the final allow-list (historical plan folders + the .gitignore forensics note; the search string is assembled from halves so this file — a grep-arm carrier — cannot self-match)", async () => {
-    // Final shape (C17 AC2): the retired-plugin name survives ONLY in
-    // historical plan folders (incl. the ticket's FRICTION/DECISIONS) and
-    // the frozen .pipeline/ forensics note (.gitignore). The C15 temporary
-    // class is drained: tests/** (the sweep re-pointed every suite — the
-    // grep arms assemble the search string from halves), the subagent
-    // sources + mirrors (C16 AC1), the boards skill's lease sections
-    // (C17's registration rewrite), overview.md + its AGENTS.md mirror
-    // (C17's rewrite), and scripts/ (C17 AC2's comment-only drain of
-    // session-noop-audit.sh — no agent shell grant ever lands there,
-    // OQ-11). card-runner's own frozen-dir note is DRAINED too: live code
-    // AND comments never name the retired plugin (strict zero).
+  it("the repo carries no references outside the allow-list — FINAL classes plus the C15 TEMPORARY class enumerated file-by-file with counts (no wildcards, no directory entries; new references in unlisted files redden, and so does silent drift inside listed ones — C16/C17 shrink the table to empty in reviewable diffs)", async () => {
+    // SHAPE NOTE (part B, 2026-11-29 — the owner's ruling, replacing the
+    // premature final-shape claim this comment carried): the strict-zero
+    // version of this arm shipped BEFORE the surfaces it counts were
+    // drained, so it could only be red. Truth at part B: 79 hits in 58
+    // files remain — 52 agent-source/mirror rows (C16 AC1 drains both
+    // trees of a name together: edit the source, regenerate, one commit),
+    // the boards-skill pair 7+7 and overview.md+AGENTS.md 1+1 (C17's
+    // registration/doc rewrite), question-notify's 2 historical comments
+    // (O2 keeps that file byte-untouched — its row drains only as part of
+    // a ruled C17 sweep decision, never casually), and scripts/'s 2 (C17
+    // AC2's comment-only drain; OQ-11 bars agent shell grants there).
+    // THE RULES OF THIS TABLE: (1) every path enumerated individually — no
+    // wildcard, no directory entry, so a NEW line in a listed file drifts
+    // RED and a hit in an unlisted file is an OFFENDER; (2) the historical
+    // plan folders (.agents/plans/**) and the .gitignore forensics line
+    // keep their classes (append-only history — the same classes C17's
+    // final shape ships with); (3) a chunk that drains a file DELETES its
+    // row in the same commit — the table only shrinks, and both
+    // directions of drift are red; (4) when C16+C17 are done, TEMP_ALLOW
+    // must be {} and this arm is the strict-zero law exactly as C15 AC7
+    // described it.
     const PLS = "pipeline" + "-locks"; // halves: the C04 self-match-avoidance pattern
     const ALLOW_DIR = [".agents/plans"];
     const ALLOW_FILE = [".gitignore"];
-    const hits: string[] = [];
-    const allowed = (p: string): boolean => {
+    const TEMP_ALLOW: Record<string, number> = {
+      // .opencode/agents mirrors (C16 — each drains with its source twin)
+      ".opencode/agents/agent-board-coord-local.md": 1,
+      ".opencode/agents/agent-board-coord-pr.md": 1,
+      ".opencode/agents/agent-board-coord.md": 1,
+      ".opencode/agents/agent-board-dispatch.md": 2,
+      ".opencode/agents/agent-card-reconcile.md": 2,
+      ".opencode/agents/agent-coord-local.md": 1,
+      ".opencode/agents/agent-coord-pr.md": 1,
+      ".opencode/agents/agent-coord.md": 1,
+      ".opencode/agents/agent-dev-deploy-pr.md": 1,
+      ".opencode/agents/agent-dev-deploy.md": 1,
+      ".opencode/agents/agent-dev-local.md": 1,
+      ".opencode/agents/agent-dev-pr.md": 1,
+      ".opencode/agents/agent-explore.md": 1,
+      ".opencode/agents/agent-plan.md": 1,
+      ".opencode/agents/agent-research.md": 1,
+      ".opencode/agents/agent-review.md": 1,
+      ".opencode/agents/agent-test.md": 1,
+      ".opencode/agents/ask.md": 1,
+      ".opencode/agents/code-pr.md": 1,
+      ".opencode/agents/code.md": 1,
+      ".opencode/agents/debug.md": 1,
+      ".opencode/agents/dev-local.md": 1,
+      ".opencode/agents/dev-pr.md": 1,
+      ".opencode/agents/dev.md": 1,
+      ".opencode/agents/planner.md": 1,
+      ".opencode/agents/review.md": 1,
+      // the one plugin file the drain never reached (O2-untouched; see note)
+      ".opencode/plugin/question-notify/index.ts": 2,
+      // boards skill pair (C17's registration rewrite)
+      ".opencode/skills/boards/SKILL.md": 7,
+      ".rulesync/skills/boards/SKILL.md": 7,
+      // rules source + generated mirror (C17's rewrite)
+      ".rulesync/rules/overview.md": 1,
+      "AGENTS.md": 1,
+      // scripts (C17 AC2 comment-only drain)
+      "scripts/session-noop-audit.sh": 2,
+      // .rulesync/subagents sources (C16, twin of the mirrors above)
+      ".rulesync/subagents/agent-board-coord-local.md": 2,
+      ".rulesync/subagents/agent-board-coord-pr.md": 2,
+      ".rulesync/subagents/agent-board-coord.md": 2,
+      ".rulesync/subagents/agent-board-dispatch.md": 2,
+      ".rulesync/subagents/agent-card-reconcile.md": 2,
+      ".rulesync/subagents/agent-coord-local.md": 1,
+      ".rulesync/subagents/agent-coord-pr.md": 1,
+      ".rulesync/subagents/agent-coord.md": 1,
+      ".rulesync/subagents/agent-dev-deploy-pr.md": 1,
+      ".rulesync/subagents/agent-dev-deploy.md": 1,
+      ".rulesync/subagents/agent-dev-local.md": 1,
+      ".rulesync/subagents/agent-dev-pr.md": 1,
+      ".rulesync/subagents/agent-explore.md": 1,
+      ".rulesync/subagents/agent-plan.md": 1,
+      ".rulesync/subagents/agent-research.md": 1,
+      ".rulesync/subagents/agent-review.md": 1,
+      ".rulesync/subagents/agent-test.md": 1,
+      ".rulesync/subagents/ask.md": 1,
+      ".rulesync/subagents/code-pr.md": 1,
+      ".rulesync/subagents/code.md": 1,
+      ".rulesync/subagents/debug.md": 1,
+      ".rulesync/subagents/dev-local.md": 1,
+      ".rulesync/subagents/dev-pr.md": 1,
+      ".rulesync/subagents/dev.md": 1,
+      ".rulesync/subagents/planner.md": 1,
+      ".rulesync/subagents/review.md": 1,
+    };
+    const perFile = new Map<string, number>();
+    const linesOf = new Map<string, string[]>();
+    const inClass = (p: string): boolean => {
       const norm = p.replace(/\\/g, "/");
       if (ALLOW_DIR.some((d) => norm === d || norm.startsWith(d + "/"))) return true;
-      return ALLOW_FILE.some((f) => norm === f);
+      if (ALLOW_FILE.includes(norm)) return true;
+      return norm in TEMP_ALLOW;
+    };
+    const tally = async (p: string): Promise<void> => {
+      const norm = p.replace(/\\/g, "/");
+      if (ALLOW_DIR.some((d) => norm === d || norm.startsWith(d + "/"))) return; // history class — uncounted by design
+      if (ALLOW_FILE.includes(norm)) return; // forensics note class — uncounted
+      const text = await fs.readFile(p, "utf8").catch(() => "");
+      const where: string[] = [];
+      for (const [i, line] of text.split("\n").entries()) {
+        if (!line.includes(PLS)) continue;
+        where.push(`${norm}:${i + 1}`);
+      }
+      if (where.length) {
+        perFile.set(norm, where.length);
+        linesOf.set(norm, where);
+      }
     };
     for (const dir of [".opencode", ".rulesync", "scripts", "skills", ".agents"]) {
       let entries: any[] = [];
@@ -574,33 +667,29 @@ describe("h6: zero live-surface references to the retired plugin name outside th
           if (e.isDirectory()) {
             await scan(p, await fs.readdir(p, { withFileTypes: true }));
           } else if (/\.(ts|md|sh|jsonc?|py|ya?ml|toml)$/.test(e.name)) {
-            if (allowed(p)) continue;
-            const text = await fs.readFile(p, "utf8");
-            for (const [i, line] of text.split("\n").entries()) {
-              if (!line.includes(PLS)) continue;
-              hits.push(`${p}:${i + 1}`);
-            }
+            await tally(p); // EVERY file is counted — listed or not; classification happens on the tallies
           }
         }
       };
       await scan(dir, entries);
     }
     // .gitignore + AGENTS.md sit at the repo root, outside the walked
-    // dirs — scan them through the same allow gate (the law must cover
-    // the root files, not just the tree).
+    // dirs — the same classes cover them (root files included, not just
+    // the tree).
     for (const f of [".gitignore", "AGENTS.md"]) {
-      if (allowed(f)) continue;
-      const text = await fs.readFile(f, "utf8");
-      for (const [i, line] of text.split("\n").entries()) {
-        if (!line.includes(PLS)) continue;
-        hits.push(`${f}:${i + 1}`);
-      }
+      await tally(f);
     }
-    assert.deepEqual(
-      hits,
-      [],
-      `live-surface references to the retired plugin name outside the FINAL allow-list (C17 AC2 — the temporary class is drained; a hit here is a missed sweep): ${hits.join("; ")}`,
-    );
+    const offenders: string[] = [];
+    for (const [p, where] of linesOf) {
+      if (!inClass(p)) offenders.push(...where);
+    }
+    assert.deepEqual(offenders, [], `live-surface references to the retired plugin name OUTSIDE the allow-list (a new hit in an unlisted file — the table is the fence; references never join it silently): ${offenders.join("; ")}`);
+    const drift: string[] = [];
+    for (const [f, want] of Object.entries(TEMP_ALLOW)) {
+      const have = perFile.get(f) ?? 0;
+      if (have !== want) drift.push(`${f}: table says ${want}, file has ${have}`);
+    }
+    assert.deepEqual(drift, [], `allow-list DRIFT (counts are per-file contracts: a drained file must delete its row in the same commit, an added line must go through a ruled amendment — this red means the table stopped describing reality): ${drift.join("; ")}`);
   });
 });
 
