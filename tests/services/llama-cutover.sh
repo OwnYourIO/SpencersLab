@@ -205,7 +205,7 @@ if "hf-token" in str(vals.get("llama-swap") or {}):
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
-  # Render-side SHAPE bar, corrected in the validation round (2026-11-29): a raw
+  # Render-side SHAPE bar, corrected in the validation round (2026-11-28): a raw
   # `helm template` legitimately CARRIES the OVERRIDE_VIA_CUSTOM_VALUES
   # placeholders — substitution happens when ArgoCD merges the custom-values
   # valueFiles at deploy time (the plan's own Commands filters them with

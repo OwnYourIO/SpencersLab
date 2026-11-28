@@ -360,6 +360,11 @@ def test_c05_ornith_strata_id_present_only_where_it_should_be():
         "charts/llama-swap/values.yaml",
         "charts/llama-swap/README.md",
         "services/gpu-ai/prod/values.yaml",
+        # cf-160 C02 AC6: the gpu cross-cluster strata hop carries the five
+        # ids VERBATIM (the runner literals reach them through the gpu
+        # router), so the gpu service file is a declared home too — the
+        # hop-shape itself is pinned by test_config_parity + relocation p7.
+        "services/gpu/prod/values.yaml",
     }
     assert hits, (
         "no ornith-1.5-122b-strata hit in any live surface — C09 not landed "

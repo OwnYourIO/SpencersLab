@@ -330,7 +330,7 @@ PY
       return 0
     }
     if wave_c; then
-      shape="WAVE-C (cf-160 naming-flip wave: services/gpu + this law suite in ONE commit)"
+      shape="WAVE-C (cf-160 naming-flip wave: services/gpu carrier + the law already in force — same commit or, per the coord baseline-split ruling, carried by its parent 2451e89cb)"
     elif wave_a; then
       shape="WAVE-A (conversion wave)"
     elif wave_b; then
@@ -338,7 +338,7 @@ PY
     elif non_flip; then
       shape="NON-FLIP (claim census UNCHANGED — sorted claim-line multiset per touched file, carrier files included: a claim-neutral wave is neutral wherever it touches — the C15 repair; any claim-moving commit still needs a real wave shape, D27 census law)"
     else
-      fail "n2: same-wave violation — commit $AMD_GPU_FLIP_COMMIT matches NO accepted shape (WAVE-C: $GPU_VALS + tests/services/amd-gpu-naming.sh; WAVE-A: charts/amd-gpu + charts/radiance + $VALS; WAVE-B: charts/amd-gpu + runbook) — a SPLIT carrier leaves a cluster with a zero-claim router or a stale law between syncs"
+      fail "n2: same-wave violation — commit $AMD_GPU_FLIP_COMMIT matches NO accepted shape (WAVE-C: $GPU_VALS with the cf-160 law already in force at this commit or its parent — the baseline-split model, coord DECISIONS 2026-11-28; WAVE-A: charts/amd-gpu + charts/radiance + $VALS; WAVE-B: charts/amd-gpu + runbook) — a flip commit with no law behind it leaves the tree on a stale carrier law between syncs"
     fi
     claim_note=""
     if printf '%s\n' "$stat" | grep -q "$GPU_VALS"; then

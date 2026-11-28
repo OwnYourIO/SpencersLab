@@ -301,27 +301,86 @@ PY
   ok "p7: gpu carries the cross-cluster strata hop (five ids verbatim, 1800/30, keyless) and gpu-ai keeps its in-cluster hop byte-unchanged (C02 AC6/AC8 — the stale-host plant is p3's arm)"
 fi
 
-# --- p8: the render leg — Applications + sentinel leak (AC4/AC7) -----------------
+# --- p8: the appset GENERATOR read (AC4) + render shape hygiene (AC7) -----------
+# Validation round 2 (2026-11-28): the Application NAME is a Go template
+# ({{serviceName}}-{{appName}}) evaluated by ArgoCD at generation time — the
+# string `name: gpu-radiance` appears in NO helm render, in any tree state
+# (dev-proven on both the pre-move and the current content), so the old
+# `name: gpu-radiance$` grep could neither pass nor fail on truth:
+# unfalsifiable by construction. The derivation is re-read where it IS
+# renderable: the ApplicationSet list-generator elements (- appName / chart /
+# namespace / ServerSideApply) are the exact inputs the template concatenates
+# with serviceName, so the four entries + their chart overrides ARE the
+# gpu-radiance-* release expectation. Teeth: p8_check runs against the current
+# tree AND against HEAD (pre-move) temp copies, each side must redden by name.
+p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape holds
+  local raw out ai_raw ai_out names want key leak
+  if ! raw=$(helm template "$BASE_CHART" -f "$1" --set domain=example.com --set clusterName=gpu 2>&1); then
+    printf 'RENDER-FAIL: charts/base over %s — fresh-tree law: helm dependency update charts/base (raw: %s)\n' "$1" "$(printf '%s' "$raw" | head -1)" >&2
+    return 1
+  fi
+  out=$(grep -v '^[[:space:]]*#' <<<"$raw")
+  names=$(grep -E '^[[:space:]]*- appName: radiance' <<<"$out" | sed 's/.*appName: //' | sort)
+  want=$'radiance\nradiance-flash-tp1\nradiance-q27\nradiance-q27-tp2'
+  if [ "$names" != "$want" ]; then
+    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the four relocated releases (appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
+    return 1
+  fi
+  # release-name expectation, per element: the three chart-dir siblings carry
+  # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
+  # override points the git-path branch at a non-existent charts/<key> dir.
+  for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2; do
+    if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
+      printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2
+      return 1
+    fi
+  done
+  if grep -A2 '^\s*- appName: radiance$' <<<"$out" | grep -q '^\s*chart:'; then
+    printf 'GPU-FN-KEYLESS: the fn generator element carries a chart: override — fn is keyless by the roster (chart==appName)\n' >&2
+    return 1
+  fi
+  if ! ai_raw=$(helm template "$BASE_CHART" -f "$2" --set domain=example.com --set clusterName=gpu-ai 2>&1); then
+    printf 'RENDER-FAIL: charts/base over %s (raw: %s)\n' "$2" "$(printf '%s' "$ai_raw" | head -1)" >&2
+    return 1
+  fi
+  ai_out=$(grep -v '^[[:space:]]*#' <<<"$ai_raw")
+  if grep -qE '^[[:space:]]*- appName: radiance' <<<"$ai_out"; then
+    printf 'GPUAI-STRIP: the gpu-ai generator still lists radiance appName entries — the strip is incomplete at the values level (gpu-ai-radiance* Applications would still be generated)\n' >&2
+    return 1
+  fi
+  # AC7 shape hygiene at the render: substitution is deploy-time (custom-values
+  # valueFiles merge), so sentinels MAY ride the render — but only as whole
+  # key-values behind a colon; any other position is template shape drift
+  # (same corrected convention as llama-cutover c5, validation round 1).
+  leak=$(grep -n 'OVERRIDE_VIA_CUSTOM_VALUES' <<<"$raw
+$ai_raw" | grep -vE ':[[:space:]]*#' | grep -vE '[:][[:space:]]*["'\'']?OVERRIDE_VIA_CUSTOM_VALUES' || true)
+  if [ -n "$leak" ]; then
+    printf 'SENTINEL-SHAPE: a placeholder renders outside a key-value position:\n%s\n' "$leak" >&2
+    return 1
+  fi
+  return 0
+}
 if want p8; then
   if ! command -v helm >/dev/null 2>&1; then
     skip "p8: helm binary not on PATH (~/.local/bin/helm — export PATH before the run; the grep legs above still fired)"
   else
-    if ! raw=$(helm template "$BASE_CHART" -f "$GPU_VALS" --set domain=example.com --set clusterName=gpu 2>&1); then
-      fail "p8: the gpu umbrella render failed — on a fresh tree run 'helm dependency update charts/base' (the argo-cd/cert-manager tgz pins are gitignored); raw error: $(printf '%s' "$raw" | head -2 | tr '\n' ' ')"
-    fi
-    out=$(printf '%s\n' "$raw" | grep -v OVERRIDE_ || true)
-    for app in gpu-radiance gpu-radiance-q27 gpu-radiance-flash-tp1 gpu-radiance-q27-tp2; do
-      printf '%s\n' "$out" | grep -q "name: $app\$" \
-        || fail "p8 (C02 AC4): the gpu umbrella renders no Application named $app — the appset derivation did not produce it (check the charts: entry and the appName template law)"
-    done
-    n=$(printf '%s\n' "$out" | grep -cE 'name: gpu-radiance(-q27|-flash-tp1|-q27-tp2)?$' || true)
-    [ "$n" = "4" ] || fail "p8: $n gpu-radiance* Applications rendered, want EXACTLY four (a fifth is a stray release; three is a lost hop target)"
-    gpu_ai_out=$(helm template "$BASE_CHART" -f "$AI_VALS" --set domain=example.com --set clusterName=gpu-ai 2>/dev/null | grep -v OVERRIDE_)
-    printf '%s\n' "$gpu_ai_out" | grep -qE 'name: gpu-ai-radiance' \
-      && fail "p8 (C02 AC4): the gpu-ai umbrella still renders gpu-ai-radiance* Applications — the strip is incomplete"
-    printf '%s\n' "$out" "$gpu_ai_out" | grep -q 'OVERRIDE_VIA_CUSTOM_VALUES' \
-      && fail "p8 (C02 AC7): an OVERRIDE_VIA_CUSTOM_VALUES sentinel LEAKED into a render — a placeholder without its custom-values twin"
-    ok "p8: charts/base renders exactly the four gpu-radiance* Applications (and gpu-ai none), zero sentinel leaks on either twin (C02 AC4/AC7)"
+    p8_check "$GPU_VALS" "$AI_VALS" \
+      || fail "p8 (C02 AC4/AC7): the gpu-umbrella appset generator does not carry the relocation shape (reason above)"
+    # Teeth, both directions: pre-move temp copies from HEAD (C02 is uncommitted
+    # here, so HEAD IS the pre-move state for both service files).
+    tdir=$(mktemp -d)
+    git show HEAD:services/gpu/prod/values.yaml > "$tdir/gpu-pre.yaml"
+    git show HEAD:services/gpu-ai/prod/values.yaml > "$tdir/gpu-ai-pre.yaml"
+    rc=0; diag=$(p8_check "$tdir/gpu-pre.yaml" "$AI_VALS" 2>&1) || rc=$?
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU values (no radiance entries at HEAD) passed the generator read — the AC4 arm is an always-pass"; }
+    printf '%s' "$diag" | grep -q 'GPU-APPNAME-WAVE' \
+      || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu side reddened for the wrong reason: $diag"; }
+    rc=0; diag=$(p8_check "$GPU_VALS" "$tdir/gpu-ai-pre.yaml" 2>&1) || rc=$?
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU-AI values (radiance entries still at HEAD) passed the strip negative — the AC4 negative is text-blind"; }
+    printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
+      || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
+    rm -rf "$tdir"
+    ok "p8: the gpu appset generator carries exactly the four radiance appNames (three chart: radiance siblings, fn keyless) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
   fi
 fi
 

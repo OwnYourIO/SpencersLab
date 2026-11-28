@@ -5,8 +5,8 @@
   "plan_status": "approved",
   "coord_session": "ses_ddca5f16fffe25UaBsUiYYLuCd",
   "test_session": "ses_ddc7320a7ffeQZaM3Ys70RXG4s",
-  "current_wave": 2,
-  "updated_at": "2026-11-28T19:05+00:00",
+  "current_wave": 3,
+  "updated_at": "2026-11-28T22:20+00:00",
   "plan_note": "APPROVED by owner as-is 2026-11-28 (plan-approval pause); batched round applied — all 11 questions resolved (plan's Resolved table; overrides Q7/Q9/Q11 in DECISIONS.md); post-plan write-back done: slug stack line + Priority stamp 5 + unchecked checklist items pruned",
   "kickoff": {
     "slug": "cf-160-feat-move-gpus-to-gpu-cluster",
@@ -53,13 +53,29 @@
     "result_verbatim": "RESULT status: DONE | chunk: test | commands_run: helm lint x4 pass; helm template amd-gpu|llama-swap|radiance pass; helm dependency update x5 pass; amd-gpu-naming red-by-design n1/n2/n3/n5 (n4 pass; falsifier simulated-landing verified); radiance-relocation red p1-p4/p7/p8, p5/p6 pass; llama-cutover red c1-c4, c5 pass; radiance-roster red (C02); radiance-tp2 pass; radiance-runbook red (C02); radiance-q27-boot red (C02); radiance-host-tuning pass; cf160-pointers red p1, p2/p3 pass; pipeline-models surface pass (m9 red-by-design fp8v4 delta); provider-loops surface pass; agents-md/rulesync-surface/gate pre-existing reds only (c13/c19/t17, admits green, verified vs detached HEAD identical ok-counts); checklist-cutover pass; pytest llama-swap 21f/500p/9s (C01x2,C02x10,C04x6,evidence x3 named); pytest radiance 156f/85p (uniform no-gpu-lane, designed-red C02); pytest amd-gpu 36p; pytest vllm 36p; aislop ci --changes 0e/0w",
     "red_by_design": {
       "C01": ["tests/services/amd-gpu-naming.sh n1/n2/n3/n5", "charts/llama-swap/tests test_cf143_naming_flip 2 gpu legs", "charts/radiance/tests test_resource_name_identity disjoint-pools gpu arm"],
-      "C02": ["4 evidence files re-pinned gpu-radiance-*", "156 charts/radiance legs", "radiance-relocation p1-p4/p7/p8", "roster T1-T4", "runbook T2", "q27-boot T2", "pipeline-models M9-C/D/E (fp8v4 hop red-deferred per U-6)"],
+      "C02": ["4 evidence files re-pinned gpu-radiance-*", "156 charts/radiance legs (refined at C02 dev round: only ~115 flip with the relocation; 40 residue reclassified non-C02 = 22 fp8v4-lane + 2 five-lane form-flag + 15 seqs-5 branch-era pins + 1 stale CI version pin — final-review gate quotes them)", "radiance-relocation p1-p4/p7/p8 (p8 reclassified validation_at_fault)", "roster T1-T4", "runbook T2", "q27-boot T2", "pipeline-models M9-C/D/E (fp8v4 hop red-deferred per U-6; M8 pre-existing R-6 window)"],
       "C03": ["llama-cutover c1-c4"],
-      "C04": ["test_c04_strata_claim rewritten claim-less", "coexistence strata budget arms"],
-      "C05": ["cf160-pointers p1", "cf160-pointers p2 (reclassified 2026-11-28 repair round: designed-red-until-C05, two NOTE-UNANNOTATED lines; original green record was a short-circuit mis-observation)"]
+      "C04": ["test_c04_strata_claim rewritten claim-less", "coexistence strata budget arms", "6 llama-swap C04 arms of the 7f post-C02 (7th = catalog_contract ornith allowed_homes, validation_at_fault routed)"],
+      "C05": ["cf160-pointers p1 (p2 FLIPPED GREEN EARLY at C02 dev: C02's dated note pointers made the lines history-exempt — accepted, table corrected)"]
     },
     "deviations": "github/workflows edits dev-side (permission boundary; pins red until landed); test_c01_evidence.py untouched (flash-next artifact); golden configs NOT re-captured (TEST_SPEC 9 assigns re-capture to landing round); radiance NOTES.txt era-pinned + cf-160 annotation; fp8v4 surfaces stay gpu-ai-named per Q4/U-6",
     "friction_reported": ["pipefail+SIGPIPE printf|grep misfire — here-strings/tempfiles", "pre-existing reds agents-md c13 / rulesync c19 / gate t17 on main HEAD — final-review gate must quote named reds or confirm their landings merge", "aislop ruff formatter/linter unavailable in-workspace", "/tmp log-name collisions — per-suite log names"]
+  },
+  "test_round2": {
+    "at": "2026-11-28T21:40+00:00",
+    "status": "DONE",
+    "corrected_gates_table": {
+      "radiance-relocation": "8/8 GREEN (p8 rewritten as appset list-generator read; teeth GPU-APPNAME-WAVE + GPUAI-STRIP proven)",
+      "charts/amd-gpu pytest": "36p (gpu path added to _NEW_NAME_ALLOW; gpu-ai entry KEPT with documented adjudication — substring placement law needs the annotated-history file)",
+      "charts/llama-swap pytest": "6f/515p/9s — exactly the 6 C04 arms",
+      "charts/radiance pytest": "40f/209p == 40f/208p/1s on detached HEAD~2 worktree -> ALL pre-existing (fp8v4 U-6 window: seqs-5 profile + absent fifth lane; + 1 CI-bump drift test_ac5_chart_metadata_floors vs a28e53189 — deserves its own repair ticket, out of cf-160 scope)",
+      "notes suites": "roster 4 ok / runbook 5 ok / q27-boot 6 ok GREEN (flipped with C02 landing); tp2 3 / host-tuning 4 hold",
+      "surfaces": "naming 5 ok + AMD_GPU_FLIP_COMMIT=fd88904ef n2 guard GREEN on the real commit; pipeline-models 9 / provider-loops 11 / checklist-cutover 11 ok (corrected at C02 review: earlier 19 was a mis-count; suite is t1-t10, green, untouched by cf-160); agents-md 12+ c13, rulesync 22+ c19, gate 18+ t17 pre-existing hold",
+      "cutover/pointers": "llama-cutover c1-c4 designed-red (C03), c5 green; cf160-pointers p1 designed-red (C05), p2 GREEN standalone-verified, p3 green",
+      "aislop": "0e/0w"
+    },
+    "method_note": "HEAD~N detached-worktree diff is the sound separation technique for pre-existing vs new reds — reuse at final review",
+    "files_changed": ["tests/services/radiance-relocation.sh", "tests/services/amd-gpu-naming.sh", "tests/services/llama-cutover.sh", "charts/amd-gpu/tests/test_provenance.py", "charts/llama-swap/tests/test_catalog_contract.py"]
   },
   "chunks": {
     "C01": {
@@ -94,13 +110,34 @@
       ]
     },
     "C02": {
-      "status": "pending",
+      "status": "done",
       "wave": 2,
       "depends_on": ["C01"],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
-      "handoffs": []
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review 2026-11-28: all ACs conform, radiance 40f proven pre-existing via HEAD~2, n2 guard closed vs fd88904ef; notes: CI-bump-drift leg -> Deferred ticket, checklist-cutover count corrected to 11)",
+      "dev_session": "ses_ddc13ef29ffedZhk99ifciLWbj",
+      "review_session": "ses_ddbddff80ffeWS349tnFut8sfk",
+      "handoffs": [
+        {
+          "at": "2026-11-28T21:05+00:00",
+          "role": "dev",
+          "status": "BLOCKED-validation_at_fault",
+          "summary": "Relocation landed: gpu values gains 4 radiance chart entries (fn live, 3 parked) + 5 peers hops (4 in-cluster floors 5/4/3/2 + ONE cross-cluster strata hop, AC6 loud-by-design unadjudicable from session); lane subtrees 162 code lines byte-identical vs gpu-ai originals; Q9 pair table w/ premise arithmetic per resources comment; Q11 stay-300Gi record; gpu-ai strip exact-render (vllm+strata byte-untouched); roster/runbook/q27-boot notes re-pinned green; workflow re-aimed; goldens SURGICAL peers-only splice (full re-capture reverted: 2026-10-22-era drift reddened 3 frozen-inventory legs); C01 nits folded. Gates: relocation 7/8 (p8 = validation_at_fault, pattern unrenderable in any tree state), notes suites green, llama-swap 19f->7f (6 C04 + 1 = test_catalog_contract ornith allowed_homes defect), radiance 155f->40f (classified: 22 fp8v4 + 2 five-lane form + 15 seqs-5 branch-era + 1 stale CI version pin — non-C02 per coarse-record refinement), amd-gpu 33p/3f (test_provenance allow tuple defect), vllm 36p (after deixis re-derive), surfaces all hold, p2 flipped green EARLY (C02 pointers made lines history-exempt). aislop 0e/0w. No commits."
+        },
+        {
+          "at": "2026-11-28T21:40+00:00",
+          "role": "test-repair-2",
+          "status": "DONE",
+          "summary": "Three routed legs repaired mechanically: p8 rewritten at the appset list-generator layer (dead-grep proven both directions; teeth GPU-APPNAME-WAVE + GPUAI-STRIP live) -> relocation 8/8; _NEW_NAME_ALLOW + gpu path, gpu-ai entry kept with documented adjudication -> amd-gpu 36p; catalog_contract allowed_homes + gpu -> leg green. Deferred C01 nits taken (c5 comment date, WAVE-C label). Bonus: n2 commit guard GREEN vs real fd88904ef (C01 open item closed); radiance 40f proven pre-existing via HEAD~2 detached-worktree identical red-set; p2 green standalone. Corrected table in STATE.test_round2."
+        },
+        {
+          "at": "2026-11-28T22:10+00:00",
+          "role": "review",
+          "status": "APPROVED",
+          "summary": "Fresh-session full Commands re-run vs test_round2 table: relocation 8/8; naming 5/5 + n2 commit guard green vs fd88904ef (C01 open item formally closed); pytest amd-gpu 36p, vllm 36p, llama-swap exactly 6f C04 arms (515p), radiance 40f PROVEN pre-existing (detached HEAD~2 worktree, byte-identical red-ID set + identical split); roster 4/runbook 5/q27-boot 6/tp2 3/host-tuning 4; pipeline-models 9 (M9 bare red = fp8v4 loud-deferred); provider-loops 11; checklist-cutover 11 OK (STATE's 19 was a mis-count — corrected); c1-c4/p1 designed-red; trio c13/c19/t17 identical at HEAD~2; base renders gpu 0-OVERRIDE-leak, lint x4, rulesync --check pass, aislop 0e/0w. AC(a)-(h) conform: lane byte-identity vs 2451e89cb except ruled Q9 pairs, floors 5/4/3/2 not stolen, hop comments complete, strip radiance-only with history annotated, goldens surgical, repairs mechanical w/ named teeth both directions. Notes: CI-bump-drift leg -> own repair ticket (Deferred); AC6 hop stays owner U-1/U-4 gated."
+        }
+      ]
     },
     "C03": {
       "status": "pending",
@@ -109,6 +146,7 @@
       "dev_rounds": 0,
       "review_rounds": 0,
       "last_verdict": null,
+      "review_session": null,
       "handoffs": []
     },
     "C04": {

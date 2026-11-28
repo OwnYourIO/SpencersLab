@@ -799,6 +799,58 @@ models:
     name: Whisper Large v3
     proxy: http://localhost:${PORT}
     ttl: 0
+peers:
+  radiance:
+    filters:
+      setParams:
+        priority?: 5
+    models:
+    - qwen3.8-flash-next-radiance
+    proxy: http://gpu-radiance.default.svc.cluster.local:8000
+    timeouts:
+      connect: 30
+      responseHeader: 1800
+  radiance-flash-tp1:
+    filters:
+      setParams:
+        priority?: 3
+    models:
+    - qwen3.8-flash-next-radiance-tp1
+    proxy: http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000
+    timeouts:
+      connect: 30
+      responseHeader: 1800
+  radiance-q27:
+    filters:
+      setParams:
+        priority?: 4
+    models:
+    - qwen3.8-27b-radiance
+    proxy: http://gpu-radiance-q27.default.svc.cluster.local:8000
+    timeouts:
+      connect: 30
+      responseHeader: 1800
+  radiance-q27-tp2:
+    filters:
+      setParams:
+        priority?: 2
+    models:
+    - qwen3.8-27b-radiance-tp2
+    proxy: http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000
+    timeouts:
+      connect: 30
+      responseHeader: 1800
+  strata:
+    models:
+    - qwen3.8-flash-next-strata
+    - qwen3.8-flash-next-strata-strix
+    - qwen3.8-flash-next-strata-orca
+    - qwen3.8-flash-next-strata-q4
+    - ornith-1.5-122b-strata-q4
+    proxy: https://ai-llama-swap.spencerslab.com
+    timeouts:
+      connect: 30
+      responseHeader: 1800
 performance:
   enable: true
   every: 5s

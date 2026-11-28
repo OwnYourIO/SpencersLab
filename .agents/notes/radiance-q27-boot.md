@@ -1,9 +1,19 @@
-# Radiance q27 lane — the owner's first-boot console note (gpu-ai, pod-swap)
+# Radiance q27 lane — the owner's first-boot console note (gpu, pod-swap)
+
+> **[2026-11-28 cf-160 C02 — the lane's home moved; annotate, never rewrite.]** The
+> two R9700s moved with the GPU VM: this lane relocated to the **gpu** cluster, so
+> every release name, command, and URL below re-derives `gpu-radiance-q27` /
+> `gpu-radiance` (the appset name law, serviceName+gpu). The served truth is now
+> `services/gpu/prod/values.yaml`. What does NOT move: the runner-model literal
+> `gpu-ai/qwen3.8-flash-next-radiance` (the provider name survives the repoint,
+> DECISIONS 2026-11-28), the fn 1 / q27 0 resting pair, the D54 switch discipline,
+> and the boot-print law. The gpu-ai-llama-swap do-not-sync rule stays aimed at
+> gpu-ai's strata window (the MoE lane did not move with the cards).
 
 > **Posture (read first).** This is the console document for the q27 lane's
 > first boot: you are mid-swap, one engine is down, and every step runs in
 > order without opening anything else. The lane is a POD-SWAP — a second
-> `radiance` release, `gpu-ai-radiance-q27`, on the SAME single R9700, one
+> `radiance` release, `gpu-radiance-q27`, on the SAME single R9700, one
 > engine live at a time (DECISIONS D54; RESEARCH §R19).
 >
 > **The resting state is fn 1 / q27 0, and it is idle BY DESIGN.** Git
@@ -37,7 +47,8 @@ forks), D57 (the idle-code correction and the prefix-cache correction —
 both written from those entries, not from chat memory); `RESEARCH.md` §R19
 (cited here as `§R19`, `R19-Q<n>`, `R19-S<n>`, `R19-A`–`R19-F` — every
 reference resolves in that file). The served truth is the shipped subtree:
-`services/gpu-ai/prod/values.yaml`, `radiance-q27:` — Step 3's block is that
+`services/gpu/prod/values.yaml`, `radiance-q27:` (gpu home since cf-160 C02; the
+gpu-ai file carried it before the move) — Step 3's block is that
 args list, parsed-equal to it. Sibling docs: the fn lane's runbook
 (`.agents/notes/radiance-on-target-acceptance.md`), the post-boot tuning
 loop (`.agents/notes/radiance-host-tuning.md`), the second-card plan
@@ -47,7 +58,7 @@ bug — the same tail law the fn runbook carries.
 
 ## Step 0 — What rest looks like (facts that change only via DECISIONS)
 
-- Git renders the pair: `gpu-ai-radiance` at 1, `gpu-ai-radiance-q27` at 0.
+- Git renders the pair: `gpu-radiance` at 1, `gpu-radiance-q27` at 0.
   `0` is NOT a disable artifact — every byte of the lane is deploy-ready
   for your flip (D54(1)).
 - The idle lane answers loudly. While q27 rests at replicas 0, the
@@ -151,7 +162,7 @@ Down:
 
 ```bash
 # OWNER-EXECUTED — operator runs this; the repo never scripts it (D54(1)):
-kubectl -n default scale deploy/gpu-ai-radiance --replicas=0
+kubectl -n default scale deploy/gpu-radiance --replicas=0
 ```
 
 Wait until fn's pod is actually gone — the card releases at pod termination
@@ -159,14 +170,14 @@ Wait until fn's pod is actually gone — the card releases at pod termination
 R19-S4):
 
 ```bash
-kubectl -n default get pods | grep gpu-ai-radiance
+kubectl -n default get pods | grep gpu-radiance
 ```
 
 Then up:
 
 ```bash
 # OWNER-EXECUTED — only after the read above shows fn's pod gone:
-kubectl -n default scale deploy/gpu-ai-radiance-q27 --replicas=1
+kubectl -n default scale deploy/gpu-radiance-q27 --replicas=1
 ```
 
 The UP-scale creates the q27 pod — the first moment in this document where
@@ -175,7 +186,7 @@ engine container starts only once that init exits clean, so the staging
 receipt below is also the wait-gate for Step 3's engine reads:
 
 ```bash
-kubectl -n default logs deploy/gpu-ai-radiance-q27 -c radiance-fetch | tail -10
+kubectl -n default logs deploy/gpu-radiance-q27 -c radiance-fetch | tail -10
 ```
 
 Expect `radiance-q27 staging: complete` (or the marker-skip line on later
@@ -189,7 +200,7 @@ stop and report, do not retry past a second mismatch.
 window; this box demonstrated the durability limit the hard way on
 2026-11-14, when a parked scale-down did not survive the crash-and-reboot
 round (D50/D51). OutOfSync across the window is EXPECTED — that marker IS
-the parked swap, not a defect to chase. So: do not sync `gpu-ai-radiance-q27`
+the parked swap, not a defect to chase. So: do not sync `gpu-radiance-q27`
 while the lane is in use, and do not sync `gpu-ai-llama-swap` during any
 strata dance (the fn runbook's law, unchanged). The pod comes up on your
 scale — not on a click; the click is how the parked state ends.
@@ -227,8 +238,8 @@ its own equality law, so the value is re-pinned here while the history
 stays annotated, not erased.
 
 ```bash
-kubectl -n default logs deploy/gpu-ai-radiance-q27 -c radiance | head -120
-kubectl -n default port-forward svc/gpu-ai-radiance-q27 8000:8000 &
+kubectl -n default logs deploy/gpu-radiance-q27 -c radiance | head -120
+kubectl -n default port-forward svc/gpu-radiance-q27 8000:8000 &
 curl -s http://127.0.0.1:8000/diagnostics
 kill %1
 ```
@@ -241,8 +252,8 @@ Read, in order:
 
 1. **The `/diagnostics` config print** — the flags the engine ACTUALLY has.
    It must equal the block above; the quick repo-side proof is the fn
-   runbook's step-5 jsonpath read aimed at `gpu-ai-radiance-q27` —
-   `kubectl -n default get deploy gpu-ai-radiance-q27 -o jsonpath='{.spec.template.spec.containers[?(@.name=="radiance")].args}' | tr ',' '\n'`
+   runbook's step-5 jsonpath read aimed at `gpu-radiance-q27` —
+   `kubectl -n default get deploy gpu-radiance-q27 -o jsonpath='{.spec.template.spec.containers[?(@.name=="radiance")].args}' | tr ',' '\n'`
    (one command, read-only). A mismatch means the overlay drifted —
    git-class fix, stop.
 2. **The VRAM-split block — `weights by tier` and the `kv cache` lines.**
@@ -288,7 +299,7 @@ Read, in order:
 
    ```bash
    kubectl describe node ai-gpu | grep -E "amd\.com"
-   kubectl -n default get deploy gpu-ai-radiance-q27 \
+   kubectl -n default get deploy gpu-radiance-q27 \
      -o jsonpath='{.spec.template.spec.containers[?(@.name=="radiance")].resources}'
    ```
 
@@ -354,7 +365,7 @@ D10: the held 24Gi pair moves only on a contradicting print.]**
 
 Only route: outer llama-swap → `peers.radiance-q27` → engine. The hop's
 proxy base is the release Service on port 8000 —
-`http://gpu-ai-radiance-q27.default.svc.cluster.local:8000`
+`http://gpu-radiance-q27.default.svc.cluster.local:8000`
 No path suffix rides a peer proxy: request paths append verbatim, so a
 `/v1` on that base would double-prefix every route. You smoke from the
 public chain: `https://llama.spencerslab.com/v1`. Keyless — no
@@ -413,12 +424,12 @@ wait for the release read, THEN fn UP:
 
 ```bash
 # OWNER-EXECUTED — swap-back, q27 down first (same order law, D54(1)):
-kubectl -n default scale deploy/gpu-ai-radiance-q27 --replicas=0
+kubectl -n default scale deploy/gpu-radiance-q27 --replicas=0
 ```
 
 ```bash
 # OWNER-EXECUTED — after the pods read shows q27 gone:
-kubectl -n default scale deploy/gpu-ai-radiance --replicas=1
+kubectl -n default scale deploy/gpu-radiance --replicas=1
 ```
 
 Expect the expensive direction: fn repays its minutes-class 113.6 GiB boot
