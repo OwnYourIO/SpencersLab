@@ -141,8 +141,8 @@
   "clobber_root_cause": "PRE-EXISTING AT HEAD, not a one-off planning slip: committed AGENTS.md (102 lines in Pipeline worker iterations) vs committed overview.md (67 generated); the dispatcher block is absent from HEAD's source, so ANY bare generate reproduces the loss, including from inside gate.sh t14's idempotence ladder (snapshot taken after the first generate, so the clobber hides and only reddens t16) and a nested wekan-mcp t6 run, which actually clobbered the worktree during test authoring and was restored. AGENTS.md is content-clean at the current commit (verified).",
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
- "current_wave": 3,
- "updated_at": "2026-11-28T08:30:00Z",
+ "current_wave": 4,
+ "updated_at": "2026-11-28T10:15:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1139,13 +1139,19 @@
    "depends_on": [
     "C14"
    ],
-   "status": "phase1_done",
+   "status": "done",
    "commits": [
-    "ad48132d8 (phase 1 re-home)",
-    "2a2aa5a39 (test re-pins)",
-    "463f5ebc2 (review notes)",
-    "6b57b172e (seam + trust-mode repair)",
-    "NEW (mount-armed faces)"
+    "ad48132d8 p1 re-home",
+    "2a2aa5a39 p1 tests",
+    "463f5ebc2 p1 review",
+    "6b57b172e seam repair",
+    "e3a007734 clock mount",
+    "ca63b0157 MAJOR-A close",
+    "2ea087eb7 p1 approved",
+    "830904c3d part A re-trigger",
+    "e2fa20956 part A tests+table",
+    "944389426 PART B lease deletion",
+    "4059a7157 part B re-pins -- ALL GREEN"
    ],
    "measured_tip": "node 649/646/3. The 3 fails are EXACTLY the designed phase-2 set: compaction \"setup registers the compaction hook exactly once\", \"exactly ONE plugin file repo-wide\", and the C17 drain arm. Registry 43/43, clock 14/14, barrel 20/20, detect 62, forge 13, block 53, alerts 16, question 40, core 30, engine 84; LEASE suites 48/84/32/15 zero fails (179 arms, untouched).",
    "blocker_closed": "formPending seam: reader adopted the mount name (index.ts needed NO edit -- the mount already carried it; severance was reader-side). Proven by the C14 falsification through the setup-built env: 5/15 before -> 15/15 after. Four AC4a faces now landed as MOUNT-DRIVEN arms with a both-ends severed-wire control (rename mount key -> P/A/BC red; split reader key -> identical). N stays green correctly -- a disconnected seam is indistinguishable from an absent surface, so ONE face could never have caught the blocker; the trio does.",
@@ -1164,7 +1170,7 @@
     "11 MINOR-1 h5 scan arm comment-satisfiable stands; the behavioural register-arm pair carries the guarantee -- remove neither"
    ],
    "roster_correction": "r5 self-cleared legitimately (WAKE_AGENTS consolidation, phantom + missing-export mutants reproduce red) -> removed from the designed-red roster. AC line corrected 177 -> 179.",
-   "review_rounds": 2,
+   "review_rounds": 3,
    "phase1_tip": "ca63b0157 (closure recorded at HEAD)",
    "phase1_verdict": "APPROVED. validation_at_fault none. MAJOR-A closed by the mutant pair (delete-withhold reddens exactly c6/c7; never-reclaim reddens 5; always-withhold cannot pass). Blocker closed and armed at BOTH seams -- mount-side and reader-side rename mutants each redden 3 faces, clock-seam rename reddens the bridge BY VALUE (18h vs ~6h), so the severed-wire class is closed, not documented.",
    "register_coupling_verified": "ARM-PINNED both directions: delete-without-register -> setup-register arm 0!=1; register-without-delete -> single-owner scan arm 2!=1. Only the within-commit ordering under hot-reload remains prose, as the file itself acknowledges.",
@@ -1179,7 +1185,21 @@
     "7 g13/c10/c11 arms + both-ends rename standard stay as regression law",
     "8 N6 + barrel ceiling remain OWNER questions, not phase-2 code"
    ],
-   "blind_spot_ruling": "Survives challenge. Both corroborators are clock-independent by code (field presence, string state). The alive-but-idle-no-form face is guarded by the 2h lastSeen window over max(prior, record time.updated), row identity, unreachable!=dead, takeover healing; what survives to reclamation is exactly the class the doctrine itself calls a zombie (matrix row 4). Disjunction/conjunction gap is real but narrow -- bites only on the withhold path, loudly and recoverably; disposition: NOT an owner escalation, predicate decision rides C17, comment fix rides phase 2."
+   "blind_spot_ruling": "Survives challenge. Both corroborators are clock-independent by code (field presence, string state). The alive-but-idle-no-form face is guarded by the 2h lastSeen window over max(prior, record time.updated), row identity, unreachable!=dead, takeover healing; what survives to reclamation is exactly the class the doctrine itself calls a zombie (matrix row 4). Disjunction/conjunction gap is real but narrow -- bites only on the withhold path, loudly and recoverably; disposition: NOT an owner escalation, predicate decision rides C17, comment fix rides phase 2.",
+   "final_state": "node 484 registered / 484 pass / 0 fail, verified by coord. ZERO flaky arms (g14 51/51 x5 runs). Registered fell 663->484 = exactly the 179 lease arms in the succession table.",
+   "lease_retired": "pipeline-locks/index.ts (2765 lines) + 4 suites (6751 lines total) deleted. card-runner owns: run registry (replaces lock files), compaction hook (registered EXACTLY ONCE, single owner by content + arm), commands, alerts, clock helper wrapping 5 sites (map found a 5th: scanRegistry ENDED_LIFE). card-runner internal retired-plugin citations 7->0.",
+   "pump_stall_fixed": "#55318 law closed: pump dispatches fire-and-forget with own catch, in-flight cap 32, loud drops over cap (safe: every leg content-idempotent). Proven against a NEVER-SETTLING session read: rows land, child twin lands, stream keeps consuming. Part A bounded coalescing survives unchanged.",
+   "race_found_via_flake": "storeRowStamp wrote over a stale row snapshot -- invisible while the pass ran once per setup; a LOST-UPDATE resurrecting a healed takeover as dead once the pass ran live. Surfaced as one flake in another lane's new arm, treated as evidence, root-caused, fixed by re-read-under-identity, NOW PINNED (revert proven invisible to all 660 pre-existing arms).",
+   "allowlist_final_shape": "h6 TEMP class: 58 files / 79 hits enumerated individually, NO wildcards, every scanned file counted. Unlisted hit -> red by path+line; listed-file count drift -> red; drained-but-listed -> red. Shrinks only through commits. C16 drains 52 agent rows; C17 drains boards pair + overview/AGENTS + scripts; question-notify 2 rows need an owner keep/drain ruling.",
+   "c16_c17_warning": "STALE DOCTRINE, not history: ~44 agent bodies + the boards wake-contract + overview/AGENTS still describe the RETIRED plugin as the live implementation of registration and classification. C16/C17 must RE-WORD to what the code now does; deleting names would leave prose wrong in a new direction.",
+   "open_for_owner": [
+    "G1 child-guard ruling (recommend RE-ACTIVATE: map exists, twin names cardId+setId, ~4 lines + arm; sole-committer-alone is thin for a ticket about two writers)",
+    "Barrel now 812 lines (1.85x warn) -- seams-aggregator split or a documented ceiling",
+    "N6 (recommend narrow to frontmatter)",
+    "M9 (Form vs comment; recommend Form + reword at C17)",
+    "PUSH: compaction note-writing is ARM-PROVEN BUT NEVER LIVE-OBSERVED post-swap",
+    "question-notify 2 comment rows: keep or drain at C17"
+   ]
   },
   "C16": {
    "title": "Re-pin sweep I: 25 subagent Compaction paragraphs + permission rows + mirrors",
