@@ -29,6 +29,11 @@
 #    stay silent; the script never warns on any channel (the step owns
 #    the law, OQ12) — the two empties are correct semantics, not script
 #    exemptions]
+# l8[C07 select grammar: per-item trim, empty-item drop, case-strict
+#    all-token, the retired bare-space form drops WITH the announce]
+# l9[C07 all arm: full gated set on dispatch and on a marker-range call
+#    with the DIFF bypassed (base=all-input); blank stays byte-for-
+#    behavior on the marker chain (D28 — detection bypass, not safety)]
 # d17[MARKER_SHA == SHA: the marker arm wins, answers [] with exit 0 and
 #     stdout exactly one JSON line — the quiet re-run semantics, no
 #     warning on any channel; the echo names base=marker]
@@ -84,7 +89,7 @@
 # C02-carried).
 #
 # Run from the repo root:
-#   bash tests/coder/coder-template-detect.sh          # l1..l7 + d17..d22
+#   bash tests/coder/coder-template-detect.sh          # l1..l9 + d17..d22
 #   bash tests/coder/coder-template-detect.sh d17     # subset
 # Env: CODER_DETECT_ROOT (point at a pre-built synthetic tree with the
 # standard layout above — the fanout-runbook FANOUT_ROOT green-shape
@@ -108,12 +113,12 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 7); do WANT["l$i"]=1; done
+  for i in $(seq 1 9); do WANT["l$i"]=1; done
   for d in 17 18 19 20 21 22; do WANT["d$d"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^l[1-7]$|^d(1[7-9]|2[0-2])$ ]] ||
-      fail "unknown leg id '$a' (expected l1..l7 or d17..d22)"
+    [[ "$a" =~ ^l[1-9]$|^d(1[7-9]|2[0-2])$ ]] ||
+      fail "unknown leg id '$a' (expected l1..l9 or d17..d22)"
     WANT["$a"]=1
   done
 fi
@@ -272,7 +277,7 @@ fi
 
 # --- l5: a dispatch list names exactly the listed gated dirs (AC2) ---------
 if want l5; then
-  run_detect EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES='kubernetes, kubernetes-hardened'
+  run_detect EVENT_NAME=workflow_dispatch SELECT='kubernetes, kubernetes-hardened'
   [ "$RC" -eq 0 ] || fail "l5: the detector exited $RC on a named dispatch list"
   [ "$OUT" = '["kubernetes","kubernetes-hardened"]' ] ||
     fail "l5: the dispatch list printed '$OUT', expected the sorted array of exactly the two named gated dirs"
@@ -281,11 +286,11 @@ fi
 
 # --- l6: ungated + non-DNS-safe names are excluded (AC2) -------------------
 if want l6; then
-  run_detect EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES='kubernetes,ungated'
+  run_detect EVENT_NAME=workflow_dispatch SELECT='kubernetes,ungated'
   [ "$RC" -eq 0 ] || fail "l6: the detector exited $RC on a dispatch list with an ungated name"
   [ "$OUT" = '["kubernetes"]' ] ||
     fail "l6: a named dir without a main.tf printed '$OUT', expected [\"kubernetes\"] — a name in a free-text input is not a promise that a pushable template exists"
-  run_detect EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES='kubernetes,Bad_Name'
+  run_detect EVENT_NAME=workflow_dispatch SELECT='kubernetes,Bad_Name'
   [ "$RC" -eq 0 ] || fail "l6: the detector exited $RC on a dispatch list with a non-DNS-safe name"
   [ "$OUT" = '["kubernetes"]' ] ||
     fail "l6: a non-DNS-safe name printed '$OUT', expected [\"kubernetes\"] — the DNS-safe gate applies to dispatch lists too (a bad name would be a bad --directory target)"
@@ -306,13 +311,66 @@ if want l7; then
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then
     fail "l7: a no-op ref update (before == sha) warned — its empty range is correct semantics and stays silent (the step owns the law, OQ12: the script never warns)"
   fi
-  run_detect EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES=''
+  run_detect EVENT_NAME=workflow_dispatch SELECT=''
   [ "$RC" -eq 0 ] || fail "l7: the detector exited $RC on an empty dispatch list"
   [ "$OUT" = '[]' ] || fail "l7: an empty dispatch list printed '$OUT', expected []"
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then
     fail "l7: an empty dispatch list warned — it is its own no-op intent (an empty list pushes nothing) and stays silent (the step owns the law, OQ12: the script never warns)"
   fi
   ok "l7: the no-op ref update (before == sha) and the empty dispatch list stay silent — the script never warns on any channel (the step owns the law, OQ12); the empties are correct semantics, not script exemptions"
+fi
+
+# --- l8: the C07 select grammar — trim, case-strict all, retired space form ------
+# D21: comma-split + per-item [[:space:]] trim; empty items dropped; the
+# all-token is exact lowercase (ALL is an ITEM and drops); the historical
+# bare-space-separated dispatch form RETIRES — its items arrive as single
+# invalid names and drop LOUD, never silent.
+if want l8; then
+  run_detect EVENT_NAME=workflow_dispatch SELECT=' kubernetes , kubernetes-hardened '
+  [ "$RC" -eq 0 ] || fail "l8: the padded comma list exited $RC — trim must not break the list arm"
+  [ "$OUT" = '["kubernetes","kubernetes-hardened"]' ] \
+    || fail "l8: the padded list printed '$OUT', expected both items — per-item [[:space:]] trim is the owner sentence (D18 part 3 / D21)"
+  run_detect EVENT_NAME=workflow_dispatch SELECT='kubernetes,'
+  [ "$OUT" = '["kubernetes"]' ] \
+    || fail "l8: the trailing-comma list printed '$OUT', expected [\"kubernetes\"] — empty items drop, they are not names"
+  run_detect EVENT_NAME=workflow_dispatch SELECT=ALL
+  [ "$OUT" = '[]' ] \
+    || fail "l8: ALL printed '$OUT' — the all-token is CASE-STRICT (one normalization rule, hand-typed once); ALL reads as an invalid item"
+  printf '%s\n' "$ERR" | grep -q 'ALL' \
+    || fail "l8: ALL dropped silently — drops announce by name (D21)"
+  run_detect EVENT_NAME=workflow_dispatch SELECT='kubernetes kubernetes-hardened'
+  [ "$OUT" = '[]' ] \
+    || fail "l8: the bare-space form printed '$OUT' — the space-separated dispatch form RETIRES with the comma-split (its single item is an invalid name)"
+  printf '%s\n' "$ERR" | grep -q 'kubernetes' \
+    || fail "l8: the retired space-form item was dropped silently — D21: the retirement is announced, never silent"
+  ok "l8: executed trim, empty-item drop, case-strict all-token (ALL announces), and the retired bare-space form drops WITH the announce (C07 AC5, D21 on this carrier)"
+fi
+
+# --- l9: all = the full gated set, marker DIFF bypassed (D21/D28) -----------------
+if want l9; then
+  # dispatch all: the full template set, independent of any range.
+  run_detect EVENT_NAME=workflow_dispatch SELECT=all
+  [ "$RC" -eq 0 ] && [ "$OUT" = '["kubernetes","kubernetes-hardened"]' ] \
+    || fail "l9: SELECT=all on dispatch exited $RC printing '$OUT', expected the full gated set (ungated has no main.tf — the gate still applies to all)"
+  printf '%s\n' "$ERR" | grep -qF 'base=all-input' \
+    || fail "l9: the all arm carries no base=all-input announce (D21: the winning arm names itself)"
+  # call + marker over a chart-only range (c1..c2): blank answers [] via
+  # base=marker; all answers the FULL set — the DIFF is bypassed (D28: the
+  # input is a detection bypass, never a safety bypass — marker WRITE law
+  # untouched, that is main-sync's advance-marker).
+  b="$(sha_of HEAD~1)"
+  c="$(sha_of HEAD)"
+  run_detect EVENT_NAME=workflow_call MARKER_SHA="$b" SHA="$c" SELECT=
+  [ "$RC" -eq 0 ] && [ "$OUT" = '[]' ] \
+    || fail "l9: blank SELECT on the chart-only marker range exited $RC printing '$OUT' — blank must be byte-for-behavior the marker..sha chain ([] here)"
+  printf '%s\n' "$ERR" | grep -qF 'base=marker' \
+    || fail "l9: the blank run lost the base=marker token — the marker arm moved, not just the answer"
+  run_detect EVENT_NAME=workflow_call MARKER_SHA="$b" SHA="$c" SELECT=all
+  [ "$RC" -eq 0 ] && [ "$OUT" = '["kubernetes","kubernetes-hardened"]' ] \
+    || fail "l9: SELECT=all on the same endpoints exited $RC printing '$OUT', expected the full set with the marker DIFF bypassed"
+  printf '%s\n' "$ERR" | grep -qF 'base=all-input' \
+    || fail "l9: the call all-arm carries no base=all-input token — it must read distinctly from the marker arm (base-token law)"
+  ok "l9: all = the full gated set on both lanes (dispatch + marker-range call with the DIFF bypassed, base=all-input named), blank stays byte-for-behavior on the marker chain (C07 AC5, D28 obeyed)"
 fi
 
 # --- d17: MARKER_SHA == SHA — the quiet re-run, the marker arm wins (C04)
@@ -392,7 +450,7 @@ if want d18; then
 
   # (e1) the named dispatch channel — byte-identical to C02 (a non-empty
   # result never warned in C02 either; the dispatch arm echoes nothing)
-  run_detect EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES='kubernetes, kubernetes-hardened' MARKER_SHA=
+  run_detect EVENT_NAME=workflow_dispatch SELECT='kubernetes, kubernetes-hardened' MARKER_SHA=
   [ "$RC" -eq 0 ] || fail "d18e: the named dispatch list (marker empty) exited $RC"
   [ "$OUT" = '["kubernetes","kubernetes-hardened"]' ] || fail "d18e: the named dispatch list printed '$OUT', expected the C02 byte-frozen array"
   [ -z "$ERR" ] || fail "d18e: the named dispatch channel printed stderr '$(printf '%s' "$ERR" | tr '\n' '|')' — the dispatch arm echoes nothing on either side (a non-empty result never warned in C02 either)"
@@ -401,7 +459,7 @@ if want d18; then
   # C02 warned, C04 stays silent (OQ12: the step owns the law; the
   # dispatch no-op is exempt wholesale). Not byte-identical to C02 — the
   # recorded deviation; the silence is the pin.
-  run_detect EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES='ungated' MARKER_SHA=
+  run_detect EVENT_NAME=workflow_dispatch SELECT='ungated' MARKER_SHA=
   [ "$RC" -eq 0 ] || fail "d18e2: the all-ungated dispatch list (marker empty) exited $RC"
   [ "$OUT" = '[]' ] || fail "d18e2: the all-ungated dispatch list printed '$OUT', expected [] (the named dir has no main.tf)"
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then

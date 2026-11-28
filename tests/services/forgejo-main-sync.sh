@@ -6,25 +6,19 @@
 # plain non-force pushes, destinations and credentials drawn from instance
 # vars/secrets rather than file literals, fail-fast run semantics, lab runner
 # labels, push-dev being a bare main push with no merge — and from cf-139
-# reopen2 (C06, rulings R5/R6) the `sync-fanout` job: the mirror workflow IS
-# the webhook and now speaks to the clusters DIRECTLY. t9..t13 pin its shape:
-# needs carrying the mirror plus the two builders it gates on (build-
-# containers + build-charts — round-5 D59 re-aim: the fan-out fires only
-# after GitHub advanced AND both are green; the cf-56 OQ10 fan member,
-# push-coder-templates, is NOT in its needs: the fleet release does not
-# hold over the external-service publish — the cf-139 race resolution rides
-# first position, subsumed unchanged), a
-# bare actions/checkout@v7 step (the
-# fan-out logic home is scripts/argocd-fanout.py riding the checkout, no
-# history needed), one ORG-level Actions secret `secrets.ARGOCD_SYNC_TOKENS`
-# referenced exactly once through scope inheritance (the file cannot prove
-# scope — the header sentence carries the org placement, the no-var-twin leg
-# keeps the repo free of its own key), the unset-skip warn-and-exit-0
-# posture, and the RULED exit refinement: config/setup errors go RED through
-# the unguarded python call (no `|| true` swallow), runtime failures stay
-# soft in the script's own contract. The reopen1 transport dies here: HMAC
-# signing, the header family, curl, the payload builder — t10 bans them
-# file-wide.
+# reopen2 (C06, rulings R5/R6) the ArgoCD fan-out. C07 (cf-159 D18/D25/D31)
+# re-aims the model: the inline sync-fanout job and the two C06 per-destination
+# push jobs became CALL jobs — push-argocd onto .forgejo/workflows/
+# push-argocd.yaml and push-mirrors onto .forgejo/workflows/push-mirrors.yaml.
+# The D59 gate, the if/needs bytes and the five uniform no-with/
+# no-runs-on call shapes are pinned HERE (t3/t9/t14/t17/t20); the moved
+# steps/vault/invocation/posture/cross-artifact pins (old t9 steps, t11, t12,
+# the t13 fanout legs) live in forgejo-push-argocd.sh, the mirror push law in
+# forgejo-push-mirrors.sh. The runs-on ban on uses: jobs (D31, workflow
+# EXPANSION — server >=15.0.0 renders callee jobs as real rows only when the
+# wrapper omits the label; a wrapper WITH runs-on stays in the legacy inline
+# 2-synthetic-step shape) is RED now by design on the three existing call
+# jobs and greens when C07 dev flips them.
 #
 # Purely static — no network, no runner: bash reads the file, python3 parses
 # it per leg. Convention of tests/services/infra-forgejo.sh.
@@ -36,15 +30,14 @@
 # Run from anywhere in the worktree:
 #   bash tests/services/forgejo-main-sync.sh
 # Env: MAIN_SYNC_WF=<path> points the suite at a workflow copy (mutation
-#      tests, or reviewing the file before it lands at its tracked path);
-#      FANOUT_SCRIPT / FANOUT_ROSTER retarget t13's cross-artifact legs.
+#      tests, or reviewing the file before it lands at its tracked path).
+#      The fan-out cross-artifact retargets (FANOUT_SCRIPT/FANOUT_ROSTER)
+#      moved home with the legs — see forgejo-push-argocd.sh.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
 WF="${MAIN_SYNC_WF:-.forgejo/workflows/main-sync.yaml}"
-FANOUT="${FANOUT_SCRIPT:-scripts/argocd-fanout.py}"
-ROSTER="${FANOUT_ROSTER:-scripts/argocd-fanout.json}"
 
 checks=0
 
@@ -85,23 +78,34 @@ push = trig['push']
 need(isinstance(push, dict), 'push: is not a mapping')
 need(push.get('branches') == ['main'],
      f'push.branches is {push.get("branches")!r}, expected exactly [main]')
+# D30 (OQ-C07-b NARROW, closing the D26-vs-D27 tension): the fan entry stays
+# INPUT-FREE. The dispatch lane already runs the whole fan; each workflow's
+# own dispatch is the build-time accept D26 enumerated. A select input here
+# (or any input) is the VOID D22 forwarding design re-entering.
+wd = trig.get('workflow_dispatch')
+need(wd in (None, {}) or not (wd or {}).get('inputs'),
+     f'workflow_dispatch declares inputs ({wd!r}) — main-sync takes no select input (D27 verbatim: its on: gains none; D30 ratified NARROW)')
+need('select' not in yaml.dump(trig),
+     'a select token entered the on: block — the D27 ban is absolute in this chunk (the t14 no-with pin is the forwarding-side half)')
 PY
 then
   fail "t2: see the t2 detail above"
 fi
-ok "t2: on: carries exactly push.branches == [main] plus workflow_dispatch"
+ok "t2: on: carries exactly push.branches == [main] plus an input-free workflow_dispatch — no select, no forwarding surface (D27/D30: main-sync is the input-free fan entry)"
 
-# --- t3: jobs + the two guard classes (D13/D14 re-aim) -----------------------
-# The guard model splits into two classes (D13 ruling, D15 house shape):
-# the fan's work jobs (build-containers, build-charts, push-coder-templates,
-# advance-marker, sync-fanout) run when the executing instance carries the
-# prod OR dev role — one consistent contains() shape, unset ROLE still fires
-# nothing (the polarity law) — while the three push jobs (push-gh + the two
-# backup mirrors, D14) stay prod-only, so only prod pushes out and the
-# pushes cannot ping-pong. push-dev is replaced by push-dev-upstream +
-# push-proxy-backup (one job per push destination, D15). The byte-exact
-# class shapes are pinned so a work job regaining the prod-only form, a push
-# job gaining the dev term, or any other idiom form reddens this leg.
+# --- t3: jobs + the two guard classes (C07 re-aim: seven jobs, two new call jobs)
+# The guard model keeps the two classes (D13/D14, unchanged by D18): the
+# fan's WORK jobs — the three called builders, advance-marker, and the
+# called push-argocd (the name's push- prefix changes NO class, D25's
+# byte-equal-if law) — fire when the instance carries prod OR dev; the PUSH
+# jobs — push-gh direct, push-mirrors the call job onto the mirror fan-out —
+# stay prod-only (D14: only prod pushes out). C06's push-dev-upstream +
+# push-proxy-backup inline jobs are GONE (replaced by the single
+# push-mirrors fan-out, D18/D20) and the inline sync-fanout job became the
+# push-argocd call job (D25); sync-fanout survives only as the INNER job
+# name inside push-argocd.yaml and as a header pointer. The byte-exact
+# class shapes are pinned so a work job regaining prod-only, a push job
+# gaining the dev term, or any other idiom form reddens this leg.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -116,19 +120,22 @@ def need(cond, msg):
 
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
-JOBS_WORK = {'build-containers', 'build-charts', 'push-coder-templates', 'advance-marker', 'sync-fanout'}
-JOBS_PUSH = {'push-gh', 'push-dev-upstream', 'push-proxy-backup'}
+JOBS_WORK = {'build-containers', 'build-charts', 'push-coder-templates', 'advance-marker', 'push-argocd'}
+JOBS_PUSH = {'push-gh', 'push-mirrors'}
 JOBS = JOBS_WORK | JOBS_PUSH
 need(set(jobs) == JOBS,
-     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(JOBS)} (D13/D14: push-dev is replaced by push-dev-upstream + the new push-proxy-backup, one job per push destination, D15; an eighth job or a missing one means an unpinned orchestration surface)')
+     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(JOBS)} (C07 AC1: the seven-job shape — push-argocd replaces the inline sync-fanout (D25) and push-mirrors replaces the two C06 backup jobs (D18/D20); an eighth job or a missing one means an unpinned orchestration surface)')
+for gone in ('sync-fanout', 'push-dev-upstream', 'push-proxy-backup'):
+    need(gone not in jobs,
+         f'the inline {gone} job survives — C07 deletes/moves it (the fan-out steps live in push-argocd.yaml / the mirror push in push-mirrors.yaml + scripts/mirror-push.sh)')
 need('hook-relay' not in raw,
-     'the retired hook-relay name survives in the file — the job is renamed to sync-fanout, no relay-era identifier may linger')
+     'the retired hook-relay name survives in the file — no relay-era identifier may linger')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
 GUARD_PUSH = "contains(vars.ROLE, 'prod')"
 for name in sorted(JOBS):
     want = GUARD_WORK if name in JOBS_WORK else GUARD_PUSH
     need((jobs[name] or {}).get('if') == want,
-         f"{name}.if is {(jobs[name] or {}).get('if')!r}, expected {want!r} (byte-exact class shape — a work job regaining the prod-only form, a push job gaining the dev term, or a ${{ }}-wrapped / equality form reddens this leg; D59: sync-fanout carries NO result-function decoration)")
+         f"{name}.if is {(jobs[name] or {}).get('if')!r}, expected {want!r} (byte-exact class shape — a work job regaining the prod-only form, a push job gaining the dev term, or a ${{ }}-wrapped / equality form reddens this leg; D59: push-argocd carries NO result-function decoration)")
 # The dev-stage breaker: the equality form must not re-enter — contains() is
 # the only guard idiom in the file (list values like dev,prod work through
 # it; the exact bytes are pinned).
@@ -142,7 +149,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: exactly eight jobs — the five work jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev') (D13 flip) and the three push jobs byte-guarded contains(vars.ROLE, 'prod') (D14: only prod pushes out), push-dev replaced by push-dev-upstream + push-proxy-backup; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
+ok "t3: exactly seven jobs — the five WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev') (push-argocd included: D25's byte-equal-if law, the push- prefix changes nothing) and the two PUSH jobs byte-guarded contains(vars.ROLE, 'prod') (D14); the inline sync-fanout/push-dev-upstream/push-proxy-backup jobs are GONE; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
 
 # --- t4: no force --------------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -160,19 +167,18 @@ then
 fi
 ok "t4: no force-push spelling (--force, +refs, push -f) anywhere in $WF"
 
-# --- t5: destinations + credentials -------------------------------------------
-# (cf-55 C06) re-pin: the vault-key matrix flips from the relay pair to the
-# single tokens secret. Org-scope ruling (2026-11-23): the key is an ORG
-# Actions secret inherited by the repo; ${{ secrets.* }} cannot tell the
-# scopes apart, so the file-level pins are: exactly-once wiring under
-# sync-fanout, NO repo-level twin (vars.ARGOCD_SYNC_TOKENS must stay at
-# zero occurrences — the owner's org hygiene keeps the single instance and a
-# repo key would silently shadow it), the retired ARGOCD_HOOK_* pair gone
-# entirely, and a header sentence that declares the org placement while
-# never claiming the repo carries the key. C06 (this ticket) re-aim: the
-# PUSH_* matrix follows the D14 push-model — the dev placement REUSED under
-# push-dev-upstream, the proxy-backup pair NEW under push-proxy-backup, and
-# the header names the proxy-backup placement (owner-mint runbook pattern).
+# --- t5: destinations + credentials (C07 re-aim: placements moved out) --------
+# The credential matrix shrinks to the GitHub pair. C07 moved the four
+# DEV/PROXY_BACKUP placements into .forgejo/workflows/push-mirrors.yaml (the
+# called mirror fan-out wires them, D20/D23) and the ARGOCD_SYNC_TOKENS wiring
+# into .forgejo/workflows/push-argocd.yaml (whose a5 leg carries the
+# exactly-once/env-map/org-scope pins that used to live here). What stays
+# pinned here is the ABSENCE (zero qualified occurrences of the five moved
+# keys) plus the header pointer sentences the re-truth owes the runbook
+# reader, and the file-wide hygiene sweeps that never belonged to any one
+# job. The org-level placement stays the ruled shape (2026-11-23): a secrets
+# reference cannot prove scope, so the doc-pin is the surface — it moved home
+# with a pointer surviving here.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -192,43 +198,27 @@ def count(key):
     return len(re.findall(re.escape(key) + r'(?![0-9A-Za-z_])', raw))
 
 
-def expr_count(key):
-    return sum(ln.count(key) for ln in raw.splitlines() if '${{' in ln)
-
-
-for key, job in (('vars.PUSH_URL_GH', 'push-gh'), ('secrets.PUSH_TOKEN_GH', 'push-gh'),
-                 # D14: the dev-repo upstream mirror REUSES the old push-dev
-                 # placement (same repo — only the refspec changed, main to
-                 # upstream; moved, not duplicated).
-                 ('vars.PUSH_URL_DEV', 'push-dev-upstream'), ('secrets.PUSH_TOKEN_DEV', 'push-dev-upstream'),
-                 # D15: the distinct Proxy-Backup repo gets its own
-                 # owner-minted write-PAT placement pair (minted on the prod
-                 # instance, the only writer; the runbook creates it, the
-                 # file carries no URL and no token — the law).
-                 ('vars.PUSH_URL_PROXY_BACKUP', 'push-proxy-backup'), ('secrets.PUSH_TOKEN_PROXY_BACKUP', 'push-proxy-backup')):
+# The GitHub pair stays exactly-once, under push-gh only (direct push, the
+# one credential the fan still wires itself).
+for key in ('vars.PUSH_URL_GH', 'secrets.PUSH_TOKEN_GH'):
     n = count(key)
     need(n == 1, f'{key} occurs {n} times file-wide, expected exactly once')
-    need(key in yaml.dump(jobs.get(job) or {}), f'{key} is not referenced under {job}')
+    need(key in yaml.dump(jobs.get('push-gh') or {}), f'{key} is not referenced under push-gh')
     for other, ojob in jobs.items():
-        if other != job:
+        if other != 'push-gh':
             need(key not in yaml.dump(ojob or {}), f'{key} is referenced under {other}')
 
-# C06's single vault reference: exactly one ${{ }} wiring, under sync-fanout
-# only. The exactly-once count is of WIRING occurrences (lines carrying
-# ${{ }}) — the pinned skip-warning TEXT also names the key per the chunk,
-# and a second wiring anywhere is still caught.
-n = expr_count('secrets.ARGOCD_SYNC_TOKENS')
-need(n == 1, f'secrets.ARGOCD_SYNC_TOKENS is wired (${{{{ ... }}}} line) {n} times, expected exactly once — a second wiring means a duplicated or moved env reference')
-need('secrets.ARGOCD_SYNC_TOKENS' in yaml.dump(jobs.get('sync-fanout') or {}), 'the tokens secret is not referenced under sync-fanout')
-for other, ojob in jobs.items():
-    if other != 'sync-fanout':
-        need('secrets.ARGOCD_SYNC_TOKENS' not in yaml.dump(ojob or {}), f'the tokens secret is referenced under {other}')
+# C07 moved five keys OUT: their qualified (wired) forms must be zero here.
+# A re-appearing wiring would re-inline what the extraction deleted.
+for key in ('vars.PUSH_URL_DEV', 'secrets.PUSH_TOKEN_DEV',
+            'vars.PUSH_URL_PROXY_BACKUP', 'secrets.PUSH_TOKEN_PROXY_BACKUP',
+            'secrets.ARGOCD_SYNC_TOKENS'):
+    n = count(key)
+    need(n == 0, f'{key} occurs {n} time(s) — the placement moved to its consuming workflow (push-mirrors.yaml / push-argocd.yaml, D18/D25); main-sync wires only the GitHub pair now')
 
-# No var twin, no repo-scope shadow (ORG ruling: the repo must NOT define a
-# key of this name; a vars row would also fake the secret's presence).
-need(count('vars.ARGOCD_SYNC_TOKENS') == 0, 'vars.ARGOCD_SYNC_TOKENS appears — the tokens are a SECRET only, and the repo must carry no twin of the org-level key (single-instance discipline)')
+need(count('vars.ARGOCD_SYNC_TOKENS') == 0, 'vars.ARGOCD_SYNC_TOKENS appears — the tokens are a SECRET only and a vars twin would fake presence / shadow the org key (single-instance discipline)')
 for key in ('vars.ARGOCD_HOOK_URL', 'secrets.ARGOCD_HOOK_SECRET'):
-    need(count(key) == 0, f'{key} still appears — the relay-era vault pair is disposed (C07 removes the keys instance-side; the file may not even mention them)')
+    need(count(key) == 0, f'{key} still appears — the relay-era vault pair stays disposed (C07 removes the keys instance-side; the file may not even mention them)')
 
 # No repo destination URL literal; the bare https:// scheme is the only
 # allowed fragment of a URL in the file. (The roster JSON deliberately lives
@@ -245,9 +235,6 @@ need(not reserved, f'reserved-prefix key reference(s): {", ".join(reserved)}')
 for tok in ('FORGEJO_TOKEN', 'GITHUB_TOKEN'):
     need(tok not in raw, f'the automatic token {tok} is referenced in the file')
 
-# Header-comment scope sentence: the tokens secret is declared ORG-level
-# (inherited), and no sentence may claim the repo carries it. The reference
-# form is scope-blind, so this leg pins the DOC truth, not the resolution.
 header = []
 for ln in raw.splitlines():
     if ln.strip().startswith('on:'):
@@ -255,22 +242,21 @@ for ln in raw.splitlines():
     if ln.lstrip().startswith('#'):
         header.append(ln)
 hb = "\n".join(header)
-need('ARGOCD_SYNC_TOKENS' in hb, 'the header comment never names ARGOCD_SYNC_TOKENS — the instance-keys sentence must describe the single vault secret (C06 header task)')
-need(re.search(r"(?i)\borg[- /]?(level|scoped)\b", hb) or re.search(r"(?i)\borg\b[^.\n]{0,60}secret", hb),
-     'the header comment carries no org-scope wording for the tokens secret (owner ruling 2026-11-23: ORG-level Actions secret on the prod instance, inherited by the repo — the sentence is the only place the scope can live)')
+# The re-truthed pointers (C07 header task): the credentials paragraph points
+# the PUSH_* placements AND the single vault input at their consuming
+# workflows; the ping-pong sentence names push-gh + the called push-mirrors
+# fan-out; the fan-out paragraph names the push-argocd call job.
+need('ARGOCD_SYNC_TOKENS' in hb, 'the header lost the vault-key pointer — the instance-keys paragraph must still name the single vault input and where it is now wired (the doc-pin moved home, the pointer survives)')
+need('push-mirrors' in hb, 'the header never names push-mirrors — the credentials paragraph must point the PUSH_* placements at their consuming workflow (Task 1 re-truth)')
+need('push-argocd' in hb, 'the header never names push-argocd — the sync-fanout paragraph re-truths to the call job + the called workflow (Task 2; the D59 ruling text survives the move)')
 for claim in (r'(?i)repo[- /]?(level|scoped)[^\n]{0,40}(actions )?secret',
               r'(?i)this repo[^.\n]{0,60}(defines|carries|holds)[^.\n]{0,30}ARGOCD_SYNC_TOKENS'):
     need(not re.search(claim, hb), f'the header comment makes a repo-scope claim about the tokens secret ({claim!r}) — the key lives at org scope; a repo key would shadow it')
-# C06 header task: the credentials paragraph names the proxy-backup
-# placement pair (owner-mint write PAT on the prod instance — the
-# runbook-comment pattern; the file carries no URL and no token, the law).
-need('PUSH_URL_PROXY_BACKUP' in hb and 'PUSH_TOKEN_PROXY_BACKUP' in hb,
-     'the header comment never names the PUSH_URL_PROXY_BACKUP / PUSH_TOKEN_PROXY_BACKUP placement pair — the credentials paragraph must document the placement the runbook creates on the prod instance (D15: a distinct repo gets its own owner-minted write PAT)')
 PY
 then
   fail "t5: see the t5 detail above"
 fi
-ok "t5: each PUSH_URL_*/PUSH_TOKEN_* key exactly once under its own job (GH under push-gh; DEV REUSED under push-dev-upstream; the PROXY_BACKUP pair under push-proxy-backup); secrets.ARGOCD_SYNC_TOKENS wired exactly once under sync-fanout only with no vars twin and no ARGOCD_HOOK_* residue; header declares the ORG-level scope without a repo claim and names the proxy-backup placement; no URL literal, no reserved-prefix key, no automatic-token push"
+ok "t5: the GH pair exactly once under push-gh only; ZERO qualified occurrences of the five moved keys (PUSH_URL_DEV/PUSH_TOKEN_DEV/PUSH_URL_PROXY_BACKUP/PUSH_TOKEN_PROXY_BACKUP wired in push-mirrors.yaml, ARGOCD_SYNC_TOKENS wired in push-argocd.yaml); no vars twin, no ARGOCD_HOOK_* residue; header re-truthed with the push-mirrors/push-argocd/vault pointers and the no-repo-claim bans; no URL literal, no reserved-prefix key, no automatic-token push"
 
 # --- t6: failure semantics (every run block in both jobs) -----------------------
 if ! python3 - "$WF" <<'PY'
@@ -294,7 +280,7 @@ then
 fi
 ok "t6: every run block in every job begins with set -euo pipefail"
 
-# --- t7: runner labels ------------------------------------------------------------
+# --- t7: runner labels (D31 re-aim: inline jobs only) ----------------------------
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -302,7 +288,12 @@ LABELS = {'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'docker', 'node22'}
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 
 for name, job in jobs.items():
-    label = (job or {}).get('runs-on')
+    job = job or {}
+    if 'uses' in job:
+        # Called wrappers carry NO runs-on under D31 (t14 owns the ban) —
+        # their label law travels into the called workflow's own jobs.
+        continue
+    label = job.get('runs-on')
     if label not in LABELS:
         print(f'FAIL: t7: {name}.runs-on is {label!r}, not one of {sorted(LABELS)}', file=sys.stderr)
         sys.exit(1)
@@ -310,19 +301,19 @@ PY
 then
   fail "t7: see the t7 detail above"
 fi
-ok "t7: every job runs on an advertised lab runner label"
+ok "t7: every INLINE (steps-bearing) job runs on an advertised lab runner label; the called wrappers are exempt here because D31 bans their runs-on — the label law lives in the callee files (t14 cross-checks the shapes)"
 
-# --- t8: the two backup pushes' hygiene + the R1/R2 refspec ban (C06 re-aim) ---
-# D14 replaced the old push-dev main-to-main mirror with two prod-only
-# upstream-branch backup pushes (D15: one job per push destination). Per
-# backup job: a fetch-depth 0 checkout, ONE plain non-force push statement
-# with the refspec EXACTLY HEAD:refs/heads/upstream (R2), no merge /
-# branch / checkout -B logic, no force spelling. The R1/R2 ban: the
-# main:main shape D14 replaced must not survive — the refs/heads/main push
-# target is allowed under push-gh ONLY (the GitHub mirror); a mutation
-# re-planting a :main refspec in either backup job reddens. The mirrors
-# are not gates: no needs: list may reference them (D15: a red mirror push
-# stays isolated — it holds nothing).
+# --- t8: the push composition moved out + the R1/R2 refspec ban (C07 re-scope) ---
+# The per-destination backup jobs are gone (D18/D20): their checkout/push-
+# statement hygiene moved into forgejo-push-mirrors.sh (p4/p8) with the
+# composition itself (rest= strip + x-access-token + HEAD:refs/heads/<branch
+# from config>), and the sync-fanout step hygiene into forgejo-push-argocd.sh
+# (a4..a7). What stays here is main-sync's own surface: the fan must not push
+# to the upstream branch ANYWHERE (re-planting an inline mirror push would
+# re-fork the destination table away from mirror-push.sh, D20(3)); the R1/R2
+# ban (main:main shape dead, HEAD:refs/heads/main under push-gh ONLY); and
+# the not-a-gate property now naming push-mirrors (D15 survives D18: a red
+# mirror leg holds nothing).
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -335,75 +326,46 @@ if re.search(r'git\s+merge(?!-base)', raw):
     # read); merge as a WRITE verb stays banned (plain-push monotonicity).
     print('FAIL: t8: git merge (non-base) appears in the workflow (pushes must be plain)', file=sys.stderr)
     sys.exit(1)
-jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
-BACKUPS = ('push-dev-upstream', 'push-proxy-backup')
-for name in BACKUPS:
-    job = jobs.get(name)
-    if not isinstance(job, dict):
-        print(f'FAIL: t8: no {name} job (D14: the old push-dev main-to-main mirror is replaced by the two upstream-branch backup pushes, D15 one job per destination)', file=sys.stderr)
-        sys.exit(1)
-    steps = job.get('steps') or []
-    if not any(isinstance(s, dict) and str(s.get('uses', '')).startswith('actions/checkout@') for s in steps):
-        print(f'FAIL: t8: {name} has no actions/checkout step', file=sys.stderr)
-        sys.exit(1)
-    co = next(s for s in steps if isinstance(s, dict) and str(s.get('uses', '')).startswith('actions/checkout@'))
-    fd = (co.get('with') or {}).get('fetch-depth')
-    if not (type(fd) is int and fd == 0 or fd == '0'):
-        print(f'FAIL: t8: {name} checkout fetch-depth is {fd!r}, expected 0 (the law — a one-commit clone cannot negotiate a non-force push)', file=sys.stderr)
-        sys.exit(1)
-    runs = '\n'.join(str(s.get('run', '')) for s in steps if isinstance(s, dict) and 'run' in s)
-    push_stmts = [ln.split('#', 1)[0].strip() for ln in runs.splitlines()
-                  if re.search(r'git\s+push', ln) and not ln.strip().startswith('#')]
-    if len(push_stmts) != 1:
-        print(f'FAIL: t8: {name} carries {len(push_stmts)} push statements, expected exactly one plain push (D15: one push statement per backup job — a red mirror stays isolated)', file=sys.stderr)
-        sys.exit(1)
-    stmt = push_stmts[0]
-    if 'HEAD:refs/heads/upstream' not in stmt:
-        print(f'FAIL: t8: {name} does not push the HEAD:refs/heads/upstream refspec (D14: prod-main content to the upstream branch — never a :main refspec to a backup target, R1/R2)', file=sys.stderr)
-        sys.exit(1)
-    for bad in ('git merge', 'git branch', 'checkout -B'):
-        if bad in runs:
-            print(f'FAIL: t8: {name} run blocks carry branch/merge logic: {bad!r}', file=sys.stderr)
-            sys.exit(1)
-    for bad in ('--force', '+refs', 'git push -f'):
-        if bad in runs:
-            print(f'FAIL: t8: {name} carries a force spelling: {bad!r} (plain push, never force, refusal-classify)', file=sys.stderr)
-            sys.exit(1)
-# The R1/R2 ban: the main:main shape D14 replaced must not survive anywhere.
+if 'HEAD:refs/heads/upstream' in raw:
+    print('FAIL: t8: an upstream-branch push lives in main-sync — the mirror composition moved into scripts/mirror-push.sh (D20: the destination table is the script\'s; a re-inlined push splits the branch-config authority in two)', file=sys.stderr)
+    sys.exit(1)
 if 'main:main' in raw:
     print('FAIL: t8: main:main appears in the workflow — the old prod-to-dev mirror shape D14 replaced (a :main refspec to a backup target is the exact re-plant this leg fences)', file=sys.stderr)
     sys.exit(1)
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
 for name, j in jobs.items():
     if name != 'push-gh' and 'HEAD:refs/heads/main' in yaml.dump(j or {}):
         print(f'FAIL: t8: HEAD:refs/heads/main is pushed under {name} — the refs/heads/main target is allowed under push-gh ONLY (the GitHub mirror; R1/R2)', file=sys.stderr)
         sys.exit(1)
-# The backup pushes are mirrors, not gates: no needs: list may reference
-# them (D15: a red mirror stays isolated — it holds nothing).
-for name in BACKUPS:
-    for jn, j in jobs.items():
-        if name in ((j or {}).get('needs') or []):
-            print(f'FAIL: t8: {jn}.needs references {name} — the backup mirrors are not gates (D15: a red mirror push stays isolated from the gate)', file=sys.stderr)
-            sys.exit(1)
+# Not-a-gate, now naming the fan-out job: mirrors hold nothing (D15 property
+# moved with the jobs, D20(4)).
+for jn, j in jobs.items():
+    if 'push-mirrors' in ((j or {}).get('needs') or []):
+        print(f'FAIL: t8: {jn}.needs references push-mirrors — the mirror fan-out is not a gate (D15/D20: a red mirror leg stays isolated from the aggregate)', file=sys.stderr)
+        sys.exit(1)
+mir = jobs.get('push-mirrors') or {}
+if mir.get('needs'):
+    print(f'FAIL: t8: push-mirrors carries needs ({mir.get("needs")!r}) — the mirror fan-out is unconditional at prod stage (D20(4): the D15 no-needs property travels with it)', file=sys.stderr)
+    sys.exit(1)
 PY
 then
   fail "t8: see the t8 detail above"
 fi
-ok "t8: push-dev-upstream + push-proxy-backup — each a fetch-depth 0 checkout and ONE plain non-force push with refspec exactly HEAD:refs/heads/upstream (R2), no merge/branch logic, no force spelling; the R1/R2 ban (main:main gone, HEAD:refs/heads/main under push-gh ONLY); the mirrors are not gates (no needs: list references them)"
+ok "t8: zero upstream-branch pushes in main-sync (composition moved to mirror-push.sh); R1/R2 bans stand (main:main gone, HEAD:refs/heads/main under push-gh only); push-mirrors is not a gate and carries no needs; merge-as-write stays dead — the backup-job step hygiene lives in forgejo-push-mirrors.sh, the fan-out step hygiene in forgejo-push-argocd.sh"
 
-# --- t9: sync-fanout job shape ------------------------------------------------------
-# (cf-55 C06) checkout-leg flip: the relay job had zero uses: steps; the
-# fan-out runs repo-side scripts, so the job carries EXACTLY one bare
-# actions/checkout@v7 — bare because the fan-out needs no history (the push
-# jobs' fetch-depth: 0 exists for push negotiation only). The needs list
-# keeps the race resolution byte-true (cf-139 R1 option (c), the D59 hard
-# gate). C06 (this ticket) re-aim: the if pin moves to the D13 work-class
-# guard; the needs pin stays byte-identical (the backup mirrors are not
-# gates — they are not in it).
+# --- t9: the push-argocd CALLER job, byte-pinned (C07 retarget) -------------------
+# The steps this leg used to pin moved whole into push-argocd.yaml (the
+# a4..a7 legs there are their new home). What lives here is the CALLER
+# contract — and its load-bearing pair: needs BYTE-EQUAL the D59 gate list
+# and if BYTE-EQUAL the D13 work-class guard. The gate stays on the caller
+# (D25) because a failed call reddens the wrapper: the aggregate semantics
+# the t17 truth table executes are unchanged by the extraction. push-gh
+# stays first (the cf-139 race gate subsumed); the mirror fan-out is not in
+# the list (not a gate, D15/D20).
 if ! python3 - "$WF" <<'PY'
-import sys, yaml
+import re, sys, yaml
 
 GUARD = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-LABELS = {'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'docker', 'node22'}
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 
 
@@ -413,41 +375,27 @@ def need(cond, msg):
         sys.exit(1)
 
 
-job = jobs.get('sync-fanout')
-need(isinstance(job, dict), 'no sync-fanout job (C06: the fan-out job replaces the relay trigger)')
-# D59 owner ruling (supersedes the D54 tolerance recommendation): the
-# fan-out HARD-GATES on the two called builders — plain needs, the D13
-# work-class guard if. push-gh stays in the list (the cf-139 race gate SUBSUMED,
-# unchanged in effect).
+job = jobs.get('push-argocd')
+need(isinstance(job, dict), 'no push-argocd job (D25: the owner named the extraction; the inline sync-fanout became this call job)')
+uses = str(job.get('uses') or '')
+need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/push-argocd\.yaml', uses),
+     f'uses is {uses!r}, expected the same-repo path onto .forgejo/workflows/push-argocd.yaml (the class is pinned strictly, the ./-spelling is dev\'s — t14 discipline)')
+need(job.get('secrets') == 'inherit', f'secrets is {job.get("secrets")!r}, expected inherit (the org-level ARGOCD_SYNC_TOKENS resolves through the call hop — repo→org→user, the same documented order; the first-fan watch is on the unset-skip warn, never silent)')
 need(job.get('needs') == ['push-gh', 'build-containers', 'build-charts'],
-     f'needs is {job.get("needs")!r}, expected exactly ["push-gh", "build-containers", "build-charts"] — the owner verbatim: sync-fanout waits until it BUILDS successfully (D59); the ordering leg of R1 option (c) rides first position; byte-identical through the C06 flip (the backup mirrors are not gates — they are not in it)')
+     f'needs is {job.get("needs")!r}, expected exactly ["push-gh", "build-containers", "build-charts"] — BYTE-EQUAL the D59 gate, now ON THE CALLER (owner verbatim: sync waits until it BUILDS successfully; the cf-139 ordering leg rides first position; push-mirrors stays out — mirrors are not gates; push-coder-templates stays out — the fleet does not hold over an external-service publish)')
 ifv = str(job.get('if') or '')
-need(ifv == GUARD, f'if is {job.get("if")!r}, expected {GUARD!r} exact bytes — the D13 work-class guard (the fan-out runs on the prod AND dev stages; D59: the always()-era exemption is VOID — the hard gate is the needs list alone)')
+need(ifv == GUARD, f'if is {job.get("if")!r}, expected {GUARD!r} exact bytes — the D13 work-class guard travels (D25: the push- prefix does NOT move the caller to prod-only; the dev-stage fan-out is D13 design intent)')
 for badtok in ('always(', 'failure(', 'cancelled(', 'success('):
     need(badtok not in ifv,
-         f'the fanout if carries the result-function token {badtok!r} — a reintroduced tolerance shape makes builder-red sync anyway, exactly what the D59 hard gate forbids (the needs-graph alone is the gate; t17 executes the truth table)')
-need(job.get('runs-on') in LABELS, f'runs-on is {job.get("runs-on")!r}, not a lab label')
-steps = job.get('steps') or []
-need(steps, 'sync-fanout has no steps')
-uses = [s for s in steps if isinstance(s, dict) and 'uses' in s]
-need(len(uses) == 1, f'{len(uses)} uses: steps — the job carries EXACTLY one checkout (any second action, or none, deviates from the C06 job task)')
-step = uses[0]
-need(str(step.get('uses')) == 'actions/checkout@v7', f'the checkout is {step.get("uses")!r}, expected exactly actions/checkout@v7 (the file pins action majors like its neighbors)')
-need(not step.get('with'), 'the checkout step carries a with: block — the fan-out needs no fetch-depth: 0 history; a shallow default clone is the pinned shape (push jobs need history, this one does not)')
-need(any(isinstance(s, dict) and s.get('name') == 'diag' for s in steps),
-     'no diag step (neighbors carry one; it echoes ROLE for instance-side debugging)')
-diag = next(s for s in steps if isinstance(s, dict) and s.get('name') == 'diag')
-need('vars.ROLE' in str(diag.get('run', '')) and 'ROLE=' in str(diag.get('run', '')),
-     f'diag step does not echo ROLE like its neighbors: {diag.get("run")!r:.120}')
-runs = [s.get('run') for s in steps if isinstance(s, dict) and s.get('run')]
-need(runs, 'sync-fanout has no run block')
-need(all(str(r).lstrip().startswith('set -euo pipefail') for r in runs),
-     'a sync-fanout run block does not start with set -euo pipefail (t6 shape, job-local)')
+         f'the caller if carries the result-function token {badtok!r} — a tolerance shape makes builder-red sync anyway; the needs-graph alone is the gate (t17 executes the truth table)')
+need(not job.get('with'), 'the caller passes with: inputs — D27 (ratified): no forwarding; the wrapper select reaches nothing, a fan fire is today\'s behavior')
+need('runs-on' not in job,
+     'the wrapper carries runs-on — the LEGACY-INLINE TRAP (RESEARCH: the server declines expansion while the caller names a label, rendering the called jobs as the two synthetic steps again; D31 adopted expansion, so callee rows need the wrapper bare)')
 PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: sync-fanout needs == [push-gh, build-containers, build-charts] (D59 hard gate, cf-139 ordering subsumed — byte-identical, the mirrors are not gates), its if byte-equals the D13 work-class guard with NO result-function token, lab label, exactly one bare actions/checkout@v7 as its sole uses: step, a ROLE-echoing diag step and set -euo pipefail run heads (C06 re-aim; cf-55 C06 checkout flip)"
+ok "t9: push-argocd is a call job — exact same-repo uses onto push-argocd.yaml, secrets: inherit, needs BYTE-EQUAL [push-gh, build-containers, build-charts] (the D59 gate on the CALLER, cf-139 ordering subsumed, mirrors and coder out — not gates), if BYTE-EQUAL the work-class guard with no result functions, no with:, no runs-on (D31); the step pins live in forgejo-push-argocd.sh"
 
 # --- t10: forbidden patterns, file-wide (C06 AC2) ---------------------------------
 # The reopen1 transport is dead weight in the reopen2 shape: with no inbound
@@ -488,18 +436,18 @@ then
 fi
 ok "t10: zero HMAC/header/crypto/payload/curl/relay-key/hook-relay literals anywhere — the transport layer is fully gone from the file (C06 AC2)"
 
-# --- t11: contract tokens in the job (C06 AC4/AC5) --------------------------------
-# The pinned invocation IS the offline contract between C06 and C05's script
-# (path, flags, env names). Tokens travel env-only: a --token flag or an
-# interpolation of the secret into a run body would land the value in the
-# step script file the runner writes ([27][29] doctrine) — t5 counts the one
-# ${{ }} wiring; this leg bars the secret from the bodies and argv entirely.
+# --- t11: the moved invocation surface, swept (C07: home is push-argocd) ----
+# The pinned invocation, the EVT_REF/GH_REF chain and the env-mapping contract
+# moved with the steps into push-argocd.yaml — forgejo-push-argocd.sh a6 is
+# their byte-home now. This leg keeps main-sync's side of the contract: the
+# fan-out machinery must NOT linger in the fan file (a re-appearing
+# invocation or EVT_REF wiring would run the sync twice or fork the ref
+# chain), and the secret stays out of every run body here.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 raw = open(sys.argv[1]).read()
-jobs = (yaml.safe_load(raw)).get('jobs') or {}
-job = jobs.get('sync-fanout') or {}
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
 
 
 def need(cond, msg):
@@ -508,68 +456,36 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(isinstance(job, dict) and job, 'no sync-fanout job (t9 already reddened if C06 is missing; t11 needs it too)')
-runs = [str(s.get('run')) for s in (job.get('steps') or []) if isinstance(s, dict) and s.get('run')]
-blob = "\n".join(runs)
-
-env_kv = {}
-for src in [job.get('env') or {}] + [s.get('env') or {} for s in (job.get('steps') or []) if isinstance(s, dict)]:
-    for k, v in src.items():
-        env_kv[k] = str(v)
-# env map: the secret reaches the job ONLY as an env mapping (never a run
-# interpolation), and the context refs are the pinned pair.
-need('ARGOCD_SYNC_TOKENS' in env_kv, 'env key ARGOCD_SYNC_TOKENS is not set — the vault secret must arrive via an env: mapping (secrets interpolated into run bodies land in the step script file, [27][29])')
-need('secrets.ARGOCD_SYNC_TOKENS' in env_kv.get('ARGOCD_SYNC_TOKENS', ''), f'env ARGOCD_SYNC_TOKENS is {env_kv.get("ARGOCD_SYNC_TOKENS")!r}, expected to reference secrets.ARGOCD_SYNC_TOKENS')
-# C04 re-aim: EVT_REF moved to the forgejo.event.ref sub-context (fleet-proven);
-# GH_REF stays the documented github.ref compat fallback (no proven forgejo.ref
-# sibling — DECISIONS D4) with the REF chain byte-unchanged.
-need('forgejo.event.ref' in env_kv.get('EVT_REF', ''), 'EVT_REF is not wired to forgejo.event.ref (C04 task 2: the event.* sub-context family is fleet-proven)')
-n = len(re.findall(r'github\.event\.ref(?![0-9A-Za-z_])', raw))
-need(n == 0, f'github.event.ref occurs {n} time(s) file-wide, expected zero (C04: the event.* sub-context moved to forgejo.*)')
 n = len(re.findall(r'forgejo\.event\.ref(?![0-9A-Za-z_])', raw))
-need(n == 1, f'forgejo.event.ref occurs {n} time(s) file-wide, expected exactly once (the single EVT_REF binding site)')
-need('github.ref' in env_kv.get('GH_REF', ''), 'GH_REF is not wired to github.ref (the documented compat fallback — no proven forgejo.ref sibling, DECISIONS D4; C04 keeps it)')
-# Secrets are env-only: an interpolated ${{ secrets.* }} inside a run body
-# lands the literal value in the step script file the runner writes
-# ([27][29] doctrine). vars.* interpolation stays legal (the diag neighbors
-# echo ROLE that way).
-for ln in blob.splitlines():
-    if ln.lstrip().startswith('#'):
-        continue
-    need('${{ secrets' not in ln and 'secrets.' not in ln,
-         f'run body line interpolates a secret expression: {ln.strip()[:100]!r} — the vault value comes in through env maps only')
-
-# the invocation: script path + roster + ref flag, byte-pattern per the plan.
-m = re.search(r'python3 scripts/argocd-fanout\.py --config scripts/argocd-fanout\.json --ref "\$REF"', blob)
-need(bool(m), 'no invocation line matching the pinned contract: python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" (the flags/path ARE the C05↔C06 interface)')
-invocation_lines = [ln for ln in blob.splitlines() if 'argocd-fanout.py' in ln and not ln.strip().startswith('#')]
-need(invocation_lines, 'no argocd-fanout.py invocation line found')
-for ln in invocation_lines:
-    need('ARGOCD_SYNC_TOKENS' not in ln, f'the invocation line references the vault key ({ln.strip()[:100]!r}) — tokens are env-mapped to the STEP, never passed per-call')
-    need('--token' not in ln, f'the invocation passes a --token flag — banned by the CLI contract (plan: tokens ONLY from the environment)')
-
-# REF fallback chain: dispatch pushes may carry no event ref (build-charts.yaml:96
-# context-quirk precedent) — the chain is pinned exactly.
-need(re.search(r'REF="\$\{EVT_REF:-\$\{GH_REF:-refs/heads/main\}\}"', blob),
-     'no REF="${EVT_REF:-${GH_REF:-refs/heads/main}}" fallback chain — dispatch/first-push runs must resolve main, not fan out on an empty ref')
+need(n == 0, f'forgejo.event.ref occurs {n} time(s) — the EVT_REF binding moved into push-argocd.yaml with the step (D25); a second read site would fork the REF chain')
+n = len(re.findall(r'\bEVT_REF\b', raw))
+need(n == 0, f'EVT_REF occurs {n} time(s) file-wide — the chain is the fan-out workflow\'s now (moved-out sweep)')
+bodies = '\n'.join(str(s.get('run', '')) for j in jobs.values() for s in ((j or {}).get('steps') or []) if isinstance(s, dict))
+need('argocd-fanout.py' not in bodies, 'a run body still invokes scripts/argocd-fanout.py — the fan-out must run in exactly one place (the called workflow); the main-sync header may name the mechanism, its bodies may not')
+for jn, job in jobs.items():
+    for s in (job or {}).get('steps') or []:
+        if not isinstance(s, dict) or 'run' not in s:
+            continue
+        for ln in str(s['run']).splitlines():
+            if ln.lstrip().startswith('#'):
+                continue
+            need('${{ secrets' not in ln and 'secrets.' not in ln,
+                 f'{jn} run body interpolates a secret ({ln.strip()[:100]!r}) — values reach steps through env maps only ([27][29] doctrine)')
 PY
 then
   fail "t11: see the t11 detail above"
 fi
-ok 't11: env mapping of the tokens secret + EVT_REF (forgejo.event.ref) / GH_REF (github.ref compat fallback) context wiring, no action-expression interpolation inside run bodies, the byte-pinned invocation (path/config/ref, no --token, no per-call key), and the exact REF fallback chain (C06 AC4/AC5; C04 re-aim)'
+ok "t11: the fan-out invocation/EVT_REF/GH_REF machinery left main-sync's bodies (moved to forgejo-push-argocd.sh a6); zero secret interpolation in any run body here (moved-out sweep)"
 
-# --- t12: posture (C06 AC6, ruled exit refinement) ---------------------------------
-# Unset vault => warn (with the org-worded line pinned byte-true so operators
-# and the runbook grep it) and exit 0 — the not-yet-filled vault is a designed
-# state. The shipped "no exit 1 anywhere" leg DIES with the reopen1 doctrine:
-# setup errors are the ruled RED lane, so the guard must not swallow them —
-# no written exit 1, no `|| true` / `|| echo` on the python call, and the call
-# must not hide in a command substitution.
+# --- t12: the moved skip posture, swept (C07: home is push-argocd) --------------
+# The unset-vault warn-and-exit-0 block moved with the steps (a7 pins its
+# bytes there). A surviving copy here would mean the fan-out fires twice —
+# once skipped-green off main-sync, once real off push-argocd.yaml.
 if ! python3 - "$WF" <<'PY'
-import re, sys, yaml
+import sys, yaml
 
-jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-job = jobs.get('sync-fanout') or {}
+raw = open(sys.argv[1]).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
 
 
 def need(cond, msg):
@@ -578,42 +494,28 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(isinstance(job, dict) and job, 'no sync-fanout job')
-runs = [str(s.get('run')) for s in (job.get('steps') or []) if isinstance(s, dict) and s.get('run')]
-blob = "\n".join(runs)
-
-need(re.search(r'-z\s*"?\$\{?ARGOCD_SYNC_TOKENS', blob), 'no `-z $ARGOCD_SYNC_TOKENS` unset guard — an unfilled vault must warn and skip, never fail the mirror (R1 warn-not-break)')
-WARN = ('::warning::sync-fanout not configured (org-level Actions secret '
-        'ARGOCD_SYNC_TOKENS absent) — fan-out skipped, manual sync or the '
-        'next push covers it')
-need(WARN in blob, f'the unset-skip warning is not the pinned byte-true line (runbook §4/§7 and the operator grep depend on it):\nexpected: {WARN!r}')
-need(re.search(r'exit 0\b', blob), 'no exit 0 on the skip path — unset must leave the job green')
-need('exit 1' not in blob, 'a written exit 1 appears — the script owns the config-red exit code; the run body must not hand-write failures')
-need('|| true' not in blob, 'a `|| true` swallow appears — it would push the ruled config-error class back into the silent lane (DECISIONS 2026-11-23 exit-posture refinement)')
-for ln in blob.splitlines():
-    if 'argocd-fanout.py' in ln and not ln.strip().startswith('#'):
-        need('||' not in ln, f'the python call is guarded on this line ({ln.strip()[:100]!r}) — it must run UN-guarded under set -euo pipefail so config errors reach the job exit code')
-        need(not re.search(r'=\$\(.*argocd-fanout\.py', ln), f'the python call sits in a command substitution ({ln.strip()[:100]!r}) — its exit code must reach the step, not be captured and dropped')
+need('sync-fanout not configured' not in raw,
+     'the unset-vault skip warning text survives in main-sync — the block moved into push-argocd.yaml (a7 keeps it byte-true); a leftover copy would double-fire or shadow the real skip')
+need('-z "${ARGOCD_SYNC_TOKENS' not in raw and '-z "$ARGOCD_SYNC_TOKENS' not in raw,
+     'an unset-vault guard block lingered in a main-sync run body (the two-halves posture lives only in the fan-out workflow now)')
 PY
 then
   fail "t12: see the t12 detail above"
 fi
-ok "t12: unset-token guard warns with the exact org-worded line and exits 0; no exit 1, no || true, the python call is unguarded and not captured — config errors go red, unset stays green (C06 AC6, ruled posture)"
+ok "t12: zero leftover unset-skip text/guard in main-sync — the ruled two-halves posture moved whole to forgejo-push-argocd.sh a7"
 
-# --- t13: syntax + cross-artifact compile (C06 AC1) --------------------------------
-# bash -n every extracted run block (the shipped leg, kept) plus the two
-# artifacts the job calls: the fan-out script compiles and the roster parses.
-# The py_compile/json legs are GREEN from C05 onward (they are the wave gate);
-# a regression here means C06 wired a path that does not build.
-if ! python3 - "$WF" "$FANOUT" "$ROSTER" <<'PY'
-import json
+# --- t13: run-block syntax (cross-artifact legs moved to a8) ----------------------
+# bash -n every extracted run block in this file. The fan-out cross-artifact
+# legs (py_compile / roster json.load) moved home with the mechanism —
+# forgejo-push-argocd.sh a8 owns them now.
+if ! python3 - "$WF" <<'PY'
 import os
 import subprocess
 import sys
 import tempfile
 import yaml
 
-wf, fanout, roster = sys.argv[1:4]
+wf = sys.argv[1]
 
 jobs = (yaml.safe_load(open(wf)) or {}).get('jobs') or {}
 runs = [(jn, s.get('name') or i, str(s['run']))
@@ -634,33 +536,24 @@ for jn, name, r in runs:
     if rc.returncode != 0:
         print(f'FAIL: t13: bash -n rejected the {jn}/{name} run block: {rc.stderr.strip()[:200]}', file=sys.stderr)
         sys.exit(1)
-
-if not os.path.isfile(fanout):
-    print(f'FAIL: t13: {fanout} absent — the job invokes a script that does not exist (C05 must land first; this leg turns green at C05 and may not regress)', file=sys.stderr)
-    sys.exit(1)
-rc = subprocess.run([sys.executable, '-m', 'py_compile', fanout], capture_output=True, text=True)
-if rc.returncode != 0:
-    print(f'FAIL: t13: py_compile rejected {fanout}: {rc.stderr.strip()[:300]}', file=sys.stderr)
-    sys.exit(1)
-try:
-    json.load(open(roster))
-except Exception as e:
-    print(f'FAIL: t13: the roster {roster} does not parse as JSON: {e}', file=sys.stderr)
-    sys.exit(1)
-print('ok: t13 — %d run blocks pass bash -n; the fan-out script compiles; the roster parses' % len(runs))
+print('  (%d run blocks pass bash -n)' % len(runs))
 PY
 then
   fail "t13: see the t13 detail above"
 fi
-ok "t13: all run blocks are syntactically valid bash, scripts/argocd-fanout.py py_compiles, and the roster JSON parses (C06 AC1 + cross-artifact gate)"
+ok "t13: all main-sync run blocks are syntactically valid bash (the fanout/roster cross-artifact legs moved to forgejo-push-argocd.sh a8)"
 
-# --- t14: the three CALLED builder jobs, byte-pinned (C15 §B/§D + C04) -------
-# Exact same-repo uses: paths, secrets: inherit, the ROLE guard (t3 loop),
-# runs-on label, and NO with: inputs (the builders resolve everything from
-# the caller context — inputs stay the documented #56 option). The OQ10
-# ruling adds the third called builder: push-coder-templates calls
-# coder-template-push.yaml (the workflow is a fan member, not a standalone
-# push trigger — its push arm is retired, the fan is the trigger).
+# --- t14: the FIVE CALLED jobs, byte-pinned + the D31 runs-on ban -----------------
+# Exact same-repo uses: paths, secrets: inherit, NO with: — PERMANENT (D27
+# voided the D22 forwarding design; the earlier "flip t14 to with:select"
+# expectation is withdrawn, a mutation adding any with: reddens). D31 adds
+# the shape law the expansion depends on: a job that has uses: carries NO
+# runs-on key — the server declines expansion while the wrapper names a
+# label, and the fan is back to the legacy inline 2-synthetic-step display
+# (RESEARCH: `expandForJob = len(job.RunsOn()) == 0`; lab 15.0.10 on all
+# five call jobs, the three existing ones flipping in this chunk too for one
+# coherent fan shape). The callee files own their jobs' labels and names —
+# pinned in their own suites (C07.md: uses-research answer, D31).
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -675,23 +568,29 @@ def need(cond, msg):
 
 
 for jn, target in (('build-containers', 'build-containers.yaml'), ('build-charts', 'build-charts.yaml'),
-                  ('push-coder-templates', 'coder-template-push.yaml')):
+                   ('push-coder-templates', 'coder-template-push.yaml'),
+                   ('push-mirrors', 'push-mirrors.yaml'), ('push-argocd', 'push-argocd.yaml')):
     job = jobs.get(jn)
-    need(isinstance(job, dict), f'no {jn} job — main-sync does not yet call the builder (C15 §B / C04 OQ10; authored-red until the orchestration lands)')
+    need(isinstance(job, dict), f'no {jn} job — main-sync does not yet call it (C07: the fan is five called workflows; authored-red until the orchestration lands)')
     uses = str(job.get('uses') or '')
-    # The docs same-repo form is ./.forgejo/workflows/x.yaml; the chunk
-    # prose spells ././.forgejo/... — both are the identical relative path,
-    # so the CLASS is pinned strictly and the spelling is dev's.
     need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/' + re.escape(target), uses),
          f'{jn}.uses is {uses!r}, expected the same-repo relative path onto .forgejo/workflows/{target} (exact, no owner/repo@ref form, no URL)')
-    need(job.get('secrets') == 'inherit', f'{jn}.secrets is {job.get("secrets")!r}, expected inherit (the builders read their own vault keys through the caller)')
-    need(not job.get('with'), f'{jn} carries with: inputs — C15/C04 declare no inputs; everything resolves from the caller context (the called workflow needs none — its detection reads the event payload + the shared marker)')
-    need(job.get('runs-on') in LABELS, f'{jn}.runs-on is {job.get("runs-on")!r}, not a lab label')
+    need(job.get('secrets') == 'inherit', f'{jn}.secrets is {job.get("secrets")!r}, expected inherit (the called workflows read their own vault keys through the caller)')
+    need(not job.get('with'), f'{jn} carries with: inputs — D27/D29(d): the no-with call shape is PERMANENT and uniform over all five; a called workflow\'s select reaches it ONLY via its own dispatch; every fan fire runs today\'s behavior')
+    need('runs-on' not in job,
+         f'{jn} carries runs-on ({job.get("runs-on")!r}) on a uses: job — the LEGACY-INLINE TRAP: server expansion (Forgejo >=15.0.0) gives the callee jobs real rows with their own steps/logs ONLY when the wrapper omits the label; keeping it reproduces the [Set up job, Complete job] 2-step display D31 was adopted to end')
+# File-wide shape law (the ban as a sweep, not just per known job): no job
+# may combine uses: with a runs-on key.
+for name, job in jobs.items():
+    job = job or {}
+    if 'uses' in job and 'runs-on' in job:
+        print(f'FAIL: t14: {name} combines uses: with runs-on — the ban is absolute for wrapper jobs (D31)', file=sys.stderr)
+        sys.exit(1)
 PY
 then
   fail "t14: see the t14 detail above"
 fi
-ok "t14: build-containers/build-charts/push-coder-templates are called jobs with exact same-repo uses: paths onto the three .forgejo/workflows files, secrets: inherit, no with: inputs, lab labels (C15 §B + C04 OQ10 fan member, AC4)"
+ok "t14: five uniform called jobs (build-containers, build-charts, push-coder-templates, push-mirrors, push-argocd) — exact same-repo uses: paths, secrets: inherit, NO with: (D27 permanent), and NO runs-on on any uses: job (D31 expansion; the three existing wrappers flip in this chunk; RED now on those three by design — the legacy-inline trap)"
 
 # --- t15: the AGGREGATE advance-marker job, byte-pinned (C15 §B/§D + C04) -----
 # Single writer gated on the THREE builders (needs = implicit success gate =
@@ -862,20 +761,21 @@ leg_t16() {
 # its sequential inline style; the call is the leg.
 leg_t16 || fail "t16: see the t16 detail above"
 
-# --- t17: the D59 fan-out truth table, executed over the parsed graph -----------
+# --- t17: the D59 fan-out truth table over the SEVEN-job graph (C07 re-aim) ------
 # Structural simulation of the Actions needs semantics (no live Actions):
 # every listed need must SUCCEED for the dependent job to run, UNLESS the
-# job's own if: carries a result function (the banned shape). Per-row
-# expectations are EXPLICIT (the C04 re-pin — the asymmetries are the point):
-# all-green RUNS both; containers-red / charts-red / both-red skip BOTH;
-# coder-red skips the aggregate but NOT sync-fanout (our job is NOT in its
-# needs — the fleet release does not hold over the external-service
-# publish); pushgh-failed skips sync-fanout (the cf-139 gate subsumed) but
-# NOT the aggregate (push-gh is not a builder — the marker advance does not
-# hold over a GitHub push failure). The three push jobs (push-gh + the two
-# backup mirrors, D14) carry NO needs: unconditional siblings in every row
-# — the gate is ONLY the fan-out step (D14: prod pushes out; the mirrors
-# are not gates).
+# job's own if: carries a result function (the banned shape). The sync-fanout
+# column is RENAMED push-argocd — rows stay byte-stable because the moved
+# gate carries the same needs/if bytes (the aggregate semantics are unchanged
+# by the extraction: a failed call reddens the wrapper, C07 goal 2). Per-row
+# expectations stay EXPLICIT: all-green RUNS both; containers-red/charts-red/
+# both-red skip BOTH; coder-red skips the aggregate but NOT the fan-out (the
+# fleet release does not hold over an external-service publish); pushgh-
+# failed skips the fan-out (cf-139 gate) but NOT the aggregate (push-gh is
+# not a builder). NEW: argocd-call-red — a red push-argocd leaves the
+# aggregate UNTOUCHED (advance-marker's needs never named it); mirrors-red —
+# nothing skips (push-mirrors gates nothing, D15/D20). The unconditional
+# siblings are now {push-gh, push-mirrors}.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -889,8 +789,8 @@ def need(cond, msg):
         sys.exit(1)
 
 
-for name in ('sync-fanout', 'advance-marker', 'push-gh', 'push-dev-upstream', 'push-proxy-backup', 'push-coder-templates'):
-    need(name in jobs, f't17 needs the {name} job parsed (t3/t15 own their shapes; the simulation needs them present)')
+for name in ('push-argocd', 'advance-marker', 'push-gh', 'push-mirrors', 'push-coder-templates'):
+    need(name in jobs, f't17 needs the {name} job parsed (t3/t9/t15 own their shapes; the simulation needs them present)')
 
 FUNCS = ('always(', 'failure(', 'cancelled(', 'success(')
 
@@ -911,10 +811,8 @@ def simulates(job_name, states, role='prod'):
 
 
 ALL = {'push-gh': 'success', 'build-containers': 'success', 'build-charts': 'success', 'push-coder-templates': 'success'}
-# (label, states, sync-fanout expect, aggregate expect) — the explicit
-# per-row table (C04 re-pin): the coder row and the pushgh row carry
-# DIFFERENT fan/aggregate expectations, which is the whole point of the
-# OQ10 gate split.
+# (label, states, push-argocd expect, aggregate expect) — rows whose "red"
+# is the job ITSELF failing carry None where the row asserts nothing.
 CASES = [
     ('all-green', ALL, 'runs', 'runs'),
     ('containers-red', dict(ALL, **{'build-containers': 'failure'}), 'skipped', 'skipped'),
@@ -922,41 +820,50 @@ CASES = [
     ('coder-red', dict(ALL, **{'push-coder-templates': 'failure'}), 'runs', 'skipped'),
     ('both-red', dict(ALL, **{'build-containers': 'failure', 'build-charts': 'failure'}), 'skipped', 'skipped'),
     ('pushgh-failed', dict(ALL, **{'push-gh': 'failure'}), 'skipped', 'runs'),
+    ('argocd-call-red', dict(ALL, **{'push-argocd': 'failure'}), None, 'runs'),
+    ('mirrors-red', dict(ALL, **{'push-mirrors': 'failure'}), 'runs', 'runs'),
 ]
 for label, states, fan_expect, adv_expect in CASES:
-    fan_got = simulates('sync-fanout', states)
-    need(fan_got == fan_expect,
-         f'the truth table says sync-fanout {fan_got} for {label}, expected {fan_expect} (D59: builder-red BLOCKS the fan-out; C04: coder-red does NOT — the fleet release does not hold over the external-service publish; an if: that re-grew a result function or a needs entry flips these rows red)')
+    if fan_expect is not None:
+        fan_got = simulates('push-argocd', states)
+        need(fan_got == fan_expect,
+             f'the truth table says push-argocd {fan_got} for {label}, expected {fan_expect} (D59: builder-red BLOCKS the fan-out; C04: coder-red does NOT — the fleet release does not hold over an external-service publish; the call extraction kept the needs/if bytes, so this row is the old sync-fanout column renamed)')
     adv_got = simulates('advance-marker', states)
     need(adv_got == adv_expect,
-         f'the aggregate advance reads {adv_got} for {label}, expected {adv_expect} (needs the three builders green; a red coder leg holds the shared marker, the next fan re-covers; pushgh-failed does NOT hold the marker — the GitHub push is not a builder; marker-red-unmoved is the re-cover law)')
+         f'the aggregate advance reads {adv_got} for {label}, expected {adv_expect} (needs the three builders green; a red coder leg holds the shared marker, the next fan re-covers; pushgh-failed does NOT hold the marker; argocd-call-red does NOT hold it either — advance-marker never needs push-argocd, the aggregate is UNCHANGED by the extraction)')
     # Unconditional siblings run through every builder outcome.
-    for mirror in ('push-gh', 'push-dev-upstream', 'push-proxy-backup'):
-        need(simulates(mirror, states) == 'runs',
-             f'{mirror} is not an unconditional sibling under {label} — the gate is ONLY the fan-out step (owner ruling D59)')
+    for sibling in ('push-gh', 'push-mirrors'):
+        need(simulates(sibling, states) == 'runs',
+             f'{sibling} is not an unconditional sibling under {label} — the gate is ONLY the fan-out step (owner ruling D59; mirrors are not gates, D15/D20)')
 PY
 then
   fail "t17: see the t17 detail above"
 fi
-ok "t17: executed needs-graph truth table over the parsed file — all-green RUNS both, containers-red/charts-red/both-red skip both, coder-red skips the aggregate but NOT sync-fanout (our job is not in its needs), pushgh-failed skips sync-fanout but NOT the aggregate, the three push jobs unconditional siblings in every row (D59 hard gate + C04 OQ10 gate split + D14 backup replacement, structural simulation)"
+ok "t17: executed needs-graph truth table over the parsed seven-job file — all-green RUNS both, containers/charts/both-red skip both, coder-red skips the aggregate but NOT push-argocd, pushgh-failed skips push-argocd but NOT the aggregate, NEW argocd-call-red (wrapper red leaves the aggregate runs) and mirrors-red (skips nothing), the two push jobs unconditional in every row (D59 + OQ10 + C07 extraction, structural simulation)"
 
 # --- t18: comment line-anchor liveness (scout §C anti-pattern killer) ------------
 # Stale build-charts.yaml:NN cites in comments go silently red-free — the
 # pre-rename :54→:57 anchor shift is the cautionary tale; C14 inserts a step
-# the anchor and C15 moves lines again. This leg PARSES every NN cite in the
-# workflow comment AND in this suite's own messages, then reads the live
-# build-charts.yaml line: it must carry the EVENT_SHA env pair the cite
+# the anchor and C15 moves lines again. C07 moves the cite scope: the
+# sync-fanout comment (the build-charts.yaml:96 dispatch-ref precedent)
+# travels INTO push-argocd.yaml, and Task 3 inserts lines into
+# build-charts.yaml — cites shift, re-cite in the same commit (the designed
+# duty). This leg PARSES every NN cite in the workflow comment, in THIS
+# suite, and in the two C07 workflow files once they exist, then reads the
+# live build-charts.yaml line: it must carry the EVENT_SHA env pair the cite
 # names. Red-free staleness becomes red here.
 if ! python3 - "$WF" "$0" <<'PY'
-import re, sys
+import os
+import re
+import sys
 
 wf, suite = sys.argv[1:3]
 targets = []
-for src in (wf, suite):
+for src in (wf, suite, '.forgejo/workflows/push-argocd.yaml', '.forgejo/workflows/push-mirrors.yaml'):
     try:
         text = open(src).read()
     except OSError:
-        continue
+        continue  # the C07 files are authored by dev — their cites join the sweep as they land
     targets += [(src, int(n)) for n in re.findall(r'build-charts\.yaml:(\d+)', text)]
 if not targets:
     print('FAIL: t18: no build-charts.yaml:<line> cite found anywhere — the anchor this leg fences has vanished, which is itself a re-pin event (the cite was the pairing token of the fallback law)', file=sys.stderr)
@@ -968,14 +875,14 @@ for src, n in targets:
         sys.exit(1)
     line = bc[n - 1]
     if 'EVENT_SHA' not in line or 'forgejo.sha' not in line:
-        print(f'FAIL: t18: {src} cites build-charts.yaml:{n} but that line is {line.strip()[:80]!r} — after the marker-step insertions the EVENT_SHA pair moved; RE-CITE in the same commit (scout §C: stale anchors go silently red-free without this leg)', file=sys.stderr)
+        print(f'FAIL: t18: {src} cites build-charts.yaml:{n} but that line is {line.strip()[:80]!r} — the C07 select-arm insertion moved the EVENT_SHA pair; RE-CITE in the same commit (scout §C: stale anchors go silently red-free without this leg)', file=sys.stderr)
         sys.exit(1)
 print(f'  ({len(targets)} anchor cite(s) verified live)')
 PY
 then
   fail "t18: see the t18 detail above"
 fi
-ok "t18: every build-charts.yaml:<line> cite (workflow comment + this suite's messages) resolves to the live EVENT_SHA env pair — stale line anchors can no longer land red-free (scout §C; C14/C15 anchor re-derivation enforced)"
+ok "t18: every build-charts.yaml:<line> cite (workflow comment + this suite + the two C07 files as they land) resolves to the live EVENT_SHA env pair — stale line anchors can no longer land red-free (scout §C; C07 moved-cite duty enforced: re-verify :96 after the select-arm insertions)"
 
 # --- t19: the F3 sanitizer contract — the leaked-literal belt (C05 AC4, D9) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): act 13.2.0 hands an
@@ -1106,7 +1013,8 @@ ok "t19: the F3 sanitizer contract — single-quoted RAW= capture, case dispatch
 # --- t20: the guard-class partition — the D13 flip's teeth (C06 AC1) ---------
 # Structural teeth for the flip: read the if: of EVERY job and assert the
 # two-class partition EXACTLY — the five work jobs on the prod-or-dev
-# contains() shape, the three push jobs on the prod-only shape, one
+# contains() shape (push-argocd among them, D25), the two push jobs on the
+# prod-only shape (push-gh + the push-mirrors fan-out, D18/D20), one
 # consistent idiom (a third form — equality, a dev-only contains(), a
 # comma-list, a wrapped form — reddens), no dev-only job, and the polarity
 # law: unset ROLE renders empty and fires nothing, so no vars.ROLE == null
@@ -1125,8 +1033,8 @@ def need(cond, msg):
         sys.exit(1)
 
 
-WORK = ('build-containers', 'build-charts', 'push-coder-templates', 'advance-marker', 'sync-fanout')
-PUSH = ('push-gh', 'push-dev-upstream', 'push-proxy-backup')
+WORK = ('build-containers', 'build-charts', 'push-coder-templates', 'advance-marker', 'push-argocd')
+PUSH = ('push-gh', 'push-mirrors')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
 GUARD_PUSH = "contains(vars.ROLE, 'prod')"
 need(set(jobs) == set(WORK) | set(PUSH),
@@ -1156,6 +1064,6 @@ PY
 then
   fail "t20: see the t20 detail above"
 fi
-ok "t20: the guard-class partition exact over all eight jobs — the five work jobs on the prod-or-dev contains() shape, the three push jobs on the prod-only shape, one consistent idiom, no dev-only job, no ROLE == null widening (D13/D14/D15: the unset fail-safe is the contains shape)"
+ok "t20: the guard-class partition exact over all seven jobs — the five work jobs (push-argocd included: the push- prefix changes no class, D25's byte-equal law) on the prod-or-dev contains() shape, the two push jobs (push-gh + the push-mirrors fan-out) on the prod-only shape, one consistent idiom, no dev-only job, no ROLE == null widening (D13/D14/D15: the unset fail-safe is the contains shape)"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"

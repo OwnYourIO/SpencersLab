@@ -237,7 +237,7 @@ if want d6; then
     c2=$(git rev-parse HEAD)
     out=$(EVENT_NAME=push EVENT_BEFORE="$c1" SHA="$c2" bash scripts/forgejo-container-detect.sh detect 2>/dev/null)
     [ "$out" = "[]" ] || { echo "d6-func: push-range detect returned $out, expected [] (a deleted dir must never enter the build set)"; exit 1; }
-    out=$(EVENT_NAME=workflow_dispatch MANUAL_CONTAINERS=deadimg bash scripts/forgejo-container-detect.sh detect 2>/dev/null)
+    out=$(EVENT_NAME=workflow_dispatch SELECT=deadimg bash scripts/forgejo-container-detect.sh detect 2>/dev/null)
     [ "$out" = "[]" ] || { echo "d6-func: dispatch of a deleted name returned $out, expected [] (the HEAD guard covers dispatch inputs too)"; exit 1; }
   ) || fail "d6: the detect no-op proof failed (detail above)"
   ok "d6: detect-guard present AND proven by a synthetic add-then-delete range + a dispatch naming the dead dir — both yield [] (AC5, RESEARCH §5.7)"

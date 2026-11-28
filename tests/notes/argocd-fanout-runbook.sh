@@ -29,14 +29,18 @@
 #   bash tests/notes/argocd-fanout-runbook.sh            # r1..r6
 #   bash tests/notes/argocd-fanout-runbook.sh r2 r4      # subset
 # Env: FANOUT_ROOT (default repo root), FANOUT_RUNBOOK (doc path override),
-#      MAIN_SYNC_WF / FANOUT_SCRIPT / FANOUT_ROSTER (parity sources),
+#      PUSH_ARGOCD_WF / FANOUT_SCRIPT / FANOUT_ROSTER (parity sources),
 #      CHUNK_BASE for the r6 scope diff.
 set -euo pipefail
 
 cd "${FANOUT_ROOT:-$(git rev-parse --show-toplevel)}"
 
 RUNBOOK="${FANOUT_RUNBOOK:-.agents/notes/2026-11-17-argocd-sync-fanout.md}"
-WF="${MAIN_SYNC_WF:-.forgejo/workflows/main-sync.yaml}"
+# C07 (D25): the workflow parity source is push-argocd.yaml — the sync-fanout
+# job moved whole into it, so every quoted token (script/roster paths, vault
+# key, inner job name, skip warning) lives there now; the main-sync side of
+# the fan contract is pinned by forgejo-main-sync.sh t9.
+WF="${PUSH_ARGOCD_WF:-.forgejo/workflows/push-argocd.yaml}"
 FANOUT="${FANOUT_SCRIPT:-scripts/argocd-fanout.py}"
 ROSTER="${FANOUT_ROSTER:-scripts/argocd-fanout.json}"
 BASE="${CHUNK_BASE:-HEAD}"
@@ -121,7 +125,7 @@ PAIRS = [
     ("scripts/argocd-fanout.json", wf_src, "the roster path the job invokes"),
     ("ARGOCD_SYNC_TOKENS", wf_src, "the vault key the job wires"),
     ("sync-fanout", wf_src, "the job name"),
-    ("sync-fanout not configured", wf_src, "the unset-skip warning the runbook quotes (the exact guard line is t12's pin; this is the doc-side agreement)"),
+    ("sync-fanout not configured", wf_src, "the unset-skip warning the runbook quotes (the exact guard line is forgejo-push-argocd.sh a7's pin; this is the doc-side agreement)"),
     ("ARGOCD_SYNC_TOKENS", script_src, "the env var the script reads"),
     ("--check", script_src, "the offline validate mode"),
     ("--dry-run", script_src, "the GET-only smoke mode"),
@@ -435,8 +439,12 @@ PY
     fail "r6: CHUNK_BASE '$BASE' does not resolve (review passes the pre-chunk commit; default HEAD)"
   { git diff --name-only "$BASE" 2>/dev/null || true; git ls-files --others --exclude-standard; } |
     sort -u > "$WORK/changed.txt"
-  if grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/notes/|\.pipeline/)' "$WORK/changed.txt" | grep -q .; then
-    offenders=$(grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/notes/|\.pipeline/)' "$WORK/changed.txt" | head -20)
+  # The fence is against CODE edits (the wave table's pure-docs promise);
+  # test-surface edits are legitimate in EVERY later pipeline wave (cf-159
+  # re-aim: the old tests/notes/-only allowance reddened this leg on any
+  # suite re-aim, which is not a C08 violation).
+  if grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/|\.pipeline/)' "$WORK/changed.txt" | grep -q .; then
+    offenders=$(grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/|\.pipeline/)' "$WORK/changed.txt" | head -20)
     fail "r6: C08 changed files beyond notes + plans + the runbook test surface (pure-docs chunk by the wave table — code edits route back through coord): $(printf '%s\n' "$offenders" | head -5)"
   fi
   ok "r6: sections 1..8 in order, appendix present, preflight covers all 11 categories, and the change set stays docs+tests (AC1)"

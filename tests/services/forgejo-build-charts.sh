@@ -112,6 +112,14 @@
 # per file; the plan text's 43 rides the scout inventory's off-by-one on
 # build-charts — plus the three script lines) with a flip-to-set -u probe.
 # All new legs are red-first against the pre-change tree by design.
+# cf-159 C07 (this fold): t48/t49 — the select family on this carrier
+# (workflow_call-only declaration + dual-read guard statics, then the
+# executed grammar on the staged changes-job block); t45 recount over the
+# EIGHT-file set (main-sync 9→3, push-mirrors +2, push-argocd +2, total 42
+# — re-derived by measurement per D29h) plus the mirror-push.sh script pin;
+# t2 and t34 were VERIFIED to survive the inputs: insertion (the on-key set
+# and the outputs sibling are untouched by an inputs: block landing under
+# workflow_call).
 #
 # Carried by C09's flip commit, NOT by this wave (chunk Files-in-scope):
 # t19's test-build cmds list swaps 'helm dependency build' -> 'helm
@@ -2173,6 +2181,10 @@ dtext = re.sub(r'\$\{\{[^}]*event_name[^}]*\}\}', '"$R5_EVENT"', dtext)
 dtext = re.sub(r'\$\{\{[^}]*event\.before[^}]*\}\}', '"$R5_BEFORE"', dtext)
 dtext = re.sub(r'\$\{\{[^}]*(?:forgejo|github)\.sha[^}]*\}\}', '"$R5_SHA"', dtext)
 dtext = re.sub(r'\$\{\{[^}]*outputs\.sha[^}]*\}\}', '"$R5_MARKER"', dtext)
+# C07: the select arm lands in this same block — these legs run the BLANK
+# arms, where the dual read resolves empty and the chain is byte-for-
+# behavior today; neutralize the two input accessors to empty for staging.
+dtext = re.sub(r'\$\{\{[^}]*inputs\.select[^}]*\}\}', '', dtext)
 if '${{' in dtext:
     print(f'FAIL: t31: the staged detect body still carries an unnormalized interpolation: {[l.strip()[:90] for l in dtext.splitlines() if "${{" in l]}', file=sys.stderr)
     sys.exit(1)
@@ -3355,12 +3367,15 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 44 workflow run blocks + 3 script lines (C02 AC6) ---
+# --- t45: the set -euo pipefail invariant — 42 workflow run blocks + 4 script lines (C07 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count: 44 workflow run blocks (14/11/9/5/3/2
-# per file — the plan text's 43 rides the scout inventory's off-by-one on
-# build-charts) plus forgejo-container-detect.sh set -eu,
-# coder-template-detect.sh set -eu, coder-template-push.sh set -euo pipefail.
+# occurrence count (C07 re-derive, D29h — measured against the tree, the
+# note verified): 42 workflow run blocks across EIGHT files
+# (14/11/3/5/3/2 + the two new fan-outs at 2/2 — main-sync drops 9→3 when
+# the push jobs and the sync-fanout block leave; push-mirrors and
+# push-argocd add 2 each) plus forgejo-container-detect.sh set -eu,
+# coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
+# NOT pipefail — D20's header law), coder-template-push.sh set -euo pipefail.
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3371,8 +3386,10 @@ def need(cond, msg):
         sys.exit(1)
 
 
-FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate']
-EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 9, 'coder-template-push': 5, 'builder-bootstrap': 3, 'renovate': 2}
+FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
+         'push-mirrors', 'push-argocd']
+EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 3, 'coder-template-push': 5,
+            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 2, 'push-argocd': 2}
 
 
 def count_blocks(path):
@@ -3413,12 +3430,13 @@ def flipped_count(path, old, new):
 tot = 0
 for f in FILES:
     p = '.forgejo/workflows/' + f + '.yaml'
+    need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (t1 of forgejo-ci-surface fences the same set; authored-red until the files land)')
     c = count_blocks(p)
     need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6)')
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 44, f'total workflow run blocks is {tot}, expected 44 (C02 AC6 — the plan text\'s 43 rides the scout inventory\'s off-by-one)')
+need(tot == 42, f'total workflow run blocks is {tot}, expected 42 (C07 recount: main-sync 9→3, the two fan-outs add 2+2; the earlier 44 = the six-file era with main-sync inline)')
 
 
 def script_line_count(path, pat):
@@ -3426,7 +3444,9 @@ def script_line_count(path, pat):
 
 
 for f, pat in (('scripts/forgejo-container-detect.sh', 'set -eu'),
-               ('scripts/coder-template-detect.sh', 'set -eu')):
+               ('scripts/coder-template-detect.sh', 'set -eu'),
+               ('scripts/mirror-push.sh', 'set -eu')):
+    need(os.path.isfile(f), f'{f} absent (the C07 fan-out script is a t45-set member)')
     c = script_line_count(f, pat)
     need(c == 1, f'{f}: {c} `set -eu` line(s), expected exactly 1 (C02 AC6)')
     need(script_line_count(f, 'set -euo pipefail') == 0, f'{f}: a `set -euo pipefail` line crept in (C02 AC6)')
@@ -3450,7 +3470,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 44 workflow run blocks (14/11/9/5/3/2) + the three script set lines, with the set -u flip mutation proven on every file (C02 AC6, D2)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 42 workflow run blocks across the eight workflow files (14/11/3/5/3/2 + 2/2 for the C07 fan-outs) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C07 recount per D29h)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
@@ -3574,5 +3594,167 @@ then
   fail "t47: see the t47 detail above"
 fi
 ok "t47: the needs-shape ruling pin — bump [test-build, changes], release + forgejo-publish [bump, changes]: the KEPT skip chain (D9: the F2 always-run re-aim is rejected — a red-smoke fire would let the version walk land before the blocked publish; the no-op fan's needs-skip is the designed path the F3 belt protects)"
+
+# --- t48: the select static contract (C07 Task 3, D21/D27/D28) -------------------
+# build-charts gains inputs.select under workflow_call ONLY (the
+# no-standalone-bump law keeps the dispatch ban), the detect site reads it
+# with the dual-read + leaked-literal guard, the all-arm announces
+# base=all-input, and NOTHING of the select wiring touches the marker
+# region (D28: detection bypass, not safety bypass). t2's {workflow_call}
+# key-set pin SURVIVES the inputs: insertion (inputs live UNDER the arm
+# key); t34's outputs declaration survives the sibling insertion too.
+if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+raw = open(sys.argv[1]).read()
+doc = yaml.safe_load(raw)
+trig = doc.get(True) or doc.get('on')
+jobs = (doc or {}).get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t48: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+wc = trig.get('workflow_call')
+need(isinstance(wc, dict), 'workflow_call is not a mapping')
+sel = (wc.get('inputs') or {}).get('select')
+need(isinstance(sel, dict) and sel.get('type') == 'string' and sel.get('default') == '',
+     f'workflow_call.inputs.select is {sel!r}, expected the string/empty-default family shape (D21; D27: default-empty means every fan fire is today)')
+desc = str((sel or {}).get('description') or '').lower()
+need('chart' in desc and 'all' in desc and 'comma' in desc,
+     f'select description {desc!r} must name the charts domain + the blank/all/comma grammar (D21/D29f: the domain supplies the meaning)')
+need(set(trig) == {'workflow_call'},
+     f'on: keys are {sorted(map(str, trig))} — the dispatch ban is the no-standalone-bump law; inputs landing under workflow_call must not tempt a lane (D53/D21)')
+changes = jobs.get('changes') or {}
+steps = changes.get('steps') or []
+det = next((s for s in steps if isinstance(s, dict) and (s.get('id') == 'detect' or 'changed charts' in str(s.get('name', '')).lower())), None)
+need(isinstance(det, dict), 'no detect step (id: detect / "Detect changed charts") to re-walk (harness fault — t1 owns the job set)')
+blob = '\n'.join([str(v) for v in (det.get('env') or {}).values()] + [str(det.get('run', ''))])
+need('inputs.select' in blob, 'the detect site never reads inputs.select (the called-workflow form — half of the dual read)')
+need('forgejo.event.inputs.select' in blob, 'the detect site never reads forgejo.event.inputs.select (the dispatch accessor half; D4)')
+need("'{{'" in blob,
+     "no '{{' leaked-literal guard at the detect site — unresolved input expressions reach bash as literal text (the C05 F3 class generalized to inputs, D22); a quirk must degrade to today, never to a wrong set")
+need(re.search(r'(?i)echo.*(unresolved|literal|leak|guard)', blob), 'the leaked-literal resolution is silent — D22: the leak is announced')
+need('base=all-input' in blob, 'the all-arm carries no base=all-input announce (D21: the winning arm names itself)')
+need(re.search(r'\ball\b', blob), 'the detect arm never compares against the all token (D21 grammar case-strict)')
+need('SELECT' in blob, 'SELECT never appears at the detect site (env value or body variable)')
+# D28: the marker region is select-irrelevant — resolver byte-shape + zero writes.
+res = next((s for s in steps if isinstance(s, dict) and s.get('id') == 'marker'), None)
+need(isinstance(res, dict), 'the resolve-last-built-marker step vanished (the C07 edits are confined to the changes-job SELECT arm; t30 owns the resolver battery)')
+rbody = str(res.get('run', ''))
+need('workflow_call' in rbody and 'ci/last-built' in rbody and 'sha=' in rbody,
+     'the resolver step body changed shape — the marker ref is still RESOLVED but unused by the all-arm (D21/D28: the pinned marker steps stay byte-untouched)')
+need('git push' not in blob, "the changes-job select arm pushes — the marker WRITE law is advance-marker's alone (D54 single writer; D28 confirms zero changes to any marker write)")
+PY
+then
+  fail "t48: see the t48 detail above"
+fi
+ok "t48: inputs.select declared under workflow_call ONLY (charts domain + grammar in the description), the detect site carries the dual read + the leaked-literal guard with its announce + base=all-input + the SELECT contract, the marker resolver stays byte-untouched and write-free (C07 Task 3; D21/D27/D28)"
+
+# --- t49: the select grammar executed on the detect block (C07 AC5) --------------
+# The changes-job detect body staged with the C05 t19-class block-extraction
+# harness: select interpolations become @SEL@ (sed-filled per scenario), all
+# other expressions empty; a body WITHOUT an @SEL@ site (the pre-C07 shape)
+# still runs, so the blank scenarios are byte-for-behavior anchors GREEN NOW
+# and the value-carrying scenarios are the designed reds.
+leg_t49() {
+  local sdir
+  sdir=$(mktemp -d /tmp/opencode/forgejo-build-charts-t49.XXXXXX) \
+    || { printf 'FAIL: t49: harness could not stage the scratch dir\n' >&2; return 1; }
+  mkdir -p "$sdir/repo/charts/a" "$sdir/repo/charts/b" "$sdir/repo/charts/nomain"
+  (
+    cd "$sdir/repo" && git init -q . && git config user.email test@example.invalid && git config user.name test
+    printf 'apiVersion: v2\nname: a\nversion: 0.1.0\n' > charts/a/Chart.yaml
+    printf 'apiVersion: v2\nname: b\nversion: 0.1.0\n' > charts/b/Chart.yaml
+    echo readme > charts/nomain/README.md
+    git add -A && git commit -qm one
+    printf 'apiVersion: v2\nname: b\nversion: 0.2.0\n' > charts/b/Chart.yaml
+    git add -A && git commit -qm two
+  ) >"$sdir/git.log" 2>&1 || { printf 'FAIL: t49: harness could not build the charts fixture (see %s)\n' "$sdir/git.log" >&2; return 1; }
+  local C1 C2
+  C1=$(git -C "$sdir/repo" rev-parse HEAD^) || return 1
+  C2=$(git -C "$sdir/repo" rev-parse HEAD) || return 1
+  if ! python3 - "$WF" "$sdir/detect.sh" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+steps = (jobs.get('changes') or {}).get('steps') or []
+det = next((str(s.get('run', '')) for s in steps
+            if isinstance(s, dict) and (s.get('id') == 'detect' or 'CHARTS=' in str(s.get('run', '')))), '')
+if not det:
+    print('FAIL: t49: no detect body to stage (harness fault)', file=sys.stderr)
+    sys.exit(1)
+body = re.sub(r'\$\{\{[^}]*inputs\.select[^}]*\}\}', '@SEL@', det)
+body = re.sub(r'\$\{\{[^}]*\}\}', '', body)
+if '${{' in body:
+    print('FAIL: t49: staging left an unresolved interpolation', file=sys.stderr)
+    sys.exit(1)
+open(sys.argv[2], 'w').write('SELECT="@SEL@"\n' + body)
+PY
+  then
+    return 1
+  fi
+  run_t49() { # run_t49 <label> <SELVAL> <VAR=val>...
+    local label="$1" sel="$2"; shift 2
+    sed "s|@SEL@|$sel|g" "$sdir/detect.sh" > "$sdir/$label.sh"
+    local rc=0
+    ( cd "$sdir/repo" && env GITHUB_OUTPUT="$sdir/$label.out" "$@" bash "$sdir/$label.sh" ) \
+      >"$sdir/$label.log" 2>&1 || rc=$?
+    printf '%s' "$rc" > "$sdir/$label.rc"
+  }
+  charts_of() { grep '^CHARTS=' "$1" | head -1 | cut -d= -f2- | tr -d ' \n'; }
+
+  # a1 blank == today: the marker chain answers the range only.
+  run_t49 a1 '' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  [ "$(cat "$sdir/a1.rc")" = 0 ] || { printf 'FAIL: t49: the blank marker run exited %s — see %s\n' "$(cat "$sdir/a1.rc")" "$sdir/a1.log" >&2; return 1; }
+  [ "$(charts_of "$sdir/a1.out")" = '["b"]' ] \
+    || { printf 'FAIL: t49: blank answered %s, expected ["b"] — the marker..sha chain must stay byte-for-behavior (C07 AC5)\n' "$(charts_of "$sdir/a1.out")" >&2; return 1; }
+
+  # a2 blank bootstrap call stays the announced full set (today's arm anchor).
+  run_t49 a2 '' EVENT_NAME=workflow_call EVENT_BEFORE= EVENT_MARKER= "EVENT_SHA=$C2"
+  grep -q 'first called run' "$sdir/a2.log" \
+    || { printf 'FAIL: t49: the blank no-marker call lost the bootstrap announce — the C05 region may not move\n' >&2; return 1; }
+
+  # a3 all with marker: the DIFF is bypassed, no warning, base names itself.
+  run_t49 a3 'all' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  [ "$(cat "$sdir/a3.rc")" = 0 ] || { printf 'FAIL: t49: SELECT=all exited %s — see %s\n' "$(cat "$sdir/a3.rc")" "$sdir/a3.log" >&2; return 1; }
+  [ "$(charts_of "$sdir/a3.out")" = '["a","b"]' ] \
+    || { printf 'FAIL: t49: all answered %s, expected the full gated set with the marker DIFF bypassed (charts/nomain stays gated out — no Chart.yaml)\n' "$(charts_of "$sdir/a3.out")" >&2; return 1; }
+  grep -qF 'base=all-input' "$sdir/a3.log" \
+    || { printf 'FAIL: t49: the all arm never announces base=all-input (D21)\n' >&2; return 1; }
+  if grep -q '::warning::' "$sdir/a3.log"; then
+    printf 'FAIL: t49: the all arm kept a bootstrap warning — a deliberate full set is not a silent-narrowing fallback (D21: the full-set mechanics minus the warning)\n' >&2; return 1
+  fi
+
+  # a4 trimmed list: exactly the named, existence-gated charts.
+  run_t49 a4 ' a ,b ' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  [ "$(charts_of "$sdir/a4.out")" = '["a","b"]' ] \
+    || { printf 'FAIL: t49: the padded list answered %s, expected ["a","b"] — per-item trim, and the list is range-independent (a is NOT in marker..sha; it is selected)\n' "$(charts_of "$sdir/a4.out")" >&2; return 1; }
+
+  # a5 unknown + gate failures drop WITH the announce.
+  run_t49 a5 'a,ghost' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  [ "$(charts_of "$sdir/a5.out")" = '["a"]' ] \
+    || { printf 'FAIL: t49: a5 answered %s, expected ["a"]\n' "$(charts_of "$sdir/a5.out")" >&2; return 1; }
+  grep -q 'ghost' "$sdir/a5.log" \
+    || { printf 'FAIL: t49: ghost dropped silently (D21: the arm-wins announce doctrine)\n' >&2; return 1; }
+  run_t49 a6 'a, nomain' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  [ "$(charts_of "$sdir/a6.out")" = '["a"]' ] \
+    || { printf 'FAIL: t49: the no-Chart.yaml item answered %s — the Chart.yaml gate applies to selected items too\n' "$(charts_of "$sdir/a6.out")" >&2; return 1; }
+  grep -q 'nomain' "$sdir/a6.log" \
+    || { printf 'FAIL: t49: the gated-out item was dropped silently\n' >&2; return 1; }
+
+  # a7 case-strict all: ALL is an ITEM, not the token.
+  run_t49 a7 'ALL' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  [ "$(charts_of "$sdir/a7.out")" = '[]' ] \
+    || { printf 'FAIL: t49: ALL answered %s, expected [] + the invalid-item announce (D21 case-strict)\n' "$(charts_of "$sdir/a7.out")" >&2; return 1; }
+  grep -q 'ALL' "$sdir/a7.log" \
+    || { printf 'FAIL: t49: ALL dropped silently\n' >&2; return 1; }
+  rm -rf "$sdir"
+  ok "t49: executed select grammar on the staged changes-job block — blank==marker chain AND blank==announced bootstrap (byte-for-behavior anchors), all==full gated set with the DIFF bypassed + base=all-input + no warning, trimmed list selects exactly (range-independent), unknown/gated-out/ALL all drop announced (C07 AC5; a1/a2 are green-at-authoring anchors, the value arms are the designed reds)"
+}
+leg_t49 || fail "t49: see the t49 detail above"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"
