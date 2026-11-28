@@ -3355,9 +3355,9 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 42 workflow run blocks + 3 script lines (C02 AC6) ---
+# --- t45: the set -euo pipefail invariant — 44 workflow run blocks + 3 script lines (C02 AC6) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count is invariant across C02: 42 workflow run blocks (14/11/7/5/3/2
+# occurrence count: 44 workflow run blocks (14/11/9/5/3/2
 # per file — the plan text's 43 rides the scout inventory's off-by-one on
 # build-charts) plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, coder-template-push.sh set -euo pipefail.
@@ -3372,7 +3372,7 @@ def need(cond, msg):
 
 
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate']
-EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 7, 'coder-template-push': 5, 'builder-bootstrap': 3, 'renovate': 2}
+EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 9, 'coder-template-push': 5, 'builder-bootstrap': 3, 'renovate': 2}
 
 
 def count_blocks(path):
@@ -3418,7 +3418,7 @@ for f in FILES:
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 42, f'total workflow run blocks is {tot}, expected 42 (C02 AC6 — the plan text\'s 43 rides the scout inventory\'s off-by-one)')
+need(tot == 44, f'total workflow run blocks is {tot}, expected 44 (C02 AC6 — the plan text\'s 43 rides the scout inventory\'s off-by-one)')
 
 
 def script_line_count(path, pat):
@@ -3450,7 +3450,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 42 workflow run blocks (14/11/7/5/3/2) + the three script set lines, with the set -u flip mutation proven on every file (C02 AC6, D2)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 44 workflow run blocks (14/11/9/5/3/2) + the three script set lines, with the set -u flip mutation proven on every file (C02 AC6, D2)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and

@@ -1,9 +1,12 @@
-# Both Forgejo instances host this repo, but only the prod-stage one may
-# fan main out to GitHub and to the dev instance. The jobs guard on the
+# Both Forgejo instances host this repo: the fan's work jobs (build-
+# containers, build-charts, push-coder-templates, advance-marker,
+# sync-fanout) run when the instance carries the prod OR dev role — each
+# stage builds and syncs its own stage (D13) — while the three push jobs
+# (push-gh + the two backup mirrors, D14) stay prod-only: only prod
+# pushes out, so the pushes cannot ping-pong. The jobs guard on the
 # instance-side repo variable ROLE (prod on infra, a non-prod value on the
-# dev server): there the guard is false for both, so nothing fires on dev
-# and the pushes cannot ping-pong. An unset ROLE renders empty and fires
-# nothing too (fail-safe).
+# dev server). An unset ROLE renders empty and fires nothing too
+# (fail-safe).
 #
 # Guards test ROLE membership with contains(), the repo-wide shape, so a
 # list value like dev,prod passes. Unlike build-containers.yaml, whose
@@ -17,8 +20,15 @@
 # Destinations and credentials live instance-side (PUSH_URL_* repo vars and
 # PUSH_TOKEN_* secrets), not in this file — the file carries no repo URL and
 # no token, so it is safe to host on both instances and review without
-# secret exposure. The fan-out's single vault input,
-# secrets.ARGOCD_SYNC_TOKENS, follows the same rule and is an ORG-level
+# secret exposure. One placement per push destination (D15): the dev repo
+# mirror reuses the existing PUSH_URL_DEV / PUSH_TOKEN_DEV placement
+# (same repo — only the refspec moved, main to upstream), and the
+# separate Proxy-Backup repo's mirror rides its own owner-minted write-
+# PAT placement, PUSH_URL_PROXY_BACKUP / PUSH_TOKEN_PROXY_BACKUP (the
+# runbook mints it on the prod instance, the only writer; the file
+# documents the placement, never a URL or a token). The fan-out's single
+# vault input, secrets.ARGOCD_SYNC_TOKENS, follows the same rule and is
+# an ORG-level
 # Actions secret on the prod instance (owner ruling 2026-11-23: org-scoped
 # key hygiene, inherited by the repository here). A secrets reference cannot
 # distinguish scopes — resolution is repo→org→user with a repo key winning —
@@ -45,7 +55,12 @@
 # The push itself already landed in the completed push jobs, so a red
 # fan-out job breaks nothing but hides nothing either; per-target runtime
 # failures audit honestly and stay green (the fan-out is SHA-agnostic, the
-# next push self-heals).
+# next push self-heals). D13's flip makes the dev stage fire this job
+# too: a dev-instance fan-out uses the dev instance's own ArgoCD key
+# pairs (the fleet-blind shape — the key pairs are instance-side
+# placement, so the runbook must target the dev-stage clusters), and the
+# unset-vault warn-and-skip-green posture above covers a dev instance
+# without its own vault.
 #
 # The advance-marker job is the SHARED MARKER'S SINGLE WRITER (D54): it
 # needs both builders (the plain success gate IS the aggregate rule), pushes
@@ -55,7 +70,10 @@
 # a CLASSIFY: already-advanced skip-green, divergence red). The marker
 # stays Forgejo-local: this file mirrors refs/heads/main alone, so GitHub
 # never receives it, and the push wears no PAT (the same-repo credential,
-# the header law above, moved here with the job).
+# the header law above, moved here with the job). D13 makes that
+# locality live per stage: each instance's fan writes ITS OWN instance's
+# marker (the dev instance's ci/last-built is a dev-repo-local ref the
+# first dev fan creates) — the D53/D54 law is unchanged, not re-derived.
 
 on:
   push:
@@ -84,7 +102,12 @@ jobs:
           rest="${PUSH_URL#https://}"
           git push "https://x-access-token:${PUSH_TOKEN}@${rest}" HEAD:refs/heads/main
 
-  push-dev:
+  push-dev-upstream:
+    # D14 backup mirror (replaces the retired push-dev main-to-main
+    # mirror): prod-main content to the upstream branch of the dev
+    # instance repo — the destination is explicit in the name. One job
+    # per push destination (D15): a red mirror stays isolated from the
+    # other, and it is not a gate (no needs: list references it).
     if: contains(vars.ROLE, 'prod')
     runs-on: ubuntu-24.04
     steps:
@@ -96,19 +119,48 @@ jobs:
         run: |
           set -euo pipefail
           echo "ROLE=${{ vars.ROLE }}"
-      - name: push main to the dev instance
+      - name: push main to the dev instance's upstream branch
         env:
           PUSH_URL: ${{ vars.PUSH_URL_DEV }}
           PUSH_TOKEN: ${{ secrets.PUSH_TOKEN_DEV }}
         run: |
           set -euo pipefail
           rest="${PUSH_URL#https://}"
-          git push "https://x-access-token:${PUSH_TOKEN}@${rest}" HEAD:refs/heads/main
+          git push "https://x-access-token:${PUSH_TOKEN}@${rest}" HEAD:refs/heads/upstream
+
+  push-proxy-backup:
+    # D14 backup mirror: the same prod-main content to the upstream
+    # branch of the separate Proxy-Backup repo (deliberate cross-repo
+    # backup). Its own owner-minted write-PAT placement pair (D15: a
+    # distinct repo cannot ride the dev repo's PAT; the header's
+    # credentials paragraph documents the mint). One job per push
+    # destination (D15): a red mirror stays isolated from the other, and
+    # it is not a gate (no needs: list references it).
+    if: contains(vars.ROLE, 'prod')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A one-commit shallow clone cannot negotiate a non-force push.
+          fetch-depth: 0
+      - name: diag
+        run: |
+          set -euo pipefail
+          echo "ROLE=${{ vars.ROLE }}"
+      - name: push main to the Proxy-Backup repo's upstream branch
+        env:
+          PUSH_URL: ${{ vars.PUSH_URL_PROXY_BACKUP }}
+          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN_PROXY_BACKUP }}
+        run: |
+          set -euo pipefail
+          rest="${PUSH_URL#https://}"
+          git push "https://x-access-token:${PUSH_TOKEN}@${rest}" HEAD:refs/heads/upstream
 
   build-containers:
     # C15/D56: the containers builder is CALLED, not push-triggered — one
-    # fan per prod-main push, its own ROLE guard inside stays the belt.
-    if: contains(vars.ROLE, 'prod')
+    # fan per main push on this instance (prod or dev role, D13), its own
+    # ROLE guard inside stays the belt.
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     runs-on: ubuntu-24.04
     uses: ./.forgejo/workflows/build-containers.yaml
     secrets: inherit
@@ -116,7 +168,7 @@ jobs:
   build-charts:
     # Same for the chart builder (marker..sha detection inside replaces the
     # retired paths filter); its bump_sha output feeds the advance below.
-    if: contains(vars.ROLE, 'prod')
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     runs-on: ubuntu-24.04
     uses: ./.forgejo/workflows/build-charts.yaml
     secrets: inherit
@@ -131,8 +183,11 @@ jobs:
     # it. Deliberately NOT in sync-fanout's needs: a red coder leg
     # blocks the aggregate below but not the fleet release — the fleet
     # does not hold over an external-service publish (D59's hard gate is
-    # about the registry releases).
-    if: contains(vars.ROLE, 'prod')
+    # about the registry releases). D13's flip makes the dev-stage fan
+    # reach it too: its existing contains(dev) || contains(prod) internal
+    # guard makes the dev Coder publish live — the designed shape, not a
+    # C06 invention.
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     runs-on: ubuntu-24.04
     uses: ./.forgejo/workflows/coder-template-push.yaml
     secrets: inherit
@@ -144,7 +199,7 @@ jobs:
     # leaves the marker put, so the next fan's marker..sha range still
     # carries the failed work (re-cover).
     needs: [build-containers, build-charts, push-coder-templates]
-    if: contains(vars.ROLE, 'prod')
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -210,7 +265,7 @@ jobs:
     # already skipped green above, and per-target runtime failures stay soft
     # inside the script's own contract.
     needs: [push-gh, build-containers, build-charts]
-    if: contains(vars.ROLE, 'prod')
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     runs-on: ubuntu-24.04
     steps:
       - name: diag
