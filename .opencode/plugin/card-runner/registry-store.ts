@@ -23,7 +23,9 @@
 // successorOf/successorSessionID are LINEAGE ONLY — the forward path never
 // consumes them and nothing here writes a delivery target. The no-successor
 // half of the dead triple is a legacy guard: one row per card means a taken
-// card already reads superseded, so "still the same run" is the whole check.
+// row is the current run's, so "the row still names THIS run" is the whole
+// successor check (a newer registration replaced the row's identity — the
+// supersession rides the lineage fields, never a label on the occupant).
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { RUNTIME_DIR, logNote, storeFs } from "./core.ts";
@@ -264,13 +266,9 @@ export async function scanRegistry(env: any): Promise<void> {
 }
 
 export async function refreshAndClassify(env: any): Promise<void> {
-  // The tick-side session-record read (kicked in the background at setup —
-  // transport-bound work may not stall plugin load): lastSeenAt is REFRESHED
-  // from record timestamps, never from pulses. The dead verdict is the
-  // triple: terminal record fields ∧ staleness past RUN_STALE_MS ∧ no newer
-  // registration (one row per card: a taken card already reads superseded,
-  // so "the row is still this run" is the successor check — legacy-scoped
-  // under ruling A, in-place re-grounding creates no new successors).
+  // Background kick from setup: a transport-bound leg may not stall plugin
+  // load. C15 routes the ONE elapsed comparison below through its jump-
+  // checked helper (the clock law binds this leg — keep it identifiable).
   const rows = await listRunRows(env);
   for (const row of rows) {
     if (row.status !== "live") continue;

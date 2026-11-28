@@ -39,14 +39,58 @@ function callingSession(context: any): string {
 }
 
 async function heldCardOf(env: any, sessionID: string): Promise<string> {
-  // The one-card-per-session source: the in-process view first (a live same-
-  // process claim lands there before any disk read), the disk rows behind
-  // it (the cross-process truth the restart rebuild repopulates).
-  const mapped = registryView(env).sets.get(sessionID)?.cardId ?? "";
-  if (mapped !== "") return mapped;
+  // The one-card-per-session source: the in-process view first, CONFIRMED
+  // against a disk row naming the session as a non-ended holder — a map hit
+  // the registry does not confirm is the displaced-session state (MAJOR-2's
+  // self-heal belt), so it is dropped, never enforced. The disk rows behind
+  // it carry the cross-process truth the restart rebuild repopulates.
+  const view = registryView(env);
+  const mapped = view.sets.get(sessionID)?.cardId ?? "";
+  if (mapped !== "") {
+    const row = await readRowSync(env, mapped);
+    if (row && row.sessionID === sessionID && row.status !== "ended") return mapped;
+    view.sets.delete(sessionID);
+  }
   const rows = await listRunRows(env);
   const row = rows.find((r: any) => r.sessionID === sessionID && r.status !== "ended");
   return row ? String(row.cardId) : "";
+}
+
+async function buildNextRow(env: any, row: any, displaced: boolean, sessionID: string, now: number, cardId: string): Promise<Record<string, any>> {
+  // The row ALWAYS states the CURRENT occupant truthfully (repair round,
+  // MAJOR-1): status "live" is the running generation's label, whatever it
+  // displaced — the tick refreshes it, pipeline_status reports it, and the
+  // next claimant's informative answer keys on it. Supersession is NOT a
+  // label on the occupant; it is expressed by the lineage fields naming the
+  // DISPLACED party (the firewall's verdict keys on identity against these,
+  // never on a status word), and it is audited as its own row. A predecessor
+  // that already ENDED (own re-claim after release, or a re-pick over a
+  // retired run) displaced nothing: the row lands clean, no lineage.
+  return {
+    cardId,
+    cardNumber: typeof row?.cardNumber === "number" ? row.cardNumber : null,
+    slug: typeof row?.slug === "string" ? row.slug : "",
+    sessionID,
+    location: (await getSessionSafe(env, sessionID))?.location?.directory ?? String(env?.runtimeDir ?? ""),
+    setId: randomUUID(),
+    registeredAt: now,
+    lastSeenAt: now,
+    status: "live",
+    at: localIso(now),
+    ...(displaced
+      ? {
+          // Forensics only (ruling A): the forward path never consumes
+          // these; no delivery target is ever derived from the row. The
+          // successor pointer was dropped at the repair round — on a row
+          // that names the occupant it is self-referential, and "who was
+          // displaced" is the fact worth keeping.
+          supersededSessionID: String(row.sessionID ?? ""),
+          supersededSetId: String(row.setId ?? ""),
+          supersededAt: now,
+          ...(typeof row.seeded === "string" ? { seeded: row.seeded } : {}),
+        }
+      : {}),
+  };
 }
 
 export async function claimRun(env: any, args: any, context: any): Promise<any> {
@@ -81,43 +125,20 @@ export async function claimRun(env: any, args: any, context: any): Promise<any> 
     return { ok: false, reason: "already_held", cardId: held, error: "one card per session — release it first" };
   }
 
+  const displaced = row != null && row.sessionID !== sessionID && row.status !== "ended";
   const foreignLive = row != null && row.sessionID !== sessionID && row.status === "live";
-  const ownEnded = row != null && row.sessionID === sessionID && row.status === "ended";
-  const next = {
-    cardId,
-    cardNumber: typeof row?.cardNumber === "number" ? row.cardNumber : null,
-    slug: typeof row?.slug === "string" ? row.slug : "",
-    sessionID,
-    location: (await getSessionSafe(env, sessionID))?.location?.directory ?? String(env?.runtimeDir ?? ""),
-    setId: randomUUID(),
-    registeredAt: now,
-    lastSeenAt: now,
-    // One row per card: the current run owns the slot. A claim that took the
-    // card from a prior holder records the supersession in the row — the
-    // status the firewall blocks on — and the lineage fields (kept also for
-    // a pre-ruling successor's re-claim) are forensics: no delivery path
-    // consumes them (ruling A).
-    status: row && !ownEnded ? "superseded" : "live",
-    at: localIso(now),
-    ...(row && !ownEnded
-      ? {
-          successorSessionID: sessionID,
-          successorOf: String(row.setId ?? ""),
-          supersededSessionID: String(row.sessionID ?? ""),
-          supersededSetId: String(row.setId ?? ""),
-          ...(typeof row.seeded === "string" ? { seeded: row.seeded } : {}),
-        }
-      : {}),
-  };
+  const next = await buildNextRow(env, row, displaced, sessionID, now, cardId);
   if (await writeRunRow(env, next)) {
     view.sets.set(sessionID, { cardId, setId: next.setId });
-    if (row && row.sessionID !== sessionID) {
+    if (displaced) {
       await appendRunAudit(env, { ev: "superseded", cardId, sessionID: String(row.sessionID ?? ""), setId: String(row.setId ?? ""), by: sessionID, bySet: next.setId });
     }
     await appendRunAudit(env, { ev: "registered", cardId, sessionID, setId: next.setId });
   }
   if (foreignLive) {
-    // Informative: the answer NAMES the live holder; the row records the
+    // Informative for EVERY living holder, not just a first-generation one
+    // (the MAJOR-1 fix is what makes this branch reachable at generation
+    // N): the answer NAMES the holder it is displacing; the row records the
     // newest registration regardless (the re-point law — refusing the WRITE
     // would leave the registry answering "who runs this card" with stale
     // data, the exact split-brain class this ticket hunts).
@@ -138,8 +159,26 @@ export async function releaseRun(env: any, args: any, context: any): Promise<any
   const rows = await listRunRows(env);
   const mine = sessionID === "" ? [] : rows.filter((r: any) => r.sessionID === sessionID && r.status !== "ended");
   if (mine.length === 0) {
-    // Idempotent quiet success (the teardown-leg contract): holding nothing
-    // is the designed state — no wake, no note, no audit.
+    // The release must DO what it reports (repair round, MAJOR-2). A
+    // DISPLACED session owns no non-ended disk row — its card was taken by
+    // a newer registration — but its in-process view can still map it to
+    // that card, and a silent no-op left it refused `already_held` for a
+    // card it no longer held, forever (refused → released → refused).
+    // Decision, stated for the record: releasing a row you no longer own
+    // SUCCEEDS and NAMES the clear — not a failure (the abandoned exit is
+    // the sanctioned path a displaced run must be able to complete; the
+    // tool may not order an operation it then refuses to satisfy), and not
+    // a silent no-op (silence is the state where the caller believes
+    // nothing happened while something still blocked it). A session with
+    // neither a row nor a mapping keeps the unchanged quiet success — the
+    // teardown legs fire idle releases and must wake/note nothing.
+    const stale = sessionID !== "" ? view.sets.get(sessionID) : undefined;
+    if (stale) {
+      view.sets.delete(sessionID);
+      await appendRunAudit(env, { ev: "stale_mapping_cleared", sessionID, cardId: String(stale.cardId ?? ""), setId: String(stale.setId ?? "") });
+      logNote(env, `registry release cleared a stale mapping for ${sessionID} (the registry names no non-ended row for it — the session was displaced)`);
+      return { ok: true, retired: [], staleMappingCleared: true };
+    }
     return { ok: true, retired: [] };
   }
   const retired: string[] = [];
@@ -147,10 +186,14 @@ export async function releaseRun(env: any, args: any, context: any): Promise<any
     const ended = { ...row, status: "ended", outcome, endedAt: nowOf(env), at: localIso(nowOf(env)) };
     if (await writeRunRow(env, ended)) {
       retired.push(String(row.cardId));
-      view.sets.delete(sessionID);
       await appendRunAudit(env, { ev: "retired", cardId: row.cardId, sessionID, setId: row.setId, outcome });
     }
   }
+  // The mapping goes on every retire attempt, not only a landed write: a
+  // failed row write keeps the DISK saying held (and heldCardOf re-confirms
+  // from disk), while the stale map alone must never be what refuses the
+  // session's next claim.
+  view.sets.delete(sessionID);
   // The wake runs only on a NON-EMPTY retirement, once per retired card,
   // and never changes the answer: a failed wake costs only the wake.
   for (const cardId of retired) await wakeOnRelease(env, cardId, outcome);

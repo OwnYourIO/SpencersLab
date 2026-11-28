@@ -1,9 +1,10 @@
 // card-runner firewall leg: the ZOMBIE FIREWALL (B2), the durable wake-
 // address tracking, and the registry's event pump (cf-140 C14). The firewall
 // re-keys the lease era's stop onto the RUN REGISTRY: a session writing
-// through edit/write/bash while its card's row reads superseded/dead under a
-// different run identity is a zombie — its successor already owns the tree,
-// and its writes would land in that successor's work.
+// through edit/write/bash while its card's row names a DIFFERENT run as the
+// current occupant (or a dead verdict sits on its own row) is a zombie — its
+// successor already owns the tree, and its writes would land in that
+// successor's work.
 //
 // The storm class is DESIGNED OUT (RV §2b.5): the stop state is a registry
 // READ verdict, not an accumulated marker — every blocked call re-throws the
@@ -128,13 +129,17 @@ export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
         const current = String(row.sessionID ?? "");
         const bound = current === sessionID || String(row.supersededSessionID ?? "") === sessionID || (heldCard !== "" && heldCard === row.cardId);
         if (!bound) continue;
-        // The verdict, per status: dead blocks every session bound to the
-        // row (its own included — a run the record judged dead writing
-        // tools IS the zombie the verdict names); superseded blocks only
-        // identities other than the current registration (the successor
-        // writes freely — the setId is the discriminator).
-        const verdict = row.status === "dead" || (row.status === "superseded" && String(row.setId ?? "") !== own);
-        if (!verdict) continue;
+        if (row.status === "ended") continue;
+        // The verdict keys on IDENTITY, not on a label (repair round,
+        // MAJOR-1): the row names the CURRENT occupant with a live status,
+        // so any OTHER session bound to it — by the in-process map, by a
+        // lineage field naming it as displaced, or on the card it still
+        // claims — is a superseded generation and blocked. "dead" blocks
+        // even its own occupant (the record-derived verdict is the
+        // firewall's local truth; the re-claim the stop text sanctions is
+        // the fresh-identity exit); a released row blocks nobody.
+        const zombie = current === sessionID ? row.status === "dead" : true;
+        if (!zombie) continue;
         const blockedSetId = own !== "" ? own : current === sessionID ? String(row.setId ?? "") : String(row.supersededSetId ?? row.setId ?? "");
         const key = `${row.cardId}\u0000${blockedSetId}`;
         if (!view.stopped.has(key) && !(Array.isArray(row.stoppedSets) && row.stoppedSets.includes(blockedSetId))) {
