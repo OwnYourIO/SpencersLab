@@ -292,8 +292,8 @@ export async function handleFormCreated(env: any, event: any): Promise<void> {
   // R3 fallback chain's first rung). Consume-once per event id, the same
   // guard shape as the hook leg. Never throws: a shapeless or
   // created-less event is a designed miss, not a failure.
-  // Dual read (the pipeline-locks handleEvent proven law, pinned by its
-  // 84/84 engine suite feeding {type, data:{sessionID}}): the durable V2
+  // Dual read (the lease-era handleEvent proven law, re-pinned by the
+  // successor's shape-agnostic arms h4'/g7/S3): the durable V2
   // envelope nests under `data`, the compat twin may deliver it flat,
   // and the session payload may nest under `info` on some emitters — both
   // shapes are the contract, not one or the other. created/id ride the

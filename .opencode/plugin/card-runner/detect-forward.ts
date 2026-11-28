@@ -129,7 +129,7 @@ async function forwardNotice(
   try {
     // The @opencode/client 2.3.2 contract is ONE input object —
     // { sessionID, text, delivery, id } — the same object form as this
-    // repo's own wake call (pipeline-locks' ctx.session.prompt({
+    // repo's own wake call (the firewall leg's wakeOnRelease ctx.session.prompt({
     // sessionID, text })); the target session is explicit in the input.
     await syn({ sessionID: a.targetSession, text: message, delivery: "queue", id });
   } catch (err: any) {

@@ -19,13 +19,13 @@
 // leg — it only RECORDS the pending-question row; alerting is the
 // reconciler's C10 breach procedure) and the capability-gated form.created
 // event pump, and setup returns the cleanup that aborts the pump on the
-// host's unload (the pipeline-locks proven teardown shape). The
+// host's unload (the lease-era proven teardown shape). The
 // claim-time card-details TOOL hook is RETIRED, not migrated: the claim
 // answer is the lock-identity channel and card dumps belong out of tool
 // answers (RV §4.1) — the interim law is the coord calling get_card_details
 // itself ONCE for the claimed card, and the CARD.yaml dump contract lands
 // in C05 (forward reference, never a gap).
-// answer is the lock-identity channel (pipeline-locks D28) and card dumps
+// answer is the lock-identity channel (the lease era's D28) and card dumps
 // Deletion order is durable law: the prompt hook and the board-block deletion are ONE commit, and in the working tree the deletion PRECEDES the registration — a zero-injector window degrades, a two-injector window corrupts (plugin files hot-reload into live sessions, so the reverse order would double-inject the board block into sessions running right now; no test can catch the violation after the fact).
 //
 // Why raw MCP JSON-RPC: plugins run in the OpenCode server process, outside
@@ -106,7 +106,7 @@
 // House shape: the plain `{ id, async setup(ctx) }` default-export object
 // the existing plugins ship (NOT the docs' Plugin.define wrapper, no
 // runtime @opencode/plugin dependency); C08's setup returns the cleanup
-// the host calls on the location's unload (the pipeline-locks proven
+// the host calls on the location's unload (the lease-era proven
 // shape — the contract C08 adds, additive over the C03/C04 surface). D31
 // degrade-never-throw: the whole
 // setup body sits in a try/catch — a sync throw in setup wedged an
@@ -122,8 +122,18 @@
 // pump, the two-window dedupe law); C12 card-change detection + bounded
 // forwarding; C13 the
 // forge linkage; C14 the run registry + zombie firewall + the registration-
-// verb tools; C15 the compaction re-home (the lease-era plugin dies). The
-// seam export surface stays additive — later chunks extend this file, never
+// verb tools; C15 the compaction re-home — part A landed the bounded
+// re-trigger, part B (this commit) registers the ONE compaction hook and
+// deletes the lease-era plugin in the same save-set (register-then-delete:
+// no both-live double-rewrite window, no neither-live silence), drains every
+// citation of the retired name from this module set (the strict-zero h5/h6
+// posture — C17 now re-counts live surfaces, never a remembered number), and
+// closes the pump-stall law by dispatching every event leg deferred with an
+// in-flight cap (the #55318 shape the lease's pump carried). The lease-era
+// stores under the runtime dir — the lock files, their .reaped/ copies and
+// the reap meta — stay on disk as FROZEN FORENSICS: the cutover seed already
+// consumed the live rows, nothing reads them for verdicts, and nothing
+// deletes them (history outlives the mechanism). The seam export surface stays additive — later chunks extend this file, never
 // reshape what the core suite pins.
 // The module set (cf-140 C21 + C12 + C13 + C22 + C14): core.ts (config,
 // once-mark, canonical root, audit, the block-leg constants + the coord
@@ -239,13 +249,14 @@ export const plugin = {
     // and nothing below may let the throw escape. Aborting this signal is
     // the cancellation channel for the form.created pump. The host's
     // documented lifecycle contract: setup may return a cleanup function
-    // that runs when the plugin unloads (the pipeline-locks proven shape);
+    // that runs when the plugin unloads (the lease-era proven shape);
     // the invocation is not documented as unconditional. It is returned
     // even on the degrade path because without it each hot reload leaks
     // one live stream consumer; the q13 R-2 arm (the harness captures the
     // setup return and calls it) is the evidence the abort stops the
     // pump, not a host guarantee.
     const shutdown = new AbortController();
+    let compactionRegistration: any = null; // the hook handle the teardown disposes
     const log = (line: string): void => {
       try {
         if (typeof ctx?.log === "function") ctx.log(line);
@@ -486,16 +497,36 @@ export const plugin = {
         log("setup degraded: ctx.command absent — the reload and pipeline commands are not registered");
       }
 
-      // C15 compaction re-home — the SWITCHOVER deferral, stated: the ONE
-      // process-wide ctx.session.hook("compaction") registration lands in
-      // the deletion cutover commit, not here: while the lease-era plugin
-      // still registers its own compaction hook, a second live hook would
-      // double-rewrite summaries on every hot-reloaded session (the
-      // double-hook window law). The legs are complete and seam-exported
-      // (handleCompaction, the keyed-note binder on env.instructions, the
-      // wedge listener via the pump); the cutover adds exactly this call
-      // beside the deletion of the old plugin, and the compaction suite's
-      // register-arm + single-owner scan arm engage there.
+      // C15 part B (the switchover, owner ruling 2026-11-28 "now is good"):
+      // the ONE process-wide ctx.session.hook("compaction") registration lands
+      // in the same save-set as the lease plugin's deletion — registration
+      // here, deletion immediately after, one atomic swap: the double-hook
+      // window (both rewriting summaries) and the zero-hook window (notes
+      // silently stopping) are each prevented by that order. The agent SELECTS
+      // the instruction variant, never gates — every session in this repo gets
+      // the pointer-shaped summary and the keyed note (the OQ3 repo-wide
+      // ruling, verbatim from the lease contract). Never throws: a misbehaving
+      // leg costs at most one summary, never a session.
+      if (typeof ctx?.session?.hook === "function") {
+        try {
+          compactionRegistration = await ctx.session.hook("compaction", async (event: any) => {
+            try {
+              // Live-fired shape: {sessionID, agent, system[], messages,
+              // model, tools, options}. The adapter collects the draft on the
+              // seam's request and pushes it back as one mutable text part.
+              const request: any = { text: "", system: "" };
+              await handleCompaction(env, { sessionID: event?.sessionID, agent: event?.agent, request });
+              if (request.text && Array.isArray(event?.system)) event.system.push({ type: "text", text: request.text });
+            } catch (err: any) {
+              log(`compaction hook leg failed (default summary stands): ${String(err?.message ?? err)}`);
+            }
+          });
+        } catch (err: any) {
+          log(`compaction hook not registered (summaries keep their default shape): ${String(err?.message ?? err)}`);
+        }
+      } else {
+        log("setup degraded: ctx.session.hook absent — compaction summaries keep their default shape");
+      }
 
       // C14: the registration-verb tool surface — EXACTLY THREE pipeline_*
       // tools (the names the whole doctrine cites; the pulse verb is retired,
@@ -566,19 +597,41 @@ export const plugin = {
         try {
           const stream = await ctx.event.subscribe({ signal: shutdown.signal });
           if (stream) {
+            // The #55318 pump-stall law, migrated with the lease's E6/E8 rows
+            // (G2 closure, C15 part B): the loop only CONSUMES — every leg is
+            // dispatched fire-and-forget with its own catch, so a slow or
+            // never-settling collaborator read delays no event and cannot
+            // stall the stream. The in-flight cap is the bound: the legs are
+            // content-idempotent (consume-once claims, the coalesced classify
+            // kick, the durable record is always re-readable), so an
+            // over-cap drop costs at most one redundant pass, re-derived by
+            // the next event or the load-time kick.
             void (async () => {
+              let inFlight = 0;
+              const PUMP_LEG_CAP = 32;
+              const dispatch = (work: () => Promise<unknown>, label: string): void => {
+                if (inFlight >= PUMP_LEG_CAP) {
+                  log(`event pump at leg cap — ${label} dispatch dropped (durable truth re-derives on the next event)`);
+                  return;
+                }
+                inFlight += 1;
+                void Promise.resolve()
+                  .then(work)
+                  .catch((err: any) => log(`event pump leg failed (${label}): ${String(err?.message ?? err)}`))
+                  .finally(() => { inFlight -= 1; });
+              };
               try {
                 for await (const event of stream) {
                   if (shutdown.signal.aborted) break; // the teardown's cancellation contract
                   if (event?.type === "form.created") {
-                    await handleFormCreated(env, event);
+                    dispatch(() => handleFormCreated(env, event), "form.created");
                   } else {
                     // C14: the registry's event pump legs (child mapping +
                     // wake-address tracking + execution-terminal status
-                    // candidates). handleEvent branches on nothing else and
-                    // never throws; the failed-compaction wedge listener
-                    // joins with C15's re-home (its suite owns those arms).
-                    await handleEvent(env, event);
+                    // candidate + the bounded classify kick + the wedge
+                    // record) — handleEvent branches on nothing else and
+                    // never throws; the disposal arm pins the abort.
+                    dispatch(() => handleEvent(env, event), String(event?.type ?? "event"));
                   }
                 }
               } catch (err: any) {
@@ -601,11 +654,24 @@ export const plugin = {
       // Abort first (the subscription's cancellation contract): a
       // surviving pump would keep consuming the stream — and writing
       // accelerator rows — past this location's unload, one leak per hot
-      // reload (the N-2 class the pipeline-locks teardown shape exists
+      // reload (the N-2 class the lease-era teardown shape exists
       // to close). The host only documents that a returned cleanup runs
       // when the plugin unloads; the q13 R-2 arm is the evidence this
       // abort stops the pump, not a host guarantee.
       shutdown.abort();
+      // C15 part B: a surviving hook registration would keep steering
+      // summaries past this location's unload; dispose is a Promise on the
+      // real runtime, so a rejection gets a line and never blocks the sync
+      // teardown (the lease-era proven disposal contract).
+      try {
+        const dispose = compactionRegistration?.dispose;
+        if (typeof dispose === "function") {
+          const done = dispose.call(compactionRegistration);
+          if (done && typeof done.catch === "function") done.catch((err: any) => log(`compaction hook dispose failed: ${String(err?.message ?? err)}`));
+        }
+      } catch (err: any) {
+        log(`compaction hook dispose failed: ${String(err?.message ?? err)}`);
+      }
     };
   },
 };
