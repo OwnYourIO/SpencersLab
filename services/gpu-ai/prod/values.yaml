@@ -122,9 +122,16 @@ ingress:
     # serviceName llama renders the public llama.<domain> host — the same
     # Ingress name/host/cert as before, so the
     # proxy-remote → proxy-local (target: gpu-ai) chain is undisturbed.
+    # 2026-11-28 cf-160 C03 (batched Q6/Q7): the public rendering retired —
+    # the sentences above stand as the 2026-10-10 history. serviceName is
+    # dropped so only the llama.gpu-ai.<domain> cluster hop renders; the
+    # public host moved to the gpu cluster in the same commit (host-collision
+    # law) and the proxy-local route targets gpu with it. ai-llama-swap above
+    # STAYS — gpu's cross-cluster strata peers hop (C02 AC6) targets it. The
+    # umbrella's servicestransport-llama.yaml stays consumed through the
+    # cluster-hop document's serverstransport annotation — no orphan.
     llama:
       clusterBase: true
-      serviceName: llama
       service: gpu-ai-llama-swap
       port: 8080
 

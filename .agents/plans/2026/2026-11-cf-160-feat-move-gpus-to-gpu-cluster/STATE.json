@@ -140,14 +140,34 @@
       ]
     },
     "C03": {
-      "status": "pending",
+      "status": "done",
       "wave": 3,
       "depends_on": ["C02"],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
-      "review_session": null,
-      "handoffs": []
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review 2026-11-28: c4 teeth independently re-proven by reviewer plants; p8 fail-loud at 3 revs; values conform AC1-AC5 + Q7 shape; test repairs mechanical)",
+      "dev_session": "ses_ddbd26fbdffe2P4AKxLMVB7utt",
+      "review_session": "ses_ddbbe1bdcffeC72VX40TeBx4WX",
+      "handoffs": [
+        {
+          "at": "2026-11-28T22:45+00:00",
+          "role": "dev",
+          "status": "BLOCKED-validation_at_fault",
+          "summary": "Cutover landed values-only: gpu ingress.subdomains.llama serviceName llama-moe->llama (sole public host, clusterBase+port kept, Q7 collapse + D7-style internal-only skip mirrored as dated annotations); gpu-ai public llama serviceName dropped (ai-llama-swap survives as C02 hop target, render-asserted); proxy-local target gpu-ai->gpu (middleware/SSO bytes diff-proven intact) + llama-moe route deleted with dated Q7 record; proxy-remote llama-moe enablement deleted, llama stays. Gates: c1/c2/c3/c5 GREEN (internal falsifiers fired), c4 validation_at_fault (quoted-host regex can't match + umbrella template puts transport annotation only on cluster-scoped doc, true on BOTH clusters historically -> AC4 premise mis-states template truth; greening via template would change every public gpu route's posture = not dev's call, not C03's); relocation p8 teeth now fail at HEAD because the leg reads 'pre-move' from HEAD which IS post-C02 (substance arm green). Everything else holds byte-comparable incl. 6f C04 arms + 40f pre-existing + trio. rulesync --check pass, aislop 0e/0w. No commits. Deviation note: charts/base carries no ingress templates; the suite renders the umbrella services/gpu/prod — AC1 precision for the plan Commands text."
+        },
+        {
+          "at": "2026-11-28T23:10+00:00",
+          "role": "test-repair-3",
+          "status": "DONE",
+          "summary": "c4 re-aimed per coord ruling (mechanical, no NEEDS_INFO triggered): quote-blind regex fixed at the python arm; AC4 intent now checked where it lives — gpu hop doc carries default-llama-timeouts + ServersTransport render, hub llama Ingress keeps crowdsec/user-allowlist middleware wiring AND llama-service ExternalName re-points to gpu (arm reddens pre-C03), no claim on the un-annotated public doc; teeth HUB-NOT-FLIPPED + HUB-MIDDLEWARE-LOST live; suite 5/5 GREEN standalone. p8 before-state pinned to RAD_PRE_REV default e11e0d6196c8 (verified at 2451e89cb too) with cat-file fail-loud harness; relocation 8/8 reproducible at ANY HEAD. Proactive same-class fixes: c4's own HEAD-copy tooth pinned; n2 guard mis-aimed-commit message sharpened. Clarified: checklist-cutover 11 = suite's own counter (round-2 '19' was raw ok-line grep). Full holds: naming 5, notes 4/5/6/3/4, pm 9+m9 deferred, pl 11, pointers designed-red p1 only, trio 12/22/18, pytest 6f-C04/515p + 36/36 + 40f pre-existing, aislop 0e/0w. Lesson proposed upstream: falsifier plants pin fixed revs, never HEAD (pipeline-role-test)."
+        },
+        {
+          "at": "2026-11-28T23:50+00:00",
+          "role": "review",
+          "status": "APPROVED",
+          "summary": "Fresh-session re-run vs round-3 table: llama-cutover 5/5 (reviewer's own plants re-proved c4 teeth: revert -> HUB-NOT-FLIPPED, transport-strip -> GPU-HOP-TRANSPORT, clean controls pass; RAD_PRE_REV=garbage -> fail-loud); relocation 8/8 at HEAD, pinned teeth live at 3 pre-move revs; naming 5/5 + n2 guard rc=0@fd88904ef / rc=1-with-clear-message@4c64537a9; notes 4/5/6/3/4; pm 9 (M9 named); pl 11; checklist 11; pointers p1 designed-red p2/p3 green; pytest 6f-C04/515p, 36/36, radiance 40f ID-set byte-identical vs detached 4c64537a9 (C03 moved none); trio quoted; renders + greps pass (llama-moe live=0, ai-llama-swap intact); rulesync --check pass; aislop 0e/0w. AC1-AC5 + Q7 conform; c4 re-aim polices true intent (structurally-absent public-doc claim dropped per coord ruling, ratified); 4 nits for opportunistic C05/final pickup: c1 AC1-wording coverage subset, stale 'HEAD' phrasing in c4 messages, p8 cat-file guard asymmetry, n2 hardcoded-sha guidance text. Plan Commands AC1 base-vs-umbrella wording ratified (suite correct)."
+        }
+      ]
     },
     "C04": {
       "status": "pending",

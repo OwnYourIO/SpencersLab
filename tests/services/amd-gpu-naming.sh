@@ -350,7 +350,7 @@ PY
         # TRANSFER check, cf-160 direction: the gpu bare claim DIES here and
         # the external chart source becomes the git path — one live bare line
         # before, zero after; the rocm repository line the same.
-        [ "$gpu_before" -ge 1 ] || fail "n2 transfer check (cf-160): the WAVE-C parent had no gpu bare claim to retire — this flip had nothing to do"
+        [ "$gpu_before" -ge 1 ] || fail "n2 transfer check (cf-160): $AMD_GPU_FLIP_COMMIT is NOT the naming-flip wave (its parent already carries zero gpu bare claims) — point the env at the flip commit (fd88904ef), not at a later $GPU_VALS-touching chunk commit"
         [ "$gpu_now" = "0" ] || fail "n2 transfer check (cf-160): the flip commit left $gpu_now gpu bare ADD line(s) — the claim-less router means ZERO (block deletion, not null)"
         [ "$repo_before" -ge 1 ] || fail "n2 transfer check (cf-160): the parent had no rocm.github.io line to convert — the external entry was already gone before this wave?"
         [ "$repo_now" = "0" ] || fail "n2 transfer check (cf-160): services/gpu still names rocm.github.io ($repo_now line(s)) — entry repository->git-path is the flip's other half"

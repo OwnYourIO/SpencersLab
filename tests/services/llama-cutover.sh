@@ -155,31 +155,106 @@ if want c3; then
   ok "c3: proxy-local llama routes to gpu with SSO/login/middleware lines byte-intact and no llama-moe route; proxy-remote keeps llama, drops llama-moe; the planted reversion reddens (AC3)"
 fi
 
-# --- c4: the ServersTransport reference lands on gpu's public llama route (AC4) --
+# --- c4: llama timeout/transport protection survives the cutover (AC4) ---------
+# Validation round 3 (2026-11-28, coord ruling; same class as the c5 correction):
+# the old arm was dead in BOTH directions — generic-ingress hosts render QUOTED
+# (`- host: "llama.spencerslab.com"`, so the unquoted regex matched nothing),
+# and its premise was wrong: the umbrella template carries the serverstransport
+# annotation ONLY on the cluster-scoped hop documents — gpu-ai historically
+# identical (its own values comment: "the umbrella's servicestransport-llama
+# .yaml stays consumed through the cluster-hop document's serverstransport
+# annotation — no orphan"). No public doc ever carried it and the umbrellas
+# render networking Ingress, not IngressRoutes. AC4's TRUE intent — long-
+# generation timeout protection verifiably intact after the cutover — lives on
+# three real surfaces:
+#   (i)   gpu cluster-scoped llama hop doc (quoted host llama.gpu.<domain>)
+#         carries default-llama-timeouts@kubernetescrd AND the
+#         ServersTransport/llama-timeouts object renders;
+#   (ii)  the hub llama Ingress (proxy-local) keeps its middleware wiring
+#         (crowdsec + user-allowlist-remote@file) AND its ExternalName now
+#         points at the GPU apex — the apex re-point is the arm that reddens
+#         pre-C03 (HEAD: target gpu-ai -> gpu-ai.<domain>);
+#   (iii) deliberately NO claim about the un-annotated public doc (it was
+#         never a kind; asserting it would be the fleet-posture change the
+#         coord sent back as out-of-scope).
+# Teeth: HEAD-copy of the proxy-local values must redden HUB-NOT-FLIPPED; a
+# temp chart copy with the hub llama route's middlewares line stripped must
+# redden HUB-MIDDLEWARE-LOST.
+c4_hub_check() {  # $1 = proxy-local chart dir (rendered standalone)
+  local raw pub hop en
+  if ! raw=$(helm template proxy-local "$1" --set "domain=$DOMAIN" --set clusterName=proxy-local 2>&1); then
+    printf 'RENDER-FAIL proxy-local: %s\n' "$(printf '%s' "$raw" | head -1)" >&2
+    return 1
+  fi
+  hop=$(printf '%s\n' "$raw" | awk '/name: "llama-ingress"/{f=1} f&&/^---/{exit} f')
+  en=$(printf '%s\n' "$raw" | awk '/name: "llama-service"/{f=1} f&&/^---/{exit} f')
+  if ! grep -q "externalName: \"gpu\.$DOMAIN\"" <<<"$en"; then
+    printf 'HUB-NOT-FLIPPED: the hub llama-service ExternalName is not gpu.%s — the route still chains to another apex (target flip pending)\n' "$DOMAIN" >&2
+    return 1
+  fi
+  if ! grep -q 'traefik.ingress.kubernetes.io/router.middlewares: kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file' <<<"$hop"; then
+    printf 'HUB-MIDDLEWARE-LOST: the hub llama Ingress lost its middleware wiring (crowdsec + user-allowlist-remote@file) — the cutover must not strip the protection chain\n' >&2
+    return 1
+  fi
+  return 0
+}
 if want c4; then
   if require_helm c4; then
     gpu_raw=$(helm template gpu "$GPU_UMB" --set "domain=$DOMAIN" --set clusterName=gpu 2>&1) \
       || fail "c4: gpu umbrella render failed (fresh-tree dep: helm dependency update $GPU_UMB)"
-    grep -q 'default-llama-timeouts@kubernetescrd' <<<"$gpu_raw" \
-      || fail "c4 (AC4): no default-llama-timeouts ServersTransport reference anywhere in the gpu render — check generic-ingress.yaml still carries the annotation and servicestransport-llama.yaml renders"
-    # Per-DOCUMENT arm: the object publishing the PUBLIC llama host (not the
-    # cluster-internal one) must itself reference the transport.
-    DOC="$DOMAIN" python3 - "$GPU_UMB" <<'PPY' || fail "c4 (AC4): gpu's PUBLIC llama route document does not reference default-llama-timeouts@kubernetescrd — SSE/response-buffering posture would silently regress at cutover"
-import os, re, subprocess, sys
-umb = sys.argv[1]
-domain = os.environ["DOC"]
-raw = subprocess.run(["helm", "template", "gpu", umb, "--set", f"domain={domain}",
-                      "--set", "clusterName=gpu"], capture_output=True, text=True, timeout=300).stdout
-pub = [d for d in raw.split("\n---\n")
-       if re.search(r"host:\s*llama\." + re.escape(domain) + r"\s*$", d, re.M)]
-if not pub:
-    print("NO-PUBLIC-LLAMA-DOC: gpu renders no public llama." + domain + " route document (serviceName flip pending; c1 names the host arm)")
-    sys.exit(1)
-if not any("default-llama-timeouts@kubernetescrd" in d for d in pub):
-    sys.exit(1)
-sys.exit(0)
+    gpu_render_file=$(mktemp /tmp/opencode/llama-cutover-gpu-render.XXXXXX)
+    printf '%s\n' "$gpu_raw" > "$gpu_render_file"
+    i_gpu=$(python3 - "$gpu_render_file" <<'PPY'
+import re, sys
+raw = open(sys.argv[1]).read()
+docs = raw.split("\n---\n")
+hop = [d for d in docs if re.search(r'host:\s*["\x27]?llama\.gpu\.', d)]
+if not hop:
+    print("GPU-HOP-DOC: no cluster-scoped llama.gpu.* document in the gpu render")
+elif not any("default-llama-timeouts@kubernetescrd" in d for d in hop):
+    print("GPU-HOP-TRANSPORT: the llama cluster-hop document lacks the default-llama-timeouts@kubernetescrd annotation — the timeout envelope keeps long generations off reset")
+elif not re.search(r"kind: ServersTransport[\s\S]{0,200}name: llama-timeouts", raw):
+    print("GPU-TRANSPORT-OBJ: the ServersTransport llama-timeouts object is not rendering — the annotation would reference a missing transport")
+else:
+    print("gpu-hop-arm-ok")
 PPY
-    ok "c4: the gpu public llama route document references default-llama-timeouts@kubernetescrd (response buffering off — long generations must not stall; AC4)"
+)
+    rm -f "$gpu_render_file"
+    [ "$i_gpu" = "gpu-hop-arm-ok" ] || fail "c4 (AC4-i): gpu cluster-hop transport arm failed: $i_gpu"
+    c4_hub_check "services/proxy-local/prod" || fail "c4 (AC4-ii): the hub llama route does not survive the cutover shape (reason above)"
+    # Teeth 1: the PINNED pre-C03 proxy-local values must redden HUB-NOT-FLIPPED.
+    # Same round-3 lesson as relocation p8: before-states never ride HEAD — once
+    # C03 commits, a HEAD copy flips to post-state and the tooth goes vacuous.
+    # Fixed rev: the branch mint (target: gpu-ai there), RAD_PRE_REV-overridable.
+    tdir=$(mktemp -d)
+    PREREV="${RAD_PRE_REV:-e11e0d6196c8}"
+    cp -r "services/proxy-local/prod" "$tdir/hub-head"
+    git show "$PREREV:services/proxy-local/prod/values.yaml" > "$tdir/hub-head/values.yaml"
+    [ -s "$tdir/hub-head/values.yaml" ] \
+      || fail "c4 teeth harness: empty before-state copy at $PREREV"
+    rc=0; diag=$(c4_hub_check "$tdir/hub-head" 2>&1) || rc=$?
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "c4 teeth: the HEAD (pre-C03) hub values passed the flip arm — the AC4 target check is dead"; }
+    printf '%s' "$diag" | grep -q 'HUB-NOT-FLIPPED' \
+      || { rm -rf "$tdir"; fail "c4 teeth: the HEAD copy reddened for the wrong reason: $diag"; }
+    # Teeth 2: strip the hub llama route's middlewares line -> HUB-MIDDLEWARE-LOST.
+    cp "services/proxy-local/prod/values.yaml" "$tdir/pl.yaml"
+    python3 - "$tdir/pl.yaml" <<'PPY'
+import sys, re
+p = sys.argv[1]
+text = open(p).read()
+m = re.search(r"^    llama:\n(?:.*\n)*?(?=^    [a-z0-9-]+:)", text, re.M)
+assert m and "user-allowlist-remote@file" in m.group(0), "teeth setup: no llama route middlewares line found"
+out = m.group(0).replace('      middlewares: "kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file"\n', "")
+open(p, "w").write(text[: m.start()] + out + text[m.end():])
+PPY
+    cp -r "services/proxy-local/prod" "$tdir/hub-plant"
+    cp "$tdir/pl.yaml" "$tdir/hub-plant/values.yaml"
+    rc=0; diag=$(c4_hub_check "$tdir/hub-plant" 2>&1) || rc=$?
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "c4 teeth: a hub route with its middlewares line removed still passed — the wiring arm is an always-pass"; }
+    printf '%s' "$diag" | grep -q 'HUB-MIDDLEWARE-LOST' \
+      || { rm -rf "$tdir"; fail "c4 teeth: the middleware plant reddened for the wrong reason: $diag"; }
+    rm -rf "$tdir"
+    ok "c4: gpu cluster-hop doc carries default-llama-timeouts (quoted-host detection) with the ServersTransport object rendering, and the hub llama route keeps its middleware wiring while re-pointed to the gpu apex; the HEAD copy reddened HUB-NOT-FLIPPED and the middleware plant reddened HUB-MIDDLEWARE-LOST (AC4, coord ruling — no public-doc claim)"
   fi
 fi
 

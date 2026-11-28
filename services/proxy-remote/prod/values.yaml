@@ -91,11 +91,13 @@ proxy:
       enabled: true
     llama:
       enabled: true
-    # gpu cluster's public llama endpoint (2026-10-10 endpoint reorg).
-    # Same shape as llama (gpu-ai): geoblock at the edge, SSO + ipAllowList
-    # on the proxy-local hop.
-    llama-moe:
-      enabled: true
+    # 2026-11-28 cf-160 C03 (batched Q7 OWNER override): the llama-moe edge
+    # enablement that lived at this spot (2026-10-10 endpoint reorg, gpu's
+    # second public name — same shape as llama: geoblock at the edge, SSO +
+    # ipAllowList on the proxy-local hop) is DELETED. The public inference
+    # surface collapsed to the single host llama.<domain> on gpu; the
+    # hub-route sibling at services/proxy-local and the gpu ingress entry
+    # carry the matching dated retirement records.
 
     cluster:
       clusterBase: true

@@ -366,17 +366,26 @@ if want p8; then
   else
     p8_check "$GPU_VALS" "$AI_VALS" \
       || fail "p8 (C02 AC4/AC7): the gpu-umbrella appset generator does not carry the relocation shape (reason above)"
-    # Teeth, both directions: pre-move temp copies from HEAD (C02 is uncommitted
-    # here, so HEAD IS the pre-move state for both service files).
+    # Teeth, both directions. VALIDATION ROUND 3 LESSON (carried): before-states
+    # NEVER ride HEAD — the chunk's own commit (4c64537a9) turned the round-2
+    # HEAD-pin into a post-move copy and both arms went vacuous. The reference is
+    # the FIXED pre-move rev: the branch mint (main tip e11e0d6196c8, content
+    # identical at the 2451e89cb baseline — both arms verified at both), env-
+    # overridable like AMD_GPU_FLIP_COMMIT.
     tdir=$(mktemp -d)
-    git show HEAD:services/gpu/prod/values.yaml > "$tdir/gpu-pre.yaml"
-    git show HEAD:services/gpu-ai/prod/values.yaml > "$tdir/gpu-ai-pre.yaml"
+    PREREV="${RAD_PRE_REV:-e11e0d6196c8}"
+    git cat-file -e "$PREREV:services/gpu/prod/values.yaml" 2>/dev/null \
+      || fail "p8 teeth harness: $PREREV lacks services/gpu values — pinned before-state unreadable (set RAD_PRE_REV), never proceed on empty temp copies"
+    git show "$PREREV:services/gpu/prod/values.yaml" > "$tdir/gpu-pre.yaml"
+    git show "$PREREV:services/gpu-ai/prod/values.yaml" > "$tdir/gpu-ai-pre.yaml"
+    [ -s "$tdir/gpu-pre.yaml" ] && [ -s "$tdir/gpu-ai-pre.yaml" ] \
+      || fail "p8 teeth harness: empty before-state copy at $PREREV"
     rc=0; diag=$(p8_check "$tdir/gpu-pre.yaml" "$AI_VALS" 2>&1) || rc=$?
-    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU values (no radiance entries at HEAD) passed the generator read — the AC4 arm is an always-pass"; }
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU values (no radiance entries at the pinned rev) passed the generator read — the AC4 arm is an always-pass"; }
     printf '%s' "$diag" | grep -q 'GPU-APPNAME-WAVE' \
       || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu side reddened for the wrong reason: $diag"; }
     rc=0; diag=$(p8_check "$GPU_VALS" "$tdir/gpu-ai-pre.yaml" 2>&1) || rc=$?
-    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU-AI values (radiance entries still at HEAD) passed the strip negative — the AC4 negative is text-blind"; }
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU-AI values (radiance entries still at the pinned rev) passed the strip negative — the AC4 negative is text-blind"; }
     printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
       || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
     rm -rf "$tdir"

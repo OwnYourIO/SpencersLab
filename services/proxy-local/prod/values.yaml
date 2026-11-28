@@ -293,7 +293,14 @@ proxy:
       # serves the Qwen3.8 roster (+ chart defaults) via its llama ingress.
       # 2026-10-10: gpu-ai's internal hop name is now llama.gpu-ai.<domain>;
       # this chain is unchanged (target stays the cluster apex host).
-      target: gpu-ai
+      # 2026-11-28 cf-160 C03 (batched Q6 repo-side cutover): the target
+      # flips back to gpu — the public host now lands on the gpu cluster's
+      # llama-swap router (C02 relocated the radiance fleet + hops there),
+      # and gpu-ai's public llama rendering retired in the same commit
+      # (host-collision law). DNS/external-dns follows this target; the
+      # post-cutover verification is owner leg U-4. The lines above stand as
+      # the reroute history.
+      target: gpu
       ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=traefik&response_type=code&redirect_uri=https://llama.$.Values.domain/ui/"
       loginSubDomain: "login"
       # TODO: It'd be nice to split this into 2 ingress kinda like we do for sso.
@@ -306,21 +313,14 @@ proxy:
           #- "default-redirect-llama@kubernetescrd"
           - "user-allowlist@file"
 
-    # gpu cluster roster (chart defaults incl. the MoE models), public name
-    # llama-moe.<domain> (2026-10-10 endpoint reorg; supersedes llama-small).
-    # Mirrors llama's shape (SSO + crowdsec + user-allowlist); the hub
-    # ExternalName points at gpu.<domain> (gpu cluster traefik), which serves
-    # llama-moe.<domain> via its generic-ingress serviceName entry. LAN
-    # clients pass the ipAllowlist (10.0.0.0/16) without SSO.
-    llama-moe:
-      target: gpu
-      ssoRedirectPath: "/realms/$.Values.authRealm/protocol/openid-connect/auth?loginStyle=redirect&client_id=traefik&response_type=code&redirect_uri=https://llama-moe.$.Values.domain/ui/"
-      loginSubDomain: "login"
-      middlewares: "kube-system-crowdsec@kubernetescrd,user-allowlist-remote@file"
-      ingressRoute:
-        middlewares:
-          - "kube-system-crowdsec@kubernetescrd"
-          - "user-allowlist@file"
+    # 2026-11-28 cf-160 C03 (batched Q7 OWNER override): the llama-moe hub
+    # route that lived at this spot (added 2026-10-10, gpu roster's second
+    # public name, mirroring llama's SSO + crowdsec + user-allowlist shape)
+    # is DELETED — the public inference surface collapsed to the single host
+    # llama.<domain> served by gpu; the retired name's external-dns-following
+    # host ceases to exist fleet-side, and a hub route to a name nobody
+    # serves is the stranded shape the collapse prunes. The machine-local
+    # gpu-moe provider row's disposition is the owner's (U-5, cf-143 D27).
 
     cluster:
       clusterBase: true

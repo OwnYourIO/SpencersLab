@@ -235,9 +235,22 @@ ingress:
     # both claimed — DNS could only reach one). serviceName renders the
     # public llama-moe.<domain> host used by the
     # proxy-remote → proxy-local (target: gpu) chain.
+    # 2026-11-28 cf-160 C03 (batched Q7 OWNER override): the entry above
+    # formerly published llama-moe.<domain>; that public name retires
+    # fleet-side and serviceName now renders the SOLE public inference host
+    # llama.<domain>, landing on this router (the C02 gpu-radiance-*
+    # in-cluster hops + the cross-cluster strata hop). gpu-ai's public llama
+    # rendering retires in the same commit — the host-collision law allows
+    # one cluster per public host, and the collapse adds no second name here.
+    # cf-160 C03 mirrors gpu-ai's D7/Q4 skip ruling, which moved here with
+    # the fleet: deliberately NO ingress host of their own for the radiance
+    # lanes or the strata hop — the trio leg stays skipped. The engine pods
+    # are reached only through this router's peers hops; a host of their own
+    # would publish the surface the hops exist to keep private. Idle lanes
+    # fail the hop loud (502-class), never silent.
     llama:
       clusterBase: true
-      serviceName: llama-moe
+      serviceName: llama
       service: gpu-llama-swap
       port: 8080
 
