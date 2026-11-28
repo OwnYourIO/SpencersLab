@@ -70,6 +70,12 @@ async function clockState(env: any): Promise<ClockState> {
   } catch {
     // defaults stand (the loader's own degrade contract)
   }
+  // env.wallNow / env.monotonicMs are the ONE spelling; the barrel setup
+  // mounts exactly these names from the host ctx (index.ts, sessionForms'
+  // pattern). A mount under any other key disconnects this seam silently —
+  // every jump stays invisible and no arm notices, the formPending blocker
+  // class (C15 review). The pair gate is all-or-nothing: a lone seam cannot
+  // cross-check anything, so one seam alone keeps the env in live mode.
   const hasSeamPair = typeof env?.wallNow === "function" && typeof env?.monotonicMs === "function";
   const wall = hasSeamPair ? Number(env.wallNow()) : typeof env?.now === "function" ? Number(env.now()) : Date.now();
   const mono = hasSeamPair ? Number(env.monotonicMs()) : monoMs();

@@ -299,6 +299,19 @@ export const plugin = {
         // consult (RESEARCH X4/R-8). Capability-gated: an absent seam reads
         // as "surface absent" — the R-8 conservative degrade, never a guess.
         sessionForms: typeof ctx?.session?.form?.list === "function" ? async (sessionID: string) => await ctx.session.form.list({ sessionID }) : undefined,
+        // C15 MAJOR-A: the clock-observation seam. env.wallNow / env.monotonicMs
+        // are the ONE spelling the clock leg reads (clock.ts clockState); a
+        // reader/mount split silently unarms it — the formPending blocker
+        // class, so one name here, read by name there. Capability-gated like
+        // sessionForms: a real host carries no ctx.clock surface, both mount
+        // undefined, and the helper stays in live mode reading Date.now +
+        // process.hrtime — production behaviour byte-identical. A host (or a
+        // test ctx) that provides BOTH flips the env to seam-pair mode, which
+        // makes the two readings independently injectable at any consumer
+        // site; the pair is all-or-nothing by design (one seam alone cannot
+        // cross-check, and clockState treats it as no seam).
+        wallNow: typeof ctx?.clock?.wallNow === "function" ? () => Number(ctx.clock.wallNow()) : undefined,
+        monotonicMs: typeof ctx?.clock?.monotonicMs === "function" ? () => Number(ctx.clock.monotonicMs()) : undefined,
         eventsPath: join(root, RUNTIME_DIR, EVENTS_FILE),
         // C15: the board/alert transports the dead-run legs reach at first
         // use (lazy — discovery must not touch the network at load), and
