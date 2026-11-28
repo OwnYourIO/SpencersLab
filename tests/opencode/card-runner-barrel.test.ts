@@ -126,6 +126,24 @@ describe("M8-5: the barrel-stays-the-sole-entry law (the C21 probe pin, the CI p
       `the clean-load set is the question leg (the structural exception, pinned — never a support path), got: ${legs}`,
     );
   });
+  // COVER-EQUALITY (repair round, routed from C14 review Minor 2): the
+  // one-sided-announce hole has been REPRODUCED FOUR TIMES (C13's original
+  // demonstration, the C22 tripwire, the C22 review's residual-gap note,
+  // C14's remove-firewall-from-TDZ-ONLY mutant reading 14/14 green). The
+  // partition arm asserts each static list ⊆ derived; neither direction
+  // forces TDZ ∪ CLEAN to COVER the derived set, so documentation was the
+  // only enforcement — and documentation is not holding. This arm makes the
+  // half-announce STRUCTURALLY unsatisfiable: a leg missing from both lists
+  // reddens here even when the named list was updated correctly.
+  it("the two lists COVER the derived set exactly (cover-equality: TDZ ∪ CLEAN == legs AND TDZ ∩ CLEAN == ∅ — the fourth-times-reproduced one-sided announce becomes impossible, not discouraged)", () => {
+    assert.deepEqual(
+      [...TDZ_LEGS, ...CLEAN_LEGS].sort(),
+      legs.slice().sort(),
+      `cover-equality violated: TDZ_LEGS (${TDZ_LEGS.length}) + CLEAN_LEGS (${CLEAN_LEGS.length}) must equal the derived set (${legs.length}) exactly — a derived leg in neither list means its crash-or-clean behaviour is UNPINNED while every other arm reads green`,
+    );
+    const doubleBooked = TDZ_LEGS.filter((l: string) => CLEAN_LEGS.includes(l));
+    assert.deepEqual(doubleBooked, [], `no leg may sit on both sides (a leg cannot be a pinned crash AND a pinned clean load): ${JSON.stringify(doubleBooked)}`);
+  });
   for (const leg of TDZ_LEGS) {
     it(`arm (b): the LEG-first child (${leg}) REJECTS at load with the named TDZ error ("before initialization") — the leg's back-edge import triggers the barrel's evaluation while the shared core leg is in-progress, and the barrel's Object.assign reads a core const the in-progress module has not yet declared (a designed state, never a support path)`, () => {
       const tmp = mkdtempSync(path.join(os.tmpdir(), "card-runner-barrel-"));

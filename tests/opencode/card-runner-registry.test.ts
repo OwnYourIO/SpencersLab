@@ -75,13 +75,18 @@
 //     forensics stamps).
 //   The row: .pipeline/runs/<cardId>.json — {cardId, cardNumber, slug,
 //     sessionID, location (directory), setId (run identity, randomUUID per
-//     registration), registeredAt, lastSeenAt, status: "live"|"superseded"
-//     |"ended"|"dead", successorOf?/successorSessionID?, planFolder?
+//     registration), registeredAt, lastSeenAt, status: "live"|"ended"|"dead",
+//     supersededSessionID?/supersededSetId?/supersededAt?, planFolder?
 //     (resolved lazily by the join module), at} — tmp+rename atomic,
-//     tolerant decode, ONE row per card (the current run; a row held by a
-//     DIFFERENT session's registration flips to superseded with the
-//     successor pointer; ended rows retire on the card leaving the tracked
-//     set — bounded life). The forge slot cross-ref stays in
+//     tolerant decode, ONE row per card (the current run; the repair round's
+//     status machine (8a9ce8b10, MAJOR-1): the OCCUPANT is always "live" — a
+//     claim that displaced a non-ended foreign holder carries the
+//     superseded* lineage naming the displaced session, and "superseded"
+//     survives only as an audit event name plus tolerant decode of legacy
+//     rows; the self-referential successorOf/successorSessionID fields are
+//     GONE by design — on a row that names its occupant they duplicated it —
+//     forensics live in the lineage fields plus the audit rows; ended rows
+//     retire on the card leaving the tracked set — bounded life). The forge slot cross-ref stays in
 //     .pipeline/cards/ (C13) — the row cites cardId, never duplicates forge
 //     data.
 //   The zombie firewall (B2): an execute.before guard on GUARDED_TOOLS =
@@ -534,6 +539,81 @@ describe("g4: the registration verbs — claim/already_held/already_registered/r
     assert.ok(json.includes("AD-140") && json.includes("ses_a"), "the status read carries the named card's row (the registry is the read surface — the lastReap-era meta is dead)");
     await o.cleanup();
   });
+  // REPAIR-ROUND EXTENSIONS (routed from C14 review MAJOR-2/MAJOR-1): the two
+  // chains the status-machine fix makes meaningful and no prior arm pinned —
+  // the pre-written suite was green WITH both majors live (code-behind-green,
+  // the class this ticket keeps excavating).
+  it("displace → release → claim-OTHER lands (MAJOR-2's loop closed: the displaced run's sanctioned release SUCCEEDS and NAMES the clear — ok + retired:[] + staleMappingCleared + one audit row + the fail-loud note — and its next card is no longer refused)", async () => {
+    const tRec = Date.now() - 6 * 3600000; // ses_a's terminal-stale record — fixture-relative to the SAME wall the subject reads
+    const o = await makeEnv({
+      getSession: async (sid: string) => (sid === "ses_a" ? { status: "idle", time: { updated: tRec } } : undefined),
+    });
+    o.setNow(Date.now()); // the seam-driven tick reads env.now — re-anchor it to the wall the stamps use (the makeEnv fixture sits ~86h behind; leaving it inverted the staleness sign, the exact rot the g12 fix removed)
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_a");
+    // Time-compress A's row (the claim stamped lastSeenAt=now; the tick's
+    // max() kept it fresh, so age the file — the same single wall clock).
+    const agedA = await readRow(o.env, "AD-140");
+    await o.env.fs.writeFile(path.join(o.env.runtimeDir, ".pipeline", "runs", "AD-140.json"), JSON.stringify({ ...agedA, lastSeenAt: Date.now() - 14400000 })); // 4h past RUN_STALE_MS with margin (the 2h boundary is the doctrine's, not the fixture's to sit on)
+    await seam("refreshAndClassify")(o.env); // the tick: terminal + stale + no successor => dead
+    assert.equal((await readRow(o.env, "AD-140"))?.status, "dead", "harness: A's row classified dead (the record made it so — the takeover then displaces a dead holder)");
+    const b = await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_b");
+    assert.ok(b?.ok !== false, "harness: B takes the freed card (dead is not a live holder)");
+    const rel = await callTool(seen, "pipeline_release", { outcome: "abandoned" }, "ses_a");
+    assert.equal(rel?.ok, true, "the displaced run's release SUCCEEDS (the abandon exit is the sanctioned path a displaced run must complete — the tool may not order an operation it then refuses to satisfy)");
+    assert.deepEqual(rel?.retired, [], "nothing was retired — A owns no non-ended row (the registry says so)");
+    assert.equal(rel?.staleMappingCleared, true, "the release NAMES what it did: A's stale in-process mapping is cleared (pre-repair this was the silent no-op that left refused->released->refused forever: 'succeeds while changing nothing' IS the bug)");
+    const cleared = (await auditRows(o.env)).filter((l: any) => l.ev === "stale_mapping_cleared");
+    assert.equal(cleared.length, 1, "one stale_mapping_cleared audit row — a state change is auditable (the cardId names the card A no longer holds)");
+    assert.equal(cleared[0].sessionID, "ses_a", "the row names the session whose mapping died");
+    const notes = [...o.logLines, ...((ctx.__logs as string[]) ?? [])].filter((n: string) => /stale mapping/i.test(n));
+    assert.ok(notes.length >= 1, "the clear is fail-loud in the notes (never a silent side effect — the repo's silent-drift law)");
+    const next = await callTool(seen, "pipeline_claim", { cardId: "AD-141" }, "ses_a");
+    assert.ok(next?.ok !== false, "A's NEXT claim of another card LANDS (the loop is closed: pre-repair this answered already_held AD-140 — a release that just claimed to have succeeded had cleared nothing)");
+    assert.equal((await readRow(o.env, "AD-141"))?.sessionID, "ses_a", "the landing writes A's row for the new card");
+    await o.cleanup();
+  });
+  it("ended → FOREIGN re-claim lands LIVE with NO lineage and the tick REFRESHES the re-picked row (MAJOR-1's blindness: pre-repair ownEnded only exempted the SAME session's ended row, so the ordinary Rework re-pick got the superseded label — refreshAndClassify skipped it: never refreshed, never dead-classified, invisible to its own liveness machinery)", async () => {
+    const tRec = Date.now() - 1000; // fresh terminal record for the re-picked session
+    const o = await makeEnv({
+      getSession: async (sid: string) => (sid === "ses_r" ? { status: "idle", time: { updated: tRec } } : undefined),
+    });
+    o.setNow(Date.now()); // same seam-clock anchor as the MAJOR-2 arm (the freshness verdict must be measured against the wall, not the frozen fixture's negative age)
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_e");
+    await callTool(seen, "pipeline_release", { outcome: "done" }, "ses_e"); // the prior holder RELEASED — nothing was superseded
+    const re = await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_r"); // the Rework re-pick: a DIFFERENT session takes the ended card
+    assert.ok(re?.ok !== false, "harness: the re-pick registers (an ended holder never blocks)");
+    let row = await readRow(o.env, "AD-140");
+    assert.equal(row?.status, "live", "the re-picked occupant is LIVE (pre-repair: 'superseded' — the truth surface lying from the second generation on; C15's dead-alerting and C17's unowned-test would both have read this running card as superseded/unowned)");
+    assert.equal(row?.sessionID, "ses_r", "the row names the re-picked run");
+    assert.ok(!("supersededSessionID" in row), "a RELEASED predecessor writes no displacement lineage — displacement is a fact about non-ended predecessors only (nothing was displaced here)");
+    // Time-compress so the refresh leg is observable on one wall clock: age
+    // the row file, then let the tick heal it from the fresh record.
+    row = { ...row, lastSeenAt: Date.now() - 7200000 };
+    await o.env.fs.writeFile(path.join(o.env.runtimeDir, ".pipeline", "runs", "AD-140.json"), JSON.stringify(row));
+    await seam("refreshAndClassify")(o.env);
+    const after = await readRow(o.env, "AD-140");
+    assert.equal(after?.lastSeenAt, tRec, "the tick REFRESHES the re-picked row from the fresh session record (pre-repair the superseded label meant the refresh loop skipped this row forever)");
+    assert.equal(after?.status, "live", "fresh + terminal is NOT dead — the triple still needs staleness; the refresh leg cannot smuggle a verdict");
+    await o.cleanup();
+  });
+  it("a release with NEITHER a row NOR a mapping stays QUIET (the teardown contract: idle legs fire releases; the quiet success is NOT the cleared success — no staleMappingCleared, no audit row, no note, no wake)", async () => {
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const out = await callTool(seen, "pipeline_release", { outcome: "abandoned" }, "ses_ghost");
+    assert.equal(out?.ok, true, "the idle release succeeds (teardown legs must never fail)");
+    assert.deepEqual(out?.retired, [], "retired is empty");
+    assert.ok(!out?.staleMappingCleared, "NO staleMappingCleared flag — the field marks a DISPLACED session's mapping clear; collapsing quiet and cleared would erase the MAJOR-2 signal (and 'succeeds while changing nothing' was the bug — here nothing exists to change, and the shape says so)");
+    assert.equal((await auditRows(o.env)).filter((l: any) => l.ev === "stale_mapping_cleared").length, 0, "no audit row — the clear is a state change, and nothing changed");
+    const notes = [...o.logLines, ...((ctx.__logs as string[]) ?? [])].filter((n: string) => /stale mapping/i.test(n));
+    assert.equal(notes.length, 0, "no note (the quiet shape stays quiet — wake/note-free teardown)");
+    assert.equal(seen.promptCalls.length, 0, "no wake (an empty release retires nothing to report)");
+    await o.cleanup();
+  });
 });
 
 // --- g5: the heartbeat retirement (the tool inventory) ----------------------
@@ -791,7 +871,19 @@ describe("g10: no lease vocabulary in card-runner — occupied/shared/Pipeline:/
     assert.ok(!/\boccupied\b/.test(src), "no 'occupied' — the old refusal class is dead (a foreign same-card holder answers already_registered, informative)");
     assert.ok(!/\bshared\b/.test(src), "no 'shared' — the per-claim sharing override is dead (one card per session is the whole posture)");
     assert.ok(!/Pipeline:/.test(src), "no 'Pipeline:' label read — the set derivation is dead code here (the label surface is C15/C17's to retire)");
-    assert.ok(!/\bheartbeat\b/i.test(src) || !/pipeline_heartbeat/.test(src), "no heartbeat mechanism — liveness is derived from session records, never beaten");
+    // TIGHTENED (repair round, routed): the old form was an OR of two
+    // INDEPENDENTLY-failing legs — and pipeline_heartbeat can never contain a
+    // \bheartbeat\b WORD (underscore is a word char, so no boundary exists
+    // before the 'h'). A revived verb token therefore kept the WORD leg true,
+    // the OR true, and the arm green on partial truth: exactly what it was
+    // actually accepting before this line. Both legs now must hold: no
+    // standalone heartbeat word (the concept is dead prose and code), no
+    // pipeline_heartbeat token (the retired verb must not reappear in code,
+    // registration, or comment). The seeded legacy decode's heartbeatAt is a
+    // different token — forensics on frozen holder rows, not a beat — and
+    // survives both legs (measured: neither pattern hits the current set).
+    assert.ok(!/\bheartbeat\b/i.test(src), "no standalone 'heartbeat' word anywhere in the module set — liveness is derived from session records, never beaten");
+    assert.ok(!/pipeline_heartbeat/.test(src), "no 'pipeline_heartbeat' token anywhere in the module set — the retired verb is dead vocabulary textually, not just unregistered (g5 pins the surface; this pins the name; the OR let a revived token hide behind the word leg)");
   });
 });
 
@@ -874,7 +966,7 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
     await o.cleanup();
   });
 
-  it("a successor registration flips a dead row to superseded (the no-successor half: a taken card is superseded, not dead)", async () => {
+  it("a dead row's successor claim lands the LIVE occupant with the displaced lineage (the no-successor half: a taken card stops being dead — the repair's status machine: supersession is LINEAGE, never the occupant's label)", async () => {
     const o = await makeEnv({
       getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
     });
@@ -889,8 +981,20 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
     const claim = await callTool(seen, "pipeline_claim", { cardId: "AD-140" }, "ses_new");
     assert.ok(claim?.ok !== false, "a dead holder frees the card — the successor registers (the dead row is not a live holder)");
     const row = await readRow(o.env, "AD-140");
-    assert.equal(row?.status, "superseded", "the successor registration flips the row to superseded (the status class the firewall blocks on, g6)");
-    assert.equal(row?.successorSessionID, "ses_new", "the successor pointer rides the row (the C14 contract: the flip names who took over)");
+    // RE-PIN (repair round 8a9ce8b10, MAJOR-1 — routed): the pre-repair code
+    // stamped the NEW occupant "superseded" and carried a self-referential
+    // successorSessionID. That label made the tick blind to every displaced-
+    // then-re-picked row (refreshAndClassify skipped non-live rows: the row
+    // never refreshed AND never dead-classified) and the pointer duplicated
+    // the occupant field. The truthful shape: occupant live, displacement
+    // lineage on the row. This arm REDDENED against edf3a2670 on the first
+    // assertion below — green against the repair — both halves are the point.
+    assert.equal(row?.status, "live", "the new occupant is LIVE (a taken card stops being dead — and stays visible to the tick that classifies it; pre-repair the row read 'superseded': the mislabel this repair removed)");
+    assert.equal(row?.sessionID, "ses_new", "the row names the new holder (newest registration wins, ruling A)");
+    assert.equal(row?.supersededSessionID, "ses_old", "the displaced session is carried as LINEAGE on the occupant row — supersession is 'who was displaced', not 'what label the current run wears'");
+    assert.equal(row?.supersededSetId, "set-ses_old", "the lineage carries the displaced run's setId (the identity the firewall keys on — identity, not label)");
+    assert.ok(typeof row?.supersededAt === "number", "the displacement is timestamped (same wall the claim stamped)");
+    assert.ok(!("successorSessionID" in row) && !("successorOf" in row), "the self-referential successor fields are GONE by design (a row naming its occupant cannot also need a pointer to it) — forensics survive via superseded* + the audit row");
     await o.cleanup();
   });
 });
