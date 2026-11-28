@@ -173,12 +173,12 @@ fi
 #   (ii)  the hub llama Ingress (proxy-local) keeps its middleware wiring
 #         (crowdsec + user-allowlist-remote@file) AND its ExternalName now
 #         points at the GPU apex — the apex re-point is the arm that reddens
-#         pre-C03 (HEAD: target gpu-ai -> gpu-ai.<domain>);
+#         pre-C03 (pinned rev e11e0d6196c8: target gpu-ai -> gpu-ai.<domain>);
 #   (iii) deliberately NO claim about the un-annotated public doc (it was
 #         never a kind; asserting it would be the fleet-posture change the
 #         coord sent back as out-of-scope).
-# Teeth: HEAD-copy of the proxy-local values must redden HUB-NOT-FLIPPED; a
-# temp chart copy with the hub llama route's middlewares line stripped must
+# Teeth: the PINNED pre-move copy of the proxy-local values (e11e0d6196c8, RAD_PRE_REV-
+# overridable) must redden HUB-NOT-FLIPPED; a temp chart copy with the hub llama route's
 # redden HUB-MIDDLEWARE-LOST.
 c4_hub_check() {  # $1 = proxy-local chart dir (rendered standalone)
   local raw pub hop en
@@ -222,7 +222,7 @@ PPY
     rm -f "$gpu_render_file"
     [ "$i_gpu" = "gpu-hop-arm-ok" ] || fail "c4 (AC4-i): gpu cluster-hop transport arm failed: $i_gpu"
     c4_hub_check "services/proxy-local/prod" || fail "c4 (AC4-ii): the hub llama route does not survive the cutover shape (reason above)"
-    # Teeth 1: the PINNED pre-C03 proxy-local values must redden HUB-NOT-FLIPPED.
+    # Teeth 1: the pinned pre-C03 proxy-local values (PREREV) must redden HUB-NOT-FLIPPED.
     # Same round-3 lesson as relocation p8: before-states never ride HEAD — once
     # C03 commits, a HEAD copy flips to post-state and the tooth goes vacuous.
     # Fixed rev: the branch mint (target: gpu-ai there), RAD_PRE_REV-overridable.
@@ -233,9 +233,9 @@ PPY
     [ -s "$tdir/hub-head/values.yaml" ] \
       || fail "c4 teeth harness: empty before-state copy at $PREREV"
     rc=0; diag=$(c4_hub_check "$tdir/hub-head" 2>&1) || rc=$?
-    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "c4 teeth: the HEAD (pre-C03) hub values passed the flip arm — the AC4 target check is dead"; }
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "c4 teeth: the pinned pre-C03 hub values (PREREV) passed the flip arm — the AC4 target check is dead"; }
     printf '%s' "$diag" | grep -q 'HUB-NOT-FLIPPED' \
-      || { rm -rf "$tdir"; fail "c4 teeth: the HEAD copy reddened for the wrong reason: $diag"; }
+      || { rm -rf "$tdir"; fail "c4 teeth: the pinned-rev copy reddened for the wrong reason: $diag"; }
     # Teeth 2: strip the hub llama route's middlewares line -> HUB-MIDDLEWARE-LOST.
     cp "services/proxy-local/prod/values.yaml" "$tdir/pl.yaml"
     python3 - "$tdir/pl.yaml" <<'PPY'
@@ -254,7 +254,7 @@ PPY
     printf '%s' "$diag" | grep -q 'HUB-MIDDLEWARE-LOST' \
       || { rm -rf "$tdir"; fail "c4 teeth: the middleware plant reddened for the wrong reason: $diag"; }
     rm -rf "$tdir"
-    ok "c4: gpu cluster-hop doc carries default-llama-timeouts (quoted-host detection) with the ServersTransport object rendering, and the hub llama route keeps its middleware wiring while re-pointed to the gpu apex; the HEAD copy reddened HUB-NOT-FLIPPED and the middleware plant reddened HUB-MIDDLEWARE-LOST (AC4, coord ruling — no public-doc claim)"
+    ok "c4: gpu cluster-hop doc carries default-llama-timeouts (quoted-host detection) with the ServersTransport object rendering, and the hub llama route keeps its middleware wiring while re-pointed to the gpu apex; the pinned pre-move copy reddened HUB-NOT-FLIPPED and the middleware plant reddened HUB-MIDDLEWARE-LOST (AC4, coord ruling — no public-doc claim)"
   fi
 fi
 

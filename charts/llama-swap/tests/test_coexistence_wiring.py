@@ -5,9 +5,12 @@
 #  * STRATA AS TODAY — the strata render legs (controller Deployment,
 #    Service, config/profile ConfigMaps) against a THREE-LAYER truth: the
 #    pre-ticket baseline evidence/cf143-pre-ticket-strata/ (captured at the
-#    cf-143 clean tip) stays FROZEN history and the divergence from it is
+#    cf-143 clean tip) stays FROZEN history and the divergence from it was
 #    bounded by the C04 (D17+D26) four-leaf budget — claims, park, memory
-#    mirror, nothing else; the post-C04 evidence
+#    mirror, nothing else [SUPERSEDED 2026-11-28 by cf-160 C04: the claim pair
+#    and the 110Gi requests mirror retired back to baseline, leaving the park
+#    leaf ALONE — CF160_DEPLOY_BUDGET; the post-C04 fixture became the era
+#    capture and a three-leaf retirement delta]; the post-C04 evidence
 #    evidence/c04-post-ticket-strata/ byte-pins today's sanctioned shape so
 #    any FUTURE strata move reddens at full sensitivity instead of riding
 #    the budget; and the cf-144 P15/P16 strix-ROCR carve (see the helper)
@@ -145,16 +148,15 @@ def test_baseline_fixture_present():
 C04_POST_EVIDENCE = L.TESTS_DIR / "evidence" / "c04-post-ticket-strata" / "gpu-ai.strata-docs.yaml"
 
 # The four leaves C04 (D17 claim + D26 park) moves against the pre-ticket
-# baseline, in this file's leaf grammar (D17's shorthand "the claim +1 in
-# requests/limits" and the D26 park; the memory leaf is the requests side of
-# the cgroup ceiling riding INTO requests — the number is pre-ticket chart
-# truth, limits.memory 110Gi, see the verdict note on the leg).
-C04_DEPLOY_BUDGET = frozenset({
-    "$.spec.replicas",
-    f'$.spec.template.spec.containers[0].resources.requests["{A.R9700_CLAIM}"]',
-    f'$.spec.template.spec.containers[0].resources.limits["{A.R9700_CLAIM}"]',
-    "$.spec.template.spec.containers[0].resources.requests.memory",
-})
+# baseline, in this file's leaf grammar. ERA RECORD (constants deleted by the
+# cf-160 C04 review round, 2026-11-28, as dead after the legs re-aimed): the
+# cf-143 C04/D17+D26 budget admitted FOUR leaves against the pre-ticket
+# baseline — $.spec.replicas plus the r9700 requests/limits pair plus
+# requests.memory (the cgroup ceiling riding INTO requests; the 110 number is
+# pre-ticket chart truth, limits.memory 110Gi) — and its ruled map demanded
+# replicas 0, claim 1 in both maps, requests.memory 110Gi. Both texts survive
+# in the drift-leg and main-leg docstrings; keeping unreferenced maps would
+# read as live law. The active shapes are the CF160_* below.
 
 # cf-160 C02/C04 (2026-11-28) RE-PIN of the baseline budget: the radiance fleet
 # left gpu-ai and the strata lane went APU-only — the D17 claim pair and its
@@ -166,13 +168,9 @@ C04_DEPLOY_BUDGET = frozenset({
 CF160_DEPLOY_BUDGET = frozenset({"$.spec.replicas"})
 
 # Each ruled leaf must carry its RULED value, not merely "have moved" (the
-# both-arms law from C03: an absent claim is as wrong as a second claim).
-C04_RULED_VALUES = {
-    "$.spec.replicas": "0",
-    f'$.spec.template.spec.containers[0].resources.requests["{A.R9700_CLAIM}"]': "1",
-    f'$.spec.template.spec.containers[0].resources.limits["{A.R9700_CLAIM}"]': "1",
-    "$.spec.template.spec.containers[0].resources.requests.memory": S.STRATA_CGROUP_LIMIT,
-}
+# both-arms law from C03: an absent claim is as wrong as a second claim) —
+# era: C04_RULED_VALUES demanded replicas 0, claim "1" both maps, requests
+# 110Gi; deleted as dead above, the cf-160 map is the law.
 
 # cf-160 C04 AC2/AC4 ruled values at the same leaf grammar: the claim keys go
 # ABSENT ("None" once str()d), requests.memory returns to the chart claim-less
@@ -360,11 +358,13 @@ def test_strata_render_byte_equal_to_post_c04_evidence():
 @helm_mark
 def test_c04_strata_budget_catches_planted_drift():
     """Teeth of the budget leg (the D31 half-tripwire class). Round-1 plants
-    ran on the CLAIM era: image/profile/limits plants plus a PULLED requests
-    claim — the pull erased its own diff against the claim-carrying cf-143
-    baseline, and only the ruled-value arm could see it. cf-160 C04 flipped
-    the posture (APU-only: no claims, 64Gi request, park at 0), so the same
-    pull-plant became unrunnable (KeyError — the live render carries no claim)
+    ran against the CLAIM-era LIVE render (cf-143 C04 had added the pair):
+    image/profile/limits plants plus a PULLED requests claim — and the pull
+    regressed that render to the FROZEN baseline's own claim-less shape, so
+    the leaf diff vanished by construction and only the ruled-value arm (then
+    expecting presence) could see it. cf-160 C04 flipped the shipped posture
+    (APU-only: no claims, 64Gi request, park at 0), so the same pull-plant
+    became unrunnable (KeyError — the live render carries no claim to pull)
     AND self-contradictory (the ruled map now demands ABSENCE while the plant
     assumed presence): no tree state could satisfy it. A bare pop() guard
     would "fix" the crash by making the catch read the BASE state, not the
