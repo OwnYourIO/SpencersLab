@@ -1148,12 +1148,18 @@ describe("M7: setup wiring migrated arms — DEFAULT_ENABLED gate, enabled:false
     }
     assert.equal(ev.prompt.text.includes(EXPECTED_BLOCK), false, "without an injected once surface the block never injects — the mark is the ONLY suppression state");
   });
-  it("registers the /reload-board-context command spec — exactly one, named, described — through the host command surface", async () => {
+  it("registers the /reload-board-context command spec — exactly once, named, described — beside the two re-homed commands, with NO fourth (the C15 re-home grew the surface legitimately: pipeline-status + pipeline-tick; the arm's claim was always the reload SPEC's single registration through the host command surface, never sole ownership of it — but a fourth/unknown command still reddens here, and /pipeline-reap stays absent with it)", async () => {
     const { ctx, specs } = fakeSetupCtx();
     await mod.default.setup(ctx);
-    assert.equal(specs.length, 1, `exactly one command spec registered, saw ${JSON.stringify(specs.map((s: any) => s.name))}`);
-    const spec = specs[0];
-    assert.equal(spec.name, "reload-board-context", "the command is the human-typed refresh surface (D30: never a loop-body one)");
+    const names = specs.map((s: any) => s.name).sort();
+    assert.deepEqual(
+      names,
+      ["pipeline-status", "pipeline-tick", "reload-board-context"],
+      `the command surface is the re-homed THREE exactly — a fourth command (or a revived /pipeline-reap) reddens here; the reap absence keeps its own negative-inventory arm in the commands suite too (h2) — this one is the BLOCK suite's succession pin, not a move (saw ${JSON.stringify(names)})`,
+    );
+    const reloads = specs.filter((s: any) => s.name === "reload-board-context");
+    assert.equal(reloads.length, 1, "exactly ONE reload registration (the C04 shape law: direct register XOR transform — a host wiring both paths would double-register and the array would show it)");
+    const spec = reloads[0];
     assert.ok(typeof spec.description === "string" && spec.description.length > 0, "the spec carries its description (the catalog text)");
   });
 });

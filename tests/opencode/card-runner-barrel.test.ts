@@ -9,10 +9,10 @@
 // The leg set is RE-DERIVED from the barrel's own module references (never
 // inherited as a count): every `from "./<leg>.ts"` in index.ts is a leg —
 // a new leg module added to the barrel extends arm (b) automatically, and
-// the named set is the assertion (twelve after cf-140 C14 added registry,
-// registry-store, firewall on top of C22's nine: core, block-fetch, block-hook,
-// question, detect + detect-classify, detect-forward, detect-render — all three
-// new legs measured TDZ-side by child-import, not inherited from the dev declaration).
+// the named set is the assertion (sixteen after C15 phase 1 added alerts,
+// clock, commands, compaction on top of C14's twelve: the crash/clean side of
+// every new leg is MEASURED by child-import per leg, never inherited from a
+// declaration — being a leg does not determine which side it lands on).
 //
 // Arm (a): the BARREL-first child loads and uses a live seam (the control
 // that keeps arm (b) from being vacuous — a barrel that resolved to an
@@ -20,7 +20,7 @@
 // surface: a named seam's typeof + a call-time use of the back-edge
 // binding localIso, which is what "loaded cleanly" means).
 // Arm (b): a LEG-first child (one per derived leg) — the crash set is the
-// pinned contract: block-fetch, block-hook, core, detect, the three detect sub-legs, forge, and the three C14 legs (registry, registry-store, firewall) REJECT at load
+// pinned contract: block-fetch, block-hook, core, detect, the three detect sub-legs, forge, the three C14 legs (registry, registry-store, firewall) and the four C15 legs (alerts, clock, commands, compaction) REJECT at load
 // with the named TDZ error ("before initialization") — the leg's back-edge
 // import triggers the barrel's evaluation while the shared core leg is
 // still in-progress, and the barrel's Object.assign reads a core const the
@@ -79,11 +79,11 @@ function runChild(dir: string, name: string, modulePath: string, useSurface: boo
 
 describe("M8-5: the barrel-stays-the-sole-entry law (the C21 probe pin, the CI pin proposal)", () => {
   const legs = derivedLegs();
-  it("the derived leg set is the TWELVE named legs (re-derived from the barrel's own imports — never inherited as a count; a new leg module extends the arm set automatically)", () => {
+  it("the derived leg set is the SIXTEEN named legs (re-derived from the barrel's own imports — never inherited as a count; a new leg module extends the arm set automatically)", () => {
     assert.deepEqual(
       legs,
-      ["block-fetch", "block-hook", "core", "detect", "detect-classify", "detect-forward", "detect-render", "firewall", "forge", "question", "registry", "registry-store"],
-      `the barrel's leg set is the twelve named legs (re-derived from index.ts's module references — C13 added forge, C22's split added the three detect sub-legs, C14 added registry, registry-store and firewall; each announce is a re-pin), got: ${legs}`,
+      ["alerts", "block-fetch", "block-hook", "clock", "commands", "compaction", "core", "detect", "detect-classify", "detect-forward", "detect-render", "firewall", "forge", "question", "registry", "registry-store"],
+      `the barrel's leg set is the sixteen named legs (re-derived from index.ts's module references — C13 added forge, C22's split added the three detect sub-legs, C14 added registry, registry-store and firewall, C15 phase 1 added alerts, clock, commands and compaction — all four MEASURED TDZ-side by child-import, not declared-and-believed; each announce is a re-pin), got: ${legs}`,
     );
   });
   it("arm (a): the BARREL-first child loads and uses a live seam (the control: the barrel resolves to a real surface — typeof on a named seam + a call-time use of the back-edge binding localIso; a barrel that resolved to an empty module would pass arm (b) vacuously and be caught only here)", () => {
@@ -100,10 +100,11 @@ describe("M8-5: the barrel-stays-the-sole-entry law (the C21 probe pin, the CI p
     }
   });
   // The per-leg contract (pinned, with the mechanism named per leg): the
-  // eleven back-edge legs reject with the named TDZ error (forge joins them
+  // fifteen back-edge legs reject with the named TDZ error (forge joins them
   // at C13 — measured: its leg-first child dies on 'BOARD_COORD_AGENTS' at
-  // index.ts:425; C22's three detect sub-legs and C14's registry,
-  // registry-store and firewall all JOINED MEASURED TDZ-side by per-leg
+  // index.ts:425; C22's three detect sub-legs, C14's registry,
+  // registry-store and firewall, and C15's alerts, clock, commands and
+  // compaction all JOINED MEASURED TDZ-side by per-leg
   // child-import, never inherited from a declaration — a clean leg placed
   // in this list would be a false pin); question loads cleanly
   // (barrel-before-core import order —
@@ -112,13 +113,13 @@ describe("M8-5: the barrel-stays-the-sole-entry law (the C21 probe pin, the CI p
   // Object.assign runs). The named set and TDZ_LEGS must move TOGETHER: the
   // per-leg loops iterate the static lists, so a leg added to one only
   // leaves its crash unpinned while the partition arm still reads green.
-  const TDZ_LEGS = ["block-fetch", "block-hook", "core", "detect", "detect-classify", "detect-forward", "detect-render", "firewall", "forge", "registry", "registry-store"];
+  const TDZ_LEGS = ["alerts", "block-fetch", "block-hook", "clock", "commands", "compaction", "core", "detect", "detect-classify", "detect-forward", "detect-render", "firewall", "forge", "registry", "registry-store"];
   const CLEAN_LEGS = ["question"];
   it("the derived leg set partitions into the TDZ crash set and the clean-load set (the partition IS the back-edge structure — a change to either side is a contract change, not a refactor)", () => {
     assert.deepEqual(
       legs.filter((l: string) => TDZ_LEGS.includes(l)).sort(),
       TDZ_LEGS,
-      `the TDZ crash set is the eleven back-edge legs, got: ${legs}`,
+      `the TDZ crash set is the fifteen back-edge legs, got: ${legs}`,
     );
     assert.deepEqual(
       legs.filter((l: string) => CLEAN_LEGS.includes(l)).sort(),

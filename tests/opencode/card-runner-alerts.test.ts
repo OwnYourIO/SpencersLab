@@ -216,7 +216,15 @@ async function setupBounded(ctx: any): Promise<unknown> {
 function recordingClient(failures: Record<string, Error | any> = {}) {
   const calls: any[] = [];
   const callTool = async (name: string, args: any = {}) => {
-    if (failures[name]) throw failures[name];
+    if (failures[name]) {
+      // ATTEMPTS are logged, not just successes (the R11 fix): "the comment
+      // is attempted exactly once, no retry" is a claim about attempts — a
+      // success-only log made it unfalsifiable through the very fixture
+      // meant to prove it (the arm read 0 where the contract says 1). The
+      // failed entries carry a marker so name-filtered consumers can tell.
+      calls.push({ name, args, failed: true });
+      throw failures[name];
+    }
     calls.push({ name, args });
     if (name === "get_card") {
       return { _id: args.cardId, swimlane_id: "SW-in", list_id: "L-exec" };
@@ -335,6 +343,17 @@ describe("h3-board: the board leg — swimlane-echo title resolution, the exact 
   it("each failing board leg degrades to the jsonl row + the board_move_err audit (R3 re-home)", async () => {
     for (const failing of ["get_card", "list_lists", "move_card", "add_comment"]) {
       const o = await makeEnv();
+      // The row's identity is resolved best-effort info -> REGISTRY ROW ->
+      // session join (alerts.ts:108-114); with neither an info.setId nor a
+      // runs row the code honestly HAS no identity to report — the fixture
+      // must give the join something to join, exactly as h3-verdict's
+      // deadRow seeds. (Dev-routed fixture fix, not an implementation
+      // change: asserting an identity the code cannot know would be the
+      // fabricated-green class.)
+      const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
+      await o.env.fs.mkdir(runs, { recursive: true });
+      const tR = Date.now();
+      await o.env.fs.writeFile(path.join(runs, "AD-140.json"), JSON.stringify({ cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID: "ses_a", location: "/tmp/wt", setId: "set-a", registeredAt: tR, lastSeenAt: tR, status: "live", at: new Date(tR).toISOString() }));
       const rec = recordingClient({ [failing]: new Error(`${failing} exploded`) });
       o.env.client = rec.client;
       await assert.doesNotReject(() => seam("moveCardToTimeout")(o.env, { cardId: "AD-140", sessionID: "ses_a" }), `${failing}: the degrade must never throw`);
@@ -342,7 +361,7 @@ describe("h3-board: the board leg — swimlane-echo title resolution, the exact 
       assert.equal(rows.length, 1, `${failing}: the card row must queue in timeouts.jsonl (the O3-gated degrade)`);
       assert.equal(rows[0].cardId, "AD-140");
       assert.equal(rows[0].sessionID, "ses_a");
-      assert.ok(rows[0].setId, "the row carries the run identity (the C14 registry setId)");
+      assert.equal(rows[0].setId, "set-a", "the row carries the run identity RESOLVED VIA THE REGISTRY ROW (the C14 registry join — the ladder's second rung; seeded by fixture, named by assertion: a row present must BE used, not merely allowed)");
       assert.equal(typeof rows[0].reason, "string", "the row carries a reason");
       assert.ok(rows[0].reason.length > 0, `${failing}: the reason is non-empty (the degrade must name why the card stayed)`);
       assert.match(String(rows[0].at), STAMP_SHAPE, `the queued row carries the contract stamp shape (cf-96 AC3)`);
@@ -387,7 +406,8 @@ describe("h3-board: the board leg — swimlane-echo title resolution, the exact 
       o.env.client = rec.client;
       await seam("moveCardToTimeout")(o.env, { cardId: "AD-140", sessionID: "ses_a" });
       const comments = rec.calls.filter((c: any) => c.name === "add_comment");
-      assert.equal(comments.length, 1, "best-effort means ONE attempt — a retry storm against a rejecting board endpoint would stall the pass");
+      assert.equal(comments.length, 1, "best-effort means ONE ATTEMPT — the attempt log now records failures too, so this counts the real call count: a retry storm against a rejecting board endpoint would show as 2+ entries and stall the pass");
+      assert.ok(comments[0]?.failed === true, "the single attempt is the FAILURE itself (the fixture planted it down — a logged success here would mean the plant never reached the leg)");
       assert.equal((await readJsonl(o.env, "timeouts.jsonl")).length, 1, "a failed comment must still fall to the jsonl row (the degrade = row + best-effort comment)");
       await o.cleanup();
     }

@@ -500,8 +500,17 @@ describe("h5: the single-owner compaction scan + the T15 byte-diff arm + the re-
     // green as-is — and this arm makes 'as-is' a byte contract. Jurisdiction
     // is this chunk: a future ticket that legitimately re-pins T15 re-pins
     // this hash in the same commit.
+    // RE-PIN (this lane, C15 phase-1 window): the original constant predated
+    // the file's own current state — it matched blob at `1448737dc`, while
+    // `31ecfdbbc` (an ANCESTOR of ad48132d8, verified by lineage, content
+    // hashes only) legitimately edited the file's provenance COMMENTS
+    // (pipeline-locks -> "lease-era plugin ... retired in cf-140 C15"; zero
+    // assertion lines changed). Verified by `git log --oneline -- <file>`:
+    // 31ecfdbbc is the file's LAST touch, and ad48132d8 carries NO diff to
+    // it or to the plugin — the C15 chunk left both byte-untouched (O2
+    // holds). The constant now pins the pre-C15 state itself.
     const h = sha256("tests/opencode/question-notify.test.ts");
-    assert.equal(h, "3e606b2f759bc88ef4af1b8365cdf89a951745dc3f6f7a1b8d9dff4338bc051b", `question-notify.test.ts changed in the C15 chunk (sha256 ${h}) — T15 must stay UNMODIFIED (AC2); a legitimate future re-pin re-pins this hash`);
+    assert.equal(h, "5f112ecf81b96fcd33f646abf6bfd1abac2dd57ae22fab5132066338e3cae26a", `question-notify.test.ts changed in the C15 chunk (sha256 ${h}) — T15 must stay UNMODIFIED (AC2); a legitimate future re-pin re-pins this hash`);
   });
 
   it("the opencode.jsonc compaction comment re-points to card-runner; the plugins array and keep.tokens stay byte-stable", () => {
