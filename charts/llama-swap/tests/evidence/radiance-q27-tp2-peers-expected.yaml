@@ -2,14 +2,14 @@
 # llama-swap render (2026/2026-11-feat-radiance-multi-instance, C05; DECISIONS
 # D18 names the key, D13's per-peer-key law keeps every sibling file valid and
 # UNEDITED beside it). Authored in this ticket's test session; dev must not edit
-# this file — dev conforms services/gpu-ai/prod/values.yaml to it, never the
+# this file — dev conforms services/gpu/prod/values.yaml to it (cf-160 C02 re-pin), never the
 # reverse (the law radiance-q27-peers-expected.yaml carries).
 #
 # SINGLE source for the radiance-q27-tp2 peer shape. Consumers read it live
 # (tests/pipeline-models/surface.sh M9-C, the peers<->evidence parity arms and
 # the charts/radiance lane suite), so a test-session re-author re-aligns them.
 #
-# Shape = a clone of peers.radiance-q27: proxy is the gpu-ai-radiance-q27-tp2
+# Shape = a clone of peers.radiance-q27: proxy is the gpu-radiance-q27-tp2
 # release's cluster DNS on 8000, NO /v1 suffix (request paths append verbatim);
 # the models list carries exactly the lane's one --served-model-name id; the
 # timeouts copy the q27 peer (the same pack, the same boot class). Keyless per
@@ -48,8 +48,17 @@
 # --served-model-name of the q27 array plus --tp 2 --tp-wire wht6). A second
 # TP2 arena would be the next appended state — waves route through the test
 # session.
+#
+# [2026-11-28 cf-160 C02 RE-PIN] The fleet relocated GPU-CLUSTER-SIDE (owner
+# batched ruling; DECISIONS 2026-11-28): this lane now lives on the gpu cluster,
+# so the proxy host re-derives gpu-ai-<release> -> gpu-<release> (the appset
+# name law: serviceName + appName, and the hop silently breaks on key drift)
+# and the values source this file gates is services/gpu/prod/values.yaml. The
+# models chain, timeouts, floor and keyless posture are UNCHANGED — only the
+# home moved. Dev conforms the GPU service file to this; the gpu-ai file loses
+# its radiance hop in the same wave (C02 AC4 parity grep).
 radiance-q27-tp2:
-  proxy: http://gpu-ai-radiance-q27-tp2.default.svc.cluster.local:8000
+  proxy: http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000
   timeouts:
     responseHeader: 1800
     connect: 30

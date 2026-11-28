@@ -72,3 +72,16 @@ re-capture is NOT the fix for it. The per-cluster carriers now live in the
 service overlays (services/gpu bare ADD; services/gpu-ai gpu-8060s ADD) —
 OUTSIDE this chart-default render by construction, so this fixture returns to
 full immobility for the rest of the ticket.
+
+## Era chain — cf-160 C01 (2026-11-28): NO re-baseline, claim-multiset law
+
+cf-160 moves gpu's bare `amd.com/gpu: 1` overlay ADD 1->0 (block deletion,
+the router going claim-less) and flips gpu's amd-gpu entry to the internal
+git-path source. Neither is visible in this fixture: the capture renders
+`charts/llama-swap` chart defaults only — no service overlay — so the
+transferred claim line lives OUTSIDE the chart-default render, the same
+construction that made the C10 re-baseline the last move. Claim-neutral at
+this layer stays neutral: the byte arm must keep passing against the era-3
+bytes through the whole cf-160 wave; a red here after C01 names a chart-side
+claim leak, not a service-overlay move, and re-capture would be the wrong
+fix (structural arm first, per the churn policy above).

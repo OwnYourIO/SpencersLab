@@ -40,6 +40,15 @@
 # (byte-identical transfer is the point); the chart-default arm flips to
 # CLAIM-LESS with the carrier WHY; a null-absence guard closes the class.
 #
+# cf-160 C01 re-anchor (2026-11-28, batched Q2): the GPU cluster's shield
+# moves — gpu flips to the first-party product-naming plugin and its llama-
+# swap overlay retires the bare ADD by DELETION (a null is inert through the
+# chain, D26 law restated). The gpu-cluster arms therefore FLIP AGAIN, to
+# claim-LESS at both layers (DESIGNED-RED until the C01 dev wave lands);
+# the gpu-ai APU arms stay byte-kept (AC5). The R9700 stray-guard's sanctioned
+# homes widen to BOTH service files — the lane claims transfer gpu-ai->gpu
+# across C02/C04 with this law following the fleet.
+#
 # Run with the suite (per-directory): python3 -m pytest charts/llama-swap/tests -v
 
 from __future__ import annotations
@@ -143,45 +152,54 @@ def test_gpu_ai_helm_merge_shape_keeps_apu_only():
     )
 
 
-# --- gpu cluster: the shield's bare default, INTACT ------------------------------
+# --- gpu cluster: claim-LESS since cf-160 C01, two layers -----------------------
 
 
-def test_gpu_cluster_render_keeps_bare_claim():
-    """The executable B1 proof: the gpu-cluster overlay-merged render still
-    claims {amd.com/gpu: 1} — the only name its single-naming 1.31.0.9
-    plugin can advertise — with no APU name leaking in. If this arm ever
-    reds, the per-cluster shield has been broken in the worst direction."""
+def test_gpu_cluster_render_is_claim_less():
+    """cf-160 C01 (batched Q2 — RE-PINS the C07 'keeps bare' shield): the gpu-
+    cluster overlay-merged render carries NO GPU claim — the bare
+    {amd.com/gpu: 1} limits ADD is retired by BLOCK DELETION and the chart
+    default is claim-less (C10). Descriptive of the shipped router posture:
+    the plugin schedules the swap pod by its own CPU/memory requests and any
+    pool the node advertises; a claim on gpu-r9700 would starve the fn TP2
+    lane, a claim on gpu-8060s rests on an unverified iGPU (DECISIONS
+    2026-11-28). DESIGNED-RED until the C01 dev wave lands the deletion."""
     res = _main_resources("gpu")
-    assert res.get("limits") == {BARE_CLAIM: 1}, (
-        f"C07/D21: gpu-cluster main limits are {res.get('limits')}, want exactly "
-        f"{{{BARE_CLAIM!r}: 1}} — the gpu-ai flip must NEVER reach this render"
-    )
     blob = yaml.safe_dump(res)
-    assert APU_CLAIM not in blob, (
-        "C07/D21: the APU pool name leaked into the gpu-cluster render — that cluster's "
-        "plugin cannot advertise it; the live gpu-llama-swap would be unschedulable"
+    for name in (BARE_CLAIM, APU_CLAIM, R9700_CLAIM):
+        assert name not in blob, (
+            f"cf-160 C01 AC2: the gpu-cluster main container still names {name} — the overlay ADD must go by "
+            "deletion (a surviving claim on a pool the flipped plugin may not offer Pending-strands the public router)"
+        )
+    assert res.get("requests", {}).get("cpu") == "1000m" and res.get("requests", {}).get("memory") == "4Gi", (
+        f"cf-160 C01: gpu requests moved ({res.get('requests')}) — the retired overlay block was LIMITS-ONLY; "
+        "the chart-default cpu/memory requests must ride untouched"
     )
 
 
-def test_gpu_cluster_valuesobject_projection_keeps_bare_only():
-    """C10 AC3 leg B — the shield witness at the PRODUCTION layer: projected
-    gpu-cluster limits EXACTLY {amd.com/gpu: 1}, requests cpu/memory only (the
-    kubelet mirrors extended resources itself — the gpu ADD is limits-only by
-    the D26 byte-law adjudication), APU absent. GREEN pre-C10 (bare rides the
-    chart default through the chain) and GREEN post-C10 (bare rides the gpu
-    overlay ADD) — the transfer is byte-neutral BY DESIGN; if this arm ever
-    reddens, a cluster lost its only schedulable claim."""
+def test_gpu_cluster_valuesobject_projection_is_claim_less():
+    """cf-160 C01 at the PRODUCTION layer (C10's projection model, §12.9):
+    the gpu-cluster projected main container claims NO amd.com pool in
+    either map — the overlay deletion must cross the appset→valuesObject
+    chain as an ABSENCE, not as a null or a zero (both inert or illegal,
+    D26). Requests stay {cpu 1000m, memory 4Gi}: kubelet mirrors extended
+    resources itself, and the deleted block carried limits only. DESIGNED-RED
+    until C01 lands; green afterwards and forever after — later chunks move
+    radiance CLAIMS under other releases' subtrees, never back into
+    llama-swap."""
     res = _proj_main("gpu")
-    assert res.get("limits") == {BARE_CLAIM: 1}, (
-        f"C10 leg B/shield: projected gpu limits are {res.get('limits')} — must stay exactly "
-        f"{{{BARE_CLAIM!r}: 1}} across the carrier move"
+    merged = {}
+    for m in ("limits", "requests"):
+        merged.update(res.get(m) or {})
+    gpu_keys = sorted(k for k in merged if str(k).startswith("amd.com/"))
+    assert not gpu_keys, (
+        f"cf-160 C01 AC2: projected gpu llama-swap resources claim {gpu_keys} — the router is claim-less; "
+        "a re-appearing claim means the overlay ADD survived in some shape (null, 0, or a re-ADD) — all three "
+        "are the dead carriers §D2/D26 enumerate"
     )
     assert res.get("requests") == {"cpu": "1000m", "memory": "4Gi"}, (
-        f"C10 leg B: gpu requests moved ({res.get('requests')}) — the byte-law proof says the "
-        "gpu-cluster Deployment resources block stays byte-identical pre/post (AC4)"
-    )
-    assert APU_CLAIM not in yaml.safe_dump(res), (
-        "C10 leg B: the APU name leaked into the gpu cluster — that plugin cannot advertise it"
+        f"cf-160 C01: gpu projected requests moved ({res.get('requests')}) — the retirement deletes the limits "
+        "block only; the chart-default requests are the byte-law witness (AC4 posture, unchanged)"
     )
 
 
@@ -319,19 +337,18 @@ def test_apu_name_lives_only_in_the_gpu_ai_overlay():
     assert _live_claim_lines(GPU_AI_SERVICE, APU_CLAIM), (
         "C07/D21: the gpu-ai overlay carries NO live APU claim line — the flip leg is missing"
     )
-    # R9700 stray-guard, RE-PINNED by 2026-11-feat-radiance-multi-instance C04
-    # (D17) and C05: the pool's live claims have TWO sanctioned homes — the
-    # charts/radiance chart defaults (until C03 relocates them into the service
-    # blocks, where they stay inside the same allow-set) and the gpu-ai service
-    # file, which is where the cf-144 q27 overlay pin, the C04 strata claim and
-    # the C05 lane claims all live. The cf-143 law this arm actually protected —
-    # no OTHER cluster or chart ever asks for this name — is unchanged and still
-    # the direction that reds.
-    sanctioned = {"services/gpu-ai/prod/values.yaml"}
+    # R9700 stray-guard, RE-PINNED by cf-160 C01/C02 (2026-11-28): the pool's
+    # live claims have TWO sanctioned SERVICE homes — the gpu file (the lanes
+    # land there in C02) and the gpu-ai file (the cf-143 homes until C02
+    # transfers the radiance lines and C04 retires the strata pair) — beside
+    # the charts/radiance chart-level mentions. The cf-143 law this arm
+    # actually protected — no OTHER cluster or chart ever asks for this name —
+    # is unchanged and still the direction that reds.
+    sanctioned = {"services/gpu/prod/values.yaml", "services/gpu-ai/prod/values.yaml"}
     other_services = [
         str(p.relative_to(L.REPO_ROOT))
         for p in sorted(L.REPO_ROOT.glob("services/*/*/values.yaml"))
-        if p != GPU_AI_SERVICE and _live_claim_lines(p, R9700_CLAIM)
+        if str(p.relative_to(L.REPO_ROOT)) not in sanctioned and _live_claim_lines(p, R9700_CLAIM)
     ]
     chart_hits = sorted(
         str(p.relative_to(L.REPO_ROOT))
@@ -339,18 +356,27 @@ def test_apu_name_lives_only_in_the_gpu_ai_overlay():
         if "tests" not in p.parts and "radiance" not in p.parts and _live_claim_lines(p, R9700_CLAIM)
     )
     assert not other_services and not chart_hits, (
-        f"C04/C05 AC2: the R9700 pool claimed outside its sanctioned homes "
+        f"cf-160 AC4: the R9700 pool claimed outside its sanctioned homes "
         f"{sorted(sanctioned | {'charts/radiance/*'})} — "
         f"other services: {other_services}, other charts: {chart_hits} "
-        "(the gpu cluster's single-naming plugin cannot advertise this name, and a claim on a "
+        "(a cluster without the product-naming plugin cannot advertise this name, and a claim on a "
         "pool it never advertises is a pod that PENDINGs forever)"
     )
-    # Sharpness (the C01 AC3 idiom): the guard must actually see a claim in the
-    # home it admits, or "no strays" is only silence.
-    assert _live_claim_lines(GPU_AI_SERVICE, R9700_CLAIM), (
-        f"C04/C05 AC2 sharpness: {GPU_AI_SERVICE.relative_to(L.REPO_ROOT)} carries NO live "
-        f"{R9700_CLAIM} claim line — the q27 overlay pin (cf-144), the strata claim (C04/D17) and "
-        "the lane claims (C03/C05) all live in this file, so a sweep that sees none is not a clean sweep"
+    # Sharpness (the C01 AC3 idiom, phase-tolerant across the transfer): the
+    # guard must actually SEE shipped claims somewhere in the admitted homes,
+    # or "no strays" is only silence. gpu-ai carries them until C02 lands;
+    # services/gpu carries them from C02 on (and gpu-ai goes quiet at C04 —
+    # its steady-state absence is radiance-relocation.sh's pin, not this
+    # arm's: this suite is the law, that one is the relocation moment).
+    seen_homes = {
+        str(p.relative_to(L.REPO_ROOT))
+        for p in sorted(L.REPO_ROOT.glob("services/*/*/values.yaml"))
+        if str(p.relative_to(L.REPO_ROOT)) in sanctioned and _live_claim_lines(p, R9700_CLAIM)
+    }
+    assert seen_homes, (
+        "cf-160 AC4 sharpness: NO live R9700 claim line in either service file — the lanes must be "
+        "claiming their pool SOMEWHERE (gpu-ai before C02, services/gpu from C02 on); a sweep that "
+        "sees none everywhere is not a clean sweep, it is a blind one"
     )
 
 

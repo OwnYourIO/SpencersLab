@@ -52,7 +52,7 @@ EVIDENCE = Path(__file__).resolve().parent / "evidence"
 
 # The two lanes that exist today (the budget governed them; the invariance
 # legs below inherit that duty) and the four the D43 composition proof spans.
-MOVING_LANES = {"radiance": "gpu-ai-radiance", R.Q27_APP_NAME: R.Q27_RELEASE}
+MOVING_LANES = {"radiance": R.FN_RELEASE, R.Q27_APP_NAME: R.Q27_RELEASE}  # gpu releases since cf-160 C02
 
 
 def _fixture(key: str) -> dict:
@@ -957,6 +957,9 @@ def test_c03_notes_state_the_five_lane_shell():
     )
     assert "125.08" in flat and re.search(r"(?i)110[^.]{0,40}24", flat), (
         "C03: the two-TP1 co-boot arithmetic (110 + 24 + ~5.3 > 125.08) is not stated — the pool fits them, "
-        "the node's RAM does not, and only the second fact stops an operator"
+        "the node's RAM does not, and only the second fact stops an operator. [ERA NOTE cf-160 C02: on the "
+        "gpu node this verdict FLIPS (134 <= 137.5 — YES) per the batched Q9 table; this chart-side byte is "
+        "the fp8v4 ticket's own territory (its NOTES edit re-derives it), so the LIVE co-boot law is "
+        "pinned by the lane-subtree + roster-note + radiance-relocation legs, not here.]"
     )
     assert "502" in flat, "C03: the 502-while-idle law is absent from the shell notes"

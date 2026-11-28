@@ -315,114 +315,105 @@ _STRATA_PEERS_EVIDENCE = L.TESTS_DIR / "evidence" / "strata-peers-expected.yaml"
 
 def _assert_strata_peers(cluster: str, peers, golden_peers) -> None:
     import yaml
-
     expected = yaml.safe_load(_STRATA_PEERS_EVIDENCE.read_text())["strata"]
+    if cluster == "gpu":
+        # cf-160 C02: gpu is the radiance home — the peers subtree is the FOUR
+        # relocated in-cluster hops plus the ONE cross-cluster strata hop
+        # (batched Q3: in-cluster radiance hops + one strata hop; the
+        # cross-cluster target ai-llama-swap.spencerslab.com is gpu-ai's sole
+        # surviving public router host — the no-precedent hop, DECISIONS
+        # 2026-11-28). The fp8v4 lane is NOT here: its own ticket re-targets it
+        # onto gpu (U-6), so gpu's wave is FIVE keys by design.
+        assert peers is not None, "cf-160 C02: gpu config.peers missing — the relocation hops have not landed"
+        wave = set(peers)
+        assert wave == {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2", "strata"}, (
+            f"gpu peer entries {sorted(wave)} are not the cf-160 relocation wave — four radiance hops "
+            "+ one strata hop (U-6 owns the fifth radiance lane's move)"
+        )
+        assert golden_peers == peers, (
+            "cf-160 C02: the gpu golden's peers subtree diverges from the fresh render — "
+            "re-capture rides the landing round (TEST_SPEC golden law)"
+        )
+        _assert_radiance_hops(peers)
+        s = peers["strata"]
+        assert s.get("proxy") == "https://ai-llama-swap.spencerslab.com", (
+            f"cf-160 C02 AC6: the gpu strata hop proxy is {s.get('proxy')!r} — the cross-cluster hop "
+            "targets gpu-ai's surviving ai-llama-swap host (NOT the retiring llama-family hosts, NOT "
+            "in-cluster DNS — the repo's one deliberate no-precedent hop; reachability is AC6's "
+            "commands_run leg, a silent drop or a re-point is a refusal)"
+        )
+        assert "/v1" not in s.get("proxy", ""), "cf-160: the strata hop proxy carries /v1 — paths append verbatim"
+        assert "apiKey" not in s, "cf-160: an apiKey on the cross-cluster hop contradicts the keyless-both-sides ruling"
+        assert s.get("timeouts") == {"responseHeader": 1800, "connect": 30}, (
+            f"cf-160 C02: strata hop timeouts {s.get('timeouts')!r}, want 1800/30 (cross-cluster cold path)"
+        )
+        assert s.get("models") in expected["models_states"], (
+            f"cf-160 C02 AC6: the gpu strata hop models {s.get('models')!r} left the sanctioned strata wave "
+            f"{expected['models_states']} — the five ids ride VERBATIM (the runner literals "
+            "gpu-ai/qwen3.8-flash-next-strata-q4 and -strix reach them through this hop)"
+        )
+        return
     if cluster != "gpu-ai":
         assert peers is None, f"{cluster}: peers rendered where the plan keeps the box peer-less"
         assert golden_peers is None, f"{cluster}: golden gained peers where the plan keeps the box peer-less"
         return
-    assert peers is not None, "gpu-ai: config.peers missing — C03 wiring not landed"
-    # cf-143 C01+C04 wave law (test-session re-pin, DECISIONS D13 + Q3/Q5):
-    # the vllm era peer retired to commented-out (Q3 — disable, reversible),
-    # and the radiance peer joined ADDITIVE beside strata (Q5 — strata lives,
-    # not one byte moves). cf-143 C15 re-pinned to the three-key state.
-    # cf-radiance C05 RE-PIN (2026-11-22, D19): the wave is FIVE — the two
-    # resting lanes' peers (radiance-flash-tp1, radiance-q27-tp2) join the
-    # family, full trios registered deploy-ready. The intermediate eras are
-    # closed history; dev ships peers + golden + roster + catalog in one wave,
-    # so no interim state survives a commit boundary ("every intermediate
-    # state is EXACT, never a superset grab-bag" — the cf-86 models_states
-    # precedent, carried).
-    # [2026-11-feat-radiance-fp8v4-lane C01 — dated widening]: the wave goes to
-    # SIX with the fp8_v4 lane's peer (radiance-q27-fp8v4); designed-red until
-    # C03 lands it (peers + golden + roster + evidence in ONE commit, D13).
+    # cf-160 C02 (2026-11-28): the fleet left gpu-ai — its peers subtree is the
+    # IN-CLUSTER strata hop ALONE. The earlier wave laws (cf-radiance C05's
+    # five, fp8v4 C01's six) are closed era pins: the sixth key lived on the
+    # unmerged branch's values and re-targets to gpu with its own ticket (U-6);
+    # the four radiance hops leave with the fleet in this wave. A radiance hop
+    # surviving HERE routes relocated ids to a dead host (AC4 parity), and
+    # strata going missing violates AC8 — gpu's cross-cluster hop depends on it.
+    assert peers is not None, "gpu-ai: config.peers missing — the router must still serve its own strata hop (C02 keeps it)"
     wave = set(peers)
-    assert wave == {"strata", "radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-                    "radiance-q27-fp8v4"}, (
-        f"peer entries {sorted(wave)} are not the fp8_v4-widened wave — the sanctioned shape is "
-        "strata + the FIVE radiance lanes' peers (D19 full trios + the fp8_v4 trio, resting lanes "
-        "included); a live vllm peer or any other key is drift"
+    assert wave == {"strata"}, (
+        f"gpu-ai peer entries {sorted(wave)} — cf-160 C02 strips the four radiance hops with the fleet; "
+        "the sanctioned post-move shape is the strata hop alone"
     )
     assert golden_peers == peers, (
-        f"peers block {None if golden_peers is None else sorted(golden_peers)} "
-        f"!= fresh {sorted(peers)} — the re-captured golden must mirror all six peers "
-        "(the C05 landing-round golden re-capture, widened by the fp8_v4 lane, TEST_SPEC §12 golden law)"
+        "cf-160 C02: the gpu-ai golden's peers subtree diverges from the fresh render — re-capture "
+        "rides the landing round (TEST_SPEC golden law; AC8: only the removed hops may differ)"
     )
     p = peers["strata"]
     assert "apiKey" not in p, "inner apiKeys: [] is the quarantine posture — a key here contradicts Q4/Q5"
     assert p.get("proxy") == expected["proxy"], (
-        f"proxy {p.get('proxy')!r} != evidence {expected['proxy']!r} — run-2 C03 flips the "
-        "service values to the consolidated Service name (evidence is the single source)"
+        f"proxy {p.get('proxy')!r} != evidence {expected['proxy']!r} — the gpu-ai strata hop stays "
+        "in-cluster and byte-unchanged through the relocation (AC8)"
     )
     assert p.get("timeouts") == expected["timeouts"], f"timeouts {p.get('timeouts')!r}"
     models = p.get("models") or []
     assert models and models[0] == expected["models_must_include"][0], f"models {models}"
     assert list(dict.fromkeys(models)) == models, f"duplicate peer models: {models}"
-    # cf-86: the peers list grows one id per landed Strata rung, so the exact
-    # ORDERED list must equal one sanctioned wave in models_states — "any
-    # subset of the final five" would let a phantom (or a dropped strix) pass.
     assert models in expected["models_states"], (
         f"models {models} is not one of the sanctioned peer waves "
-        f"{expected['models_states']} — cf-86 grows this list per chunk; "
-        "wave changes route through the test session, never a dev edit"
+        f"{expected['models_states']} — wave changes route through the test session, never a dev edit"
     )
-    # cf-143 C04: the radiance hop, exactly this file's sibling evidence
-    # block (test-session single source, same header law as strata's).
-    # Read live: dev conforms values to the evidence, never the reverse.
-    # The cf-105-era peers.vllm exactness leg retired with the Q3 disable
-    # (its absence is pinned by the wave set above + test_vllm_peer T1).
-    if "radiance" in wave:
-        ev = L.radiance_peers_evidence()
-        r = peers["radiance"]
-        assert r == L.expected_radiance_peer(ev, r.get("models")), (
-            f"radiance peer is {r} — must equal the evidence-derived sanctioned block "
-            "(proxy no-/v1, one-id models wave, timeouts 1800/30, priority? floor 5, "
+
+
+def _assert_radiance_hops(peers: dict) -> None:
+    """The gpu-side radiance hop family against the D13 per-key evidence (the
+    single source dev conforms values to — never the reverse). Hosts, floors,
+    timeouts and the keyless posture all read FROM the evidence files, re-pinned
+    to gpu-radiance-* in the cf-160 test round; the floors are each lane's OWN
+    default class (5/4/3/2, D19 ladder — ranks not stolen)."""
+    cases = [("radiance", L.radiance_peers_evidence(), L.expected_radiance_peer),
+             ("radiance-q27", L.radiance_q27_peers_evidence(), L.expected_radiance_q27_peer)]
+    for lane in ("radiance-flash-tp1", "radiance-q27-tp2"):
+        cases.append((lane, L.radiance_lane_peers_evidence(lane), L.expected_radiance_lane_peer))
+    for key, ev, build in cases:
+        hop = peers[key]
+        assert hop == build(ev, hop.get("models")), (
+            f"cf-160 C02: peers.{key} is {hop} — must equal the evidence-derived sanctioned block "
+            f"(proxy {ev['proxy']} — no /v1, one-id models wave, timeouts 1800/30, its own floor, "
             "no apiKey: keyless D8)"
         )
-    # cf-143 C15: the q27 hop, its OWN per-key evidence file (D13; the fn
-    # file stays byte-untouched — its models_states anticipates a SAME-peer
-    # arena, not a new key). Read live: dev conforms values to the evidence,
-    # never the reverse. The floor is 4 — q27's default class; fn's 5 is NOT
-    # reused (D54 records "fn's ranks are NOT stolen").
-    if "radiance-q27" in wave:
-        ev27 = L.radiance_q27_peers_evidence()
-        q = peers["radiance-q27"]
-        assert q == L.expected_radiance_q27_peer(ev27, q.get("models")), (
-            f"radiance-q27 peer is {q} — must equal the evidence-derived sanctioned block "
-            "(proxy http://gpu-ai-radiance-q27.default.svc.cluster.local:8000 NO /v1, "
-            "one-id models wave [qwen3.8-27b-radiance], timeouts 1800/30, "
-            "priority? floor 4, no apiKey: keyless D54(2))"
+        assert "/v1" not in hop.get("proxy", ""), f"cf-160: peers.{key} proxy carries /v1"
+        assert "apiKey" not in hop, f"cf-160: an apiKey on peers.{key} contradicts D8"
+        host = (hop.get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
+        assert host == "gpu-" + key.replace("_", "-"), (
+            f"cf-160 AC4: peers.{key} host {host!r} does not derive from the gpu roster key "
+            "(gpu-<appName> — the appset law: key drift silently breaks the route)"
         )
-        assert "/v1" not in q.get("proxy", ""), (
-            f"cf-143 C15: q27 proxy {q.get('proxy')!r} carries a /v1 suffix — request paths "
-            "append verbatim (every peer's own law, the clone does not exempt it)"
-        )
-        assert "apiKey" not in q, (
-            "cf-143 C15: a q27 peer apiKey contradicts the keyless ruling (D54(2)) — "
-            "the owner's recipe rider was DROPPED, no secret ships on this lane"
-        )
-    # cf-radiance C05 (D19): the two resting lanes, each pinned to ITS OWN
-    # evidence file (D13 per-key), floors 3 / 2 — each lane's own default class
-    # (D28/D45), never a stolen rank. Read live: dev conforms values to the
-    # evidence, never the reverse. A resting lane is a peers authority without
-    # an endpoint (replicas 0) — the hop 502s loud while it rests (D20), which
-    # is posture, not a reason to pin the block any looser than the live ones.
-    for lane in L.RESTING_RADIANCE_LANES:
-        if lane in wave:
-            ev_lane = L.radiance_lane_peers_evidence(lane)
-            hop = peers[lane]
-            assert hop == L.expected_radiance_lane_peer(ev_lane, hop.get("models")), (
-                f"C05/D19: peers.{lane} is {hop} — must equal the lane's own evidence-derived "
-                "sanctioned block (no /v1, one-id models wave, timeouts 1800/30, its OWN "
-                "priority? floor, no apiKey: keyless D8)"
-            )
-            assert "/v1" not in hop.get("proxy", ""), (
-                f"C05: {lane} proxy {hop.get('proxy')!r} carries a /v1 suffix — request paths "
-                "append verbatim (every peer's own law, the clone does not exempt it)"
-            )
-            assert "apiKey" not in hop, (
-                f"C05: a {lane} peer apiKey contradicts the keyless lanes (D8)"
-            )
 
 
 # --- criterion 3: consumer-critical surface ----------------------------------

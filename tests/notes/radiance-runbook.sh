@@ -55,7 +55,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 RUNBOOK="${RAD_RUNBOOK:-.agents/notes/radiance-on-target-acceptance.md}"
 RESEARCH="${RAD_RESEARCH:-.agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/RESEARCH.md}"
-VALS="${RAD_VALS:-services/gpu-ai/prod/values.yaml}"
+VALS="${RAD_VALS:-services/gpu/prod/values.yaml}"   # cf-160 C02: the fn lane's home
 RAD_CHART="${RAD_CHART_VALUES:-charts/radiance/values.yaml}"
 AMD_CHART="${RAD_AMD_CHART_VALUES:-charts/amd-gpu/values.yaml}"
 CATALOG=".opencode/opencode.jsonc"
@@ -354,7 +354,7 @@ errs = []
 POOL_NAMES = (r9700_claim, apu_claim)
 for needle, what in (
     ("qwen3.8-flash-next-radiance", "the served id"),
-    ("gpu-ai-radiance.default.svc.cluster.local:8000", "the peer URL (no /v1)"),
+    ("gpu-radiance.default.svc.cluster.local:8000", "the peer URL (no /v1; gpu home since cf-160 C02)"),
     (r9700_claim, "the R9700 pool name (D21-renamed)"),
     (apu_claim, "the APU pool name"),
 ):
@@ -366,6 +366,12 @@ for needle, what in (
             errs.append(f"the names block never names {what}: {needle!r} (as a live name, not as a prefix)")
     elif needle not in rb:
         errs.append(f"the names block never names {what}: {needle!r}")
+# cf-160 C02 stale-hop guard: the pre-move gpu-ai-radiance hop URL may survive in
+# the note ONLY on annotated lines (history prose) — an un-annotated live mention
+# would re-publish a host the relocation retired.
+for ln in rb.splitlines():
+    if "gpu-ai-radiance.default" in ln and not re.search(r"(?i)cf-160|formerly|was|pre-move|histor|relocat|re-pin|retired", ln):
+        errs.append(f"an UN-annotated gpu-ai-radiance peer URL survives (line: {ln.strip()[:90]!r}) — annotate-never-rewrite allows the history line, silence does not")
 
 # Triple digest ledger, PAIRED across surfaces (chunk T3):
 MANIFEST = "sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a0691122e6cf5330"

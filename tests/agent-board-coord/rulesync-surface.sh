@@ -756,6 +756,11 @@ if want c8; then
       .agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/*|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
       .openchamber/project.json|\
+      .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
+      services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
+      .github/workflows/llama-swap-tools-tests.yaml|\
+      .agents/notes/radiance-multi-instance-roster.md|\
+      .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
       tests/openchamber-project/default-summary-instructions.txt) return 0 ;;
       *) return 1 ;;
     esac

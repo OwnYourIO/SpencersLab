@@ -46,7 +46,7 @@ def test_radiance_claim_equals_the_ledger_r9700_pool():
         "C02 AC4: charts/amd-gpu/values.yaml ledger has no 7551 (R9700) row — the expected-"
         "names block is the cross-chart authority (C07 n4), the identity leg has nothing to read"
     )
-    docs, _ = R.render(release="gpu-ai-radiance", service=True)
+    docs, _ = R.render(release=R.FN_RELEASE, service=True)   # gpu home (cf-160 C02)
     res = R.resources(R.serve_container(R.deployment(docs)))
     claims = {k for k in (res.get("requests") or {}) | (res.get("limits") or {}) if k.startswith("amd.com/")}
     assert claims == {R.GPU_CLAIM}, (
@@ -73,8 +73,9 @@ def test_pools_are_disjoint_and_llama_swap_owns_the_apu_name():
     """The owner ask verified repo-side, per-cluster under B1/D21: the APU
     pool name != radiance's (ledger disjointness), and the gpu-AI
     overlay-MERGED llama-swap render's main container claims EXACTLY the
-    ledger's 1586 pool — while the gpu-cluster render keeps the bare
-    tree-global default (that cluster's plugin can advertise nothing else).
+    ledger's 1586 pool — while the gpu-cluster render claims NOTHING
+    (cf-160 C01: the bare ADD retired by deletion; the gpu plugin flipped to
+    product naming, the router rides the claim-less chart default).
 
     C02 landing-round re-pin (the arm the C07 landing round missed): the
     round-1 form grepped charts/llama-swap/values.yaml for a live
@@ -125,10 +126,12 @@ def test_pools_are_disjoint_and_llama_swap_owns_the_apu_name():
         f"{{{apu_name!r}: 1}} — the named-APU guarantee lives in the overlay, not the chart line"
     )
     gpu_limits = _main_limits("gpu")
-    assert gpu_limits == {R.GPU_CLAIM_BARE: 1}, (
-        f"C02/D21 shield: gpu-cluster llama-swap limits are {gpu_limits}, want exactly "
-        f"{{{R.GPU_CLAIM_BARE!r}: 1}} — its external single-naming plugin can advertise only "
-        "the bare name; a flip here is the B1 leak"
+    gpu_amd = sorted(k for k in gpu_limits if str(k).startswith("amd.com/"))
+    assert not gpu_amd, (
+        f"cf-160 C01 (re-pins the C02/D21 shield): gpu-cluster llama-swap main limits carry "
+        f"{gpu_amd}, want NO amd.com/ claim — the bare ADD retired by block deletion and the gpu "
+        "router schedules claim-less beside its relocated radiance lanes (a surviving bare claim "
+        "is a Pending-forever pod on a node whose plugin no longer counts that name)"
     )
 
 

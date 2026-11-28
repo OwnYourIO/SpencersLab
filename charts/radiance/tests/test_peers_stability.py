@@ -85,7 +85,7 @@ def test_q27_served_id_matches_the_q27_peer_evidence_single_source():
     )
     assert ev["proxy"] == R.Q27_PEER_URL, (
         f"cf-143 C15: q27 evidence proxy {ev['proxy']!r} != {R.Q27_PEER_URL!r} "
-        "(gpu-ai + appName radiance-q27, the peers hop's host)"
+        "(gpu + appName radiance-q27 since cf-160 C02, the peers hop's host)"
     )
     R.render_q27()  # fail fast (naming C15) if the subtree never landed
     comp = R.lane_composition(R.Q27_APP_NAME)

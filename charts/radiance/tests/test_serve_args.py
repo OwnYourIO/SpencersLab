@@ -103,7 +103,7 @@ def test_ac3_env_is_the_single_sizing_source():
             "resources splice from the block scalars (guaranteedMemoryGi 110 is the P11 HELD value, "
             "the DOWN re-pin is post-boot)"
         )
-    docs, _ = R.render(release="gpu-ai-radiance", service=True)
+    docs, _ = R.render(release=R.FN_RELEASE, service=True)
     res = R.resources(R.serve_container(R.deployment(docs)))
     assert res["limits"]["memory"] == f"{app['guaranteedMemoryGi']}Gi"
     assert res["limits"]["cpu"] == str(app["cpuCores"])
@@ -226,15 +226,34 @@ def test_scalars_commented_with_the_arithmetic():
         "plan figure; §D6.1 says 110 is nowhere a radiance plan number (it is strata's limit "
         "envelope), so the comment must say who chose it and why it is legal"
     )
-    assert re.search(r"110\s*\+\s*64\s*\+\s*6\.3|180\.3[^.]{0,30}125\.08", flat) and "Pending" in flat, (
-        "C12 AC1 amendment: the strata-UP arithmetic (110+64+6.3 = 180.3 > 125.08 ⇒ designed "
-        "Pending, step-3 handshake restated at 110) is not in the comment"
-    )
-    assert re.search(r"115\.28|110\s*\+\s*4\.125", flat) and "9.80" in flat, (
-        "C12 AC1 amendment: the strata-DOWN schedulability (110+4.125+1.158 = 115.28 <= 125.08, "
-        "9.80 GiB free — §D6.2's exact live terms) is not stated — the old 96-pair (102.3/22.8) "
-        "dies with the ruling"
-    )
+    if re.search(r"110\s*\+\s*64\s*\+\s*6\.3|180\.3[^.]{0,30}125\.08", flat):
+        # The gpu-ai-era §D6.2 sum survived the clone — annotate-don't-rewrite
+        # says that is legal ONLY as marked history (cf-160 C02); an
+        # un-annotated survival is the stale-arithmetic leak the Q9 re-pin
+        # exists to close.
+        assert "cf-160" in flat, (
+            "cf-160 C02 AC5: the fn subtree comment carries the gpu-ai-node strata-UP sum "
+            "(180.3 > 125.08) with no cf-160 pointer — pre-move arithmetic may survive only as "
+            "annotated history; strata no longer shares this node"
+        )
+    else:
+        assert re.search(r"137\.5|112\.5|139\.7", flat) and "Pending" in flat, (
+            "cf-160 C02 AC5: the fn subtree comment carries neither the annotated §D6.2 sum nor the "
+            "Q9 premise terms (139.7/137.5/112.5) — the re-derived node math must be present: on the "
+            "150 GB premise fn(110)+resident(25) = 135 <= 137.5 with ~2.5 GiB margin; a second "
+            "claimant is CLAIM-blocked (pool of 2), never RAM-blocked beside fn"
+        )
+    if "115.28" in flat or re.search(r"110\s*\+\s*4\.125", flat):
+        assert "cf-160" in flat, (
+            "cf-160 C02 AC5: the strata-DOWN schedulability (§D6.2 115.28 <= 125.08) survives without "
+            "a cf-160 pointer — that pairing died when the cards moved; annotated history only"
+        )
+    else:
+        assert re.search(r"(110\s*\+\s*25|135\s*(?:<=|≤)\s*137\.5)", flat) or R.FN_COBOOT_MARGIN_GIB in flat, (
+            "cf-160 C02 AC5: the fn lane comment lacks the re-derived schedulability (110 + 25 ~ 135 "
+            "<= 137.5, ~2.5 GiB scheduler margin — the Q9 premise arithmetic standing in for the "
+            "gpu-ai-node 9.80 GiB free)"
+        )
     assert "38.96" in flat and re.search(r"(?i)(≥ ?4|>= ?4)", flat), (
         "C12 AC1: the engine-rule walk (110 - 71.04 = 38.96 >= 4 free-under-cgroup) is missing — "
         "the >=4 rule stated WITHOUT its computed slack at the shipped value is the vocabulary-"

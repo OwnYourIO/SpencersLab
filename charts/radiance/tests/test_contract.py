@@ -110,7 +110,7 @@ def test_ac6_workflow_exists_parses_and_triggers():
     wf = yaml.safe_load(R.WORKFLOW.read_text())
     on = wf.get("on", wf.get(True))  # YAML 1.1 parses bare `on:` as True
     assert isinstance(on, dict), "C02 AC6: the workflow has no on: trigger block"
-    want_paths = {"charts/radiance/**", "services/gpu-ai/prod/values.yaml",
+    want_paths = {"charts/radiance/**", "services/gpu/prod/values.yaml",  # cf-160 C02: the lanes' home
                   ".github/workflows/radiance-render-tests.yaml"}
     for kind in ("push", "pull_request"):
         paths = set((on.get(kind) or {}).get("paths") or [])

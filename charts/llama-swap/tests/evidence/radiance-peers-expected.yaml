@@ -27,8 +27,17 @@
 # 5 / low 1, the OPPOSITE of the retired vLLM lane's 1/5/9), so the floor
 # 5 must never be read as a vLLM-era number ported over (the per-engine
 # polarity note lives in .rulesync/skills/pipeline-models/SKILL.md, C05).
+#
+# [2026-11-28 cf-160 C02 RE-PIN] The fleet relocated GPU-CLUSTER-SIDE (owner
+# batched ruling; DECISIONS 2026-11-28): this lane now lives on the gpu cluster,
+# so the proxy host re-derives gpu-ai-<release> -> gpu-<release> (the appset
+# name law: serviceName + appName, and the hop silently breaks on key drift)
+# and the values source this file gates is services/gpu/prod/values.yaml. The
+# models chain, timeouts, floor and keyless posture are UNCHANGED — only the
+# home moved. Dev conforms the GPU service file to this; the gpu-ai file loses
+# its radiance hop in the same wave (C02 AC4 parity grep).
 radiance:
-  proxy: http://gpu-ai-radiance.default.svc.cluster.local:8000
+  proxy: http://gpu-radiance.default.svc.cluster.local:8000
   timeouts:
     responseHeader: 1800
     connect: 30

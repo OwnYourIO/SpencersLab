@@ -8,12 +8,18 @@
 #
 # Contract surface: the service-level render uses the documented
 # extract-and-render pattern (the `radiance:` subtree of
-# services/gpu-ai/prod/values.yaml dumped and overlaid with -f) — and per
+# services/gpu/prod/values.yaml dumped and overlaid with -f) — and per
 # AC6 the CI extraction leg is `d.get('radiance') or {}`: the chart-default
 # render (service=False) is always available; service-level legs are gated
 # on the block's existence and name C04 when it is missing (cf-131
 # generation-witness law, vllm_testlib header: the next wave's contract
 # never runs early and never needs a hand edit between chunks).
+#
+# cf-160 C02 (2026-11-28): the lanes relocated from the gpu-ai cluster to gpu.
+# The service-values host, the release-name prefix (appset law
+# serviceName+appName) and the render's clusterName all re-aim to gpu. The
+# fifth release (radiance-q27-fp8v4) stays gpu-ai-named: its values leg rides
+# the unmerged fp8v4 branch, which re-targets itself after this ticket (U-6).
 #
 # helm_ready is the vllm law: binary absence is the ONLY skip (loudly, with
 # the PATH-export reason); a missing chart is implementation state — the
@@ -33,7 +39,12 @@ import yaml
 
 CHART_DIR = Path(__file__).resolve().parent.parent      # charts/radiance
 REPO_ROOT = CHART_DIR.parent.parent
-SERVICE_VALUES = REPO_ROOT / "services" / "gpu-ai" / "prod" / "values.yaml"
+# cf-160 C02: the lanes live on the gpu cluster (services/gpu/prod/values.yaml).
+# receipt_gate's kubectl legs stay gpu-ai-pinned until the owner's U-2 sync
+# re-homes the watch — that script's cluster note names the split.
+SERVICE_VALUES = REPO_ROOT / "services" / "gpu" / "prod" / "values.yaml"
+CLUSTER = "gpu"                               # render --set clusterName + release prefix
+FN_RELEASE = CLUSTER + "-radiance"            # the appset-derived fn Application
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "radiance-render-tests.yaml"
 AMD_GPU_VALUES = REPO_ROOT / "charts" / "amd-gpu" / "values.yaml"
 RAD_PEERS_EVIDENCE = REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-peers-expected.yaml"
@@ -126,7 +137,8 @@ SCALARS = {
 # [2026-11-23 bug-radiance-27b-context-window D9 — CONSTANT RE-PIN BY RULING]:
 # --max-model-len 200000 -> 262144. This is a constant re-pin ONLY — fn has no
 # git-diff transcription leg (its provenance is the comment at
-# services/gpu-ai/prod/values.yaml:1070-1072, the cf-144 §7 recipe), so the
+# services/gpu/prod/values.yaml radiance lane, the cf-144 §7 recipe re-homed
+# by cf-160 C02), so the
 # change is CHEAPER in test terms and MORE expensive in risk terms (D9): fn's
 # 200000 was the one MEASURED value in this ticket — the cf-143 D28(1)/D30(1)
 # boot print priced it ("8.0 sessions at 200000", out of memory at cgroup 64
@@ -216,7 +228,8 @@ if str(_amd_tests) not in _sys.path:
 import amd_gpu_testlib as AMDNAMES  # noqa: E402
 
 GPU_CLAIM = AMDNAMES.R9700_CLAIM                  # pending-lane resolved by D24: the renamed pool
-GPU_CLAIM_BARE = AMDNAMES.BARE_GPU_CLAIM         # GONE from the gpu-ai node post-flip — stray = Pending-forever
+GPU_CLAIM_BARE = AMDNAMES.BARE_GPU_CLAIM         # claimed NOWHERE since cf-160 C01 (gpu router claim-less;
+# the name only ever rode the gpu overlay ADD, now deleted)
 APU_CLAIM = AMDNAMES.APU_CLAIM                  # llama-swap's pool (must NOT be radiance's)
 SUPPLEMENTAL_GROUPS = [486]                 # kfd, live-verified (RESEARCH RQ3); render/video join per C06 receipt
 GRACE_SECONDS = 180                         # engine drains ~60-120 s on SIGTERM — NOT strata's 420 child-choreography number
@@ -276,20 +289,22 @@ AMD64_IMAGE_MANIFEST = "sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a
 INDEX_DIGEST = "sha256:c2acbaa373c89272ec47a22befa1cf04d2ddf1de51c2baf534f5273e517f7100"
 
 # The peer URL the NOTES print + C04's evidence consume (appset name
-# derivation: serviceName gpu-ai + appName radiance, no /v1 — the request
+# derivation: serviceName + appName (gpu + radiance since cf-160 C02), no
+# /v1 — the request
 # path appends verbatim).
-PEER_URL = "http://gpu-ai-radiance.default.svc.cluster.local:8000"
+PEER_URL = f"http://{FN_RELEASE}.default.svc.cluster.local:8000"   # cf-160 C02: gpu home
 
 # --- cf-143 C15 q27 lane (D54 owner rulings; §R19; §D54 file-map) ------------
 # The q27 truth lives in the SERVICE OVERLAY (the top-level radiance-q27:
-# subtree of services/gpu-ai/prod/values.yaml), never in the chart: the
+# subtree of services/gpu/prod/values.yaml since cf-160 C02), never in the
+# chart: the
 # topology is one chart dir, two releases (D56 — roster `chart: radiance`
 # override), and charts/radiance/values.yaml stays a ZERO-DIFF file by
 # design so the fn suite's 46 green legs cannot move (DECISIONS D56(1)).
 # Every value here is the owner-ruled constant (C15/D54) — dev conforms the
 # subtree to it, never the reverse.
 Q27_APP_NAME = "radiance-q27"
-Q27_RELEASE = "gpu-ai-radiance-q27"          # Application name = serviceName+appName;
+Q27_RELEASE = CLUSTER + "-radiance-q27"      # Application name = serviceName+appName (gpu since cf-160 C02);
 #                                             # renders fn's own Service+Deployment name
 Q27_SERVED_ID = "qwen3.8-27b-radiance"       # honest-id law (D7 pattern): the served
 #                                             # name is the model, not fn's trio
@@ -363,9 +378,34 @@ Q27_MEMORY = "24Gi"     # request==limit Guaranteed pair (D54(3)); cpu "8" was
 Q27_CPU = "8"           # the subtree's authored cpu pair value (post-C03)
 Q27_REPLICAS = 0        # the shipped resting state (D54(1) pod-swap); the
 #                        # 125.08-110-4.125-1.158 = 9.80 GiB node-free headroom
-#                        # makes co-scheduling arithmetically dead — both-up
-#                        # lands Pending, not OOM (§R19/§D54-H).
-Q27_HEADROOM_GIB = "9.80"
+#                        # made co-scheduling arithmetically dead on the OLD
+#                        # gpu-ai node — SUPERSEDED as live law by the cf-160
+#                        # Q9 re-pin below (both-up still lands Pending: CLAIMS
+#                        # 2+1 over a pool of 2).
+Q27_HEADROOM_GIB = "9.80"   # ERA CONSTANT — the gpu-ai-node figure, history only;
+#                        # cf-160 legs read the Q9 block below.
+
+# --- cf-160 batched Q9 (2026-11-28 OWNER ruling) — the 150 GB premise ----------
+# Supersedes the D7/D10 keep-byte-unchanged boot-print default FOR THIS TICKET
+# ONLY: the pairs re-pin against the resized gpu VM, receipt-gated by U-1's
+# free -m / allocatable print (materially below premise — working rule < ~135
+# GiB — the table returns via NEEDS_INFO BEFORE any sync). The NUMBERS ride the
+# same cells (fn 110/110 RE-DERIVED, flash-TP1 110/110, q27 24/24, q27-tp2
+# 24/24); the PREMISE and the co-boot verdict move: flash-TP1 + q27 becomes a
+# schedulable AND RAM-feasible pair on the new node.
+PREMISE_TOTAL_GIB = "139.7"        # 150 GB decimal
+PREMISE_ALLOCATABLE_GIB = "137.5"  # total minus ~2 GiB k3s/kernel reservations
+RESIDENT_SYSTEM_BUDGET_GIB = "25"  # generous budget of gpu's resident stack
+USABLE_ONE_GPU_POD_GIB = "112.5"   # 137.5 - 25: one big GPU pod's envelope
+Q27_NODE_ALLOCATABLE_GIB = PREMISE_ALLOCATABLE_GIB
+FN_COBOOT_MARGIN_GIB = "2.5"       # 137.5 - (110 + 25): fn + resident stack
+FLASH_Q27_COBOOT_SUM_GIB = "134"   # 110 + 24 <= 137.5 — the unlocked YES row
+Q9_PAIR_TABLE = {
+    "radiance": ("110Gi", "110Gi"),
+    "radiance-q27": ("24Gi", "24Gi"),
+    "radiance-flash-tp1": ("110Gi", "110Gi"),
+    "radiance-q27-tp2": ("24Gi", "24Gi"),
+}
 Q27_CATALOG_PRIOS = {   # OQ-16 approved: each STRICTLY below fn's 9/5/1,
     "urgent": 8,        # higher-wins polarity NOT inverted, fn rows
     "default": 4,       # byte-unchanged. priority-0 SEMANTICS UNVERIFIED —
@@ -401,7 +441,7 @@ def keyless_env_token() -> str:
 
 
 def q27_service_block() -> dict | None:
-    """The top-level radiance-q27: block of the gpu-ai service values, or
+    """The top-level radiance-q27: block of the gpu service values, or
     None while C15-dev's D2 has not landed (designed-red naming C15, never a
     skip — the subtree and these legs ship in ONE commit-wave)."""
     if not SERVICE_VALUES.is_file():
@@ -415,12 +455,12 @@ def q27_region_text() -> str:
     so the comment arms read this window (the leading comment block plus the
     subtree lines up to the next top-level key)."""
     assert SERVICE_VALUES.is_file(), (
-        "cf-143 C15: services/gpu-ai/prod/values.yaml missing — the q27 overlay has no host"
+        "cf-160 C02: services/gpu/prod/values.yaml missing — the q27 overlay has no host"
     )
     lines = SERVICE_VALUES.read_text().splitlines()
     start = next((i for i, ln in enumerate(lines) if re.match(r"^" + Q27_APP_NAME + r":", ln)), None)
     assert start is not None, (
-        "cf-143 C15: no top-level radiance-q27: subtree in the gpu-ai service values — dev D2 "
+        "cf-160 C02: no top-level radiance-q27: subtree in the gpu service values — dev's "
         "has not landed (comment legs are designed-red until the overlay block exists; C15 owns it)"
     )
     top = start
@@ -477,15 +517,16 @@ def expected_radiance_q27_peer(ev: dict, models: list) -> dict:
 
 @functools.lru_cache(maxsize=None)
 def _render_q27_cache() -> tuple:
-    """Render the SAME chart dir with release name gpu-ai-radiance-q27 and
+    """Render the SAME chart dir with release name gpu-radiance-q27 (cf-160
+    C02; gpu-ai-radiance-q27 before it) and
     the extracted radiance-q27 subtree (the appset-merge shape: per-app
     values = merge $extraValues (index $.Values $appName)). Missing subtree
     is a RED naming C15, not a skip: the subtree is C15-dev's own landing."""
     block = q27_service_block()
     assert isinstance(block, dict), (
-        "cf-143 C15: services/gpu-ai/prod/values.yaml carries no top-level radiance-q27: "
-        "subtree — dev D2 has not landed; the q27 render legs are designed-red until it does "
-        "(no q27 subtree exists against today's tree — §12 red-first law)"
+        "cf-160 C02: services/gpu/prod/values.yaml carries no top-level radiance-q27: "
+        "subtree — dev's relocation has not landed; the q27 render legs are designed-red until it does "
+        "(no gpu-side q27 subtree exists against today's tree — §12 red-first law)"
     )
     with tempfile.TemporaryDirectory(prefix="radiance-q27-test-") as tmp:
         vals = Path(tmp) / "vals.yaml"
@@ -496,7 +537,7 @@ def _render_q27_cache() -> tuple:
                 "helm", "template", Q27_RELEASE, str(CHART_DIR),
                 "-f", str(vals),
                 "--set", "domain=spencerslab.com",
-                "--set", "clusterName=gpu-ai",
+                "--set", f"clusterName={CLUSTER}",
             ],
             capture_output=True, text=True, timeout=300,
         )
@@ -509,7 +550,7 @@ def _render_q27_cache() -> tuple:
 
 
 def render_q27():
-    """(docs, raw stdout) for the gpu-ai-radiance-q27 release render."""
+    """(docs, raw stdout) for the gpu-radiance-q27 release render."""
     ok, reason = helm_ready()
     assert ok, reason
     return _render_q27_cache()
@@ -536,7 +577,7 @@ def chart_values_text() -> str:
 
 
 def service_block() -> dict | None:
-    """The top-level radiance: block of the gpu-ai service values, or None
+    """The top-level radiance: block of the gpu service values, or None
     while C04 has not landed (d.get-style, mirroring the workflow's hardened
     extraction — AC6: the CI leg works BEFORE and AFTER the block lands)."""
     if not SERVICE_VALUES.is_file():
@@ -565,13 +606,13 @@ def _render_cache(release: str, service: bool, extra: str) -> tuple:
         cmd = [
             "helm", "template", release, str(CHART_DIR),
             "--set", "domain=spencerslab.com",
-            "--set", "clusterName=gpu-ai",
+            "--set", f"clusterName={CLUSTER}",
         ]
         if service:
             block = service_block()
             assert block is not None, (
-                "C04: services/gpu-ai/prod/values.yaml has no top-level radiance: block — "
-                "the service subtree leg waits on C04 (the chart-default legs run without it)"
+                "cf-160 C02: services/gpu/prod/values.yaml has no top-level radiance: block — "
+                "the relocated lane subtree has not landed (the chart-default legs run without it)"
             )
             vals = Path(tmp) / "vals.yaml"
             with vals.open("w") as fh:
@@ -685,7 +726,8 @@ def amd_gpu_ledger_names() -> dict:
 # --- 2026-11-feat-radiance-multi-instance C05: the four-lane roster -------------
 # Two RESTING releases join fn + q27 (ask 4's 4x deployment). The values here are
 # the ticket's SPECS, authored in the test session; dev conforms
-# services/gpu-ai/prod/values.yaml to them (the D13 single-source law the evidence
+# services/gpu/prod/values.yaml to them (cf-160 C02; the D13 single-source law
+# the evidence
 # YAMLs carry). Priority classes come from
 # tests/pipeline-models/TEST_SPEC.md §3 as resolved by the coordinator's follow-up
 # ruling (urgent/def cross-lane unique and strictly below the live lanes, trios
@@ -694,7 +736,7 @@ def amd_gpu_ledger_names() -> dict:
 # classes: urgent > default > low under higher-wins, matching surface.sh M9-A's
 # table. Do not "simplify" a row without re-running that proof.
 FLASH_TP1_APP_NAME = "radiance-flash-tp1"
-FLASH_TP1_RELEASE = "gpu-ai-" + FLASH_TP1_APP_NAME
+FLASH_TP1_RELEASE = CLUSTER + "-" + FLASH_TP1_APP_NAME   # gpu home since cf-160 C02
 FLASH_TP1_SERVED_ID = "qwen3.8-flash-next-radiance-tp1"
 FLASH_TP1_MEMORY = "110Gi"          # the fn pair held: same working set, same cgroup price
 FLASH_TP1_CLAIM_COUNT = "1"         # one card, quoted string (the shipped claim shape)
@@ -715,7 +757,7 @@ FLASH_TP1_PEERS_EVIDENCE = (
 FLASH_TP1_TRANSCRIPTION = ("e7536b2c9^", "charts/radiance/values.yaml")
 
 Q27_TP2_APP_NAME = "radiance-q27-tp2"
-Q27_TP2_RELEASE = "gpu-ai-" + Q27_TP2_APP_NAME
+Q27_TP2_RELEASE = CLUSTER + "-" + Q27_TP2_APP_NAME       # gpu home since cf-160 C02
 Q27_TP2_SERVED_ID = "qwen3.8-27b-radiance-tp2"
 Q27_TP2_MEMORY = "24Gi"             # q27's pair held (D28(6): the boot print adjudicates)
 Q27_TP2_CLAIM_COUNT = "2"           # both cards: the TP2 shape of the same pool
@@ -736,7 +778,8 @@ Q27_TP2_EXTRA_FLAGS = ("--tp", "2", "--tp-wire", "wht6")   # the ONLY add over t
 # COMPACT form `fp8v4` (D-2/D-24); the literal `fp8_v4` is ONLY the engine dtype
 # value (env value / composed argv / boot echo), never a resource name.
 Q27_FP8V4_APP_NAME = "radiance-q27-fp8v4"
-Q27_FP8V4_RELEASE = "gpu-ai-" + Q27_FP8V4_APP_NAME
+Q27_FP8V4_RELEASE = "gpu-ai-" + Q27_FP8V4_APP_NAME   # STAYS gpu-ai-named: the fifth lane rides the
+# unmerged fp8v4 branch (U-6); cf-160 C02 does not re-target it
 Q27_FP8V4_SERVED_ID = "qwen3.8-27b-radiance-fp8v4"
 Q27_FP8V4_MEMORY = "24Gi"            # the q27-TP2 held pair (D10: no memory value moves)
 Q27_FP8V4_CLAIM_COUNT = "2"          # both cards: the TP2 shape of the same pool
@@ -789,6 +832,7 @@ LANES = {
     },
     Q27_FP8V4_APP_NAME: {
         "release": Q27_FP8V4_RELEASE,
+        "cluster": "gpu-ai",   # not relocated by cf-160 (U-6 owns its re-target)
         "served_id": Q27_FP8V4_SERVED_ID,
         "memory": Q27_FP8V4_MEMORY,
         "claim": Q27_FP8V4_CLAIM_COUNT,
@@ -813,7 +857,8 @@ def lane(name: str) -> dict:
 
 
 def lane_block(name: str) -> dict | None:
-    """The top-level <lane>: block of the gpu-ai service values, or None while
+    """The top-level <lane>: block of the gpu service values (cf-160 C02), or
+    None while
     C05-dev has not landed it — a designed red naming C05, never a skip."""
     if not SERVICE_VALUES.is_file():
         return None
@@ -827,8 +872,8 @@ def lane_region_text(name: str) -> str:
     lines = SERVICE_VALUES.read_text().splitlines()
     start = next((i for i, ln in enumerate(lines) if re.match(r"^" + re.escape(name) + r":", ln)), None)
     assert start is not None, (
-        f"C05: services/gpu-ai/prod/values.yaml carries no top-level {name}: block — dev's lane "
-        "has not landed (the comment legs are designed-red naming C05 until it does)"
+        f"cf-160 C02: services/gpu/prod/values.yaml carries no top-level {name}: block — the relocated "
+        "lane has not landed (comment legs are designed-red until it does)"
     )
     top = start
     while top > 0:
@@ -853,7 +898,8 @@ def _render_lane_cache(name: str) -> tuple:
             yaml.safe_dump(block, fh)
         out = subprocess.run(
             ["helm", "template", lane(name)["release"], str(CHART_DIR),
-             "-f", str(vals), "--set", "domain=spencerslab.com", "--set", "clusterName=gpu-ai"],
+             "-f", str(vals), "--set", "domain=spencerslab.com",
+             "--set", f"clusterName={lane(name).get('cluster', CLUSTER)}"],
             capture_output=True, text=True, timeout=300,
         )
         if out.returncode != 0:
@@ -1164,7 +1210,7 @@ def q27_fp8v4_profile() -> dict:
 
 
 def _docs_radiance_service():
-    return render(release="gpu-ai-radiance", service=True)[0]
+    return render(release=FN_RELEASE, service=True)[0]
 
 
 def _docs_q27():

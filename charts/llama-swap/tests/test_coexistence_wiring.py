@@ -22,6 +22,13 @@
 #    scalars ONLY, and neither engine disables the other (no radiance rung
 #    joins the outer matrix; no strata flag flips).
 #
+# cf-160 C02 (2026-11-28) re-aimed half 2: the RADIANCE side of this file now
+# reads services/gpu/prod/values.yaml and the GPU render (the fleet relocated
+# there — release names gpu-radiance-*), while half 1's STRATA surface stays
+# gpu-ai byte-for-byte (C04 retires only its claim pair). The coexistence
+# sentence itself survives: on gpu, radiance hops and the cross-cluster strata
+# hop share one router; on gpu-ai, strata stands alone.
+#
 # Red state at handoff (designed): the strata baseline + enable-set legs are
 # GREEN NOW (they must STAY green — a red there names a chunk that touched
 # strata, which review rejects); the radiance-entry legs went green with
@@ -51,12 +58,22 @@ _ok, _ok_reason = L.helm_ready()
 helm_mark = pytest.mark.skipif(not _ok, reason=_ok_reason)
 
 BASELINE = L.TESTS_DIR / "evidence" / "cf143-pre-ticket-strata" / "gpu-ai.strata-docs.yaml"
+GPU_CUSTOM_VALUES = L.REPO_ROOT / "custom-values" / "gpu" / "prod-values.yaml"
+GPU_SERVICE = L.REPO_ROOT / "services" / "gpu" / "prod" / "values.yaml"
 BASE_APPSET = L.REPO_ROOT / "charts" / "base" / "templates" / "appset-charts.yaml"
 CUSTOM_VALUES = L.REPO_ROOT / "custom-values" / "gpu-ai" / "prod-values.yaml"
 
 
 def _svc() -> dict:
+    """The gpu-ai service values — authority for the STRATA side (strata stays
+    APU-side on gpu-ai through cf-160).""" 
     return yaml.safe_load(S.SERVICE_VALUES.read_text())
+
+
+def _gpu_svc() -> dict:
+    """The gpu service values — authority for the RADIANCE side since cf-160 C02
+    relocated the fleet (charts entries, lane blocks, hop hosts).""" 
+    return yaml.safe_load(GPU_SERVICE.read_text())
 
 
 def _strata_docs(docs) -> list:
@@ -139,6 +156,15 @@ C04_DEPLOY_BUDGET = frozenset({
     "$.spec.template.spec.containers[0].resources.requests.memory",
 })
 
+# cf-160 C02/C04 (2026-11-28) RE-PIN of the baseline budget: the radiance fleet
+# left gpu-ai and the strata lane went APU-only — the D17 claim pair and its
+# 110Gi requests MIRROR retired by deletion, returning those leaves to the
+# PRE-TICKET baseline values (absent claim keys, chart-default requests.memory).
+# Against the frozen baseline the ONLY sanctioned divergence is now the D26 park
+# ($.spec.replicas 1->0): the claim and memory leaves must equal BASELINE again,
+# so a strata that re-grows a claim here is the retired posture resurrected.
+CF160_DEPLOY_BUDGET = frozenset({"$.spec.replicas"})
+
 # Each ruled leaf must carry its RULED value, not merely "have moved" (the
 # both-arms law from C03: an absent claim is as wrong as a second claim).
 C04_RULED_VALUES = {
@@ -147,6 +173,32 @@ C04_RULED_VALUES = {
     f'$.spec.template.spec.containers[0].resources.limits["{A.R9700_CLAIM}"]': "1",
     "$.spec.template.spec.containers[0].resources.requests.memory": S.STRATA_CGROUP_LIMIT,
 }
+
+# cf-160 C04 AC2/AC4 ruled values at the same leaf grammar: the claim keys go
+# ABSENT ("None" once str()d), requests.memory returns to the chart claim-less
+# default (64Gi — derived from the chart, never retyped), limits.memory keeps
+# the 110Gi ceiling it always had chart-side, replicas stays 0.
+CF160_RULED_VALUES = {
+    "$.spec.replicas": "0",
+    f'$.spec.template.spec.containers[0].resources.requests["{A.R9700_CLAIM}"]': "None",
+    f'$.spec.template.spec.containers[0].resources.limits["{A.R9700_CLAIM}"]': "None",
+    "$.spec.template.spec.containers[0].resources.requests.memory":
+        str(((S.chart_values_dict().get("app-template") or {}).get("controllers", {})
+             .get("strata", {}).get("containers", {}).get("strata", {})
+             .get("resources", {}).get("requests", {}) or {}).get("memory")),
+}
+assert CF160_RULED_VALUES["$.spec.template.spec.containers[0].resources.requests.memory"] == "64Gi", (
+    "cf-160 C04: the chart claim-less requests.memory is no longer 64Gi — re-read "
+    "charts/llama-swap/values.yaml before touching this constant (the ceiling law moved with the default)"
+)
+
+# The cf-160 delta against the POST-C04 evidence fixture (the claim-era byte
+# pin): the retirement removes exactly three leaves from that capture.
+CF160_POST_EVIDENCE_BUDGET = frozenset({
+    f'$.spec.template.spec.containers[0].resources.requests["{A.R9700_CLAIM}"]',
+    f'$.spec.template.spec.containers[0].resources.limits["{A.R9700_CLAIM}"]',
+    "$.spec.template.spec.containers[0].resources.requests.memory",
+})
 
 
 def _join(path: str, key) -> str:
@@ -236,22 +288,26 @@ def test_strata_render_moves_from_pre_ticket_baseline_only_on_the_ruled_leaves()
         if doc_id == ("ConfigMap", S.CM_CONFIG):
             b = _c144_carve_strix_rocr(b, "baseline-oracle")
             c = _c144_carve_strix_rocr(c, "live-render")
-        budget = C04_DEPLOY_BUDGET if doc_id[0] == "Deployment" else frozenset()
+        # cf-160 C04 re-pin: post-move, ONLY the park leaf may diverge
+        # from the frozen baseline (CF160_DEPLOY_BUDGET); the pre-cf-160
+        # four-leaf law above stays as the era record it evolved from.
+        budget = CF160_DEPLOY_BUDGET if doc_id[0] == "Deployment" else frozenset()
         unauthorized += [f"{doc_id[1]}:{p}" for p in sorted(_leaf_diff(b, c) - budget)]
     assert not unauthorized, (
-        f"C04/D17+D26: strata render moved OUTSIDE the four-leaf budget: {unauthorized}. "
+        f"cf-160 C04 / C04-D17+D26: strata render moved OUTSIDE the re-pinned budget (only the "
+        f"park leaf may differ from the pre-ticket baseline now): {unauthorized}. "
         "The cf-143 waves are ADDITIVE and C04 rules exactly claims+park+memory-mirror; a "
         "fifth leaf here names an unauthorized strata change (review rejects outright). The "
         "cf-144 P15/P16 carve normalizes ONLY the strix ROCR_VISIBLE_DEVICES line inside "
         "strata-config (both sides sentinelled before this compare)"
     )
     dep = live[("Deployment", S.STRATA_OBJECT_NAME)]
-    mismatches = {p: (C04_RULED_VALUES[p], got) for p, got in _ruled_value_checks(dep).items()
-                  if got != C04_RULED_VALUES[p]}
+    mismatches = {p: (CF160_RULED_VALUES[p], got) for p, got in _ruled_value_checks(dep).items()
+                  if got != CF160_RULED_VALUES[p]}
     assert not mismatches, (
-        f"C04/D17+D26: ruled leaves not landed at ruled values (want/ got): {mismatches} — "
-        "the budget binds BOTH ways: the claim pair at 1, the park at 0, requests.memory at "
-        f"the {S.STRATA_CGROUP_LIMIT} cgroup ceiling (designed-red naming C04 until it lands)"
+        f"cf-160 C04 AC2: strata leaves not landed at the claim-less ruled values (want/got): {mismatches} — "
+        "the budget binds BOTH ways: NO amd.com claim in either map, the park at 0, requests.memory back "
+        "to the chart claim-less default (the APU-only posture; designed-red naming C04 until it lands)"
     )
 
 
@@ -279,6 +335,21 @@ def test_strata_render_byte_equal_to_post_c04_evidence():
         if doc_id == ("ConfigMap", S.CM_CONFIG):
             b = _c144_carve_strix_rocr(b, "evidence-side")
             c = _c144_carve_strix_rocr(c, "live-render")
+        if doc_id[0] == "Deployment":
+            # cf-160 C04 re-pin: the claim-era capture is the BASELINE of a
+            # ruled three-leaf delta — the claim pair (both maps) and the
+            # requests-mirror retirement. Anything else reddens, so the
+            # forward byte-pin keeps FULL sensitivity outside the ruling.
+            delta = _leaf_diff(b, c)
+            stray = sorted(delta - CF160_POST_EVIDENCE_BUDGET)
+            assert not stray, (
+                f"cf-160 C04: strata {doc_id[0]}/{doc_id[1]} moved outside the claim-retirement delta "
+                f"vs the post-C04 evidence: {stray}"
+            )
+            mismatches = {p: (got, CF160_RULED_VALUES[p]) for p, got in _ruled_value_checks(c).items()
+                          if p in CF160_POST_EVIDENCE_BUDGET and got != CF160_RULED_VALUES[p]}
+            assert not mismatches, f"cf-160 C04: retirement leaves not at claim-less values (got/want): {mismatches}"
+            continue
         assert b == c, (
             f"strata {doc_id[0]}/{doc_id[1]} diverged from the post-C04 evidence — every strata "
             "surface move after C04 needs a ruling, a budget/legs update AND an evidence re-pin "
@@ -374,10 +445,11 @@ def test_radiance_charts_entry_internal_shape():
     """C04 AC4 trio leg 1: charts.radiance = {namespace: default,
     ServerSideApply: "false"} (gotcha 6: SSA "false" for the llama-swap
     family), no version/repository keys (internal chart)."""
-    entry = (_svc().get("charts") or {}).get("radiance")
+    entry = (_gpu_svc().get("charts") or {}).get("radiance")
     assert entry is not None, (
-        "cf-143 C04: charts.radiance entry missing from services/gpu-ai/prod/values.yaml — "
-        "the appset leg of the trio is not wired"
+        "cf-160 C02: charts.radiance entry missing from services/gpu/prod/values.yaml — the "
+        "relocated trio leg is not wired (era: it sat in services/gpu-ai; C02 strips it there in "
+        "the same commit — the parity grep pins the gpu-ai side)"
     )
     assert entry == {"namespace": "default", "ServerSideApply": "false"}, (
         f"cf-143 C04: charts.radiance is {entry}, want exactly "
@@ -387,10 +459,10 @@ def test_radiance_charts_entry_internal_shape():
 
 def test_application_name_derivation_is_gpu_ai_radiance():
     """C04 AC4 (name evidence): the base appset template derives the
-    Application name as {{serviceName}}-{{appName}} (radiance -> gpu-ai-
-    radiance, the peer URL's host) and renders internal entries (no
-    version/repository) as a git path source — the same read C07's n1
-    needle pins for amd-gpu."""
+    Application name as {{serviceName}}-{{appName}} — gpu-radiance on the gpu
+    cluster since cf-160 C02 (gpu-ai-radiance in the cf-143 era), always the
+    peer URL's host — and renders internal entries (no version/repository) as
+    a git path source; the same read C07's n1 needle pins for amd-gpu."""
     text = BASE_APPSET.read_text()
     assert 'name: "{{ `{{ .serviceName }}` }}-{{ `{{ .appName }}` }}"' in text, (
         "cf-143 C04: the base appset Application-name derivation changed — re-read "
@@ -412,10 +484,10 @@ def test_service_radiance_block_scalars_only_and_dual_edit():
     with the lane, so the dual-edit equality is block-internal: the anchor and
     the serve --model are equal bytes. NO rocrVisibleDevices key (no env on
     the named-pool path) — unchanged."""
-    block = _svc().get("radiance")
+    block = _gpu_svc().get("radiance")
     assert isinstance(block, dict), (
-        "cf-143 C04: no top-level radiance: values block — the service half of the "
-        "chart-into-appset wiring is missing"
+        "cf-160 C02: no top-level radiance: values block in services/gpu/prod/values.yaml — "
+        "the relocated lane subtree has not landed (service half of the chart-into-appset wiring)"
     )
 
     def walk(node, path=""):
@@ -502,6 +574,29 @@ def test_custom_values_gains_no_radiance_key():
         "cf-143 C04/D8: custom-values/gpu-ai/prod-values.yaml gained a radiance key — "
         "the lane ships no secrets; a bitwardenId here contradicts D8"
     )
+    # cf-160 C02: the relocation does not change the secrets posture — the
+    # packs ride ungated to gpu, so the GPU twin must be just as radiance-free
+    # (and adding an OVERRIDE_VIA_CUSTOM_VALUES placeholder without a twin here
+    # would break the 1:1 law — radiance-relocation.sh greps the pair).
+    gpu_text = GPU_CUSTOM_VALUES.read_text()
+    assert "radiance" not in gpu_text.lower(), (
+        "cf-160 C02/D8: custom-values/gpu/prod-values.yaml gained a radiance key — relocated packs "
+        "stay ungated (D8); the trio skip is documented, not secret-carrying"
+    )
+
+
+def test_gpu_ingress_gains_no_radiance_host():
+    """cf-160 C02 (internal-only travels with the fleet): the gpu
+    ingress.subdomains must carry NO radiance key either — lane pods reach
+    the world only through the gpu router's peers hops. The gpu-side skip
+    PROSE mirror is C03's ingress-annotation task; this leg is the shape bar
+    that holds from the moment the lanes land."""
+    subs = (_gpu_svc().get("ingress") or {}).get("subdomains") or {}
+    offenders = [k for k in subs if "radiance" in k]
+    assert not offenders, (
+        f"cf-160 C02: gpu ingress.subdomains carries {offenders} — radiance stays internal-only on "
+        "the new home too (the D7/Q4 law moved with the lanes)"
+    )
 
 
 # --- cf-143 C15: the q27 siblings of the coexistence laws -------------------------
@@ -539,12 +634,14 @@ def test_c15_no_radiance_q27_ingress_host_and_q27_skip_comment():
 @helm_mark
 def test_radiance_id_stays_out_of_the_outer_matrix_and_models():
     """Peer law (RESEARCH 'Catalog/matrix anchors'): peer models stay OUT of
-    the outer matrix; the outer config gains no radiance rung."""
-    cfg = L.rendered_config("gpu-ai")
+    the outer matrix; the outer config gains no radiance rung. cf-160 C02
+    re-aims the render at gpu — the shadow law lives where the radiance hops
+    now live."""
+    cfg = L.rendered_config("gpu")
     models = set(L.all_models_of(cfg))
     served_id = "qwen3.8-flash-next-radiance"
     assert served_id not in models, (
-        f"cf-143 C04: {served_id} rendered as an OUTER llama-swap model — the peer join "
+        f"cf-143 C04 / cf-160: {served_id} rendered as an OUTER llama-swap model — the peer join "
         "must not register it in the outer models map (local ids would shadow the peer)"
     )
     matrix = cfg.get("matrix") or {}
@@ -552,10 +649,18 @@ def test_radiance_id_stays_out_of_the_outer_matrix_and_models():
     assert served_id not in vars_blob, (
         "cf-143 C04: the radiance id joined a matrix var/set — peers are not matrix members"
     )
-    # Neither disables the other: the strata peer is still live in the SAME
-    # render the radiance appset entry serves beside (coexistence, Q5).
-    assert "strata" in (cfg.get("peers") or {}), (
-        "cf-143 C04: peers.strata gone from the render — nothing in this ticket disables strata"
+    # Neither disables the other: the strata peer is live in the SAME render
+    # the radiance hops serve beside. cf-160 C02 moved the coexistence to gpu
+    # (radiance hops + the one cross-cluster strata hop); on gpu-ai, strata
+    # stands alone (C04) and the strip legs own that side.
+    peers = cfg.get("peers") or {}
+    assert "strata" in peers, (
+        "cf-160 C02: peers.strata gone from the gpu render — the cross-cluster hop is part of the "
+        "relocation wave; nothing in this ticket disables strata"
+    )
+    assert peers.get("strata", {}).get("proxy") == "https://ai-llama-swap.spencerslab.com", (
+        "cf-160 C02 AC6: the gpu strata hop is not the cross-cluster target — coexistence law needs "
+        "the hop present AND pointed at gpu-ai's surviving router host"
     )
 
 
@@ -565,8 +670,9 @@ def test_c15_q27_id_stays_out_of_the_outer_matrix_and_models():
     matrix join — the q27 wire id must never register in the outer models
     map or a matrix var/set (local ids would shadow the peer, the R3 Q5.2
     precedence law the fn leg mirrors). Green today (the id serves nowhere
-    outer yet); it exists to catch dev D3 registering q27 wrong."""
-    cfg = L.rendered_config("gpu-ai")
+    outer yet); it exists to catch dev D3 registering q27 wrong. cf-160 C02
+    re-aims the render at gpu — the shadow law follows the hops."""
+    cfg = L.rendered_config("gpu")
     models = set(L.all_models_of(cfg))
     served_id = "qwen3.8-27b-radiance"
     assert served_id not in models, (

@@ -1,0 +1,113 @@
+{
+  "feature": "2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster",
+  "slug": "cf-160-feat-move-gpus-to-gpu-cluster",
+  "type": "feat",
+  "plan_status": "approved",
+  "coord_session": "ses_ddca5f16fffe25UaBsUiYYLuCd",
+  "test_session": "ses_ddc7320a7ffeQZaM3Ys70RXG4s",
+  "current_wave": 1,
+  "updated_at": "2026-11-28T19:05+00:00",
+  "plan_note": "APPROVED by owner as-is 2026-11-28 (plan-approval pause); batched round applied — all 11 questions resolved (plan's Resolved table; overrides Q7/Q9/Q11 in DECISIONS.md); post-plan write-back done: slug stack line + Priority stamp 5 + unchecked checklist items pruned",
+  "kickoff": {
+    "slug": "cf-160-feat-move-gpus-to-gpu-cluster",
+    "type": "feat",
+    "type_confirmed": "batched round Q1 (2026-11-28): feat confirmed, no naming change",
+    "models": {
+      "plan": "openrouter/qwen/qwen3.8-flash",
+      "code": "openrouter/qwen/qwen3.8-flash"
+    },
+    "worktree": "cf-160-feat-move-gpus-to-gpu-cluster",
+    "branch": "cf-160-feat-move-gpus-to-gpu-cluster",
+    "branch_mint_sha": "e11e0d6196c8",
+    "branch_equals_worktree": true,
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_ddca5f16fffe25UaBsUiYYLuCd",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "card": "LKkfeLquDtrDjTMMp",
+    "cardNumber": 160,
+    "priority": { "raw": null, "class": "default" },
+    "local": false,
+    "run_tag": null,
+    "lifecycle": {
+      "checked": [],
+      "note": "legacy vocabulary on the card -> standard default loop (9 stages); Exploration and Agent Decides Research DONE upstream",
+      "stages_done": ["Exploration", "Agent Decides Research"]
+    },
+    "board_context": {
+      "preload": {
+        "at": "2026-11-28T18:12+00:00",
+        "tool": "dev-boards.preload_board",
+        "cards": null,
+        "degraded": "card count not retained (scoped In Process payload succeeded, truncated at coordinator)"
+      }
+    },
+    "card_details": {
+      "at": "2026-11-28T18:11+00:00",
+      "tool": "dev-boards.get_card_details",
+      "degraded": null
+    }
+  },
+  "test_round": {
+    "at": "2026-11-28T19:32+00:00",
+    "status": "DONE",
+    "result_verbatim": "RESULT status: DONE | chunk: test | commands_run: helm lint x4 pass; helm template amd-gpu|llama-swap|radiance pass; helm dependency update x5 pass; amd-gpu-naming red-by-design n1/n2/n3/n5 (n4 pass; falsifier simulated-landing verified); radiance-relocation red p1-p4/p7/p8, p5/p6 pass; llama-cutover red c1-c4, c5 pass; radiance-roster red (C02); radiance-tp2 pass; radiance-runbook red (C02); radiance-q27-boot red (C02); radiance-host-tuning pass; cf160-pointers red p1, p2/p3 pass; pipeline-models surface pass (m9 red-by-design fp8v4 delta); provider-loops surface pass; agents-md/rulesync-surface/gate pre-existing reds only (c13/c19/t17, admits green, verified vs detached HEAD identical ok-counts); checklist-cutover pass; pytest llama-swap 21f/500p/9s (C01x2,C02x10,C04x6,evidence x3 named); pytest radiance 156f/85p (uniform no-gpu-lane, designed-red C02); pytest amd-gpu 36p; pytest vllm 36p; aislop ci --changes 0e/0w",
+    "red_by_design": {
+      "C01": ["tests/services/amd-gpu-naming.sh n1/n2/n3/n5", "charts/llama-swap/tests test_cf143_naming_flip 2 gpu legs", "charts/radiance/tests test_resource_name_identity disjoint-pools gpu arm"],
+      "C02": ["4 evidence files re-pinned gpu-radiance-*", "156 charts/radiance legs", "radiance-relocation p1-p4/p7/p8", "roster T1-T4", "runbook T2", "q27-boot T2", "pipeline-models M9-C/D/E (fp8v4 hop red-deferred per U-6)"],
+      "C03": ["llama-cutover c1-c4"],
+      "C04": ["test_c04_strata_claim rewritten claim-less", "coexistence strata budget arms"],
+      "C05": ["cf160-pointers p1"]
+    },
+    "deviations": "github/workflows edits dev-side (permission boundary; pins red until landed); test_c01_evidence.py untouched (flash-next artifact); golden configs NOT re-captured (TEST_SPEC 9 assigns re-capture to landing round); radiance NOTES.txt era-pinned + cf-160 annotation; fp8v4 surfaces stay gpu-ai-named per Q4/U-6",
+    "friction_reported": ["pipefail+SIGPIPE printf|grep misfire — here-strings/tempfiles", "pre-existing reds agents-md c13 / rulesync c19 / gate t17 on main HEAD — final-review gate must quote named reds or confirm their landings merge", "aislop ruff formatter/linter unavailable in-workspace", "/tmp log-name collisions — per-suite log names"]
+  },
+  "chunks": {
+    "C01": {
+      "status": "pending",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C02": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C03": {
+      "status": "pending",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C04": {
+      "status": "pending",
+      "wave": 3,
+      "depends_on": ["C02"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C05": {
+      "status": "pending",
+      "wave": 4,
+      "depends_on": ["C01", "C02", "C03", "C04"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "deferred": []
+}

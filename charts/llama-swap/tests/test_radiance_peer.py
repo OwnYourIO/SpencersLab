@@ -1,19 +1,26 @@
 # cf-143 C04 — the radiance peer join contract (chunks/C04.md Tests,
-# bullets 1-2; the Q5 coexistence rule made executable from the SPEC side).
+# bullets 1-2; the Q5 coexistence rule made executable from the SPEC side),
+# RE-AIMED by 2026-11-cf-160 C02 (2026-11-28): the fleet relocated to the gpu
+# cluster, so this suite's radiance legs run against the GPU outer llama-swap
+# render and the evidence-sanctioned hosts are gpu-radiance-* (D13 — dev
+# conforms values to the evidence files, never the reverse).
 #
-# The gpu-ai outer llama-swap render must gain peers.radiance EXACTLY as
-# charts/llama-swap/tests/evidence/radiance-peers-expected.yaml sanctions
-# (test-session single source — dev conforms values to it, never the
-# reverse, same authority pattern as strata's file per DECISIONS D13),
-# while peers.strata stays PRESENT-AND-UNCHANGED (Q5 verbatim: "Strata
-# shouldn't be disabled yet"). The golden legs mirror the cf-105 T4 capture
-# pattern: re-capture is the dev's paired obligation; these legs are red
-# until it lands and re-align automatically after.
+# The gpu outer llama-swap render must carry peers.{radiance, radiance-q27,
+# radiance-flash-tp1, radiance-q27-tp2} EXACTLY as the four evidence files
+# sanction, PLUS the one cross-cluster peers.strata hop to gpu-ai's
+# ai-llama-swap host (batched Q3; the no-precedent hop — AC6). The gpu-ai
+# render keeps ONLY its in-cluster strata hop, byte-unchanged (AC8): the
+# radiance join moved WITH the fleet, not beside two clusters.
 #
-# Red state at handoff (designed): every leg here is red until C04 lands
-# (peers.radiance does not exist yet; the golden predates the join). The
-# strata-unchanged legs are green now and MUST stay green — a red there
-# names a chunk that touched the strata surface (review rejects outright).
+# The T3 golden legs mirror the cf-105 T4 capture pattern: re-capture is the
+# landing round's paired obligation; they are red until values + goldens land
+# together and re-align automatically after.
+#
+# Red state at handoff (designed): every relocation leg is red until C02 lands
+# (gpu has no radiance config yet; gpu-ai still carries the hops). The
+# strata-unchanged leg on gpu-ai is green now and MUST stay green — a red
+# there names a chunk that touched the strata surface (review rejects
+# outright), and C03's public-host cutover must not disturb the hop target.
 #
 # Run with the suite (per-directory): python3 -m pytest charts/llama-swap/tests -v
 
@@ -28,83 +35,118 @@ _ok, _ok_reason = L.helm_ready()
 pytestmark = pytest.mark.skipif(not _ok, reason=_ok_reason)
 
 SERVED_ID = "qwen3.8-flash-next-radiance"  # C02 --served-model-name, D7 (honest new id)
+RELOCATED_LANES = ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2")
 
 
 def _peers(cfg: dict) -> dict:
     return cfg.get("peers") or {}
 
 
-# --- T1: peers.radiance renders exactly the evidence-sanctioned block ---------
+# --- T1: gpu peers.radiance renders exactly the evidence-sanctioned block -------
 
 
-def test_t1_peers_radiance_block_exact():
-    """C04 AC2 / Tests bullet 2: proxy URL http://gpu-ai-radiance.default.
-    svc.cluster.local:8000 with NO /v1 (request-path-appends law), single
-    model id, timeouts responseHeader 1800 / connect 30 (the ~66 GiB-class
-    cold-load knob, strata O2 precedent restated), filters.setParams
-    "priority?" = 5 (Q2 floor — radiance's DEFAULT class under the flipped
+def test_t1_gpu_peers_radiance_block_exact():
+    """cf-160 C02 AC2 (era: cf-143 C04 T1 at gpu-ai): proxy URL
+    http://gpu-radiance.default.svc.cluster.local:8000 with NO /v1 (request-
+    path-appends law), single model id, timeouts responseHeader 1800 / connect
+    30, filters.setParams "priority?" = 5 (radiance's DEFAULT class under the
     higher-wins polarity), no apiKey (D8 keyless)."""
-    cfg = L.rendered_config("gpu-ai")
+    cfg = L.rendered_config("gpu")
     peers = _peers(cfg)
     assert "radiance" in peers, (
-        "cf-143 C04 T1: rendered gpu-ai config has no peers.radiance — the additive join "
-        "is not landed (charts.radiance appset entry + peer block are one chunk)"
+        "cf-160 C02 T1: rendered gpu config has no peers.radiance — the relocation hop is not landed "
+        "(charts.radiance appset entry + peers hop + evidence are one commit wave)"
     )
     ev = L.radiance_peers_evidence()
     peer = peers["radiance"]
     assert peer == L.expected_radiance_peer(ev, peer.get("models")), (
-        f"cf-143 C04 T1: peers.radiance is {peer} — must be EXACTLY the evidence block "
+        f"cf-160 C02 T1: peers.radiance is {peer} — must be EXACTLY the evidence block "
         "(evidence/radiance-peers-expected.yaml is the single source; dev conforms values)"
     )
     assert "/v1" not in peer.get("proxy", ""), (
-        f"cf-143 C04 T1: peer proxy {peer.get('proxy')!r} carries a /v1 suffix — the request "
+        f"cf-160 C02 T1: peer proxy {peer.get('proxy')!r} carries a /v1 suffix — the request "
         "path is appended verbatim, a suffix would double-prefix every route"
     )
-    assert peer.get("proxy") == "http://gpu-ai-radiance.default.svc.cluster.local:8000", (
-        "cf-143 C04 T1: proxy is not the gpu-ai-radiance Service cluster DNS — the appset "
-        "release name is gpu-ai + appName radiance (charts/base appset-charts template)"
+    assert peer.get("proxy") == "http://gpu-radiance.default.svc.cluster.local:8000", (
+        "cf-160 C02 T1: proxy is not the gpu-radiance Service cluster DNS — the appset release "
+        "name is gpu + appName radiance (charts/base appset-charts template); a gpu-ai- host here "
+        "is the stale hop that silently 502s the relocated route"
     )
     assert peer.get("models") == [SERVED_ID], (
-        f"cf-143 C04 T1: models {peer.get('models')!r} must be exactly [{SERVED_ID!r}] — "
-        "explicit ids (peers is not a blanket URL proxy) and the id equals the chart's "
-        "--served-model-name (C02 single id authority)"
+        f"cf-160 C02 T1: models {peer.get('models')!r} must be exactly [{SERVED_ID!r}] — "
+        "explicit ids (peers is not a blanket URL proxy) and the id equals the lane's "
+        "RADIANCE_SERVED_ID (the hourly runner's id moves VERBATIM or the loop literal routes to a dead hop)"
     )
     assert peer.get("timeouts") == {"responseHeader": 1800, "connect": 30}, (
-        f"cf-143 C04 T1: timeouts {peer.get('timeouts')!r}, want 1800/30 (cold-load first-byte knob)"
+        f"cf-160 C02 T1: timeouts {peer.get('timeouts')!r}, want 1800/30 (cold-load first-byte knob)"
     )
     floor = ((peer.get("filters") or {}).get("setParams") or {}).get("priority?")
     assert floor == 5, (
-        f"cf-143 C04 T1: filters.setParams 'priority?' floor is {floor!r}, want 5 — the "
-        "set-if-undefined default class under radiance's higher-wins polarity (Q2)"
+        f"cf-160 C02 T1: filters.setParams 'priority?' floor is {floor!r}, want 5 — the "
+        "set-if-undefined default class under radiance's higher-wins polarity (D19 ladder, ranks not stolen)"
     )
-    assert "apiKey" not in peer, "cf-143 C04 T1: a peer apiKey contradicts the keyless ruling D8"
+    assert "apiKey" not in peer, "cf-160 C02 T1: a peer apiKey contradicts the keyless ruling D8"
 
 
-# --- T2: peers.strata PRESENT-and-UNCHANGED (the Q5 guarantee) ----------------
+# --- T2a: gpu-ai peers.strata PRESENT-and-UNCHANGED (AC8) -----------------------
 
 
-def test_t2_peers_strata_present_unchanged():
+def test_t2a_gpu_ai_peers_strata_present_unchanged():
     cfg = L.rendered_config("gpu-ai")
     peers = _peers(cfg)
     assert "strata" in peers, (
-        "cf-143 C04 T2: peers.strata MISSING from the render — Q5 says strata lives; "
-        "removing it here is the scope violation review rejects outright"
+        "cf-160 C02 T2a: peers.strata MISSING from the gpu-ai render — the APU-only strata box keeps "
+        "serving its own ids locally (C04); removing the hop here breaks gpu's cross-cluster hop target (AC8)"
     )
     strata_ev = yaml_strata_evidence()
     s = peers["strata"]
     assert set(s) == {"proxy", "models", "timeouts"}, (
-        f"cf-143 C04 T2: the strata peer keys are {sorted(set(s))}, want exactly "
-        "{proxy, models, timeouts} — the block is byte-stable through the radiance join "
-        "(its 505-519 law comments included)"
+        f"cf-160 C02 T2a: the strata peer keys are {sorted(set(s))}, want exactly "
+        "{proxy, models, timeouts} — the block is byte-stable through the relocation (AC8)"
     )
     assert s["proxy"] == strata_ev["proxy"] and s["timeouts"] == strata_ev["timeouts"], (
-        "cf-143 C04 T2: strata proxy/timeouts moved — the strata peer block must be "
-        "identical to its evidence file before AND after C04 (Q5)"
+        "cf-160 C02 T2a: strata proxy/timeouts moved — the gpu-ai strata peer block must be "
+        "identical to its evidence file before AND after the relocation"
     )
     served = set(S.inner_config(L.render_docs("gpu-ai"))["models"])
     assert s["models"] == S.expected_strata_peers(served), (
-        "cf-143 C04 T2: strata models left the sanctioned wave — C04 does not touch "
-        "strata's arena routing"
+        "cf-160 C02 T2a: strata models left the sanctioned wave — the relocation never moves the "
+        "MoE lane's arena routing"
+    )
+
+
+# --- T2b: gpu peers.strata — THE cross-cluster hop (C02 AC6) --------------------
+
+
+def test_t2b_gpu_peers_strata_cross_cluster():
+    """One deliberate no-precedent hop (DECISIONS 2026-11-28): all other hops in
+    the repo are *.svc.cluster.local release names. gpu's strata hop targets
+    gpu-ai's ai-llama-swap host — the ONLY gpu-ai router host surviving the
+    C03 public cutover (never the retiring `llama` public host, and `llama-moe`
+    never existed on gpu-ai). The five strata ids ride VERBATIM so the loop
+    literals (gpu-ai/qwen3.8-flash-next-strata-q4 et al.) resolve through the
+    gpu router. Keyless; timeouts 1800/30."""
+    cfg = L.rendered_config("gpu")
+    peers = _peers(cfg)
+    s = peers.get("strata") or {}
+    assert s.get("proxy") == "https://ai-llama-swap.spencerslab.com", (
+        f"cf-160 C02 AC6: gpu peers.strata proxy is {s.get('proxy')!r}, want "
+        "https://ai-llama-swap.spencerslab.com — the cross-cluster hop target is fixed by DECISIONS; "
+        "a stray hop to llama.gpu-ai or a cluster-DNS name routes strata into a retiring host"
+    )
+    strata_ev = yaml_strata_evidence()
+    assert s.get("models") in strata_ev["models_states"], (
+        f"cf-160 C02 AC6: gpu strata hop models {s.get('models')!r} left the sanctioned strata wave "
+        f"{strata_ev['models_states']} — five ids verbatim, no drift"
+    )
+    assert "https://ai-llama-swap" in s.get("proxy", "") and "/v1" not in s.get("proxy", ""), (
+        "cf-160 C02 AC6: hop-shape law survives the cross-cluster move (no /v1 — paths append verbatim)"
+    )
+    assert "apiKey" not in s, (
+        "cf-160 C02 AC6: an apiKey on the cross-cluster hop contradicts the keyless-both-sides ruling"
+    )
+    assert s.get("timeouts") == {"responseHeader": 1800, "connect": 30}, (
+        f"cf-160 C02 AC6: strata hop timeouts {s.get('timeouts')!r}, want 1800/30"
     )
 
 
@@ -114,62 +156,83 @@ def yaml_strata_evidence() -> dict:
     return yaml.safe_load((L.TESTS_DIR / "evidence" / "strata-peers-expected.yaml").read_text())["strata"]
 
 
-# --- T3: the re-captured golden carries ALL FIVE peers, strata byte-identical ----
+# --- T3: the re-captured goldens carry the post-move shapes ---------------------
 
 
-def test_t3_golden_three_peer_shape():
-    """C04 AC2 (golden half) RE-PINNED by C15 T2, and again by the
-    cf-radiance C05 landing round (D19): the peers subtree of the re-captured
-    golden is strata (byte-identical to the sanctioned shape) + the FOUR
-    radiance lanes — the FIVE-key set is the sanctioned C05 state. The name
-    keeps the era label (three-peer) as history; the body is the current law.
-    The re-capture itself moved to the test landing round per TEST_SPEC §9
-    (never a dev edit), delta recorded in the §12 capture note."""
-    golden = L.golden_config("gpu-ai")
-    gp = _peers(golden)
-    assert set(gp) == {"strata", "radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-                        "radiance-q27-fp8v4"}, (
-        f"cf-radiance C05 + fp8v4 C01: golden peers keys {sorted(gp)} — golden/gpu-ai.config.yaml is "
-        "not yet the six-peer (five radiance lanes + strata) capture; the test landing round owns the "
-        "re-capture against C03's render, per the §12 golden law"
+def test_t3_golden_relocation_shapes():
+    """cf-160 C02 AC2/AC8 golden halves (era: cf-radiance C05 + fp8v4 C01's
+    six-peer gpu-ai capture — CLOSED by the relocation): gpu-ai's golden peers
+    collapse to the strata hop alone; gpu's golden gains the five-key subtree
+    (four radiance hops + strata). The fp8v4 sixth key belonged to the
+    unmerged branch's values — its own ticket re-targets it onto gpu (U-6) and
+    re-freezes this shape then; cf-160 does not carry it in either golden. The
+    re-capture itself rides the landing round per TEST_SPEC (never a dev
+    edit); these arms are red until values + goldens land in one wave."""
+    gpu_golden = L.golden_config("gpu")
+    gp = _peers(gpu_golden)
+    assert set(gp) == {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2", "strata"}, (
+        f"cf-160 C02: golden/gpu peers keys {sorted(gp)} — gpu's golden is not yet the five-peer "
+        "relocation capture (four radiance + strata); re-capture rides the landing round"
     )
-    cfg = L.rendered_config("gpu-ai")
-    assert gp == _peers(cfg), (
-        "cf-radiance C05 T3: the golden's peers subtree diverges from the fresh render — "
+    ai_golden = L.golden_config("gpu-ai")
+    ap = _peers(ai_golden)
+    assert set(ap) == {"strata"}, (
+        f"cf-160 C02 AC8: golden/gpu-ai peers keys {sorted(ap)} — the gpu-ai golden must lose exactly "
+        "the four radiance hops and keep strata byte-unchanged"
+    )
+    gpu_cfg = L.rendered_config("gpu")
+    assert gp == _peers(gpu_cfg), (
+        "cf-160 C02 T3: the gpu golden's peers subtree diverges from the fresh render — "
         "re-capture per TEST_SPEC §1 with the landing round (paired obligation)"
+    )
+    assert ap == _peers(L.rendered_config("gpu-ai")), (
+        "cf-160 C02 AC8: the gpu-ai golden's peers diverge from the fresh render"
     )
     ev = L.radiance_peers_evidence()
     assert gp["radiance"] == L.expected_radiance_peer(ev, gp["radiance"].get("models")), (
-        "cf-143 C04 T3: the golden's radiance block is not the evidence-sanctioned shape"
+        "cf-160 C02 T3: the gpu golden's radiance block is not the evidence-sanctioned shape"
     )
     ev27 = L.radiance_q27_peers_evidence()
     assert gp["radiance-q27"] == L.expected_radiance_q27_peer(ev27, gp["radiance-q27"].get("models")), (
-        "cf-143 C15 T3: the golden's radiance-q27 block is not ITS OWN evidence-sanctioned "
-        "shape (D13 per-key; floor 4, no /v1, no apiKey)"
+        "cf-160 C02 T3: the golden's radiance-q27 block is not ITS OWN evidence-sanctioned shape "
+        "(D13 per-key; floor 4, no /v1, no apiKey)"
     )
-    for lane in L.RESTING_RADIANCE_LANES:
+    for lane in ("radiance-flash-tp1", "radiance-q27-tp2"):
         ev_lane = L.radiance_lane_peers_evidence(lane)
         assert gp[lane] == L.expected_radiance_lane_peer(ev_lane, gp[lane].get("models")), (
-            f"C05/D19 T3: the golden's {lane} block is not ITS OWN evidence-sanctioned shape "
+            f"cf-160 C02 T3: the golden's {lane} block is not ITS OWN evidence-sanctioned shape "
             "(D13 per-key; its own default-class floor, no /v1, no apiKey)"
         )
 
 
-# --- T4: the gpu cluster is unaffected (HOLD) ---------------------------------
+# --- T4: the other cluster stays clean (parity negatives) -----------------------
 
 
-def test_t4_gpu_render_stays_radiance_free():
-    cfg = L.rendered_config("gpu")
-    assert _peers(cfg).get("radiance") is None, (
-        "cf-143 C04 T4: peers.radiance leaked into the gpu cluster render — the join is "
-        "gpu-ai-only (the radiance pod and its claim live on ai-gpu)"
+def test_t4_gpu_ai_render_stays_radiance_free():
+    """cf-160 C02 AC4 render-side twin of the parity grep: the strip removed the
+    hops, so NO radiance peer key survives in the gpu-ai render (a stale hop
+    answers 502 against a service that no longer exists there)."""
+    cfg = L.rendered_config("gpu-ai")
+    leftovers = [k for k in _peers(cfg) if k.startswith("radiance")]
+    assert not leftovers, (
+        f"cf-160 C02 AC4: radiance peer keys {leftovers} survive the gpu-ai render — the relocation "
+        "strip is incomplete (comments may keep history; the config may not)"
     )
 
 
-def test_t4_gpu_golden_stays_cf143_peer_free():
+def test_t4_gpu_golden_gains_radiance_text():
+    """The era inversion: cf-143 C04's HOLD said the gpu golden must carry NO
+    radiance text. cf-160 C02 relocates the fleet, so the gpu golden MUST carry
+    it — the golden names gpu-radiance-* hop hosts, and gpu-ai's golden may
+    name them only as removed history (which a rendered config.yaml never
+    does — comments do not render, so a bare absence check is exact)."""
     path = L.GOLDEN_DIR / "gpu.config.yaml"
-    text = path.read_text().lower()
-    assert "radiance" not in text, (
-        "cf-143 C04 T4: the gpu golden carries radiance text — gpu's golden is untouched "
-        "by the cf-143 waves (plan 'Golden churn')"
+    text = path.read_text()
+    assert "gpu-radiance" in text, (
+        "cf-160 C02 T4: the gpu golden carries no gpu-radiance hosts — it is not the "
+        "relocation-era capture yet (designed-red until the landing round re-captures)"
+    )
+    assert "gpu-ai-radiance" not in text, (
+        "cf-160 C02 AC4: a gpu-ai-radiance host sits in the GPU golden — the golden would bless "
+        "the stale hop (parity grep twin; the fp8v4 evidence file is the exempt surface, not this)"
     )

@@ -1,9 +1,11 @@
 """2026-11-feat-radiance-multi-instance C05 — the two RESTING lanes.
 
-The gpu-ai roster grows `radiance-flash-tp1` (the cf-143 TP1 array, second
+The gpu-ai roster grew `radiance-flash-tp1` (the cf-143 TP1 array, second
 release, one card) and `radiance-q27-tp2` (the q27 array plus the TP2 pair,
 both cards). Both rest at `replicas: 0`: git resting state, flipped only by an
-owner scale act.
+owner scale act. cf-160 C02 re-homed the pair (with the whole fleet) to the gpu
+roster — release names, values host and render steps re-aim; the fp8v4 sibling
+lane in this file's parameterization stays gpu-ai-named until U-6.
 
 Red state at handoff (designed): every roster/block/render/args leg is RED
 against today's tree (neither block exists) and greens with C05-dev's wave.
@@ -48,7 +50,7 @@ LANE_NAMES = R.NEW_LANE_NAMES
 def _block(name):
     block = R.lane_block(name)
     assert isinstance(block, dict), (
-        f"C05: services/gpu-ai/prod/values.yaml carries no top-level {name}: block — "
+        f"C05: services/gpu/prod/values.yaml carries no top-level {name}: block (cf-160 C02 home) — "
         "dev's roster entry has not landed; designed-red naming C05"
     )
     return block
@@ -135,8 +137,8 @@ def test_c05_roster_entry_is_the_chart_override(name):
     doc = yaml.safe_load(R.SERVICE_VALUES.read_text())
     entry = (doc.get("charts") or {}).get(name)
     assert isinstance(entry, dict), (
-        f"C05: charts.{name} missing from the gpu-ai roster — the Application "
-        f"gpu-ai-{name} that peers.{name} proxies to does not exist; designed-red naming C05"
+        f"C05: charts.{name} missing from the gpu roster (cf-160 C02) — the Application "
+        f"{R.lane(name)['release']} that peers.{name} proxies to does not exist; designed-red naming C05"
     )
     assert entry == R.lane(name)["roster"], (
         f"C05: charts.{name} is {entry}, want EXACTLY {R.lane(name)['roster']} "
@@ -460,7 +462,7 @@ def test_c05_lane_peers_entry_matches_its_evidence(name):
     )
     assert peer.get("proxy") == ev["proxy"], (
         f"C05: peers.{name}.proxy is {peer.get('proxy')!r}, want {ev['proxy']!r} — the host must equal the "
-        f"derived Application name gpu-ai-{name} and carry no /v1 (paths append verbatim)"
+        f"derived Application name {R.lane(name)['release']} and carry no /v1 (paths append verbatim)"
     )
     assert "/v1" not in str(peer.get("proxy")), f"C05: peers.{name}.proxy carries a /v1 suffix"
     assert peer.get("models") == ev["models_allowed"], (
@@ -521,6 +523,7 @@ def test_c05_ci_extracts_and_renders_each_new_lane(name):
         f"C05: .github/workflows/radiance-render-tests.yaml has no extraction step for {name} — "
         "the lane's render is untested in CI until the step exists"
     )
-    assert f"helm template gpu-ai-{name} charts/radiance" in text, (
-        f"C05: no render step for gpu-ai-{name}"
+    assert f"helm template {R.lane(name)['release']} charts/radiance" in text, (
+        f"C05/cf-160: no render step for {R.lane(name)['release']} (gpu home for the relocated lanes; "
+        "the fp8v4 leg stays gpu-ai until its own ticket re-targets it — U-6)"
     )

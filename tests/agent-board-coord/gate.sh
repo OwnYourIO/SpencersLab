@@ -1086,6 +1086,11 @@ if want t14; then
       .github/workflows/docker-build.yaml|containers/vllm-radiance-mxfp4/Dockerfile|containers/vllm-radiance-mxfp4/README.md|\
       services/dev/prod/values.yaml|services/gpu/prod/values.yaml|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
+      .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
+      services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
+      .github/workflows/llama-swap-tools-tests.yaml|\
+      .agents/notes/radiance-multi-instance-roster.md|\
+      .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
       .agents/plans/2026-11-07-bug-question-notify-instance-fanout.md) : ;;
       *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits)" ;;
     esac
