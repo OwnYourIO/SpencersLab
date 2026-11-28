@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-28T06:40:00Z",
+ "updated_at": "2026-11-28T08:30:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1139,7 +1139,7 @@
    "depends_on": [
     "C14"
    ],
-   "status": "phase1_done_repair_landed",
+   "status": "phase1_done",
    "commits": [
     "ad48132d8 (phase 1 re-home)",
     "2a2aa5a39 (test re-pins)",
@@ -1163,7 +1163,23 @@
     "10 N-suite posture unchanged",
     "11 MINOR-1 h5 scan arm comment-satisfiable stands; the behavioural register-arm pair carries the guarantee -- remove neither"
    ],
-   "roster_correction": "r5 self-cleared legitimately (WAKE_AGENTS consolidation, phantom + missing-export mutants reproduce red) -> removed from the designed-red roster. AC line corrected 177 -> 179."
+   "roster_correction": "r5 self-cleared legitimately (WAKE_AGENTS consolidation, phantom + missing-export mutants reproduce red) -> removed from the designed-red roster. AC line corrected 177 -> 179.",
+   "review_rounds": 2,
+   "phase1_tip": "ca63b0157 (closure recorded at HEAD)",
+   "phase1_verdict": "APPROVED. validation_at_fault none. MAJOR-A closed by the mutant pair (delete-withhold reddens exactly c6/c7; never-reclaim reddens 5; always-withhold cannot pass). Blocker closed and armed at BOTH seams -- mount-side and reader-side rename mutants each redden 3 faces, clock-seam rename reddens the bridge BY VALUE (18h vs ~6h), so the severed-wire class is closed, not documented.",
+   "register_coupling_verified": "ARM-PINNED both directions: delete-without-register -> setup-register arm 0!=1; register-without-delete -> single-owner scan arm 2!=1. Only the within-commit ordering under hot-reload remains prose, as the file itself acknowledges.",
+   "phase2_gate": "BLOCKED ON TWO OWNER RULINGS (reviewer: dispatching deletion without them ships both silently): (a) MAJOR-C dead-run pass re-trigger -- index.ts:390 is the only caller; pump-kicked refresh vs ruled next-load posture. (b) MINOR-2 interim wedge double-logging -- both listeners append compaction_failed to the shared events.log until switchover; suppress card-runner leg vs add provenance field.",
+   "phase2_carry": [
+    "1 two owner rulings FIRST",
+    "2 delete + hook registration in ONE atomic save-set, both guard arms kept",
+    "3 the 179-arm succession table VISIBLE in the deletion round review notes",
+    "4 recordTerminal comment fix: its comment calls a DISJUNCTION a conjunction -- comment-truth defect, phase 2 must fix under the repo comment law",
+    "5 R-1 live probe EXECUTED at the flip (deferred twice; now an acceptance leg)",
+    "6 C17 additionally carries: conjunction decision, the no-status-enum caveat (active leg reads record.status but production records carry no status enum -- do not re-enchant), 7-citation drain, the void t.successor TODO",
+    "7 g13/c10/c11 arms + both-ends rename standard stay as regression law",
+    "8 N6 + barrel ceiling remain OWNER questions, not phase-2 code"
+   ],
+   "blind_spot_ruling": "Survives challenge. Both corroborators are clock-independent by code (field presence, string state). The alive-but-idle-no-form face is guarded by the 2h lastSeen window over max(prior, record time.updated), row identity, unreachable!=dead, takeover healing; what survives to reclamation is exactly the class the doctrine itself calls a zombie (matrix row 4). Disjunction/conjunction gap is real but narrow -- bites only on the withhold path, loudly and recoverably; disposition: NOT an owner escalation, predicate decision rides C17, comment fix rides phase 2."
   },
   "C16": {
    "title": "Re-pin sweep I: 25 subagent Compaction paragraphs + permission rows + mirrors",
@@ -1336,7 +1352,8 @@
   "c22_dispatch_notes": "Probe-free (C21 Result A settled: nested .ts under .opencode/plugin/card-runner/ is NOT entered as a plugin entry). Split detect.ts (902 lines) along its four internal families: store/projection, classification (classifyChange + ACTIVITY_FIELD_SCOPE + watermark), forwarding (the eight delivery-side functions, hash-certified stable since round 2 -- DO NOT touch their bodies), rendering (renderCardPayload/CARD.yaml writer). Barrel stays sole registrant + sole entry; star shape (legs -> core only, never leg -> leg); no module-scope side effects; zero behaviour change; neutrality PROVEN by state-diff (628/526/102 name-identical), reach-diff (per-family planted defect reddens the owning arm -- the C21 method), and diff-class audit (moves + scaffolding only). detect.ts holds ZERO elapsed comparisons (C12/C13 verified) so C15's clock map must come out unchanged in CONTENT, only in module location: `isAskRedelivery`/`pruneAskClaims` live in question.ts, `forgeSlotFresh` in forge.ts.",
   "c22_chunk_file": "AUTHORED retroactively 2026-11-28 (chunks/C22.md) — the plan_notes entries (file_size_debt, c22_dispatch_notes, leg_announce_law_2026_11_28, wave3_sequence_2026_11_28) remain the dispatch-time history; C22.md is now the contract for the owed review round, and the standing rule is DECISIONS-recorded: no chunk dispatches without a chunk file",
   "j8_mechanism_2026_11_28": "VERIFIED: j8 leg 1 is DIRECTORY-RECURSIVE over .opencode/plugin/ (fails on any hit) — no plugin-side file enumeration exists; the enumerated allow-list is leg 2's (tests/ + .agents/, three recorded survivors). The C21 record's 'j8 file set gains question.ts' consequence is superseded as mechanism-wrong (DECISIONS 2026-11-28). Citation count at C22 tip: 7 = barrel 5 + question.ts 1 + detect-forward.ts 1; C17's drain scrubs all seven to zero",
-  "tip_history_2026_11_28_c14": "C14 committed ad53913ac: node 631 registered / 560 pass / 71 fail (fail set down from 102 at the C22 tip); registry suite 34/36 (two harness-limit reds); q6-4 both legs cleared; tsc/--check status per the lane hand-back. Concurrent test lane: barrel announce + four re-pins in flight. C14 review OWED. Review notes remain the tip authority per the numbers rule; prior tip notes (C08-era, C22-probe-era) stand as dated history."
+  "tip_history_2026_11_28_c14": "C14 committed ad53913ac: node 631 registered / 560 pass / 71 fail (fail set down from 102 at the C22 tip); registry suite 34/36 (two harness-limit reds); q6-4 both legs cleared; tsc/--check status per the lane hand-back. Concurrent test lane: barrel announce + four re-pins in flight. C14 review OWED. Review notes remain the tip authority per the numbers rule; prior tip notes (C08-era, C22-probe-era) stand as dated history.",
+  "r5_roster_final": "r5 removed from the designed-red roster (self-cleared legitimately at C15 with phantom + missing-export mutants both reproducing red). Current designed-red set: A15, N6(owner), t6, N4, d2/d3, c13/t17/t20/c19, r1, H9, N9/N10/N12, j2-j8, plus the 3 phase-2 compaction survivors."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
