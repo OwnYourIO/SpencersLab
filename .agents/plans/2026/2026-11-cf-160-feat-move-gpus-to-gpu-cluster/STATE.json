@@ -206,13 +206,28 @@
       ]
     },
     "C05": {
-      "status": "pending",
+      "status": "done",
       "wave": 4,
       "depends_on": ["C01", "C02", "C03", "C04"],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
-      "handoffs": []
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review 2026-11-29: prose truthful vs shipped tree; p1 teeth temp-proved; rulesync idempotent+paired; all 4 dev deviations adjudicated ACCEPTED incl. ruff-inheritance on ast.dump/fixture proof; one minor + carry-overs to final rounds)",
+      "dev_session": "ses_ddb8ddb4affedqq95tkJp1qe46",
+      "review_session": "ses_ddb796c55ffeu3UgoApw9GL7W8",
+      "handoffs": [
+        {
+          "at": "2026-11-29T02:30+00:00",
+          "role": "dev",
+          "status": "DONE",
+          "summary": "Prose/routing surface now describes shipped topology: pipeline-models source (endpoint-home law dated, 4 radiance rows gpu-home annotated with was-... history, 3 stale release names re-derived gpu-radiance-*, gpu-moe row Q7 retirement record; ids/polarity/class-table byte-preserved), boards+kickoff (no live gpu-ai-cluster assertion existed -> one dated disambiguation clause each), .rulesync/rules/overview.md -> AGENTS.md generated (served-by-gpu SOLE-host record + gpu-moe owner-disposition line + provider literal law untouched), provision-board.py ('Local (gpu-ai)' label kept byte-unchanged with dated reasoning; engine byte-identical on all 8 fixtures), 4 notes gained dated cf-160 headers/inline addenda -> cf160-pointers 3/3 GREEN. rulesync generate x2 (second no-op) --check rc=0; agents-md 12+c13 verbatim no-new-red; rulesync-surface 22+c19 verbatim; pm 9 (M8/M9 fail-texts byte-identical vs detached HEAD); notes suites + all other surfaces hold; pytest 0f/521p, 36/36, 40f ID-set identical; AC3/AC5 sweeps clean; aislop 0e/0w. Deviations for review adjudication: pre-existing ruff-format normalization inherited on first touch of provision-board.py (behavior proven identical), provider-posture/gpu-moe rows at edges of task range (Q7 clause mandates), disambiguation-clause shape, 2 notes left to C02's existing pointers. Test-file carry-overs (c4 x4 HEAD-phrasing, coexistence docstring/era/constants) deliberately NOT taken -> round 5 after this review. Loops deliberately untouched."
+        },
+        {
+          "at": "2026-11-29T03:10+00:00",
+          "role": "review",
+          "status": "APPROVED",
+          "summary": "Fresh full re-run: pointers 3/3 (p1 teeth marker-strip temp-proved), rulesync --check + no-op regenerate + source<->generated cf-160 counts match, trio verbatim vs detached HEAD, pm 9 + M8/M9 fail-texts identical vs DEPENDENCY-UPDATED HEAD, provision-board = one dated comment + ruff reflow with ast.dump identical + 7 fixtures zero-delta + Local (gpu-ai) pinned, all suites hold incl. pytest 0f/521p + radiance ID-set identical, AC3/AC5 clean, aislop 100/0e/0w. Deviations #1-#4 ACCEPTED (complete behavior proofs). Minor for final round: 500Gi/strata-co-residency storage cells at radiance-on-target-acceptance.md:234/:253 + radiance-q27-boot.md:83 predate Q11 truth, escape gate patterns — one-line dated pointers. Round-5 carry-overs confirmed absent from diff. Commit law: 13 files ONE commit."
+        }
+      ]
     }
   },
   "blocked": [],

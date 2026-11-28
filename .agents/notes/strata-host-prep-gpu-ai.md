@@ -1,5 +1,15 @@
 # Strata on gpu-ai — host prep + enablement runbook (operator-owned)
 
+> **[2026-11-28 cf-160 C02/C04 — the cards left; the APU posture is current.]**
+> The two passed-through R9700s are GONE from this guest — they moved with the
+> GPU VM to the **gpu** cluster (cf-160 C02 relocated the radiance fleet there).
+> The strata lane stays HERE, APU-only: its R9700 claim pair retired with cf-160
+> C04 and the arena rungs stay DEFINED per the batched Q10 ruling, so the
+> R9700-era device expectations, link reads and arena math below are pre-move
+> history — the post-move receipt gate expects the 8060S present and the R9700s
+> absent. Public reach to the strata ids rides the gpu router's single
+> cross-cluster peers hop; the `gpu-ai` provider name is untouched (cf-143 D27).
+
 **Provenance.** WeKan card #77 (`cf-77-feat-strata-llama-swap`); run-1 feature
 folder `.agents/plans/2026/2026-10-cf-77-feat-strata-llama-swap/` — plan of
 record `2026-10-27-cf-77-feat-strata-llama-swap.md` (human-owned steps 1–5 are
@@ -27,7 +37,7 @@ lands as a PR to this repo. Host-side commands run on the gpu-ai node
 |---|---|---|---|
 | 0.1 | Distro + kernel | `cat /etc/os-release; uname -r; rpm -q kernel-default` | kernel ≥ 6.18.4; Tumbleweed rolls fast — [VERIFY: current series on-node] |
 | 0.2 | Firmware | `rpm -q linux-firmware` | must NOT be `20251125` (bad MES 0x83 class, plan human step 2) |
-| 0.3 | Devices present | `lspci -nn -d 1002:` | expect `1002:1586` (8060S) + the gfx1201 R9700 — [VERIFY: R9700 PCI-id string as printed] |
+| 0.3 | Devices present | `lspci -nn -d 1002:` | expect `1002:1586` (8060S) + the gfx1201 R9700 — [VERIFY: R9700 PCI-id string as printed] [2026-11-28 cf-160: pre-move expectation — the R9700s left the guest with the GPU VM; the fresh receipt reads 8060S only] |
 | 0.4 | OCuLink link | `lspci -vv -s <R9700>` → `LNSta` | `Speed 16GT/s Width x4` (~7.2 GB/s); a `Width x1` result pivots enablement to the Strix fallback (`charts/llama-swap/README.md`) |
 | 0.5 | Link errors | same `lspci -vv`, AER block; `dmesg \| grep -i aer` | record correctable/uncorrectable counters; non-zero uncorrectable = repair the link before proceeding |
 | 0.6 | Cmdline | `cat /proc/cmdline` | must eventually carry the `ttm.pages_limit` / `ttm.page_pool_size` / `amd_iommu=off` trio (§1.2) |

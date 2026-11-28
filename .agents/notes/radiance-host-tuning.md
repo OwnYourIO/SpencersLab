@@ -1,5 +1,16 @@
 # Radiance gpu-ai host-tuning checklist — the owner's post-boot loop (C12)
 
+> **[2026-11-28 cf-160 C02/C03 — the fleet's home moved; annotate, never rewrite.]**
+> The two R9700s moved with the GPU VM: the radiance lanes this note tunes no
+> longer boot on the gpu-ai box — they serve on the **gpu** cluster now, behind
+> the sole public llama endpoint (batched Q7 collapse). Every host receipt,
+> boot paste and link read below is the gpu-ai-era record of THIS node; the
+> same loop re-anchored on the gpu host is its own owner receipts (the cf-160
+> plan names gpu's catalog re-fit a follow-up ticket, and the provider name
+> `gpu-ai` in the routing tables survives the repoint — cf-143 D27). The
+> read-only law and the printed-figure discipline below are not era-bound:
+> they travel with the lanes.
+
 **What this is.** The owner-executed host-tuning checklist behind the radiance
 serving numbers: the engine's own startup reports (report 1: pre-streaming
 budget 43.18 GiB; report 2: `pinned by this process 71.04 GiB`, first
