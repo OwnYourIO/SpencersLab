@@ -34,9 +34,9 @@
 name: Build Charts
 on:
   workflow_call:
-    outputs:
-      bump_sha:
-        value: ${{ jobs.bump.outputs.bump_sha }}
+    # D26/D31: flow-styled siblings hold this block's height (the :96 cite).
+    inputs: {select: {description: 'Charts to (re)build: blank = the marker..sha chain (today), all = every chart with a Chart.yaml, comma list = exactly those (items trimmed)', type: string, default: ''}}
+    outputs: {bump_sha: {value: '${{ jobs.bump.outputs.bump_sha }}'}}
 
 jobs:
   changes:
@@ -97,6 +97,21 @@ jobs:
           EVENT_MARKER: ${{ steps.marker.outputs.sha }}
         run: |
           set -euo pipefail
+          # D21/D26 select, dual read + leaked-literal guard (D22's wiring
+          # half surviving D27; D4 never bets the run on one accessor). An
+          # unresolved expression reaching bash as literal text is the C05 F3
+          # class generalized to inputs: it resolves EMPTY, and empty is
+          # today's chain — a resolution quirk degrades, never mis-elects.
+          SELECT_RAW='${{ inputs.select }}'
+          case "$SELECT_RAW" in
+            *'{{'*) echo 'build-charts: inputs.select arrived unresolved (literal leak) — resolving empty (today)' >&2; SELECT_RAW='' ;;
+          esac
+          if [ -z "$SELECT_RAW" ]; then
+            SELECT_RAW='${{ forgejo.event.inputs.select }}'
+            case "$SELECT_RAW" in
+              *'{{'*) echo 'build-charts: forgejo.event.inputs.select arrived unresolved (literal leak) — resolving empty (today)' >&2; SELECT_RAW='' ;;
+            esac
+          fi
           # Pure-git detection (D3), marker-anchored (C14/D53): whenever the
           # resolver found a marker it is the base — marker..sha wins over
           # every payload fallback, so a chart change a dead run lost stays
@@ -118,7 +133,35 @@ jobs:
           # is still tip-only; deferral is not coverage), defeats the
           # marker's re-cover property (C14/D53), and cascades into the
           # main-sync D54 single-writer job and its test: cf-55 territory.
-          if [ -n "${EVENT_MARKER}" ]; then
+          # The select arms precede the chain (D21): 'all' = the full set
+          # through the existing empty-tree mechanics MINUS its bootstrap
+          # warning (a deliberate whole-set is not a silent-narrowing
+          # fallback), and D28's ratification holds — the resolver above
+          # still ran, the marker ref is simply unused, no write path moves.
+          if [ "$SELECT_RAW" = all ]; then
+            echo 'build-charts: base=all-input (the select input names the full set; the marker DIFF is bypassed)' >&2
+            EMPTY_TREE=$(git mktree < /dev/null)
+            CHANGED_FILES=$(git diff --name-only "$EMPTY_TREE" "${EVENT_SHA}" -- charts/ || true)
+          elif [ -n "$SELECT_RAW" ]; then
+            # Single item or comma list = exactly those: split on commas,
+            # per-item [[:space:]] trim, empty items dropped; every item
+            # still passes the domain gate and every drop names itself
+            # (the retired bare-space form arrives as one invalid item,
+            # announced — never silent).
+            CHANGED_FILES=$(
+              ( IFS=','; set -f; for item in $SELECT_RAW; do printf '%s\n' "$item"; done ) |
+              while IFS= read -r item; do
+                n="${item#"${item%%[![:space:]]*}"}"
+                n="${n%"${n##*[![:space:]]}"}"
+                [ -n "$n" ] || continue
+                if printf '%s\n' "$n" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' && [ -f "charts/$n/Chart.yaml" ]; then
+                  printf 'charts/%s/Chart.yaml\n' "$n"
+                else
+                  printf 'build-charts: dropping select item %s (not a DNS-safe chart with a Chart.yaml)\n' "$n" >&2
+                fi
+              done
+            )
+          elif [ -n "${EVENT_MARKER}" ]; then
             CHANGED_FILES=$(git diff --name-only "${EVENT_MARKER}" "${EVENT_SHA}" -- charts/ || true)
           elif [ "${EVENT_NAME}" = "workflow_call" ]; then
             echo '::warning::first called run (workflow_call, no marker): full-set detection over the empty tree — a tip-only range would skip-and-seal: directories introduced below a burst tip stay invisible, the marker seals at the tip and they never build' >&2

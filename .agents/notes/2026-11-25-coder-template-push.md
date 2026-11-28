@@ -77,11 +77,12 @@ postures in §9 are those answers, not open questions).
 No webhook to add and nothing to enable — the jobs are the mechanism:
 
 - Triggers: `workflow_call` — main-sync.yaml's prod-main fan calls the
-  workflow (the fan entry, `main-sync.yaml:105-119`; the call is
+  workflow (the fan entry, `main-sync.yaml:151-168`; the call is
   unconditional — no `with:` inputs, no path gate at the call site — so
   path filtering lives in the `marker..sha` detection instead) — plus
-  `workflow_dispatch` with the `templates` escape-hatch input (an empty
-  list pushes nothing — the `build-containers.yaml` shape). No push arm
+  `workflow_dispatch` with the `select` escape-hatch input (an empty
+  list pushes nothing — the `build-containers.yaml` shape; the input was
+  `templates` before cf-159 C07 unified the family name, D21/D26). No push arm
   (it retired with the C15 re-aim) and no PR leg: fork heads carry
   empty secrets and a read-only token, and a PR push would mint an
   active template version — every push mints one.
@@ -157,7 +158,7 @@ nothing fleet-side has to be minted.
 **The dev-side dispatch leg, stated loud (the stranding consequence,
 ruled-accepted).** The fan runs on the PROD-STAGE instance only — the
 dev Coder is NOT auto-covered. HOW: a `workflow_dispatch` on the dev
-instance (git.scifi.farm) with the `templates` input naming the
+instance (git.scifi.farm) with the `select` input naming the
 template(s) to push (an empty list pushes nothing — the designed no-op).
 WHEN: post-merge (the migration catch-up — the UA5 dispatch) and on
 every template edit that must reach the dev Coder before the next manual
@@ -264,7 +265,7 @@ the bump is manual — the AGENTS.md law.
 ## 7. UA4 — First-fire watch (human-executed)
 
 1. Fire the first push on purpose: a `workflow_dispatch` run with the
-   `templates` input naming one template (or a template edit on main).
+   `select` input naming one template (or a template edit on main).
    Watch the run log: the detect job's endpoints line, then the push
    job's diag — `ROLE`, event, `coder version` (the toolchain check: a
    pre-bake image dies here, the §1 sequencing state).
@@ -310,7 +311,7 @@ migration:
    is what creates `ci/last-built` (if the owner's C14 pre-steps have
    not already minted it).
 2. Run the post-merge DEV-SIDE `workflow_dispatch` on the dev instance
-   (git.scifi.farm) with the `templates` input naming the template(s) to
+   (git.scifi.farm) with the `select` input naming the template(s) to
    push — the fan never reaches the dev instance (§3), so this dispatch
    catches the dev Coder up to the tree state. The dispatch does not
    advance the shared marker (§3) — the catch-up is independent of the
@@ -319,7 +320,7 @@ migration:
    ```
    # human-executed — UA5 (owner runs): the dispatch is the Forgejo UI
    # action — Actions → Deploy Coder templates → Run workflow → the
-   # templates input names the template(s) to push (an empty list pushes
+   # select input names the template(s) to push (an empty list pushes
    # nothing — the designed no-op). Then watch the run log the §7 way:
    # the detect endpoints line, the push job's coder version check, and
    # the whoami-class auth.

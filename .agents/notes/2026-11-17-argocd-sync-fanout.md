@@ -13,7 +13,9 @@ DECISIONS 2026-11-23).
 
 ## 1. What this is / what it is not
 
-- **Is**: the Forgejo `sync-fanout` job of `.forgejo/workflows/main-sync.yaml` driving
+- **Is**: the Forgejo `sync-fanout` job of `.forgejo/workflows/push-argocd.yaml`
+  (cf-159 C07 extracted it out of `main-sync.yaml` — the fan entry calls it as
+  `push-argocd` after push-gh and both release builders, D25/D59) driving
   **actual ArgoCD API syncs** (`POST /api/v1/applications/<app>/sync`, non-force,
   `prune=false`) on each cluster directly from the runner's network vantage — root app
   first, settle, then a sweep of every still-OutOfSync app whose source repo and live
@@ -103,8 +105,9 @@ expected: confirm their ABSENCE and move on. The fan-out reads neither.
 ## 3. Step 1 — the merge IS the install
 
 Nothing to pre-apply. Merge the PR (the owner opens/merges; this repo never advances
-`main` by an agent) and the `sync-fanout` job exists inside the already-deployed
-`main-sync.yaml`, with `scripts/argocd-fanout.py` + `scripts/argocd-fanout.json`
+`main` by an agent) and the `sync-fanout` job exists inside
+`.forgejo/workflows/push-argocd.yaml` (called from `main-sync.yaml`'s fan), with
+`scripts/argocd-fanout.py` + `scripts/argocd-fanout.json`
 riding every checkout the runner makes. Then paste the §2 secret. Until the paste,
 every run skips green with the §4 warning — designed, not an incident. The first push
 after the paste fans out; the sweep is SHA-agnostic (it syncs current git state), so
@@ -212,8 +215,10 @@ column once, then trust it.
    run immediately. The job then logs the §4 line `sync-fanout not configured …` and
    skips green, every run — that warning IS the proof-of-unset. The fleet reverts to
    manual sync; the mirror (push jobs) keeps working untouched.
-2. **Git leg (full removal)**: revert the PR — the `sync-fanout` job hunk in
-   `.forgejo/workflows/main-sync.yaml` and the two `scripts/argocd-fanout.*` files go
+2. **Git leg (full removal)**: revert the PR — the `sync-fanout` job (its own
+   `.forgejo/workflows/push-argocd.yaml` file since C07, plus the `push-argocd`
+   call job in `.forgejo/workflows/main-sync.yaml`) and the two
+   `scripts/argocd-fanout.*` files go
    with it; the pre-ticket main-sync (push jobs only) returns.
 
 State plainly: nothing else changes anywhere — no residual impact. No cluster-side

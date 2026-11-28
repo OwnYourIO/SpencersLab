@@ -494,6 +494,39 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   (cache-isolation PR 13823 lineage) — image tag is CI/renovate-owned,
   NOT hand-bumped here (hard rule).
 
+## C07 test-wave adjudications (2026-11-28, coord)
+
+- 2026-11-28 coord D32 (test-wave fold, cf-55 D50/D51 precedent):
+  (1) C07.md STANDS on inner-job runs-on — the D31 ban targets WRAPPER jobs
+  only; callee inner jobs keep their lab labels (RESEARCH mechanism agrees).
+  (2) Fold extensions beyond my brief ACCEPTED where stay-green required
+  them (tests/coder/*, tests/notes/*, disposal; t7 called-wrapper exemption;
+  t11/t12 moved-out zero-occurrence sweeps).
+  (3) r6 fence widening (tests/notes -> tests/) ACCEPTED — mechanical
+  docs-chunk fence correction, commented in-file.
+  (4) DOC ASSIGNMENT: the coder runbook (.agents/notes/2026-11-25-coder-
+  template-push.md) templates->select re-truth JOINS C07 dev's files-in-scope
+  (same-commit doc truth; r7's structural pairing demands it).
+  (5) The two simulation-surfaced traps are DEV-BINDING via executed legs:
+  vault-key derivation maps '-' -> '_' BEFORE uppercase (PUSH_URL_PROXY-BACKUP
+  is invalid), and comma-list iteration must terminate the stream (printf
+  '%s\n' / process-sub — silent last-item drop class).
+  (6) t18 re-cite duty CONFIRMED: simulation shows the Task-3 insertion moves
+  the EVENT_SHA cite to :102 — dev re-cites ALL homes (main-sync comment,
+  main-sync suite, push-argocd.yaml if it cites) in the same commit; the leg
+  forces it.
+  (7) Event-as-input for the three EXISTING callees = dev-round item: dev
+  keeps their job-level forgejo.* env reads per AC5 byte-for-behavior and
+  reports NEEDS_INFO if a read behaves differently post-flip, rather than
+  re-interpolating on assumptions (test fold pinned only what D31 states).
+  (8) name: parity on existing callees' jobs: unpinned; dev MAY add name:
+  fields (D31(2) literal) where nothing contradicts — no leg chases it.
+  (9) Recorded-not-fixed: ci-surface t8 pre-existing bare 'containers-build.
+  yaml' token (tests/containers/audio-ad-detection.sh:11, behind the t4 halt
+  all along) — owner sweep note.
+  C07 APPROVED for dev on this contract. Test wave STAGED (commit grant
+  flaky, retry next round).
+
 ## Deferred
 
 - The dev node capacity issue (5/10 runner pods unschedulable, EXPLORE §3.2) —

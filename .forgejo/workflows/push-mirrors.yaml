@@ -1,0 +1,98 @@
+# Push repository mirrors — the D18/D20 mirror fan-out, called from
+# main-sync.yaml in place of C06's two per-destination jobs. Family symmetry:
+# this file and push-argocd.yaml are both called fan-outs (workflow_call +
+# its OWN workflow_dispatch), so a destination set can be re-pushed by hand
+# without a fan fire.
+#
+# Collect-then-process doctrine (cf-139 R6, D20): THIS workflow checks out and
+# maps the vault; scripts/mirror-push.sh owns the destination table, the
+# per-leg classify and the aggregate exit. The fan-out logic does not live
+# here — an inline per-destination step block would re-mint the duplication
+# D18 exists to kill, and the table name is the single credential-naming
+# authority (D15 placements, derived from the rows).
+#
+# Credentials: the dev repo pair PUSH_URL_DEV / PUSH_TOKEN_DEV and the
+# Proxy-Backup pair PUSH_URL_PROXY_BACKUP / PUSH_TOKEN_PROXY_BACKUP are
+# instance-side placements (repo var + secret per destination), mapped into
+# env only — never interpolated into a run body, so no vault value lands in
+# the step script file the runner writes. The owner-mint runbook creates the
+# Proxy-Backup write-PAT pair on the prod instance (the only writer, D14/D16:
+# the mint is pending, and scripts/mirror-push.sh warn-skips the absent
+# placement GREEN rather than reddening the fan); this file documents the
+# placement and carries no URL and no token, so it is identical-safe to host
+# on both instances.
+#
+# Push law: plain, never force. A refusal is the loud classify (the mirror
+# must not silently stop being a mirror, D15); up-to-date is the calm green;
+# attempt-ALL then aggregate-red (D23) so one refused destination never
+# strands the other's attempt. Prod-only class survives D18 verbatim (D14):
+# only the prod instance pushes out, so a dev-role fire is a no-op — here and
+# in main-sync's call job (the belt on both sides of the hop).
+name: Push repository mirrors
+on:
+  workflow_call:
+    inputs:
+      select:
+        description: >-
+          Destinations to push (blank = the table's behavior, all = every
+          destination, comma-separated names with per-item whitespace trim)
+        required: false
+        default: ''
+        type: string
+  workflow_dispatch:
+    inputs:
+      select:
+        description: >-
+          Destinations to push (blank = the table's behavior, all = every
+          destination, comma-separated names with per-item whitespace trim)
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  push-mirrors:
+    name: Push repository mirrors
+    if: contains(vars.ROLE, 'prod')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A one-commit shallow clone cannot negotiate a non-force push.
+          fetch-depth: 0
+      - name: diag
+        run: |
+          set -euo pipefail
+          echo "ROLE=${{ vars.ROLE }}"
+      - name: push the selected mirrors
+        env:
+          PUSH_URL_DEV: ${{ vars.PUSH_URL_DEV }}
+          PUSH_TOKEN_DEV: ${{ secrets.PUSH_TOKEN_DEV }}
+          PUSH_URL_PROXY_BACKUP: ${{ vars.PUSH_URL_PROXY_BACKUP }}
+          PUSH_TOKEN_PROXY_BACKUP: ${{ secrets.PUSH_TOKEN_PROXY_BACKUP }}
+        run: |
+          set -euo pipefail
+          # Dual read (D22 wiring surviving D27): the called-workflow form
+          # inputs.select first, the fleet-proven dispatch accessor as the
+          # fallback. A still-{{-bearing value is an unresolved expression
+          # that reached bash as literal text (the C05 F3 class generalized
+          # to inputs) and resolves EMPTY — empty is today's behavior (both
+          # destinations), so a resolution quirk can never select a wrong set.
+          SEL_RAW='${{ inputs.select }}'
+          case "$SEL_RAW" in
+            *'{{'*)
+              echo "push-mirrors: inputs.select arrived unresolved (literal leak) — resolving empty (today: all destinations)" >&2
+              SEL_RAW=''
+              ;;
+          esac
+          if [ -z "$SEL_RAW" ]; then
+            SEL_RAW='${{ forgejo.event.inputs.select }}'
+            case "$SEL_RAW" in
+              *'{{'*)
+                echo "push-mirrors: forgejo.event.inputs.select arrived unresolved (literal leak) — resolving empty" >&2
+                SEL_RAW=''
+                ;;
+            esac
+          fi
+          # UN-guarded call (the sync-fanout posture precedent, D23): the
+          # script's own aggregate exit is the job's exit.
+          SELECT="$SEL_RAW" bash scripts/mirror-push.sh

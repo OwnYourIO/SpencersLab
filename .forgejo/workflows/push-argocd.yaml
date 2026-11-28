@@ -1,0 +1,168 @@
+# Push ArgoCD syncs — the sync fan-out, extracted whole from main-sync's
+# inline job by C07 (D25, the owner's named file). Family symmetry: this and
+# push-mirrors.yaml are both called fan-outs (workflow_call + their OWN
+# workflow_dispatch), so a cluster set can be re-synced by hand without a fan
+# fire. The inner job keeps the sync-fanout NAME — the identity the moved law
+# text narrates travels with the steps, and the operator grep for the
+# mechanism stays (D29a).
+#
+# The job IS the webhook: no external webhook exists. It drives every
+# cluster's ArgoCD API directly with the per-cluster bearer tokens through
+# the RULED mechanism home — scripts/argocd-fanout.py + scripts/argocd-fanout.json
+# (cf-139 R6) — which this workflow only WRAPS (D25: the python and the roster
+# are not rewritten; the fleet's syncs ride their bytes). The single vault
+# input, ARGOCD_SYNC_TOKENS, is an ORG-level Actions secret on the prod
+# instance (owner ruling 2026-11-23: org-scoped key hygiene, inherited by the
+# repository here). A secrets reference cannot distinguish scopes —
+# resolution is repo→org→user with a repo key winning — so a key of that name
+# must never be created repo-side and no vars. twin may exist; the value is
+# mapped into env only, never interpolated into a run body or argv (it would
+# land in the step script file the runner writes). Reached through main-sync's
+# secrets: inherit — the same resolution order, a new hop for this key, and
+# the unset-skip below is where a mis-resolve shows (visible, never silent).
+#
+# Failure posture, the ruled two halves (DECISIONS 2026-11-23 exit-posture
+# refinement): the unset-vault state is DESIGNED (warn and skip green — a
+# manual sync or the next push covers it), while setup errors go RED through
+# the UN-guarded python call — a typo'd vault record must not silently lose a
+# cluster every push forever. Per-target runtime failures stay soft inside
+# the script's own contract (the fan-out is SHA-agnostic, the next push
+# self-heals). No result-function decoration anywhere: a failed call reddens
+# main-sync's wrapper, so the D59 aggregate is unchanged by the extraction.
+#
+# D13's work-class guard travels byte-equal (the owner's D25 if-byte-equal
+# law): the dev stage fans out with ITS OWN ArgoCD key pairs — the fleet-blind
+# shape, the pairs are instance-side placement, so the runbook must target the
+# dev-stage clusters — and the unset-vault warn-and-skip covers a dev instance
+# without its own vault.
+#
+# select (D29c): the item domain is the roster's cluster NAMES. Blank = every
+# target (its today — the single un-filtered invocation), `all` = every target
+# (the same call: blank-means-today holds trivially here), a comma-separated
+# list = a PAIRED scratch projection: the filtered roster AND the filtered
+# cat:token vault records, written to a mktemp dir and NEVER back onto the
+# checked-in roster (the data files are read-only, D25). The pairing is
+# load-bearing: the script's parse_vault enforces roster/vault SET EQUALITY
+# both directions, so filtering one projection without the other is the
+# config-RED class a8 executes as a trap. Unknown names drop with the
+# announce; an all-invalid list runs NOTHING and stays green (the next-push-
+# self-heals doctrine, the file's own — a typo selects nothing, it does not
+# red the fan). A called fan fire reads today's behavior: main-sync passes no
+# inputs (D27), so the input reaches this file only through its own dispatch.
+name: Push ArgoCD syncs
+on:
+  workflow_call:
+    inputs:
+      select:
+        description: >-
+          Cluster targets to sync (blank = every target, all = every target,
+          comma-separated roster names with per-item whitespace trim)
+        required: false
+        default: ''
+        type: string
+  workflow_dispatch:
+    inputs:
+      select:
+        description: >-
+          Cluster targets to sync (blank = every target, all = every target,
+          comma-separated roster names with per-item whitespace trim)
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  sync-fanout:
+    name: Fan out ArgoCD syncs
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: diag
+        run: |
+          set -euo pipefail
+          echo "ROLE=${{ vars.ROLE }}"
+      - uses: actions/checkout@v7
+        # The fan-out reads only the checkout's working tree (roster + script)
+        # — no push negotiation anywhere in this job, so no history depth.
+      - name: fan out ArgoCD syncs
+        env:
+          ARGOCD_SYNC_TOKENS: ${{ secrets.ARGOCD_SYNC_TOKENS }}
+          EVT_REF: ${{ forgejo.event.ref }}
+          # GH_REF stays the github.ref compat name: no proven forgejo.ref
+          # sibling on this fleet (DECISIONS D4 — the ref family keeps the
+          # documented github.* fallback beside the fleet-proven event.*
+          # sub-context).
+          GH_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ARGOCD_SYNC_TOKENS:-}" ]; then
+            echo '::warning::sync-fanout not configured (org-level Actions secret ARGOCD_SYNC_TOKENS absent) — fan-out skipped, manual sync or the next push covers it'
+            exit 0
+          fi
+          # dispatch/first-push may carry no event ref (build-charts.yaml:96
+          # precedent) — the chain resolves main, never an empty ref.
+          REF="${EVT_REF:-${GH_REF:-refs/heads/main}}"
+          # Dual read (D22's wiring half, surviving D27's forwarding void):
+          # the documented called-workflow accessor first, the fleet-proven
+          # dispatch accessor as the fallback. A still-{{-bearing value is an
+          # unresolved expression that reached bash as literal text (the C05
+          # F3 class generalized to inputs) — it resolves EMPTY, and empty IS
+          # today's behavior (the whole roster), never a partial fan.
+          SEL_RAW='${{ inputs.select }}'
+          case "$SEL_RAW" in
+            *'{{'*) echo 'push-argocd: inputs.select arrived unresolved (literal leak) — resolving empty (full roster)' >&2; SEL_RAW='' ;;
+          esac
+          if [ -z "$SEL_RAW" ]; then
+            SEL_RAW='${{ forgejo.event.inputs.select }}'
+            case "$SEL_RAW" in
+              *'{{'*) echo 'push-argocd: forgejo.event.inputs.select arrived unresolved (literal leak) — resolving empty (full roster)' >&2; SEL_RAW='' ;;
+            esac
+          fi
+          case "$SEL_RAW" in
+            ''|all)
+              # The ruled invocation, byte-shape (blank = today; all = the
+              # same full roster — there is no marker/diff here to bypass).
+              # UN-guarded on purpose: config/setup errors reach the job exit.
+              python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF"
+              ;;
+            *)
+              # List arm (D29c): paired scratch projection. The roster filter
+              # and the vault-record filter are ONE operation — parse_vault
+              # rejects a vault record whose category left the roster AND a
+              # roster target with no token, so a half-filter is config-red.
+              scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/push-argocd.XXXXXX")
+              keep="$scratch/keep.txt"
+              : > "$keep"
+              # for-in over a comma IFS, echoed line-terminated: the retired
+              # bare-space form arrives as one invalid item (announced), and
+              # no list item can be dropped by a missing final newline.
+              ( IFS=','; for item in $SEL_RAW; do printf '%s\n' "$item"; done ) |
+              while IFS= read -r item; do
+                n="${item#"${item%%[![:space:]]*}"}"
+                n="${n%"${n##*[![:space:]]}"}"
+                [ -n "$n" ] || continue
+                if jq -e --arg n "$n" '[.targets[].name] | index($n)' scripts/argocd-fanout.json > /dev/null; then
+                  printf '%s\n' "$n" >> "$keep"
+                else
+                  echo "push-argocd: dropping unknown cluster $n (not in the roster)" >&2
+                fi
+              done
+              if [ ! -s "$keep" ]; then
+                echo 'push-argocd: nothing selected after gating — fan-out skipped (the next push self-heals)' >&2
+                exit 0
+              fi
+              keep_json=$(jq -R . "$keep" | jq -sc .)
+              jq --argjson k "$keep_json" '.targets |= map(select(.name as $n | $k | index($n)))' \
+                scripts/argocd-fanout.json > "$scratch/roster.json"
+              # The paired vault filter: keep exactly the surviving categories
+              # (values travel env-only, never argv, never a file beyond the
+              # scratch projection the script itself is handed).
+              sel_vault=''
+              while IFS= read -r n; do
+                for rec in $ARGOCD_SYNC_TOKENS; do
+                  case "$rec" in "$n":*) sel_vault="$sel_vault $rec" ;; esac
+                done
+              done < "$keep"
+              export ARGOCD_SYNC_TOKENS="$sel_vault"
+              python3 scripts/argocd-fanout.py --config "$scratch/roster.json" --ref "$REF"
+              ;;
+          esac

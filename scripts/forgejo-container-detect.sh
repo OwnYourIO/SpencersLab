@@ -21,9 +21,18 @@
 #             build-containers workflow resolves and validates MARKER_SHA; this
 #             script only reads it, and an empty value is the bootstrap
 #             fallback. The base token echoed on stderr names which arm won:
-#             marker|full-set|tip-only|before, so called runs read distinctly
+#             marker|full-set|tip-only|before|all-input, so called runs read distinctly
 #             from push-era ones. BASE_SHA and HEAD_SHA (pull-request
-#             range), MANUAL_CONTAINERS (dispatch list, comma/space separated).
+#             range). SELECT (D21/D26, the unified family item input): blank =
+#             today's per-event behavior (a dispatch names nothing, so it
+#             builds nothing — the documented no-op); the exact lowercase all
+#             = every container with a Dockerfile, the marker DIFF bypassed,
+#             no bootstrap warning; a comma-separated list = exactly those
+#             names with per-item [[:space:]] trim, empty items dropped, and
+#             unknown/ungated items dropped WITH the announce (the historical
+#             bare-space form arrives as one invalid item and drops loudly).
+#             The pull_request arm stays select-blind: a merge-base range is
+#             the payload's, not a caller's.
 #   next-n    stdin a tags/list JSON body (either registry), env YYMM=yy.mm;
 #             stdout the month's next calendar release number, max(yy.mm.N)+1 or 1.
 #   sanitize  argv branch name; stdout a Docker-tag-safe rolling/PR component.
@@ -36,12 +45,40 @@ die() {
 }
 
 detect() {
-  local event="${EVENT_NAME:-push}" names n
+  local event="${EVENT_NAME:-push}" names n sel
+  sel="${SELECT:-}"
 
-  if [ "$event" = workflow_dispatch ]; then
-    # A dispatch names its rebuild list outright: it fires on demand with no
-    # commit range behind it, so an empty list builds nothing.
-    names=$(printf '%s' "${MANUAL_CONTAINERS:-}" | tr ', ' '\n\n')
+  if [ "$event" != pull_request ] && [ "$sel" = all ]; then
+    # all (D21/D28): the full domain set, the marker DIFF bypassed through
+    # the existing empty-tree mechanics minus its bootstrap warning — a
+    # deliberate whole set is not a silent-narrowing fallback. The input is
+    # a detection bypass, never a safety one: no marker write lives here.
+    local empty_tree
+    empty_tree=$(git mktree < /dev/null)
+    printf 'detect: range %s..HEAD (event %s, base=all-input)\n' "$empty_tree" "$event" >&2
+    local all_files
+    all_files=$(git diff --name-only "$empty_tree" HEAD -- containers/)
+    names=$(printf '%s\n' "$all_files" | cut -d/ -f2)
+  elif [ "$event" != pull_request ] && { [ "$event" = workflow_dispatch ] || [ -n "$sel" ]; }; then
+    # A dispatch names its rebuild list outright (it fires on demand with no
+    # commit range behind it, so an empty list builds nothing), and a
+    # non-blank SELECT names the set on any other non-PR event. Comma-split
+    # with per-item [[:space:]] trim; empty items drop; every item still
+    # faces both gates and a drop announces itself by name (D21's
+    # never-silent law; the bare-space form retires into one invalid item).
+    names=$(
+      ( IFS=','; set -f; for item in $sel; do printf '%s\n' "$item"; done ) |
+      while IFS= read -r item; do
+        n="${item#"${item%%[![:space:]]*}"}"
+        n="${n%"${n##*[![:space:]]}"}"
+        [ -n "$n" ] || continue
+        if printf '%s\n' "$n" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' && [ -f "containers/$n/Dockerfile" ]; then
+          printf '%s\n' "$n"
+        else
+          printf 'detect: dropping select item %s (not a DNS-safe container with a Dockerfile)\n' "$n" >&2
+        fi
+      done
+    )
   else
     local a b base_src=''
     if [ "$event" = pull_request ]; then
