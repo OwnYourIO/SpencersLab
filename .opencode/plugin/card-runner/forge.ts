@@ -45,20 +45,18 @@
 // tick continues).
 //
 // CLOCK LAW (2026-11-26T14:26:37Z ruling — this leg has exactly ONE elapsed
-// comparison, forgeSlotFresh below): it subtracts a stamp THIS plugin wrote
-// from the injected env.now seam (the fallback read is the question
-// family's idiom — no Date.now literal sits inside any arithmetic), and the
-// freshness decision only skips a redundant read, it
+// comparison, forgeSlotFresh below): since the C15 retrofit it measures
+// through the clock leg's jump-checked helper (routed per the C15 map — no
+// raw wall subtraction sits in this file), and the freshness decision only
+// skips a redundant read, it
 // never expires state (the fail-safe direction both ways: an inflated age
 // costs one extra lookup, a deflated age costs one deferred transition
 // notice, recovered on the next window). C15 RETROFIT MAP (symbol-named,
-// per the C21 map law): `forgeSlotFresh` + `FORGE_RECHECK_MS` are the
-// forge leg's sites that must route through C15's jump-checked elapsed
-// helper when it lands; a future-dated stamp is already treated as a
-// coherence anomaly (re-check + loud line, never a silent clock choice).
+// per the C21 map law): `forgeSlotFresh` + `FORGE_RECHECK_MS` were the
+// forge leg's sites the lease-era map named; wrapped here.
 import { appendAudit, logNote, readConfig } from "./core.ts";
 import type { ForgeConfig } from "./core.ts";
-import { localIso } from "./index.ts";
+import { localIso, elapsedJumpChecked } from "./index.ts";
 
 // The forge default branch — base of the branch→PR lookup when the caller
 // supplies none (this repo's PRs all target it; a config-only re-point rides
@@ -121,22 +119,25 @@ function forgeStamp(env: any): string {
   return localIso(typeof env?.now === "function" ? env.now() : undefined);
 }
 
-function forgeSlotFresh(env: any, slot: any): boolean {
-  // C15 RETROFIT MAP site (symbol-named): the ONE elapsed comparison in this
-  // leg — see the header's CLOCK LAW note for the fail-safe analysis and the
-  // jump-checked helper this must route through when C15 lands. An
+async function forgeSlotFresh(env: any, slot: any): Promise<boolean> {
+  // CLOCK LAW site (routed at C15): the ONE elapsed comparison in this leg
+  // measures through the jump-checked helper (the header note above). An
   // unparseable stamp is never fresh (a re-check is the honest answer); a
   // FUTURE-dated stamp is a coherence anomaly (C10 AC7a family): withhold
   // the freshness claim, re-check, and say so — never pick a clock silently.
+  // A WITHHELD read (jump / unconfirmed restart gap) is not fresh: re-look-
+  // ing on dirty arithmetic is the fail-safe direction here (the action the
+  // freshness claim gates is SKIPPING a read — an extra lookup costs one
+  // network call, never a false verdict, and the slot's checked_at refresh
+  // re-anchors the next window).
   const then = Date.parse(String(slot?.checked_at ?? ""));
   if (!Number.isFinite(then)) return false;
-  const now = typeof env?.now === "function" ? env.now() : Date.now();
-  const age = now - then;
-  if (age < 0) {
-    logNote(env, "forge TTL: checked_at sits ahead of now — clock movement suspected, re-checking the forge (recorded, not silently chosen)");
+  const clk = await elapsedJumpChecked(env, then, { corroborated: true });
+  if (clk.elapsedMs < 0 || clk.withHeld) {
+    logNote(env, "forge TTL: checked_at sits ahead of now or the clock read is withheld — re-checking the forge (recorded, not silently chosen)");
     return false;
   }
-  return age < FORGE_RECHECK_MS;
+  return clk.elapsedMs < FORGE_RECHECK_MS;
 }
 
 export async function lookupForgePr(env: any, slug: string, base?: string): Promise<ForgeObservation> {
@@ -312,8 +313,9 @@ export async function forgeTickPass(env: any, ctx: any, opts: any, store: { read
       if (!row || typeof row !== "object") continue;
       const slot = row.forge;
       // TTL: a check stamped inside this window is this tick's answer already
-      // (never per-prompt re-reads — the R5 F4.2 bound).
-      if (forgeSlotFresh(env, slot)) continue;
+      // (never per-prompt re-reads — the R5 F4.2 bound), measured through the
+      // jump-checked helper (the CLOCK LAW retrofit).
+      if (await forgeSlotFresh(env, slot)) continue;
       const slug = String(t?.slug ?? row?.slug ?? "");
       const obs = await lookupForgePr(env, slug, t?.base);
       const prev = typeof slot?.state === "string" && slot.state !== "" ? slot.state : "none";

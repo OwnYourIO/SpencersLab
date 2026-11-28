@@ -29,14 +29,14 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { RUNTIME_DIR, logNote, storeFs } from "./core.ts";
-import { localIso } from "./index.ts";
+import { localIso, elapsedJumpChecked, alertDeadRuns } from "./index.ts";
 
 const RUNS_DIR = "runs";
 
 // The staleness half of the dead verdict. NOT a lease: a live run refreshes
-// it from its own session record (the tick read). C15 routes this ONE
-// elapsed comparison through its jump-checked helper (the clock law binds
-// this leg retroactively — keep it identifiable at this name).
+// it from its own session record (the tick read). The comparison measures
+// through the clock leg's jump-checked helper (the CLOCK LAW retrofit landed
+// at C15).
 export const RUN_STALE_MS = 2 * 3600000;
 // Ended rows outlive their release only briefly: the store must not hoard
 // (the timeouts-hoard lesson — bounded life, membership-driven retirement).
@@ -241,19 +241,30 @@ export async function cutoverSeedFromLocks(env: any): Promise<void> {
 export async function scanRegistry(env: any): Promise<void> {
   // The restart-resume rebuild (B3's property), SYNCHRONOUS at setup: the
   // suites (and the next claim) read the store the instant setup returns.
-  // The in-process view repopulates from the rows; old ended rows retire.
+  // The in-process view repopulates from the rows; old ended rows retire —
+  // the bounded-life comparison is CLOCK-LAW routed too (C15 sweep finding
+  // beyond the four-symbol map): the row's own ended status is the
+  // non-timestamp corroborator, and a withheld read keeps the row (a
+  // hoarded ended row costs store size, never correctness).
   try {
     const view = registryView(env);
-    const now = nowOf(env);
     const rows = await listRunRows(env);
     for (const row of rows) {
-      if (row.status === "ended" && now - (Number(row.lastSeenAt) || now) > ENDED_LIFE_MS) {
-        try {
-          await storeFs(env).rm(join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, RUNS_DIR, `${safeName(row.cardId)}.json`), { force: true });
-        } catch (err: any) {
-          logNote(env, `ended row retirement degraded for ${row.cardId}: ${String(err?.code ?? err)}`);
+      if (row.status === "ended") {
+        const seen = Number(row.lastSeenAt);
+        let retire = false;
+        if (Number.isFinite(seen) && seen > 0) {
+          const clk = await elapsedJumpChecked(env, seen, { corroborated: true });
+          retire = !clk.withHeld && clk.elapsedMs > ENDED_LIFE_MS;
         }
-        continue;
+        if (retire) {
+          try {
+            await storeFs(env).rm(join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, RUNS_DIR, `${safeName(row.cardId)}.json`), { force: true });
+          } catch (err: any) {
+            logNote(env, `ended row retirement degraded for ${row.cardId}: ${String(err?.code ?? err)}`);
+          }
+          continue;
+        }
       }
       if (row.status !== "ended" && typeof row.sessionID === "string" && row.sessionID) {
         view.sets.set(row.sessionID, { cardId: row.cardId, setId: String(row.setId ?? "") });
@@ -265,25 +276,93 @@ export async function scanRegistry(env: any): Promise<void> {
   }
 }
 
+async function formPending(env: any, sessionID: string): Promise<boolean | null> {
+  // The X4 discriminator (re-homed duty from C14's falsification): a run
+  // parked on a pending Form is ALIVE — its session record may read idle +
+  // stale, and the matrix's row 1 precedes every dead verdict. The durable
+  // Form read is the truth, never a timestamp heuristic. Capability-gated
+  // per the R-8 law: an absent listForms seam answers null (unknown) — the
+  // CONSERVATIVE degrade, where the dead verdict may not rest on
+  // freshness/staleness alone; the terminal-record conjunction is the
+  // evidence that still carries it, and the unknown gets flagged.
+  if (typeof env?.listForms !== "function") return null;
+  try {
+    const res = await env.listForms(sessionID);
+    const forms = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.forms) ? res.forms : [];
+    return forms.some((f: any) => f?.metadata?.kind === "question" && (f?.state?.status === "pending" || f?.status === "pending"));
+  } catch {
+    return null; // an unreadable Form surface is absence, not an answer
+  }
+}
+
+async function recordIdentityOk(env: any, row: any, record: any): Promise<boolean> {
+  // C14 residual, kept: the verdict binds the record it READ to the row it
+  // writes. A record naming a different id is not this run's evidence.
+  const claimed = record?.sessionID ?? record?.id;
+  if (typeof claimed === "string" && claimed !== "" && claimed !== String(row.sessionID ?? "")) {
+    logNote(env, `registry verdict skipped for ${String(row.cardId ?? "?")}: the session record names ${claimed}, not ${String(row.sessionID ?? "?")}`);
+    return false;
+  }
+  return true;
+}
+
 export async function refreshAndClassify(env: any): Promise<void> {
   // Background kick from setup: a transport-bound leg may not stall plugin
-  // load. C15 routes the ONE elapsed comparison below through its jump-
-  // checked helper (the clock law binds this leg — keep it identifiable).
+  // load. CLOCK LAW (C15 retrofit, the owner-ruled composition): the ONE
+  // staleness comparison measures through the jump-checked helper — a
+  // detected jump/uncertain gap WITHHOLDS the dead write (the helper
+  // appends the clock_jump_detected row + the owner-visible report); the
+  // terminal-record conjunction is the named non-timestamp corroborator, so
+  // an evidence-backed reclamation PROCEEDS under a dirty clock while a
+  // freshness-only claim never does. A pending Form (the X4 read) blocks the
+  // verdict outright — the false-zombie class C14's falsification reproduced.
+  // Unparseable stamps never satisfy staleness (C14 residual, kept).
   const rows = await listRunRows(env);
   for (const row of rows) {
     if (row.status !== "live") continue;
     const record = await getSessionSafe(env, String(row.sessionID ?? ""));
     if (record == null || typeof record !== "object") continue; // unreachable ≠ dead
+    if (!(await recordIdentityOk(env, row, record))) continue;
     const updated = recordTimeUpdated(record);
     const prior = Number(row.lastSeenAt) || 0;
     const lastSeen = Math.max(prior, updated ?? prior);
     let next = { ...row, lastSeenAt: lastSeen };
-    if (recordTerminal(record) && nowOf(env) - lastSeen > RUN_STALE_MS) {
-      next = { ...next, status: "dead", deadAt: nowOf(env), at: localIso(nowOf(env)) };
-      await appendRunAudit(env, { ev: "run_dead", cardId: row.cardId, sessionID: row.sessionID, setId: row.setId });
+    const terminal = recordTerminal(record);
+    // Corroboration for the staleness read, in the law's own vocabulary:
+    // the terminal-record conjunction (the non-timestamp fields the dead
+    // verdict is built from) or an active session record (busy/running —
+    // presence as "live", which never needs the stale read to act).
+    const active = String(record.status ?? record?.state ?? "") === "busy" || String(record.status ?? "") === "running";
+    const clk = await elapsedJumpChecked(env, lastSeen, { sessionID: String(row.sessionID ?? ""), corroborated: terminal || active });
+    // The asymmetry, exact: with a trustworthy clock the verdict is the C14
+    // triple — terminal ∧ STALE ∧ no-successor, and the stale half needs a
+    // parseable stamp (unparseable/NaN never satisfies a staleness claim).
+    // With the arithmetic withheld (detected jump or unconfirmed restart
+    // gap) the stale half cannot be measured; the terminal conjunction is
+    // evidence, not arithmetic, and reclamation proceeds on it — while a
+    // freshness-only claim never fires at all (the false-zombie direction
+    // the withhold exists to protect).
+    const stampOk = typeof lastSeen === "number" && Number.isFinite(lastSeen) && lastSeen > 0;
+    const reclaimed = clk.withHeld ? terminal : terminal && stampOk && clk.elapsedMs > RUN_STALE_MS;
+    if (reclaimed) {
+      const pending = await formPending(env, String(row.sessionID ?? ""));
+      if (pending === true) {
+        // Row 1 precedes every dead verdict: a pending ask keeps the run
+        // alive whatever the timestamps read (C14's falsification face).
+        logNote(env, `dead verdict withheld for ${String(row.cardId ?? "?")}: a pending question Form corroborates a live run (idle+stale record notwithstanding)`);
+      } else {
+        if (pending === null) logNote(env, `dead verdict on ${String(row.cardId ?? "?")}: the Form surface is absent — the terminal conjunction alone carries it, staleness-alone never does (R-8 degrade, flagged)`);
+        next = { ...next, status: "dead", deadAt: nowOf(env), at: localIso(nowOf(env)) };
+        await appendRunAudit(env, { ev: "run_dead", cardId: row.cardId, sessionID: row.sessionID, setId: row.setId, formProbe: pending === null ? "absent" : "clear" });
+      }
     }
     if (next.lastSeenAt !== row.lastSeenAt || next.status !== row.status) await writeRunRow(env, next);
   }
+  // The dead-run alerting/forensics trigger (C15 re-home of the reaper's
+  // surviving legs): rows reading dead — newly classified or already — run
+  // the board/alert legs ONCE per card (the alertedAt stamp + the durable
+  // row claim keep a re-run tick silent).
+  await alertDeadRuns(env, await listRunRows(env));
   await resolveRunFolders(env);
 }
 

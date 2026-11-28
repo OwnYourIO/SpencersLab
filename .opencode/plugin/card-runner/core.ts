@@ -38,6 +38,18 @@ export const DEFAULT_QUESTION_WINDOW_MS = 900000;
 // ask in the identity ladder; deliberately << the breach window.
 export const DEFAULT_QUESTION_DEDUPE_WINDOW_MS = 30000;
 const DEFAULT_HA_NOTIFY = true;
+// The clock-law tolerance (owner ruling 2026-11-26, measured incident: a
+// ~7h37m host jump expired a live lease): wall and monotonic readings of one
+// elapsed are allowed to differ by this much before the divergence counts as
+// the clock having moved. Config-tunable (clockJumpToleranceMs) but never
+// zero-effective: the arms inject ±7 h and lockstep ~0, so any sane bound
+// separates the two classes.
+export const DEFAULT_CLOCK_JUMP_TOLERANCE_MS = 60000;
+// The lease-era survivors (C15 config consolidation): the board titles the
+// Timeout-move leg resolves against. Titles repeat across swimlanes, so the
+// target list resolves against the card's own swimlane echo, never by title
+// alone.
+const BOARD_DEFAULTS = { boardTitle: "AI-Dev", swimlaneTitle: "In Process", timeoutListTitle: "Timeout" };
 // The C13 flip landed: O5 RULED 2026-11-23 that Forgejo prod IS the canonical
 // card-link surface (GitHub stays the main-mirror), so the C13 tip's defaults
 // are the canonical surface itself — a future re-point is config-only, zero
@@ -52,13 +64,26 @@ export interface ForgeConfig {
   repo: string;
 }
 
+export interface BoardConfig {
+  boardTitle: string;
+  swimlaneTitle: string;
+  timeoutListTitle: string;
+}
+
 export interface CardRunnerConfig {
   forwardCap: number;
   questionWindowMs: number;
   questionDedupeWindowMs: number;
+  clockJumpToleranceMs: number;
   haNotify: boolean;
   forge: ForgeConfig;
+  board: BoardConfig;
 }
+
+// C15 consolidation: the surviving keys ride the closed shape; the lease-era
+// dead keys (staleMs/timerMs/reapEveryMs/hookThrottleMs/maxWorkers/
+// strictLockLoss/releaseOnFailure) are dropped by the same foreign-key law —
+// their mechanisms are gone, no error on reading them.
 
 export async function resolveRoot(deps: any, startDir: string): Promise<string> {
   // The D10 canonical-root chain, ported (not imported — the leaf-import
@@ -212,8 +237,10 @@ export async function readConfig(env: any): Promise<CardRunnerConfig> {
     forwardCap: DEFAULT_FORWARD_CAP,
     questionWindowMs: DEFAULT_QUESTION_WINDOW_MS,
     questionDedupeWindowMs: DEFAULT_QUESTION_DEDUPE_WINDOW_MS,
+    clockJumpToleranceMs: DEFAULT_CLOCK_JUMP_TOLERANCE_MS,
     haNotify: DEFAULT_HA_NOTIFY,
     forge: { ...FORGE_DEFAULTS },
+    board: { ...BOARD_DEFAULTS },
   };
   const warn = (line: string): void => {
     try {
@@ -242,7 +269,7 @@ export async function readConfig(env: any): Promise<CardRunnerConfig> {
     warn("file is not a JSON object — defaults stand");
     return cfg;
   }
-  for (const key of ["forwardCap", "questionWindowMs", "questionDedupeWindowMs"] as const) {
+  for (const key of ["forwardCap", "questionWindowMs", "questionDedupeWindowMs", "clockJumpToleranceMs"] as const) {
     const value = parsed[key];
     if (value === undefined) continue;
     if (typeof value === "number" && Number.isFinite(value) && value > 0) cfg[key] = value;
@@ -266,6 +293,17 @@ export async function readConfig(env: any): Promise<CardRunnerConfig> {
         }
       }
     } else warn("forge is not an object — defaults stand");
+  }
+  if (parsed.board !== undefined) {
+    if (parsed.board && typeof parsed.board === "object" && !Array.isArray(parsed.board)) {
+      const b = parsed.board;
+      for (const key of ["boardTitle", "swimlaneTitle", "timeoutListTitle"] as const) {
+        if (b[key] !== undefined) {
+          if (typeof b[key] === "string" && b[key]) cfg.board[key] = b[key];
+          else warn(`board.${key} is not a string — default stands`);
+        }
+      }
+    } else warn("board is not an object — defaults stand");
   }
   return cfg;
 }
@@ -295,6 +333,7 @@ export async function appendAudit(env: any, obj: any): Promise<void> {
 }
 
 export const MCP_SERVER_KEY = "dev-boards";
+
 export const BOARD_TITLE = "AI-Dev";
 export const SWIMLANE_TITLE = "In Process";
 // The schema's canonical header prefix — the idempotence scan and the

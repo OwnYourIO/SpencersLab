@@ -148,13 +148,17 @@ import fsp from "node:fs/promises";
 import { join } from "node:path";
 import { EVENTS_FILE, MCP_SERVER_KEY, RUNTIME_DIR, appendAudit, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark, BOARD_COORD_AGENTS, BOARD_TITLE, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, FETCH_TIMEOUT_MS, SWIMLANE_TITLE, isBoardCoordAgent } from "./core.ts";
 import { formatBlock, makeCallTool, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
-import { RELOAD_CMD_NAME, buildReloadCommand, createPromptHandler } from "./block-hook.ts";
+import { buildReloadCommand, createPromptHandler } from "./block-hook.ts";
 import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
 import { applyCardTick as detectCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
 import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
-import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_ROSTER, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
+import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
+import { elapsedJumpChecked } from "./clock.ts";
+import { handleCompaction, recordCompactionFailure, HANDOFF_ENTRY_KEY } from "./compaction.ts";
+import { TICK_PROMPT, buildCommandSpecs } from "./commands.ts";
+import { HA_SERVER_KEY, alertDeadRuns, moveCardToTimeout, recordAwaitingAnswer, sendDeadRunAlert } from "./alerts.ts";
 
 // The one formatter behind every displayed ISO stamp this pipeline writes —
 // the audit rows below, the board-block collection stamp below, and (through
@@ -273,6 +277,7 @@ export const plugin = {
           readdir: (path: string) => fsp.readdir(path),
           stat: (path: string) => fsp.stat(path),
           readFile: (path: string) => fsp.readFile(path, "utf8"),
+          appendFile: (path: string, data: any, opts?: any) => fsp.appendFile(path, data, opts),
         },
         now: () => Date.now(),
         log,
@@ -290,7 +295,84 @@ export const plugin = {
           }
         },
         sessionPrompt: typeof ctx?.session?.prompt === "function" ? (input: any) => ctx.session.prompt(input) : undefined,
+        // C15 (X4/formPending): the durable Form read the dead verdict must
+        // consult (RESEARCH X4/R-8). Capability-gated: an absent seam reads
+        // as "surface absent" — the R-8 conservative degrade, never a guess.
+        sessionForms: typeof ctx?.session?.form?.list === "function" ? async (sessionID: string) => await ctx.session.form.list({ sessionID }) : undefined,
         eventsPath: join(root, RUNTIME_DIR, EVENTS_FILE),
+        // C15: the board/alert transports the dead-run legs reach at first
+        // use (lazy — discovery must not touch the network at load), and
+        // the keyed instruction entry the compaction note rides (verified
+        // v2.3.0 shape: {sessionID, key, value}; a host without the seam
+        // degrades to the summary leg alone).
+        boardId: null as string | null,
+        client: {
+          callTool: async (name: string, args: any) => {
+            const callTool = await openBoardClient().catch((err: any) => {
+              log(`dev-boards discovery failed: ${String(err?.message ?? err)}`);
+              return null;
+            });
+            if (!callTool) throw new Error(`no ${MCP_SERVER_KEY} client (URL undiscovered)`);
+            return callTool(name, args);
+          },
+        },
+        callHA: async (toolName: string, args: any) => {
+          const url = await discoverServerUrl(HA_SERVER_KEY);
+          if (!url) throw new Error(`no ${HA_SERVER_KEY} URL discovered`);
+          return makeCallTool(url)(toolName, args);
+        },
+        ...(typeof ctx?.session?.instructions?.entry?.put === "function"
+          ? {
+              instructions: {
+                entry: {
+                  put: async (input: any): Promise<any> =>
+                    await ctx.session.instructions.entry.put({
+                      sessionID: String(input?.sessionID ?? ""),
+                      key: String(input?.key ?? HANDOFF_ENTRY_KEY),
+                      value: String(input?.value ?? ""),
+                    }),
+                  remove: typeof ctx?.session?.instructions?.entry?.remove === "function" ? async (input: any) => await ctx.session.instructions.entry.remove({ sessionID: String(input?.sessionID ?? ""), key: String(input?.key ?? HANDOFF_ENTRY_KEY) }) : undefined,
+                },
+              },
+            }
+          : {}),
+      };
+
+      // Lazy transport resolvers (the lease era's openBoardClient shape,
+      // re-homed): the URL is discovered at first board/alert use and cached
+      // on success; a miss retries next pass (fleet config can gain an entry
+      // without a restart). The board id resolves against the configured
+      // board title once, outside the D24-pinned per-card call sequence.
+      const discoverServerUrl = async (serverKey: string): Promise<string | null> => {
+        try {
+          const list = await ctx?.mcp?.list?.();
+          const entries = Array.isArray(list) ? list : Array.isArray(list?.servers) ? list.servers : [];
+          for (const entry of entries) {
+            const [name, cfg] = Array.isArray(entry) ? [entry[0], entry[1]] : [entry?.name, entry];
+            if (name === serverKey && typeof cfg?.url === "string") return cfg.url;
+          }
+        } catch {
+          // catalog unavailable
+        }
+        return null;
+      };
+      let boardCallTool: ((name: string, args: any) => Promise<any>) | null = null;
+      const openBoardClient = async (): Promise<any> => {
+        if (boardCallTool) return boardCallTool;
+        const url = await discoverServerUrl(MCP_SERVER_KEY);
+        if (!url) return null;
+        const callTool = makeCallTool(url);
+        try {
+          const listed = await callTool("list_boards", {});
+          const boards = Array.isArray(listed) ? listed : Array.isArray(listed?.boards) ? listed.boards : [];
+          const cfg = await readConfig(env);
+          const board = boards.find((b: any) => b?.title === cfg.board.boardTitle);
+          if (board) env.boardId = String(board.id ?? board._id ?? "");
+        } catch (err: any) {
+          log(`board id unresolved, dead-run board legs will degrade: ${String(err?.message ?? err)}`);
+        }
+        boardCallTool = callTool;
+        return callTool;
       };
       await readConfig(env);
       await appendAudit(env, { ev: "setup", root });
@@ -358,21 +440,49 @@ export const plugin = {
           read: (sessionID: string) => readOnceMark(env, sessionID),
         },
       });
-      await ctx.session.hook("prompt", handler);
+      // Capability-gated like every other seam: a host without session.hook
+      // degrades with one line and the command/tool registrations below
+      // still land (the commands-suite ctx is exactly this shape).
+      if (typeof ctx?.session?.hook === "function") {
+        try {
+          await ctx.session.hook("prompt", handler);
+        } catch (err: any) {
+          log(`prompt hook registration degraded: ${String(err?.message ?? err)}`);
+        }
+      } else {
+        log("setup degraded: ctx.session.hook absent — the board-block prompt hook is not registered");
+      }
 
       // The command surface is tolerant of both host shapes: a direct
       // register (name, spec) first, then the docs' transform(editor) — a
       // host with neither degrades with one line, the hook stands alone.
+      // C15: the re-homed commands (registry-grouped /pipeline-status and
+      // the /pipeline-tick prompt-on-envelope) ride the SAME channel as the
+      // reload command; /pipeline-reap RETIRES with the lease (no locks to
+      // reap — its absence is a negative-inventory arm in the commands
+      // suite, noted in the boards rewrite).
       const command = buildReloadCommand(ctx, resolveBlock, log);
+      const commandSpecs = [command, ...buildCommandSpecs(env, ctx)];
       if (typeof ctx?.command?.register === "function") {
-        await ctx.command.register(RELOAD_CMD_NAME, command);
+        for (const spec of commandSpecs) await ctx.command.register(spec.name, spec);
       } else if (typeof ctx?.command?.transform === "function") {
         await ctx.command.transform((editor: any) => {
-          editor.add(command);
+          for (const spec of commandSpecs) editor.add(spec);
         });
       } else {
-        log("setup degraded: ctx.command absent — the reload command is not registered");
+        log("setup degraded: ctx.command absent — the reload and pipeline commands are not registered");
       }
+
+      // C15 compaction re-home — the SWITCHOVER deferral, stated: the ONE
+      // process-wide ctx.session.hook("compaction") registration lands in
+      // the deletion cutover commit, not here: while the lease-era plugin
+      // still registers its own compaction hook, a second live hook would
+      // double-rewrite summaries on every hot-reloaded session (the
+      // double-hook window law). The legs are complete and seam-exported
+      // (handleCompaction, the keyed-note binder on env.instructions, the
+      // wedge listener via the pump); the cutover adds exactly this call
+      // beside the deletion of the old plugin, and the compaction suite's
+      // register-arm + single-owner scan arm engage there.
 
       // C14: the registration-verb tool surface — EXACTLY THREE pipeline_*
       // tools (the names the whole doctrine cites; the pulse verb is retired,
@@ -555,8 +665,25 @@ export default Object.assign(plugin, {
   buildVerbSpecs,
   RUN_RELEASE_OUTCOMES,
   GUARDED_TOOLS,
-  WAKE_ROSTER,
+  WAKE_AGENTS,
   RUN_SUPERSEDED_STOP,
+  // C15 re-home seams (additive): the jump-checked elapsed helper (the ONE
+  // clock seam every staleness comparison now measures through), the
+  // compaction contract (pointer handler + record-only wedge listener + the
+  // keyed entry), the commands (TICK_PROMPT + executor specs) and the
+  // dead-run alert/forensics legs with the C10 awaiting-answers transport.
+  // The compaction hook REGISTRATION is the cutover's one remaining line —
+  // see the deferral note in setup (double-hook window law).
+  elapsedJumpChecked,
+  handleCompaction,
+  recordCompactionFailure,
+  HANDOFF_ENTRY_KEY,
+  TICK_PROMPT,
+  buildCommandSpecs,
+  sendDeadRunAlert,
+  moveCardToTimeout,
+  recordAwaitingAnswer,
+  alertDeadRuns,
 });
 
 export { BOARD_COORD_AGENTS, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, EVENTS_FILE, FETCH_TIMEOUT_MS, RUNTIME_DIR, appendAudit, isBoardCoordAgent, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark } from "./core.ts";
@@ -592,4 +719,12 @@ export { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./regist
 // cross-cycle bindings are live well before any call).
 export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow } from "./registry-store.ts";
 export { buildVerbSpecs, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
-export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_ROSTER, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
+export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
+// C15 (the retirement re-home): the clock leg's jump-checked helper, the
+// compaction contract, the commands, and the dead-run alert/forensics legs
+// join the star. Same rule as the C22 lines above: re-export lines only —
+// registrations live in setup, the seam object above is the full surface.
+export { elapsedJumpChecked } from "./clock.ts";
+export { handleCompaction, recordCompactionFailure, HANDOFF_ENTRY_KEY } from "./compaction.ts";
+export { TICK_PROMPT, buildCommandSpecs } from "./commands.ts";
+export { HA_SERVER_KEY, alertDeadRuns, moveCardToTimeout, recordAwaitingAnswer, sendDeadRunAlert } from "./alerts.ts";

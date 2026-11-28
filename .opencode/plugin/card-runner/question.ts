@@ -5,7 +5,7 @@
 // leg.
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { localIso, joinRun } from "./index.ts";
+import { localIso, joinRun, elapsedJumpChecked } from "./index.ts";
 import { DEFAULT_QUESTION_DEDUPE_WINDOW_MS, RUNTIME_DIR, appendAudit, logNote, readConfig, storeFs } from "./core.ts";
 
 // The C08 question-detection leg (O2 = ABSORB, ruled 2026-11-23): the
@@ -158,7 +158,9 @@ async function dedupeWindowMs(env: any): Promise<number> {
 // The ask-identity ladder (the 2026-11-26 ruling), one predicate for both rungs:
 // ref is a map claim ({askedAt, windowMs, callId, text}) or a durable
 // record ({askedAt, callId, questionText}) — the two rungs differ only
-// in where the reference row lives. The ladder:
+// in where the reference row lives. `within` arrives precomputed from
+// windowWithin (the CLOCK LAW: the window comparison measures through the
+// ONE jump-checked helper, this predicate holds no arithmetic). The ladder:
 //   1. the same callId -> the same delivery, swallow (any age — the id
 //      IS the delivery's identity);
 //   2. a different callId, the SAME first-question text, within the
@@ -171,15 +173,11 @@ async function dedupeWindowMs(env: any): Promise<number> {
 // Everything else is a GENUINE NEW ASK (3): different text, or any
 // delivery outside the dedupe window -> the caller re-stamps.
 function isAskRedelivery(
-  ref: { askedAt?: unknown; callId?: unknown; text?: unknown; questionText?: unknown },
+  ref: { callId?: unknown; text?: unknown; questionText?: unknown },
   callId: unknown,
   text: string,
-  now: number,
-  windowMs: number,
+  within: boolean,
 ): boolean {
-  const refAt = ref?.askedAt;
-  if (typeof refAt !== "number" || !Number.isFinite(refAt)) return false;
-  const within = now - refAt < windowMs;
   const hasId = (v: unknown): boolean => typeof v === "string" && v !== "";
   const refId = ref?.callId;
   const refText = ref?.text !== undefined ? ref?.text : ref?.questionText;
@@ -189,13 +187,34 @@ function isAskRedelivery(
   return sameId || (within && sameText && !eitherNoId) || (within && eitherNoId);
 }
 
-function pruneAskClaims(now: number): void {
+async function windowWithin(env: any, sessionID: string, refAt: unknown, windowMs: unknown): Promise<boolean> {
+  // The CLOCK-LAW home of both dedupe rungs: an unparseable/NaN reference
+  // stamp never satisfies a window claim (C14 residual — the within-side
+  // corollary of "staleness needs a real stamp"). A withheld clock (jump or
+  // unconfirmed restart gap) keeps the RECORD STANDING — the fail-safe
+  // "alive, do not act": a re-delivery treated as within swallows, and a
+  // swallowed re-delivery costs one deferred re-stamp, recovered on the
+  // next clean read; acting on dirty arithmetic would rewrite the current
+  // ask's identity.
+  if (typeof refAt !== "number" || !Number.isFinite(refAt)) return false;
+  if (typeof windowMs !== "number" || !Number.isFinite(windowMs) || windowMs <= 0) return false;
+  const clk = await elapsedJumpChecked(env, refAt, { sessionID, corroborated: true });
+  if (clk.withHeld) return true;
+  return clk.elapsedMs < windowMs;
+}
+
+async function pruneAskClaims(env: any): Promise<void> {
   // Bounded growth of the in-process map (see the section header): drop
   // entries whose own window has passed — only on the size trigger, so a
-  // busy hook path pays no per-call walk.
+  // busy hook path pays no per-call walk. The pass is CLOCK-LAW bound: an
+  // entry prunes only on a measured, un-held elapsed; a withheld read
+  // keeps the entry (an unpruned claim costs bounded memory, never a
+  // decision).
   if (askClaims.size <= 512) return;
   for (const [key, entry] of askClaims) {
-    if (now - entry.askedAt >= entry.windowMs) askClaims.delete(key);
+    const clk = await elapsedJumpChecked(env, entry.askedAt, { sessionID: key.split("\0")[0], corroborated: true });
+    if (clk.withHeld) continue;
+    if (clk.elapsedMs >= entry.windowMs) askClaims.delete(key);
   }
 }
 
@@ -233,9 +252,9 @@ export async function recordQuestionAsk(env: any, event: any): Promise<void> {
     // stays the CURRENT ask's, which C10's breach clock keys on.
     const windowMs = await dedupeWindowMs(env);
     const claim = askClaims.get(key);
-    if (claim && isAskRedelivery(claim, callId, text, now, claim.windowMs)) return;
+    if (claim && isAskRedelivery(claim, callId, text, await windowWithin(env, sessionID, claim.askedAt, claim.windowMs))) return;
     const existing = await readQuestionRecord(env, sessionID);
-    if (existing && isAskRedelivery(existing, callId, text, now, windowMs)) {
+    if (existing && isAskRedelivery(existing, callId, text, await windowWithin(env, sessionID, Number(existing.askedAt), windowMs))) {
       return; // a fresh record for this session: the rewrite is skipped
     }
     const record = {
@@ -249,7 +268,7 @@ export async function recordQuestionAsk(env: any, event: any): Promise<void> {
     };
     await writeQuestionRecord(env, record); // write BEFORE return: the file is the claim
     askClaims.set(key, { askedAt: now, windowMs, callId, text });
-    pruneAskClaims(now);
+    await pruneAskClaims(env);
     await appendAudit(env, {
       ev: "question_recorded",
       sessionID,

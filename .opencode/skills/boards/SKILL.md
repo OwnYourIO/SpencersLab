@@ -253,8 +253,9 @@ The worker iteration one hourly tick drives — C06's tick prompt names exactly 
 
 ### No-op marker (alert suppression)
 
-A run that ends without ever claiming marks its OWN session record so the
-finished push can stay quiet on scheduled ticks: top-level `metadata.pipelineNoop =
+A run ending with zero successful run registrations marks its OWN session
+record so the finished push can stay quiet on scheduled ticks: top-level
+`metadata.pipelineNoop =
 { at: <epoch-ms>, reason: "no-cards" | "no-claimable-cards" | "gate-skip" |
 "gate-live" | "board-check-unavailable" | "delegated" }` — never nested under
 `openchamber.*` (the app owns that namespace; the run only reads
@@ -269,8 +270,9 @@ three tick stops the hourly gate reaches — a `GATE: SKIP` verdict (reason
 none of its own; the reader's predicate stays reason-agnostic, OQ10).
 Writer predicate,
 conjunctive:
-ZERO successful `pipeline_claim` (a `locked`/`ok:false` answer is not a claim;
-a held lock means work — never mark, the alert stays) AND zero board writes.
+ZERO successful run registrations (a `pipeline_claim` ok-answer; refusals are
+not registrations; a held registration means work — never mark, the alert
+stays) AND zero board writes.
 Recipe — the whole-metadata mandate of the `pipeline-kickoff` in-work mark
 applies verbatim (citation only: PATCH replaces `metadata` whole, so
 read-merge-write or the siblings the reader and OpenChamber depend on die);

@@ -18,13 +18,14 @@
 // for a before-blocked call (the v2.1.4 fact), so the stop text reaching the
 // model is the whole notification — the resume posture rides inside it.
 //
-// The compaction wedge listener is NOT here by design: its re-home lands
-// with C15's compaction legs (the card-runner-compaction suite owns those
-// arms); this pump carries only the registry's own event-driven touches.
+// The compaction wedge listener lives in the compaction leg (its body, the
+// C15 re-home); this pump routes session.compaction.failed to it — record-
+// only, the repeat IS the wedge signal (the relaunch decision stays the
+// coord's doctrine).
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { RUNTIME_DIR, logNote, storeFs } from "./core.ts";
-import { appendRunAudit, localIso, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow } from "./index.ts";
+import { appendRunAudit, localIso, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow, recordCompactionFailure } from "./index.ts";
 
 const TRACKED_DIR = "tracked";
 const CHILDREN_DIR = "children";
@@ -32,11 +33,12 @@ const CHILDREN_DIR = "children";
 // The proven guarded set (the lease era's own list — the class it stops is
 // the class writes to a successor's tree happen through).
 export const GUARDED_TOOLS = ["edit", "write", "bash"];
-// The wake addresses (boards skill, Reconcile loop — the one-name final
-// shape; the lease-era plugin keeps its transition set until C15 deletes
-// it). Deliberately NOT the historical list-shaped constant name: the
-// parity arm engages with the C15 re-home + C17 collapse, not this chunk.
-export const WAKE_ROSTER = ["agent-card-reconcile"];
+// The wake roster, named WAKE_AGENTS (the C15 parity naming — the same word
+// the whole doctrine, the suites and r5's parity arm cite; the interim
+// alias C14 shipped for is retired with this change). The boards skill's
+// Reconcile loop is the contract home: every non-empty release wakes these
+// agents' tracked sessions, outcome-blind.
+export const WAKE_AGENTS = ["agent-card-reconcile"];
 // The single stop literal (the suites pin its two substrings; j3's plugin
 // leg greps it; C17 normalizes the doctrine copies to this exact text).
 export const RUN_SUPERSEDED_STOP =
@@ -87,7 +89,7 @@ export async function wakeOnRelease(env: any, cardId: string, outcome: string): 
       if (!file.endsWith(".json")) continue;
       try {
         const rec = JSON.parse(await fsx.readFile(join(dir, file), "utf8"));
-        if (rec && typeof rec.sessionID === "string" && rec.sessionID && WAKE_ROSTER.includes(String(rec.agent ?? ""))) addresses.push(rec);
+        if (rec && typeof rec.sessionID === "string" && rec.sessionID && WAKE_AGENTS.includes(String(rec.agent ?? ""))) addresses.push(rec);
       } catch {
         // a torn track row addresses nobody (frozen state, not an input)
       }
@@ -175,10 +177,19 @@ export async function handleEvent(env: any, event: any): Promise<void> {
     const sessionID = String(rec?.sessionID ?? rec?.id ?? "");
     const parentID = String(rec?.parentID ?? data?.parentID ?? "");
 
+    if (type === "session.compaction.failed") {
+      // The wedge listener (X4 re-home, verbatim contract): record-only,
+      // no dedupe — the repeat IS the #56784 wedge signal. A shapeless
+      // event records nothing (the hook's silent-degrade precedent).
+      if (sessionID === "") return;
+      await recordCompactionFailure(env, rec, sessionID);
+      return;
+    }
+
     if (CREATED_EVENTS.includes(type)) {
       const agent = String(rec?.agent ?? data?.agent ?? "");
       const meta: any = rec?.metadata ?? data?.metadata;
-      if (sessionID !== "" && WAKE_ROSTER.includes(agent) && meta && typeof meta === "object" && meta.pipelineDispatcher === true) {
+      if (sessionID !== "" && WAKE_AGENTS.includes(agent) && meta && typeof meta === "object" && meta.pipelineDispatcher === true) {
         await trackWakeAddress(env, sessionID, agent);
       }
       if (sessionID !== "" && parentID !== "") {
