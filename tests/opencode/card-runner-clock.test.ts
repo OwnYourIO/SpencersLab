@@ -478,75 +478,101 @@ describe("c5: C10 AC7a(iv) — corroboration floor: elapsed says breach but the 
 });
 
 // --- c6: C15 AC10a(i) — forward offset between lastSeenAt refreshes -----
-describe("c6: C15 AC10a(i) — dead classification: forward +7 h between refreshes → WITHHELD + the clock_jump_detected row (designed red until C15)", () => {
+describe("c6: C15 AC10a(i) — dead classification: forward +7 h between refreshes → WITHHELD + the clock_jump_detected row", () => {
   it("a stale row with a NON-terminal session record stays live under a +7 h wall jump; the row never reads dead off the arithmetic", async () => {
-    // SCOPE — MAJOR-A, measured not assumed (this round): the wall/monotonic
-    // seams below land on the TEST env; the classification pass runs on the
-    // SETUP-BUILT env, which mounts now: () => Date.now() with NO
-    // wall/monotonic seam, so this arm proves the NON-TERMINAL survival
-    // path at the consumer (terminal=false ⇒ never reclaimed — a real
-    // property of this fixture). The discriminating config — a TERMINAL
-    // record meeting a withHeld=true verdict, where refreshAndClassify's
-    // `clk.withHeld ? terminal : terminal && stamp && elapsed>stale`
-    // consumption is load-bearing — is UNREACHABLE through today's mount by
-    // any test-only means: every reachable withhold branch (gap, floor,
-    // unusable) forces terminal=false through the site's own
-    // `corroborated: terminal || active` conjunction, and the one branch
-    // that yields withHeld=true WITH terminal=true (`jumped`) needs a
-    // wall-vs-monotonic divergence a fresh live-mode env cannot observe —
-    // a constant global offset moves the lazy baseline and the wall
-    // together (measured: the pass reports restart-gap, not a jump; an
-    // accelerating patch hits neither branch), so pinning it from tests
-    // would weld the plugin's internal read ORDER into the contract — the
-    // disconnected-wire class again, wearing a green badge. The fix is the
-    // dev seam the owner was asked to route: mount env.wallNow /
-    // env.monotonicMs from the host ctx exactly as sessionForms is mounted
-    // (index.ts:301's pattern), which flips the setup-built env to
-    // seam-pair mode and makes the ±7 h injections reach the classification
-    // site deterministically. Until then the helper-level arms (c2/c3/c5)
-    // carry the jump law at elapsedJumpChecked, THIS file does not claim
-    // the consumer-site withhold, and deleting the withHeld consumption
-    // keeping the suite green is the routed gap, not an arm defect.
+    // MAJOR-A CLOSED (seam mounted at e3a007734; this round's rewrite). The
+    // drift now reaches the CLASSIFICATION SITE through the production seam
+    // names. Two facts fixed the shape: (1) the classification pass runs once
+    // per setup with no re-trigger yet (dev-reported, accepted) — so a jump
+    // needs TWO passes on ONE env, and the seam-pair env here is driven
+    // directly. That is NOT the hand-mounted mistake that hid the formPending
+    // severance: env.wallNow/env.monotonicMs are the exact names the barrel
+    // mounts from ctx.clock (index.ts:313-314) — the SAME keys production
+    // writes and the reader consumes (behaviourally pinned by c11's bridge
+    // arm, which reaches a verdict only if the MOUNT wires them) — whereas the
+    // severed bug was a reader consulting a key the mount never wrote.
+    // (2) Pass 1 captures the baseline and holds BOTH faces live; the drift
+    // moves the WALL cell only (the monotonic stays honest), so divergence is
+    // +7 h against ~seconds of monotonic life — direction forward. The law's
+    // two halves, both asserted: a parked busy run SURVIVES the arithmetic
+    // (alive, do not act), and a TERMINAL row is reclaimed on the non-timestamp
+    // conjunction (`withHeld ? terminal : …`). That terminal leg is the
+    // discriminator: with the withhold consumption deleted the row measurably
+    // STAYS LIVE — reddening this arm. The old global-offset route remains
+    // rejected: a constant patch moves the lazy baseline with the wall
+    // (restart-gap, not jump) and an accelerating one welds the plugin's
+    // internal read order into the assertion.
+    const w0 = Date.now();
     const o = await makeEnv({
-      getSession: async () => ({ status: "busy", time: { updated: o.env.now() - 1000 } }),
+      getSession: async (sid: string) =>
+        sid === "ses_c6"
+          ? { status: "busy", time: { updated: w0 - 6 * 3600 * 1000 } }
+          : sid === "ses_c6t"
+            ? { status: "idle", time: { updated: w0 - 60000 } }
+            : undefined,
     });
-    await writeLiveRow(o, "ses_c6", 6 * 3600 * 1000);
-    o.setWallNow(() => o.env.now() + SEVEN_H);
-    o.setMonotonicMs(() => 5000);
-    const { ctx } = fakeSetupCtx(o.runtimeDir);
-    (ctx as any).__getSession = o.env.getSession;
-    await setupBounded(ctx);
-    await new Promise((r) => setTimeout(r, 80));
-    const row = await readRow(o.env, "AD-140");
-    assert.notEqual(row?.status, "dead", "the dead classification WITHHOLDs under a 7 h wall jump (the measured incident: the 2 h timer reap on a LIVE lease) — the expiry-driven action never fires on the arithmetic");
+    o.setNow(w0);
+    await writeLiveRow(o, "ses_c6", 6 * 3600 * 1000); // the original busy face
+    // terminal + FRESH stamp (60 s): arithmetic alone never reclaims it — only
+    // the withhold's evidence conjunction may.
+    await o.env.fs.writeFile(path.join(o.runtimeDir, ".pipeline", "runs", "AD-999.json"), JSON.stringify({ cardId: "AD-999", cardNumber: 999, slug: "cf-140-y", sessionID: "ses_c6t", location: o.runtimeDir, setId: "set-c6t", registeredAt: w0 - 60000, lastSeenAt: w0 - 60000, status: "live", at: new Date(w0 - 60000).toISOString() }));
+    o.setWallNow(() => w0);
+    o.setMonotonicMs(() => 1000);
+    await seam("refreshAndClassify")(o.env); // pass 1: baseline established
+    assert.notEqual((await readRow(o.env, "AD-140"))?.status, "dead", "pass 1 (clean divergence): the busy row stays live");
+    assert.notEqual((await readRow(o.env, "AD-999"))?.status, "dead", "pass 1 (fresh stamp, no drift): the terminal row is HELD live — the 2 h wait rules, the arithmetic has nothing to say");
+    o.setWallNow(() => w0 + SEVEN_H); // the forward jump: wall moves, monotonic honest
+    await seam("refreshAndClassify")(o.env); // pass 2
     const rows = await clockJumpRows(o);
-    assert.ok(reportVisible(o, rows), "the withheld dead classification writes NO withhold report (no row, no owner-visible line) — a silent withhold is the failed shape (the report leg is half the law)");
+    const forward = rows.map((l: string) => JSON.parse(l)).filter((r: any) => r.direction === "forward");
+    assert.ok(forward.length >= 1, "the +7 h wall-vs-monotonic drift reports a FORWARD jump (clock_jump_detected family, direction forward — drift inside the env's life, not restart-gap)");
+    assert.ok(/failing safe toward alive/i.test(String(forward[0].handling)), "the forward handling states the law: withheld — failing safe toward alive, do not act");
+    assert.equal((await readRow(o.env, "AD-140"))?.status, "live", "FORWARD means ALIVE, DO NOT ACT: a parked busy run survives the arithmetic whatever the wall reads");
+    assert.equal((await readRow(o.env, "AD-999"))?.status, "dead", "the terminal row IS reclaimed under the withhold — on the non-timestamp conjunction, never the arithmetic (delete the `withHeld ? terminal :` consumption and this leg stays LIVE: this arm's discriminating bite, MAJOR-A's closer)");
+    assert.equal((await seamTrustRows(o)).length, 0, "seam-pair mode writes NO clock_seam_trusted row — the trusted family stays disjoint from the jump family");
     await o.cleanup();
   });
 });
 
 // --- c7: C15 AC10a(ii) — backward offset ---------------------------------
-describe("c7: C15 AC10a(ii) — dead classification: backward −7 h → withheld + the LOUD escalation leg (designed red until C15)", () => {
+describe("c7: C15 AC10a(ii) — dead classification: backward −7 h → withheld + the LOUD escalation leg", () => {
   it("a stale row stays live under a −7 h wall offset and the escalation surface is owner-visible", async () => {
-    // Same MAJOR-A scope as c6 (see its block): this fixture exercises the
-    // non-terminal consumer path; the TERMINAL+withheld discriminator waits
-    // on the routed wall/monotonic mount seam, and the suite claims nothing
-    // beyond what the mount can actually decide.
+    // MAJOR-A CLOSED (mirror of c6, backward half): two passes on ONE
+    // directly-driven seam-pair env (the production seam names the barrel
+    // mounts — c6's block explains why this is not the hand-mounted class);
+    // drift the WALL cell backward so divergence ≈ −7 h → direction
+    // backward. The backward law, both halves: the arithmetic is WITHHELD and
+    // escalated LOUD (never a silent wait — the original three assertions,
+    // kept verbatim), and an EVIDENCE-BACKED verdict still PROCEEDS: the
+    // terminal row reclaims dead through the conjunction. Delete the withhold
+    // consumption and that terminal leg measurably stays live — this arm
+    // reddens (verified this round), which is the point of the discriminator.
+    const w0 = Date.now();
     const o = await makeEnv({
-      getSession: async () => ({ status: "busy", time: { updated: o.env.now() - 1000 } }),
+      getSession: async (sid: string) =>
+        sid === "ses_c7"
+          ? { status: "busy", time: { updated: w0 - 6 * 3600 * 1000 } }
+          : sid === "ses_c7t"
+            ? { status: "idle", time: { updated: w0 - 60000 } }
+            : undefined,
     });
+    o.setNow(w0);
     await writeLiveRow(o, "ses_c7", 6 * 3600 * 1000);
-    o.setWallNow(() => o.env.now() - SEVEN_H);
-    o.setMonotonicMs(() => 5000);
-    const { ctx } = fakeSetupCtx(o.runtimeDir);
-    (ctx as any).__getSession = o.env.getSession;
-    await setupBounded(ctx);
-    await new Promise((r) => setTimeout(r, 80));
+    await o.env.fs.writeFile(path.join(o.runtimeDir, ".pipeline", "runs", "AD-999.json"), JSON.stringify({ cardId: "AD-999", cardNumber: 999, slug: "cf-140-z", sessionID: "ses_c7t", location: o.runtimeDir, setId: "set-c7t", registeredAt: w0 - 60000, lastSeenAt: w0 - 60000, status: "live", at: new Date(w0 - 60000).toISOString() }));
+    o.setWallNow(() => w0);
+    o.setMonotonicMs(() => 1000);
+    await seam("refreshAndClassify")(o.env); // pass 1: baseline, both held
+    assert.notEqual((await readRow(o.env, "AD-999"))?.status, "dead", "pass 1 (clean divergence, fresh stamp): the terminal row is HELD — pre-drift there is no evidence-free expiry");
+    o.setWallNow(() => w0 - SEVEN_H); // the backward jump: wall retreats, monotonic honest
+    await seam("refreshAndClassify")(o.env); // pass 2
     const row = await readRow(o.env, "AD-140");
     assert.notEqual(row?.status, "dead", "NO expiry under a backward clock jump — do-not-expire is the backward half of the asymmetry");
     const rows = await clockJumpRows(o);
     assert.ok(rows.some((r: string) => /backward/i.test(r)) || reportVisible(o, rows), "the withhold report names the backward direction (a row) or is owner-visible (the report leg)");
+    assert.ok(rows.map((r: string) => JSON.parse(r)).some((r: any) => r.direction === "backward" && /ESCALATED LOUD/i.test(String(r.handling))), "the backward row is hard-named AND carries the loud handling (a silent wait is the failed shape — never a silent wait is the law)");
     assert.ok(escalationVisible(o, rows), "the backward withhold has no owner-visible escalation — a silent wait is the failed shape (never a silent wait is the law)");
+    assert.equal((await readRow(o.env, "AD-999"))?.status, "dead", "the terminal row is reclaimed on the EVIDENCE CONJUNCTION — arithmetic withheld, facts not (delete the `withHeld ? terminal :` consumption and this leg stays LIVE: the discriminator, verified reddening this round)");
+    assert.equal((await seamTrustRows(o)).length, 0, "seam-pair mode writes NO clock_seam_trusted row — the trusted family stays disjoint from the jump family");
     await o.cleanup();
   });
 });
@@ -703,6 +729,54 @@ describe("c10: the clock pick is never silent — mode on every verdict, ONE clo
     const v = await seam("elapsedJumpChecked")(o.env, t0 - 60000);
     assert.equal(v.mode, "seam-pair", "wall+monotonic seam pair = seam-pair mode (the harness's instrumented clocks — distinct from both the frozen synthetic timeline and the live mount)");
     assert.equal((await seamTrustRows(o)).length, 0, "seam-pair is NOT the synthetic class: no trusted row (the row announces only the frozen seam-vs-wall pick)");
+    await o.cleanup();
+  });
+});
+
+// --- c11: the mount bridge + the clean-clock counter (MAJOR-A closure, req 4) --
+describe("c11: the clock seams are MOUNTED names — ctx.clock reaches the setup-built classification, and a clean clock still reclaims (the always-withholding guard)", () => {
+  it("BRIDGE: an env mounted through setupBounded with ctx.clock cells reads THAT wall — the restart-gap row's wallElapsedMs is measured against the PROVIDED wall, not the host's (proving c6/c7's direct-driven seam-pair env uses keys production itself writes)", async () => {
+    // Why this arm exists: c6/c7 drive refreshAndClassify on ONE env twice
+    // (the re-trigger ruling is pending, dev-reported), so their seam-pair
+    // env is built directly. That is legitimate ONLY because env.wallNow /
+    // env.monotonicMs are the exact names the barrel mounts from ctx.clock —
+    // a seam production writes, not a key invented by the test (the
+    // formPending severance was the latter: a reader name the mount never
+    // wrote). This arm proves the bridge through the REAL mount path, and
+    // greps both endpoint spellings so a silent rename disconnects HERE
+    // first, never inside c6/c7.
+    const src = pluginSource();
+    assert.ok(/ctx\?\.clock\?\.wallNow/.test(src) && /ctx\?\.clock\?\.monotonicMs/.test(src), "the barrel mounts ctx.clock.wallNow / ctx.clock.monotonicMs (index.ts) — the mount half of the seam");
+    assert.ok(/env\?\.wallNow/.test(src) && /env\?\.monotonicMs/.test(src), "the reader consumes env.wallNow / env.monotonicMs (clock.ts) — the reader half, SAME spellings (one name, all-or-nothing pair gate)");
+    const T_OLD = Date.now() - 12 * 3600 * 1000; // host corrected 12 h ago, before this process
+    const o = await makeEnv({
+      getSession: async () => ({ status: "idle", time: { updated: T_OLD - 6 * 3600 * 1000 } }),
+    });
+    o.setNow(T_OLD);
+    await writeLiveRow(o, "ses_bridge", 6 * 3600 * 1000); // lastSeenAt = T_OLD − 6 h
+    const { ctx } = fakeSetupCtx(o.runtimeDir);
+    (ctx as any).__getSession = () => ({ status: "idle", time: { updated: T_OLD - 6 * 3600 * 1000 } });
+    (ctx as any).clock = { wallNow: () => T_OLD, monotonicMs: () => 1000 };
+    await setupBounded(ctx);
+    await new Promise((r) => setTimeout(r, 80));
+    const rows = (await clockJumpRows(o)).map((l: string) => JSON.parse(l));
+    assert.ok(rows.length >= 1, "the mounted classification reports the durable-stamp gap (the report leg fired through the MOUNT)");
+    const wallE = Number(rows[0].wallElapsedMs);
+    assert.ok(wallE >= 5 * 3600 * 1000 && wallE <= 7.5 * 3600 * 1000, `the row's wallElapsed measures against the PROVIDED wall (≈6 h: T_OLD − lastSeen) — a live-mode env would report ≈18 h, so this value can only appear if the MOUNTED ctx.clock cells reached the classification env — the seam is production-written, not test-invented (got ${Math.round(wallE / 3600000 * 10) / 10} h)`);
+    assert.equal((await seamTrustRows(o)).length, 0, "the mounted seam-pair env writes no clock_seam_trusted row (pair mode is never the synthetic pick — families disjoint through the mount too)");
+    await o.cleanup();
+  });
+  it("COUNTER: a CLEAN seam-pair clock with a genuinely stale terminal row still reclaims dead (the faces above must not be satisfiable by always-withholding)", async () => {
+    const w0 = Date.now();
+    const o = await makeEnv({
+      getSession: async () => ({ status: "idle", time: { updated: w0 - 6 * 3600 * 1000 } }),
+    });
+    o.setNow(w0);
+    await writeLiveRow(o, "ses_ctr", 6 * 3600 * 1000);
+    o.setWallNow(() => w0);
+    o.setMonotonicMs(() => 1000);
+    await seam("refreshAndClassify")(o.env);
+    assert.equal((await readRow(o.env, "AD-140"))?.status, "dead", "clean divergence + stale terminal + corroborated conjunction => the ordinary dead verdict stands; an implementation that withheld everything would keep this LIVE and redden here — the always-withholding collapse is not a passing shape for this file");
     await o.cleanup();
   });
 });
