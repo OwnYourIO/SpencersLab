@@ -10,6 +10,15 @@
     "record_only": ["branch STATE.json 29-line diff = the 11-07 cf88_followup provenance snapshot (reopen block lives in the canonical ticket folder on the cf-11 branch); g7 fifth-class header wording (11-24 minor stands); top-level updated_at stale -> fixed 2026-11-27T23:56:47+00:00 this edit.", "review notes appended by the reviewer to chunks/C01.md C02.md C03.md C07.md"],
     "lock": "card-id key 3wb5ejxZj36juM2a9 held live (setId 4be520ff), auto-beating"
   },
+  "plan_status": "complete",
+  "final_close_2026_11_27": {
+    "note": "Re-closed after the reopen+re-land cycle. Final review #2 (ses_de120301effe) APPROVED; its one live owner-leg (rebase onto current main 51ab56ae0 + host-suite ACT_LABELS re-pin to 26.11.5) was executed IN-RUN by coord+agent-test instead of deferred, so the branch is green at its rebase base. Branch chain: 51ab56ae0 -> 03742b0a0 -> 049464bde -> 01594946c -> d19788309 (tip), all suites 22 ok, chart diff empty, aislop 0/0. Only owner legs remain.",
+    "write_back_verdict": "NO-OP on the board fields — verified live via get_card_details at close: slug stack current line already names cf-11-feat-immich-hugo-pipeline with THIS session's link (11-24 in-place refresh), Priority already '5', all five checklists carry only checked items (delete leg nothing to delete), dependencies []. Card needs only the move Executing -> Review + summary comment.",
+    "owner_legs_remaining": [
+      "Merge cf-88-feat-gpu-host-runner (tip d19788309) — now GREEN at its base, no re-pin needed on merge. -> ArgoCD sync -> host daemon attaches + Declares cf-host:host on the SHARED record (owner re-confirmed 11-23 AND 11-27; fleet-scale last-Declare-wins WATCH lives in the committed custom-values comment). -> waiting site run #239 or next 06:00 UTC schedule picks up.",
+      "Site Actions seed: 5 secrets (hugo-build-* items) + IMMICH_URL variable (https://immich.spencerslab.com) — until then first real sync/deploy runs fail loud (designed posture per 11-07 ruling)."
+    ]
+  },
   "reopened_2026_11_27": {
     "reason": "OWNER DIRECTIVE (in-session): 'you have a final review, but I can't find the actual work' — the review was genuine at 11-24 but its merge-ready verdict went STALE: the cf-88 branch (33f51293d) never merged while ~100 runner-territory commits landed on main (cf-55 r5 replicas-10-on-one-registration D57, r6 registration research + C17 attempt, r8 restore-pre-C17 revert, cf-159 build refactor taking main's reverted runner chart + its own g7 fifth class). Main carries NONE of the host slice.",
     "claim": {
