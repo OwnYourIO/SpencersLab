@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 3,
- "updated_at": "2026-11-28T04:30:00Z",
+ "updated_at": "2026-11-28T06:40:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1139,7 +1139,31 @@
    "depends_on": [
     "C14"
    ],
-   "status": "pending"
+   "status": "phase1_done_repair_landed",
+   "commits": [
+    "ad48132d8 (phase 1 re-home)",
+    "2a2aa5a39 (test re-pins)",
+    "463f5ebc2 (review notes)",
+    "6b57b172e (seam + trust-mode repair)",
+    "NEW (mount-armed faces)"
+   ],
+   "measured_tip": "node 649/646/3. The 3 fails are EXACTLY the designed phase-2 set: compaction \"setup registers the compaction hook exactly once\", \"exactly ONE plugin file repo-wide\", and the C17 drain arm. Registry 43/43, clock 14/14, barrel 20/20, detect 62, forge 13, block 53, alerts 16, question 40, core 30, engine 84; LEASE suites 48/84/32/15 zero fails (179 arms, untouched).",
+   "blocker_closed": "formPending seam: reader adopted the mount name (index.ts needed NO edit -- the mount already carried it; severance was reader-side). Proven by the C14 falsification through the setup-built env: 5/15 before -> 15/15 after. Four AC4a faces now landed as MOUNT-DRIVEN arms with a both-ends severed-wire control (rename mount key -> P/A/BC red; split reader key -> identical). N stays green correctly -- a disconnected seam is indistinguishable from an absent surface, so ONE face could never have caught the blocker; the trio does.",
+   "systemic_lesson": "NEW REVIEW STANDARD, earned here: arms must build their inputs the way production builds them (through the mount), not merely be mutation-failable. \"Can this arm fail if I delete the logic\" does NOT catch a disconnected channel; \"does this arm construct its env like setup does\" does. Applied to C15 phase 2, C16, C17, C18, C19 briefs.",
+   "phase2_contract": [
+    "1 blocker fix ALREADY LANDED + faces armed",
+    "2 c6/c7 classification-clock arms: MAJOR-A still OPEN (injections unread; deleting the withhold consumption left clock suite 11/11 -- needs re-plumbing through the setup-built env; the g13/c10 pattern is the template)",
+    "3 trust-mode observability LANDED + armed (mode on verdict, clock_seam_trusted row, c4 jump family disjoint)",
+    "4 MAJOR-C dead-pass live re-trigger -- OWNER RULING PENDING (default: pump-driven refresh)",
+    "5 the 179-arm succession table (VABLE in the deletion commit)",
+    "6 R-1 live probe -- executed at phase 1 (read-only pipeline_status); the still-homeless C15.md leg needs its literal home or a recorded decision",
+    "7 register ctx.session.hook(\"compaction\") IN the deletion commit, both guard arms kept",
+    "8 MINOR-2 interim wedge double-logging -- OWNER RULING PENDING (default: accept as transient, note in the deletion commit)",
+    "9 /pipeline-reap absence wording -> C17",
+    "10 N-suite posture unchanged",
+    "11 MINOR-1 h5 scan arm comment-satisfiable stands; the behavioural register-arm pair carries the guarantee -- remove neither"
+   ],
+   "roster_correction": "r5 self-cleared legitimately (WAKE_AGENTS consolidation, phantom + missing-export mutants reproduce red) -> removed from the designed-red roster. AC line corrected 177 -> 179."
   },
   "C16": {
    "title": "Re-pin sweep I: 25 subagent Compaction paragraphs + permission rows + mirrors",
