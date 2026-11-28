@@ -170,13 +170,40 @@
       ]
     },
     "C04": {
-      "status": "pending",
+      "status": "done",
       "wave": 3,
       "depends_on": ["C02"],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
-      "handoffs": []
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (re-review fresh after a harness-crash attempt: deletion shape render-proven, Q10 rungs defined, 4 annotations dated-history-intact, round-4 plants non-vacuous with 3 reviewer-burned decays; carry-overs -> C05 list)",
+      "dev_session": "ses_ddbb15dbaffeUrDKr2AZ66VwnW",
+      "review_session": "ses_ddb9a7e4affefVDg2EUdgLBW7k",
+      "handoffs": [
+        {
+          "at": "2026-11-29T00:20+00:00",
+          "role": "dev",
+          "status": "BLOCKED-validation_at_fault",
+          "summary": "gpu-ai strata -> APU-only, services/gpu-ai/prod/values.yaml sole file (28+/8-): resources block DELETED (D17 r9700 claim pair + 110Gi mirror; pod rides chart claim-less 64/110Gi defaults), initContainers/service/persistence/rocrVisibleDevices/enabled/replicas/hop/inner arenas byte-untouched (Q10 rungs stay DEFINED); 4 dated cf-160 annotations, zero prior ruling text deleted. Falsifier both directions: re-plant reddens 5 posture legs by name, restored byte-identical. Gates: pytest llama-swap 6f->1f (all C04 arms green; 520p), test_c04_strata_claim 10/10, everything holds (relocation 8/8, naming 5/5+guard, cutover 5/5, notes, surfaces, pointers p1 designed-red, trio quoted, vllm 36p, amd-gpu 36p, radiance 40f untouched (reads no gpu-ai file, grep-proven), renders clean, ai-llama-swap intact, hop -> ai-llama-swap host, greps empty, rulesync --check pass, aislop 0e/0w). Sole red: budget_catches_planted_drift KeyError @405 (del requests[claim] unguarded; plant-4 demands claim PRESENT while re-pinned CF160_RULED_VALUES demands ABSENT -> no satisfying tree state; one-token guarded pop greens but leaves tooth vacuous; correct fix = guard + re-aim plant-4 to claim-era fixture/synthetic claim map). AC1 'grep empty' read as zero LIVE claim lines (comment history exempt per annotate-never-rewrite) — amended leg + n3 sweep green."
+        },
+        {
+          "at": "2026-11-29T00:55+00:00",
+          "role": "test-repair-4",
+          "status": "DONE",
+          "summary": "Leg re-aimed both halves: guarded del (plant-3 got named precondition assert); plant-4 -> synthetic-claim-map design (no git reads, round-3 law self-applied): plant-4a resurrects r9700 pair -> BOTH arms must name it (budget leaf-diff + ruled-value), plant-4b sets replicas to baseline's own 1 -> diff vanishes by construction so only the ruled-value arm catches (erasure-hole twin). delta_of era-bug found by same-file sweep and fixed pre-emptively (C04_DEPLOY_BUDGET -> live CF160_DEPLOY_BUDGET). New engine-sanity zero-delta arm: unplanted render must show no unauthorized delta — fails loud if shipped posture decays. Decay proofs (temp copies, deleted after): loosening either ruled expectation reddens the leg by named message. Repo sweep: zero remaining `git show HEAD` occurrences. Corrected: llama-swap 0f/521p/9s exact; all surfaces hold incl. radiance 40f, trio, pointers p1-designed-red(C05); aislop 0e/0w; dev file byte-untouched."
+        },
+        {
+          "at": "2026-11-29T01:15+00:00",
+          "role": "review-attempt-1",
+          "status": "ERROR-harness",
+          "summary": "review session ses_ddb9fbafcffezzmHEexdjBUCOn died mid-turn on a provider stream fault (OpenAI Chat tool call delta missing id/name); tree verified untouched (git status = the 3 expected dirty files, no partial chunks/C04.md notes); relaunched FRESH per the relaunch doctrine."
+        },
+        {
+          "at": "2026-11-29T01:45+00:00",
+          "role": "review",
+          "status": "APPROVED",
+          "summary": "Fresh re-review full re-run: llama-swap 0f/521p/9s (budget leg standalone + 3 reviewer-burned temp-copy decays each reddened by name); strata_claim 10/10; deletion shape = one changed key path, render-print claim-less defaults 64/110Gi replicas 0, KEEP-list byte-equal, Q10 rungs DEFINED (charts/llama-swap zero-diff); 4 dated annotations, zero comment deletions; scope = strata region only; round-4 plants proven non-vacuous (fixture claim-less -> 4a diff+ruled visible; 4b erasure holds by construction); delta_of era-fix required; repo git-show-HEAD sweep 0; trio + radiance 40f + p1 quoted; rulesync --check + aislop 0e/0w. Findings for C05: c4 HEAD-phrasing rewords x4 (llama-cutover.sh l.176/180/236/257 — round-3/4 did NOT take them), coexistence docstring 'claim-carrying' falsehood l.364 + era pointers l.8-10 + two unreferenced C04_* constants, p1 notes pointers. Ergonomics recorded: rulesync ok-count mixed-line forms (19+3=22), PYTHONPATH probe-copy technique, cf160-pointers lives at tests/notes/."
+        }
+      ]
     },
     "C05": {
       "status": "pending",

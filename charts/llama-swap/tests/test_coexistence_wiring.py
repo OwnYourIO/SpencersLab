@@ -359,13 +359,27 @@ def test_strata_render_byte_equal_to_post_c04_evidence():
 
 @helm_mark
 def test_c04_strata_budget_catches_planted_drift():
-    """Teeth of the budget leg (the D31 half-tripwire class): plant FOUR
-    drifts on synthetic copies of the live render — an image-tag swap INSIDE
-    the listed container, a profile-ConfigMap value append, dropping the
-    limits.memory key, and pulling the requests claim — and show the engine
-    + arms catch each: the first three as unauthorized leaves, the fourth by
-    the ruled-value arm (removal erases the diff, exactly the hole both arms
-    close). Green always; this leg proves the gate is live."""
+    """Teeth of the budget leg (the D31 half-tripwire class). Round-1 plants
+    ran on the CLAIM era: image/profile/limits plants plus a PULLED requests
+    claim — the pull erased its own diff against the claim-carrying cf-143
+    baseline, and only the ruled-value arm could see it. cf-160 C04 flipped
+    the posture (APU-only: no claims, 64Gi request, park at 0), so the same
+    pull-plant became unrunnable (KeyError — the live render carries no claim)
+    AND self-contradictory (the ruled map now demands ABSENCE while the plant
+    assumed presence): no tree state could satisfy it. A bare pop() guard
+    would "fix" the crash by making the catch read the BASE state, not the
+    plant — vacuous. Re-aimed instead, to the modern law, with NO git reads:
+      plant-4a RESURRECTS the claim pair synthetically — both arms must name
+        it (leaf diff vs the claim-less baseline, and the ruled map's
+        "None" expectation);
+      plant-4b UN-PARKS replicas to the BASELINE's own value — the leaf diff
+        vanishes by construction (budget-absorbed), so ONLY the ruled-value
+        arm can catch: the erasure hole, re-pointed. If CF160_RULED_VALUES
+        ever loosens, this assert fails loud — the tripwire guards itself.
+    delta_of now runs the LIVE CF160_DEPLOY_BUDGET (the round-1 text still
+    carried the pre-cf-160 four-leaf budget — era-drift found by the sweep),
+    and the clean render must show a ZERO unauthorized delta first, proving
+    the engine is not self-contradictory against the shipped posture."""
     docs, _raw = S.render_service_overlay("gpu-ai")
     base = _docs_by_id(yaml.safe_load(BASELINE.read_text()))
     clean = _docs_by_id(_strata_docs(docs))
@@ -377,11 +391,18 @@ def test_c04_strata_budget_catches_planted_drift():
             if doc_id == ("ConfigMap", S.CM_CONFIG):
                 b = _c144_carve_strix_rocr(b, "teeth-baseline")
                 c = _c144_carve_strix_rocr(c, "teeth-live")
-            budget = C04_DEPLOY_BUDGET if doc_id[0] == "Deployment" else frozenset()
+            budget = CF160_DEPLOY_BUDGET if doc_id[0] == "Deployment" else frozenset()
             bad += _leaf_diff(b, c) - budget
         return bad
 
     dep_id = ("Deployment", S.STRATA_OBJECT_NAME)
+
+    # Engine sanity against the shipped posture: the clean live render differs
+    # from the claim-era baseline ONLY inside the cf-160 budget.
+    assert not delta_of(clean), (
+        f"cf-160 C04 teeth harness: the UNPLANTED render shows unauthorized leaves {delta_of(clean)} — "
+        "the engine contradicts the shipped posture (dev's C04 values or the baseline moved out of law)"
+    )
 
     p = {k: copy.deepcopy(v) for k, v in clean.items()}
     dci = p[dep_id]["spec"]["template"]["spec"]["containers"][0]
@@ -397,17 +418,51 @@ def test_c04_strata_budget_catches_planted_drift():
         "C04 teeth: planted profile-ConfigMap drift passed on the ZERO-budget side"
 
     p = {k: copy.deepcopy(v) for k, v in clean.items()}
-    del p[dep_id]["spec"]["template"]["spec"]["containers"][0]["resources"]["limits"]["memory"]
+    dci = p[dep_id]["spec"]["template"]["spec"]["containers"][0]
+    assert (dci.get("resources") or {}).get("limits", {}).get("memory"), (
+        "cf-160 C04 teeth harness: the live render carries no limits.memory — plant-3's premise died "
+        "(the ceiling is chart truth; if the posture moved, re-aim THIS leg, don't guard the del)"
+    )
+    del dci["resources"]["limits"]["memory"]
     assert "$.spec.template.spec.containers[0].resources.limits.memory" in delta_of(p), \
         "C04 teeth: dropping the cgroup ceiling key erased its own diff — the one-sided leaf law is dead"
 
+    # plant-4a: resurrect the retired claim pair (the APU-only law's inverse).
     p = {k: copy.deepcopy(v) for k, v in clean.items()}
-    del p[dep_id]["spec"]["template"]["spec"]["containers"][0]["resources"]["requests"][A.R9700_CLAIM]
-    bad = {p2: (C04_RULED_VALUES[p2], got) for p2, got in _ruled_value_checks(p[dep_id]).items()
-           if got != C04_RULED_VALUES[p2]}
-    assert f'$.spec.template.spec.containers[0].resources.requests["{A.R9700_CLAIM}"]' in bad, (
-        "C04 teeth: a PULLED requests-claim left no diff against the claim-less baseline and "
-        "the ruled-value arm did not catch it — the both-arms law is half-wired"
+    dci = p[dep_id]["spec"]["template"]["spec"]["containers"][0]
+    res = dci.setdefault("resources", {})
+    res.setdefault("requests", {})[A.R9700_CLAIM] = 1
+    res.setdefault("limits", {})[A.R9700_CLAIM] = 1
+    claim_paths = [f'$.spec.template.spec.containers[0].resources.{side}["{A.R9700_CLAIM}"]'
+                   for side in ("requests", "limits")]
+    caught_by_diff = [cp for cp in claim_paths if cp in delta_of(p)]
+    assert caught_by_diff, (
+        "cf-160 C04 teeth: a resurrected claim pair vanished from the budget diff — the leaf arm "
+        "does not police the APU-only absence"
+    )
+    bad = {p2: (CF160_RULED_VALUES[p2], got) for p2, got in _ruled_value_checks(p[dep_id]).items()
+           if p2 in claim_paths and got != CF160_RULED_VALUES[p2]}
+    assert set(claim_paths) <= set(bad), (
+        f"cf-160 C04 AC2 teeth: the ruled-value arm missed the planted claim pair, only {sorted(bad)} — "
+        "the CF160_RULED_VALUES map no longer encodes claim-ABSENCE (the APU-only posture is unguarded)"
+    )
+
+    # plant-4b: the modern erasure case — UN-PARK replicas to the baseline's own
+    # value. The leaf diff disappears (budget-absorbed AND equal to baseline), so
+    # only the ruled-value arm can catch; if that arm decays, this assert reddens.
+    base_replicas = base[dep_id]["spec"].get("replicas")
+    p = {k: copy.deepcopy(v) for k, v in clean.items()}
+    p[dep_id]["spec"]["replicas"] = base_replicas
+    assert "$.spec.replicas" not in delta_of(p), (
+        "cf-160 C04 teeth harness: the un-park plant left a BUDGET-SIDE diff — the erasure premise "
+        "is false (budget or baseline moved); re-aim this leg, the ruled-arm catch below proves nothing"
+    )
+    bad = {p2: (CF160_RULED_VALUES[p2], got) for p2, got in _ruled_value_checks(p[dep_id]).items()
+           if got != CF160_RULED_VALUES[p2]}
+    assert "$.spec.replicas" in bad, (
+        "cf-160 C04 AC4 teeth: an un-parked replicas plant invisible to the ruled-value arm — the "
+        f"park-at-0 law is dead (CF160_RULED_VALUES says {CF160_RULED_VALUES['$.spec.replicas']!r}, "
+        "the plant matched it, or the arm stopped reading the field)"
     )
 
 
