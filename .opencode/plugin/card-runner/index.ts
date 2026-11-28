@@ -471,3 +471,13 @@ export { createPromptHandler } from "./block-hook.ts";
 export { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
 export { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 export { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
+// C22 (the detect.ts split): the detection leg now spans four families — store
+// + projection + orchestration stay in detect.ts, the classification, forwarding
+// and rendering families move to the sibling sub-legs below. Star shape holds
+// (a sub-leg imports core + this barrel, never a sibling leg), so these are the
+// cross-leg seams the barrel wires (C21 precedent — re-export lines only, no
+// barrel logic grows and the seam object above is unchanged).
+export { rowStamp } from "./detect.ts";
+export { changedFields, classifyChange, messageFieldNames } from "./detect-classify.ts";
+export { deliverHumanDelta, flagCapped, inboxId } from "./detect-forward.ts";
+export { rewriteCardYaml } from "./detect-render.ts";
