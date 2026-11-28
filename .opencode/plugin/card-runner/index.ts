@@ -125,14 +125,18 @@
 // verb tools; C15 the compaction re-home (the lease-era plugin dies). The
 // seam export surface stays additive — later chunks extend this file, never
 // reshape what the core suite pins.
-// The module set (cf-140 C21 + C12): core.ts (config, once-mark, canonical
+// The module set (cf-140 C21 + C12 + C13): core.ts (config, once-mark, canonical
 // root, audit, the block-leg constants + the coord roster),
 // block-fetch.ts + block-hook.ts (the board-block leg, cut at the
-// resolution/hook seam), question.ts (the C08 question flow) and
+// resolution/hook seam), question.ts (the C08 question flow),
 // detect.ts (the C12 card-change detection + bounded forwarding leg: the
 // .pipeline/cards/ per-card store, the canonical projection + content hash,
 // the self-change classifier, the M6 forward leg, the bounded-life
-// retirement). Star shape: the legs import the core leg (and the localIso
+// retirement) and forge.ts (the C13 forge-awareness leg: the credential-free
+// branch→PR lookup, the P7 record slot on the store row, the transition-only
+// bounded forward — its store seams arrive injected, the atomic row write
+// stays single-homed in detect.ts). Star shape: the legs import the core leg
+// (and the localIso
 // leaf, whose single home is this file per cf96-tz t2) — never a sibling
 // leg; this file is the barrel: the never-throw setup, the registrations,
 // and the re-export surface. The barrel is the SOLE entry: a leg module
@@ -146,7 +150,8 @@ import { EVENTS_FILE, MCP_SERVER_KEY, RUNTIME_DIR, appendAudit, readConfig, read
 import { formatBlock, makeCallTool, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 import { RELOAD_CMD_NAME, buildReloadCommand, createPromptHandler } from "./block-hook.ts";
 import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
-import { applyCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
+import { applyCardTick as detectCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
+import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 
 // The one formatter behind every displayed ISO stamp this pipeline writes —
 // the audit rows below, the board-block collection stamp below, and (through
@@ -192,6 +197,19 @@ export function localIso(ms?: number): string {
   } catch {
     return date.toISOString();
   }
+}
+
+// The C12+C13 composed tick (the ONE apply entry the reconciler drives):
+// the detection pass owns the card-content diff and the row writes, the
+// forge pass runs after it and reads the row the detection pass left — so a
+// forge slot update can never clobber a hash/stamp write, and the
+// clean-tick-writes-nothing law stays detection-pass-owned. The store seams
+// arrive as parameters (star shape: a leg imports core, never a sibling leg;
+// the barrel wires a leg to another leg's surface by injection, and the
+// atomic row write stays single-homed in detect.ts).
+export async function applyCardTick(env: any, ctx: any, opts: any): Promise<void> {
+  await detectCardTick(env, ctx, opts);
+  await forgeTickPass(env, ctx, opts, { read: readCardStore, write: writeCardStore });
 }
 
 export const plugin = {
@@ -425,13 +443,21 @@ export default Object.assign(plugin, {
   DEFAULT_QUESTION_DEDUPE_WINDOW_MS,
   // C12 card-change detection + bounded forwarding seams (additive): the
   // canonical projection + content hash, the .pipeline/cards/ per-card
-  // store (read/write/retire — bounded life), and the ONE apply function.
+  // store (read/write/retire — bounded life), and the ONE apply function
+  // (C13 composes the forge pass into it after the detection pass).
   projectCard,
   hashCardProjection,
   readCardStore,
   writeCardStore,
   retireCardStore,
   applyCardTick,
+  // C13 forge-awareness seams (additive): the credential-free branch→PR
+  // lookup verb, the tick's forge pass (the composed applyCardTick runs it
+  // with the store seams injected), and the optional repo-wide since-delta
+  // accelerator — exported for the wiring tick, never called by the pass.
+  lookupForgePr,
+  forgeTickPass,
+  fetchPullsDelta,
 });
 
 export { BOARD_COORD_AGENTS, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, EVENTS_FILE, FETCH_TIMEOUT_MS, RUNTIME_DIR, appendAudit, isBoardCoordAgent, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark } from "./core.ts";
@@ -443,4 +469,5 @@ export type { CardRunnerConfig, ForgeConfig } from "./core.ts";
 export { formatBlock, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 export { createPromptHandler } from "./block-hook.ts";
 export { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
-export { applyCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
+export { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
+export { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";

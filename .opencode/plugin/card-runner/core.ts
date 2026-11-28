@@ -38,7 +38,12 @@ export const DEFAULT_QUESTION_WINDOW_MS = 900000;
 // ask in the identity ladder; deliberately << the breach window.
 export const DEFAULT_QUESTION_DEDUPE_WINDOW_MS = 30000;
 const DEFAULT_HA_NOTIFY = true;
-const FORGE_DEFAULTS = { enabled: false, baseUrl: "", owner: "", repo: "" };
+// The C13 flip landed: O5 RULED 2026-11-23 that Forgejo prod IS the canonical
+// card-link surface (GitHub stays the main-mirror), so the C13 tip's defaults
+// are the canonical surface itself — a future re-point is config-only, zero
+// code change (the f4 arm pins exactly that). Key order is part of the pin
+// (the core suite compares the whole shape stringified).
+const FORGE_DEFAULTS = { enabled: true, baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" };
 
 export interface ForgeConfig {
   enabled: boolean;
