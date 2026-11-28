@@ -448,14 +448,25 @@ describe("h1-wedge: session.compaction.failed — record-only, registry join, no
 
   it("disposal on unload: after the cleanup return, a failed event records nothing", async () => {
     const o = await makeEnv();
-    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    const { ctx, events } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
     const cleanup = await setupBounded(ctx);
     if (typeof cleanup !== "function") {
       throw new Error("setup must return the cleanup/dispose function (the disposal-on-unload contract)");
     }
+    // MECHANISM-EXECUTING control (clause (iii), the C15 duty folded in early
+    // because it is this suite's own shape): a pre-disposal stream event must
+    // RECORD — it proves the pump is wired and consuming the event surface.
+    // Without it the post-cleanup zero can come from an unwired stream
+    // instead of the disposal (the vacuous-green this arm used to be: the
+    // direct seam call bypassed the pump that cleanup() aborts).
+    events.push(failed("ses_pre"));
+    await drainEvents(80);
+    assert.equal(failedRows(o.env).length, 1, "the LIVE pump records a stream-delivered failed event (the route is alive — the assertion below can fail)");
     cleanup();
-    await assert.doesNotReject(() => seam("handleEvent")(o.env, failed("ses_d") as any));
-    assert.equal(failedRows(o.env).length, 0, "a disposed pump records nothing — the wedge leg dies with the unload (no timer to clear, the pump IS the leg)");
+    events.push(failed("ses_d"));
+    await drainEvents(80);
+    assert.equal(failedRows(o.env).length, 1, "a disposed pump records NOTHING NEW — the wedge leg dies with the unload (no timer to clear, the pump IS the leg); a second row here means the abort never stopped the consumer (the N-2 hot-reload leak)");
+    await assert.doesNotReject(() => seam("handleEvent")(o.env, failed("ses_x")), "cleanup never makes the seam throw (the never-throw law survives the unload)");
     await o.cleanup();
   });
 });

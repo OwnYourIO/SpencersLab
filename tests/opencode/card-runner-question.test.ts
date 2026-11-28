@@ -512,16 +512,51 @@ describe("q4: fan-out dedupe — the same ask N× writes ONE record; both call-i
     const pluginPath = path.resolve(".opencode/plugin/card-runner/index.ts");
     const childA = `
 import * as plugin from ${JSON.stringify(pluginPath)};
+import * as fsx from "node:fs/promises";
+import * as pathx from "node:path";
 const [shared, sid] = process.argv.slice(2);
 const ctx = {
   location: { directory: shared, project: { canonical: shared } },
   log: () => {},
   session: { hook: () => {} },
-  tool: { hook: (name, fn) => { globalThis.__hook = [name, fn]; } },
+  // C14 q4 fix: COLLECT every registrant (the last-wins single-slot capture
+  // grabbed the zombie firewall once a legitimate SECOND execute.before
+  // registrant existed — no registration order satisfies both that capture
+  // and the in-suite [0] arms; positional identification dies here). The
+  // recorder is identified BY BEHAVIOUR: distinct probe sessionIDs, the
+  // registrant whose question ask lands a record file is the question leg.
+  tool: { hook: (name, fn) => { (globalThis.__hooks ??= []).push([name, fn]); } },
 };
 await plugin.default.setup(ctx);
-const [, h] = globalThis.__hook;
-await h({ tool: "question", sessionID: sid, id: "cross-1", agent: "agent-board-coord", input: { questions: [{ question: "cross-process" }] } });
+const cands = (globalThis.__hooks ?? []).filter(([n]) => n === "execute.before");
+let recorder = null;
+for (let i = 0; i < cands.length; i++) {
+  const probe = sid + "-probe-" + i;
+  try {
+    await cands[i][1]({ tool: "question", sessionID: probe, id: "probe-" + i, agent: "agent-board-coord", input: { questions: [{ question: "locator probe" }] } });
+  } catch {
+    // a guard registrant passes a question call through (or rejects it) —
+    // non-recording either way; q1-1's try/catch property
+  }
+  try {
+    await fsx.readFile(pathx.join(shared, ".pipeline", "questions", probe + ".json"), "utf8");
+    if (recorder) { console.error("duplicated recorder: two execute.before registrants record a question ask"); process.exit(2); }
+    recorder = cands[i][1];
+  } catch {}
+}
+if (!recorder) { console.error("no execute.before registrant records a question ask — the question leg is absent"); process.exit(2); }
+// Probe residue NEVER reaches the parent's baseline: sweep the probe records
+// and their audit rows so the file holds exactly the real ask when it lands.
+for (let i = 0; i < cands.length; i++) {
+  const probe = sid + "-probe-" + i;
+  try { await fsx.rm(pathx.join(shared, ".pipeline", "questions", probe + ".json"), { force: true }); } catch {}
+}
+try {
+  const ap = pathx.join(shared, ".pipeline", "events.log");
+  const keep = (await fsx.readFile(ap, "utf8")).split("\\n").filter((l) => l.trim() && !l.includes("-probe-"));
+  await fsx.writeFile(ap, keep.length ? keep.join("\\n") + "\\n" : "");
+} catch {}
+await recorder({ tool: "question", sessionID: sid, id: "cross-1", agent: "agent-board-coord", input: { questions: [{ question: "cross-process" }] } });
 `;
     const childB = `
 import * as plugin from ${JSON.stringify(pluginPath)};
@@ -891,13 +926,21 @@ describe("q10: M1 + the O2 separation — no ctx.storage anywhere, no HA/MCP not
 describe("q11: the question_recorded audit row lands in events.log with its contract fields", () => {
   it("a recorded ask emits exactly one question_recorded line carrying sessionID + cardId + askedAt + source", async () => {
     const o = await makeEnv();
-    await o.env.fs.mkdir(o.env.locksDir, { recursive: true });
-    await o.env.fs.writeFile(path.join(o.env.locksDir, "default.json"), JSON.stringify({ cardId: "AD-140", holders: [{ cardId: "AD-140", sessionID: "ses_q33" }] }));
     const t1 = Date.parse("2026-11-24T20:00:00Z");
     o.setNow(t1);
-    // Seam-driven: the arm's clock and the lock-file join are observable
+    // C14 re-anchor: the join fixture is a REGISTRY row (the q6 withRegistryRow
+    // shape), not a lock file — the interim lock-file path retired with the
+    // join re-point, and a lock-only feed here pinned a dead path (mutually
+    // unsatisfiable with q6's green lock-only-yields-null arm). The audit-row
+    // contract this arm actually pins is unchanged, verbatim.
+    await o.env.fs.mkdir(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+    await o.env.fs.writeFile(
+      path.join(o.env.runtimeDir, ".pipeline", "runs", "AD-140.json"),
+      JSON.stringify({ cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID: "ses_q33", location: "/tmp/wt", setId: "set-1", registeredAt: t1, lastSeenAt: t1, status: "live", at: new Date(t1).toISOString() }),
+    );
+    // Seam-driven: the arm's clock and the registry join are observable
     // only through the arm's env (the handler's internal env reads its
-    // own locksDir and stamps with the host's real clock).
+    // own runtimeDir and stamps with the host's real clock).
     await seam("recordQuestionAsk")(o.env, askEvent({ sessionID: "ses_q33" }));
     const raw = await o.env.fs.readFile(o.env.eventsPath, "utf8").catch(() => "");
     const lines = raw.split("\n").filter((l: string) => l.trim()).map((l: string) => JSON.parse(l));

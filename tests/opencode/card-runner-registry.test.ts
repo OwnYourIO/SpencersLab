@@ -216,7 +216,7 @@ async function makeEnv(overrides: Record<string, any> = {}) {
 // The setup ctx: captures the tool registrations (the verb surface), the
 // hooks (the firewall guard), the prompt calls (the WAKE leg), and a
 // pushable event stream (the consume-once legs).
-function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: boolean } = {}) {
+function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: boolean; getSession?: (sessionID: string) => any } = {}) {
   const seen: any = {
     toolSpecs: [] as any[],
     hookNames: [] as string[],
@@ -271,7 +271,12 @@ function fakeSetupCtx(opts: { runtimeDir?: string; events?: any; promptAbsent?: 
         seen.hookNames.push(name);
         seen.hookFns.push(fn);
       },
-      get: async () => undefined,
+      // g12 fix: an arm-supplied session record lands HERE — the plugin's
+      // setup-side tick reads ctx.session.get, not the test env's seam, so
+      // an override passed only to makeEnv never reached the classifier
+      // (the dev-reported harness gap). No override keeps the previous
+      // unreachable-host shape (async () => undefined) untouched.
+      get: async (arg: any = {}) => (opts.getSession ? await opts.getSession(arg?.sessionID) : undefined),
       prompt: opts.promptAbsent === true ? undefined : async (envelope: any, arg: any) => {
         seen.promptCalls.push({ envelope, arg });
       },
@@ -818,11 +823,19 @@ describe("g11: never-throw battery + the M1 law (AC7)", () => {
 
 // --- g12: the dead classification (C14 verdict leg — C15's legs hang off it) --
 describe("g12: the plugin-side dead verdict — terminal + idle + no-successor rows classify dead (C14 contract, C15 trigger)", () => {
+  // FIXTURE-RELATIVE STAMPS (the ~85.9h drift measurement): the setup-internal
+  // env reads now: () => Date.now(), so a row stamped against the suite's
+  // frozen 2026-11-24 makeEnv clock carried ~86h of accidental staleness —
+  // g12-1's verdict was wall-clock-rotten and g12-2's "fresh" row was already
+  // past RUN_STALE_MS (its green was bought by the same gap that made g12-1
+  // red). Fixture-relative means anchored to THE CLOCK THE SUBJECT READS:
+  // Date.now() ± the arm's own offset, so the staleness half of the triple is
+  // load-bearing at every tip, on every host, and the 2h threshold is what
+  // decides — not history.
   async function liveRow(o: Awaited<ReturnType<typeof makeEnv>>, sessionID: string, staleMs: number) {
     const runs = path.join(o.env.runtimeDir, ".pipeline", "runs");
     await o.env.fs.mkdir(runs, { recursive: true });
-    const now = o.env.now();
-    const t = now - staleMs;
+    const t = Date.now() - staleMs;
     await o.env.fs.writeFile(
       path.join(runs, "AD-140.json"),
       JSON.stringify({ cardId: "AD-140", cardNumber: 140, slug: "cf-140-x", sessionID, location: "/tmp/wt", setId: `set-${sessionID}`, registeredAt: t, lastSeenAt: t, status: "live", at: new Date(t).toISOString() }),
@@ -831,10 +844,13 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
 
   it("a stale row with a terminal-idle session record and no successor classifies dead", async () => {
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: o.env.now() - 6 * 3600000 } }),
+      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
     });
     await liveRow(o, "ses_d", 6 * 3600000);
-    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    const { ctx } = fakeSetupCtx({
+      runtimeDir: o.env.runtimeDir,
+      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
+    });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
     const row = await readRow(o.env, "AD-140");
@@ -844,10 +860,13 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
 
   it("a FRESH lastSeen keeps the row live (the staleness half of the triple is load-bearing)", async () => {
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: o.env.now() - 1000 } }),
+      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 1000 } }),
     });
     await liveRow(o, "ses_f", 1000);
-    const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    const { ctx } = fakeSetupCtx({
+      runtimeDir: o.env.runtimeDir,
+      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 1000 } }),
+    });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
     const row = await readRow(o.env, "AD-140");
@@ -857,10 +876,13 @@ describe("g12: the plugin-side dead verdict — terminal + idle + no-successor r
 
   it("a successor registration flips a dead row to superseded (the no-successor half: a taken card is superseded, not dead)", async () => {
     const o = await makeEnv({
-      getSession: async () => ({ status: "idle", time: { updated: o.env.now() - 6 * 3600000 } }),
+      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
     });
     await liveRow(o, "ses_old", 6 * 3600000);
-    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    const { ctx, seen } = fakeSetupCtx({
+      runtimeDir: o.env.runtimeDir,
+      getSession: async () => ({ status: "idle", time: { updated: Date.now() - 6 * 3600000 } }),
+    });
     await setupBounded(ctx);
     await new Promise((r) => setTimeout(r, 80));
     assert.equal((await readRow(o.env, "AD-140"))?.status, "dead", "harness: the verdict classified the stale row dead first");
