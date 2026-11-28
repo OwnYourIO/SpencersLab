@@ -80,7 +80,7 @@ bug — the same tail law the fn runbook carries.
 
 ## Step 1 — Space, then staging (the slow part is expected)
 
-The pack stages onto the SHARED `llama-swap` 500Gi claim — fn's 113.6 GiB
+The pack stages onto the SHARED `llama-swap` 500Gi claim [2026-11-28 cf-160 Q11: superseded-for-gpu — the relocated fleet rides gpu's EXISTING 300Gi claim, the stay-300Gi owner ruling with the headroom risk accepted (U-3 first-refetch observation; expansion a later owner option); the 500Gi size and the strata tables sharing that claim are the gpu-ai era] — fn's 113.6 GiB
 plus the strata tables already live there, and q27 adds 18.05 GiB
 (`qwen3.8-27b-mxfp4.rad`, 19,377,119,232 bytes, lfs `a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8`,
 ungated — the subtree's own ledger, R19-S1). Read the free space BEFORE
