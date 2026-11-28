@@ -1,9 +1,10 @@
 # Render-contract tests for the FIRST-PARTY amd-gpu chart (cf-143 C08,
 # DECISIONS D23 superseding D19): the app-template values subtree must keep
 # rendering the restated image CMD plus the product-naming flag, the patched
-# amdgpu.ids ConfigMap must mount over the plugin's const IDsPath, and the
-# gpu-ai Application entry must keep its internal git-path shape — both
-# trigger this ladder. `helm dependency update` runs first because C08's
+# amdgpu.ids ConfigMap must mount over the plugin's const IDsPath, and BOTH
+# service files' Application entries must keep their internal git-path shape —
+# cf-160 C01 flipped services/gpu onto the same internal chart, so its values
+# join the triggers. `helm dependency update` runs first because C08's
 # chart declares the app-template dep and the vendored tgz is gitignored
 # (the fresh-tree render law, same step as radiance-render-tests.yaml).
 name: amd-gpu render tests
@@ -15,11 +16,13 @@ on:
     paths:
       - 'charts/amd-gpu/**'
       - 'services/gpu-ai/prod/values.yaml'
+      - 'services/gpu/prod/values.yaml'
       - '.github/workflows/amd-gpu-render-tests.yaml'
   pull_request:
     paths:
       - 'charts/amd-gpu/**'
       - 'services/gpu-ai/prod/values.yaml'
+      - 'services/gpu/prod/values.yaml'
       - '.github/workflows/amd-gpu-render-tests.yaml'
 
 permissions:

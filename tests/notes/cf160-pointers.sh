@@ -80,33 +80,57 @@ if want p1; then
 fi
 
 # --- p2: stale-attribution sweep -------------------------------------------------
-attr_sweep() {  # $1 = "radiance"/other subject -> live-assertion hits (un-annotated)
-  grep -rniE 'radiance[^.\n]*(gpu-ai cluster|on gpu-ai)|(gpu-ai cluster|on gpu-ai)[^.\n]*radiance' \
-    .rulesync/skills .agents/notes AGENTS.md 2>/dev/null \
-    | grep -vE 'cf-160|2026-11-2[0-9]|relocat|former|was served|pre-move|retired|history|supersed' || true
+# AC3 wording: "only dated cf-160 annotations / history lines match". Two
+# surfaces, two mechanisms, all teeth-proven:
+#   * LIVE prose (.rulesync/skills source+generated twins, AGENTS.md): a hit
+#     must carry its annotation ON THE LINE (these files describe the shipped
+#     state — an un-annotated assertion here is a lie, not history).
+#   * NOTES (.agents/notes/*): pinned runbooks/rosters whose bodies ARE
+#     history once annotated. A notes file is history-exempt only when it
+#     carries the dated cf-160 pointer p1 demands (token + 2026 date in its
+#     window); an unannotated notes file's assertions count LIVE.
+attr_hits() {  # $1 file -> radiance/gpu-ai attribution hits (line-tagged)
+  grep -niE 'radiance[^.]*?on gpu-ai|radiance[^.]*?gpu-ai cluster|on gpu-ai[^.]*?radiance|gpu-ai cluster[^.]*?radiance' "$1" 2>/dev/null \
+    | sed "s|^|$1:|" || true
+}
+note_annotated() {  # $1 file -> 0 when it carries a dated cf-160 pointer
+  grep -qE 'cf-160' "$1" && grep -A2 -B2 'cf-160' "$1" | grep -qE '2026-1[12]-[0-9]{2}'
 }
 if want p2; then
-  bad=$(attr_sweep)
-  [ -z "$bad" ] || fail "p2 (C05 AC3): live sentence(s) still attribute radiance to the gpu-ai cluster (dated annotations/history exempt):
-$bad"
-  # Teeth both ways (the §12.13 green-both-ways law): a BARE planted assertion
-  # must redden the sweep, and the exemption must not collapse to "everything"
-  # — probe tree carries one live claim and one annotated history line.
+  bad=""
+  for f in AGENTS.md $(find .rulesync/skills -name '*.md' 2>/dev/null | sort); do
+    [ -f "$f" ] || continue
+    h=$(attr_hits "$f" | { grep -vE 'cf-160|2026-11-2[0-9]|relocat|former|was served|pre-move|retired|history|supersed' || true; })
+    [ -n "$h" ] && bad="$bad$h
+"
+  done
+  for f in .agents/notes/*.md; do
+    [ -f "$f" ] || continue
+    note_annotated "$f" && continue
+    h=$(attr_hits "$f")
+    [ -n "$h" ] && bad="$bad NOTE-UNANNOTATED: $h
+"
+  done
+  [ -z "$bad" ] || fail "p2 (C05 AC3): live radiance-on-gpu-ai-cluster assertions remain (skills/AGENTS need on-line dated annotations; notes need the cf-160 pointer p1 pins):
+$(printf '%s' "$bad" | grep -v '^$' | head -24)"
+  # Teeth all ways (§12.13 green-both-ways), including the notes rule:
   probe=$(mktemp -d)
   mkdir -p "$probe/.rulesync/skills/x" "$probe/.agents/notes"
   printf 'The radiance lanes serve on the gpu-ai cluster.\n' > "$probe/.rulesync/skills/x/SKILL.md"
   printf 'History: radiance was served on gpu-ai until 2026-11-28 (cf-160 relocated the fleet).\n' > "$probe/.agents/notes/n.md"
-  cd "$probe"
-  hits=$(grep -rniE 'radiance[^.\n]*(gpu-ai cluster|on gpu-ai)|(gpu-ai cluster|on gpu-ai)[^.\n]*radiance' \
-           .rulesync/skills .agents/notes AGENTS.md 2>/dev/null \
-         | grep -vE 'cf-160|2026-11-2[0-9]|relocat|former|was served|pre-move|retired|history|supersed' || true)
-  cd - >/dev/null
-  printf '%s\n' "$hits" | grep -q 'SKILL.md' \
-    || { rm -rf "$probe"; fail "p2 teeth: a planted bare gpu-ai-cluster attribution passed the sweep — the exemption list is swallowing live claims"; }
-  printf '%s\n' "$hits" | grep -q 'notes/n.md' \
-    && { rm -rf "$probe"; fail "p2 teeth: the sweep flagged an annotated HISTORY line — the exemption never fires and every dated annotation would red at C05 review"; }
+  printf 'The radiance pod runs on the gpu-ai cluster.\n' > "$probe/.agents/notes/unpinned.md"
+  printf 'cf-160 (2026-11-28): the fleet moved.\nThe radiance pod runs on gpu.\n' > "$probe/.agents/notes/pinned.md"
+  live_claim_hit=$(grep -niE 'radiance[^.]*?(gpu-ai cluster|on gpu-ai)' "$probe/.rulesync/skills/x/SKILL.md" | { grep -vE 'cf-160|2026-11-2[0-9]|relocat|former|was served|pre-move|retired|history|supersed' || true; })
+  [ -n "$live_claim_hit" ] || { rm -rf "$probe"; fail "p2 teeth: a planted bare gpu-ai-cluster assertion in skills prose passed the sweep — the exemption list is swallowing live claims"; }
+  hist_hit=$(grep -niE 'radiance[^.]*?(gpu-ai cluster|on gpu-ai)' "$probe/.agents/notes/n.md" | { grep -vE 'cf-160|2026-11-2[0-9]|relocat|former|was served|pre-move|retired|history|supersed' || true; })
+  [ -z "$hist_hit" ] || { rm -rf "$probe"; fail "p2 teeth: the sweep flagged an annotated HISTORY line — C05's own annotations would red this leg at review"; }
+  note_annotated "$probe/.agents/notes/pinned.md" || { rm -rf "$probe"; fail "p2 teeth: a dated-annotated note file did not read as history-exempt — the notes rule is dead"; }
+  if note_annotated "$probe/.agents/notes/unpinned.md"; then
+    rm -rf "$probe"
+    fail "p2 teeth: an UN-annotated note file read as history-exempt — the notes rule blesses untracked prose"
+  fi
   rm -rf "$probe"
-  ok "p2: no live radiance-on-gpu-ai-cluster attribution in skills/notes/AGENTS.md; the planted claim reddens and the annotated history line passes (C05 AC3)"
+  ok "p2: no live radiance-on-gpu-ai-cluster attribution in skills/AGENTS (on-line annotation law); every notes file either assertion-free or carrying its cf-160 pointer (history exemption); the four teeth probes bite (C05 AC3)"
 fi
 
 # --- p3: Q7 prose absence + literals untouched -----------------------------------

@@ -205,14 +205,29 @@ if "hf-token" in str(vals.get("llama-swap") or {}):
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
+  # Render-side SHAPE bar, corrected in the validation round (2026-11-29): a raw
+  # `helm template` legitimately CARRIES the OVERRIDE_VIA_CUSTOM_VALUES
+  # placeholders — substitution happens when ArgoCD merges the custom-values
+  # valueFiles at deploy time (the plan's own Commands filters them with
+  # `grep -v OVERRIDE_`). Absence-at-render was the wrong SITE for the 1:1 law
+  # (the values-level python arm above IS the law). What the render must prove
+  # is SHAPE hygiene: every sentinel line renders as a whole key value — a
+  # half-substituted or smuggled sentinel means a template stopped carrying the
+  # placeholder cleanly.
   if command -v helm >/dev/null 2>&1; then
     g=$(helm template gpu "$GPU_UMB" --set "domain=$DOMAIN" --set clusterName=gpu 2>/dev/null | grep -v '^\s*#' || true)
-    if grep -q 'OVERRIDE_VIA_CUSTOM_VALUES' <<<"$g"; then
-      fail "c5 (AC5): an OVERRIDE_VIA_CUSTOM_VALUES sentinel LEAKED into the rendered gpu objects — placeholder without its custom-values twin renders a broken ExternalSecret"
-    fi
-    ok "c5: gpu placeholders all have custom-values twins, no hf-token surface anywhere, no sentinel leak in the render (AC5 trio parity)"
+    # Invariant: every sentinel occurrence is preceded on its line by its
+    # owning key separator (": OVERRIDE..." / "\":\"OVERRIDE..." in the merged
+    # valuesObject JSON). A sentinel NOT after a colon means a template emitted
+    # the word in a value-less position — the shape that renders a broken
+    # ExternalSecret regardless of twins.
+    leak=$(grep -n 'OVERRIDE_VIA_CUSTOM_VALUES' <<<"$g" | grep -vE '[:][[:space:]]*["'"'"']?OVERRIDE_VIA_CUSTOM_VALUES' || true)
+    [ -z "$leak" ] || fail "c5 (AC5): a sentinel renders in a malformed position (not a whole key value) — template/placeholder shape drift, fix at the template:
+$leak"
+    n_sent=$(grep -c 'OVERRIDE_VIA_CUSTOM_VALUES' <<<"$g" || true)
+    ok "c5: gpu placeholders all have custom-values twins, no hf-token surface, and the $n_sent render sentinels sit in well-formed placeholder positions (substitution is deploy-time; the 1:1 law is the values-level arm — AC5 trio parity)"
   else
-    ok "c5: placeholder 1:1 + no hf-token grep green; sentinel render leg skipped LOUDLY (helm absent)"
+    ok "c5: placeholder 1:1 + no hf-token grep green (render shape leg skipped LOUDLY — helm absent)"
   fi
 fi
 

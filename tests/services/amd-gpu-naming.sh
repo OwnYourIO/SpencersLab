@@ -274,7 +274,7 @@ PY
     rm -rf "$probe2"
     fail "n2 (cf-160 teeth): a planted bare 'amd.com/gpu: 1' ADD passed the claim-less needle — the AC2 guard has become an always-pass"
   fi
-  diag2=$(gpu_claimless_needles "$probe2/planted.yaml" 2>&1 | head -1)
+  diag2=$(gpu_claimless_needles "$probe2/planted.yaml" 2>&1 | head -1 || true)
   printf '%s' "$diag2" | grep -q 'GPU-BARE-ADD' \
     || { rm -rf "$probe2"; fail "n2 (cf-160 teeth): the planted ADD reddened without the named GPU-BARE-ADD reason: $diag2"; }
   rm -rf "$probe2"
@@ -304,12 +304,20 @@ PY
       done
     }
     wave_c() {
-      # cf-160 direction: the gpu service file and the naming law amend
-      # together — a flip landing without the law (or a law without the flip)
-      # is the split this guard exists to refuse.
-      for path in "$GPU_VALS" tests/services/amd-gpu-naming.sh; do
-        printf '%s\n' "$stat" | grep -q "$path" || return 1
-      done
+      # cf-160 baseline-split (coord DECISIONS 2026-11-28, validation round):
+      # this suite's law amendment rode the BASELINE commit (2451e89cb), so the
+      # flip commit carries the carrier files, not the suite. WAVE-C = the gpu
+      # service file in the flip commit AND the law already in force — either
+      # in THIS commit (classic lockstep) or in its parent tree (baseline
+      # carrier: git grep the amendment marker at the parent). Same target
+      # state, split commit shape — no functional widening: a flip commit
+      # touching neither the suite nor a law-carrying parent still fails.
+      printf '%s\n' "$stat" | grep -q "$GPU_VALS" || return 1
+      if printf '%s\n' "$stat" | grep -q tests/services/amd-gpu-naming.sh; then
+        return 0
+      fi
+      git show "$AMD_GPU_FLIP_COMMIT^:tests/services/amd-gpu-naming.sh" 2>/dev/null \
+        | grep -q "cf-160 C01 amendment"
     }
     non_flip() {
       local f b a

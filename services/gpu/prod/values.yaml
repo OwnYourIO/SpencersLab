@@ -133,8 +133,14 @@ charts:
     namespace: default
     ServerSideApply: "false"
   amd-gpu:
-    version: 0.22.0
-    repository: https://rocm.github.io/k8s-device-plugin/
+    # cf-143 D21's per-cluster shield is SUPERSEDED FOR GPU by cf-160 C01
+    # (owner batched Q2): gpu moves off the external single-naming plugin onto
+    # the internal charts/amd-gpu product-naming chart — the precondition for
+    # the relocated radiance lanes claiming per-device pools. Versionless =>
+    # the base appset renders the git-path source, so the gpu-amd-gpu
+    # Application name is unchanged. ServerSideApply "true" stays for the
+    # one-time args field-ownership watch on the source flip (gpu-ai's C08
+    # twin precedent). The shield's gpu-ai half is byte-kept (AC5).
     namespace: default
     ServerSideApply: "true"
   coder:
@@ -441,23 +447,19 @@ llama-swap:
         # mmproj busts the ~7.4 GiB usable).
         disabled: "disabled on the 8GiB gpu box: BF16 non-expert weights + 256k q8_0 KV + mmproj exceed the card (66.2 GiB total; same qwen35moe class as the disabled qwen3.6-35b-a3b-bf16). Use ornith-1.5-35b-a3b-q8 (tuned) or gpu-ai."
         description: "DISABLED on 8GiB gpu (cannot fit) — use the tuned q8/q6 entries or gpu-ai"
-  # cf-143 C10 carrier (DECISIONS D21 intent, D26): the chart default ships
-  # NO GPU claim, so this cluster ADDs its own — the bare amd.com/gpu its
-  # external single-naming 1.31.0.9 plugin advertises (the amd-gpu entry
-  # above; that name is all that plugin can offer). Limits-only, mirroring
-  # the transferred chart line byte-for-byte: kubelet mirrors extended
-  # resources into requests itself (the live gpu-llama-swap pod shows that
-  # shape), and a positive ADD is the only claim carrier that crosses the
-  # ApplicationSet→Application valuesObject chain — null retirements die
-  # there (cf-143 §D2), so the claim never goes back to the chart default.
-  app-template:
-    controllers:
-      llama-swap:
-        containers:
-          main:
-            resources:
-              limits:
-                amd.com/gpu: 1
+  # cf-160 C01 (owner batched Q2): the gpu router pod is CLAIM-LESS — the
+  # cf-143 C10/D26 per-cluster bare amd.com/gpu limits ADD that stood here is
+  # retired by DELETING this app-template block, not by a null (a null is
+  # inert through the ApplicationSet→Application valuesObject chain, cf-143
+  # §D2/D26), so the chart's claim-less default applies. The plugin (the
+  # internal amd-gpu entry above) now schedules the pod by its CPU/memory
+  # requests beside the relocated radiance lanes. Two named-pool claim shapes
+  # were considered and rejected (DECISIONS 2026-11-28): claiming the two-card
+  # R9700 pool starves the fn TP2 lane (the pool is 2 and fn holds both), and
+  # claiming the APU pool rests on an iGPU whose presence in the gpu guest is
+  # unverified — either Pending-strands the public router. The carrier law is
+  # unchanged: only a positive ADD crosses the chain, so this retirement can
+  # only be a deletion.
 
 open-webui:
   annotations:

@@ -5,7 +5,7 @@
   "plan_status": "approved",
   "coord_session": "ses_ddca5f16fffe25UaBsUiYYLuCd",
   "test_session": "ses_ddc7320a7ffeQZaM3Ys70RXG4s",
-  "current_wave": 1,
+  "current_wave": 2,
   "updated_at": "2026-11-28T19:05+00:00",
   "plan_note": "APPROVED by owner as-is 2026-11-28 (plan-approval pause); batched round applied — all 11 questions resolved (plan's Resolved table; overrides Q7/Q9/Q11 in DECISIONS.md); post-plan write-back done: slug stack line + Priority stamp 5 + unchecked checklist items pruned",
   "kickoff": {
@@ -56,20 +56,42 @@
       "C02": ["4 evidence files re-pinned gpu-radiance-*", "156 charts/radiance legs", "radiance-relocation p1-p4/p7/p8", "roster T1-T4", "runbook T2", "q27-boot T2", "pipeline-models M9-C/D/E (fp8v4 hop red-deferred per U-6)"],
       "C03": ["llama-cutover c1-c4"],
       "C04": ["test_c04_strata_claim rewritten claim-less", "coexistence strata budget arms"],
-      "C05": ["cf160-pointers p1"]
+      "C05": ["cf160-pointers p1", "cf160-pointers p2 (reclassified 2026-11-28 repair round: designed-red-until-C05, two NOTE-UNANNOTATED lines; original green record was a short-circuit mis-observation)"]
     },
     "deviations": "github/workflows edits dev-side (permission boundary; pins red until landed); test_c01_evidence.py untouched (flash-next artifact); golden configs NOT re-captured (TEST_SPEC 9 assigns re-capture to landing round); radiance NOTES.txt era-pinned + cf-160 annotation; fp8v4 surfaces stay gpu-ai-named per Q4/U-6",
     "friction_reported": ["pipefail+SIGPIPE printf|grep misfire — here-strings/tempfiles", "pre-existing reds agents-md c13 / rulesync c19 / gate t17 on main HEAD — final-review gate must quote named reds or confirm their landings merge", "aislop ruff formatter/linter unavailable in-workspace", "/tmp log-name collisions — per-suite log names"]
   },
   "chunks": {
     "C01": {
-      "status": "pending",
+      "status": "done",
       "wave": 1,
       "depends_on": [],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
-      "handoffs": []
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (review 2026-11-28; n2 via sanctioned test-repair routing; commit guard re-run rides C02 review)",
+      "dev_session": "ses_ddc435921ffefESansdwHmdQzT",
+      "review_session": "ses_ddc1dbf51ffeDDfSm93BlWkYhq",
+      "handoffs": [
+        {
+          "at": "2026-11-28T19:48+00:00",
+          "role": "dev",
+          "status": "BLOCKED",
+          "summary": "files: services/gpu/prod/values.yaml (amd-gpu internal-shape flip, router claim block deleted w/ rewritten comment), .github/workflows/amd-gpu-render-tests.yaml (trigger paths + header, dev-side per test-round note). n1/n3/n4/n5 green; cf143_naming_flip 2 gpu legs green (21f->19f/502p); radiance disjoint-pools gpu arm green (156f->155f/86p); amd-gpu 36p, vllm 36p hold; all C02+ designed-reds byte-identical to baseline; AC2 greps 0 hits; gpu-ai values byte-identical. BLOCKED only on n2: validation_at_fault at tests/services/amd-gpu-naming.sh:277 (missing || true under set -euo pipefail; ungreenable in BOTH tree states; temp-copy proof with the one-token repair => green). WAVE-C guard shape question (expects suite in flip commit vs baseline-split DECISIONS) routed to test session. Deviations recorded: workflow edit beyond C01.md file list (n5 gate carrier), provenance token-trip self-recovered (36p restored), comment posture per chunk instruction.",
+          "friction_to_log": "c5/p2 fail identically on baseline in this workspace though test session recorded pass (temp-worktree vs worktree environment delta) — quote at C03/C05 gates, not a C01 regression"
+        },
+        {
+          "at": "2026-11-28T20:05+00:00",
+          "role": "test-repair",
+          "status": "DONE",
+          "summary": "Validation routing round: amd-gpu-naming.sh:277 || true (n2 green 5/5, teeth re-proven GPU-BARE-ADD vs pre-flip copy); WAVE-C guard conformed to baseline-split model (marker-gated, verified discriminating); llama-cutover c5 genuine test-assumption defect (raw render carries deploy-time placeholders) re-aimed to shape-hygiene, green both trees, 1:1 law unchanged; cf160-pointers p2 mis-recorded (never standalone behind p1 short-circuit) + real ERE bracket bug [^.\\n] fixed; p2 true status designed-red-until-C05 (2 NOTE-UNANNOTATED lines). Files: 3 under tests/**, nothing else."
+        },
+        {
+          "at": "2026-11-28T20:20+00:00",
+          "role": "review",
+          "status": "APPROVED",
+          "summary": "Full Commands re-run: naming 5/5 + falsifier proven (also reproduced original n2 defect + simulated-commit WAVE-C dry-run green, bare/rocm 1->0); c5 synthetic probe passes; all reds match designed-red lists or quoted pre-existing trio; pytest llama-swap 19f/502p (C01 legs green, remainder subset of recorded), radiance 155f/86p pools-disjoint flipped; amd-gpu 36p vllm 36p; gpu-ai byte-identical (cmp render + 0-file diff); AC greps empty; aislop 0e/0w. Flip shape, block-deletion posture, comments annotate-never-rewrite, workflow minimal — all conform. 4 cosmetic nits -> opportunistic in C02. Open: coord re-run AMD_GPU_FLIP_COMMIT=<sha> n2 after commit (pre-verified on simulated)."
+        }
+      ]
     },
     "C02": {
       "status": "pending",
