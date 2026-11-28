@@ -480,6 +480,33 @@ describe("c5: C10 AC7a(iv) — corroboration floor: elapsed says breach but the 
 // --- c6: C15 AC10a(i) — forward offset between lastSeenAt refreshes -----
 describe("c6: C15 AC10a(i) — dead classification: forward +7 h between refreshes → WITHHELD + the clock_jump_detected row (designed red until C15)", () => {
   it("a stale row with a NON-terminal session record stays live under a +7 h wall jump; the row never reads dead off the arithmetic", async () => {
+    // SCOPE — MAJOR-A, measured not assumed (this round): the wall/monotonic
+    // seams below land on the TEST env; the classification pass runs on the
+    // SETUP-BUILT env, which mounts now: () => Date.now() with NO
+    // wall/monotonic seam, so this arm proves the NON-TERMINAL survival
+    // path at the consumer (terminal=false ⇒ never reclaimed — a real
+    // property of this fixture). The discriminating config — a TERMINAL
+    // record meeting a withHeld=true verdict, where refreshAndClassify's
+    // `clk.withHeld ? terminal : terminal && stamp && elapsed>stale`
+    // consumption is load-bearing — is UNREACHABLE through today's mount by
+    // any test-only means: every reachable withhold branch (gap, floor,
+    // unusable) forces terminal=false through the site's own
+    // `corroborated: terminal || active` conjunction, and the one branch
+    // that yields withHeld=true WITH terminal=true (`jumped`) needs a
+    // wall-vs-monotonic divergence a fresh live-mode env cannot observe —
+    // a constant global offset moves the lazy baseline and the wall
+    // together (measured: the pass reports restart-gap, not a jump; an
+    // accelerating patch hits neither branch), so pinning it from tests
+    // would weld the plugin's internal read ORDER into the contract — the
+    // disconnected-wire class again, wearing a green badge. The fix is the
+    // dev seam the owner was asked to route: mount env.wallNow /
+    // env.monotonicMs from the host ctx exactly as sessionForms is mounted
+    // (index.ts:301's pattern), which flips the setup-built env to
+    // seam-pair mode and makes the ±7 h injections reach the classification
+    // site deterministically. Until then the helper-level arms (c2/c3/c5)
+    // carry the jump law at elapsedJumpChecked, THIS file does not claim
+    // the consumer-site withhold, and deleting the withHeld consumption
+    // keeping the suite green is the routed gap, not an arm defect.
     const o = await makeEnv({
       getSession: async () => ({ status: "busy", time: { updated: o.env.now() - 1000 } }),
     });
@@ -501,6 +528,10 @@ describe("c6: C15 AC10a(i) — dead classification: forward +7 h between refresh
 // --- c7: C15 AC10a(ii) — backward offset ---------------------------------
 describe("c7: C15 AC10a(ii) — dead classification: backward −7 h → withheld + the LOUD escalation leg (designed red until C15)", () => {
   it("a stale row stays live under a −7 h wall offset and the escalation surface is owner-visible", async () => {
+    // Same MAJOR-A scope as c6 (see its block): this fixture exercises the
+    // non-terminal consumer path; the TERMINAL+withheld discriminator waits
+    // on the routed wall/monotonic mount seam, and the suite claims nothing
+    // beyond what the mount can actually decide.
     const o = await makeEnv({
       getSession: async () => ({ status: "busy", time: { updated: o.env.now() - 1000 } }),
     });
