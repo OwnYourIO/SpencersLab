@@ -421,6 +421,7 @@ jobs:
             )
             if [ -z "$bumped" ]; then
               echo "nothing to bump"
+              echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
               exit 0
             fi
             for c in $bumped; do
