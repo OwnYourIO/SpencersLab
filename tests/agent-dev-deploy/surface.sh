@@ -196,21 +196,35 @@ def perms(path):
     return ((fm.get("opencode") or {}).get("permissions")) or fm.get("permissions") or []
 
 REMOVE = {"action": "opencode_worktree_remove", "resource": "*", "effect": "allow"}
+# Controls round (2026-11-29): the owner's grant widening (f907d93c3, recorded
+# in DECISIONS 2026-11-25; provenance corrected by ea9a46fb2) put an
+# `edit .rulesync/subagents/** allow` row on the DEV pair ONLY — the ruling
+# was deliberately not extended to the deploy pair. The arm's law is
+# mirror-shape parity modulo DOCUMENTED deltas, and that set grew from one
+# member to two. Both stay DIRECTIONAL and count-pinned: the remove row
+# deploy-side exactly once, the grant dev-side exactly once, a grant on the
+# deploy side reddens, everything else list-equal in order.
+GRANT = {"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"}
 
 def parity(dep, base, label):
     a, b = perms(dep), perms(base)
     if REMOVE not in a:
         print(f"{label}: no opencode_worktree_remove allow row"); return 1
-    # The documented addition is worktree_remove ONLY; strip every remove row
-    # (count-checked) and the remainder must equal the baseline EXACTLY —
-    # list equality keeps order, so a reordered row still reddens.
+    if any(r == GRANT for r in a):
+        print(f"{label}: the deploy twin carries the .rulesync/subagents/** grant — the owner's widening went to the dev pair ONLY (cf-140 DECISIONS 2026-11-25); a deploy-side grant is undocumented drift"); return 1
+    ga = [r for r in b if r == GRANT]
+    if len(ga) != 1:
+        print(f"{label}: the dev baseline carries {len(ga)} subagents-grant rows, want exactly one (f907d93c3 ruling)"); return 1
+    # Strip both documented deltas (count-checked) and the remainder must
+    # equal EXACTLY — list equality keeps order, so a reordered row reddens.
     a2 = [r for r in a if r != REMOVE]
     if len(a) - len(a2) != 1:
         print(f"{label}: {len(a) - len(a2)} worktree_remove rows, want exactly one"); return 1
-    if a2 != b:
-        diff_a = [r for r in a2 if r not in b]
-        diff_b = [r for r in b if r not in a2]
-        print(f"{label}: mirrored-permission delta beyond the documented addition — extra {diff_a} / missing {diff_b}")
+    b2 = [r for r in b if r != GRANT]
+    if a2 != b2:
+        diff_a = [r for r in a2 if r not in b2]
+        diff_b = [r for r in b2 if r not in a2]
+        print(f"{label}: mirrored-permission delta beyond the documented pair (deploy remove + dev grant) — extra {diff_a} / missing {diff_b}")
         return 1
     return 0
 
@@ -224,8 +238,8 @@ for dep, base, label in (
     rc |= parity(dep, base, label)
 sys.exit(rc)
 PY
-  then fail "t2[C06 AC1]: the -deploy pair mirrors agent-dev-local/agent-dev-pr permission shape OUTSIDE the single documented addition (opencode_worktree_remove) — plain twin stays push-free, -pr twin keeps the push allow with the main/force deny tail (reason above)"; fi
-  ok "t2[C06 AC1]: permission parity — each deploy twin equals its dev baseline plus exactly the worktree_remove addition, order kept, sources AND mirrors"
+  then fail "t2[C06 AC1]: the -deploy pair mirrors agent-dev-local/agent-dev-pr permission shape OUTSIDE the documented delta SET (deploy-side opencode_worktree_remove + dev-side .rulesync/subagents/** grant, f907d93c3) — plain twin stays push-free, -pr twin keeps the push allow with the main/force deny tail (reason above)"; fi
+  ok "t2[C06 AC1]: permission parity — each deploy twin equals its dev baseline plus the worktree_remove row, minus the dev-only subagents grant, order kept, sources AND mirrors"
 fi
 
 # --- t3: pipeline-role-deploy skill pins (AC2) ---------------------------------
