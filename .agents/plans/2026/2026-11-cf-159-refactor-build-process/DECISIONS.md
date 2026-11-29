@@ -598,6 +598,12 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
 
 ## Deferred
 
+- C08 record-only minors (from final-delta-3 review, 2026-11-29):
+  main-sync.yaml:41-42 "that consuming file… as does the refspec law" blurs a
+  two-file antecedent the old sentence named precisely; mirror-push.sh:137
+  no-colon identifier-shaped record name is echoed (spec-literal per D35(4),
+  modern PAT formats withhold). Both ride the D32(9)/D33 owner-sweep pairing,
+  no leg moves, no reopen.
 - The dev node capacity issue (5/10 runner pods unschedulable, EXPLORE §3.2) —
   OQ4 ruled out of scope, a separate capacity ticket.
 - The renovate chart-dep churn reduction (OQ2 second rejected arm) — separate.

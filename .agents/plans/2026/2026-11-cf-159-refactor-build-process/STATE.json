@@ -77,16 +77,18 @@
     "exploration": "DONE ses_de485968dffeSRUdqTvy4ft91M -> EXPLORE.md (464 lines; restored byte-identical into the worktree folder via the carry-cf159 relay, md5-verified at plan rework).",
     "agent-decides-research": "decided (coord, 14:15Z): NO deep research round — remaining unknowns were owner decisions, resolved in the batched round; RESEARCH.md not commissioned.",
     "planning": "APPROVED 2026-11-27T15:31Z — human approval round: 'Approve, hold base' (OQ9 ruled: base stays 1d46d1c84; fate vs D67 revert = owner landing-leg). Post-plan card write-back next, then agent-test wave.",
-    "test-writing": "agent-test launched ses_de25d9737ffe30G29C1r2lvVEF (tp2 lane) — all four chunks' contract legs, red-first expected",
+    "test-writing": "ALL WAVES COMMITTED — test session ses_de25d9737ffe30G29C1r2lvVEF (tp2->openrouter flash per D19) authored/landed contracts for C01-C04 (b0ad4d0dc), C05 (13f810100), C06 (54dc66061), C07 (d74c3bb1a), C08 (d74c3bb1a same wave) + repairs t18/t45 (validation-at-fault, silent per gates).",
+    "research-uses": "DONE (D19 lane, after 4× 504 relaunches) ses_ddcb57564ffeTkCGyHro94zPgC -> RESEARCH.md: uses:-with-runs-on = legacy inline (2 synthetic steps, no child rows, live-verified); drop runs-on = WORKFLOW EXPANSION (>=15.0.0). ADOPTED via D31 into C07. Event-as-input unnecessary (expansion deterministic — F3 dissolves). T1/T4 + runner >=13.2.2 stay owner-side.",
+    "re-merge-2026-11-29": "NOT DONE BY ME (main-advancement is owner-only; branch-side merge of origin/main into cf-159 is also NOT done — round-3 notes origin/main moved to e1ef2011c, +40 vs merge-base b7db9a59f, conflict surface = main's continued cf-139 work on main-sync.yaml (sync-fanout-inline vs our push-argocd EXTRACTION = the reconciliation call) + argocd-fanout pair + charts calendar; sanitizer region auto-merges (byte-equal). This is the owner landing-leg (a); a branch-side re-merge would be a C09 integration round (test fold + dev + review) — flag for owner if wanted BEFORE landing.",
     "logspam-evidence": "DONE ses_de2910960ffeg9us45PaluOkMy -> LOGSPAM.md (105 lines) + relay of 7 folder files to /tmp/opencode/carry-cf159/ (md5-verified; line counts 464/139/105/73/82/76/97). Headline: biggest noise = build-charts git fetch ref-enumeration ~976 ln + helm dep chatter ~700 + cr echo ~250 per fan push; diag dumps only ~72 ln (smallest target); act platform noise ~21% NOT gateable; renovate ~95% info-artifacts (but owner ruled default stays info). Dev-instance logs unsampleable (runner down) — inference fallback documented.",
-    "chunk-development": "ALL DONE: C01 3ab9ca435, C03 94067440b, C04 86b3682c2, C02 a471403bb",
-    "chunk-review": "ALL DONE: four chunks, all r1 APPROVED, zero blockers/majors",
-    "final-review": "APPROVED r1 2026-11-27T19:30Z ses_de1ca23b5ffewtiLy6OfiGtlhr; REOPENED post-merge: owner reported P1 (2-step jobs = diagnosed UI shape, runbook note only) + P2 (advance-marker bad substitution = real, PRE-EXISTING cf-55 C14/C15 lineage, merge exonerated). Owner rulings (answered in-message): C05 APPROVED (keep-skip + F3 belt, event_name record-and-watch); NO follow-up cards (egress findings ride the final summary). C05 test wave -> dev -> review -> delta re-review.",
+    "chunk-development": "ALL DONE: C01 3ab9ca435, C03 94067440b, C04 86b3682c2, C02 a471403bb, C05 283e0797d, C06+records 75b79232e, C07 e3b12f66b, C08 d2d54ce1c",
+    "chunk-review": "ALL DONE: eight chunks r1 APPROVED, zero blockers/majors throughout (C07+C08 expansion/select/vault legs all green)",
+    "final-review": "APPROVED ROUND 3 2026-11-29 (ses_ddafe36eaffepLqmZLN1EwfjGw) at HEAD 8ecce7547: full fleet green (only admitted d21/g7/t4/t8/radiance-other-ticket; r6 CLEARED by commit, verified), immutability cmps all byte-identical, D9-D36 rulings honored, records honest. Rounds: r1 (C01-C04) -> reopen by owner post-merge -> r2 (C05-C07) -> r3 (C08 + whole shape). VERDICT: run closed, awaiting HITL hand-off (card->Review + release, owner-owned).",
     "deployment": "skipped (unchecked)",
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
   },
-  "wave": 5,
+  "wave": 8,
   "chunks": {
     "C01": {
       "status": "done",
@@ -329,10 +331,11 @@
       ],
       "dev_rounds": 1,
       "review_rounds": 1,
-      "last_verdict": "APPROVED r1",
+      "last_verdict": "APPROVED r1 + final-delta-3",
       "dev_session": "ses_ddb17b0c0ffeQeREr6zOE961Ki",
-      "last_verdict": null,
-      "note": "TEST WAVE COMMITTED d74c3bb1a (p4/p5/p7 re-written, p8 battery w/ x8-x11, p9 strengthened, main-sync t5 sweep; red-first both directions — post-C08-dev proxies rc 0: push-mirrors 9 ok, main-sync 20 ok). C08 DEV RUNNING ses_ddb17b0c0ffeQeREr6zOE961Ki (coord rulings: set -f/noglob for strict-literal SELECT [test-fold open_question 1, RULED yes], p5 runbook pin kept scope-agnostic [D36 org-vs-repo pending], ssh-ban + https-die, retired-names vanish from push-mirrors.yaml + mirror-push.sh ${!} indirect derivation gone, main-sync.yaml Task-3 HEADER-PROSE-only :38-40 fix, sanitizer region cmp-proven). Original D34 note: push-mirrors dynamic vault discovery — ONE MIRROR_PUSH_TOKENS secret (name:token records, argocd grammar) + checked-in roster full rows (name|branch|url) in scripts/mirror-push.sh; the four per-name envs (push-mirrors.yaml:68-71) disappear from the workflow file and header prose; https URLs verified live (D35(2)); unset vault warn-all + ::warning:: (D35(3)); unknown records announce-soft, NOT equality-red (D35(4)); D15(4)/D16 per-destination placements superseded, mint inventory re-aimed (D35(6)); C07 stays done (delta, not reopen). Test fold: p-series re-aim (p5/p7 rewritten, p8 fake-records via scratch-copy + new x8-x11 legs), main-sync t5-area re-aim, ci-surface/t45 verify-unchanged."
+      "review_session": "ses_ddb094d58ffe3iBgGyNzakznJ9",
+      "commits": "test wave d74c3bb1a, chunk d2d54ce1c, records 8ecce7547",
+      "note": "C08 CLOSED: dev DONE + review r1 APPROVED (all deviations adjudicated in dev's favor; sed-scrub belt, script-wide set -f, net-zero header) + final-delta-3 re-review APPROVED (r6 fence verified cleared post-commit; sanitizer region byte-identical to 2c3a2d301 AND to origin's tip; roster URLs re-live-verified). Test wave: p4/p5/p7 re-written, p8 battery w/ x8-x11, main-sync t5 sweep, red-first both directions. Dev rulings: set -f/noglob strict-literal SELECT, scope-agnostic runbook pin (D36 org-vs-repo word pending owner), ssh-ban + https-die, four retired names vanish, ${!} indirect derivation gone. Original D34 note: push-mirrors dynamic vault discovery — ONE MIRROR_PUSH_TOKENS secret (name:token records, argocd grammar) + checked-in roster full rows (name|branch|url) in scripts/mirror-push.sh; unset vault warn-all + ::warning:: (D35(3)); unknown records announce-soft, NOT equality-red (D35(4)); D15(4)/D16 per-destination placements superseded, mint inventory re-aimed (D35(6)); C07 stays done (delta, not reopen)."
     }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
