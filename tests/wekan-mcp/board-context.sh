@@ -358,6 +358,16 @@ if os.path.exists(".rulesync/subagents/agent-board-dispatch.md"):
 if os.path.exists(".rulesync/subagents/agent-card-reconcile.md"):
     if not any("reconcile" in x.lower() for x in nlabels):
         print("cf-140 C17: agent-card-reconcile shipped but the matrix carries no reconciler matcher row — the agents-sync law says a permission surface is only done when its matrix row moved (the text round's A22-shape row)"); sys.exit(1)
+# Third face (n3, the C17 round-2 review fold): the gate so far read two ways —
+# row demanded while the source exists, row exempt once it is gone. A RE-ADDED
+# dispatch row after the source's deletion passed BOTH (it rides the base set,
+# so neither `added` nor `missing` sees it, and the walk finds it byte-equal).
+# Q-B retired the grant surface: source gone means the matrix must NOT carry
+# the row at all — present-without-source is the unadmitted third state.
+if DISPATCH_GONE:
+    readd = [x for x in nlabels if x in DISPATCH_LABELS]
+    if readd:
+        print("cf-140 Q-B third face: the matrix carries dispatch matcher row(s) %s but the agent source is DELETED — the row retires WITH its surface; keeping or restoring it documents a permission that no unloadable agent holds" % readd); sys.exit(1)
 # The coord-pr cell moved four times: cf-72's main-side T-7 tail rewrite, the
 # scoped-read re-seat rider (in-family ls/preload-probe — the 2026-10-30
 # admission this constant replaces), cf-88's union wording ("the probe row
@@ -462,7 +472,7 @@ for r in b:
             print(f"the {label} row changed byte-wise WITHOUT the sanctioned cf-126 C02 widening shape — neither the TB bytes, nor a moved cell that names the widened truth (global- fleet grants / read * / the api post creation rows) nor keeps a 'same as' reference idiom; a reshaped row (cell count moved) or an unexplained rewrite is unadmitted drift"); sys.exit(1)
         print(f"base row '{label}' changed byte-wise — the sanctioned matrix moves are the cf-75 agent-board insertion, the cf-76 review row, board-tick-cleanup C01's five shell-cell updates, cf-90 C06's deploy-pair rows + coord roster cell, the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's widened carries on the four coord-family mover rows plus the dispatch matcher addition; nothing else may drift"); sys.exit(1)
 PY
-  ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher ONLY while the dispatcher source exists and its removal ONLY once the source is gone (cf-140 Q-B, one era-gate both faces), the agent-card-reconcile matcher row the C17 text round's measured A22 shape demands, and with the deploy pair shipped both dev-deploy matchers must be present"
+  ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher ONLY while the dispatcher source exists, its removal exempt once the source is gone, and its RE-APPEARANCE unadmitted with the source gone (cf-140 Q-B, one era-gate three faces — the n3 fold), the agent-card-reconcile matcher row the C17 text round's measured A22 shape demands, and with the deploy pair shipped both dev-deploy matchers must be present"
 fi
 
 # --- t5: regen no-op + --check, and same-commit source/generated shape (AC6) ----

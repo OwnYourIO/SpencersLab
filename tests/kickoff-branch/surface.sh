@@ -981,6 +981,15 @@ if want m4; then
     fi
   fi
   # (b) the real files: OR-form splice vs $BASE + arm-aware line twin.
+  # C18 close-out: permission projection — the ORDERED action/resource/effect
+  # lines inside the YAML frontmatter, indentation normalized. Two files
+  # project equal iff the grant geometry (every row, every order, every
+  # effect) is identical; body prose, comment rewording and YAML spacing
+  # cannot move the projection. This is what opens the prose rung below.
+  m4_perms() {
+    awk 'f && /^---[[:space:]]*$/{exit} /^---[[:space:]]*$/{f=1;next} f' "$1" 2>/dev/null \
+      | grep -E '^[[:space:]]*(- action:|resource:|effect:)' | sed 's/^[[:space:]]*//'
+  }
   n=0
   for f in "$COORD_SRC" "$COORD_GEN" "$BCOORD_SRC" "$BCOORD_GEN"; do
     n=$((n + 1))
@@ -991,6 +1000,19 @@ if want m4; then
     if git diff --quiet "$BASE" -- "$f"; then
       python3 "$TMP/atpos3.py" "$f" \
         || fail "m4: $f has an empty diff vs $BASE (arm B posture) but does not carry a sanctioned literal family block (SHELL3..SHELL5 historical or SHELL10 union) at the pinned position"
+    elif m4_perms "$TMP/m4-base-$n.md" > "$TMP/m4-pb-$n.txt" && m4_perms "$f" > "$TMP/m4-pw-$n.txt" && cmp -s "$TMP/m4-pb-$n.txt" "$TMP/m4-pw-$n.txt"; then
+      # 2026-11-30 C18 close-out PROSE RUNG: the permission projection is
+      # IDENTICAL base↔work, so the whole diff is body prose — the geometry
+      # ladder was written to bound GRANT mutations (its del=0/+N arithmetic is
+      # unsatisfiable by any prose rewording; C18's Intake-paths rewrite is the
+      # delta that proved it). What stays binding on this rung: the live file's
+      # pinned literal posture — the same atpos3 proof arm B runs at an empty
+      # diff. Every grant mutant (fifth row, fabricated row, off-anchor
+      # placement, row removal/reorder, the two-allow posture) moves the
+      # projection and falls through to the merge-window rung or the ladder,
+      # where the four reject controls' geometry still reddens it.
+      python3 "$TMP/atpos3.py" "$f" \
+        || fail "m4: $f carries the identical permission projection vs $BASE but the body-only diff sits on a file WITHOUT the sanctioned literal family block + git continuation at the pinned position (prose rung: geometry unchanged does not excuse posture)"
     elif git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
       # 2026-10-30 MERGE-WINDOW RUNG: the worktree delta vs $BASE is the merge
       # RESOLUTION — cf-72's block restructure (+194/-18-class) is not an
@@ -1064,7 +1086,7 @@ if want m4; then
     python3 "$TMP/m4-shape.py" "$s" "$g" "$adb" \
       || fail "m4: permission shape contract broken for the $s/$g pair"
   done
-  ok "m4: coord files carry a sanctioned shell-allow form (three-allow floor, four-allow origin era, seven-allow landed posture the moment session-origin C02's delta appears — the absolute four-allow duty lives in tests/session-origin/surface.sh s4); OR-form + arm-aware line twins, controls reject a fabricated row, a fifth row and off-anchor placement; deny-baseline, question, subagent/edit allows and the dev*/git-grant negatives hold in both trees; the naming landing keeps this geometry (parsed arms green in-window via the core-strip, m4(b) designed-red until the landing commit — or pre-validated through the MERGE_HEAD rung mid-merge; the absolute naming duty is A12 in tests/agent-perms/surface.sh)"
+  ok "m4: coord files carry a sanctioned shell-allow form (three-allow floor, four-allow origin era, seven-allow landed posture the moment session-origin C02's delta appears — the absolute four-allow duty lives in tests/session-origin/surface.sh s4); OR-form + arm-aware line twins, controls reject a fabricated row, a fifth row and off-anchor placement; deny-baseline, question, subagent/edit allows and the dev*/git-grant negatives hold in both trees; the naming landing keeps this geometry (parsed arms green in-window via the core-strip, m4(b) designed-red until the landing commit — or pre-validated through the MERGE_HEAD rung mid-merge — or the C18 PROSE RUNG: an identical permission projection with a body-only diff keeps atpos3 posture duty and never touches the grant ladder; the absolute naming duty is A12 in tests/agent-perms/surface.sh)"
 fi
 
 # --- m5: the regeneration contract (C02 AC5; ladder skip-with-warning) ---------

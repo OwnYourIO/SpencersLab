@@ -14,7 +14,9 @@
 # rule sentences in the boards + conventions prose (+ the collector-command
 # wording sync), t5 the reaper comparison-side NO-DIFF proof (parse lines +
 # the 2 h window pinned byte-equal, plus a Date.parse offset/Z equivalence
-# property check).
+# property check; C18 close-out: the pin SET moved to the comparison side's
+# current code home — card-runner's registry-store.ts — when the lease plugin
+# it byte-pinned was deleted at C15 part B. Era-drift repair, doctrine same).
 #
 # WHY statics here and legs there: the runtime stamp-shape coverage lives in
 # the four lease test-family (retired with the plugin in C15) re-pins
@@ -48,7 +50,7 @@
 #
 # Usage:
 #   bash tests/cf96-tz/surface.sh            # t1..t5
-#   bash tests/cf96-tz/surface.sh t5         # the reaper-consequence proof
+#   bash tests/cf96-tz/surface.sh t5         # the comparison-side no-diff proof (card-runner era)
 #   CF96_TZ_BASE=<ref> bash tests/cf96-tz/surface.sh t3
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -281,15 +283,26 @@ fi
 
 # --- t5: reaper comparison-side NO-DIFF + parse equivalence (C09 AC2) -------------------
 if want t5; then
-  while IFS= read -r line; do
-    grep -qF "$line" "$LOCKS" \
-      || fail "t5[C09 AC2]: comparison-side line not present byte-equal: '$line' — the staleness consumers must be UNTOUCHED (writer-side-only is the whole OQ4 encoding; a diff HERE means dev reached into the wrong side)"
+  # ERA-DRIFT repair (cf-140 C18 close-out, 2026-11-30): the five byte pins
+  # lived on the LEASE plugin's comparison lines — that file died at C15 part B,
+  # so the arm reddened on NOTHING, a missing pin-set not a reached-in developer
+  # (same class as the agents-md c13 / coord-inwork repairs; the node property
+  # legs below never depended on the file and stayed green). The OQ4 encoding —
+  # writer-side-only, comparison side UNTOUCHED — survives with a new home:
+  # card-runner's registry-store.ts carries the whole comparison side of the
+  # dead verdict — the 2 h window constant, the string->instant Date.parse leg
+  # (recordTimeUpdated), the stamp-parsability gate and the elapsed-vs-window
+  # reclaim. Same byte-equal discipline, per pin. Verdict before repairing:
+  # NOT a regression — the pins' semantics are live and intact in the new file,
+  # the old file is gone by ruling.
+  while IFS='|' read -r pinfile pin; do
+    grep -qF "$pin" "$pinfile" \
+      || fail "t5[C09 AC2, C18 close-out re-pin]: comparison-side line not present byte-equal in $pinfile: '$pin' — the staleness consumers must be UNTOUCHED (writer-side-only is the whole OQ4 encoding; a diff HERE means dev reached into the wrong side)"
   done <<'LINES'
-const stamp = Date.parse(String(rec.heartbeatAt ?? rec.claimedAt ?? ""));
-const hbMs = rec ? Date.parse(String(rec.heartbeatAt ?? "")) : Number.NaN;
-const lastMs = Math.max(Number.isFinite(hbMs) ? hbMs : Number.NEGATIVE_INFINITY, mtimeMs);
-const DEFAULT_STALE_MS = 7200000;
-const GUARD_STALE_MS = 300000;
+.opencode/plugin/card-runner/registry-store.ts|export const RUN_STALE_MS = 2 * 3600000;
+.opencode/plugin/card-runner/registry-store.ts|const n = Date.parse(raw);
+.opencode/plugin/card-runner/registry-store.ts|const stampOk = typeof lastSeen === "number" && Number.isFinite(lastSeen) && lastSeen > 0;
+.opencode/plugin/card-runner/registry-store.ts|const reclaimed = clk.withHeld ? terminal : terminal && stampOk && clk.elapsedMs > RUN_STALE_MS;
 LINES
   node - <<'EOF' || fail "t5[C09 AC2]: the Date.parse offset↔Z equivalence property failed (reason above)"
 const a = Date.parse("2026-11-01T02:00:00-07:00");
@@ -305,7 +318,7 @@ if (now - a >= 7200000 || now - z >= 7200000) {
 }
 console.log("ok: offset stamps parse to the same instants as their UTC twins; the 2h window ages identically");
 EOF
-  ok "t5[C09 AC2]: reaper/pipeline_status comparison lines byte-equal, 2h constants intact, offset↔Z parse equivalence proven"
+  ok "t5[C09 AC2, C18 close-out re-pin]: card-runner comparison-side lines byte-equal (RUN_STALE_MS 2 h, Date.parse leg, stamp gate, reclaim comparison), offset↔Z parse equivalence proven"
 fi
 
 printf 'PASS: cf-96 TZ/timestamp-pass checks (%d ok)\n' "$checks"

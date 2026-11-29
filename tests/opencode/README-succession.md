@@ -397,6 +397,72 @@ and mutation-proven. Everything else rode the earlier re-pins unchanged.
   stays 1 mount TDZ arm + 6 G1 closure arms — no arm added or retired by the
   text rounds).
 
+### C18 test close-out (2026-11-30, same lane, tip `dcd837beb`, tree clean)
+
+Five test-side items from the C18 dev round; no arm deleted or skipped —
+items 1–2 and 5 are CONTROL REPAIRS, item 3 a SCOPING repair, item 4 an
+era-drift verdict with re-home.
+
+- **cf140-intake k2 + k7 control repairs (self-match class):** both drift
+  controls built their strip mutation by REPLACING the needle with text that
+  CONTAINED the needle (`s/≤3/≤3-STRIPPED/`, `s/kickoff\.claim/kickoff.claim-STRIPPED/`)
+  — the control's own grep matched by construction, so the arms were UNWINNABLE
+  (green was unreachable, not just unfired). Replacements now needle-free
+  (`AT-MOST-THREE`, `KICKOFF-KEY`). Both directions proven at the shipped
+  logic: genuine strip → the MAIN legs redden with their named reasons (k2
+  "does not cap the candidates at ≤3", k7 "does not record the kickoff.claim
+  key"), shipped sources → suite green.
+- **cf140-intake k1 (same class, found by the per-arm loop, fixed as the same
+  repair):** its control 1 doubled the defect — self-matching replacement AND
+  the window piped to /dev/null, so the control read nothing and passed
+  VACUOUSLY (green bought by a dead pipe). SHORTLIST + live pipe: the control
+  is now a real non-vacuity check in both directions (strip → main leg reddens
+  "lacks path token 'PROPOSE'"; shipped → green). k3–k6 were green pre-round
+  and re-verified — the full C18 gate now reads **k1–k7, 7 ok**.
+- **kickoff-branch m4 PROSE RUNG (scoping choice):** the diff-shape leg fed the
+  WHOLE-FILE numstat into the grant-geometry ladder — C18's committed body
+  rewrite (+5/-3 on the board-coord pair) is unsatisfiable there by construction
+  (`del=0` demands additions-only on lines that are not grant lines at all). Two
+  candidate shapes; the prose rung gated on a PERMISSION-PROJECTION digest won:
+  the ordered action/resource/effect lines of the frontmatter must be identical
+  base↔work, and the rung still runs the atpos3 pinned-posture proof. The
+  diff-range-scoping alternative loses the cf-88 comment-carrying rungs. Proven:
+  CHUNK_BASE=d7ff009c6 (C18's body delta) → PASS through the rung; the same
+  suite with the rung removed → the old unsatisfiable `83-allow base is +5/-3`
+  red (reproduced, then removed); the four grant-mutant forms (fifth row,
+  fabricated `git -C` row, off-anchor reorder, two-allow trim) ALL fail the
+  projection and fall through to the merge/ladder legs where the shipped
+  controls reject them (suite-internal control legs green in every run).
+- **cf96-tz t5 — VERDICT: era-drift, repaired (not a regression).** The arm
+  byte-pinned five comparison-side lines in the LEASE plugin — a file deleted
+  at C15 part B — so it reddened on nothing. The doctrine it encodes (OQ4:
+  writer-side only, comparison side untouched) lives fully in
+  card-runner/registry-store.ts: the 2 h window constant, the Date.parse
+  string→instant leg, the stamp-parsability gate and the elapsed-vs-window
+  reclaim. Pins re-homed byte-equal to THAT file; discriminated 4/4 (each
+  comparator mutation — window renumber, gate trim, parse swap, reclaim
+  rewrite — misses exactly one pin; clean misses zero). The suite's t3 stays
+  the DESIGNED red it has been since the C09 era (a different lease-era pin
+  set, explicitly out of this round).
+- **board-context.sh t4 — n3 fold, the era-gate's THIRD face:** the C17 close-out
+  opened two faces (row demanded while the source exists; row absence exempt
+  once gone). A RE-ADDED dispatch row after the source's deletion slipped
+  through: it rides the base set (invisible to `added`/`missing`) and the walk
+  exempts dispatch labels outright. New leg: source gone + ANY dispatch label
+  present → red. Proven on both variants — byte-exact base-row restoration and
+  a reworded row each trip the named third-face reason; clean matrix rc=0;
+  the full suite 8 ok.
+- **RESIDUO ROSTER corrected (this tip):** designed-red residue after C18's
+  close-out = cf140-handoff m1 (C19), rulesync-surface c19/c24 (cf-85 custom-
+  field pin / role-coord git-section drift), handoff H9 (q27 parity), cf96-tz
+  t3 (lease-era pin set, designed) and port-lbf t4 (LBF HEAD moved) — the
+  former k1–k3 and **cf96-tz t5 entries are GONE from the roster**: k1–k3
+  green via this round's control repairs, t5 green via the era-drift re-home
+  (recorded here, annotated, never erased). The `dispatcher 31`-ok suite
+  (tests/dispatcher/surface.sh, kept under its historical filename while it
+  pins the Reconcile doctrine) is UNAFFECTED by the C18 text and re-verified
+  31/31 at this tip.
+
 ### Part-B acceptance checklist (this table's teeth)
 
 1. Deletion commit must keep: 179→0 lease arms while card-runner suites rise to ≥ 134-migrated

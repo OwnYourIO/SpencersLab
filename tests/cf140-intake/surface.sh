@@ -124,8 +124,12 @@ if want k1; then
   done
   # Drift control 1: strip PROPOSE from a temp skill copy — the home arm must
   # redden (the paragraph is the enumeration's home, not any one token).
-  sed 's/PROPOSE/PROPOSE-STRIPPED/g' "$SRC" >"$TMP/k1-off-src.md"
-  if python3 "$TMP/win.py" "$TMP/k1-off-src.md" 'Intake paths' 250 >/dev/null 2>&1 | grep -qF 'PROPOSE'; then
+  # C18 close-out control repair: two defects in one line — the replacement
+  # PROPOSE-STRIPPED CONTAINED the needle (self-match) and the piped command
+  # sent the window to /dev/null, so the grep read nothing and the control
+  # passed vacuously. SHORTLIST is needle-free and the pipe is live.
+  sed 's/PROPOSE/SHORTLIST/g' "$SRC" >"$TMP/k1-off-src.md"
+  if python3 "$TMP/win.py" "$TMP/k1-off-src.md" 'Intake paths' 250 2>/dev/null | grep -qF 'PROPOSE'; then
     fail "k1 control: the PROPOSE-stripped skill copy still carries the token — the home arm is vacuous"
   fi
   # Drift control 2: the enumeration duplicated into a temp body copy must
@@ -156,8 +160,12 @@ if want k2; then
       || fail "k2[C18 AC2]: $f's Intake-paths paragraph does not preserve the empty-board no-cards exit — an empty board is a no-op marker + archive, never a fabricated request"
   done
   # Control: strip the candidate cap from a temp copy — the arm must redden.
-  sed 's/≤3/≤3-STRIPPED/g' "$SRC" >"$TMP/k2-off.md"
-  if python3 "$TMP/win.py" "$TMP/k2-off.md" 'Intake paths' 250 2>/dev/null | grep -qF '≤3' 2>/dev/null; then
+  # C18 close-out control repair: the replacement must NOT contain the needle —
+  # the old s/≤3/≤3-STRIPPED/g kept `≤3` inside its own replacement text, so
+  # the control's grep matched by construction and the arm was UNWINNABLE
+  # (self-match class). AT-MOST-THREE is needle-free.
+  sed 's/≤3/AT-MOST-THREE/g' "$SRC" >"$TMP/k2-off.md"
+  if python3 "$TMP/win.py" "$TMP/k2-off.md" 'Intake paths' 250 2>/dev/null | grep -qF '≤3'; then
     fail "k2 control: the cap-stripped copy still passed — the ≤3 pin is vacuous"
   fi
   ok "k2[C18 AC2]: the PROPOSE-path law is pinned in the skill (≤3 candidates, one question call, never-silent, no-cards exit preserved, source + mirror); the cap-stripped copy reddens"
@@ -384,7 +392,11 @@ if want k7; then
   grep -Eqi 'registration' "$TMP/k7-sec.md" \
     || fail "k7[C18 AC7]: the Card-driven kickoff section's claim record does not name the registration semantics — the value now records the registration id (set_id→registration id, pipelines null/omitted); the note is the schema's single home (red before C18 dev)"
   # Control: strip the key from a temp copy — the arm must redden.
-  sed 's/kickoff\.claim/kickoff.claim-STRIPPED/g' "$SRC" >"$TMP/k7-off.md"
+  # C18 close-out control repair (same self-match class as k2): the old
+  # s/kickoff\.claim/kickoff.claim-STRIPPED/g kept the needle in its own
+  # replacement — the control reddened regardless of source text. KICKOFF-KEY
+  # is needle-free.
+  sed 's/kickoff\.claim/KICKOFF-KEY/g' "$SRC" >"$TMP/k7-off.md"
   if python3 "$TMP/sect.py" "$TMP/k7-off.md" 'Card-driven kickoff' 2>/dev/null | grep -qF 'kickoff.claim'; then
     fail "k7 control: the key-stripped copy still passed — the schema-note arm is vacuous"
   fi
