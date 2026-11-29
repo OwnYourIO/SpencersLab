@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T04:10:00Z",
+ "updated_at": "2026-11-30T06:30:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1373,7 +1373,12 @@
    "review_round_2": "APPROVED at 95879efa5 (ses_dd7f272bb, round 2): both MAJORs closed as ruled, MINORs+nits landed, doctrine one-system check passed at every walked section. Reviewer self-ran the fence mutants (t5 both tokens redden by name; t4 row-delete reddens, unknown row still reddens, dispatch RE-ADD passes = n3). Matrix row verified grant-by-grant against source: exact, no dispatcher inheritance.",
    "residue_ledger_final": true
   },
-  "C18": "IN FLIGHT 2026-11-30: dev lane ses_dd79da618 (flash, per the standing lane-model precedent). Brief built on C18.md Tasks/ACs/Notes + C14 pre-written k1-k3 as the acceptance contract (extract needles, satisfy literally, report unwinnable legs rather than bend tests). North star: strip EXPECTATION keep MECHANICS; four intake paths single-home in the skill + three citations; registration replaces lease; Session origin blocks byte-untouched (k6 hashes); twin law alias=-local; conditional pipeline-kickoff sweep expected NO edit (record either way). Node must stay 491/491/0 zero-name-diff. Declared-reds-to-report for other families (gate/rulesync-surface/kickoff-branch/coord-inwork/cf96-coord) - test-lane re-pins next round, fold n3 (t4 third-face leg) queued there too. Residue roster must hold byte-identical causes (9 arms minus k1-3 which go green).",
+  "C18": {
+   "status": "IN FLIGHT 2026-11-30: dev lane ses_dd79da618 (flash, per the standing lane-model precedent). Brief built on C18.md Tasks/ACs/Notes + C14 pre-written k1-k3 as the acceptance contract (extract needles, satisfy literally, report unwinnable legs rather than bend tests). North star: strip EXPECTATION keep MECHANICS; four intake paths single-home in the skill + three citations; registration replaces lease; Session origin blocks byte-untouched (k6 hashes); twin law alias=-local; conditional pipeline-kickoff sweep expected NO edit (record either way). Node must stay 491/491/0 zero-name-diff. Declared-reds-to-report for other families (gate/rulesync-surface/kickoff-branch/coord-inwork/cf96-coord) - test-lane re-pins next round, fold n3 (t4 third-face leg) queued there too. Residue roster must hold byte-identical causes (9 arms minus k1-3 which go green).",
+   "code": "COMMITS d7ff009c6 (C17-noun carry) + dcd837beb (payload, 8 files) + 339d01f61 (test close-out). k1-k7 ALL GREEN; three self-match control repairs (k2/k7 briefed + k1 found-by-per-arm-loop, dead-pipe vacuity); m4 projection-digest prose rung (four reject forms still bite); cf96-tz t5 ERA-DRIFT repaired (pins re-homed to registry-store, 4-mutant discrimination); n3 third face landed (re-add mutant named-red). Node 491x2 coord-verified. Residue roster NOW: c19, c24, m1 (C19), H9, cf96-tz t3, port-lbf t4, port-homeassistant t4, port-brother-ptouch t5 (sibling-repo drift), cf96-deploy t3.",
+   "review": "IN FLIGHT ses_dd7f272bb: battery + 7 self-run mutants (k1 duplicate, k2 strip, k7 reword, k4 inject, m4 fifth-row, t4 re-add, mirror swap) + doctrine-coherence reads (priority model legible? D5 orphans? kickoff.claim note vs actual STATE shapes?) + last-present-tense-dispatcher grep.",
+   "dev_handoff_notes": "Lane refused a mid-run instruction claiming a locked-files hook (no such hook exists; owner question pending), self-caught its own N3 violation (third no-op token copy) and undid it, declared k2/k7 controls unwinnable rather than bending prose, m4 declared not fixed."
+  },
   "C19": {
    "title": "Owner handoff: board catch-up dry-run, loop-approval runbook, O6 probes, full sweep",
    "size": "S",
@@ -1525,7 +1530,8 @@
   "n6_status": "RESOLVED 2026-11-29: narrowed per owner default. Frontmatter-outside-permissions frozen; permissions subtree DELEGATED to A24/A12/A21-A23 (proven load-bearing -- a planted illegitimate edit row leaves N6 green and reddens coord-inwork i4 + an agent-perms arm). Body prose governed by N1/N3/N4/N5/N11. Header-set + tail legs added; the C07 named-bullet exception retired. N6 OFF the designed-red roster, no owner item outstanding on it.",
   "t17_status": "OPEN -- C17 dev has not yet landed the gate-script roster shrink; the test lane correctly SKIPPED the t17 re-pin rather than pinning a half-changed tree. Repair shape already proven in coord-inwork i4.",
   "r5_r6_note": "r5/r6 stayed green through C17 dev (brief expected reddens) -- ledger corrected by test lane",
-  "tip_ledger_c18": "node 491/491/0; shell residue roster (9, all byte-identical): c19, c24, k1-3 (C18 turns green), m1 (C19), H9, cf96-tz t3, port-lbf t4, cf96-deploy t3, port-homeassistant t4. Fold n3 into board-context.sh at C18 test touch."
+  "tip_ledger_c18": "node 491/491/0; shell residue roster (9, all byte-identical): c19, c24, k1-3 (C18 turns green), m1 (C19), H9, cf96-tz t3, port-lbf t4, cf96-deploy t3, port-homeassistant t4. Fold n3 into board-context.sh at C18 test touch.",
+  "locked_files_anomaly": "OPEN QUESTION TO OWNER 2026-11-30: C18 lane reported a MID-RUN instruction claiming a locked-files hook blocked its payload edits and to revert hunks. No locked-files plugin in .opencode/plugin (aislop-gate, card-runner, question-notify only) nor machine-global config. Lane measured, refused, declared. Need owner answer: was this user-sent? If not -> integrity event, investigate before C19 (handoff runbook)."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
