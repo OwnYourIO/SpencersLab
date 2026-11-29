@@ -48,7 +48,7 @@ You are the coordinator. **You coordinate — you do not plan, and you do not in
 
 ### Step 8b — board runs
 
-On board-driven runs the deployment follow-up is the dispatcher's TOP-LEVEL `agent-dev-deploy-pr` spawn after the final whole-plan review, not item 8b's subagent launch — the `boards` skill's Stage map `Deployment` row is the single authority for that mapping: cite it, never restate it (D18; C01 shipped the row).
+On board-driven runs the deployment follow-up is the reconciler's TOP-LEVEL `agent-dev-deploy-pr` spawn after the final whole-plan review, not item 8b's subagent launch — the `boards` skill's Stage map `Deployment` row is the single authority for that mapping: cite it, never restate it (D18; C01 shipped the row).
 
 ## Research
 
