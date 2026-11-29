@@ -520,6 +520,33 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   awaiting owner sign-off for card->Review + pipeline_release(done)**.
   plan_status: complete. Session stays In-work until the owner marks it.
 
+## Owner correction: dynamic vault discovery (2026-11-29)
+
+- 2026-11-29 human D34 (verbatim: "We're not hardcoding PUSH_URL_DEV
+  PUSH_URL_PROXY_BACKUP into the workflow, instead, those should be set and
+  only detected in the workflow dynamically like in push-argocd"): C07's
+  push-mirrors shipped the WRONG credential shape — four per-destination env
+  names (push-mirrors.yaml:68-71) hardcode the destination set into the
+  workflow, so adding a mirror means editing YAML. The push-argocd pattern is
+  the law: the workflow references ONE vault input (ARGOCD_SYNC_TOKENS =
+  whitespace-separated name:token records) + the checked-in roster (names,
+  URLs, per-target config) and the mechanism (argocd-fanout.py parse_vault)
+  DISCOVERS destinations dynamically. C07 was review-approved and is
+  committed (e3b12f66b); this correction lands as C08, not a reopen.
+- 2026-11-29 coord D34-design note (pattern read, planner/dev bind the
+  details): mirror-push takes the same shape — the workflow env carries a
+  single secret (proposed MIRROR_PUSH_TOKENS, name:token records, the
+  argocd grammar; values env-only, never argv/interpolated); the destination
+  table becomes the full roster row (name|branch|url — URLs are public repo
+  addresses the argocd roster already checks in, which also removes the
+  per-name vars the dynamic lookup cannot exist for); the script matches
+  rows to token records. Consequences: D15/D16 per-destination placement
+  pairs SUPERSEDED (the pending owner mint shrinks to one secret + its
+  proxy-backup RECORD); p-series + t5 credential-matrix + header prose +
+  runbook claims re-aim; not-configured warn-green survives PER RECORD
+  (a row with no matching token record = warn-skip, the pending-mint shape),
+  unset secret = both warn.
+
 ## C07 test-wave adjudications (2026-11-28, coord)
 
 - 2026-11-28 coord D32 (test-wave fold, cf-55 D50/D51 precedent):
