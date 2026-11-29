@@ -387,9 +387,12 @@ one scheduled walk serves both flavors and the card's `Provider:` label
 routes the model, so the walk applies no provider filter (the `boards`
 skill's Provider filtering section owns the routing + the unlabeled-card ask).
 The walk itself stays in the coord as the FALLBACK path (D5, the
-removal-evaluation answer): `/pipeline-boards`, `/pipeline-boards-hourly`
-and a manual named-card launch still walk, claim and kick off in-session
-— only the scheduled path moved. A board run's checked `Deployment`
+removal-evaluation answer) — for the boards-command entries only:
+`/pipeline-boards`, `/pipeline-boards-hourly` and their pr/scheduled forms
+still walk, claim and kick off in-session; a manual named-card launch takes
+that card (Intake paths' second — no walk happens) and a no-card manual
+entry proposes its bounded shortlist (the fourth) —
+only the scheduled path moved. A board run's checked `Deployment`
 additionally gets its deploy fixer as the reconciler's TOP-LEVEL
 `agent-dev-deploy-pr` spawn after the final whole-plan review (the
 `boards` skill's Reconcile loop section; the non-board coord family keeps its

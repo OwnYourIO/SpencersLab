@@ -48,7 +48,8 @@ opencode:
       resource: '*'
       effect: allow
     # The global fleet (D13 + Ruling OQ9): the six tier-less/readonly
-    # global- rows, verbatim hyphen spellings identical to the dispatcher's —
+    # global- rows, verbatim hyphen spellings identical to the retired
+    # dispatcher's D13 rows (pre-Q-B; dated 2026-11-30, C17 matrix round) —
     # a respelled name matches nothing behind the deny-all. The admin-* tier
     # stays denied by the baseline, as for every planner-class agent.
     - action: global-searxng*

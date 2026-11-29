@@ -33,8 +33,9 @@ opencode:
       resource: '*'
       effect: allow
     # The board surface: dev-boards* is the single MCP grant (hyphen spelling
-    # law, same posture as agent-board). Unlike the read-only dispatcher, the
-    # reconciler WRITES the board — bounded by doctrine (Awaiting Answers /
+    # law, same posture as agent-board). Unlike the retired read-only
+    # dispatcher (Q-B; dated 2026-11-30, C17 matrix round), the reconciler
+    # WRITES the board — bounded by doctrine (Awaiting Answers /
     # Timeout / Executing moves plus comments, C07/C10); the permission is
     # the surface, the skill is the law.
     - action: dev-boards*
