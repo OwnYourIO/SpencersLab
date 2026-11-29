@@ -209,11 +209,22 @@ PY
 $suites
 EOF
   # Drift control: one plan suite stripped from a temp runbook copy must
-  # redden the parity arm (non-vacuity).
+  # redden the parity arm (non-vacuity). SELF-MATCH REPAIR (C19 close-out,
+  # the sixth variant of the genealogy): the old sed replaced the suite path
+  # with `<path>-STRIPPED` — the replacement CARRIES the needle, so the
+  # "stripped" window still matched the parity grep and the control fired on
+  # every main-green run (unwinnable by construction). The honest mutation for
+  # a named-suite list is LINE DELETION: every line carrying the suite path
+  # leaves the file, so the token is genuinely gone from the window.
   cp "$RUNBOOK" "$TMP/m3-off.md"
   first_suite=$(printf '%s\n' "$suites" | head -1)
-  sed "s|$first_suite|$first_suite-STRIPPED|" "$TMP/m3-off.md" >"$TMP/m3-off2.md"
-  python3 - "$TMP/m3-off2.md" >"$TMP/m3-off2-win.md" 2>/dev/null <<'PY' || true
+  python3 - "$TMP/m3-off.md" "$first_suite" <<'PY'
+import sys
+path, needle = sys.argv[1], sys.argv[2]
+lines = open(path, encoding="utf-8").read().splitlines()
+open(path, "w").write("\n".join(l for l in lines if needle not in l) + "\n")
+PY
+  python3 - "$TMP/m3-off.md" >"$TMP/m3-off2-win.md" 2>/dev/null <<'PY' || true
 import sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
 for i, l in enumerate(lines):
@@ -227,8 +238,24 @@ PY
   fi
   # Both-directions control: a temp plan copy that ADDS a suite line must be
   # seen by the extractor (the arm tracks the plan, not a frozen list).
+  # C19 close-out repair: the old append went to END OF FILE — outside the
+  # `## Commands` section the extractor actually reads (its regex stops at the
+  # next `^## `), so the line was unfound BY CONSTRUCTION and the control
+  # fired on every otherwise-green run. Same unwinnable genealogy as the
+  # strip-control self-match, different shape: mis-placed mutation. The
+  # insertion now lands inside the Commands section, before its terminating
+  # heading — exactly where a real battery addition would appear.
   cp "$PLAN" "$TMP/m3-plan-extra.md"
-  printf '\n- extra: `tests/m3-phantom/surface.sh` (drift control)\n' >>"$TMP/m3-plan-extra.md"
+  python3 - "$TMP/m3-plan-extra.md" <<'PY'
+import re, sys
+path = sys.argv[1]
+t = open(path, encoding="utf-8").read()
+m = re.search(r"(?ms)^## Commands[^\n]*\n", t)
+assert m, "control fault: no Commands section in the plan copy"
+end = re.search(r"^##[ \t]", t[m.end():], re.M)
+pos = m.end() + (end.start() if end else len(t) - m.end())
+open(path, "w").write(t[:pos] + "- extra: `tests/m3-phantom/surface.sh` (drift control)\n\n" + t[pos:])
+PY
   extra=$(python3 - "$TMP/m3-plan-extra.md" <<'PY'
 import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()

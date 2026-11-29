@@ -37,7 +37,7 @@
 # non-vacuity discipline).
 #
 # Usage:
-#   bash tests/handoff/surface.sh           # H1..H9
+#   bash tests/handoff/surface.sh           # H1..H10
 #   bash tests/handoff/surface.sh H1 H8     # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -449,20 +449,27 @@ fi
 
 # --- H10: cf-140 C16 — the pointer-law wording is byte-stable across the rename ---
 # The C16 sweep rewords the plugin name (the lease-era plugin → card-runner) + any
-# lease-vocabulary sentence in the 25 subagent compaction paragraphs; every
+# lease-vocabulary sentence in the 24 subagent compaction paragraphs; every
 # other sentence stays BYTE-IDENTICAL. This arm pins the two universal
-# pointer-law tokens in all 25 bodies (sources + mirrors) and the
+# pointer-law tokens in all 24 bodies (sources + mirrors) and the
 # relaunch-FRESH sentence in the seven bodies that carry it (the four
 # relaunch-fresh + the three board-coord — per-file, so a drift that
 # rewords one body's sentence reddens on the file name).
+# C19 close-out re-pin (hidden red BEHIND H9's batch stop — the fresh W2-class
+# instance this round exists to record): the roster still named
+# agent-board-dispatch, whose source was deleted at C17 (80ec09fa4), firing the
+# harness-fault guard on every run. Mirrors the C17 agent-narratives re-pin
+# exactly: PIPE16 -> PIPE15 (the retired member drops; the reconciler does NOT
+# join — same discipline as the narratives PIPE15, which keeps the roster at
+# the settled-base-frozen set and lets N12 own the reconciler surface).
 if want h10; then
-  PIPE16=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
-          agent-board-coord-pr agent-board-dispatch agent-plan agent-test agent-explore agent-research
+  PIPE15=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
+          agent-board-coord-pr agent-plan agent-test agent-explore agent-research
           agent-dev-local agent-dev-pr agent-review agent-dev-deploy agent-dev-deploy-pr)
   STAND9=(code code-pr dev dev-local dev-pr debug planner ask review)
   FRESH7="agent-plan agent-test agent-explore agent-research agent-board-coord agent-board-coord-local agent-board-coord-pr"
   for side in ".rulesync/subagents" ".opencode/agents"; do
-    for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+    for n in "${PIPE15[@]}" "${STAND9[@]}"; do
       f="$side/$n.md"
       [ -f "$f" ] || fail "H10[cf-140 C16]: $f missing (harness fault)"
       sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
@@ -481,7 +488,7 @@ if want h10; then
       esac
     done
   done
-  ok "H10[cf-140 C16]: the pointer-law wording is byte-stable across the rename — 25/25 bodies carry the compact-pointer/keyed-note sentence, the seven fresh-brief bodies keep FRESH on the full brief (sources + mirrors)"
+  ok "H10[cf-140 C16 + C19 re-pin]: the pointer-law wording is byte-stable across the rename — 24/24 bodies carry the compact-pointer/keyed-note sentence, the seven fresh-brief bodies keep FRESH on the full brief (sources + mirrors; the retired dispatch member left the roster with its source)"
 fi
 
 printf 'PASS: handoff doctrine + repo-config checks (%d ok)\n' "$checks"

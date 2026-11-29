@@ -554,6 +554,54 @@ era-drift verdict with re-home.
   nobody ran it until review round two. The record's corrections are now
   recorded with the same citation discipline as its rows.
 
+### C19 test close-out (2026-11-30, same lane, tip `bd5e52560` — runbook landed)
+
+- **m3 — TWO broken controls in one arm, both repaired; both-direction proofs
+  run.** (1) THE SELF-MATCH GENEALOGY'S SIXTH VARIANT (the C19 lane's count,
+  recorded here as the lineage lands): the strip control replaced the plan
+  suite path with `$first_suite-STRIPPED` — replacement CARRYING the needle —
+  so the "stripped" window always matched, the control fired on every
+  main-green runbook, and the arm was pass-forbidden by construction. Fixed
+  with the honest mutation for a named-suite list: LINE DELETION (every line
+  carrying the suite path leaves the temp copy — the token is genuinely gone).
+  Proven: true strip → the parity loop misses FIVE names (the deleted line
+  carried a brace-group expansion) → the MAIN leg reddens, so the pin demands
+  the suites for real; shipped runbook → the control stays quiet, m3 green.
+  (2) BEHIND IT, A SECOND UNWINNABLE CONTROL exposed the moment (1) stopped
+  aborting the arm: the appended-suite drift control wrote its extra line to
+  END OF FILE — outside the `## Commands` window the extractor reads (its
+  regex stops at the next `^## `) — so the extractor could never "see" it and
+  the control failed by mis-PLACEMENT, not self-match: a NEW variant shape in
+  the same unwinnable family. Fixed by inserting the drift line INSIDE the
+  Commands section at its terminating boundary — exactly where a real battery
+  addition lands. Proven: shipped → green, suite 3/3 (m1/m2/m3).
+- **H10 — the hidden red behind H9, the per-arm loop's THIRD proof** (after
+  h8/h9 behind h7 in the C18 review round and m3 behind m1 in close-out one):
+  the handoff lane found H10 red because its PIPE16 enumeration still named
+  `agent-board-dispatch` — source deleted at C17 `80ec09fa4` — firing the
+  harness-fault guard on EVERY run, invisible in any batch (H9 stops it first).
+  Re-pinned exactly per the C17 agent-narratives precedent: PIPE16 → PIPE15
+  (retired member dropped; the reconciler does NOT join — same roster
+  discipline; its narrative surface stays N12/H-suite-adjacent as before).
+  Faces proven: shipped → H10 green; re-adding the retired member to a temp
+  suite copy → RED naming the missing source (the guard that WAS the bug,
+  now the teeth); a `compact pointer` reword in a temp body → the per-file
+  case falls to its FAIL branch (wording pin live, reddens on the file name).
+  H1–H9 byte-identical in this file's diff — only the H10 block + usage line
+  moved.
+- **ROSTER: NINE (measured cold per-arm, not recounted from the brief).** The
+  eleven-arm C18 table now discharges three entries: m1 + m3 (runbook landed —
+  m1's designed exit was the plan's, m3 required this round's control repairs),
+  and no arm gained. Fresh sweep at this tip: H9 (q27 parity), c19, c24,
+  cf96-tz t3, cf96-deploy t3, port-lbf t4, port-lbf t5, port-homeassistant t4,
+  port-brother-ptouch t5 = **9**. (The close-out brief's "ten" with a
+  nine-arm enumeration — the table rules; the measured count stands at nine,
+  recorded as verified, not adopted.) H10 was never ON the roster — it was an
+  unlisted live red, exactly what the W2-class hides; annotated here as such.
+- **C19's green gate for review:** node 491/491/0 ×2 zero-name-diff (this
+  round), cf140-handoff 3/3, handoff H1–H10 with H9 sole red, the 9-arm roster
+  reproduced cold, `dispatcher` suite unaffected (d1–d12 clean in the sweep).
+
 ### Part-B acceptance checklist (this table's teeth)
 
 1. Deletion commit must keep: 179→0 lease arms while card-runner suites rise to ≥ 134-migrated
