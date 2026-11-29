@@ -30,16 +30,16 @@
 # the instance's built-in push mirror, which overwrites its targets, is not
 # used.
 #
-# Destinations and credentials live instance-side (PUSH_URL_* repo vars and
-# PUSH_TOKEN_* secrets), not in this file — the file carries no repo URL and
-# no token, so it is safe to host on both instances and review without
-# secret exposure. This file wires only the GitHub pair, under push-gh. One
-# placement per push destination (D15), and the destination's placement now
-# lives in the workflow that consumes it: the dev repo pair PUSH_URL_DEV /
-# PUSH_TOKEN_DEV and the separate Proxy-Backup repo's owner-minted write-PAT
-# pair PUSH_URL_PROXY_BACKUP / PUSH_TOKEN_PROXY_BACKUP are mapped by
-# push-mirrors.yaml (its header carries the mint runbook sentence; the
-# destination table and refspec live in scripts/mirror-push.sh). The fan-out's
+# Destinations and credentials live outside this file — it carries no repo
+# URL and no token, so it is safe to host on both instances and review
+# without secret exposure. This file wires only the GitHub pair, under
+# push-gh. The mirror fan-out takes ONE vault input, MIRROR_PUSH_TOKENS —
+# name:token records keyed by the destination names in the checked-in
+# roster (D34 discovery, the ARGOCD_SYNC_TOKENS grammar): push-mirrors.yaml
+# maps them into env and scripts/mirror-push.sh matches them to its
+# name|branch|url rows (public repo addresses as non-secret route truth).
+# The mint runbook and pending-record state ride that consuming file, as
+# does the refspec law. The fan-out's
 # single vault input, ARGOCD_SYNC_TOKENS, follows the same rule and is wired
 # by push-argocd.yaml; it is an ORG-level
 # Actions secret on the prod instance (owner ruling 2026-11-23: org-scoped

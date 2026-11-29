@@ -4,23 +4,30 @@
 # its OWN workflow_dispatch), so a destination set can be re-pushed by hand
 # without a fan fire.
 #
-# Collect-then-process doctrine (cf-139 R6, D20): THIS workflow checks out and
-# maps the vault; scripts/mirror-push.sh owns the destination table, the
-# per-leg classify and the aggregate exit. The fan-out logic does not live
-# here — an inline per-destination step block would re-mint the duplication
-# D18 exists to kill, and the table name is the single credential-naming
-# authority (D15 placements, derived from the rows).
+# Collect-then-process doctrine (cf-139 R6, D20): THIS workflow checks out
+# and maps the vault; scripts/mirror-push.sh owns the destination roster,
+# the per-leg classify and the aggregate exit. The fan-out logic does not
+# live here — an inline per-destination step block would re-mint the
+# duplication D18 exists to kill, and naming destinations in YAML is the
+# shape D34 kills: the workflow references ONE vault secret and the script
+# discovers the destinations, so adding a mirror is one roster row + one
+# record with zero edits here.
 #
-# Credentials: the dev repo pair PUSH_URL_DEV / PUSH_TOKEN_DEV and the
-# Proxy-Backup pair PUSH_URL_PROXY_BACKUP / PUSH_TOKEN_PROXY_BACKUP are
-# instance-side placements (repo var + secret per destination), mapped into
-# env only — never interpolated into a run body, so no vault value lands in
-# the step script file the runner writes. The owner-mint runbook creates the
-# Proxy-Backup write-PAT pair on the prod instance (the only writer, D14/D16:
-# the mint is pending, and scripts/mirror-push.sh warn-skips the absent
-# placement GREEN rather than reddening the fan); this file documents the
-# placement and carries no URL and no token, so it is identical-safe to host
-# on both instances.
+# Credentials: the single vault input MIRROR_PUSH_TOKENS — name:token
+# records on the ARGOCD_SYNC_TOKENS grammar, keyed by the destination names
+# the script's roster carries (D34). Values are env-mapped only — never
+# argv, never interpolated into a run body, so no vault value lands in the
+# step script file the runner writes. Owner-mint runbook: create the
+# MIRROR_PUSH_TOKENS secret on the prod instance (the only writer, D14) and
+# add one name:PAT record per destination — dev re-keyed from the standing
+# dev write PAT, proxy-backup the still-pending mint (D16's shape, now
+# per-record); while a record (or the whole secret) is absent its
+# destinations warn-skip GREEN with the loss announced (D35(3)/(6) — the
+# migration window is the designed pending state, never red). The roster
+# itself — name|branch|url rows, public repo addresses as checked-in
+# non-secret route truth, the argocd-fanout.json precedent — lives in
+# scripts/mirror-push.sh; this file carries no URL and no token, so it is
+# identical-safe to host on both instances.
 #
 # Push law: plain, never force. A refusal is the loud classify (the mirror
 # must not silently stop being a mirror, D15); up-to-date is the calm green;
@@ -65,10 +72,7 @@ jobs:
           echo "ROLE=${{ vars.ROLE }}"
       - name: push the selected mirrors
         env:
-          PUSH_URL_DEV: ${{ vars.PUSH_URL_DEV }}
-          PUSH_TOKEN_DEV: ${{ secrets.PUSH_TOKEN_DEV }}
-          PUSH_URL_PROXY_BACKUP: ${{ vars.PUSH_URL_PROXY_BACKUP }}
-          PUSH_TOKEN_PROXY_BACKUP: ${{ secrets.PUSH_TOKEN_PROXY_BACKUP }}
+          MIRROR_PUSH_TOKENS: ${{ secrets.MIRROR_PUSH_TOKENS }}
         run: |
           set -euo pipefail
           # Dual read (D22 wiring surviving D27): the called-workflow form
