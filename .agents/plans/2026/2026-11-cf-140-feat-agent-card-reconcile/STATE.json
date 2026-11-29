@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T02:20:00Z",
+ "updated_at": "2026-11-30T04:00:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1287,7 +1287,7 @@
    ]
   },
   "C17": {
-   "status": "CODE COMMITTED 80ec09fa4; review round IN FLIGHT: text-fix dev lane ses_dd7d54c14 (skill clauses, permissions.md, comments) then test lane ses_dda9eb463 for the t5 re-pin",
+   "status": "CLOSED 2026-11-30: code 80ec09fa4 + docs 371f89915 + text-round 95879efa5 + review-notes commit. FOLDS FORWARD: n3 = t4 third-face negative leg (re-added dispatch row after source deletion passes green; one negative leg mirroring j6 closes it) -> next board-context.sh touch; n4 = record wording (suite standalone 8-ok vs 5/5) -> ledger hygiene.",
    "dev_handoff": {
     "verified_by_coord": "tests/ CLEAN; dispatcher trio deleted; node 484/478/6 = exactly the declared six arms; pipeline-locks 0 live-surface",
     "declared_reds_node": [
@@ -1369,7 +1369,9 @@
    ],
    "text_round_1": "LANDED (uncommitted): MAJOR-1 fix (a) executed (L120 cap clause retired with dated DECISIONS anchor + no-third-token cite kept; L136 clause dropped; L223 byte-untouched). MAJOR-2: dispatch row DELETED, reconciler row ADDED from MEASURED A22 shape (lane corrected the brief's inherited dispatcher-shape: no fleet rows, subagent DENY, board-write bounded). MINOR-1 + n2 comments ruled-fact-rewritten. n1 gate legend fixed (pins proved per-name, not phrase-pinned). agent-perms 24/24, node 491x2. EXPECTED REDS for test lane: repo-label-filter t5 (flip both psec legs to zero-token) + board-context t4 (era-gate dispatch label + widen admitted with reconciler) -- the latter found by the lane, unavoidable collateral of the ruled matrix move.",
    "text_round_2": "IN FLIGHT ses_dd7c0dcd: three new dated rulings -- (1) fleet sentence loses the reconciler (C06 spec: NO fleet rows ever; docs lose vs shipped truth), (2) never-CLAIMS + bounded board-writes reword at overview true home, (3) reconciler description lock-vocabulary -> registration vocabulary (expect N6 frozen-description red = ruled re-pin for test lane) + block-hook.ts expired C05-window comment. DECISIONS 2026-11-30 x3 recorded before dispatch.",
-   "lane_corrected_brief": "Correction #3 of the run: my MAJOR-2 parenthetical carried the dispatcher-era grant shape; the lane re-grounded from A22 + source and shipped the measured truth. Brief text now subordinate to arm measurement -- recorded in friction."
+   "lane_corrected_brief": "Correction #3 of the run: my MAJOR-2 parenthetical carried the dispatcher-era grant shape; the lane re-grounded from A22 + source and shipped the measured truth. Brief text now subordinate to arm measurement -- recorded in friction.",
+   "review_round_2": "APPROVED at 95879efa5 (ses_dd7f272bb, round 2): both MAJORs closed as ruled, MINORs+nits landed, doctrine one-system check passed at every walked section. Reviewer self-ran the fence mutants (t5 both tokens redden by name; t4 row-delete reddens, unknown row still reddens, dispatch RE-ADD passes = n3). Matrix row verified grant-by-grant against source: exact, no dispatcher inheritance.",
+   "residue_ledger_final": true
   },
   "C18": {
    "title": "Coord intake rewrite: no card-fetch expectation, four intake paths, MCP propose",
@@ -1528,20 +1530,11 @@
   "question_notify_ruling_still_open": "h6 has 6 rows left, ALL owned by C17, EXCEPT the 2 question-notify comments which need an explicit owner keep-or-drain ruling -- the file itself stays byte-untouched under O2, so draining them means a decision about an owner-disabled plugin, not an edit.",
   "quirk_ruling_DECISIONS": "LANDED NOW (was owed since C16.md AC4 per its own \"(coord appends)\" annotation): the arm-id collision quirk -- identical bare ids across suites are a conflation hazard; rosters must use suite-qualified ids. This is the class that produced MAJOR-R1.",
   "control_ledger_state": "All era-drifted controls repaired (s4, m4, i4) plus the grant case (t2). Determinism: coord-inwork 9/0 x3, kickoff-branch 11/0 x3, session-origin 7 ok x4, node 484/484/0 x3. Remaining control red: gate t17, owned by C17.",
-  "c17_inherits": [
-   "gate t17 cfpins re-pin -- land identical to the coord-inwork i4 shape",
-   "stale \"dispatcher\" noun in the deploy paragraphs (MINOR-2)",
-   "\"keeps its lock\" in HANDOFF_FULL_NOTE (MINOR-3)",
-   "h6 remaining 6 rows: boards pair 7+7, overview 1, AGENTS 1, scripts 2, question-notify 2 (owner ruling)",
-   "the conjunction decision -- recordTerminal is a disjunction in code, doctrine says conjunction including board membership",
-   "the no-status-enum caveat -- the active leg reads record.status; production has no status enum, do not re-enchant",
-   "G1 child-guard ruling (pending owner)",
-   "the void t.successor TODO in detect-forward.ts",
-   "the 7 remaining pipeline-locks citation lines, drained to zero"
-  ],
+  "c17_inherits": null,
   "n6_status": "RESOLVED 2026-11-29: narrowed per owner default. Frontmatter-outside-permissions frozen; permissions subtree DELEGATED to A24/A12/A21-A23 (proven load-bearing -- a planted illegitimate edit row leaves N6 green and reddens coord-inwork i4 + an agent-perms arm). Body prose governed by N1/N3/N4/N5/N11. Header-set + tail legs added; the C07 named-bullet exception retired. N6 OFF the designed-red roster, no owner item outstanding on it.",
   "t17_status": "OPEN -- C17 dev has not yet landed the gate-script roster shrink; the test lane correctly SKIPPED the t17 re-pin rather than pinning a half-changed tree. Repair shape already proven in coord-inwork i4.",
-  "r5_r6_note": "r5/r6 stayed green through C17 dev (brief expected reddens) -- ledger corrected by test lane"
+  "r5_r6_note": "r5/r6 stayed green through C17 dev (brief expected reddens) -- ledger corrected by test lane",
+  "tip_ledger_c18": "node 491/491/0; shell residue roster (9, all byte-identical): c19, c24, k1-3 (C18 turns green), m1 (C19), H9, cf96-tz t3, port-lbf t4, cf96-deploy t3, port-homeassistant t4. Fold n3 into board-context.sh at C18 test touch."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
