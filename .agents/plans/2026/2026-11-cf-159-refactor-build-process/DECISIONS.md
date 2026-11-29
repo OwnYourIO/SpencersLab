@@ -596,6 +596,50 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   approval of C08 shape: deemed given by D34 + the continue directive; object
   any time before the C08 commit lands.
 
+## C09 integration round opened (2026-11-29, owner request)
+
+- 2026-11-29 human D37 (verbatim: "Can you merge in main? I think there have
+  been changes that conflict slightly."): C09 = merge origin/main
+  (e903542aa) into the ticket branch and resolve, so the owner's landing
+  stays clean. Lock context: the CICD claim was REAPED 06:09:14Z during the
+  idle window; owner's continuation = the sanctioned answer; re-claimed
+  under the card-id key (set e9eac881, STATE kickoff.claim, record
+  2179397b9).
+- BLOCKED-SURFACE (coord git grant): `git merge` DENIED on 7 forms while
+  fetch/add/commit/rebase/worktree-verbs pass. The owner starts the merge;
+  coordinator resolves + commits (same split as the 3e18457a1 round).
+- SCOPE (merge-tree dry-run @ 4cd434fd0): exactly FOUR conflicts —
+  (1) .forgejo/workflows/main-sync.yaml: our 7-job/5-bare-wrapper extraction
+  + C05 sanitizer + C08 header vs main's continued inline sync-fanout rework
+  (cf-139 C10-C15: 22-row era superseded by the FLEET-BLIND blobs+inline-
+  filter + ARGOCD_PAIRS_FILE 0600 design at dc801cc7d, post-rebase chain);
+  (2) tests/services/forgejo-main-sync.sh: our t-series vs main's re-pins
+  of the same job region;
+  (3) tests/notes/argocd-fanout-runbook.sh: our r6 parity source vs their
+  rewritten runbook suite;
+  (4) .agents/notes/2026-11-17-argocd-sync-fanout.md: our C08 location
+  re-truths vs their fleet-blind rewrite.
+  AUTO-MERGING cleanly: scripts/argocd-fanout.py + .json,
+  tests/argocd-fanout/*, the cf-133/cf-160/cf-56 surfaces, calendars
+  (g7 class clears), bumps.
+- RESOLUTION PRINCIPLE (pre-registered for the integration session):
+  main's MECHANISM wins data/algorithm files byte-side (python/json/tests
+  of cf-139 — never re-derived); our TOPOLOGY wins (sync-fanout lives in
+  push-argocd.yaml as the extracted called workflow, caller keeps
+  needs [push-gh, build-containers, build-charts] + work-class if
+  BYTE-EQUAL, no runs-on/with:); integration = PORT main's new sync-fanout
+  step body (blob capture -> inline jq filter pairs.json 0600 ->
+  ARGOCD_PAIRS_FILE invocation + print-law) INTO push-argocd.yaml; suite
+  reconciliation = union of pins (main's contract legs move to
+  forgejo-push-argocd.sh home where they describe the inner job;
+  main-sync suite keeps the caller-shape pins); the sanitizer region must
+  stay byte-equal to main's (it auto-merges — verify by cmp); runbook doc
+  keeps main's mechanism truth + our location claims re-pointed to
+  push-argocd.yaml.
+- next: owner runs `git merge --no-commit origin/main` (or grants the
+  command); then code/test integration session per the pre-registered
+  principle, full fleet green incl. g7 now cleared, merge-review, commit.
+
 ## Deferred
 
 - C08 record-only minors (from final-delta-3 review, 2026-11-29):
