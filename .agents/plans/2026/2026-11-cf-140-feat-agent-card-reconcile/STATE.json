@@ -1,6 +1,6 @@
 {
  "feature": "2026/2026-11-cf-140-feat-agent-card-reconcile",
- "plan_status": "approved",
+ "plan_status": "complete",
  "plan_approved": {
   "at": "2026-11-23T21:31:50Z",
   "by": "owner",
@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T14:30:00Z",
+ "updated_at": "2026-11-30T15:05:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1594,5 +1594,16 @@
   "ruling_A": "OWNER RULED 2026-11-27 (relayed in-session by the coord): ADOPT MAIN'S IN-PLACE RE-GROUNDING (cf-126 C07 58b9ec295) over cf-140's successor machinery. The five answers, all specced with verbatim texts + lane tasks + validation battery in DELTA-ruling-A-2026-11-27.md (SINGLE HOME): (1) matrix row 3 KEPT and REDEFINED as the strictly-narrower LEGACY-successor case — NO renumbering (D10's ordinal-to-identity binding, W9's unique '5.' line, C12-AC9's 'matrix row 5' cite and every shipped row-N citation stay true; renumber/fold both rejected as the dangerous options; the legacy case is behaviorally real — a row-less matrix would dead-verdict a live pre-ruling successor); (2) the handoff outcome = DEPRECATED-BUT-ACCEPTED — pipeline_release ZERO code delta (outcome-blind release + wake + verbatim audit, never a refusal), deprecation marked in doctrine (boards sites 3/5/6) + C14's surviving tool DESCRIPTION, never in the doomed plugin whose blurb gloss is pinned green by W2; in-flight handoff records = frozen audit data; (3) delivery table: six rows survive, successor row legacy-scoped, NO replacement row (busy/idle-resumable already cover post-compaction delivery); (4) C14's successor-ordering note VOID — superseded by the RE-POINT RULING (the successor's own fresh claim/registration replaces the tracked row; successor fields lineage-only; detect.ts t.successor = tolerant no-op, zero code owed; d8-successor arm = tolerance pin) — while C14's publisher/vocabulary-incl-first-non-null-NULL/value-equality-conjunct/dumpFile/B4-law duties all STAND; (5) wake contract UNCHANGED — release-wake is orthogonal to compaction (C06 re-target stands, C17 collapse stands, C08 question_recorded path stands, A makes the resume promise structural); flagged UNNECESSARY: the compaction-triggered release population, hot-path successor resolution (now a legacy pre-spawn guard), any t.successor delivery writer, and the pipeline-locks wake-prompt's stale 'Dispatcher section' cite (C15 re-home duty). ZERO edits: loop file, agent bodies, overview.md/AGENTS.md (C17's drain carries the handoff-citation duty), pipeline-locks plugin, Context-handoff + Awaiting-Answers sections. Delta window = dev (six boards-skill fragments + regenerate) + test (T1 X2-needles, T2 H5-anchor, T3 b11-offenders) and lands BEFORE the C13 dispatch.",
   "ruling_2_board_context": "OWNER APPROVED 2026-11-27, specced in DELTA §4 with the deterministic per-site final classification: RE-POINTED TO CARD-RUNNER = exactly the TWO b11 offenders (tests/agent-board-coord/agents-md.sh:550 c7 + rulesync-surface.sh:853 c8 ok-messages), restoring the branch's own pre-rebase card-runner spelling (measured at deedd7364), deduping c7's merge-grafted second cf-75 entry and repairing the missing ' + ' separator; LEGITIMATE HITS, NO EDIT = overview.md:176 + agent-board.md:5/75 (activity-sense compound, class (d)), overview.md:179 + agent-board.md:75's command clause (surviving command name, class (b) — the command file verified live: frontmatter agent: agent-board), permissions.md:138/218/244 + tests/wekan-mcp/board-context.sh (suite-filename references, classes (b')/(a) — the filename survives by the earlier ruling), pipeline-locks' 5 provenance comments (class (c), frozen until C15). BAN: b11's classifier/allow-list arrays are NEVER edited — the offending TEXTS move; post-T3 the arm greens with offending == [].",
   "workflow_rename": "containers-build.yaml -> build-containers.yaml (upstream cf-55 C15, landed via the rebase; live tree verified). cf-140's four citing files: chunks/C11.md:47+:263 (DONE chunk — dated amendment block, bytes frozen), the plan of record's Commands container line (LIVE text — re-pointed in place with a dated parenthetical), EXPLORE-wekan-mcp.md:111 + RESEARCH-r5-forgejo-linkage.md:87 (FROZEN dated evidence — no byte edits; the DECISIONS entry records the rename against them). DISPOSITION: doc re-point commit NOW (plan lane), NOT riding C19 — C19's dev lane cannot edit the plans tree (edit .agents/plans/*/*: deny) and a stale workflow name in the runbook would send the OWNER to a nonexistent file; C19's O6/deploy runbook legs take the renamed name from the amended plan line (C19.md amendment landed). Observation only, NOT this ticket's: tests/containers/audio-ad-detection.sh:11 (cf-133's, tracked by cf-56's DECISIONS 'ci-surface t8')."
+ },
+ "handoff": {
+  "at": "2026-11-30T15:05:00Z",
+  "board": {
+   "summary_comment": "28TeyjhoRwN7WzqKg",
+   "card_move": "Executing -> Review CONFIRMED (list read-back)",
+   "lists_applied": "Awaiting Answers W39pzZXaTrNepMWAY + Timeout j8oCkEMX2Y2r8BiYS (In Process); post-apply verify fixture /tmp/opencode/cf-140-c19-board-snapshot-post-apply.json; plan dropped to the one human-only rule-import leg"
+  },
+  "release": "ok:true retired:[] -- registration absent (clock-correction loss); no wake fired; reconcile matrix row 2 retires tracking on the next tick (board membership is the signal)",
+  "owner_round": "push DONE (branch only); board agent-legs DONE; rule-import + fingerprints + AD-73 + H9/t3 queue = owner legs (runbook); W2 DEFERRED by owner; locked-files anomaly = owner-originated, closed",
+  "exit": "lockless under standing owner authorization, annotated throughout"
  }
 }
