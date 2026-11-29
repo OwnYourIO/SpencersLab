@@ -236,3 +236,22 @@ in a pinned description — reworded to registration vocabulary in the same roun
 whichever pin arms (N6-class freeze, N3 vocabulary) reddened get the ruled re-pin,
 recorded here, not loosened. block-hook.ts "until C05 lands" joins the MINOR-1 class
 (C05 landed; the window promise expired).
+
+## Ruling 2026-11-30 (coord, C18 review MAJOR-1): the walk is COMMAND-BOUND; a no-card manual entry PROPOSES
+Three shipped passages disagreed about who walks. Composition, per the plan text ("(4)
+none of those → the coord may PROPOSE"):
+(1) The fallback walk runs on BOARDS-COMMAND entries only — `/pipeline-boards`,
+`/pipeline-boards-hourly` and their pr/scheduled forms. The skill's section-foot walk
+paragraph loses "a manual launch that names no card" from that enumeration: a no-card
+manual entry is path FOUR's trigger, not path THREE's.
+(2) overview.md/AGENTS.md's D5 sentence is stale the other direction: "a manual
+NAMED-CARD launch still walk[s]" predates the four-path model — a named-card launch is
+path SECOND (`get_card` it; no walk happens). Reworded at its true home; the sentence's
+surviving law ("only the SCHEDULED path moved") stands.
+(3) The Batched question protocol's sanctioned exception becomes TWO: the Provider ask
+(existing) and path FOUR's single bounded PROPOSE question. The never-silent law is
+satisfiable only because the protocol carves that one question.
+(4) Unattended entries never propose: the hourly/scheduled command entries run the walk
+(their trigger is the command), and a board with nothing pickable keeps the no-cards
+no-op exit on every path. Zero latitude for a silent pick; zero path to a question
+nobody can answer.
