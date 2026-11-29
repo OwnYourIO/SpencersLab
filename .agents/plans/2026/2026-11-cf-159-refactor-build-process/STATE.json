@@ -65,12 +65,13 @@
       "degraded": "none"
     },
     "claim": {
-      "setId": "efd11717-ed8e-4ad0-9a88-1451031392ab",
+      "setId": "e9eac881-d8da-452b-9ce2-564943834bbb",
       "pipelines": [
-        "CICD"
+        "NSJdtS7FkQpryhSAr"
       ],
-      "at": "2026-11-27T05:23+00:00",
-      "note": "CICD lock had been reaped 04:56Z; free at claim; verified alive 14:14Z"
+      "at": "2026-11-29T14:55+00:00",
+      "takeover": "Original CICD claim (efd11717) REAPED 06:09:14Z during the idle window; owner's 'merge in main / continue' = the sanctioned continuation answer (one-question rule); re-claimed fresh under the card-id key. Card verified still in Executing.",
+      "priorSetId": "efd11717-ed8e-4ad0-9a88-1451031392ab"
     }
   },
   "stages": {
