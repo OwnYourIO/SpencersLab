@@ -551,6 +551,14 @@ describe("h6: zero live-surface references to the retired plugin name outside th
     // (O2 keeps that file byte-untouched — its row drains only as part of
     // a ruled C17 sweep decision, never casually), and scripts/'s 2 (C17
     // AC2's comment-only drain; OQ-11 bars agent shell grants there).
+    // C16 SHRINK (2026-11-29, this round — rule 3 exercised for real): the
+    // agent drain landed, all 52 enumerated paths were verified zero-hit
+    // line-by-line, and their rows were deleted in this suite's edit of the
+    // same session. Table truth now: 6 rows / 20 measured hits — the boards
+    // pair (7+7, C17's registration rewrite), overview.md 1 + AGENTS.md 1
+    // (C17's doc rewrite), question-notify's 2 (owner keep/drain ruling
+    // pending at C17, never casual), scripts/'s 2 (C17 AC2 comment-only
+    // drain). C17 owns every surviving row and ends the table at {}.
     // THE RULES OF THIS TABLE: (1) every path enumerated individually — no
     // wildcard, no directory entry, so a NEW line in a listed file drifts
     // RED and a hit in an unlisted file is an OFFENDER; (2) the historical
@@ -565,33 +573,6 @@ describe("h6: zero live-surface references to the retired plugin name outside th
     const ALLOW_DIR = [".agents/plans"];
     const ALLOW_FILE = [".gitignore"];
     const TEMP_ALLOW: Record<string, number> = {
-      // .opencode/agents mirrors (C16 — each drains with its source twin)
-      ".opencode/agents/agent-board-coord-local.md": 1,
-      ".opencode/agents/agent-board-coord-pr.md": 1,
-      ".opencode/agents/agent-board-coord.md": 1,
-      ".opencode/agents/agent-board-dispatch.md": 2,
-      ".opencode/agents/agent-card-reconcile.md": 2,
-      ".opencode/agents/agent-coord-local.md": 1,
-      ".opencode/agents/agent-coord-pr.md": 1,
-      ".opencode/agents/agent-coord.md": 1,
-      ".opencode/agents/agent-dev-deploy-pr.md": 1,
-      ".opencode/agents/agent-dev-deploy.md": 1,
-      ".opencode/agents/agent-dev-local.md": 1,
-      ".opencode/agents/agent-dev-pr.md": 1,
-      ".opencode/agents/agent-explore.md": 1,
-      ".opencode/agents/agent-plan.md": 1,
-      ".opencode/agents/agent-research.md": 1,
-      ".opencode/agents/agent-review.md": 1,
-      ".opencode/agents/agent-test.md": 1,
-      ".opencode/agents/ask.md": 1,
-      ".opencode/agents/code-pr.md": 1,
-      ".opencode/agents/code.md": 1,
-      ".opencode/agents/debug.md": 1,
-      ".opencode/agents/dev-local.md": 1,
-      ".opencode/agents/dev-pr.md": 1,
-      ".opencode/agents/dev.md": 1,
-      ".opencode/agents/planner.md": 1,
-      ".opencode/agents/review.md": 1,
       // the one plugin file the drain never reached (O2-untouched; see note)
       ".opencode/plugin/question-notify/index.ts": 2,
       // boards skill pair (C17's registration rewrite)
@@ -602,33 +583,6 @@ describe("h6: zero live-surface references to the retired plugin name outside th
       "AGENTS.md": 1,
       // scripts (C17 AC2 comment-only drain)
       "scripts/session-noop-audit.sh": 2,
-      // .rulesync/subagents sources (C16, twin of the mirrors above)
-      ".rulesync/subagents/agent-board-coord-local.md": 2,
-      ".rulesync/subagents/agent-board-coord-pr.md": 2,
-      ".rulesync/subagents/agent-board-coord.md": 2,
-      ".rulesync/subagents/agent-board-dispatch.md": 2,
-      ".rulesync/subagents/agent-card-reconcile.md": 2,
-      ".rulesync/subagents/agent-coord-local.md": 1,
-      ".rulesync/subagents/agent-coord-pr.md": 1,
-      ".rulesync/subagents/agent-coord.md": 1,
-      ".rulesync/subagents/agent-dev-deploy-pr.md": 1,
-      ".rulesync/subagents/agent-dev-deploy.md": 1,
-      ".rulesync/subagents/agent-dev-local.md": 1,
-      ".rulesync/subagents/agent-dev-pr.md": 1,
-      ".rulesync/subagents/agent-explore.md": 1,
-      ".rulesync/subagents/agent-plan.md": 1,
-      ".rulesync/subagents/agent-research.md": 1,
-      ".rulesync/subagents/agent-review.md": 1,
-      ".rulesync/subagents/agent-test.md": 1,
-      ".rulesync/subagents/ask.md": 1,
-      ".rulesync/subagents/code-pr.md": 1,
-      ".rulesync/subagents/code.md": 1,
-      ".rulesync/subagents/debug.md": 1,
-      ".rulesync/subagents/dev-local.md": 1,
-      ".rulesync/subagents/dev-pr.md": 1,
-      ".rulesync/subagents/dev.md": 1,
-      ".rulesync/subagents/planner.md": 1,
-      ".rulesync/subagents/review.md": 1,
     };
     const perFile = new Map<string, number>();
     const linesOf = new Map<string, string[]>();

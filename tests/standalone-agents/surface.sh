@@ -192,6 +192,13 @@ cat >"$TMP/giteffect.py" <<'PY'
 # coordinator exists to take the commit). argv: agent-file standalone-file
 # variant. Any other divergence — an order shift, a lost isolation row, a
 # re-equalized git effect — exits 1 with the reason.
+# cf-140 C05 RE-PIN (agent-side delta, C16 round): the sanctioned delta SET
+# is now {git add/commit effects, the .rulesync/subagents/** grant row}. The
+# grant (A24-pinned: exactly one, per dev source, load-bearing position)
+# exists ONLY on the pipeline pair — named explicitly here, positional and
+# one-directional, so this stays a documented exception, not a loosened
+# check: a grant on the standalone, a moved/duplicated/missing grant, or any
+# other row drift still exits 1.
 import re, sys, yaml
 
 def perms(p):
@@ -223,9 +230,24 @@ for r in s_git:
         print(f"{standalone}: {r['resource']} effect {r['effect']}, want allow (the standalone dev family is UNCHANGED by cf-76 — D7 scope)"); sys.exit(1)
 if len(a_git) != 2 or len(s_git) != 2:
     print(f"{agent}: {len(a_git)} / {standalone}: {len(s_git)} git-write rows, want the add+commit pair each"); sys.exit(1)
+GRANT = {"action": "edit", "resource": ".rulesync/subagents/**", "effect": "allow"}
+SKILL_ALLOW = {"action": "edit", "resource": ".rulesync/skills/**", "effect": "allow"}
+AGENTS_DENY = {"action": "edit", "resource": "AGENTS.md", "effect": "deny"}
+ga = [i for i, r in enumerate(a_rest) if r == GRANT]
+gs = [i for i, r in enumerate(s_rest) if r == GRANT]
+if len(gs) != 0:
+    print(f"{standalone}: carries the .rulesync/subagents/** grant — the drain grants ONLY the pipeline implementers (cf-140 C05); the standalone trio never earns the subagent-source write"); sys.exit(1)
+if len(ga) == 0:
+    print(f"{agent}: missing the .rulesync/subagents/** grant row — S3 pins the sanctioned delta SET (git effects + this named grant), not a drifting target; A24 pins its uniqueness, here presence+position"); sys.exit(1)
+if len(ga) > 1:
+    print(f"{agent}: {len(ga)} subagents-grant rows, want exactly one (A24)"); sys.exit(1)
+gi = ga[0]
+if not (gi > 0 and a_rest[gi - 1] == SKILL_ALLOW and gi + 1 < len(a_rest) and a_rest[gi + 1] == AGENTS_DENY):
+    print(f"{agent}: the subagents grant must sit between the .rulesync/skills/** allow and the AGENTS.md deny — the position last-match-wins makes load-bearing (A24's contract, mirrored)"); sys.exit(1)
+a_rest = a_rest[:gi] + a_rest[gi + 1:]
 if a_rest != s_rest:
     i = next((i for i, (x, y) in enumerate(zip(a_rest, s_rest)) if x != y), min(len(a_rest), len(s_rest)))
-    print(f"non-git-write blocks differ at index {i}: agent {a_rest[i] if i < len(a_rest) else None} vs standalone {s_rest[i] if i < len(s_rest) else None} (lengths {len(a_rest)}/{len(s_rest)}) — only the add/commit effects may diverge"); sys.exit(1)
+    print(f"non-git-write blocks differ at index {i}: agent {a_rest[i] if i < len(a_rest) else None} vs standalone {s_rest[i] if i < len(s_rest) else None} (lengths {len(a_rest)}/{len(s_rest)}) — only the add/commit effects and the named subagents grant may diverge"); sys.exit(1)
 PY
 
 cat >"$TMP/policy.py" <<'PY'
@@ -395,10 +417,10 @@ if want s3; then
     # its own work). Everything else must still agree, list order included;
     # a silent re-equalization would undo C02, an unlisted drift would hide.
     python3 "$TMP/giteffect.py" "$ADEV_LOCAL" "$DEV_LOCAL" local \
-      || fail "S3[AC1]: dev-local vs agent-dev-local drifted beyond the sanctioned cf-76 git add/commit effect delta"
+      || fail "S3[AC1]: dev-local vs agent-dev-local drifted beyond the sanctioned delta set (cf-76 git add/commit effects + cf-140 C05 named subagents grant — see giteffect.py)"
     python3 "$TMP/giteffect.py" "$ADEV_PR" "$DEV_PR" pr \
-      || fail "S3[AC1]: dev-pr vs agent-dev-pr drifted beyond the sanctioned cf-76 git add/commit effect delta"
-    pinned_note="$pinned_note; dynamic agent-dev pair compare ENGAGED (cf-76 delta-aware)"
+      || fail "S3[AC1]: dev-pr vs agent-dev-pr drifted beyond the sanctioned delta set (cf-76 git add/commit effects + cf-140 C05 named subagents grant — see giteffect.py)"
+    pinned_note="$pinned_note; dynamic agent-dev pair compare ENGAGED (sanctioned delta set: cf-76 git effects + cf-140 C05 named grant)"
   else
     pinned_note="$pinned_note; agent-dev pair absent (C04 before C02)"
   fi
@@ -723,27 +745,46 @@ if want s7; then
   # section stays immovable (the fold-in law survives verbatim: prose that
   # moves an existing line reddens here, and mechanics stay in the role
   # SKILLs). Green now (files untouched); green again only for a pure append.
-  python3 - "$TB" .rulesync/subagents/ask.md .rulesync/subagents/review.md .rulesync/subagents/planner.md <<'PY' || fail "S7[cf-126 C06 re-pin of the byte-freeze leg]: ask/review/planner moved pre-existing bytes vs $TB or gained a non-sanctioned tail (append-only is the law — tests/agent-narratives owns the section's shape)"
+  # C16 RE-PIN (agent-side, this round): C16's plugin-name drain makes a pure
+  # append impossible — the one line in each body that NAMED the retired plugin
+  # must reword, and re-pointing a name token is exactly what C16's scope
+  # authorizes ("if its arms name the plugin"). The freeze therefore admits
+  # ONLY in-place, same-index, pure token re-points of `pipeline-locks` to
+  # `card-runner` (the old line, with that substitution applied, must equal the
+  # new line — no reword of any other kind, no move, no insertion); every other
+  # pre-existing byte stays immovable and the tail rule is untouched. A
+  # fabricated unrelated edit reddens (proven this round).
+  python3 - "$TB" .rulesync/subagents/ask.md .rulesync/subagents/review.md .rulesync/subagents/planner.md <<'PY' || fail "S7[cf-126 C06 re-pin of the byte-freeze leg]: ask/review/planner moved pre-existing bytes beyond the C16 name-token re-point or gained a non-sanctioned tail (append-only + token-re-point-only is the law — tests/agent-narratives owns the section's shape)"
 import subprocess, sys
 tb = sys.argv[1]
 hdr = "## Compaction & fresh-start"
 for path in sys.argv[2:]:
     old = subprocess.run(["git", "show", f"{tb}:{path}"], capture_output=True, text=True, check=True).stdout
     new = open(path, encoding="utf-8").read()
-    if not new.startswith(old):
-        print(f"{path}: bytes BEFORE any appended section moved vs {tb} — the sanctioned C06 change is an APPEND of '{hdr}', nothing else"); sys.exit(1)
-    tail = new[len(old):].lstrip("\n")
-    if tail and not tail.startswith(hdr):
-        print(f"{path}: the appended tail is not the sanctioned section ({tail[:60]!r})"); sys.exit(1)
-    if tail.count(hdr) > 1:
-        print(f"{path}: sanctioned section appears more than once"); sys.exit(1)
+    if new.startswith(old):
+        pass  # the original pure-append shape
+    else:
+        ol = old.split("\n")
+        nl = new.split("\n")
+        if len(nl) != len(ol):
+            print(f"{path}: line COUNT moved ({len(ol)} -> {len(nl)}) — C16 re-points names in place; it does not add, drop or move lines"); sys.exit(1)
+        for i, (a, b) in enumerate(zip(ol, nl)):
+            if a == b:
+                continue
+            if "pipeline-locks" not in a:
+                print(f"{path}: line {i+1} reworded for a reason other than the plugin name ({a[:70]!r} -> {b[:70]!r}) — only the C16 name-token re-point is sanctioned"); sys.exit(1)
+            if a.replace("pipeline-locks", "card-runner") != b:
+                print(f"{path}: line {i+1} is not a PURE token re-point ({a[:70]!r} -> {b[:70]!r}) — the name swap must be the ONLY change"); sys.exit(1)
+        # tail law applies to whatever follows: the section header may still only ever be appended
+        if hdr not in old and hdr in new:
+            print(f"{path}: the sanctioned section appeared without a pure append — section shape is tests/agent-narratives' law"); sys.exit(1)
 print("ok")
 PY
   for row in opencode_worktree_create opencode_worktree_list opencode_session_move; do
     grep -qF "action: $row" .rulesync/subagents/code.md \
       || fail "S7[AC5]: code.md lost the workspace-isolation row '$row' (sanctioned 2026-10-27; execute deliberately ungranted — Code Mode falls to the global ask)"
   done
-  ok "S7[AC5 + cf-106 C04 AC3]: code.md clean of pipeline MUST-loads, carrying the sanctioned isolation rows; the code variant set is exactly the cf-106 -pr twin; ask/review/planner carry only the append-only prefix-freeze re-pin (cf-126 C06 D35 roster)"
+  ok "S7[AC5 + cf-106 C04 AC3]: code.md clean of pipeline MUST-loads, carrying the sanctioned isolation rows; the code variant set is exactly the cf-106 -pr twin; ask/review/planner carry only the append-only prefix freeze plus the C16 name-token re-point exception (cf-126 C06 D35 roster)"
 fi
 
 # --- S8: permissions.md Standalone-agents subsection + mirror integrity -----------

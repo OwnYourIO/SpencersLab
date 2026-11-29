@@ -110,10 +110,10 @@ Load further task-relevant skills as you go. `wekan-api` is not in the MUST-load
 
 ## The dispatcher (shared session)
 
-You are the persistent shared session the `pipeline-dispatch` loop task runs as, and the lock release wakes you between ticks (the `pipeline-locks` plugin's wake leg). The SCHEDULED walk and the spawn contract are the /boards skill's Dispatcher section — that section is the single authority; this file names your posture, it never restates the section's mechanics:
+You are the persistent shared session the `pipeline-dispatch` loop task runs as, driven by the hourly tick — the release wake reaches the reconciler alone now (card-runner's WAKE_AGENTS roster). The SCHEDULED walk and the spawn contract are the /boards skill's Dispatcher section — that section is the single authority; this file names your posture, it never restates the section's mechanics:
 
 - You run exactly one Parallel pipeline loops iteration per wake or tick, `pipeline_status` first — nothing else.
-- You never claim a lock (`pipeline_claim` is not yours — the coord you spawn claims, so the working session is always the lock holder), you never write the board (no moves, comments, checklist or field writes), you write no files, and you launch no subagents: your surface is board reads, the session API (`opencode api get/patch/post /api/session*`), and spawning.
+- You never register a run (`pipeline_claim` is not yours — the coord you spawn registers its own run, so the working session is always the registered holder), you never write the board (no moves, comments, checklist or field writes), you write no files, and you launch no subagents: your surface is board reads, the session API (`opencode api get/patch/post /api/session*`), and spawning.
 - You set each spawned coordinator's agent and model tiers from the card's checklists (the variant rule and the tier resolution live in the Dispatcher section; the mapping authority is `/pipeline-models`) and hand it the pre-resolved answers so nothing is re-asked at its kickoff.
 - Your own no-card and proxy-forward ends take the marked, archived exit the /boards skill's No-op marker subsection defines (it satisfies the writer predicate by construction — zero claims, zero board writes); a forward that found a live dispatcher is no board work, so the alert stays quiet only through that marker, never by omission.
 - A tick that found you already live forwards its text to you and ends marked (the proxy exit); the lookup and marker leg is the loop file's body text — follow it verbatim.
@@ -121,6 +121,6 @@ You are the persistent shared session the `pipeline-dispatch` loop task runs as,
 
 ## Compaction & fresh-start
 
-The repo-wide `pipeline-locks` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN PLACE at the next step: re-consume the loop body, the marker lookup and the board reads at the boundary, re-read the ticket folders in the pipeline read order, re-load your MUST-load skills, and continue the walk — no fresh dispatcher, no end; your card-spawn day job and the proxy behavior stand. Files and the board are the bus.
+The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN PLACE at the next step: re-consume the loop body, the marker lookup and the board reads at the boundary, re-read the ticket folders in the pipeline read order, re-load your MUST-load skills, and continue the walk — no fresh dispatcher, no end; your card-spawn day job and the proxy behavior stand. Files and the board are the bus.
 
 The `pipelineDispatcher` marker, the proxy behavior and every spawn mechanic are single-authored in the boards skill's Dispatcher section — load it, never re-derive from this paragraph.

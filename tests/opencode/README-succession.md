@@ -243,6 +243,48 @@ fire-and-forget dispatch makes order timing by design; 5/5 stable runs recorded)
 two hook-roster pins (core t2, block b2-era) moved to per-name counts + closed sets (planted
 duplicates of BOTH names reddened all three registration/count arms in the mirror).
 
+### C16 test-fold round (2026-11-29, this session)
+
+- **h6 shrink executed (table rule 3, first real use):** the 52 enumerated agent paths were
+  each verified zero-hit line-by-line (52/52 clean), then their rows deleted in the suite's
+  own edit. Table truth after: **6 rows / 20 measured hits** (the part-B note's 58/79 stands
+  as history; "79→27" in earlier routing was stale arithmetic — the survivors' own row counts
+  sum to 20). Ownership of every surviving row: **C17** — boards pair (7+7, registration
+  rewrite), overview.md + AGENTS.md (1+1, doc rewrite), scripts/session-noop-audit.sh (2,
+  AC2 comment-only drain), and **question-notify's 2 (O2-protected historical comments — this
+  row needs the owner's explicit keep/drain ruling at C17, never a casual delete)**. h6
+  green 34/34 in-file; three plants proven this round, files byte-restored: (a) a new
+  reference in an UNLISTED file reddens as an offender (`agent-board-coord-gate.sh:289`),
+  (b) a reference resurrected in a DRAINED file reddens — deleting rows did not un-fence the
+  files (`subagents/dev.md:195`), (c) deleting the row of a STILL-HITTING file reddens it as
+  an offender (`AGENTS.md:309`) — rows may only go when the hits go.
+- **standalone-agents S3 re-pin (item 2, pre-existing red closed here):** the giteffect
+  comparator's sanctioned delta is now a named SET — cf-76's git add/commit effects PLUS the
+  single `.rulesync/subagents/**` allow grant row (the A24-pinned C16-window row), accepted
+  ONE-directionally: exact dict, exactly once, pipeline side only, at the load-bearing
+  position (between the `.rulesync/skills/**` allow and the `AGENTS.md` deny). Proven:
+  grant removed / grant moved / grant planted on the standalone / unrelated ISOLATE effect
+  flip — each reddens for its named reason; the suite is green with C16's tree.
+- **S7 byte-freeze extension (same-suite pre-existing red, C16-scoped):** the ask/review/
+  planner prefix freeze now admits ONLY in-place pure `pipeline-locks`→`card-runner` line
+  re-points (each verified one-line, same-index, token-substitution-only vs the anchor);
+  a non-token reword and a token-swap-plus-extra-word both proven red, line-count moves
+  rejected. C16.md names this suite in scope with AC7 demanding it green.
+- **A15 GREEN — verified genuine, not forced:** three-tool rows on trio+mirrors, ONE sha256
+  across the six (independently recomputed: distinct digests = 1, exactly claim/release/
+  status), plugin token surface == permission-row actions == boards-skill call names (both
+  ok messages assert it), and the planted re-added `pipeline_heartbeat` row reddened the arm
+  before restore. The 2026-11-24 ledger claim "stays engaged-red through C16, greens in
+  C16's dev round" is now SATISFIED — the designed-red roster lives in the plan folder's
+  DECISIONS.md (owner-side path, outside this lane's writes): C17's ledger pass should drop
+  A15 from it citing this round; flagged, not edited here.
+- **N6 still red, untouched, ONE named change:** reason is byte-identical except the
+  first-offender rotation `agent-board-coord.md` → `agent-coord.md` (same anchor
+  `51ab56ae073c`, same sentence) — C16's N9 zero-hit law moved agent-coord's frozen-prefix
+  bytes, so the guard now names it first. Owner's future N6 reconciliation should expect
+  agent-coord first; the five class-(b) pairs stay pending the reconciliation ruling — the
+  test lane may not re-point the anchor.
+
 ### Part-B acceptance checklist (this table's teeth)
 
 1. Deletion commit must keep: 179→0 lease arms while card-runner suites rise to ≥ 134-migrated
