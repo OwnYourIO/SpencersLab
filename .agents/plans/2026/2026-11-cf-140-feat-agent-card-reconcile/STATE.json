@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T13:00:00Z",
+ "updated_at": "2026-11-30T14:30:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -958,7 +958,7 @@
    "depends_on": [
     "C13"
    ],
-   "status": "dev_complete_review_pending",
+   "status": "CLOSED (review APPROVED; split landed d9ecc434f era) -- ledger write-back L-1 from FINAL-REVIEW",
    "ruled": "Owner approved the split in prose 2026-11-27T06:10:00Z (end of wave 3, after C13, before C14); dispatched WITHOUT a chunk file — the process deviation recorded in DECISIONS 2026-11-28 with the standing rule (no dispatch without a chunk file). chunks/C22.md is the retroactive contract for the owed review round; neutrality reading: fail set identical (102), registered/pass grew 628/526→631/529 via the three per-leg arms (accepted interpretation, DECISIONS-recorded)"
   },
   "C12": {
@@ -1394,7 +1394,7 @@
    }
   },
   "C19": {
-   "status": "RUNBOOK LANDED by coord plans-lane write (dev floor denies .agents/plans/*/* -- by design; lane staged payload + reported verbatim, no side channel). m1 GREEN now; m3 main-parity green, its strip-control DEFECT reported (test lane).",
+   "status": "CLOSED: runbook bd5e52560 + test close-out cca6f598d; m1/m2/m3 green incl. repaired controls (SECOND unwinnable variant: EOF mis-placement); H10 repaired guard-turned-teeth. L-2 banked.",
    "board": {
     "stamp": "2026-11-29T20:07:46Z",
     "schema": 2,
@@ -1564,7 +1564,10 @@
   "designed_red_roster_12": [
    "ROSTER SUPERSEDED 2026-11-30: eleven. t5.4 repaired per D9 (C04-created fence, our widening duty; the false 'sibling guard' basis retracted in README, annotate-never-erase). The eleven: H9 handoff, m1+m3 cf140-handoff (C19 runbook), c19+c24 rulesync-surface, cf96-tz t3, cf96-deploy t3, port-lbf t4+t5, port-homeassistant t4, port-brother-ptouch t5."
   ],
-  "t54_ruling": "2026-11-30 coord: neither option acted by this ticket. Widening the seaweedfs guard guts its purpose; re-pinning THEIR arm scope is THEIR ownership call. t5.4 stays a documented, attributed red; surfaced to owner for the seaweedfs lane."
+  "t54_ruling": "2026-11-30 coord: neither option acted by this ticket. Widening the seaweedfs guard guts its purpose; re-pinning THEIR arm scope is THEIR ownership call. t5.4 stays a documented, attributed red; surfaced to owner for the seaweedfs lane.",
+  "designed_red_roster_final": "NINE measured cold at cca6f598d (FINAL-REVIEW confirms verbatim): H9 handoff (q27 parity -- owner ask-class, retarget queued), c19 (cf-85 field-count flip -- AD-73 sibling), c24 (role-coord git phrasing), cf96-tz t3 (instants vs dead plugin -- era re-home queued), cf96-deploy t3 (39-vs-41 ledger), port-lbf t4+t5, port-homeassistant t4, port-brother-ptouch t5 (sibling HEAD pins / card-runner port -- owner-gated). L-3: the brief's 'ten' was a count error recorded against the nine enumerated; the eleven-era included t5.4+H10, both since repaired-annotated.",
+  "final_review": "PLAN COMPLETE WITH NOTES at cca6f598d (FINAL-REVIEW.md): node 491x2; ~45 families per-arm green except the nine; all system ACs verified as one system; mutation M-1 FINDING: a planted status-enum live-signal sentence slipped 19 suites + --check -- the no-status-enum ban is UNPINNED (new instance of ticket class; W2 ledger + test-lane re-pin routed). M-2: stale \"answer arrives as card change\" prose in 3 board-coord bodies (owner round list). R-1: 11-30 record stamps on 11-29 commits (clock-correction artifact; owner anomaly note).",
+  "f1": "C19 CLOSED; whole-plan FINAL REVIEW banked; ticket at HANDOFF: card->Review + release + summary pending OWNER AUTHORIZATION because this session runs WITHOUT a registration (lease lost to the 7.6h clock correction; owner ruled lockless continuation -- the final board moves are the same authority question)."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
