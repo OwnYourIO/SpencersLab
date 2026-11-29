@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-29T11:30:00Z",
+ "updated_at": "2026-11-29T13:20:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1208,10 +1208,10 @@
    "depends_on": [
     "C15"
    ],
-   "status": "in_review",
+   "status": "done",
    "commit": "794a0f308",
    "dev_rounds": 1,
-   "review_rounds": 0,
+   "review_rounds": 1,
    "test_rounds": 1,
    "measured_tip": "node 484/484/0 (lane x2 + coord x1). ZERO node fails. Shell designed-reds below.",
    "landed": "52 agent files re-worded (not blanked) to name card-runner as live owner of registration/classification/compaction; roster zero-hit across 25 sources + 25 mirrors; reconciler paragraph = full variant; A15 red->green AS CHUNK-SPECIFIED (verified genuine: independent sha256 over all six board-coord files, planted re-added heartbeat still reddens).",
@@ -1237,7 +1237,43 @@
     "N4, d2/d3, t17, c19, j2-j8 (j8 names question-notify)",
     "H9 (machine-state, pre-existing)",
     "N6 (owner decision pending)"
-   ]
+   ],
+   "last_verdict": "APPROVED on implementation (all measurements passed; no new false doctrine; permission rows minimal and proven); records-only CHANGES_REQUESTED, closed by this annotation.",
+   "roster_final": {
+    "GREEN_since_C16": [
+     "agent-perms A15 (C16-mandated transition; heartbeat plant still reddens)",
+     "r5 (alias consolidation)",
+     "card-reconcile r1",
+     "agent-narratives N9/N10/N12",
+     "h6 (shrunk, 4 plants)"
+    ],
+    "STILL_RED_owned_elsewhere": [
+     "agents-md c13 (C17 -- I wrongly dropped this by confusing it with rulesync-surface c13)",
+     "gate t17",
+     "gate t20",
+     "provider-loops t6",
+     "board-context t6",
+     "noop-marker N4",
+     "cf140-drift d2/d3",
+     "rulesync-surface c19",
+     "cf140-retire j2-j8",
+     "handoff H9",
+     "agent-narratives N6 (owner decision)"
+    ],
+    "CONTROL_RED_same_root_cause": [
+     "session-origin s4 (REPAIRED 79b27ba1c)",
+     "kickoff-branch m4 (in flight)",
+     "coord-inwork i4 (in flight)",
+     "gate t17 (NOT yet dispatched -- added now)"
+    ],
+    "PHANTOM_retractions": [
+     "ad73 a2 -- measured 3/0 at BOTH tips; it was never red. I had listed it as a designed red.",
+     "S7 -- green at base, not a pre-existing red as I recorded."
+    ]
+   },
+   "id_collision_lesson": "Two DIFFERENT arms in two suites share the id \"c13\" (rulesync-surface vs agents-md). My roster said \"c13 green\" off one and silently deleted the other, which was still red. Ledger rule adopted: suite-qualified arm ids in every roster entry, never bare ids.",
+   "coverage_loss": "MEASURED: red-on-red masking means the coord-shell posture and the deploy-pair mirror law currently have NO live enforcement. Not a green-arm-no-teeth case, but a bounded coverage loss until the ladders + t2 re-pin land. Gate: must land before C18.",
+   "grant_fallout_correction": "s4/m4/i4/t17 are NOT grant fallout -- root is cf-126-era coord shell rows vs un-widened geometry ladders (9d9108d0b is an ancestor of f907d93c3). ONLY agent-dev-deploy t2 is grant fallout (fixed via the S3 named-set pattern). My earlier attribution was wrong; recorded as superseded."
   },
   "C17": {
    "title": "Re-pin sweep II: boards lock doctrine, overview.md, dispatch retirement (Q-B), N4/N8",
@@ -1403,7 +1439,8 @@
   "j8_mechanism_2026_11_28": "VERIFIED: j8 leg 1 is DIRECTORY-RECURSIVE over .opencode/plugin/ (fails on any hit) — no plugin-side file enumeration exists; the enumerated allow-list is leg 2's (tests/ + .agents/, three recorded survivors). The C21 record's 'j8 file set gains question.ts' consequence is superseded as mechanism-wrong (DECISIONS 2026-11-28). Citation count at C22 tip: 7 = barrel 5 + question.ts 1 + detect-forward.ts 1; C17's drain scrubs all seven to zero",
   "tip_history_2026_11_28_c14": "C14 committed ad53913ac: node 631 registered / 560 pass / 71 fail (fail set down from 102 at the C22 tip); registry suite 34/36 (two harness-limit reds); q6-4 both legs cleared; tsc/--check status per the lane hand-back. Concurrent test lane: barrel announce + four re-pins in flight. C14 review OWED. Review notes remain the tip authority per the numbers rule; prior tip notes (C08-era, C22-probe-era) stand as dated history.",
   "r5_roster_final": "r5 removed from the designed-red roster (self-cleared legitimately at C15 with phantom + missing-export mutants both reproducing red). Current designed-red set: A15, N6(owner), t6, N4, d2/d3, c13/t17/t20/c19, r1, H9, N9/N10/N12, j2-j8, plus the 3 phase-2 compaction survivors.",
-  "question_notify_ruling_still_open": "h6 has 6 rows left, ALL owned by C17, EXCEPT the 2 question-notify comments which need an explicit owner keep-or-drain ruling -- the file itself stays byte-untouched under O2, so draining them means a decision about an owner-disabled plugin, not an edit."
+  "question_notify_ruling_still_open": "h6 has 6 rows left, ALL owned by C17, EXCEPT the 2 question-notify comments which need an explicit owner keep-or-drain ruling -- the file itself stays byte-untouched under O2, so draining them means a decision about an owner-disabled plugin, not an edit.",
+  "quirk_ruling_DECISIONS": "LANDED NOW (was owed since C16.md AC4 per its own \"(coord appends)\" annotation): the arm-id collision quirk -- identical bare ids across suites are a conflation hazard; rosters must use suite-qualified ids. This is the class that produced MAJOR-R1."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
