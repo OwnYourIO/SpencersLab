@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T04:00:00Z",
+ "updated_at": "2026-11-30T04:10:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1373,16 +1373,7 @@
    "review_round_2": "APPROVED at 95879efa5 (ses_dd7f272bb, round 2): both MAJORs closed as ruled, MINORs+nits landed, doctrine one-system check passed at every walked section. Reviewer self-ran the fence mutants (t5 both tokens redden by name; t4 row-delete reddens, unknown row still reddens, dispatch RE-ADD passes = n3). Matrix row verified grant-by-grant against source: exact, no dispatcher inheritance.",
    "residue_ledger_final": true
   },
-  "C18": {
-   "title": "Coord intake rewrite: no card-fetch expectation, four intake paths, MCP propose",
-   "size": "M",
-   "wave": 4,
-   "depends_on": [
-    "C14",
-    "C17"
-   ],
-   "status": "pending"
-  },
+  "C18": "IN FLIGHT 2026-11-30: dev lane ses_dd79da618 (flash, per the standing lane-model precedent). Brief built on C18.md Tasks/ACs/Notes + C14 pre-written k1-k3 as the acceptance contract (extract needles, satisfy literally, report unwinnable legs rather than bend tests). North star: strip EXPECTATION keep MECHANICS; four intake paths single-home in the skill + three citations; registration replaces lease; Session origin blocks byte-untouched (k6 hashes); twin law alias=-local; conditional pipeline-kickoff sweep expected NO edit (record either way). Node must stay 491/491/0 zero-name-diff. Declared-reds-to-report for other families (gate/rulesync-surface/kickoff-branch/coord-inwork/cf96-coord) - test-lane re-pins next round, fold n3 (t4 third-face leg) queued there too. Residue roster must hold byte-identical causes (9 arms minus k1-3 which go green).",
   "C19": {
    "title": "Owner handoff: board catch-up dry-run, loop-approval runbook, O6 probes, full sweep",
    "size": "S",
