@@ -322,15 +322,15 @@
       ]
     },
     "C08": {
-      "status": "pending",
+      "status": "dev-running",
       "wave": 8,
       "depends_on": [
         "C07"
       ],
-      "dev_rounds": 0,
+      "dev_rounds": 1,
       "review_rounds": 0,
       "last_verdict": null,
-      "note": "D34 owner correction delta (planned 2026-11-29): push-mirrors dynamic vault discovery — ONE MIRROR_PUSH_TOKENS secret (name:token records, argocd grammar) + checked-in roster full rows (name|branch|url) in scripts/mirror-push.sh; the four per-name envs (push-mirrors.yaml:68-71) disappear from the workflow file and header prose; https URLs verified live (D35(2)); unset vault warn-all + ::warning:: (D35(3)); unknown records announce-soft, NOT equality-red (D35(4)); D15(4)/D16 per-destination placements superseded, mint inventory re-aimed (D35(6)); C07 stays done (delta, not reopen). Test fold: p-series re-aim (p5/p7 rewritten, p8 fake-records via scratch-copy + new x8-x11 legs), main-sync t5-area re-aim, ci-surface/t45 verify-unchanged."
+      "note": "TEST WAVE COMMITTED d74c3bb1a (p4/p5/p7 re-written, p8 battery w/ x8-x11, p9 strengthened, main-sync t5 sweep; red-first both directions — post-C08-dev proxies rc 0: push-mirrors 9 ok, main-sync 20 ok). C08 DEV RUNNING ses_ddb17b0c0ffeQeREr6zOE961Ki (coord rulings: set -f/noglob for strict-literal SELECT [test-fold open_question 1, RULED yes], p5 runbook pin kept scope-agnostic [D36 org-vs-repo pending], ssh-ban + https-die, retired-names vanish from push-mirrors.yaml + mirror-push.sh ${!} indirect derivation gone, main-sync.yaml Task-3 HEADER-PROSE-only :38-40 fix, sanitizer region cmp-proven). Original D34 note: push-mirrors dynamic vault discovery — ONE MIRROR_PUSH_TOKENS secret (name:token records, argocd grammar) + checked-in roster full rows (name|branch|url) in scripts/mirror-push.sh; the four per-name envs (push-mirrors.yaml:68-71) disappear from the workflow file and header prose; https URLs verified live (D35(2)); unset vault warn-all + ::warning:: (D35(3)); unknown records announce-soft, NOT equality-red (D35(4)); D15(4)/D16 per-destination placements superseded, mint inventory re-aimed (D35(6)); C07 stays done (delta, not reopen). Test fold: p-series re-aim (p5/p7 rewritten, p8 fake-records via scratch-copy + new x8-x11 legs), main-sync t5-area re-aim, ci-surface/t45 verify-unchanged."
     }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
