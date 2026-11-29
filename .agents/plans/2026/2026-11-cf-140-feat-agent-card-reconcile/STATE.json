@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T11:00:00Z",
+ "updated_at": "2026-11-30T13:00:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1394,13 +1394,27 @@
    }
   },
   "C19": {
-   "title": "Owner handoff: board catch-up dry-run, loop-approval runbook, O6 probes, full sweep",
-   "size": "S",
-   "wave": 5,
-   "depends_on": [
-    "C18"
-   ],
-   "status": "pending"
+   "status": "RUNBOOK LANDED by coord plans-lane write (dev floor denies .agents/plans/*/* -- by design; lane staged payload + reported verbatim, no side channel). m1 GREEN now; m3 main-parity green, its strip-control DEFECT reported (test lane).",
+   "board": {
+    "stamp": "2026-11-29T20:07:46Z",
+    "schema": 2,
+    "fixture": "/tmp/opencode/cf-140-c19-board-snapshot.json",
+    "probe": "dev-boards live tools/list: 39 tools, create_list PRESENT (C10 pin-bump landed; :v87-era absence VOID), list_card_activities/whoami ABSENT (C11 reads repo-only until deploy leg)",
+    "plan": "3 actions: create_list Awaiting Answers + create_list Timeout (O3 both) + update_createcard_checklists HUMAN-EXECUTED (board-rules-v12.77-13item.json, backup first); zero mirror drifts",
+    "determinism": "two dry-runs byte-identical (cmp)",
+    "apply": "OWNER-CONFIRMED at Final Review HITL -- never run"
+   },
+   "fingerprints": {
+    "raw_body": "1998a560557a65ace1b86564c92e2ae8f296f5668d12d3c54f9fe268b11c8421",
+    "trimmed_body": "58382838c365af5b8ec173df6ca0f0fc63d86eee58fa49524fb4ca335c5ee1c8",
+    "file_bytes_anchor": "3a19664b",
+    "note": "UI authoritative; R3 Extra-2 law (name+schedule+execution, not enabled/path)"
+   },
+   "sweep": "node 491/491/0 x2; ~35 shell families green; NINE roster reds verified cold + TWO new defect findings (H10 hidden red, m3 unwinnable control) -> roster is now ELEVEN again counting H10 as designed-class pending re-pin; succession ledger 393->407/396/11->C15 green->491 with deltas named; b11-class zero live refs; twin laws byte-equal",
+   "findings": {
+    "H10": "tests/handoff PIPE16 still enumerates the deleted dispatcher -- hid behind H9 batch stop (fresh W2 hidden-red instance); test-lane re-pin",
+    "m3control": "strip sed leaves needle as substring of replacement -- pass-forbidden-by-construction (6th control-defect variant); test-lane fix"
+   }
   },
   "C20": {
    "title": "tsc gate + vendored typescript-strict + plugin-lanes TS skill (O1 = ADOPT, scheduled)",
