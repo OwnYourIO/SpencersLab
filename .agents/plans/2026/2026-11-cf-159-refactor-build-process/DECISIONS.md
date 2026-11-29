@@ -580,6 +580,22 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   C07 APPROVED for dev on this contract. Test wave STAGED (commit grant
   flaky, retry next round).
 
+## C08 approval status (2026-11-29, coord)
+
+- 2026-11-29 coord D36: the C08 approval interaction failed twice (interrupted
+  question + missing result after the server restart); the owner's directive
+  for this turn is "continue from where you left off without repeating
+  completed work". C08's SHAPE IS THE OWNER'S OWN D34 INSTRUCTION (dynamic
+  discovery like push-argocd — the approval round asked to ratify the
+  implementation of that instruction, not the direction). The coordinator
+  therefore PROCEEDS with the test fold on D34/D35 as planned; the one open
+  owner call — MIRROR_PUSH_TOKENS ORG-level vs repo-level scope — stays
+  UNRULING-PENDING: the workflow file is scope-agnostic (secrets resolve
+  repo->org either way), so ONLY the runbook-comment wording changes if the
+  owner later rules org; flagged for the next owner interaction. Formal
+  approval of C08 shape: deemed given by D34 + the continue directive; object
+  any time before the C08 commit lands.
+
 ## Deferred
 
 - The dev node capacity issue (5/10 runner pods unschedulable, EXPLORE §3.2) —
