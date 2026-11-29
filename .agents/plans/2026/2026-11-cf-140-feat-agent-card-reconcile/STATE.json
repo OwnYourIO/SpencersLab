@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T09:30:00Z",
+ "updated_at": "2026-11-30T11:00:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1374,7 +1374,7 @@
    "residue_ledger_final": true
   },
   "C18": {
-   "status": "CODE 3 commits + test close-out; review round two IN FLIGHT (dev + test lanes parallel, disjoint files)",
+   "status": "CLOSED 2026-11-30: payload dcd837beb + text rounds 68dc3e6a4 + close-outs 339d01f61/141b21587/next + review notes 292233721 + r-nit-2 4bf51db6b + correction round (this). APPROVED final review. Folds forward: none left in C18-era.",
    "code": "COMMITS d7ff009c6 (C17-noun carry) + dcd837beb (payload, 8 files) + 339d01f61 (test close-out). k1-k7 ALL GREEN; three self-match control repairs (k2/k7 briefed + k1 found-by-per-arm-loop, dead-pipe vacuity); m4 projection-digest prose rung (four reject forms still bite); cf96-tz t5 ERA-DRIFT repaired (pins re-homed to registry-store, 4-mutant discrimination); n3 third face landed (re-add mutant named-red). Node 491x2 coord-verified. Residue roster NOW: c19, c24, m1 (C19), H9, cf96-tz t3, port-lbf t4, port-homeassistant t4, port-brother-ptouch t5 (sibling-repo drift), cf96-deploy t3.",
    "review": "round 1 CHANGES_REQUESTED -> MAJOR-1 RULED 2026-11-30 (command-bound walk / two protocol exceptions) + text round 68dc3e6a4 zero-arm-red; MAJOR-2 H7 re-pinned both-direction + roster reconciled to TRUE 12 at 141b21587. FINAL REVIEW next.",
    "dev_handoff_notes": "Lane refused a mid-run instruction claiming a locked-files hook (no such hook exists; owner question pending), self-caught its own N3 violation (third no-op token copy) and undid it, declared k2/k7 controls unwinnable rather than bending prose, m4 declared not fixed.",
@@ -1548,18 +1548,7 @@
   "locked_files_anomaly": "OPEN QUESTION TO OWNER 2026-11-30: C18 lane reported a MID-RUN instruction claiming a locked-files hook blocked its payload edits and to revert hunks. No locked-files plugin in .opencode/plugin (aislop-gate, card-runner, question-notify only) nor machine-global config. Lane measured, refused, declared. Need owner answer: was this user-sent? If not -> integrity event, investigate before C19 (handoff runbook).",
   "parallel_lane_discipline": "C18 round two: dev (.rulesync+AGENTS) and test (tests/handoff+README) run CONCURRENTLY on disjoint scopes; both briefs declare the other lane in-flight and mandate final-tip re-reads before pinning. First concurrent same-tip lane pair of the run -- collision reported-in-hand-back is the control.",
   "designed_red_roster_12": [
-   "H9 handoff (q27 parity, D42-era)",
-   "m1 cf140-handoff (runbook absent -- C19)",
-   "m3 cf140-handoff (runbook sweep leg -- C19; was hidden behind m1)",
-   "c19 rulesync-surface (cf-85 custom-field flip)",
-   "c24 rulesync-surface (role-coord Git boundary phrasing)",
-   "cf96-tz t3 (instants legs grep deleted lease plugin -- era re-home owner-queued, t5's sibling)",
-   "cf96-deploy t3 (runbook counts vs tool registry, OQ-13)",
-   "port-lbf t4 (sibling HEAD off pin -- owner-only re-pin)",
-   "port-lbf t5 (card-runner not ported -- owner-gated)",
-   "port-homeassistant t4 (HA HEAD off pin)",
-   "port-brother-ptouch t5 (card-runner absent -- owner-gated)",
-   "seaweedfs-debug t5.4 (foreign-edit guard C01_TOKENS allow overflowed by cf-140's OWN sanctioned C14/C15 rewrites; measured to PREDATE 68dc3e6a4; TABLED -- cf-140 does not edit sibling tickets' guards; owner call routed to the seaweedfs lane)"
+   "ROSTER SUPERSEDED 2026-11-30: eleven. t5.4 repaired per D9 (C04-created fence, our widening duty; the false 'sibling guard' basis retracted in README, annotate-never-erase). The eleven: H9 handoff, m1+m3 cf140-handoff (C19 runbook), c19+c24 rulesync-surface, cf96-tz t3, cf96-deploy t3, port-lbf t4+t5, port-homeassistant t4, port-brother-ptouch t5."
   ],
   "t54_ruling": "2026-11-30 coord: neither option acted by this ticket. Widening the seaweedfs guard guts its purpose; re-pinning THEIR arm scope is THEIR ownership call. t5.4 stays a documented, attributed red; surfaced to owner for the seaweedfs lane."
  },
