@@ -291,19 +291,23 @@ cat >"$TMP/cfpins.py" <<'PY'
 # allows" (the family now also carries the git block), so the in-work-mark
 # citation is pinned ABSOLUTELY per family file — which is stronger than the
 # old delta pin:
-#   - exactly the two scoped `opencode api` session allows, in get→patch
-#     order, and NO other opencode-api shell row (the containment that made
-#     the cf-52 delta meaningful — a third API grant is scope escape);
-#   - the api pair sits directly after the single opencode '*' allow (the
+#   - exactly the four scoped `opencode api` session allows, in
+#     get→patch→post→post/* order, and NO other opencode-api shell row
+#     (the containment that made the cf-52 delta meaningful — a fifth API
+#     grant is scope escape; the post pair rode in ruled with cf-126's
+#     session creation, restored whole by 9d9108d0b);
+#   - the api family sits directly after the single opencode '*' allow (the
 #     pinned splice position — git rows follow behind, checked separately);
 #   - deny-baseline first row intact, question allow intact;
 #   - every shell row that is not the api pair is a `git ...` row or the
 #     pre-cf-58 shell-'*'-ask baseline — no other tool surface (an agent
 #     shell grant beyond git + own-session API is exactly what the plan
 #     forbids);
-#   - roster = five roles with the variant-correct dev slot (the -pr coords
-#     launch the -pr dev, aliases/-local the -local dev);
-#   - edit allows = the three plan-state files only.
+#   - roster = the eight launch rights (R14 re-pin) with the variant-correct
+#     dev/code slots (the -pr coords launch the -pr twins, aliases/-local
+#     the -local twins);
+#   - edit allows = the three plan-state files, plus CARD*.yaml on board
+#     variants only (the board-run registration file, C15-era);
 # argv: file, class(local|pr), board(0|1)
 import re, sys, yaml
 path, cls, board = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
@@ -311,8 +315,14 @@ m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
 assert m, f"{path}: no YAML frontmatter"
 fm = yaml.safe_load(m.group(1)) or {}
 perms = (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
+# Controls round (2026-11-29): the landed API surface is FOUR rows — the
+# cf-126-era session-create/child pair (restored whole by 9d9108d0b) rides
+# the get/patch pair. The containment rule survives intact in stricter
+# shape: exactly these four, in order; a fifth api row is still scope escape.
 API = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
-       {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"}]
+       {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"},
+       {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"},
+       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
 errs = []
 if perms and perms[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     errs.append("deny-baseline first rule changed")
@@ -320,16 +330,34 @@ if not any(p.get("action") == "question" and p.get("effect") == "allow" for p in
     errs.append("question allow lost (repo hard rule)")
 api_rows = [p for p in perms if p.get("action") == "shell" and str(p.get("resource", "")).startswith("opencode api")]
 if api_rows != API:
-    errs.append(f"opencode-api shell rows are {api_rows}, want exactly the two scoped session allows in get/patch order (containment)")
+    errs.append(f"opencode-api shell rows are {api_rows}, want exactly the four scoped session allows in get/patch/post/post* order (containment)")
 anchors = [i for i, p in enumerate(perms) if p == {"action": "opencode", "resource": "*", "effect": "allow"}]
 if len(anchors) != 1:
     errs.append(f"want exactly one opencode '*' allow anchor, found {len(anchors)}")
 else:
     i = anchors[0]
-    if perms[i + 1:i + 3] != API:
-        errs.append("the api pair does not sit directly after the opencode '*' allow (pinned splice position)")
-SANCTIONED_SCRIPTS = ("bash scripts/kickoff-mint-branch.sh *", "bash scripts/session-origin.sh*",
-                      "bash scripts/board-preload-probe.sh *")
+    if perms[i + 1:i + 5] != API:
+        errs.append("the api four-row family does not sit directly after the opencode '*' allow (pinned splice position)")
+# Controls round (2026-11-29): the scripts leg was a MEMBERSHIP filter —
+# duplicate, denied or reordered script rows all passed it (multi-form
+# acceptor class this sweep hunts). Now an exact ordered list: the landed
+# four (mint, warm 7e07a6273, session-origin, preload-probe), each allow,
+# no fifth, no copy. date and the ls/pwd diagnostics get exact lists too.
+SCRIPTS = ["bash scripts/kickoff-mint-branch.sh *", "bash scripts/kickoff-warm-location.sh *",
+           "bash scripts/session-origin.sh*", "bash scripts/board-preload-probe.sh *"]
+script_rows = [p.get("resource") for p in perms if p.get("action") == "shell"
+               and str(p.get("resource", "")).startswith("bash scripts/")]
+if script_rows != SCRIPTS or not all(p.get("effect") == "allow" for p in perms
+                                     if p.get("action") == "shell" and str(p.get("resource", "")).startswith("bash scripts/")):
+    errs.append(f"bash-script shell rows are {script_rows}, want exactly the landed four in order — mint, warm-location, session-origin, preload-probe, all allow")
+date_rows = [p for p in perms if p.get("action") == "shell" and p.get("resource") == "date *"]
+if date_rows != [{"action": "shell", "resource": "date *", "effect": "allow"}]:
+    errs.append(f"date rows are {date_rows}, want exactly one allow row (a dup or deny copy breaks the matcher contract)")
+diag_rows = [p.get("resource") for p in perms if p.get("action") == "shell"
+             and p.get("resource") in ("ls", "ls *", "pwd", "pwd *")]
+if diag_rows != ["ls", "ls *", "pwd", "pwd *"]:
+    errs.append(f"diagnostic shell rows are {diag_rows}, want exactly ls, ls *, pwd, pwd * in order (the cf-88 union posture)")
+SANCTIONED_SCRIPTS = tuple(SCRIPTS)
 others = [p.get("resource") for p in perms if p.get("action") == "shell"
           and not str(p.get("resource", "")).startswith(("opencode api", "git "))
           and p.get("resource") != "*"
@@ -369,8 +397,11 @@ elif subs != want_order:
                 f"{want_order} ({codeslot} sits directly after {slot}; the block is last-match-wins, "
                 f"so order is part of the contract)")
 edits = sorted(p.get("resource") for p in perms if p.get("action") == "edit")
-if edits != sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]):
-    errs.append(f"edit allows are {edits}, want only the three plan-state files")
+want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
+if board:
+    want_edits.append(".agents/plans/**/CARD*.yaml")
+if edits != sorted(want_edits):
+    errs.append(f"edit allows are {edits}, want the {len(want_edits)} plan-state files for this variant (board runs add CARD*.yaml; a CARD grant on a non-board coord is drift)")
 if board:
     db = [i for i, p in enumerate(perms) if p.get("action") == "dev-boards*"]
     if len(db) != 1 or db[0] < 1 or perms[db[0]].get("effect") != "allow":
@@ -415,21 +446,24 @@ m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
 assert m, f"{path}: no YAML frontmatter"
 lines = [l.rstrip(" \t\r") for l in m.group(1).split("\n") if l.strip()]
 ANCHOR = re.compile(r"^(\s*)- action: opencode$")
-WANT2 = [('resource: opencode api get /api/session*', 'effect: allow'),
-         ('resource: opencode api patch /api/session/*', 'effect: allow')]
-WANT3 = WANT2 + [('resource: bash scripts/kickoff-mint-branch.sh *', 'effect: allow')]
-WANT4 = WANT3 + [('resource: bash scripts/session-origin.sh*', 'effect: allow')]
-WANT5 = WANT4 + [('resource: date *', 'effect: allow')]
-# 2026-10-30 cf-88 re-pin: verifying the run's own kickoff surfaces is
-# coordination, not investigation — the ls/pwd surface-check pairs (bare +
-# spaced rows) joined the family. The 2026-10-31 merge union: the canonical
-# literal is WANT10 = SHELL5 + [preload-probe, ls, ls *, pwd, pwd *] (ten
-# rows / thirty lines). The merge-1 WANT6/WANT7 and cf-88's WANT9 are BROKEN
-# prefixes of the union (neither lands whole), so only the pre-wave SHELL2..5
-# rungs and WANT10 survive the ladder.
-WANT10 = WANT5 + [('resource: bash scripts/board-preload-probe.sh *', 'effect: allow'),
-                  ('resource: ls', 'effect: allow'), ('resource: ls *', 'effect: allow'),
-                  ('resource: pwd', 'effect: allow'), ('resource: pwd *', 'effect: allow')]
+# Controls round (2026-11-29): the WANT2..WANT10 era ladder is GONE — the
+# short rungs were the multi-form acceptor class the cf-140 controls sweep
+# hunts (WANT10 accepted a posture that LOST the post pair and warm row;
+# WANT2 could half-match and die only on the continuation walk). One
+# sanctioned literal: the landed thirteen-row / thirty-nine-line block
+# (api four of the cf-126 family restored by 9d9108d0b + mint, warm
+# (7e07a6273), session-origin, date, probe, ls/ls */pwd/pwd *).
+WANT13 = [('resource: opencode api get /api/session*', 'effect: allow'),
+          ('resource: opencode api patch /api/session/*', 'effect: allow'),
+          ('resource: opencode api post /api/session*', 'effect: allow'),
+          ('resource: opencode api post /api/session/*', 'effect: allow'),
+          ('resource: bash scripts/kickoff-mint-branch.sh *', 'effect: allow'),
+          ('resource: bash scripts/kickoff-warm-location.sh *', 'effect: allow'),
+          ('resource: bash scripts/session-origin.sh*', 'effect: allow'),
+          ('resource: date *', 'effect: allow'),
+          ('resource: bash scripts/board-preload-probe.sh *', 'effect: allow'),
+          ('resource: ls', 'effect: allow'), ('resource: ls *', 'effect: allow'),
+          ('resource: pwd', 'effect: allow'), ('resource: pwd *', 'effect: allow')]
 hits = []
 for i, l in enumerate(lines):
     am = ANCHOR.match(l)
@@ -444,7 +478,7 @@ def noncomment(pos):
         pos += 1
     return pos
 matched_end = 0
-for want in (WANT10, WANT5, WANT4, WANT3, WANT2):  # longest first: shorter blocks are prefixes
+for want in (WANT13,):  # the landed literal is the ONLY sanctioned form (see header)
     pos = at
     ok = True
     for rule in want:
@@ -457,9 +491,9 @@ for want in (WANT10, WANT5, WANT4, WANT3, WANT2):  # longest first: shorter bloc
         matched_end = pos
         break
 if not matched_end:
-    print("none of the sanctioned literal family blocks (SHELL2 six lines, SHELL3 nine, SHELL4 twelve, "
-          "SHELL5 fifteen, SHELL10 thirty — comments skipped, the union family's broken intermediate "
-          f"rungs never match) follows the opencode '*' allow at the pinned position (want under indent '{ind}', got {lines[at:at + 30]})"); sys.exit(1)
+    print("the sanctioned literal family block (SHELL13: thirteen rows / thirty-nine lines, "
+          "post pair and warm interleaved — comments skipped) does not sit "
+          f"after the opencode '*' allow at the pinned position (want under indent '{ind}', got {lines[at:at + 30]})"); sys.exit(1)
 # cf-72 B-block re-pin (2026-10-29, card #72): after the matched sanctioned
 # block the only permitted continuation is comment lines (source tree only —
 # the rulesync YAML round-trip strips them from the generated mirror) plus
@@ -697,10 +731,10 @@ if want i4; then
     # old +6/-0 exact-delta twin died with the splice OR-form).
     if git diff --quiet "$BASE" -- "$f"; then
       python3 "$TMP/atpos.py" "$f" \
-        || fail "i4[C03]: $f has an empty diff vs $BASE but does not carry the six literal shell allow lines directly after the opencode '*' allow"
+        || fail "i4[C03]: $f has an empty diff vs $BASE but does not carry the thirteen-row literal shell allow family (SHELL13) airectly after the opencode '*' allow"
     fi
   done
-  ok "i4[C03]: all twelve coord-family files carry exactly the two scoped session API allows at the pinned position, git-only additional shell rows, variant-correct rosters, and the plan-state/question/deny-baseline shapes; committed files additionally line-twinned at pinned position"
+  ok "i4[C03]: all twelve coord-family files carry the landed four-row scoped session API family at the pinned position, git-only additional shell rows, variant-correct rosters, and the plan-state/question/deny-baseline shapes; committed files additionally line-twinned at pinned position"
 fi
 
 # --- i5: freeze set — byte-unchanged vs the ticket base (AC5) ------------------

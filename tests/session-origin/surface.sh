@@ -343,10 +343,11 @@ cat >"$TMP/splice4.py" <<'PY'
 # Arm B — current == base AND the base is idempotent under the SHELL7
 # strip/re-insert. The landed three-allow posture FAILS both arms here —
 # rejecting it at the C02 arm is this ticket's designed duty (control C2).
-# cf-140 controls round (2026-11-29): the four-allow family became SEVEN when
-# kickoff-warm landed (7e07a6273: post /api/session*, post /api/session/*,
-# kickoff-warm-location). All seven are core family rows — presence, order
-# and effect are each enforced; losing any one or adding an eighth reddens.
+# cf-140 controls round (2026-11-29): the four-allow family became SEVEN in
+# two ruled waves — the post pair with cf-126 C02's session creation (its
+# sources restored whole by 9d9108d0b) and the warm row with kickoff-warm
+# (7e07a6273). All seven are core family rows — presence, order and effect
+# are each enforced; losing any one or adding an eighth reddens.
 import re, sys, yaml
 base_path, cur_path, need_dev_boards = sys.argv[1], sys.argv[2], sys.argv[3] == 'dev-boards'
 SHELL7 = [
@@ -727,10 +728,11 @@ def block(item_ind, resource):
     return [f"{item_ind}- action: shell", f"{item_ind}  resource: {resource}", f"{item_ind}  effect: allow"]
 ORIGIN = "bash scripts/session-origin.sh*"
 MINT = "bash scripts/kickoff-mint-branch.sh *"
-# cf-140 controls round (2026-11-29): kickoff-warm's landing (7e07a6273) grew
-# the scoped session-surface family with the two `opencode api post` forms
-# and the warm-location script row. These are core family rows, not a new
-# side surface: the s4 presence duty now covers all seven.
+# cf-140 controls round (2026-11-29): the scoped session-surface family grew
+# to SEVEN in two ruled waves — cf-126 C02's two session-create `opencode api
+# post` grants (restored whole by 9d9108d0b) and kickoff-warm's warm-location
+# script row (7e07a6273). Core family rows, not side surfaces: the s4
+# presence duty now covers all seven.
 POST1 = "opencode api post /api/session*"
 POST2 = "opencode api post /api/session/*"
 WARM = "bash scripts/kickoff-warm-location.sh *"

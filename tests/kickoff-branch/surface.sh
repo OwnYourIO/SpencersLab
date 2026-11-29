@@ -290,6 +290,14 @@ def find(resource):
 def block(item_ind, resource):
     return [f"{item_ind}- action: shell", f"{item_ind}  resource: {resource}", f"{item_ind}  effect: allow"]
 MINT = "bash scripts/kickoff-mint-branch.sh *"
+# Controls round (2026-11-29): the coord family grew — the post pair arrived
+# with 9d9108d0b (cf-126 wave-2 restoration of the ruled cf-126 grants) and
+# the warm row with 7e07a6273 ("rides a scoped shell grant on all six
+# coordinator variants"). The strip set must know them or the "no-allow
+# skeleton" is a lie and every splice control reddens on era drift.
+POST1 = "opencode api post /api/session*"
+POST2 = "opencode api post /api/session/*"
+WARM = "bash scripts/kickoff-warm-location.sh *"
 ORIGIN = "bash scripts/session-origin.sh*"
 BAD = "git -C * checkout -b *"
 # cf-72 re-pin (2026-10-29): the git block grew past any enumeration — the
@@ -305,7 +313,7 @@ BAD = "git -C * checkout -b *"
 # deduped, serving C01's grant duty AND the cf-88 pair) — every row joins the
 # strip set so the skeleton stays truly no-allow in every era.
 SHELL_ROWS = {"opencode api get /api/session*", "opencode api patch /api/session/*", MINT, ORIGIN, "date *",
-              "bash scripts/board-preload-probe.sh *", "ls", "ls *", "pwd", "pwd *"}
+              "bash scripts/board-preload-probe.sh *", "ls", "ls *", "pwd", "pwd *", POST1, POST2, WARM}
 def sanctioned(res):
     return res in SHELL_ROWS or res.startswith("git ")
 i_p = find("opencode api patch /api/session/*")
@@ -380,6 +388,15 @@ GET = {"action": "shell", "resource": "opencode api get /api/session*", "effect"
 PATCH = {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"}
 MINT = {"action": "shell", "resource": "bash scripts/kickoff-mint-branch.sh *", "effect": "allow"}
 ORIGIN = {"action": "shell", "resource": "bash scripts/session-origin.sh*", "effect": "allow"}
+# Controls round (2026-11-29): the landed family rows (post pair 9d9108d0b,
+# warm 7e07a6273) join the ladder as SHELL7 — the current committed posture.
+# Arm-B idempotence FORCES them in the family rather than as a strip-side
+# whole-admit surface: strip/re-insert must rebuild the landed order.
+# m4's own duty stays the three-row mint family; the absolute SEVEN-row
+# presence duty lives in tests/session-origin/surface.sh s4, never here.
+POST1 = {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"}
+POST2 = {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}
+WARM = {"action": "shell", "resource": "bash scripts/kickoff-warm-location.sh *", "effect": "allow"}
 # Date-grant RE-PIN (2026-10-27): the in-work mark embeds $(date +%s%3N) in
 # the patch payload; the shell matcher checks the substitution's `date`
 # subcommand against the agent's own list, so the family carries a `date *`
@@ -405,6 +422,7 @@ READDIAG = [{"action": "read", "resource": ".agents/loops/**", "effect": "allow"
             {"action": "read", "resource": ".opencode/agents/**", "effect": "allow"}]
 SHELL3 = [GET, PATCH, MINT]
 SHELL4 = [GET, PATCH, MINT, ORIGIN]
+SHELL7 = [GET, PATCH, POST1, POST2, MINT, WARM, ORIGIN]
 # cf-58 MERGE RE-PIN (2026-10-27): the merged coord family additionally
 # carries the sanctioned git block after the SHELL4 block (pinned absolutely
 # across all twelve family files by the cfpins contract in
@@ -524,12 +542,16 @@ if b[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     print("deny-baseline first rule changed at base — the suite's premise broke"); sys.exit(1)
 b_core = [p for p in b if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG]
 c_core = [p for p in c if not is_git(p) and p not in NAMING and p != EXEC and p != DATE and p != PROBE and p not in DIAG and p not in READDIAG]
-if ORIGIN in b:
+if POST1 in b:
+    # Landed seven-row posture: SHELL7 only (the ladder never weakens — a
+    # base carrying the post pair cannot regress to four or three).
+    forms = [SHELL7]
+elif ORIGIN in b:
     forms = [SHELL4]
 else:
     # m4's floor is the landed three-allow posture — SHELL2 never admitted.
     forms = [SHELL4, SHELL3]
-norm = [p for p in b_core if p not in SHELL4]
+norm = [p for p in b_core if p not in SHELL7]
 hit = None
 for form in forms:
     want, i = splice(norm, form)
@@ -554,12 +576,12 @@ if hit is None:
                 rebuilt = True
                 break
         if not rebuilt:
-            print("arm B: current == base but the base is not a sanctioned allow form (SHELL3 or SHELL4) at the pinned splice position — the contract never landed or drifted off-anchor"); sys.exit(1)
+            print("arm B: current == base but the base is not a sanctioned allow form (SHELL3, SHELL4 or SHELL7) at the pinned splice position — the contract never landed or drifted off-anchor"); sys.exit(1)
     else:
-        want, _ = splice(norm, SHELL4)
+        want, _ = splice(norm, forms[0])
         extra = [p for p in c_core if p not in want]
         missing = [p for p in want if p not in c_core]
-        print(f"frontmatter delta is not a sanctioned shell-allow form (three- or four-allow) in either arm: extra={extra} missing={missing}")
+        print(f"frontmatter delta is not a sanctioned shell-allow form (three-, four- or seven-allow) in either arm: extra={extra} missing={missing}")
         sys.exit(1)
 gb = [p for p in c if is_git(p)]
 if gb and gb != GITBLOCK:
@@ -580,8 +602,9 @@ prt = [p for p in c if p.get("action") == "shell" and str(p.get("resource", ""))
 if prt and prt != [PROBE]:
     print("the preload-probe allow is present more than once, off-spelling, or with a non-allow effect — unsanctioned probe surface (the OQ-N1 grant is exactly one scoped row)"); sys.exit(1)
 shells = [p.get("resource") for p in c_core if p.get("action") == "shell"]
-if shells not in ([s["resource"] for s in SHELL3], [s["resource"] for s in SHELL4]):
-    print(f"shell resources are {shells}, want exactly the three or four scoped allows in order (the other sanctioned shell surfaces are the cf-72 git block, the date allow, the in-family preload-probe row and the cf-88 diagnostic pair — each checked whole above; presences in agent-perms A16 / tests/board-preload-probe/surface.sh)"); sys.exit(1)
+if shells not in ([s["resource"] for s in SHELL3], [s["resource"] for s in SHELL4],
+                  [s["resource"] for s in SHELL7]):
+    print(f"shell resources are {shells}, want exactly the three, four or seven scoped allows in order (the other sanctioned shell surfaces are the cf-72 git block, the date allow, the in-family preload-probe row and the cf-88 diagnostic pair — each checked whole above; presences in agent-perms A16 / tests/board-preload-probe/surface.sh)"); sys.exit(1)
 if c[0] != b[0]:
     print("deny-baseline line drifted"); sys.exit(1)
 if need_dev_boards and not any(p.get("action") == "dev-boards*" and p.get("resource") == "*"
@@ -590,35 +613,34 @@ if need_dev_boards and not any(p.get("action") == "dev-boards*" and p.get("resou
 PY
 
 cat >"$TMP/atpos3.py" <<'PY'
-# Arm-B line twin (atpos.py convention, forms-aware). The sanctioned literal
-# family is seven rows ending ls * (2026-10-30 merge re-seat: ls joined the
-# scoped-read family after the preload-probe row; the trailing-ls rung after
-# the git block is OBSOLETE — cf-72 made the push tail the absolute-last
-# shell rows). Rungs stay OPTIONAL longest-first — the absolute presence
-# duties are tests/session-origin/surface.sh s4 (four-allow), agent-perms
-# A16 (ls) and tests/board-preload-probe/surface.sh B2 (probe); the m4(b)
-# classifier geometries name the +3 deltas. Block matching skips source-tree
-# comment lines; row bytes, count and order stay pinned like the
-# continuation walk. The only sanctioned continuation is the cf-72 B block;
-# any other shell row is unsanctioned.
+# Arm-B line twin (atpos.py convention). Controls round (2026-11-29): the
+# historical forms-aware ladder (WANT3..WANT10) is GONE — it was the exact
+# disarm class the cf-140 controls sweep hunts: WANT10 still accepted a
+# regressed posture missing the post pair and the warm row, so those rows
+# could vanish and this twin would stay green. The single sanctioned literal
+# is the landed thirteen-row / thirty-nine-line block (post pair 9d9108d0b,
+# warm 7e07a6273 interleaved in family order). This twin runs on live/
+# committed postures only — dead-era rungs pin nothing real. The trailing-ls
+# rung after the git block remains OBSOLETE (cf-72's push tail is absolute-
+# last); block matching skips source-tree comments; row bytes, count and
+# order stay pinned like the continuation walk.
 import re, sys
 path = sys.argv[1]
 m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
 assert m, f"{path}: no YAML frontmatter"
 lines = [l.rstrip(" \t\r") for l in m.group(1).split("\n") if l.strip()]
 ANCHOR = re.compile(r"^(\s*)- action: opencode$")
-WANT3 = [('resource: opencode api get /api/session*', 'effect: allow'),
-         ('resource: opencode api patch /api/session/*', 'effect: allow'),
-         ('resource: bash scripts/kickoff-mint-branch.sh *', 'effect: allow')]
-WANT4 = WANT3 + [('resource: bash scripts/session-origin.sh*', 'effect: allow')]
-WANT5 = WANT4 + [('resource: date *', 'effect: allow')]
-# 2026-10-31 merge union: the canonical literal is WANT10 = SHELL5 +
-# [preload-probe, ls, ls *, pwd, pwd *] (ten rows / thirty lines); the
-# merge-1 WANT6/WANT7 and cf-88's WANT9 are broken prefixes of the union and
-# are dropped — only the pre-wave SHELL3..5 rungs survive beside WANT10.
-WANT10 = WANT5 + [('resource: bash scripts/board-preload-probe.sh *', 'effect: allow'),
-                  ('resource: ls', 'effect: allow'), ('resource: ls *', 'effect: allow'),
-                  ('resource: pwd', 'effect: allow'), ('resource: pwd *', 'effect: allow')]
+WANT13 = [('resource: opencode api get /api/session*', 'effect: allow'),
+          ('resource: opencode api patch /api/session/*', 'effect: allow'),
+          ('resource: opencode api post /api/session*', 'effect: allow'),
+          ('resource: opencode api post /api/session/*', 'effect: allow'),
+          ('resource: bash scripts/kickoff-mint-branch.sh *', 'effect: allow'),
+          ('resource: bash scripts/kickoff-warm-location.sh *', 'effect: allow'),
+          ('resource: bash scripts/session-origin.sh*', 'effect: allow'),
+          ('resource: date *', 'effect: allow'),
+          ('resource: bash scripts/board-preload-probe.sh *', 'effect: allow'),
+          ('resource: ls', 'effect: allow'), ('resource: ls *', 'effect: allow'),
+          ('resource: pwd', 'effect: allow'), ('resource: pwd *', 'effect: allow')]
 hits = []
 for i, l in enumerate(lines):
     am = ANCHOR.match(l)
@@ -633,7 +655,7 @@ def noncomment(pos):
         pos += 1
     return pos
 matched_end = 0
-for want in (WANT10, WANT5, WANT4, WANT3):  # longest first: shorter blocks are prefixes
+for want in (WANT13,):  # the landed literal is the ONLY sanctioned form (see header)
     pos = at
     ok = True
     for rule in want:
@@ -646,8 +668,8 @@ for want in (WANT10, WANT5, WANT4, WANT3):  # longest first: shorter blocks are 
         matched_end = pos
         break
 if not matched_end:
-    print("none of the sanctioned literal family blocks (SHELL3 nine lines, SHELL4 twelve, SHELL5 fifteen, "
-          "SHELL10 thirty — comments skipped, the union family's broken intermediate rungs never match) "
+    print("the landed sanctioned literal family block (SHELL13: thirteen rows / thirty-nine "
+          "lines, post pair and warm interleaved — comments skipped) "
           f"follows the opencode '*' allow at the pinned position (want under indent '{ind}', got {lines[at:at + 30]})"); sys.exit(1)
 # cf-72 B-block re-pin: after the sanctioned family the only permitted
 # continuation is comment lines plus the sanctioned git block — sixty-eight
@@ -760,8 +782,9 @@ PY
 cat >"$TMP/m4-shape.py" <<'PY'
 # Pair component of m4(c): parsed perms of source == generated (order too —
 # last-match-wins makes order load-bearing), no shell grant touches git, the
-# bash grants are exactly the landed mint pair or the landed mint + landed
-# session-origin pair (no third bash grant), question allow kept, and the
+# bash grants are exactly the landed four (mint, warm-location,
+# session-origin, preload-probe — one ordered list, no fifth grant),
+# question allow kept, and the
 # variant's MCP posture (none on plain coord, single dev-boards* after deny on
 # board-coord).
 import re, sys, yaml
@@ -779,11 +802,17 @@ for p in ps:
     if p.get("action") == "shell" and "git -C" in str(p.get("resource", "")):
         errs.append("a raw git -C shell grant exists — the plan's rejected mechanism (main-checkout flip hazard)")
 bashish = [p for p in ps if p.get("action") == "shell" and str(p.get("resource", "")).startswith("bash ")]
-if [p.get("resource") for p in bashish] not in (["bash scripts/kickoff-mint-branch.sh *"],
-                                                 ["bash scripts/kickoff-mint-branch.sh *", "bash scripts/session-origin.sh*"],
-                                                 ["bash scripts/kickoff-mint-branch.sh *", "bash scripts/session-origin.sh*",
-                                                  "bash scripts/board-preload-probe.sh *"]):
-    errs.append(f"bash shell grants are {[p.get('resource') for p in bashish]}, want the landed mint pair, the landed mint + session-origin pair, or those plus the OQ-N1 preload-probe row (the m4-paired alias files — the absolute probe duty is tests/board-preload-probe/surface.sh)")
+if [p.get("resource") for p in bashish] != ["bash scripts/kickoff-mint-branch.sh *",
+                                             "bash scripts/kickoff-warm-location.sh *",
+                                             "bash scripts/session-origin.sh*",
+                                             "bash scripts/board-preload-probe.sh *"] \
+    or [p.get("effect") for p in bashish] != ["allow"] * 4:
+    # Controls round (2026-11-29): the three historical forms were the exact
+    # multi-form acceptor the cf-140 controls sweep hunts — a file losing the
+    # warm row (or probe, or origin) matched an older tuple and passed. The
+    # landed family is one ordered list: mint, warm (7e07a6273), session-origin,
+    # preload-probe; effect pinned so a deny copy cannot pass the shape leg.
+    errs.append(f"bash shell grants are {[p.get('resource') for p in bashish]} with effects {[p.get('effect') for p in bashish]}, want exactly the landed four in splice order — mint, warm-location, session-origin, preload-probe (absolute probe duty is tests/board-preload-probe/surface.sh)")
 if not any(p.get("action") == "question" and p.get("effect") == "allow" for p in ps):
     errs.append("question allow lost (repo hard rule)")
 if need_dev_boards:
@@ -897,6 +926,10 @@ fi
 
 # --- m4: the coord-pair scoped shell allows (C02 task 4) ---------------------
 if want m4; then
+  # Controls round (2026-11-29): the family landed at SEVEN rows (post pair
+  # 9d9108d0b, warm 7e07a6273) — the ladder grew a SHELL7 rung, atpos3 pinned
+  # the single 13-row literal block (the historical WANT3..10 rungs were
+  # multi-form acceptors), m4-shape bashish became the exact ordered four.
   # (a) mechanism soundness — cf-58 MERGE RE-PIN (2026-10-27): the fixtures
   # stay live-file based, but the no-allow base is now the live SKELETON
   # (synth strip-shell: the SHELL4 allows + the sanctioned git block removed)
@@ -905,9 +938,10 @@ if want m4; then
   # skeleton by exactly one subagent line, and its git block added a second
   # sanctioned shell surface the ladder never knew. The committed posture is
   # exercised as arm-B idempotence at the live file itself. Teeth unchanged:
-  # the accept controls prove the SHELL3 and SHELL4 forms satisfy the
-  # mechanism, and the reject controls still refuse a fabricated row, a fifth
-  # row, and off-anchor placement.
+  # the accept controls prove SHELL3/SHELL4 satisfy the mechanism ON THE
+  # CLEAN SKELETON (strip set covers the whole seven-row family now), the
+  # live posture rebuilds as SHELL7, and the reject controls still refuse a
+  # fabricated row, an extra row and off-anchor placement.
   python3 "$TMP/synth.py" "$COORD_SRC" "$TMP/a-skel.md" strip-shell
   python3 "$TMP/synth.py" "$TMP/a-skel.md" "$TMP/a-f3.md" form3
   python3 "$TMP/synth.py" "$TMP/a-skel.md" "$TMP/a-f4.md" form4
@@ -922,7 +956,7 @@ if want m4; then
   python3 "$TMP/splice3.py" "$TMP/a-t4.md" "$TMP/a-t4.md" none >/dev/null \
     || fail "m4: CONTROL FAILED — splice3 rejects the committed posture at itself (arm-B idempotence: the landed SHELL4 + sanctioned git block must satisfy the mechanism)"
   python3 "$TMP/atpos3.py" "$TMP/a-t4.md" >/dev/null \
-    || fail "m4: CONTROL FAILED — atpos3 rejects the committed posture's twenty-seven-line SHELL9 block + sanctioned git-block continuation (the landed-line arm-B posture)"
+    || fail "m4: CONTROL FAILED — atpos3 rejects the committed posture's thirty-nine-line SHELL13 block + sanctioned git-block continuation (the landed-line arm-B posture)"
   if python3 "$TMP/atpos3.py" "$TMP/a-fifth.md" >/dev/null 2>&1; then
     fail "m4: CONTROL FAILED — atpos3 accepted a fabricated FIFTH row continuing the block (the sanctioned literal geometry: SHELL block + cf-72 B block only)"
   fi
@@ -953,7 +987,7 @@ if want m4; then
     case "$f" in *agent-board-coord*) adb=dev-boards ;; *) adb=none ;; esac
     git show "$BASE:$f" >"$TMP/m4-base-$n.md" 2>/dev/null || fail "m4: $f not readable at $BASE"
     python3 "$TMP/splice3.py" "$TMP/m4-base-$n.md" "$f" "$adb" \
-      || fail "m4: $f satisfies neither arm A ($BASE perms + a sanctioned three- or four-allow form spliced after the opencode allow) nor arm B (committed base already carrying a sanctioned form at that position) (base: $BASE)"
+      || fail "m4: $f satisfies neither arm A ($BASE perms + a sanctioned three-, four- or seven-allow form spliced after the opencode allow) nor arm B (committed base already carrying a sanctioned form at that position) (base: $BASE)"
     if git diff --quiet "$BASE" -- "$f"; then
       python3 "$TMP/atpos3.py" "$f" \
         || fail "m4: $f has an empty diff vs $BASE (arm B posture) but does not carry a sanctioned literal family block (SHELL3..SHELL5 historical or SHELL10 union) at the pinned position"
@@ -1030,7 +1064,7 @@ if want m4; then
     python3 "$TMP/m4-shape.py" "$s" "$g" "$adb" \
       || fail "m4: permission shape contract broken for the $s/$g pair"
   done
-  ok "m4: coord files carry a sanctioned shell-allow form (three-allow landed posture or the four-allow form the moment session-origin C02's delta appears — the absolute four-allow duty lives in tests/session-origin/surface.sh s4); OR-form + arm-aware line twins, controls reject a fabricated row, a fifth row and off-anchor placement; deny-baseline, question, subagent/edit allows and the dev*/git-grant negatives hold in both trees; the naming landing keeps this geometry (parsed arms green in-window via the core-strip, m4(b) designed-red until the landing commit — or pre-validated through the MERGE_HEAD rung mid-merge; the absolute naming duty is A12 in tests/agent-perms/surface.sh)"
+  ok "m4: coord files carry a sanctioned shell-allow form (three-allow floor, four-allow origin era, seven-allow landed posture the moment session-origin C02's delta appears — the absolute four-allow duty lives in tests/session-origin/surface.sh s4); OR-form + arm-aware line twins, controls reject a fabricated row, a fifth row and off-anchor placement; deny-baseline, question, subagent/edit allows and the dev*/git-grant negatives hold in both trees; the naming landing keeps this geometry (parsed arms green in-window via the core-strip, m4(b) designed-red until the landing commit — or pre-validated through the MERGE_HEAD rung mid-merge; the absolute naming duty is A12 in tests/agent-perms/surface.sh)"
 fi
 
 # --- m5: the regeneration contract (C02 AC5; ladder skip-with-warning) ---------
