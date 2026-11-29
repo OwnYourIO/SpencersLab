@@ -231,9 +231,13 @@ fi
 # the boards Stage map's Deployment row + C17 Q-B). The needle follows the
 # RULING: the arm's intent — 8b names the deploy-fix spawn's SHAPER as the
 # board-family shape, citing the Stage map — is satisfied only by the
-# reconciler phrasing now; a re-appeared 'dispatcher' here would be stale
-# doctrine restored, so it must RED. Both needles are live (old-noun
-# re-injection + 'Stage map' strip both proven reddening).
+# reconciler phrasing now. Round-2 fold (r-nit-1): THREE faces — reconciler
+# presence, Stage map cite, and a SOURCE-GATED negative: while the dispatch
+# source stays deleted, the retired noun co-present in 8b reddens (the
+# reviewer's coexist mutant passed the two presence pins cold; the m4 era-gate
+# pattern applied to the noun, lifted only if an owner ruling re-ships the
+# source). All three directions proven: shipped green; full-swap red; coexist
+# red — the presence claim alone no longer promises what it cannot enforce.
 if want h7; then
   for f in "$RC_SRC" "$RC_GEN"; do
     [ -f "$f" ] || fail "H7: $f missing (harness fault)"
@@ -241,8 +245,19 @@ if want h7; then
       || fail "H7[C03 Tasks/C01 D18 + MAJOR-2 re-pin]: $f's step 8b does not name the reconciler's TOP-LEVEL spawn as the board-family shape — the post-Q-B spawner is the reconciler (the dispatcher noun is retired; its return here is the stale doctrine this arm now rejects)"
     python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'Stage map' \
       || fail "H7[C03 Tasks]: $f's 8b cross-reference does not cite the Stage map — the board-family clause lives there (cite, never restate)"
+    # Third face (r-nit-1 fold): the presence pins above catch the FULL SWAP
+    # revert but not COEXISTENCE (reconciler + dispatcher side by side reads
+    # green on both). The negative leg closes that gap, source-gated in the
+    # m4 era-gate pattern: while the dispatch agent source stays deleted (Q-B
+    # = RETIRE, ruled), the retired noun co-present in 8b is stale doctrine —
+    # RED. If an owner ruling ever re-ships the source, the gate lifts with it.
+    if [ ! -f ".rulesync/subagents/agent-board-dispatch.md" ]; then
+      if python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'dispatcher' >/dev/null 2>&1; then
+        fail "H7[MAJOR-2 + r-nit-1 third face]: $f's step 8b co-carries the dispatcher noun while .rulesync/subagents/agent-board-dispatch.md is DELETED — Q-B retired the spawner; 8b naming both is the coexistence drift the presence pins alone cannot see"
+      fi
+    fi
   done
-  ok "H7[C03 + MAJOR-2 re-pin]: role-coord 8b names the reconciler's top-level spawn and cites the Stage map (source + mirror)"
+  ok "H7[C03 + MAJOR-2/r-nit-1 three faces]: role-coord 8b names the reconciler's top-level spawn, cites the Stage map, and REJECTS the retired noun co-present while its source stays deleted (source + mirror)"
 fi
 
 # --- H8: the opencode.jsonc compaction contract (C03 AC5) -------------------------

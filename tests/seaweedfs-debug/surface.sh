@@ -590,19 +590,48 @@ PY
   # below covers its whole diff and shares no token with the bullet's),
   # while the bullet's tokens stay the pin surface: a bullet-touching edit
   # still reddens here.
+  # cf-140 C18-era widening (2026-11-30, D9 bookkeeping — same rule, same
+  # lane): C04 (8a983d80c) CREATED this allow-list as cf-140's OWN fence for
+  # the sanctioned overview rewrite, so the overflow from the LATER sanctioned
+  # paragraphs (the C14/C15-era card-runner replacement + the intake/text
+  # rounds) is this lane's duty to carry, not a sibling ticket's call. Strict
+  # per-family enumeration — no wildcards, no directory-wide exemption; the
+  # bullet tokens and the C01 set are untouched; a genuinely foreign overview
+  # line still misses every family token and reddens (both directions proven
+  # at this round). Families: prefetch-hook migration (pending 15 s, prompt
+  # hook, AI-Dev board structure, ids resolved, agent tool config, prefetches);
+  # roster + gate counts (agents/agent-, pulls work from, card-reconcile,
+  # reconciler, fingerprint, enabled:false, taker, single-scheduler,
+  # OWNER-enforced, scheduler decisions, final four, a live, the walker,
+  # retired); card-runner replacement (plugin/pipeline-lo — never the retired
+  # contiguous name, plugin/card-runner, card-runner, serializes board work,
+  # such label means, labels block all, disjoint sets, restart-resume, zombie
+  # firewall, once-mark, pipeline_status, registry, pulses, Pipeline:<name>,
+  # engine meaning); registration verbs (registration, pipeline_claim,
+  # already_held, already_registered, holds two cards, set or nothing, foreign
+  # holders, explicit word, sharing never widens, claim., abandoned,
+  # pipeline_release, Reconcile, proxy, pre-resolved); RUN SUPERSEDED (LOCK
+  # LOST, RUN SUPERSEDED, occupant, no commit, takeover, C09, .pipeline/,
+  # delete them); dead-run triage + Timeout + intake + fleet (co-tenants, lock
+  # file, moves to the, alert row, that list, Review, Awaiting Answers,
+  # Executing, Intake paths, bounded shortlist, deploy fixer, plain-text,
+  # worker sessions, D30, reap, elapsed, jump-checked, WITHHOLDS, clock,
+  # silent expiry, fleet grant, coord family, tracked session, a new run,
+  # boards skill, lease).
   if git show-ref --verify --quiet refs/heads/main; then
     C01_TOKENS='pipeline-dispatch|pipeline-worker|dispatcher|Dispatcher|OpenChamber|080c9878a|strata-q4|radiance-multi-instance|agent-board-dispatch|agent-board-coord|pickable|Deployment|Provider|provider filter|delegated|wake|spawn|top-level|OQ1|OQ2|Q-A|scheduledTasks|D16|cutover|removal-evaluation|named-card|heartbeat|agent-board-coord-gate|0 \* \* \* \*|flavors|hygiene|BYTE-UNTOUCHED|owner-ruled|supersedes|LANDED|tick|sibling|lock holder|never claims|double-run|enabled: true|gpu-ai/qwen3.8-flash-next-radiance|catalog churns|ruling|pipeline-boards-hourly|OQ-14|gate fact|walks|Rework|coordinator|handoff|radiance ruling|dedupe|FALLBACK|D5|executing'
+    C18_TOKENS='pending 15 s|prompt hook|AI-Dev board structure|ids resolved|agent tool config|prefetches|agents/agent-|reconciler|pulls work from|plugin/pipeline-lo|plugin/card-runner|serializes board work|such label means|labels block all|disjoint sets|card-runner|registration|restart-resume|zombie firewall|once-mark|pipeline_status|registry|pulses|Pipeline:<name>|engine meaning|card-reconcile|proxy|pre-resolved|Reconcile|Awaiting Answers|tracked session|a new run|the walker|fingerprint|enabled:false|taker|single-scheduler|OWNER-enforced|scheduler decisions|final four|retired|a live|Intake paths|bounded shortlist|deploy fixer|plain-text|worker sessions|D30|reap|pipeline_claim|already_held|already_registered|Executing|holds two cards|abandoned|boards skill|pipeline_release|LOCK LOST|RUN SUPERSEDED|occupant|no commit|takeover|C09|.pipeline/|delete them|co-tenants|lock file|moves to the|alert row|that list|Review|lease|elapsed|jump-checked|WITHHOLDS|clock|silent expiry|fleet grant|coord family|set or nothing|foreign holders|explicit word|sharing never widens|claim.'
     dl=$(git diff main...HEAD -- "$RULES_SRC" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE '^[+-][[:space:]]*$' || true)
     if [ -n "$dl" ]; then
-      bad=$(printf '%s\n' "$dl" | grep -vE "seaweedfs-debug|self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|$C01_TOKENS" || true)
-      [ -z "$bad" ] || fail "t5.4 [C05 AC5]: overview.md branch diff touches lines outside the self-written-skills bullet and outside the sanctioned cf-140 C01 dispatch-runner paragraph: $bad"
+      bad=$(printf '%s\n' "$dl" | grep -vE "seaweedfs-debug|self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|$C01_TOKENS|$C18_TOKENS" || true)
+      [ -z "$bad" ] || fail "t5.4 [C05 AC5]: overview.md branch diff touches lines outside the self-written-skills bullet and outside the sanctioned cf-140 rewrite families (C01 dispatch-runner paragraph + the C14/C15-era card-runner/registration/intake doctrine, per the C01_TOKENS/C18_TOKENS allow-lists): $bad"
       if printf '%s\n' "$dl" | grep -qE 'self-written skills|helm-chart-creation|container-creation|llama-swap|wekan-mcp|wekan-api|wekan-board-provision|seaweedfs-debug'; then
         # a bullet-region line is in the diff: the C05 addition must be why
         printf '%s\n' "$dl" | grep -qF 'seaweedfs-debug' \
           || fail "t5.4 [C05 AC5]: the diff touches the self-written-skills bullet region but adds no seaweedfs-debug line"
-        ok "t5.4 [C05 AC5]: the bullet-region edit adds the seaweedfs-debug line; the rest of the diff is confined to the cf-140 C01 dispatch-runner rewrite"
+        ok "t5.4 [C05 AC5]: the bullet-region edit adds the seaweedfs-debug line; the rest of the diff is confined to the sanctioned cf-140 rewrite families (C01 dispatch-runner + C18-era doctrine allow-lists)"
       else
-        ok "t5.4 [C05 AC5]: the bullet region is untouched (vacuous scope hold — active once C05 commits); the diff is confined to the cf-140 C01 dispatch-runner rewrite"
+        ok "t5.4 [C05 AC5]: the bullet region is untouched (vacuous scope hold — active once C05 commits); the diff is confined to the sanctioned cf-140 rewrite families"
       fi
     else
       ok "t5.4 [C05 AC5]: overview.md branch diff empty (vacuous scope hold — active once C05 commits)"

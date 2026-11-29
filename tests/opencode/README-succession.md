@@ -514,6 +514,46 @@ era-drift verdict with re-home.
   k1–k3 (round-one control repairs), cf96-tz t5 (era-drift re-home).
   `dispatcher` suite unaffected: 31 ok re-verified at this tip.
 
+### C18-era correction round (2026-11-30, same lane — MINOR-A + r-nit-1, per review round two)
+
+- **MINOR-A — the t5.4 disposition's basis was FALSE; corrected in place, the
+  row above stands as written history.** This section's table attributed the
+  C01_TOKENS allow-list to "the cf-96 ticket's" guard and the hand-back claimed
+  cf-140 never touched the sibling suite. Refuted by the ticket's own history
+  and verified: **`8a983d80c` — cf-140 C04 — CREATED the C01_TOKENS mechanism
+  in `tests/seaweedfs-debug/surface.sh` (+23/−9, under the D9 bookkeeping rule
+  its own in-suite comment cites).** The suite belongs to the seaweedfs ticket
+  (added cae8997b4); the ALLOW-LIST is cf-140's own fence. The table's routing
+  ("owner call, sibling-owned") is therefore RETRACTED: by D9 the widening was
+  this lane's duty all along, and it is now DONE — C18_TOKENS added per-family
+  (84 strict-enumerated tokens naming the C14/C15-era card-runner replacement,
+  registration-verb, RUN SUPERSEDED, dead-run/Timeout, intake and fleet-grant
+  rewrite families; no wildcards, no directory exemptions, bullet tokens and
+  the C01 set untouched). Guard proofs BOTH ways at this round: post-widen the
+  real arm reads GREEN (every diff line matches its family token), and two
+  foreign sentinel lines run through the arm's verbatim filter chain (the whole
+  check is that one `grep -vE`) still EMERGE as offenders — the guard's purpose,
+  catching foreign edits, is intact. What survives from the original row: the
+  RED itself and its "since" (cf-140 C14–C15 era, predates 68dc3e6a4 — true).
+- **ROSTER COUNT: TWELVE → ELEVEN.** seaweedfs-debug t5.4 moves from the
+  designed-red table to this repaired-annotation entry. The eleven: H9 (q27
+  parity), m1/m3 (C19 runbook), c19/c24 (cf-85 flip / role-coord git wording),
+  cf96-tz t3 (era-drift, t5's sibling — re-home still owner-queued),
+  cf96-deploy t3 (39-vs-41 counts), port-lbf t4/t5, port-homeassistant t4,
+  port-brother-ptouch t5 (the four owner-gated port/HEAD legs).
+- **r-nit-1 — H7 got its third face.** The close-out's "retired noun must RED"
+  promise was presence-based: the reviewer's COEXIST mutant (dispatcher +
+  reconciler both in 8b) stayed green (full swap reddens — the measured case).
+  Fixed with a source-gated negative leg (m4 era-gate pattern): while
+  `.rulesync/subagents/agent-board-dispatch.md` stays deleted, the dispatcher
+  noun co-present in the 8b window → RED; the gate lifts only if an owner
+  ruling re-ships the source. All three faces proven at this tip: shipped
+  green, full-swap red (presence leg), COEXIST RED (the new leg alone).
+- **Ledger lesson, second instance:** a claim inside a ledger is an arm — the
+  zero-diff basis for t5.4's routing was one `git log -S` away from refuted and
+  nobody ran it until review round two. The record's corrections are now
+  recorded with the same citation discipline as its rows.
+
 ### Part-B acceptance checklist (this table's teeth)
 
 1. Deletion commit must keep: 179→0 lease arms while card-runner suites rise to ≥ 134-migrated
