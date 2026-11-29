@@ -929,3 +929,100 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   the D24 design needed NO change (the select arms never touch the
   marker write path — confirmed against the staged advance-marker
   region, off-limits byte-identical).
+
+## C08 design decisions (2026-11-29, plan — D34 + its coordination note cited, not restated)
+
+- 2026-11-29 plan D35 (the C08 design calls, six parts):
+  (1) **Roster carrier: the in-script table stays.** `scripts/mirror-push.sh`
+  owns the full rows (`name|branch|url`); no new `scripts/mirror-fanout.json`
+  (naming deliberately argocd-parallel) was REJECTED: D20(3)'s
+  family-consistency rejection is only half-dead — the credential-NAME
+  authority leg died with D34 (the records, not the row names, key the
+  vault), but the consumption leg survives: the table is read ONLY by the
+  script (nothing jq-gates it, unlike the argocd roster whose projection arm
+  lives in YAML), a JSON file adds a third suite-retarget knob and a new
+  data-file surface for zero operational gain, and the ci-surface t1 EIGHT
+  fence + t45 file-set stay unmoved. Family consistency is owed at the
+  PATTERN level (one vault + checked-in roster + run-time discovery — what
+  D34 actually rules), not at the file-shape level.
+  (2) **URL-host verification OUTCOME (the brief's CHECK): the https forms
+  are correct, verified live.** From this workspace `git ls-remote
+  https://git.scifi.farm/CuratedForest/SpencersLab.git` returned HEAD
+  6c955784b rc 0 and `.../Proxy-Backup.git` returned HEAD a91627e06 rc 0 —
+  both anonymously served over HTTPS on git.scifi.farm (no auth challenge,
+  no TLS failure); the same host already serves this checkout an https
+  remote (`spencerslab-dev` = https://git.scifi.farm/CuratedForest/
+  SpencersLab-Dev.git), so the form is local-tradition too. No owner-
+  runbook caveat is needed for the data leg: the roster bakes the verified
+  https URLs (the argocd-roster precedent — route truth is checked-in,
+  PR-reviewed, non-secret). The ssh://…:22222 remotes stay the LOCAL git
+  identity only (D14/D15(4)); the runner no-ssh law holds, `ssh://` is
+  suite-banned in both files, and every row's url must start `https://`
+  (the `${url#https://}` composition is the consumer — a malformed row
+  config-DIES, the one hard-validate the script keeps).
+  (3) **Vault grammar + the fully-unset posture (the D35 call):
+  warn-ALL-in-script, NOT argocd's early exit-0.** `MIRROR_PUSH_TOKENS` =
+  whitespace/comma-separated `name:token` records, split on the FIRST colon
+  — the ARGOCD_SYNC_TOKENS grammar exactly (comma-normalize then default-IFS
+  word-split: newline-safe per D32(5b), documented form one record per line
+  for the per-line masking doctrine [26]); values env-only, never argv,
+  never echoed. Secret placement: repo-level on the prod instance (the
+  superseded PUSH_TOKEN_* pair's scope; no org ruling exists for this key —
+  promotion needs an owner word, carried as an open question). Workflow env
+  maps ONLY this one reference; a `vars.` twin is banned (the single-
+  instance discipline ported from push-argocd a5). Fully-unset vault: the
+  script iterates the rows and every selected row lands the existing
+  `result=not-configured` warn-skip GREEN, plus ONE `::warning::` annotation
+  naming the key (the UI-visibility import from argocd's unset-skip block).
+  Reasons vs argocd's exit-0-early-skip: the per-row lines preserve WHICH
+  destinations exist-but-uncertificated (the destination-set visibility the
+  argocd early return forgoes — cheap at N=2, exactly the pending-mint
+  screen the runbook reader needs); fully-unset is the degenerate case of
+  the record-absent posture the script already ships (zero special code
+  paths); and argocd's guard exists because its python treats an empty
+  vault as ConfigError-RED — mirror-push's contract has no such state to
+  guard.
+  (4) **Unknown-record posture (the D35 call): announce-SOFT both ways, NOT
+  equality-red.** Grounded against parse_vault: argocd's BOTH-directions
+  set-equality RED is correct for its COMPLETE-mint org vault (a stale or
+  typo'd record there IS config drift — every cluster is meant to hold a
+  token, and a silently-skipped record loses that cluster every push).
+  Mirror's mint is DELIBERATELY incremental (D16 pending — the D34 note
+  re-aims it to one secret + records), so a row-without-record is the
+  DESIGNED state (warn-green survives) and equality-red is structurally
+  unavailable for that direction; and the silent-loss class the trap fences
+  cannot occur on the other direction here either — every roster row is
+  ATTEMPTED and AUDITS (`dest=<name> result=...`), so a typo'd record name
+  still surfaces as its row's not-configured warn. Hence: record-name not
+  in the roster → announce, no red, no leg effect; malformed (no colon) →
+  announce-soft (argocd ConfigError's sibling, softened per this reasoning);
+  duplicate name → first-wins + announce. Echo bounds (the reversed-paste
+  class): the announce names the record's key side ONLY when it matches the
+  destination identifier grammar [a-z0-9-]+; otherwise it prints a
+  name-rejected line WITHOUT echoing — the token-prefix-leak guard argocd
+  implements via JWT_RE, ported in bash shape. Record: this is a DELIBERATE
+  parity split (equality-red for complete mints, soft for incremental) — a
+  reviewer must not "fix" mirror-push toward red.
+  (5) **Suite-fold method + the folded minor.** The p8 executed battery
+  retargets via a SCRATCH COPY of mirror-push.sh with the two row URLs
+  sed-swapped onto local bare-repo paths — the table is checked-in data now
+  (no env seam by design: re-adding a per-name URL env would re-mint what
+  D34 killed), `MIRROR_PUSH_SCRIPT` already points the suite at any script
+  path, and the real URLs stay pinned verbatim by p7 so the copy cannot
+  drift silently; code bytes under test otherwise identical. The D33
+  carried minor (mirror-push.sh:56 grep -E interpolation of select items —
+  D33(4) called it a fix-follow-up riding a test+dev pair) FOLDS HERE:
+  C08 rewrites that matcher anyway (row lookup by fixed-string compare),
+  with a SELECT='.*' executed tooth. D32(5a)'s '-'→'_'-before-uppercase
+  derivation trap RETIRES with the per-name envs (no vault-key derivation
+  remains) — recorded as retired, not silently; D32(5b)'s stream-terminating
+  iteration law SURVIVES in the record word-split.
+  (6) **Mint inventory re-aim (updates D16's owner-leg, append-style):**
+  ONE secret `MIRROR_PUSH_TOKENS` on the prod instance; records added per
+  destination (`dev:<PAT>` re-keyed from the existing PUSH_TOKEN_DEV value,
+  `proxy-backup:<write-PAT>` = the still-pending D16 mint); the old
+  PUSH_URL_*/PUSH_TOKEN_* repo placements become deletable after the first
+  green fire — owner hygiene leg. MIGRATION WINDOW truth for the runbook:
+  from merge until the secret exists, the mirror fan warn-skips GREEN (one
+  ::warning:: + two not-configured rows) — the backup lag is the designed
+  pending state, visible, never red.

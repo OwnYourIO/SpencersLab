@@ -67,7 +67,15 @@ question 9 and DECISIONS D8.
   the family `select` grammar/non-membership legs), `forgejo-build-charts.sh`
   (select legs on the changes job + t45 recount over the two new files),
   and `forgejo-build-containers.sh` (the dispatch-input rename + select
-  grammar legs):
+  grammar legs). **C08 (D34) re-aims** `forgejo-push-mirrors.sh` (p5 to the
+  one-vault pin + the retired-per-name grep law, p7 to the full-row roster
+  schema, p8 to fake RECORDS over the executed scratch-bare battery with a
+  scratch-copy retarget method + the new unset-vault / unknown-record /
+  never-echo / metachar-gate legs) and the `forgejo-main-sync.sh` t5 area
+  (header-pointer + retired-name zero pins; t3 verify-only). ci-surface and
+  build-charts t45 are VERIFY-UNCHANGED: no new files (the roster stays in
+  the script), push-mirrors keeps 2 run blocks; the p-suite ok-count moves
+  with the new legs — measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
   `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
@@ -104,6 +112,7 @@ question 9 and DECISIONS D8.
 | C05 | Post-landing delta: the no-op-fan marker fix (F1 empty-`sha=` write + the F3 sanitizer port, owner-ruled) | M | 5 | [] | content-disjoint from the settled chunks; file-level sequence on `build-charts.yaml` lands on the C02/C03/C04 settled shape (the bump job region is otherwise untouched by C05 — the `nothing to bump` branch is outside the C02 capture and C04 gate shapes), so the settled pins (t22/t37 heal, t42 capture, t6 repo-add) must stay green |
 | C06 | main-sync push-model change (D13 guard flip to prod-or-dev + D14 two prod-only `upstream`-branch backup pushes replacing `push-dev`) | M | 6 | [C05] | same-file sequence on `main-sync.yaml` after the C05 sanitizer region lands — C06 owns the header / guard lines / push jobs, C05 owns the advance-marker region (disjoint regions; C06's suite re-aims run against the C05-ported tree, D15 design decisions recorded) |
 | C07 | D18 push fan-out redesign (as approved): TWO new called fan-out workflows — `push-mirrors.yaml` (+`scripts/mirror-push.sh`) replacing C06's two push jobs, `push-argocd.yaml` extracting sync-fanout with the D59 gate byte-equal on the caller — + the unified build-time `select` input across the five item-set workflows (D20–D29; OQ-C07-b/c open) | L | 7 | [C06] | same-file sequence on `main-sync.yaml` atop the C06-STAGED tree — C07 deletes the two push jobs C06 authored, converts the inline sync-fanout job to a call job, and lands the `select` family grammar across the builders + both new workflows; one cohesive family change, one review gate |
+| C08 | D34 dynamic vault discovery for push-mirrors: the four per-name envs are replaced by ONE `MIRROR_PUSH_TOKENS` vault (name:token records) + the checked-in roster full rows (name\|branch\|url) in `scripts/mirror-push.sh` | M | 8 | [C07] | reworks the C07-SHIPPED fan-out: the workflow env block, the script table/matching and the p-series/main-sync t5 pins are one contract that must move in one commit set; D34 supersedes the D15(4)/D16 per-destination placements, so the suites re-aim together with the files (design calls D35) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -115,8 +124,9 @@ Ids keep the draft names; the table is listed in wave order.
 5. C05
 6. C06
 7. C07
+8. C08
 
-## Post-landing delta (C05 + C06 + C07 — added at the owner's reopen after the merge landed)
+## Post-landing delta (C05 + C06 + C07 + C08 — added at the owner's reopen after the merge landed)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -157,7 +167,11 @@ the `upstream` branch on the dev instance repo and the separate Proxy-
 Backup repo (deliberate cross-repo backup, owner-ruled) — never force, the
 D54-era classify posture, credentials instance-side (the dev repo reuses the
 existing `PUSH_URL_DEV` / `PUSH_TOKEN_DEV` placement; the distinct Proxy-
-Backup repo gets its own owner-minted write-PAT placement — D15). Design
+Backup repo gets its own owner-minted write-PAT placement — D15).
+**[SUPERSEDED-NOTE 2026-11-29: D34 replaced the per-name placement pairs (the
+`PUSH_URL_*`/`PUSH_TOKEN_*` shape of this paragraph) with the one-vault +
+checked-in-roster discovery shape — see the C08 paragraph below and DECISIONS
+D34/D35; the paragraph stands as the C06-era record.]** Design
 decisions (job shape, names, credential split, the marker + double-publish
 assessment) are in DECISIONS D15. The marker interaction is assessed SAFE
 (the marker is Forgejo-local per instance — the dev instance develops its
@@ -200,6 +214,38 @@ in the scope, D27 bars it an input — the narrow reading recommended, the
 far job-name-gating reading costed, not silently picked) and OQ-C07-c
 (renovate + builder-bootstrap are underdefined edge members — recommended
 out of C07, follow-up-card territory).**
+**[SUPERSEDED-NOTE 2026-11-29: D34 corrected C07's push-mirrors CREDENTIAL
+shape — the four per-destination envs D20(3) derived from the table names are
+replaced by ONE `MIRROR_PUSH_TOKENS` vault + the roster full rows; the D20
+fan-out home, the D23 posture and the table's authority SURVIVE, re-keyed —
+see DECISIONS D34/D35 and C08 below. The paragraph stands as the C07-era
+record.]**
+
+**C08 — the owner's credential-shape correction (D34, 2026-11-29).** C07's
+push-mirrors shipped the wrong discovery shape: four per-destination env
+names (`push-mirrors.yaml:68-71`) hardcode the destination set into the
+workflow, so adding a mirror means editing YAML. D34 rules the push-argocd
+pattern as law: the workflow references ONE vault secret
+(`MIRROR_PUSH_TOKENS`, `name:token` records on the ARGOCD_SYNC_TOKENS
+grammar), the checked-in non-secret roster carries the full rows
+(name|branch|url), and `scripts/mirror-push.sh` matches rows to records —
+the destination set is DISCOVERED at run time. C08 (wave 8, depends C07)
+lands this as a delta on the review-approved, committed C07 run, not a
+reopen. Survivors, unchanged: the D20 script-home doctrine, D23
+attempt-all-aggregate-red + per-missing-thing warn-green (now PER RECORD —
+the pending D16 mint shrinks to one secret + its proxy-backup record),
+never-force, the select grammar, both D32 traps in their surviving halves.
+Design calls (DECISIONS D35): the roster STAYS the in-script table
+(no JSON file — re-grounds D20(3) minus the dead naming-authority leg); the
+two git.scifi.farm https URLs are VERIFIED live from the workspace
+(`git ls-remote` rc 0 both — no runbook guess needed); fully-unset vault =
+warn-ALL in the script with one `::warning::` annotation, NOT argocd's
+early exit-0; unknown/malformed/duplicate records = announce-SOFT, NOT the
+argocd parse_vault equality-red (that trap fits a complete-mint fleet; the
+mirror's mint is deliberately incremental and the row-side warn already
+closes the silent-loss class). The four per-name tokens disappear from
+push-mirrors.yaml (env + header prose) and from main-sync.yaml's pointer
+paragraph.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round

@@ -4,14 +4,18 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-11-28T21:20+00:00",
+  "updated_at": "2026-11-29T00:55+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
     "board": "TNQJ2BrXenZovngTS",
     "slug": "cf-159-refactor-build-process",
     "type": "refactor",
-    "services": ["dev", "gpu", "infra"],
+    "services": [
+      "dev",
+      "gpu",
+      "infra"
+    ],
     "coord_session": "ses_de48b8d53ffeX58xO2I6x47B2k",
     "coord_session_note": "sanctioned capture via session_rename to the slug (owner extended the worktree/branch override D5 to the naming surfaces, 15:27Z); slug-stack line lands in combined [slug](link) form at write-back; agent-fuser hand-back now possible",
     "worktree": "/home/coder/.local/share/opencode/worktree/e32e19/cf-159-refactor-build-process",
@@ -21,7 +25,11 @@
     "commits": "coord commits on ticket branch (standard posture restored by owner override)",
     "origin_dir": "/home/coder/SpencersLab",
     "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
-    "priority": { "raw": 5, "class": "default", "note": "unset at claim -> stamped 5 at post-plan write-back 15:33Z (D20 single-card stamp; tool schema stored string '5' on the NUMBER field — WeKan coerces on read)" },
+    "priority": {
+      "raw": 5,
+      "class": "default",
+      "note": "unset at claim -> stamped 5 at post-plan write-back 15:33Z (D20 single-card stamp; tool schema stored string '5' on the NUMBER field — WeKan coerces on read)"
+    },
     "models": {
       "plan": "openrouter/qwen/qwen3.8-flash",
       "code": "openrouter/qwen/qwen3.8-flash",
@@ -40,13 +48,27 @@
         "Low Priority": "M4JS9LfaypJbB97At",
         "Test": "jNYNdCPPkX8Bs95s4"
       },
-      "custom_fields": { "slug": "RaNeqvh9YoT4bnkZ8", "Priority": "fp5vnD5YrA7oAxPiK" }
+      "custom_fields": {
+        "slug": "RaNeqvh9YoT4bnkZ8",
+        "Priority": "fp5vnD5YrA7oAxPiK"
+      }
     },
-    "preload": { "at": "2026-11-27T05:23+00:00", "tool": "preload_board", "cards": "In Process scope", "degraded": "with_checklists arg not advertised by deployed build -> trees rode along, unconsumed; no gate skip needed (card carries no dependency edges)" },
-    "card_details": { "at": "2026-11-27T05:23+00:00", "tool": "get_card_details", "degraded": "none" },
+    "preload": {
+      "at": "2026-11-27T05:23+00:00",
+      "tool": "preload_board",
+      "cards": "In Process scope",
+      "degraded": "with_checklists arg not advertised by deployed build -> trees rode along, unconsumed; no gate skip needed (card carries no dependency edges)"
+    },
+    "card_details": {
+      "at": "2026-11-27T05:23+00:00",
+      "tool": "get_card_details",
+      "degraded": "none"
+    },
     "claim": {
       "setId": "efd11717-ed8e-4ad0-9a88-1451031392ab",
-      "pipelines": ["CICD"],
+      "pipelines": [
+        "CICD"
+      ],
       "at": "2026-11-27T05:23+00:00",
       "note": "CICD lock had been reaped 04:56Z; free at claim; verified alive 14:14Z"
     }
@@ -66,51 +88,250 @@
   },
   "wave": 5,
   "chunks": {
-    "C01": { "status": "done", "wave": 1, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1", "dev_session": "ses_de21dc419ffeNvw4ZtIoqfscM5", "handoffs": [
-      { "at": "2026-11-27T16:30+00:00", "status": "DONE", "files": ["charts/forgejo-runner/values.yaml (33+/7-, byte-identical to git show 67569ebfe:charts/forgejo-runner/values.yaml per cmp; working diff == git diff 5cef0f6c6 67569ebfe per diff)"],
-        "commands": "cat-file objects resolve pass; dev-forgejo-runner pass (t23/t24 green, 69 counted/70 printed incl known print quirk); gpu pass (g12/g13 green, 27 ok); helm lint pass; hermetic template pass + render check (one sync-options occurrence, exact literal, STS-only); ci-surface t1-t3 pass t4 admitted-red; aislop ci --changes pass 0/0",
-        "observation": "gpu runners HEALTHY post-out-of-band C18 (10/10 Running 2/2 0 restarts, recreated ~15:02Z, live task processing); dev runners ZERO pods in default (scale-0 vs deleted-STS indistinguishable read-only) — NOT the pre-apply crash-loop; dev leg of D66(6) unstick stays owner-side",
-        "deviations": "suite counts +1/+2 vs brief (explained); one indent slip self-caught by cmp and fixed same-turn; aislop file-form invalid -> ci --changes used",
-        "friction": "one shell location-shutdown mid-command, recovered, no loss" },
-      { "at": "2026-11-27T16:50+00:00", "session": "ses_de2167efeffeh66bRGn2Go1x9I", "status": "APPROVED (r1, zero findings)", "commands": "all gates re-run green (dev 69/70, gpu 27, lint, hermetic template + render single-annotation verify, ci-surface t1-3 + admitted t4, aislop 0/0); byte-faithfulness cmp/diff vs 67569ebfe + 5cef0f6c6..67569ebfe identical; branch-ref reverted state confirmed absent from working file; committed test wave cmp-identical vs 3d2159dca; Chart.yaml untouched", "notes": "review notes appended to chunks/C01.md; cluster observation = landing-note input, not a gate" } ] },
-    "C02": { "status": "done", "wave": 4, "depends_on": ["C03", "C04"], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1", "dev_session": "ses_de1dece52ffekvP7yur59O04WN", "handoffs": [
-      { "at": "2026-11-27T18:50+00:00", "status": "DONE", "files": [".forgejo/workflows/build-charts.yaml (14 hunks +121/-30: fetch --tags DEBUG pair -q default, show-progress:false x5 checkouts, DEBUG capture on repo-add x3 + test-build helm-dep + bump self-heal loop + cr sequence + forgejo-publish package; curl push leg untouched)", ".forgejo/workflows/build-containers.yaml (1 hunk: 3 diag dumps gated, || true intact, OQ8 echoes ungated)", ".forgejo/workflows/builder-bootstrap.yaml (1 hunk: same)", ".forgejo/workflows/renovate.yaml (1 hunk: LOG_LEVEL vars.DEBUG == 'true' && 'debug' || 'info', 8-key env law intact)"],
-        "commands": "ALL GREEN first time: build-charts 45/45 exit 0, containers 50/50, bootstrap 20/20, renovate 10/10, main-sync 18/18 (untouched, t18 anchor live), dev 69 ok, gpu 27 ok, ci-surface t1-3 + admitted t4, aislop 0/0; static pre-checks pass (line-95 anchor, -q x2, fetch-depth x5, show-progress x5, set-e 42 blocks byte-invariant)",
-        "deviations": "changes-job checkout comment condensed 3->2 lines to hold the t18 :95 anchor (main-sync.yaml outside C02 scope; color survives in test-build checkout comment); per-site show-progress comments match file house style",
-        "friction": "initial sweep missed the bump-job checkout (1 of 5 show-progress) — caught by static pre-check, fixed same turn pre-suite" },
-      { "at": "2026-11-27T19:05+00:00", "session": "ses_de1cf4200ffeTnLj88Cp30R91o", "status": "APPROVED (r1, zero blockers/majors)", "commands": "all suites re-run fully green: build-charts 45/45 no-halt, containers 50/50, bootstrap 20/20, renovate 10/10, main-sync 18/18, dev 69/70, gpu 27, ci-surface t1-3 + admitted t4, aislop 0/0; static: set-e 42+3 byte-invariant, fetch-depth x5, show-progress x5 incl bump job, -q pair x2, vars.DEBUG 11 sites inline, renovate info-default, OQ8 ungated; diff surface exactly 4 YAMLs + STATE records, zero test files", "notes": "forced offset accepted on merits (t18 anchor live, no load-bearing why lost); one minor deferred (header pointer naming); review notes appended to chunks/C02.md" } ] },
-    "C03": { "status": "done", "wave": 2, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1", "dev_session": "ses_de213a930ffeA7Hcbxi9k8vTT6", "handoffs": [
-      { "at": "2026-11-27T17:10+00:00", "status": "DONE", "files": [".forgejo/workflows/build-charts.yaml"],
-        "commands": "per-leg extraction 45 legs base-vs-post: t35/t36/t37 RED->GREEN (changed-set loop: [\"a\",\"b\"] -> charts/a, charts/b; [] -> zero); t6/t19/t21/t30/t38-44 RED both, byte-identical failure messages (C04/C02 legs untouched); 31 base legs + t45 stays-green GREEN both; full suite HALT-at-t6 same shape as base; ci-surface t1-3 green t4 admitted; aislop ci --changes pass 100 0/0; pyyaml parses",
-        "summary": "release + forgejo-publish legs package the changed set via jq loop over needs.changes.outputs.charts (bump-job precedent shape); skip-if-in-index + --skip-existing + has_changes gates + D47.1 full-tree self-heal byte-verbatim (t22 pin); comments re-truthed with D3 citation",
-        "deviations": "none", "friction": "halt law masks t35-37 in full runs -> per-leg block extraction (test session's documented method)" },
-      { "at": "2026-11-27T17:25+00:00", "session": "ses_de20bcc97ffejHaesA7sAbs1M2", "status": "APPROVED (r1, zero findings)", "commands": "45-leg base/post matrix re-run independently: t35-37 RED->GREEN, 31+t22+t45 GREEN both, 11 red-first legs byte-identical failures (cmp x11); halt shape same as base; ci-surface admitted t4 only; aislop pass; diff = 3 hunks +25/-5, 3 jobs + 8 steps byte-identical, token counts equal", "notes": "semantics verified (empty-CHARTS-with-gate impossible by construction; \"$c\" DNS-safe; jq precedent); one Deferred observation: D47.1 heal-comment premise line describes pre-C03 mechanics — kept verbatim per t37 pin ruling" } ] },
-    "C04": { "status": "done", "wave": 3, "depends_on": ["C03"], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1", "dev_session": "ses_de2039497ffer44oXKDjmJ6Otv", "handoffs": [
-      { "at": "2026-11-27T17:55+00:00", "status": "DONE + validation_at_fault(t18)", "files": [".forgejo/workflows/build-charts.yaml (5 hunks 29+/43-: unified workflow_call gate line byte-matching siblings; forgejo.event.before/forgejo.sha; 3x repo-add steps -> script invocation + pointer comments)", ".forgejo/workflows/main-sync.yaml (1 hunk: EVT_REF -> forgejo.event.ref; GH_REF stays github.ref + D4 fallback comment; REF chain byte-unchanged)", "scripts/forgejo-helm-repo-add.sh (NEW 40 ln, set -eu + die() shape, cf-77/D45 loop byte-faithful modulo indent, mode 755 in worktree)"],
-        "commands": "build-charts t1-t39 GREEN halt-at-t40 (t6/t19/t21/t30/t38/t39 flipped; t40-44 byte-identical red; t45 green); main-sync t1-t17 green (t11 flipped), t18 RED post-change; containers 49 ok t9 red; bootstrap 19 ok b6 red; renovate halt t5 red; dev/gpu 69/27 green; ci-surface t1-3 + admitted t4; aislop pass; bash -n + offline smoke (http registered / empty-REPOSITORY silent / oci skipped); pyyaml inventories intact",
-        "deviations": "one die() cwd-guard beyond verbatim loop (no-op on pins); set -euo pipefail stays run-block line 1 per t45",
-        "validation_at_fault": "t18 pins github.sha at the build-charts:95 cite while AC1/t39 retires every github.sha from that file — unsatisfiable together; mechanical re-aim to forgejo.sha routed to test session per pipeline-gates (silent); dev did NOT touch the test",
-        "friction": "6+ shell location-shutdowns mitigated per FRICTION; two self-inflicted smoke-stub quirks diagnosed+fixed" },
-      { "at": "2026-11-27T18:05+00:00", "session": "ses_de25d9737ffe30G29C1r2lvVEF", "status": "DONE (validation repair: t18 github.sha -> forgejo.sha, mechanical, same :95 cite, intent byte-preserved)", "commands": "conflict verify pre-edit pass; main-sync 18/18 GREEN exit 0; positive scratch 18 ok; negative mutation (line 95 -> github.sha) halts at t18 naming the line — teeth intact; suite 0x github.sha; aislop ci --changes pass", "notes": "no re-cite needed (anchor still line 95 of the 579-line file); scratch artifacts + logs at /tmp/opencode/t18-teeth* for traceability; C04 AC5 main-sync half now satisfied" },
-      { "at": "2026-11-27T18:20+00:00", "session": "ses_de1ef8dffffei5sAM0NJkijyPu", "status": "APPROVED (r1, zero blockers/majors; one minor recorded, spec-mandated)", "commands": "build-charts t1-t39 green halt-at-t40 as designed; main-sync 18/18; containers 49+t9 red-first; bootstrap 19+b6 red; renovate halt t5 red; dev 69/70; gpu 27; ci-surface t1-3+admitted t4; aislop pass; bash -n pass; mode 755 confirmed", "notes": "unified gate line byte-identical across the three builders; event-family adoption exactly fleet-precedented, zero github.event*/github.sha left; repo-add extraction byte-faithful (next-not-exit, empty-REPOSITORY silent, oci guard via t21 battery); die() cwd-guard judged contract-consistent; C03 loops byte-intact; t18 re-aim accepted. Minor (Deferred, no action): script set -eu lacks pipefail vs original run-block — spec-mandated header shape, practical consequence ~nil (test-build lints same charts; repo-add failures still redden)" } ] },
-    "C05": { "status": "done", "wave": 5, "depends_on": [], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1", "dev_session": "ses_de0938079ffeZFe5cpmoqTcvw4", "note": "post-landing delta chunk (owner reopen after merge): F1 empty-sha write + F3 sanitizer port from owner-landed 2c3a2d301 (D9 ruling: keep skip + F3 belt only); content-disjoint from settled chunks, file-level sequence on build-charts.yaml after the C02/C03/C04 settled shape", "handoffs": [
-      { "at": "2026-11-27T22:35+00:00", "status": "DONE", "files": [".forgejo/workflows/build-charts.yaml (+1: empty sha= write before exit 0 in the nothing-to-bump branch)", ".forgejo/workflows/main-sync.yaml (+20/-3: 2c3a2d301 sanitizer hunk via git apply, --check clean; 31-line region diff BYTE-IDENTICAL)"],
-        "commands": "build-charts 47/47 rc 0; main-sync 20 ok lines rc 0 (counter 19 = same print-quirk class as dev suite; rc is the gate); containers 49+d21 admitted; bootstrap 20/20; renovate 10/10; dev 62/62; gpu RED at g7 (claimed baseline drift - local main moved to 51ab56ae0 at 22:09Z mid-run, a cf-133 merge past both the 19:30Z review and the 2c3a2d301 record; dev proved C05 diff = only the 2 workflow files, g7 inputs diff vs HEAD = 0 lines); ci-surface t1-3+admitted t4; aislop 0/0; pyyaml; grep sweeps clean (one sha= addition, no bare ${{ assignments, needs chain kept, set-e invariant)",
-        "open_questions": "gpu g7 drift -> D17 owner landing-leg reconciliation (reviewer adjudicated independently: pre-existing)" },
-      { "at": "2026-11-27T22:58+00:00", "session": "ses_de08c80cbffeHIXfsMJcs41GgO", "status": "APPROVED (r1, zero blockers/majors; one minor record-only: +21/-3 not +20/-3)", "commands": "all suites re-run green (build-charts 47/47, main-sync rc 0 / 20 ok, bootstrap 20/20, renovate 10/10, dev 62/62, containers 49+d21 admitted, ci-surface t1-3+t4 admitted, aislop 0 findings); g7 INDEPENDENTLY adjudicated pre-existing drift (git show HEAD inputs reproduce red rc 1; counterfactual vs 2c3a2d301 green rc 0); F1 single-hunk :424 verified; F3 31-line region byte-identical to 2c3a2d301 (ours :158-188 vs theirs :168-198, offset = cf-139 rework upstream in-file)", "notes": "review notes appended to chunks/C05.md; g7 rides D17 owner landing-leg" } ] },
-    "C06": { "status": "done", "wave": 6, "depends_on": ["C05"], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1", "dev_session": "ses_de079ad7fffeUxN0AkfoQ4VqXd", "landing": "STAGED uncommitted at d2e8d11d9 (main-sync.yaml push jobs + t45 repair + records; commit denial on record, FRICTION 2026-11-28) — C07 plans on top of the staged tree; the commit retry is the coordinator's, and whether C06 still commits separately or C07 supersedes its two push jobs in the next commit is the coord's sequencing call", "note": "main-sync push-model change (owner rulings D13 guard flip prod-or-dev except push-gh, D14 two prod-only upstream-branch backup pushes replacing push-dev): same-file sequence on main-sync.yaml after the C05 sanitizer region lands; D15 design decisions recorded (job shape/names, credential split, marker + double-publish assessed SAFE)", "handoffs": [
-      { "at": "2026-11-28T00:20+00:00", "session": "ses_de25d9737ffe30G29C1r2lvVEF", "status": "DONE (test-c06, +193/-74 on forgejo-main-sync.sh only)", "summary": "t3/t5/t8/t9 re-aims (8-job set, two-class guards, credential matrix w/ proxy-backup pair, refspec HEAD:refs/heads/upstream + R1/R2 ban, sync-fanout needs unchanged) + new t20 guard-class partition leg + t17 name-references re-aim (OQ-1). Pre-dev: red at t3 (designed halt, all earlier green); post-dev scratch: exit 0 / 21 ok, 0 FAILs; C05-era legs (t4/t13/t15/t16/t18/t19) green over both shapes; build-charts preserved 47/47; aislop 0/0. Mutation teeth per leg (m1-m6).",
-        "oq1_ratified": "coord: t17 name-references-only re-aim APPROVED - mechanical consequence of push-dev replacement (same class as C04/t18); alternative strands suite red on a retired name, breaking C06's validation-green AC" },
-      { "at": "2026-11-28T00:29+00:00", "session": "ses_de079ad7fffeUxN0AkfoQ4VqXd", "status": "DONE + validation_at_fault(t45 count constants)", "files": [".forgejo/workflows/main-sync.yaml (10 hunks +74/-19: header guard-model + credentials re-truths; push-dev DELETE -> push-dev-upstream + push-proxy-backup (house skeleton, refspec HEAD:refs/heads/upstream, new placement pair with owner-mint runbook comment); five work-job guard flips to contains(prod)||contains(dev); sync-fanout/advance-marker hunks = if-line only)"],
-        "commands": "main-sync post-dev rc 0 / 21 ok (t1-t20 green); build-charts rc 1 at t45 ONLY (count snapshot 7->9, 42->44 — scratch with the two constants re-aimed: 47/47 green, tracked file untouched); bootstrap 20/20; renovate 10/10; containers 49+d21 admitted; ci-surface t1-3+t4 admitted; dev 62; gpu g7 = D17 drift expected; pyyaml 8-job two-class partition exact, needs lists byte-unchanged; push-gh + advance-marker region cmp byte-identical to HEAD; aislop 100 0/0",
-        "validation_at_fault": "t45 (forgejo-build-charts.sh:3375 EXPECTED main-sync=7, :3421 tot==42) is a C02-era count SNAPSHOT legitimately moved by C06's two new jobs; law substance (every block opens set -euo pipefail) verified intact on all 9; mechanical re-aim 7->9, 42->44 (+ok-prose) routed to test session silently per pipeline-gates",
-        "deviations_minor": "new push jobs carry per-job why-comments (5/8 house convention) though brief said mirror push-gh skeleton — structure byte-for-structure mirrored, reviewer to judge" },
-      { "at": "2026-11-28T00:55+00:00", "session": "ses_de06fc501ffeEjL4Wtwp5qqOyZ", "status": "APPROVED (r1, zero blockers/majors)", "commands": "all suites re-run: main-sync rc 0/21 ok, build-charts 47/47 (t45 re-aim constants/prose-only verified, counts re-derived 9/44), bootstrap 20/20, renovate 10/10, dev 62, containers 49+d21, gpu 16+ONLY-g7 (D17 stands, inputs diff zero), ci-surface t1-3+t4, aislop 0/0; pyyaml 8-job two-class partition exact, needs byte-identical; sanitizer region + push-gh cmp byte-identical vs HEAD; sync-fanout only-if-line; R1/R2 + credential + URL-literal greps pass", "notes": "why-comments ACCEPTED (genuine why-content, house convention 7/8; skeleton mirrored byte-for-structure). Minors record-only: shared two-line comment tail; +193/-74 vs +196/-75 count nuance. Review notes appended to chunks/C06.md" } ] },
-    "C07": { "status": "done", "wave": 7, "depends_on": ["C06"], "dev_rounds": 1, "review_rounds": 1, "last_verdict": "APPROVED r1 + final-delta-2", "dev_session": "ses_ddc5b7d97ffeuNBXsa6briHgOa", "note": "D18 push fan-out redesign delta, FOLDED TO THE APPROVED SCOPE 2026-11-28 (planned on the C06-STAGED tree at d2e8d11d9; approval answers D25–D28 + fold calls D29): size L, THREE tasks — (1) push-mirrors.yaml called workflow + scripts/mirror-push.sh REPLACES C06's two push jobs (D20/D23, unchanged); (2) NEW push-argocd.yaml extracts sync-fanout wrapping the UNTOUCHED argocd-fanout.py/json + org ARGOCD_SYNC_TOKENS, caller job named push-argocd with the D59 needs-gate + work-class if BYTE-EQUAL (D25/D29a); (3) the unified `select` input on the FIVE item-set workflows, grammar blank/all/list+trim byte-strict (D21/D26/D29e-f); D27 VOIDS the D22 main-sync forwarding — no input, no with:, the t14 no-with pin permanent over five call jobs; D28 RATIFIES all-obeys-D54 (advance-marker unchanged, off-limits). C05 sanitizer region byte-untouched; D13 guard flip stands. OQs: OQ-C07-b (main-sync in D26 scope vs D27 no-input — narrow reading recommended, far job-gating reading costed, NOT picked) and OQ-C07-c (renovate/builder-bootstrap edge members underdefined — recommended OUT of C07, follow-up card). CI surface: eight-file fence, two new suites (forgejo-push-mirrors.sh + forgejo-push-argocd.sh)", "handoffs": [
-      { "at": "2026-11-28T19:40+00:00", "session": "ses_ddc5b7d97ffeuNBXsa6briHgOa", "status": "DONE", "files": ["push-mirrors.yaml (NEW 98ln)", "push-argocd.yaml (NEW 167ln)", "scripts/mirror-push.sh (NEW 101ln mode 755)", "main-sync.yaml (71+/117-: two push jobs + inline sync-fanout -> push-mirrors + push-argocd call jobs; runs-on stripped from all five wrappers; header re-truthed 7-job/call-law/placement-pointers)", "build-charts.yaml (47+/4-: on: FLOW-STYLED inputs+collapsed outputs to hold EVENT_SHA at EXACTLY :96 net-zero (t18 anchor under read-only tests); select dual-read + all/list arms + leaked-literal guard)", "build-containers.yaml + coder-template-push.yaml (select renames + call inputs, MANUAL_* gone)", "scripts/forgejo-container-detect.sh + coder-template-detect.sh (SELECT all/list/trim/drop-announce grammar, PR select-blind)", "notes x2 re-truthed (coder runbook + argocd fanout location claims)"],
-        "commands": "push-mirrors 9/9 rc0; push-argocd counter-10 rc0; main-sync 20 rc0 (t18 LIVE at :96); build-charts 49 rc0 (t45 recount 42); containers 51+d21 ONLY; coder 15+15; ci-surface per-leg t1-EIGHT/t2/t3/t5/t6/t7/t9/t10 green + t4/t8 admitted; bootstrap 20, renovate 10, dev 62, gpu g7-ONLY; disposal+notes green (r6 scope-fence red = uncommitted-posture artifact, dev verified mechanism); pyyaml eight; bash -n; sanitizer cmp byte-identical 58/58; grep sweeps (five no-runs-on wrappers, no with:, zero force/URL/select-in-main-sync); aislop 0/0; no live fire (offline batteries)",
-        "deviations": "(1) t18 anchor kept at :96 via on: flow-styling (semantics unchanged, t34 green) instead of suite re-cite (tests read-only) — C02 forced-offset class, review adjudicates; (2) name: fields added to the TWO new workflows only (existing callees skipped for consistency + anchor; D32(8) unpinned); (3) runbook got 3 location re-truths beyond legs-named (no live lies left); (4) detect steps SELECT=${SELECT:-$SELECT_RAW} dual-read for executed legs; (5) mirror-push key derivation ${name//-/_}^^ + IFS-comma iteration newline-safe (D32(5a/b))",
-        "open_questions": "event-as-input: zero callee-side changes, RESEARCH 4.2 grounds inner-job event_name determinism under expansion (anchor-bypass class dissolves) — runtime first-fire watch; org ARGOCD_SYNC_TOKENS resolution through the new call hop + expanded row shape = first-fire watch items; t18 :96 anchor-by-shape accepted (flow-styled on:, semantics verified; the re-cite alternative NOT test-neutral — suite hardcodes :96), name: on the two new workflows (existing-callee skip accepted per D32(8)), event-as-input zero-change GROUNDED (RESEARCH 4.2: inner event_name deterministic under expansion). r6 scope-fence cleared by the commit, verified." } ] }
+    "C01": {
+      "status": "done",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1",
+      "dev_session": "ses_de21dc419ffeNvw4ZtIoqfscM5",
+      "handoffs": [
+        {
+          "at": "2026-11-27T16:30+00:00",
+          "status": "DONE",
+          "files": [
+            "charts/forgejo-runner/values.yaml (33+/7-, byte-identical to git show 67569ebfe:charts/forgejo-runner/values.yaml per cmp; working diff == git diff 5cef0f6c6 67569ebfe per diff)"
+          ],
+          "commands": "cat-file objects resolve pass; dev-forgejo-runner pass (t23/t24 green, 69 counted/70 printed incl known print quirk); gpu pass (g12/g13 green, 27 ok); helm lint pass; hermetic template pass + render check (one sync-options occurrence, exact literal, STS-only); ci-surface t1-t3 pass t4 admitted-red; aislop ci --changes pass 0/0",
+          "observation": "gpu runners HEALTHY post-out-of-band C18 (10/10 Running 2/2 0 restarts, recreated ~15:02Z, live task processing); dev runners ZERO pods in default (scale-0 vs deleted-STS indistinguishable read-only) — NOT the pre-apply crash-loop; dev leg of D66(6) unstick stays owner-side",
+          "deviations": "suite counts +1/+2 vs brief (explained); one indent slip self-caught by cmp and fixed same-turn; aislop file-form invalid -> ci --changes used",
+          "friction": "one shell location-shutdown mid-command, recovered, no loss"
+        },
+        {
+          "at": "2026-11-27T16:50+00:00",
+          "session": "ses_de2167efeffeh66bRGn2Go1x9I",
+          "status": "APPROVED (r1, zero findings)",
+          "commands": "all gates re-run green (dev 69/70, gpu 27, lint, hermetic template + render single-annotation verify, ci-surface t1-3 + admitted t4, aislop 0/0); byte-faithfulness cmp/diff vs 67569ebfe + 5cef0f6c6..67569ebfe identical; branch-ref reverted state confirmed absent from working file; committed test wave cmp-identical vs 3d2159dca; Chart.yaml untouched",
+          "notes": "review notes appended to chunks/C01.md; cluster observation = landing-note input, not a gate"
+        }
+      ]
+    },
+    "C02": {
+      "status": "done",
+      "wave": 4,
+      "depends_on": [
+        "C03",
+        "C04"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1",
+      "dev_session": "ses_de1dece52ffekvP7yur59O04WN",
+      "handoffs": [
+        {
+          "at": "2026-11-27T18:50+00:00",
+          "status": "DONE",
+          "files": [
+            ".forgejo/workflows/build-charts.yaml (14 hunks +121/-30: fetch --tags DEBUG pair -q default, show-progress:false x5 checkouts, DEBUG capture on repo-add x3 + test-build helm-dep + bump self-heal loop + cr sequence + forgejo-publish package; curl push leg untouched)",
+            ".forgejo/workflows/build-containers.yaml (1 hunk: 3 diag dumps gated, || true intact, OQ8 echoes ungated)",
+            ".forgejo/workflows/builder-bootstrap.yaml (1 hunk: same)",
+            ".forgejo/workflows/renovate.yaml (1 hunk: LOG_LEVEL vars.DEBUG == 'true' && 'debug' || 'info', 8-key env law intact)"
+          ],
+          "commands": "ALL GREEN first time: build-charts 45/45 exit 0, containers 50/50, bootstrap 20/20, renovate 10/10, main-sync 18/18 (untouched, t18 anchor live), dev 69 ok, gpu 27 ok, ci-surface t1-3 + admitted t4, aislop 0/0; static pre-checks pass (line-95 anchor, -q x2, fetch-depth x5, show-progress x5, set-e 42 blocks byte-invariant)",
+          "deviations": "changes-job checkout comment condensed 3->2 lines to hold the t18 :95 anchor (main-sync.yaml outside C02 scope; color survives in test-build checkout comment); per-site show-progress comments match file house style",
+          "friction": "initial sweep missed the bump-job checkout (1 of 5 show-progress) — caught by static pre-check, fixed same turn pre-suite"
+        },
+        {
+          "at": "2026-11-27T19:05+00:00",
+          "session": "ses_de1cf4200ffeTnLj88Cp30R91o",
+          "status": "APPROVED (r1, zero blockers/majors)",
+          "commands": "all suites re-run fully green: build-charts 45/45 no-halt, containers 50/50, bootstrap 20/20, renovate 10/10, main-sync 18/18, dev 69/70, gpu 27, ci-surface t1-3 + admitted t4, aislop 0/0; static: set-e 42+3 byte-invariant, fetch-depth x5, show-progress x5 incl bump job, -q pair x2, vars.DEBUG 11 sites inline, renovate info-default, OQ8 ungated; diff surface exactly 4 YAMLs + STATE records, zero test files",
+          "notes": "forced offset accepted on merits (t18 anchor live, no load-bearing why lost); one minor deferred (header pointer naming); review notes appended to chunks/C02.md"
+        }
+      ]
+    },
+    "C03": {
+      "status": "done",
+      "wave": 2,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1",
+      "dev_session": "ses_de213a930ffeA7Hcbxi9k8vTT6",
+      "handoffs": [
+        {
+          "at": "2026-11-27T17:10+00:00",
+          "status": "DONE",
+          "files": [
+            ".forgejo/workflows/build-charts.yaml"
+          ],
+          "commands": "per-leg extraction 45 legs base-vs-post: t35/t36/t37 RED->GREEN (changed-set loop: [\"a\",\"b\"] -> charts/a, charts/b; [] -> zero); t6/t19/t21/t30/t38-44 RED both, byte-identical failure messages (C04/C02 legs untouched); 31 base legs + t45 stays-green GREEN both; full suite HALT-at-t6 same shape as base; ci-surface t1-3 green t4 admitted; aislop ci --changes pass 100 0/0; pyyaml parses",
+          "summary": "release + forgejo-publish legs package the changed set via jq loop over needs.changes.outputs.charts (bump-job precedent shape); skip-if-in-index + --skip-existing + has_changes gates + D47.1 full-tree self-heal byte-verbatim (t22 pin); comments re-truthed with D3 citation",
+          "deviations": "none",
+          "friction": "halt law masks t35-37 in full runs -> per-leg block extraction (test session's documented method)"
+        },
+        {
+          "at": "2026-11-27T17:25+00:00",
+          "session": "ses_de20bcc97ffejHaesA7sAbs1M2",
+          "status": "APPROVED (r1, zero findings)",
+          "commands": "45-leg base/post matrix re-run independently: t35-37 RED->GREEN, 31+t22+t45 GREEN both, 11 red-first legs byte-identical failures (cmp x11); halt shape same as base; ci-surface admitted t4 only; aislop pass; diff = 3 hunks +25/-5, 3 jobs + 8 steps byte-identical, token counts equal",
+          "notes": "semantics verified (empty-CHARTS-with-gate impossible by construction; \"$c\" DNS-safe; jq precedent); one Deferred observation: D47.1 heal-comment premise line describes pre-C03 mechanics — kept verbatim per t37 pin ruling"
+        }
+      ]
+    },
+    "C04": {
+      "status": "done",
+      "wave": 3,
+      "depends_on": [
+        "C03"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1",
+      "dev_session": "ses_de2039497ffer44oXKDjmJ6Otv",
+      "handoffs": [
+        {
+          "at": "2026-11-27T17:55+00:00",
+          "status": "DONE + validation_at_fault(t18)",
+          "files": [
+            ".forgejo/workflows/build-charts.yaml (5 hunks 29+/43-: unified workflow_call gate line byte-matching siblings; forgejo.event.before/forgejo.sha; 3x repo-add steps -> script invocation + pointer comments)",
+            ".forgejo/workflows/main-sync.yaml (1 hunk: EVT_REF -> forgejo.event.ref; GH_REF stays github.ref + D4 fallback comment; REF chain byte-unchanged)",
+            "scripts/forgejo-helm-repo-add.sh (NEW 40 ln, set -eu + die() shape, cf-77/D45 loop byte-faithful modulo indent, mode 755 in worktree)"
+          ],
+          "commands": "build-charts t1-t39 GREEN halt-at-t40 (t6/t19/t21/t30/t38/t39 flipped; t40-44 byte-identical red; t45 green); main-sync t1-t17 green (t11 flipped), t18 RED post-change; containers 49 ok t9 red; bootstrap 19 ok b6 red; renovate halt t5 red; dev/gpu 69/27 green; ci-surface t1-3 + admitted t4; aislop pass; bash -n + offline smoke (http registered / empty-REPOSITORY silent / oci skipped); pyyaml inventories intact",
+          "deviations": "one die() cwd-guard beyond verbatim loop (no-op on pins); set -euo pipefail stays run-block line 1 per t45",
+          "validation_at_fault": "t18 pins github.sha at the build-charts:95 cite while AC1/t39 retires every github.sha from that file — unsatisfiable together; mechanical re-aim to forgejo.sha routed to test session per pipeline-gates (silent); dev did NOT touch the test",
+          "friction": "6+ shell location-shutdowns mitigated per FRICTION; two self-inflicted smoke-stub quirks diagnosed+fixed"
+        },
+        {
+          "at": "2026-11-27T18:05+00:00",
+          "session": "ses_de25d9737ffe30G29C1r2lvVEF",
+          "status": "DONE (validation repair: t18 github.sha -> forgejo.sha, mechanical, same :95 cite, intent byte-preserved)",
+          "commands": "conflict verify pre-edit pass; main-sync 18/18 GREEN exit 0; positive scratch 18 ok; negative mutation (line 95 -> github.sha) halts at t18 naming the line — teeth intact; suite 0x github.sha; aislop ci --changes pass",
+          "notes": "no re-cite needed (anchor still line 95 of the 579-line file); scratch artifacts + logs at /tmp/opencode/t18-teeth* for traceability; C04 AC5 main-sync half now satisfied"
+        },
+        {
+          "at": "2026-11-27T18:20+00:00",
+          "session": "ses_de1ef8dffffei5sAM0NJkijyPu",
+          "status": "APPROVED (r1, zero blockers/majors; one minor recorded, spec-mandated)",
+          "commands": "build-charts t1-t39 green halt-at-t40 as designed; main-sync 18/18; containers 49+t9 red-first; bootstrap 19+b6 red; renovate halt t5 red; dev 69/70; gpu 27; ci-surface t1-3+admitted t4; aislop pass; bash -n pass; mode 755 confirmed",
+          "notes": "unified gate line byte-identical across the three builders; event-family adoption exactly fleet-precedented, zero github.event*/github.sha left; repo-add extraction byte-faithful (next-not-exit, empty-REPOSITORY silent, oci guard via t21 battery); die() cwd-guard judged contract-consistent; C03 loops byte-intact; t18 re-aim accepted. Minor (Deferred, no action): script set -eu lacks pipefail vs original run-block — spec-mandated header shape, practical consequence ~nil (test-build lints same charts; repo-add failures still redden)"
+        }
+      ]
+    },
+    "C05": {
+      "status": "done",
+      "wave": 5,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1",
+      "dev_session": "ses_de0938079ffeZFe5cpmoqTcvw4",
+      "note": "post-landing delta chunk (owner reopen after merge): F1 empty-sha write + F3 sanitizer port from owner-landed 2c3a2d301 (D9 ruling: keep skip + F3 belt only); content-disjoint from settled chunks, file-level sequence on build-charts.yaml after the C02/C03/C04 settled shape",
+      "handoffs": [
+        {
+          "at": "2026-11-27T22:35+00:00",
+          "status": "DONE",
+          "files": [
+            ".forgejo/workflows/build-charts.yaml (+1: empty sha= write before exit 0 in the nothing-to-bump branch)",
+            ".forgejo/workflows/main-sync.yaml (+20/-3: 2c3a2d301 sanitizer hunk via git apply, --check clean; 31-line region diff BYTE-IDENTICAL)"
+          ],
+          "commands": "build-charts 47/47 rc 0; main-sync 20 ok lines rc 0 (counter 19 = same print-quirk class as dev suite; rc is the gate); containers 49+d21 admitted; bootstrap 20/20; renovate 10/10; dev 62/62; gpu RED at g7 (claimed baseline drift - local main moved to 51ab56ae0 at 22:09Z mid-run, a cf-133 merge past both the 19:30Z review and the 2c3a2d301 record; dev proved C05 diff = only the 2 workflow files, g7 inputs diff vs HEAD = 0 lines); ci-surface t1-3+admitted t4; aislop 0/0; pyyaml; grep sweeps clean (one sha= addition, no bare ${{ assignments, needs chain kept, set-e invariant)",
+          "open_questions": "gpu g7 drift -> D17 owner landing-leg reconciliation (reviewer adjudicated independently: pre-existing)"
+        },
+        {
+          "at": "2026-11-27T22:58+00:00",
+          "session": "ses_de08c80cbffeHIXfsMJcs41GgO",
+          "status": "APPROVED (r1, zero blockers/majors; one minor record-only: +21/-3 not +20/-3)",
+          "commands": "all suites re-run green (build-charts 47/47, main-sync rc 0 / 20 ok, bootstrap 20/20, renovate 10/10, dev 62/62, containers 49+d21 admitted, ci-surface t1-3+t4 admitted, aislop 0 findings); g7 INDEPENDENTLY adjudicated pre-existing drift (git show HEAD inputs reproduce red rc 1; counterfactual vs 2c3a2d301 green rc 0); F1 single-hunk :424 verified; F3 31-line region byte-identical to 2c3a2d301 (ours :158-188 vs theirs :168-198, offset = cf-139 rework upstream in-file)",
+          "notes": "review notes appended to chunks/C05.md; g7 rides D17 owner landing-leg"
+        }
+      ]
+    },
+    "C06": {
+      "status": "done",
+      "wave": 6,
+      "depends_on": [
+        "C05"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1",
+      "dev_session": "ses_de079ad7fffeUxN0AkfoQ4VqXd",
+      "landing": "STAGED uncommitted at d2e8d11d9 (main-sync.yaml push jobs + t45 repair + records; commit denial on record, FRICTION 2026-11-28) — C07 plans on top of the staged tree; the commit retry is the coordinator's, and whether C06 still commits separately or C07 supersedes its two push jobs in the next commit is the coord's sequencing call",
+      "note": "main-sync push-model change (owner rulings D13 guard flip prod-or-dev except push-gh, D14 two prod-only upstream-branch backup pushes replacing push-dev): same-file sequence on main-sync.yaml after the C05 sanitizer region lands; D15 design decisions recorded (job shape/names, credential split, marker + double-publish assessed SAFE)",
+      "handoffs": [
+        {
+          "at": "2026-11-28T00:20+00:00",
+          "session": "ses_de25d9737ffe30G29C1r2lvVEF",
+          "status": "DONE (test-c06, +193/-74 on forgejo-main-sync.sh only)",
+          "summary": "t3/t5/t8/t9 re-aims (8-job set, two-class guards, credential matrix w/ proxy-backup pair, refspec HEAD:refs/heads/upstream + R1/R2 ban, sync-fanout needs unchanged) + new t20 guard-class partition leg + t17 name-references re-aim (OQ-1). Pre-dev: red at t3 (designed halt, all earlier green); post-dev scratch: exit 0 / 21 ok, 0 FAILs; C05-era legs (t4/t13/t15/t16/t18/t19) green over both shapes; build-charts preserved 47/47; aislop 0/0. Mutation teeth per leg (m1-m6).",
+          "oq1_ratified": "coord: t17 name-references-only re-aim APPROVED - mechanical consequence of push-dev replacement (same class as C04/t18); alternative strands suite red on a retired name, breaking C06's validation-green AC"
+        },
+        {
+          "at": "2026-11-28T00:29+00:00",
+          "session": "ses_de079ad7fffeUxN0AkfoQ4VqXd",
+          "status": "DONE + validation_at_fault(t45 count constants)",
+          "files": [
+            ".forgejo/workflows/main-sync.yaml (10 hunks +74/-19: header guard-model + credentials re-truths; push-dev DELETE -> push-dev-upstream + push-proxy-backup (house skeleton, refspec HEAD:refs/heads/upstream, new placement pair with owner-mint runbook comment); five work-job guard flips to contains(prod)||contains(dev); sync-fanout/advance-marker hunks = if-line only)"
+          ],
+          "commands": "main-sync post-dev rc 0 / 21 ok (t1-t20 green); build-charts rc 1 at t45 ONLY (count snapshot 7->9, 42->44 — scratch with the two constants re-aimed: 47/47 green, tracked file untouched); bootstrap 20/20; renovate 10/10; containers 49+d21 admitted; ci-surface t1-3+t4 admitted; dev 62; gpu g7 = D17 drift expected; pyyaml 8-job two-class partition exact, needs lists byte-unchanged; push-gh + advance-marker region cmp byte-identical to HEAD; aislop 100 0/0",
+          "validation_at_fault": "t45 (forgejo-build-charts.sh:3375 EXPECTED main-sync=7, :3421 tot==42) is a C02-era count SNAPSHOT legitimately moved by C06's two new jobs; law substance (every block opens set -euo pipefail) verified intact on all 9; mechanical re-aim 7->9, 42->44 (+ok-prose) routed to test session silently per pipeline-gates",
+          "deviations_minor": "new push jobs carry per-job why-comments (5/8 house convention) though brief said mirror push-gh skeleton — structure byte-for-structure mirrored, reviewer to judge"
+        },
+        {
+          "at": "2026-11-28T00:55+00:00",
+          "session": "ses_de06fc501ffeEjL4Wtwp5qqOyZ",
+          "status": "APPROVED (r1, zero blockers/majors)",
+          "commands": "all suites re-run: main-sync rc 0/21 ok, build-charts 47/47 (t45 re-aim constants/prose-only verified, counts re-derived 9/44), bootstrap 20/20, renovate 10/10, dev 62, containers 49+d21, gpu 16+ONLY-g7 (D17 stands, inputs diff zero), ci-surface t1-3+t4, aislop 0/0; pyyaml 8-job two-class partition exact, needs byte-identical; sanitizer region + push-gh cmp byte-identical vs HEAD; sync-fanout only-if-line; R1/R2 + credential + URL-literal greps pass",
+          "notes": "why-comments ACCEPTED (genuine why-content, house convention 7/8; skeleton mirrored byte-for-structure). Minors record-only: shared two-line comment tail; +193/-74 vs +196/-75 count nuance. Review notes appended to chunks/C06.md"
+        }
+      ]
+    },
+    "C07": {
+      "status": "done",
+      "wave": 7,
+      "depends_on": [
+        "C06"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1 + final-delta-2",
+      "dev_session": "ses_ddc5b7d97ffeuNBXsa6briHgOa",
+      "note": "D18 push fan-out redesign delta, FOLDED TO THE APPROVED SCOPE 2026-11-28 (planned on the C06-STAGED tree at d2e8d11d9; approval answers D25–D28 + fold calls D29): size L, THREE tasks — (1) push-mirrors.yaml called workflow + scripts/mirror-push.sh REPLACES C06's two push jobs (D20/D23, unchanged); (2) NEW push-argocd.yaml extracts sync-fanout wrapping the UNTOUCHED argocd-fanout.py/json + org ARGOCD_SYNC_TOKENS, caller job named push-argocd with the D59 needs-gate + work-class if BYTE-EQUAL (D25/D29a); (3) the unified `select` input on the FIVE item-set workflows, grammar blank/all/list+trim byte-strict (D21/D26/D29e-f); D27 VOIDS the D22 main-sync forwarding — no input, no with:, the t14 no-with pin permanent over five call jobs; D28 RATIFIES all-obeys-D54 (advance-marker unchanged, off-limits). C05 sanitizer region byte-untouched; D13 guard flip stands. OQs: OQ-C07-b (main-sync in D26 scope vs D27 no-input — narrow reading recommended, far job-gating reading costed, NOT picked) and OQ-C07-c (renovate/builder-bootstrap edge members underdefined — recommended OUT of C07, follow-up card). CI surface: eight-file fence, two new suites (forgejo-push-mirrors.sh + forgejo-push-argocd.sh)",
+      "handoffs": [
+        {
+          "at": "2026-11-28T19:40+00:00",
+          "session": "ses_ddc5b7d97ffeuNBXsa6briHgOa",
+          "status": "DONE",
+          "files": [
+            "push-mirrors.yaml (NEW 98ln)",
+            "push-argocd.yaml (NEW 167ln)",
+            "scripts/mirror-push.sh (NEW 101ln mode 755)",
+            "main-sync.yaml (71+/117-: two push jobs + inline sync-fanout -> push-mirrors + push-argocd call jobs; runs-on stripped from all five wrappers; header re-truthed 7-job/call-law/placement-pointers)",
+            "build-charts.yaml (47+/4-: on: FLOW-STYLED inputs+collapsed outputs to hold EVENT_SHA at EXACTLY :96 net-zero (t18 anchor under read-only tests); select dual-read + all/list arms + leaked-literal guard)",
+            "build-containers.yaml + coder-template-push.yaml (select renames + call inputs, MANUAL_* gone)",
+            "scripts/forgejo-container-detect.sh + coder-template-detect.sh (SELECT all/list/trim/drop-announce grammar, PR select-blind)",
+            "notes x2 re-truthed (coder runbook + argocd fanout location claims)"
+          ],
+          "commands": "push-mirrors 9/9 rc0; push-argocd counter-10 rc0; main-sync 20 rc0 (t18 LIVE at :96); build-charts 49 rc0 (t45 recount 42); containers 51+d21 ONLY; coder 15+15; ci-surface per-leg t1-EIGHT/t2/t3/t5/t6/t7/t9/t10 green + t4/t8 admitted; bootstrap 20, renovate 10, dev 62, gpu g7-ONLY; disposal+notes green (r6 scope-fence red = uncommitted-posture artifact, dev verified mechanism); pyyaml eight; bash -n; sanitizer cmp byte-identical 58/58; grep sweeps (five no-runs-on wrappers, no with:, zero force/URL/select-in-main-sync); aislop 0/0; no live fire (offline batteries)",
+          "deviations": "(1) t18 anchor kept at :96 via on: flow-styling (semantics unchanged, t34 green) instead of suite re-cite (tests read-only) — C02 forced-offset class, review adjudicates; (2) name: fields added to the TWO new workflows only (existing callees skipped for consistency + anchor; D32(8) unpinned); (3) runbook got 3 location re-truths beyond legs-named (no live lies left); (4) detect steps SELECT=${SELECT:-$SELECT_RAW} dual-read for executed legs; (5) mirror-push key derivation ${name//-/_}^^ + IFS-comma iteration newline-safe (D32(5a/b))",
+          "open_questions": "event-as-input: zero callee-side changes, RESEARCH 4.2 grounds inner-job event_name determinism under expansion (anchor-bypass class dissolves) — runtime first-fire watch; org ARGOCD_SYNC_TOKENS resolution through the new call hop + expanded row shape = first-fire watch items; t18 :96 anchor-by-shape accepted (flow-styled on:, semantics verified; the re-cite alternative NOT test-neutral — suite hardcodes :96), name: on the two new workflows (existing-callee skip accepted per D32(8)), event-as-input zero-change GROUNDED (RESEARCH 4.2: inner event_name deterministic under expansion). r6 scope-fence cleared by the commit, verified."
+        }
+      ]
+    },
+    "C08": {
+      "status": "pending",
+      "wave": 8,
+      "depends_on": [
+        "C07"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "note": "D34 owner correction delta (planned 2026-11-29): push-mirrors dynamic vault discovery — ONE MIRROR_PUSH_TOKENS secret (name:token records, argocd grammar) + checked-in roster full rows (name|branch|url) in scripts/mirror-push.sh; the four per-name envs (push-mirrors.yaml:68-71) disappear from the workflow file and header prose; https URLs verified live (D35(2)); unset vault warn-all + ::warning:: (D35(3)); unknown records announce-soft, NOT equality-red (D35(4)); D15(4)/D16 per-destination placements superseded, mint inventory re-aimed (D35(6)); C07 stays done (delta, not reopen). Test fold: p-series re-aim (p5/p7 rewritten, p8 fake-records via scratch-copy + new x8-x11 legs), main-sync t5-area re-aim, ci-surface/t45 verify-unchanged."
+    }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
   "handoffs": [
@@ -120,7 +341,9 @@
       "session": "ses_de485968dffeSRUdqTvy4ft91M",
       "model": "gpu-ai/qwen3.8-27b-radiance-tp2 (clean run; two earlier launches died on lane 502s)",
       "status": "DONE",
-      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/EXPLORE.md"],
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/EXPLORE.md"
+      ],
       "summary": "EXPLORE.md written (464 lines): six-workflow build/sync thread map, ci/last-built marker law (== origin/main tip 1d46d1c84), cf-55-rebuilt branch = 6 unmerged commits (C18 fix: Force+Replace sync-options + content-validation guard), live runner breakage confirmed on dev+gpu (0/10 ready both, empty config.yaml + existence-only guard; dev also 5/10 Unschedulable capacity), set -e inventory (43 sites, zero set -x/DEBUG — errexit emits no logs; chatty sources = diag steps, LOG_LEVEL, helm/cr chatter), local main 2 commits behind origin (now RESOLVED: branch sits on 1d46d1c84).",
       "deviation_noted": "scout made one stray `question` call (answered skip) against the no-question instruction; no info lost",
       "open_questions_carried": "EXPLORE.md §6 items 1-5 carried by agent-plan into the plan's Open questions (8 total); ALL answered in the 14:40Z batched round (see DECISIONS.md batched-round section)"
@@ -131,7 +354,15 @@
       "session": "ses_de2a2aad3ffecLLbiNuJuFwFNn",
       "model": "gpu-ai/qwen3.8-27b-radiance-tp2",
       "status": "DONE",
-      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C01.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C02.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C03.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C04.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json"],
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C01.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C02.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C03.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C04.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json"
+      ],
       "commands_run": "git grounding + full workflow reads + grep inventories => pass; suites: forgejo-renovate 10 ok, dev/gpu-forgejo-runner 67/24, build-charts 34, main-sync 18, build-containers 50, builder-bootstrap 20 => pass at base; forgejo-ci-surface pre-existing red t4 (seaweedfs-debug prose, cf-55 D44 class, admitted+excluded from chunk gates); helm lint + hermetic helm template charts/forgejo-runner => pass; aislop plan folder pass; STATE json.load pass",
       "summary": "Plan of record 2026-11-27-refactor-build-process.md (draft) + chunks C01-C04. Waves: 1=C01 (carry C18 runner fix into working tree), 2=C02 (DEBUG-gated verbosity, errexit untouched) + C03 (scope cr package to changed set; D47.1 full-tree self-heal stays), 3=C04 (builder-family unification: marker-gate shape, forgejo.* contexts, repo-add loop script; rest documented-and-kept). C04 depends C03. 8 open questions -> batched round (ANSWERED).",
       "deviations": "none",
@@ -144,7 +375,9 @@
       "session": "ses_de2910960ffeg9us45PaluOkMy",
       "model": "gpu-ai/qwen3.8-27b-radiance-tp2",
       "status": "DONE",
-      "files_changed": ["LOGSPAM.md (main-checkout folder) + relay of 7 files to /tmp/opencode/carry-cf159/"],
+      "files_changed": [
+        "LOGSPAM.md (main-checkout folder) + relay of 7 files to /tmp/opencode/carry-cf159/"
+      ],
       "summary": "Empirical log-volume grounding: fan #337 4,851 ln/push, build-charts leg 71% — git fetch ref enumeration ~976 ln (5 full-depth checkouts + fetch --tags at build-charts.yaml:447/:507), helm dep update ~700 ln, cr echo ~250 ln, act platform ~730 ln (NOT gateable); build-containers PR ~1,277 ln ~86% buildkit (real work); diag 72 ln release leg (smallest C02 target); renovate <=258 ln ~95% info artifacts; coder-template-push no standalone runs. Dev-instance logs unsampleable (runner down) -> inference fallback documented.",
       "deviations": "documented sampling deviation (dev instance); log-download method quirk noted in-file",
       "relay": "cp worked first try; md5-verified: EXPLORE.md 464, plan 139, LOGSPAM.md 105, C01 73, C02 82, C03 76, C04 97",
@@ -157,7 +390,17 @@
       "session": "ses_de27efd8cffemF6tEwbvM0xASz",
       "model": "gpu-ai/qwen3.8-27b-radiance-tp2",
       "status": "DONE (rework, awaiting human approval)",
-      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C01.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C02.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C03.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/EXPLORE.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/LOGSPAM.md", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C04.md"],
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C01.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C02.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C03.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/EXPLORE.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/LOGSPAM.md",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C04.md"
+      ],
       "commands_run": "restore 7 files cp+wc => pass (464/139/105/73/82/76/97 exact); md5sum vs /tmp/opencode/carry-cf159 => pass 7/7; git rev-parse/log/cat-file grounding (branch base 1d46d1c84, main tip 5bea6160b = D67 revert 6ffeeb87e + plans record; C18 objects 3d2159dca/67569ebfe present; cf-55 ref re-anchored to main tip) => pass; suites at rework tip 1d7979c1e: dev 67 / gpu 25 (corrects stale 24) / build-charts 34 / main-sync 18 / build-containers 50 / builder-bootstrap 20 / renovate 10 ok => pass; ci-surface t1-t3 ok t4 admitted-red; gpu suite at a91627e06 temp worktree 25 ok; helm lint + hermetic template pass; STATE json.load pass; aislop pass (docs-only)",
       "summary": "Reworked plan in the worktree: posture -> standard worktree/branch/coord-commits (D5); C01 port source corrected to commit OBJECTS 3d2159dca/67569ebfe (branch ref now carries the D67 revert — importing it would port the revert; DECISIONS D8) + read-only cluster-reconcile leg; C02 re-aimed to LOGSPAM ranking with mechanism honesty (show-progress:false kills progress block only, per-ref summary residual documented, both explicit git fetch --tags fully -q-gated, fetch-depth:0 untouched, D7); renovate default stays info (OQ7); waves reordered 1=C01, 2=C03, 3=C04, 4=C02 (build-charts.yaml single-owner sequence, D6); OQ1-8 -> ruled, NEW OQ9 surfaced: branch 2 behind moved main.",
       "deviations": "C01 source = commit objects not branch ref (grounded, D8); main (not branch base) moved since launch brief — surfaced as OQ9 not silently resolved; STATE chunk wave/depends mirror updated alongside plan_status",
@@ -171,7 +414,16 @@
       "session": "ses_de25d9737ffe30G29C1r2lvVEF",
       "model": "gpu-ai/qwen3.8-27b-radiance-tp2",
       "status": "DONE",
-      "files_changed": ["tests/services/dev-forgejo-runner.sh (C18 t23-leg port, 806 lines, byte-faithful vs 3d2159dca)", "tests/services/gpu-forgejo-runner.sh (g12 port vs 67569ebfe)", "tests/services/forgejo-build-charts.sh (C03 t35-37; C04 t6/t19/t21/t30 re-aims + t38/t39; C02 t40-45)", "tests/services/forgejo-main-sync.sh (t11 EVT_REF re-aim)", "tests/services/forgejo-renovate.sh (t5 DEBUG-gate shape)", "tests/services/forgejo-builder-bootstrap.sh (b6 vars set)", "tests/services/forgejo-build-containers.sh (t9 diag-guard)", "FRICTION.md (one appended entry — outside strict test-writer file scope, noted)"],
+      "files_changed": [
+        "tests/services/dev-forgejo-runner.sh (C18 t23-leg port, 806 lines, byte-faithful vs 3d2159dca)",
+        "tests/services/gpu-forgejo-runner.sh (g12 port vs 67569ebfe)",
+        "tests/services/forgejo-build-charts.sh (C03 t35-37; C04 t6/t19/t21/t30 re-aims + t38/t39; C02 t40-45)",
+        "tests/services/forgejo-main-sync.sh (t11 EVT_REF re-aim)",
+        "tests/services/forgejo-renovate.sh (t5 DEBUG-gate shape)",
+        "tests/services/forgejo-builder-bootstrap.sh (b6 vars set)",
+        "tests/services/forgejo-build-containers.sh (t9 diag-guard)",
+        "FRICTION.md (one appended entry — outside strict test-writer file scope, noted)"
+      ],
       "suite_state": "red-first by design: dev FAIL t23 / gpu FAIL g12 (C01 un-reds); build-charts HALT at t6 (re-aims + new legs red, per-leg verified); main-sync HALT t11; renovate HALT t5; bootstrap b6 fail; containers t9 fail; ci-surface only admitted t4; stays-green pins verified both directions (t22 heal, t45 set-e, gate pins)",
       "deviations": "set -e count 43->42 MEASURED (per-file 14/11/7/5/3/2, pinned with teeth; plan text says 43 — DECISIONS records truth); chunk leg-numbering corrections (C04 't16'=actual t30, main-sync 't16'=actual t11); t6 pins n>=1 invocations; build-charts full-green order only observable at final state (per-leg gates documented in header); dev 67-vs-68 ok-line pre-existing print quirk",
       "open_questions": "t42/t43 expect dev's per-leg logs INSIDE the workspace sandbox (confirm at C02 review); t41 doubles fixture cost (runtime fine)",
@@ -211,7 +463,12 @@
       "session": "agent-plan post-landing delta (spawned by coord; owner rulings consumed, not re-asked)",
       "model": "gpu-ai/qwen3.8-27b-radiance-tp2 (planning tier)",
       "status": "DONE (C05 delta planned, awaiting approval)",
-      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + wave order gain C05; Commands re-baselined to the post-landing tree; Post-landing delta section)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C05.md (new)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D9 owner ruling + event_name watch note + P1 runbook note + origin/main-moved record)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json"],
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + wave order gain C05; Commands re-baselined to the post-landing tree; Post-landing delta section)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C05.md (new)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D9 owner ruling + event_name watch note + P1 runbook note + origin/main-moved record)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json"
+      ],
       "commands_run": "git grounding (branch b555e1120; f3c6976c3 IS ancestor; origin/main tip MOVED to 2c3a2d301 — 20 commits past landing, all cf-139 rework + the deploy-incident sanitizer; zero delta on build-charts.yaml / forgejo-build-charts.sh) + git show of 2c3a2d301 (the F3 belt already landed on main, t14-pinned) + region diff our main-sync.yaml vs origin/main (sanitizer hunk is the fix-region delta; cf-139 rework region is the out-of-scope delta) + git apply --check of the 2c3a2d301 hunk on our branch (pass — byte-faithful port feasible) + baseline re-run at b555e1120: forgejo-build-charts 45/45 rc 0, forgejo-main-sync 18/18 rc 0 + leg-shape reads (t15 pins the pre-sanitizer chain -> validation-at-fault re-aim; t16 five arms verified green-by-construction post-port; no existing pin on 'nothing to bump'; idiom pin is shape-not-count) => pass",
       "summary": "C05 (wave 5, depends_on none — content-disjoint from settled chunks; file-level sequence on build-charts.yaml after the C02/C03/C04 settled shape): F1 the explicit empty sha= write on the 'nothing to bump' branch (1ada03a50 lineage; missing-key-vs-empty is load-bearing under act; outputs declaration + needs graph untouched per the keep-skip ruling) + F3 the 2c3a2d301 sanitizer ported BYTE-FAITHFULLY (the owner-landed canonical belt — D9: the brief's calm-announce sibling shape rejected in favor of the landed shape, zero fix-region conflict at landing; silent calm fallback + loud malformed class). Suite legs for agent-test: build-charts t46 (executed empty-sha write, teeth on both write arms) + t47 (needs-shape ruling pin, kept shape); main-sync t19 (static contract + 4-scenario sim, main's t14 shape renumbered) + t15 re-aim via validation-at-fault + t16 verify-only. DECISIONS: D9 ruling + event_name watch note (record-and-watch) + P1 runbook note + origin/main-moved record (tip 2c3a2d301; landing-leg reconciliation notes). plan_status: awaiting-approval (chunk map gains C05 pending).",
       "deviations": "the brief's F3 wording asked for a 'calm one-line announce' on the fallback; the plan adopts the owner-landed 2c3a2d301 shape (silent calm fallback + loud malformed red) instead — recorded in DECISIONS D9 as the canonical belt (the owner already landed and reviewed it; a sibling shape would mint a landing conflict on exactly the fix region; the silent fallback satisfies the calm posture and the loud class is a strict superset of section-8 F3)",
@@ -234,7 +491,12 @@
       "session": "agent-plan C06 fold (spawned by coord; owner rulings D13/D14 recorded in-message, cited not restated)",
       "model": "gpu-ai/qwen3.8-27b-radiance-tp2 (planning tier)",
       "status": "DONE (C06 folded into the plan of record; plan_status untouched — the approval round is the coordinator's)",
-      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C06.md (new — D13 guard flip + D14 two prod-only upstream-branch backup pushes replacing push-dev; design decisions D15; marker + double-publish assessed SAFE; suite legs: t3/t5/t8/t9 re-aims + refspec/guard-class legs, C05's t15/t19 + t16 untouched)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + Wave order gain C06 wave 6 depends C05; Commands baseline note gains 'C06 adds legs'; Post-landing delta section gains the C06 paragraph)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D15 appended after the C06 rulings section: job-vs-steps shape, job names, guard idiom, credential split, push posture, marker + double-publish assessment, landing-interaction note)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json (chunks map gains C06 pending/wave 6/depends_on [C05]; plan_status left as the coordinator's)"],
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C06.md (new — D13 guard flip + D14 two prod-only upstream-branch backup pushes replacing push-dev; design decisions D15; marker + double-publish assessed SAFE; suite legs: t3/t5/t8/t9 re-aims + refspec/guard-class legs, C05's t15/t19 + t16 untouched)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + Wave order gain C06 wave 6 depends C05; Commands baseline note gains 'C06 adds legs'; Post-landing delta section gains the C06 paragraph)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D15 appended after the C06 rulings section: job-vs-steps shape, job names, guard idiom, credential split, push posture, marker + double-publish assessment, landing-interaction note)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json (chunks map gains C06 pending/wave 6/depends_on [C05]; plan_status left as the coordinator's)"
+      ],
       "commands_run": "grounding reads: current main-sync.yaml full read (7 jobs, guards, push-gh/push-dev https+x-access-token mechanism, header law: no URL literals, instance-side placement) + origin/main main-sync.yaml (cf-139 rework: fleet-blind blobs+filter, 22-row env enumeration, sanitizer) + EXPLORE marker law (Forgejo-local, same-repo credential, no PAT; builder-side resolvers' no-marker arm) + called-workflow internal guards (build-charts 5x contains(prod); build-containers release prod-or-null / PR dev-or-null / detect widens; coder-template-push contains(dev)||contains(prod) — dev Coder publish is the designed shape) + suite pin reads (t3/t5/t8/t9 GUARD constants, t8 push-dev hygiene, t5 exactly-once credential pins, 'C06 re-pin' comment = cf-55-era C06, name-collision noted) => pass; python3 json.load STATE.json (pre-edit: plan_status approved — coordinator's C05 round, left untouched) => pass",
       "summary": "C06 (wave 6, depends C05 — same-file sequence on main-sync.yaml after the C05 sanitizer region lands; disjoint regions: C06 owns header/guard lines/push jobs, C05 owns the advance-marker region): D13 — five work jobs flip to contains(vars.ROLE,'prod') || contains(vars.ROLE,'dev') (one shape; push-gh stays prod-only; no dev-only job; no vars.ROLE == null widening — unset fail-safe per the file's polarity law) + header guard-model re-truth; D14 — push-dev REPLACED by two prod-only jobs (house one-job-per-destination shape, D15): push-dev-upstream (reuses PUSH_URL_DEV/PUSH_TOKEN_DEV — same repo, refspec main->upstream) + push-proxy-backup (new placement pair PUSH_URL_PROXY_BACKUP/PUSH_TOKEN_PROXY_BACKUP, owner-minted write PAT, runbook-comment pattern; D14's ssh URLs are reference-only — the https+x-access-token composition + no-URL-literals law stay); refspec exactly HEAD:refs/heads/upstream, never force, D54-era classify posture; no needs: changes (mirrors are not gates). Assessed SAFE (D15, recorded not re-derived): marker is Forgejo-local per instance (the dev instance develops its own local ci/last-built on the first dev fan via the C05 sanitizer's event-sha fallback — the D53/D54 law untouched); double-publish (every shared destination keeps a single prod-only writer; the old prod->dev main:main mirror is gone; FF/classify law intact; the dev stage's own surfaces — local marker, dev ArgoCD fan-out with the unset-vault warn-green posture, dev Coder publish via the coder workflow's EXISTING dev||prod internal guard — are the D13 design intent; runbook note: dev-instance ArgoCD key pairs must target dev-stage clusters). Suite legs (same test session fold): t3/t5/t8/t9 re-aims (two-class guard pins, exactly-once credential matrix incl. the new pair, R1/R2 ban — no main:main to dev/proxy-backup, HEAD:refs/heads/main may appear under push-gh ONLY) + a structural guard-class leg; C05's t15/t19 + t16's five arms untouched. Landing: C06 adds surface to the recorded owner-leg reconciliation (cf-139 rework region wins on main; the C06 guard/push/header surface re-applied on top).",
       "deviations": "none — the brief's forks were answered by D13/D14 (job-vs-steps and the secret shape were the planner's call, recorded in D15 per the brief's instruction)",
@@ -265,7 +527,12 @@
       "session": "agent-plan C07 fold (spawned by coord; D18 owner ruling consumed, cited not restated; D19 lane — two prior launches of this brief died on provider 504s before writing anything, verified no partial C07 edits existed)",
       "model": "openrouter/qwen/qwen3.8-flash (D19 lane)",
       "status": "DONE (C07 folded into the plan of record; plan_status untouched — the approval round is the coordinator's)",
-      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C07.md (new — wave 7, depends C06; two M tasks: the called push-mirrors fan-out + the unified select family; ACs 1-6; per-suite test legs incl. the NEW forgejo-push-mirrors.sh pairing suite with the executed mirror-push battery; OQ-C07-a both shapes costed; uses:-research risk carried without designing around it)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D20 names/homes: push-mirrors.yaml + scripts/mirror-push.sh over inline steps + in-script destination table with the branch config field, no JSON roster; D21 the select spec: name + blank/all/list grammar, comma-split per-item trim, case-strict all, dispatch-blank keeps its no-op law, MANUAL_*→SELECT, per-file grammar not a helper, repo-add assessed not-relevant, build-charts stays call-only-no-dispatch; D22 main-sync dispatch-select forwarding RECOMMENDED + dual-read leaked-literal-guard wiring; D23 attempt-all-then-aggregate-red, not-configured warn-green, up-to-date calm-green; D24 all OBEYS the D54 advance law — recommended; OQ-C07-a record)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + Wave order gain C07 wave 7; Commands gains the new-suite + re-aim note; Post-landing delta section gains the C07 paragraph)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json (chunks map gains C07 pending/wave 7/depends [C06]; C06 gains the STAGED landing note; plan_status stays approved; updated_at re-stamped)"],
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C07.md (new — wave 7, depends C06; two M tasks: the called push-mirrors fan-out + the unified select family; ACs 1-6; per-suite test legs incl. the NEW forgejo-push-mirrors.sh pairing suite with the executed mirror-push battery; OQ-C07-a both shapes costed; uses:-research risk carried without designing around it)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D20 names/homes: push-mirrors.yaml + scripts/mirror-push.sh over inline steps + in-script destination table with the branch config field, no JSON roster; D21 the select spec: name + blank/all/list grammar, comma-split per-item trim, case-strict all, dispatch-blank keeps its no-op law, MANUAL_*→SELECT, per-file grammar not a helper, repo-add assessed not-relevant, build-charts stays call-only-no-dispatch; D22 main-sync dispatch-select forwarding RECOMMENDED + dual-read leaked-literal-guard wiring; D23 attempt-all-then-aggregate-red, not-configured warn-green, up-to-date calm-green; D24 all OBEYS the D54 advance law — recommended; OQ-C07-a record)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + Wave order gain C07 wave 7; Commands gains the new-suite + re-aim note; Post-landing delta section gains the C07 paragraph)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json (chunks map gains C07 pending/wave 7/depends [C06]; C06 gains the STAGED landing note; plan_status stays approved; updated_at re-stamped)"
+      ],
       "commands_run": "grounding reads: DECISIONS.md full (D18/D19/D13/D14/D15/D9/D54-era laws + D59 gate cited) => pass; STATE.json full read => pass; plan of record full => pass; chunks/C06.md full (the replaced jobs' exact shape + r1/final-delta notes) => pass; main-sync.yaml full (staged 8-job tree, push jobs/sanitizer/sync-fanout regions located) => pass; scripts/argocd-fanout.py + argocd-fanout.json full (the collect-then-process pattern D18 names: roster+vault parse red-on-config, per-target isolation, audit-line grammar, all-skipped warn) => pass; coder-template-push.yaml + coder-template-detect.sh full (dispatch templates input + marker/manual trees) => pass; forgejo-container-detect.sh full (dispatch MANUAL_CONTAINERS tr-split, marker/full-set arms) => pass; build-charts.yaml lines 1-200 (inline resolver, on: {workflow_call}, marker step) => pass; build-containers.yaml on:/inputs/detect wiring (containers dispatch input, MANUAL_CONTAINERS env site) => pass; suites: forgejo-main-sync.sh t1-t20 leg-map + t3/t5/t8/t9/t14/t15/t17/t20 bodies read (re-aim targets identified: t14's no-with pin flips, t5 placements move home, t17 sibling names, t18 re-cite duty) => pass; forgejo-ci-surface.sh t1 FJ_SET six-family fence + t6 glob sweep read (both move with the new file) => pass; forgejo-build-charts.sh t45 FILES/EXPECTED/total pins + t2 on:-key-set read => pass; scripts/forgejo-helm-repo-add.sh (select-relevance assessed: NOT relevant) => pass; git status/log (branch d2e8d11d9, C06 staged set, DECISIONS/STATE unstaged D18/D19 records, no partial C07 artifacts) => pass",
       "summary": "C07 (wave 7, depends C06 — same-file sequence on main-sync.yaml atop the C06-staged tree): (1) push-dev-upstream + push-proxy-backup replaced by ONE call job push-mirrors onto the new .forgejo/workflows/push-mirrors.yaml (workflow_call + workflow_dispatch, prod-only guard class per D13/D14, secrets: inherit, no needs — mirrors are not gates); the fan-out logic home is scripts/mirror-push.sh (D20, the argocd-fanout.py/R6 precedent), the destination table carrying name|branch rows (dev|upstream, proxy-backup|upstream — D18's added branch as config) with vault keys derived from the row names (the D15 placements unchanged); per-leg audit grammar + attempt-all-then-aggregate-red posture (D23), never force anywhere, not-configured warn-green covers the pending D16 mint. (2) The unified `select` input (D21): blank = today's per-event behavior byte-strict, `all` = full domain set bypassing the marker diff (reusing the empty-tree-diff mechanics; push-mirrors blank/all = both destinations), comma-separated list with per-item whitespace trim still passing the domain gates with drop-announces; extended from the dispatch-only shapes to workflow_call inputs on build-charts (call-only — no dispatch lane, the D53 no-standalone-bump law), build-containers, coder-template-push (dispatch inputs renamed), push-mirrors; MANUAL_* env names unify to SELECT. (3) main-sync gains workflow_dispatch select forwarded via with: to all four called jobs (D22 — RECOMMENDED, ratification OQ), dual-read + leaked-literal-guard wiring (D4/F3 class), empty-forward = today's behavior as the fail-safe. (4) `all` OBEYS the D54 advance law (D24 — recommended, ratification OQ): marker write path structurally untouched, green-gate + endpoint + FF-classify intact. (5) sync-fanout extraction NOT pre-decided: OQ-C07-a with both shapes costed (D59 needs-gate preserved on the caller job in Shape A; ~4 legs + a new suite + eighth-file fence as cost; Shape B zero-delta, extraction stays a clean later delta). C05 sanitizer region + needs lists byte-untouched; suite fold: NEW forgejo-push-mirrors.sh (p1-p9 incl. the executed scratch-bare-remote battery), main-sync 7-job re-aims (t3/t5/t8/t14/t17/t20 + t18 re-cites), ci-surface t1 six→seven + family grammar parity legs, build-charts select legs + t45 gains, build-containers rename + grammar legs. The uses:-rendering research round (D18 part 4) runs separately — no design dependency, call-topology follow-up possible (Risks).",
       "deviations": "none — the brief's forks were answered per instruction (script-vs-inline and failure posture: decided + recorded D20/D23; sync-fanout: NOT decided, OQ-C07-a; forwarding + all-obey + input name: recommended + flagged for ratification)",
@@ -279,7 +546,12 @@
       "session": "agent-plan C07 approval-round fold (spawned by coord; D25-D28 + the grammar standing sentence consumed, cited not restated; same lane per D19)",
       "model": "openrouter/qwen/qwen3.8-flash (D19 lane)",
       "status": "DONE (C07 rework folded into the plan of record; plan_status untouched — the approval round is the coordinator's; C07 stays pending, scope grew)",
-      "files_changed": [".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C07.md (rewritten: size L, THREE tasks — Task 1 push-mirrors UNCHANGED per D20; Task 2 NEW push-argocd extraction (caller job push-argocd, inner job keeps sync-fanout, D59 needs + work-class if BYTE-EQUAL on the caller, the argocd-fanout.py/json NOT rewritten — shell-side roster+vault PROJECTION for the select list arm); Task 3 the five-workflow select family, D27 no-input/no-with discipline; ACs 1-6 re-counted (7 jobs, 8 files, two new suites); test fold re-aimed: NEW forgejo-push-argocd.sh a1-a9 incl. the executed projection legs, main-sync t2/t3/t5/t8/t9/t14/t17/t20 moves (t14 no-with now PERMANENT over five call jobs, t9 becomes the caller-shape pin, t11/t12/t13 + the vault pins move home), ci-surface t1 six->EIGHT + non-membership pins, build-charts t45 recount note, grammar byte-strict per the owner's standing sentence; OQ-C07-a closed in-text, OQ-C07-b/c Risks costed; the uses:-research risk carried without designing around it)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D29 appended: a job-naming (caller push-argocd / inner keeps sync-fanout; push-prefix != guard class), b suite pairing (own file, fold-in rejected), c push-argocd select = roster names via scratch roster+vault PAIRED projection (the parse_vault set-equality trap fenced; --targets flag and per-target loops rejected), d forwarding VOID (dual-read+guard survives as the own-input read), e name `select` ratified, f D26-enumeration interpretation (concept glob; five item-set workflows in, renovate/builder-bootstrap underdefined edges -> OQ-C07-c), g main-sync D26-vs-D27 tension BOTH arm-costed with the narrow reading RECOMMENDED -> OQ-C07-b, h the moved counts (8-file fence VERIFIED exact set-equality in t1; 7-job set; t45 working recount 9->3/+2/+2, total 44->42, measure-don't-trust)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (C07 chunk row -> L/approved scope/two workflows/OQ-b-c; Commands note -> two new suites + eight-file fence + five no-with call jobs + t45 recount; new push-argocd suite line; Post-landing delta C07 paragraph extends with the D25-D28 outcomes + the two still-open OQs)", ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json (C07 note re-truthed to the folded scope, still pending/wave 7/depends C06; plan_status stays approved; updated_at re-stamped)"],
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C07.md (rewritten: size L, THREE tasks — Task 1 push-mirrors UNCHANGED per D20; Task 2 NEW push-argocd extraction (caller job push-argocd, inner job keeps sync-fanout, D59 needs + work-class if BYTE-EQUAL on the caller, the argocd-fanout.py/json NOT rewritten — shell-side roster+vault PROJECTION for the select list arm); Task 3 the five-workflow select family, D27 no-input/no-with discipline; ACs 1-6 re-counted (7 jobs, 8 files, two new suites); test fold re-aimed: NEW forgejo-push-argocd.sh a1-a9 incl. the executed projection legs, main-sync t2/t3/t5/t8/t9/t14/t17/t20 moves (t14 no-with now PERMANENT over five call jobs, t9 becomes the caller-shape pin, t11/t12/t13 + the vault pins move home), ci-surface t1 six->EIGHT + non-membership pins, build-charts t45 recount note, grammar byte-strict per the owner's standing sentence; OQ-C07-a closed in-text, OQ-C07-b/c Risks costed; the uses:-research risk carried without designing around it)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D29 appended: a job-naming (caller push-argocd / inner keeps sync-fanout; push-prefix != guard class), b suite pairing (own file, fold-in rejected), c push-argocd select = roster names via scratch roster+vault PAIRED projection (the parse_vault set-equality trap fenced; --targets flag and per-target loops rejected), d forwarding VOID (dual-read+guard survives as the own-input read), e name `select` ratified, f D26-enumeration interpretation (concept glob; five item-set workflows in, renovate/builder-bootstrap underdefined edges -> OQ-C07-c), g main-sync D26-vs-D27 tension BOTH arm-costed with the narrow reading RECOMMENDED -> OQ-C07-b, h the moved counts (8-file fence VERIFIED exact set-equality in t1; 7-job set; t45 working recount 9->3/+2/+2, total 44->42, measure-don't-trust)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (C07 chunk row -> L/approved scope/two workflows/OQ-b-c; Commands note -> two new suites + eight-file fence + five no-with call jobs + t45 recount; new push-argocd suite line; Post-landing delta C07 paragraph extends with the D25-D28 outcomes + the two still-open OQs)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json (C07 note re-truthed to the folded scope, still pending/wave 7/depends C06; plan_status stays approved; updated_at re-stamped)"
+      ],
       "commands_run": "grounding reads: DECISIONS.md D25-D28 section + the grammar standing sentence (git diff + sed) => pass; STATE.json working-tree state (coord inserted D25-D28 in DECISIONS; no STATE approval record; my plan-c07 entry intact) => pass; forgejo-ci-surface.sh t1 body RE-VERIFIED for the fence semantics the brief asked to confirm (FJ_SET = exact set-equality over os.listdir('.forgejo/workflows') files, so one re-fence moves six->EIGHT with both new files; FJ_SET current six members listed) => pass; forgejo-main-sync.sh t9 caller-affected pins re-read (needs-byte-equal law, bare-checkout no-with law — move homes identified), t14 no-with pin text (becomes permanent), t17 sim rows (fan-out column rename), t5 vault/credential pins (move to the new suite) => pass; main-sync.yaml staged sync-fanout job block (steps/invocation/REF chain — the extraction source; the unset-skip warn line + un-guarded python call shapes located) => pass; scripts/argocd-fanout.py parse_vault set-equality BOTH directions (the paired-filter trap D29c grounds) + --config/--check CLI surface => pass; scripts/argocd-fanout.json roster names (the select item domain) => pass; build-charts/build-containers/coder-template-push on:/input sites re-checked for the D27 discipline (no call-site with: exists today — the no-with pins already uniform) => pass; date => 2026-11-28T18:20Z; python3 json.load STATE.json post-edit => pass (chunks: C07 pending/wave 7; plan_status approved; handoffs tail plan-c07-fold)",
       "summary": "C07 folded to the approved scope: the chunk now creates TWO called fan-out workflows — push-mirrors.yaml (Task 1, D20 shape unchanged) and push-argocd.yaml (Task 2, NEW per D25) — while main-sync.yaml loses its two push jobs to the first and its inline sync-fanout job to the second, landing the 7-job/8-file shape. The D59 aggregate law survives the move by keeping needs AND the work-class if BYTE-EQUAL on the caller job (push-prefix in the name changes no guard class); the webhook mechanism rides the UNTOUCHED python (its roster+vault parsing is the contract), with the select list arm implemented shell-side as a PAIRED roster/token projection in scratch — the set-equality trap both directions fenced by executed legs (a8/a9). Task 3's select family is the five item-set workflows with their OWN dispatch/call inputs only: D27 voided the D22 forwarding (t14's no-with pin permanent across five uniform call jobs; a called select reaches a workflow only via its own dispatch — fan fires always run today's behavior), and D28's ratification confirmed zero advance-marker change (all = detection bypass, D54 obeyed). Grammar byte-strict per the owner's standing sentence (blank=today, all=full-set bypassing the marker DIFF, list=comma-split per-item trim, gated, drop-announced). Two readings went back rather than being picked: OQ-C07-b (D26 named main-sync in the scope while D27 verbatim bars it an input — narrow input-free reading RECOMMENDED, far job-name-gating reading costed, its collision with the byte-exact two-class guard law shown) and OQ-C07-c (renovate + builder-bootstrap lack any grounded item set — renovate's increment already IS only-if-old, all/list undefined on its surface; recommended out of C07, follow-up-card territory). D29 records all fold calls; the suite fold gains forgejo-push-argocd.sh, the ci-surface fence moves six->EIGHT (set-equality verified), t45 recount note 44->42 measure-don't-trust.",
       "deviations": "none — the brief's tensions were handled as instructed: sync-fanout extraction designed per D25 (naming/suite-projection calls recorded D29a-c), forwarding voided per D27 (D22 marked VOID in D29d, test expectation withdrawn), main-sync/renovate semantics NOT silently picked (both arm-costed D29f/g with recommendations, returned as the batched-round OQs), `select` name kept per D26's non-rejection (D29e)",
@@ -306,6 +578,25 @@
       "status": "APPROVED (final whole-plan re-review, round 2; zero blockers/majors; no validation-at-fault)",
       "summary": "Full fleet green at final state (build-charts 49/49, main-sync 20/20, push-mirrors 9/9, push-argocd 10/10, containers 51+d21 admitted, bootstrap 20/20, renovate 10/10, coder 15/7/9, notes green incl r6 POST-COMMIT CLEAR verified, ci-surface EIGHT-fence + t4/t8 admitted, dev 62, gpu 16+g7-halt D17, aislop 0/0, eight pyyaml, git clean). Coherence proven: 5-work/2-push partition byte-exact, five wrappers no-runs-on/no-with (D31), residue zero, sanitizer byte-equal 2c3a2d301, push-gh + advance-marker byte-stable, :96 cite chain live, argocd-fanout.py/.json + helm-repo-add zero-delta, select parity five workflows. Card-asks all closed per D9-D31. Findings: two carried minors + records staleness -> D33; owner-leg inventory a-k final for the step-9 report.",
       "next_suggested": "commit records -> step-9 card summary -> HITL hand-off question (card->Review + pipeline_release done) -> step-11 friction round"
+    },
+    {
+      "chunk": "plan-c08",
+      "at": "2026-11-29T00:55+00:00",
+      "session": "agent-plan C08 delta (spawned by coord; D34 + the coord pattern note consumed, cited not restated; same lane per D19)",
+      "model": "openrouter/qwen/qwen3.8-flash (D19 lane)",
+      "status": "DONE (C08 added to the plan of record; plan_status untouched — approved stands; the approval round is the coordinator's)",
+      "files_changed": [
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/chunks/C08.md (new — wave 8, depends C07; 3 tasks: workflow env 4->1 + header re-truth, script roster full rows + record matching + posture + folded D33 minor, main-sync header pointer; ACs 1-7; test list for the agent-test fold incl the scratch-copy retarget method)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/2026-11-27-refactor-build-process.md (Chunks table + Wave order gain C08; Commands gains the C08 re-aim note; delta section title -> C05+C06+C07+C08; C06/C07 delta paragraphs gain bracketed SUPERSEDED-NOTE pointers to D34/C08 — pointer insertions, no rewrite; new C08 paragraph)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/DECISIONS.md (D35 appended: roster carrier, URL verification outcome, vault grammar + unset posture, unknown-record posture, suite-fold method + D33 minor fold + trap retirement, mint inventory re-aim)",
+        ".agents/plans/2026/2026-11-cf-159-refactor-build-process/STATE.json (chunks gain C08 pending/wave 8; handoffs gains plan-c08; updated_at re-stamped)"
+      ],
+      "commands_run": "grounding reads: DECISIONS.md D34 section + coord pattern note + D15/D16/D20/D23/D29/D32/D33 (survivors vs superseded mapped) => pass; push-mirrors.yaml full (the wrong shape located :68-71; SELECT dual-read block identified as stay-untouched) => pass; mirror-push.sh full (table :38-41, derivation :72-76, composition :83-84, selected() grep :56 = the D33 minor site) => pass; push-argocd.yaml + argocd-fanout.py parse_vault (the PATTERN: one secret :88, unset-skip :97-100, [,\\s]+ split + both-directions equality :151-178) + argocd-fanout.json (roster precedent) => pass; forgejo-push-mirrors.sh p1-p9 full (which legs move: p5/p7 rewrite, p4/p6 survive + teeth, p8 re-input + new legs, p1/p2/p3/p9 verify) => pass; forgejo-main-sync.sh t3/t5 bodies (t3 job-set untouched by C08; t5 header-pointer + moved-keys zeros = the re-aim carrier) => pass; ci-surface t9 mirror-push.sh pins (SELECT + grammar header survive -> verify-unchanged) + build-charts t45 (2 run blocks + set-line survive -> verify-unchanged) => pass; URL verification: git ls-remote https://git.scifi.farm/CuratedForest/SpencersLab.git => rc 0 HEAD 6c955784b; .../Proxy-Backup.git => rc 0 HEAD a91627e06 (D35(2) — forms correct, no runbook guess) => pass; grep inventory of the four per-name tokens across the repo (blast radius: 2 workflows + script + 2 suites + records only) => pass; python3 json.load STATE.json pre/post-edit => pass",
+      "summary": "C08 (wave 8, depends C07) planned as D34's delta: push-mirrors adopts the push-argocd discovery pattern — workflow references ONE vault secret MIRROR_PUSH_TOKENS (name:token records on the exact argocd grammar), the checked-in non-secret roster carries the full rows (name|branch|url, in-script table kept), the script matches rows to records; adding a destination becomes one row + one record, zero YAML. D35 records the design calls: (1) roster carrier = script table (JSON rejected — pattern-level parity is the law, file-shape parity is not; no new fence/count surfaces); (2) the two https URLs VERIFIED live from the workspace — no owner guess needed; (3) fully-unset vault = warn-all-in-script + one ::warning:: (NOT argocd's early exit-0 — per-row visibility, degenerate-case reuse, no config-red contract to guard); (4) unknown/malformed/duplicate records = announce-SOFT bounded-echo (NOT parse_vault equality-red — that trap fits complete mints; the row-side warn closes the silent-loss class; deliberate parity split recorded so review does not 'fix' it); (5) p8 retargets via scratch-copy (the table is data now — no env seam may return), D33 grep-metachar minor folds with the rewritten matcher, D32(5a) retires / D32(5b) survives; (6) mint inventory: one repo-level prod secret, dev record re-keyed + proxy-backup record pending, migration window warn-green documented. Survivors byte-pinned: guard class, SELECT dual-read, attempt-all-aggregate-red, never-force, up-to-date calm, sanitizer/advance-marker off-limits.",
+      "deviations": "none — the brief's forks were answered per instruction (roster carrier, unset grammar, unknown-record posture, URL outcome all decided + recorded D35; no question tool used)",
+      "friction": "the edit tool refused two writes whose target lines use 2-space indent where the read prefix rendered 3 — recovered by repr inspection + exact-byte edits (no loss)",
+      "open_questions": "MIRROR_PUSH_TOKENS scope: repo-level on prod assumed (the superseded pair's scope; no org ruling exists for this key — ARGOCD_SYNC_TOKENS is org-level by owner ruling, promotion of this one needs owner word if wanted); record-value reuse for the dev leg (dev:<existing PUSH_TOKEN_DEV PAT value>) assumed mint-re-usable — owner's mint leg either way, warn-green covers the gap",
+      "next_suggested": "coordinator approval round for C08 (the scope question rides it if the owner cares) -> agent-test C08 fold (p-series re-aim + main-sync t5-area, red-first where designed, scratch-copy method pre-verified in the chunk) -> C08 dev -> review -> delta re-review; owner legs unchanged from D33's inventory plus the MIRROR_PUSH_TOKENS mint before the first post-C08 fire"
     }
   ]
 }
