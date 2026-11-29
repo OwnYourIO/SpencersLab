@@ -2,11 +2,11 @@
   "feature": "2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster",
   "slug": "cf-160-feat-move-gpus-to-gpu-cluster",
   "type": "feat",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "coord_session": "ses_ddca5f16fffe25UaBsUiYYLuCd",
   "test_session": "ses_ddc7320a7ffeQZaM3Ys70RXG4s",
   "current_wave": 3,
-  "updated_at": "2026-11-28T22:20+00:00",
+  "updated_at": "2026-11-29T03:45+00:00",
   "plan_note": "APPROVED by owner as-is 2026-11-28 (plan-approval pause); batched round applied — all 11 questions resolved (plan's Resolved table; overrides Q7/Q9/Q11 in DECISIONS.md); post-plan write-back done: slug stack line + Priority stamp 5 + unchecked checklist items pruned",
   "kickoff": {
     "slug": "cf-160-feat-move-gpus-to-gpu-cluster",
@@ -229,6 +229,13 @@
         }
       ]
     }
+  },
+  "final_review": {
+    "at": "2026-11-29T03:40+00:00",
+    "session": "ses_ddb6a3818ffekeKjWgcu9e7z59",
+    "verdict": "APPROVED",
+    "summary": "Full Commands re-run vs corrected tables: every row matched (pointers 3/3, relocation 8/8, naming 5/5+guard, cutover 5/5 standalone, notes 4/5/6/3/4, pm 9 + M8/M9 fail-texts byte-identical vs dep-updated detached e11e0d61, pl 11, checklist 11, trio 12+c13/22+c19/18+t17 verbatim, pytest 0f/521p/9s + 36/36 + radiance 40f red-ID-set byte-identical vs main tip, rulesync --check + no-op rerun, aislop 0e/0w). Reviewer's own decay probe on budget leg FAILED-BY-NAME as designed; HEAD-riding sweep zero; laws swept (versions/annotations/secrets/loops/jsonc/main/kubectl). Cross-chunk spine agree (Q9 table values<->render<->roster<->skills; hop identical; Q7/Q10/Q11 everywhere). 2 minors + 1 nit (gate-escape prose class): :254 peer-route cell live-home cite, charts/radiance/templates/NOTES.txt un-annotated era cells (never in any chunk file-list — process lesson), :248 BOTH-clusters scoping. ALL PICKED UP via C05 dev (amendment commit), radiance 40f + llama-swap 0f re-proven unchanged after. Card bullets 1-4 + worktree/branch all mapped to commits+owner legs. 'Other things to do' answered by U-1..U-8 + Deferred list.",
+    "pickup": "2 files (notes :248/:254 + radiance NOTES.txt dated header paragraph, era lines byte-kept, template-actions zero, renders verbatim absent from manifests); gates held after (40f ID-set identical, 0f/521p, pointers 3/3, runbook 5/boot 6, aislop 0e/0w); STATE test_round.deviations NOTES clause now TRUE (was intent-only)."
   },
   "blocked": [],
   "deferred": []

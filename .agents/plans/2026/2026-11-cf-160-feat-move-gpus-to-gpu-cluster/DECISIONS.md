@@ -44,3 +44,5 @@ Append-only. Newest at the bottom. Format: date, who (plan|cord|human), decision
 - fp8v4 lane re-target onto gpu (U-6, owner merge/fuse call).
 - gpu-ai live-state re-probe (needs `readonly-ai-gpu-kubernetes` grant; owner receipts substitute).
 - charts/radiance test_ac5_chart_metadata_floors vs a28e53189 CI-bump version drift (1 leg of the 40f residue, pre-existing, owner-era) — deserves its own test-lane repair ticket, out of cf-160 scope (C02 review note; surface as follow-up at close).
+- charts/radiance/templates/NOTES.txt formal era re-derivation (the node-math/example cells now carry a dated cf-160 header marker; the post-Q9 co-boot verdict text is deliberately NOT stated there — the test's own message assigns chart-side re-derivation to the fp8v4 ticket's NOTES territory) — rides the fp8v4/U-6 landing.
+- charts/llama-swap/tests/golden formal re-capture beyond the surgical peers splice (2026-10-22-era inventory drift) — landing-round/test-session leg.
