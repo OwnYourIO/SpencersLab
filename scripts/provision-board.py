@@ -134,6 +134,12 @@ CHECKLIST_SPEC = {
         "items": ["feat", "bug", "debug", "dep", "refactor", "chore", "docs"],
         "checked": [],
     },
+    # [2026-11-28 cf-160 C05] "Local (gpu-ai)" names the PROVIDER / routing
+    # class, not a serving cluster: the move repointed that provider's
+    # endpoint to the gpu cluster (radiance fleet relocated, batched Q7)
+    # while the provider literal stayed owner-gated (cf-143 D27) — so the
+    # label text stands byte-unchanged; renaming it is the owner's call. The
+    # Services list above already holds both `gpu` and `gpu-ai`.
     "Model(s)": {
         "items": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"],
         "checked": ["Qwen Dense"],
@@ -150,9 +156,7 @@ CHECKLIST_SPEC = {
 # re-issues stay as the applied history. The import re-titles its rule and
 # rule-title matching is case-insensitive, so until the owner lands the
 # import the next dry-run reports drift — the engine telling the truth.
-RULES_ARTIFACT = (
-    ".agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/board-rules-v12.77-13item.json"
-)
+RULES_ARTIFACT = ".agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/board-rules-v12.77-13item.json"
 
 
 def fail(message):
@@ -172,17 +176,23 @@ def load_snapshot(path):
         fail("fixture must be a wekan-board-snapshot object")
     schema = snapshot.get("schema")
     if schema not in (SNAPSHOT_SCHEMA, SNAPSHOT_SCHEMA_V2):
-        fail(f"fixture {path} has schema {schema!r}, "
-             f"want {SNAPSHOT_SCHEMA!r} or {SNAPSHOT_SCHEMA_V2!r} — the engine reads pinned "
-             "snapshot shapes; a schema change needs deliberate support here, not a "
-             "silently misread diff")
-    if schema == SNAPSHOT_SCHEMA_V2 and not isinstance(snapshot.get("checklist_extras"), dict):
+        fail(
+            f"fixture {path} has schema {schema!r}, "
+            f"want {SNAPSHOT_SCHEMA!r} or {SNAPSHOT_SCHEMA_V2!r} — the engine reads pinned "
+            "snapshot shapes; a schema change needs deliberate support here, not a "
+            "silently misread diff"
+        )
+    if schema == SNAPSHOT_SCHEMA_V2 and not isinstance(
+        snapshot.get("checklist_extras"), dict
+    ):
         # A schema-2 snapshot without the map is a collector bug: guessing "no
         # extras" would emit a full drift plan from a snapshot that merely
         # failed to look.
-        fail(f"fixture {path} declares {SNAPSHOT_SCHEMA_V2} but has no "
-             "`checklist_extras` object — collect the createCard rule's extras "
-             "or capture a schema-1 snapshot")
+        fail(
+            f"fixture {path} declares {SNAPSHOT_SCHEMA_V2} but has no "
+            "`checklist_extras` object — collect the createCard rule's extras "
+            "or capture a schema-1 snapshot"
+        )
     return snapshot
 
 
@@ -246,14 +256,20 @@ def existing_rule_keys(rules):
             continue
         keys.add(str(rule.get("title") or "").strip().lower())
         trigger = rule.get("trigger") or {}
-        if str(trigger.get("swimlaneName") or "").strip().lower() != TARGET_SWIMLANE.lower():
+        if (
+            str(trigger.get("swimlaneName") or "").strip().lower()
+            != TARGET_SWIMLANE.lower()
+        ):
             continue
         activity = str(trigger.get("activityType") or "").strip()
         list_name = str(trigger.get("listName") or "").strip()
         bucket_label = f"{BUCKET_PREFIX}{list_name}"
         adds_bucket = str((rule.get("action") or {}).get("addLabel") or "")
-        if (list_name and adds_bucket.strip().lower() == bucket_label.lower()
-                and activity.lower() in (a.lower() for a in RULE_ACTIVITIES)):
+        if (
+            list_name
+            and adds_bucket.strip().lower() == bucket_label.lower()
+            and activity.lower() in (a.lower() for a in RULE_ACTIVITIES)
+        ):
             keys.add(f"{bucket_label}{RULE_TITLE_SEP}{activity}".lower())
     return keys
 
@@ -307,7 +323,9 @@ def plan_actions(snapshot):
 
     actions = []
     if INBOX_LIST.lower() not in {title.lower() for title in backlog_titles}:
-        actions.append({"action": "create_list", "title": INBOX_LIST, "swimlane": SOURCE_SWIMLANE})
+        actions.append(
+            {"action": "create_list", "title": INBOX_LIST, "swimlane": SOURCE_SWIMLANE}
+        )
     for title in mirror:
         if title.lower() not in planning_seen:
             actions.append({"action": "create_list", "title": title, "swimlane": TARGET_SWIMLANE})
@@ -322,17 +340,25 @@ def plan_actions(snapshot):
     for title in mirror:
         bucket_label = f"{BUCKET_PREFIX}{title}"
         if bucket_label.lower() not in label_seen:
-            actions.append({"action": "create_label", "name": bucket_label, "color": BUCKET_COLOR})
+            actions.append(
+                {"action": "create_label", "name": bucket_label, "color": BUCKET_COLOR}
+            )
         for activity in RULE_ACTIVITIES:
             rule_title = f"{bucket_label}{RULE_TITLE_SEP}{activity}"
             if rule_title.lower() in rule_seen:
                 continue
-            actions.append({
-                "action": "create_rule",
-                "title": rule_title,
-                "trigger": {"activityType": activity, "listName": title, "swimlaneName": TARGET_SWIMLANE},
-                "label": bucket_label,
-            })
+            actions.append(
+                {
+                    "action": "create_rule",
+                    "title": rule_title,
+                    "trigger": {
+                        "activityType": activity,
+                        "listName": title,
+                        "swimlaneName": TARGET_SWIMLANE,
+                    },
+                    "label": bucket_label,
+                }
+            )
     for name, color in (*PROVIDER_LABELS, PARALLEL_LABEL):
         if name.lower() not in label_seen:
             actions.append({"action": "create_label", "name": name, "color": color})
@@ -340,11 +366,13 @@ def plan_actions(snapshot):
     if snapshot.get("schema") == SNAPSHOT_SCHEMA_V2:
         drift = checklist_extras_drift(snapshot["checklist_extras"])
         if drift:
-            actions.append({
-                "action": "update_createcard_checklists",
-                "artifact": RULES_ARTIFACT,
-                "drift": drift,
-            })
+            actions.append(
+                {
+                    "action": "update_createcard_checklists",
+                    "artifact": RULES_ARTIFACT,
+                    "drift": drift,
+                }
+            )
     return actions
 
 
@@ -355,12 +383,16 @@ def render_text(action):
     if kind == "create_label":
         return f'create_label "{action["name"]}" ({action["color"]})'
     if kind == "update_createcard_checklists":
-        return (f'HUMAN-EXECUTED: WeKan UI → Rules → Import JSON {action["artifact"]} '
-                f'(backup first) — createCard checklist extras drift: '
-                f'{"; ".join(action["drift"])}')
+        return (
+            f"HUMAN-EXECUTED: WeKan UI → Rules → Import JSON {action['artifact']} "
+            f"(backup first) — createCard checklist extras drift: "
+            f"{'; '.join(action['drift'])}"
+        )
     trigger = action["trigger"]
-    return (f'create_rule "{action["title"]}": on {trigger["activityType"]} in list '
-            f'"{trigger["listName"]}" ({trigger["swimlaneName"]} swimlane) add label "{action["label"]}"')
+    return (
+        f'create_rule "{action["title"]}": on {trigger["activityType"]} in list '
+        f'"{trigger["listName"]}" ({trigger["swimlaneName"]} swimlane) add label "{action["label"]}"'
+    )
 
 
 def parse_args():
@@ -369,9 +401,14 @@ def parse_args():
         "the idempotent action plan. Printing the plan IS the dry run; applying belongs to the "
         "wekan-board-provision skill.",
     )
-    parser.add_argument("--fixture", required=True,
-                        help=f"Path to a {SNAPSHOT_SCHEMA} or {SNAPSHOT_SCHEMA_V2} JSON file")
-    parser.add_argument("--format", choices=("json", "text"), default="json", help="Plan output shape")
+    parser.add_argument(
+        "--fixture",
+        required=True,
+        help=f"Path to a {SNAPSHOT_SCHEMA} or {SNAPSHOT_SCHEMA_V2} JSON file",
+    )
+    parser.add_argument(
+        "--format", choices=("json", "text"), default="json", help="Plan output shape"
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
