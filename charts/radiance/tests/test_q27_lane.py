@@ -1,9 +1,11 @@
 # cf-143 C15 — the q27 lane contract (chunks/C15.md T3/T4/T6; AC1/AC2/AC3/
 # AC4/AC8/AC10). A SECOND RELEASE of the same chart dir: the gpu-ai roster
+# (gpu roster since cf-160 C02 — the whole fleet relocated to the gpu cluster;
 # gains radiance-q27 with a `chart: radiance` override (D56(1) — one chart,
 # two releases), and every q27 truth ships as a whole-list replacement in
 # the top-level `radiance-q27:` overlay subtree of
-# services/gpu-ai/prod/values.yaml. charts/radiance/values.yaml stays a
+# services/gpu/prod/values.yaml (since cf-160 C02; gpu-ai before it).
+# charts/radiance/values.yaml stays a
 # ZERO-DIFF file by design — which is why the q27 arms read the OVERLAY and
 # render the chart with the q27 release name, never the chart defaults.
 #
@@ -42,7 +44,7 @@ def _q27_docs():
 
 
 def test_c15_roster_entry_is_the_chart_override():
-    """C15 AC1 / D1: the gpu-ai charts: map carries
+    """C15 AC1 / D1 (gpu roster since cf-160 C02): the charts: map carries
     {appName: radiance-q27, chart: radiance, namespace: default,
     ServerSideApply: "false"} EXACTLY — the roster `chart:` key is the
     documented second-release lever (D56; precedents zigbee2mqtt /
@@ -51,8 +53,8 @@ def test_c15_roster_entry_is_the_chart_override():
     doc = yaml.safe_load(R.SERVICE_VALUES.read_text())
     entry = (doc.get("charts") or {}).get(R.Q27_APP_NAME)
     assert isinstance(entry, dict), (
-        "cf-143 C15: charts.radiance-q27 missing from services/gpu-ai/prod/values.yaml — "
-        "dev D1 (the roster entry) has not landed; designed-red naming C15"
+        "cf-160 C02: charts.radiance-q27 missing from services/gpu/prod/values.yaml — "
+        "the relocated roster entry has not landed; designed-red naming C02 (C15 era: gpu-ai)"
     )
     assert entry == R.Q27_ROSTER, (
         f"cf-143 C15: charts.radiance-q27 is {entry}, want EXACTLY {R.Q27_ROSTER} "
@@ -63,14 +65,15 @@ def test_c15_roster_entry_is_the_chart_override():
 def test_c15_appset_chart_lever_and_name_derivation_present():
     """Name-law evidence (the coexistence n1 idiom): the base appset derives
     the Application name as {{serviceName}}-{{ .appName }} (→
-    gpu-ai-radiance-q27 — the host the peers.radiance-q27 hop points at) and
+    gpu-radiance-q27 since cf-160 C02, gpu-ai-radiance-q27 before) — the host the
+    peers.radiance-q27 hop points at) and
     resolves the git PATH through the `hasKey "chart"` branch (charts/base/
     templates/appset-charts.yaml:83). Green today, drift-barred: if either
     shape moves, the second release silently breaks and this names C15."""
     text = BASE_APPSET.read_text()
     assert 'name: "{{ `{{ .serviceName }}` }}-{{ `{{ .appName }}` }}"' in text, (
         "cf-143 C15: the base appset Application-name derivation changed — the q27 "
-        "Application name gpu-ai-radiance-q27 derives from exactly this template"
+        "Application name (gpu-radiance-q27 since cf-160 C02) derives from exactly this template"
     )
     assert '{{ if hasKey . "chart" }}{{ .chart }}{{ else }}{{ .appName }}{{ end }}' in text, (
         'cf-143 C15: the appset `chart:` path branch is gone — D56\'s topology (one chart dir, '
@@ -84,7 +87,8 @@ def test_c15_appset_chart_lever_and_name_derivation_present():
 @helm_skip
 def test_c15_q27_release_renders_rc0():
     """The §D54 probe's promise as a leg: the SAME chart dir renders cleanly
-    under release name gpu-ai-radiance-q27 with the subtree overlaid
+    under release name R.Q27_RELEASE (gpu-radiance-q27 since cf-160 C02) with
+    the subtree overlaid
     (helm rc 0 — the render helper raises AssertionError naming C15 on any
     failure, missing subtree included)."""
     R.render_q27()
@@ -265,7 +269,8 @@ def test_c15_q27_kinds_banned():
 @helm_skip
 def test_c15_q27_names_dedup_to_the_release():
     """AC2 (the §D54 probe's witnessed fullname law): exactly one Service and
-    one Deployment, both named gpu-ai-radiance-q27 (the release name dedups,
+    one Deployment, both named R.Q27_RELEASE — gpu-radiance-q27 since cf-160 C02
+    (the release name dedups,
     NOTES.txt's fullname idiom), Service on port 8000 — the peer proxy's
     target."""
     docs = _q27_docs()
@@ -521,23 +526,33 @@ def test_c15_q27_switch_discipline_comments():
 
 
 def test_c15_q27_headroom_arithmetic_commented():
-    """D54(1) leg c, now CONSUMING the Q27_HEADROOM_GIB constant (C15-r2
-    gap close: a constant next to a spec claim with no reader is how the
-    spec starts lying about coverage). The overlay's own comment must carry
-    the arithmetic that makes co-scheduling arithmetically dead — the node
-    figure 125.08 and the resulting 9.80 GiB free at fn's 110 — so the
-    replicas-0 resting state keeps its WHY where the next reader looks, not
-    only in DECISIONS."""
+    """D54(1) leg c, now CONSUMING the Q9 re-pin constants (cf-160 batched
+    Q9, 2026-11-28: memory pairs re-pinned NOW against the 150 GB premise —
+    the D7/D10 boot-print default superseded FOR THIS TICKET ONLY, the
+    numbers receipt-gated by the U-1 print). The relocated subtree's comment
+    must carry the premise arithmetic (139.7 total / 137.5 allocatable-class /
+    ~25 resident budget / 112.5 usable-for-one-big-pod) and the unlocked
+    flash-TP1 + q27 co-boot row (110 + 24 = 134 <= 137.5, YES), so the
+    replicas-0 resting state keeps its WHY where the next reader looks — the
+    gpu-ai-era 125.08/9.80 cells are retired live law (annotate-never-rewrite
+    keeps them readable in pre-move history)."""
     flat = " ".join(R.q27_region_text().split())
-    assert R.Q27_HEADROOM_GIB in flat, (
-        f"cf-143 C15: the radiance-q27 subtree comment does not state the {R.Q27_HEADROOM_GIB} GiB "
-        "node-free headroom at fn's 110 (§D54-H: 125.08 − 110 − 4.125 − 1.158) — the resting "
-        "replicas 0 must carry its arithmetic"
+    assert R.Q27_NODE_ALLOCATABLE_GIB in flat, (
+        f"cf-160 C02 AC5: the radiance-q27 subtree comment does not state the {R.Q27_NODE_ALLOCATABLE_GIB} GiB "
+        "allocatable-class premise term (150 GB decimal -> 139.7 total -> 137.5 allocatable) — the resting "
+        "replicas 0 must carry its arithmetic at the new home"
     )
-    assert "125.08" in flat, (
-        "cf-143 C15: the 125.08 GiB allocatable term of the co-scheduling death is missing "
-        "from the q27 subtree comment — a bare 9.80 without its inputs is vocabulary, not law"
-    )
+    if "125.08" in flat and "cf-160" not in flat:
+        raise AssertionError(
+            "cf-160 C02 AC5: the subtree carries the retired 125.08 figure WITHOUT a cf-160 pointer — "
+            "node math re-derives to the Q9 table; the old term survives only as annotated history"
+        )
+    if not re.search(r"110\s*\+\s*24\s*=\s*134|134\s*(?:<=|≤|<)\s*137\.5", flat):
+        raise AssertionError(
+            "cf-160 C02 AC5: the flash-TP1 + q27 CO-BOOT row (110 + 24 = 134 <= 137.5 — YES on the new "
+            "node, per the batched Q9 table) is missing; the 150 GB premise unlocked it and the subtree "
+            "comment that still says 'never co-boot' un-annotated is stale arithmetic"
+        )
 
 
 def test_c15_q27_subtree_model_path_matches_the_composed_model():

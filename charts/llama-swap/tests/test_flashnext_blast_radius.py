@@ -335,6 +335,31 @@ def test_c03_ac3_gpu_render_preserved():
     display_exempt = {"name", "description"}
     diffs = []
     for key in sorted((set(base) | set(cur)) - {"models", "matrix"}):
+        if key == "peers" and base.get(key) is None and cur.get(key) is not None:
+            # cf-160 C02 sanctioned DELTA on the gpu side: the relocated fleet
+            # lands its five-hop peers subtree (four in-cluster radiance hops +
+            # the cross-cluster strata hop) in one wave. Pinned shape, not a
+            # blanket exemption — anything else in the subtree reddens.
+            hopsw = cur[key]
+            if set(hopsw) != {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2", "strata"}:
+                diffs.append(f"peers: gpu gained {sorted(hopsw)} — want exactly the cf-160 five-hop wave")
+                continue
+            ok_hops = True
+            for lane in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"):
+                ev = (L.radiance_peers_evidence() if lane == "radiance" else
+                      L.radiance_q27_peers_evidence() if lane == "radiance-q27" else
+                      L.radiance_lane_peers_evidence(lane))
+                build = (L.expected_radiance_peer if lane == "radiance" else
+                         L.expected_radiance_q27_peer if lane == "radiance-q27" else
+                         L.expected_radiance_lane_peer)
+                if hopsw[lane] != build(ev, hopsw[lane].get("models")):
+                    ok_hops = False
+            if hopsw["strata"].get("proxy") != "https://ai-llama-swap.spencerslab.com":
+                ok_hops = False
+            if not ok_hops:
+                diffs.append("peers: gpu hop subtree is not the evidence-sanctioned relocation shape "
+                             "(hosts from the four radiance evidence files + the cross-cluster strata hop)")
+            continue
         if base.get(key) != cur.get(key):
             diffs.append(f"{key}: {base.get(key)!r} -> {cur.get(key)!r}")
     diffs += L.cf86_matrix_growth_violations(base, cur)

@@ -1,0 +1,396 @@
+#!/usr/bin/env bash
+# 2026-11-cf-160 C02 — the relocation parity + Q9 pair-table checker
+# (chunks/C02.md Tests: "parity grep script ↔ AC4", "sentinel/placeholder 1:1
+# grep ↔ AC7", falsifiers (a) pair-skew and (b) stale-host plant). This is the
+# tests/services/ grep-parity surface the plan's Commands block names — the
+# relocated lanes' steady state, checked against the tree WITHOUT helm unless a
+# leg explicitly renders (those SKIP loudly when the binary is missing).
+#
+# AC map (each leg names the criterion it covers):
+#   p1 gpu trio entries + four Applications      ↔ AC4
+#   p2 gpu-ai radiance strip (parsed-absent)     ↔ AC4
+#   p3 gpu-ai-radiance literal sweep (fp8v4
+#      evidence exempt)                          ↔ AC4
+#   p4 Q9 pair table + premise arithmetic
+#      + byte-unchanged lane substance           ↔ AC5
+#   p5 stay-300Gi (no 500Gi anywhere, no
+#      modelsPvcSize values leg)                 ↔ C02 task 2 / Q11
+#   p6 no new OVERRIDE placeholder without a
+#      custom-values/gpu twin; no hf-token ADD   ↔ AC7 / D8
+#   p7 gpu strata hop + gpu-ai strata hop        ↔ AC6 / AC8
+#   p8 render leg: charts/base over services/gpu renders exactly the four
+#      gpu-radiance* Applications, zero OVERRIDE_ sentinels leak   ↔ AC4 / AC7
+#
+# Designed-RED at test-write: every relocation leg is red until C02 lands (the
+# lanes still ride gpu-ai today). Falsifier plants run on TEMP copies only.
+#
+# Run from the repo root:
+#   bash tests/services/radiance-relocation.sh          # p1..p8
+#   bash tests/services/radiance-relocation.sh p4       # subset
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+export PATH=$HOME/.local/bin:$PATH
+
+GPU_VALS="services/gpu/prod/values.yaml"
+AI_VALS="services/gpu-ai/prod/values.yaml"
+CUSTOM_GPU="custom-values/gpu/prod-values.yaml"
+BASE_CHART="charts/base"
+
+checks=0
+fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
+ok()   { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+skip() { printf 'skip: %s\n' "$1" >&2; }
+
+declare -A WANT=()
+if [ "$#" -eq 0 ]; then
+  for i in 1 2 3 4 5 6 7 8; do WANT["p$i"]=1; done
+else
+  for a in "$@"; do
+    lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+    [[ "$lc" =~ ^p[1-8]$ ]] || fail "unknown check id '$a' (expected P1..P8)"
+    WANT["$lc"]=1
+  done
+fi
+want() { [ -n "${WANT[$1]:-}" ]; }
+
+# --- p1: the gpu charts: roster carries the four entries (AC4 trio legs) --------
+if want p1; then
+  python3 - "$GPU_VALS" <<'PY' || fail "p1: the gpu charts: roster is not the relocated four (C02 AC4)"
+import sys, yaml
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+charts = doc.get("charts") or {}
+errs = []
+want = {
+    "radiance": None,                      # keyless: the chart dir matches the appName
+    "radiance-q27": "radiance",
+    "radiance-flash-tp1": "radiance",
+    "radiance-q27-tp2": "radiance",
+}
+for key, chart in want.items():
+    entry = charts.get(key)
+    if not isinstance(entry, dict):
+        errs.append(f"charts.{key} ABSENT on gpu — the release that peers.{key} proxies to does not exist "
+                    "(the appset law: key drift silently breaks the hop routes)")
+        continue
+    if entry.get("namespace") != "default" or str(entry.get("ServerSideApply")) != "false":
+        errs.append(f"charts.{key} = {entry}, want namespace default + ServerSideApply \"false\" (llama-swap family shape, gotcha 6)")
+    if chart is None:
+        if "chart" in entry:
+            errs.append(f"charts.{key} carries a chart: override — the fn entry is keyless (chart==appName)")
+    elif entry.get("chart") != chart:
+        errs.append(f"charts.{key} chart= {entry.get('chart')!r}, want {chart!r} (one chart dir, four releases)")
+    if "version" in entry or "repository" in entry:
+        errs.append(f"charts.{key} carries external keys — internal entries only")
+if errs:
+    print("; ".join(errs), file=sys.stderr); sys.exit(1)
+PY
+  ok "p1: gpu charts: roster carries radiance (keyless) + the three chart:radiance overrides, internal shape, SSA false (C02 AC4)"
+fi
+
+# --- p2: the gpu-ai strip, parsed-absent (AC4) ----------------------------------
+if want p2; then
+  python3 - "$AI_VALS" <<'PY' || fail "p2: active radiance config remains in services/gpu-ai (C02 AC4)"
+import sys, yaml
+text = open(sys.argv[1]).read()
+doc = yaml.safe_load(text) or {}
+errs = []
+for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"):
+    if key in (doc.get("charts") or {}):
+        errs.append(f"charts.{key} still ACTIVE in the gpu-ai roster")
+    if key in doc:
+        errs.append(f"top-level {key}: subtree still ACTIVE in the gpu-ai file")
+peers = (((doc.get("llama-swap") or {}).get("config") or {}).get("peers") or {})
+for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"):
+    if key in peers:
+        errs.append(f"config.peers.{key} hop still ACTIVE on gpu-ai — routes the relocated ids to a dead host")
+# The commented vllm lane is gpu-ai's own dormant history (C02 keeps it).
+live_radiance = [ln for ln in text.splitlines()
+                 if not ln.lstrip().startswith("#") and "radiance" in ln]
+# Comments/history exempt by pattern — but a live line naming radiance must
+# not survive; allow the strata hop's own lines (they never name radiance).
+if live_radiance:
+    errs.append(f"{len(live_radiance)} live (non-comment) line(s) name radiance in the gpu-ai file: "
+                + " | ".join(ln.strip()[:70] for ln in live_radiance[:4]))
+if errs:
+    print("; ".join(errs), file=sys.stderr); sys.exit(1)
+PY
+  ok "p2: gpu-ai carries no ACTIVE radiance entry/subtree/hop — only comments and the retained strata + dormant vllm history (C02 AC4)"
+fi
+
+# --- p3: the gpu-ai-radiance literal sweep (AC4 parity grep) --------------------
+sweep_hits() {  # $1 = repo-root-ish dir -> offending (non-annotated, non-fp8v4) hits
+  grep -rn 'gpu-ai-radiance' "$1/services/" "$1/charts/llama-swap/tests/evidence/" 2>/dev/null \
+    | grep -v 'fp8v4' \
+    | while IFS= read -r h; do
+        line=${h#*:*:}
+        case "$line" in \#*) continue ;; esac
+        printf '%s\n' "$line" | grep -qiE 'cf-160|formerly|was|pre-move|histor|re-?pin|relocat|era' || printf '%s\n' "$h"
+      done || true
+}
+if want p3; then
+  bad=$(sweep_hits .)
+  [ -z "$bad" ] || fail "p3 (C02 AC4): un-annotated gpu-ai-radiance literals survive under services/ or the peers evidence (the fp8v4 evidence file is the exempt surface):
+$bad"
+  # Falsifier (b) — the stale-host plant (T4 law): a temp tree whose gpu values
+  # carry a planted gpu-ai-radiance hop must redden the sweep BY FILE.
+  probe=$(mktemp -d)
+  mkdir -p "$probe/services/gpu" "$probe/charts/llama-swap/tests/evidence"
+  printf 'charts:\n  radiance:\n    namespace: default\nllama-swap:\n  config:\n    peers:\n      radiance:\n        proxy: http://gpu-ai-radiance.default.svc.cluster.local:8000\n' \
+    > "$probe/services/gpu/prod.tmp.yaml"
+  mkdir -p "$probe/services/gpu/prod"
+  mv "$probe/services/gpu/prod.tmp.yaml" "$probe/services/gpu/prod/values.yaml"
+  hits=$(sweep_hits "$probe")
+  printf '%s' "$hits" | grep -q 'services/gpu/prod/values.yaml' \
+    || { rm -rf "$probe"; fail "p3 teeth: a planted live gpu-ai-radiance host in the gpu values escaped the AC4 sweep — the pattern is text-blind (an always-pass)"; }
+  rm -rf "$probe"
+  ok "p3: no live gpu-ai-radiance host literal under services/ or charts/llama-swap/tests/evidence/ except fp8v4-era artifacts and annotated history lines; the planted stale host reddens the sweep (C02 AC4)"
+fi
+
+# --- p4: the Q9 pair table + byte-carried lane substance (AC5) ------------------
+pair_check() {  # $1 = gpu values path
+  GPU_VALS_ARG="$1" python3 - <<'PY'
+import os, sys, yaml
+doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
+# The Q9 re-pin table (cf-160 batched ruling) + the byte-unchanged lane facts
+# cloned from the gpu-ai originals (TP, claims, replicas, MAX_MODEL_LEN, packs).
+TABLE = {
+    "radiance":         {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
+                         "pack": "qwen3.8-next-flash-fp8-iq4r-moe.rad", "lfs": "0af5e962"},
+    "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "24Gi"),
+                         "pack": "qwen3.8-27b-mxfp4.rad", "lfs": "a4908940"},
+    "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("110Gi", "110Gi"),
+                         "pack": "qwen3.8-next-flash-fp8-iq4r-moe.rad", "lfs": "0af5e962"},
+    "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("24Gi", "24Gi"),
+                         "pack": "qwen3.8-27b-mxfp4.rad", "lfs": "a4908940"},
+}
+POOL = "amd.com/gpu-r9700"
+errs = []
+for lane, want in TABLE.items():
+    block = doc.get(lane)
+    if not isinstance(block, dict):
+        errs.append(f"{lane}: no top-level subtree in services/gpu — the relocated lane has not landed (AC5)")
+        continue
+    ctrl = (((block.get("app-template") or {}).get("controllers") or {}).get("radiance") or {})
+    cont = ((ctrl.get("containers") or {}).get("radiance") or {})
+    res = cont.get("resources") or {}
+    req, lim = res.get("requests") or {}, res.get("limits") or {}
+    if (str(req.get("memory")), str(lim.get("memory"))) != want["mem"]:
+        errs.append(f"{lane}: memory pair {req.get('memory')!r}/{lim.get('memory')!r} != the Q9 table "
+                    f"{want['mem'][0]}/{want['mem'][1]} — AC5 (request==limit keeps the Guaranteed booking)")
+    if str(req.get(POOL)) != want["claim"] or str(lim.get(POOL)) != want["claim"]:
+        errs.append(f"{lane}: claim {req.get(POOL)!r}/{lim.get(POOL)!r} != the byte-moved {want['claim']!r} "
+                    "(TP shape — claims were NOT eligible to move)")
+    if str(ctrl.get("replicas")) != str(want["replicas"]):
+        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} (fn alone lives; the rest parked)")
+    envs = {e.get("name"): str(e.get("value")) for e in cont.get("env") or []}
+    if envs.get("RADIANCE_TP") != want["tp"]:
+        errs.append(f"{lane}: RADIANCE_TP {envs.get('RADIANCE_TP')!r}, want {want['tp']!r}")
+    if envs.get("RADIANCE_MAX_MODEL_LEN") != "262144":
+        errs.append(f"{lane}: RADIANCE_MAX_MODEL_LEN {envs.get('RADIANCE_MAX_MODEL_LEN')!r} — the PROVISIONAL 262144 "
+                    "moves with the bug ticket, never silently here")
+    if want["pack"] not in " ".join(envs.values()):
+        errs.append(f"{lane}: pack path {want['pack']} absent from the lane env (digest/LFS pointers byte-moved)")
+# The premise arithmetic rides each lane subtree's resources comment (C02:
+# "carried verbatim in each lane subtree's resources comment"). Text scan is
+# the honest layer — YAML parses no comments.
+text = open(os.environ["GPU_VALS_ARG"]).read()
+for term in ("139.7", "137.5", "112.5"):
+    if term not in text:
+        errs.append(f"the Q9 premise term {term} GiB is absent from services/gpu — the pair table must carry "
+                    "its arithmetic at the site (receipt-gated wording stays in comments; U-1 gates sync)")
+if errs:
+    print("; ".join(errs), file=sys.stderr); sys.exit(1)
+PY
+}
+if want p4; then
+  pair_check "$GPU_VALS" || fail "p4: Q9 pair-table conformance failed on the gpu lane subtrees (diagnostics above) — AC5"
+  # Falsifier (a) — pair-table skew (T4 law): fn limits 110Gi -> 128Gi in a TEMP
+  # copy must redden the checker by name.
+  vprobe=$(mktemp)
+  sed '0,/memory: "110Gi"/s//memory: "128Gi"/' "$GPU_VALS" > "$vprobe"
+  grep -q 'memory: "128Gi"' "$vprobe" || { rm -f "$vprobe"; fail "p4 teeth: the skew plant found no fn memory line — the checker's fixture read is blind (lane subtrees not landed? this is the designed-red shape)"; }
+  rc=0; diag=$(pair_check "$vprobe" 2>&1) || rc=$?
+  rm -f "$vprobe"
+  [ "$rc" -ne 0 ] || fail "p4 teeth: a fn memory skew to 128Gi passed the AC5 checker — the pair table is an always-pass"
+  printf '%s' "$diag" | grep -qE 'radiance: memory pair .* != the Q9 table' \
+    || fail "p4 teeth: the pair skew reddened for the WRONG reason: $diag"
+  ok "p4: the four relocated lanes carry EXACTLY the Q9 pair table (110/110, 24/24, 110/110, 24/24) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
+fi
+
+# --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----
+if want p5; then
+  # Scope: services/gpu (the relocation target) + the chart default. gpu-ai's
+  # OWN modelsPvcSize 500Gi is that cluster's pre-ticket fact, untouched by
+  # cf-160 — this leg refuses the ticket GROWING a PVC, not the neighbour
+  # cluster's history.
+  bad=$(grep -rn "500Gi" services/gpu/ charts/llama-swap/values.yaml 2>/dev/null | grep -vE ':[0-9]+:\s*#' || true)
+  [ -z "$bad" ] || fail "p5 (Q11 stay-300Gi): a live 500Gi figure survives on the GPU side — PVC growth was CUT by the owner ruling; expansion is an owner leg (U-3), never a values bump:
+$bad"
+  gpu_pvc=$(python3 -c "import yaml;d=yaml.safe_load(open('$GPU_VALS'));print((d.get('llama-swap') or {}).get('modelsPvcSize'))" 2>/dev/null || echo parse-fail)
+  [ "$gpu_pvc" = "None" ] || [ "$gpu_pvc" = "300Gi" ] \
+    || fail "p5 (Q11): services/gpu llama-swap modelsPvcSize is $gpu_pvc — the chart default 300Gi stands; do NOT re-grow it here"
+  chart_pvc=$(python3 -c "import yaml;print(yaml.safe_load(open('charts/llama-swap/values.yaml')).get('modelsPvcSize'))" 2>/dev/null || echo parse-fail)
+  [ "$chart_pvc" = "300Gi" ] || fail "p5: charts/llama-swap default modelsPvcSize moved off 300Gi — the chart half is out of cf-160 scope"
+  ok "p5: no 500Gi anywhere; gpu carries no modelsPvcSize values leg; the chart default stands at 300Gi (Q11 stay-300Gi accepted-headroom ruling)"
+fi
+
+# --- p6: placeholder 1:1 — no new OVERRIDE_VIA_CUSTOM_VALUES without a twin ------
+if want p6; then
+  python3 - "$GPU_VALS" "$CUSTOM_GPU" <<'PY' || fail "p6: the OVERRIDE_VIA_CUSTOM_VALUES 1:1 law broke on the relocation (C02 AC7)"
+import sys, yaml
+vals = sys.argv[1]
+gpu_text = open(vals).read()
+custom = yaml.safe_load(open(sys.argv[2])) or {}
+errs = []
+# Relocation rule (C02): keyless lanes => NO new placeholders and NO
+# hf-token bitwardenIds ADD on gpu. A placeholder without a custom-values twin
+# renders a broken ExternalSecret; a twin without a placeholder is drift.
+live_ph = [ln for ln in gpu_text.splitlines()
+           if "OVERRIDE_VIA_CUSTOM_VALUES" in ln and not ln.lstrip().startswith("#")]
+for ln in live_ph:
+    # Existing gpu placeholders (coder/open-webui/MCP ids) are owned by THEIR
+    # legs; this suite only refuses NEW ones in the relocated subtrees.
+    low = ln.lower()
+    if "llama-swap" in low or "hf" in low or "radiance" in low:
+        errs.append(f"NEW llama-swap/radiance-side placeholder line in services/gpu: {ln.strip()[:80]} — "
+                    "relocated packs are ungated (D8); an hf-token ADD breaks the trio law")
+if "hf-token" in (custom.get("llama-swap") or {}).get("bitwardenIds", {}):
+    errs.append("custom-values/gpu gained a llama-swap hf-token entry — the relocation ships no secret (D8)")
+if errs:
+    print("; ".join(errs), file=sys.stderr); sys.exit(1)
+PY
+  ok "p6: no new OVERRIDE_VIA_CUSTOM_VALUES without a custom-values/gpu twin; no hf-token ADD anywhere on the relocation (C02 AC7, keyless D8)"
+fi
+
+# --- p7: the two strata hops (AC6 / AC8) ----------------------------------------
+if want p7; then
+  python3 - "$GPU_VALS" "$AI_VALS" <<'PY' || fail "p7: the strata hop pair is not the ruled shape (C02 AC6/AC8)"
+import sys, yaml
+gpu = yaml.safe_load(open(sys.argv[1])) or {}
+ai = yaml.safe_load(open(sys.argv[2])) or {}
+STRATA_IDS = ["qwen3.8-flash-next-strata", "qwen3.8-flash-next-strata-strix",
+              "qwen3.8-flash-next-strata-orca", "qwen3.8-flash-next-strata-q4",
+              "ornith-1.5-122b-strata-q4"]
+errs = []
+g = ((gpu.get("llama-swap") or {}).get("config") or {}).get("peers", {}).get("strata")
+if not isinstance(g, dict):
+    errs.append("services/gpu config.peers.strata ABSENT — the public gpu router must serve the strata ids "
+                "cross-cluster or the gpu-ai/qwen3.8-flash-next-strata-* literals silently 404 (no-precedent hop)")
+else:
+    if g.get("proxy") != "https://ai-llama-swap.spencerslab.com":
+        errs.append(f"gpu strata hop proxy {g.get('proxy')!r} — DECISIONS fix it at gpu-ai's ai-llama-swap host "
+                    "(NOT the retiring llama public host, NOT llama-moe which never existed on gpu-ai)")
+    if sorted(g.get("models") or []) != sorted(STRATA_IDS):
+        errs.append(f"gpu strata hop models {g.get('models')!r} != the five strata ids verbatim")
+    if "/v1" in (g.get("proxy") or ""):
+        errs.append("gpu strata hop proxy carries /v1 — paths append verbatim")
+    if g.get("apiKey"):
+        errs.append("gpu strata hop carries an apiKey — keyless both sides")
+    if (g.get("timeouts") or {}).get("responseHeader") != 1800:
+        errs.append(f"gpu strata hop timeouts {g.get('timeouts')!r} — want responseHeader 1800 (cold arena) / connect 30")
+a = ((ai.get("llama-swap") or {}).get("config") or {}).get("peers", {}).get("strata")
+if not isinstance(a, dict):
+    errs.append("services/gpu-ai config.peers.strata GONE — gpu-ai's router still serves its own strata ids locally (AC8); "
+                "gpu's cross-cluster hop TARGETS that router")
+elif sorted(a.get("models") or []) != sorted(STRATA_IDS):
+    errs.append(f"gpu-ai strata hop models drifted ({a.get('models')!r}) — byte-unchanged is the AC8 rule")
+if errs:
+    print("; ".join(errs), file=sys.stderr); sys.exit(1)
+PY
+  ok "p7: gpu carries the cross-cluster strata hop (five ids verbatim, 1800/30, keyless) and gpu-ai keeps its in-cluster hop byte-unchanged (C02 AC6/AC8 — the stale-host plant is p3's arm)"
+fi
+
+# --- p8: the appset GENERATOR read (AC4) + render shape hygiene (AC7) -----------
+# Validation round 2 (2026-11-28): the Application NAME is a Go template
+# ({{serviceName}}-{{appName}}) evaluated by ArgoCD at generation time — the
+# string `name: gpu-radiance` appears in NO helm render, in any tree state
+# (dev-proven on both the pre-move and the current content), so the old
+# `name: gpu-radiance$` grep could neither pass nor fail on truth:
+# unfalsifiable by construction. The derivation is re-read where it IS
+# renderable: the ApplicationSet list-generator elements (- appName / chart /
+# namespace / ServerSideApply) are the exact inputs the template concatenates
+# with serviceName, so the four entries + their chart overrides ARE the
+# gpu-radiance-* release expectation. Teeth: p8_check runs against the current
+# tree AND against HEAD (pre-move) temp copies, each side must redden by name.
+p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape holds
+  local raw out ai_raw ai_out names want key leak
+  if ! raw=$(helm template "$BASE_CHART" -f "$1" --set domain=example.com --set clusterName=gpu 2>&1); then
+    printf 'RENDER-FAIL: charts/base over %s — fresh-tree law: helm dependency update charts/base (raw: %s)\n' "$1" "$(printf '%s' "$raw" | head -1)" >&2
+    return 1
+  fi
+  out=$(grep -v '^[[:space:]]*#' <<<"$raw")
+  names=$(grep -E '^[[:space:]]*- appName: radiance' <<<"$out" | sed 's/.*appName: //' | sort)
+  want=$'radiance\nradiance-flash-tp1\nradiance-q27\nradiance-q27-tp2'
+  if [ "$names" != "$want" ]; then
+    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the four relocated releases (appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
+    return 1
+  fi
+  # release-name expectation, per element: the three chart-dir siblings carry
+  # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
+  # override points the git-path branch at a non-existent charts/<key> dir.
+  for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2; do
+    if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
+      printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2
+      return 1
+    fi
+  done
+  if grep -A2 '^\s*- appName: radiance$' <<<"$out" | grep -q '^\s*chart:'; then
+    printf 'GPU-FN-KEYLESS: the fn generator element carries a chart: override — fn is keyless by the roster (chart==appName)\n' >&2
+    return 1
+  fi
+  if ! ai_raw=$(helm template "$BASE_CHART" -f "$2" --set domain=example.com --set clusterName=gpu-ai 2>&1); then
+    printf 'RENDER-FAIL: charts/base over %s (raw: %s)\n' "$2" "$(printf '%s' "$ai_raw" | head -1)" >&2
+    return 1
+  fi
+  ai_out=$(grep -v '^[[:space:]]*#' <<<"$ai_raw")
+  if grep -qE '^[[:space:]]*- appName: radiance' <<<"$ai_out"; then
+    printf 'GPUAI-STRIP: the gpu-ai generator still lists radiance appName entries — the strip is incomplete at the values level (gpu-ai-radiance* Applications would still be generated)\n' >&2
+    return 1
+  fi
+  # AC7 shape hygiene at the render: substitution is deploy-time (custom-values
+  # valueFiles merge), so sentinels MAY ride the render — but only as whole
+  # key-values behind a colon; any other position is template shape drift
+  # (same corrected convention as llama-cutover c5, validation round 1).
+  leak=$(grep -n 'OVERRIDE_VIA_CUSTOM_VALUES' <<<"$raw
+$ai_raw" | grep -vE ':[[:space:]]*#' | grep -vE '[:][[:space:]]*["'\'']?OVERRIDE_VIA_CUSTOM_VALUES' || true)
+  if [ -n "$leak" ]; then
+    printf 'SENTINEL-SHAPE: a placeholder renders outside a key-value position:\n%s\n' "$leak" >&2
+    return 1
+  fi
+  return 0
+}
+if want p8; then
+  if ! command -v helm >/dev/null 2>&1; then
+    skip "p8: helm binary not on PATH (~/.local/bin/helm — export PATH before the run; the grep legs above still fired)"
+  else
+    p8_check "$GPU_VALS" "$AI_VALS" \
+      || fail "p8 (C02 AC4/AC7): the gpu-umbrella appset generator does not carry the relocation shape (reason above)"
+    # Teeth, both directions. VALIDATION ROUND 3 LESSON (carried): before-states
+    # NEVER ride HEAD — the chunk's own commit (4c64537a9) turned the round-2
+    # HEAD-pin into a post-move copy and both arms went vacuous. The reference is
+    # the FIXED pre-move rev: the branch mint (main tip e11e0d6196c8, content
+    # identical at the 2451e89cb baseline — both arms verified at both), env-
+    # overridable like AMD_GPU_FLIP_COMMIT.
+    tdir=$(mktemp -d)
+    PREREV="${RAD_PRE_REV:-e11e0d6196c8}"
+    git cat-file -e "$PREREV:services/gpu/prod/values.yaml" 2>/dev/null \
+      || fail "p8 teeth harness: $PREREV lacks services/gpu values — pinned before-state unreadable (set RAD_PRE_REV), never proceed on empty temp copies"
+    git show "$PREREV:services/gpu/prod/values.yaml" > "$tdir/gpu-pre.yaml"
+    git show "$PREREV:services/gpu-ai/prod/values.yaml" > "$tdir/gpu-ai-pre.yaml"
+    [ -s "$tdir/gpu-pre.yaml" ] && [ -s "$tdir/gpu-ai-pre.yaml" ] \
+      || fail "p8 teeth harness: empty before-state copy at $PREREV"
+    rc=0; diag=$(p8_check "$tdir/gpu-pre.yaml" "$AI_VALS" 2>&1) || rc=$?
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU values (no radiance entries at the pinned rev) passed the generator read — the AC4 arm is an always-pass"; }
+    printf '%s' "$diag" | grep -q 'GPU-APPNAME-WAVE' \
+      || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu side reddened for the wrong reason: $diag"; }
+    rc=0; diag=$(p8_check "$GPU_VALS" "$tdir/gpu-ai-pre.yaml" 2>&1) || rc=$?
+    [ "$rc" -ne 0 ] || { rm -rf "$tdir"; fail "p8 teeth: the pre-move GPU-AI values (radiance entries still at the pinned rev) passed the strip negative — the AC4 negative is text-blind"; }
+    printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
+      || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
+    rm -rf "$tdir"
+    ok "p8: the gpu appset generator carries exactly the four radiance appNames (three chart: radiance siblings, fn keyless) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
+  fi
+fi
+
+printf 'PASS: cf-160 radiance relocation parity checks (%d ok)\n' "$checks"

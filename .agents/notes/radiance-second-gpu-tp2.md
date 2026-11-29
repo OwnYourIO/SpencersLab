@@ -1,5 +1,15 @@
 # Radiance second-GPU (TP2) expansion — the follow-up card's body
 
+> **[2026-11-28 cf-160 C02/C04 — the cards moved; annotate, never rewrite.]** The
+> two R9700s left the gpu-ai guest with the GPU VM: the radiance fleet — fn, the
+> parked TP1 pair and this doc's TP2 lanes — now serves on the **gpu** cluster,
+> with `services/gpu/prod/values.yaml` as the per-release DATA home (C02), and
+> the strata claim pair retired with C04 (that pod is APU-side on gpu-ai now,
+> its R9700-arena rungs staying defined per the batched Q10 ruling). Every
+> claim-pair path and pool figure below stays the gpu-ai-era record. The
+> provider name `gpu-ai`, the served ids, the priority ladder and the
+> enumerate-by-position law did not move with the cards.
+
 > **Provenance.** cf-143 (`2026-11-11-feat-cf-143-feat-radiance-replaces-strata`,
 > card AD-143 "Implement Radiance instead of Strata"), chunk C03, owner ruling
 > Q6: this doc feeds follow-up card #1, titled exactly **"Radiance second-GPU
@@ -28,7 +38,9 @@
 > resources map the whole claim fact). Pool references in this doc already read the
 > D21 rename result `amd.com/gpu-r9700` (the retired `-1`-suffixed name stays
 > assembled per DECISIONS §Conventions). The five-claimant steady state lives in
-> `.agents/notes/radiance-multi-instance-roster.md`.
+> `.agents/notes/radiance-multi-instance-roster.md`. [2026-11-28 cf-160 C02: the
+> carrier moved AGAIN — the fn-TP2 block's env specifics and claim pair now ride
+> `services/gpu/prod/values.yaml`; the gpu-ai path above is the pre-move home.]
 > Operator law: the cluster's only input is git (ArgoCD applies everything);
 > every command below is read-only (`cat`, `rocminfo`, `lspci`, `kubectl get`)
 > or owner-executed prose — no step here is a repo-side cluster mutation.
@@ -132,8 +144,10 @@ and the index law has a UUID twin.]** Annotate, never rewrite, both halves.
 Strata now books the renamed pool — the gpu-ai service overlay carries its
 claim pair on the strata container and parks it at `replicas: 0` in the same
 wave (fn holds both cards; the steady-state table lives in that overlay
-comment and the roster note points there). The claim buys SCHEDULING
-exclusivity only; row 5's env-position law still decides what the process
+comment and the roster note points there). [2026-11-28 cf-160 C04: that claim
+pair retired — the strata pod is APU-side on gpu-ai now, the R9700s gone with
+the VM; this paragraph stands as the claim-era record.] The claim buys
+SCHEDULING exclusivity only; row 5's env-position law still decides what the process
 enumerates inside the pod, because the hostPath half sits outside plugin
 accounting. And "position is the only handle" is INCOMPLETE: ROCR ≥ 6.3
 renders each KFD node's `unique_id` as a `GPU-<16-hex>` name, so a UUID pin
@@ -239,7 +253,9 @@ serve SPECIFICS — env entries on the `radiance` block of
 `services/gpu-ai/prod/values.yaml`, composed into the argv by the chart-owned serve
 FORM (D43: the flag vocabulary is FORM, these numbers are per-release DATA, the
 wrapper's boot echo is the receipt). The suite equality makes an extra or missing
-entry, or a drifted value, red against this profile.
+entry, or a drifted value, red against this profile. [2026-11-28 cf-160 C02: gpu
+home since the fleet moved — the cited path is the pre-move file; this DATA now
+rides `services/gpu/prod/values.yaml`.]
 
 The fn HF-card TP2 compose flags, corrected against v1.17.0 (RQ1's recipe
 table, RQ4's verbatim check; and the invocation law from RQ0 — the binary
@@ -326,9 +342,11 @@ field on every engine, opposite polarity to the retired vLLM table (RQ2).
 rewrite: this pre-D54 example shipped differently — the q27 trio SHIPPED as
 8/4/0 + peer floor 4 per D56(5) (`services/gpu-ai/prod/values.yaml`,
 `radiance-q27`), while fn keeps 9/5/1, and D54 records that
-"fn's ranks are NOT stolen". The higher-wins polarity above is the surviving
-law and the point of the paragraph; only the example ranks are superseded,
-and each pod schedules its own queue regardless.
+"fn's ranks are NOT stolen". [2026-11-28 cf-160 C02: the cited file is the
+pre-move home — the shipped ranks ride `services/gpu/prod/values.yaml` now;
+the numbers themselves did not move.] The higher-wins polarity above is the
+surviving law and the point of the paragraph; only the example ranks are
+superseded, and each pod schedules its own queue regardless.
 Host-RAM honesty: TP2 relieves VRAM contention, not the RAM pin ceiling —
 pins still sum against the ≈120.6 GiB cap formula with the 4-GiB-free rule,
 and the ngram table is per-process unless `ram=DIR` sharing (§10) [RQ1].

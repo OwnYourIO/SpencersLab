@@ -1,4 +1,4 @@
-# Radiance on gpu-ai — host prep + on-target acceptance runbook (operator-owned)
+# Radiance on gpu — host prep + on-target acceptance runbook (operator-owned)
 
 **Posture (read first).** This file is operator-run: every step is an
 observation, a receipt, or an OWNER-EXECUTED command — nothing in it mutates
@@ -10,6 +10,9 @@ convenience and are never a GitOps change (Q5's letter, DECISIONS D17).
 Deployment stage is unchecked on this card: the cf-143 run ships no cluster
 operation; this document is the owner's one-command-away on-target round
 after the ticket branch merges and ArgoCD applies it.
+
+> **[2026-11-28 cf-160 C02 — the fleet relocated; annotate, never rewrite.]**
+> The R9700s moved with the GPU VM: fn and the parked lanes now live on the **gpu** cluster (`services/gpu/prod/values.yaml`, releases `gpu-radiance*`, hop `http://gpu-radiance.default.svc.cluster.local:8000`). Live cells below (names table, commands, URLs) re-derive to that home; the cf-143 gpu-ai-era incident records, the §D6.2 sums and the strata handshake narrative stay as written history — strata shares this node no longer (it stays APU-side on gpu-ai; its R9700 claim retires with cf-160 C04).
 
 **Provenance.** WeKan card #143 (`cf-143-feat-radiance-replaces-strata`);
 feature folder `.agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/`
@@ -58,7 +61,7 @@ naming, bare `amd.com/gpu` claims — is INTENTIONAL per the owner's B1 shield
 (DECISIONS D21), not drift; it owes no gates and no sysfs research in this
 runbook.
 
-## Step 0 — MANDATORY pre-deploy gates (gpu-ai host, before anything runs)
+## Step 0 — MANDATORY pre-deploy gates (gpu host since cf-160 C02 — gpu-ai before it; run these before anything boots)
 
 Nothing boots before these pass. Record every receipt in place (fill the
 `[VERIFY:]` cells the way `strata-host-prep-gpu-ai.md` does); they are the
@@ -228,7 +231,7 @@ first:
 | zram | `cat /proc/cmdline; zramctl` | `systemd.zram=0` is the real lever — masking the generator units RE-ENABLES zram (RESEARCH Guide-corrections); expect no active zram devices |
 | swap | `swapon --show` | expect empty — swap-off/zram-off is the pinned-RAM discipline; the pod's containment is its cgroup ALONE (the 110Gi pair, C12/D29; strata's own cgroup-is-the-only-containment law). The engine's shared-memory tier ships capped at 2Gi emptyDir (chart `shm` block) — no host action |
 | O_DIRECT (ngram disk tier) | `dd if=/dev/zero of="$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* \| head -1)/.odirect-probe" bs=1M count=8192 oflag=direct && rm -f "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap*)/.odirect-probe"` | the disk ngram tier REQUIRES an O_DIRECT-capable fs and the rig checklist wants ≥5 GB/s class (RESEARCH RQ1/RQ3) — record the MB/s; `[VERIFY: dd result]` |
-| claim free space | `df -h "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* \| head -1)"` | ≥120 GiB free on the 500Gi claim before the 113.60 GiB pack stages (plan arithmetic; RESEARCH RQ0 pack bytes) |
+| claim free space | `df -h "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* \| head -1)"` | ≥120 GiB free on the 500Gi claim before the 113.60 GiB pack stages (plan arithmetic; RESEARCH RQ0 pack bytes) [2026-11-28 cf-160 Q11: superseded-for-gpu — the relocated fleet stages into gpu's EXISTING 300Gi claim, the stay-300Gi owner ruling with the headroom risk accepted (U-3 first-refetch observation; expansion a later owner option); the 500Gi figure is the gpu-ai-era claim] |
 | kernel pin | `uname -r` | lab sits at 7.3.0-1-default; the 7.3.3 `mem_info_vram_vis_total` regression is a CAUTION — re-check this gate before adopting any 7.3.3+ snapshot (RESEARCH Guide-corrections) |
 
 The pinned-RAM ceiling all of this rides on: RAM − RAM/64 − 1.5 GiB ≈
@@ -238,17 +241,17 @@ The pinned-RAM ceiling all of this rides on: RAM − RAM/64 − 1.5 GiB ≈
 
 | Name / pin | Value |
 |---|---|
-| Node / namespace / release | `ai-gpu` / `default` / `gpu-ai-radiance` (Deployment + Service carry the release name) |
+| Node / namespace / release | `gpu` / `default` / `gpu-radiance` (Deployment + Service carry the release name; gpu home since cf-160 C02 — was `ai-gpu` / `gpu-ai-radiance`) |
 | Served id (single authority, D7) | `qwen3.8-flash-next-radiance` — plus the wire-siblings `-urgent` / `-low` sharing the modelID (catalog rows, C05) |
-| Peer URL (the ONE client route) | `http://gpu-ai-radiance.default.svc.cluster.local:8000` — no `/v1` suffix (request paths append verbatim) |
+| Peer URL (the ONE client route) | `http://gpu-radiance.default.svc.cluster.local:8000` — no `/v1` suffix (request paths append verbatim; the gpu-ai host was the pre-move route) |
 | Public chain (through llama-swap only) | `https://llama.spencerslab.com/v1` |
-| GPU pools (gpu-ai only, D21 belt) | radiance claims `amd.com/gpu-r9700` (the patched-table name, D24; at TP2 the claim COUNT is 2 — cf-144 shape A: one pod, both cards); llama-swap claims `amd.com/gpu-8060s`; bare `amd.com/gpu` carries **zero capacity** there (§D2.2 kubelet retention: the key sits at 0 after the single-naming plugin was pruned — "absent" was the wrong word; the claim carrier moved per-cluster, C10/D26) — a stray bare claim on gpu-ai is still Pending-forever, the scheduler text literally `Insufficient amd.com/gpu`, loud by design |
+| GPU pools (product naming on BOTH clusters since cf-160 C01 lifted D21's shield; gpu-ai flipped at cf-143 C08) | radiance claims `amd.com/gpu-r9700` (the patched-table name, D24; at TP2 the claim COUNT is 2 — cf-144 shape A: one pod, both cards); gpu-ai's llama-swap claims `amd.com/gpu-8060s`; bare `amd.com/gpu` carries **zero capacity** there (§D2.2 kubelet retention: the key sits at 0 after the single-naming plugin was pruned — "absent" was the wrong word; the claim carrier moved per-cluster, C10/D26) — a stray bare claim on gpu-ai is still Pending-forever, the scheduler text literally `Insufficient amd.com/gpu`, loud by design |
 | Shipped sizing scalars | `guaranteedMemoryGi: 110` (C12/AC1 — the owner ruling over D28's 96; the live receipt that moved it: the engine printed `pinned by this process 71.04 GiB` vs the old 64.00 cgroup; cf-144 P11 2026-11-21, annotate-never-rewrite: the TP2 flip HELD this scalar — the DOWN re-pin to the first-boot printed class is a POST-TP2-BOOT owner-receipt leg and this line re-pins only when that print exists) / `hostPoolMib: 12288` per rank at TP2 (2×12288 MiB ≈ 24 GiB pinned; the single-card era read 43000) / `maxModelLen: 262144` / `maxNumSeqs: 8` / `tp: 2` (`charts/radiance/values.yaml` — the ladder moves these, one scalar per rung; cf-144 dated annotation 2026-11-21 — that tail is TP1-era scope: the live ladder rungs are pool/ctx/prefix-tier, `tp` is now a ledgered SHAPE constant, not a rung, and `guaranteedMemoryGi` ships HELD at 110 until the post-boot print (P11)). **[2026-11-23 C02 follow-up, re-pin wave — the context scalar moved 200000 → 262144 with the C02 ruling wave (D5/D9 for this fn lane; PROVISIONAL until the C04 receipt close, D8): the pre-C02 line read `maxModelLen: 200000`; the scalar now rides the `RADIANCE_MAX_MODEL_LEN` lane env (D43 re-aim), so this figure tracks the env, not the chart.]** |
 | Engine image | `docker.io/stilldeadcode/radiance:1.17.0` — amd64 IMAGE-MANIFEST digest `sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a0691122e6cf5330`; tag INDEX (manifest-list wrapper) `sha256:c2acbaa373c89272ec47a22befa1cf04d2ddf1de51c2baf534f5273e517f7100` — which-is-which per RESEARCH RQ0, llmkube pins the manifest form |
 | Plugin image | `docker.io/rocm/k8s-device-plugin:1.31.0.12` — amd64 digest `sha256:6437c74f6566e5d11c20c42369fca7194315943aea91f7bd6c98de1b19caf117` (`charts/amd-gpu/values.yaml`, §R6-Q5's verification receipts; the chart is first-party app-template since C08/D23 and ships the patched `amdgpu.ids` ConfigMap per D24) |
 | Patched table | the `amdgpu-ids` ConfigMap in `charts/amd-gpu/values.yaml` — 10 data rows (1 renamed 7551/C0 `r9700-1` row + 9 carried 1586 rows), rows spliced from the fetched v1.31.0.12 baked file (authority `sha256:382ef0d5282fd8f5c17872c9f3641518d08a93e8c8e12b190e37005d48f3b1fa`, recorded in the test fixture header) |
-| Pack | `/models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad` — 113.60 GiB (121,969,901,568 B), lfs `sha256:0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20`, ungated (RESEARCH RQ0); staged on the shared `llama-swap` 500Gi claim |
-| Peer route constants | `timeouts.responseHeader: 1800` (absorbs the cold-load class), `connect: 30`, set-if-undefined floor `"priority?": 5` (`services/gpu-ai/prod/values.yaml` peers.radiance, C04 evidence file) |
+| Pack | `/models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad` — 113.60 GiB (121,969,901,568 B), lfs `sha256:0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20`, ungated (RESEARCH RQ0); staged on the shared `llama-swap` 500Gi claim [2026-11-28 cf-160 Q11: superseded-for-gpu — the pack stages on gpu's EXISTING 300Gi claim (stay-300Gi owner ruling, accepted headroom, U-3 observation); the 500Gi size and the strata co-residency on that shared claim are the gpu-ai era] |
+| Peer route constants | `timeouts.responseHeader: 1800` (absorbs the cold-load class), `connect: 30`, set-if-undefined floor `"priority?": 5` (`services/gpu-ai/prod/values.yaml` peers.radiance, C04 evidence file) [2026-11-28 cf-160 C02: the home moved — these constants ride `services/gpu/prod/values.yaml` peers.radiance now (the gpu render carries the same 1800/30 + floor 5); the gpu-ai path above is the pre-move home] |
 | Strata (stays live, Q5) | Deployment `gpu-ai-llama-swap-strata` — request 64Gi/8 cpu, limit 110Gi; runner route `gpu-ai/qwen3.8-flash-next-strata-q4` |
 
 > **[2026-11-22 C06 — the Strata row above is landing-era; annotate, never
@@ -425,7 +428,7 @@ and that knob is out-of-band): NO gpu-ai Application carries an `automated`
 sync policy (live-verified twice, 0 of 7), so nothing auto-syncs and a hand
 scale-down STICKS across reconciliations. The real hazard is a human click:
 ANY sync re-applies git over hand-edits — the 16:29:51Z sync of
-`gpu-ai-radiance` proved the law by replacing the 94 GiB hand-limit with
+`gpu-ai-radiance` (gpu-ai era, pre-cf-160 — the release is `gpu-radiance` on the gpu node now) proved the law by replacing the 94 GiB hand-limit with
 git's 110/110 pair. Git renders strata at `replicas: 1` (no `replicas:` key
 exists in the chart, the service values or custom-values — the app-template
 default), so do NOT click Sync on `gpu-ai-llama-swap` while strata must stay
@@ -443,7 +446,10 @@ kubectl -n default scale deploy/gpu-ai-llama-swap-strata --replicas=0
 ```
 
 The strata arenas drain and the ~110Gi working set releases (the ttl/cgroup
-law of strata-host-prep-gpu-ai.md explains why the node breathes). Only NOW
+law of strata-host-prep-gpu-ai.md explains why the node breathes). [2026-11-28
+cf-160: this handshake was the gpu-ai-era co-residency — strata and fn share no
+node after the move, so the pairing survives as the record that explains the
+parked posture, not as a live sequence.] Only NOW
 does the pending `gpu-ai-radiance` pod schedule — the step-0(b) arithmetic
 flips green the moment strata's 64Gi request leaves the node. Bring it up by
 the normal route: ArgoCD's own reconciliation (or a UI-led sync of
@@ -476,7 +482,7 @@ image's applets know no GNU long options, §D3b/D27) against
 (the chart's own script, the ledger above). Receipts:
 
 ```bash
-kubectl -n default logs deploy/gpu-ai-radiance -c radiance-fetch | tail -5
+kubectl -n default logs deploy/gpu-radiance -c radiance-fetch | tail -5
 ls -ln "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* | head -1)/radiance/"
 ```
 
@@ -505,7 +511,7 @@ R9700 render node arrive via the named pool's `Allocate()` injection only
 Compare what the cluster actually runs against the single source:
 
 ```bash
-kubectl -n default get deploy gpu-ai-radiance \
+kubectl -n default get deploy gpu-radiance \
   -o jsonpath='{.spec.template.spec.containers[?(@.name=="radiance")].args}' | tr ',' '\n'
 ```
 
@@ -795,7 +801,7 @@ Outer → `peers.radiance` → engine is the only client route (no ingress,
 D8/internal-only trio skip). From the operator's node or any client:
 
 ```bash
-kubectl -n default port-forward svc/gpu-ai-radiance 8000:8000 &
+kubectl -n default port-forward svc/gpu-radiance 8000:8000 &
 curl -s http://127.0.0.1:8000/health
 curl -s http://127.0.0.1:8000/metrics | grep -m5 -E "^vllm:|^radiance:"
 kill %1
@@ -839,7 +845,7 @@ pin, as the `grafana.dashboards.inference.radiance` url entry in
 `services/monitoring/prod/values.yaml` — provider folder `inference`,
 display `Inference`. Nothing is live until the owner's two unconditional
 manual syncs (plan OE-2/OE-3): sync the LANE Application —
-`gpu-ai-radiance` for the steady fn target. The shared appset renders one
+`gpu-radiance` for the steady fn target (gpu cluster since cf-160 C02). The shared appset renders one
 Application per `charts:` entry and nothing auto-syncs (§D7), so an
 umbrella sync only regenerates the lane children and applies nothing; a
 parked lane (`-q27`, `-flash-tp1`, `-q27-tp2`) has no live objects until
@@ -890,8 +896,9 @@ starts second). The protocol reverses only in that order: radiance's
 request must first leave the node — the owner scales it down in this same
 human-owned lane, or the engine rolls back via step 11(i) — and only then
 does strata's restore land. Durability law for that scale-down leg (§D7,
-corrected guard): nothing auto-syncs on gpu-ai, so radiance at 0 sticks
-across reconciliations — but only until `gpu-ai-radiance` is next synced;
+corrected guard — §D7's reads were gpu-ai-era; the same no-automated posture rides
+gpu's apps since cf-160 C02): nothing auto-syncs, so radiance at 0 sticks
+across reconciliations — but only until `gpu-radiance` is next synced;
 sync nothing radiance-owned while it must stay at 0, because a later sync
 resurrects it at 110/110 Guaranteed (Recreate) — the 16:29:51Z sync
 already demonstrated sync-overwrites-hand-edits on the 94 GiB hand-limit;
@@ -950,11 +957,15 @@ Three classes, cheapest first — and the command law holds here too: this
 step's repo moves are git changes human-run, picked up by ArgoCD's own
 reconciliation.
 
-**(i) radiance-only.** C04 wired radiance ADDITIVELY (every strata byte
-untouched), so rolling the engine back is exactly two comment flips in
+**(i) radiance-only.** [2026-11-28 cf-160: this recipe is the gpu-ai era — the
+lanes, hops and entries moved to services/gpu/prod/values.yaml with the fleet, so
+after the relocation the radiance rollback is a revert of the cf-160 C02 wave (gpu
+gains the entries/hops/lanes, gpu-ai's strip rides the same commit), never a
+re-comment of the gpu-ai blocks.] C04 wired radiance ADDITIVELY (every strata byte
+untouched), so rolling the engine back was exactly two comment flips in
 `services/gpu-ai/prod/values.yaml` — the `charts.radiance` entry and the
-`peers.radiance` block — as a git revert/change PR. ArgoCD's prune removes
-the `gpu-ai-radiance` Application on its own; llama-swap simply loses the
+`peers.radiance` block — as a git revert/change PR. ArgoCD's prune removed
+the `gpu-ai-radiance` Application on its own; llama-swap simply lost the
 peer route (its own pods never depended on it). No naming-wave bytes move.
 
 **(ii) NAMING WAVE — the lockstep-revert law.** One `git revert` RANGE over

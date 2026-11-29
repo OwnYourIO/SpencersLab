@@ -57,6 +57,7 @@ BANNED_ANNOTATION_KEYS = (
 )
 
 GPU_AI_TEMPLATES = R.REPO_ROOT / "services" / "gpu-ai" / "prod" / "templates"
+GPU_TEMPLATES = R.REPO_ROOT / "services" / "gpu" / "prod" / "templates"
 
 
 def _pod_annotations(render_result) -> dict:
@@ -203,20 +204,21 @@ def test_t4_gpu_ai_templates_have_no_monitor_objects():
     """The draft-1 alternative (a raw ServiceMonitor under the gpu-ai umbrella)
     is RETIRED (DECISIONS D-8): the umbrella templates stay monitor-free so the
     two paths can never coexist. Pure file walk — no helm needed, so this guard
-    runs even where the binary is absent."""
-    assert GPU_AI_TEMPLATES.is_dir(), (
-        f"cf-145 C01: {GPU_AI_TEMPLATES} missing — the guard's host surface vanished"
-    )
+    runs even where the binary is absent. cf-160 C02 widens the walk to the gpu
+    umbrella: the lanes' new home inherits the same ban (a raw monitor under
+    services/gpu would double-wire exactly where the relocated pods now run)."""
     hits = []
-    for f in sorted(GPU_AI_TEMPLATES.rglob("*")):
-        if not f.is_file():
-            continue
-        text = f.read_text()
-        for kind in ("ServiceMonitor", "PodMonitor"):
-            if re.search(rf"kind:\s*{kind}\b", text):
-                hits.append(f"{f.relative_to(R.REPO_ROOT)}: kind {kind}")
+    for root in (GPU_AI_TEMPLATES, GPU_TEMPLATES):
+        assert root.is_dir(), f"cf-145 C01 / cf-160 C02: {root} missing — the guard's host surface vanished"
+        for f in sorted(root.rglob("*")):
+            if not f.is_file():
+                continue
+            text = f.read_text()
+            for kind in ("ServiceMonitor", "PodMonitor"):
+                if re.search(rf"kind:\s*{kind}\b", text):
+                    hits.append(f"{f.relative_to(R.REPO_ROOT)}: kind {kind}")
     assert not hits, (
-        f"cf-145 C01 AC4: raw monitor object(s) {hits} under services/gpu-ai/prod/templates/ — "
+        f"cf-145 C01 AC4 / cf-160 C02: raw monitor object(s) {hits} under services/{{gpu-ai,gpu}}/prod/templates/ — "
         "the ruled scrape path is the k8s.grafana.com/* annotation pair IN charts/radiance only; "
         "both surfaces at once is the double-wire this leg exists to block"
     )

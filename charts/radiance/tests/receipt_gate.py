@@ -109,7 +109,7 @@ ITEMS = (
 RECEIPT_COMMAND_BLOCK = r"""# Pre-authored receipt command block — bug-radiance-27b-context-window D8
 # (2026-11-23; authored in the C01 test wave, ONE artifact with the gate).
 # The owner runs this ONCE at the scale act (post-C02 merge, pods back up).
-# Requires: kubectl (context = the gpu-ai cluster), curl, awk, git.
+# Requires: kubectl (context = the gpu cluster since cf-160 C02; gpu-ai pre-move), curl, awk, git.
 #
 # It writes tests/radiance-receipt/<lane>.log — deliberately NOT under
 # charts/radiance/tests/evidence/ (the C03 pin covers evidence/; a log there
@@ -119,6 +119,11 @@ RECEIPT_COMMAND_BLOCK = r"""# Pre-authored receipt command block — bug-radianc
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 mkdir -p tests/radiance-receipt
+# cf-160 C02 (2026-11-28): the relocated lanes' Services/Deployments are named
+# gpu-<key> on the gpu cluster; override RAD_GATE_PREFIX=gpu-ai to run the
+# gate against the pre-move fleet. The fp8v4 leg follows the fp8v4 ticket's
+# own re-target (U-6) — until that lands, point that run at its cluster.
+RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 
 # Per-lane spec: <name>|<held GiB>|<served id>. The expected served figure is
 # 262144 on ALL FIVE lanes post-C02 (the context move stays uniform: D1/D2/D5/
@@ -138,14 +143,14 @@ do
   echo "=== lane $name (held $held GiB, served $id) @ $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" >> "$log"
 
   tmp=$(mktemp -d)
-  kubectl -n default port-forward "svc/gpu-ai-$name" 18080:8000 > "$tmp/pf.log" 2>&1 &
+  kubectl -n default port-forward "svc/$RELEASE_PREFIX-$name" 18080:8000 > "$tmp/pf.log" 2>&1 &
   pf=$!
   sleep 4
 
   # raw captures (best-effort greps — the print is PRINT-PENDING, plan OQ 1-5;
   # the marker is the carrier, the embedded raw line is the quoted receipt)
   curl -s http://127.0.0.1:18080/diagnostics > "$tmp/diag.txt" || echo "DIAG_FETCH_FAIL" > "$tmp/diag.txt"
-  kubectl -n default logs "deploy/gpu-ai-$name" --tail=5000 > "$tmp/boot.log" 2>&1 || true
+  kubectl -n default logs "deploy/$RELEASE_PREFIX-$name" --tail=5000 > "$tmp/boot.log" 2>&1 || true
 
   # item 1: the /diagnostics config echo shows the served figure
   dline=$(grep -Ei 'max[._-]model[._-]len' "$tmp/diag.txt" 2>/dev/null | head -1 || true)
@@ -287,11 +292,11 @@ def chart_values_path() -> Path:
 
 
 def services_values_path() -> Path:
-    """The gpu-ai service values — where each lane authors its per-lane seqs
+    """The service values (services/gpu since cf-160 C02) — where each lane authors its per-lane seqs
     env override. The gate reads it to resolve a lane's bar; a lane with no
     block yet (C03 has not landed it) simply keeps the chart fallback, so a
     missing block never invents or refuses a bar."""
-    return Path(__file__).resolve().parents[3] / "services" / "gpu-ai" / "prod" / "values.yaml"
+    return Path(__file__).resolve().parents[3] / "services" / "gpu" / "prod" / "values.yaml"
 
 
 def chart_seqs_fallback(chart_text: str) -> tuple[int | None, str | None]:
@@ -434,7 +439,7 @@ def _read_chart_text(values_path: Path) -> tuple[str | None, str | None]:
 
 
 def _read_services_doc(services_path: Path):
-    """The parsed gpu-ai service values, or None when it is absent/unreadable —
+    """The parsed service values (gpu home since cf-160 C02), or None when absent/unreadable —
     None just means no lane authors an override, so every bar falls to the chart
     fallback (a missing block is not a refusal; the bar comes from the FORM)."""
     try:

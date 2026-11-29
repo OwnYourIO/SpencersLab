@@ -375,7 +375,20 @@ _NEW_NAME_ALLOW = (
     #                                   string AS ITS SUBJECT, exactly like root
     #                                   tests/**; the stray guard stays sharp for
     #                                   every NON-test path under charts/.
-    "services/gpu-ai/prod/values.yaml",  # T-B comment-only carve site
+    "services/gpu-ai/prod/values.yaml",  # T-B comment-only carve site; cf-160 C02
+    #                                   ADJUDICATION (validation round 2): kept,
+    #                                   not pruned. The scans are SUBSTRING-based
+    #                                   (placement law, not claim-existence law)
+    #                                   and C02 left this file as pure annotated
+    #                                   pool-name history (D17 rationale + dated
+    #                                   cf-160 pointers) — pruning the entry
+    #                                   would red legitimate history and tempt
+    #                                   deletions that break annotate-never-
+    #                                   rewrite. Claim-existence is policed by
+    #                                   the naming suite's gpu-ai multiset leg.
+    "services/gpu/prod/values.yaml",     # cf-160 C02: the relocated lanes' claim
+    #                                   home — the file the naming suite's
+    #                                   transfer check moved the claims INTO.
     ".agents/notes/radiance-",      # the radiance-* notes, prefix-matched so a
     #                                   new note (the C06 roster doc included)
     #                                   needs no edit here (T-E sweep)
@@ -431,7 +444,8 @@ def test_zero_stale_name_and_new_name_placement():
     assert not stray_hits, (
         f"C08 AC4 placement: the renamed pool string appears OUTSIDE its sanctioned sites: {stray_hits} "
         "(allowed: amd-gpu, radiance, the two comment-only carve files incl. llama-swap TEST-RECORDS, "
-        "the notes docs, tests/)"
+        "the notes docs, tests/; BOTH service values files since "
+        "cf-160 C02 — gpu holds the claims, gpu-ai the annotated history)"
     )
 
 
@@ -584,7 +598,8 @@ def test_zero_stale_renamed_pool_and_placement():
     assert not stray_hits, (
         f"AC4 placement: the pool string appears OUTSIDE its sanctioned sites: {stray_hits[:8]} "
         "(allowed: amd-gpu, radiance, the two comment-only carve files incl. llama-swap TEST-RECORDS, "
-        "the notes docs, tests/)"
+        "the notes docs, tests/; BOTH service values files since "
+        "cf-160 C02 — gpu holds the claims, gpu-ai the annotated history)"
     )
 
 

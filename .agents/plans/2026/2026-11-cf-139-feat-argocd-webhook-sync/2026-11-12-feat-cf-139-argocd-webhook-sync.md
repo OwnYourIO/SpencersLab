@@ -1,362 +1,309 @@
 # PLAN: cf-139 — Pushes to main auto-sync every cluster (no manual `argocd sync`)
 feature: 2026/2026-11-cf-139-feat-argocd-webhook-sync
 card: AD-139 "Sync ArgoCD with Webhooks" (Y3vPeX4nhtDbsdwCg)
-status: REOPENED² 2026-11-23 (STATE `reopen2`), re-cut in place around the owner's
-VAULT-DIRECT rulings R5/R6 + RESEARCH round 2. **APPROVED 2026-11-23 — the batched
-round answered OQ8 (newline records: taken), OQ9 (list + warn-and-skip + preflight row:
-taken), OQ10 (indefinite + delete-token revoke + vault-overwrite rotation: taken), and
-ruled vault scope ORG-LEVEL (the one deviation from the plan's pinned best guess —
-`secrets.ARGOCD_SYNC_TOKENS` is an org Actions secret on the prod instance, inherited by
-this repo; DECISIONS 2026-11-23).** C01–C04 + the fix rounds stay DONE-at-review
-history; their shipped relay form becomes this wave's port source (C05) and disposal
-target (C07).
-History: APPROVED 2026-11-17 (relay on proxy-local, OQ1–OQ7); re-cut 2026-11-21
-reopen1 (rulings R1–R4: trigger = the main-sync job, dual dialect, `hook-secret`).
+status: REOPENED⁴ 2026-11-26 (STATE `reopen4`, owner_decision + R8; card comment
+rWTMRa4opbxwCP6jb). The owner ADOPTED the dynamic shape RESEARCH round 3 recommended —
+and explicitly OVERRODE its probe gate: build without dispatch probes; the FIRST
+dispatch smoke is the de-facto live validation (see Risks for the honest statement +
+the one-commit fallback to `3f330df1a`'s static enumeration). Waves 10–12 (C09–C12,
+closed at `3f330df1a`, 13/13 behavior + full-chain green) stand as DONE history: this
+round deletes ONLY the 22-row enumeration — the fan-out core, both input lanes'
+semantics, the warnings/RED strings, and the disposals are byte-untouched.
+**plan_status: APPROVED 2026-11-26 — the one real call (OQ-A) answered PURE DISCOVERY
+(option b, against the coordinator's oracle recommendation; DECISIONS 2026-11-26);
+no open questions remain.** History: reopen1 2026-11-21 (R1–R4), reopen2 2026-11-23
+(R5/R6 + OQ8–OQ10 batch), reopen3 2026-11-25 (R7 env-pair input, waves 10–12).
 
 ## Goal
 
-A push to `main` lands on every cluster automatically, driven directly by the canonical
-Forgejo repo's own CI: the `.forgejo/workflows/main-sync.yaml` fan-out job (after
-`push-gh` has advanced GitHub — R1 option (c) survives untouched) runs
-`scripts/argocd-fanout.py`, which POSTs real syncs to **each cluster's own ArgoCD REST
-API** over the lab network, authenticating with per-cluster `mcp-bot` tokens held as
-**ONE newline-delimited secret in the Forgejo Actions vault**. No relay, no Bitwarden, no
-ExternalSecrets, no public door, no HMAC (R5); the shipped-but-never-deployed relay layer
-is disposed branch-local (R6). The `services.<cat>.selfHeal="false"` kill-switch
-annotations and every appset gate stay untouched (OQ1).
+A push to `main` lands on every cluster automatically, driven by the Forgejo
+`main-sync` job after `push-gh` (R1 option (c) untouched). The job becomes
+FLEET-BLIND: it carries no category rows at all. Instead two blob contexts —
+`SECRETS_JSON: ${{ toJSON(secrets) }}` + `VARS_JSON: ${{ toJSON(vars) }}` (supported:
+`toJSON` ungated in the act-lineage evaluator [40][41][49][50], and the server ships
+EVERY job the complete merged org+repo maps with no reference scan [43][44][46]) — feed
+ONE inline filter step that selects the `ARGOCD_SYNC_*_URL`/`_TOKEN` pair names and
+serializes them to `$RUNNER_TEMP/pairs.json`; the fan-out step hands that file to
+`scripts/argocd-fanout.py`, which applies its existing validation to the file map
+instead of the environment. Per-cluster org keys stay exactly as the owner runs them
+today (§2 of the runbook does not change).
 
-## Scope decisions — R5/R6 + pinned contract
+## Scope decisions — R8 + pinned design
 
-- **Vault-direct (R5):** secrets live in the Forgejo Actions vault, not mounted
-  in-cluster; fan-out goes direct from the main-sync job to each cluster's
-  `https://cluster.<host>/api/v1/...`. Runner-vantage reachability measured [P2
-  RESEARCH §1]: the main-sync jobs execute in the gpu cluster's runner pod (dind → pod
-  net → LAN), and **10 of 11 roster hosts answer TLS-verified (LE wildcard chain, no
-  `-k`) and API-shaped from exactly there**. `cluster.proxy-backup` (10.0.77.5) is
-  SILENT — OQ9 RULED 2026-11-23: it STAYS LISTED with warn-and-skip + a preflight row
-  (recommendation taken; the owner reachability check stays a runbook leg). The prior
-  round's rejection of "CI syncs clusters"
-  (Agenda-2 shape B) died on GitHub-hosted *public* reachability; self-hosted lab
-  runners change the premise — this is not a reversal of that finding.
-- **Disposal (R6):** relay + chart + container + trio + sentinels + HMAC + public door
-  are removed by clean `git rm` — [P2] confirmed NONE of it was ever deployed (no
-  `proxy-local-argocd-hook` Deployment/Ingress; custom-values still `OVERRIDE_NEEDED`),
-  so there is no cluster-side teardown and rollback = revert the PR, always. The
-  R2 "door stays open" ruling is mooted by its premise: with no relay and no external
-  caller, the crowdsec-only `argocd-hook` subdomain serves nothing (RESEARCH §3, §5.2).
-- **Logic home (R6):** `scripts/argocd-fanout.py`, **stdlib-only** (json/urllib/
-  re/threading/concurrent.futures — the `main.py` import set minus http/hmac; pyyaml is
-  NOT guaranteed on the job image), invoked from a new `actions/checkout@v7` step in the
-  job — precedent: containers-build runs `scripts/forgejo-container-detect.sh` from its
-  checkout; python3/curl/openssl are proven on this runner family [P2 RESEARCH §1].
-  Rejected: inline 150-line heredoc (a — unlintable), image-as-job-container (c — pins a
-  never-re-pulled image to keep a lane only a relay would need), argocd CLI + 11
-  kubeconfigs (d — breaks the "workflows install no tools" law + cluster-admin-ish
-  blobs).
-- **Vault shape (R5, grammar pinned in the fan-out contract below):** ONE secret
-  `secrets.ARGOCD_SYNC_TOKENS`, **org-level Actions secret on the prod instance** (OQ-scope
-  RULED 2026-11-23 — the owner runs org-scoped key hygiene; inherited by this repo and
-  referenced IDENTICALLY as `${{ secrets.ARGOCD_SYNC_TOKENS }}`: scope resolution is
-  repo→org→user with repo winning, so nothing in the job changes [21][27]), records
-  `cat:token` (ArgoCD tokens are JWTs: base64url+dots, no comma/space/newline
-  [30][31]). **OQ8 RULED: newline-delimited records** (per-line masking granularity
-  [26: forgejo-runner masks each line of a multi-line secret independently vs one blob
-  for a comma/space form]. The **parser stays delimiter-tolerant** (`[,\s]+` split —
-  comma and space forms still parse: paste-accident defense, zero cost), so the ruling
-  lands on the vault record style + runbook, not the code. The [26] claim was read via a
-  search index (direct source unverified) — the smoke's masking spot-check verifies it
-  live.
-- **Roster (R6 "where do the 11 URLs live" answered):** repo-side
-  `scripts/argocd-fanout.json`, riding the checkout — fleet additions stay PR-reviewable,
-  Bitwarden leaves the picture. The chart's `clusterHosts`/`targetCategories`/
-  `trackedRepo`/`allowedRefs` fold into it as **full literal URLs measured [P2]** (no
-  derived-form + exception indirection — that indirection is exactly what produced the
-  two wrong hosts reopen1's final review had to fix; the route-truth doctrine —
-  "correct against live Ingresses, never guess" — transfers to the file and to a
-  suite leg pinning all 11 hosts against the [P2] table).
-- **Sync semantics: ported unchanged** from the shipped `main.py`: root-first → settle
-  (10 s) → re-list → children sweep; per-app live `spec.targetRevision` match (OQ7
-  layer 2) and byte-compare `repoURL == tracked_repo` (a widened stage push can never
-  sync-fire prod clusters); `prune=false` in query AND body, never force (OQ6); 409 /
-  "already in progress" = success; per-target isolation + 60 s per-request timeout;
-  GitHub-shaped payload/event gates and `local:`-self-last ordering DROP (no relay
-  process restarts itself any more — ordering is cosmetic). NEW: `ThreadPoolExecutor(4)`
-  parallel fan-out (11 serial targets against a 30-min job ceiling; RESEARCH Implications 6).
-- **Fail-safe posture (R1 doctrine, refined):** unset/empty secret ⇒ `::warning::` +
-  exit 0 (the not-yet-filled vault is a designed state until the owner's paste);
-  per-target runtime failure (dead host, timeout, HTTP error) ⇒ audit line + job green —
-  next push self-heals, the fan-out is SHA-agnostic; **setup errors** (vault record for a
-  category absent from the roster, roster category without a token, non-JWT token,
-  malformed roster) ⇒ the script exits non-zero and the job goes RED — the silent-failure
-  class RESEARCH Implications 4 names (a typo'd category silently losing a cluster every
-  push forever) must NOT ride the warn-and-green lane; the push itself already landed in
-  the completed push jobs, so a red fan-out job breaks nothing but hides nothing either.
-  A `skipped`×all-targets run additionally emits `::warning::` (trackedRepo-mismatch trap
-  [P §3]) and exits 0.
+- **R8 (2026-11-26, STATE `reopen4.R8`):** dynamic adoption — 22 rows → two `toJSON`
+  blobs + inline filter → `pairs.json`; script gains the `ARGOCD_PAIRS_FILE` channel,
+  env scan stays the default; the ≈0-widening claim is documented and its real lever
+  (`.forgejo/workflows/**` branch protection) is the follow-up card already created
+  (`abkP2XsbuuPuuvri6`, Inbox). Supersedes: micro-call (2) consequence ("static
+  enumeration rows"), micro-call (d) decommission lockstep (no rows exist to
+  leave-behind), micro-call (g) alphabetical-row pins, and the (i-adj-1) envelope's
+  "rows" vocabulary (re-reads as "discovered keys"). The premise it replaces — "Forgejo
+  cannot index secrets dynamically [21][25]" — is SOURCE-REFUTED [43][44][46][49];
+  DECISIONS 2026-11-26 records the refutation and the override.
+- **Division of duty (pinned): the filter is a DUMB SERIALIZER; the script owns ALL
+  integrity/kill/membership semantics.** The filter: regex-select pair-shape names from
+  BOTH blobs (union; secrets-side wins a same-name collision), write flat
+  `{NAME: value}` JSON (the SAME namespace as env — deviation from RESEARCH's
+  `{cat:{url,token}}` phrasing, deliberate: one validator body serves both channels),
+  `chmod 600`, print ONLY `filter: <N> keys selected` (count; never names-with-values,
+  never the blob), treat missing/empty/unparseable-side blobs per the designed states
+  below. It never validates a pair, never decides configured/kill lanes — those are
+  the script's, identical across channels, which is what keeps C09's contract
+  offline-testable and the strings byte-stable.
+- **Channel (pinned):** env var `ARGOCD_PAIRS_FILE` (NOT a CLI flag — argparse surface
+  frozen; a file path is not a secret so argv would be legal too [t12 context], but the
+  env channel matches the tokens-arrive-by-env doctrine and the runbook recipe style).
+  Set-and-non-empty ⇒ pairs load from the file and the env scan is SKIPPED ENTIRELY
+  (precedence pinned: file wins when both exist; the file is the deliberate CI
+  posture). Unset or empty ⇒ env scan byte-unchanged (local/manual posture, behavior
+  t-arms preserved). File errors are config RED naming the PATH (missing/unreadable/
+  non-JSON/non-dict/non-string-values); an empty JSON object `{}` is NOT an error — it
+  is the all-absent discovery result ⇒ the normal warn-green lane.
+- **The reachability envelope changes honestly (rule the new one):** the
+  "enumerated-but-empty" (j)-class was CREATED by the static map — a deleted org key
+  arrived as an empty string in env. With blob discovery a DELETED key is simply
+  ABSENT from the map; a BLANKED key still arrives as `""`. So: blanked-both pair ⇒
+  same (j) RED (names present, values empty — unchanged semantics, "present" now means
+  "in the map"); deleted-TOKEN beside surviving tokens ⇒ half-pair RED (URL present,
+  TOKEN absent) as before; **deleted-COMPLETE-pair ⇒ the category vanishes from
+  discovery entirely** — RULED (OQ-A answered b, 2026-11-26): that is CLEAN INTENTIONAL
+  DECOMMISSION — the category drops, the fleet count is the only signal, by design;
+  making it loud would demand a repo edit per decommission and the owner declined the
+  friction; the real lever shifts to org name-discipline + the branch-protection card.
+  Malformed-name-with-value stays a
+  pre-predicate RED short-circuit regardless of channel ((i-adj-2) order preserved).
+  The kill lever (delete-or-blank ALL 11 TOKEN secrets ⇒ zero non-empty tokens ⇒
+  NOT_CONFIGURED ⇒ the EXACT same §4 warning string — verified still-true phrasing,
+  no text change anywhere) survives identically.
+- **Security honesty (RESEARCH Agenda 4):** today every job of every workflow in the
+  repo ALREADY receives all org+repo secrets (no reference filtering, `permissions:`
+  ignored, no environments [42][43][44][46][57]) — the blob's widening delta is ≈0;
+  the inline filter preserves the narrower invariant that the CHECKOUT-RUNNING
+  process's env stays at the 22-value floor (step-2 sees only `ARGOCD_PAIRS_FILE` +
+  refs; the blob lives only in step-1's process) — unlike the naive shape (blob
+  straight into the script's env, which would hand a scripts-only attacker
+  PUSH_TOKEN_* + the token aliases). `pairs.json` rests plaintext in the job container
+  until cleanup — same trust zone as today's step env; chmod 600 belt; RUNNER_TEMP is
+  per-job ephemeral (`runner.temp` ↔ `RUNNER_TEMP`, steps share one container
+  [40][51] — this is a probe-conclusion the owner's override folds into the first
+  dispatch). Masking: each delivered VALUE is registered independently and masks
+  inside the serialized blob ([40]'s own `"token": "***"` example; edge: JSON-escaped
+  values would not match — current JWT/URL charsets are escape-free [30][31], the
+  §5 spot-check asserts it live).
+- **Header wording fix (queued from round 3, rides C13):** the vars-precedence half is
+  wrong per `GetVariablesOfRun` (Repo > Org/User > Global [45], docs sentence stale
+  [41]; secrets repo-over-owner [44]) — reword to the source truth, moot either way
+  under the no-repo-twin rule; the "static enumeration IS the discovery surface /
+  cannot index dynamically" sentences RETIRE with the rows.
+- **Unchanged, explicitly (byte-locked):** fan-out core + `t13`-style function locks
+  from C09/C12; `needs: [push-gh, build-containers, build-charts]` (grown by the D59
+  owner ruling on the rebased line — main's builder fan kept, the cf-139 job shape
+  replayed onto it; R1(c) ordering survives), exact ROLE guard, diag step, bare
+  `actions/checkout@v7`, REF fallback chain, the invocation line
+  `python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF"`;
+  all script strings (`WARN_NOT_CONFIGURED`, `pair integrity:` aggregation, malformed
+  preemption, `pairs: N targets discovered (values never printed)`), exit doctrine
+  (0/1/2), `--check`/`--dry-run` modes, JWT/URL/segment/category regex laws,
+  `tracked_repo` + `allowed_refs` globals, disposals, runbook path.
 
-## Context — verified facts (rounds 1–3; [P2] = RESEARCH round-2 probes 2026-11-23)
+## Context — verified facts
 
-- [P2 §1] per-target matrix: 10/11 live and TLS-verified from the runner vantage;
-  proxy-backup TCP-filtered (reason unknown — no readonly MCP for that cluster);
-  proxy-local answers 307→login UI (API needs the bearer either way); dev →
-  `cluster.dev.scifi.farm`, home → `cluster.home-lab.spencerslab.com` (the two sanctioned
-  exceptions, unchanged). DNS chain: k3s CoreDNS `forward . /etc/resolv.conf` → LAN
-  split-horizon answers all 11 forms. **dind container DNS inheritance is inferred, not
-  measured — the dispatch smoke is the acceptance leg** (same role it played for the
-  relay-URL hop).
-- [P §1] all 9 reachable clusters' roots AND sampled children track
-  `https://github.com/OwnYourIO/SpencersLab.git` @ `main` byte-exact; repoURLs come from
-  cluster-secret annotations; ⇒ `tracked_repo` in the roster JSON stays the GitHub URL.
-  [P §3] the raw-push-webhook race is why the job fires `needs: push-gh` — unchanged.
-- Shipped code ported as the semantics baseline: `main.py` `ref_tail`, `app_sources`,
-  `app_matches` (byte-compare vs the CONFIG repo, never the payload's `repository`),
-  `drive_target` (skip-if-root-ineligible, settle, sweep), `sync_application` (query+body
-  prune=false, 409-as-success), audit-line format (`target=… result=… root=… ref=…
-  elapsed=… detail=…`). The file is deleted by C07 AFTER C05 completes the port — history
-  keeps it.
-- `main-sync.yaml` conventions the rewritten job keeps verbatim: guard the exact bytes
-  `contains(vars.ROLE, 'prod')`; destinations/credentials instance-side — the file
-  carries no URL literals and no token values (the roster JSON carries the hosts by
-  design: they are non-secret route truth, reviewed in PRs); `set -euo pipefail` run
-  heads; lab runner labels; `diag` step echoing ROLE.
-- `.forgejo/**` validation = the offline static contract suite
-  `tests/services/forgejo-main-sync.sh` (bash + python3/pyyaml; NO actionlint precedent
-  in repo — inspected). Its t9–t13 legs pin the shipped hook job and are REPLACED for
-  the fan-out shape (t3 job set, t5 key matrix, checkout-flips-"no uses:" leg, HMAC/curl
-  bans, invocation tokens, posture, `bash -n` + `py_compile` + roster parse).
-- Runner tool inventory [P2 §1][R]: git/jq/python3/yq/docker/node/apt baked in the
-  act-based lab image; five shipped workflows prove python3/curl/openssl on this exact
-  runner family. The fan-out needs NOTHING beyond stdlib python.
-- No unit-test suite; "tests" = the offline `tests/<area>/*.sh` harness convention
-  (scripts get their own area: `tests/board-preload-probe/`, `tests/kickoff-branch/`
-  precedents) → new area `tests/argocd-fanout/`. `helm` needs
-  `export PATH=$HOME/.local/bin:$PATH` (FRICTION).
+- [R3] Landed at `b828bd725` (tip; reopen3 closed `3f330df1a`): `discover_targets(env)`
+  is dict-shaped (a file map drops in with ZERO validation divergence — the one
+  structural change is `load_pairs_file()` + channel branch in `main`/cmd flows);
+  `ROSTER_KEYS` = the five globals; roster JSON = five keys; workflow = 22 enumerated
+  rows with placement bans; suites green (behavior 13/13, main-sync t1–t13, runbook
+  parity legs; C12 = the ruling-(j) both-empty RED + kill-lane boundaries, t13
+  core byte-locked).
+- [43][44][45][46] delivery/merge source-reads; [49][50] evaluator (toJSON ungated,
+  secrets first-class, index op works); [52] GitHub divergence (there unseal-on-
+  reference; here always delivered); [54][55] production precedent incl. the
+  branch-protection lesson (mitosis #16) → follow-up card; [40][41][51][53] docs +
+  runner-v13 breaking-change context (expression failures RED the job — the fallback
+  trip-wire is loud, not silent); probe legs A–E defined in RESEARCH Agenda 6 are NOT
+  run first (owner override) — their assertions become the first dispatch's
+  expectations.
+- Org inventory claim under test by the smoke: `CuratedForest` org holds the 22
+  ARGOCD_SYNC_* keys (and `ROLE`/`PUSH_URL_*` vars); PUSH_TOKEN_* repo-side [R3] —
+  Agenda-4's owner-API inventory shells stay an optional owner leg (doc honesty only).
+- FRICTION/precedents: helm PATH export; offline static suites (no actionlint);
+  column-0 `::warning::` annotation grammar; argv secret-ban law; aislop gate.
 
-## Out of scope (ruling-backed)
+## Out of scope
 
-- ANY in-cluster component of this feature (the reopen2 premise): no chart, no
-  container, no Deployment, no Ingress, no ExternalSecret/Bitwarden for the fan-out, no
-  targets ConfigMap. Editing `services.<cat>.selfHeal` annotations or ANY appset gate;
-  edits to `charts/base` (OQ1 stands).
-- Fleet source migration to Forgejo annotations (option (a) — declined; when it happens,
-  `tracked_repo` flips in the SAME PR as the annotations [P §3]).
-- Re-creating any webhook path: a future real webhook needs SOME in-cluster inbound
-  component, i.e. the relay — that is a separate ruling, not this plan (RESEARCH §3
-  C-adjacent; R5/R6 read as: owner's direction kills it).
-- Token mint mechanics themselves (human, per cluster), the moot vault-key DELETE legs
-  (human), `cluster.proxy-local` public-A-record leak (NOTE-ONLY, OQ4), `infra-seaweedfs`
-  drift (preflight pointer only).
-- Registry hygiene for `pr-*` tags any dev-instance build may have minted for the dead
-  `argocd-hook` image (owner-side normal hygiene; runbook note row).
+- Everything reopen2/reopen3 ruled out that is still ruled out (relay/door/flip/
+  Bitwarden/webhooks/notifications/per-cluster exposure).
+- Branch protection on `.forgejo/workflows/**` — follow-up card `abkP2XsbuuPuuvri6`
+  (org-settings leg, owner-executed; NOT a chunk here).
+- Probing first: ruled out by the owner (the override IS the accepted risk — Risks
+  row 1). Mechanism 2 (matrix-from-outputs chain) and 3 (REST-API discovery) per
+  RESEARCH Agenda 5 scoring. Retro-fitting the env channel: it stays exactly as
+  landed (local/manual default; under pure discovery NO channel has a membership
+  concept — there is nothing to diff).
 
-## Commands (validation-first; per-chunk gates close at the chunk, chain-wide first
-all-green at C08 review — the reopen1 shape)
+## Commands (validation-first)
 
-- `export PATH=$HOME/.local/bin:$PATH`.
-- Fan-out script (C05): `python3 -m py_compile scripts/argocd-fanout.py`;
-  `bash tests/argocd-fanout/behavior.sh` (fake localhost ArgoCD transport, offline,
-  deterministic); `python3 -c "import json; json.load(open('scripts/argocd-fanout.json'))"`.
-- Workflow job (C06): `bash tests/services/forgejo-main-sync.sh` (re-pinned t3/t5/
-  t9–t13 incl. `bash -n` of every run block, `py_compile` of the fan-out script and the
-  roster-parse leg). THE precedent for forge-workflow checks — no actionlint in repo.
-- Disposals (C07): `bash tests/argocd-fanout/disposal.sh` — `[ ! -d charts/argocd-hook ]`
-  `[ ! -d containers/argocd-hook ]`; needle sweep over `charts/ containers/ services/
-  custom-values/ tests/` ⇒ **0 hits** (fragmented-needle technique so the suite never
-  self-matches; ticket tree + `.agents/notes/` out of scope — history and the runbook C08
-  renames; `.forgejo/` cleanliness is C06's t10 duty, kept chunk-separated for the
-  parallel wave); `helm lint services/proxy-local/prod && helm
-  template services/proxy-local/prod` ⇒ renders, no argocd-hook Application; the
-  containers-build detect guard line `[ -f containers/$n/Dockerfile ]` present (a deleted
-  dir can never re-enter the CI build set — static leg, RESEARCH §5.7).
-- **Helm trio checks are N/A for the disposed chart — replaced by the absence asserts
-  above** (the chart never published: it is branch-local, so the release.yaml/index
-  never saw it; renovate.json has no argocd-hook entry — swept 2026-11-23).
-- Runbook (C08): `bash tests/notes/argocd-fanout-runbook.sh` (suite RENAMED from
-  `argocd-hook-runbook.sh` together with the runbook `git mv` to
-  `.agents/notes/2026-11-17-argocd-sync-fanout.md`; re-pinned: vault legs, 11-paste
-  table, dispatch smoke + masking spot-check, unset-secret kill switch, stale-shape bans
-  (relay/Bitwarden/webhook-creation), workflow+script+roster parity greps — every token
-  the docs quote exists in the landed files).
-- Gate-untouched regression (all chunks): `git diff --name-only` shows no
-  `services/*/templates/appset.yaml`, no `charts/base/**`, no `renovate.json`.
-- `docker build` legs are MOOT (the container is disposed; no container chunk ships).
-  `aislop`: `npx aislop ci --changes` clears every touched file at review.
+- C13: `bash tests/services/forgejo-main-sync.sh` (re-pinned: blob-expression legs,
+  fleet-blind ban — zero `ARGOCD_SYNC_<SEG>_(URL|TOKEN)` name strings in the file,
+  filter-contract legs incl. no-print grep + `bash -n` of the
+  filter run block, pairs-path wiring; t13 roster leg parse-only PERMANENTLY — the
+  five-globals schema pin lives in behavior t2 and changes NOT at all this round) + `git diff --name-only` keep-outs
+  (`needs: [push-gh, build-containers, build-charts]` per D59 on the rebased line, ROLE guard, push jobs byte-zero).
+- C14: `python3 -m py_compile scripts/argocd-fanout.py`; `bash tests/argocd-fanout/behavior.sh`
+  (file-channel arms + precedence + env-unchanged legs; roster schema legs UNCHANGED —
+  the five globals as landed, zero schema churn under pure discovery).
+- C15: `bash tests/notes/argocd-fanout-runbook.sh` (re-pinned for rewrite #5: §4
+  filter anatomy, §5 first-dispatch-as-validation leg list + fallback sentence greps,
+  §7 lever strings byte-true (`WARN_NOT_CONFIGURED` parity), §8 envelope reword,
+  stale-vocabulary ban: no "enumeration row(s)" claims outside history lines).
+- Chain: `bash tests/argocd-fanout/disposal.sh` untouched; `npx aislop ci --changes`
+  clean per touched file; no helm/docker legs (no chart/container surface this round).
 
-## Chunks (reopen2 table)
+## Chunks (reopen4 table)
 
 | id | title | size | wave | status | depends_on | why the dependency |
 |----|-------|------|------|--------|------------|--------------------|
-| C01…C04 + fix rounds | relay container / chart+trio / runbook / hook-relay job (reopen1 shipped shape) | — | 1–6 | **done-at-review, superseded-at-reopen2** — artifacts are port source (C05) then disposal target (C07) | — | history, kept untouched |
-| C05 | `scripts/argocd-fanout.py` + `scripts/argocd-fanout.json` + `tests/argocd-fanout/behavior.sh` — the fan-out engine, stdlib-only, vault-tokens env contract | M | 7 | pending | [] | interface-first: the job and the docs consume its CLI/exit/audit contract |
-| C06 | `main-sync.yaml` job rework (`hook-relay` → `sync-fanout`: checkout + python invocation, one vault secret, HMAC/curl shape dropped) + `forgejo-main-sync.sh` t3/t5/t9–t13 replacement | M | 8 | pending | [C05] | the job calls the script path/flags/env names C05 pins |
-| C07 | disposals: `git rm` chart + container, proxy-local trio hunk, custom-values block, relay suites; sweeps + absence verifies | S | 8 | pending | [C05] | only after the port lands is the old logic home safe to delete; file-disjoint with C06 (parallel) |
-| C08 | runbook rewrite #3 (vault-direct: 11 token mints + one paste + moot-key deletes + dispatch smoke; zero Bitwarden) + runbook `git mv` to the honest name + suite rename/re-pin | M | 9 | pending | [C06, C07] | docs-parity with the landed job shape, final key names and the final disposal set |
+| C01…C12 | relay → vault-direct → env-pairs waves 1–12 | — | 1–12 | **done-at-review history** (C09/C10/C12 input-mechanics legs superseded at reopen4; fan-out core + lanes + strings live on unchanged) | — | untouched |
+| C13 | main-sync.yaml fleet-blind rework: 22 rows → `toJSON` blobs + inline filter step → `$RUNNER_TEMP/pairs.json`; fan-out step gains `ARGOCD_PAIRS_FILE`; header comment fix (precedence halves, enumeration retirement) + main-sync suite re-pin | M | 13 | pending | [] | the workflow is the new channel's PRODUCER; its filter contract is pinned by this plan so C14's reader matches |
+| C14 | script `ARGOCD_PAIRS_FILE` channel (load → same `discover_targets` body, UNCHANGED — no oracle, no schema churn: pure discovery is ruled; precedence; path-error REDs; `{}` ⇒ warn-green) + behavior.sh re-pin | M | 14 | pending | [C13] | implements the reader for the producer's exact file shape + env name; landing together-in-branch keeps CI coherent (mid-branch the script warn-greens — inert, never wrong) |
+| C15 | runbook rewrite #5 (§2 vault work UNCHANGED + fleet-blind sentence; §4 filter anatomy; §5 first dispatch = the live engine-claims validation, legs enumerated, fallback sentence, fleet-drift honesty line; §7 decommission = delete BOTH org keys — no repo edit; §8 pure-discovery envelope/escape/masking honesty) + second test launch (runbook suite re-pin) | S | 15 | pending | [C13, C14] | parity greps read both landed files, as every prior docs chunk has |
 
-Test session (repo law: agent-test writes every chunk's tests in one session, before any
-dev): ADD `tests/argocd-fanout/behavior.sh` + `tests/argocd-fanout/disposal.sh`
-(designed-red carriers naming absent artifacts, the kickoff `script.sh` posture);
-REPLACE the `hook-relay` legs of `tests/services/forgejo-main-sync.sh` (t3 job set →
-`push-gh/push-dev/sync-fanout`; t5 key matrix → `secrets.ARGOCD_SYNC_TOKENS`
-exactly-once, `ARGOCD_HOOK_*` rows dropped; t9–t13 → the fan-out contract below); RE-PIN
-RENAME+re-pin `tests/notes/argocd-hook-runbook.sh` →
-`tests/notes/argocd-fanout-runbook.sh` to the rewrite-#3 contract (designed-red until
-C08 lands the renamed runbook); DELETE
-`tests/containers/argocd-hook-relay.sh` + `tests/services/argocd-hook-wiring.sh` (the
-test-session owns all test-file changes; C07 dev owns the non-test removals and verifies
-absence).
+Test sessions (law: tests precede dev): **pre-wave-13 ONE session** re-pins
+`tests/services/forgejo-main-sync.sh` (blob/filter/fleet-blind legs; t13 roster leg
+relaxed to parse-only) and `tests/argocd-fanout/behavior.sh` (file-channel arms
+designed-red until C14; env-scan legs byte-kept). **At wave-15 start** the short second
+launch re-pins `tests/notes/argocd-fanout-runbook.sh` (reads C13/C14 landed bytes).
 
 ## Wave order
 
-7. C05 → 8. C06 ∥ C07 (independent of each other — disjoint file surfaces; both consume
-C05: the job its contract, the disposals its completion) → 9. C08. Execution continues
-serially per the pipeline (test session first). The batched round is DONE 2026-11-23:
-OQ8/OQ9/OQ10 answered exactly as recommended and the vault scope ruled **ORG-level** —
-the plan re-cut is APPROVED (DECISIONS 2026-11-23); no open questions remain and none
-ever reshaped the chunk table. Only C06 (header sentence + warning wording) and C08
-(creation location + rollback leg) carry the org-scope fact; C05 is untouched (the
-parser was pinned delimiter-tolerant precisely so the ruling lands on wording, not
-code).
+13. C13 → 14. C14 → 15. C15 (runbook-test launch first inside wave 15). Serial per the
+brief's sequencing; C14 could parallel-run C13 on disjoint files but the shape pins
+(file format, env name) are C13-published, and reopen4 keeps the strict test-first-
+then-consumer order for a clean designed-red story. The batched round ANSWERED OQ-A
+(2026-11-26, option b — pure discovery, the oracle recommendation declined); the plan
+is APPROVED and every micro-call below stands as pinned.
 
-## Fan-out contract (pinned; C05 implements, C06 wires, C08 documents)
+## Fan-out INPUT contract v3 (pinned; C13 produces, C14 consumes, C15 documents)
 
-- CLI: `python3 scripts/argocd-fanout.py [--config PATH] [--ref FULLREF] [--check]
-  [--dry-run]`; `--config` default `scripts/argocd-fanout.json`; `--ref` default
-  `refs/heads/main` (non-secret, argv-OK). **Tokens come ONLY from the environment
-  variable `ARGOCD_SYNC_TOKENS` — never argv, never files.** No positional args.
-- Roster JSON schema (all fields required): `allowed_refs` (list of full refs, shipped
-  `["refs/heads/main"]`; entries must start `refs/`, `refs/tags/*` rejected — ported
-  validation), `tracked_repo` (byte-exact `https://github.com/OwnYourIO/SpencersLab.git`
-  — the R1(c) truth, flip only in lockstep with cluster annotations [P §3]),
-  `settle_seconds` 10.0, `target_timeout_seconds` 60.0, `parallel_workers` 4,
-  `targets`: 11 objects `{name, url, root_app}` with name = category (`dev`, `gpu`,
-  `gpu-ai`, `grow`, `home`, `infra`, `media`, `monitoring`, `proxy-local`,
-  `proxy-backup`, `proxy-remote`), url = full literal from [P2 §1] (`backups`/`personal`
-  have no root app — never in the roster). name charset `[A-Za-z0-9_.-]+` (audit-line
-  parser safety, ported).
-- Vault parsing: **ruled record style (OQ8): newline-delimited `cat:token` records** —
-  the documented, runbook-pasted form; the parser stays tolerant: value stripped, split
-  on `[,\s]+` (comma/space inputs still parse — paste-accident defense, not advertised
-  style), each record split at the FIRST `:`
-  → `cat` + `token`; `cat` must exist in the roster and roster∪tokens must be equal as
-  sets (unknown cat ⇒ `argocd-fanout config: record for unknown category "<cat>"`;
-  missing token ⇒ `…: roster target "<cat>" has no token`); token must look like a JWT
-  (`^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+$`) else
-  `…: token for "<cat>" is not JWT-shaped`. **Messages name categories and fields, never
-  values; nothing echoes the token** (suite greps fixture tokens against all output).
-- Behavior: `--ref` not in `allowed_refs` ⇒ one log line, no API calls, exit 0.
-  Otherwise per target (4 workers): GET `/api/v1/applications` → root-eligibility
-  (byte-compare `repoURL == tracked_repo` AND live `targetRevision == ref_tail`, either
-  `source` or `sources` shape) → not eligible ⇒ `result=skipped`; else POST
-  `/api/v1/applications/<root>/sync?prune=false` body `{"prune":false}` (never force) →
-  sleep settle → re-list → sync each non-root app matching repo+revision with live sync
-  status ≠ `Synced`. 409 or "already in progress" ⇒ counted as success
-  (`root=in-progress`). Any per-target exception ⇒ `result=failed`, other targets
-  unaffected.
-- Output: per-target audit lines in the shipped grammar
-  (`target=<name> result=<ok|skipped|failed> root=<root_app> ref=<full-ref>
-  elapsed=<N.N>s detail=<root phase + children count | reason>`), then
-  `fan-out summary: targets=11 ok=<n> skipped=<n> failed=<n>`; all-skipped ⇒
-  `::warning::` line, exit 0. Exit codes: 0 success (runtime failures logged),
-  1 config/setup error (stderr line prefixed `argocd-fanout config:`), 2 usage (argparse).
-- Modes: `--check` = parse roster + vault fully, print the table (`--check: OK`,
-  categories/URLs/ref-list/tunables — no values), **zero network**; `--dry-run` = live
-  GETs only, eligibility + would-sync counts per target, **zero POSTs** (reachability +
-  proxy-backup preflight leg for the runbook smoke).
-- Job wiring (C06): step env `ARGOCD_SYNC_TOKENS: ${{ secrets.ARGOCD_SYNC_TOKENS }}` —
-  the ORG-level secret resolves through scope inheritance (repo→org→user, repo wins
-  [21][27]); the reference form is scope-blind, and the repo must NOT carry a
-  repo-level key of that name (owner's org hygiene is the single instance),
-  `EVT_REF`/`GH_REF`; unset guard ⇒ pinned
-  `::warning::sync-fanout not configured (org-level Actions secret ARGOCD_SYNC_TOKENS absent) — fan-out skipped, manual sync or the next push covers it` + exit 0;
-  `REF="${EVT_REF:-${GH_REF:-refs/heads/main}}"` fallback chain (dispatch/first-push,
-  release.yaml:54 precedent); then `python3 scripts/argocd-fanout.py --config
-  scripts/argocd-fanout.json --ref "$REF"` UN-guarded (set -e propagates a config-error
-  red; runtime already exits 0 by construction). `needs: [push-gh]`, exact guard bytes,
-  `runs-on: ubuntu-24.04`, diag step, exactly one `uses: actions/checkout@v7` (bare —
-  the fan-out needs no history).
+- Filter step (C13): `name: resolve fan-out pairs`; `env: VARS_JSON: ${{ toJSON(vars)
+  }}` + `SECRETS_JSON: ${{ toJSON(secrets) }}` [40][41][49]; run block (one
+  `python3 -c`, stdlib json/re/os): each blob env value → `json.loads(... or "{}")`
+  (missing/empty side ⇒ `{}`; non-JSON ⇒ RED-style exception exits nonzero — engine
+  surprise must be loud, message names the blob NAME only); select keys matching the
+  SAME broad pair regex `^ARGOCD_SYNC_(.+)_(URL|TOKEN)$` from both maps (union,
+  secrets-wins on collision); `mkdir -p "$RUNNER_TEMP"`; write
+  `$RUNNER_TEMP/pairs.json` (flat `{NAME: value}` map, `sort_keys=True`), `chmod 0600`;
+  print exactly `filter: <N> keys selected`; NEVER print values, names-with-values,
+  counts-of-others, or the blobs. Zero pair keys ⇒ empty `{}` file, green (the script's
+  lanes decide everything downstream).
+- Fan-out step (C13): `env: ARGOCD_PAIRS_FILE: ${{ runner.temp }}/pairs.json` +
+  `EVT_REF`/`GH_REF`; run block = `set -euo pipefail`, REF chain bytes, invocation
+  bytes, unguarded.
+- Script (C14): `main` branch: `pairs_file = os.environ.get("ARGOCD_PAIRS_FILE")`;
+  truthy ⇒ `load_pairs_file(pairs_file)` (existence/read/JSON/dict/value-str checks →
+  ConfigError naming the path only) and `discover_targets(that_map)`; else
+  `discover_targets(os.environ)` unchanged. `discover_targets` body: ZERO changes —
+  no params, no oracle, no membership concept (RULED, OQ-A answered b: the delivered
+  map IS the fleet); malformed-preemption and TOKEN-side predicate order are already
+  channel-agnostic by construction. Roster: the FIVE globals exactly as landed — zero
+  schema churn. `--check` derives from whichever channel; output lines unchanged.
+- Strings pinned UNCHANGED: `WARN_NOT_CONFIGURED`, `pair integrity: …` aggregation,
+  `malformed ARGOCD_SYNC_* … keys with values: …` (the phrase "enumeration keys" stays
+  byte-true — the script re-types nothing; runbook §8 notes it now reads "delivered
+  vault keys"), `pairs: N targets
+  discovered (values never printed)`, fan-out core entirely (C09/C12 t13 byte-lock
+  doctrine extended: C14's AC includes a zero-hunk proof for
+  `ref_tail…fan_out`/`_NoRedirect`/`drive_target`).
 
-## Human-owned list (never agent-executed — collapsed vs reopen1)
+## Human-owned list (delta only — everything else in runbook #4 stands)
 
-Plan approval of this re-cut + the batched round (DONE 2026-11-23 — OQ8/OQ9/OQ10 taken,
-scope ruled org-level) · **mint 11 `mcp-bot`
-API tokens, one per cluster, against the cluster's OWN [P2] route host** (`argocd
-account generate-token --account mcp-bot`; the runbook's appendix table moves verbatim) ·
-**ONE vault paste: CREATE the org-level Actions secret `ARGOCD_SYNC_TOKENS` in the PROD
-instance's forge ORG Settings → Actions** (CuratedForest org at git.spencerslab.com —
-NOT repo settings; the repo inherits it, keep it the single instance) **= the 11
-newline `cat:token` records** (OQ8 ruled; multi-line paste behavior in the instance UI
-is the owner's to confirm at creation — one leg) · **DELETE the moot
-pair `vars.ARGOCD_HOOK_URL` + `secrets.ARGOCD_HOOK_SECRET`** (repo-scoped pair, owner
-hygiene, runbook
-leg) · verify proxy-backup reachability from a vantage that can (posture ruled OQ9; the
-check itself stays yours) · smoke =
-`workflow_dispatch` of main-sync on the prod instance + check audit lines + masking
-spot-check (echo-visibility of one record) · first-time bootstrap syncs · PR open/merge
-(Deployment stage unchecked: commits stay local) · card Review→Finished.
-**Zero Bitwarden legs, zero webhook-creation legs, zero cluster-secret annotation legs.**
+- Vault work **unchanged**: 11 mints, 11 org vars, 11 org secrets, trio delete-check —
+  literally the same legs; the only difference is the owner NEVER touches the workflow
+  again for fleet membership.
+- **Fleet ops are vault-only now (OQ-A ruled, pure discovery):** cluster ADD = create
+  the org pair — zero PRs, joins at the next run; decommission = DELETE BOTH org keys —
+  zero PRs, vanishes at the next run, the `fan-out summary: targets=N` count is the
+  roster audit (fleet-drift honesty line, runbook §5/§8); a half-delete (one key gone)
+  surfaces config-RED naming the category until the twin follows — by design. The
+  owner declined the repo-edit-per-decommission friction; the branch-protection card
+  is the accepted weight for org-write-equals-fleet-config.
+- **The first dispatch smoke gains its true role (override consequence):** it is the
+  live validation of the engine claims RESEARCH could not close without probes — legs
+  enumerated in runbook §5 (expression green ⇒ toJSON+delivery; `filter: 22 keys` ⇒
+  merge-complete; step-2 reads the file ⇒ RUNNER_TEMP persistence; log search finds no
+  raw values ⇒ blob-internal masking [40]; the two RULED failed rows unchanged:
+  proxy-local 307, proxy-backup). A red smoke on any CLAIM ⇒ the probes' conclusions
+  were wrong ⇒ documented fallback: revert the branch to `3f330df1a`'s static
+  enumeration (one commit, zero cluster impact — the standing rule, not agent-owned).
 
 ## Risks / assumptions
 
-- **Config-error red is a deliberate posture change** (shipped t12 pinned "no exit 1
-  anywhere"). Justification + reversibility pinned in DECISIONS 2026-11-23; if the owner
-  prefers always-green, the python call gains `|| echo '::warning::…'` — one line.
-- **gpu self-restart window:** the runner lives on the gpu cluster, and the fan-out syncs
-  gpu's root too; a gpu root sync that changes runner-pod manifests can truncate the
-  running job (the shipped `local:`-last rule existed for the relay's own restart, not
-  this one). Accepted: rare (only when the push touched those manifests), parallelism
-  keeps the job ≈1–3 min, next push self-heals. Documented, not asked.
-- proxy-backup is a listed warn-and-skip target per the ruled posture (OQ9 answered
-  2026-11-23); its silent row is an honest `failed` audit line, never a silent drop,
-  until the owner's reachability check lands its own conclusion.
-- [26] masking evidence (the load-bearing fact behind the ruled newline form) was read
-  via a search index — the smoke's masking spot-check verifies it live; a failed
-  spot-check flags the delimiter ruling for re-weigh, the ruling stands until evidence
-  moves it.
-- **Org-scope visibility (ruled trade-off):** an org Actions secret surfaces into every
-  repo's job env within the prod instance's org [21][22] (fork-PR jobs excluded);
-  accepted under the owner's org-scoped key hygiene with this repo the sole consumer —
-  the store already holds the main-push token, the crown-jewel argument is unchanged.
-- Runner dind DNS inheritance inferred → dispatch smoke is the acceptance leg (§1).
-- Shipped limitations survive: fan-out skipped until the vault is filled (warn-not-break,
-  manual sync meanwhile); mirror lag of seconds after push-gh; `home` root's Unknown
-  drift (preflight row, `ok` while Unknown); widening = edit `allowed_refs` + merge.
+- **NO PROBE GATE (owner-ruled, stated plainly):** the design's engine claims rest on
+  source-reads + production precedent [43–46][49][54][55] but NOT on a run against
+  prod's exact fork build (the method note's admitted gap). Mitigations: v13 doctrine
+  makes unsupported expressions fail LOUD at job start [53] (mirror pushes are
+  unaffected — push jobs complete independently); the first dispatch is scheduled as
+  the acceptance leg with the one-commit revert prepared. This risk is the direct,
+  accepted cost of the override.
+- **Blob exposure surface:** every value in the org+repo merged maps serializes into
+  step-1's env; the filter's never-print law + step-2's file-only env keep the
+  checkout-running process at today's floor; the real boundary is PR review, and the
+  branch-protection lever is carded (`abkP2XsbuuPuuvri6`). Honest delta: ≈0 vs today
+  [43][46] — but "≈0" assumes the org inventory (Agenda-4 note) — the optional owner
+  API shells complete that claim.
+- Masking edge: JSON-escaped values wouldn't match the masker — current fleet
+  escape-free [30][31]; §8 states the charset rule for future keys.
+- Empty-string-vs-absent semantics hinge on `toJSON` including created-but-blank keys
+  (source says the map carries what exists — blanks included [44]); the smoke's
+  filter-count line discriminates.
+- **org-write = fleet-config (RULED consequence of pure discovery):** a stray COMPLETE
+  valid pair silently JOINS the fleet and a fully-deleted pair silently DROPS it — the
+  only signals are the summary count and the log. Half-states were and stay RED-loud;
+  malformed names with values stay RED-loud ((i-adj-1) re-read for vault-delivered
+  keys). Mitigations accepted on the owner's word: name discipline (§8), and the
+  branch-protection lever carded at `abkP2XsbuuPuuvri6` — that card now carries the
+  drift story the oracle would have closed in-code.
+- Carried: gpu self-restart window, dind DNS (dispatch is its leg too), mirror lag,
+  home Unknown, proxy-local 307 owner decision.
 
-## Open questions — RESOLVED BY RULING 2026-11-23 (batched owner round; re-cut APPROVED)
+## Open questions — RESOLVED BY RULING 2026-11-26 (OQ-A answered: plan APPROVED)
 
-1. **OQ8 — delimiter: NEWLINE `cat:token` records (recommendation taken).** Per-line
-   masking granularity [26] wins over the floated comma/space; the tolerant parser keeps
-   comma/space inputs parsing as paste-accident defense only.
-2. **OQ9 — proxy-backup: LISTED + warn-and-skip + preflight row (recommendation taken).**
-   The owner reachability check from a capable vantage remains a runbook leg; the fix (if
-   the box is truly dead) is follow-up, out of this ticket.
-3. **OQ10 — token TTL: INDEFINITE mints + `argocd account delete-token` revoke +
-   rotation-by-vault-overwrite (recommendation taken).** No expiry treadmill: mcp-bot is
-   apiKey-only, cannot self-mint, and expiry without a rotator converts leak-posture into
-   outage-posture (silent 401s behind the warn-and-green lane).
-4. **Vault scope — ORG-LEVEL (the one deviation from the plan's pinned repo-scoped best
-   guess).** `secrets.ARGOCD_SYNC_TOKENS` is created in the prod instance's org Actions
-   settings, inherited by the repo; the job reference is IDENTICAL because scope
-   resolution is repo→org→user with repo winning [21][27] — enforced only by the header
-   sentence + runbook (the repo must not define its own key of that name; owner's org
-   hygiene keeps a single instance).
-
-No further open questions. The remaining unverified facts are all smoke-time owner legs
-already scripted in the runbook (multi-line paste behavior, [26] spot-check, proxy-backup
-vantage check, dind DNS acceptance), not design gaps.
+1. **OQ-A — categories oracle: ANSWERED (b) PURE DISCOVERY — against the coordinator's
+   recommendation.** The org vault map alone IS fleet membership: no `categories` list
+   anywhere, no membership diffing in any channel, the roster stays the five globals
+   byte-unchanged. Consequences stated precisely: one-sided delete ⇒ half-pair ⇒ config
+   RED (existing class, untouched); BOTH keys deleted ⇒ clean intentional decommission
+   ⇒ the category vanishes, fleet−1, the summary count is the only signal — by design,
+   because making it loud would demand a repo edit per decommission and the owner
+   declined the friction; blanked-token (present-but-`""` in the blob) ⇒ still (j)-RED.
+   Weight shifts to the branch-protection card (`abkP2XsbuuPuuvri6`) + org name
+   discipline (§8). The main-sync t13 parse-only relaxation becomes PERMANENT (reworded
+   in C13), not OQ-conditional.
+2. Pinned micro-calls (NOT questions — best guesses, reversible one-liners): filter
+   prints `filter: N keys selected` only; secrets-wins collision order; `PAIRS_FILE`
+   set-and-non-empty ⇒ env scan skipped entirely (strict precedence); `{}` file is the
+   all-absent lane, a missing/invalid file is RED naming the path; chmod 600 is the
+   filter's duty, the script does not stat modes; `ARGOCD_PAIRS_FILE=""` ⇒ unset;
+   malformed-lane message keeps its landed "enumeration keys" wording byte-true
+   (documents re-read it as "delivered vault keys"; the script retypes nothing); the
+   header precedence fix ships with C13 as queued.
 
 ## Rejected alternatives
 
-Everything rejected in prior rounds stands (annotation flip, N public cluster hooks,
-GitHub Actions direct sync from public runners — premise change noted, centralizing,
-argocd-notifications, refresh-only fan-out, blanket any-ref, settle/re-verify leg, raw
-Forgejo push webhook race, R2 door kept *with* a backend). NEW this round: inline heredoc
-logic (a), image-as-job-container (c), argocd-CLI+kubeconfigs (d), 11 separate vault
-secrets (per-value masking is strongest but 11 rows per fleet change + the
-`${{ secrets[matrix] }}` selection wall [21][25]), JSON/YAML blob secret ([28] doctrine +
-a parser failure class for zero gain), 20 s tightened timeouts (60 s shipped value +
-4 workers already bounds the run at ~1–3 min), keeping `local:`-last ordering (rationale
-died with the relay), config errors on the warn-and-green lane (hides a permanent
-silent-no-op class). Repo-scoped placement of the tokens secret — the plan's pinned
-repo-scope best guess — was superseded by the 2026-11-23 ORG-LEVEL ruling (owner runs
-org-scoped key hygiene; org-wide job visibility accepted with that governance, the
-`${{ secrets.* }}` reference form unchanged under repo→org→user inheritance [21][27]).
+All prior rejections stand (blob secret #4-style [ruled dead twice], 11-row static
+enumeration (the owner's reopen4 ask — and its premise refuted [43][44][46]), relay,
+door, flips, notifs, public exposure). NEW: **probe-gated adoption** — RESEARCH's
+recommendation, explicitly OVERRIDDEN by the owner 2026-11-26 (the probe legs'
+assertions become the first dispatch's expectations instead); mechanism 2
+(matrix-from-outputs chain — engine-feasible, re-pays the fan-out topology,
+outputs-carrying-secrets hazard [56]); mechanism 3 (REST API discovery — secrets are
+names-only via API [47][48], tokens would need an org PAT crown jewel); naive shape
+(blob into the script's env — scripts-only attacker gains PUSH_TOKEN_* + token aliases,
+RESEARCH Agenda-4(b)); nested `{cat:{url,token}}` pairs file (second grammar — the
+flat env-namespace map keeps ONE validator body for both channels); a CLI `--pairs-file`
+flag (argparse surface churn for zero gain over the env channel); **the membership
+`categories` oracle — coordinator-RECOMMENDED, owner-DECLINED 2026-11-26 (OQ-A answered
+b)**: the loudness it bought (clean-delete RED, stray-pair RED) was priced at a repo
+edit per decommission, and the owner chose zero-file fleet ops + the protection card
+instead; deleting the runbook's §2
+legs (the owner's vault work literally did not change).

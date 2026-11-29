@@ -172,14 +172,15 @@ ok "t4: no force-push spelling (--force, +refs, push -f) anywhere in $WF"
 # DEV/PROXY_BACKUP placements into .forgejo/workflows/push-mirrors.yaml;
 # C08/D34 retired them THERE too — the mirror fan-out wires one vault input
 # MIRROR_PUSH_TOKENS (name:token records) — so not even the prose of this
-# file may name the per-destination names. The ARGOCD_SYNC_TOKENS wiring
-# lives in .forgejo/workflows/push-argocd.yaml (whose a5 leg carries the
-# exactly-once/env-map/org-scope pins that used to live here). What stays
-# pinned here is the ABSENCE (zero occurrences of the five moved keys in
+# file may name the per-destination names. The ArgoCD vault is per-cluster
+# key PAIRS (cf-139 R7) delivered by .forgejo/workflows/push-argocd.yaml
+# (whose a5 leg carries the org-scope/precedence/doc-pin pins that used to
+# live here); the header keeps only the placement POINTER. What stays
+# pinned here is the ABSENCE (zero occurrences of the moved and dead keys in
 # every form, qualified and bare) plus the header pointer sentences the
 # re-truth owes the runbook reader, and the file-wide hygiene sweeps that
 # never belonged to any one job. The org-level placement stays the ruled
-# shape (2026-11-23): a secrets reference cannot prove scope, so the doc-pin
+# shape (2026-11-23): a context reference cannot prove scope, so the doc-pin
 # is the surface — it moved home with a pointer surviving here.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
@@ -261,8 +262,15 @@ hb = "\n".join(header)
 # the PUSH_* placements AND the single vault input at their consuming
 # workflows; the ping-pong sentence names push-gh + the called push-mirrors
 # fan-out; the fan-out paragraph names the push-argocd call job.
-need('ARGOCD_SYNC_TOKENS' in hb, 'the header lost the vault-key pointer — the instance-keys paragraph must still name the single vault input and where it is now wired (the doc-pin moved home, the pointer survives)')
-need('MIRROR_PUSH_TOKENS' in hb, 'the header lost the mirror-vault pointer — the credentials paragraph must name the ONE vault input push-mirrors.yaml now wires (C08 Task 3: the record-keyed shape replaces the per-name placement sentences; parallel to the ARGOCD_SYNC_TOKENS pointer above)')
+# The ArgoCD pointer, re-aimed at the R8 shape: the header names the key
+# FAMILY in the <CAT> placeholder form (a real category name is fleet-blind
+# banned), on BOTH sides, and points the wiring at push-argocd.yaml. The
+# dead reopen2 blob key may not appear even as a pointer — the vault is
+# pairs now, and the name is dead in code, comments and guards alike.
+need(re.search(r'ARGOCD_SYNC_<[A-Za-z]+>_URL', hb), 'the header lost the URL side of the key-family pointer — the instance-keys paragraph must name ARGOCD_SYNC_<CATEGORY>_URL (placeholder form, R7) and where it is wired')
+need(re.search(r'ARGOCD_SYNC_<[A-Za-z]+>_TOKEN', hb), 'the header lost the TOKEN side of the key-family pointer — the pair grammar (URL var + TOKEN secret) is the placement story (R7)')
+need(count('ARGOCD_SYNC_TOKENS') == 0, 'the dead reopen2 blob key name appears (prose included) — the single-blob input is dead since R7; the header pointer names the key PAIRS instead')
+need('MIRROR_PUSH_TOKENS' in hb, 'the header lost the mirror-vault pointer — the credentials paragraph must name the ONE vault input push-mirrors.yaml now wires (C08 Task 3: the record-keyed shape replaces the per-name placement sentences; the parallel for ArgoCD is the <CAT> pair-family pointer above)')
 need('push-mirrors' in hb, 'the header never names push-mirrors — the credentials paragraph must point the PUSH_* placements at their consuming workflow (Task 1 re-truth)')
 need('push-argocd' in hb, 'the header never names push-argocd — the sync-fanout paragraph re-truths to the call job + the called workflow (Task 2; the D59 ruling text survives the move)')
 for claim in (r'(?i)repo[- /]?(level|scoped)[^\n]{0,40}(actions )?secret',
@@ -272,7 +280,7 @@ PY
 then
   fail "t5: see the t5 detail above"
 fi
-ok "t5: the GH pair exactly once under push-gh only; ZERO occurrences (qualified AND bare, prose included) of the four retired placement names and of the ARGOCD_SYNC_TOKENS wiring — MIRROR_PUSH_TOKENS is named in the header pointer but never wired here (the callee owns the reference, D34/AC6); no vars twin, no ARGOCD_HOOK_* residue; header re-truthed with the push-mirrors/push-argocd/both-vault pointers and the no-repo-claim bans; no URL literal, no reserved-prefix key, no automatic-token push"
+ok "t5: the GH pair exactly once under push-gh only; ZERO occurrences (qualified AND bare, prose included) of the four retired placement names, the dead ARGOCD_SYNC_TOKENS blob key, and any ARGOCD_SYNC wiring — MIRROR_PUSH_TOKENS is named in the header pointer but never wired here (the callee owns the reference, D34/AC6); the header keeps the <CAT> pair-family pointer (URL+TOKEN, R7) aimed at push-argocd.yaml; no vars twin, no ARGOCD_HOOK_* residue; header re-truthed with the push-mirrors/push-argocd/both-vault pointers and the no-repo-claim bans; no URL literal, no reserved-prefix key, no automatic-token push"
 
 # --- t6: failure semantics (every run block in both jobs) -----------------------
 if ! python3 - "$WF" <<'PY'
@@ -396,7 +404,7 @@ need(isinstance(job, dict), 'no push-argocd job (D25: the owner named the extrac
 uses = str(job.get('uses') or '')
 need(re.fullmatch(r'\./(?:\./)?\.forgejo/workflows/push-argocd\.yaml', uses),
      f'uses is {uses!r}, expected the same-repo path onto .forgejo/workflows/push-argocd.yaml (the class is pinned strictly, the ./-spelling is dev\'s — t14 discipline)')
-need(job.get('secrets') == 'inherit', f'secrets is {job.get("secrets")!r}, expected inherit (the org-level ARGOCD_SYNC_TOKENS resolves through the call hop — repo→org→user, the same documented order; the first-fan watch is on the unset-skip warn, never silent)')
+need(job.get('secrets') == 'inherit', f'secrets is {job.get("secrets")!r}, expected inherit (the org-scoped pair TOKEN secrets resolve through the call hop — repo > owner, the documented order; the first-fan watch is on the script warn-green, never silent)')
 need(job.get('needs') == ['push-gh', 'build-containers', 'build-charts'],
      f'needs is {job.get("needs")!r}, expected exactly ["push-gh", "build-containers", "build-charts"] — BYTE-EQUAL the D59 gate, now ON THE CALLER (owner verbatim: sync waits until it BUILDS successfully; the cf-139 ordering leg rides first position; push-mirrors stays out — mirrors are not gates; push-coder-templates stays out — the fleet does not hold over an external-service publish)')
 ifv = str(job.get('if') or '')
@@ -418,9 +426,12 @@ ok "t9: push-argocd is a call job — exact same-repo uses onto push-argocd.yaml
 # surface and no HTTP client step there is nothing to sign, no header family
 # to send, no payload to build. The set widens per the plan: the shipped
 # hub/forge dialect literals plus the entire relay-era tooling (openssl
-# signing, curl, the payload builder) and the retired key/job names.
+# signing, curl, the payload builder) and the retired key/job names. The C09
+# merge fold: the dead reopen2 blob name and its record grammar join the
+# sweep (they died with the blob; main's R8 shape keeps them dead), plus the
+# enumeration-resurrection belt against concrete pair names.
 if ! python3 - "$WF" <<'PY'
-import sys
+import re, sys
 
 raw = open(sys.argv[1]).read()
 
@@ -443,14 +454,22 @@ for pat, why in (
         ('ARGOCD_HOOK', 'a relay-era vault key name survives — the pair is disposed (C07/C08 delete it instance-side)'),
         ('hook-relay', 'the retired job name survives anywhere in the file'),
         ('RELAY_', 'a relay-era env name survives (RELAY_URL/RELAY_SECRET were the trigger wiring)'),
+        ('ARGOCD_SYNC_TOKENS', 'the reopen2 single-blob key name survives — the dead blob input must not resurrect in code, comments or guards (C10 AC2 stands through R7/R8; the C09 merge keeps it dead here too)'),
+        ('cat:token', 'the dead newline blob grammar lingers in the comments — the record form died with the blob (DECISIONS 2026-11-25 consequence 4)'),
 ):
     n = raw.count(pat)
     need(n == 0, f'{pat!r} occurs {n} time(s) file-wide, expected zero ({why})')
+
+# The enumeration-resurrection belt (mirrors the push-argocd a5 sweep): a
+# concrete pair name anywhere in main-sync would mean the fleet crept back
+# into the fan file — the header pointer may only use the <CAT> form.
+pair_names = re.findall(r'ARGOCD_SYNC_[A-Z0-9_]+_(?:URL|TOKEN)(?![0-9A-Za-z_])', raw)
+need(not pair_names, f'static pair name(s) {sorted(set(pair_names))} in main-sync — the job is fleet-blind (R8); only the <CAT> placeholder form may name the family')
 PY
 then
   fail "t10: see the t10 detail above"
 fi
-ok "t10: zero HMAC/header/crypto/payload/curl/relay-key/hook-relay literals anywhere — the transport layer is fully gone from the file (C06 AC2)"
+ok "t10: zero HMAC/header/crypto/payload/curl/relay-key/hook-relay literals, the dead ARGOCD_SYNC_TOKENS / cat:token shapes, and zero concrete pair names anywhere — the transport layer AND the superseded blob grammar AND any fleet enumeration stay gone from the file (C06 AC2 + C13 AC2 belt)"
 
 # --- t11: the moved invocation surface, swept (C07: home is push-argocd) ----
 # The pinned invocation, the EVT_REF/GH_REF chain and the env-mapping contract

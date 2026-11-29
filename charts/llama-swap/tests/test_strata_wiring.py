@@ -202,6 +202,12 @@ def test_c03_extract_and_render_yields_on_shape_keyless():
     # evidence-pinned exact block — no /v1 suffix, the one served id, the
     # cold-load timeout, the higher-wins-era priority? floor 5. Read live
     # from evidence/radiance-peers-expected.yaml (test-session authority).
+    # cf-160 C02: these arms are CONDITIONAL era pins — they must be VACUOUS on
+    # the gpu-ai render from C02 on (the radiance hops leave with the fleet; the
+    # live hop-shape authority moved to the gpu render, pinned by
+    # test_config_parity._assert_radiance_hops and test_radiance_peer). A
+    # radiance key re-appearing HERE fails against gpu-host evidence, exactly as
+    # a stale hop should.
     if "radiance" in cfg["peers"]:
         ev = L.radiance_peers_evidence()
         rad = cfg["peers"]["radiance"]

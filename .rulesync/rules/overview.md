@@ -75,7 +75,10 @@ container images (`containers/`). **ArgoCD applies everything — never
 - `.opencode/opencode.jsonc` — version-controlled OpenCode project config,
   the "dev" half of the agent tool config: the dev-cluster MCP servers
   (`mcp.dev.scifi.farm`), the gpu-ai provider (this repo's llama endpoint,
-  `llama.spencerslab.com` — its model catalog churns with this repo's
+  `llama.spencerslab.com`, served by the **gpu** cluster's llama-swap since
+  cf-160, 2026-11-28: the radiance fleet relocated with the GPU VM, batched
+  Q7 made this the SOLE public inference host and retired `llama-moe`
+  fleet-side per owner ruling; its model catalog churns with this repo's
   llama-swap work), permissions, skills paths and the default agent.
   Merged over the machine-global config (project entries win; non-conflicting
   global settings are preserved), so this repo sees the regular fleet too.
@@ -85,6 +88,11 @@ container images (`containers/`). **ArgoCD applies everything — never
   providers' model catalogs set per-model `limit.context`, fixing OpenCode's
   200k fallback for uncataloged models. Regular-fleet/gpu-moe changes are
   machine-local edits — record them in this file's table in the same change.
+  cf-160 record (2026-11-28, batched Q7): the `gpu-moe` provider's endpoint
+  `llama-moe.spencerslab.com` is gone — the move retired `llama-moe`
+  fleet-side — so that row's disposition (drop it, or repoint it at
+  `llama.spencerslab.com`) is the owner's alone (cf-143 D27, leg U-5); this
+  line RECORDS the fact, no agent edits the machine-local file.
   `~/.config/kilo/kilo.jsonc` is a separate machine-local file with an older
   fleet copy.
 - `.aislop/` — quality-gate config (`.aislop/config.yml`) consumed by

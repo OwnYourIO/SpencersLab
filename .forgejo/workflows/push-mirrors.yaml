@@ -14,8 +14,11 @@
 # record with zero edits here.
 #
 # Credentials: the single vault input MIRROR_PUSH_TOKENS — name:token
-# records on the ARGOCD_SYNC_TOKENS grammar, keyed by the destination names
-# the script's roster carries (D34). Values are env-mapped only — never
+# records on the record grammar, keyed by the destination names
+# the script's roster carries (D34). The record-blob shape is the mirror
+# vault's own since cf-139 R8 moved the ArgoCD fan-out to delivered
+# per-cluster key PAIRS — no cross-file analogy holds anymore. Values
+# are env-mapped only — never
 # argv, never interpolated into a run body, so no vault value lands in the
 # step script file the runner writes. Owner-mint runbook: create the
 # MIRROR_PUSH_TOKENS secret on the prod instance (the only writer, D14) and

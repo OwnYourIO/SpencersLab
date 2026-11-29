@@ -3,7 +3,7 @@
 # DECISIONS D13 per-peer-key law extended to the third peer: the strata and
 # radiance files stay valid and UNEDITED, this sibling joins beside them).
 # Authored in the cf-143 C15 test session; dev must not edit this file —
-# dev conforms services/gpu-ai/prod/values.yaml to it, never the reverse
+# dev conforms services/gpu/prod/values.yaml to it (cf-160 C02 re-pin), never the reverse
 # (same header law as radiance-peers-expected.yaml).
 #
 # This file is the SINGLE source for the radiance-q27 peer shape. Consumers
@@ -14,7 +14,7 @@
 # automatically.
 #
 # The shape clones peers.radiance (the §11 sketch's second-peer shape,
-# resolved by D54/D56): proxy = the gpu-ai-radiance-q27 release's cluster
+# resolved by D54/D56): proxy = the gpu-radiance-q27 release's cluster
 # DNS on port 8000, NO /v1 suffix (request paths append verbatim — every
 # peer's own law); explicit models list (peers is not a blanket proxy) —
 # exactly the one q27 --served-model-name id; responseHeader 1800 / connect
@@ -42,8 +42,17 @@
 # [qwen3.8-27b-radiance], the --served-model-name of the q27 overlay args,
 # C15/Q27_PROFILE). A second q27 arena would be the next appended state —
 # waves route through the test session.
+#
+# [2026-11-28 cf-160 C02 RE-PIN] The fleet relocated GPU-CLUSTER-SIDE (owner
+# batched ruling; DECISIONS 2026-11-28): this lane now lives on the gpu cluster,
+# so the proxy host re-derives gpu-ai-<release> -> gpu-<release> (the appset
+# name law: serviceName + appName, and the hop silently breaks on key drift)
+# and the values source this file gates is services/gpu/prod/values.yaml. The
+# models chain, timeouts, floor and keyless posture are UNCHANGED — only the
+# home moved. Dev conforms the GPU service file to this; the gpu-ai file loses
+# its radiance hop in the same wave (C02 AC4 parity grep).
 radiance-q27:
-  proxy: http://gpu-ai-radiance-q27.default.svc.cluster.local:8000
+  proxy: http://gpu-radiance-q27.default.svc.cluster.local:8000
   timeouts:
     responseHeader: 1800
     connect: 30

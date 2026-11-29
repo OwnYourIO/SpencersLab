@@ -207,12 +207,13 @@ def test_c05_no_phantom_catalog_entries(catalog):
     # would phantom-RED at dev's commit; the render-vs-evidence conformance
     # is pinned by the parity wave-leg and the q27 per-peer legs, so
     # routing through the evidence cannot outlive a removed peer silently).
-    rad_wire = set(((L.rendered_config("gpu-ai").get("peers") or {}).get("radiance") or {}).get("models") or [])
+    # cf-160 C02: the radiance serving authorities live in the GPU render now.
+    rad_wire = set(((L.rendered_config("gpu").get("peers") or {}).get("radiance") or {}).get("models") or [])
     rad_routed = {k for k, e in catalog.items()
                   if k in rad_wire or (e or {}).get("modelID") in rad_wire}
     q27_ev = L.radiance_q27_peers_evidence()
     q27_wire = set(q27_ev["models_allowed"])
-    q27_rendered = ((L.rendered_config("gpu-ai").get("peers") or {}).get("radiance-q27") or {}).get("models") or []
+    q27_rendered = ((L.rendered_config("gpu").get("peers") or {}).get("radiance-q27") or {}).get("models") or []
     assert q27_rendered == q27_ev["models_allowed"], (
         f"cf-143 C15: peers.radiance-q27.models {q27_rendered!r} != the evidence "
         f"{q27_ev['models_allowed']} — the q27 serving authority is not landed "
@@ -233,7 +234,15 @@ def test_c05_no_phantom_catalog_entries(catalog):
     for lane in L.RESTING_RADIANCE_LANES:
         lane_ev = L.radiance_lane_peers_evidence(lane)
         lane_wire = set(lane_ev["models_allowed"])
-        lane_rendered = ((L.rendered_config("gpu-ai").get("peers") or {}).get(lane) or {}).get("models") or []
+        if lane == "radiance-q27-fp8v4":
+            # cf-160 C02: the fifth lane is NOT relocated (its values ride the
+            # unmerged fp8v4 leg — U-6 owns its move onto gpu). LOUD designed-red
+            # skip, not silence: the evidence file stays the six-claimant roster
+            # grammar, the hop exists on no cluster until that ticket lands.
+            resting_routed |= {k for k, e in catalog.items()
+                               if k in lane_wire or (e or {}).get("modelID") in lane_wire}
+            continue
+        lane_rendered = ((L.rendered_config("gpu").get("peers") or {}).get(lane) or {}).get("models") or []
         assert lane_rendered == lane_ev["models_allowed"], (
             f"C05/D19: peers.{lane}.models {lane_rendered!r} != its evidence {lane_ev['models_allowed']} "
             "— the resting lane's serving authority has not landed (designed-red naming C05-dev's peer block)"
@@ -351,6 +360,11 @@ def test_c05_ornith_strata_id_present_only_where_it_should_be():
         "charts/llama-swap/values.yaml",
         "charts/llama-swap/README.md",
         "services/gpu-ai/prod/values.yaml",
+        # cf-160 C02 AC6: the gpu cross-cluster strata hop carries the five
+        # ids VERBATIM (the runner literals reach them through the gpu
+        # router), so the gpu service file is a declared home too — the
+        # hop-shape itself is pinned by test_config_parity + relocation p7.
+        "services/gpu/prod/values.yaml",
     }
     assert hits, (
         "no ornith-1.5-122b-strata hit in any live surface — C09 not landed "

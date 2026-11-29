@@ -2,6 +2,20 @@
 contains the chart name (gpu-ai-radiance), so fullname dedups to it and the
 primary Service is named after the release. */ -}}
 {{- $svc := .Release.Name -}}
+[2026-11-28 cf-160 era marker — annotate, never rewrite: cells below speak
+the pre-move gpu-ai era; the shipped home is now the gpu cluster. (a) the
+roster block carrying LANE DATA is services/gpu/prod/values.yaml since
+cf-160 C02 (the gpu-ai path named below was the correct home pre-move;
+gpu-ai keeps the APU-side strata block and the router hop). (b) the MEMORY
+MATH below is gpu-ai-node pre-move math: the 125.08 GiB allocatable and the
+strata co-existence "on this node" do not describe a gpu release — the
+relocated fleet rides the gpu 150 GB premise, receipt-gated per the batched
+Q9 ruling; the pair table and the co-boot verdict live with it in
+services/gpu/prod/values.yaml and the roster note (U-1 owner print gates
+sync). (c) cf-160: the gpu-ai-radiance example name in the fullname comment
+above is the pre-move release spelling — gpu releases render gpu-radiance*;
+the engine's served ids did not move.]
+
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
 engine image, the /health probe law, Recreate plus the drain grace, the

@@ -125,45 +125,59 @@ public sealed class SnapClientSupervisor : BackgroundService
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
             _loopCts = cts;
 
-            var child = StartChild();
-            var readLoop = Task.Run(() => ReadLoopAsync(child, cts.Token), CancellationToken.None);
-            var assign = Task.Run(async () =>
+            Process? child = null;
+            Task? readLoop = null;
+            Task? assign = null;
+            DateTime childStartedAtUtc = default;
+            try
             {
-                try
+                var spawned = StartChild();
+                child = spawned;
+                childStartedAtUtc = DateTime.UtcNow;
+                readLoop = Task.Run(() => ReadLoopAsync(spawned, cts.Token), CancellationToken.None);
+                assign = Task.Run(async () =>
                 {
-                    // Lead time for the child's connect + hello: the server
-                    // only knows the hostID's group once the client has
-                    // greeted it (R2 §5); the assignment itself is one-shot.
-                    await Task.Delay(TimeSpan.FromSeconds(AssignLeadSeconds), cts.Token);
-                    await _assigner.AssignOnceAsync(cts.Token);
-                }
-                catch (OperationCanceledException)
-                {
-                    _logger.LogDebug("stream assignment cancelled (child shutdown)");
-                }
-            }, CancellationToken.None);
+                    try
+                    {
+                        // Lead time for the child's connect + hello: the server
+                        // only knows the hostID's group once the client has
+                        // greeted it (R2 §5); the assignment itself is one-shot.
+                        await Task.Delay(TimeSpan.FromSeconds(AssignLeadSeconds), cts.Token);
+                        await _assigner.AssignOnceAsync(cts.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        _logger.LogDebug("stream assignment cancelled (child shutdown)");
+                    }
+                }, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                // The binary can be absent (or momentarily unavailable):
+                // a spawn failure is the child-death-shaped event the
+                // respawn loop already handles — log, back off, respawn,
+                // instead of letting it out and ending the host.
+                _logger.LogWarning(ex, "snapclient spawn failed — backoff + respawn");
+            }
 
-            await WaitChildOrWatchdogAsync(child, cts.Token);
+            if (child is not null)
+                await WaitChildOrWatchdogAsync(child, cts.Token);
 
             cts.Cancel();
-            try
+            if (readLoop is not null)
+                await AwaitTolerantAsync(readLoop, "read loop cancelled (child shutdown)");
+            if (assign is not null)
+                await AwaitTolerantAsync(assign, "stream assignment task cancelled (child shutdown)");
+
+            // Must precede the dispose below: once disposed, the code is unknowable.
+            int? exitCode = null;
+            var lifetimeSeconds = 0.0;
+            if (child is not null)
             {
-                await readLoop;
-            }
-            catch (OperationCanceledException)
-            {
-                _logger.LogDebug("read loop cancelled (child shutdown)");
-            }
-            try
-            {
-                await assign;
-            }
-            catch (OperationCanceledException)
-            {
-                _logger.LogDebug("stream assignment task cancelled (child shutdown)");
+                (exitCode, lifetimeSeconds) = ReadExitState(child, childStartedAtUtc);
             }
 
-            child.Dispose();
+            child?.Dispose();
             _child = null;
             _loopCts = null;
 
@@ -173,7 +187,9 @@ public sealed class SnapClientSupervisor : BackgroundService
                 break;
             }
 
-            var delay = RespawnDelay(child.ExitCode);
+            var delay = exitCode.HasValue
+                ? RespawnDelay(exitCode.Value, lifetimeSeconds)
+                : TimeSpan.FromMilliseconds(NormalRespawnDelayMs);
             try
             {
                 await Task.Delay(delay, stoppingToken);
@@ -185,13 +201,48 @@ public sealed class SnapClientSupervisor : BackgroundService
         }
     }
 
+    // At teardown the child's tasks are cancelled; the OCE is the expected
+    // outcome, not a fault.
+    private async Task AwaitTolerantAsync(Task task, string cancelledMessage)
+    {
+        try
+        {
+            await task;
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogDebug(cancelledMessage);
+        }
+    }
+
+    // Process throws InvalidOperationException on any member access once
+    // disposed — a post-dispose ExitCode read stopped the host on the live
+    // 2026-11-27 crash. The first value is the exit code (null = unknown:
+    // a handle already gone mid-teardown, or a process that never ran to
+    // exit); the second is the child's run length in seconds at this read.
+    // An unknown code respawns on the normal delay.
+    private static (int? ExitCode, double LifetimeSeconds) ReadExitState(Process child, DateTime startedAtUtc)
+    {
+        var lifetime = (DateTime.UtcNow - startedAtUtc).TotalSeconds;
+        try
+        {
+            return child.HasExited ? (child.ExitCode, lifetime) : (null, lifetime);
+        }
+        catch (InvalidOperationException)
+        {
+            return (null, lifetime);
+        }
+    }
+
     /// <summary>
     /// The ordered child shutdown (the K8s stop path): stop the reader, send
     /// kill -TERM to the child, wait the 5 s grace, SIGKILL if it is still
     /// alive, and only then close the pipe read end — closing it first would
     /// race a SIGPIPE into the writer (R3 implication 7). Idempotent: the
-    /// Generic Host lifetime and the explicit signal registration in Program
-    /// both route here.
+    /// signal registration in Program triggers the same host stop the
+    /// lifetime uses, so every entry lands on this one teardown — the guard
+    /// makes a repeated entry re-enter the completed shutdown instead of
+    /// re-running the kill sequence.
     /// </summary>
     public Task ShutdownChildAsync()
     {
@@ -259,7 +310,22 @@ public sealed class SnapClientSupervisor : BackgroundService
         return _shutdownDone.Task;
     }
 
-    public override Task StopAsync(CancellationToken cancellationToken) => ShutdownChildAsync();
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        // base.StopAsync cancels ExecuteAsync's stoppingToken, which is
+        // what unwinds the respawn loop: the while check, the linked
+        // per-iteration CTS, and the respawn Task.Delay all break on it
+        // (a loop mid-respawn delay leaves the delay immediately). The
+        // _shutdownStarted guard stays the idempotency barrier: a
+        // repeated call re-enters the same teardown instead of re-running
+        // the kill sequence. Cancel first so the loop leaves any
+        // in-flight child iteration before the ordered kill sequence
+        // runs; the sequence owns the child-gone-before-pipe-close
+        // ordering, and the stop stays ahead of Program's
+        // post-RunAsync snapshot leg.
+        await base.StopAsync(cancellationToken);
+        await ShutdownChildAsync();
+    }
 
     private Process StartChild()
     {
@@ -434,7 +500,7 @@ public sealed class SnapClientSupervisor : BackgroundService
         }
     }
 
-    private TimeSpan RespawnDelay(int exitCode)
+    private TimeSpan RespawnDelay(int exitCode, double lifetimeSeconds)
     {
         if (EscalationDue())
         {
@@ -444,8 +510,11 @@ public sealed class SnapClientSupervisor : BackgroundService
             return TimeSpan.FromSeconds(EscalatedRespawnDelaySeconds);
         }
 
-        _logger.LogWarning("snapclient exited (code={Code}) — respawning in {DelayMs} ms",
-            exitCode, NormalRespawnDelayMs);
+        // The cycle-5 discriminator: the exit code and the run length say
+        // WHY the child died (0 = the server told it to stop, 139 = #1563).
+        _logger.LogWarning(
+            "snapclient exited code={Code} after {After:0.#}s — respawn in {Delay:0.#}s",
+            exitCode, lifetimeSeconds, NormalRespawnDelayMs / 1000.0);
         return TimeSpan.FromMilliseconds(NormalRespawnDelayMs);
     }
 }

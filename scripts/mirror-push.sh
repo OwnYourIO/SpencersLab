@@ -14,8 +14,10 @@
 #           both forms live-verified (D35(2)). Adding a destination is one
 #           row here + one record in the vault: zero YAML (D34).
 #   vault   MIRROR_PUSH_TOKENS — ONE env, comma-then-whitespace-separated
-#           name:token records on the ARGOCD_SYNC_TOKENS grammar: default-IFS
-#           word-split after the comma normalize (terminating, newline-safe
+#           name:token records on the record grammar (this vault's own
+#           since cf-139 R8 moved the ArgoCD fan-out to delivered key
+#           pairs): default-IFS word-split after the comma normalize
+#           (terminating, newline-safe
 #           per D32(5b) — the documented one-record-per-line mint form keeps
 #           the per-line masking doctrine working), first-colon partition
 #           into key and token. Values are env-only, never argv, never

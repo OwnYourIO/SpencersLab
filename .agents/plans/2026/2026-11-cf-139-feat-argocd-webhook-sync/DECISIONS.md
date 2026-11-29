@@ -421,3 +421,285 @@ Append-only. Newest at the bottom. Format: date, who (plan|cord|human), decision
   commit renamed/re-pinned what survives; a suite whose implementation is disposed cannot
   self-delete, and C07's AC1/AC6 need the tracked absence. Law stands: test session owns
   test CONTENT; the disposal chunk owns test DELETION of disposed surfaces.
+
+## Owner reopen 2026-11-25 — reopen3 (STATE `reopen3`, card comment DM2pP35CGPbCjAWXu):
+## vault INPUT redesign (R7); waves 7–9 stand as done history; input-mechanism ONLY
+- 2026-11-25 human: **R7 — per-cluster Actions key pairs, env discovery.** The
+  single-blob secret is ruled out (too error-prone): org VARS `ARGOCD_SYNC_<CAT>_URL` +
+  org SECRETS `ARGOCD_SYNC_<CAT>_TOKEN` (category upper-snake: gpu-ai→GPU_AI,
+  proxy-remote→PROXY_REMOTE); `scripts/argocd-fanout.py` builds its endpoint list by
+  SCANNING ITS ENVIRONMENT for the `ARGOCD_SYNC_*` pairs — no category list in code or
+  JSON. Supersedes OQ8's MECHANICS only (newline `cat:token` records, multi-line paste,
+  [26] per-line-masking legs): the fan-out semantics, job shape, disposals and doc spine
+  from waves 7–9 stand untouched. This adopts RESEARCH §2 option (2) — strongest masking
+  (native per-secret single-line values [21][22]) — accepting its two named costs
+  knowingly: static enumeration rows per fleet change, and no dynamic secret indexing
+  (`${{ secrets[matrix] }}` unsupported [21][25]), the latter resolved by moving
+  discovery into the script's env scan instead of expressions.
+- 2026-11-25 human/coord (consequences pinned WITH the ruling, recorded as ruled,
+  reversible): (1) **pair integrity** — unset org keys arrive as EMPTY STRINGS (static
+  enumeration passes them), so the script's empty-detection is the guard: partial pair or
+  empty-string residue ⇒ config RED naming the category, value-free; all-absent ⇒
+  designed warn-green skip. (2) **static enumeration** — the workflow env map carries all
+  22 lines. (3) **roster shrinks to GLOBALS** — `scripts/argocd-fanout.json` keeps
+  allowed_refs/tracked_repo/settle/timeout/workers; `targets[]` DELETES, URLs come from
+  env; `tracked_repo` stays the one global GitHub URL ([P §3] lockstep law unchanged),
+  allowed_refs unchanged; root_app == category == discovered name becomes a code
+  convention. (4) **masking simplifies** — [26] per-line verification leg and the
+  multi-line-paste UI leg DROP from the runbook; the comma/newline-tolerant parser and
+  the M1 reversed-record arm DIE with the blob (the JWT-shape guard survives on the
+  TOKEN side; the value-never-echoed law matters more).
+- 2026-11-25 coord (labeled record for the micro-call cited everywhere as (i)): **(i)
+  RED-FIRST ordering** — a malformed ARGOCD_SYNC_* key carrying a non-empty value is
+  evaluated BEFORE the all-absent kill lane: configured-but-malformed residue must never
+  skip green past its only visible trace (a typo'd enumeration row); the kill-lane
+  warn-green applies only when NO malformed non-empty residue exists. Origin: the test
+  session's spec-gap flag at the wave-10 re-pin, ruled by coord 2026-11-25 (recorded in
+  STATE `reopen3.recut`); the script's lane order and behavior t5/t4 arms implement it.
+- 2026-11-25 ruling (coord, C11 review MAJOR 1): **(j) double-empty enumeration rows
+  RED in a configured fleet — CODE REPAIR (C12), not doc reword.** Landed C09 treats
+  an all-empty pair (both sides "", e.g. after an accidental org-key deletion while the
+  workflow row survives) as `unattempted` GREEN — visible only via the discovered count.
+  That contradicts micro-call (d) ("key-only delete ⇒ residue RED by design") AND the
+  asymmetry already ruled elsewhere: one-sided residue (URL set + TOKEN blanked) is
+  integrity-RED, and §7's single-cluster kill is deliberately RED. A fleet that IS
+  configured (≥1 non-empty TOKEN) must account for EVERY enumerated row: both-empty ⇒
+  violation `category <cat> enumerated but both values empty` in the aggregated sorted
+  RED. UNCHANGED lanes: zero non-empty tokens anywhere ⇒ kill-lane warn-green (the
+  paste-pending state + the whole-fleet §7 lever both survive — the fix only fires when
+  OTHER clusters are configured, which is exactly when silence is wrong); empty
+  malformed-shape residue still ignored; direction-2 drift (workflow row deleted, org
+  keys survive) stays invisible to the script by construction — vault hygiene, doc must
+  state that precisely, not "both directions visible".
+   EXECUTION RECORD (C12 — no chunks/C12.md: dev AND coord sessions are write-denied on chunks/** since the restarts; folded here): carrier 178b4e020 (t4 (j)-family + t5 boundary arms, oracle /tmp/opencode/cf139-ref4) + repair de3bccf43 (discover_targets body+docstring only, +16/−6, AST-verified; both-empty phrase `category "<cat>" enumerated but both values empty` in the aggregated sorted RED only when ≥1 non-empty *_TOKEN; kill lane untouched in both boundary shapes; ABSENT names are NOT enumerated-empty; direction-2 invisible by construction). behavior 13/13 split-proven, disposal 7/7, forgejo 13/13, self-probes a/b/c, aislop 100/0; chain re-review #3 CLOSED C12 with own 29/29 posture probes + own AST diff; sole finding (§5a mirror clause) fixed same day suite-neutral. PERMISSION DRIFT FLAG: coord-to-chunks grant not in force this session — audit when the permission layer settles.
+- 2026-11-25 plan(reopen3): pinned micro-calls (best guesses; none gates; each a
+  one-line follow-up): **(a) configured predicate keys on the TOKEN side** — a fleet is
+  configured iff ≥1 non-empty `*_TOKEN` exists; forced by the owner's own kill-lever
+  statement ("deleting the TOKEN secrets suffices — empty env ⇒ all-absent warn-green"):
+  URL-side keying would turn §7's lever into a red-storm. All-absent lane pins the
+  column-0 line `::warning::sync-fanout not configured (no ARGOCD_SYNC_*_TOKEN keys with
+  values) — fan-out skipped, manual sync or the next push covers it`. **(b) aggregated
+  RED** — every pair-integrity violation is COLLECTED and listed (categories sorted) in
+  one `argocd-fanout config:` line — first-error-raise would hide half a broken fleet.
+  **(c) broad-catch category law** — env names are scanned broadly (`^ARGOCD_SYNC_(.+)_(URL|TOKEN)$`)
+  then STRICT-validated; a malformed segment with a NON-EMPTY value (typo'd enumeration
+  row) goes RED naming the raw key — silently ignoring it would re-open the exact
+  silent-cluster-loss class the whole red posture exists for; empty malformed residue is
+  ignored. Category constraint recorded: fleet categories MUST be hyphen-only DNS labels
+  (`_` in a real category name is unrepresentable — collides with its hyphen twin on one
+  env key, undetectable at scan; dots are unrepresentable in `vars.` expressions).
+  **(d) decommission lockstep** — removing a cluster = org pair + its 2 workflow rows in
+  the SAME release (a key-only delete leaves residue ⇒ RED by design; both drift
+  directions are visible, none silent — the enumeration cost, paid knowingly).
+  **(e) shell guard dies** — the job's `-z` unset-guard is DELETED (no 22-way emptiness
+  test in YAML); the script owns both lanes, single source of truth. **(f)
+  route-truth test duty relocates** — the repo can no longer test-pin the 11 hosts
+  (instance-side now): behavior t2's host pins are replaced by the runbook §6 table +
+  `--check` pair listing + the dispatch smoke; the "live-verified, never guessed"
+  doctrine transfers with them. **(g) enumeration order** alphabetical by category
+  (proxy-backup before proxy-local — a deliberate sort-order change vs the old roster
+  array), t5 pins it. **(h) no-back-compat** — `ARGOCD_SYNC_TOKENS` is banned file-wide
+  (t10 gains the ban) and ignored by construction in the script; runbook §2.4's
+  delete-check grows to the moot TRIO (hook pair + the reopen2 blob, which the
+  11-23→11-25 window may have had created).
+- 2026-11-25 ruling (coord, C09 review minors): **(i-adj-1) catch envelope ACCEPTED AS-IS,
+  no widening** — value-carrying degenerate shapes (`ARGOCD_SYNC__TOKEN=x`, lowercase
+  side-suffixes) fall outside the pinned regex and stay ignored: in Actions the ONLY
+  values reaching the env are the 22 enumerated names, and C10's t11 env-name
+  set-equality leg is the primary guard there; the script's broad-catch is defense in
+  depth for manual/local runs, and the class it must catch (a typo'd ENUMERATION ROW)
+  it does. C11 §8 states the true envelope (valid-shape malformed ⇒ RED; degenerate
+  value-carrying shapes ignored by design; repo-side rows are review-guarded). One
+  future cluster rule stands from micro-call (c): categories stay hyphen-only DNS
+  labels. **(i-adj-2) two-round posture ACCEPTED** — malformed-with-value short-circuits
+  the integrity aggregation; violations are never silent, one class surfaces per push,
+  fix-forward is the designed loop.
+- 2026-11-25 plan(reopen3): Chunks = waves 10–12 (continuing numbering): C09 (M) engine
+  input redesign + behavior.sh re-pin; C10 (S) workflow 22-row env map + guard deletion +
+  main-sync suite re-pin; C11 (S) runbook rewrite #4 + runbook-suite re-pin executed as a
+  SECOND test launch at wave-12 start (its parity greps read the C09/C10 landed files —
+  per brief, rides their landing). Test session law holds for the first launch (one
+  session, behavior + main-sync re-pins, before wave 10). C05/C06/C08 stay done history
+  with reopen3 supersession notes; C07's disposals unaffected; disposal.sh untouched.
+  plan_status stays APPROVED — the ruling is complete, no batched round needed.
+
+## Reopen4 research outcome 2026-11-26 (RESEARCH round 3; NOT yet a ruling — owner
+## decision pending on the probe-gated adoption)
+- 2026-11-26 coord: the reopen3 static-enumeration premise ("Forgejo cannot index
+  secrets dynamically" [21][25], micro-call (2) consequence) is SOURCE-REFUTED — the
+  Forgejo server hands every task the complete merged org+repo SECRETS and VARS maps
+  with no reference scanning; the act-lineage evaluator keeps the secrets context
+  first-class with ungated toJSON + working [ ] indexing; production precedent
+  (mitosis) runs the dynamic-discovery pattern and locates the real security lever at
+  .forgejo/workflows/** branch protection, not the reference syntax. Recommended
+  shape: 22 rows to toJSON blobs + inline filter step writing $RUNNER_TEMP/pairs.json
+  (about 0 widening delta under no-branches/no-environments), script gains
+  ARGOCD_PAIRS_FILE with the env scan kept default. PROBE-GATED: dispatch legs A-E on
+  prod 17.3.x / runner-13.2 decide; fallback = keep d81831446 static with a one-line
+  record. Queued from this round: the header precedence sentence's vars-half is wrong
+  per GetVariablesOfRun (repo wins; moot under the no-repo-twin rule - wording fix
+  rides the next workflow pass); org-key typo envelope re-verification rides any C13
+  plan round (micro-calls (c)/(i-adj-1) lanes).
+
+## Owner reopen 2026-11-26 — reopen4 (STATE `reopen4`): DYNAMIC discovery (R8),
+## probe gate explicitly overridden; plan re-cut, approval gated on ONE owner call (OQ-A)
+- 2026-11-26 human (STATE `reopen4.owner_decision`, card comment rWTMRa4opbxwCP6jb):
+  **R8 — adopt the dynamic shape WITHOUT running RESEARCH's probe legs A–E.** The
+  22-row enumeration must not exist ("the 11 shouldn't be hardcoded into the job —
+  detect dynamically and pass in"). Build on the source-refuted premise (delivery is
+  unconditional [43][44][46]; `toJSON` ungated, `secrets` first-class, index op works
+  [40][41][49][50]); the FIRST dispatch smoke is the de-facto live validation.
+  Documented fallback, pinned with the ruling: a red smoke on an ENGINE claim ⇒ the
+  probe-never-ran conclusions were wrong ⇒ revert to `d81831446`'s static enumeration
+  (one commit, zero cluster impact). RESEARCH's probe-gated recommendation is
+  overridden, not ignored — its legs A–D become runbook §5's enumerated
+  validate-on-first-run assertions; v13's fail-loud-on-expression-error doctrine
+  [53] makes the residual risk visible instead of silent. Branch-protection follow-up
+  card `abkP2XsbuuPuuvri6` (mitosis #16 lever [55]) stands OUTSIDE this ticket.
+- 2026-11-26 plan(reopen4): design pins (all reversible one-liners; the fan-out core,
+  both lane strings, and the owner's vault procedures are byte-untouched): **(a) the
+  filter is a dumb serializer** — selection regex + union (secrets-wins) + write +
+  chmod 0600 + a count line ONLY; the script owns every integrity/kill/membership
+  decision identically for both channels (keeps C09's contract offline-testable — the
+  landed `discover_targets(source)` is dict-shaped, the file drops straight in).
+  **(b) pairs file = flat `{NAME: value}`** in the SAME `ARGOCD_SYNC_*` namespace
+  (deliberate deviation from RESEARCH's `{cat:{url,token}}` phrasing: one validator
+  body serves env AND file; a second grammar would fork the laws). **(c) channel =
+  env var `ARGOCD_PAIRS_FILE`, not a CLI flag** (argparse surface frozen; env-mapping
+  matches the tokens-by-env doctrine; paths aren't secrets so argv would've been legal
+  anyway). **(d) precedence: set-and-non-empty ⇒ file wins, env scan skipped entirely**;
+  unset/empty ⇒ env scan byte-unchanged (local/manual posture, all existing arms).
+  **(e) file errors are config RED naming the PATH** (missing/unreadable/non-JSON/
+  non-dict/non-string-values — never values); **an empty `{}` file is not an error** —
+  it is the all-absent discovery result ⇒ the SAME `WARN_NOT_CONFIGURED` green lane
+  (the string verified still-true in the blob world: "no ARGOCD_SYNC_*_TOKEN keys with
+  values" — zero text change anywhere, exactly the owner's §7 lever requirement).
+  **(f) mode duty is the filter's** (chmod 0600; RUNNER_TEMP per-job ephemeral [40][51],
+  same trust zone as today's step env); the script does not stat. **(g) the
+  "enumerated-but-empty" (j)-class dissolves honestly:** blanked keys still arrive as
+  `""` in the map ⇒ (j) RED survives; DELETED pairs leave no residue — clean deletes
+  need the OQ-A oracle to stay loud (below); half-pairs (one side deleted) were and
+  stay RED. **(h) the header's precedence sentence is fixed this round per source**
+  (vars: repo > org/user > global [45] — the v17 docs sentence stale [41]; secrets:
+  repo > owner [44]; moot under the no-repo-twin rule), and the enumeration/"cannot
+  index" sentences retire with the rows.
+- 2026-11-26 plan(reopen4): SUPERSEDED records (micro-call chain stays readable):
+  R7-consequence-(2)/micro-call (e)'s "static enumeration IS the discovery surface" —
+  dies with the rows; (d) decommission lockstep — no rows exist to leave behind, the
+  lockstep becomes vault↔list (oracle) or vault-only (none); (g) alphabetical row pins
+  — obsolete; (i-adj-1)'s "rows" vocabulary re-reads "delivered keys" (the malformed-
+  with-value lane now guards ORG KEY NAMES, making org write-access fleet-meaningful —
+  the runbook §8 sentence + the protection card carry it). R7 itself stands for the
+  KEY NAMES (upper-snake pairs) and the org placement; only their DELIVERY to the job
+  went dynamic.
+- 2026-11-26 plan(reopen4): chunks = waves 13–15: C13 (M, w13) workflow fleet-blind +
+  main-sync suite re-pin (t13 roster leg RELAXED to parse-only so the six-vs-five
+  schema question cannot red wave 13 — schema pin moves to behavior t2); C14 (M, w14)
+  script channel + `categories` oracle + behavior re-pin (core byte-lock leg extended);
+  C15 (S, w15) runbook rewrite #5 (surgery, not rewrite — §2 owner legs byte-unchanged)
+  + second test launch at wave start. **OQ-A (the single real owner call, gates
+  approval):** cleanly-deleted pair = silent fleet shrink in the blob world. (a)
+  RECOMMENDED — minimal `categories` array in `scripts/argocd-fanout.json` as the
+  membership oracle: configured-lane set-equality list↔discovered BOTH directions RED;
+  agile on values, PR-gated on names; the JOB stays fleet-blind (the owner's objection
+  was the job, not config-in-git); interim windows (vault-ahead-of-PR and reverse)
+  loud-RED by design; (b) pure discovery, zero-file fleet ops, accepting count-only
+  drift and org-write-equals-fleet-config (protection card weighs more). Pinned best
+  guesses either way: oracle enforced on the FILE channel only (manual env exports
+  need not mirror the fleet); `filter: N keys selected` print line; secrets-side wins
+  collisions; malformed-preemption order preserved.
+
+## OQ-A batched-round answer 2026-11-26 — reopen4 APPROVED (pure discovery; the
+## coordinator-recommended categories oracle is DECLINED)
+- 2026-11-26 human (batched round): **OQ-A = PURE DISCOVERY (option b) — adopted
+  against the recommendation.** No membership list anywhere: the org vault map alone IS
+  fleet membership; `scripts/argocd-fanout.json` stays the five globals exactly as
+  landed (zero schema churn — the main-sync t13 parse-only split becomes PERMANENT,
+  the six-vs-five question dies with the oracle).
+- 2026-11-26 human/plan: resulting posture stated precisely (ruled envelope, survives
+  in exactly these words): **(1)** one-sided delete (TOKEN gone, URL survives — or the
+  reverse) ⇒ half-pair ⇒ config RED naming the category — the existing class,
+  untouched; **(2)** BOTH keys deleted ⇒ CLEAN INTENTIONAL DECOMMISSION ⇒ the category
+  vanishes, fleet−1, the `fan-out summary: targets=N` count is the ONLY signal — by
+  design: making that state RED would demand a repo edit per decommission and the owner
+  declined the friction; **(3)** blanked-but-present pair (`""` arrives in the map) ⇒
+  still the (j) RED while the fleet is configured (blank-everything stays the §7
+  all-absent warn-green lever); **(4)** a stray COMPLETE valid pair JOINS silently —
+  the mirror image of (2), same rationale; org Actions write is therefore
+  fleet-config, and the weight the oracle would have carried in code shifts to the
+  branch-protection follow-up card `abkP2XsbuuPuuvri6` + §8's org-name discipline.
+- 2026-11-26 plan: supersession deltas — reopen4 micro-call (g)'s "deletes need the
+  oracle to stay loud" re-reads: clean deletes were RULED quiet; the (j) subclass
+  survives only for BLANKED pairs (both names present, both empty); half-pair/malformed/
+  JWT/URL classes all survive untouched. R7 micro-call (d) stays dead (it died with the
+  rows). The malformed-lane script phrase "enumeration keys" stays byte-true (docs
+  re-read it as "delivered vault keys"; the script retypes nothing). C14/C15 specs
+  updated in place; the test session's pre-wave-13 launch brief must NOT write the
+  drafted oracle arms (behavior t9 becomes the ruled-envelope arms per C14's Tests).
+  plan_status → APPROVED; waves 13–15 unblocked; no open questions remain.
+
+## Post-rebase adaptation 2026-11-26 (reopen4 wave-15 — main moved under the branch; cf-55 merge)
+- 2026-11-26 (rebase, coord): origin/main advanced under cf-139 carrying cf-55's
+  evolutions (C11/C14/C15: the called-builders fan from main-sync, the D54
+  advance-marker single writer, the D59 owner ruling). The branch was rebased:
+  19 commits replayed clean, 2 conflict regions resolved — the `sync-fanout` needs
+  list KEPT main's D59 shape (`needs: [push-gh, build-containers, build-charts]` —
+  R1 option (c) GROWN: the fan-out fires after push-gh AND both builders green; a
+  red builder holds the fleet at the previous revision and the unmoved
+  `ci/last-built` marker re-covers the failed range by construction), with the
+  cf-139 job shape (blobs + filter + pairs channel) replayed onto it. D59's
+  builder-wait is now part of the sync-fanout contract.
+- Canonical SHA map (pre-rebase references are dangling duplicates on the new
+  line): `d81831446`→`3f330df1a` (reopen3 close = the pre-R8 fallback shape the
+  runbook's §5a/§7 revert leg now names), `6ed762140`/`de3bccf43`→`0d1ba90eb`
+  (C12), `ad86dd576`→`c95cbaabf` (C13+C14), `a10a956c8`→`1767b05e9` (C15 docs),
+  plus subject-verified replays `a65d60e05`→`b828bd725` (reopen4 owner stamp).
+  The runbook fallback hashes and the plan's stale `needs: [push-gh]`/SHA
+  sentences were re-pointed in this round; the runbook-suite baselines are
+  re-pointed by the test session (same map, in parallel — suites are their
+  authority, not this note).
+- Byte-locked strings verified UNCHANGED through the replay: the script's
+  `WARN_NOT_CONFIGURED`, the `pairs: %d targets discovered` /
+  `filter: %d keys selected` lines, the invocation line, and the five-globals
+  roster — the runbook's byte-parity quotes stay true against the landed files.
+
+## Rebase round 2 2026-11-27 (fold-forward + content-lock convention — C13 adaptation)
+- 2026-11-27 dev (coord brief): cf-56 C04's D4 ref-context convention folded into the final
+  fleet-blind sync-fanout job — the fan-out step env now reads `EVT_REF:
+  ${{ forgejo.event.ref }}` with `GH_REF: ${{ github.ref }}` carrying the builder
+  family's compat comment VERBATIM (landed pattern evidence: main's pre-rebase
+  sync-fanout cut at commit 86b3682c2, main-sync.yaml lines 207-212; the
+  fleet-proven `forgejo.event.*` sub-context otherwise at build-charts.yaml:95
+  and build-containers.yaml:181-183). The run block's precedent citation now
+  points at the post-rebase build-charts.yaml:96 (same env-block lines the
+  main-side cut cited). Semantics unchanged: REF chain bytes, invocation bytes,
+  `needs: [push-gh, build-containers, build-charts]` STAYS — excluding
+  push-coder-templates from the gate is an owner decision, header-documented.
+- 2026-11-27 convention (owner-ruled via the same brief): runbook fallback
+  citations adopt the CONTENT-LOCK convention — a revert target is named by its
+  commit SUBJECT plus a structural anchor ("the last commit before
+  "plans(cf-139): reopen4 re-cut (R8)" on this branch"), and a raw SHA may only
+  appear as an annotated "at time of writing" aside, never as the identity.
+  Driver: the 2026-11-26 FRICTION dangling-merged-history hazard — rebases
+  rewrite hashes (d81831446→3f330df1a did exactly that), and the owner reaches
+  for these sentences precisely when history has just moved.
+
+## Deploy incident 2026-11-27 (advance-marker bad-substitution — engine fact + consumer law)
+- 2026-11-27 engine fact (owner-reported failure, resolved on the fork's act
+  engine): an UNRESOLVED called-workflow output reaches a consumer step's
+  rendered script as the literal expression text — `${{ steps.bump.outputs.sha
+  }}` arrived verbatim inside `TARGET=...`, and bash's parameter expansion
+  died with "bad substitution" when the bump step (build-charts) had minted
+  no sha (a fan with no charts change). Consumer hardening ADOPTED here
+  (main-sync advance-marker block): `RAW` is captured in SINGLE quotes (an
+  unexpanded `${{` cannot expand or error), and a case sanitizer routes
+  empty-or-literal-expression text to the event-sha endpoint (correct per
+  D53 when no bump exists) while a RESOLVED non-40-hex value stays loud red
+  (exit 1 naming it). Four-way simulated on the extracted block: literal
+  expression -> fallback, empty -> fallback, valid hex -> used, garbage ->
+  loud red.
+- 2026-11-27 producer-side law NOTED, not executed (cf-55/cf-159 territory):
+  build-charts.yaml's bump step should emit `sha=` on every path (emit-
+  always), which would make the pass-through class impossible at source.
+  Out of this ticket's file scope — a follow-up the owner may want; the
+  consumer sanitizer stands regardless.

@@ -116,7 +116,9 @@
 # (workflow_call-only declaration + dual-read guard statics, then the
 # executed grammar on the staged changes-job block); t45 recount over the
 # EIGHT-file set (main-sync 9→3, push-mirrors +2, push-argocd +2, total 42
-# — re-derived by measurement per D29h) plus the mirror-push.sh script pin;
+# — re-derived by measurement per D29h; the C09 merge recount lands
+# push-argocd 2→3 / total 43 when the R8 filter step moved into the file)
+# plus the mirror-push.sh script pin;
 # t2 and t34 were VERIFIED to survive the inputs: insertion (the on-key set
 # and the outputs sibling are untouched by an inputs: block landing under
 # workflow_call).
@@ -3367,13 +3369,15 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 42 workflow run blocks + 4 script lines (C07 recount) ---
+# --- t45: the set -euo pipefail invariant — 43 workflow run blocks + 4 script lines (C09 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C07 re-derive, D29h — measured against the tree, the
-# note verified): 42 workflow run blocks across EIGHT files
-# (14/11/3/5/3/2 + the two new fan-outs at 2/2 — main-sync drops 9→3 when
-# the push jobs and the sync-fanout block leave; push-mirrors and
-# push-argocd add 2 each) plus forgejo-container-detect.sh set -eu,
+# occurrence count (C09 re-derive, same convention as the C07 one — measured
+# against the tree, the note verified): 43 workflow run blocks across EIGHT files
+# (14/11/3/5/3/2 + the two fan-outs at 2/3 — main-sync drops 9→3 when
+# the push jobs and the sync-fanout block leave; push-mirrors adds 2 and
+# push-argocd adds 3 once the R8 filter step joins its landed sibling —
+# the cf-139 mechanism moved into the called workflow at the C09 merge)
+# plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
 # NOT pipefail — D20's header law), coder-template-push.sh set -euo pipefail.
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
@@ -3389,7 +3393,7 @@ def need(cond, msg):
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
          'push-mirrors', 'push-argocd']
 EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 3, 'coder-template-push': 5,
-            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 2, 'push-argocd': 2}
+            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 2, 'push-argocd': 3}
 
 
 def count_blocks(path):
@@ -3436,7 +3440,7 @@ for f in FILES:
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 42, f'total workflow run blocks is {tot}, expected 42 (C07 recount: main-sync 9→3, the two fan-outs add 2+2; the earlier 44 = the six-file era with main-sync inline)')
+need(tot == 43, f'total workflow run blocks is {tot}, expected 43 (C09 recount: main-sync 9→3, push-mirrors +2, push-argocd +3 with the landed R8 filter step; the earlier 42 = the C07 fan-out pair at 2/2, the 44 = the six-file era with main-sync inline)')
 
 
 def script_line_count(path, pat):

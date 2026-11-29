@@ -35,18 +35,18 @@
 # without secret exposure. This file wires only the GitHub pair, under
 # push-gh. The mirror fan-out takes ONE vault input, MIRROR_PUSH_TOKENS —
 # name:token records keyed by the destination names in the checked-in
-# roster (D34 discovery, the ARGOCD_SYNC_TOKENS grammar): push-mirrors.yaml
+# roster (D34 discovery, the record grammar): push-mirrors.yaml
 # maps them into env and scripts/mirror-push.sh matches them to its
 # name|branch|url rows (public repo addresses as non-secret route truth).
 # The mint runbook and pending-record state ride that consuming file, as
-# does the refspec law. The fan-out's
-# single vault input, ARGOCD_SYNC_TOKENS, follows the same rule and is wired
-# by push-argocd.yaml; it is an ORG-level
-# Actions secret on the prod instance (owner ruling 2026-11-23: org-scoped
-# key hygiene, inherited by the repository here). A secrets reference cannot
-# distinguish scopes — resolution is repo→org→user with a repo key winning —
-# so a key of that name must never be created repo-side; this file only
-# documents the placement the runbook creates.
+# does the refspec law. The ArgoCD fan-out's vault is per-cluster key PAIRS
+# (cf-139 R7): ARGOCD_SYNC_<CAT>_URL as org VARS plus ARGOCD_SYNC_<CAT>_TOKEN
+# as org SECRETS on the prod instance (owner ruling 2026-11-23: org-scoped key
+# hygiene, inherited by the repository here), wired by push-argocd.yaml.
+# Scope resolution per source: vars run repo > org/user > global, secrets
+# repo > owner — moot under the no-repo-twin rule either way: a repo twin of
+# either kind WINS silently, so pair keys must never be created repo-side,
+# and this file only documents the placement the runbook creates.
 #
 # The push-argocd call job gates the ArgoCD fan-out (C07 D25 extracted the
 # inline job whole into .forgejo/workflows/push-argocd.yaml, where its steps,
@@ -66,10 +66,12 @@
 # The gate rides THIS job's needs because a failed call reddens the wrapper:
 # the aggregate semantics are unchanged by the extraction (no result-function
 # decoration anywhere). Its failure posture has two
-# halves: the unset-vault state is designed (warn and skip green, manual
-# sync or the next push covers it), while setup errors go RED through the
-# unguarded script call — a typo'd vault record must not silently lose a
-# cluster every push forever (DECISIONS 2026-11-23 exit-posture refinement).
+# halves, and the SCRIPT owns both lanes: an unconfigured fleet is designed
+# (the script's own warn-and-skip-green line — manual sync or the next push
+# covers it), while setup errors (a half pair, a malformed org key, a broken
+# roster) go RED through the unguarded call — a typo'd key must not silently
+# lose a cluster every push forever (DECISIONS 2026-11-23 exit-posture
+# refinement, unchanged through R8).
 # The push itself already landed in the completed push jobs, so a red
 # fan-out job breaks nothing but hides nothing either; per-target runtime
 # failures audit honestly and stay green (the fan-out is SHA-agnostic, the
@@ -77,7 +79,7 @@
 # a dev-instance fan-out uses the dev instance's own ArgoCD key
 # pairs (the fleet-blind shape — the key pairs are instance-side
 # placement, so the runbook must target the dev-stage clusters), and the
-# unset-vault warn-and-skip-green posture above covers a dev instance
+# script's warn-and-skip-green posture above covers a dev instance
 # without its own vault.
 #
 # The advance-marker job is the SHARED MARKER'S SINGLE WRITER (D54): it
@@ -238,10 +240,11 @@ jobs:
     # semantics are unchanged by the extraction — no result-function
     # decoration. The push- prefix changes no guard class: the job keeps the
     # D13 work-class if byte-equal (the dev-stage fan-out is design intent).
-    # The single vault reference (the ORG-level ARGOCD_SYNC_TOKENS, owner
-    # ruling 2026-11-23) resolves through secrets: inherit — the same
-    # repo→org→user order; a mis-resolve is loud in the called step's
-    # unset-skip warn, never silent.
+    # The called job is FLEET-BLIND (cf-139 R8): it carries zero fleet
+    # knowledge — the pair-named org keys surface is delivered to the called
+    # context (secrets through secrets: inherit), so a fleet change is
+    # org-key work, never a workflow edit, and an absent vault is the
+    # script's warn-green skip: visible, never silent.
     needs: [push-gh, build-containers, build-charts]
     if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     uses: ./.forgejo/workflows/push-argocd.yaml

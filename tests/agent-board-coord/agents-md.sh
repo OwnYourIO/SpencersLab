@@ -532,6 +532,11 @@ if want c7; then
       .github/workflows/docker-build.yaml|containers/vllm-radiance-mxfp4/Dockerfile|containers/vllm-radiance-mxfp4/README.md|\
       services/dev/prod/values.yaml|services/gpu/prod/values.yaml|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
+      .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
+      services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
+      .github/workflows/llama-swap-tools-tests.yaml|\
+      .agents/notes/radiance-multi-instance-roster.md|\
+      .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
       .agents/plans/2026-11-07-bug-question-notify-instance-fanout.md) : ;;
       *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half admits in the union)" ;;
     esac

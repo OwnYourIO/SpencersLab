@@ -19,6 +19,21 @@
 #
 # Designed-RED at test-write: the note does not exist yet (T1 names C06).
 #
+# cf-160 C02 re-aim (2026-11-28): the fleet relocated to the GPU cluster.
+# RAD_ROSTER_VALS defaults to services/gpu/prod/values.yaml and T2 re-derives
+# claim counts, replicas, served ids AND the memory pair column from the NEW
+# home — against the batched Q9 re-pin table (fn 110/110 RE-DERIVED, flash-TP1
+# 110/110, q27 24/24, q27-tp2 24/24, the 150 GB premise arithmetic beside
+# every pair). Strata EXITS the pool table (APU-side on gpu-ai; its claim
+# retires with C04) — T2 asserts its ABSENCE from the gpu file instead of a
+# row read. radiance-q27-fp8v4 stays the SIXTH claimant by grammar: branch-
+# pending (values on the unmerged fp8v4 leg, U-6), so T2 binds its row to the
+# branch-pending note sentence while no tree block exists, and tightens to a
+# full row-check the moment a lane block appears in either service file. T4's
+# falsifier cells follow the move: a planted pair-table skew in a VALUES copy
+# must redden the AC5 checker by name. Prose legs: AC1/AC5 ↔ T2; T1 keeps the
+# six-claimant grammar; the steady-state co-boot rows are AC5's.
+#
 # Run from the repo root:
 #   bash tests/notes/radiance-roster.sh          # T1..T4
 #   bash tests/notes/radiance-roster.sh T2       # subset
@@ -27,7 +42,11 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 NOTE="${RAD_ROSTER_NOTE:-.agents/notes/radiance-multi-instance-roster.md}"
-VALS="${RAD_ROSTER_VALS:-services/gpu-ai/prod/values.yaml}"
+VALS="${RAD_ROSTER_VALS:-services/gpu/prod/values.yaml}"   # cf-160 C02 home
+# The pre-move twin — read ONLY for the fp8v4 branch-pending existence probe
+# (the fifth lane's values ride the unmerged branch; wherever it lives, a
+# landed block flips T2 from grammar-check to row-check).
+VALS_OLD="${RAD_ROSTER_VALS_OLD:-services/gpu-ai/prod/values.yaml}"
 
 # ---------------------------------------------------------------------------
 # GPU RESOURCE-NAME CONSTANTS — bash twin of the marked block in
@@ -38,9 +57,17 @@ RETIRED_R9700_CLAIM="amd.com/gpu-r9700"-"1"
 BARE_CLAIM="amd.com/gpu"
 RUNNER_LITERAL="gpu-ai/qwen3.8-flash-next-radiance"
 STRATA_CLAIMANT="strata"
+FP8V4_CLAIMANT="radiance-q27-fp8v4"
 # D43 (2026-11-22): the env entry is the served id's only carrier — every lane
 # reads through it, the checkers and the plants alike.
 SERVED_ID_ENV="RADIANCE_SERVED_ID"
+# cf-160 batched Q9 (2026-11-28 OWNER ruling): the re-pin table and the
+# premise terms the note and the lane comments must carry. Numbers unchanged
+# from the cf-144 held pairs — the PREMISE moved (125.08 gpu-ai node -> 150 GB
+# gpu VM), and with it the flash-TP1 + q27 co-boot verdict flipped to YES.
+Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=24Gi/24Gi"
+          "radiance-flash-tp1=110Gi/110Gi" "radiance-q27-tp2=24Gi/24Gi")
+PREMISE_TERMS=("139.7" "137.5" "112.5")
 
 checks=0
 
@@ -65,23 +92,33 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 # absent note still exits 1.
 require_note() { [ -f "$NOTE" ] || fail "$1: $NOTE missing — C06 (the roster note) is not implemented"; }
 
-# T2's checker, shared by the live leg and the teeth probe: every claimant row in
-# the note must carry the claim count, replicas and served id the tree actually
-# ships (radiance lanes: served from the env; strata serves through llama-swap,
-# so its row legitimately names no radiance serve id).
-check_rows() {  # $1 = note path; exits non-zero with diagnostics
-  NOTE_PATH="$1" VALS_PATH="$VALS" POOL="$R9700_CLAIM" SERVED_ENV="$SERVED_ID_ENV" python3 - <<'PY'
+# T2's checker, shared by the live leg and the teeth probes: every relocated
+# lane row in the note must carry the claim count, replicas, served id AND the
+# Q9 memory pair the GPU tree actually ships; strata must NOT be a pool-table
+# row on the new home; the branch-pending fp8v4 row is grammar-checked until
+# its block exists anywhere.
+check_rows() {  # $1 = note path; env RAD_VALS overrides the values source
+  NOTE_PATH="$1" VALS_PATH="${RAD_VALS:-$VALS}" VALS_OLD_PATH="$VALS_OLD" \
+  POOL="$R9700_CLAIM" SERVED_ENV="$SERVED_ID_ENV" python3 - <<'PY'
 import os, re, sys, yaml
 
 note = open(os.environ["NOTE_PATH"]).read()
-doc = yaml.safe_load(open(os.environ["VALS_PATH"]))
+doc = yaml.safe_load(open(os.environ["VALS_PATH"])) or {}
+try:
+    old_doc = yaml.safe_load(open(os.environ["VALS_OLD_PATH"])) or {}
+except FileNotFoundError:
+    old_doc = {}
 pool = os.environ["POOL"]
 served_env = os.environ["SERVED_ENV"]
 
-def lane(key):
-    cont = ((doc.get(key) or {}).get("app-template") or {}).get("controllers", {}) \
+# cf-160 batched Q9 pair table (C02 AC5): lane -> (requests, limits) strings.
+Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("24Gi", "24Gi"),
+      "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("24Gi", "24Gi")}
+
+def lane(tree, key):
+    cont = ((tree.get(key) or {}).get("app-template") or {}).get("controllers", {}) \
              .get("radiance", {}).get("containers", {}).get("radiance", {})
-    ctrl = ((doc.get(key) or {}).get("app-template") or {}).get("controllers", {}).get("radiance", {})
+    ctrl = ((tree.get(key) or {}).get("app-template") or {}).get("controllers", {}).get("radiance", {})
     res = cont.get("resources") or {}
     served = None
     # The env IS the served-id authority (D43): the blocks author zero args, the
@@ -95,60 +132,50 @@ def lane(key):
         "claim": str(res.get("requests", {}).get(pool) or res.get("limits", {}).get(pool) or ""),
         "replicas": str(ctrl.get("replicas", cont.get("replicas", ""))),
         "served": served or "",
+        "memory": (str(res.get("requests", {}).get("memory") or ""),
+                   str(res.get("limits", {}).get("memory") or "")),
         "radiance": True,
     }
 
-rows = {}
-# Five radiance releases + strata = six claimants on the two-card pool (fp8v4
-# lane C01 widens this list; the fp8_v4 block is C03's and its roster row is
-# C06's — both absent here, so T2 is the designed red naming C03/C06. seqs is
-# NOT a T2-derived field — the per-lane seqs truth is the note's prose, C06).
-for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-            "radiance-q27-fp8v4"):
-    rows[key] = lane(key)
-strata = ((doc.get("llama-swap") or {}).get("app-template") or {}).get("controllers", {}) \
-           .get("strata", {})
-scont = (strata.get("containers") or {}).get("strata") or next(iter((strata.get("containers") or {}).values()), {})
-sres = scont.get("resources") or {}
-rows["strata"] = {
-    "claim": str(sres.get("requests", {}).get(pool) or sres.get("limits", {}).get(pool) or ""),
-    "replicas": str(strata.get("replicas", "")),
-    "served": "",
-    "radiance": False,
-}
-
 errs = []
-for key, want in rows.items():
-    # One table row per claimant: the row whose FIRST (claimant) cell is the key.
-    # Matching any cell would bind strata to the flash-TP1 row — its cost prose
-    # names strata ("can stack with claimed strata"), so the strata numbers were
-    # being checked against another lane's row.
-    row = None
+rows = {}
+for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"):
+    rows[key] = lane(doc, key)
+
+# The sixth claimant: branch-pending while no tree block exists in EITHER
+# service file (fp8v4 values ride the unmerged leg; cf-160 C02 does not move
+# it — U-6 owns its re-target). Grammar row only until it lands.
+fp_block_here = (doc.get("radiance-q27-fp8v4") or {})
+fp_block_old = (old_doc.get("radiance-q27-fp8v4") or {})
+fp8v4_present = bool(fp_block_here or fp_block_old)
+fp_source = doc if fp_block_here else (old_doc if fp_block_old else None)
+
+def find_row(key):
     for ln in note.splitlines():
         if not ln.strip().startswith("|"):
             continue
         first = ln.strip().strip("|").split("|")[0].strip().strip("`")
         if first == key:
-            row = ln
-            break
+            return ln
+    return None
+
+for key, want in rows.items():
+    row = find_row(key)
     if row is None:
         errs.append(f"no roster table row names {key!r}")
         continue
     cells = [c.strip().strip("`") for c in row.strip().strip("|").split("|")]
-    # Claim/replicas match a CELL exactly, not the bare digit anywhere in the
-    # row: the row's own ids and URLs carry digits (the lane key ends "tp1"),
-    # so a row-wide digit search absorbed a falsified claim cell — the plant
-    # could not redden it (gate-integrity law, cf. D31).
     # claim/replicas are REQUIRED reads (C06-review NIT A: the same vacuity
     # family D49 cured on the served channel — an empty tree-side value used to
     # SKIP the cell check, so a future read-break would bless any row). Empty is
-    # a broken reader, never an absence: every claimant ships both figures.
+    # a broken reader, never an absence. From cf-160 C02 the reads come from
+    # the GPU file: absent lanes are the designed red of the pre-landing wave.
     if not want["claim"]:
-        errs.append(f"{key}: the tree read yielded no {pool!r} claim for this claimant — the claim is REQUIRED and an empty read is a broken reader, not an absence (same law as the served env); this row cannot be machine-checked")
+        errs.append(f"{key}: the gpu-tree read yielded no {pool!r} claim for this claimant — the claim is REQUIRED and an empty read is a broken reader (or the relocation has not landed); this row cannot be machine-checked")
     elif want["claim"] not in cells[1:]:
         errs.append(f"{key}: row {cells} does not carry the shipped claim count {want['claim']!r}")
     if not want["replicas"]:
-        errs.append(f"{key}: the tree read yielded no replicas for this claimant — REQUIRED; an empty read is a broken reader, not an absence (same law as the claim); this row cannot be machine-checked")
+        errs.append(f"{key}: the gpu-tree read yielded no replicas for this claimant — REQUIRED; an empty read is a broken reader, not an absence; this row cannot be machine-checked")
     elif want["replicas"] not in cells[1:]:
         errs.append(f"{key}: row {cells} does not carry the shipped replicas {want['replicas']!r}")
     if want["radiance"]:
@@ -159,6 +186,51 @@ for key, want in rows.items():
             # shorter lane's id, so "qwen3.8-flash-next-radiance-tp1" must NOT
             # stand in for fn's own id in fn's row.
             errs.append(f"{key}: row does not name its served id {want['served']!r} (a suffixed sibling id does not count)")
+        # cf-160 AC5: the memory pair column. The row must carry the Q9 pair
+        # the tree ships (XGi / XGi forms), and the tree pair must equal the
+        # ruled table — a pair-table skew fails BY NAME in either direction.
+        req_t, lim_t = want["memory"]
+        wr, wl = Q9[key]
+        if (req_t, lim_t) != (wr, wl):
+            errs.append(f"{key}: gpu values memory pair {req_t!r}/{lim_t!r} != the batched-Q9 re-pin table {wr}/{wl} (C02 AC5 — the pair moved only by that ruling, receipt-gated by U-1)")
+        else:
+            mrow = re.search(r"(\d+Gi)\s*/\s*(\d+Gi)", row)
+            if not mrow or mrow.groups() != (wr, wl):
+                errs.append(f"{key}: roster row does not carry the {wr} / {wl} memory pair the Q9 table and the gpu values both ship (AC5 checker)")
+
+# fp8v4: grammar-pending or full row-check, never silent.
+fp_row = find_row("radiance-q27-fp8v4")
+if fp_row is None:
+    errs.append("no roster table row names 'radiance-q27-fp8v4' — the six-claimant grammar holds even while the lane is branch-pending (cf-160 C02: its own ticket re-targets it onto gpu)")
+elif not fp8v4_present:
+    if not re.search(r"(?i)branch|unmerged|pending|fp8v4 lane|not relocated|U-6", fp_row):
+        errs.append("the radiance-q27-fp8v4 row exists but never marks its branch-pending state — a reader cannot tell 'no tree block' from 'broken reader' (cf-160 C02: the fifth lane rides the unmerged leg until U-6)")
+
+# strata: EXITS the gpu pool table. The note keeps naming it (APU-side, gpu-ai,
+# claim retired by C04) but no table row may bind it as a gpu claimant, and the
+# gpu values must carry no strata controller with a pool claim.
+if "strata" in doc:
+    st = ((doc.get("strata") or {}).get("app-template") or {})
+    if st:
+        errs.append("services/gpu carries a top-level strata: subtree — strata stays APU-side on gpu-ai (cf-160 C02/C04: it exits the gpu pool table)")
+strata_tree_claim = ((doc.get("llama-swap") or {}).get("app-template") or {}).get("controllers", {}).get("strata", {})
+sres = (strata_tree_claim.get("containers", {}).get("strata") or {}).get("resources") or {}
+if str(sres.get("requests", {}).get(pool) or sres.get("limits", {}).get(pool) or ""):
+    errs.append("the gpu llama-swap overlay carries a strata pool claim — the pool-of-2 table lost strata when the cards moved (C02/C04)")
+srow = find_row("strata")
+if srow is not None:
+    errs.append("a roster TABLE ROW still binds 'strata' as a gpu pool claimant — strata exits the table (cf-160 C02: APU-side on gpu-ai, claim retired by C04); its prose belongs outside the table")
+if not re.search(r"(?i)strata[^.\n]{0,160}(APU|gpu-ai|exits|retired|claim-less)|(APU|gpu-ai)[^.\n]{0,160}strata", note):
+    errs.append("the note never places strata APU-side on gpu-ai (the pool table lost it with the cards — the single prose authority must say where it went)")
+
+# The premise arithmetic travels WITH the table (C02 AC5): each relocated lane
+# row's memory claim must be legible against the 150 GB premise somewhere on
+# the same page.
+for term in ("139.7", "137.5", "112.5"):
+    if term not in note:
+        errs.append(f"the note lost the Q9 premise term {term} GiB (the 150 GB arithmetic every re-pinned pair prices against — cf-160 batched Q9)")
+if not re.search(r"(?i)flash.?(TP1|\s*tp1)[^|]{0,80}q27|q27[^|]{0,80}flash.?tp1", note) or "134" not in note:
+    errs.append("the flash-TP1 + q27 co-boot row (110 + 24 = 134 <= 137.5, YES on the new node) is not stated — the premise unlocked it; the table without it is stale arithmetic (cf-160 AC5)")
 
 if errs:
     print("; ".join(errs), file=sys.stderr)
@@ -188,14 +260,14 @@ if want t1; then
   ok "T1: roster note exists, dated, retired-pool-clean, names all six claimants, and carries the carrier-law sentence"
 fi
 
-# --- T2: the table matches the shipped tree -------------------------------------
+# --- T2: the table matches the shipped tree (gpu home since cf-160 C02) ---------
 if want t2; then
   require_note T2
   rc=0
   check_rows "$NOTE" || rc=$?
   case "$rc" in
-    0) ok "T2: every roster row matches services/gpu-ai/prod/values.yaml (claim counts, replicas, served ids re-derived from the tree, not from prose memory)" ;;
-    *) fail "T2: the roster table drifted from the shipped values (diagnostics above) — C06 AC2 counts against the tree" ;;
+    0) ok "T2: every roster row matches services/gpu/prod/values.yaml (claim counts, replicas, served ids AND the batched-Q9 memory pairs re-derived from the new home; strata verified ABSENT from the gpu pool; fp8v4 grammar-pending — AC1/AC5)" ;;
+    *) fail "T2: the roster table drifted from the shipped gpu values (diagnostics above) — C02 AC5 counts against the new tree" ;;
   esac
 fi
 
@@ -203,7 +275,7 @@ fi
 if want t3; then
   require_note T3
   if ! grep -qF -- "$RUNNER_LITERAL" "$NOTE"; then
-    fail "T3: the note never names the runner literal $RUNNER_LITERAL — the routing wave MOVED it (D16) and the note is where a reader learns which literal the loop actually runs"
+    fail "T3: the note never names the runner literal $RUNNER_LITERAL — the routing wave MOVED it (D16) and the note is where a reader learns which literal the loop actually runs (cf-160 keeps the literal, repoints the cluster behind it)"
   fi
   if ! grep -qE 'cf-106 OQ-14|cf-106 OQ14' "$NOTE" || ! grep -qE '2026-11-09' "$NOTE" || ! grep -qE '2026-11-22' "$NOTE"; then
     fail "T3: the runner literal appears without its ruling chain (cf-106 OQ-14 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance) — an uncited runner pin invites the next editor to pick a model"
@@ -214,13 +286,27 @@ if want t3; then
   if ! grep -qE '502' "$NOTE" || ! grep -qEi 'never a default|not a default|never routes' "$NOTE"; then
     fail "T3: the never-default / 502-while-idle law is missing — three cataloged lanes rest at 0 and a reader must know the hop answers the peer-proxy error rather than nothing"
   fi
-  if ! grep -qEi 'fn[^.]{0,30}(→|->|to) ?0[^.]{0,80}strata[^.]{0,30}(→|->|to) ?1' "$NOTE"; then
-    fail "T3: the MoE bring-up order (fn to 0, pod gone, then strata to 1) is missing — it is the only sequence that boots strata without a Pending pair"
+  # cf-160 C02: the fn-to-0-then-strata order survives as ANNOTATED history (fn
+  # is gone from gpu-ai — C04 names the same wave). A bare live instruction is
+  # the stale shape; the needle accepts the order sentence only when the line
+  # (or its neighbours) marks the relocation.
+  if grep -qEi 'fn[^.]{0,30}(→|->|to) ?0[^.]{0,80}strata[^.]{0,30}(→|->|to) ?1' "$NOTE"; then
+    :
+  else
+    fail "T3: the MoE bring-up order is gone — annotate-never-rewrite keeps it readable as history (it is the sequence that explains the parked posture), never deletes it"
   fi
   if ! grep -qEi 'steady.state|combination table' "$NOTE"; then
     fail "T3: the note does not hold the steady-state claim table — C04's strata block points HERE, and two copies of the table drift"
   fi
-  ok "T3: routing chain, D20 route move, never-default/502 law, MoE bring-up order and the steady-state table are all present"
+  # cf-160 dated pointer + the new-home identity: the note must say WHERE the
+  # pool now lives (the relocation is the fact a pre-move reader would lack).
+  if ! grep -qEi 'cf-160' "$NOTE"; then
+    fail "T3: the note carries no dated cf-160 pointer — T4's annotation arms and C05's sweep read exactly this marker (AC5 prose half)"
+  fi
+  if ! grep -qEi 'gpu-radiance|gpu cluster|relocat' "$NOTE"; then
+    fail "T3: the note never names its gpu-cluster home (the Application/Service column re-derives gpu-radiance-*; a roster silent on the move is the drift this suite exists for — C02 AC5)"
+  fi
+  ok "T3: routing chain, D20 route move, never-default/502 law, the annotated bring-up order, the steady-state table, the cf-160 pointer and the gpu home are all present"
 fi
 
 # --- T4: teeth — the row checker must reject a falsified table ------------------
@@ -266,16 +352,30 @@ PY
   }
   plant_redden radiance-flash-tp1 claim 'radiance-flash-tp1: row .* does not carry the shipped claim count'
   plant_redden radiance served 'radiance: row does not name its served id'
-  # The binding law itself (C06-review NIT B): rename STRATA's claimant cell to
-  # flash-TP1's key. Rows bind on the first cell, so strata keys nothing and
-  # reddens BY NAME — while an any-cell fallback would bind strata to the real
-  # flash-TP1 row (its cost prose names strata, and 1/0 equals strata's own
-  # figures with served unchecked for strata) and pass VACUOUSLY. Today's
-  # numbers make that confusion invisible to every other leg; this plant pins
-  # the law that refuses it.
-  plant_redden "$STRATA_CLAIMANT" bind "no roster table row names .strata"
+  # The binding law itself (C06-review NIT B, re-aimed by cf-160: strata no
+  # longer owns a table row, so the binding plant moves onto a relocated lane):
+  # rename FLASH-TP1's claimant cell to another lane's key. Rows bind on the
+  # first cell, so flash-tp1 keys nothing and reddens BY NAME — while an
+  # any-cell fallback would bind it to the renamed row and pass VACUOUSLY.
+  plant_redden radiance-flash-tp1 bind "no roster table row names .radiance-flash-tp1"
   rm -f "$probe"
-  ok "T4: the row checker reddens, naming the reason, on a planted claim-count mismatch, a planted sibling served id, and a planted claimant-cell rename (teeth on both channels AND on the row-binding law)"
+  # The AC5 pair-skew plant (cf-160 Tests falsifier (a)): falsify fn's LIMITS
+  # memory in a VALUES copy — 110Gi -> 128Gi — and demand the checker redden
+  # naming the Q9 table. A tree-side plant proves the tree read has teeth, the
+  # note-side plants above only prove the row read does.
+  vprobe=$(mktemp)
+  sed '0,/memory: "110Gi"/s//memory: "128Gi"/' "$VALS" > "$vprobe"
+  if [ "$(grep -c 'memory: "128Gi"' "$vprobe")" = "0" ]; then
+    rm -f "$vprobe"
+    fail "T4: the pair-skew plant found no fn limits memory line to falsify in $VALS — the values read (and with it the AC5 checker) is blind to its own fixture"
+  fi
+  rc=0
+  diag=$(RAD_VALS="$vprobe" check_rows "$NOTE" 2>&1) || rc=$?
+  rm -f "$vprobe"
+  [ "$rc" -ne 0 ] || fail "T4: a fn limits memory skewed to 128Gi passed the AC5 pair checker — the pair table is an always-pass"
+  printf '%s' "$diag" | grep -qE 'radiance: (gpu values memory pair .* != the batched-Q9 re-pin table|roster row does not carry)' \
+    || fail "T4: the pair-skew plant reddened for the WRONG reason: $diag"
+  ok "T4: the row checker reddens, naming the reason, on a planted claim-count mismatch, a planted sibling served id, a planted claimant-cell rename (teeth on both channels AND the row-binding law), and a planted fn pair-table skew reddens the AC5 memory checker"
 fi
 
 printf 'PASS: radiance roster-note contract checks (%s ok)\n' "$checks"

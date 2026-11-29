@@ -601,10 +601,11 @@ if want m4; then
   # green at C02's review.
   for id in qwen3.8-27b-q4 qwen3.8-flash-next-strata-q4 qwen3.8-flash-next-q3 \
             qwen3.8-flash-next-radiance qwen3.8-27b-radiance; do
-    if grep -qF "$id" charts/llama-swap/values.yaml || grep -qF "$id" services/gpu-ai/prod/values.yaml; then
+    if grep -qF "$id" charts/llama-swap/values.yaml || grep -qF "$id" services/gpu-ai/prod/values.yaml \
+       || grep -qF "$id" services/gpu/prod/values.yaml; then
       :
     else
-      fail "M4[AC8]: contract-named id '$id' is absent from both serving authorities (charts/llama-swap/values.yaml, services/gpu-ai/prod/values.yaml) — routing must never point at an unserved id"
+      fail "M4[AC8]: contract-named id '$id' is absent from all three serving authorities (charts/llama-swap/values.yaml, services/gpu-ai/prod/values.yaml, services/gpu/prod/values.yaml) — routing must never point at an unserved id (cf-160 C02: the radiance hops moved to the gpu file)"
     fi
   done
   # cf-143 C01 Tests bullet 4: the retirement negative needle — the vllm
@@ -1630,31 +1631,36 @@ PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
   # half (fn 5 / q27 4 floors and the strata lane unchanged — an additive wave
   # that moves an existing floor is the failure this leg exists to catch).
-  python3 - <<'PY' || fail "M9[C05]: the new lanes' peers/evidence unit is not in place, or a live lane's floor moved (diagnostics above)"
+  python3 - <<'PY' || fail "M9[C05 + cf-160 C02]: the relocated lanes' peers/evidence unit is not in place on the gpu file, a live lane's floor moved, or a stale hop survives gpu-ai (diagnostics above)"
 import sys, yaml
-svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
-peers = ((svc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
+gpu = yaml.safe_load(open("services/gpu/prod/values.yaml"))
+ai = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
+gpu_peers = ((gpu.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
+ai_peers = ((ai.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
 errs = []
 # The peer floor is each lane's OWN default-class row (D45, restated by D-22):
 # fn 5 / q27 4 / flash-TP1 3 / 27b-TP2 2 / fp8_v4 1 — named explicitly so a
-# borrowed rank (e.g. fp8_v4 reusing fn's 5) is a refusal, not a silent drift.
+# borrowed rank is a refusal, not a silent drift. cf-160 C02: the four relocated
+# hops are read from the GPU file; the fp8v4 hop is deferred (its values ride
+# the unmerged branch — U-6; LOUD designed-red note below, never a silent pass).
 EXPECTED_FLOORS = {"radiance": 5, "radiance-q27": 4, "radiance-flash-tp1": 3,
                    "radiance-q27-tp2": 2, "radiance-q27-fp8v4": 1}
 for key, evfile, lane in (
         ("radiance", "radiance-peers-expected.yaml", "radiance"),
         ("radiance-q27", "radiance-q27-peers-expected.yaml", "radiance-q27"),
         ("radiance-flash-tp1", "radiance-flash-tp1-peers-expected.yaml", "radiance-flash-tp1"),
-        ("radiance-q27-tp2", "radiance-q27-tp2-peers-expected.yaml", "radiance-q27-tp2"),
-        ("radiance-q27-fp8v4", "radiance-q27-fp8v4-peers-expected.yaml", "radiance-q27-fp8v4")):
+        ("radiance-q27-tp2", "radiance-q27-tp2-peers-expected.yaml", "radiance-q27-tp2")):
     try:
         ev = yaml.safe_load(open(f"charts/llama-swap/tests/evidence/{evfile}"))[lane]
     except FileNotFoundError:
         errs.append(f"{key}: evidence file charts/llama-swap/tests/evidence/{evfile} missing (law order — evidence FIRST)")
         continue
-    p = peers.get(key)
+    p = gpu_peers.get(key)
     if p is None:
-        errs.append(f"config.peers.{key} missing — C05 must join the lane through the peers seam")
+        errs.append(f"gpu config.peers.{key} missing — cf-160 C02 joins the relocated lane through the peers seam (gpu-radiance-*)")
         continue
+    if key in ai_peers:
+        errs.append(f"gpu-ai config.peers.{key} SURVIVES the strip — a stale hop routes the relocated id to a dead host (AC4 parity)")
     if p.get("models") != ev["models_allowed"]:
         errs.append(f"peers.{key}.models {p.get('models')!r} != the evidence id list {ev['models_allowed']!r}")
     floor = ((p.get("filters") or {}).get("setParams") or {}).get("priority?")
@@ -1662,21 +1668,42 @@ for key, evfile, lane in (
     if floor != want:
         errs.append(f"peers.{key} priority? floor {floor!r} != the evidence floor {want!r} (the floor is the lane's OWN default-class row — the M8 coherence law, per lane)")
     if floor != EXPECTED_FLOORS[key]:
-        errs.append(f"peers.{key} priority? floor {floor!r} != the explicit ladder floor {EXPECTED_FLOORS[key]} (D-22 floors 5/4/3/2/1 — a borrowed rank is a refusal)")
+        errs.append(f"peers.{key} priority? floor {floor!r} != the explicit ladder floor {EXPECTED_FLOORS[key]} (D-22 floors 5/4/3/2/1 — ranks not stolen, not moved)")
     if "/v1" in (p.get("proxy") or ""):
         errs.append(f"peers.{key}.proxy carries a /v1 suffix — request paths append verbatim")
     if p.get("apiKey"):
         errs.append(f"peers.{key} carries an apiKey — the lanes are keyless (cf-143 D8)")
     host = (p.get("proxy") or "").split("//")[-1].split(":")[0]
-    if key != lane and False:
-        pass
-    want_host = "gpu-ai-" + key.replace("_", "-")
+    want_host = "gpu-" + key.replace("_", "-")
     if host.split(".")[0] != want_host:
-        errs.append(f"peers.{key}.proxy host {host!r} does not derive from the roster key ({want_host}.default.svc…) — a drifting name silently breaks the route")
-strata = (peers.get("strata") or {}).get("models") or []
+        errs.append(f"peers.{key}.proxy host {host!r} does not derive from the GPU roster key ({want_host}.default.svc…) — cf-160 C02: the appset name is serviceName+appName, a drifting name silently breaks the route")
+fp_ev_path = "charts/llama-swap/tests/evidence/radiance-q27-fp8v4-peers-expected.yaml"
+try:
+    fp_ev = yaml.safe_load(open(fp_ev_path))["radiance-q27-fp8v4"]
+    fp_hop = gpu_peers.get("radiance-q27-fp8v4") or ai_peers.get("radiance-q27-fp8v4")
+    if fp_hop is None:
+        print("M9-C note: peers.radiance-q27-fp8v4 exists on NEITHER cluster — the fifth lane's values ride "
+              "the unmerged fp8v4 branch; its relocation is U-6 (that ticket's Landing step re-freezes this "
+              "delta). Designed-red deferred, deliberately NOT this ticket's failure.", file=sys.stderr)
+    else:
+        if (fp_hop.get("models") or []) != fp_ev["models_allowed"]:
+            errs.append("peers.radiance-q27-fp8v4.models left its evidence wave — the deferred lane moved without the test session")
+        if ((fp_hop.get("filters") or {}).get("setParams") or {}).get("priority?") != EXPECTED_FLOORS["radiance-q27-fp8v4"]:
+            errs.append("peers.radiance-q27-fp8v4 floor left 1 — the ladder's last rung")
+except FileNotFoundError:
+    errs.append(f"{fp_ev_path} missing — the six-claimant roster grammar requires it (cf-160 keeps it untouched)")
+# Strata: gpu gains the cross-cluster hop (AC6, five ids verbatim); gpu-ai keeps
+# its in-cluster hop byte-unchanged (AC8). The evidence file itself is exempt
+# from the host re-pin (strata's own hop never moved clusters).
 sev = yaml.safe_load(open("charts/llama-swap/tests/evidence/strata-peers-expected.yaml"))["strata"]
-if strata not in sev["models_states"]:
-    errs.append(f"peers.strata.models {strata} left the sanctioned waves — an additive roster wave never moves the MoE lane")
+gs = gpu_peers.get("strata") or {}
+if gs.get("proxy") != "https://ai-llama-swap.spencerslab.com":
+    errs.append(f"gpu peers.strata proxy {gs.get('proxy')!r}, want https://ai-llama-swap.spencerslab.com (the one no-precedent cross-cluster hop; DECISIONS 2026-11-28)")
+if gs and (gs.get("models") or []) not in sev["models_states"]:
+    errs.append(f"gpu strata hop models {gs.get('models')!r} left the sanctioned strata wave — five ids verbatim")
+as_ = (ai_peers.get("strata") or {}).get("models") or []
+if as_ not in sev["models_states"]:
+    errs.append("peers.strata.models on gpu-ai left the sanctioned waves — the relocation never moves the MoE lane (AC8)")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
@@ -1690,20 +1717,31 @@ def model_ids(cfg):
             out.add((rung or {}).get("id") or f"{fam}-{quant}")
     return out
 chart = yaml.safe_load(open("charts/llama-swap/values.yaml"))
-svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
-outer = (svc.get("llama-swap") or {}).get("config") or {}
-ids = model_ids(chart.get("config") or {}) | model_ids(outer)
+# cf-160 C02: the shadow bar spans BOTH cluster overlays now — the radiance
+# wire ids must stay peer-only wherever a router serves them (gpu hosts the
+# hops; gpu-ai keeps strata + its dormant history).
+outers = [(yaml.safe_load(open(f"services/{c}/prod/values.yaml")).get("llama-swap") or {}).get("config") or {}
+          for c in ("gpu-ai", "gpu")]
+ids = model_ids(chart.get("config") or {})
+for o in outers:
+    ids |= model_ids(o)
 for wire in ("qwen3.8-flash-next-radiance-tp1", "qwen3.8-27b-radiance-tp2",
              "qwen3.8-27b-radiance-fp8v4"):
     assert wire not in ids, f"{wire} is a LOCAL llama-swap model id — it would shadow its own unqualified peer"
-    assert wire not in str(outer.get("matrix", "")), f"{wire} appears in the outer matrix — peers stay out of the arena"
+    assert not any(wire in str(o.get("matrix", "")) for o in outers), f"{wire} appears in an outer matrix — peers stay out of the arena"
 PY
   # M9-E: the serving-fact guard extended to the new ids (the C05 half of the
   # M4 no-op guard — every id the tables name must be served somewhere).
-  for id in qwen3.8-flash-next-radiance-tp1 qwen3.8-27b-radiance-tp2 qwen3.8-27b-radiance-fp8v4; do
-    grep -qF "$id" services/gpu-ai/prod/values.yaml \
-      || fail "M9[C05 AC2]: '$id' is absent from the gpu-ai serving authority (peers + lane block) — the tables must never name an unserved id"
+  for id in qwen3.8-flash-next-radiance-tp1 qwen3.8-27b-radiance-tp2; do
+    grep -qF "$id" services/gpu/prod/values.yaml \
+      || fail "M9[C05 AC2 + cf-160 C02]: '$id' is absent from the gpu serving authority (peers + lane block) — the relocation moved the authority; the tables must never name an unserved id"
   done
+  # The fp8v4 id is the deferred fifth-lane delta (U-6): present on NO main
+  # surface by design; LOUD note, never a silent pass, never this ticket's red.
+  if grep -qF "qwen3.8-27b-radiance-fp8v4" services/gpu/prod/values.yaml services/gpu-ai/prod/values.yaml; then
+    fail "M9[cf-160 C02]: the fp8v4 id appears on a main serving authority — cf-160 does NOT relocate the fifth lane (U-6 owns it)"
+  fi
+  printf 'skip: M9-E fp8v4 id authority — branch-pending (fp8v4 ticket Landing step), designed-red deferred\n' >&2
   # M9-F: the pipeline-models opt-in sentence on source AND generated twin.
   for f in "$PM_SRC" "$PM_GEN"; do
     python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-flash-next-radiance-tp1' 'never a default' \

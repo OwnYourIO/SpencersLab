@@ -141,7 +141,7 @@ def test_ac2_guaranteed_pair_with_named_pool():
     equal integer pair, Guaranteed law; Q7 + D15 + Q9 named pool). C03 carrier
     re-aim: the chart ships no resources at all, so the pair is pinned at the
     fn-BLOCK render — the shape production feeds the pod."""
-    docs, _ = R.render(release="gpu-ai-radiance", service=True)
+    docs, _ = R.render(release=R.FN_RELEASE, service=True)
     ctr = R.serve_container(R.deployment(docs))
     res = R.resources(ctr)
     want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": f"{R.SCALARS['guaranteedMemoryGi']}Gi",
@@ -296,7 +296,7 @@ def test_ac2_no_rocr_hip_env():
 _STAGING_LANES = {
     # lane id -> (render fn, pack lfs sha, HF repo) for the two LIVE releases;
     # the resting lanes ride C05's own suite (test_resting_lanes).
-    "fn": (lambda: R.render(release="gpu-ai-radiance", service=True), R.PACK_LFS_SHA, R.PACK_REPO),
+    "fn": (lambda: R.render(release=R.FN_RELEASE, service=True), R.PACK_LFS_SHA, R.PACK_REPO),
     "q27": (R.render_q27, R.Q27_PACK_LFS_SHA, R.Q27_PACK_REPO),
 }
 
@@ -519,7 +519,7 @@ def test_ac6_service_level_render_is_sentinel_free():
     """AC6 + the radiance workflow's second leg, run early here: the extracted
     radiance: service subtree overlays cleanly and the render stays clean
     (D8: no bitwardenIds leg to wake a secret template)."""
-    docs, raw = R.render(release="gpu-ai-radiance", service=True)
+    docs, raw = R.render(release=R.FN_RELEASE, service=True)
     assert "OVERRIDE_" not in raw, (
         f"C04 AC7: the service-level render leaks sentinels: {[ln for ln in raw.splitlines() if 'OVERRIDE_' in ln][:3]}"
     )

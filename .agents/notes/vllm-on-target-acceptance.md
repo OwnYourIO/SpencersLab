@@ -10,6 +10,11 @@
 > byte-untouched as the re-enable procedure — every constant in it still
 > matches the untouched chart. Its contract suite
 > (`tests/notes/vllm-runbook.sh`) retired with the lane.
+> **cf-160 cross-check (2026-11-28).** The GPU-cluster move left this lane parked
+> where it was: the relocation stripped only the radiance surfaces from the
+> gpu-ai overlay, the dormant commented vllm block stayed byte-untouched, and
+> the follow-up that decides its target cluster (gpu's catalog re-fit, or a
+> gpu-ai re-enable) is a separate owner ticket — not this file, not cf-160.
 
 **Provenance.** WeKan card #131 (`cf-131-feat-vllm-fp8-official`), the
 cf-105 successor (`R4EjaHtDeHMjAkDpf`), whose shape this file documented

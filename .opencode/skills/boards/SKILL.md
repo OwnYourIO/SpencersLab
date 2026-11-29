@@ -329,7 +329,12 @@ Checked checklist items and set custom fields ARE the user's answers: consume th
   rename, and never touches a provider-catalog model id. The size order and the local
   mapping authority stay in `pipeline-models` — reference it, never
   duplicate its table. Record the resolved tiers in STATE.json
-  `kickoff.models` and in the claim comment — never as a custom field.
+  `kickoff.models` and in the claim comment — never as a custom field. Dated
+  cross-check (2026-11-28 cf-160): the `gpu-ai/...` strings above are PROVIDER
+  ids, not cluster claims — the endpoint is served by the gpu cluster's
+  llama-swap since the fleet moved with the GPU VM; no route id, default
+  selection or Model(s) label moves with the cluster (literals are
+  owner-gated, cf-143 D27).
 - **priority** — the `Priority` custom field's value (string→int
    coercion; `null`/absent = the default class) joins the card-provided
    answers; the resolved CLASS is recorded in STATE.json

@@ -17,7 +17,8 @@
 # never-force anywhere (D15 posture); attempt-all-then-aggregate-red with the
 # not-configured warn-green (D23); C08/D34 replaced the per-name placement
 # model with ONE vault — the workflow maps only MIRROR_PUSH_TOKENS (name:token
-# records, the ARGOCD_SYNC_TOKENS grammar) and the script's roster rows carry
+# records — the record grammar, the mirror vault's own since cf-139 R8 moved
+# the ArgoCD fan-out to delivered key pairs) and the script's roster rows carry
 # the full name|branch|url truth, so destinations are DISCOVERED, never
 # hardcoded; select grammar per D21 with BLANK == both (its today).
 # D31 (expansion adopted): the workflow is a CALLEE — its jobs display under
@@ -227,7 +228,7 @@ def count(key, text):
 
 # The headline pin: ONE vault reference, env-mapped, under the job only.
 n = count('secrets.MIRROR_PUSH_TOKENS', raw)
-need(n == 1, f'secrets.MIRROR_PUSH_TOKENS occurs {n} time(s) in the workflow, expected exactly once (D34: the dynamic-discovery contract — one vault input like push-argocd\'s ARGOCD_SYNC_TOKENS; adding a destination must not touch YAML)')
+need(n == 1, f'secrets.MIRROR_PUSH_TOKENS occurs {n} time(s) in the workflow, expected exactly once (D34: the dynamic-discovery contract — one vault input; the record blob is this vault\'s own grammar since R8 moved the ArgoCD fan-out to delivered key pairs; adding a destination must not touch YAML)')
 need('secrets.MIRROR_PUSH_TOKENS' in yaml.dump(jobs.get('push-mirrors') or {}),
      'the single vault reference is not under the push-mirrors job')
 # The four retired names are GONE file-wide — env block and header prose

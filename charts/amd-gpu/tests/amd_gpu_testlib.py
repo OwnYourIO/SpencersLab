@@ -54,11 +54,13 @@ import yaml
 GPU_RESOURCE_PREFIX = "amd.com/"                       # code constant (§R7-Q1)
 R9700_POOL_NAME = "gpu-r9700"                          # THE ruling (D21); patched-table row
 APU_POOL_NAME = "gpu-8060s"                            # frozen by the ruling scope
-BARE_GPU_CLAIM = "amd.com/gpu"                         # gpu-cluster claim; C10/D26: carried by the
-#                                                        gpu OVERLAY ADD (the chart default
-#                                                        is claim-less — a tree-global claim
-#                                                        cannot be retired through the appset
-#                                                        chain); the NAME never renames
+BARE_GPU_CLAIM = "amd.com/gpu"                         # gpu-cluster claim; C10/D26 moved the carrier to
+#                                                        the gpu OVERLAY ADD (chart default claim-less);
+#                                                        cf-160 C01 (2026-11-28) RETIRES that ADD by block
+#                                                        deletion — the name is now advertised by the
+#                                                        external-era plugin but claimed by NO pod (the gpu
+#                                                        router renders claim-less; nulls stay inert, D26).
+#                                                        The NAME never renames.
 R9700_CLAIM = GPU_RESOURCE_PREFIX + R9700_POOL_NAME
 APU_CLAIM = GPU_RESOURCE_PREFIX + APU_POOL_NAME
 # D24's suffixed pool, retired by D21, assembled so no AC4-swept file carries it whole:

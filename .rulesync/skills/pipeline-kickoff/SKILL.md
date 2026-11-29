@@ -18,7 +18,7 @@ Run this before resolving or creating a feature folder for a NEW ticket; skip al
    - `Qwen Large` — `openrouter/qwen/qwen3.8-2.4t-a95b`
    - `Qwen Dense` — `openrouter/qwen/qwen3.8-27b`
    - `Qwen Flash` — `openrouter/qwen/qwen3.8-flash`
-   - `Local (gpu-ai)` — run the checked models on the self-hosted `gpu-ai` provider (quants per the `pipeline-models` local mapping). This is the default provider posture: recommend it, and when the user checks no model at all, both tiers take the Flash Next local lane (the derivation below).
+   - `Local (gpu-ai)` — run the checked models on the self-hosted `gpu-ai` provider (quants per the `pipeline-models` local mapping). This is the default provider posture: recommend it, and when the user checks no model at all, both tiers take the Flash Next local lane (the derivation below). Dated note (2026-11-28 cf-160): `gpu-ai` names the PROVIDER, not a cluster — the self-hosted endpoint is served by the gpu cluster's llama-swap since the radiance fleet moved there (strata stays on the gpu-ai box, APU-side, reached through the gpu router's cross-cluster hop); no option label, route id or default moves with the cluster (cf-143 D27).
 
    Derive the routing with the size order and local mapping defined in the `pipeline-models` skill:
    - Exactly one model option checked → that model for BOTH tiers (planning and the other agents).

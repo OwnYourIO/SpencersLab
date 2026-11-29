@@ -42,7 +42,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 NOTE="${RAD_Q27_NOTE:-.agents/notes/radiance-q27-boot.md}"
 RESEARCH="${RAD_Q27_RESEARCH:-.agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/RESEARCH.md}"
-VALS="${RAD_Q27_VALS:-services/gpu-ai/prod/values.yaml}"
+VALS="${RAD_Q27_VALS:-services/gpu/prod/values.yaml}"   # cf-160 C02: the q27 lane home
 
 # The keyless env token the DROPPED rider carried is banned from any runnable
 # line; assembled here because the AC4 repo-wide grep scopes tests/.
@@ -321,14 +321,14 @@ for i, ln in enumerate(lines):
 # Order runs on the RAW text: joined lines would let the [^\n] windows leak
 # across line boundaries and the DOWN/UP positions would mis-compare.
 raw = "\n".join(lines)
-down = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-ai-radiance(?![\w-])[^\n]{0,60}(--replicas=?0|replicas 0)", raw)
-up = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-ai-radiance-q27[^\n]{0,60}(--replicas=?1|replicas 1)", raw)
+down = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-radiance(?![\w-])[^\n]{0,60}(--replicas=?0|replicas 0)", raw)
+up = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-radiance-q27[^\n]{0,60}(--replicas=?1|replicas 1)", raw)
 if not down:
-    errs.append("the note does not record the fn scale-DOWN command (the D1 step-2 switch: kubectl scale deployment gpu-ai-radiance --replicas=0)")
+    errs.append("the note does not record the fn scale-DOWN command (cf-160 C02 re-aim: kubectl scale deployment gpu-radiance --replicas=0)")
 if not up:
-    errs.append("the note does not record the q27 scale-UP command (the D1 step-2 switch: kubectl scale deployment gpu-ai-radiance-q27 --replicas=1)")
+    errs.append("the note does not record the q27 scale-UP command (cf-160 C02 re-aim: kubectl scale deployment gpu-radiance-q27 --replicas=1)")
 if down and up and down.start() >= up.start():
-    errs.append("the q27 scale-UP appears BEFORE the fn scale-DOWN — the order IS the discipline (one device, non-subtractable claims, 9.80 GiB headroom: both-up lands Pending, C16 T3/T5)")
+    errs.append("the q27 scale-UP appears BEFORE the fn scale-DOWN — the order IS the discipline (fn claims 2 of the pool of 2 plus a 1-card q27: both-up lands PENDING on claims — node home gpu since cf-160 C02, C16 T3/T5)")
 if errs:
     print("; ".join(errs[:8]), file=sys.stderr); sys.exit(1)
 PY
@@ -426,8 +426,8 @@ def problems(text):
     # must match across line breaks exactly as the pytest validator does.
     flat = " ".join(text.split())
     sync_windows = [flat[m.start():m.start() + 400] for m in re.finditer(r"(?i)(do ?n[o']t|never)\s+\w*\s*sync\b", flat)]
-    if not any("gpu-ai-radiance-q27" in w and "gpu-ai-llama-swap" in w for w in sync_windows):
-        errs.append("the don't-sync law does not name BOTH gpu-ai-radiance-q27 and gpu-ai-llama-swap (AC7: the q27 lane AND the strata-window app, the D31/D32 unchanged law)")
+    if not any("gpu-radiance-q27" in w and "gpu-ai-llama-swap" in w for w in sync_windows):
+        errs.append("the do-not-sync law does not name BOTH gpu-radiance-q27 (cf-160 home) and gpu-ai-llama-swap (the strata-window app stays gpu-ai) — AC7, the D31/D32 unchanged law")
     # Idle law (C15-r2 re-pin): the note carries the SOURCED interlock — the
     # 503 the first wave armed was a coord parenthetical treated as evidence
     # (D54(4) class); llama-swap's ErrorHandler over a no-endpoints dial is
@@ -444,22 +444,22 @@ def problems(text):
     # across the fence and mis-compare DOWN/UP positions — self-test caught
     # it at authoring, §12.14's fixture-probe habit applied to OUR arms).
     raw = "\n".join(lines)
-    down = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-ai-radiance(?![\w-])[^\n]{0,60}(--replicas=?0|replicas 0)", raw)
-    up = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-ai-radiance-q27[^\n]{0,60}(--replicas=?1|replicas 1)", raw)
+    down = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-radiance(?![\w-])[^\n]{0,60}(--replicas=?0|replicas 0)", raw)
+    up = re.search(r"kubectl[^\n]{0,120}scale[^\n]{0,60}gpu-radiance-q27[^\n]{0,60}(--replicas=?1|replicas 1)", raw)
     if down and up and down.start() >= up.start():
         errs.append("scale order inverted in the note body — DOWN first, THEN UP (the three independent blockers make both-up Pending, §R19/§D54-H)")
     return errs
 
 # The order fixture PROVES the arm bites (§12.14 green-both-ways): the
 # reversed line must FAIL the validator, the correct order must pass.
-correct = ("OWNER-EXECUTED: kubectl scale deployment gpu-ai-radiance --replicas=0\n"
-           "OWNER-EXECUTED: kubectl scale deployment gpu-ai-radiance-q27 --replicas=1\n"
-           "do not sync gpu-ai-radiance-q27 while using it, and do not sync gpu-ai-llama-swap during any strata dance; "
+correct = ("OWNER-EXECUTED: kubectl scale deployment gpu-radiance --replicas=0\n"
+           "OWNER-EXECUTED: kubectl scale deployment gpu-radiance-q27 --replicas=1\n"
+           "do not sync gpu-radiance-q27 while using it, and do not sync gpu-ai-llama-swap during any strata dance; "
            "while q27 rests at replicas 0, the peers.radiance-q27 hop fails with a 502 peer proxy error "
            "(the Service has no endpoints; llama-swap neither health-checks nor hides peers) — loud, never silent.")
-reversed_fixture = ("OWNER-EXECUTED: kubectl scale deployment gpu-ai-radiance-q27 --replicas=1\n"
-                    "OWNER-EXECUTED: kubectl scale deployment gpu-ai-radiance --replicas=0\n"
-                    "do not sync gpu-ai-radiance-q27 while using it, and do not sync gpu-ai-llama-swap; "
+reversed_fixture = ("OWNER-EXECUTED: kubectl scale deployment gpu-radiance-q27 --replicas=1\n"
+                    "OWNER-EXECUTED: kubectl scale deployment gpu-radiance --replicas=0\n"
+                    "do not sync gpu-radiance-q27 while using it, and do not sync gpu-ai-llama-swap; "
                     "while q27 rests at replicas 0, the peers.radiance-q27 hop fails with a 502 peer proxy error "
                     "(the Service has no endpoints; llama-swap neither health-checks nor hides peers) — loud, never silent.")
 if problems(correct):

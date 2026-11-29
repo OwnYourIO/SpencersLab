@@ -19,6 +19,17 @@ and its leg is designed-red until C03 lands the block; no memory value
 moves anywhere. The seqs-5 checkpoint-slot shrink (RESEARCH §2.7: ~4.5 GiB
 host slack appears on the 27b lanes at seqs 5) is RECORDED here, never
 pre-empted — a slot change is a print-gated act, not this wave's edit.]
+
+[2026-11-28 cf-160 batched Q9 — OWNER OVERRIDE of the D7/D10 boot-print
+default FOR THIS TICKET ONLY: the pairs re-pin NOW against the 150 GB
+premise (C02's table), receipt-gated by the U-1 print. The table's NUMBERS
+are identical to the held figures — fn 110/110 RE-DERIVED (not inherited),
+flash-TP1 110/110, q27 24/24, q27-TP2 24/24 — so what moves is the
+justification, not the bytes, and this values-file pin stays as the drift
+bar of the Q9 table itself. R.SERVICE_VALUES is the GPU file since C02: the
+four relocated legs read the new home (designed-red naming C02 until the
+lane subtrees land); the fifth stays designed-red naming the fp8v4 landing
+(U-6).]
 """
 
 from __future__ import annotations
@@ -28,49 +39,52 @@ import yaml
 
 import radiance_testlib as R
 
-# The held pairs, per lane (D10/D7): fn + flash-TP1 hold the fn working set
-# (110Gi), the 27b lanes hold the 24Gi band. Pre- and post-C02 — the context
-# move is orthogonal to the cgroup price (plan fact 11). The fp8v4 lane holds
-# the 24Gi band with its q27-TP2 sibling (D-4); its block is C03's, so the
-# fifth param is designed-red naming C03 until that lands.
-HELD_MEMORY = {
-    "radiance": "110Gi",
-    "radiance-q27": "24Gi",
-    "radiance-flash-tp1": "110Gi",
-    "radiance-q27-tp2": "24Gi",
-    "radiance-q27-fp8v4": "24Gi",
-}
+# The pair table (cf-160 Q9; the D10/D7 era name HELD_MEMORY survives as the
+# leg's identity): fn + flash-TP1 hold the 110Gi working-set class, the 27b
+# lanes the 24Gi band. Values match R.Q9_PAIR_TABLE — the SINGLE source; a
+# divergence here reddens the Q9 conformance legs, this dict no longer
+# duplicates it for the four relocated lanes. The fp8v4 lane holds the 24Gi
+# band with its q27-TP2 sibling (D-4); its block is C03's, so the fifth param
+# stays designed-red naming that ticket until U-6 lands it.
+HELD_MEMORY = {lane: req for lane, (req, _lim) in R.Q9_PAIR_TABLE.items()}
+HELD_MEMORY["radiance-q27-fp8v4"] = R.Q27_FP8V4_MEMORY
 
 
 def _lane_app(name: str) -> dict:
     svc = yaml.safe_load(R.SERVICE_VALUES.read_text())
     block = svc.get(name)
-    assert isinstance(block, dict), f"D10: no top-level {name}: block in the gpu-ai service values"
+    assert isinstance(block, dict), f"D10/cf-160 C02: no top-level {name}: block in the gpu service values"
     return block.get("app-template") or {}
 
 
 @pytest.mark.parametrize("lane,mem", sorted(HELD_MEMORY.items()))
 def test_d10_held_memory_pair_is_unmoved_in_the_values_file(lane, mem):
-    """D10: the authored resource pair is the HELD figure for every lane, both
-    maps equal (the Guaranteed law) — C02's context move must not ride on a
-    memory re-pin, and a later "helpful" one reddens this leg in the values
-    file before it ever reaches the render."""
+    """Q9 pair pin (era: D10 held memory): the authored resource pair equals
+    the re-pin table on BOTH maps (the Guaranteed law). Under cf-160 the
+    justification moved (150 GB premise, receipt-gated), the numbers did not;
+    a later un-ruled re-pin reddens this leg in the values file before it
+    ever reaches the render. U-1's allocatable print materially below premise
+    sends the table back via NEEDS_INFO — a test-session edit, never a dev
+    value tweak past this bar."""
     app = _lane_app(lane)
     cont = (((app.get("controllers") or {}).get("radiance") or {}).get("containers") or {}).get("radiance") or {}
     res = cont.get("resources") or {}
     for side in ("requests", "limits"):
         got = (res.get(side) or {}).get("memory")
         assert got == mem, (
-            f"D10: {lane} resources.{side}.memory is {got!r}, want the held {mem!r} — "
-            "no memory value changes anywhere in this ticket (D7: prints price numbers, "
-            "estimates do not; cf-143 D28(6)/cf-144 P11). The context move (C02) touches "
-            "the RADIANCE_MAX_MODEL_LEN env only; a memory re-pin is a separate print-gated act"
+            f"cf-160 Q9/D10: {lane} resources.{side}.memory is {got!r}, want the table's {mem!r} — "
+            "the pairs move only by the batched Q9 ruling riding the U-1 receipt (D7/D10 boot-print "
+            "law stands for every OTHER wave; cf-143 D28(6)/cf-144 P11). The context figure "
+            "(RADIANCE_MAX_MODEL_LEN) is the bug ticket's own print-gated lever"
         )
 
 
 def test_d10_fn_guaranteed_memory_scalar_is_the_held_110():
-    """D10: fn's block scalar is the P11 HELD 110 (the render-side legs splice
-    from it — pinning the scalar pins the whole chain, source to render)."""
+    """D10 (Q9-annotated 2026-11-28): fn's block scalar is the 110 — RE-DERIVED
+    against the 150 GB premise by batched Q9 (the value matches the old P11 held
+    figure; the receipt-gate moved from a boot print to the U-1 allocatable
+    print). The render-side legs splice from it — pinning the scalar pins the
+    whole chain, source to render."""
     app = _lane_app("radiance")
     got = app.get("guaranteedMemoryGi")
     assert got == R.SCALARS["guaranteedMemoryGi"] == 110, (
