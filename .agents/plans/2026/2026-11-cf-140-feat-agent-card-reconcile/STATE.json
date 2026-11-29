@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-29T15:40:00Z",
+ "updated_at": "2026-11-29T23:50:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1287,14 +1287,74 @@
    ]
   },
   "C17": {
-   "title": "Re-pin sweep II: boards lock doctrine, overview.md, dispatch retirement (Q-B), N4/N8",
-   "size": "L",
-   "wave": 4,
-   "depends_on": [
-    "C15"
-   ],
-   "status": "pending",
-   "ruled": "Q-B = RETIRE (owner 2026-11-23T21:17Z): both dispatch surfaces deleted here; Q-A interaction handled — C01 flipped the row, C17 removes it"
+   "status": "CODE COMMITTED 80ec09fa4 (lockless, annotated): dev half + test half, coord-verified node 491/491/0 twice + 8 shell families green + designed-red residue byte-identical (c19,c24,k1-3,m1,H9,cf96-tz t3,port-lbf t4). Review lane next.",
+   "dev_handoff": {
+    "verified_by_coord": "tests/ CLEAN; dispatcher trio deleted; node 484/478/6 = exactly the declared six arms; pipeline-locks 0 live-surface",
+    "declared_reds_node": [
+     "barrel SIXTEEN->17 (mount, TDZ-side measured)",
+     "barrel cover-equality",
+     "block roster whole-values 5->4",
+     "block quintuple->quadruple",
+     "core C04 agent-filter",
+     "compaction h6 DRIFT leg (5 rows now 0 + q-notify permanent ALLOW)"
+    ],
+    "declared_reds_shell": [
+     "card-reconcile r4 (r5/r6 STAYED GREEN - brief contradiction)",
+     "agent-perms A16 28->27",
+     "agent-perms A24 (ROSTER literal still names the dispatcher; brief expectation CONTRADICTED; negative controls never executed behind the roster fail -> re-pin AND prove biting)",
+     "agent-narratives N1-N4,N6,N10 (PIPE16 iterates deleted file; N6 reds via raw FileNotFoundError)",
+     "rulesync-surface c26 + c23 (exactly 3 lease-era needles retire; c19 reason is the cf-85 custom-field pin, NOT the roster)",
+     "repo-label-filter t1/t2/t5",
+     "board-context t6 (reason text changed)",
+     "cf140-drift d3",
+     "cf140-retire j2/j5/j8"
+    ],
+    "arm_defects_found_by_dev": [
+     "d3: pre-check fails when the ruled-deleted file is missing (unwinnable)",
+     "j5: grep needle builds loops/.agents/loops/... (unsatisfiable)",
+     "j2: drift control injects OUTSIDE the scanned window (vacuous pass)"
+    ],
+    "drained_green": [
+     "j3",
+     "j4",
+     "j6",
+     "j7",
+     "noop-marker N4+N8 (13/13)",
+     "agents-md c13 (14/14)",
+     "gate t20",
+     "provider-loops t6+t8 (11/11)",
+     "multi-repo t2 (8/8)",
+     "cf140-drift d2",
+     "dispatcher 31/31 incl D10 controls"
+    ],
+    "owner_defaults_as_applied": {
+     "N6": "test lane 19b67fe9a; N6 now reds ONLY via FileNotFoundError (guard owed by test lane)",
+     "M9": "Form-response wording in skill + resume procedure; STOP_MSG literal kept byte-identical (W3/W7 pin across 8 homes)",
+     "G1": "firewall.ts readChildTwin + child-bind leg, verified on 5 faces; closure ARM owed by test lane at the production seam",
+     "barrel": "seams-aggregator: new mount.ts 247 lines TDZ-side; barrel 812->635",
+     "question-notify": "byte-untouched (sha 508261d8...); h6 rows -> permanent ALLOW class; j8 leg-1 admit owed by test lane"
+    },
+    "deviations": [
+     "4 sanctioned generates ending --check green + no-op by content hash",
+     "applyCardTick moved to mount too",
+     "edited card-reconcile.md loop + dev-deploy pair beyond C17.md list",
+     "kept past-tense dispatcher naming in Context-handoff bullet for H5 needles",
+     "cleaned untracked scripts/__pycache__ pyc files that broke cf140-ad73 UTF-8 scan"
+    ],
+    "hazard_reported": "a still-live session under the retired dispatcher agent now answers RUN (not LIVE) at the gate; gate NOT adjusted (Q-B ruled); backstop = owner single-scheduler + all loop tasks disabled until C19"
+   },
+   "test_lane": "barrel announce mount (both lists), b1/core/h6 re-pins, G1 closure arm at the seam, r4, A16, A24+prove-biting, narratives PIPE16+N6-guard, c26/c23, repo-label-filter, board-context t6, gate t17 NOW actionable, d3/j5/j2 ARM-BUG fixes (M-1 precedent), j8 admit, README-succession ledger",
+   "test_handoff": {
+    "node": "484->491/491/0 twice: +1 mount per-leg TDZ arm (re-measured), +6 G1 closure arms in NEW card-runner-firewall.test.ts (production seam, env.mount-built)",
+    "shell": "retire 9/9 (incl 3 arm-bug repairs d3/j5/j2 with before/after mutants), drift 5/5, agent-perms 24 (A16 27-source, A24 negative controls now executing+biting), narratives 12 (PIPE16 re-pin, N6 named-reason guard), gate 23 (t17 exact-list re-pin, 4 wrong-form mutants reject), rulesync c23/c26, card-reconcile, board-context, repo-label-filter",
+    "declaration_deltas": [
+     "t1 was green -- its real defect was a silently-disconnected leg 9 (repaired)",
+     "j8 true holder set 13 (own rewrite cleaned the suite last literal)",
+     "j5 hid a SECOND latent arm defect ($AGENTS unbound)",
+     "coord restart note omitted item 5; tree showed G1 closure unlanded; it shipped this session"
+    ],
+    "integrity": "all mutations sha256-restored (firewall f3e02319, core 9ee1af79, h6 plants); aislop pin 6a98edaa intact; pinned tsc 0; rulesync --check clean; bash -n x9"
+   }
   },
   "C18": {
    "title": "Coord intake rewrite: no card-fetch expectation, four intake paths, MCP propose",
@@ -1465,7 +1525,8 @@
    "the 7 remaining pipeline-locks citation lines, drained to zero"
   ],
   "n6_status": "RESOLVED 2026-11-29: narrowed per owner default. Frontmatter-outside-permissions frozen; permissions subtree DELEGATED to A24/A12/A21-A23 (proven load-bearing -- a planted illegitimate edit row leaves N6 green and reddens coord-inwork i4 + an agent-perms arm). Body prose governed by N1/N3/N4/N5/N11. Header-set + tail legs added; the C07 named-bullet exception retired. N6 OFF the designed-red roster, no owner item outstanding on it.",
-  "t17_status": "OPEN -- C17 dev has not yet landed the gate-script roster shrink; the test lane correctly SKIPPED the t17 re-pin rather than pinning a half-changed tree. Repair shape already proven in coord-inwork i4."
+  "t17_status": "OPEN -- C17 dev has not yet landed the gate-script roster shrink; the test lane correctly SKIPPED the t17 re-pin rather than pinning a half-changed tree. Repair shape already proven in coord-inwork i4.",
+  "r5_r6_note": "r5/r6 stayed green through C17 dev (brief expected reddens) -- ledger corrected by test lane"
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
