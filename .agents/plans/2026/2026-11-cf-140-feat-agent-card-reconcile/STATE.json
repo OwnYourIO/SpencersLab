@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-28T10:15:00Z",
+ "updated_at": "2026-11-29T11:30:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1208,7 +1208,36 @@
    "depends_on": [
     "C15"
    ],
-   "status": "pending"
+   "status": "in_review",
+   "commit": "794a0f308",
+   "dev_rounds": 1,
+   "review_rounds": 0,
+   "test_rounds": 1,
+   "measured_tip": "node 484/484/0 (lane x2 + coord x1). ZERO node fails. Shell designed-reds below.",
+   "landed": "52 agent files re-worded (not blanked) to name card-runner as live owner of registration/classification/compaction; roster zero-hit across 25 sources + 25 mirrors; reconciler paragraph = full variant; A15 red->green AS CHUNK-SPECIFIED (verified genuine: independent sha256 over all six board-coord files, planted re-added heartbeat still reddens).",
+   "h6_shrink": "58 -> 6 rows, 79 -> 20 MEASURED hits (the 27 in my routing note was stale arithmetic -- corrected by the lane). Rows deleted only after per-path zero verification, then proven 3 ways: unlisted-file plant reddens; drained-file plant reddens (deletion does not un-fence -- a NEW case); row-deleted-for-still-hitting-file reddens.",
+   "s3_s7_repin": "S3: explicit named-set exception for the ONE A24-pinned .rulesync/subagents/** grant row at its load-bearing position, pipeline side only -- reddens on remove/move/plant-on-standalone/unrelated-effect-flip. S7: byte-freeze admits ONLY pure in-place token re-points -- reddens on a non-token reword or token-swap-plus-extra-word. BOTH were created by MY grant ruling f907d93c3 and had gone load-bearing here.",
+   "roster_corrections": [
+    "A15 REMOVED from designed-red roster (green, C16-mandated, verified biting)",
+    "c13 REMOVED from roster (was listed red; went green legitimately -- its research-only-chain law satisfied by the reconciler wording)",
+    "r5 already off roster (green)",
+    "N6 STAYS RED, reason byte-identical EXCEPT first-offender rotated agent-board-coord.md -> agent-coord.md (N9 forced a frozen-prefix move). Future N6 follow-ups must expect agent-coord first -- flagged, not discovered cold."
+   ],
+   "grant_fallout_open": [
+    "session-origin s4: CONTROL FAILED -- \"splice4 rejects the canonical four-allow form\"; suspected cause is MY grant-row addition (f907d93c3) shifting a control the suite pins. A broken control = a check that cannot fail; needs reconciliation, not a roster entry.",
+    "agent-dev-deploy t2: deploy-pair mirror law vs the grant widening -- same root (grant exists only on the dev pair).",
+    "These two are consequences of MY earlier permission ruling, so they are coord-side reconciliation, not C17 work."
+   ],
+   "shell_reds_final": [
+    "gate t20 + provider-loops t6: gate enumerates 5 agent names vs the quadruple pin (C17 Q-B dispatcher retirement)",
+    "board-context t6 (cf-126 4-name law vs 5 conjuncts)",
+    "ad73 a2",
+    "intake k1 (C18)",
+    "handoff m1 (C19)",
+    "N4, d2/d3, t17, c19, j2-j8 (j8 names question-notify)",
+    "H9 (machine-state, pre-existing)",
+    "N6 (owner decision pending)"
+   ]
   },
   "C17": {
    "title": "Re-pin sweep II: boards lock doctrine, overview.md, dispatch retirement (Q-B), N4/N8",
@@ -1373,7 +1402,8 @@
   "c22_chunk_file": "AUTHORED retroactively 2026-11-28 (chunks/C22.md) — the plan_notes entries (file_size_debt, c22_dispatch_notes, leg_announce_law_2026_11_28, wave3_sequence_2026_11_28) remain the dispatch-time history; C22.md is now the contract for the owed review round, and the standing rule is DECISIONS-recorded: no chunk dispatches without a chunk file",
   "j8_mechanism_2026_11_28": "VERIFIED: j8 leg 1 is DIRECTORY-RECURSIVE over .opencode/plugin/ (fails on any hit) — no plugin-side file enumeration exists; the enumerated allow-list is leg 2's (tests/ + .agents/, three recorded survivors). The C21 record's 'j8 file set gains question.ts' consequence is superseded as mechanism-wrong (DECISIONS 2026-11-28). Citation count at C22 tip: 7 = barrel 5 + question.ts 1 + detect-forward.ts 1; C17's drain scrubs all seven to zero",
   "tip_history_2026_11_28_c14": "C14 committed ad53913ac: node 631 registered / 560 pass / 71 fail (fail set down from 102 at the C22 tip); registry suite 34/36 (two harness-limit reds); q6-4 both legs cleared; tsc/--check status per the lane hand-back. Concurrent test lane: barrel announce + four re-pins in flight. C14 review OWED. Review notes remain the tip authority per the numbers rule; prior tip notes (C08-era, C22-probe-era) stand as dated history.",
-  "r5_roster_final": "r5 removed from the designed-red roster (self-cleared legitimately at C15 with phantom + missing-export mutants both reproducing red). Current designed-red set: A15, N6(owner), t6, N4, d2/d3, c13/t17/t20/c19, r1, H9, N9/N10/N12, j2-j8, plus the 3 phase-2 compaction survivors."
+  "r5_roster_final": "r5 removed from the designed-red roster (self-cleared legitimately at C15 with phantom + missing-export mutants both reproducing red). Current designed-red set: A15, N6(owner), t6, N4, d2/d3, c13/t17/t20/c19, r1, H9, N9/N10/N12, j2-j8, plus the 3 phase-2 compaction survivors.",
+  "question_notify_ruling_still_open": "h6 has 6 rows left, ALL owned by C17, EXCEPT the 2 question-notify comments which need an explicit owner keep-or-drain ruling -- the file itself stays byte-untouched under O2, so draining them means a decision about an owner-disabled plugin, not an edit."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
