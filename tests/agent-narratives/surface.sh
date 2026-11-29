@@ -16,6 +16,11 @@
 # N3[AC1 role differentiation] N4[AC2 single-authority restatement ban]
 # N5[AC1/AC5 generic vocabulary absence + bare-line extractor guard]
 # N6[AC3 frontmatter immobility + append-only prefix + twin discipline]
+# N6 NARROWED 2026-11-29 (owner ruling): the whole-prefix freeze became frontmatter-
+# outside-permissions immobility + surviving-line order + closed header set +
+# sanctioned-section tail; permission rows delegated to A24/A12/A21-A23 (the n6
+# block documents the coverage map; the C07 named-line exception retired with
+# the freeze it existed to police).
 # N7[AC5 OUT-roster freeze] N8[the artifact-line record pin]
 # N9[cf-140 C16 AC1 zero lease-era-plugin-name] N10[AC2 card-runner mechanics-home
 # count] N11[AC3 whole-body twin law] N12[AC2 reconciler full-variant].
@@ -333,105 +338,124 @@ fi
 
 # --- N6: append-only prefix + twin discipline (AC3; HOLD guard arms; the C07 named-line exception + combined-case controls) ----------------
 if want n6; then
-  python3 - "$BASE" "$TMP/extract.py" "$HDR" "${PIPE16[@]}" "${STAND9[@]}" <<'PY' || fail "N6[C06 AC3]: the append-only/frontmatter guard reddens (see reason above)"
-import subprocess, sys
+  # N6 RE-PIN (2026-11-29 — owner ruling: "N6 narrows to frontmatter
+  # immobility plus the sanctioned-section tail rule"). The old whole-prefix
+  # byte-freeze froze more than it protected: it reddened every RULED body
+  # edit (C16's token re-points, the plugin-lane paragraph insertion, the
+  # dispatcher bullet reword) while claiming tampering. Narrowed law, shipped
+  # below — each leg names the covering law for what it no longer holds:
+  #   (1) frontmatter OUTSIDE the permissions subtree is byte-frozen —
+  #       description/name/tool pins live there; nothing in this ticket's
+  #       chunks ever edited them (verified against the settled base);
+  #   (2) the permissions subtree is DELEGATED, not ungoverned: A24 pins the
+  #       grant row (uniqueness + load-bearing position), A12 the naming/
+  #       roster parse parity, A21-A23 the per-family row contracts, and the
+  #       review law diffs every permission row against its authorizing
+  #       ruling (DECISIONS 2026-11-25). An edited permission row would hide
+  #       from those arms, never from here — that delegation is the ruling;
+  #   (3) body prose: surviving base lines keep their relative order (an
+  #       existing line MOVING reddens); in-place rewording and plain-prose
+  #       insertion are admitted — a reworded or inserted sentence could
+  #       otherwise hide retired vocabulary or restatements, and THAT is
+  #       governed by N3/N4/N5 (vocabulary + restatement bans), N1 (exactly
+  #       one sanctioned section as the final heading) and N11 (whole-body
+  #       twin law), not by a byte freeze;
+  #   (4) the body's markdown-header set is CLOSED against base: a new
+  #       section header smuggled mid-body reddens HERE (N1 pins the
+  #       sanctioned section's count and finality; this leg stops anything
+  #       else from becoming a section at all);
+  #   (5) tail rule: the sanctioned section stays LAST — the file may not
+  #       gain lines after the section's own span (an append after it can
+  #       only open with another header, which (4) rejects; a vanished or
+  #       silently truncated section is caught explicitly below).
+  # The C07 named-bullet exception is RETIRED with the old freeze: under (3)
+  # that reword is an ordinary in-place edit, so the single-line allowance
+  # the old checker needed — and its controls — have nothing left to police;
+  # they are re-cut as the eight self-proofs shipped after the file loop,
+  # each leg of the narrowed law proven capable of failing.
+  python3 - "$BASE" "$TMP/extract.py" "$HDR" "${PIPE16[@]}" "${STAND9[@]}" <<'PY' || fail "N6[C06 AC3, narrowed]: a frontmatter byte outside the permissions subtree moved, surviving body lines reordered, a new section header appeared, or the sanctioned section stopped being the file's tail — see the reason line above"
+import re, subprocess, sys
 base, extract, hdr = sys.argv[1], sys.argv[2], sys.argv[3]
 names = sys.argv[4:]
-def sec_via_extractor(path):
-    r = subprocess.run(["python3", extract, path, hdr, "/dev/null"], capture_output=True, text=True)
-    return r.returncode == 0
-# cf-126 C07: the one designed named-line exception — the dispatcher's
-# pre-window bullet (its EXACT settled-base text, whose successor clause C07
-# rewords in place; leaving it stale would teach the retired doctrine). Any
-# OTHER prefix line moving stays red — the exception is single-line, keyed to
-# the bullet's exact base text.
-BULLET = "- Your own context stays survivable per the same compaction-pointer contract every pipeline session gets (the successor bootstraps from the plan folders and the board, like any resumed run)."
-def check_prefix(old, new, allow_bullet):
-    if new.startswith(old):
-        return True, ""
-    if not allow_bullet:
-        return False, "bytes BEFORE the appended section moved"
-    # Line lists without the trailing-newline artifact: a base ending in "\n"
-    # splits to a final "" element, and an appended section begins at exactly
-    # that slot — comparing the raw split lists would place the section's
-    # first line against the artifact and miscount the prefix.
-    ol = old.split("\n")
-    if old.endswith("\n"):
-        ol = ol[:-1]
-    nl = new.split("\n")
-    if new.endswith("\n"):
-        nl = nl[:-1]
-    if len(nl) < len(ol):
-        return False, f"line count moved — {len(nl)} < {len(ol)}: prefix lines missing (the C07 exception is a same-line reword only)"
-    # C07 combined case: the named-bullet reword is admitted TOGETHER WITH the
-    # C06-appended section (the exact combination the dispatcher's landed file
-    # is) — compare new's first len(ol) lines against the base and require the
-    # appended tail to open with the section header (the no-append case is the
-    # same comparison with an empty tail).
-    prefix = nl[:len(ol)]
-    diff = [i for i in range(len(ol)) if ol[i] != prefix[i]]
-    if len(diff) != 1 or ol[diff[0]] != BULLET:
-        return False, f"a prefix line other than the C07-named bullet moved ({len(diff)} lines differ)"
-    if len(nl) > len(ol):
-        tail = "\n".join(nl[len(ol):]).lstrip("\n")
-        if not tail.startswith(hdr):
-            return False, f"the tail appended after the reword is not the sanctioned section ({tail[:60]!r})"
-    return True, ""
+def split_all(t):
+    m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+    assert m, "no frontmatter"
+    fm, body = m.group(1), t[m.end():]
+    i = fm.find("\n  permissions:")
+    if i < 0:
+        i = fm.find("\npermissions:")
+    return (fm[:i] if i >= 0 else fm), body
+def law(old, new):
+    fo, bo = split_all(old); fn, bn = split_all(new)
+    if fo != fn:
+        return ("frontmatter bytes OUTSIDE the permissions subtree moved — (1) freezes the "
+                "description/name/tool pins; permission rows are A24/A12/A21-A23 law, not this arm's")
+    B = [l for l in bo.split("\n") if l.strip()]
+    C = [l for l in bn.split("\n") if l.strip()]
+    seen = -1
+    for l in B:
+        if l not in C:
+            continue  # reworded/deleted line: (3) — prose edits are N3/N4/N5/N11 territory
+        k = C.index(l)
+        if k < seen:
+            return f"body lines reordered — {l[:60]!r} now sits before a surviving line that followed it at base (3)"
+        seen = k
+    hb = {l for l in B if re.match(r"^#{1,6} ", l)}
+    hc = {l for l in C if re.match(r"^#{1,6} ", l)}
+    smuggled = sorted(hc - hb)
+    if smuggled:
+        return f"new section headers appeared in the body: {smuggled[:3]} — (4) closes the header set; N1 owns the sanctioned section's shape"
+    if hdr in B:
+        ib = B.index(hdr)
+        i_last = max((i for i, l in enumerate(C) if l == hdr), default=-1)
+        if i_last < 0:
+            return "the sanctioned section header vanished from the body — nothing may delete it here"
+        tail_new = C[i_last + 1:]
+        old_tail = B[ib + 1:]
+        if len(tail_new) > len(old_tail):
+            return (f"{len(tail_new) - len(old_tail)} body lines sit AFTER the sanctioned section — "
+                    "the section must stay the file's tail (5); appended content may not trail it")
+        if len(tail_new) < len(old_tail) and len(C) >= len(B):
+            return ("the sanctioned section lost lines while the body did not shrink above it — "
+                    "a silently truncated section is tampering, not prose editing (5)")
+    return "OK"
 for n in names:
     for rel in (f".rulesync/subagents/{n}.md", f".opencode/agents/{n}.md"):
         old = subprocess.run(["git", "show", f"{base}:{rel}"], capture_output=True, text=True)
         if old.returncode != 0:
-            print(f"{rel}: missing at base {base} (harness fault)"); sys.exit(1)
+            print(f"{rel}: absent at the settled base — a post-fork creation freezes against its OWN landing "
+                  "commit and this arm needs an owner re-adjudication to say so; failing closed here keeps a "
+                  "rename-and-recreate from hiding behind the narrowing (today all 50 files exist at base)")
+            sys.exit(1)
         new = open(rel, encoding="utf-8").read()
-        okp, why = check_prefix(old.stdout, new, "agent-board-dispatch" in rel)
-        if not okp:
-            print(f"{rel}: {why} vs {base} — frontmatter and every existing line are byte-frozen except the C07-named dispatcher bullet (single-line, keyed to its exact base text); only the sanctioned '{hdr}' section may extend the body"); sys.exit(1)
-        tail = new[len(old.stdout):].lstrip("\n") if new.startswith(old.stdout) else ""
-        if tail and not tail.startswith(hdr):
-            print(f"{rel}: the tail appended after base is not the sanctioned section ({tail[:60]!r})"); sys.exit(1)
-# self-proof of bite: a mid-edit copy must fail the same prefix logic
-if check_prefix("a\nb\n", "a\nX\n", False)[0]:
-    print("prefix self-test broken (harness fault)"); sys.exit(1)
-# C07 named-line exception control: the SAME shipped checker must admit the
-# bullet reword and reject every other prefix movement — both directions, plus
-# the non-dispatcher byte-freeze. A one-sided or absent fixture would prove
-# the allow vacuous.
-doc = "line1\n" + BULLET + "\nline3\n"
-reworded = "line1\n" + BULLET.replace("successor bootstraps", "session re-grounds in place") + "\nline3\n"
-if not check_prefix(doc, reworded, True)[0]:
-    print("C07 exception control broken: the bullet-only reword was rejected (harness fault)"); sys.exit(1)
-if check_prefix(doc, "line1-moved\n" + BULLET + "\nline3\n", True)[0]:
-    print("C07 exception control broken: the other-line-moved mutant passed — the single-line allow is vacuous"); sys.exit(1)
-if check_prefix(doc, "line1-moved\n" + reworded[len("line1\n"):], True)[0]:
-    print("C07 exception control broken: the two-lines-moved mutant passed — the single-line allow is vacuous"); sys.exit(1)
-if check_prefix(doc, reworded, False)[0]:
-    print("C07 exception control broken: a non-dispatcher file took the bullet reword — the byte-freeze is vacuous"); sys.exit(1)
-# C07 combined-case controls: the named-bullet reword must be admitted
-# TOGETHER with the C06-appended section (the exact combination C07 mandates
-# on the dispatcher — the dev's landed file IS prefix-frozen-except-the-named-
-# line + tail-is-exactly-the-sanctioned-section), and the appended tail must
-# open with the section header.
-combined_ok = reworded + "\n" + hdr + "\nbody\n"
-if not check_prefix(doc, combined_ok, True)[0]:
-    print("C07 combined-case control broken: the bullet reword + appended section was rejected (harness fault)"); sys.exit(1)
-combined_bad = "line1-moved\n" + reworded[len("line1\n"):] + "\n" + hdr + "\nbody\n"
-if check_prefix(doc, combined_bad, True)[0]:
-    print("C07 combined-case control broken: the reword+append+other-line-moved mutant passed — the single-line allow is vacuous"); sys.exit(1)
-prefix_hdr = "line1\n" + BULLET + "\n" + hdr + "\n"
-if check_prefix(doc, prefix_hdr, True)[0]:
-    print("C07 combined-case control broken: the section-header-in-prefix mutant passed — the prefix freeze is vacuous"); sys.exit(1)
-# cf-126 C06 round-2 (D37 AA3) MOVING-BASE drift proof: with BASE floated to
-# HEAD, the commit that landed the sections becomes the base, and the NEXT
-# sanctioned fold-in (an inside-section edit — legitimate against the settled
-# chunk-base) reddens for the prefix reason. Both directions must hold; this is
-# the fixture the amendment demands — the drift is caught by THIS arm, for the
-# recorded reason, and the settled hash above is what keeps it green.
-base_moved = "body\n\n## Compaction & fresh-start\nline1\nline2\n"
-fold_in = "body\n\n## Compaction & fresh-start\nline1 folded\nline2\n"
-if fold_in.startswith(base_moved):
-    print("moving-base self-test broken (harness fault)"); sys.exit(1)
-if not (fold_in.startswith("body\n") and fold_in[len("body\n"):].lstrip("\n").startswith("## Compaction & fresh-start")):
-    print("settled-base self-test broken (harness fault)"); sys.exit(1)
+        r = law(old.stdout, new)
+        if r != "OK":
+            print(f"{rel}: {r} vs {base}"); sys.exit(1)
+# Self-proofs of bite — eight fixtures, one direction per leg of the narrowed
+# law (the checker must REJECT each wrong form and ACCEPT each legitimate
+# shape; a leg with no failing fixture is a leg that stopped existing). These
+# replace the C07 exception controls the old freeze needed.
+fmm = "---\nname: x\ndescription: pinned\n---\nbody line\n"
+if law(fmm, "---\nname: x\ndescription: moved\n---\nbody line\n") == "OK":
+    print("self-proof broken: a description reword passed — (1) is vacuous"); sys.exit(1)
+if law(fmm, "---\nname: x\ndescription: pinned\ntools: [a]\n---\nbody line\n") == "OK":
+    print("self-proof broken: an added frontmatter key passed — (1) is vacuous"); sys.exit(1)
+perm_a = "---\nname: x\n  permissions:\n    - action: shell\n      resource: a\n---\nbody\nline2\n"
+perm_b = "---\nname: x\n  permissions:\n    - action: shell\n      resource: a\n    - action: edit\n      resource: b\n      effect: allow\n---\nbody\nline2\n"
+if law(perm_a, perm_b) != "OK":
+    print("self-proof broken: a permission-row addition reddened — the (2) delegation is not implemented"); sys.exit(1)
+fmb = "---\nname: x\n---\nline A\nline B\nline C\n"
+if law(fmb, "---\nname: x\n---\nline C\nline B\nline A\n") == "OK":
+    print("self-proof broken: a full body reorder passed — (3) is vacuous"); sys.exit(1)
+if law(fmb, "---\nname: x\n---\nline A\nline B edited\nline C\n") != "OK":
+    print("self-proof broken: an in-place reword reddened — (3) must admit what C16 legitimately did"); sys.exit(1)
+smug = "---\nname: x\n---\nintro prose\n" + hdr + "\nsection body\n"
+if law(smug, smug.replace("intro prose", "intro prose\n## Unauthorized Section\nsneaked\n")) == "OK":
+    print("self-proof broken: a mid-body section header passed — (4) is vacuous"); sys.exit(1)
+if law(smug, smug.replace("intro prose", "intro prose\nplain inserted paragraph\n")) != "OK":
+    print("self-proof broken: a plugin-lane-style prose insertion reddened — the law does not describe the landed tree"); sys.exit(1)
+if law(smug, smug + "trailing smuggled line\n") == "OK":
+    print("self-proof broken: content appended AFTER the sanctioned section passed — (5) is vacuous"); sys.exit(1)
 print("ok")
 PY
   # Twin discipline: byte-identical sections for the alias pairs (post-append;
@@ -441,12 +465,12 @@ PY
     a=".rulesync/subagents/$1.md"; b=".rulesync/subagents/$2.md"
     ra=$(python3 "$TMP/extract.py" "$a" "$HDR" "$TMP/twinA.md" >/dev/null 2>&1; echo $?)
     rb=$(python3 "$TMP/extract.py" "$b" "$HDR" "$TMP/twinB.md" >/dev/null 2>&1; echo $?)
-    [ "$ra" = "$rb" ] || fail "N6[C06 AC3]: twin pair ($1,$2) — one carries the section and the twin does not; twins append in the same commit"
+    [ "$ra" = "$rb" ] || fail "N6[C06 AC3]: twin pair ($1,$2) — one carries the section and the twin does not; twins append alike"
     [ "$ra" = "0" ] || continue
     cmp -s "$TMP/twinA.md" "$TMP/twinB.md" \
-      || fail "N6[C06 AC3]: twin pair ($1,$2) sections differ — alias twins receive BYTE-IDENTICAL sections (the parity law's prose face)"
+      || fail "N6[C06 AC3]: twin pair ($1,$2) sections differ — alias twins receive BYTE-IDENTICAL sections (the pinned discipline N11 generalizes)"
   done
-  ok "N6[C06 AC3 + C07 named-line exception]: every body's pre-append bytes are immovable vs $BASE and only the sanctioned section extends them — the dispatcher's pre-window bullet may reword in place, alone OR together with the C06-appended section (single-line, keyed to its exact base text; the other-line-moved, two-lines-moved and header-in-prefix mutants redden, the reword+append mutant is admitted, the non-dispatcher freeze holds); alias twin sections are byte-identical once present"
+  ok "N6[C06 AC3, narrowed 2026-11-29 by owner ruling]: frontmatter outside the permissions subtree is byte-frozen (description/name/tool pins); permission rows are delegated to A24/A12/A21-A23 and the review row-diff law; surviving body lines keep their order (reorders redden); the body header set is closed (section smuggling reddens); the sanctioned section stays the file's tail; prose reword/insertion is admitted under N3/N4/N5/N1/N11; twin discipline and eight self-proofs of bite hold"
 fi
 
 # --- N7: the OUT roster stays byte-frozen (AC5) -------------------------------------

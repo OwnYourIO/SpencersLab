@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-29T14:10:00Z",
+ "updated_at": "2026-11-29T15:40:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1463,7 +1463,9 @@
    "G1 child-guard ruling (pending owner)",
    "the void t.successor TODO in detect-forward.ts",
    "the 7 remaining pipeline-locks citation lines, drained to zero"
-  ]
+  ],
+  "n6_status": "RESOLVED 2026-11-29: narrowed per owner default. Frontmatter-outside-permissions frozen; permissions subtree DELEGATED to A24/A12/A21-A23 (proven load-bearing -- a planted illegitimate edit row leaves N6 green and reddens coord-inwork i4 + an agent-perms arm). Body prose governed by N1/N3/N4/N5/N11. Header-set + tail legs added; the C07 named-bullet exception retired. N6 OFF the designed-red roster, no owner item outstanding on it.",
+  "t17_status": "OPEN -- C17 dev has not yet landed the gate-script roster shrink; the test lane correctly SKIPPED the t17 re-pin rather than pinning a half-changed tree. Repair shape already proven in coord-inwork i4."
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
