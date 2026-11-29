@@ -87,8 +87,8 @@ export interface CardRunnerConfig {
 
 export async function resolveRoot(deps: any, startDir: string): Promise<string> {
   // The D10 canonical-root chain, ported (not imported — the leaf-import
-  // law: card-runner's own copy; the lease-era plugin keeps its own until
-  // C15 deletes it). ctx.location.project.canonical (probe-confirmed string
+  // law: card-runner's own copy is the only one, the lease-era plugin's
+  // duplicate died with it). ctx.location.project.canonical (probe-confirmed string
   // path equal to the main checkout root) -> git-common-dir derivation from
   // a worktree .git file -> the start dir. Pure fs reads through the
   // injected readFile; every miss falls through and the function never

@@ -7,9 +7,9 @@ import { CANONICAL_HEADER, DEFAULT_ENABLED, FETCH_TIMEOUT_MS, MCP_SERVER_KEY, is
 // The claim-time card-details leg is RETIRED here, not migrated: the claim
 // belong out of tool answers (RV §4.1), so the tool-hook on the claim tool,
 // its 12 s budget, its field-shape tolerance and its block formatter all die
-// with the retired plugin. Interim law (until C05 lands the CARD.yaml dump
-// contract): the coord calls get_card_details itself ONCE for the claimed
-// card — today's degrade shape, which is already the live behavior.
+// with the retired plugin. The contract is live: the coord calls
+// get_card_details itself ONCE for the claimed card, and that read feeds the
+// CARD.yaml dump C05 landed.
 
 // Multi-line and padded values would break the line-per-field format the doc
 // home and the parity pin read, so every value lands on one line.

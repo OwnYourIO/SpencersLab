@@ -351,8 +351,11 @@ registry and **Executing** membership, and spawns a fresh TOP-LEVEL
 card — setting that coordinator's variant from the card's checked
 Lifecycle `Deployment` bit and its model tiers from the Model(s)
 checklist, and handing it the pre-resolved launch brief; the reconciler
-never claims and never writes the board — the spawned coord performs
-`pipeline_claim`, so the registered holder stays the working session. The
+never CLAIMS — it runs no `pipeline_claim` for itself, the spawned coord
+performs the registration, so the registered holder stays the working
+session — and its board writes are bounded to the Reconcile duties: the
+Awaiting Answers, Timeout and answered-question Executing moves plus
+comments, as the `boards` skill's Reconcile loop section allows. The
 release wakes the reconciler: every non-empty `pipeline_release` posts
 the released card and the outcome to the tracked session
 through the plugin — done/abandoned (and a legacy `handoff`, DEPRECATED
@@ -475,7 +478,7 @@ user and let them run it.
 read-only pipeline stages) may use `readonly-*` servers only — never
 `admin-*`. The code agent may use `readonly-*` freely but must ask the
 user for explicit confirmation before using any `admin-*` server.
-The coord family (all six variants) and `agent-card-reconcile` additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent.
+The coord family (all six variants) additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent.
 
 | Server | Use when |
 |---|---|

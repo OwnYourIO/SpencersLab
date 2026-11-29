@@ -267,6 +267,11 @@ fi
 # admissible and era-REQUIRED once the dispatcher source ships, and the four
 # frozen coord-family rows may visibly carry the widened truth — the coord-pr
 # settled-bytes precedent mirrored in the walk.)
+# cf-140 C17 text round: the dispatch gate reads BOTH ways now (the row is
+# demanded while the source exists, exempt from the missing/walk legs once the
+# Q-B deletion has landed it out), and the agent-card-reconcile row joins the
+# admitted additions (the reconciler's grant surface, measured A22 shape — the
+# same-commit matrix duty that opened the dispatch admission, in reverse).
 if want t4; then
   for f in "$PERM_SRC" "$PERM_GEN"; do
     grep -qE '^\|[[:space:]]*(agent-)?board[[:space:]]*\|' "$f" \
@@ -292,12 +297,21 @@ def rows(lines):
 b, n = rows(base), rows(new)
 blabels = [r.split("|")[1].strip() for r in b]
 nlabels = [r.split("|")[1].strip() for r in n]
+import os
+# cf-140 C17 text-round (Q-B = RETIRE, DECISIONS): the dispatcher's matrix row
+# moves WITH its agent source — the same-commit agents-sync duty read in the
+# deletion direction. Era-gated on source existence, mirroring the dispatch
+# OBLIGATION leg below (one gate, two faces: while the source exists the row
+# is demanded; once it is gone the row may not "be missing").
+DISPATCH_GONE = not os.path.exists(".rulesync/subagents/agent-board-dispatch.md")
+DISPATCH_LABELS = {"agent-board-dispatch", "board-dispatch"}
 # Base matchers must survive in order; the agent-board row's DELIVERY posture
 # is era-gated (mechanical repair, board-tick-cleanup test wave): at cf-75's
 # own base the row was the sanctioned single ADDITION; with cf-75 merged to
 # main it rides every later TB, so presence — already grep-pinned — plus
 # "no OTHER unexplained row appeared vs the base" is the permanent form.
-missing = [x for x in blabels if nlabels.count(x) < 1]
+missing = [x for x in blabels if nlabels.count(x) < 1
+           and not (DISPATCH_GONE and x in DISPATCH_LABELS)]
 if missing:
     print(f"base matchers lost: {missing}"); sys.exit(1)
 # cf-90 C06 widening: the sanctioned row ADDITIONS are the cf-75 agent-board
@@ -312,7 +326,12 @@ if missing:
 # never as a blanket skip: any OTHER gained matcher still reddens.
 added = [x for x in nlabels if x not in blabels]
 admitted = {"board", "agent-board", "dev-deploy", "dev-deploy-pr", "explore",
-            "agent-board-dispatch", "board-dispatch"}
+            "agent-board-dispatch", "board-dispatch",
+            # cf-140 C17 text round: the RECONCILER row (measured A22 shape,
+            # the agent-card-reconcile grant surface documented by the same-
+            # commit matrix duty) — admitted as a label variant set, never a
+            # blanket skip: any other gained matcher still reddens.
+            "agent-card-reconcile", "card-reconcile"}
 if added and not set(added) <= admitted:
     print(f"unexpected matcher rows added: {added}"); sys.exit(1)
 if "agent-board" not in nlabels and "board" not in nlabels:
@@ -330,6 +349,15 @@ if os.path.exists(".rulesync/subagents/agent-dev-deploy.md"):
 if os.path.exists(".rulesync/subagents/agent-board-dispatch.md"):
     if not any("dispatch" in x.lower() for x in nlabels):
         print("cf-126 era: agent-board-dispatch shipped but the matrix carries no dispatch matcher row — the agents-sync law says a permission surface is only done when its matrix row moved (C02 dev's same-commit duty)"); sys.exit(1)
+# cf-140 C17 text round: the SAME duty in the reconciler's direction — the
+# agent-card-reconcile source shipped with C06 and its permission surface got
+# its matrix row in the C17 text round (measured A22 shape). Era-gated on the
+# source like the dispatch leg: while the reconciler exists, a matrix WITHOUT
+# its matcher row is unadmitted drift; the admission above opened the way,
+# this leg closes the obligation.
+if os.path.exists(".rulesync/subagents/agent-card-reconcile.md"):
+    if not any("reconcile" in x.lower() for x in nlabels):
+        print("cf-140 C17: agent-card-reconcile shipped but the matrix carries no reconciler matcher row — the agents-sync law says a permission surface is only done when its matrix row moved (the text round's A22-shape row)"); sys.exit(1)
 # The coord-pr cell moved four times: cf-72's main-side T-7 tail rewrite, the
 # scoped-read re-seat rider (in-family ls/preload-probe — the 2026-10-30
 # admission this constant replaces), cf-88's union wording ("the probe row
@@ -409,6 +437,12 @@ for r in b:
     if label in ("review", "coord", "board-coord", "agent-board", "dev-local", "dev-pr"):
         continue
     if r not in n:
+        if DISPATCH_GONE and label in DISPATCH_LABELS:
+            # Q-B = RETIRE (cf-140 C17 text round): the whole row retired with
+            # the agent source — this is NOT a drifted row, it is the ruled
+            # deletion; the era-gate that exempts it from `missing` above
+            # covers it here too (one ruling, both faces of the walk).
+            continue
         if label == "coord-pr":
             cur = [x for x in n if x.split("|")[1].strip() == "coord-pr"]
             if len(cur) == 1 and cur[0] == COORD_PR_SETTLED:
@@ -428,7 +462,7 @@ for r in b:
             print(f"the {label} row changed byte-wise WITHOUT the sanctioned cf-126 C02 widening shape — neither the TB bytes, nor a moved cell that names the widened truth (global- fleet grants / read * / the api post creation rows) nor keeps a 'same as' reference idiom; a reshaped row (cell count moved) or an unexplained rewrite is unadmitted drift"); sys.exit(1)
         print(f"base row '{label}' changed byte-wise — the sanctioned matrix moves are the cf-75 agent-board insertion, the cf-76 review row, board-tick-cleanup C01's five shell-cell updates, cf-90 C06's deploy-pair rows + coord roster cell, the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's widened carries on the four coord-family mover rows plus the dispatch matcher addition; nothing else may drift"); sys.exit(1)
 PY
-  ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher once the dispatcher source ships (era-gated, C02 dev's same-commit matrix duty), and with the deploy pair shipped both dev-deploy matchers must be present"
+  ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher ONLY while the dispatcher source exists and its removal ONLY once the source is gone (cf-140 Q-B, one era-gate both faces), the agent-card-reconcile matcher row the C17 text round's measured A22 shape demands, and with the deploy pair shipped both dev-deploy matchers must be present"
 fi
 
 # --- t5: regen no-op + --check, and same-commit source/generated shape (AC6) ----

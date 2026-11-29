@@ -74,10 +74,10 @@ export async function wakeOnRelease(env: any, cardId: string, outcome: string): 
   // The release wake (the W1/X5 contract, re-homed verbatim): outcome-
   // blind, self-healing. A wake that cannot be addressed costs only the
   // wake; the miss lands exactly one fail-loud line and the hourly tick
-  // recovers. The double-wake window (this roster alongside the lease-era
-  // plugin's wake until C15 deletes it) is the designed transition: both
-  // wakes are idempotent through the tracked-session lookup, a re-walk
-  // that finds nothing is the accepted no-op.
+  // recovers. This roster is the wake's only home — the lease-era
+  // plugin's parallel wake died with its file — and each wake is
+  // idempotent through the tracked-session lookup, so a re-walk that
+  // finds nothing is the accepted no-op.
   const what = `card=${cardId} outcome=${outcome}`;
   const fsx = storeFs(env);
   const dir = join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, TRACKED_DIR);

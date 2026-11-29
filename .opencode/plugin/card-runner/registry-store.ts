@@ -169,12 +169,13 @@ export function recordTerminal(record: any): boolean {
   // board-membership leg of that conjunction is NOT here, it lives in the
   // reconciler's doctrine (the boards skill's Reconcile matrix rows, which
   // only acts on cards this registry tracks); this site keeps the
-  // field-presence half. C17 companion caveat: the status leg reads
-  // record.status, and production records carry no documented status enum —
-  // R3 ruled session.idle/session.status must never be depended on, so this
-  // leg must not be re-enchanting a signal the host does not emit. The
-  // predicate decision (tighten to outcome ∧ time.idle, or drop the status
-  // leg) is routed to C17's rewrite, not this chunk. An unreadable record
+  // field-presence half. The status leg reads record.status, and
+  // production records carry no documented status enum — R3 ruled
+  // session.idle/session.status must never be depended on. C17's doctrine
+  // rewrite ruled this site's shape: the leg stands as a host-shape
+  // tolerance for hosts that happen to emit one, and it may never
+  // corroborate beyond that — the Reconcile verdict rule reads a terminal
+  // field present, never a status word. An unreadable record
   // answers NOT terminal — the verdict fails safe toward alive, and only
   // field-presence evidence plus (on a clean clock) staleness, or that
   // field-presence alone under a withhold, ever writes dead.

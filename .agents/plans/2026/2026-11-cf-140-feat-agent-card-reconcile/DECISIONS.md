@@ -194,3 +194,45 @@ Eight answered as recommended; TWO were overridden. The overrides are the load-b
 - 2026-11-28T02:39:56Z plan (**CANONICAL VOCABULARY SETTLED AT C14**): the snake_case tool payload is CANONICAL; the shipped FIRST-NON-NULL CAMEL-THEN-SNAKE precedence is KEPT — a flip would redden a green pin for zero live gain, because real hosts answer one shape and the precedence is the tolerance layer, not the contract; and **PRESENT-NULL ≡ ABSENT** is enforced at the one divergent site, so a card can never hash two ways by host shape (the projection's determinism across envelope variants — the C12 hash law's vocabulary half). J2/J3/M7 verified green over the settled shape at C14's tip. This settles the vocabulary ruling C14's brief carried (first-non-null precedence + the NULL case PINNED camel-wins) — recorded here as its single home so C15's tool re-home and C17's description rewrites quote it rather than re-derive it.
 - 2026-11-28T02:39:56Z plan (**THE ALREADY-HELD CLAIM MODEL, settled at C14 — recorded because C15 AND C17 both read this surface**): a LIVE FOREIGN same-card holder answers `already_registered` **INFORMATIVELY WHILE THE NEWEST REGISTRATION LANDS** — the answer names the prior holder AND the registry row moves to the newest registration. Reasoning: refusal-without-write would make the registry answer "who runs this card" with STALE DATA — the registry is the system's truth surface for run identity, and a truth surface that freezes on contention stops being truth (the reconciler's pre-spawn re-check, the firewall's setId discrimination and the wake legs all read the row; a stale row poisons all three at once). This is NOT the lease era's `occupied` refusal reborn: the owner's non-event ruling (two sessions on one pipeline are disjoint work) stands — same-CARD contention is informative, never blocking; the Executing-membership doctrine + the reconciler's M2 re-check remain the spawn-side guards. Takeover of a DEAD row issues a FRESH setId with a takeover note in the row (the after_reap evidence-not-permission posture's registry analogue). The one-card-per-session `already_held` refusal is unchanged (that guard protects the SESSION, not the card).
 - 2026-11-28T02:39:56Z plan (**SUPPRESSION-MARKER DECISION — RECORD-ONLY, deliberately NOT implemented anywhere yet, and PENDING REVIEW**): the canonical home for the forge-forward suppression marker is a **`forge_forward_suppressed` AUDIT ROW**, implemented ONLY where the suppression code lives — and NOT backfilled into C13's approved surface (re-opening a closed chunk's committed code to add a marker it never promised is the churn class the wave discipline exists to prevent; the marker lands when a chunk's code owns a suppression path). The lane's derivation recipe, VERBATIM, because it is the audit-trail contract: **slot present ∧ inbox-id ∉ forwardedIds ∧ no `forge_forwarded` row ⇒ never told** — i.e. a forge record slot exists, the forward's idempotent inbox id never entered the card record's forwardedIds, and no forwarded audit row was written: the run was never told, and the suppressed audit row is what makes that state distinguishable from a delivery failure. STATUS: **PENDING REVIEW — the owner has asked for scrutiny on this recipe AND on the `WAKE_ROSTER` naming choice rather than endorsing either**; both are recorded as routed-not-ruled (C15's naming task bullet carries the WAKE_ROSTER leg with the presumptively-suspect note; the suppression recipe's implementation site will be whichever chunk's review accepts it). This entry is the record, not the approval.
+
+## Ruling 2026-11-29 (coord, C17 review round — MAJOR-1): the walk carries NO attempt cap
+The C17 review found the boards skill contradicting itself: the rewritten registration
+section says the walk is uncapped, while two Card-pickup sentences still claimed an
+"at-most-3 attempts" cap for repo-mismatch skips and dependency-gate skips. Fix (a) is
+executed — RETIRE both clauses — per the plan text that governs this chunk (C17.md: the
+3-attempt cap retires with `occupied`); the cap counted a contention class the registry
+doctrine dissolved ("already_registered is informative, not a contention class"), and
+nothing in the plugin ever implemented it (zero attempt counters in registry.ts). The
+mismatch-skip → `no-claimable-cards` reporting law and the no-third-reason-token rule
+(DECISIONS 2026-10-31) STAND — they need no cap; the walk's bound is the list. `t5`
+re-pins to the single uncapped doctrine in the same round; a re-pin that had encoded the
+contradiction "as if ruled" was the defect class, and this line is the ruling it lacked.
+
+## Ruling 2026-11-29 (coord, C17 review round — MAJOR-2): the fleet matrix follows the roster
+`.rulesync/skills/agents-sync/references/permissions.md` loses the `agent-board-dispatch`
+row (a retired agent described in present tense, with lease vocabulary and a dead
+section pointer — the same stale-doc class this chunk exists to drain) and GAINS the
+`agent-card-reconcile` row built from the A22-pinned grant shape. The matrix naming a
+deleted member while omitting the live scheduled walker is false by enumeration. Dated
+historical entries (L237/L246) stay — history is not a live claim.
+
+## Ruling 2026-11-30 (coord, C17 text-round open items): the reconciler has NO fleet grant, and it DOES write the board
+Two doc sentences contradict the shipped, A22-pinned reality; both docs lose, per the
+C06 permission spec and the hard rule against widening grants as convenience.
+(1) `global-*`/`readonly-global-*` fleet: overview.md/AGENTS.md claim the coord family
+AND agent-card-reconcile carry it. C06.md L247 measures the shipped truth: the reconciler
+carries NO fleet rows — "matches C06.md's permission spec verbatim (it names no fleet
+rows; board writes ride dev-boards)". The dispatcher's fleet rows died with it; no
+ruling moved them. The sentence loses the reconciler from its enumeration (cf-126's
+ruling stands for the six coord variants alone).
+(2) "never writes the board": the reconciler's OWN description says it "spawns and
+updates cards", A22 names dev-boards* the board-WRITE grant, and the Reconcile section
+L216 has it `move_card` a answered card back to Executing. The truthful bound is:
+never CLAIMS (no pipeline_claim — the spawned coord registers), and its board writes are
+bounded to the Reconcile duties. Sentence reworded at its true home; agents-md pins
+re-run.
+(3) Vocabulary: the reconciler frontmatter "never claims locks for itself" is lease-era
+in a pinned description — reworded to registration vocabulary in the same round;
+whichever pin arms (N6-class freeze, N3 vocabulary) reddened get the ruled re-pin,
+recorded here, not loosened. block-hook.ts "until C05 lands" joins the MINOR-1 class
+(C05 landed; the window promise expired).

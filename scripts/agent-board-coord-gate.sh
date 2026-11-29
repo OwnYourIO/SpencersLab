@@ -68,8 +68,8 @@ liveness set is the four explicit agent ids — "agent-board-coord" (the alias
 the hourly launch creates), "agent-board-coord-local" and
 "agent-board-coord-pr" (the variants a manual run uses), and
 "agent-card-reconcile" (the scheduled reconciler the card-reconcile loop runs)
-— so no live run hides behind a name
-the gate does not count. The retired dispatcher name left this set with its
+— the enumeration is the whole count: a session under any other
+name is not counted at all. The retired dispatcher name left this set with its
 agent (cf-140 Q-B); a session under a dropped name answers RUN.
 The WeKan Executing operand is the agent's own turn (read-only dev-boards) and
 only runs on LIVE — this script never touches a board.

@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-29T23:50:00Z",
+ "updated_at": "2026-11-30T02:20:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1287,7 +1287,7 @@
    ]
   },
   "C17": {
-   "status": "CODE COMMITTED 80ec09fa4 (lockless, annotated): dev half + test half, coord-verified node 491/491/0 twice + 8 shell families green + designed-red residue byte-identical (c19,c24,k1-3,m1,H9,cf96-tz t3,port-lbf t4). Review lane next.",
+   "status": "CODE COMMITTED 80ec09fa4; review round IN FLIGHT: text-fix dev lane ses_dd7d54c14 (skill clauses, permissions.md, comments) then test lane ses_dda9eb463 for the t5 re-pin",
    "dev_handoff": {
     "verified_by_coord": "tests/ CLEAN; dispatcher trio deleted; node 484/478/6 = exactly the declared six arms; pipeline-locks 0 live-surface",
     "declared_reds_node": [
@@ -1354,7 +1354,22 @@
      "coord restart note omitted item 5; tree showed G1 closure unlanded; it shipped this session"
     ],
     "integrity": "all mutations sha256-restored (firewall f3e02319, core 9ee1af79, h6 plants); aislop pin 6a98edaa intact; pinned tsc 0; rulesync --check clean; bash -n x9"
-   }
+   },
+   "review": "CHANGES_REQUESTED (ses_dd7f272bb): implementation half VERIFIED SOUND (5 external mutations all bit; node 491x2; arm-bug repairs genuinely test their claims). 2 MAJORs in the doctrine-drain duty: (1) boards-skill self-contradiction on the attempt bound (L223 no-cap vs L120/L136 cap clauses dangling; t5 re-pin had encoded the split as if ruled) -> ruled fix (a) RETIRE, DECISIONS 2026-11-29 line written, t5 re-pin owed by test lane; (2) permissions.md still carries the dispatcher as a live present-tense row + NO agent-card-reconcile row -> C17 text round (A7 carve; matrix rows from A22 shape). MINOR-1 expired lease-window comments (firewall/core) + n2 registry-store forward-looking prose -> text round. MINOR-2: residue ledger +cf96-deploy t3 + port-homeassistant t4 (pre-existing; corrected here). NITs in notes.",
+   "residue_ledger": [
+    "c19",
+    "c24",
+    "k1-k3",
+    "m1",
+    "H9",
+    "cf96-tz t3",
+    "port-lbf t4",
+    "cf96-deploy t3",
+    "port-homeassistant t4"
+   ],
+   "text_round_1": "LANDED (uncommitted): MAJOR-1 fix (a) executed (L120 cap clause retired with dated DECISIONS anchor + no-third-token cite kept; L136 clause dropped; L223 byte-untouched). MAJOR-2: dispatch row DELETED, reconciler row ADDED from MEASURED A22 shape (lane corrected the brief's inherited dispatcher-shape: no fleet rows, subagent DENY, board-write bounded). MINOR-1 + n2 comments ruled-fact-rewritten. n1 gate legend fixed (pins proved per-name, not phrase-pinned). agent-perms 24/24, node 491x2. EXPECTED REDS for test lane: repo-label-filter t5 (flip both psec legs to zero-token) + board-context t4 (era-gate dispatch label + widen admitted with reconciler) -- the latter found by the lane, unavoidable collateral of the ruled matrix move.",
+   "text_round_2": "IN FLIGHT ses_dd7c0dcd: three new dated rulings -- (1) fleet sentence loses the reconciler (C06 spec: NO fleet rows ever; docs lose vs shipped truth), (2) never-CLAIMS + bounded board-writes reword at overview true home, (3) reconciler description lock-vocabulary -> registration vocabulary (expect N6 frozen-description red = ruled re-pin for test lane) + block-hook.ts expired C05-window comment. DECISIONS 2026-11-30 x3 recorded before dispatch.",
+   "lane_corrected_brief": "Correction #3 of the run: my MAJOR-2 parenthetical carried the dispatcher-era grant shape; the lane re-grounded from A22 + source and shipped the measured truth. Brief text now subordinate to arm measurement -- recorded in friction."
   },
   "C18": {
    "title": "Coord intake rewrite: no card-fetch expectation, four intake paths, MCP propose",

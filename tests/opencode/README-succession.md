@@ -355,6 +355,48 @@ barrel file, +6 the new **card-runner-firewall.test.ts** (the G1 closure, above)
   multi-repo 8/8, dispatcher 31/31, d2, j3/j4/j6/j7) all verified green at this tip;
   the barrel/block/core/compaction node reds behaved exactly as declared.
 
+### C17 text-round close-out (2026-11-30, same lane, tip `371f89915` + text rounds 1–2)
+
+Two shell arms went red on the text rounds' landed doctrine; both re-pinned here
+and mutation-proven. Everything else rode the earlier re-pins unchanged.
+
+- **repo-label-filter t5 (cap zero-token flip):** round one retired the two
+  `## Card pickup` cap clauses (DECISIONS 2026-11-29 fix (a) — the ruling the
+  present-token pins had lacked). The legs flipped from present-token to
+  ZERO-TOKEN fences: `at-most-3 attempts` and `3-attempt claim cap still governs`
+  are now forbidden in the fallback-walk section (the retirement is the law);
+  the registration section's `no attempt cap` statement leg stays. Mutants
+  measured at the shipped checker: re-injecting either retired token into the
+  section reddens with its named clause; the clean tree reads ok. The arm's
+  before/after: pre-fix it reddened on the retirement itself (asserting tokens
+  the ruling had deleted); post-fix it reddens on the retirement's REVERSAL —
+  the direction the law actually needs.
+- **board-context.sh t4 (matrix era-gate, both faces + the reconciler row):** the
+  base-row walk byte-freezes against merge-base `51ab56ae0`, whose matrix carried
+  the dispatch row the text round deleted. The dispatch label is now era-gated on
+  the agent source's existence — the arm's own dispatch-obligation discipline read
+  in the deletion direction (missing-leg exempt + walk-leg skip, one
+  `DISPATCH_GONE` gate); `admitted` gained `agent-card-reconcile`/`card-reconcile`
+  AND the matching OBLIGATION leg (while the reconciler source exists, a matrix
+  without its matcher row reddens — the same-commit agents-sync duty the dispatch
+  admission always had as its twin). Bite proofs at the extracted checker:
+  reconciler row deleted → rc=1 naming the obligation; unknown row (a label-swap
+  mutant `agent-sneaky`) → rc=1 "unexpected matcher rows added"; clean matrix
+  rc=0. t5/t6 re-verified green standalone alongside.
+- **RULED ZERO-ARM RE-PINS (recorded because they could have fired and must not
+  be mistaken for drift):** the reconciler's description → registration-vocabulary
+  edit touches no frozen leg: N6's frontmatter freeze covers only the 24 in-roster
+  surfaces and the reconciler rides N12, not the roster (kept out by the 2026-11-29
+  PIPE15 re-pin) — nothing was loosened, the roster simply never carried it.
+  Same class: the agents-md surface arms read semantic windows (anchor + token
+  co-occurrence), not name pins, so the fleet-sentence and board-paragraph repairs
+  landed with no c-arm re-pin. Both verified by running the suites, not assumed.
+- **Plugin text-rounds** (core/firewall/block-hook/registry-store comment rulings)
+  moved no behaviour the node suites pin: the node baseline holds at 491/491/0
+  with ZERO name-diff across the two final runs (the +7 over the 484 baseline
+  stays 1 mount TDZ arm + 6 G1 closure arms — no arm added or retired by the
+  text rounds).
+
 ### Part-B acceptance checklist (this table's teeth)
 
 1. Deletion commit must keep: 179→0 lease arms while card-runner suites rise to ≥ 134-migrated

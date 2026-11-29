@@ -363,21 +363,22 @@ if not near(r'never visits', [r'\*\*Executing\*\*']):
     bad('the "walk never visits Executing" sentence is gone — the Repo: filter must not re-open Executing pickups (AC4)')
 if not near(r'never pick', [r'Timeout']):
     bad('the "never pick from Timeout" rule is gone (AC4)')
-# C17 re-pin (Q-B): the attempt cap SPLIT with the doctrine. The fallback
-# walk (## Card pickup, the /pipeline-boards path D5 keeps) still counts the
-# cap — repo-mismatch and gate skips consume at-most-3 attempts, and the
-# dependency gate says the 3-attempt claim cap still governs. The registration
-# section (## Parallel pipeline loops, the scheduled doctrine) carries NO cap
-# by ruling — "no contention class left to count attempts against" — a cap
-# back in that section, or the no-cap sentence lost, is drift.
+# C17 text-round re-pin (DECISIONS 2026-11-29 fix (a)): the attempt cap is
+# FULLY retired — the registration section (## Parallel pipeline loops) states
+# the no-cap law, and the fallback walk (## Card pickup) no longer carries the
+# lease-era cap clauses at all. So BOTH sections are fenced: the registration
+# section must STATE the retirement ("no attempt cap"), and the Card-pickup
+# section must be FREE of the retired tokens (re-injecting a cap clause there
+# would quietly resurrect the contention model D5's fallback walk no longer
+# has — no contention class exists to count attempts against anywhere).
 pickup = re.search(r'^## Card pickup$(.*?)^## ', text, re.M | re.S)
 if not pickup:
-    bad('no "## Card pickup" section to locate the fallback-walk cap in (harness fault)')
+    bad('no "## Card pickup" section to fence (harness fault)')
 psec = pickup.group(1)
-if not re.search(r'at-most-3 attempts', psec):
-    bad('the fallback walk lost its at-most-3 repo-mismatch skip budget — the Card-pickup cap is what the no-claimable-cards reason counts (C17 kept it OUT of the registration section, never deleted it)')
-if not re.search(r'3-attempt claim cap still governs', psec):
-    bad('the dependency-gate skip lost its "the 3-attempt claim cap still governs" clause (AC4)')
+if re.search(r'at-most-3 attempts', psec):
+    bad('the retired "at-most-3 attempts" clause is back in the Card-pickup walk — the cap retired WITH `occupied` (DECISIONS 2026-11-29 fix (a)); repo-mismatch skips count toward the no-claimable-cards reason, not an attempt budget')
+if re.search(r'3-attempt claim cap still governs', psec):
+    bad('the retired "3-attempt claim cap still governs" clause is back in the dependency-gate paragraph — the zero-token law covers the whole fallback-walk section (C17 text round)')
 par = re.search(r'^## Parallel pipeline loops$(.*?)^## ', text, re.M | re.S)
 if not par:
     bad('no "## Parallel pipeline loops" section (the title-kept law — j1)')
@@ -386,7 +387,7 @@ if not re.search(r'no attempt cap', qsec, re.I):
     bad('the registration section lost the no-cap sentence ("the walk carries no attempt cap — its bound is the list itself") — the C17 retirement statement is load-bearing for the no-contention doctrine')
 if re.search(r'at[- ]most[- ]3', qsec, re.I) and not re.search(r'no attempt cap', qsec, re.I):
     bad('a 3-attempt cap is back in the registration section without the no-cap statement beside it — the cap retired there with `occupied` (C17)')
-print('ok: t5 — the fallback walk keeps its at-most-3 cap (mismatch skips + dependency-gate clause), the registration section states the retirement (no attempt cap), and the walk still never visits Executing or picks from Timeout (C17 re-pin of the AC4 regression)')
+print('ok: t5 — the attempt-cap retirement holds on BOTH sections (Card-pickup zero-token for the two retired clauses, registration states the no-cap law), and the walk still never visits Executing or picks from Timeout (C17 text-round re-pin of the AC4 regression)')
 PY
   checks=$((checks + 1))
 fi

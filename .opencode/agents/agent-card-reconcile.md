@@ -3,8 +3,8 @@ description: >-
   WeKan card reconciler: the scheduled reconcile loop — reads board decision
   context and live session status per tick; detects finished/objective-met runs,
   unanswered questions (over 15 minutes → Awaiting Answers) and human card
-  changes; spawns and updates cards and sessions as needed — never claims locks
-  for itself, never runs a card itself
+  changes; spawns and updates cards and sessions as needed — never claims a
+  run-registration for itself, never runs a card itself
 mode: primary
 name: agent-card-reconcile
 color: '#14b8a6'
