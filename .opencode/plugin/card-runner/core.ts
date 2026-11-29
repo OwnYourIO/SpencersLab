@@ -378,15 +378,13 @@ export const BOARD_COORD_AGENTS = [
   "agent-board-coord",
   "agent-board-coord-local",
   "agent-board-coord-pr",
-  // cf-126 C01: one dispatcher session reads the board on every tick and its
-  // first prompt is the first tick, so the structural block helps it too.
-  // The claim-time card-details leg used to key on the claim tool, never on
-  // names — it is retired with the plugin; the dispatcher rides the roster
-  // only.
-  "agent-board-dispatch",
   // cf-140 C06: a reconciler tick is board-decision context, so its first
   // prompt may ride the block (the hook mark suppresses repeats).
   "agent-card-reconcile",
+  // cf-140 C17 (Q-B = RETIRE, owner ruled): `agent-board-dispatch` drops out.
+  // A retired name in a live injection filter is the stale-present-tense class
+  // in code form — the agent source is deleted in this same chunk, so the
+  // filter would key on an unloadable agent.
 ];
 
 export function isBoardCoordAgent(agent: unknown): boolean {

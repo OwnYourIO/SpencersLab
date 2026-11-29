@@ -2,8 +2,9 @@
 # cf-126 C06 — the agent-definition narrative arms (round-3 direction, D35/D36).
 #
 # Homes the per-body narrative law: every in-scope .rulesync/subagents source
-# (16 pipeline family + 9 standalone family) ends with ONE appended
-# `## Compaction & fresh-start` section; role shape per the C06 scope
+# (15 pipeline family + 9 standalone family — cf-140 C17 Q-B retired the
+# dispatcher from the 16; the reconciler rides N12, never the frozen roster)
+# ends with ONE appended `## Compaction & fresh-start` section; role shape per the C06 scope
 # decisions; frontmatter + existing bytes immovable (append-only law); the
 # doctrine HOMES stay the skills (the single-authority needle forbids restated
 # mechanics); the 9 standalone sections carry the generic wording only (no
@@ -135,8 +136,13 @@ cd "$(git rev-parse --show-toplevel)"
 BASE="${CHUNK_BASE:-$(git merge-base main HEAD)}"
 PLAN=".agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/2026-11-17-feat-compaction-pipeline-sessions.md"
 
-PIPE16=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
-        agent-board-coord-pr agent-board-dispatch agent-plan agent-test agent-explore agent-research
+# cf-140 C17 re-pin (Q-B = RETIRE): the dispatcher source is deleted — PIPE15
+# names the 15 surviving pipeline sources. agent-card-reconcile does NOT join
+# this array: N6's fail-closed leg freezes every entry against the settled
+# base, and the reconciler was created post-fork (it would trip the "absent at
+# the settled base" guard by design); its narrative is pinned by N12.
+PIPE15=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
+        agent-board-coord-pr agent-plan agent-test agent-explore agent-research
         agent-dev-local agent-dev-pr agent-review agent-dev-deploy agent-dev-deploy-pr)
 STAND9=(code code-pr dev dev-local dev-pr debug planner ask review)
 OUTSRC=(agent-board agent-fuser)
@@ -225,21 +231,21 @@ print("; ".join(str(h) for h in hits))
 sys.exit(1 if hits else 0)
 PY
 
-# --- N1: presence, all 25 sources + 25 mirrors (AC1) ----------------------------
+# --- N1: presence, all 24 sources + 24 mirrors (AC1; C17 roster re-pin) -----------
 if want n1; then
-  for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       [ -f "$f" ] || fail "N1[C06 AC1]: $f missing (harness fault)"
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N1[C06 AC1]: $f lacks the single final '$HDR' section (designed red; source legs flip with the dev append, mirror legs flip with the rulesync regen — the regen is C06 task 3)"
     done
   done
-  ok "N1[C06 AC1]: all fifty in-scope surfaces (25 sources + 25 mirrors) carry exactly one '$HDR' section as the final heading; OUT roster + SDLC excluded by roster, frozen in N7"
+  ok "N1[C06 AC1 + C17 re-pin]: all forty-eight in-scope surfaces (24 sources + 24 mirrors) carry exactly one '$HDR' section as the final heading; OUT roster + SDLC excluded by roster, frozen in N7"
 fi
 
 # --- N2: common template legs every section must name (AC1) ----------------------
 if want n2; then
-  for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N2[C06 AC1]: $f has no section to read the template legs from (N1's stop names it; red by design pre-C06)"
@@ -261,13 +267,20 @@ if want n3; then
     hits=$(python3 "$TMP/ban.py" "$TMP/sec.md" tokens 'handoff protocol' 'spawn the successor' 'and end' || true)
     [ -z "$hits" ] || fail "N3[cf-126 C07 AC4]: $f's section still carries the retired close-protocol wording ($hits) — the spawn-successor/handoff-close/end protocol is out (designed red pre-landing)"
   done
-  for f in .rulesync/subagents/agent-board-dispatch.md; do
+  # C17 Q-B re-pin: the dispatcher leg re-points to the reconciler body —
+  # the agent-board-dispatch source is deleted (chunks/C17.md: "the
+  # dispatch-file arms retire/re-point to card-reconcile.md"). The 'successor'
+  # ban is DROPPED on this surface: the reconciler paragraph carries the
+  # ruling-A NEGATION ("no successor spawn"), and N12 requires that same word
+  # as the full-handoff needle — banning it here would pit the two arms
+  # against each other over a sentence the owner ruled.
+  for f in .rulesync/subagents/agent-card-reconcile.md; do
     python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
-      || fail "N3[C06 AC1]: $f unreadable (designed red pre-C06)"
-    python3 "$TMP/win.py" --ci "$TMP/sec.md" 1600 're-ground' 'marker' 'Dispatcher' \
-      || fail "N3[C06 AC1 + C07 re-pin]: the dispatcher narrative omits the in-place re-grounding (loop body + marker + board reads re-consumed at the boundary; the proxy behavior and the card-spawn job stand) or the Dispatcher-section cite"
-    hits=$(python3 "$TMP/ban.py" "$TMP/sec.md" tokens 'reset-per-marker' 'spawn a FRESH dispatcher' 'running facts' 'successor' || true)
-    [ -z "$hits" ] || fail "N3[cf-126 C07 AC4]: the dispatcher section still carries the retired reset-per-marker spawn-end wording ($hits) — C07 re-grounds in place (designed red pre-landing)"
+      || fail "N3[cf-140 C17 re-pin]: $f unreadable — the reconciler is the post-Q-B scheduled body (its narrative is this arm's role leg)"
+    python3 "$TMP/win.py" --ci "$TMP/sec.md" 1600 're-ground' 'marker' 'Reconcile' \
+      || fail "N3[cf-140 C17 re-pin]: the reconciler narrative omits the in-place re-grounding (loop body + marker lookup + board reads re-consumed at the boundary; the proxy behavior and the card-spawn job stand) or the Reconcile-section cite"
+    hits=$(python3 "$TMP/ban.py" "$TMP/sec.md" tokens 'reset-per-marker' 'spawn a FRESH dispatcher' 'running facts' || true)
+    [ -z "$hits" ] || fail "N3[cf-140 C17 re-pin]: the reconciler section carries the retired reset-per-marker spawn-end wording ($hits) — the body re-grounds in place (ruling A)"
   done
   for n in agent-plan agent-test agent-explore agent-research; do
     f=".rulesync/subagents/$n.md"
@@ -289,14 +302,14 @@ if want n3; then
     f=".rulesync/subagents/$n.md"
     python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null || fail "N3[C06 AC1]: $f unreadable (designed red pre-C06)"
     python3 "$TMP/win.py" --ci "$TMP/sec.md" 1200 'card comment' 'notify' \
-      || fail "N3[C06 AC1/D18]: $f omits the hand-back story (done or out of context → notify the dispatcher or let the user, leave a card comment — cited, not restated)"
+      || fail "N3[C06 AC1/D18 + C17 re-pin]: $f omits the hand-back story (done or out of context → notify the reconciler or let the user, leave a card comment — cited, not restated)"
   done
-  ok "N3[C06 AC1 + C07 re-pin]: role-by-role narratives land — coord six (re-ground + Context-handoff cite; retired close-protocol wording absent), dispatcher (re-ground + marker + Dispatcher cite; retired spawn-end wording absent), the four relaunch-fresh, the dev pair chunk-brief, review re-run-tests, the deploy pair hand-back"
+  ok "N3[C06 AC1 + C07/C17 re-pin]: role-by-role narratives land — coord six (re-ground + Context-handoff cite; retired close-protocol wording absent), the reconciler (re-ground + marker + Reconcile cite; retired spawn-end wording absent), the four relaunch-fresh, the dev pair chunk-brief, review re-run-tests, the deploy pair hand-back"
 fi
 
 # --- N4: single-authority — restated mechanics reddens (AC2) -----------------------
 if want n4; then
-  for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N4[C06 AC2]: $f unreadable for the restatement ban (designed red pre-C06)"
@@ -373,7 +386,7 @@ if want n6; then
   # the old checker needed — and its controls — have nothing left to police;
   # they are re-cut as the eight self-proofs shipped after the file loop,
   # each leg of the narrowed law proven capable of failing.
-  python3 - "$BASE" "$TMP/extract.py" "$HDR" "${PIPE16[@]}" "${STAND9[@]}" <<'PY' || fail "N6[C06 AC3, narrowed]: a frontmatter byte outside the permissions subtree moved, surviving body lines reordered, a new section header appeared, or the sanctioned section stopped being the file's tail — see the reason line above"
+  python3 - "$BASE" "$TMP/extract.py" "$HDR" "${PIPE15[@]}" "${STAND9[@]}" <<'PY' || fail "N6[C06 AC3, narrowed]: a frontmatter byte outside the permissions subtree moved, surviving body lines reordered, a new section header appeared, or the sanctioned section stopped being the file's tail — see the reason line above"
 import re, subprocess, sys
 base, extract, hdr = sys.argv[1], sys.argv[2], sys.argv[3]
 names = sys.argv[4:]
@@ -425,9 +438,19 @@ for n in names:
         if old.returncode != 0:
             print(f"{rel}: absent at the settled base — a post-fork creation freezes against its OWN landing "
                   "commit and this arm needs an owner re-adjudication to say so; failing closed here keeps a "
-                  "rename-and-recreate from hiding behind the narrowing (today all 50 files exist at base)")
+                  "rename-and-recreate from hiding behind the narrowing (today all 48 roster files exist at base)")
             sys.exit(1)
-        new = open(rel, encoding="utf-8").read()
+        # Unguarded-open fix (cf-140 C17 test lane): a roster entry missing
+        # from the WORKING tree is a retirement the roster has not re-pinned —
+        # the dispatcher case, exactly. It must name that reason, never surface
+        # a bare FileNotFoundError as the arm's "reason" (the N6 fail text
+        # cites the reason line above; a traceback names nothing).
+        try:
+            new = open(rel, encoding="utf-8").read()
+        except FileNotFoundError:
+            print(f"{rel}: missing from the working tree while still on this arm's roster — a deleted agent source "
+                  "retires its narrative pins in the same chunk (cf-140 C17 Q-B re-pin); re-pin the roster, never "
+                  "let this guard pass silently"); sys.exit(1)
         r = law(old.stdout, new)
         if r != "OK":
             print(f"{rel}: {r} vs {base}"); sys.exit(1)
@@ -508,13 +531,13 @@ PY
   ok "N8[C06 artifact pin]: the drafted compaction-prompt line stands verbatim in the plan's Round-3 section (owner-paste wording; drift = re-ruling)"
 fi
 
-# --- N9: the C16 sweep — zero lease-era-plugin references across the 25 sources + mirrors (AC1) ---
+# --- N9: the C16 sweep — zero lease-era-plugin references across the 24 sources + mirrors (AC1; C17 roster re-pin) ---
 # The search string is assembled from two halves (the A15 CFN precedent, and
 # C17 AC2's drain law: grep-arm carriers never carry the contiguous literal,
 # so the final grep arms see this suite as clean).
 if want n9; then
   NL1="pipeline"; NL2="-locks"; NLS="${NL1}${NL2}"
-  for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+  for n in "${PIPE15[@]}" "${STAND9[@]}"; do
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       grep -qF "$NLS" "$f" \
         && fail "N9[cf-140 C16 AC1]: $f still names the lease-era plugin — the C16 sweep rewords the mechanics-home citation to card-runner (designed red before C16 dev)"
@@ -525,24 +548,24 @@ if want n9; then
   printf '\n`%s`\n' "$NLS" >> "$TMP/n9-mutant.md"
   grep -qF "$NLS" "$TMP/n9-mutant.md" \
     || fail "N9 control: the injected retired-plugin token escaped the grep — the zero-hit arm is vacuous"
-  ok "N9[cf-140 C16 AC1]: zero lease-era-plugin references across the 25 sources + 25 mirrors; the injected-token control bites"
+  ok "N9[cf-140 C16 AC1]: zero lease-era-plugin references across the 24 sources + 24 mirrors; the injected-token control bites"
 fi
 
-# --- N10: card-runner as the mechanics home in all 25 bodies (AC2, count arm) ---
+# --- N10: card-runner as the mechanics home in all 24 bodies (AC2, count arm) ---
 if want n10; then
   for side in ".rulesync/subagents" ".opencode/agents"; do
     c=0
-    for n in "${PIPE16[@]}" "${STAND9[@]}"; do
+    for n in "${PIPE15[@]}" "${STAND9[@]}"; do
       f="$side/$n.md"
       [ -f "$f" ] || fail "N10[cf-140 C16 AC2]: $f missing (harness fault)"
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
         || fail "N10[cf-140 C16 AC2]: $f has no section to read the mechanics-home token from (N1 names it)"
       grep -qF 'card-runner' "$TMP/sec.md" && c=$((c + 1))
     done
-    [ "$c" = "25" ] \
-      || fail "N10[cf-140 C16 AC2]: only $c/25 sections in $side name card-runner as the mechanics home (designed red before C16 dev — the sweep is name+vocabulary-only, the contract is unchanged)"
+    [ "$c" = "24" ] \
+      || fail "N10[cf-140 C16 AC2 + C17 re-pin]: only $c/24 sections in $side name card-runner as the mechanics home (designed red before C16 dev — the sweep is name+vocabulary-only, the contract is unchanged)"
   done
-  ok "N10[cf-140 C16 AC2]: card-runner is the mechanics home in all 25 bodies (25/25 sources, 25/25 mirrors)"
+  ok "N10[cf-140 C16 AC2]: card-runner is the mechanics home in all 24 bodies (24/24 sources, 24/24 mirrors)"
 fi
 
 # --- N11: the whole-body twin law — frontmatter-only delta (AC3) -------------

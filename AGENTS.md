@@ -143,7 +143,7 @@ container images (`containers/`). **ArgoCD applies everything — never
 - `0-pipeline` + stages `1-`…`7b-` (`.agents/agents/0-pipeline.md` …
   `.agents/agents/7b-docs-dev.md`) — gated 7-stage SDLC pipeline for large
   features. Start at `0-pipeline`.
-- `agent-*` (`.agents/agents/agent-{coord,coord-local,coord-pr,plan,explore,research,test,dev-pr,dev-local,dev-deploy,dev-deploy-pr,review,fuser,board-coord,board-coord-local,board-coord-pr,board-dispatch}.md`;
+- `agent-*` (`.agents/agents/agent-{coord,coord-local,coord-pr,plan,explore,research,test,dev-pr,dev-local,dev-deploy,dev-deploy-pr,review,fuser,board-coord,board-coord-local,board-coord-pr,card-reconcile}.md`;
   the implementer ships as `agent-dev-local`/`agent-dev-pr` — no commits (the
   coordinator commits each approved chunk; the pr variant additionally pushes
   the ticket branch); coords launch their matching dev; the deploy pair
@@ -171,10 +171,12 @@ container images (`containers/`). **ArgoCD applies everything — never
   variants; manual launches run ungated via `/pipeline-boards` or
   `/pipeline-boards-pr`; the hourly scheduled launch runs the gated
   `/pipeline-boards-hourly` on the alias, and the gate counts all three
-  board-coord names beside the shared dispatcher session
-  `agent-board-dispatch` — the `.agents/loops/pipeline-dispatch.md` task's
+  board-coord names beside the scheduled reconciler session
+  `agent-card-reconcile` — the `.agents/loops/card-reconcile.md` task's
   agent, which walks the board on the scheduled path and spawns the coord,
-  never claiming itself (see Pipeline worker iterations)): pulls work from
+  never claiming itself (see Pipeline worker iterations; the dispatcher this
+  family delegated to was retired at cf-140 Q-B, agent and loop file both)):
+  pulls work from
   the WeKan AI-Dev board via the `dev-boards` MCP server, takes its intake from
   the card's standard checklists plus the `slug` custom field (an append-only
   stack of combined `[<slug>](<session link>)` link values, newest LAST)
@@ -314,54 +316,72 @@ loaded into every session automatically.
 
 ## Pipeline worker iterations
 
-The `pipeline-locks` plugin (`.opencode/plugin/pipeline-locks/`, hand-
-managed) serializes board work per pipeline: a card's `Pipeline:<name>`
-board labels name the locks it takes — no such label means the single
-`default` pipeline, and several labels block all of those pipelines
-all-or-nothing. Cards with disjoint sets run as parallel
-`agent-board-coord` iterations.
+The `card-runner` plugin (`.opencode/plugin/card-runner/`, hand-
+managed) owns the run surface the walks use: a durable RUN REGISTRY keyed on
+the card (one row for the session that runs it, newest registration wins,
+restart-resume, visible to every
+server process of the repo), the zombie firewall that stops a displaced run's
+writes, the release wake, the repo-wide compaction pointer contract, and the
+once-mark that keeps the board block out of follow-up prompts. The three
+`pipeline_*` verbs are registration verbs — `pipeline_claim` registers this
+session against a card, `pipeline_release` retires it, `pipeline_status` reads
+the registry; the lease verb retired with the leases, so liveness derives from
+session records and never from pulses. Parallel work keys on the card alone: two runs
+share a card only by the human's word, and a card's `Pipeline:<name>` labels
+are human board organization with no engine meaning at all.
 
-The scheduled walk lives in ONE shared dispatcher session (cf-126, the
-OQ1 ruling): the loop file `.agents/loops/pipeline-dispatch.md` runs
-`agent-board-dispatch` — the collector adapted into the dispatcher —
-hourly at `0 * * * *` on the owner-ruled runner model `gpu-ai/qwen3.8-flash-next-radiance`
+The scheduled walk lives in ONE shared reconciler session (cf-140 pivot; the
+Q-B ruling 2026-11-23 RETIRED the dispatcher — its agent and its own loop file
+are deleted, and ruling A
+2026-11-27 left no successor spawn to replace them). The loop file
+`.agents/loops/card-reconcile.md` runs `agent-card-reconcile` hourly at
+`0 * * * *` on the owner-ruled runner model `gpu-ai/qwen3.8-flash-next-radiance`
 (owner ruling 2026-11-22, 2026-11-feat-radiance-multi-instance D16,
 confirmed in-session, extended to this loop by cf-140 Q-A (2026-11-23):
 it supersedes the 2026-11-09 strata-q4 ruling this loop shipped under,
 which superseded cf-106 OQ-14 2026-11-03 — the catalog churns, so the
 literal moves only by a fresh user ruling; cf-126 C04's gate fact
-LANDED — ruled, not pending — and cf-140 C01 flipped the row). Each tick
-either forwards its text to the live dispatcher session (the proxy
-forward — end with the `delegated` marker) or the dispatcher itself
+LANDED — ruled, not pending — and cf-140 C01 flipped the row before C17
+deleted the file). Each tick
+either forwards its text to the live reconciler session (the proxy
+forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by
-lock availability, and spawns a fresh TOP-LEVEL
+registry and **Executing** membership, and spawns a fresh TOP-LEVEL
 `agent-board-coord-local`/`agent-board-coord-pr` session per pickable
 card — setting that coordinator's variant from the card's checked
 Lifecycle `Deployment` bit and its model tiers from the Model(s)
-checklist, and handing it the pre-resolved launch brief; the dispatcher
+checklist, and handing it the pre-resolved launch brief; the reconciler
 never claims and never writes the board — the spawned coord performs
-`pipeline_claim`, so the lock holder stays the working session. The lock
-release wakes the dispatcher: every non-empty `pipeline_release` posts
-the released card and the outcome to the tracked dispatcher session
-through the plugin — done/abandoned (and the C03 `handoff`) alike — and a
+`pipeline_claim`, so the registered holder stays the working session. The
+release wakes the reconciler: every non-empty `pipeline_release` posts
+the released card and the outcome to the tracked session
+through the plugin — done/abandoned (and a legacy `handoff`, DEPRECATED
+under ruling A: accepted and audited for pre-ruling callers, never
+produced by a new run) alike — and a
 wake that cannot be addressed costs only the wake; the next hourly tick
-self-heals. The old loop file `.agents/loops/pipeline-worker.md` was
+self-heals. The loop roster is exactly two files and one of them walks:
+`.agents/loops/card-reconcile.md` is the walker, and the old loop file
+`.agents/loops/pipeline-worker.md` stays
 BYTE-UNTOUCHED at its 2026-10-29 verification (synced and enabled at
 `0 * * * *` in OpenChamber's scheduledTasks; the repo file ships
 `enabled: true` — the owner's own toggle, landed via main 080c9878a);
 the 2026-11-22 radiance ruling then flipped its one model row, and
-everything else stays frozen. The cutover's hygiene is unchanged: the
-owner creates the `pipeline-dispatch` task from the new file and deletes
-the old task as scheduler hygiene; inside that overlap window
-the dedupe rides the lock surface and **Executing** membership, so no
-card is double-run or lost, and scheduler decisions stay human-owned
+everything else stays frozen. Scheduler hygiene stays owner-owned: the
+owner retires the OpenChamber tasks (the runbook leg rides C19 — the
+rotated dispatch fingerprint is never re-approved, it is retired), and
+Ruling 2 keeps every loop task `enabled:false` through final review, so
+NO scheduled taker runs at all until the owner approves one fingerprint —
+with the refusal tracks gone, single-scheduler is OWNER-enforced, never
+enable two scheduled surfaces at once, and scheduler decisions stay human-owned
 either way. The hourly gate (`scripts/agent-board-coord-gate.sh`) counts
-the dispatcher name beside the three board-coord names — a live
-dispatcher session answers LIVE while its own `time.updated` stays fresh
+the reconciler name beside the three board-coord names (the final four — a
+session under a retired name answers RUN, which is why the invariant is the
+owner's) — a live
+reconciler session answers LIVE while its own `time.updated` stays fresh
 (ACTIVE-ONLY, the OQ2 ruling: no heartbeat machinery) — and
 `/pipeline-boards-hourly` + its gate stay the documented fallback.
 
-The Provider label is per-card routing inside the run: the dispatcher's
+The Provider label is per-card routing inside the run: the reconciler's
 one scheduled walk serves both flavors and the card's `Provider:` label
 routes the model, so the walk applies no provider filter (the `boards`
 skill's Provider filtering section owns the routing + the unlabeled-card ask).
@@ -369,22 +389,23 @@ The walk itself stays in the coord as the FALLBACK path (D5, the
 removal-evaluation answer): `/pipeline-boards`, `/pipeline-boards-hourly`
 and a manual named-card launch still walk, claim and kick off in-session
 — only the scheduled path moved. A board run's checked `Deployment`
-additionally gets its deploy fixer as the dispatcher's TOP-LEVEL
+additionally gets its deploy fixer as the reconciler's TOP-LEVEL
 `agent-dev-deploy-pr` spawn after the final whole-plan review (the
-`boards` skill's Dispatcher section; the non-board coord family keeps its
+`boards` skill's Reconcile loop section; the non-board coord family keeps its
 `pipeline-role-coord` step-8b subagent launch). The top-level
 "finished" push reaches the phone unless the coord marked the session
 no-work AND the launch was of the scheduled kind — the `boards`
 skill's no-op marker, read by `question-notify`. Every no-work end is a
 marked, archived exit: the two claim-free exits, the three tick stops
 (a gate SKIP verdict, a LIVE verdict with a filtered-in card, or an
-unavailable board check) and the dispatcher's proxy-forward end
+unavailable board check) and the scheduled tick's proxy-forward end
 (`delegated`) all run the same marker + archive recipe, so a
 no-work tick leaves no alert and no idle row; manual no-ops and any crash
 still push.
-`/pipeline-tick` (plugin command) reaps stale locks
-first, then prompts the worker; the loop body ships the plain-text
-equivalent (D30). Rules for worker sessions — the `boards` skill owns the
+`/pipeline-tick` (plugin command) prompts
+the worker with the shipped tick sentence and audits the tick; there is
+nothing left to reap, so the loop body's plain-text equivalent is the whole
+duty (D30). Rules for worker sessions — the `boards` skill owns the
 detail:
 
 - Repo identity: SpencersLab (default picker — no-Repo:-label cards and
@@ -392,32 +413,35 @@ detail:
   in the boards skill).
 - One card per session; never pick or restart a card already in **Executing**
   — pickup walks `Rework → Not Started → Low Priority`.
-- `pipeline_claim` BEFORE any board move or code edit (the whole derived
-  `Pipeline:` set or nothing — availability is the engine's answer: a key with
-  live foreign holders answers `reason:"occupied"` and names them). Two runs
-  share a pipeline only on the human's explicit word for that one claim — the
-  per-claim `shared: true` override, posture in the boards skill; a run never
-  decides to share on its own, and sharing never widens one session's one-card
-  claim.
+- `pipeline_claim` BEFORE any board move or code edit (the card is the
+  registration — `already_held` refuses a second card for one session, and a
+  card whose row names another LIVE run answers `already_registered` naming the
+  holder: informative, never forced, because **Executing** membership is the
+  doctrine's ownership test). A run never claims over a card the walk found
+  owned, and one session never holds two cards.
   Validations green → card to Review → `pipeline_release(outcome:"done")`.
   Finished stays human-owned.
-  Blocked → comment + `outcome:"abandoned"`, or let the lock go stale per the
-  boards skill.
+  Blocked → comment + `pipeline_release(outcome:"abandoned")`, or leave the
+  registration standing for a resume this same session may still make — the
+  reconciler's dead-run row triages what a run leaves behind.
 - The `pipeline_*` tools are Code-Mode only (`execute` → `tools.pipeline_claim`
   etc., flat names) — on v2.1.4 they never appear in the native tool snapshot.
-- `PIPELINE LOCK LOST` = stop the step immediately: no commit, no card move.
+- `RUN SUPERSEDED` = the zombie firewall's stop: the row for the card you write
+  against names a different current occupant, or your own row reads dead. Stop
+  the step immediately: no commit, no card move.
   Then exactly ONE sanctioned question — "may I continue anyway?"; on yes,
-  re-claim under the card-id lock and record the takeover; on no or silence,
+  register fresh under the card and record the takeover; on no or silence,
   the abandoned exit (the `boards` skill's Parallel pipeline loops section is
-  the authority — C09). The plugin owns `.pipeline/` files; agents never
-  read, write, or delete them.
-- Stale locks (no heartbeat for 2 h) are reaped at holder granularity: a silent
-  holder is pruned out of a shared key while its co-tenants keep holding, and
-  the lock file itself only goes when its last holder goes stale. The card
-  moves to the
-  **Timeout** list (or queues in `.pipeline/timeouts.jsonl` until that list
+  the authority — C09). Nothing extends a registration: a run that stops
+  answering is triaged, never revived by a pulse. The plugin owns `.pipeline/`
+  files; agents never read, write, or delete them.
+- A dead run's card moves to the **Timeout** list (or queues its alert row plus
+  a card comment until that list
   exists) with a Home Assistant alert; Timeout triage is human-owned, like
-  Review.
+  Review. Nothing ages a run out on a clock: the lease-era 2 h reap is gone,
+  and every elapsed read the plugin still makes measures through the
+  jump-checked clock helper (a detected jump WITHHOLDS the verdict and reports
+  — never a silent expiry).
 
 ## MCP servers
 
@@ -451,7 +475,7 @@ user and let them run it.
 read-only pipeline stages) may use `readonly-*` servers only — never
 `admin-*`. The code agent may use `readonly-*` freely but must ask the
 user for explicit confirmation before using any `admin-*` server.
-The coord family (all six variants) and `agent-board-dispatch` additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent.
+The coord family (all six variants) and `agent-card-reconcile` additionally carry the tier-less `global-*` and `readonly-global-*` fleet grants (cf-126), with the `admin-*` tier still gated on explicit user confirmation exactly as for the code agent.
 
 | Server | Use when |
 |---|---|

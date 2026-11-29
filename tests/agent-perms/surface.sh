@@ -2052,8 +2052,8 @@ fi
 # matrix rows name their unmoved text. HOLD after landing.
 if want a16; then
   mapfile -t permed < <(grep -l 'permissions:' .rulesync/subagents/*.md)
-  [ "${#permed[@]}" -eq 28 ] \
-    || fail "A16[cf-140 C06 re-pin]: ${#permed[@]} sources carry a permissions: block, want 28 (the cf-126 C01 27 + this chunk's agent-card-reconcile source — DESIGNED RED until C06 lands it; the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
+  [ "${#permed[@]}" -eq 27 ] \
+    || fail "A16[cf-140 C17 re-pin]: ${#permed[@]} sources carry a permissions: block, want 27 (the cf-140 C06 28 − this chunk's Q-B retirement of agent-board-dispatch, whose source carried a permissions: block — the mirror rides A16's own mirror loop). The count is a PIN: adding or retiring a permission-bearing source moves it deliberately, in the chunk that does it."
   no_perm_landing=$(grep -L 'permissions:' .rulesync/subagents/*.md | grep -v '/[0-9]' || true)
   [ -z "$no_perm_landing" ] \
     || fail "A16[C01 fact]: a NON-stage agent lost its permission block: $no_perm_landing (the nine stage agents are the permissionless set — W3 verified)"
@@ -2147,7 +2147,7 @@ PY
     python3 "$TMP/sectgrep.py" "$f" section 'Drift incidents' 'ls *' \
       || fail "A16[C01 matrix]: $f Drift-incidents section has no ls-* entry for the 2026-10-29 ruling (12 sources, re-pinned suites)"
   done
-  ok "A16[C01 AC1-AC5]: 27 permission-bearing sources + mirrors each carry exactly one shell 'ls *' allow (22 + the cf-90 C06 deploy pair + the cf-96 C02 explore source + the cf-106 C04 code-pr twin + the cf-126 C01 dispatcher source), every one evaluates 'ls -a' => allow (agent-board placement proven by the misplaced-row control), strip/duplicate controls reject, the nine stage agents verified permissionless, permissions.md rows + drift entry moved"
+  ok "A16[C01 AC1-AC5]: 27 permission-bearing sources + mirrors each carry exactly one shell 'ls *' allow (22 + the cf-90 C06 deploy pair + the cf-96 C02 explore source + the cf-106 C04 code-pr twin + the cf-126 C01 dispatcher source − the cf-140 C17 retirement of that same source), every one evaluates 'ls -a' => allow (agent-board placement proven by the misplaced-row control), strip/duplicate controls reject, the nine stage agents verified permissionless, permissions.md rows + drift entry moved"
 fi
 
 # --- A17: cf-106 C04 AC2/AC3 — the standalone `code` family git matrix --------
@@ -3005,17 +3005,20 @@ PY
   # (family.py policyedit). Roster: the 18 agent-* lane files + the 9 SDLC
   # stage files that share the subagents directory (0-pipeline..7b-docs-dev —
   # they carry NO edit rows, so the honest pin is the property, not a literal
-  # deny: no lane besides the dev pair may answer ALLOW). agent-card-reconcile
-  # (C06's, optional — A22's designed red) joins as deny when it lands.
-  ROSTER="0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev agent-board agent-board-coord agent-board-coord-local agent-board-coord-pr agent-board-dispatch agent-coord agent-coord-local agent-coord-pr agent-dev-deploy agent-dev-deploy-pr agent-dev-local agent-dev-pr agent-explore agent-fuser agent-plan agent-research agent-review agent-test ask code code-pr debug dev dev-local dev-pr planner review"  # 36 lane files: 18 agent-* pipeline lanes + 9 SDLC stage files + 9 standalone (ask, code, code-pr, debug, dev, dev-local, dev-pr, planner, review)
+  # deny: no lane besides the dev pair may answer ALLOW). C17 composition
+  # change (Q-B = RETIRE, ruled): agent-board-dispatch LEFT the roster with
+  # its source, and agent-card-reconcile — whose landing the earlier comment
+  # had planned for ("joins as deny when it lands") — joined: deny-all
+  # baseline on both trees, measured. A resurrected dispatcher file now reads
+  # through the reverse leg as an unpinned lane, not through a stale name.
+  ROSTER="0-pipeline 1-feature-generation 2-dependency-map 3-plan 4-tdd 5-write-code 6-review 7a-docs-user 7b-docs-dev agent-board agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile agent-coord agent-coord-local agent-coord-pr agent-dev-deploy agent-dev-deploy-pr agent-dev-local agent-dev-pr agent-explore agent-fuser agent-plan agent-research agent-review agent-test ask code code-pr debug dev dev-local dev-pr planner review"  # 36 lane files: 18 agent-* pipeline lanes (C17: dispatcher out, card-reconcile in) + 9 SDLC stage files + 9 standalone (ask, code, code-pr, debug, dev, dev-local, dev-pr, planner, review)
   for tree in .rulesync/subagents .opencode/agents; do
     for r in $ROSTER; do
-      [ -f "$tree/$r.md" ] || fail "A24[cf-140 C05]: $tree/$r.md is missing (roster drift — record the shape, do not blame dev)"
+      [ -f "$tree/$r.md" ] || fail "A24[cf-140 C17 re-pin]: $tree/$r.md is missing (roster drift — record the shape, do not blame dev)"
     done
     for g in $(ls "$tree"); do
       b=${g%.md}
-      [ "$b" = "agent-card-reconcile" ] && continue
-      case " $ROSTER " in *" $b "*) ;; *) fail "A24[cf-140 C05]: $tree carries $b.md without a pinned verdict (pin its verdict — a new lane writing subagent sources is a grant-surface change)" ;; esac
+      case " $ROSTER " in *" $b "*) ;; *) fail "A24[cf-140 C17 re-pin]: $tree carries $b.md without a pinned verdict (pin its verdict — a new lane writing subagent sources is a grant-surface change; a resurrected retired agent is exactly this red)" ;; esac
     done
   done
   for f in .rulesync/subagents/*.md .opencode/agents/*.md; do

@@ -111,17 +111,27 @@ if want j2; then
   done
   # Drift controls: each retired token injected into a section copy must be
   # caught (non-vacuity per token).
+  # ARM-DEFECT repair (cf-140 C17 test lane, the M-1 precedent): the old
+  # injection aimed at the next "\n## " heading — OUTSIDE the window the
+  # battery's extractor reads (sect.py stops at the first heading-only line,
+  # the "### No-op marker" sub-section inside this very ## section). Every
+  # injected token escaped, so the control passed by never testing — the
+  # disconnected-seam class. The injection now lands at a boundary the
+  # extractor actually reads: the end of its own window, computed the same
+  # way sect.py computes it.
   cp "$SKILL" "$TMP/j2-mutant.md"
   for tok in 'occupied' 'shared' 'heartbeat' 'stale clock' 'lock-lost' 'dispatcher'; do
     python3 - "$TMP/j2-mutant.md" "$tok" <<'PY'
-import sys
+import re, sys
 path, tok = sys.argv[1], sys.argv[2]
 t = open(path, encoding="utf-8").read()
-at = t.find("## Parallel pipeline loops")
+TITLE = "## Parallel pipeline loops"
+at = t.find(TITLE)
 assert at >= 0, "fixture: no section to inject into"
-end = t.find("\n## ", at + 1)
-end = end if end > 0 else len(t)
-t = t[:end] + f"\n- drift: {tok} must be caught by the battery.\n" + t[end:]
+tail = t[at + len(TITLE):]
+m = re.search(r'\n#+[^\n]*\n', tail)
+end = at + len(TITLE) + m.start() + 1 if m else len(t)
+t = t[:end] + f"- drift: {tok} must be caught by the battery.\n" + t[end:]
 open(path, "w", encoding="utf-8").write(t)
 PY
     python3 "$TMP/sect.py" "$TMP/j2-mutant.md" "Parallel pipeline loops" >"$TMP/j2-sec.md"
@@ -182,7 +192,14 @@ if want j5; then
     || fail "j5[C17 AC3]: $AGENTS_MD does not name card-runner — the summary must carry the post-retirement truth (red before C17 dev rewords the worker-iterations section)"
   grep -qF 'agent-card-reconcile' "$AGENTS_MD" \
     || fail "j5[C17 AC3]: $AGENTS_MD does not name the reconciler — the scheduled walk is the RECONCILER's post-Q-B"
-  grep -qF "loops/$WORKER" "$AGENTS_MD" && grep -qF "loops/$LOOPR" "$AGENTS_MD" \
+  # ARM-DEFECT repair (cf-140 C17 test lane, the M-1 precedent): WORKER and
+  # LOOPR are FULL repo paths, so the old "loops/$WORKER" concatenation
+  # grepped for loops/.agents/loops/pipeline-worker.md — unsatisfiable in
+  # principle, a red no AGENTS.md truth could clear. The roster legs use the
+  # variables as they stand; the dispatch-citation leg below already used a
+  # correct relative needle (loops/pipeline-dispatch.md is a substring of
+  # .agents/loops/pipeline-dispatch.md).
+  grep -qF "$WORKER" "$AGENTS_MD" && grep -qF "$LOOPR" "$AGENTS_MD" \
     || fail "j5[C17 AC3]: $AGENTS_MD's loop roster does not name the final TWO files (frozen worker + card-reconcile)"
   grep -qF "loops/pipeline-dispatch.md" "$AGENTS_MD" \
     && fail "j5[C17 AC3]: $AGENTS_MD still cites the retired pipeline-dispatch loop file — Q-B deleted it (no doc may cite it after the deletion commit)"
@@ -190,7 +207,7 @@ if want j5; then
     && fail "j5[C17 AC3]: $AGENTS_MD still names the retired lease plugin — the summary is card-runner-era now"
   grep -Eiq 'single-scheduler' "$AGENTS_MD" \
     || fail "j5[C17 AC3]: $AGENTS_MD lost the M7 single-scheduler sentence — the invariant is stated in the summary (the trade the owner must see)"
-  ok "j5[C17 AC3]: $AGENTS.md is post-retirement truthful (card-runner + reconciler named, the final two-file loop roster, no dispatch citation, no retired-plugin name, the M7 sentence)"
+  ok "j5[C17 AC3]: $AGENTS_MD is post-retirement truthful (card-runner + reconciler named, the final two-file loop roster, no dispatch citation, no retired-plugin name, the M7 sentence)"
 fi
 
 # --- j6: the gate script's final four-name liveness set (AC4) -------------
@@ -227,37 +244,58 @@ fi
 
 # --- j8: the drained allow-list grep — AC-final of the retirement (AC2) ----
 # The final shape (the C15 temporary allow-list drained): the retired-plugin
-# name survives ONLY in historical plan folders (+ FRICTION/DECISIONS inside
-# them) and the frozen .pipeline/ forensics note (.gitignore). Everything
-# else — including tests/ — is zero: the grep arms that must carry the string
-# (the N9 zero-hit arm, the C15 h6 scan) assemble it from halves (the CFN
-# precedent) so the check targets, not the checkers, are the survivors.
+# name survives on the LIVE doctrine surfaces (.rulesync/, AGENTS.md,
+# scripts/, the plugin set) NOWHERE — with ONE owner-ruled exception:
+# question-notify's two historical comments (ruling O2, 2026-11-28: the file
+# stays byte-untouched; its comment pair is the sole live-surface survivor,
+# the same class the card-runner-compaction h6 PERMANENT table row pins).
+# In the CHECKER trees (tests/ + non-plan .agents/) the name lives on as
+# recorded history only: ticket slugs, succession ledgers, absence-pin
+# targets, and the S3/S7 token-substitution comparators — the enumerated
+# thirteen, file-identity fenced below (new carriers redden until ruled in;
+# the grep TARGETS still assemble from halves per the CFN precedent, so no
+# arm self-matches its own scan — including this suite, which carries the
+# contiguous string nowhere and needs no admission).
 if want j8; then
   PLS="$PL1$PL2"
-  # Leg 1: the live surfaces.
+  # Leg 1: the live surfaces. Owner-ruled admit (ruling O2, not a workaround):
+  # question-notify/index.ts, EXACTLY its two historical comments — the file
+  # is byte-untouched by law and outside every C15-C17 write set. The count
+  # pin keeps the admit narrow: a third reference anywhere in the plugin set,
+  # or drift of the pair itself, reddens here.
+  QN=".opencode/plugin/question-notify/index.ts"
   hits1=$( { grep -rF "$PLS" .rulesync/ 2>/dev/null || true;
              grep -F "$PLS" AGENTS.md 2>/dev/null || true;
              grep -rF "$PLS" scripts/ 2>/dev/null || true;
-             grep -rF "$PLS" .opencode/plugin/ 2>/dev/null || true; } | cut -d: -f1 | sort -u )
+             grep -rF "$PLS" .opencode/plugin/ 2>/dev/null | grep -vF "$QN:" || true; } | cut -d: -f1 | sort -u )
   [ -z "$hits1" ] \
-    || fail "j8[C17 AC2]: live-surface references to the retired plugin name remain: $hits1 — the drained allow-list arm (AC-final of the retirement)"
+    || fail "j8[C17 AC2]: live-surface references to the retired plugin name remain (outside the O2 admit): $hits1 — the drained allow-list arm (AC-final of the retirement)"
+  qn=$(grep -cF "$PLS" "$QN" 2>/dev/null || true)
+  [ "${qn:-0}" = "2" ] \
+    || fail "j8[C17 AC2, O2 admit]: $QN carries $qn references, want exactly the owner-ruled pair (2) — the admit is COUNT-PINNED: byte-untouched means two, never three, never re-worded to one here; change needs a fresh ruling"
   # Leg 2: tests/ + the non-plan .agents/ — only the recorded survivors may
-  # carry the string. The final set (C17 AC7): historical identifiers that
-  # never get re-pointed — gate.sh's plan-folder slug (the
-  # bug-pipeline-locks-tick-pin ticket admit, L1012) and its T-5 comment,
-  # rulesync-surface.sh's clobber-union row (OUT of C17's files-in-scope —
-  # the union stays as the cf-106 era wrote it), and the aislop-pin-parity
-  # ticket-slug header. The grep-arm carriers (the N9 zero-hit arm, the h6
-  # scan) assemble the string from halves, so they carry it NOWHERE — the
-  # four lease test-family files are deleted at the C15 tip and are NOT
-  # admitted.
+  # carry the string. C17 test-lane decision (2026-11-29, measured before
+  # writing — evidence, not memory): the true holder set is THIRTEEN files
+  # (measured after this arm's own rewrite — the suite now needs no admission),
+  # every one a checker-tree survivor whose name-usage IS the record (ticket
+  # slug, succession ledger, absence-pin subject, historical prose). The old
+  # three-file allow predates the C16/C17 re-pin rounds that added such
+  # prose; growing the enumeration to truth keeps the fence what it was —
+  # file identity: a NEW file carrying the name still reddens here and must
+  # be ruled in, exactly the h6-table discipline. The claim did NOT change;
+  # the enumeration caught up with the tree.
   allow="tests/agent-board-coord/gate.sh tests/agent-board-coord/rulesync-surface.sh tests/opencode/aislop-pin-parity.test.ts"
+  allow="$allow tests/agent-board-coord/agents-md.sh tests/card-reconcile/surface.sh tests/handoff/surface.sh"
+  allow="$allow tests/opencode/README-succession.md"
+  allow="$allow tests/opencode/card-runner-block.test.ts tests/opencode/card-runner-core.test.ts"
+  allow="$allow tests/opencode/card-runner-detect.test.ts tests/opencode/card-runner-question.test.ts"
+  allow="$allow tests/opencode/card-runner-compaction.test.ts tests/standalone-agents/surface.sh"
   hits2=$( { grep -rF "$PLS" tests/ 2>/dev/null || true;
             grep -rF "$PLS" .agents/ 2>/dev/null | grep -v '/plans/' || true; } | cut -d: -f1 | sort -u )
   for h in $hits2; do
     case " $allow " in
       *" $h "*) : ;;
-      *) fail "j8[C17 AC2]: $h carries the retired-plugin name — it is not a recorded survivor (the allow-list: gate.sh's historical slug + comment, rulesync-surface's out-of-scope clobber row, the aislop-pin-parity ticket-slug header)";;
+      *) fail "j8[C17 AC2]: $h carries the retired-plugin name — it is not a recorded survivor (the thirteen are checkers' own historical records: slugs, ledger, absence pins, dated prose; a new carrier needs a ruling, never a silent add)";;
     esac
   done
   # Drift control: the string injected into a live-surface file must be
@@ -266,7 +304,13 @@ if want j8; then
   printf '\n# drift: %s must be caught by leg 1.\n' "$PLS" >>"$TMP/j8-mutant.sh"
   grep -F "$PLS" "$TMP/j8-mutant.sh" >/dev/null \
     || fail "j8 control: the injected token escaped the live-surface grep — the arm is vacuous"
-  ok "j8[C17 AC2]: the drained allow-list holds — live surfaces clean, tests/ carries the string only in the recorded survivors; the injected-token control bites"
+  # O2-admit control: a THIRD reference appended to a copy of the admitted
+  # file must trip the count pin (the admit stays a pinned pair, not an open
+  # hole through the plugin grep).
+  cp "$QN" "$TMP/j8-qn-third.ts"; printf '\n// drift: %s third mention\n' "$PLS" >>"$TMP/j8-qn-third.ts"
+  [ "$(grep -cF "$PLS" "$TMP/j8-qn-third.ts")" = "3" ] \
+    || fail "j8 control: the count-pin cannot even see a third reference — the O2 admit pin is vacuous"
+  ok "j8[C17 AC2]: the drained allow-list holds — live surfaces zero-hit outside the count-pinned O2 pair (question-notify, exactly 2), tests/ + non-plan .agents/ carry the name only in the thirteen recorded survivors (file-identity fence); both controls bite"
 fi
 
 # --- j9: the no-op marker contract is byte-stable (AC6) -------------------

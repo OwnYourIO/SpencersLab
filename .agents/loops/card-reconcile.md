@@ -9,14 +9,15 @@ agent: agent-card-reconcile
 <!--
 The card reconciler (cf-140 C06). This file is the successor scheduled-task
 file the Q-A ruling (2026-11-23) extended radiance to: the scheduled walk
-moves to this task's reconciler session while
-.agents/loops/pipeline-worker.md stays BYTE-UNTOUCHED beside it. During the
-transition the old pipeline-dispatch task keeps running; the M7
-single-scheduler invariant is restored when the owner retires the
-pipeline-dispatch and pipeline-worker tasks (scheduler decisions stay
-human-owned), and until that leg runs the window dedupes on the lock
-surface and the card's Executing membership, so no card is double-run or
-lost.
+lives in this task's reconciler session while
+.agents/loops/pipeline-worker.md stays BYTE-UNTOUCHED beside it. The
+dispatcher task this walk ran from is retired (cf-140 Q-B, owner ruled
+2026-11-23 — the agent and its loop file are deleted with it), so this is the
+only walking task in the roster; the M7 single-scheduler invariant is
+owner-enforced from here — never enable two scheduled surfaces at once, and
+retire the legacy tasks as scheduler hygiene (scheduler decisions stay
+human-owned). Until the owner's leg runs, the dedupe rides the card's
+Executing membership and the registry row, so no card is double-run or lost.
 
 The owner creates this OpenChamber task from this frontmatter as the
 cutover's first step (agent agent-card-reconcile, the runner literal as

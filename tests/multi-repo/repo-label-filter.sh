@@ -166,8 +166,10 @@ if re.search(r'[Ff]our worker repos', text):
 if not near(r'basename', [r'unclaimable|never picked|no error|matches nothing'], 500):
     bad('the exact-basename law is not paired with the silent-unclaimable trap (D22: a mismatched label makes its cards unclaimable with NO error) — designed red before C04 dev')
 
-# 9) filter POSITION in the walk: after the step-3 get_card confirm (pickup
-#    section) and before the lock-availability skip (Parallel section).
+# 9) filter POSITION in the walk: after the step-3 get_card confirm and
+#    before the registration/membership pre-filter (C17 re-pin: the
+#    lock-availability skip this leg anchored to died with the lease — the
+#    position law moved into the Card pickup step-4 sentence itself).
 pickup = re.search(r'^## Card pickup$(.*?)^## ', text, re.M | re.S)
 if not pickup:
     bad('no "## Card pickup" section to locate the filter step in')
@@ -176,22 +178,32 @@ if 'Repo:' not in psec:
     bad('the pickup walk carries no Repo: filter step')
 if psec.find('get_card') > psec.find('Repo:'):
     bad('the Repo: filter must sit AFTER the step-3 get_card confirm in the walk')
+if not re.search(r'it runs after the `get_card` confirm and BEFORE the registration/membership check and any claim', psec):
+    bad('the step-4 position law (after get_card confirm, BEFORE registration/membership and any claim) drifted — with the lock-availability anchor retired, this sentence is the position contract (C17)')
 par = re.search(r'^## Parallel pipeline loops$(.*?)^## ', text, re.M | re.S)
 if par:
     qsec = par.group(1)
-    if 'Repo:' in qsec and 'ENTIRE derived set' in qsec and qsec.find('Repo:') > qsec.find('ENTIRE derived set'):
-        bad('the Repo: filter step must precede the lock-availability check')
-print('ok: t1 — generated boards skill carries the Repo: posture, eligibility rule, never-in-claim-set sentence, no-op reason reuse, identity rule, exact spellings, and the filter sits between get_card-confirm and lock availability (C01 AC1)')
+    if 'Repo:' in qsec and 'SKIP a candidate whose row names a live foreign holder' in qsec and qsec.find('Repo:') > qsec.find('SKIP a candidate whose row names a live foreign holder'):
+        bad('the registration section must cite the step-4 Repo: eligibility BEFORE its registration/membership skip — the filter precedes the pre-filter (C17 shape of the old lock-availability ordering)')
+print('ok: t1 — generated boards skill carries the Repo: posture, eligibility rule, never-in-claim-set sentence, no-op reason reuse, identity rule, exact spellings, and the filter sits between get_card-confirm and the registration/membership pre-filter (C01 AC1, C17 re-pin)')
 PY
   then checks=$((checks + 1)); else fail 't1: the filter-semantics contract is not satisfied (reason printed above)'; fi
 fi
 
-# --- t2: Pipeline: lock wording intact + Repo: excluded from claims (AC1) ----
+# --- t2: Pipeline: human-organization wording + Repo: excluded from registration (AC1; C17 re-pin) ----
+# cf-140 C17 retired the label→claim-set DERIVATION (the lock-era D17 bullet,
+# the no-label→`default` collapse, and the derive-the-set statement all died
+# with the leases — registration is per card now). The re-pinned t2 keeps the
+# coexistence CONTRACT alive on its post-retirement wording: the Pipeline:
+# bullet is human organization (TRIMMED remainder = the human's group track),
+# reaches NO engine surface, and Repo: stays a pickup filter only. The retired
+# derivation shape re-appearing is the drift this catches, both ways.
 if want t2; then
   if python3 - "$SKILL" <<'PY'
 import re, sys
 
-text = open(sys.argv[1]).read()
+text = open(sys.argv[1], encoding="utf-8").read()
+
 def bad(msg):
     print(f'FAIL: t2 {msg}', file=sys.stderr)
     sys.exit(1)
@@ -203,16 +215,22 @@ def near(anchor, tokens, window=600):
             return True
     return False
 
-# Regression: the D17 derivation bullet must survive C01 untouched for Pipeline:.
-if not near(r'starts with `Pipeline:`', [r'contributes', r'TRIMMED remainder', r'lock name'], 350):
-    bad('the Pipeline: derivation bullet (case-sensitive prefix -> TRIMMED remainder -> lock name) changed — C01 keeps Pipeline: semantics byte-faithful')
-if not near(r'NO matching label', [r'single `default` pipeline'], 300):
-    bad('the no-Pipeline:-label -> default pipeline rule vanished')
-# C01's added sentence: the derivation bullet itself must state Repo: never
-# contributes (the chunk names this exact placement).
-if not near(r'derive the pipeline set', [r'Repo:', r'never|does not'], 900):
-    bad('the Parallel pipeline loops derivation bullet must also state that Repo: never joins the claim set')
-print('ok: t2 — Pipeline: lock semantics intact and the derivation bullet states Repo: never contributes to the claim set (C01 AC1)')
+# 1) the Pipeline: bullet is human board organization (the TRIMMED remainder
+#    names the human's group track; one card may carry several).
+if not near(r'starts with `Pipeline:`', [r'TRIMMED remainder', r'track', r'human'], 500):
+    bad('the Pipeline: bullet is no longer the human-organization wording (TRIMMED remainder -> group track) — C17 replaced the lock derivation, it did not delete the label\'s human meaning')
+# 2) the derivation retirement is STATED: none of it reaches the engine,
+#    registration is per card, no default fallback, no set to derive.
+if not near(r'none of it reaches the engine', [r'registration is per card', r'no .default. fallback|no set to derive'], 400):
+    bad('the Pipeline: derivation retirement is not stated (registration per card, no default fallback, no set to derive) — the negative law is what a reader must not re-derive')
+# 3) Repo: stays a pickup filter only, NEVER contributing to a registration
+#    or claim (the OQ-A1 COEXIST sentence, the placement C01 ruled).
+if not near(r'pickup filter only', [r'NEVER contributes to a registration', r'`Pipeline:`'], 400):
+    bad('the Repo: pickup-filter-only sentence (never contributes to a registration or claim, neither does Pipeline:) drifted — the coexistence contract survives the leases as an exclusion, not a set')
+# 4) the retired derivation shape must NOT be back: prefix->lock-name pairing.
+if re.search(r'starts with `Pipeline:`[^\n]{0,400}lock name', text):
+    bad('a Pipeline:-prefix -> lock-name bullet is back — the derivation retired at C17 (registration is per card; nothing derives a claim set from labels)')
+print('ok: t2 — Pipeline: labels are human organization with the engine-derivation retirement stated, and the Repo: bullet keeps its never-in-registration exclusion (C17 re-pin of the coexistence contract)')
 PY
   then checks=$((checks + 1)); else fail 't2: the coexistence contract is not satisfied (reason printed above)'; fi
 fi
@@ -324,12 +342,12 @@ if want t4; then
   ok "t4: rules source spellings are the exact dir-name forms (lowercase-b Label-based, OQ-B2)"
 fi
 
-# --- t5: pickup-walk regression (C01 AC4) --------------------------------------
+# --- t5: pickup-walk regression (C01 AC4; C17 re-pin of the attempt cap) -------
 if want t5; then
   python3 - "$SKILL" <<'PY'
 import re, sys
 
-text = open(sys.argv[1]).read()
+text = open(sys.argv[1], encoding="utf-8").read()
 def bad(msg):
     print(f'FAIL: t5 {msg}', file=sys.stderr)
     sys.exit(1)
@@ -345,9 +363,30 @@ if not near(r'never visits', [r'\*\*Executing\*\*']):
     bad('the "walk never visits Executing" sentence is gone — the Repo: filter must not re-open Executing pickups (AC4)')
 if not near(r'never pick', [r'Timeout']):
     bad('the "never pick from Timeout" rule is gone (AC4)')
-if 'at most 3 claim attempts' not in text:
-    bad('the at-most-3-claim-attempts cap drifted — the filter consumes attempts the same way contended locks do (AC4)')
-print('ok: t5 — walk still never visits Executing/Timeout and the 3-attempt cap holds (C01 AC4 regression)')
+# C17 re-pin (Q-B): the attempt cap SPLIT with the doctrine. The fallback
+# walk (## Card pickup, the /pipeline-boards path D5 keeps) still counts the
+# cap — repo-mismatch and gate skips consume at-most-3 attempts, and the
+# dependency gate says the 3-attempt claim cap still governs. The registration
+# section (## Parallel pipeline loops, the scheduled doctrine) carries NO cap
+# by ruling — "no contention class left to count attempts against" — a cap
+# back in that section, or the no-cap sentence lost, is drift.
+pickup = re.search(r'^## Card pickup$(.*?)^## ', text, re.M | re.S)
+if not pickup:
+    bad('no "## Card pickup" section to locate the fallback-walk cap in (harness fault)')
+psec = pickup.group(1)
+if not re.search(r'at-most-3 attempts', psec):
+    bad('the fallback walk lost its at-most-3 repo-mismatch skip budget — the Card-pickup cap is what the no-claimable-cards reason counts (C17 kept it OUT of the registration section, never deleted it)')
+if not re.search(r'3-attempt claim cap still governs', psec):
+    bad('the dependency-gate skip lost its "the 3-attempt claim cap still governs" clause (AC4)')
+par = re.search(r'^## Parallel pipeline loops$(.*?)^## ', text, re.M | re.S)
+if not par:
+    bad('no "## Parallel pipeline loops" section (the title-kept law — j1)')
+qsec = par.group(1)
+if not re.search(r'no attempt cap', qsec, re.I):
+    bad('the registration section lost the no-cap sentence ("the walk carries no attempt cap — its bound is the list itself") — the C17 retirement statement is load-bearing for the no-contention doctrine')
+if re.search(r'at[- ]most[- ]3', qsec, re.I) and not re.search(r'no attempt cap', qsec, re.I):
+    bad('a 3-attempt cap is back in the registration section without the no-cap statement beside it — the cap retired there with `occupied` (C17)')
+print('ok: t5 — the fallback walk keeps its at-most-3 cap (mismatch skips + dependency-gate clause), the registration section states the retirement (no attempt cap), and the walk still never visits Executing or picks from Timeout (C17 re-pin of the AC4 regression)')
 PY
   checks=$((checks + 1))
 fi

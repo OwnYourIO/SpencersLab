@@ -539,50 +539,36 @@ describe("h5: the single-owner compaction scan + the T15 byte-diff arm + the re-
 
 // --- h6: the drained allow-list grep (C15 AC7 temporary class -> C17 final shape) ---
 describe("h6: zero live-surface references to the retired plugin name outside the final allow-list (C17 AC2 drain of the C15 temporary class)", () => {
-  it("the repo carries no references outside the allow-list — FINAL classes plus the C15 TEMPORARY class enumerated file-by-file with counts (no wildcards, no directory entries; new references in unlisted files redden, and so does silent drift inside listed ones — C16/C17 shrink the table to empty in reviewable diffs)", async () => {
-    // SHAPE NOTE (part B, 2026-11-29 — the owner's ruling, replacing the
-    // premature final-shape claim this comment carried): the strict-zero
-    // version of this arm shipped BEFORE the surfaces it counts were
-    // drained, so it could only be red. Truth at part B: 79 hits in 58
-    // files remain — 52 agent-source/mirror rows (C16 AC1 drains both
-    // trees of a name together: edit the source, regenerate, one commit),
-    // the boards-skill pair 7+7 and overview.md+AGENTS.md 1+1 (C17's
-    // registration/doc rewrite), question-notify's 2 historical comments
-    // (O2 keeps that file byte-untouched — its row drains only as part of
-    // a ruled C17 sweep decision, never casually), and scripts/'s 2 (C17
-    // AC2's comment-only drain; OQ-11 bars agent shell grants there).
-    // C16 SHRINK (2026-11-29, this round — rule 3 exercised for real): the
-    // agent drain landed, all 52 enumerated paths were verified zero-hit
-    // line-by-line, and their rows were deleted in this suite's edit of the
-    // same session. Table truth now: 6 rows / 20 measured hits — the boards
-    // pair (7+7, C17's registration rewrite), overview.md 1 + AGENTS.md 1
-    // (C17's doc rewrite), question-notify's 2 (owner keep/drain ruling
-    // pending at C17, never casual), scripts/'s 2 (C17 AC2 comment-only
-    // drain). C17 owns every surviving row and ends the table at {}.
+  it("the repo carries no references outside the allow-list — FINAL classes plus the owner-ruled permanent class enumerated file-by-file with counts (no wildcards, no directory entries; new references in unlisted files redden, and so does silent drift inside listed ones; the C15 temporary class is drained to ZERO remaining — C17 AC2)", async () => {
+    // SHAPE NOTE (C17 final re-pin, 2026-11-29 — replacing the part-B shape
+    // note and the C16-shrink ledger, both now history): the temporary class
+    // held six rows; C17's own diff drained five of them to zero
+    // (boards pair 7+7 -> 0+0 under the registration rewrite, overview.md 1
+    // and AGENTS.md 1 under the doc rewrite, scripts/session-noop-audit.sh 2
+    // under the AC2 comment-only drain — each verified zero-hit live before
+    // its row was deleted, per table rule 3), and the owner's keep ruling
+    // (O2: question-notify stays BYTE-UNTOUCHED — the file is outside every
+    // C15-C17 write set) moves the sixth row, question-notify's two
+    // historical comments, into the PERMANENT class below. It is the sole
+    // survivor of the retired name on a live surface; its count pin keeps it
+    // from growing even if the file is ever re-opened by a ruled edit.
     // THE RULES OF THIS TABLE: (1) every path enumerated individually — no
     // wildcard, no directory entry, so a NEW line in a listed file drifts
     // RED and a hit in an unlisted file is an OFFENDER; (2) the historical
     // plan folders (.agents/plans/**) and the .gitignore forensics line
-    // keep their classes (append-only history — the same classes C17's
-    // final shape ships with); (3) a chunk that drains a file DELETES its
-    // row in the same commit — the table only shrinks, and both
-    // directions of drift are red; (4) when C16+C17 are done, TEMP_ALLOW
-    // must be {} and this arm is the strict-zero law exactly as C15 AC7
-    // described it.
+    // keep their classes (append-only history); (3) a chunk that drains a
+    // file DELETES its row in the same commit — both directions of drift
+    // are red; (4) the TEMPORARY class is GONE — zero remaining is the C17
+    // AC2 end state, and a new temporary row may only arrive through a
+    // ruling recorded beside it, never silently.
     const PLS = "pipeline" + "-locks"; // halves: the C04 self-match-avoidance pattern
     const ALLOW_DIR = [".agents/plans"];
     const ALLOW_FILE = [".gitignore"];
-    const TEMP_ALLOW: Record<string, number> = {
-      // the one plugin file the drain never reached (O2-untouched; see note)
+    const PERMANENT: Record<string, number> = {
+      // owner ruling O2 (2026-11-28): byte-untouched; the pair is the
+      // historical record of the haNotify gating it inherited — the ONLY
+      // live-surface survivor of the retired name by design.
       ".opencode/plugin/question-notify/index.ts": 2,
-      // boards skill pair (C17's registration rewrite)
-      ".opencode/skills/boards/SKILL.md": 7,
-      ".rulesync/skills/boards/SKILL.md": 7,
-      // rules source + generated mirror (C17's rewrite)
-      ".rulesync/rules/overview.md": 1,
-      "AGENTS.md": 1,
-      // scripts (C17 AC2 comment-only drain)
-      "scripts/session-noop-audit.sh": 2,
     };
     const perFile = new Map<string, number>();
     const linesOf = new Map<string, string[]>();
@@ -590,7 +576,7 @@ describe("h6: zero live-surface references to the retired plugin name outside th
       const norm = p.replace(/\\/g, "/");
       if (ALLOW_DIR.some((d) => norm === d || norm.startsWith(d + "/"))) return true;
       if (ALLOW_FILE.includes(norm)) return true;
-      return norm in TEMP_ALLOW;
+      return norm in PERMANENT;
     };
     const tally = async (p: string): Promise<void> => {
       const norm = p.replace(/\\/g, "/");
@@ -639,7 +625,7 @@ describe("h6: zero live-surface references to the retired plugin name outside th
     }
     assert.deepEqual(offenders, [], `live-surface references to the retired plugin name OUTSIDE the allow-list (a new hit in an unlisted file — the table is the fence; references never join it silently): ${offenders.join("; ")}`);
     const drift: string[] = [];
-    for (const [f, want] of Object.entries(TEMP_ALLOW)) {
+    for (const [f, want] of Object.entries(PERMANENT)) {
       const have = perFile.get(f) ?? 0;
       if (have !== want) drift.push(`${f}: table says ${want}, file has ${have}`);
     }

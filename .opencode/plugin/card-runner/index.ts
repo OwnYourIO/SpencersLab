@@ -1,32 +1,30 @@
-// OpenCode V2 location plugin: card-runner — the plugin that replaces the
-// lease locks + the retired board-block prefetch (cf-140 pivot: the
-// agent-card-reconcile loop owns card mechanics; the plugin owns the
-// cross-process state the loop reads and the once-mark that keeps the board
-// block out of follow-up prompts).
+// OpenCode V2 location plugin: card-runner — the run registry, the zombie
+// firewall, the registration verbs, the compaction contract and the board-block
+// hook (cf-140 pivot: the agent-card-reconcile loop owns card mechanics; the
+// plugin owns the cross-process state the loop reads and the once-mark that
+// keeps the board block out of follow-up prompts).
 //
-// C03 shipped the scaffold every later leg builds on: the export shape, the
-// never-throw setup, the canonical-root resolution (the D10 port), the
-// filesystem once-mark module that replaces the process-scoped store guard
-// (symptom (a)'s proven root cause — the mark lived in a process-scoped
-// store and the follow-up-serving process had no binding, so it never
-// advanced), the config reader (the D8 loader pattern), the re-homed
-// localIso leaf, and the audit leg. C04 lifts the inert law: it registers
-// exactly ONE prompt hook (the board-block leg, migrated from the retired
-// prefetch plugin, which is DELETED in this same commit — two live prompt
-// hooks would double-inject between commits) and the board-block reload
-// command, and wires the once-mark to the C03 filesystem module. C08
-// registers EXACTLY ONE execute.before tool hook (the question-detection
-// leg — it only RECORDS the pending-question row; alerting is the
-// reconciler's C10 breach procedure) and the capability-gated form.created
-// event pump, and setup returns the cleanup that aborts the pump on the
-// host's unload (the lease-era proven teardown shape). The
-// claim-time card-details TOOL hook is RETIRED, not migrated: the claim
-// answer is the lock-identity channel and card dumps belong out of tool
-// answers (RV §4.1) — the interim law is the coord calling get_card_details
-// itself ONCE for the claimed card, and the CARD.yaml dump contract lands
-// in C05 (forward reference, never a gap).
-// answer is the lock-identity channel (the lease era's D28) and card dumps
-// Deletion order is durable law: the prompt hook and the board-block deletion are ONE commit, and in the working tree the deletion PRECEDES the registration — a zero-injector window degrades, a two-injector window corrupts (plugin files hot-reload into live sessions, so the reverse order would double-inject the board block into sessions running right now; no test can catch the violation after the fact).
+// Registered surfaces, one owner each: ONE prompt hook (the board-block leg;
+// the retired prefetch plugin it migrated from was deleted in the same commit,
+// because two live prompt hooks would double-inject between commits), ONE
+// compaction hook (repo-wide single owner — the double-hook window law), the
+// question recorder and the zombie guard as the two execute.before registrants
+// (their tool filters are disjoint, so registration order changes no observable
+// behaviour — C14 AC9, owner ruled 2026-11-26: no brief may demand an order),
+// the capability-gated form.created pump, the three registration verbs, and the
+// commands. setup returns the cleanup the host calls on unload; the abort stops
+// the pump (the suite arm is the evidence, not a host guarantee).
+//
+// Deletion order is durable law: a swap of a hook's owner is ONE commit, and in
+// the working tree the deletion PRECEDES the registration — a zero-injector
+// window degrades, a two-injector window corrupts (plugin files hot-reload into
+// live sessions, so the reverse order double-injects into sessions running right
+// now; no test can catch the violation after the fact).
+//
+// The claim-time card-details TOOL hook is RETIRED, not migrated: the claim
+// answer is the run-identity channel and card dumps belong out of tool answers
+// (RV §4.1) — the law is the coord calling get_card_details itself ONCE for the
+// claimed card, with the CARD.yaml dump contract in the boards skill.
 //
 // Why raw MCP JSON-RPC: plugins run in the OpenCode server process, outside
 // any agent session — the session's MCP tools exist for models, not for
@@ -156,17 +154,18 @@
 
 import fsp from "node:fs/promises";
 import { join } from "node:path";
-import { EVENTS_FILE, MCP_SERVER_KEY, RUNTIME_DIR, appendAudit, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark, BOARD_COORD_AGENTS, BOARD_TITLE, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, FETCH_TIMEOUT_MS, SWIMLANE_TITLE, isBoardCoordAgent } from "./core.ts";
+import { MCP_SERVER_KEY, appendAudit, readConfig, readOnceMark, resolveRoot, sweepOnceMarks, writeOnceMark, BOARD_COORD_AGENTS, BOARD_TITLE, DEFAULT_ENABLED, DEFAULT_QUESTION_DEDUPE_WINDOW_MS, DEFAULT_QUESTION_WINDOW_MS, FETCH_TIMEOUT_MS, SWIMLANE_TITLE, isBoardCoordAgent } from "./core.ts";
 import { formatBlock, makeCallTool, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapToolResult } from "./block-fetch.ts";
 import { buildReloadCommand, createPromptHandler } from "./block-hook.ts";
 import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
-import { applyCardTick as detectCardTick, hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
+import { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
 import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
 import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 import { elapsedJumpChecked } from "./clock.ts";
 import { handleCompaction, recordCompactionFailure, HANDOFF_ENTRY_KEY } from "./compaction.ts";
+import { applyCardTick, buildRuntimeEnv, startEventPump } from "./mount.ts";
 import { TICK_PROMPT, buildCommandSpecs } from "./commands.ts";
 import { HA_SERVER_KEY, alertDeadRuns, moveCardToTimeout, recordAwaitingAnswer, sendDeadRunAlert } from "./alerts.ts";
 
@@ -216,29 +215,6 @@ export function localIso(ms?: number): string {
   }
 }
 
-// The C12+C13+C14 composed tick (the ONE apply entry the reconciler drives):
-// the tracked entries are first enriched from the RUN REGISTRY (the join:
-// sessionID / planFolder / dumpFile ride the row, so a caller that names
-// only a card still forwards to the right session and the right dump —
-// M4's sibling-dump home), the detection pass owns the card-content diff
-// and the row writes, the forge pass runs after it and reads the row the
-// detection pass left — so a forge slot update can never clobber a
-// hash/stamp write — and the publish pass runs LAST: it records the run's
-// own observed generations into agentPublishedHashes (the M3 home) after
-// every attribution write of this tick is durable. The store seams arrive
-// as parameters (star shape: a leg imports core, never a sibling leg; the
-// barrel wires a leg to another leg's surface by injection, and the atomic
-// row write stays single-homed in detect.ts).
-export async function applyCardTick(env: any, ctx: any, opts: any): Promise<void> {
-  const tracked = await enrichTracked(env, opts?.tracked);
-  const tickOpts = opts && typeof opts === "object" ? { ...opts, tracked } : { tracked };
-  const storeSeams = { read: readCardStore, write: writeCardStore };
-  const before = await snapshotRowHashes(env, storeSeams, tracked);
-  await detectCardTick(env, ctx, tickOpts);
-  await forgeTickPass(env, ctx, tickOpts, storeSeams);
-  await publishObservedHashes(env, storeSeams, tracked, before);
-}
-
 export const plugin = {
   id: "local.card-runner",
   async setup(ctx: any): Promise<() => void> {
@@ -278,126 +254,12 @@ export const plugin = {
         },
         startDir,
       );
-      const env = {
-        runtimeDir: root,
-        fs: {
-          mkdir: (path: string, opts?: any) => fsp.mkdir(path, opts),
-          writeFile: (path: string, data: any, opts?: any) => fsp.writeFile(path, data, opts),
-          rename: (path: string, target: string) => fsp.rename(path, target),
-          rm: (path: string, opts?: any) => fsp.rm(path, opts),
-          readdir: (path: string) => fsp.readdir(path),
-          stat: (path: string) => fsp.stat(path),
-          readFile: (path: string) => fsp.readFile(path, "utf8"),
-          appendFile: (path: string, data: any, opts?: any) => fsp.appendFile(path, data, opts),
-        },
-        now: () => Date.now(),
-        log,
-        // C08 leg surfaces (additive to the C03 shape): the session-record
-        // fallback lookup for the agent gate (a throwing or missing
-        // surface reads as undefined — the throw-safe fallback) and the
-        // events path the audit leg appends. The C14 registry leg needs
-        // one more: the wake delivery seam, assigned only when the host
-        // has it (an absent seam is the "un-wired host" degrade shape).
-        getSession: (sessionID: string) => {
-          try {
-            return ctx?.session?.get?.({ sessionID });
-          } catch {
-            return undefined; // a throwing lookup reads as undefined
-          }
-        },
-        sessionPrompt: typeof ctx?.session?.prompt === "function" ? (input: any) => ctx.session.prompt(input) : undefined,
-        // C15 (X4/formPending): the durable Form read the dead verdict must
-        // consult (RESEARCH X4/R-8). Capability-gated: an absent seam reads
-        // as "surface absent" — the R-8 conservative degrade, never a guess.
-        sessionForms: typeof ctx?.session?.form?.list === "function" ? async (sessionID: string) => await ctx.session.form.list({ sessionID }) : undefined,
-        // C15 MAJOR-A: the clock-observation seam. env.wallNow / env.monotonicMs
-        // are the ONE spelling the clock leg reads (clock.ts clockState); a
-        // reader/mount split silently unarms it — the formPending blocker
-        // class, so one name here, read by name there. Capability-gated like
-        // sessionForms: a real host carries no ctx.clock surface, both mount
-        // undefined, and the helper stays in live mode reading Date.now +
-        // process.hrtime — production behaviour byte-identical. A host (or a
-        // test ctx) that provides BOTH flips the env to seam-pair mode, which
-        // makes the two readings independently injectable at any consumer
-        // site; the pair is all-or-nothing by design (one seam alone cannot
-        // cross-check, and clockState treats it as no seam).
-        wallNow: typeof ctx?.clock?.wallNow === "function" ? () => Number(ctx.clock.wallNow()) : undefined,
-        monotonicMs: typeof ctx?.clock?.monotonicMs === "function" ? () => Number(ctx.clock.monotonicMs()) : undefined,
-        eventsPath: join(root, RUNTIME_DIR, EVENTS_FILE),
-        // C15: the board/alert transports the dead-run legs reach at first
-        // use (lazy — discovery must not touch the network at load), and
-        // the keyed instruction entry the compaction note rides (verified
-        // v2.3.0 shape: {sessionID, key, value}; a host without the seam
-        // degrades to the summary leg alone).
-        boardId: null as string | null,
-        client: {
-          callTool: async (name: string, args: any) => {
-            const callTool = await openBoardClient().catch((err: any) => {
-              log(`dev-boards discovery failed: ${String(err?.message ?? err)}`);
-              return null;
-            });
-            if (!callTool) throw new Error(`no ${MCP_SERVER_KEY} client (URL undiscovered)`);
-            return callTool(name, args);
-          },
-        },
-        callHA: async (toolName: string, args: any) => {
-          const url = await discoverServerUrl(HA_SERVER_KEY);
-          if (!url) throw new Error(`no ${HA_SERVER_KEY} URL discovered`);
-          return makeCallTool(url)(toolName, args);
-        },
-        ...(typeof ctx?.session?.instructions?.entry?.put === "function"
-          ? {
-              instructions: {
-                entry: {
-                  put: async (input: any): Promise<any> =>
-                    await ctx.session.instructions.entry.put({
-                      sessionID: String(input?.sessionID ?? ""),
-                      key: String(input?.key ?? HANDOFF_ENTRY_KEY),
-                      value: String(input?.value ?? ""),
-                    }),
-                  remove: typeof ctx?.session?.instructions?.entry?.remove === "function" ? async (input: any) => await ctx.session.instructions.entry.remove({ sessionID: String(input?.sessionID ?? ""), key: String(input?.key ?? HANDOFF_ENTRY_KEY) }) : undefined,
-                },
-              },
-            }
-          : {}),
-      };
-
-      // Lazy transport resolvers (the lease era's openBoardClient shape,
-      // re-homed): the URL is discovered at first board/alert use and cached
-      // on success; a miss retries next pass (fleet config can gain an entry
-      // without a restart). The board id resolves against the configured
-      // board title once, outside the D24-pinned per-card call sequence.
-      const discoverServerUrl = async (serverKey: string): Promise<string | null> => {
-        try {
-          const list = await ctx?.mcp?.list?.();
-          const entries = Array.isArray(list) ? list : Array.isArray(list?.servers) ? list.servers : [];
-          for (const entry of entries) {
-            const [name, cfg] = Array.isArray(entry) ? [entry[0], entry[1]] : [entry?.name, entry];
-            if (name === serverKey && typeof cfg?.url === "string") return cfg.url;
-          }
-        } catch {
-          // catalog unavailable
-        }
-        return null;
-      };
-      let boardCallTool: ((name: string, args: any) => Promise<any>) | null = null;
-      const openBoardClient = async (): Promise<any> => {
-        if (boardCallTool) return boardCallTool;
-        const url = await discoverServerUrl(MCP_SERVER_KEY);
-        if (!url) return null;
-        const callTool = makeCallTool(url);
-        try {
-          const listed = await callTool("list_boards", {});
-          const boards = Array.isArray(listed) ? listed : Array.isArray(listed?.boards) ? listed.boards : [];
-          const cfg = await readConfig(env);
-          const board = boards.find((b: any) => b?.title === cfg.board.boardTitle);
-          if (board) env.boardId = String(board.id ?? board._id ?? "");
-        } catch (err: any) {
-          log(`board id unresolved, dead-run board legs will degrade: ${String(err?.message ?? err)}`);
-        }
-        boardCallTool = callTool;
-        return callTool;
-      };
+      // The runtime env is the mount leg's job (C17 seams-aggregator split):
+      // every collaborator is a named seam, so an absent host surface mounts
+      // undefined and the consumer takes its degrade branch. The leg surfaces
+      // that live in other modules arrive injected — star shape holds (a leg
+      // never imports a sibling leg).
+      const env = buildRuntimeEnv(ctx, root, log, { makeCallTool, haServerKey: HA_SERVER_KEY, entryKey: HANDOFF_ENTRY_KEY });
       await readConfig(env);
       await appendAudit(env, { ev: "setup", root });
 
@@ -590,57 +452,14 @@ export const plugin = {
       }
       // The form.created accelerator: the same capability-gated posture.
       // A subscription that cannot start must not reject setup (the hook
-      // leg above is already registered and has its own contract); a
+      // legs above are already registered and have their own contract); a
       // missed event is a designed state the hook record stands alone
-      // against (events are volatile-by-contract).
+      // against (events are volatile-by-contract). The pump body lives in
+      // the mount leg (C17 seams-aggregator split): same dispatch, same
+      // in-flight cap, same abort contract, same degrade lines.
       if (typeof ctx?.event?.subscribe === "function") {
         try {
-          const stream = await ctx.event.subscribe({ signal: shutdown.signal });
-          if (stream) {
-            // The #55318 pump-stall law, migrated with the lease's E6/E8 rows
-            // (G2 closure, C15 part B): the loop only CONSUMES — every leg is
-            // dispatched fire-and-forget with its own catch, so a slow or
-            // never-settling collaborator read delays no event and cannot
-            // stall the stream. The in-flight cap is the bound: the legs are
-            // content-idempotent (consume-once claims, the coalesced classify
-            // kick, the durable record is always re-readable), so an
-            // over-cap drop costs at most one redundant pass, re-derived by
-            // the next event or the load-time kick.
-            void (async () => {
-              let inFlight = 0;
-              const PUMP_LEG_CAP = 32;
-              const dispatch = (work: () => Promise<unknown>, label: string): void => {
-                if (inFlight >= PUMP_LEG_CAP) {
-                  log(`event pump at leg cap — ${label} dispatch dropped (durable truth re-derives on the next event)`);
-                  return;
-                }
-                inFlight += 1;
-                void Promise.resolve()
-                  .then(work)
-                  .catch((err: any) => log(`event pump leg failed (${label}): ${String(err?.message ?? err)}`))
-                  .finally(() => { inFlight -= 1; });
-              };
-              try {
-                for await (const event of stream) {
-                  if (shutdown.signal.aborted) break; // the teardown's cancellation contract
-                  if (event?.type === "form.created") {
-                    dispatch(() => handleFormCreated(env, event), "form.created");
-                  } else {
-                    // C14: the registry's event pump legs (child mapping +
-                    // wake-address tracking + execution-terminal status
-                    // candidate + the bounded classify kick + the wedge
-                    // record) — handleEvent branches on nothing else and
-                    // never throws; the disposal arm pins the abort.
-                    dispatch(() => handleEvent(env, event), String(event?.type ?? "event"));
-                  }
-                }
-              } catch (err: any) {
-                // A stream that ends by the abort is a clean teardown, not
-                // a degrade — name it as such either way.
-                log(`form.created stream ended: ${String(err?.message ?? err)}`);
-              }
-            })();
-          }
+          await startEventPump(ctx, env, log, shutdown.signal);
         } catch (err: any) {
           log(`form.created subscription degraded: ${String(err?.message ?? err)}`);
         }
@@ -778,6 +597,10 @@ export { formatBlock, parseSseData, resolveBoardContext, resolveMcpUrl, unwrapTo
 export { createPromptHandler } from "./block-hook.ts";
 export { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuestionAsk } from "./question.ts";
 export { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
+// The detection pass rides the barrel under its own name so the mount leg can
+// reach it (star shape: a leg imports the barrel, never a sibling leg — the
+// composed applyCardTick in mount.ts calls this one through this line).
+export { applyCardTick as detectCardTick } from "./detect.ts";
 export { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 // C22 (the detect.ts split): the detection leg now spans four families — store
 // + projection + orchestration stay in detect.ts, the classification, forwarding

@@ -182,7 +182,12 @@ fi
 # C17 (never delete an assertion — the N8 re-pin law).
 if want d3; then
   [ -f "$LOOP" ] || fail "d3: $LOOP missing (harness fault)"
-  [ -f "$LOOPD" ] || fail "d3: $LOOPD missing (harness fault — the file exists at HEAD)"
+  # ARM-DEFECT repair (cf-140 C17 test lane, the M-1 precedent): the pre-C17
+  # pre-check demanded $LOOPD EXIST ("harness fault — the file exists at
+  # HEAD"), while the section (b) leg below demands it ABSENT. With Q-B =
+  # RETIRE ruled the file is deleted, so the arm was UNWINNABLE — a red no
+  # dev could clear. The existence pre-check is gone; the arm now tests the
+  # claim it was written for: the deletion itself.
   # (a) the old file is BYTE-FROZEN — hash parity vs HEAD + the agent row +
   # the settled 2026-11-22 radiance literal with its lineage note.
   head_hash=$(git show "HEAD:$LOOP" | sha256sum | cut -d' ' -f1)

@@ -117,6 +117,22 @@ export async function wakeOnRelease(env: any, cardId: string, outcome: string): 
   }
 }
 
+async function readChildTwin(env: any, sessionID: string): Promise<{ parentID: string; cardId: string } | null> {
+  // The pump's durable child row (children/<session>.json): parentID plus the
+  // parent's row mapping at write time. Absent/unreadable answers null — an
+  // unmapped session binds nothing, which is the fail-open direction the
+  // never-throw law requires (a bad read must not stop normal work).
+  try {
+    const raw = await storeFs(env).readFile(join(String(env?.runtimeDir ?? ""), RUNTIME_DIR, CHILDREN_DIR, `${safeName(sessionID)}.json`), "utf8");
+    const parsed = JSON.parse(raw);
+    const parentID = String(parsed?.parentID ?? "");
+    if (parentID === "" || parentID === sessionID) return null;
+    return { parentID, cardId: String(parsed?.cardId ?? "") };
+  } catch {
+    return null;
+  }
+}
+
 export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
   return async (event: any) => {
     try {
@@ -127,9 +143,23 @@ export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
       const view = registryView(env);
       const own = view.sets.get(sessionID)?.setId ?? "";
       const heldCard = view.sets.get(sessionID)?.cardId ?? "";
+      // G1 (owner ruling 2026-11-29): a mapped child inherits its root's
+      // verdict, the way the lease era's root-resolution guard did. Without this
+      // leg a subagent of a superseded run still writes into that run's tree.
+      // Consulted only when the session binds nothing directly, so a live run's
+      // own writes never pay the read.
+      let rootID = sessionID;
+      let cardHint = heldCard;
+      if (own === "" && heldCard === "") {
+        const twin = await readChildTwin(env, sessionID);
+        if (twin) {
+          rootID = twin.parentID;
+          cardHint = twin.cardId;
+        }
+      }
       for (const row of await listRunRows(env)) {
         const current = String(row.sessionID ?? "");
-        const bound = current === sessionID || String(row.supersededSessionID ?? "") === sessionID || (heldCard !== "" && heldCard === row.cardId);
+        const bound = current === rootID || String(row.supersededSessionID ?? "") === rootID || (cardHint !== "" && cardHint === row.cardId);
         if (!bound) continue;
         if (row.status === "ended") continue;
         // The verdict keys on IDENTITY, not on a label (repair round,
@@ -140,14 +170,14 @@ export function makeFirewallGuard(env: any): (event: any) => Promise<void> {
         // even its own occupant (the record-derived verdict is the
         // firewall's local truth; the re-claim the stop text sanctions is
         // the fresh-identity exit); a released row blocks nobody.
-        const zombie = current === sessionID ? row.status === "dead" : true;
+        const zombie = current === rootID ? row.status === "dead" : true;
         if (!zombie) continue;
-        const blockedSetId = own !== "" ? own : current === sessionID ? String(row.setId ?? "") : String(row.supersededSetId ?? row.setId ?? "");
+        const blockedSetId = own !== "" ? own : current === rootID ? String(row.setId ?? "") : String(row.supersededSetId ?? row.setId ?? "");
         const key = `${row.cardId}\u0000${blockedSetId}`;
         if (!view.stopped.has(key) && !(Array.isArray(row.stoppedSets) && row.stoppedSets.includes(blockedSetId))) {
           view.stopped.add(key);
           await writeRunRow(env, { ...row, stoppedSets: [...(Array.isArray(row.stoppedSets) ? row.stoppedSets : []), blockedSetId], firewallStopAt: nowOf(env), at: localIso(nowOf(env)) });
-          await appendRunAudit(env, { ev: "firewall_stop", cardId: row.cardId, sessionID, blockedSetId });
+          await appendRunAudit(env, { ev: "firewall_stop", cardId: row.cardId, sessionID, ...(rootID !== sessionID ? { boundRoot: rootID } : {}), blockedSetId });
         }
         throw new Error(RUN_SUPERSEDED_STOP);
       }

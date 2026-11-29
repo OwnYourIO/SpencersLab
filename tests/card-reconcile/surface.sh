@@ -20,8 +20,9 @@
 #   r3 body tokens: proxy-forward + the delegated marker + the self-mark
 #      metadata.pipelineDispatcher (the marker KEY is retained by plan ruling)
 #      + "exactly one Reconcile iteration".
-#   r4 the gate-script FIVE-name pin (the transition liveness set; C17
-#      finalizes) with the fabricated-strip control.
+#   r4 the gate-script FOUR-name pin (the final post-Q-B liveness set; C17
+#      retired the dispatcher conjunct with its agent) with the
+#      fabricated-strip control.
 #   r5 WAKE_AGENTS parity, A15-style three-way normalize: CARD-RUNNER's
 #      constant (the C15 re-home surface — the arm is era-gated on the
 #      card-runner file: skipped pre-C15, engaged after; it never reads
@@ -450,19 +451,19 @@ PY
   ok "r3[C06 AC4]: the body carries the proxy-forward + delegated exit, the self-mark metadata.pipelineDispatcher, and exactly-one-Reconcile-iteration"
 fi
 
-# --- r4: the gate script's FIVE-name liveness set (C06 AC2) ----------------
+# --- r4: the gate script's FOUR-name liveness set (C17 AC2, post-Q-B final) ---
 if want r4; then
-  [ -f "$GATE" ] || fail "r4[C06 AC2]: $GATE missing"
-  python3 - "$GATE" <<'PY' || fail "r4[C06 AC2]: the gate's liveness set is not the five-name transition set (reason above)"
+  [ -f "$GATE" ] || fail "r4[C17 AC2]: $GATE missing"
+  python3 - "$GATE" <<'PY' || fail "r4[C17 AC2]: the gate's liveness set is not the four-name final set (reason above)"
 import re, sys
 
 text = open(sys.argv[1]).read()
 names = re.findall(r'\.agent\s*==\s*"([^"]+)"', text)
-want = {"agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch", "agent-card-reconcile"}
-if len(names) != 5:
-    print(f"{len(names)} name conjuncts, want exactly the five on the single filter line (the transition set; C17 finalizes)"); sys.exit(1)
+want = {"agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"}
+if len(names) != 4:
+    print(f"{len(names)} name conjuncts, want exactly the four on the single filter line (the final set; the re-added fifth would be the retired dispatcher conjunct creeping back)"); sys.exit(1)
 if set(names) != want:
-    print(f"liveness set is {sorted(names)}, want {sorted(want)} — the transition gain is agent-card-reconcile (a rename silently drops the session from the gate's count; same-commit law)"); sys.exit(1)
+    print(f"liveness set is {sorted(names)}, want {sorted(want)} — Q-B retired agent-board-dispatch from the gate with its agent and loop file; a rename here silently drops a live session from the gate's count (the same-commit law)"); sys.exit(1)
 print("ok")
 PY
   # Fabricated-drift control (AC2): strip the reconciler leg — the arm must
@@ -472,11 +473,11 @@ PY
 import re, sys
 text = open(sys.argv[1]).read()
 names = re.findall(r'\.agent\s*==\s*"([^"]+)"', text)
-sys.exit(0 if len(names) == 5 and "agent-card-reconcile" in names else 1)
+sys.exit(0 if len(names) == 4 and "agent-card-reconcile" in names else 1)
 PY
-  then fail "r4[C06 AC2] NEGATIVE CONTROL FAILED — the reconciler-leg-stripped gate copy passed (the pin is vacuous)"
+  then fail "r4[C17 AC2] NEGATIVE CONTROL FAILED — the reconciler-leg-stripped gate copy passed (the pin is vacuous)"
   fi
-  ok "r4[C06 AC2]: the gate's liveness set is exactly the five transition names, and the leg-stripped mutant reddens"
+  ok "r4[C17 AC2]: the gate's liveness set is exactly the four final names (the dispatch conjunct retired with its agent), and the leg-stripped mutant reddens"
 fi
 
 # --- r5: WAKE_AGENTS parity — C17 final shape: the single wake agent ---

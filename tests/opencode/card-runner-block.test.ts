@@ -37,9 +37,10 @@
 //     hook when it does not). NO claim-time card-details tool hook (that leg
 //     is RETIRED, not migrated — the interim law is the coord calling
 //     get_card_details itself once, C05 lands the CARD.yaml dump contract).
-//   BOARD_COORD_AGENTS: string[] = the C04 quadruple (agent-board-coord,
-//     -local, -pr, agent-board-dispatch; C06 adds agent-card-reconcile —
-//     this file pins the C04 shape, C06's arm pins the widened shape).
+//   BOARD_COORD_AGENTS: string[] = the C17 quadruple (agent-board-coord,
+//     -local, -pr, agent-card-reconcile; C04 shipped coord-trio + dispatcher,
+//     C06 added the reconciler, C17 Q-B = RETIRE dropped agent-board-dispatch —
+//     a retired name in a live injection filter keys on an unloadable agent).
 //   isBoardCoordAgent(agent) -> boolean — EXACT-name match (no prefix, no
 //     glob).
 //   formatBlock(fields) -> string — the cf-123 strict-YAML fence, byte-
@@ -575,7 +576,7 @@ function fakeSetupCtx(extra: Record<string, any> = {}) {
   return { ctx, hooks, commands, specs };
 }
 
-// --- b1: one prompt hook, exact-name agent filter, dispatcher included -----
+// --- b1: one prompt hook, exact-name agent filter, C17 four-name roster -----
 describe("b1: setup registers exactly one prompt hook; the agent filter is exact-name (C04 AC1)", () => {
   it("registers exactly ONE ctx.session.hook('prompt') and the reload command (when the host provides it)", async () => {
     const { ctx, hooks, commands } = fakeSetupCtx();
@@ -599,19 +600,19 @@ describe("b1: setup registers exactly one prompt hook; the agent filter is exact
     assert.equal(hooks.filter(([n]) => n === "prompt").length, 1);
     assert.ok(((ctx as any).__logs ?? []).length >= 1, "the missing command surface degrades with a line");
   });
-  it("isBoardCoordAgent accepts exactly the C06 quintuple and nothing else (no prefix, no glob)", () => {
+  it("isBoardCoordAgent accepts exactly the C17 quadruple and nothing else — the retired dispatcher name REJECTS (no prefix, no glob)", () => {
     const is = seam("isBoardCoordAgent");
-    for (const agent of ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch", "agent-card-reconcile"]) {
-      assert.equal(is(agent), true, `${agent} must pass the filter (the C06 transition quintuple — the C04 quadruple + the reconciler; C17 finalizes the shape)`);
+    for (const agent of ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"]) {
+      assert.equal(is(agent), true, `${agent} must pass the filter (the C17 final roster: the three board-coord variants + the reconciler — Q-B retired the dispatcher name in the same commit that deleted its agent source)`);
     }
-    for (const agent of ["agent-board-coord-extended", "agent-coord", "agent-board", "code", "agent-coord-local", "build", "", undefined, null]) {
-      assert.equal(is(agent as any), false, `${String(agent)} must not pass the filter (EXACT name — a prefix match would admit the -extended class; the whole-value law is what makes the roster entries distinguishable)`);
+    for (const agent of ["agent-board-coord-extended", "agent-coord", "agent-board", "agent-board-dispatch", "code", "agent-coord-local", "build", "", undefined, null]) {
+      assert.equal(is(agent as any), false, `${String(agent)} must not pass the filter (EXACT name — a prefix match would admit the -extended class; the retired dispatcher passing again would re-inject board blocks for an unloadable agent)`);
     }
   });
   it("the roster is whole values — no globs, no prefixes", () => {
     const roster = (mod.BOARD_COORD_AGENTS ?? mod.default?.BOARD_COORD_AGENTS) as string[];
     assert.ok(Array.isArray(roster), "BOARD_COORD_AGENTS must be exported");
-    assert.deepEqual([...roster].sort(), ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-board-dispatch", "agent-card-reconcile"]);
+    assert.deepEqual([...roster].sort(), ["agent-board-coord", "agent-board-coord-local", "agent-board-coord-pr", "agent-card-reconcile"]);
     for (const entry of roster) assert.ok(!entry.includes("*"), `roster entry ${entry} is a glob, not a whole value`);
   });
   it("the retired card-details leg is ABSENT from the source (no claim-time tool hook, no amendAnswer)", () => {
@@ -656,7 +657,7 @@ describe("b3: write-before-fetch consumes the mark even on fetch failure (C04, o
 
 // --- b4: the CANONICAL_HEADER mark-without-inject (C04 AC3) ---------------
 describe("b4: a prompt already carrying the canonical header is marked WITHOUT injecting (brief-carried spawns never double-inject)", () => {
-  it("mark written, no second injection, when the first prompt already carries the block (the reconcile/dispatcher launch brief shape)", async () => {
+  it("mark written, no second injection, when the first prompt already carries the block (the reconciler's handed-off launch brief shape)", async () => {
     const o = await makeOnceEnv();
     const { deps } = fakeHandlerDeps({ agent: "agent-board-coord", once: o.once });
     const h = seam("createPromptHandler")(deps, { enabled: true });

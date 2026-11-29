@@ -47,7 +47,7 @@
 #
 # Displayed stamps are workspace-local ISO with offset; the UTC Z spelling when
 # TZ is unset, blank, or names a zone this runtime cannot resolve (the cf-96 OQ4
-# rule, as `.opencode/plugin/pipeline-locks` implements it). The store's epoch-ms
+# rule, as card-runner's `localIso` implements it). The store's epoch-ms
 # values are compared as
 # values and are never reformatted for a comparison.
 set -euo pipefail
@@ -91,7 +91,7 @@ GATE_LINE = re.compile(r"^\s*(?:GATE:\s*(?:SKIP|LIVE)\b|board[- ]check unavailab
 
 def local_iso(ms_val):
     """Workspace-local ISO with an explicit offset, or the UTC Z spelling of the
-    same instant when no zone resolves — the shape pipeline-locks' localIso
+    same instant when no zone resolves — the shape card-runner's localIso
     stamps, so the two surfaces agree on one instant."""
     if ms_val is None:
         return None

@@ -52,9 +52,13 @@ export async function deliverHumanDelta(
   const meta = rs.kind === "state" && rs.state && typeof rs.state === "object" ? (rs.state.metadata ?? rs.state) : null;
   const marker = meta && typeof meta === "object" ? meta[NOOP_KEY] : null;
   const neverWake = rs.kind === "state" && meta != null && meta.openchamber?.kind === SCHEDULED_KIND && marker?.reason != null && marker?.reason !== "";
-  // The successor is the tracked row's field (caller-resolved at the C14
-  // registry): the session record carries no successor (the M1 finding).
-  // TODO(cf-140 C14): re-point the row's successor at the run registry.
+  // A present `successor` field is a LEGACY tolerance only (cf-140 ruling A,
+  // 2026-11-27, and the RE-POINT ruling): in-place re-grounding creates no
+  // successor, the registry's lineage fields feed no delivery target, and a
+  // successor's own fresh registration is what replaces the row. Nothing
+  // writes the field any more; the reader stays, so a pre-ruling tracked entry
+  // still reaches the session it names (the d8 arm pins the tolerance, not a
+  // live protocol).
   const successor = typeof d.t?.successor === "string" && d.t.successor !== "" ? d.t.successor : "";
   if (rs.kind === "gone" || neverWake) return false;
   const target = successor !== "" ? successor : sessionID;

@@ -97,7 +97,7 @@ reverted; S8 is the only arm that sees that bug.
 | E2 strictLockLoss: edit/write/bash only | MIG | g6 (guarded tools throw; read-side free) |
 | E2 stolen member takes same path | MIG | g6 "a fresh setId… NOT blocked" inverse + S2 |
 | E2 session with no claim never guarded | MIG | g13-P (parked run unblocked) + no-row sessions |
-| E2 guard fires through a MAPPED CHILD session | **GAP(G1)** | successor guard binds rows by session identity + lineage only (firewall.ts binding check) — child sessions inherit NOTHING from the parent's row verdict; either the law needs a child-bind ruling + arm, or part B records it deliberately dropped. NOT written as an arm: current code would fail it (that is the finding, routed) |
+| E2 guard fires through a MAPPED CHILD session | NEW(G1) ★ | CLOSED at C17 (owner ruling 2026-11-29): the child-bind leg RE-ACTIVATED in firewall.ts (readChildTwin, consulted only when the session binds nothing directly) and the closure arm SHIPPED — tests/opencode/card-runner-firewall.test.ts (6 arms, production seam: mounted setup, pump-written twins, behaviour-located guard; child-of-live allowed, child-of-superseded/dead blocked, unmapped fail-open, verdict inherited, once per (cardId, blockedSetId), direct-binding precedence). Mutation-proven both ways: consult disabled → 5 arms redden; consult unconditional → the precedence arm reddens |
 | E2 default ON, only explicit false disarms | MIG ★ | g6: the successor has NO off-switch at all (default-ON is absolute; the config leg retired) — strictly stronger |
 | E3 session.created maps child + audit | MIG | g7 |
 | E3 parentID dual-read (info envelope) | MIG | g7/S3 (shape-agnostic dual read) |
@@ -211,24 +211,30 @@ reverted; S8 is the only arm that sees that bug.
 | | count |
 |---|---|
 | MIG — existing card-runner successor | **125** |
-| MIG — via NEW arms written for this table (S1–S8) | **12** |
+| MIG — via NEW arms written for this table (S1–S8) + the C17 G1 closure arm | **13** |
 | RET — retired with the lease (★ = superseded-by-ruling, law changed shape — read them) | **42 − 3 = 39** |
-| GAP | **3 rows / 2 laws** |
+| GAP | **2 rows / 1 law** (G1 closed at C17; G2 open — see the gaps section) |
 | **total** | **179** |
 
 ### The gaps, exactly
 
-- **G1 (engine E2, 1 row): mapped-child guard.** The lease guarded a superseded root's CHILD
-  sessions through root resolution; the successor's firewall binds rows by session identity +
-  lineage only. A child of a blocked run can still write. This is either a deliberate C14 model
-  choice (never written down) or a hole — part B must get an owner ruling before deletion; an
-  arm written today would fail the current code, which would be asserting the finding, not
-  covering it.
+- **G1 (engine E2, 1 row): mapped-child guard — CLOSED (cf-140 C17, owner
+  ruling 2026-11-29).** The lease guarded a superseded root's CHILD sessions
+  through root resolution; the registry firewall originally bound rows by
+  session identity + lineage only, leaving the hole this table named. The
+  ruling RE-ACTIVATED the child-bind leg (firewall.ts readChildTwin + the
+  `own === ""` gated consult) and the closure arm shipped in
+  card-runner-firewall.test.ts — six arms at the production seam,
+  mutation-proven in both directions (see the E2 row's NEW(G1) disposition).
 - **G2 (engine E6+E8, 2 rows): the #55318 pump-stall law has no successor.** The lease's event
   loop refused inline session/storage reads; the successor pump AWAITS its legs, and
   `handleFormCreated → recordQuestionAsk → getSessionSafe` can await a host round-trip inline.
   A never-settling host read is reachable by design. Needs a dev decision (fire-and-forget for
   transport-bound legs, mirroring `kickClassifyPass`'s synchronous contract) + then the arm.
+  STATUS NOTE (C17 test lane, observation only — not this lane's ruling): the mount leg's
+  pump already dispatches every leg fire-and-forget behind an in-flight cap (mount.ts
+  startEventPump, #55318 comment block, migrated VERBATIM at the C17 split); whether that
+  closes G2 is the owner/part-B call, so the row stays OPEN here rather than silently flipped.
 
 ### Part-B closure (2026-11-29, commit `944389426` + this test-side round)
 
@@ -284,6 +290,70 @@ duplicates of BOTH names reddened all three registration/count arms in the mirro
   bytes, so the guard now names it first. Owner's future N6 reconciliation should expect
   agent-coord first; the five class-(b) pairs stay pending the reconciliation ruling — the
   test lane may not re-point the anchor.
+
+### C17 test-lane re-pin round (2026-11-29, this session)
+
+The retirement's test-side closure, on the tip `19b67fe9a` + the uncommitted C17
+dev delta. Node suite grew 484 → **491**: +1 mount per-leg child-import arm in the
+barrel file, +6 the new **card-runner-firewall.test.ts** (the G1 closure, above).
+
+- **h6 final shape (table rule 3, second real use):** the five C17-owned rows were
+  each verified zero-hit live, then deleted (boards pair 7+7 → 0, overview.md 1 → 0,
+  AGENTS.md 1 → 0, session-noop-audit.sh 2 → 0); the sixth (question-notify, 2) moved
+  to a documented **PERMANENT** class — owner ruling O2 keeps that file byte-untouched
+  and its comment pair is the sole live-surface survivor. The temporary class is GONE
+  (zero remaining, no empty header claiming future work). Drift mutants proven this
+  round, files byte-restored: a third question-notify reference reddens the count pin;
+  a fresh reference in a drained file reddens as an offender.
+- **Barrel: mount announced both lists** — the SEVENTEEN named set and TDZ_LEGS — after
+  a fresh child-import measurement at this tip (mount-first dies on
+  `BOARD_COORD_AGENTS before initialization` at the barrel's Object.assign line; the
+  per-leg arm (b) re-measures it on every run, so the announce is never a copy of a claim).
+- **Roster re-pins (Q-B = RETIRE):** block b1 (accept-four + dispatcher ON the reject
+  battery + whole-values four), core t2 (C17 final quadruple, dispatcher rejects),
+  card-reconcile r4 (four conjuncts; the re-added-dispatch mutant reddens — measured),
+  board-context.sh t6 (final quadruple content pin + retired-name-uncounted leg),
+  agent-perms A24 (roster swap: dispatcher out, card-reconcile in — its landing the
+  arm's own comment had planned; the second-row/moved-row/sweep/mirror controls EXECUTED
+  this round, standalone-proven reddening), A16 (28 → 27, the retiring source's own block),
+  agent-narratives PIPE16 → **PIPE15** + N1/N9/N10 counts 25 → 24 (N12 already owns the
+  reconciler narrative), N3's dispatcher role leg re-pointed to card-reconcile.md, and the
+  **N6 unguarded-open fix** (a stale roster entry now names its reason — measured: the
+  pre-fix run surfaced a bare FileNotFoundError traceback; the shipped arm names it).
+- **rulesync-surface:** c23 retired exactly the three lease-era needles (LOCK-LOST signal,
+  pipelines:[<cardId>] re-claim, keep-and-stale alternative) — the six surviving needles
+  re-verified biting (injected-token mutants redden source AND mirror sides); c26 re-pinned
+  to the ABSENCE pair + four-member glob (a touched-back dispatch file reddens — measured).
+  c19/c24 untouched: their red reasons are the cf-85 custom-field pin and c24's own drift
+  class, not the roster (verified).
+- **repo-label-filter:** t2/t5 re-pinned to the retired derivation (Pipeline: = human
+  organization, the derivation-retirement sentence, Repo: pickup-filter-only; the cap split
+  Card-pickup-keeps / Parallel-states-none). t1 was GREEN at the tip (the dev's declaration
+  of a t1 red did NOT match the tree — what the re-pin fixed was leg 9's SILENT DISCONNECT:
+  its Parallel-section anchor died with the rewrite and the `if par:` guard turned the
+  position leg inert while the arm read green). The step-4 position sentence is now the
+  anchor; all three re-pinned legs were mutant-proven in-window.
+- **ARM-DEFECT repairs (the M-1 precedent — repairs to the checks, not doctrine):**
+  cf140-drift **d3** (the existence pre-check on the ruled-deleted dispatch file made the
+  arm unwinnable — removed; the deletion claim is what the arm tests, now green against the
+  landed deletion); cf140-retire **j5** (`loops/$WORKER` with WORKER already a full path —
+  unsatisfiable concatenation; corrected to the variables, green + latent `$AGENTS.md`
+  set-u unbound in the ok line fixed alongside); cf140-retire **j2** (the drift control
+  injected after the next `## ` — outside the extractor's window, which stops at
+  `### No-op marker`; injection now lands at the extractor's own end-of-window boundary —
+  all six tokens caught, and a real in-window leak reddens the main leg: measured both).
+- **j8 closure (AC2):** leg 1 gains the owner-ruled O2 admit (question-notify only, its
+  pair COUNT-pinned — a third reference trips; control proven); leg 2's decision —
+  MEASURED enumeration first: thirteen true holders, all checker-tree historical records
+  (slugs, this ledger, absence-pin subjects, dated prose, the S3/S7 substitution pairs).
+  The allow-list GREW TO TRUTH (file-identity fence unchanged — new carriers still redden;
+  the claim did not move). This suite itself now carries the contiguous literal nowhere,
+  so it needs no admission.
+- **Declaration-vs-tree notes:** r5/r6 stayed green through the dev delta (the brief's
+  expectation was stale; the dev's contradiction is confirmed by running the suite);
+  drained_green claims (N4+N8, agents-md c13 14/14, gate t20, provider-loops 11/11,
+  multi-repo 8/8, dispatcher 31/31, d2, j3/j4/j6/j7) all verified green at this tip;
+  the barrel/block/core/compaction node reds behaved exactly as declared.
 
 ### Part-B acceptance checklist (this table's teeth)
 

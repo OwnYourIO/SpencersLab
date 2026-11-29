@@ -484,10 +484,13 @@ if want t6; then
 import sys
 text = open(sys.argv[1]).read()
 errs = []
+# C17 Q-B re-pin: the final quadruple — the dispatcher conjunct retired with
+# its agent (and a live session under that retired name now answers GATE: RUN
+# by the hazard note the script itself states), the reconciler took its slot.
 QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local"'
-        ' or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch"))')
+        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact quadruple filter line — the only widening cf-126 C01 AC3 sanctions; a fifth name or the retired triple is drift (AC6)")
+    errs.append("the liveness disjunction is not the exact final quadruple filter line — three board-coord names + the reconciler; a fifth name (the retired dispatcher back) or the old transition set is drift (AC6)")
 if text.count('.agent == ') != 4:
     errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the four on the single filter line")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
@@ -507,20 +510,25 @@ print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY
   python3 "$TMP/gatecontent.py" "$GATE_SCRIPT" \
-    || fail "t6[cf-126 re-pin of C03 AC6]: $GATE_SCRIPT violates the not-widened gate CONTENT law (reason above)"
-  sed 's/ or .agent == "agent-board-dispatch"//' "$GATE_SCRIPT" >"$TMP/t6-mquad.sh"
+    || fail "t6[cf-126 re-pin of C03 AC6 + C17]: $GATE_SCRIPT violates the not-widened gate CONTENT law (reason above)"
+  sed 's/ or .agent == "agent-card-reconcile"//' "$GATE_SCRIPT" >"$TMP/t6-mquad.sh"
   if python3 "$TMP/gatecontent.py" "$TMP/t6-mquad.sh" >/dev/null 2>&1; then
-    fail "t6 control: the dispatcher-leg-stripped mutant passed — the quadruple confinement pin is vacuous"
+    fail "t6 control: the reconciler-leg-stripped mutant passed — the final-quadruple confinement pin is vacuous"
   fi
   cp "$GATE_SCRIPT" "$TMP/t6-mmarker.sh"; printf '%s\n' '# pipelineNoop marker would land here' >>"$TMP/t6-mmarker.sh"
   if python3 "$TMP/gatecontent.py" "$TMP/t6-mmarker.sh" >/dev/null 2>&1; then
     fail "t6 control: a mutant carrying the marker vocabulary passed the marker-blind ban"
   fi
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-board-dispatch; do
+  # C17: the dispatcher name must be GONE from the gate (the hazard note
+  # states what a live session under it answers — RUN, not counted); the
+  # final four names must all be present as quoted ids.
+  grep -qF '"agent-board-dispatch"' "$GATE_SCRIPT" \
+    && fail "t6[cf-140 C17]: the gate still carries the retired dispatcher as a counted id — Q-B retires it from the liveness set too"
+  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile; do
     grep -qF "\"$n\"" "$GATE_SCRIPT" \
-      || fail "t6[cf-126 C01]: the gate never names \"$n\" — the explicit enumeration (legend and filter alike) is the not-widened proof"
+      || fail "t6[cf-126 C01 + C17]: the gate never names \"$n\" — the explicit enumeration (legend and filter alike) is the not-widened proof"
   done
-  ok "t6[cf-126 re-pin]: $GATE_SCRIPT holds the not-widened gate law as CONTENT (exact quadruple filter, byte-exact verdicts, marker/board bans, operand defaults, four names in the legend), and both semantic mutants redden"
+  ok "t6[cf-126 re-pin, C17 final set]: $GATE_SCRIPT holds the not-widened gate law as CONTENT (exact final quadruple filter — dispatcher out, reconciler in — byte-exact verdicts, marker/board bans, operand defaults, four names in the legend, the retired name uncounted), and both semantic mutants redden"
   # env -u CHUNK_BASE: same default-shape containment as validation-fix.sh t7 —
   # an ambient base must not silently re-base these regression children.
   # cf-90 selection note (agent-test, mechanical): gate.sh's child runs as an

@@ -1577,11 +1577,14 @@ def bullet(text, anchor):
     return rest[:stop.start() + 1] if stop else rest
 
 NEEDLES = [
-    ("Human stops", r"PIPELINE LOCK LOST", "the signal the posture is stated on"),
+    # C17 Q-B re-pin: the three lease-era needles retire with the lock
+    # doctrine — PIPELINE LOCK LOST (the signal is RUN SUPERSEDED now, pinned
+    # by j3's three-way normalize), the pipelines:[<cardId>] re-claim shape
+    # (registration is per card), and the keep-and-stale Exit alternative
+    # (staleness died with the leases). Everything below survives the rewrite
+    # and stays pinned.
     ("Human stops", r"one sanctioned question|exactly one question|ONE sanctioned question",
      "C09: stop, then exactly ONE sanctioned question in this run"),
-    ("Human stops", r"pipelines\s*:\s*\[?\s*<cardId>|pipelines\s*:\s*\[card",
-     "C09: the resume re-claims under pipelines:[<cardId>]"),
     ("Human stops", r"asks[^.]{0,80}(move|Timeout)|before any move",
      "C09: moving a card OUT of Timeout is the owner's call — the run asks first"),
     ("Human stops", r"comment[^.]{0,120}(takeover|lock key)|(takeover|lock key)[^.]{0,120}comment",
@@ -1591,7 +1594,6 @@ NEEDLES = [
      "C09: no answer inside the session takes the abandoned exit — never a silent resume"),
     ("Human stops", r"second question", "C09: and never a second question"),
     ("Exit", r'outcome:"abandoned"|abandon-release', "the blocked-card exit keeps its wording"),
-    ("Exit", r"keep-and-stale|keep the lock", "including the keep-and-stale alternative"),
     ("Exit", r"takeover|continue anyway", "C09: the human-gated takeover branch is named in the Exit choice"),
 ]
 
@@ -1629,6 +1631,9 @@ PY
     fail "c23[cf-106 C09 AC1-AC5]: the boards Human-stops/Exit posture is not the sanctioned-question + card-id-takeover contract on BOTH the source and its generated mirror (reason printed above; red before C09 lands)"
   fi
   # Control 1 (satisfiability): a fabricated COMPLIANT pair must read clean.
+  # C17 Q-B re-pin: the fixture wording moved with the needles — the
+  # fabricated resume names the FRESH per-card registration (the retired
+  # pipelines:[<cardId>] shape would now be the non-compliant copy).
   python3 - "$SKILL_SRC" "$TMP/boards-c09-src.md" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
@@ -1636,7 +1641,8 @@ m = re.search(r"(?m)^[-*][ \t]+\*\*Human stops.*?(?=\n[-*][ \t]+\*\*|\n##)", src
 assert m, "fixture: no Human stops bullet"
 addition = (m.group(0).rstrip()
             + " On that signal: stop the step, then ask the user exactly ONE sanctioned question in this run — "
-              "on yes, re-claim with `pipeline_claim(pipelines:[<cardId>])` (the card-id key), keep the card where it is, "
+              "on yes, re-register with a fresh `pipeline_claim(cardId, cardTitle)` for the same card (no self-reclaim "
+              "of a retired row), keep the card where it is, "
               "asks before any move out of **Timeout**, append a comment naming the takeover and the lock key, and record "
               "the takeover in STATE.json `kickoff.claim`; on no or silence take the blocked/abandoned exit — never a "
               "silent resume, never a second question.\n")
@@ -1658,8 +1664,8 @@ def bullet(text, anchor):
     stop = re.search(r"\n[-*][ \t]+\*\*|\n##", rest[1:])
     return rest[:stop.start() + 1] if stop else rest
 src, gen = open(sys.argv[1]).read(), open(sys.argv[2]).read()
-pats = [r"PIPELINE LOCK LOST", r"one sanctioned question|exactly one question",
-        r"pipelines\s*:\s*\[?\s*<cardId>|pipelines\s*:\s*\[card", r"asks[^.]{0,80}(move|Timeout)|before any move",
+pats = [r"one sanctioned question|exactly one question",
+        r"asks[^.]{0,80}(move|Timeout)|before any move",
         r"comment[^.]{0,120}(takeover|lock key)|(takeover|lock key)[^.]{0,120}comment", r"kickoff\.claim",
         r"never a silent resume|no silent resume", r"second question"]
 bad = []
@@ -1691,7 +1697,7 @@ PY
   then
     fail "c23[cf-106 C09]: NEGATIVE CONTROL FAILED — a source-only rewrite of the Human-stops bullet did not read as source/mirror drift"
   fi
-  ok "c23[cf-106 C09 AC1-AC5]: the Human-stops and Exit bullets carry the sanctioned one-question posture, the card-id takeover shape (pipelines:[<cardId>], asks-before-move out of Timeout, takeover comment, kickoff.claim) and the never-silent-resume/never-second-question boundary on source AND mirror, the takeover branch is named ahead of the blocked choice, and both controls respond (a compliant pair reads clean, a source-only edit reads as drift)"
+  ok "c23[cf-106 C09 AC1-AC5 + C17 re-pin]: the Human-stops and Exit bullets carry the sanctioned one-question posture, the registry-era takeover shape (fresh per-card registration, asks-before-move out of Timeout, takeover comment, kickoff.claim) and the never-silent-resume/never-second-question boundary on source AND mirror, the takeover branch is named ahead of the blocked choice, and both controls respond (a compliant pair reads clean, a source-only edit reads as drift); the three lease-era needles (LOCK-LOST signal, pipelines:[<cardId>] re-claim, keep-and-stale alternative) retired with the lock doctrine"
 fi
 
 # --- c25: cf-124 C02 — the two new lock doctrines on the boards surface ------
@@ -1885,18 +1891,18 @@ MD
   ok "c24[cf-106 C04 AC1/AC3/AC5/AC6/AC8]: the code-pr twin has an honest parsed mirror; pipeline-role-coord (source + mirror) states the roster gain, the dev-first preference with the DECISIONS record, the bounded push under the sole-committer rule and the ask-as-deny consequence; pipeline-push-pr brings code-pr into the governed set on both trees; permissions.md carries the code-pr matrix row and a cf-106 drift entry; the wording needles are satisfiable (synthetic compliant skill) and responsive (stripped copy rejected)"
 fi
 
-# --- c26: cf-126 C01/C02 — the dispatcher mirror, the family counts, the frozen collector --
-# chunks/C01.md Tests ("the generated mirror exists for the new agent and is
-# honest to its source (the family count arm extends)") + chunks/C02.md Tests
-# ("the six mirrors honest to the six sources (the family count arm holds at
-# six)"). Mirror honesty here is PARSED equality (rulesync re-serializes
-# bytes; the rule list plus its order is the runtime contract — the same
-# division of duty as agent-perms A12's pairsync loop). The collector half is
-# the C01 AC1 negative control: agent-board.md (source AND mirror) byte-
-# frozen against the base — the dispatcher is ADAPTED FROM its shape, the
-# file itself never moves (D2). DESIGNED RED: the dispatcher legs until C01
-# lands and regenerates; the six-coord legs and the collector freeze HOLD
-# green now and must survive every wave of this ticket.
+# --- c26: cf-126 C01/C02 (C17 Q-B re-pin) — dispatcher ABSENT, family counts, frozen collector --
+# The C01/C02 half pinned the dispatcher's landing (source + honest mirror +
+# five-member board tree). C17 executes Q-B = RETIRE: the pair is DELETED, so
+# the arm now pins the ABSENCE (a resurrected dispatcher source or a
+# hand-written orphan mirror reddens) and the board-agent tree counts FOUR
+# (collector + three coord variants). Mirror honesty here is PARSED equality
+# (rulesync re-serializes bytes; the rule list plus its order is the runtime
+# contract — the same division of duty as agent-perms A12's pairsync loop).
+# The collector half is unchanged: agent-board.md (source AND mirror) byte-
+# frozen against the base — the collector was the dispatcher's shape source,
+# and it outlives the retired agent untouched (D2). The six-coord legs and
+# the collector freeze HOLD green and must survive every wave of this ticket.
 if want c26; then
   DISP_SRC=".rulesync/subagents/agent-board-dispatch.md"
   DISP_GEN=".opencode/agents/agent-board-dispatch.md"
@@ -1928,24 +1934,25 @@ if a != b:
     sys.exit(1)
 print("ok")
 PY
-  [ -f "$DISP_SRC" ] || fail "c26[C01 AC1]: $DISP_SRC missing — the dispatcher agent is C01's new surface (designed red before dev)"
-  [ -f "$DISP_GEN" ] || fail "c26[C01 AC1]: generated mirror $DISP_GEN missing — rulesync must generate it in the same landing (never hand-written)"
-  python3 "$TMP/parsed.py" "$DISP_SRC" "$DISP_GEN" \
-    || fail "c26[C01 AC1]: the dispatcher mirror is not honest to its source — regenerate, never hand-edit .opencode/"
+  [ ! -f "$DISP_SRC" ] \
+    || fail "c26[cf-140 C17 Q-B]: $DISP_SRC EXISTS — the dispatcher source was ruled deleted (agent + mirror + loop file in one retirement); a resurrected or restored source is the Q-B regression"
+  [ ! -f "$DISP_GEN" ] \
+    || fail "c26[cf-140 C17 Q-B]: generated mirror $DISP_GEN EXISTS — rulesync removed the mirror with the source (an orphan mirror means the source tree and the generated tree disagree, or someone hand-wrote the file back); the deletion must land on BOTH trees"
   for f in "${COORD6[@]}"; do
     g=".opencode/agents/$(basename "$f")"
     python3 "$TMP/parsed.py" "$f" "$g" \
       || fail "c26[C02 AC4]: coord source $f and its mirror $g diverge after the C02 widening — the six mirrors must be regenerated WITH the six sources (HOLD arm: green at base, red on a half-regenerate)"
   done
-  # Family counts: the coord family holds at SIX (aliases are its, the
-  # dispatcher is a new, distinct agent — D2); the board-agent tree gains
-  # exactly the dispatcher as its FIFTH name.
+  # Family counts: the coord family holds at SIX (the aliases are its, the
+  # retired dispatcher is neither); the board-agent tree is the FINAL FOUR —
+  # the GLOB count carries the teeth: any resurrected or newly minted
+  # agent-board* source makes five and reddens here as well as at the
+  # explicit absence pins above.
   n_coord=$(ls .rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md \
               .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md 2>/dev/null | wc -l)
   [ "$n_coord" -eq 6 ] || fail "c26[C02 AC1]: the coord family counts $n_coord, want the family held at six (the widening touches them; nothing retires)"
-  n_boardfam=$(ls .rulesync/subagents/agent-board.md .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md \
-                 .rulesync/subagents/agent-board-coord-pr.md .rulesync/subagents/agent-board-dispatch.md 2>/dev/null | wc -l)
-  [ "$n_boardfam" -eq 5 ] || fail "c26[C01 AC1]: the board-agent tree counts $n_boardfam of five (collector + three coord variants + dispatcher) — the dispatcher source is missing (designed red before C01 dev)"
+  n_boardfam=$(ls .rulesync/subagents/agent-board*.md 2>/dev/null | wc -l)
+  [ "$n_boardfam" -eq 4 ] || fail "c26[cf-140 C17 Q-B]: the board-agent tree counts $n_boardfam, want the final FOUR (collector + three coord variants — the dispatcher's fifth name retired with its source)"
   # The collector freeze: byte-identical to base, source AND mirror, plus
   # the fabricated-drift control that proves a single byte would be caught.
   for f in .rulesync/subagents/agent-board.md .opencode/agents/agent-board.md; do
@@ -1953,13 +1960,13 @@ PY
     git cat-file -e "${BASE}:$f" 2>/dev/null || fail "c26[C01 AC1]: $f not in base $BASE (harness fault)"
     git show "${BASE}:$f" >"$TMP/base-board-copy.md"
     cmp -s "$f" "$TMP/base-board-copy.md" \
-      || fail "c26[C01 AC1 negative]: $f differs from base — agent-board.md (the wekan board context collector command) is BYTE-UNTOUCHED by law (D2; the dispatcher is ADAPTED FROM its shape, the file never moves)"
+      || fail "c26[C01 AC1 negative]: $f differs from base — agent-board.md (the wekan board context collector command) is BYTE-UNTOUCHED by law (D2; the retired dispatcher was ADAPTED FROM its shape at C01, and the freeze outlives the retirement)"
   done
   sed 's/^name: agent-board$/name: agent-boardX/' .rulesync/subagents/agent-board.md >"$TMP/board-moved.md"
   git show "${BASE}:.rulesync/subagents/agent-board.md" >"$TMP/board-base.md" 2>/dev/null
   cmp -s "$TMP/board-moved.md" "$TMP/board-base.md" \
     && fail "c26 control: a one-word mutation of the collector still matched the freeze — the byte pin is vacuous"
-  ok "c26[C01 AC1 + C02 AC1/AC4]: the dispatcher source exists with an honest generated mirror; the six coord pairs stay parsed-honest through the widening; the coord family holds at six and the board-agent tree counts five; agent-board.md (source + mirror) is byte-frozen to base and the fabricated byte-move is caught"
+  ok "c26[cf-140 C17 Q-B re-pin of C01 AC1 + C02 AC1/AC4]: the dispatcher source AND mirror are absent (resurrection reddens here and at the four-member glob); the six coord pairs stay parsed-honest; the coord family holds at six and the board-agent tree counts four; agent-board.md (source + mirror) is byte-frozen to base and the fabricated byte-move is caught"
 fi
 
 printf 'PASS: agent-board-coord rulesync-surface checks (%d ok)\n' "$checks"

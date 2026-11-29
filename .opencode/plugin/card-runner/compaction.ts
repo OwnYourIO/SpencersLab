@@ -28,10 +28,10 @@ import { appendAudit, joinRun, safeName } from "./index.ts";
 
 export const HANDOFF_ENTRY_KEY = "pipeline-handoff";
 
-// The FULL-leg roster: the six coord names, the reconciler, and the
-// dispatcher — the dispatcher keeps its pointer variant until C17's
-// retirement deletes the agent (a still-loadable agent must not fall to the
-// generic note mid-window).
+// The FULL-leg roster: the six coord names and the reconciler. cf-140 C17
+// (Q-B = RETIRE, owner ruled): the dispatcher name drops with its agent — a
+// deleted agent can never select this variant, so the entry would be dead
+// weight in a live roster.
 const HANDOFF_FULL_AGENTS = [
   "agent-coord",
   "agent-coord-local",
@@ -40,7 +40,6 @@ const HANDOFF_FULL_AGENTS = [
   "agent-board-coord-local",
   "agent-board-coord-pr",
   "agent-card-reconcile",
-  "agent-board-dispatch",
 ];
 
 // D9: the pointer law omits what's-done/what's-next ON PURPOSE — the small
@@ -58,13 +57,14 @@ const HANDOFF_GENERIC_SUMMARY =
   + "Omit what has been done and the next step — a successor session re-reads the context files; files are the bus. "
   + "Keep this summary small.";
 // Ruling A (2026-11-27): in-place re-grounding — the note answers at the NEXT
-// STEP, no successor spawn, no handoff release, no end. A coord keeps its
-// card and its registration.
+// STEP, no successor spawn, no handoff release, no end. A coord keeps its card
+// and its registration (cf-140 C17: the lease that once stood behind that word
+// is retired, so the note says what the registry actually holds).
 const HANDOFF_FULL_NOTE =
   "compaction just fired — at your next step re-ground IN THIS session: first make the plan-folder state current (STATE.json), "
   + "then re-read the plan folder in the read order, re-load the MUST-load skills, and continue at the step boundary. "
-  + "A coord keeps its lock and its card; no successor spawn, no handoff release, no end. "
-  + "The dispatcher re-grounds in place: no fresh-dispatcher spawn, no end.";
+  + "A coord keeps its registration and its card; no successor spawn, no handoff release, no end. "
+  + "The reconciler re-grounds in place too: no fresh-spawn, no end.";
 const HANDOFF_GENERIC_NOTE =
   "compaction just fired — no pipeline protocol runs in this session: if a successor continues this work, it bootstraps from the context files "
   + "(read them in order, then load the MUST-load skills).";
