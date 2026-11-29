@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-29T13:20:00Z",
+ "updated_at": "2026-11-29T14:10:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1272,8 +1272,19 @@
     ]
    },
    "id_collision_lesson": "Two DIFFERENT arms in two suites share the id \"c13\" (rulesync-surface vs agents-md). My roster said \"c13 green\" off one and silently deleted the other, which was still red. Ledger rule adopted: suite-qualified arm ids in every roster entry, never bare ids.",
-   "coverage_loss": "MEASURED: red-on-red masking means the coord-shell posture and the deploy-pair mirror law currently have NO live enforcement. Not a green-arm-no-teeth case, but a bounded coverage loss until the ladders + t2 re-pin land. Gate: must land before C18.",
-   "grant_fallout_correction": "s4/m4/i4/t17 are NOT grant fallout -- root is cf-126-era coord shell rows vs un-widened geometry ladders (9d9108d0b is an ancestor of f907d93c3). ONLY agent-dev-deploy t2 is grant fallout (fixed via the S3 named-set pattern). My earlier attribution was wrong; recorded as superseded."
+   "coverage_loss": "CLOSED except gate t17. The s4/m4/i4 geometry ladders are re-pinned (79b27ba1c + 257705b9f) with four-way reject batteries each. t17 keeps its red and is C17-owned: its in-file cfpins copy has drifted exactly as coord-inwork's did, and the two files' own comments claim they are kept in step. Route as the same re-pin at C17; do not casually re-green.",
+   "grant_fallout_correction": "s4/m4/i4/t17 are NOT grant fallout -- root is cf-126-era coord shell rows vs un-widened geometry ladders (9d9108d0b is an ancestor of f907d93c3). ONLY agent-dev-deploy t2 is grant fallout (fixed via the S3 named-set pattern). My earlier attribution was wrong; recorded as superseded.",
+   "provenance_correction": "The coord API post-pair did NOT land with 7e07a6273. It rode cf-126 C02 and was restored by 9d9108d0b; 7e07a6273 landed only the warm row. My grant-fallout attribution was wrong twice. The review's root cause -- un-widened geometry ladders -- is the correct one and supersedes both earlier readings.",
+   "disarm_findings_closed": [
+    "Position ladders accepted a full ten-row regression (multi-form acceptors) -- now single-form.",
+    "The bash-family shape check accepted three historical tuples, so a lost row passed silently.",
+    "The permission comparator used membership rather than exact lists -- duplicate, denied and reordered rows were invisible.",
+    "The edits pin had no CARD*.yaml board leg and would have reddened the moment an earlier control was fixed: masked-behind-red, the same class as the prior round."
+   ],
+   "noted_weak_green": [
+    "i6 pair-carry greps are presence-only, now redundant behind i4's twelve-file thirteen-row pin. Harmless but weak.",
+    "m3 matrix classifier accepts multi-form wording. A docs-parity arm; the live matrix cell is current, so no drift today. Low-risk."
+   ]
   },
   "C17": {
    "title": "Re-pin sweep II: boards lock doctrine, overview.md, dispatch retirement (Q-B), N4/N8",
@@ -1440,7 +1451,19 @@
   "tip_history_2026_11_28_c14": "C14 committed ad53913ac: node 631 registered / 560 pass / 71 fail (fail set down from 102 at the C22 tip); registry suite 34/36 (two harness-limit reds); q6-4 both legs cleared; tsc/--check status per the lane hand-back. Concurrent test lane: barrel announce + four re-pins in flight. C14 review OWED. Review notes remain the tip authority per the numbers rule; prior tip notes (C08-era, C22-probe-era) stand as dated history.",
   "r5_roster_final": "r5 removed from the designed-red roster (self-cleared legitimately at C15 with phantom + missing-export mutants both reproducing red). Current designed-red set: A15, N6(owner), t6, N4, d2/d3, c13/t17/t20/c19, r1, H9, N9/N10/N12, j2-j8, plus the 3 phase-2 compaction survivors.",
   "question_notify_ruling_still_open": "h6 has 6 rows left, ALL owned by C17, EXCEPT the 2 question-notify comments which need an explicit owner keep-or-drain ruling -- the file itself stays byte-untouched under O2, so draining them means a decision about an owner-disabled plugin, not an edit.",
-  "quirk_ruling_DECISIONS": "LANDED NOW (was owed since C16.md AC4 per its own \"(coord appends)\" annotation): the arm-id collision quirk -- identical bare ids across suites are a conflation hazard; rosters must use suite-qualified ids. This is the class that produced MAJOR-R1."
+  "quirk_ruling_DECISIONS": "LANDED NOW (was owed since C16.md AC4 per its own \"(coord appends)\" annotation): the arm-id collision quirk -- identical bare ids across suites are a conflation hazard; rosters must use suite-qualified ids. This is the class that produced MAJOR-R1.",
+  "control_ledger_state": "All era-drifted controls repaired (s4, m4, i4) plus the grant case (t2). Determinism: coord-inwork 9/0 x3, kickoff-branch 11/0 x3, session-origin 7 ok x4, node 484/484/0 x3. Remaining control red: gate t17, owned by C17.",
+  "c17_inherits": [
+   "gate t17 cfpins re-pin -- land identical to the coord-inwork i4 shape",
+   "stale \"dispatcher\" noun in the deploy paragraphs (MINOR-2)",
+   "\"keeps its lock\" in HANDOFF_FULL_NOTE (MINOR-3)",
+   "h6 remaining 6 rows: boards pair 7+7, overview 1, AGENTS 1, scripts 2, question-notify 2 (owner ruling)",
+   "the conjunction decision -- recordTerminal is a disjunction in code, doctrine says conjunction including board membership",
+   "the no-status-enum caveat -- the active leg reads record.status; production has no status enum, do not re-enchant",
+   "G1 child-guard ruling (pending owner)",
+   "the void t.successor TODO in detect-forward.ts",
+   "the 7 remaining pipeline-locks citation lines, drained to zero"
+  ]
  },
  "lock": {
   "cardId": "zKf2GkiwPgeDmfpu2",
