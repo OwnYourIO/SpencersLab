@@ -169,16 +169,18 @@ ok "t4: no force-push spelling (--force, +refs, push -f) anywhere in $WF"
 
 # --- t5: destinations + credentials (C07 re-aim: placements moved out) --------
 # The credential matrix shrinks to the GitHub pair. C07 moved the four
-# DEV/PROXY_BACKUP placements into .forgejo/workflows/push-mirrors.yaml (the
-# called mirror fan-out wires them, D20/D23) and the ARGOCD_SYNC_TOKENS wiring
-# into .forgejo/workflows/push-argocd.yaml (whose a5 leg carries the
+# DEV/PROXY_BACKUP placements into .forgejo/workflows/push-mirrors.yaml;
+# C08/D34 retired them THERE too — the mirror fan-out wires one vault input
+# MIRROR_PUSH_TOKENS (name:token records) — so not even the prose of this
+# file may name the per-destination names. The ARGOCD_SYNC_TOKENS wiring
+# lives in .forgejo/workflows/push-argocd.yaml (whose a5 leg carries the
 # exactly-once/env-map/org-scope pins that used to live here). What stays
-# pinned here is the ABSENCE (zero qualified occurrences of the five moved
-# keys) plus the header pointer sentences the re-truth owes the runbook
-# reader, and the file-wide hygiene sweeps that never belonged to any one
-# job. The org-level placement stays the ruled shape (2026-11-23): a secrets
-# reference cannot prove scope, so the doc-pin is the surface — it moved home
-# with a pointer surviving here.
+# pinned here is the ABSENCE (zero occurrences of the five moved keys in
+# every form, qualified and bare) plus the header pointer sentences the
+# re-truth owes the runbook reader, and the file-wide hygiene sweeps that
+# never belonged to any one job. The org-level placement stays the ruled
+# shape (2026-11-23): a secrets reference cannot prove scope, so the doc-pin
+# is the surface — it moved home with a pointer surviving here.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -216,6 +218,19 @@ for key in ('vars.PUSH_URL_DEV', 'secrets.PUSH_TOKEN_DEV',
     n = count(key)
     need(n == 0, f'{key} occurs {n} time(s) — the placement moved to its consuming workflow (push-mirrors.yaml / push-argocd.yaml, D18/D25); main-sync wires only the GitHub pair now')
 
+# C08 (D34) extends the sweep to the BARE forms — the header's credentials
+# paragraph must no even PROSE the retired per-name placements (Task 3 drops
+# those sentences; a re-appearing name starts re-inlining the shape D34
+# killed). Boundary-anchored like every name pin above.
+for key in ('PUSH_URL_DEV', 'PUSH_TOKEN_DEV', 'PUSH_URL_PROXY_BACKUP', 'PUSH_TOKEN_PROXY_BACKUP'):
+    n = count(key)
+    need(n == 0, f'the retired placement name {key} occurs {n} time(s) anywhere in the file, prose included — the per-destination names are family-dead (D34); the header points at the single vault input instead')
+# This file wires NOTHING of the mirror vault — the callee owns the reference
+# (C08 AC6: the header NAMES MIRROR_PUSH_TOKENS, never secrets./vars. it).
+for key in ('secrets.MIRROR_PUSH_TOKENS', 'vars.MIRROR_PUSH_TOKENS'):
+    n = count(key)
+    need(n == 0, f'{key} occurs — the MIRROR_PUSH_TOKENS wiring lives in push-mirrors.yaml only (D34: the workflow that consumes the vault maps it)')
+
 need(count('vars.ARGOCD_SYNC_TOKENS') == 0, 'vars.ARGOCD_SYNC_TOKENS appears — the tokens are a SECRET only and a vars twin would fake presence / shadow the org key (single-instance discipline)')
 for key in ('vars.ARGOCD_HOOK_URL', 'secrets.ARGOCD_HOOK_SECRET'):
     need(count(key) == 0, f'{key} still appears — the relay-era vault pair stays disposed (C07 removes the keys instance-side; the file may not even mention them)')
@@ -247,6 +262,7 @@ hb = "\n".join(header)
 # workflows; the ping-pong sentence names push-gh + the called push-mirrors
 # fan-out; the fan-out paragraph names the push-argocd call job.
 need('ARGOCD_SYNC_TOKENS' in hb, 'the header lost the vault-key pointer — the instance-keys paragraph must still name the single vault input and where it is now wired (the doc-pin moved home, the pointer survives)')
+need('MIRROR_PUSH_TOKENS' in hb, 'the header lost the mirror-vault pointer — the credentials paragraph must name the ONE vault input push-mirrors.yaml now wires (C08 Task 3: the record-keyed shape replaces the per-name placement sentences; parallel to the ARGOCD_SYNC_TOKENS pointer above)')
 need('push-mirrors' in hb, 'the header never names push-mirrors — the credentials paragraph must point the PUSH_* placements at their consuming workflow (Task 1 re-truth)')
 need('push-argocd' in hb, 'the header never names push-argocd — the sync-fanout paragraph re-truths to the call job + the called workflow (Task 2; the D59 ruling text survives the move)')
 for claim in (r'(?i)repo[- /]?(level|scoped)[^\n]{0,40}(actions )?secret',
@@ -256,7 +272,7 @@ PY
 then
   fail "t5: see the t5 detail above"
 fi
-ok "t5: the GH pair exactly once under push-gh only; ZERO qualified occurrences of the five moved keys (PUSH_URL_DEV/PUSH_TOKEN_DEV/PUSH_URL_PROXY_BACKUP/PUSH_TOKEN_PROXY_BACKUP wired in push-mirrors.yaml, ARGOCD_SYNC_TOKENS wired in push-argocd.yaml); no vars twin, no ARGOCD_HOOK_* residue; header re-truthed with the push-mirrors/push-argocd/vault pointers and the no-repo-claim bans; no URL literal, no reserved-prefix key, no automatic-token push"
+ok "t5: the GH pair exactly once under push-gh only; ZERO occurrences (qualified AND bare, prose included) of the four retired placement names and of the ARGOCD_SYNC_TOKENS wiring — MIRROR_PUSH_TOKENS is named in the header pointer but never wired here (the callee owns the reference, D34/AC6); no vars twin, no ARGOCD_HOOK_* residue; header re-truthed with the push-mirrors/push-argocd/both-vault pointers and the no-repo-claim bans; no URL literal, no reserved-prefix key, no automatic-token push"
 
 # --- t6: failure semantics (every run block in both jobs) -----------------------
 if ! python3 - "$WF" <<'PY'
