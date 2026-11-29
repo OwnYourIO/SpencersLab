@@ -463,6 +463,57 @@ era-drift verdict with re-home.
   pins the Reconcile doctrine) is UNAFFECTED by the C18 text and re-verified
   31/31 at this tip.
 
+### C18 close-out round two (2026-11-30, same lane, tip `68dc3e6a4` — dev MAJOR-1 text round landed under this round)
+
+- **H7 re-pin (MAJOR-2, the in-window movement):** `d7ff009c6` rewrote
+  pipeline-role-coord step-8b's noun (dispatcher → reconciler — correct under
+  the boards Stage map + Q-B); H7's first needle still demanded the old noun,
+  so the arm reddened INSIDE the C18 window and BOTH ledgers omitted it while
+  claiming "every designed red byte-identical". The needle follows the ruling:
+  `dispatcher` → `reconciler` with the message naming the retired-noun
+  rejection; the '8b'+'Stage map' second leg unchanged. Both directions proven
+  at the final tree: old-noun re-injection → RED naming the stale doctrine;
+  shipped sentence → green. The dev round (68dc3e6a4) touched pipeline-role-coord
+  in ZERO lines (verified `git show --stat`), so this pin rides the final text.
+  LEDGER LESSON: batch runs stop at the first red — H7 hid there and m3 hid
+  behind m1 the same way; the per-arm loop is the detector, not an optimization.
+- **Narrative-debt fold (the dev round's declared stale messages):** c13
+  (agents-md.sh ~L817) and D5 (dispatcher/surface.sh ~L304) arms stayed GREEN
+  (token needles: 'fallback'+'walk', section-scoped fallback/pipeline-boards-
+  hourly/manual) but their FAILURE MESSAGES recited the retired law ("a manual
+  named-card launch" as a walk entry). Reworded both to the ruled boundary —
+  boards-command entries walk; named-card = Intake path SECOND (no walk);
+  no-card manual = FOURTH (PROPOSE) — needle logic untouched (diff shows the
+  `sectwin`/`negwin` calls byte-identical). Surfacing proven: a temp-copy
+  mutation excising the pairing reddens each arm and prints the NEW message
+  (read verbatim, both suites); shipped trees → agents-md 14 ok, dispatcher
+  31 ok. Observation recorded, not fixed here: negwin's char-span pairing is
+  loose in long files (unrelated fallback/walk lines co-locate — the c13
+  mutation needed the token fully excised to redden), an arm-design trait
+  shared suite-wide, flagged for whichever lane owns the idiom.
+- **ROSTER RECONCILED (measured per-arm at this tip — the two ledgers were
+  wrong in OPPOSITE directions: README listed six (short three), STATE listed
+  nine entries treating k1–k3 as one and omitting m3/both port-t5 arms/H7):**
+
+  | arm | suite | cause | since |
+  |---|---|---|---|
+  | H9 | tests/handoff | q27 served-context parity — opencode.jsonc comment vs state, verify-only law makes the stale comment the point | D42 262144 merge churn |
+  | m1 | tests/cf140-handoff | HANDOFF-runbook.md absent — C19's creation | suite landing 31ecfdbbc |
+  | m3 | tests/cf140-handoff | same runbook (sweep-list leg) — hidden behind m1 in EVERY batch run to date | suite landing 31ecfdbbc |
+  | c19 | rulesync-surface | boards skill still counts TWO custom fields (cf-85 slug-field flip unapplied) | pre-C17, documented |
+  | c24 | rulesync-surface | role-coord Git section lacks the sole-committer vs bounded code-pr-push phrasing | pre-C17, documented |
+  | t3 | cf96-tz | instants-legs grep the DELETED lease plugin (Date.now()/mtimeMs pass-throughs in $LOCKS) — era-drift, the repaired-t5 sibling; re-home owner-queued | C15 part B deletion |
+  | t3 | cf96-deploy | runbook surface counts vs tool registry disagree (OQ-13 content-pinned counts) | cf-96 era, STATE-listed |
+  | t4 | port-lbf | LBF main HEAD moved off the pinned sha — target-repo commits are owner-only; re-pin rides LBF_HEAD_PIN by owner ruling | cf-93 port suite |
+  | t5 | port-lbf | plugin card-runner NOT YET PORTED to LBF — owner-gated port action | cf-93 port suite |
+  | t4 | port-homeassistant | HA target HEAD moved off pin — same owner-only class | cf-93 port suite |
+  | t5 | port-brother-ptouch | plugin card-runner absent there — owner-gated (suite's require_port posture; C18.md names it excluded by Commands item (8)) | cf-93 port suite |
+  | t5.4 | seaweedfs-debug | overview.md branch-diff guard: the cf-96 ticket's C01_TOKENS allow-list was overflowed by cf-140's OWN sanctioned C14/C15-era doctrine rewrites (card-runner replacement, intake vocabulary) — predates 68dc3e6a4 (dev round added two more lines; the offenders predate it: measured). NOT reconciled here: widening the allow-list to whole doctrine passages guts the sibling ticket's foreign-edit guard — ownership call for the seaweedfs lane/coord | cf-140 C14–C15 window |
+
+  GONE from the roster (greened, annotated never erased): H7 (this round),
+  k1–k3 (round-one control repairs), cf96-tz t5 (era-drift re-home).
+  `dispatcher` suite unaffected: 31 ok re-verified at this tip.
+
 ### Part-B acceptance checklist (this table's teeth)
 
 1. Deletion commit must keep: 179→0 lease arms while card-runner suites rise to ≥ 134-migrated

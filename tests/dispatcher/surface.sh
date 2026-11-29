@@ -301,7 +301,7 @@ if want d5; then
     python3 "$TMP/sectwin.py" --ci "$f" 1200 'Card pickup' 'handed-off' 'brief' \
       || fail "D5[C07 AC1]: $f's Card pickup section does not carry the handed-off-intake note (a coord launched with a named candidate plus the pre-resolved brief — the step-1 shape, the answers consumed without re-asking)"
     python3 "$TMP/sectwin.py" --ci "$f" 1600 'Card pickup' 'fallback' 'pipeline-boards-hourly' 'manual' \
-      || fail "D5[C07 AC1]: $f's Card pickup section never states the FALLBACK law — the walk stays in the coord for /pipeline-boards, /pipeline-boards-hourly and a manual named-card launch (the evaluation answer: removal would break the documented fallback)"
+      || fail "D5[C07 AC1, wording per 68dc3e6a4]: $f's Card pickup section never states the FALLBACK law — the walk stays in the coord for the boards-command entries /pipeline-boards, /pipeline-boards-hourly and their pr/scheduled forms; a manual launch that names no card is NOT a walk entry (Intake paths' FOURTH, PROPOSE), a named-card one takes its card (the SECOND) — removal would break the documented fallback"
     python3 "$TMP/sectwin.py" --ci "$f" 1600 'Card pickup' 'fallback' 'reconciler' \
       || fail "D5[cf-140 C17 re-pin of the C07 cross-ref]: $f's Card pickup FALLBACK-path paragraph does not name the reconciler as THE scheduled taker (the C17 final shape — the dispatcher is retired; the fallback path stays in the coord) (designed red until C17 dev lands the reword)"
     sec5=$(python3 - "$f" <<'PY'

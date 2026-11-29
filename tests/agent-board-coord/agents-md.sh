@@ -814,7 +814,7 @@ if want c13; then
     python3 "$TMP/negwin.py" --ci "$f" 2400 'release' 'wake' 'delegated' \
       || fail "c13[C01 AC7/D6/D15]: $f never pairs the lock-release wake with the delegated no-op exit — both are the dispatcher model's visible surface in the worker paragraph (red before C01 dev)"
     python3 "$TMP/negwin.py" --ci "$f" 2400 'fallback' 'walk' \
-      || fail "c13[C01 AC7/D5]: $f lost the fallback law (the walk stays in the coord for /pipeline-boards, /pipeline-boards-hourly and a manual named-card launch — the evaluation answer) — must stay stated (red before C01 dev)"
+      || fail "c13[C01 AC7/D5, wording per 68dc3e6a4]: $f lost the fallback law (the walk stays in the coord for the boards-command entries — /pipeline-boards, /pipeline-boards-hourly and their pr/scheduled forms; a named-card launch takes its card, Intake paths' SECOND, no walk; a no-card manual entry PROPOSES, the FOURTH) — the ruled boundary must stay stated"
     # The gate counts the reconciler name (OQ2): the worker paragraph must
     # pair the gate with the reconciler for the shape to read truthfully.
     python3 "$TMP/negwin.py" --ci "$f" 900 'gate' 'reconciler' \

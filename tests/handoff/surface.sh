@@ -226,15 +226,23 @@ if want h6; then
 fi
 
 # --- H7: role-coord step 8b cites the Stage map (never restates) ------------------
+# C18 review MAJOR-2 re-pin (dated 2026-11-30): d7ff009c6 rewrote the step-8b
+# noun "the dispatcher's TOP-LEVEL spawn" -> "the reconciler's" (correct under
+# the boards Stage map's Deployment row + C17 Q-B). The needle follows the
+# RULING: the arm's intent — 8b names the deploy-fix spawn's SHAPER as the
+# board-family shape, citing the Stage map — is satisfied only by the
+# reconciler phrasing now; a re-appeared 'dispatcher' here would be stale
+# doctrine restored, so it must RED. Both needles are live (old-noun
+# re-injection + 'Stage map' strip both proven reddening).
 if want h7; then
   for f in "$RC_SRC" "$RC_GEN"; do
     [ -f "$f" ] || fail "H7: $f missing (harness fault)"
-    python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'dispatcher' \
-      || fail "H7[C03 Tasks/C01 D18]: $f's step 8b does not name the dispatcher's top-level spawn as the board-family shape (red before C03 dev)"
+    python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'reconciler' \
+      || fail "H7[C03 Tasks/C01 D18 + MAJOR-2 re-pin]: $f's step 8b does not name the reconciler's TOP-LEVEL spawn as the board-family shape — the post-Q-B spawner is the reconciler (the dispatcher noun is retired; its return here is the stale doctrine this arm now rejects)"
     python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'Stage map' \
       || fail "H7[C03 Tasks]: $f's 8b cross-reference does not cite the Stage map — the board-family clause lives there (cite, never restate)"
   done
-  ok "H7[C03]: role-coord 8b names the dispatcher shape and cites the Stage map (source + mirror)"
+  ok "H7[C03 + MAJOR-2 re-pin]: role-coord 8b names the reconciler's top-level spawn and cites the Stage map (source + mirror)"
 fi
 
 # --- H8: the opencode.jsonc compaction contract (C03 AC5) -------------------------
