@@ -1102,3 +1102,108 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   from merge until the secret exists, the mirror fan warn-skips GREEN (one
   ::warning:: + two not-configured rows) — the backup lag is the designed
   pending state, visible, never red.
+
+## C10 delta — owner ruling (2026-11-30, post-merge)
+
+- 2026-11-30 RESTORATION NOTE (plan): the coordinator's uncommitted D39 record
+  (and the paired STATE C10-open/handoff edits incl. takeover #3, claim
+  a36887c7) were LOST when the 17:15Z rebase onto origin/main ba51d9788
+  rewrote the ticket folder working copies; the tree is clean at the rebase
+  result and DECISIONS.md ends at D35(6). This section is re-landed by the
+  C10 planner from the coordinator's launch brief (authoritative there per the
+  D38/claim ruling that this record exists) — the verbatim quote, posture
+  bullet (c), DELIVERABLE and REGISTRATION lines are byte-restored from the
+  pre-loss capture; parts (a)/(b) are re-worded from the brief's schema and
+  marked as such. STATE handoffs carry the same note.
+
+- 2026-11-30 human D39 (verbatim: "I've merged to main and am working with the code. I'm finding a table in the script with hardcoded repo mappings though. This should be 100% dynamic and have no hardcodes like that. Please remove them and so that this functions correctly. I also need what vars need to be set and what format is expected."): the D35(1) in-script roster table (`name|branch|url` rows in `scripts/mirror-push.sh`) is RETIRED — the destination roster moves ENTIRELY to instance config. The mirror fan must run with zero checked-in repo mappings: adding, changing or removing a destination is an instance-side config edit, never a code change. SUPERSEDES D35(1) (roster carrier) and D35(5)'s scratch-copy suite method (an env seam becomes legitimate — the roster IS env now); SURVIVES: D34's one-secret discovery posture, the name-join between targets and tokens, https-only + ssh-ban, the announce-soft/warn-green postures, the set -f strict-literal select grammar, attempt-all-aggregate-red, never-force.
+  (a) [re-worded from the launch brief] Carrier: env `MIRROR_PUSH_TARGETS`, fed by `vars.MIRROR_PUSH_TARGETS` in push-mirrors.yaml's step env (vars do NOT flow through `secrets: inherit` — the callee reads its own repo context). Records are comma/newline separated, each `name|branch|url`; the name grammar [a-z0-9-]+ (unchanged) is the JOIN KEY to the MIRROR_PUSH_TOKENS records; per-record trim [[:space:]] including CR; empty records ignored; duplicate name = first-wins + announce; url must start `https://` (ssh:// banned).
+  (b) [re-worded from the launch brief] Validation: ANY malformed record (field count != 3, bad name, non-https url) = config DIES — loud exit naming the record INDEX, never echoing token-shaped values. The silent-skip-of-a-row-is-mirror-loss reasoning lives in (c).
+  (c) Postures: unset/empty TARGETS = `::warning::` no-mirror-destinations-configured, exit GREEN (the designed not-configured state, mirrors the unset-vault law); target-without-token = `result=not-configured` warn-green per row (survives); token-without-target = announce-soft (survives); MALFORMED target record (field count != 3, bad name, non-https url) = config-DIES (D35(2)'s hard-validate survives, moved — a silently-skipped malformed row IS the silent-mirror-loss loud class).
+- DELIVERABLE the owner asked for: a vars+formats table lands in the push-mirrors.yaml header + notes runbook and in the hand-off report; the branch rebases onto origin/main ba51d9788 (DONE at C10 open) and stays conflict-free for re-landing.
+- REGISTRATION: takeover #3 at C10 open — dead-row stamp 04:57/05:11Z (idle window across the server restarts; the pivot has no heartbeats, long owner think-times kill rows), firewall stopped the first D39 write, owner continuation = the sanctioned answer, fresh claim a36887c7.
+
+## C10 design decisions (2026-11-30, plan — D39 cited, not restated)
+
+- 2026-11-30 plan D40 (the C10 design calls, twelve parts):
+  (1) **Two-pass script shape.** TARGETS is FULLY parsed and validated
+  BEFORE the vault parse and before any select/push work: a malformed record
+  at index n config-DIES (exit 2 via the existing die() class) regardless of
+  whether SELECT would have touched it — pushing a healthy subset while the
+  operator believes the full roster is live is the silent-loss class D39(c)
+  names. TARGETS unset/empty/whitespace-and-commas-only → ONE `::warning::`
+  "no mirror destinations configured" + exit 0 GREEN, checked FIRST and
+  before vault parse: with no roster there is nothing to join, so the
+  token-without-target soft announce cannot (and must not) fire.
+  (2) **Field count is pipe-count, not the read triple.** `IFS='|' read -r
+  name branch url` silently ABSORBS a fourth field into url — harmless for
+  the review-gated checked-in table, exactly the wrong teeth for operator
+  config; the parse counts `|` occurrences (must be exactly 2) and the
+  empty-branch die survives as the empty-field class.
+  (3) **Trim is per-record only** (word-split consumes leading/trailing
+  [[:space:]], `tr` consumes CR); padding INSIDE a field (`dev | upstream`)
+  is malformed-die — name " dev " fails [a-z0-9-]+. Rejected per-field
+  trim: it fuzzy-fences the grammar and a space-padded url is broken anyway;
+  the notes doc specifies the exact no-spaces-around-pipes form.
+  (4) **Duplicate name = announce-SOFT first-wins, not die.** A duplicate is
+  readable intent (mirror of the vault duplicate-record posture, D35(4));
+  a malformed record is ambiguous intent (D39(c)). The announce names the
+  key (grammar-clean by validation), the pushed target is the FIRST row's
+  url (executed tooth on the raw push argv).
+  (5) **Die-message hygiene:** `record <n>` (1-based) + failure class
+  (field-count / name-not-identifier / url-not-https / empty-branch); url
+  text NEVER echoed (a pasted url can carry embedded credentials), name
+  echoed only when grammar-clean — the bounded-echo doctrine moved from the
+  vault parse to the target parse.
+  (6) **Branch stays non-empty-only** — D39 names three die classes (field
+  count, name, url); minting extra branch grammar would exceed the ruling.
+  The notes recommend `upstream` (the D14 content-branch law) as the lab
+  value without enforcing it.
+  (7) **Zero URLs anywhere:** the p5 host-literal sweep extends to
+  scripts/mirror-push.sh (it was workflow-only; D39 makes the script hold no
+  route truth either). The two live URLs get ONE home — the notes runbook
+  (worked example) — pinned verbatim-there-and-absent-everywhere-else by the
+  re-aimed p7 notes leg. Header re-truths: script config section names BOTH
+  env surfaces + the notes pointer (ci-surface t9's blank/all/comma sentence
+  survives); push-mirrors.yaml names both surfaces + notes path and its
+  input description loses "the table's behavior"; main-sync.yaml's pointer
+  paragraph re-truths (bare names only — the t5 qualified-occurrence ban
+  gains the two TARGETS spellings) and fixes the deferred C08 minor 1
+  ("that consuming file… as does the refspec law") in the same region.
+  (8) **Vars wiring shape:** `MIRROR_PUSH_TARGETS: ${{ vars.MIRROR_PUSH_TARGETS }}`
+  in the step env map — live fleet precedent: main-sync's push-gh step maps
+  `${{ vars.PUSH_URL_GH }}` this way today; vars resolve in the CALLED
+  workflow's own repo context (they do not flow through `secrets: inherit`,
+  which is why the mapping must be added HERE, and why the ROLE/diag reads
+  work already).
+  (9) **Suite method flips with the carrier:** D35(5)'s scratch-copy-sed
+  battery RETIRES (its premise — no env seam by design — died with D39); the
+  battery injects MIRROR_PUSH_TARGETS DIRECTLY against local bare repos
+  through the existing git PATH shim (real script bytes, no mutation).
+  Red-first where the contract moves: p7 (real-URL pins → schema + notes
+  pins) and p5 (script-URL-presence pins → script-URL-absence) are the
+  designed-reddened legs against the C08 tree.
+  (10) **No dedicated notes suite.** The D29b suite law pairs suites to
+  WORKFLOWS; the two existing notes suites (argocd-fanout-runbook,
+  coder-template-push-runbook) exist because those notes carry executable
+  contracts (fenced by other tickets). The mirror config note is prose +
+  worked examples: its machine-relevant truths (both URLs present exactly
+  once there, both surface names, grammar words, path referenced by the
+  workflow header) fold as ~8 static legs into forgejo-push-mirrors.sh p7
+  (~20 lines). A standalone ~15–25-leg suite is the rejected arm — cost
+  without a contract beyond the fold. cf160-pointers p2 is unaffected (the
+  note carries no radiance/gpu-ai attribution).
+  (11) **Scope stays agnostic.** D36's open repo-vs-org call for
+  MIRROR_PUSH_TOKENS extends symmetrically to MIRROR_PUSH_TARGETS: note and
+  headers say "instance-side configuration on the prod instance" and mint
+  NOTHING about repo/org scope until an owner ruling (the push-argocd
+  no-repo-twin discipline is cited in the note as the shadowing warning it
+  is for vars, not as a scope claim for these keys).
+  (12) **Mint inventory re-aim — D35(6) premise dies.** Adding a destination
+  now means BOTH config surfaces carry the name: one TARGETS record + one
+  TOKENS record, zero code. New migration-window truth for the runbook and
+  the hand-off report: from the C10 re-land until the owner creates
+  vars.MIRROR_PUSH_TARGETS, the fan warn-skips GREEN with ONE
+  "no mirror destinations configured" warning — the mirrors lag by design,
+  visible, never red; the recommended sequence is create-the-var FIRST
+  (worked example verbatim from the note), then re-land.

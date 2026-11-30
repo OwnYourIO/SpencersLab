@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-11-29T00:55+00:00",
+  "updated_at": "2026-11-30T20:55+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -65,15 +65,17 @@
       "degraded": "none"
     },
     "claim": {
-      "setId": "a373a8ca-c6dc-4760-b21e-9db352d57c6a",
+      "setId": "a36887c7-35d5-4915-a242-5936f1d78719",
       "pipelines": [
         "NSJdtS7FkQpryhSAr"
       ],
-      "at": "2026-11-29T22:35+00:00",
-      "takeover": "TAKEOVER #2: card-id claim (e9eac881) REAPED 19:05:03Z during the idle gap; owner's continue-message = sanctioned answer; re-claimed fresh. (Takeover #1: original CICD claim efd11717 reaped 06:09:14Z 11-29.) Card verified still in Executing.",
+      "at": "2026-11-30T20:55+00:00",
+      "takeover": "TAKEOVER #3 at C10 open (2026-11-30): takeover-2 row d3474b2c stamped DEAD ~05:11Z in the idle/restart window (card-runner pivot: no heartbeats — liveness derives from session records); the firewall stopped the first D39 write (firewallStopAt + stoppedSets stamped on the row); owner's continuation = the sanctioned answer; fresh claim a36887c7. LEARNING (this file): the 17:15Z rebase onto ba51d9788 silently discarded the uncommitted takeover-3 records here AND in DECISIONS (planner restored D39 from pre-loss capture); commit records BEFORE rebases. Pipeline-label keys are dead vocabulary post-pivot — the CARD is the registration key. (Takeover #2: e9eac881 reaped 19:05Z 11-29. Takeover #1: efd11717 reaped 06:09Z 11-29.)",
       "priorSetIds": [
         "efd11717-ed8e-4ad0-9a88-1451031392ab",
-        "e9eac881-d8da-452b-9ce2-564943834bbb"
+        "e9eac881-d8da-452b-9ce2-564943834bbb",
+        "a373a8ca-c6dc-4760-b21e-9db352d57c6a",
+        "d3474b2c-1aa4-4571-bddc-058721a2a75f"
       ]
     }
   },
@@ -341,6 +343,21 @@
       "review_session": "ses_ddb094d58ffe3iBgGyNzakznJ9",
       "commits": "test wave d74c3bb1a, chunk d2d54ce1c, records 8ecce7547",
       "note": "C08 CLOSED: dev DONE + review r1 APPROVED (all deviations adjudicated in dev's favor; sed-scrub belt, script-wide set -f, net-zero header) + final-delta-3 re-review APPROVED (r6 fence verified cleared post-commit; sanitizer region byte-identical to 2c3a2d301 AND to origin's tip; roster URLs re-live-verified). Test wave: p4/p5/p7 re-written, p8 battery w/ x8-x11, main-sync t5 sweep, red-first both directions. Dev rulings: set -f/noglob strict-literal SELECT, scope-agnostic runbook pin (D36 org-vs-repo word pending owner), ssh-ban + https-die, four retired names vanish, ${!} indirect derivation gone. Original D34 note: push-mirrors dynamic vault discovery — ONE MIRROR_PUSH_TOKENS secret (name:token records, argocd grammar) + checked-in roster full rows (name|branch|url) in scripts/mirror-push.sh; unset vault warn-all + ::warning:: (D35(3)); unknown records announce-soft, NOT equality-red (D35(4)); D15(4)/D16 per-destination placements superseded, mint inventory re-aimed (D35(6)); C07 stays done (delta, not reopen)."
+    },
+    "C10": {
+      "status": "done",
+      "wave": 10,
+      "depends_on": [
+        "C08"
+      ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1 (zero blockers/majors; all five dev deviations adjudicated in dev's favor, item-4 anchor artifact refuted by measurement)",
+      "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
+      "dev_session": "ses_dd1980125ffehudsCknv14lMuN",
+      "review_session": "ses_dd18c7cd0ffeW5QwSU2vrhRblE",
+      "note": "C10 CLOSED 2026-11-30: mirror fan fully dynamic per D39 — TABLE + all host literals dead (four bare scheme fragments stand, AC5 strip/composition bytes); fleet 15/20/49 + ci-surface per-leg green, mutation teeth proven both folds; runbook = sole URL home, both example URLs once each. Record-only routings M1-M4/N1 live in chunks/C10.md review notes (M3 n15b fixture-hardening rides the test session if that fold is ever revisited). Owner legs: OQ-C10-a create MIRROR_PUSH_TARGETS var BEFORE re-merge (worked example in runbook), OQ-C10-b D36 repo-vs-org scope call now spans both keys.",
+      "plan_note": "C10 planned 2026-11-30 (agent-plan, post-landing delta per D39): the checked-in name|branch|url TABLE in scripts/mirror-push.sh is RETIRED — destinations move to vars.MIRROR_PUSH_TARGETS (comma/newline records, name|branch|url, [a-z0-9-]+ join key, per-record trim incl CR, empty ignored, dup first-wins-announce, https-only/ssh-banned; malformed = config-DIE naming record index; unset/empty = one ::warning:: exit-0 GREEN), joined to the unchanged MIRROR_PUSH_TOKENS vault; zero URLs in script+workflows; push-mirrors.yaml env gains the vars mapping (vars do not flow through secrets: inherit); main-sync.yaml comments-only re-truth (call job needs/if/uses byte-equal, deferred C08 minor-1 fixed); NEW owner runbook .agents/notes/2026-11-30-mirror-push-config.md = sole URL home + vars/formats/postures/mint table (D35(6) re-aim: BOTH surfaces carry the name). Test fold: forgejo-push-mirrors p4/p5/p7 rewrites + battery method flip (scratch-copy RETIRED per D39 — direct env injection; new legs targets-unset/field-count/non-https/CR-trim/dup-name/name-join) + main-sync t5 + ci-surface t9 re-aims; t1/t45/t3/t5-fleet verify-unchanged; NO new notes suite (D40(10)). Red-first: p5/p7 designed-red on the C08 tree. Base: branch rebased onto origin/main ba51d9788 (cf-159+cf-140+cf-161 landed); owner re-lands by merge. D39 STATE/DECISIONS records lost in the 17:15Z rebase were RESTORED by the planner (DECISIONS restoration note)."
     }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
@@ -625,6 +642,23 @@
       "status": "MERGE BUILT + VERIFIED APPROVED, REF-MOVE PENDING OWNER — branch still @ fdae50fc2; merge commit 37a15a6e6 (tree 1d7ae1cdb, parents fdae50fc2 + 7a3aa3e30) fully verified by ses_dd5de4be9ffe36RtaoTx4l9VgK on the radiance lane. git merge AND update-ref both grant-denied (scope walls, not flake); owner legs: `git merge --no-edit origin/main` (proven identical tree) or `git reset --keep 37a15a6e6`.",
       "summary": "Owner: 'pull in main so I can merge this back'. origin/main e903542aa -> 7a3aa3e30 (cf-140 card-runner plugin + agent-card-reconcile pivot; adds .opencode/plugin/card-runner/, tests/card-runner-plugin/, agent-card-reconcile agent, rewrites dispatch/board surfaces; deletes .opencode/agents/agent-board-dispatch.md + pipeline-dispatch loop per its own plan). cf-140 touches ZERO cf-159 files => clean merge-tree (oracle e698caa0e at 9fc4f5bfc; final 1d7ae1cdb at fdae50fc2, independently reproduced by the verifier). VERDICT APPROVED: sides integrity 216/216 + 33/33 fully disjoint byte-equal; cf-159 fleet exact (20/9/9/49 rc0, ci-surface EIGHT-fence t4 admitted, containers 51+d21 admitted, coder 15/7/15, fanout 31/9, runbooks 13+15); board fences c13+t17 RESOLVED by the merge, c19 = main's designed flip-pin (greens only on the cf-85/AD-73 owner flip); NEW main-side debts -> owner sweep: builder-bootstrap b9 red AT pure main (cf-140's wekan-mcp wording trips it), cf160-pointers p3 greps the dispatch file main itself deleted, cf140-ad73 crashes on untracked __pycache__; cf-140's own 491 TS + 15 bash suites green; aislop 0/98-healthy + rulesync --check clean + pyyaml 8/8; origin/main IS an ancestor of 37a15a6e6 => after the ref-move, landing onto main = clean fast-forward.",
       "next_suggested": "owner ref-move (`git merge --no-edit origin/main` or `git reset --keep 37a15a6e6`) -> coord commits these records + cleans temp ref main-integration-tip (both git verbs pending grant freedom) -> card->Review + pipeline_release(done) on a373a8ca per HITL stop"
+    },
+    {
+      "chunk": "test-c10",
+      "at": "2026-11-30T21:40+00:00",
+      "session": "ses_de25d9737ffe30G29C1r2lvVEF",
+      "status": "DONE (red-first verified both directions; teeth proven via mutations)",
+      "summary": "forgejo-push-mirrors.sh: p2 tooth + p4 re-aim + p5/p7 rewrites + p8 method-flip (scratch-copy retired, direct MIRROR_PUSH_TARGETS injection) + n12-n17 six new executed legs + p9 survive; main-sync t5 re-aim (four-key qualified-zero matrix, bare pointer names BOTH surfaces + notes path; t3/t18 hold green); ci-surface t9 two-surface carrier re-aim (t1/t2/t3/t5 verify green, EIGHT fence intact); build-charts t45 verified (push-mirrors 2 run-blocks, exactly one set -eu in mirror-push.sh — 49 ok). Current tree: designed reds p5/p7/p8/p9/n12-n17/t5/t9 (halts p2); /tmp C10 proxies prove the post-dev GREEN shapes. Post-dev expectations MEASURED: push-mirrors 15 ok, main-sync 20 ok, build-charts 49, rest unchanged. Deviation fixed: pre-existing false-green trap in neg_run propagation (all six calls guarded, mutant re-proved rc 1). NEW ADMIT: forgejo-builder-bootstrap.sh b9 19/20 = main-side inherited (cf-140 R9 doc-sweep law vs containers/wekan-mcp wording; reproduces at pure origin/main per post-merge-2 review) — owner-sweep class, not C10, not validation-at-fault.",
+      "next_suggested": "agent-dev-local wave 10 per chunks/C10.md Tasks 1-4"
+    },
+    {
+      "chunk": "C10-plan",
+      "at": "2026-11-30T20:55+00:00",
+      "sessions": [
+        "ses_dd281bd76ffeZXwnvDMofyJsjM (agent-plan, gpu-ai lane per the run's routing)"
+      ],
+      "status": "PLANNED — chunks/C10.md authored, plan-of-record folded (C10 row, wave 10, Commands note, Post-landing delta C10 paragraph + C08 superseded-note), DECISIONS D39 RESTORED + D40 added",
+      "summary": "D39 delta round planned against current bytes (mirror-push.sh 190 ln w/ TABLE :64-67, push-mirrors.yaml 105 ln, suites p1-p9/t-series/t45 read fresh — stale D35/D38 line refs ignored). 10 ACs, 4 tasks, full test fold list for the agent-test session ses_de25d9737ffe30G29C1r2lvVEF (red-first p5/p7). Design calls D40(1-12): two-pass validate-all-then-run, pipe-count field check, per-record-only trim, dup-soft vs malformed-die split, index-naming bounded die echoes, no new branch grammar, URL sweep extended to script, vars-in-step-env precedent (push-gh PUSH_URL_GH), scratch-copy method retired, NO dedicated notes suite (fold ~8 pins into p7; costed), scope-agnostic wording per D36, create-the-var-first re-land sequencing. OQs batched: OQ-C10-a owner timing (create vars.MIRROR_PUSH_TARGETS before re-land), OQ-C10-b D36 scope call now spans both keys. RECOVERY RECORD: the coord's uncommitted D39 DECISIONS/STATE edits (incl. takeover #3, claim a36887c7) were lost when the 17:15Z rebase onto ba51d9788 rewrote the ticket folder (tree clean at rebase result, no stash); D39 re-landed from the coord brief + pre-loss capture with an explicit restoration note in DECISIONS. Next: agent-test fold on the test session, then agent-dev-local wave 10."
     }
   ]
 }

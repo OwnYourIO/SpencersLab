@@ -75,7 +75,21 @@ question 9 and DECISIONS D8.
   (header-pointer + retired-name zero pins; t3 verify-only). ci-surface and
   build-charts t45 are VERIFY-UNCHANGED: no new files (the roster stays in
   the script), push-mirrors keeps 2 run blocks; the p-suite ok-count moves
-  with the new legs — measure, don't trust:
+  with the new legs — measure, don't trust. **C10 (D39) re-aims again:**
+  `forgejo-push-mirrors.sh` p5/p7 REWRITTEN (the script-URL-presence pins
+  flip to zero-URL schema + notes pins; the scratch-copy battery method
+  dies with D35(5) — direct `MIRROR_PUSH_TARGETS` injection against local
+  bare repos, new executed legs targets-unset warn-green / field-count red
+  / non-https red / CR-trim tolerance / dup-name first-wins / name-join
+  matrix), p4 re-aimed, p8 x1–x11 + p9 survive re-keyed;
+  `forgejo-main-sync.sh` t5 re-aim (both mirror keys bare-named in the
+  pointer, qualified occurrences stay zero; t3/t18 verify);
+  `forgejo-ci-surface.sh` t9 re-aim, t1 EIGHT + t3 + t5 verify-unchanged;
+  `forgejo-build-charts.sh` t45 verify-unchanged (the script keeps exactly
+  one `set -eu` line, push-mirrors keeps 2 run blocks); `tests/notes/`
+  gains NO new suite (D40(10) — the new runbook's machine truths fold
+  into p7; cf160-pointers must stay green over the added file). The
+  p-suite ok-count moves again with the new legs — measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
   `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
@@ -113,6 +127,7 @@ question 9 and DECISIONS D8.
 | C06 | main-sync push-model change (D13 guard flip to prod-or-dev + D14 two prod-only `upstream`-branch backup pushes replacing `push-dev`) | M | 6 | [C05] | same-file sequence on `main-sync.yaml` after the C05 sanitizer region lands — C06 owns the header / guard lines / push jobs, C05 owns the advance-marker region (disjoint regions; C06's suite re-aims run against the C05-ported tree, D15 design decisions recorded) |
 | C07 | D18 push fan-out redesign (as approved): TWO new called fan-out workflows — `push-mirrors.yaml` (+`scripts/mirror-push.sh`) replacing C06's two push jobs, `push-argocd.yaml` extracting sync-fanout with the D59 gate byte-equal on the caller — + the unified build-time `select` input across the five item-set workflows (D20–D29; OQ-C07-b/c open) | L | 7 | [C06] | same-file sequence on `main-sync.yaml` atop the C06-STAGED tree — C07 deletes the two push jobs C06 authored, converts the inline sync-fanout job to a call job, and lands the `select` family grammar across the builders + both new workflows; one cohesive family change, one review gate |
 | C08 | D34 dynamic vault discovery for push-mirrors: the four per-name envs are replaced by ONE `MIRROR_PUSH_TOKENS` vault (name:token records) + the checked-in roster full rows (name\|branch\|url) in `scripts/mirror-push.sh` | M | 8 | [C07] | reworks the C07-SHIPPED fan-out: the workflow env block, the script table/matching and the p-series/main-sync t5 pins are one contract that must move in one commit set; D34 supersedes the D15(4)/D16 per-destination placements, so the suites re-aim together with the files (design calls D35) |
+| C10 | D39 config-driven mirror roster: the checked-in `name\|branch\|url` TABLE is RETIRED — destinations come from `vars.MIRROR_PUSH_TARGETS` joined by name to the unchanged `MIRROR_PUSH_TOKENS` vault; zero URLs in script+workflows; NEW owner runbook `.agents/notes/2026-11-30-mirror-push-config.md` | M | 10 | [C08] | same-file sequence on `mirror-push.sh` + `push-mirrors.yaml` over the C08-shipped contract: the TARGETS parse/postures, the env mapping, the header truths and the p-series re-aim are one contract moving in one commit set; D39 supersedes D35(1)/(5), so the suite method (scratch-copy → direct env injection) re-aims with the files (design calls D40; C09 was the wave-9 integration round — merge, no chunk file) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -125,8 +140,10 @@ Ids keep the draft names; the table is listed in wave order.
 6. C06
 7. C07
 8. C08
+9. — C09 was the wave-9 integration round (D37/D38: merge origin/main, no chunk file; landed by the owner — cf-159 + cf-140 + cf-161 are all in main at ba51d9788, the C10 base)
+10. C10
 
-## Post-landing delta (C05 + C06 + C07 + C08 — added at the owner's reopen after the merge landed)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 — added at the owner's reopen after the merge landed; C09 was the integration round)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -246,6 +263,36 @@ mirror's mint is deliberately incremental and the row-side warn already
 closes the silent-loss class). The four per-name tokens disappear from
 push-mirrors.yaml (env + header prose) and from main-sync.yaml's pointer
 paragraph.
+**[SUPERSEDED-NOTE 2026-11-30: D39 retired the checked-in roster CARRIED by
+this shape — the in-script `name|branch|url` TABLE and its live URLs moved to
+instance config (D35(1) carrier and D35(5) suite method die; the one-vault
+secret, the name-join and the postures survive); the in-script table stood as
+the C08-era record and the re-landed DECISIONS D39 section carries the
+ruling.]**
+
+**C10 — the owner's config-driven roster ruling (D39, 2026-11-30,
+post-merge).** Working with the landed code the owner found the hardcoded
+roster table in `scripts/mirror-push.sh` and ruled it dead: "This should be
+100% dynamic and have no hardcodes like that … I also need what vars need to
+be set and what format is expected." The mirror fan becomes 100%
+instance-config driven: destinations arrive on `vars.MIRROR_PUSH_TARGETS`
+(comma/newline-separated `name|branch|url` records, name grammar
+`[a-z0-9-]+` as the join key to the unchanged `MIRROR_PUSH_TOKENS` vault,
+per-record trim incl. CR, empty records ignored, duplicate name
+first-wins-announce, url https-only/ssh banned); ANY malformed record
+config-DIES naming the record index (silent-skip-of-a-row IS mirror loss);
+unset/empty TARGETS is the designed not-configured state — one
+`::warning::`, exit GREEN. Zero URLs remain in script or workflows: the two
+live destinations get exactly one home, the owner runbook
+`.agents/notes/2026-11-30-mirror-push-config.md` (vars+formats table, join-key
+law, posture table, config-only add-a-destination, and the D35(6) mint
+inventory re-aim — a destination now needs its name on BOTH config
+surfaces). Everything else survives byte-strict in behavior: the select
+grammar, attempt-all-aggregate-red, never-force, warn-green per missing
+record, bounded echoes, secret-env-only. C10 (wave 10, depends C08) lands on
+the rebased-at-ba51d9788 branch as the fifth post-landing delta; design
+calls DECISIONS D40 (the D39 record itself was lost in the 17:15Z rebase —
+restored by the C10 planner, see the DECISIONS restoration note).
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round

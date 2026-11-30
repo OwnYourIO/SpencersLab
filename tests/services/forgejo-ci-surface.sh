@@ -476,11 +476,22 @@ for path in ('scripts/forgejo-container-detect.sh', 'scripts/coder-template-dete
     head = '\n'.join(ln for ln in src.splitlines() if ln.lstrip().startswith('#')).lower()
     if not ('all' in head and 'comma' in head):
         bad(f'{path} header does not document the blank/all/comma grammar — the family sentence must read identically at every consumer (the per-file-duplication cost D21 accepted is paid for by THIS pin)')
+
+# C10 (D39): mirror-push.sh is a TWO-SURFACE carrier — its header must name
+# both config envs, and the file holds zero route truth (the roster moved to
+# instance config; the notes runbook is the sole URL home, D40(7)).
+mp = open('scripts/mirror-push.sh').read()
+mp_head = '\n'.join(ln for ln in mp.splitlines() if ln.lstrip().startswith('#'))
+if 'MIRROR_PUSH_TARGETS' not in mp_head or 'MIRROR_PUSH_TOKENS' not in mp_head:
+    bad('mirror-push.sh header does not name BOTH config surfaces (D39: destinations come from the MIRROR_PUSH_TARGETS var, credentials from the MIRROR_PUSH_TOKENS vault — the header section documents the pair)')
+for host in ('git.scifi.farm', 'github.com', 'scifi.farm', 'spencerslab.com'):
+    if host in mp:
+        bad(f'mirror-push.sh carries host literal {host!r} — zero checked-in repo mappings is the D39 law; URLs live only in the notes runbook')
 PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on the four lanes; build-charts stays call-only), the containers/templates input names and MANUAL_* envs are gone, and every grammar carrier documents the same blank/all/comma contract (D21/D26/D29e/D30)"
+ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on the four lanes; build-charts stays call-only), the containers/templates input names and MANUAL_* envs are gone, every grammar carrier documents the same blank/all/comma contract, and mirror-push.sh names BOTH D39 config surfaces with zero host literals (D21/D26/D29e/D30/D39)"
 
 # --- t10: the family NON-membership pin (D30: OQ-C07-b narrow, OQ-C07-c out) ------
 # main-sync takes no select input (D27 verbatim), and renovate.yaml +

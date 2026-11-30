@@ -5,32 +5,33 @@
 # without a fan fire.
 #
 # Collect-then-process doctrine (cf-139 R6, D20): THIS workflow checks out
-# and maps the vault; scripts/mirror-push.sh owns the destination roster,
-# the per-leg classify and the aggregate exit. The fan-out logic does not
-# live here — an inline per-destination step block would re-mint the
-# duplication D18 exists to kill, and naming destinations in YAML is the
-# shape D34 kills: the workflow references ONE vault secret and the script
-# discovers the destinations, so adding a mirror is one roster row + one
-# record with zero edits here.
+# and maps the instance config; scripts/mirror-push.sh owns the record
+# parse, the per-leg classify and the aggregate exit. The fan-out logic does
+# not live here — an inline per-destination step block would re-mint the
+# duplication D18 exists to kill, and naming destinations anywhere in the
+# repo is the shape D39 kills: BOTH config surfaces are instance-side, so
+# adding a mirror is one TARGETS record + one TOKENS record with zero code
+# and zero edits here.
 #
-# Credentials: the single vault input MIRROR_PUSH_TOKENS — name:token
-# records on the record grammar, keyed by the destination names
-# the script's roster carries (D34). The record-blob shape is the mirror
-# vault's own since cf-139 R8 moved the ArgoCD fan-out to delivered
-# per-cluster key PAIRS — no cross-file analogy holds anymore. Values
-# are env-mapped only — never
-# argv, never interpolated into a run body, so no vault value lands in the
-# step script file the runner writes. Owner-mint runbook: create the
-# MIRROR_PUSH_TOKENS secret on the prod instance (the only writer, D14) and
-# add one name:PAT record per destination — dev re-keyed from the standing
-# dev write PAT, proxy-backup the still-pending mint (D16's shape, now
-# per-record); while a record (or the whole secret) is absent its
-# destinations warn-skip GREEN with the loss announced (D35(3)/(6) — the
-# migration window is the designed pending state, never red). The roster
-# itself — name|branch|url rows, public repo addresses as checked-in
-# non-secret route truth, the argocd-fanout.json precedent — lives in
-# scripts/mirror-push.sh; this file carries no URL and no token, so it is
-# identical-safe to host on both instances.
+# Configuration — two instance-config surfaces, both mapped into the push
+# step's env (values never argv, never interpolated into a run body, so
+# nothing lands in the step script file the runner writes):
+#   MIRROR_PUSH_TARGETS — instance VAR: destination records, each
+#     name|branch|url, comma- or newline-separated, name [a-z0-9-]+ (the
+#     join key to the vault), url https-only, no spaces around the pipes.
+#   MIRROR_PUSH_TOKENS — vault SECRET: name:token credential records, the
+#     record-blob shape the mirror vault has kept since cf-139 R8 moved the
+#     ArgoCD fan-out to delivered per-cluster key PAIRS — no cross-file
+#     analogy holds anymore.
+# Owner-mint runbook (formats, worked example, postures): create BOTH
+# surfaces on the prod instance (the only writer, D14) per
+# .agents/notes/2026-11-30-mirror-push-config.md — the dev record re-keys
+# from the standing dev write PAT, proxy-backup is the still-pending mint
+# (D16's shape, now per-record); while a token record (or the whole var) is
+# absent its destinations warn-skip GREEN with the loss announced
+# (D35(3)/(6), D39(c) — the migration window is the designed pending state,
+# never red). This file carries no URL, no token and no destination, so it
+# is identical-safe to host on both instances.
 #
 # Push law: plain, never force. A refusal is the loud classify (the mirror
 # must not silently stop being a mirror, D15); up-to-date is the calm green;
@@ -44,8 +45,9 @@ on:
     inputs:
       select:
         description: >-
-          Destinations to push (blank = the table's behavior, all = every
-          destination, comma-separated names with per-item whitespace trim)
+          Destinations to push (blank = every configured destination, all =
+          every configured destination, comma-separated names with per-item
+          whitespace trim)
         required: false
         default: ''
         type: string
@@ -53,8 +55,9 @@ on:
     inputs:
       select:
         description: >-
-          Destinations to push (blank = the table's behavior, all = every
-          destination, comma-separated names with per-item whitespace trim)
+          Destinations to push (blank = every configured destination, all =
+          every configured destination, comma-separated names with per-item
+          whitespace trim)
         required: false
         default: ''
         type: string
@@ -75,6 +78,7 @@ jobs:
           echo "ROLE=${{ vars.ROLE }}"
       - name: push the selected mirrors
         env:
+          MIRROR_PUSH_TARGETS: ${{ vars.MIRROR_PUSH_TARGETS }}
           MIRROR_PUSH_TOKENS: ${{ secrets.MIRROR_PUSH_TOKENS }}
         run: |
           set -euo pipefail
