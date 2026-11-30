@@ -3474,7 +3474,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 42 workflow run blocks across the eight workflow files (14/11/3/5/3/2 + 2/2 for the C07 fan-outs) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C07 recount per D29h)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 43 workflow run blocks across the eight workflow files (14/11/3/5/3/2 + 2/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C09 recount: the R8 filter step joined push-argocd at the merge)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and

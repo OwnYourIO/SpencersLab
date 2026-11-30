@@ -65,13 +65,13 @@
       "degraded": "none"
     },
     "claim": {
-      "setId": "e9eac881-d8da-452b-9ce2-564943834bbb",
+      "setId": "a373a8ca-c6dc-4760-b21e-9db352d57c6a",
       "pipelines": [
         "NSJdtS7FkQpryhSAr"
       ],
-      "at": "2026-11-29T14:55+00:00",
-      "takeover": "Original CICD claim (efd11717) REAPED 06:09:14Z during the idle window; owner's 'merge in main / continue' = the sanctioned continuation answer (one-question rule); re-claimed fresh under the card-id key. Card verified still in Executing.",
-      "priorSetId": "efd11717-ed8e-4ad0-9a88-1451031392ab"
+      "at": "2026-11-29T22:35+00:00",
+      "takeover": "TAKEOVER #2: card-id claim (e9eac881) REAPED 19:05:03Z during the idle gap; owner's continue-message = sanctioned answer; re-claimed fresh. (Takeover #1: original CICD claim efd11717 reaped 06:09:14Z 11-29.) Card verified still in Executing.",
+      "priorSetIds": ["efd11717-ed8e-4ad0-9a88-1451031392ab", "e9eac881-d8da-452b-9ce2-564943834bbb"]
     }
   },
   "stages": {
@@ -80,7 +80,7 @@
     "planning": "APPROVED 2026-11-27T15:31Z — human approval round: 'Approve, hold base' (OQ9 ruled: base stays 1d46d1c84; fate vs D67 revert = owner landing-leg). Post-plan card write-back next, then agent-test wave.",
     "test-writing": "ALL WAVES COMMITTED — test session ses_de25d9737ffe30G29C1r2lvVEF (tp2->openrouter flash per D19) authored/landed contracts for C01-C04 (b0ad4d0dc), C05 (13f810100), C06 (54dc66061), C07 (d74c3bb1a), C08 (d74c3bb1a same wave) + repairs t18/t45 (validation-at-fault, silent per gates).",
     "research-uses": "DONE (D19 lane, after 4× 504 relaunches) ses_ddcb57564ffeTkCGyHro94zPgC -> RESEARCH.md: uses:-with-runs-on = legacy inline (2 synthetic steps, no child rows, live-verified); drop runs-on = WORKFLOW EXPANSION (>=15.0.0). ADOPTED via D31 into C07. Event-as-input unnecessary (expansion deterministic — F3 dissolves). T1/T4 + runner >=13.2.2 stay owner-side.",
-    "re-merge-2026-11-29": "NOT DONE BY ME (main-advancement is owner-only; branch-side merge of origin/main into cf-159 is also NOT done — round-3 notes origin/main moved to e1ef2011c, +40 vs merge-base b7db9a59f, conflict surface = main's continued cf-139 work on main-sync.yaml (sync-fanout-inline vs our push-argocd EXTRACTION = the reconciliation call) + argocd-fanout pair + charts calendar; sanitizer region auto-merges (byte-equal). This is the owner landing-leg (a); a branch-side re-merge would be a C09 integration round (test fold + dev + review) — flag for owner if wanted BEFORE landing.",
+    "re-merge-2026-11-29": "MERGE COMMITTED 0a444d022 (git commit --no-edit — the -m forms hit grant flakiness and the plain form hung on the editor prompt until the user stopped it; default merge message landed, C09 context lives in D37/D38 + this line). 125 files incl. the four resolved conflicts per mechanism-from-main/topology-ours (R8 fleet-blind ported into push-argocd.yaml, suites folded: main-sync t5/t10 dead-name bans, push-argocd a-series retargeted to the R8 mechanism 9 ok, ci-surface recounts, runbook theirs+retargets, build-charts t45 recount 43, notes + three dead-analogy re-truths zeroing ARGOCD_SYNC_TOKENS in live mirror files). Coord spot-checks pre-commit: 7 jobs, runs-on only push-gh/advance-marker, five bare wrappers, push-mirrors suite 9/9. Post-commit fleet verification: merge-review session running.",
     "logspam-evidence": "DONE ses_de2910960ffeg9us45PaluOkMy -> LOGSPAM.md (105 lines) + relay of 7 folder files to /tmp/opencode/carry-cf159/ (md5-verified; line counts 464/139/105/73/82/76/97). Headline: biggest noise = build-charts git fetch ref-enumeration ~976 ln + helm dep chatter ~700 + cr echo ~250 per fan push; diag dumps only ~72 ln (smallest target); act platform noise ~21% NOT gateable; renovate ~95% info-artifacts (but owner ruled default stays info). Dev-instance logs unsampleable (runner down) — inference fallback documented.",
     "chunk-development": "ALL DONE: C01 3ab9ca435, C03 94067440b, C04 86b3682c2, C02 a471403bb, C05 283e0797d, C06+records 75b79232e, C07 e3b12f66b, C08 d2d54ce1c",
     "chunk-review": "ALL DONE: eight chunks r1 APPROVED, zero blockers/majors throughout (C07+C08 expansion/select/vault legs all green)",

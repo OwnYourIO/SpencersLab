@@ -640,6 +640,16 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   command); then code/test integration session per the pre-registered
   principle, full fleet green incl. g7 now cleared, merge-review, commit.
 
+- 2026-11-29 human D38 (C09 execution): owner started the merge (MERGE_HEAD
+  e903542aa, the four predicted UU files) and directed: do the resolution in
+  a SUBAGENT on the LOCAL RADIANCE FLASH model
+  (gpu-ai/qwen3.8-flash-next-radiance — per cf-160 relocated, AGENTS.md).
+  Launched on `code` (step-5a escape hatch: conflict integration needs
+  file edits + git staging in one session; coordinator's own merge/staging
+  verbs are firewall-denied). code does NOT commit — coordinator creates the
+  merge commit after verification, per the D37 record and the 3e18457a1
+  precedent.
+
 ## Deferred
 
 - C08 record-only minors (from final-delta-3 review, 2026-11-29):
