@@ -972,8 +972,24 @@ wuulf-budget:
   app-template:
     global:
       nameOverride: wuulf-budget
+    controllers:
+      actual:
+        containers:
+          main:
+            # envFrom deep-merges as a whole list, so this one-entry list
+            # REPLACES the chart default and points the app at its own
+            # release-prefixed SSO secret (per-release generated hostname);
+            # the shared actualbudget-sso-secret stays the other instances'
+            # source untouched.
+            envFrom:
+              - secretRef:
+                  name: home-wuulf-budget-sso-secret
   mcp:
     enabled: true
+  # Only wuulf opens the per-release SSO gate (owner's wuulf-only ruling);
+  # bri-budget and the umbrella keep the chart default and the shared secret.
+  sso:
+    perReleaseSecret: true
 
 karakeep:
   global:
@@ -1175,7 +1191,7 @@ hivetools:
         bitwardenIdKey: mcp-pg-paperless
         database: paperless
   mcp:
-    actual-budget:
+    wuulf-budget:
       enabled: true
       image: sstefanov/actual-mcp:v1.15.1
       transport: streamable-http
