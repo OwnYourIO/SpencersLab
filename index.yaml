@@ -269,6 +269,21 @@ entries:
   amd-gpu:
   - apiVersion: v2
     appVersion: 1.31.0.12
+    created: "2026-11-30T15:21:57.11768315Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    description: AMD GPU device plugin (ROCm k8s-device-plugin) with product resource
+      naming, first-party app-template chart
+    digest: d019cd20494225056bc327141ace60a3facbcfdd61272c03bdb72ff17759ebd1
+    name: amd-gpu
+    type: application
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/amd-gpu-2026.11.2/amd-gpu-2026.11.2.tgz
+    version: 2026.11.2
+  - apiVersion: v2
+    appVersion: 1.31.0.12
     created: "2026-11-29T14:43:50.389098676Z"
     dependencies:
     - name: app-template
@@ -11402,6 +11417,18 @@ entries:
   llama-swap:
   - apiVersion: v2
     appVersion: unified-vulkan-266
+    created: "2026-11-30T15:21:57.370807966Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: a61f94fb225d8dfcdbdc69e3fb4932020b9b0099c4efb0ed51c197bc655b7fb5
+    name: llama-swap
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/llama-swap-2026.11.2/llama-swap-2026.11.2.tgz
+    version: 2026.11.2
+  - apiVersion: v2
+    appVersion: unified-vulkan-266
     created: "2026-11-29T14:43:50.614055901Z"
     dependencies:
     - name: app-template
@@ -14914,6 +14941,18 @@ entries:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/qdrant-1.0.0/qdrant-1.0.0.tgz
     version: 1.0.0
   radiance:
+  - apiVersion: v2
+    appVersion: 2.4.1
+    created: "2026-11-30T15:21:57.635730774Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: 571da1d1550d390a314e4200e195e59498fdd0aedb5e784c2bf1eaf01214fcbe
+    name: radiance
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/radiance-2026.11.2/radiance-2026.11.2.tgz
+    version: 2026.11.2
   - apiVersion: v2
     appVersion: 1.17.0
     created: "2026-11-29T14:43:50.843727512Z"
@@ -20549,4 +20588,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-11-29T14:43:50.845550515Z"
+generated: "2026-11-30T15:21:57.638351892Z"
