@@ -1,10 +1,10 @@
 {
   "feature": "2026/2026-11-cf-161-chore-update-radiance",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
   "current_wave": 4,
-  "updated_at": "2026-11-30T07:48:31+00:00",
+  "updated_at": "2026-11-30T07:56:41+00:00",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance",
     "type": "chore",
@@ -323,6 +323,13 @@
       "session": "ses_dd492dd45fferQCwqKThLOF0um",
       "status": "LAUNCHED",
       "summary": "FINAL whole-plan review launched on the PLANNING tier (pipeline-models: final review = the run's planning-tier model; both tiers resolve to gpu-ai/qwen3.8-flash-next-radiance for this card's Model(s) answer). Scope: all four card items vs whole diff 826ba99d1... + uncommitted plan folder; plan ## Commands re-run IN FULL (not a chunk subset) with the three pre-existing reds confirmed not-caused; cross-chunk coherence (five lanes / both pools / every lane authors kv / all RESTING / claim math one story / no undated stale prose file-wide incl. on-target-acceptance note); hard rules (no version hand-bump, renovate annotations intact, no secrets, TP2 pairs byte-identical, only-8-claim-lines non-comment delta, rulesync regen consistent); whole-run test integrity (designed-red/filing map C01 2 / C02 5 / C03 3 / C04 A-D, nothing weakened, one authority each for RESTING_RADIANCE_LANES + LANE_POOL_CLAIM, C03 CI workflow still the only out-of-scope file); owner-decision ledger with one-line recommendations for (a) parked reds (b) deferred prose (c) prose-guard leg (d) machine-local anthropic/* (e) Q5/Q6 deploy legs before lane-UP; verdict + PR-body summary. Writes only the plan file's Final whole-plan review section. On APPROVED -> coord presents the HITL packet to the owner (Final Review is a checked Human-in-the-Loop stage); Deployment follow-up = notify reconciler ses_dd5ce36fcffejoHeSwHdsczBv1 for its top-level agent-dev-deploy-pr spawn per the boards Stage map."
+    },
+    {
+      "at": "2026-11-30T07:56:41+00:00",
+      "role": "final-review",
+      "session": "ses_dd492dd45fferQCwqKThLOF0um",
+      "status": "APPROVED",
+      "summary": "FINAL whole-plan review APPROVED — nothing must change before the card moves to Review. Floor reproduced fresh and EXACT (radiance 273P/0F; llama-swap 521P/9S/0F; amd-gpu 1F calendar-only/36P; receipt 18P; roster 5-ok; runbook 5-ok; q27-boot 6-ok; relocation 8-ok; naming 5-ok; pipeline-models 9-ok + M9; legacy-agent-routes 7-ok; provider-loops 11-ok; kickoff-branch 7-ok; card-reconcile 6-ok — bash form per DECISIONS; helm lint+template x3 clean with 0 OVERRIDE_ placeholders unresolved; aislop 0e/0w 160f; rulesync generate --check rc=0). All three parked reds quoted-not-held AND PROVEN NOT CAUSED: amd-gpu calendar leg (Chart.yaml + assertion byte-untouched vs base), cf160-pointers p3 (suite 0-diff, subject deleted by cf-140 pre-base), M8[C05] (demand text untouched since base, .rulesync/skills 0-diff, arm outside the default run). Card items 1-4 demonstrably delivered; Q7 flip-7-keep-2 + Q5/Q6 assumption posture exactly as ruled; hard rules byte-clean (no version: bump, renovate pairs intact, zero secrets, TP2 claims byte-identical, C04 comment-only proof re-derived). ONE WORDING CORRECTION the PR body MUST carry: fn is replicas: 1 at base AND HEAD — the true law is zero replicas DELTAS / nothing NEW goes UP; 'all lanes RESTING (replicas: 0)' must not reach the PR body, because the merge+sync itself boots 2.4.1 on the LIVE fn lane (coord verified: :1541 = 1; parked :1910/:2143/:2314/:2456 = 0) — this also corrects the coord's own earlier card comments. Scope ledger: CI workflow +10 is the only formally adjudicated deviation; three disclosed-and-reviewed docs/monitoring co-moves sit outside declared chunk Files-in-scope (advisory: declare docs co-moves at planning). Owner decisions in plan-file SS6, PR-body summary SS7. Only write: plan file ## Final whole-plan review."
     }
   ],
   "chunks": {
@@ -473,6 +480,22 @@
         }
       ]
     }
+  },
+  "final_review": {
+    "status": "APPROVED",
+    "session": "ses_dd492dd45fferQCwqKThLOF0um",
+    "tier": "planning (pipeline-models: final whole-plan review rides the run's planning tier)",
+    "at": "2026-11-30T07:56:40+00:00",
+    "verdict_file": "2026-11-30-chore-update-radiance.md ## Final whole-plan review",
+    "must_change_before_review": "none (reviewer: nothing must change before the card moves to Review)",
+    "coord_facing_correction": "fn is replicas: 1 at base AND HEAD (services/gpu/prod/values.yaml:1541) — verified by coord from the tree. The law is ZERO replicas DELTAS and nothing NEW goes UP; the four added/parked lanes rest at 0 (:1910/:2143/:2314/:2456) but the LIVE fn lane boots 2.4.1 on the merge + ArgoCD sync itself. 'All lanes RESTING' is WRONG wording and must not reach the PR body or the card record.",
+    "owner_decisions_advised": [
+      "three parked pre-existing reds stay parked (amd-gpu calendar leg, cf160-pointers p3, M8[C05]) — each proven NOT caused by this diff",
+      "on-target-acceptance prose + charts/radiance/values.yaml:2 header + tp2/host-tuning framing -> follow-up card",
+      "prose-vs-LANE_POOL_CLAIM test leg (the missing leg that cost 3 review rounds) -> follow-up card",
+      "machine-local ~/.config/opencode/opencode.json + ~/.config/kilo/kilo.jsonc anthropic/* routes -> PR-body RECORD only, never an agent edit",
+      "five deploy-time legs BEFORE any lane goes UP: node advertises amd.com/gpu-w7900; Q6 boot receipt (scopes + 24576-total); 180 s drain observation; marker-skip refetch; free-space re-read for the 28.76 GiB q27 pack — all owner/deploy legs (readonly-gpu-ai-kubernetes absent from agent catalogs)"
+    ]
   },
   "blocked": [],
   "deferred": [
