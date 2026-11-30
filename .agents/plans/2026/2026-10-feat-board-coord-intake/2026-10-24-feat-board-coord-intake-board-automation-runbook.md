@@ -51,6 +51,18 @@ On `https://wekan.spencerslab.com`:
 
 ## Step 1 — Board-level custom fields: exactly TWO (`slug`, `session`)
 
+> **RETIREMENT (2026-11-25 — AD-73's ask, swept by cf-140 C02):** the
+> `session` custom field was **retired by cf-85**. The current board-level
+> roster is exactly TWO: `slug` (text, the combined
+> `[<slug>](<session link>)` value) and `Priority` (NUMBER). The field's
+> posture has one normative home — the `boards` skill's Board facts
+> custom-fields bullet: it is "never read, never written (its board-level
+> removal is human-owned)". The board-level FIELD DELETION is owner-owned
+> work on AD-73 (a C19 handoff runbook leg — never agent-executed).
+> Existing cards' stored `session` values are frozen history; no backfill.
+> Everything below this banner is the 2026-10-24 record — frozen history,
+> no longer the live contract for these fields.
+
 Per DECISIONS D12 there is NO `models` custom field — the Model(s)
 checklist (Step 2 rule) is the sole routing input. Both paths work; pick
 one (both offered per D16/OQ7):

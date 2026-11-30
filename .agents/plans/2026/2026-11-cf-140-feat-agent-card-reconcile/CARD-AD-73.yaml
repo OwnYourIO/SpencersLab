@@ -1,0 +1,154 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-11-25T01:46:15Z, from get_card_details via coordinator agent-board-coord (cf-140 C05 dogfood)
+# writer: coordinator agent-board-coord (cf-140 C05 dogfood)   role: grouped sibling (inbound related-to to CARD.yaml)
+# sibling: one dump per card of the group (C05 home rule) - this card rides CARD.yaml's run
+id: qMMB5XRQpX9JXdbxZ
+card_number: 73
+title: "Delete the legacy session custom field from the AI-Dev board (retired by cf-85)"
+description: |-
+  cf-85 retired the `session` custom field from the board contract — since the flip commit the flow writes only `slug` = `[<slug>](<session link>)` and never reads or writes `session` (plan folder 2026/2026-10-cf-85-refactor-wekan-slug-session-link, DECISIONS D3/D12; run commit efe8d8bee). Deleting the board-level field is owner-owned work; existing cards' field values are frozen history — no backfill is requested. Related stale wording to sweep with the deletion: the historical intake runbook still says "exactly TWO (`slug`, `session`)" custom fields. Owner's call: Review → Finished (done/declined) or → Rework.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -1
+parent_id: null
+label_ids: [3PGnrD, jXX4GM, PnhFKk, NHvBk5]
+labels:
+  3PGnrD: "Pipeline: Context"
+  jXX4GM: "Bucket: Context"
+  PnhFKk: "Provider: Local"
+  NHvBk5: "Pipeline: CICD"
+custom_fields:
+  slug: null
+  session: null
+  Priority: null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: KMgrijsXyRTKXYZob
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen 27b"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+  - id: 8PQWQC4fQanvCwWSn
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+  - id: 8wzfMjdWsTuoFWuuZ
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: true
+      - title: "docs"
+        finished: false
+  - id: 54Rb5iTG2fPha2Jhx
+    title: "Human in the Loop"
+    items:
+      - title: "Research"
+        finished: false
+      - title: "Plan"
+        finished: false
+      - title: "PR"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Post Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: frEE86SedM3aQAkkr
+    title: "Lifecycle"
+    items:
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Pre Research"
+        finished: false
+      - title: "Planning"
+        finished: true
+      - title: "Post Research"
+        finished: false
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies:
+  - to_id: zKf2GkiwPgeDmfpu2
+    type: related-to
+    color: "#eb144c"

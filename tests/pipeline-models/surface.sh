@@ -1287,13 +1287,17 @@ for tok in ("429", "5000", "peers.radiance"):
         sys.exit(f"the chart priority block lacks {tok!r} (preempt-wait-ms default / 429+Retry-After / the pointer at the C04 floor)")
 PY
   # M8-H (re-authored by 2026-11-feat-radiance-multi-instance C02 from cf-143's
-  # empty-diff touch-bar): the RUNNER-LITERAL PAIRING leg. The old leg failed on
-  # ANY touch of overview.md/pipeline-worker.md, which blocked exactly the edit
-  # the 2026-11-22 ruling (D16) ordered; the new bar is PAIRING — the six
-  # surfaces that carry the runner literal must carry the SAME byte, and moving
-  # one without moving the others fails. The CF143_BASE_SHA git-diff idiom
-  # survives as the second half (per-range pairing, review-time).
-  python3 - <<'PY' || fail "M8[cf-radiance C02 AC4]: the runner-model literal is not paired across its six surfaces (single-authority law — one byte, six carriers)"
+  # empty-diff touch-bar; cf-140 C17 re-point): the RUNNER-LITERAL PAIRING leg.
+  # The old leg failed on ANY touch of overview.md/pipeline-worker.md, which
+  # blocked exactly the edit the 2026-11-22 ruling (D16) ordered; the new bar
+  # is PAIRING — the six surfaces that carry the runner literal must carry the
+  # SAME byte, and moving one without moving the others fails. The CF143_BASE_SHA
+  # git-diff idiom survives as the second half (per-range pairing, review-time).
+  # C17 re-point: the tick-test carrier (C15's deletion) is replaced by the
+  # card-reconcile.md loop-file row — the Q-A end state (the reconciler surface
+  # carries the literal, C06), so the six count holds with a changed membership;
+  # the worker stays byte-stable (the pairing is unchanged in kind).
+  python3 - <<'PY' || fail "M8[cf-radiance C02 AC4 + cf-140 C17 re-pin]: the runner-model literal is not paired across its six surfaces (single-authority law — one byte, six carriers)"
 import re, sys
 
 RUNNER = "gpu-ai/qwen3.8-flash-next-radiance"  # owner ruling 2026-11-22 (D16)
@@ -1301,7 +1305,7 @@ SOURCES = {
     ".agents/loops/pipeline-worker.md": r"^model:\s*(\S+)\s*$",
     ".rulesync/rules/overview.md": r"runner model `([^`]+)`",
     "AGENTS.md": r"runner model `([^`]+)`",
-    "tests/opencode/pipeline-locks-tick.test.ts": r'fields\.model,\s*"([^"]+)"',
+    ".agents/loops/card-reconcile.md": r"^model:\s*(\S+)\s*$",
     "tests/provider-loops/surface.sh": r"model\s*[=:]\s*(gpu-ai/[A-Za-z0-9._/-]+)",
     "tests/agent-board-coord/agents-md.sh": r"'loop' (?:\|\|[^\n]*)?'(gpu-ai/[^']+)'",
 }
@@ -1314,8 +1318,15 @@ def literals(texts):
         out[path] = hits
     return out
 
-texts = {p: open(p).read() for p in SOURCES}
-lit = literals(texts)
+texts = {}
+for p in SOURCES:
+    try:
+        texts[p] = open(p).read()
+    except FileNotFoundError:
+        texts[p] = None
+absent = sorted(p for p in texts if texts[p] is None)
+assert not absent, f"runner-literal carrier(s) absent: {absent} — card-reconcile.md is the C06 surface (designed red before dev); the rest are harness faults"
+lit = literals({p: (t or "") for p, t in texts.items()})
 missing = {p: h for p, h in lit.items() if not h}
 assert not missing, f"no runner-model literal parsed out of {sorted(missing)} — the extractor is the thing that broke, fix the leg"
 distinct = {h for hits in lit.values() for h in hits}
@@ -1344,7 +1355,7 @@ PY
   if [ -n "${CF143_BASE_SHA:-}" ]; then
     # Range half (the idiom this leg keeps): over a review range, the six
     # carriers move together or not at all.
-    touched=$(git diff --name-only "$CF143_BASE_SHA"...HEAD -- .agents/loops/pipeline-worker.md .rulesync/rules/overview.md AGENTS.md tests/opencode/pipeline-locks-tick.test.ts tests/provider-loops/surface.sh tests/agent-board-coord/agents-md.sh)
+    touched=$(git diff --name-only "$CF143_BASE_SHA"...HEAD -- .agents/loops/pipeline-worker.md .agents/loops/card-reconcile.md .rulesync/rules/overview.md AGENTS.md tests/provider-loops/surface.sh tests/agent-board-coord/agents-md.sh)
     n=$(printf '%s\n' "$touched" | grep -c . || true)
     [ "$n" -eq 0 ] || [ "$n" -eq 6 ] \
       || fail "M8[cf-radiance C02 AC4]: the range vs $CF143_BASE_SHA moves $n of the 6 runner-literal carriers: $touched — the pairing law moves all six in one commit or none"

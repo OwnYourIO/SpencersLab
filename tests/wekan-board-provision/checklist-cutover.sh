@@ -75,6 +75,19 @@
 # t3/t6 are designed red until C01 lands (applied-state fixtures already moved
 # to 19/13, the provision skill still carries the v12.65-dense pointer and the
 # 11/15 counts); t1/t4/t9/t10 and the control legs stay green.
+# Red posture (cf-140 C09 re-pin, uncommitted in tree at 2026-11-26): the
+# engine spec grew — plan_actions now emits the In-Process create_list ensures
+# ("Awaiting Answers", "Timeout") AHEAD of the other actions, and that leg is
+# schema-independent (it fires for schema-1 fixtures too). t2's positive
+# control now derives its base BY TYPE (the single update_createcard_
+# checklists action — positional base[0] is a create_list now); t3 re-pins to
+# exactly the two In-Process list ensures + zero on the checklist/label/rule
+# dimensions (the schema-2 family owns those dimensions, C09's fixtures own the
+# list dimension — the crossed product is the sum of the two pins, not a new
+# fixture; the full zero shape under the grown spec is C09's provisioned
+# fixture -> [], pinned by cf140-handoff m2). The schema-2 fixture set stays:
+# its In-Process lists predate the C09 ensures, so the grown engine's two
+# creates are the expected output, not a defect.
 #
 # Usage:
 #   bash tests/wekan-board-provision/checklist-cutover.sh           # t1..t10
@@ -214,19 +227,27 @@ PY
   # v12.77-generation name in the ticket folder — the pin accepts any name in that
   # generation, and the payload keeps its full drift list, so the checker is proven
   # satisfiable by genuine engine output (not merely by a name-shaped string).
+  # cf-140 C09 (uncommitted, in tree): plan_actions now emits the In-Process
+  # create_list ensures ("Awaiting Answers", "Timeout") AHEAD of the other
+  # actions, schema-independent — positional base[0] is a create_list now, so
+  # the base is derived BY TYPE: the single update_createcard_checklists
+  # action (harness pre-check: exactly one), claim unchanged. The identity
+  # check runs against the SAME parse (a second json.load would make every
+  # pair non-identical and the diff vacuous).
   python3 - "$TMP/drift.out" "$TMP/ctl-good.json" <<'PPOS'
 import json, sys
 payload = json.load(open(sys.argv[1]))
 assert payload, "no engine drift payload to derive the positive control from (harness fault)"
+cc = [a for a in payload if a.get("action") == "update_createcard_checklists"]
+assert len(cc) == 1, "exactly ONE update_createcard_checklists action expected in the engine drift payload to derive the positive control from (harness fault)"
 rewritten = []
 for act in payload:
     if act.get("action") == "update_createcard_checklists":
         act = dict(act, artifact=".agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/board-rules-v12.77.json")
     rewritten.append(act)
 json.dump(rewritten, open(sys.argv[2], "w"))
-base = json.load(open(sys.argv[1]))
-same = [a for a, b in zip(base, rewritten) if a is not b]
-assert len(same) == 1 and set(same[0]) == set(base[0]), "positive control mutated more than the artifact field"
+changed = [i for i, (a, b) in enumerate(zip(payload, rewritten)) if a is not b]
+assert len(changed) == 1 and set(rewritten[changed[0]]) == set(payload[changed[0]]), "positive control mutated more than the artifact field"
 PPOS
   python3 "$TMP/artifact_ptr.py" "$TMP/ctl-good.json" "$ARTIFACT_DIR" >/dev/null 2>&1 \
     || fail "t2 control: the real engine payload with a v12.77 pointer into the ticket folder FAILED its own pin — the checker is broken (not the engine)"
@@ -267,7 +288,21 @@ PDEF
   ok "t2[cf-124 C01/C08 AC1]: drifted schema-2 -> exactly one update_createcard_checklists naming a board-rules-v12.77 artifact inside the cf-124 folder, control-proven pointer pin with the stale/prev-gen/old-version negatives intact"
 fi
 
-# --- t3: matching schema-2 → zero actions (the applied-state fixture) -----------------
+# --- t3: matching schema-2 -> exactly the two In-Process list ensures, zero on the
+#     checklist/label/rule dimensions (the applied-state fixture) -----------------
+# cf-140 C09 re-pin (uncommitted, in tree): the engine spec grew — plan_actions
+# now emits the In-Process create_list ensures ("Awaiting Answers", "Timeout")
+# AHEAD of the other actions, and that leg is SCHEMA-INDEPENDENT (it fires for
+# schema-1 fixtures too). The schema-2 family owns the checklist/label
+# dimensions; C09's fixtures own the list dimension — the crossed product is the
+# SUM of the two pins, not a new fixture. This arm pins the schema-2 applied
+# state on the dimensions it owns: EXACTLY the two In-Process list ensures and
+# ZERO update_createcard_checklists / create_label / create_rule actions. The
+# full zero shape under the grown spec is pinned by C09's provisioned fixture
+# (ai-dev-awaiting-answers-provisioned.json -> []), which cf140-handoff m2
+# consumes. The schema-2 fixture set stays: its In-Process lists predate the
+# C09 ensures, so the grown engine's two creates are the expected output, not
+# a defect.
 if want t3; then
   run_engine match "$FX_MATCH" \
     || { grep -q "snapshot/1" "$TMP/match.err" \
@@ -276,21 +311,25 @@ if want t3; then
   if ! python3 - "$TMP/match.out" <<'PY'
 import json, sys
 got = json.load(open(sys.argv[1]))
-if not got:
-    print("ok"); sys.exit(0)
-drifts = [d for a in got if a.get("action") == "update_createcard_checklists" for d in (a.get("drift") or [])]
-model = [d for d in drifts if d.startswith("Model(s)")]
-if model:
-    # The applied-state fixture carries the Dense Model(s) vocabulary the
-    # engine spec still carries too — a Model(s) drift here would mean the two
-    # sides forked on purpose (cf-106 C02 discipline, unchanged by cf-124).
-    print(f"Model(s) vocabulary drift against the applied-state fixture: {model} — the "
-          f"fixture and the engine's CHECKLIST_SPEC must read ONE Model(s) generation; "
-          f"zero actions needs both sides agreeing (not a fixture fault)"); sys.exit(1)
-print(f"the fully-applied schema-2 fixture produced {len(got)} actions: {json.dumps(got)[:300]} — zero actions once applied (C08 T1c); red now means the fixture or the spec is on the other checklist generation — the cf-124 C01 pair (fixture 19/13 + engine 19/13) lands together, designed red until then"); sys.exit(1)
+creates = [a for a in got if a.get("action") == "create_list"]
+if sorted(str(a.get("title")) for a in creates) != ["Awaiting Answers", "Timeout"]:
+    print(f"the grown engine's applied-state plan must be EXACTLY the two In-Process list "
+          f"ensures (the schema-independent leg, cf-140 C09), got {json.dumps(got)[:300]}"); sys.exit(1)
+if any(a.get("swimlane") != "In Process" for a in creates):
+    print(f"the two ensures must both target the In Process swimlane, got "
+          f"{[(a.get('title'), a.get('swimlane')) for a in creates]}"); sys.exit(1)
+if len(got) != 2:
+    print(f"beyond the two list ensures the applied-state plan must be empty on the "
+          f"checklist/label/rule dimensions (the schema-2 family owns those — a "
+          f"checklist action here, a Model(s) drift entry included, means the fixture "
+          f"and the engine's CHECKLIST_SPEC forked on the vocabulary generation, "
+          f"cf-106 C02 discipline; the full zero shape under the grown spec is pinned "
+          f"by C09's provisioned fixture -> [], consumed by cf140-handoff m2), "
+          f"got {len(got)} actions: {json.dumps(got)[:300]}"); sys.exit(1)
+print("ok")
 PY
-  then fail "t3[cf-124 C01/C08 AC1]: the zero-actions leg failed (reason above)"; fi
-  ok "t3[cf-124 C01/C08 AC1]: matching extras (Services 19 + Lifecycle/HITL 13, Dense Model(s)) + present label -> zero actions (idempotent applied state)"
+  then fail "t3[cf-140 C09 re-pin / cf-124 C01/C08 AC1]: the applied-state leg failed (reason above)"; fi
+  ok "t3[cf-140 C09 re-pin / cf-124 C01/C08 AC1]: matching extras (Services 19 + Lifecycle/HITL 13, Dense Model(s)) + present label -> exactly the two In-Process list ensures and zero checklist/label/rule actions (idempotent applied state on the dimensions this family owns)"
 fi
 
 # --- t4: Research: Parallel ensure only when absent; case-insensitive (AC2) -----------

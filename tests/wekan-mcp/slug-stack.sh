@@ -14,21 +14,34 @@
 #   S3[AC4,AC5] call-shapes.md rows: verbatim upsert AND consumer-side append
 #   S4[AC5] posture: the retired `session` field appears only in never-read /
 #            never-written wording; no agent-side backfill
-#   S5[AC6] roster wording (owner ruling OQ-15): slug the only ACTIVE
-#            agent-facing field, other live fields outside the surface without
-#            claiming they do not exist, Priority undeclared. (A15 in
-#            tests/agent-perms/surface.sh re-pins the same fence on the source
-#            bullet; this leg adds the mirror and the fabricated controls.)
+#   S5[AC6] roster wording (D12 carve-out — re-pinned 2026-11-25 to lockstep
+#            with the A15 C16 re-pin in tests/agent-perms/surface.sh, the same
+#            fence): exactly two board-level fields — `slug` (the combined
+#            `[<slug>](<session link>)` value) + the live serving-class
+#            `Priority`. OQ-15's "only slug active / Priority undeclared"
+#            wording is SUPERSEDED: its "another ticket" clause anticipated
+#            this exact landing (cf-105 owner-approved wiring, cf-124 D20
+#            write law), and the A15 C16 re-pin of the same fence declares it.
+#            The fence pins the AGENT-FACING surface, not the live board's
+#            field count — the "exactly two" count pin IS the no-third-field
+#            negation (the D19 fence shape) — and the retired `session` field
+#            is named never read / never written. (A15 re-pins the same fence
+#            on the source bullet; this leg adds the mirror and the fabricated
+#            controls.)
 #
 # Red posture (designed red before the C01 dev edit, per the chunk):
 #   S1 reddens on two cells — a two-line stack parses to the FIRST entry today
 #   (the newest slug is lost, which is the ask) and `""` returns `""` instead of
 #   None. The other cells (single combined, bare legacy value, None) HOLD green
 #   across red->green: the parser must keep them.
-#   S2/S4/S5 are red until the wording lands (they grep for the stack rule, the
-#   "last non-empty line" phrasing and the agent-facing roster), each red naming
-#   the exact sentence dev must write. S3 is red only for the append half of the
-#   `set_card_custom_field` row (the verbatim-upsert half is a HOLD pin).
+#   S2/S4 were red until the wording landed (they grep for the stack rule and
+#   the "last non-empty line" phrasing), each red naming the exact sentence dev
+#   must write. S3 is red only for the append half of the
+#   `set_card_custom_field` row (the verbatim-upsert half is a HOLD pin). S5 is
+#   not a designed red: it pins the D12 carve-out roster shape (re-pinned
+#   2026-11-25 to lockstep with the A15 C16 re-pin — the S5 header records the
+#   superseded OQ-15 wording), so a red S5 names a live drift (a field out of
+#   the two, a lost fence clause, a lost surface scope), not a pending edit.
 #   Fabricated controls (S3/S5) run against TMP copies with the suite's OWN
 #   checker, so no arm here is vacuous.
 #
@@ -517,13 +530,20 @@ fi
 # Reusable checker so the fabricated controls exercise the SAME code (the
 # A10/A14 non-vacuity discipline).
 cat >"$TMP/roster.py" <<'PY'
-# The cf-106 C01 roster contract (owner ruling OQ-15):
-#   * the roster bullet names `slug` as the ONLY ACTIVE agent-facing field;
-#   * it names the retired `session` field with never-read AND never-written;
-#   * it does NOT claim the board holds exactly one custom field (live drift:
-#     Priority + the retired session field exist), and the frontmatter
-#     description may not claim it either;
-#   * it does not declare the live Priority field (another ticket owns it).
+# The D12 carve-out roster contract (re-pinned 2026-11-25, lockstep with the
+# A15 C16 re-pin in tests/agent-perms/surface.sh — the same fence):
+#   * the bullet counts exactly two board-level fields and names BOTH — `slug`
+#     and the live serving-class `Priority` (OQ-15's "Priority undeclared /
+#     only slug active" wording is SUPERSEDED: the "another ticket" it
+#     anticipated landed with cf-105's owner-approved wiring and cf-124 D20's
+#     write law); a count of one/three/four fails — the count pin IS the
+#     no-third-field negation (the D19 fence shape);
+#   * the fence pins the AGENT-FACING surface, not the live board's field
+#     count (serving-class / agent-facing wording must be present);
+#   * the retired `session` field is named with never-read AND never-written;
+#   * the D12 no-`models`-field and D19 no-`pipeline`-field negations hold;
+#   * the frontmatter description may not claim a single field, and neither
+#     may the bullet (the exactly-one board claim is falsified by live drift).
 import re, sys
 path = sys.argv[1]
 text = open(path).read()
@@ -534,28 +554,28 @@ bullet = m.group(0)
 errs = []
 if not re.search(r"`slug`", bullet):
     errs.append("bullet does not name `slug`")
-if not re.search(r"(?i)only[^.]*active", bullet):
-    errs.append("bullet does not name slug the ONLY ACTIVE field")
-if not re.search(r"(?i)agent-facing|for the agent", bullet):
-    errs.append("bullet does not scope the roster to the AGENT-FACING field set")
 if not re.search(r"\[<slug>\]\(", bullet):
     errs.append("bullet does not state the combined [<slug>](<session link>) value")
+if not re.search(r"(?i)exactly[ ]+two", bullet):
+    errs.append("bullet does not count exactly two (the D12 carve-out count: slug + live serving-class Priority)")
+if re.search(r"(?i)exactly[ ]+(one|three|four)", bullet):
+    errs.append("bullet counts a field out of the two (the count pin is the no-third-field negation; the retired session field never counts)")
+if "Priority" not in bullet:
+    errs.append("bullet does not declare the live Priority field (the D12 carve-out: OQ-15's 'undeclared' wording is superseded)")
+if not re.search(r"(?i)serving-class|agent-facing|for the agent", bullet):
+    errs.append("bullet does not scope the fields to the AGENT-FACING surface (serving-class / agent-facing wording — the fence pins the surface, not the board count)")
 if not re.search(r"`session`", bullet):
     errs.append("bullet does not name the retired `session` field")
-if not re.search(r"(?i)never[ ,]*read", bullet):
+if not re.search(r"(?i)never[ ,]+read|never read", bullet):
     errs.append("bullet lost the never-read clause")
-if not re.search(r"(?i)never[ ,]*written", bullet):
+if not re.search(r"(?i)never[ ,]+written|never written", bullet):
     errs.append("bullet lost the never-written clause")
-if not re.search(r"(?i)third[\w \t-]{0,20}field", bullet):
-    errs.append("bullet lost the third-field negation (the D19 fence)")
-if "models" not in bullet:
+if not re.search(r"no `models` custom field", bullet):
     errs.append("bullet lost the D12 no-models-field negation")
-if re.search(r"(?i)exactly[ ]+(one|1)[^\n]{0,40}(board-level|board level|text field|custom field)", bullet):
-    errs.append("bullet claims the board has exactly ONE custom field (falsified by live drift — scope it to the agent-facing set)")
-if re.search(r"(?i)exactly[ ]+(two|three)", bullet):
-    errs.append("bullet counts fields into the agent roster")
-if "Priority" in bullet:
-    errs.append("bullet declares the live Priority field (undeclared by ruling OQ-15)")
+if not re.search(r"a `pipeline` field — that route was retired", bullet):
+    errs.append("bullet lost the D19 no-pipeline-field negation (pipeline identity is LABELS)")
+if re.search(r"(?i)exactly[ ]+one[^\n]{0,40}(board-level|board level|text field|custom field)", bullet):
+    errs.append("bullet claims the board has exactly ONE custom field (falsified by live drift — the D12 count is two)")
 for mm in re.finditer(r"(?i)single slug custom field|only custom field|one board-level text field", text):
     errs.append(f"current-state claim of a single board field (the frontmatter description counts too — reword it with the bullet): …{text[max(0, mm.start()-40):mm.end()+20]}…")
 if errs:
@@ -567,53 +587,78 @@ if want s5; then
   for f in "$BD_SRC" "$BD_GEN"; do
     [ -f "$f" ] || fail "S5[AC6]: $f missing (harness fault)"
     python3 "$TMP/roster.py" "$f" \
-      || fail "S5[AC6]: $f violates the cf-106 roster contract (reason above; red before C01's rewording lands)"
+      || fail "S5[AC6]: $f violates the D12 carve-out roster contract (reason above; lockstep with the A15 C16 re-pin of the same fence)"
   done
   # Controls (the A10/A14 non-vacuity discipline): build ONE compliant file,
   # prove the checker accepts it (positive control), then fabricate each
   # violation ON TOP of that compliant base and require rejection — so a red
-  # control means the intended violation, not an unrelated wording gap.
+  # control means the intended violation, not an unrelated wording gap. The
+  # pre-D12 restoration is A15's control fixture verbatim (the same fence
+  # proves the same drift shape on both surfaces).
   python3 - "$BD_SRC" "$TMP/roster-compliant.md" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
 m = re.search(r"(?m)^[-*][ \t]+Custom fields:[^\n]*", text)
 assert m, "fixture: no Custom fields bullet"
-repl = ("- Custom fields: `slug` is the only active agent-facing field, carrying the combined "
-        "`[<slug>](<session link>)` link value; other live fields are outside the agent's read/write "
-        "surface — the retired `session` field is never read, never written; no third agent-facing field "
-        "and no `models` field.")
+repl = ("- Custom fields: exactly TWO board-level fields — `slug` (text, carrying the combined "
+        "`[<slug>](<session link>)` link value) and `Priority` (NUMBER, the serving-class kickoff input), "
+        "both resolved by name with `list_custom_fields`; the legacy `session` field is retired: "
+        "never read, never written; there is no `models` custom field; nor a `pipeline` field — "
+        "that route was retired (pipeline identity is LABELS).")
 text = text[:m.start()] + repl + text[m.end():]
-# The frontmatter description carries the same falsified claim ("the single
-# slug custom field"); C01's rewording covers it too, so the compliant base
-# moves both surfaces exactly as the contract asks.
-text = text.replace("the single slug custom field", "the active slug custom field")
 open(sys.argv[2], "w").write(text)
 PY
   python3 "$TMP/roster.py" "$TMP/roster-compliant.md" >/dev/null 2>&1 \
-    || fail "S5[AC6]: POSITIVE CONTROL FAILED — the checker rejects a roster wording that DOES satisfy the contract, so the arm is unsatisfiable and dev's correct text would go red; report rather than narrowing the contract"
-  python3 - "$TMP/roster-compliant.md" "$TMP/roster-exactly-one.md" <<'PY'
+    || fail "S5[AC6]: POSITIVE CONTROL FAILED — the checker rejects a roster wording that DOES satisfy the contract, so the arm is unsatisfiable and a compliant doc goes red; report rather than narrowing the contract"
+  s5_drift() {
+    # $1 = drift name (fixture stem), $2 = the drift the control names
+    python3 - "$TMP/roster-compliant.md" "$TMP/roster-$1.md" "$1" <<'PY'
 import re, sys
-text = open(sys.argv[1]).read()
+base, out, drift = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(base).read()
 m = re.search(r"(?m)^[-*][ \t]+Custom fields:[^\n]*", text)
-assert m, "fixture: no Custom fields bullet"
-repl = ("- Custom fields: exactly ONE board-level text field — `slug`, carrying the combined "
-        "`[<slug>](<session link>)` link value; the retired `session` field is never read, never written; "
-        "no third field and no `models` field.")
-open(sys.argv[2], "w").write(text[:m.start()] + repl + text[m.end():])
+assert m, f"fixture: no Custom fields bullet ({drift})"
+b = m.group(0)
+if drift == "restore-pre-D12":
+    b = ("- Custom fields: exactly ONE board-level text field — `slug`, carrying the combined "
+         "`[<slug>](<session link>)` link value, never read or written for the retired `session` field, "
+         "no third field, no `models` field.")
+elif drift == "scope":
+    b = b.replace("the serving-class kickoff input", "the kickoff input")
+    assert not re.search(r"(?i)serving-class|agent-facing|for the agent", b), "fixture: scope wording survived the strip"
+elif drift == "count":
+    b = b.replace("exactly TWO", "exactly THREE")
+    assert "exactly THREE" in b, "fixture: count drift did not apply"
+elif drift == "fence":
+    b = b.replace("; nor a `pipeline` field — that route was retired (pipeline identity is LABELS).", ".")
+    assert "a `pipeline` field — that route was retired" not in b, "fixture: fence clause survived the strip"
+elif drift == "models":
+    b = b.replace("; there is no `models` custom field", "")
+    assert "no `models` custom field" not in b, "fixture: models negation survived the strip"
+elif drift == "session":
+    b = b.replace("; the legacy `session` field is retired: never read, never written", "")
+    assert "`session`" not in b, "fixture: session clause survived the strip"
+elif drift == "value":
+    b = b.replace(" (text, carrying the combined `[<slug>](<session link>)` link value)", " (text)")
+    assert "[<slug>](" not in b, "fixture: combined value survived the strip"
+open(out, "w").write(text[:m.start()] + b + text[m.end():])
 PY
-  python3 "$TMP/roster.py" "$TMP/roster-exactly-one.md" >/dev/null 2>&1 \
-    && fail "S5[AC6]: NEGATIVE CONTROL FAILED — the restored 'exactly ONE board-level text field' claim passed the roster checker"
-  python3 - "$TMP/roster-compliant.md" "$TMP/roster-priority.md" <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-m = re.search(r"(?m)^[-*][ \t]+Custom fields:[^\n]*", text)
-assert m, "fixture: no Custom fields bullet"
-repl = m.group(0).rstrip(".") + " — and the human-owned `Priority` number field, which the run reads and sets like `slug`."
-open(sys.argv[2], "w").write(text[:m.start()] + repl + text[m.end():])
-PY
-  python3 "$TMP/roster.py" "$TMP/roster-priority.md" >/dev/null 2>&1 \
-    && fail "S5[AC6]: NEGATIVE CONTROL FAILED — a fabricated Priority roster entry passed the roster checker (OQ-15 says Priority stays undeclared)"
-  ok "S5[AC6]: the roster bullet on source AND mirror names slug the only active agent-facing field with never-read/never-written session wording, no board-count claim and no Priority declaration; the fabricated restoration and fabricated Priority row are both rejected, and a compliant wording passes"
+    # The checker's rejection is the EXPECTED outcome: a passing drift is the
+    # failure, so the check sits in a conditional (the bare `cmd && fail` form
+    # would propagate the expected rejection as this function's exit status and
+    # set -e would die before the remaining drifts run).
+    if python3 "$TMP/roster.py" "$TMP/roster-$1.md" >/dev/null 2>&1; then
+      fail "S5[AC6]: NEGATIVE CONTROL FAILED — $2 passed the roster checker (the drift did not bite)"
+    fi
+  }
+  s5_drift "restore-pre-D12" "the pre-D12 'exactly ONE board-level text field' restoration"
+  s5_drift "scope" "a compliant bullet with the agent-facing surface scope stripped (the serving-class wording removed)"
+  s5_drift "count" "a compliant bullet counting a field out of the two (exactly THREE)"
+  s5_drift "fence" "a compliant bullet with the D19 no-pipeline-field clause removed"
+  s5_drift "models" "a compliant bullet with the D12 no-models-field negation removed"
+  s5_drift "session" "a compliant bullet with the retired session clause removed"
+  s5_drift "value" "a compliant bullet with the combined value removed"
+  ok "S5[AC6]: the roster bullet on source AND mirror holds the D12 carve-out shape — exactly two (slug + live serving-class Priority; OQ-15's 'undeclared' wording superseded) with the agent-facing surface scope, the never-read/never-written session wording, and the D12 no-models / D19 no-pipeline-field negations; the pre-D12 restoration and each single-guarantee drift are rejected, and a compliant wording passes"
 fi
 
 printf 'PASS: cf-106 slug-stack contract checks (%d ok)\n' "$checks"

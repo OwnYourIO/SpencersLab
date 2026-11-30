@@ -30,6 +30,14 @@ A push is build+test, not deploy: `.github/workflows/aislop.yaml` runs `aislop c
 
 Run `gh pr create` for the ticket branch when `gh` is authenticated; otherwise hand the user the compare URL (`https://github.com/ownyourio/SpencersLab/compare/main...<branch>`) and say no PR was opened. Never report or comment a PR that was not created.
 
+The two remotes are not the same forge, and the wording says so because it is the live fact: the push above goes to `origin` = **Forgejo prod** (`git.spencerslab.com/CuratedForest/SpencersLab`), while `gh pr create` opens on the **GitHub** mirror, where this leg never pushed the branch — the KNOWN split-brain divergence (O5 RULED 2026-11-23: Forgejo prod is the canonical card-link surface, GitHub stays the main-mirror). The reconciler's "did it land?" lookup reads Forgejo prod, so GitHub-side PRs for agent branches answer `none` there BY DESIGN, not by drift. This contract documents that divergence rather than fixing it: the `gh pr create` leg keeps its current shape until the owner rules a re-point, and any future re-point is config + skill work, not a code change in the plugin.
+
+Every card-driven run's PR body carries the card-link footer on its own line:
+
+`wekan-card: AD-<cardNumber> · <slug> · card=<_id> · <url>`
+
+It is the R5 layer-3 accelerator (humans won't type it; branch name + `Card:` trailer stay the durable join), and it carries `card=<_id>` — the WeKan card `_id`, never the `card_number`, which re-counters on board moves and is display-only, never a join key.
+
 ## -pr testing flow (assumed)
 
 What the `-pr` family may count on once it pushes a ticket branch: linting runs automatically (a future plugin runs it for the `-pr` family — ledger card L3), CI performs the builds and the tests, and the PR's lifecycle state selects the tier.

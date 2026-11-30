@@ -16,8 +16,10 @@
 #
 # AC trace: t1[AC1 existence + read-only + get_card untouched]
 # t2[AC2 key-set + sub-shapes] t3[AC2 slug-stack wiring through the single
-# parser + the ruled legacy/pairing shapes] t4[AC5 doc home: one Card details
-# block section repo-wide + the tool row] t5[the fail-the-call ruling on the
+# parser + the ruled legacy/pairing shapes] t4[AC5 doc home: the CARD.yaml
+# schema section — single home repo-wide + the full 16-field payload
+# enumeration (t2 cross-parity) + the header-stamp/posture tokens + the tool
+# row] t5[the fail-the-call ruling on the
 # per-checklist items route — DECISIONS 2026-11-04 (C06 N1), inherited by C07].
 #
 # cf-106 C07 test round (2026-11-04, agent-test) — t3's OPEN leg is now closed
@@ -361,37 +363,107 @@ if want t3; then
   ok "t3[cf-106 C07 AC2]: slug_stack/current_slug are emitted through the single module-level parser, that parser yields the C01 newest-last stack in the ruled shapes (legacy bare value = one-entry stack, stack+legacy line = newest wins, unset/empty/blank = []), every value of the pair comes from a _slug* parser on one shared read of the field with ([], None) as its unset shape, and two fabricated copies (raw current_slug read, split reads) each reddening the intended arm"
 fi
 
-# --- t4: the doc home — one Card details block section + the tool row ----------
-# The "exactly one home" half is repo-wide (round 2 N6): a second file that owns
-# a Card details block section — a second prose schema a later round would read
-# as normative — reddens here, the same shape as skill-surface.sh t3's
-# grep-rlF sole-home arm.
+# --- t4: the doc home — the CARD.yaml schema section + the tool row --------
+# cf-140 C05 RE-POINT (lineage: cf-106 C07 AC5 single-home; cf-140 C04
+# producer-retired note): the section BODY's delivery framing is replaced by
+# the normative CARD.yaml schema — a YAML rendering of the get_card_details
+# payload (the claim-answer delivery leg is retired; the tool + payload
+# contract remain, and the schema section is now the single normative home).
+# The purpose is unchanged: doc-parity between the schema section and the
+# tool's payload contract — the 16-field enumeration is read out of t2's own
+# KEYS literal (one source, two consumers, so the two cannot drift). The
+# "exactly one home" half stays repo-wide (round 2 N6): a second file that
+# owns a section carrying the full field enumeration — a second prose schema
+# a later round would read as normative — reddens here, the same shape as
+# skill-surface.sh t3's grep-rlF sole-home arm. The tool-name and
+# call-shapes-row pins stay (the tool surface is the surviving contract).
+# Negative controls: a fabricated second home reddens the scan; a section
+# dropping one payload field (swimlane_id) must redden the field check
+# (the drift control); a full fabrication must pass (satisfiable).
+# DESIGNED RED until the dev's C05 schema section lands (the dev lane writes
+# it in this worktree — the live state at this tip is provisional).
 if want t4; then
-  [ -f "$SKILL" ] || fail "t4[cf-106 C07 AC5]: $SKILL missing — the card block format has exactly one doc home and it is this file"
-  block_homes() {  # $1 = tree root to scan, repo-wide by default
-    grep -rlE '^#{2,3}[^#]*Card details block' --include='*.md' \
-      --exclude-dir=.git --exclude-dir=node_modules "$1" 2>/dev/null || true
+  [ -f "$SKILL" ] || fail "t4[cf-106 C07 AC5]: $SKILL missing — the card schema has exactly one doc home and it is this file"
+  cat >"$TMP/t4schema.py" <<'PY'
+import re, sys
+# $1 = mode (check|keys), $2 = file (check) — the key set is read out of this
+# suite's own source: t2's KEYS literal is the one cross-parity source.
+def keys():
+    m = re.search(r"KEYS = \{([^}]*)\}", open("tests/wekan-mcp/card-details.sh").read(), re.S)
+    if not m:
+        print("t4: card-details.sh t2's KEYS literal not found (the cross-parity source moved — report, do not blame dev)")
+        sys.exit(3)
+    ks = re.findall(r'"([^"]+)"', m.group(1))
+    if len(ks) != 16:
+        print(f"t4: t2's documented key set is {len(ks)} names, want the 16 (the cross-parity source itself drifted)")
+        sys.exit(3)
+    return ks
+def section(path):
+    for p in re.split(r"(?m)^#{2,3}[^#\n]", open(path).read()):
+        if all(re.search(r"\b" + re.escape(k) + r"\b", p) for k in keys()):
+            return p
+    return None
+if sys.argv[1] == "keys":
+    print(" ".join(keys())); sys.exit(0)
+path = sys.argv[2]
+body = section(path)
+if body is None:
+    print(f"t4: {path}: no section carries the full 16-field enumeration — the CARD.yaml schema section is missing (or a field list was dropped)")
+    sys.exit(1)
+for tok, why in [("get_card_details", "the payload provenance — the dump renders the tool's payload"),
+                ("CARD.yaml", "the dump file name"),
+                ("collected", "the mandatory snapshot stamp (collected: <localIso>, from get_card_details via <writer>)"),
+                ("freeze", "the 'snapshot, never a freeze' posture")]:
+    if tok.lower() not in body.lower():
+        print(f"t4: {path}: the schema section lost {why} ({tok})")
+        sys.exit(1)
+PY
+    # Pin-defect class (cf-140 C05, DECISIONS 2026-11-25): the UNSATISFIABLE pin
+  # — the sixth variant, the dangerous mirror of this ticket’s four inert
+  # pins. The first draft checked `tok not in body.lower()` with the token
+  # never lowercased, so NO document could ever satisfy the arm (a
+  # "CARD.yaml" literal never matches a lowercased body). Root cause shared
+  # with the inert class: a pin landed without proving both directions. This
+  # arm therefore carries both proofs: it must pass on the landed tree AND
+  # red on a fabricated violation (the controls below); any re-pin keeps
+  # both.
+python3 "$TMP/t4schema.py" check "$SKILL" || fail "t4[cf-106 C07 AC5 + cf-140 C05]: the CARD.yaml schema section pin (t2 cross-parity field set + header-stamp + posture tokens) is broken — the section is landed, so a drift here is real (reason above)"
+  # Non-vacuity (a): the repo-wide sole-home scan over a tree carrying a
+  # second full-enumeration home must find two — a scan that silently matches
+  # nothing is the failure mode of every sole-home pin.
+  home_scan() {  # $1 = tree root; prints the files owning a full-enumeration section
+    local f
+    for f in $(grep -rl "swimlane_id" --include='*.md' --exclude-dir=.git --exclude-dir=node_modules "$1" 2>/dev/null || true); do
+      python3 "$TMP/t4schema.py" check "$f" >/dev/null 2>&1 && printf '%s\n' "$f"
+    done
+    return 0  # a last-candidate check miss is data (the count), not a fatal status — under set -e an unguarded `homes=$(home_scan .)` on a zero-match scan would abort the suite with no fail line (the silent-abort variant of the unsatisfiable-pin defect, cf-140 C05 defect 3)
   }
-  homes=$(block_homes .)
-  if [ "$(printf '%s\n' "$homes" | grep -c .)" -ne 1 ] || [ "$(printf '%s\n' "$homes" | head -1)" != "./$SKILL" ]; then
-    fail "t4[cf-106 C07 AC5]: files owning a 'Card details block' section repo-wide: $(printf '%s ' $homes) — AC5 wants exactly one, and it is $SKILL (a second prose home is a second schema the plugin formatter can drift from)"
-  fi
-  # Non-vacuity: the same scan over a tree that carries a second home must find
-  # two — a repo-wide grep that silently matches nothing is the failure mode of
-  # every sole-home pin.
-  mkdir -p "$TMP/tree/skills/wekan-mcp"
-  printf '## Card details block schema\n\nexample\n' >"$TMP/tree/skills/wekan-mcp/SKILL.md"
-  printf '### Card details block\n\na second prose home\n' >"$TMP/tree/dup-home.md"
-  [ "$(block_homes "$TMP/tree" | grep -c .)" -eq 2 ] \
+  mkdir -p "$TMP/t4tree/skills/wekan-mcp"
+  k=$(python3 "$TMP/t4schema.py" keys)
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4tree/skills/wekan-mcp/SKILL.md"
+  { printf '### Card dump (CARD.yaml)\n\n'; for x in $k; do printf '%s: y\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4tree/dup-home.md"
+  [ "$(home_scan "$TMP/t4tree" | grep -c . || true)" -eq 2 ] \
     || fail "t4[cf-106 C07 AC5]: NEGATIVE CONTROL FAILED — the sole-home scan misses a fabricated second home (the repo-wide arm is decoration)"
+  # Non-vacuity (b): a section dropping one payload field must redden the field
+  # check (the drift control — a schema section that drops a payload field
+  # must redden it); a full fabrication must pass (satisfiable).
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do [ "$x" = "swimlane_id" ] || printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4-drop.md"
+  python3 "$TMP/t4schema.py" check "$TMP/t4-drop.md" >/dev/null 2>&1 \
+    && fail "t4[cf-140 C05]: NEGATIVE CONTROL FAILED — a section missing one payload field (swimlane_id) passed the field check (the pin is decoration)"
+  { printf '## CARD.yaml schema\n\n'; for x in $k; do printf '%s: x\n' "$x"; done; printf 'get_card_details CARD.yaml collected: stamp freeze\n'; } >"$TMP/t4-full.md"
+  python3 "$TMP/t4schema.py" check "$TMP/t4-full.md" >/dev/null 2>&1 \
+    || fail "t4[cf-140 C05]: NEGATIVE CONTROL FAILED — a full fabrication failed the field check (the pin is unsatisfiable)"
+  # The repo-wide single-home scan on the live tree: exactly one home, and it
+  # is this file (the heading is NOT pinned — the section is content-pinned,
+  # so a legitimate rename cannot red this arm).
+  homes=$(home_scan .)
+  if [ "$(printf '%s\n' "$homes" | grep -c . || true)" -ne 1 ] || [ "$(printf '%s\n' "$homes" | head -1)" != "./$SKILL" ]; then
+    fail "t4[cf-106 C07 AC5]: files owning a full 16-field enumeration section repo-wide: $(printf '%s ' $homes) — AC5 wants exactly one, and it is $SKILL (a second prose home is a second schema the schema section can drift from)"
+  fi
   if ! python3 - "$SKILL" "$SHAPES" <<'PY'
 import re, sys
 skill, shapes = sys.argv[1], sys.argv[2]
 text = open(skill).read()
-heads = re.findall(r"(?m)^#{2,3}[^\n]*Card details block[^\n]*$", text)
-if len(heads) != 1:
-    print(f"skills/wekan-mcp/SKILL.md has {len(heads)} 'Card details block' sections — AC5 wants exactly one normative home (the plugin formatter mirrors its bytes)")
-    sys.exit(1)
 if "get_card_details" not in text:
     print("skills/wekan-mcp/SKILL.md never names get_card_details — the tool surface and the schema live in this file")
     sys.exit(1)
@@ -404,8 +476,8 @@ if re.search(r"L\d+", row[0]):
     sys.exit(1)
 print("ok")
 PY
-  then fail "t4[cf-106 C07 AC5]: the card-block doc home contract is not satisfied (reason above)"; fi
-  ok "t4[cf-106 C07 AC5]: $SKILL owns the only Card details block section repo-wide (a fabricated second home redden the scan), names the tool, and call-shapes.md carries a stamped line-number-free row"
+  then fail "t4[cf-106 C07 AC5]: the tool-row contract is not satisfied (reason above)"; fi
+  ok "t4[cf-106 C07 AC5 + cf-140 C05]: $SKILL owns the only full-enumeration CARD.yaml schema section repo-wide (a fabricated second home reddens the scan; a field-dropped fabrication reddens; a full fabrication passes), the section carries the full 16-field payload enumeration (t2 cross-parity) + header-stamp + posture tokens, and call-shapes.md carries a stamped line-number-free get_card_details row"
 fi
 
 # --- t5: a failed checklist-items route fails the call (round 2 N4) -----------

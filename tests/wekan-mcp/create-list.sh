@@ -5,8 +5,9 @@
 # their non-failing failure arms, the READ_ONLY/_write_tool privilege gate
 # staying byte-stable, the AC7 deploy-block landing posture, and the
 # doc-surface count-parity greps (26->27 at authoring, 31 by cf-89 v102, 38 by
-# cf-96 C01 — and since cf-106 C07 no literal at all: t3 compares the docs to
-# the count read out of server.py, see below).
+# cf-96 C01, 39 by cf-106 C07, 41 by cf-140 C11 — and since cf-106 C07 no
+# literal at all: t3 compares the docs to the count read out of server.py,
+# see below).
 #
 # Contract source: chunks/C01.md "## Tests" and "## Acceptance criteria".
 # AC trace: t1[AC4] t2[AC5+AC7] t3[AC6] t4[AC2] t5[AC5 gate + D4].
@@ -25,6 +26,11 @@
 # byte-identical to the block already at the base (one added block, if it is new
 # there). The leg-scatter and region-edit copies keep both arms non-vacuous.
 # t4 is transitively red through tools.sh's t5 only while that leg is red.
+# cf-140 C11 moves the count again (39 -> 41, the two additive READ tools):
+# t3/t4 stay live-derived, and t4 is transitively red through tools.sh only
+# while the C11 registry re-pin is un-landed — a C11-OWNED DESIGNED RED
+# (2026-11-26 DECISIONS attribution ruling), cleared by the server.py +
+# skill-doc landing.
 #
 # Statics-only by design (DECISIONS Conventions — same posture as tools.sh and
 # skill-surface.sh): ast + greps, no fastmcp import, no network, no pytest
@@ -480,14 +486,14 @@ fi
 if want t4; then
   log=/tmp/opencode/create-list.tools.log
   if bash "$TOOLS_SUITE" >"$log" 2>&1; then
-    ok "t4a: bash $TOOLS_SUITE is green with the pins at 31 (C01 AC2)"
+    ok "t4a: bash $TOOLS_SUITE is green — the tool-surface pins hold at the current registry count (C01 AC2; the literal moved to the live registry read by cf-106 C07 and re-derived again by cf-140 C11)"
   else
     tail -n 20 "$log" >&2
     fail "t4: $TOOLS_SUITE is not green — registry and doc pins must agree (log: $log)"
   fi
   log=/tmp/opencode/create-list.surface.log
   if bash "$SURFACE_SUITE" >"$log" 2>&1; then
-    ok "t4b: bash $SURFACE_SUITE is green with the pins at 31 (C01 AC2)"
+    ok "t4b: bash $SURFACE_SUITE is green — the call-shapes pins hold at the current registry count (C01 AC2; same live-derivation note as t4a)"
   else
     tail -n 20 "$log" >&2
     fail "t4: $SURFACE_SUITE is not green — call-shapes and the registry must agree (log: $log)"

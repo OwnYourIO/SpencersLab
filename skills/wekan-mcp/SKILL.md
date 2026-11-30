@@ -7,7 +7,7 @@ description: Use when an agent calls the lab's wekan-mcp board servers through M
 
 The one surface guide for the lab's wekan-mcp servers: what they are, every
 tool's call shape, the projection gotchas, the failure modes with their
-recoveries, and the board-context block schema. Load it before trial-and-error
+recoveries, and the board block schema. Load it before trial-and-error
 — every rule here was mined from recorded agent friction (the cf-70, cf-52,
 cf-58, cf-49, lidarr and dev-boards-allow runs), so those round-trips do not
 get rediscovered through validation errors.
@@ -22,23 +22,28 @@ carrying the checklist extras and the enabled flag) were source-checked
 2026-11-01 (the extension 2026-11-02) against upstream v12.65 and were
 NEVER live-probed (no bearer in a pipeline session) — their rows carry
 `source-only 2026-11` until the C10 deploy-chain probe upgrades them. The
-deployed build can lag the repo source, so docs are claims and the live
-`tools/list` is fact.
+cf-140 C11 additions (`list_card_activities`, `whoami`) were source-checked
+2026-11 against upstream v12.99 and were NEVER live-probed (no bearer in a
+pipeline session) — their rows carry `source-only 2026-11` until the
+owner's C19 probes upgrade them. The deployed build can lag the repo
+source, so docs are claims and the live `tools/list` is fact.
 
 ## Servers and tiers
 
 | Server id | Deployment | Write surface | Credential |
 |---|---|---|---|
-| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 39 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
-| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 39 tools | one long-lived service-user bearer in the pod env |
+| `dev-boards` | dev cluster `mcp.dev.scifi.farm/boards` — the pipeline board-intake endpoint | full, 41 tools | login-minted server-side: `WEKAN_USERNAME` + `WEKAN_PASSWORD` from a Bitwarden LOGIN item (the base URL rides that item's URI field) — the agent never handles credentials |
+| `admin-global-wekan` | gpu `wekan-admin` deployment | full, 41 tools | one long-lived service-user bearer in the pod env |
 | `readonly-global-wekan` | gpu `wekan-readonly` deployment | none — with `WEKAN_MCP_READ_ONLY=true` write tools are never registered, so they are absent from `tools/list` and uncallable even by accident | same bearer story as the admin tier |
 
 All three run the image built from `containers/wekan-mcp`, and every read or
 write is scoped to the service user's board membership. Deployment wiring and
 the raw-REST fallback are the `wekan-api` skill's ground.
 
-The cf-96 surface plus cf-106 C07's `get_card_details` (39 = 18 reads + 21 writes, repo source; NOT deployed until
-the C10 bump — probe `tools/list` before trusting any of it): reads
+The cf-96 surface plus cf-106 C07's `get_card_details` and the cf-140 C11
+reads (41 = 20 reads + 21 writes, repo source; the C11 rows NOT deployed
+until the owner's C19 probe chain — probe `tools/list` before trusting any
+of it): reads
 `list_board_dependencies` (board-wide Red Strings lines), `list_card_dependencies`
 (one card's stored edges) and `preload_board` (one export call reshaped to
 swimlane→list→cards, each group carrying its `title` beside its `id`, +
@@ -71,6 +76,21 @@ op) and `set_card_labels` (bulk add/remove labels on ≤500 cards — the route 
 retires the rules-engine label round-trip); plus `create_card`'s trailing
 optional `parent_id`, a two-step create→PUT lineage that never rolls back and
 never draws an edge by itself (kind-1 follow-ups are parentId-only).
+
+## C11 read additions (cf-140)
+
+The cf-140 C11 reads — `list_card_activities` and `whoami` (41 = 20 reads
++ 21 writes, repo source; NOT deployed until the owner's C19 probe chain —
+probe `tools/list` before trusting either). Both stay `source-only 2026-11`
+until the owner's C19 probes upgrade them — the O6 ruling: the scoped
+`fields=activities` + `cardId` export behavior, the `modifiedAt`-no-bump
+fact, and the admin export flags are repo-source facts here, never
+pod-proved (the arms pin source shapes, never live behavior).
+
+| Tool | Required | Optional | Response shape | Evidence |
+|---|---|---|---|---|
+| `list_card_activities` | `board_id`, `card_id` | — | a flat list of the card's activity rows, slimmed to the seven classifier fields in the wire vocabulary (id, the activity type, `userId`, `cardId`, `value`, `oldValue`, `createdAt` — the exact wire keys live in the tool docstring); one scoped export GET (`fields=activities`, the `cardId` scope key, attachments off) filtered to the card client-side before slimming; a card with no activities answers `[]`, a bodyless / 200-with-error / 4xx answer RAISES — the payload carries no degradation flag, so an empty list is a card with no activities | source-only 2026-11 |
+| `whoami` | — | — | `{user_id, username}` — the startup-validated `GET /api/user` identity re-asked per call (a token that expired since startup rides the client's refresh-on-401 re-mint; never a second login); board-independent | source-only 2026-11 |
 
 ## Call-shape rules
 
@@ -115,7 +135,8 @@ Full per-tool argument tables, each row stamped live probe or source-only:
 ## Board context block schema
 
 The single normative home of this format. Producers — the
-`/wekan-board-context` collector command and the board-coord prefetch plugin —
+`/wekan-board-context` collector command and the card-runner board-coord prompt
+hook (the retired prefetch plugin's leg, moved at cf-140 C04) —
 emit it exactly as written here; consumers (the `boards` flow) treat it as a
 resolved id map plus a per-list card snapshot instead of re-running the
 resolution calls:
@@ -170,53 +191,149 @@ collection stamp, never a freeze — the re-resolve footer is part of the
 schema.
 
 ## Card details block schema
+The single normative home of this format. The producer's claim-time delivery
+leg was RETIRED at cf-140 C04 (2026-11-24): the tool hook on
+`pipeline_claim` that called `get_card_details` and appended a card block to
+the claim answer is gone with the plugin that carried it — the claim answer
+is the lock-identity channel, and card dumps belong out of tool answers (RV
+§4.1). The `get_card_details` TOOL and its payload contract stay LIVE — only
+the claim-answer delivery leg died; the consumer is the coordinator's own
+once call (the C04 interim law), and the CARD.yaml dump contract (cf-140
+C05) is this schema's named consumer — forward reference, never a gap.
 
-The single normative home of this format. The producer is the board-context
-plugin's claim-time leg: on a successful `pipeline_claim` from a board-coord
-agent it calls `get_card_details` and appends this block to the claim answer,
-so the run reads the card it just took in the same turn. `formatCardBlock` in
-`.opencode/plugin/board-context/index.ts` mirrors these bytes.
+**The CARD.yaml dump.** The run writes the card it holds as `CARD.yaml`
+into its plan folder: a YAML rendering of ONE `get_card_details` payload —
+the dump is the payload, rendered, not a re-read (the P2 ruling: the
+plugin cannot know the folder at claim time, the folder does not exist
+yet). The payload contract is shared with the tool's docstring so the two
+cannot drift: the card's own fields (incl. sort and parentId), its labels
+named from the board, its custom-field raw values named from the board's
+field list, EVERY checklist with its items in stored order, its dependency
+lines, and the slug field read both ways — `slug_stack` (the append-only
+history, oldest first) and `current_slug` (the newest entry, the one a run
+names its surfaces with). A card that cannot be read fails the call — an
+empty details payload would be indistinguishable from a card with nothing
+on it — and a checklist whose items cannot be read fails the call the same
+way: the run decides its Lifecycle stages from that item list, so an empty
+item list has to mean the checklist genuinely has no items.
+
+The rendered file (exactly the `get_card_details` response key set — the
+sixteen fields, in stored order; the header comment block is part of the
+schema):
 
 ```text
-card_details: <title> (#<cardNumber>)
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: <workspace-clock stamp>, from get_card_details via <writer identity>
+# writer: <writer identity>   role: claimed card of this run
 id: <card id>
 card_number: <n>
 title: <title>
-description: <description, folded to one line>
+description: |
+  <the card's description, verbatim — a YAML block scalar>
 list_id: <id>
 swimlane_id: <id>
 archived: <true|false>
 sort: <n>
-parent_id: <id, empty when the card has no parent>
-label_ids: <id>, <id>
-labels: <label id>=<label name>, …
-custom_fields: <field name>=<raw value>, …
-slug_stack: <slug>, <slug>
-current_slug: <slug>
-checklists: <checklist title>, <checklist title>
-  checklist: <checklist title>
-    item: <item title> [x]
-    item: <item title> [ ]
-dependencies: <to id> <type> <color>, …
-  dependency: <to id> <type> <color>
-collected: <ISO-8601>, from get_card_details
+parent_id: <id, null when the card has no parent>
+label_ids: [<id>, ...]
+labels:
+  <label id>: "<label name>"
+custom_fields:
+  "<field name>": <raw value, null when the field is unset>
+slug_stack: ["<slug>", ...]
+current_slug: "<slug>"
+checklists:
+  - id: <checklist id>
+    title: "<checklist title>"
+    items:
+      - title: "<item title>"
+        finished: <true|false>
+dependencies:
+  - to_id: <target card id>
+    type: <edge type>
+    color: "<edge color>"
 ```
 
-An empty value after a colon means the card carries nothing there (no parent,
-no slug field, no edges) — absence is spelled by the empty field, never by
-dropping the line. `slug_stack` is the whole `slug` custom-field stack,
-oldest first; `current_slug` is its newest entry, the one a run names its
-surfaces with — always `slug_stack[-1]`, because a pre-flip card carrying a
-bare slug (no link form) reads as a one-entry stack of that value. Only an
-unset or empty field reads as an empty stack. `checklists` lists every checklist the card carries with its
-items in stored order and tick state — all of them, not the kickoff
-vocabulary, which is what makes a follow-up card's inherited Lifecycle answers
-readable without touching the parent. An empty `items` list means that
-checklist has no items: an items read that fails fails the whole call, so the
-block never shows an unreadable checklist as an empty one. `dependencies` are
-the card's own stored edges (`to_id` is the target card id). The footer stamp
-is part of the block: an old block in a long-running session is visible as one.
+The header comment block is fixed in shape. Line 1 is the fixed literal
+`# CARD.yaml — the board card this run holds, rendered from get_card_details`
+— a sibling dump carries the same line 1 (the file is named after the card
+it rides); line 2 is the fixed schema-home line; lines 3–5 are the fixed
+"Snapshot, never a freeze" posture; line 6 is the stamp —
+`# collected: <stamp>, from get_card_details via <writer>` — the stamp
+follows the workspace-clock law (workspace-local ISO-8601 WITH offset, the
+UTC `Z` form when `$TZ` is unresolvable — the STATE.json stamp law, cf-96
+OQ4); line 7 carries the writer identity and its role —
+`role: claimed card of this run`, or
+`role: grouped sibling (inbound related-to to CARD.yaml)` in a sibling
+dump; line 8 exists in sibling dumps only — the fixed
+`# sibling: one dump per card of the group (C05 home rule) - this card
+rides CARD.yaml's run` note. The stamp is MANDATORY: an old CARD.yaml in a
+long-running session must be visible as one.
 
+Field semantics (the payload contract, shared with the tool's docstring —
+the sixteen fields, in the rendered order):
+- `id` / `card_number` — the card's board id and its bare card number
+  (the `AD-<n>` prefixed form is the Board context block's derivation, not
+  this field's).
+- `title` / `description` — verbatim; the description rides a YAML block
+  scalar, blank lines and all.
+- `list_id` / `swimlane_id` — the card's current list and that list's
+  swimlane at collection time.
+- `archived` — the flag is SET on an archived card rather than the card
+  being dropped.
+- `sort` — the board's sort order value.
+- `parent_id` — the parent card's id; `null` when the card has no parent.
+- `label_ids` — the id list; `labels` — the same ids named from the board
+  (an id the board's label map lacks emits raw).
+- `custom_fields` — the board's field list's name→raw values, `null` when
+  the field is unset; raw means raw — the `slug` field's value is the
+  combined `[<slug>](<session link>)` line(s) the slug law parses, and no
+  other field's value is re-derived here.
+- `slug_stack` — the whole `slug` custom-field stack, oldest first; `[]`
+  when unset or empty — a pre-flip card carrying a bare slug (no link
+  form) reads as a one-entry stack of that value. `current_slug` — the
+  newest entry, the one a run names its surfaces with; always
+  `slug_stack[-1]`, `null` when the stack is empty.
+- `checklists` — EVERY checklist the card carries, each
+  `{id, title, items}`, the items in stored order with tick state — all of
+  them, not the kickoff vocabulary, which is what makes a follow-up card's
+  inherited Lifecycle answers readable without touching the parent. An
+  empty `items` list means the checklist genuinely has no items — an items
+  read that fails fails the whole call (the fail-the-call ruling above),
+  so the dump never shows an unreadable checklist as an empty one.
+- `dependencies` — the card's own stored edges, exactly `{to_id, type,
+  color}` (`to_id` is the target card id).
+
+**The home rule — one rule, every shape.** `CARD.yaml` lives in the RUN's
+feature folder, `.agents/plans/<yyyy>/<yyyy-mm>-<type>-<slug>/` — the
+folder named by THIS run's slug. The writer is the COORDINATOR at kickoff,
+after the plan folder exists (agent-plan creates it), from ONE
+`get_card_details` call (the P2 ruling). The four shapes:
+1. **Run-slug folder** — the default: the folder the run's own slug names.
+2. **Worktree-creation-unchecked runs** — the folder lives in the LANDED
+   checkout's `.agents/plans/` tree: the run works uncommitted-in-place and
+   the dump is uncommitted beside it — same rule, the checkout is whatever
+   the session's location says.
+3. **Grouped siblings** — ONE dump per card: the claimed card is
+   `CARD.yaml`, each sibling is `CARD-AD-<cardNumber>.yaml` in the SAME
+   folder — the subagents see exactly what's on every card of the group
+   (the card's ask).
+4. **Rework re-picks** — the dump follows the run's own folder: a new
+   sequential run (`<slug>-1`) writes into ITS new folder; the previous
+   run's dump stays frozen history.
+
+**The refresh rule.** The reconciler REFRESHES the dump IN PLACE when it
+detects a human card change (the C07/C12 Reconcile doctrine — the
+machinery lands there, the contract here): it resolves the folder through
+the run's session `location.directory` + the slug convention — the folder
+is where the run's session says it is, NEVER a plans-tree-wide scan. A
+refresh rewrites the file and its stamp; it never reorders or drops a
+group's other dumps, and a Rework re-pick's new folder is a new dump, not
+a refresh of the frozen one.
 ## Failure-mode playbook
 
 | Symptom | Likely cause | Recovery |

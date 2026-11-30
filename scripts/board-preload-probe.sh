@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # board-preload-probe.sh — the AGENT-OWNED live-fire capability for the
-# board-context prefetch (2026/2026-10-chore-board-tick-cleanup, C03 T2,
-# OQ-N1 grant approved 2026-10-29). The coord runs it at T4 to collect the
+# card-runner board-block prompt hook (legacy runbook
+# 2026/2026-10-chore-board-tick-cleanup C03 T2, OQ-N1 grant approved
+# 2026-10-29; cf-140 C04 re-point — the injection path moved to card-runner
+# with the deleted plugin's surface). The coord runs it at T4 to collect the
 # proof citation the enable gate requires; it is invoked ONLY argument-bearing
 # (`all` or leg names) because the spaced grant literal
 # `bash scripts/board-preload-probe.sh *` cannot match a zero-arg command line
@@ -42,11 +44,12 @@
 #   LF10 get_card_details (cf-106 C07): the single-card read answers with the
 #        documented card fields — card_number and the identity fields, every
 #        checklist with finished-flagged items, and the slug stack
-#        (slug_stack + current_slug) — so the claim-time block has a live
-#        answer behind it.
+#        (slug_stack + current_slug) — so the coord's interim get_card_details
+#        call (the claim-time delivery leg retired in cf-140 C04; the tool and
+#        payload contract stay live) has a live answer behind it.
 #        LF8/LF9/LF10 answer `degraded` when the deployed image predates the
 #        preload surface (today's pin is wekan-mcp :v87, 26 tools); they are NOT
-#        part of `all` — the board-context citation run must not go red on an
+#        part of `all` — the citation run must not go red on an
 #        image pin the owner has not bumped yet.
 #
 # Launch topology (the location reality the chunk records): LF1/LF2/LF7 prove
@@ -85,8 +88,9 @@ STRUCTURAL_TOOLS="list_boards get_board list_lists list_swimlanes list_custom_fi
 # The cf-106 C06 payload legs (LF8/LF9) probe the deployed dev-boards answer,
 # so the claim-time fan-out they are supposed to kill has a live-fire answer.
 PRELOAD_TOOL="preload_board"
-# The cf-106 C07 card leg (LF10): the single-card read the claim-time block is
-# written from, probed for its identity fields and its parsed slug stack.
+# The cf-106 C07 card leg (LF10): the single-card read the coord's interim
+# call makes (the claim-time delivery leg retired in cf-140 C04), probed for
+# its identity fields and its parsed slug stack.
 CARD_TOOL="get_card_details"
 # LF10 reads the card a real pickup would take (In Process swimlane, pickup
 # order), not the board's first list: a card outside those lists can carry no
@@ -126,7 +130,7 @@ for arg in "$@"; do
     all) LEGS=(lf1 lf2 lf4 lf5 lf6 lf7) ;;
     lf1|lf2|lf3|lf4|lf5|lf6|lf7) LEGS+=("$lc") ;;
     # lf8/lf9/lf10 read the deployed payload, so they answer against the owner's
-    # image pin; excluded from `all` (the board-context citation stays green
+    # image pin; excluded from `all` (the citation run stays green
     # while the pin still predates the preload surface).
     lf8|lf9|lf10) LEGS+=("$lc") ;;
     *)
@@ -342,7 +346,7 @@ run_lf2() {
 }
 
 run_lf3() {
-  fail_leg LF3 "no live leg from the pipeline: the degrade proof needs breaking the dev-boards MCP config (ask-gated file, optional user-side leg only); the shipped offline arms are the primary proof and run under tests/opencode/board-context.test.ts"
+  fail_leg LF3 "no live leg from the pipeline: the degrade proof needs breaking the dev-boards MCP config (ask-gated file, optional user-side leg only); the shipped offline arms are the primary proof and run under tests/opencode/card-runner-block.test.ts"
 }
 
 run_lf4() {
@@ -700,8 +704,8 @@ run_lf7() {
     f="$RUN_DIR/$l-logs.txt"
     [ -f "$f" ] || continue
     hit=1
-    if grep -qE 'board fetch exceeded the|prompt left untouched|prompt hook degraded' "$f"; then
-      line=$(grep -m1 -E 'board fetch exceeded the|prompt left untouched|prompt hook degraded' "$f")
+    if grep -qE 'board context exceeded its|prompt left untouched|prompt hook degraded' "$f"; then
+      line=$(grep -m1 -E 'board context exceeded its|prompt left untouched|prompt hook degraded' "$f")
       fail_leg LF7 "$l logs carry a budget/degrade line: $line"
       return 0
     fi

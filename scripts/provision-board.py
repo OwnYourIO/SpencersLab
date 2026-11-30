@@ -7,7 +7,8 @@ createCard rule's `checklist_extras`) and prints the ordered, idempotent
 action list that brings the board to the built-in spec: the Backlog→Planning
 list mirror, one `Bucket: <list>` label plus a createCard/moveCard rule pair
 per Planning list, the Provider: API / Provider: Local and Research: Parallel
-labels, the Inbox ensure, and — schema 2 only — the createCard checklist
+labels, the Inbox ensure, the In Process Awaiting Answers + Timeout ensures
+(O3 = PROVISION BOTH), and — schema 2 only — the createCard checklist
 spec diff. Printing the plan IS the dry run (C01 AC5): this engine never
 applies — no network module, no credential argument, no environment read
 (C01 AC4) — because agent sessions hold no board credentials and every
@@ -44,6 +45,14 @@ import sys
 SOURCE_SWIMLANE = "Backlog"
 TARGET_SWIMLANE = "Planning"
 INBOX_LIST = "Inbox"
+# The two C09 ensures (O3 = PROVISION BOTH, ruled 2026-11-23): the
+# reconciler-owned pause list and the reaper destination, both in the
+# In Process swimlane. The INBOX_LIST shape applies to both:
+# case-insensitive title match, never-rename, no Bucket label, no rule
+# pair, never mirrored into Planning.
+IN_PROCESS_SWIMLANE = "In Process"
+AWAITING_ANSWERS_LIST = "Awaiting Answers"
+TIMEOUT_LIST = "Timeout"
 BUCKET_PREFIX = "Bucket: "
 # The board's "Bucket Color" label carries this swatch; bucket labels
 # inherit it (card #90 ruling).
@@ -203,15 +212,25 @@ def swimlane_titles(snapshot, swimlane_name):
 
 
 def mirror_titles(backlog_titles):
-    """Backlog titles minus Inbox, deduplicated case-insensitively.
+    """Backlog titles minus the three never-mirrored lists, deduplicated case-insensitively.
 
     Inbox is a parking list, never a bucket: the first ruling excludes it
-    from the Planning mirror (C01 AC3).
+    from the Planning mirror (C01 AC3). Awaiting Answers and Timeout are
+    In Process outcome lists — never Planning-vocabulary lists — so a
+    human-placed Backlog homonym of either is excluded the same way:
+    the exclusion is by title (case-insensitive), and a homonym in
+    Backlog must not earn a Planning mirror, a Bucket label, or a rule
+    pair.
     """
+    never_mirror = {
+        INBOX_LIST.lower(),
+        AWAITING_ANSWERS_LIST.lower(),
+        TIMEOUT_LIST.lower(),
+    }
     mirror, seen = [], set()
     for title in backlog_titles:
         key = title.lower()
-        if key == INBOX_LIST.lower() or key in seen:
+        if key in never_mirror or key in seen:
             continue
         seen.add(key)
         mirror.append(title)
@@ -309,9 +328,12 @@ def plan_actions(snapshot):
         )
     for title in mirror:
         if title.lower() not in planning_seen:
-            actions.append(
-                {"action": "create_list", "title": title, "swimlane": TARGET_SWIMLANE}
-            )
+            actions.append({"action": "create_list", "title": title, "swimlane": TARGET_SWIMLANE})
+    in_process_titles = swimlane_titles(snapshot, IN_PROCESS_SWIMLANE)
+    in_process_seen = {title.lower() for title in in_process_titles}
+    for title in (AWAITING_ANSWERS_LIST, TIMEOUT_LIST):
+        if title.lower() not in in_process_seen:
+            actions.append({"action": "create_list", "title": title, "swimlane": IN_PROCESS_SWIMLANE})
 
     label_seen = {name.lower() for name in (snapshot.get("labels") or {})}
     rule_seen = existing_rule_keys(snapshot.get("rules"))

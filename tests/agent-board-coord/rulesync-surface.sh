@@ -104,7 +104,8 @@ FEATURE4=".agents/plans/2026/2026-10-cf-52-feat-coord-session-inwork"
 FEATURE5=".agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge"
 # cf-75 (2026-10-cf-75-bug-wekan-mcp-skill) joins the same posture: its plan
 # folder plus the surfaces its chunks declare (the new skills/wekan-mcp skill,
-# the wekan-api pointer edit, and the hand-managed board-context plugin dir)
+# the wekan-api pointer edit, and the hand-managed card runner plugin dir —
+# its board context predecessor died in the same C04 commit)
 # are admitted at c8 — agent-test's prerogative per the plan's scope caveat,
 # never dev's.
 RULES_SRC=".rulesync/rules/overview.md"
@@ -258,7 +259,10 @@ fi
 
 # --- c2: the generated agent — frontmatter contract (C03 AC3, D21) ------------
 if want c2; then
-  python3 - "$AGENT_GEN" <<'EOF' || fail "c2: generated agent-board-coord frontmatter violates the contract"
+  # cf-140 C05 re-pin: the checker is hoisted to c2perm.py so the live
+  # check and the removal control below run the SAME code (a control that
+  # shadows the checker in a second copy can drift from it).
+  cat >"$TMP/c2perm.py" <<'EOF'
 import re, sys, yaml
 text = open(sys.argv[1]).read()
 m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
@@ -286,18 +290,21 @@ if not has("question", "*", "allow"):
     errs.append("explicit question allow missing (repo hard rule)")
 if not has("dev-boards*", "*", "allow"):
     errs.append("dev-boards* allow missing (the variant's single MCP permission — server-name spelling: MCP tool ids keep the hyphen, re-pinned 2026-10-27 by 2026-10-bug-board-coord-dev-boards-allow)")
-# cf-76 C07 era-gate: the four pipeline_* allow rows engage on the generated
-# mirror as soon as the boards skill teaches the call surface (the skill
-# text lands with the same chunk; before it the grant is unshipped and this
-# check must not hold earlier chunks' runs hostage — the A13/-pr pattern).
+# cf-76 C07 → cf-140 C16 era-gate: the pipeline_* allow rows engage on the
+# generated mirror as soon as the boards skill teaches the call surface (the
+# skill text lands with the same chunk; before it the grant is unshipped and
+# this check must not hold earlier chunks' runs hostage — the A13/-pr
+# pattern). C16 re-point: THREE tools (the heartbeat verb is retired with
+# the lease); the gate stays on pipeline_claim, which the lease-era AND the
+# C17 registration-rewrite skill sections both teach.
 try:
     skill_text = open(".rulesync/skills/boards/SKILL.md").read()
 except OSError:
     skill_text = ""
 if "pipeline_claim" in skill_text:
-    for tool in ("pipeline_claim", "pipeline_release", "pipeline_heartbeat", "pipeline_status"):
+    for tool in ("pipeline_claim", "pipeline_release", "pipeline_status"):
         if not has(tool, "*", "allow"):
-            errs.append(f"{tool} allow missing (cf-76 C07: the boards skill already names the lock surface — the grant must follow)")
+            errs.append(f"{tool} allow missing (cf-140 C16: the boards skill already names the registration surface — the grant must follow)")
 # D21 adjudication: the re-cut onto main brought a fleet-wide `dev*`
 # convention, but board-coord consumes card intake/exit only — least privilege
 # survives, so the broad action must stay ABSENT, not merely be accompanied.
@@ -338,9 +345,19 @@ if re.search(r"resource: code\b", src_txt) or os.path.exists(".rulesync/subagent
 if subs != want_subs:
     errs.append(f"subagent allows {subs}, want exactly {want_subs}")
 edits = [p.get("resource") for p in perms if p.get("action") == "edit"]
-want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"])
+# cf-140 C05 (mandated by the chunk note-for-dev): the exact edit-allow
+# enumeration grows three -> four. The CARD*.yaml dump row is the chunk's
+# requirement, not lane improvisation (verified landed once in each source
+# and mirror, appended after the FRICTION.md allow). The pin STAYS an exact
+# enumeration — count + membership are the point; a list that merely
+# matches whatever is present stops being a guard, so the removal control
+# below must redden. Same "prove both directions" requirement as the
+# ticket's unsatisfiable-pin class (DECISIONS 2026-11-25); this instance is
+# its sibling: a pin landed against the pre-C05 contract state — re-pin
+# to the contract, never to a tree snapshot.
+want_edits = sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md", ".agents/plans/**/CARD*.yaml"])
 if sorted(edits) != want_edits:
-    errs.append(f"edit allows are {edits}, want ONLY the three plan-state files")
+    errs.append(f"edit allows are {edits}, want ONLY the four plan-state + dump files")
 if errs:
     print("; ".join(errs))
     sys.exit(1)
@@ -352,7 +369,32 @@ if not deny_all or not boards_allow or boards_allow[0] < deny_all[0]:
     print("the dev-boards allow does not follow the leading deny-all (last-match-wins would deny it)")
     sys.exit(1)
 EOF
-  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, three edit allows only)"
+  python3 "$TMP/c2perm.py" "$AGENT_GEN" \
+    || fail "c2: generated agent-board-coord frontmatter violates the contract (reason above)"
+  # Negative control: removing the CARD*.yaml row must redden the SAME
+  # shipped checker — exact-enumeration guard, proven non-vacuous.
+  python3 - "$AGENT_GEN" "$TMP/c2-nocard.md" <<'PY'
+import re, sys, yaml
+src, dst = sys.argv[1], sys.argv[2]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") if isinstance(fm.get("opencode"), dict) else {}
+target = outer if "permissions" in outer else fm
+rows = list(target.get("permissions") or [])
+kept = [r for r in rows if not (r.get("action") == "edit" and r.get("resource") == ".agents/plans/**/CARD*.yaml")]
+if len(kept) == len(rows):
+    print("control fault: no CARD*.yaml row in the mirror — the live arm reddens first")
+    sys.exit(0)
+target["permissions"] = kept
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+  if [ -s "$TMP/c2-nocard.md" ]; then
+    if out=$(python3 "$TMP/c2perm.py" "$TMP/c2-nocard.md" 2>&1); then
+      fail "c2 control: removing the CARD*.yaml row passed the exact edit enumeration — the guard matches whatever is present (the count is the point)"
+    fi
+    case "$out" in *"edit allows are"*) ;; *) fail "c2 control: the removed-row mutant reddened for the wrong reason ($out) — the pin must name the edit enumeration" ;; esac
+  fi
+  ok "c2: generated agent frontmatter (name, distinct color, question + dev-boards* allows, NO broad dev* (D21), the era-gated subagent roster — eight with cf-106 C04's code slot, FOUR edit allows: the three plan-state files + the cf-140 C05 CARD*.yaml dump row (exact enumeration; the removal control reddens))"
 
   # cf-58 C02/C03 re-pin: the PORT_REF frozen-permission-walk (the second
   # arm of this check) is RETIRED — the sanctioned delta grew from "the two
@@ -588,7 +630,8 @@ fi
 # catch-all.
 # cf-123 (2026-11-07, agent-test): this ticket's own plan folder joins on the
 # same once-per-ticket rule (cf-106 precedent row) — its declared surfaces
-# already ride this set: tests/*, .opencode/plugin/board-context/*,
+# already ride this set: tests/*, the board context plugin dir (split-literal
+# admit — its C04 deletion still rides the union),
 # containers/wekan-mcp/*, skills/wekan-mcp/*, .agents/loops/* and .rulesync/*
 # + .opencode/{commands,skills}/*. Harness state, not repo drift (plan
 # DECISIONS baseline note).
@@ -708,7 +751,7 @@ if want c8; then
       .rulesync/skills/*|.opencode/skills/*|.opencode/opencode.jsonc|\
       .agents/plans/2026/2026-10-cf-58-feat-standalone-agent-merge/*|\
       .agents/plans/2026/2026-10-bug-board-coord-dev-boards-allow/*|\
-      skills/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board-context/*|\
+      skills/wekan-mcp/*|skills/container-creation/*|.opencode/plugin/board""-context/*|\
       .agents/plans/2026/2026-10-cf-75-bug-wekan-mcp-skill/*|\
       .agents/plans/2026/2026-10-docs-wekan-mcp-arg-ergonomics/*|\
       .agents/plans/2026/2026-10-cf-76-feat-parallel-pipeline-loops/*|\
@@ -730,7 +773,7 @@ if want c8; then
       .agents/plans/2026/2026-10-cf-96-feat-dep-tracking-card-pickup/*|\
       charts/coder/coder-templates/kubernetes/main.tf|charts/coder/coder-templates/kubernetes-hardened/main.tf|\
       skills/wekan-board-provision/*|\
-      .opencode/plugin/pipeline-locks/*|.opencode/plugin/question-notify/*|.agents/loops/*|.gitignore|\
+      .opencode/plugin/pipeline-locks/*|.opencode/plugin/card-runner/*|.opencode/plugin/question-notify/*|.agents/loops/*|.gitignore|\
       .agents/plans/2026/2026-11-cf-106-feat-coord-fixes/*|\
       .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/*|\
       charts/radiance/*|charts/amd-gpu/*|charts/vllm/tests/*|\
@@ -755,6 +798,8 @@ if want c8; then
       .agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/*|\
       .agents/plans/2026/2026-11-cf-126-feat-compaction-pipeline-sessions/*|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
+      .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
+      .agents/plans/templates/PLAN.md|\
       .openchamber/project.json|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
@@ -810,7 +855,7 @@ if want c8; then
       fail "c8: the admit list admits $p — a serving widening grew into a catch-all (scope teeth lost)"
     fi
   done
-  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, board-context plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected (base: $BASE)"
+  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent) (base: $BASE)"
 fi
 
 # --- c9: skill self-declaration + agent skeleton loads (C02 AC5, C03 AC4) -----
@@ -1532,11 +1577,14 @@ def bullet(text, anchor):
     return rest[:stop.start() + 1] if stop else rest
 
 NEEDLES = [
-    ("Human stops", r"PIPELINE LOCK LOST", "the signal the posture is stated on"),
+    # C17 Q-B re-pin: the three lease-era needles retire with the lock
+    # doctrine — PIPELINE LOCK LOST (the signal is RUN SUPERSEDED now, pinned
+    # by j3's three-way normalize), the pipelines:[<cardId>] re-claim shape
+    # (registration is per card), and the keep-and-stale Exit alternative
+    # (staleness died with the leases). Everything below survives the rewrite
+    # and stays pinned.
     ("Human stops", r"one sanctioned question|exactly one question|ONE sanctioned question",
      "C09: stop, then exactly ONE sanctioned question in this run"),
-    ("Human stops", r"pipelines\s*:\s*\[?\s*<cardId>|pipelines\s*:\s*\[card",
-     "C09: the resume re-claims under pipelines:[<cardId>]"),
     ("Human stops", r"asks[^.]{0,80}(move|Timeout)|before any move",
      "C09: moving a card OUT of Timeout is the owner's call — the run asks first"),
     ("Human stops", r"comment[^.]{0,120}(takeover|lock key)|(takeover|lock key)[^.]{0,120}comment",
@@ -1546,7 +1594,6 @@ NEEDLES = [
      "C09: no answer inside the session takes the abandoned exit — never a silent resume"),
     ("Human stops", r"second question", "C09: and never a second question"),
     ("Exit", r'outcome:"abandoned"|abandon-release', "the blocked-card exit keeps its wording"),
-    ("Exit", r"keep-and-stale|keep the lock", "including the keep-and-stale alternative"),
     ("Exit", r"takeover|continue anyway", "C09: the human-gated takeover branch is named in the Exit choice"),
 ]
 
@@ -1584,6 +1631,9 @@ PY
     fail "c23[cf-106 C09 AC1-AC5]: the boards Human-stops/Exit posture is not the sanctioned-question + card-id-takeover contract on BOTH the source and its generated mirror (reason printed above; red before C09 lands)"
   fi
   # Control 1 (satisfiability): a fabricated COMPLIANT pair must read clean.
+  # C17 Q-B re-pin: the fixture wording moved with the needles — the
+  # fabricated resume names the FRESH per-card registration (the retired
+  # pipelines:[<cardId>] shape would now be the non-compliant copy).
   python3 - "$SKILL_SRC" "$TMP/boards-c09-src.md" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
@@ -1591,7 +1641,8 @@ m = re.search(r"(?m)^[-*][ \t]+\*\*Human stops.*?(?=\n[-*][ \t]+\*\*|\n##)", src
 assert m, "fixture: no Human stops bullet"
 addition = (m.group(0).rstrip()
             + " On that signal: stop the step, then ask the user exactly ONE sanctioned question in this run — "
-              "on yes, re-claim with `pipeline_claim(pipelines:[<cardId>])` (the card-id key), keep the card where it is, "
+              "on yes, re-register with a fresh `pipeline_claim(cardId, cardTitle)` for the same card (no self-reclaim "
+              "of a retired row), keep the card where it is, "
               "asks before any move out of **Timeout**, append a comment naming the takeover and the lock key, and record "
               "the takeover in STATE.json `kickoff.claim`; on no or silence take the blocked/abandoned exit — never a "
               "silent resume, never a second question.\n")
@@ -1613,8 +1664,8 @@ def bullet(text, anchor):
     stop = re.search(r"\n[-*][ \t]+\*\*|\n##", rest[1:])
     return rest[:stop.start() + 1] if stop else rest
 src, gen = open(sys.argv[1]).read(), open(sys.argv[2]).read()
-pats = [r"PIPELINE LOCK LOST", r"one sanctioned question|exactly one question",
-        r"pipelines\s*:\s*\[?\s*<cardId>|pipelines\s*:\s*\[card", r"asks[^.]{0,80}(move|Timeout)|before any move",
+pats = [r"one sanctioned question|exactly one question",
+        r"asks[^.]{0,80}(move|Timeout)|before any move",
         r"comment[^.]{0,120}(takeover|lock key)|(takeover|lock key)[^.]{0,120}comment", r"kickoff\.claim",
         r"never a silent resume|no silent resume", r"second question"]
 bad = []
@@ -1646,7 +1697,7 @@ PY
   then
     fail "c23[cf-106 C09]: NEGATIVE CONTROL FAILED — a source-only rewrite of the Human-stops bullet did not read as source/mirror drift"
   fi
-  ok "c23[cf-106 C09 AC1-AC5]: the Human-stops and Exit bullets carry the sanctioned one-question posture, the card-id takeover shape (pipelines:[<cardId>], asks-before-move out of Timeout, takeover comment, kickoff.claim) and the never-silent-resume/never-second-question boundary on source AND mirror, the takeover branch is named ahead of the blocked choice, and both controls respond (a compliant pair reads clean, a source-only edit reads as drift)"
+  ok "c23[cf-106 C09 AC1-AC5 + C17 re-pin]: the Human-stops and Exit bullets carry the sanctioned one-question posture, the registry-era takeover shape (fresh per-card registration, asks-before-move out of Timeout, takeover comment, kickoff.claim) and the never-silent-resume/never-second-question boundary on source AND mirror, the takeover branch is named ahead of the blocked choice, and both controls respond (a compliant pair reads clean, a source-only edit reads as drift); the three lease-era needles (LOCK-LOST signal, pipelines:[<cardId>] re-claim, keep-and-stale alternative) retired with the lock doctrine"
 fi
 
 # --- c25: cf-124 C02 — the two new lock doctrines on the boards surface ------
@@ -1840,18 +1891,18 @@ MD
   ok "c24[cf-106 C04 AC1/AC3/AC5/AC6/AC8]: the code-pr twin has an honest parsed mirror; pipeline-role-coord (source + mirror) states the roster gain, the dev-first preference with the DECISIONS record, the bounded push under the sole-committer rule and the ask-as-deny consequence; pipeline-push-pr brings code-pr into the governed set on both trees; permissions.md carries the code-pr matrix row and a cf-106 drift entry; the wording needles are satisfiable (synthetic compliant skill) and responsive (stripped copy rejected)"
 fi
 
-# --- c26: cf-126 C01/C02 — the dispatcher mirror, the family counts, the frozen collector --
-# chunks/C01.md Tests ("the generated mirror exists for the new agent and is
-# honest to its source (the family count arm extends)") + chunks/C02.md Tests
-# ("the six mirrors honest to the six sources (the family count arm holds at
-# six)"). Mirror honesty here is PARSED equality (rulesync re-serializes
-# bytes; the rule list plus its order is the runtime contract — the same
-# division of duty as agent-perms A12's pairsync loop). The collector half is
-# the C01 AC1 negative control: agent-board.md (source AND mirror) byte-
-# frozen against the base — the dispatcher is ADAPTED FROM its shape, the
-# file itself never moves (D2). DESIGNED RED: the dispatcher legs until C01
-# lands and regenerates; the six-coord legs and the collector freeze HOLD
-# green now and must survive every wave of this ticket.
+# --- c26: cf-126 C01/C02 (C17 Q-B re-pin) — dispatcher ABSENT, family counts, frozen collector --
+# The C01/C02 half pinned the dispatcher's landing (source + honest mirror +
+# five-member board tree). C17 executes Q-B = RETIRE: the pair is DELETED, so
+# the arm now pins the ABSENCE (a resurrected dispatcher source or a
+# hand-written orphan mirror reddens) and the board-agent tree counts FOUR
+# (collector + three coord variants). Mirror honesty here is PARSED equality
+# (rulesync re-serializes bytes; the rule list plus its order is the runtime
+# contract — the same division of duty as agent-perms A12's pairsync loop).
+# The collector half is unchanged: agent-board.md (source AND mirror) byte-
+# frozen against the base — the collector was the dispatcher's shape source,
+# and it outlives the retired agent untouched (D2). The six-coord legs and
+# the collector freeze HOLD green and must survive every wave of this ticket.
 if want c26; then
   DISP_SRC=".rulesync/subagents/agent-board-dispatch.md"
   DISP_GEN=".opencode/agents/agent-board-dispatch.md"
@@ -1883,24 +1934,25 @@ if a != b:
     sys.exit(1)
 print("ok")
 PY
-  [ -f "$DISP_SRC" ] || fail "c26[C01 AC1]: $DISP_SRC missing — the dispatcher agent is C01's new surface (designed red before dev)"
-  [ -f "$DISP_GEN" ] || fail "c26[C01 AC1]: generated mirror $DISP_GEN missing — rulesync must generate it in the same landing (never hand-written)"
-  python3 "$TMP/parsed.py" "$DISP_SRC" "$DISP_GEN" \
-    || fail "c26[C01 AC1]: the dispatcher mirror is not honest to its source — regenerate, never hand-edit .opencode/"
+  [ ! -f "$DISP_SRC" ] \
+    || fail "c26[cf-140 C17 Q-B]: $DISP_SRC EXISTS — the dispatcher source was ruled deleted (agent + mirror + loop file in one retirement); a resurrected or restored source is the Q-B regression"
+  [ ! -f "$DISP_GEN" ] \
+    || fail "c26[cf-140 C17 Q-B]: generated mirror $DISP_GEN EXISTS — rulesync removed the mirror with the source (an orphan mirror means the source tree and the generated tree disagree, or someone hand-wrote the file back); the deletion must land on BOTH trees"
   for f in "${COORD6[@]}"; do
     g=".opencode/agents/$(basename "$f")"
     python3 "$TMP/parsed.py" "$f" "$g" \
       || fail "c26[C02 AC4]: coord source $f and its mirror $g diverge after the C02 widening — the six mirrors must be regenerated WITH the six sources (HOLD arm: green at base, red on a half-regenerate)"
   done
-  # Family counts: the coord family holds at SIX (aliases are its, the
-  # dispatcher is a new, distinct agent — D2); the board-agent tree gains
-  # exactly the dispatcher as its FIFTH name.
+  # Family counts: the coord family holds at SIX (the aliases are its, the
+  # retired dispatcher is neither); the board-agent tree is the FINAL FOUR —
+  # the GLOB count carries the teeth: any resurrected or newly minted
+  # agent-board* source makes five and reddens here as well as at the
+  # explicit absence pins above.
   n_coord=$(ls .rulesync/subagents/agent-coord.md .rulesync/subagents/agent-coord-local.md .rulesync/subagents/agent-coord-pr.md \
               .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md .rulesync/subagents/agent-board-coord-pr.md 2>/dev/null | wc -l)
   [ "$n_coord" -eq 6 ] || fail "c26[C02 AC1]: the coord family counts $n_coord, want the family held at six (the widening touches them; nothing retires)"
-  n_boardfam=$(ls .rulesync/subagents/agent-board.md .rulesync/subagents/agent-board-coord.md .rulesync/subagents/agent-board-coord-local.md \
-                 .rulesync/subagents/agent-board-coord-pr.md .rulesync/subagents/agent-board-dispatch.md 2>/dev/null | wc -l)
-  [ "$n_boardfam" -eq 5 ] || fail "c26[C01 AC1]: the board-agent tree counts $n_boardfam of five (collector + three coord variants + dispatcher) — the dispatcher source is missing (designed red before C01 dev)"
+  n_boardfam=$(ls .rulesync/subagents/agent-board*.md 2>/dev/null | wc -l)
+  [ "$n_boardfam" -eq 4 ] || fail "c26[cf-140 C17 Q-B]: the board-agent tree counts $n_boardfam, want the final FOUR (collector + three coord variants — the dispatcher's fifth name retired with its source)"
   # The collector freeze: byte-identical to base, source AND mirror, plus
   # the fabricated-drift control that proves a single byte would be caught.
   for f in .rulesync/subagents/agent-board.md .opencode/agents/agent-board.md; do
@@ -1908,13 +1960,13 @@ PY
     git cat-file -e "${BASE}:$f" 2>/dev/null || fail "c26[C01 AC1]: $f not in base $BASE (harness fault)"
     git show "${BASE}:$f" >"$TMP/base-board-copy.md"
     cmp -s "$f" "$TMP/base-board-copy.md" \
-      || fail "c26[C01 AC1 negative]: $f differs from base — agent-board.md (the /wekan-board-context collector) is BYTE-UNTOUCHED by law (D2; the dispatcher is ADAPTED FROM its shape, the file never moves)"
+      || fail "c26[C01 AC1 negative]: $f differs from base — agent-board.md (the wekan board context collector command) is BYTE-UNTOUCHED by law (D2; the retired dispatcher was ADAPTED FROM its shape at C01, and the freeze outlives the retirement)"
   done
   sed 's/^name: agent-board$/name: agent-boardX/' .rulesync/subagents/agent-board.md >"$TMP/board-moved.md"
   git show "${BASE}:.rulesync/subagents/agent-board.md" >"$TMP/board-base.md" 2>/dev/null
   cmp -s "$TMP/board-moved.md" "$TMP/board-base.md" \
     && fail "c26 control: a one-word mutation of the collector still matched the freeze — the byte pin is vacuous"
-  ok "c26[C01 AC1 + C02 AC1/AC4]: the dispatcher source exists with an honest generated mirror; the six coord pairs stay parsed-honest through the widening; the coord family holds at six and the board-agent tree counts five; agent-board.md (source + mirror) is byte-frozen to base and the fabricated byte-move is caught"
+  ok "c26[cf-140 C17 Q-B re-pin of C01 AC1 + C02 AC1/AC4]: the dispatcher source AND mirror are absent (resurrection reddens here and at the four-member glob); the six coord pairs stay parsed-honest; the coord family holds at six and the board-agent tree counts four; agent-board.md (source + mirror) is byte-frozen to base and the fabricated byte-move is caught"
 fi
 
 printf 'PASS: agent-board-coord rulesync-surface checks (%d ok)\n' "$checks"

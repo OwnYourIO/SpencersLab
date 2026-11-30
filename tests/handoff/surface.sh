@@ -37,7 +37,7 @@
 # non-vacuity discipline).
 #
 # Usage:
-#   bash tests/handoff/surface.sh           # H1..H9
+#   bash tests/handoff/surface.sh           # H1..H10
 #   bash tests/handoff/surface.sh H1 H8     # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -58,11 +58,11 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 7 8 9; do WANT["h$i"]=1; done
+  for i in 1 2 3 4 5 6 7 8 9 10; do WANT["h$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^h[1-9]$ ]] || fail "unknown check id '$a' (expected H1..H9)"
+    [[ "$lc" =~ ^h(1[0-9]|[1-9])$ ]] || fail "unknown check id '$a' (expected H1..H10)"
     WANT["$lc"]=1
   done
 fi
@@ -203,12 +203,17 @@ if want h5; then
       || fail "H5[C03 AC4/D15 + C07 re-pin]: $f's Context-handoff section does not state the dispatcher's reset shape — C07: the dispatcher re-grounds IN PLACE (loop body + marker + board reads re-consumed at the boundary; the proxy behavior and the card-spawn job stand) — the reset-per-marker spawn-end is retired (designed red until C07 dev rewords line (e); 're-grounds' is the line-(e) verb — the intro's 're-grounding' and the (f) scope note's generic-leg 'successor-bootstrap' are different phrases)"
     hits=$(python3 "$TMP/sectneg.py" "$f" 'Context handoff' 'running facts' 'then ending' 'spawn the successor')
     [ -z "$hits" ] || fail "H5[cf-126 C07 AC3]: $f's Context-handoff section still carries the retired close-protocol tokens ($hits) — the spawn-end shape left with the doctrine swap (designed red pre-landing; the (f) scope note's generic-leg 'successor-bootstrap' wording is a different phrase and stays)"
-    python3 "$TMP/sectwin.py" --ci "$f" 1400 'Dispatcher (shared session)' 're-ground' 'marker' \
-      || fail "H5[C03 AC4/D15 + C07 re-pin]: $f's Dispatcher section does not carry the reworded reset cite — the in-session contract sentence (still cite-only for mechanics — the plugin owns them) (designed red until C07 dev rewords the cite)"
-    hits=$(python3 "$TMP/sectneg.py" "$f" 'Dispatcher (shared session)' 'successor dispatcher')
-    [ -z "$hits" ] || fail "H5[cf-126 C07 AC3]: $f's Dispatcher section still carries the retired successor-dispatcher bootstrap ($hits) — the reworded cite says the dispatcher re-grounds in place (designed red pre-landing)"
+    # NEEDLE NOTE (2026-11-27, this lane): the spec's literal pair 're-ground'/'marker'
+    # cannot pass here under sectwin's first-occurrence semantics (first 're-ground' is
+    # the spawn contract's 're-grounding' at 2877, first 'marker' the delegated-marker
+    # Exits bullet at 6767 — span 3890 > 1400). These two needles are unique in the
+    # section and land in the one reworded reset sentence — the claim, tightened.
+    python3 "$TMP/sectwin.py" --ci "$f" 1400 'Reconcile loop' 're-grounds in place' 'marker lookup' \
+      || fail "H5[C03 AC4/D15 + C07 re-pin]: $f's Reconcile section (renamed from Dispatcher (shared session) at cf-140 C07) does not carry the reworded reset cite — the in-session contract sentence (still cite-only for mechanics — the plugin owns them)"
+    hits=$(python3 "$TMP/sectneg.py" "$f" 'Reconcile loop' 'successor dispatcher')
+    [ -z "$hits" ] || fail "H5[cf-126 C07 AC3]: $f's Reconcile section still carries the retired successor-dispatcher bootstrap ($hits) — the reworded cite says the dispatcher re-grounds in place"
   done
-  ok "H5[C03 AC4/D15 + C07 re-pin]: the dispatcher's in-place re-grounding reset (line (e)) + the reworded Dispatcher-section cite (retired spawn-end tokens absent; source + mirror)"
+  ok "H5[C03 AC4/D15 + C07 re-pin]: the dispatcher's in-place re-grounding reset (line (e)) + the reworded Reconcile-section cite (anchor renamed from Dispatcher (shared session) at cf-140 C07; retired spawn-end tokens absent; source + mirror)"
 fi
 
 # --- H6: the repo-wide scope note, cite-only (line f, the OQ3 ruling) ------------
@@ -221,15 +226,38 @@ if want h6; then
 fi
 
 # --- H7: role-coord step 8b cites the Stage map (never restates) ------------------
+# C18 review MAJOR-2 re-pin (dated 2026-11-30): d7ff009c6 rewrote the step-8b
+# noun "the dispatcher's TOP-LEVEL spawn" -> "the reconciler's" (correct under
+# the boards Stage map's Deployment row + C17 Q-B). The needle follows the
+# RULING: the arm's intent — 8b names the deploy-fix spawn's SHAPER as the
+# board-family shape, citing the Stage map — is satisfied only by the
+# reconciler phrasing now. Round-2 fold (r-nit-1): THREE faces — reconciler
+# presence, Stage map cite, and a SOURCE-GATED negative: while the dispatch
+# source stays deleted, the retired noun co-present in 8b reddens (the
+# reviewer's coexist mutant passed the two presence pins cold; the m4 era-gate
+# pattern applied to the noun, lifted only if an owner ruling re-ships the
+# source). All three directions proven: shipped green; full-swap red; coexist
+# red — the presence claim alone no longer promises what it cannot enforce.
 if want h7; then
   for f in "$RC_SRC" "$RC_GEN"; do
     [ -f "$f" ] || fail "H7: $f missing (harness fault)"
-    python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'dispatcher' \
-      || fail "H7[C03 Tasks/C01 D18]: $f's step 8b does not name the dispatcher's top-level spawn as the board-family shape (red before C03 dev)"
+    python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'reconciler' \
+      || fail "H7[C03 Tasks/C01 D18 + MAJOR-2 re-pin]: $f's step 8b does not name the reconciler's TOP-LEVEL spawn as the board-family shape — the post-Q-B spawner is the reconciler (the dispatcher noun is retired; its return here is the stale doctrine this arm now rejects)"
     python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'Stage map' \
       || fail "H7[C03 Tasks]: $f's 8b cross-reference does not cite the Stage map — the board-family clause lives there (cite, never restate)"
+    # Third face (r-nit-1 fold): the presence pins above catch the FULL SWAP
+    # revert but not COEXISTENCE (reconciler + dispatcher side by side reads
+    # green on both). The negative leg closes that gap, source-gated in the
+    # m4 era-gate pattern: while the dispatch agent source stays deleted (Q-B
+    # = RETIRE, ruled), the retired noun co-present in 8b is stale doctrine —
+    # RED. If an owner ruling ever re-ships the source, the gate lifts with it.
+    if [ ! -f ".rulesync/subagents/agent-board-dispatch.md" ]; then
+      if python3 "$TMP/sectwin.py" --ci "$f" 900 '8b' 'dispatcher' >/dev/null 2>&1; then
+        fail "H7[MAJOR-2 + r-nit-1 third face]: $f's step 8b co-carries the dispatcher noun while .rulesync/subagents/agent-board-dispatch.md is DELETED — Q-B retired the spawner; 8b naming both is the coexistence drift the presence pins alone cannot see"
+      fi
+    fi
   done
-  ok "H7[C03]: role-coord 8b names the dispatcher shape and cites the Stage map (source + mirror)"
+  ok "H7[C03 + MAJOR-2/r-nit-1 three faces]: role-coord 8b names the reconciler's top-level spawn, cites the Stage map, and REJECTS the retired noun co-present while its source stays deleted (source + mirror)"
 fi
 
 # --- H8: the opencode.jsonc compaction contract (C03 AC5) -------------------------
@@ -417,6 +445,50 @@ if errs:
     print("; ".join(errs)); sys.exit(1)
 PY
   ok "H9[C04]: the q27 trio's priorities/wire ids stand and the served-context comment equals the rows' limit.context (parity invariant; the dated retarget rides the gate receipt)"
+fi
+
+# --- H10: cf-140 C16 — the pointer-law wording is byte-stable across the rename ---
+# The C16 sweep rewords the plugin name (the lease-era plugin → card-runner) + any
+# lease-vocabulary sentence in the 24 subagent compaction paragraphs; every
+# other sentence stays BYTE-IDENTICAL. This arm pins the two universal
+# pointer-law tokens in all 24 bodies (sources + mirrors) and the
+# relaunch-FRESH sentence in the seven bodies that carry it (the four
+# relaunch-fresh + the three board-coord — per-file, so a drift that
+# rewords one body's sentence reddens on the file name).
+# C19 close-out re-pin (hidden red BEHIND H9's batch stop — the fresh W2-class
+# instance this round exists to record): the roster still named
+# agent-board-dispatch, whose source was deleted at C17 (80ec09fa4), firing the
+# harness-fault guard on every run. Mirrors the C17 agent-narratives re-pin
+# exactly: PIPE16 -> PIPE15 (the retired member drops; the reconciler does NOT
+# join — same discipline as the narratives PIPE15, which keeps the roster at
+# the settled-base-frozen set and lets N12 own the reconciler surface).
+if want h10; then
+  PIPE15=(agent-coord agent-coord-local agent-coord-pr agent-board-coord agent-board-coord-local
+          agent-board-coord-pr agent-plan agent-test agent-explore agent-research
+          agent-dev-local agent-dev-pr agent-review agent-dev-deploy agent-dev-deploy-pr)
+  STAND9=(code code-pr dev dev-local dev-pr debug planner ask review)
+  FRESH7="agent-plan agent-test agent-explore agent-research agent-board-coord agent-board-coord-local agent-board-coord-pr"
+  for side in ".rulesync/subagents" ".opencode/agents"; do
+    for n in "${PIPE15[@]}" "${STAND9[@]}"; do
+      f="$side/$n.md"
+      [ -f "$f" ] || fail "H10[cf-140 C16]: $f missing (harness fault)"
+      sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
+      [ -n "$sec" ] || fail "H10[cf-140 C16]: $f lacks the '## Compaction & fresh-start' section (N1's pin names it)"
+      case "$sec" in
+        *"compact pointer"*"keyed instructions note"*) : ;;
+        *) fail "H10[cf-140 C16]: $f's section lost the pointer-law wording (the compact-pointer / keyed-instructions-note sentence) — the C16 rename is name+vocabulary-only, the contract sentences are byte-stable";;
+      esac
+    done
+    for n in $FRESH7; do
+      f="$side/$n.md"
+      sec=$(sed -n "$(grep -n '## Compaction & fresh-start' "$f" | head -1 | cut -d: -f1),\$p" "$f" 2>/dev/null)
+      case "$sec" in
+        *"FRESH on the full brief"*) : ;;
+        *) fail "H10[cf-140 C16]: $f's section lost the relaunch-FRESH sentence (FRESH on the full brief) — byte-stable across the rename";;
+      esac
+    done
+  done
+  ok "H10[cf-140 C16 + C19 re-pin]: the pointer-law wording is byte-stable across the rename — 24/24 bodies carry the compact-pointer/keyed-note sentence, the seven fresh-brief bodies keep FRESH on the full brief (sources + mirrors; the retired dispatch member left the roster with its source)"
 fi
 
 printf 'PASS: handoff doctrine + repo-config checks (%d ok)\n' "$checks"

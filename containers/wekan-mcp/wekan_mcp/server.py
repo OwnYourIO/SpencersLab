@@ -1558,7 +1558,17 @@ def preload_board(
     (bodyless, non-JSON, or an error body the route returned at 200) fails the
     call, because this payload carries no degradation flag and an empty
     grouping is indistinguishable from an empty board — a consumer can only
-    degrade around a read that actually failed. The unresolved-parent tail
+    degrade around a read that actually failed. So does a non-empty export
+    document that lacks any of the six section keys the pinned v12.99
+    exporter assembles unconditionally on both export paths (customFields,
+    checklistItems, checklists, cards, lists, swimlanes — source-only, never
+    live-verified): an unselected section comes back as a PRESENT empty
+    array, a present empty list is the only valid "none" answer, and an
+    absent key is a malformed pull, not an empty board. The four folded
+    sites stay deliberately unguarded — the board-header spread (labels) and
+    the raw card-document keys (cardDependencies, customFields, labelIds):
+    the exporter never assembles them, so absence there is legitimate
+    output, never a failure. The unresolved-parent tail
     (see below) rides only the unfiltered read: a group with no declared
     swimlane has no title to match, so a filtered answer is exactly the named
     swimlanes. The second bound is with_checklists, which trims the per-card
@@ -1592,6 +1602,48 @@ def preload_board(
             f"(got {type(doc).__name__})"
         )
 
+    # The pinned v12.99 exporter assembles these six section keys
+    # unconditionally on both export paths (an unselected section comes back
+    # as a PRESENT empty array — source-only, never live-verified), so on
+    # this non-empty document an absent key is a malformed pull, not an
+    # empty section: each guard fails the call before the key's first use,
+    # and the extractions below carry no or-[]/.get-default fold — the
+    # payload carries no degradation flag, so a keyless [] is
+    # indistinguishable from a degraded pull. The four folded sites below
+    # (the board-header spread labels; the raw card keys cardDependencies,
+    # customFields, labelIds) stay folded on purpose: the exporter never
+    # assembles them, so absence there is legitimate output, never a failure.
+    if "customFields" not in doc:
+        raise WekanError(
+            "preload_board: the export document lacks the customFields key "
+            "— an absent section is a malformed answer, not an empty one"
+        )
+    if "checklistItems" not in doc:
+        raise WekanError(
+            "preload_board: the export document lacks the checklistItems key "
+            "— an absent section is a malformed answer, not an empty one"
+        )
+    if "checklists" not in doc:
+        raise WekanError(
+            "preload_board: the export document lacks the checklists key "
+            "— an absent section is a malformed answer, not an empty one"
+        )
+    if "cards" not in doc:
+        raise WekanError(
+            "preload_board: the export document lacks the cards key — an "
+            "absent section is a malformed answer, not an empty one"
+        )
+    if "lists" not in doc:
+        raise WekanError(
+            "preload_board: the export document lacks the lists key — an "
+            "absent section is a malformed answer, not an empty one"
+        )
+    if "swimlanes" not in doc:
+        raise WekanError(
+            "preload_board: the export document lacks the swimlanes key — "
+            "an absent section is a malformed answer, not an empty one"
+        )
+
     # The board header rides the export ROOT (models/exporter.js spreads the
     # board document), so labels are read from there; the name maps let a
     # consumer resolve label_ids and field ids without a second call.
@@ -1601,17 +1653,17 @@ def preload_board(
     }
     field_names = {
         cf.get("_id"): cf.get("name")
-        for cf in doc.get("customFields", []) if isinstance(cf, dict)
+        for cf in doc["customFields"] if isinstance(cf, dict)
     }
     slug_field_ids = {fid for fid, name in field_names.items() if name == "slug"}
 
     # Checklist state arrives in the same response as two flat arrays.
     items_by_checklist: dict = {}
-    for item in doc.get("checklistItems") or []:
+    for item in doc["checklistItems"]:
         if isinstance(item, dict):
             items_by_checklist.setdefault(item.get("checklistId"), []).append(item)
     kept_checklists = [
-        cl for cl in doc.get("checklists") or []
+        cl for cl in doc["checklists"]
         if isinstance(cl, dict)
         and (cl.get("title") in _PRELOAD_CHECKLIST_TITLES
              or len(items_by_checklist.get(cl.get("_id"), []))
@@ -1631,7 +1683,7 @@ def preload_board(
 
     cards_by_list: dict = {}
     dependencies: list = []
-    for card in doc.get("cards", []):
+    for card in doc["cards"]:
         if not isinstance(card, dict):
             continue
         # Edge lines are computed from the card documents (they ride along
@@ -1674,7 +1726,7 @@ def preload_board(
     # document never declared keeps its unresolved id at the tail rather than
     # vanishing — the flag-not-drop discipline extended to unknown parents.
     lists_by_lane: dict = {}
-    for l in sorted((x for x in doc.get("lists", []) if isinstance(x, dict)),
+    for l in sorted((x for x in doc["lists"] if isinstance(x, dict)),
                     key=_sort_key):
         cards_in_list = cards_by_list.pop(l.get("_id"), None)
         if not cards_in_list:
@@ -1695,7 +1747,7 @@ def preload_board(
     # swimlane's lists are popped and dropped here — leaving them would make a
     # filtered board read as an unknown-parent tail group.
     swimlanes: list = []
-    for s in sorted((x for x in doc.get("swimlanes", []) if isinstance(x, dict)),
+    for s in sorted((x for x in doc["swimlanes"] if isinstance(x, dict)),
                     key=_sort_key):
         lists_in_lane = lists_by_lane.pop(s.get("_id"), None)
         if not lists_in_lane:
@@ -1781,6 +1833,105 @@ def set_card_labels(
         "card_count": len(card_ids),
         "add_label_ids": add_label_ids or [],
         "remove_label_ids": remove_label_ids or [],
+    }
+
+
+@mcp.tool
+def list_card_activities(board_id: str, card_id: str) -> list[dict]:
+    """
+    Per-card activity history for change detection: every activity the
+    card's own export scope answers, slimmed to the seven fields the
+    classifier weighs — id, the activity type, userId, cardId, value,
+    oldValue, createdAt. The activity documents are server-only with no
+    schema, so the tool stays dumb and passes the v12.99 wire vocabulary
+    through (only the Mongo _id is normalized to id, like every other
+    response). One GET of the scoped board export (fields=activities, the
+    cardId scope key, attachments=false): the streaming exporter scopes
+    its activitySelector to the export's cards (v12.99 EXPORT_SCOPE_KEYS),
+    so the answer is this card's history plus whatever the scope pull
+    includes — the client-side cardId filter below is the card's own
+    boundary.
+
+    Degrade law, the preload_board pattern: a bodyless or non-JSON export
+    answer, a 200-with-error-body answer (the site-wide "disable all
+    exports" admin switch is the kill switch this layer degrades on),
+    any 4xx, and an export document lacking the activities key fail the
+    call — the answer carries no degradation flag and the exporter always
+    emits the section key (unselected sections come back as empty arrays
+    on the pinned v12.99 surface), so a present empty list is the only
+    valid empty answer: an empty list can only be a card with no
+    activities. The export appends
+    an ungated users[] section and may inline avatars as base64 unless
+    the admin disableExportAvatars is on; both are stripped from the
+    answer so the payload term stays server-side — the O6 probe leg,
+    source-only, never probed from an agent session. Read only: writes
+    nothing.
+    """
+    doc = _wekan.get(
+        f"/api/boards/{board_id}/export"
+        f"?fields=activities&cardId={card_id}"
+        f"&attachments=false"
+    )
+    _embedded_error(doc, "list_card_activities")
+    if not isinstance(doc, dict) or not doc:
+        raise WekanError(
+            f"list_card_activities: the export answer is not a board document "
+            f"(got {type(doc).__name__}) — a bodyless or error answer is a "
+            f"failure, not an empty history"
+        )
+    if "activities" not in doc:
+        # The exporter always emits the section key — unselected sections
+        # come back as empty arrays on the pinned v12.99 surface — so a
+        # non-empty document lacking it is malformed; only a present empty
+        # list is the valid "no activities" answer.
+        raise WekanError(
+            "list_card_activities: the export document lacks the activities "
+            "key — an absent section is a malformed answer, not an empty "
+            "history"
+        )
+    return [
+        {
+            "id": a.get("_id"),
+            "activityType": a.get("activityType"),
+            "userId": a.get("userId"),
+            "cardId": a.get("cardId"),
+            "value": a.get("value"),
+            "oldValue": a.get("oldValue"),
+            "createdAt": a.get("createdAt"),
+        }
+        for a in doc["activities"]
+        if isinstance(a, dict) and a.get("cardId") == card_id
+    ]
+
+
+@mcp.tool
+def whoami() -> dict:
+    """
+    The service user's own identity — the actor key the self-change filter
+    is unspoofable on: an activity's userId comes from the bearer token,
+    so the agent's own id must come from the token, not a body field.
+    Reuses the identity path startup already computed — the same GET
+    /api/user read the server takes once at startup, through the shared
+    client — and re-asks it per call: a token that expired since startup
+    rides the client's refresh-on-401 re-mint, the designed resilience,
+    not a second login the tool performs.
+
+    A failed route, a 200-with-error-body answer, an empty document, or an
+    answer that is not a user document fails the call — the shape is the
+    guard, never a null answer (a null username is an absent value, not an
+    outage). Read only: writes nothing.
+    """
+    me = _wekan.get("/api/user")
+    _embedded_error(me, "whoami")
+    if not isinstance(me, dict) or not me:
+        raise WekanError(
+            f"whoami: the /api/user answer is not a user document "
+            f"(got {type(me).__name__}) — a bodyless or empty answer is a "
+            f"failure, not a null identity"
+        )
+    return {
+        "user_id": me.get("_id"),
+        "username": me.get("username"),
     }
 
 

@@ -17,6 +17,22 @@
 # current-state surface, and the Model(s) four-item closure holds — with a
 # Dense-free-copy and a fifth-item-copy control].
 #
+# cf-140 C09 (lineage recorded): the spec grows the Awaiting Answers + Timeout
+# ensures (O3 = PROVISION BOTH, ruled 2026-11-23) into the In Process swimlane
+# — the INBOX_LIST pattern (case-insensitive title match, never-rename, no
+# Bucket label, no rule pair, never mirrored). New p1-p5 pin the C09 chunk
+# AC1-AC5; t2/t3 re-pin for the grown spec (the test owner's re-pin per the
+# t2 header note — the live plan gains exactly the two new create_list
+# actions, 29 -> 31; the pre-C09 full fixture now emits exactly those two).
+# The schema-2 fixture variants are NOT added: the list-ensure legs run
+# schema-independent of the checklist_extras leg (the schema-2 fixtures above
+# pin that leg; a schema-2 copy of the C09 pair would add no coverage).
+# Red posture: p1-p5 designed red until C09 dev lands the engine constants +
+# ensures, the skill spec bullets, and the boards-skill enumeration; t2/t3
+# re-pin red until the same dev lands. t8 stays valid: both its fixtures lack
+# the two new lists, so their plans carry the same two ensures and the Inbox
+# delta is unchanged.
+#
 # ENGINE JSON CONTRACT (dev implements to this — fixed here because the
 # assertions below are the interface): stdout is a JSON array of objects,
 #   {"action":"create_list","title":<str>,"swimlane":<swimlane-name>}
@@ -50,8 +66,8 @@
 # no credentials, anywhere in this suite either.
 #
 # Usage:
-#   bash tests/wekan-board-provision/surface.sh           # t1..t9
-#   bash tests/wekan-board-provision/surface.sh t2 t8     # subset
+#   bash tests/wekan-board-provision/surface.sh           # t1..t9, p1..p5
+#   bash tests/wekan-board-provision/surface.sh t2 t8 p1  # subset
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -73,20 +89,24 @@ fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
 TMP=$(mktemp -d /tmp/opencode/board-provision-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
+NOAWAIT_FX="$FXDIR/ai-dev-no-awaiting-answers.json"
+PROV_FX="$FXDIR/ai-dev-awaiting-answers-provisioned.json"
+
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
   for i in 1 2 3 4 5 6 7 8 9; do WANT["t$i"]=1; done
+  for i in 1 2 3 4 5; do WANT["p$i"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-9]$ ]] || fail "unknown check id '$a' (expected t1..t9)"
+    [[ "$lc" =~ ^(t[1-9]|p[1-5])$ ]] || fail "unknown check id '$a' (expected t1..t9 or p1..p5)"
     WANT["$lc"]=1
   done
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
 # Fixtures are this suite's own data: validate them before blaming dev.
-for fx in "$LIVE_FX" "$FULL_FX" "$NOINBOX_FX"; do
+for fx in "$LIVE_FX" "$FULL_FX" "$NOINBOX_FX" "$NOAWAIT_FX" "$PROV_FX"; do
   python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$fx" \
     || fail "harness: $fx is not valid JSON — the test data itself is broken (report, do not blame dev)"
 done
@@ -185,6 +205,11 @@ for t in planning_after:
 exp.append({"action": "create_label", "name": "Provider: API", "color": None})
 exp.append({"action": "create_label", "name": "Provider: Local", "color": None})
 exp.append({"action": "create_label", "name": "Research: Parallel", "color": None})
+# cf-140 C09 (spec growth, O3 = PROVISION BOTH): the two In Process ensures.
+# Re-pinned by the test owner per the header note above — the live 2026-10-31
+# fixture predates both lists, so the grown engine adds exactly these two.
+exp.append({"action": "create_list", "title": "Awaiting Answers", "swimlane": "In Process"})
+exp.append({"action": "create_list", "title": "Timeout", "swimlane": "In Process"})
 key = lambda a: json.dumps(a, sort_keys=True)
 norm = sorted(map(key, got))
 # provider-label colors are NOT pinned (the spec fixes only the bucket color):
@@ -209,15 +234,15 @@ if norm != expn:
 lists = [a for a in got if a["action"] == "create_list"]
 labels = [a for a in got if a["action"] == "create_label"]
 rules = [a for a in got if a["action"] == "create_rule"]
-assert (len(lists), len(labels), len(rules)) == (2, 11, 16), \
-    f"AC1 shape: want 2 create_list + 8 bucket + 2 provider + 1 Research: Parallel create_label + 16 create_rule, got {len(lists)}+{len(labels)}+{len(rules)}"
+assert (len(lists), len(labels), len(rules)) == (4, 11, 16), \
+    f"AC1 shape (cf-140 C09 re-pin): want 4 create_list (2 Planning + 2 In Process) + 8 bucket + 2 provider + 1 Research: Parallel create_label + 16 create_rule, got {len(lists)}+{len(labels)}+{len(rules)}"
 for a in labels:
     assert a["name"].startswith(("Provider:", "Research: Parallel")) or a["color"] == "darkgreen", \
         f"bucket label {a['name']!r} carries color {a['color']!r}, want the Bucket Color swatch 'darkgreen'"
 print("exact")
 PY
-  then fail "t2[C01 AC1]: live-fixture action set differs from the AC1 contract above (got 29 actions: 2 create_list + 8 Bucket + 2 Provider labels + 1 Research: Parallel ensure + 16 rules)"; fi
-  ok "t2[C01 AC1]: live fixture -> EXACTLY 2 create_list(Planning) + 8 Bucket(darkgreen) + 2 Provider labels + 1 Research: Parallel ensure + 16 rule records, nothing else"
+  then fail "t2[C01 AC1 / cf-140 C09 re-pin]: live-fixture action set differs from the AC1 contract above (got 31 actions: 4 create_list [2 Planning + 2 In Process] + 8 Bucket + 2 Provider labels + 1 Research: Parallel ensure + 16 rules)"; fi
+  ok "t2[C01 AC1 / cf-140 C09 re-pin]: live fixture -> EXACTLY 4 create_list (2 Planning + 2 In Process: Awaiting Answers + Timeout) + 8 Bucket(darkgreen) + 2 Provider labels + 1 Research: Parallel ensure + 16 rule records, nothing else"
 fi
 
 # --- t2b control (runs with t2): titles-only — ids are for realism alone -------
@@ -250,20 +275,32 @@ PY
   ok "t2[ids-at-apply]: plan is id-independent — scrambling snapshot ids changes nothing"
 fi
 
-# --- t3: fully-provisioned fixture -> ZERO actions (AC2) -----------------------
+# --- t3: the pre-C09 full fixture emits EXACTLY the two new ensures (re-pin) ---
+# cf-140 C09 re-pin: ai-dev-full-provisioned.json is the 2026-10-31 end state —
+# it predates the Awaiting Answers + Timeout lists, so the grown engine must add
+# exactly those two and nothing else (additive-only: it never deletes; a fully
+# provisioned board stays silent). The zero-action law for the grown spec lives
+# in p2 against the new provisioned fixture.
 if want t3; then
   engine_guard "t3"
-  run_engine full "$FULL_FX" --format json || { cat "$TMP/full.err" >&2; fail "t3[C01 AC2]: engine nonzero on the full-provisioned fixture"; }
+  run_engine full "$FULL_FX" --format json || { cat "$TMP/full.err" >&2; fail "t3[cf-140 C09 re-pin]: engine nonzero on the pre-C09 full-provisioned fixture"; }
   if ! python3 - "$TMP/full.json" <<'PY'
 import json, sys
 got = json.load(open(sys.argv[1]))
-if got:
-    print(json.dumps(got, ensure_ascii=False, indent=1))
+key = lambda a: json.dumps(a, sort_keys=True)
+want = sorted([
+    json.dumps({"action": "create_list", "title": "Awaiting Answers", "swimlane": "In Process"}, sort_keys=True),
+    json.dumps({"action": "create_list", "title": "Timeout", "swimlane": "In Process"}, sort_keys=True),
+])
+norm = sorted(map(key, got))
+if norm != want:
+    print(f"pre-C09 full fixture must emit EXACTLY the two C09 ensures and nothing else; got {len(got)}: {json.dumps(got, ensure_ascii=False)}")
     sys.exit(1)
+print("two-ensures-only")
 PY
-  then fail "t3[C01 AC2]: the fully-provisioned fixture produced actions above — the update path must be idempotent (read-then-create only)"; fi
-  run_engine fulltxt "$FULL_FX" --dry-run || fail "t3[C01 AC2]: plan-Commands dry-run shape nonzero on the full fixture"
-  ok "t3[C01 AC2]: full-provisioned fixture -> zero actions (idempotent update path)"
+  then fail "t3[cf-140 C09 re-pin / additive-only]: the pre-C09 full fixture did not emit exactly the two In Process ensures (reason above)"; fi
+  run_engine fulltxt "$FULL_FX" --dry-run || fail "t3: plan-Commands dry-run shape nonzero on the full fixture"
+  ok "t3[cf-140 C09 re-pin]: pre-C09 full fixture -> EXACTLY the two In Process ensures (Awaiting Answers + Timeout), nothing else — additive-only posture"
 fi
 
 # --- t4: offline engine — no network imports, no credential surface (AC4) -----
@@ -474,6 +511,193 @@ PY
     python3 "$TMP/skillvocab.py" "$SKILL" || fail "t9[cf-106 C02 AC1]: the hand-managed provision skill's Model(s) default-check citations did not all move to the Dense generation (reason above; designed red until C02's three literal edits — this skill never regenerates)"
   fi
   ok "t9[cf-106 C02 AC1/AC3]: all three provision-skill default-check citations read Qwen Dense, the retired label is absent, and Model(s) stays four items"
+fi
+
+# --- cf-140 C09: Awaiting Answers + Timeout provisioning (O3 = PROVISION BOTH) --
+
+# --- p1: the no-awaiting-answers fixture emits EXACTLY the two ensures (AC1) --
+if want p1; then
+  engine_guard "p1"
+  run_engine na "$NOAWAIT_FX" --format json || { cat "$TMP/na.err" >&2; fail "p1[cf-140 C09 AC1]: engine nonzero on the no-awaiting-answers fixture"; }
+  if ! python3 - "$TMP/na.json" <<'PY'
+import json, sys
+got = json.load(open(sys.argv[1]))
+key = lambda a: json.dumps(a, sort_keys=True)
+want = sorted([
+    json.dumps({"action": "create_list", "title": "Awaiting Answers", "swimlane": "In Process"}, sort_keys=True),
+    json.dumps({"action": "create_list", "title": "Timeout", "swimlane": "In Process"}, sort_keys=True),
+])
+norm = sorted(map(key, got))
+if norm != want:
+    print(f"the fully-provisioned-minus-the-two-lists fixture must emit EXACTLY the two In Process ensures and nothing else; got {len(got)}: {json.dumps(got, ensure_ascii=False)}")
+    sys.exit(1)
+# The Inbox contract's shape carries over: NO Bucket label and NO rule pair for
+# either new list (they are not Planning-vocabulary lists).
+dump = json.dumps(got, sort_keys=True).lower()
+for name in ("awaiting answers", "timeout"):
+    if f'"bucket: {name}"' in dump:
+        print(f"a Bucket: {name} label was emitted — the ensure must never give the list a Bucket label"); sys.exit(1)
+for a in got:
+    if a.get("action") == "create_rule" and (a.get("trigger") or {}).get("listName", "").lower() in ("awaiting answers", "timeout"):
+        print(f"a rule pair was emitted for {a['trigger']['listName']} — the ensure must never give the list a rule pair"); sys.exit(1)
+    if a.get("action") == "create_list" and a.get("title").lower() in ("awaiting answers", "timeout") and a.get("swimlane") != "In Process":
+        print(f"create_list for {a['title']} targeted {a['swimlane']!r} — the lists live in the In Process swimlane (the pause-state placement ruling)"); sys.exit(1)
+print("exactly-two-ensures")
+PY
+  then fail "p1[cf-140 C09 AC1]: the no-awaiting-answers fixture did not emit exactly the two In Process ensure actions (reason above)"; fi
+  # The text shape carries the raw-REST recipe leg the apply step needs
+  # (deployed :v87-era catalogs lack create_list — the recipe is the realistic
+  # path until the pin-bump deploy chain lands).
+  run_engine nat "$NOAWAIT_FX" --format text || fail "p1: engine nonzero in text format on the no-awaiting-answers fixture"
+  grep -qF 'create_list "Awaiting Answers" into In Process' "$TMP/nat.json" \
+    || fail "p1[cf-140 C09 AC1]: the text rendering does not carry the Awaiting Answers create_list recipe line (the raw-REST fallback the human shell runs when the deployed catalog lacks create_list)"
+  grep -qF 'create_list "Timeout" into In Process' "$TMP/nat.json" \
+    || fail "p1[cf-140 C09 AC1]: the text rendering does not carry the Timeout create_list recipe line"
+  ok "p1[cf-140 C09 AC1]: no-awaiting-answers fixture -> EXACTLY the two In Process create_list ensures (Awaiting Answers + Timeout), no Bucket label, no rule pair, raw-REST recipe lines present"
+fi
+
+# --- p2: the provisioned fixture -> zero actions for those legs (AC2) ---------
+if want p2; then
+  engine_guard "p2"
+  run_engine prov "$PROV_FX" --format json || { cat "$TMP/prov.err" >&2; fail "p2[cf-140 C09 AC2]: engine nonzero on the awaiting-answers-provisioned fixture"; }
+  if ! python3 - "$TMP/prov.json" <<'PY'
+import json, sys
+got = json.load(open(sys.argv[1]))
+if got:
+    print(f"the provisioned fixture (both lists present) must emit ZERO actions — the zero-action re-run invariant for the new legs; got {len(got)}: {json.dumps(got, ensure_ascii=False)}")
+    sys.exit(1)
+print("zero")
+PY
+  then fail "p2[cf-140 C09 AC2]: the provisioned fixture produced actions above — the ensure legs must be idempotent (case-insensitive title match, never-rename)"; fi
+  ok "p2[cf-140 C09 AC2]: provisioned fixture (Awaiting Answers + Timeout present in In Process) -> zero actions"
+fi
+
+# --- p3: regression — every current fixture's plan is byte-stable except the two new ensure lines (AC3) --
+if want p3; then
+  engine_guard "p3"
+  run_engine reg "$LIVE_FX" --format json || fail "p3: engine nonzero on the live fixture"
+  if ! python3 - "$TMP/reg.json" <<'PY'
+import json, sys
+got = json.load(open(sys.argv[1]))
+key = lambda a: json.dumps(a, sort_keys=True)
+# The pre-C09 recorded 29-action base (t2's set minus the two C09 ensures):
+# 2 Planning create_list + 8 Bucket labels + 16 rules + 2 Provider labels +
+# 1 Research: Parallel label. Provider/parallel colors mask exactly as t2 does.
+base = []
+for t in ("Outside Process", "Wekan"):
+    base.append({"action": "create_list", "title": t, "swimlane": "Planning"})
+for t in ("Context", "CICD", "Home Assistant", "Dev Env", "Research", "Features", "Outside Process", "Wekan"):
+    base.append({"action": "create_label", "name": f"Bucket: {t}", "color": "darkgreen"})
+    for at in ("createCard", "moveCard"):
+        base.append({"action": "create_rule", "title": f"Bucket: {t} — {at}",
+                    "trigger": {"activityType": at, "listName": t, "swimlaneName": "Planning"},
+                    "label": f"Bucket: {t}"})
+for name in ("Provider: API", "Provider: Local", "Research: Parallel"):
+    base.append({"action": "create_label", "name": name, "color": None})
+ensures = [
+    {"action": "create_list", "title": "Awaiting Answers", "swimlane": "In Process"},
+    {"action": "create_list", "title": "Timeout", "swimlane": "In Process"},
+]
+assert len(got) == 31, f"live plan grew to {len(got)} actions — the AC3 law is the base 29 plus EXACTLY the two new ensures"
+masked = []
+for a in got:
+    a = dict(a)
+    if a.get("action") == "create_label" and a.get("name") in ("Provider: API", "Provider: Local", "Research: Parallel"):
+        c = a.get("color")
+        assert isinstance(c, str) and c, f"{a.get('name')}: color {c!r} must be a non-empty string"
+        a["color"] = None
+    masked.append(a)
+base_key = set(map(key, base))
+got_key = [key(a) for a in masked]
+for a in ensures:
+    assert key(a) in got_key, f"the {a['title']} ensure is missing from the live plan"
+leftover = [k for k in got_key if k not in base_key and k not in {key(a) for a in ensures}]
+if leftover:
+    print(f"non-base, non-ensure actions in the live plan — the old legs are not byte-stable: {json.dumps([json.loads(k) for k in leftover], ensure_ascii=False)}")
+    sys.exit(1)
+assert len(got_key) == len(set(got_key)) == 31, f"duplicate or missing actions: {len(got_key)}"
+print("byte-stable")
+PY
+  then fail "p3[cf-140 C09 AC3]: the live fixture's plan is not byte-stable apart from the two new ensure lines (reason above)"; fi
+  run_engine p3a "$NOAWAIT_FX" --format json || fail "p3: engine nonzero on the no-awaiting-answers fixture"
+  run_engine p3b "$PROV_FX" --format json || fail "p3: engine nonzero on the provisioned fixture"
+  if ! python3 - "$TMP/p3a.json" "$TMP/p3b.json" <<'PY'
+import json, sys
+a = json.load(open(sys.argv[1])); b = json.load(open(sys.argv[2]))
+key = lambda x: json.dumps(x, sort_keys=True)
+delta = sorted(set(map(key, a)) - set(map(key, b)))
+want = sorted([
+    json.dumps({"action": "create_list", "title": "Awaiting Answers", "swimlane": "In Process"}, sort_keys=True),
+    json.dumps({"action": "create_list", "title": "Timeout", "swimlane": "In Process"}, sort_keys=True),
+])
+if delta != want:
+    print(f"the two C09 fixtures must differ by EXACTLY the two ensure actions; got delta {delta}")
+    sys.exit(1)
+print("pair-delta")
+PY
+  then fail "p3[cf-140 C09 AC3]: the no-awaiting-answers vs provisioned fixture pair does not differ by exactly the two ensure actions (reason above)"; fi
+  ok "p3[cf-140 C09 AC3]: live plan byte-stable apart from the two new ensure lines (31 = 29 + 2); the fixture pair differs by exactly those two"
+fi
+
+# --- p4: skill spec bullets + engine constants (AC4, AC6 drift controls) ------
+if want p4; then
+  engine_guard "p4"
+  [ -f "$SKILL" ] || fail "p4[cf-140 C09]: $SKILL missing — the hand-managed provision skill is a landed surface"
+  # Fabricated-drift controls first (AC6): a spec-bullet-stripped skill copy and
+  # a constant-stripped engine copy must both fail their pins. At HEAD the
+  # tokens are absent, the copies are no-ops, and the live pins redden first.
+  python3 - "$SKILL" "$TMP/p4-skill-off.md" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t.replace("Awaiting Answers", "Pending Answers"))
+PY
+  python3 "$TMP/win.py" --ci "$TMP/p4-skill-off.md" 1200 'awaiting answers' 'in process' >/dev/null 2>&1 \
+    && fail "p4 control: a skill copy with every Awaiting Answers mention stripped still passed the spec-bullet pin — the pin is vacuous"
+  python3 - "$ENGINE" "$TMP/p4-engine-off.py" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t.replace("AWAITING_ANSWERS_LIST", "PENDING_LIST"))
+PY
+  grep -q 'AWAITING_ANSWERS_LIST' "$TMP/p4-engine-off.py" \
+    && fail "p4 control: an engine copy with the constant name stripped still passed — the constant pin is vacuous"
+  python3 "$TMP/win.py" --ci "$SKILL" 1200 'awaiting answers' 'in process' \
+    || fail "p4[cf-140 C09 AC4]: the skill spec is missing the Awaiting Answers bullet with its In Process placement (designed red until C09 dev lands the spec bullet)"
+  python3 "$TMP/win.py" --ci "$SKILL" 1600 'awaiting answers' 'never' 'bucket' \
+    || fail "p4[cf-140 C09 AC4]: the Awaiting Answers bullet does not state the never-mirrored / never-Bucket-labeled posture (the Inbox contract's shape)"
+  python3 "$TMP/win.py" --ci "$SKILL" 1200 'timeout' 'in process' \
+    || fail "p4[cf-140 C09 AC4]: the skill spec is missing the Timeout bullet with its In Process placement (O3 = provision both, ruled 2026-11-23)"
+  grep -q 'AWAITING_ANSWERS_LIST' "$ENGINE" \
+    || fail "p4[cf-140 C09 AC4]: scripts/provision-board.py is missing the AWAITING_ANSWERS_LIST constant beside INBOX_LIST (designed red until C09 dev lands it)"
+  ok "p4[cf-140 C09 AC4/AC6]: the skill spec bullets (both lists, In Process, never-mirror/never-bucket posture) + the engine constant are present; the stripped-bullet and stripped-constant copies redden"
+fi
+
+# --- p5: the boards-skill In Process enumeration + degrade law (AC5) ---------
+if want p5; then
+  BD_SRC=".rulesync/skills/boards/SKILL.md"
+  BD_GEN=".opencode/skills/boards/SKILL.md"
+  # Fabricated-drift control: a copy with the enumeration token stripped must
+  # fail the enumeration pin (the no-op-at-HEAD behavior matches p4).
+  python3 - "$BD_SRC" "$TMP/p5-off.md" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t.replace("Awaiting Answers", "Awaiting Silence"))
+PY
+  python3 "$TMP/win.py" --ci "$TMP/p5-off.md" 2000 'swimlane holds' 'awaiting answers' 'timeout' >/dev/null 2>&1 \
+    && fail "p5 control: a boards-skill copy with every Awaiting Answers mention stripped still passed the enumeration pin — the pin is vacuous"
+  for f in "$BD_SRC" "$BD_GEN"; do
+    [ -f "$f" ] || fail "p5: $f missing (harness fault)"
+    python3 "$TMP/win.py" --ci "$f" 2000 'swimlane holds' 'awaiting answers' 'timeout' \
+      || fail "p5[cf-140 C09 AC5]: $f's In Process enumeration does not name Awaiting Answers + Timeout in the same passage (designed red until C09 dev lands the enumeration + mirror regen)"
+    python3 "$TMP/win.py" --ci "$f" 1600 'awaiting answers' 'reconciler' 'pickup' \
+      || fail "p5[cf-140 C09 AC5]: $f does not state the ownership law — Awaiting Answers is a reconciler-owned pause list, never a pickup source"
+    python3 "$TMP/win.py" --ci "$f" 1200 'awaiting-answers.jsonl' 'degrade' \
+      || fail "p5[cf-140 C09 AC5]: $f does not carry the jsonl degrade law beside the enumeration (the awaiting-answers.jsonl row + card comment is the triage mechanism until the owner applies — a degrade, never a permanent design)"
+    python3 "$TMP/win.py" --ci "$f" 1200 'walk never visits' 'awaiting answers' \
+      || fail "p5[cf-140 C09 AC5]: $f's Card pickup walk text does not state that the walk never visits Awaiting Answers (the never-visit law covers both new lists)"
+    grep -q 'still landing via the D22 follow-up card' "$f" \
+      && fail "p5[cf-140 C09 AC5]: $f still carries the retired 'still landing via the D22 follow-up card' Timeout wording — the engine-ensure truth (owner-applied at C19) replaces it"
+  done
+  ok "p5[cf-140 C09 AC5]: the boards skill (source + mirror) In Process enumeration names both lists with the ownership law + the jsonl degrade law; the old Timeout wording is gone; the stripped copy reddens"
 fi
 
 printf 'PASS: board-provisioning engine/skill/command contract checks (%d ok)\n' "$checks"

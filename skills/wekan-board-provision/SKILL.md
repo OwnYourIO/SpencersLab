@@ -15,8 +15,10 @@ the apply steps below, gated by a human-confirmed plan.
 ## The spec the engine diffs against
 
 - **Lists**: every Backlog list title is mirrored into the Planning
-  swimlane. Lists that exist only in Planning (or Farm) are left alone —
-  the sync never deletes a list absent from Backlog.
+  swimlane, except the three never-mirrored lists (`Inbox`, `Awaiting
+  Answers`, `Timeout`) — the engine's mirror exclusion is by title
+  (case-insensitive). Lists that exist only in Planning (or Farm) are
+  left alone — the sync never deletes a list absent from Backlog.
 - **Bucket labels**: one `Bucket: <list>` label per mirrored Planning
   list, colored `darkgreen` — the board's "Bucket Color" swatch.
 - **Rules**: per Planning list, two single-action rules —
@@ -36,6 +38,24 @@ the apply steps below, gated by a human-confirmed plan.
   exists. It is NEVER mirrored into Planning and NEVER receives a
   `Bucket:` label or a rule pair — cards parked in Inbox stay
   unbucketed by design.
+- **Awaiting Answers**: a list in the **In Process** swimlane the
+  engine ensures exists (the pause-state placement ruling): the flow
+  READS it as a pause state of an owned card, the pickup walk NEVER
+  visits it, and Timeout-triage-style human ownership applies to its
+  exits — only the reconciler moves a card IN (breach) and OUT (answer
+  landed → `Executing`); humans may re-shelve. Like `Inbox` it is NEVER
+  mirrored into Planning and NEVER given a `Bucket:` label or a rule
+  pair — the mirror exclusion is by title (case-insensitive), so a
+  human-placed Backlog homonym would not mirror either; it is not a
+  Planning-vocabulary list.
+- **Timeout**: the reaper-destination list in the **In Process**
+  swimlane, likewise ensured (O3 = PROVISION BOTH, ruled 2026-11-23 —
+  not optional), with the same never-mirrored, never-`Bucket:`,
+  no-rule-pair posture. Until the owner's C19 apply lands both lists on
+  the live board, the reaper's move leg degrades to a
+  `.pipeline/timeouts.jsonl` row (and the breach move leg to an
+  `awaiting-answers.jsonl` row plus a card comment, per the boards
+  skill's degrade law) — a degrade, never a permanent design.
 - **createCard checklist extras** (schema `wekan-board-snapshot/2` only):
   the multi-action createCard rule carries five extras — Services (19
   items: the derived `ls services/` folder half plus the six fixed
@@ -114,7 +134,10 @@ Apply the plan in its emitted order — list creations first, then each
 `Bucket:` label immediately followed by that list's rule pair, the
 Provider and Research: Parallel label ensures last — and resolve every
 title to its live id at apply time (re-read structure after creating
-lists/labels; never trust snapshot ids). That order already keeps every
+lists/labels; never trust snapshot ids). The In Process `Awaiting
+Answers` and `Timeout` ensures ride that same list-creations leg: their
+`create_list` actions take the raw-REST recipe above when the step-3
+probe shows the deployed catalog lacks `create_list`. That order already keeps every
 label ahead of the rules referencing it; do not regroup the plan by
 action type. Rule titles follow the convention
 `Bucket: <list> — <activityType>` exactly as the engine prints them, so
@@ -154,6 +177,10 @@ or the board drifted mid-run — fix the apply, never the diff.
   a human edit, never a provisioning side effect.
 - Inbox contract: ensured in Backlog, never mirrored into Planning, never
   given a `Bucket:` label or a rule pair.
+- Awaiting Answers / Timeout contract: ensured in the In Process
+  swimlane, never mirrored into Planning, never given a `Bucket:` label
+  or a rule pair — the pre-apply jsonl degrade rows are the interim for
+  the window before the owner's C19 apply, never a permanent design.
 - The checklist-extras apply is human-executed and backup-gated: no
   agent path writes checklist extras, and the engine only prints the
   import runbook.

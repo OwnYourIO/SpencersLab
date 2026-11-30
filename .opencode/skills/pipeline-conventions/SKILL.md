@@ -22,6 +22,7 @@ Every feature gets its own folder under the plan root `.agents/plans/`, named `<
 - `EXPLORE.md` — optional: the exploration summary `agent-explore` writes next to the plan file before research and planning (grounded file locations, MCP/cluster ids, call shapes, gotchas). Everyone reads it at run start if it exists.
 - `FRICTION.md` — append-only friction log: what blocked or slowed agents down, each with the resolution used. Everyone reads it at run start so known workarounds are not rediscovered; agents report new items via RESULT `friction:`; only coord appends.
 - `chunks/<chunk-id>.md` — one file per chunk: tasks, files in scope, acceptance criteria, test list, review notes.
+- `CARD.yaml` — board runs only: the card this run holds — request text, checklists, labels, edges, slug stack; coordinator-written at kickoff (from one `get_card_details` call), reconciler-refreshed on human changes. A non-board run has no card and no such file. The format's single normative home is the `wekan-mcp` skill's Card details block section — cited, never restated here.
 
 Blank templates live in `.agents/plans/templates/`; `agent-plan` copies them into the new feature folder.
 
@@ -29,12 +30,13 @@ Blank templates live in `.agents/plans/templates/`; `agent-plan` copies them int
 
 You never receive another agent's conversation and you must not assume shared memory. Read first, then act:
 1. `STATE.json` (inside the feature folder)
-2. the chunk file you were given
-3. the parts of the plan file you need
-4. `DECISIONS.md`
-5. `RESEARCH.md` (if it exists — research grounded upstream of you)
-6. `EXPLORE.md` (if it exists — exploration grounding from `agent-explore`)
-7. `FRICTION.md` (known workarounds — do not rediscover them)
+2. `CARD.yaml` (board runs only, if it exists — the card this run holds; a non-board run has no card and reads straight to the chunk file)
+3. the chunk file you were given
+4. the parts of the plan file you need
+5. `DECISIONS.md`
+6. `RESEARCH.md` (if it exists — research grounded upstream of you)
+7. `EXPLORE.md` (if it exists — exploration grounding from `agent-explore`)
+8. `FRICTION.md` (known workarounds — do not rediscover them)
 
 ## RESULT block
 

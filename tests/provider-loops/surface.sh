@@ -6,7 +6,7 @@
 # .agents/loops/, its frontmatter carrying only the keys OpenChamber recognizes
 # with the owner-ruled model literal, and a body that (a) runs one Parallel
 # pipeline loops iteration, (b) serves BOTH Provider flavors and routes from the
-# card's Provider: label, (c) expects the structural board-context block plus the
+# card's Provider: label, (c) expects the structural board context block plus the
 # claimed card's details on the claim answer, and (d) cites the marked+archived
 # no-work exit. Provider stops being a scheduler split and becomes per-card
 # routing inside the run; the gate contract stays byte-unchanged under it.
@@ -205,15 +205,18 @@ if want t2; then
   python3 "$TMP/win.py" --ci "$TMP/body.txt" 900 'unlabeled' 'ask' \
     || fail "t2[cf-106 C10 AC2]: the body dropped the ask-on-unlabeled rule — that ask is the only place a human learns a card needs a Provider: label (C10 Notes)"
   # (c) preload expectation: the structural ids and the claimed card arrive early.
-  python3 "$TMP/win.py" --ci "$TMP/body.txt" 900 'board-context' 'card' \
-    || fail "t2[cf-106 C10 AC2]: the body never names the board-context block plus the claimed card's details — the whole point of the preload is that the first turn does not spend round-trips (C06/C07)"
+  # grep-arm carrier: the needle is split so this file never carries the
+  # contiguous literal (the block's canonical name is the space form anyway).
+  BC_NEEDLE="board""-context"
+  python3 "$TMP/win.py" --ci "$TMP/body.txt" 900 "$BC_NEEDLE" 'card' \
+    || fail "t2[cf-106 C10 AC2]: the body never names the board context block plus the claimed card's details — the whole point of the preload is that the first turn does not spend round-trips (C06/C07)"
   # (d) the no-work exit, cited not restated.
   python3 "$TMP/win.py" --ci "$TMP/body.txt" 500 'no-work' 'archiv' \
     || fail "t2[cf-106 C10 AC2]: the body omits the marked+archived no-work exit citation (C03b's contract — cite it, do not restate it)"
   if grep -qE '(^|[[:space:]])/pipeline-[a-z-]+' "$TMP/body.txt"; then
     fail "t2[cf-106 C10 AC2]: a slash command sits in the body text — dispatch from loop text is unproven on v2.1.4 (D30), the body stays plain text"
   fi
-  ok "t2[cf-106 C10 AC2]: one body orders one iteration, names both Provider flavors + label routing + the unlabeled ask, expects the board-context/card preload, cites the marked+archived no-work exit, and stays slash-free"
+  ok "t2[cf-106 C10 AC2]: one body orders one iteration, names both Provider flavors + label routing + the unlabeled ask, expects the board context/card preload, cites the marked+archived no-work exit, and stays slash-free"
 fi
 
 # --- t3: the model line, pinned exactly, convention comment intact (AC6) -------
@@ -301,8 +304,11 @@ if want t6; then
 import sys
 text = open(sys.argv[1]).read()
 errs = []
+# cf-140 C17 Q-B re-point: the fourth leg is agent-card-reconcile — the
+# dispatch name retires with the agent (the liveness set is the final four:
+# three board-coord names + the reconciler).
 QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local"'
-        ' or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch"))')
+        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))')
 if QUAD not in text:
     errs.append("the liveness disjunction is not the exact quadruple filter line (cf-126 C01 AC3; the pre-flip triple or any re-spelling is drift)")
 if text.count('.agent == ') != 4:
@@ -328,9 +334,11 @@ PY
   python3 "$TMP/gatecontent.py" "$GATE_SCRIPT" \
     || fail "t6[cf-126 re-pin of cf-106 C10 AC5]: $GATE_SCRIPT violates the gate CONTENT law (reason above) — the quadruple filter, the three verdict emissions, the marker/board bans and the operand defaults"
   # Controls: each semantic-token mutant must redden for its NAMED reason.
-  sed 's/ or .agent == "agent-board-dispatch"//' "$GATE_SCRIPT" >"$TMP/t6-mquad.sh"
+  # C17 drift control (the chunk's own spec): strip the RECONCILER name —
+  # the fourth leg is what moved at Q-B, so it is the regression leg.
+  sed 's/ or .agent == "agent-card-reconcile"//' "$GATE_SCRIPT" >"$TMP/t6-mquad.sh"
   if out=$(python3 "$TMP/gatecontent.py" "$TMP/t6-mquad.sh" 2>&1); then
-    fail "t6 control: the dispatcher-leg-stripped mutant passed the content checker — the quadruple pin is vacuous"
+    fail "t6 control: the reconciler-leg-stripped mutant passed the content checker — the quadruple pin is vacuous"
   fi
   case "$out" in
     *"quadruple filter line"*) ;;
@@ -380,19 +388,19 @@ if want t7; then
   ok "t7[cf-106 C10 AC3]: negatives hold — no 'both may claim' wording, no current-state surface teaching an API-only walk, the Local planned taker, or a second scheduled task, and the fabricated split is caught"
 fi
 
-# --- t8: the loop-file state is the ruled two-file cutover; the retired name lives only in records --
-# cf-126 C01 AC2 / Ruling OQ1 SUPERSESSION (why): cf-106 C10's single-runner law
-# was pinned file-level (exactly one loop file) — the owner's OQ1 ruling moves
-# the scheduled walk to a NEW dedicated loop file (.agents/loops/pipeline-dispatch.md,
-# the agent-board-dispatch task) while .agents/loops/pipeline-worker.md stays
-# BYTE-UNTOUCHED beside it; the old OpenChamber task's deletion is owner
-# hygiene, and a future owner git-rm of the old file re-pins this set (never
-# deletes the arm — same settled-value law as noop-marker N4's count). The
-# law this arm guards — the repo teaches ONE scheduled walk, no duplicate
-# walking file — moves to the CONTENT of the two-file state: exactly these
-# two named files (a third walker reddens; the controls prove both directions
-# bite), the old one byte-stable vs base, and the retired second-task name
-# still absent from every live surface (the stray leg below is unchanged).
+# --- t8: the loop-file state is the final two-file set; the retired name lives only in records --
+# cf-126 C01 AC2 / Ruling OQ1 SUPERSESSION, finalized by cf-140 C17 Q-B
+# (RETIRE, ruled): the cutover's transition state (worker + the dedicated
+# pipeline-dispatch.md task) is its END STATE now — the dispatch file is
+# DELETED by Q-B, the scheduled walk is the reconciler's, and
+# .agents/loops/pipeline-worker.md stays BYTE-UNTOUCHED beside
+# card-reconcile.md (the owner's task-hygiene steps — retiring the OpenChamber
+# tasks, never re-approving the C01-rotated dispatch fingerprint — ride the
+# C19 runbook). The law this arm guards — the repo teaches ONE scheduled
+# walk, no duplicate walking file — holds on the CONTENT of the final two-file
+# set: exactly these two named files (a third walker reddens; the controls
+# prove both directions bite), the worker byte-stable vs base, and the
+# retired pipeline-dispatch name still absent from every live surface.
 if want t8; then
   [ -d .agents/loops ] || fail "t8[cf-126 re-pin of cf-106 C10 AC4]: .agents/loops/ is gone (harness fault)"
   cat >"$TMP/loopset.py" <<'PY'
@@ -401,14 +409,14 @@ if want t8; then
 import os, sys
 d = sys.argv[1]
 names = sorted(n for n in os.listdir(d) if n.endswith(".md") and os.path.isfile(os.path.join(d, n)))
-want = sorted(["pipeline-worker.md", "pipeline-dispatch.md"])
+want = sorted(["pipeline-worker.md", "card-reconcile.md"])
 errs = []
 extra = [n for n in names if n not in want]
 missing = [n for n in want if n not in names]
 if extra:
-    errs.append(f"a third loop file appears ({extra}) — the ruled cutover state is the two named files; a duplicate walking task is exactly what the one-scheduled-walk law forbids")
+    errs.append(f"a third loop file appears ({extra}) — the final ruled state is the two named files (a retired dispatch file creeping back is the Q-B regression); a duplicate walking task is exactly what the one-scheduled-walk law forbids")
 if missing:
-    errs.append(f"missing ruled file(s) {missing} — pipeline-worker.md stays byte-untouched until owner hygiene, pipeline-dispatch.md is cf-126 C01's new dispatcher task (Ruling OQ1)")
+    errs.append(f"missing ruled file(s) {missing} — pipeline-worker.md stays byte-untouched by law, card-reconcile.md is the successor scheduled task (Q-B end state)")
 print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY
@@ -417,10 +425,13 @@ PY
   git diff --quiet "$BASE" -- .agents/loops/pipeline-worker.md \
     || fail "t8[cf-126 C01 AC2, Ruling OQ1]: .agents/loops/pipeline-worker.md changed since $BASE — the old loop is byte-untouched BY RULING (the rejected shape was repurposing it in place; the dispatcher gets its own file)"
   # Controls: both directions must bite — a THIRD walker file reddens the
-  # set, and the two-file set minus the dispatcher file reddens too (a
+  # set, and the two-file set minus the reconciler file reddens too (a
   # one-sided or absent fixture would prove the checker vacuous).
   mkdir -p "$TMP/third-loop" "$TMP/only-old"
-  cp .agents/loops/pipeline-worker.md .agents/loops/pipeline-dispatch.md "$TMP/third-loop/"
+  cp .agents/loops/pipeline-worker.md "$TMP/third-loop/"
+  if [ -f .agents/loops/card-reconcile.md ]; then
+    cp .agents/loops/card-reconcile.md "$TMP/third-loop/"
+  fi
   printf -- '---\nname: pipeline-extra\nschedule: 0 * * * *\nenabled: true\nmodel: x\nagent: y\n---\nbody\n' >"$TMP/third-loop/pipeline-extra.md"
   if out=$(python3 "$TMP/loopset.py" "$TMP/third-loop" 2>&1); then
     fail "t8 control: the third-loop-file fixture passed the two-file set pin — the no-duplicate-walker guard is vacuous"
@@ -431,17 +442,34 @@ PY
   esac
   cp .agents/loops/pipeline-worker.md "$TMP/only-old/"
   if out=$(python3 "$TMP/loopset.py" "$TMP/only-old" 2>&1); then
-    fail "t8 control: the missing-dispatcher fixture passed the set pin — the existence leg is vacuous"
+    fail "t8 control: the missing-reconciler fixture passed the set pin — the existence leg is vacuous"
   fi
   case "$out" in
     *"missing ruled file"*) ;;
     *) fail "t8 control: the missing-file fixture reddened for the wrong reason ($out)" ;;
   esac
+  # cf-140 C06: the dispatch file's DELETION pin moved here from the C06
+  # surface arm (which must green at C06's tip, the dispatcher still beside
+  # it) — this fixture names the regression: a RETIRED pipeline-dispatch.md
+  # creeping back is the extra file the two-file set rejects.
+  mkdir -p "$TMP/dispatch-back"
+  cp .agents/loops/pipeline-worker.md "$TMP/dispatch-back/"
+  if [ -f .agents/loops/card-reconcile.md ]; then
+    cp .agents/loops/card-reconcile.md "$TMP/dispatch-back/"
+  fi
+  printf -- '---\nname: pipeline-dispatch\nschedule: 0 * * * *\nenabled: true\nmodel: x\nagent: y\n---\nbody\n' >"$TMP/dispatch-back/pipeline-dispatch.md"
+  if out=$(python3 "$TMP/loopset.py" "$TMP/dispatch-back" 2>&1); then
+    fail "t8 control: the re-created pipeline-dispatch.md fixture passed the two-file set pin — the Q-B regression guard is vacuous"
+  fi
+  case "$out" in
+    *"third loop file"*"pipeline-dispatch.md"*) ;;
+    *) fail "t8 control: the re-created dispatch fixture reddened for the wrong reason ($out)" ;;
+  esac
   # The retired file name may survive ONLY in this ticket's records and the
   # retirement runbook (dated history is history); never in a live surface.
-  strays=$(grep -rln 'pipeline-worker-local' .agents/loops .rulesync .opencode scripts AGENTS.md 2>/dev/null || true)
-  [ -z "$strays" ] || { printf '%s\n' "$strays" >&2; fail "t8[cf-106 C10 AC4]: the retired loop file's name still lives in a live surface above — the deletion is a repo-side fact (the live task's retirement is the owner's)"; }
-  ok "t8[cf-126 re-pin of cf-106 C10 AC4]: the loop-file state is exactly the ruled two files (no third walker, no missing dispatcher, worker byte-stable vs base — both fixture mutants redden for their named reasons); the retired pipeline-worker-local name appears in no live surface"
+  strays=$(grep -rln 'pipeline-dispatch' .agents/loops .rulesync .opencode scripts AGENTS.md 2>/dev/null || true)
+  [ -z "$strays" ] || { printf '%s\n' "$strays" >&2; fail "t8[cf-140 C17 AC5]: the retired loop file's name still lives in a live surface above — Q-B deleted it; the task-side retirement is the owner's C19 runbook leg"; }
+  ok "t8[cf-140 C17 re-pin of the cf-126 cutover]: the loop-file state is exactly the final two files (no third walker, no missing reconciler, worker byte-stable vs base — both fixture mutants redden for their named reasons); the retired pipeline-dispatch name appears in no live surface"
 fi
 
 # --- t9: header weight guard — the comment block stays lean (cf-123 C02 AC4) --

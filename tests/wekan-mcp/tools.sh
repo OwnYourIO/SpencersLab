@@ -55,6 +55,16 @@
 # writes; owner ruling #2: the board key is DERIVED by consumers, never a new
 # tool).
 #
+# cf-140 C11 test round (2026-11-23, agent-test): the two additive READ tools
+# (list_card_activities — per-card activity history — and whoami — the
+# service-user identity) join the READS side (18 + 21 -> 20 + 21, 41
+# distinct). t2's pin hardcodes the 20 with both names under its in-arm
+# "cf-140 C11" comment, introduced at 2de7f4788 — this ticket's Test Writing
+# battery, so the red before C11's dev landed was a C11-OWNED DESIGNED RED
+# (2026-11-26 DECISIONS attribution ruling; a lane's "pre-existing, not this
+# ticket" label misread the introducing commit as prior art). Doc counts ride
+# the live registry-parity read (the cf-106 C07 shape — no literal moves).
+#
 # Statics-only by design (D8): the image has no pytest harness and none is
 # introduced; the live 25-tool round-trip is user acceptance after M1-M3.
 #
@@ -131,7 +141,7 @@ import ast, re, sys
 src = open(sys.argv[1]).read()
 tree = ast.parse(src)
 
-READS = 18
+READS = 20
 WRITES = 21
 NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'set_card_custom_field', 'add_checklist_item', 'delete_checklist_item',
@@ -140,7 +150,11 @@ NEW = ['list_custom_fields', 'get_custom_field', 'create_custom_field',
        'edit_card_dependency', 'remove_card_dependency', 'preload_board',
        # cf-106 C07: the single-card preload read. Additive and read-only, so it
        # joins the READS side (+1 -> 18) and the 39-tool ledger.
-       'set_card_labels', 'get_card_details']
+       'set_card_labels', 'get_card_details',
+       # cf-140 C11: the two additive READ tools (per-card activity history +
+       # the service-user identity). Both join the READS side (+2 -> 20) and
+       # the 41-tool ledger; writes stay 21.
+       'list_card_activities', 'whoami']
 BASE20 = ['list_boards', 'get_board', 'list_lists', 'list_swimlanes',
           'list_cards_in_list', 'get_card', 'list_comments', 'list_checklists',
           'get_checklist', 'list_rules', 'get_rule', 'create_card',
@@ -187,7 +201,7 @@ allowed = {'WEKAN_MCP_LOG_LEVEL', 'WEKAN_MCP_READ_ONLY', 'WEKAN_MCP_HOST', 'WEKA
 extra = envs - allowed
 if extra:
     bad(f't2: new env vars read in server.py: {sorted(extra)} — C01 AC3 forbids new env vars (only {sorted(allowed)})')
-print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07)')
+print(f'ok: t2 — {READS} @mcp.tool + {WRITES} @_write_tool == {READS + WRITES} distinct names, every pinned new name registered once each, the base 20 intact, no new env vars (C01 AC2+AC3 + add_checklist_item + cf-89 v102 + cf-96 extension + cf-106 C07 + cf-140 C11)')
 PY
   then
     checks=$((checks + 1))

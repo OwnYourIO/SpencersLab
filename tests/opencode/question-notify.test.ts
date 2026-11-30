@@ -1069,7 +1069,8 @@ describe("T13 the real setup(): two instances, one question event, one transport
 // session.compaction.failed pushes the HA alert with the error text, so the
 // #56784-class repeat-failure-while-alive reads as signal on the phone instead
 // of silence. The coord's OWN compaction failure is answered by the
-// pipeline-locks hook (plugin-locks X arms), not by this plugin — the top-level
+// lease-era plugin hook (its engine X4 arms, retired with the plugin in
+// cf-140 C15), not by this plugin — the top-level
 // leg is deliberately unspecified. Red before dev: the seam is absent and the
 // subscription row does not name the event.
 // ---------------------------------------------------------------------------
@@ -1077,7 +1078,8 @@ describe("T13 the real setup(): two instances, one question event, one transport
 // cf-126 C05 (D32) — the T14 wedge-alert arms are REMOVED as-is: the subject
 // (compaction-failed alerting) was extracted from question-notify by the
 // wedge-relocation, and the detection+record behavior is re-homed on the
-// pipeline-locks engine arms (engine X4). Replacement below is the creep-back
+// lease-era plugin's engine arms (X4, retired with the plugin in cf-140 C15).
+// Replacement below is the creep-back
 // guard: the compaction leg must stay out of this plugin (C05 AC2/AC3). The
 // scanner's bite is proven by a synthetic clean/dirty fixture pair; the real-
 // file absence assert fails until dev extracts (designed red). 65 arms

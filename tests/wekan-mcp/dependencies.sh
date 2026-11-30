@@ -60,6 +60,19 @@
 # and preload-filter-raise.py proves the raise ban is scoped to the filter path
 # rather than blanket.
 #
+# cf-140 test round (2026-11-27, owner ruling): the ban's second clause was a
+# SUBSTRING PROXY (`"swimlane" in the raise's unparse`) — a vocabulary
+# coincidence that banned the pinned v12.99 section-absence guards (whose
+# messages name the section keys, and which sit top-level, off the filter
+# path). Dropped; the honest mechanism check (filter_path: a raise lexically
+# inside a branch whose own condition is keyed on the filter argument, or
+# unconditional in the body) stands, extended with the For-iterable leg so
+# the boundary is uniform across branch forms. Standing rule: no substring
+# proxies for semantic properties in this repo's test surface — a pin that
+# bites legitimate content is a faulty pin; the remedy is the pin, never the
+# prose (the C04 LIVE-ITEM-1 / ROW_STAMP_KEY class, the second recorded
+# instance).
+#
 # cf-106 C07 test round (2026-11-04, agent-test) — leg re-pinned from cf-96-era
 # literals: t6's "38 typed tools" / "full, 38 tools" / "all 38 tools" greps and
 # its 31/30 stale-enumeration negatives now compare the docs against the count
@@ -884,9 +897,20 @@ elif mode == "filter":
     # swimlane title must yield the documented empty grouping. A malformed
     # transport answer is a different arm — and there failing the call is
     # REQUIRED below (cf-106 C06 review N1: the swallow-into-empty-grouping shape
-    # is the hazard). So the ban is scoped to raises reachable from the
-    # swimlane_titles path: unconditional in the body, under a title-keyed guard,
-    # or about titles.
+    # is the hazard). The ban is scoped to the FILTER PATH — a raise lexically
+    # inside a branch whose own condition is keyed on the filter argument (the
+    # filter-active region: an If test / a For iterable / a comprehension ifs
+    # that reference swimlane_titles), or unconditional in the body. It is a
+    # control-flow-position check, never a vocabulary check: a raise whose
+    # MESSAGE mentions "swimlane" but sits on a different path (the pinned
+    # v12.99 section-absence guards, keyed on the section keys, are the living
+    # example — the cf-140 2026-11-27 ruling dropped the substring clause that
+    # banned them as a vocabulary coincidence; standing rule: no substring
+    # proxies for semantic properties in this repo's test surface). The
+    # For-iterable leg (cf-140, same ruling) closes the loop form the original
+    # scoping missed: `for t in swimlane_titles: … raise` is a per-title
+    # decision that fires on the filter call — a title-comparison-only
+    # narrowing would let it through, and that is the violation AC3 forbids.
     parents = {}
     for n in ast.walk(fn):
         for c in ast.iter_child_nodes(n):
@@ -899,6 +923,8 @@ elif mode == "filter":
         while node is not None and node is not fn:
             if isinstance(node, ast.If) and "swimlane_titles" in ast.unparse(node.test):
                 return True
+            if isinstance(node, ast.For) and "swimlane_titles" in ast.unparse(node.iter):
+                return True
             if isinstance(node, (ast.ListComp, ast.DictComp, ast.GeneratorExp, ast.SetComp)) and any(
                     "swimlane_titles" in ast.unparse(i) for i in node.ifs):
                 return True
@@ -906,7 +932,7 @@ elif mode == "filter":
         return False
 
     raises = [n for n in ast.walk(fn) if isinstance(n, ast.Raise)]
-    banned_nodes = [r for r in raises if filter_path(r) or "swimlane" in ast.unparse(r).lower()]
+    banned_nodes = [r for r in raises if filter_path(r)]
     banned = [ast.unparse(r).replace("\n", " ") for r in banned_nodes]
     if banned:
         bad.append(f"the swimlane_titles filter arm raises ({banned}) — an unknown swimlane title must yield the documented empty grouping, not an error (AC3)")

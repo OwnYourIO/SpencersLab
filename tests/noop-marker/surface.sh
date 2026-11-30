@@ -73,6 +73,9 @@ BOARD_SRC=".rulesync/skills/boards/SKILL.md"
 BOARD_GEN=".opencode/skills/boards/SKILL.md"
 LOOP=".agents/loops/pipeline-worker.md"
 LOOPD=".agents/loops/pipeline-dispatch.md"
+LOOPR=".agents/loops/card-reconcile.md"
+AG_SRC=".rulesync/subagents/agent-card-reconcile.md"
+AG_GEN=".opencode/agents/agent-card-reconcile.md"
 RULES_SRC=".rulesync/rules/overview.md"
 HOURLY=".rulesync/commands/pipeline-boards-hourly.md"
 
@@ -302,11 +305,51 @@ if want n3; then
   # "Pipeline worker iterations" section must NAME the exit to summarize it
   # (AC7); the generated AGENTS.md sits outside the scanned roots. Restating the
   # RECIPE there stays the defect the window pins are for.
+  # cf-140 C06: the two reconciler agent surfaces (source + generated mirror)
+  # join the ALLOW set for the same citation reason — the C06 spec moves the
+  # `delegated` vocabulary into the agent body as a CITATION with a pointer
+  # (the body names the marker and defers to the loop file / the boards skill's
+  # Reconcile section, "never re-derive from this paragraph"), not a
+  # restatement of the recipe. The single home (boards pair + plugin reader) is
+  # unchanged; the allow-list class (cf-126 C01's overview.md entry) is the
+  # scope-admit class, NOT a scan-scope narrowing — the tree-wide stray scan
+  # stays, so a genuine second home anywhere else still reddens (the
+  # fabricated control below proves both directions).
   if ! out=$(python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
-        --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md" \
+        --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
         .rulesync .opencode skills 2>&1); then
     printf '%s\n' "$out" >&2
     fail "N3[cf-106 C03b AC1 + cf-126 C01]: a marker reason token found outside the boards pair + the plugin comment + the rules source (delegated only) — a third normative copy of the marker vocabulary (cite the subsection, never restate it)"
+  fi
+  # Fabricated-second-home controls (the SAME shipped scanner, the SAME tokens +
+  # allow list as the live leg — a reconstructed check proves nothing): the
+  # widened arm must (a) still redden on a genuine second home in another
+  # surface (the widening did not shrink the scan) and (b) let through ONLY the
+  # two reconciler surfaces (the allow is scoped to the two files, not a tree).
+  # Skipped pre-dev: with the reconciler surface absent the arm is green by
+  # design and there is no admitted surface to control against.
+  if [ -f "$AG_SRC" ]; then
+    mkdir -p "$TMP/n3-fx/.rulesync/subagents" "$TMP/n3-fx/.rulesync/skills/other"
+    cp "$AG_SRC" "$TMP/n3-fx/.rulesync/subagents/"
+    printf -- '---\nname: other\n---\nthe exit ends with the delegated marker\n' >"$TMP/n3-fx/.rulesync/skills/other/SKILL.md"
+    if out=$( cd "$TMP/n3-fx" && python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
+          --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
+          .rulesync 2>&1 ); then
+      fail "N3 control: a fabricated second home in an un-allowed surface passed the widened scan — the guard can no longer catch a real fork (a widened pin that cannot redden is a defect, not a fix)"
+    fi
+    case "$out" in
+      *"other/SKILL.md: delegated"*) ;;
+      *) fail "N3 control: the fabricated second home reddened for the wrong reason ($out)" ;;
+    esac
+    mkdir -p "$TMP/n3-allow/.rulesync/subagents"
+    cp "$AG_SRC" "$TMP/n3-allow/.rulesync/subagents/"
+    if (cd "$TMP/n3-allow" && python3 "$TMP/strays.py" --tokens gate-skip,gate-live,board-check-unavailable,no-claimable-cards,delegated \
+          --allow "$BOARD_SRC,$BOARD_GEN,$QN,.rulesync/rules/overview.md,.rulesync/skills/agents-sync/references/permissions.md,.opencode/skills/agents-sync/references/permissions.md,$AG_SRC,$AG_GEN" \
+          .rulesync >/dev/null 2>&1); then
+      :
+    else
+      fail "N3 control: the reconciler-surface copy at the allowed path was flagged — the allow entry is not scoped to the two reconciler files (over-broad)"
+    fi
   fi
   # cf-106 C03b AC3: the gate SCRIPT stays marker-blind — it prints a verdict and
   # touches no session; the RUN that reads the verdict marks and archives.
@@ -322,7 +365,7 @@ if want n3; then
   # minimalism forbids the write there) — the command must stay marker-blind.
   grep -qF 'pipelineNoop' "$HOURLY" \
     && fail "N3[C02 OQ5]: $HOURLY restates the marker — the gate paths stay uncovered and the contract keeps its two homes"
-  ok "N3[C02 AC4]: marker key pinned to skill(1)+mirror(1)+plugin; scheduled comparison plugin-only; hourly command stays marker-blind"
+  ok "N3[C02 AC4]: marker key pinned to skill(1)+mirror(1)+plugin; scheduled comparison plugin-only; hourly command stays marker-blind; the widened \`delegated\` allow (the two reconciler surfaces) still reddens on a fabricated second home and flags nothing else"
 fi
 
 # --- N4: scheduler docs truth (AC6, OQ10 docs-only ruling) ----------------------
@@ -354,16 +397,18 @@ if want n4; then
     python3 "$TMP/win.py" --ci "$f" 400 'scheduled' 'no-work' \
       || fail "N4[C02 Tasks]: $f lacks the silence-rule clause (a top-level scheduled-finished push happens unless the coord marked the session no-work) — red before C02 dev"
   done
-  # cf-106 C10 pinned ONE loop file; Ruling OQ1 (2026-11-17, cf-126) supersedes
-  # the single-task shape for the cutover: TWO files — pipeline-worker.md stays
-  # BYTE-UNTOUCHED (no fingerprint rotation, no re-approval), the NEW
-  # pipeline-dispatch.md carries the dispatcher task. The old OpenChamber task's
-  # deletion is the owner's hygiene step and deletes NO file; a future owner
-  # git-rm would re-pin this count, never delete this arm (same settled-value
-  # law as the enabled row above).
+  # cf-106 C10 pinned ONE loop file; Ruling OQ1 (2026-11-17, cf-126)
+  # superseded the single-task shape for the cutover: TWO files —
+  # pipeline-worker.md stays BYTE-UNTOUCHED, the second file carried the
+  # dispatcher task. cf-140 C17 Q-B (RETIRE, ruled) finalizes the shape:
+  # the dispatch file is DELETED, the second file is card-reconcile.md —
+  # the owner's task-hygiene steps (retire the OpenChamber tasks; never
+  # re-approve the C01-rotated dispatch fingerprint) ride the C19 runbook.
+  # A future owner git-rm would re-pin this count, never delete this arm
+  # (same settled-value law as the enabled row above).
   n_loop=$(find .agents/loops -maxdepth 1 -name '*.md' 2>/dev/null | wc -l)
-  [ "$n_loop" -eq 2 ] && [ -f "$LOOP" ] && [ -f "$LOOPD" ] \
-    || fail "N4[cf-126 Ruling OQ1 re-pin of cf-106 C10]: .agents/loops/ holds $n_loop loop files — the ruled shape is exactly TWO (the byte-untouched pipeline-worker.md + the new pipeline-dispatch.md), red before C01 lands the second file and HOLD after"
+  [ "$n_loop" -eq 2 ] && [ -f "$LOOP" ] && [ -f "$LOOPR" ] \
+    || fail "N4[cf-140 C17 re-pin of the cf-126 cutover]: .agents/loops/ holds $n_loop loop files — the final ruled shape is exactly TWO (the byte-untouched pipeline-worker.md + card-reconcile.md; the dispatch file is DELETED by Q-B), red before C17 lands the deletion and HOLD after"
   for f in AGENTS.md "$RULES_SRC"; do
     grep -qF 'pipeline-worker-local' "$f" \
       && fail "N4[cf-106 C10 AC4]: $f still names the retired pipeline-worker-local task as part of the live scheduler shape — the pair is superseded by the single runner"
@@ -506,25 +551,40 @@ PYX
   ok "N7[cf-106 C03b AC1/AC2/AC4/AC5 + cf-126 OQ10]: six-token marker subsection with one shared recipe, plugin comment parity (tokens + crash + reap-ungated), three hourly stop branches citing the marker+archive exit, and the mid-turn limit sentence"
 fi
 
-# --- N8: cf-126 C01/C04 — the dispatcher loop file + the old-file untouched ------
-# The loop-file pin the chunk places "alongside the scheduler-docs-truth arms":
-# the NEW pipeline-dispatch.md's frontmatter shape (the five OpenChamber-synced
-# fields), its body contract lines (the live-dispatcher lookup, the proxy
-# forward + `delegated` exit, the self-marker patch, the one-iteration wake),
-# its comment block (the OQ1 ruling + the model-ruling note + C04 as the flip
-# wave), and the NEGATIVE half: pipeline-worker.md stays byte-untouched on its
-# own agent/model literals — a fabricated repurposing of the old file reddens.
-# ONE model arm, ONE state (the chunk's C04 re-pin law): the expected literal
-# is the gated radiance value — C01 ships flash-next-strata-q4 (D14), so THIS
-# leg stays red through waves 1-3 and flips only when C04's gate facts land.
+# --- N8: cf-140 C17 — the worker byte-frozen + the card-reconcile shape arm ----
+# The cf-126 C01/C04 dispatch-file arms (frontmatter/tick-body/comment-
+# block/C04-model leg) RETIRE with the file: Q-B deletes it (the C01
+# radiance flip + the C04 27b-radiance leg were the transition's
+# documented state — superseded by the deletion, not re-pinned). The
+# worker's byte-untouched legs survive; its model leg re-points to the
+# 2026-11-22 RADIANCE literal (the 2026-11-09 strata pin predated the
+# radiance ticket, which moved the six carriers and missed this arm —
+# cf140-drift d3 pins the same byte from the drift side). The
+# card-reconcile.md shape arm joins: the successor's frontmatter must
+# carry the five-field shape with its own name/agent and the radiance
+# model row (the Q-A end state — the reconciler surface carries the
+# literal, C06).
 if want n8; then
-  [ -f "$LOOPD" ] || fail "N8[C01 AC2]: $LOOPD missing — the OQ1 ruling names a SECOND, dedicated loop file while pipeline-worker.md stays byte-untouched beside it (designed red before C01 dev)"
-
-  python3 - "$LOOPD" <<'PY' || fail "N8[C01 AC2]: the dispatcher loop file fails its frontmatter/body contract (reason above)"
+  # The untouched negative on the OLD file: its own agent + the settled
+  # 2026-11-22 runner literal stay exactly as committed (cf140-drift d3
+  # pins the same bytes from the node-drift side; this leg is the
+  # loop-docs-home half, with the repurposing control below).
+  grep -qE '^agent: agent-board-coord$' "$LOOP" \
+    || fail "N8[C01 AC2 negative]: $LOOP's agent row moved — the OLD loop is byte-untouched by law (Ruling OQ1); repurposing it is the rejected shape"
+  grep -qE '^model: gpu-ai/qwen3.8-flash-next-radiance$' "$LOOP" \
+    || fail "N8[cf-140 C17 re-pin of the settled literal]: $LOOP's 2026-11-22 radiance model row moved — the old file changes NEVER; its task's retirement is the owner's C19 runbook step"
+  sed 's/^agent: agent-board-coord$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
+  if grep -qE '^agent: agent-board-coord$' "$TMP/repurposed.md"; then
+    fail "N8 control: the fabricated repurposing copy still matched the untouched pin — the negative arm is vacuous"
+  fi
+  # The successor's shape arm (designed red before C06 dev; the file
+  # lands with C06, its model row carries the radiance literal by the
+  # Q-A ruling — C17's deletion of the dispatch file does not touch it).
+  # One shipped checker for the live file AND the mutant (the control runs
+  # the same code the live leg runs; a reconstructed check proves nothing).
+  cat >"$TMP/n8check.py" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
-# re.S is load-bearing: the YAML block is multi-line and `.` must cross
-# newlines (the C01 test-repair round caught this regex never matching).
 m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n?([\s\S]*)$", text, re.S)
 assert m, "no YAML frontmatter block"
 fields = {}
@@ -533,82 +593,44 @@ for line in m.group(1).splitlines():
     if fm:
         fields[fm.group(1)] = fm.group(2).strip().strip('"')
 errs = []
-recognized = {"agent", "enabled", "model", "name", "schedule", "timezone"}
+recognized = {"agent", "enabled", "model", "name", "schedule"}
 unknown = sorted(set(fields) - recognized)
 if unknown:
     errs.append(f"frontmatter carries keys OpenChamber ignores silently: {unknown}")
 for k in ("agent", "enabled", "model", "name", "schedule"):
     if k not in fields:
         errs.append(f"missing the decided field {k}")
-if fields.get("name") != "pipeline-dispatch":
+if fields.get("name") != "card-reconcile":
     errs.append(f"name is {fields.get('name')!r}")
-if fields.get("agent") != "agent-board-dispatch":
-    errs.append(f"agent is {fields.get('agent')!r}, want agent-board-dispatch (the loop task runs the dispatcher)")
-if fields.get("schedule") != "0 * * * *":
-    errs.append(f"schedule is {fields.get('schedule')!r}, want the hourly 0 * * * * (mirrors the old task's cadence)")
-if fields.get("enabled") != "true":
-    errs.append(f"enabled is {fields.get('enabled')!r}, want true (ships ready; the owner creates the task as USER step 1)")
-if len(re.findall(r"^model:", m.group(1), re.M)) != 1:
-    errs.append("more than one model row — the YAML would silently take the last")
-# The model VALUE is NOT checked here (the single C04-state leg runs after
-# every content leg, last in N8 — the one-arm-one-state pin must not mask
-# the shape/body legs it shares the file with).
+if fields.get("agent") != "agent-card-reconcile":
+    errs.append(f"agent is {fields.get('agent')!r} (the loop task runs the reconciler)")
+if fields.get("model") != "gpu-ai/qwen3.8-flash-next-radiance":
+    errs.append(f"model is {fields.get('model')!r} (the Q-A end state: the reconciler surface carries the radiance literal)")
 if errs:
-    print("; ".join(errs)); sys.exit(1)
-body = m.group(2)
-low = body.lower()
-checks = [
-    (("opencode api get /api/session",), "the live-dispatcher lookup leg (opencode api get /api/session + filter)"),
-    (("pipelineDispatcher",), "the metadata.pipelineDispatcher marker leg"),
-    (("api post", "prompt"), "the proxy forward: POST the same tick text to the live dispatcher session"),
-    (("delegated",), "the no-op delegated marker + archived exit on the forward leg"),
-    (("api patch",), "the self-marker leg: patch YOUR OWN record's metadata before loading the skill"),
-    (("pipeline_status",), "the iteration starts first with pipeline_status"),
-]
-for needles, label in checks:
-    if all(n in low or n in body for n in needles):
-        continue
-    print(f"body lacks {label}")
+    print("; ".join(errs))
     sys.exit(1)
-if "agent-board-dispatch" not in low:
-    print("body never names the dispatcher agent (the filter leg)"); sys.exit(1)
-if not re.search(r"exactly one parallel pipeline loops iteration|one parallel pipeline loops iteration", low):
-    print("the body must load the boards skill and run exactly ONE Parallel pipeline loops iteration"); sys.exit(1)
 print("ok")
 PY
-
-  # The comment block carries the ruling trail a future reader needs (the
-  # vehicle choice, the byte-untouched law, and that the model row moves only
-  # by a fresh owner ruling — C04 is named as the wave).
-  python3 "$TMP/win.py" --ci "$LOOPD" 1800 'oq1' 'byte-untouched' 'pipeline-worker' \
-    || fail "N8[C01 AC2]: $LOOPD's comment block does not name the OQ1 ruling and the byte-untouched law of the old loop — the two-file posture is a ruling, it must read as one (red before C01 dev)"
-  python3 "$TMP/win.py" --ci "$LOOPD" 1800 'ruling' 'c04' \
-    || fail "N8[C01 AC2/C04]: the comment block does not keep the model-ruling note AND name C04 as the model-flip wave"
-
-  # The untouched negative on the OLD file: its own agent + the settled
-  # 2026-11-09 runner literal stay exactly as committed (pipeline-locks-tick
-  # T2 pins the same bytes from the node side; this leg is the loop-docs-home
-  # half the chunk asked for, with the repurposing control below).
-  grep -qE '^agent: agent-board-coord$' "$LOOP" \
-    || fail "N8[C01 AC2 negative]: $LOOP's agent row moved — the OLD loop is byte-untouched by law (Ruling OQ1); repurposing it is the rejected shape"
-  grep -qE '^model: gpu-ai/qwen3.8-flash-next-strata-q4$' "$LOOP" \
-    || fail "N8[C01 AC2 negative]: $LOOP's settled 2026-11-09 model literal moved — the old file changes NEVER, its task's deletion is the owner's hygiene step"
-  sed 's/^agent: agent-board-coord$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
-  if grep -qE '^agent: agent-board-coord$' "$TMP/repurposed.md"; then
-    fail "N8 control: the fabricated repurposing copy still matched the untouched pin — the negative arm is vacuous"
+  [ -f "$LOOPR" ] \
+    || fail "N8[C17 AC5, DESIGNED RED]: $LOOPR missing — the successor scheduled-task file is C06's surface (the dispatch file is deleted by Q-B, so the roster's second member is the reconciler's)"
+  python3 "$TMP/n8check.py" "$LOOPR" || fail "N8[C17 AC5]: the card-reconcile loop file fails its frontmatter contract (reason above)"
+  # Lineage-drift control (fabricated, the SAME shipped checker): the model
+  # row is the Q-A-ruled runner literal — the file comment states it moves
+  # only by a fresh owner ruling, so a flipped literal is the regression the
+  # pin exists to catch. A copy with the row re-pointed to a different lane
+  # must redden for the NAMED reason; a pin that cannot see a flipped
+  # literal is the un-pinned-dispatch-row class (V2, DECISIONS 2026-11-24).
+  sed 's|^model: gpu-ai/qwen3.8-flash-next-radiance$|model: gpu-ai/qwen3.8-flash|' "$LOOPR" >"$TMP/n8-drift.md"
+  grep -qF 'model: gpu-ai/qwen3.8-flash-next-radiance' "$TMP/n8-drift.md" \
+    && fail "N8 control: the fabricated lineage copy is byte-identical on the model row — the mutation did not happen (harness fault)"
+  if out=$(python3 "$TMP/n8check.py" "$TMP/n8-drift.md" 2>&1); then
+    fail "N8 control: a copy with the model row re-pointed to a different lane passed the shipped checker — the lineage pin is vacuous"
   fi
-
-  # ONE arm, ONE state — the model leg LAST so it never masks the content
-  # legs above. The expected literal is the C04-extended state (the chunk's
-  # re-pin law); C01 ships the runner literal gpu-ai/qwen3.8-flash-next-strata-q4
-  # (D14 — the rotation stays body+agent in wave 1), so red here IS the single
-  # designed red, named C04 and gated on the owner's merge/scale/receipt facts.
-  if ! grep -qE '^model: gpu-ai/[^ ]+$' "$LOOPD"; then
-    fail "N8[C04 AC5]: $LOOPD carries no single literal model row (the frontmatter leg counted the row; here the value read fails) — harness-shape fault"
-  fi
-  grep -qE '^model: gpu-ai/qwen3.8-27b-radiance$' "$LOOPD" \
-    || fail "N8[C04 AC5, DESIGNED RED]: the dispatcher loop file's model row is not gpu-ai/qwen3.8-27b-radiance — the single C04-state pin (one arm, one state per chunks/C04.md Tests); C01 shipped the strata runner literal (D14) and it stays until C04's gate lands the owner ruling + fix-radiance-context merge + q27 scale-up + dated 8-session receipt, then this leg flips and no other N8 leg moves"
-  ok "N8[C01 AC2 + C04 AC5]: dispatcher loop file exists with the five-field shape, the tick body (lookup, proxy forward with delegated, self-marker patch, one iteration), the ruling trail in its comment block; the old worker file reads byte-untouched and the repurposing mutant reddens; the model leg (the single C04-state pin) is evaluated last and reddens ALONE until the gate lands"
+  case "$out" in
+    *"model is"*"radiance"*) ;;
+    *) fail "N8 control: the lineage-drift copy reddened for the wrong reason ($out)" ;;
+  esac
+  ok "N8[cf-140 C17]: the worker file reads byte-untouched (agent row + the 2026-11-22 radiance literal; the repurposing mutant reddens) and the card-reconcile loop file carries its five-field shape with the radiance model row — a lineage-flipped copy reddens for the named reason; the dispatch-file arms retire with the Q-B deletion"
 fi
 
 printf 'PASS: no-op marker contract checks (%d ok)\n' "$checks"

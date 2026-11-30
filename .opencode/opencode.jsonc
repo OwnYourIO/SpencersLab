@@ -14,12 +14,12 @@
   // cf-126 C03 (D19): the sliding window is a CONVENTION on the one
   // supported tail-size knob — keep.tokens, written explicitly at its 15k
   // default as the ~15-step-class approximation of the card's ask (there is
-  // no step-count window in the schema; the value is owner-tunable). NO
-  // per-turn manual compaction — forcing it would blow the token cache; the
-  // auto threshold + the pipeline-locks compaction hook are the only
-  // triggers. auto + overflow recovery stay on (the schema's defaults) — the
-  // hook rides them.
+  // no step-count window in the schema; the value is owner-tunable).
   "compaction": {
+    // cf-140 C15: NO per-turn manual compaction — forcing it would blow the
+    // token cache; the auto threshold + the card-runner compaction hook are
+    // the only triggers. auto + overflow recovery stay on (the schema's
+    // defaults) — the hook rides them.
     "keep": { "tokens": 15000 }
   },
   "mcp": {

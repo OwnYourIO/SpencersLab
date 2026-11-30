@@ -48,7 +48,8 @@ opencode:
       resource: '*'
       effect: allow
     # The global fleet (D13 + Ruling OQ9): the six tier-less/readonly
-    # global- rows, verbatim hyphen spellings identical to the dispatcher's —
+    # global- rows, verbatim hyphen spellings identical to the retired
+    # dispatcher's D13 rows (pre-Q-B; dated 2026-11-30, C17 matrix round) —
     # a respelled name matches nothing behind the deny-all. The admin-* tier
     # stays denied by the baseline, as for every planner-class agent.
     - action: global-searxng*
@@ -438,7 +439,7 @@ The single exception to "no task skills": at intake you load exactly the 3 skill
 
 ## Compaction & fresh-start
 
-Compaction in this repo is a shaped event, not a generic loss: the repo-wide `pipeline-locks` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN THIS session at the next step boundary: make the plan-folder state current first, then run the resume convention for a fresh start — your lock stays with the run: no successor spawn, no handoff release, no end.
+Compaction in this repo is a shaped event, not a generic loss: the repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. When your context thins or a compaction fails, you re-ground IN THIS session at the next step boundary: make the plan-folder state current first, then run the resume convention for a fresh start — your registration stays with the run: no successor spawn, no handoff release, no end.
 
 A fresh start is the resume convention: re-read the ticket folder in the pipeline read order, load your MUST-load skills, and continue on the checked stages. Children launched by you follow the same law from their side: an out-of-context subagent reports its failure in-band and is relaunched FRESH on the full launch brief — files are the bus; a follow-up to a dead context is never the answer.
 

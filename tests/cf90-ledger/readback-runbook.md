@@ -14,7 +14,7 @@ read-back never mutates).
 1. C03's boards-skill Follow-up cards protocol is landed (the run follows it:
    destination, timing, parent-label rule).
 2. Resolve the destination live: `list_lists` on AI-Dev → the **Inbox** list
-   id in the **Backlog** swimlane. It postdates the prefetch board-context
+   id in the **Backlog** swimlane. It postdates the board context prefetch
    block — NEVER use a cached/prefetched id (plan Risks). If Inbox is absent:
    STOP and report — list creation belongs to /wekan-board-provision (C01),
    never to this chunk.

@@ -16,14 +16,26 @@
 # Live smoke [AC5] is dev+review run, not asserted here — D8: no network in
 # suites.
 #
-# Red posture (cf-106 C07 test wave 2): t1-t5 are green against the tree. t6
-# runs its nested suites as id-subsets, the way it already trims gate.sh's
-# pre-existing t17: agent-perms runs minus A15, because A15's cf-106 legs — the
-# pipeline_claim `shared` override input (C08 AC6) and the boards skill's
-# co-tenancy posture (C08 AC7) — are cf-106 C08's work and stay red through
-# C07. A15 still runs, as its own arm: it must either be green or fail naming
-# C08, so an unrelated A15 breakage still reads as this suite's. Every other
-# agent-perms leg is C07's blast radius and must be green.
+# cf-140 C04 RE-TARGET (2026-11-24): the board context PLUGIN dies in the
+# same commit as the card-runner hook registration (two live prompt hooks
+# would double-inject between commits). This suite's filename survives by
+# ruling (the b11 succession allow-list records it); t1-t6 target the
+# surviving surfaces (the agent-board agent, the wekan board context
+# collector command, the boards skill, the permissions matrix, the rulesync
+# regen, the gate) and stay green post-deletion — the plugin surface they
+# once probed is C04's card-runner-block suite's domain now.
+#
+# Red posture (cf-106 C07 test wave 2; cf-140 C17 re-point): t1-t5 are green
+# against the tree. t6 runs its nested suites as id-subsets, the way it already
+# trims gate.sh's pre-existing t17: agent-perms runs minus A15, because A15's
+# engagement window moves with the plugin surface (cf-140 C16 re-point: the
+# co-tenancy-era `shared` override legs were mechanism-retired with the lease;
+# A15 now skips pre-C15 — card-runner absent — and engages from the card-runner
+# surface as the three-tool normalize). A15 still runs, as its own arm: it must
+# be green, SKIP (pre-C15), or fail naming an admitted leg (the C16 re-pin
+# window or the cf-106 C01 roster-fence label), so an unrelated A15 breakage
+# still reads as this suite's. Every other agent-perms leg is C07's blast
+# radius and must be green.
 #
 # Usage:
 #   bash tests/wekan-mcp/board-context.sh            # t1..t6
@@ -255,6 +267,11 @@ fi
 # admissible and era-REQUIRED once the dispatcher source ships, and the four
 # frozen coord-family rows may visibly carry the widened truth — the coord-pr
 # settled-bytes precedent mirrored in the walk.)
+# cf-140 C17 text round: the dispatch gate reads BOTH ways now (the row is
+# demanded while the source exists, exempt from the missing/walk legs once the
+# Q-B deletion has landed it out), and the agent-card-reconcile row joins the
+# admitted additions (the reconciler's grant surface, measured A22 shape — the
+# same-commit matrix duty that opened the dispatch admission, in reverse).
 if want t4; then
   for f in "$PERM_SRC" "$PERM_GEN"; do
     grep -qE '^\|[[:space:]]*(agent-)?board[[:space:]]*\|' "$f" \
@@ -280,12 +297,21 @@ def rows(lines):
 b, n = rows(base), rows(new)
 blabels = [r.split("|")[1].strip() for r in b]
 nlabels = [r.split("|")[1].strip() for r in n]
+import os
+# cf-140 C17 text-round (Q-B = RETIRE, DECISIONS): the dispatcher's matrix row
+# moves WITH its agent source — the same-commit agents-sync duty read in the
+# deletion direction. Era-gated on source existence, mirroring the dispatch
+# OBLIGATION leg below (one gate, two faces: while the source exists the row
+# is demanded; once it is gone the row may not "be missing").
+DISPATCH_GONE = not os.path.exists(".rulesync/subagents/agent-board-dispatch.md")
+DISPATCH_LABELS = {"agent-board-dispatch", "board-dispatch"}
 # Base matchers must survive in order; the agent-board row's DELIVERY posture
 # is era-gated (mechanical repair, board-tick-cleanup test wave): at cf-75's
 # own base the row was the sanctioned single ADDITION; with cf-75 merged to
 # main it rides every later TB, so presence — already grep-pinned — plus
 # "no OTHER unexplained row appeared vs the base" is the permanent form.
-missing = [x for x in blabels if nlabels.count(x) < 1]
+missing = [x for x in blabels if nlabels.count(x) < 1
+           and not (DISPATCH_GONE and x in DISPATCH_LABELS)]
 if missing:
     print(f"base matchers lost: {missing}"); sys.exit(1)
 # cf-90 C06 widening: the sanctioned row ADDITIONS are the cf-75 agent-board
@@ -300,7 +326,12 @@ if missing:
 # never as a blanket skip: any OTHER gained matcher still reddens.
 added = [x for x in nlabels if x not in blabels]
 admitted = {"board", "agent-board", "dev-deploy", "dev-deploy-pr", "explore",
-            "agent-board-dispatch", "board-dispatch"}
+            "agent-board-dispatch", "board-dispatch",
+            # cf-140 C17 text round: the RECONCILER row (measured A22 shape,
+            # the agent-card-reconcile grant surface documented by the same-
+            # commit matrix duty) — admitted as a label variant set, never a
+            # blanket skip: any other gained matcher still reddens.
+            "agent-card-reconcile", "card-reconcile"}
 if added and not set(added) <= admitted:
     print(f"unexpected matcher rows added: {added}"); sys.exit(1)
 if "agent-board" not in nlabels and "board" not in nlabels:
@@ -318,6 +349,25 @@ if os.path.exists(".rulesync/subagents/agent-dev-deploy.md"):
 if os.path.exists(".rulesync/subagents/agent-board-dispatch.md"):
     if not any("dispatch" in x.lower() for x in nlabels):
         print("cf-126 era: agent-board-dispatch shipped but the matrix carries no dispatch matcher row — the agents-sync law says a permission surface is only done when its matrix row moved (C02 dev's same-commit duty)"); sys.exit(1)
+# cf-140 C17 text round: the SAME duty in the reconciler's direction — the
+# agent-card-reconcile source shipped with C06 and its permission surface got
+# its matrix row in the C17 text round (measured A22 shape). Era-gated on the
+# source like the dispatch leg: while the reconciler exists, a matrix WITHOUT
+# its matcher row is unadmitted drift; the admission above opened the way,
+# this leg closes the obligation.
+if os.path.exists(".rulesync/subagents/agent-card-reconcile.md"):
+    if not any("reconcile" in x.lower() for x in nlabels):
+        print("cf-140 C17: agent-card-reconcile shipped but the matrix carries no reconciler matcher row — the agents-sync law says a permission surface is only done when its matrix row moved (the text round's A22-shape row)"); sys.exit(1)
+# Third face (n3, the C17 round-2 review fold): the gate so far read two ways —
+# row demanded while the source exists, row exempt once it is gone. A RE-ADDED
+# dispatch row after the source's deletion passed BOTH (it rides the base set,
+# so neither `added` nor `missing` sees it, and the walk finds it byte-equal).
+# Q-B retired the grant surface: source gone means the matrix must NOT carry
+# the row at all — present-without-source is the unadmitted third state.
+if DISPATCH_GONE:
+    readd = [x for x in nlabels if x in DISPATCH_LABELS]
+    if readd:
+        print("cf-140 Q-B third face: the matrix carries dispatch matcher row(s) %s but the agent source is DELETED — the row retires WITH its surface; keeping or restoring it documents a permission that no unloadable agent holds" % readd); sys.exit(1)
 # The coord-pr cell moved four times: cf-72's main-side T-7 tail rewrite, the
 # scoped-read re-seat rider (in-family ls/preload-probe — the 2026-10-30
 # admission this constant replaces), cf-88's union wording ("the probe row
@@ -397,6 +447,12 @@ for r in b:
     if label in ("review", "coord", "board-coord", "agent-board", "dev-local", "dev-pr"):
         continue
     if r not in n:
+        if DISPATCH_GONE and label in DISPATCH_LABELS:
+            # Q-B = RETIRE (cf-140 C17 text round): the whole row retired with
+            # the agent source — this is NOT a drifted row, it is the ruled
+            # deletion; the era-gate that exempts it from `missing` above
+            # covers it here too (one ruling, both faces of the walk).
+            continue
         if label == "coord-pr":
             cur = [x for x in n if x.split("|")[1].strip() == "coord-pr"]
             if len(cur) == 1 and cur[0] == COORD_PR_SETTLED:
@@ -416,7 +472,7 @@ for r in b:
             print(f"the {label} row changed byte-wise WITHOUT the sanctioned cf-126 C02 widening shape — neither the TB bytes, nor a moved cell that names the widened truth (global- fleet grants / read * / the api post creation rows) nor keeps a 'same as' reference idiom; a reshaped row (cell count moved) or an unexplained rewrite is unadmitted drift"); sys.exit(1)
         print(f"base row '{label}' changed byte-wise — the sanctioned matrix moves are the cf-75 agent-board insertion, the cf-76 review row, board-tick-cleanup C01's five shell-cell updates, cf-90 C06's deploy-pair rows + coord roster cell, the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's widened carries on the four coord-family mover rows plus the dispatch matcher addition; nothing else may drift"); sys.exit(1)
 PY
-  ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher once the dispatcher source ships (era-gated, C02 dev's same-commit matrix duty), and with the deploy pair shipped both dev-deploy matchers must be present"
+  ok "t4: role matrix (source + mirror) keeps every base row byte-identical except the sanctioned moves (C02 review row, board-tick-cleanup C01's five shell cells, cf-90 C06's deploy-pair rows + coord roster cell + the byte-exact coord-pr settled admission, seaweedfs-debug C07's dev-deploy edit-cell depth-2 move, and cf-126 C02's visibly-widened carries on coord-local/coord-pr/board-coord-local/board-coord-pr), carries the agent-board row (era-gated presence — post-landing it rides the base too), the dispatch matcher ONLY while the dispatcher source exists, its removal exempt once the source is gone, and its RE-APPEARANCE unadmitted with the source gone (cf-140 Q-B, one era-gate three faces — the n3 fold), the agent-card-reconcile matcher row the C17 text round's measured A22 shape demands, and with the deploy pair shipped both dev-deploy matchers must be present"
 fi
 
 # --- t5: regen no-op + --check, and same-commit source/generated shape (AC6) ----
@@ -472,10 +528,13 @@ if want t6; then
 import sys
 text = open(sys.argv[1]).read()
 errs = []
+# C17 Q-B re-pin: the final quadruple — the dispatcher conjunct retired with
+# its agent (and a live session under that retired name now answers GATE: RUN
+# by the hazard note the script itself states), the reconciler took its slot.
 QUAD = ('| map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local"'
-        ' or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch"))')
+        ' or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))')
 if QUAD not in text:
-    errs.append("the liveness disjunction is not the exact quadruple filter line — the only widening cf-126 C01 AC3 sanctions; a fifth name or the retired triple is drift (AC6)")
+    errs.append("the liveness disjunction is not the exact final quadruple filter line — three board-coord names + the reconciler; a fifth name (the retired dispatcher back) or the old transition set is drift (AC6)")
 if text.count('.agent == ') != 4:
     errs.append(f"{text.count('.agent == ')} name conjuncts, want exactly the four on the single filter line")
 for em in ("say_run() { printf 'GATE: RUN %s\\n' \"$1\"; exit 0; }",
@@ -495,20 +554,25 @@ print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY
   python3 "$TMP/gatecontent.py" "$GATE_SCRIPT" \
-    || fail "t6[cf-126 re-pin of C03 AC6]: $GATE_SCRIPT violates the not-widened gate CONTENT law (reason above)"
-  sed 's/ or .agent == "agent-board-dispatch"//' "$GATE_SCRIPT" >"$TMP/t6-mquad.sh"
+    || fail "t6[cf-126 re-pin of C03 AC6 + C17]: $GATE_SCRIPT violates the not-widened gate CONTENT law (reason above)"
+  sed 's/ or .agent == "agent-card-reconcile"//' "$GATE_SCRIPT" >"$TMP/t6-mquad.sh"
   if python3 "$TMP/gatecontent.py" "$TMP/t6-mquad.sh" >/dev/null 2>&1; then
-    fail "t6 control: the dispatcher-leg-stripped mutant passed — the quadruple confinement pin is vacuous"
+    fail "t6 control: the reconciler-leg-stripped mutant passed — the final-quadruple confinement pin is vacuous"
   fi
   cp "$GATE_SCRIPT" "$TMP/t6-mmarker.sh"; printf '%s\n' '# pipelineNoop marker would land here' >>"$TMP/t6-mmarker.sh"
   if python3 "$TMP/gatecontent.py" "$TMP/t6-mmarker.sh" >/dev/null 2>&1; then
     fail "t6 control: a mutant carrying the marker vocabulary passed the marker-blind ban"
   fi
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-board-dispatch; do
+  # C17: the dispatcher name must be GONE from the gate (the hazard note
+  # states what a live session under it answers — RUN, not counted); the
+  # final four names must all be present as quoted ids.
+  grep -qF '"agent-board-dispatch"' "$GATE_SCRIPT" \
+    && fail "t6[cf-140 C17]: the gate still carries the retired dispatcher as a counted id — Q-B retires it from the liveness set too"
+  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile; do
     grep -qF "\"$n\"" "$GATE_SCRIPT" \
-      || fail "t6[cf-126 C01]: the gate never names \"$n\" — the explicit enumeration (legend and filter alike) is the not-widened proof"
+      || fail "t6[cf-126 C01 + C17]: the gate never names \"$n\" — the explicit enumeration (legend and filter alike) is the not-widened proof"
   done
-  ok "t6[cf-126 re-pin]: $GATE_SCRIPT holds the not-widened gate law as CONTENT (exact quadruple filter, byte-exact verdicts, marker/board bans, operand defaults, four names in the legend), and both semantic mutants redden"
+  ok "t6[cf-126 re-pin, C17 final set]: $GATE_SCRIPT holds the not-widened gate law as CONTENT (exact final quadruple filter — dispatcher out, reconciler in — byte-exact verdicts, marker/board bans, operand defaults, four names in the legend, the retired name uncounted), and both semantic mutants redden"
   # env -u CHUNK_BASE: same default-shape containment as validation-fix.sh t7 —
   # an ambient base must not silently re-base these regression children.
   # cf-90 selection note (agent-test, mechanical): gate.sh's child runs as an
@@ -517,11 +581,14 @@ PY
   # gate.sh cf-90 header note); running it whole would attribute that drift
   # red to this ticket and to every later chunk gate. The same subset
   # discipline tests/provider-loops/surface.sh t6 ships. agent-perms runs the
-  # same way: A15 is cf-106 C08's leg (the pipeline_claim `shared` override
-  # input + the boards skill's co-tenancy posture) and stays red until C08
-  # lands, so it runs as its own arm — its red is admitted BY NAME and its
-  # output must name C08, so a new A15 failure for another reason still reads
-  # as t6's. Every other agent-perms leg is this chunk's blast radius.
+  # same way: A15 is the board-coord registration-surface leg (cf-140 C16
+  # re-point — the co-tenancy-era `shared` override legs were mechanism-
+  # retired with the lease) and its engagement window moves with the plugin
+  # surface (skip pre-C15; three-tool normalize from C15), so it runs as its
+  # own arm — its non-green state is admitted BY NAME (the skip message, the
+  # C16 re-pin window, or the cf-106 C01 roster-fence label), so a new A15
+  # failure for another reason still reads as t6's. Every other agent-perms
+  # leg is this chunk's blast radius.
   AP_ALL=$(seq 1 19 | grep -v '^15$' | sed 's/^/A/' | tr '\n' ' ')
   for s in tests/agent-board-coord/gate.sh tests/agent-perms/surface.sh tests/standalone-agents/surface.sh; do
     log="$TMP/$(basename "$s").log"
@@ -538,19 +605,21 @@ PY
         || { tail -n 20 "$log" >&2; fail "t6: bash $s (ids minus A15, cf-106 C08's leg) failed (log: $log)"; }
       a15log="$TMP/agent-perms-A15.log"
       if env -u CHUNK_BASE timeout 300 bash "$s" A15 >"$a15log" 2>&1; then
-        ok "t6: agent-perms A15 reads green — the roster-fence legs have landed, fold A15 back into the subset run above"
-      elif grep -qE 'C08|cf-106 C01' "$a15log"; then
-        # Admitted names, never a blanket skip: C08 = the original designed
-        # red (pipeline_claim `shared` input + co-tenancy posture); cf-106 C01
-        # = the roster-fence leg that has been red on main since the C05-C07
-        # window (verified byte-identical in a detached worktree at the cf-126
-        # test wave — pre-existing drift tracked OUTSIDE cf-126, the same
-        # posture as gate t17's selection note). An A15 failure naming NEITHER
-        # contract leg is a new failure mode and still reddens this arm.
-        ok "t6: agent-perms A15 red, and red on an admitted contract leg (C08's co-tenancy surface or the cf-106 C01 roster fence — the latter pre-existing at main HEAD, tracked outside cf-126) — recorded as designed red, not a C07 regression (log: $a15log)"
+        ok "t6: agent-perms A15 reads green — the three-tool normalize has landed, fold A15 back into the subset run above"
+      elif grep -qE 'pre-C15|cf-140 C16|cf-106 C01' "$a15log"; then
+        # Admitted names, never a blanket skip: pre-C15 = the era gate
+        # (card-runner absent — the lease-era surface is retired, so A15
+        # legitimately skips); cf-140 C16 = the re-pin window's designed red
+        # (the three-tool normalize pre-dev); cf-106 C01 = the roster-fence
+        # leg's label, red on main since the C05-C07 window (verified
+        # byte-identical in a detached worktree at the cf-126 test wave —
+        # pre-existing drift tracked OUTSIDE cf-126, the same posture as gate
+        # t17's selection note). An A15 failure naming NONE of the admitted
+        # states is a new failure mode and still reddens this arm.
+        ok "t6: agent-perms A15 in an admitted state (the pre-C15 skip, the C16 re-pin window, or the cf-106 C01 roster fence — the last pre-existing at main HEAD, tracked outside cf-126) — recorded, not a C07 regression (log: $a15log)"
       else
         tail -n 20 "$a15log" >&2
-        fail "t6: agent-perms A15 failed for a reason other than the two admitted contract legs (log: $a15log)"
+        fail "t6: agent-perms A15 failed for a reason other than the admitted states (log: $a15log)"
       fi
       continue
     fi

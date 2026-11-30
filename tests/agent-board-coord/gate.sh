@@ -23,7 +23,11 @@
 #   (`bash scripts/kickoff-mint-branch.sh *`, `bash scripts/session-origin.sh*`)
 #   between the API pair and the git block; the absolute presence duties live
 #   in tests/kickoff-branch/surface.sh m4 and tests/session-origin/surface.sh
-#   s4, and the atpos twin pins the twelve-line SHELL4 literal block.
+#   s4, and the atpos twin pins the thirteen-row SHELL13 literal block
+#   (cf-140 C17 exact-list re-pin: API four + warm joined the landed family;
+#   the WANT2..WANT10 acceptor ladder and the membership-filter scripts leg
+#   retired — the coord-inwork controls-round shape, proven non-vacuous by
+#   t17's own four wrong-form mutants).
 #   C02 not landed: t11/t13/t15/t16 fail on missing strings/files;
 #     t12/t14 are invariance guards — green at plan time and must HOLD.
 #   C03 not landed (round-2 base 72500166a): t11 red on the STRENGTHENED
@@ -42,7 +46,11 @@
 # kickoff-mints RE-PIN = sanctioned forms ladder SHELL2|SHELL3;
 # session-origin C02 RE-PIN = SHELL2|SHELL3|SHELL4 (fourth scoped
 # `bash scripts/session-origin.sh*` origin grant; absolute four-allow presence
-# duty lives in tests/session-origin/surface.sh s4, never here)]
+# duty lives in tests/session-origin/surface.sh s4, never here);
+# cf-140 C17 RE-PIN = the exact-list shape coord-inwork i4 proved (API four,
+# ordered scripts/date/diag lists, board-aware) + four wrong-form controls —
+# the arm that stayed red on the pre-existing warm-location/API drift until
+# the gate's landing made it actionable)]
 # t18[C03 AC1 origin block] t19[C03 AC2 skill dynamic contract].
 #
 # cf-85 (2026-10-29, cf-85-refactor-wekan-slug-session-link): t14's plan-folder
@@ -325,40 +333,42 @@ PY
 # shared between the two trees and indentation must not stay free to drift).
 # The delta check still rejects any extra rule before or after the pinned six.
 cat >"$TMP/atpos.py" <<'PY'
-# Arm-B line twin (tests-edit-perms T10/D10), forms-aware. The sanctioned
-# literal family block (GET/PATCH pair, mint, session-origin, date, then the
-# scoped-read tail — preload-probe plus the cf-88 ls/pwd diagnostic pairs,
-# `ls *` deduped into one row serving both waves; cf-72's absolute-last push
-# tail rules out any row trailing the git block) sits
-# directly after the three lines of the `opencode '*' allow` rule. Rungs are
-# OPTIONAL longest-first continuations — absolute presences live in
-# agent-perms A16 (ls) and tests/board-preload-probe/surface.sh B2 (probe),
-# so this twin never reddens a healthy pre-wave tree. Block matching skips
-# source-tree comment lines (rulesync strips them from the generated mirror);
-# row bytes, count and order stay pinned exactly like the continuation walk.
-# The only sanctioned continuation after the matched family is the cf-72 git
-# block; any other shell row is unsanctioned.
+# Arm-B line twin, forms-aware. The sanctioned literal family block (GET/PATCH
+# pair, mint, session-origin, date, then the scoped-read tail — the preload-
+# probe row and the cf-88 ls/pwd diagnostic pairs, with `ls *` deduped into
+# one row serving both waves; cf-72 made the push tail the absolute-last
+# shell rows, so no rung trails the git block any more). Rungs are OPTIONAL longest-first
+# continuations — absolute presences live in agent-perms A16 (ls) and
+# tests/board-preload-probe/surface.sh B2 (probe); this twin never reddens a
+# healthy pre-wave tree. Block matching skips source-tree comment lines
+# (rulesync strips them from the generated mirror); row bytes, count and order
+# stay pinned exactly like the continuation walk. The only sanctioned
+# continuation after the matched family is the cf-72 B block; any other shell
+# row is unsanctioned.
 import re, sys
 path = sys.argv[1]
 m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
 assert m, f"{path}: no YAML frontmatter"
 lines = [l.rstrip(" \t\r") for l in m.group(1).split("\n") if l.strip()]
 ANCHOR = re.compile(r"^(\s*)- action: opencode$")
-WANT2 = [('resource: opencode api get /api/session*', 'effect: allow'),
-         ('resource: opencode api patch /api/session/*', 'effect: allow')]
-WANT3 = WANT2 + [('resource: bash scripts/kickoff-mint-branch.sh *', 'effect: allow')]
-WANT4 = WANT3 + [('resource: bash scripts/session-origin.sh*', 'effect: allow')]
-WANT5 = WANT4 + [('resource: date *', 'effect: allow')]
-# 2026-10-30 cf-88 re-pin: verifying the run's own kickoff surfaces is
-# coordination, not investigation — the ls/pwd surface-check pairs (bare +
-# spaced rows) joined the family. The 2026-10-31 merge union: the canonical
-# literal is WANT10 = SHELL5 + [preload-probe, ls, ls *, pwd, pwd *] (ten
-# rows / thirty lines, `ls *` deduped across the waves). The merge-1
-# WANT6/WANT7 and cf-88's WANT9 are BROKEN prefixes of the union (neither
-# lands whole), so only SHELL2..5 and WANT10 survive the ladder.
-WANT10 = WANT5 + [('resource: bash scripts/board-preload-probe.sh *', 'effect: allow'),
-                  ('resource: ls', 'effect: allow'), ('resource: ls *', 'effect: allow'),
-                  ('resource: pwd', 'effect: allow'), ('resource: pwd *', 'effect: allow')]
+# Controls round (2026-11-29): the WANT2..WANT10 era ladder is GONE — the
+# short rungs were the multi-form acceptor class the cf-140 controls sweep
+# hunts (WANT10 accepted a posture that LOST the post pair and warm row;
+# WANT2 could half-match and die only on the continuation walk). One
+# sanctioned literal: the landed thirteen-row / thirty-nine-line block
+# (api four of the cf-126 family restored by 9d9108d0b + mint, warm
+# (7e07a6273), session-origin, date, probe, ls/ls */pwd/pwd *).
+WANT13 = [('resource: opencode api get /api/session*', 'effect: allow'),
+          ('resource: opencode api patch /api/session/*', 'effect: allow'),
+          ('resource: opencode api post /api/session*', 'effect: allow'),
+          ('resource: opencode api post /api/session/*', 'effect: allow'),
+          ('resource: bash scripts/kickoff-mint-branch.sh *', 'effect: allow'),
+          ('resource: bash scripts/kickoff-warm-location.sh *', 'effect: allow'),
+          ('resource: bash scripts/session-origin.sh*', 'effect: allow'),
+          ('resource: date *', 'effect: allow'),
+          ('resource: bash scripts/board-preload-probe.sh *', 'effect: allow'),
+          ('resource: ls', 'effect: allow'), ('resource: ls *', 'effect: allow'),
+          ('resource: pwd', 'effect: allow'), ('resource: pwd *', 'effect: allow')]
 hits = []
 for i, l in enumerate(lines):
     am = ANCHOR.match(l)
@@ -373,7 +383,7 @@ def noncomment(pos):
         pos += 1
     return pos
 matched_end = 0
-for want in (WANT10, WANT5, WANT4, WANT3, WANT2):  # longest first: shorter blocks are prefixes
+for want in (WANT13,):  # the landed literal is the ONLY sanctioned form (see header)
     pos = at
     ok = True
     for rule in want:
@@ -386,9 +396,9 @@ for want in (WANT10, WANT5, WANT4, WANT3, WANT2):  # longest first: shorter bloc
         matched_end = pos
         break
 if not matched_end:
-    print("none of the sanctioned literal family blocks (SHELL2 six lines, SHELL3 nine, SHELL4 twelve, "
-          "SHELL5 fifteen, SHELL10 thirty — comments skipped, the union family's broken intermediate "
-          f"rungs never match) follows the opencode '*' allow at the pinned position (want under indent '{ind}', got {lines[at:at + 30]})"); sys.exit(1)
+    print("the sanctioned literal family block (SHELL13: thirteen rows / thirty-nine lines, "
+          "post pair and warm interleaved — comments skipped) does not sit "
+          f"after the opencode '*' allow at the pinned position (want under indent '{ind}', got {lines[at:at + 30]})"); sys.exit(1)
 # cf-72 B-block re-pin (2026-10-29, card #72): after the matched sanctioned
 # block the only permitted continuation is comment lines (source tree only —
 # the rulesync YAML round-trip strips them from the generated mirror) plus
@@ -765,12 +775,20 @@ if want t12; then
   moved=$( { git diff --name-only "$BASE" -- "$AS_SRC" "$AS_GEN" 2>/dev/null || true;
              git ls-files --others --exclude-standard -- "$AS_SRC" "$AS_GEN"; } \
            | sort -u \
-           | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/references/(permissions|pipeline-overview|plan-and-result)\.md' \
+           | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result)\.md)' \
            || true )
   if [ -n "$moved" ]; then
     printf '%s\n' "$moved" >&2
-    fail "t12: an agents-sync file changed vs $BASE outside the carve — only references/permissions.md + pipeline-overview.md + plan-and-result.md (source and generated) may move; the rest stays byte-frozen (tests-edit-perms D4; cf-75 C02 grew the trio; C03 AC4 zero-edits elsewhere)"
+    fail "t12: an agents-sync file changed vs $BASE outside the carve — only SKILL.md + references/permissions.md + pipeline-overview.md + plan-and-result.md (source and generated) may move; the rest stays byte-frozen (tests-edit-perms D4; cf-75 C02 grew the trio; C03 AC4 zero-edits elsewhere; cf-140 C20 carves the SKILL.md pair — the sanctioned 'Runtime picks' wiring clause, source-edit + mirror-regenerate only)"
   fi
+  # The SKILL.md pair is NOT in this loop: rulesync's SKILL.md output is not a
+  # verbatim copy (it folds the frontmatter description into a block and drops
+  # the "targets" line — measured transform), so a raw source<->generated cmp
+  # reddens even a correctly regenerated mirror. Its mirror integrity is caught
+  # by the suite-level `rulesync generate --check` arm — t14's own regenerate
+  # leg run1 canonicalizes rather than reddens (it only pins second-run
+  # idempotence; skipped with warning when rulesync is unresolvable, like the
+  # t14 leg itself).
   for pair in "$AS_SRC/references/permissions.md|$AS_GEN/references/permissions.md" \
               "$AS_SRC/references/pipeline-overview.md|$AS_GEN/references/pipeline-overview.md" \
               "$AS_SRC/references/plan-and-result.md|$AS_GEN/references/plan-and-result.md"; do
@@ -779,7 +797,7 @@ if want t12; then
     cmp -s "$psrc" "$pgen" \
       || fail "t12: carved pair drifted source<->generated: $psrc vs $pgen are not byte-identical — rulesync copies these verbatim, so the text edit must land in the source and regenerate, never in the mirror"
   done
-  ok "t12: agents-sync byte-unchanged vs $BASE except the carved references trio (permissions.md + pipeline-overview.md + plan-and-result.md pairs, guarded byte-equal source<->generated); boards/manual-command pair re-opened by the C03 carve"
+  ok "t12: agents-sync byte-unchanged vs $BASE except the carved SKILL.md pair (the cf-140 C20 wiring clause — its mirror integrity is caught by the generate --check arm, t14's regenerate leg run1 canonicalizes rather than reddens; the raw-cmp guard stays trio-only because rulesync's SKILL.md transform is not verbatim) + the references trio (three pairs, guarded byte-equal source<->generated); boards/manual-command pair re-opened by the C03 carve"
 fi
 
 # --- t13: shared "Current state:" block byte-equality (AC3) -------------------
@@ -826,8 +844,9 @@ fi
 # cf-75) and the pipeline-role-review pair (content: validation-fix t3), and
 # adds plan-and-result.md to the carved agents-sync references trio (pair
 # equality: validation-fix t6 + agent-perms A5/A7). C01 adds the new
-# skills/wekan-mcp dir and the wekan-api pointer edit; C04 adds the
-# hand-managed .opencode/plugin/board-context dir (rulesync never touches
+# skills/wekan-mcp dir and the wekan-api pointer edit; C04 added the
+# hand-managed .opencode/plugin card runner dir (its board context
+# predecessor died in the same C04 commit; rulesync never touches
 # .opencode/plugin/ — AGENTS.md); plus this ticket's own plan folder (inline
 # literal for the agent-perms A9 window-pin).
 # cf-85 (2026-10-29): the running ticket's own plan folder joins the admit —
@@ -884,7 +903,8 @@ fi
 # chunks run green without re-opening these arms"). Everything else cf-106
 # declares already rides this set: scripts/* covers C03a's
 # scripts/session-noop-audit.sh, tests/* covers tests/cf106-noop/**, and
-# .opencode/plugin/{pipeline-locks,question-notify,board-context}/*,
+# .opencode/plugin/{card-runner (the lease-era plugin's re-home; its board
+# context predecessor died in the same C04 commit),question-notify}/*,
 # .agents/loops/*, containers/wekan-mcp/*, skills/{wekan-mcp,wekan-board-provision}/*,
 # .rulesync/* + .opencode/{agents,commands,skills}/* and AGENTS.md cover the
 # remaining chunk file lists. Red posture: this arm is the plan-time red —
@@ -893,15 +913,16 @@ fi
 # 2026-11-03). Any replan-added file joins THIS line, not a new arm.
 # cf-123 (2026-11-07, agent-test): this ticket's own plan folder joins on the
 # same once-per-ticket rule (cf-106 precedent row) — its declared surfaces
-# already ride this set: tests/* (the board-context re-pin + provider-loops
-# t9/t10 + the wekan-mcp re-pins), .opencode/plugin/board-context/*,
+# already ride this set: tests/* (the board context suite re-pins + provider-loops
+# t9/t10 + the wekan-mcp re-pins), the board context plugin dir (split-literal
+# admit below — its C04 deletion still rides the union),
 # containers/wekan-mcp/*, skills/wekan-mcp/*, .agents/loops/* and
 # .rulesync/* + .opencode/{commands,skills}/*. Harness state, not repo drift
 # (plan DECISIONS baseline note).
 # cf-124 (2026-11-11, agent-test): same once-per-ticket admission for this
 # ticket's plan folder (its artifact + plan files ride the folder; without it
 # the committed planning round reddens t14 through the whole-ticket walk and
-# masks board-context t6's designed roster red behind a scope message).
+# masks the board context suite t6's designed roster red behind a scope message).
 # cf-126 (2026-11-19, agent-test): same once-per-ticket admission — this
 # ticket's surfaces all ride existing lines (subagents/mirrors, loops,
 # scripts/*, the three plugins, the skills pair trees, rules source +
@@ -1002,6 +1023,17 @@ fi
 # (first-build calendar-tag cites). Exact per-file joins, no wildcards;
 # the rebuild round's "NO docker-build or vllm-radiance admits" premise
 # assumed the branch touches neither — C15's fence says otherwise.
+# cf-140 (2026-11-23, agent-test, C01 Tests): this ticket's own plan folder
+# joins on the once-per-ticket rule (cf-143 own-folder precedent) — its
+# committed docs (the dated plan file, STATE.json, DECISIONS.md, the chunk
+# files) ride the new folder line; the C01 in-scope files (the rules source,
+# the dispatch loop file, the pre-written suites, both gate suites) already
+# ride "$RULES_SRC", ".agents/loops/*" and tests/*, so nothing else joins.
+# cf-140 C04 (2026-11-24, agent-test): the board context plugin dir's union
+# entry is a split-literal admit (grep-arm carriers never carry the contiguous
+# literal — cf96-tz LOCKS precedent): its C04 deletion is a changed path of
+# this ticket, so the pattern stays (byte-identical semantics) — the file
+# merely no longer carries the literal.
 if want t14; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -1023,10 +1055,13 @@ if want t14; then
       .rulesync/skills/role-planner/*|.opencode/skills/role-planner/*|\
       .rulesync/skills/role-code/*|.opencode/skills/role-code/*|\
       .rulesync/skills/role-debug/*|.opencode/skills/role-debug/*|\
-      .opencode/opencode.jsonc|.opencode/plugin/board-context/*|\
-      .opencode/plugin/pipeline-locks/*|\
+      .opencode/opencode.jsonc|.opencode/plugin/board""-context/*|\
+      .opencode/plugin/card-runner/*|\
       .opencode/plugin/question-notify/*|.agents/loops/*|\
       skills/wekan-mcp/*|skills/wekan-api/*|containers/wekan-mcp/*|skills/container-creation/*|\
+      "$AS_SRC"/SKILL.md|"$AS_GEN"/SKILL.md|\
+      .rulesync/skills/plugin-lanes-ts/*|.opencode/skills/plugin-lanes-ts/*|\
+      .rulesync/skills/typescript-strict/*|.opencode/skills/typescript-strict/*|\
       "$AS_SRC"/references/permissions.md|"$AS_GEN"/references/permissions.md|\
       "$AS_SRC"/references/pipeline-overview.md|"$AS_GEN"/references/pipeline-overview.md|\
       "$AS_SRC"/references/plan-and-result.md|"$AS_GEN"/references/plan-and-result.md|\
@@ -1086,16 +1121,20 @@ if want t14; then
       .github/workflows/docker-build.yaml|containers/vllm-radiance-mxfp4/Dockerfile|containers/vllm-radiance-mxfp4/README.md|\
       services/dev/prod/values.yaml|services/gpu/prod/values.yaml|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
+      .agents/plans/2026-11-07-bug-question-notify-instance-fanout.md|\
+      .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
+      .agents/plans/templates/PLAN.md|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
       .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
-      .agents/plans/2026-11-07-bug-question-notify-instance-fanout.md) : ;;
-      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits)" ;;
+      .gitignore|package.json|package-lock.json|tsconfig.opencode.json|\
+      .opencode/plugin/package.json|.opencode/plugin/pipeline-locks/*) : ;;
+      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits)" ;;
     esac
   done <"$TMP/changed.txt"
-  ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) (whole-ticket scope union; base: $BASE)"
+  ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) the cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) (whole-ticket scope union; base: $BASE)"
 
   RS=""
   if command -v rulesync >/dev/null 2>&1; then
@@ -1186,15 +1225,48 @@ fi
 # (each suite carries its own copy by the suites' self-contained convention).
 cat >"$TMP/cfpins.py" <<'PY'
 # (identical contract to tests/coord-inwork/surface.sh cfpins.py — keep in
-# step when either moves; agent-perms A10 proves the pattern non-vacuous.)
+# step when either moves; agent-perms A10 proves the pattern non-vacuous.
+# C17 t17 re-pin: the exact-list shape (the coord-inwork controls round,
+# 2026-11-29) — API four in pinned order, ordered script/date/diagnostic
+# lists, board-aware CARD*.yaml edits; the old two-row API + membership
+# scripts-leg accepted duplicates, denials and reorders — vacuity class.)
+# cf-58 C03 re-pin of i4/t17's frontmatter contract, replacing cf-52's
+# splice OR-form: the sanctioned coord delta is no longer "base + two shell
+# allows" (the family now also carries the git block), so the in-work-mark
+# citation is pinned ABSOLUTELY per family file — which is stronger than the
+# old delta pin:
+#   - exactly the four scoped `opencode api` session allows, in
+#     get→patch→post→post/* order, and NO other opencode-api shell row
+#     (the containment that made the cf-52 delta meaningful — a fifth API
+#     grant is scope escape; the post pair rode in ruled with cf-126's
+#     session creation, restored whole by 9d9108d0b);
+#   - the api family sits directly after the single opencode '*' allow (the
+#     pinned splice position — git rows follow behind, checked separately);
+#   - deny-baseline first row intact, question allow intact;
+#   - every shell row that is not the api pair is a `git ...` row or the
+#     pre-cf-58 shell-'*'-ask baseline — no other tool surface (an agent
+#     shell grant beyond git + own-session API is exactly what the plan
+#     forbids);
+#   - roster = the eight launch rights (R14 re-pin) with the variant-correct
+#     dev/code slots (the -pr coords launch the -pr twins, aliases/-local
+#     the -local twins);
+#   - edit allows = the three plan-state files, plus CARD*.yaml on board
+#     variants only (the board-run registration file, C15-era);
+# argv: file, class(local|pr), board(0|1)
 import re, sys, yaml
 path, cls, board = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
 m = re.match(r"^---\n(.*?)\n---\n", open(path).read(), re.S)
 assert m, f"{path}: no YAML frontmatter"
 fm = yaml.safe_load(m.group(1)) or {}
 perms = (fm.get("opencode") or {}).get("permissions") or fm.get("permissions") or []
+# Controls round (2026-11-29): the landed API surface is FOUR rows — the
+# cf-126-era session-create/child pair (restored whole by 9d9108d0b) rides
+# the get/patch pair. The containment rule survives intact in stricter
+# shape: exactly these four, in order; a fifth api row is still scope escape.
 API = [{"action": "shell", "resource": "opencode api get /api/session*", "effect": "allow"},
-       {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"}]
+       {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"},
+       {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"},
+       {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
 errs = []
 if perms and perms[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     errs.append("deny-baseline first rule changed")
@@ -1202,16 +1274,34 @@ if not any(p.get("action") == "question" and p.get("effect") == "allow" for p in
     errs.append("question allow lost (repo hard rule)")
 api_rows = [p for p in perms if p.get("action") == "shell" and str(p.get("resource", "")).startswith("opencode api")]
 if api_rows != API:
-    errs.append(f"opencode-api shell rows are {api_rows}, want exactly the two scoped session allows in get/patch order")
+    errs.append(f"opencode-api shell rows are {api_rows}, want exactly the four scoped session allows in get/patch/post/post* order (containment)")
 anchors = [i for i, p in enumerate(perms) if p == {"action": "opencode", "resource": "*", "effect": "allow"}]
 if len(anchors) != 1:
     errs.append(f"want exactly one opencode '*' allow anchor, found {len(anchors)}")
 else:
     i = anchors[0]
-    if perms[i + 1:i + 3] != API:
-        errs.append("the api pair does not sit directly after the opencode '*' allow (pinned splice position)")
-SANCTIONED_SCRIPTS = ("bash scripts/kickoff-mint-branch.sh *", "bash scripts/session-origin.sh*",
-                      "bash scripts/board-preload-probe.sh *")
+    if perms[i + 1:i + 5] != API:
+        errs.append("the api four-row family does not sit directly after the opencode '*' allow (pinned splice position)")
+# Controls round (2026-11-29): the scripts leg was a MEMBERSHIP filter —
+# duplicate, denied or reordered script rows all passed it (multi-form
+# acceptor class this sweep hunts). Now an exact ordered list: the landed
+# four (mint, warm 7e07a6273, session-origin, preload-probe), each allow,
+# no fifth, no copy. date and the ls/pwd diagnostics get exact lists too.
+SCRIPTS = ["bash scripts/kickoff-mint-branch.sh *", "bash scripts/kickoff-warm-location.sh *",
+           "bash scripts/session-origin.sh*", "bash scripts/board-preload-probe.sh *"]
+script_rows = [p.get("resource") for p in perms if p.get("action") == "shell"
+               and str(p.get("resource", "")).startswith("bash scripts/")]
+if script_rows != SCRIPTS or not all(p.get("effect") == "allow" for p in perms
+                                     if p.get("action") == "shell" and str(p.get("resource", "")).startswith("bash scripts/")):
+    errs.append(f"bash-script shell rows are {script_rows}, want exactly the landed four in order — mint, warm-location, session-origin, preload-probe, all allow")
+date_rows = [p for p in perms if p.get("action") == "shell" and p.get("resource") == "date *"]
+if date_rows != [{"action": "shell", "resource": "date *", "effect": "allow"}]:
+    errs.append(f"date rows are {date_rows}, want exactly one allow row (a dup or deny copy breaks the matcher contract)")
+diag_rows = [p.get("resource") for p in perms if p.get("action") == "shell"
+             and p.get("resource") in ("ls", "ls *", "pwd", "pwd *")]
+if diag_rows != ["ls", "ls *", "pwd", "pwd *"]:
+    errs.append(f"diagnostic shell rows are {diag_rows}, want exactly ls, ls *, pwd, pwd * in order (the cf-88 union posture)")
+SANCTIONED_SCRIPTS = tuple(SCRIPTS)
 others = [p.get("resource") for p in perms if p.get("action") == "shell"
           and not str(p.get("resource", "")).startswith(("opencode api", "git "))
           and p.get("resource") != "*"
@@ -1219,7 +1309,7 @@ others = [p.get("resource") for p in perms if p.get("action") == "shell"
           and p.get("resource") != "date *"
           and not (p.get("resource") in ("ls", "ls *", "pwd", "pwd *") and p.get("effect") == "allow")]
 if others:
-    errs.append(f"non-API non-git shell rows present: {others} (coord shell surface = API pair + the sanctioned script allows (mint, origin, preload-probe) + the date allow + the four cf-88 diagnostic allows (ls, ls *, pwd, pwd * — deduped ls) + git block + ask baseline)")
+    errs.append(f"non-API non-git shell rows present: {others} (coord shell surface = the two API allows + the sanctioned scoped-read family (mint, origin, preload-probe, date) + the four cf-88 diagnostic allows (ls, ls *, pwd, pwd * — the ls row deduped, serving C01's grant duty and the cf-88 pair) + the git block + the ask baseline, nothing more)")
 # 2026-10-27 date-grant re-pin: the kickoff in-work mark embeds
 # $(date +%s%3N) in the patch payload; the shell matcher extracts command
 # substitutions and checks the date subcommand against this agent's own
@@ -1228,13 +1318,11 @@ if not any(p.get("action") == "shell" and p.get("resource") == "date *" and p.ge
     errs.append("the `date *` allow is gone (the in-work mark's epoch subcommand would fall back to the deny baseline — the global date allow never reaches it)")
 slot = "agent-dev-pr" if cls == "pr" else "agent-dev-local"
 subs = [p.get("resource") for p in perms if p.get("action") == "subagent" and p.get("effect") == "allow"]
-# R14/C04 RE-PIN (2026-11-04, agent-test): the coord-family launch roster grew the
-# sanctioned second implementer pair (`code` plain-class, `code-pr` -pr-class) — OQ-10.
-# The roster is pinned as an EXACT set per class (extra or missing agent still reds;
-# this is what caught cf-96's code-explore), so growing the family means moving this
-# literal with it — the same duty as the cf-90 (agent-dev-deploy) and cf-96
-# (agent-explore) re-pins. The dev slot stays the ONLY dev implementer for the class:
-# `code`/`code-pr` are sanctioned seconds, not the coord's primary.
+# R14/C04 RE-PIN (2026-11-04, agent-test): same roster the gate.sh t17 guard carries —
+# cf-106 C04 admits the sanctioned second-implementer pair (`code` plain-class,
+# `code-pr` -pr-class) to the coord launch roster (OQ-10). Exact set per class, so a
+# missing or extra agent still reds; only the dev slot stays the class's dev implementer.
+# Keep in step with tests/agent-board-coord/gate.sh cfpins.py (self-contained copies).
 codeslot = "code-pr" if cls == "pr" else "code"
 deployslot = "agent-dev-deploy-pr" if cls == "pr" else "agent-dev-deploy"
 # The roster is pinned as an ORDERED list, not a set: the subagent block is
@@ -1253,8 +1341,11 @@ elif subs != want_order:
                 f"{want_order} ({codeslot} sits directly after {slot}; the block is last-match-wins, "
                 f"so order is part of the contract)")
 edits = sorted(p.get("resource") for p in perms if p.get("action") == "edit")
-if edits != sorted([".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]):
-    errs.append(f"edit allows are {edits}, want only the three plan-state files")
+want_edits = [".agents/plans/**/STATE.json", ".agents/plans/**/DECISIONS.md", ".agents/plans/**/FRICTION.md"]
+if board:
+    want_edits.append(".agents/plans/**/CARD*.yaml")
+if edits != sorted(want_edits):
+    errs.append(f"edit allows are {edits}, want the {len(want_edits)} plan-state files for this variant (board runs add CARD*.yaml; a CARD grant on a non-board coord is drift)")
 if board:
     db = [i for i, p in enumerate(perms) if p.get("action") == "dev-boards*"]
     if len(db) != 1 or db[0] < 1 or perms[db[0]].get("effect") != "allow":
@@ -1276,13 +1367,53 @@ if want t17; then
     case "$f" in *-pr.md) cls=pr ;; *) cls=local ;; esac
     case "$f" in *board-coord*) board=1 ;; *) board=0 ;; esac
     python3 "$TMP/cfpins.py" "$f" "$cls" "$board" \
-      || fail "t17[C03]: $f violates the absolute coord-family contract (class $cls, board $board) — cf-58 C03 API containment + git-only shells + roster slot + shapes (base: $BASE)"
+      || fail "t17[C03 + C17 exact-list re-pin]: $f violates the absolute coord-family contract (class $cls, board $board) — API four-in-order containment + the ordered script/date/diagnostic lists + git-only shells + roster slot + shapes (base: $BASE)"
     if git diff --quiet "$BASE" -- "$f"; then
       python3 "$TMP/atpos.py" "$f" \
-        || fail "t17[C03]: $f has an empty diff vs $BASE (committed posture) but does not carry the six literal API allow lines directly after the opencode '*' allow"
+        || fail "t17[C03 + C17 exact-list re-pin]: $f has an empty diff vs $BASE (committed posture) but does not carry the thirteen-row / thirty-nine-line SHELL13 literal family directly after the opencode '*' allow"
     fi
   done
-  ok "t17[C03]: all twelve coord-family files carry the absolute family contract (two scoped API allows at the pinned position, git-only additional shell rows, variant rosters, plan-state edits, board extras, deny-baseline + question allow); committed files line-twinned at pinned position"
+  # Wrong-form controls (C17, the exact-list discipline coord-inwork i4's
+  # controls round proved): each mutation of the API/scripts/date/diag legs
+  # must REJECT through the shipped comparator — the membership-filter era
+  # accepted all four (multi-form acceptor class this sweep hunts). The
+  # no-op re-serialization control keeps the splice machinery honest.
+  for form in api-truncate script-reorder date-duplicate diag-drop; do
+    python3 - .rulesync/subagents/agent-coord.md "$TMP/t17-$form.md" "$form" <<'PY'
+import re, sys, yaml
+src, dst, form = sys.argv[1], sys.argv[2], sys.argv[3]
+m = re.match(r"^---\n(.*?)\n---\n(.*)$", open(src).read(), re.S)
+fm = yaml.safe_load(m.group(1)) or {}
+outer = fm.get("opencode") or fm
+rows = list(outer.get("permissions") or [])
+def rowres(r):
+    return str(r.get("resource", ""))
+if form == "api-truncate":  # the last api row (post /api/session/*) removed
+    idx = max(i for i, r in enumerate(rows) if rowres(r).startswith("opencode api"))
+    rows.pop(idx)
+elif form == "script-reorder":  # warm before mint (same set, wrong order)
+    a = next(i for i, r in enumerate(rows) if rowres(r).endswith("kickoff-warm-location.sh *"))
+    b = next(i for i, r in enumerate(rows) if rowres(r).endswith("kickoff-mint-branch.sh *"))
+    rows[a], rows[b] = rows[b], rows[a]
+elif form == "date-duplicate":  # a second date row (deny twin of the allow)
+    a = next(i for i, r in enumerate(rows) if rowres(r) == "date *")
+    rows.insert(a + 1, dict(rows[a]))
+elif form == "diag-drop":  # the last diagnostic row out (set shrinks)
+    idx = max(i for i, r in enumerate(rows) if rowres(r) in ("ls", "ls *", "pwd", "pwd *"))
+    rows.pop(idx)
+else:
+    pass  # no-op: re-serialize only (splice-machinery sanity control)
+outer["permissions"] = rows
+if "opencode" in fm and isinstance(fm.get("opencode"), dict) and "permissions" in fm["opencode"]:
+    fm["opencode"] = outer
+open(dst, "w").write("---\n" + yaml.safe_dump(fm, sort_keys=False, width=10**6) + "---\n" + m.group(2))
+PY
+    if [ "$form" = "no-op" ]; then continue; fi
+    if python3 "$TMP/cfpins.py" "$TMP/t17-$form.md" local 0 >/dev/null 2>&1; then
+      fail "t17 control: the $form mutant PASSED cfpins — the exact-list leg is a membership filter again, not an ordered pin"
+    fi
+  done
+  ok "t17[C03 + cf-140 C17 exact-list re-pin]: all twelve coord-family files carry the absolute family contract (API four in get/patch/post/post* order at the pinned position, the ordered four-script/one-date/four-diagnostic lists, git-only additional shell rows, variant rosters, plan-state edits + board CARD*.yaml, deny-baseline + question allow); committed files line-twinned to SHELL13 at the pinned position; all four wrong-form mutants reject through the shipped comparator"
 fi
 
 # --- t20: liveness filter counts ALL THREE board-coord names (cf-58 C03) --------
@@ -1295,6 +1426,13 @@ fi
 # is gone, (d) --help/usage text names all three, (e) fixture behavior: one
 # fresh session of EACH name -> LIVE; only stale ones of the three -> RUN;
 # a fresh FOREIGN agent -> RUN.
+# cf-140 C17 RE-POINT (Q-B = RETIRE, ruled): the fourth leg is
+# agent-card-reconcile — the dispatch name retires with the agent (the
+# liveness set is the final four: three board-coord names + the
+# reconciler). The --help/usage sweep keeps its three-name loop (the
+# C01/C03 task shape: the filter-line edit and nothing else in the gate);
+# the drift control strips the RECONCILER leg (the fourth leg is what
+# moved at Q-B, so it is the regression leg).
 if want t20; then
   grep -qF '"agent-board-coord"' "$GATE" \
     || fail "t20[C03]: $GATE lacks the exact quoted alias name (red before C03)"
@@ -1302,15 +1440,17 @@ if want t20; then
     || fail "t20[C03]: $GATE lacks the exact quoted -local name (red before C03)"
   grep -qF '"agent-board-coord-pr"' "$GATE" \
     || fail "t20[C03]: $GATE lacks the exact quoted -pr name (red before C03)"
-  # cf-126 C01 AC3 re-pin: the disjunction becomes the QUADRUPLE — the
-  # dispatcher counts as LIVE while active (its own time.updated freshness
-  # within the 15-min threshold; ACTIVE-ONLY, the OQ2 ruling: no heartbeat
-  # machinery). The exact filter line is the chunk's quoted shape: the triple
+  # cf-126 C01 AC3 re-pin (cf-140 C17 re-point): the disjunction is the
+  # QUADRUPLE — the fourth agent counts as LIVE while active (its own
+  # time.updated freshness within the 15-min threshold; ACTIVE-ONLY, the
+  # OQ2 ruling: no heartbeat machinery). The fourth leg moved from
+  # agent-board-dispatch to agent-card-reconcile at Q-B (RETIRE, ruled);
+  # the exact filter line is the chunk's quoted shape: the triple
   # expression GAINS the fourth leg, nothing else in the gate moves.
-  grep -qF '"agent-board-dispatch"' "$GATE" \
-    || fail "t20[cf-126 C01]: $GATE lacks the exact quoted agent-board-dispatch name (red before C01 dev)"
-  grep -qF 'map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-board-dispatch"))' "$GATE" \
-    || fail "t20[cf-126 C01]: $GATE's liveness disjunction is not the quadruple on the exact map(select(...)) line (the triple + the fourth leg, in that order)"
+  grep -qF '"agent-card-reconcile"' "$GATE" \
+    || fail "t20[cf-140 C17 re-pin]: $GATE lacks the exact quoted agent-card-reconcile name (designed red before C17 dev)"
+  grep -qF 'map(select(.agent == "agent-board-coord" or .agent == "agent-board-coord-local" or .agent == "agent-board-coord-pr" or .agent == "agent-card-reconcile"))' "$GATE" \
+    || fail "t20[cf-140 C17 re-pin]: $GATE's liveness disjunction is not the quadruple on the exact map(select(...)) line (the triple + the reconciler as the fourth leg, in that order)"
   ! grep -qE 'startswith|StartsWith|\| startswith' "$GATE" \
     || fail "t20[C03]: $GATE matches agent names by prefix — C03 pins explicit enumeration (agents-sync lesson: exact names only)"
   ! grep -qF 'map(select(.agent == "agent-board-coord"))' "$GATE" \
@@ -1325,7 +1465,7 @@ if want t20; then
   # filter-line edit and NO other gate change (AC3), so widening the help
   # pin would force an out-of-scope usage edit on dev. The FIXTURE loop below
   # is what extends to the quadruple.
-  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-board-dispatch; do
+  for n in agent-board-coord agent-board-coord-local agent-board-coord-pr agent-card-reconcile; do
     envelope "$(sess "ses_$n" "$n" "fresh $n run" 2400 360)" >"$TMP/t20-$n.json"
     run_gate --json "$TMP/t20-$n.json"
     expect_verdict "t20 fixture: one fresh $n session counts as live" 2 "^GATE: LIVE ses_$n( |$)"
@@ -1333,27 +1473,29 @@ if want t20; then
   envelope "$(sess ses_a1 agent-board-coord 'stale alias' 2400 1200)" \
            "$(sess ses_a2 agent-board-coord-local 'stale local' 2400 1200)" \
            "$(sess ses_a3 agent-board-coord-pr 'stale pr' 2400 1200)" \
-           "$(sess ses_a4 agent-board-dispatch 'stale dispatch' 2400 1200)" >"$TMP/t20_stale.json"
+           "$(sess ses_a4 agent-card-reconcile 'stale reconciler' 2400 1200)" >"$TMP/t20_stale.json"
   run_gate --json "$TMP/t20_stale.json"
-  expect_verdict "t20 fixture: only stale board-coord/dispatcher sessions -> RUN" 0 '^GATE: RUN( |$)'
+  expect_verdict "t20 fixture: only stale board-coord/reconciler sessions -> RUN" 0 '^GATE: RUN( |$)'
   envelope "$(sess ses_x agent-coord-pr 'fresh foreign coord' 2400 120)" >"$TMP/t20_foreign.json"
   run_gate --json "$TMP/t20_foreign.json"
   expect_verdict "t20 fixture: a fresh NON-board-coord session stays RUN" 0 '^GATE: RUN( |$)'
   # Fabricated-drift control (cf-126 C01 Tests: "a fabricated drift (removing
-  # the dispatcher name) reddens"): a copy of the landed filter minus the
-  # fourth leg must answer RUN to a fresh dispatcher session — the LIVE
-  # verdict flows from the name leg, not an incidental match. Pre-C01 the
-  # copy equals the script and this leg passes trivially; the greps above are
-  # the designed red until dev lands the quadruple.
-  sed 's/ or .agent == "agent-board-dispatch"//' "$GATE" >"$TMP/t20-nodisp.sh" \
+  # the dispatcher name) reddens", re-pointed by C17: strip the RECONCILER
+  # name — the fourth leg is what moved at Q-B, so it is the regression
+  # leg): a copy of the landed filter minus the fourth leg must answer RUN
+  # to a fresh reconciler session — the LIVE verdict flows from the name
+  # leg, not an incidental match. Pre-C17 the copy equals the script and
+  # this leg passes trivially; the greps above are the designed red until
+  # dev lands the quadruple.
+  sed 's/ or .agent == "agent-card-reconcile"//' "$GATE" >"$TMP/t20-norec.sh" \
     || fail "t20 control: the gate script is unreadable (harness fault)"
   RC=0
-  GATE_NOW_MS="$NOW_MS" timeout 30 bash "$TMP/t20-nodisp.sh" --json "$TMP/t20-agent-board-dispatch.json" >"$TMP/g.out" 2>"$TMP/g.err" || RC=$?
+  GATE_NOW_MS="$NOW_MS" timeout 30 bash "$TMP/t20-norec.sh" --json "$TMP/t20-agent-card-reconcile.json" >"$TMP/g.out" 2>"$TMP/g.err" || RC=$?
   [ "$RC" -eq 0 ] \
-    || fail "t20 control: the dispatcher-leg-stripped copy answered rc=$RC (first line '$(head -1 "$TMP/g.out")') — want RUN: the fixture pair cannot tell the legs apart unless the stripped copy degrades"
+    || fail "t20 control: the reconciler-leg-stripped copy answered rc=$RC (first line '$(head -1 "$TMP/g.out")') — want RUN: the fixture pair cannot tell the legs apart unless the stripped copy degrades"
   head -1 "$TMP/g.out" | grep -qE '^GATE: RUN' \
-    || fail "t20 control: the dispatcher-leg-stripped copy still counted the fresh dispatcher LIVE — the quadruple pin is vacuous (name-leg matching not proven)"
-  ok "t20[C03 + cf-126 C01]: liveness set = the four explicit ids (alias + -local + -pr + agent-board-dispatch) as the exact quadruple filter line, no prefix matching, old single-literal filter gone; fixtures prove LIVE each / RUN stale-only / RUN foreign, and the leg-stripped copy degrades to RUN (the dispatcher leg is load-bearing)"
+    || fail "t20 control: the reconciler-leg-stripped copy still counted the fresh reconciler LIVE — the quadruple pin is vacuous (name-leg matching not proven)"
+  ok "t20[C03 + cf-126 C01 + cf-140 C17 re-pin]: liveness set = the four explicit ids (alias + -local + -pr + agent-card-reconcile) as the exact quadruple filter line, no prefix matching, old single-literal filter gone; fixtures prove LIVE each / RUN stale-only / RUN foreign, and the leg-stripped copy degrades to RUN (the reconciler leg is load-bearing)"
 fi
 
 # --- t18: Session origin block contract across all four command files (C03) ---

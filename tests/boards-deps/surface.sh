@@ -280,7 +280,7 @@ for path in sys.argv[1:]:
             sys.exit(1)
 print("ok")
 PY
-  grep -qF 'jNYNdCPPkX8Bs95s4' "$SRC" && fail "t1[C05 AC1 negative]: the boards SOURCE hardcodes the live Test list id — ids resolve from the board-context block/preload map BY TITLE; plan-time ids ride STATE.json kickoff.board_context for traceability" || true
+  grep -qF 'jNYNdCPPkX8Bs95s4' "$SRC" && fail "t1[C05 AC1 negative]: the boards SOURCE hardcodes the live Test list id — ids resolve from the board context block/preload map BY TITLE; plan-time ids ride STATE.json kickoff.board_context for traceability" || true
   grep -qF 'DHw56fMKy3qyfudz4' "$SRC" && fail "t1[C05 AC1 negative]: the boards SOURCE hardcodes the live Finished list id — same rule" || true
   ok "t1[C06 AC1-AC3]: gate inverted at equal strictness — related-to sole gating type (direction stated as a lab convention), blocks/is-blocked-by/fixes/duplicates enumerated non-gating with a negative bar against a blocks-gates sentence, satisfaction set + _id keying + reporting unchanged, pickup-only scope, and mutual/cycle pairs never-gate-and-report; no hardcoded ids file-wide"
 fi
@@ -292,7 +292,7 @@ if want t2; then
     || fail "t2[C05 AC2]: no preload consumer passage at the claim-time call site near the Board context block section (the coord calls preload_board ONCE after pipeline_claim — plan OQ3 ruling)"
   check_pair "t2[C05 AC2]" "Board context" 1800 \
     'preload_board' 'not the hook|never the hook' \
-    || fail "t2[C05 AC2]: the consumer text must state the hook is NOT the call site (the 8 s board-context hook budget stays untouched — one of these phrasings, co-located with preload_board, is the pin)"
+    || fail "t2[C05 AC2]: the consumer text must state the hook is NOT the call site (the 8 s board context hook budget stays untouched — one of these phrasings, co-located with preload_board, is the pin)"
   python3 - "$SRC" "$GEN" <<'PY' || fail "t2[C05 AC2]: the preload/hook co-location pin failed (reason above)"
 import re, sys
 for path in sys.argv[1:]:
@@ -474,19 +474,24 @@ fi
 # the PROMPT hook stays structural (cf-96 OQ3), this is a TOOL hook with its
 # own budget. Red before C07's skill edit; a HOLD posture pin afterwards.
 if want t9; then
-  check_pair "t9[cf-106 C07 AC4]" "Board context" 1800 \
+  check_pair "t9[cf-140 C04]" "Board context" 1800 \
     'get_card_details' 'claim' \
-    || fail "t9[cf-106 C07 AC4]: the boards skill never says a card-details block arrives on the claim answer (red before C07's skill edit — the skill is where the coordinator learns it does not have to fan out)"
-  check_pair "t9[cf-106 C07 AC4]" "Board context" 1800 \
+    || fail "t9[cf-140 C04]: the boards skill never ties the get_card_details call to the claim (the C04 interim law — the coord's own once call after pipeline_claim succeeds) (red before C07's skill edit; re-pinned at C04 — the claim-answer delivery leg is retired, the call itself is the interim)"
+  check_pair "t9[cf-140 C04]" "Board context" 1800 \
     'get_card_details' 'get_card' \
-    || fail "t9[cf-106 C07 AC4]: the skill does not state the degrade family for the new tool — absent tool / failed call / no block ⇒ the coordinator does its own get_card plus the checklist fan-out and notes it in RESULT"
-  check_pair "t9[cf-106 C07 AC4]" "Board context" 900 \
-    'tool hook|tool-call hook' 'prompt' \
-    || fail "t9[cf-106 C07 AC4]: the clause separating the claim-time TOOL hook from the PROMPT prefetch is missing — without it the pinned 'never the hook' sentence and the new leg read as a contradiction (and the 8 s budget ruling reads as broken)"
+    || fail "t9[cf-140 C04]: the skill does not state the degrade family for the get_card_details call — absent tool / failed call / no block ⇒ the coordinator degrades to its own get_card plus the checklist fan-out and notes it in RESULT"
+  # cf-140 C04 re-pin: the claim-time TOOL hook is RETIRED (the leg died
+  # with the board context plugin — the block now ships on the first prompt
+  # via the card-runner prompt hook), so the C07 tool-hook/prompt
+  # separation clause is superseded by the RETIRED ruling sentence plus the
+  # interim law (the coord's own once get_card_details call).
+  check_pair "t9[cf-140 C04]" "Board context" 1800 \
+    'RETIRED' 'C04' \
+    || fail "t9[cf-140 C04]: the claim-time card details leg's RETIRED ruling (cf-140 C04) is missing from the skill — the dead tool hook must be declared retired, not silently absent (the interim law + the C05 forward reference ride the same passage)"
   check_pair "t9[cf-106 C07 AC4]" "Board context" 1800 \
     'get_card_details' 'checklist' \
     || fail "t9[cf-106 C07 AC4]: the skill never names what the block replaces for THIS card (the kickoff checklist consumption and the dependency reads)"
-  ok "t9[cf-106 C07 AC4]: the boards skill states the claim-time card block, what it replaces, its degrade family, and the tool-hook-not-prompt-prefetch clause"
+  ok "t9[cf-106 C07 AC4 + cf-140 C04]: the boards skill states the card details at claim as RETIRED (the C04 ruling), what the coord's once get_card_details call replaces, its degrade family, and the prompt-hook producer"
 fi
 
 # --- t10: the scoped claim-time read (C01 AC1 — designed red before dev+regen) -----

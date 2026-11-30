@@ -478,8 +478,14 @@ forbidden = {
     r"opencode api post": "a session/board POST from a diagnostic that must never write",
     r"opencode api patch": "a session PATCH — the audit reads the store, it never marks or archives",
     r"move_card|add_comment|toggle_checklist_item|set_card_custom_field": "a board write from a read-only instrument",
-    r"pipeline_claim|pipeline_release|pipeline_heartbeat": "a lock-tool call from a diagnostic (it must not claim)",
-    r"\.pipeline/": "a lock-file touch — the plugin owns .pipeline/, agents and scripts never do",
+    # cf-140 C17 re-point (succession recorded): the co-tenancy-era battery
+    # token pipeline_heartbeat retires with the lease verb — the three
+    # surviving registration verbs are the forbidden set (a superset pin:
+    # the diagnostic must never call ANY of them). The C17 drain re-points
+    # the audit script's comments to the plugin name (card-runner), never
+    # the tool verbs, so the whole-text scan stays the law.
+    r"pipeline_claim|pipeline_release|pipeline_status": "a registration-tool call from a diagnostic (it must not register)",
+    r"\.pipeline/": "a runtime-dir touch — the plugin owns .pipeline/, agents and scripts never do",
     # The SQL entry point is NOT the forbidden thing: python 3.14 removed
     # sqlite3's exec_driver_sql, so a store-reading script must call execute().
     # What is forbidden is a call whose TARGET mutates state — a subprocess spawn
@@ -535,7 +541,7 @@ PINJ
     python3 "$TMP/readonly.py" "$TMP/audit-$defect.sh" >/dev/null 2>&1 \
       && fail "N2 control: a copy of the audit carrying the '$defect' write shape passed the read-only posture check — that arm is vacuous"
   done
-  ok "N2[C03a AC3]: the audit script opens the store read-only and carries no session, board, lock or store write — five fabricated write shapes (session PATCH, curl PATCH, aliased urllib PATCH, archive endpoint path, sqlite DML) are each rejected"
+  ok "N2[C03a AC3]: the audit script opens the store read-only and carries no session, board, registration or store write — five fabricated write shapes (session PATCH, curl PATCH, aliased urllib PATCH, archive endpoint path, sqlite DML) are each rejected"
 fi
 
 # --- N3: no new shell grant anywhere (AC4) ---------------------------------------

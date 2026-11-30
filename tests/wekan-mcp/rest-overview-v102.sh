@@ -21,7 +21,10 @@
 # facts, a four-flag members body. t5 runs the sibling suites (C02 must be
 # inert to their pins); they carry the v102 count re-pin and go green with
 # C01's code+docs, not with C02's prose — that red is C01's designed
-# half-change, not a C02 harness fault.
+# half-change, not a C02 harness fault. The cf-140 C11 registry re-pin
+# (READS 18 -> 20, 41 distinct) moved the count again: same ownership — red
+# until C11's server.py + skill-doc landing, never a C02 harness fault
+# (2026-11-26 DECISIONS attribution ruling).
 #
 # Usage:
 #   bash tests/wekan-mcp/rest-overview-v102.sh          # t1..t6
@@ -231,7 +234,7 @@ if want t5; then
     ok "t5a: bash $TOOLS_SUITE green — C02 is inert to the tool-surface pins (C02 AC5)"
   else
     tail -n 20 "$log" >&2
-    fail "t5: $TOOLS_SUITE is not green — C02 edits no pinned region; this red belongs to C01's flipped count pins (or to a C02 edit outside scope) (log: $log)"
+    fail "t5: $TOOLS_SUITE is not green — C02 edits no pinned region; this red belongs to the sibling suites' count pins (C01's original flip; cf-140 C11's re-pin is the current owner) or to a C02 edit outside scope (log: $log)"
   fi
   log=/tmp/opencode/rest-overview.surface.log
   if bash "$SURFACE_SUITE" >"$log" 2>&1; then

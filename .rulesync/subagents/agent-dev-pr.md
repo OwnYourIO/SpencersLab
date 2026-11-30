@@ -53,6 +53,23 @@ opencode:
     - action: edit
       resource: .rulesync/skills/**
       effect: allow
+      # cf-140 C02 permission sweep (owner ruling 2026-11-25, DECISIONS "the owner widens the
+      # dev lane's grant"): wave-4 re-pins (C16's ~25 agent Compaction
+      # paragraphs, C18's coord intake rewrite) and C05/C06/C10's agent-file rows are the chunk
+      # payload, but `.rulesync/**: ask` above made them unwritable in an unattended lane — `ask`
+      # is deny with no human at the prompt. Scoped to subagents sources only: rules/skills keep
+      # their own rows, generated mirrors stay generation-owned (`.opencode/agents/**` denies
+      # below), so a lane can change an agent definition but never hand-write its mirror.
+      # RESIDUAL RISK, accepted by the owner: a dev lane can now edit any role's permission block,
+      # including the `tests/**` deny that has bounded these lanes throughout this run.
+      # Compensating control is
+      # a standing chunk AC — every review diffs `.rulesync/subagents/**` and reports any
+      # `action: edit|shell|subagent` row change against the ruling that authorized it; an
+      # unexplained row change is CHANGES_REQUESTED. Rows here are ordered: last match wins.
+      # Twin law: this row is identical to agent-dev-local.md and must move with it in one commit.
+    - action: edit
+      resource: .rulesync/subagents/**
+      effect: allow
       # Generated surfaces: never hand-edit — `rulesync generate` owns them
     - action: edit
       resource: AGENTS.md
@@ -211,8 +228,10 @@ Before any other work, you MUST load these skills with the `/skill-name` slash c
 
 Then evaluate the task against the skills available to you and load 3 more relevant skills dynamically at runtime, the same way (`/skill-name`).
 
+Plugin-lane chunks (touching `.opencode/plugin/**` or `tests/opencode/**`) additionally load `/plugin-lanes-ts` — the repo's TS contract — and `/typescript-strict` as well when repairing type errors.
+
 The testing tiers a `-pr` push feeds are `pipeline-push-pr`'s `-pr testing flow (assumed)` section — draft PR = unit tier, ready PR = integration tier, CI runs both on the pushed branch, and every mechanic is assumed in place under the L7-L12 ledger cards. Push the branch and report the CI expectation; never implement or restate those mechanics.
 
 ## Compaction & fresh-start
 
-The repo-wide `pipeline-locks` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the brief, not from memory: the chunk file, the ticket folder in the pipeline read order, and your MUST-load skills re-tell you everything the launch carried — never re-ask what the brief already answers. If your context dies, report it in-band; the coordinator relaunches you FRESH on the same brief — files are the bus. The mechanics live in `pipeline-conventions` and `pipeline-role-dev` — load them, never re-derive from this paragraph.
+The repo-wide `card-runner` hook re-writes your summary into a compact pointer and lands a keyed instructions note at the next step — that note is the law of the summary, obey it. You bootstrap from the brief, not from memory: the chunk file, the ticket folder in the pipeline read order, and your MUST-load skills re-tell you everything the launch carried — never re-ask what the brief already answers. If your context dies, report it in-band; the coordinator relaunches you FRESH on the same brief — files are the bus. The mechanics live in `pipeline-conventions` and `pipeline-role-dev` — load them, never re-derive from this paragraph.

@@ -294,7 +294,7 @@ PY
   # loop file ships disabled + the three plugins + five scripts + templates
   grep -q 'enabled: false' "$LBF/.agents/loops/pipeline-worker.md" \
     || fail "t5: ported loop is not enabled:false — scheduler enablement is human-owned (cf-76 ruling, DECISIONS)"
-  for p in pipeline-locks question-notify board-context; do
+  for p in card-runner question-notify; do
     [ -f "$LBF/.opencode/plugin/$p/index.ts" ] || fail "t5: plugin $p not ported to LBF (board runs need all three — DECISIONS: aislop-gate excepted)"
   done
   [ -d "$LBF/.opencode/plugin/aislop-gate" ] && fail 't5: aislop-gate WAS ported — DECISIONS rule it out (their CI does not run aislop ci)' || true
