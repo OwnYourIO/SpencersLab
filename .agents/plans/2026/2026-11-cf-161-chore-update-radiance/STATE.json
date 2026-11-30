@@ -4,7 +4,7 @@
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
   "current_wave": 4,
-  "updated_at": "2026-11-30T07:56:41+00:00",
+  "updated_at": "2026-11-30T14:06:36+00:00",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance",
     "type": "chore",
@@ -330,6 +330,13 @@
       "session": "ses_dd492dd45fferQCwqKThLOF0um",
       "status": "APPROVED",
       "summary": "FINAL whole-plan review APPROVED — nothing must change before the card moves to Review. Floor reproduced fresh and EXACT (radiance 273P/0F; llama-swap 521P/9S/0F; amd-gpu 1F calendar-only/36P; receipt 18P; roster 5-ok; runbook 5-ok; q27-boot 6-ok; relocation 8-ok; naming 5-ok; pipeline-models 9-ok + M9; legacy-agent-routes 7-ok; provider-loops 11-ok; kickoff-branch 7-ok; card-reconcile 6-ok — bash form per DECISIONS; helm lint+template x3 clean with 0 OVERRIDE_ placeholders unresolved; aislop 0e/0w 160f; rulesync generate --check rc=0). All three parked reds quoted-not-held AND PROVEN NOT CAUSED: amd-gpu calendar leg (Chart.yaml + assertion byte-untouched vs base), cf160-pointers p3 (suite 0-diff, subject deleted by cf-140 pre-base), M8[C05] (demand text untouched since base, .rulesync/skills 0-diff, arm outside the default run). Card items 1-4 demonstrably delivered; Q7 flip-7-keep-2 + Q5/Q6 assumption posture exactly as ruled; hard rules byte-clean (no version: bump, renovate pairs intact, zero secrets, TP2 claims byte-identical, C04 comment-only proof re-derived). ONE WORDING CORRECTION the PR body MUST carry: fn is replicas: 1 at base AND HEAD — the true law is zero replicas DELTAS / nothing NEW goes UP; 'all lanes RESTING (replicas: 0)' must not reach the PR body, because the merge+sync itself boots 2.4.1 on the LIVE fn lane (coord verified: :1541 = 1; parked :1910/:2143/:2314/:2456 = 0) — this also corrects the coord's own earlier card comments. Scope ledger: CI workflow +10 is the only formally adjudicated deviation; three disclosed-and-reviewed docs/monitoring co-moves sit outside declared chunk Files-in-scope (advisory: declare docs co-moves at planning). Owner decisions in plan-file SS6, PR-body summary SS7. Only write: plan file ## Final whole-plan review."
+    },
+    {
+      "at": "2026-11-30T14:06:36+00:00",
+      "role": "closeout",
+      "session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
+      "status": "RELEASED-done",
+      "summary": "Owner gate PASSED (APPROVE + run Deployment; no follow-up cards). Card write-back executed: slug field set (was empty -> this run is the stack's first entry), 39 unchecked checklist items deleted (survivors = the on-card record, listed in closeout), closing PR-body comment posted incl the fn replicas-1 correction I had gotten wrong in two earlier comments, then move_card Executing -> Review, then pipeline_release(done) retired the row. Deployment is handed to the reconciler BY THE RELEASE WAKE ALONE — no explicit brief sent (single-driver rule; a double-drive would risk two deploy spawns for one card). Anomalies recorded for owner triage: my registry row read dead (with all four board rows dead = systemic-looking) at close-out AFTER the writes had landed, and a ~6 h workspace-clock jump mid-session (no expiry verdict drawn from it). See closeout."
     }
   ],
   "chunks": {
@@ -495,6 +502,19 @@
       "prose-vs-LANE_POOL_CLAIM test leg (the missing leg that cost 3 review rounds) -> follow-up card",
       "machine-local ~/.config/opencode/opencode.json + ~/.config/kilo/kilo.jsonc anthropic/* routes -> PR-body RECORD only, never an agent edit",
       "five deploy-time legs BEFORE any lane goes UP: node advertises amd.com/gpu-w7900; Q6 boot receipt (scopes + 24576-total); 180 s drain observation; marker-skip refetch; free-space re-read for the 28.76 GiB q27 pack — all owner/deploy legs (readonly-gpu-ai-kubernetes absent from agent catalogs)"
+    ]
+  },
+  "closeout": {
+    "at": "2026-11-30T14:06:36+00:00",
+    "owner_decision": "APPROVE — move to Review, then run Deployment; follow-up cards: NONE (all carry-overs ride the PR body + this folder)",
+    "card": "AD-161 moved Executing (qZ9CLZqCRbv7NQQ6R) -> Review (2B6wWGJ8Tetp5QWDJ) by coord after the APPROVED final review; Finished stays human-owned",
+    "write_back": "slug custom field (RaNeqvh9YoT4bnkZ8) set to the combined [cf-161-chore-update-radiance](<session link>) line — field was empty so the stack's first entry IS this run; 39 unchecked checklist items deleted across the 5 checklists, survivors are exactly the on-card record: Model(s) Qwen Flash · Services gpu + agent context · Type chore · Lifecycle (10 checked stages) · HITL Final Review + Deployment",
+    "release": "pipeline_release(outcome=done) ok — retired n7khRwJN3SLdiKCLc; the release wake is what hands Deployment to the reconciler, so coord sent it NO explicit brief (single-driver rule)",
+    "pr_body_home": "card comment 4sH2wYJBqBYwMAPxR (+ the timestamp correction comment u7WGTSEj3AvkRyWCv — that comment was posted with an unsubstituted STAMP token; the wekan-mcp surface exposes no comment edit/delete, so it is corrected append-only)",
+    "fn_correction": "final review's wording correction verified from the tree and restated on the card: fn replicas 1 at base AND HEAD (:1541) — zero replicas DELTAS is the law, nothing NEW goes up, but the owner's merge + ArgoCD sync boots 2.4.1 on the live fn lane",
+    "anomalies_for_owner": [
+      "REGISTRY: this session's row read status=dead (deadAt 2026-11-30T11:19:30Z, alertedAt set) at close-out time — AFTER the card move and comments had already landed. All FOUR rows on the board read dead, so the triage looks systemic rather than a displaced-run (no zombie supersession fired; no second holder ever appeared). pipeline_release still accepted the done outcome and retired the row cleanly. Owner triage material, not a run blocker.",
+      "CLOCK: the workspace clock answered 07:56Z then 14:06Z within this same session (~6 h jump). Per the jump-checked-clock posture no expiry verdict was drawn from it; stamps either side of it are not comparable as elapsed durations."
     ]
   },
   "blocked": [],
