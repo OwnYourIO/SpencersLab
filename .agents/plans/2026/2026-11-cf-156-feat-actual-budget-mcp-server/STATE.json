@@ -18,6 +18,21 @@
   "test_session": "ses_de9fa4ee1ffeb7H4DQM18LdC85",
   "test_session_note": "re-assigned at the C03 re-pin round (2026-11-26). The original author (ses_df1f0c304ffe61hq5LzFUdMdyO) was bound to the landing checkout, which no longer holds this ticket folder, so C03's re-pin is authored fresh in the worktree and this session is now the single author of record for every later test fix.",
   "current_wave": 4,
+  "resume_2026_11_30": {
+    "at": "2026-11-30T21:26:48+00:00",
+    "trigger": "owner message: 'Yes, and please use the radiance flash model for all work going forward' — the C04 plan approval plus a routing ruling, arriving as a continuation after the Awaiting Answers stop recorded in takeover_stop_2026_11_30",
+    "registration": "fresh claim d48cc9d6-6840-4eeb-9767-9afe77a3dd5e under the card-id key; the pre-pause claim ed446336 was gone at resume (pipeline_status answered groups: [] and session: null), so nothing was treated as revived",
+    "card_move": "Awaiting Answers -> Executing, with a resume comment naming the approval, the routing change and the acknowledged 2026-11-29 unanswered-question stop",
+    "models_now": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance",
+      "ruling": "owner instruction 2026-11-30 'use the radiance flash model for all work going forward' — supersedes both the 2026-11-23 local TP2 override (spent on capacity) and the 2026-11-27 openrouter cloud fallback. Serving-lane change only; no design ruling re-opened, and the card's own Model(s) checklist stays untouched because checklists are human-owned.",
+      "context": "the radiance fleet relocated with the GPU VM (cf-160, 2026-11-28): llama.spencerslab.com is now served by the gpu cluster's llama-swap and llama-moe is retired fleet-side, so a gpu-ai route that answered before may 502 now — if flash-next-radiance fails, the failure gets reported, not silently re-routed"
+    },
+    "branch_state": "rebased onto origin/main at resume (three record commits replayed cleanly, tip 8975f9ee7); C04 still unimplemented; nothing pushed; main never advanced",
+    "platform_shift_during_pause": "the run surface changed under this ticket: pipeline-locks leases/reaps are gone, replaced by the card-runner durable RUN REGISTRY keyed on the card (one card per session, already_held / already_registered refusals, RUN SUPERSEDED as the zombie stop, no heartbeat verb, no 2h clock). So the takeover language in earlier records ('reaped', 'stale clock') describes the lease-era mechanism; from this resume onward the correct framing is registration, and a paused run that stops answering is triaged by the reconciler rather than aged out.",
+    "next": "FRESH Test Writing session re-pins s5/s6 per chunks/C04.md (1:1 to the consuming per-app block, dead top-level keys flagged, C03 manual-injection recipe retired as evidence) -> C04 dev -> chunk review -> final-review re-run -> Review hand-off + pipeline_release(outcome: done). Coordinator sole committer."
+  },
   "updated_at": "2026-11-30T02:12:24+00:00",
   "run_state": {
     "at": "2026-11-25T01:30:00Z",
