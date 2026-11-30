@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T15:05:00Z",
+ "updated_at": "2026-11-30T23:40:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1605,5 +1605,19 @@
   "release": "ok:true retired:[] -- registration absent (clock-correction loss); no wake fired; reconcile matrix row 2 retires tracking on the next tick (board membership is the signal)",
   "owner_round": "push DONE (branch only); board agent-legs DONE; rule-import + fingerprints + AD-73 + H9/t3 queue = owner legs (runbook); W2 DEFERRED by owner; locked-files anomaly = owner-originated, closed",
   "exit": "lockless under standing owner authorization, annotated throughout"
+ },
+ "post_handoff": {
+  "at": "2026-11-30T23:40:00Z",
+  "backfill": {
+   "cards": 170,
+   "items_added": "~2629",
+   "checklists_created": "~28",
+   "errors": 0,
+   "method": "owner-directed (\"please update all the cards\"); dev-boards add_checklist/add_checklist_item only; insert/unchecked-only, tick state untouched; append placement on existing lists (MCP has no sort param; REST-script negative-sort path unavailable without owner token)",
+   "lessons": "first mass read returned cls:[] for all cards -- .result unwrap bug on an unwrapped tool; caught by single-card probe BEFORE any write. batch-2: 50-wide parallel caused id-hydration errors + a record-discarding catch; rebuilt width-10 + list_checklists fallback + record-safe catch.",
+   "rollback": "/tmp/opencode/cf-140-card-backfill-rollback.md",
+   "rule_import": "STILL the owner UI leg (rules carry future cards only); board re-dry-run still answers exactly update_createcard_checklists",
+   "branch": "rebased d667acf32 LOCAL ONLY -- force-update awaiting owner execution (coord floor denies force forms)"
+  }
  }
 }
