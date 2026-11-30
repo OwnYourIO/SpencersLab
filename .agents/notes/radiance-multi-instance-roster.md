@@ -30,7 +30,10 @@ with the fleet (cf-160 batched Q8: parked lanes move parked, fn moves live);
 (U-6 owns its move) [2026-11-30 cf-161 C02, annotate: the 2.x engine carries no
 fp8_v4 dtype at all and the Q ruling's KV pair is i8+i4r — this branch-held lane's
 premise retired with the re-anchor; its slot re-freezes with the lane's own chunk,
-which lands the replacement fifth-lane byte here]; `strata` exits this pool — it stays APU-side on gpu-ai, its
+which lands the replacement fifth-lane byte here] [2026-11-30 cf-161 C03, the byte
+landed: the slot is filled by `radiance-q27-i4r`, the smaller-KV TP2 lane — U-6's
+fifth-lane geometry rebased onto gpu and converted to the 2.4.1 KV pair, the dead
+branch's dtype id retired with it and naming no live surface]; `strata` exits this pool — it stays APU-side on gpu-ai, its
 R9700 claim retiring with cf-160 C04. Values below are the shipped renders from
 `services/gpu/prod/values.yaml`; the served id rides the `RADIANCE_SERVED_ID` env
 entry (the D43 shape — the compose wrapper, not an args list, carries it to the
@@ -48,12 +51,25 @@ the U-1 `free -m`/allocatable print before any sync.
 | `radiance-q27` | 1 | 0 | qwen3.8-27b-radiance | 24Gi / 24Gi (pack + KV headroom — the pack byte moved with cf-161 C02: the served 27B pack is now the IQ8R-DFlash replacement, 28.76 GiB on disk vs the 18.05 GiB MXFP4 container it replaced, which 2.x refuses at startup; the 24Gi RAM band is the D10/Q9 hold and the boot print adjudicates it against the bigger pack) | `gpu-radiance-q27` | http://gpu-radiance-q27.default.svc.cluster.local:8000 | pod-swap lane: fn DOWN first (claim-math, not the old pool-of-one), then UP; 502-loud while parked; the flash-TP1 + q27 pair below is the co-boot row Q9 unlocked |
 | `radiance-flash-tp1` | 1 | 0 | qwen3.8-flash-next-radiance-tp1 | 110Gi / 110Gi (same ~66 GiB-class working set as fn) | `gpu-radiance-flash-tp1` | http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000 | fn DOWN first (2+1 over a pool of 2); alone on the pool it fits; WITH q27 it is the new YES row: 110 + 24 = 134 ≤ 137.5 (was "RAM-wise NO at held values" on the gpu-ai node); 502-loud while parked |
 | `radiance-q27-tp2` | 2 | 0 | qwen3.8-27b-radiance-tp2 | 24Gi / 24Gi (unchanged conclusion, new node home) | `gpu-radiance-q27-tp2` | http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000 | takes BOTH cards alone (2 of 2) — everything else must be DOWN while it is UP. [2026-11-23 C02, RESEARCH V5/S10 — the second-card cost, corrected]: the host-RAM pin is UNCHANGED (7.89 GiB pinned in BOTH the TP1 and TP2 rows) but the card-VRAM pool grows ~3x (12.48 → 40.08 GiB, ~199k → ~663,600 tokens at the ~64 KiB effective cost) — the second card buys KV headroom and speed at a wiring overhead (1.67x), not a host-RAM story |
-| `radiance-q27-fp8v4` | — | — | qwen3.8-27b-radiance-fp8v4 | branch-held 24Gi class | branch-pending — the fifth lane's values ride the unmerged 2026-11-feat-radiance-fp8v4 branch; cf-160 did NOT relocate it (U-6 owns its re-target onto gpu) | its evidence stays gpu-ai-named until that Landing | not relocated by cf-160 — pending its own ticket's Landing step; the sixth claimant stays in this grammar so the pool math reads complete. [2026-11-30 cf-161 C02: RETIRED BY RE-ANCHOR, kept as branch history — the 2.x engine carries no fp8_v4 dtype (RESEARCH §4), so this row is no longer a pending claimant; the fifth slot's replacement byte lands with that lane's chunk] |
+| `radiance-q27-i4r` | 2 | 0 | qwen3.8-27b-radiance-i4r | 24Gi / 24Gi (the Q9 band HELD by D10 — the smaller KV is a reason to watch the boot print, not a reason to pre-shrink the pair) | `gpu-radiance-q27-i4r` | http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000 | the fifth release (cf-161 C03, owner Q4 ruling 2026-11-30): the same q27 TP2 geometry and pack as the row above, with the smaller-KV class — the lane's whole authored difference is its passed-in `RADIANCE_KV_CACHE_DTYPE` (i4r here, i8 on the twin). Takes BOTH cards alone like its twin, so the two TP2 variants are ALTERNATIVES: at most one TP2 lane UP (2 + 2 > 2), and 502-loud while it rests. Replaces the branch-held fp8v4 row this slot held pre-conversion (cf-161 C02 retirement record above; that dtype id names no live surface) |
 
 Peer URLs are the Application-name Service routes without a `/v1` suffix (request
 paths append verbatim); the public chain stays `https://llama.spencerslab.com/v1`
 through the outer llama-swap only. The fn lane's keyless posture (cf-143 D8) is every
 radiance lane's posture — no key, no ExternalSecret, no ingress on any lane.
+
+The i4r acceptance bar (cf-161 C03 AC6, owner rulings 2026-11-30): no published
+accuracy story exists for the smaller-KV class on these families, so the i4r lane
+routes NO traffic until two parts are on record at its first boot — a quality part,
+the owner-run tool-calling A/B against the i8 TP2 sibling at the same context showing
+no regression (the recorded verdict is the receipt; the repo encodes the gate, never an
+invented numeric floor), and a capacity part, the lane's printed M (its own receipt-gate
+bar, 8) strictly exceeding the i8 sibling's printed M — the smaller KV has to actually
+fund more sessions, and the prints adjudicate, never a derived figure. If either part
+misses, the ruled fallback is a ONE-LINE edit of the lane's passed-in
+`RADIANCE_KV_CACHE_DTYPE` value from i4r to the fallback i6r (same 2.4.0 origin), plus
+a DECISIONS line: never a FORM change, never a profile change, never a gate change —
+the mechanism is exercised by the i6r-swap arm of `charts/radiance/tests/test_tp2_variants.py`.
 
 strata exits the pool table with the cards: it stays the APU-side lane of gpu-ai
 (its R9700 claim pair retires with cf-160 C04; until then it books the GPU-AI node's
@@ -81,8 +97,10 @@ receipt-gated by the U-1 print.
 | fn + any other lane | >2 | never reached | NO — CLAIM-math: fn holds both cards, so every other lane Pends while fn is UP (the old gpu-ai node's RAM cells below are history) |
 | flash TP1 + q27 | 2 | 110 + 24 = 134 ≤ 137.5 | YES — schedulable AND RAM-feasible: the co-boot row the 150 GB premise unlocked (the gpu-ai node said RAM-wise NO at the held values; only the boot print re-prices it further) |
 | q27 TP2 alone | 2 | 24 ≤ 137.5 | YES — takes both cards |
+| i4r TP2 alone | 2 | 24 ≤ 137.5 | YES — same arithmetic as its i8 twin: the smaller KV changes what the context COSTS, not the pair it prices against |
 | flash TP1 + 27b TP2 (or fn + any TP2) | >2 | never reached | NO — 1 + 2 already exceeds the pool |
 | q27 + 27b TP2 | >2 | never reached | NO — claim-math again |
+| q27-TP2 + i4r (the two KV variants) | >2 | never reached | NO — same-model alternatives, not a pair: both TP2 shapes claim BOTH cards, so at most ONE TP2 lane is ever UP (cf-161 C03) |
 
 The RAM column of reality [2026-11-28 cf-160 Q9 re-pin]: the gpu-ai node's 125.08 GiB
 era closed when the cards moved — the §D6.2-era sums (180.3 > 125.08 beside claimed
@@ -131,10 +149,15 @@ restore step.
   outer-swap lane inside llama-swap, not a radiance release; this ticket's surface leg
   (surface.sh) REQUIRES it and it is not part of the D20 row.
 - Catalog classes per D19's full-trio registration, on the higher-wins ladder: fn
-  9/5/1, q27 8/4/0, flash-TP1 7/3/2, q27-TP2 6/2/1 — each pod schedules its own queue,
+  9/5/1, q27 8/4/0, flash-TP1 7/3/2, q27-TP2 6/2/1, i4r 5/1/0 (the D-22 rung, re-adopted
+  for the rebased lane by cf-161 C03 — the ladder grows downward, ranks never stolen) —
+  each pod schedules its own queue,
   so the ranks are per-lane class identity, never a cross-pod order. The peers floors
-  (5/4/3/2) moved WITH the hops onto the gpu router, ranks not stolen (cf-160 C02).
-- **The never-default law.** Three of the five relocated claimants rest at
+  (5/4/3/2/1) moved WITH the hops onto the gpu router, ranks not stolen (cf-160 C02);
+  the two accepted NAMED low ties (D19's fn-low 1 == q27-TP2-low 1, and i4r-low 0 ==
+  q27-low 0) are law precisely because five engines mean five separate
+  queues.
+- **The never-default law.** Four of the five radiance releases rest at
   `replicas: 0`, and a parked lane's peers hop answers a loud 502 peer-proxy error
   (llama-swap neither health-checks nor hides peers — cf-143 D57). A resting lane is
   never a default and nothing ever fails over into one: 502 means the lane is parked

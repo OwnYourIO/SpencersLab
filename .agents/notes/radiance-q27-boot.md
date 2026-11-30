@@ -237,7 +237,10 @@ exec radiance --config /tmp/radiance.yaml
 # transport, flag by flag: `--model` became the models entry's model key,
 # `--port 8000` and `--host ::` became the server scope, the retired
 # `--kv-cache-dtype` flag is the REQUIRED lane-env input now (rendered i8
-# by ruling Q7), and `--served-model-name qwen3.8-27b-radiance` became the
+# by ruling Q2 — annotate: this pointer originally read "Q7"; the owner's
+# batched Q7 recipe carried NO kv flag, the KV pair ruling is the batched
+# Q2 one, cf-161 D-15 re-verified against the ruling text), and
+# `--served-model-name qwen3.8-27b-radiance` became the
 # models: entry key (R6: the served id IS the key).]
 server:
   port: 8000

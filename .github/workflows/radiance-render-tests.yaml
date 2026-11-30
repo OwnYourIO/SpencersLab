@@ -92,3 +92,13 @@ jobs:
         run: |
           python3 -c "import yaml; d=yaml.safe_load(open('services/gpu/prod/values.yaml')); yaml.safe_dump(d.get('radiance-q27-tp2') or {}, open('/tmp/radiance-q27-tp2-vals.yaml','w'))"
           helm template gpu-radiance-q27-tp2 charts/radiance -f /tmp/radiance-q27-tp2-vals.yaml --set domain=spencerslab.com --set clusterName=gpu
+
+      # cf-161 C03: the smaller-KV TP2 variant renders from the SAME chart dir via
+      # the roster chart: override, so it gets the same extraction+render leg as
+      # its siblings — the CI witness for a lane that exists only as a service
+      # block. Same gotcha-14 hardening (d.get(...) or {} yields {} before a
+      # subtree lands). Steps only: the trigger paths stay pinned.
+      - name: helm template (q27-i4r service-level values)
+        run: |
+          python3 -c "import yaml; d=yaml.safe_load(open('services/gpu/prod/values.yaml')); yaml.safe_dump(d.get('radiance-q27-i4r') or {}, open('/tmp/radiance-q27-i4r-vals.yaml','w'))"
+          helm template gpu-radiance-q27-i4r charts/radiance -f /tmp/radiance-q27-i4r-vals.yaml --set domain=spencerslab.com --set clusterName=gpu

@@ -877,6 +877,53 @@
           "limit": { "context": 262144 },
           "body": { "priority": 1 }
         },
+        // cf-161 C03 (owner Q4 ruling 2026-11-30: TWO TP2 versions coexist — the
+        // current-KV lane above keeps i8, this lane is the smaller-KV one): the
+        // fifth trio registers the rebased radiance-q27-i4r lane under the D-22
+        // ladder (2026-11-24, re-adopted for the rebased lane) — 5/1/0, strictly
+        // below 27b-TP2's 6/2/1 with the urgent and default columns cross-lane
+        // unique and the whole radiance urgent ladder staying 9/8/7/6/5. The low
+        // rung 0 ties q27's low 0 as the SECOND NAMED tie (five engines, five
+        // separate queues, each hop's setParams "priority?" floor is per lane, so
+        // a tie never competes for a slot — the four-queues law D19 recorded
+        // extends literally to five). The twelve existing rows never moved to
+        // make room: the ladder grows downward, ranks are never stolen.
+        // D47's ctx pair stays stated where the rows sit: the row carries the
+        // TRAINED window, 262144, because that is what a client budgets against;
+        // the served-admission figure the family commentary above still names,
+        // 200000, is the superseded pre-C02 number — every radiance lane now
+        // composes 262144 (D4/D14, boot print pending), so for this lane trained
+        // and served are equal and no truncation class exists at the row's
+        // ceiling. Nothing routes here by default: the lane rests at replicas 0,
+        // so while it rests its peers hop answers the loud 502 peer-proxy error,
+        // and as a TP2 shape it claims BOTH cards — at most one of the two TP2
+        // variants can be UP, which is claim math in the lane subtrees, not a
+        // rule that lives here. These rows exist for the owner's opt-in only, and
+        // before this id serves anything the i4r acceptance bar must be on record
+        // (the roster note publishes it: tool-calling A/B against the i8 sibling
+        // plus the printed-M capacity comparison; a miss is a one-line edit of the
+        // lane's kv input to the fallback i6r, never a re-rank or a new row).
+        "qwen3.8-27b-radiance-i4r": {
+          "modelID": "qwen3.8-27b-radiance-i4r",
+          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 1 }
+        },
+        "qwen3.8-27b-radiance-i4r-urgent": {
+          "modelID": "qwen3.8-27b-radiance-i4r",
+          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 5 }
+        },
+        "qwen3.8-27b-radiance-i4r-low": {
+          "modelID": "qwen3.8-27b-radiance-i4r",
+          "name": "Qwen 3.8 27B (Radiance TP2 smaller-KV lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
         "ornith-1.5-122b-strata-q4": {
           "modelID": "ornith-1.5-122b-strata-q4",
           "name": "Ornith 1.5 122B (Strata q36 UD-Q4_K_XL arena, R9700)",

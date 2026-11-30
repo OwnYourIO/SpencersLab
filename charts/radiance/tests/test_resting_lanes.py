@@ -60,7 +60,7 @@ def _block(name):
     block = R.lane_block(name)
     assert isinstance(block, dict), (
         f"C05: services/gpu/prod/values.yaml carries no top-level {name}: block (cf-160 C02 home) — "
-        "dev's roster entry has not landed; designed-red naming C05"
+        "dev's roster entry has not landed; designed-red naming C03"
     )
     return block
 
@@ -114,7 +114,7 @@ def _block_env(name):
     env = _container(name).get("env")
     assert isinstance(env, list) and env, (
         f"C05/D43: the {name} block carries no env list — env is the lane's whole serving-"
-        "specifics channel since D43 (args are ruled out of the render); designed-red naming C05"
+        "specifics channel since D43 (args are ruled out of the render); designed-red naming C03"
     )
     out = {}
     for e in env:
@@ -147,7 +147,7 @@ def test_c05_roster_entry_is_the_chart_override(name):
     entry = (doc.get("charts") or {}).get(name)
     assert isinstance(entry, dict), (
         f"C05: charts.{name} missing from the gpu roster (cf-160 C02) — the Application "
-        f"{R.lane(name)['release']} that peers.{name} proxies to does not exist; designed-red naming C05"
+        f"{R.lane(name)['release']} that peers.{name} proxies to does not exist; designed-red naming C03"
     )
     assert entry == R.lane(name)["roster"], (
         f"C05: charts.{name} is {entry}, want EXACTLY {R.lane(name)['roster']} "
@@ -392,8 +392,9 @@ def test_c05_lane_composes_its_transcribed_profile(name):
     equal its ruled profile's contract projection, and executing the shipped
     serve FORM on that env must render the profile EXACTLY (keys once, values
     pinned, served id as the single models: entry key — the profile_config_check
-    law). Designed-red twice over today: the lane blocks have not landed (C05 /
-    C03 for the rebased lane) and the 2.x FORM has not landed (C02)."""
+    law). Designed-red twice over today: the rebased lane's block has not landed
+    (C03; the four earlier blocks landed with cf-160 C02) and the 2.x FORM has
+    not landed (C02)."""
     comp = R.lane_composition(name)
     want_env = R.expected_env(R.lane_profile(name))
     got_env = comp["env"]
@@ -515,7 +516,7 @@ def test_c05_lane_peers_entry_matches_its_evidence(name):
     peers = ((doc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
     peer = peers.get(name)
     assert isinstance(peer, dict), (
-        f"C05: config.peers.{name} missing — the solver has no hop for the lane; designed-red naming C05 "
+        f"C05: config.peers.{name} missing — the solver has no hop for the lane; designed-red naming C03 "
         "(evidence exists, values must conform to it, never the reverse)"
     )
     assert peer.get("proxy") == ev["proxy"], (

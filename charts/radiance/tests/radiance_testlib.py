@@ -1716,23 +1716,25 @@ def config_leaf_paths(cfg) -> dict:
     """Flat {path: value} over the config with the models entry name folded to
     `<ID>` — the anti-duplication diff's normalized view (C03: the two TP2
     lanes differ ONLY by kv value + identity; identity paths fold away, so the
-    ONLY surviving delta may be the kv-cache-dtype value)."""
-    out: dict[str, str] = {}
+    ONLY surviving delta may be the kv-cache-dtype value).
 
-    def fold(path: str) -> str:
-        segs = path.split(".")
-        if segs[0] == "models" and len(segs) > 1:
-            segs[1] = "<ID>"
-        return ".".join(segs)
+    The fold happens at WALK time, where the served id IS the dict key — a
+    join-then-re-split fold mis-parses our ids (qwen3.8-* CONTAIN dots), left
+    the identity path unfolded on both sides, and made the flip-to-i8
+    falsification vacuous (cf-161 C03 repair: no shared keys, no bite)."""
+    out: dict[str, str] = {}
 
     def walk(node, path):
         if isinstance(node, dict):
             for k, v in node.items():
-                here = f"{path}.{k}" if path else str(k)
+                if path == "models":
+                    here = "models.<ID>"   # k is the served id — folded, never path-joined
+                else:
+                    here = f"{path}.{k}" if path else str(k)
                 if isinstance(v, (dict, list)):
                     walk(v, here)
                 else:
-                    out[fold(here)] = _norm(v)
+                    out[here] = _norm(v)
         elif isinstance(node, list):
             for i, v in enumerate(node):
                 walk(v, f"{path}[{i}]")

@@ -337,15 +337,21 @@ def test_c03_ac3_gpu_render_preserved():
     for key in sorted((set(base) | set(cur)) - {"models", "matrix"}):
         if key == "peers" and base.get(key) is None and cur.get(key) is not None:
             # cf-160 C02 sanctioned DELTA on the gpu side: the relocated fleet
-            # lands its five-hop peers subtree (four in-cluster radiance hops +
-            # the cross-cluster strata hop) in one wave. Pinned shape, not a
-            # blanket exemption — anything else in the subtree reddens.
+            # lands its peers subtree in one wave; cf-161 C03 adds the rebased
+            # fifth radiance hop (radiance-q27-i4r), so the live wave is FIVE
+            # in-cluster radiance hops + the cross-cluster strata hop. Pinned
+            # shape, not a blanket exemption — anything else in the subtree
+            # reddens. The cardinality has ONE authority: the testlib's
+            # RESTING_RADIANCE_LANES (a hardcoded hop list here drifted the
+            # moment C03 homed the sixth key — cf-161 C03 repair).
             hopsw = cur[key]
-            if set(hopsw) != {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2", "strata"}:
-                diffs.append(f"peers: gpu gained {sorted(hopsw)} — want exactly the cf-160 five-hop wave")
+            wave = {"radiance", "radiance-q27", "strata"} | set(L.RESTING_RADIANCE_LANES)
+            if set(hopsw) != wave:
+                diffs.append(f"peers: gpu gained {sorted(hopsw)} — want exactly the sanctioned wave "
+                             f"{sorted(wave)} (fn + q27 + the resting lanes per RESTING_RADIANCE_LANES + strata)")
                 continue
             ok_hops = True
-            for lane in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"):
+            for lane in ("radiance", "radiance-q27") + L.RESTING_RADIANCE_LANES:
                 ev = (L.radiance_peers_evidence() if lane == "radiance" else
                       L.radiance_q27_peers_evidence() if lane == "radiance-q27" else
                       L.radiance_lane_peers_evidence(lane))
@@ -358,7 +364,7 @@ def test_c03_ac3_gpu_render_preserved():
                 ok_hops = False
             if not ok_hops:
                 diffs.append("peers: gpu hop subtree is not the evidence-sanctioned relocation shape "
-                             "(hosts from the four radiance evidence files + the cross-cluster strata hop)")
+                             "(hosts from the radiance evidence files + the cross-cluster strata hop)")
             continue
         if base.get(key) != cur.get(key):
             diffs.append(f"{key}: {base.get(key)!r} -> {cur.get(key)!r}")

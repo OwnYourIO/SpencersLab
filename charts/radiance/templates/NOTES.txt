@@ -5,8 +5,9 @@ primary Service is named after the release. */ -}}
 [2026-11-28 cf-160 era marker — annotate, never rewrite: cells below speak
 the pre-move gpu-ai era; the shipped home is now the gpu cluster. (a) the
 roster block carrying LANE DATA is services/gpu/prod/values.yaml since
-cf-160 C02 (the gpu-ai path named below was the correct home pre-move;
-gpu-ai keeps the APU-side strata block and the router hop). (b) the MEMORY
+cf-160 C02 (the gpu-ai path this page named below until cf-161 C03 was the
+correct home pre-move; gpu-ai keeps the APU-side strata block and the router
+hop). (b) the MEMORY
 MATH below is gpu-ai-node pre-move math: the 125.08 GiB allocatable and the
 strata co-existence "on this node" do not describe a gpu release — the
 relocated fleet rides the gpu 150 GB premise, receipt-gated per the batched
@@ -21,6 +22,12 @@ says the FORM composes an argv, read: it renders the engine's YAML config
 (the 2.x engine REFUSES the pre-2.0 command line); the boot receipt names
 the rendered file instead of a flag vector; and the KV cache dtype is now a
 REQUIRED env input every lane authors, not a flag the chart defaults.]
+[2026-11-30 cf-161 C03 era marker — the roster gained its FIFTH release and
+the KV pair the conversion ruled for it: the two 27B TP2 lanes are the pair,
+the current-KV one authoring i8 and the smaller-KV one i4r, both against the
+same pack and the same geometry. Where a sentence below counts the TP2
+releases or calls dtype a lane's only KV choice, read: dtype is per-lane
+data, so two lanes can hold two dtypes without the chart knowing either.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -31,22 +38,38 @@ on one ConfigMap carrier (owner ruling D43): the generic fetch FORM the init
 mounts and execs, and the serve FORM the serve container execs — since
 cf-161 C02 that FORM renders the engine's radiance.yaml from the block's env
 and execs `radiance --config` on it. Each release's roster block in
-services/gpu-ai/prod/values.yaml ships the LANE DATA it runs on: the pack,
+services/gpu/prod/values.yaml ships the LANE DATA it runs on: the pack,
 the serving specifics as env entries the FORM renders into the engine's
-config, the memory and card claim, and the four scalars (PACK/LFS_SHA/URL/
+config — including the KV cache dtype, which every lane authors like its own
+pack path — the memory and card claim, and the four scalars (PACK/LFS_SHA/URL/
 MARKER) that the fetch FORM substitutes. Nothing in this chart is a lane's
 default any more, so read the lane you installed:
 
-  radiance           flash-next TP2 — UP in git (replicas 1)
+  radiance           flash-next TP2, kv i8 — UP in git (replicas 1)
   radiance-q27       27B dense TP1 — rests at replicas 0, the swap lane
   radiance-flash-tp1 flash-next TP1 — rests at 0, the single-card twin
-  radiance-q27-tp2   27B dense TP2 — rests at 0, the two-card twin
+  radiance-q27-tp2   27B dense TP2, kv i8 — rests at 0, the two-card twin
+  radiance-q27-i4r   27B dense TP2, kv i4r — rests at 0, the smaller-KV twin
 
-CLAIM MATH — read it before any scale-up. Two releases are TP2 — radiance
-and radiance-q27-tp2 — and a TP2 lane claims BOTH cards (claim 2 of the
-named pool amd.com/gpu-r9700, which holds exactly the two R9700s), so at
-most one TP2 lane can be UP at a time: 2 + 2 is more than the pool has and
-the second pod sits Pending, never co-resident. A TP1 lane claims
+The last two are the TWO TP2 VERSIONS of the same model: one pack, one
+geometry, one memory band, and one authored serving difference — the required
+RADIANCE_KV_CACHE_DTYPE each lane passes in (i8 current, i4r smaller). The
+chart knowing nothing about that pair is the law, not an accident: a per-lane
+dtype arm in the FORM would be a lane's profile duplicated into the mechanism,
+so the suite renders both lanes and refuses any config difference beyond that
+one value and the lane's own identity. i4r has no published accuracy story for
+this family, so it carries an in-repo acceptance bar before it routes traffic
+(the roster note states it: the owner's tool-calling A/B against the i8
+sibling plus the printed-M capacity comparison); a miss is a one-line edit of
+that lane's kv input to the fallback i6r, never a chart change.
+
+CLAIM MATH — read it before any scale-up. Three releases are TP2 — radiance,
+radiance-q27-tp2 and radiance-q27-i4r — and a TP2 lane claims BOTH cards
+(claim 2 of the named pool amd.com/gpu-r9700, which holds exactly the two
+R9700s), so at most one TP2 lane can be UP at a time: 2 + 2 is more than the
+pool has and the second pod sits Pending, never co-resident. That includes the
+two KV variants of the same model: they are alternatives, not a pair to run
+together. A TP1 lane claims
 1 and the scheduler gives it the pool's lowest-KFD-NodeId free card. The swap
 order survives the shape change: the live lane scales DOWN before the other
 scales UP, and every sync re-applies git over a hand-scale — OutOfSync through

@@ -1064,9 +1064,12 @@ JS
   python3 - <<'PY' || fail "M8: the radiance ctx axis drifted off its ruling (served scalar / catalog figure / the comment that reconciles them)"
 import re, sys, yaml
 try:
-    svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
+    # cf-160 C02 home re-aim (dated, cf-161 C03 validation round): the radiance
+    # roster block rides the gpu file since the relocation — the gpu-ai twin
+    # carries no radiance block anymore, and reading there made this arm blind.
+    svc = yaml.safe_load(open("services/gpu/prod/values.yaml"))
 except FileNotFoundError:
-    sys.exit("services/gpu-ai/prod/values.yaml missing — the ctx needle's carrier (the radiance roster block) cannot be read")
+    sys.exit("services/gpu/prod/values.yaml missing — the ctx needle's carrier (the radiance roster block) cannot be read")
 block = ((svc.get("radiance") or {}).get("app-template") or {})
 # D43 (2026-11-22) re-anchor: the pod's served admission ceiling reaches the
 # engine as the RADIANCE_MAX_MODEL_LEN env the compose wrapper feeds to
@@ -1106,7 +1109,9 @@ PY
   python3 - <<'PY' || fail "M8: the radiance wire id is not in peers.radiance.models, or a strata id vanished from peers.strata.models (serving-fact law + Q5 KEEP needle)"
 import sys, yaml
 ev = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-peers-expected.yaml"))["radiance"]
-svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
+# cf-160 C02: peers.radiance + peers.strata ride the GPU router since the
+# relocation (the gpu-ai golden collapsed to no radiance hop) — read the home.
+svc = yaml.safe_load(open("services/gpu/prod/values.yaml"))
 peers = ((svc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
 rad = peers.get("radiance")
 assert rad is not None, "peers.radiance missing — C04 must land before C05's bar (wave 3 dep)"
@@ -1126,7 +1131,8 @@ PY
   python3 - <<'PY' || fail "M8: the q27 wire id is not served via peers.radiance-q27 at the evidence floor 4 (C15 serving-fact clone — designed-red naming C15-dev D3)"
 import yaml
 ev27 = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-q27-peers-expected.yaml"))["radiance-q27"]
-svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
+# cf-160 C02 home re-aim: the q27 hop rides the GPU router (see M8-C above).
+svc = yaml.safe_load(open("services/gpu/prod/values.yaml"))
 peers = ((svc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
 q27 = peers.get("radiance-q27")
 assert q27 is not None, "peers.radiance-q27 missing — C15 dev D3 has not landed (designed-red naming C15)"

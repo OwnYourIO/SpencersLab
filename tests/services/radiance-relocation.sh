@@ -18,7 +18,7 @@
 #   p6 no new OVERRIDE placeholder without a
 #      custom-values/gpu twin; no hf-token ADD   ↔ AC7 / D8
 #   p7 gpu strata hop + gpu-ai strata hop        ↔ AC6 / AC8
-#   p8 render leg: charts/base over services/gpu renders exactly the four
+#   p8 render leg: charts/base over services/gpu renders exactly the five
 #      gpu-radiance* Applications, zero OVERRIDE_ sentinels leak   ↔ AC4 / AC7
 #
 # Designed-RED at test-write: every relocation leg is red until C02 lands (the
@@ -314,9 +314,10 @@ fi
 # unfalsifiable by construction. The derivation is re-read where it IS
 # renderable: the ApplicationSet list-generator elements (- appName / chart /
 # namespace / ServerSideApply) are the exact inputs the template concatenates
-# with serviceName, so the four entries + their chart overrides ARE the
-# gpu-radiance-* release expectation. Teeth: p8_check runs against the current
-# tree AND against HEAD (pre-move) temp copies, each side must redden by name.
+# with serviceName, so the five entries (four cf-160 hops + cf-161 C03 fifth)
+# + their chart overrides ARE the gpu-radiance-* release expectation. Teeth:
+# p8_check runs against the current tree AND against HEAD (pre-move) temp
+# copies, each side must redden by name.
 p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape holds
   local raw out ai_raw ai_out names want key leak
   if ! raw=$(helm template "$BASE_CHART" -f "$1" --set domain=example.com --set clusterName=gpu 2>&1); then
@@ -325,15 +326,15 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   fi
   out=$(grep -v '^[[:space:]]*#' <<<"$raw")
   names=$(grep -E '^[[:space:]]*- appName: radiance' <<<"$out" | sed 's/.*appName: //' | sort)
-  want=$'radiance\nradiance-flash-tp1\nradiance-q27\nradiance-q27-tp2'
+  want=$'radiance\nradiance-flash-tp1\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2'
   if [ "$names" != "$want" ]; then
-    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the four relocated releases (appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
+    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the five relocated releases (the four cf-160 hops + cf-161 C03 fifth; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
     return 1
   fi
-  # release-name expectation, per element: the three chart-dir siblings carry
+  # release-name expectation, per element: the four chart-dir siblings carry
   # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
   # override points the git-path branch at a non-existent charts/<key> dir.
-  for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2; do
+  for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r; do
     if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
       printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2
       return 1
@@ -393,7 +394,7 @@ if want p8; then
     printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
       || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
     rm -rf "$tdir"
-    ok "p8: the gpu appset generator carries exactly the four radiance appNames (three chart: radiance siblings, fn keyless) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
+    ok "p8: the gpu appset generator carries exactly the five radiance appNames (four chart: radiance siblings, fn keyless — cf-161 C03 fifth included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
   fi
 fi
 
