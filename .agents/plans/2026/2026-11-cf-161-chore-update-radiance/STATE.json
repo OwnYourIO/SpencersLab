@@ -3,8 +3,8 @@
   "plan_status": "approved",
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
-  "current_wave": 1,
-  "updated_at": "2026-11-30T04:25:05+00:00",
+  "current_wave": 2,
+  "updated_at": "2026-11-30T05:56:03+00:00",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance",
     "type": "chore",
@@ -105,17 +105,83 @@
       "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
       "status": "DONE",
       "summary": "Step-5d mechanical repair of C01's two validation_at_faults. (1) legacy-agent-routes/surface.sh t5 arm1 literal corrected to the SKILL.md's actual backtick-bearing spelling (single-quoted; meaning unchanged — posture-sentence presence still asserted; comment records the backtick trap + t1-fail-fast birth blindness). (2) cf-161 plan-folder admit added in the established per-ticket shape (case arm beside cf-160) in gate.sh t14 + agents-md.sh c7 + rulesync-surface.sh c8; fail-message citations extended; fences keep teeth (planted out-of-scope probes still redden). RE-RUN GREEN: legacy-agent-routes rc=0 t1-t7; gate.sh t14 2ok; agents-md c7 1ok; rulesync-surface c8 1ok; provider-loops t6 2ok. No impl/chart/services/ticket-folder files touched; no assertion weakened. C01 suite now certifies the accepted-complete code -> fresh agent-review launched ses_dd54cf8cfffe."
+    },
+    {
+      "at": "2026-11-30T04:30:26+00:00",
+      "role": "review-C01",
+      "session": "ses_dd54cf8cfffehkKzNCHbYkuMQn",
+      "status": "APPROVED",
+      "summary": "Fresh-context review APPROVED. Diff exactly 14 files +14/-14 (7 source model: swaps + 7 regenerated mirrors); 3-plan/6-review keep a95b source AND mirror; .rulesync/skills byte-unchanged vs HEAD (AC3/AC5). All C01-surface legs green in reviewer's own run (legacy-agent-routes rc=0 t1-t7, pipeline-models 9-ok, gate t14/agents-md c7/rulesync-surface c8/provider-loops full 11-ok, kickoff-branch 7-ok, card-reconcile 6-ok, rulesync idempotent + --check, aislop 0e/0w 159f, helm lint/template x3, receipt spine 18P). Chart reds = baseline byte-exact naming C02/C03 + FRICTION-ledgered pre-existing amd-gpu; C01 inert outside its surface. Test-repair integrity verified: t5 fix strengthens a 0-match assertion, admits are one case-arm + message each, nothing loosened. Reviewer appended Review notes to chunks/C01.md (only file it touched). Commit by coord: c6367be2d plan folder, f424ae517 C01 (14 swaps + legacy-agent-routes suite + 3 gate admits, Card: AD-161 trailer); branch pushed -u origin cf-161-chore-update-radiance (first push; transient shell-permission denials before it logged to FRICTION). Carry machine-local anthropic/* owner-owned note into PR body at Final Review."
+    },
+    {
+      "at": "2026-11-30T04:30:26+00:00",
+      "role": "dev-launch-C02",
+      "session": "ses_dd54750f2ffetSBepXHT2YrBna",
+      "status": "LAUNCHED",
+      "summary": "C02 dev round 1 launched (agent-dev-pr, code tier). Brief: conversion spine = atomic pin trio (2.4.1 tag+digest, appVersion, scrape trio; version: untouched), CLI->rad-yaml FORM per chunk+RESEARCH §3/§7, pack swap IQR-V4+IQ8R-DFlash conformed to testlib registry-grounded constants, KV required passed-in per-lane input (:? beside model guards, unconditional render, :-fp8 byte deleted, i8 authored on the four existing lanes, seqs fallback untouched). Fences: i4r/NOTES/catalog legs stay red (C03), amd-gpu untouched (C04), tests read-only, no commits/staging/push by dev, aislop clean. Card comment posted (zioQNEX9szJqW3bRb) with C01 completion + commits c6367be2d/f424ae517 + branch push."
+    },
+    {
+      "at": "2026-11-30T05:11:42+00:00",
+      "role": "dev-C02",
+      "session": "ses_dd54750f2ffetSBepXHT2YrBna",
+      "status": "DONE-RESULT-TRUNCATED",
+      "summary": "C02 dev hand-back arrived TRUNCATED (intro + key-facts only; full RESULT never reached coord). What arrived: chart fp8-clean; FORM boot-safe (bare-name probe receipt, loud kv refusal, builtins-only write path); both pack pairs + both image digests re-verified live vs HF/Docker Hub; every tree red attributed to (a) mechanical harness defect(s) filed with proven repair — #1 = one-line cat symlink in compose_serve_argv stub dir unblocking 34 config-reading legs, shipped assertions then pass unmodified for all three non-tp1 lanes (diagnostic run proof), (b) C03/C05(?) designed-reds, (c) a 'C01-filed tp1 profile defect' (id suspect: C01 touched no profiles). No commits; tree (dev edits + agent-test suite) uncommitted for coord. COORD: launched RESULT re-emit + disambiguation on same session (all test-repair filings numbered w/ file+line+repair+legs-unblocked+evidence; tp1-defect true owner; C05-vs-C04 id check) before routing any repair or review."
+    },
+    {
+      "at": "2026-11-30T05:17:44+00:00",
+      "role": "dev-C02-result",
+      "session": "ses_dd54750f2ffetSBepXHT2YrBna",
+      "status": "DONE-FULL-RESULT",
+      "summary": "Full RESULT received; wording corrected (earlier 'C05' = echoing mislabeled test-message ids; 'C01-filed' = flagged-under-C01-precedent, now formally filing #5). FILES: charts/radiance/Chart.yaml (appVersion 2.4.1, version untouched), values.yaml (tag 2.4.1 + digests live-verified vs Docker Hub (amd64 31011253951c..831f, index 35eeee1966..7db7), rad-yaml FORM five :? guards model/served-id/tp/max-model-len/KV, builtins-only printf render (stricter than plan letter: any external cmd in FORM shadows 127 bare-name probe receipt), kv :-fp8 byte DELETED, seqs fallback kept), services/gpu/prod/values.yaml (KV i8 on all four lanes; fn HOST_POOL_MIB 24576 total-semantics; both pack pairs swapped w/ live HF grounding: flash-iqr-v4 121,678,372,864/25aff8c9, q27-iq8r-dflash 30,876,340,224/9388f4c0), NOTES.txt era marker + fp8v4-clean 4-lane table, services/monitoring dashboard URL -> v2.4.1 raw (verified), 2 .agents/notes dated annotations. VALIDATION: helm lint/template pass; radiance pytest 74F/191P (from 131F/134P; every red attributed: 32 filing#1-blocked + 36 C03 + 3 tp1 filing#5 + 2 peers#3 + 1 scrape#2), llama-swap 3F/518P/9S (C03), relocation 8-ok PASS, aislop 0e/0w. FIVE MECHANICAL FILINGS -> routed to test session ses_dd58c37efffe: #1 testlib compose_serve_argv stub-dir missing cat (symlink one-liner, 32 legs, proven); #2 test_scrape_annotations:249 double sha256 prefix (1); #3 test_peers_stability :40/:100 argv-era --served-model-name law -> models-key law (2); #4 runbook T2 argv-multiset witnesses -> rendered-config re-forge (gates T3-T5; judge mechanical vs NEEDS_INFO); #5 testlib flash_tp1_profile --model carries REFUSED pack byte -> MODEL_PATH branch (3 tp1 legs) + reconcile ABSENT_FLAGS --kv-resident vs ruled tp1 kv-resident 32768. + wording C05/C06->C03 (3 msgs) + advisory c15 pack-ledger leg re-anchor. EXPECTED FLOOR after repairs: 36F/229P all-C03-designed. Must-stay-green spot set all green incl flash_tp1_profile cf143 leg. Deviations: +monitoring/notes surfaces tag-coupling-forced (green-proven); printf-not-heredoc FORM. Open Qs none; deploy-side receipts listed (boot-print scopes/24576 split, 180s drain, marker-skip refetch, U-1/U-3). NEXT: repairs -> fresh C02 review -> commit -> C03."
+    },
+    {
+      "at": "2026-11-30T05:30:10+00:00",
+      "role": "test-repair-C02",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "DONE",
+      "summary": "Five-filing mechanical repair round (test files only). F1 LANDED: compose_serve_argv stub-dir cat symlink -> whole config-reading spine green. F2 LANDED: doubled sha256: prefix removed -> test_t5 digest-ledger green. F3 LANDED: test_peers_stability :40/:100 argv --served-model-name -> rendered-config models: KEY (R6) -> both green. F4 LANDED-with-premise-CORRECTION: runbook T2 witness re-forged argv-replay -> plan-approved rendered-config law (block discovery kv-cache-dtype:, equality via shared config_diff w/ planted teeth, D49 re-verified). TEST-AUTHOR JUDGED F4 MECHANICAL (3rd dated re-aim of one continuous law, mandated verbatim by C02.md Tests 'YAML-profile assertions replace argv replay R2') NOT NEEDS_INFO. PREMISE CORRECTION: filing-4 'runbook block already converted' = FALSE — dev's docs edit left the step-5 expectation block + digest ledger + receipt pointer + q27-boot block as 1.x. Test author does NOT edit those (not a test file) -> honest designed-reds naming C02-dev docs legs. F5 LANDED: flash_tp1_profile --model -> MODEL_PATH arm; transcription cap 3->4 re-counted DATED (constant+docstring+renamed test_resting_lanes _four_values_swapped, both-direction teeth); ABSENT_FLAGS -> ABSENT_FLAGS_BY_LANE (tp1 drops only --kv-resident per ruled 32768; fn keeps 4 bars byte-identical). Wording C05/C06->C03 + testlib:1008 subtree msg LANDED. Advisory q27 pack-ledger -> derives 30876340224/28.76GiB from constants. Filing-4 ext: T3 hardcoded 1.17.0 digests -> testlib injection w/ anti-vacuous-needle (chart pairs green; runbook digest-ledger stays red naming C02-dev). FLOOR HIT: pytest charts/radiance 36F/229P ZERO harness noise (36=26 i4r arms+1 five-lane NOTES+5 tp2_variants fifth-lane+3 serve_args all-lane-loop+1 i4r_acceptance AC6 note = C03 docs); llama-swap 3F/518P/9S; receipt 18P; amd-gpu 1F/35P; relocation 8-ok; roster T1 designed-red only. REMAINING C02-DEV DOCS REDS (off-limits to test author, dispatched r2): runbook step-5 block, digest ledger pair (6fb0e99b/c2acbaa3->2.4.1), receipt pointer (0af5e962->25aff8c9), q27-boot note 1.x block."
+    },
+    {
+      "at": "2026-11-30T05:30:10+00:00",
+      "role": "dev-launch-C02-r2",
+      "session": "ses_dd54750f2ffetSBepXHT2YrBna",
+      "status": "LAUNCHED",
+      "summary": "C02 round 2 (docs re-freeze per test author next_suggested). Close EXACTLY 4 docs bytes (witnesses name them; tests READ-ONLY): (1) runbook step-5 fenced expectation block -> 2.x rendered-config law (kv-cache-dtype i8, models key=served-id, max-num-seqs 8, host-pool 24576-total) match T2 block-discovery+config_diff needles byte-exact + keep true as doc; (2) runbook digest ledger 6fb0e99b/c2acbaa3 -> 31011253951c..831f / 35eeee1966..7db7; (3) runbook receipt pointer 0af5e962 -> 25aff8c9; (4) q27-boot note 1.x block (radiance-q27-boot.sh T2). VALIDATE: runbook T1-T5 green; q27-boot all green; roster still rc=1 T1 ONLY (C03); pytest radiance floor STAYS exactly 36F/229P (zero test edits = immovable, prove); receipt 18P; helm lint/template; aislop 0e/0w. No commits. C03 not launched — C02 must certify first via fresh review on the uncommitted tree."
+    },
+    {
+      "at": "2026-11-30T05:44:05+00:00",
+      "role": "dev-C02-r2",
+      "session": "ses_dd54750f2ffetSBepXHT2YrBna",
+      "status": "DONE",
+      "summary": "All 4 docs legs CLOSED (files: .agents/notes/radiance-on-target-acceptance.md, .agents/notes/radiance-q27-boot.md — only two writes, tests untouched). Step-5 witness = booted radiance.yaml byte-mirror (served-id as models: key, kv i8, seqs 8, host-pool 24576-total, memory scope) with arg-pair + log-receipt reads; retired fp8/trunk bytes -> dated brackets (2026-11-23 bracket kept verbatim + cf-161 R2 bracket). Digest pair -> 2.4.1 byte-equal to testlib constants; receipt pointer -> 25aff8c950f4b8..021fea0 + pack row/scale figures moved (113.32GiB/121678372864). q27-boot step-3 block -> true composed vector exec radiance --config /tmp/radiance.yaml + rendered q27 config (iq8r-dflash, tp1, i8, seqs8, prefix 4096); retired flags survive only as backticked comment annotations. DEVIATION (accepted): q27-boot witness was NOT re-aimed in-tree (byte-HEAD, argv-era) — dev conformed docs TO the live read-only witness; cfg path deterministic sandbox+pod (no TMPDIR in lane env); block stays legal if re-aimed later. +3 same-family doc bytes closed for self-consistency (runbook pack row, q27 step-1 provenance, hostPoolMib unit clause), annotate-never-rewrite. GATES: runbook 5-ok rc=0; q27-boot 6-ok rc=0; roster rc=1 T1-ONLY (C03); pytest radiance EXACTLY 36F/229P composition-proven zero-docs-legs; receipt 18P; helm lint/template pass; aislop 0e/0w 159f. Open Qs none; deploy receipts carried (+new: free-space re-read at scale act for 28.76GiB q27 pack). C02 fully certifiable -> fresh review launched ses_dd504c85effe."
+    },
+    {
+      "at": "2026-11-30T05:44:05+00:00",
+      "role": "review-launch-C02",
+      "session": "ses_dd504c85effephRCuaYRiCoFoZ",
+      "status": "LAUNCHED",
+      "summary": "Fresh C02 review (code tier) on the uncommitted tree (everything since f424ae517 = C02 + whole-plan test wave). Brief: validations first at claimed shapes (36F/229P, 18P spine, llama-swap 3F, runbook 5-ok, q27-boot 6-ok, roster T1-only, relocation 8-ok, pipeline-models 9ok, legacy-agent-routes rc=0, amd-gpu pre-existing 1F quoted not held, helm+aislop+rulesync-check); then diff vs ACs/Q1-Q7/KV-owner-change with cause separation: pin trio atomic + version: untouched + scrape trio; KV :? model-parity (no :- byte, i8 x4 lanes, seqs untouched) + falsifiable-both-ways legs; packs three-way byte-consistency + zero refused bytes on live surfaces; FORM law (zero legacy tokens, five guards before writes, bare-name exec, 24576-total); NOTES.txt exactly FOUR lanes (five = fence violation); fences: no i4r rows, amd-gpu/.rulesync/.opencode untouched; test-wave integrity rides commit (no weakened assertions vs HEAD — transcription cap DATED+toothed, ABSENT_FLAGS_BY_LANE stricter, runbook T2 planted teeth; C03 anti-duplication/falsification/i6r legs present; every red names real chunk id). Verdict -> coord commits."
+    },
+    {
+      "at": "2026-11-30T05:56:03+00:00",
+      "role": "review-C02",
+      "session": "ses_dd504c85effephRCuaYRiCoFoZ",
+      "status": "APPROVED",
+      "summary": "Fresh-context review APPROVED, no blockers/majors. Independent beyond suites: both pack pairs re-grounded LIVE vs HF tree API (sizes+sha exact); FORM executed under dead PATH (builtins-only write, dies at bare-name exec 127); kv-unset refuses rc=2 naming RADIANCE_KV_CACHE_DTYPE BEFORE any write; KV loop legs verified exercising all four C02 lanes green before the i4r designed-red (i4r last in ALL_LANE_NAMES); roster probed leg-by-leg; fences 0-diff (no i4r impl bytes, NOTES exactly 4 lanes, amd-gpu/.rulesync/.opencode untouched); test-wave integrity nothing-weakened (3->4 cap dated+toothed, ABSENT_FLAGS_BY_LANE stricter, T2 teeth real, exemption removed). LEDGER CORRECTION adopted: 'roster rc=1 T1 ONLY' was fail-fast-masked — truth = T1+T2 designed-red, both C03 (missing i4r table row). ROUTING: minor q27-boot.md:240 Q7->Q2 (C03 docs pass), nit NOTES.txt gpu-ai->gpu path (C03 docs pass), minor test_resting_lanes :63/:117/:150/:518 'naming C05'->'naming C03' (test session). Deferred: anthropic/* machine-local carry-over note -> PR body at Final Review. COORD COMMITTED the approved tree (impl charts/radiance + services gpu/monitoring + notes docs + whole test wave incl. new tp2_variants/i4r_acceptance + i4r evidence yaml, fp8v4 evidence deleted) + plan-folder follow commit; branch pushed. C03 launches (wave 2)."
     }
   ],
   "chunks": {
     "C01": {
-      "status": "blocked",
+      "status": "done",
       "wave": 1,
       "depends_on": [],
       "dev_rounds": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "dev_session": "ses_dd556c9c1ffeVPKUdmiMXXqoq2",
-      "last_verdict": "dev BLOCKED(validation_at_fault) — CODE COMPLETE (14 one-line model: swaps: 7 qwen3.8-27b->gpu-ai/qwen3.8-flash-next-radiance in .rulesync/subagents + 7 .opencode/agents mirrors; 3-plan/6-review KEPT on openrouter/qwen/qwen3.8-2.4t-a95b per Q7; rulesync generate idempotent + --check pass; AC1/AC2/AC2b/AC4/AC5 green, AC3 deep bar green via pipeline-models surface.sh 9-ok). Blocked ONLY on a faulty test leg -> routed to test session (step 5d).",
+      "review_session": "ses_dd54cf8cfffehkKzNCHbYkuMQn",
+      "commits": ["c6367be2d (plan folder)", "f424ae517 (C01 code + gate suite + gate admits, Card: AD-161)"],
+      "pushed_at": "2026-11-30T04:30:26+00:00 (first push -u origin cf-161-chore-update-radiance)",
+      "last_verdict": "REVIEW APPROVED (round 1) — diff exactly 14 files +14/-14, 7/2 split per Q7 exact, mirrors byte-match sources, skills untouched; all C01-surface legs green in fresh run; chart reds = recorded baseline naming C02/C03 + ledgered pre-existing amd-gpu; test-repair integrity verified (nothing loosened).",
       "handoffs": [
         {
           "at": "2026-11-30T04:13:52+00:00",
@@ -125,17 +191,49 @@
           "validation_at_fault": "tests/legacy-agent-routes/surface.sh t5 arm1 greps literal 'openrouter is the explicit-choice provider' but the sentence carries markdown backticks (`openrouter` is the explicit-choice provider); 0 hits in worktree AND at HEAD on a file this chunk did NOT modify. Survived authoring because the suite fail-fasts at t1 so t5 never ran at baseline. Verified one-line fixes for test session: 'is the explicit-choice provider' (no backticks needed) = 1 hit. Do NOT fix by editing SKILL.md (breaks AC3/AC5 + DECISIONS rejection). t1/t2/t3/t4/t6/t7 all pass (6 ok).",
           "summary": "files_changed: 7 .rulesync/subagents (0-pipeline,1-feature-generation,2-dependency-map,4-tdd,5-write-code,7a-docs-user,7b-docs-dev).md + 7 .opencode/agents mirrors = 14 model: lines, zero collateral. commands_run: legacy-agent-routes surface.sh rc=1 (t5 false-positive only; t1-t4,t6,t7 = 6 ok); pipeline-models surface.sh 9-ok (AC3 posture); kickoff-branch surface.sh 7-ok; card-reconcile surface.sh 6-ok; rulesync generate x2 idempotent + --check pass (AC4); provider-loops surface.sh t6 red + gate.sh t14 red = cf-161 PLAN-FOLDER NOT ADMITTED at gate.sh:1045 (admits cover .rulesync/subagents/* and .opencode/agents/* but no cf-161 plan folder — cf-106 plan line 13 class, ticket machinery, NOT C01 code); pytest on the 3 bash-only dirs = vacuous rc=5 (dev ran bash surface.sh instead); aislop ci --changes 0e/0w 159 files; helm lint/template radiance+llama-swap+amd-gpu pass; radiance 131F/134P llama-swap 3F/518P/9S amd-gpu 1F/35P = baselines byte-exact (C01 inert outside its surface). deviations: ran bash surface.sh not pytest (vacuous); did NOT edit t5 test (read-only); did NOT add cf-161 admit (test file, outside AC5 fence); no chart/services touched; no commits. friction: fail-fast suite can't certify legs behind t1; pytest-named-Commands for bash-only dirs = false-green risk (plan Commands line 94); kickoff-branch surface.sh:1295 cosmetic backtick-in-ok-message (pre-existing); gate.sh t14 has no cf-161 admit. open_questions: (1) route verified t5 fix to test session then re-run — C01 code needs no re-work; (2) who lands cf-161 admit in gate.sh t14 + agents-md.sh c7 + rulesync-surface.sh c8 (provider-loops t6 red until then); (3) AC3 notes machine-local ~/.config/opencode/opencode.json + kilo.jsonc carry anthropic/* agent defaults = owner-only record-not-edit, candidate for PR body. next_suggested: review C01 on 6 green legs + AC3 deep bar; coord route the two test-machinery fixes; C02 (independent wave 1) can proceed.",
           "coord_adjudication": "Code accepted-complete. Step 5d: routing t5 grep fix + cf-161 plan-folder admits (gate.sh t14, agents-md.sh c7, rulesync-surface.sh c8) SILENTLY to test session ses_dd58c37efffe. Then fresh agent-review. pytest-vs-bash Commands wording logged to DECISIONS. kickoff-branch:1295 cosmetic logged FRICTION (pre-existing)."
+        },
+        {
+          "at": "2026-11-30T04:30:26+00:00",
+          "role": "review",
+          "session": "ses_dd54cf8cfffehkKzNCHbYkuMQn",
+          "status": "APPROVED",
+          "summary": "See preplan ledger review-C01 entry for the full command list. Verdict APPROVED round 1; reviewer appended Review notes to chunks/C01.md only. Coord committed c6367be2d + f424ae517 and pushed the ticket branch."
         }
       ]
     },
     "C02": {
-      "status": "pending",
+      "status": "done",
       "wave": 1,
       "depends_on": [],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
-      "handoffs": []
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "dev_session": "ses_dd54750f2ffetSBepXHT2YrBna",
+      "review_session": "ses_dd504c85effephRCuaYRiCoFoZ",
+      "commits": ["C02 chunk (impl+test-wave+docs, see ledger review-C02 entry for hash)", "plan-folder update follows"],
+      "last_verdict": "REVIEW APPROVED (round 1, fresh context, on the uncommitted tree over f424ae517). All validations reproduced in reviewer's own run (36F/229P C03-attributed, i4r verified LAST in ALL_LANE_NAMES so KV loop legs exercise all four lanes green first; 18P spine; runbook 5-ok; q27-boot 6-ok; relocation 8-ok; pipeline-models 9ok+M9 C03; fences 0-diff; rulesync no-op; aislop 0e/0w). Independent proofs: packs re-grounded live vs HF; FORM run under dead PATH (builtins-only, 127 bare-name), kv-unset rc=2 naming env BEFORE write; AC5 line-by-line (:237 guard, :319 render, i8 at :1554/:1884/:2049/:2185). Findings (non-blocking, routed): minor docs q27-boot.md:240 cites Q7 -> Q2 (folded into C03 docs pass); minor test test_resting_lanes :63/:117/:150/:518 helper msgs say C05 -> C03 sweep (test session); nit NOTES.txt gpu-ai path (C03 docs touch); LEDGER CORRECTION: roster fail-fast hides T2 — honest reading 'roster rc=1, T1+T2 designed-red, both C03 (missing i4r table row)', C03 docs task must add the row.",
+      "handoffs": [
+        {
+          "at": "2026-11-30T05:17:44+00:00",
+          "role": "dev",
+          "session": "ses_dd54750f2ffetSBepXHT2YrBna",
+          "status": "DONE",
+          "summary": "See ledger dev-C02-result for full RESULT + filings verbatim disposition. Tree uncommitted: Chart.yaml appVersion, values.yaml FORM+pin, services lanes/packs, NOTES.txt, monitoring dashboard URL, 2 notes annotations. Zero test-file edits by dev (filings only, with proven repairs)."
+        },
+        {
+          "at": "2026-11-30T05:56:03+00:00",
+          "role": "dev-r2",
+          "session": "ses_dd54750f2ffetSBepXHT2YrBna",
+          "status": "DONE",
+          "summary": "See ledger dev-C02-r2 entry: 4 docs legs closed (runbook step-5 witness block, digest pair, receipt pointer 25aff8c9, q27-boot composed-vector block) + 3 same-family consistency bytes, annotate-never-rewrite; runbook 5-ok, q27-boot 6-ok, floor 36F/229P immovable."
+        },
+        {
+          "at": "2026-11-30T05:56:03+00:00",
+          "role": "review",
+          "session": "ses_dd504c85effephRCuaYRiCoFoZ",
+          "status": "APPROVED",
+          "summary": "Round 1 APPROVED; full findings in chunks/C02.md Review notes (only file reviewer wrote). Routed: q27-boot.md Q7->Q2 citation + NOTES.txt gpu-ai path nit -> C03 docs pass; test_resting_lanes C05->C03 helper-msg sweep -> test session; roster T1+T2 wording -> this ledger (C03 docs task = i4r table row). Deferred: machine-local anthropic/* owner-owned note rides the PR body at Final Review."
+        }
+      ]
     },
     "C03": {
       "status": "pending",
