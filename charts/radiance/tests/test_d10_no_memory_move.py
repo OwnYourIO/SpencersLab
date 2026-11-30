@@ -14,11 +14,14 @@ test_resting_lanes, q27 24Gi in test_q27_lane) pin the rendered half;
 this one pins the authored scalars the render splices from.
 
 [2026-11-feat-radiance-fp8v4-lane D-16/D10 — dated annotation, the law is
-unchanged]: the fifth lane (radiance-q27-fp8v4) joins the HELD set at 24Gi
-and its leg is designed-red until C03 lands the block; no memory value
-moves anywhere. The seqs-5 checkpoint-slot shrink (RESEARCH §2.7: ~4.5 GiB
-host slack appears on the 27b lanes at seqs 5) is RECORDED here, never
-pre-empted — a slot change is a print-gated act, not this wave's edit.]
+unchanged]: the fifth lane joined the HELD set at 24Gi, designed-red until
+the block lands; no memory value moves anywhere. Its seqs-5 checkpoint-slot
+shrink note (RESEARCH §2.7: ~4.5 GiB host slack appears on the 27b lanes at
+seqs 5) is CLOSED history by the cf-161 re-anchor — the authored-5 never
+landed on this branch, every lane rides the fallback 8 (slot math unchanged).
+[cf-161 C03 re-freeze, dated: the rebased fifth lane radiance-q27-i4r keeps
+the 24Gi band — the D10 law carries verbatim across the rebase; its leg is
+designed-red naming C03 until the block lands.]
 
 [2026-11-28 cf-160 batched Q9 — OWNER OVERRIDE of the D7/D10 boot-print
 default FOR THIS TICKET ONLY: the pairs re-pin NOW against the 150 GB
@@ -28,8 +31,8 @@ flash-TP1 110/110, q27 24/24, q27-TP2 24/24 — so what moves is the
 justification, not the bytes, and this values-file pin stays as the drift
 bar of the Q9 table itself. R.SERVICE_VALUES is the GPU file since C02: the
 four relocated legs read the new home (designed-red naming C02 until the
-lane subtrees land); the fifth stays designed-red naming the fp8v4 landing
-(U-6).]
+lane subtrees land); the fifth stays designed-red naming C03 (the rebased
+i4r lane).]
 """
 
 from __future__ import annotations
@@ -43,11 +46,11 @@ import radiance_testlib as R
 # leg's identity): fn + flash-TP1 hold the 110Gi working-set class, the 27b
 # lanes the 24Gi band. Values match R.Q9_PAIR_TABLE — the SINGLE source; a
 # divergence here reddens the Q9 conformance legs, this dict no longer
-# duplicates it for the four relocated lanes. The fp8v4 lane holds the 24Gi
-# band with its q27-TP2 sibling (D-4); its block is C03's, so the fifth param
-# stays designed-red naming that ticket until U-6 lands it.
+# duplicates it for the four relocated lanes. The rebased i4r lane holds the
+# 24Gi band with its q27-TP2 sibling (D-4 carries); its block is C03's, so the
+# fifth param stays designed-red naming that ticket.
 HELD_MEMORY = {lane: req for lane, (req, _lim) in R.Q9_PAIR_TABLE.items()}
-HELD_MEMORY["radiance-q27-fp8v4"] = R.Q27_FP8V4_MEMORY
+HELD_MEMORY[R.Q27_I4R_APP_NAME] = R.Q27_I4R_MEMORY
 
 
 def _lane_app(name: str) -> dict:

@@ -9,8 +9,8 @@
 # AC map (each leg names the criterion it covers):
 #   p1 gpu trio entries + four Applications      ↔ AC4
 #   p2 gpu-ai radiance strip (parsed-absent)     ↔ AC4
-#   p3 gpu-ai-radiance literal sweep (fp8v4
-#      evidence exempt)                          ↔ AC4
+#   p3 gpu-ai-radiance literal sweep (NO
+#      exemption since cf-161 C03)                   ↔ AC4
 #   p4 Q9 pair table + premise arithmetic
 #      + byte-unchanged lane substance           ↔ AC5
 #   p5 stay-300Gi (no 500Gi anywhere, no
@@ -119,9 +119,8 @@ PY
 fi
 
 # --- p3: the gpu-ai-radiance literal sweep (AC4 parity grep) --------------------
-sweep_hits() {  # $1 = repo-root-ish dir -> offending (non-annotated, non-fp8v4) hits
+sweep_hits() {  # $1 = repo-root-ish dir -> offending (non-annotated) hits
   grep -rn 'gpu-ai-radiance' "$1/services/" "$1/charts/llama-swap/tests/evidence/" 2>/dev/null \
-    | grep -v 'fp8v4' \
     | while IFS= read -r h; do
         line=${h#*:*:}
         case "$line" in \#*) continue ;; esac
@@ -130,7 +129,7 @@ sweep_hits() {  # $1 = repo-root-ish dir -> offending (non-annotated, non-fp8v4)
 }
 if want p3; then
   bad=$(sweep_hits .)
-  [ -z "$bad" ] || fail "p3 (C02 AC4): un-annotated gpu-ai-radiance literals survive under services/ or the peers evidence (the fp8v4 evidence file is the exempt surface):
+  [ -z "$bad" ] || fail "p3 (C02 AC4): un-annotated gpu-ai-radiance literals survive under services/ or the peers evidence (cf-161 C03 deleted the last exempt evidence file — no exempt surface remains):
 $bad"
   # Falsifier (b) — the stale-host plant (T4 law): a temp tree whose gpu values
   # carry a planted gpu-ai-radiance hop must redden the sweep BY FILE.
@@ -144,7 +143,7 @@ $bad"
   printf '%s' "$hits" | grep -q 'services/gpu/prod/values.yaml' \
     || { rm -rf "$probe"; fail "p3 teeth: a planted live gpu-ai-radiance host in the gpu values escaped the AC4 sweep — the pattern is text-blind (an always-pass)"; }
   rm -rf "$probe"
-  ok "p3: no live gpu-ai-radiance host literal under services/ or charts/llama-swap/tests/evidence/ except fp8v4-era artifacts and annotated history lines; the planted stale host reddens the sweep (C02 AC4)"
+  ok "p3: no live gpu-ai-radiance host literal under services/ or charts/llama-swap/tests/evidence/ except annotated history lines (cf-161 C03: the U-6-era exempt artifacts are deleted); the planted stale host reddens the sweep (C02 AC4)"
 fi
 
 # --- p4: the Q9 pair table + byte-carried lane substance (AC5) ------------------
@@ -152,17 +151,22 @@ pair_check() {  # $1 = gpu values path
   GPU_VALS_ARG="$1" python3 - <<'PY'
 import os, sys, yaml
 doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
-# The Q9 re-pin table (cf-160 batched ruling) + the byte-unchanged lane facts
-# cloned from the gpu-ai originals (TP, claims, replicas, MAX_MODEL_LEN, packs).
+# The Q9 re-pin table (cf-160 batched ruling) + the lane facts (TP, claims,
+# replicas, MAX_MODEL_LEN, packs). cf-161 C02 re-anchor, dated: the PACK
+# columns move with the 2.4.1 ruling — the 1.x trunks (block-FP8 flash, MXFP4
+# q27) are startup-REFUSED on every 2.x (RESEARCH §5: refusal by the name of
+# the first such weight), so the byte-unchanged set ends at the pack ledger:
+# the replacements are IQR-V4 (flash) and IQ8R-DFlash (q27), LFS shas
+# registry-grounded 2026-11-30. Designed-red until C02 lands the swap.
 TABLE = {
     "radiance":         {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
-                         "pack": "qwen3.8-next-flash-fp8-iq4r-moe.rad", "lfs": "0af5e962"},
+                         "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "24Gi"),
-                         "pack": "qwen3.8-27b-mxfp4.rad", "lfs": "a4908940"},
+                         "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
     "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("110Gi", "110Gi"),
-                         "pack": "qwen3.8-next-flash-fp8-iq4r-moe.rad", "lfs": "0af5e962"},
+                         "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("24Gi", "24Gi"),
-                         "pack": "qwen3.8-27b-mxfp4.rad", "lfs": "a4908940"},
+                         "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
 }
 POOL = "amd.com/gpu-r9700"
 errs = []

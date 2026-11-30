@@ -617,14 +617,17 @@ llama-swap:
       # /v1 suffix — the request path is appended verbatim and a suffix
       # would double-prefix every route; models lists the served id
       # EXPLICITLY (peers is not a blanket URL proxy) and the id equals the
-      # q27 subtree's --served-model-name (honest-id law, D7 pattern); the
+      # q27 subtree's --served-model-name (honest-id law, D7 pattern; on the
+      # 2.4.1 engine that same id IS the config's models: entry key — the
+      # honest-id duty is unchanged by the transport, cf-161 C02); the
       # id stays OUT of the outer matrix/models — peers are invisible to
       # the solver, so the pod-swap ordering stays operator discipline,
       # not a matrix arena (D56(8)). No apiKey: keyless like fn (D8/
       # D54(2)). timeouts 1800/30 are CLONED from fn, not re-priced: the
       # q27 boot is sub-minute-class against fn's minutes (18 GiB vs
       # 113.6 GiB — the asymmetry that makes q27 the nice swap citizen,
-      # §R19 VERDICT), but the cold-load first-byte knob keeps the shape.
+      # §R19 VERDICT; cf-161 C02's pack swap moves the pair to 28.76 vs
+      # 113.32 GiB and the asymmetry holds), but the cold-load first-byte knob keeps the shape.
       # setParams "priority?" = the set-if-undefined floor 4 — q27's
       # DEFAULT class under the same higher-wins polarity. fn's 5 floor is
       # NOT reused (D54: "fn's ranks are NOT stolen"): the trio's 8/4/0 sits
@@ -1335,11 +1338,20 @@ radiance:
     # 300Gi llama-swap PVC — the stay-300Gi accepted-headroom ruling, the
     # 500Gi figure was the gpu-ai claim], and the verification authority for this lane's staging
     # init and the C06 acceptance run: HF
-    # StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe, file
-    # qwen3.8-next-flash-fp8-iq4r-moe.rad, 121,969,901,568 bytes (113.60 GiB),
+    # StillDeadcode/qwen3.8-next-flash-iqr-v4, file
+    # qwen3.8-next-flash-iqr-v4.rad, 121,678,372,864 bytes (113.32 GiB),
     # lfs sha256
-    # 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20, ungated
+    # 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0, ungated
     # (gated:False verified against the HF API).
+    # [2026-11-30 cf-161 C02 (R3) — pack swap BY RULING, the retired ledger
+    # recorded not erased]: the pack this lane served before the 2.x move was
+    # the fp8-trunk + iq4r-expert container (121,969,901,568 bytes, lfs
+    # 0af5e962…). 2.x refuses block-FP8 and MXFP4 trunk containers at startup
+    # by the name of the first such weight (RESEARCH §5), so the upstream
+    # replacement — IQR-V4 experts on an int8 trunk — is what boots. The byte
+    # figure above is the replacement's own, re-grounded against the HF tree
+    # API on 2026-11-30 (LFS pointer size + oid); a ledger that kept the old
+    # numbers would gate the new fetch on the old pack's provenance.
     #
     # This is the served path's ledger home AND the fetch FORM's PACK: since
     # D43 the served path itself reaches the engine through the env entry
@@ -1347,8 +1359,8 @@ radiance:
     # chart's fetch FORM substitutes this key into PACK, so a pack retarget
     # moves the ledger, the served env and the fetched file together. The
     # per-lane dual-edit legs red any half-move of the three places
-    # (modelPath / env / the composed --model).
-    modelPath: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+    # (modelPath / env / the model the rendered config carries).
+    modelPath: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
     # THE FETCH SCALARS (C03 round 2, owner ruling D35): the chart ships the
     # staging FORM (charts/radiance/values.yaml, configMaps.radiance-fetch) and
     # this block answers the lane values it substitutes — PACK is the modelPath
@@ -1363,8 +1375,8 @@ radiance:
     # .staged-<sha> file stays one fact written
     # once, and it is the landed-pack provenance the C06 receipts re-check.
     radianceFetch:
-      lfsSha: 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20
-      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/resolve/main/qwen3.8-next-flash-fp8-iq4r-moe.rad
+      lfsSha: 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0
+      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/resolve/main/qwen3.8-next-flash-iqr-v4.rad
       marker: /models/radiance/.staged-$LFS_SHA
     # --- the sizing scalars (cf-143 D15/D17): the arithmetic + ladder home the C06
     # runbook moves (pool -> ctx -> last-resort prefix-tier swap with owner
@@ -1514,9 +1526,20 @@ radiance:
             # + RADIANCE_TP_WIRE wht6 — the TP2 shape, the wire a PURE ADD
             # verified verbatim against flashnext.yaml and the fn HF card
             # (RQ4); tp EQUALS this pod's card claim (the cross-channel leg).
-            # RADIANCE_HOST_POOL_MIB is the PER-RANK pool — two ranks pin
-            # 2x12288 MiB ~ 24 GiB of host RAM (the single-card era read
-            # 43000 as one envelope's number). RADIANCE_MAX_MODEL_LEN is the
+            # RADIANCE_HOST_POOL_MIB is the MODEL TOTAL since 2.0, split evenly
+            # across the ranks (RESEARCH §3 [5][16]: "16 GiB in all, 8 GiB a
+            # rank") — the per-rank reading this lane shipped (12288) is the
+            # 1.x semantic, so the total-preserving value is 24576: the same
+            # ~24 GiB of pinned host RAM, restated the way 2.x reads it
+            # [cf-161 C02 R5; the boot print at Deployment re-verifies what
+            # pins — the print, not this comment, is the authority].
+            # RADIANCE_KV_CACHE_DTYPE is this lane's OWN cache dtype and is now
+            # a REQUIRED input (owner 2026-11-30: pass it in like the model
+            # path; the chart ships no default to ride). i8 carries the lane's
+            # current-KV value across the 2.x move — the fp8 dtype the 1.x FORM
+            # fell back to is refused for this family on 2.x (RESEARCH §4), so
+            # what used to be a chart default is authored lane-side.
+            # RADIANCE_MAX_MODEL_LEN is the
             # per-session ceiling, not an 8x200K promise (§R19 arithmetic).
             # RADIANCE_CHECKPOINT_INTERVAL 4096 is the v1.17.0 recipe's
             # session-checkpoint cadence (checkpoints ride the ~8.9 GiB
@@ -1527,7 +1550,9 @@ radiance:
             # route by — this lane's own id, single-sourced in this file.
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+                value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-flash-next-radiance
               - name: RADIANCE_TP
@@ -1560,7 +1585,10 @@ radiance:
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "262144"
               - name: RADIANCE_HOST_POOL_MIB
-                value: "12288"
+                # The MODEL TOTAL under the 2.0 semantics (R5): 2 x the 12288
+                # this lane shipped per rank. Halving it back to 12288 would
+                # halve the pool, not the per-rank slice.
+                value: "24576"
               - name: RADIANCE_GPU_HEADROOM_MIB
                 value: "96"
               - name: RADIANCE_PREFIX_CACHE_MIB
@@ -1630,8 +1658,9 @@ radiance:
 
 # cf-143 C15 (DECISIONS D54 owner rulings + D56 topology; §R19; §D54): the
 # q27 POD-SWAP lane — a second radiance release (charts.radiance-q27 with the
-# roster `chart: radiance` override above) serving qwen3.8-27b-mxfp4 on the
-# SAME single R9700, one engine live at a time. This subtree is the appset
+# roster `chart: radiance` override above) serving the 27B dense pack — since
+# cf-161 C02 the IQ8R-DFlash replacement its ledger names — on the SAME single
+# R9700, one engine live at a time. This subtree is the appset
 # merge partner for that release: per-app values = merge $extraValues
 # (index $.Values "radiance-q27") (charts/base/templates/appset-charts.yaml),
 # so the whole q27 pod truth ships HERE, not in charts/radiance. The split is
@@ -1710,7 +1739,9 @@ radiance:
 # three-blockers history above stands as the gpu-ai-era record): the fleet
 # relocated to gpu's 150 GB VM — ~139.7 GiB total, ~137.5 allocatable-class,
 # ~25 GiB resident-system budget, ~112.5 usable for one big GPU pod. The 24Gi
-# pair stands RE-DERIVED (18.05 GiB pack + KV headroom). The blocker (c) cell
+# pair stands RE-DERIVED (the 27B pack's pinned budget + KV headroom; cf-161
+# C02's pack swap moves the on-disk pack figure, not this RAM band — D10/Q9
+# holds the pair, the boot print adjudicates). The blocker (c) cell
 # above (fn 110 + q27 24 + 4.125 + 1.158 = 139.3 > 125.08) was the gpu-ai
 # node's arithmetic; on gpu, fn + any second claimant is CLAIM-blocked (fn TP2
 # holds 2 of 2), never RAM-blocked — and the premise UNLOCKS a new row the old
@@ -1727,7 +1758,7 @@ radiance-q27:
     # pack truth (modelPath / env / composed --model) that the dual-edit
     # legs red on any half-move, this lane's twin of the fn law (cf-143 §D54-A/B
     # history: this key alone once rendered nothing; D35/D43 made it real).
-    modelPath: /models/radiance/qwen3.8-27b-mxfp4.rad
+    modelPath: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
     # THE FETCH SCALARS (C03 round 2, owner ruling D35): the chart ships the
     # staging FORM (charts/radiance/values.yaml, configMaps.radiance-fetch) and
     # this block answers the lane values it substitutes — PACK is the modelPath
@@ -1742,25 +1773,37 @@ radiance-q27:
     #
     # Q27 PACK LEDGER (RESEARCH §R19-S1, the fetch gate's verification
     # authority, the fn ledger's shape at its new home): HF
-    # StillDeadcode/qwen3.8-27b-mxfp4, file qwen3.8-27b-mxfp4.rad,
-    # 19,377,119,232 bytes (18.05 GiB), lfs sha256
-    # a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8, ungated
+    # StillDeadcode/qwen3.8-27b-iq8r-dflash, file qwen3.8-27b-iq8r-dflash.rad,
+    # 30,876,340,224 bytes (28.76 GiB), lfs sha256
+    # 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc, ungated
     # (gated:False verified against the HF API). The drafter is IN-PACK: the
-    # z-lab DFlash2 head ships inside the .rad (needs radiance >= 1.2.3; this
-    # image is 1.17.0), and the vision tower too — the catalog's [text,image]
-    # claim rides this receipt, retired by C16's smoke leg on failure. Staging
-    # math: 18.05 GiB onto the SHARED llama-swap claim (fn's 113.6 GiB already
+    # z-lab DFlash2 head ships inside the .rad — the property that named the
+    # old pack's file carries onto this replacement (RESEARCH §5), and it
+    # needs radiance >= 1.2.3; this image is 2.4.1 — and the vision tower too,
+    # so the catalog's [text,image] claim rides this receipt, retired by C16's
+    # smoke leg on failure.
+    # [2026-11-30 cf-161 C02 (R3) — pack swap BY RULING, the retired ledger
+    # recorded not erased]: this lane served the 27b MXFP4-trunk container
+    # (19,377,119,232 bytes, 18.05 GiB, lfs a4908940…) until the 2.x move, and
+    # 2.x refuses MXFP4 trunk containers at startup by the name of the first
+    # such weight (RESEARCH §5). IQ8R-DFlash is upstream's replacement and the
+    # larger of the two it names: 10.7 GiB more on the shared claim, which is
+    # the cost of keeping the in-pack drafter. Staging math at the replacement:
+    # 28.76 GiB onto the SHARED llama-swap claim (fn's 113.32 GiB already
     # there; claim 500Gi on the gpu-ai era — [2026-11-28 cf-160 C02/Q11: on gpu
     # the shared claim is the 300Gi llama-swap PVC, stay-300Gi accepted-headroom
-    # ruling; U-3 observes the first marker-gated refetch] — C16's note has the owner df-check it on-target).
+    # ruling; U-3 observes the first marker-gated refetch] — 142.08 GiB of the
+    # two packs together against that 300Gi is the headroom the ruling
+    # accepted, and C16's note has the owner df-check it on-target).
     # First boot downloads + hashes ONCE: the equality gate at 1000m
-    # single-threaded puts the hash in the ~1-2 min class (§D4's 113.6-GiB
-    # bound ~5.8-13.6 min SCALES with size — DERIVED; the boot prints the truth),
-    # marker-skip after. Sub-minute-class engine load vs fn's minutes-class
-    # boot: the asymmetry that makes q27 the nice swap citizen (§R19 VERDICT).
+    # single-threaded puts the hash in the ~1.5-3.5 min class (§D4's 113.6-GiB
+    # bound of ~5.8-13.6 min SCALES with size — DERIVED at 28.76 GiB; the boot
+    # prints the truth), marker-skip after. Sub-minute-class engine load vs
+    # fn's minutes-class boot: the asymmetry that makes q27 the nice swap
+    # citizen (§R19 VERDICT).
     radianceFetch:
-      lfsSha: a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8
-      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-mxfp4/resolve/main/qwen3.8-27b-mxfp4.rad
+      lfsSha: 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc
+      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/main/qwen3.8-27b-iq8r-dflash.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -1837,7 +1880,9 @@ radiance-q27:
             # every D8 receipt item is present.
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-27b-mxfp4.rad
+                value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-27b-radiance
               - name: RADIANCE_TP
@@ -1926,32 +1971,42 @@ radiance-flash-tp1:
   app-template:
     # THE SINGLE-CARD TWIN (OQ-F): the cf-143 TP1-era recipe as a SECOND
     # release — the transcription is a named commit, not a re-derivation:
-    # git e7536b2c9^ charts/radiance/values.yaml, the serve array byte-for-byte
-    # with EXACTLY one value swapped, its own served id below. The pack is the
-    # fn pack (RESEARCH RQ0 ledger, transcribed): HF
-    # StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe, file
-    # qwen3.8-next-flash-fp8-iq4r-moe.rad, 121969901568 bytes (113.60 GiB),
+    # git e7536b2c9^ charts/radiance/values.yaml, the serve array transcribed
+    # with its moves recorded per value (the served id below is this lane's
+    # own; the context moved to 262144 by D5/D9; the cache dtype and the pack
+    # moved by cf-161, next two paragraphs). The pack is the fn pack (RESEARCH
+    # RQ0 ledger): HF StillDeadcode/qwen3.8-next-flash-iqr-v4, file
+    # qwen3.8-next-flash-iqr-v4.rad, 121678372864 bytes (113.32 GiB),
     # lfs sha256
-    # 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20,
+    # 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0,
     # ungated (gated:False verified against the HF API) — the same file the fn
     # lane already holds on the shared claim [2026-11-28 cf-160 C02/Q11: on gpu
     # that is the 300Gi llama-swap PVC — stay-300Gi accepted-headroom ruling].
+    # [2026-11-30 cf-161 C02 (R2/R3) — dated moves, the transcription annotated
+    # not silently re-pointed]: the 2.x engine REFUSES the block-FP8 trunk this
+    # lane's transcribed array named (121969901568 bytes, lfs 0af5e962…), so
+    # the pack here is the upstream IQR-V4 replacement fn swapped to too — one
+    # pack, one marker, still shared with fn. The cache dtype is no longer a
+    # value the FORM falls back to: the lane authors RADIANCE_KV_CACHE_DTYPE
+    # below, and i8 is the Q2 current-KV value carried across the move (fp8 is
+    # refused for this family on 2.x, RESEARCH §4).
     #
     # PACK-SKIP PARAGRAPH (the reader's only warning that a scale-up does NOT
     # re-download): the staging init verifies the marker file before fetching,
     # and this twin shares ONE pack and ONE marker with its TP2 sibling and the
     # fn lane on the one shared PVC — once the pack is staged, every later
-    # boot skips the 113.6 GiB fetch and boots from the landed bytes.
+    # boot skips the 113.32 GiB fetch and boots from the landed bytes.
     #
     # Like every lane since D43, the served path reaches the engine through the
-    # env entry below (modelPath / env / composed --model move together on a
-    # retarget; the dual-edit legs run per lane and red any half-move).
-    modelPath: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+    # env entry below (modelPath / env / the model the rendered config carries
+    # move together on a retarget; the dual-edit legs run per lane and red any
+    # half-move).
+    modelPath: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
     # The fetch scalars (D35) clone the fn lane's verification envelope
     # verbatim — one pack, one sha, one URL, one marker idiom.
     radianceFetch:
-      lfsSha: 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20
-      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/resolve/main/qwen3.8-next-flash-fp8-iq4r-moe.rad
+      lfsSha: 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0
+      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/resolve/main/qwen3.8-next-flash-iqr-v4.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -1990,7 +2045,9 @@ radiance-flash-tp1:
             # transcription). No api-key env (keyless cf-143 D8).
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+                value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-flash-next-radiance-tp1
               - name: RADIANCE_TP
@@ -2064,22 +2121,27 @@ radiance-q27-tp2:
     # THE TWO-CARD TWIN (OQ-G): the q27 profile plus EXACTLY the TP pair
     # (--tp 2, --tp-wire wht6 — the same pure-add the fn lane carries) and its
     # own served id — derived from the sibling lane, never a fourth literal.
-    # The pack is the q27 pack (RESEARCH §R19-S1 ledger, transcribed): HF
-    # StillDeadcode/qwen3.8-27b-mxfp4, file qwen3.8-27b-mxfp4.rad,
-    # 19377119232 bytes (18.05 GiB), lfs sha256
-    # a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8,
-    # ungated — the same file the q27 lane already holds on the shared claim.
+    # The pack is the q27 pack (RESEARCH §R19-S1 ledger): HF
+    # StillDeadcode/qwen3.8-27b-iq8r-dflash, file qwen3.8-27b-iq8r-dflash.rad,
+    # 30876340224 bytes (28.76 GiB), lfs sha256
+    # 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc,
+    # ungated — the same file the q27 lane already holds on the shared claim,
+    # so a co-boot with the TP1 sibling is a marker-skip, not a second fetch.
+    # [2026-11-30 cf-161 C02 (R3)]: the MXFP4-trunk pack this lane transcribed
+    # (19377119232 bytes, lfs a4908940…) is startup-refused on 2.x (RESEARCH
+    # §5), so the ledger is the IQ8R-DFlash replacement the q27 lane swapped to
+    # in the same commit — the two TP1/TP2 variants keep serving ONE pack.
     #
     # PACK-SKIP PARAGRAPH: one pack, one marker with its TP1 sibling and the
     # q27 lane on the shared PVC — the pack is fetched once and every later
     # boot of this twin is a marker-skip no-download, not a second 18 GiB
     # fetch. Served-path law is the D43 shape everywhere: modelPath / the env
     # below / the composed --model move together or not at all.
-    modelPath: /models/radiance/qwen3.8-27b-mxfp4.rad
+    modelPath: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
     # The fetch scalars (D35) clone the q27 lane's envelope verbatim.
     radianceFetch:
-      lfsSha: a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8
-      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-mxfp4/resolve/main/qwen3.8-27b-mxfp4.rad
+      lfsSha: 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc
+      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/main/qwen3.8-27b-iq8r-dflash.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -2119,7 +2181,9 @@ radiance-q27-tp2:
             # smaller-than-one-conversation boot warning).
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-27b-mxfp4.rad
+                value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-27b-radiance-tp2
               - name: RADIANCE_TP

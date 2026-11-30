@@ -1,0 +1,263 @@
+# cf-161 C03 — the two TP2 variants under the passed-in-kv law (chunks/C03.md
+# Tests bullets, owner change 2026-11-30 "pass the kv value in like the model").
+#
+# The card's "TWO TP2 versions" on 2.4.1: radiance-q27-tp2 authors kv i8 (the
+# current-KV lane), radiance-q27-i4r authors kv i4r (the smaller-KV fifth, the
+# rebased U-6 slot). Because the dtype is now a REQUIRED per-lane INPUT (C02),
+# the anti-duplication criterion is what keeps the fifth lane honest: the two
+# rendered configs must differ ONLY by the kv value and identity fields, and
+# the kv value must be SOURCED (a plant moves it) — not profile-fixed, not
+# chart-hardcoded, and with no per-lane kv arm anywhere in the chart FORM.
+#
+# Falsifiable both ways, per the owner's own words:
+#   plant-falsification — flip the fifth lane's authored value to i8 in the
+#     compose input: the rendered config follows the plant (sourcing) AND the
+#     anti-duplication assertion reddens (the lane became a copy of its
+#     sibling) — the pair proves neither the render nor the diff is decorative.
+#   i6r swap — the ruled fallback VALUE (acceptance-bar miss) is a one-line
+#     INPUT edit: planting i6r renders i6r with zero FORM change.
+#
+# Red state at handoff (designed): every render leg is RED until C02 lands the
+# 2.x FORM and C03 lands the fifth-lane block (the composition harness names
+# the missing chunk). The token guard and the acceptance-criterion scan are
+# GREEN-capable today in shape, but the token guard is RED today on purpose:
+# the live surfaces still carry the retired U-6 id until this wave's re-freeze
+# lands with dev.
+#
+# Run per-directory: python3 -m pytest charts/radiance/tests -v
+
+from __future__ import annotations
+
+import re
+
+import pytest
+
+import radiance_testlib as R
+
+_ok, _reason = R.helm_ready()
+helm_skip = pytest.mark.skipif(not _ok, reason=_reason)
+
+# AC3 scope law (dated interpretation, not a silent narrowing): the barred
+# tokens bind LIVE/authoritative bytes — the mechanism and configuration that
+# a pod or a solver reads: chart templates and values, the service values, the
+# agent catalog, the shell suites, and the peers evidence / goldens. Test
+# provenance comments (this file and its siblings under charts/**/tests) are
+# the re-freeze RECORD — they name the dead ticket precisely to record it as
+# dead, and the ban-honesty idiom (assembled tokens) applies wherever a ban
+# scan could read its own scanner. Reviewers running the plan's literal
+# `grep -rniE` will see exactly those comment hits and nothing else.
+AC3_LIVE_GLOBS = (
+    "services/**/*.yaml",
+    "charts/radiance/templates/**",
+    "charts/radiance/values.yaml",
+    "charts/llama-swap/tests/evidence/**",
+    "charts/llama-swap/tests/golden/**",
+    "tests/**/*.sh",
+)
+
+
+def _live_surface_files() -> list:
+    out = []
+    for pat in AC3_LIVE_GLOBS:
+        out += [p for p in R.REPO_ROOT.glob(pat) if p.is_file()]
+    return out
+
+
+def test_c03_fp8v4_tokens_are_gone_from_live_surfaces():
+    """C03 AC3 — the hard guard: neither retired token (U-6's lane id, the
+    refused dtype) may appear on any live surface. Tokens ASSEMBLED here (the
+    established keyless-env idiom): a guard that spelled its own banned string
+    contiguous would green the sweep by absence of evidence."""
+    banned = (R.FP8V4_TOKEN, R.FP8_V4_TOKEN)
+    hits = []
+    files = _live_surface_files()
+    assert files, "cf-161 C03 AC3 harness fault: no live-surface files matched the scope"
+    for path in files:
+        try:
+            text = path.read_text()
+        except UnicodeDecodeError:
+            continue
+        for tok in banned:
+            if tok in text:
+                hits.append(f"{path.relative_to(R.REPO_ROOT)}: {tok}")
+    assert not hits, (
+        f"cf-161 C03 AC3: retired U-6 tokens survive on live surfaces: {hits} — the strings are "
+        "misleading on 2.x (fp8_v4 exists in no 2.x; the lane id names a refused dtype); "
+        "designed-red naming C03's re-freeze wave"
+    )
+
+
+@helm_skip
+def test_c03_the_two_tp2_variants_render_their_authored_kv():
+    """C03 AC2 first half: exactly one q27-TP2 lane renders i8 (radiance-q27-
+    tp2, authored by C02), the new lane renders i4r; each EXACTLY ONCE. The
+    sibling dtype assertions for the other three lanes ride the C02 suite
+    (test_serve_args sourcing leg); this leg owns the PAIR law the card asked
+    for."""
+    want = {R.Q27_TP2_APP_NAME: "i8", R.Q27_I4R_APP_NAME: R.Q27_I4R_KV_DTYPE}
+    for name, kv in want.items():
+        rendered = R.lane_rendered_config(name)
+        leaves, _ = R.config_walk(rendered["cfg"])
+        hits = leaves.get("kv-cache-dtype", [])
+        assert len(hits) == 1 and hits[0][1] == kv, (
+            f"cf-161 C03 [{name}]: rendered kv-cache-dtype is {hits!r}, want EXACTLY one at the "
+            f"authored input {kv!r} — the two TP2 versions ARE their passed-in kv values"
+        )
+
+
+@helm_skip
+def test_c03_plant_falsification_i4r_flipped_to_i8_reddens_the_pair():
+    """C03 Tests (owner 2026-11-30), arm one — falsifiable BOTH ways at once:
+    flip the fifth lane's authored kv input to i8 (fixture render, tree
+    untouched). (a) SOURCING: the rendered config must FOLLOW the plant —
+    a FORM that hardcoded i4r for the lane would render i4r anyway and fail
+    here. (b) ANTI-DUPLICATION: with both TP2 lanes now authored i8, the pair
+    law must REDDEN — the fifth lane has become a byte-copy of its sibling,
+    the exact duplication the lane exists to refuse. A diff leg that cannot
+    refuse a copy is an inventory print, not a proof."""
+    flipped = R.lane_rendered_config(R.Q27_I4R_APP_NAME,
+                                     env_over={R.ENV_KV_CACHE_DTYPE: "i8"})
+    leaves, _ = R.config_walk(flipped["cfg"])
+    hits = leaves.get("kv-cache-dtype", [])
+    assert len(hits) == 1 and hits[0][1] == "i8", (
+        f"cf-161 C03 teeth: planted i8 did not reach the fifth lane's config (rendered {hits!r}) — "
+        "the kv key is HARDCODED in the FORM, not sourced from the lane's input"
+    )
+    base = R.config_leaf_paths(R.lane_rendered_config(R.Q27_TP2_APP_NAME)["cfg"])
+    var = R.config_leaf_paths(flipped["cfg"])
+    value_deltas = {p for p in base if p in var and base[p] != var[p]}
+    kv_paths = {p for p in value_deltas if p.split(".")[-1] == "kv-cache-dtype"}
+    assert not kv_paths, (
+        "cf-161 C03 teeth: with both TP2 lanes authored i8 the configs still differ by a kv value — "
+        "the pair law's refusal cannot fire (the diff is not reading the authored input)"
+    )
+    assert value_deltas == set(), (
+        f"cf-161 C03 AC2: with equal kv inputs the two TP2 configs must be IDENTICAL up to folded "
+        f"identity, surviving deltas {sorted(value_deltas)} — a per-lane difference OUTSIDE the "
+        "kv+identity allowance means a duplicated profile block or a smuggled per-lane arm; the "
+        "pair is a copy and the fifth lane must refuse it"
+    )
+
+
+@helm_skip
+def test_c03_i6r_fallback_value_is_a_one_line_input_edit():
+    """C03 acceptance task, mechanism half: i6r is the ruled FALLBACK VALUE of
+    the same passed-in input. Planting it (the one-line edit's render effect)
+    must move the kv key and NOTHING else: the config diff vs the lane's own
+    authored render is exactly the kv path. If the fallback ever needed a FORM
+    change (a new key, an env rename, a chart byte), that diff would carry the
+    extra path and this leg reddens — which is the owner's 'never a FORM
+    change' law made executable."""
+    authored = R.lane_rendered_config(R.Q27_I4R_APP_NAME)
+    swapped = R.lane_rendered_config(R.Q27_I4R_APP_NAME,
+                                     env_over={R.ENV_KV_CACHE_DTYPE: R.Q27_I4R_KV_FALLBACK})
+    a = R.config_leaf_paths(authored["cfg"])
+    b = R.config_leaf_paths(swapped["cfg"])
+    kv = _kv_path(a)
+    assert b[kv] == R.Q27_I4R_KV_FALLBACK, (
+        f"cf-161 C03 [{R.Q27_I4R_APP_NAME}]: planting i6r rendered {b.get(kv)!r} at {kv!r} — "
+        "the ruled fallback VALUE must be servable through the same input"
+    )
+    deltas = {p for p in a if p in b and a[p] != b[p]}
+    assert deltas == {kv}, (
+        f"cf-161 C03: the i6r swap moved {sorted(deltas)} — a fallback-value edit is ONE input "
+        "line; anything else moving is the FORM-change the ruling forbids"
+    )
+    extra = set(b) - set(a)
+    assert not extra, (
+        f"cf-161 C03: the i6r swap grew keys {sorted(extra)} — fallbacks never grow the config"
+    )
+
+
+def _kv_path(leaf_map: dict) -> str:
+    """The kv leaf's full path in a folded leaf map (layout tolerance: the key
+    may sit at top level or under a scope the 2.x wave picks)."""
+    paths = [p for p in leaf_map if p.split(".")[-1] == "kv-cache-dtype"]
+    assert len(paths) == 1, f"cf-161 C03 harness: kv leaf paths in the rendered config: {paths}"
+    return paths[0]
+
+
+@helm_skip
+def test_c03_anti_duplication_diff_allows_only_kv_and_identity():
+    """C03 AC2/Tests — the anti-duplication diff: render BOTH q27-TP2 variants
+    and diff the identity-folded leaf maps (the served-id entry name folds to
+    <ID>, so identity paths disappear). Allowed: value_deltas EXACTLY the kv
+    path; NO structural-only side (one config carrying a key the other lacks)
+    — a per-lane kv arm in the chart FORM or a duplicated profile block shows
+    up as one of those two shapes and fails."""
+    diff = R.tp2_variant_diff()
+    assert not diff["only_base"] and not diff["only_var"], (
+        "cf-161 C03 AC2: the two TP2 renders differ STRUCTURALLY — "
+        f"tp2-only {sorted(diff['only_base'])}, i4r-only {sorted(diff['only_var'])}. The variants "
+        "share one FORM and one profile derivation; a key present on one side only is a "
+        "duplicated profile block or a per-lane arm in the chart"
+    )
+    assert diff["value_deltas"] == {
+        p: diff["value_deltas"][p] for p in diff["kv_paths"]
+    }, (
+        f"cf-161 C03 AC2: value deltas outside the kv path: "
+        f"{sorted(p for p in diff['value_deltas'] if p not in diff['kv_paths'])} — the allowed "
+        "delta set is {kv-cache-dtype} after identity folding (served id/model-path/pool names "
+        "fold away or are legitimately shared: both variants serve the same pack)"
+    )
+    assert len(diff["kv_paths"]) == 1 and set(diff["value_deltas"].values()) == {("i8", "i4r")}, (
+        f"cf-161 C03 AC2: the kv delta is not exactly i8 -> i4r: {diff['value_deltas']}"
+    )
+
+
+def test_c03_catalog_trio_and_ladder_for_the_fifth_lane():
+    """C03 task 3 + Tests 'catalog-contract leg': the fifth lane's catalog trio
+    5/1/0 is present in .opencode/opencode.jsonc (rows <served-id>{,-urgent,-low}
+    with body.priority) and the radiance urgent ladder stays 9/8/7/6/5 (D-22
+    carries: unique urgents, the second NAMED low tie, the twelve existing rows
+    never move). The file is JSONC — strip line comments before parsing, same
+    idiom as the pipeline-models suite reads it."""
+    import json as _json
+    raw = (R.REPO_ROOT / ".opencode" / "opencode.jsonc").read_text()
+    doc = _json.loads(re.sub(r"^\s*//.*$", "", raw, flags=re.MULTILINE))
+
+    # locate the models map: the dict keyed by the existing radiance row ids
+    models = None
+
+    def find(node):
+        nonlocal models
+        if isinstance(node, dict):
+            if R.Q27_TP2_SERVED_ID in node and isinstance(node.get(R.Q27_TP2_SERVED_ID), dict):
+                models = node
+                return
+            for v in node.values():
+                find(v)
+        elif isinstance(node, list):
+            for v in node:
+                find(v)
+
+    find(doc)
+    assert models is not None, (
+        f"cf-161 C03 harness fault: no catalog map keyed by {R.Q27_TP2_SERVED_ID} in opencode.jsonc "
+        "— the file moved shape; re-anchor this leg in the test session, never by editing the file"
+    )
+
+    def prio(key):
+        row = models.get(key)
+        assert isinstance(row, dict), f"cf-161 C03: catalog row {key!r} is missing"
+        return (row.get("body") or {}).get("priority")
+
+    sid = R.Q27_I4R_SERVED_ID
+    got = {"urgent": prio(f"{sid}-urgent"), "default": prio(sid), "low": prio(f"{sid}-low")}
+    assert got == dict(R.Q27_I4R_CATALOG_PRIOS), (
+        f"cf-161 C03: the fifth lane's trio is {got}, want {R.Q27_I4R_CATALOG_PRIOS} "
+        "(D-22 ladder: urgent 5 unique, default 1 = this lane's own floor, low 0 = the second "
+        "NAMED low tie); designed-red naming C03's wiring trio"
+    )
+    radiance_ids = [R.SERVED_ID, R.Q27_SERVED_ID, R.FLASH_TP1_SERVED_ID, R.Q27_TP2_SERVED_ID, sid]
+    urgents = sorted((prio(f"{i}-urgent") for i in radiance_ids), reverse=True)
+    assert urgents == [9, 8, 7, 6, 5], (
+        f"cf-161 C03: the radiance urgent ladder is {urgents}, want the unique 9/8/7/6/5 (D-22) — "
+        "no re-rank of the existing rows is in this ticket's scope"
+    )
+    lows = sorted(prio(f"{i}-low") for i in radiance_ids)
+    ties = sorted({p for p in lows if lows.count(p) > 1})
+    assert ties == [0, 1], (
+        f"cf-161 C03: low-rung ties {ties}, want exactly the two NAMED ties (0: q27/i4r, "
+        f"1: fn/tp2) — a third tie or a broken named tie means an existing row moved: {lows}"
+    )

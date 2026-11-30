@@ -27,11 +27,17 @@
 the one `charts/radiance` chart, per the roster `chart:` override — relocated as-is
 with the fleet (cf-160 batched Q8: parked lanes move parked, fn moves live);
 `radiance-q27-fp8v4`, the fifth radiance release, stays on the unmerged branch
-(U-6 owns its move); `strata` exits this pool — it stays APU-side on gpu-ai, its
+(U-6 owns its move) [2026-11-30 cf-161 C02, annotate: the 2.x engine carries no
+fp8_v4 dtype at all and the Q ruling's KV pair is i8+i4r — this branch-held lane's
+premise retired with the re-anchor; its slot re-freezes with the lane's own chunk,
+which lands the replacement fifth-lane byte here]; `strata` exits this pool — it stays APU-side on gpu-ai, its
 R9700 claim retiring with cf-160 C04. Values below are the shipped renders from
 `services/gpu/prod/values.yaml`; the served id rides the `RADIANCE_SERVED_ID` env
 entry (the D43 shape — the compose wrapper, not an args list, carries it to the
-engine). The memory pairs are the batched Q9 re-pin table (cf-160, 2026-11-28): the
+engine). [2026-11-30 cf-161 C02, annotate: on the 2.4.1 engine that carrier renders
+the engine's YAML config instead of composing flags — the id reaches the config as
+its `models:` entry key, and `RADIANCE_KV_CACHE_DTYPE` joined the required env every
+lane authors (no chart default).] The memory pairs are the batched Q9 re-pin table (cf-160, 2026-11-28): the
 numbers against the 150 GB gpu-VM premise — 139.7 GiB total, ~137.5 allocatable-class,
 ~25 GiB resident-system budget, ~112.5 usable for one big GPU pod — receipt-gated by
 the U-1 `free -m`/allocatable print before any sync.
@@ -39,10 +45,10 @@ the U-1 `free -m`/allocatable print before any sync.
 | Claimant (roster key) | Claim | Replicas | Served id (`RADIANCE_SERVED_ID`) | Memory req / limit | Application · Service | peers hop | UP at what cost |
 |---|---|---|---|---|---|---|---|
 | `radiance` | 2 | 1 | qwen3.8-flash-next-radiance | 110Gi / 110Gi (Q9 RE-DERIVED, not inherited: 110 + ~25 ≈ 135 ≤ 137.5) | `gpu-radiance` | http://gpu-radiance.default.svc.cluster.local:8000 | THE live steady state — UP the pair holds BOTH cards, so every other radiance lane Pends while it is UP: CLAIM-blocked (2 of 2), never RAM-blocked, on the new node |
-| `radiance-q27` | 1 | 0 | qwen3.8-27b-radiance | 24Gi / 24Gi (18.05 GiB pack + KV headroom) | `gpu-radiance-q27` | http://gpu-radiance-q27.default.svc.cluster.local:8000 | pod-swap lane: fn DOWN first (claim-math, not the old pool-of-one), then UP; 502-loud while parked; the flash-TP1 + q27 pair below is the co-boot row Q9 unlocked |
+| `radiance-q27` | 1 | 0 | qwen3.8-27b-radiance | 24Gi / 24Gi (pack + KV headroom — the pack byte moved with cf-161 C02: the served 27B pack is now the IQ8R-DFlash replacement, 28.76 GiB on disk vs the 18.05 GiB MXFP4 container it replaced, which 2.x refuses at startup; the 24Gi RAM band is the D10/Q9 hold and the boot print adjudicates it against the bigger pack) | `gpu-radiance-q27` | http://gpu-radiance-q27.default.svc.cluster.local:8000 | pod-swap lane: fn DOWN first (claim-math, not the old pool-of-one), then UP; 502-loud while parked; the flash-TP1 + q27 pair below is the co-boot row Q9 unlocked |
 | `radiance-flash-tp1` | 1 | 0 | qwen3.8-flash-next-radiance-tp1 | 110Gi / 110Gi (same ~66 GiB-class working set as fn) | `gpu-radiance-flash-tp1` | http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000 | fn DOWN first (2+1 over a pool of 2); alone on the pool it fits; WITH q27 it is the new YES row: 110 + 24 = 134 ≤ 137.5 (was "RAM-wise NO at held values" on the gpu-ai node); 502-loud while parked |
 | `radiance-q27-tp2` | 2 | 0 | qwen3.8-27b-radiance-tp2 | 24Gi / 24Gi (unchanged conclusion, new node home) | `gpu-radiance-q27-tp2` | http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000 | takes BOTH cards alone (2 of 2) — everything else must be DOWN while it is UP. [2026-11-23 C02, RESEARCH V5/S10 — the second-card cost, corrected]: the host-RAM pin is UNCHANGED (7.89 GiB pinned in BOTH the TP1 and TP2 rows) but the card-VRAM pool grows ~3x (12.48 → 40.08 GiB, ~199k → ~663,600 tokens at the ~64 KiB effective cost) — the second card buys KV headroom and speed at a wiring overhead (1.67x), not a host-RAM story |
-| `radiance-q27-fp8v4` | — | — | qwen3.8-27b-radiance-fp8v4 | branch-held 24Gi class | branch-pending — the fifth lane's values ride the unmerged 2026-11-feat-radiance-fp8v4 branch; cf-160 did NOT relocate it (U-6 owns its re-target onto gpu) | its evidence stays gpu-ai-named until that Landing | not relocated by cf-160 — pending its own ticket's Landing step; the sixth claimant stays in this grammar so the pool math reads complete |
+| `radiance-q27-fp8v4` | — | — | qwen3.8-27b-radiance-fp8v4 | branch-held 24Gi class | branch-pending — the fifth lane's values ride the unmerged 2026-11-feat-radiance-fp8v4 branch; cf-160 did NOT relocate it (U-6 owns its re-target onto gpu) | its evidence stays gpu-ai-named until that Landing | not relocated by cf-160 — pending its own ticket's Landing step; the sixth claimant stays in this grammar so the pool math reads complete. [2026-11-30 cf-161 C02: RETIRED BY RE-ANCHOR, kept as branch history — the 2.x engine carries no fp8_v4 dtype (RESEARCH §4), so this row is no longer a pending claimant; the fifth slot's replacement byte lands with that lane's chunk] |
 
 Peer URLs are the Application-name Service routes without a `/v1` suffix (request
 paths append verbatim); the public chain stays `https://llama.spencerslab.com/v1`
@@ -157,7 +163,12 @@ and the Argo diff show the wrapper invocation plus the env list — never the fi
 argv — so the render is not the receipt. The engine's startup print echoes the
 COMPOSED argv (the wrapper booted on the lane env); that echo is the boot receipt of
 what the engine actually received, and the suite law makes an extra or missing env
-entry as red as a drifted value.
+entry as red as a drifted value. [2026-11-30 cf-161 C02, annotate: the transport
+moved — the wrapper now renders the engine's radiance.yaml from the same env and
+the startup line names the rendered file and the pack it was rendered for; that
+line plus the config itself are the boot receipt. The suite law is unchanged in
+duty: it asserts the rendered config against each lane's ruled profile, extra or
+missing keys as red as drifted values.]
 
 ## Per-lane first-boot budget law
 

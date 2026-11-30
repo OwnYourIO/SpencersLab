@@ -95,12 +95,18 @@ app-template:
   # choice, never VRAM arbitration; the radiance-vs-strata contention stays
   # the owner's observe-only ruling, the manual scale-down protocol governs.
 
-  # No serve recipe here (C03): the args are lane data and ship complete in
-  # each release's block, every time. The profile law is per block and
-  # suite-pinned there — each flag exactly once, an extra flag as fatal as a
-  # missing one (every stale-guide survivor shipped is a boot-time refusal or
-  # a silently different memory story, RESEARCH "Guide corrections"), and the
-  # absence list checked as a named bar, not a style note.
+  # No serve recipe here (C03): the serving profile is lane data and ships
+  # complete in each release's block, every time — as ENV, never as an argv
+  # array (D43), and since cf-161 C02 the FORM renders it as the engine's
+  # config file rather than composing flags. The profile law is per block and
+  # suite-pinned there, restated for the 2.x transport (R2): each rendered KEY
+  # exactly once, an extra key as fatal as a missing one, and the absence list
+  # checked as a named bar, not a style note. The law survived the transport
+  # move unchanged in duty because the failure it prevents did not change —
+  # every stale-guide survivor shipped is a boot-time refusal or a silently
+  # different memory story (RESEARCH "Guide corrections"); on 2.x a pre-2.0
+  # flag token is itself a refusal, so the key set is the only witness the
+  # engine offers and the suite asserts against the rendered radiance.yaml.
 
 
   # --- THE SCRIPT-FORM CARRIER (C03 round 2 owner ruling D35; serve half added
@@ -188,67 +194,133 @@ app-template:
         # pod spec shows an invocation instead of a vector.
         serve.sh: |
           #!/bin/sh
-          # radiance serve compose — chart-owned FORM (D43). Every per-lane
-          # value arrives through RADIANCE_* container env; nothing here names
-          # a pack, an id, or a lane's numbers, and a lane cannot restyle the
-          # FORM by writing one of the fixed flags into its env (the suite
-          # reds that dual channel).
+          # radiance serve compose — chart-owned FORM (D43; transport re-forged
+          # by cf-161 C02 R1/R2). Every per-lane value arrives through
+          # RADIANCE_* container env; nothing here names a pack, an id, or a
+          # lane's numbers, and a lane cannot restyle the FORM by writing one
+          # of the FORM-fixed values into its env (the suite reds that dual
+          # channel).
+          #
+          # THE TRANSPORT (cf-161, RESEARCH §2): the 2.x engine takes ONE YAML
+          # config and REFUSES the pre-2.0 command line outright — "Started with
+          # such a command line, it refuses and prints the equivalent file". So
+          # this FORM renders that file from the same env channels and execs the
+          # engine on it; the flag vocabulary is gone from these bytes on
+          # purpose, because a surviving flag token is not stale here, it is the
+          # boot-killer. The key NAMES below are the 2.x survival table
+          # (RESEARCH §3): the names carried the rename, the transport moved.
           #
           # POSIX-only: the engine image's bin/sh is busybox ash — no bash,
           # no dash, no arrays, no [[ ]]. The engine execs by BARE name
-          # (§D1.5: the image ENTRYPOINT is ["radiance"] and PATH resolves
-          # /opt/radiance/bin/radiance); re-pathing it here would fork the
-          # engine identity away from the image pin.
+          # (§D1.5, carried onto 2.x: the image ENTRYPOINT is ["radiance"] and
+          # PATH resolves it); re-pathing it here would fork the engine identity
+          # away from the image pin.
           #
           # D43(2) visibility note — read this before calling the render a
-          # drift: kubectl describe and the Argo diff now show the wrapper
-          # invocation plus the env, NOT the argv. The startup echo below is
-          # the operator's receipt for the vector the engine actually
-          # received; the suite proves the same bytes compose each lane's
-          # ruled profile exactly.
+          # drift: kubectl describe and the Argo diff show the wrapper
+          # invocation plus the env, never the profile. The startup line below
+          # is the operator's receipt naming the rendered file and the pack it
+          # was rendered for; the suite proves the same bytes render each
+          # lane's ruled profile exactly.
 
-          # Loud guard (the fetch FORM's -z law, serve side): a required env
-          # absent dies BEFORE composing — a serve without its model, id, tp
-          # or context is not a serve, and a baked default here would
-          # re-smuggle lane data into the chart. The message names the
-          # variable so the pod log alone diagnoses it.
+          # Loud guards (the fetch FORM's -z law, serve side): a required env
+          # absent dies BEFORE anything is written — a serve without its model,
+          # id, tp, context or KV dtype is not a serve, and a baked default here
+          # would re-smuggle lane data into the chart. The message names the
+          # variable so the pod log alone diagnoses it. The kv input sits in this
+          # block on purpose (owner 2026-11-30, "pass the kv value in like the
+          # model"): a lane PASSES its cache dtype, it never inherits one.
           : "${RADIANCE_MODEL_PATH:?RADIANCE_MODEL_PATH is required - the lane must author its pack path}"
           : "${RADIANCE_SERVED_ID:?RADIANCE_SERVED_ID is required - the lane must author its served id}"
           : "${RADIANCE_TP:?RADIANCE_TP is required - tp must equal the pod card claim}"
           : "${RADIANCE_MAX_MODEL_LEN:?RADIANCE_MAX_MODEL_LEN is required - the context ceiling is a lane fact}"
+          : "${RADIANCE_KV_CACHE_DTYPE:?RADIANCE_KV_CACHE_DTYPE is required - the lane must author its kv cache dtype}"
 
-          # FORM-owned flags: port 8000 (the Service and probes agree) and
-          # host :: (the cf-143 idiom) stay identical for every release; the
-          # session count and the KV dtype ride this same spine as env-fed
-          # channels whose fallback is the SHIPPED byte (8 / fp8). The
-          # fallbacks are law, not style: the engine's own defaults are 256
-          # sessions and a bf16 cache, so an absent-means-absent channel here
-          # would silently re-size every parked lane and double its KV bytes
-          # (2026-11-23 owner rulings R1/R2, DECISIONS D-3/D-16). Every other
-          # arm below stays absent-means-absent, which is how the dense lanes
-          # omit the whole expert family without this FORM knowing which lane
-          # it serves.
+          # FORM-fixed spine, identical for every release: port 8000 (the
+          # Service and the probes agree) and host :: (the cf-143 idiom, the
+          # spelling upstream ships). Two channels ride this spine as env-fed
+          # values and they are governed DIFFERENTLY since the owner's
+          # 2026-11-30 change, which named the kv input only:
+          #   - the KV dtype is REQUIRED above and rendered unconditionally —
+          #     no shipped byte exists to ride. The 1.x era's `:-` default is
+          #     deleted, and it was worth deleting twice over: a silent ride is
+          #     the asymmetry the owner rejected against the model path, AND the
+          #     value it rode (fp8) is refused for both shipped families on 2.x
+          #     (RESEARCH §4), so the old fallback byte was a boot-refusal with
+          #     a quiet face. The dtype vocabulary 2.4.1 accepts is bf16 / i8 /
+          #     i6r / i4r / fp8, default bf16; this FORM does not arbitrate the
+          #     value — the lane rules it, the boot print adjudicates it.
+          #   - the session count keeps its SHIPPED fallback. That one is law,
+          #     not style: the engine's own default is 32 sessions on 2.4.1
+          #     (256 on 1.x — RESEARCH §3 [11]), so an absent-means-absent seqs
+          #     arm would silently re-size every parked lane's worst case
+          #     against a budget no print funded (2026-11-23 owner rulings
+          #     R1/R2, DECISIONS D-3/D-16, unchanged in duty by cf-161).
+          # Every other arm below stays absent-means-absent, which is how the
+          # dense lanes omit the whole expert family without this FORM knowing
+          # which lane it serves.
           # Receipt-gate guardrail: the gate reads each lane's M bar from the
           # fallback digit in these bytes and refuses when it finds two
-          # distinct digits, so prose here must not spell the flag beside a
+          # distinct digits, so prose here must not spell the seqs key beside a
           # bare digit — a second readable match is a refusal at the gate.
-          set -- --model "$RADIANCE_MODEL_PATH" --served-model-name "$RADIANCE_SERVED_ID" \
-            --port 8000 --host :: --max-num-seqs "${RADIANCE_MAX_NUM_SEQS:-8}" \
-            --kv-cache-dtype "${RADIANCE_KV_CACHE_DTYPE:-fp8}" \
-            --tp "$RADIANCE_TP" --max-model-len "$RADIANCE_MAX_MODEL_LEN"
-          [ -n "${RADIANCE_TP_WIRE:-}" ] && set -- "$@" --tp-wire "$RADIANCE_TP_WIRE"
-          [ -n "${RADIANCE_HOST_POOL_MIB:-}" ] && set -- "$@" --host-pool-mib "$RADIANCE_HOST_POOL_MIB"
-          [ -n "${RADIANCE_GPU_HEADROOM_MIB:-}" ] && set -- "$@" --gpu-headroom-mib "$RADIANCE_GPU_HEADROOM_MIB"
-          [ -n "${RADIANCE_KV_RESIDENT:-}" ] && set -- "$@" --kv-resident "$RADIANCE_KV_RESIDENT"
-          [ -n "${RADIANCE_PREFIX_CACHE_MIB:-}" ] && set -- "$@" --prefix-cache-mib "$RADIANCE_PREFIX_CACHE_MIB"
-          [ -n "${RADIANCE_PLACEMENT:-}" ] && set -- "$@" --placement "$RADIANCE_PLACEMENT"
-          [ -n "${RADIANCE_NGRAM_PLACEMENT:-}" ] && set -- "$@" --ngram-placement "$RADIANCE_NGRAM_PLACEMENT"
-          [ -n "${RADIANCE_NUM_SPECULATIVE_TOKENS:-}" ] && set -- "$@" --num-speculative-tokens "$RADIANCE_NUM_SPECULATIVE_TOKENS"
-          [ -n "${RADIANCE_MAX_NUM_BATCHED_TOKENS:-}" ] && set -- "$@" --max-num-batched-tokens "$RADIANCE_MAX_NUM_BATCHED_TOKENS"
-          [ -n "${RADIANCE_CHECKPOINT_INTERVAL:-}" ] && set -- "$@" --checkpoint-interval "$RADIANCE_CHECKPOINT_INTERVAL"
+          opts=""
+          [ -n "${RADIANCE_TP_WIRE:-}" ] && opts="$opts
+              tp-wire: $RADIANCE_TP_WIRE"
+          [ -n "${RADIANCE_HOST_POOL_MIB:-}" ] && opts="$opts
+              host-pool-mib: $RADIANCE_HOST_POOL_MIB"
+          [ -n "${RADIANCE_KV_RESIDENT:-}" ] && opts="$opts
+              kv-resident: $RADIANCE_KV_RESIDENT"
+          [ -n "${RADIANCE_PREFIX_CACHE_MIB:-}" ] && opts="$opts
+              prefix-cache-mib: $RADIANCE_PREFIX_CACHE_MIB"
+          [ -n "${RADIANCE_PLACEMENT:-}" ] && opts="$opts
+              placement: $RADIANCE_PLACEMENT"
+          [ -n "${RADIANCE_NGRAM_PLACEMENT:-}" ] && opts="$opts
+              ngram-placement: $RADIANCE_NGRAM_PLACEMENT"
+          [ -n "${RADIANCE_NUM_SPECULATIVE_TOKENS:-}" ] && opts="$opts
+              num-speculative-tokens: $RADIANCE_NUM_SPECULATIVE_TOKENS"
+          [ -n "${RADIANCE_MAX_NUM_BATCHED_TOKENS:-}" ] && opts="$opts
+              max-num-batched-tokens: $RADIANCE_MAX_NUM_BATCHED_TOKENS"
+          [ -n "${RADIANCE_CHECKPOINT_INTERVAL:-}" ] && opts="$opts
+              checkpoint-interval: $RADIANCE_CHECKPOINT_INTERVAL"
+          # The reserve arm opens its own scope: 2.0 moved this key under the
+          # memory: block (RESEARCH §3), and an unset env must emit the scope as
+          # little as it emits the key — a lone empty scope is a key the profile
+          # never ruled, which is as fatal as a missing one.
+          mem_opts=""
+          [ -n "${RADIANCE_GPU_HEADROOM_MIB:-}" ] && mem_opts="
+          memory:
+            gpu-headroom-mib: $RADIANCE_GPU_HEADROOM_MIB"
 
-          echo "radiance serve: composed engine argv: $*"
-          exec radiance "$@"
+          # The rendered file, written with builtins only: printf and the
+          # redirection resolve NOTHING through PATH. That is a boot law, not
+          # a style choice — the compose sandbox runs the FORM against a PATH
+          # carrying nothing but the engine, a wrapper that needs coreutils
+          # there is a lie the pod would catch, and the bare-name probe's 127
+          # receipt must name `radiance`, never a missing applet. The seqs
+          # line rides the printf FORMAT (double-quoted, shell-expanded) on
+          # purpose: the receipt gate reads the fallback digit from these
+          # bytes and `%s`-sourcing it would read as NO fallback — a refusal
+          # (receipt_gate's D49 bar). Served-id law on 2.x (R6): the name is
+          # not a setting, it IS the models: entry key, so the lane's id
+          # reaches the config structurally. Scope law: server.* for the
+          # listener, the model's own knobs inside its entry, memory.* for the
+          # reserve — the three scopes RESEARCH §2 [16]'s reference profile
+          # names; the exact scope the engine wants for each remaining knob is
+          # a boot-print fact and the Deployment receipt adjudicates it, so
+          # nothing here claims a scope the print has not confirmed.
+          cfg="${TMPDIR:-/tmp}/radiance.yaml"
+          {
+            printf 'server:\n  port: 8000\n  host: "::"\n'
+            printf 'models:\n  %s:\n' "$RADIANCE_SERVED_ID"
+            printf '    model: "%s"\n' "$RADIANCE_MODEL_PATH"
+            printf '    tp: %s\n' "$RADIANCE_TP"
+            printf '    max-model-len: %s\n' "$RADIANCE_MAX_MODEL_LEN"
+            printf "    max-num-seqs: ${RADIANCE_MAX_NUM_SEQS:-8}\n"
+            printf '    kv-cache-dtype: "%s"%s%s\n' "$RADIANCE_KV_CACHE_DTYPE" "$opts" "$mem_opts"
+          } > "$cfg"
+
+          echo "radiance serve: rendered $cfg for model $RADIANCE_MODEL_PATH — exec radiance --config $cfg"
+          exec radiance --config "$cfg"
 
   # cf-145 D-8 (owner batched ruling: annotation autodiscovery over a raw
   # ServiceMonitor) — the charts/vllm D8 idiom: the gate for the
@@ -287,7 +359,9 @@ app-template:
     # The engine drains in-flight work ~60-120 s on SIGTERM (1.17.0 compose
     # stop_grace_period 60 s + teardown margin). NOT strata's 420 — that
     # number is the child-choreography invariant of the llama-swap-child
-    # shape, not a radiance law.
+    # shape, not a radiance law. [2026-11-30 cf-161 C02: the 180 s stands
+    # across the 2.4.1 move UNCHALLENGED — no 2.x print contradicts it and
+    # no ruling moves it; the Deployment receipt notes the observed drain.]
     securityContext:
       # DEDICATED UID: io_uring rings count against RLIMIT_MEMLOCK (the k3s
       # default 8 MiB) PER UID — a fresh, dedicated uid gets its own budget
@@ -342,18 +416,22 @@ app-template:
           image:
             repository: docker.io/stilldeadcode/radiance
             # renovate: datasource=docker depName=docker.io/stilldeadcode/radiance
-            tag: "1.17.0"
+            tag: "2.4.1"
             pullPolicy: IfNotPresent
             # DIGEST LEDGER (D2 — tag pin + digests-in-comment, NO digest
             # field: the repo has no image.digest precedent). Which is which
-            # (RESEARCH RQ0/S4, verified against the Docker Hub API
-            # 2026-11-12):
+            # (RESEARCH RQ0/S4; the cf-161 Q1 re-anchor re-verified the pair
+            # below against the Docker Hub API on 2026-11-30 — the 1.17.0 pair
+            # this ledger carried is CLOSED provenance, retired with the pin
+            # and kept out of these bytes on purpose, because a stale digest
+            # beside a live tag is the exact ambiguity a labeled ledger exists
+            # to kill):
             #   amd64 IMAGE MANIFEST:
-            #     sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a0691122e6cf5330
-            #   tag INDEX (manifest-list wrapper — what `radiance:1.17.0`
-            #   itself resolves to; llmkube pins the manifest digest as
-            #   1.17.0@sha256:6fb0e99b...):
-            #     sha256:c2acbaa373c89272ec47a22befa1cf04d2ddf1de51c2baf534f5273e517f7100
+            #     sha256:31011253951c17a48e75dffa45fe48db4ef58768ca2b9ff83e6abb2770ad831f
+            #   tag INDEX (manifest-list wrapper — what `radiance:2.4.1`
+            #   itself resolves to; a digest pin rides the manifest form as
+            #   2.4.1@sha256:31011253...):
+            #     sha256:35eeee1966e4f6e04173922e0acbe277ec6f3dc63f123adf43943273b7247db7
             # Tag-rebuild caution (the unified-vulkan-262 precedent: a tag
             # CAN be rebuilt in place upstream, silently changing bytes under
             # a held pin) — this ledger is the forensic anchor for exactly

@@ -246,11 +246,11 @@ The pinned-RAM ceiling all of this rides on: RAM − RAM/64 − 1.5 GiB ≈
 | Peer URL (the ONE client route) | `http://gpu-radiance.default.svc.cluster.local:8000` — no `/v1` suffix (request paths append verbatim; the gpu-ai host was the pre-move route) |
 | Public chain (through llama-swap only) | `https://llama.spencerslab.com/v1` |
 | GPU pools (product naming on BOTH clusters since cf-160 C01 lifted D21's shield; gpu-ai flipped at cf-143 C08) | radiance claims `amd.com/gpu-r9700` (the patched-table name, D24; at TP2 the claim COUNT is 2 — cf-144 shape A: one pod, both cards); gpu-ai's llama-swap claims `amd.com/gpu-8060s`; bare `amd.com/gpu` carries **zero capacity** there (§D2.2 kubelet retention: the key sits at 0 after the single-naming plugin was pruned — "absent" was the wrong word; the claim carrier moved per-cluster, C10/D26) — a stray bare claim on gpu-ai is still Pending-forever, the scheduler text literally `Insufficient amd.com/gpu`, loud by design |
-| Shipped sizing scalars | `guaranteedMemoryGi: 110` (C12/AC1 — the owner ruling over D28's 96; the live receipt that moved it: the engine printed `pinned by this process 71.04 GiB` vs the old 64.00 cgroup; cf-144 P11 2026-11-21, annotate-never-rewrite: the TP2 flip HELD this scalar — the DOWN re-pin to the first-boot printed class is a POST-TP2-BOOT owner-receipt leg and this line re-pins only when that print exists) / `hostPoolMib: 12288` per rank at TP2 (2×12288 MiB ≈ 24 GiB pinned; the single-card era read 43000) / `maxModelLen: 262144` / `maxNumSeqs: 8` / `tp: 2` (`charts/radiance/values.yaml` — the ladder moves these, one scalar per rung; cf-144 dated annotation 2026-11-21 — that tail is TP1-era scope: the live ladder rungs are pool/ctx/prefix-tier, `tp` is now a ledgered SHAPE constant, not a rung, and `guaranteedMemoryGi` ships HELD at 110 until the post-boot print (P11)). **[2026-11-23 C02 follow-up, re-pin wave — the context scalar moved 200000 → 262144 with the C02 ruling wave (D5/D9 for this fn lane; PROVISIONAL until the C04 receipt close, D8): the pre-C02 line read `maxModelLen: 200000`; the scalar now rides the `RADIANCE_MAX_MODEL_LEN` lane env (D43 re-aim), so this figure tracks the env, not the chart.]** |
-| Engine image | `docker.io/stilldeadcode/radiance:1.17.0` — amd64 IMAGE-MANIFEST digest `sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a0691122e6cf5330`; tag INDEX (manifest-list wrapper) `sha256:c2acbaa373c89272ec47a22befa1cf04d2ddf1de51c2baf534f5273e517f7100` — which-is-which per RESEARCH RQ0, llmkube pins the manifest form |
+| Shipped sizing scalars | `guaranteedMemoryGi: 110` (C12/AC1 — the owner ruling over D28's 96; the live receipt that moved it: the engine printed `pinned by this process 71.04 GiB` vs the old 64.00 cgroup; cf-144 P11 2026-11-21, annotate-never-rewrite: the TP2 flip HELD this scalar — the DOWN re-pin to the first-boot printed class is a POST-TP2-BOOT owner-receipt leg and this line re-pins only when that print exists) / `hostPoolMib: 12288` per rank at TP2 (2×12288 MiB ≈ 24 GiB pinned; the single-card era read 43000) [2026-11-30 cf-161 R5: 2.4.1 reads ONE model-total knob — the single source is now the lane env `RADIANCE_HOST_POOL_MIB: 24576` (= 2 × 12288, the same ruling restated as the total; the step-5 witness carries it, the derivation is documented there)] / `maxModelLen: 262144` / `maxNumSeqs: 8` / `tp: 2` (`charts/radiance/values.yaml` — the ladder moves these, one scalar per rung; cf-144 dated annotation 2026-11-21 — that tail is TP1-era scope: the live ladder rungs are pool/ctx/prefix-tier, `tp` is now a ledgered SHAPE constant, not a rung, and `guaranteedMemoryGi` ships HELD at 110 until the post-boot print (P11)). **[2026-11-23 C02 follow-up, re-pin wave — the context scalar moved 200000 → 262144 with the C02 ruling wave (D5/D9 for this fn lane; PROVISIONAL until the C04 receipt close, D8): the pre-C02 line read `maxModelLen: 200000`; the scalar now rides the `RADIANCE_MAX_MODEL_LEN` lane env (D43 re-aim), so this figure tracks the env, not the chart.]** |
+| Engine image | `docker.io/stilldeadcode/radiance:2.4.1` — amd64 IMAGE-MANIFEST digest `sha256:31011253951c17a48e75dffa45fe48db4ef58768ca2b9ff83e6abb2770ad831f`; tag INDEX (manifest-list wrapper) `sha256:35eeee1966e4f6e04173922e0acbe277ec6f3dc63f123adf43943273b7247db7` — which-is-which per RESEARCH RQ0, llmkube pins the manifest form. **[2026-11-30 cf-161 C02: Q1 pin-trio re-anchor — tag and both digests are the 2.4.1 trio, re-verified live against the registry (Docker Hub index + amd64 manifest, 2026-11-30); the 1.17.0-era pair `sha256:6fb0e99b…5330` / `sha256:c2acbaa3…7100` retired with the tag, recorded here as history, naming no ledger — the chart's values ledger is the pairing authority the T3 arm mirrors]** |
 | Plugin image | `docker.io/rocm/k8s-device-plugin:1.31.0.12` — amd64 digest `sha256:6437c74f6566e5d11c20c42369fca7194315943aea91f7bd6c98de1b19caf117` (`charts/amd-gpu/values.yaml`, §R6-Q5's verification receipts; the chart is first-party app-template since C08/D23 and ships the patched `amdgpu.ids` ConfigMap per D24) |
 | Patched table | the `amdgpu-ids` ConfigMap in `charts/amd-gpu/values.yaml` — 10 data rows (1 renamed 7551/C0 `r9700-1` row + 9 carried 1586 rows), rows spliced from the fetched v1.31.0.12 baked file (authority `sha256:382ef0d5282fd8f5c17872c9f3641518d08a93e8c8e12b190e37005d48f3b1fa`, recorded in the test fixture header) |
-| Pack | `/models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad` — 113.60 GiB (121,969,901,568 B), lfs `sha256:0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20`, ungated (RESEARCH RQ0); staged on the shared `llama-swap` 500Gi claim [2026-11-28 cf-160 Q11: superseded-for-gpu — the pack stages on gpu's EXISTING 300Gi claim (stay-300Gi owner ruling, accepted headroom, U-3 observation); the 500Gi size and the strata co-residency on that shared claim are the gpu-ai era] |
+| Pack | `/models/radiance/qwen3.8-next-flash-iqr-v4.rad` — 113.32 GiB (121,678,372,864 B), lfs `sha256:25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0`, ungated (registry tree API, LFS pointer — re-verified 2026-11-30; the provenance method stays RESEARCH RQ0's); staged on the shared `llama-swap` 500Gi claim [2026-11-28 cf-160 Q11: superseded-for-gpu — the pack stages on gpu's EXISTING 300Gi claim (stay-300Gi owner ruling, accepted headroom, U-3 observation); the 500Gi size and the strata co-residency on that shared claim are the gpu-ai era] [2026-11-30 cf-161 C02, ruling R3 pack swap: the 1.x trunk `qwen3.8-next-flash-fp8-iq4r-moe.rad` (113.60 GiB, 121,969,901,568 B, lfs `sha256:0af5e962…4d20`) is startup-REFUSED on 2.4.1 and retired — its byte and size stay recorded here as history, naming no live ledger; every lane's service ledger carries the iqr-v4 trio and the step-4 receipt compares against it] |
 | Peer route constants | `timeouts.responseHeader: 1800` (absorbs the cold-load class), `connect: 30`, set-if-undefined floor `"priority?": 5` (`services/gpu-ai/prod/values.yaml` peers.radiance, C04 evidence file) [2026-11-28 cf-160 C02: the home moved — these constants ride `services/gpu/prod/values.yaml` peers.radiance now (the gpu render carries the same 1800/30 + floor 5); the gpu-ai path above is the pre-move home] |
 | Strata (stays live, Q5) | Deployment `gpu-ai-llama-swap-strata` — request 64Gi/8 cpu, limit 110Gi; runner route `gpu-ai/qwen3.8-flash-next-strata-q4` |
 
@@ -478,8 +478,11 @@ The `radiance-fetch` init container stages the pack curl-resume style and
 writes the `.staged-<lfs-sha>` marker ONLY after the portable `sha256sum`
 equality gate passes (compute + shell compare, BusyBox-safe — the init
 image's applets know no GNU long options, §D3b/D27) against
-`0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20`
-(the chart's own script, the ledger above). Receipts:
+`25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0`
+(the chart's own script, the ledger above; [2026-11-30 cf-161 C02: the
+IQR-V4 replacement pack's lfs pointer — the trunk-era `0af5e962…4d20`
+retired with the REFUSED pack, history, never a comparison target]).
+Receipts:
 
 ```bash
 kubectl -n default logs deploy/gpu-radiance -c radiance-fetch | tail -5
@@ -488,7 +491,9 @@ ls -ln "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* | head -1)/radiance/"
 
 Expect the "radiance staging: complete" (or marker-skip) line and a listing
 where the `.rad` and its marker are owner/group `65532:65532`. A re-check of
-the 113.6 GiB file with `sha256sum` is a tens-of-minutes full read under a
+the 113.32 GiB file with `sha256sum` (cf-161 dated: the iqr-v4 pack — the
+113.60 GiB trunk figure retired with the refused pack; the §D4 read
+arithmetic is size-class invariant) is a tens-of-minutes full read under a
 throttled init (§D4: the busybox applet is single-threaded, no SHA-NI path,
 CPU-quota-bound — 30–70 min at the 200m cap C11 ran under; the C12 1000m
 cap is ÷5 of that ⇒ ~5.8–13.6 min — one core is the whole gain, D30(6),
@@ -506,38 +511,63 @@ is real; the fix is the init/ownership path, never a privileged shortcut
 R9700 render node arrive via the named pool's `Allocate()` injection only
 (RESEARCH RQ3; the chart's absence law).
 
-## Step 5 — DRY_RUN args capture (rendered == shipped, read-only)
+## Step 5 — DRY_RUN rendered-config capture (rendered == booted, read-only)
 
-Compare what the cluster actually runs against the single source:
+The single source is the lane's rendered env. The chart-owned FORM renders it
+into `/tmp/radiance.yaml` at boot and the container's whole command is
+`exec radiance --config /tmp/radiance.yaml` (2.4.1 rad-yaml transport,
+cf-161 C02 — the flat pre-2.0 flag line is refused outright). The live read
+is therefore the arg pair, which must be exactly that:
 
 ```bash
 kubectl -n default get deploy gpu-radiance \
   -o jsonpath='{.spec.template.spec.containers[?(@.name=="radiance")].args}' | tr ',' '\n'
 ```
 
-The rendered args must equal the chart's `serveArgs` byte-for-byte — the
-expectation below is that list as one shell line, extracted FROM
-`charts/radiance/values.yaml` (retyping it here would break the equality
-law; the contract suite diffs this block against the chart):
+Expect `--config` and `/tmp/radiance.yaml` — nothing else. The profile itself
+lives in the rendered file, and pod exec is outside every MCP tier, so the
+repo-side witness is the contract suite: it boots the shipped FORM from
+`charts/radiance/values.yaml` on the fn lane's rendered env in a sandbox
+shell and machine-diffs the booted `radiance.yaml` against the expectation
+block below (leaf for leaf, one witness per key, the served id as the
+`models:` entry key — the equality source re-aimed with the transport,
+cf-161 R2). The on-target receipt is the FORM's receipt echo — the log line
+naming the rendered file and the pack, printed before the exec:
 
-```text
---model /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
---port 8000
---host ::
---tp 2
---tp-wire wht6
---max-model-len 262144
---max-num-seqs 8
---placement expert_tiered
---host-pool-mib 12288
---gpu-headroom-mib 96
---kv-cache-dtype fp8
---prefix-cache-mib 4096
---num-speculative-tokens 3
---max-num-batched-tokens 2048
---checkpoint-interval 4096
---ngram-placement disk
---served-model-name qwen3.8-flash-next-radiance
+```bash
+kubectl -n default logs deploy/gpu-radiance -c radiance | head -20
+```
+
+```yaml
+# The booted radiance.yaml — what the shipped FORM renders at boot from the
+# fn lane's rendered env, and what the engine boots via
+# `exec radiance --config /tmp/radiance.yaml` (2.4.1 rad-yaml transport,
+# cf-161 C02). The 1.x argv era retired with the transport, flag by flag:
+# `--model` became the models entry's model key, `--served-model-name qwen3.8-flash-next-radiance`
+# became the models: entry key (R6: the served id IS the key), `--tp-wire wht6`
+# became tp-wire (the P04 lever unchanged), and every remaining flag became
+# its config key. The contract suite boots this exact FORM on the env and
+# machine-diffs the result against this block (T2 equality).
+server:
+  port: 8000
+  host: "::"
+models:
+  qwen3.8-flash-next-radiance:
+    model: "/models/radiance/qwen3.8-next-flash-iqr-v4.rad"
+    tp: 2
+    max-model-len: 262144
+    max-num-seqs: 8
+    kv-cache-dtype: "i8"
+    tp-wire: wht6
+    host-pool-mib: 24576
+    prefix-cache-mib: 4096
+    placement: expert_tiered
+    ngram-placement: disk
+    num-speculative-tokens: 3
+    max-num-batched-tokens: 2048
+    checkpoint-interval: 4096
+memory:
+  gpu-headroom-mib: 96
 ```
 
 **[2026-11-23 C02 follow-up, re-pin wave — current-law witness, not
@@ -551,13 +581,36 @@ D28(1)/D30(1): "8.0 sessions at 200000") — a witness that restated the
 past would fail its own equality law, so the value is re-pinned here while
 the history stays quoted, not erased.
 
-Absence law is part of the needle (cf-144 P04 polarity flip baked in): NO
-`serve` verb anywhere (the engine takes args directly — RESEARCH RQ0), NO
-`--kv-resident` (the mirror is RETIRED at TP2 — it is mutually exclusive
-with the prefix tier, and the tier now ships: `--prefix-cache-mib 4096` is
-IN, one lever or the other, never both, card doc §7), no api-key flag
-(keyless, D8), and the stale guide's `expert-vs-cache-ratio` knob is absent
-because v1.17.0 has no such flag (RESEARCH Guide-corrections). A mismatch
+**[2026-11-30 cf-161 C02, R2 re-aim — current-law witness again.]** The
+equality source moved once more with the transport (the subtree args → the
+composed vector at D43 → the BOOTED `radiance.yaml` on the rad-yaml FORM):
+the block above is the rendered file, not a flag list, and the 2026-11-23
+figure survives inside it as the `max-model-len: 262144` key. Two more
+bytes moved under ruled cf-161 changes, dated here: the pack became
+`/models/radiance/qwen3.8-next-flash-iqr-v4.rad` (ruling R3's swap —
+registry-grounded in the step-1 table and the service ledger), and
+`host-pool-mib: 24576` enters as the MODEL TOTAL — 2.4.1 reads one total
+knob, and the TP2-era per-rank `12288` × 2 ranks = `24576` is the SAME
+ruling restated (the roster ledger keeps the per-rank reading; this line
+is the derivation). `max-num-seqs: 8` is the shipped FORM fallback byte:
+the lane envs omit `RADIANCE_MAX_NUM_SEQS` and the engine's own default
+(256) is a number this pool cannot fund — the fallback law is stated in
+`charts/radiance/values.yaml`. The 1.x flat-vector form this block replaced,
+including its REFUSED bytes (the `fp8` kv dtype and the trunk pack), retired
+with the 2.4.1 re-anchor and lives only in git history and in the brackets
+above.
+
+Absence law is part of the needle (cf-144 P04 polarity flip baked in,
+cf-161 restated for the config shape): NO `serve` verb anywhere (the engine
+has no serve verb — RESEARCH RQ0 — and 2.x refuses even the flat flag line,
+so the only CLI token is `--config`), NO fp8 kv dtype (the startup-REFUSED
+1.x default era — kv is a REQUIRED lane input now, rendered from
+`RADIANCE_KV_CACHE_DTYPE`), NO `kv-resident` key (the mirror is RETIRED at
+TP2 — it is mutually exclusive with the prefix tier, and the tier now ships:
+`prefix-cache-mib: 4096` is IN, one lever or the other, never both, card
+doc §7), no api-key key (keyless, D8), and the stale guide's
+`expert-vs-cache-ratio` knob is absent because no engine release has carried
+such a flag (RESEARCH Guide-corrections; still absent at 2.4.1). A mismatch
 here means the service overlay or the chart drifted — stop, this is a
 git-class fix.
 
@@ -676,6 +729,12 @@ own reconciliation; re-run the gate after each):
   the receipt law (never a pre-emptive softening), same mechanics: one
   scalar, experts spill back onto the card, KV room shrinks — measure the
   receipt line change.
+  **[2026-11-30 cf-161 C02 R5 — the semantics moved: 2.0 redefines
+  host-pool-mib as the MODEL TOTAL split across the ranks, so the fn lane
+  now ships 24576 total (the same ~24 GiB, stated the way 2.4.1 reads it)
+  and the flash-TP1 lane's 43000 is one envelope's number under both
+  readings. The rungs above stay the ruled ladder — DOWN moves halve the
+  shipped number, whatever its unit reading.]**
 - ladder DOWN by context next: `maxModelLen` 262144 → 200000 → 128K-class (131072) →
   64K-class (65536) at 8 seqs. One scalar — but the catalog `limit.context`
   rows MUST follow the engine (true-axis law: the advertisement holds only
@@ -840,10 +899,13 @@ exactly two keys, no third annotation; the job identity is the
 `app.kubernetes.io/name` label fallback, not a monitor-object `<ns>/<name>`
 shape. The vllm-compat plus native `radiance:` families behind the curl
 above are live-verified on this build (owner pair read 2026-11-15, RESEARCH
-§R15). The engine dashboard ships at tag `v1.17.0`, coupled to the image
+§R15). The engine dashboard ships at tag `v2.4.1`, coupled to the image
 pin, as the `grafana.dashboards.inference.radiance` url entry in
 `services/monitoring/prod/values.yaml` — provider folder `inference`,
-display `Inference`. Nothing is live until the owner's two unconditional
+display `Inference`. [2026-11-30 cf-161 C02, tag-coupling bump: the byte was
+`v1.17.0` with the 1.17.0 image pin this runbook verified; the Q1 re-anchor
+moved pin and dashboard together in one ruling, and the v2.4.1 raw URL is
+verified live upstream before the bump.] Nothing is live until the owner's two unconditional
 manual syncs (plan OE-2/OE-3): sync the LANE Application —
 `gpu-radiance` for the steady fn target (gpu cluster since cf-160 C02). The shared appset renders one
 Application per `charts:` entry and nothing auto-syncs (§D7), so an

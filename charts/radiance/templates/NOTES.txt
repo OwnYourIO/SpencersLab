@@ -15,6 +15,12 @@ services/gpu/prod/values.yaml and the roster note (U-1 owner print gates
 sync). (c) cf-160: the gpu-ai-radiance example name in the fullname comment
 above is the pre-move release spelling — gpu releases render gpu-radiance*;
 the engine's served ids did not move.]
+[2026-11-30 cf-161 C02 era marker — same law: the engine moved 1.17.0 →
+2.4.1 and the serve transport moved with it. Where a sentence below still
+says the FORM composes an argv, read: it renders the engine's YAML config
+(the 2.x engine REFUSES the pre-2.0 command line); the boot receipt names
+the rendered file instead of a flag vector; and the KV cache dtype is now a
+REQUIRED env input every lane authors, not a flag the chart defaults.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -22,24 +28,25 @@ engine image, the /health probe law, Recreate plus the drain grace, the
 unprivileged GPU securityContext, the shared models claim and /dev/shm, the
 Service shape, the staging init's image and hash budget, and the script FORMs
 on one ConfigMap carrier (owner ruling D43): the generic fetch FORM the init
-mounts and execs, and the serve compose FORM the serve container execs. Each
-release's roster block in services/gpu-ai/prod/values.yaml ships the LANE DATA
-it runs on: the pack, the serving specifics as env entries the compose FORM
-turns into the boot argv, the memory and card claim, and the four scalars
-(PACK/LFS_SHA/URL/MARKER) that the fetch FORM substitutes. Nothing in this
-chart is a lane's default any more, so read the lane you installed:
+mounts and execs, and the serve FORM the serve container execs — since
+cf-161 C02 that FORM renders the engine's radiance.yaml from the block's env
+and execs `radiance --config` on it. Each release's roster block in
+services/gpu-ai/prod/values.yaml ships the LANE DATA it runs on: the pack,
+the serving specifics as env entries the FORM renders into the engine's
+config, the memory and card claim, and the four scalars (PACK/LFS_SHA/URL/
+MARKER) that the fetch FORM substitutes. Nothing in this chart is a lane's
+default any more, so read the lane you installed:
 
   radiance           flash-next TP2 — UP in git (replicas 1)
   radiance-q27       27B dense TP1 — rests at replicas 0, the swap lane
   radiance-flash-tp1 flash-next TP1 — rests at 0, the single-card twin
   radiance-q27-tp2   27B dense TP2 — rests at 0, the two-card twin
-  radiance-q27-fp8v4 27B dense TP2, fp8_v4 KV, 8 seqs — rests at 0, the dtype twin
 
-CLAIM MATH — read it before any scale-up. Three releases are TP2 — radiance,
-radiance-q27-tp2 and radiance-q27-fp8v4 — and a TP2 lane claims BOTH cards
-(claim 2 of the named pool amd.com/gpu-r9700, which holds exactly the two
-R9700s), so at most one TP2 lane can be UP at a time: 2 + 2 is more than the
-pool has and the second pod sits Pending, never co-resident. A TP1 lane claims
+CLAIM MATH — read it before any scale-up. Two releases are TP2 — radiance
+and radiance-q27-tp2 — and a TP2 lane claims BOTH cards (claim 2 of the
+named pool amd.com/gpu-r9700, which holds exactly the two R9700s), so at
+most one TP2 lane can be UP at a time: 2 + 2 is more than the pool has and
+the second pod sits Pending, never co-resident. A TP1 lane claims
 1 and the scheduler gives it the pool's lowest-KFD-NodeId free card. The swap
 order survives the shape change: the live lane scales DOWN before the other
 scales UP, and every sync re-applies git over a hand-scale — OutOfSync through
@@ -70,13 +77,18 @@ entry consumes:
 
   http://{{ $svc }}.default.svc.cluster.local:8000
 
-The serve argv is never stored in git: the compose FORM builds it at boot from
-the block's env entries and echoes it exactly once before exec-ing the engine —
-that print is the D43(2) boot receipt for what the engine actually received,
-and it is the bytes an operator compares against the lane's profile. The served
-id is the block's RADIANCE_SERVED_ID — composed into the engine's
-served-model-name flag, the id peers and the catalog rows route by — and it is
-the release's own data, never the chart's.
+The serving profile is never stored in git as a command line: since cf-161
+C02 the shipped FORM builds the engine's YAML config at boot from the block's
+env entries (the 2.x engine takes one config file and refuses the pre-2.0
+flag surface), and the wrapper's single echo names the rendered file and the
+pack it was rendered for — that print is the D43(2) boot receipt for what the
+engine actually received, and it is the bytes an operator compares against
+the lane's profile. The served id is the block's RADIANCE_SERVED_ID and it
+reaches the config structurally: on 2.x the served name IS the models: entry
+key, the id peers and the catalog rows route by — and it is the release's own
+data, never the chart's. The KV cache dtype follows the same law:
+RADIANCE_KV_CACHE_DTYPE is a REQUIRED input the lane authors, exactly like
+the pack path — the FORM carries no dtype default to ride.
 
 Debug access from outside the cluster (kubectl only — not a client path):
 
@@ -86,6 +98,8 @@ Debug access from outside the cluster (kubectl only — not a client path):
 Next step — the on-target acceptance + host-prep runbook
 (.agents/notes/radiance-on-target-acceptance.md, cf-143 C06): the naming
 receipts, the kfd/GID + io_uring memlock gates, the pack sha check and the
-per-lane configured-seqs ladder (5 on the four shipped lanes, 8 on the
-fp8v4 lane; the receipt gate reads the env per lane — 2026-11-23 owner
-rulings R1/R2).
+per-lane configured-seqs ladder — none of the shipped lanes authors a seqs
+env, so every lane composes at the FORM's shipped fallback digit (8), and
+the receipt gate reads that digit and the lane envs and refuses when it
+finds two distinct bars (D49; the 2026-11-23 owner rulings R1/R2 stand
+across the transport move).

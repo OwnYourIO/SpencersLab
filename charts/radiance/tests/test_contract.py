@@ -1,7 +1,8 @@
 # cf-143 C02 — charts/radiance chart-metadata + CI-workflow contract
 # (chunks/C02.md Tests bullet 3; AC1/AC5/AC6). Chart floors: brand-new chart
-# entry law (version 1.0.0 — the sanctioned new-chart exception; release.yaml
-# owns every later bump), appVersion "1.17.0" (the ENGINE version —
+# entry law (version: the calendar release build-charts publishes — the 1.0.0
+# birth pin is closed history, cf-161 re-anchor; release.yaml owns every later
+# bump), appVersion == the engine tag (the ENGINE version —
 # stilldeadcode/radiance, NOT the vllm-radiance fork's numbering), exactly
 # one dep app-template 5.0.1 (charts/vllm idiom), Chart.lock committed +
 # vendored tgz parity with the vllm contract leg. The CI workflow is the
@@ -42,11 +43,17 @@ def test_ac5_chart_metadata_floors():
     assert path.is_file(), "C02: charts/radiance/Chart.yaml missing — the chart is not implemented"
     meta = yaml.safe_load(path.read_text())
     assert meta.get("name") == "radiance", f"Chart.yaml name is {meta.get('name')!r}, want radiance"
-    # version 1.0.0 exactly: brand-new chart (plan DECISIONS 'Repo version law' —
-    # the only sanctioned 1.0.0 of this ticket; no hand-bumps, release.yaml owns
-    # everything after).
-    assert str(meta.get("version")) == "1.0.0", (
-        f"C02 AC5: Chart.yaml version is {meta.get('version')!r}, want 1.0.0 (new-chart rule)"
+    # [cf-161 re-anchor, dated — replaced, never silently deleted]: the birth
+    # pin (version == "1.0.0", the sanctioned new-chart exception) closed the
+    # day build-charts bumped it on main — CI owns every bump and the tree now
+    # carries the calendar release. The falsifiable law from here: a calendar
+    # Y.M.N shape (unpadded month, per the repo version law) and NEVER a
+    # hand-invented non-calendar number; appVersion tracks the ENGINE tag.
+    import re as _re
+    assert _re.fullmatch(r"\d{4}\.(?:[1-9]|1[0-2])\.\d{1,3}", str(meta.get("version"))), (
+        f"C02 AC5 / cf-161: Chart.yaml version is {meta.get('version')!r} — want the calendar "
+        "Y.M.N shape build-charts.yaml publishes (the 1.0.0 birth pin is closed history; a "
+        "non-calendar value here is a hand bump, the forbidden direction)"
     )
     assert str(meta.get("appVersion")) == R.IMAGE_TAG, (
         f"C02 AC5: appVersion is {meta.get('appVersion')!r}, want {R.IMAGE_TAG} — the radiance "

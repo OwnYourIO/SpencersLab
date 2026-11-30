@@ -30,15 +30,17 @@ class, in the artifact whose job is to catch it):
   - a block-detected FAIL/MISMATCH marker;
   - EVERY lane: the pool-backs line's M figure parses and M >= that lane's
     configured --max-num-seqs. The bar is resolved PER LANE (2026-11-feat-
-    radiance-fp8v4-lane D-16/owner R2: --max-num-seqs became per-lane data,
-    5 on the four existing lanes and 8 on the fp8_v4 lane), reading the chart's
+    radiance-fp8v4-lane D-16/owner R2 made --max-num-seqs per-lane data; the
+    cf-161 seqs re-anchor puts EVERY lane back on the shipped fallback 8 — the
+    authored-5 split never landed on this branch), reading the chart's
     FORM fallback overridden by that lane's RADIANCE_MAX_NUM_SEQS env from the
     service values — so a FORM ruling moves the fallback and a lane env moves
     that one lane's bar; an unreadable fallback, a missing flag, or a
     non-integer lane env is a REFUSAL for that lane, never a fallback to a
     hardcoded 8 (an unverified bar is the pass-on-absence class, D49). Two
     lanes carrying different bars is the DESIGNED state, not an ambiguity;
-  - fn ONLY (D9(b), its count superseded to five by D-16): the five-admitted-
+  - fn ONLY (D9(b)'s eight-admitted count, restored by the cf-161 re-anchor
+    after D-16's five, which tracked U-6's per-lane 5): the eight-admitted-
     sessions smoke, all 2xx — Radiance warns rather than refuses on an under-
     funded pool, so "serves fewer than the configured seqs" is a SILENT failure
     mode and the smoke is its loud check.
@@ -58,31 +60,37 @@ from pathlib import Path
 import yaml
 
 # The five ruled lanes, in ladder order — the block and the gate share this
-# tuple (D8: a lane-count change lands in both). The fifth (radiance-q27-fp8v4)
-# joins this ticket's wave: a TP2 fp8_v4 lane at its OWN configured seqs.
+# tuple (D8: a lane-count change lands in both). The fifth joins as
+# radiance-q27-i4r (cf-161 C03 re-freeze of U-6's fp8v4 slot, dated: rebased
+# onto the gpu home, the smaller-KV input authored as lane data — the gate
+# does not read the kv channel, its machine bar is the seqs law alone).
 LANES = (
-    "radiance",            # fn-TP2 — seqs 5 authored (bar per lane); five-admitted smoke
-    "radiance-q27",        # 27b-TP1 — seqs 5 authored
-    "radiance-flash-tp1",  # flash-TP1 — seqs 5 authored
-    "radiance-q27-tp2",    # 27b-TP2 — seqs 5 authored
-    "radiance-q27-fp8v4",  # 27b-TP2 + fp8_v4 — seqs 8 (the ruled deficit, D-20)
+    "radiance",            # fn-TP2 — seqs rides the shipped fallback (bar per lane); smoke at the fallback
+    "radiance-q27",        # 27b-TP1 — seqs fallback
+    "radiance-flash-tp1",  # flash-TP1 — seqs fallback
+    "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
+    "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
 )
 
 FN_LANE = "radiance"
 # Expected served figure on ALL FIVE lanes post-C02 (PROVISIONAL until this
 # gate closes it); the block hard-wires it, the gate checks the item's presence.
 EXPECTED_SERVED = 262144
-# The M bar is NOT a constant and NOT a single whole-chart value: under
-# 2026-11-feat-radiance-fp8v4-lane D-16 (owner R2) --max-num-seqs became
-# PER-LANE data (existing four 5, the new lane 8), so the bar is resolved per
-# lane = the chart's FORM fallback overridden by that lane's RADIANCE_MAX_NUM_SEQS
-# env. A bar that cannot be established — an unreadable chart fallback, or a
-# lane env that is not an integer — is a REFUSAL, never a fallback to a
-# hardcoded 8 (D49: an unverified bar is the pass-on-absence class).
-# The fn-only smoke count: D9(b)'s eight-admitted-sessions ruling is SUPERSEDED
-# for fn by owner ruling R2 (2026-11-23, this ticket's DECISIONS D-16) — fn now
-# configs seqs 5, so the loud check is five admitted, recorded not silent.
-SMOKE_SESSIONS = 5  # D-16 — fn only (was D9(b)'s 8)
+# The M bar is NOT a constant and NOT a single whole-chart value: the bar is
+# resolved per lane = the chart's FORM fallback overridden by that lane's
+# RADIANCE_MAX_NUM_SEQS env. [cf-161 re-anchor, dated]: the D-16 authored-5
+# split rode the unmerged U-6 branch and never landed here (git log -S over
+# services/ is empty for that env) — with every lane riding the shipped
+# fallback 8 and NO lane env authored anywhere, all five bars currently read
+# 8 by the same two-part law. The MECHANISM stays exactly as D-16 built it: a
+# future seqs ruling adds one lane env line and moves just that lane's bar;
+# an unreadable fallback or a non-integer lane env stays a per-lane REFUSAL,
+# never a fallback to a hardcoded digit (D49: an unverified bar is not a bar).
+# The fn-only smoke count: D9(b)'s eight-admitted-sessions ruling is RESTORED
+# by the cf-161 seqs re-anchor (dated supersedes D-16's five, which tracked the
+# per-lane 5 that never landed on this branch) — fn configs the fallback 8, so
+# the loud check is eight admitted, recorded not silent.
+SMOKE_SESSIONS = 8  # cf-161 re-anchor — fn only, at the fallback 8 (D9(b) shape; D-16's 5 was U-6-only)
 
 # The nine-item receipt set (RESEARCH implication (e)) + the fn smoke. Marker
 # families: OK (pass), FAIL/MISMATCH (block-detected refusal), MISSING (block
@@ -102,10 +110,11 @@ ITEMS = (
 
 # The pre-authored command block (D8). The owner runs it ONCE at the scale
 # act; it enumerates ALL FIVE lanes, captures the nine-item set per lane
-# (items 1-9) plus the five-admitted-sessions smoke for fn (D-16, superseding
-# D9(b)'s eight), and writes tests/radiance-receipt/<lane>.log. The marker
-# lines are the gate's deterministic carriers; the embedded raw lines are the
-# quoted receipts (C04 records each item quoted from the print, per lane).
+# (items 1-9) plus the eight-admitted-sessions smoke for fn (cf-161 re-anchor,
+# restoring D9(b) after D-16), and writes tests/radiance-receipt/<lane>.log.
+# The marker lines are the gate's deterministic carriers; the embedded raw
+# lines are the quoted receipts (C04 records each item quoted from the print,
+# per lane).
 RECEIPT_COMMAND_BLOCK = r"""# Pre-authored receipt command block — bug-radiance-27b-context-window D8
 # (2026-11-23; authored in the C01 test wave, ONE artifact with the gate).
 # The owner runs this ONCE at the scale act (post-C02 merge, pods back up).
@@ -121,21 +130,22 @@ cd "$(git rev-parse --show-toplevel)"
 mkdir -p tests/radiance-receipt
 # cf-160 C02 (2026-11-28): the relocated lanes' Services/Deployments are named
 # gpu-<key> on the gpu cluster; override RAD_GATE_PREFIX=gpu-ai to run the
-# gate against the pre-move fleet. The fp8v4 leg follows the fp8v4 ticket's
-# own re-target (U-6) — until that lands, point that run at its cluster.
+# gate against the pre-move fleet. All five lanes (the cf-161 i4r rebase
+# included) are gpu-homed — no leg of this block targets another cluster.
 RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 
 # Per-lane spec: <name>|<held GiB>|<served id>. The expected served figure is
 # 262144 on ALL FIVE lanes post-C02 (the context move stays uniform: D1/D2/D5/
-# D9); the seqs is NOT uniform — the gate reads each lane's own configured
-# --max-num-seqs (D-16), so the four existing lanes are barred at 5 and the
-# fp8_v4 lane at 8.
+# D9); the seqs is NOT assumed uniform — the gate reads each lane's own
+# configured --max-num-seqs (D-16 mechanism; cf-161 re-anchor: every lane
+# currently rides the shipped fallback 8, no lane env authored). The fifth lane
+# is the cf-161 i4r rebase (gpu home, its own served id).
 for spec in \
   "radiance|110|qwen3.8-flash-next-radiance" \
   "radiance-q27|24|qwen3.8-27b-radiance" \
   "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1" \
   "radiance-q27-tp2|24|qwen3.8-27b-radiance-tp2" \
-  "radiance-q27-fp8v4|24|qwen3.8-27b-radiance-fp8v4"
+  "radiance-q27-i4r|24|qwen3.8-27b-radiance-i4r"
 do
   name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; id=${rest#*|}
   log=tests/radiance-receipt/$name.log
@@ -239,13 +249,14 @@ do
     echo "ITEM9: NEAR_FULL_FAIL code=$code" >> "$log"
   fi
 
-  # fn ONLY: the five-admitted-sessions smoke (D-16, superseding D9(b)'s eight —
-  # the silent failure mode's loud check; five NEAR-FULL sessions at once, each
-  # admitted or not, matching fn's configured seqs)
+  # fn ONLY: the admitted-sessions smoke (SMOKE_SESSIONS near-FULL sessions at
+  # once, each admitted or not, matching fn's configured seqs — the silent
+  # failure mode's loud check; cf-161 re-anchor puts fn back at the fallback 8,
+  # restoring D9(b)'s count)
   if [ "$name" = "radiance" ]; then
     pids=""
     i=1
-    while [ "$i" -le 5 ]; do
+    while [ "$i" -le 8 ]; do
       ( code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18080/v1/chat/completions -H 'Content-Type: application/json' -d "{\"model\":\"$id\",\"messages\":[{\"role\":\"user\",\"content\":\"s$i\"}],\"max_tokens\":262143}" || echo FAIL); echo "SMOKE: ADMITTED $i $code" >> "$log" ) &
       pids="$pids $!"
       i=$((i + 1))
@@ -270,18 +281,23 @@ _M_RE = re.compile(r"(\d+)\s*full[- ]length\s+sessions", re.IGNORECASE)
 _N_RE = re.compile(r"pool\s+backs\s+(\d+(?:\.\d+)?)\s*%", re.IGNORECASE)
 _ADMITTED_RE = re.compile(r"^SMOKE: ADMITTED (\d+) (\S+)\s*$")
 
-# The M bar's source of truth is TWO-part now (2026-11-feat-radiance-fp8v4-lane
-# D-16 / owner R2): the chart's compose FORM carries the FALLBACK inside the
-# ${RADIANCE_MAX_NUM_SEQS:-N} expansion (its pre-C02 shape was the bare literal
-# --max-num-seqs N — both forms read the same way, so the re-cut is byte-
-# identical to today and invents no bar), and each lane's RADIANCE_MAX_NUM_SEQS
-# env in its service block OVERRIDES that fallback. The gate reads both rather
-# than hardcoding 8, so a FORM ruling moves every lane's baseline and a lane
-# env moves just that lane; an unreadable fallback or a non-integer lane env is
-# a per-lane REFUSAL (an unverified bar is the D49 pass-on-absence class). Two
-# lanes carrying different bars is the DESIGNED state, not an ambiguity.
+# The M bar's source of truth is TWO-part (2026-11-feat-radiance-fp8v4-lane
+# D-16 / owner R2, mechanism carried through cf-161): the chart's FORM carries
+# the FALLBACK, and each lane's RADIANCE_MAX_NUM_SEQS env in its service block
+# OVERRIDES it. cf-161 R2 moves the SERVE TRANSPORT (argv -> rendered
+# radiance.yaml), so the reader now accepts the WHOLE FORM family the chart may
+# carry at any point of the migration: the argv-era literal (`--max-num-seqs
+# N`), the argv-era expansion (`--max-num-seqs "${RADIANCE_MAX_NUM_SEQS:-N}"`),
+# and the YAML-era pair (`max-num-seqs: N` / `max-num-seqs: "${...:-N}"`) —
+# all four read the same way, so the gate is byte-era-agnostic and invents no
+# bar. The YAML literal regex cannot match the expansion line (a `${` is not a
+# digit), which keeps the flag-name-beside-a-digit refusal law intact: distinct
+# digits across any two forms is the AMBIGUOUS refusal (D49), never a pick-one.
+# An unreadable fallback or a non-integer lane env is a per-lane REFUSAL.
 _SEQS_EXPANSION_RE = re.compile(r'--max-num-seqs\s+"?\$\{\s*RADIANCE_MAX_NUM_SEQS:-\s*(\d+)\s*\}"?')
 _SEQS_LITERAL_RE = re.compile(r'--max-num-seqs\s+(\d+)')
+_SEQS_YAML_EXPANSION_RE = re.compile(r'max-num-seqs:\s*"?\$\{\s*RADIANCE_MAX_NUM_SEQS:-\s*(\d+)\s*\}"?')
+_SEQS_YAML_LITERAL_RE = re.compile(r'^\s*max-num-seqs:\s*"?(\d+)"?\s*$', re.MULTILINE)
 _LANE_SEQS_ENV = "RADIANCE_MAX_NUM_SEQS"
 
 
@@ -300,16 +316,19 @@ def services_values_path() -> Path:
 
 
 def chart_seqs_fallback(chart_text: str) -> tuple[int | None, str | None]:
-    """The whole-chart fallback digit: the ${RADIANCE_MAX_NUM_SEQS:-N} expansion
-    or its pre-C02 literal. Exactly one distinct value, or REFUSAL (D49) — never
-    a fallback to a hardcoded 8. The expansion carries the value the env-less
-    lanes compose, so this is the default bar every lane falls back to."""
-    digits = _SEQS_EXPANSION_RE.findall(chart_text) + _SEQS_LITERAL_RE.findall(chart_text)
+    """The whole-chart fallback digit: any FORM shape of the seqs spine (argv
+    literal / argv expansion / YAML literal / YAML expansion — cf-161 R2 added
+    the YAML pair). Exactly one distinct value across every shape present, or
+    REFUSAL (D49) — never a fallback to a hardcoded 8. The expansion carries
+    the value the env-less lanes compose, so this is the default bar every lane
+    falls back to."""
+    digits = (_SEQS_EXPANSION_RE.findall(chart_text) + _SEQS_LITERAL_RE.findall(chart_text)
+              + _SEQS_YAML_EXPANSION_RE.findall(chart_text) + _SEQS_YAML_LITERAL_RE.findall(chart_text))
     if not digits:
-        return None, ("no --max-num-seqs fallback in the compose FORM (neither the "
-                      "${RADIANCE_MAX_NUM_SEQS:-N} expansion nor a literal) — the M bar cannot be "
-                      "evaluated, so it cannot pass (absence is not a pass, D49); this gate never "
-                      "falls back to a hardcoded 8")
+        return None, ("no --max-num-seqs / max-num-seqs fallback in the compose FORM (neither the "
+                      "${RADIANCE_MAX_NUM_SEQS:-N} expansion nor a literal, in the argv or the YAML "
+                      "shape) — the M bar cannot be evaluated, so it cannot pass (absence is not a "
+                      "pass, D49); this gate never falls back to a hardcoded 8")
     distinct = sorted(set(digits))
     if len(distinct) > 1:
         return None, (f"ambiguous --max-num-seqs fallback in the compose FORM: {distinct} — the "
@@ -385,7 +404,8 @@ def gate(logs_dir: Path, values_path: Path | None = None,
     M figure that is absent/unparseable or below that lane's configured
     --max-num-seqs on ANY lane (D49: absence is not a pass), an unreadable or
     ambiguous chart fallback, a non-integer lane env, and an fn smoke with
-    fewer than five 2xx admissions (D-16, superseding D9(b)'s eight). The
+    fewer than SMOKE_SESSIONS (cf-161: 8, D9(b)'s count restored after D-16's
+    five, which tracked U-6's per-lane 5) 2xx admissions. The
     warnings list is the owner's read: N% < 100 (or the N% figure absent) per
     lane — surfaced and attributable, never a refusal."""
     diags: list[str] = []
@@ -489,11 +509,11 @@ def _fn_smoke_diags(text: str) -> list[str]:
         got = sorted(admitted)
         want = [str(i) for i in range(1, SMOKE_SESSIONS + 1)]
         missing = [i for i in want if i not in admitted]
-        diags.append(f"{FN_LANE}: D9(b)/D-16 — the five-admitted-sessions smoke has {len(admitted)}/{SMOKE_SESSIONS} entries (missing: {missing or 'none — the count itself is wrong'}) — the silent failure mode's loud check did not fire")
+        diags.append(f"{FN_LANE}: D9(b)/cf-161 — the {SMOKE_SESSIONS}-admitted-sessions smoke has {len(admitted)}/{SMOKE_SESSIONS} entries (missing: {missing or 'none — the count itself is wrong'}) — the silent failure mode's loud check did not fire")
     else:
         not_ok = {i: c for i, c in admitted.items() if not c.startswith("2")}
         if not_ok:
-            diags.append(f"{FN_LANE}: D9(b)/D-16 — sessions not admitted (non-2xx): {not_ok} — the pool is under-funded and Radiance is SILENT (warns, does not refuse); this is the loud check the ruling attached")
+            diags.append(f"{FN_LANE}: D9(b)/cf-161 — sessions not admitted (non-2xx): {not_ok} — the pool is under-funded and Radiance is SILENT (warns, does not refuse); this is the loud check the ruling attached")
     return diags
 
 
@@ -530,7 +550,7 @@ def main(argv: list[str]) -> int:
                 print(f"  ! {w}")
         if diags:
             return 1
-        print("PASS — the machine bar held on all five lanes (every item present, per-lane M >= that lane's configured --max-num-seqs [FORM fallback / lane env override], fn five-session smoke all 2xx); any N% warning above is the owner's read, not a fit certification; PROVISIONAL may close by the C04 dated annotation")
+        print("PASS — the machine bar held on all five lanes (every item present, per-lane M >= that lane's configured --max-num-seqs [FORM fallback / lane env override], fn eight-session smoke all 2xx); any N% warning above is the owner's read, not a fit certification; PROVISIONAL may close by the C04 dated annotation")
         return 0
     print(f"unknown argument: {argv[0]}", file=sys.stderr)
     return 2

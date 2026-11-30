@@ -4686,6 +4686,16 @@ test landing round re-captures against C03's RENDER once the fp8_v4 block lands,
 The peer floor for the new hop is its OWN default class, 1 (D-22, floors
 5/4/3/2/1), never a borrowed fn-5/q27-4; the evidence YAML and M9-C carry it.
 
+**[2026-11-30 cf-161 C03 re-freeze — annotation, supersedes the sixth-key
+identity above].** The sixth sanctioned key is now `radiance-q27-i4r` (the
+rebased fifth lane, gpu-homed): U-6's unmerged fp8v4 special cases — the
+un-homed render skip in `test_catalog_contract`, the deferred-hop note, and
+the fp8v4 evidence file (deleted) — are retired, and the exempt surface for
+the gpu-ai-radiance host sweep dies with them. The six-key wave shape, the
+three-pinned-site set, and the floor 5/4/3/2/1 arithmetic carry across
+byte-equivalent; the dtype id inside the key does not (the retired tokens are
+barred from live surfaces by cf-161 AC3).
+
 **M8-A2 re-freeze (pipeline-models axis).** The frozen catalog delta is now
 the 86-key base + fn trio + q27 trio + the two new trios, minus the retired
 vllm trio — verbatim-aligned with M9-B's base (one formulation, not three).

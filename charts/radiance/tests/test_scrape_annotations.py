@@ -228,44 +228,62 @@ def test_t4_gpu_ai_templates_have_no_monitor_objects():
 
 # values.yaml:224-242 captured verbatim at plan-approval (branch @7219bf5) —
 # the digest-ledger + renovate-pin region the zero-diff lift for C01 explicitly
-# does NOT touch (plan Out-of-scope; DECISIONS D-8 "PRESERVE" law). Position
-# may shift when dev inserts the gate above it; the BYTES may not.
-LEDGER_REGION_LINES = [
+# does NOT touch (plan Out-of-scope; DECISIONS D-8 "PRESERVE" law) — WITH the
+# cf-161 C02 exception, dated: the wave RETARGETS the pin trio, so the version-
+# bearing bytes are now FORMATTED FROM THE TESTLIB CONSTANTS (tag + the two
+# full digests): a retarget must move all three together or this guard reddens.
+# The surrounding prose keeps its byte-stable label lines; free commentary that
+# quotes the version stays dev's to rewrite (the renovate-ledger leg owns the
+# digest SEMANTICS; this leg owns the region's SHAPE and the pin comment).
+LEDGER_STABLE_LINES = [
     "          image:",
     "            repository: docker.io/stilldeadcode/radiance",
     "            # renovate: datasource=docker depName=docker.io/stilldeadcode/radiance",
-    '            tag: "1.17.0"',
     "            pullPolicy: IfNotPresent",
     "            # DIGEST LEDGER (D2 — tag pin + digests-in-comment, NO digest",
-    "            # field: the repo has no image.digest precedent). Which is which",
-    "            # (RESEARCH RQ0/S4, verified against the Docker Hub API",
-    "            # 2026-11-12):",
     "            #   amd64 IMAGE MANIFEST:",
-    "            #     sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a0691122e6cf5330",
-    "            #   tag INDEX (manifest-list wrapper — what `radiance:1.17.0`",
-    "            #   itself resolves to; llmkube pins the manifest digest as",
-    "            #   1.17.0@sha256:6fb0e99b...):",
-    "            #     sha256:c2acbaa373c89272ec47a22befa1cf04d2ddf1de51c2baf534f5273e517f7100",
-    "            # Tag-rebuild caution (the unified-vulkan-262 precedent: a tag",
-    "            # CAN be rebuilt in place upstream, silently changing bytes under",
-    "            # a held pin) — this ledger is the forensic anchor for exactly",
-    "            # that case; a digest retarget is a DECISIONS line, not a drive-by.",
+    "            #   tag INDEX (manifest-list wrapper — what `radiance:",
 ]
+LEDGER_VALUE_LINES = (
+    f'            tag: "{R.IMAGE_TAG}"',
+    f"            #     {R.AMD64_IMAGE_MANIFEST}",
+    f"            #     {R.INDEX_DIGEST}",
+)
 
 
 def test_t5_digest_ledger_region_byte_stable():
     """Read-text grep is the one authority for the ledger (chunk T5): the
-    19-line image/digest region stays byte-identical and contiguous — the
-    renovate docker pin in particular (a broken comment silently untracks the
-    image bump; the cf-143 suite legs stay the behavior contract)."""
+    image/digest region keeps its SHAPE — the renovate docker pin byte-directly
+    above the (constant-derived) tag line in particular (a broken comment
+    silently untracks the image bump) — and the constant-derived value lines
+    (tag, manifest digest, index digest) must all be present: the cf-161
+    retarget moves them TOGETHER or this leg reddens. The retired 1.17.0
+    digests must be gone."""
     lines = R.chart_values_text().splitlines()
-    region = "\n".join(LEDGER_REGION_LINES)
     joined = "\n".join(lines)
-    assert region in joined, (
-        "cf-145 C01 AC4 (preserve): the values.yaml:224-242 digest-ledger/renovate region is NOT "
-        "byte-identical anymore — C01's zero-diff lift covers the GATE + ANNOTATIONS region only; "
-        "locate the drift with: git diff -- charts/radiance/values.yaml"
+    missing = []
+    for ln in LEDGER_STABLE_LINES:
+        if ln.lstrip().startswith("#   tag INDEX"):
+            # prefix guard: this line's suffix quotes the version, which the
+            # retarget legitimately rewrites — the opener stays byte-stable.
+            if not any(l.startswith(ln) for l in lines):
+                missing.append(ln)
+        elif ln not in joined:
+            missing.append(ln)
+    assert not missing, (
+        "cf-145 C01 AC4 (preserve) / cf-161 C02: the digest-ledger/renovate region lost a "
+        f"guarded byte-line: {missing} — locate with: git diff -- charts/radiance/values.yaml"
     )
+    absent = [ln for ln in LEDGER_VALUE_LINES if ln not in joined]
+    assert not absent, (
+        "cf-161 C02: the pin trio is not fully retargeted in the ledger region — missing "
+        f"{absent} (tag + BOTH digests move as one ruling; a half-moved ledger is the drift "
+        "the region guard exists to catch; designed-red naming C02)"
+    )
+    for prefix in R.REFUSED_IMAGE_DIGESTS:
+        assert prefix not in joined, (
+            f"cf-161 C02: the retired 1.17.0 digest {prefix}… still rides the ledger region"
+        )
 
 
 @helm_skip

@@ -234,18 +234,13 @@ def test_c05_no_phantom_catalog_entries(catalog):
     for lane in L.RESTING_RADIANCE_LANES:
         lane_ev = L.radiance_lane_peers_evidence(lane)
         lane_wire = set(lane_ev["models_allowed"])
-        if lane == "radiance-q27-fp8v4":
-            # cf-160 C02: the fifth lane is NOT relocated (its values ride the
-            # unmerged fp8v4 leg — U-6 owns its move onto gpu). LOUD designed-red
-            # skip, not silence: the evidence file stays the six-claimant roster
-            # grammar, the hop exists on no cluster until that ticket lands.
-            resting_routed |= {k for k, e in catalog.items()
-                               if k in lane_wire or (e or {}).get("modelID") in lane_wire}
-            continue
+        # cf-161 C03: all three resting lanes (the rebased radiance-q27-i4r
+        # included) are gpu-homed now — U-6's un-homed special case is retired
+        # with the rebase, so every resting hop reads from the gpu render.
         lane_rendered = ((L.rendered_config("gpu").get("peers") or {}).get(lane) or {}).get("models") or []
         assert lane_rendered == lane_ev["models_allowed"], (
             f"C05/D19: peers.{lane}.models {lane_rendered!r} != its evidence {lane_ev['models_allowed']} "
-            "— the resting lane's serving authority has not landed (designed-red naming C05-dev's peer block)"
+            "— the resting lane's serving authority has not landed (designed-red naming C03-dev's peer block)"
         )
         resting_routed |= {k for k, e in catalog.items()
                            if k in lane_wire or (e or {}).get("modelID") in lane_wire}

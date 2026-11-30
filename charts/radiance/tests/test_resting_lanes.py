@@ -27,6 +27,15 @@ their state; the seqs 5 move and the fp8_v4 dtype move live in the profile and
 transcription legs below, not in the block shape). "the two RESTING lanes" in
 the header is this file's parent-C05 provenance, kept as written.
 
+cf-161 C03 re-freeze (2026-11-30, dated — the D-16 paragraph above stays as
+history, its lane RETIRED not silently deleted): U-6's fp8v4 lane returns as
+the rebased, gpu-homed radiance-q27-i4r — same TP2 geometry, the smaller-KV
+input authored as RADIANCE_KV_CACHE_DTYPE=i4r (owner 2026-11-30: kv is passed
+in like the model), seqs riding the shipped fallback 8 with NO authored line
+(the D-20 re-override trap retired: fallback-equal authors nothing). The
+every-lane-parameterized legs gain the i4r designed-red; the fp8v4 evidence and
+profile legs are re-frozen to i4r in place.
+
 Run per-directory: python3 -m pytest charts/radiance/tests -v
 """
 
@@ -225,17 +234,24 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
 # the sandbox/env equality (designed-red until dev round 3 lands the wrapper
 # and the lane envs — what the lane actually serves).
 
-def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_three_values_swapped():
+def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_four_values_swapped():
     """C05 AC1 (OQ-F) transcription half, re-pinned BY RULING (2026-11-23
-    bug-radiance-27b-context-window D5/D9 + this ticket's D-16/R2): the flash-
-    TP1 ruled profile IS the cf-143 TP1-era chart array at the pinned commit,
-    with EXACTLY THREE values swapped — its own served id, the context (262144,
-    per D5/D9), and --max-num-seqs (5, per R2/D-16). The fidelity claim is
-    bounded by ruling x3 — the source commit is immutable (it ships seqs 8),
-    so this leg is never again described as verbatim or as a two-value swap.
+    bug-radiance-27b-context-window D5/D9; cf-161 Q2+Q3 re-count, 2026-11-30):
+    the flash-TP1 ruled profile IS the cf-143 TP1-era chart array at the pinned
+    commit, with EXACTLY FOUR values swapped — its own served id, the context
+    (262144, per D5/D9), --kv-cache-dtype (fp8 -> i8: plain fp8 is startup-
+    refused for this model family on 2.x, RESEARCH §4), and --model (the
+    fp8-iq4r-moe trunk -> the IQR-V4 pack: the 1.x trunk is startup-REFUSED on
+    every 2.x, so the Q3 pack swap moved all four lanes and supersedes the old
+    "no FOURTH value" cap, dated). The D-16 seqs swap is
+    RETIRED with the cf-161 re-freeze (dated, not silently deleted): the source
+    ships seqs 8, the ruled value IS the fallback 8, so the lane inherits the
+    byte unchanged — the leg asserts the source digit instead of swapping it.
+    The fidelity claim is bounded by ruling x4 — the source commit is immutable,
+    so this leg is never again described as verbatim or as a different swap set.
     Anything else means the profile was re-derived by hand, and the TP1 recipe
     (pool 43000, --kv-resident 32768, expert_tiered, speculative 3) is exactly
-    what a hand-copy gets wrong. The equality below is the 'NO FOURTH value
+    what a hand-copy gets wrong. The equality below is the 'NO FIFTH value
     may differ' arm — a drift of host-pool or batched-tokens away from the
     pinned array reddens it; the planted teeth prove the arm bites."""
     commit, path = R.FLASH_TP1_TRANSCRIPTION
@@ -253,26 +269,51 @@ def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_three_values_
         f"C05: the {commit} array does not serve the fn-era id — the transcription pin "
         "names the wrong revision or the array moved"
     )
-    # the three sanctioned swaps: the lane's own id, the context ruling, the seqs ruling.
+    # the cf-161 re-freeze reads the source BEFORE swapping: the seqs byte is
+    # INHERITED (no swap), and this lane rides the shipped fallback — if the
+    # immutable source's digit ever reads different, the re-freeze must be
+    # re-derived in the test session, not silently copied.
+    assert want.get("--max-num-seqs") == R.MAX_NUM_SEQS_DEFAULT, (
+        f"C05/cf-161: the {commit} array ships seqs {want.get('--max-num-seqs')!r}, want the "
+        f"fallback {R.MAX_NUM_SEQS_DEFAULT!r} this lane now rides unchanged"
+    )
+    # the four sanctioned swaps: the lane's own id, the context ruling, the
+    # cf-161 dtype ruling, the cf-161 Q3 pack swap.
     want["--served-model-name"] = R.lane(R.FLASH_TP1_APP_NAME)["served_id"]
     want["--max-model-len"] = "262144"
-    want["--max-num-seqs"] = "5"
+    want["--kv-cache-dtype"] = "i8"
+    want["--model"] = R.MODEL_PATH
     got = {f: str(v) for f, v in R.lane_profile(R.FLASH_TP1_APP_NAME).items()}
     assert got == want, (
         "C05: the flash-TP1 ruled profile is NOT the TP1 array with exactly the id, the "
-        "context, and the seqs swapped (D5/D9 + D-16) — a fourth unplanned diff "
-        "(host-pool, batched-tokens, ...) or a re-derived value: "
+        "context, the kv dtype, and the pack swapped (D5/D9 + cf-161 Q2/Q3) — a fifth "
+        "unplanned diff (host-pool, batched-tokens, ...) or a re-derived value: "
         f"{sorted(f for f in set(got) | set(want) if got.get(f) != want.get(f))}"
     )
-    # Teeth: a FOURTH unplanned swap must be refused by the same equality — a
+    # Teeth: a FIFTH unplanned swap must be refused by the same equality — a
     # delta check that cannot refuse a re-derived flag is an inventory print,
     # not a proof. Plant one (host-pool away from the pinned 43000) and show
     # the comparison bites.
     planted = dict(want)
     planted["--host-pool-mib"] = "1"
     assert planted != got, (
-        "C05 teeth: a planted fourth diff (host-pool 1 vs the pinned 43000) passed the "
-        "three-swap equality — the transcription leg cannot refuse a re-derived profile"
+        "C05 teeth: a planted fifth diff (host-pool 1 vs the pinned 43000) passed the "
+        "four-swap equality — the transcription leg cannot refuse a re-derived profile"
+    )
+    # Teeth, second direction (cf-161): the two load-bearing swappings must
+    # refuse their stale values — an UNswapped fp8 boots dead on 2.x for this
+    # family, and an UNswapped trunk is the startup-REFUSED 1.x pack.
+    stale = dict(want)
+    stale["--kv-cache-dtype"] = "fp8"
+    assert stale != got, (
+        "cf-161 teeth: a profile still carrying the refused fp8 passed the four-swap "
+        "equality — the dtype swap arm cannot bite"
+    )
+    stale = dict(want)
+    stale["--model"] = f"/models/radiance/{R.REFUSED_PACKS[0]}.rad"
+    assert stale != got, (
+        "cf-161 Q3 teeth: a profile still pointing at the startup-REFUSED 1.x trunk passed "
+        "the four-swap equality — the pack swap arm cannot bite"
     )
 
 
@@ -281,11 +322,11 @@ def test_c05_q27_tp2_profile_is_the_q27_array_plus_the_tp_pair():
     EXISTING q27 profile plus the TP pair (`--tp` moved to 2, `--tp-wire
     wht6` added) with its own served id — derived from the sibling constant,
     so the proof is arithmetic on the map, never a copy.
-    [2026-11-feat-radiance-fp8v4-lane D-16 — dated]: the seqs 5 reaches this
-    lane by the same derivation (this leg reads R.Q27_PROFILE, which now
-    carries 5), so the equality re-derives with no literal here — the whole
-    point of the derived profile. q27_fp8v4_profile() then diverges back to
-    8, and the next leg pins that re-override against this lane's 5."""
+    [cf-161 C03 re-freeze — dated]: the seqs value reaches this lane by the
+    same derivation (this leg reads R.Q27_PROFILE, which now carries the
+    fallback 8), so the equality re-derives with no literal here — the whole
+    point of the derived profile. q27_i4r_profile() diverges ONLY by the kv
+    input and identity (no seqs re-override), and the next leg pins that."""
     want = dict(R.Q27_PROFILE)
     want["--tp"] = "2"
     want["--tp-wire"] = "wht6"
@@ -300,43 +341,59 @@ def test_c05_q27_tp2_profile_is_the_q27_array_plus_the_tp_pair():
     )
 
 
-def test_c05_fp8v4_profile_is_the_q27_tp2_profile_plus_dtype_and_seqs_override():
-    """The fifth release is derived the same OQ-G way (clone shape + explicit
-    override, never a fresh literal): the 27b-TP2 profile with the ruled dtype
-    fp8_v4, this lane's served id, and — the trap this leg exists to pin — its
-    OWN --max-num-seqs re-override back to 8. The ruling is 8 (R1/D-20); the
-    parent 27b-TP2 profile now carries 5 (D-16), so a derived lane that does
-    NOT re-override would silently serve 5 and erase the ruling. Assert both
-    the derived equality AND the explicit 8-vs-5 parent/child split."""
+def test_c03_i4r_profile_is_the_q27_tp2_profile_plus_kv_only():
+    """The cf-161 fifth release is derived the same OQ-G way (clone shape +
+    explicit override, never a fresh literal), and the owner's 2026-11-30 anti-
+    duplication criterion is what the shape must show: the 27b-TP2 profile with
+    the AUTHORED smaller-KV input i4r and this lane's served id, and NOTHING
+    else. The fp8v4 seqs re-override trap this leg's parent pinned (dated,
+    RETIRED not silently deleted): under the cf-161 re-freeze every lane's seqs
+    IS the fallback 8, so a seqs override would be a duplicated profile block —
+    the leg now asserts the ABSENCE of one (child seqs == parent seqs == 8)
+    beside the kv split (child i4r != parent i8)."""
     parent = R.q27_tp2_profile()
     want = dict(parent)
-    want["--kv-cache-dtype"] = "fp8_v4"
-    want["--served-model-name"] = R.lane(R.Q27_FP8V4_APP_NAME)["served_id"]
-    want["--max-num-seqs"] = "8"
-    got = {f: str(v) for f, v in R.lane_profile(R.Q27_FP8V4_APP_NAME).items()}
+    want["--kv-cache-dtype"] = R.Q27_I4R_KV_DTYPE
+    want["--served-model-name"] = R.lane(R.Q27_I4R_APP_NAME)["served_id"]
+    got = {f: str(v) for f, v in R.lane_profile(R.Q27_I4R_APP_NAME).items()}
     assert got == want, (
-        "C01: the fp8_v4 ruled profile is NOT (27b-TP2 profile + dtype + own id + "
-        f"seqs re-override): differing flags {sorted(f for f in set(got) | set(want) if got.get(f) != want.get(f))}"
+        "cf-161 C03: the i4r ruled profile is NOT (27b-TP2 profile + kv input + own id): "
+        f"differing flags {sorted(f for f in set(got) | set(want) if got.get(f) != want.get(f))}"
     )
-    # the derivation trap, pinned: child carries 8, parent carries 5, and they differ.
-    assert int(got["--max-num-seqs"]) == 8, "the fp8_v4 lane's seqs is its ruled 8"
-    assert int(parent["--max-num-seqs"]) == 5, "its 27b-TP2 parent carries the existing-lane 5"
-    assert got["--max-num-seqs"] != parent["--max-num-seqs"], (
-        "the seqs re-override is gone — the child silently inherited the parent's 5, "
-        "erasing the D-20 ruling (the trap this leg exists for)"
+    # the anti-duplication arms, pinned both directions: kv differs, seqs must NOT.
+    assert got["--kv-cache-dtype"] == "i4r", "the authored smaller-KV input reaches the profile"
+    assert got["--kv-cache-dtype"] != parent["--kv-cache-dtype"], (
+        "the kv split is gone — the i4r lane serves the same cache class as its parent, "
+        "which is the duplication the fifth lane exists to refuse"
     )
-    assert got["--kv-cache-dtype"] == "fp8_v4", "the ruled dtype reaches the profile"
-    assert R.Q27_FP8V4_SEQS == "8", "the seqs constant the re-override reads is the ruled 8"
+    assert got["--max-num-seqs"] == parent["--max-num-seqs"] == R.MAX_NUM_SEQS_DEFAULT, (
+        "the seqs channel moved between the two TP2 variants — under the cf-161 re-freeze both "
+        "ride the fallback 8 with no authored line; a child-side re-override is a duplicated "
+        "profile block smuggled as a derivation (U-6's trap shape)"
+    )
+    assert R.Q27_I4R_KV_FALLBACK == "i6r", (
+        "the ruled fallback VALUE for the kv input (acceptance-bar miss -> one-line data edit, "
+        "owner 2026-11-30) moved — it is i6r or the ruling changed"
+    )
+    # Teeth: an fp8_v4 (or any refused dtype) in the child profile must not pass.
+    stale = dict(want)
+    stale["--kv-cache-dtype"] = R.FP8_V4_TOKEN
+    assert stale != got, (
+        "cf-161 teeth: a child profile still carrying the refused U-6 dtype passed the "
+        "derived equality — the kv swap arm cannot bite"
+    )
 
 
 @pytest.mark.parametrize("name", R.NEW_LANE_NAMES)
 @helm_skip
 def test_c05_lane_composes_its_transcribed_profile(name):
-    """The CARRIAGE half of the transcription proofs (D43): the lane's rendered
-    env must equal its ruled profile's contract projection, and executing the
-    shipped serve wrapper on that env must compose the profile EXACTLY.
-    Designed-red twice over today: the lane blocks have not landed (C05) and
-    the wrapper has not landed (dev round 3)."""
+    """The CARRIAGE half of the transcription proofs (D43, witness re-forged by
+    cf-161 R2 onto the rendered radiance.yaml): the lane's rendered env must
+    equal its ruled profile's contract projection, and executing the shipped
+    serve FORM on that env must render the profile EXACTLY (keys once, values
+    pinned, served id as the single models: entry key — the profile_config_check
+    law). Designed-red twice over today: the lane blocks have not landed (C05 /
+    C03 for the rebased lane) and the 2.x FORM has not landed (C02)."""
     comp = R.lane_composition(name)
     want_env = R.expected_env(R.lane_profile(name))
     got_env = comp["env"]
@@ -346,17 +403,18 @@ def test_c05_lane_composes_its_transcribed_profile(name):
         f"C05/D43 [{name}]: rendered RADIANCE_* env diverges from the ruled profile\n"
         f"  missing/incorrect: {missing}\n  extra: {extra}"
     )
-    facts = comp["facts"]
-    assert facts["rc"] == 0 and facts["argv"], (
-        f"C05/D43 [{name}]: compose failed or composed nothing (rc {facts['rc']}, "
-        f"stderr {facts['stderr'][:180]!r})"
+    rendered = R.lane_rendered_config(name)
+    res = R.profile_config_check(name, rendered)
+    assert not res["missing"], (
+        f"C05/C03 [{name}]: rendered config diverges from the transcribed profile\n"
+        f"  missing/incorrect: {res['missing']}"
     )
-    pairs = R.flag_pairs(facts["argv"])
-    want = {f: str(v) for f, v in R.lane_profile(name).items()}
-    assert pairs == want, (
-        f"C05 AC1/D43 [{name}]: composed vector diverges from the transcribed profile\n"
-        f"  missing/incorrect: { {f: v for f, v in want.items() if pairs.get(f) != v} }\n"
-        f"  extra: { {f: v for f, v in pairs.items() if f not in want} }"
+    assert not res["extra"] and not res["dupes"], (
+        f"C05/C03 [{name}]: rendered config carries extra or duplicated keys "
+        f"(extra {sorted(res['extra'])}, dupes {res['dupes']}) — the set-equality law spans the transport move"
+    )
+    assert res["models_keys"] == [res["served"]], (
+        f"C05/C03/R6 [{name}]: models entry keys {res['models_keys']}, want EXACTLY ['{res['served']}']"
     )
 
 
@@ -506,6 +564,10 @@ def test_c05_card_arithmetic_is_claim_math():
     tp2_claims = int(R.lane(R.Q27_TP2_APP_NAME)["claim"])
     tp1_claims = int(R.lane(R.FLASH_TP1_APP_NAME)["claim"])
     assert tp2_claims == cards, "the TP2 lanes claim the whole pool — that is what makes co-boot dead"
+    assert int(R.lane(R.Q27_I4R_APP_NAME)["claim"]) == cards, (
+        "cf-161 C03: the i4r fifth lane is a TP2 — it claims BOTH cards (pool of 2); a 1 here "
+        "would be a geometry edit smuggled in with the rebase"
+    )
     assert tp1_claims + tp2_claims > cards, (
         "flash-TP1 + 27b-TP2 must NEVER co-boot (1+2 > 2 cards); if this flips, the pool grew and "
         "the plan's steady-state table needs re-deriving, not this leg"
@@ -524,6 +586,7 @@ def test_c05_ci_extracts_and_renders_each_new_lane(name):
         "the lane's render is untested in CI until the step exists"
     )
     assert f"helm template {R.lane(name)['release']} charts/radiance" in text, (
-        f"C05/cf-160: no render step for {R.lane(name)['release']} (gpu home for the relocated lanes; "
-        "the fp8v4 leg stays gpu-ai until its own ticket re-targets it — U-6)"
+        f"C05/cf-160: no render step for {R.lane(name)['release']} (gpu home for every lane "
+        "since the relocation — the cf-161 rebase put the fifth lane (radiance-q27-i4r) on the "
+        "same gpu naming; U-6's gpu-ai naming retired with the rebase)"
     )

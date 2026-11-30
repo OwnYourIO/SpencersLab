@@ -3,7 +3,8 @@
 # (chunks/C06.md Tests bullet 1): .agents/notes/radiance-multi-instance-roster.md
 # is the ticket's single prose authority for the roster — the claimants on
 # the pool [four radiance releases + the PARKED strata lane at C05; widened by
-# 2026-11-feat-radiance-fp8v4-lane C01 to SIX: five radiance releases + strata],
+# the U-6 fifth-lane ticket C01 to SIX: five radiance releases + strata
+# [cf-161 C03 re-freeze: the sixth claimant is now radiance-q27-i4r],
 # the steady-state
 # claim table C04 points at, the routing wave's shipped defaults, the MoE
 # bring-up order, and the convention reconciliation ask 4 needed.
@@ -26,8 +27,8 @@
 # 110/110, q27 24/24, q27-tp2 24/24, the 150 GB premise arithmetic beside
 # every pair). Strata EXITS the pool table (APU-side on gpu-ai; its claim
 # retires with C04) — T2 asserts its ABSENCE from the gpu file instead of a
-# row read. radiance-q27-fp8v4 stays the SIXTH claimant by grammar: branch-
-# pending (values on the unmerged fp8v4 leg, U-6), so T2 binds its row to the
+# row read. radiance-q27-i4r stays the SIXTH claimant by grammar: branch-
+# pending (the rebased i4r lane lands with cf-161 C03), so T2 binds its row to the
 # branch-pending note sentence while no tree block exists, and tightens to a
 # full row-check the moment a lane block appears in either service file. T4's
 # falsifier cells follow the move: a planted pair-table skew in a VALUES copy
@@ -43,9 +44,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 NOTE="${RAD_ROSTER_NOTE:-.agents/notes/radiance-multi-instance-roster.md}"
 VALS="${RAD_ROSTER_VALS:-services/gpu/prod/values.yaml}"   # cf-160 C02 home
-# The pre-move twin — read ONLY for the fp8v4 branch-pending existence probe
-# (the fifth lane's values ride the unmerged branch; wherever it lives, a
-# landed block flips T2 from grammar-check to row-check).
+# The pre-move twin — read ONLY for the fifth-lane block existence probe (the
+# rebased lane's values land on gpu with cf-161 C03; wherever a block lives,
+# its appearance flips T2 from grammar-check to row-check).
 VALS_OLD="${RAD_ROSTER_VALS_OLD:-services/gpu-ai/prod/values.yaml}"
 
 # ---------------------------------------------------------------------------
@@ -57,7 +58,9 @@ RETIRED_R9700_CLAIM="amd.com/gpu-r9700"-"1"
 BARE_CLAIM="amd.com/gpu"
 RUNNER_LITERAL="gpu-ai/qwen3.8-flash-next-radiance"
 STRATA_CLAIMANT="strata"
-FP8V4_CLAIMANT="radiance-q27-fp8v4"
+I4R_CLAIMANT="radiance-q27-i4r"   # cf-161 C03: the rebased fifth claimant (U-6's slot,
+#                                  gpu-homed, KV-converted — token-clean here per the
+#                                  cf-161 AC3 sweep: dead U-6 ids name no shell surface)
 # D43 (2026-11-22): the env entry is the served id's only carrier — every lane
 # reads through it, the checkers and the plants alike.
 SERVED_ID_ENV="RADIANCE_SERVED_ID"
@@ -95,7 +98,7 @@ require_note() { [ -f "$NOTE" ] || fail "$1: $NOTE missing — C06 (the roster n
 # T2's checker, shared by the live leg and the teeth probes: every relocated
 # lane row in the note must carry the claim count, replicas, served id AND the
 # Q9 memory pair the GPU tree actually ships; strata must NOT be a pool-table
-# row on the new home; the branch-pending fp8v4 row is grammar-checked until
+# row on the new home; the branch-pending fifth-lane row is grammar-checked until
 # its block exists anywhere.
 check_rows() {  # $1 = note path; env RAD_VALS overrides the values source
   NOTE_PATH="$1" VALS_PATH="${RAD_VALS:-$VALS}" VALS_OLD_PATH="$VALS_OLD" \
@@ -143,11 +146,11 @@ for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"
     rows[key] = lane(doc, key)
 
 # The sixth claimant: branch-pending while no tree block exists in EITHER
-# service file (fp8v4 values ride the unmerged leg; cf-160 C02 does not move
-# it — U-6 owns its re-target). Grammar row only until it lands.
-fp_block_here = (doc.get("radiance-q27-fp8v4") or {})
-fp_block_old = (old_doc.get("radiance-q27-fp8v4") or {})
-fp8v4_present = bool(fp_block_here or fp_block_old)
+# service file (cf-161 C03 lands the rebased lane's block on the gpu home; until
+# it appears, grammar row only).
+fp_block_here = (doc.get("radiance-q27-i4r") or {})
+fp_block_old = (old_doc.get("radiance-q27-i4r") or {})
+i4r_present = bool(fp_block_here or fp_block_old)
 fp_source = doc if fp_block_here else (old_doc if fp_block_old else None)
 
 def find_row(key):
@@ -198,13 +201,13 @@ for key, want in rows.items():
             if not mrow or mrow.groups() != (wr, wl):
                 errs.append(f"{key}: roster row does not carry the {wr} / {wl} memory pair the Q9 table and the gpu values both ship (AC5 checker)")
 
-# fp8v4: grammar-pending or full row-check, never silent.
-fp_row = find_row("radiance-q27-fp8v4")
+# cf-161 i4r fifth lane: grammar-pending or full row-check, never silent.
+fp_row = find_row("radiance-q27-i4r")
 if fp_row is None:
-    errs.append("no roster table row names 'radiance-q27-fp8v4' — the six-claimant grammar holds even while the lane is branch-pending (cf-160 C02: its own ticket re-targets it onto gpu)")
-elif not fp8v4_present:
-    if not re.search(r"(?i)branch|unmerged|pending|fp8v4 lane|not relocated|U-6", fp_row):
-        errs.append("the radiance-q27-fp8v4 row exists but never marks its branch-pending state — a reader cannot tell 'no tree block' from 'broken reader' (cf-160 C02: the fifth lane rides the unmerged leg until U-6)")
+    errs.append("no roster table row names 'radiance-q27-i4r' — the six-claimant grammar holds even while the lane is branch-pending (cf-160 C02: its own ticket re-targets it onto gpu)")
+elif not i4r_present:
+    if not re.search(r"(?i)branch|pending|not relocated|C03|cf-161|lands", fp_row):
+        errs.append("the radiance-q27-i4r row exists but never marks its branch-pending state — a reader cannot tell 'no tree block' from 'broken reader' (cf-160 C02: the fifth lane rides the unmerged leg until U-6)")
 
 # strata: EXITS the gpu pool table. The note keeps naming it (APU-side, gpu-ai,
 # claim retired by C04) but no table row may bind it as a gpu claimant, and the
@@ -250,9 +253,9 @@ if want t1; then
   if grep -qE 'amd\.com/r9700' "$NOTE"; then
     fail "T1: the roster note names an impossible claim string (amd.com/ + the bare product) — the plugin's code constants make it unreachable, so it can only mislead"
   fi
-  for who in radiance radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-fp8v4 strata; do
+  for who in radiance radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r strata; do
     grep -qE "(^|[^a-z0-9-])${who}([^a-z0-9-]|$)" "$NOTE" \
-      || fail "T1: the roster note never names the claimant '$who' — six things hold claims on this pool and the note is their single table; designed-red naming C06 (the note's fp8_v4 sentence lands with the doc)"
+      || fail "T1: the roster note never names the claimant '$who' — six things hold claims on this pool and the note is their single table; designed-red naming C03 (the note's fifth-lane sentence lands with C03-dev's doc task)"
   done
   if ! grep -qiE 'custom-values' "$NOTE" || ! grep -qiE 'secrets.only|secrets only' "$NOTE"; then
     fail "T1: the reconciliation sentence is missing — the note must say custom-values stays secrets-only and that the per-release service blocks are this chart's per-instance carrier (ask 4's convention law, cross-cited to DECISIONS)"
@@ -266,7 +269,7 @@ if want t2; then
   rc=0
   check_rows "$NOTE" || rc=$?
   case "$rc" in
-    0) ok "T2: every roster row matches services/gpu/prod/values.yaml (claim counts, replicas, served ids AND the batched-Q9 memory pairs re-derived from the new home; strata verified ABSENT from the gpu pool; fp8v4 grammar-pending — AC1/AC5)" ;;
+    0) ok "T2: every roster row matches services/gpu/prod/values.yaml (claim counts, replicas, served ids AND the batched-Q9 memory pairs re-derived from the new home; strata verified ABSENT from the gpu pool; the fifth lane grammar-pending — AC1/AC5)" ;;
     *) fail "T2: the roster table drifted from the shipped gpu values (diagnostics above) — C02 AC5 counts against the new tree" ;;
   esac
 fi
