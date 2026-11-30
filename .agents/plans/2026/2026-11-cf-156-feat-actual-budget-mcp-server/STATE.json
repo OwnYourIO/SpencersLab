@@ -18,6 +18,19 @@
   "test_session": "ses_dd1a4ba2fffelbURR7X6nDokM7",
   "test_session_note": "re-assigned at the C04 re-pin round (2026-11-30): this session is the single author of record for every later test fix on this ticket. Predecessors: ses_df1f0c304ffe61hq5LzFUdMdyO (C01-C03 original, bound to the landing checkout), ses_de9fa4ee1ffeb7H4DQM18LdC85 (C03 re-pin, bound to the pre-rebase tree).",
   "current_wave": 4,
+  "c04_review_round2": {
+    "at": "2026-11-30T23:20:00+00:00",
+    "session": "ses_dd15be148ffef5BW4gSc2qjqLd",
+    "model": "gpu-ai/qwen3.8-flash-next-radiance",
+    "verdict": "APPROVED (fix delta; covers the two-line pragma only — round-1 substance findings and the deferred list stand unchanged)",
+    "reproduced": "aislop ci --changes exit 0 / score 100, run twice; suite 65/0 identical section split; bri gate-closed md5 109d542e on both pre and post; shared template + Chart.yaml empty diff; the new template renders nothing with the gate closed and the object with it open",
+    "negative_control": "the same file with only the two pragma lines removed returns exit 1 with security/hardcoded-secret at L23 — so the green is a real pass, not an artifact of --changes scoping",
+    "version_parity": "the PR gate pins aislop@0.20.0, not the floating 0.24.0 first used; both versions go exit 1 before / exit 0 after on the committed shape, so the leg is green on the version CI actually runs",
+    "correction_to_the_dev_premise": "the fix round asserted aislop cannot see directives inside Helm comments, so a plain YAML # was the only option. That is wrong on mechanism: aislop's directive regex accepts a # or /* inline-marker form and its fallback rescans at any marker outside quotes, so both {{- /* */ -}} and {{/* */}} suppress on 0.20.0 and 0.24.0. The chomped form is nonetheless genuinely unusable, for a DIFFERENT reason — {{- and -}} eat both newlines, joining the CLIENT_ID and CLIENT_SECRET lines into a YAML parse error. The non-chomping {{/* */}} renders a whitespace-only line with identical parsed documents and would have avoided leaking the comment text into the applied manifest.",
+    "decision_on_the_leak": "accepted as landed, per the reviewer's recommendation: YAML comments are dropped at parse so no applied field or Secret data changes (renders deep-equal to 8 identical documents), the directive is bound to one rule on one line, relocation is impossible because next-line binds to i+2 and aislop-ignore-file would be exactly the broadening the owner rejected. Two test-neutral cosmetics are recorded as owner-owned only if this file is touched again: fold the why into the directive with a ' -- ' separator, or move to the non-chomping Helm comment.",
+    "why_this_matters": "if the wrong premise reached the records, a later maintainer tidying the comment into the chomped Helm form would break the wuulf render while believing they were only cleaning markup. The accurate version says: the form is a render constraint, not a scanner limitation.",
+    "recorded_gap": "the chunk code was uncommitted during round 2, so there was no round-1 blob to byte-diff against; closed with four independent legs (negative control at L23, the 31 s5 shape legs, re-derived AC1 render values, mtime sweep) rather than claimed as equivalent."
+  },
   "c04_review": {
     "at": "2026-11-30T22:05:00+00:00",
     "session": "ses_dd18251b8ffeKAfIp3IhxAxc5k",
@@ -786,10 +799,11 @@
       "note": "the owner rework (2026-11-26, four binding instructions — DECISIONS 2026-11-26): proxy-remote removal, owner item names + real UUIDs (actualbudget-mcp-key / actualbudget-mcp-bearer), the two ExternalSecret templates + the data PVC moved into charts/actualbudget/templates/ behind the per-instance gate (mcp.enabled, chart default false, the wuulf block true) with release-prefixed collision-safe names, both UUIDs in custom-values. Lands on top of C01+C02 already committed to the branch (depends_on satisfied by branch state, not by waiting). C03's custom-values task IS the 2026-11-24 ruling's close-out leg 1 — it unblocks C02's dev_done_blocked state. Sequence: owner approval of the re-plan (plan-approval pause, plan_status proposed) -> a FRESH Test Writing session re-pins s2/s5/s6 (chunks/C03.md Tests section) -> C03 dev (runs the re-pinned suite while implementing) -> chunk review -> the final-review re-run over the whole plan (the close-out legs: Prerequisite 1 Keycloak, Prerequisite 3 the 26.12.x pin move + the attached @actual-app/api exactly-26.10.0 SDK re-check, the --enable-write flip)."
     },
     "C04": {
-      "status": "changes_requested",
+      "status": "done",
       "wave": 4,
-      "review_rounds": 1,
-      "last_verdict": "CHANGES_REQUESTED (gate-policy only — see c04_review; all 8 ACs passed on independent re-runs)",
+      "review_rounds": 2,
+      "dev_rounds": 2,
+      "last_verdict": "APPROVED (round 2, fix delta) — round 1's substance verdict stands; committed as c46f6bddc",
       "depends_on": [
         "C01",
         "C02",
