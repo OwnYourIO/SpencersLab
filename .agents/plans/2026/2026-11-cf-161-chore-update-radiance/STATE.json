@@ -4,7 +4,7 @@
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
   "current_wave": 2,
-  "updated_at": "2026-11-30T05:56:03+00:00",
+  "updated_at": "2026-11-30T06:24:35+00:00",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance",
     "type": "chore",
@@ -168,6 +168,34 @@
       "session": "ses_dd504c85effephRCuaYRiCoFoZ",
       "status": "APPROVED",
       "summary": "Fresh-context review APPROVED, no blockers/majors. Independent beyond suites: both pack pairs re-grounded LIVE vs HF tree API (sizes+sha exact); FORM executed under dead PATH (builtins-only write, dies at bare-name exec 127); kv-unset refuses rc=2 naming RADIANCE_KV_CACHE_DTYPE BEFORE any write; KV loop legs verified exercising all four C02 lanes green before the i4r designed-red (i4r last in ALL_LANE_NAMES); roster probed leg-by-leg; fences 0-diff (no i4r impl bytes, NOTES exactly 4 lanes, amd-gpu/.rulesync/.opencode untouched); test-wave integrity nothing-weakened (3->4 cap dated+toothed, ABSENT_FLAGS_BY_LANE stricter, T2 teeth real, exemption removed). LEDGER CORRECTION adopted: 'roster rc=1 T1 ONLY' was fail-fast-masked — truth = T1+T2 designed-red, both C03 (missing i4r table row). ROUTING: minor q27-boot.md:240 Q7->Q2 (C03 docs pass), nit NOTES.txt gpu-ai->gpu path (C03 docs pass), minor test_resting_lanes :63/:117/:150/:518 'naming C05'->'naming C03' (test session). Deferred: anthropic/* machine-local carry-over note -> PR body at Final Review. COORD COMMITTED the approved tree (impl charts/radiance + services gpu/monitoring + notes docs + whole test wave incl. new tp2_variants/i4r_acceptance + i4r evidence yaml, fp8v4 evidence deleted) + plan-folder follow commit; branch pushed. C03 launches (wave 2)."
+    },
+    {
+      "at": "2026-11-30T05:58:44+00:00",
+      "role": "dev-launch-C03",
+      "session": "ses_dd4f78191ffeXvZ6aVIKa7s1lc",
+      "status": "LAUNCHED",
+      "summary": "C03 dev launched (wave 2, code tier) on committed C02 base 57249dd8b. Brief: fifth lane radiance-q27-i4r (RESTING, r9700:2, q27 geometry+pack, 24Gi band, KV i4r PASSED IN via C02 mechanism; anti-duplication AC2 = configs differ ONLY by kv + identity fields); wiring trio appset/peers-hop(floor1)/catalog 5-1-0 (U-6 D-22 ladder); served id qwen3.8-27b-radiance-i4r (coord-accepted OQ1); fixtures re-capturable per plan scope ONLY golden/gpu.config.yaml + conform to existing i4r peers evidence; docs pass NOTES six-lane + roster i4r ROW (fixes roster T1 AND T2, per C02 review correction) + i4r acceptance/in6r-fallback in-repo; FOLD-INS: q27-boot.md Q7->Q2, NOTES gpu-ai path nit. Exit: radiance 0F/265P, llama-swap 0F, M9 green, roster rc=0, runbook/q27-boot/relocation stay, aislop clean. Fences: C04 untouched, chart FORM untouched, no commits. Parallel: wording sweep ses_dd4f7818effe (test_resting_lanes C05->C03 msgs, atomic, assertions unchanged). C02 commits: 57249dd8b (chunk) + docs follow (plan folder); pushed."
+    },
+    {
+      "at": "2026-11-30T06:03:18+00:00",
+      "role": "test-wording-C03-sweep",
+      "session": "ses_dd4f7818effeQiLgpTsy5MXgxE",
+      "status": "DONE",
+      "summary": "test_resting_lanes.py wording sweep: 4 specified helper tails 'naming C05'->'naming C03' (:63/:117/:150/:518) + 1 extra live self-reference reconciled (:395-396 present-tense docstring falsely claiming four landed blocks outstanding + naming C05). Kept as provenance: module header/D46/D-16 paragraphs, test_c05_* names, 'C05 AC*' criterion tags, cf-144-era origin prefixes (file's own C05/C03 dual-tag convention). Zero C06 refs existed. VERIFIED counts byte-shape-identical before/after 10F(i4r)/27P; py_compile + aislop clean. COORD NOTE: launch brief's '7 legs' was approximate — operative truth 10 i4r legs; session honored the contract correctly. Uncommitted; rides the C03 commit."
+    },
+    {
+      "at": "2026-11-30T06:16:58+00:00",
+      "role": "dev-C03",
+      "session": "ses_dd4f78191ffeXvZ6aVIKa7s1lc",
+      "status": "DONE-validation_at_fault",
+      "summary": "C03 dev COMPLETE (i4r fifth lane). FILES: services/gpu/prod/values.yaml (roster charts: entry radiance-q27-i4r, peers hop byte-conformed to read-only evidence, full lane block: pack iq8r-dflash 30876340224/9388f4c0, replicas 0, env=q27-TP2 profile + RADIANCE_KV_CACHE_DTYPE 'i4r' + own served id qwen3.8-27b-radiance-i4r, tp2/wht6, 262144, 4096, 24Gi/24Gi, quoted '2' claim both maps, NO seqs line rides fallback 8 per D-20); .opencode/opencode.jsonc (fifth trio 5/1/0, ladder 9/8/7/6/5, low-0 named tie w/ q27); NOTES.txt (C03 era marker, five-lane table, TWO-TP2-VERSIONS + anti-duplication law, three-lane claim math, roster home repointed off gpu-ai path); roster note (fifth row machine-checked + i4r acceptance para A/B + printed-M bar + one-line i4r->i6r fallback + DECISIONS rider + ladder/ties + four-of-five never-default); q27-boot.md Q7->Q2 mislabel fix (fold-in); golden/gpu.config.yaml (+10 sanctioned peers delta); DEVIATION .github/workflows/radiance-render-tests.yaml (+10, OUTSIDE Files-in-scope, mandated by read-only test_c05_ci_extracts_and_renders_each_new_lane[radiance-q27-i4r] — legit, CI not a secret/chart surface, FLAG FOR REVIEW). VALIDATION: radiance 264P/1F (->265P/0F w/ fold-fix), llama-swap 520P/9S/1F (->521P/9S/0F w/ hop re-pin), pipeline-models 9-ok incl M9, roster 4-ok, runbook 5-ok, q27-boot 6-ok, relocation 7ok+p8-red (->8ok), helm lint both, aislop 0e/0w. THREE validation_at_fault (all mechanical, one STRENGTHENS) -> routed test session ses_dd58c37efffe: #1 radiance_testlib.config_leaf_paths folds served-id by re-splitting dotted path -> qwen3.8-* dots break anti-dup fold (fix fold at path==models, STRENGTHENS AC2 falsification); #2 test_flashnext_blast_radius pins 5-hop, read-only no_phantom+evidence mandate 6th (fix consume L.RESTING_RADIANCE_LANES); #3 radiance-relocation p8 pins 4 appNames, read-only roster-entry-override mandates 5th (fix 5-name sorted want, teeth stay). PROOFS in /tmp/opencode/cf161/proof/ (sandbox, repo test files untouched). IN-TREE: test_resting_lanes carries sibling wording sweep (coord's, fold into C03 commit). PRE-EXISTING red: tests/notes/cf160-pointers.sh p3 red AT HEAD (subject .agents/loops/pipeline-dispatch.md deleted by cf-140 7a3aa3e30) -> FRICTION, out of C03 scope, same re-pin family, do NOT hold. U-6 rulings for commit: R1 pack IQ8R-DFlash (Q3); D-15 KV batched Q2 (Q7 mislabel fixed); D-20 seqs=fallback 8 no authored line; D-22 trio 5/1/0 ladder grows down never steal ranks. NEXT: repairs -> fresh C03 review (flag CI-workflow deviation + golden delta)."
+    },
+    {
+      "at": "2026-11-30T06:24:35+00:00",
+      "role": "test-repair-C03",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "DONE",
+      "summary": "All 3 filings LANDED. #1 config_leaf_paths folds at walk time (path==models -> key IS id; no dotted re-split): live pair 9/9 shared keys, value_deltas EXACTLY {models.<ID>.kv-cache-dtype: (i8,i4r)}, flip-to-i8 falsification now NON-VACUOUS (owner AC2 law hardened). #2 blast-radius cardinality derives from L.RESTING_RADIANCE_LANES (one authority; better variant), blast meaning untouched. #3 p8 five-name sorted wave + 4th sibling in override loop, pre-move teeth verified structurally AND by run (GPU-APPNAME-WAVE + GPUAI-STRIP both fired). FILING-ADJACENT (reported not filed): M8's 3 stale gpu-ai carrier reads re-aimed to gpu home (cf-160 C02 relocation; reads were blind post-move, masked by designed-red; value assertions untouched). EXIT SHAPES EXACT: radiance 265P/0F FULL GREEN; llama-swap 521P/9S/0F; relocation 8-ok; spine 18P; pipeline-models default 9-ok + M9 five-trio green (9/5/1,8/4/0,7/3/2,6/2/1,5/1/0); roster 4-ok. M8[C05] cf-143-era arm STILL RED: demands q27-riding rows contradicting D16/M5 (fn rows); test author STOPPED per rule (law decision, not mechanical) and escalated for coord adjudication. COORD RULING: PARKED as named test-debt (STATE deferred[] + FRICTION) — outside plan Commands, outside default run, never green, rewriting cf-143 AC expectations is not cf-161 authority; rides PR body/Final Review. Fresh C03 review launched ses_dd4dfbd7effe with parked-red instruction + CI-workflow deviation adjudication."
     }
   ],
   "chunks": {
@@ -209,7 +237,7 @@
       "review_rounds": 1,
       "dev_session": "ses_dd54750f2ffetSBepXHT2YrBna",
       "review_session": "ses_dd504c85effephRCuaYRiCoFoZ",
-      "commits": ["C02 chunk (impl+test-wave+docs, see ledger review-C02 entry for hash)", "plan-folder update follows"],
+      "commits": ["57249dd8b (impl + whole test wave + docs re-freezes, Card: AD-161)", "plan-folder update (next commit)"],
       "last_verdict": "REVIEW APPROVED (round 1, fresh context, on the uncommitted tree over f424ae517). All validations reproduced in reviewer's own run (36F/229P C03-attributed, i4r verified LAST in ALL_LANE_NAMES so KV loop legs exercise all four lanes green first; 18P spine; runbook 5-ok; q27-boot 6-ok; relocation 8-ok; pipeline-models 9ok+M9 C03; fences 0-diff; rulesync no-op; aislop 0e/0w). Independent proofs: packs re-grounded live vs HF; FORM run under dead PATH (builtins-only, 127 bare-name), kv-unset rc=2 naming env BEFORE write; AC5 line-by-line (:237 guard, :319 render, i8 at :1554/:1884/:2049/:2185). Findings (non-blocking, routed): minor docs q27-boot.md:240 cites Q7 -> Q2 (folded into C03 docs pass); minor test test_resting_lanes :63/:117/:150/:518 helper msgs say C05 -> C03 sweep (test session); nit NOTES.txt gpu-ai path (C03 docs touch); LEDGER CORRECTION: roster fail-fast hides T2 — honest reading 'roster rc=1, T1+T2 designed-red, both C03 (missing i4r table row)', C03 docs task must add the row.",
       "handoffs": [
         {
@@ -236,13 +264,29 @@
       ]
     },
     "C03": {
-      "status": "pending",
+      "status": "in-progress",
       "wave": 2,
       "depends_on": ["C02"],
-      "dev_rounds": 0,
+      "dev_rounds": 1,
       "review_rounds": 0,
-      "last_verdict": null,
-      "handoffs": []
+      "dev_session": "ses_dd4f78191ffeXvZ6aVIKa7s1lc",
+      "last_verdict": "dev COMPLETE + 3 test filings REPAIRED by test author; exit shapes exact: radiance 265P/0F FULL GREEN, llama-swap 521P/9S/0F, relocation 8-ok (teeth fired), M9 five-trio green, roster 4-ok. M8[C05] cf-143-era arm PARKED (STATE deferred, outside plan Commands). Fresh review in flight ses_dd4dfbd7effe incl. adjudicating the CI-workflow +10 deviation; on APPROVED -> commit+push -> C04.",
+      "handoffs": [
+        {
+          "at": "2026-11-30T06:16:58+00:00",
+          "role": "dev",
+          "session": "ses_dd4f78191ffeXvZ6aVIKa7s1lc",
+          "status": "DONE-validation_at_fault",
+          "summary": "See ledger dev-C03 entry (full files/filings/U-6 rulings R1/D-15/D-20/D-22 for commit msg). Lane radiance-q27-i4r RESTING with kv i4r passed-in; catalog 5/1/0; NOTES five-lane + claim math; roster row + acceptance bar + i6r one-line fallback; boot-note Q7->Q2 fold-in fixed; pipeline-models/roster/runbook/q27-boot all green already; aislop 0e/0w. Fences held (C04 surfaces untouched; C02 FORM untouched)."
+        },
+        {
+          "at": "2026-11-30T06:24:35+00:00",
+          "role": "test-repair",
+          "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+          "status": "DONE",
+          "summary": "3 filings landed + M8 carrier re-aim; exit shapes EXACT (265P/0F full green, 521P/9S/0F, relocation 8-ok, M9 five-trio green, roster 4-ok). M8[C05] parked by coord ruling (STATE deferred). See ledger test-repair-C03."
+        }
+      ]
     },
     "C04": {
       "status": "pending",
@@ -255,7 +299,9 @@
     }
   },
   "blocked": [],
-  "deferred": [],
+  "deferred": [
+    "M8[C05] test-debt (2026-11-30 coord ruling): tests/pipeline-models/surface.sh explicit-subset arm M8[C05] demands cf-143-era class-table rows (qwen3.8-27b-radiance-urgent @ 8) contradicting the shipped D16/M5 law (fn rows, M5 green); NEVER ran green end-to-end, predates cf-161, unmasked-not-caused by C03; NOT in default 9-leg run, NOT in plan Commands. Re-forging = tested-law decision belonging to its own ticket, NOT cf-161 authority (same discipline as amd-gpu 1F + cf160-pointers p3). PARKED; rides the PR body + Final Review note. C03 review instructed not to hold on it."
+  ],
   "gates": {
     "q1_target_version": "ANSWERED 2026-11-30: 2.4.1 — C02 literals fixed",
     "q2_kv_pair": "ANSWERED 2026-11-30: i8 (current) + i4r (smaller, in-repo acceptance, i6r fallback) — MECHANICS DELTA 2026-11-30 post-approval: kv is a required passed-in per-lane input mirroring RADIANCE_MODEL_PATH (DECISIONS 'Post-approval requirement change'); values unchanged",
