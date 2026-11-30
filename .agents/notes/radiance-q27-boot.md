@@ -83,7 +83,13 @@ bug — the same tail law the fn runbook carries.
 The pack stages onto the SHARED `llama-swap` 500Gi claim [2026-11-28 cf-160 Q11: superseded-for-gpu — the relocated fleet rides gpu's EXISTING 300Gi claim, the stay-300Gi owner ruling with the headroom risk accepted (U-3 first-refetch observation; expansion a later owner option); the 500Gi size and the strata tables sharing that claim are the gpu-ai era] — fn's 113.6 GiB
 plus the strata tables already live there, and q27 adds 18.05 GiB
 (`qwen3.8-27b-mxfp4.rad`, 19,377,119,232 bytes, lfs `a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8`,
-ungated — the subtree's own ledger, R19-S1). Read the free space BEFORE
+ungated — the subtree's own ledger, R19-S1) [2026-11-30 cf-161 C02: the
+lane's service ledger now stages `qwen3.8-27b-iq8r-dflash.rad` —
+30,876,340,224 bytes (28.76 GiB), lfs `sha256:9388f4c0…dfcc`, ungated — the
+mxfp4 byte and the 18.05 GiB figure are the first-boot era's receipt, kept
+as history; the scale act re-reads free space against the bigger pack, and
+fn's pack likewise moved (113.60 → 113.32 GiB, the iqr-v4 swap — the runbook's
+step-1 table carries the trio)]. Read the free space BEFORE
 scaling up:
 
 ```bash
@@ -212,17 +218,41 @@ it prints whether one 200K session fits and what the served aggregate
 actually is. Write nothing here — read and paste, and start only once
 Step 2's staging receipt has printed.
 
-The expectation first — this is the ONE shipped q27 profile, the landed
-`radiance-q27:` subtree's args list verbatim (the contract script
-parse-compares this block against the subtree; re-typed drift here is the
-red class). `--host ::` is the lane's idiom as shipped, not the recipe's
-literal (OQ-15 ruled), and no key flag rides it — the recipe's api-key
-rider was DROPPED by D54(2) and lives only as the Step 0 prose:
+The expectation first — this is the ONE shipped q27 profile, in the shape
+the 2.4.1 engine actually boots (cf-161 R2 re-freeze: the chart-owned FORM
+renders the file, the container's whole command is the single `--config`
+line; the contract script tokenizes this block against the boot vector the
+shipped carrier composes on the lane env — re-typed drift here is the red
+class). `::` is the lane's host idiom as shipped, not the recipe's literal
+(OQ-15 ruled), and no key flag rides it — the recipe's api-key rider was
+DROPPED by D54(2) and lives only as the Step 0 prose:
 
-```bash
-radiance --model /models/radiance/qwen3.8-27b-mxfp4.rad --port 8000 --host :: \
-  --tp 1 --max-model-len 262144 --max-num-seqs 8 --kv-cache-dtype fp8 \
-  --prefix-cache-mib 4096 --served-model-name qwen3.8-27b-radiance
+```text
+exec radiance --config /tmp/radiance.yaml
+
+# [2026-11-30 cf-161 C02 — the 2.x rendered-config shape. The FORM renders
+# this file from the lane's rendered env at boot; the line above is the
+# container's whole command (2.4.1 rad-yaml transport — the flat pre-2.0
+# flag line is REFUSED outright). The 1.x argv witnesses retired with the
+# transport, flag by flag: `--model` became the models entry's model key,
+# `--port 8000` and `--host ::` became the server scope, the retired
+# `--kv-cache-dtype` flag is the REQUIRED lane-env input now (rendered i8
+# by ruling Q2 — annotate: this pointer originally read "Q7"; the owner's
+# batched Q7 recipe carried NO kv flag, the KV pair ruling is the batched
+# Q2 one, cf-161 D-15 re-verified against the ruling text), and
+# `--served-model-name qwen3.8-27b-radiance` became the
+# models: entry key (R6: the served id IS the key).]
+server:
+  port: 8000
+  host: "::"
+models:
+  qwen3.8-27b-radiance:
+    model: "/models/radiance/qwen3.8-27b-iq8r-dflash.rad"
+    tp: 1
+    max-model-len: 262144
+    max-num-seqs: 8
+    kv-cache-dtype: "i8"
+    prefix-cache-mib: 4096
 ```
 
 **[2026-11-23 C02 follow-up, re-pin wave — current-law witness, not
@@ -236,6 +266,21 @@ boot print adjudicates both paths). The pre-C02 block read
 Step 4's annotated envelope — a witness that restated the past would fail
 its own equality law, so the value is re-pinned here while the history
 stays annotated, not erased.
+
+**[2026-11-30 cf-161 C02, R2 re-aim — current-law witness again, in the
+rendered-config shape.]** The equality source moved once more with the
+transport (subtree args → the composed vector at D43 → the booted config on
+the rad-yaml FORM, whose whole boot vector is the block's single `--config`
+line): the 2026-11-23 figure survives inside the new shape as the
+`max-model-len: 262144` key. The pack byte became
+`/models/radiance/qwen3.8-27b-iq8r-dflash.rad` (30,876,340,224 B =
+28.76 GiB, lfs `9388f4c0…dfcc` — registry-grounded in the lane's service
+ledger; the mxfp4 figures above are the first-boot era's receipt, kept as
+history) and the kv byte became `i8` under the cf-161 rulings; the 1.x
+flat-flag form and its REFUSED `fp8` dtype retired outright, 2.4.1 refusing
+that CLI. The PREDICTED-NOT-TO-FIT posture is untouched by the move: same
+sizing, the 2.x boot print adjudicates both paths (D2 law unchanged), on the
+28.76 GiB pack.
 
 ```bash
 kubectl -n default logs deploy/gpu-radiance-q27 -c radiance | head -120
@@ -306,6 +351,18 @@ Read, in order:
    Expect the claim `amd.com/gpu-r9700: 1` and the 24Gi request==limit
    pair (cpu and the claim are chart-inherited — D26, the overlay cannot
    remove them).
+   [2026-11-30 cf-161 C04 — dated annotation, the step text above stays as
+   the gpu-ai-era record: this console is the C04 deploy console. On the gpu
+   VM the q27 lane now claims the W7900 repoint, so the reads above expect
+   the node to advertise `amd.com/gpu-w7900: 1` (single card — the Q5
+   ruling's assumed 7448/00 patched-table row; this very print IS its
+   verification) and the pod's resources to carry the `amd.com/gpu-w7900:
+   "1"` pair beside the unchanged 24Gi request==limit. A node print WITHOUT
+   `gpu-w7900` is the ruled STOP: the lane stays Pending, the row is
+   re-ruled, nothing is guessed (RESEARCH §6); the first successful boot
+   print is the receipt the Q6 compute-and-go ruling books. The
+   `amd.com/gpu-r9700: 1` expectation and the ai-gpu node name above are
+   history — read them as the pre-relocation, pre-repoint shape.]
 7. **The `link` line.** The engine's own `link` row is the authoritative
    host↔card witness on this box (D50(2)); `/diagnostics` re-reads it
    live. Expect `16.0 GT/s x4` — the chapter is CLOSED (D44/D51). A lower

@@ -33,6 +33,10 @@
 #   product field is exactly r9700: renamed 2026-11-22 per D21; the marketing
 #   string sanitizes to the HISTORICAL pool, never to this name)
 #   1586, C1|C3|C6|D1 -> gpu-8060s  (Radeon 8060S Graphics, Strix APU — carried rows)
+#   7448, 00 -> gpu-w7900  (AMD Radeon Pro W7900 — the cf-161 C04 third card,
+#   owner Q5 ruling 2026-11-30: the pair is ASSUMED 7448/00 without a pre-landed
+#   lspci paste, the node's advertisement at deploy verifies it; a 744A/744B
+#   variant print re-rules the row, never guessed — RESEARCH §6)
 # The node advertises amd.com/gpu-r9700 + amd.com/gpu-8060s and bare
 # amd.com/gpu disappears - a stray bare claim schedules Pending by design
 # (loud). Claimants: radiance the R9700 pool (C02), llama-swap the APU pool
@@ -53,6 +57,18 @@
 # lowest-KFD-NodeId card free at admission). Single prose authority for the
 # claim math and combination verdicts:
 # .agents/notes/radiance-multi-instance-roster.md.
+# [2026-11-30 cf-161 C04 — the THIRD card, Q5/Q6 compute-and-go]: the gpu node
+# gains the W7900 (owner: the card is in it), so this table carries 7448/00 too
+# and the node is expected to advertise THREE pools — amd.com/gpu-r9700 (two
+# cards), amd.com/gpu-8060s (one) and amd.com/gpu-w7900 at pool count 1 (one
+# card per the owner; the count is boot-advertised, never authored here — the
+# repo only ever authors the claim side). Claimants move with the wave: the two
+# radiance TP1 lanes (q27, flash-TP1) claim gpu-w7900 at 1 each; the three TP2
+# lanes keep claiming the R9700 pair at 2. A node-status print WITHOUT
+# gpu-w7900 means the assumed row is wrong (744A/744B variant or missing
+# pass-through): the W7900 lanes sit Pending — loud, by design — lane-UP STOPS
+# and the row is re-ruled at deploy (the plan's verification leg; RESEARCH §6
+# refuses to guess the variant's product string).
 # WATCH: if a future plugin image ever moves its IDs lookup path (the
 # Dockerfile COPY law that makes this mount apply), the mount silently stops
 # applying and the node falls back to advertising the BAKED-table name ->
@@ -208,12 +224,22 @@ app-template:
       # code constants, so no table content can produce the owner's first
       # literal — that rejected string is impossible by construction
       # (§R7-Q1) and appears nowhere claim-shaped anywhere.
+      # [2026-11-30 cf-161 C04, dated]: the content law grew EXACTLY ONE row —
+      # 7448/00 with product field EXACTLY w7900 (the Q5 ruling's third card);
+      # the "single 7551/C0 row" wording above is the pre-wave shape, and the
+      # sanitizer maps w7900 through the same mechanism to gpu-w7900.
       # MINIMALITY LAW: this is NOT the full 752-row baked table — any
       # (device,revision) pair ABSENT from it falls back to bare
       # amd.com/gpu (the C06 step-0 gate-(a) fallback-trap decision tree).
       # This node is bounded by the two cards TODAY; a TP2 card of any new
       # pair REQUIRES table re-verification (carry or ADD the row) BEFORE
       # trusting scheduling — the TP2 doc §6 law.
+      # [2026-11-30 cf-161 C04, annotate-never-rewrite]: "the two cards" was
+      # the two-R9700s reading; the admitted set is now EXACTLY 7551/C0 + the
+      # carried 1586 rows + 7448/00 — one row for the third card, no wider.
+      # The 744A/744B variants are NOT admitted (their product strings are
+      # never guessed, RESEARCH §6): a boot print refuting 7448/00 re-rules
+      # the row through a fresh ruling, it does not widen this table.
       # Table provenance: rows spliced from the fetched v1.31.0.12 file
       # (authority + full-file sha256 in tests/evidence/
       # pre-c08-amdgpu-ids-rows.txt header); the D24 rename edits ONLY the
@@ -241,3 +267,4 @@ app-template:
           1586,	D4,	AMD Radeon 8050S Graphics
           1586,	D5,	AMD Radeon 8040S Graphics
           7551,	C0,	r9700
+          7448,	00,	w7900

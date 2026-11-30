@@ -1,12 +1,19 @@
 # cf-143 C02 — the image pin + digest ledger (chunks/C02.md Tests bullet 6;
 # AC5; DECISIONS D2). Posture: upstream public image `docker.io/stilldeadcode/
-# radiance:1.17.0` with a datasource=docker renovate pin comment, pullPolicy
-# IfNotPresent, and BOTH digests as labeled LEDGER COMMENTS — the amd64 image
-# manifest sha256:6fb0e99b… (the valid digest-pin form, RESEARCH RQ0/S4/S11)
-# and the tag's index sha256:c2acbaa3… — "which is which" spelled out, plus
-# the tag-rebuild caution (the unified-vulkan-262 precedent: tags CAN be
-# rebuilt in place) and why there is no digest FIELD (repo has no
+# radiance:<engine tag>` with a datasource=docker renovate pin comment,
+# pullPolicy IfNotPresent, and BOTH digests as labeled LEDGER COMMENTS — the
+# amd64 image manifest sha and the tag's index sha — "which is which" spelled
+# out, plus the tag-rebuild caution (the unified-vulkan-262 precedent: tags
+# CAN be rebuilt in place) and why there is no digest FIELD (repo has no
 # image.digest precedent — tags + ledger only).
+#
+# cf-161 C02 re-anchor (2026-11-30, dated — replaced, never silently deleted):
+# the 1.17.0-era figures above (tag 1.17.0, manifest 6fb0e99b…, index
+# c2acbaa3…) are the CLOSED provenance; the ledger now rides the Q1 pin trio —
+# 2.4.1 with manifest 31011253… and index 35eeee19… (Docker Hub API, re-
+# verified 2026-11-30 per the C02 precondition; the retired digests are BAN
+# needles: R.REFUSED_IMAGE_DIGESTS). The pack ledger moves with the Q3 pack
+# swap (IQR-V4 flash, IQ8R-DFlash q27 — registry-grounded bytes/LFS).
 #
 # Red state at handoff (designed): every leg red until C02 lands. Pure file
 # reads — no helm, no skip.
@@ -54,8 +61,12 @@ def test_renovate_pin_comment_parses():
     above the tag line (the llama-swap precedent shape)."""
     lines = _values_text().splitlines()
     tag_idx = [i for i, ln in enumerate(lines)
-               if re.match(r"^\s*tag:\s*[\"']?1\.17\.0[\"']?\s*(#.*)?$", ln)]
-    assert tag_idx, "C02 AC5: no image tag line `tag: 1.17.0` in charts/radiance/values.yaml"
+               if re.match(r"^\s*tag:\s*[\"']?" + re.escape(R.IMAGE_TAG) + r"[\"']?\s*(#.*)?$", ln)]
+    assert tag_idx, (
+        f"C02 AC5 / cf-161: no image tag line `tag: {R.IMAGE_TAG}` in charts/radiance/values.yaml "
+        "— designed-red naming C02's pin trio (the 1.17.0 pin the line still carries is boot-"
+        "incompatible with the rad-yaml FORM)"
+    )
     window = " ".join(ln for i in tag_idx for ln in lines[max(0, i - 6):i + 1])
     assert re.search(
         r"#\s*renovate:\s*datasource=docker\s+depName=docker\.io/stilldeadcode/radiance", window
@@ -68,7 +79,10 @@ def test_renovate_pin_comment_parses():
 
 def test_image_spec_shape():
     img = _image_block_values()
-    assert str(img.get("tag")) == R.IMAGE_TAG
+    assert str(img.get("tag")) == R.IMAGE_TAG, (
+        f"C02 AC5 / cf-161: image tag is {img.get('tag')!r}, want {R.IMAGE_TAG!r} — the Q1 pin "
+        "trio has not been retargeted (designed-red naming C02)"
+    )
     assert img.get("pullPolicy") == "IfNotPresent", (
         f"C02 AC5: pullPolicy {img.get('pullPolicy')!r} — the digest-pinned upstream public "
         "image ships IfNotPresent (the :main+Always law is for OWNYOURIO re-exports only, gotcha 15)"
@@ -86,12 +100,18 @@ def test_both_digests_ledgered_and_labeled():
     text = _values_text()
     digests = set(re.findall(r"sha256:[0-9a-f]{64}", text))
     assert R.AMD64_IMAGE_MANIFEST in digests, (
-        "C02 AC5: the amd64 image-manifest digest sha256:6fb0e99b… is not ledgered in full "
-        "64-hex form (RESEARCH S4: exactly the guide's pin, valid for 1.17.0@<digest>)"
+        f"C02 AC5 / cf-161: the amd64 image-manifest digest {R.AMD64_IMAGE_MANIFEST[:16]}… is not "
+        "ledgered in full 64-hex form (RESEARCH S4: the pin shape matters; valid for "
+        f"{R.IMAGE_TAG}@<digest>) — designed-red naming C02's pin trio"
     )
     assert R.INDEX_DIGEST in digests, (
-        "C02 AC5: the tag's index digest sha256:c2acbaa3… is not ledgered — both spellings "
-        "ride the comment, each named (RQ0: 'pin shape matters')"
+        f"C02 AC5 / cf-161: the tag's index digest {R.INDEX_DIGEST[:16]}… is not ledgered — both "
+        "spellings ride the comment, each named (RQ0: 'pin shape matters')"
+    )
+    retired = [d for d in digests if any(d.startswith(p) for p in R.REFUSED_IMAGE_DIGESTS)]
+    assert not retired, (
+        f"cf-161 C02 AC3: the retired 1.17.0 digests {retired} still ride the ledger — a stale "
+        "digest next to a 2.4.1 tag is exactly the ambiguity the labeled ledger exists to kill"
     )
     flat = " ".join(text.split())
     assert re.search(r"(?i)(amd64|image[- ]?manifest)", flat) and re.search(r"(?i)index", flat), (
@@ -111,9 +131,16 @@ def test_pack_ledger_comment():
     chart-side); same needles, region text of the block is the source."""
     text = R.lane_region_text("radiance")
     flat = " ".join(text.split())
-    assert R.PACK_REPO in text, f"C02: the pack ledger omits the HF repo {R.PACK_REPO}"
-    assert re.search(r"121[,_]?969[,_]?901[,_]?568", flat), (
-        f"C02: the pack byte count {R.PACK_BYTES:,} is not in the ledger"
+    assert R.PACK_REPO in text, (
+        f"C02 / cf-161: the pack ledger omits the HF repo {R.PACK_REPO} — designed-red naming "
+        "C02's pack swap (the retired trunk's repo names the refused 1.x container)"
     )
-    assert R.PACK_LFS_SHA in text, "C02: the pack lfs sha 0af5e962… is not ledgered in full"
+    assert str(R.PACK_BYTES) in flat.replace(",", "").replace("_", "") , (
+        f"C02: the pack byte count {R.PACK_BYTES:,} is not in the ledger (registry-grounded — "
+        "the IQR-V4 swap moved it; a ledger carrying the old 121,969,901,568 is stale-by-value)"
+    )
+    assert R.PACK_LFS_SHA in text, (
+        f"C02: the pack lfs sha {R.PACK_LFS_SHA[:8]}… is not ledgered in full (the 0af5e962… "
+        "sha belongs to the startup-refused 1.x pack)"
+    )
     assert re.search(r"(?i)ungated", flat), "C02/RQ0: 'ungated' (gated:False verified) is not stated"

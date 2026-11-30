@@ -1008,16 +1008,17 @@ const CF143_C15_BASE_KEYS = CF143_BASE_KEYS.concat(["qwen3.8-flash-next-radiance
     "qwen3.8-flash-next-radiance-urgent", "qwen3.8-flash-next-radiance-low"]);
 const D19_BASE_KEYS = CF143_C15_BASE_KEYS.concat(["qwen3.8-27b-radiance",
     "qwen3.8-27b-radiance-urgent", "qwen3.8-27b-radiance-low"]);
-// fp8v4-lane C01 RE-FREEZE (2026-11-24, D-22 authorized the ladder): the base
+// U-6 fifth-lane C01 RE-FREEZE (2026-11-24, D-22 authorized the ladder), re-
+// frozen by cf-161 C03 to the rebased i4r id: the base
 // gains the fifth trio so the live delta stays EXACTLY the six C05 rows — a
 // seventh ADDED row still refuses (:1029 teeth), and until the owner's Landing
 // step-6 rows land the trio shows as `removed`, the designed catalog-red window
 // (R-6). The twelve existing rows never move; only the freeze point advances.
-const FP8V4_C01_BASE_KEYS = D19_BASE_KEYS.concat(["qwen3.8-27b-radiance-fp8v4",
-    "qwen3.8-27b-radiance-fp8v4-urgent", "qwen3.8-27b-radiance-fp8v4-low"]);
+const I4R_C03_BASE_KEYS = D19_BASE_KEYS.concat(["qwen3.8-27b-radiance-i4r",
+    "qwen3.8-27b-radiance-i4r-urgent", "qwen3.8-27b-radiance-i4r-low"]);
 const liveKeys = Object.keys(models).sort();
-const added = liveKeys.filter(k => !FP8V4_C01_BASE_KEYS.includes(k));
-const removed = FP8V4_C01_BASE_KEYS.filter(k => !liveKeys.includes(k));
+const added = liveKeys.filter(k => !I4R_C03_BASE_KEYS.includes(k));
+const removed = I4R_C03_BASE_KEYS.filter(k => !liveKeys.includes(k));
 const wantAdded = ['qwen3.8-flash-next-radiance-tp1', 'qwen3.8-flash-next-radiance-tp1-urgent',
                    'qwen3.8-flash-next-radiance-tp1-low',
                    'qwen3.8-27b-radiance-tp2', 'qwen3.8-27b-radiance-tp2-urgent',
@@ -1026,9 +1027,9 @@ const wantRemoved = ['qwen3.8-27b-vllm', 'qwen3.8-27b-vllm-urgent', 'qwen3.8-27b
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
 if (!deltaOk(added, removed))
-  errs.push(`live catalog rows added vs the fp8v4 re-frozen base are ${JSON.stringify(added)}, want exactly the six C05 trio rows (the frozen delta bars a seventh row as firmly as it bars a missing one; fn's, q27's and the fp8_v4 trios live inside the re-frozen base)`);
+  errs.push(`live catalog rows added vs the cf-161 re-frozen base are ${JSON.stringify(added)}, want exactly the six C05 trio rows (the frozen delta bars a seventh row as firmly as it bars a missing one; fn's, q27's and the i4r trios live inside the re-frozen base)`);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live catalog rows removed vs the fp8v4 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio once the fifth trio lands (the fp8_v4 trio shows here as 'removed' until the owner's Landing step-6 rows arrive — the designed catalog-red window R-6; every other row stays live, strata AND the landed radiance trios included)`);
+  errs.push(`live catalog rows removed vs the cf-161 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio once the fifth trio lands (the i4r trio shows here as 'removed' until C03-dev's catalog rows arrive — the designed catalog-red window, cf-161 form of R-6; every other row stays live, strata AND the landed radiance trios included)`);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
 // check, this arm reddens first — a delta that cannot refuse growth is a
@@ -1038,7 +1039,7 @@ if (deltaOk(added.concat(['qwen3.8-planted-seventh']).sort(), removed))
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/rad-catalog.js" "$CAT" \
-    || fail "M8: the radiance catalog contract is violated (FIVE trios under one ladder: fn 9/5/1 + q27 8/4/0 HOLD + D19's two resting-lane trios + the fp8_v4 trio 5/1/0 via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure with the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the fp8v4 re-frozen base (added == the six C05 trio rows exactly, a seventh row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + M8 header)"
+    || fail "M8: the radiance catalog contract is violated (FIVE trios under one ladder: fn 9/5/1 + q27 8/4/0 HOLD + D19's two resting-lane trios + the i4r trio 5/1/0 via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure with the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-161 re-frozen base (added == the six C05 trio rows exactly, a seventh row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + M8 header)"
   # M8-B: the ctx axis, both ends + the documented divergence. The cf-143 leg
   # asserted catalog ctx == the shipped maxModelLen; the owner's 2026-11-22
   # catalog edit (b3d7fada8, D27) makes the two figures deliberately different,
@@ -1063,9 +1064,12 @@ JS
   python3 - <<'PY' || fail "M8: the radiance ctx axis drifted off its ruling (served scalar / catalog figure / the comment that reconciles them)"
 import re, sys, yaml
 try:
-    svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
+    # cf-160 C02 home re-aim (dated, cf-161 C03 validation round): the radiance
+    # roster block rides the gpu file since the relocation — the gpu-ai twin
+    # carries no radiance block anymore, and reading there made this arm blind.
+    svc = yaml.safe_load(open("services/gpu/prod/values.yaml"))
 except FileNotFoundError:
-    sys.exit("services/gpu-ai/prod/values.yaml missing — the ctx needle's carrier (the radiance roster block) cannot be read")
+    sys.exit("services/gpu/prod/values.yaml missing — the ctx needle's carrier (the radiance roster block) cannot be read")
 block = ((svc.get("radiance") or {}).get("app-template") or {})
 # D43 (2026-11-22) re-anchor: the pod's served admission ceiling reaches the
 # engine as the RADIANCE_MAX_MODEL_LEN env the compose wrapper feeds to
@@ -1105,7 +1109,9 @@ PY
   python3 - <<'PY' || fail "M8: the radiance wire id is not in peers.radiance.models, or a strata id vanished from peers.strata.models (serving-fact law + Q5 KEEP needle)"
 import sys, yaml
 ev = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-peers-expected.yaml"))["radiance"]
-svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
+# cf-160 C02: peers.radiance + peers.strata ride the GPU router since the
+# relocation (the gpu-ai golden collapsed to no radiance hop) — read the home.
+svc = yaml.safe_load(open("services/gpu/prod/values.yaml"))
 peers = ((svc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
 rad = peers.get("radiance")
 assert rad is not None, "peers.radiance missing — C04 must land before C05's bar (wave 3 dep)"
@@ -1125,7 +1131,8 @@ PY
   python3 - <<'PY' || fail "M8: the q27 wire id is not served via peers.radiance-q27 at the evidence floor 4 (C15 serving-fact clone — designed-red naming C15-dev D3)"
 import yaml
 ev27 = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-q27-peers-expected.yaml"))["radiance-q27"]
-svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
+# cf-160 C02 home re-aim: the q27 hop rides the GPU router (see M8-C above).
+svc = yaml.safe_load(open("services/gpu/prod/values.yaml"))
 peers = ((svc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
 q27 = peers.get("radiance-q27")
 assert q27 is not None, "peers.radiance-q27 missing — C15 dev D3 has not landed (designed-red naming C15)"
@@ -1392,9 +1399,9 @@ fi
 #   q27       (live)     8       4       0      4
 #   flash-tp1 (new)      7       3       2      3
 #   q27-tp2   (new)      6       2       1      2
-#   fp8v4     (new)      5       1       0      1   # D-22 authorized 2026-11-24
+#   i4r       (new)      5       1       0      1   # D-22 authorized 2026-11-24, cf-161 C03 rebased
 #
-# D19's shipped collision (fn low 1 == 27b-tp2 low 1) and the fp8v4 low 0 ==
+# D19's shipped collision (fn low 1 == 27b-tp2 low 1) and the i4r low 0 ==
 # q27 low 0 tie are BOTH accepted NAMED ties: the five lanes are five separate
 # engines with five separate queues, each peer's floor is per lane, and the
 # "four engines, four queues" justification D19 recorded extends to five
@@ -1438,7 +1445,7 @@ const LANES = [
   { base: 'qwen3.8-27b-radiance',             urgent: 8, def: 4, low: 0, floor: 4 },
   { base: 'qwen3.8-flash-next-radiance-tp1',  urgent: 7, def: 3, low: 2, floor: 3 },
   { base: 'qwen3.8-27b-radiance-tp2',         urgent: 6, def: 2, low: 1, floor: 2 },
-  { base: 'qwen3.8-27b-radiance-fp8v4',       urgent: 5, def: 1, low: 0, floor: 1 },
+  { base: 'qwen3.8-27b-radiance-i4r',       urgent: 5, def: 1, low: 0, floor: 1 },
 ];
 // D47 ctx law, value half: the trained-window figure every radiance row must
 // carry. Stated for ALL four lanes (the family-wide law); the six NEW rows are
@@ -1528,7 +1535,7 @@ for (const lane of LANES) {
 //  * every trio is strictly decreasing within its own lane, and NO rung is
 //    negative: the catalog has only ever shipped non-negative body.priority
 //    (six live rows, 0..9) — negative rungs are out of the verified class.
-// The SECOND NAMED low tie (fp8v4 low 0 == q27 low 0) is AUTHORIZED 2026-11-24
+// The SECOND NAMED low tie (i4r low 0 == q27 low 0) is AUTHORIZED 2026-11-24 (D-22), re-adopted for the cf-161 rebased lane
 // by D-22: five engines, five queues, floors per lane — the "four engines,
 // four queues" justification D19 recorded for fn/27b-tp2 extends literally.
 // Binding invariant (restated so the leg never drifts): the TWELVE existing
@@ -1536,7 +1543,7 @@ for (const lane of LANES) {
 // (D27 holds). The tie leg greens on C01's own authoring, no pending ruling.
 const ACCEPTED_LOW_TIES = [
   ['qwen3.8-flash-next-radiance', 'qwen3.8-27b-radiance-tp2'],
-  ['qwen3.8-27b-radiance', 'qwen3.8-27b-radiance-fp8v4'],
+  ['qwen3.8-27b-radiance', 'qwen3.8-27b-radiance-i4r'],
 ];
 function lowTieErrors(lanes) {
   const bad = [];
@@ -1601,7 +1608,7 @@ errs.push(...lowTieErrors(LANES));
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/fleet.js" "$CAT" \
-    || fail "M9[C05 + fp8v4 C01]: the five-lane radiance fleet contract is violated (five trios under one higher-wins ladder, TEST_SPEC §3; plus the D47 ctx law — every radiance row at limit.context 262144 and BOTH figures named in the new-family commentary) — designed-red naming C05 until D19's six rows land, and the fp8_v4 trio legs until the owner's Landing step-6 rows land (R-6)"
+    || fail "M9[C05 + cf-161 C03]: the five-lane radiance fleet contract is violated (five trios under one higher-wins ladder, TEST_SPEC §3; plus the D47 ctx law — every radiance row at limit.context 262144 and BOTH figures named in the new-family commentary) — designed-red naming C05 until D19's six rows land, and the i4r trio legs until C03-dev's catalog rows land"
   # M9-B: the frozen-delta law, re-frozen at the pre-ticket catalog (the cf-143
   # C15 precedent): base := the C15 base + the q27 trio, so the delta is exactly
   # the SIX new trio rows and nothing else. A seventh row can only arrive as a
@@ -1628,10 +1635,10 @@ want_added = {"qwen3.8-flash-next-radiance-tp1", "qwen3.8-flash-next-radiance-tp
               "qwen3.8-flash-next-radiance-tp1-low",
               "qwen3.8-27b-radiance-tp2", "qwen3.8-27b-radiance-tp2-urgent",
               "qwen3.8-27b-radiance-tp2-low"}
-# fp8v4-lane C01 RE-FREEZE (D-22): the base gains the fifth trio so the live
-# delta stays exactly the six C05 rows above; the fp8_v4 trio lands as 'removed'
+# U-6 C01 re-freeze (D-22), cf-161 C03 id: the base gains the fifth trio so the
+# live delta stays exactly the six C05 rows above; the i4r trio lands as 'removed'
 # (owner-gated Landing step 6, R-6) rather than widening want_added to nine rows.
-base |= {"qwen3.8-27b-radiance-fp8v4", "qwen3.8-27b-radiance-fp8v4-urgent", "qwen3.8-27b-radiance-fp8v4-low"}
+base |= {"qwen3.8-27b-radiance-i4r", "qwen3.8-27b-radiance-i4r-urgent", "qwen3.8-27b-radiance-i4r-low"}
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
 added = set(live) - base
 removed = base - set(live)
@@ -1650,12 +1657,12 @@ gpu_peers = ((gpu.get("llama-swap") or {}).get("config") or {}).get("peers") or 
 ai_peers = ((ai.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
 errs = []
 # The peer floor is each lane's OWN default-class row (D45, restated by D-22):
-# fn 5 / q27 4 / flash-TP1 3 / 27b-TP2 2 / fp8_v4 1 — named explicitly so a
+# fn 5 / q27 4 / flash-TP1 3 / 27b-TP2 2 / i4r 1 — named explicitly so a
 # borrowed rank is a refusal, not a silent drift. cf-160 C02: the four relocated
-# hops are read from the GPU file; the fp8v4 hop is deferred (its values ride
-# the unmerged branch — U-6; LOUD designed-red note below, never a silent pass).
+# hops are read from the GPU file; cf-161 C03 homes the fifth (i4r) hop on gpu too —
+# its absence from the router is LOUD designed-red below naming C03-dev, never silent.
 EXPECTED_FLOORS = {"radiance": 5, "radiance-q27": 4, "radiance-flash-tp1": 3,
-                   "radiance-q27-tp2": 2, "radiance-q27-fp8v4": 1}
+                   "radiance-q27-tp2": 2, "radiance-q27-i4r": 1}
 for key, evfile, lane in (
         ("radiance", "radiance-peers-expected.yaml", "radiance"),
         ("radiance-q27", "radiance-q27-peers-expected.yaml", "radiance-q27"),
@@ -1688,21 +1695,21 @@ for key, evfile, lane in (
     want_host = "gpu-" + key.replace("_", "-")
     if host.split(".")[0] != want_host:
         errs.append(f"peers.{key}.proxy host {host!r} does not derive from the GPU roster key ({want_host}.default.svc…) — cf-160 C02: the appset name is serviceName+appName, a drifting name silently breaks the route")
-fp_ev_path = "charts/llama-swap/tests/evidence/radiance-q27-fp8v4-peers-expected.yaml"
+fp_ev_path = "charts/llama-swap/tests/evidence/radiance-q27-i4r-peers-expected.yaml"
 try:
-    fp_ev = yaml.safe_load(open(fp_ev_path))["radiance-q27-fp8v4"]
-    fp_hop = gpu_peers.get("radiance-q27-fp8v4") or ai_peers.get("radiance-q27-fp8v4")
+    fp_ev = yaml.safe_load(open(fp_ev_path))["radiance-q27-i4r"]
+    fp_hop = gpu_peers.get("radiance-q27-i4r")
     if fp_hop is None:
-        print("M9-C note: peers.radiance-q27-fp8v4 exists on NEITHER cluster — the fifth lane's values ride "
-              "the unmerged fp8v4 branch; its relocation is U-6 (that ticket's Landing step re-freezes this "
-              "delta). Designed-red deferred, deliberately NOT this ticket's failure.", file=sys.stderr)
+        errs.append("peers.radiance-q27-i4r is absent from the gpu router — cf-161 C03 homes the rebased "
+                    "fifth hop on gpu (the U-6 deferral note retired with the rebase): designed-red "
+                    "naming C03-dev's wiring trio")
     else:
         if (fp_hop.get("models") or []) != fp_ev["models_allowed"]:
-            errs.append("peers.radiance-q27-fp8v4.models left its evidence wave — the deferred lane moved without the test session")
-        if ((fp_hop.get("filters") or {}).get("setParams") or {}).get("priority?") != EXPECTED_FLOORS["radiance-q27-fp8v4"]:
-            errs.append("peers.radiance-q27-fp8v4 floor left 1 — the ladder's last rung")
+            errs.append("peers.radiance-q27-i4r.models left its evidence wave — the fifth lane moved without the test session")
+        if ((fp_hop.get("filters") or {}).get("setParams") or {}).get("priority?") != EXPECTED_FLOORS["radiance-q27-i4r"]:
+            errs.append("peers.radiance-q27-i4r floor left 1 — the ladder's last rung")
 except FileNotFoundError:
-    errs.append(f"{fp_ev_path} missing — the six-claimant roster grammar requires it (cf-160 keeps it untouched)")
+    errs.append(f"{fp_ev_path} missing — the six-claimant roster grammar requires it (cf-161 C03 authored the rebased file)")
 # Strata: gpu gains the cross-cluster hop (AC6, five ids verbatim); gpu-ai keeps
 # its in-cluster hop byte-unchanged (AC8). The evidence file itself is exempt
 # from the host re-pin (strata's own hop never moved clusters).
@@ -1737,7 +1744,7 @@ ids = model_ids(chart.get("config") or {})
 for o in outers:
     ids |= model_ids(o)
 for wire in ("qwen3.8-flash-next-radiance-tp1", "qwen3.8-27b-radiance-tp2",
-             "qwen3.8-27b-radiance-fp8v4"):
+             "qwen3.8-27b-radiance-i4r"):
     assert wire not in ids, f"{wire} is a LOCAL llama-swap model id — it would shadow its own unqualified peer"
     assert not any(wire in str(o.get("matrix", "")) for o in outers), f"{wire} appears in an outer matrix — peers stay out of the arena"
 PY
@@ -1747,12 +1754,17 @@ PY
     grep -qF "$id" services/gpu/prod/values.yaml \
       || fail "M9[C05 AC2 + cf-160 C02]: '$id' is absent from the gpu serving authority (peers + lane block) — the relocation moved the authority; the tables must never name an unserved id"
   done
-  # The fp8v4 id is the deferred fifth-lane delta (U-6): present on NO main
-  # surface by design; LOUD note, never a silent pass, never this ticket's red.
-  if grep -qF "qwen3.8-27b-radiance-fp8v4" services/gpu/prod/values.yaml services/gpu-ai/prod/values.yaml; then
-    fail "M9[cf-160 C02]: the fp8v4 id appears on a main serving authority — cf-160 does NOT relocate the fifth lane (U-6 owns it)"
+  # cf-161 C03: the rebased i4r id JOINS the gpu serving authority (designed-red
+  # naming C03-dev, the same leg as the other new ids), and the RETIRED U-6
+  # dtype-era tokens must name NO serving authority — needles assembled here,
+  # the guard never spells its own banned strings.
+  grep -qF "qwen3.8-27b-radiance-i4r" services/gpu/prod/values.yaml \
+    || fail "M9[cf-161 C03]: 'qwen3.8-27b-radiance-i4r' is absent from the gpu serving authority (peers + lane block) — the fifth lane's trio has not landed; designed-red naming C03-dev"
+  ban_a='fp8'; ban_b='v4'
+  if grep -qF "${ban_a}${ban_b}" services/gpu/prod/values.yaml services/gpu-ai/prod/values.yaml \
+     || grep -qE "${ban_a}_${ban_b}" services/gpu/prod/values.yaml services/gpu-ai/prod/values.yaml; then
+    fail "M9[cf-161 C03 AC3]: a retired U-6 dtype-era token sits on a serving authority — the strings are barred from every live surface"
   fi
-  printf 'skip: M9-E fp8v4 id authority — branch-pending (fp8v4 ticket Landing step), designed-red deferred\n' >&2
   # M9-F: the pipeline-models opt-in sentence on source AND generated twin.
   for f in "$PM_SRC" "$PM_GEN"; do
     python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-flash-next-radiance-tp1' 'never a default' \
@@ -1760,7 +1772,7 @@ PY
     python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-27b-radiance-tp2' '502' \
       || fail "M9[C05]: $f names the 27b-TP2 lane without the 502-while-idle law (the resting lane refuses loudly — same sentence q27's row carries)"
   done
-  ok "M9[C05 + fp8v4 C01]: five-trio radiance fleet (fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · fp8v4 5/1/0 — urgent/def cross-lane unique and strictly decreasing, trios strictly decreasing per lane, no negative rung, the fn/27b-tp2 AND q27/fp8v4 low ties both accepted per D-22 / TEST_SPEC §3, floors 5/4/3/2/1 == each lane's own default row; D47 ctx: every row at limit.context 262144 with the served 200000 named in the governing commentary, both ctx teeth self-proven (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure)) + frozen delta == exactly the six C05 new rows (the fp8_v4 trio re-frozen into the base) + evidence-first peers unit (no /v1, no apiKey, roster-derived hosts, strata wave kept) + shadow/matrix bars for the new wire ids + serving-authority guard + the PM opt-in/502-while-idle sentences on source and mirror — designed-red naming C05 for the C05 rows and the owner's Landing step 6 for the fp8_v4 trio"
+  ok "M9[C05 + cf-161 C03]: five-trio radiance fleet (fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · i4r 5/1/0 — urgent/def cross-lane unique and strictly decreasing, trios strictly decreasing per lane, no negative rung, the fn/27b-tp2 AND q27/i4r low ties both accepted per D-22 / TEST_SPEC §3, floors 5/4/3/2/1 == each lane's own default row; D47 ctx: every row at limit.context 262144 with the served 200000 named in the governing commentary, both ctx teeth self-proven (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure)) + frozen delta == exactly the six C05 new rows (the i4r trio re-frozen into the base) + evidence-first peers unit (no /v1, no apiKey, roster-derived hosts, strata wave kept) + shadow/matrix bars for the new wire ids + serving-authority guard + the PM opt-in/502-while-idle sentences on source and mirror — designed-red naming C05 for the C05 rows and C03-dev for the i4r trio"
 fi
 
 printf 'PASS: pipeline-models contract checks (%d ok)\n' "$checks"

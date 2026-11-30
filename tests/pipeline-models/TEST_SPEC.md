@@ -18,9 +18,10 @@ suite pins both ends instead of forcing one number:
 | `.opencode/opencode.jsonc`, all twelve radiance-family rows (fn trio, q27 trio, flash-TP1 trio, 27b-TP2 trio) | `limit.context: 262144` | the owner's catalog edit `b3d7fada8` (2026-11-22) set the six then-live rows, protected by DECISIONS D27 ("never those six context values"); owner ruling D47 (2026-11-23) moved the six C05 rows to the same figure — it is the trained window the CLIENT budgets against, on every row |
 | `charts/radiance/values.yaml` → `app-template.maxModelLen`, and the `--max-model-len` the chart renders | `200000` | D17 FULL profile — what the engine ADMITS per request **[pre-move state — kept as dated history; re-pinned below]** |
 
-**Row census — dated 2026-11-24 (fp8v4-lane V-11/D-9):** the radiance family is
-TWELVE rows since C05 and becomes FIFTEEN once the owner lands the fp8_v4 trio
-at Landing step 6 (fn/q27/flash-TP1/27b-TP2 trios byte-untouched; the three new
+**Row census — dated 2026-11-24 (fp8v4-lane V-11/D-9; cf-161 C03 re-anchor,
+dated: the fifth trio is now the rebased i4r trio, landing with C03-dev rather
+than the U-6 Landing step — the census arithmetic is unchanged):** the radiance family is
+TWELVE rows since C05 and becomes FIFTEEN once the fifth trio lands (fn/q27/flash-TP1/27b-TP2 trios byte-untouched; the three new
 rows carry `limit.context 262144` at the family figure, exactly as the existing
 twelve). Rows carry TOKEN counts only — NO `pages`/`pagesize`/page-shaped field
 appears in any radiance row (the cf-131 page-unification trap: a prior draft's
@@ -28,7 +29,7 @@ appears in any radiance row (the cf-131 page-unification trap: a prior draft's
 every group; the engine page figures ~200.00 KiB/16-token block live ONLY in
 boot-print expectations, never in the catalog). The census count itself is not
 machine-gated: M8-A2/M9-B pin the frozen delta (added == the six C05 rows, the
-fp8_v4 trio re-frozen into the base), and a seventh ADDED row refuses.
+fifth trio re-frozen into the base), and a seventh ADDED row refuses.
 
 **[2026-11-23 re-pin, bug-radiance-27b-context-window D4/D9/D11 — the served
 figure moves per lane, by ruling.]** The table above is the PRE-MOVE state.

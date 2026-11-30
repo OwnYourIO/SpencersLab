@@ -1,0 +1,7 @@
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/docs/GUIDE.md	GUIDE.md @ main — CLI refusal; YAML key tables; /health + /metrics endpoints
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/README.md	README @ main — refused legacy formats; replacement Flash-Next/27B containers (HF links)
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/docs/DOCKER.md	DOCKER.md — in-image rad-yaml; seccomp io_uring note; devices/ulimits
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/deploy/compose/tp2.radiance.yaml	tp2.radiance.yaml — host-pool-mib "in all, split among ranks" comment; reference profile
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.0.0&limit=1	2.0.0 changelog — host-pool-mib total semantics; refused formats; new Flash-Next container
+https://hub.docker.com/r/stilldeadcode/vllm-radiance	vllm-radiance Hub page — the SEPARATE vLLM fork image (not this engine)
+https://ourlocalhost.com/app/7590/radiance-llm	OurLocalHost radiance-LLM entry — official image stilldeadcode/radiance, Apache-2.0, maintained on Codeberg (secondary)

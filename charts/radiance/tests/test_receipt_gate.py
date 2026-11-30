@@ -22,19 +22,26 @@ is surfaced as an owner-read warning — visible, attributable, never a
 refusal; the fn loud checks (D9(a) M bar, the admitted-sessions smoke) stay
 intact.
 
-[2026-11-feat-radiance-fp8v4-lane D-16/D-20 — the per-lane bar RE-CUT, this
-wave's load-bearing rewrite]: --max-num-seqs became per-lane (5 on the four
-existing lanes, 8 on the new fp8_v4 lane), so the M bar is no longer the
+[2026-11-feat-radiance-fp8v4-lane D-16/D-20 — the per-lane bar RE-CUT]:
+--max-num-seqs became per-lane data in the U-6 design, so the M bar is not the
 whole chart's single FORM-fixed digit — it is resolved PER LANE as the chart
 fallback overridden by that lane's RADIANCE_MAX_NUM_SEQS env, and the old
-"two distinct = ambiguous" rule (which per-lane formation produces by
-design) is re-pinned: per-lane bars are the DESIGNED state, while an
-undecidable FALLBACK (unreadable chart, absent flag, two distinct fallbacks)
-or a malformed lane env still REFUSES (the D49 absence law survives in its
-new form). fn's smoke becomes five-admitted (D-16 superseding D9(b)'s eight).
-The fp8_v4 lane's M < 8 refusal is the ACCEPTED deficit (D-20): its bar stays
-8, the boot print adjudicates, and 6.77 / 84.7% are DERIVED figures that
-appear as a pass condition NOWHERE.
+"two distinct = ambiguous" rule is re-pinned: per-lane bars are the DESIGNED
+state, while an undecidable FALLBACK (unreadable chart, absent flag, two
+distinct fallbacks) or a malformed lane env still REFUSES (the D49 absence law
+survives in its new form).
+
+[cf-161 re-anchor, 2026-11-30 — dated, supersedes the D-16/D-20 lane facts,
+keeps every mechanism]: the authored-5 split never landed on this branch (git
+log -S over services/ is empty), so on the current tree every lane's bar is
+the shipped fallback 8 and NO lane authors a seqs env; fn's smoke returns to
+D9(b)'s eight. The fifth lane is the rebased radiance-q27-i4r, and D-20's
+"accepted deficit" is NOT carried across the rebase: the i4r lane gets the
+plain per-lane M bar (8 from the fallback), its first boot print adjudicates,
+a sub-bar print REFUSES naming its own bar, and the bar is never lowered —
+the ruled kv fallback VALUE (i6r) is the response to a miss, not a gate edit.
+The gate's reader gained the YAML FORM shapes with cf-161 R2 (rad-yaml), which
+these legs re-pin: argv and YAML shapes must agree or the fallback refuses.
 """
 
 from __future__ import annotations
@@ -49,10 +56,10 @@ import receipt_gate as G
 import radiance_testlib as R
 
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
-            "radiance-q27-tp2": "24", "radiance-q27-fp8v4": "24"}
+            "radiance-q27-tp2": "24", "radiance-q27-i4r": "24"}
 
 
-def _lane_print(lane: str, *, pool_m: str | None = "8", pool_pct: str = "41", smoke: int = 5) -> str:
+def _lane_print(lane: str, *, pool_m: str | None = "8", pool_pct: str = "41", smoke: int = 8) -> str:
     held = HELD_GIB[lane]
     lines = [f"=== lane {lane} (held {held} GiB) @ synthetic ==="]
     lines.append("ITEM1: DIAG_OK max-model-len 262144")
@@ -81,7 +88,7 @@ def _served_id(lane: str) -> str:
         "radiance-q27": "qwen3.8-27b-radiance",
         "radiance-flash-tp1": "qwen3.8-flash-next-radiance-tp1",
         "radiance-q27-tp2": "qwen3.8-27b-radiance-tp2",
-        "radiance-q27-fp8v4": "qwen3.8-27b-radiance-fp8v4",
+        "radiance-q27-i4r": "qwen3.8-27b-radiance-i4r",
     }[lane]
 
 
@@ -98,8 +105,8 @@ def _complete_prints() -> dict[str, str]:
 
 def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     """The positive control + the M>=bar/N%<100 plant: every item present on
-    all five lanes (M=8 at 41% on every lane — on today's env-less tree every
-    bar is the fallback 8 — five admitted on fn) — the gate closes (no
+    all five lanes (M=8 at 41% on every lane — on the cf-161 re-anchored tree
+    every bar is the fallback 8 — eight admitted on fn) — the gate closes (no
     refusals) AND every lane's 41% figure surfaces as an owner-read warning:
     N% < 100 is recorded and surfaced (visible, attributable), not silently
     accepted and not a close bar."""
@@ -136,9 +143,9 @@ def test_receipt_gate_refuses_a_non_fn_lane_with_an_underfunded_pool(tmp_path):
     assert diags, "an under-funded NON-FN lane must REFUSE (presence is not a pass)"
     assert any("radiance-q27" in d and "M=4" in d and "M >= 8" in d for d in diags), f"the lane, the parsed M and the bar must all be NAMED: {diags}"
     # the other lanes' items are complete and their M=8 holds — only the
-    # under-funded lane is refused (the fp8_v4 lane is a funded synthetic here;
-    # its real first print is the D-20 deficit, exercised by its own leg)
-    assert not any(d.startswith("radiance:") or d.startswith("radiance-flash-tp1") or d.startswith("radiance-q27-tp2") or d.startswith("radiance-q27-fp8v4") for d in diags), f"the funded lanes must not be named: {diags}"
+    # under-funded lane is refused (the fifth lane is a funded synthetic here;
+    # its real first print adjudicates, exercised by its own leg)
+    assert not any(d.startswith("radiance:") or d.startswith("radiance-flash-tp1") or d.startswith("radiance-q27-tp2") or d.startswith("radiance-q27-i4r") for d in diags), f"the funded lanes must not be named: {diags}"
 
 
 def test_receipt_gate_refuses_a_non_fn_lane_whose_pool_line_lacks_an_m_figure(tmp_path):
@@ -152,33 +159,36 @@ def test_receipt_gate_refuses_a_non_fn_lane_whose_pool_line_lacks_an_m_figure(tm
     assert any("radiance-flash-tp1" in d and "cannot be evaluated" in d for d in diags), diags
 
 
-def test_gate_refuses_the_fp8v4_lane_below_8_as_the_ruled_deficit(tmp_path):
-    """DECISIONS D-20 — the ACCEPTED DEFICIT, encoded so a reviewer cannot
-    misread it as an unfunded failure awaiting repair. The fp8_v4 lane's
-    configured --max-num-seqs is 8 (the chart fallback; it authors no seqs env),
-    and its first boot print is EXPECTED to fund FEWER than 8 sessions. This
-    leg asserts exactly two things: (a) the machine bar for this lane is 8 and
-    is NEVER lowered to make the deficit pass (D49 + D-20), and (b) a print
-    showing fewer than 8 REFUSES, naming the lane's own 8 bar — the ruled
-    expected steady state, not a defect. It asserts NOTHING about what number
-    the print will show: the boot print adjudicates. 6.77 and 84.7% are DERIVED
-    figures and must appear as a pass condition nowhere; the below-bar value
-    planted here ("3") is an arbitrary sub-bar stand-in to fire the refusal,
-    never a predicted outcome."""
+def test_gate_refuses_the_i4r_lane_below_8_naming_its_own_bar(tmp_path):
+    """The fifth lane's M bar after the cf-161 rebase, re-forged from the
+    D-20 deficit leg (dated — the U-6 'accepted deficit' is NOT carried over):
+    the i4r lane's configured --max-num-seqs is 8 (the chart fallback; it
+    authors no seqs env), and its first boot print adjudicates its funding.
+    This leg asserts exactly two things: (a) the machine bar for this lane is
+    the fallback 8 and is NEVER lowered to make a short print pass (D49 — the
+    ruled response to a miss is the kv fallback VALUE i6r as lane data, not a
+    gate edit), and (b) a print showing fewer than 8 REFUSES, naming the
+    lane's own 8 bar. It asserts NOTHING about what number the print will
+    show. No derived funding figure may appear as a pass condition anywhere;
+    the below-bar value planted here ("3") is an arbitrary sub-bar stand-in to
+    fire the refusal, never a predicted outcome."""
     chart_text, err = G._read_chart_text(G.chart_values_path())
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
-    bar, bar_err = G.lane_max_num_seqs("radiance-q27-fp8v4", chart_text, services)
-    assert bar == 8, f"D-20: the fp8_v4 lane's bar must stay at its configured 8, never lowered: {bar} ({bar_err})"
+    bar, bar_err = G.lane_max_num_seqs(R.Q27_I4R_APP_NAME, chart_text, services)
+    assert bar == 8, f"cf-161: the i4r lane's bar is the fallback 8, never lowered: {bar} ({bar_err})"
     prints = _complete_prints()
-    prints["radiance-q27-fp8v4"] = _lane_print("radiance-q27-fp8v4", pool_m="3", pool_pct="60")
+    prints[R.Q27_I4R_APP_NAME] = _lane_print(R.Q27_I4R_APP_NAME, pool_m="3", pool_pct="60")
     _write_logs(tmp_path, prints)
     diags, _ = G.gate(tmp_path)
-    assert any("radiance-q27-fp8v4" in d and "M >= 8" in d for d in diags), (
-        f"the M<8 refusal on this lane is the ruled expected state and must name its own 8 bar: {diags}")
+    assert any(R.Q27_I4R_APP_NAME in d and "M >= 8" in d for d in diags), (
+        f"a sub-bar print on the fifth lane must REFUSE naming its own 8 bar: {diags}")
     verdicts = " ".join(diags)
     assert "6.77" not in verdicts and "84.7" not in verdicts, (
         f"D-20/receipt LAW: a derived figure leaked into a gate verdict as if it were a pass value: {verdicts}")
+    assert R.Q27_I4R_KV_FALLBACK not in verdicts, (
+        "the kv fallback VALUE is lane data for a ruled edit after a miss — naming it in a gate "
+        f"verdict would turn the M bar into a kv recommendation channel: {verdicts}")
 
 
 def test_receipt_gate_refuses_a_planted_partial_print_and_names_the_items(tmp_path):
@@ -210,29 +220,31 @@ def test_receipt_gate_names_a_missing_log_file(tmp_path):
     assert any("radiance-q27" in d and "no log file" in d for d in diags), diags
 
 
-def test_receipt_gate_names_a_four_of_five_admitted_smoke(tmp_path):
-    """D-16 loud check (fn's five-admitted smoke, superseding D9(b)'s eight):
-    four of five near-full sessions admitted — the silent failure mode
-    (Radiance warns, does not refuse) is named, not waved through."""
+def test_receipt_gate_names_a_seven_of_eight_admitted_smoke(tmp_path):
+    """The fn loud check at the cf-161 re-anchored count (D9(b)'s eight,
+    restored after D-16's five): seven of eight near-full sessions admitted —
+    the silent failure mode (Radiance warns, does not refuse) is named, not
+    waved through. Four-of-eight would wave through under the D-16 fixture
+    shape; the count itself is part of what this leg pins."""
     prints = _complete_prints()
-    prints["radiance"] = _lane_print("radiance", smoke=4)
+    prints["radiance"] = _lane_print("radiance", smoke=7)
     _write_logs(tmp_path, prints)
     diags, _ = G.gate(tmp_path)
     assert diags
-    assert any("D9(b)/D-16" in d and "4/5" in d and "missing: ['5']" in d for d in diags), diags
+    assert any("D9(b)/cf-161" in d and "7/8" in d and "missing: ['8']" in d for d in diags), diags
 
 
 def test_receipt_gate_names_a_non_2xx_admission(tmp_path):
-    """D-16, other end: five entries but one 503 — 'admitted' means 2xx; a
-    funded-but-refused session is the refutation the bar prices."""
+    """The same bar's other end: eight entries but one 503 — 'admitted' means
+    2xx; a funded-but-refused session is the refutation the bar prices."""
     prints = _complete_prints()
     lines = prints["radiance"].splitlines()
-    lines = ["SMOKE: ADMITTED 5 503" if ln == "SMOKE: ADMITTED 5 200" else ln for ln in lines]
-    assert any(ln == "SMOKE: ADMITTED 5 503" for ln in lines), "the planted 503 did not land on an fn smoke line"
+    lines = ["SMOKE: ADMITTED 8 503" if ln == "SMOKE: ADMITTED 8 200" else ln for ln in lines]
+    assert any(ln == "SMOKE: ADMITTED 8 503" for ln in lines), "the planted 503 did not land on an fn smoke line"
     prints["radiance"] = "\n".join(lines) + "\n"
     _write_logs(tmp_path, prints)
     diags, _ = G.gate(tmp_path)
-    assert any("D9(b)/D-16" in d and "503" in d for d in diags), diags
+    assert any("D9(b)/cf-161" in d and "503" in d for d in diags), diags
 
 
 def test_receipt_gate_names_a_block_detected_fail_marker(tmp_path):
@@ -279,8 +291,8 @@ def test_gate_bar_is_read_from_the_chart_fallback_and_overridden_per_lane():
     and a planted chart with fallback 5 moves the default bar for env-less
     lanes. Then the per-lane override: a lane that authors
     RADIANCE_MAX_NUM_SEQS "5" has bar 5 while its env-less sibling stays at the
-    chart fallback — the existing four move to 5 and the fp8_v4 lane keeps the
-    fallback 8, each bar read from its own source."""
+    chart fallback — the mechanism D-16 built and cf-161 keeps verbatim: a lane
+    env moves one bar, the fallback carries every env-less lane."""
     chart8 = '  set -- --max-num-seqs "${RADIANCE_MAX_NUM_SEQS:-8}"\n'
     bar, err = G.read_configured_max_num_seqs(G.chart_values_path())
     assert err is None, err
@@ -309,7 +321,7 @@ def test_gate_per_lane_bars_are_the_designed_state_not_an_ambiguity(tmp_path):
     services = {lane: env_5 for lane in ("radiance", "radiance-q27",
                                          "radiance-flash-tp1", "radiance-q27-tp2")}
     bars = {G.lane_max_num_seqs(l, chart8, services)[0] for l in G.LANES}
-    assert bars == {5, 8}, (f"four env-authored lanes at 5 and the fp8_v4 lane at the fallback 8 is the "
+    assert bars == {5, 8}, (f"four env-authored lanes at 5 and the fifth lane at the fallback 8 is the "
                             f"designed per-lane state, not an ambiguity: {bars}")
     two = 'a --max-num-seqs "${RADIANCE_MAX_NUM_SEQS:-8}" b --max-num-seqs "${RADIANCE_MAX_NUM_SEQS:-32}"'
     fb, err = G.chart_seqs_fallback(two)
@@ -318,13 +330,26 @@ def test_gate_per_lane_bars_are_the_designed_state_not_an_ambiguity(tmp_path):
     none_fb, none_err = G.chart_seqs_fallback("nothing that configures seqs here")
     assert none_fb is None and none_err is not None and "cannot be evaluated" in none_err, \
         f"a missing fallback still refuses (the D49 absence law, re-cut's new form): {none_err}"
+    # cf-161 R2 teeth — the YAML FORM shapes read exactly like their argv twins,
+    # and the reader does not DOUBLE-COUNT an expansion line as a literal.
+    yaml_exp = '    max-num-seqs: "${RADIANCE_MAX_NUM_SEQS:-8}"\n'
+    assert G.chart_seqs_fallback(yaml_exp) == (8, None), \
+        "the YAML-era expansion must read as the same fallback digit"
+    assert G.chart_seqs_fallback("    max-num-seqs: 8\n") == (8, None), \
+        "the YAML-era literal must read as the same fallback digit"
+    fb_x, err_x = G.chart_seqs_fallback('a --max-num-seqs "${RADIANCE_MAX_NUM_SEQS:-8}"\n    max-num-seqs: 5\n')
+    assert fb_x is None and err_x is not None, \
+        "a FORM whose argv-era and YAML-era shapes disagree is an undecided fallback — refusal, not pick-one"
+    fb_y, err_y = G.chart_seqs_fallback('set -- --max-num-seqs "${RADIANCE_MAX_NUM_SEQS:-8}"\n    max-num-seqs: "${RADIANCE_MAX_NUM_SEQS:-8}"\n')
+    assert (fb_y, err_y) == (8, None), \
+        f"agreeing shapes across the transport move must read as one bar, not an ambiguity: {fb_y} {err_y}"
 
 
 def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
-    """AC2a — the re-cut never invents bars. No lane authors a seqs env yet
-    (C04/C05 land them, C03's block does not exist), so on the current tree
-    ALL FIVE bars resolve from the chart fallback to the shipped 8; the fp8_v4
-    lane resolves to 8 with no block present at all."""
+    """AC2a — the re-cut never invents bars. No lane authors a seqs env on this
+    branch (the cf-161 re-anchor fact: the U-6 authored-5 never landed), so on
+    the current tree ALL FIVE bars resolve from the chart fallback to the
+    shipped 8; the i4r lane resolves to 8 with no block present at all."""
     chart_text, err = G._read_chart_text(G.chart_values_path())
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
@@ -334,27 +359,29 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
 
 def test_receipt_gate_lanes_are_exactly_the_five_ruled_lanes():
     """D8: the block and the gate share the lane set — and it is the FIVE
-    ruled lanes (the ticket's scope: the four context-window lanes plus this
-    ticket's fp8_v4 lane), nothing more, nothing less. Cross-pinned against
+    ruled lanes (the four context-window lanes plus cf-161's rebased fifth,
+    radiance-q27-i4r), nothing more, nothing less. Cross-pinned against
     testlib's composition lanes so a lane rename cannot drift the two artifacts
     apart."""
-    assert set(G.LANES) == {"radiance", "radiance-q27", "radiance-flash-tp1",
-                            "radiance-q27-tp2", "radiance-q27-fp8v4"}
-    assert set(G.LANES) == set(R.COMPOSITION_LANES)
+    assert set(G.LANES) == set(R.COMPOSITION_LANES), (
+        "the gate's lane set and the testlib roster diverged — the fifth lane is the cf-161 "
+        f"i4r rebase on both sides: {set(G.LANES) ^ set(R.COMPOSITION_LANES)}")
+    assert R.Q27_I4R_APP_NAME in G.LANES, "the rebased fifth lane must ride the gate (U-6's slot is retired)"
     assert len(G.LANES) == len(set(G.LANES)) == 5
 
 
 def test_command_block_enumerates_all_five_lanes_and_the_receipt_dir():
     """The pre-authored block: all five lanes enumerated with held + served
-    facts, the five-session smoke gated to fn (D-16), the logs written to
-    tests/radiance-receipt/ — and NEVER to evidence/ (the C03 pin's
-    territory; a log there breaks the pin)."""
+    facts, the eight-session smoke gated to fn (cf-161 re-anchor restoring
+    D9(b)), the logs written to tests/radiance-receipt/ — and NEVER to
+    evidence/ (the C03 pin's territory; a log there breaks the pin)."""
     block = G.RECEIPT_COMMAND_BLOCK
     for lane in G.LANES:
         assert f'"{lane}|' in block, f"the block must enumerate {lane}"
     assert "tests/radiance-receipt" in block
     assert "SMOKE: ADMITTED" in block and 'if [ "$name" = "radiance" ]' in block
-    assert 'while [ "$i" -le 5 ]' in block, "the fn smoke loop must run five admitted sessions (D-16 superseding eight)"
+    assert f'while [ "$i" -le {G.SMOKE_SESSIONS}" ]' in block or f'while [ "$i" -le {G.SMOKE_SESSIONS} ]' in block, \
+        "the fn smoke loop must run exactly SMOKE_SESSIONS admitted sessions (cf-161: 8, D9(b) restored)"
     assert "262143" in block  # the near-full token figure (item 9 + the smoke)
     # evidence/ must be a comment-only mention (the warning), never a write target
     for ln in block.splitlines():

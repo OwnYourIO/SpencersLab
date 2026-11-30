@@ -1,0 +1,10 @@
+https://hub.docker.com/v2/repositories/stilldeadcode/radiance/tags	Docker Hub tags API — stilldeadcode/radiance (45 tags; dates + digests 1.0.0…2.4.1; latest=2.4.1)
+https://hub.docker.com/v2/repositories/stilldeadcode/radiance/	Docker Hub repo overview — "modular inference engine for AMD accelerators and x86 cpus", source repo = codeberg.org/StillDeadcode/radiance
+https://codeberg.org/StillDeadcode/radiance	radiance README @ main (2.4.1) — hardware matrix, quickstart, format-refusal note, docs table, rad-yaml migration note
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/tags	Codeberg tags API — full v1.0.0…v2.4.1 lineage with dates
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.0.0&limit=1	radiance 2.0.0 release commit message (changelog)
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.1.0&limit=1	radiance 2.1.0 release commit message
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.2.0&limit=1	radiance 2.2.0 release commit message
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.3.0&limit=1	radiance 2.3.0 release commit message (3b13fd326)
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.4.0&limit=1	radiance 2.4.0 release commit message
+https://codeberg.org/StillDeadcode/radiance/commit/fe12b49a610b6b7f57f747a84369441a258fabe3	radiance 2.4.1 release commit (hotfix: kvstream park→restore re-init; docs)

@@ -81,6 +81,10 @@ BARE_CLAIM="amd.com/gpu"                       # cf-143 C10: carried by the gpu 
 GPU_VALS="services/gpu/prod/values.yaml"
 APU_CLAIM="amd.com/gpu-8060s"                  # frozen by the D24 ruling scope
 R9700_CLAIM="amd.com/gpu-r9700"                # D21 (2026-11-22): patched ids-table product `r9700`
+W7900_CLAIM="amd.com/gpu-w7900"                # cf-161 C04 (Q5 ruling 2026-11-30): the 7448/00 patched-table
+#   pool the two TP1 radiance lanes repoint onto (compute-and-go; token `w7900`,
+#   sanitizer-derived). A NEW name, never a retired-string target; python twin
+#   in the amd_gpu_testlib marked block (the one edit site).
 #   2026-11-22 rename (this ticket, owner ruling D21): the patched ids-table product
 #   field becomes `r9700`, so this constant becomes "amd.com/gpu-r9700" in the C01
 #   atomic wave — the python canonical home (amd_gpu_testlib.py) moves in the same
@@ -604,10 +608,16 @@ if want n4; then
     || fail "n4: no ledger COMMENT row mapping 7551 (R9700) to ${R9700_CLAIM#amd.com/} — the patched-table name (D24) must sit where the test reads it (same-line row form)"
   grep -E "^[[:space:]]*#" "$VENDORED" | grep "1586" | grep -q "gpu-8060s" \
     || fail "n4: no ledger COMMENT row mapping 1586 (APU) to gpu-8060s"
+  # cf-161 C04 (Q5 compute-and-go): the third patched-table row grows a ledger
+  # row in the SAME grammar — designed-red until the C04 values wave lands the
+  # 7448 row and this comment together (the radiance identity leg reads the
+  # same authority for the W7900 pairing).
+  grep -E "^[[:space:]]*#" "$VENDORED" | grep "7448" | grep -qF "${W7900_CLAIM#amd.com/}" \
+    || fail "n4: no ledger COMMENT row mapping 7448 (W7900) to ${W7900_CLAIM#amd.com/} — the cf-161 C04 patched-table pool must sit where the tests read it (same-line row form)"
   # The fallback trap named (its decision tree stays in the runbook, C06):
   grep -qi "fallback" "$VENDORED" \
     || fail "n4: the unknown-(device,revision) -> bare amd.com/gpu fallback trap is not named beside the ledger"
-  ok "n4: the chart's values ledger records 7551/C0->${R9700_CLAIM#amd.com/} (patched table), 1586->${APU_CLAIM#amd.com/} (carried rows) and the fallback trap + WATCH (cross-chart join: charts/radiance/tests/test_resource_name_identity.py)"
+  ok "n4: the chart's values ledger records 7551/C0->${R9700_CLAIM#amd.com/} (patched table), 1586->${APU_CLAIM#amd.com/} (carried rows), 7448/00->${W7900_CLAIM#amd.com/} (cf-161 C04 third card) and the fallback trap + WATCH (cross-chart join: charts/radiance/tests/test_resource_name_identity.py)"
 fi
 
 # --- n5: the render-CI deliverable (file scope: .github/workflows/...) -----------

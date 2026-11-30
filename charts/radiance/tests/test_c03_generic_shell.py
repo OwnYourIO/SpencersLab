@@ -29,6 +29,15 @@ immutable pre-move fixtures stay the baseline), and its argv duty runs as the
 composed-vector legs. The budget's teeth philosophy carries: the cheap-fake
 ban, the both-direction teeth, and the loud guards below.
 
+cf-161 C02 (2026-11-30) moved the SERVE TRANSPORT a third time — rad-yaml —
+and the same law-with-teeth carried onto it: the composition legs below now
+read the RENDERED radiance.yaml (the sandbox stub cats the --config file),
+the mutation arms plant env and follow leaf values, the rename arms rename
+YAML KEY lines instead of flag tokens, and the dtype channel's shipped-
+fallback legs were superseded by the required-input law (owner "pass the kv
+value in like the model"). The seqs fallback legs stay, unchanged in duty —
+the owner change names kv only.
+
 Run per-directory: python3 -m pytest charts/radiance/tests -v
 """
 
@@ -67,8 +76,11 @@ def _fixture(key: str) -> dict:
 def _fold(text: str) -> str:
     """Fold the pool name to the fixture token (see the fixture header): the rename
     is the one difference C03 may inherit, and a retired-pool spelling folds to
-    `<POOL>-1`, which matches nothing."""
-    return text.replace(R.GPU_CLAIM, "<POOL>")
+    `<POOL>-1`, which matches nothing. cf-161 C04: TWO live pools now — the
+    invariance proof is pool-agnostic by design (the per-lane key exactness
+    lives in the claim teeth and the tp-vs-claim leg, which read
+    LANE_POOL_CLAIM[lane]), so both ruled pool names fold to the same token."""
+    return text.replace(R.GPU_CLAIM, "<POOL>").replace(R.W7900_CLAIM, "<POOL>")
 
 
 def _rendered_deployment(key: str) -> dict:
@@ -90,235 +102,218 @@ def _rendered_deployment(key: str) -> dict:
 # the day someone uses it instead of the sanctioned one.
 
 
-# --- AC1 (D43): the composed argv IS the ruled profile, per lane ------------------
+# --- AC1 (D43 / cf-161): the rendered config IS the ruled profile, per lane -------
 #
 # The proof runs the SHIPPED carrier bytes — a static read of the script or a
 # profile constant copied twice proves nothing (that is the cheap fake the ban
-# leg below forbids). Each leg takes the render's ConfigMap wrapper, the lane's
-# rendered env, and the sandbox shell; the vector the engine stub receives is
-# the only witness accepted.
+# leg below forbids). Each leg takes the render's ConfigMap FORM, the lane's
+# rendered env, and the sandbox shell; the radiance.yaml the engine stub
+# receives via --config is the only witness accepted (cf-161: the argv witness
+# retired with the transport — 2.x refuses the pre-2.0 CLI, RESEARCH §2).
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_composed_argv_equals_the_ruled_profile(name):
-    """C03 AC1 as ruled by D43: executing the shipped serve wrapper against the
-    lane's rendered env yields EXACTLY the ruled profile — every flag once,
-    every value pinned, no extra (an extra flag is as red as a missing one, the
-    era's set-equality law carried onto the runtime shape). Designed-red until
-    dev round 3 lands the wrapper and the lane envs; the two resting lanes are
-    red twice over (their blocks have not landed — the message names C05)."""
-    comp = R.lane_composition(name)
-    facts = comp["facts"]
-    assert facts["rc"] == 0, (
-        f"C03/D43 [{name}]: the compose wrapper exited {facts['rc']} against this lane's rendered "
-        f"env (stderr {facts['stderr'][:200]!r}) — it must boot the engine, not die on the recipe"
+    """C03 AC1 (D43, re-forged by cf-161 R2): executing the shipped serve FORM
+    against the lane's rendered env yields EXACTLY the ruled profile — every
+    key once, every value pinned, no extra (an extra key is as red as a missing
+    one, the era's set-equality law carried across the transport change), the
+    served id as the single models: entry key. Designed-red until C02 lands the
+    rad-yaml FORM and the authored envs; the i4r lane is red twice over (its
+    block has not landed — the message names C03)."""
+    rendered = R.lane_rendered_config(name)
+    res = R.profile_config_check(name, rendered)
+    assert not res["missing"], (
+        f"C03 AC1 [{name}]: the rendered config diverges from the ruled profile\n"
+        f"  missing/incorrect: {res['missing']}"
     )
-    argv = facts["argv"]
-    assert argv, (
-        f"C03/D43 [{name}]: the engine stub never ran — the wrapper neither execs radiance by bare "
-        "name nor passes a vector (probe rc {} token {!r})".format(
-            facts["probe_rc"], facts["probe_token"])
+    assert not res["extra"], (
+        f"C03 AC1/D43 [{name}]: the rendered config carries keys the ruled profile does not: "
+        f"{sorted(res['extra'])} — an extra key is as fatal as a missing one (the profile law)"
     )
-    pairs = R.flag_pairs(argv)
-    want = {f: str(v) for f, v in R.lane_profile(name).items()}
-    missing = {f: v for f, v in want.items() if pairs.get(f) != v}
-    extra = {f: v for f, v in pairs.items() if f not in want}
-    assert not missing and not extra, (
-        f"C03 AC1/D43 [{name}]: the COMPOSED vector diverges from the ruled profile\n"
-        f"  missing/incorrect: {missing}\n  extra: {extra}"
+    assert not res["dupes"], f"C03 AC1/D43 [{name}]: rendered config repeats keys {res['dupes']}"
+    assert res["models_keys"] == [res["served"]], (
+        f"C03 AC1/R6 [{name}]: models entry keys {res['models_keys']}, want EXACTLY "
+        f"['{res['served']}'] — the served name is the entry key on 2.x"
     )
-    dupe = {f for f, c in collections.Counter(a for a in argv if a.startswith("--")).items() if c > 1}
-    assert not dupe, f"C03 AC1/D43 [{name}]: composed vector repeats flags {dupe}"
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_composition_reads_env_not_the_carrier(name):
-    """D43 teeth direction ONE (env → vector): mutate one required env value on
-    a copy of the lane's env — RADIANCE_TP to an out-of-contract 9 and the
-    model path to a probe path — and EXACTLY the mapped flags may move in the
-    composed vector; every other pair stays byte-equal. A carrier that restates
-    values instead of composing them cannot pass this leg no matter what its
-    text looks like: the mutation is in the env, not the bytes."""
-    comp = R.lane_composition(name)
-    base = comp["facts"]
-    assert base["argv"], f"C03/D43 [{name}]: no baseline vector to mutate against (see the AC1 leg)"
-    pairs_base = R.flag_pairs(base["argv"])
-    for env_name, probe_value, flag in (
-        (R.ENV_TP, "9", "--tp"),
-        (R.ENV_MODEL_PATH, "/probe/other-model.rad", "--model"),
+    """D43 teeth direction ONE (env → config, cf-161 YAML shape): mutate one
+    required env value — RADIANCE_TP to an out-of-contract 9 and the model
+    path to a probe path — and EXACTLY the mapped keys may move in the
+    rendered config; every other leaf stays equal. A FORM that restates values
+    instead of rendering them cannot pass this leg no matter what its text
+    looks like: the mutation is in the env, not the bytes."""
+    base_render = R.lane_rendered_config(name)
+    base_leaves, _ = R.config_walk(base_render["cfg"])
+    comp = base_render["comp"]
+    for env_name, probe_value, leaf in (
+        (R.ENV_TP, "9", "tp"),
+        (R.ENV_MODEL_PATH, "/probe/other-model.rad", "model"),
     ):
         assert env_name in comp["env"], f"C03/D43 [{name}]: rendered env lacks {env_name} to mutate"
-        moved = dict(comp["env"])
-        moved[env_name] = probe_value
-        after = R.compose_serve_argv(comp["script"][2], moved)
-        assert after["argv"] is not None, (
-            f"C03/D43 [{name}]: mutating {env_name} killed the wrapper (rc {after['rc']}, "
-            f"stderr {after['stderr'][:160]!r}) — it must serve the env it is given"
+        moved = R.lane_rendered_config(name, env_over={env_name: probe_value})
+        leaves_after, _ = R.config_walk(moved["cfg"])
+        hits = leaves_after.get(leaf, [])
+        assert len(hits) == 1 and hits[0][1] == probe_value, (
+            f"C03/D43 [{name}]: env {env_name}={probe_value!r} did not reach {leaf} "
+            f"(rendered {hits!r}) — env is the ruled channel for it"
         )
-        pairs_after = R.flag_pairs(after["argv"])
-        assert pairs_after.get(flag) == probe_value, (
-            f"C03/D43 [{name}]: env {env_name}={probe_value!r} did not reach {flag} "
-            f"(composed {pairs_after.get(flag)!r}) — env is the ruled channel for it"
-        )
-        drift = {f for f in set(pairs_base) | set(pairs_after)
-                 if f != flag and pairs_base.get(f) != pairs_after.get(f)}
+        drift = {
+            k for k in set(base_leaves) | set(leaves_after)
+            if k != leaf
+            and [(p.rsplit(".", 1)[-1], v) for p, v in base_leaves.get(k, [])]
+            != [(p.rsplit(".", 1)[-1], v) for p, v in leaves_after.get(k, [])]
+        }
         assert not drift, (
             f"C03/D43 [{name}]: {env_name}={probe_value!r} also moved {sorted(drift)} — one env, "
-            "one flag; a flag reacting to the wrong env is the crossed-wires class"
+            "one key; a key reacting to the wrong env is the crossed-wires class"
         )
 
 
 @pytest.mark.parametrize("flag", sorted(R.FORM_FIXED_FLAGS))
 @helm_skip
 def test_c03_form_flags_reach_every_lane_from_the_carrier(flag):
-    """D43 teeth direction TWO (FORM → vector): rename the flag token INSIDE
-    the carrier bytes (token-level, so the probe is blind to dev's composing
-    style) and EVERY lane's composed vector must lose that flag. The rename
-    must find the token (a FORM flag with no carrier byte is not carrier-
-    sourced) — proving the fixed flags are the chart's, while the DATA flags
-    above are the lanes'. Runs across all five lanes per flag: the FORM is one
-    script and a per-lane drift here is the fork class."""
+    """D43 teeth direction TWO (FORM → config, cf-161 YAML shape): rename the
+    fixed KEY LINE (`port:` / `host:`) INSIDE the carrier bytes and EVERY lane's
+    rendered config must lose that leaf and grow the renamed one at the FORM's
+    value. The rename must find the key line (a FORM-fixed key with no carrier
+    byte is not carrier-sourced) — proving the fixed keys are the chart's while
+    the DATA keys above are the lanes'. Runs across all five lanes per key: the
+    FORM is one script and a per-lane drift here is the fork class."""
+    leaf = R.YAML_KEY_BY_FLAG[flag]
     docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
     assert hit is not None, (
-        "C03/D43: no chart-owned serve wrapper in the render — the FORM teeth have nothing "
-        "to bite; designed-red naming dev round 3"
+        "C02/D43: no chart-owned serve FORM in the render — the FORM teeth have nothing "
+        "to bite; designed-red naming C02 (rad-yaml move)"
     )
-    renamed = hit[2].replace(flag, flag + "-x")
+    renamed = hit[2].replace(f"{leaf}:", f"{leaf}-x:")
     assert renamed != hit[2], (
-        f"C03/D43: the carrier bytes never name the FORM flag {flag!r} — every lane's profile "
-        "requires it, so it must compose from the chart-owned FORM"
+        f"C02/D43: the carrier bytes never render a `{leaf}:` key line — every lane's profile "
+        "requires the fixed spine, so it must come from the chart-owned FORM"
     )
     for name in sorted(R.COMPOSITION_LANES):
         comp = R.lane_composition(name)
-        env = comp["env"]
-        after = R.compose_serve_argv(renamed, env)
-        assert after["argv"] is not None, (
-            f"C03/D43 [{name}]: renaming {flag} broke the wrapper outright (rc {after['rc']}, "
-            f"stderr {after['stderr'][:160]!r}) — the probe renames a token, not the script's spine"
+        after = R.compose_serve_argv(renamed, comp["env"])
+        assert after["config"] is not None, (
+            f"C02/D43 [{name}]: renaming `{leaf}:` broke the FORM outright (rc {after['rc']}, "
+            f"stderr {after['stderr'][:160]!r}) — the probe renames a key line, not the script's spine"
         )
-        pairs = R.flag_pairs(after["argv"])
-        assert flag not in pairs, (
-            f"C03/D43 [{name}]: {flag} still composed after the token rename — the value "
-            "reaches argv from OUTSIDE the renamed carrier byte (a second argv source)"
+        leaves, _ = R.config_walk(yaml.safe_load(after["config"]))
+        assert leaf not in leaves, (
+            f"C02/D43 [{name}]: `{leaf}` still rendered after the key-line rename — the value "
+            "reaches the config from OUTSIDE the renamed carrier byte (a second config source)"
         )
-        assert f"{flag}-x" not in pairs or pairs.get(f"{flag}-x") == R.FORM_FIXED_FLAGS[flag], (
-            f"C03/D43 [{name}]: the renamed flag carried a value other than the FORM's "
-            f"{R.FORM_FIXED_FLAGS[flag]!r}: {pairs.get(f'{flag}-x')!r}"
+        hits = leaves.get(f"{leaf}-x", [])
+        assert hits and all(v == R.FORM_FIXED_FLAGS[flag] for _, v in hits), (
+            f"C02/D43 [{name}]: the renamed key carried a value other than the FORM's "
+            f"{R.FORM_FIXED_FLAGS[flag]!r}: {hits!r}"
         )
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_seqs_channel_env_moves_only_max_num_seqs(name):
-    """D-16 channel teeth (seqs, mutation arm): set the lane's env to
-    RADIANCE_MAX_NUM_SEQS=9 and EXACTLY --max-num-seqs may move to 9 in the
-    composed vector; every other flag stays byte-equal. Against today's FORM
-    (seqs still a hardcoded byte, the env unread) this is designed-red naming
-    C02 — the channel that lets a lane size its own seqs does not exist until
-    the spine line becomes the ${...:-8} expansion."""
-    comp = R.lane_composition(name)
-    base = comp["facts"]
-    assert base["argv"], f"C03/D-16 [{name}]: no baseline vector (see the AC1 leg)"
-    pairs_base = R.flag_pairs(base["argv"])
-    moved = dict(comp["env"])
-    moved[R.ENV_MAX_NUM_SEQS] = "9"
-    after = R.compose_serve_argv(comp["script"][2], moved)
-    assert after["argv"] is not None, (
-        f"C03/D-16 [{name}]: setting {R.ENV_MAX_NUM_SEQS} killed the wrapper "
-        f"(rc {after['rc']}, stderr {after['stderr'][:160]!r})"
+    """D-16 channel teeth (seqs, mutation arm — class UNTOUCHED by the owner
+    2026-11-30 change, which names kv only; re-forged onto the YAML witness):
+    plant RADIANCE_MAX_NUM_SEQS=9 and EXACTLY max-num-seqs may move to 9 in the
+    rendered config; every other key stays equal. The channel that lets a lane
+    size its own seqs must survive the rad-yaml move with the same ${...:-8}
+    spine — the receipt-gate M bar reads that fallback digit."""
+    base_render = R.lane_rendered_config(name)
+    base_leaves, _ = R.config_walk(base_render["cfg"])
+    moved = R.lane_rendered_config(name, env_over={R.ENV_MAX_NUM_SEQS: "9"})
+    leaves_after, _ = R.config_walk(moved["cfg"])
+    hits = leaves_after.get("max-num-seqs", [])
+    assert len(hits) == 1 and hits[0][1] == "9", (
+        f"C03/D-16 [{name}]: env seqs=9 did not reach max-num-seqs "
+        f"(rendered {hits!r}) — the seqs channel lost its env arm in the rad-yaml move"
     )
-    pairs_after = R.flag_pairs(after["argv"])
-    assert pairs_after.get("--max-num-seqs") == "9", (
-        f"C03/D-16 [{name}]: env seqs=9 did not reach --max-num-seqs "
-        f"(composed {pairs_after.get('--max-num-seqs')!r}) — the seqs channel is not env-fed yet"
-    )
-    drift = {f for f in set(pairs_base) | set(pairs_after)
-             if f != "--max-num-seqs" and pairs_base.get(f) != pairs_after.get(f)}
+    drift = {k for k in set(base_leaves) | set(leaves_after)
+             if k != "max-num-seqs" and base_leaves.get(k) != leaves_after.get(k)}
     assert not drift, (
-        f"C03/D-16 [{name}]: the seqs env also moved {sorted(drift)} — one env, one flag"
+        f"C03/D-16 [{name}]: the seqs env also moved {sorted(drift)} — one env, one key"
     )
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_seqs_channel_fallback_is_the_shipped_byte_never_256(name):
-    """D-16 fallback teeth (the RESEARCH §4.1 hazard): with the seqs env absent
-    the FORM composes the shipped byte 8 — NEVER the engine default 256, which
-    would size a resting lane's worst case at 256x-context. This is the
-    byte-identity guarantee (D-16: the fallback preserves today's shipped byte
-    so landing the channel moves no lane): it holds against today's hardcoded 8
-    and must keep holding once C02 swaps the byte for the ${...:-8} fallback,
-    because the whole point of the channel is that an env-less lane composes
-    exactly what it composes today."""
+    """D-16 fallback teeth (the hazard, RESEARCH §4.1 era + §3 cf-161
+    re-stamp): with the seqs env absent the FORM renders the shipped byte 8 —
+    NEVER an engine default the chart does not ship (1.x's was 256, sized at
+    256x-context for a parked lane; 2.4.1 moved the default to 32, RESEARCH §3
+    [11] — and 32 still re-prices every resting lane's worst case against a
+    budget no print funded). The digit is UNTOUCHED by the owner's kv-only
+    change; only the rationale re-stamps. Byte-identity guarantee: an env-less
+    lane renders exactly what it renders today."""
     comp = R.lane_composition(name)
     env = {k: v for k, v in comp["env"].items() if k != R.ENV_MAX_NUM_SEQS}
     facts = R.compose_serve_argv(comp["script"][2], env)
-    assert facts["argv"] is not None, f"C03/D-16 [{name}]: compose died with seqs env removed"
-    pairs = R.flag_pairs(facts["argv"])
-    assert "--max-num-seqs" in pairs, (
-        f"C03/D-16 [{name}]: no seqs env means NO --max-num-seqs — the FORM would fall to the "
-        "engine default 256, the hazard D-16 records against"
-    )
-    assert pairs["--max-num-seqs"] == R.MAX_NUM_SEQS_DEFAULT, (
-        f"C03/D-16 [{name}]: absent seqs env composed {pairs['--max-num-seqs']!r}, want the shipped "
-        f"fallback {R.MAX_NUM_SEQS_DEFAULT!r} (never 256, the engine default)"
+    assert facts["config"] is not None, f"C03/D-16 [{name}]: FORM died with seqs env removed"
+    leaves, _ = R.config_walk(yaml.safe_load(facts["config"]))
+    hits = leaves.get("max-num-seqs", [])
+    assert len(hits) == 1 and hits[0][1] == R.MAX_NUM_SEQS_DEFAULT, (
+        f"C03/D-16 [{name}]: absent seqs env rendered {hits!r}, want exactly one at the shipped "
+        f"fallback {R.MAX_NUM_SEQS_DEFAULT!r} — never absent (the engine default, 256 in 1.x / "
+        "32 in 2.x, would re-size every parked lane without a print)"
     )
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_seqs_channel_composes_from_the_carrier_alone(name):
-    """D-16 rename-token teeth (single FORM source, seqs): rename the
-    --max-num-seqs token INSIDE the carrier bytes and every lane must lose the
-    flag from its composed vector — the value reaches argv only from the one
-    carrier byte, never a second source. The seqs/dtype flags moved out of the
-    FORM_FIXED_FLAGS class but keep this carrier-source proof (the DATA is
-    per-lane; the flag byte is one place)."""
+    """D-16 rename-token teeth (single FORM source, seqs; YAML key-line
+    shape): rename the `max-num-seqs:` key INSIDE the carrier bytes and every
+    lane must lose the key from its rendered config — the value reaches the
+    config only from the one carrier byte, never a second source. The seqs
+    channel kept its fallback class through cf-161; the DATA is per-lane, the
+    key byte is one place."""
     docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
-    assert hit is not None, "C03/D-16: no serve wrapper to rename — designed-red naming dev round 3"
-    renamed = hit[2].replace("--max-num-seqs", "--max-num-seqs-x")
+    assert hit is not None, "C02/D-16: no serve FORM to rename — designed-red naming C02"
+    renamed = hit[2].replace("max-num-seqs:", "max-num-seqs-x:")
     assert renamed != hit[2], (
-        "C03/D-16: the carrier bytes never name --max-num-seqs — the seqs channel has no FORM byte"
+        "C02/D-16: the carrier bytes never render a max-num-seqs: key — the seqs channel has no FORM byte"
     )
     comp = R.lane_composition(name)
     after = R.compose_serve_argv(renamed, comp["env"])
-    assert after["argv"] is not None, (
-        f"C03/D-16 [{name}]: renaming --max-num-seqs broke the wrapper outright (rc {after['rc']})"
+    assert after["config"] is not None, (
+        f"C02/D-16 [{name}]: renaming max-num-seqs: broke the FORM outright (rc {after['rc']})"
     )
-    pairs = R.flag_pairs(after["argv"])
-    assert "--max-num-seqs" not in pairs, (
-        f"C03/D-16 [{name}]: --max-num-seqs still composed after the token rename — a second "
-        "argv source outside the carrier byte"
+    leaves, _ = R.config_walk(yaml.safe_load(after["config"]))
+    assert "max-num-seqs" not in leaves, (
+        f"C02/D-16 [{name}]: max-num-seqs still rendered after the key rename — a second "
+        "config source outside the carrier byte"
     )
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_dtype_channel_env_moves_only_kv_cache_dtype(name):
-    """D-16 channel teeth (dtype, mutation arm): the dtype env moves ONLY
-    --kv-cache-dtype; the seqs byte and every other flag stay byte-equal. The
-    two channels are independent — a dtype env that also shifted seqs is the
-    crossed-wires class. Designed-red naming C02 until the spine carries the
-    ${...:-fp8} dtype expansion."""
-    comp = R.lane_composition(name)
-    base = comp["facts"]
-    assert base["argv"], f"C03/D-16 [{name}]: no baseline vector (see the AC1 leg)"
-    pairs_base = R.flag_pairs(base["argv"])
-    moved = dict(comp["env"])
-    moved[R.ENV_KV_CACHE_DTYPE] = "fp8_v4"
-    after = R.compose_serve_argv(comp["script"][2], moved)
-    assert after["argv"] is not None, f"C03/D-16 [{name}]: dtype env killed the wrapper"
-    pairs_after = R.flag_pairs(after["argv"])
-    assert pairs_after.get("--kv-cache-dtype") == "fp8_v4", (
-        f"C03/D-16 [{name}]: dtype env did not reach --kv-cache-dtype "
-        f"(composed {pairs_after.get('--kv-cache-dtype')!r}) — the dtype channel is not env-fed yet"
+    """D-16 channel teeth (dtype, mutation arm — class now ENV_REQUIRED per the
+    owner 2026-11-30 change, re-forged onto the YAML witness): the dtype env
+    moves ONLY kv-cache-dtype; the seqs byte and every other key stay equal.
+    The two channels are independent — a dtype env that also shifted seqs is
+    the crossed-wires class. The plant value is the ruled-by-no-lane sentinel
+    (never a refused dtype — the FORM refusing its own input would mask the
+    channel proof)."""
+    base_render = R.lane_rendered_config(name)
+    base_leaves, _ = R.config_walk(base_render["cfg"])
+    moved = R.lane_rendered_config(name, env_over={R.ENV_KV_CACHE_DTYPE: R.KV_SENTINEL})
+    leaves_after, _ = R.config_walk(moved["cfg"])
+    hits = leaves_after.get("kv-cache-dtype", [])
+    assert len(hits) == 1 and hits[0][1] == R.KV_SENTINEL, (
+        f"C03/D-16 [{name}]: dtype env {R.KV_SENTINEL!r} did not reach kv-cache-dtype "
+        f"(rendered {hits!r}) — the dtype channel lost its env arm (or hardcodes the key)"
     )
-    drift = {f for f in set(pairs_base) | set(pairs_after)
-             if f != "--kv-cache-dtype" and pairs_base.get(f) != pairs_after.get(f)}
+    drift = {k for k in set(base_leaves) | set(leaves_after)
+             if k != "kv-cache-dtype" and base_leaves.get(k) != leaves_after.get(k)}
     assert not drift, (
         f"C03/D-16 [{name}]: the dtype env also moved {sorted(drift)} — the two channels are independent"
     )
@@ -326,49 +321,54 @@ def test_c03_dtype_channel_env_moves_only_kv_cache_dtype(name):
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
-def test_c03_dtype_channel_fallback_is_the_shipped_byte_never_absent(name):
-    """D-16 fallback teeth (the §3.3 hazard): with the dtype env absent the
-    FORM composes the shipped byte fp8 — NEVER the flag-absent shape that
-    would let the engine boot at its bf16 default (2x the bytes on a parked
-    lane). Byte-identity leg: green against today's hardcoded fp8, must stay
-    green post-C02 via the ${...:-fp8} fallback."""
-    comp = R.lane_composition(name)
-    env = {k: v for k, v in comp["env"].items() if k != R.ENV_KV_CACHE_DTYPE}
-    facts = R.compose_serve_argv(comp["script"][2], env)
-    assert facts["argv"] is not None, f"C03/D-16 [{name}]: compose died with dtype env removed"
-    pairs = R.flag_pairs(facts["argv"])
-    assert "--kv-cache-dtype" in pairs, (
-        f"C03/D-16 [{name}]: no dtype env means NO --kv-cache-dtype — the FORM would fall to the "
-        "engine bf16 default, the hazard D-3/D-16 record against"
+def test_c03_dtype_channel_refuses_when_unset_never_falls_back(name):
+    """cf-161 owner change (replaces the D-3/D-16 "fallback is the shipped byte
+    fp8" legs — SUPERSEDED-WITH-RENAME, dated): the dtype channel left the
+    ENV_DEFAULTED class for the model's required-input law. With the kv env
+    absent the FORM must DIE at the guard naming RADIANCE_KV_CACHE_DTYPE and
+    compose NOTHING — the fp8 fallback byte is deleted (fp8 is boot-refused
+    for our families anyway, RESEARCH §4: keeping a fallback byte would ship a
+    value that cannot boot AND re-create the silent-ride asymmetry the owner
+    rejected). The primary trio lives in test_serve_args; this is the channel-
+    mechanics twin across every composition lane."""
+    comp = R.lane_composition(name, env_over={R.ENV_KV_CACHE_DTYPE: None})
+    facts = comp["facts"]
+    assert facts["rc"] != 0, (
+        f"cf-161 [{name}]: FORM exited {facts['rc']} with the kv input unset — required input must "
+        "fail loud (the shipped-byte ride is retired)"
     )
-    assert pairs["--kv-cache-dtype"] == R.KV_DTYPE_DEFAULT, (
-        f"C03/D-16 [{name}]: absent dtype env composed {pairs['--kv-cache-dtype']!r}, want the shipped "
-        f"fallback {R.KV_DTYPE_DEFAULT!r}"
+    assert facts["config"] is None and facts["argv"] is None, (
+        f"cf-161 [{name}]: something reached the engine despite the unset kv input — the guard "
+        "must refuse before composing"
+    )
+    assert R.ENV_KV_CACHE_DTYPE in facts["stderr"] + facts["stdout"], (
+        f"cf-161 [{name}]: the refusal names no variable — pod-log diagnosability is the point "
+        "of the :? law"
     )
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_dtype_channel_composes_from_the_carrier_alone(name):
-    """D-16 rename-token teeth (single FORM source, dtype): renaming the
-    --kv-cache-dtype token inside the carrier removes the flag from every
-    lane's composed vector."""
+    """D-16 rename-token teeth (single FORM source, dtype; YAML key-line
+    shape): renaming the `kv-cache-dtype:` key inside the carrier removes the
+    key from every lane's rendered config — one byte, no second source."""
     docs = R.lane_docs("radiance")
     hit = R.serve_script_from_render(docs)
-    assert hit is not None, "C03/D-16: no serve wrapper to rename — designed-red naming dev round 3"
-    renamed = hit[2].replace("--kv-cache-dtype", "--kv-cache-dtype-x")
+    assert hit is not None, "C02/D-16: no serve FORM to rename — designed-red naming C02"
+    renamed = hit[2].replace("kv-cache-dtype:", "kv-cache-dtype-x:")
     assert renamed != hit[2], (
-        "C03/D-16: the carrier bytes never name --kv-cache-dtype — the dtype channel has no FORM byte"
+        "C02/D-16: the carrier bytes never render a kv-cache-dtype: key — the dtype channel has no FORM byte"
     )
     comp = R.lane_composition(name)
     after = R.compose_serve_argv(renamed, comp["env"])
-    assert after["argv"] is not None, (
-        f"C03/D-16 [{name}]: renaming --kv-cache-dtype broke the wrapper outright (rc {after['rc']})"
+    assert after["config"] is not None, (
+        f"C02/D-16 [{name}]: renaming kv-cache-dtype: broke the FORM outright (rc {after['rc']})"
     )
-    pairs = R.flag_pairs(after["argv"])
-    assert "--kv-cache-dtype" not in pairs, (
-        f"C03/D-16 [{name}]: --kv-cache-dtype still composed after the token rename — a second "
-        "argv source outside the carrier byte"
+    leaves, _ = R.config_walk(yaml.safe_load(after["config"]))
+    assert "kv-cache-dtype" not in leaves, (
+        f"C02/D-16 [{name}]: kv-cache-dtype still rendered after the key rename — a second "
+        "config source outside the carrier byte"
     )
 
 
@@ -378,61 +378,68 @@ def test_c03_kv_dtype_is_not_a_request_body_channel(name):
     """D-8/D43 (the real law the launch brief called the "--extra_body law"):
     the KV dtype is a BOOT-time fact (the pool is built at startup), so it
     reaches the engine ONLY through the FORM's env channel — never a per-
-    request body param. A serve FORM carrying --extra_body, or composing the
-    dtype from anything but RADIANCE_KV_CACHE_DTYPE, is the second-argv-source
-    class D43 exists to kill. This is a bar, green by construction, kept visible."""
-    docs = R.lane_docs(name)
-    hit = R.serve_script_from_render(docs)
-    assert hit is not None, "C03/D43: no serve wrapper — designed-red naming dev round 3"
-    script = hit[2]
-    assert "--extra_body" not in script, (
+    request body param, never a second config write. cf-161 re-anchor: the
+    equality is now strict (the kv value is REQUIRED — the old leg's
+    fallback-default tolerance died with the shipped byte)."""
+    rendered = R.lane_rendered_config(name)
+    hit = rendered["comp"]["script"]
+    assert "--extra_body" not in hit[2], (
         "C03/D43/D-8: the serve FORM carries --extra_body — a request-body dtype is a second "
         "argv source and a boot-time pool decision made per-request (the dtype channel is env, D-8)"
     )
-    env = R.radiance_env(R.container_env(R.serve_container(R.deployment(docs))))
-    pairs = R.flag_pairs(R.compose_serve_argv(script, env)["argv"] or [])
-    if "--kv-cache-dtype" in pairs:
-        assert env.get(R.ENV_KV_CACHE_DTYPE, R.KV_DTYPE_DEFAULT) == pairs["--kv-cache-dtype"], (
-            f"C03/D43 [{name}]: --kv-cache-dtype {pairs['--kv-cache-dtype']!r} did not arrive "
-            "through the RADIANCE_KV_CACHE_DTYPE env — dtype is the env channel or nothing"
-        )
+    leaves, _ = R.config_walk(rendered["cfg"])
+    kv = leaves.get("kv-cache-dtype", [])
+    assert len(kv) == 1 and kv[0][1] == str(rendered["comp"]["env"][R.ENV_KV_CACHE_DTYPE]), (
+        f"C03/D43 [{name}]: kv-cache-dtype {kv!r} did not arrive through the "
+        f"{R.ENV_KV_CACHE_DTYPE} env ({rendered['comp']['env'].get(R.ENV_KV_CACHE_DTYPE)!r}) — "
+        "dtype is the env channel or nothing"
+    )
 
 
-def test_c03_seqs_and_dtype_are_not_required_envs():
-    """R2/D-16 boundary: seqs and dtype are ENV_DEFAULTED (present value or the
-    shipped fallback), NOT ENV_REQUIRED — adding them to ENV_REQUIRED would
-    make an env-less lane die at the loud guard instead of composing the
-    byte, i.e. the R2-violating shape. This leg pins that they are absent from
-    the required set (and present in ENV_DEFAULTED), so the loud-guard param
-    above never silently widens to size-/dtype-gated boots."""
-    for env_name in (R.ENV_MAX_NUM_SEQS, R.ENV_KV_CACHE_DTYPE):
-        assert env_name not in R.ENV_REQUIRED, (
-            f"D-16: {env_name} is in ENV_REQUIRED — an env-defaulted channel must fall back, "
-            "never fail loud (that is the R2-violating shape)"
-        )
-        assert env_name in R.ENV_DEFAULTED, f"D-16: {env_name} belongs to the ENV_DEFAULTED class"
+def test_c03_required_and_defaulted_classes_are_exact():
+    """The channel-class law, exact after cf-161 (replaces D-16's
+    "seqs-and-dtype-are-not-required" boundary leg — SUPERSEDED-WITH-RENAME,
+    dated): SEQS stays ENV_DEFAULTED (fallback byte 8 — an env-less lane must
+    compose the byte, never die at a guard); KV moved to ENV_REQUIRED (every
+    lane authors, an unset input must fail loud — the DEFAULTED ride is the
+    R4 shape the owner rejected). The loud-guard parameterization then covers
+    exactly the required set: a silent class migration in the contract dies
+    here before any pod boots."""
+    assert R.ENV_MAX_NUM_SEQS not in R.ENV_REQUIRED, (
+        "cf-161: seqs joined ENV_REQUIRED — the owner change names kv ONLY; the seqs shipped "
+        "fallback is the byte the receipt gate reads, not a failure"
+    )
+    assert R.ENV_MAX_NUM_SEQS in R.ENV_DEFAULTED, "cf-161: seqs left the ENV_DEFAULTED class"
+    assert R.ENV_KV_CACHE_DTYPE in R.ENV_REQUIRED, (
+        "cf-161: kv is not in ENV_REQUIRED — it must carry the model's required-input law "
+        "(:? guard beside the model guards, C02 AC5)"
+    )
+    assert R.ENV_KV_CACHE_DTYPE not in R.ENV_DEFAULTED, (
+        "cf-161: kv is still ENV_DEFAULTED — the shipped-fallback class is exactly what the "
+        "owner's 2026-11-30 change retired"
+    )
 
 
 @pytest.mark.parametrize("name", sorted(R.COMPOSITION_LANES))
 @helm_skip
 def test_c03_startup_echo_is_the_composed_vector_once(name):
-    """D43(2) boot receipt: the wrapper prints the composed argv once at
-    startup (the operator's log line naming what the engine actually got) —
-    exactly one line carrying the vector, naming both the --model and the
-    --served-model-name pair, and the printed values are the lane's."""
+    """D43(2) boot receipt, cf-161 YAML shape: the FORM tells the operator at
+    startup what the engine actually got. The ONE-line argv echo law was an
+    argv-era law (the vector WAS one line); with a rendered config the receipt
+    may legitimately name the config file, the model, or both — so the arm is
+    now AT LEAST one startup line naming the lane's model path OR the config
+    target, and the vacuity guard is unchanged: zero receipt lines means the
+    pod boots blind (the class D43(2) exists to kill). The served VALUES are
+    proven by the config legs, not the prose of an echo."""
     comp = R.lane_composition(name)
     facts = comp["facts"]
     assert facts["rc"] == 0 and facts["argv"], f"C03/D43 [{name}]: no successful boot to echo (see AC1 leg)"
-    echo_lines = [ln for ln in facts["stdout"].splitlines()
-                  if "--model" in ln and "--served-model-name" in ln]
-    assert len(echo_lines) == 1, (
-        f"C03/D43 [{name}]: startup echo lines naming the composed vector: {len(echo_lines)} — "
-        "the D43(2) receipt is ONE startup line (zero leaves the pod blind at boot; two is "
-        f"argv noise). stdout was: {facts['stdout'][:220]!r}"
-    )
-    assert str(R.lane_profile(name)["--model"]) in echo_lines[0], (
-        f"C03/D43 [{name}]: the echo line does not name the lane's model path — the receipt "
-        "must echo the vector, not a banner"
+    model = str(R.lane_profile(name)["--model"])
+    receipt = [ln for ln in facts["stdout"].splitlines()
+               if model in ln or "--config" in ln or "radiance.yaml" in ln]
+    assert receipt, (
+        f"C03/D43(2)/cf-161 [{name}]: no startup receipt line naming the lane's model path or the "
+        f"config target — the operator sees a silent boot. stdout was: {facts['stdout'][:220]!r}"
     )
 
 
@@ -490,11 +497,13 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
         "arm for them (a FORM-fixed flag attempted through env lands here too)"
     )
     facts = comp["facts"]
-    if facts["argv"]:
-        composed_model = R.flag_pairs(facts["argv"]).get("--model")
+    if facts["config"]:
+        leaves, _ = R.config_walk(yaml.safe_load(facts["config"]))
+        hits = leaves.get("model", [])
+        composed_model = hits[0][1] if len(hits) == 1 else None
         assert composed_model == got.get(R.ENV_MODEL_PATH), (
-            f"C03/D43 [{name}]: composed --model {composed_model!r} != env {R.ENV_MODEL_PATH} "
-            f"{got.get(R.ENV_MODEL_PATH)!r} — the three-place fence (modelPath/env/--model) breaks here"
+            f"C03/D43 [{name}]: rendered model {composed_model!r} != env {R.ENV_MODEL_PATH} "
+            f"{got.get(R.ENV_MODEL_PATH)!r} — the three-place fence (modelPath/env/rendered model) breaks here"
         )
     block = R.lane_block(name) if name != "radiance" else R.service_block()
     declared = ((block or {}).get("app-template") or {}).get("modelPath")
@@ -516,7 +525,9 @@ def test_c03_tp_env_matches_the_gpu_claim(name):
     assert R.ENV_TP in env, f"C03/D43 [{name}]: no RADIANCE_TP to compare (see the env-authority leg)"
     spec = _rendered_deployment(name)["spec"]["template"]["spec"]
     ctr = next(c for c in spec["containers"] if c.get("name") == R.SERVE_NAME)
-    claim = (ctr.get("resources") or {}).get("requests", {}).get(R.GPU_CLAIM)
+    # cf-161 C04: the claim key is per-lane (TP1 lanes ride the W7900 pool) —
+    # the tp-pins-one-card law bites the lane's OWN pool key exactly as before.
+    claim = (ctr.get("resources") or {}).get("requests", {}).get(R.LANE_POOL_CLAIM[name])
     assert str(env[R.ENV_TP]) == str(claim), (
         f"C03/D43 [{name}]: RADIANCE_TP={env[R.ENV_TP]!r} but the pod claims {claim!r} cards — "
         "tp pins one card per rank; a split here is a Pending forever or two ranks on one card"
@@ -618,12 +629,18 @@ def test_c03_render_holds_the_pinned_invariants(key, release):
     gspec = got["spec"]["template"]["spec"]
     wctr = next(c for c in wspec["containers"] if c.get("name") == R.SERVE_NAME)
     gctr = next(c for c in gspec["containers"] if c.get("name") == R.SERVE_NAME)
-    for field in ("image", "imagePullPolicy", "securityContext",
+    # [cf-161 re-anchor, dated]: `image` left this list on purpose — the D43-era
+    # "wave owns env/command/args/mounts and NOTHING else" law predates a pin-
+    # trio ticket: C02 MOVES the image (2.4.1 + digests, R7) and that move is
+    # owned by the pin-ledger legs (test_renovate_ledger, test_contract) which
+    # pin the EXACT new digests, not by these pre-move fixtures. Everything
+    # else the budget governed still holds byte-equal.
+    for field in ("imagePullPolicy", "securityContext",
                   "livenessProbe", "readinessProbe", "startupProbe"):
         assert wctr.get(field) == gctr.get(field), (
             f"C03 invariance [{release}]: serve container {field} moved off the fixture — "
-            f"want {wctr.get(field)!r}, got {gctr.get(field)!r}; the D43 wave owns env/command/"
-            "args/mounts and NOTHING else"
+            f"want {wctr.get(field)!r}, got {gctr.get(field)!r}; the wave owns env/command/"
+            "args/mounts and the pin trio, NOTHING else"
         )
     for m in ("requests", "limits"):
         assert wctr.get("resources", {}).get(m) == gctr.get("resources", {}).get(m), (
@@ -662,20 +679,21 @@ def test_c03_invariance_catches_planted_drift(key, release):
     planted = copy.deepcopy(_rendered_deployment(key))  # deepcopy: lru_cached renders are SHARED
     spec = planted["spec"]["template"]["spec"]
     ctr = next(c for c in spec["containers"] if c.get("name") == R.SERVE_NAME)
-    image = str(ctr.get("image", ""))
-    assert ":" in image, f"{release}: serve image {image!r} carries no tag to plant on"
-    ctr["image"] = image.rsplit(":", 1)[0] + ":planted-tag"
+    # [cf-161]: the planted-image arm retired with the image's removal from the
+    # invariance list (C02 legitimately moves the pin — see the re-anchor note
+    # there); the claim and probe arms still prove the comparison bites.
     for m in ("requests", "limits"):
         claims = ctr.setdefault("resources", {}).setdefault(m, {})
-        assert R.GPU_CLAIM in claims, f"{release}: no live claim in {m} to plant on"
-        claims[R.GPU_CLAIM] = "7"
+        # cf-161 C04: plant on the lane's OWN pool key (per-lane authority) —
+        # the teeth bite the planted drift exactly as they bit the r9700-only key.
+        assert R.LANE_POOL_CLAIM[key] in claims, f"{release}: no live claim in {m} to plant on"
+        claims[R.LANE_POOL_CLAIM[key]] = "7"
     if "livenessProbe" in ctr:
         del ctr["livenessProbe"]
     gspec = planted["spec"]["template"]["spec"]
     wspec = fix["spec"]["template"]["spec"]
     gctr = next(c for c in gspec["containers"] if c.get("name") == R.SERVE_NAME)
     wctr = next(c for c in wspec["containers"] if c.get("name") == R.SERVE_NAME)
-    assert wctr.get("image") != gctr.get("image"), "teeth: planted image NOT flagged"
     for m in ("requests", "limits"):
         assert wctr["resources"][m] != gctr["resources"][m], f"teeth: planted claim in {m} NOT flagged"
     if "livenessProbe" in wctr:
@@ -709,31 +727,44 @@ def test_c03_chart_ships_the_fetch_form():
 
 
 def test_c03_chart_ships_the_serve_form():
-    """C03/D43 serve-side twin of the fetch-FORM leg: the compose FORM is
-    chart-owned bytes carrying the FORM-owned flag NAMES (port/host fixed; the
-    seqs and dtype names are env-defaulted with shipped-value fallbacks after
-    D-16 — the names stay FORM bytes, only their values move per lane), the
-    loud guard on the required env, the startup echo, and the exec of the
-    engine by BARE name (§D1.5 ENTRYPOINT law — the wrapper adds argv, it does
-    not re-path the engine). Designed-red naming dev round 3 until the carrier
-    lands."""
+    """C03/D43 serve-side twin of the fetch-FORM leg, re-stamped by cf-161 R2:
+    the serve FORM is chart-owned bytes that RENDER the config — carrying the
+    KEY names (port/host fixed; max-num-seqs env-defaulted with the shipped 8;
+    kv-cache-dtype REQUIRED-input consumed unconditionally after the owner
+    2026-11-30 change — the names stay FORM bytes, only their values move per
+    lane), the loud :? guards on every required env (kv among them, beside the
+    model guards), and the exec of the engine by BARE name with --config
+    (§D1.5 ENTRYPOINT law survives the transport move: the FORM adds a config,
+    it does not re-path the engine). `exec radiance "$@"` is the retired
+    shape: present means the rad-yaml move has not landed. Designed-red naming
+    C02 until then."""
     text = R.chart_carrier_text()
-    hit = [ln for ln in text.splitlines() if "--served-model-name" in ln]
+    hit = [ln for ln in text.splitlines() if "radiance --config" in ln]
     assert hit, (
-        "C03/D43: no chart-owned byte composes --served-model-name — the serve FORM has not "
-        "landed (the lanes still carry argv, or nothing); designed-red naming dev round 3"
+        "C02/cf-161: no chart-owned byte execs `radiance --config` — the rad-yaml serve FORM has "
+        "not landed (the lanes still ride the argv shape); designed-red naming C02"
     )
     for toks, what in (
-        (("--port", "--host", "--max-num-seqs", "--kv-cache-dtype"),
-         "the FORM-owned flags (two fixed, two env-defaulted with shipped-value fallbacks)"),
+        (("port:", "host:", "max-num-seqs:", "kv-cache-dtype:"),
+         "the FORM-owned config key names (two fixed, one env-defaulted, one required-input)"),
         (("radiance",), "the bare-name engine exec"),
     ):
         missing = [t for t in toks if t not in text]
-        assert not missing, f"C03/D43: the chart-owned serve FORM never carries {what} — missing {missing}"
+        assert not missing, f"C02/D43: the chart-owned serve FORM never carries {what} — missing {missing}"
     guards = [ln for ln in text.splitlines() if "RADIANCE_MODEL_PATH" in ln]
     assert guards and any(re.search(r":\?|:?\"?[Mm]issing|is required|-e |set -eu", ln) for ln in guards), (
         "C03/D43: the serve FORM carries no loud guard on the required env — a missing "
         "RADIANCE_MODEL_PATH must kill the boot before exec, never fall back"
+    )
+    kv_guard = [ln for ln in text.splitlines() if "RADIANCE_KV_CACHE_DTYPE:?" in ln]
+    assert kv_guard, (
+        "cf-161 C02(c)/AC5: no `RADIANCE_KV_CACHE_DTYPE:?` guard line in the chart bytes — the kv "
+        "input is not required yet (the shipped `:-fp8` byte must be DELETED and replaced by the "
+        "guard beside the model guards)"
+    )
+    assert 'exec radiance "$@"' not in text, (
+        "C02 AC4: `exec radiance \"$@\"` survives in chart bytes — the 2.x engine refuses the "
+        "pre-2.0 CLI (RESEARCH §2); the boot this FORM composes is a refusal"
     )
 
 
@@ -763,13 +794,21 @@ def test_c03_chart_ships_no_lane_data():
         f"C03 AC2/D43: chart-owned bytes hard-code lane identities {ids} — five releases of one "
         "shell inherit them, which is the exact failure the roster cannot work around"
     )
+    refused_packs = [lit for lit in R.REFUSED_PACK_LITERALS if lit in text]
+    assert not refused_packs, (
+        f"cf-161 C02 (RESEARCH §5): chart-owned bytes still name a startup-REFUSED 1.x pack "
+        f"{refused_packs} — the rad-yaml wave retires those names from every surface (a refused "
+        "pack in the MECHANISM would survive a roster swap and boot-kill the next release)"
+    )
     live_claims = [
         ln for ln in text.splitlines()
-        if re.match(r"^\s*" + re.escape(R.GPU_CLAIM) + r":\s*[\"']?[0-9]", ln) and not ln.lstrip().startswith("#")
+        if re.match(r"^\s*" + "(" + re.escape(R.GPU_CLAIM) + "|" + re.escape(R.W7900_CLAIM) + ")"
+        + r":\s*[\"']?[0-9]", ln) and not ln.lstrip().startswith("#")
     ]
     assert not live_claims, (
         f"C03 AC2: the chart still ships a live GPU claim line {live_claims} — every release of a generic shell "
-        "would claim the fn lane's card count (the per-block claim pair is the carrier)"
+        "would claim the fn lane's card count (the per-block claim pair is the carrier). cf-161 C04: "
+        "the scan covers BOTH live pools — a shell claim on either pool is the same coupling."
     )
     for literal, what in (
         (R.PACK_LFS_SHA, "the fn pack LFS sha"),
@@ -933,7 +972,8 @@ def test_c03_chart_bare_render_is_mechanism_only():
 
 def test_c03_notes_state_the_five_lane_shell():
     """C03 (task 2), widened to five lanes by 2026-11-feat-radiance-fp8v4-lane
-    C02: NOTES.txt becomes shell law — it enumerates the lanes, states the
+    C02 and RE-FROZEN by cf-161 C03 to the rebased id: NOTES.txt becomes shell
+    law — it enumerates the lanes, states the
     claim math per lane (any TP2 holds both cards; at most one TP2 up; at the
     transcribed memory the two TP1 lanes cannot co-boot), and repeats the
     502-idle law. The fn-only text is what a q27 or resting-lane operator reads
@@ -943,11 +983,19 @@ def test_c03_notes_state_the_five_lane_shell():
     notes = (R.CHART_DIR / "templates" / "NOTES.txt").read_text()
     flat = " ".join(notes.split())
     for lane_name in ("radiance", R.Q27_APP_NAME, R.FLASH_TP1_APP_NAME, R.Q27_TP2_APP_NAME,
-                      R.Q27_FP8V4_APP_NAME):
+                      R.Q27_I4R_APP_NAME):
         assert lane_name in flat, (
             f"C03: NOTES.txt never names the {lane_name} lane — the chart is one shell with five releases and "
-            "the notes still read as the fn lane's private page; designed-red naming C02 (the NOTES byte)"
+            "the notes still read as the fn lane's private page; designed-red naming C02/C03 (the NOTES byte)"
         )
+    # cf-161 C03 AC3 half: the notes byte must also DROP the retired id (the
+    # assembled-token law keeps this leg's own needle honest — a NOTES.txt that
+    # still names the retired lane is U-6 residue the re-freeze exists to kill).
+    retired = "fp8" + "v4"
+    assert retired not in notes, (
+        "cf-161 C03 AC3: NOTES.txt still names the retired fifth lane (fp8" + "v4-era byte) — "
+        "the U-6 id must not survive on any live surface; designed-red naming C03"
+    )
     assert re.search(r"(?i)tp ?2[^.]{0,80}(both cards|both devices|claim ?2)", flat), (
         "C03: NOTES.txt never states that any TP2 lane holds BOTH cards — the claim math is the operator's only "
         "warning before a scale-up PENDINGs"

@@ -23,23 +23,23 @@ helm_skip = pytest.mark.skipif(not _ok, reason=_reason)
 
 @helm_skip
 def test_served_model_name_is_the_pinned_id():
-    """The id is byte-unchanged by the C03 move — and D43 (2026-11-22) moved
-    its CARRIER a second time: the serve id reaches the engine through the
-    lane's RADIANCE_SERVED_ID env and the chart-owned wrapper's composed
-    vector, so the single authority is now proven at BOTH: the rendered env
-    names it exactly, and executing the shipped wrapper yields it. Designed-red
-    until dev round 3 lands the wrapper + lane env."""
+    """The id is byte-unchanged by the C03 move — and its CARRIER moved twice
+    since: D43 (2026-11-22) to the chart-owned wrapper's composed vector, then
+    cf-161 R2/R6 to the boot-composed radiance.yaml, where the served id is
+    the models: entry KEY (2.x argv is exactly ['--config', <path>] — there is
+    no --served-model-name flag to read). The authority is proven at BOTH:
+    the rendered env names it exactly, and the booted config carries it as
+    its single models key."""
     comp = R.lane_composition("radiance")
     assert comp["env"].get(R.ENV_SERVED_ID) == R.SERVED_ID, (
         f"C03/D43: rendered env {R.ENV_SERVED_ID} is {comp['env'].get(R.ENV_SERVED_ID)!r}, want "
         f"{R.SERVED_ID!r} — env is the lane's id channel"
     )
-    argv = comp["facts"]["argv"]
-    assert argv, "C03/D43: no composed vector to read the served id from"
-    pairs = R.flag_pairs(argv)
-    assert pairs.get("--served-model-name") == R.SERVED_ID, (
-        f"C02: the COMPOSED --served-model-name is {pairs.get('--served-model-name')!r}, want "
-        f"{R.SERVED_ID!r} — the single id authority for C04/C05/C06 (D7)"
+    rendered = R.lane_rendered_config("radiance")
+    assert list(rendered["cfg"]["models"]) == [R.SERVED_ID], (
+        f"C02/R6: the booted config's models keys {list(rendered['cfg']['models'])}, want "
+        f"EXACTLY ['{R.SERVED_ID}'] — the single id authority for C04/C05/C06 (D7; the 2.x "
+        "carrier is the models KEY, not a flag)"
     )
 
 
@@ -94,12 +94,11 @@ def test_q27_served_id_matches_the_q27_peer_evidence_single_source():
         f"C15/D43: q27 rendered env {R.ENV_SERVED_ID}={env_id!r}, want the evidence id — env is "
         "the lane's id channel"
     )
-    argv = comp["facts"]["argv"]
-    assert argv, "C15/D43: no q27 composed vector"
-    pairs = R.flag_pairs(argv)
-    assert pairs.get("--served-model-name") == ev["models_allowed"][0], (
-        f"cf-143 C15: q27 compose serves {pairs.get('--served-model-name')!r}, want the "
-        "evidence id — the q27 lane gets ONE served-id authority (the fn D7 pattern)"
+    rendered = R.lane_rendered_config(R.Q27_APP_NAME)
+    assert list(rendered["cfg"]["models"]) == ev["models_allowed"], (
+        f"cf-143 C15: q27 booted config carries models keys {list(rendered['cfg']['models'])}, "
+        "want the evidence id — the q27 lane gets ONE served-id authority (the fn D7 pattern; "
+        "2.x carrier = the models KEY, R6)"
     )
     for retired in ("strata", "vllm"):
         assert retired not in R.Q27_SERVED_ID, f"cf-143 C15: the q27 id embeds the {retired} era"

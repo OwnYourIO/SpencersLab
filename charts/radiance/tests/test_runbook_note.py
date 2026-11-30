@@ -131,7 +131,11 @@ def test_t2_dashboard_entry_and_tag_pointers():
         "cf-145 C03 AC2: the window does not name the grafana.dashboards.inference.radiance "
         "entry (NEW inference provider folder, display Inference) — the owner ruling OQ-4 landing"
     )
-    assert "v1.17.0" in window, "cf-145 C03 AC2: the v1.17.0 tag pin is not stated in the window"
+    assert f"v{R.IMAGE_TAG}" in window, (
+        "cf-145 C03 AC2 / cf-161 C02: the v2.4.1 tag pin is not stated in the window — the runbook "
+        "byte was pinned to the 1.17.0 engine; the Q1 re-anchor moves the doc with the chart "
+        "(designed-red naming C02's docs task)"
+    )
 
 
 def test_t2_manual_sync_owner_note():

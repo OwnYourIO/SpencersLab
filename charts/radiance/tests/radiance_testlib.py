@@ -6,6 +6,17 @@
 # fork behind charts/vllm, and unrelated to Strata (Niko1221/Strata). Naming
 # law per DECISIONS.
 #
+# [2026-11-30 cf-161-chore-update-radiance — dated re-freeze, the v1.17.0 line
+# above stays as the suite's provenance]: the engine moves 1.17.0 -> 2.4.1
+# (Q1 ruling) and the SERVE FORM moves from argv compose to a rendered
+# radiance.yaml (`radiance --config`, RESEARCH §2 [11][13][16]). The profile
+# maps below KEEP their flag-keyed shape — 2.x carries the same key names
+# (RESEARCH §3, the breakage is transport, not vocabulary) — and the YAML
+# harness at the file's end maps each ruled flag onto its rendered key. KV
+# becomes a REQUIRED lane-authored input (owner 2026-11-30 "pass the kv value
+# in like the model"): no shipped kv byte exists anymore; the seqs fallback
+# (8) is UNTOUCHED.
+#
 # Contract surface: the service-level render uses the documented
 # extract-and-render pattern (the `radiance:` subtree of
 # services/gpu/prod/values.yaml dumped and overlaid with -f) — and per
@@ -20,6 +31,10 @@
 # serviceName+appName) and the render's clusterName all re-aim to gpu. The
 # fifth release (radiance-q27-fp8v4) stays gpu-ai-named: its values leg rides
 # the unmerged fp8v4 branch, which re-targets itself after this ticket (U-6).
+# [cf-161 update, dated: U-6 never landed and is SUPERSEDED — the fifth lane
+# rebases onto this gpu layout as radiance-q27-i4r (no "cluster" override
+# anywhere in the lane registry below; the re-target happened here, at the
+# constants block, with its U-6 test surface re-frozen).]
 #
 # helm_ready is the vllm law: binary absence is the ONLY skip (loudly, with
 # the PATH-export reason); a missing chart is implementation state — the
@@ -54,12 +69,22 @@ SERVED_ID = "qwen3.8-flash-next-radiance"
 
 # --- the FULL serving profile (Q10 ruling / DECISIONS D17; the plan "Key pinned
 # facts" line is the authority, numbers from RESEARCH "Serving envelope") --------
-MODEL_PATH = "/models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad"
-PACK_REPO = "StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe"
+# [cf-161 C02 (R3) — pack swap BY RULING]: the 1.x fp8-trunk pack is refused
+# at startup by every 2.x (RESEARCH §5: "block FP8 … refused at startup by the
+# name of the first such weight"); the upstream replacement is the IQR-V4
+# container. The byte count and LFS sha below are REGISTRY-GROUNDED (fetched
+# 2026-11-30 from https://huggingface.co/api/models/StillDeadcode/qwen3.8-next-
+# flash-iqr-v4/tree/main?recursive=true, LFS pointer) — never invented, per the
+# C02 precondition (an ungroundable pack fact is NEEDS_INFO, not a number).
+MODEL_PATH = "/models/radiance/qwen3.8-next-flash-iqr-v4.rad"
+PACK_REPO = "StillDeadcode/qwen3.8-next-flash-iqr-v4"
 PACK_FILE = MODEL_PATH.rsplit("/", 1)[1]
 PACK_URL = f"https://huggingface.co/{PACK_REPO}/resolve/main/{PACK_FILE}"
-PACK_BYTES = 121_969_901_568
-PACK_LFS_SHA = "0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20"
+PACK_BYTES = 121_678_372_864
+PACK_LFS_SHA = "25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0"
+# The retired 1.x pack identity (startup-refused on 2.x; kept as the ban
+# needle — no live surface may still name these, RESEARCH §5):
+REFUSED_PACKS = ("qwen3.8-next-flash-fp8-iq4r-moe", "qwen3.8-27b-mxfp4")
 SCALARS = {
     # C12 AC1 (amendment 2026-11-13, D29) — SHIPPED VALUE 110, OWNER RULING.
     # The 64 shipped at C02/D17 was a PLANNING miss: the live boot printed its
@@ -164,11 +189,27 @@ FULL_PROFILE = {
     # byte for every lane that authors nothing; the 5 is this lane's ruling, and
     # RESEARCH §2.3 measures fn's M ~4.1 STILL refuting it (R5 — the bar is
     # honest, not funded; no leg here reads a predicted M as a pass).
-    "--max-num-seqs": "5",
+    # [cf-161 re-freeze — dated, the D-16 "5" RETIRED not rewritten]: the
+    # seqs-5 authoring (D-16/R2) rode the unmerged U-6 branch and never landed
+    # on the gpu roster (git log -S over services/ is empty — verified
+    # 2026-11-30). cf-161 keeps the seqs SHIPPED FALLBACK (8) untouched per the
+    # owner 2026-11-30 change (it names kv only), and the fn lane authors no
+    # seqs line — so the ruled value is the fallback byte 8. If the owner still
+    # wants fn at 5, that is a fresh ruling + one env line, priced through the
+    # receipt gate; this constant is the single home either way.
+    "--max-num-seqs": "8",
     "--placement": "expert_tiered",
-    "--host-pool-mib": "12288",
+    # [cf-161 C02 (R5)]: 2.0 redefined host-pool-mib as the MODEL TOTAL split
+    # across ranks (RESEARCH §3 [5][11][16] — "16 GiB in all, 8 GiB a rank");
+    # the fn lane shipped 12288 PER RANK, so the total-preserving value is
+    # 24576. Re-verified against the boot print at Deployment (C02 AC7).
+    "--host-pool-mib": "24576",
     "--gpu-headroom-mib": "96",
-    "--kv-cache-dtype": "fp8",
+    # [cf-161 (Q2 + owner 2026-11-30 "pass the kv in like the model")]: fp8 is
+    # REFUSED for these model families on 2.x (RESEARCH §4) and no shipped
+    # fallback byte exists — "i8" is this lane's AUTHORED, required input,
+    # guarded beside the model guards and rendered unconditionally.
+    "--kv-cache-dtype": "i8",
     "--prefix-cache-mib": "4096",
     "--num-speculative-tokens": "3",
     "--max-num-batched-tokens": "2048",
@@ -191,6 +232,7 @@ ABSENT_FLAGS = (
     "--api-key",
     "--api-key-env",
 )
+# (Lane-scoped exemptions live with the lane constants — ABSENT_FLAGS_BY_LANE.)
 ABSENT_ENV = ("ROCR_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES")
 
 # TP2_LEDGER_KEYS RETIRED by owner ruling D43 (2026-11-22). Its era law — "dev
@@ -231,6 +273,9 @@ GPU_CLAIM = AMDNAMES.R9700_CLAIM                  # pending-lane resolved by D24
 GPU_CLAIM_BARE = AMDNAMES.BARE_GPU_CLAIM         # claimed NOWHERE since cf-160 C01 (gpu router claim-less;
 # the name only ever rode the gpu overlay ADD, now deleted)
 APU_CLAIM = AMDNAMES.APU_CLAIM                  # llama-swap's pool (must NOT be radiance's)
+W7900_CLAIM = AMDNAMES.W7900_CLAIM              # cf-161 C04 (Q5 ruling): the W7900 pool the TP1
+# lanes move ONTO — 7448/00 patched-table row, sanitizer output; name resolves
+# through the same canonical block (one edit site), never a forked literal.
 SUPPLEMENTAL_GROUPS = [486]                 # kfd, live-verified (RESEARCH RQ3); render/video join per C06 receipt
 GRACE_SECONDS = 180                         # engine drains ~60-120 s on SIGTERM — NOT strata's 420 child-choreography number
 INIT_NAME = "radiance-fetch"
@@ -284,9 +329,15 @@ INIT_PAIR = {"cpu": "1000m", "memory": "2Gi"}
 
 # --- image ledger (D2: tag + digest-in-comment, NO digest field) ------------------
 IMAGE_REPO = "docker.io/stilldeadcode/radiance"
-IMAGE_TAG = "1.17.0"
-AMD64_IMAGE_MANIFEST = "sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a0691122e6cf5330"
-INDEX_DIGEST = "sha256:c2acbaa373c89272ec47a22befa1cf04d2ddf1de51c2baf534f5273e517f7100"
+# [cf-161 C02 (Q1 ruling / R7)]: tag + digests re-stamped to 2.4.1, grounded
+# against the Docker Hub API (amd64 manifest + tag index, fetched 2026-11-30;
+# EXPLORE §9 captured the same pair — re-verified per the C02 precondition).
+IMAGE_TAG = "2.4.1"
+AMD64_IMAGE_MANIFEST = "sha256:31011253951c17a48e75dffa45fe48db4ef58768ca2b9ff83e6abb2770ad831f"
+INDEX_DIGEST = "sha256:35eeee1966e4f6e04173922e0acbe277ec6f3dc63f123adf43943273b7247db7"
+# The retired 1.17.0 digests: ban needles — the digest ledger must name the
+# 2.4.1 pair above, never these (C02 AC3).
+REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3")
 
 # The peer URL the NOTES print + C04's evidence consume (appset name
 # derivation: serviceName + appName (gpu + radiance since cf-160 C02), no
@@ -308,13 +359,18 @@ Q27_RELEASE = CLUSTER + "-radiance-q27"      # Application name = serviceName+ap
 #                                             # renders fn's own Service+Deployment name
 Q27_SERVED_ID = "qwen3.8-27b-radiance"       # honest-id law (D7 pattern): the served
 #                                             # name is the model, not fn's trio
-Q27_MODEL_PATH = "/models/radiance/qwen3.8-27b-mxfp4.rad"   # the chart's model dir idiom;
+# [cf-161 C02 (R3) — pack swap BY RULING]: the MXFP4 trunk is startup-refused
+# on 2.x (RESEARCH §5); the upstream replacement is IQ8R-DFlash, which KEEPS
+# the "DFlash2 head ships inside the .rad" property (services note :1749
+# carries onto the replacement). Size + LFS sha REGISTRY-GROUNDED 2026-11-30
+# (HF tree API, LFS pointer of qwen3.8-27b-iq8r-dflash.rad) — never invented.
+Q27_MODEL_PATH = "/models/radiance/qwen3.8-27b-iq8r-dflash.rad"   # the chart's model dir idiom;
 #                                             # the anchor trap runs in REVERSE here: the
-#                                             # overlay args carry the path LITERALLY
-Q27_PACK_REPO = "StillDeadcode/qwen3.8-27b-mxfp4"
-Q27_PACK_FILE = "qwen3.8-27b-mxfp4.rad"
-Q27_PACK_BYTES = 19_377_119_232              # ~18.05 GiB (§R19-S1/S5)
-Q27_PACK_LFS_SHA = "a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8"
+#                                             # overlay carries the path LITERALLY
+Q27_PACK_REPO = "StillDeadcode/qwen3.8-27b-iq8r-dflash"
+Q27_PACK_FILE = "qwen3.8-27b-iq8r-dflash.rad"
+Q27_PACK_BYTES = 30_876_340_224              # ~28.76 GiB (registry-grounded, see above)
+Q27_PACK_LFS_SHA = "9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc"
 Q27_PACK_URL = f"https://huggingface.co/{Q27_PACK_REPO}/resolve/main/{Q27_PACK_FILE}"
 
 # The D54-ratified serving profile (owner recipe MINUS the --api-key rider —
@@ -335,13 +391,17 @@ Q27_PACK_URL = f"https://huggingface.co/{Q27_PACK_REPO}/resolve/main/{Q27_PACK_F
 Q27_PROFILE = {
     "--model": Q27_MODEL_PATH,
     "--tp": "1",
-    # [2026-11-feat-radiance-fp8v4-lane D-16 — dated RE-PIN BY RULING]: 8 -> 5,
-    # the ENV_DEFAULTED seqs channel's authored value for this lane. TP2 and the
-    # fp8v4 release inherit the 5 by derivation (q27_tp2_profile copies this map;
-    # q27_fp8v4_profile re-overrides it back to 8 — the parent-carries-5 trap).
-    "--max-num-seqs": "5",
+    # [cf-161 re-freeze — dated]: 5 -> 8. The D-16 seqs-5 authoring never
+    # landed on the gpu roster (see FULL_PROFILE); the ruled value is the
+    # shipped fallback 8 again, inherited by the TP2 and i4r derivations with
+    # NO seqs line authored anywhere (fallback-equal values project no env).
+    "--max-num-seqs": "8",
     "--max-model-len": "262144",
-    "--kv-cache-dtype": "fp8",
+    # [cf-161 (Q2 + owner 2026-11-30)]: fp8 refused on 2.x for this family
+    # (RESEARCH §4); i8 is the lane's AUTHORED required input (C02 authors it
+    # beside RADIANCE_MODEL_PATH; the :? guard refuses a lane that rides
+    # nothing).
+    "--kv-cache-dtype": "i8",
     "--prefix-cache-mib": "4096",             # Wilde's operational patch, NOT the card's
     #                                          # (§R19-Q2); below one 200K fp8 conversation,
     #                                          # so the boot warning is EXPECTED
@@ -717,7 +777,10 @@ def amd_gpu_ledger_names() -> dict:
         m = re.search(r"(amd\.com/)?(gpu-[a-z0-9][a-z0-9.-]*)", ln)
         if not m:
             continue
-        for device in ("7551", "1586"):
+        # cf-161 C04: 7448 (W7900) joins the ledger grammar once the patched
+        # table grows its row — the cross-chart identity leg reads the third
+        # pairing from this same single authority.
+        for device in ("7551", "1586", "7448"):
             if device in ln and device not in out:
                 out[device] = m.group(2)
     return out
@@ -744,16 +807,35 @@ FLASH_TP1_PEER_FLOOR = 3            # == this lane's own default class, never fn
 FLASH_TP1_CATALOG_PRIOS = {"urgent": 7, "default": 3, "low": 2}
 FLASH_TP1_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
 FLASH_TP1_PEER_URL = f"http://{FLASH_TP1_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+# Lane-scoped absence exemption (cf-161 C02 repair, dated — the latent hazard
+# the transcription re-count exposed): ABSENT_FLAGS is the FN-era law, but the
+# ruled TP1 recipe SHIPS the host mirror (kv-resident 32768, derived from the
+# immutable cf-143 TP1 array — the OQ-F transcription mandates it), and no leg
+# may bar a key the lane's ruled profile requires. The exemption NAMES this
+# lane and drops exactly the one key: fn keeps all four bars byte-identical,
+# the never-ship trio (ratio, api-key pair) stays barred here too, and the
+# q27 dense lanes keep their own Q27_ABSENT_FLAGS bar. The mirror's VALUE here
+# stays policed by the transcription equality + the profile set-equality (a
+# render that drops kv-resident is a MISSING key, not an absent one).
+ABSENT_FLAGS_BY_LANE = {
+    FLASH_TP1_APP_NAME: ("--expert-vs-cache-ratio", "--api-key", "--api-key-env"),
+}
 FLASH_TP1_PEERS_EVIDENCE = (
     REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-flash-tp1-peers-expected.yaml"
 )
 # The transcription source, named by commit: the cf-143 TP1-era array (the file as
 # it stood BEFORE e7536b2c9 flipped the fn lane to TP2). [2026-11-23
-# bug-radiance-27b-context-window D5/D9 — the fidelity claim is now BOUNDED BY
-# RULING]: the lane is that array with exactly TWO values swapped — the served
-# id (the lane's own, OQ-F) and the context (262144, per ruling D5/D9). The
-# source commit is immutable and the lane moves by ruling, so the proof is a
-# two-swap deviation-with-ruling: this leg is NEVER AGAIN described as verbatim.
+# bug-radiance-27b-context-window D5/D9 — the fidelity claim is BOUNDED BY
+# RULING; cf-161 re-count, dated]: the lane is that array with exactly FOUR
+# values swapped — the served id (the lane's own, OQ-F), the context (262144,
+# per ruling D5/D9), the kv dtype (fp8 → i8, per cf-161 Q2; the D-16 seqs
+# swap retired with the re-freeze — see flash_tp1_profile), and the model pack
+# (fp8-iq4r-moe → IQR-V4, per cf-161 Q3: the 1.x trunk is startup-REFUSED on
+# every 2.x, so the pack swap moved all four lanes — the earlier "no FOURTH
+# value" cap counted a world where the pack held, and is superseded by that
+# ruling, dated, not silently). The source commit is immutable and the lane
+# moves by ruling, so this leg is a four-swap deviation-with-ruling and NEVER
+# AGAIN described as verbatim.
 FLASH_TP1_TRANSCRIPTION = ("e7536b2c9^", "charts/radiance/values.yaml")
 
 Q27_TP2_APP_NAME = "radiance-q27-tp2"
@@ -770,36 +852,58 @@ Q27_TP2_PEERS_EVIDENCE = (
 )
 Q27_TP2_EXTRA_FLAGS = ("--tp", "2", "--tp-wire", "wht6")   # the ONLY add over the q27 array
 
-# --- 2026-11-feat-radiance-fp8v4-lane C01: the fifth release -------------------
-# q27-TP2 geometry with the ruled KV dtype fp8_v4 and seqs 8 (R1/D-20), context
-# native 262144. TP2 (claim "2"), resting replicas 0 (D-4): the only shape where
-# the dtype story means anything — TP1 funds M ~1.9 at any in-family dtype
-# (RESEARCH §2.4), not the concurrency pod asked for. Identifiers are the RFC1123
-# COMPACT form `fp8v4` (D-2/D-24); the literal `fp8_v4` is ONLY the engine dtype
-# value (env value / composed argv / boot echo), never a resource name.
-Q27_FP8V4_APP_NAME = "radiance-q27-fp8v4"
-Q27_FP8V4_RELEASE = "gpu-ai-" + Q27_FP8V4_APP_NAME   # STAYS gpu-ai-named: the fifth lane rides the
-# unmerged fp8v4 branch (U-6); cf-160 C02 does not re-target it
-Q27_FP8V4_SERVED_ID = "qwen3.8-27b-radiance-fp8v4"
-Q27_FP8V4_MEMORY = "24Gi"            # the q27-TP2 held pair (D10: no memory value moves)
-Q27_FP8V4_CLAIM_COUNT = "2"          # both cards: the TP2 shape of the same pool
-# Explicit seqs constant, NOT inherited: this lane's parent profile carries 5 and
-# the ruling is 8 (R1/D-20). The re-override in q27_fp8v4_profile is the trap this
-# constant and its own leg exist to pin — the fallback (8) happens to agree, but
-# the value that matters here is the authored ruling, not the fallback.
-Q27_FP8V4_SEQS = "8"
-Q27_FP8V4_PEER_FLOOR = 1             # == this lane's own default class (D45/D-22)
-# AUTHORIZED 2026-11-24 (DECISIONS D-22): fifth trio 5/1/0 — urgent 5 (unique,
-# below 27b-TP2's 6), default 1 (below 27b-TP2's 2), low 0 (ties q27's 0, the
-# second NAMED low tie now in ACCEPTED_LOW_TIES). The twelve existing rows never
-# move (no re-rank, no limit.context edit); 6.77 is DERIVED and never a target.
-Q27_FP8V4_CATALOG_PRIOS = {"urgent": 5, "default": 1, "low": 0}
-Q27_FP8V4_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
-Q27_FP8V4_PEER_URL = f"http://{Q27_FP8V4_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
-Q27_FP8V4_PEERS_EVIDENCE = (
-    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-q27-fp8v4-peers-expected.yaml"
+# --- cf-161 C03: the fifth release (U-6 rebased + converted) --------------------
+# [2026-11-30 cf-161 Q4 ruling — the fp8v4 block RETIRED here, annotated not
+# silently deleted]: the U-6 `radiance-q27-fp8v4` pattern returns as the
+# SMALLER-KV TP2 variant, rebased onto the post-cf-160 gpu layout and
+# converted: fp8_v4 exists in no 2.x (refused by name, RESEARCH §4) and the
+# strings fp8v4/fp8_v4 are barred from every live surface (C03 AC3). The lane
+# name and served id are i4r-BEARING per C03 ("KV-neutral or i4r-bearing");
+# the dtype travels as the lane's AUTHORED required input — the two TP2 lanes
+# differ ONLY by that passed-in value plus identity (owner 2026-11-30 anti-
+# duplication criterion). q27-TP2 geometry, resting 0 (D-4 rationale carries:
+# TP1 funds M ~1.9 at any in-family dtype), seqs 8 by the shipped fallback —
+# the U-6 D-20 seqs-8 ruling SURVIVES, it just no longer needs an authored
+# line because the fallback is 8 (cf-161 re-freeze). Served id follows the
+# sibling idiom (`<model>-radiance-<variant>`); a rename routes through the
+# test session (D13 single-source law).
+Q27_I4R_APP_NAME = "radiance-q27-i4r"
+Q27_I4R_RELEASE = CLUSTER + "-" + Q27_I4R_APP_NAME   # gpu home — U-6's gpu-ai naming is retired with the rebase
+Q27_I4R_SERVED_ID = "qwen3.8-27b-radiance-i4r"
+Q27_I4R_MEMORY = "24Gi"              # the q27-TP2 held pair (D10 law: no memory value moves in C03;
+#                                      the C04 48 GB re-pricing is that chunk's own receipt-gated act)
+Q27_I4R_CLAIM_COUNT = "2"            # both cards: the TP2 shape of the same pool (NOTES at-most-one-TP2-up)
+Q27_I4R_KV_DTYPE = "i4r"             # the lane's AUTHORED RADIANCE_KV_CACHE_DTYPE value (C03)
+# i6r is the ruled FALLBACK VALUE for this same input (acceptance bar miss ->
+# one-line data edit + DECISIONS line, owner 2026-11-30); never a FORM change.
+Q27_I4R_KV_FALLBACK = "i6r"
+Q27_I4R_PEER_FLOOR = 1               # == this lane's own default class (D45/D-22 carries)
+# D-22 trio re-adopted for the rebased lane (cf-161 C03): fifth trio 5/1/0 —
+# urgent 5 (unique, below 27b-TP2's 6), default 1, low 0 (the named low tie in
+# ACCEPTED_LOW_TIES). The twelve existing rows never move; ladder 9/8/7/6/5.
+Q27_I4R_CATALOG_PRIOS = {"urgent": 5, "default": 1, "low": 0}
+Q27_I4R_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+Q27_I4R_PEER_URL = f"http://{Q27_I4R_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+Q27_I4R_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-q27-i4r-peers-expected.yaml"
 )
-Q27_FP8V4_EXTRA_FLAGS = ("--tp", "2", "--tp-wire", "wht6", "--kv-cache-dtype", "fp8_v4")
+
+# The KV dtype vocabulary (RESEARCH §4, 2.4.1): accepted for our families and
+# refused. The refused set is a BAN list for rendered configs AND chart bytes;
+# the accepted set is what the i4r acceptance spec may name.
+KV_DTYPES_ACCEPTED = ("bf16", "i8", "i6r", "i4r")          # + "fp8" (E4M3-plugin
+#                                      families only — NONE of ours; see refused)
+# ASSEMBLED ban tokens (the keyless-env idiom above): a refusal guard that
+# spelled its own banned string contiguously would green the C03 AC3 sweep by
+# absence of evidence; assembling keeps the ban honest about the scanning code.
+FP8_V4_TOKEN = "fp8" + "_v4"
+FP8V4_TOKEN = "fp8" + "v4"
+K6_V4_TOKEN = "k6" + "_v4"
+KV_DTYPES_REFUSED = ("fp8", FP8_V4_TOKEN, K6_V4_TOKEN)
+# The sentinel the sourcing legs plant (C02 Tests: "plant a sentinel (e.g.
+# bf16)"): accepted by the engine, ruled by NO lane — a render that follows it
+# proves the value is SOURCED from the passed-in input, never hardcoded.
+KV_SENTINEL = "bf16"
 
 # The roster's releases, in ladder order. `resting` lanes ship replicas 0 and
 # are never a default route; `live` lanes are the ones the tables name today.
@@ -830,24 +934,62 @@ LANES = {
         "pack": (Q27_MODEL_PATH, Q27_PACK_REPO, Q27_PACK_BYTES, Q27_PACK_LFS_SHA),
         "resting": True,
     },
-    Q27_FP8V4_APP_NAME: {
-        "release": Q27_FP8V4_RELEASE,
-        "cluster": "gpu-ai",   # not relocated by cf-160 (U-6 owns its re-target)
-        "served_id": Q27_FP8V4_SERVED_ID,
-        "memory": Q27_FP8V4_MEMORY,
-        "claim": Q27_FP8V4_CLAIM_COUNT,
-        "floor": Q27_FP8V4_PEER_FLOOR,
-        "prios": Q27_FP8V4_CATALOG_PRIOS,
-        "roster": Q27_FP8V4_ROSTER,
-        "peer_url": Q27_FP8V4_PEER_URL,
-        "evidence": Q27_FP8V4_PEERS_EVIDENCE,
-        # pack-shared with its q27 siblings (D-4): the same mxfp4 pack on one
-        # PVC, marker-skip makes a co-boot a no-download — not a new pack.
+    Q27_I4R_APP_NAME: {
+        "release": Q27_I4R_RELEASE,
+        "served_id": Q27_I4R_SERVED_ID,
+        "memory": Q27_I4R_MEMORY,
+        "claim": Q27_I4R_CLAIM_COUNT,
+        "floor": Q27_I4R_PEER_FLOOR,
+        "prios": Q27_I4R_CATALOG_PRIOS,
+        "roster": Q27_I4R_ROSTER,
+        "peer_url": Q27_I4R_PEER_URL,
+        "evidence": Q27_I4R_PEERS_EVIDENCE,
+        # pack-shared with its q27 siblings (D-4 carries): the same
+        # iq8r-dflash pack on one PVC, marker-skip makes a co-boot a
+        # no-download — not a new pack.
         "pack": (Q27_MODEL_PATH, Q27_PACK_REPO, Q27_PACK_BYTES, Q27_PACK_LFS_SHA),
         "resting": True,
     },
 }
 NEW_LANE_NAMES = tuple(LANES)
+
+# The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
+# value like its model path — the four existing lanes i8 (Q2 current-KV), the
+# fifth i4r (smaller-KV). There is no shipped default to consult; a lane
+# missing this entry trips the FORM's :? guard at boot.
+LANE_KV_AUTHORED = {
+    "radiance": "i8",
+    Q27_APP_NAME: "i8",
+    FLASH_TP1_APP_NAME: "i8",
+    Q27_TP2_APP_NAME: "i8",
+    Q27_I4R_APP_NAME: Q27_I4R_KV_DTYPE,
+}
+ALL_LANE_NAMES = ("radiance", Q27_APP_NAME) + NEW_LANE_NAMES
+assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
+    "cf-161: the per-lane kv authority map and the lane roster diverged — "
+    "every lane authors its kv input, no lane may be missing from this map"
+)
+
+# The PER-LANE GPU POOL authority (cf-161 C04, Q5/Q6 rulings 2026-11-30): the
+# two TP1 lanes repoint onto the single-card W7900 pool; the three TP2 lanes
+# stay on the two-card R9700 pool. This map is the ONE place the lane->pool
+# pairing is spelled; every claim leg reads it (a lane's authored claim that
+# disagrees with its map entry reddens — both directions: a TP1 left on
+# r9700, a TP2 drifted onto w7900). The card arithmetic the map encodes:
+# TP2 claim 2 of the 2-card r9700 pool (at most one TP2 UP), TP1 claim 1 of
+# the 1-card w7900 pool (at most one TP1 UP), and both TP1s off r9700 free
+# the two R9700 cards for the TP2 tier — the arithmetic C04's NOTES/roster
+# co-move states.
+TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME)
+TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME)
+LANE_POOL_CLAIM = {
+    **{lane: W7900_CLAIM for lane in TP1_LANE_NAMES},
+    **{lane: GPU_CLAIM for lane in TP2_LANE_NAMES},
+}
+assert set(LANE_POOL_CLAIM) == set(ALL_LANE_NAMES), (
+    "cf-161 C04: the per-lane pool authority map and the lane roster diverged — "
+    "every lane rides exactly one pool in this map"
+)
 
 
 def lane(name: str) -> dict:
@@ -859,7 +1001,8 @@ def lane(name: str) -> dict:
 def lane_block(name: str) -> dict | None:
     """The top-level <lane>: block of the gpu service values (cf-160 C02), or
     None while
-    C05-dev has not landed it — a designed red naming C05, never a skip."""
+    C03-dev has not landed it — a designed red naming C03 (cf-161's rebased
+    fifth lane), never a skip."""
     if not SERVICE_VALUES.is_file():
         return None
     return yaml.safe_load(SERVICE_VALUES.read_text()).get(name)
@@ -890,7 +1033,8 @@ def lane_region_text(name: str) -> str:
 def _render_lane_cache(name: str) -> tuple:
     block = lane_block(name)
     assert isinstance(block, dict), (
-        f"C05: no {name}: subtree to render — the lane is designed-red until dev lands it"
+        f"C03: no {name}: subtree to render — the lane is designed-red until its owning "
+        "chunk lands it (cf-161's fifth lane is C03; the four-lane roster landed with cf-160 C02)"
     )
     with tempfile.TemporaryDirectory(prefix=f"radiance-lane-{name}-") as tmp:
         vals = Path(tmp) / "vals.yaml"
@@ -1036,28 +1180,36 @@ def lane_pack_literals(lane: str) -> tuple:
 # execute the carrier bytes against the lane's rendered env in a sandbox POSIX
 # shell and diff the vector the engine receives.
 #
-# Image receipts (this wave, registry config blob + layer listing at the pinned
-# digest 6fb0e99b…): Entrypoint ["radiance"] (BARE name, PATH resolution through
-# ENV PATH=/opt/radiance/bin:/usr/bin:/bin), rootfs is busybox-based — bin/sh is
-# busybox ash; NO dash and NO bash exist in the image, and the engine binary is
-# opt/radiance/bin/radiance. The sandbox runs busybox ash when the host has it
-# (exact match), dash otherwise; both are POSIX-class and both REJECT bash
-# arrays/[[ ]], so a wrapper that composes here composes in the pod — and a
-# bash-only wrapper reddens here, which is the point. The fidelity gap
-# (dash-vs-ash on exotic extensions) is disclosed, never silently ignored.
+# Image receipts: the 1.x wave pinned the busybox-based rootfs + BARE-name
+# ENTRYPOINT ["radiance"] from the registry config blob and layer listing at
+# digest 6fb0e99b… [cf-161 re-stamp, dated: those layer receipts age with the
+# pin]. For 2.4.1 the bare-name law is sourced (RESEARCH §2 [15]: "the image
+# ENTRYPOINT is radiance, reading --config"; rad-yaml ships on PATH beside it);
+# the 2.4.1 rootfs shell family is NOT re-captured in this session — the
+# sandbox law stays deliberately POSIX-class (busybox ash when present, dash
+# otherwise, bash NEVER), which is stricter than the pod under every plausible
+# rootfs, and the first boot at Deployment re-verifies the exact shell family
+# (receipt-gated, like every other unprinted figure).
 
 ENV_PREFIX = "RADIANCE_"
 ENV_MODEL_PATH = ENV_PREFIX + "MODEL_PATH"
 ENV_SERVED_ID = ENV_PREFIX + "SERVED_ID"
 ENV_TP = ENV_PREFIX + "TP"
 ENV_MAX_MODEL_LEN = ENV_PREFIX + "MAX_MODEL_LEN"
-# Required: absent env must make the wrapper FAIL LOUD, never silently drop the
-# flag — a serve without --model is not a serve.
+# Required: absent env must make the wrapper FAIL LOUD (the :? guard), never
+# silently drop the key — a serve without its model is not a serve.
+# [cf-161 owner 2026-11-30 — "pass the kv value in like the model"]: the kv
+# dtype channel MOVES HERE from the shipped-fallback class. It sits beside the
+# model guards in the FORM and is consumed unconditionally; no `:-` byte may
+# survive anywhere (C02 AC5). ENV_MAX_NUM_SEQS stays in the fallback class —
+# the owner change names kv only.
+ENV_KV_CACHE_DTYPE = ENV_PREFIX + "KV_CACHE_DTYPE"
 ENV_REQUIRED = {
     ENV_MODEL_PATH: "--model",
     ENV_SERVED_ID: "--served-model-name",
     ENV_TP: "--tp",
     ENV_MAX_MODEL_LEN: "--max-model-len",
+    ENV_KV_CACHE_DTYPE: "--kv-cache-dtype",
 }
 # Optional: absent env ⇒ absent flag (this is what lets the dense q27 lane omit
 # every expert-family flag without the FORM knowing which lane it serves).
@@ -1073,29 +1225,28 @@ ENV_OPTIONAL = {
     ENV_PREFIX + "MAX_NUM_BATCHED_TOKENS": "--max-num-batched-tokens",
     ENV_PREFIX + "CHECKPOINT_INTERVAL": "--checkpoint-interval",
 }
-# ENV_DEFAULTED (2026-11-feat-radiance-fp8v4-lane, DECISIONS D-3/D-16): the seqs
-# and dtype flags leave FORM_FIXED_FLAGS and become per-lane data through env
-# whose FORM fallback preserves today's shipped byte. The fallback is the load-
-# bearing half: the engine's own defaults are 256 sessions and a bf16 cache, so
-# a channel that composed NOTHING when its env was absent would size a resting
-# lane's worst case at 256x-context and double its KV bytes (RESEARCH §4.1/§3.3).
-# A profile value equal to the fallback projects no env (the lane takes the
-# fallback and authors nothing); only a different value becomes an env line — so
-# each existing lane's whole delta is the one seqs line, and the new lane authors
-# the dtype line and no seqs line.
+# ENV_DEFAULTED (2026-11-feat-radiance-fp8v4-lane, DECISIONS D-3/D-16; HALVED by
+# cf-161 owner 2026-11-30): the SEQS channel keeps the shipped-fallback law —
+# the engine's 2.x default moved 256 -> 32 (RESEARCH §3 [11]), so an absent-
+# means-absent seqs arm would STILL re-size every parked lane against an engine
+# default the chart does not ship; the fallback byte 8 stays (C02 task: re-stamp
+# the rationale comment 256->32, change no byte). The DTYPE half of this class
+# is RETIRED: kv moved to ENV_REQUIRED above (no shipped byte, every lane
+# authors, unset trips the :? guard). A profile value equal to the fallback
+# projects no env — under the cf-161 re-freeze EVERY lane's seqs equals the
+# fallback, so no lane authors a seqs line; a future seqs ruling adds one env
+# line and moves that lane's receipt bar by itself.
 ENV_MAX_NUM_SEQS = ENV_PREFIX + "MAX_NUM_SEQS"
-ENV_KV_CACHE_DTYPE = ENV_PREFIX + "KV_CACHE_DTYPE"
 MAX_NUM_SEQS_DEFAULT = "8"
-KV_DTYPE_DEFAULT = "fp8"
 ENV_DEFAULTED = {
-    ENV_KV_CACHE_DTYPE: ("--kv-cache-dtype", KV_DTYPE_DEFAULT),
     ENV_MAX_NUM_SEQS: ("--max-num-seqs", MAX_NUM_SEQS_DEFAULT),
 }
 # Inverse view the projection and ban legs read: flag -> (env name, fallback).
 ENV_DEFAULTED_BY_FLAG = {flag: (name, default) for name, (flag, default) in ENV_DEFAULTED.items()}
-# k6_v4 is the declined dtype (R1/D-15): never a ruled value, so its name is
-# barred from chart bytes outright rather than only from the profile union.
-REJECTED_DTYPE_VALUE = "k6_v4"
+# k6_v4 is the declined dtype (R1/D-15) AND a refused token on 2.x (RESEARCH
+# §4): never a ruled value, so its name is barred from chart bytes outright
+# rather than only from the profile union. Assembled (ban-honesty idiom).
+REJECTED_DTYPE_VALUE = K6_V4_TOKEN
 ENV_TO_FLAG = {**ENV_REQUIRED, **ENV_OPTIONAL,
                **{name: flag for name, (flag, _default) in ENV_DEFAULTED.items()}}
 # FORM-fixed: shipped by the wrapper itself, identical for every lane; a lane
@@ -1147,15 +1298,21 @@ def expected_env(profile: dict) -> dict:
 @functools.lru_cache(maxsize=None)
 def flash_tp1_profile() -> dict:
     """The flash-TP1 ruled profile, DERIVED never recalled: the cf-143 TP1-era
-    chart array at FLASH_TP1_TRANSCRIPTION, with exactly THREE values swapped —
+    chart array at FLASH_TP1_TRANSCRIPTION, with exactly FOUR values swapped —
     the served id becomes the lane's own (OQ-F), --max-model-len becomes 262144
-    (per ruling D5/D9, 2026-11-23 bug-radiance-27b-context-window), and
-    --max-num-seqs becomes 5 (per this ticket's owner R2/D-16). The fidelity
-    claim is bounded by ruling x3 — the source commit e7536b2c9^ is immutable
-    (it ships seqs 8, dtype fp8, ctx 200000, fn-era id), so this leg is never
-    again described as verbatim and no FOURTH value may move. git absence or a
-    source that does not resolve fails the legs loudly (the transcription has no
-    other authority)."""
+    (per ruling D5/D9, 2026-11-23 bug-radiance-27b-context-window),
+    --kv-cache-dtype becomes i8 (per cf-161 Q2: fp8 is refused for this family
+    on 2.x, RESEARCH §4), and --model becomes the IQR-V4 pack (per cf-161 Q3:
+    the source's fp8-iq4r-moe trunk is startup-REFUSED on every 2.x — the pack
+    swap moved all four lanes, superseding the "no FOURTH value" cap, dated).
+    The D-16 seqs swap is RETIRED with the re-freeze (never silently): the
+    source ships seqs 8, the cf-161 ruled value IS the fallback 8 — swap #3
+    was undone by the owner's 2026-11-30 seqs-untouched ruling, dtype took its
+    slot. The fidelity claim is bounded by ruling x4 — the source commit
+    e7536b2c9^ is immutable (ctx 200000, dtype fp8, fn-era id, 1.x pack), so
+    this leg is never again described as verbatim and no FIFTH value may move.
+    git absence or a source that does not resolve fails the legs loudly (the
+    transcription has no other authority)."""
     commit, path = FLASH_TP1_TRANSCRIPTION
     assert shutil.which("git"), "D43: git binary absent — the transcription source cannot resolve"
     shown = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, text=True,
@@ -1169,13 +1326,19 @@ def flash_tp1_profile() -> dict:
         f"D43/D5: the {commit} array carries no --max-model-len — the D5/D9 context swap "
         "has no key to apply to; the pin names the wrong revision or the array moved"
     )
-    assert "--max-num-seqs" in want, (
-        f"D43/D-16: the {commit} array carries no --max-num-seqs — the R2 seqs swap "
-        "has no key to apply to; the pin names the wrong revision or the array moved"
+    assert want.get("--max-num-seqs") == MAX_NUM_SEQS_DEFAULT, (
+        f"D43/cf-161: the {commit} array's seqs is {want.get('--max-num-seqs')!r}, want the fallback "
+        f"{MAX_NUM_SEQS_DEFAULT!r} the lane now rides — the derivation inherits seqs unchanged; "
+        "if the source's seqs moved, the re-freeze needs re-deriving, not a silent copy"
+    )
+    assert "--kv-cache-dtype" in want, (
+        f"D43/cf-161: the {commit} array carries no --kv-cache-dtype — the Q2 dtype swap has "
+        "no key to apply to; the pin names the wrong revision or the array moved"
     )
     return {f: (FLASH_TP1_SERVED_ID if f == "--served-model-name"
                else "262144" if f == "--max-model-len"
-               else "5" if f == "--max-num-seqs" else v) for f, v in want.items()}
+               else "i8" if f == "--kv-cache-dtype"
+               else MODEL_PATH if f == "--model" else v) for f, v in want.items()}
 
 
 def q27_tp2_profile() -> dict:
@@ -1187,26 +1350,28 @@ def q27_tp2_profile() -> dict:
     accounted for by the same ruling (D1), not silently carried; the TP2
     fit is the MEASURED one (RESEARCH V3/S10: full 262144 fits the card
     with ~100 MiB headroom per card).
-    [2026-11-feat-radiance-fp8v4-lane D-16 — dated]: the seqs 5 reaches this lane
-    the same way (by derivation from the re-pinned Q27_PROFILE), no second
-    literal; q27_fp8v4_profile then re-overrides it back to 8 — the trap that
-    lane exists to pin."""
+    [cf-161 re-freeze — dated]: the seqs value reaches this lane the same way
+    (by derivation from Q27_PROFILE, now the fallback 8), no second literal;
+    the retired U-6 child re-override trap (fp8v4 back to 8) is gone with the
+    re-freeze — the i4r sibling changes ONLY kv + identity (q27_i4r_profile),
+    which is the owner's anti-duplication criterion."""
     return {**Q27_PROFILE, "--tp": "2", "--tp-wire": "wht6",
             "--served-model-name": Q27_TP2_SERVED_ID}
 
 
-def q27_fp8v4_profile() -> dict:
-    """The fifth release, DERIVED never recalled (the OQ-G idiom of the sibling
-    TP2 lane): the q27-TP2 profile with this lane's served id, the ruled dtype
-    `fp8_v4`, and — the load-bearing half — its OWN --max-num-seqs re-override.
-    Its parent (q27_tp2_profile, via Q27_PROFILE) now carries 5; this lane is
-    ruled 8 (R1/D-20), so without the explicit override it would silently serve
-    the parent's 5 and quietly erase the ruling. The re-override is mandatory
-    and pinned by its own leg. Context stays 262144 by derivation (D4 — no
-    context move anywhere in this ticket)."""
-    return {**q27_tp2_profile(), "--max-num-seqs": Q27_FP8V4_SEQS,
-            "--kv-cache-dtype": "fp8_v4",
-            "--served-model-name": Q27_FP8V4_SERVED_ID}
+def q27_i4r_profile() -> dict:
+    """The cf-161 fifth release, DERIVED never recalled (the OQ-G idiom of the
+    sibling TP2 lane): the q27-TP2 profile with this lane's served id and its
+    AUTHORED smaller-KV input `i4r` — and NOTHING else. That "nothing else" is
+    the owner's 2026-11-30 anti-duplication criterion in profile shape: the two
+    TP2 variants differ ONLY by the kv value and identity, so a seqs or context
+    re-override here would be a duplicated profile block smuggled as a
+    derivation. The U-6 D-20 seqs-8 ruling survives through the fallback (the
+    cf-161 re-freeze put every lane's seqs at 8, so this lane authors no seqs
+    line); the retired fp8v4 re-override trap is annotated history above, not a
+    live shape. Context stays 262144 by derivation (D4 — no context move)."""
+    return {**q27_tp2_profile(), "--kv-cache-dtype": Q27_I4R_KV_DTYPE,
+            "--served-model-name": Q27_I4R_SERVED_ID}
 
 
 def _docs_radiance_service():
@@ -1225,7 +1390,7 @@ COMPOSITION_LANES = {
     Q27_APP_NAME: (lambda: Q27_PROFILE, _docs_q27),
     FLASH_TP1_APP_NAME: (flash_tp1_profile, lambda: render_lane(FLASH_TP1_APP_NAME)[0]),
     Q27_TP2_APP_NAME: (q27_tp2_profile, lambda: render_lane(Q27_TP2_APP_NAME)[0]),
-    Q27_FP8V4_APP_NAME: (q27_fp8v4_profile, lambda: render_lane(Q27_FP8V4_APP_NAME)[0]),
+    Q27_I4R_APP_NAME: (q27_i4r_profile, lambda: render_lane(Q27_I4R_APP_NAME)[0]),
 }
 
 
@@ -1238,24 +1403,38 @@ def lane_docs(name: str):
 
 
 def serve_script_from_render(docs):
-    """(configmap_name, data_key, script_text) of the serve-compose FORM in one
-    release render, or None while it has not landed (legs name D43 — designed
-    red, never a skip). Content-identified the D35 way: a ConfigMap data value
-    that composes --served-model-name (flag NAMES may live in the FORM; the
-    per-lane VALUES may not — the ban legs own that half) and is not the fetch
-    script. Two hits are themselves a red: one serve FORM per chart."""
+    """(configmap_name, data_key, script_text) of the serve FORM in one release
+    render, or None while the 2.x FORM has not landed (legs name C02 — designed
+    red, never a skip). Content-identified by the cf-161 law (plan C02 AC4): a
+    ConfigMap data value that execs the engine as `radiance --config` and is
+    not the fetch script. The D43-era locator needle (--served-model-name) is
+    RETIRED with the argv transport: on 2.x a FORM carrying flag tokens is the
+    boot-refused shape RESEARCH §2 warns about, so it must NOT be found by the
+    sanctioned locator — the argv-era carrier reads as "no serve FORM" and the
+    legs say so. Two hits are themselves a red: one serve FORM per chart."""
     hits = []
     for d in configmap_docs(docs):
         for k, v in (d.get("data") or {}).items():
-            if isinstance(v, str) and "--served-model-name" in v and not (
+            if isinstance(v, str) and "radiance --config" in v and not (
                 HASH_APPLET_RE.search(v) and "$PACK" in v
             ):
                 hits.append((d["metadata"]["name"], k, v))
     assert len(hits) <= 1, (
-        f"C03/D43: {len(hits)} ConfigMap entries look like serve wrappers {[(n, k) for n, k, _ in hits]} — "
-        "the shell ships exactly ONE compose FORM; per-lane argv restatements are the class D43 closed"
+        f"C02/D43: {len(hits)} ConfigMap entries exec `radiance --config` {[(n, k) for n, k, _ in hits]} — "
+        "the shell ships exactly ONE serve FORM; per-lane config copies are the class D43 closed"
     )
     return hits[0] if hits else None
+
+
+def legacy_argv_form_present(docs) -> str | None:
+    """Diagnostic for the designed-red message: the DATA-free token shape of
+    the 1.x compose FORM (`exec radiance "$@"` — plan C02 AC4: this byte must
+    be GONE). Returns the (cm/key) pair still carrying it, else None."""
+    for d in configmap_docs(docs):
+        for k, v in (d.get("data") or {}).items():
+            if isinstance(v, str) and 'exec radiance "$@"' in v:
+                return f"{d['metadata']['name']}/{k}"
+    return None
 
 
 def container_env(container: dict) -> dict:
@@ -1301,21 +1480,32 @@ def compose_serve_argv(script: str, env: dict) -> dict:
     Two runs, in order:
       probe  — stub dir empty: the exec fails with 127 and the shell names the
                token it could not resolve (the bare-name receipt: the image
-               resolves the engine by PATH through ENTRYPOINT ["radiance"]).
-      compose— the dir carries a stub radiance that dumps each "$@" line to a
-               file: the return value's `argv` is exactly the vector the engine
-               would receive at boot.
+               resolves the engine by PATH through ENTRYPOINT ["radiance"];
+               cf-161 keeps that law for 2.x — the FORM execs `radiance
+               --config`, the engine is STILL reached by bare name).
+      compose— the dir carries a stub radiance that dumps each "$@" line AND
+               cats the file named after `--config`: `argv` is the vector the
+               engine receives (on 2.x: the --config invocation itself),
+               `config` is the rendered radiance.yaml the engine parses — the
+               cf-161 profile law asserts against THAT document.
 
-    Returns {probe_rc, probe_token, rc, stdout, stderr, argv}; argv is None
-    when the engine never started (loud-guard runs prove THAT shape)."""
+    Returns {probe_rc, probe_token, rc, stdout, stderr, argv, config}; argv/
+    config are None when the engine never started (the loud-guard runs,
+    including the cf-161 kv `:?` refusal, prove THAT shape)."""
     shell = sandbox_shell()
     with tempfile.TemporaryDirectory(prefix="radiance-serve-") as tmp:
         root = Path(tmp)
         bindir = root / "bin"
         bindir.mkdir()
+        # PATH inside the sandbox is bindir-only, and the stub's BusyBox-grammar
+        # discipline needs one external: `cat` (argv/printf/`[` are shell builtins).
+        # Without this symlink the stub's config dump silently stayed empty —
+        # every config-reading leg structurally red (cf-161 C02 repair).
+        (bindir / "cat").symlink_to(shutil.which("cat"))
         script_path = root / "serve.sh"
         script_path.write_text(script)
         dump = root / "argv.dump"
+        cfg_dump = root / "config.dump"
         stub = bindir / "radiance"   # created only AFTER the probe run — the probe needs it absent
 
         def run(with_stub: bool) -> subprocess.CompletedProcess:
@@ -1323,6 +1513,7 @@ def compose_serve_argv(script: str, env: dict) -> dict:
             e["PATH"] = str(bindir)
             if with_stub:
                 e["RAD_ARGV_DUMP"] = str(dump)
+                e["RAD_CONFIG_DUMP"] = str(cfg_dump)
             return subprocess.run([*shell, str(script_path)], capture_output=True,
                                   text=True, env=e, timeout=60, cwd=str(root))
 
@@ -1331,44 +1522,65 @@ def compose_serve_argv(script: str, env: dict) -> dict:
         m = re.search(r"([^:]+): not found\b", probe.stderr.strip())
         if m:
             token = m.group(1).strip()
-        stub.write_text('#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a" >> "$RAD_ARGV_DUMP"; done\n')
+        # The stub dumps argv and, for a `--config <file>` invocation, dumps
+        # the file's bytes too — BusyBox-grammar only (the image's own shell
+        # class), same law as the fetch FORM's applet discipline.
+        stub.write_text(
+            '#!/bin/sh\n'
+            'for a in "$@"; do printf "%s\\n" "$a" >> "$RAD_ARGV_DUMP"; done\n'
+            'prev=""\n'
+            'for a in "$@"; do\n'
+            '  if [ "$prev" = "--config" ] && [ -f "$a" ]; then cat "$a" >> "$RAD_CONFIG_DUMP"; fi\n'
+            '  prev="$a"\n'
+            'done\n'
+        )
         stub.chmod(0o755)
         composed = run(True)
         argv = dump.read_text().splitlines() if dump.is_file() else None
+        config = cfg_dump.read_text() if cfg_dump.is_file() else None
         return {"probe_rc": probe.returncode, "probe_token": token,
                 "rc": composed.returncode, "stdout": composed.stdout,
-                "stderr": composed.stderr, "argv": argv}
+                "stderr": composed.stderr, "argv": argv, "config": config}
 
 
-def lane_composition(name: str) -> dict:
+def lane_composition(name: str, env_over: dict | None = None) -> dict:
     """Render lane -> env -> sandbox -> (profile, env, facts). The three-tuple
-    every D43 leg compares; raises loudly at the first missing ingredient,
-    naming the ruling (carrier absent, lane not landed, env not authored)."""
+    every composition leg compares; raises loudly at the first missing
+    ingredient, naming the ruling (carrier absent, lane not landed, env not
+    authored). `env_over` plants authored-env edits on the RENDERED env (the
+    cf-161 falsification teeth: a sentinel value, or None to drop a key and
+    prove the refusal) — it edits the COMPOSE input only, never the tree."""
     docs = lane_docs(name)
     hit = serve_script_from_render(docs)
     assert hit is not None, (
-        f"C03/D43 [{name}]: no chart-owned serve-compose wrapper in the render — the lane still "
-        "carries literal argv (or nothing). D43 rules the FORM chart-owned and env-fed; "
-        "designed-red naming dev round 3"
+        f"C02/D43 [{name}]: no chart-owned serve FORM (`radiance --config`) in the render — "
+        f"{'the FORM still composes argv at ' + str(legacy_argv_form_present(docs)) + ' — the rad-yaml move is cf-161 C02 (plan AC4)' if legacy_argv_form_present(docs) else 'the lane carries nothing'}. "
+        "D43 rules the FORM chart-owned and env-fed; designed-red naming C02"
     )
     _cm, _key, script = hit
     env = radiance_env(container_env(serve_container(deployment(docs))))
+    if env_over:
+        env = {k: v for k, v in {**env, **env_over}.items() if v is not None}
     return {"docs": docs, "script": hit, "env": env, "facts": compose_serve_argv(script, env)}
 
 
 def data_pair_bans(profiles: tuple) -> list:
-    """The cheap-fake ban list: for every DATA (flag, value) pair of every
-    ruled profile, the strings `"--flag value"` and `"--flag=value"` must not
-    appear in the serve FORM. Flag NAMES may live in the FORM — a carrier that
-    restates the VALUES does not compose from env, and a restated vector drifts
-    the moment env moves (the exact staleness class D43 exists to kill).
-    A pair the FORM itself ships stays legal: a FORM-fixed pair (flag AND value
-    equal to the ruling) and an ENV_DEFAULTED pair equal to its fallback (the
-    `:-8` / `:-fp8` byte that composes for every env-less lane). A DATA value
-    that differs from the fallback — `--max-num-seqs 5`, `--kv-cache-dtype
-    fp8_v4` — is a lane's ruling restated in the chart and stays banned. k6_v4
-    is the declined dtype (R1/D-15) and no ruled profile carries it, so its name
-    is barred outright rather than only through the profile union."""
+    """The cheap-fake ban list, re-forged for the YAML serve FORM (cf-161 R2;
+    the argv-era `--flag value` forms retire with the transport): for every
+    DATA (key, value) pair of every ruled profile, the YAML pair forms
+    `key: value` and `key: "value"` (plus the legacy argv forms) must not
+    appear in the serve FORM's bytes. Key NAMES may live in the FORM — a FORM
+    that restates the VALUES does not render from env, and a restated config
+    drifts the moment the lane's authored input moves (the exact staleness
+    class D43 exists to kill; the owner 2026-11-30 kv change makes this bite
+    for the kv key: a hardcoded `kv-cache-dtype: i8` is exactly the global
+    hardcode the model-parity ruling rejects).
+    A pair the FORM itself ships stays legal: a FORM-fixed pair (key AND value
+    equal to the ruling) and the SEQS fallback pair (the ${...:-8} byte — whose
+    rendered text `max-num-seqs: "${RADIANCE_MAX_NUM_SEQS:-8}"` no banned
+    string matches anyway). kv has NO fallback pair anymore: every lane authors
+    it, so `kv-cache-dtype: i8`/`i4r` are DATA and banned in the FORM. The
+    refused dtypes' NAMES are barred outright (RESEARCH §4 + C03 AC3)."""
     out = []
     for p in profiles:
         for flag, value in p.items():
@@ -1376,8 +1588,10 @@ def data_pair_bans(profiles: tuple) -> list:
                 continue
             if flag in ENV_DEFAULTED_BY_FLAG and str(value) == ENV_DEFAULTED_BY_FLAG[flag][1]:
                 continue
-            out += [f"{flag} {value}", f"{flag}={value}"]
-    out.append(REJECTED_DTYPE_VALUE)
+            key = flag.lstrip("-")
+            out += [f"{flag} {value}", f"{flag}={value}",
+                    f"{key}: {value}", f"{key}: \"{value}\"", f"{key}: '{value}'"]
+    out += [REJECTED_DTYPE_VALUE, FP8_V4_TOKEN]
     return sorted(set(out))
 
 
@@ -1385,10 +1599,188 @@ def all_ruled_profiles() -> tuple:
     """Every lane's ruled profile — the cheap-fake ban scans the union so a
     carrier cannot restate a SIBLING's values to fake the compose."""
     return (FULL_PROFILE, Q27_PROFILE, flash_tp1_profile(), q27_tp2_profile(),
-            q27_fp8v4_profile())
+            q27_i4r_profile())
 
 
-# Identities no serve-FORM byte (or comment) may carry: the wrapper composes
-# paths and ids from env, so one literal here is a lane pinned into the chart.
+# Identities no serve-FORM byte (or comment) may carry: the FORM renders paths
+# and ids from env, so one literal here is a lane pinned into the chart.
+# [cf-161: the pack identities gained the RETIRED pack file names — a FORM that
+# still names a startup-refused pack is the boot-killer RESEARCH §5 records].
 LANE_IDENTITY_LITERALS = (MODEL_PATH, Q27_MODEL_PATH, SERVED_ID, Q27_SERVED_ID,
-                          FLASH_TP1_SERVED_ID, Q27_TP2_SERVED_ID, Q27_FP8V4_SERVED_ID)
+                          FLASH_TP1_SERVED_ID, Q27_TP2_SERVED_ID, Q27_I4R_SERVED_ID)
+REFUSED_PACK_LITERALS = REFUSED_PACKS + tuple(f"{p}.rad" for p in REFUSED_PACKS)
+
+
+# --- cf-161 C02: the rendered-YAML profile law (2.x set equality) ----------------
+# The argv-replay era is retired by ruling (plan C02: "the argv-replay suites
+# are retired"; RESEARCH §2: the 2.x engine has no CLI surface to replay into —
+# pre-2.0 flags are REFUSED). The same profile law survives with its teeth in
+# the only witness 2.x offers: the radiance.yaml the FORM renders at boot, read
+# out of the sandbox stub's capture. The law, verbatim across the transport
+# change: every ruled key EXACTLY ONCE with the ruled value, an extra key as
+# fatal as a missing one (values.yaml "profile law" comment, RESEARCH "Guide
+# corrections"), the served id is the `models.<id>:` ENTRY KEY (R6), and
+# absence is checked as a named bar. Leaf-name matching gives the assertions
+# layout tolerance (a key may sit at top level or under a scope the wave picks
+# — `gpu-headroom-mib` moved under `memory:` at 2.0 exactly like this); the
+# exactly-once / value / absence laws themselves stay strict.
+YAML_KEY_BY_FLAG = {
+    "--model": "model",
+    "--port": "port",
+    "--host": "host",
+    "--tp": "tp",
+    "--tp-wire": "tp-wire",
+    "--max-model-len": "max-model-len",
+    "--max-num-seqs": "max-num-seqs",
+    "--kv-cache-dtype": "kv-cache-dtype",
+    "--host-pool-mib": "host-pool-mib",
+    "--gpu-headroom-mib": "gpu-headroom-mib",
+    "--kv-resident": "kv-resident",
+    "--prefix-cache-mib": "prefix-cache-mib",
+    "--placement": "placement",
+    "--ngram-placement": "ngram-placement",
+    "--num-speculative-tokens": "num-speculative-tokens",
+    "--max-num-batched-tokens": "max-num-batched-tokens",
+    "--checkpoint-interval": "checkpoint-interval",
+}
+# The served id is NOT a config key any more (R6): it is the entry key under
+# the `models:` mapping — structural, handled by served_models_keys().
+STRUCTURAL_FLAGS = ("--served-model-name",)
+# Structural scope keys a renderer may use (never DATA — their VALUES are
+# containers, and the leaf walk never lists them as config leaves).
+CONFIG_SCOPE_KEYS = ("models", "server", "memory")
+
+
+def _norm(value) -> str:
+    return str(value).strip().lower() if isinstance(value, bool) else str(value).strip()
+
+
+def profile_to_yaml_keys(profile: dict) -> dict:
+    """One ruled profile projected onto its rendered-YAML leaves: flag -> leaf
+    name is RESEARCH §3's survival table (the 2.x keys carry the same names —
+    transport is the rename); the served-model-name entry rides STRUCTURAL_FLAGS
+    and enters the entry-key legs instead. An UNMAPPED profile flag is a loud
+    fault: the table above must be extended by the next re-freeze, a flag may
+    not silently drop out of the YAML assertions."""
+    out = {}
+    for flag, value in profile.items():
+        if flag in STRUCTURAL_FLAGS:
+            continue
+        assert flag in YAML_KEY_BY_FLAG, (
+            f"cf-161: ruled profile carries {flag!r}, which YAML_KEY_BY_FLAG does not map — "
+            "the profile/YAML contract needs re-freezing in the test session, never a silent skip"
+        )
+        out[YAML_KEY_BY_FLAG[flag]] = _norm(value)
+    return out
+
+
+def config_walk(cfg):
+    """Walk a parsed radiance.yaml: scalar leaves index by LEAF NAME (the
+    layout-tolerant read), plus the `models:` entry keys (served ids, R6).
+    Lists walk by index for the path."""
+    leaves: dict[str, list] = {}
+    models_keys: list[str] = []
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                here = f"{path}.{k}" if path else str(k)
+                if k == "models" and isinstance(v, dict):
+                    models_keys.extend(str(x) for x in v)
+                if isinstance(v, (dict, list)):
+                    walk(v, here)
+                else:
+                    leaves.setdefault(str(k), []).append((here, _norm(v)))
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]")
+
+    walk(cfg, "")
+    return leaves, models_keys
+
+
+def lane_rendered_config(name: str, env_over: dict | None = None) -> dict:
+    """Render lane -> env (optionally planted) -> sandbox boot -> the parsed
+    radiance.yaml the engine would parse, plus its facts. The designed-red
+    messages ride lane_composition (no 2.x FORM -> names C02)."""
+    comp = lane_composition(name, env_over=env_over)
+    facts = comp["facts"]
+    assert facts["rc"] == 0 and facts["config"] is not None, (
+        f"C02 [{name}]: the serve FORM did not boot a config (rc {facts['rc']}, "
+        f"stderr {facts['stderr'][:200]!r}) — nothing to assert the profile law against"
+    )
+    cfg = yaml.safe_load(facts["config"])
+    assert isinstance(cfg, dict) and cfg, (
+        f"C02 [{name}]: the rendered radiance.yaml is not a mapping:\n{facts['config'][:240]!r}"
+    )
+    return {"comp": comp, "raw": facts["config"], "cfg": cfg}
+
+
+def profile_config_check(name: str, rendered: dict) -> dict:
+    """The set-equality law over one rendered config: for every ruled leaf —
+    present EXACTLY once, value equal; every leaf present in the config but not
+    ruled is EXTRA (as fatal as missing); the served id is the single `models:`
+    entry key; every absent flag must be nowhere in the document."""
+    profile = lane_profile(name)
+    want = profile_to_yaml_keys(profile)
+    leaves, models_keys = config_walk(rendered["cfg"])
+    missing = {leaf: want[leaf] for leaf, value in want.items()
+               if len(leaves.get(leaf, [])) != 1 or leaves[leaf][0][1] != value}
+    dupes = {leaf: hits for leaf, hits in leaves.items() if len(hits) > 1}
+    allowed = set(want) | {YAML_KEY_BY_FLAG[f] for f in FORM_FIXED_FLAGS}
+    extra = {leaf: hits for leaf, hits in leaves.items() if leaf not in allowed}
+    served = lane(name)["served_id"] if name in LANES else {
+        "radiance": SERVED_ID, Q27_APP_NAME: Q27_SERVED_ID,
+    }[name]
+    absent_flags = ABSENT_FLAGS_BY_LANE.get(name, ABSENT_FLAGS)
+    absent = {flag.lstrip("-"): hits for flag in absent_flags
+              for leaf, hits in leaves.items() if leaf == flag.lstrip("-")}
+    return {"missing": missing, "dupes": dupes, "extra": extra, "absent": absent,
+            "models_keys": models_keys, "served": served, "leaves": leaves}
+
+
+def config_leaf_paths(cfg) -> dict:
+    """Flat {path: value} over the config with the models entry name folded to
+    `<ID>` — the anti-duplication diff's normalized view (C03: the two TP2
+    lanes differ ONLY by kv value + identity; identity paths fold away, so the
+    ONLY surviving delta may be the kv-cache-dtype value).
+
+    The fold happens at WALK time, where the served id IS the dict key — a
+    join-then-re-split fold mis-parses our ids (qwen3.8-* CONTAIN dots), left
+    the identity path unfolded on both sides, and made the flip-to-i8
+    falsification vacuous (cf-161 C03 repair: no shared keys, no bite)."""
+    out: dict[str, str] = {}
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if path == "models":
+                    here = "models.<ID>"   # k is the served id — folded, never path-joined
+                else:
+                    here = f"{path}.{k}" if path else str(k)
+                if isinstance(v, (dict, list)):
+                    walk(v, here)
+                else:
+                    out[here] = _norm(v)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(v, f"{path}[{i}]")
+
+    walk(cfg, "")
+    return out
+
+
+def tp2_variant_diff() -> dict:
+    """C03 AC2/Tests (owner 2026-11-30): render BOTH q27-TP2 variants and diff
+    the folded leaf maps. Allowed delta set: EXACTLY the kv-cache-dtype path —
+    the lane-identity fields (served id, model path, pool names) fold away or
+    are legitimately shared (both variants serve the same pack from the same
+    PVC). Any other divergence is a duplicated profile block or a per-lane kv
+    arm in the chart FORM — the class the anti-duplication criterion refuses."""
+    base = config_leaf_paths(lane_rendered_config(Q27_TP2_APP_NAME)["cfg"])
+    var = config_leaf_paths(lane_rendered_config(Q27_I4R_APP_NAME)["cfg"])
+    only_base = {p: v for p, v in base.items() if p not in var}
+    only_var = {p: v for p, v in var.items() if p not in base}
+    value_deltas = {p: (base[p], var[p]) for p in base if p in var and base[p] != var[p]}
+    return {"only_base": only_base, "only_var": only_var, "value_deltas": value_deltas,
+            "kv_paths": {p for p in set(base) | set(var) if p.split(".")[-1] == "kv-cache-dtype"}}

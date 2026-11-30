@@ -22,16 +22,19 @@
 # line. That marker is the contract — the checker distinguishes the two by
 # nothing else.
 #
-# T2 shipped-flag equality: the runbook carries its DRY_RUN expectation as a
-# fenced args block containing `--served-model-name qwen3.8-flash-next-
-# radiance` — EXACTLY ONE such block; its flag/value multiset must equal the
-# COMPOSED vector — the chart-owned serve wrapper executed against the fn
-# lane's rendered env through the radiance testlib harness (D43, 2026-11-22;
-# the earlier eras read the chart serveArgs, then the block args — replaced in
-# place, never silently), the
+# T2 rendered-config equality (cf-161 R2 re-aim, dated; era law from C06/D43):
+# the runbook carries its DRY_RUN expectation as a fenced rendered-config
+# block (YAML carrying `kv-cache-dtype:`) — EXACTLY ONE such block; its leaf
+# map must equal the radiance.yaml the SHIPPED FORM boots against the fn
+# lane's rendered env through the radiance testlib harness (the earlier eras
+# read the chart serveArgs, then the block args against the composed argv —
+# replaced in place, never silently; 2.x refuses the pre-2.0 CLI, so the
+# booted config is the only witness), the
 # env-fed scalars (hostPoolMib/maxModelLen) checked as an equality CHAIN from
 # the single source (D43/D12 2026-11-23 — no literals, a ceiling ruling cannot
-# stale them); 8 (FORM-fixed) + tp-2 (topology) stay constants. The
+# stale them; hostPoolMib chains as the MODEL TOTAL the env ships, the ledger
+# stating the per-rank figure with its derivation); 8 (FORM-fixed) + tp-2
+# (topology) stay constants. The
 # guaranteedMemoryGi
 # needle STAYS at 110 — owner ruling "Hold 110, re-pin after the print"
 # (P11, 2026-11-21) makes the draft-shipped 48 a REJECTED value, so this
@@ -69,6 +72,13 @@ CATALOG=".opencode/opencode.jsonc"
 R9700_CLAIM="amd.com/gpu-r9700"    # D21 (2026-11-22): ids-table product `r9700`
 RETIRED_R9700_CLAIM="amd.com/gpu-r9700"-"1"   # split: the needle must not be its own hit
 APU_CLAIM="amd.com/gpu-8060s"
+# cf-161 C02 re-anchor, dated: the digest pair is the Q1 pin trio's, read from
+# the testlib's registry-grounded constants (no forked literals — the retired
+# 1.17.0-era 6fb0e99b/c2acbaa3 pair must name no ledger anymore). A single
+# import resolves both for every leg that needs them.
+DIGEST_ENV="$(python3 -c 'import sys; sys.path.insert(0, "charts/radiance/tests"); import radiance_testlib as R; print(f"{R.AMD64_IMAGE_MANIFEST} {R.INDEX_DIGEST}")' 2>/dev/null || true)"
+DIGEST_MANIFEST="${DIGEST_ENV%% *}"
+DIGEST_INDEX="${DIGEST_ENV##* }"
 
 checks=0
 
@@ -178,12 +188,14 @@ if want t2; then
 import re, sys, yaml
 runbook, chart, vals_path = sys.argv[1:4]
 rb = open(runbook).read()
-# D43 (2026-11-22) carrier re-aim, era law intact: the equality source moved
-# once more — the roster block's args array (the C03 shape) retired with the
-# rendered argv, and the witness is now the vector the CHART-OWNED compose
-# wrapper produces when executed against the fn lane's rendered env. Same
-# single source, read where the pod actually gets it: the testlib harness
-# renders, extracts env, and runs the shipped carrier in a sandbox POSIX shell.
+# D43 (2026-11-22) carrier re-aim, era law intact; cf-161 R2 third re-aim,
+# dated: the equality source moved once more — the roster block's args array
+# retired, then the composed argv retired with the transport (2.x refuses the
+# pre-2.0 CLI), and the witness is now the radiance.yaml the shipped FORM
+# BOOTS when the sandbox runs it against the fn lane's rendered env. Same
+# single source, read where the engine actually gets it: the testlib harness
+# renders, extracts env, runs the carrier in a sandbox POSIX shell, and the
+# dumped config is walked by config_walk (flag_pairs retired with the argv).
 sys.path.insert(0, "charts/radiance/tests")
 import radiance_testlib as R
 ok, reason = R.helm_ready()
@@ -192,62 +204,93 @@ assert ok, f"T2 needs the render toolchain: {reason}"
 comp = R.lane_composition("radiance")
 facts = comp["facts"]
 env = comp["env"]  # the single source: the fn lane's rendered env (D43 sizing channel)
-assert facts["rc"] == 0 and facts["argv"], (
-    f"the serve wrapper did not compose on the fn env (rc {facts['rc']}, stderr {facts['stderr'][:160]!r})"
+assert facts["rc"] == 0 and facts["config"], (
+    f"the serve FORM did not boot a config on the fn env (rc {facts['rc']}, stderr {facts['stderr'][:160]!r})"
 )
-serve = list(facts["argv"])
+cfg = yaml.safe_load(facts["config"])
+assert isinstance(cfg, dict) and cfg, (
+    f"the booted radiance.yaml is not a mapping: {facts['config'][:160]!r}"
+)
+leaves, models_keys = R.config_walk(cfg)
+bad_dupes = sorted(leaf for leaf, hits in leaves.items() if len(hits) != 1)
+assert not bad_dupes, f"rendered config repeats leaves {bad_dupes} — the set-equality law needs one witness per key"
+render_flags = {leaf: str(leaves[leaf][0][1]) for leaf in leaves}
 
-def flag_pairs(args):
-    out, i = {}, 0
-    seen = []
-    while i < len(args):
-        tok = args[i]
-        if not tok.startswith("--"):
-            i += 1; continue
-        if "=" in tok:
-            f, v = tok.split("=", 1); out[f] = v; seen.append(f); i += 1
-        elif i + 1 < len(args) and not args[i + 1].startswith("--"):
-            out[tok] = args[i + 1]; seen.append(tok); i += 2
-        else:
-            out[tok] = None; seen.append(tok); i += 1
-    return out, seen
+def config_diff(a, b):
+    """One equality formulation for BOTH sides and the planted teeth: keys only
+    in a (with values), keys only in b."""
+    only_a = {k: v for k, v in a.items() if k not in b or b[k] != v}
+    only_b = {k: v for k, v in b.items() if k not in a}
+    return only_a, only_b
 
-block_flags, block_seen = flag_pairs(serve)
-
-# The runbook's shipped-args block: fenced blocks containing the served name.
+# The runbook's DRY_RUN expectation: the fenced RENDERED-CONFIG block — YAML
+# carrying a kv-cache-dtype: line. The argv-era needle (--served-model-name
+# <id>) retired with the transport: on 2.x the served id is the models: entry
+# KEY, not a flag token (R6).
 blocks = re.findall(r"```[^\n]*\n(.*?)```", rb, re.S)
-shipped = [b for b in blocks if "--served-model-name qwen3.8-flash-next-radiance" in b]
+shipped = [b for b in blocks if re.search(r"(?m)^\s*kv-cache-dtype\s*:", b)]
 errs = []
 if len(shipped) != 1:
-    errs.append(f"expected EXACTLY ONE shipped-args fenced block (the step-5 DRY_RUN expectation), found {len(shipped)}")
+    errs.append(
+        f"expected EXACTLY ONE rendered-config expectation block (fenced YAML carrying "
+        f"'kv-cache-dtype:'), found {len(shipped)} — the step-5 DRY_RUN witness must be the "
+        "booted radiance.yaml; designed-red naming C02-dev's runbook re-freeze (the block "
+        "still ships the 1.x-era args shape, and the equality law never passes on retired "
+        "bytes like the refused dtype/pack it carries)"
+    )
 else:
-    toks = shipped[0].replace("\\\n", " ").split()
-    rb_flags, rb_seen = flag_pairs(toks)
-    if rb_flags != block_flags:
-        only_rb = {k: rb_flags[k] for k in rb_flags if k not in block_flags or rb_flags[k] != block_flags[k]}
-        only_block = {k: block_flags[k] for k in block_flags if k not in rb_flags}
-        errs.append(f"runbook args block != roster serve args: runbook-side diff {only_rb}, block-only {only_block}")
+    try:
+        block_cfg = yaml.safe_load(shipped[0])
+    except yaml.YAMLError as e:
+        block_cfg = None
+        errs.append(f"the runbook's rendered-config expectation block does not parse: {e}")
+    if isinstance(block_cfg, dict):
+        b_leaves, b_models = R.config_walk(block_cfg)
+        bad = sorted(leaf for leaf, hits in b_leaves.items() if len(hits) != 1)
+        if bad:
+            errs.append(f"runbook expectation block repeats keys {bad} — one witness per key")
+        b_flat = {leaf: str(b_leaves[leaf][0][1]) for leaf in b_leaves if len(b_leaves[leaf]) == 1}
+        only_rb, only_render = config_diff(b_flat, render_flags)
+        if only_rb or only_render:
+            errs.append(f"runbook expectation block != booted config: runbook-side diff {only_rb}, "
+                        f"rendered-only {only_render}")
+        if b_models != models_keys:
+            errs.append(f"runbook expectation block serves models keys {b_models}, want the booted "
+                        f"config's {models_keys} (R6: the served id is the entry key)")
+    elif block_cfg is not None:
+        errs.append("the runbook's expectation block parses but is not a mapping")
+# Teeth (D49): the diff formulation cannot be a tautology — a planted stale
+# dtype (the startup-REFUSED fp8) must show up as a runbook-side diff, and
+# an identical pair must report clean both ways.
+o_rb, o_re = config_diff({"kv-cache-dtype": "fp8"}, {"kv-cache-dtype": "i8"})
+assert o_rb == {"kv-cache-dtype": "fp8"} and not o_re, \
+    "planted-drift: the config diff failed to refuse a stale dtype — the equality arm cannot bite"
+assert config_diff({"tp": "2"}, {"tp": "2"}) == ({}, {}), \
+    "planted-drift: the config diff reddens an identical pair — the equality arm is inverted"
 
 # Scalars BOTH sides, as an EQUALITY CHAIN (re-pin 2026-11-23,
-# bug-radiance-27b-context-window D12 — the constant shape retired). The two
-# env-fed scalars (hostPoolMib, maxModelLen) flow from ONE source — the fn
-# lane's rendered env, D43's sizing channel — through the chart-owned wrapper
-# to the composed argv; the runbook ledger must name that same value. NO
-# literals here: a ceiling/sizing ruling moves the source and this arm follows
-# (the chart suite pins the expected VALUE — the testlib constants re-pinned at
-# C01; this arm pins the CHAIN'S INTEGRITY). The 8 is FORM-fixed (the
-# wrapper's own shipping byte, not env-fed) and the tp 2 is the topology flip
-# — both stable, so they stay constants. The guaranteedMemoryGi arm stays on
-# the BLOCK scalar (110 HELD, P11 print-gated): memory is pod resources, not
-# argv, and the block is still its one home.
+# bug-radiance-27b-context-window D12 — the constant shape retired; cf-161 R2
+# third re-aim, dated): the two env-fed scalars (hostPoolMib, maxModelLen)
+# flow from ONE source — the fn lane's rendered env, D43's sizing channel —
+# through the shipped FORM into the booted radiance.yaml; the runbook ledger
+# must name that same value. NO literals here: a ceiling/sizing ruling moves
+# the source and this arm follows (the chart suite pins the expected VALUE —
+# the testlib constants re-pinned at C01; this arm pins the CHAIN'S
+# INTEGRITY). hostPoolMib enters the env as the MODEL TOTAL (2.4.1 reads the
+# total; the roster ledger states it per rank and the step-5 prose documents
+# the per-rank→total derivation — both figures are the same ruling). The 8 is
+# FORM-fixed (the FORM's own shipping byte, not env-fed) and the tp 2 is the
+# topology flip — both stable, so they stay constants. The guaranteedMemoryGi
+# arm stays on the BLOCK scalar (110 HELD, P11 print-gated): memory is pod
+# resources, not engine config, and the block is still its one home.
 cv = yaml.safe_load(open(vals_path))
 block = ((cv.get("radiance") or {}).get("app-template") or {})
 assert block, "services radiance roster block missing in values (C04/C03 not landed?)"
 ENV_SCALARS = {
-    "RADIANCE_HOST_POOL_MIB": ("--host-pool-mib", "hostPoolMib (per-rank pool)"),
-    "RADIANCE_MAX_MODEL_LEN": ("--max-model-len", "maxModelLen"),
+    "RADIANCE_HOST_POOL_MIB": ("host-pool-mib", "hostPoolMib (model-total pool)"),
+    "RADIANCE_MAX_MODEL_LEN": ("max-model-len", "maxModelLen"),
 }
-def scalar_chain(envname, flag, what, envmap, flags, rbtext):
+def scalar_chain(envname, leaf, what, envmap, leafmap, rbtext):
     out = []
     src = envmap.get(envname)
     if src is None:
@@ -257,31 +300,32 @@ def scalar_chain(envname, flag, what, envmap, flags, rbtext):
     src = str(src)
     if src not in rbtext:
         out.append(f"the runbook never names {src} ({what} — the single-source value the env ships)")
-    got = flags.get(flag)
+    got = leafmap.get(leaf)
     if got != src:
-        out.append(f"the composed vector {flag} is {got!r}, want the env's {src!r} — {what} "
-                   "single-source value reached the engine wrong (D43: env -> compose -> argv)")
+        out.append(f"the booted config {leaf} is {got!r}, want the env's {src!r} — {what} "
+                   "single-source value reached the engine wrong (cf-161: env -> FORM -> radiance.yaml)")
     return out
-for _envname, (_flag, _what) in ENV_SCALARS.items():
-    errs.extend(scalar_chain(_envname, _flag, _what, env, block_flags, rb))
+for _envname, (_leaf, _what) in ENV_SCALARS.items():
+    errs.extend(scalar_chain(_envname, _leaf, _what, env, render_flags, rb))
 # Planted-drift teeth (D49): a gate that cannot fail is worse than one that
 # fails. Exercise the SAME check against synthetic disagreeing inputs and
 # assert it reports the drift — proving the arm is not a tautology.
 assert any("reached the engine wrong" in e for e in scalar_chain(
-    "RADIANCE_MAX_MODEL_LEN", "--max-model-len", "maxModelLen",
-    {"RADIANCE_MAX_MODEL_LEN": "999999"}, {"--max-model-len": "262144"}, "999999")), \
-    "planted-drift: the scalar chain check failed to detect an env/argv disagreement (D49 tautology)"
+    "RADIANCE_MAX_MODEL_LEN", "max-model-len", "maxModelLen",
+    {"RADIANCE_MAX_MODEL_LEN": "999999"}, {"max-model-len": "262144"}, "999999")), \
+    "planted-drift: the scalar chain check failed to detect an env/config disagreement (D49 tautology)"
 assert any("never names 888888" in e for e in scalar_chain(
-    "RADIANCE_MAX_MODEL_LEN", "--max-model-len", "maxModelLen",
-    {"RADIANCE_MAX_MODEL_LEN": "888888"}, {"--max-model-len": "888888"}, "the runbook ledger text here")), \
+    "RADIANCE_MAX_MODEL_LEN", "max-model-len", "maxModelLen",
+    {"RADIANCE_MAX_MODEL_LEN": "888888"}, {"max-model-len": "888888"}, "the runbook ledger text here")), \
     "planted-drift: the scalar chain check failed to detect a runbook that does not record the single source (D49 tautology)"
-if not re.search(r"max-num-seqs[ \t\"':=-]*8\b|8[ \t-]*sessions|8 concurrent", rb):
+if not re.search(r"max-num-seqs[ \t\"':=-]*8\b|maxNumSeqs[ \t\"':=-]*8\b|8[ \t-]*sessions|8[ -]session\b|8 concurrent", rb):
     errs.append("the runbook never states the 8-session scalar")
-if block_flags.get("--tp") != "2":
-    errs.append(f"composed vector --tp is {block_flags.get('--tp')!r}, want '2' — the TP2 flip "
-                "(doc §7/P04) never reached the engine (D43: env -> compose -> argv)")
-if not re.search(r"--tp[ \t\"':=-]*2\b", rb):
-    errs.append("the runbook never states tp 2 (BOTH-sides pin, cf-144 C01)")
+if render_flags.get("tp") != "2":
+    errs.append(f"booted config tp is {render_flags.get('tp')!r}, want '2' — the TP2 flip "
+                "(doc §7/P04) never reached the engine (cf-161: env -> FORM -> radiance.yaml)")
+if not re.search(r"(?<![A-Za-z-])tp[ \t\"':=-]+2\b", rb):
+    errs.append("the runbook never states tp 2 (BOTH-sides pin, cf-144 C01; YAML spelling tp: 2 "
+                "satisfies — the flag-token spelling retired with the transport)")
 # C12 AC4 (amendment) re-pin + cf-144 P11 HOLD: the shipped scalar needle
 # STAYS 110 — the 64-era reading died at the live OOM (the engine printed
 # 71.04 GiB pinned against a 64.00 cgroup; the owner ruled 110 over D28's 96,
@@ -327,9 +371,9 @@ if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
   if [ "$rc" -ne 0 ]; then
-    fail "T2: shipped-flag equality / scalar pins / gate order violated (C06 T2 — diagnostics above)"
+    fail "T2: rendered-config equality / scalar pins / gate order violated (C06 T2 — diagnostics above)"
   fi
-  ok "T2: the runbook's shipped-args block equals the COMPOSED vector (wrapper booted on the fn lane env, single DRY_RUN block), the env-fed scalars (hostPoolMib/maxModelLen) chain from the single source (rendered env -> composed argv -> runbook ledger, no literals — a ceiling ruling cannot stale them; planted-drift self-check proves the arm can fail, D49) with 8 FORM-fixed and tp-2 the topology flip, guaranteedMemoryGi HELD at 110 (P11: no 48 shape accepted), and the gate order holds (step-0 before boot text; scale-down before radiance start)"
+  ok "T2: the runbook's rendered-config expectation block equals the BOOTED radiance.yaml (the shipped FORM on the fn lane env, single DRY_RUN block, served id as the models: entry key), the env-fed scalars (hostPoolMib/maxModelLen) chain from the single source (rendered env -> FORM -> booted config -> runbook ledger, no literals — a ceiling ruling cannot stale them; planted-drift self-check proves the arm can fail, D49) with 8 FORM-fixed and tp-2 the topology flip, guaranteedMemoryGi HELD at 110 (P11: no 48 shape accepted), and the gate order holds (step-0 before boot text; scale-down before radiance start)"
 fi
 
 # --- T3: names block + triple-digest ledger + polarity + gates a-e ---------------
@@ -339,11 +383,18 @@ if want t3; then
   done
   rc=0
   RAD_R9700="$R9700_CLAIM" RAD_APU="$APU_CLAIM" \
+  RAD_MANIFEST="$DIGEST_MANIFEST" RAD_INDEX="$DIGEST_INDEX" \
   python3 - "$RUNBOOK" "$RAD_CHART" "$AMD_CHART" "$CATALOG" <<'PY' || rc=$?
 import os, re, sys
 runbook, rad_chart, amd_chart, catalog = sys.argv[1:5]
 r9700_claim = os.environ["RAD_R9700"]   # constants-injected (C08 D24): no forked literals
 apu_claim = os.environ["RAD_APU"]
+rad_manifest = os.environ["RAD_MANIFEST"]
+rad_index = os.environ["RAD_INDEX"]
+assert len(rad_manifest) == 71 and len(rad_index) == 71, (
+    "digest needles did not resolve from the testlib constants — an empty needle would "
+    "pass every `in` check vacuously (fail loud, never silently green)"
+)
 rb = open(runbook).read()
 rc_text = open(rad_chart).read()
 ac_text = open(amd_chart).read()
@@ -373,14 +424,15 @@ for ln in rb.splitlines():
     if "gpu-ai-radiance.default" in ln and not re.search(r"(?i)cf-160|formerly|was|pre-move|histor|relocat|re-pin|retired", ln):
         errs.append(f"an UN-annotated gpu-ai-radiance peer URL survives (line: {ln.strip()[:90]!r}) — annotate-never-rewrite allows the history line, silence does not")
 
-# Triple digest ledger, PAIRED across surfaces (chunk T3):
-MANIFEST = "sha256:6fb0e99bfb862e17cc15cb7b2f116c7dbdc831df59f82456a0691122e6cf5330"
-INDEX = "sha256:c2acbaa373c89272ec47a22befa1cf04d2ddf1de51c2baf534f5273e517f7100"
+# Triple digest ledger, PAIRED across surfaces (chunk T3; cf-161 C02: the pair
+# is the testlib's 2.4.1 pin trio constants, injected above — era law intact):
+MANIFEST = rad_manifest
+INDEX = rad_index
 for where, hay in (("the runbook", rb), ("the radiance chart", rc_text)):
     if MANIFEST not in hay:
-        errs.append(f"{where} lacks the full amd64 image-manifest digest sha256:6fb0e99b…")
+        errs.append(f"{where} lacks the full amd64 image-manifest digest {MANIFEST[:16]}…")
     if INDEX not in hay:
-        errs.append(f"{where} lacks the full index digest sha256:c2acbaa3…")
+        errs.append(f"{where} lacks the full index digest {INDEX[:16]}…")
 if "sha256:6437c74f" not in rb:
     errs.append("the runbook lacks the plugin image digest 6437c74f… (the flip-wave pin ledger)")
 if "sha256:6437c74f" not in ac_text:
@@ -632,7 +684,7 @@ need(r"(?i)(rss|working.?set)[^\n]{0,120}(before|after|delta|record)", "the RSS/
 # Staging readability trap (step 4): sha256sum vs ledger + the loud permission
 # first-trap of the non-privileged class:
 need_lit("sha256sum", "the landed-pack verification (step 4)")
-need(r"(?i)0af5e962", "the pack lfs sha the receipt compares against")
+need(r"(?i)25aff8c9", "the pack lfs sha the receipt compares against (cf-161 C02: the IQR-V4 replacement pack; the 0af5e9… pointer is the startup-refused 1.x trunk)")
 # C09 AC4 (red-first until the docs sweep lands): the step-2 flip-wave watch
 # gains the COMMAND receipt line and the crashloop consequence — the live
 # defect class the runbook must disambiguate (Pending AFTER this fix means

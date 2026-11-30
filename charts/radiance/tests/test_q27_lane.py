@@ -20,7 +20,6 @@
 
 from __future__ import annotations
 
-import collections
 import re
 import subprocess
 
@@ -108,32 +107,28 @@ def test_c15_q27_pod_rests_at_zero_replicas():
 
 @helm_skip
 def test_c15_q27_composed_vector_is_the_profile_set_equality():
-    """C15 AC2, re-anchored by owner ruling D43 (2026-11-22): what equals the
-    Q27_PROFILE constant as a set is no longer the RENDERED ARGS but the vector
-    the chart-owned serve wrapper COMPOSES when it boots on this lane's
-    rendered env (extra flag as red as a missing one — the fn AC3 idiom), each
-    flag once. --model is compared at the composed vector AND the env AND the
-    subtree ledger (the three-place anchor — the era's "ARGS literal" was the
-    reverse-trap wording; the trap shape moved with the carrier). Designed-red
-    until dev round 3 lands the wrapper and the lane env."""
-    comp = R.lane_composition(R.Q27_APP_NAME)
-    facts = comp["facts"]
-    assert facts["rc"] == 0, (
-        f"C15/D43: the q27 compose died on the lane env (rc {facts['rc']}, stderr {facts['stderr'][:200]!r})"
+    """C15 AC2, re-anchored by owner ruling D43 (2026-11-22) and by cf-161 R2
+    (2026-11-30): what equals the Q27_PROFILE constant as a set is neither the
+    RENDERED ARGS (D43 closed that) nor the argv vector (the rad-yaml wave
+    retired the argv transport — 2.x refuses pre-2.0 CLI flags) but the
+    radiance.yaml the shipped FORM renders when it boots on this lane's
+    rendered env: every key once, every value pinned, an extra key as red as a
+    missing one (the fn AC3 idiom). --model is compared at the rendered config
+    AND the env AND the subtree ledger (the three-place anchor). Designed-red
+    until C02 lands the 2.x FORM and the lane env."""
+    rendered = R.lane_rendered_config(R.Q27_APP_NAME)
+    res = R.profile_config_check(R.Q27_APP_NAME, rendered)
+    assert not res["missing"], (
+        "cf-143 C15 AC2 / cf-161: q27 rendered config diverges from the D54-ratified profile\n"
+        f"  missing/incorrect: {res['missing']}"
     )
-    args = facts["argv"]
-    assert args, "C15/D43: the q27 engine stub never ran — no composed vector"
-    pairs = R.flag_pairs(args)
-    want = {f: str(v) for f, v in R.Q27_PROFILE.items()}
-    missing = {f: v for f, v in want.items() if pairs.get(f) != v}
-    extra = {f: v for f, v in pairs.items() if f not in want}
-    assert not missing and not extra, (
-        "cf-143 C15 AC2/D43: q27 composed vector diverges from the D54-ratified profile\n"
-        f"  missing/incorrect: {missing}\n  extra: {extra}"
+    assert not res["extra"], (
+        f"C15/D43: q27 rendered config carries keys the profile does not: {sorted(res['extra'])}"
     )
-    seen = collections.Counter(a for a in args if a.startswith("--"))
-    dupes = {f: c for f, c in seen.items() if c > 1}
-    assert not dupes, f"cf-143 C15: duplicated q27 flags {dupes}"
+    assert not res["dupes"], f"C15: duplicated q27 keys {res['dupes']}"
+    assert res["models_keys"] == [res["served"]], (
+        f"C15/R6: q27 models entry keys {res['models_keys']}, want EXACTLY ['{res['served']}']"
+    )
 
 
 @helm_skip
@@ -145,12 +140,15 @@ def test_c15_q27_absence_set():
     model absence is TWO laws: the composed vector must not carry the flag, AND
     the lane env must not author the env name that would emit it (a dense lane
     feeding RADIANCE_PLACEMENT is a lane lying about its family)."""
-    comp = R.lane_composition(R.Q27_APP_NAME)
+    rendered = R.lane_rendered_config(R.Q27_APP_NAME)
+    comp = rendered["comp"]
     args = comp["facts"]["argv"]
-    assert args, "C15/D43: no composed vector (see the profile-set leg)"
-    pairs = R.flag_pairs(args)
+    assert args, "C15/D43: the engine stub never ran (see the profile-set leg)"
+    leaves, _ = R.config_walk(rendered["cfg"])
     for flag in R.Q27_ABSENT_FLAGS:
-        assert flag not in pairs, (
+        # cf-161 R2: absence reads the RENDERED CONFIG (the 2.x witness) — the
+        # leaf names carry no dashes, so the flag token folds to its key name.
+        assert flag.lstrip("-") not in leaves, (
             f"cf-143 C15: {flag} composed in the q27 vector — "
             + (
                 "keyless ruling D8/D54(2) (the owner's api-key rider is DROPPED)"
@@ -172,9 +170,10 @@ def test_c15_q27_absence_set():
                 f"C15/D43: q27 authors env {env_name} for the barred flag {flag} — env-absent is "
                 "the absence mechanism; a dense lane must not carry the expert-family channel"
             )
-    assert "serve" not in args, (
-        "cf-143 C15: a `serve` VERB token in the q27 vector — the engine takes args "
-        "directly (the fn RQ0 law is engine-wide, not per-release)"
+    assert "serve" not in args and "--config" in args, (
+        "cf-143 C15 / cf-161: the q27 FORM's engine invocation must be the bare "
+        "`radiance --config <file>` shape — no `serve` VERB token (the engine takes args "
+        "directly, the fn RQ0 law is engine-wide), and --config is the sanctioned surface"
     )
 
 
@@ -182,7 +181,8 @@ def test_c15_q27_absence_set():
 def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
     """D54(3)/AC2 pair truth, re-pinned by cf-144 C01 (P05): memory 24Gi
     request==limit stays overlay-authored; cpu "8" stays chart-INHERITED;
-    the R9700 pool claim (GPU_CLAIM, from the amd-gpu constants) arrives
+    the ruled pool claim (per-lane pool authority, from the amd-gpu constants —
+    W7900 since the cf-161 C04 repoint) arrives
     OVERLAY-PINNED at "1" — under the
     TP2 chart pair (2) plain inheritance would render 2 and strand q27
     Pending beside a live fn, so the subtree must author the claim itself
@@ -192,7 +192,12 @@ def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
     C03/D35 (the chart ships no claim to track) is the test_c144_ pair of
     legs below."""
     res = R.resources(R.serve_container(R.deployment(_q27_docs())))
-    want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": R.Q27_MEMORY, R.GPU_CLAIM: "1"}
+    # cf-161 C04 co-move (dated): the claim KEY follows the per-lane pool
+    # authority (q27 repoints onto the W7900 pool, Q5/Q6); the leg's law —
+    # overlay-PINNED claim 1, pair exact, cpu inherited — is unchanged.
+    # Designed-RED until the claim pair moves: the tree still authors r9700.
+    want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": R.Q27_MEMORY,
+            R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
     assert res.get("requests") == want, (
         f"cf-144 C01 AC2: q27 requests {res.get('requests')} != {want} — the 24Gi pair authored "
         "at the overlay, cpu chart-INHERITED (non-subtractable, D26), the claim OVERLAY-PINNED "
@@ -204,8 +209,8 @@ def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
 @helm_skip
 def test_c144_q27_subtree_authors_the_claim_pin_exactly():
     """cf-144 C01 AC2 (authored-value view): the pin must be REAL bytes in the
-    subtree — both maps carry the R9700 claim at "1" beside the 24Gi pair and
-    NOTHING else. A render-only pass could still let a future edit drift the
+    subtree — both maps carry the ruled pool claim at "1" beside the 24Gi pair
+    and NOTHING else (pool KEY per the cf-161 C04 per-lane authority map). A render-only pass could still let a future edit drift the
     pin; this leg pins the authored map itself. C03 carrier re-aim: the chart
     ships no resources map any more (mechanism-only shell), so cpu is
     AUTHORED beside the pair too — the exactness is unchanged, the map grew
@@ -215,7 +220,9 @@ def test_c144_q27_subtree_authors_the_claim_pin_exactly():
         "cf-144 C01: no radiance-q27 subtree — designed-red naming C01"
     )
     res = block["app-template"]["controllers"]["radiance"]["containers"]["radiance"]["resources"]
-    want = {"cpu": R.Q27_CPU, "memory": R.Q27_MEMORY, R.GPU_CLAIM: "1"}
+    # cf-161 C04 co-move (dated): pool KEY follows the per-lane authority map;
+    # the authored-exactness bar (map has exactly cpu+memory+claim) unchanged.
+    want = {"cpu": R.Q27_CPU, "memory": R.Q27_MEMORY, R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
     for m in ("requests", "limits"):
         assert res.get(m) == want, (
             f"cf-144 C01 AC2: q27 subtree {m} is {res.get(m)!r}, want exactly {want!r} — "
@@ -235,17 +242,21 @@ def test_c144_q27_claim_does_not_track_the_chart_count():
     claim lines in the bare chart render, and the q27 release still renders
     exactly 1/1 — its claim has exactly one author, the subtree."""
     _docs, raw = R.render(service=False)
+    # cf-161 C04 co-move: the scan widens from the r9700 name to ANY amd.com/
+    # claim — the shell ships no claim of ANY pool, and a future shell claim
+    # naming the new W7900 pool must be caught too, not slip a single-name needle.
     live = [ln.strip() for ln in raw.splitlines()
-            if R.GPU_CLAIM in ln and not ln.lstrip().startswith("#")]
+            if "amd.com/" in ln and not ln.lstrip().startswith("#")]
     assert not live, (
         f"C03 AC2: the bare chart render carries live claim lines {live} — a shell claim is the "
         "count every lane would track, which is exactly the coupling cf-144 C01 retired"
     )
     res = R.resources(R.serve_container(R.deployment(_q27_docs())))
-    got = {m: (res.get(m) or {}).get(R.GPU_CLAIM) for m in ("requests", "limits")}
+    pool = R.LANE_POOL_CLAIM[R.Q27_APP_NAME]   # cf-161 C04 per-lane authority (w7900)
+    got = {m: (res.get(m) or {}).get(pool) for m in ("requests", "limits")}
     assert got == {"requests": "1", "limits": "1"}, (
-        f"cf-144 C01: q27 renders claim {got} with the chart shipping none — the subtree pin is "
-        "the claim's only author (1/1 expected)"
+        f"cf-144 C01: q27 renders claim {got} on pool {pool!r} with the chart shipping none — the "
+        "subtree pin is the claim's only author (1/1 expected)"
     )
 
 
@@ -310,7 +321,7 @@ def test_c15_q27_init_carries_the_four_pack_literals():
     chart-owned FORM with this lane's scalars substituted (the configMap
     carrier; the anchor pair helper refuses the interim command shape and a
     missing carrier, both naming C03 round 2) — pins the pack ledger as
-    runnable values — LFS_SHA a4908940…, PACK the q27 .rad, MARKER the
+    runnable values — LFS_SHA the IQ8R-DFlash pointer (R.Q27_PACK_LFS_SHA,
     .staged-<sha> success artifact, URL the HF resolve path (the marker
     accepts the $-interpolated fn idiom or the expanded form, same three
     shapes the fn marker law accepted)."""
@@ -413,17 +424,25 @@ def test_c15_q27_init_image_stays_busybox_family():
 
 def test_c15_q27_pack_ledger_comment_verbatim():
     """C15 T4 (the fn :96-117 leg's shape, applied at the NEW home): the
-    overlay's ledger comment stays verbatim-complete — repo, file,
-    19,377,119,232 bytes (18.05 GiB), lfs sha in full, ungated. A truncated
-    ledger is the drift class this ticket keeps paying for."""
+    overlay's ledger comment stays verbatim-complete — repo, file, byte
+    count, lfs sha in full, ungated. [cf-161 C02 re-anchor, dated: the byte/
+    GiB pair derives from the registry-grounded constant (30,876,340,224 /
+    28.76 GiB, IQ8R-DFlash); the 1.x-era 19,377,119,232 / 18.05 pair is
+    CLOSED history — a dated annotation may quote it, the leg no longer
+    accepts it as the ledger's living figure.] A truncated ledger is the
+    drift class this ticket keeps paying for."""
     flat = " ".join(R.q27_region_text().split())
     assert R.Q27_PACK_REPO in flat, "cf-143 C15: the q27 ledger omits the HF repo"
     assert R.Q27_PACK_FILE in flat, "cf-143 C15: the q27 ledger omits the pack file name"
-    assert re.search(r"19[,_]?377[,_]?119[,_]?232", flat), (
-        f"cf-143 C15: the pack byte count {R.Q27_PACK_BYTES:,} is not in the q27 ledger"
+    bytes_pat = f"{R.Q27_PACK_BYTES:,}".replace(",", "[,_]?")
+    assert re.search(bytes_pat, flat), (
+        f"cf-143 C15 / cf-161: the pack byte count {R.Q27_PACK_BYTES:,} is not in the q27 ledger — "
+        "a ledger still stating the retired 19,377,… pair is stale-by-value (the Q3 swap moved the pack)"
     )
-    assert re.search(r"18\.05[^\n]{0,16}GiB", flat, re.I), (
-        "cf-143 C15: the ~(18.05 GiB) human figure is missing (the staging math the docs cite)"
+    gib = f"{R.Q27_PACK_BYTES / 2**30:.2f}"
+    assert re.search(rf"{gib}[^\n]{{0,16}}GiB", flat, re.I), (
+        f"cf-143 C15 / cf-161: the ~({gib} GiB) human figure is missing (the staging math the docs cite — "
+        "derived from the same constant, not a second literal)"
     )
     assert R.Q27_PACK_LFS_SHA in flat, "cf-143 C15: the q27 ledger truncates the lfs sha"
     assert re.search(r"(?i)ungated", flat), "cf-143 C15: 'ungated' is not stated (§R19-S1)"
@@ -582,11 +601,13 @@ def test_c15_q27_subtree_model_path_matches_the_composed_model():
     assert env_model == R.Q27_PROFILE["--model"], (
         f"C15/D43: q27 rendered env {R.ENV_MODEL_PATH}={env_model!r}, want the profile pack path"
     )
-    argv = comp["facts"]["argv"]
-    assert argv and R.flag_pairs(argv)["--model"] == sub.get("modelPath"), (
-        "C15/D43: the composed --model broke the three-place anchor "
-        f"(ledger {sub.get('modelPath')!r} / env {env_model!r} / composed "
-        f"{R.flag_pairs(argv)['--model'] if argv else None!r})"
+    rendered = R.lane_rendered_config(R.Q27_APP_NAME)
+    leaves, _ = R.config_walk(rendered["cfg"])
+    hits = leaves.get("model", [])
+    composed = hits[0][1] if len(hits) == 1 else None
+    assert composed == sub.get("modelPath"), (
+        "C15/D43 / cf-161: the rendered model key broke the three-place anchor "
+        f"(ledger {sub.get('modelPath')!r} / env {env_model!r} / rendered {composed!r})"
     )
 
 

@@ -1,0 +1,6 @@
+https://codeberg.org/StillDeadcode/radiance/raw/tag/v1.17.0/docs/GUIDE.md	GUIDE.md @ v1.17.0 — fp8_v4/k6_v4 definition, libr4d-only kernels, fp8-vs-fp8_v4 measurement table
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.0.0&limit=1	radiance 2.0.0 changelog — int8 KV 'in place of the fp8 one'; refused weight formats
+https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.3.0/docs/GUIDE.md	GUIDE.md @ v2.3.0 — fp8_v4/k6_v4 refused; fp8 refused but few plugins; i8 bigger than old k6_v4
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.4.0&limit=1	radiance 2.4.0 changelog — rotated i4r/i6r KV caches added (#630/#393/#629)
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/docs/GUIDE.md	GUIDE.md @ main (2.4.1) — kv-cache-dtype bf16|i8|i6r|i4r|fp8; i8 halves KV VRAM 'negligible quality loss'
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/README.md	README @ main — Format note: legacy block-FP8/MXFP4/M2XFP4/ParoQuant containers refused at startup

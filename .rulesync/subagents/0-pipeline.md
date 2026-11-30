@@ -8,7 +8,7 @@ description: >
   decision. Start here for any new feature. Does no stage work itself.
 opencode:
   mode: primary
-  model: openrouter/qwen/qwen3.8-27b
+  model: gpu-ai/qwen3.8-flash-next-radiance
   temperature: 0
   permission:
     read: allow

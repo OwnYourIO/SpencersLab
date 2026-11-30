@@ -74,6 +74,19 @@ IDS_TABLE_KEY = "amdgpu.ids"
 # The ids-table PRODUCT FIELD for the 7551/C0 row (D21): EXACTLY the bare model
 # token — the sanitizer adds gpu-, so this is the product, never the pool:
 R9700_PRODUCT_STRING = "r9700"
+# cf-161 C04 (owner Q5 ruling 2026-11-30, compute-and-go): the node's THIRD
+# patched-table card — PCI 7448 revision 00, product token `w7900`. The ruling
+# ASSUMES 7448/00 without a pre-landed lspci paste; the 744A/744B variants are
+# NOT this row (their product strings differ per RESEARCH §6 — never guess),
+# so the table leg refuses those sibling devices by name. The pool name is
+# DERIVED through the sanitizer (gpu- prefix is the code constant, §R7-Q1),
+# never transcribed. Pool count is receipt/boot-advertised (owner expects 1);
+# the repo only ever authors the claim side.
+W7900_DEVICE = "7448"
+W7900_REVISION = "00"
+W7900_PRODUCT_STRING = "w7900"
+W7900_POOL_NAME = "gpu-" + W7900_PRODUCT_STRING
+W7900_CLAIM = GPU_RESOURCE_PREFIX + W7900_POOL_NAME
 # ---------------------------------------------------------------------------
 
 # The vendored upstream identity (D23: HISTORY only — the conversion ends the

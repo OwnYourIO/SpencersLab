@@ -194,6 +194,19 @@ charts:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
+  # cf-161 C03 (owner Q4 ruling 2026-11-30: convert q27-tp2 to the current-KV
+  # lane AND ADD the smaller-KV one, so the two TP2 variants coexist): the fifth
+  # release of the same chart dir — the roster chart: override is what lets one
+  # chart serve it, no second chart exists. This key is the appName half the base
+  # generator concatenates with the serviceName into gpu-radiance-q27-i4r, which
+  # is exactly the host the peers.radiance-q27-i4r hop below routes to, so a
+  # drift here silently sends that hop to a Service that never renders. Internal
+  # lane: no proxy/ingress entry (the cf-143 D8 keyless, cluster-internal posture
+  # every radiance lane keeps).
+  radiance-q27-i4r:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -617,14 +630,17 @@ llama-swap:
       # /v1 suffix — the request path is appended verbatim and a suffix
       # would double-prefix every route; models lists the served id
       # EXPLICITLY (peers is not a blanket URL proxy) and the id equals the
-      # q27 subtree's --served-model-name (honest-id law, D7 pattern); the
+      # q27 subtree's --served-model-name (honest-id law, D7 pattern; on the
+      # 2.4.1 engine that same id IS the config's models: entry key — the
+      # honest-id duty is unchanged by the transport, cf-161 C02); the
       # id stays OUT of the outer matrix/models — peers are invisible to
       # the solver, so the pod-swap ordering stays operator discipline,
       # not a matrix arena (D56(8)). No apiKey: keyless like fn (D8/
       # D54(2)). timeouts 1800/30 are CLONED from fn, not re-priced: the
       # q27 boot is sub-minute-class against fn's minutes (18 GiB vs
       # 113.6 GiB — the asymmetry that makes q27 the nice swap citizen,
-      # §R19 VERDICT), but the cold-load first-byte knob keeps the shape.
+      # §R19 VERDICT; cf-161 C02's pack swap moves the pair to 28.76 vs
+      # 113.32 GiB and the asymmetry holds), but the cold-load first-byte knob keeps the shape.
       # setParams "priority?" = the set-if-undefined floor 4 — q27's
       # DEFAULT class under the same higher-wins polarity. fn's 5 floor is
       # NOT reused (D54: "fn's ranks are NOT stolen"): the trio's 8/4/0 sits
@@ -688,6 +704,44 @@ llama-swap:
         filters:
           setParams:
             "priority?": 2
+      # cf-161 C03 (owner Q4 ruling 2026-11-30): the SMALLER-KV TP2 variant —
+      # U-6's fifth-lane slot, rebased onto this gpu layout and converted, because
+      # the dtype U-6 authored there exists in no 2.x engine (RESEARCH §4) and its
+      # lane id is barred from every live surface by this chunk's own token sweep.
+      # It joins ADDITIVE beside its current-KV twin. SINGLE source:
+      # charts/llama-swap/tests/evidence/radiance-q27-i4r-peers-expected.yaml
+      # (cf-143 D13 per-peer-key law — dev conforms values to the evidence, never
+      # the reverse). This hop and the one above are ONE lane shape read twice
+      # because the two lanes are ONE profile plus their own passed-in
+      # RADIANCE_KV_CACHE_DTYPE (i8 / i4r, owner 2026-11-30 "pass the kv value in
+      # like the model"): host, id and floor are the only differences, and the
+      # chart carries no per-lane dtype wiring to duplicate — the anti-
+      # duplication diff (charts/radiance/tests/test_tp2_variants.py) refuses any
+      # other divergence between the two rendered configs. Laws the clone does
+      # not exempt: NO /v1 suffix (request paths append verbatim); models names
+      # this lane's one served id EXPLICITLY (peers is not a blanket URL proxy)
+      # and stays OUT of the outer matrix/models below, so TP2 card exclusivity
+      # remains operator discipline, not a solver arena; no apiKey (keyless, D8);
+      # timeouts 1800/30 cloned from the siblings — same pack, same boot class,
+      # so the knob keeps its shape without being re-priced. Floor 1 is THIS
+      # lane's own default class on the D-22 fifth trio 5/1/0 (urgent 5 below
+      # 27b-TP2's 6; floors 9/8/7/6/5 — fn's 5 and q27's 4 are never stolen), and
+      # the low rung 0 ties q27's 0 as the second NAMED tie: separate peers,
+      # separate queues, never competing for a slot. Idle law: the lane rests at
+      # replicas 0, so while it rests this hop answers the loud 502 peer proxy
+      # error (no endpoints; llama-swap neither health-checks nor hides peers).
+      # Both TP2 variants claim BOTH cards, so at most one of them can ever be
+      # UP — and nothing routes here by default.
+      radiance-q27-i4r:
+        proxy: http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000
+        models:
+          - qwen3.8-27b-radiance-i4r
+        timeouts:
+          responseHeader: 1800
+          connect: 30
+        filters:
+          setParams:
+            "priority?": 1
 
   # cf-160 C01 (owner batched Q2): the gpu router pod is CLAIM-LESS — the
   # cf-143 C10/D26 per-cluster bare amd.com/gpu limits ADD that stood here is
@@ -1335,11 +1389,20 @@ radiance:
     # 300Gi llama-swap PVC — the stay-300Gi accepted-headroom ruling, the
     # 500Gi figure was the gpu-ai claim], and the verification authority for this lane's staging
     # init and the C06 acceptance run: HF
-    # StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe, file
-    # qwen3.8-next-flash-fp8-iq4r-moe.rad, 121,969,901,568 bytes (113.60 GiB),
+    # StillDeadcode/qwen3.8-next-flash-iqr-v4, file
+    # qwen3.8-next-flash-iqr-v4.rad, 121,678,372,864 bytes (113.32 GiB),
     # lfs sha256
-    # 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20, ungated
+    # 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0, ungated
     # (gated:False verified against the HF API).
+    # [2026-11-30 cf-161 C02 (R3) — pack swap BY RULING, the retired ledger
+    # recorded not erased]: the pack this lane served before the 2.x move was
+    # the fp8-trunk + iq4r-expert container (121,969,901,568 bytes, lfs
+    # 0af5e962…). 2.x refuses block-FP8 and MXFP4 trunk containers at startup
+    # by the name of the first such weight (RESEARCH §5), so the upstream
+    # replacement — IQR-V4 experts on an int8 trunk — is what boots. The byte
+    # figure above is the replacement's own, re-grounded against the HF tree
+    # API on 2026-11-30 (LFS pointer size + oid); a ledger that kept the old
+    # numbers would gate the new fetch on the old pack's provenance.
     #
     # This is the served path's ledger home AND the fetch FORM's PACK: since
     # D43 the served path itself reaches the engine through the env entry
@@ -1347,8 +1410,8 @@ radiance:
     # chart's fetch FORM substitutes this key into PACK, so a pack retarget
     # moves the ledger, the served env and the fetched file together. The
     # per-lane dual-edit legs red any half-move of the three places
-    # (modelPath / env / the composed --model).
-    modelPath: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+    # (modelPath / env / the model the rendered config carries).
+    modelPath: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
     # THE FETCH SCALARS (C03 round 2, owner ruling D35): the chart ships the
     # staging FORM (charts/radiance/values.yaml, configMaps.radiance-fetch) and
     # this block answers the lane values it substitutes — PACK is the modelPath
@@ -1363,8 +1426,8 @@ radiance:
     # .staged-<sha> file stays one fact written
     # once, and it is the landed-pack provenance the C06 receipts re-check.
     radianceFetch:
-      lfsSha: 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20
-      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/resolve/main/qwen3.8-next-flash-fp8-iq4r-moe.rad
+      lfsSha: 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0
+      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/resolve/main/qwen3.8-next-flash-iqr-v4.rad
       marker: /models/radiance/.staged-$LFS_SHA
     # --- the sizing scalars (cf-143 D15/D17): the arithmetic + ladder home the C06
     # runbook moves (pool -> ctx -> last-resort prefix-tier swap with owner
@@ -1446,6 +1509,18 @@ radiance:
     # U-1 free -m / allocatable print confirms the premise — allocatable
     # materially below it (working rule: < ~135 GiB) sends the pair table back
     # via NEEDS_INFO with a reduced proposal BEFORE any sync.
+    # [2026-11-30 cf-161 C04 — annotate, never rewrite: the "CLAIM-blocked
+    # (2 of 2), never RAM-blocked" clause above is the one-pool era, and the
+    # W7900 repoint (owner Q5 ruling) retired it for the TP1 tier — fn + a TP1
+    # lane SPANS POOLS (fn 2 of the amd.com/gpu-r9700 pair, the TP1 1 of the
+    # single-card amd.com/gpu-w7900), so that row is claim-SCHEDULABLE and
+    # RAM-blocked (110 + 24, or fn's twin at 110 + 110, plus ~25 over 137.5).
+    # The 2-of-2 claim-block survives only within the TP2 tier, lane against
+    # lane. The retired causal "so" at the replicas note below ("fn UP claims
+    # BOTH cards, so the q27 lane only comes up after fn is scaled down")
+    # moved with this clause: fn's claim of 2 of 2 stands verbatim, but the
+    # DOWN-first ORDER against q27 now binds on RAM alone, the pools being
+    # separate.]
     guaranteedMemoryGi: 110
     # D43 (2026-11-22) moved the hostPoolMib / maxModelLen / maxNumSeqs / tp
     # ledger scalars out of this stanza: their values are env entries on the
@@ -1514,9 +1589,20 @@ radiance:
             # + RADIANCE_TP_WIRE wht6 — the TP2 shape, the wire a PURE ADD
             # verified verbatim against flashnext.yaml and the fn HF card
             # (RQ4); tp EQUALS this pod's card claim (the cross-channel leg).
-            # RADIANCE_HOST_POOL_MIB is the PER-RANK pool — two ranks pin
-            # 2x12288 MiB ~ 24 GiB of host RAM (the single-card era read
-            # 43000 as one envelope's number). RADIANCE_MAX_MODEL_LEN is the
+            # RADIANCE_HOST_POOL_MIB is the MODEL TOTAL since 2.0, split evenly
+            # across the ranks (RESEARCH §3 [5][16]: "16 GiB in all, 8 GiB a
+            # rank") — the per-rank reading this lane shipped (12288) is the
+            # 1.x semantic, so the total-preserving value is 24576: the same
+            # ~24 GiB of pinned host RAM, restated the way 2.x reads it
+            # [cf-161 C02 R5; the boot print at Deployment re-verifies what
+            # pins — the print, not this comment, is the authority].
+            # RADIANCE_KV_CACHE_DTYPE is this lane's OWN cache dtype and is now
+            # a REQUIRED input (owner 2026-11-30: pass it in like the model
+            # path; the chart ships no default to ride). i8 carries the lane's
+            # current-KV value across the 2.x move — the fp8 dtype the 1.x FORM
+            # fell back to is refused for this family on 2.x (RESEARCH §4), so
+            # what used to be a chart default is authored lane-side.
+            # RADIANCE_MAX_MODEL_LEN is the
             # per-session ceiling, not an 8x200K promise (§R19 arithmetic).
             # RADIANCE_CHECKPOINT_INTERVAL 4096 is the v1.17.0 recipe's
             # session-checkpoint cadence (checkpoints ride the ~8.9 GiB
@@ -1527,7 +1613,9 @@ radiance:
             # route by — this lane's own id, single-sourced in this file.
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+                value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-flash-next-radiance
               - name: RADIANCE_TP
@@ -1560,7 +1648,10 @@ radiance:
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "262144"
               - name: RADIANCE_HOST_POOL_MIB
-                value: "12288"
+                # The MODEL TOTAL under the 2.0 semantics (R5): 2 x the 12288
+                # this lane shipped per rank. Halving it back to 12288 would
+                # halve the pool, not the per-rank slice.
+                value: "24576"
               - name: RADIANCE_GPU_HEADROOM_MIB
                 value: "96"
               - name: RADIANCE_PREFIX_CACHE_MIB
@@ -1583,6 +1674,13 @@ radiance:
               # arithmetic above; receipt-gated by U-1). The new premise unlocks
               # the flash-TP1 + q27 co-boot row: 110 + 24 = 134 <= 137.5 — YES,
               # schedulable AND RAM-feasible as a pair on the gpu node.
+              # [2026-11-30 cf-161 C04 — annotate, never rewrite: the W7900
+              # repoint (owner Q5 ruling) inverts this co-boot row — both TP1
+              # lanes now claim the single-card amd.com/gpu-w7900 pool, so
+              # flash-TP1 + q27 is CLAIM-blocked (1 + 1 > 1) whatever the RAM
+              # says: at most one TP1 UP. The 134 <= 137.5 sum stands as the
+              # shared-pool era's arithmetic; each TP1 lane's own resources
+              # block below carries its corrected row.]
               # GUARANTEED QoS (Q7 + cf-143 D15): requests == limits, extended
               # resource included (extended resources REQUIRE an equal
               # integer pair — the kubelet rejects requests != limits for
@@ -1630,8 +1728,9 @@ radiance:
 
 # cf-143 C15 (DECISIONS D54 owner rulings + D56 topology; §R19; §D54): the
 # q27 POD-SWAP lane — a second radiance release (charts.radiance-q27 with the
-# roster `chart: radiance` override above) serving qwen3.8-27b-mxfp4 on the
-# SAME single R9700, one engine live at a time. This subtree is the appset
+# roster `chart: radiance` override above) serving the 27B dense pack — since
+# cf-161 C02 the IQ8R-DFlash replacement its ledger names — on the SAME single
+# R9700, one engine live at a time. This subtree is the appset
 # merge partner for that release: per-app values = merge $extraValues
 # (index $.Values "radiance-q27") (charts/base/templates/appset-charts.yaml),
 # so the whole q27 pod truth ships HERE, not in charts/radiance. The split is
@@ -1649,6 +1748,11 @@ radiance:
 # keeps exactly one home; the halves meet at the composed vector, pinned by the
 # suite equality and witnessed by the boot echo (roster note:
 # .agents/notes/radiance-multi-instance-roster.md).
+# [2026-11-30 cf-161 C04 — annotate, never rewrite: "the SAME single R9700" in
+# the header above is the one-pool era — the owner Q5 ruling repointed this
+# lane onto the node's separate single-card amd.com/gpu-w7900 (its claim pair
+# lives in this block's resources maps below). "One engine live at a time"
+# survives; what binds it now is the 1-of-1 W7900 claim, not R9700 pool math.]
 # THE SWITCH DISCIPLINE (D54(1)) — the law this lane lives by:
 #  * Scale ORDER: fn DOWN first, then q27 UP. fn replicas 0 must land before
 #    q27 scales to 1. A both-up lands PENDING, not OOM — three INDEPENDENT
@@ -1687,6 +1791,13 @@ radiance:
 #    pod holds BOTH cards while it is UP), so the swap is now CLAIM-MATH:
 #    with fn scheduled, zero cards remain and a q27 pod Pends forever. "fn
 #    DOWN first, then q27 UP" (D54(1)) stands verbatim, for a new reason.
+#    [2026-11-30 cf-161 C04 — annotate, never rewrite: the blocker moved
+#    nature again with the W7900 repoint (owner Q5 ruling). The pair above is
+#    the TP2 tier's alone now; a q27 pod beside fn claims the SEPARATE
+#    single-card amd.com/gpu-w7900, so it is claim-SCHEDULABLE beside fn and
+#    Pends on host RAM (110 + 24 + ~25 > 137.5) — the claim-blocked TP1 pair
+#    today is flash-TP1 + q27, 1 + 1 over the one-card pool. The ORDER above
+#    stands verbatim and now binds on RAM alone, the pools being separate.]
 #  * Blocker (b) VRAM: as written; fn TP2 spreads across BOTH cards, so
 #    beside-fn never reaches the one-card claimable ceiling — moot under
 #    shape A's claim math, unchanged for any future co-residency ruling.
@@ -1706,11 +1817,18 @@ radiance:
 #    so this block is the claim's ONLY home and nothing is inherited — the
 #    pinned NUMBER (1) stands, the inheritance rationale retires with the
 #    pre-split wave it described.
+#  * [2026-11-30 cf-161 C04 — annotate, never rewrite: the pin LAW stands, the
+#    pool NAME moved — this release now OVERLAY-PINS amd.com/gpu-w7900 "1" in
+#    both maps (owner Q5 ruling: the single-card repoint; the dated note in
+#    this block's resources map below is the corrected twin). The
+#    amd.com/gpu-r9700 spelled above is the one-pool era's name for the pin.]
 # cf-160 batched Q9 (2026-11-28 OWNER ruling — annotate, never rewrite: the
 # three-blockers history above stands as the gpu-ai-era record): the fleet
 # relocated to gpu's 150 GB VM — ~139.7 GiB total, ~137.5 allocatable-class,
 # ~25 GiB resident-system budget, ~112.5 usable for one big GPU pod. The 24Gi
-# pair stands RE-DERIVED (18.05 GiB pack + KV headroom). The blocker (c) cell
+# pair stands RE-DERIVED (the 27B pack's pinned budget + KV headroom; cf-161
+# C02's pack swap moves the on-disk pack figure, not this RAM band — D10/Q9
+# holds the pair, the boot print adjudicates). The blocker (c) cell
 # above (fn 110 + q27 24 + 4.125 + 1.158 = 139.3 > 125.08) was the gpu-ai
 # node's arithmetic; on gpu, fn + any second claimant is CLAIM-blocked (fn TP2
 # holds 2 of 2), never RAM-blocked — and the premise UNLOCKS a new row the old
@@ -1718,6 +1836,15 @@ radiance:
 # claim-wise and RAM-wise. q27 still rests at replicas 0 (owner scale act, Q8
 # relocated-as-is). Receipt-gated by U-1 (working rule: allocatable < ~135 GiB
 # returns the pair table via NEEDS_INFO before any sync).
+# [2026-11-30 cf-161 C04 — annotate, never rewrite: both claim-wise answers
+# above predate the W7900 repoint (owner Q5 ruling). fn + a TP1 lane now SPANS
+# POOLS — fn 2 of the amd.com/gpu-r9700 pair, the TP1 1 of the single-card
+# amd.com/gpu-w7900 — so that row is claim-schedulable and RAM-blocked
+# (110 + 24, or fn's twin at 110 + 110, plus ~25 over 137.5), not
+# claim-blocked; the 2-of-2 claim-block survives only within the TP2 tier,
+# lane against lane. And the row the Q9 premise unlocked inverted: flash-TP1 +
+# q27 is now CLAIM-blocked (1 + 1 over the one-card W7900 pool) — its
+# 134 <= 137.5 RAM answer is unreachable, at most one TP1 UP.]
 radiance-q27:
   app-template:
     # The pack ledger's home AND the fetch FORM's PACK (the chart-side FORM
@@ -1727,7 +1854,7 @@ radiance-q27:
     # pack truth (modelPath / env / composed --model) that the dual-edit
     # legs red on any half-move, this lane's twin of the fn law (cf-143 §D54-A/B
     # history: this key alone once rendered nothing; D35/D43 made it real).
-    modelPath: /models/radiance/qwen3.8-27b-mxfp4.rad
+    modelPath: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
     # THE FETCH SCALARS (C03 round 2, owner ruling D35): the chart ships the
     # staging FORM (charts/radiance/values.yaml, configMaps.radiance-fetch) and
     # this block answers the lane values it substitutes — PACK is the modelPath
@@ -1742,25 +1869,37 @@ radiance-q27:
     #
     # Q27 PACK LEDGER (RESEARCH §R19-S1, the fetch gate's verification
     # authority, the fn ledger's shape at its new home): HF
-    # StillDeadcode/qwen3.8-27b-mxfp4, file qwen3.8-27b-mxfp4.rad,
-    # 19,377,119,232 bytes (18.05 GiB), lfs sha256
-    # a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8, ungated
+    # StillDeadcode/qwen3.8-27b-iq8r-dflash, file qwen3.8-27b-iq8r-dflash.rad,
+    # 30,876,340,224 bytes (28.76 GiB), lfs sha256
+    # 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc, ungated
     # (gated:False verified against the HF API). The drafter is IN-PACK: the
-    # z-lab DFlash2 head ships inside the .rad (needs radiance >= 1.2.3; this
-    # image is 1.17.0), and the vision tower too — the catalog's [text,image]
-    # claim rides this receipt, retired by C16's smoke leg on failure. Staging
-    # math: 18.05 GiB onto the SHARED llama-swap claim (fn's 113.6 GiB already
+    # z-lab DFlash2 head ships inside the .rad — the property that named the
+    # old pack's file carries onto this replacement (RESEARCH §5), and it
+    # needs radiance >= 1.2.3; this image is 2.4.1 — and the vision tower too,
+    # so the catalog's [text,image] claim rides this receipt, retired by C16's
+    # smoke leg on failure.
+    # [2026-11-30 cf-161 C02 (R3) — pack swap BY RULING, the retired ledger
+    # recorded not erased]: this lane served the 27b MXFP4-trunk container
+    # (19,377,119,232 bytes, 18.05 GiB, lfs a4908940…) until the 2.x move, and
+    # 2.x refuses MXFP4 trunk containers at startup by the name of the first
+    # such weight (RESEARCH §5). IQ8R-DFlash is upstream's replacement and the
+    # larger of the two it names: 10.7 GiB more on the shared claim, which is
+    # the cost of keeping the in-pack drafter. Staging math at the replacement:
+    # 28.76 GiB onto the SHARED llama-swap claim (fn's 113.32 GiB already
     # there; claim 500Gi on the gpu-ai era — [2026-11-28 cf-160 C02/Q11: on gpu
     # the shared claim is the 300Gi llama-swap PVC, stay-300Gi accepted-headroom
-    # ruling; U-3 observes the first marker-gated refetch] — C16's note has the owner df-check it on-target).
+    # ruling; U-3 observes the first marker-gated refetch] — 142.08 GiB of the
+    # two packs together against that 300Gi is the headroom the ruling
+    # accepted, and C16's note has the owner df-check it on-target).
     # First boot downloads + hashes ONCE: the equality gate at 1000m
-    # single-threaded puts the hash in the ~1-2 min class (§D4's 113.6-GiB
-    # bound ~5.8-13.6 min SCALES with size — DERIVED; the boot prints the truth),
-    # marker-skip after. Sub-minute-class engine load vs fn's minutes-class
-    # boot: the asymmetry that makes q27 the nice swap citizen (§R19 VERDICT).
+    # single-threaded puts the hash in the ~1.5-3.5 min class (§D4's 113.6-GiB
+    # bound of ~5.8-13.6 min SCALES with size — DERIVED at 28.76 GiB; the boot
+    # prints the truth), marker-skip after. Sub-minute-class engine load vs
+    # fn's minutes-class boot: the asymmetry that makes q27 the nice swap
+    # citizen (§R19 VERDICT).
     radianceFetch:
-      lfsSha: a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8
-      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-mxfp4/resolve/main/qwen3.8-27b-mxfp4.rad
+      lfsSha: 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc
+      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/main/qwen3.8-27b-iq8r-dflash.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -1837,7 +1976,9 @@ radiance-q27:
             # every D8 receipt item is present.
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-27b-mxfp4.rad
+                value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-27b-radiance
               - name: RADIANCE_TP
@@ -1880,8 +2021,8 @@ radiance-q27:
               # feeds the limit-minus-printed-pinned >= 4 law
               # (24 - 8.5 = 15.5 >= 4). cpu "8" is written here too: the chart
               # ships no resources map, so nothing is inherited (the
-              # deep-merge add/update law, cf-143 D26). The amd.com/gpu-r9700
-              # claim is now OVERLAY-PINNED at 1 in BOTH maps (cf-144
+              # deep-merge add/update law, cf-143 D26). The pool claim is now
+              # OVERLAY-PINNED at 1 in BOTH maps (cf-144
               # C01/P05): the chart pair moved to 2 with the fn TP2 flip
               # (shape A — one pod holding both cards while UP), and plain
               # inheritance would strand this release at claim 2, Pending
@@ -1898,14 +2039,31 @@ radiance-q27:
               # renders nothing and this block's 1 is the q27 claim's only
               # home. The cf-143 D26 ADD/UPDATE law still governs how the
               # pair crosses the appset.
+              # [2026-11-30 cf-161 C04 — the W7900 repoint, Q5/Q6 compute-and-go;
+              # the pin law above is unchanged, the pool NAME moved]: this lane
+              # now claims the node's third card, a 48 GB Radeon Pro W7900 —
+              # amd.com/gpu-w7900, the 7448/00 patched-table row ASSUMED per the
+              # owner Q5 ruling; the node's advertisement at deploy verifies the
+              # pool and no gpu-w7900 print stops lane-UP for a row re-ruling
+              # (plan gate posture). The 24Gi pair is HOST math — the 16-20 GiB
+              # cgroup band plus the 4 GiB engine slack does not move when the
+              # card does — so it stands, computed unchanged against the W7900
+              # premise; the first boot prints the receipt (Q6). What the swap
+              # re-opens is the CARD-side question in the MAX_MODEL_LEN comment
+              # above: its "PREDICTED NOT TO FIT" priced one 32 GB card, and the
+              # same documented numbers against the W7900's ~44.7 GiB usable
+              # (~16.0 GiB pool at the ~64 KiB effective cost + 28.76 GiB
+              # weights) land borderline, so 262144 keeps its ruling and the
+              # print adjudicates. No throughput or capacity gain is claimed —
+              # zero W7900 perf data exists (RESEARCH §6, confidence 2/10).
               requests:
                 cpu: "8"
                 memory: "24Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
               limits:
                 cpu: "8"
                 memory: "24Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
         # No initContainers here (D35): the staging init is chart mechanism —
         # the pinned curl image, the hash budget, the stage posture and the
         # fetch FORM it runs, identical bytes to the fn lane's by construction
@@ -1922,36 +2080,49 @@ radiance-q27:
 # id. The switch law, the sync-over-hand-scale rule and the memory math that
 # forbids co-booting these two live are the header block at radiance: above —
 # read it before touching either replicas value.
+# [2026-11-30 cf-161 C04, dated]: with the W7900 repoint the twins ALSO
+# claim-block each other — both claim 1 of the single-card amd.com/gpu-w7900
+# pool, so at most ONE TP1 lane is UP whatever the RAM says.
 radiance-flash-tp1:
   app-template:
     # THE SINGLE-CARD TWIN (OQ-F): the cf-143 TP1-era recipe as a SECOND
     # release — the transcription is a named commit, not a re-derivation:
-    # git e7536b2c9^ charts/radiance/values.yaml, the serve array byte-for-byte
-    # with EXACTLY one value swapped, its own served id below. The pack is the
-    # fn pack (RESEARCH RQ0 ledger, transcribed): HF
-    # StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe, file
-    # qwen3.8-next-flash-fp8-iq4r-moe.rad, 121969901568 bytes (113.60 GiB),
+    # git e7536b2c9^ charts/radiance/values.yaml, the serve array transcribed
+    # with its moves recorded per value (the served id below is this lane's
+    # own; the context moved to 262144 by D5/D9; the cache dtype and the pack
+    # moved by cf-161, next two paragraphs). The pack is the fn pack (RESEARCH
+    # RQ0 ledger): HF StillDeadcode/qwen3.8-next-flash-iqr-v4, file
+    # qwen3.8-next-flash-iqr-v4.rad, 121678372864 bytes (113.32 GiB),
     # lfs sha256
-    # 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20,
+    # 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0,
     # ungated (gated:False verified against the HF API) — the same file the fn
     # lane already holds on the shared claim [2026-11-28 cf-160 C02/Q11: on gpu
     # that is the 300Gi llama-swap PVC — stay-300Gi accepted-headroom ruling].
+    # [2026-11-30 cf-161 C02 (R2/R3) — dated moves, the transcription annotated
+    # not silently re-pointed]: the 2.x engine REFUSES the block-FP8 trunk this
+    # lane's transcribed array named (121969901568 bytes, lfs 0af5e962…), so
+    # the pack here is the upstream IQR-V4 replacement fn swapped to too — one
+    # pack, one marker, still shared with fn. The cache dtype is no longer a
+    # value the FORM falls back to: the lane authors RADIANCE_KV_CACHE_DTYPE
+    # below, and i8 is the Q2 current-KV value carried across the move (fp8 is
+    # refused for this family on 2.x, RESEARCH §4).
     #
     # PACK-SKIP PARAGRAPH (the reader's only warning that a scale-up does NOT
     # re-download): the staging init verifies the marker file before fetching,
     # and this twin shares ONE pack and ONE marker with its TP2 sibling and the
     # fn lane on the one shared PVC — once the pack is staged, every later
-    # boot skips the 113.6 GiB fetch and boots from the landed bytes.
+    # boot skips the 113.32 GiB fetch and boots from the landed bytes.
     #
     # Like every lane since D43, the served path reaches the engine through the
-    # env entry below (modelPath / env / composed --model move together on a
-    # retarget; the dual-edit legs run per lane and red any half-move).
-    modelPath: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+    # env entry below (modelPath / env / the model the rendered config carries
+    # move together on a retarget; the dual-edit legs run per lane and red any
+    # half-move).
+    modelPath: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
     # The fetch scalars (D35) clone the fn lane's verification envelope
     # verbatim — one pack, one sha, one URL, one marker idiom.
     radianceFetch:
-      lfsSha: 0af5e96244e80c21ac8edca1719dae49b8a201b94a2f3994c3e24026ceaa4d20
-      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/resolve/main/qwen3.8-next-flash-fp8-iq4r-moe.rad
+      lfsSha: 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0
+      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/resolve/main/qwen3.8-next-flash-iqr-v4.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -1961,7 +2132,13 @@ radiance-flash-tp1:
         # the gpu-ai node's; [2026-11-28 cf-160 batched Q9: on gpu the 150 GB
         # premise — 137.5 allocatable-class — makes flash-TP1 + q27 a co-boot
         # YES row: 110 + 24 = 134 <= 137.5 — while fn + this lane stays
-        # CLAIM-blocked (2+1 over a pool of 2)]). The
+        # CLAIM-blocked (2+1 over a pool of 2)]. [2026-11-30 cf-161 C04 —
+        # annotate, never rewrite: the W7900 repoint INVERTS both halves of
+        # that row: the two TP1 lanes now share the single-card
+        # amd.com/gpu-w7900 pool, so flash-TP1 + q27 is CLAIM-blocked (1+1 > 1)
+        # whatever the RAM says, while fn + this lane spans pools (fn 2 of the
+        # r9700 pair, this lane 1 W7900) and is RAM-blocked alone:
+        # 110 + 110 + ~25 > 137.5]). The
         # scale act is the runbook's down-then-up dance, never a git default.
         replicas: 0
         containers:
@@ -1988,9 +2165,29 @@ radiance-flash-tp1:
             # rides with it (tier+mirror are mutually exclusive while a
             # group streams; here the tier simply stays absent, as in the
             # transcription). No api-key env (keyless cf-143 D8).
+            # [2026-11-30 cf-161 C04 — the W7900 re-price pass, Q6
+            # compute-and-go]: this lane now runs on the node's 48 GB Radeon
+            # Pro W7900 (pool amd.com/gpu-w7900, the 7448/00 row ASSUMED per
+            # the owner Q5 ruling — the node's advertisement at deploy verifies
+            # the pool, and lane-UP waits for that print). The re-derivation,
+            # byte by byte: RADIANCE_HOST_POOL_MIB is HOST-RAM math — the
+            # expert tier's footprint does not move when the card does — so
+            # 43000 STANDS at the W7900 premise. RADIANCE_KV_RESIDENT 32768
+            # also STANDS, now with a named reason: it was authored in the 32 GB
+            # era, when no single card could hold the whole resident budget and
+            # the engine fit it to available; the W7900's ~44.7 GiB usable
+            # (48 GB decimal) holds it outright, so the figure is the FLOOR the
+            # boot print starts from. Growing the mirror is the first boot's
+            # call — zero W7900 perf data exists (RESEARCH §6, confidence 2/10)
+            # and an upward move is a follow-up one-line edit of this entry with
+            # the print as its receipt, never a guess in git. No capacity or
+            # throughput figure is asserted here (the C04 ban on invented
+            # throughput rides every memory byte this wave touched).
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-next-flash-fp8-iq4r-moe.rad
+                value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-flash-next-radiance-tp1
               - name: RADIANCE_TP
@@ -2042,44 +2239,59 @@ radiance-flash-tp1:
               # same ~66 GiB-class working set as fn; alone on the pool it fits
               # the 137.5 allocatable-class premise with the ~25 GiB resident
               # budget; paired with q27 it is the unlocked co-boot row, 134 <= 137.5.]
+              # [2026-11-30 cf-161 C04, annotate never rewrite: the co-boot row
+              # above was the SHARED-pool era; on the W7900 the pair is
+              # claim-blocked (both TP1 lanes claim the one-card pool). The
+              # 110Gi pair itself stands unchanged — it is HOST math, priced by
+              # the D15 fn-pair law against the 137.5 premise, and a GPU card
+              # swap moves no host byte. The first boot on the W7900 prints the
+              # receipt (Q6 compute-and-go).]
               # 110 GiB request==limit — the fn pair held EXACTLY (the cf-143 D15
               # pod-class law at the chart): this lane re-boots the SAME model
               # with the SAME working set, so the cgroup price is the same
               # owner-priced number, not a re-guess. cpu "8" mirrors fn
               # (cf-143 D26: nothing is inherited — this map is the whole fact). The
-              # claim is the QUOTED "1": one card of the renamed pool, the
-              # lowest-KFD-NodeId free card (the header's placement rule);
-              # an unquoted pair is a different Helm type and this file's
+              # claim is the QUOTED "1": since cf-161 C04 it names the W7900
+              # pool (amd.com/gpu-w7900 — the Q5 ruling's repoint, this lane's
+              # whole card moving off the freed R9700 pair; the claim stays
+              # OVERLAY-PINNED at 1 by the cf-144 C01/P05 law and the pool is
+              # single-card, so the lowest-KFD-NodeId rule never gets a second
+              # candidate here); an unquoted pair is a different Helm type and this file's
               # quoted form is the shipped shape since C01.
               requests:
                 cpu: "8"
                 memory: "110Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
               limits:
                 cpu: "8"
                 memory: "110Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
 radiance-q27-tp2:
   app-template:
     # THE TWO-CARD TWIN (OQ-G): the q27 profile plus EXACTLY the TP pair
     # (--tp 2, --tp-wire wht6 — the same pure-add the fn lane carries) and its
     # own served id — derived from the sibling lane, never a fourth literal.
-    # The pack is the q27 pack (RESEARCH §R19-S1 ledger, transcribed): HF
-    # StillDeadcode/qwen3.8-27b-mxfp4, file qwen3.8-27b-mxfp4.rad,
-    # 19377119232 bytes (18.05 GiB), lfs sha256
-    # a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8,
-    # ungated — the same file the q27 lane already holds on the shared claim.
+    # The pack is the q27 pack (RESEARCH §R19-S1 ledger): HF
+    # StillDeadcode/qwen3.8-27b-iq8r-dflash, file qwen3.8-27b-iq8r-dflash.rad,
+    # 30876340224 bytes (28.76 GiB), lfs sha256
+    # 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc,
+    # ungated — the same file the q27 lane already holds on the shared claim,
+    # so a co-boot with the TP1 sibling is a marker-skip, not a second fetch.
+    # [2026-11-30 cf-161 C02 (R3)]: the MXFP4-trunk pack this lane transcribed
+    # (19377119232 bytes, lfs a4908940…) is startup-refused on 2.x (RESEARCH
+    # §5), so the ledger is the IQ8R-DFlash replacement the q27 lane swapped to
+    # in the same commit — the two TP1/TP2 variants keep serving ONE pack.
     #
     # PACK-SKIP PARAGRAPH: one pack, one marker with its TP1 sibling and the
     # q27 lane on the shared PVC — the pack is fetched once and every later
     # boot of this twin is a marker-skip no-download, not a second 18 GiB
     # fetch. Served-path law is the D43 shape everywhere: modelPath / the env
     # below / the composed --model move together or not at all.
-    modelPath: /models/radiance/qwen3.8-27b-mxfp4.rad
+    modelPath: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
     # The fetch scalars (D35) clone the q27 lane's envelope verbatim.
     radianceFetch:
-      lfsSha: a4908940c568f5f9dd24e88f46aefe9ac2ae07dfec023a2eaa1d14dcaa3df4f8
-      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-mxfp4/resolve/main/qwen3.8-27b-mxfp4.rad
+      lfsSha: 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc
+      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/main/qwen3.8-27b-iq8r-dflash.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -2090,6 +2302,15 @@ radiance-q27-tp2:
         # strata (1 + 2 > 2). Down-then-up discipline or a permanently
         # Pending pod; the 502-while-idle signature of the header applies to
         # its peer hop exactly as to the others.
+        # [2026-11-30 cf-161 C04 — annotate, never rewrite: "no card-consuming
+        # lane can boot" priced the shared-pool era — the TP1 lanes now claim
+        # the SEPARATE single-card amd.com/gpu-w7900 (owner Q5 ruling), so
+        # this lane's 2 of 2 on the amd.com/gpu-r9700 pair claim-blocks only
+        # TP2 claimants; q27 TP1 + this lane SPANS POOLS — claim-SCHEDULABLE
+        # and RAM-feasible (24 + 24 + ~25 ≤ 137.5), the YES row C04 opens,
+        # boot-print gated like every cell; flash-TP1 + this lane spans pools
+        # too but is RAM-blocked (110 + 24 + ~25 > 137.5). The strata cell is
+        # gpu-ai-era history.]
         replicas: 0
         containers:
           radiance:
@@ -2119,7 +2340,9 @@ radiance-q27-tp2:
             # smaller-than-one-conversation boot warning).
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-27b-mxfp4.rad
+                value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i8"
               - name: RADIANCE_SERVED_ID
                 value: qwen3.8-27b-radiance-tp2
               - name: RADIANCE_TP
@@ -2161,6 +2384,147 @@ radiance-q27-tp2:
               # quoted overlay idiom the fn lane ships, at this block (an
               # unquoted value is a different Helm type; a straggler claim
               # number PENDINGs the pod forever).
+              requests:
+                cpu: "8"
+                memory: "24Gi"
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: "8"
+                memory: "24Gi"
+                amd.com/gpu-r9700: "2"
+# cf-161 C03 — THE SMALLER-KV TP2 VARIANT (owner Q4 ruling 2026-11-30: convert
+# radiance-q27-tp2 into the CURRENT-KV lane AND ADD this one, so the card's "two
+# TP2 versions" coexist as roster entries). It is U-6's fifth-lane slot rebased
+# onto the post-cf-160 gpu layout and converted to the 2.4.1 KV pair; the dtype
+# U-6 authored there exists in no 2.x engine (RESEARCH §4) and that ticket's lane
+# id is barred from every live surface by this chunk's token sweep, which is why
+# nothing below names it — the id here carries the kv class instead.
+#
+# THE ANTI-DUPLICATION LAW IS THIS LANE'S WHOLE POINT (owner 2026-11-30): the
+# block is its radiance-q27-tp2 sibling with exactly TWO authored serving
+# differences — its own served id and the passed-in RADIANCE_KV_CACHE_DTYPE
+# (i4r here, i8 there). Geometry, context, pack, memory band and the card claim
+# all ride the sibling's rulings, so a third difference here — a seqs line, a
+# re-priced context, a second copy of the profile — would be the duplication the
+# fifth lane exists to refuse. charts/radiance/tests/test_tp2_variants.py renders
+# both lanes and allows only the kv value to survive an identity-folded diff, so
+# the two variants stay ONE lane shape authored twice, not two topologies.
+radiance-q27-i4r:
+  app-template:
+    # THE PACK (owner Q3 ruling — upstream replacement container, registry-grounded
+    # 2026-11-30 from the HF tree API, never invented): HF
+    # StillDeadcode/qwen3.8-27b-iq8r-dflash, file qwen3.8-27b-iq8r-dflash.rad,
+    # 30876340224 bytes (28.76 GiB), lfs sha256
+    # 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc, ungated.
+    # The DFlash2 drafter ships inside the .rad, so no speculative-token flag
+    # exists on this family (§R19-Q5 — the flag does not own the drafter).
+    # PACK-SKIP PARAGRAPH: one pack serves all three 27B releases from the shared
+    # models PVC, and the marker below is the SAME marker file the q27 and
+    # q27-tp2 lanes already hold — so this lane's first boot is a marker-skip
+    # no-download against a sibling that has already fetched, not a second
+    # 28.76 GiB fetch. Without this sentence a reader prices a co-boot as two
+    # downloads. Served-path law is the D43 shape everywhere: modelPath / the env
+    # below / the rendered config's model entry move together or not at all.
+    modelPath: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
+    # The fetch scalars clone the 27B siblings' envelope (D35: the chart owns the
+    # generic fetch FORM, the lane supplies only these four scalars as DATA).
+    radianceFetch:
+      lfsSha: 9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc
+      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/main/qwen3.8-27b-iq8r-dflash.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        # THE RESTING STATE: replicas 0, flipped only by an OWNER scale act —
+        # never a git default, never a failover target. The arithmetic is claim
+        # math, not policy: a TP2 shape pins BOTH cards of the 2-card pool, so
+        # while this lane is UP nothing else on the pool schedules — its i8 TP2
+        # twin included (at most ONE TP2 lane up: 2 + 2 is more than the pool
+        # has), and flash-TP1 + this lane is 1 + 2 > 2. While it rests at 0 its
+        # peers hop answers the loud 502 proxy error — the Service has no
+        # endpoints and llama-swap neither health-checks nor hides peers, so the
+        # refusal is visible, never a silent route to a dead id. Going UP is a
+        # Deployment-stage owner act carrying its own boot receipt, and the i4r
+        # acceptance bar in the env block below must be on record before this id
+        # routes to anything.
+        # [2026-11-30 cf-161 C04 — annotate, never rewrite: the pool-scoped
+        # sentence above holds on the amd.com/gpu-r9700 pool (i8 twin
+        # included — at most one TP2 UP survives TP2-vs-TP2), but "flash-TP1 +
+        # this lane is 1 + 2 > 2" predates the W7900 repoint (owner Q5
+        # ruling): flash-TP1 now claims the separate single-card
+        # amd.com/gpu-w7900, so that row SPANS POOLS — claim-SCHEDULABLE,
+        # RAM-blocked at 110 + 24 + ~25 > 137.5.]
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving SPECIFICS (D43): the q27-TP2 env projection with
+            # this lane's id and kv value — seven entries, every q27 absence kept
+            # absent (the dense-arch bars the sibling lane states: no kv-resident,
+            # no placement, no host pool, no ngram, no speculative count, no
+            # headroom). NO RADIANCE_MAX_NUM_SEQS line anywhere: the lane rides
+            # the FORM's shipped fallback 8, which is what U-6's D-20 seqs-8
+            # ruling means once the fallback IS 8 (cf-161 re-freeze — an authored
+            # line equal to the fallback would be a second home for one fact), and
+            # the receipt gate reads that digit per lane (D49).
+            env:
+              - name: RADIANCE_MODEL_PATH
+                value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
+              # THE KV SPLIT, and the ONLY serving difference between the two TP2
+              # variants. Owner 2026-11-30 ("pass the kv value in like the
+              # model"): the dtype is a REQUIRED per-lane input authored beside the
+              # model path, guarded :? by the serve FORM, rendered unconditionally
+              # — the chart ships no default to ride, so a lane cannot silently
+              # inherit a class it never chose. i4r is the smaller-KV class this
+              # lane exists to serve, and it parses only on 2.4.0+ (RESEARCH §4) —
+              # the same commit that made the engine's 1.x command line refuse.
+              # ACCEPTANCE, published because no accuracy data for this class is
+              # published upstream: before this id routes anywhere, the owner-run
+              # tool-calling A/B against the i8 sibling at the same context shows
+              # no quality regression, AND this lane's printed M (the D8 receipt
+              # gate, at the bar 8 it rides) strictly exceeds the sibling's
+              # printed M — the smaller KV has to actually fund more. If either
+              # part misses, the ruled response is a ONE-LINE edit of THIS value
+              # to the fallback i6r plus a DECISIONS line: never a FORM change,
+              # never a profile change, never a gate change (the i6r-swap leg in
+              # charts/radiance/tests/test_tp2_variants.py makes that law
+              # executable, and the roster note publishes the same criterion).
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i4r"
+              - name: RADIANCE_SERVED_ID
+                value: qwen3.8-27b-radiance-i4r
+              # RADIANCE_TP "2" EQUALS this pod's claim pin (both cards — the
+              # cross-channel law the suite charges per lane), and RADIANCE_TP_WIRE
+              # wht6 is the fixed OQ-G add text: the TP pair is this lane's whole
+              # geometry over the q27 array, exactly as its i8 twin carries it.
+              - name: RADIANCE_TP
+                value: "2"
+              - name: RADIANCE_TP_WIRE
+                value: wht6
+              # Context rides the sibling's ruling BY DERIVATION, not a second
+              # decision: 262144 is the trained ceiling (bug-radiance-27b-context-
+              # window D1) and the TP2 fit is the MEASURED one (RESEARCH V5/S10 —
+              # "full 262144 fits with ~100 MiB of headroom per card"). A smaller
+              # KV class changes what the context COSTS, never what it IS, so this
+              # lane holds the sibling's number and the boot print adjudicates it.
+              - name: RADIANCE_MAX_MODEL_LEN
+                value: "262144"
+              # The Wilde 4096 tier, cloned from the 27B siblings (their operational
+              # patch, not the card's figure) — with the same expected consequence:
+              # smaller than one full-context conversation, so the boot warning is
+              # anticipated, not a defect.
+              - name: RADIANCE_PREFIX_CACHE_MIB
+                value: "4096"
+            resources:
+              # 24 GiB request==limit — the 27B band HELD (D10: no memory value
+              # moves in this ticket; cf-160 batched Q9 re-derives the pair against
+              # gpu's 139.7/137.5/112.5 premise, and the boot print still owns the
+              # number). The smaller KV is a reason to watch the print, not a
+              # reason to pre-shrink the band — a KV class that funds more sessions
+              # at the same budget is exactly what the receipt is for. cpu "8"
+              # because nothing is inherited. The claim is the QUOTED "2" in BOTH
+              # maps: the TP2 shape of the named pool, both cards while up (an
+              # unquoted value is a different Helm type; a straggler claim number
+              # PENDINGs the pod forever). Guaranteed QoS needs the pair EQUAL —
+              # a burstable lane OOM-kills the cards it is holding.
               requests:
                 cpu: "8"
                 memory: "24Gi"

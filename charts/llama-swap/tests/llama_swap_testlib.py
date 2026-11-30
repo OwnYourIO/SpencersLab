@@ -947,15 +947,17 @@ def expected_radiance_q27_peer(ev: dict, models: list) -> dict:
 
 # ---------------------------------------------------------------------------
 # 2026-11-feat-radiance-multi-instance C05, widened by 2026-11-feat-radiance-
-# fp8v4-lane C01: the RESTING lanes' peer evidence (radiance-flash-tp1,
-# radiance-q27-tp2, and now radiance-q27-fp8v4). Same D13 per-key law as the
-# fn/q27 files — each lane one file, siblings byte-untouched, dev conforms
-# values to the evidence. The loaders are ONE parameterized pair rather than
-# twin copies: the fn/q27 twins stay as era pins, and a further clone
-# of the same parser is the drift surface this suite keeps charging itself for.
+# fp8v4-lane C01 and RE-FROZEN by cf-161 C03: the RESTING lanes' peer evidence
+# (radiance-flash-tp1, radiance-q27-tp2, and the rebased radiance-q27-i4r —
+# U-6's fifth-lane slot, gpu-homed and dtype-converted, its old evidence file
+# deleted by the rebase). Same D13 per-key law as the fn/q27 files — each lane
+# one file, siblings byte-untouched, dev conforms values to the evidence. The
+# loaders are ONE parameterized pair rather than twin copies: the fn/q27 twins
+# stay as era pins, and a further clone of the same parser is the drift
+# surface this suite keeps charging itself for.
 # ---------------------------------------------------------------------------
 
-RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-fp8v4")
+RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-i4r")
 
 
 def radiance_lane_peers_evidence(lane: str) -> dict:

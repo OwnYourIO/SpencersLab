@@ -5,7 +5,7 @@ description: >
   the start of any new feature, before dependency mapping or planning.
 mode: all
 name: 1-feature-generation
-model: openrouter/qwen/qwen3.8-27b
+model: gpu-ai/qwen3.8-flash-next-radiance
 temperature: 0.2
 permission:
   read: allow

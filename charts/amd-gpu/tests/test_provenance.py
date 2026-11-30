@@ -335,9 +335,15 @@ def test_table_rows_match_the_fetched_authority():
         "C08: the sanitizer port no longer reproduces the pre-C08 baked name from the baked marketing "
         "string — the port that pins THIS lane's derivation rotted (fixture-trust leg)"
     )
-    smuggled = [ln.rstrip() for ln in data_rows if ln.split(",")[0].strip() not in ("7551", "1586")]
+    # cf-161 C04 co-move (dated): the node grows its THIRD card (7448 W7900,
+    # Q5 ruling), so the minimal-device set widens by exactly that one device
+    # — the law itself is unchanged: any device beyond the node's cards is a
+    # smuggled row. Landing this before dev keeps the sanctioned 7448 row
+    # from false-reddening the minimality guard it joins.
+    smuggled = [ln.rstrip() for ln in data_rows
+                if ln.split(",")[0].strip() not in ("7551", "1586", A.W7900_DEVICE)]
     assert not smuggled, (
-        f"C08 AC7 minimality: rows beyond the node's two cards are in the table: {smuggled} — every absent "
+        f"C08 AC7 minimality: rows beyond the node's cards are in the table: {smuggled} — every absent "
         "pair falls to bare amd.com/gpu (fallback trap) and a wide table is a maintenance surface, not a safety margin"
     )
 
@@ -359,6 +365,77 @@ def test_minimality_note_and_no_impossible_literal():
     assert impossible not in text, (
         f"C08/D24: {impossible!r} shipped — the plugin's code constants make it UNREACHABLE; "
         "only the gpu-prefixed pool exists (the retired tier's -1 suffix carried no scheduling meaning)"
+    )
+
+
+# --- cf-161 C04: the W7900 row joins the patched table (Q5 compute-and-go) ---------
+
+
+def test_c04_w7900_row_joins_the_patched_table():
+    """cf-161 C04 Tests bullet 1 / AC1 (Q5 ruling 2026-11-30, compute-and-go):
+    the patched table grows EXACTLY ONE row for the node's third card —
+    `7448,\\t00,\\tw7900` — and nothing else moves. Designed-RED at authoring:
+    the row is C04-dev's byte (absent device row, never a skip). Falsifiable
+    both ways: a 744A/744B sibling row (the never-guessed variants, RESEARCH
+    §6 — refused by the smuggled-row arm beside this leg), a doubled 7448 row,
+    a product string that sanitizes anywhere other than gpu-w7900, a dropped
+    or altered 7551/C0 row or 1586 APU row, and a missing ledger COMMENT row
+    (the same-line authority n4 and the radiance cross-chart identity leg
+    read) each redden a named arm. The minimality and hot-reload (subPath)
+    laws survive the addition via their own established legs, which must stay
+    green as this row lands."""
+    head_a, _ver_a, rows_a = A.table_authority()
+    a_1586 = sorted(ln for ln in rows_a if ln.split(",")[0].strip() == "1586")
+
+    table = _shipped_table_text()
+    data_rows = [ln for ln in table.splitlines(keepends=True) if _is_data_row(ln)]
+
+    rows_7448 = [ln for ln in data_rows if ln.split(",")[0].strip() == A.W7900_DEVICE]
+    assert len(rows_7448) == 1, (
+        f"cf-161 C04 AC1: the patched table carries {len(rows_7448)} rows for device "
+        f"{A.W7900_DEVICE}, want exactly ONE — the Q5 ruling row ({A.W7900_DEVICE},"
+        f"{A.W7900_REVISION} -> {A.W7900_PRODUCT_STRING}); 0 means the row has not landed "
+        "(designed-red naming C04-dev), 2+ means a doubled card"
+    )
+    dev, rev, prod = _row_fields(rows_7448[0])
+    assert (dev, rev, prod) == (A.W7900_DEVICE, A.W7900_REVISION, A.W7900_PRODUCT_STRING), (
+        f"cf-161 C04 AC1: the 7448 row is {rows_7448[0].rstrip()!r}, want device "
+        f"{A.W7900_DEVICE} revision {A.W7900_REVISION} product EXACTLY {A.W7900_PRODUCT_STRING!r} "
+        "— the Q5 ruling token, never a guessed 744A/744B marketing string (RESEARCH §6)"
+    )
+    assert A.sanitize_product(prod) == A.W7900_POOL_NAME, (
+        f"cf-161 C04: sanitize({prod!r}) = {A.sanitize_product(prod)!r}, want "
+        f"{A.W7900_POOL_NAME!r} — the §R7-Q2 derivation is the mechanism; the advertised pool "
+        "name is whatever the BINARY sanitizes, and the TP1 lanes claim exactly that string"
+    )
+
+    rows_7551 = [ln for ln in data_rows if ln.split(",")[0].strip() == "7551"]
+    assert len(rows_7551) == 1 and _row_fields(rows_7551[0]) == ("7551", "C0", A.R9700_PRODUCT_STRING), (
+        f"cf-161 C04 AC1: the 7551/C0 -> {A.R9700_PRODUCT_STRING!r} row moved or multiplied while "
+        f"the W7900 row was added (have {rows_7551!r}) — the R9700 pool the three TP2 lanes claim "
+        "derives from this exact row; C04 ADDS a card, it never reprices the existing ones"
+    )
+    s_1586 = sorted(ln for ln in data_rows if ln.split(",")[0].strip() == "1586")
+    assert s_1586 == a_1586, (
+        "cf-161 C04 AC1: the 1586 APU rows diverge from the fetched baked authority while the "
+        f"table was edited — dropped: {sorted(set(a_1586) - set(s_1586))}, added: "
+        f"{sorted(set(s_1586) - set(a_1586))}. Every 1586 row carries byte-equal (the APU pool's "
+        "live consumer is the gpu-ai llama-swap overlay; a drop strands it Pending-forever)."
+    )
+
+    text = A.chart_values_text()
+    ledger_rows = [ln.strip() for ln in text.splitlines()
+                   if ln.lstrip().startswith("#") and A.W7900_DEVICE in ln and A.W7900_POOL_NAME in ln]
+    assert ledger_rows, (
+        f"cf-161 C04: no ledger COMMENT row mapping {A.W7900_DEVICE} (W7900) to {A.W7900_POOL_NAME} "
+        "— the expected-names comment block is the single authority BOTH charts' suites read (n4 "
+        "grammar: device, revision and pool token on the same line); the radiance cross-chart "
+        "identity leg reads ledger['7448'] and has nothing to pair against until this row lands"
+    )
+    impossible_w = "amd.com/" + "w7900"   # assembled: the §R7-Q1 impossibility for the NEW pool too
+    assert impossible_w not in text, (
+        f"cf-161 C04: {impossible_w!r} shipped — same §R7-Q1 code-constant law as the r9700 arm: "
+        "the plugin advertises only the gpu-prefixed pool, a bare-product claim is Pending-forever bait"
     )
 
 

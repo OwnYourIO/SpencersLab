@@ -1,9 +1,18 @@
-# Radiance multi-instance roster — the claimants on the `amd.com/gpu-r9700` pool (gpu)
+# Radiance multi-instance roster — the claimants on the `amd.com/gpu-r9700` + `amd.com/gpu-w7900` pools (gpu)
 
 > **Posture (read first).** This is the ticket `2026-11-feat-radiance-multi-instance`'s
 > **single prose authority** for the radiance inference roster: who holds claims on the
-> `amd.com/gpu-r9700` pool, what each lane serves, what may run together, and how the
-> board routes to all of it. [2026-11-28 cf-160 C02] **The fleet relocated to the GPU
+> GPU pools, what each lane serves, what may run together, and how the
+> board routes to all of it.
+> [2026-11-30 cf-161 C04 — dated: the note now speaks TWO pools. The TP1 lanes
+> (radiance-q27, radiance-flash-tp1) claim the single-card W7900 pool
+> `amd.com/gpu-w7900` — the 7448/00 patched-table row per the owner Q5 ruling:
+> pair ASSUMED without a pre-landed lspci paste, the node's advertisement at
+> deploy verifies it, lane-UP waits for that print (compute-and-go, Q6: the
+> first boot print IS the receipt). The TP2 tier holds the two-card
+> `amd.com/gpu-r9700` pool alone: the repoint frees BOTH R9700s for it, so
+> at-most-one-TP2-UP now books the whole pool-of-two, and at most ONE TP1 lane
+> is UP at a time (claim 1 of 1 each, same card).] [2026-11-28 cf-160 C02] **The fleet relocated to the GPU
 > cluster**: the R9700s moved with the VM, so the pool, the four main releases, their
 > peers hops and this table's Application names (`gpu-radiance*`) all live on `gpu` now —
 > `services/gpu/prod/values.yaml` is the tree this note is tied to. The shipped table was
@@ -15,39 +24,68 @@
 > console (`.agents/notes/radiance-q27-boot.md`), the second-card plan
 > (`.agents/notes/radiance-second-gpu-tp2.md`).
 >
-> Pool-name law (DECISIONS §Conventions): the only live claim name is
-> `amd.com/gpu-r9700` (product field `r9700`, renamed 2026-11-22 per D21). The retired
+> Pool-name law (DECISIONS §Conventions): the live claim names are
+> `amd.com/gpu-r9700` (product field `r9700`, renamed 2026-11-22 per D21) and,
+> since the cf-161 C04 W7900 wave (owner Q5 ruling 2026-11-30),
+> `amd.com/gpu-w7900` (product field `w7900`, 7448/00). The retired
 > `-1`-suffixed pool name is never spelled contiguously in this note — the live name is
 > a prefix of the retired one, so any contiguous literal would trip the C01 zero-stale
 > sweep on this file itself.
 
 ## The roster — six claimants, one pool of two
 
+[2026-11-30 cf-161 C04, dated: the pool grammar is now TWO pools — the
+six claimants below hold `amd.com/gpu-r9700` (2 cards, the TP2 tier) or
+`amd.com/gpu-w7900` (1 card, the repointed TP1 tier). The cells name which;
+the steady-state rows carry the W7900-wave corrections.]
+
 [radiance, radiance-q27, radiance-flash-tp1, radiance-q27-tp2] — four releases off
 the one `charts/radiance` chart, per the roster `chart:` override — relocated as-is
 with the fleet (cf-160 batched Q8: parked lanes move parked, fn moves live);
 `radiance-q27-fp8v4`, the fifth radiance release, stays on the unmerged branch
-(U-6 owns its move); `strata` exits this pool — it stays APU-side on gpu-ai, its
+(U-6 owns its move) [2026-11-30 cf-161 C02, annotate: the 2.x engine carries no
+fp8_v4 dtype at all and the Q ruling's KV pair is i8+i4r — this branch-held lane's
+premise retired with the re-anchor; its slot re-freezes with the lane's own chunk,
+which lands the replacement fifth-lane byte here] [2026-11-30 cf-161 C03, the byte
+landed: the slot is filled by `radiance-q27-i4r`, the smaller-KV TP2 lane — U-6's
+fifth-lane geometry rebased onto gpu and converted to the 2.4.1 KV pair, the dead
+branch's dtype id retired with it and naming no live surface]; `strata` exits this pool — it stays APU-side on gpu-ai, its
 R9700 claim retiring with cf-160 C04. Values below are the shipped renders from
 `services/gpu/prod/values.yaml`; the served id rides the `RADIANCE_SERVED_ID` env
 entry (the D43 shape — the compose wrapper, not an args list, carries it to the
-engine). The memory pairs are the batched Q9 re-pin table (cf-160, 2026-11-28): the
+engine). [2026-11-30 cf-161 C02, annotate: on the 2.4.1 engine that carrier renders
+the engine's YAML config instead of composing flags — the id reaches the config as
+its `models:` entry key, and `RADIANCE_KV_CACHE_DTYPE` joined the required env every
+lane authors (no chart default).] The memory pairs are the batched Q9 re-pin table (cf-160, 2026-11-28): the
 numbers against the 150 GB gpu-VM premise — 139.7 GiB total, ~137.5 allocatable-class,
 ~25 GiB resident-system budget, ~112.5 usable for one big GPU pod — receipt-gated by
 the U-1 `free -m`/allocatable print before any sync.
 
 | Claimant (roster key) | Claim | Replicas | Served id (`RADIANCE_SERVED_ID`) | Memory req / limit | Application · Service | peers hop | UP at what cost |
 |---|---|---|---|---|---|---|---|
-| `radiance` | 2 | 1 | qwen3.8-flash-next-radiance | 110Gi / 110Gi (Q9 RE-DERIVED, not inherited: 110 + ~25 ≈ 135 ≤ 137.5) | `gpu-radiance` | http://gpu-radiance.default.svc.cluster.local:8000 | THE live steady state — UP the pair holds BOTH cards, so every other radiance lane Pends while it is UP: CLAIM-blocked (2 of 2), never RAM-blocked, on the new node |
-| `radiance-q27` | 1 | 0 | qwen3.8-27b-radiance | 24Gi / 24Gi (18.05 GiB pack + KV headroom) | `gpu-radiance-q27` | http://gpu-radiance-q27.default.svc.cluster.local:8000 | pod-swap lane: fn DOWN first (claim-math, not the old pool-of-one), then UP; 502-loud while parked; the flash-TP1 + q27 pair below is the co-boot row Q9 unlocked |
-| `radiance-flash-tp1` | 1 | 0 | qwen3.8-flash-next-radiance-tp1 | 110Gi / 110Gi (same ~66 GiB-class working set as fn) | `gpu-radiance-flash-tp1` | http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000 | fn DOWN first (2+1 over a pool of 2); alone on the pool it fits; WITH q27 it is the new YES row: 110 + 24 = 134 ≤ 137.5 (was "RAM-wise NO at held values" on the gpu-ai node); 502-loud while parked |
-| `radiance-q27-tp2` | 2 | 0 | qwen3.8-27b-radiance-tp2 | 24Gi / 24Gi (unchanged conclusion, new node home) | `gpu-radiance-q27-tp2` | http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000 | takes BOTH cards alone (2 of 2) — everything else must be DOWN while it is UP. [2026-11-23 C02, RESEARCH V5/S10 — the second-card cost, corrected]: the host-RAM pin is UNCHANGED (7.89 GiB pinned in BOTH the TP1 and TP2 rows) but the card-VRAM pool grows ~3x (12.48 → 40.08 GiB, ~199k → ~663,600 tokens at the ~64 KiB effective cost) — the second card buys KV headroom and speed at a wiring overhead (1.67x), not a host-RAM story |
-| `radiance-q27-fp8v4` | — | — | qwen3.8-27b-radiance-fp8v4 | branch-held 24Gi class | branch-pending — the fifth lane's values ride the unmerged 2026-11-feat-radiance-fp8v4 branch; cf-160 did NOT relocate it (U-6 owns its re-target onto gpu) | its evidence stays gpu-ai-named until that Landing | not relocated by cf-160 — pending its own ticket's Landing step; the sixth claimant stays in this grammar so the pool math reads complete |
+| `radiance` | 2 | 1 | qwen3.8-flash-next-radiance | 110Gi / 110Gi (Q9 RE-DERIVED, not inherited: 110 + ~25 ≈ 135 ≤ 137.5) | `gpu-radiance` | http://gpu-radiance.default.svc.cluster.local:8000 | THE live steady state — UP the pair holds BOTH cards, so every other radiance lane Pends while it is UP: CLAIM-blocked (2 of 2), never RAM-blocked, on the new node — pool: `amd.com/gpu-r9700` |
+| `radiance-q27` | 1 | 0 | qwen3.8-27b-radiance | 24Gi / 24Gi (pack + KV headroom — the pack byte moved with cf-161 C02: the served 27B pack is now the IQ8R-DFlash replacement, 28.76 GiB on disk vs the 18.05 GiB MXFP4 container it replaced, which 2.x refuses at startup; the 24Gi RAM band is the D10/Q9 hold and the boot print adjudicates it against the bigger pack) | `gpu-radiance-q27` | http://gpu-radiance-q27.default.svc.cluster.local:8000 | pod-swap lane: fn DOWN first (claim-math, not the old pool-of-one), then UP; 502-loud while parked; the flash-TP1 + q27 pair below is the co-boot row Q9 unlocked — [2026-11-30 cf-161 C04: pool `amd.com/gpu-w7900`, the single-card W7900 repoint (Q5 ruling, deploy advert verifies, lane-UP gated); fn DOWN first still holds but now on RAM (110 + 24 + ~25 > 137.5), not claims — the pools are separate since the repoint; the co-boot pair below is CLAIM-blocked] |
+| `radiance-flash-tp1` | 1 | 0 | qwen3.8-flash-next-radiance-tp1 | 110Gi / 110Gi (same ~66 GiB-class working set as fn) | `gpu-radiance-flash-tp1` | http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000 | fn DOWN first (2+1 over a pool of 2); alone on the pool it fits; WITH q27 it is the new YES row: 110 + 24 = 134 ≤ 137.5 (was "RAM-wise NO at held values" on the gpu-ai node); 502-loud while parked — [2026-11-30 cf-161 C04: pool `amd.com/gpu-w7900` (single card, the Q5 repoint). The WITH-q27 YES row is history: both TP1 lanes now claim the ONE-card pool, so 1+1 > 1 and at most one TP1 is UP; fn + this lane spans pools — claim-schedulable, RAM-blocked at 110 + 110 + ~25 > 137.5] |
+| `radiance-q27-tp2` | 2 | 0 | qwen3.8-27b-radiance-tp2 | 24Gi / 24Gi (unchanged conclusion, new node home) | `gpu-radiance-q27-tp2` | http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000 | takes BOTH cards alone (2 of 2) — everything else must be DOWN while it is UP. [2026-11-23 C02, RESEARCH V5/S10 — the second-card cost, corrected]: the host-RAM pin is UNCHANGED (7.89 GiB pinned in BOTH the TP1 and TP2 rows) but the card-VRAM pool grows ~3x (12.48 → 40.08 GiB, ~199k → ~663,600 tokens at the ~64 KiB effective cost) — the second card buys KV headroom and speed at a wiring overhead (1.67x), not a host-RAM story. [2026-11-30 cf-161 C04: pool `amd.com/gpu-r9700` unchanged — the TP1 repoint frees BOTH R9700s for the TP2 tier; a q27-TP2 beside the TP1 q27 lane is a spans-pools row, see the steady-state table] |
+| `radiance-q27-i4r` | 2 | 0 | qwen3.8-27b-radiance-i4r | 24Gi / 24Gi (the Q9 band HELD by D10 — the smaller KV is a reason to watch the boot print, not a reason to pre-shrink the pair) | `gpu-radiance-q27-i4r` | http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000 | the fifth release (cf-161 C03, owner Q4 ruling 2026-11-30): the same q27 TP2 geometry and pack as the row above, with the smaller-KV class — the lane's whole authored difference is its passed-in `RADIANCE_KV_CACHE_DTYPE` (i4r here, i8 on the twin). Takes BOTH cards alone like its twin, so the two TP2 variants are ALTERNATIVES: at most one TP2 lane UP (2 + 2 > 2), and 502-loud while it rests. Replaces the branch-held fp8v4 row this slot held pre-conversion (cf-161 C02 retirement record above; that dtype id names no live surface). [2026-11-30 cf-161 C04: pool `amd.com/gpu-r9700` unchanged — the freed-two arithmetic above governs this tier] |
 
 Peer URLs are the Application-name Service routes without a `/v1` suffix (request
 paths append verbatim); the public chain stays `https://llama.spencerslab.com/v1`
 through the outer llama-swap only. The fn lane's keyless posture (cf-143 D8) is every
 radiance lane's posture — no key, no ExternalSecret, no ingress on any lane.
+
+The i4r acceptance bar (cf-161 C03 AC6, owner rulings 2026-11-30): no published
+accuracy story exists for the smaller-KV class on these families, so the i4r lane
+routes NO traffic until two parts are on record at its first boot — a quality part,
+the owner-run tool-calling A/B against the i8 TP2 sibling at the same context showing
+no regression (the recorded verdict is the receipt; the repo encodes the gate, never an
+invented numeric floor), and a capacity part, the lane's printed M (its own receipt-gate
+bar, 8) strictly exceeding the i8 sibling's printed M — the smaller KV has to actually
+fund more sessions, and the prints adjudicate, never a derived figure. If either part
+misses, the ruled fallback is a ONE-LINE edit of the lane's passed-in
+`RADIANCE_KV_CACHE_DTYPE` value from i4r to the fallback i6r (same 2.4.0 origin), plus
+a DECISIONS line: never a FORM change, never a profile change, never a gate change —
+the mechanism is exercised by the i6r-swap arm of `charts/radiance/tests/test_tp2_variants.py`.
 
 strata exits the pool table with the cards: it stays the APU-side lane of gpu-ai
 (its R9700 claim pair retires with cf-160 C04; until then it books the GPU-AI node's
@@ -75,8 +113,23 @@ receipt-gated by the U-1 print.
 | fn + any other lane | >2 | never reached | NO — CLAIM-math: fn holds both cards, so every other lane Pends while fn is UP (the old gpu-ai node's RAM cells below are history) |
 | flash TP1 + q27 | 2 | 110 + 24 = 134 ≤ 137.5 | YES — schedulable AND RAM-feasible: the co-boot row the 150 GB premise unlocked (the gpu-ai node said RAM-wise NO at the held values; only the boot print re-prices it further) |
 | q27 TP2 alone | 2 | 24 ≤ 137.5 | YES — takes both cards |
+| i4r TP2 alone | 2 | 24 ≤ 137.5 | YES — same arithmetic as its i8 twin: the smaller KV changes what the context COSTS, not the pair it prices against |
 | flash TP1 + 27b TP2 (or fn + any TP2) | >2 | never reached | NO — 1 + 2 already exceeds the pool |
 | q27 + 27b TP2 | >2 | never reached | NO — claim-math again |
+| q27-TP2 + i4r (the two KV variants) | >2 | never reached | NO — same-model alternatives, not a pair: both TP2 shapes claim BOTH cards, so at most ONE TP2 lane is ever UP (cf-161 C03) |
+
+[2026-11-30 cf-161 C04 — rows the W7900 repoint re-ruled (the table above
+stays as the shared-pool era's history): a TP1 lane beside a TP2 lane now
+SPANS POOLS, so claims stop contending across tiers and the host premise
+becomes the sole cross-tier arbiter. q27 TP1 + q27-TP2 (or + i4r): claims
+1 of the W7900 + 2 of the R9700 pair — schedulable — RAM 24 + 24 + ~25 ≈ 73
+≤ 137.5 — the YES row this wave opens, receipt-gated at first boot like every
+cell here. flash-TP1 + any TP2: spans pools on claims, RAM 110 + 24 + ~25 ≈
+159 > 137.5 — NO (RAM). fn + either TP1: spans pools, 110 + 110 (or 24) + ~25
+over the premise — NO (RAM). flash-TP1 + q27, the old YES row: now 1 + 1 over
+the ONE-card W7900 pool — NO (claims): at most one TP1 UP. The at-most-one-TP2
+rule stands unchanged; the freed-two-R9700 arithmetic is what makes the TP2
+tier's claim 2 of 2 a whole-pool booking.]
 
 The RAM column of reality [2026-11-28 cf-160 Q9 re-pin]: the gpu-ai node's 125.08 GiB
 era closed when the cards moved — the §D6.2-era sums (180.3 > 125.08 beside claimed
@@ -125,10 +178,15 @@ restore step.
   outer-swap lane inside llama-swap, not a radiance release; this ticket's surface leg
   (surface.sh) REQUIRES it and it is not part of the D20 row.
 - Catalog classes per D19's full-trio registration, on the higher-wins ladder: fn
-  9/5/1, q27 8/4/0, flash-TP1 7/3/2, q27-TP2 6/2/1 — each pod schedules its own queue,
+  9/5/1, q27 8/4/0, flash-TP1 7/3/2, q27-TP2 6/2/1, i4r 5/1/0 (the D-22 rung, re-adopted
+  for the rebased lane by cf-161 C03 — the ladder grows downward, ranks never stolen) —
+  each pod schedules its own queue,
   so the ranks are per-lane class identity, never a cross-pod order. The peers floors
-  (5/4/3/2) moved WITH the hops onto the gpu router, ranks not stolen (cf-160 C02).
-- **The never-default law.** Three of the five relocated claimants rest at
+  (5/4/3/2/1) moved WITH the hops onto the gpu router, ranks not stolen (cf-160 C02);
+  the two accepted NAMED low ties (D19's fn-low 1 == q27-TP2-low 1, and i4r-low 0 ==
+  q27-low 0) are law precisely because five engines mean five separate
+  queues.
+- **The never-default law.** Four of the five radiance releases rest at
   `replicas: 0`, and a parked lane's peers hop answers a loud 502 peer-proxy error
   (llama-swap neither health-checks nor hides peers — cf-143 D57). A resting lane is
   never a default and nothing ever fails over into one: 502 means the lane is parked
@@ -157,7 +215,12 @@ and the Argo diff show the wrapper invocation plus the env list — never the fi
 argv — so the render is not the receipt. The engine's startup print echoes the
 COMPOSED argv (the wrapper booted on the lane env); that echo is the boot receipt of
 what the engine actually received, and the suite law makes an extra or missing env
-entry as red as a drifted value.
+entry as red as a drifted value. [2026-11-30 cf-161 C02, annotate: the transport
+moved — the wrapper now renders the engine's radiance.yaml from the same env and
+the startup line names the rendered file and the pack it was rendered for; that
+line plus the config itself are the boot receipt. The suite law is unchanged in
+duty: it asserts the rendered config against each lane's ruled profile, extra or
+missing keys as red as drifted values.]
 
 ## Per-lane first-boot budget law
 

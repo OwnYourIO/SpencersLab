@@ -149,7 +149,11 @@ def test_c144_q27_claim_stays_one_under_the_tp2_flip():
     and pod-swap law dies). The pair-exactness (cpu/memory) lives in
     test_q27_lane; this leg owns the claim name+count identity."""
     res = R.resources(R.serve_container(R.deployment(_q27_docs_for_identity())))
-    want = {R.GPU_CLAIM: "1"}
+    # cf-161 C04 co-move (dated): the POOL this leg pins follows the per-lane
+    # authority map — q27 repoints onto the W7900 pool (Q5/Q6 compute-and-go);
+    # the count law this leg owns (overlay-pinned 1, both maps) is unchanged.
+    # Designed-RED until the claim pair moves: the tree still authors r9700.
+    want = {R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
     got_req = {k: v for k, v in (res.get("requests") or {}).items() if k.startswith("amd.com/")}
     got_lim = {k: v for k, v in (res.get("limits") or {}).items() if k.startswith("amd.com/")}
     assert got_req == want and got_lim == want, (
@@ -157,6 +161,81 @@ def test_c144_q27_claim_stays_one_under_the_tp2_flip():
         f"{want} in both maps — an overlay pin missing while the chart pair is 2 renders 2 "
         "(q27 Pending forever beside fn); the chart-vs-overlay proof is test_q27_lane's "
         "independence leg"
+    )
+
+
+@helm_skip
+def test_c04_tp1_lanes_claim_the_w7900_pool():
+    """cf-161 C04 AC2 (claim-name identity, Q5/Q6 compute-and-go): both
+    repointed TP1 lanes — radiance-q27 and radiance-flash-tp1 — render EXACTLY
+    {amd.com/gpu-w7900: "1"} in BOTH maps, and carry NO R9700 key. Designed-RED
+    at authoring: the tree still authors both pairs on r9700 (the two claim
+    pairs in services/gpu/prod/values.yaml are C04-dev's bytes). The count law
+    is unchanged (one card, one claim); the other direction — a TP2 lane
+    drifted onto W7900 — is refused by the sibling leg below."""
+    for lane, docs in ((R.Q27_APP_NAME, _q27_docs_for_identity()),
+                       (R.FLASH_TP1_APP_NAME, R.render_lane(R.FLASH_TP1_APP_NAME)[0])):
+        res = R.resources(R.serve_container(R.deployment(docs)))
+        want = {R.LANE_POOL_CLAIM[lane]: "1"}
+        got_req = {k: v for k, v in (res.get("requests") or {}).items() if k.startswith("amd.com/")}
+        got_lim = {k: v for k, v in (res.get("limits") or {}).items() if k.startswith("amd.com/")}
+        assert got_req == want and got_lim == want, (
+            f"cf-161 C04 AC2: {lane} renders GPU claims requests={got_req} limits={got_lim}, want "
+            f"exactly {want} in both maps — the repoint of the TP1 lanes onto the W7900 pool has "
+            "not landed (or moved only one map: the extended-resource pair must stay equal, "
+            "Guaranteed law). The freed-R9700 arithmetic depends on BOTH pairs moving."
+        )
+
+
+@helm_skip
+def test_c04_tp2_lanes_stay_on_the_r9700_pool():
+    """cf-161 C04 AC2, the other direction: all three TP2 lanes — fn,
+    radiance-q27-tp2, radiance-q27-i4r — still render exactly
+    {amd.com/gpu-r9700: "2"}. GREEN today and it must stay green through C04:
+    a TP2 lane moved to W7900 (or off the claim-2 card arithmetic) is exactly
+    as forbidden as a TP1 left behind on r9700 — the single-card W7900 pool
+    cannot host a TP2 lane at all, and the freed-two-cards story requires the
+    TP2 tier to keep claiming the pair."""
+    for lane in R.TP2_LANE_NAMES:
+        if lane == "radiance":
+            docs, _ = R.render(release=R.FN_RELEASE, service=True)
+            count = R.FN_GPU_CLAIM_COUNT
+        else:
+            docs, _ = R.render_lane(lane)
+            count = R.lane(lane)["claim"]
+        res = R.resources(R.serve_container(R.deployment(docs)))
+        want = {R.LANE_POOL_CLAIM[lane]: count}
+        got_req = {k: v for k, v in (res.get("requests") or {}).items() if k.startswith("amd.com/")}
+        got_lim = {k: v for k, v in (res.get("limits") or {}).items() if k.startswith("amd.com/")}
+        assert got_req == want and got_lim == want, (
+            f"cf-161 C04 AC2: TP2 lane {lane} renders requests={got_req} limits={got_lim}, want "
+            f"exactly {want} — C04 repoints the TP1 lanes ONLY; a TP2 lane off the two-card "
+            "r9700 claim is a Pending pod on a one-card pool or a broken card arithmetic."
+        )
+
+
+def test_c04_w7900_claim_equals_the_ledger_row():
+    """cf-161 C04 AC2 (cross-chart parity, mirroring the 7551 leg above): the
+    claimed W7900 name == the pool the vendored plugin's ledger advertises for
+    device 7448 — ONE string, read from the same single authority, no second
+    copy. Designed-RED at authoring: the ledger COMMENT row (7448 ...
+    gpu-w7900, same-line form) is part of C04-dev's values edit; until it
+    lands this suite has no pairing authority for the new pool. The three
+    pools must also be pairwise disjoint — three devices, three pool names."""
+    ledger = R.amd_gpu_ledger_names()
+    assert "7448" in ledger, (
+        "cf-161 C04 AC2: charts/amd-gpu/values.yaml ledger has no 7448 (W7900) row — the "
+        "expected-names block is the cross-chart authority (n4 grammar); the W7900 claim has "
+        "nothing to pair against until the row lands with the patched-table byte"
+    )
+    assert R.W7900_CLAIM == f"amd.com/{ledger['7448']}", (
+        f"cf-161 C04 AC2: the claimed name {R.W7900_CLAIM!r} != the plugin ledger's 7448 pool "
+        f"'amd.com/{ledger['7448']}' — the name that must exist on the node post-deploy is one string"
+    )
+    pools = {ledger["7448"], ledger["7551"], ledger["1586"]}
+    assert len(pools) == 3, (
+        f"cf-161 C04: the ledger pools {sorted(pools)} are not three disjoint names — per-device "
+        "NAMING is the ruling (Q9/Q5); a collision merges two cards into one pool"
     )
 
 

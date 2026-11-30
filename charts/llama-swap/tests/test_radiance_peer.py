@@ -160,19 +160,21 @@ def yaml_strata_evidence() -> dict:
 
 
 def test_t3_golden_relocation_shapes():
-    """cf-160 C02 AC2/AC8 golden halves (era: cf-radiance C05 + fp8v4 C01's
-    six-peer gpu-ai capture — CLOSED by the relocation): gpu-ai's golden peers
-    collapse to the strata hop alone; gpu's golden gains the five-key subtree
-    (four radiance hops + strata). The fp8v4 sixth key belonged to the
-    unmerged branch's values — its own ticket re-targets it onto gpu (U-6) and
-    re-freezes this shape then; cf-160 does not carry it in either golden. The
-    re-capture itself rides the landing round per TEST_SPEC (never a dev
+    """cf-160 C02 AC2/AC8 golden halves (era: cf-radiance C05 + the U-6
+    six-peer gpu-ai capture — CLOSED by the relocation; cf-161 C03 re-freezes
+    the gpu shape again): gpu-ai's golden peers collapse to the strata hop
+    alone; gpu's golden gains the SIX-key subtree (five radiance hops — the
+    four relocated plus cf-161's rebased radiance-q27-i4r — and strata). The
+    U-6-era sixth key never entered either golden (unmerged branch's values);
+    the cf-161 sixth key is the sanctioned new one. The re-capture itself
+    rides the landing round per TEST_SPEC (never a dev
     edit); these arms are red until values + goldens land in one wave."""
     gpu_golden = L.golden_config("gpu")
     gp = _peers(gpu_golden)
-    assert set(gp) == {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2", "strata"}, (
-        f"cf-160 C02: golden/gpu peers keys {sorted(gp)} — gpu's golden is not yet the five-peer "
-        "relocation capture (four radiance + strata); re-capture rides the landing round"
+    assert set(gp) == {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
+                       "radiance-q27-i4r", "strata"}, (
+        f"cf-160 C02 / cf-161 C03: golden/gpu peers keys {sorted(gp)} — gpu's golden is not yet the "
+        "six-peer capture (five radiance + strata); re-capture rides the landing round"
     )
     ai_golden = L.golden_config("gpu-ai")
     ap = _peers(ai_golden)
@@ -234,5 +236,6 @@ def test_t4_gpu_golden_gains_radiance_text():
     )
     assert "gpu-ai-radiance" not in text, (
         "cf-160 C02 AC4: a gpu-ai-radiance host sits in the GPU golden — the golden would bless "
-        "the stale hop (parity grep twin; the fp8v4 evidence file is the exempt surface, not this)"
+        "the stale hop (parity grep twin; after cf-161 C03's re-freeze no evidence file names "
+        "gpu-ai radiance hosts either — this check has no exempt surface anymore)"
     )
