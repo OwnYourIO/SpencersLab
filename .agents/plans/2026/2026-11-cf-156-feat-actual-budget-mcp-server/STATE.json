@@ -18,6 +18,20 @@
   "test_session": "ses_dd1a4ba2fffelbURR7X6nDokM7",
   "test_session_note": "re-assigned at the C04 re-pin round (2026-11-30): this session is the single author of record for every later test fix on this ticket. Predecessors: ses_df1f0c304ffe61hq5LzFUdMdyO (C01-C03 original, bound to the landing checkout), ses_de9fa4ee1ffeb7H4DQM18LdC85 (C03 re-pin, bound to the pre-rebase tree).",
   "current_wave": 4,
+  "c04_review": {
+    "at": "2026-11-30T22:05:00+00:00",
+    "session": "ses_dd18251b8ffeKAfIp3IhxAxc5k",
+    "model": "gpu-ai/qwen3.8-flash-next-radiance",
+    "verdict": "CHANGES_REQUESTED — one requested change, and it is a gate-policy question rather than a defect in the code",
+    "substance_passed": "All 8 C04 acceptance criteria held on the reviewer's own re-runs: suite 65/0 reproduced and the pre-C04 45/12 also reproduced; 8/8 mutations caught by exactly their intended legs; render (i) resolves all three real UUIDs through the merged per-app valuesObject path with the generated hostname and envFrom override and 0 OVERRIDE_*; (ii) bri byte-parity md5 109d542e recomputed, matching C03's stamp; (iii) umbrella shared ExternalSecret present pre and post with the home-actualbudget Deployment doc sha identical under two independent recipes (3eef3438 json-sorted = dev's, 0e73db3b raw-block = C03's) and 01-enable-openid intact; (iv) 0 shared names; (v) hivetools entry body byte-identical, proving key-rename-only. Lints clean on pre AND post trees; 3 sentinels mirrored with 0 dead top-level keys; the mandated empty diffs on the shared template and Chart.yaml confirmed.",
+    "substance_judgments": "Per-app placement matches the corrected mechanism and a repo grep proves no other consumer of the deleted top-level keys. The sso gate is nil-safe index and default-off; a plain chart consumer renders nothing new; sso=null hard-errors, loud, same shape as mcp.enabled. Domain-unset renders https://<host>. which fails visible-not-silent at first login, consistent with the shared template and the appset's guaranteed domain injection. The envFrom replacement is complete (the chart list had exactly one entry) and the transient flip window is genuinely self-healing. Two secrets with conflicting hostnames are structurally impossible: names are release-prefixed and each envFrom names one secret.",
+    "the_one_requested_change": "npx aislop ci --changes returns exit 1, score 97, with a single error security/hardcoded-secret at charts/actualbudget/templates/secret-actualbudget-sso-release.yaml:23, which the tool itself classifies conservative-security rather than a confirmed defect. AGENTS.md says a change that fails the gate is not done, so it blocks — barely, and fixably.",
+    "claims_tested": "(a) VERIFIED — a pristine copy of the merged shared template trips the same rule at its L15, with a trap recorded: single-file scans report nothing for these YAML templates, only dir/ci scope shows them. (b) VERIFIED and expanded — 6 identical findings in services/home/prod/templates and 79 repo-wide; CI is green today only because the gate is --changes-scoped. (c) REFUTED — a folded-scalar spelling does not fire, and the supported directive is exactly aislop-ignore-next-line with the rule name (the bare ignore forms do not work), proven exit-1 to exit-0 in real ci-gate mode on a scratch repo with no side findings.",
+    "options_costed": "pragma: rule+line scoped, zero repo precedent, and the vendored aislop skill's own policy says suppression is the user's decision. exclude of templates/secret globs: blinds the security engine across 94 files, rejected. per-rule ci ignore: does not exist. aislop baseline write: grandfathers all 79 pre-existing findings, a bigger policy move than one line warrants. folded-scalar restructure: effective but it is evasion of a false positive by reshaping correct code. commit as-is: a red CI leg.",
+    "no_validation_at_fault": true,
+    "reviewer_self_reported": "its first mutation runner silently applied nothing (sed through a function); it caught this by diffing the mutated file before trusting a green and redid the battery — the right instinct, recorded.",
+    "next": "owner ruling on the single gate-policy question; on pragma approval the fix round goes back to dev session ses_dd19ad2eaffevClfT21xQp2X4u (one line plus a why-comment), then suite and ci re-run, then C04 gates done and the final-review re-run follows."
+  },
   "test_repin_c04": {
     "at": "2026-11-30T21:40:00+00:00",
     "session": "ses_dd1a4ba2fffelbURR7X6nDokM7",
@@ -772,8 +786,10 @@
       "note": "the owner rework (2026-11-26, four binding instructions — DECISIONS 2026-11-26): proxy-remote removal, owner item names + real UUIDs (actualbudget-mcp-key / actualbudget-mcp-bearer), the two ExternalSecret templates + the data PVC moved into charts/actualbudget/templates/ behind the per-instance gate (mcp.enabled, chart default false, the wuulf block true) with release-prefixed collision-safe names, both UUIDs in custom-values. Lands on top of C01+C02 already committed to the branch (depends_on satisfied by branch state, not by waiting). C03's custom-values task IS the 2026-11-24 ruling's close-out leg 1 — it unblocks C02's dev_done_blocked state. Sequence: owner approval of the re-plan (plan-approval pause, plan_status proposed) -> a FRESH Test Writing session re-pins s2/s5/s6 (chunks/C03.md Tests section) -> C03 dev (runs the re-pinned suite while implementing) -> chunk review -> the final-review re-run over the whole plan (the close-out legs: Prerequisite 1 Keycloak, Prerequisite 3 the 26.12.x pin move + the attached @actual-app/api exactly-26.10.0 SDK re-check, the --enable-write flip)."
     },
     "C04": {
-      "status": "pending",
+      "status": "changes_requested",
       "wave": 4,
+      "review_rounds": 1,
+      "last_verdict": "CHANGES_REQUESTED (gate-policy only — see c04_review; all 8 ACs passed on independent re-runs)",
       "depends_on": [
         "C01",
         "C02",
