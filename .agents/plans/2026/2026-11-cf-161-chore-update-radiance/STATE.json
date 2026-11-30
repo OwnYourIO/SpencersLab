@@ -3,8 +3,8 @@
   "plan_status": "approved",
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
-  "current_wave": 2,
-  "updated_at": "2026-11-30T06:24:35+00:00",
+  "current_wave": 4,
+  "updated_at": "2026-11-30T07:48:31+00:00",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance",
     "type": "chore",
@@ -196,6 +196,133 @@
       "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
       "status": "DONE",
       "summary": "All 3 filings LANDED. #1 config_leaf_paths folds at walk time (path==models -> key IS id; no dotted re-split): live pair 9/9 shared keys, value_deltas EXACTLY {models.<ID>.kv-cache-dtype: (i8,i4r)}, flip-to-i8 falsification now NON-VACUOUS (owner AC2 law hardened). #2 blast-radius cardinality derives from L.RESTING_RADIANCE_LANES (one authority; better variant), blast meaning untouched. #3 p8 five-name sorted wave + 4th sibling in override loop, pre-move teeth verified structurally AND by run (GPU-APPNAME-WAVE + GPUAI-STRIP both fired). FILING-ADJACENT (reported not filed): M8's 3 stale gpu-ai carrier reads re-aimed to gpu home (cf-160 C02 relocation; reads were blind post-move, masked by designed-red; value assertions untouched). EXIT SHAPES EXACT: radiance 265P/0F FULL GREEN; llama-swap 521P/9S/0F; relocation 8-ok; spine 18P; pipeline-models default 9-ok + M9 five-trio green (9/5/1,8/4/0,7/3/2,6/2/1,5/1/0); roster 4-ok. M8[C05] cf-143-era arm STILL RED: demands q27-riding rows contradicting D16/M5 (fn rows); test author STOPPED per rule (law decision, not mechanical) and escalated for coord adjudication. COORD RULING: PARKED as named test-debt (STATE deferred[] + FRICTION) — outside plan Commands, outside default run, never green, rewriting cf-143 AC expectations is not cf-161 authority; rides PR body/Final Review. Fresh C03 review launched ses_dd4dfbd7effe with parked-red instruction + CI-workflow deviation adjudication."
+    },
+    {
+      "at": "2026-11-30T06:33:17+00:00",
+      "role": "review-C03",
+      "session": "ses_dd4dfbd7effeIDhrsK3kBw4LvL",
+      "status": "APPROVED",
+      "summary": "Round 1 APPROVED, no blockers/majors. Live AC2 proof (pair delta EXACTLY {kv i8->i4r} + identity; drift-plant refuses smuggled arms; pure flip empty -> kv SOURCED not FORM-hardcoded; fold fix non-vacuous; chart FORM 0-diff). CI-workflow +10 APPROVE WITH NOTE (read-only AC5 leg mandates it; pattern-verbatim; trigger paths intact; deviation chain in commit msg). Fixtures: golden peers-only +10, evidence untouched, all other test deltas 1:1 to sweep/filings/re-aim, nothing weakened. Parked reds quoted not held (M8[C05] — verified outside default M1-M7 run + plan Commands; amd-gpu 1F; cf160-pointers p3). Fences held (TP1 claim areas :1904/:2057 byte-untouched for C04). Full findings chunks/C03.md Review notes."
+    },
+    {
+      "at": "2026-11-30T06:33:17+00:00",
+      "role": "test-launch-C04",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "LAUNCHED",
+      "summary": "REVIEW-C03 APPROVED + committed c1a84944f (lane+wiring+docs+fixtures+CI step+test repairs) + 85d8ce541 (folder); pushed 57249dd8b..85d8ce541. DISCOVERY at wave-3 gate: C04's test surface was NEVER authored in the up-front test wave (amd-gpu tests byte-untouched all run; 'C04: none added') -> C04 dev would have had no read-only designed-reds. DISCIPLINE FIX: wave 3 opens with a C04 test-writing pass (same test session): (1) amdgpu.ids row leg 7448,00->w7900 + all-existing-rows-present (red now), (2) claim-identity TP1x2 render gpu-w7900 / TP2x3 stay gpu-r9700 both-ways falsifiable (extends currently-green test_resource_name_identity), (3) claim-math parity six-lane NOTES<->roster<->rendered + at-most-one-TP2-up, (4) 48GB memory re-price guard consuming the authored i8 kv as given, NO invented throughput. Pre-existing amd-gpu calendar red + parked M8[C05] stay untouched. + C03 review nit folded (test_tp2_variants KeyError -> designed-red message). C04 dev launches AFTER the designed-red baseline lands. Process gap logged FRICTION."
+    },
+    {
+      "at": "2026-11-30T06:47:42+00:00",
+      "role": "test-C04",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "DONE",
+      "summary": "C04 designed-red baseline authored (test files only). RED MAP (9 C04 reds): amd-gpu test_provenance::test_c04_w7900_row_joins_the_patched_table (7448,00,w7900 row + ledger COMMENT row); radiance identity::test_c04_tp1_lanes_claim_the_w7900_pool + ::test_c04_w7900_claim_equals_the_ledger_row + co-moved c144-q27-flip leg + 3 test_q27_lane claim legs (pool key now follows LANE_POOL_CLAIM authority); NEW test_w7900_reprice.py 2 legs (q27 W7900/48GB premise restatement + flash-tp1 premise-stated re-price, NO card figure beyond Q5/Q6 48GB, NO M-cap, kv-consumed-as-given green guards); roster T5 (2 values claims + 6 note pool cells + NOTES w7900 + freed-two-R9700; teeth ran green — planted TP2-drift-to-W7900 reddens by name); amd-gpu-naming n4 (7448 ledger comment). CO-MOVES protect dev (green): smuggled-device set admits exactly 7448 (3rd card can't false-red minimality); TP2-stay-green leg refuses drift; bare-chart claim scan widened to any amd.com/. C03 NIT LANDED: test_tp2_variants copy-refusal now emits anti-dup designed-red (proved on flipped-pair emulation, no KeyError). BASELINE: amd-gpu 2F/35P (pre-existing calendar + w7900-row), radiance 8F/265P (all 8 C04, 4 formerly-green co-moves + 4 new, zero harness errors), roster T1-T4 green T5 red, naming n1-n3 green n4 red. SPINES UNCHANGED: receipt 18P, llama-swap 521P/9S/0F, relocation 8-ok, pipeline-models 9-ok, runbook T1-T5 ALL green + q27-boot 6-ok (C02 docs re-freeze confirmed green). OPEN QUESTION escalated: test_resting_lanes.py (READ-ONLY this round) WILL false-red on flash-tp1 claim move — (a) per-lane claim leg reads R.GPU_CLAIM for all lanes, (b) cf-143 transcription legs if dev reprices flash-tp1. Author recommends post-dev targeted validation_at_fault repair (swap to LANE_POOL_CLAIM[lane] already in testlib + dated transcription re-anchor); dev AC5 can't hold on current bytes otherwise. COORD: launched C04 dev, instructed it to ENUMERATE these false-reds not fix them, repair routed after dev."
+    },
+    {
+      "at": "2026-11-30T06:47:42+00:00",
+      "role": "dev-launch-C04",
+      "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+      "status": "LAUNCHED",
+      "summary": "C04 dev launched (final chunk, code tier, base 85d8ce541). Brief: add 7448,00,w7900 amdgpu.ids row + ledger comment (keep r9700 + 1586 APU, minimality admits exactly 7448, subPath hot-reload, pool count 1); repoint BOTH TP1 claim pairs (q27 :1904/:1908, flash-tp1 :2057/:2061) gpu-r9700->gpu-w7900 '1', 3 TP2 lanes STAY r9700 (byte-untouched); Q6 compute-and-go memory re-pricing for 48GB W7900 (re-derive mem pair/host-pool/M-bars, re-state Q9 host premise, premise-NAMED not silent, NO invented throughput, consume authored kv i8 as given); NOTES :38-56 + plugin prose values.yaml :55-96 + roster note pool cells co-move; NO lane UP (all RESTING); C02 FORM untouched. EXPECTED FALSE REDS enumerated-not-fixed: test_resting_lanes flash-tp1 claim leg + cf-143 transcription legs (route to test session after dev). Tests read-only; pre-existing calendar red + M8[C05] untouched. Proposed Q5/Q6 DECISIONS line requested in RESULT for AC6. Exit: amd-gpu 1F(calendar)/radiance 0F(-resting-lanes false-reds)/roster T1-T5/naming n1-n5 + spines unchanged. No commits."
+    },
+    {
+      "at": "2026-11-30T07:09:28+00:00",
+      "role": "dev-C04",
+      "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+      "status": "DONE-validation_at_fault",
+      "summary": "C04 dev COMPLETE. FILES: charts/amd-gpu/values.yaml (data row 7448,00,w7900 literal-tabs + ledger comment + three-pool/third-card annotations + minimality 744A/744B NOT admitted); services/gpu/prod/values.yaml (BOTH TP1 claim pairs r9700->gpu-w7900 '1' 4 lines requests+limits; dated W7900/48GB premise restatements KEEPING 24Gi/110Gi/host-pool 43000/kv-resident 32768 with computed-unchanged rationale per read-only reprice test; cf-160 Q9 co-boot rows corrected; TP2 byte-untouched; no replicas); NOTES.txt (C04 marker, TP1 48GB, CLAIM MATH w7900 + at-most-one-TP2 + dot-free 'frees both amd.com/gpu-r9700 cards'); charts/radiance/values.yaml (plugin prose :60 third-pool annotation, C02 FORM untouched); roster note (both pools, 6-row table pool cells idx>=4, steady-state + dated C04 correction block); q27-boot.md step-6 additive Q5-verification annotation (print=gpu-w7900:1, missing=STOP, first-boot=Q6 receipt). VALIDATION: amd-gpu 1F/36P (calendar ONLY); radiance 5F/268P — ALL 8 C04 designed-reds GREEN incl full test_w7900_reprice.py; naming 5-ok; runbook 5-ok; q27-boot 6-ok; pipeline-models 9-ok; receipt 18P; llama-swap 521P/9S/0F; helm clean; aislop 0e/0w 160f; hygiene no amd.com/w7900/retired-name/bare-gpu, zero replicas/TP2-r9700 diffs. 4 FALSE REDS enumerated-not-fixed (all stale single-pool pins, mechanical, proofs in /tmp/opencode/cf161/proof/): A roster T2 (check_rows pins R9700_CLAIM all claimants :118/:127/:148, env has W7900_CLAIM, per-lane read 3 lines -> 5ok); B relocation p4 (POOL=r9700 single reads :171/:185-186, false 'NOT eligible to move' msg, per-lane map -> 8ok); C test_c03_generic_shell :80/:525/:682-683/:798 reads GPU_CLAIM not LANE_POOL_CLAIM (4 legs: tp_env[flash-tp1/q27], render_invariants[q27], planted_drift[q27] 'no live claim to plant'), proof 125P; D test_resting_lanes :211/:216/:218 (test_c05_lane_pair_is_guaranteed_on_the_renamed_pool[flash-tp1]). Deviations: 9-red=8 pytest+roster T5 (8 pytest all flipped); false-red actual = [flash-tp1] ONLY + 4 unanticipated c03_generic_shell (same family); amd-gpu 1F/36P (wave +1 green); roster T1-T5/relocation 8-ok = fixed-checker shape; PRE-EXISTING cf160-pointers p3 found (parked, already FRICTION C03 row). Q5/Q6 DECISIONS line proposed (see RESULT verbatim). NEXT: route A-D -> test session, then commit + fresh review + final review."
+    },
+    {
+      "at": "2026-11-30T07:09:28+00:00",
+      "role": "dev-launch-C04-repair",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "LAUNCHED",
+      "summary": "Routed filings A-D to test author (step 5d, all mechanical per-lane-pool re-reads, proofs named). BANNED-file ban LIFTED for test_resting_lanes targeted filing only. Asked to verify no 5th item (dev KEPT cf-143 memory figures w/ dated rationale => transcription legs should NOT have fired — confirm, else dated re-anchor). Expected post-repair: radiance 0F/268P+, amd-gpu 1F/36P calendar-only, roster 5-ok, relocation 8-ok, spines unchanged, parked reds untouched. On green -> fresh C04 review -> commit -> wave complete -> FINAL REVIEW (HITL)."
+    },
+    {
+      "at": "2026-11-30T07:16:13+00:00",
+      "role": "test-repair-C04",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "DONE",
+      "summary": "Filings A-D ALL LANDED (test files only). A roster T2 per-lane pool_of(key) (bash twin of LANE_POOL_CLAIM, unmapped->r9700 TP2 default) + 2 tightenings (empty-read diagnostic names REAL pool; strata retired-claimant bar reads BOTH pool keys — closes W7900 hole). B relocation p4 per-lane read + false 'NOT eligible' msg -> dated truth (COUNT never moved, pool KEY per-lane since C04); both maps declared twins of testlib LANE_POOL_CLAIM w/ land-in-both law. C test_c03_generic_shell _fold masks BOTH pools, :525/:682-683 lane's OWN pool key, :798 bars either pool; teeth verified biting (planted-drift passes ONLY because plant on LANE_POOL_CLAIM[key] caught both maps; tp-pins-one-card vs per-lane key). D test_resting_lanes ban-lifted-targeted: 1 pool=R.LANE_POOL_CLAIM[name] var, 4 refs routed incl 2 failure-MESSAGE GPU_CLAIM interpolations the proof left stale (a flash-tp1 red would've named r9700); nothing else moved. VERIFICATION CONFIRMED: dev's keep-with-rationale holds (24Gi/110Gi/43000/32768 unchanged), all cf-143 transcription legs green in the 273-pass run, NO re-anchor needed. EXIT SHAPES ALL HIT: radiance 273P/0F (all C04 green, 5 false-reds green, zero weakens), amd-gpu 1F/36P (ONLY pre-existing calendar), roster 5-ok (T4 plants fire, T5 TP2-drift tooth green), relocation 8-ok (pair-skew tooth), receipt 18P, llama-swap 521P/9S/0F, pipeline-models 9-ok, runbook 5-ok, q27-boot 6-ok, naming 5-ok (n4 7448 ledger row). Parked reds untouched (calendar, cf160-pointers p3, M8[C05]). Designed-red->green map for final reviewer complete. NEXT: fresh C04 review launched ses_dd4b07144ffe -> on APPROVED commit -> wave complete -> FINAL whole-plan review (HITL)."
+    },
+    {
+      "at": "2026-11-30T07:16:13+00:00",
+      "role": "review-launch-C04",
+      "session": "ses_dd4b07144ffe3rVChdO6IVH6pw",
+      "status": "LAUNCHED",
+      "summary": "Fresh C04 review (final chunk) launched on uncommitted tree over 85d8ce541. Validates 273P/0F radiance + 1F/36P amd-gpu + all bash suites + spines + parked-red-quoting; reviews diff vs ACs/Q5/Q6: ids row+APU-survival+minimality(744A/B not admitted), 4 claim lines moved/TP2 byte-identical/no-UP, re-price honesty (kept figures+dated rationale, no invented throughput, STOP legs in boot note), co-move parity (NOTES<->roster<->rendered T5 teeth), KV consumed-as-given FORM 0-diff, test deltas 1:1 to A-D no weakens, fences. Asked to state if tree looks final-review-ready + append chunks/C04.md Review notes. On APPROVED: commit C04 + plan folder + push -> wave complete -> FINAL whole-plan review (HITL stop)."
+    },
+    {
+      "at": "2026-11-30T07:26:33+00:00",
+      "role": "review-C04",
+      "session": "ses_dd4b07144ffe3rVChdO6IVH6pw",
+      "status": "CHANGES_REQUESTED",
+      "summary": "Round 1 CHANGES_REQUESTED — ALL validation green (radiance 273P/0F, amd-gpu 1F/36P calendar-only, roster/naming/relocation/runbook/q27-boot/pipeline-models all ok, receipt 18P, llama-swap 521P/9S/0F, helm clean, aislop 0e/0w 160f) + all 3 parked reds reproduced-and-quoted. ONE MAJOR (comment-only): 5 LIVE-TRUTH prose sites in services/gpu/prod/values.yaml still book the one-pool era and self-contradict the CORRECTED twins already in the same file (:1997/:2017/:2021/:2038/:2090-96): :1662-64 flash-TP1+q27 'YES schedulable', :1713-14 lane identity 'SAME single R9700', :1763-69 'zero cards remain + q27 Pends forever', :1780-82 'OVERLAY-PINS amd.com/gpu-r9700 1' (contradicts :2017/:2021), :1797-1800 Q9 'YES both claim-wise and RAM-wise'. Fix = 5 dated annotations using the pattern already at :2038/:2090-96; comment-only, NO test re-aim (no leg reads lane-header prose). Independent reviewer proofs: HEAD-vs-worktree YAML diff over 5 lane blocks (ONLY the two TP1 claim keys differ, claims/replicas/env identical elsewhere); T5 reddens BY NAME on a doctored half-move of flash-TP1; amd-gpu checksum/configMaps row-vs-no-row 0b8f329c vs b07bc288 (subPath edit really rolls the DS). MINOR: no leg guards lane-header prose vs LANE_POOL_CLAIM (root cause the major stayed green). NIT: my FRICTION row was inserted mid-file not appended (ordering nit, content correct). DEFERRED out-of-scope: on-target-acceptance 2-pool prose, values.yaml:2 gpu-ai, tp2/host framing -> STATE deferred[]. AC1 'all 1586 APU rows' reads as count; means all rows of device id 1586 (9 rows) -> plan-AC wording nit. FINAL-REVIEW-READY: yes at chunk level once annotations land. NEXT: C04 dev round 2 (comment-only) -> re-run radiance/roster/q27-boot/aislop -> commit -> FINAL whole-plan review."
+    },
+    {
+      "at": "2026-11-30T07:26:33+00:00",
+      "role": "dev-launch-C04-r2",
+      "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+      "status": "LAUNCHED",
+      "summary": "C04 round 2 (comment-only) on same dev session (holds the corrected-wording context). Land 5 dated annotations at :1662-64/:1713-14/:1763-69/:1780-82/:1797-1800 in services/gpu/prod/values.yaml via the :2038/:2090-96 pattern; STRICT scope comment/annotation lines ONLY that one file, zero value/claim/env/replica changes, no test/doc touches, deferred prose items NOT this round. Must prove comment-only: git diff -U0 | grep only-comment lines. Re-run radiance 273P/0F + roster 5-ok + q27-boot 6-ok + runbook 5-ok + relocation 8-ok + helm + aislop 0e/0w. On clean -> commit C04 + plan folder -> FINAL whole-plan review (HITL)."
+    },
+    {
+      "at": "2026-11-30T07:31:22+00:00",
+      "role": "dev-C04-r2",
+      "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+      "status": "DONE",
+      "summary": "MAJOR fixed first-try: dated [2026-11-30 cf-161 C04 annotate-never-rewrite] annotations at ALL FIVE sites (+34 comment lines, zero other bytes): (1) fn co-boot row -> flash-TP1+q27 INVERTED to CLAIM-blocked (1+1>1 one-card w7900) at-most-one-TP1-UP, 134<=137.5 marked shared-pool-era arithmetic; (2) q27 lane identity 'SAME single R9700' -> Q5 repoint onto separate single-card w7900, one-engine-live survives binding on 1-of-1 claim; (3) blocker-(a) restated two-pool: R9700 pair TP2-only, q27 claim-SCHEDULABLE beside fn but Pends on host RAM (110+24+~25>137.5), ORDER now binds on RAM alone; (4) OVERLAY-PIN law stands, pool NAME -> gpu-w7900, historical r9700 marked one-pool era, content-anchored cross-ref to corrected twin; (5) Q9 header: fn+TP1 SPANS POOLS claim-schedulable/RAM-blocked, claim-blocked survives TP2-vs-TP2, flash-TP1+q27 INVERTED to claim-blocked. All figures pre-shipped (no capacity assertion, Q6 ban honored), Q5 cited. COMMENT-ONLY PROOF reproduced: diff -U0 non-comment lines == exactly the 8 round-1 claim lines, zero new; nothing staged. Suites: radiance 273P/0F, roster 5-ok, q27-boot 6-ok, runbook 5-ok, relocation 8-ok, helm clean, aislop 0e/0w. 3 declared deviations = placement/framing legitimacy calls (site-2 stacked after existing C06 note not mid-sentence; site-4 cross-ref by content not drifting line-number; site-3 RAM-bound framing matches corrected sites) -> for re-reviewer to accept. Deferred items untouched. Re-review launched ses_dd4a28d67ffe (fresh, incl own sixth-site prose sweep + comment-only proof + floor re-run)."
+    },
+    {
+      "at": "2026-11-30T07:31:22+00:00",
+      "role": "review-launch-C04-r2",
+      "session": "ses_dd4a28d67ffeO0XAy6sJGPExyy",
+      "status": "LAUNCHED",
+      "summary": "C04 re-review round 2 (fresh session) scoped to: five annotated sites (corrected two-pool truth, internal consistency, NO sixth one-pool site via own prose sweep, no invented capacity, Q5 cited), reproduce comment-only proof, full floor re-run (273P/0F etc., parked reds quoted), accept/reject dev's 3 placement deviations. On APPROVED -> append round-2 Review notes + final-review-ready statement -> coord commits C04 + plan folder + push -> FINAL whole-plan review (HITL)."
+    },
+    {
+      "at": "2026-11-30T07:37:14+00:00",
+      "role": "review-C04-r2",
+      "session": "ses_dd4a28d67ffeO0XAy6sJGPExyy",
+      "status": "CHANGES_REQUESTED",
+      "summary": "Round 2 CHANGES_REQUESTED — ACCEPTED all five round-1 sites (dated, Q5-cited, annotate-never-rewrite, internally consistent with corrected twins, no invented figures), the comment-only proof reproduced EXACTLY (8 claim lines only, staging empty, charts/radiance/values.yaml non-comment delta = 0 => C02 FORM 0-diff), the full floor reproduced fresh (radiance 273P/0F; amd-gpu 1F calendar-only/36P; roster 5-ok; naming 5-ok; relocation 8-ok; runbook 5-ok; q27-boot 6-ok; pipeline-models 9-ok; receipt 18P; llama-swap 521P/9S/0F; helm clean incl 7448 row in rendered ConfigMap; aislop 0e/0w 160f), and all THREE dev placement deviations ruled SOUND. Parked reds reproduced+quoted (calendar '2026.11.1'=='1.0.0'; cf160-pointers p3 missing-file; M8[C05] explicit-subset only). ONE MAJOR: independent prose sweep found SIXTH live-truth site round 1 missed — fn lane's own cf-160 Q9 row :1505-1508 'fn plus any second claimant is CLAIM-blocked (2 of 2 cards), never RAM-blocked, on this pool' = fn-side twin of round-1 site 5 (cf-160 authored the row at ALL THREE lane blocks; round 1 listed flash+q27 only). Contradicted head-on by corrected twins ~:1830-1831 (spans POOLS, claim-schedulable + RAM-blocked) and ~:2128-2129 (RAM-blocked alone 110+110+~25>137.5). Error mode = round-1's own major criterion: fn-header reader concludes nothing can RAM-block a second lane beside fn -> Pending pod. Fix = one dated bracket reusing wording shipped ~:1828-1835 (optionally covering retired causal 'so' ~:1528-1530); comment-only, no leg reads lane-header prose. Full findings chunks/C04.md round-2 Review notes (only file written)."
+    },
+    {
+      "at": "2026-11-30T07:37:14+00:00",
+      "role": "dev-launch-C04-r3",
+      "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+      "status": "LAUNCHED",
+      "summary": "C04 round 3 (comment-only, same dev session holds wording context): ONE dated bracket at :1505-1508 reusing the ~:1828-1835 wording (fn+TP1 SPANS POOLS -> claim-schedulable + RAM-blocked; 'never RAM-blocked/2-of-2' survives only TP2-vs-TP2), optional :1528-1530 causal-'so' clause; strict scope = comment lines only in services/gpu/prod/values.yaml; re-produce the 8-claim-line-only non-comment proof; re-run radiance 273P/0F + roster/q27-boot/relocation/runbook + helm + aislop. PLUS author-run third prose sweep for any SEVENTH one-pool site (fix under same rules or report clean + method). On clean -> round-3 re-review -> commit -> FINAL whole-plan review."
+    },
+    {
+      "at": "2026-11-30T07:40:12+00:00",
+      "role": "dev-C04-r3",
+      "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+      "status": "DONE",
+      "summary": "Sixth site fixed + author's third sweep found TWO MORE same-class sites (8 total). Three dated brackets, +28 comment lines, zero other bytes: (6) fn Q9 row :1505-1508 annotated at paragraph end, optional causal-'so' clause (~:1527-1529) carried INSIDE the same bracket (one fact, one site) — fn+TP1 SPANS POOLS claim-schedulable + RAM-blocked, 2-of-2 survives TP2-vs-TP2 only; (7) q27-tp2 RESTING block :2288-2291 'claims BOTH cards so no other card-consuming lane can boot' = same failure mode on the TP2 side — post-repoint q27 TP1 + q27-tp2 spans pools = boot-print-gated YES (24+24+~25<=137.5), flash-TP1 + it spans pools but RAM-blocked (110+24+~25>137.5); strata cell marked gpu-ai-era history; (8) i4r RESTING block :2419-2421 'flash-TP1 + this lane is 1+2>2' FALSE post-repoint (flash-TP1 no longer claims r9700) — dated bracket retires only the flash-TP1 clause, the pool-scoped sentence verified TRUE as written and the annotation says so. SWEEP METHOD: whole-file case-insensitive grep over claim/coin grammar (claim-block|claim-math|pool of 2|2 of 2|both cards|same single|co-boot|second claimant|one engine|Pends|DOWN first|over a pool|…), zero NON-comment hits (no live YAML books the one-pool era) + 47 comment hits individually adjudicated: remainder = already-annotated / true-in-two-pool-era (TP2-vs-TP2 at-most-one-UP, r9700 pool-is-2, TP=claim legs, pack marker-skip) / fenced-as-history (cf-144 D54(1) single-card bullets explicitly marked history; router rejected-claim reasoning :748-757 = dated DECISIONS record whose premise still holds). COMMENT-ONLY PROOF verbatim: non-comment delta == exactly the 8 round-1 claim lines, nothing else; nothing staged. FLOOR: radiance 273P/0F, roster 5-ok, q27-boot 6-ok, relocation 8-ok, runbook 5-ok, helm clean, aislop 0e/0w 160f. 2 declared deviations for the re-reviewer: (a) causal-'so' inside site-6's single bracket per the brief's option; (b) round widened 1->3 brackets because the author-sweep mandate fired on the TP2 RESTING blocks (same MAJOR class, other side of the ledger). Round-3 re-review launched fresh ses_dd49a77a0ffe (own independently-designed sweep + closure confirmation incl sampling the two history-fenced categories)."
+    },
+    {
+      "at": "2026-11-30T07:40:12+00:00",
+      "role": "review-launch-C04-r3",
+      "session": "ses_dd49a77a0ffeV4jDl8A5vzb4bk",
+      "status": "LAUNCHED",
+      "summary": "C04 round-3 re-review (FRESH session). Checks: sites 6/7/8 correctness vs corrected twins + RAM arithmetic vs shipped memory values; INDEPENDENT closure sweep with reviewer's own grammar (must confirm-or-name a ninth site, and sample dev's history-fenced categories: cf-144 D54(1) bullets, router :748-757); comment-only proof (8 claim lines only, staging empty); full floor re-run with parked reds quoted; fences (radiance values.yaml non-comment delta 0, TP2 pairs byte-identical gpu-r9700 \"2\", zero replicas deltas, no test-tree touches this round, no .rulesync/.opencode touches); accept/reject the 2 declared deviations. On APPROVED -> append round-3 Review notes + explicit final-review-ready statement for C04 AND the whole cf-161 chunk-level tree + carry-forward list (parked reds, deferred prose items, prose-guard test-gap candidate) -> coord commits C04 + plan folder -> push -> FINAL whole-plan review (HITL)."
+    }
+  ],
+    {
+      "at": "2026-11-30T07:48:31+00:00",
+      "role": "review-C04",
+      "session": "ses_dd49a77a0ffeV4jDl8A5vzb4bk",
+      "status": "APPROVED",
+      "summary": "Round 3 APPROVED — closes the C04 prose class. Closure CONFIRMED by three independent grammars (92-hit claim/coin sweep, pool/device-token inventory, pool-singularity implicature probe): no ninth live-truth site; 13 C04 brackets + true-in-two-pool-era + fenced-history account for every hit; borderline blocker-(b) :1801-1803 = fenced, self-labelled moot, conservative direction (nit). Sites 6/7/8 dated, Q5-cited, historical bytes verbatim, RAM summands re-verified from tree (fn 110Gi :1715/:1719, flash-TP1 110Gi :2263/:2267, q27/q27-tp2/i4r 24Gi, host 137.5/~25 from the Q9 premise); only t/s text in the diff is cf-144-era bytes byte-present at HEAD (no invented capacity). Comment-only proof exact + mtime isolation proves round-3 = 3 pure-insertion hunks with zero test/doc bytes. Full floor reproduced fresh; parked reds quoted; fences held. Both dev deviations ACCEPTED. FINAL-REVIEW-READY: C04 and the whole cf-161 chunk-level tree; no lane UP, lane-UP STOP-gated on the node's gpu-w7900 advertisement per Q5/Q6. Carry-forward for the PR body: parked-red quotes, deferred prose list, prose-guard leg candidate, C03 CI-workflow deviation note, OQ1 i4r served-id ruling, C01 anthropic/* machine-local carry-over. Committed 89cda4cd1 by coord."
+    },
+    {
+      "at": "2026-11-30T07:48:31+00:00",
+      "role": "final-review-launch",
+      "session": "ses_dd492dd45fferQCwqKThLOF0um",
+      "status": "LAUNCHED",
+      "summary": "FINAL whole-plan review launched on the PLANNING tier (pipeline-models: final review = the run's planning-tier model; both tiers resolve to gpu-ai/qwen3.8-flash-next-radiance for this card's Model(s) answer). Scope: all four card items vs whole diff 826ba99d1... + uncommitted plan folder; plan ## Commands re-run IN FULL (not a chunk subset) with the three pre-existing reds confirmed not-caused; cross-chunk coherence (five lanes / both pools / every lane authors kv / all RESTING / claim math one story / no undated stale prose file-wide incl. on-target-acceptance note); hard rules (no version hand-bump, renovate annotations intact, no secrets, TP2 pairs byte-identical, only-8-claim-lines non-comment delta, rulesync regen consistent); whole-run test integrity (designed-red/filing map C01 2 / C02 5 / C03 3 / C04 A-D, nothing weakened, one authority each for RESTING_RADIANCE_LANES + LANE_POOL_CLAIM, C03 CI workflow still the only out-of-scope file); owner-decision ledger with one-line recommendations for (a) parked reds (b) deferred prose (c) prose-guard leg (d) machine-local anthropic/* (e) Q5/Q6 deploy legs before lane-UP; verdict + PR-body summary. Writes only the plan file's Final whole-plan review section. On APPROVED -> coord presents the HITL packet to the owner (Final Review is a checked Human-in-the-Loop stage); Deployment follow-up = notify reconciler ses_dd5ce36fcffejoHeSwHdsczBv1 for its top-level agent-dev-deploy-pr spawn per the boards Stage map."
     }
   ],
   "chunks": {
@@ -264,13 +391,15 @@
       ]
     },
     "C03": {
-      "status": "in-progress",
+      "status": "done",
       "wave": 2,
       "depends_on": ["C02"],
       "dev_rounds": 1,
-      "review_rounds": 0,
+      "review_rounds": 1,
       "dev_session": "ses_dd4f78191ffeXvZ6aVIKa7s1lc",
-      "last_verdict": "dev COMPLETE + 3 test filings REPAIRED by test author; exit shapes exact: radiance 265P/0F FULL GREEN, llama-swap 521P/9S/0F, relocation 8-ok (teeth fired), M9 five-trio green, roster 4-ok. M8[C05] cf-143-era arm PARKED (STATE deferred, outside plan Commands). Fresh review in flight ses_dd4dfbd7effe incl. adjudicating the CI-workflow +10 deviation; on APPROVED -> commit+push -> C04.",
+      "review_session": "ses_dd4dfbd7effeIDhrsK3kBw4LvL",
+      "commits": ["c1a84944f (i4r lane + wiring + docs + sanctioned fixtures + CI step + test repairs, Card: AD-161)", "85d8ce541 (plan folder)"],
+      "last_verdict": "REVIEW APPROVED (round 1). All shapes reproduced; AC2 owner-law proven live (pair delta EXACTLY {kv i8->i4r}; drift-plant refuses smuggled arms; pure flip empty = sourced not hardcoded); CI-workflow +10 APPROVE WITH NOTE (mandated by read-only AC5 leg, pattern-verbatim, trigger paths intact); fixtures clean, nothing weakened; fences held (amd-gpu/FORM/.rulesync 0-diff, TP1 claim areas byte-untouched); parked reds quoted not held (M8[C05], amd-gpu 1F, cf160-pointers p3). Nit routed pending: test_tp2_variants copy-refusal assert raises KeyError instead of clean assertion when value_deltas empty (test session, diagnostics-only).",
       "handoffs": [
         {
           "at": "2026-11-30T06:16:58+00:00",
@@ -285,22 +414,71 @@
           "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
           "status": "DONE",
           "summary": "3 filings landed + M8 carrier re-aim; exit shapes EXACT (265P/0F full green, 521P/9S/0F, relocation 8-ok, M9 five-trio green, roster 4-ok). M8[C05] parked by coord ruling (STATE deferred). See ledger test-repair-C03."
+        },
+        {
+          "at": "2026-11-30T06:30:57+00:00",
+          "role": "review",
+          "session": "ses_dd4dfbd7effeIDhrsK3kBw4LvL",
+          "status": "APPROVED",
+          "summary": "Round 1 APPROVED; findings in chunks/C03.md Review notes (only file reviewer wrote). Live AC2 proofs + deviation adjudicated approve-with-note. Committed c1a84944f + 85d8ce541 by coord, pushed. Pending nit for test session: KeyError-vs-clean-assert in tp2_variants copy-refusal diagnostics."
         }
       ]
     },
     "C04": {
-      "status": "pending",
+      "status": "done",
       "wave": 3,
       "depends_on": ["C02", "C03"],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
-      "handoffs": []
+      "dev_rounds": 3,
+      "review_rounds": 3,
+      "test_session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "dev_session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+      "review_session": "ses_dd49a77a0ffeV4jDl8A5vzb4bk",
+      "commits": ["89cda4cd1 (W7900 pool + TP1 repoint + prose co-move x8 sites + test surface incl. test_w7900_reprice.py, Card: AD-161)", "plan folder (next commit)"],
+      "last_verdict": "REVIEW round 3 APPROVED (fresh session). Closure CONFIRMED by three independent grammars (92-hit claim/coin sweep + pool/device-token inventory + pool-singularity implicature probe): every remaining hit bracketed (13 C04 brackets) / true-in-two-pool-era / fenced-as-history — NO ninth site; borderline blocker-(b) :1801-1803 adjudicated fenced+moot+conservative (nit). Sites 6/7/8 correct, every RAM summand re-verified against shipped values (fn 110Gi, flash-TP1 110Gi, q27/tp2/i4r 24Gi, host 137.5/~25), zero invented capacity. Both dev deviations ACCEPTED (one-home 'so' clause; sweep-mandated widening — deferring would have bought a 4th round for a twice-paid class). Floor reproduced fresh; fences held (radiance values non-comment delta 0, 6x TP2 r9700 \"2\" byte-identical, zero replicas, tests untouched r3, aislop score 100). Final-review-ready statement: C04 + the whole cf-161 chunk-level tree; no lane UP, lane-UP STOP-gated on the node's gpu-w7900 advertisement per Q5/Q6.",
+      "handoffs": [
+        {
+          "at": "2026-11-30T06:47:42+00:00",
+          "role": "test",
+          "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+          "status": "DONE",
+          "summary": "Designed-red map + co-moves + C03 nit; see ledger test-C04 entry for the full leg-by-leg table."
+        },
+        {
+          "at": "2026-11-30T07:09:28+00:00",
+          "role": "dev",
+          "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+          "status": "DONE-validation_at_fault",
+          "summary": "Full 8-red flip green; 4 mechanical stale-pool-pin filings A-D routed with proofs; cf160-pointers p3 re-confirmed pre-existing (parked); proposed Q5/Q6 DECISIONS line verbatim in ledger dev-C04 entry."
+        },
+        {
+          "at": "2026-11-30T07:16:13+00:00",
+          "role": "test-repair",
+          "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+          "status": "DONE",
+          "summary": "A-D landed (2 bash + 2 py, tightenings incl. strata both-pool bar + per-lane failure messages); radiance 273P/0F full floor; dev's keep-with-rationale verified, no transcription re-anchor needed. See ledger test-repair-C04."
+        },
+        {
+          "at": "2026-11-30T07:37:14+00:00",
+          "role": "review",
+          "session": "ses_dd4a28d67ffeO0XAy6sJGPExyy",
+          "status": "CHANGES_REQUESTED (round 2)",
+          "summary": "Five r1 sites + 3 deviations + proof + floor ACCEPTED; sixth one-pool prose site (:1505-1508 fn-side Q9 twin) found by reviewer's own sweep -> round 3 comment-only. Full ledger entry review-C04-r2; findings in chunks/C04.md round-2 Review notes."
+        },
+        {
+          "at": "2026-11-30T07:40:12+00:00",
+          "role": "dev-r3",
+          "session": "ses_dd4ca9162ffeoVCkuismQQZ6Pj",
+          "status": "DONE",
+          "summary": "Sixth site + 2 author-found same-class TP2 RESTING sites (7, 8) annotated comment-only; grammar sweep adjudicates zero non-comment stale hits + 47 comment hits triaged; floor green, proof exact. See ledger dev-C04-r3."
+        }
+      ]
     }
   },
   "blocked": [],
   "deferred": [
-    "M8[C05] test-debt (2026-11-30 coord ruling): tests/pipeline-models/surface.sh explicit-subset arm M8[C05] demands cf-143-era class-table rows (qwen3.8-27b-radiance-urgent @ 8) contradicting the shipped D16/M5 law (fn rows, M5 green); NEVER ran green end-to-end, predates cf-161, unmasked-not-caused by C03; NOT in default 9-leg run, NOT in plan Commands. Re-forging = tested-law decision belonging to its own ticket, NOT cf-161 authority (same discipline as amd-gpu 1F + cf160-pointers p3). PARKED; rides the PR body + Final Review note. C03 review instructed not to hold on it."
+    "M8[C05] test-debt (2026-11-30 coord ruling): tests/pipeline-models/surface.sh explicit-subset arm M8[C05] demands cf-143-era class-table rows (qwen3.8-27b-radiance-urgent @ 8) contradicting the shipped D16/M5 law (fn rows, M5 green); NEVER ran green end-to-end, predates cf-161, unmasked-not-caused by C03; NOT in default 9-leg run, NOT in plan Commands. Re-forging = tested-law decision belonging to its own ticket, NOT cf-161 authority (same discipline as amd-gpu 1F + cf160-pointers p3). PARKED; rides the PR body + Final Review note. C03 review instructed not to hold on it.",
+    "C04-review DEFERRED prose (2026-11-30, out of C04 file scope — RULE AT FINAL REVIEW: follow-up card(s) vs accept-noted): (a) .agents/notes/radiance-on-target-acceptance.md :248/:120/:349 still book the two-pool advert/prose pointer (reviewer recommended a follow-up card, NOT widened C04); (b) charts/radiance/values.yaml:2 gpu-ai staleness (cf-160-era); (c) tp2/host-tuning historical framing.",
+    "C04-review MINOR test-gap (2026-11-30): no leg guards lane-HEADER prose against LANE_POOL_CLAIM — that is why the 5 stale-pool prose sites stayed green and drove the C04 CHANGES_REQUESTED major. The comment-only fix needs no such leg, but a prose-vs-authority guard would prevent recurrence. Candidate test-strengthening for final review/follow-up; NOT blocking C04 (reviewer = minor)."
   ],
   "gates": {
     "q1_target_version": "ANSWERED 2026-11-30: 2.4.1 — C02 literals fixed",

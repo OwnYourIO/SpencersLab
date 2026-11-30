@@ -144,3 +144,25 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   three is `bash tests/<dir>/surface.sh`. Plan-file line 94 names pytest for them — treat
   that as a stale Commands line; run the bash harness (cf-161 runs the bash form; the
   pytest-vs-bash mismatch must never be recorded as a green).
+
+## C04 landing of the Q5/Q6 rulings (2026-11-30, wave 3)
+- 2026-11-30 C04 landed Q5/Q6: gpu gains the third pool `amd.com/gpu-w7900` — the
+  `7448,00` patched-table row with token `w7900`, count 1, **assumed** per Q5 (:85-89)
+  without a pre-landed lspci paste; compute-and-go per Q6 (:90-93) — the node's
+  deploy-time advertisement is the pool verification and the **first boot print IS the
+  receipt**; a print lacking `gpu-w7900` (or advertising 744A/744B rows) STOPs lane-UP for
+  a row re-ruling and never blocks dev. Both TP1 lanes repointed onto the 1-card pool (at
+  most one TP1 UP; the repoint frees both R9700s to the TP2 tier). All memory figures KEPT
+  behind dated computed-unchanged rationales; no throughput/capacity figure asserted
+  (RESEARCH §6, confidence 2/10).
+- 2026-11-30 coord: the Q9 co-boot matrix is DUPLICATED prose across all three lane blocks,
+  so a topology change must be enumerated by CONTENT grep over every block, never by a
+  reviewer's site list — rounds 1/2/3 found 5, 1 and 2 sites of the same one-pool class;
+  lane-HEADER prose is read by no test leg (FRICTION open row, prose-guard leg candidate).
+- 2026-11-30 coord: `test_resting_lanes.py`'s do-not-touch ban was LIFTED for filing D only
+  (stale single-pool pin) — a ban scoped to a wave, not to a chunk; the same round also
+  proved the shipped TP1 memory figures unchanged, so no cf-143 transcription re-anchor was
+  owed (the D5 precedent stays unused).
+- 2026-11-30 coord: C04 consumed each TP1 lane's authored `i8` kv **as given** — the Q2
+  mechanics delta makes the pool change and the KV channel orthogonal, so no kv byte moved
+  in this chunk and the chart FORM stays 0-diff.
