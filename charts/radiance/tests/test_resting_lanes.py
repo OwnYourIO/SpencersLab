@@ -208,17 +208,23 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
         f"C05: {name} memory {req.get('memory')!r}, want {spec['memory']!r} "
         "(110Gi is the fn working set this lane re-boots; 24Gi is q27's adjudicated print)"
     )
-    claim = req.get(R.GPU_CLAIM)
+    # cf-161 C04 repair (targeted per coord, ban lifted for this leg only):
+    # the claim KEY is per-lane — the TP1 lanes ride the W7900 pool, the TP2
+    # lanes r9700 (authority: radiance_testlib.LANE_POOL_CLAIM). Every needle
+    # below bites the lane's OWN pool key exactly as the single-pool form bit:
+    # a TP2 drifting to w7900 or a TP1 dropping its claim reddens by name.
+    pool = R.LANE_POOL_CLAIM[name]
+    claim = req.get(pool)
     assert claim == spec["claim"], (
-        f"C05: {name} requests[{R.GPU_CLAIM}] is {claim!r}, want {spec['claim']!r} — "
+        f"C05: {name} requests[{pool}] is {claim!r}, want {spec['claim']!r} — "
         "the claim count IS the card arithmetic (TP1 one card, TP2 both)"
     )
-    assert lim.get(R.GPU_CLAIM) == spec["claim"], f"C05: {name} limits claim must mirror requests"
+    assert lim.get(pool) == spec["claim"], f"C05: {name} limits claim must mirror requests"
     text = R.lane_region_text(name)
-    quoted = re.search(re.escape(R.GPU_CLAIM) + r":\s*[\"']" + re.escape(spec["claim"]) + r"[\"']", text)
+    quoted = re.search(re.escape(pool) + r":\s*[\"']" + re.escape(spec["claim"]) + r"[\"']", text)
     assert quoted, (
         f"C05: {name}'s claim is not authored in the shipped quoted form "
-        f"({R.GPU_CLAIM}: \"{spec['claim']}\") — the needle is sharp on purpose: the bare-value "
+        f"({pool}: \"{spec['claim']}\") — the needle is sharp on purpose: the bare-value "
         "shape is what made the old carrier sweep vacuous (C01 AC3)"
     )
 

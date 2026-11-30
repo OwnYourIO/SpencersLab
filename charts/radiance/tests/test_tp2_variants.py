@@ -192,16 +192,24 @@ def test_c03_anti_duplication_diff_allows_only_kv_and_identity():
         "share one FORM and one profile derivation; a key present on one side only is a "
         "duplicated profile block or a per-lane arm in the chart"
     )
-    assert diff["value_deltas"] == {
-        p: diff["value_deltas"][p] for p in diff["kv_paths"]
-    }, (
-        f"cf-161 C03 AC2: value deltas outside the kv path: "
-        f"{sorted(p for p in diff['value_deltas'] if p not in diff['kv_paths'])} — the allowed "
+    # cf-161 C03 review nit (diagnostics-only, meaning unchanged): the old
+    # form indexed value_deltas[p] over kv_paths — on a byte-copy pair the
+    # deltas are EMPTY while the kv PATH still exists on both sides, so the
+    # copy-refusal crashed with a KeyError instead of speaking. Same law,
+    # now stated without indexing: nothing outside the kv path may differ.
+    outside = {p: v for p, v in diff["value_deltas"].items() if p not in diff["kv_paths"]}
+    assert not outside, (
+        f"cf-161 C03 AC2: value deltas outside the kv path: {sorted(outside)} — the allowed "
         "delta set is {kv-cache-dtype} after identity folding (served id/model-path/pool names "
         "fold away or are legitimately shared: both variants serve the same pack)"
     )
-    assert len(diff["kv_paths"]) == 1 and set(diff["value_deltas"].values()) == {("i8", "i4r")}, (
-        f"cf-161 C03 AC2: the kv delta is not exactly i8 -> i4r: {diff['value_deltas']}"
+    assert len(diff["kv_paths"]) == 1 and diff["value_deltas"] == {
+        p: ("i8", "i4r") for p in diff["kv_paths"]
+    }, (
+        "cf-161 C03 AC2 (anti-duplication law): the kv delta is not exactly i8 -> i4r: "
+        f"{diff['value_deltas']!r} — an EMPTY delta set here means the fifth lane is a byte-copy "
+        "of its TP2 sibling (the duplication this criterion exists to refuse); any other shape is "
+        "a kv value off the ruled pair"
     )
 
 

@@ -35,8 +35,17 @@
 # must redden the AC5 checker by name. Prose legs: AC1/AC5 ↔ T2; T1 keeps the
 # six-claimant grammar; the steady-state co-boot rows are AC5's.
 #
+# cf-161 C04 adds T5 (claim-math parity): the SIX-lane claim table bound to
+# THREE surfaces — values-derived per-lane GPU claims (TP1×2 -> the W7900 pool
+# at claim 1, TP2×3 -> the R9700 pool at claim 2), the NOTES.txt claim-math
+# block (naming the W7900 home, keeping the at-most-one-TP2 rule stated, and
+# stating the freed-two-R9700 arithmetic), and lane<->pool row pairing in the
+# roster note. Designed-RED at authoring: the TP1 repoint is C04-dev's byte.
+# Like T2, the checker carries a values-copy plant (a TP2 lane planted onto
+# the W7900 pool must redden BY NAME) — both directions of the pairing law.
+#
 # Run from the repo root:
-#   bash tests/notes/radiance-roster.sh          # T1..T4
+#   bash tests/notes/radiance-roster.sh          # T1..T5
 #   bash tests/notes/radiance-roster.sh T2       # subset
 set -euo pipefail
 
@@ -56,6 +65,10 @@ VALS_OLD="${RAD_ROSTER_VALS_OLD:-services/gpu-ai/prod/values.yaml}"
 R9700_CLAIM="amd.com/gpu-r9700"    # D21 (2026-11-22): ids-table product `r9700`
 RETIRED_R9700_CLAIM="amd.com/gpu-r9700"-"1"
 BARE_CLAIM="amd.com/gpu"
+# cf-161 C04 (Q5 ruling 2026-11-30): the 7448/00 patched-table pool the TP1
+# lanes repoint ONTO — a NEW name (never a retired-string target), twin of the
+# W7900 constants in the amd_gpu_testlib marked block (the one edit site).
+W7900_CLAIM="amd.com/gpu-w7900"
 RUNNER_LITERAL="gpu-ai/qwen3.8-flash-next-radiance"
 STRATA_CLAIMANT="strata"
 I4R_CLAIMANT="radiance-q27-i4r"   # cf-161 C03: the rebased fifth claimant (U-6's slot,
@@ -79,11 +92,11 @@ ok()  { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for t in 1 2 3 4; do WANT["t$t"]=1; done
+  for t in 1 2 3 4 5; do WANT["t$t"]=1; done
 else
   for a in "$@"; do
     lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^t[1-4]$ ]] || fail "unknown test id '$a' (expected T1..T4)"
+    [[ "$lc" =~ ^t[1-5]$ ]] || fail "unknown test id '$a' (expected T1..T5)"
     WANT["$lc"]=1
   done
 fi
@@ -102,7 +115,7 @@ require_note() { [ -f "$NOTE" ] || fail "$1: $NOTE missing — C06 (the roster n
 # its block exists anywhere.
 check_rows() {  # $1 = note path; env RAD_VALS overrides the values source
   NOTE_PATH="$1" VALS_PATH="${RAD_VALS:-$VALS}" VALS_OLD_PATH="$VALS_OLD" \
-  POOL="$R9700_CLAIM" SERVED_ENV="$SERVED_ID_ENV" python3 - <<'PY'
+  POOL="$R9700_CLAIM" POOL_W7900="$W7900_CLAIM" SERVED_ENV="$SERVED_ID_ENV" python3 - <<'PY'
 import os, re, sys, yaml
 
 note = open(os.environ["NOTE_PATH"]).read()
@@ -113,6 +126,16 @@ except FileNotFoundError:
     old_doc = {}
 pool = os.environ["POOL"]
 served_env = os.environ["SERVED_ENV"]
+# cf-161 C04 (Q5/Q6 wave): the pool claim is PER LANE — the two TP1 lanes ride
+# the W7900 pool, everyone else the R9700 pool. This bash-twin map mirrors the
+# python authority radiance_testlib.LANE_POOL_CLAIM (same law as the bash
+# name-needle twins: a lane-composition change lands in BOTH, never here
+# alone). An unmapped lane falls back to the R9700 pool — the default is the
+# TP2 truth, never a silent skip.
+pool_by_lane = {"radiance-q27": os.environ["POOL_W7900"],
+                "radiance-flash-tp1": os.environ["POOL_W7900"]}
+def pool_of(key):
+    return pool_by_lane.get(key, pool)
 
 # cf-160 batched Q9 pair table (C02 AC5): lane -> (requests, limits) strings.
 Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("24Gi", "24Gi"),
@@ -132,7 +155,7 @@ def lane(tree, key):
         if entry.get("name") == served_env:
             served = str(entry.get("value", ""))
     return {
-        "claim": str(res.get("requests", {}).get(pool) or res.get("limits", {}).get(pool) or ""),
+        "claim": str(res.get("requests", {}).get(pool_of(key)) or res.get("limits", {}).get(pool_of(key)) or ""),
         "replicas": str(ctrl.get("replicas", cont.get("replicas", ""))),
         "served": served or "",
         "memory": (str(res.get("requests", {}).get("memory") or ""),
@@ -174,7 +197,7 @@ for key, want in rows.items():
     # a broken reader, never an absence. From cf-160 C02 the reads come from
     # the GPU file: absent lanes are the designed red of the pre-landing wave.
     if not want["claim"]:
-        errs.append(f"{key}: the gpu-tree read yielded no {pool!r} claim for this claimant — the claim is REQUIRED and an empty read is a broken reader (or the relocation has not landed); this row cannot be machine-checked")
+        errs.append(f"{key}: the gpu-tree read yielded no {pool_of(key)!r} claim for this claimant — the claim is REQUIRED and an empty read is a broken reader (or the relocation has not landed); this row cannot be machine-checked")
     elif want["claim"] not in cells[1:]:
         errs.append(f"{key}: row {cells} does not carry the shipped claim count {want['claim']!r}")
     if not want["replicas"]:
@@ -218,7 +241,10 @@ if "strata" in doc:
         errs.append("services/gpu carries a top-level strata: subtree — strata stays APU-side on gpu-ai (cf-160 C02/C04: it exits the gpu pool table)")
 strata_tree_claim = ((doc.get("llama-swap") or {}).get("app-template") or {}).get("controllers", {}).get("strata", {})
 sres = (strata_tree_claim.get("containers", {}).get("strata") or {}).get("resources") or {}
-if str(sres.get("requests", {}).get(pool) or sres.get("limits", {}).get(pool) or ""):
+# cf-161 C04 tightening (same per-lane-pool wave): with TWO live pools, the
+# retired-claimant bar must read BOTH keys — a strata controller resurfacing
+# on the W7900 pool is as forbidden as one on r9700.
+if any(str(sres.get(m, {}).get(p) or "") for m in ("requests", "limits") for p in (pool, os.environ["POOL_W7900"])):
     errs.append("the gpu llama-swap overlay carries a strata pool claim — the pool-of-2 table lost strata when the cards moved (C02/C04)")
 srow = find_row("strata")
 if srow is not None:
@@ -379,6 +405,102 @@ PY
   printf '%s' "$diag" | grep -qE 'radiance: (gpu values memory pair .* != the batched-Q9 re-pin table|roster row does not carry)' \
     || fail "T4: the pair-skew plant reddened for the WRONG reason: $diag"
   ok "T4: the row checker reddens, naming the reason, on a planted claim-count mismatch, a planted sibling served id, a planted claimant-cell rename (teeth on both channels AND the row-binding law), and a planted fn pair-table skew reddens the AC5 memory checker"
+fi
+
+# --- T5: claim-math parity NOTES <-> roster <-> values claims (cf-161 C04) -------
+# The six-lane claim table read at three surfaces at once (Q5/Q6 wave): the
+# per-lane GPU claim derived from the values, the NOTES claim-math block, and
+# the roster note's lane<->pool row pairing. TP1x2 onto the single-card W7900
+# at claim 1; TP2x3 stay on the two-card R9700 at claim 2. DESIGNED-RED until
+# C04-dev moves the two TP1 claim pairs and co-moves the two prose surfaces.
+if want t5; then
+  require_note T5
+  check_claim_math() {  # $1 = note path; env RAD_VALS overrides the values source
+    NOTE_PATH="$1" VALS_PATH="${RAD_VALS:-$VALS}" \
+    W7900="$W7900_CLAIM" R9700="$R9700_CLAIM" \
+    NOTES_TXT="charts/radiance/templates/NOTES.txt" \
+    python3 - <<'PY'
+import os, re, sys, yaml
+
+note = open(os.environ["NOTE_PATH"]).read()
+notes = open(os.environ["NOTES_TXT"]).read()
+doc = yaml.safe_load(open(os.environ["VALS_PATH"])) or {}
+w7900, r9700 = os.environ["W7900"], os.environ["R9700"]
+TP1 = ("radiance-q27", "radiance-flash-tp1")
+TP2 = ("radiance", "radiance-q27-tp2", "radiance-q27-i4r")
+WANT = {**{lane: (w7900, "1") for lane in TP1},
+        **{lane: (r9700, "2") for lane in TP2}}
+errs = []
+
+def gpu_claims(node):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k in ("requests", "limits") and isinstance(v, dict):
+                for rk, rv in v.items():
+                    if str(rk).startswith("amd.com/"):
+                        yield (str(rk), str(rv))
+            else:
+                yield from gpu_claims(v)
+    elif isinstance(node, list):
+        for item in node:
+            yield from gpu_claims(item)
+
+for lane, (pool, count) in WANT.items():
+    block = doc.get(lane)
+    if not isinstance(block, dict):
+        errs.append(f"{lane}: no values block — the six-lane claim table has no tree side to bind")
+        continue
+    got = sorted(set(gpu_claims(block)))
+    if got != [(pool, count)]:
+        errs.append(f"{lane}: gpu values claim {got} != the ruled W7900-wave pairing [{(pool, count)}] "
+                    "— per-lane pool authority: TP1 lanes onto the W7900 pool at 1, TP2 lanes on "
+                    "the R9700 pool at 2 (the claim must be EXACTLY one key/value across both maps)")
+    row = [ln for ln in note.splitlines() if lane in ln and pool in ln]
+    if not row:
+        errs.append(f"{lane}: no roster row pairs the lane with {pool} — the claim table cells "
+                    "must name the pool the lane actually claims")
+
+if w7900 not in notes:
+    errs.append(f"the NOTES claim-math block never names {w7900} — the TP1 lanes' new home has no "
+                "rendered-surface story (NOTES co-move, C04 Tasks)")
+if not re.search(r"(?i)at most one TP2", notes):
+    errs.append("the NOTES claim-math block no longer states the at-most-one-TP2 rule — claim 2 of "
+                "the two-card R9700 pool is TP2 arithmetic that SURVIVES the W7900 wave")
+if not re.search(rf"(?i)free[^.]{{0,90}}{re.escape(r9700)}|{re.escape(r9700)}[^.]{{0,90}}free", notes):
+    errs.append("the NOTES claim-math block does not state the freed-two-R9700 arithmetic — the "
+                "point of the TP1 repoint is that both R9700s free up for the TP2 tier; the "
+                "sentence must be there for the next reader's scale-up")
+if errs:
+    print("\n".join(errs))
+    raise SystemExit(1)
+PY
+  }
+  # Teeth FIRST (fail-fast order, cf-161 C03 grammar lesson): the live read is
+  # a designed-red until C04 lands, so a plant placed after it would never
+  # fire today — and an unexercised checker is the vacuity this repo refuses.
+  # Plant a TP2 lane ONTO the W7900 pool in a values copy — the checker must
+  # redden BY NAME. Works pre- and post-move: q27-tp2's r9700/"2" line exists
+  # in both worlds.
+  vprobe=$(mktemp)
+  VALS_PATH="$VALS" VPROBE="$vprobe" PLANT_TO="$W7900_CLAIM" python3 - <<'PY' || { rm -f "$vprobe"; fail "T5 tooth: found no radiance-q27-tp2 r9700 claim line to plant in $VALS — the claim read is blind to its own fixture"; }
+import os
+src, dst, to = os.environ["VALS_PATH"], os.environ["VPROBE"], os.environ["PLANT_TO"]
+text = open(src).read()
+i = text.index("\nradiance-q27-tp2:")
+old = 'amd.com/gpu-r9700: "2"'
+j = text.index(old, i)
+open(dst, "w").write(text[:j] + f'{to}: "2"' + text[j + len(old):])
+PY
+  rc=0
+  diag=$(RAD_VALS="$vprobe" check_claim_math "$NOTE" 2>&1) || rc=$?
+  rm -f "$vprobe"
+  [ "$rc" -ne 0 ] || fail "T5: a TP2 lane planted onto the W7900 pool passed the claim checker — the pairing law is an always-pass"
+  printf '%s' "$diag" | grep -qE 'radiance-q27-tp2: gpu values claim' \
+    || fail "T5: the TP2-plant reddened for the WRONG reason (must name radiance-q27-tp2): $diag"
+  rc=0
+  diag=$(check_claim_math "$NOTE" 2>&1) || rc=$?
+  [ "$rc" -eq 0 ] || fail "T5: claim-math parity violated (cf-161 C04 — diagnostics above): $diag"
+  ok "T5: the six-lane claim table holds at all three surfaces — values claims TP1x2 on the W7900 pool at 1 and TP2x3 on the R9700 pool at 2, NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04)"
 fi
 
 printf 'PASS: radiance roster-note contract checks (%s ok)\n' "$checks"

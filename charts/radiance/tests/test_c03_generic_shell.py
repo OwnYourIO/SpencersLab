@@ -76,8 +76,11 @@ def _fixture(key: str) -> dict:
 def _fold(text: str) -> str:
     """Fold the pool name to the fixture token (see the fixture header): the rename
     is the one difference C03 may inherit, and a retired-pool spelling folds to
-    `<POOL>-1`, which matches nothing."""
-    return text.replace(R.GPU_CLAIM, "<POOL>")
+    `<POOL>-1`, which matches nothing. cf-161 C04: TWO live pools now — the
+    invariance proof is pool-agnostic by design (the per-lane key exactness
+    lives in the claim teeth and the tp-vs-claim leg, which read
+    LANE_POOL_CLAIM[lane]), so both ruled pool names fold to the same token."""
+    return text.replace(R.GPU_CLAIM, "<POOL>").replace(R.W7900_CLAIM, "<POOL>")
 
 
 def _rendered_deployment(key: str) -> dict:
@@ -522,7 +525,9 @@ def test_c03_tp_env_matches_the_gpu_claim(name):
     assert R.ENV_TP in env, f"C03/D43 [{name}]: no RADIANCE_TP to compare (see the env-authority leg)"
     spec = _rendered_deployment(name)["spec"]["template"]["spec"]
     ctr = next(c for c in spec["containers"] if c.get("name") == R.SERVE_NAME)
-    claim = (ctr.get("resources") or {}).get("requests", {}).get(R.GPU_CLAIM)
+    # cf-161 C04: the claim key is per-lane (TP1 lanes ride the W7900 pool) —
+    # the tp-pins-one-card law bites the lane's OWN pool key exactly as before.
+    claim = (ctr.get("resources") or {}).get("requests", {}).get(R.LANE_POOL_CLAIM[name])
     assert str(env[R.ENV_TP]) == str(claim), (
         f"C03/D43 [{name}]: RADIANCE_TP={env[R.ENV_TP]!r} but the pod claims {claim!r} cards — "
         "tp pins one card per rank; a split here is a Pending forever or two ranks on one card"
@@ -679,8 +684,10 @@ def test_c03_invariance_catches_planted_drift(key, release):
     # there); the claim and probe arms still prove the comparison bites.
     for m in ("requests", "limits"):
         claims = ctr.setdefault("resources", {}).setdefault(m, {})
-        assert R.GPU_CLAIM in claims, f"{release}: no live claim in {m} to plant on"
-        claims[R.GPU_CLAIM] = "7"
+        # cf-161 C04: plant on the lane's OWN pool key (per-lane authority) —
+        # the teeth bite the planted drift exactly as they bit the r9700-only key.
+        assert R.LANE_POOL_CLAIM[key] in claims, f"{release}: no live claim in {m} to plant on"
+        claims[R.LANE_POOL_CLAIM[key]] = "7"
     if "livenessProbe" in ctr:
         del ctr["livenessProbe"]
     gspec = planted["spec"]["template"]["spec"]
@@ -795,11 +802,13 @@ def test_c03_chart_ships_no_lane_data():
     )
     live_claims = [
         ln for ln in text.splitlines()
-        if re.match(r"^\s*" + re.escape(R.GPU_CLAIM) + r":\s*[\"']?[0-9]", ln) and not ln.lstrip().startswith("#")
+        if re.match(r"^\s*" + "(" + re.escape(R.GPU_CLAIM) + "|" + re.escape(R.W7900_CLAIM) + ")"
+        + r":\s*[\"']?[0-9]", ln) and not ln.lstrip().startswith("#")
     ]
     assert not live_claims, (
         f"C03 AC2: the chart still ships a live GPU claim line {live_claims} — every release of a generic shell "
-        "would claim the fn lane's card count (the per-block claim pair is the carrier)"
+        "would claim the fn lane's card count (the per-block claim pair is the carrier). cf-161 C04: "
+        "the scan covers BOTH live pools — a shell claim on either pool is the same coupling."
     )
     for literal, what in (
         (R.PACK_LFS_SHA, "the fn pack LFS sha"),

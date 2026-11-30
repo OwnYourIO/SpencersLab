@@ -273,6 +273,9 @@ GPU_CLAIM = AMDNAMES.R9700_CLAIM                  # pending-lane resolved by D24
 GPU_CLAIM_BARE = AMDNAMES.BARE_GPU_CLAIM         # claimed NOWHERE since cf-160 C01 (gpu router claim-less;
 # the name only ever rode the gpu overlay ADD, now deleted)
 APU_CLAIM = AMDNAMES.APU_CLAIM                  # llama-swap's pool (must NOT be radiance's)
+W7900_CLAIM = AMDNAMES.W7900_CLAIM              # cf-161 C04 (Q5 ruling): the W7900 pool the TP1
+# lanes move ONTO — 7448/00 patched-table row, sanitizer output; name resolves
+# through the same canonical block (one edit site), never a forked literal.
 SUPPLEMENTAL_GROUPS = [486]                 # kfd, live-verified (RESEARCH RQ3); render/video join per C06 receipt
 GRACE_SECONDS = 180                         # engine drains ~60-120 s on SIGTERM — NOT strata's 420 child-choreography number
 INIT_NAME = "radiance-fetch"
@@ -774,7 +777,10 @@ def amd_gpu_ledger_names() -> dict:
         m = re.search(r"(amd\.com/)?(gpu-[a-z0-9][a-z0-9.-]*)", ln)
         if not m:
             continue
-        for device in ("7551", "1586"):
+        # cf-161 C04: 7448 (W7900) joins the ledger grammar once the patched
+        # table grows its row — the cross-chart identity leg reads the third
+        # pairing from this same single authority.
+        for device in ("7551", "1586", "7448"):
             if device in ln and device not in out:
                 out[device] = m.group(2)
     return out
@@ -962,6 +968,27 @@ ALL_LANE_NAMES = ("radiance", Q27_APP_NAME) + NEW_LANE_NAMES
 assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
     "cf-161: the per-lane kv authority map and the lane roster diverged — "
     "every lane authors its kv input, no lane may be missing from this map"
+)
+
+# The PER-LANE GPU POOL authority (cf-161 C04, Q5/Q6 rulings 2026-11-30): the
+# two TP1 lanes repoint onto the single-card W7900 pool; the three TP2 lanes
+# stay on the two-card R9700 pool. This map is the ONE place the lane->pool
+# pairing is spelled; every claim leg reads it (a lane's authored claim that
+# disagrees with its map entry reddens — both directions: a TP1 left on
+# r9700, a TP2 drifted onto w7900). The card arithmetic the map encodes:
+# TP2 claim 2 of the 2-card r9700 pool (at most one TP2 UP), TP1 claim 1 of
+# the 1-card w7900 pool (at most one TP1 UP), and both TP1s off r9700 free
+# the two R9700 cards for the TP2 tier — the arithmetic C04's NOTES/roster
+# co-move states.
+TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME)
+TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME)
+LANE_POOL_CLAIM = {
+    **{lane: W7900_CLAIM for lane in TP1_LANE_NAMES},
+    **{lane: GPU_CLAIM for lane in TP2_LANE_NAMES},
+}
+assert set(LANE_POOL_CLAIM) == set(ALL_LANE_NAMES), (
+    "cf-161 C04: the per-lane pool authority map and the lane roster diverged — "
+    "every lane rides exactly one pool in this map"
 )
 
 

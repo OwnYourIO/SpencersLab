@@ -60,7 +60,16 @@ app-template:
   # plugin CODE constants, §R7-Q1/Q2). This node advertises exactly
   # amd.com/gpu-r9700 (the R9700s, PCI 7551 revision C0 — a pool of TWO
   # devices since the TP2 wave) and
-  # amd.com/gpu-8060s (the Strix APU, 1586, carried rows — unchanged) — a
+  # amd.com/gpu-8060s (the Strix APU, 1586, carried rows — unchanged).
+  # [2026-11-30 cf-161 C04, dated: "advertises exactly" above is the two-pool
+  # era — since the W7900 wave the patched table also carries 7448/00, so the
+  # node is expected to advertise a THIRD pool, amd.com/gpu-w7900, single-card
+  # (Q5 ruling: the pair is ASSUMED without a pre-landed lspci paste; the
+  # deploy-time advertisement verifies it — a print without gpu-w7900 leaves
+  # the W7900-claiming TP1 lanes Pending, loud, and the row is re-ruled,
+  # never guessed per RESEARCH §6). The two TP1 lanes repoint onto it; the
+  # three TP2 lanes keep claiming the R9700 pair.]
+  # The scheduler determinism below is pool-neutral: a
   # pod requesting the R9700 pool can ONLY ever receive the R9700
   # (scheduler determinism replaces the
   # nodeId-ascending APU-first accident that crash-looped charts/vllm

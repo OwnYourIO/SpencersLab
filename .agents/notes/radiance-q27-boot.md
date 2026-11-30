@@ -351,6 +351,18 @@ Read, in order:
    Expect the claim `amd.com/gpu-r9700: 1` and the 24Gi request==limit
    pair (cpu and the claim are chart-inherited — D26, the overlay cannot
    remove them).
+   [2026-11-30 cf-161 C04 — dated annotation, the step text above stays as
+   the gpu-ai-era record: this console is the C04 deploy console. On the gpu
+   VM the q27 lane now claims the W7900 repoint, so the reads above expect
+   the node to advertise `amd.com/gpu-w7900: 1` (single card — the Q5
+   ruling's assumed 7448/00 patched-table row; this very print IS its
+   verification) and the pod's resources to carry the `amd.com/gpu-w7900:
+   "1"` pair beside the unchanged 24Gi request==limit. A node print WITHOUT
+   `gpu-w7900` is the ruled STOP: the lane stays Pending, the row is
+   re-ruled, nothing is guessed (RESEARCH §6); the first successful boot
+   print is the receipt the Q6 compute-and-go ruling books. The
+   `amd.com/gpu-r9700: 1` expectation and the ai-gpu node name above are
+   history — read them as the pre-relocation, pre-repoint shape.]
 7. **The `link` line.** The engine's own `link` row is the authoritative
    host↔card witness on this box (D50(2)); `/diagnostics` re-reads it
    live. Expect `16.0 GT/s x4` — the chapter is CLOSED (D44/D51). A lower

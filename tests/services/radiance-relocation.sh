@@ -169,6 +169,12 @@ TABLE = {
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
 }
 POOL = "amd.com/gpu-r9700"
+# cf-161 C04 (Q5/Q6 wave, dated): the pool claim is PER LANE — the two TP1
+# lanes repointed onto the W7900 pool, the TP2 lanes stay here. Python-side
+# authority is charts/radiance/tests/radiance_testlib.py LANE_POOL_CLAIM;
+# a lane-composition change lands in both (bash-twin law), unmapped = TP2.
+POOL_BY_LANE = {"radiance-q27": "amd.com/gpu-w7900",
+                "radiance-flash-tp1": "amd.com/gpu-w7900"}
 errs = []
 for lane, want in TABLE.items():
     block = doc.get(lane)
@@ -182,9 +188,11 @@ for lane, want in TABLE.items():
     if (str(req.get("memory")), str(lim.get("memory"))) != want["mem"]:
         errs.append(f"{lane}: memory pair {req.get('memory')!r}/{lim.get('memory')!r} != the Q9 table "
                     f"{want['mem'][0]}/{want['mem'][1]} — AC5 (request==limit keeps the Guaranteed booking)")
-    if str(req.get(POOL)) != want["claim"] or str(lim.get(POOL)) != want["claim"]:
-        errs.append(f"{lane}: claim {req.get(POOL)!r}/{lim.get(POOL)!r} != the byte-moved {want['claim']!r} "
-                    "(TP shape — claims were NOT eligible to move)")
+    pool = POOL_BY_LANE.get(lane, POOL)
+    if str(req.get(pool)) != want["claim"] or str(lim.get(pool)) != want["claim"]:
+        errs.append(f"{lane}: claim {req.get(pool)!r}/{lim.get(pool)!r} on pool {pool!r} != the byte-moved {want['claim']!r} "
+                    "(the claim COUNT is the TP shape and never moved; the pool KEY is per-lane since "
+                    "cf-161 C04: TP1 lanes ride the W7900 pool, TP2 lanes the R9700 pool)")
     if str(ctrl.get("replicas")) != str(want["replicas"]):
         errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} (fn alone lives; the rest parked)")
     envs = {e.get("name"): str(e.get("value")) for e in cont.get("env") or []}

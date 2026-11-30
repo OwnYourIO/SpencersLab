@@ -1509,6 +1509,18 @@ radiance:
     # U-1 free -m / allocatable print confirms the premise — allocatable
     # materially below it (working rule: < ~135 GiB) sends the pair table back
     # via NEEDS_INFO with a reduced proposal BEFORE any sync.
+    # [2026-11-30 cf-161 C04 — annotate, never rewrite: the "CLAIM-blocked
+    # (2 of 2), never RAM-blocked" clause above is the one-pool era, and the
+    # W7900 repoint (owner Q5 ruling) retired it for the TP1 tier — fn + a TP1
+    # lane SPANS POOLS (fn 2 of the amd.com/gpu-r9700 pair, the TP1 1 of the
+    # single-card amd.com/gpu-w7900), so that row is claim-SCHEDULABLE and
+    # RAM-blocked (110 + 24, or fn's twin at 110 + 110, plus ~25 over 137.5).
+    # The 2-of-2 claim-block survives only within the TP2 tier, lane against
+    # lane. The retired causal "so" at the replicas note below ("fn UP claims
+    # BOTH cards, so the q27 lane only comes up after fn is scaled down")
+    # moved with this clause: fn's claim of 2 of 2 stands verbatim, but the
+    # DOWN-first ORDER against q27 now binds on RAM alone, the pools being
+    # separate.]
     guaranteedMemoryGi: 110
     # D43 (2026-11-22) moved the hostPoolMib / maxModelLen / maxNumSeqs / tp
     # ledger scalars out of this stanza: their values are env entries on the
@@ -1662,6 +1674,13 @@ radiance:
               # arithmetic above; receipt-gated by U-1). The new premise unlocks
               # the flash-TP1 + q27 co-boot row: 110 + 24 = 134 <= 137.5 — YES,
               # schedulable AND RAM-feasible as a pair on the gpu node.
+              # [2026-11-30 cf-161 C04 — annotate, never rewrite: the W7900
+              # repoint (owner Q5 ruling) inverts this co-boot row — both TP1
+              # lanes now claim the single-card amd.com/gpu-w7900 pool, so
+              # flash-TP1 + q27 is CLAIM-blocked (1 + 1 > 1) whatever the RAM
+              # says: at most one TP1 UP. The 134 <= 137.5 sum stands as the
+              # shared-pool era's arithmetic; each TP1 lane's own resources
+              # block below carries its corrected row.]
               # GUARANTEED QoS (Q7 + cf-143 D15): requests == limits, extended
               # resource included (extended resources REQUIRE an equal
               # integer pair — the kubelet rejects requests != limits for
@@ -1729,6 +1748,11 @@ radiance:
 # keeps exactly one home; the halves meet at the composed vector, pinned by the
 # suite equality and witnessed by the boot echo (roster note:
 # .agents/notes/radiance-multi-instance-roster.md).
+# [2026-11-30 cf-161 C04 — annotate, never rewrite: "the SAME single R9700" in
+# the header above is the one-pool era — the owner Q5 ruling repointed this
+# lane onto the node's separate single-card amd.com/gpu-w7900 (its claim pair
+# lives in this block's resources maps below). "One engine live at a time"
+# survives; what binds it now is the 1-of-1 W7900 claim, not R9700 pool math.]
 # THE SWITCH DISCIPLINE (D54(1)) — the law this lane lives by:
 #  * Scale ORDER: fn DOWN first, then q27 UP. fn replicas 0 must land before
 #    q27 scales to 1. A both-up lands PENDING, not OOM — three INDEPENDENT
@@ -1767,6 +1791,13 @@ radiance:
 #    pod holds BOTH cards while it is UP), so the swap is now CLAIM-MATH:
 #    with fn scheduled, zero cards remain and a q27 pod Pends forever. "fn
 #    DOWN first, then q27 UP" (D54(1)) stands verbatim, for a new reason.
+#    [2026-11-30 cf-161 C04 — annotate, never rewrite: the blocker moved
+#    nature again with the W7900 repoint (owner Q5 ruling). The pair above is
+#    the TP2 tier's alone now; a q27 pod beside fn claims the SEPARATE
+#    single-card amd.com/gpu-w7900, so it is claim-SCHEDULABLE beside fn and
+#    Pends on host RAM (110 + 24 + ~25 > 137.5) — the claim-blocked TP1 pair
+#    today is flash-TP1 + q27, 1 + 1 over the one-card pool. The ORDER above
+#    stands verbatim and now binds on RAM alone, the pools being separate.]
 #  * Blocker (b) VRAM: as written; fn TP2 spreads across BOTH cards, so
 #    beside-fn never reaches the one-card claimable ceiling — moot under
 #    shape A's claim math, unchanged for any future co-residency ruling.
@@ -1786,6 +1817,11 @@ radiance:
 #    so this block is the claim's ONLY home and nothing is inherited — the
 #    pinned NUMBER (1) stands, the inheritance rationale retires with the
 #    pre-split wave it described.
+#  * [2026-11-30 cf-161 C04 — annotate, never rewrite: the pin LAW stands, the
+#    pool NAME moved — this release now OVERLAY-PINS amd.com/gpu-w7900 "1" in
+#    both maps (owner Q5 ruling: the single-card repoint; the dated note in
+#    this block's resources map below is the corrected twin). The
+#    amd.com/gpu-r9700 spelled above is the one-pool era's name for the pin.]
 # cf-160 batched Q9 (2026-11-28 OWNER ruling — annotate, never rewrite: the
 # three-blockers history above stands as the gpu-ai-era record): the fleet
 # relocated to gpu's 150 GB VM — ~139.7 GiB total, ~137.5 allocatable-class,
@@ -1800,6 +1836,15 @@ radiance:
 # claim-wise and RAM-wise. q27 still rests at replicas 0 (owner scale act, Q8
 # relocated-as-is). Receipt-gated by U-1 (working rule: allocatable < ~135 GiB
 # returns the pair table via NEEDS_INFO before any sync).
+# [2026-11-30 cf-161 C04 — annotate, never rewrite: both claim-wise answers
+# above predate the W7900 repoint (owner Q5 ruling). fn + a TP1 lane now SPANS
+# POOLS — fn 2 of the amd.com/gpu-r9700 pair, the TP1 1 of the single-card
+# amd.com/gpu-w7900 — so that row is claim-schedulable and RAM-blocked
+# (110 + 24, or fn's twin at 110 + 110, plus ~25 over 137.5), not
+# claim-blocked; the 2-of-2 claim-block survives only within the TP2 tier,
+# lane against lane. And the row the Q9 premise unlocked inverted: flash-TP1 +
+# q27 is now CLAIM-blocked (1 + 1 over the one-card W7900 pool) — its
+# 134 <= 137.5 RAM answer is unreachable, at most one TP1 UP.]
 radiance-q27:
   app-template:
     # The pack ledger's home AND the fetch FORM's PACK (the chart-side FORM
@@ -1976,8 +2021,8 @@ radiance-q27:
               # feeds the limit-minus-printed-pinned >= 4 law
               # (24 - 8.5 = 15.5 >= 4). cpu "8" is written here too: the chart
               # ships no resources map, so nothing is inherited (the
-              # deep-merge add/update law, cf-143 D26). The amd.com/gpu-r9700
-              # claim is now OVERLAY-PINNED at 1 in BOTH maps (cf-144
+              # deep-merge add/update law, cf-143 D26). The pool claim is now
+              # OVERLAY-PINNED at 1 in BOTH maps (cf-144
               # C01/P05): the chart pair moved to 2 with the fn TP2 flip
               # (shape A — one pod holding both cards while UP), and plain
               # inheritance would strand this release at claim 2, Pending
@@ -1994,14 +2039,31 @@ radiance-q27:
               # renders nothing and this block's 1 is the q27 claim's only
               # home. The cf-143 D26 ADD/UPDATE law still governs how the
               # pair crosses the appset.
+              # [2026-11-30 cf-161 C04 — the W7900 repoint, Q5/Q6 compute-and-go;
+              # the pin law above is unchanged, the pool NAME moved]: this lane
+              # now claims the node's third card, a 48 GB Radeon Pro W7900 —
+              # amd.com/gpu-w7900, the 7448/00 patched-table row ASSUMED per the
+              # owner Q5 ruling; the node's advertisement at deploy verifies the
+              # pool and no gpu-w7900 print stops lane-UP for a row re-ruling
+              # (plan gate posture). The 24Gi pair is HOST math — the 16-20 GiB
+              # cgroup band plus the 4 GiB engine slack does not move when the
+              # card does — so it stands, computed unchanged against the W7900
+              # premise; the first boot prints the receipt (Q6). What the swap
+              # re-opens is the CARD-side question in the MAX_MODEL_LEN comment
+              # above: its "PREDICTED NOT TO FIT" priced one 32 GB card, and the
+              # same documented numbers against the W7900's ~44.7 GiB usable
+              # (~16.0 GiB pool at the ~64 KiB effective cost + 28.76 GiB
+              # weights) land borderline, so 262144 keeps its ruling and the
+              # print adjudicates. No throughput or capacity gain is claimed —
+              # zero W7900 perf data exists (RESEARCH §6, confidence 2/10).
               requests:
                 cpu: "8"
                 memory: "24Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
               limits:
                 cpu: "8"
                 memory: "24Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
         # No initContainers here (D35): the staging init is chart mechanism —
         # the pinned curl image, the hash budget, the stage posture and the
         # fetch FORM it runs, identical bytes to the fn lane's by construction
@@ -2018,6 +2080,9 @@ radiance-q27:
 # id. The switch law, the sync-over-hand-scale rule and the memory math that
 # forbids co-booting these two live are the header block at radiance: above —
 # read it before touching either replicas value.
+# [2026-11-30 cf-161 C04, dated]: with the W7900 repoint the twins ALSO
+# claim-block each other — both claim 1 of the single-card amd.com/gpu-w7900
+# pool, so at most ONE TP1 lane is UP whatever the RAM says.
 radiance-flash-tp1:
   app-template:
     # THE SINGLE-CARD TWIN (OQ-F): the cf-143 TP1-era recipe as a SECOND
@@ -2067,7 +2132,13 @@ radiance-flash-tp1:
         # the gpu-ai node's; [2026-11-28 cf-160 batched Q9: on gpu the 150 GB
         # premise — 137.5 allocatable-class — makes flash-TP1 + q27 a co-boot
         # YES row: 110 + 24 = 134 <= 137.5 — while fn + this lane stays
-        # CLAIM-blocked (2+1 over a pool of 2)]). The
+        # CLAIM-blocked (2+1 over a pool of 2)]. [2026-11-30 cf-161 C04 —
+        # annotate, never rewrite: the W7900 repoint INVERTS both halves of
+        # that row: the two TP1 lanes now share the single-card
+        # amd.com/gpu-w7900 pool, so flash-TP1 + q27 is CLAIM-blocked (1+1 > 1)
+        # whatever the RAM says, while fn + this lane spans pools (fn 2 of the
+        # r9700 pair, this lane 1 W7900) and is RAM-blocked alone:
+        # 110 + 110 + ~25 > 137.5]). The
         # scale act is the runbook's down-then-up dance, never a git default.
         replicas: 0
         containers:
@@ -2094,6 +2165,24 @@ radiance-flash-tp1:
             # rides with it (tier+mirror are mutually exclusive while a
             # group streams; here the tier simply stays absent, as in the
             # transcription). No api-key env (keyless cf-143 D8).
+            # [2026-11-30 cf-161 C04 — the W7900 re-price pass, Q6
+            # compute-and-go]: this lane now runs on the node's 48 GB Radeon
+            # Pro W7900 (pool amd.com/gpu-w7900, the 7448/00 row ASSUMED per
+            # the owner Q5 ruling — the node's advertisement at deploy verifies
+            # the pool, and lane-UP waits for that print). The re-derivation,
+            # byte by byte: RADIANCE_HOST_POOL_MIB is HOST-RAM math — the
+            # expert tier's footprint does not move when the card does — so
+            # 43000 STANDS at the W7900 premise. RADIANCE_KV_RESIDENT 32768
+            # also STANDS, now with a named reason: it was authored in the 32 GB
+            # era, when no single card could hold the whole resident budget and
+            # the engine fit it to available; the W7900's ~44.7 GiB usable
+            # (48 GB decimal) holds it outright, so the figure is the FLOOR the
+            # boot print starts from. Growing the mirror is the first boot's
+            # call — zero W7900 perf data exists (RESEARCH §6, confidence 2/10)
+            # and an upward move is a follow-up one-line edit of this entry with
+            # the print as its receipt, never a guess in git. No capacity or
+            # throughput figure is asserted here (the C04 ban on invented
+            # throughput rides every memory byte this wave touched).
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
@@ -2150,23 +2239,33 @@ radiance-flash-tp1:
               # same ~66 GiB-class working set as fn; alone on the pool it fits
               # the 137.5 allocatable-class premise with the ~25 GiB resident
               # budget; paired with q27 it is the unlocked co-boot row, 134 <= 137.5.]
+              # [2026-11-30 cf-161 C04, annotate never rewrite: the co-boot row
+              # above was the SHARED-pool era; on the W7900 the pair is
+              # claim-blocked (both TP1 lanes claim the one-card pool). The
+              # 110Gi pair itself stands unchanged — it is HOST math, priced by
+              # the D15 fn-pair law against the 137.5 premise, and a GPU card
+              # swap moves no host byte. The first boot on the W7900 prints the
+              # receipt (Q6 compute-and-go).]
               # 110 GiB request==limit — the fn pair held EXACTLY (the cf-143 D15
               # pod-class law at the chart): this lane re-boots the SAME model
               # with the SAME working set, so the cgroup price is the same
               # owner-priced number, not a re-guess. cpu "8" mirrors fn
               # (cf-143 D26: nothing is inherited — this map is the whole fact). The
-              # claim is the QUOTED "1": one card of the renamed pool, the
-              # lowest-KFD-NodeId free card (the header's placement rule);
-              # an unquoted pair is a different Helm type and this file's
+              # claim is the QUOTED "1": since cf-161 C04 it names the W7900
+              # pool (amd.com/gpu-w7900 — the Q5 ruling's repoint, this lane's
+              # whole card moving off the freed R9700 pair; the claim stays
+              # OVERLAY-PINNED at 1 by the cf-144 C01/P05 law and the pool is
+              # single-card, so the lowest-KFD-NodeId rule never gets a second
+              # candidate here); an unquoted pair is a different Helm type and this file's
               # quoted form is the shipped shape since C01.
               requests:
                 cpu: "8"
                 memory: "110Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
               limits:
                 cpu: "8"
                 memory: "110Gi"
-                amd.com/gpu-r9700: "1"
+                amd.com/gpu-w7900: "1"
 radiance-q27-tp2:
   app-template:
     # THE TWO-CARD TWIN (OQ-G): the q27 profile plus EXACTLY the TP pair
@@ -2203,6 +2302,15 @@ radiance-q27-tp2:
         # strata (1 + 2 > 2). Down-then-up discipline or a permanently
         # Pending pod; the 502-while-idle signature of the header applies to
         # its peer hop exactly as to the others.
+        # [2026-11-30 cf-161 C04 — annotate, never rewrite: "no card-consuming
+        # lane can boot" priced the shared-pool era — the TP1 lanes now claim
+        # the SEPARATE single-card amd.com/gpu-w7900 (owner Q5 ruling), so
+        # this lane's 2 of 2 on the amd.com/gpu-r9700 pair claim-blocks only
+        # TP2 claimants; q27 TP1 + this lane SPANS POOLS — claim-SCHEDULABLE
+        # and RAM-feasible (24 + 24 + ~25 ≤ 137.5), the YES row C04 opens,
+        # boot-print gated like every cell; flash-TP1 + this lane spans pools
+        # too but is RAM-blocked (110 + 24 + ~25 > 137.5). The strata cell is
+        # gpu-ai-era history.]
         replicas: 0
         containers:
           radiance:
@@ -2338,6 +2446,13 @@ radiance-q27-i4r:
         # Deployment-stage owner act carrying its own boot receipt, and the i4r
         # acceptance bar in the env block below must be on record before this id
         # routes to anything.
+        # [2026-11-30 cf-161 C04 — annotate, never rewrite: the pool-scoped
+        # sentence above holds on the amd.com/gpu-r9700 pool (i8 twin
+        # included — at most one TP2 UP survives TP2-vs-TP2), but "flash-TP1 +
+        # this lane is 1 + 2 > 2" predates the W7900 repoint (owner Q5
+        # ruling): flash-TP1 now claims the separate single-card
+        # amd.com/gpu-w7900, so that row SPANS POOLS — claim-SCHEDULABLE,
+        # RAM-blocked at 110 + 24 + ~25 > 137.5.]
         replicas: 0
         containers:
           radiance:

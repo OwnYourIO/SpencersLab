@@ -181,7 +181,8 @@ def test_c15_q27_absence_set():
 def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
     """D54(3)/AC2 pair truth, re-pinned by cf-144 C01 (P05): memory 24Gi
     request==limit stays overlay-authored; cpu "8" stays chart-INHERITED;
-    the R9700 pool claim (GPU_CLAIM, from the amd-gpu constants) arrives
+    the ruled pool claim (per-lane pool authority, from the amd-gpu constants —
+    W7900 since the cf-161 C04 repoint) arrives
     OVERLAY-PINNED at "1" — under the
     TP2 chart pair (2) plain inheritance would render 2 and strand q27
     Pending beside a live fn, so the subtree must author the claim itself
@@ -191,7 +192,12 @@ def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
     C03/D35 (the chart ships no claim to track) is the test_c144_ pair of
     legs below."""
     res = R.resources(R.serve_container(R.deployment(_q27_docs())))
-    want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": R.Q27_MEMORY, R.GPU_CLAIM: "1"}
+    # cf-161 C04 co-move (dated): the claim KEY follows the per-lane pool
+    # authority (q27 repoints onto the W7900 pool, Q5/Q6); the leg's law —
+    # overlay-PINNED claim 1, pair exact, cpu inherited — is unchanged.
+    # Designed-RED until the claim pair moves: the tree still authors r9700.
+    want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": R.Q27_MEMORY,
+            R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
     assert res.get("requests") == want, (
         f"cf-144 C01 AC2: q27 requests {res.get('requests')} != {want} — the 24Gi pair authored "
         "at the overlay, cpu chart-INHERITED (non-subtractable, D26), the claim OVERLAY-PINNED "
@@ -203,8 +209,8 @@ def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
 @helm_skip
 def test_c144_q27_subtree_authors_the_claim_pin_exactly():
     """cf-144 C01 AC2 (authored-value view): the pin must be REAL bytes in the
-    subtree — both maps carry the R9700 claim at "1" beside the 24Gi pair and
-    NOTHING else. A render-only pass could still let a future edit drift the
+    subtree — both maps carry the ruled pool claim at "1" beside the 24Gi pair
+    and NOTHING else (pool KEY per the cf-161 C04 per-lane authority map). A render-only pass could still let a future edit drift the
     pin; this leg pins the authored map itself. C03 carrier re-aim: the chart
     ships no resources map any more (mechanism-only shell), so cpu is
     AUTHORED beside the pair too — the exactness is unchanged, the map grew
@@ -214,7 +220,9 @@ def test_c144_q27_subtree_authors_the_claim_pin_exactly():
         "cf-144 C01: no radiance-q27 subtree — designed-red naming C01"
     )
     res = block["app-template"]["controllers"]["radiance"]["containers"]["radiance"]["resources"]
-    want = {"cpu": R.Q27_CPU, "memory": R.Q27_MEMORY, R.GPU_CLAIM: "1"}
+    # cf-161 C04 co-move (dated): pool KEY follows the per-lane authority map;
+    # the authored-exactness bar (map has exactly cpu+memory+claim) unchanged.
+    want = {"cpu": R.Q27_CPU, "memory": R.Q27_MEMORY, R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
     for m in ("requests", "limits"):
         assert res.get(m) == want, (
             f"cf-144 C01 AC2: q27 subtree {m} is {res.get(m)!r}, want exactly {want!r} — "
@@ -234,17 +242,21 @@ def test_c144_q27_claim_does_not_track_the_chart_count():
     claim lines in the bare chart render, and the q27 release still renders
     exactly 1/1 — its claim has exactly one author, the subtree."""
     _docs, raw = R.render(service=False)
+    # cf-161 C04 co-move: the scan widens from the r9700 name to ANY amd.com/
+    # claim — the shell ships no claim of ANY pool, and a future shell claim
+    # naming the new W7900 pool must be caught too, not slip a single-name needle.
     live = [ln.strip() for ln in raw.splitlines()
-            if R.GPU_CLAIM in ln and not ln.lstrip().startswith("#")]
+            if "amd.com/" in ln and not ln.lstrip().startswith("#")]
     assert not live, (
         f"C03 AC2: the bare chart render carries live claim lines {live} — a shell claim is the "
         "count every lane would track, which is exactly the coupling cf-144 C01 retired"
     )
     res = R.resources(R.serve_container(R.deployment(_q27_docs())))
-    got = {m: (res.get(m) or {}).get(R.GPU_CLAIM) for m in ("requests", "limits")}
+    pool = R.LANE_POOL_CLAIM[R.Q27_APP_NAME]   # cf-161 C04 per-lane authority (w7900)
+    got = {m: (res.get(m) or {}).get(pool) for m in ("requests", "limits")}
     assert got == {"requests": "1", "limits": "1"}, (
-        f"cf-144 C01: q27 renders claim {got} with the chart shipping none — the subtree pin is "
-        "the claim's only author (1/1 expected)"
+        f"cf-144 C01: q27 renders claim {got} on pool {pool!r} with the chart shipping none — the "
+        "subtree pin is the claim's only author (1/1 expected)"
     )
 
 
