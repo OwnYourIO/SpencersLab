@@ -253,8 +253,411 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   they ride the final summary comment for the owner. Lifecycle
   'Follow-up cards created' stays unchecked — no Inbox cards created.
 
+## C06 owner rulings (2026-11-27, push-model change — answered in-message)
+
+- 2026-11-27 human D13 (guard scope, verbatim: "The guard should be prod OR
+  dev, except for push-gh which stays prod."): every `main-sync.yaml` job
+  guard becomes contains-based membership over {prod, dev} — the
+  `dev,prod` comma-list form the ROLE law already provides — so the fan's
+  work jobs run when the executing instance carries either role;
+  `push-gh` alone stays `contains(vars.ROLE,'prod')` (only prod writes
+  GitHub). No job is dev-ONLY: it is (prod OR dev) everywhere except push-gh.
+- 2026-11-27 human D14 (push targets, verbatim: "I mean push the main branch
+  on prod forgejo to the upstream branch on dev and proxy-backup. To be
+  clear, these pushes should actually remain prod only."): the current
+  `push-dev` main→main shape is REPLACED by two prod-only push jobs taking
+  prod-main content to the branch named `upstream` on (1) the dev instance
+  repo CuratedForest/SpencersLab.git (remote `dev` =
+  ssh://git@git.scifi.farm:22222/...) and (2) the separate Proxy-Backup repo
+  CuratedForest/Proxy-Backup.git (remote `proxy-backup`, same dev-forge
+  host) — deliberate cross-repo backup per owner. Both jobs guarded
+  `contains(vars.ROLE,'prod')`. Credentials per the secret law (planner
+  picks the reuse-vs-new-secret shape from the file's current push-gh/
+  push-dev mechanism; proxy-backup is a distinct repo → its own
+  owner-minted write PAT placeholder rides the runbook-comment pattern).
+- Sequencing: C06 depends C05 (same file main-sync.yaml; C05 owns the
+  advance-marker region next). Test legs fold into the SAME test session.
+
+## C06 design decisions (2026-11-27, plan — D13/D14 cited, not restated)
+
+- 2026-11-27 plan D15 (the C06 design decisions):
+  (1) **Job shape: TWO separate prod-only jobs** (not one job with two
+  steps) — the file's house shape is one job per push destination (the
+  push-gh / push-dev precedent); a red mirror push stays isolated from the
+  other (a dev-upstream refusal does not mask a successful proxy-backup
+  push and vice versa), and the suite pins each job's guard / env /
+  refspec separately.
+  (2) **Names**: the `push-dev` job is REPLACED by `push-dev-upstream`
+  (the destination is explicit in the name — the `upstream` branch of the
+  dev instance repo, not its main); `push-proxy-backup` is new. The old
+  `push-dev` main→main mirror is gone (D14).
+  (3) **Guard idiom: ONE consistent shape** — the house
+  `contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')` for the five
+  work jobs; the three push jobs (push-gh + the two backup pushes, D14:
+  "these pushes should actually remain prod only") stay byte-exactly
+  `contains(vars.ROLE, 'prod')`. No job is dev-only; NO `vars.ROLE == null`
+  widening enters the file — unset ROLE renders empty → nothing fires, the
+  same fail-safe as today (the per-file polarity law holds; build-
+  containers' widen stays the documented exception, untouched).
+  (4) **Credentials (the reuse-vs-new-secret shape, from the file's current
+  mechanism)**: the dev-repo upstream push REUSES the existing placement
+  `vars.PUSH_URL_DEV` + `secrets.PUSH_TOKEN_DEV` (same repo the old push-
+  dev targeted — only the refspec changes main→upstream; no new key). The
+  distinct Proxy-Backup repo gets its own placement pair `vars.PUSH_URL_
+  PROXY_BACKUP` + `secrets.PUSH_TOKEN_PROXY_BACKUP` (its own owner-minted
+  write PAT — a distinct repo cannot ride the dev repo's PAT; the runbook
+  comment joins the header's placement documentation, the `PUSH_URL_*` /
+  `PUSH_TOKEN_*` naming pattern; minted on the prod instance, the only
+  writer). D14's ssh URLs (ssh://git@git.scifi.farm:22222/...) are the
+  LOCAL git remotes identifying the repos/hosts for the runbook only — the
+  workflow keeps the file's established `https://x-access-token`
+  composition and the no-instance-URL-literals law (the minted var must be
+  the https form the `${PUSH_URL#https://}` strip expects).
+  (5) **Push posture**: plain, never force, ONE push statement per backup
+  job, refspec exactly `HEAD:refs/heads/upstream`; a refusal (diverged
+  target / non-FF) exits the step red under `set -euo pipefail` naming the
+  step — the loud-red class; a successful push on an already-current
+  target is the calm-green (the plain push succeeds — the up-to-date case
+  is not a refusal). The D54-era classify law is honored at the push level;
+  no `--force` / `+refs` / `push -f` anywhere.
+  (6) **Marker interaction — assessed SAFE, the law untouched (not
+  re-derived)**: `advance-marker` is Forgejo-local — it pushes
+  `ci/last-built` to the EXECUTING instance's own repo (same-repo
+  credential, no PAT) and reads nothing cross-instance. On a dev-role fan
+  the dev instance develops its OWN local marker: the dev-role builders are
+  prod-guarded no-ops (build-charts' five jobs all `contains(prod)`;
+  build-containers' release job is prod-or-null → skipped on `dev`), so
+  `bump_sha` is empty → the C05 sanitizer's event-sha fallback → the first
+  dev fan CREATES the dev-repo-local `ci/last-built` (a plain push to a
+  missing ref succeeds); subsequent dev fans run the normal `marker..sha`
+  dance against the dev-local ref. Builder-side resolvers on the first dev
+  fan see a missing marker → the designed no-marker arm (full-set
+  detection on the empty tree), and the dev-role publish jobs are
+  prod-guarded no-ops — nothing published, nothing red. The D53/D54
+  endpoint/classify law is byte-untouched; the new surface is one
+  dev-repo-local ref — a runbook note, not a mechanism change.
+  (7) **Double-publish — assessed SAFE**: every shared destination keeps a
+  single writer — GitHub main: push-gh (prod-only); the dev repo's
+  `upstream` branch: push-dev-upstream (prod-only); the Proxy-Backup repo:
+  push-proxy-backup (prod-only); the dev repo's `main`: written by the dev
+  instance's own pushes — the old prod→dev `main:main` mirror is GONE (D14
+  replaced it with the `upstream`-branch mirror), so no ref has a prod/dev
+  writer pair; the pushes cannot ping-pong (the header law, now carried by
+  the three prod-only push jobs). The FF-guard law (plain push, never
+  force, refusal-classify) is intact on every push. The dev stage's own
+  new surfaces (its local marker, its ArgoCD fan-out — the designed
+  unset-vault warn-and-skip-green posture covers a dev instance without
+  its own key pairs, runbook note: the dev instance's ArgoCD key pairs
+  must target the dev-stage clusters — the fleet-blind shape cannot
+  distinguish, instance-side config is the placement; its Coder template
+  publish — the coder workflow's EXISTING `contains(dev) || contains(prod)`
+  internal guard, which the flip activates on the dev Coder — the designed
+  shape, not a C06 invention) are the D13 design intent. No guard-leg
+  beyond the suite pins is needed.
+  (8) **Landing interaction (b)**: C06 edits our branch's pre-rework
+  `main-sync.yaml` (the guard lines, the push jobs, the header re-truths);
+  origin/main's cf-139 rework has already restructured sync-fanout there —
+  at landing, main's side wins the rework region and the C06 surface must
+  be re-applied on top of the reworked shape; C06 ADDS to the recorded
+  reconciliation surface (the t3 job-set / t5 credential-matrix pins are
+  the re-aim carriers either way). Reconciliation stays the owner landing-
+  leg note (the DECISIONS post-landing record).
+
+## C06 approval (2026-11-27, coord question round)
+
+- 2026-11-27 human D16: "Approve as drafted (Recommended)" — C06 executes as
+  planned (D13/D14/D15 shape, incl. the three runbook consequences:
+  dev-local marker, dev fan-out going live with dev-stage ArgoCD key pairs,
+  dev-main de-mirroring). Owner-side pre-first-fire: mint the Proxy-Backup
+  write PAT as PUSH_TOKEN_PROXY_BACKUP (+ PUSH_URL_PROXY_BACKUP placement)
+  on the prod instance. plan_status -> approved (C05+C06).
+
+## Drift record (2026-11-27, coord)
+
+- 2026-11-27 coord D17 (origin/main moved AGAIN): during C05 dev, local
+  `main` advanced to `51ab56ae0` (cf-133 merge 22:09Z) — past both the
+  19:30Z landing-review point and the `2c3a2d301` tip C05/C06 planned
+  against. Consequence: gpu-forgejo-runner **g7 reds as baseline drift**
+  (services/dev calendar hunk 26.11.5 on main vs 26.11.1 on our pre-dated
+  branch — dev proved the branch's own diff touches zero g7 inputs). NOT a
+  C05 defect; the owner landing-leg reconciliation now covers: (a) the
+  forgejo-main-sync.sh re-pin union, (b) g7/calendar-pin drift vs moved
+  main. Resolution path = the branch re-syncs origin/main at landing (next
+  integration commit) or the owner lands via PR where CI runs against the
+  true base.
+
+## Owner round: push fan-out redesign (2026-11-28)
+
+- 2026-11-28 human D18 (verbatim intent, four parts):
+  (1) C06's per-destination push jobs are REPLACED by one fan-out patterned
+  on sync-fanout's collect-env-vars-then-process shape, "account[ing] for
+  the addition of the branch" — per-destination target branch (upstream) is
+  a config field.
+  (2) "This step should be it's own workflow like the build and
+  push-coder-templates is" — a dedicated called workflow (workflow_call +
+  dispatch) under main-sync, not inline jobs. Owner notes "sync-fanout
+  doesn't have a dedicated workflow" — extraction scope is a planner/owner
+  question, not pre-decided.
+  (3) ALL of these workflows (the builder family + the new push workflow,
+  the sync-fanout if folded in) accept a build-time selection var:
+  BLANK -> today's behavior ("the typical build only if the marker is
+  old" = marker..sha detection); "all" -> build/push all of the said
+  artifacts; a single item or comma-separated list -> exactly those,
+  WITH per-item whitespace trimming.
+  (4) Research round commissioned: WHY do `uses:` jobs render as only
+  Set up job + Complete job with no child steps in the UI, when the work
+  IS tracked somewhere (#362's inline wrapper work vs the owner's
+  observation)? Suspected setting or alternative call shape — agent-research
+  launched, findings to RESEARCH.md; must reconcile with DIAGNOSE-MERGE's
+  "UI shape" verdict and check Forgejo/act source + issues + docs.
+- Consequence: C06 commits as reviewed (or stays staged if the commit
+  denial persists), C07 reworks main-sync.yaml push jobs -> one call job
+  into the new workflow + the unified select input across the family;
+  C06's t3/t5/t8 suite pins get re-aimed again in the test fold.
+
+## Lane ruling 2 (2026-11-28, coord question round)
+
+- 2026-11-28 human D19 (model routing, verbatim: "use openrouter flash"): the
+  owner-ruled TP2 lane went 504-at-launch four times (research x2, plan x2:
+  ses_ddcdfef74ffeD7wEJnc8t7ugMi, ses_ddcdfef71ffesr0t4Cxiz2denN,
+  ses_ddcd80e17ffevm52r3JTFnY7aC, ses_ddcd788edffet024q18miQRCmF) — every
+  remaining launch of this run routes
+  `openrouter/qwen/qwen3.8-flash` (xhigh where the variant applies) for
+  BOTH tiers. Supersedes the D-same-day tp2 ruling for future launches
+  (mirrors cf-55's D35 chain — the catalog churns, the literal moves only
+  by owner word; a fresh relaunch on tp2 needs a fresh owner word).
+
+## C07 approval round (2026-11-28, coord question round)
+
+- 2026-11-28 human D25 (OQ-C07-a, verbatim: "call it push-argocd"): sync-fanout
+  IS extracted into its own called workflow, named `push-argocd.yaml` — the
+  owner chose extraction and named it in one breath. Shape: a called workflow
+  (workflow_call + dispatch) running the existing scripts/argocd-fanout.py --
+  config scripts/argocd-fanout.json mechanism (org-level ARGOCD_SYNC_TOKENS);
+  main-sync's sync-fanout job becomes a call-job `uses:` (the D59 needs-graph
+  gate — fan-out runs only after push-gh + both release builders green —
+  preserved on the CALLER job's needs, if: stays byte-equal to the ROLE guard).
+  Family symmetry holds: push-mirrors + push-argocd are both called fan-out
+  workflows.
+- 2026-11-28 human D26 (input name): "build-* push-* and main-sync and
+  renovate" — the family name 'select' is NOT ratified as the planner's
+  narrow proposal; scope = every build-*/push-* workflow + main-sync +
+  renovate. Planner to reconcile the contradiction with D27 (main-sync
+  per-workflow only): a workflow's OWN dispatch input named `select` is the
+  build-time accept at the only levels that receive it.
+- 2026-11-28 human D27 (forwarding): "No, per-workflow only" — main-sync does
+  NOT take a select input and does NOT forward via with: to called workflows;
+  each workflow's select is its own dispatch/call input (main-sync's on:
+  gains no input; the no-with call shapes stand).
+- 2026-11-28 human D28 (marker law): 'all' OBEYS the D54 marker-advance law
+  (advance only on green builders at the bump-commit endpoint; never force).
+- Grammar owner asked for stands: BLANK = marker-only-if-old behavior
+  (byte-strict today's shape), `all` = full set bypassing the marker DIFF,
+  single/comma list with PER-ITEM WHITESPACE TRIM = exactly those.
+
+## C07 approval (2026-11-28, coord question round)
+
+- 2026-11-28 human D30: OQ-C07-b = NARROW (main-sync stays input-free; the
+  fan's called workflows each take their own `select`) and OQ-C07-c = OUT
+  (renovate.yaml + builder-bootstrap.yaml excluded — no grounded item-set;
+  a follow-up card may design their semantics later, none created per D12).
+  With D25-D28 these complete the C07 rulings: **C07 APPROVED for
+  execution** — wave 7: push-mirrors.yaml + scripts/mirror-push.sh,
+  push-argocd.yaml wrapping the untouched argocd-fanout.py/.json, sync-fanout
+  -> byte-equal call-job shape, `select` family (blank=marker / all=full set
+  obeying D54 / trimmed comma-list) over build-charts, build-containers,
+  coder-template-push, push-mirrors, push-argocd.
+
+## C07 expansion ruling (2026-11-28, coord question round)
+
+- 2026-11-28 human D31 (verbatim choice: "Adopt expansion in C07 (Recommended)"):
+  workflow expansion is ADOPTED as C07 scope. Mechanics per RESEARCH.md:
+  (1) ALL five called fan-jobs in main-sync.yaml (build-containers,
+  build-charts, push-coder-templates, push-mirrors, push-argocd) carry NO
+  runs-on on the wrapper -> server expansion (Forgejo >=15.0.0; lab 15.0.10)
+  renders callee jobs as real rows with own steps/logs; the legacy inline
+  2-synthetic-step shape ends. No child runs exist today (live-verified), so
+  nothing regresses.
+  (2) MED-claim safeguards included: every called workflow's jobs get unique
+  `name:` fields (expansion rows display names); event context inside callees
+  passes as workflow_call INPUTS where the callee needs the event (not
+  forgejo.event_name reading inside inline-expanded contexts) — F3's
+  inconsistency class dissolves by construction; documented as D29-i.
+  (3) The three EXISTING call jobs flip in this chunk too (one coherent fan
+  shape), not just the two new ones. t3's caller-shape pins re-aim: no
+  runs-on key on uses: jobs (new ban leg: runs-on+uses: = red, the
+  legacy-mode trap); suite pairing law + select family legs unchanged.
+  (4) Optional owner-side verification before first fire: T1 scratch push +
+  T4 skipped-job output probe (RESEARCH.md TEST section) — non-blocking;
+  if a MED claim bites in practice, the fix is a follow-up, not a reopen.
+  (5) Runner pin >=13.2.2 noted for the owner's services/ update lane
+  (cache-isolation PR 13823 lineage) — image tag is CI/renovate-owned,
+  NOT hand-bumped here (hard rule).
+
+## Step-9 records refresh (2026-11-28T21:17Z, coord)
+
+- 2026-11-28 coord D33 (final-delta-2 APPROVED; records refresh — plan-file
+  edit denied by the coord permission floor, corrections authoritative HERE):
+  (1) Plan 'STILL OPEN: OQ-C07-b/c' line is SUPERSEDED — both CLOSED by D30
+  (NARROW main-sync input-free; renovate/builder-bootstrap OUT), and D31
+  adopted the uses:-research answer (expansion = drop runs-on on uses:
+  wrappers; legacy inline was the 2-step shape; event-as-input unnecessary,
+  F3-class dissolves server-side). (2) Commands final counts:
+  forgejo-build-charts **49/49**, forgejo-main-sync **20/20**,
+  forgejo-push-mirrors **9/9**, forgejo-push-argocd **10/10**,
+  forgejo-build-containers **51 + d21(admitted)**, bootstrap 20/20,
+  renovate 10/10, coder 15/7/9, notes green (r6 cleared post-commit,
+  verified), ci-surface t1-EIGHT green + t4/t8 admitted, dev 62, gpu
+  16+g7-halt (D17, resolves at owner re-merge), aislop 0/0. (3) C05/C06/C07
+  statuses complete in the chunk map; whole-arc narration C01->C07 legible
+  from plan + DECISIONS. (4) Carried minors for the owner sweep pairing:
+  mirror-push.sh:56 select-metachar arm, main-sync 151-168 -> 150-166 cite
+  (2 sites), argocd-fanout.py stale caller prose, ci-surface t8
+  audio-ad-detection.sh:11 token, plan-text 43-vs-42 inventory figure (D2).
+  (5) FRICTION note: the commit grant was INTERMITTENT all session (~6
+  denials, each recovered on retry — measure, don't trust the first red).
+- 2026-11-28 coord: **step-9 report delivered to owner; HITL final stop —
+  awaiting owner sign-off for card->Review + pipeline_release(done)**.
+  plan_status: complete. Session stays In-work until the owner marks it.
+
+## Owner correction: dynamic vault discovery (2026-11-29)
+
+- 2026-11-29 human D34 (verbatim: "We're not hardcoding PUSH_URL_DEV
+  PUSH_URL_PROXY_BACKUP into the workflow, instead, those should be set and
+  only detected in the workflow dynamically like in push-argocd"): C07's
+  push-mirrors shipped the WRONG credential shape — four per-destination env
+  names (push-mirrors.yaml:68-71) hardcode the destination set into the
+  workflow, so adding a mirror means editing YAML. The push-argocd pattern is
+  the law: the workflow references ONE vault input (ARGOCD_SYNC_TOKENS =
+  whitespace-separated name:token records) + the checked-in roster (names,
+  URLs, per-target config) and the mechanism (argocd-fanout.py parse_vault)
+  DISCOVERS destinations dynamically. C07 was review-approved and is
+  committed (e3b12f66b); this correction lands as C08, not a reopen.
+- 2026-11-29 coord D34-design note (pattern read, planner/dev bind the
+  details): mirror-push takes the same shape — the workflow env carries a
+  single secret (proposed MIRROR_PUSH_TOKENS, name:token records, the
+  argocd grammar; values env-only, never argv/interpolated); the destination
+  table becomes the full roster row (name|branch|url — URLs are public repo
+  addresses the argocd roster already checks in, which also removes the
+  per-name vars the dynamic lookup cannot exist for); the script matches
+  rows to token records. Consequences: D15/D16 per-destination placement
+  pairs SUPERSEDED (the pending owner mint shrinks to one secret + its
+  proxy-backup RECORD); p-series + t5 credential-matrix + header prose +
+  runbook claims re-aim; not-configured warn-green survives PER RECORD
+  (a row with no matching token record = warn-skip, the pending-mint shape),
+  unset secret = both warn.
+
+## C07 test-wave adjudications (2026-11-28, coord)
+
+- 2026-11-28 coord D32 (test-wave fold, cf-55 D50/D51 precedent):
+  (1) C07.md STANDS on inner-job runs-on — the D31 ban targets WRAPPER jobs
+  only; callee inner jobs keep their lab labels (RESEARCH mechanism agrees).
+  (2) Fold extensions beyond my brief ACCEPTED where stay-green required
+  them (tests/coder/*, tests/notes/*, disposal; t7 called-wrapper exemption;
+  t11/t12 moved-out zero-occurrence sweeps).
+  (3) r6 fence widening (tests/notes -> tests/) ACCEPTED — mechanical
+  docs-chunk fence correction, commented in-file.
+  (4) DOC ASSIGNMENT: the coder runbook (.agents/notes/2026-11-25-coder-
+  template-push.md) templates->select re-truth JOINS C07 dev's files-in-scope
+  (same-commit doc truth; r7's structural pairing demands it).
+  (5) The two simulation-surfaced traps are DEV-BINDING via executed legs:
+  vault-key derivation maps '-' -> '_' BEFORE uppercase (PUSH_URL_PROXY-BACKUP
+  is invalid), and comma-list iteration must terminate the stream (printf
+  '%s\n' / process-sub — silent last-item drop class).
+  (6) t18 re-cite duty CONFIRMED: simulation shows the Task-3 insertion moves
+  the EVENT_SHA cite to :102 — dev re-cites ALL homes (main-sync comment,
+  main-sync suite, push-argocd.yaml if it cites) in the same commit; the leg
+  forces it.
+  (7) Event-as-input for the three EXISTING callees = dev-round item: dev
+  keeps their job-level forgejo.* env reads per AC5 byte-for-behavior and
+  reports NEEDS_INFO if a read behaves differently post-flip, rather than
+  re-interpolating on assumptions (test fold pinned only what D31 states).
+  (8) name: parity on existing callees' jobs: unpinned; dev MAY add name:
+  fields (D31(2) literal) where nothing contradicts — no leg chases it.
+  (9) Recorded-not-fixed: ci-surface t8 pre-existing bare 'containers-build.
+  yaml' token (tests/containers/audio-ad-detection.sh:11, behind the t4 halt
+  all along) — owner sweep note.
+  C07 APPROVED for dev on this contract. Test wave STAGED (commit grant
+  flaky, retry next round).
+
+## C08 approval status (2026-11-29, coord)
+
+- 2026-11-29 coord D36: the C08 approval interaction failed twice (interrupted
+  question + missing result after the server restart); the owner's directive
+  for this turn is "continue from where you left off without repeating
+  completed work". C08's SHAPE IS THE OWNER'S OWN D34 INSTRUCTION (dynamic
+  discovery like push-argocd — the approval round asked to ratify the
+  implementation of that instruction, not the direction). The coordinator
+  therefore PROCEEDS with the test fold on D34/D35 as planned; the one open
+  owner call — MIRROR_PUSH_TOKENS ORG-level vs repo-level scope — stays
+  UNRULING-PENDING: the workflow file is scope-agnostic (secrets resolve
+  repo->org either way), so ONLY the runbook-comment wording changes if the
+  owner later rules org; flagged for the next owner interaction. Formal
+  approval of C08 shape: deemed given by D34 + the continue directive; object
+  any time before the C08 commit lands.
+
+## C09 integration round opened (2026-11-29, owner request)
+
+- 2026-11-29 human D37 (verbatim: "Can you merge in main? I think there have
+  been changes that conflict slightly."): C09 = merge origin/main
+  (e903542aa) into the ticket branch and resolve, so the owner's landing
+  stays clean. Lock context: the CICD claim was REAPED 06:09:14Z during the
+  idle window; owner's continuation = the sanctioned answer; re-claimed
+  under the card-id key (set e9eac881, STATE kickoff.claim, record
+  2179397b9).
+- BLOCKED-SURFACE (coord git grant): `git merge` DENIED on 7 forms while
+  fetch/add/commit/rebase/worktree-verbs pass. The owner starts the merge;
+  coordinator resolves + commits (same split as the 3e18457a1 round).
+- SCOPE (merge-tree dry-run @ 4cd434fd0): exactly FOUR conflicts —
+  (1) .forgejo/workflows/main-sync.yaml: our 7-job/5-bare-wrapper extraction
+  + C05 sanitizer + C08 header vs main's continued inline sync-fanout rework
+  (cf-139 C10-C15: 22-row era superseded by the FLEET-BLIND blobs+inline-
+  filter + ARGOCD_PAIRS_FILE 0600 design at dc801cc7d, post-rebase chain);
+  (2) tests/services/forgejo-main-sync.sh: our t-series vs main's re-pins
+  of the same job region;
+  (3) tests/notes/argocd-fanout-runbook.sh: our r6 parity source vs their
+  rewritten runbook suite;
+  (4) .agents/notes/2026-11-17-argocd-sync-fanout.md: our C08 location
+  re-truths vs their fleet-blind rewrite.
+  AUTO-MERGING cleanly: scripts/argocd-fanout.py + .json,
+  tests/argocd-fanout/*, the cf-133/cf-160/cf-56 surfaces, calendars
+  (g7 class clears), bumps.
+- RESOLUTION PRINCIPLE (pre-registered for the integration session):
+  main's MECHANISM wins data/algorithm files byte-side (python/json/tests
+  of cf-139 — never re-derived); our TOPOLOGY wins (sync-fanout lives in
+  push-argocd.yaml as the extracted called workflow, caller keeps
+  needs [push-gh, build-containers, build-charts] + work-class if
+  BYTE-EQUAL, no runs-on/with:); integration = PORT main's new sync-fanout
+  step body (blob capture -> inline jq filter pairs.json 0600 ->
+  ARGOCD_PAIRS_FILE invocation + print-law) INTO push-argocd.yaml; suite
+  reconciliation = union of pins (main's contract legs move to
+  forgejo-push-argocd.sh home where they describe the inner job;
+  main-sync suite keeps the caller-shape pins); the sanitizer region must
+  stay byte-equal to main's (it auto-merges — verify by cmp); runbook doc
+  keeps main's mechanism truth + our location claims re-pointed to
+  push-argocd.yaml.
+- next: owner runs `git merge --no-commit origin/main` (or grants the
+  command); then code/test integration session per the pre-registered
+  principle, full fleet green incl. g7 now cleared, merge-review, commit.
+
+- 2026-11-29 human D38 (C09 execution): owner started the merge (MERGE_HEAD
+  e903542aa, the four predicted UU files) and directed: do the resolution in
+  a SUBAGENT on the LOCAL RADIANCE FLASH model
+  (gpu-ai/qwen3.8-flash-next-radiance — per cf-160 relocated, AGENTS.md).
+  Launched on `code` (step-5a escape hatch: conflict integration needs
+  file edits + git staging in one session; coordinator's own merge/staging
+  verbs are firewall-denied). code does NOT commit — coordinator creates the
+  merge commit after verification, per the D37 record and the 3e18457a1
+  precedent.
+
 ## Deferred
 
+- C08 record-only minors (from final-delta-3 review, 2026-11-29):
+  main-sync.yaml:41-42 "that consuming file… as does the refspec law" blurs a
+  two-file antecedent the old sentence named precisely; mirror-push.sh:137
+  no-colon identifier-shaped record name is echoed (spec-literal per D35(4),
+  modern PAT formats withhold). Both ride the D32(9)/D33 owner-sweep pairing,
+  no leg moves, no reopen.
 - The dev node capacity issue (5/10 runner pods unschedulable, EXPLORE §3.2) —
   OQ4 ruled out of scope, a separate capacity ticket.
 - The renovate chart-dep churn reduction (OQ2 second rejected arm) — separate.
@@ -335,3 +738,367 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   the `forgejo-main-sync.sh` landing reconciliation (our t1–t19 vs main's
   re-pinned suite) is an owner landing-leg call. The ticket branch stays
   at b555e1120; no rebase/merge by the pipeline.
+
+## C07 design decisions (2026-11-28, plan — D18/D19 cited, not restated)
+
+- 2026-11-28 plan D20 (the fan-out's names and homes):
+  (1) **Workflow file `push-mirrors.yaml`** (display name `Push repository
+  mirrors`), verb-first like build-charts/build-containers; the main-sync
+  CALL job and the inner job share the name `push-mirrors` (grep-stable
+  triple). Suite pairing law: `tests/services/forgejo-push-mirrors.sh`
+  (NEW, env-retargetable like the sibling suites).
+  (2) **Companion script `scripts/mirror-push.sh` over inline steps** —
+  the repo's fan-out-logic-home precedent (cf-139 R6 made
+  `scripts/argocd-fanout.py` the sync fan-out's logic home, invoked from
+  one checkout job; C04 extracted the duplicated repo-add loop for the
+  same drift reason, D4c). The per-destination classify/aggregate loop
+  is exactly this class; an inline per-destination step block would
+  re-mint the duplication D18's fan-out pattern exists to kill; the
+  script form also gives the suite an EXECUTED battery target (the
+  main-sync t16 scratch-bare-remote pattern). Header law of the script
+  class: `set -eu` + `die()` (the detect-script family, NOT the
+  workflow-run-block `set -euo pipefail`).
+  (3) **Config schema: the destination table lives INSIDE
+  `scripts/mirror-push.sh`** (`name|branch` rows — `dev|upstream`,
+  `proxy-backup|upstream`; D18's "account[ing] for the addition of the
+  branch": the BRANCH is the config field) and the vault keys DERIVE
+  from the row name (`PUSH_URL_<NAME_UPPER>` / `PUSH_TOKEN_<NAME_UPPER>`
+  via indirect expansion) — the table name IS the D15 placement, one
+  naming authority. Rejected: an `argocd-fanout.json`-style roster file
+  — that precedent exists because python needed an out-of-band fleet
+  roster (10 clusters + tunables) reviewed in PRs; here the destinations
+  are the two placements the suites already pin by name, and a second
+  config surface would split the credential-name authority across two
+  files. Rejected: a workflow-level destination matrix — it re-forks
+  the collect-then-process shape into YAML and leaves the per-leg
+  aggregate posture (D23) homeless.
+  (4) **Call topology**: main-sync's `push-mirrors` job — `uses:` same-
+  repo relative path, `secrets: inherit`, `if:` byte-equal
+  `contains(vars.ROLE, 'prod')` (D14's "these pushes should actually
+  remain prod only" survives D18 verbatim; the called workflow's inner
+  job carries the same belt), NO `needs:` (mirrors are not gates — the
+  D15 property moves with the jobs), `runs-on: ubuntu-24.04`. The
+  called workflow is workflow_call + workflow_dispatch (D18 part 2 —
+  its OWN workflow, dispatchable as the post-mint re-push hatch; the
+  dev-role instance firing it stays a prod-guarded no-op).
+- 2026-11-28 plan D21 (the unified `select` input — name, grammar,
+  scope): **Name: `select`** (the brief's example adopted). Justified:
+  family-consistent one name regardless of item kind (the workflow's
+  domain supplies the meaning — charts / containers / templates /
+  destinations); short in the dispatch form and the `with:` forward;
+  per-item-kind names (`containers`/`templates`/…) rejected — they
+  turn main-sync's forwarding into four special-cases (the asymmetry
+  D18 closes); `targets` rejected — collides with
+  `argocd-fanout.json`'s roster `targets` key in the same family's
+  vocabulary. **Grammar (identical on all four consumers):** BLANK =
+  today's behavior per event, byte-strict: called builder runs =
+  the marker..sha chain untouched; a standalone dispatch with blank =
+  the documented no-op empty list (NOT marker behavior — the current
+  dispatch-blank law survives); push-mirrors blank = all destinations
+  (its today). `all` = the full domain set, bypassing the marker diff,
+  exact lowercase token after trim (case-strict over case-insensitive:
+  one normalization rule, hand-typed once — `ALL` reads as an invalid
+  item and drop-announces); reuses each file's existing full-set
+  mechanics (the empty-tree-diff arm minus the bootstrap warning;
+  announce `base=all-input`). Single item or comma-separated list =
+  exactly those: split on COMMAS, per-item trim of [[:space:]], empty
+  items dropped, every item still gated by the domain's existence
+  filter (DNS-safe + Chart.yaml / Dockerfile / main.tf / destination-
+  in-table), dropped/unknown items ANNOUNCED on stderr (the arm-wins
+  announce doctrine). The historical bare-space-separated dispatch
+  form retires with the comma-split grammar (the input description
+  carries the grammar; the drop-announce makes the loss visible,
+  never silent). **Env contract unification:** the detect scripts'
+  `MANUAL_CONTAINERS`/`MANUAL_TEMPLATES` become `SELECT` (the env name
+  follows the input name — the drift class C04 retired applies to
+  contracts too). **Grammar implementation: byte-identical normalize
+  arm per consumer file, NOT a shared helper script** — rejected
+  `scripts/forgejo-select.sh`: the detect-script family precedent is
+  per-file duplicated decision trees with per-file suite homes
+  (container/coder detect), a 6-line frozen grammar does not earn a
+  fifth cross-workflow runtime dependency whose breakage is four red
+  workflows; the grammar is pinned as a family contract by ci-surface's
+  parity legs instead. **Scope: the four consumers named**
+  (build-charts, build-containers, coder-template-push, push-mirrors);
+  renovate/builder-bootstrap stay out (dispatch-only lanes with no
+  family item set). `scripts/forgejo-helm-repo-add.sh` is NOT
+  select-relevant — it registers dependency repos per leg, the item
+  selection happens upstream in the matrices (assessed, recorded per
+  the brief's "if relevant" ask). build-charts gains the input under
+  workflow_call ONLY — no dispatch lane added: the `on:`
+  {workflow_call} pin is the no-standalone-bump law (D53's
+  bump-commit endpoint assumes the fan's aggregate writer; a
+  standalone dispatch could mint bump commits the marker never
+  covers), the fan dispatch forward is the escape hatch.
+- 2026-11-28 plan D22 (the main-sync forwarding + the unproven-context
+  posture): **main-sync gains its own `workflow_dispatch` input
+  `select` forwarded via `with:` to all four called jobs** — the fan
+  IS the natural build-time entry (a push fire forwards empty =
+  today's behavior; a dispatch fire selects). RECOMMENDED, FLAGGED
+  FOR OWNER RATIFICATION (OQ in the RESULT; the brief's design call).
+  The called workflows read their input with a DUAL READ + leaked-
+  literal guard: `${{ inputs.select }}` (the documented called-
+  workflow form) falling back to `${{ forgejo.event.inputs.select }}`
+  (the fleet-proven dispatch accessor), and any value still carrying
+  `{{` after resolution is treated as empty (the C05 F3 incident
+  class generalized to inputs — act hands unresolved expressions
+  through as literal text, DIAGNOSE-MERGE §P2). D4's convention
+  forbids betting the fleet's sync on one unproven context field;
+  the dual read means every accessor in the composition already has
+  fleet or docs precedent, and the guard makes a resolution quirk
+  degrade to today's behavior, never to a wrong set. The forward
+  expression at job level rides the event-accessor family (job-level
+  contexts are already exercised by every job `if:`); the fail-safe
+  property above covers the residual — observable on the first
+  dispatched fan, runbook watch not a gate.
+- 2026-11-28 plan D23 (push-mirrors per-leg failure posture):
+  **attempt-all-then-aggregate-RED, never fail-fast-abandon.** Read
+  the brief's fork (aggregated-red vs fail-fast) against D15's
+  property: the two separate C06 jobs bought isolation — "a red
+  mirror push stays isolated from the other". In one fan-out script
+  the isolation that MATTERS is that a dev-upstream refusal must not
+  strand the proxy-backup attempt (the backup is the point of the
+  leg), so the script attempts every selected destination, prints
+  the audit grammar `dest=<name> result=ok|up-to-date|refused|not-
+  configured detail=...` + one summary line (the argocd-fanout
+  `target=... result=...` line family), and exits 1 iff any leg
+  refused/errored — the job goes red naming the failing legs. A
+  refused push (diverged/moved target, non-FF) is the LOUD class
+  (D15 posture survives: the mirror must not silently stop being a
+  mirror); the up-to-date case is the plain push succeeding —
+  `result=up-to-date`, calm green (D18's "calm-green on up-to-date
+  via the classify posture"). **Missing placement (var or secret
+  absent) = `not-configured` warn-and-SKIP green**: the repo's two-
+  halves doctrine (D4: the unset state is designed, setup ERRORS are
+  red) — the D16 owner-mint of PUSH_TOKEN_PROXY_BACKUP is still
+  pending, so the first fan after C07 lands may not red on the
+  absent key; once minted, refusals go red. 'all'/blank for
+  push-mirrors = attempt both destinations. The script call stays
+  UN-guarded (no `|| true`), the sync-fanout posture precedent.
+- 2026-11-28 plan D24 (`select=all` vs the D54 marker-advance law —
+  RECOMMENDED: OBEYS; flagged for owner ratification): the input is
+  a DETECTION bypass, not a safety bypass. Structurally it touches
+  nothing in the advance path: `advance-marker` keeps its three-
+  builder needs gate (the green-fire rule), the bump-commit-else-
+  event-sha endpoint rule (D53), the plain push + C14 ancestor
+  classify (D54), and the sanitizer region (C05, byte-untouched).
+  A forced `all` fire that went green therefore advances the marker
+  exactly as a normal fire — and correctly so, because the forced
+  build DID cover the whole set the marker now seals past. FF-only
+  push is not bypassed by `all` anywhere (builders' bumps, the
+  marker ref, the mirror pushes: no force form enters any select
+  arm). The alternative (an `all` fire skips or defers the marker
+  advance) was REJECTED: it forks the single-writer law for no
+  coverage gain (the D15 no-marker-arm precedent shows a full-set
+  fire + seal is the designed heal shape), and deferral is not
+  coverage (the containers script's rejected-arm reasoning,
+  mirrored). OQ: ratify obey (recommended) — if the owner instead
+  rules `all` must not move the marker, that is NEW advance-marker
+  logic and a C08-class delta, not a Task-2 detail.
+- 2026-11-28 plan OQ-C07-a (sync-fanout extraction — D18 part 2
+  OBSERVED, NOT ordered; recorded as the open question, both shapes
+  costed in chunks/C07.md Risks): Shape A extracts the inline job into
+  a called `argocd-sync.yaml` with the D59 needs-gate PRESERVED on the
+  caller job (needs + guard stay in main-sync; a failed call reddens the
+  wrapper, aggregate semantics unchanged), costed at an eighth workflow
+  + the t9–t12 legs moving home into a new `forgejo-argocd-sync.sh` +
+  one more secret env hop, gained by a dispatchable standalone sync leg
+  with the D21 select over cluster names. Shape B keeps the inline job
+  (the fan-out logic is already repo-side per cf-139 R6 — the asymmetry
+  is YAML-level only; extraction stays a clean later delta since the
+  job is independently replaceable). Planner lean: B-in-C07, A rides the
+  owner's answer possibly as C08 — a lean, not a decision.
+
+## C07 fold decisions (2026-11-28, plan — D25–D28 + the grammar standing
+sentence cited, not restated; OQ-C07-a CLOSED by D25)
+
+- 2026-11-28 plan D29 (the fold's design calls, seven parts):
+  (a) **Job naming across the extraction**: the main-sync CALLER job takes
+  the workflow's name — `push-argocd` (grep-stable triple with
+  `push-argocd.yaml` and `forgejo-push-argocd.sh`, mirroring the
+  push-mirrors job↔file pair; the t3 job-set re-aim names it, and the
+  brief's "push-argocd call-job replacing inline sync-fanout" reading is
+  adopted). The INNER job keeps the name `sync-fanout` — the identity the
+  moved comments narrate ("the job IS the webhook", the D59 gate, the
+  exit-posture refinement) travels with the steps, and the operator grep
+  for the mechanism stays. The name's `push-` prefix does NOT move the
+  caller to the prod-only class: D25's byte-equal law keeps the work-class
+  guard on it (the dev-stage fan-out is D13 design intent; the suite
+  two-class pins put push-argocd in WORK). Rejected: caller named
+  `sync-fanout` (asymmetric with the other four call jobs, each named
+  after its workflow) and inner renamed (needless re-authoration of the
+  D59-attributed comments).
+  (b) **Suite pairing: its own file** — `tests/services/
+  forgejo-push-argocd.sh`, NOT folded into forgejo-push-mirrors.sh: the
+  pairing law favors one suite per workflow; the two files' contracts
+  differ structurally (vault org-secret hop + un-guarded python posture +
+  roster cross-artifact compiles vs push credentials + push-law bans),
+  and folding would blur the env-retarget ids the suites carry. The
+  moved legs (t5-half vault pins, t9 steps-shape, t11 invocation, t12
+  posture, t13 cross-artifact) take a1–a9 homes in the new suite.
+  (c) **push-argocd `select` semantics without touching the python**:
+  items = the roster cluster names. blank/`all` = the full roster, today's
+  single un-filtered invocation (its behavior IS "all" today — D18's
+  blank-means-today law holds trivially). list = shell-side PROJECTION:
+  the workflow step writes a filtered copy of the roster to a mktemp dir
+  AND the PAIRED filtered `cat:token` vault records (the script's
+  parse_vault enforces set-equality BOTH directions — roster-without-
+  token red, token-without-roster red — so the two filters are ONE
+  operation; this is the trap the a8/a9 executed legs fence). The checked-
+  in `scripts/argocd-fanout.json` is never rewritten (D25's not-
+  rewritten law covers the data files); `--config` points at the scratch
+  copy. Unknown names drop with the announce; an all-invalid list runs
+  NOTHING and exits 0 with the announce (the fan-out is SHA-agnostic, the
+  next push self-heals — the file's own doctrine, not a new one).
+  Rejected: a `--targets` flag on the script (a rewrite of the ruled
+  mechanism home) and per-target looped invocations (the script's own
+  ThreadPool fan — re-implementing it in YAML is the D20-killed
+  duplication class).
+  (d) **Forwarding VOID**: D27 kills the D22 design (main-sync dispatch
+  input + `with:` to the called jobs). Consequences recorded: the t14
+  no-with pin becomes PERMANENT and uniform over FIVE call jobs (the
+  first-draft "flip t14 to with:select" test expectation is withdrawn);
+  a called workflow's `select` reaches it ONLY through its own dispatch;
+  every fan fire runs today's behavior. The dual-read + leaked-literal-
+  guard wiring (D22's other half) SURVIVES — it is how each file reads
+  its OWN input (dispatch on standalone fires, call-default on fan
+  fires).
+  (e) **Name ratified**: `select` stands (D26 did not reject it; the
+  grounding pass found no better fit — the D21 reasoning holds).
+  (f) **Family-scope interpretation of D26's enumeration**: read as a
+  CONCEPT glob, not a literal file glob (a literal `build-*`/`push-*`
+  glob would absurdly exclude coder-template-push.yaml, the publisher of
+  the push-coder-templates job, and include builder-bootstrap.yaml, a
+  single-image recovery lane). Family = workflows that own an ITEM SET to
+  select: build-charts (charts), build-containers (containers),
+  coder-template-push (templates), push-mirrors (destinations),
+  push-argocd (roster targets). The two edge members land UNDERDEFINED
+  on their own surfaces — renovate (blank already means "only-if-old"
+  via Renovate's own branch-state increment; `all` would be a forced
+  maintenance run needing new `RENOVATE_*` env surface; a list has no
+  per-what) and builder-bootstrap (no selection — one image) — so they
+  are recorded OUT of C07 and go back as OQ-C07-c (likely a follow-up
+  card; NOT invented into this chunk).
+  (g) **The main-sync half of D26 vs D27 — the ONE unresolved reading
+  (OQ-C07-b), both arm-costed, NOT silently picked**: (i) NARROW
+  [RECOMMENDED]: main-sync takes NO select input (D27 verbatim — "main-
+  sync's on: gains no input"); "main-sync" in D26's enumeration meant
+  the fan ENTRY dispatches normally while each workflow accepts its own
+  build-time select — coherent, zero new semantics, the ci-surface
+  non-membership pin fences it. (ii) FAR: a main-sync `select` whose
+  items are FAN JOB NAMES (gate which jobs run) — new semantics, and it
+  structurally collides with the t3/t20 byte-exact two-class guard law
+  (every job's `if:` would grow a compound select term, the D13 "one
+  consistent shape" ruling would need re-ruling) plus a caller-side
+  per-job skip model that no fleet precedent carries. The two owner
+  answers (D26 scope-vs-D27 no-input) are textually in tension, so the
+  planner cannot resolve by reading; the recommendation is (i) and the
+  question goes to the next batched round.
+  (h) **Counts the fold moves** (re-derive, don't trust the note):
+  `.forgejo/workflows/` six → EIGHT files (ci-surface t1's FJ_SET is an
+  EXACT set-equality over the flat dir listing — verified against the
+  suite this pass, so one re-fence covers both new files); main-sync job
+  set 8 → 7 ({push-gh, push-mirrors, build-containers, build-charts,
+  push-coder-templates, advance-marker, push-argocd}); t45 run-block
+  EXPECTED working recount main-sync 9→3, push-mirrors +2, push-argocd
+  +2, total 44→42 (test session measures with pyyaml). D28 ratified:
+  the D24 design needed NO change (the select arms never touch the
+  marker write path — confirmed against the staged advance-marker
+  region, off-limits byte-identical).
+
+## C08 design decisions (2026-11-29, plan — D34 + its coordination note cited, not restated)
+
+- 2026-11-29 plan D35 (the C08 design calls, six parts):
+  (1) **Roster carrier: the in-script table stays.** `scripts/mirror-push.sh`
+  owns the full rows (`name|branch|url`); no new `scripts/mirror-fanout.json`
+  (naming deliberately argocd-parallel) was REJECTED: D20(3)'s
+  family-consistency rejection is only half-dead — the credential-NAME
+  authority leg died with D34 (the records, not the row names, key the
+  vault), but the consumption leg survives: the table is read ONLY by the
+  script (nothing jq-gates it, unlike the argocd roster whose projection arm
+  lives in YAML), a JSON file adds a third suite-retarget knob and a new
+  data-file surface for zero operational gain, and the ci-surface t1 EIGHT
+  fence + t45 file-set stay unmoved. Family consistency is owed at the
+  PATTERN level (one vault + checked-in roster + run-time discovery — what
+  D34 actually rules), not at the file-shape level.
+  (2) **URL-host verification OUTCOME (the brief's CHECK): the https forms
+  are correct, verified live.** From this workspace `git ls-remote
+  https://git.scifi.farm/CuratedForest/SpencersLab.git` returned HEAD
+  6c955784b rc 0 and `.../Proxy-Backup.git` returned HEAD a91627e06 rc 0 —
+  both anonymously served over HTTPS on git.scifi.farm (no auth challenge,
+  no TLS failure); the same host already serves this checkout an https
+  remote (`spencerslab-dev` = https://git.scifi.farm/CuratedForest/
+  SpencersLab-Dev.git), so the form is local-tradition too. No owner-
+  runbook caveat is needed for the data leg: the roster bakes the verified
+  https URLs (the argocd-roster precedent — route truth is checked-in,
+  PR-reviewed, non-secret). The ssh://…:22222 remotes stay the LOCAL git
+  identity only (D14/D15(4)); the runner no-ssh law holds, `ssh://` is
+  suite-banned in both files, and every row's url must start `https://`
+  (the `${url#https://}` composition is the consumer — a malformed row
+  config-DIES, the one hard-validate the script keeps).
+  (3) **Vault grammar + the fully-unset posture (the D35 call):
+  warn-ALL-in-script, NOT argocd's early exit-0.** `MIRROR_PUSH_TOKENS` =
+  whitespace/comma-separated `name:token` records, split on the FIRST colon
+  — the ARGOCD_SYNC_TOKENS grammar exactly (comma-normalize then default-IFS
+  word-split: newline-safe per D32(5b), documented form one record per line
+  for the per-line masking doctrine [26]); values env-only, never argv,
+  never echoed. Secret placement: repo-level on the prod instance (the
+  superseded PUSH_TOKEN_* pair's scope; no org ruling exists for this key —
+  promotion needs an owner word, carried as an open question). Workflow env
+  maps ONLY this one reference; a `vars.` twin is banned (the single-
+  instance discipline ported from push-argocd a5). Fully-unset vault: the
+  script iterates the rows and every selected row lands the existing
+  `result=not-configured` warn-skip GREEN, plus ONE `::warning::` annotation
+  naming the key (the UI-visibility import from argocd's unset-skip block).
+  Reasons vs argocd's exit-0-early-skip: the per-row lines preserve WHICH
+  destinations exist-but-uncertificated (the destination-set visibility the
+  argocd early return forgoes — cheap at N=2, exactly the pending-mint
+  screen the runbook reader needs); fully-unset is the degenerate case of
+  the record-absent posture the script already ships (zero special code
+  paths); and argocd's guard exists because its python treats an empty
+  vault as ConfigError-RED — mirror-push's contract has no such state to
+  guard.
+  (4) **Unknown-record posture (the D35 call): announce-SOFT both ways, NOT
+  equality-red.** Grounded against parse_vault: argocd's BOTH-directions
+  set-equality RED is correct for its COMPLETE-mint org vault (a stale or
+  typo'd record there IS config drift — every cluster is meant to hold a
+  token, and a silently-skipped record loses that cluster every push).
+  Mirror's mint is DELIBERATELY incremental (D16 pending — the D34 note
+  re-aims it to one secret + records), so a row-without-record is the
+  DESIGNED state (warn-green survives) and equality-red is structurally
+  unavailable for that direction; and the silent-loss class the trap fences
+  cannot occur on the other direction here either — every roster row is
+  ATTEMPTED and AUDITS (`dest=<name> result=...`), so a typo'd record name
+  still surfaces as its row's not-configured warn. Hence: record-name not
+  in the roster → announce, no red, no leg effect; malformed (no colon) →
+  announce-soft (argocd ConfigError's sibling, softened per this reasoning);
+  duplicate name → first-wins + announce. Echo bounds (the reversed-paste
+  class): the announce names the record's key side ONLY when it matches the
+  destination identifier grammar [a-z0-9-]+; otherwise it prints a
+  name-rejected line WITHOUT echoing — the token-prefix-leak guard argocd
+  implements via JWT_RE, ported in bash shape. Record: this is a DELIBERATE
+  parity split (equality-red for complete mints, soft for incremental) — a
+  reviewer must not "fix" mirror-push toward red.
+  (5) **Suite-fold method + the folded minor.** The p8 executed battery
+  retargets via a SCRATCH COPY of mirror-push.sh with the two row URLs
+  sed-swapped onto local bare-repo paths — the table is checked-in data now
+  (no env seam by design: re-adding a per-name URL env would re-mint what
+  D34 killed), `MIRROR_PUSH_SCRIPT` already points the suite at any script
+  path, and the real URLs stay pinned verbatim by p7 so the copy cannot
+  drift silently; code bytes under test otherwise identical. The D33
+  carried minor (mirror-push.sh:56 grep -E interpolation of select items —
+  D33(4) called it a fix-follow-up riding a test+dev pair) FOLDS HERE:
+  C08 rewrites that matcher anyway (row lookup by fixed-string compare),
+  with a SELECT='.*' executed tooth. D32(5a)'s '-'→'_'-before-uppercase
+  derivation trap RETIRES with the per-name envs (no vault-key derivation
+  remains) — recorded as retired, not silently; D32(5b)'s stream-terminating
+  iteration law SURVIVES in the record word-split.
+  (6) **Mint inventory re-aim (updates D16's owner-leg, append-style):**
+  ONE secret `MIRROR_PUSH_TOKENS` on the prod instance; records added per
+  destination (`dev:<PAT>` re-keyed from the existing PUSH_TOKEN_DEV value,
+  `proxy-backup:<write-PAT>` = the still-pending D16 mint); the old
+  PUSH_URL_*/PUSH_TOKEN_* repo placements become deletable after the first
+  green fire — owner hygiene leg. MIGRATION WINDOW truth for the runbook:
+  from merge until the secret exists, the mirror fan warn-skips GREEN (one
+  ::warning:: + two not-configured rows) — the backup lag is the designed
+  pending state, visible, never red.

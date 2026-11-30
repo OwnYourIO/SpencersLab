@@ -10,8 +10,10 @@
 #    (the C15 re-aim: main-sync's prod-main fan calls the workflow; path
 #    filtering lives in the marker..sha detection) and NO pull_request key
 #    anywhere in the file (fork heads carry empty secrets and a PR would
-#    mint an active version); the templates dispatch input byte-frozen (all
-#    four keys)] w3[AC3 guard shape: every job if: is
+#    mint an active version); the dispatch input RENAMED templates→select
+#    with inputs.select declared under workflow_call (C07 Task 3 — the lane
+#    stays the escape hatch, the NAME unifies; required/default/type stay
+#    pinned)] w3[AC3 guard shape: every job if: is
 #    contains(vars.ROLE,'dev') || contains(vars.ROLE,'prod'), no == null
 #    clause — the narrow-on-unset polarity, grep-pinned]
 # w4[AC4 shape + C04 job set: concurrency.cancel-in-progress false; the job
@@ -29,9 +31,10 @@
 # w6[C04 wiring: the detect job invokes scripts/coder-template-detect.sh
 #    detect with its checkout pinned fetch-depth: 0; the resolve-marker
 #    step (id: marker) sits inside the detect job before the detect step;
-#    the detect step's env: accessors are exactly FIVE and byte-exact
-#    (EVENT_NAME, EVENT_BEFORE, SHA, MANUAL_TEMPLATES, MARKER_SHA — the
-#    5th from steps.marker.outputs.sha; the PR keys stay absent); the
+#    the detect step's env: accessors keep the fixed FOUR byte-exact
+#    (EVENT_NAME, EVENT_BEFORE, SHA, MARKER_SHA — the 4th from
+#    steps.marker.outputs.sha; the PR keys stay absent) plus the C07 select
+#    carrier (MANUAL_TEMPLATES retired, the dual-read pair present); the
 #    verdict echo names marker=; the push job's diag calls coder version
 #    (the D43 toolchain check); the push step invokes
 #    scripts/coder-template-push.sh with the matrix template; the header
@@ -156,20 +159,26 @@ if "push" in on:
     bad("a push: arm survives the on: block — the push arm RETIRED with the C15 re-aim: main-sync's prod-main fan calls the workflow, path filtering lives in the marker..sha detection instead (a push arm would re-open the trigger the fan replaced)")
 if set(on) != {"workflow_dispatch", "workflow_call"}:
     bad("the on: keys are %s — C04 is EXACTLY workflow_dispatch + workflow_call: the call trigger is the C15 called-run contract, a PR leg is banned (fork heads carry empty secrets and a PR would mint an active version), and no other trigger may join" % sorted(str(k) for k in on))
-if on.get("workflow_call") not in (None, {}):
-    bad("workflow_call is %r — the called-run trigger is the bare {} (no inputs: the called workflow needs none — its detection reads the event payload + the shared marker)" % (on.get("workflow_call"),))
+wc = on.get("workflow_call")
+if not (isinstance(wc, dict) and ((wc.get("inputs") or {}).get("select") or {}).get("type") == "string"
+        and ((wc.get("inputs") or {}).get("select") or {}).get("default") == ""):
+    bad("workflow_call.inputs.select is %r — C07 (Task 3): the called arm carries the select input too (the old bare {} meant 'no inputs needed'; the fan call now passes through the workflow's OWN default-empty = today's behavior, D27) — string, default empty" % (((wc or {}).get("inputs") or {}).get("select"),))
 wd = on["workflow_dispatch"]
-t = wd.get("inputs", {}).get("templates")
+wdi = wd.get("inputs", {})
+if "templates" in wdi:
+    bad("the dispatch lane still carries a templates input — C07 RENAMES it select (the lane stays the escape hatch, the NAME unifies)")
+t = wdi.get("select")
 if not isinstance(t, dict):
-    bad("workflow_dispatch.inputs.templates is missing — the dispatch escape hatch (an empty list pushes nothing) is the build-containers.yaml shape")
-if t.get("description") != "Template names to push (comma/space separated)":
-    bad("templates.description is %r — the escape-hatch input must carry the build-containers.yaml description" % t.get("description"))
+    bad("workflow_dispatch.inputs.select is missing — the dispatch escape hatch (an empty list pushes nothing) keeps its shape under the family name (D21/D26)")
+desc = str(t.get("description") or "").lower()
+if "comma" not in desc or "all" not in desc:
+    bad("select.description is %r — the input description carries the blank/all/comma grammar (D21: the retired space form is made visible there)" % t.get("description"))
 if t.get("required") is not False:
-    bad("templates.required is %s — the input is optional (an empty list is the designed no-op)" % t.get("required"))
+    bad("select.required is %s — the input is optional (an empty list is the designed no-op)" % t.get("required"))
 if t.get("default") != "":
-    bad("templates.default is %r — the default is the empty list (pushes nothing)" % t.get("default"))
+    bad("select.default is %r — the default is the empty list (pushes nothing)" % t.get("default"))
 if t.get("type") != "string":
-    bad("templates.type is %s — the build-containers.yaml shape is type: string (comma/space separated)" % t.get("type"))
+    bad("select.type is %s — the family shape is type: string" % t.get("type"))
 print("ok: w2")
 PY
   then
@@ -178,7 +187,7 @@ PY
   if grep -qE '^[[:space:]]*pull_request:' "$WF"; then
     fail "w2: a pull_request: key line enters the file — the PR leg is banned: fork heads carry empty secrets, and a PR push would mint an active template version"
   fi
-  ok "w2: trigger is exactly workflow_dispatch(the templates input, all four keys byte-frozen) + workflow_call — NO push arm (the C15 re-aim: the fan calls the workflow, path filtering lives in the marker..sha detection), no pull_request key anywhere"
+  ok "w2: trigger is exactly workflow_dispatch(the select input — renamed from templates, grammar in the description, required/default/type pinned) + workflow_call(declaring inputs.select) — NO push arm (the C15 re-aim + C07 Task 3 rename), no pull_request key anywhere"
 fi
 
 # --- w3: guard shape — narrow on unset (AC3) ------------------------------
@@ -409,23 +418,36 @@ if not diag_idx or not det_idx:
     bad("harness cannot locate the diag/detect steps to pin the resolver position (harness fault, not a code red)")
 if not (diag_idx[0] < mi < det_idx[0]):
     bad("the id: marker step sits at index %d, not between the diag (%d) and the detect step (%d) — the resolver position is law (it must resolve before detection reads its output)" % (mi, diag_idx[0], det_idx[0]))
-# The detect step's env accessors: EXACTLY the five, byte-exact (the 5th =
-# the marker, from steps.marker.outputs.sha; the PR keys stay absent —
-# five, not the upstream's seven, the OQ2 ruling).
+# The detect step's env accessors: the four fixed ones byte-exact (the 4th =
+# the marker, from steps.marker.outputs.sha; the PR keys stay absent — not
+# the upstream's seven, the OQ2 ruling), plus the C07 select carrier
+# (D21 unification: MANUAL_TEMPLATES is retired; the dual-read pair
+# inputs.select + forgejo.event.inputs.select reaches the step through the
+# env values or the body's RAW capture — D27 keeps this wiring per workflow,
+# voids only main-sync's forwarding).
 dstep = steps[det_idx[0]]
 env = dstep.get("env", {})
 EXPECT = {
     "EVENT_NAME": "${{ forgejo.event_name }}",
     "EVENT_BEFORE": "${{ forgejo.event.before }}",
     "SHA": "${{ forgejo.sha }}",
-    "MANUAL_TEMPLATES": "${{ forgejo.event.inputs.templates }}",
     "MARKER_SHA": "${{ steps.marker.outputs.sha }}",
 }
-if set(env) != set(EXPECT):
-    bad("the detect step's env: keys are %s — expected EXACTLY the five %s (the PR keys stay absent by the OQ2 ruling; a missing key would reach the script unset rather than empty)" % (sorted(env), sorted(EXPECT)))
+if not set(EXPECT) <= set(env):
+    bad("the detect step's env: keys are %s — the fixed four %s must stay (the PR keys stay absent by the OQ2 ruling; a missing key would reach the script unset rather than empty)" % (sorted(env), sorted(EXPECT)))
+for k, why in (("BASE_SHA", "the PR keys stay absent (OQ2)"),
+               ("HEAD_SHA", "the PR keys stay absent (OQ2)"),
+               ("MANUAL_TEMPLATES", "the env unifies to SELECT (D21)")):
+    if k in env:
+        bad("the detect step carries %s — %s" % (k, why))
 for k, v in EXPECT.items():
     if str(env.get(k)) != v:
         bad("the detect step's %s accessor is %r — expected byte-exact %r (MARKER_SHA must read steps.marker.outputs.sha: a missing output key would reach the script *unset*, and an empty MARKER_SHA is exactly the state the payload arms are specified against)" % (k, env.get(k), v))
+step_blob = "\n".join([str(v) for v in env.values()] + [str(dstep.get("run", ""))])
+if "inputs.select" not in step_blob:
+    bad("no inputs.select read at the detect site (the documented called-workflow form — half of the D22 dual read surviving D27)")
+if "forgejo.event.inputs.select" not in step_blob:
+    bad("no forgejo.event.inputs.select fallback (the fleet-proven dispatch accessor; D4 never bets on one accessor)")
 # The verdict echo names the marker endpoint (the upstream :197 shape).
 if "marker=$MARKER_SHA" not in str(dstep.get("run", "")):
     bad("the detect step's verdict echo never names marker=$MARKER_SHA — a marker-fed run must read distinctly (the marker proves nothing was missed; the echo is where that shows)")
@@ -660,7 +682,7 @@ w9_step() { # $1 sdir, $2 label, $3 expect(yes|no), $4.. env pairs
   shift 3
   local out rc
   if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
-      MANUAL_TEMPLATES= MARKER_SHA= "$@" bash step.sh 2>/dev/null ); then
+      MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
     rc=0
   else
     rc=$?
@@ -692,7 +714,7 @@ w9_marker() { # $1 sdir, $2 label, $3 mode(info|visible), $4 marker value, $5.. 
   shift 4
   local out rc
   if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
-      MANUAL_TEMPLATES= MARKER_SHA= "$@" bash step.sh 2>/dev/null ); then
+      MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
     rc=0
   else
     rc=$?
@@ -775,6 +797,19 @@ PY
     rm -rf "$sdir"
     return 1
   fi
+  # C07: sweep every env key the detect step declares (the select carrier's
+  # key name is dev's wiring choice; scenarios override via "$@" after this).
+  SWEEP=$(python3 - "$WF" <<'PY'
+import sys, yaml
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+keys = set()
+for job in jobs.values():
+    for s in (job or {}).get('steps', []):
+        if isinstance(s, dict) and 'coder-template-detect.sh detect' in str(s.get('run', '')):
+            keys |= set((s.get('env') or {}))
+print(' '.join('%s=' % k for k in sorted(keys)))
+PY
+)
   # The eight shapes (ten invocations): the dispatch pair (empty list +
   # all-ungated — the retired C02 divergence), the call bootstrap
   # (step-silent: the script's announce is the signal), the defensive
@@ -783,8 +818,8 @@ PY
   # marker), the marker-verified-empty shapes (call, marker==sha, the
   # defensive push — the calm gate reads MARKER_SHA presence for any
   # event, the round-5 C15 M1 law).
-  w9_step "$sdir" 'empty dispatch list'         no  EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES= "SHA=$S_D" || return 1
-  w9_step "$sdir" 'all-ungated dispatch list'   no  EVENT_NAME=workflow_dispatch MANUAL_TEMPLATES=ungated "SHA=$S_D" || return 1
+  w9_step "$sdir" 'empty dispatch list'         no  EVENT_NAME=workflow_dispatch SELECT= "SHA=$S_D" || return 1
+  w9_step "$sdir" 'all-ungated dispatch list'   no  EVENT_NAME=workflow_dispatch SELECT=ungated "SHA=$S_D" || return 1
   w9_step "$sdir" 'call bootstrap, no marker'   no  EVENT_NAME=workflow_call "EVENT_BEFORE=" "SHA=$S_D" || return 1
   w9_step "$sdir" 'real empty push range'      yes EVENT_NAME=push "EVENT_BEFORE=$S_C" "SHA=$S_D" || return 1
   w9_step "$sdir" 'before-equals-sha push'     no  EVENT_NAME=push "EVENT_BEFORE=$S_D" "SHA=$S_D" || return 1

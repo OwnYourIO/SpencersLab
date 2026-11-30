@@ -31,6 +31,14 @@
 # => no-daemon, CI-deferred`, cf-77) is a RESULT-line contract, never a build
 # test: this workspace has no docker daemon and the live Forgejo run on infra
 # is the authoritative build test — no leg here fakes one.
+# cf-159 C07 (D21/D26): the dispatch input RENAMES containers→select (the
+# lane stays the escape hatch), the detect env unifies MANUAL_CONTAINERS→
+# SELECT, workflow_call gains inputs.select, and the executed grammar moves
+# into d6 + new d23/d24 (comma-split + per-item trim, case-strict all-token,
+# base=all-input with the marker DIFF bypassed but the D54 write law
+# untouched, blank byte-for-behavior, the PR arm select-blind). t2/t13/
+# t14-staging re-aim with it; d21's admitted red is unrelated (the recorded
+# class).
 #
 # Subset discipline (plan Commands):
 #   - Run -2 gates: C01 `t d` — 30 ok; C02 `g1` (paired with cf-135's suites,
@@ -243,7 +251,7 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 group_t() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do WANT["t$i"]=1; done; }
-group_d() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do WANT["d$i"]=1; done; }
+group_d() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
 group_g() { WANT[g1]=1; }
@@ -259,8 +267,8 @@ else
       r)   group_r ;;
       g)   group_g ;;
       c02) group_t; group_d; group_r ;;
-      t1[0-7]|t[1-9]|d2[0-9]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t17, d1..d22, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t1[0-7]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t17, d1..d24, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -313,9 +321,18 @@ for name in ('pull_request',):
          f'{name}.branches is {blk.get("branches")!r}, expected exactly [main]')
     need('containers/**' in (blk.get('paths') or []),
          f'{name}.paths is {blk.get("paths")!r}, expected to contain containers/**')
-inp = (trig['workflow_dispatch'] or {}).get('inputs', {}).get('containers')
+wd_inputs = (trig['workflow_dispatch'] or {}).get('inputs', {})
+inp = wd_inputs.get('select')
 need(isinstance(inp, dict) and inp.get('type') == 'string' and inp.get('default') == '',
-     f'workflow_dispatch input containers is {inp!r}, expected a string input with default ""')
+     f'workflow_dispatch input select is {inp!r}, expected a string input with default "" (C07 Task 3: the old containers input is RENAMED select — the lane stays the escape hatch, the NAME unifies)')
+need('containers' not in wd_inputs,
+     'the dispatch lane still carries a containers input — the rename leaves no alias (D21)')
+need('comma' in str((inp or {}).get('description') or '').lower() and 'all' in str((inp or {}).get('description') or '').lower(),
+     f'select description {str((inp or {}).get("description"))!r} must carry the blank/all/comma grammar (D21 sentence)')
+wc = trig.get('workflow_call')
+need(isinstance(wc, dict) and ((wc.get('inputs') or {}).get('select') or {}).get('type') == 'string'
+     and ((wc.get('inputs') or {}).get('select') or {}).get('default') == '',
+     f'workflow_call inputs.select is {((wc or {}).get("inputs") or {}).get("select")!r}, expected the same string-empty-default declaration as the dispatch arm (D21: the identical grammar on every consumer)')
 for i, line in enumerate(open(path).read().splitlines(), 1):
     if 'branches' in line and re.search(r'\bdev\b', line):
         need(False, f'line {i} carries a branches trigger naming dev: {line.strip()!r} (D7 drops the dev leg)')
@@ -985,33 +1002,42 @@ def need(cond, msg):
 
 need(len(detect_steps) == 1,
      f'{len(detect_steps)} steps carry changed-containers=, expected the one detect step')
-# The detector consumes exactly these seven variables (EXPLORE section 2's six
-# plus run -5's MARKER_SHA; no head_ref, no commits[]), so this mapping IS the
-# payload-to-shell contract. A typo'd accessor resolves empty at runtime;
-# pre-A5 that fell into the tip-only fallback as a green run — the textual pin
-# is the only offline tooth. It cannot prove the payload carries the field:
-# RESEARCH R1 section 1 (the v15.0.10 producer sweep) does that, and the
-# optional H-P1 dispatch probe would observe it live (RP8). MARKER_SHA is not
-# a payload field — it is the marker resolver step's output, and its accessor
-# string is the contract that keeps detect() fed (a silent step-output rename
-# would empty it and the fallback would answer every run, green).
+# The six payload/marker keys stay the byte-exact contract (EXPLORE section
+# 2's six + run -5's MARKER_SHA; no head_ref, no commits[]). C07 (D21)
+# unifies the dispatch-list carrier: the MANUAL_* env name is retired, the
+# select reaches the detector as SELECT, and the dual-read pair (inputs.select
+# called form + forgejo.event.inputs.select dispatch accessor) must appear
+# at the detect site (env value or body-local RAW capture — the D22 half
+# D29(d) keeps). A typo'd accessor resolves empty at runtime; pre-A5 that
+# fell into the tip-only fallback as a green run — the textual pin is the
+# only offline tooth. MARKER_SHA is not a payload field — it is the marker
+# resolver step's output, and its accessor string is the contract that
+# keeps detect() fed.
 EXPECTED = {
     'EVENT_NAME': '${{ forgejo.event_name }}',
     'EVENT_BEFORE': '${{ forgejo.event.before }}',
     'SHA': '${{ forgejo.sha }}',
     'BASE_SHA': '${{ forgejo.event.pull_request.base.sha }}',
     'HEAD_SHA': '${{ forgejo.event.pull_request.head.sha }}',
-    'MANUAL_CONTAINERS': '${{ forgejo.event.inputs.containers }}',
     'MARKER_SHA': '${{ steps.marker.outputs.sha }}',
 }
 env = detect_steps[0].get('env')
 need(isinstance(env, dict), 'the detect step has no env: mapping')
-need(set(env) == set(EXPECTED),
-     f'env keys are {sorted(env)}, expected exactly {sorted(EXPECTED)} (seven: the six payload accessors + the marker step output)')
+need(set(EXPECTED) <= set(env),
+     f'env keys are {sorted(env)}, missing one of the fixed six {sorted(EXPECTED)} (a dropped payload key would reach the script unset rather than empty)')
+need('MANUAL_CONTAINERS' not in env,
+     'MANUAL_CONTAINERS is still an env key — the detect env unifies to SELECT (D21)')
+need('MANUAL_CONTAINERS' not in str(detect_steps[0].get('run', '')),
+     'the detect run body still names MANUAL_CONTAINERS (D21)')
 for key, value in EXPECTED.items():
     need(env.get(key) == value,
          f'env.{key} is {env.get(key)!r}, expected exactly {value!r} (r1 byte-constant '
          'discipline: the accessor string, not just the variable name, is the contract)')
+step_blob = '\n'.join([str(v) for v in env.values()] + [str(detect_steps[0].get('run', ''))])
+need('inputs.select' in step_blob,
+     'no inputs.select read at the detect site (the documented called-workflow form — half of the dual read; D27 keeps this wiring, voids only the forwarding)')
+need('forgejo.event.inputs.select' in step_blob,
+     'no forgejo.event.inputs.select fallback (the fleet-proven dispatch accessor; D4: never bet the run on one accessor)')
 PY
   then
     return 1
@@ -1035,7 +1061,7 @@ t14_step_warn() {
   # byte-exactly as before, AC2), and every scenario overrides the full pair it
   # cares about via "$@" so no shape can depend on an ambient value.
   if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
-      BASE_SHA= HEAD_SHA= MANUAL_CONTAINERS= MARKER_SHA= "$@" bash step.sh 2>/dev/null ); then
+      BASE_SHA= HEAD_SHA= MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
     rc=0
   else
     rc=$?
@@ -1072,7 +1098,7 @@ t14_step_marker() {
   shift 4
   local out rc
   if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
-      BASE_SHA= HEAD_SHA= MANUAL_CONTAINERS= MARKER_SHA= "$@" bash step.sh 2>/dev/null ); then
+      BASE_SHA= HEAD_SHA= MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
     rc=0
   else
     rc=$?
@@ -1198,7 +1224,7 @@ PY
   git -C "$sdir" add -A && git -C "$sdir" commit -qm c || return 1
   S_C=$(git -C "$sdir" rev-parse HEAD) || return 1
   if ! python3 - "$WF" "$sdir/step.sh" <<'PY'
-import sys, yaml
+import re, sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 steps = (jobs.get('detect-changes') or {}).get('steps') or []
 texts = [str(s.get('run', '')) for s in steps
@@ -1206,16 +1232,35 @@ texts = [str(s.get('run', '')) for s in steps
 if len(texts) != 1:
     print(f'FAIL: t14: {len(texts)} run bodies carry changed-containers=, expected the one emit step (body not staged for execution)', file=sys.stderr)
     sys.exit(1)
-open(sys.argv[2], 'w').write(texts[0])
+# C07: the select interpolations resolve EMPTY in staging (both accessors —
+# these scenarios prove the BLANK= marker/payload arms stay byte-for-behavior;
+# the value-carrying grammar arms are executed against the script in d23).
+body = re.sub(r'\$\{\{[^}]*inputs\.select[^}]*\}\}', '', texts[0])
+open(sys.argv[2], 'w').write(body)
 PY
   then
     return 1
   fi
+  # The sweep list: every env key the detect step declares is forced EMPTY
+  # below the fixed pairs (C07: the select carrier's key NAME is dev's wiring
+  # choice; the scenarios override via "$@" afterwards, so a value-carrying
+  # shape can never depend on an ambient leftover).
+  SWEEP=$(python3 - "$WF" <<'PY'
+import sys, yaml
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+steps = (jobs.get('detect-changes') or {}).get('steps') or []
+keys = set()
+for s in steps:
+    if isinstance(s, dict) and 'changed-containers=' in str(s.get('run', '')):
+        keys |= set((s.get('env') or {}))
+print(' '.join('%s=' % k for k in sorted(keys)))
+PY
+)
   # A real dispatch/PR payload still carries forgejo.sha (the dispatch
   # ref's commit; the PR head), and EVENT_BEFORE resolves empty — the
   # scenarios pass those faithful shapes so no mutation can hide a dropped
   # dispatch exemption behind the empty==empty before==sha exemption.
-  t14_step_warn "$sdir" 'empty dispatch list'        no  EVENT_NAME=workflow_dispatch MANUAL_CONTAINERS= "SHA=$S_C" || return 1
+  t14_step_warn "$sdir" 'empty dispatch list'        no  EVENT_NAME=workflow_dispatch SELECT= "SHA=$S_C" || return 1
   t14_step_warn "$sdir" 'before-equals-sha push'     no  EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_B" || return 1
   t14_step_warn "$sdir" 'real empty push range'      yes EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_B" || return 1
   t14_step_warn "$sdir" 'real empty PR range'        yes EVENT_NAME=pull_request "BASE_SHA=$S_A" "HEAD_SHA=$S_B" "SHA=$S_B" || return 1
@@ -2050,13 +2095,19 @@ leg_d5() {
 leg_d6() {
   helper_ready d6 || return 1
   build_fix1 || { printf 'FAIL: d6: harness could not build the fixture repo\n' >&2; return 1; }
+  # C07/D21 grammar: comma-split with per-item trim replaces the old
+  # comma/space split; the bare-space-separated form RETIRES — announced,
+  # never silent.
   detect_in "$FIX1" '["alpha","beta","traefik-mqtt-allowlist"]' \
-    EVENT_NAME=workflow_dispatch 'MANUAL_CONTAINERS=beta, alpha  traefik-mqtt-allowlist' || return 1
-  detect_in "$FIX1" '["alpha"]' \
-    EVENT_NAME=workflow_dispatch 'MANUAL_CONTAINERS=alpha ghost' || return 1
+    EVENT_NAME=workflow_dispatch 'SELECT=beta, alpha ,traefik-mqtt-allowlist' || return 1
+  detect_capture "$FIX1" EVENT_NAME=workflow_dispatch 'SELECT=alpha ghost'
+  [ "${CAP_OUT//[[:space:]]/}" = '[]' ] \
+    || { printf 'FAIL: d6: the retired bare-space form answered %s, expected [] (one invalid item — comma-split is the grammar; the space form retires WITH the drop-announce)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -q 'ghost' \
+    || { printf 'FAIL: d6: the retired space-form item was dropped SILENTLY — drop-announce is the never-silent law (D21)\n' >&2; return 1; }
   detect_in "$FIX1" '[]' \
-    EVENT_NAME=workflow_dispatch 'MANUAL_CONTAINERS=' || return 1
-  ok "d6: manual list normalizes+sorts, the Dockerfile gate still applies, empty input => [] [C01 AC6]"
+    EVENT_NAME=workflow_dispatch 'SELECT=' || return 1
+  ok "d6: SELECT list normalizes (comma-split + per-item trim), sorts, keeps the Dockerfile gate; the retired space form drops announced; empty dispatch input => documented no-op [] [C01 AC6; C07/D21 grammar re-aim]"
 }
 
 leg_d7() {
@@ -2454,6 +2505,63 @@ leg_d22() {
   ok "d22: the empty-before push run (marker absent) still dies loud after the call-aware reorder — the die stayed scoped to real pushes, the marker arm moved ahead of it (C15 §A task 4)"
 }
 
+# --- C07 select-grammar legs (d23-d24): the unified select on this carrier -------
+# D21 grammar executed against the detect script (the workflow-level wiring
+# is pinned by t2/t13; the step body runs the same script the battery calls).
+# BLANK must stay byte-for-behavior in every event arm — d1..d22 already
+# prove the blank arms by running WITHOUT SELECT at all; these two legs
+# prove the non-blank arms and the blank-equality.
+
+leg_d23() {
+  helper_ready d23 || return 1
+  build_fix1 || { printf 'FAIL: d23: harness could not build the fixture repo\n' >&2; return 1; }
+  # Trim: leading/trailing [[:space:]] per item; empty items dropped.
+  detect_in "$FIX1" '["alpha","beta"]' \
+    EVENT_NAME=workflow_dispatch 'SELECT= alpha ,beta' || return 1
+  detect_in "$FIX1" '["alpha"]' \
+    EVENT_NAME=workflow_dispatch 'SELECT=alpha,' || return 1
+  # Case-strict 'all': ALL is an ITEM, not the token — invalid-name gate
+  # drops it with the announce.
+  detect_capture "$FIX1" EVENT_NAME=workflow_dispatch SELECT=ALL
+  [ "${CAP_OUT//[[:space:]]/}" = '[]' ] \
+    || { printf 'FAIL: d23: ALL answered %s — the all-token is exact lowercase (D21: one normalization rule); ALL must read as an invalid item and drop\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -q 'ALL' \
+    || { printf 'FAIL: d23: ALL was dropped silently — drops announce by name (D21)\n' >&2; return 1; }
+  # Unknown item on a valid one: subset kept, unknown announced.
+  detect_in "$FIX1" '["alpha"]' \
+    EVENT_NAME=workflow_dispatch 'SELECT=alpha, ghost' || return 1
+  ok "d23: executed trim (per-item [[:space:]]), case-strict all-token (ALL drop-announces as an invalid item), comma-empty-item drop, subset with the unknown announced (C07 AC5, D21 grammar on this carrier)"
+}
+
+leg_d24() {
+  helper_ready d24 || return 1
+  build_fix1 || { printf 'FAIL: d24: harness could not build the fixture repo\n' >&2; return 1; }
+  # all = the full Dockerfile-bearing set, marker DIFF BYPASSED: the marker
+  # range A..B touches only README, yet all answers all three (D28 ratified:
+  # the input bypasses DETECTION, never a safety law — the marker write path
+  # is untouched here and advance-marker's D54 law is main-sync's).
+  detect_capture "$FIX1" EVENT_NAME=workflow_call "MARKER_SHA=$SHA_A" "SHA=$SHA_B" SELECT=all
+  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
+  [ "$stripped" = '["alpha","beta","traefik-mqtt-allowlist"]' ] \
+    || { printf 'FAIL: d24: SELECT=all on a marker range that changed only README answered %s, expected the full set (the all arm bypasses the diff and reuses the full-set mechanics minus the bootstrap warning)\n' "$stripped" >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -qF 'base=all-input' \
+    || { printf 'FAIL: d24: the all arm carries no base=all-input announce (D21: the winning arm names itself)\n' >&2; return 1; }
+  case "$CAP_ERR" in
+    *'::warning::'*) printf 'FAIL: d24: the all arm kept the bootstrap warning — all is a deliberate full-set, not a silent-narrowing fallback (D21: the full-set arm minus its warning)\n' >&2; return 1 ;;
+  esac
+  # blank keeps byte-for-behavior on the same endpoints: marker..sha wins.
+  detect_capture "$FIX1" EVENT_NAME=workflow_call "MARKER_SHA=$SHA_A" "SHA=$SHA_B" SELECT=
+  [ "${CAP_OUT//[[:space:]]/}" = '[]' ] \
+    || { printf 'FAIL: d24: SELECT= on the same endpoints answered %s, expected the marker-empty [] — blank must be byte-for-behavior with the current chain (the F1/t46/t47 region class)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -qF 'base=marker' \
+    || { printf 'FAIL: d24: the blank run lost the base=marker token — the marker arm moved, not just the answer\n' >&2; return 1; }
+  # PR arm select-blind: the merge-base chain answers the RANGE, never the
+  # list (C15 freeze; the select input belongs to dispatch/call arms).
+  detect_in "$FIX1" '["alpha","traefik-mqtt-allowlist"]' \
+    EVENT_NAME=pull_request "BASE_SHA=$SHA_B" "HEAD_SHA=$SHA_C" SELECT=beta || return 1
+  ok "d24: executed all-arm (full set, marker diff bypassed, base=all-input, bootstrap warning suppressed) + blank marker-chain byte-for-behavior + the PR arm stays select-blind (C07 AC5; D28 obeyed; the marker WRITE law untouched — advance-marker is main-sync's)"
+}
+
 # --- C02 cutover legs (x1-x5) --------------------------------------------------
 
 leg_x1() {
@@ -2836,6 +2944,8 @@ run_leg d19 leg_d19
 run_leg d20 leg_d20
 run_leg d21 leg_d21
 run_leg d22 leg_d22
+run_leg d23 leg_d23
+run_leg d24 leg_d24
 run_leg x1 leg_x1
 run_leg x2 leg_x2
 run_leg x3 leg_x3

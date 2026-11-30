@@ -14,7 +14,7 @@
 #    MARKER_SHA + the base= token in the detect script); the parity
 #    sources exist; the workflow parity sources re-walk against the
 #    called-run-shape files (the on: shape — no push arm + workflow_call
-#    present + the dispatch input byte-frozen; NO advance-named job; the
+#    present + the dispatch input (C07: named select, four-key shape); NO advance-named job; the
 #    resolver step's call-side gate + the ci/last-built name; the five
 #    accessors byte-true); the main-sync.yaml fan entry byte-true (the
 #    push-coder-templates job calling coder-template-push.yaml with no
@@ -215,10 +215,10 @@ if not os.path.exists("charts/forgejo-runner/values.yaml"):
 
 # The C04 called-run shape re-walk: the parity sources must be the fan
 # shape the runbook documents — the on: block (no push arm, workflow_call
-# present, the dispatch input byte-frozen), no advance-named job, the
-# resolver step (call-side gate + the shared ref name), the five
-# byte-true accessors, and the main-sync fan entry (the called job + the
-# aggregate needs list).
+# present, the dispatch input — C07-renamed to select, four-key shape),
+# the resolver step (call-side gate + the shared ref name), the fixed
+# accessors + the select dual-read, and the main-sync fan entry (the called
+# job + the aggregate needs list).
 wfd = yaml.safe_load(wf_src) or {}
 on = wfd.get("on", wfd.get(True))
 if not isinstance(on, dict):
@@ -227,9 +227,12 @@ if "push" in on:
     bad("the workflow's on: block still carries a push arm — the C15 re-aim retired it (main-sync's prod-main fan calls the workflow; the runbook documents the fan shape, not the standalone trigger)")
 if "workflow_call" not in on:
     bad("the workflow's on: block lacks workflow_call — the called-run trigger is the C15 contract the runbook documents")
-t = ((on.get("workflow_dispatch") or {}).get("inputs") or {}).get("templates")
-if not isinstance(t, dict) or set(t) != {"description", "required", "default", "type"}:
-    bad("the workflow's templates dispatch input is not the byte-frozen four-key shape (the dev-side leg + the escape hatch the runbook documents)")
+wfin = ((on.get("workflow_dispatch") or {}).get("inputs") or {})
+if set(wfin) != {"select"}:
+    bad("the workflow's dispatch input set is %s — C07 renames templates→select, the lane stays the single escape hatch (the runbook's input sentence tracks the rename)" % sorted(wfin))
+t = wfin.get("select") or {}
+if set(t) != {"description", "required", "default", "type"}:
+    bad("the select dispatch input is not the four-key shape (the dev-side leg + the escape hatch the runbook documents)")
 jobs = wfd.get("jobs") or {}
 adv = [n for n in jobs if "advance" in str(n).lower()]
 if adv:
@@ -259,14 +262,22 @@ ACC = {
     "EVENT_NAME": "${{ forgejo.event_name }}",
     "EVENT_BEFORE": "${{ forgejo.event.before }}",
     "SHA": "${{ forgejo.sha }}",
-    "MANUAL_TEMPLATES": "${{ forgejo.event.inputs.templates }}",
     "MARKER_SHA": "${{ steps.marker.outputs.sha }}",
 }
-if set(env) != set(ACC):
-    bad("the detect step's env keys are %s, expected exactly the five %s (the PR keys stay absent, the OQ2 ruling — the accessors the runbook documents)" % (sorted(env), sorted(ACC)))
+fixed = set(ACC)
+extra = set(env) - fixed
+if not fixed <= set(env):
+    bad("the detect step's env keys are %s, expected the fixed four %s plus the C07 select carrier (the PR keys stay absent; a missing key would reach the script unset rather than empty)" % (sorted(env), sorted(fixed)))
+if "MANUAL_TEMPLATES" in env:
+    bad("MANUAL_TEMPLATES is still wired — C07 unifies the detect env to SELECT (D21); the runbook's input sentence tracks the rename")
+if "BASE_SHA" in env or "HEAD_SHA" in env:
+    bad("the PR keys entered the detect env — they stay absent (OQ2 ruling)")
 for k, v in ACC.items():
     if str(env.get(k)) != v:
-        bad("the detect step's %s accessor is %r, expected byte-exact %r (the five accessors the runbook documents)" % (k, env.get(k), v))
+        bad("the detect step's %s accessor is %r, expected byte-exact %r (the four accessors the runbook documents)" % (k, env.get(k), v))
+sel_blob = "\n".join([str(v) for v in env.values()] + [str(tstep.get("run", ""))])
+if "inputs.select" not in sel_blob or "forgejo.event.inputs.select" not in sel_blob:
+    bad("the detect site lacks the select dual read (inputs.select + forgejo.event.inputs.select) — the C07 wiring the runbook documents (D22 half surviving D27)")
 sjobs = (yaml.safe_load(sync_src) or {}).get("jobs") or {}
 pc = sjobs.get("push-coder-templates")
 if not isinstance(pc, dict):
@@ -541,11 +552,22 @@ fi
 # --- r7: the FAN-STORY note pins (C04, semantic — per-fact disjuncts +
 # same-line pairings; dev's wording is a prose call, the pin is the fact) --
 if want r7; then
-  if ! python3 - "$RUNBOOK" <<'PY'
-import re, sys
+  if ! python3 - "$RUNBOOK" "$WF" <<'PY'
+import re, sys, yaml
 
 lines = open(sys.argv[1]).read().splitlines()
 doc = "\n".join(lines)
+# C07 structural parity: the input NAME the doc must pair with
+# workflow_dispatch is the workflow's OWN dispatch input — the runbook and
+# the code move in one commit set, a half-migration reddens here rather
+# than lying quietly.
+try:
+    wdoc = yaml.safe_load(open(sys.argv[2])) or {}
+    won = wdoc.get("on", wdoc.get(True)) or {}
+    wnames = sorted(((won.get("workflow_dispatch") or {}).get("inputs") or {}))
+except Exception:
+    wnames = []
+name_rx = "|".join(wnames) if wnames else "select"
 
 
 def bad(msg):
@@ -595,10 +617,11 @@ if not forg_lines and not any(re.search(r"no new", ln, re.I) and re.search(r"sec
     bad("r7: no no-new-secret statement — the fan-shape note must state the push rides the checkout credential (no new vault key; FORGE_PUSH_TOKEN may appear only in a negation line)")
 
 # (f) the dev-side dispatch leg: HOW (the dev-instance workflow_dispatch
-# with the templates input), WHEN (post-merge + per template edit), AND
-# (a dispatch does not advance the shared marker per the fan law).
-if not any(re.search(r"workflow_dispatch", ln) and re.search(r"templates", ln, re.I) for ln in lines):
-    bad("r7: no line pairs workflow_dispatch + the templates input — the dev-side dispatch leg's HOW")
+# with the input the workflow actually names), WHEN (post-merge + per
+# template edit), AND (a dispatch does not advance the shared marker per
+# the fan law).
+if not any(re.search(r"workflow_dispatch", ln) and re.search(r"\b(%s)\b" % name_rx, ln) for ln in lines):
+    bad("r7: no line pairs workflow_dispatch + the dispatch input the workflow declares (%s) — the dev-side dispatch leg's HOW; C07 renames templates→select, the runbook sentence tracks it in the same commit set" % (wnames or ["select"],))
 if not any(re.search(r"post.merge|after the merge|after merge", ln, re.I) and re.search(r"dispatch|catch", ln, re.I) for ln in lines):
     bad("r7: no line pairs post-merge + the dispatch catch-up — the dev-side leg's WHEN")
 if not any(re.search(r"dispatch", ln, re.I) and re.search(r"marker", ln, re.I) and re.search(r"\bnot\b|\bno\b|\bnever\b|does not|without", ln, re.I) for ln in lines):

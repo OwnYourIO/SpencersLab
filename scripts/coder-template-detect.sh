@@ -19,9 +19,16 @@
 #             The coder-template-push workflow resolves and validates
 #             MARKER_SHA; this script only reads it, and an empty value is
 #             the bootstrap fallback. The base token echoed on stderr names
-#             which arm won: marker|tip-only|before, so called runs read
-#             distinctly from push-era ones. MANUAL_TEMPLATES (dispatch
-#             list, comma/space separated).
+#             which arm won: marker|tip-only|before|all-input, so called runs
+#             read distinctly from push-era ones. SELECT (D21/D26, the unified
+#             family item input, replacing MANUAL_TEMPLATES): blank = today's
+#             per-event behavior (a dispatch names nothing, so it pushes
+#             nothing — the documented no-op); the exact lowercase all = every
+#             template with a main.tf, the marker DIFF bypassed, no bootstrap
+#             warning; a comma-separated list = exactly those names with
+#             per-item [[:space:]] trim, empty items dropped, unknown or
+#             ungated items dropped WITH the announce (the historical
+#             bare-space form arrives as one invalid name and drops loudly).
 
 set -eu
 
@@ -31,12 +38,40 @@ die() {
 }
 
 detect() {
-  local event="${EVENT_NAME:-push}" names n
+  local event="${EVENT_NAME:-push}" names n sel
+  sel="${SELECT:-}"
 
-  if [ "$event" = workflow_dispatch ]; then
+  if [ "$sel" = all ]; then
+    # all (D21/D28): the full template set through the empty-tree diff, the
+    # marker DIFF bypassed and its bootstrap warning suppressed — a
+    # deliberate whole set is not a silent-narrowing fallback. Detection
+    # only: no marker write lives here.
+    local empty_tree
+    empty_tree=$(git mktree < /dev/null)
+    printf 'detect: range %s..HEAD (event %s, base=all-input)\n' "$empty_tree" "$event" >&2
+    local all_files
+    all_files=$(git diff --name-only "$empty_tree" HEAD -- charts/coder/coder-templates/)
+    names=$(printf '%s\n' "$all_files" | cut -d/ -f4)
+  elif [ "$event" = workflow_dispatch ] || [ -n "$sel" ]; then
     # A dispatch names its push list outright: it fires on demand with no
-    # commit range behind it, so an empty list pushes nothing.
-    names=$(printf '%s' "${MANUAL_TEMPLATES:-}" | tr ', ' '\n\n')
+    # commit range behind it, so an empty list pushes nothing; a non-blank
+    # SELECT names the set on any other event. Comma-split with per-item
+    # [[:space:]] trim, empty items dropped, every item still facing both
+    # gates — and every drop names itself (D21's never-silent law; the
+    # bare-space form retires into one invalid item).
+    names=$(
+      ( IFS=','; set -f; for item in $sel; do printf '%s\n' "$item"; done ) |
+      while IFS= read -r item; do
+        n="${item#"${item%%[![:space:]]*}"}"
+        n="${n%"${n##*[![:space:]]}"}"
+        [ -n "$n" ] || continue
+        if printf '%s\n' "$n" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' && [ -f "charts/coder/coder-templates/$n/main.tf" ]; then
+          printf '%s\n' "$n"
+        else
+          printf 'detect: dropping select item %s (not a DNS-safe template with a main.tf)\n' "$n" >&2
+        fi
+      done
+    )
   else
     local a b base_src=''
     local before="${EVENT_BEFORE:-}"

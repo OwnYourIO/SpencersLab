@@ -4,10 +4,14 @@
 # forgejo-build-charts.sh proves the moved builder's internals from the .forgejo
 # side; this suite pins the inventory from both sides and sweeps every live
 # surface for stale claims the rebuild must have erased:
-#   - .forgejo/workflows/ holds EXACTLY the six-workflow family (cf-6's
+#   - .forgejo/workflows/ holds EXACTLY the eight-workflow family (cf-6's
 #     main-sync/renovate + the container builder (renamed build-containers
 #     in round 5) + this ticket's chart builder + the AD-56 coder-template
-#     publish workflow + the cf-6 builder-bootstrap dispatch recovery lane);
+#     publish workflow + the cf-6 builder-bootstrap dispatch recovery lane
+#     + cf-159 C07's two called fan-outs push-mirrors.yaml/push-argocd.yaml
+#     (D18/D25 — the fence moved six → EIGHT in the same commit set as the
+#     two files, D29h; listdir set-equality verified this pass, so one
+#     re-fence covers both new files);
 #   - .github/workflows/ keeps the seven gate workflows AND docker-build.yaml
 #     — the workflow_dispatch-only manual-fallback builder cf-6 deliberately
 #     kept — and NOT the deleted chart twin (the chart half moved, the container half
@@ -94,8 +98,14 @@ GH = '.github/workflows'
 # move in the same commit). AD-56 adds the sixth member (coder-template-push.yaml,
 # the coder-template publish workflow) in its own ticket; the fence moves
 # five → six with it, in the same commit set as its re-fence (D50.3 pairing).
+# cf-159 C07 (D29h): six → EIGHT — push-mirrors.yaml + push-argocd.yaml, the
+# two called fan-out workflows, join in the same commit set as the re-fence
+# (red-first by the fence law). The names() listdir semantics were verified
+# this pass: flat dir of files, exact set-equality, so one re-fence covers
+# both new files.
 FJ_SET = {'main-sync.yaml', 'renovate.yaml', 'build-containers.yaml', 'build-charts.yaml',
-          'builder-bootstrap.yaml', 'coder-template-push.yaml'}
+          'builder-bootstrap.yaml', 'coder-template-push.yaml',
+          'push-mirrors.yaml', 'push-argocd.yaml'}
 # Ruling R1's five gates + the render-test growth (amd-gpu, radiance) that
 # landed on main since, PLUS the docker-build manual fallback cf-6 kept.
 GH_SET = {'aislop.yaml', 'rulesync.yaml', 'vllm-render-tests.yaml',
@@ -113,9 +123,9 @@ def names(d):
 
 fj = names(FJ)
 if fj != FJ_SET:
-    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the six-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, nothing else may appear)', file=sys.stderr)
+    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the eight-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs, nothing else may appear)', file=sys.stderr)
     sys.exit(1)
-print('ok: t1: the Forgejo inventory is exactly the six-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane)')
+print('ok: t1: the Forgejo inventory is exactly the eight-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair)')
 
 gh = names(GH)
 if gh != GH_SET:
@@ -377,5 +387,132 @@ then
   fail "t8: see the t8 detail above"
 fi
 ok "t8: with each rename landed, zero bare old-name/old-title tokens survive on live surfaces (composed twin forms and the hard-listed records pass; each sweep vacuous-green until its own rename arms it — the containers-era sweep joins the release-era one)"
+
+# --- t9: the select family grammar parity (C07 D26/D29e/D30) ----------------------
+# The family = workflows that own an ITEM SET (D29f): build-charts (charts),
+# build-containers (containers), coder-template-push (templates),
+# push-mirrors (destinations), push-argocd (roster clusters). One name on
+# all five; the SAME grammar sentence everywhere (BLANK = today per event,
+# `all` = full set, comma list with trim); build-charts is call-only (the
+# no-standalone-bump law). The executed grammar batteries live in the
+# paired suites (d-series, w-series, p8/p9, a9); this leg is the static
+# parity fence — drift between consumers is exactly the class D21's
+# per-file-duplication decision pays for, so the contract is pinned here.
+if ! python3 - <<'PY'
+import sys, yaml
+
+FAMILY = {
+    'build-charts': {'call': True, 'dispatch': False},
+    'build-containers': {'call': True, 'dispatch': True},
+    'coder-template-push': {'call': True, 'dispatch': True},
+    'push-mirrors': {'call': True, 'dispatch': True},
+    'push-argocd': {'call': True, 'dispatch': True},
+}
+
+
+def bad(msg):
+    print(f'FAIL: t9: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+def trig(doc):
+    return doc.get(True) or doc.get('on') or {}
+
+
+for name, arms in FAMILY.items():
+    path = f'.forgejo/workflows/{name}.yaml'
+    try:
+        doc = yaml.safe_load(open(path)) or {}
+    except OSError:
+        bad(f'{path} unreadable (the C07 family member is missing — the t1 fence reddens too)')
+        continue
+    t = trig(doc)
+    if arms['call']:
+        wc = t.get('workflow_call')
+        sel = ((wc or {}).get('inputs') or {}).get('select') if isinstance(wc, dict) else None
+        if not (isinstance(sel, dict) and sel.get('type') == 'string' and sel.get('default') == ''):
+            bad(f'{name}: workflow_call inputs.select missing/wrong ({sel!r}) — every family member declares the same string input defaulting empty (D21)')
+        desc = str((sel or {}).get('description') or '').lower()
+        if not ('all' in desc and 'comma' in desc):
+            bad(f'{name}: select description {desc!r} does not carry the grammar (blank/all/comma-list must read identically across the family — D21 single sentence, D29(e) name ratified)')
+    if arms['dispatch']:
+        wd = t.get('workflow_dispatch')
+        dsel = ((wd or {}).get('inputs') or {}).get('select') if isinstance(wd, dict) else None
+        if not (isinstance(dsel, dict) and dsel.get('type') == 'string'):
+            bad(f'{name}: workflow_dispatch inputs.select missing ({dsel!r}) — the lane stays the escape hatch, the NAME unifies (Task 3)')
+        desc = str((dsel or {}).get('description') or '').lower()
+        if not ('all' in desc and 'comma' in desc):
+            bad(f'{name}: dispatch select description {desc!r} drops the grammar sentence')
+    elif 'workflow_dispatch' in t:
+        bad(f'{name} gained a workflow_dispatch arm — build-charts is CALL-ONLY (the no-standalone-bump law, D53/D21)')
+
+# The retired spellings are GONE from their files (D21: env name follows the
+# input name; the dispatch-input rename leaves no alias behind — comment
+# mentions of the rename are exempt, code lines are not).
+def code_lines(text):
+    return '\n'.join(ln for ln in text.splitlines() if not ln.lstrip().startswith('#'))
+
+
+bc = code_lines(open('.forgejo/workflows/build-containers.yaml').read())
+ct = code_lines(open('.forgejo/workflows/coder-template-push.yaml').read())
+if 'MANUAL_CONTAINERS' in bc:
+    bad('build-containers.yaml still maps MANUAL_CONTAINERS — the detect env unifies to SELECT (D21)')
+if 'MANUAL_TEMPLATES' in ct:
+    bad('coder-template-push.yaml still maps MANUAL_TEMPLATES — the detect env unifies to SELECT (D21)')
+if 'inputs.containers' in bc:
+    bad('build-containers.yaml still reads event.inputs.containers — the dispatch input was RENAMED select')
+if 'inputs.templates' in ct:
+    bad('coder-template-push.yaml still reads event.inputs.templates — the dispatch input was RENAMED select')
+for path in ('scripts/forgejo-container-detect.sh', 'scripts/coder-template-detect.sh', 'scripts/mirror-push.sh'):
+    try:
+        src = open(path).read()
+    except OSError:
+        bad(f'{path} unreadable (a family grammar carrier)')
+        continue
+    if 'MANUAL_CONTAINERS' in code_lines(src) or 'MANUAL_TEMPLATES' in code_lines(src):
+        bad(f'{path} still consumes a MANUAL_* env — SELECT is the unified contract (D21)')
+    if 'SELECT' not in src:
+        bad(f'{path} never names SELECT — the env contract drifted from the input name (D21)')
+    head = '\n'.join(ln for ln in src.splitlines() if ln.lstrip().startswith('#')).lower()
+    if not ('all' in head and 'comma' in head):
+        bad(f'{path} header does not document the blank/all/comma grammar — the family sentence must read identically at every consumer (the per-file-duplication cost D21 accepted is paid for by THIS pin)')
+PY
+then
+  fail "t9: see the t9 detail above"
+fi
+ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on the four lanes; build-charts stays call-only), the containers/templates input names and MANUAL_* envs are gone, and every grammar carrier documents the same blank/all/comma contract (D21/D26/D29e/D30)"
+
+# --- t10: the family NON-membership pin (D30: OQ-C07-b narrow, OQ-C07-c out) ------
+# main-sync takes no select input (D27 verbatim), and renovate.yaml +
+# builder-bootstrap.yaml stay OUT of the family (no grounded item set —
+# D29f costed, D30 ruled: a follow-up card may design their semantics, none
+# created). A future ruling MOVES this pin; today it fences both answers.
+if ! python3 - <<'PY'
+import sys, yaml
+
+
+def bad(msg):
+    print(f'FAIL: t10: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+for name in ('main-sync', 'renovate', 'builder-bootstrap'):
+    path = f'.forgejo/workflows/{name}.yaml'
+    doc = yaml.safe_load(open(path)) or {}
+    t = doc.get(True) or doc.get('on') or {}
+    if not isinstance(t, dict):
+        bad(f'{name}: no on: mapping')
+    for arm in ('workflow_call', 'workflow_dispatch'):
+        blk = t.get(arm)
+        if isinstance(blk, dict) and 'select' in (blk.get('inputs') or {}):
+            bad(f'{name}: the {arm} arm declares select — D30 puts main-sync (input-free, D27) and the two edge members OUT of the family')
+    raw = open(path).read()
+    if 'inputs.select' in raw:
+        bad(f'{name} references inputs.select — a non-member must not read the family input (D27/D30)')
+PY
+then
+  fail "t10: see the t10 detail above"
+fi
+ok "t10: main-sync/renovate/builder-bootstrap carry no select input and no inputs.select read (D30: OQ-C07-b NARROW + OQ-C07-c OUT — the fence moves only by a fresh owner ruling)"
 
 printf 'PASS: forgejo-ci-surface checks (%d ok)\n' "$checks"

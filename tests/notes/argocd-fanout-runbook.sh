@@ -51,6 +51,17 @@
 # The path/name stay (rewrite #3's spine survived #4 and #5). AC trace
 # (chunks/C15.md "## Tests"): r1[AC3] r2[AC2] r3[AC4] r4[AC5] r5[AC6] r6[AC1].
 #
+# cf-159 C09 merge fold (D37: mechanism from main, topology from ours): the
+# fleet-blind R8 mechanism the parity legs read MOVED from main-sync's inline
+# job into the CALLED workflow .forgejo/workflows/push-argocd.yaml (D25's
+# extraction — the inner job keeps the sync-fanout NAME, so every job/step
+# anchor of this suite resolves unchanged there). The parity-source seam is
+# renamed MAIN_SYNC_WF → PUSH_ARGOCD_WF accordingly. The runbook's §1 identity
+# and §7 git-leg sentences are re-truthed to the same location. r7 is the
+# ours-side scope fence the pre-merge suite carried (the runbook chunk is
+# pure-docs against CHUNK_BASE; test-surface edits are legitimate in every
+# later wave).
+#
 # Fragment-needle discipline (the shipped strip-technique, C11 r3 map): the
 # dead blob name and the dead grammar strings are ASSEMBLED here from
 # fragments, so this tests/ file never contains the joined literals —
@@ -58,9 +69,9 @@
 #
 # Run from the repo root (or FANOUT_ROOT at a synthetic tree for
 # green-shape proofs):
-#   bash tests/notes/argocd-fanout-runbook.sh            # r1..r6
+#   bash tests/notes/argocd-fanout-runbook.sh            # r1..r7
 #   bash tests/notes/argocd-fanout-runbook.sh r2 r5      # subset
-# Env: FANOUT_RUNBOOK (doc under test), MAIN_SYNC_WF / FANOUT_SCRIPT /
+# Env: FANOUT_RUNBOOK (doc under test), PUSH_ARGOCD_WF / FANOUT_SCRIPT /
 #      FANOUT_ROSTER (parity sources; defaults = the landed repo files),
 #      RUNBOOK_BASE (rewrite-#4 baseline ref for the invariance legs; by
 #      default resolved by SUBJECT 'feat(fanout): C13+C14 fleet-blind
@@ -71,7 +82,7 @@ set -euo pipefail
 cd "${FANOUT_ROOT:-$(git rev-parse --show-toplevel)}"
 
 RUNBOOK="${FANOUT_RUNBOOK:-.agents/notes/2026-11-17-argocd-sync-fanout.md}"
-WF="${MAIN_SYNC_WF:-.forgejo/workflows/main-sync.yaml}"
+WF="${PUSH_ARGOCD_WF:-.forgejo/workflows/push-argocd.yaml}"
 FANOUT="${FANOUT_SCRIPT:-scripts/argocd-fanout.py}"
 ROSTER="${FANOUT_ROSTER:-scripts/argocd-fanout.json}"
 # BASELINE CONTENT-LOCK (the cf-56-round durable convention; mirrors
@@ -112,10 +123,10 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 6); do WANT["r$i"]=1; done
+  for i in $(seq 1 7); do WANT["r$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^r[1-6]$ ]] || fail "unknown leg id '$a' (expected r1..r6)"
+    [[ "$a" =~ ^r[1-7]$ ]] || fail "unknown leg id '$a' (expected r1..r7)"
     WANT["$a"]=1
   done
 fi
@@ -185,7 +196,7 @@ def fanout_module():
 
 def sync_fanout():
     import yaml
-    wf = os.environ.get("RB_WF", ".forgejo/workflows/main-sync.yaml")
+    wf = os.environ.get("RB_WF", ".forgejo/workflows/push-argocd.yaml")
     jobs = (yaml.safe_load(open(wf)) or {}).get("jobs") or {}
     return (jobs.get("sync-fanout") or {}), wf
 
@@ -912,6 +923,27 @@ PY
     fail "r6: the runbook structure is wrong (reason printed above)"
   fi
   ok "r6: sections 1..8 + appendix (spine identical to baseline), all 11 preflight rows, §6 carries the org-vars identity note, the Appendix table is byte-equal to rewrite #4, and the roster five-globals identity sentence stands (AC1)"
+fi
+
+# --- r7: the docs-chunk scope fence (ours-side leg preserved by the C09 merge) ------
+# The runbook chunk is pure docs against CHUNK_BASE (the wave table's
+# promise); test-surface edits are legitimate in EVERY later pipeline wave
+# (cf-159 re-aim: a tests/notes/-only allowance reddened this leg on any
+# suite re-aim). The fence compares the CHUNK_BASE diff plus untracked files
+# against the docs/plans/tests/.pipeline allowlist — run bare it reflects the
+# working tree (pre-commit artifacts included), run by review with
+# CHUNK_BASE=<pre-chunk commit> it gates the chunk.
+if want r7; then
+  FENCE_BASE="${CHUNK_BASE:-HEAD}"
+  git rev-parse --verify --quiet "$FENCE_BASE" >/dev/null ||
+    fail "r7: CHUNK_BASE '$FENCE_BASE' does not resolve (review passes the pre-chunk commit; default HEAD)"
+  { git diff --name-only "$FENCE_BASE" 2>/dev/null || true; git ls-files --others --exclude-standard; } |
+    sort -u > "$WORK/changed.txt"
+  if grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/|\.pipeline/)' "$WORK/changed.txt" | grep -q .; then
+    offenders=$(grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/|\.pipeline/)' "$WORK/changed.txt" | head -20)
+    fail "r7: runbook-scope change set reaches beyond notes + plans + the test surface (pure-docs chunk by the wave table — code edits route back through coord): $(printf '%s\n' "$offenders" | head -5)"
+  fi
+  ok "r7: the change set vs $FENCE_BASE stays docs+plans+tests+pipeline (scope fence, cf-159 C08 transfer)"
 fi
 
 rm -rf "$WORK"

@@ -99,18 +99,27 @@ on:
     paths: ['containers/**']
   # Rebuild escape hatch: name the containers to (re)build when their
   # sources did not change but a publish is due (a failed or cancelled
-  # earlier run). An empty list builds nothing.
+  # earlier run). An empty list builds nothing. D21/D26: the family input
+  # name is select (the old containers name retires with no alias).
   workflow_dispatch:
     inputs:
-      containers:
-        description: 'Container names to build (comma/space separated)'
+      select:
+        description: 'Container names to build (blank = today''s detection, all = every container with a Dockerfile, comma-separated list = exactly those, items whitespace-trimmed)'
         required: false
         default: ''
         type: string
   # C15/D56: the push arm died with owner directive 4 — main-sync.yaml
   # calls this workflow on its prod-main fan; path filtering lives in the
-  # marker..sha detection instead. PR and dispatch lanes stay byte-frozen.
-  workflow_call: {}
+  # marker..sha detection instead. PR and dispatch lanes stay byte-frozen
+  # apart from the C07 select unification (the call default is empty = the
+  # fan fire is today's detection, D27: main-sync forwards nothing).
+  workflow_call:
+    inputs:
+      select:
+        description: 'Container names to build (blank = today''s detection, all = every container with a Dockerfile, comma-separated list = exactly those, items whitespace-trimmed)'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   cancel-in-progress: false
@@ -182,10 +191,27 @@ jobs:
           SHA: ${{ forgejo.sha }}
           BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
           HEAD_SHA: ${{ forgejo.event.pull_request.head.sha }}
-          MANUAL_CONTAINERS: ${{ forgejo.event.inputs.containers }}
           MARKER_SHA: ${{ steps.marker.outputs.sha }}
         run: |
           set -euo pipefail
+          # D21/D26 select, dual read + leaked-literal guard (D22's wiring
+          # half surviving D27; D4 never bets the run on one accessor). An
+          # unresolved expression reaching bash as literal text is the C05 F3
+          # class generalized to inputs — it resolves EMPTY, and empty is
+          # today's per-event detection, never a wrong set. The leak names
+          # itself. An env-provided SELECT wins (the executed legs feed it).
+          SELECT_RAW='${{ inputs.select }}'
+          case "$SELECT_RAW" in
+            *'{{'*) echo 'build-containers: inputs.select arrived unresolved (literal leak) — resolving empty (today)' >&2; SELECT_RAW='' ;;
+          esac
+          if [ -z "$SELECT_RAW" ]; then
+            SELECT_RAW='${{ forgejo.event.inputs.select }}'
+            case "$SELECT_RAW" in
+              *'{{'*) echo 'build-containers: forgejo.event.inputs.select arrived unresolved (literal leak) — resolving empty (today)' >&2; SELECT_RAW='' ;;
+            esac
+          fi
+          SELECT="${SELECT:-$SELECT_RAW}"
+          export SELECT
           # Assign before emitting: a substitution inside echo's argument
           # reports echo's exit status, so a failed detection would write an
           # empty output (and the build matrix would be built from an empty

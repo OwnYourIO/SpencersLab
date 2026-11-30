@@ -12,7 +12,9 @@ this file is the procedure.
 
 ## 1. What this is / what it is not
 
-- **Is**: the Forgejo `sync-fanout` job of `.forgejo/workflows/main-sync.yaml` calling
+- **Is**: the Forgejo `sync-fanout` job of `.forgejo/workflows/push-argocd.yaml` —
+  the fan-out main-sync calls under its `push-argocd` job (the cf-159 extraction;
+  the file also carries its own `workflow_dispatch` for a manual re-sync) — calling
   `scripts/argocd-fanout.py` (stdlib python3, from the checkout) after the `push-gh`
   job has advanced GitHub. The script POSTs **actual ArgoCD API syncs**
   (`POST /api/v1/applications/<app>/sync`, non-force, `prune=false`) to each cluster's
@@ -354,8 +356,9 @@ column once, then trust it.
    goes config RED naming the category until the twin follows. Blanking instead of
    deleting keeps the ruling-(j) RED while the fleet is configured; the all-blank
    kill above is the quiet lever, by design.
-3. **Git leg (full removal)**: revert the PR — the `sync-fanout` job hunk in
-   `.forgejo/workflows/main-sync.yaml` and the two `scripts/argocd-fanout.*` files go
+3. **Git leg (full removal)**: revert the PR — the `.forgejo/workflows/push-argocd.yaml`
+   file (the job's home since the cf-159 extraction), the `push-argocd` call-job hunk
+   in `.forgejo/workflows/main-sync.yaml`, and the two `scripts/argocd-fanout.*` files go
    with it; the pre-ticket main-sync (push jobs only) returns. The org keys become
    inert once the job stops reading them; remove them whenever convenient under §2's
    org hygiene. If an ENGINE claim fails in the field (§5a's validation legs), the
