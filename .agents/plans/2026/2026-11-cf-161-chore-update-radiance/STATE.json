@@ -1,0 +1,170 @@
+{
+  "feature": "2026/2026-11-cf-161-chore-update-radiance",
+  "plan_status": "approved",
+  "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
+  "test_session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+  "current_wave": 1,
+  "updated_at": "2026-11-30T04:25:05+00:00",
+  "kickoff": {
+    "slug": "cf-161-chore-update-radiance",
+    "type": "chore",
+    "type_note": "card Type=chore; substance is a BREAKING radiance 1.17.0→2.x engine migration (CLI→rad-yaml, both packs replaced, KV re-ruled) — keep chore tag, record the breakage reality in DECISIONS.md",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance"
+    },
+    "local": true,
+    "worktree": "cf-161-chore-update-radiance",
+    "branch": "cf-161-chore-update-radiance",
+    "branch_mint_sha": "826ba99d13e591d815d9f914ff208327c0b5de3d",
+    "branch_equals_worktree": true,
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "card": "n7khRwJN3SLdiKCLc",
+    "cardNumber": 161,
+    "priority": { "raw": null, "class": "default" },
+    "run_tag": null,
+    "variant": "pr",
+    "claim": {
+      "set_id": "22817611-5b2b-40ff-97fb-dfbcdad93f1f",
+      "pipelines": null,
+      "note": "scheduled reconciler spawn (intake path 1); clean claim, no prior row for card 161"
+    },
+    "board_context": {
+      "preload": {
+        "at": "2026-11-30T02:12+00:00",
+        "tool": "dev-boards.preload_board",
+        "cards": null,
+        "degraded": null
+      }
+    },
+    "card_details": {
+      "at": "2026-11-30T03:14:00+00:00",
+      "tool": "dev-boards.get_card_details",
+      "degraded": null,
+      "dump": "CARD.yaml"
+    },
+    "lifecycle": {
+      "checked": [
+        "Session Rename",
+        "Worktree Creation",
+        "Exploration",
+        "Pre Research",
+        "Planning",
+        "Test Writing",
+        "Chunk Development",
+        "Chunk Review",
+        "Final Review",
+        "Deployment"
+      ],
+      "note": "Pre Research is a legacy timing token = research-before-planning (round 1 DONE); Agent Decides Research / Post Research / Single Session / Follow-up cards created UNCHECKED",
+      "stages_done": ["Exploration", "Pre Research (round 1)"],
+      "hitl_stop_points": ["Final Review", "Deployment"]
+    }
+  },
+  "preplan_handoffs": [
+    {
+      "at": "2026-11-30T02:40:00+00:00",
+      "role": "explore",
+      "session": "ses_dd5b3e252ffeDxD7Enfb3qE5wk",
+      "status": "DONE",
+      "summary": "EXPLORE.md (9 sections, path:line citations). Key facts: image pin = docker.io/stilldeadcode/radiance:1.17.0 at charts/radiance/values.yaml:343 (+digest ledger :347-360, Chart.yaml appVersion); KV surface --kv-cache-dtype at values.yaml:237; W7900 has zero repo presence, GPU identity flows only through named resource amd.com/gpu-r9700 (TP1 claims services/gpu/prod/values.yaml:1904/1908,2057/2061; pool from patched amdgpu.ids ConfigMap charts/amd-gpu/values.yaml:227-243); every repo-side default already rides gpu-ai/qwen3.8-flash-next-radiance; a stale renovate branch pins 2.3.0, live Docker Hub newest 2.4.1; U-6 fifth lane radiance-q27-fp8v4 lives on UNMERGED branch feat-radiance-multi-instance. NOT grounded: gpu-ai cluster live state (readonly-gpu-ai-kubernetes absent from session catalog)."
+    },
+    {
+      "at": "2026-11-30T03:02:00+00:00",
+      "role": "research-round-1",
+      "session": "ses_dd5ad7d32ffe0bxt9biNZy4Ux3",
+      "status": "DONE",
+      "summary": "RESEARCH.md (351 lines) + storm-runs/ trail. Version conversion: latest stable 2.4.1 (2026-11-29 hotfix over 2.4.0); 2.3.x = 2.3.0 only and CANNOT deliver the smaller-KV variant (i6r/i4r arrive at 2.4.0, with the gfx1100 libhalo/libr3d work the W7900 ask depends on) -> recommend 2.4.1. Conversion is NOT a tag bump: 2.0.0 removed all CLI flags (serve.sh argv form boot-refuses on 2.x; CLI->rad-yaml); 11 breakages R1-R11 (host-pool-mib -> model-total 12288/rank->24576, --served-model-name -> model key, fp8 fallback law dies). KV re-ruled: fp8/fp8_v4 startup-refused on 2.x; card's pair maps to i8 (current) + i4r/i6r (smaller). Both packs (fp8-iq4r-moe.rad, mxfp4.rad) refused on 2.x; upstream replacements qwen3.8-next-flash-iqr-v4 + qwen3.8-27b-iq8r-dflash. W7900: gfx1100/RDNA3, PCI 1002:7448 rev 00 -> amdgpu.ids row 7448,\\t00,\\tAMD Radeon Pro W7900; ROCm-supported; radiance RDNA3 real (better at 2.4.x); zero perf data; variants 744A/744B force live lspci check. Engine correction: radiance is standalone C++20/HIP (ROCm, no Vulkan) on Codeberg, NOT a llama.cpp Vulkan fork; the vLLM-lineage is the separate vllm-radiance image. open_questions fed the plan's batched round (Q1-Q7)."
+    },
+    {
+      "at": "2026-11-30T03:12:00+00:00",
+      "role": "plan",
+      "session": "ses_dd5a3207fffea94QUo7GOrkyWD",
+      "status": "DONE-approved",
+      "summary": "Plan of record + boilerplate + chunks C01-C04 created; plan_status approved; kickoff block recorded. All 7 batched questions answered 2026-11-30 (gates table). C01(item4,S,w1)/C02(item1 spine,L,w1)/C03(item3,M,w2)/C04(item2 W7900 compute-and-go,M,w3). aislop ci --changes 0e/0w across 157 files. Deviation: launch-brief flag example --tensor-parallel never existed in 1.x (only --tp) - corrected to RESEARCH verified table. Q5/Q6 owner answer deviated from recommendation (assume 7448/00+w7900, compute-and-go) -> C04 rewritten from hard pre-landed-receipt gate to compute-and-go with deploy-time verification legs blocking lane-UP only."
+    },
+    {
+      "at": "2026-11-30T03:30:44+00:00",
+      "role": "plan-delta-kv",
+      "session": "ses_dd5a3207fffea94QUo7GOrkyWD",
+      "status": "DONE-approved",
+      "summary": "OWNER mid-run change 'pass kv in like the model'. Mechanism (DECISIONS 'Post-approval requirement change'): RADIANCE_KV_CACHE_DTYPE moves to the RADIANCE_MODEL_PATH law — `:?`-required guard beside the model guards (charts/radiance/values.yaml:215-216), rendered unconditionally into the 2.x config kv key, authored by EVERY lane (i8 x4 in C02, i4r on C03 fifth lane); shipped `:-fp8` fallback byte (:237) DELETED; seqs fallback untouched; C04 TP1 authored i8 consumed as given (note-only). C02+C03 Tasks/AC/Tests rewritten with falsifiable both-ways legs; C01 untouched. gates.q2 mechanics-delta annotated; plan_status needs-replan -> approved. aislop 0e/0w 157 files. No ruling re-opened. Test session ses_dd58c37efffe... to be driven through the C02+C03 Tests delta."
+    },
+    {
+      "at": "2026-11-30T04:13:52+00:00",
+      "role": "test",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "DONE",
+      "summary": "Whole-plan test suite C01-C04 written (pre-dev), KV delta folded in. radiance tests re-forged argv->rendered-YAML law (2.4.1 pin trio, IQR-V4/IQ8R-DFlash packs, KV-required trio, i4r lane); NEW test_tp2_variants.py + test_i4r_acceptance.py; receipt_gate era-agnostic (18P). NEW evidence radiance-q27-i4r-peers-expected.yaml; deleted fp8v4-peers-expected. llama-swap lib+tests six-key wave, fp8v4 special cases retired. suites/surface + notes suites updated. BASELINE (designed-red = the 2.x law the tree does not implement yet, each names its chunk): pytest charts/radiance 131F/134P (C02 serve-FAM~70+pin+pack; C03 i4r~40+AC3 NOTES), pytest charts/llama-swap 3F/518P/9S (i4r hop/five->six key/golden, all name C03-dev), receipt gate 18P (green spine), notes roster T1-red/stub-green, pipeline-models 9ok + M9 red i4r trio (C03-dev), relocation p1-p3 green p4 red (C02), runbook/boot T2 red (C02), legacy-agent-routes surface.sh rc=1 (C01 flip pending), amd-gpu 1F/35P PRE-EXISTING (out of scope). COORD ADJUDICATIONS: OQ1 i4r served id qwen3.8-27b-radiance-i4r = sibling idiom, accepted, surface at Final Review. OQ2 no lane authors seqs on branch (U-6 authored-5 never landed, git log -S empty) -> seqs stays fallback 8 both TP2 variants (differs only by KV = card intent). OQ3 amd-gpu 1F calendar-shape = another surface's class, left -> FRICTION. OQ4 vllm-radiance-mxfp4 = separate vLLM fork image, out of cf-161 scope. Tree uncommitted; test session staged nothing."
+    },
+    {
+      "at": "2026-11-30T04:25:05+00:00",
+      "role": "test-repair-C01",
+      "session": "ses_dd58c37efffeJf2b33PxK3Z7oW",
+      "status": "DONE",
+      "summary": "Step-5d mechanical repair of C01's two validation_at_faults. (1) legacy-agent-routes/surface.sh t5 arm1 literal corrected to the SKILL.md's actual backtick-bearing spelling (single-quoted; meaning unchanged — posture-sentence presence still asserted; comment records the backtick trap + t1-fail-fast birth blindness). (2) cf-161 plan-folder admit added in the established per-ticket shape (case arm beside cf-160) in gate.sh t14 + agents-md.sh c7 + rulesync-surface.sh c8; fail-message citations extended; fences keep teeth (planted out-of-scope probes still redden). RE-RUN GREEN: legacy-agent-routes rc=0 t1-t7; gate.sh t14 2ok; agents-md c7 1ok; rulesync-surface c8 1ok; provider-loops t6 2ok. No impl/chart/services/ticket-folder files touched; no assertion weakened. C01 suite now certifies the accepted-complete code -> fresh agent-review launched ses_dd54cf8cfffe."
+    }
+  ],
+  "chunks": {
+    "C01": {
+      "status": "blocked",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 1,
+      "review_rounds": 0,
+      "dev_session": "ses_dd556c9c1ffeVPKUdmiMXXqoq2",
+      "last_verdict": "dev BLOCKED(validation_at_fault) — CODE COMPLETE (14 one-line model: swaps: 7 qwen3.8-27b->gpu-ai/qwen3.8-flash-next-radiance in .rulesync/subagents + 7 .opencode/agents mirrors; 3-plan/6-review KEPT on openrouter/qwen/qwen3.8-2.4t-a95b per Q7; rulesync generate idempotent + --check pass; AC1/AC2/AC2b/AC4/AC5 green, AC3 deep bar green via pipeline-models surface.sh 9-ok). Blocked ONLY on a faulty test leg -> routed to test session (step 5d).",
+      "handoffs": [
+        {
+          "at": "2026-11-30T04:13:52+00:00",
+          "role": "dev",
+          "session": "ses_dd556c9c1ffeVPKUdmiMXXqoq2",
+          "status": "BLOCKED-validation_at_fault",
+          "validation_at_fault": "tests/legacy-agent-routes/surface.sh t5 arm1 greps literal 'openrouter is the explicit-choice provider' but the sentence carries markdown backticks (`openrouter` is the explicit-choice provider); 0 hits in worktree AND at HEAD on a file this chunk did NOT modify. Survived authoring because the suite fail-fasts at t1 so t5 never ran at baseline. Verified one-line fixes for test session: 'is the explicit-choice provider' (no backticks needed) = 1 hit. Do NOT fix by editing SKILL.md (breaks AC3/AC5 + DECISIONS rejection). t1/t2/t3/t4/t6/t7 all pass (6 ok).",
+          "summary": "files_changed: 7 .rulesync/subagents (0-pipeline,1-feature-generation,2-dependency-map,4-tdd,5-write-code,7a-docs-user,7b-docs-dev).md + 7 .opencode/agents mirrors = 14 model: lines, zero collateral. commands_run: legacy-agent-routes surface.sh rc=1 (t5 false-positive only; t1-t4,t6,t7 = 6 ok); pipeline-models surface.sh 9-ok (AC3 posture); kickoff-branch surface.sh 7-ok; card-reconcile surface.sh 6-ok; rulesync generate x2 idempotent + --check pass (AC4); provider-loops surface.sh t6 red + gate.sh t14 red = cf-161 PLAN-FOLDER NOT ADMITTED at gate.sh:1045 (admits cover .rulesync/subagents/* and .opencode/agents/* but no cf-161 plan folder — cf-106 plan line 13 class, ticket machinery, NOT C01 code); pytest on the 3 bash-only dirs = vacuous rc=5 (dev ran bash surface.sh instead); aislop ci --changes 0e/0w 159 files; helm lint/template radiance+llama-swap+amd-gpu pass; radiance 131F/134P llama-swap 3F/518P/9S amd-gpu 1F/35P = baselines byte-exact (C01 inert outside its surface). deviations: ran bash surface.sh not pytest (vacuous); did NOT edit t5 test (read-only); did NOT add cf-161 admit (test file, outside AC5 fence); no chart/services touched; no commits. friction: fail-fast suite can't certify legs behind t1; pytest-named-Commands for bash-only dirs = false-green risk (plan Commands line 94); kickoff-branch surface.sh:1295 cosmetic backtick-in-ok-message (pre-existing); gate.sh t14 has no cf-161 admit. open_questions: (1) route verified t5 fix to test session then re-run — C01 code needs no re-work; (2) who lands cf-161 admit in gate.sh t14 + agents-md.sh c7 + rulesync-surface.sh c8 (provider-loops t6 red until then); (3) AC3 notes machine-local ~/.config/opencode/opencode.json + kilo.jsonc carry anthropic/* agent defaults = owner-only record-not-edit, candidate for PR body. next_suggested: review C01 on 6 green legs + AC3 deep bar; coord route the two test-machinery fixes; C02 (independent wave 1) can proceed.",
+          "coord_adjudication": "Code accepted-complete. Step 5d: routing t5 grep fix + cf-161 plan-folder admits (gate.sh t14, agents-md.sh c7, rulesync-surface.sh c8) SILENTLY to test session ses_dd58c37efffe. Then fresh agent-review. pytest-vs-bash Commands wording logged to DECISIONS. kickoff-branch:1295 cosmetic logged FRICTION (pre-existing)."
+        }
+      ]
+    },
+    "C02": {
+      "status": "pending",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C03": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": ["C02"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C04": {
+      "status": "pending",
+      "wave": 3,
+      "depends_on": ["C02", "C03"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "deferred": [],
+  "gates": {
+    "q1_target_version": "ANSWERED 2026-11-30: 2.4.1 — C02 literals fixed",
+    "q2_kv_pair": "ANSWERED 2026-11-30: i8 (current) + i4r (smaller, in-repo acceptance, i6r fallback) — MECHANICS DELTA 2026-11-30 post-approval: kv is a required passed-in per-lane input mirroring RADIANCE_MODEL_PATH (DECISIONS 'Post-approval requirement change'); values unchanged",
+    "q3_pack_strategy": "ANSWERED 2026-11-30: upstream replacement packs, registry-grounded sizes/sha",
+    "q4_item3_shape": "ANSWERED 2026-11-30: convert q27-tp2 to i8 + ADD i4r fifth lane (coexist)",
+    "q5_w7900_receipt": "ANSWERED 2026-11-30: card in gpu node; assume 7448,00 + token w7900; node advertisement/boot verifies at deploy (owner-accepted risk)",
+    "q6_w7900_repricing": "ANSWERED 2026-11-30: compute-and-go — computed 48GB re-pricing ships, first boot print IS the receipt",
+    "q7_legacy_large_rows": "ANSWERED 2026-11-30: flip 7 rows only; 3-plan/6-review keep openrouter/qwen/qwen3.8-2.4t-a95b"
+  }
+}

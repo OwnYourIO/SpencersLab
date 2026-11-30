@@ -1,0 +1,97 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (Card details block section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-11-30T03:14:00Z, from get_card_details via coordinator agent-board-coord-pr
+# writer: coordinator agent-board-coord-pr (cf-161)   role: claimed card of this run
+id: n7khRwJN3SLdiKCLc
+card_number: 161
+title: "Update Radiance"
+description: |
+  Got the 2 R9700s connected and functional with radiance under tp2. Now I'd like to convert what we have to the current radiance version. 2.3 I believe. I'd also like to tweak the tp1 radiance instances to use the amd-w7900. That should be supported with 2.3.
+
+  Additionally, I'd like to have 2 tp2 versions. One with the current kv format, and then one with the new, smaller, kv.
+
+  You'll need to explore the past work as well as research what the current version is.
+
+  We should also update all the current default models to be the radiance flash.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -10
+parent_id: null
+label_ids: [ezGduq, PnhFKk, F7DKSY]
+labels:
+  ezGduq: "Pipeline: AI"
+  PnhFKk: "Provider: Local"
+  F7DKSY: "Bucket: AI"
+custom_fields:
+  Priority: null
+  session: null
+  slug: null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: XTTCd8M2gp9oaymcd
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: Jewpa2SKfN3AXb42K
+    title: "Services"
+    items:
+      - title: "gpu"
+        finished: true
+      - title: "agent context"
+        finished: true
+  - id: eBgQxLb5Yiz55vtiL
+    title: "Type"
+    items:
+      - title: "chore"
+        finished: true
+  - id: GLPGaLYN7fyFC7gbr
+    title: "Lifecycle"
+    items:
+      - title: "Session Rename"
+        finished: true
+      - title: "Worktree Creation"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Pre Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Post Research"
+        finished: false
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+      - title: "Follow-up cards created"
+        finished: false
+  - id: inJFFD9C3mPsQrKgt
+    title: "Human in the Loop"
+    items:
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+dependencies: []

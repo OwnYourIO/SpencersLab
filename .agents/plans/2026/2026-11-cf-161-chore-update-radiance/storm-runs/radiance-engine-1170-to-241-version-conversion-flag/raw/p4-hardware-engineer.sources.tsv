@@ -1,0 +1,13 @@
+https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html	ROCm 10.2 compatibility matrix — "AMD Radeon PRO W7900 (gfx1100)" listed supported
+https://gitlab.freedesktop.org/mesa/drm/-/raw/main/data/amdgpu.ids	libdrm data/amdgpu.ids — rows 7448/00 W7900, 744A/00 Dual Slot, 744B/00 W7900D, 744C/C8 XTX…, 7551/C0 R9700
+https://raw.githubusercontent.com/pciutils/pciids/master/pci.ids	pciutils pci.ids — 1002:7448 "Navi 31 [Radeon Pro W7900]", 1002:744c consumer block
+https://pci-ids.ucw.cz/read/PC/1002/744c	PCI ID repo — 1002:744c Navi 31 [Radeon RX 7900 XT/XTX/GRE/7900M]
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/README.md	README @ main — RDNA3 gfx11xx/libhalo+libr3d; image kernels gfx1201/gfx12-generic/gfx11-generic/gfx1151; ROCm 10.1 host driver; Above4G/ReBAR
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/docs/DOCKER.md	DOCKER.md — GPU_TARGETS "compiled for, not a limit on the cards the engine runs on"
+https://codeberg.org/StillDeadcode/radiance/src/branch/main/docs/PREPARING_YOUR_RIG.md	PREPARING_YOUR_RIG.md — iommu=pt, ReBAR, HSA_AMD_P2P, rocm-bandwidth checks (R9700 rig)
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.3.0&limit=1	2.3.0 changelog — libr3d IQR GEMM/routed expert rows on gfx1100
+https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.4.0&limit=1	2.4.0 changelog — libhalo extended to whole gfx11 family incl. gfx1100; +48% Ling prefill gfx1100
+https://github.com/Niko1221/Strata/blob/main/docs/AMD_HIP.md	Strata AMD_HIP.md — RX 7900 XT/XTX (gfx1100) maintainer-tested (sibling engine)
+https://doug.sh/posts/gpu-p2p-tensor-parallel/	doug.sh — radiance 1.4.0 TP4 P2P on/off; --tp-wire wht6 --tp-wire-min-kb 128 practitioner data
+https://www.amazon.com/AMD-Professional-Workstation-Rendering-DisplaPortTM/dp/B0C5DK4R3G	AMD Radeon PRO W7900 product listing — 48GB GDDR6, 96 CUs, 295W
+https://datawhalechina.github.io/hello-rocm/00-environment/rocm-gpu-architecture-table	hello-rocm GPU table — W7900 → gfx1100 / RDNA3 (secondary)
