@@ -142,7 +142,7 @@
   "consequence": "rulesync generate --check is RED at HEAD by pre-existing condition; a green --check is not achievable before C01 lands. The bare-generate ban is necessary but NOT sufficient — C01's source repair is the actual fix."
  },
  "current_wave": 4,
- "updated_at": "2026-11-30T23:40:00Z",
+ "updated_at": "2026-11-30T23:55:00Z",
  "kickoff": {
   "slug": "cf-140-feat-agent-card-reconcile",
   "card": "zKf2GkiwPgeDmfpu2",
@@ -1618,6 +1618,14 @@
    "rollback": "/tmp/opencode/cf-140-card-backfill-rollback.md",
    "rule_import": "STILL the owner UI leg (rules carry future cards only); board re-dry-run still answers exactly update_createcard_checklists",
    "branch": "rebased d667acf32 LOCAL ONLY -- force-update awaiting owner execution (coord floor denies force forms)"
+  },
+  "tweaks": {
+   "at": "2026-11-30T23:55:00Z",
+   "lifecycle_merge": "168 cards: two leading gates -> one \"Kickoff (rename + worktree)\" item; 1 guarded (n7khRw, checked)",
+   "hitl_trim": "168 cards x 4 items removed (all unchecked); HITL now nine stop-point names",
+   "consumption": "boards-skill Transition dated mapping (checked merged = both gates; legacy names still consumable); 8 skill-pin suites green post-edit",
+   "rule_artifact": "board-rules-v12.78-kickoff-merge.json (Lifecycle 12 / HITL 9) -- supersedes v12.77 for the owner UI import",
+   "open_realignment": "Board-facts 13-name enumerations + pin families still describe the old mirror; follow-up card at owner word (deferred-asks)"
   }
  }
 }
