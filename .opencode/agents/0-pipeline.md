@@ -5,7 +5,7 @@ description: >
   decision. Start here for any new feature. Does no stage work itself.
 mode: primary
 name: 0-pipeline
-model: openrouter/qwen/qwen3.8-27b
+model: gpu-ai/qwen3.8-flash-next-radiance
 temperature: 0
 permission:
   read: allow

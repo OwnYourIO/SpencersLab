@@ -6,7 +6,7 @@ description: >
   passes. Independent of the user-docs agent.
 mode: all
 name: 7b-docs-dev
-model: openrouter/qwen/qwen3.8-27b
+model: gpu-ai/qwen3.8-flash-next-radiance
 temperature: 0.1
 permission:
   read: allow
