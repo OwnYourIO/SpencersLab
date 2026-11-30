@@ -1,6 +1,22 @@
 {
   "feature": "cf-156-feat-actual-budget-mcp-server",
-  "plan_status": "draft",
+  "plan_status": "complete",
+  "final_review_rerun_3": {
+    "at": "2026-11-30T23:45:00+00:00",
+    "session": "ses_dd143e2f4ffeFLgC56fR7mmpk3",
+    "model": "gpu-ai/qwen3.8-flash-next-radiance",
+    "verdict": "APPROVED (whole plan, four chunks, committed state at 7b9f3519e) — supersedes both earlier final verdicts",
+    "supersedes": "round-1 APPROVED (two chunks, inert credentials) and round-2 APPROVED (post-C03). Each was correct for its state; the plan changed twice underneath it, so the verdict was re-earned rather than carried forward.",
+    "credential_chain_verdict": "coherent end to end: 3 owner-minted Bitwarden items -> per-app wuulf-budget.bitwardenIds block -> appset valuesObject (grounded twice in live evidence, and reproduced by the reviewer's own render) -> chart templates resolving real UUIDs -> ExternalSecret -> derived Secret -> wuulf envFrom flip + MCPServer secret materialization. The last two are OPERATOR/ESO runtime and are named as post-sync follow-ups, not assumed — which is exactly the gap class that produced C03's false green.",
+    "why_the_green_now_means_something": "the suite asserts placement on the delivery path (count-based sentinel-to-consuming-per-app pairing, dead top-level flag, both-halves rename/gate/envFrom/generated-not-literal legs); UUIDs by FORM only, tag by FORMAT only; and the hand-injected -f recipe exists nowhere as evidence. Render-only ACs stay with plan Commands and the live checks stay named follow-ups.",
+    "gate_evidence": "aislop exit 0 on BOTH the CI-pinned 0.20.0 and the floating 0.24.0, score 100, 1 finding suppressed via directive; negative control on a scratch git-init repo with the two pragma lines removed returns exit 1 security/hardcoded-secret at L23 — so the pass is the directive working, not --changes scoping. Exactly one aislop directive exists repo-wide, scoped to one rule on one line.",
+    "live_pair_safety": "bri all-gates-closed render md5 109d542e on pre AND post; umbrella object-set diff EMPTY with the shared actualbudget-sso-secret present in both and the home-actualbudget Deployment doc equal pre/post (reviewer's own normalization recipe aad45406…, equality being the proof) and 01-enable-openid intact; the 26.10.0 server pin untouched; shared service template and Chart.yaml diffs empty.",
+    "merge_consequence_recorded": "on C04 merge + next syncs: the two per-app MCP ExternalSecrets flip sentinel->real UUID to Ready/SecretSynced and their Secrets appear; home-wuulf-budget-sso-secret is created then Ready; the wuulf app Deployment envFrom flips once (a transient self-healing CreateContainerConfigError window is possible until the Secret lands); MCPServer mcp-actual-budget is pruned and mcp-wuulf-budget created, swapping the never-ran pod mcp-actual-budget-0 for mcp-wuulf-budget-0 and the ingress path /actual-budget -> /wuulf-budget; release-prefixed ES/PVC names are key-independent so no credential object is pruned; the shared ES and both running Deployments are byte-untouched.",
+    "finding_resolved_not_carried": "the long-carried 's5 PVC pass-message overstate' nit was FIXED by the C04 re-pin and verified in-suite — do not re-fix it; the reviewer flagged the stale carry-forward rather than repeating it.",
+    "approved_covers": "the full four-chunk repo surface at 7b9f3519e — correctness, gates, suppression legality on the CI-pinned gate, live-pair safety, records-to-code consistency, git posture (8 linear commits over merge-base ba51d9788, no merges, nothing pushed, main never advanced, C01-C03 already on origin/main and C04 branch-only).",
+    "unverified_until_argocd_syncs": "the three ExternalSecret Ready flips, mcp-wuulf-budget-0 starting, the envFrom flip executing, SSO login end-to-end, the operator-derived object set and the old-name prune, the shared Secret's live no-change diff, and F4.",
+    "git_posture_at_handoff": "branch tip 84ba6042e (this records commit) atop c46f6bddc; not pushed; main untouched; landing is the owner's PR act."
+  },
   "c03_approval": {
     "at": "2026-11-26T04:02:56Z",
     "approved_by": "owner, in-session — 'Approve C03 as planned' plus the OQ3 confirmation 'bearer=BEARER_TOKEN, key=ACTUAL_SESSION_TOKEN'; the PVC-stays-in-chart alternative was offered and declined, so the 5Gi SDK-cache PVC moves into the chart with the two ExternalSecrets",
