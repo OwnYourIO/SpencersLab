@@ -1,11 +1,11 @@
 {
   "feature": "2026/2026-11-cf-161-chore-update-radiance-1",
   "plan_file": "2026-11-30-chore-update-radiance-1.md",
-  "plan_status": "approved",
+  "plan_status": "final-review",
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
   "current_wave": 5,
-  "updated_at": "2026-12-01T07:05:00Z",
+  "updated_at": "2026-12-01T09:25:00Z",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance-1",
     "type": "chore",
@@ -88,14 +88,14 @@
       "handoffs": []
     },
     "C05": {
-      "status": "in_progress",
+      "status": "done",
       "wave": 5,
       "depends_on": [
         "C04"
       ],
       "dev_rounds": 2,
       "review_rounds": 2,
-      "last_verdict": "CHANGES_REQUESTED round 2 — ONE presence assert from YES. Round-2 verified: MAJOR-2 closed (raw-byte carve red, de-collocation red, boundary class holds under all-occurrence-erasure plants); all four minors closed honestly (receipt_gate.py diff comment-only, FN/7 attribution matches shadow-gate measurements); TMPDIR fix reviewer-proven behaviourally (3 concurrent suite runs green, no unshare needed — the round-1 sandbox workaround is obsolete). Residual: the AC6 leg still closes vacuously when its plant is reverted to 8 (banned-figure loop vacuous over the shrunken blob) — per the D22 reverse-plant rule the finding stands; the round-2 one-line band-warning presence assert is in flight. On landing, C05 closes with no re-review battery beyond the two files.",
+      "last_verdict": "CLOSED per the reviewer's own round-2 closing statement ('C05 closes the moment the AC6 presence assert lands'): round-1 gate code clean (base-gate equivalence 30/30), round-2 verified MAJOR-2 + all minors + the TMPDIR fix behaviourally, and the round-2 residual (AC6 vacuity under plant-revert, per the D22 rule) landed as the one-line presence assert with both-way tooth evidence (shipped plant green; revert-to-8 reddens naming the vacuity; assert-removed reproduces the before-state). Commit 20d880bb9. Non-blocking carry-overs to next touch: pair-law proximity hardening, band-below wording nit.",
       "handoffs": []
     },
     "C06": {
