@@ -1,0 +1,67 @@
+# Pinned expectation for the ADDITIVE radiance-i4r peer on the gpu outer
+# llama-swap render (2026/2026-11-cf-161-chore-update-radiance-1, C03; authored
+# by the TEST session, D13 single source — dev conforms services/gpu/prod/
+# values.yaml to this file, never the reverse, the law every peers-evidence
+# file carries). Consumers read it live (the lane battery's peers==evidence
+# leg, the blast-radius wave, surface.sh parity arms), so a test-session
+# re-author re-aligns them.
+#
+# Shape = a clone of peers.radiance (the fn hop): proxy is the gpu-radiance-i4r
+# release's cluster DNS on 8000, NO /v1 suffix (request paths append verbatim);
+# the models list carries exactly the lane's one served id; the timeouts clone
+# fn (same pack, same boot class); keyless per cf-143 D8.
+#
+# This is the FLASH KV-sibling lane: fn's geometry, fn's pack (one
+# qwen3.8-next-flash file on the PVC, marker-skip makes a co-boot a
+# no-download), fn's native 262144 window — and exactly TWO authored
+# differences from fn: the smaller-KV input RADIANCE_KV_CACHE_DTYPE=i4r and
+# this lane's own served id (chunks/C03.md D12; the q27 i8↔i4r pair is the
+# precedent — same window, cheaper cache, more sessions). It authors NO
+# RADIANCE_MAX_NUM_SEQS line (every lane rides the shipped fallback 8; the
+# receipt gate resolves the bar per lane) and NO RADIANCE_ROPE_SCALING line
+# (the native window is the point: no rotary override — its absence is the
+# live proof of C01's optional-channel law). i6r is the ruled FALLBACK VALUE
+# of the kv input (acceptance-bar miss -> one-line data edit + DECISIONS line,
+# owner 2026-11-30), never a FORM change; funding is DERIVED and appears as a
+# pass condition NOWHERE (receipt law): the first boot print adjudicates, and
+# the flash pair's bar is the strict one — beating fn's printed figure, not
+# just meeting 8 (D13; chunks/C05.md pair law).
+#
+# Scheduling arithmetic is claim math, not policy: TP2 claims 2 of the 2-card
+# amd.com/gpu-r9700 pool, so while it is up nothing else on the pool
+# schedules; fn + this lane never co-boot (2 + 2 > 2 claims, and 110 + 110 +
+# ~25 > 137.5 GiB RAM besides). It rests at replicas 0; the boot flip is an
+# owner scale act.
+#
+# filters.setParams "priority?" = 1 is the C03 UNROUTED state: the lane ships
+# with NO catalog rows (C04 lands the 4/0/0 trio), and this byte holds the
+# D-22 inherited-fn-rung value — safe only because no route can select a
+# priority the catalog does not offer. C04's commit MUST flip this byte and
+# the values hop to 0 TOGETHER with the rows landing (the ruled default rung
+# of 4/0/0 is 0; the floor is never a free knob; charts/radiance carries the
+# pair-law leg). Five floors, five queues: the cf-143 D54 "ranks are NOT
+# stolen" law applies per lane.
+#
+# Idle law: while the lane rests at replicas 0 the hop fails with a 502 peer
+# proxy error (no endpoints; llama-swap neither health-checks nor hides
+# peers) — loud, never silent. Nothing routes here by default.
+#
+# models_states is APPEND-ONLY history; the seeded state is the one-id list
+# the honest-id law rules (peer models exactly [qwen3.8-flash-next-radiance-
+# i4r]). A second arena would be the next appended state — waves route through
+# the test session.
+radiance-i4r:
+  proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000
+  timeouts:
+    responseHeader: 1800
+    connect: 30
+  filters:
+    setParams:
+      "priority?": 1
+  models_must_include:
+    - qwen3.8-flash-next-radiance-i4r
+  models_allowed:
+    - qwen3.8-flash-next-radiance-i4r
+  models_states:
+    # cf-161 (rework round) C03 seeded state (the one-id first state):
+    - [qwen3.8-flash-next-radiance-i4r]

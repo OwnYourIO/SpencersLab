@@ -44,6 +44,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import re
 import shutil
 import subprocess
@@ -1060,6 +1061,25 @@ def render_lane(name: str):
     return _render_lane_cache(name)
 
 
+def lane_peers_evidence_from(path, name: str) -> dict:
+    """Path-based twin of lane_peers_evidence: the C03/C04 floor legs must be
+    able to read a NOT-yet-registered lane's evidence (the D13 files are
+    test-authored before the lane lands), with the same self-validations."""
+    assert path.is_file(), (
+        f"peer evidence: {path} missing — the resting lanes' peer evidence is "
+        "test-session-authored (the D13 per-key single source dev conforms to)"
+    )
+    data = yaml.safe_load(path.read_text())
+    assert isinstance(data, dict) and isinstance(data.get(name), dict), f"{path.name} must carry a {name}: mapping"
+    ev = data[name]
+    states = ev.get("models_states")
+    assert isinstance(states, list) and states, f"{name} evidence needs models_states (the wave law)"
+    final = ev.get("models_allowed")
+    assert isinstance(final, list) and final and states[-1] == final, \
+        f"{name} evidence: last models_states must equal models_allowed"
+    return ev
+
+
 def lane_peers_evidence(name: str) -> dict:
     """Load + self-validate a resting lane's peer evidence (the q27 loader's laws,
     the D13 per-key scope: each lane owns one file, siblings stay untouched)."""
@@ -1784,3 +1804,326 @@ def tp2_variant_diff() -> dict:
     value_deltas = {p: (base[p], var[p]) for p in base if p in var and base[p] != var[p]}
     return {"only_base": only_base, "only_var": only_var, "value_deltas": value_deltas,
             "kv_paths": {p for p in set(base) | set(var) if p.split(".")[-1] == "kv-cache-dtype"}}
+
+
+# --- cf-161 REWORK (2026-12-01): the two FLASH siblings, TEST-authored constants --
+# chunks/C03.md + C04.md Tests assign these blocks and the lane evidence to the
+# test session (D13 single source: dev conforms services/gpu/prod/values.yaml to
+# the constants and evidence files, never the reverse). Constants ONLY, by
+# design: the lane registry (LANES, COMPOSITION_LANES, LANE_KV_AUTHORED,
+# LANE_POOL_CLAIM, LANE_CONTEXT, RESTING_RADIANCE_LANES) is the fleet-total
+# authority the lane chunks move in their own commits (DECISIONS D12's
+# authority map, 5->6 at C03 and 6->7 at C04) — a spec entry landing before its
+# values block would redden every parameterized leg at once instead of only the
+# lane's own, breaking the every-intermediate-commit-green law.
+I4R_APP_NAME = "radiance-i4r"
+I4R_RELEASE = CLUSTER + "-" + I4R_APP_NAME
+I4R_SERVED_ID = "qwen3.8-flash-next-radiance-i4r"
+I4R_MEMORY = "110Gi"                    # fn's working-set class (D12: mirrors fn byte-equal)
+I4R_CLAIM_COUNT = "2"                   # TP2 on the r9700 pair — D10's FORCED geometry
+I4R_KV_DTYPE = "i4r"                    # the lane's AUTHORED required input (the pair's axis)
+I4R_KV_FALLBACK = "i6r"                 # the ruled one-line fallback VALUE, same law as q27's pair
+I4R_CTX = 262144                        # the NATIVE window — the lane authors no rotary override
+I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
+#                                       held while NO catalog row carries the id (no route can
+#                                       select a priority the catalog does not offer)
+I4R_PEER_FLOOR_ROUTED = 0               # the ruled trio's default rung (D18's 4/0/0); C04 lands
+#                                       rows and floor 0 TOGETHER — a floor is never a free
+#                                       knob, only the two states above (the pair law the
+#                                       floor-flip leg executes)
+I4R_CATALOG_PRIOS = {"urgent": 4, "default": 0, "low": 0}
+I4R_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+I4R_PEER_URL = f"http://{I4R_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+I4R_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-i4r-peers-expected.yaml"
+)
+I4R_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # fn's tuple, byte-identical (D12)
+
+LONGCTX_APP_NAME = "radiance-long-context"
+LONGCTX_RELEASE = CLUSTER + "-" + LONGCTX_APP_NAME
+LONGCTX_SERVED_ID = "qwen3.8-flash-next-radiance-long-context"
+LONGCTX_MEMORY = "110Gi"
+LONGCTX_CLAIM_COUNT = "2"
+LONGCTX_KV_DTYPE = "i4r"
+LONGCTX_CTX = 524288                    # authored DATA (env line + one ctx constant, D3)
+LONGCTX_ROPE = "yarn:2"                 # the lane's ONLY rotary override (D1/D2); quoted in the
+#                                       rendered YAML — bare `rope-scaling: yarn:2` is a YAML
+#                                       "mapping values" shape (D2(c)), so tests pin the quoted byte
+LONGCTX_PEER_FLOOR = 0                  # the ruled trio's default rung (D18's 3/0/0)
+LONGCTX_CATALOG_PRIOS = {"urgent": 3, "default": 0, "low": 0}
+LONGCTX_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+LONGCTX_PEER_URL = f"http://{LONGCTX_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+LONGCTX_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-long-context-peers-expected.yaml"
+)
+LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, same kv, different ctx
+
+# The anti-duplication fold law as DATA (C04 task: "the set is DATA in the
+# testlib, not an `if lane ==` branch"). One entry per fn-derived sibling pair:
+# which VALUE leaves may delta after identity folding (config_leaf_paths folds
+# the models.<ID> entry key), and which leaves may exist on the variant side
+# ONLY (a present-vs-absent rope byte is structural, never a value delta).
+# A fifth leaf on any pair is a duplicated profile block or a smuggled per-lane arm.
+FLASH_PAIR_LAW = {
+    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"}, "added_leaves": set()},
+    ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len"},
+                                     "added_leaves": {"rope-scaling"}},
+    (Q27_TP2_APP_NAME, Q27_I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"}, "added_leaves": set()},
+}
+
+
+def pair_fold_diff(base_lane: str, var_lane: str, var_env: dict | None = None) -> dict:
+    """Identity-folded rendered-config diff between any pair of releases — the
+    generalized home of the tp2_variant_diff shape (that leg predates the flash
+    pairs and keeps its own history). env_over plants on the VARIANT side only,
+    the falsification teeth's temp-edit channel (never the tree)."""
+    base = config_leaf_paths(lane_rendered_config(base_lane)["cfg"])
+    var = config_leaf_paths(lane_rendered_config(var_lane, env_over=var_env)["cfg"])
+    only_base = {p: v for p, v in base.items() if p not in var}
+    only_var = {p: v for p, v in var.items() if p not in base}
+    value_deltas = {p: (base[p], var[p]) for p in base if p in var and base[p] != var[p]}
+    return {"only_base": only_base, "only_var": only_var, "value_deltas": value_deltas}
+
+
+# --- cf-161 C02: the lane PROSE reader ----------------------------------------
+# chunks/C02.md Tasks — the reader half of the prose-authority guard. This is
+# a READER, never a second authority: it extracts CLAIMS from the lane headers
+# in services/gpu/prod/values.yaml and carries NO expected values (the
+# comparison against LANE_POOL_CLAIM / LANE_KV_AUTHORED / lane_context() / the
+# catalog rows lives in test_lane_prose_authority.py). Extract generously and
+# refuse narrowly: an unparseable sentence is not a claim; a lane with NO
+# parseable claim is the refusal (that leg, not this reader, makes silence
+# red — D49).
+_PROSE_POOL_RE = re.compile(r"amd\.com/gpu-[A-Za-z0-9][A-Za-z0-9-]*")
+_PROSE_CTX_RE = re.compile(r"\b\d{6}\b")
+_PROSE_RUNGS_RE = re.compile(r"\b(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{1,2})\b")
+_PROSE_KV_SENT_RE = re.compile(r"(?i)(\bkv\b|\bcache\b|kv_cache|kv-cache)")
+_PROSE_CTX_SENT_RE = re.compile(r"(?i)\b(context|window|max[- ]model[- ]len|ctx)\b")
+_PROSE_RUNGS_SENT_RE = re.compile(r"(?i)\b(rungs?\b|ladder|priority|queue|urgent|cheap)")
+# The dtype vocabulary the claim reader recognizes (the required-input values
+# a lane header may state beside a kv word). Word-boundary matched, so pack
+# names like iq8r-dflash never claim.
+_PROSE_DTYPE_WORDS = ("i8", "i6r", "i4r", "bf16")
+# The hyphen in the lookarounds keeps a LANE NAME (radiance-q27-i4r) from
+# claiming its sibling's dtype: only a standalone dtype token is a claim.
+_PROSE_DTYPE_RES = {d: re.compile(rf"(?<![\w.\-]){re.escape(d)}(?![\w.\-])") for d in _PROSE_DTYPE_WORDS}
+
+
+def prose_words(*words: str) -> re.Pattern:
+    """ONE tolerant phrase builder for the whole prose guard (the house builder
+    is phrased() in tests/pipeline-models/surface.sh — bash, not importable
+    here; the chart libs only carry re.escape matchers, so this is the python
+    twin): re.escape per word, joined on \\s+, case-insensitive. Every guard
+    leg matches through this helper — no per-leg regex, no second builder."""
+    return re.compile(r"\s+".join(re.escape(w) for w in words), re.IGNORECASE)
+
+
+def _prose_sentences(text: str) -> list[str]:
+    """Sentence split for header prose: whitespace is flattened first (headers
+    wrap mid-sentence), then split after . and ; — the two terminators the
+    lane headers actually use."""
+    flat = re.sub(r"\s+", " ", text).strip()
+    return [s.strip() for s in re.split(r"(?<=[.;])\s+", flat) if s.strip()]
+
+
+def _values_lines(values_text: str | None = None) -> list[str]:
+    return (SERVICE_VALUES.read_text() if values_text is None
+            else values_text).splitlines()
+
+
+def _lane_key_line(lines: list[str], lane: str) -> int:
+    key = re.compile(r"^" + re.escape(lane) + r":")
+    hits = [i for i, ln in enumerate(lines) if key.match(ln)]
+    assert len(hits) == 1, (
+        f"prose reader: {lane!r} top-level key found {len(hits)}x in "
+        "services/gpu/prod/values.yaml — the guard binds exactly one lane block"
+    )
+    return hits[0]
+
+
+def lane_block_text(lane: str, values_text: str | None = None) -> str:
+    """The lane's whole block: key line through the line before the next
+    top-level key (comments included). Reads DATA (the env lines the receipt
+    fixture asks about); the CLAIM reader below reads the header only."""
+    lines = _values_lines(values_text)
+    start = _lane_key_line(lines, lane)
+    end = len(lines)
+    nxt = re.compile(r"^[^\s#]")
+    for i in range(start + 1, len(lines)):
+        if nxt.match(lines[i]):
+            end = i
+            break
+    return "\n".join(lines[start:end])
+
+
+def lane_header_text(lane: str, values_text: str | None = None) -> str:
+    """The lane's HEADER: the contiguous comment lines above the block key
+    plus the in-block header paragraphs (comments between the key and its
+    first content line) — chunks/C02.md's claim surface, exactly."""
+    lines = _values_lines(values_text)
+    start = _lane_key_line(lines, lane)
+    top = start
+    while top > 0:
+        prev = lines[top - 1]
+        if prev.strip() == "" or prev.lstrip().startswith("#"):
+            top -= 1
+            continue
+        break
+    inner = []
+    i = start + 1
+    while i < len(lines):
+        ln = lines[i]
+        if ln.strip() == "" or ln.lstrip().startswith("#"):
+            inner.append(ln)
+            i += 1
+            continue
+        break
+    return "\n".join(lines[top:start] + [lines[start]] + inner)
+
+
+_LANE_SERVED_IDS = {
+    "radiance": SERVED_ID,
+    Q27_APP_NAME: Q27_SERVED_ID,
+    **{lane: spec["served_id"] for lane, spec in LANES.items()},
+    # Test-authored names for the lanes that have not landed yet (C03/C04):
+    # the prose guard and the rung teeth must be able to speak of the
+    # UNROUTED state before a spec entry exists — that is the state C03
+    # ships. A landed lane keeps its registry entry; these two lines are
+    # then redundant by value, not in conflict with it.
+    I4R_APP_NAME: I4R_SERVED_ID,
+    LONGCTX_APP_NAME: LONGCTX_SERVED_ID,
+}
+
+
+def _lane_alias_res() -> dict[str, re.Pattern]:
+    """One token-guarded matcher per lane: app name, served id, and (fn only)
+    the house alias `fn`. The guards stop radiance from matching inside
+    radiance-q27-i4r (and the base ids from matching inside the -i4r/-tp2
+    ids), so a sentence names exactly the lanes it spells. Registry-fed: a
+    lane that joins ALL_LANE_NAMES joins the alias set with it — there is no
+    second list to forget when C03/C04 land the flash siblings."""
+    aliases = {}
+    for lane in ALL_LANE_NAMES:
+        names = {lane, _LANE_SERVED_IDS[lane]}
+        if lane == "radiance":
+            names.add("fn")
+        alts = "|".join(re.escape(x) for x in sorted(names, key=len, reverse=True))
+        aliases[lane] = re.compile(rf"(?<![\w.\-])(?:{alts})(?![\w.\-])", re.IGNORECASE)
+    return aliases
+
+
+def lane_prose_claim_sentences(lane: str, values_text: str | None = None) -> list[dict]:
+    """Sentence-scoped claims from the lane header. Each entry: sentence text,
+    the pool/kv/ctx/rungs claims that sentence makes, and which OTHER lanes
+    the sentence names. Pair prose that states a sibling's values must NAME
+    the sibling (the house prose law this reader enforces mechanically): a
+    claim in a sentence naming no other lane binds to THIS lane alone."""
+    header = lane_header_text(lane, values_text)
+    others = {l: rx for l, rx in _lane_alias_res().items() if l != lane}
+    out = []
+    for sentence in _prose_sentences(header):
+        pool = set(_PROSE_POOL_RE.findall(sentence))
+        kv = set()
+        ctx = set()
+        rungs = []
+        if _PROSE_KV_SENT_RE.search(sentence):
+            kv = {d for d, rx in _PROSE_DTYPE_RES.items() if rx.search(sentence)}
+        if _PROSE_CTX_SENT_RE.search(sentence):
+            ctx = {int(m) for m in _PROSE_CTX_RE.findall(sentence)}
+        if _PROSE_RUNGS_SENT_RE.search(sentence):
+            rungs = [tuple(int(x) for x in m) for m in _PROSE_RUNGS_RE.findall(sentence)]
+        named = {l for l, rx in others.items() if rx.search(sentence)}
+        if pool or kv or ctx or rungs:
+            out.append({"sentence": sentence, "pool": pool, "kv": kv,
+                        "ctx": ctx, "rungs": rungs, "lanes_named": named})
+    return out
+
+
+def lane_prose_claims(lane: str, values_text: str | None = None) -> dict:
+    """CLAIMS extracted from the lane header, bucketed by attribution — a
+    READER, never an adjudication (the comparison lives in the guard legs).
+    own: claims from sentences naming no other lane (fully bound to this
+    lane); shared: the per-sentence entries naming at least one sibling (the
+    leg checks every claim there against the union of this lane's and the
+    named lanes' authorities). Generous extraction, no expected values here:
+    an unparseable sentence is not a claim; a header with zero claim
+    sentences is the refusal that the (a) leg makes red — D49."""
+    sentences = lane_prose_claim_sentences(lane, values_text)
+    own = {"pool": set(), "kv": set(), "ctx": set(), "rungs": []}
+    shared = []
+    for s in sentences:
+        if s["lanes_named"]:
+            shared.append(s)
+            continue
+        own["pool"] |= s["pool"]
+        own["kv"] |= s["kv"]
+        own["ctx"] |= s["ctx"]
+        own["rungs"] += s["rungs"]
+    return {"own": own, "shared": shared, "sentences": sentences}
+
+
+# --- cf-161 C02: the catalog reader the prose guard binds rung claims to -----
+# The rung authority is the live catalog in .opencode/opencode.jsonc (the same
+# file tests/pipeline-models/surface.sh and the llama-swap suite read). The
+# comment stripper is a duplicate of the llama-swap suite's on purpose: the
+# two suites share no helper (C02 Notes law), and the radiance suite must not
+# import across test dirs. Semantics identical: comments stripped OUTSIDE
+# strings, then json.loads.
+_OPENCODE_JSONC = REPO_ROOT / ".opencode" / "opencode.jsonc"
+
+
+def _strip_jsonc_comments(text: str) -> str:
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            out.append(c)
+            i += 1
+            while i < n:
+                out.append(text[i])
+                if text[i] == "\\" and i + 1 < n:
+                    out.append(text[i + 1])
+                    i += 2
+                    continue
+                if text[i] == '"':
+                    i += 1
+                    break
+                i += 1
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "/":
+            end = text.find("\n", i)
+            i = n if end == -1 else end
+            continue
+        if c == "/" and i + 1 < n and text[i + 1] == "*":
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def catalog_rows() -> dict:
+    doc = json.loads(_strip_jsonc_comments(_OPENCODE_JSONC.read_text()))
+    models = ((doc.get("providers") or {}).get("gpu-ai") or {}).get("models")
+    assert isinstance(models, dict) and models, "providers.gpu-ai.models missing or empty"
+    return models
+
+
+def lane_catalog_trio(lane: str) -> tuple[int, int, int] | None:
+    """The lane's (urgent, default, low) body.priority triple from the live
+    catalog rows, or None when the catalog carries no row for the lane's
+    served id — the UNROUTED state (C03 ships radiance-i4r exactly there).
+    Half-trios (base row present, a variant missing) are drift, not None."""
+    rows = catalog_rows()
+    served = _LANE_SERVED_IDS[lane]
+    if served not in rows:
+        return None
+    want = (served + "-urgent", served, served + "-low")
+    missing = [k for k in want if k not in rows]
+    assert not missing, (
+        f"catalog trio incomplete for {served}: {missing} missing — a half-trio is drift, "
+        "not an unrouted lane"
+    )
+    return tuple(int(rows[k]["body"]["priority"]) for k in want)

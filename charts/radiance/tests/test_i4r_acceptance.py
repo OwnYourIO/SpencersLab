@@ -107,3 +107,289 @@ def test_c03_roster_note_publishes_the_acceptance_criterion():
         "passed-in value + a DECISIONS line) — the FORM-change misreading the owner's ruling "
         "exists to prevent (designed-red naming C03-dev)"
     )
+
+
+# =============================================================================
+# cf-161 rework round C03/C04/C05 — the FLASH pair laws, aimed at the
+# fn↔radiance-i4r and fn↔radiance-long-context sibling pairs (this file is the
+# pair-law home; test_tp2_variants keeps the TP2-geometry pair). The allowed
+# delta set is DATA (radiance_testlib.FLASH_PAIR_LAW) shared by all three
+# sibling pairs, so the q27 pair's count, the i4r pair's TWO authored
+# differences and the long-context pair's FOUR coexist without any
+# generalized fleet count — pair-scoped wording, C03 AC1.
+# =============================================================================
+
+import yaml  # noqa: E402  (module-top imports above predate this append)
+
+FN_LANE_KEY = "radiance"
+KV_LEAF = "models.<ID>.kv-cache-dtype"
+CTX_LEAF = "models.<ID>.max-model-len"
+ROPE_LEAF = "models.<ID>.rope-scaling"
+
+
+def _law(pair: tuple) -> dict:
+    law = R.FLASH_PAIR_LAW[pair]
+    return law
+
+
+def _leaves_of(deltas: dict) -> set:
+    return {p.split(".")[-1] for p in deltas}
+
+
+def _fold_leg(base: str, var: str, expected_values: dict, expected_added: set, why: str):
+    diff = R.pair_fold_diff(base, var)
+    assert not diff["only_base"], (
+        f"cf-161 pair fold [{base}↔{var}]: {base}-only leaves {sorted(diff['only_base'])} — "
+        f"the variant lost a sibling leaf ({why})"
+    )
+    got_added = {p.split(".")[-1] for p in diff["only_var"]}
+    assert got_added == expected_added, (
+        f"cf-161 pair fold [{base}↔{var}]: variant-only leaves {sorted(got_added)}, want "
+        f"exactly {sorted(expected_added)} ({why})"
+    )
+    got_values = {p.split(".")[-1]: v for p, v in diff["value_deltas"].items()}
+    assert got_values == expected_values, (
+        f"cf-161 pair fold [{base}↔{var}]: value deltas {got_values}, want exactly "
+        f"{expected_values} ({why})"
+    )
+
+
+def test_c03_flash_i4r_pair_fold_allows_kv_and_identity_only():
+    """C03 AC1 (the owner's anti-duplication criterion for the flash pair):
+    the fn↔radiance-i4r rendered-config pair deltas EXACTLY kv-cache-dtype
+    ("i8" → "i4r") plus the folded identity; max-model-len and rope-scaling
+    are provably NOT among the deltas (same window, no rotary), and there is
+    no structural side. Designed-red until C03 lands the lane."""
+    _fold_leg(FN_LANE_KEY, R.I4R_APP_NAME,
+              {"kv-cache-dtype": ("i8", R.I4R_KV_DTYPE)}, set(),
+              "same pack, same window, the smaller-KV input plus identity only — D12")
+    law = _law((FN_LANE_KEY, R.I4R_APP_NAME))
+    assert law["value_leaves"] == {"kv-cache-dtype"} and not law["added_leaves"]
+
+
+def test_c03_flash_i4r_pair_plants_redden_both_ways():
+    """Falsifications both ways (C03 AC1): a planted context bump to the
+    SIBLING's figure and a planted rope line are smuggled axes the pair does
+    not own — each must push the fold diff OUT of the allowed set."""
+    law = _law((FN_LANE_KEY, R.I4R_APP_NAME))
+    planted_ctx = R.pair_fold_diff(FN_LANE_KEY, R.I4R_APP_NAME,
+                                   var_env={R.ENV_PREFIX + "MAX_MODEL_LEN": str(R.LONGCTX_CTX)})
+    moved = _leaves_of(planted_ctx["value_deltas"])
+    assert moved - law["value_leaves"], (
+        f"C03 AC1 tooth: a planted ctx move stayed inside the allowed set {sorted(moved)} — "
+        "the fold cannot refuse a smuggled context bump"
+    )
+    planted_rope = R.pair_fold_diff(FN_LANE_KEY, R.I4R_APP_NAME,
+                                    var_env={"RADIANCE_ROPE_SCALING": "yarn:" + "2"})
+    added = {p.split(".")[-1] for p in planted_rope["only_var"]}
+    assert added - law["added_leaves"], (
+        f"C03 AC1 tooth: a planted rope line stayed inside the allowed added set {sorted(added)} — "
+        "this lane does not own a rotary override (the native window is its point)"
+    )
+
+
+def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_two_values():
+    """i4r_profile() = fn's FULL_PROFILE + EXACTLY the two authored value
+    deltas (kv input, served id) — the clone-shape derivation, third values
+    refused. Mirrors the q27 pair's sibling leg: kv splits, seqs must NOT
+    (both ride the fallback 8; a seqs re-override is a duplicated profile
+    block)."""
+    parent = dict(R.FULL_PROFILE)
+    want = dict(parent)
+    want["--kv-cache-dtype"] = R.I4R_KV_DTYPE
+    want["--served-model-name"] = R.I4R_SERVED_ID
+    got = {f: str(v) for f, v in R.lane_profile(R.I4R_APP_NAME).items()}
+    assert got == want, (
+        "cf-161 C03: the radiance-i4r ruled profile is NOT (fn profile + kv input + own id): "
+        f"differing flags {sorted(f for f in set(got) | set(want) if got.get(f) != want.get(f))}"
+    )
+    assert got["--kv-cache-dtype"] == R.I4R_KV_DTYPE != parent["--kv-cache-dtype"], \
+        "the kv split is gone — the flash i4r lane serves its parent's cache class (duplication)"
+    assert got["--max-num-seqs"] == parent["--max-num-seqs"] == R.MAX_NUM_SEQS_DEFAULT, (
+        "the seqs channel moved between the flash siblings — the pair owns TWO deltas; a "
+        "third value is the duplicated-block class the fold criterion refuses"
+    )
+    # the THIRD-value cannot-move tooth, in-memory: any further flag swap breaks the
+    # derived equality the lane's spec must satisfy.
+    for extra_flag, extra_value in (("--max-model-len", str(R.LONGCTX_CTX)),
+                                    ("--rope-scaling", "yarn:" + "2")):
+        third = dict(want)
+        third[extra_flag] = extra_value
+        assert third != got, (
+            f"cf-161 C03 teeth: a child profile carrying the extra {extra_flag} passed the "
+            "two-delta equality — the count cannot bite"
+        )
+
+
+def test_c03_flash_i4r_one_line_kv_input_edit():
+    """The ruled FALLBACK VALUE through the same input (mirror of the q27
+    i6r arm): planting i6r on radiance-i4r moves the kv key and NOTHING
+    else — a fallback edit is one input line, never a FORM change."""
+    authored = R.lane_rendered_config(R.I4R_APP_NAME)
+    swapped = R.lane_rendered_config(R.I4R_APP_NAME,
+                                     env_over={R.ENV_KV_CACHE_DTYPE: R.I4R_KV_FALLBACK})
+    a = R.config_leaf_paths(authored["cfg"])
+    b = R.config_leaf_paths(swapped["cfg"])
+    assert b.get(KV_LEAF) == R.I4R_KV_FALLBACK, \
+        f"planting {R.I4R_KV_FALLBACK} rendered {b.get(KV_LEAF)!r} — the fallback must be servable"
+    deltas = {p for p in a if p in b and a[p] != b[p]}
+    assert deltas == {KV_LEAF}, f"the fallback swap moved {sorted(deltas)} — one input line only"
+    assert not set(b) - set(a), "the fallback swap grew keys — fallbacks never grow the config"
+
+
+def test_c04_long_context_pair_fold_kv_ctx_rope_and_identity():
+    """C04 AC1: the fn↔radiance-long-context pair deltas are the THREE value
+    leaves (kv, ctx) + the ROPE leaf present on the variant side only (a
+    present-vs-absent byte is structural, never a value delta) — FOUR authored
+    differences counting identity (D1/D2)."""
+    _fold_leg(FN_LANE_KEY, R.LONGCTX_APP_NAME,
+              {"kv-cache-dtype": ("i8", R.LONGCTX_KV_DTYPE),
+               "max-model-len": (str(R.I4R_CTX), str(R.LONGCTX_CTX))},
+              {"rope-scaling"},
+              "same pack, depth lane: the ruled four authored differences, the fourth "
+              "being the rotary (chunks/C04.md)")
+    law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
+    assert law["value_leaves"] == {"kv-cache-dtype", "max-model-len"} \
+        and law["added_leaves"] == {"rope-scaling"}
+    diff = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME)
+    rope_vals = [v for p, v in diff["only_var"].items() if p == ROPE_LEAF]
+    assert rope_vals == [R.LONGCTX_ROPE], \
+        f"the variant rope leaf reads {rope_vals}, want the ruled {R.LONGCTX_ROPE!r}"
+
+
+def test_c04_long_context_pair_plants_redden_both_ways():
+    """Both plants on the depth pair: erasing the rope (the env removed) must
+    fall OUT of the allowed added set — the pair law refuses a lane that lost
+    its own axis; planting a seqs move must fall out of the value set."""
+    law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
+    no_rope = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
+                               var_env={"RADIANCE_ROPE_SCALING": None})
+    added = {p.split(".")[-1] for p in no_rope["only_var"]}
+    assert added != law["added_leaves"], (
+        "the depth lane's rope disappeared and the fold still conformed — the added-leaf "
+        "half of the pair law is not enforced"
+    )
+    seqs = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
+                            var_env={R.ENV_PREFIX + "MAX_NUM_SEQS": "4"})
+    moved = _leaves_of(seqs["value_deltas"])
+    assert moved - law["value_leaves"], \
+        f"a planted seqs move stayed inside the allowed set {sorted(moved)} — no lane owns a third axis"
+
+
+def test_c04_long_context_one_line_input_edits():
+    """The 'one-line input edit' arms for the DEPTH pair: a rope change and a
+    ctx change each render through the env channel moving their own key and
+    nothing else (C04 Tests) — no FORM change is ever the shape of a data
+    move."""
+    authored = R.lane_rendered_config(R.LONGCTX_APP_NAME)
+    a = R.config_leaf_paths(authored["cfg"])
+    rope2 = R.lane_rendered_config(R.LONGCTX_APP_NAME,
+                                   env_over={"RADIANCE_ROPE_SCALING": "yarn:" + "3"})
+    b = R.config_leaf_paths(rope2["cfg"])
+    assert b.get(ROPE_LEAF) == "yarn:" + "3", \
+        f"planting the rope value rendered {b.get(ROPE_LEAF)!r} — the channel is the source"
+    assert {p for p in a if p in b and a[p] != b[p]} == {ROPE_LEAF}, \
+        "the rope edit moved more than the rope — one input line only"
+    ctx2 = R.lane_rendered_config(R.LONGCTX_APP_NAME,
+                                  env_over={R.ENV_PREFIX + "MAX_MODEL_LEN": "65536"})
+    c = R.config_leaf_paths(ctx2["cfg"])
+    assert {p for p in a if p in c and a[p] != c[p]} == {CTX_LEAF}, \
+        "the ctx edit moved more than the ctx — one input line only"
+
+
+def test_flash_pair_delta_sets_are_pair_scoped_data():
+    """C03 AC1 pair-scoped-wording leg, as data: the three sibling pairs each
+    carry their OWN allowed delta set in FLASH_PAIR_LAW; no generalized
+    fleet-wide count exists (the q27 pair's set, the flash-i4r pair's smaller
+    set and the long-context pair's bigger set coexist), and a fifth leaf on
+    any pair is refused by the equality the fold legs assert. The counts are
+    derived from the map, never spelled."""
+    law = R.FLASH_PAIR_LAW
+    assert len(law) == 3, f"three sibling pairs share the fold law, found {sorted(law)}"
+    sizes = {pair: (len(v["value_leaves"]), len(v["added_leaves"])) for pair, v in law.items()}
+    assert len({*map(tuple, sizes.values())}) > 1, \
+        f"all pairs state the same delta-set size {sizes} — a generalized count crept back in"
+    # the q27 pair's existing fold (owned by test_tp2_variants) must conform to
+    # the DATA too — one law, one source:
+    q27 = R.tp2_variant_diff()
+    q27_law = law[(R.Q27_TP2_APP_NAME, R.Q27_I4R_APP_NAME)]
+    assert not q27["only_base"] and not q27["only_var"]
+    assert _leaves_of(q27["value_deltas"]) <= q27_law["value_leaves"], \
+        f"the q27 pair's fold moved leaves outside its data-declared set: {_leaves_of(q27['value_deltas'])}"
+
+
+def test_c03_i4r_peer_floor_tracks_its_routed_state():
+    """The floor pair law (C03 Tasks 2 + C04 Tests): the peers hop's
+    priority? byte and the lane's catalog rows move TOGETHER and the
+    EVIDENCE file agrees at every commit. Unrouted (today through C03): the
+    D-22 inherited-fn-rung placeholder while no row exists. Routed (C04):
+    the ruled default rung 0 of the 4/0/0 trio, named in the diagnostic.
+    Any half-move — rows without the flip, the flip without rows, or an
+    evidence file that disagrees — reddens."""
+    doc = yaml.safe_load(R.SERVICE_VALUES.read_text())
+    peer = (((doc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}).get(R.I4R_APP_NAME)
+    assert peer is not None, (
+        f"C03: llama-swap.config.peers.{R.I4R_APP_NAME} missing — the hop is lane data dev "
+        "conforms to the evidence file (designed-red naming C03-dev)"
+    )
+    floor = ((peer.get("filters") or {}).get("setParams") or {}).get("priority?")
+    ev = R.lane_peers_evidence_from(R.I4R_PEERS_EVIDENCE, R.I4R_APP_NAME)
+    ev_floor = ((ev.get("filters") or {}).get("setParams") or {}).get("priority?")
+    routed = R.lane_catalog_trio(R.I4R_APP_NAME) is not None
+    if routed:
+        trio = R.lane_catalog_trio(R.I4R_APP_NAME)
+        assert trio == (R.I4R_CATALOG_PRIOS["urgent"], R.I4R_CATALOG_PRIOS["default"],
+                        R.I4R_CATALOG_PRIOS["low"]), \
+            f"the landed trio {trio} disagrees with the ruled 4/0/0 constants"
+        assert floor == ev_floor == R.I4R_PEER_FLOOR_ROUTED, (
+            f"C04 AC6: floor is {floor} / evidence {ev_floor}, want the ruled default rung "
+            f"{R.I4R_PEER_FLOOR_ROUTED} (the D18 4/0/0 trio's default class) — rows and floor "
+            "move in ONE commit or the pair law reddens"
+        )
+    else:
+        assert floor == ev_floor == R.I4R_PEER_FLOOR_UNROUTED, (
+            f"C03: unrouted lane's floor is {floor} / evidence {ev_floor}, want the held "
+            f"{R.I4R_PEER_FLOOR_UNROUTED} — a floor of 0 before the rows land would route "
+            "an unruled queue (the C04-flip-ahead class)"
+        )
+
+
+def test_c04_long_context_peer_floor_at_its_ruled_rung():
+    """The long-context hop ships routed (C04 lands rows + floor 0 in one
+    commit — the lane has no unrouted era): floor == evidence == 0, and the
+    trio agrees. Designed-red until C04."""
+    doc = yaml.safe_load(R.SERVICE_VALUES.read_text())
+    peer = (((doc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}).get(R.LONGCTX_APP_NAME)
+    assert peer is not None, f"C04: peers.{R.LONGCTX_APP_NAME} missing (designed-red naming C04-dev)"
+    floor = ((peer.get("filters") or {}).get("setParams") or {}).get("priority?")
+    ev = R.lane_peers_evidence_from(R.LONGCTX_PEERS_EVIDENCE, R.LONGCTX_APP_NAME)
+    ev_floor = ((ev.get("filters") or {}).get("setParams") or {}).get("priority?")
+    assert floor == ev_floor == R.LONGCTX_PEER_FLOOR, (
+        f"floor {floor} / evidence {ev_floor}, want the ruled default rung "
+        f"{R.LONGCTX_PEER_FLOOR} of the 3/0/0 trio (D18: the default rung is 0 either way)"
+    )
+    trio = R.lane_catalog_trio(R.LONGCTX_APP_NAME)
+    assert trio == (R.LONGCTX_CATALOG_PRIOS["urgent"], R.LONGCTX_CATALOG_PRIOS["default"],
+                    R.LONGCTX_CATALOG_PRIOS["low"]), f"catalog trio {trio} disagrees with the ruled 3/0/0"
+
+
+def test_c05_flash_pair_acceptance_law_is_published_in_the_roster_note():
+    """C05 pair-law extension: the roster note must publish the FLASH pair's
+    acceptance law in all three parts — METHOD (owner-run A/B through the
+    routed traffic), BAR (non-regression at the same window AND the i4r
+    lane's printed M strictly EXCEEDING fn's print, not just meeting the bar
+    8 — D13's arithmetic made machine-visible), FALLBACK (the one-line i6r
+    data edit + DECISIONS line, never a shortfall band for this lane).
+    Designed-red until C03's note rows land."""
+    note = (R.REPO_ROOT / ".agents" / "notes" / "radiance-multi-instance-roster.md").read_text()
+    flat = re.sub(r"\s+", " ", note)
+    assert re.search(re.escape(R.I4R_SERVED_ID), flat), \
+        "C05: the roster note never names the radiance-i4r lane (designed-red naming C03-dev)"
+    para = next((p for p in flat.split(".") if re.search(re.escape(R.I4R_APP_NAME), p)
+                 and re.search(re.escape(R.SERVED_ID), p)), "")
+    assert re.search(r"(?i)strictly|exceed|beat", para), (
+        f"C05 AC2/pair law: the flash-pair note must state the STRICT-EXCEED bar (beating "
+        f"fn's printed M, not just the bar 8): paragraph={para[:220]!r}"
+    )
+    assert re.search(r"(?i)i4r[^.]{0,200}(fallback|i6r)|(fallback|i6r)[^.]{0,200}i4r", flat), \
+        "C05: the flash pair's i6r one-line fallback law is not published beside the lane"
