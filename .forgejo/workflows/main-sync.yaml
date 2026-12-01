@@ -33,11 +33,11 @@
 # Destinations and credentials live outside this file — it carries no repo
 # URL and no token, so it is safe to host on both instances and review
 # without secret exposure. This file wires only the GitHub pair, under
-# push-gh. The mirror fan-out takes TWO instance-config surfaces (D39): the
-# MIRROR_PUSH_TARGETS var (name|branch|url destination records) plus the
-# MIRROR_PUSH_TOKENS vault secret (name:token) — push-mirrors.yaml maps
-# both into env, scripts/mirror-push.sh joins them by name, and the
-# refspec and push-posture law lives in that script. Owner mint runbook:
+# push-gh. The mirror fan-out is FLEET-BLIND (D41, the argocd-R8 shape):
+# per-destination key triples MIRROR_PUSH_<NAME>_TARGET (var, the URL) +
+# MIRROR_PUSH_<NAME>_TOKEN (secret) + optional MIRROR_PUSH_<NAME>_BRANCH
+# (var — unset pushes upstream), discovered by push-mirrors.yaml's filter
+# step via the delivered dumps, as one pairs file. Owner mint runbook:
 # .agents/notes/2026-11-30-mirror-push-config.md. The ArgoCD fan-out's
 # vault is per-cluster key PAIRS
 # (cf-139 R7): ARGOCD_SYNC_<CAT>_URL as org VARS plus ARGOCD_SYNC_<CAT>_TOKEN
@@ -124,8 +124,8 @@ jobs:
 
   push-mirrors:
     # C07 (D18/D20): C06's two per-destination backup jobs became this ONE
-    # called fan-out — the destinations and the vault are BOTH instance
-    # config now (D39), wired in the called workflow; the push law lives there.
+    # called fan-out — destinations, credentials and branches are instance-side
+    # key triples (D41) the callee's filter step discovers; the push law lives there.
     # Prod-only class survives D14 verbatim (only prod pushes out) and the
     # job is not a gate: no needs: list references it, so a red mirror leg
     # stays isolated from the aggregate (D15's property moved with the jobs).

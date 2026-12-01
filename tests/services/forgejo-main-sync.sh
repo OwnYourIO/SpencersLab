@@ -225,20 +225,18 @@ for key in ('vars.PUSH_URL_DEV', 'secrets.PUSH_TOKEN_DEV',
     need(n == 0, f'{key} occurs {n} time(s) — the placement moved to its consuming workflow (push-mirrors.yaml / push-argocd.yaml, D18/D25); main-sync wires only the GitHub pair now')
 
 # C08 (D34) extends the sweep to the BARE forms — the header's credentials
-# paragraph must no even PROSE the retired per-name placements (Task 3 drops
-# those sentences; a re-appearing name starts re-inlining the shape D34
-# killed). Boundary-anchored like every name pin above.
-for key in ('PUSH_URL_DEV', 'PUSH_TOKEN_DEV', 'PUSH_URL_PROXY_BACKUP', 'PUSH_TOKEN_PROXY_BACKUP'):
+# paragraph must not even PROSE the retired per-name placements. C11 (D41/
+# D42(9)) adds the FRESH dead vocabulary: C10's joined-records names were
+# alive one chunk ago, so the bare sweep must catch the regression where a
+# header sentence survived the rewrite. Boundary-anchored like every name pin.
+for key in ('PUSH_URL_DEV', 'PUSH_TOKEN_DEV', 'PUSH_URL_PROXY_BACKUP', 'PUSH_TOKEN_PROXY_BACKUP',
+            'MIRROR_PUSH_TARGETS', 'MIRROR_PUSH_TOKENS'):
     n = count(key)
-    need(n == 0, f'the retired placement name {key} occurs {n} time(s) anywhere in the file, prose included — the per-destination names are family-dead (D34); the header points at the single vault input instead')
-# This file wires NOTHING of the mirror config — the callee owns both
-# references (C10 AC6/AC8: the header NAMES MIRROR_PUSH_TARGETS +
-# MIRROR_PUSH_TOKENS and points at the notes runbook, never vars./secrets.
-# either; the qualified-occurrence ban covers BOTH keys both contexts).
-for key in ('secrets.MIRROR_PUSH_TOKENS', 'vars.MIRROR_PUSH_TOKENS',
-            'vars.MIRROR_PUSH_TARGETS', 'secrets.MIRROR_PUSH_TARGETS'):
-    n = count(key)
-    need(n == 0, f'{key} occurs — the mirror config (targets var + tokens secret) is wired in push-mirrors.yaml only; main-sync keeps bare pointers, never a qualified reference (D39/AC8)')
+    need(n == 0, f'the retired placement name {key} occurs {n} time(s) anywhere in the file, prose included — per-name placements died with D34 and the joined-records blobs died with D41 (dead vocabulary is a grep law, D42(9))')
+# C11 fleet-blind law, caller side: NO per-key MIRROR_PUSH_* reference of any
+# kind (the callee's filter reads the dumps; main-sync wires only the GH pair).
+pk = re.findall(r'(?:vars|secrets)\.MIRROR_PUSH_[A-Za-z0-9_]+', raw)
+need(not pk, f'per-key mirror references {sorted(set(pk))} appear — D41: the key TRIPLES are discovered by the filter step in push-mirrors.yaml; no individual MIRROR_PUSH_* key may be wired or referenced here')
 # AC8 stale-narration ban, FILE-WIDE (the call-job comment lives below the
 # on: block): D39 kills the checked-in-roster story wherever it is told.
 for stale in ('checked-in roster', 'destination table', 'as does the refspec law'):
@@ -282,9 +280,9 @@ hb = "\n".join(header)
 need(re.search(r'ARGOCD_SYNC_<[A-Za-z]+>_URL', hb), 'the header lost the URL side of the key-family pointer — the instance-keys paragraph must name ARGOCD_SYNC_<CATEGORY>_URL (placeholder form, R7) and where it is wired')
 need(re.search(r'ARGOCD_SYNC_<[A-Za-z]+>_TOKEN', hb), 'the header lost the TOKEN side of the key-family pointer — the pair grammar (URL var + TOKEN secret) is the placement story (R7)')
 need(count('ARGOCD_SYNC_TOKENS') == 0, 'the dead reopen2 blob key name appears (prose included) — the single-blob input is dead since R7; the header pointer names the key PAIRS instead')
-need('MIRROR_PUSH_TOKENS' in hb, 'the header lost the mirror-vault pointer — the credentials paragraph must name the ONE vault input push-mirrors.yaml now wires (C08 Task 3: the record-keyed shape replaces the per-name placement sentences; the parallel for ArgoCD is the <CAT> pair-family pointer above)')
-need('MIRROR_PUSH_TARGETS' in hb and '2026-11-30-mirror-push-config' in hb,
-     'the header does not name BOTH mirror config surfaces + the notes runbook path — C10 Task 3 re-truths the paragraph to the two-surface D39 shape (targets var + tokens secret, both wired in push-mirrors.yaml, owner format truth at .agents/notes/2026-11-30-mirror-push-config.md)')
+need(re.search(r'MIRROR_PUSH_<[A-Za-z]+>_TARGET', hb) and re.search(r'MIRROR_PUSH_<[A-Za-z]+>_TOKEN', hb) and re.search(r'MIRROR_PUSH_<[A-Za-z]+>_BRANCH', hb),
+     'the header lost the mirror key-FAMILY pointer in placeholder form — D41: the per-destination triples MIRROR_PUSH_<NAME>_TARGET/_TOKEN/_BRANCH (BRANCH optional, default upstream) discovered by push-mirrors.yaml\'s filter step; the argocd <CAT> pair pointer above is the shape precedent, and the dead joined-blob spellings fail the zero-occurrence sweeps (D42(9))')
+need('2026-11-30-mirror-push-config' in hb, 'the header lost the notes-runbook pointer (D41(7): the key-set worked example and mint inventory live at .agents/notes/2026-11-30-mirror-push-config.md — the file wires NOTHING and points there)')
 need('push-mirrors' in hb, 'the header never names push-mirrors — the credentials paragraph must point the PUSH_* placements at their consuming workflow (Task 1 re-truth)')
 need('push-argocd' in hb, 'the header never names push-argocd — the sync-fanout paragraph re-truths to the call job + the called workflow (Task 2; the D59 ruling text survives the move)')
 for claim in (r'(?i)repo[- /]?(level|scoped)[^\n]{0,40}(actions )?secret',
@@ -294,7 +292,7 @@ PY
 then
   fail "t5: see the t5 detail above"
 fi
-ok "t5: the GH pair exactly once under push-gh only; ZERO occurrences (qualified AND bare, prose included) of the four retired placement names, the dead ARGOCD_SYNC_TOKENS blob key, and any ARGOCD_SYNC wiring; the mirror config is named BARE (MIRROR_PUSH_TARGETS + MIRROR_PUSH_TOKENS + the notes path) and never wired here (all four qualified forms zero — the callee owns both references, D39/AC8); the stale checked-in-roster/destination-table/refspec-law sentences are gone; the header keeps the <CAT> pair-family pointer (URL+TOKEN, R7) aimed at push-argocd.yaml; no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
+ok "t5: the GH pair exactly once under push-gh only; ZERO occurrences (qualified AND bare, prose included) of the four retired placement names, the C10 dead joined-blob spellings (MIRROR_PUSH_TARGETS/TOKENS), the dead ARGOCD_SYNC_TOKENS blob key, and any per-key vars./secrets.MIRROR_PUSH_* reference; the mirror config is pointed at in PLACEHOLDER family form (<NAME>_TARGET/_TOKEN/_BRANCH) + the notes path and wired NOTHING here (D41 fleet-blind, AC8); the stale checked-in-roster/destination-table/refspec-law sentences are gone; the header keeps the <CAT> pair-family pointer (URL+TOKEN, R7) aimed at push-argocd.yaml; no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
 
 # --- t6: failure semantics (every run block in both jobs) -----------------------
 if ! python3 - "$WF" <<'PY'

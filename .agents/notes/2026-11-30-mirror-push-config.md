@@ -1,86 +1,102 @@
 # Mirror-push fan-out — instance configuration runbook
 
-Owner-facing format and posture truth for the repository mirror fan-out
-(cf-159 C10, D39): what vars and secrets need to be set, in what format,
-and what each configuration state does. The scripts/workflows carry zero
-repo mappings — this file is the sole home of the live destination URLs.
+Owner-facing schema and posture truth for the repository mirror fan-out
+(cf-159 C11, D41/D42 — the argocd-sync R8 structure with the name family
+swapped): which Actions keys to set, in what format, and what each
+configuration state does. The scripts and workflows carry zero repo
+mappings — this file is the sole home of the live destination URLs.
 
 ## 1. What this fan is
 
 `main-sync.yaml`'s prod-only `push-mirrors` call job runs
-`.forgejo/workflows/push-mirrors.yaml`, which maps the two instance-config
-surfaces below into env and calls `scripts/mirror-push.sh`. The script
-parses the destination records, joins them by name to the token records,
-pushes `HEAD:refs/heads/<branch>` plain (never force) to every configured
-destination, and aggregates: red iff any leg refused.
+`.forgejo/workflows/push-mirrors.yaml`. Its "resolve mirror pairs" filter
+step selects the `MIRROR_PUSH_*` key family out of the delivered
+vars+secrets context dumps into a 0600 pairs file, and
+`scripts/mirror-push.sh` validates that file, pushes
+`HEAD:refs/heads/<branch>` plain (never force) to every delivered
+destination, and aggregates: red iff any leg refused. The job is
+fleet-blind: adding or retiring a destination never touches the repo.
 
 ## 2. Instance config
 
-Create both keys **instance-side on the prod instance** (the only writer,
-D14). Scope wording is deliberately agnostic until the owner rules
-repo-vs-org (D36): never create a same-named twin at the other scope — a
-twin resolves first and shadows the intended value silently (the
-push-argocd no-repo-twin lesson, ported to vars as a caution, not as a
-scope claim for these keys).
+Per destination, create the key SET **instance-side on the prod
+instance** (the only writer, D14):
 
-| Name | Surface | Format |
+| Name | Surface | Meaning |
 | --- | --- | --- |
 | `ROLE` | var | comma list, e.g. `prod` or `dev,prod`; the fan jobs guard on `contains(vars.ROLE, 'prod')` — only prod pushes out |
 | `DEBUG` | var | `true`/unset; the family debug-dump toggle — **not consumed by push-mirrors today**, listed for family completeness |
-| `MIRROR_PUSH_TARGETS` | var | destination records: `name|branch|url`, separated by commas or newlines, no spaces around the pipes; name matches `[a-z0-9-]+` (the join key), url https-only (ssh stays off the fan), branch usually `upstream` (the D14 content-branch value) |
-| `MIRROR_PUSH_TOKENS` | secret | credential records: `name:token`, separated by commas or whitespace — one record per line is the recommended mint shape (it keeps Forgejo's per-line masking working) |
+| `MIRROR_PUSH_<NAME>_TARGET` | var | the destination repo URL, `https://` only, no `@` userinfo and no query (the script injects credentials after the scheme); a trailing `/` is trimmed |
+| `MIRROR_PUSH_<NAME>_TOKEN` | secret | the write PAT used with the `x-access-token` identity |
+| `MIRROR_PUSH_<NAME>_BRANCH` | var (optional) | the target branch; **unset defaults to `upstream`** (the D14 content-branch value) |
+
+`<NAME>` is an UPPER_SNAKE segment (`PROXY_BACKUP`, `DEV`, `PROD` — any
+name works); the destination's display name is the lowercased, hyphenated
+form (`PROXY_BACKUP` → `proxy-backup`, and that is what audit lines and
+the `select` list use). Scope wording is deliberately agnostic until the
+owner rules (D36/OQ-C11-b): never create a same-named twin at the other
+scope — a twin resolves first and shadows the intended value silently.
+The ArgoCD pair keys ride the org Actions scope by the 2026-11-23 owner
+ruling; cited as comparison only, not a ruling for these keys.
+Collision law: the filter merges the vars dump first and the secrets dump
+last, so a secret named identically to a var wins.
 
 ## 3. Worked example (the current live destinations)
 
-Set `MIRROR_PUSH_TARGETS` to exactly:
+As key sets:
 
 ```
-dev|upstream|https://git.scifi.farm/CuratedForest/SpencersLab.git,
-proxy-backup|upstream|https://git.scifi.farm/CuratedForest/Proxy-Backup.git
+MIRROR_PUSH_DEV_TARGET         (var)    https://git.scifi.farm/CuratedForest/SpencersLab.git
+MIRROR_PUSH_DEV_TOKEN          (secret) <dev write PAT>
+MIRROR_PUSH_PROXY_BACKUP_TARGET (var)   https://git.scifi.farm/CuratedForest/Proxy-Backup.git
+MIRROR_PUSH_PROXY_BACKUP_TOKEN (secret) <proxy-backup write PAT>
 ```
 
-and `MIRROR_PUSH_TOKENS` to two `name:token` lines using the same names
-(`dev:<PAT>`, `proxy-backup:<write-PAT>`).
+`_BRANCH` keys stay unset, so both push `HEAD:refs/heads/upstream`. A
+`MIRROR_PUSH_PROD_TARGET`-shaped name is equally valid — the segment is
+arbitrary, which is exactly what makes the fan fleet-blind.
 
-## 4. Join-key law
+## 4. Key-triple law
 
-The `name` in a `MIRROR_PUSH_TARGETS` record and the `name` in a
-`MIRROR_PUSH_TOKENS` record must match **exactly** — it is the only link
-between a destination and its credential. A new destination therefore
-needs BOTH surfaces updated: one TARGETS record + one TOKENS record. The
-old premise (a checked-in roster row already carrying the name) is dead
-(D39, D40(12)).
+A destination EXISTS when its `_TARGET` carries a value. Its `_TOKEN`
+must exist with it: a TARGET without a TOKEN is config **RED** (owner
+ruling D41: "Fail red"), and so are the other half pairs — an orphan
+TOKEN row or an orphan BRANCH row in a fleet that has any TARGET.
+Create each pair together; `BRANCH` is the only optional side. This
+re-keys the old join-key premise: there is no name-match step left, the
+aspect suffix IS the link.
 
 ## 5. Postures (what each configuration state does)
 
 | State | Behavior |
 | --- | --- |
-| TARGETS unset/empty/blank-only | ONE `::warning::` (no mirror destinations configured), exit 0 GREEN — the designed not-configured state; the vault is not even read |
-| target without a token record | `dest=<name> result=not-configured` warn-green per row (the pending-mint window, D35(6)) — legs with tokens still push |
-| token without a target | announced, ignored, GREEN (incremental-mint softness, D35(4)) |
-| duplicate target name | announced soft, FIRST record wins as the push target (D40(4)) |
-| malformed record (field count ≠ 3, bad name, non-https url) | the run DIES, exit 2, naming the 1-based **record index** — fix the config; a silently-skipped row would be mirror loss (D39(c)); url text is never echoed |
+| no keys / empty pairs file / missing file | ONE `::warning::` naming the `MIRROR_PUSH_*_TARGET` family, exit 0 GREEN — the designed not-configured state; the missing-file half is ruled warn-green (the filter runs earlier in the same job, so a broken filter reddens the job before the fan ever sees it) |
+| half pair (TARGET without TOKEN, TOKEN-only, BRANCH-only, all-empty residue) | the run DIES, exit 2, naming the offending **segments** — validation gates the whole fleet, healthy legs do not push while a sibling is half-configured (both directions, D41(2)) |
+| malformed key segment or malformed value (non-https URL, `@`/`?` in URL, whitespace BRANCH) | RED, exit 2 — raw KEYS are named, values and url text never are |
+| corrupt pairs file | RED naming the path and class (an engine surprise, never the warn lane) |
 | refused non-fast-forward | `result=refused` loud per leg, ALL destinations still attempted, job RED; the target is NEVER moved by force (D15) |
 | all ok | per-leg `result=ok` / `result=up-to-date` (calm green) audit lines + one summary, GREEN |
 
 ## 6. Add or remove a destination
 
-Edit instance config only: add (or delete) one `name|branch|url` record
-in `MIRROR_PUSH_TARGETS` and the matching `name:token` record in
-`MIRROR_PUSH_TOKENS`. Zero code, zero YAML — the fan picks the new set up
-on the next fire (or a `push-mirrors.yaml` workflow_dispatch run with the
-`select` input to hit one destination only).
+Instance config only — add (or remove) the whole key set, zero code,
+zero YAML; the fan picks the new set up on the next fire (or a
+`push-mirrors.yaml` workflow_dispatch run with the `select` input to hit
+one destination only). **Retiring means removing BOTH sides together**:
+deleting only `_TOKEN` (or leaving an orphan `_BRANCH`) makes the whole
+fan go half-pair RED, not just that leg.
 
 ## 7. Owner mint inventory and sequencing
 
-- **Create `MIRROR_PUSH_TARGETS` from the worked example BEFORE re-merging
-  the C10 change.** Between the merge and the var existing, every fan
-  warn-greens with the one no-mirror-destinations warning and the mirrors
-  lag — visible, by design, never red (D40(12)); creating the var first
-  closes that window entirely.
-- `MIRROR_PUSH_TOKENS` records: `dev:` re-keyed from the standing dev
-  write PAT; `proxy-backup:` is the still-pending D16 mint — until it
-  lands, that one row warn-skips `not-configured` green.
-- Hygiene: the old per-destination `PUSH_URL_*` / `PUSH_TOKEN_*`
-  placements remain deletable once the first green fire on the new
-  surfaces confirms the join.
+- **Create the key sets from §3 BEFORE re-merging the C11 change**
+  (OQ-C11-a). Between the merge and the keys existing the fan warn-greens
+  with the one no-mirror-destinations warning and the mirrors lag —
+  visible, by design, never red; creating the keys first closes that
+  window entirely.
+- The proxy-backup write PAT is the **still-pending D16 mint**. Until it
+  is minted, create NO `MIRROR_PUSH_PROXY_BACKUP_*` keys at all — the
+  half-pair posture above reddens the fan, so a TARGET-only leg is worse
+  than no leg; the dev mirror pushes green on its own complete pair.
+- Hygiene: the old pre-C11 mirror config (the C10 record blobs and the
+  per-destination `PUSH_URL_*`/`PUSH_TOKEN_*` placements) has no readers
+  once the key sets land — deletable at the owner's convenience.

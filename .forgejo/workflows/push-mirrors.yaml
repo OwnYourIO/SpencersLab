@@ -1,52 +1,68 @@
 # Push repository mirrors — the D18/D20 mirror fan-out, called from
-# main-sync.yaml in place of C06's two per-destination jobs. Family symmetry:
-# this file and push-argocd.yaml are both called fan-outs (workflow_call +
-# its OWN workflow_dispatch), so a destination set can be re-pushed by hand
-# without a fan fire.
+# main-sync.yaml in place of C06's two per-destination jobs. Family
+# symmetry: this file and push-argocd.yaml are both called fan-outs
+# (workflow_call + its OWN workflow_dispatch), so a destination set can be
+# re-pushed by hand without a fan fire.
 #
 # Collect-then-process doctrine (cf-139 R6, D20): THIS workflow checks out
-# and maps the instance config; scripts/mirror-push.sh owns the record
-# parse, the per-leg classify and the aggregate exit. The fan-out logic does
-# not live here — an inline per-destination step block would re-mint the
-# duplication D18 exists to kill, and naming destinations anywhere in the
-# repo is the shape D39 kills: BOTH config surfaces are instance-side, so
-# adding a mirror is one TARGETS record + one TOKENS record with zero code
-# and zero edits here.
+# the repo and delivers the Actions-context dumps to a filter step;
+# scripts/mirror-push.sh owns the pairs parse, the validator, the per-leg
+# classify and the aggregate exit. The fan-out logic does not live here —
+# an inline per-destination step block would re-mint the duplication D18
+# exists to kill, and naming destinations anywhere in the repo is the
+# shape D41 kills.
 #
-# Configuration — two instance-config surfaces, both mapped into the push
-# step's env (values never argv, never interpolated into a run body, so
-# nothing lands in the step script file the runner writes):
-#   MIRROR_PUSH_TARGETS — instance VAR: destination records, each
-#     name|branch|url, comma- or newline-separated, name [a-z0-9-]+ (the
-#     join key to the vault), url https-only, no spaces around the pipes.
-#   MIRROR_PUSH_TOKENS — vault SECRET: name:token credential records, the
-#     record-blob shape the mirror vault has kept since cf-139 R8 moved the
-#     ArgoCD fan-out to delivered per-cluster key PAIRS — no cross-file
-#     analogy holds anymore.
-# Owner-mint runbook (formats, worked example, postures): create BOTH
-# surfaces on the prod instance (the only writer, D14) per
-# .agents/notes/2026-11-30-mirror-push-config.md — the dev record re-keys
-# from the standing dev write PAT, proxy-backup is the still-pending mint
-# (D16's shape, now per-record); while a token record (or the whole var) is
-# absent its destinations warn-skip GREEN with the loss announced
-# (D35(3)/(6), D39(c) — the migration window is the designed pending state,
-# never red). This file carries no URL, no token and no destination, so it
-# is identical-safe to host on both instances.
+# Configuration — the FLEET-BLIND key triples (D41, the argocd-sync R8
+# structure with the name family swapped): each destination lives in
+# instance config as MIRROR_PUSH_<NAME>_TARGET (a VAR, the https repo
+# URL), MIRROR_PUSH_<NAME>_TOKEN (a SECRET, the write PAT) and the
+# optional MIRROR_PUSH_<NAME>_BRANCH (a VAR — unset pushes 'upstream').
+# The "resolve mirror pairs" filter step selects the family out of the
+# delivered vars+secrets dumps into a 0600 pairs file under RUNNER_TEMP;
+# the fan step receives ONLY that path, so values never reach run bodies
+# or argv (the dumps stop at the filter — push-argocd maps no per-cluster
+# secret anywhere, and copying that exactly is what makes this file
+# identical-safe to host on both instances). Adding, changing or retiring
+# a destination is instance-key work, never a YAML or code edit.
+# Owner-mint runbook (key sets, worked example, postures): create the
+# triples on the prod instance (the only writer, D14) per
+# .agents/notes/2026-11-30-mirror-push-config.md — the proxy-backup token
+# is the still-pending mint (D16's shape; while it is absent, create no
+# proxy-backup key set at all, see the note's retire warning).
 #
-# Push law: plain, never force. A refusal is the loud classify (the mirror
-# must not silently stop being a mirror, D15); up-to-date is the calm green;
-# attempt-ALL then aggregate-red (D23) so one refused destination never
-# strands the other's attempt. Prod-only class survives D18 verbatim (D14):
-# only the prod instance pushes out, so a dev-role fire is a no-op — here and
-# in main-sync's call job (the belt on both sides of the hop).
+# Failure posture, the ruled two halves (D41(2)/(3), argocd parity): an
+# unconfigured fleet is the designed warn-green (ONE column-0 ::warning::
+# naming the MIRROR_PUSH_*_TARGET family, exit 0 — the next push covers
+# it), while setup errors go RED through the UN-guarded script call: a
+# half pair either direction, a malformed key segment or a malformed
+# value must not silently lose a mirror every push forever. Per-leg
+# runtime failures stay soft inside the script's audit contract:
+# attempt-ALL then aggregate-red (D23), up-to-date is the calm green, a
+# refusal is the loud classify — plain pushes, never force (the mirror
+# must not silently stop being a mirror, D15). Prod-only class survives
+# D18 verbatim (D14): only the prod instance pushes out, so a dev-role
+# fire is a no-op — here and in main-sync's call job (the belt on both
+# sides of the hop).
+#
+# select (D29c, D42(5)): the item domain is the DELIVERED destination
+# names — blank = every delivered destination, 'all' = every delivered
+# destination (the same call), a comma-separated list = a PAIRED scratch
+# projection of the delivered pairs file (all three sides of a kept
+# destination move together, because the script's validator calls a half
+# pair RED); the projection is written to a mktemp dir under RUNNER_TEMP
+# at mode 0600, never onto the filter's file. Unknown names drop with the
+# announce; an all-invalid list runs NOTHING and stays green (the
+# next-push-self-heals doctrine). A called fan fire reads today's
+# behavior: main-sync passes no inputs (D27), so the input reaches this
+# file only through its own dispatch.
 name: Push repository mirrors
 on:
   workflow_call:
     inputs:
       select:
         description: >-
-          Destinations to push (blank = every configured destination, all =
-          every configured destination, comma-separated names with per-item
+          Destinations to push (blank = every delivered destination, all =
+          every delivered destination, comma-separated names with per-item
           whitespace trim)
         required: false
         default: ''
@@ -55,8 +71,8 @@ on:
     inputs:
       select:
         description: >-
-          Destinations to push (blank = every configured destination, all =
-          every configured destination, comma-separated names with per-item
+          Destinations to push (blank = every delivered destination, all =
+          every delivered destination, comma-separated names with per-item
           whitespace trim)
         required: false
         default: ''
@@ -76,18 +92,55 @@ jobs:
         run: |
           set -euo pipefail
           echo "ROLE=${{ vars.ROLE }}"
+      - name: resolve mirror pairs
+        env:
+          VARS_JSON: ${{ toJSON(vars) }}
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+        run: |
+          set -euo pipefail
+          # Dumb serializer, byte-shape on the push-argocd filter (D42(7)
+          # ports it with the three named deviations: the mirror key
+          # family, the mirror-pairs.json filename, this step's name):
+          # select the triple-named keys out of both delivered maps — the
+          # later loop over the secrets dump wins a same-name collision —
+          # write the flat FULL-KEY->value map, then print the count and
+          # nothing else. Key completeness, the configured/kill lanes and
+          # every validation belong to scripts/mirror-push.sh; the split
+          # is what keeps ONE validator contract for both channels.
+          # Invalid JSON raises loud (fails the step; an engine surprise
+          # must never half-write).
+          mkdir -p "$RUNNER_TEMP"
+          python3 -c '
+          import json, os, re
+          sel = re.compile("^MIRROR_PUSH_(.+)_(TARGET|TOKEN|BRANCH)$")
+          pairs = {}
+          for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
+              if sel.match(key):
+                  pairs[key] = value
+          for key, value in json.loads(os.environ.get("SECRETS_JSON") or "{}").items():
+              if sel.match(key):
+                  pairs[key] = value
+          path = os.path.join(os.environ["RUNNER_TEMP"], "mirror-pairs.json")
+          with open(path, "w") as f:
+              json.dump(pairs, f, sort_keys=True)
+          os.chmod(path, 0o600)
+          print("filter: %d keys selected" % len(pairs))
+          '
       - name: push the selected mirrors
         env:
-          MIRROR_PUSH_TARGETS: ${{ vars.MIRROR_PUSH_TARGETS }}
-          MIRROR_PUSH_TOKENS: ${{ secrets.MIRROR_PUSH_TOKENS }}
+          # The script discovers the fleet from this file; the context
+          # dumps stop at the filter step (the push-argocd fan-step law,
+          # D41: no per-key wiring downstream).
+          MIRROR_PUSH_PAIRS_FILE: ${{ runner.temp }}/mirror-pairs.json
         run: |
           set -euo pipefail
           # Dual read (D22 wiring surviving D27): the called-workflow form
           # inputs.select first, the fleet-proven dispatch accessor as the
           # fallback. A still-{{-bearing value is an unresolved expression
           # that reached bash as literal text (the C05 F3 class generalized
-          # to inputs) and resolves EMPTY — empty is today's behavior (both
-          # destinations), so a resolution quirk can never select a wrong set.
+          # to inputs) and resolves EMPTY — empty is today's behavior (the
+          # delivered fleet), so a resolution quirk can never select a
+          # wrong set.
           SEL_RAW='${{ inputs.select }}'
           case "$SEL_RAW" in
             *'{{'*)
@@ -104,6 +157,65 @@ jobs:
                 ;;
             esac
           fi
-          # UN-guarded call (the sync-fanout posture precedent, D23): the
-          # script's own aggregate exit is the job's exit.
-          SELECT="$SEL_RAW" bash scripts/mirror-push.sh
+          case "$SEL_RAW" in
+            ''|all)
+              # The ruled invocation, byte-shape on the sync-fanout
+              # (blank = today; all = the same delivered fleet — there is
+              # no marker/diff here to bypass). UN-guarded on purpose:
+              # config/setup errors reach the job exit through the
+              # script's own exit code (D23); the unset skip is the
+              # script's warn-green line.
+              bash scripts/mirror-push.sh
+              ;;
+            *)
+              # List arm (D29c over the R8 delivery, argocd's projection
+              # port with the family swapped): a PAIRED scratch projection
+              # of the delivered pairs file — for a kept destination all
+              # three sides move together, because the script's validator
+              # calls a half pair config-RED (D41(2): a one-sided filter
+              # would self-destruct the fan). Gating reads the DELIVERED
+              # segments (this file carries zero fleet knowledge);
+              # unknown names drop with the announce. The filter's file
+              # stays untouched — the projection lives in scratch only,
+              # at the same 0600 the filter pins.
+              pairs="$RUNNER_TEMP/mirror-pairs.json"
+              scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/push-mirrors.XXXXXX")
+              keep="$scratch/keep.txt"
+              : > "$keep"
+              # Delivered destination names, derived from the pair keys —
+              # the same segment law the script applies (upper-snake
+              # segment, lowercased, underscores to hyphens).
+              delivered=$(jq -r 'keys[]' "$pairs" \
+                | sed -n 's/^MIRROR_PUSH_\(.*\)_\(TARGET\|TOKEN\|BRANCH\)$/\1/p' \
+                | tr 'A-Z_' 'a-z-')
+              # for-in over a comma IFS, echoed line-terminated: the
+              # retired bare-space form arrives as one invalid item
+              # (announced), and no list item can be dropped by a missing
+              # final newline.
+              ( IFS=','; for item in $SEL_RAW; do printf '%s\n' "$item"; done ) |
+              while IFS= read -r item; do
+                n="${item#"${item%%[![:space:]]*}"}"
+                n="${n%"${n##*[![:space:]]}"}"
+                [ -n "$n" ] || continue
+                if printf '%s\n' "$delivered" | grep -qxF "$n"; then
+                  printf '%s\n' "$n" >> "$keep"
+                else
+                  echo "push-mirrors: dropping unknown destination $n (not delivered this run)" >&2
+                fi
+              done
+              if [ ! -s "$keep" ]; then
+                # All-invalid: announce and fall off green — nothing
+                # invokes, no exit is hand-written (the script owns exit
+                # codes; falling off the block IS the designed no-op).
+                echo 'push-mirrors: nothing selected after gating — fan-out skipped (the next push self-heals)' >&2
+              else
+                keep_json=$(jq -R . "$keep" | jq -sc .)
+                jq --argjson k "$keep_json" 'with_entries(
+                  (((.key | capture("^MIRROR_PUSH_(?<seg>.+)_(TARGET|TOKEN|BRANCH)$") | .seg // "")
+                    | ascii_downcase | gsub("_"; "-")) as $dest
+                   | select($k | index($dest))))' "$pairs" > "$scratch/mirror-pairs.json"
+                chmod 600 "$scratch/mirror-pairs.json"
+                MIRROR_PUSH_PAIRS_FILE="$scratch/mirror-pairs.json" bash scripts/mirror-push.sh
+              fi
+              ;;
+          esac

@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-11-30T20:55+00:00",
+  "updated_at": "2026-11-30T22:45+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -358,6 +358,14 @@
       "review_session": "ses_dd18c7cd0ffeW5QwSU2vrhRblE",
       "note": "C10 CLOSED 2026-11-30: mirror fan fully dynamic per D39 — TABLE + all host literals dead (four bare scheme fragments stand, AC5 strip/composition bytes); fleet 15/20/49 + ci-surface per-leg green, mutation teeth proven both folds; runbook = sole URL home, both example URLs once each. Record-only routings M1-M4/N1 live in chunks/C10.md review notes (M3 n15b fixture-hardening rides the test session if that fold is ever revisited). Owner legs: OQ-C10-a create MIRROR_PUSH_TARGETS var BEFORE re-merge (worked example in runbook), OQ-C10-b D36 repo-vs-org scope call now spans both keys.",
       "plan_note": "C10 planned 2026-11-30 (agent-plan, post-landing delta per D39): the checked-in name|branch|url TABLE in scripts/mirror-push.sh is RETIRED — destinations move to vars.MIRROR_PUSH_TARGETS (comma/newline records, name|branch|url, [a-z0-9-]+ join key, per-record trim incl CR, empty ignored, dup first-wins-announce, https-only/ssh-banned; malformed = config-DIE naming record index; unset/empty = one ::warning:: exit-0 GREEN), joined to the unchanged MIRROR_PUSH_TOKENS vault; zero URLs in script+workflows; push-mirrors.yaml env gains the vars mapping (vars do not flow through secrets: inherit); main-sync.yaml comments-only re-truth (call job needs/if/uses byte-equal, deferred C08 minor-1 fixed); NEW owner runbook .agents/notes/2026-11-30-mirror-push-config.md = sole URL home + vars/formats/postures/mint table (D35(6) re-aim: BOTH surfaces carry the name). Test fold: forgejo-push-mirrors p4/p5/p7 rewrites + battery method flip (scratch-copy RETIRED per D39 — direct env injection; new legs targets-unset/field-count/non-https/CR-trim/dup-name/name-join) + main-sync t5 + ci-surface t9 re-aims; t1/t45/t3/t5-fleet verify-unchanged; NO new notes suite (D40(10)). Red-first: p5/p7 designed-red on the C08 tree. Base: branch rebased onto origin/main ba51d9788 (cf-159+cf-140+cf-161 landed); owner re-lands by merge. D39 STATE/DECISIONS records lost in the 17:15Z rebase were RESTORED by the planner (DECISIONS restoration note)."
+    },
+    "C11": {
+      "status": "pending",
+      "wave": 11,
+      "depends_on": [
+        "C10"
+      ],
+      "note": "C11 planned 2026-11-30 (agent-plan, post-C10 delta per D41): argocd-R8 structure adopted EXACTLY, name-family swapped — per-destination keys MIRROR_PUSH_<NAME>_TARGET (vars, https URL) / _TOKEN (secrets) / _BRANCH (vars, optional, default upstream); push-mirrors.yaml gains a 'resolve mirror pairs' filter step (toJSON(vars)+toJSON(secrets) env, selector regex ^MIRROR_PUSH_(.+)_(TARGET|TOKEN|BRANCH)$, $RUNNER_TEMP/mirror-pairs.json 0600 sort_keys, count-only print, secrets-last collision law) byte-shaped on push-argocd:94-124; fan step env = MIRROR_PUSH_PAIRS_FILE ONLY + argocd case-gating (blank/all bare call; list arm paired 0600 scratch projection — load-bearing under the half-pair RED validator); script = single pairs-file input via jq collect, validator lanes per D42(3) (unset/missing/empty/no-TARGET → ONE byte-exact warn-green; corrupt JSON RED path-only; malformed segments RED raw-keys; half-pair RED BOTH directions collect-all sorted; TARGET https-only no-@/no-?, BRANCH no-whitespace; segment law PROXY_BACKUP→proxy-backup; NO JWT check); C10 joined-records grammar = dead vocabulary (zero-sweep pins); C10 warn-green missing-token legs INVERT to red; notes runbook rewrites to three-key schema (sole URL home survives). t45 RECOUNT push-mirrors 2→3, total 43→44 (pyyaml-measured). Survivors byte-kept: set -eu/set -f/die, one plain git push x-access-token composition, attempt-all-aggregate-red, up-to-date calm, audit grammar, SELECT walk (script-side belt; workflow never exports it), runbook skeleton, scope-agnostic wording. OQs: C11-a create-keys-before-re-merge; C11-b mirror-key scope ruling (argocd org precedent cited, not ruled). Design calls D42(1-11)."
     }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
@@ -659,6 +667,23 @@
       ],
       "status": "PLANNED — chunks/C10.md authored, plan-of-record folded (C10 row, wave 10, Commands note, Post-landing delta C10 paragraph + C08 superseded-note), DECISIONS D39 RESTORED + D40 added",
       "summary": "D39 delta round planned against current bytes (mirror-push.sh 190 ln w/ TABLE :64-67, push-mirrors.yaml 105 ln, suites p1-p9/t-series/t45 read fresh — stale D35/D38 line refs ignored). 10 ACs, 4 tasks, full test fold list for the agent-test session ses_de25d9737ffe30G29C1r2lvVEF (red-first p5/p7). Design calls D40(1-12): two-pass validate-all-then-run, pipe-count field check, per-record-only trim, dup-soft vs malformed-die split, index-naming bounded die echoes, no new branch grammar, URL sweep extended to script, vars-in-step-env precedent (push-gh PUSH_URL_GH), scratch-copy method retired, NO dedicated notes suite (fold ~8 pins into p7; costed), scope-agnostic wording per D36, create-the-var-first re-land sequencing. OQs batched: OQ-C10-a owner timing (create vars.MIRROR_PUSH_TARGETS before re-land), OQ-C10-b D36 scope call now spans both keys. RECOVERY RECORD: the coord's uncommitted D39 DECISIONS/STATE edits (incl. takeover #3, claim a36887c7) were lost when the 17:15Z rebase onto ba51d9788 rewrote the ticket folder (tree clean at rebase result, no stash); D39 re-landed from the coord brief + pre-loss capture with an explicit restoration note in DECISIONS. Next: agent-test fold on the test session, then agent-dev-local wave 10."
+    },
+    {
+      "chunk": "C11-plan",
+      "at": "2026-11-30T22:45+00:00",
+      "sessions": [
+        "ses_dd281bd76ffeZXwnvDMofyJsjM (agent-plan, same session as C10-plan)"
+      ],
+      "status": "PLANNED — chunks/C11.md authored (4 tasks, 10 ACs, full fold roster incl t45 recount), plan-of-record folded (C11 row, wave 11, Commands THIRD re-aim note, Post-landing delta C11 paragraph + C10 superseded-note), DECISIONS D42 added (D41 record untouched — coord's uncommitted section stands)",
+      "summary": "C11 = D41's argocd-R8 port over the committed C10 tree d1972d766. Spec read first-hand: push-argocd.yaml:94-124 filter (inline python3 -c, full-KEY->value pairs map, vars-then-secrets loops, mkdir/chmod 0o600/sort_keys, 'filter: %d keys selected' sole print, no self-cleanup) + :136-214 fan step (pairs-path-only env, REF chain [NOT ported — D42(8), mirror pushes HEAD], case ''|all bare call / list-arm paired jq projection at 0600) + argocd-fanout.py discover_targets (lane order: malformed-with-value red FIRST > kill-lane TOKEN-driven > configured demands both sides, empty==absent, collect-all violations, errors name keys never values) + a-series precedent legs (a4 steps order, a5 naive-blob ban, a6 filter contract pins, a8 executed paired-projection fence incl empty-file warn-green). Fold roster per brief, all legs enumerated: p5/p6/p7 rewrites, p8 pairs-fixture battery with the half-pair RED flips, filter-exec simulation leg with collision battery, main-sync t5 dead-matrix gains MIRROR_PUSH_TARGETS/TOKENS, ci-surface t9 re-aim, t45 RECOUNT 2→3/43→44 MEASURED. D42 micro-calls resolved: full-key file shape, jq per-side reads (command-subst trim accepted edge), missing-file→warn-green (deviation from argocd's ConfigError, reasoned: same-job filter precedes the fan), dup/warn postures die with joined grammar, byte-exact kill line minted once, no JWT_RE port, retire-both-sides note warning. No implementation/test code, no question tool."
+    },
+    {
+      "chunk": "test-c11",
+      "at": "2026-11-30T23:30+00:00",
+      "session": "ses_de25d9737ffe30G29C1r2lvVEF",
+      "status": "DONE (red-first proven per-leg, post-dev green MEASURED on proxies, 7 mutation teeth, one suite false-green fixed)",
+      "summary": "forgejo-push-mirrors.sh FULL rebuild (p2/p4 re-aims, p5/p6/p7 rewrites killing the joined-grammar env names, f1 executed shipped-filter collision battery, p8 pairs-fixture battery with half-pair RED inversions, n12-n17 validator/projection legs; count 15->16 MEASURED); main-sync t5 dead-spelling matrix (gains MIRROR_PUSH_TARGETS/TOKENS) + family-form pointer, t3/t18 hold; ci-surface t9 pairs-channel, t1/t3/t5/t10 hold; build-charts t45 pyyaml-MEASURED recount push-mirrors 2->3, total 43->44. Red-first roster complete on the d1972d766 tree; post-dev expectations: push-mirrors 16 ok, main-sync 20, build-charts 49, ci-surface per-leg green, zero test edits needed. Teeth: mt1-mt7 incl the ruled missing-file warn-green fence (RED-restoration mutant reddens n12). RECORD FIXES for later readers: chunk notations 'gpu 16 + g7' stale — g7 cleared at the C09 merge (gpu 22/22 verified twice); tests/notes radiance-q27-boot + radiance-runbook T2 legs RED on branch = EXTERNAL cf-160/rebase-inherited class (same admitted family as bootstrap b9), not C11.",
+      "next_suggested": "agent-dev-local wave 11 per chunks/C11.md Tasks 1-4"
     }
   ]
 }

@@ -89,7 +89,23 @@ question 9 and DECISIONS D8.
   one `set -eu` line, push-mirrors keeps 2 run blocks); `tests/notes/`
   gains NO new suite (D40(10) — the new runbook's machine truths fold
   into p7; cf160-pointers must stay green over the added file). The
-  p-suite ok-count moves again with the new legs — measure, don't trust:
+  p-suite ok-count moves again with the new legs — measure, don't trust.
+  **C11 (D41) re-aims a THIRD time**: `forgejo-push-mirrors.sh` p5/p6/p7
+  REWRITTEN (joined-records names flip to a dead-vocabulary zero-sweep; the
+  filter-step contract + an EXECUTED shipped-python selector simulation incl.
+  the secrets-last collision win; notes pins re-aimed to the three-key
+  schema), p8's fixtures flip from env strings to jq-built pairs.json files
+  (half-pair/TOKEN-only/BRANCH-only RED both directions, branch-default and
+  PROXY_BACKUP segment law executed, four unconfigured warn-green fixtures,
+  corrupt-JSON red; the C10 warn-green missing-token legs INVERT to red),
+  p4 strip-source re-aim, p9 survives; `forgejo-main-sync.sh` t5 dead-key
+  matrix GAINS the two C10 spellings (t3 verify, t18 re-cite);
+  `forgejo-ci-surface.sh` t9 re-aim, t1/t3/t5/t10 verify (no new .forgejo
+  files — the filter is a step, argocd-parity); **`forgejo-build-charts.sh`
+  t45 RECOUNT: push-mirrors 2→3 run blocks, total 43→44 — pyyaml-measured,
+  not asserted** (the brief's MEASURE law); `tests/notes/` still gains no
+  suite; cf160-pointers green over the rewritten note. Counts move again —
+  measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
   `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
@@ -128,6 +144,7 @@ question 9 and DECISIONS D8.
 | C07 | D18 push fan-out redesign (as approved): TWO new called fan-out workflows — `push-mirrors.yaml` (+`scripts/mirror-push.sh`) replacing C06's two push jobs, `push-argocd.yaml` extracting sync-fanout with the D59 gate byte-equal on the caller — + the unified build-time `select` input across the five item-set workflows (D20–D29; OQ-C07-b/c open) | L | 7 | [C06] | same-file sequence on `main-sync.yaml` atop the C06-STAGED tree — C07 deletes the two push jobs C06 authored, converts the inline sync-fanout job to a call job, and lands the `select` family grammar across the builders + both new workflows; one cohesive family change, one review gate |
 | C08 | D34 dynamic vault discovery for push-mirrors: the four per-name envs are replaced by ONE `MIRROR_PUSH_TOKENS` vault (name:token records) + the checked-in roster full rows (name\|branch\|url) in `scripts/mirror-push.sh` | M | 8 | [C07] | reworks the C07-SHIPPED fan-out: the workflow env block, the script table/matching and the p-series/main-sync t5 pins are one contract that must move in one commit set; D34 supersedes the D15(4)/D16 per-destination placements, so the suites re-aim together with the files (design calls D35) |
 | C10 | D39 config-driven mirror roster: the checked-in `name\|branch\|url` TABLE is RETIRED — destinations come from `vars.MIRROR_PUSH_TARGETS` joined by name to the unchanged `MIRROR_PUSH_TOKENS` vault; zero URLs in script+workflows; NEW owner runbook `.agents/notes/2026-11-30-mirror-push-config.md` | M | 10 | [C08] | same-file sequence on `mirror-push.sh` + `push-mirrors.yaml` over the C08-shipped contract: the TARGETS parse/postures, the env mapping, the header truths and the p-series re-aim are one contract moving in one commit set; D39 supersedes D35(1)/(5), so the suite method (scratch-copy → direct env injection) re-aims with the files (design calls D40; C09 was the wave-9 integration round — merge, no chunk file) |
+| C11 | D41 argocd-R8 config structure: the joined-records grammar is DEAD VOCABULARY — per-destination key triples `MIRROR_PUSH_<NAME>_TARGET`/`_TOKEN`/`_BRANCH` (vars/secret/optional-var, default `upstream`) discovered via the push-argocd toJSON filter step into a 0600 pairs file; fleet-blind; half-pair RED both directions | M | 11 | [C10] | supersedes C10's config surface ON TOP (the C08-over-C07 pattern, owner-ruled): the script parse, the new filter step + case-gating, the notes schema and the p-series fixtures are one contract that must move in one commit set; the t45 recount (push-mirrors 2→3, total 43→44) rides the same fold (design calls D42) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -142,8 +159,9 @@ Ids keep the draft names; the table is listed in wave order.
 8. C08
 9. — C09 was the wave-9 integration round (D37/D38: merge origin/main, no chunk file; landed by the owner — cf-159 + cf-140 + cf-161 are all in main at ba51d9788, the C10 base)
 10. C10
+11. C11
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 — added at the owner's reopen after the merge landed; C09 was the integration round)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 — added at the owner's reopen after the merge landed; C09 was the integration round)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -293,6 +311,38 @@ record, bounded echoes, secret-env-only. C10 (wave 10, depends C08) lands on
 the rebased-at-ba51d9788 branch as the fifth post-landing delta; design
 calls DECISIONS D40 (the D39 record itself was lost in the 17:15Z rebase —
 restored by the C10 planner, see the DECISIONS restoration note).
+**[SUPERSEDED-NOTE 2026-11-30: D41 retired the joined-records config grammar
+THIS shape shipped (`MIRROR_PUSH_TARGETS` records + `MIRROR_PUSH_TOKENS`
+name:token, now dead vocabulary — the C10 implementation stands at
+d1972d766 as history and its survivors, per the D41 derived list, carry into
+C11 below; the paragraph stands as the C10-era record.)]**
+
+**C11 — the owner's argocd-structure ruling (D41, 2026-11-30, post-C10
+hand-off attempt).** "That's not how argocd-sync is structured. It should be
+MIRROR_PUSH_PROD_TARGET and MIRROR_PUSH_DEV_TOKEN and
+MIRROR_PUSH_PROXY_BACKUP_BRANCH with upstream being the default if not set."
+followed by "See how argocd-sync handles it." and, on the targets-without-token
+posture, "Fail red." The mirror fan adopts the push-argocd R8 structure
+EXACTLY, name-family swapped: per-destination per-aspect instance keys
+(`_TARGET` vars, `_TOKEN` secrets, optional `_BRANCH` vars defaulting
+`upstream`), discovered through a toJSON-context filter step writing a 0600
+pairs file at `$RUNNER_TEMP/mirror-pairs.json` (push-argocd.yaml:94-124
+byte-shape; secrets-last collision law, count-only print), the fan-out step
+receiving ONLY the pairs path + the SELECT chain — values never reach run
+bodies or argv and the workflow carries ZERO per-key secrets/vars references,
+making the job FLEET-BLIND. Postures flip per the ruling where argocd differs
+from C10: half-pair config-RED BOTH directions (the warn-green
+target-no-token row dies), fully-unconfigured stays warn-green (argocd's
+unset lane), malformed values red (the die classes relocate to file-reading);
+survivors unchanged (attempt-all-aggregate-red, never-force, up-to-date calm,
+set -f select grammar, audit lines, bounded echoes, the notes runbook as sole
+URL home — its schema section rewrites to the three-key table). The select
+list arm gains the paired 0600 scratch projection (all sides of a kept
+segment move together — load-bearing under the half-pair-red validator).
+C11 (wave 11, depends C10) lands on the committed C10 tree d1972d766; design
+calls DECISIONS D42 (pairs file full-key shape, jq consumption, validator lane
+order incl the missing-file→unset-lane deviation with reasoning, byte-exact
+kill line, no REF chain, the t45 recount 2→3/43→44 — measured, not asserted).
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round

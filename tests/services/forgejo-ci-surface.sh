@@ -435,6 +435,8 @@ for name, arms in FAMILY.items():
         desc = str((sel or {}).get('description') or '').lower()
         if not ('all' in desc and 'comma' in desc):
             bad(f'{name}: select description {desc!r} does not carry the grammar (blank/all/comma-list must read identically across the family — D21 single sentence, D29(e) name ratified)')
+        if name == 'push-mirrors' and 'delivered' not in desc:
+            bad(f'push-mirrors select description {desc!r} misses the D41 fleet-blind wording — the blank arm is every DELIVERED destination')
     if arms['dispatch']:
         wd = t.get('workflow_dispatch')
         dsel = ((wd or {}).get('inputs') or {}).get('select') if isinstance(wd, dict) else None
@@ -477,21 +479,28 @@ for path in ('scripts/forgejo-container-detect.sh', 'scripts/coder-template-dete
     if not ('all' in head and 'comma' in head):
         bad(f'{path} header does not document the blank/all/comma grammar — the family sentence must read identically at every consumer (the per-file-duplication cost D21 accepted is paid for by THIS pin)')
 
-# C10 (D39): mirror-push.sh is a TWO-SURFACE carrier — its header must name
-# both config envs, and the file holds zero route truth (the roster moved to
-# instance config; the notes runbook is the sole URL home, D40(7)).
+# C11 (D41): mirror-push.sh is the PAIRS-FILE carrier — its header must name
+# the channel and the three key aspects (no dead C10 joined-blob spellings),
+# and the file holds zero route truth (the notes runbook is the sole URL
+# home, the filter regex is name-shaped).
 mp = open('scripts/mirror-push.sh').read()
 mp_head = '\n'.join(ln for ln in mp.splitlines() if ln.lstrip().startswith('#'))
-if 'MIRROR_PUSH_TARGETS' not in mp_head or 'MIRROR_PUSH_TOKENS' not in mp_head:
-    bad('mirror-push.sh header does not name BOTH config surfaces (D39: destinations come from the MIRROR_PUSH_TARGETS var, credentials from the MIRROR_PUSH_TOKENS vault — the header section documents the pair)')
+if 'MIRROR_PUSH_PAIRS_FILE' not in mp_head:
+    bad('mirror-push.sh header does not name MIRROR_PUSH_PAIRS_FILE — D41: the pairs file is the script\'s ONLY config input, the header documents the channel')
+for aspect in ('_TARGET', '_TOKEN', '_BRANCH'):
+    if aspect not in mp_head:
+        bad(f'mirror-push.sh header does not name the {aspect} aspect of the per-destination key triple (D41(1)/(7): the three-key schema is the documented config)')
+for dead in ('MIRROR_PUSH_TARGETS', 'MIRROR_PUSH_TOKENS'):
+    if dead in mp:
+        bad(f'mirror-push.sh still names {dead} — the joined-records grammar is dead vocabulary (D41, D42(9))')
 for host in ('git.scifi.farm', 'github.com', 'scifi.farm', 'spencerslab.com'):
     if host in mp:
-        bad(f'mirror-push.sh carries host literal {host!r} — zero checked-in repo mappings is the D39 law; URLs live only in the notes runbook')
+        bad(f'mirror-push.sh carries host literal {host!r} — the fleet-blind script holds zero route truth (D41)')
 PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on the four lanes; build-charts stays call-only), the containers/templates input names and MANUAL_* envs are gone, every grammar carrier documents the same blank/all/comma contract, and mirror-push.sh names BOTH D39 config surfaces with zero host literals (D21/D26/D29e/D30/D39)"
+ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on the four lanes; build-charts stays call-only; push-mirrors reads 'delivered' per D41), the containers/templates input names and MANUAL_* envs are gone, every grammar carrier documents the same blank/all/comma contract, and mirror-push.sh names the PAIRS-FILE channel with all three key aspects and zero dead C10 spellings or host literals (D21/D26/D29e/D30/D41)"
 
 # --- t10: the family NON-membership pin (D30: OQ-C07-b narrow, OQ-C07-c out) ------
 # main-sync takes no select input (D27 verbatim), and renovate.yaml +

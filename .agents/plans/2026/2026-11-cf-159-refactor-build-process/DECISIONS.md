@@ -1207,3 +1207,114 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   "no mirror destinations configured" warning — the mirrors lag by design,
   visible, never red; the recommended sequence is create-the-var FIRST
   (worked example verbatim from the note), then re-land.
+
+## C11 delta — owner ruling (2026-11-30, post-C10 hand-off attempt)
+
+- 2026-11-30 human D41 (verbatim, first: "That's not how argocd-sync is structured. It should be MIRROR_PUSH_PROD_TARGET and MIRROR_PUSH_DEV_TOKEN and MIRROR_PUSH_PROXY_BACKUP_BRANCH with upstream being the default if not set."; then: "See how argocd-sync handles it."; posture answer to targets-without-token: "Fail red"). C10's joined-records grammar (TARGETS `name|branch|url` + TOKENS `name:token`) is RETIRED — the mirror fan adopts the argocd-sync R8 structure EXACTLY, name-family swapped: per-destination, per-aspect instance keys `MIRROR_PUSH_<NAME>_TARGET` (VARS — destination repo URL), `MIRROR_PUSH_<NAME>_TOKEN` (SECRETS) and `MIRROR_PUSH_<NAME>_BRANCH` (VARS, OPTIONAL — unset defaults `upstream`). Discovery = the push-argocd.yaml:94-124 pattern verbatim: the workflow maps `${{ toJSON(vars) }}` + `${{ toJSON(secrets) }}` into a filter step whose selector regex becomes `^MIRROR_PUSH_(.+)_(TARGET|TOKEN|BRANCH)$`, writing a flat NAME->value pairs.json at 0600 in RUNNER_TEMP (secrets loop wins same-name collisions; count printed, nothing else); the fan-out step receives ONLY `MIRROR_PUSH_PAIRS_FILE` + the SELECT chain — values never reach run bodies or argv. The job is FLEET-BLIND: adding/changing/retiring a destination is instance-key work, never a YAML or code edit; zero names, URLs or branches live in the repo.
+- DERIVED FROM THE ARGOCD REFERENCE (argocd-sync IS the spec; recorded so review checks, not re-invents): (1) segment law — NAME = upper-snake segment, lowercased, underscores→hyphens (PROXY_BACKUP → proxy-backup), the same law argocd's filter carries; (2) HALF-PAIR RED BOTH DIRECTIONS — TARGET-without-TOKEN red (owner explicit), delivered-record-without-actionable-pair red (argocd validator stance); BRANCH is optional, outside the equality (unset = default upstream, silently by design); (3) FULLY UNCONFIGURED fleet = warn-and-skip GREEN (argocd's unset lane survives — "an unconfigured fleet is the designed warn-and-skip"); (4) malformed VALUES (non-https TARGET, bad name segment) = config RED — C10's die classes survive, relocated to file-reading; (5) select list arm = PAIRED scratch projection at 0600 (all kept segments move together — D29c pairing law now over TARGET|TOKEN|BRANCH keys), blank/all = delivered fleet; (6) audit lines, attempt-all-aggregate-red, never-force, up-to-date calm, set -f select grammar — C10 survivors unchanged; (7) the notes runbook re-truths to the three-key schema (worked example PROD/DEV/PROXY_BACKUP-shaped names), still the sole URL home.
+- C10 STANDS AS HISTORY: battery mechanics, URL sweep discipline, net-zero comment law and the runbook skeleton carry forward; C11 re-folds the config SURFACE (pairs-file channel, key grammar, red postures), the suite fixtures (pairs.json shapes) and the runbook schema section. OQ-C10-a supersedes into OQ-C11-a: create the three-key sets on the instance BEFORE the re-merge so the fan never opens even the warn window. D35/D39's records-join grammar is now dead vocabulary.
+
+## C11 design decisions (2026-11-30, plan — D41 cited, not restated)
+
+- 2026-11-30 plan D42 (the C11 design calls, eleven parts):
+  (1) **The pairs file is FULL-KEY->value, not segment->value.** The argocd
+  serializer writes `pairs[key] = value` under the MATCHED FULL KEY NAME
+  (push-argocd.yaml:115/118) and the engine re-derives the segment via the
+  segment law; D41's "flat NAME->value" phrasing is read against the SPEC it
+  cites, so the mirror filter writes `MIRROR_PUSH_<SEG>_<ASPECT>` keys and
+  mirror-push.sh derives segments itself — exactly argocd-fanout.py's split.
+  The suite pins the filter output keys as full names (a8's channel parity).
+  (2) **jq-consumption shape in bash.** The script is bash, so a per-side
+  `jq -r --arg k "$key" '.[$k] // ""'` read replaces the C10 word-splits;
+  segment discovery reuses argocd's YAML-side law verbatim (`keys[] |
+  sed -n 's/^MIRROR_PUSH_\(.*\)_\(TARGET\|TOKEN\|BRANCH\)$/\1/p' |
+  tr 'A-Z_' 'a-z-'`). Accepted edge: command substitution trims a trailing
+  newline from a TOKEN value → auth failure → loud refused red, never
+  silently-wrong (the C10-deviation-3 class); rejected arms: python for the
+  walk (script-class flip + t45 shape churn for zero gain) and NUL-delimited
+  one-pass dumps (complexity the argocd reference never needed).
+  (3) **Validator lane order, ported from discover_targets** (the D41(2)/(3)
+  stance): unset/empty MIRROR_PUSH_PAIRS_FILE, MISSING file, empty/`{}`
+  file, or no segment with a non-empty TARGET → ONE byte-exact column-0
+  `::warning::` naming the MIRROR_PUSH_*_TARGET family + the notes path,
+  exit 0 GREEN (the unconfigured lane; the brief's "missing/empty pairs file
+  = warn-green" is honored deliberately against argocd's load_pairs_file
+  RED-on-missing — in argocd the file-absent case can only mean the pairs
+  channel was never wired, and here the filter runs EARLIER IN THE SAME JOB,
+  so a failed filter reddens the job before the fan step can ever run: the
+  only way the fan sees a missing file is genuinely-no-keys delivery, which
+  IS the unset lane). Then: unparseable JSON / non-string values → RED
+  naming path + class (engine-surprise class, kept red even in the unset
+  fleet — argocd parity); malformed segment keys WITH values → RED naming
+  the RAW KEYS (keys are name-shaped, echo-safe — argocd's law); configured
+  fleet → COLLECT-ALL per-segment violations into ONE category-sorted
+  message (TARGET-without-TOKEN / TOKEN-only / BRANCH-only all red —
+  first-error-raise hides half a broken fleet).
+  (4) **Empty-string == absent, ported** (Forgejo delivers unset keys empty
+  — argocd's docstring law): empty TOKEN under an existing TARGET = the
+  missing-TOKEN red; empty BRANCH = the default `upstream`; an all-empty
+  key triple in an otherwise-configured fleet = key-only-delete residue →
+  RED (D41(2) validator stance, argocd's ruling-(j) analog); the same
+  all-empty shapes in an otherwise-empty file just land the unset lane.
+  (5) **Value laws**: TARGET must start `https://`, reject `@` and `?`
+  (the composition injects credentials after the scheme — embedded userinfo
+  would misroute silently; the argocd URL law, ported), trailing `/`
+  stripped for audit tidiness (argocd rstrips); BRANCH non-empty with NO
+  whitespace (argv integrity), everything else rides git's loud rejection —
+  minting more branch grammar would exceed D41, which named only the
+  default. NO JWT-shape check on TOKEN (argocd's JWT_RE is ArgoCD-account-
+  specific; the mirror vault is a write PAT — D41(6) survivors).
+  (6) **Select splits across the two homes, argocd-exact**: the YAML list
+  arm performs the PAIRED scratch projection at 0600 (all three sides of a
+  kept segment move together — load-bearing because the script validator
+  calls a half pair RED, so a one-sided filter would self-destruct the
+  fan) and the script NEVER sees SELECT from the workflow (both arms invoke
+  bare or with the scratch path override); the script's own SELECT walk
+  STAYS as the direct-run/battery seam + belt (C10 survivors, ci-surface
+  t9 header words ride it). `''|all` = the delivered file, byte-shape per
+  argocd:157-164. The p6-era inline `SELECT="$SEL_RAW"` call form RETIRES —
+  the dual-read + leak-guard blocks stay byte-equal and feed the case.
+  (7) **Filter-step identity + filename**: step "resolve mirror pairs",
+  file `$RUNNER_TEMP/mirror-pairs.json`. The collision argument is MOOT in
+  practice (RUNNER_TEMP is per-job — push-argocd's pairs.json lives in its
+  own job's temp and cannot meet this one), so the name choice is pure
+  operator-clarity: a `pairs.json` that could mean either fleet is worse in
+  logs and greps than a named file, at zero cost. The python body is a
+  byte-shape copy (regex, loops order = secrets last so secrets WIN, sort
+  keys, 0o600, sole `filter: %d keys selected` print, no self-cleanup, no
+  `$`-interpolation) with only the family/filename substitutions — a4/a6's
+  pins ported as p6's.
+  (8) **No REF chain** on the fan step: argocd's EVT_REF/GH_REF pair exists
+  because its engine syncs a NAMED ref; mirror-push pushes the checkout's
+  HEAD by law (D18/C06 composition) — copying the chain would add unused
+  env keys p5's exactness pin must then exempt. Recorded as a deviation,
+  named.
+  (9) **Dead vocabulary is a grep law**: `MIRROR_PUSH_TARGETS`/
+  `MIRROR_PUSH_TOKENS` (C10's joined-records keys) go ZERO file-wide —
+  env AND prose — in script + both workflows, the same flipped-ban method
+  C08 applied to C07's four per-name placements; p5 sweeps it, main-sync t5
+  adds them to its dead-key matrix. Half-pair warn-greens die with it: the
+  `result=not-configured` per-row line and the vault-unset `::warning::`
+  leg have no state left to describe (validation reddens first) — the
+  audit grammar keeps ok/up-to-date/refused only; C10's duplicate-name
+  first-walks retire the same way (JSON keys are unique — the only collision
+  class left is the filter's secrets-last precedence, pinned by the p6
+  executed leg; the exotic two-spellings-one-display case, PROD vs PRO_D,
+  merges per-side exactly as argocd's sides.setdefault dict merges it — the
+  inherited spec behavior, not a new red class minted here).
+  (10) **t45 recount, measured**: the filter step adds one
+  `set -euo pipefail` run block → EXPECTED push-mirrors 2→3, total 43→44,
+  ok-line prose updated, mutation tooth re-proven — the test session
+  verifies by pyyaml on the shipped YAML (the brief's MEASURE law). Script
+  side unchanged: exactly one whole-line `set -eu`, no pipefail line.
+  (11) **Carried items + note shape**: C10-review M3's CR tooth REQUIRES
+  itself on the replacement SELECT fixture (`! grep 'dropping unknown
+  destination'` on the CR item); M2 (vault CR asymmetry) DIES with the
+  vault parse; M1's "suite constants hold URLs once" posture continues
+  ONLY for synthetic `mirror.invalid` fixtures — the two live URLs stay
+  pinned in the notes alone (p7). The runbook keeps its seven-section
+  skeleton (D41: still the sole URL home): §2 three-key table, §3 key-SET
+  worked example (DEV/PROXY_BACKUP shapes, "any name works"), §4 key-triple
+  law, §5 postures re-flipped (half-pair RED both directions), §6 retire-
+  both-sides warning, §7 create-keys-before-re-merge + OQ-C11-b scope note
+  (org precedent CITED as comparison, not ruling — D36/D40(11) survive).
