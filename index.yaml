@@ -208,6 +208,18 @@ entries:
   actualbudget:
   - apiVersion: v2
     appVersion: 26.7.0
+    created: "2026-12-01T01:37:58.252103646Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: f30973df2a45ac1c0b0fd9daffaaf4f90c31ce45d6060bd3aab8fe8b85652104
+    name: actualbudget
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/actualbudget-2026.12.1/actualbudget-2026.12.1.tgz
+    version: 2026.12.1
+  - apiVersion: v2
+    appVersion: 26.7.0
     created: "2026-11-26T17:16:54.94617616Z"
     dependencies:
     - name: app-template
@@ -267,6 +279,21 @@ entries:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/actualbudget-1.0.1/actualbudget-1.0.1.tgz
     version: 1.0.1
   amd-gpu:
+  - apiVersion: v2
+    appVersion: 1.31.0.12
+    created: "2026-12-01T01:37:58.448472192Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    description: AMD GPU device plugin (ROCm k8s-device-plugin) with product resource
+      naming, first-party app-template chart
+    digest: 51502db54b9715e7a7bf1d8350e35af0ba4e438e4e45c245462d307ec22c63fc
+    name: amd-gpu
+    type: application
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/amd-gpu-2026.12.1/amd-gpu-2026.12.1.tgz
+    version: 2026.12.1
   - apiVersion: v2
     appVersion: 1.31.0.12
     created: "2026-11-30T15:21:57.11768315Z"
@@ -11417,6 +11444,18 @@ entries:
   llama-swap:
   - apiVersion: v2
     appVersion: unified-vulkan-266
+    created: "2026-12-01T01:37:58.666373254Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: e15a8795027a61c2fe3eb68a34c8c0879427ee005d8a171d9ecb53526103eb64
+    name: llama-swap
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/llama-swap-2026.12.1/llama-swap-2026.12.1.tgz
+    version: 2026.12.1
+  - apiVersion: v2
+    appVersion: unified-vulkan-266
     created: "2026-11-30T15:21:57.370807966Z"
     dependencies:
     - name: app-template
@@ -14941,6 +14980,18 @@ entries:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/qdrant-1.0.0/qdrant-1.0.0.tgz
     version: 1.0.0
   radiance:
+  - apiVersion: v2
+    appVersion: 2.4.1
+    created: "2026-12-01T01:37:58.892670956Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: 730acc5bd0664af62dfc69a1f02ad09ee0207fa46179fab2a0b23a826f54d0e9
+    name: radiance
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/radiance-2026.12.1/radiance-2026.12.1.tgz
+    version: 2026.12.1
   - apiVersion: v2
     appVersion: 2.4.1
     created: "2026-11-30T15:21:57.635730774Z"
@@ -20588,4 +20639,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-11-30T15:21:57.638351892Z"
+generated: "2026-12-01T01:37:58.894403761Z"
