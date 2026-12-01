@@ -4,8 +4,8 @@
   "plan_status": "approved",
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
-  "current_wave": 1,
-  "updated_at": "2026-12-01T01:55:00Z",
+  "current_wave": 2,
+  "updated_at": "2026-12-01T02:50:00Z",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance-1",
     "type": "chore",
@@ -44,16 +44,16 @@
   },
   "chunks": {
     "C01": {
-      "status": "in_progress",
+      "status": "done",
       "wave": 1,
       "depends_on": [],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (minors 1-2 + nits 3-4 routed: minor1 to C02 comment-only wave; minor2+nits to next test-lane touch; C04 launch must name CTX_FIGURE/ctxValueErr surface.sh:1474/:1543)",
       "handoffs": []
     },
     "C02": {
-      "status": "pending",
+      "status": "in_progress",
       "wave": 2,
       "depends_on": [
         "C01"
