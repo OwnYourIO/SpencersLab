@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-11-30T22:45+00:00",
+  "updated_at": "2026-12-01T00:20+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -95,7 +95,7 @@
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
   },
-  "wave": 8,
+  "wave": 11,
   "chunks": {
     "C01": {
       "status": "done",
@@ -360,11 +360,18 @@
       "plan_note": "C10 planned 2026-11-30 (agent-plan, post-landing delta per D39): the checked-in name|branch|url TABLE in scripts/mirror-push.sh is RETIRED — destinations move to vars.MIRROR_PUSH_TARGETS (comma/newline records, name|branch|url, [a-z0-9-]+ join key, per-record trim incl CR, empty ignored, dup first-wins-announce, https-only/ssh-banned; malformed = config-DIE naming record index; unset/empty = one ::warning:: exit-0 GREEN), joined to the unchanged MIRROR_PUSH_TOKENS vault; zero URLs in script+workflows; push-mirrors.yaml env gains the vars mapping (vars do not flow through secrets: inherit); main-sync.yaml comments-only re-truth (call job needs/if/uses byte-equal, deferred C08 minor-1 fixed); NEW owner runbook .agents/notes/2026-11-30-mirror-push-config.md = sole URL home + vars/formats/postures/mint table (D35(6) re-aim: BOTH surfaces carry the name). Test fold: forgejo-push-mirrors p4/p5/p7 rewrites + battery method flip (scratch-copy RETIRED per D39 — direct env injection; new legs targets-unset/field-count/non-https/CR-trim/dup-name/name-join) + main-sync t5 + ci-surface t9 re-aims; t1/t45/t3/t5-fleet verify-unchanged; NO new notes suite (D40(10)). Red-first: p5/p7 designed-red on the C08 tree. Base: branch rebased onto origin/main ba51d9788 (cf-159+cf-140+cf-161 landed); owner re-lands by merge. D39 STATE/DECISIONS records lost in the 17:15Z rebase were RESTORED by the planner (DECISIONS restoration note)."
     },
     "C11": {
-      "status": "pending",
+      "status": "done",
       "wave": 11,
       "depends_on": [
         "C10"
       ],
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1 (zero blockers/majors; dev's three disclosed classes all adjudicated in dev's favor — zero-byte warn-green ACCEPT per the triple-recorded ruling)",
+      "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
+      "dev_session": "ses_dd130b1abffer001fI1UqNTq9u",
+      "review_session": "ses_dd1183396ffeDUaYJ4TVuZQEdy",
+      "final": "r4 FINAL whole-plan re-review APPROVED 2026-12-01 at 077a8c809 (ses_dd103831affeBmhkjMMZhIfMMV): fleet 16/20/9/49/10 + admits unchanged-verified, runbook's seven postures EXECUTED end-to-end vs scratch bare repos, copy-law vs argocd = exactly the two sanctioned deviations, main-sync non-comment bytes identical to r3 era, landing = pure FF. Record-only: F1 stale C10-era normative comment tests/services/forgejo-main-sync.sh:173-177 (next test-touch), C11-N1..N4, C10-M2, zero-byte fixture leg.",
       "note": "C11 planned 2026-11-30 (agent-plan, post-C10 delta per D41): argocd-R8 structure adopted EXACTLY, name-family swapped — per-destination keys MIRROR_PUSH_<NAME>_TARGET (vars, https URL) / _TOKEN (secrets) / _BRANCH (vars, optional, default upstream); push-mirrors.yaml gains a 'resolve mirror pairs' filter step (toJSON(vars)+toJSON(secrets) env, selector regex ^MIRROR_PUSH_(.+)_(TARGET|TOKEN|BRANCH)$, $RUNNER_TEMP/mirror-pairs.json 0600 sort_keys, count-only print, secrets-last collision law) byte-shaped on push-argocd:94-124; fan step env = MIRROR_PUSH_PAIRS_FILE ONLY + argocd case-gating (blank/all bare call; list arm paired 0600 scratch projection — load-bearing under the half-pair RED validator); script = single pairs-file input via jq collect, validator lanes per D42(3) (unset/missing/empty/no-TARGET → ONE byte-exact warn-green; corrupt JSON RED path-only; malformed segments RED raw-keys; half-pair RED BOTH directions collect-all sorted; TARGET https-only no-@/no-?, BRANCH no-whitespace; segment law PROXY_BACKUP→proxy-backup; NO JWT check); C10 joined-records grammar = dead vocabulary (zero-sweep pins); C10 warn-green missing-token legs INVERT to red; notes runbook rewrites to three-key schema (sole URL home survives). t45 RECOUNT push-mirrors 2→3, total 43→44 (pyyaml-measured). Survivors byte-kept: set -eu/set -f/die, one plain git push x-access-token composition, attempt-all-aggregate-red, up-to-date calm, audit grammar, SELECT walk (script-side belt; workflow never exports it), runbook skeleton, scope-agnostic wording. OQs: C11-a create-keys-before-re-merge; C11-b mirror-key scope ruling (argocd org precedent cited, not ruled). Design calls D42(1-11)."
     }
   },
@@ -684,6 +691,14 @@
       "status": "DONE (red-first proven per-leg, post-dev green MEASURED on proxies, 7 mutation teeth, one suite false-green fixed)",
       "summary": "forgejo-push-mirrors.sh FULL rebuild (p2/p4 re-aims, p5/p6/p7 rewrites killing the joined-grammar env names, f1 executed shipped-filter collision battery, p8 pairs-fixture battery with half-pair RED inversions, n12-n17 validator/projection legs; count 15->16 MEASURED); main-sync t5 dead-spelling matrix (gains MIRROR_PUSH_TARGETS/TOKENS) + family-form pointer, t3/t18 hold; ci-surface t9 pairs-channel, t1/t3/t5/t10 hold; build-charts t45 pyyaml-MEASURED recount push-mirrors 2->3, total 43->44. Red-first roster complete on the d1972d766 tree; post-dev expectations: push-mirrors 16 ok, main-sync 20, build-charts 49, ci-surface per-leg green, zero test edits needed. Teeth: mt1-mt7 incl the ruled missing-file warn-green fence (RED-restoration mutant reddens n12). RECORD FIXES for later readers: chunk notations 'gpu 16 + g7' stale — g7 cleared at the C09 merge (gpu 22/22 verified twice); tests/notes radiance-q27-boot + radiance-runbook T2 legs RED on branch = EXTERNAL cf-160/rebase-inherited class (same admitted family as bootstrap b9), not C11.",
       "next_suggested": "agent-dev-local wave 11 per chunks/C11.md Tasks 1-4"
+    },
+    {
+      "chunk": "final-review-r4",
+      "at": "2026-12-01T00:15+00:00",
+      "session": "ses_dd103831affeBmhkjMMZhIfMMV (openrouter flash, fresh whole-plan session)",
+      "status": "APPROVED — whole plan C01–C11 at 077a8c809. Zero blockers/majors on the shipped surface.",
+      "summary": "Fleet independently reproduced (16/20/9/49/10 + admits byte-verified; argocd-runbook r7 CLEARED bare at committed HEAD exactly as the C11 reviewer predicted; gpu 22; cf160 p3 + radiance T2 + b9 + d21 + t4/t8 all main-side/external classes recorded). Immutability: arc = exactly 12 files, build-charts/push-argocd/argocd-fanout/containers/charts zero-delta from the r3 era, main-sync non-comment bytes identical r3->now, seven jobs five bare wrappers, sanitizer@208. Coherence: dead-grammar sweep clean (ban-lists/fixtures exempt), four headers tell one three-key story, f1/a8 executed-symmetry. RUNBOOK TRUTH: all seven postures EXECUTED by the reviewer vs synthetic pairs + scratch bare remotes (half-pair red gates the fleet — healthy leg pushed zero argv; upstream default landed; refused diverged stayed red with credential withheld; segment law end-to-end) — zero mismatch. Ledger D9–D42 spot-honored. LANDING = pure FF (HEAD..origin/main empty). Record-only findings: F1 stale normative C10-era comment at forgejo-main-sync.sh:173-177 (next test-touch), C11 N1–N4, C10 M2, zero-byte fixture leg.",
+      "next_suggested": "HITL hand-off on the owner's word: AD-159 -> Review + pipeline_release(done) on a36887c7; owner executes the Landing Certificate (dev key set BEFORE the merge; proxy-backup keys only once its PAT is minted; no half pairs; no scope-twins)"
     }
   ]
 }
