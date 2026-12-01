@@ -119,7 +119,21 @@ question 9 and DECISIONS D8.
   (D44(5): the C12 launch brief's 3→2/44→43 was a miscount — push-gh
   carried TWO pipefail-headed blocks)**; ci-surface verify (t1 EIGHT
   unchanged — no file moves); notes: no new suite, three-URL pins ride p7.
-  Again: measure, don't trust:
+  **C14 (D45/D46) folds once more**: C14a moves NO suite (probe lane, zero
+  production diff; fleet verify-unchanged — the P-1 TABLE is the artifact,
+  RESEARCH.md append); **C14b INVERTS `forgejo-main-sync.sh` t15** (the
+  result-function BAN becomes a positive byte-pin of the P-1-selected gate
+  arm with the FINDING-1 evidence in the message — frozen marker at
+  7a3aa3e30), re-keys t17's simulator to the OBSERVED table (skipped→RUNS
+  is the storm's regression tooth; failure/cancelled/role-false→SKIPS),
+  re-aims t3/t20 partition pins to the compound `if:` (GUARD_WORK stays
+  byte-identical as the parenthesized tail), verifies t16/t19/t9 (its
+  function ban STANDS — OQ-C14-a territory); `forgejo-build-charts.sh` t22
+  EXTENDS (belt static-shape pin + EXECUTED stub-helm failure sim: chart-
+  named stderr, bounded tail, exit 1) and t45 VERIFIES **main-sync 1,
+  build-charts 14, total 42 — MUST NOT MOVE (any drift = unintended shape
+  change)**; ci-surface EIGHT fence verify (no file lands on main; the
+  probe lived on a deleted dev branch). Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
   `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
@@ -160,6 +174,8 @@ question 9 and DECISIONS D8.
 | C10 | D39 config-driven mirror roster: the checked-in `name\|branch\|url` TABLE is RETIRED — destinations come from `vars.MIRROR_PUSH_TARGETS` joined by name to the unchanged `MIRROR_PUSH_TOKENS` vault; zero URLs in script+workflows; NEW owner runbook `.agents/notes/2026-11-30-mirror-push-config.md` | M | 10 | [C08] | same-file sequence on `mirror-push.sh` + `push-mirrors.yaml` over the C08-shipped contract: the TARGETS parse/postures, the env mapping, the header truths and the p-series re-aim are one contract moving in one commit set; D39 supersedes D35(1)/(5), so the suite method (scratch-copy → direct env injection) re-aims with the files (design calls D40; C09 was the wave-9 integration round — merge, no chunk file) |
 | C11 | D41 argocd-R8 config structure: the joined-records grammar is DEAD VOCABULARY — per-destination key triples `MIRROR_PUSH_<NAME>_TARGET`/`_TOKEN`/`_BRANCH` (vars/secret/optional-var, default `upstream`) discovered via the push-argocd toJSON filter step into a 0600 pairs file; fleet-blind; half-pair RED both directions | M | 11 | [C10] | supersedes C10's config surface ON TOP (the C08-over-C07 pattern, owner-ruled): the script parse, the new filter step + case-gating, the notes schema and the p-series fixtures are one contract that must move in one commit set; the t45 recount (push-mirrors 2→3, total 43→44) rides the same fold (design calls D42) |
 | C12 | D43 push-gh job DELETED — the GitHub twin becomes a mirror destination (`MIRROR_PUSH_GITHUB_TARGET/_TOKEN/_BRANCH=main`); push-argocd needs drops push-gh ([build-containers, build-charts] — the D59 ordering gate RETIRED BY RULING, builder-wait half stands); honest re-truths everywhere | M | 12 | [C11] | operates on the C11-shipped fan: the twin rides the three-key surface with ZERO script logic (D44(1)), so the job surgery, the main-sync narration, the runbook §3/§7 update, the coder-template-push anchor re-cite and the t-series recount are one contract in one commit set; t45 recount main-sync 3→1, total 44→42 MEASURED (D44(5) corrects the brief's 3→2/44→43) (design calls D44) |
+| C14a | PROBE P-1: the needs-context expression family (skip cascade, !failure()/always(), needs.*.result values, precedence) measured on the dev instance via a throwaway branch-push workflow — zero production change | S | 13 | [C12] | pure data-gathering for C14b (D45's probe-before-bet: the gate shape ships PINNED to what the probe proved — this chunk exists so C14b never bets on unproven act/Forgejo semantics, the D9 trap); owner fire leg, branch self-deletes |
+| C14b | THE FIX: advance-marker gate runs on success-or-SKIPPED needs, frozen on failure/cancelled (FINDING-1 — belt frozen at 7a3aa3e30, bump storm); bump self-heal dies LOUD (chart-named stderr tail, FINDING-2) | M | 14 | [C14a] | the gate arm is SELECTED FROM THE P-1 TABLE (primary (A) `(!cancelled() && !failure()) && (guard)`, fallback B'-via-always, escalation if both die — D46(2)/(11)); the t15 function-ban INVERTS to a positive byte-pin, t17 sim re-keys to the observed table, t22 gains the belt legs; t45/EIGHT counts must NOT move [V] (design calls D46) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -176,8 +192,10 @@ Ids keep the draft names; the table is listed in wave order.
 10. C10
 11. C11
 12. C12
+13. C14a
+14. C14b
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 — added at the owner's reopen after the merge landed; C09 was the integration round)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -398,6 +416,54 @@ depends C11) rides the tree at b7d4d2c3d; design calls DECISIONS D44; the
 D43 record itself fell to the lost-records class AGAIN and was restored
 from the launch brief (DECISIONS restoration note — the FRICTION law names
 it).
+**[SUPERSEDED-NOTE 2026-12-01: C12's gate work was RIGHT about the GitHub
+ordering and left the marker's fire-rule FROZEN — the plain needs-gate it
+preserved is exactly what D45 FINDING-1 proved broken (wrapper skips
+cascade, `ci/last-built` stuck at 7a3aa3e30, the 12.2/12.3 bump storm).
+C14 replaces that belt's fire-rule; the red-freeze/re-cover half survives.
+See C14 below and DECISIONS D45/D46.]**
+
+**C14 — the first-fire findings fix (D45, 2026-12-01, TWO chunks).** Run
+#427 (a partially-minted first real fire) surfaced: **F1** advance-marker
+has SKIPPED every fan since the C06/C07 wrapper rework — a no-work lane's
+wrapper reads SKIPPED, the default needs-cascade skips the consumer, the
+marker froze at 7a3aa3e30, the detection range never shrinks and the
+calendar walk re-mints bumps (12.2/12.3 were storm bumps; #427's own died
+mid-loop on an egress blip); **F2** the bump self-heal loop buries all
+`helm dependency update` output in self-heal.log — the mid-loop death exits
+red SILENTLY ("reddens this bump loudly" was prose, not behavior); **F3**
+the owner's manual marker push (`6a0cf932c:refs/heads/ci/last-built`)
+collapses the stale range — recommended NOW, independent of the fix
+(OQ-C14-c); **F4** containers-lane skips legitimate (recorded). D45's
+discipline: the needs-context family has no fleet-proven act-13.2 precedent
+(D9's rationale stands) — PROBE before betting. **C14a (wave 13, S,
+depends C12)**: the owner fires a throwaway probe workflow (exact YAML
+recorded in the chunk) on the DEV instance via `git push dev cf-159-probe`
+(branch-push trigger — the chosen zero-side-effect route, dispatch/prod as
+fallback rungs, D46(1)); output = RESEARCH.md "Probe P-1": cascade
+existence (obsF), the `(!cancelled() && !failure())` bypass + freeze
+(obsA/obsB), `needs.<job>.result` enum rendering + always() (obsD/obsC),
+&&/|| precedence (obsE); production diff ZERO, branch self-deletes.
+**C14b (wave 14, M, depends C14a)**: advance-marker's `if:` ships the
+P-1-selected arm — primary `(!cancelled() && !failure()) &&
+(contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))` (guard
+byte-identical INSIDE its parens, needs UNCHANGED — D54 honored; full
+parenthesization is law per D46(4)) — with the B'-via-always() fallback
+spelled and an escalation rung (never a third invented shape, D46(11));
+honest re-truths of the two narrating comment sites; the bump belt gains the
+`: > self-heal.log` per-attempt truncation + chart-named FAIL line +
+bounded `tail -n 20` to stderr + exit 1 (posture unchanged, DEBUG arm
+untouched, D46(7)); suite fold INVERTS t15's function ban (it pinned the
+broken doctrine — the pin message now carries FINDING-1's evidence),
+re-keys t17's simulator to the OBSERVED table (skipped→RUNS = the storm's
+regression tooth), re-aims t3/t20 partition pins to the compound, and t45
+(main-sync 1 / build-charts 14 / total 42) + the EIGHT fence MUST NOT MOVE
+(measure — drift means an unintended shape change). push-argocd's function
+ban STANDS untouched (D45 scope = findings 1+2); the sync-SYMMETRY question
+(the same mechanism predicts syncs freeze when a builder lane skips) is
+OQ-C14-a, one owner word from the identical fix. Design calls DECISIONS
+D44→D46; the D45 record commit `3146237a2` was rebased — reachable twin
+`6f8ed2625` verified on disk (no restoration needed this round).
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round

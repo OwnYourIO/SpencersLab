@@ -1454,3 +1454,124 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   FINDING-3 (owner-side unblock, recorded): manual `git push origin 6a0cf932c:refs/heads/ci/last-built` collapses the stale range; with the C14 gate fixed, future no-op fans self-advance the marker.
   FINDING-4 (not-a-bug, recorded): containers lane correctly built nothing — no containers/** in range; detect green; skips legitimate. C13 mirror legs confirmed green in the same fire (push-mirrors wrapper + inner "Push repository mirrors" 10s).
 - D45 human ruling: open C14 (plan→test→dev→review) to fix findings 1+2. The needs-context expression family (always()/failure()/needs.<job>.result) has no fleet-proven act 13.2 precedent (D9's rejection rationale stands) — C14 must PROBE before betting: cheap probe lane first (throwaway workflow exercised via a branch push or the dev instance — planner picks the zero-side-effect route), THEN the gate shape ships pinned to what the probe proved. Rejected silently: switching marker ownership or un-needing the job (breaks D54 single-writer + red-fan-freezes-the-belt).
+
+## C14 design decisions (2026-12-01, plan — D45 cited, not restated)
+
+- 2026-12-01 plan D46 (the C14 design calls, eleven parts):
+  (1) **Probe route: (iii) dev-instance branch-push** (`on: push:branches:
+  [cf-159-probe]`, fire = `git push dev cf-159-probe`). Route (ii)'s
+  file-on-dev-main variant is REJECTED with reason: landing it on dev's
+  default branch fires dev's own main-sync fan (ROLE=dev, D13 work class:
+  runner burn, dev-marker advance, live coder-template publish) — anything
+  but the zero-side-effect route D45 asked for; (i)/(ii-dispatch-from-
+  branch) both lean on the UNVERIFIED Forgejo branch-dispatch question, so
+  they become the fallback LADDER rungs 2/3 instead of the bet. The push
+  trigger resolves workflows from the PUSHED ref's commit (no default-
+  branch presence needed), main-sync's `branches:[main]` filter excludes
+  any interference, and the file carries a `workflow_dispatch: {}` arm so
+  rung 2 needs no edit. Retry discipline: a re-probe uses a fresh branch
+  (`cf-159-probe-2`) — never force-push, even throwaway refs.
+  (2) **Each probe job decides one fork of the fix**: obsF (control, no-if
+  over success+skipped) confirms/denies the cascade exists (its RUNS result
+  ESCALATES — FINDING-1's mechanism would need re-reading); obsA is shape
+  (A)'s bypass viability (skipped needs, functions present → runs); obsB is
+  (A)'s freeze half (a failed need → must be ABSENT — if it runs, (A) is
+  poison and only B'-with-result-filters can be trusted); obsC answers
+  whether a bare needs-context conjunction can EVER fire under cascade
+  (predicted absent — the (B)-without-always() dead arm); obsD renders the
+  result ENUM values verbatim (B' spelling source + always() viability);
+  obsE measures the &&/|| precedence (predicted absent; a RUNS result makes
+  full parenthesization mandatory law, not hygiene).
+  (3) **Cancelled is not probe-able in-run** (self-cancel needs an external
+  cancel API the lane doesn't own): `!cancelled()`'s freeze behavior rides
+  (A)'s documented semantics + the sim rows; P-1 records the gap honestly.
+  (4) **Primary gate shape**: `(!cancelled() && !failure()) &&
+  (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))` — guard
+  byte-identical INSIDE its own parens (t3/t20 partition pins keep their
+  byte-shape law as a SUBSTRING check), full parenthesization because the
+  engine's precedence is exactly what D9's lesson says not to assume
+  (obsE is the data, not a formality). needs list UNCHANGED — D54 single-
+  writer, D45's rejected list honored.
+  (5) **The t15 ban inversion is designed, not collateral**: today's pin
+  forbids result functions in advance-marker.if citing "the plain needs-
+  gate IS the green-fire rule; decoration reintroduces the per-builder
+  poison" — that doctrine is what FROZE the belt for 20+ runs. The fold
+  INVERTS the leg into a positive byte-pin with the FINDING-1 evidence in
+  the message (marker stuck at 7a3aa3e30, runs #426/#427) so a future
+  reader learns WHY the shape changed, per the honest-re-truth law.
+  (6) **push-argocd's scope line holds**: t9's function ban and needs list
+  STAY UNTOUCHED this wave (D45's scope = findings 1+2). But D46 records
+  the symmetry: FINDING-1's wrapper-skip mechanism predicts sync ALSO
+  freezes when a builder lane skips — #427's log decides, and if frozen the
+  identical compound arm is one owner word away (OQ-C14-a, recommend yes
+  as micro-round C14c).
+  (7) **The bump belt shape** (FINDING-2): truncate `: > self-heal.log` at
+  the non-DEBUG arm start (the attempt loop would otherwise mix two
+  attempts' failures in one file — the tail would attribute wrongly);
+  chart-named FAIL line on stderr; `tail -n 20 self-heal.log >&2` (bounded
+  — the D35(4)/[26] echo-bounds family, applied to logs); `exit 1` exact-
+  same-red as the set -e death it replaces; n_heal counter + calm echo
+  stand; DEBUG arm byte-untouched (no redirect there — the bug class
+  doesn't exist); t22's pinned rationale comments verbatim (they narrate
+  the posture this belt makes visible, not changes).
+  (8) **Append-only supersession**: D54's "needs IS the aggregate rule"
+  text is NOT edited; D45 supersedes its skip-tolerance half — recorded
+  here + re-truthed in the two main-sync comment sites (header :97, job
+  :167-171). The RED-freeze/re-cover half SURVIVES and its sentences stay.
+  (9) **t17 simulator encodes P-1's OBSERVED table**, not GitHub wishes —
+  the sim is a python model of platform semantics; its header cites the
+  probe run link. Rows gained: skipped→RUNS (the storm's regression
+  tooth), failure→SKIPS, cancelled→SKIPS, role-false→SKIPS.
+  (10) **Zero new files on main; no count drift**: the probe lives on a
+  deleted dev branch; C14b edits no file's STEP structure — t45 (main-sync
+  1, build-charts 14, total 42) and ci-surface's EIGHT fence are [V]-pinned
+  and any movement means an unintended shape change (measure, don't trust).
+  (11) **Ladder-of-dead-ends closes the chunk**: if P-1 kills both arms,
+  RESULT=BLOCKED with the table — D45's silently-rejected list (marker
+  ownership switch, un-needing) stays rejected; the next step is an owner
+  ruling, never a third invented shape.
+
+## C14 owner round (2026-12-01, plan-side fold of the two rulings)
+
+- 2026-12-01 human D47 (two answers to the C14 plan's batched round;
+  fragment verbatim: "Fold into C14b (Recommended)"; second answer: "Build
+  branch, you push (Recommended)"):
+  (1) **Sync symmetry folded into C14b** — supersedes OQ-C14-a's
+  defer-to-a-owner-word posture: the owner gave the word WITH the fold
+  evidence (#426: green chart release, SKIPPED containers wrapper, sync
+  silently skipped — FINDING-1's cascade fleet-side). push-argocd's CALLER
+  `if:` takes the SAME P-1-selected arm as advance-marker (one shared
+  expression law, byte-equal across the two jobs — a drift between them
+  reddens); needs lists UNCHANGED (the D43 dropped gate must not be
+  re-grown: mirrors and coder stay out); the t9 function-ban INVERTS to a
+  positive compound pin (its old rationale — "a tolerance shape makes
+  builder-red sync anyway" — is rebutted by the arm's freeze-half:
+  !failure() keeps failure/cancelled frozen, tolerates only legitimate
+  skips); push-argocd.yaml itself gains ONE token-free comment sentence
+  (a7's file-wide result-function ban constrains the phrasing, not the
+  ruling).
+  (2) **Probe execution split confirmed** — dev wave 13 AUTHORS the
+  cf-159-probe branch locally (one commit, the verbatim C14a file, off
+  origin/main HEAD); the OWNER pushes to the dev remote and runs the
+  five-minute read-and-delete runbook. DEPENDENCY WARNING recorded: the
+  dev instance's runner capacity was observed at ZERO ready pods in the
+  C01-era exploration (EXPLORE §3.2 — OQ4 ruled the capacity itself into a
+  separate ticket), so rung-1 (dev fire) may not start a run at all; the
+  C14a fallback ladder then stands UNCHANGED (rung 2: branch-dispatch if
+  the engine lists it; rung 3: the same branch pushed to prod origin as
+  last resort) — a silent dev fire is ITSELF a P-1 observation of the
+  rung, not a blocker to invent around.
+  (3) OQ-C14-c (FINDING-3's manual marker push
+  `git push origin 6a0cf932c:refs/heads/ci/last-built`) — remains
+  OWNER-side; recommendation unchanged: run it NOW, independent of C14
+  timing (collapses the storm range immediately; with the fixed gate
+  future no-op fans self-advance).
+  Scope effect on the plan: C14b's Files-in-scope gains push-argocd.yaml
+  (comments-only) and the fold roster gains the t9 inversion + t3/t20
+  two-job re-aims + t17 sync rows; waves and ids unchanged. The suite-site
+  inventory the fold names: main-sync t9 :455 needs [V] / :456 if-pin [R] /
+  :457-459 FUNCS-ban [R-INVERT] / :475 ok-prose; t3 per-job guard bytes;
+  t20 WORK tuple + partition bytes; t17 row matrix + :858 comment;
+  forgejo-push-argocd :29-30 home-note (why a-series stays [V]), a3 :167
+  (inner job untouched), a7 :520-525 (token ban → phrasing constraint);
+  push-argocd.yaml :37-39; main-sync :76/:242-244 narration.
