@@ -65,17 +65,18 @@
       "degraded": "none"
     },
     "claim": {
-      "setId": "a36887c7-35d5-4915-a242-5936f1d78719",
+      "setId": "6bca14b6-0e6b-4019-9776-9ec907465853",
       "pipelines": [
         "NSJdtS7FkQpryhSAr"
       ],
-      "at": "2026-11-30T20:55+00:00",
-      "takeover": "TAKEOVER #3 at C10 open (2026-11-30): takeover-2 row d3474b2c stamped DEAD ~05:11Z in the idle/restart window (card-runner pivot: no heartbeats — liveness derives from session records); the firewall stopped the first D39 write (firewallStopAt + stoppedSets stamped on the row); owner's continuation = the sanctioned answer; fresh claim a36887c7. LEARNING (this file): the 17:15Z rebase onto ba51d9788 silently discarded the uncommitted takeover-3 records here AND in DECISIONS (planner restored D39 from pre-loss capture); commit records BEFORE rebases. Pipeline-label keys are dead vocabulary post-pivot — the CARD is the registration key. (Takeover #2: e9eac881 reaped 19:05Z 11-29. Takeover #1: efd11717 reaped 06:09Z 11-29.)",
+      "at": "2026-12-01T14:10+00:00",
+      "takeover": "TAKEOVER #4 (2026-12-01): row a36887c7 was stamped DEAD again during the owner config-fixing idle (~13:5xZ); the C13 subagent's FIRST edit inherited that verdict via the G1 mapped-child leg and took the abandoned exit with the complete prepared delta (zero partial writes — the firewall behaving exactly as designed). Owner answered the sanctioned question 'Yes — resume and finish'; fresh claim 6bca14b6, C13 re-launched on the prepared edits. PATTERN after 4 stops: every long owner-iteration gap kills the row; resume cost = one claim + this line; the priorSetIds list below is the full chain. (Takeover #3 lesson stands: commit records BEFORE rebases. Pipeline-label keys are dead vocabulary post-pivot — the CARD is the registration key.)",
       "priorSetIds": [
         "efd11717-ed8e-4ad0-9a88-1451031392ab",
         "e9eac881-d8da-452b-9ce2-564943834bbb",
         "a373a8ca-c6dc-4760-b21e-9db352d57c6a",
-        "d3474b2c-1aa4-4571-bddc-058721a2a75f"
+        "d3474b2c-1aa4-4571-bddc-058721a2a75f",
+        "a36887c7-35d5-4915-a242-5936f1d78719"
       ]
     }
   },

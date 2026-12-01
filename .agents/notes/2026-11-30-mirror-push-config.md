@@ -26,7 +26,7 @@ instance** (the only writer, D14):
 | --- | --- | --- |
 | `ROLE` | var | comma list, e.g. `prod` or `dev,prod`; the fan jobs guard on `contains(vars.ROLE, 'prod')` — only prod pushes out |
 | `DEBUG` | var | `true`/unset; the family debug-dump toggle — **not consumed by push-mirrors today**, listed for family completeness |
-| `MIRROR_PUSH_<NAME>_TARGET` | var | the destination repo URL, `https://` only, no `@` userinfo and no query (the script injects credentials after the scheme); a trailing `/` is trimmed |
+| `MIRROR_PUSH_<NAME>_TARGET` | var | the destination repo URL, `https://` only, no `@` userinfo, no query and no whitespace (the script injects credentials after the scheme; a pasted stray space dies illegibly in curl); a trailing `/` is trimmed |
 | `MIRROR_PUSH_<NAME>_TOKEN` | secret | the write PAT used with the `x-access-token` identity |
 | `MIRROR_PUSH_<NAME>_BRANCH` | var (optional) | the target branch; **unset defaults to `upstream`** (the D14 content-branch value) |
 
@@ -86,7 +86,7 @@ aspect suffix IS the link.
 | --- | --- |
 | no keys / empty pairs file / missing file | ONE `::warning::` naming the `MIRROR_PUSH_*_TARGET` family, exit 0 GREEN — the designed not-configured state; the missing-file half is ruled warn-green (the filter runs earlier in the same job, so a broken filter reddens the job before the fan ever sees it) |
 | half pair (TARGET without TOKEN, TOKEN-only, BRANCH-only, all-empty residue) | the run DIES, exit 2, naming the offending **segments** — validation gates the whole fleet, healthy legs do not push while a sibling is half-configured (both directions, D41(2)) |
-| malformed key segment or malformed value (non-https URL, `@`/`?` in URL, whitespace BRANCH) | RED, exit 2 — raw KEYS are named, values and url text never are |
+| malformed key segment or malformed value (non-https URL, `@`/`?` in URL, whitespace in URL or BRANCH) | RED, exit 2 — raw KEYS are named, values and url text never are |
 | corrupt pairs file | RED naming the path and class (an engine surprise, never the warn lane) |
 | refused non-fast-forward | `result=refused` loud per leg, ALL destinations still attempted, job RED; the target is NEVER moved by force (D15) |
 | all ok | per-leg `result=ok` / `result=up-to-date` (calm green) audit lines + one summary, GREEN |

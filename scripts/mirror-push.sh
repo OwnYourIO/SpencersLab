@@ -37,9 +37,11 @@
 #           without a pair) and the all-empty residue of a one-sided
 #           key delete — collected into ONE category-sorted message,
 #           because first-error-raise hides half a broken fleet
-#           (D42(3)). Malformed VALUES are red too (D41(4)): TARGET must
-#           start https:// and carry no @ or ? (the composition injects
-#           credentials after the scheme); BRANCH must not contain
+#           (D42(3)). Malformed VALUES are red too (D41(4); C13): TARGET
+#           must start https:// and carry no @, no query and no
+#           whitespace (the composition injects credentials after the
+#           scheme; a pasted stray space otherwise dies in curl with an
+#           illegible scrubbed audit line); BRANCH must not contain
 #           whitespace. Empty string reads as absent — the engine
 #           delivers unset keys empty (argocd's ported law).
 #   select  same family grammar as the builders (D21): blank = every
@@ -203,6 +205,12 @@ for name in "${names[@]}"; do
     case "$url" in
       *@*|*'?'*)
         violations+=("destination \"$name\" TARGET must not carry @ userinfo or a query (url text withheld)")
+        badval=1
+        ;;
+    esac
+    case "$url" in
+      *[[:space:]]*)
+        violations+=("destination \"$name\" TARGET contains whitespace (url text withheld)")
         badval=1
         ;;
     esac

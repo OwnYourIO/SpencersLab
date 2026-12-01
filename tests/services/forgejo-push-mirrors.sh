@@ -917,9 +917,11 @@ leg_n15() {
 leg_n15 || fail "n15: see the n15 detail above"
 
 # --- n16: malformed VALUES red with the url text un-echoed (canaries) ----------
-# D41(4)/D42(5): TARGET must start https:// and reject @ and ? (the argocd
-# URL law — the composition injects credentials after the scheme); malformed
-# SEGMENT KEYS red naming the RAW KEYS (keys are name-shaped, echo-safe).
+# D41(4)/D42(5)/C13: TARGET must start https:// and reject @, ? and whitespace
+# (the argocd URL law — the composition injects credentials after the scheme;
+# a pasted stray space otherwise dies in curl with an illegible scrubbed
+# audit line); malformed SEGMENT KEYS red naming the RAW KEYS (keys are
+# name-shaped, echo-safe).
 leg_n16() {
   local sdir rc
   sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-n16.XXXXXX) \
@@ -943,8 +945,14 @@ leg_n16() {
   bad_case at dev MIRROR_PUSH_DEV2_TARGET 'https://CANARYA.invalid/@x.git' MIRROR_PUSH_DEV2_TOKEN tokc || { rm -rf "$sdir"; return 1; }
   bad_case qm dev MIRROR_PUSH_DEV2_TARGET 'https://CANARYQ.invalid/x.git?t=1' MIRROR_PUSH_DEV2_TOKEN tokc || { rm -rf "$sdir"; return 1; }
   bad_case rawkey 'BAD\.KEY' MIRROR_PUSH_BAD.KEY_TARGET 'https://CANARYK.invalid/x.git' MIRROR_PUSH_BAD.KEY_TOKEN tokc || { rm -rf "$sdir"; return 1; }
+  bad_case wspace dev2 MIRROR_PUSH_DEV2_TARGET 'https://CANARYW.invalid/x.git ' MIRROR_PUSH_DEV2_TOKEN tokc || { rm -rf "$sdir"; return 1; }
+  grep -q 'contains whitespace' "$sdir/wspace.log" \
+    || { printf 'FAIL: n16: the wspace red does not name the whitespace class — the C13 TARGET value law\n' >&2; rm -rf "$sdir"; return 1; }
+  if grep -qF 'destination "dev"' "$sdir/wspace.log"; then
+    printf 'FAIL: n16: the wspace aggregate flagged the healthy dev pair too — collect-all names only the offender (C13)\n' >&2; rm -rf "$sdir"; return 1
+  fi
   rm -rf "$sdir"
-  ok "n16: http://, ssh://, embedded @ and ? TARGET values each config-RED naming the segment with the CANARY url text withheld and zero legs run, and a malformed segment KEY reds naming the RAW key (keys are echo-safe, values never are — D42(3)(iii)/(5))"
+  ok "n16: http://, ssh://, embedded @, ? and trailing-whitespace TARGET values each config-RED naming the segment with the CANARY url text withheld and zero legs run, and a malformed segment KEY reds naming the RAW key (keys are echo-safe, values never are — D42(3)(iii)/(5); C13: the whitespace TARGET reds naming the whitespace class with the aggregate naming only the offender)"
 }
 leg_n16 || fail "n16: see the n16 detail above"
 
