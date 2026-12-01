@@ -56,32 +56,43 @@ default any more, so read the lane you installed:
   radiance-flash-tp1 flash-next TP1 — rests at 0, the single-card twin
   radiance-q27-tp2   27B dense TP2, kv i8 — rests at 0, the two-card twin
   radiance-q27-i4r   27B dense TP2, kv i4r — rests at 0, the smaller-KV twin
+  radiance-i4r       flash-next TP2, kv i4r — rests at 0, fn's KV twin (native 262144, no rotary)
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
-verification, the first boot print the receipt); the three TP2 lanes hold the
+verification, the first boot print the receipt); the four TP2 lanes hold the
 two-card R9700 pool alone — repointing the TP1 lanes frees both R9700 cards
 for the TP2 tier, which is the point of the move.
 
-The last two are the TWO TP2 VERSIONS of the same model: one pack, one
-geometry, one memory band, and one authored serving difference — the required
-RADIANCE_KV_CACHE_DTYPE each lane passes in (i8 current, i4r smaller). The
-chart knowing nothing about that pair is the law, not an accident: a per-lane
-dtype arm in the FORM would be a lane's profile duplicated into the mechanism,
-so the suite renders both lanes and refuses any config difference beyond that
-one value and the lane's own identity. i4r has no published accuracy story for
-this family, so it carries an in-repo acceptance bar before it routes traffic
-(the roster note states it: the owner's tool-calling A/B against the i8
-sibling plus the printed-M capacity comparison); a miss is a one-line edit of
-that lane's kv input to the fallback i6r, never a chart change.
+Each KV pair is stated per pair, and no count generalizes across pairs or
+fleet-wide. The q27 pair — radiance-q27-tp2 and radiance-q27-i4r — is the TWO
+TP2 VERSIONS of the 27B model: one pack, one geometry, one memory band, and
+one authored serving difference — the required RADIANCE_KV_CACHE_DTYPE each
+lane passes in (i8 current, i4r smaller). Since cf-161 C03 the flash roster
+carries the same shape: radiance and radiance-i4r are one pack authored twice
+at the same native window and the same memory band, with TWO authored leaves
+named by ruling (D12): the passed-in kv input and the lane's own served id.
+One sentence counts the served value the dtype is, the other counts the
+authored leaves including the id — the two describe ONE fold shape (one value
+plus identity), and C04's depth lane will state its own count again. The chart
+knowing nothing about any of these pairs is the law, not an accident: a
+per-lane dtype arm in the FORM would be a lane's profile duplicated into the
+mechanism, so the suite renders each pair and refuses any config difference
+beyond the allowed value leaves and the lane's own identity. i4r has no
+published accuracy story for this family, so it carries an in-repo acceptance
+bar before it routes traffic (the roster note states it: the owner's
+tool-calling A/B against the i8 sibling plus the printed-M capacity
+comparison); a miss is a one-line edit of that lane's kv input to the fallback
+i6r, never a chart change.
 
-CLAIM MATH — read it before any scale-up. Three releases are TP2 — radiance,
-radiance-q27-tp2 and radiance-q27-i4r — and a TP2 lane claims BOTH cards
-(claim 2 of the named pool amd.com/gpu-r9700, which holds exactly the two
-R9700s), so at most one TP2 lane can be UP at a time: 2 + 2 is more than the
-pool has and the second pod sits Pending, never co-resident. That includes the
-two KV variants of the same model: they are alternatives, not a pair to run
-together. Since cf-161 C04 the two TP1 lanes — radiance-q27 and
+CLAIM MATH — read it before any scale-up. Four releases are TP2 — radiance,
+radiance-q27-tp2, radiance-q27-i4r and radiance-i4r — and a TP2 lane claims
+BOTH cards (claim 2 of the named pool amd.com/gpu-r9700, which holds exactly
+the two R9700s), so at most one TP2 lane can be UP at a time: 2 + 2 is more
+than the pool has and the second pod sits Pending, never co-resident. That
+includes each same-model KV pair — the q27 pair and, since cf-161 C03, the
+flash pair: the variants are alternatives, never a pair to run together.
+Since cf-161 C04 the two TP1 lanes — radiance-q27 and
 radiance-flash-tp1 — claim 1 of the single-card W7900 pool
 amd.com/gpu-w7900 (their repoint frees both amd.com/gpu-r9700 cards to the
 TP2 tier, which is why at most one TP2 UP is now a whole-node rule), and with
@@ -103,7 +114,12 @@ the sums above are the gpu-ai-era numbers the era marker already retired; the
 paragraph still prices the TP1-beside-TP2 host-RAM rows.] So a Pending pod with "Insufficient memory" is
 arithmetic, not a bug, and the fix is the scale-down protocol in the runbook —
 never a quiet shrink of a block's memory pair (the numbers are owner rulings
-with printed receipts behind them). The same handshake runs against strata on
+with printed receipts behind them). [2026-12-01 cf-161 C03, dated: the flash KV
+pair adds a never-co-boot row closed twice over — fn + radiance-i4r claims
+2 + 2 over the two-card pool (claim-blocked first), and its host sum
+110 + 110 + ~25 is over the ~137.5 premise the relocated pair table prices
+against (RAM-blocked besides); the pair ships for the strict-exceed boot print
+(D13), not for a co-boot.] The same handshake runs against strata on
 this node: 110 + 64 + 6.3 = 180.3 > 125.08, and the owner's manual strata
 scale-down is the protocol (the cutover is a real either/or at 110).
 

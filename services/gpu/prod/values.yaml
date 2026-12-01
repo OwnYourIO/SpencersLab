@@ -207,6 +207,21 @@ charts:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
+  # cf-161 C03 rework round (DECISIONS D12, owner scope change 2026-11-30): the
+  # SIXTH release of the same chart dir — the flash KV sibling (fn's smaller-KV
+  # twin, the q27 i8/i4r pair law applied to flash). The roster chart: override
+  # is what lets one chart render it; no second chart exists. This key is the
+  # appName half the base generator concatenates with the serviceName into
+  # gpu-radiance-i4r, which is exactly the host the peers.radiance-i4r hop
+  # below routes to, so a drift here silently sends that hop to a Service that
+  # never renders. Internal lane: no proxy/ingress entry (the cf-143 D8
+  # keyless, cluster-internal posture every radiance lane keeps), no secrets,
+  # no custom-values leg — the trio law's documented skip, same as every
+  # sibling.
+  radiance-i4r:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -736,6 +751,46 @@ llama-swap:
         proxy: http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000
         models:
           - qwen3.8-27b-radiance-i4r
+        timeouts:
+          responseHeader: 1800
+          connect: 30
+        filters:
+          setParams:
+            "priority?": 1
+      # cf-161 C03 rework round (DECISIONS D12): the FLASH KV SIBLING's hop —
+      # the sixth lane joins ADDITIVE beside fn, whose hop this clones. SINGLE
+      # source: charts/llama-swap/tests/evidence/
+      # radiance-i4r-peers-expected.yaml (cf-143 D13 per-peer-key law — dev
+      # conforms values to the evidence, never the reverse). This hop and fn's
+      # are ONE lane shape read twice because the two lanes are ONE profile
+      # plus their own passed-in RADIANCE_KV_CACHE_DTYPE (i8 / i4r, owner
+      # 2026-11-30 "pass the kv value in like the model"): host, id and floor
+      # are the only differences, and the chart carries no per-lane dtype
+      # wiring to duplicate — the pair fold
+      # (charts/radiance/tests/test_i4r_acceptance.py) renders both lanes and
+      # refuses any config difference beyond that one value and the lane's own
+      # identity. Laws the clone does not exempt: NO /v1 suffix (request paths
+      # append verbatim); models names this lane's one served id EXPLICITLY
+      # (peers is not a blanket URL proxy) and stays OUT of the outer
+      # matrix/models below, so TP2 card exclusivity remains operator
+      # discipline, not a solver arena; no apiKey (keyless, D8); timeouts
+      # 1800/30 cloned from fn — same pack, same boot class, the knob keeps
+      # its shape without being re-priced. Floor 1 is the C03 UNROUTED state:
+      # the lane ships with NO catalog rows (C04 lands the trio), and the byte
+      # holds the D45/D-22 inherited-fn-rung value — fn's default class, safe
+      # because it is fn's KV sibling serving the same window, and safe ONLY
+      # because no route carries this id (nothing can select a priority the
+      # catalog does not offer). When C04 lands the rows this byte and the
+      # evidence fixture's floor byte flip to the ruled trio's default TOGETHER
+      # (D18); the floor is never a free knob. Idle law: the lane rests at
+      # replicas 0, so while it rests this hop answers the loud 502 peer proxy
+      # error (no endpoints; llama-swap neither health-checks nor hides
+      # peers). fn + this lane claim 2 + 2 over the two-card pool, so at most
+      # one of them can ever be UP — and nothing routes here by default.
+      radiance-i4r:
+        proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000
+        models:
+          - qwen3.8-flash-next-radiance-i4r
         timeouts:
           responseHeader: 1800
           connect: 30
@@ -2549,4 +2604,199 @@ radiance-q27-i4r:
               limits:
                 cpu: "8"
                 memory: "24Gi"
+                amd.com/gpu-r9700: "2"
+# cf-161 C03 rework round (DECISIONS D12, owner scope change 2026-11-30):
+# THE FLASH KV SIBLING — a SECOND RELEASE of the flash pack, fn's smaller-KV
+# twin on the SAME chart dir (roster chart: override above). The pair law is the
+# ruled q27 KV-pair precedent applied to flash: same pack, same window, one
+# cheaper cache class, so more of the same sessions fit — the split is cache
+# cost, never context depth (the depth lane is C04's separate release, D12).
+# The block is fn's shape with EXACTLY TWO authored serving differences — this
+# lane's own served id and the passed-in RADIANCE_KV_CACHE_DTYPE — and the pair
+# fold (charts/radiance/tests/test_i4r_acceptance.py) renders both lanes and
+# refuses any config difference beyond that one value and the folded identity;
+# a third difference here (a seqs line, a re-priced context, a second profile
+# copy) is the duplication this lane exists to refuse.
+# THE NATIVE WINDOW IS THE POINT, AND ITS PROOF: the pack's trained window is
+# served here as authored — 262144 with NO rotary override in the env list — so
+# the rendered config carries no rope key at all. That absence is the SHIPPED
+# proof of C01's optional-channel law: a FORM that defaulted a rotary value
+# would redden on this real lane, not merely on a planted regression guard.
+# [2026-12-01 cf-161 C03, G4 prose law] the header states this lane's own
+# authority figures so the prose guard can bind them: it claims 2 of the
+# amd.com/gpu-r9700 pool, authors kv-cache-dtype i4r, and serves the
+# 262144-token context. The same figures ship as DATA in the block below;
+# stale header prose is how another lane's defaults enter this lane — the
+# drift the DATA-vs-FORM law forbids, reddened by the guard's name of the
+# drifting lane. This lane ships UNROUTED — no catalog row carries its id
+# yet (C04 lands the trio with its ruled rungs) — so this header states no
+# rungs at all: prose may not claim a rung the rows do not carry.
+radiance-i4r:
+  app-template:
+    # THE PACK — fn's, byte-identical (D12): the SAME served file and the SAME
+    # fetch envelope (HF StillDeadcode/qwen3.8-next-flash-iqr-v4, file
+    # qwen3.8-next-flash-iqr-v4.rad, 121678372864 bytes / 113.32 GiB, lfs
+    # sha256 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0,
+    # ungated). The full ledger with its re-grounding provenance lives once in
+    # the fn block above — this block repeats the three DATA scalars the fetch
+    # FORM substitutes (a lane fact by D35), it does not re-home the ledger.
+    # PACK-SKIP PARAGRAPH: one pack serves both flash releases from the shared
+    # models PVC, and the marker below is the SAME marker file the fn lane
+    # already holds — so this lane's first boot is a marker-skip no-download
+    # against the pack fn fetched, not a second 113.32 GiB fetch. Without this
+    # sentence a reader prices a co-boot as two downloads. Served-path law is
+    # the D43 shape everywhere: modelPath / the env below / the rendered
+    # config's model entry move together or not at all.
+    modelPath: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+    # The fetch scalars clone fn's envelope (D35: the chart owns the generic
+    # fetch FORM, the lane supplies only these four scalars as DATA). A pack
+    # retarget moves the fn ledger AND both clone lanes together — the
+    # dual-edit legs red any half-move.
+    radianceFetch:
+      lfsSha: 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0
+      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/resolve/main/qwen3.8-next-flash-iqr-v4.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    # guaranteedMemoryGi = 110 — fn's working-set band, MIRRORED (D12: "both
+    # 110Gi-class"). Same pack, same 24576 pool, same tier posture, so the
+    # printed-budget price is fn's price; the smaller KV changes what the
+    # context COSTS (fewer KiB per token), never the band it is admitted
+    # against, and per the pair law a cheaper KV is a reason to watch the
+    # print, not a reason to pre-shrink the number. The pair's capacity test
+    # is the STRICT one (D13): this lane's printed M must EXCEED fn's printed
+    # figure — beating the live number, not merely meeting the fallback bar,
+    # is the point of the pair — and the ruled response to a miss is the
+    # one-line kv fallback edit (i6r) plus a DECISIONS line, never a FORM,
+    # profile or gate change. No shortfall band is authored for this lane:
+    # the boot print adjudicates (D13; the ACCEPTED_SHORTFALL map stays C04's
+    # lane only, C05 pins that key set).
+    # The fn block above owns the ledger prose (the cf-160 Q9 re-derivation
+    # and the printed-budget class law); this scalar mirrors its number, and
+    # the boot print still owns the value.
+    guaranteedMemoryGi: 110
+    # cpuCores: 8 — fn's cores, mirrored; nothing is inherited (cf-143 D26).
+    cpuCores: 8
+    controllers:
+      radiance:
+        # THE RESTING STATE: replicas 0, flipped only by an OWNER scale act —
+        # never a git default, never a failover target. The arithmetic is
+        # claim math, not policy: a TP2 shape pins BOTH cards of the 2-card
+        # pool, so while this lane is UP nothing else on the pool schedules —
+        # fn, its i8 twin, included (at most ONE TP2 lane up: 2 + 2 is more
+        # than the pool has; every other TP2 row and every TP1-beside-TP2 row
+        # is priced in the roster note's steady-state table). fn + this lane
+        # is additionally RAM-blocked (110 + 110 + ~25 is more than the
+        # 137.5-class node premise), so the KV pair never co-boots — going UP
+        # here means fn came DOWN first, per the switch discipline fn's block
+        # states. While it rests at 0 its peers hop answers the loud 502
+        # proxy error — the Service has no endpoints and llama-swap neither
+        # health-checks nor hides peers, so the refusal is visible, never a
+        # silent route to a dead id. Going UP is a Deployment-stage owner act
+        # carrying its own boot receipt, and the pair bar above (printed M
+        # strictly over fn's) must be on record before this id routes to
+        # anything.
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving SPECIFICS (D43): fn's fourteen-entry env
+            # projection with this lane's kv value and id — every fn presence
+            # kept present (pool, placement, ngram, spec tokens, checkpoint
+            # cadence: the same MoE working set), every fn absence kept
+            # absent. NO RADIANCE_MAX_NUM_SEQS line anywhere: the lane rides
+            # the FORM's shipped fallback 8, which is what the seqs-8 ruling
+            # means once the fallback IS 8 (an authored line equal to the
+            # fallback would be a second home for one fact), and the receipt
+            # gate reads that digit per lane (D49). And NO rotary-override
+            # entry: the native window above is the point — the optional
+            # channel stays unauthored here, the shipped proof of its
+            # optionality.
+            env:
+              - name: RADIANCE_MODEL_PATH
+                value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+              # THE KV SPLIT, and the ONLY serving-value difference between
+              # the flash pair. Owner 2026-11-30 ("pass the kv value in like
+              # the model"): the dtype is a REQUIRED per-lane input authored
+              # beside the model path, guarded :? by the serve FORM, rendered
+              # unconditionally — the chart ships no default to ride, so a
+              # lane cannot silently inherit a class it never chose. i4r is
+              # the smaller-KV class this lane exists to serve, and it parses
+              # only on 2.4.0+ (RESEARCH §4). ACCEPTANCE, published because
+              # no accuracy data for this class is published upstream: before
+              # this id routes anywhere, the owner-run tool-calling A/B
+              # against fn at the same context shows no quality regression,
+              # AND this lane's printed M (the D8 receipt gate, at the bar 8
+              # it rides) strictly exceeds fn's printed M (D13's stricter
+              # pair bar — beating the live figure, not just the digit, is
+              # the point of the pair). If either part misses, the ruled
+              # response is a ONE-LINE edit of THIS value to the fallback i6r
+              # plus a DECISIONS line: never a FORM change, never a profile
+              # change, never a gate change (the i6r-swap arm in
+              # charts/radiance/tests/test_i4r_acceptance.py makes that law
+              # executable, and the roster note publishes the criterion).
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i4r"
+              - name: RADIANCE_SERVED_ID
+                value: qwen3.8-flash-next-radiance-i4r
+              # RADIANCE_TP "2" EQUALS this pod's claim pin (both cards — the
+              # cross-channel law the suite charges per lane), and
+              # RADIANCE_TP_WIRE wht6 is fn's wire unchanged: the TP pair is
+              # this lane's whole geometry over the flash array, exactly as
+              # its i8 twin carries it.
+              - name: RADIANCE_TP
+                value: "2"
+              - name: RADIANCE_TP_WIRE
+                value: wht6
+              # Context rides the parent lane BY DERIVATION, not a second
+              # decision: 262144 is the pack's trained ceiling (fn's D5/D9
+              # annotation above owns the receipt history), and the smaller
+              # KV class changes what the window COSTS, never what it IS —
+              # so this lane holds fn's number, authors no rotary override
+              # beside it, and the boot print adjudicates.
+              - name: RADIANCE_MAX_MODEL_LEN
+                value: "262144"
+              # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
+              # fn's total-preserving restatement: the same ~24 GiB of
+              # pinned host RAM as the parent lane, split evenly across the
+              # two ranks. The boot print re-verifies what pins.
+              - name: RADIANCE_HOST_POOL_MIB
+                value: "24576"
+              - name: RADIANCE_GPU_HEADROOM_MIB
+                value: "96"
+              - name: RADIANCE_PREFIX_CACHE_MIB
+                value: "4096"
+              # The MoE tier posture is fn's, cloned: expert tiering with the
+              # disk n-gram tier (the O_DIRECT table never enters page
+              # cache), the pack's native MTP-3 drafter depth, the recipe's
+              # checkpoint cadence — every MoE-family term the dense q27
+              # siblings bar, present because this lane shares fn's family.
+              - name: RADIANCE_PLACEMENT
+                value: expert_tiered
+              - name: RADIANCE_NGRAM_PLACEMENT
+                value: disk
+              - name: RADIANCE_NUM_SPECULATIVE_TOKENS
+                value: "3"
+              - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
+                value: "2048"
+              - name: RADIANCE_CHECKPOINT_INTERVAL
+                value: "4096"
+            resources:
+              # 110 GiB request==limit — fn's band MIRRORED (the ledger scalar
+              # above; D12's 110Gi-class rule; the fn block owns the re-
+              # derivation prose once). cpu "8" because nothing is inherited.
+              # The claim is the QUOTED "2" in BOTH maps: the TP2 shape of the
+              # named pool, both cards while up (an unquoted value is a
+              # different Helm type; a straggler claim number PENDINGs the pod
+              # forever). Guaranteed QoS needs the pair EQUAL — a burstable
+              # lane OOM-kills the cards it is holding. The pool is FORCED,
+              # not chosen (plan D10): the node advertises no W7900 key, so a
+              # TP1 shape here could never schedule — this lane lives on the
+              # r9700 pair like its parent. fn + this lane is the pair the
+              # co-boot table books NO on both channels (2 + 2 over a pool of
+              # 2, and 110 + 110 + ~25 over the 137.5-class premise).
+              requests:
+                cpu: "8"
+                memory: "110Gi"
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: "8"
+                memory: "110Gi"
                 amd.com/gpu-r9700: "2"

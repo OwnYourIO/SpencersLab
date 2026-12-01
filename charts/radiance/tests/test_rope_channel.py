@@ -134,15 +134,25 @@ def test_c01_shipped_lane_composes_without_rope_and_its_leaves_are_pinned(lane):
 
 
 def test_c01_rope_is_an_absent_flag_rule_not_a_leaf_path():
-    """AC1: the mechanism is the existing absent-flag authority — the rope
-    rule joins ABSENT_FLAGS_BY_LANE/ABSENT_FLAGS as the FLAG string, and the
-    profile check proves the flag name appears nowhere in a shipped lane's
-    document (a bare grep for the word would miss a renamed leaf)."""
-    for lane in SHIPPED_LANES:
+    """AC1/AC2's absence law, asserted on the rendered document rather than a
+    word grep: NO landed lane's rendered config carries a rope-scaling leaf
+    at all, except a lane whose own values subtree authors the rope env
+    (today: none — all six lanes, the fresh radiance-i4r included, are the
+    SHIPPED proof C03 owes; from C04 the sole authoring lane is
+    radiance-long-context and it is legitimately exempt). A chart that
+    hardcoded an empty leaf, or a FORM that shipped a rotary default to
+    everyone, lands here — the companion plant legs prove the channel DOES
+    render when a lane authors a value."""
+    for lane in R.ALL_LANE_NAMES:
+        try:
+            if "RADIANCE_ROPE_SCALING" in R.lane_block_text(lane):
+                continue
+        except AssertionError:
+            pass  # no values block on disk: the render below cannot carry the leaf either
         res = R.profile_config_check(lane, R.lane_rendered_config(lane))
         rope_leaf = "rope-scaling"
         assert rope_leaf not in res["leaves"] or not res["leaves"][rope_leaf], (
-            f"C01 AC1: {lane} carries a rope-scaling leaf — absent means NOWHERE (D49)"
+            f"C01 AC1 / C03 AC2: {lane} carries a rope-scaling leaf — absent means NOWHERE (D49)"
         )
 
 
