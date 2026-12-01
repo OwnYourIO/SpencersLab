@@ -927,7 +927,21 @@ const o = load(process.argv[2]);
 const provs = o.providerMetas || o.providers || {};
 const models = (provs['gpu-ai'] || {}).models || {};
 const capEq = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => x === b[i]);
-const CTX_CATALOG = 262144;
+// Per-row context authority (cf-161 C01 Spec C, C01.md Tests "Catalog law"):
+// the five radiance family rows keyed at their BASE ids, resolver stripping
+// the -urgent/-low class suffixes. A single fleet constant would swallow the
+// row-level figures the D27 pin protects per row — the map keeps the per-row
+// wording, and an unresolvable row is an ERROR, never a default (a future
+// context-diverse family joins with its OWN figure in its wave, which is how
+// C04's long-context trio will land here).
+const CTX_BY_ROW = {
+  'qwen3.8-flash-next-radiance': 262144,      // fn trio
+  'qwen3.8-27b-radiance': 262144,             // q27 trio
+  'qwen3.8-flash-next-radiance-tp1': 262144,  // flash-TP1 trio
+  'qwen3.8-27b-radiance-tp2': 262144,         // 27b-TP2 trio
+  'qwen3.8-27b-radiance-i4r': 262144,         // 27b i4r trio
+};
+function ctxFor(k) { return CTX_BY_ROW[k.replace(/-(urgent|low)$/, '')]; }
 const errs = [];
 for (const [k, prio] of [['qwen3.8-flash-next-radiance', 5],
                          ['qwen3.8-flash-next-radiance-urgent', 9],
@@ -936,8 +950,11 @@ for (const [k, prio] of [['qwen3.8-flash-next-radiance', 5],
   if (!e) { errs.push(`${k}: catalog row missing — the fn trio is SHIPPED (cf-143 C05); its disappearance is a regression, not a pending chunk`); continue; }
   if (e.modelID !== 'qwen3.8-flash-next-radiance')
     errs.push(`${k}: modelID is ${e.modelID}, want the shared wire value qwen3.8-flash-next-radiance (D7)`);
-  if (!e.limit || e.limit.context !== CTX_CATALOG)
-    errs.push(`${k}: limit.context is ${JSON.stringify((e.limit || {}).context)}, want ${CTX_CATALOG} (the owner's radiance catalog figure — b3d7fada8, protected by D27; re-pinning it to the served 200000 is an owner act, not a ticket act (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure)`);
+  const wantCtx = ctxFor(k);
+  if (wantCtx === undefined)
+    errs.push(`${k}: no per-row context authority in CTX_BY_ROW — a radiance-family row must resolve through its family base id (the D27 per-row pin; there is no fleet default)`);
+  else if (!e.limit || e.limit.context !== wantCtx)
+    errs.push(`${k}: limit.context is ${JSON.stringify((e.limit || {}).context)}, want ${wantCtx} (the owner's radiance catalog figure — b3d7fada8, protected by D27; re-pinning it to the served 200000 is an owner act, not a ticket act (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure)`);
   if (!e.body || e.body.priority !== prio)
     errs.push(`${k}: body.priority is ${JSON.stringify((e.body || {}).priority)}, want ${prio} (Q2 HIGHER-WINS: urgent 9 / default 5 / low 1 — a 1/5/9 port of the retired vLLM numbers is exactly the inversion bug RESEARCH RQ2 names)`);
   if (!e.name) errs.push(`${k}: no descriptive name`);
@@ -964,8 +981,11 @@ for (const [k, prio] of [['qwen3.8-27b-radiance', 4],
   if (!e) { errs.push(`${k}: catalog row missing (C15 adds the q27 trio)`); continue; }
   if (e.modelID !== 'qwen3.8-27b-radiance')
     errs.push(`${k}: modelID is ${e.modelID}, want the shared q27 wire value qwen3.8-27b-radiance (honest-id law, the fn trio's D7 pattern cloned)`);
-  if (!e.limit || e.limit.context !== CTX_CATALOG)
-    errs.push(`${k}: limit.context is ${JSON.stringify((e.limit || {}).context)}, want ${CTX_CATALOG} (the owner's radiance-family catalog figure — b3d7fada8/D27; q27's PER-SESSION served ceiling is the chart's --max-model-len 262144 (PROVISIONAL until the C04 D8 receipt gate prints; the pre-C02 figure was 200000), and the ~335-409K aggregate is a CONCURRENCY caveat, not a context number — §R19-Q1)`);
+  const wantCtx = ctxFor(k);
+  if (wantCtx === undefined)
+    errs.push(`${k}: no per-row context authority in CTX_BY_ROW — a radiance-family row must resolve through its family base id (the D27 per-row pin; there is no fleet default)`);
+  else if (!e.limit || e.limit.context !== wantCtx)
+    errs.push(`${k}: limit.context is ${JSON.stringify((e.limit || {}).context)}, want ${wantCtx} (the owner's radiance-family catalog figure — b3d7fada8/D27; q27's PER-SESSION served ceiling is the chart's --max-model-len 262144 (PROVISIONAL until the C04 D8 receipt gate prints; the pre-C02 figure was 200000), and the ~335-409K aggregate is a CONCURRENCY caveat, not a context number — §R19-Q1)`);
   if (!e.body || e.body.priority !== prio)
     errs.push(`${k}: body.priority is ${JSON.stringify((e.body || {}).priority)}, want ${prio} (OQ-16: 8/4/0 sits strictly below fn's 9/5/1 without inverting higher-wins — the strict-less-than relation is this exact-pin arithmetic, fn's rows pinned above)`);
   if (!e.name) errs.push(`${k}: no descriptive name`);

@@ -133,7 +133,8 @@ reaches the config structurally: on 2.x the served name IS the models: entry
 key, the id peers and the catalog rows route by — and it is the release's own
 data, never the chart's. The KV cache dtype follows the same law:
 RADIANCE_KV_CACHE_DTYPE is a REQUIRED input the lane authors, exactly like
-the pack path — the FORM carries no dtype default to ride.
+the pack path — the FORM carries no dtype default to ride, and a lane may
+pass a rotary override; a lane that does not, renders without it.
 
 Debug access from outside the cluster (kubectl only — not a client path):
 

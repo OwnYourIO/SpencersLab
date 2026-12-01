@@ -210,7 +210,11 @@ def test_c01_sentinel_rope_renders_verbatim_and_no_fallback_byte_exists():
         "C01 AC3: the FORM carries a ${RADIANCE_ROPE_SCALING:-...} fallback — an optional "
         "channel with a shipped default re-sizes every unenv-ed lane (the D-16 lesson)"
     )
-    guards = chart.count(":?}")
+    # The guards are the ${VAR:?message} shape — a message follows every :?,
+    # so the count token is ":?" itself (authoring correction, coord ruling
+    # 2026-12-01: the original ":?}" counted zero of a shape the FORM never
+    # had; same law, same bite).
+    guards = chart.count(":?")
     assert guards == 5, (
         f"C01 AC3: the FORM has {guards} :? required guards, want exactly 5 — rope joins as "
         "the OPTIONAL arm; a sixth guard makes an unauthored lane a boot failure (C01 law)"

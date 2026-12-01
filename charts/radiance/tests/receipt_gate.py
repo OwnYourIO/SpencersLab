@@ -73,9 +73,33 @@ LANES = (
 )
 
 FN_LANE = "radiance"
-# Expected served figure on ALL FIVE lanes post-C02 (PROVISIONAL until this
-# gate closes it); the block hard-wires it, the gate checks the item's presence.
-EXPECTED_SERVED = 262144
+# The PER-LANE served-context authority (cf-161 C01 AC6, Spec B): the figure
+# each lane's item 1 must show and each near-full ask derives from — a
+# per-lane table, never a fleet constant. The retired single-figure shape
+# (EXPECTED_SERVED) was read by nothing while the block hard-wired the digit;
+# C01 makes the table the law: the block's fourth spec field is checked
+# against it at import, and the item-9 tooth resolves through lane_ctx(). A
+# different-context lane joins with its OWN row in its own wave, co-moving
+# with its LANES entry.
+LANE_CONTEXT = {
+    "radiance": 262144,
+    "radiance-q27": 262144,
+    "radiance-flash-tp1": 262144,
+    "radiance-q27-tp2": 262144,
+    "radiance-q27-i4r": 262144,
+}
+
+
+def lane_ctx(lane: str) -> int:
+    """Per-lane served context. The KeyError NAMES the table on purpose — a
+    lane missing here is a co-move miss in that lane's wave; a fleet fallback
+    would re-create the uniformity C01 AC6 removes."""
+    if lane not in LANE_CONTEXT:
+        raise KeyError(
+            f"lane_ctx: {lane!r} is not in receipt_gate.LANE_CONTEXT — every lane joins "
+            "this table in the same change as its LANES entry (no fleet fallback figure)"
+        )
+    return LANE_CONTEXT[lane]
 # The M bar is NOT a constant and NOT a single whole-chart value: the bar is
 # resolved per lane = the chart's FORM fallback overridden by that lane's
 # RADIANCE_MAX_NUM_SEQS env. [cf-161 re-anchor, dated]: the D-16 authored-5
@@ -134,20 +158,22 @@ mkdir -p tests/radiance-receipt
 # included) are gpu-homed — no leg of this block targets another cluster.
 RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 
-# Per-lane spec: <name>|<held GiB>|<served id>. The expected served figure is
-# 262144 on ALL FIVE lanes post-C02 (the context move stays uniform: D1/D2/D5/
-# D9); the seqs is NOT assumed uniform — the gate reads each lane's own
-# configured --max-num-seqs (D-16 mechanism; cf-161 re-anchor: every lane
-# currently rides the shipped fallback 8, no lane env authored). The fifth lane
-# is the cf-161 i4r rebase (gpu home, its own served id).
+# Per-lane spec: <name>|<held GiB>|<served id>|<served ctx> (the fourth field
+# is cf-161 C01 AC6: item 1's expected figure, the item-6 parenthetical and
+# the item-9 near-full ask all derive from it — a context-diverse fleet makes
+# the old uniform-digit assumption wrong by construction). The literals below
+# are checked against the LANE_CONTEXT table at import, so field and table
+# cannot drift. The seqs is NOT assumed uniform either — the gate reads each
+# lane's own configured --max-num-seqs (D-16 mechanism; cf-161 re-anchor:
+# every lane currently rides the shipped fallback 8, no lane env authored).
 for spec in \
-  "radiance|110|qwen3.8-flash-next-radiance" \
-  "radiance-q27|24|qwen3.8-27b-radiance" \
-  "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1" \
-  "radiance-q27-tp2|24|qwen3.8-27b-radiance-tp2" \
-  "radiance-q27-i4r|24|qwen3.8-27b-radiance-i4r"
+  "radiance|110|qwen3.8-flash-next-radiance|262144" \
+  "radiance-q27|24|qwen3.8-27b-radiance|262144" \
+  "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1|262144" \
+  "radiance-q27-tp2|24|qwen3.8-27b-radiance-tp2|262144" \
+  "radiance-q27-i4r|24|qwen3.8-27b-radiance-i4r|262144"
 do
-  name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; id=${rest#*|}
+  name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; rest=${rest#*|}; id=${rest%%|*}; ctx=${rest#*|}
   log=tests/radiance-receipt/$name.log
   : > "$log"
   echo "=== lane $name (held $held GiB, served $id) @ $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" >> "$log"
@@ -165,10 +191,10 @@ do
   # item 1: the /diagnostics config echo shows the served figure
   dline=$(grep -Ei 'max[._-]model[._-]len' "$tmp/diag.txt" 2>/dev/null | head -1 || true)
   dfig=$(printf '%s\n' "$dline" | grep -Eo '[0-9]+' | tail -1 || true)
-  if [ -n "$dline" ] && [ "$dfig" = "262144" ]; then
+  if [ -n "$dline" ] && [ "$dfig" = "$ctx" ]; then
     echo "ITEM1: DIAG_OK $dline" >> "$log"
   else
-    echo "ITEM1: DIAG_MISMATCH observed=${dfig:-<none>} want=262144 raw=${dline:-<no max-model-len line in the /diagnostics echo>}" >> "$log"
+    echo "ITEM1: DIAG_MISMATCH observed=${dfig:-<none>} want=$ctx raw=${dline:-<no max-model-len line in the /diagnostics echo>}" >> "$log"
   fi
 
   # item 2: the VRAM-split lines (weights vs KV pool per card)
@@ -211,13 +237,13 @@ do
     echo "ITEM5: SLOTS_MISSING no checkpoint-slot line in the boot log" >> "$log"
   fi
 
-  # item 6: the prefix-cache tier warning (EXPECTED at 262144 — the 4Gi tier
-  # vs the 8.0/16.0 GiB full session)
+  # item 6: the prefix-cache tier warning (EXPECTED at the lane's own ctx —
+  # the tier-vs-full-session warning is a function of the served window)
   wline=$(grep -Ei 'prefix[ -]?cache' "$tmp/boot.log" 2>/dev/null | grep -Ei 'smaller|tier|warning|less' | head -1 || true)
   if [ -n "$wline" ]; then
     echo "ITEM6: WARN_OK $wline" >> "$log"
   else
-    echo "ITEM6: WARN_MISSING no prefix-cache tier warning in the boot log (expected at 262144)" >> "$log"
+    echo "ITEM6: WARN_MISSING no prefix-cache tier warning in the boot log (expected at $ctx)" >> "$log"
   fi
 
   # item 7: memory.peak + oom_kill=0
@@ -240,11 +266,12 @@ do
     echo "ITEM8: PEER_HOP_FAIL code=$code" >> "$log"
   fi
 
-  # item 9: ONE near-262144 session accepted (a real request at ~262144
-  # context — the engine must fund it before it starts)
-  code=$(curl -s -o "$tmp/r9.json" -w '%{http_code}' -X POST http://127.0.0.1:18080/v1/chat/completions -H 'Content-Type: application/json' -d "{\"model\":\"$id\",\"messages\":[{\"role\":\"user\",\"content\":\"x\"}],\"max_tokens\":262143}" || echo FAIL)
+  # item 9: ONE near-full session accepted at THIS lane's window (ctx-1
+  # tokens — the engine must fund it before it starts; cf-161 C01 AC6 derives
+  # the ask from the spec line's ctx field, never a fleet digit)
+  code=$(curl -s -o "$tmp/r9.json" -w '%{http_code}' -X POST http://127.0.0.1:18080/v1/chat/completions -H 'Content-Type: application/json' -d "{\"model\":\"$id\",\"messages\":[{\"role\":\"user\",\"content\":\"x\"}],\"max_tokens\":$((ctx - 1))}" || echo FAIL)
   if [ "$code" = "200" ]; then
-    echo "ITEM9: NEAR_FULL_OK 262143" >> "$log"
+    echo "ITEM9: NEAR_FULL_OK $((ctx - 1))" >> "$log"
   else
     echo "ITEM9: NEAR_FULL_FAIL code=$code" >> "$log"
   fi
@@ -252,7 +279,10 @@ do
   # fn ONLY: the admitted-sessions smoke (SMOKE_SESSIONS near-FULL sessions at
   # once, each admitted or not, matching fn's configured seqs — the silent
   # failure mode's loud check; cf-161 re-anchor puts fn back at the fallback 8,
-  # restoring D9(b)'s count)
+  # restoring D9(b)'s count). The near-full token here stays the LITERAL
+  # 262143 by ruling: this loop is fn's enumeration (fn's own window minus
+  # one), not the per-lane channel — the suite pins it as the block's only
+  # six-digit near-full literal.
   if [ "$name" = "radiance" ]; then
     pids=""
     i=1
@@ -273,6 +303,21 @@ done
 echo "receipt block done — logs in tests/radiance-receipt/"
 echo "run the closing gate: python3 charts/radiance/tests/receipt_gate.py --gate"
 """
+
+# C01 AC6 anti-drift law (Spec B): the block's fourth spec field and the
+# LANE_CONTEXT table are one fact stated twice — they must agree at import,
+# and every table lane must be enumerated. A lane joining one surface without
+# the other dies here before any owner runs the block.
+_specs = re.findall(r'"([a-z0-9-]+)\|([0-9]+)\|([^|"]+)\|([0-9]+)"', RECEIPT_COMMAND_BLOCK)
+assert {s[0] for s in _specs} == set(LANE_CONTEXT), (
+    f"C01 AC6: the block enumerates {sorted(s[0] for s in _specs)} but LANE_CONTEXT names "
+    f"{sorted(LANE_CONTEXT)} — the two co-move with every lane"
+)
+for _name, _held, _id, _ctx in _specs:
+    assert int(_ctx) == lane_ctx(_name), (
+        f"C01 AC6: the block spells {_name} ctx {_ctx} but the LANE_CONTEXT table says "
+        f"{lane_ctx(_name)} — fix the literal or the table, never both wrong"
+    )
 
 # The raw pool-backs line's M figure — documented shape: "kv: the pool backs
 # N% of the worst case ... M full-length sessions" (the cf-143 print's form;
@@ -427,6 +472,22 @@ def gate(logs_dir: Path, values_path: Path | None = None,
                 continue
             fail_state = " ".join(m for m in line.split(" ", 1)[1].split()[:2])
             diags.append(f"{lane}: item {num} ({desc}) — {fail_state}: {line[len(f'ITEM{num}: '):]}")
+        # C01 AC6 post-marker tooth: an OK marker alone is not a pass — the
+        # near-full figure the block echoed must be THIS lane's ctx-1. A lane
+        # whose window moved while its print kept the fleet figure is exactly
+        # the drift the per-lane table exists to catch (absence-of-figure is
+        # equally a refusal — the marker without its receipt proves nothing).
+        line9 = _item_line(text, 9)
+        if line9 is not None and line9.split(" ", 1)[1].split(" ", 1)[0] == "NEAR_FULL_OK":
+            fig9 = re.search(r"NEAR_FULL_OK\s+(\d+)", line9)
+            want9 = lane_ctx(lane) - 1
+            if fig9 is None or int(fig9.group(1)) != want9:
+                diags.append(
+                    f"{lane}: item 9 carries NEAR_FULL_OK {fig9.group(1) if fig9 else '<no figure>'} "
+                    f"but this lane's ctx-1 is {want9} — the near-full figure must be derived "
+                    "from the lane's own context (a fleet figure on a moved lane is not "
+                    "the session this gate funds)"
+                )
         # The M bar resolves PER LANE now (D-16): a chart-level read failure
         # refuses every lane; otherwise the chart fallback with this lane's env
         # override. Two lanes with different bars is the designed state, never

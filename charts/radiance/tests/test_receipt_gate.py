@@ -73,9 +73,32 @@ _DEFAULT_M = {"radiance-i4r": "8.0", "radiance-long-context": "6.5"}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
+# The two flash siblings have RULED windows (D18 swap: i4r 262144,
+# long-context 524288) but join R.LANE_CONTEXT only in their own waves
+# (C03/C04). The C05 fixture legs print those lanes' receipts BEFORE they
+# land, so the builder resolves them through their own ruled constants —
+# per-lane authorities, never a fleet figure. The import-time check below
+# makes this map self-retiring: the moment a lane joins LANE_CONTEXT, the
+# fixture follows the map and the two must agree.
+_PRELANDED_CTX = {R.I4R_APP_NAME: R.I4R_CTX, R.LONGCTX_APP_NAME: R.LONGCTX_CTX}
+for _ln, _ruled in _PRELANDED_CTX.items():
+    if _ln in R.LANE_CONTEXT:
+        assert R.LANE_CONTEXT[_ln] == _ruled, (
+            f"C01 AC6 co-move: {_ln} joined LANE_CONTEXT at {R.LANE_CONTEXT[_ln]} but the "
+            f"ruled figure is {_ruled} — fix the map or the ruling, and this fixture map"
+        )
+
+
 def _lane_ctx(lane: str) -> int:
-    ctx = getattr(R, "lane_context", None)
-    return ctx(lane) if ctx is not None else 262144
+    # The map first, always: the accessor's presence IS the C01 tooth (Spec
+    # A) — a genuinely unknown lane KeyErrors naming the map, never a fleet
+    # figure. The named pre-landed lanes above are the only pre-map reads.
+    try:
+        return R.lane_context(lane)
+    except KeyError:
+        if lane in _PRELANDED_CTX:
+            return _PRELANDED_CTX[lane]
+        raise
 
 
 def _lane_authors_rope(lane: str) -> bool:
@@ -519,11 +542,12 @@ def test_c01_block_carries_the_per_lane_ctx_field_and_no_bare_near_full(tmp_path
     for lane in G.LANES:
         line = next((ln for ln in block.splitlines() if f'"{lane}|' in ln), "")
         fields = line.split("|")
-        assert len(fields) >= 4 and fields[3].strip().rstrip('"').isdigit(), (
-            f"C01 AC6: the {lane} spec line has no per-lane ctx field: {line!r}"
-        )
+        # field 4 is followed by `"` and the shell line-continuation, so read
+        # the digits, never a strip-the-quotes dance: the field is the digits.
+        fig = _rx.match(r"\s*(\d+)", fields[3]) if len(fields) >= 4 else None
+        assert fig, f"C01 AC6: the {lane} spec line has no per-lane ctx field: {line!r}"
         want = str(_lane_ctx(lane))
-        assert fields[3].strip().rstrip('"') == want, (
+        assert fig.group(1) == want, (
             f"C01 AC6: {lane} spec ctx field is {fields[3].strip()!r}, the lane authority says {want}"
         )
     near_fulls = [ln for ln in block.splitlines()
@@ -531,6 +555,28 @@ def test_c01_block_carries_the_per_lane_ctx_field_and_no_bare_near_full(tmp_path
     assert not near_fulls, (
         f"C01 AC6: the block echoes a SIX-DIGIT literal at item 9 — the near-full ask "
         f"must derive from the per-lane ctx field: {near_fulls}"
+    )
+
+
+
+def test_c01_fn_smoke_loop_keeps_its_literal_near_full_token():
+    """The fn-only admitted-sessions smoke is fn's OWN enumeration (fn's
+    window minus one, SMOKE_SESSIONS of them) — by ruling its near-full token
+    stays the literal 262143 while item 9 derives from the ctx field. The
+    enumeration leg pins that literal's presence AND its uniqueness: exactly
+    one six-digit near-full token survives in the block, inside the fn arms
+    (any second one is a per-lane channel re-hardcoding)."""
+    block = G.RECEIPT_COMMAND_BLOCK
+    # Command bytes only: a comment may EXPLAIN the literal, the law pins the
+    # token's survival in the executable shape.
+    holders = [ln for ln in block.splitlines()
+               if "262143" in ln and not ln.lstrip().startswith("#")]
+    assert len(holders) == 1, (
+        f"C01: the block carries {len(holders)} executable six-digit near-full tokens — "
+        "the fn smoke loop's literal stays (enumeration), item 9's must be derived"
+    )
+    assert "s$i" in holders[0], (
+        f"C01: the surviving literal sits outside the fn smoke loop: {holders[0][:120]!r}"
     )
 
 
@@ -712,7 +758,8 @@ def test_c05_block_surface_seven_lanes_both_ctx_and_both_items():
     for lane in (*G.LANES, R.I4R_APP_NAME, R.LONGCTX_APP_NAME):
         assert f'"{lane}|' in block, f"C05 AC7: the block does not enumerate {lane}"
     spec_lines = [ln for ln in block.splitlines() if "|110|" in ln or "|24|" in ln]
-    ctxs = [ln.split("|")[3].strip().rstrip('"') for ln in spec_lines if len(ln.split("|")) >= 4]
+    ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1)
+            for ln in spec_lines if len(ln.split("|")) >= 4 and _rx.match(r"\s*(\d+)", ln.split("|")[3])]
     assert ctxs.count(str(R.LONGCTX_CTX)) == 1, \
         f"C05 AC7: exactly one lane may spell the 524288 figure, found {ctxs}"
     assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"

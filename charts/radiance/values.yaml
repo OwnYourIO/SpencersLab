@@ -265,9 +265,14 @@ app-template:
           #     arm would silently re-size every parked lane's worst case
           #     against a budget no print funded (2026-11-23 owner rulings
           #     R1/R2, DECISIONS D-3/D-16, unchanged in duty by cf-161).
-          # Every other arm below stays absent-means-absent, which is how the
-          # dense lanes omit the whole expert family without this FORM knowing
-          # which lane it serves.
+          # The OPTIONAL class: every arm below is absent-means-absent, which
+          # is how the dense lanes omit the whole expert family without this
+          # FORM knowing which lane it serves. Since cf-161 C01 (DECISIONS D2)
+          # the rotary-override channel RADIANCE_ROPE_SCALING rides this class
+          # too: a lane that authors no override renders no rope byte. The
+          # three classes in full — REQUIRED: the five guards above (model,
+          # id, tp, context, kv); OPTIONAL: every arm below, rope included;
+          # FALLBACK: the seqs byte alone.
           # Receipt-gate guardrail: the gate reads each lane's M bar from the
           # fallback digit in these bytes and refuses when it finds two
           # distinct digits, so prose here must not spell the seqs key beside a
@@ -291,6 +296,16 @@ app-template:
               max-num-batched-tokens: $RADIANCE_MAX_NUM_BATCHED_TOKENS"
           [ -n "${RADIANCE_CHECKPOINT_INTERVAL:-}" ] && opts="$opts
               checkpoint-interval: $RADIANCE_CHECKPOINT_INTERVAL"
+          # The rope arm is OPTIONAL-class like its neighbours; two of its
+          # bytes carry suite teeth. The unset guard spells a single dash:
+          # the suite's sourcing sweep refuses any VAR:- byte on this
+          # channel by prefix — that refusal is how the no-fallback law is
+          # read — so the guard must not wear the prefix. The value renders
+          # quoted: the composed line must read rope-scaling: "value",
+          # matching the model and kv-cache-dtype quoting below — a bare
+          # colon-bearing value is the YAML mapping-values shape.
+          [ -n "${RADIANCE_ROPE_SCALING-}" ] && opts="$opts
+              rope-scaling: \"$RADIANCE_ROPE_SCALING\""
           # The reserve arm opens its own scope: 2.0 moved this key under the
           # memory: block (RESEARCH §3), and an unset env must emit the scope as
           # little as it emits the key — a lone empty scope is a key the profile

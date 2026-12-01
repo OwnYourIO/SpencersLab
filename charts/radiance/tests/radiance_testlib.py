@@ -911,6 +911,7 @@ KV_SENTINEL = "bf16"
 LANES = {
     FLASH_TP1_APP_NAME: {
         "release": FLASH_TP1_RELEASE,
+        "ctx": 262144,
         "served_id": FLASH_TP1_SERVED_ID,
         "memory": FLASH_TP1_MEMORY,
         "claim": FLASH_TP1_CLAIM_COUNT,
@@ -924,6 +925,7 @@ LANES = {
     },
     Q27_TP2_APP_NAME: {
         "release": Q27_TP2_RELEASE,
+        "ctx": 262144,
         "served_id": Q27_TP2_SERVED_ID,
         "memory": Q27_TP2_MEMORY,
         "claim": Q27_TP2_CLAIM_COUNT,
@@ -937,6 +939,7 @@ LANES = {
     },
     Q27_I4R_APP_NAME: {
         "release": Q27_I4R_RELEASE,
+        "ctx": 262144,
         "served_id": Q27_I4R_SERVED_ID,
         "memory": Q27_I4R_MEMORY,
         "claim": Q27_I4R_CLAIM_COUNT,
@@ -991,6 +994,38 @@ assert set(LANE_POOL_CLAIM) == set(ALL_LANE_NAMES), (
     "cf-161 C04: the per-lane pool authority map and the lane roster diverged — "
     "every lane rides exactly one pool in this map"
 )
+
+# The PER-LANE served-context authority (cf-161 C01 AC6): the figure each
+# lane's receipt, near-full ask and catalog/served leg resolve against — a
+# per-lane map, never a fleet constant (a different-context lane is a ROW
+# here, not a new law). The future long-context lane joins with its own
+# figure in its own wave, co-moving with its values block, its LANES spec
+# (the ctx key) and the receipt gate's LANE_CONTEXT table.
+LANE_CONTEXT = {
+    "radiance": 262144,
+    Q27_APP_NAME: 262144,
+    FLASH_TP1_APP_NAME: 262144,
+    Q27_TP2_APP_NAME: 262144,
+    Q27_I4R_APP_NAME: 262144,
+}
+assert set(LANE_CONTEXT) == set(ALL_LANE_NAMES), (
+    "cf-161 C01: the per-lane context authority and the lane roster diverged — "
+    "every lane carries its own ctx row in this map"
+)
+
+
+def lane_context(lane: str) -> int:
+    """The lane's ruled served-context. The KeyError NAMES the map on purpose:
+    a lane missing from LANE_CONTEXT is a co-move miss in that lane's own
+    wave, and silently falling back to a fleet figure would re-create the
+    uniformity C01 AC6 removes — the tooth IS the KeyError."""
+    if lane not in LANE_CONTEXT:
+        raise KeyError(
+            f"lane_context: {lane!r} is not in radiance_testlib.LANE_CONTEXT — "
+            "the lane joins that map in the same wave as its values block; "
+            "there is no fleet fallback figure"
+        )
+    return LANE_CONTEXT[lane]
 
 
 def lane(name: str) -> dict:
@@ -1244,6 +1279,11 @@ ENV_OPTIONAL = {
     ENV_PREFIX + "NUM_SPECULATIVE_TOKENS": "--num-speculative-tokens",
     ENV_PREFIX + "MAX_NUM_BATCHED_TOKENS": "--max-num-batched-tokens",
     ENV_PREFIX + "CHECKPOINT_INTERVAL": "--checkpoint-interval",
+    # cf-161 C01 (D2): the rotary-override channel joins the OPTIONAL class
+    # exactly like its neighbours — a lane that authors no override renders no
+    # rope byte, and a :? guard here would force every lane to author one (the
+    # FORM's guard count stays the required-class five).
+    ENV_PREFIX + "ROPE_SCALING": "--rope-scaling",
 }
 # ENV_DEFAULTED (2026-11-feat-radiance-fp8v4-lane, DECISIONS D-3/D-16; HALVED by
 # cf-161 owner 2026-11-30): the SEQS channel keeps the shipped-fallback law —
@@ -1662,6 +1702,10 @@ YAML_KEY_BY_FLAG = {
     "--num-speculative-tokens": "num-speculative-tokens",
     "--max-num-batched-tokens": "max-num-batched-tokens",
     "--checkpoint-interval": "checkpoint-interval",
+    # cf-161 C01: the FORM composes this key under models.<ID> when the lane
+    # authors the env; the token NEVER appears in the serve FORM bytes (the
+    # arm writes the YAML key), so the legacy-token scan keeps passing.
+    "--rope-scaling": "rope-scaling",
 }
 # The served id is NOT a config key any more (R6): it is the entry key under
 # the `models:` mapping — structural, handled by served_models_keys().
