@@ -298,3 +298,31 @@ fractional M truth (4.7 parses 4.7, refusals quote the log's own figure); band-i
 (the six unruled lanes refuse at 6.5); zero pod-spec change; single-ctx divergence; every authority
 at seven — values file, NOTES, roster, acceptance note, receipt block, M9, CI steps, no home left
 at five/six. No open NEEDS_INFO; every chunk row carries its verdict trail.
+
+### Round 2 — 2026-12-01: APPROVED. The one blocker is repaired and re-proved.
+
+Repaired in the tree (`tests/notes/radiance-q27-boot.sh` +21/−2 + the FRICTION attribution row):
+a dated, narrow canon inside T2's `flag_multiset` — `--config` values only, stripping only
+`^<tempdir>/radiance-serve-[^/]+/` (the harness's own `TemporaryDirectory` prefix). Probe-verified:
+literal `/tmp/radiance.yaml` in → unchanged; `/elsewhere.yaml` and `/var/lib/…` pass through
+untouched; non-`--config` flags untouched. Flip evidence (all solo): full script **6 ok, rc 0**;
+before-state honestly reproduced — a canon-neutralised /tmp copy reddens with the EXACT round-1
+multiset diff (`note-side {'--config /tmp/radiance.yaml': 1}, composed-side
+{'--config /tmp/radiance-serve-XXXX/radiance.yaml': 1}`); teeth via `$RAD_Q27_NOTE` — planted
+`/elsewhere.yaml` → red quoting the planted value, `--config` removed → red (note-side empty),
+unmodified control → green. The note itself is byte-untouched (zero-diff; last commit 89cda4cd1,
+pre-run — production truth intact). Battery re-read at the tip+repair: radiance **391P/0F** exact
+(27.59 s); runbook 5-ok, roster 5-ok, host-tuning 4-ok, tp2 3-ok, amd-gpu-naming 5-ok,
+relocation 8-ok, all rc 0; surface bare 9-ok, M9 rc 0; `--commands` rc 0, `--gate` rc 1 with the
+seven refusals; aislop score 100 / 0 errors (163 files). Quoted reds unchanged: amd-gpu 14F/23P,
+cf160-pointers p3, M8[C05] (its deferred row now names the rulesync regeneration for the PR
+body). Recorded edge (accepted, non-blocking): the canon runs inside `flag_multiset`,
+which both sides pass, so a note asserting a `/tmp/radiance-serve-*/…` path would canon-match —
+that path class is
+the harness's own artifact name, never a serving truth a note can assert; the real drift class
+(the production literal moving) reddens, proven by the planted-path tooth. Round 1's three
+non-blocking findings are booked in `deferred[]` (M8 regeneration wording, next-touch roll-up,
+blocker attribution). **Final verdict: APPROVED — the seven-lane end state verified in round 1
+stands; `plan_status: complete`.** Everything that remains is owner-executed: the memlock drop-in
+window, the receipt run that closes PROVISIONAL, the Argo diff, the W7900 advertisement, the
+tool-calling A/B — the landing itself (merge/PR) is owner-owned per the Hard rules.

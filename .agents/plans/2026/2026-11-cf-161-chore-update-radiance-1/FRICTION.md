@@ -93,3 +93,15 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   C07 review's minor 1 names `tmp_path` as the proven-equivalent fix.
   Resolution: per-leg attribution + solo re-run; the FINAL whole-plan review
   runs ALONE; tmp_path rides the next touch of test_scrape_annotations.py.
+- [test final-review, 2026-12-01, D21 CASUALTY]: the D21 isolation fix (20d880bb9,
+  `e["TMPDIR"] = str(root)` in compose_serve_argv) moved the sandboxed serve FORM's
+  config from /tmp/radiance.yaml to $TMPDIR/radiance.yaml; `tests/notes/radiance-q27-boot.sh`
+  T2 compared the note block's flag/VALUE multiset against the composed argv, so the
+  path rode byte-equality and T2 went deterministically red (5/5) at the tip — the only
+  blast-radius hit (runbook T2 twin walks path-free facts["config"]; the 391 suite stayed
+  green). Fixed test-side: a narrow sandbox-root canon (tempdir + the harness's own
+  radiance-serve- TemporaryDirectory prefix) normalizes the generated root out of the
+  compared --config value; the NOTE stays production-truth (pod boots with TMPDIR unset:
+  /tmp/radiance.yaml) and was not edited. Teeth re-proven both ways (planted
+  --config /elsewhere.yaml red; missing --config red; clean control green). Never
+  re-tighten T2 to a literal /tmp equality while compose_serve_argv sets TMPDIR.

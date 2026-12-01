@@ -264,6 +264,23 @@ assert facts["rc"] == 0 and facts["argv"], (
 )
 landed = list(facts["argv"])
 
+# Final-review D21 normalization (2026-12-01, dated): compose_serve_argv now
+# sets TMPDIR=str(root) for per-run isolation (20d880bb9), so the sandboxed
+# serve FORM writes its config at $TMPDIR/radiance.yaml — a generated
+# /tmp/radiance-serve-XXXXXX path — while the NOTE is production truth (a pod
+# boots with TMPDIR unset: /tmp/radiance.yaml) and is NOT edited. The equality
+# stands; only the generated sandbox root is canonicalised out of the compared
+# --config value. NEVER re-tighten this to a literal /tmp equality while
+# compose_serve_argv sets TMPDIR, and keep the canon narrow (tempdir + the
+# harness's own TemporaryDirectory prefix) so a planted wrong path — e.g.
+# --config /elsewhere.yaml — stays a real mismatch, exactly the leg's tooth.
+import tempfile as _tf
+_SANDBOX_ROOT = re.compile("^" + re.escape(_tf.gettempdir()) + r"/radiance-serve-[^/]+/")
+def canon(flag, value):
+    if flag == "--config" and isinstance(value, str):
+        return _SANDBOX_ROOT.sub(_tf.gettempdir() + "/", value)
+    return value
+
 def flag_multiset(tokens):
     out, i = collections.Counter(), 0
     while i < len(tokens):
@@ -271,9 +288,9 @@ def flag_multiset(tokens):
         if not isinstance(tok, str) or not tok.startswith("--"):
             i += 1; continue
         if "=" in tok:
-            f, v = tok.split("=", 1); out[(f, v)] += 1; i += 1
+            f, v = tok.split("=", 1); out[(f, canon(f, v))] += 1; i += 1
         elif i + 1 < len(tokens) and not str(tokens[i + 1]).startswith("--"):
-            out[(tok, str(tokens[i + 1]))] += 1; i += 2
+            out[(tok, canon(tok, str(tokens[i + 1])))] += 1; i += 2
         else:
             out[(tok, None)] += 1; i += 1
     return out
