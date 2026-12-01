@@ -208,11 +208,75 @@ driver-locked user memory NOT charged to the ulimit; only the io_uring rings
 are, and rings count per UID — the pod's dedicated runAsUser 65532 gets a
 fresh 8 MiB budget (the llmkube/dsluo precedent, RESEARCH RQ3; the lab's own
 strata pod pins ~100+ GiB arena on the same default, live RSS 73.9 GiB /
-workingSet 109.05 GiB). Posture: no drop-in needed. The `k3s.service.d`
+workingSet 109.05 GiB). Posture: SUPERSEDED 2026-12-01 by the dated
+correction below (owner ruling D18) — at authoring time the drop-in read
+as optional insurance for every lock; the ruled route is in that block.
+The `k3s.service.d`
 `LimitMEMLOCK` drop-in is OPTIONAL insurance — host-side, owner's lane, and
 explicitly not a repo change. Post-boot re-read: inside the running
 container (operator's own access) `grep -E 'Max locked memory|Max open
 files' /proc/1/limits`.
+
+[2026-12-01 cf-161 C06 DATED CORRECTION (cf-161 RESEARCH round 2 — the
+R2.x block in that ticket's RESEARCH.md; owner ruling D18) — the memlock
+posture above is SUPERSEDED, one link per hop; the text is kept as
+written history and the card-path truth inside it stands:
+
+- What round 2 settled: the kernel still exempts a CAP_IPC_LOCK holder
+  from RLIMIT_MEMLOCK at the node's 7.3 line, but the serve process does
+  NOT hold the cap — containerd v2.3.4 clears the ambient set and the
+  execve into uid 65532 clears the permitted/effective sets
+  (capabilities(7)) — so the 8 MiB soft limit really bites. The io_uring
+  half of the rationale above is retired (rings are not charged on
+  kernels carrying b59cabf9b4ac, present at v7.3) and the "fresh 8 MiB
+  budget per UID" reading conflated the per-UID usage counter with the
+  process soft limit that is the ceiling. What actually failed is the
+  SWAP-LOCK (the engine's mlock2 over the pinned range; it warns once per
+  process, so a second refused range prints nothing); the card-reachable
+  DRIVER pin measures GOOD, and the KV host mirror admits with
+  mlocks = false — no lane boot or capacity figure reads memlock. Same
+  chain, same hops, in radiance-host-tuning.md §2: the two docs answer
+  as one.
+- RULED route (D18): the OWNER-EXECUTED node drop-in — a
+  `k3s.service.d` drop-in with `LimitMEMLOCK=infinity`, daemon-reload and
+  a k3s restart. BLAST RADIUS, verbatim and load-bearing: the restart
+  ROLLS EVERY POD ON NODE gpu, fn serving-included — scheduling that
+  window is owner-owned. It is a node act and stays outside the repo:
+  this run ships zero chart and zero node edits, and the SPEC caps
+  (drop-ALL + IPC_LOCK on every release the chart renders) stay exactly
+  as rendered — the caps witness reads the SPEC and must still pass
+  after the leg.
+- PRE-LEG BASELINE (owner-executed, read-only, taken BEFORE the
+  drop-in):
+
+  ```bash
+  cid=$(crictl ps --name radiance -q | head -1)
+  pid=$(crictl inspect "$cid" | python3 -c \
+    'import json,sys;print(json.load(sys.stdin)["info"]["pid"])')
+  grep CapEff /proc/$pid/status                       # bit 14 = CAP_IPC_LOCK
+  grep 'Max locked memory' /proc/$pid/limits          # soft AND hard
+  grep VmLck /proc/$pid/status
+  grep '^Locked:' /proc/$pid/smaps_rollup
+  cg=$(awk -F: '$1==0{print "/sys/fs/cgroup"$3}' /proc/$pid/cgroup)
+  grep unevictable $cg/memory.stat
+  wc -l /proc/$pid/maps; cat /proc/sys/vm/max_map_count
+  ```
+
+  On the round-2 hypothesis these read: no bit 14 in CapEff, 8388608
+  soft/hard, zero VmLck/Locked/unevictable — the read is what turns the
+  hypothesis to fact. STOP rule (RESEARCH round 2): CapEff WITH bit 14
+  and VmLck at zero means the rlimit is not the cause — report before
+  taking the leg.
+- POST-LEG ACCEPTANCE (after the drop-in and the restart): the
+  `RLIMIT_MEMLOCK is 8.00 MiB` boot warning must NOT reappear AND VmLck
+  on the serve process must read > 0. Those two lines — not a git diff —
+  are the acceptance of the owner's leg: the raise lives host-side,
+  invisible to the repo by construction. This is also the record of why
+  no CI check can witness it.
+- The in-pod twin above stays right: for the card pin the no-charge
+  truth stands untouched; for the swap-lock, /proc/1/limits now reads
+  "capability requested, inert in this pod shape, the 8 MiB soft limit
+  really bites".]
 
 **(e) — classic host gates (the rig checklist).** Engine-side verification is
 built-in — the STARTUP REPORT prints BAR size, per-hop link widths,
@@ -265,6 +329,15 @@ The pinned-RAM ceiling all of this rides on: RAM − RAM/64 − 1.5 GiB ≈
 > OQ-14 → 2026-11-09 strata-q4 → 2026-11-22). The five-claimant roster and the
 > combination table live in `.agents/notes/radiance-multi-instance-roster.md` — the
 > single prose authority.
+>
+> **[2026-12-01 cf-161 C04, dated — "five-claimant" above is the landing-era
+> count; annotate, never rewrite.]** The authority has since re-frozen twice:
+> SIX claimants at the cf-161 C03 rework round (strata exited, `radiance-i4r`
+> joined) and SEVEN with this wave, when `radiance-long-context` landed as the
+> flash family's depth lane — the fleet's second served context (524288 via the
+> YaRN x2 rotary override, every other lane still at the trained 262144). Read
+> every per-combination cell there against the two pools and the per-lane
+> context; the roster note carries the dated corrections.
 
 Digest pairing law: each ledger digest above appears 1:1 in its chart
 (`charts/radiance/values.yaml`, `charts/amd-gpu/values.yaml`) beside the

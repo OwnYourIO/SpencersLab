@@ -222,6 +222,22 @@ charts:
     namespace: default
     ServerSideApply: "false"
     chart: radiance
+  # cf-161 C04 (DECISIONS D12/D18): the SEVENTH release of the same chart dir —
+  # the flash family's DEPTH lane: fn's geometry and pack with the smaller-KV
+  # class and the doubled window (the YaRN x2 rotary override is what makes the
+  # second context legal, G1). The roster chart: override is what lets one
+  # chart render it; no second chart exists. This key is the appName half the
+  # base generator concatenates with the serviceName into
+  # gpu-radiance-long-context, which is exactly the host the
+  # peers.radiance-long-context hop below routes to, so a drift here silently
+  # sends that hop to a Service that never renders. Internal lane: no
+  # proxy/ingress entry (the cf-143 D8 keyless, cluster-internal posture every
+  # radiance lane keeps), no secrets, no custom-values leg — the trio law's
+  # documented skip, same as every sibling.
+  radiance-long-context:
+    namespace: default
+    ServerSideApply: "false"
+    chart: radiance
 
   # External charts (with version and repository)
   cloudnative-pg:
@@ -796,7 +812,47 @@ llama-swap:
           connect: 30
         filters:
           setParams:
-            "priority?": 1
+            "priority?": 0
+      # cf-161 C04 (DECISIONS D12/D18): the flash family's DEPTH lane's hop —
+      # the seventh lane joins ADDITIVE beside fn, whose hop this clones. SINGLE
+      # source: charts/llama-swap/tests/evidence/
+      # radiance-long-context-peers-expected.yaml (cf-143 D13 per-peer-key law —
+      # dev conforms values to the evidence, never the reverse). This hop and
+      # fn's are ONE lane shape read twice because the two lanes are ONE profile
+      # plus their own passed-in lane DATA (the smaller-KV dtype, the doubled
+      # window, the rotary override that makes it legal, and this lane's own id
+      # — the FOUR authored differences of D1/D2): host, id and floor are the
+      # only differences HERE, and the chart carries no per-lane wiring to
+      # duplicate — the pair fold (charts/radiance/tests/test_i4r_acceptance.py)
+      # renders both lanes and refuses any config difference beyond the allowed
+      # value leaves, the one present-vs-absent rotary byte, and the lane's own
+      # identity. Laws the clone does not exempt: NO /v1 suffix (request paths
+      # append verbatim); models names this lane's one served id EXPLICITLY
+      # (peers is not a blanket URL proxy) and stays OUT of the outer
+      # matrix/models below, so TP2 card exclusivity remains operator
+      # discipline, not a solver arena; no apiKey (keyless, D8); timeouts
+      # 1800/30 cloned from fn — same pack, same boot class, the knob keeps its
+      # shape without being re-priced. Floor 0 is THIS lane's OWN default class
+      # under the ruled 3 / 0 / 0 trio (D18's swap; the D45/D-22 floor law: the
+      # byte is the lane's own default rung, never a borrowed rank, never a
+      # free knob) — this lane is one of the TWO named no-cheap-queue lanes,
+      # default 0 == low 0, the dated amendment the M9 ladder carries in words.
+      # Idle law: the lane rests at replicas 0, so while it rests this hop
+      # answers the loud 502 peer proxy error (no endpoints; llama-swap neither
+      # health-checks nor hides peers). fn + this lane claim 2 + 2 over the
+      # two-card pool and their host sums run 110 + 110 + ~25 over the
+      # 137.5-class premise, so at most one of them can ever be UP — and
+      # nothing routes here by default.
+      radiance-long-context:
+        proxy: http://gpu-radiance-long-context.default.svc.cluster.local:8000
+        models:
+          - qwen3.8-flash-next-radiance-long-context
+        timeouts:
+          responseHeader: 1800
+          connect: 30
+        filters:
+          setParams:
+            "priority?": 0
 
   # cf-160 C01 (owner batched Q2): the gpu router pod is CLAIM-LESS — the
   # cf-143 C10/D26 per-cluster bare amd.com/gpu limits ADD that stood here is
@@ -2631,6 +2687,13 @@ radiance-q27-i4r:
 # drifting lane. This lane ships UNROUTED — no catalog row carries its id
 # yet (C04 lands the trio with its ruled rungs) — so this header states no
 # rungs at all: prose may not claim a rung the rows do not carry.
+# [2026-12-01 cf-161 C04, dated: the trio LANDED with this commit and the
+# UNROUTED sentence above is history — the catalog rows carry this lane's
+# rungs 4 / 0 / 0 (D18's ruling: the concurrency lane ranks above the depth
+# specialist), and the peers hop's floor byte flipped 1 to 0 in this same
+# commit, together with the evidence file and the golden hop (the five-way
+# set the chunk declares). The rung claim below is bound to the rows by the
+# prose guard: prose and rows move together or a leg reddens by name.]
 radiance-i4r:
   app-template:
     # THE PACK — fn's, byte-identical (D12): the SAME served file and the SAME
@@ -2800,3 +2863,251 @@ radiance-i4r:
                 cpu: "8"
                 memory: "110Gi"
                 amd.com/gpu-r9700: "2"
+# cf-161 C04 (DECISIONS D12/D18, owner gate G1 2026-11-30): THE FLASH FAMILY'S
+# DEPTH LANE — a THIRD RELEASE of the flash pack on the SAME chart dir (roster
+# chart: override above). The KV pair beside fn splits CACHE COST at the native
+# window; this lane splits CONTEXT DEPTH instead, and the owner asked for the
+# two axes as two releases (D12). The block is fn's shape with EXACTLY FOUR
+# authored serving differences (D1/D2): the passed-in RADIANCE_KV_CACHE_DTYPE
+# (i4r, the smaller-KV class), this lane's own served id, the doubled window
+# RADIANCE_MAX_MODEL_LEN 524288, and the rotary override authored beside it:
+# yarn:2. That fourth leaf is what makes the second legal: a length bump past
+# the pack's trained positions without the rope rewrite serves garbage
+# positions (D1 rejects it outright), so YaRN x2 over the trained 262144
+# positions is what reaches the doubled window — the fold
+# (charts/radiance/tests/test_i4r_acceptance.py) allows exactly those value
+# leaves plus the one present-vs-absent rotary byte, and a fifth leaf reddens
+# as a smuggled per-lane arm.
+# DEPTH, NOT BREADTH, SAID WITH THE PRICE (RESEARCH §7.6; the G2 ruling
+# 2026-11-30): eight full-length sessions at 524288 tokens on the smaller-KV
+# class need roughly 16.5 GiB of KV pool per card against the 9.52 GiB
+# measured envelope, so the boot print is predicted near 4.2 against the bar
+# 8. The owner ruled that shortfall a NAMED, FLOORED condition instead of a
+# refusal: the receipt gate records an M inside [4, 8) as an owner-read
+# warning quoting the raw print and refuses below the floor 4 (the
+# ACCEPTED_SHORTFALL map names this lane ONLY — the KV sibling above is
+# gated by the strict-exceed bar instead, D13). The bar itself never moves,
+# and no derived figure ever routes: the print adjudicates. This lane is a
+# depth product — the long conversation, not the eight-wide room. No seqs
+# env is authored (the fallback 8 and its bar stand, G2), and the rotary
+# channel here is the RUN's only authored use of C01's optional leaf.
+# [2026-12-01 cf-161 C04, G4 prose law] the header states this lane's own
+# authority figures so the prose guard can bind them: it claims 2 of the
+# amd.com/gpu-r9700 pool, authors kv-cache-dtype i4r, and serves the
+# 524288-token context, and its catalog trio is the ruled 3 / 0 / 0 — the
+# lane is one of the TWO named no-cheap-queue lanes (default 0 == low 0,
+# D18's amendment), and the peers hop's floor is that default 0. The pool is
+# FORCED, not chosen: the node advertises no W7900 key (plan D10), so the
+# TP2 shape here is its parent's geometry, exactly as radiance-i4r carries
+# it. The same figures ship as DATA in the block below; stale header prose
+# is how another lane's defaults enter this lane — the drift the
+# DATA-vs-FORM law forbids, reddened by the guard's name of the drifting
+# lane.
+radiance-long-context:
+  app-template:
+    # THE PACK — fn's, byte-identical (D12): the SAME served file and the SAME
+    # fetch envelope (HF StillDeadcode/qwen3.8-next-flash-iqr-v4, file
+    # qwen3.8-next-flash-iqr-v4.rad, 121678372864 bytes / 113.32 GiB, lfs
+    # sha256 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0,
+    # ungated). The full ledger with its re-grounding provenance lives once in
+    # the fn block above — this block repeats the three DATA scalars the fetch
+    # FORM substitutes (a lane fact by D35), it does not re-home the ledger.
+    # PACK-SKIP PARAGRAPH: one pack now serves all FOUR flash releases (fn,
+    # radiance-flash-tp1, radiance-i4r, this lane — flash-tp1 rides this same
+    # pack, modelPath and lfsSha byte-equal) from the shared models PVC, and
+    # the marker below is the SAME marker file the
+    # fn lane already holds — so this lane's first boot is a marker-skip
+    # no-download against the pack fn fetched, not a second 113.32 GiB fetch.
+    # Without this sentence a reader prices a co-boot as two downloads.
+    # Served-path law is the D43 shape everywhere: modelPath / the env below /
+    # the rendered config's model entry move together or not at all.
+    modelPath: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+    # The fetch scalars clone fn's envelope (D35: the chart owns the generic
+    # fetch FORM, the lane supplies only these four scalars as DATA). A pack
+    # retarget moves the fn ledger AND the clone lanes together — the dual-edit
+    # legs red any half-move.
+    radianceFetch:
+      lfsSha: 25aff8c950f4b823bc8b77c8184ed48827cb47058ffce08ae2c83b12e021fea0
+      url: https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/resolve/main/qwen3.8-next-flash-iqr-v4.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    # guaranteedMemoryGi = 110 — fn's working-set band, MIRRORED (D12: both new
+    # lanes are 110Gi-class). Same pack, same 24576 pool, same tier posture, so
+    # the printed-budget price is fn's price; the smaller KV and the longer
+    # window change what the context COSTS, never the band it is admitted
+    # against. This lane's capacity story is NOT the KV pair's strict-exceed
+    # bar — it is the G2 accepted shortfall named above (floor 4, ruling
+    # 2026-11-30): the receipt gate records an M inside [4, 8) as an owner-read
+    # warning and refuses below the floor, and the boot print adjudicates what
+    # the four authored leaves actually fund. The fn block above owns the
+    # ledger prose (the cf-160 Q9 re-derivation and the printed-budget class
+    # law); this scalar mirrors its number, and the boot print owns the value.
+    guaranteedMemoryGi: 110
+    # cpuCores: 8 — fn's cores, mirrored; nothing is inherited (cf-143 D26).
+    cpuCores: 8
+    controllers:
+      radiance:
+        # THE RESTING STATE: replicas 0, flipped only by an OWNER scale act —
+        # never a git default, never a failover target. The arithmetic is
+        # claim math, not policy: a TP2 shape pins BOTH cards of the 2-card
+        # pool, so while this lane is UP nothing else on the pool schedules —
+        # fn, radiance-i4r, every other TP2 lane, included (at most ONE TP2
+        # lane up: 2 + 2 is more than the pool has; every TP2 row is priced in
+        # the roster note's steady-state table). And with THREE 110Gi-class
+        # TP2 flash releases on the fleet (the pack's fourth release,
+        # TP1-claimed radiance-flash-tp1 at 110Gi too, is RAM-closed against
+        # each of them besides), no two of them co-boot on RAM either:
+        # fn + this lane and radiance-i4r + this lane each sum 110 + 110 +
+        # ~25 over the 137.5-class node premise, so going UP here means a
+        # sibling came DOWN first, per the switch discipline fn's block
+        # states. While it rests at 0 its peers hop answers the loud 502 proxy
+        # error — the Service has no endpoints and llama-swap neither
+        # health-checks nor hides peers, so the refusal is visible, never a
+        # silent route to a dead id. Going UP is a Deployment-stage owner act
+        # carrying its own boot receipts: the plan's U-1 (does the smaller-KV
+        # class reach the indexer group), U-2 (does the bundled drafter inherit
+        # the rope factor) and U-3 (is the doubled window covered warning-
+        # free) print what this lane's four authored leaves do, and the G2
+        # band above adjudicates the printed M.
+        replicas: 0
+        containers:
+          radiance:
+            # The lane's serving SPECIFICS (D43): fn's fourteen-entry env
+            # projection plus this lane's fifteenth (the rotary channel), with
+            # its own kv value, window, and id — every fn presence kept
+            # present (pool, placement, ngram, spec tokens, checkpoint
+            # cadence: the same MoE working set), every fn absence kept absent
+            # except the one leaf this lane authors. NO RADIANCE_MAX_NUM_SEQS
+            # line anywhere: the lane rides the FORM's shipped fallback 8 (the
+            # G2 ruling keeps seqs at 8), and the receipt gate reads that
+            # digit per lane (D49).
+            env:
+              - name: RADIANCE_MODEL_PATH
+                value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
+              # THE SMALLER-KV CLASS — one of this lane's FOUR authored
+              # differences. Owner 2026-11-30 ("pass the kv value in like the
+              # model"): the dtype is a REQUIRED per-lane input authored beside
+              # the model path, guarded :? by the serve FORM, rendered
+              # unconditionally — the chart ships no default to ride. Here it
+              # is the class that makes the doubled window affordable at all
+              # (the G2 shortfall above is priced on it); the accuracy posture
+              # is the family's — no published story for this class, the
+              # roster note publishes the acceptance criterion — and the ruled
+              # miss-response stays the one-line edit of THIS value to the
+              # fallback i6r plus a DECISIONS line: never a FORM, profile or
+              # gate change.
+              - name: RADIANCE_KV_CACHE_DTYPE
+                value: "i4r"
+              - name: RADIANCE_SERVED_ID
+                value: qwen3.8-flash-next-radiance-long-context
+              # RADIANCE_TP "2" EQUALS this pod's claim pin (both cards — the
+              # cross-channel law the suite charges per lane), and
+              # RADIANCE_TP_WIRE wht6 is fn's wire unchanged: the TP pair is
+              # this lane's whole geometry over the flash array, exactly as
+              # its native-window siblings carry it.
+              - name: RADIANCE_TP
+                value: "2"
+              - name: RADIANCE_TP_WIRE
+                value: wht6
+              # The DOUBLED WINDOW, authored as DATA (D3): 524288 is exactly
+              # twice the pack's trained 262144 and it reaches that far ONLY
+              # through the rotary override below — YaRN x2 over the trained
+              # positions (G1 ruling; RESEARCH §2: the family is
+              # upstream-validated at exactly this factor, retrieval good to
+              # ~500K). The figure is lane DATA, one line here plus one
+              # constant in the per-lane context authority — never a second
+              # fleet constant — and the boot print (U-3) confirms the covered
+              # length warning-free.
+              - name: RADIANCE_MAX_MODEL_LEN
+                value: "524288"
+              # THE ROTARY OVERRIDE — this lane's fourth authored difference
+              # and the run's only authored use of C01's optional channel: the
+              # FORM's opts arm renders rope-scaling "yarn:2" into the model
+              # entry, quoted (a bare yarn:2 is a YAML mapping-values shape,
+              # D2(c)), and lanes that author no value here — every other lane
+              # on the fleet — render without the key at all. Absent-means-
+              # absent stays the shipped law; this lane is its first live
+              # user, and U-2 reads whether the bundled drafter inherits the
+              # factor.
+              - name: RADIANCE_ROPE_SCALING
+                value: "yarn:2"
+              # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
+              # fn's total-preserving restatement: the same ~24 GiB of pinned
+              # host RAM as the parent lane, split evenly across the two ranks.
+              # The boot print re-verifies what pins.
+              - name: RADIANCE_HOST_POOL_MIB
+                value: "24576"
+              - name: RADIANCE_GPU_HEADROOM_MIB
+                value: "96"
+              - name: RADIANCE_PREFIX_CACHE_MIB
+                value: "4096"
+              # The MoE tier posture is fn's, cloned: expert tiering with the
+              # disk n-gram tier (the O_DIRECT table never enters page cache),
+              # the pack's native MTP-3 drafter depth, the recipe's checkpoint
+              # cadence — every MoE-family term the dense q27 siblings bar,
+              # present because this lane shares fn's family.
+              - name: RADIANCE_PLACEMENT
+                value: expert_tiered
+              - name: RADIANCE_NGRAM_PLACEMENT
+                value: disk
+              - name: RADIANCE_NUM_SPECULATIVE_TOKENS
+                value: "3"
+              - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
+                value: "2048"
+              - name: RADIANCE_CHECKPOINT_INTERVAL
+                value: "4096"
+            resources:
+              # 110 GiB request==limit — fn's band MIRRORED (the ledger scalar
+              # above; D12's 110Gi-class rule; the fn block owns the
+              # re-derivation prose once). cpu "8" because nothing is
+              # inherited. The claim is the QUOTED "2" in BOTH maps: the TP2
+              # shape of the named pool, both cards while up (an unquoted value
+              # is a different Helm type; a straggler claim number PENDINGs the
+              # pod forever). Guaranteed QoS needs the pair EQUAL — a burstable
+              # lane OOM-kills the cards it is holding. The pool is FORCED, not
+              # chosen (plan D10): the node advertises no W7900 key, so a TP1
+              # shape here could never schedule — this lane lives on the r9700
+              # pair like its parent. fn + this lane and radiance-i4r + this
+              # lane are the pairs the co-boot table books NO on both channels
+              # (2 + 2 over a pool of 2, and 110 + 110 + ~25 over the
+              # 137.5-class premise).
+              requests:
+                cpu: "8"
+                memory: "110Gi"
+                amd.com/gpu-r9700: "2"
+              limits:
+                cpu: "8"
+                memory: "110Gi"
+                amd.com/gpu-r9700: "2"
+
+# Owner ask 2026-11-30 (cf-161, RULED 2026-12-01 D18): "update the radiance
+# and/or gpu monitoring scrape period from 1 min to 15s" — gpu now scrapes at
+# 15s. This is the setting the cf-160 relocation did NOT carry: gpu-ai was
+# owner-directed to 15s on 2026-11-25 (services/gpu-ai/prod/values.yaml
+# :812-826) and gpu — now home of the relocated radiance fleet — deployed
+# k8s-monitoring (charts: entry) with no top-level block of its own, so the
+# release rode the upstream k8s-monitoring 4.5.5 global.scrapeInterval
+# default of 60s (D16: the regression is the missing override, not a literal
+# to change). The double key below is the merge path, not a typo: the outer
+# is this app's per-app subtree that the base appset folds into the
+# Application's valuesObject (charts/base/templates/appset-charts.yaml,
+# `index $.Values $appName` into the element's values field); the inner is
+# the wrapper chart's dependency alias (charts/k8s-monitoring/values.yaml:6).
+# Cadence rides the GLOBAL default BY RULING, not by oversight: the per-pod
+# k8s.grafana.com/metrics.scrapeInterval key is banned (cf-143 Q5;
+# BANNED_ANNOTATION_KEYS in charts/radiance/tests/test_scrape_annotations.py,
+# same bar in charts/vllm/tests/test_render.py), so radiance keeps exactly
+# its two annotation keys and this umbrella is the only legal lever. Price,
+# measured not guessed: gpu-ai's identical move cost +7.4 % central ingest
+# (0.7 -> 3 GB per 7d, cf-145); gpu carries the whole radiance fleet, so
+# budget at least as much. REJECTED (D16): the fleet-wide alternative — a 15s
+# default in the shared charts/k8s-monitoring/values.yaml — quadruples the
+# sample rate on every cluster consuming the shared chart against cf-145's
+# ~85 GB receiver projection, for a cadence asked for on this cluster.
+# gpu-ai's own block STAYS untouched (D18: no repo change there). Side
+# benefit (cf-145): the $__rate_interval floor drops ~4 min -> ~1 min for the
+# churning radiance lanes. scrapeTimeout stays at its 10s default — under
+# the 15s interval, unset exactly like gpu-ai's block.
+k8s-monitoring:
+  k8s-monitoring:
+    global:
+      scrapeInterval: 15s

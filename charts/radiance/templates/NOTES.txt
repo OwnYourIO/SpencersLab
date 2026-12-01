@@ -34,6 +34,12 @@ the pair ASSUMED, the node's advertisement verifies at deploy) and the two
 TP1 lanes repointed from the R9700 pair onto the single-card W7900 pool.
 Where a sentence below still books a TP1 lane on the R9700 pool or lets both
 TP1 lanes co-boot, read it as the one-pool era.]
+ [2026-12-01 cf-161 C04 era marker — the roster gained its SEVENTH release and
+ the fleet's SECOND context: radiance-long-context serves 524288, reached by
+ the YaRN x2 rotary override (the run's only authored use of the optional
+ rope channel; every other lane still renders without the key). Where a
+ sentence below prices one context figure fleet-wide, read it per-lane: six
+ lanes hold the trained 262144, the depth lane holds 524288.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -57,10 +63,11 @@ default any more, so read the lane you installed:
   radiance-q27-tp2   27B dense TP2, kv i8 — rests at 0, the two-card twin
   radiance-q27-i4r   27B dense TP2, kv i4r — rests at 0, the smaller-KV twin
   radiance-i4r       flash-next TP2, kv i4r — rests at 0, fn's KV twin (native 262144, no rotary)
+  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window)
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
-verification, the first boot print the receipt); the four TP2 lanes hold the
+verification, the first boot print the receipt); the five TP2 lanes hold the
 two-card R9700 pool alone — repointing the TP1 lanes frees both R9700 cards
 for the TP2 tier, which is the point of the move.
 
@@ -74,7 +81,13 @@ at the same native window and the same memory band, with TWO authored leaves
 named by ruling (D12): the passed-in kv input and the lane's own served id.
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
-plus identity), and C04's depth lane will state its own count again. The chart
+plus identity), and C04's depth lane will state its own count again. It does,
+pair-scoped like the rest: radiance and radiance-long-context are one pack
+authored with FOUR authored differences — the passed-in kv input, the lane's
+own served id, the doubled window, and the rotary override that makes that
+window legal (the fourth being the rope byte itself, C01's optional channel's
+first shipped user) — and the fold allows exactly those value leaves plus the
+one present-vs-absent rope byte, refusing a fifth. The chart
 knowing nothing about any of these pairs is the law, not an accident: a
 per-lane dtype arm in the FORM would be a lane's profile duplicated into the
 mechanism, so the suite renders each pair and refuses any config difference
@@ -85,13 +98,14 @@ tool-calling A/B against the i8 sibling plus the printed-M capacity
 comparison); a miss is a one-line edit of that lane's kv input to the fallback
 i6r, never a chart change.
 
-CLAIM MATH — read it before any scale-up. Four releases are TP2 — radiance,
-radiance-q27-tp2, radiance-q27-i4r and radiance-i4r — and a TP2 lane claims
-BOTH cards (claim 2 of the named pool amd.com/gpu-r9700, which holds exactly
-the two R9700s), so at most one TP2 lane can be UP at a time: 2 + 2 is more
-than the pool has and the second pod sits Pending, never co-resident. That
-includes each same-model KV pair — the q27 pair and, since cf-161 C03, the
-flash pair: the variants are alternatives, never a pair to run together.
+CLAIM MATH — read it before any scale-up. Five releases are TP2 — radiance,
+radiance-q27-tp2, radiance-q27-i4r, radiance-i4r and radiance-long-context —
+and a TP2 lane claims BOTH cards (claim 2 of the named pool
+amd.com/gpu-r9700, which holds exactly the two R9700s), so at most one TP2
+lane can be UP at a time: 2 + 2 is more than the pool has and the second pod
+sits Pending, never co-resident. That includes each same-model KV pair — the
+q27 pair and, since cf-161 C03, the flash pair: the variants are
+alternatives, never a pair to run together.
 Since cf-161 C04 the two TP1 lanes — radiance-q27 and
 radiance-flash-tp1 — claim 1 of the single-card W7900 pool
 amd.com/gpu-w7900 (their repoint frees both amd.com/gpu-r9700 cards to the
@@ -119,7 +133,15 @@ pair adds a never-co-boot row closed twice over — fn + radiance-i4r claims
 2 + 2 over the two-card pool (claim-blocked first), and its host sum
 110 + 110 + ~25 is over the ~137.5 premise the relocated pair table prices
 against (RAM-blocked besides); the pair ships for the strict-exceed boot print
-(D13), not for a co-boot.] The same handshake runs against strata on
+(D13), not for a co-boot.] [2026-12-01 cf-161 C04, dated: the depth lane
+doubles that row — fn + radiance-long-context and radiance-i4r +
+radiance-long-context each claim 2 + 2 over the two-card pool (claim-blocked
+first) and each sum 110 + 110 + ~25 over the ~137.5 premise (RAM-blocked
+besides). With THREE 110Gi-class TP2 flash releases on the fleet, no two of
+them co-boot (the pack's fourth release, TP1-claimed radiance-flash-tp1 at
+110Gi too, is RAM-closed against each of them as well); the depth lane ships
+for the G2 accepted-shortfall depth receipt
+(floor 4, ruling 2026-11-30), never for a co-boot.] The same handshake runs against strata on
 this node: 110 + 64 + 6.3 = 180.3 > 125.08, and the owner's manual strata
 scale-down is the protocol (the cutover is a real either/or at 110).
 
@@ -150,7 +172,11 @@ key, the id peers and the catalog rows route by — and it is the release's own
 data, never the chart's. The KV cache dtype follows the same law:
 RADIANCE_KV_CACHE_DTYPE is a REQUIRED input the lane authors, exactly like
 the pack path — the FORM carries no dtype default to ride, and a lane may
-pass a rotary override; a lane that does not, renders without it.
+pass a rotary override; a lane that does not, renders without it. Since
+cf-161 C04 one lane does: radiance-long-context passes rope-scaling yarn:2,
+and the YaRN x2 rewrite over the pack's trained positions is what makes its
+524288 served window legal — the run's only authored use of the optional
+channel, and the other six lanes still render without the key.
 
 Debug access from outside the cluster (kubectl only — not a client path):
 
@@ -159,7 +185,11 @@ Debug access from outside the cluster (kubectl only — not a client path):
 
 Next step — the on-target acceptance + host-prep runbook
 (.agents/notes/radiance-on-target-acceptance.md, cf-143 C06): the naming
-receipts, the kfd/GID + io_uring memlock gates, the pack sha check and the
+receipts, the kfd/GID + io_uring memlock gates [2026-12-01 cf-161 C06,
+dated: the caps are chart-level — every release this chart renders ships
+drop-ALL + IPC_LOCK in its pod SPEC — while raising the 8 MiB memlock
+soft limit is the owner's ruled node act, a LimitMEMLOCK drop-in on the
+k3s unit, never a lane edit], the pack sha check and the
 per-lane configured-seqs ladder — none of the shipped lanes authors a seqs
 env, so every lane composes at the FORM's shipped fallback digit (8), and
 the receipt gate reads that digit and the lane envs and refuses when it
