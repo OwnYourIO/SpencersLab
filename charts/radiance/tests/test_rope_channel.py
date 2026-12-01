@@ -1,0 +1,313 @@
+"""cf-161 C01 — the rope env channel (chunks/C01.md).
+
+The rotary override is OPTIONAL lane data: a lane that authors
+RADIANCE_ROPE_SCALING gets `rope-scaling: "<value>"` inside its own `models:`
+entry; a lane that does not gets the key ABSENT (the shipped five prove it,
+and C03's radiance-i4r re-proves it beside C04's long-context). The value is
+SOURCED (a plant renders verbatim), never defaulted: the channel carries no
+`:-` fallback byte, the required-guard count does not grow for it, and the
+pair `rope-scaling: yarn:2` is banned from the FORM the moment any ruled
+profile carries it (C04's) — the ban generator already does that, so the
+C01-side tooth is synthetic (build the ban list from a rope-bearing profile
+and prove the shipped bytes are clean of it).
+
+The quoting law has a parser tooth: bare `rope-scaling: yarn:2` is a YAML
+"mapping values are not allowed here" shape, so the rendered line MUST carry
+the quoted byte — a FORM that dropped the quotes could not parse, and this
+file pins both directions.
+
+The full-leaf pins below are the PRE-CHUNK byte-identity authority (captured
+at C01 test authoring, plan AC1): the five shipped lanes render exactly these
+leaves today, after C01, and after every later chunk — a leaf added, removed
+or re-valued on a shipped lane is a regression, not a side effect. New lanes
+get their own pins when they land (C03/C04 tests); this file never edits them.
+"""
+
+from __future__ import annotations
+
+import pytest
+import yaml
+
+import radiance_testlib as R
+import receipt_gate as G
+
+SHIPPED_LANES = ("radiance", R.Q27_APP_NAME, R.FLASH_TP1_APP_NAME,
+                 R.Q27_TP2_APP_NAME, R.Q27_I4R_APP_NAME)
+
+ROPE_ENV = "RADIANCE_ROPE_SCALING"
+
+# --- the pre-chunk leaf-set authority (C01 AC1) -------------------------------
+
+PRE_CHUNK_LEAVES = {
+    "radiance": {
+        "memory.gpu-headroom-mib": "96",
+        "models.<ID>.checkpoint-interval": "4096",
+        "models.<ID>.host-pool-mib": "24576",
+        "models.<ID>.kv-cache-dtype": "i8",
+        "models.<ID>.max-model-len": "262144",
+        "models.<ID>.max-num-batched-tokens": "2048",
+        "models.<ID>.max-num-seqs": "8",
+        "models.<ID>.model": "/models/radiance/qwen3.8-next-flash-iqr-v4.rad",
+        "models.<ID>.ngram-placement": "disk",
+        "models.<ID>.num-speculative-tokens": "3",
+        "models.<ID>.placement": "expert_tiered",
+        "models.<ID>.prefix-cache-mib": "4096",
+        "models.<ID>.tp": "2",
+        "models.<ID>.tp-wire": "wht6",
+        "server.host": "::",
+        "server.port": "8000",
+    },
+    R.Q27_APP_NAME: {
+        "models.<ID>.kv-cache-dtype": "i8",
+        "models.<ID>.max-model-len": "262144",
+        "models.<ID>.max-num-seqs": "8",
+        "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
+        "models.<ID>.prefix-cache-mib": "4096",
+        "models.<ID>.tp": "1",
+        "server.host": "::",
+        "server.port": "8000",
+    },
+    R.FLASH_TP1_APP_NAME: {
+        "memory.gpu-headroom-mib": "96",
+        "models.<ID>.checkpoint-interval": "4096",
+        "models.<ID>.host-pool-mib": "43000",
+        "models.<ID>.kv-cache-dtype": "i8",
+        "models.<ID>.kv-resident": "32768",
+        "models.<ID>.max-model-len": "262144",
+        "models.<ID>.max-num-batched-tokens": "4096",
+        "models.<ID>.max-num-seqs": "8",
+        "models.<ID>.model": "/models/radiance/qwen3.8-next-flash-iqr-v4.rad",
+        "models.<ID>.ngram-placement": "disk",
+        "models.<ID>.num-speculative-tokens": "3",
+        "models.<ID>.placement": "expert_tiered",
+        "models.<ID>.tp": "1",
+        "server.host": "::",
+        "server.port": "8000",
+    },
+    R.Q27_TP2_APP_NAME: {
+        "models.<ID>.kv-cache-dtype": "i8",
+        "models.<ID>.max-model-len": "262144",
+        "models.<ID>.max-num-seqs": "8",
+        "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
+        "models.<ID>.prefix-cache-mib": "4096",
+        "models.<ID>.tp": "2",
+        "models.<ID>.tp-wire": "wht6",
+        "server.host": "::",
+        "server.port": "8000",
+    },
+    R.Q27_I4R_APP_NAME: {
+        "models.<ID>.kv-cache-dtype": "i4r",
+        "models.<ID>.max-model-len": "262144",
+        "models.<ID>.max-num-seqs": "8",
+        "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
+        "models.<ID>.prefix-cache-mib": "4096",
+        "models.<ID>.tp": "2",
+        "models.<ID>.tp-wire": "wht6",
+        "server.host": "::",
+        "server.port": "8000",
+    },
+}
+
+ROPE_PLANT = "yarn:" + "2"          # the C04 lane's ruled value, planted (assembled idiom)
+ROPE_SENTINEL = "yarn:" + "3"       # ruled by NO lane — the sourcing tooth
+
+
+# --- AC1: absence + byte identity over the shipped five -----------------------
+
+
+@pytest.mark.parametrize("lane", SHIPPED_LANES)
+def test_c01_shipped_lane_composes_without_rope_and_its_leaves_are_pinned(lane):
+    """No shipped lane authors the rope env, so the key is absent AND the
+    whole folded leaf set equals the pre-chunk pin — the byte-identity law
+    the C03 AC7 re-assertion inherits."""
+    leaves = R.config_leaf_paths(R.lane_rendered_config(lane)["cfg"])
+    assert "models.<ID>.rope-scaling" not in leaves, (
+        f"C01 AC1: {lane} composes rope-scaling without authoring the env — a shipped "
+        "rotary default is exactly the hidden FORM value this channel replaces"
+    )
+    assert leaves == PRE_CHUNK_LEAVES[lane], (
+        f"C01 AC1: {lane} leaf set drifted from the pre-chunk pin — "
+        f"added {sorted(set(leaves) - set(PRE_CHUNK_LEAVES[lane]))}, "
+        f"dropped {sorted(set(PRE_CHUNK_LEAVES[lane]) - set(leaves))}, "
+        f"moved {sorted(p for p in set(leaves) & set(PRE_CHUNK_LEAVES[lane]) if leaves[p] != PRE_CHUNK_LEAVES[lane][p])}"
+    )
+
+
+def test_c01_rope_is_an_absent_flag_rule_not_a_leaf_path():
+    """AC1: the mechanism is the existing absent-flag authority — the rope
+    rule joins ABSENT_FLAGS_BY_LANE/ABSENT_FLAGS as the FLAG string, and the
+    profile check proves the flag name appears nowhere in a shipped lane's
+    document (a bare grep for the word would miss a renamed leaf)."""
+    for lane in SHIPPED_LANES:
+        res = R.profile_config_check(lane, R.lane_rendered_config(lane))
+        rope_leaf = "rope-scaling"
+        assert rope_leaf not in res["leaves"] or not res["leaves"][rope_leaf], (
+            f"C01 AC1: {lane} carries a rope-scaling leaf — absent means NOWHERE (D49)"
+        )
+
+
+# --- AC2: the compose channel, both directions --------------------------------
+
+
+def test_c01_planted_rope_env_composes_quoted_inside_the_models_entry():
+    """Plant the ruled shape through the env channel: the key lands inside
+    the lane's own models entry (never server:/memory:), renders as a
+    STRING, and the document parses. Red until C01's arm exists — a compose
+    that ignores an unknown env proves the channel was never built."""
+    rendered = R.lane_rendered_config(R.FLASH_TP1_APP_NAME, env_over={ROPE_ENV: ROPE_PLANT})
+    leaves = R.config_leaf_paths(rendered["cfg"])
+    path = "models.<ID>.rope-scaling"
+    assert leaves.get(path) == ROPE_PLANT, (
+        f"C01 AC2: planted {ROPE_ENV}={ROPE_PLANT} but the config carries "
+        f"{leaves.get(path)!r} at {path} (all leaves: {sorted(leaves)}) — the value must "
+        "render inside the models entry, quoted"
+    )
+    assert all(not p.startswith(("server.rope", "memory.rope")) for p in leaves), \
+        f"C01 AC2: rope escaped the models entry: {sorted(p for p in leaves if 'rope' in p)}"
+    # The quoting byte itself (D2(c)): the rendered config text must carry the
+    # QUOTED line; every rope line in the composed file is quoted, never bare.
+    raw = rendered["raw"]
+    assert f'rope-scaling: "{ROPE_PLANT}"' in raw, (
+        f"C01 AC2/D2(c): the composed config has no quoted rope line — raw:\n{raw}"
+    )
+    import re as _re
+    bare = [ln for ln in raw.splitlines()
+            if _re.search(r"rope-scaling:\s+[^\"']\S", ln)]
+    assert not bare, f"C01 AC2/D2(c): unquoted rope line(s) in the composed config: {bare}"
+
+
+def test_c01_quoting_is_what_makes_the_rope_value_class_parse():
+    """D2(c)'s parser probe, stated where it is TRUE: an unquoted rope value
+    of the colon-bearing class with a space (`yarn: 2` — the upstream-doc
+    shape families) is a ScannerError, while the quoted byte parses. (The
+    exact ruled value `yarn:2` happens to also parse unquoted in PyYAML —
+    a colon not followed by a space is a legal plain scalar — so the law for
+    THAT byte is held by the raw-bytes tooth above, not by the parser;
+    quoting keeps the whole value class renderable and matches the FORM's
+    existing quoting of model/kv-cache-dtype.)"""
+    with pytest.raises(yaml.YAMLError):
+        yaml.safe_load("rope-scaling: yarn: 2")
+    assert yaml.safe_load('rope-scaling: "yarn: 2"') == {"rope-scaling": "yarn: 2"}
+    assert yaml.safe_load('rope-scaling: "' + ROPE_PLANT + '"') == {"rope-scaling": ROPE_PLANT}
+
+
+# --- AC3: sourcing, not defaulting --------------------------------------------
+
+
+def test_c01_sentinel_rope_renders_verbatim_and_no_fallback_byte_exists():
+    """A value ruled by NO lane must render verbatim (sourcing), and the
+    FORM must carry no `:-` fallback for the channel and must NOT grow a
+    sixth :? required guard (rope is OPTIONAL — a guard would make every
+    lane author it, which is the dual-channel move C02's prose guard refuses)."""
+    rendered = R.lane_rendered_config(R.FLASH_TP1_APP_NAME, env_over={ROPE_ENV: ROPE_SENTINEL})
+    leaves = R.config_leaf_paths(rendered["cfg"])
+    assert leaves.get("models.<ID>.rope-scaling") == ROPE_SENTINEL, (
+        f"C01 AC3: the sentinel {ROPE_SENTINEL!r} did not render verbatim — the value is "
+        f"not sourced from the env (leaf set: {sorted(leaves)})"
+    )
+    chart = G.chart_values_path().read_text()
+    assert f"${{{ROPE_ENV}:-" not in chart, (
+        "C01 AC3: the FORM carries a ${RADIANCE_ROPE_SCALING:-...} fallback — an optional "
+        "channel with a shipped default re-sizes every unenv-ed lane (the D-16 lesson)"
+    )
+    guards = chart.count(":?}")
+    assert guards == 5, (
+        f"C01 AC3: the FORM has {guards} :? required guards, want exactly 5 — rope joins as "
+        "the OPTIONAL arm; a sixth guard makes an unauthored lane a boot failure (C01 law)"
+    )
+
+
+# --- AC5: the ban law has a shipped tooth before C04 needs it -----------------
+
+
+def test_c01_rope_pair_bans_generate_and_the_form_is_clean_of_them():
+    """The authority is data_pair_bans(all_ruled_profiles()) — the rope pair
+    joins automatically the moment a ruled profile carries --rope-scaling
+    (C04's long_ctx_profile does). In C01 the tooth is synthetic: build the
+    ban list from a rope-bearing profile and assert (a) the pair IS banned
+    and (b) the shipped FORM bytes carry neither shape, and (c) no lane
+    identity literal lives in the FORM."""
+    synthetic = dict(R.FULL_PROFILE)
+    synthetic["--rope-scaling"] = ROPE_PLANT
+    bans = R.data_pair_bans((synthetic,))
+    assert f"rope-scaling: {ROPE_PLANT}" in bans and f'rope-scaling: "{ROPE_PLANT}"' in bans, \
+        "the ban generator does not produce the rope pair shapes — AC5's authority moved"
+    chart = G.chart_values_path().read_text()
+    for banned in (f"rope-scaling: {ROPE_PLANT}", f'rope-scaling: "{ROPE_PLANT}"',
+                   f"rope-scaling: '{ROPE_PLANT}'"):
+        assert banned not in chart, f"C01 AC5: the shipped FORM carries the banned pair {banned!r}"
+    for literal in R.LANE_IDENTITY_LITERALS:
+        assert literal not in chart, (
+            f"C01 AC5: lane identity literal {literal!r} in the chart FORM — the generic shell "
+            "renders identity only from env"
+        )
+
+
+# --- AC4: the seqs digit laws never eat the rope line -------------------------
+
+
+def test_c01_seqs_reader_ignores_rope_shapes():
+    """chart_seqs_fallback still reads the fallback 8 from the live FORM, and
+    no seqs reader (argv/YAML, literal/expansion) matches any rope line
+    shape — the 'yarn:2' digit must never be misread as a seqs digit."""
+    chart = G.chart_values_path().read_text()
+    assert G.chart_seqs_fallback(chart) == (8, None), (
+        "the live FORM's seqs fallback is not the single 8 the gate bars are built from"
+    )
+    rope_shapes = [
+        f'    rope-scaling: "{ROPE_PLANT}"',
+        f"    rope-scaling: ${{{ROPE_ENV}}}",
+        f'    rope-scaling: "${{{ROPE_ENV}}}"',
+        f"  - rope-scaling={ROPE_PLANT}",
+    ]
+    for shape in rope_shapes:
+        for rx in (G._SEQS_EXPANSION_RE, G._SEQS_LITERAL_RE,
+                   G._SEQS_YAML_EXPANSION_RE, G._SEQS_YAML_LITERAL_RE):
+            assert not rx.search(shape), (
+                f"C01 AC4: seqs reader {rx.pattern!r} matched the rope shape {shape!r} — "
+                "a digit eaten from the rotary value would move a lane's bar"
+            )
+
+
+# --- AC7: the per-row catalog ctx law over the radiance families --------------
+
+
+_CAT_CTX_BASE = 262144  # the owner's catalog figure for every radiance family
+#                       row (b3d7fada8, protected by D27); the single admitted
+#                       divergence is the long-context trio's per-lane figure.
+
+
+def _expected_catalog_ctx(row_key: str) -> int:
+    """Per-lane ctx authority for the catalog rows: every radiance family row
+    is the base figure EXCEPT the long-context trio (524288 once C04 lands
+    it — the only ctx divergence the ruling admits). Derived from constants,
+    never a site-list."""
+    if row_key.startswith(R.LONGCTX_SERVED_ID):
+        return R.LONGCTX_CTX
+    return _CAT_CTX_BASE
+
+
+def test_c01_radiance_catalog_rows_carry_the_ruled_per_row_ctx():
+    rows = R.catalog_rows()
+    fam = {k: v for k, v in rows.items() if "radiance" in k}
+    assert fam, "no radiance rows in the catalog — the reader is broken"
+    drift = {k: (v.get("limit") or {}).get("context")
+             for k, v in fam.items()
+             if (v.get("limit") or {}).get("context") != _expected_catalog_ctx(k)}
+    assert not drift, (
+        f"C01 AC7: radiance rows with a ctx other than their lane's ruling: {drift} — "
+        "a per-row ctx move is a ruling, not a side effect (D27 protects the five landed trios)"
+    )
+
+
+def test_c01_planted_per_row_ctx_change_reddens():
+    """The teeth M9 demands, run on a synthetic copy: changing one shipped
+    row's ctx against its authority must produce a drift entry (a check that
+    cannot refuse a change is an inventory print)."""
+    rows = dict(R.catalog_rows())
+    victim = next(k for k in sorted(rows) if k.startswith(R.SERVED_ID))
+    rows[victim] = {**rows[victim], "limit": {**(rows[victim].get("limit") or {}),
+                                              "context": _expected_catalog_ctx(victim) + 1}}
+    drift = {k for k, v in rows.items()
+             if "radiance" in k and (v.get("limit") or {}).get("context") != _expected_catalog_ctx(k)}
+    assert victim in drift, "a planted +1 ctx on a shipped radiance row passed the per-row check"

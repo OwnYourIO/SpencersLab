@@ -1,0 +1,61 @@
+# Pinned expectation for the ADDITIVE radiance-long-context peer on the gpu
+# outer llama-swap render (2026/2026-11-cf-161-chore-update-radiance-1, C04;
+# authored by the TEST session, D13 single source — dev conforms services/gpu/
+# prod/values.yaml to this file, never the reverse). Consumers read it live
+# (the lane battery's peers==evidence leg, the blast-radius wave, surface.sh
+# parity arms).
+#
+# Shape = a clone of peers.radiance (the fn hop): proxy is the
+# gpu-radiance-long-context release's cluster DNS on 8000, NO /v1 suffix; the
+# models list carries exactly the lane's one served id; the timeouts clone fn
+# (same pack, same boot class); keyless per cf-143 D8.
+#
+# This is the flash family's DEPTH lane (RESEARCH §7.6 — depth, not breadth):
+# fn's geometry and pack with FOUR authored differences (D1/D2) — the
+# smaller-KV input RADIANCE_KV_CACHE_DTYPE=i4r, this lane's served id, the
+# doubled window RADIANCE_MAX_MODEL_LEN=524288, and the rope override
+# RADIANCE_ROPE_SCALING="yarn:2" (YaRN x2 over the 262144 trained positions
+# is what reaches 524288 — the run's only rotary authoring, C01's optional
+# channel's first shipped user). It authors NO RADIANCE_MAX_NUM_SEQS line:
+# the fallback 8 stands (the owner's G2 ruling), and the lane ships with the
+# NAMED accepted-M-shortfall: floor 4, ruling 2026-11-30 (G2), RESEARCH §4.3
+# predicts M ~4.2 at i4r/524288 — a below-bar print lands as an owner-read
+# WARNING in the receipt gate, never a silent pass and never a refusal above
+# the floor (charts/radiance/tests/receipt_gate.py ACCEPTED_SHORTFALL; this
+# file states the ruling, the gate adjudicates it, no derived figure routes
+# through the peer).
+#
+# Scheduling arithmetic is claim math, not policy: TP2 claims 2 of the 2-card
+# amd.com/gpu-r9700 pool — at most ONE TP2 up; no two 110Gi flash lanes
+# co-boot (fn + this lane: 2+2 > 2 claims and 110 + 110 + ~25 > 137.5 GiB;
+# radiance-i4r + this lane likewise). It rests at replicas 0; the boot flip
+# is an owner scale act.
+#
+# filters.setParams "priority?" = 0 is this lane's OWN default-class rung
+# under the ruled 3/0/0 trio (D45/D-22 floor law; the default rung is 0 under
+# D18's swap either way — the lane is one of the TWO named no-cheap-queue
+# lanes, default 0 == low 0, the named amendment that the M9 ladder carries
+# in words). C04 lands the catalog rows and this floor in the same commit;
+# prose, rows, and floor move together or the C02 prose guard / C04 legs
+# redden.
+#
+# Idle law: while the lane rests at replicas 0 the hop fails with a 502 peer
+# proxy error — loud, never silent. Nothing routes here by default.
+#
+# models_states is APPEND-ONLY history; the seeded state is the one-id list
+# the honest-id law rules. A second arena would be the next appended state.
+radiance-long-context:
+  proxy: http://gpu-radiance-long-context.default.svc.cluster.local:8000
+  timeouts:
+    responseHeader: 1800
+    connect: 30
+  filters:
+    setParams:
+      "priority?": 0
+  models_must_include:
+    - qwen3.8-flash-next-radiance-long-context
+  models_allowed:
+    - qwen3.8-flash-next-radiance-long-context
+  models_states:
+    # cf-161 (rework round) C04 seeded state (the one-id first state):
+    - [qwen3.8-flash-next-radiance-long-context]

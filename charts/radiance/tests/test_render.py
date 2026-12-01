@@ -567,3 +567,198 @@ def test_main_container_now_invokes_the_wrapper_and_carries_no_args():
         "D43: the serve container still renders an args key — the vector moved into the "
         "wrapper's composition; whatever remains here is a second argv source"
     )
+
+
+# =============================================================================
+# cf-161 C06 — the caps SPEC witness over every release, the securityContext
+# 0-diff guard, and the note-consistency / decoupling / no-effectiveness legs
+# (chunks/C06.md Tests). The caps leg asserts the SPEC (drop/add) and nothing
+# more: the ruled rlimit raise is a NODE drop-in the owner executes (D18/R2),
+# no PodSpec field sets RLIMIT_MEMLOCK, and no leg, note or message may imply
+# IPC_LOCK makes mlock work in this pod shape (RESEARCH R2.8). These legs
+# pass before AND after the owner's drop-in — they read the SPEC and the
+# print, never the host rlimit — which is the point.
+# =============================================================================
+
+import yaml as _yaml  # noqa: E402
+
+MEMLOCK_TOKENS = ("mlocks", "IPC_LOCK", "RLIMIT_MEMLOCK")
+
+# The SHIPPED securityContext maps, pinned byte-for-byte at C06 test
+# authoring (values.yaml :374-410 / :507-521 / :579-586 as rendered). C06
+# ships NO rlimit or capability change; any edit to these values reddens the
+# guard below (AC2's 0-diff law expressed as a rendered-equality, not a git
+# diff, so it holds for every later session too).
+PIN_POD_SC = {
+    "fsGroup": 65532, "fsGroupChangePolicy": "OnRootMismatch",
+    "runAsGroup": 65532, "runAsUser": 65532,
+    "seccompProfile": {"type": "Unconfined"}, "supplementalGroups": [486],
+}
+PIN_SERVE_SC = {
+    "allowPrivilegeEscalation": False,
+    "capabilities": {"add": ["IPC_LOCK"], "drop": ["ALL"]},
+}
+PIN_INIT_SC = {
+    "allowPrivilegeEscalation": False,
+    "capabilities": {"drop": ["ALL"]},
+}
+
+BLAST_RADIUS = ("this container securityContext lives in the chart FORM, so any edit "
+                "lands on every release the chart renders and every pod template they have")
+
+
+def _lane_docs(name: str):
+    if name == "radiance":
+        return R.render(service=False)[0]
+    if name == R.Q27_APP_NAME:
+        return R.render_q27()[0]
+    return R.render_lane(name)[0]
+
+
+def _caps_diags(lane: str, sc: dict, *, serve: bool) -> list[str]:
+    """The SPEC-only caps check — the planted-removal tooth runs the planted
+    map through this same function, so the tooth and the leg cannot drift."""
+    diags = []
+    caps = sc.get("capabilities") or {}
+    if caps.get("drop") != ["ALL"]:
+        diags.append(f"{lane}: capabilities.drop is {caps.get('drop')}, want exactly [ALL] — "
+                     f"{BLAST_RADIUS}")
+    add = caps.get("add") or []
+    if serve and "IPC_LOCK" not in add:
+        diags.append(f"{lane}: capabilities.add {add} lacks IPC_LOCK (the SPEC the owner's "
+                     f"node receipt rides) — {BLAST_RADIUS}")
+    if not serve and add:
+        diags.append(f"{lane}: the fetch init carries capabilities.add {add} — the init is "
+                     f"the unprivileged staging shape; {BLAST_RADIUS}")
+    return diags
+
+
+@pytest.mark.parametrize("lane", list(R.ALL_LANE_NAMES))
+@helm_skip
+def test_c06_caps_spec_witness_reaches_every_release(lane):
+    """C06 AC1: the witness runs for EVERY release the chart renders (five
+    today, SEVEN once C03/C04 land — ALL_LANE_NAMES is the registry, so the
+    parameterization grows with the fleet and no lane can hide). Serve
+    container: drop ALL + IPC_LOCK + no escalation; fetch init: drop ALL and
+    NO add. SPEC only — never an effectiveness claim."""
+    docs = _lane_docs(lane)
+    dep = R.deployment(docs)
+    diags = _caps_diags(lane, (R.serve_container(dep).get("securityContext") or {}), serve=True)
+    diags += _caps_diags(lane, (R.fetch_init(dep).get("securityContext") or {}), serve=False)
+    diags += [f"{lane}: serve allowPrivilegeEscalation must be false"
+              for sc in [R.serve_container(dep).get("securityContext") or {}]
+              if sc.get("allowPrivilegeEscalation") is not False]
+    assert not diags, "cf-161 C06 caps witness:\n  " + "\n  ".join(diags)
+
+
+def test_c06_planted_cap_removal_reddens_naming_the_lane():
+    """AC1's teeth: dropping IPC_LOCK from a copy of the shipped serve caps
+    reddens naming the lane, and the message carries the blast-radius
+    sentence (the FORM is shared — this is not one lane's edit)."""
+    planted = _yaml.safe_load(_yaml.safe_dump(PIN_SERVE_SC))
+    planted["capabilities"]["add"] = []
+    diags = _caps_diags("radiance-plant", planted, serve=True)
+    assert diags and "radiance-plant" in diags[0] and "every release" in diags[0], \
+        f"planted removal must name the lane and state the blast radius: {diags}"
+
+
+@helm_skip
+def test_c06_security_context_zero_diff_guard():
+    """AC2: the rendered pod template's securityContext regions EQUAL the
+    shipped constant maps — this chunk (and this run) carries no rlimit or
+    capability change; the guard holds for every later edit too, and a prose-
+    only COMMENT change inside the block cannot trip it (the VALUES are the
+    law, the commit message carries any prose diff — C06 Notes (b))."""
+    docs = _lane_docs("radiance")
+    dep = R.deployment(docs)
+    pod_sc = R.pod_spec(dep).get("securityContext") or {}
+    serve_sc = R.serve_container(dep).get("securityContext") or {}
+    init_sc = R.fetch_init(dep).get("securityContext") or {}
+    assert pod_sc == PIN_POD_SC, f"C06 AC2: pod securityContext moved from the shipped bytes:\n{_yaml.safe_dump(pod_sc)}"
+    assert serve_sc == PIN_SERVE_SC, f"C06 AC2: serve securityContext moved:\n{_yaml.safe_dump(serve_sc)}"
+    assert init_sc == PIN_INIT_SC, f"C06 AC2: init securityContext moved:\n{_yaml.safe_dump(init_sc)}"
+
+
+HOST_TUNING_NOTE = R.REPO_ROOT / ".agents" / "notes" / "radiance-host-tuning.md"
+ON_TARGET_NOTE = R.REPO_ROOT / ".agents" / "notes" / "radiance-on-target-acceptance.md"
+ROSTER_NOTE = R.REPO_ROOT / ".agents" / "notes" / "radiance-multi-instance-roster.md"
+
+
+def _flat(p):
+    return re.sub(r"\s+", " ", p.read_text())
+
+
+def test_c06_note_states_the_settled_chain_and_the_seven_lanes():
+    """AC3/AC4: the touched note paragraphs carry the settled chain and the
+    three claims — (i) no PodSpec field sets RLIMIT_MEMLOCK, (ii) the
+    capability ships and is live-verified, (iii) the raise is a NODE drop-in
+    the owner executes with a full-node pod roll — and the note says the
+    host mirror admits with mlocks = false (why boot and capacity math stay
+    memlock-free, AC6's note half). AC4's fleet half: the roster note names
+    every release the chart renders (five today, seven from C03/C04 — the
+    same registry-driven growth, no lane-count literal here).
+    Designed-red until C06 rewrites §2 and C03/C04 grow the roster."""
+    tuning = _flat(HOST_TUNING_NOTE)
+    missing = []
+    if not re.search(r"(?i)no PodSpec field[^.]{0,80}RLIMIT_MEMLOCK|RLIMIT_MEMLOCK[^.]{0,80}(no|not)[^.]{0,40}(PodSpec|chart|pod)", tuning):
+        missing.append("claim (i): no PodSpec field sets RLIMIT_MEMLOCK")
+    if not re.search(r"(?i)(IPC_LOCK|capabilit[^.]{0,30})[^.]{0,120}(live[- ]verif|shipped|ships)", tuning):
+        missing.append("claim (ii): the capability ships and is live-verified")
+    if not re.search(r"(?i)drop[- ]in[^.]{0,160}(owner|rolls every pod|full[- ]node)", tuning):
+        missing.append("claim (iii): the raise is a node drop-in, owner-executed, full-node roll")
+    if not re.search(r"(?i)mlocks\s*=\s*false|mlocks = false", tuning):
+        missing.append("the mlocks=false admission (why boot and capacity are memlock-free)")
+    assert not missing, "cf-161 C06 note contract (designed-red naming C06-dev):\n  " + "\n  ".join(missing)
+    roster = _flat(ROSTER_NOTE)
+    absent = [lane for lane in R.ALL_LANE_NAMES if lane not in roster]
+    assert not absent, f"C06 AC4: the roster note never names {absent} (registry-driven, no lane-count literal)"
+
+
+def test_c06_no_effectiveness_claim_anywhere_touched():
+    """AC7: no touched surface may assert or imply 'IPC_LOCK ⇒ mlock works'
+    or 'no host drop-in needed' FOR THE SWAP-LOCK. The kernel-rule sentence
+    stays legal (true-as-a-rule, inert in this pod shape per C06 §(a)), and
+    the card-pin 'no drop-in needed' stays legal (it is right for the card
+    pin); only the swap-lock scoping is refused. Today's on-target note still
+    carries the retired inference — designed-red naming C06."""
+    diags = []
+    for path in (HOST_TUNING_NOTE, ON_TARGET_NOTE):
+        text = _flat(path)
+        for sentence in re.split(r"(?<=[.;])\s+", text):
+            if re.search(r"(?i)ipc_lock[^.]{0,120}(mlock[^.]{0,30}works|makes[^.]{0,20}mlock[^.]{0,20}work)", sentence):
+                diags.append(f"{path.name}: effectiveness claim: {sentence[:140]!r}")
+        # The window, not just the sentence: the retired inference today reads
+        # "Posture: no drop-in needed." with LimitMEMLOCK discussion on both
+        # sides — a sentence-bounded grep would miss it. A no-drop-in-needed
+        # phrase whose neighborhood discusses the locked-memory/swap-lock
+        # question is the refused inference; C06's rewrite drops it (the
+        # card-pin correctness is kept in words that do not need the phrase).
+        for m in re.finditer(r"(?i)no[^.]{0,20}drop[- ]in[^.]{0,20}(needed|required)", text):
+            window = text[max(0, m.start() - 260): m.end() + 260]
+            if re.search(r"(?i)memlock|locked memory|io_uring|swap", window):
+                diags.append(f"{path.name}: swap-lock 'no drop-in needed' inference at "
+                             f"offset {m.start()}: ...{window[max(0, len(window)//2 - 90):len(window)//2 + 90]!r}")
+    notes_txt = (R.REPO_ROOT / "charts" / "radiance" / "templates" / "NOTES.txt").read_text()
+    assert "no drop-in needed" not in notes_txt.lower(), "NOTES.txt carries the retired inference"
+    assert not diags, "cf-161 C06 AC7 (no effectiveness claims):\n  " + "\n  ".join(diags)
+
+
+def test_c06_decoupling_no_memlock_condition_in_the_lane_surfaces():
+    """AC6, the machine-visible half: no DATA surface a lane ships through —
+    neither lane's values subtree nor its catalog rows — reads
+    mlocks/IPC_LOCK/RLIMIT_MEMLOCK. The receipt gate REPORTS the pin line
+    (C05) and the notes DISCUSS it; the lanes' own data never conditions on
+    it. Green today and must stay green: this is the proof the drop-in route
+    does not leak conditions into lane data."""
+    doc = _yaml.safe_load(R.SERVICE_VALUES.read_text())
+    blobs = {}
+    for lane in R.ALL_LANE_NAMES:
+        if lane in doc:
+            blobs[f"values:{lane}"] = _yaml.safe_dump(doc[lane])
+    rows = R.catalog_rows()
+    blobs["catalog:radiance-family"] = _yaml.safe_dump(
+        {k: v for k, v in rows.items() if "radiance" in k})
+    offenders = [f"{name} carries {token!r}"
+                 for name, blob in blobs.items()
+                 for token in MEMLOCK_TOKENS if token in blob]
+    assert not offenders, f"C06 AC6 decoupling broken: {offenders}"

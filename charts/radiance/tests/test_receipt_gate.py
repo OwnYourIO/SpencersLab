@@ -55,27 +55,76 @@ import pytest
 import receipt_gate as G
 import radiance_testlib as R
 
+# cf-161 rework round (C03/C04 fixtures): the two flash siblings join the
+# held map at 110 (fn's working-set class) and the served-id map gains their
+# ids. Entries are inert until the lanes join G.LANES (dev moves that in
+# C03/C04); the C05 default M shapes are already here (fractional: the pair's
+# prints ride 8.0 at the bar for radiance-i4r and 6.5 in-band for
+# long-context, matching the D13 prediction posture — a print shape, never a
+# verdict figure).
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
-            "radiance-q27-tp2": "24", "radiance-q27-i4r": "24"}
+            "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
+            "radiance-i4r": "110", "radiance-long-context": "110"}
+
+_DEFAULT_M = {"radiance-i4r": "8.0", "radiance-long-context": "6.5"}
+# C05 fixture shapes: the i4r lane's fractional print AT the bar (a fractional
+# PASS, the parse-honesty case), long-context's fractional print in the ruled
+# accepted-shortfall band (floor 4 <= 6.5 < bar 8, the owner's G2 lane).
+ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
-def _lane_print(lane: str, *, pool_m: str | None = "8", pool_pct: str = "41", smoke: int = 8) -> str:
+def _lane_ctx(lane: str) -> int:
+    ctx = getattr(R, "lane_context", None)
+    return ctx(lane) if ctx is not None else 262144
+
+
+def _lane_authors_rope(lane: str) -> bool:
+    """The rope witness direction is read from the lane's OWN authored data
+    (its values block carries RADIANCE_ROPE_SCALING or it does not) — never
+    a site list, never a constant of this file."""
+    try:
+        return "RADIANCE_ROPE_SCALING" in R.lane_block_text(lane)
+    except AssertionError:
+        return False  # block not landed (pre-C03/C04): the lane prints NO_ROPE
+
+
+def _lane_print(lane: str, *, pool_m: str | None = "auto", pool_pct: str = "41", smoke: int = 8,
+                rope: bool | None = None, pin_warn: bool = False,
+                with_items_10_11: bool = True, near_full: str | None = None) -> str:
     held = HELD_GIB[lane]
+    # "auto" = the lane's own default shape (the C05 fractional defaults for
+    # the two new lanes, the shipped 8 elsewhere); an explicit None is the
+    # pool-missing plant and must keep that meaning.
+    if pool_m == "auto":
+        m = _DEFAULT_M.get(lane, "8")
+    else:
+        m = pool_m
+    shows_rope = _lane_authors_rope(lane) if rope is None else rope
     lines = [f"=== lane {lane} (held {held} GiB) @ synthetic ==="]
-    lines.append("ITEM1: DIAG_OK max-model-len 262144")
+    lines.append(f"ITEM1: DIAG_OK max-model-len {_lane_ctx(lane)}")
     lines.append("ITEM2: VRAM_OK weights 39.5GiB | kv pool 12.48GiB | drafter 0.42GiB")
-    if pool_m is None:
+    if m is None:
         lines.append("ITEM3: POOL_MISSING no 'pool backs' line in the boot log")
-    elif pool_m == "":
+    elif m == "":
         lines.append(f"ITEM3: POOL_OK kv: the pool backs {pool_pct}% of the worst case (no session figure)")
     else:
-        lines.append(f"ITEM3: POOL_OK kv: the pool backs {pool_pct}% of the worst case ... {pool_m} full-length sessions")
+        lines.append(f"ITEM3: POOL_OK kv: the pool backs {pool_pct}% of the worst case ... {m} full-length sessions")
     lines.append(f"ITEM4: PIN_OK pinned=71.04GiB held={held}GiB diff={float(held) - 71.04 if held == '110' else float(held) - 9.2}")
     lines.append("ITEM5: SLOTS_OK checkpoint slots 9 per 200K-class session (log-scaled)")
     lines.append("ITEM6: WARN_OK prefix cache tier (4 GiB) is smaller than one full conversation (16.0 GiB)")
     lines.append("ITEM7: MEM_OK peak=88.2GiB oom_kill=0")
     lines.append("ITEM8: PEER_HOP_OK " + _served_id(lane))
-    lines.append("ITEM9: NEAR_FULL_OK 262143")
+    lines.append(f"ITEM9: NEAR_FULL_OK {near_full or _lane_ctx(lane) - 1}")
+    if with_items_10_11:
+        if shows_rope:
+            lines.append("ITEM10: ROPE_OK " + ROPE_MARKER)
+        else:
+            lines.append("ITEM10: NO_ROPE native window, no rotary override authored")
+        if pin_warn:
+            lines.append("ITEM11: PINRLIMIT_WARN RLIMIT_MEMLOCK is 8.00 MiB"
+                         " (io_uring locked buffers could not be locked against swap)")
+        else:
+            lines.append("ITEM11: PINRLIMIT_OK RLIMIT_MEMLOCK is unlimited (owner drop-in landed)")
     if lane == G.FN_LANE:
         for i in range(1, smoke + 1):
             lines.append(f"SMOKE: ADMITTED {i} 200")
@@ -89,6 +138,8 @@ def _served_id(lane: str) -> str:
         "radiance-flash-tp1": "qwen3.8-flash-next-radiance-tp1",
         "radiance-q27-tp2": "qwen3.8-27b-radiance-tp2",
         "radiance-q27-i4r": "qwen3.8-27b-radiance-i4r",
+        "radiance-i4r": R.I4R_SERVED_ID,
+        "radiance-long-context": R.LONGCTX_SERVED_ID,
     }[lane]
 
 
@@ -113,9 +164,21 @@ def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     _write_logs(tmp_path, _complete_prints())
     diags, warnings = G.gate(tmp_path)
     assert diags == []
-    assert len(warnings) == len(G.LANES), f"every lane's 41% figure must be surfaced: {warnings}"
+    # [cf-161 C05 fixture move, dated]: the strict one-warning-per-lane pin
+    # predates the accepted-shortfall band. The law it pinned (every lane's
+    # N% figure surfaces, visible and attributable, never silent) survives
+    # regrouped: exactly one 41% warning per lane, and EVERY extra warning is
+    # the named band warning of a lane whose M sits in its ruled band — an
+    # unexpected extra warning reddens here.
+    band = getattr(G, "ACCEPTED_SHORTFALL", {})
+    fit = [w for w in warnings if "41%" in w]
+    assert len(fit) == len(G.LANES), f"every lane's 41% figure must be surfaced: {warnings}"
     for lane in G.LANES:
-        assert any(lane in w and "41%" in w for w in warnings), f"{lane}'s 41% figure must be NAMED: {warnings}"
+        assert any(lane in w for w in fit), f"{lane}'s 41% figure must be NAMED: {warnings}"
+    extras = [w for w in warnings if "41%" not in w]
+    for w in extras:
+        lane = next((l for l in G.LANES if l in w), None)
+        assert lane in band, f"warning beyond the fit read on an unruled lane: {w}"
 
 
 def test_receipt_gate_passes_clean_with_a_fully_funded_pool(tmp_path):
@@ -401,3 +464,260 @@ def test_command_block_cli_refuses_a_missing_file_and_exits_1(tmp_path):
     assert out.returncode == 1, f"refusal must exit 1 (got {out.returncode}): {out.stdout}"
     assert "radiance-flash-tp1" in out.stdout and "REFUSED" in out.stdout, out.stdout
     assert "PROVISIONAL stays open" in out.stdout, out.stdout
+
+
+# =============================================================================
+# cf-161 rework round — C01 gate legs (per-lane context authority) and C05
+# legs (fractional M parse honesty, the accepted-shortfall band, the rope and
+# pin-limit witnesses, the seven-lane block surface). Designed reds name the
+# chunk that greens them; everything green today must stay green across every
+# chunk of this run.
+# =============================================================================
+
+import re as _rx  # noqa: E402
+import tempfile  # noqa: E402
+
+
+def _run_gate(tmp_path, prints):
+    _write_logs(tmp_path, prints)
+    return G.gate(tmp_path)
+
+
+# --- C01: the documented shape and the per-lane ctx authority -----------------
+
+
+def test_c01_gate_shape_on_the_synthetic_print(tmp_path):
+    """C01 Tests: the (diags, warnings) pair equals the documented shape.
+    Documented, dated: PRE-C05 it was exactly one 41% fit-warning per lane and
+    nothing else; the C05 band ruling adds exactly one extra class (the named
+    shortfall warning of a ruled lane below its bar). Both eras asserted from
+    the live map, so this leg greens C01 and keeps its teeth through C05."""
+    diags, warnings = _run_gate(tmp_path, _complete_prints())
+    band = getattr(G, "ACCEPTED_SHORTFALL", {})
+    assert diags == []
+    fit = [w for w in warnings if "41%" in w]
+    assert len(fit) == len(G.LANES)
+    if not band:
+        assert len(warnings) == len(G.LANES), \
+            f"pre-C05 documented shape: one warning per lane, found {warnings}"
+    else:
+        for w in warnings:
+            if "41%" in w:
+                continue
+            lane = next((l for l in G.LANES if l in w), None)
+            assert lane in band, f"off-shape warning from an unruled lane: {w}"
+
+
+def test_c01_block_carries_the_per_lane_ctx_field_and_no_bare_near_full(tmp_path):
+    """C01 AC6: every lane's spec line spells its OWN ctx (four fields:
+    name|held|id|ctx), and the near-full ask derives from that field — a
+    hard-coded 262143 echo means the per-lane authority is decoration, not
+    read. Designed-red until C01 lands the field; ctx expectations come from
+    the lane authority (262144 fleet-wide today, 524288 for long-context from
+    C04), never a literal here."""
+    block = G.RECEIPT_COMMAND_BLOCK
+    for lane in G.LANES:
+        line = next((ln for ln in block.splitlines() if f'"{lane}|' in ln), "")
+        fields = line.split("|")
+        assert len(fields) >= 4 and fields[3].strip().rstrip('"').isdigit(), (
+            f"C01 AC6: the {lane} spec line has no per-lane ctx field: {line!r}"
+        )
+        want = str(_lane_ctx(lane))
+        assert fields[3].strip().rstrip('"') == want, (
+            f"C01 AC6: {lane} spec ctx field is {fields[3].strip()!r}, the lane authority says {want}"
+        )
+    near_fulls = [ln for ln in block.splitlines()
+                  if "NEAR_FULL_OK" in ln and _rx.search(r"\d{6}", ln)]
+    assert not near_fulls, (
+        f"C01 AC6: the block echoes a SIX-DIGIT literal at item 9 — the near-full ask "
+        f"must derive from the per-lane ctx field: {near_fulls}"
+    )
+
+
+def test_c01_planted_near_full_figure_off_the_map_refuses(tmp_path):
+    """C01 AC6's resolver tooth: an item-9 figure that is not the LANE's ctx-1
+    refuses — a gate that only checks the marker's presence would pass it,
+    hiding the exact drift (one lane's window moved, the receipt block still
+    asks the fleet figure). Designed-red until C01 makes item 9 per-lane."""
+    prints = _complete_prints()
+    victim = "radiance-q27"
+    prints[victim] = _lane_print(victim, near_full=str(_lane_ctx(victim) + 1))
+    diags, _ = _run_gate(tmp_path, prints)
+    assert any(victim in d for d in diags), (
+        f"C01 AC6 tooth: a planted near-full figure ({_lane_ctx(victim) + 1}) on {victim} "
+        f"passed — the per-lane resolver is not read: {diags}"
+    )
+
+
+# --- C05: parse honesty, the band, the two witnesses, the block surface -------
+
+
+def test_c05_fractional_m_parses_exactly_and_fn_verdict_stays_honest(tmp_path):
+    """C05 AC1: 4.7 parses 4.7 (not 7), 4.2 parses 4.2, 8.0 parses 8.0 and
+    PASSES; the fn verdict on 4.7 is UNCHANGED (still a refusal, 4.7 < 8) and
+    the diagnostic must carry the log's own figure — no verdict may print a
+    figure the log did not carry (the truncation the whole chunk exists to
+    kill). Designed-red until C05 rewires _M_RE."""
+    m = G._M_RE.search("kv: the pool backs 52% of the worst case ... 4.7 full-length sessions")
+    assert m and float(m.group(1)) == 4.7, f"4.7 parsed as {m.group(1) if m else None!r} — fractional M unread"
+    m2 = G._M_RE.search("... 4.2 full-length sessions")
+    assert m2 and float(m2.group(1)) == 4.2, f"4.2 parsed as {m2.group(1) if m2 else None!r}"
+    prints = _complete_prints()
+    prints[G.FN_LANE] = _lane_print(G.FN_LANE, pool_m="4.7")
+    diags, _ = _run_gate(tmp_path, prints)
+    fn_refusals = [d for d in diags if d.startswith(G.FN_LANE)]
+    assert fn_refusals, f"the 4.7 fn print must still refuse (4.7 < 8): {diags}"
+    assert any("4.7" in d for d in fn_refusals), (
+        f"C05 AC1: the refusal must quote the log's own 4.7, not a truncated read: {fn_refusals}"
+    )
+    passing = _complete_prints()
+    passing["radiance-q27"] = _lane_print("radiance-q27", pool_m="8.0")
+    diags2, _ = _run_gate(tmp_path, passing)
+    assert not any(d.startswith("radiance-q27") for d in diags2), \
+        f"an 8.0 print meets the bar 8 and must pass: {diags2}"
+
+
+def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
+    """C05 AC2: for every lane OUTSIDE the band map — the five originals AND
+    radiance-i4r — an in-band M (6.5) produces a refusal naming the lane, and
+    at 8.0 a pass. radiance-i4r gets no band: the boot print adjudicates it
+    (D13); a sub-bar print refuses exactly like fn's. The i4r arms green at
+    C03+C05; the five originals' arms are green today (the band must not
+    change their behavior at all)."""
+    for lane in [l for l in G.LANES if l not in getattr(G, "ACCEPTED_SHORTFALL", {})]:
+        prints = _complete_prints()
+        prints[lane] = _lane_print(lane, pool_m="6.5")
+        diags, warnings = _run_gate(tmp_path, prints)
+        assert any(d.startswith(lane) for d in diags), \
+            f"C05 AC2: {lane} at 6.5 below bar 8 must REFUSE (band consulted implicitly?): {diags}"
+        assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
+            f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
+    i4r_pass = _complete_prints()
+    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default fractional 8.0 AT the bar
+    diags, _ = _run_gate(tmp_path, i4r_pass)
+    assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
+        f"C05 AC2: radiance-i4r's fractional 8.0 print must pass like any lane's: {diags}"
+
+
+def test_c05_band_directions_all_four(tmp_path):
+    """C05 AC3, the ruled lane (radiance-long-context, floor 4, bar 8): 6.5 →
+    NAMED warning (lane + ruling date + raw line), NO refusal; 3 → refusal
+    naming floor and bar; 8.0 → no shortfall warning at all; and the
+    map-consultation-is-never-implicit arm runs on the plain lane above.
+    Designed-red until C04 lands the lane and C05 the band."""
+    band = getattr(G, "ACCEPTED_SHORTFALL", None)
+    assert band is not None, "C05: ACCEPTED_SHORTFALL has not landed (designed-red naming C05-dev)"
+    lane = R.LONGCTX_APP_NAME
+    assert set(band) == {lane}, f"band key set is {sorted(band)}, want exactly [{lane}]"
+    floor, ruling = band[lane]
+    assert floor == 4 and "2026-11-30" in ruling, \
+        f"the ruled entry moved: floor {floor}, ruling {ruling!r} (G2, 2026-11-30)"
+
+    prints = _complete_prints()
+    prints[lane] = _lane_print(lane, pool_m="6.5")
+    diags, warnings = _run_gate(tmp_path, prints)
+    assert not any(d.startswith(lane) for d in diags), \
+        f"C05 AC3: in-band M=6.5 must NOT refuse: {diags}"
+    assert any(w.startswith(lane) and "2026-11-30" in w and "6.5" in w for w in warnings), \
+        f"C05 AC3: no warning naming lane+ruling+raw line: {warnings}"
+
+    prints = _complete_prints()
+    prints[lane] = _lane_print(lane, pool_m="3")
+    diags, _ = _run_gate(tmp_path, prints)
+    assert any(d.startswith(lane) and "4" in d and "8" in d for d in diags), \
+        f"C05 AC3: M=3 must refuse naming floor 4 and bar 8: {diags}"
+
+    prints = _complete_prints()
+    prints[lane] = _lane_print(lane, pool_m="8.0")
+    diags, warnings = _run_gate(tmp_path, prints)
+    assert not any(d.startswith(lane) for d in diags) \
+        and not any(w.startswith(lane) and "shortfall" in w.lower() for w in warnings), \
+        f"C05 AC3: at the bar there must be NO shortfall warning: {diags} {warnings}"
+
+
+def test_c05_rope_witness_is_positive_both_ways(tmp_path):
+    """C05 AC4: the rope witness separates the two flash siblings and is a
+    positive marker in BOTH directions (absence of a line is never a pass,
+    D49): long-context without the rope line refuses; any of the other six
+    printing a rope line refuses (a rope byte leaking between siblings is
+    exactly what only a per-lane witness can catch); a missing ITEM10
+    refuses. Designed-red until C05 lands the witness."""
+    lc = R.LONGCTX_APP_NAME
+    prints = _complete_prints()
+    prints[lc] = _lane_print(lc, rope=False)
+    diags, _ = _run_gate(tmp_path, prints)
+    assert any(d.startswith(lc) and "ROPE" in d.upper() for d in diags), \
+        f"C05 AC4: the depth lane without its rope line must refuse: {diags}"
+    prints = _complete_prints()
+    prints[G.FN_LANE] = _lane_print(G.FN_LANE, rope=True)
+    diags, _ = _run_gate(tmp_path, prints)
+    assert any(d.startswith(G.FN_LANE) and "ROPE" in d.upper() for d in diags), \
+        f"C05 AC4: a rope line on a native-window lane must refuse (byte leak class): {diags}"
+    prints = _complete_prints()
+    prints["radiance-q27"] = _lane_print("radiance-q27", with_items_10_11=False)
+    diags, _ = _run_gate(tmp_path, prints)
+    assert any(d.startswith("radiance-q27") for d in diags), \
+        f"C05 AC4: a print missing ITEM10 must refuse (absence is not a pass): {diags}"
+
+
+def test_c05_pin_witness_reports_and_missing_item_refuses(tmp_path):
+    """C05 AC5: the RLIMIT_MEMLOCK line is captured per lane and lands as an
+    OWNER-READ warning quoting the line (the D6/D18 owner node leg is why the
+    witness reports and never decides); a missing ITEM11 is a refusal.
+    Designed-red until C05."""
+    prints = _complete_prints()
+    victim = "radiance"
+    prints[victim] = _lane_print(victim, pin_warn=True)
+    diags, warnings = _run_gate(tmp_path, prints)
+    assert not any(d.startswith(victim) for d in diags), \
+        f"C05 AC5: the pin witness must never refuse: {diags}"
+    assert any(w.startswith(victim) and "RLIMIT_MEMLOCK" in w for w in warnings), \
+        f"C05 AC5: no owner-read warning quoting the line: {warnings}"
+    prints = _complete_prints()
+    lines = prints[victim].splitlines()
+    prints[victim] = "\n".join(l for l in lines if not l.startswith("ITEM11")) + "\n"
+    diags, _ = _run_gate(tmp_path, prints)
+    assert any(d.startswith(victim) for d in diags), \
+        f"C05 AC5: a print missing ITEM11 must refuse (D49): {diags}"
+
+
+def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
+    """C05 AC6: the D13 predictions (M ~4.2, 8.24 GiB) and the ruled fallback
+    VALUE (i6r) are DECISIONS prose, never gate output. Run the widest output
+    surface (fn refusal + the band warning + the pin warning) and sweep every
+    produced string; the empty-logs refusal stays too (absence is not a
+    pass)."""
+    band_present = getattr(G, "ACCEPTED_SHORTFALL", None) is not None
+    prints = _complete_prints()
+    prints[G.FN_LANE] = _lane_print(G.FN_LANE, pool_m="4.7")
+    if band_present:
+        prints[R.LONGCTX_APP_NAME] = _lane_print(R.LONGCTX_APP_NAME, pin_warn=True)
+    diags, warnings = _run_gate(tmp_path, prints)
+    blob = "\n".join(diags + warnings)
+    for banned in ("4.2", "8.24", R.I4R_KV_FALLBACK, R.Q27_I4R_KV_FALLBACK):
+        assert banned not in blob, \
+            f"C05 AC6: predicted/fallback figure {banned!r} in gate output: {blob}"
+    empty_dir = Path(tempfile.mkdtemp(prefix="rad-gate-empty-"))
+    diags_empty, _ = G.gate(empty_dir)
+    assert diags_empty, "the gate must still refuse when the logs dir holds nothing"
+
+
+def test_c05_block_surface_seven_lanes_both_ctx_and_both_items():
+    """C05 AC7: the block enumerates the seven lanes, spells BOTH context
+    figures across the fleet (262144 six times, 524288 once — the proof the
+    per-lane authority never collapsed back to uniform), emits BOTH new
+    witness items, keeps the smoke loop fn-only, and still never writes
+    under evidence/. Designed-red across C03/C04/C05, green at C05 close."""
+    block = G.RECEIPT_COMMAND_BLOCK
+    for lane in (*G.LANES, R.I4R_APP_NAME, R.LONGCTX_APP_NAME):
+        assert f'"{lane}|' in block, f"C05 AC7: the block does not enumerate {lane}"
+    spec_lines = [ln for ln in block.splitlines() if "|110|" in ln or "|24|" in ln]
+    ctxs = [ln.split("|")[3].strip().rstrip('"') for ln in spec_lines if len(ln.split("|")) >= 4]
+    assert ctxs.count(str(R.LONGCTX_CTX)) == 1, \
+        f"C05 AC7: exactly one lane may spell the 524288 figure, found {ctxs}"
+    assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"
+    assert "NO_ROPE" in block, "C05 AC7: the block must EMIT the explicit NO_ROPE marker when absent"
+    assert 'if [ "$name" = "radiance" ]' in block, "C05 AC7/D9(b): the smoke stays fn-only"
+    for ln in block.splitlines():
+        if "evidence/" in ln:
+            assert ln.lstrip().startswith("#"), f"a block line writes into evidence/: {ln!r}"
