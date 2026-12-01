@@ -180,10 +180,13 @@ def test_tie_set_equals_the_live_low_column_both_directions():
 
 def test_default_column_named_zero_law():
     """The no-cheap-queue amendment stays NAMED, never general: default ==
-    low happens ONLY on the two lanes D18/D19 name (today the column has no
-    zero at all among the landed five; from C04 both flash siblings carry
-    0/0). A third lane collapsing default into low is exactly what M9's
-    planted-non-strict tooth refuses — this leg is its python twin."""
+    low happens ONLY on the two lanes D18/D19 name (C03 era the column had
+    no zero among the landed five; C04 lands both flash siblings at 0/0 —
+    the dated amendment, AC5). A third lane collapsing default into low is
+    exactly what M9's planted-non-strict tooth refuses — this leg is its
+    python twin. Cross-lane default uniqueness is asserted OUTSIDE the two
+    named lanes (AC5: "their 0s are the exception; every other lane's
+    default is unique" — the two named rungs may share the floor)."""
     rows = R.catalog_rows()
     named_zero = {R.I4R_SERVED_ID, R.LONGCTX_SERVED_ID}
     collapse = []
@@ -198,6 +201,8 @@ def test_default_column_named_zero_law():
         f"lanes whose default collapses into low outside the named amendment: {collapse} "
         "(five strict trios + the TWO named no-cheap-queue trios — never a relaxed check)"
     )
-    assert len(set(defaults.values())) == len(defaults), (
-        f"default column carries a tie {defaults} — every landed trio keeps its own rung"
+    unnamed = {s: v for s, v in defaults.items() if s not in named_zero}
+    assert len(set(unnamed.values())) == len(unnamed), (
+        f"default column carries a tie outside the named lanes: {unnamed} — every non-amended "
+        "trio keeps its own default rung (the two named 0/0 lanes are the exception, never a law)"
     )

@@ -33,14 +33,15 @@
 # ~25 > 137.5 GiB RAM besides). It rests at replicas 0; the boot flip is an
 # owner scale act.
 #
-# filters.setParams "priority?" = 1 is the C03 UNROUTED state: the lane ships
-# with NO catalog rows (C04 lands the 4/0/0 trio), and this byte holds the
-# D-22 inherited-fn-rung value — safe only because no route can select a
-# priority the catalog does not offer. C04's commit MUST flip this byte and
-# the values hop to 0 TOGETHER with the rows landing (the ruled default rung
-# of 4/0/0 is 0; the floor is never a free knob; charts/radiance carries the
-# pair-law leg). Five floors, five queues: the cf-143 D54 "ranks are NOT
-# stolen" law applies per lane.
+# filters.setParams "priority?" = 0 is the ROUTED state, flipped 2026-12-01
+# in cf-161 C04 (the sole evidence-file edit of the run, paired with the
+# values hop in the same commit): the 4/0/0 trio landed, and its default rung
+# is 0 (D18). C03 shipped this byte at the D-22 inherited-fn-rung value 1 —
+# inert, safe only while no row could select it; the pair-law leg
+# (charts/radiance test_c03_i4r_peer_floor_tracks_its_routed_state) pins hop,
+# evidence and rows TOGETHER at every commit — the floor is never a free
+# knob. Seven lanes, seven queues: the cf-143 D54 "ranks are NOT stolen" law
+# applies per lane.
 #
 # Idle law: while the lane rests at replicas 0 the hop fails with a 502 peer
 # proxy error (no endpoints; llama-swap neither health-checks nor hides
@@ -57,7 +58,7 @@ radiance-i4r:
     connect: 30
   filters:
     setParams:
-      "priority?": 1
+      "priority?": 0
   models_must_include:
     - qwen3.8-flash-next-radiance-i4r
   models_allowed:

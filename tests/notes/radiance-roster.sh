@@ -6,8 +6,9 @@
 # the U-6 fifth-lane ticket C01 to SIX: five radiance releases + strata
 # [cf-161 C03 re-freeze: the sixth claimant was radiance-q27-i4r;
 # rework-round C03 re-freezes again: SIX radiance releases — strata exited at
-# cf-160 C02, and the sixth claimant is now radiance-i4r, C04's
-# radiance-long-context named as the seventh],
+# cf-160 C02, and the sixth claimant is radiance-i4r; C04 re-freezes once
+# more: SEVEN radiance releases — the seventh claimant radiance-long-context
+# LANDED with its subtree, the named-seventh forward reference retires],
 # the steady-state
 # claim table C04 points at, the routing wave's shipped defaults, the MoE
 # bring-up order, and the convention reconciliation ask 4 needed.
@@ -33,15 +34,18 @@
 # row read. Both i4r lanes are LANDED on the gpu tree (q27-i4r by cf-161's
 # first round, radiance-i4r by the rework C03), so both ride full row-checks;
 # the branch-pending grammar arm for q27-i4r stays as the tree-read fallback
-# its era built. radiance-i4r joins the full-check loop, the Q9 table and T5's
-# TP2 tuple here (fleet total five to six). T4's
+# its era built. radiance-i4r joined the full-check loop, the Q9 table and
+# T5's TP2 tuple at rework C03; C04 moves the fleet total SIX TO SEVEN and
+# radiance-long-context joins the same loop, table and tuple (its subtree is
+# on the tree — no branch-pending state exists for a landed lane). T4's
 # falsifier cells follow the move: a planted pair-table skew in a VALUES copy
 # must redden the AC5 checker by name. Prose legs: AC1/AC5 ↔ T2; T1 keeps the
-# six-claimant grammar; the steady-state co-boot rows are AC5's.
+# SEVEN-claimant grammar (C04); the steady-state co-boot rows are AC5's.
 #
-# cf-161 C04 adds T5 (claim-math parity): the six-lane claim table bound to
+# cf-161 C04 adds T5 (claim-math parity): the seven-lane claim table bound to
 # THREE surfaces — values-derived per-lane GPU claims (TP1×2 -> the W7900 pool
-# at claim 1, TP2×4 -> the R9700 pool at claim 2), the NOTES.txt claim-math
+# at claim 1, TP2×5 -> the R9700 pool at claim 2; tuple five lanes deep since
+# the depth lane's landing), the NOTES.txt claim-math
 # block (naming the W7900 home, keeping the at-most-one-TP2 rule stated, and
 # stating the freed-two-R9700 arithmetic), and lane<->pool row pairing in the
 # roster note. Designed-RED at authoring: the TP1 repoint is C04-dev's byte.
@@ -144,8 +148,11 @@ def pool_of(key):
 # cf-160 batched Q9 pair table (C02 AC5): lane -> (requests, limits) strings.
 Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("24Gi", "24Gi"),
       "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("24Gi", "24Gi"),
-      # rework C03 (D12): fn's flash KV sibling mirrors fn's pair exactly.
-      "radiance-i4r": ("110Gi", "110Gi")}
+      # rework C03 (D12): fn's flash KV sibling mirrors fn's pair exactly;
+      # C04: the depth lane mirrors it too (same pack/pool/posture — the
+      # doubled window prices what a context COSTS, not the admitted band).
+      "radiance-i4r": ("110Gi", "110Gi"),
+      "radiance-long-context": ("110Gi", "110Gi")}
 
 def lane(tree, key):
     cont = ((tree.get(key) or {}).get("app-template") or {}).get("controllers", {}) \
@@ -171,10 +178,11 @@ def lane(tree, key):
 
 errs = []
 rows = {}
-# radiance-i4r joins the full-check loop at rework C03 (its subtree is on the
-# tree — cells bind to tree reads, not to prose memory).
+# radiance-i4r joined the full-check loop at rework C03 and radiance-
+# long-context at C04 (subtrees on the tree — cells bind to tree reads, not
+# to prose memory).
 for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-            "radiance-i4r"):
+            "radiance-i4r", "radiance-long-context"):
     rows[key] = lane(doc, key)
 
 # The sixth claimant: branch-pending while no tree block exists in EITHER
@@ -289,14 +297,18 @@ if want t1; then
   if grep -qE 'amd\.com/r9700' "$NOTE"; then
     fail "T1: the roster note names an impossible claim string (amd.com/ + the bare product) — the plugin's code constants make it unreachable, so it can only mislead"
   fi
-  for who in radiance radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r strata; do
+  # SEVEN claimants hold claims on the pool (C04 re-freeze); strata is not a
+  # claimant any more but its where-did-it-go sentence is checked below, so it
+  # stays in the named set as the prose-existence leg.
+  for who in radiance radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r \
+             radiance-i4r radiance-long-context strata; do
     grep -qE "(^|[^a-z0-9-])${who}([^a-z0-9-]|$)" "$NOTE" \
-      || fail "T1: the roster note never names the claimant '$who' — six things hold claims on this pool and the note is their single table; designed-red naming C03 (the note's fifth-lane sentence lands with C03-dev's doc task)"
+      || fail "T1: the roster note never names the claimant '$who' — seven releases hold claims on this pool (plus strata's exit sentence) and the note is their single table"
   done
   if ! grep -qiE 'custom-values' "$NOTE" || ! grep -qiE 'secrets.only|secrets only' "$NOTE"; then
     fail "T1: the reconciliation sentence is missing — the note must say custom-values stays secrets-only and that the per-release service blocks are this chart's per-instance carrier (ask 4's convention law, cross-cited to DECISIONS)"
   fi
-  ok "T1: roster note exists, dated, retired-pool-clean, names all six claimants, and carries the carrier-law sentence"
+  ok "T1: roster note exists, dated, retired-pool-clean, names all seven claimants (plus strata's exit sentence), and carries the carrier-law sentence"
 fi
 
 # --- T2: the table matches the shipped tree (gpu home since cf-160 C02) ---------
@@ -418,11 +430,12 @@ PY
 fi
 
 # --- T5: claim-math parity NOTES <-> roster <-> values claims (cf-161 C04) -------
-# The six-lane claim table read at three surfaces at once (Q5/Q6 wave): the
+# The seven-lane claim table read at three surfaces at once (Q5/Q6 wave): the
 # per-lane GPU claim derived from the values, the NOTES claim-math block, and
 # the roster note's lane<->pool row pairing. TP1x2 onto the single-card W7900
-# at claim 1; TP2x4 on the two-card R9700 at claim 2 (tuple four lanes deep
-# since rework C03). The W7900 move this leg was designed-red for has landed.
+# at claim 1; TP2x5 on the two-card R9700 at claim 2 (tuple five lanes deep
+# since C04's depth lane landed). The W7900 move this leg was designed-red
+# for has landed.
 if want t5; then
   require_note T5
   check_claim_math() {  # $1 = note path; env RAD_VALS overrides the values source
@@ -437,7 +450,8 @@ notes = open(os.environ["NOTES_TXT"]).read()
 doc = yaml.safe_load(open(os.environ["VALS_PATH"])) or {}
 w7900, r9700 = os.environ["W7900"], os.environ["R9700"]
 TP1 = ("radiance-q27", "radiance-flash-tp1")
-TP2 = ("radiance", "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r")
+TP2 = ("radiance", "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r",
+       "radiance-long-context")
 WANT = {**{lane: (w7900, "1") for lane in TP1},
         **{lane: (r9700, "2") for lane in TP2}}
 errs = []
@@ -458,7 +472,7 @@ def gpu_claims(node):
 for lane, (pool, count) in WANT.items():
     block = doc.get(lane)
     if not isinstance(block, dict):
-        errs.append(f"{lane}: no values block — the six-lane claim table has no tree side to bind")
+        errs.append(f"{lane}: no values block — the seven-lane claim table has no tree side to bind")
         continue
     got = sorted(set(gpu_claims(block)))
     if got != [(pool, count)]:
@@ -510,7 +524,7 @@ PY
   rc=0
   diag=$(check_claim_math "$NOTE" 2>&1) || rc=$?
   [ "$rc" -eq 0 ] || fail "T5: claim-math parity violated (cf-161 C04 — diagnostics above): $diag"
-  ok "T5: the six-lane claim table holds at all three surfaces — values claims TP1x2 on the W7900 pool at 1 and TP2x4 on the R9700 pool at 2, NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04)"
+  ok "T5: the seven-lane claim table holds at all three surfaces — values claims TP1x2 on the W7900 pool at 1 and TP2x5 on the R9700 pool at 2, NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04)"
 fi
 
 printf 'PASS: radiance roster-note contract checks (%s ok)\n' "$checks"

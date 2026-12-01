@@ -912,6 +912,25 @@ I4R_PEERS_EVIDENCE = (
 )
 I4R_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # fn's tuple, byte-identical (D12)
 
+LONGCTX_APP_NAME = "radiance-long-context"
+LONGCTX_RELEASE = CLUSTER + "-" + LONGCTX_APP_NAME
+LONGCTX_SERVED_ID = "qwen3.8-flash-next-radiance-long-context"
+LONGCTX_MEMORY = "110Gi"
+LONGCTX_CLAIM_COUNT = "2"
+LONGCTX_KV_DTYPE = "i4r"
+LONGCTX_CTX = 524288                    # authored DATA (env line + one ctx constant, D3)
+LONGCTX_ROPE = "yarn:2"                 # the lane's ONLY rotary override (D1/D2); quoted in the
+#                                       rendered YAML — bare `rope-scaling: yarn:2` is a YAML
+#                                       "mapping values" shape (D2(c)), so tests pin the quoted byte
+LONGCTX_PEER_FLOOR = 0                  # the ruled trio's default rung (D18's 3/0/0)
+LONGCTX_CATALOG_PRIOS = {"urgent": 3, "default": 0, "low": 0}
+LONGCTX_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+LONGCTX_PEER_URL = f"http://{LONGCTX_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+LONGCTX_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-long-context-peers-expected.yaml"
+)
+LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, same kv, different ctx
+
 # The KV dtype vocabulary (RESEARCH §4, 2.4.1): accepted for our families and
 # refused. The refused set is a BAN list for rendered configs AND chart bytes;
 # the accepted set is what the i4r acceptance spec may name.
@@ -983,20 +1002,37 @@ LANES = {
         "memory": I4R_MEMORY,
         "claim": I4R_CLAIM_COUNT,
         "ctx": I4R_CTX,
-        # C03's INERT floor: no catalog row carries the id, so no route can
-        # select it. C04 lands the trio and flips the floor to
-        # I4R_PEER_FLOOR_ROUTED in ONE commit (the pair law the floor leg
-        # executes) — a lane is never free to park its floor at a rung it
-        # does not own.
-        "floor": I4R_PEER_FLOOR_UNROUTED,
-        # No "prios" key: the catalog trio is C04's (D12(c) — the rungs are
-        # RULED (I4R_CATALOG_PRIOS) but not authored until the rows land).
+        # [2026-12-01 C04 — dated, the flip LANDED]: C03 shipped the INERT
+        # floor (no row could select it); this commit carries the 4/0/0 trio
+        # AND the hop/evidence flip to the trio's default rung together (the
+        # pair law the floor leg executes) — a lane is never free to park its
+        # floor at a rung it does not own, and never to keep one it outgrew.
+        "floor": I4R_PEER_FLOOR_ROUTED,
+        "prios": I4R_CATALOG_PRIOS,
         "roster": I4R_ROSTER,
         "peer_url": I4R_PEER_URL,
         "evidence": I4R_PEERS_EVIDENCE,
         # fn's pack, byte-identical (D12): same PVC, marker-skip makes a
         # co-boot a no-download — not a new pack.
         "pack": I4R_PACK,
+        "resting": True,
+    },
+    LONGCTX_APP_NAME: {
+        "release": LONGCTX_RELEASE,
+        "served_id": LONGCTX_SERVED_ID,
+        "memory": LONGCTX_MEMORY,
+        "claim": LONGCTX_CLAIM_COUNT,
+        # The family's FIRST ctx divergence (D18/D47): the lane ships the
+        # doubled window; every other landed row stays at the trained figure.
+        "ctx": LONGCTX_CTX,
+        "floor": LONGCTX_PEER_FLOOR,
+        "prios": LONGCTX_CATALOG_PRIOS,
+        "roster": LONGCTX_ROSTER,
+        "peer_url": LONGCTX_PEER_URL,
+        "evidence": LONGCTX_PEERS_EVIDENCE,
+        # fn's pack, byte-identical (D12): one served file on the PVC; the
+        # marker-skip makes a co-boot a no-download — not a new pack.
+        "pack": LONGCTX_PACK,
         "resting": True,
     },
 }
@@ -1013,6 +1049,7 @@ LANE_KV_AUTHORED = {
     Q27_TP2_APP_NAME: "i8",
     Q27_I4R_APP_NAME: Q27_I4R_KV_DTYPE,
     I4R_APP_NAME: I4R_KV_DTYPE,
+    LONGCTX_APP_NAME: LONGCTX_KV_DTYPE,
 }
 ALL_LANE_NAMES = ("radiance", Q27_APP_NAME) + NEW_LANE_NAMES
 assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
@@ -1021,9 +1058,9 @@ assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
 )
 
 # The PER-LANE GPU POOL authority (cf-161 C04, Q5/Q6 rulings 2026-11-30; the
-# TP2 tuple grows to FOUR at rework-round C03 when radiance-i4r joins): the
-# two TP1 lanes repoint onto the single-card W7900 pool; the TP2 lanes stay on
-# the two-card R9700 pool. This map is the ONE place the lane->pool
+# TP2 tuple grew to FOUR at rework-round C03 (radiance-i4r) and to FIVE at
+# C04 (radiance-long-context)): the two TP1 lanes repoint onto the single-card
+# W7900 pool; the TP2 lanes stay on the two-card R9700 pool. This map is the ONE place the lane->pool
 # pairing is spelled; every claim leg reads it (a lane's authored claim that
 # disagrees with its map entry reddens — both directions: a TP1 left on
 # r9700, a TP2 drifted onto w7900). The card arithmetic the map encodes:
@@ -1032,7 +1069,8 @@ assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
 # the two R9700 cards for the TP2 tier — the arithmetic C04's NOTES/roster
 # co-move states.
 TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME)
-TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME, I4R_APP_NAME)
+TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME, I4R_APP_NAME,
+                  LONGCTX_APP_NAME)
 LANE_POOL_CLAIM = {
     **{lane: W7900_CLAIM for lane in TP1_LANE_NAMES},
     **{lane: GPU_CLAIM for lane in TP2_LANE_NAMES},
@@ -1055,6 +1093,9 @@ LANE_CONTEXT = {
     Q27_TP2_APP_NAME: 262144,
     Q27_I4R_APP_NAME: 262144,
     I4R_APP_NAME: 262144,
+    # The first fleet divergence (D18: the depth lane's doubled window; the
+    # anti-drift cross-pin below and the receipt block row carry the figure).
+    LONGCTX_APP_NAME: LONGCTX_CTX,
 }
 # [cf-161 C01-minor2]: the registry's per-spec ctx and the LANE_CONTEXT row
 # are one fact stated twice — they must agree wherever both surfaces carry a
@@ -1499,6 +1540,17 @@ def i4r_profile() -> dict:
             "--served-model-name": I4R_SERVED_ID}
 
 
+def longctx_profile() -> dict:
+    """fn's FULL_PROFILE + EXACTLY the four authored deltas (D1/D2): the
+    smaller-KV input, the doubled window, the rotary override that makes the
+    window legal, and the lane's own served id. A fifth moved value is the
+    duplicated-profile class the fold criterion refuses; a missing rope byte
+    is the depth lane losing its own axis."""
+    return {**FULL_PROFILE, "--kv-cache-dtype": LONGCTX_KV_DTYPE,
+            "--max-model-len": str(LONGCTX_CTX), "--rope-scaling": LONGCTX_ROPE,
+            "--served-model-name": LONGCTX_SERVED_ID}
+
+
 def _docs_radiance_service():
     return render(release=FN_RELEASE, service=True)[0]
 
@@ -1517,6 +1569,7 @@ COMPOSITION_LANES = {
     Q27_TP2_APP_NAME: (q27_tp2_profile, lambda: render_lane(Q27_TP2_APP_NAME)[0]),
     Q27_I4R_APP_NAME: (q27_i4r_profile, lambda: render_lane(Q27_I4R_APP_NAME)[0]),
     I4R_APP_NAME: (i4r_profile, lambda: render_lane(I4R_APP_NAME)[0]),
+    LONGCTX_APP_NAME: (longctx_profile, lambda: render_lane(LONGCTX_APP_NAME)[0]),
 }
 
 
@@ -1725,7 +1778,7 @@ def all_ruled_profiles() -> tuple:
     """Every lane's ruled profile — the cheap-fake ban scans the union so a
     carrier cannot restate a SIBLING's values to fake the compose."""
     return (FULL_PROFILE, Q27_PROFILE, flash_tp1_profile(), q27_tp2_profile(),
-            q27_i4r_profile(), i4r_profile())
+            q27_i4r_profile(), i4r_profile(), longctx_profile())
 
 
 # Identities no serve-FORM byte (or comment) may carry: the FORM renders paths
@@ -1734,7 +1787,7 @@ def all_ruled_profiles() -> tuple:
 # still names a startup-refused pack is the boot-killer RESEARCH §5 records].
 LANE_IDENTITY_LITERALS = (MODEL_PATH, Q27_MODEL_PATH, SERVED_ID, Q27_SERVED_ID,
                           FLASH_TP1_SERVED_ID, Q27_TP2_SERVED_ID, Q27_I4R_SERVED_ID,
-                          I4R_SERVED_ID)
+                          I4R_SERVED_ID, LONGCTX_SERVED_ID)
 REFUSED_PACK_LITERALS = REFUSED_PACKS + tuple(f"{p}.rad" for p in REFUSED_PACKS)
 
 
@@ -1930,24 +1983,10 @@ def tp2_variant_diff() -> dict:
 # [cf-161 C03: the I4R_* block moved above LANES — the registry entry
 #  reads it; this site keeps the C04 sibling and the pair laws.]
 
-LONGCTX_APP_NAME = "radiance-long-context"
-LONGCTX_RELEASE = CLUSTER + "-" + LONGCTX_APP_NAME
-LONGCTX_SERVED_ID = "qwen3.8-flash-next-radiance-long-context"
-LONGCTX_MEMORY = "110Gi"
-LONGCTX_CLAIM_COUNT = "2"
-LONGCTX_KV_DTYPE = "i4r"
-LONGCTX_CTX = 524288                    # authored DATA (env line + one ctx constant, D3)
-LONGCTX_ROPE = "yarn:2"                 # the lane's ONLY rotary override (D1/D2); quoted in the
-#                                       rendered YAML — bare `rope-scaling: yarn:2` is a YAML
-#                                       "mapping values" shape (D2(c)), so tests pin the quoted byte
-LONGCTX_PEER_FLOOR = 0                  # the ruled trio's default rung (D18's 3/0/0)
-LONGCTX_CATALOG_PRIOS = {"urgent": 3, "default": 0, "low": 0}
-LONGCTX_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
-LONGCTX_PEER_URL = f"http://{LONGCTX_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
-LONGCTX_PEERS_EVIDENCE = (
-    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-long-context-peers-expected.yaml"
-)
-LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, same kv, different ctx
+# [cf-161 C04: the LONGCTX_* block moved above LANES — the registry entry
+#  reads it, exactly as the I4R_* block moved at C03. This site keeps the
+#  pair laws — the fold diff and the per-pair delta data below.]
+
 
 # The anti-duplication fold law as DATA (C04 task: "the set is DATA in the
 # testlib, not an `if lane ==` branch"). One entry per fn-derived sibling pair:
@@ -1956,10 +1995,19 @@ LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, 
 # ONLY (a present-vs-absent rope byte is structural, never a value delta).
 # A fifth leaf on any pair is a duplicated profile block or a smuggled per-lane arm.
 FLASH_PAIR_LAW = {
-    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"}, "added_leaves": set()},
+    # "authored" = the ruled authored-difference count of the pair INCLUDING
+    # the folded identity (AC1: q27 3 / radiance-i4r 2 / radiance-long-context
+    # 4). The original TP2 pair joins the data at C04 so ONE generalized leg
+    # walks every sibling pair — the set stays DATA, never an `if lane ==`
+    # branch, and a fifth leaf on any pair still reddens.
+    (Q27_APP_NAME, Q27_TP2_APP_NAME): {"value_leaves": {"tp"},
+                                       "added_leaves": {"tp-wire"}, "authored": 3},
+    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"}, "added_leaves": set(),
+                                 "authored": 2},
     ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len"},
-                                     "added_leaves": {"rope-scaling"}},
-    (Q27_TP2_APP_NAME, Q27_I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"}, "added_leaves": set()},
+                                     "added_leaves": {"rope-scaling"}, "authored": 4},
+    (Q27_TP2_APP_NAME, Q27_I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"},
+                                           "added_leaves": set(), "authored": 2},
 }
 
 
@@ -2032,19 +2080,36 @@ def _lane_key_line(lines: list[str], lane: str) -> int:
     return hits[0]
 
 
-def lane_block_text(lane: str, values_text: str | None = None) -> str:
-    """The lane's whole block: key line through the line before the next
-    top-level key (comments included). Reads DATA (the env lines the receipt
-    fixture asks about); the CLAIM reader below reads the header only."""
+def lane_block_bounds(lane: str, values_text: str | None = None) -> tuple[int, int]:
+    """(first, past-the-last) line indices of the lane's OWN block window.
+    The window ends where the NEXT top-level key's header begins — the same
+    contiguous comment run lane_header_text claims — so a lane's block never
+    swallows its neighbour's header (cf-161 C04 bleed ruling: the old window
+    ran to the next KEY line, which read the next lane's whole header comment
+    as part of this lane's block; the ban on rotary tokens inside the i4r
+    header was the era's safeguard, this bound is the permanent fix). The
+    file's last top-level key runs to EOF by definition."""
     lines = _values_lines(values_text)
     start = _lane_key_line(lines, lane)
-    end = len(lines)
     nxt = re.compile(r"^[^\s#]")
+    key = len(lines)
     for i in range(start + 1, len(lines)):
         if nxt.match(lines[i]):
-            end = i
+            key = i
             break
-    return "\n".join(lines[start:end])
+    end = key
+    while end > start + 1 and (lines[end - 1].strip() == "" or lines[end - 1].lstrip().startswith("#")):
+        end -= 1
+    return start, end
+
+
+def lane_block_text(lane: str, values_text: str | None = None) -> str:
+    """The lane's whole block: key line through the lane's last own line —
+    comments included, the NEXT lane's header comment EXCLUDED (see
+    lane_block_bounds for why that half is law). Reads DATA (the env lines the
+    receipt fixture asks about); the CLAIM reader below reads the header only."""
+    start, end = lane_block_bounds(lane, values_text)
+    return "\n".join(_values_lines(values_text)[start:end])
 
 
 def lane_header_text(lane: str, values_text: str | None = None) -> str:

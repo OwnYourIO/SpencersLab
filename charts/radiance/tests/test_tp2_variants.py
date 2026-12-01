@@ -169,6 +169,50 @@ def test_c03_i6r_fallback_value_is_a_one_line_input_edit():
     )
 
 
+@helm_skip
+def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
+    """C04 AC1/Tests: the fold law's allowed-delta set is generalized per-pair
+    DATA (FLASH_PAIR_LAW), not an `if lane ==` branch — this leg walks EVERY
+    sibling pair in ONE run and asserts each render conforms to its own row
+    of the data: allowed value leaves, allowed present-only leaves, and the
+    ruled authored-difference count INCLUDING the folded identity
+    (q27↔q27-TP2 3, fn↔radiance-i4r 2, fn↔radiance-long-context 4, the
+    q27 kv-pair precedent 2). The fifth-leaf refusal the plants exercise per
+    pair is asserted here once more through the data channel: a planted seqs
+    move on any variant lands OUTSIDE its declared set. All pairs green at
+    once, or the pair-scoped DATA is a fiction."""
+    law = R.FLASH_PAIR_LAW
+    for (base, var), row in sorted(law.items()):
+        diff = R.pair_fold_diff(base, var)
+        assert not diff["only_base"], (
+            f"cf-161 C04 pair data [{base}↔{var}]: the variant lost sibling leaves "
+            f"{sorted(diff['only_base'])} — the fold is not the pair's declared shape"
+        )
+        added = {p.split(".")[-1] for p in diff["only_var"]}
+        assert added == row["added_leaves"], (
+            f"cf-161 C04 pair data [{base}↔{var}]: present-only leaves {sorted(added)}, want "
+            f"exactly {sorted(row['added_leaves'])} (the data's added set is the pair's law)"
+        )
+        moved = {p.split(".")[-1] for p in diff["value_deltas"]}
+        assert moved == row["value_leaves"], (
+            f"cf-161 C04 pair data [{base}↔{var}]: value leaves {sorted(moved)}, want exactly "
+            f"{sorted(row['value_leaves'])} — a fifth leaf is a duplicated profile or a "
+            "smuggled per-lane arm, and a missing one is a lane that lost its own axis"
+        )
+        authored = len(moved) + len(added) + 1  # +1: the folded served identity (D1/D2)
+        assert authored == row["authored"], (
+            f"cf-161 C04 AC1: [{base}↔{var}] states {authored} authored differences, want the "
+            f"ruled {row['authored']} (q27 3 / radiance-i4r 2 / radiance-long-context 4 / "
+            "q27 kv-pair 2) — counts are DATA, drift is a ruling, not a fix"
+        )
+        fifth = R.pair_fold_diff(base, var, var_env={R.ENV_PREFIX + "MAX_NUM_SEQS": "4"})
+        fmoved = {p.split(".")[-1] for p in fifth["value_deltas"]}
+        assert fmoved - row["value_leaves"], (
+            f"cf-161 C04 pair data [{base}↔{var}]: a planted seqs move stayed inside the "
+            f"declared set {sorted(fmoved)} — the fifth-leaf refusal has no teeth for this pair"
+        )
+
+
 def _kv_path(leaf_map: dict) -> str:
     """The kv leaf's full path in a folded leaf map (layout tolerance: the key
     may sit at top level or under a scope the 2.x wave picks)."""

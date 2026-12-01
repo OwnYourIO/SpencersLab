@@ -71,6 +71,7 @@ LANES = (
     "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
     "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — seqs fallback
+    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04)
 )
 
 FN_LANE = "radiance"
@@ -89,6 +90,9 @@ LANE_CONTEXT = {
     "radiance-q27-tp2": 262144,
     "radiance-q27-i4r": 262144,
     "radiance-i4r": 262144,
+    # The first non-uniform figure (D18): the depth lane's doubled window. The
+    # import-time anti-drift asserts bind this row to testlib's LANE_CONTEXT.
+    "radiance-long-context": 524288,
 }
 
 
@@ -118,10 +122,32 @@ def lane_ctx(lane: str) -> int:
 # the loud check is eight admitted, recorded not silent.
 SMOKE_SESSIONS = 8  # cf-161 re-anchor — fn only, at the fallback 8 (D9(b) shape; D-16's 5 was U-6-only)
 
-# The nine-item receipt set (RESEARCH implication (e)) + the fn smoke. Marker
-# families: OK (pass), FAIL/MISMATCH (block-detected refusal), MISSING (block
-# ran, the item did not surface). The gate refuses on the latter two and on
-# a bare absence of the line alike — the three states are the anti-drift law.
+# The eleven-item receipt set (RESEARCH implication (e), the C05 witnesses) +
+# the fn smoke. Marker families: OK (pass), FAIL/MISMATCH (block-detected
+# refusal), MISSING (block ran, the item did not surface). The gate refuses
+# on the latter two and on a bare absence of the line alike — the three
+# states are the anti-drift law. The C05 witness items are the two ruled
+# exceptions to the MARKER families only: their direction is per-lane and
+# adjudicated by dedicated code, never by the generic loop — line absence
+# still refuses there too.
+# The owner-gate ruling (cf-161 C05, G2, 2026-11-30): ONE lane may print
+# below the machine bar and still close, as an attributable NAMED warning —
+# <lane>: (floor, ruling). The key set is EXACTLY {radiance-long-context};
+# a key may join only with a dated owner ruling AND measured boot figures.
+# The band floor is 4 (the G2 ruling; the measured ~4.2 print is DECISIONS
+# prose and never a gate figure — AC6); the bar stays whatever the lane
+# configures (8 today). The band NEVER touches the other six lanes: their
+# prints below the bar keep refusing exactly as before. Absent map (or an
+# empty one) the gate is the pre-C05 machine, byte for byte.
+ACCEPTED_SHORTFALL: dict[str, tuple[int, str]] = {
+    "radiance-long-context": (
+        4,
+        "G2 owner ruling 2026-11-30: the 524288 depth lane ships PROVISIONAL "
+        "below the bar inside the floor-4 band; meeting the bar stays the "
+        "close condition",
+    ),
+}
+
 ITEMS = (
     (1, "DIAG_OK", "DIAG_MISMATCH", "the /diagnostics config echo shows the served --max-model-len"),
     (2, "VRAM_OK", "VRAM_MISSING", "the VRAM-split lines (weights vs KV pool per card)"),
@@ -132,11 +158,20 @@ ITEMS = (
     (7, "MEM_OK", "MEM_FAIL MEM_MISSING", "memory.peak + oom_kill=0"),
     (8, "PEER_HOP_OK", "PEER_HOP_FAIL", "the peer-hop smoke (a real request through the hop, the served id back)"),
     (9, "NEAR_FULL_OK", "NEAR_FULL_FAIL", "ONE near-262144 session accepted (a real request at ~262144 context, no refusal/400)"),
+    # cf-161 C05 (AC4/AC5): the witness items deliberately carry NO fail
+    # markers — the generic loop must not decide them. The rope direction is
+    # per-lane (NO_ROPE is CORRECT on six lanes, wrong on one), and the pin
+    # witness is owner-read and refuses NOTHING (the D6/D18 owner node-leg
+    # decides that one). Dedicated adjudication below; absence still refuses
+    # through the generic loop.
+    (10, "ROPE_OK", "", "the rope witness (the depth lane's rotary-override line; the explicit NO_ROPE marker on the native-window lanes — absence is never a pass, D49)"),
+    (11, "PINRLIMIT_OK", "", "the pin/RLIMIT_MEMLOCK witness (owner-read: a WARN line is a report, never a refusal)"),
 )
 
 # The pre-authored command block (D8). The owner runs it ONCE at the scale
-# act; it enumerates ALL FIVE lanes, captures the nine-item set per lane
-# (items 1-9) plus the eight-admitted-sessions smoke for fn (cf-161 re-anchor,
+# act; it enumerates ALL SEVEN lanes, captures the eleven-item set per lane
+# (items 1-9 plus the C05 rope and pin/RLIMIT witnesses, items 10-11) plus
+# the eight-admitted-sessions smoke for fn (cf-161 re-anchor,
 # restoring D9(b) after D-16), and writes tests/radiance-receipt/<lane>.log.
 # The marker lines are the gate's deterministic carriers; the embedded raw
 # lines are the quoted receipts (C04 records each item quoted from the print,
@@ -156,8 +191,11 @@ cd "$(git rev-parse --show-toplevel)"
 mkdir -p tests/radiance-receipt
 # cf-160 C02 (2026-11-28): the relocated lanes' Services/Deployments are named
 # gpu-<key> on the gpu cluster; override RAD_GATE_PREFIX=gpu-ai to run the
-# gate against the pre-move fleet. All six lanes (both cf-161 i4r lanes
+# gate against the pre-move fleet. All seven lanes (both cf-161 rework lanes
 # included) are gpu-homed — no leg of this block targets another cluster.
+# The per-lane ctx authority carries SEVEN entries and does NOT collapse back
+# to uniform: 262144 on six lanes, the depth lane's ruled 524288, and the fn
+# smoke's near-full 262143 make three distinct figures in the block.
 RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 
 # Per-lane spec: <name>|<held GiB>|<served id>|<served ctx> (the fourth field
@@ -174,7 +212,8 @@ for spec in \
   "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1|262144" \
   "radiance-q27-tp2|24|qwen3.8-27b-radiance-tp2|262144" \
   "radiance-q27-i4r|24|qwen3.8-27b-radiance-i4r|262144" \
-  "radiance-i4r|110|qwen3.8-flash-next-radiance-i4r|262144"
+  "radiance-i4r|110|qwen3.8-flash-next-radiance-i4r|262144" \
+  "radiance-long-context|110|qwen3.8-flash-next-radiance-long-context|524288"
 do
   name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; rest=${rest#*|}; id=${rest%%|*}; ctx=${rest#*|}
   log=tests/radiance-receipt/$name.log
@@ -279,6 +318,29 @@ do
     echo "ITEM9: NEAR_FULL_FAIL code=$code" >> "$log"
   fi
 
+  # item 10: the rope witness (cf-161 C05 AC4) — the depth lane's YaRN boot
+  # line, the six native lanes' explicit NO_ROPE marker. The gate adjudicates
+  # the direction per lane against the authored data; the block only ever
+  # emits one of the two markers, never silence (D49).
+  rline=$(grep -Ei 'rope' "$tmp/boot.log" 2>/dev/null | head -1 || true)
+  if [ -n "$rline" ]; then
+    echo "ITEM10: ROPE_OK $rline" >> "$log"
+  else
+    echo "ITEM10: NO_ROPE native window, no rotary override observed in the boot log" >> "$log"
+  fi
+
+  # item 11: the pin/RLIMIT witness (cf-161 C05 AC5) — owner-read, NEVER a
+  # refusal. A WARN line is a report the gate must surface; the D6/D18 owner
+  # node-leg (the locked-memory drop-in) decides it, not this gate.
+  xline=$(kubectl -n default exec "deploy/$RELEASE_PREFIX-$name" -- sh -c 'ulimit -l' 2>/dev/null || echo UNREADABLE)
+  if [ "$xline" = "unlimited" ]; then
+    echo "ITEM11: PINRLIMIT_OK RLIMIT_MEMLOCK is unlimited (owner drop-in landed)" >> "$log"
+  elif [ "$xline" = "UNREADABLE" ]; then
+    echo "ITEM11: PINRLIMIT_WARN RLIMIT_MEMLOCK could not be read from the pod (the witness could not adjudicate — owner re-run)" >> "$log"
+  else
+    echo "ITEM11: PINRLIMIT_WARN RLIMIT_MEMLOCK is $xline KiB (locked buffers may not stay locked against swap)" >> "$log"
+  fi
+
   # fn ONLY: the admitted-sessions smoke (SMOKE_SESSIONS near-FULL sessions at
   # once, each admitted or not, matching fn's configured seqs — the silent
   # failure mode's loud check; cf-161 re-anchor puts fn back at the fallback 8,
@@ -324,8 +386,14 @@ for _name, _held, _id, _ctx in _specs:
 
 # The raw pool-backs line's M figure — documented shape: "kv: the pool backs
 # N% of the worst case ... M full-length sessions" (the cf-143 print's form;
-# print-pending tolerance: hyphen/space variants, case-insensitive).
-_M_RE = re.compile(r"(\d+)\s*full[- ]length\s+sessions", re.IGNORECASE)
+# print-pending tolerance: hyphen/space variants, case-insensitive). cf-161
+# C05 (2026-11-30): fractional in this reader from the start — the live 4.x
+# prints of the long-context lane's first boot were read as integers by the
+# cf-143-era regex ("4.7" became "4"), turning a parse into a silent
+# truncation. This repair and the ACCEPTED_SHORTFALL band below are ONE
+# atomic decision (the C03 deferral comment): a fractional read without the
+# band, or the band without the read, is the half-state this pair forbids.
+_M_RE = re.compile(r"(\d+(?:\.\d+)?)\s*full[- ]length\s+sessions", re.IGNORECASE)
 _N_RE = re.compile(r"pool\s+backs\s+(\d+(?:\.\d+)?)\s*%", re.IGNORECASE)
 _ADMITTED_RE = re.compile(r"^SMOKE: ADMITTED (\d+) (\S+)\s*$")
 
@@ -442,6 +510,17 @@ def _item_line(text: str, num: int) -> str | None:
     return None
 
 
+_ROPE_ENV = "RADIANCE_ROPE_SCALING"
+
+
+def lane_authors_rope(lane: str, services_doc) -> bool:
+    """The rope witness direction: True when this lane's service block authors
+    a RADIANCE_ROPE_SCALING env. Read from the same parsed services doc the
+    M bar uses — never a site list, never a constant."""
+    block = services_doc.get(lane) if isinstance(services_doc, dict) else None
+    return any(e.get("name") == _ROPE_ENV for e in _lane_env_entries(block))
+
+
 def gate(logs_dir: Path, values_path: Path | None = None,
          services_path: Path | None = None) -> tuple[list[str], list[str]]:
     """The D8 closing gate: the refusals list is EMPTY (pass) only if every
@@ -473,8 +552,41 @@ def gate(logs_dir: Path, values_path: Path | None = None,
                 continue
             if line.split(" ", 1)[1].split(" ", 1)[0] == ok_marker:
                 continue
+            if not fail_markers:
+                # A witness item declared NO fail markers: its direction is
+                # per-lane and adjudicated by dedicated code below (the rope
+                # witness decides, the pin witness only reports) — the
+                # generic loop must not touch the marker. Line absence still
+                # refused above (D49 untouched).
+                continue
             fail_state = " ".join(m for m in line.split(" ", 1)[1].split()[:2])
             diags.append(f"{lane}: item {num} ({desc}) — {fail_state}: {line[len(f'ITEM{num}: '):]}")
+        # The rope witness (C05 AC4): positive in BOTH directions — the
+        # depth lane printing NO_ROPE refuses (the channel did not reach the
+        # boot line) and a native-window lane printing a rope line refuses
+        # (a rope byte leaking between flash siblings is exactly what only a
+        # per-lane witness catches). The direction is read from the lane's
+        # authored data, never a site list.
+        line10 = _item_line(text, 10)
+        if line10 is not None:
+            marker10 = line10.split(" ", 1)[1].split(" ", 1)[0]
+            authors = lane_authors_rope(lane, services_doc)
+            if marker10 == "ROPE_OK" and not authors:
+                diags.append(f"{lane}: rope witness — a rope line was printed by a lane whose authored block carries no RADIANCE_ROPE_SCALING (byte-leak class): {line10[len('ITEM10: '):]}")
+            elif marker10 == "NO_ROPE" and authors:
+                diags.append(f"{lane}: rope witness — the authored block carries RADIANCE_ROPE_SCALING but the boot print reports NO_ROPE (the rope channel did not reach the boot line): {line10[len('ITEM10: '):]}")
+            elif marker10 not in ("ROPE_OK", "NO_ROPE"):
+                diags.append(f"{lane}: rope witness — ITEM10 carries neither ROPE_OK nor the explicit NO_ROPE marker (absence is never a silent pass, D49): {line10!r}")
+        # The pin/RLIMIT witness (C05 AC5): reports, refuses NOTHING — the
+        # D6/D18 owner node-leg decides it. Absence still refuses, through
+        # the generic item loop above.
+        line11 = _item_line(text, 11)
+        if line11 is not None:
+            marker11 = line11.split(" ", 1)[1].split(" ", 1)[0]
+            if marker11 == "PINRLIMIT_WARN":
+                warnings.append(f"{lane}: pin/RLIMIT witness: {line11[len('ITEM11: '):]} — owner-read, never a refusal (the D6/D18 owner node-leg decides whether locked buffers stay locked)")
+            elif marker11 not in ("PINRLIMIT_OK", "PINRLIMIT_WARN"):
+                diags.append(f"{lane}: pin/RLIMIT witness — ITEM11 carries neither PINRLIMIT_OK nor PINRLIMIT_WARN (the witness line exists but says nothing adjudicable, D49): {line11!r}")
         # C01 AC6 post-marker tooth: an OK marker alone is not a pass — the
         # near-full figure the block echoed must be THIS lane's ctx-1. A lane
         # whose window moved while its print kept the fleet figure is exactly
@@ -532,6 +644,17 @@ def _read_services_doc(services_path: Path):
         return None
 
 
+# Shipped-split sanity (import time, the shipped services file — not the
+# per-run services_path a test may plant): the rope witness exists precisely
+# because the fleet ships lanes on BOTH sides of the line. If a wave ever
+# authors it everywhere or nowhere, the witness is vacuous — refuse to load.
+_SHIPPED_SPLIT = {name: lane_authors_rope(name, _read_services_doc(services_values_path()))
+                  for name in LANES}
+assert _SHIPPED_SPLIT.get("radiance-long-context") and not _SHIPPED_SPLIT[FN_LANE], (
+    "the rope witness lost its shipped split: the depth lane must author the rope channel "
+    f"and fn must not — read {_SHIPPED_SPLIT}"
+)
+
 def _pool_diags(lane: str, text: str, bar: int) -> tuple[list[str], list[str]]:
     """The per-lane fit adjudication — all five lanes (pre-fix the M check
     was fn-only, which let a non-fn lane's POOL_OK presence certify an
@@ -540,6 +663,7 @@ def _pool_diags(lane: str, text: str, bar: int) -> tuple[list[str], list[str]]:
     — a warning, never a refusal."""
     diags: list[str] = []
     warnings: list[str] = []
+    short, ruled = ACCEPTED_SHORTFALL.get(lane, (None, None))
     pool = _item_line(text, 3)
     if pool is not None and pool.split(" ", 1)[1].startswith("POOL_OK"):
         raw = pool[len("ITEM3: POOL_OK "):]
@@ -549,8 +673,15 @@ def _pool_diags(lane: str, text: str, bar: int) -> tuple[list[str], list[str]]:
                 diags.append(f"{lane}: D9(a) — the pool-backs line carries no 'M full-length sessions' figure to parse: {raw!r} (the M >= {bar} bar cannot be evaluated, so it cannot pass)")
             else:
                 diags.append(f"{lane}: item 3 — the POOL_OK line carries no 'M full-length sessions' figure to parse: {raw!r} — the M bar cannot be evaluated, so it cannot pass (absence is not a pass, D49)")
-        elif int(m.group(1)) < bar:
-            if lane == FN_LANE:
+        elif float(m.group(1)) < bar:
+            # Fractional from C05 (the _M_RE repair): the refusal quotes the
+            # log's OWN figure — a verdict that renames 4.7 as 4 is the
+            # truncation this pair of changes exists to kill.
+            if short is not None and float(m.group(1)) < short:
+                diags.append(f"{lane}: the pool backs M={m.group(1)} full-length sessions — below the accepted-shortfall FLOOR {short} (bar {bar}) ruled for this lane on {ruled} — the band does not stretch this far down; the lane is under-funded even at the ruled condition; Radiance SILENTLY serves fewer sessions (warns, does not refuse) — this is what the gate exists to catch")
+            elif short is not None:
+                warnings.append(f"{lane}: prints {m.group(1)} full-length sessions against bar {bar}: below the bar but inside the shortfall floor {short} accepted for this lane on {ruled} — NAMED, attributable, the lane stays PROVISIONAL until it meets the bar (G2, D49 keeps the machine verdict for every unruled lane). {raw}")
+            elif lane == FN_LANE:
                 diags.append(f"{lane}: D9(a) — the pool backs M={m.group(1)} full-length sessions, want M >= {bar} — a C03 trigger, not a close (D9(a))")
             else:
                 diags.append(f"{lane}: the pool backs M={m.group(1)} full-length sessions, want M >= {bar} (this lane's configured --max-num-seqs: FORM fallback, lane env override) — the lane is under-funded at the ruled window; Radiance SILENTLY serves fewer sessions (warns, does not refuse) — this is what the gate exists to catch")

@@ -958,7 +958,7 @@ def expected_radiance_q27_peer(ev: dict, models: list) -> dict:
 # ---------------------------------------------------------------------------
 
 RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-i4r",
-                           "radiance-i4r")
+                           "radiance-i4r", "radiance-long-context")
 
 
 def radiance_lane_peers_evidence(lane: str) -> dict:
