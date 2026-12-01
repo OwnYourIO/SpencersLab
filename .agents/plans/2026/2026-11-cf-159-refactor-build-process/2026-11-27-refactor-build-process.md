@@ -105,7 +105,21 @@ question 9 and DECISIONS D8.
   t45 RECOUNT: push-mirrors 2→3 run blocks, total 43→44 — pyyaml-measured,
   not asserted** (the brief's MEASURE law); `tests/notes/` still gains no
   suite; cf160-pointers green over the rewritten note. Counts move again —
-  measure, don't trust:
+  measure, don't trust. **C12 (D43) folds again**: `forgejo-main-sync.sh`
+  t3/t5/t7/t8/t9/t13/t17/t20 RE-AIMED (six-job set + push-gh into the GONE
+  names; GH pair exactly-once pin INVERTS to file-scoped zero; needs
+  `[build-containers, build-charts]` byte-pin with the retired-gate
+  message; truth-table rows prove sync runs unconstrained by push jobs;
+  t18 EXTENDS to a live-cite sweep incl. coder-template-push's re-aimed
+  `main-sync.yaml:<range>`), t1/t2/t4/t6/t10/t11/t12/t14/t15/t16/t19
+  verify; `forgejo-push-mirrors.sh` p5/p7 doc-pin re-aims + GITHUB-shaped
+  executed legs (BRANCH=main push lands refs/heads/main on the scratch
+  remote; half-pair github red) — p1–p4/p6/p8/p9-verify; **`forgejo-build-
+  charts.sh` t45 RECOUNT main-sync 3→1, total 44→42 — pyyaml-MEASURED
+  (D44(5): the C12 launch brief's 3→2/44→43 was a miscount — push-gh
+  carried TWO pipefail-headed blocks)**; ci-surface verify (t1 EIGHT
+  unchanged — no file moves); notes: no new suite, three-URL pins ride p7.
+  Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
   `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
@@ -145,6 +159,7 @@ question 9 and DECISIONS D8.
 | C08 | D34 dynamic vault discovery for push-mirrors: the four per-name envs are replaced by ONE `MIRROR_PUSH_TOKENS` vault (name:token records) + the checked-in roster full rows (name\|branch\|url) in `scripts/mirror-push.sh` | M | 8 | [C07] | reworks the C07-SHIPPED fan-out: the workflow env block, the script table/matching and the p-series/main-sync t5 pins are one contract that must move in one commit set; D34 supersedes the D15(4)/D16 per-destination placements, so the suites re-aim together with the files (design calls D35) |
 | C10 | D39 config-driven mirror roster: the checked-in `name\|branch\|url` TABLE is RETIRED — destinations come from `vars.MIRROR_PUSH_TARGETS` joined by name to the unchanged `MIRROR_PUSH_TOKENS` vault; zero URLs in script+workflows; NEW owner runbook `.agents/notes/2026-11-30-mirror-push-config.md` | M | 10 | [C08] | same-file sequence on `mirror-push.sh` + `push-mirrors.yaml` over the C08-shipped contract: the TARGETS parse/postures, the env mapping, the header truths and the p-series re-aim are one contract moving in one commit set; D39 supersedes D35(1)/(5), so the suite method (scratch-copy → direct env injection) re-aims with the files (design calls D40; C09 was the wave-9 integration round — merge, no chunk file) |
 | C11 | D41 argocd-R8 config structure: the joined-records grammar is DEAD VOCABULARY — per-destination key triples `MIRROR_PUSH_<NAME>_TARGET`/`_TOKEN`/`_BRANCH` (vars/secret/optional-var, default `upstream`) discovered via the push-argocd toJSON filter step into a 0600 pairs file; fleet-blind; half-pair RED both directions | M | 11 | [C10] | supersedes C10's config surface ON TOP (the C08-over-C07 pattern, owner-ruled): the script parse, the new filter step + case-gating, the notes schema and the p-series fixtures are one contract that must move in one commit set; the t45 recount (push-mirrors 2→3, total 43→44) rides the same fold (design calls D42) |
+| C12 | D43 push-gh job DELETED — the GitHub twin becomes a mirror destination (`MIRROR_PUSH_GITHUB_TARGET/_TOKEN/_BRANCH=main`); push-argocd needs drops push-gh ([build-containers, build-charts] — the D59 ordering gate RETIRED BY RULING, builder-wait half stands); honest re-truths everywhere | M | 12 | [C11] | operates on the C11-shipped fan: the twin rides the three-key surface with ZERO script logic (D44(1)), so the job surgery, the main-sync narration, the runbook §3/§7 update, the coder-template-push anchor re-cite and the t-series recount are one contract in one commit set; t45 recount main-sync 3→1, total 44→42 MEASURED (D44(5) corrects the brief's 3→2/44→43) (design calls D44) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -160,8 +175,9 @@ Ids keep the draft names; the table is listed in wave order.
 9. — C09 was the wave-9 integration round (D37/D38: merge origin/main, no chunk file; landed by the owner — cf-159 + cf-140 + cf-161 are all in main at ba51d9788, the C10 base)
 10. C10
 11. C11
+12. C12
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 — added at the owner's reopen after the merge landed; C09 was the integration round)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 — added at the owner's reopen after the merge landed; C09 was the integration round)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -255,6 +271,12 @@ replaced by ONE `MIRROR_PUSH_TOKENS` vault + the roster full rows; the D20
 fan-out home, the D23 posture and the table's authority SURVIVE, re-keyed —
 see DECISIONS D34/D35 and C08 below. The paragraph stands as the C07-era
 record.]**
+**[SUPERSEDED-NOTE 2026-12-01 (the D59 leg): D43 retired the GitHub-ORDERING
+half of the D59 caller gate — "Drop the gate entirely" — the caller needs are
+now [build-containers, build-charts] with the BUILDER-WAIT half and the
+work-class byte-equal-if law STANDING (and the gate-retired re-truth lands in
+main-sync's header); see the C12 paragraph below. The needs-gate clause above
+stands as the C07–C11-era record.]**
 
 **C08 — the owner's credential-shape correction (D34, 2026-11-29).** C07's
 push-mirrors shipped the wrong discovery shape: four per-destination env
@@ -343,6 +365,39 @@ C11 (wave 11, depends C10) lands on the committed C10 tree d1972d766; design
 calls DECISIONS D42 (pairs file full-key shape, jq consumption, validator lane
 order incl the missing-file→unset-lane deviation with reasoning, byte-exact
 kill line, no REF chain, the t45 recount 2→3/43→44 — measured, not asserted).
+**[SUPERSEDED-NOTE 2026-12-01: C11's config SURFACE stands untouched by D43
+— this delta only makes the GitHub twin one more destination on it; the C11
+record stands as the shipped-shape truth (see C12 below).]**
+
+**C12 — the owner's push-gh death + gate ruling (D43, 2026-12-01, second
+final-review gate).** Working the landed shape, the owner ruled the main-sync
+`push-gh` job OUT: the GitHub twin push becomes ONE MORE MIRROR DESTINATION
+via the standard C11 key triple — `MIRROR_PUSH_GITHUB_TARGET` (var),
+`MIRROR_PUSH_GITHUB_TOKEN` (secret), `MIRROR_PUSH_GITHUB_BRANCH` (var,
+`main` REQUIRED — the one destination overriding the upstream default) —
+and push-argocd's needs drop push-gh entirely: `[build-containers,
+build-charts]`. On the ordering question the owner chose "Drop the gate
+entirely": the D59 GitHub-ordering leg is RETIRED BY RULING (the builder-
+wait half stands), accepting that syncs may fire before the twin carries the
+push — worst case one fan of previous-revision syncs, self-healing on the
+next push with both dispatch hatches as manual replay. Honest re-truth is
+part of the ruling: every narrating surface re-reads TRUE with the WHY
+(gate retired at D43, never a silent deletion). The C11 surface absorbs the
+twin with ZERO script logic (D44(1) verified the `${branch:-upstream}`
+default already honors it); the chunk is job surgery + narration + pins:
+main-sync's header job-count/class law (7→6 jobs, five-of-six call jobs,
+ONE prod-only pusher), the credentials paragraph (the file now wires NO
+push credentials), the D59/caller paragraph, the runbook §3/§7 (github key
+set, three-URL once-each, the D44(6) correction — `PUSH_URL_GH`/
+`PUSH_TOKEN_GH` STAY ALIVE, build-charts/build-containers consume them),
+and the coder-template-push `main-sync.yaml:<range>` anchor re-cite
+(D44(7), with a new t18-extended live-cite sweep leg). t45 recount
+MEASURED main-sync 3→1, total 44→42 (D44(5) — the launch brief's 3→2/43
+was a miscount: push-gh carried two pipefail-headed blocks). C12 (wave 12,
+depends C11) rides the tree at b7d4d2c3d; design calls DECISIONS D44; the
+D43 record itself fell to the lost-records class AGAIN and was restored
+from the launch brief (DECISIONS restoration note — the FRICTION law names
+it).
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round

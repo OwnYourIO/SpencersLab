@@ -1318,3 +1318,130 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   law, §5 postures re-flipped (half-pair RED both directions), §6 retire-
   both-sides warning, §7 create-keys-before-re-merge + OQ-C11-b scope note
   (org precedent CITED as comparison, not ruling — D36/D40(11) survive).
+
+## C12 delta — owner ruling (2026-12-01, second final-review gate)
+
+- 2026-12-01 RESTORATION NOTE (plan): the coordinator's first D43 append
+  landed AFTER this planner had launched and read the file (clean tree at
+  b7d4d2c3d, DECISIONS ending at D42(11) — the same launch-race loss class
+  the FRICTION "rebase-discards-records" law documents); the coordinator's
+  duplicate section was merged into this one and removed, keeping the full
+  owner verbatims here and this section's re-truth-law structure there.
+
+- 2026-12-01 human D43 (verbatim: "AH! it's push-gh I'm thinking of that
+  needs removed and re-implemented in push-mirrors (I assume with more env
+  vars)."; gate answer verbatim: "Drop the gate entirely"; key names answer:
+  "GITHUB segment"): the main-sync `push-gh` job is REMOVED wholesale and
+  the GitHub twin push becomes ONE MORE DESTINATION in the mirror fan, via
+  the standard key triple `MIRROR_PUSH_GITHUB_TARGET` (var, the twin URL),
+  `MIRROR_PUSH_GITHUB_TOKEN` (secret) and `MIRROR_PUSH_GITHUB_BRANCH` (var,
+  = `main` — the one destination that overrides the upstream default).
+  push-argocd's needs DROPS push-gh entirely: `needs: [build-containers,
+  build-charts]` — the D59 caller gate (the GitHub-ordering leg) is
+  RETIRED BY RULING; the builder-wait half of D59 stands (the two release
+  builders stay in needs, advance-marker's gate untouched). Consequence the
+  owner accepted: ArgoCD syncs may fire BEFORE the GitHub twin carries the
+  push — the fleet can read the PREVIOUS revision for one fan — and the
+  truth self-heals (every next push re-syncs; both fans keep their
+  standalone dispatch hatches).
+- HONEST RE-TRUTH LAW (part of the ruling's intent, recorded in the launch
+  brief): every narrating surface re-truths EXPLICITLY — the header
+  job-count/class sentences, the credentials paragraph, the push-argocd
+  caller's D59 paragraph (it must say "gate retired at D43 by owner ruling"
+  with the self-heal reasoning, NEVER a silent deletion of the why), the
+  push-mirrors caller comment (gains the github-twin clause), the runbook.
+  The cf-139 R1 option (c) ordering argument is RECORDED AS RETIRED, not
+  erased.
+- C11 STANDS AS HISTORY: the pairs-file channel, key triples, validator
+  lanes, fleet-blindness and the whole C11 config surface are untouched by
+  D43 — C12 only (1) deletes the push-gh job and its placement narration,
+  (2) makes github a destination (which rides the three-key parse with ZERO
+  script logic change — the BRANCH key already exists), and (3) re-truths +
+  re-pins. The D41/D42 records stand; D43 supersedes only the D59
+  GitHub-ordering leg and the push-gh job itself.
+
+## C12 design decisions (2026-12-01, plan — D43 cited, not restated)
+
+- 2026-12-01 plan D44 (the C12 design calls, nine parts):
+  (1) **The script needs ZERO logic change — verified against the bytes.**
+  `scripts/mirror-push.sh` :219 composes `FLEET[$name]="…${branch:-upstream}"`
+  from the BRANCH key, and :264 pushes `HEAD:refs/heads/${branch}` — a
+  `MIRROR_PUSH_GITHUB_BRANCH=main` destination rides the existing parse.
+  The never-echo laws (url-text withhold :199/:205, the two-sed scrub
+  :277-279), the https/no-@/no-? value checks and the one-composition push
+  law are value-agnostic and already cover github (brief item (a) — cite,
+  do not touch). The p4-era `refs/heads/main` LITERAL ban on the script
+  SURVIVES untouched: main enters as config, never as a spelled ref.
+  Task 3 of C12 is verify-only; any diff beyond header prose naming the
+  github destination-class gets an AC pin against it.
+  (2) **Dev-instance guard math (brief item (b)): zero change, proof
+  recorded.** push-gh's class was `contains(vars.ROLE, 'prod')`
+  (main-sync.yaml:105); the push-mirrors caller and inner job carry the
+  IDENTICAL byte-shape (:132 / push-mirrors.yaml:84). So on a dev-role
+  instance the GitHub twin was ALREADY not pushed (push-gh skipped) and it
+  stays not-pushed (fan skipped) — same class, no widening, no new dev-side
+  key demand. If a dev instance ever configured github keys the fan would
+  push from dev (the D14 ping-pong risk) — fenced by the guard class
+  standing, not by config; the t3/t20 recount keeps both prod-only shapes
+  byte-exact.
+  (3) **The fetch-depth premise is FALSE — the fan already carries it
+  (brief item (c) corrected by measurement).** push-mirrors.yaml:87-90 has
+  had `fetch-depth: 0` WITH the push-negotiation law comment since C07, and
+  p4 pins it as the integer 0 (the "one-commit shallow clone cannot
+  negotiate a non-force push" sentence exists in BOTH files — push-gh's
+  copy at :108-111 dies with the job, the surviving copy is the fan's own).
+  The latent-shallow-bug hypothesis dies with it: the mirror fan's
+  production first-fire (pending the owner key mint) negotiates from full
+  history exactly as push-gh did. C12 adds NO checkout change; a verify leg
+  (AC4) re-proves depth 0, and the header attribution cites D43 for the
+  twin joining.
+  (4) **No per-destination ordering law; visibility substitutes for the
+  retired gate (brief item (d)).** jq keys[] delivers sorted, the script
+  attempts all then aggregates red — github has no precedence need: the
+  staleness window (sync on the previous GitHub revision) is bounded by one
+  fan and closed by construction on the next push; a failed twin push
+  reddens the push-mirrors job IN THE SAME RUN whose syncs raced it — the
+  operator sees both, and the two dispatch hatches (push-mirrors,
+  push-argocd) replay either side by hand. Re-gating (needs: [..,
+  push-mirrors]) was NOT designed: D43 ruled "Drop the gate entirely"; the
+  one-line option is recorded here so a future reversal reads from the
+  ruling, not from scratch.
+  (5) **t45 recount — the launch brief's arithmetic was wrong; MEASURE
+  rules (brief item 5's own law applied to itself).** push-gh carries TWO
+  `set -euo pipefail`-headed run blocks (diag :113-115, push :120-123), so
+  deleting the job moves main-sync 3→1 and the total 44→42 — NOT the
+  brief's 3→2/44→43 (which counted one block). The fold uses the measured
+  numbers; the t45 mutation teeth re-prove on the new shapes.
+  (6) **PUSH_URL_GH/PUSH_TOKEN_GH are NOT dead repo-wide — the brief's
+  "retire-after-green"/"before deleting" framing is scoped-CORRECTED by
+  measurement.** build-charts.yaml:508-509 (`CR_TOKEN`/`PUSH_URL` for the
+  GitHub Releases publish) and build-containers.yaml (:282 masking walk)
+  still consume both keys, and ci-surface t5 names PUSH_TOKEN_GH as
+  AGENTS/container-skill LAW. What dies at C12 is main-sync's USE of them;
+  the instance keys stay (deleting them would break the chart/container
+  lanes — loud, but a self-inflicted red). The notes §7 mint line therefore
+  says CREATE the github triple, KEEP the GH pair (shared), and its
+  deletion-ban is a suite-pinned truth, not advice. The t5 dead-key matrix
+  is main-sync-FILE-scoped like every placement ban before it.
+  (7) **Cross-file line anchor**: coder-template-push.yaml:136 cites
+  `main-sync.yaml:151-168` (the call-job range). Deleting the 20-line
+  push-gh job + header re-truths moves that range; the C12 commit set
+  re-cites it (the t18 anchor-liveness discipline generalized — today no
+  suite pins that cite, so the fold ADDS one sweep leg: a repo grep must
+  resolve every `main-sync.yaml:<range>` cite against the shipped file).
+  (8) **The github URL's home law**: the notes file gains the third URL
+  (`https://github.com/OwnYourIO/SpencersLab.git` — the twin's https form,
+  ssh `upstream` remote recorded in the C09-era notes), once, and the p7
+  once-each pin family extends to three URLs scoped to the mirror runbook.
+  The URL already exists in .agents/notes/2026-11-17-argocd-sync-fanout.md
+  :37 (another ticket's fleet-truth home, pre-existing) — the once-each law
+  is per-FILE scoped (zero in script/workflows; once in the mirror note),
+  never a repo-global uniqueness claim, so the argocd note is out of scope,
+  stated in the pin message. `github.com` joins the host-token sweep for
+  the three mirror files only (build-charts legitimately names GitHub
+  hosts — the sweep was never cross-lane).
+  (9) **Job-count law prose travels as a set**: every "seven jobs" /
+  "two push jobs" / "Five of the seven" narration in main-sync's header AND
+  suite ok-lines re-counts to six/one/Five-of-six in the same commit; the
+  fold's t3 pin message carries the new set and the deletion reason (D43)
+  so an operator reading a red leg reads the ruling, not a mystery.
