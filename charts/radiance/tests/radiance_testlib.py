@@ -1690,6 +1690,11 @@ def compose_serve_argv(script: str, env: dict) -> dict:
         def run(with_stub: bool) -> subprocess.CompletedProcess:
             e = {k: str(v) for k, v in env.items()}
             e["PATH"] = str(bindir)
+            # D21 (2026-12-01): the serve FORM writes "${TMPDIR:-/tmp}/radiance.yaml";
+            # with PATH overridden the caller's TMPDIR never arrives, so concurrent
+            # suite runs clobbered one machine-wide file (reviewer-proven 8/8 pairs
+            # red). Per-run TMPDIR = this sandbox's own root.
+            e["TMPDIR"] = str(root)
             if with_stub:
                 e["RAD_ARGV_DUMP"] = str(dump)
                 e["RAD_CONFIG_DUMP"] = str(cfg_dump)

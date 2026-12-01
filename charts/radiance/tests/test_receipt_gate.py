@@ -58,20 +58,21 @@ import radiance_testlib as R
 # cf-161 rework round (C03/C04 fixtures): the two flash siblings join the
 # held map at 110 (fn's working-set class) and the served-id map gains their
 # ids. Entries are inert until the lanes join G.LANES (dev moves that in
-# C03/C04); the C05 default M shapes are already here (fractional: the pair's
-# prints ride 8.0 at the bar for radiance-i4r and 6.5 in-band for
-# long-context, matching the D13 prediction posture — a print shape, never a
-# verdict figure).
+# C03/C04). C05's fractional print shapes exist as EXPLICIT per-leg plants,
+# not as fixture defaults — _DEFAULT_M below stays empty; the pair's D13
+# figures (8.0 at the bar, 6.5 in-band) are print shapes, never verdict
+# figures, and ride only where a leg plants them.
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
             "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
             "radiance-i4r": "110", "radiance-long-context": "110"}
 
 # The fractional print shapes (i4r's 8.0 AT the bar, long-context's 6.5 in the
-# ruled G2 band floor-4<=M<8) join this map IN THE SAME COMMIT as the C05 _M_RE
-# re-wire: the C01-era parse reads integers only, so a fractional default
-# landing with the lane would read "8.0" as M=0 and redden the positive
-# controls for the wrong reason. C03/C04 ship the fallback-8 integer like the
-# fleet; the C05 legs carry their fractional figures as explicit plants.
+# ruled G2 band floor-4<=M<8) ride the C05 legs as EXPLICIT plants — the
+# deferral's landing wave considered default entries here and SHIPPED THE MAP
+# EMPTY (C05 fix round MINOR-3, dated): every lane's fixture default stays the
+# fleet's integer 8, the fractional coverage lives in the plants (AC1/AC3),
+# and a fractional default may join only in a wave that retires the
+# integer-printed positive controls — never half-migrated.
 _DEFAULT_M: dict[str, str] = {}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
@@ -649,10 +650,10 @@ def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
         assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
             f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
     i4r_pass = _complete_prints()
-    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default fractional 8.0 AT the bar
+    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default integer 8, AT the bar
     diags, _ = _run_gate(tmp_path, i4r_pass)
     assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
-        f"C05 AC2: radiance-i4r's fractional 8.0 print must pass like any lane's: {diags}"
+        f"C05 AC2: radiance-i4r's default 8 print must pass like any lane's (fractional 8.0: AC1's q27 arm): {diags}"
 
 
 def test_c05_band_directions_all_four(tmp_path):
@@ -747,8 +748,16 @@ def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
     prints = _complete_prints()
     prints[G.FN_LANE] = _lane_print(G.FN_LANE, pool_m="4.7")
     if band_present:
-        prints[R.LONGCTX_APP_NAME] = _lane_print(R.LONGCTX_APP_NAME, pin_warn=True)
+        # C05 fix round MAJOR-1 (2026-12-01, review-proven): plant 6.5 so the
+        # band warning — the ONLY verdict string embedding the ruling prose —
+        # is actually produced during the sweep its docstring claims covers it.
+        prints[R.LONGCTX_APP_NAME] = _lane_print(R.LONGCTX_APP_NAME, pool_m="6.5", pin_warn=True)
     diags, warnings = _run_gate(tmp_path, prints)
+    if band_present:
+        # Round-2 MAJOR close (2026-12-01, reviewer recipe verbatim): D49 applied
+        # to the leg itself — absence of the policed string is not a pass.
+        assert any(w.startswith(R.LONGCTX_APP_NAME) and "shortfall" in w.lower() for w in warnings), \
+            "C05 AC6: the band warning was not produced — the hygiene sweep is vacuous"
     blob = "\n".join(diags + warnings)
     for banned in ("4.2", "8.24", R.I4R_KV_FALLBACK, R.Q27_I4R_KV_FALLBACK):
         assert banned not in blob, \

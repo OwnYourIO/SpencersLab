@@ -133,10 +133,12 @@ SMOKE_SESSIONS = 8  # cf-161 re-anchor — fn only, at the fallback 8 (D9(b) sha
 # The owner-gate ruling (cf-161 C05, G2, 2026-11-30): ONE lane may print
 # below the machine bar and still close, as an attributable NAMED warning —
 # <lane>: (floor, ruling). The key set is EXACTLY {radiance-long-context};
-# a key may join only with a dated owner ruling AND measured boot figures.
-# The band floor is 4 (the G2 ruling; the measured ~4.2 print is DECISIONS
-# prose and never a gate figure — AC6); the bar stays whatever the lane
-# configures (8 today). The band NEVER touches the other six lanes: their
+# a key may join only with a dated owner ruling plus a STATED BASIS — a
+# measured boot print or a cited prediction (G2's own entry rides D13's
+# "DERIVED, not measured" arithmetic while the lane's boot print is pending).
+# The band floor is 4 (the G2 ruling; RESEARCH §4.3's PREDICTED ~4.2 print is
+# DECISIONS prose and never a gate figure — AC6); the bar stays whatever the
+# lane configures (8 today). The band NEVER touches the other six lanes: their
 # prints below the bar keep refusing exactly as before. Absent map (or an
 # empty one) the gate is the pre-C05 machine, byte for byte.
 ACCEPTED_SHORTFALL: dict[str, tuple[int, str]] = {
@@ -387,12 +389,15 @@ for _name, _held, _id, _ctx in _specs:
 # The raw pool-backs line's M figure — documented shape: "kv: the pool backs
 # N% of the worst case ... M full-length sessions" (the cf-143 print's form;
 # print-pending tolerance: hyphen/space variants, case-insensitive). cf-161
-# C05 (2026-11-30): fractional in this reader from the start — the live 4.x
-# prints of the long-context lane's first boot were read as integers by the
-# cf-143-era regex ("4.7" became "4"), turning a parse into a silent
-# truncation. This repair and the ACCEPTED_SHORTFALL band below are ONE
-# atomic decision (the C03 deferral comment): a fractional read without the
-# band, or the band without the read, is the half-state this pair forbids.
+# C05 (2026-11-30): fractional — the reader's first LIVE fractional print was
+# FN's (D5; the long-context lane has never booted — RESTING), and the
+# cf-143-era integer group read "4.7 full-length sessions" as "7": the digit
+# run ADJACENT to the words is what \d+ captures after the decimal point. The
+# refusal then quoted a figure the log never carried (7, not 4.7) — a verdict
+# reading, not just a parse, went wrong. This repair and the ACCEPTED_SHORTFALL
+# band below are ONE atomic decision (the C03 deferral comment): a fractional
+# read without the band, or the band without the read, is the half-state this
+# pair forbids.
 _M_RE = re.compile(r"(\d+(?:\.\d+)?)\s*full[- ]length\s+sessions", re.IGNORECASE)
 _N_RE = re.compile(r"pool\s+backs\s+(\d+(?:\.\d+)?)\s*%", re.IGNORECASE)
 _ADMITTED_RE = re.compile(r"^SMOKE: ADMITTED (\d+) (\S+)\s*$")
@@ -526,7 +531,7 @@ def gate(logs_dir: Path, values_path: Path | None = None,
     """The D8 closing gate: the refusals list is EMPTY (pass) only if every
     item is present on every lane, each lane's OWN M bar holds (the chart
     fallback overridden by that lane's RADIANCE_MAX_NUM_SEQS env — D-16), and
-    the fn smoke is 5x2xx. Refuses — and NAMES the reason — on: a missing log
+    the fn smoke is 8x2xx. Refuses — and NAMES the reason — on: a missing log
     file, a missing item line, a block-detected FAIL/MISMATCH marker, an
     M figure that is absent/unparseable or below that lane's configured
     --max-num-seqs on ANY lane (D49: absence is not a pass), an unreadable or
@@ -656,7 +661,7 @@ assert _SHIPPED_SPLIT.get("radiance-long-context") and not _SHIPPED_SPLIT[FN_LAN
 )
 
 def _pool_diags(lane: str, text: str, bar: int) -> tuple[list[str], list[str]]:
-    """The per-lane fit adjudication — all five lanes (pre-fix the M check
+    """The per-lane fit adjudication — all seven lanes (pre-fix the M check
     was fn-only, which let a non-fn lane's POOL_OK presence certify an
     under-funded pool). The machine decision: M parses and M >= the lane's OWN
     configured seqs (the bar argument). The owner's read: N% < 100 (or absent)
