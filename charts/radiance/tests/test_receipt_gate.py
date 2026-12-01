@@ -83,7 +83,11 @@ ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary r
 # per-lane authorities, never a fleet figure. The import-time check below
 # makes this map self-retiring: the moment a lane joins LANE_CONTEXT, the
 # fixture follows the map and the two must agree.
-_PRELANDED_CTX = {R.LONGCTX_APP_NAME: R.LONGCTX_CTX}
+# [cf-161 C04 — dated retirement]: radiance-long-context joined LANE_CONTEXT
+# at its ruled 524288 and radiance-i4r landed at 262144 at C03 — the map
+# emptied, the co-move check and the fallback stay as the generic mechanism
+# for the next pre-landed fixture lane.
+_PRELANDED_CTX: dict[str, int] = {}
 for _ln, _ruled in _PRELANDED_CTX.items():
     if _ln in R.LANE_CONTEXT:
         assert R.LANE_CONTEXT[_ln] == _ruled, (
@@ -446,21 +450,22 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
         {l: G.lane_max_num_seqs(l, chart_text, services) for l in G.LANES}
 
 
-def test_receipt_gate_lanes_are_exactly_the_six_ruled_lanes():
+def test_receipt_gate_lanes_are_exactly_the_seven_ruled_lanes():
     """D8: the block and the gate share the lane set — and it is exactly the
-    ruled lanes (the four context-window lanes, cf-161's rebased fifth and the
-    rework round's sixth), nothing more, nothing less. Cross-pinned against
+    ruled lanes (the four context-window lanes, cf-161's rebased fifth, the
+    rework round's sixth and C04's depth seventh), nothing more, nothing less. Cross-pinned against
     testlib's composition lanes so a lane rename cannot drift the two artifacts
     apart."""
     assert set(G.LANES) == set(R.COMPOSITION_LANES), (
         "the gate's lane set and the testlib roster diverged — the fifth lane is the cf-161 "
         f"i4r rebase on both sides: {set(G.LANES) ^ set(R.COMPOSITION_LANES)}")
     assert R.Q27_I4R_APP_NAME in G.LANES, "the rebased fifth lane must ride the gate (U-6's slot is retired)"
-    assert len(G.LANES) == len(set(G.LANES)) == 6
-    assert "radiance-i4r" in G.LANES  # cf-161 rework C03: the lane joins by name, not by count drift
+    assert len(G.LANES) == len(set(G.LANES)) == 7
+    # cf-161 rework: the lanes join by name, not by count drift.
+    assert "radiance-i4r" in G.LANES and "radiance-long-context" in G.LANES
 
 
-def test_command_block_enumerates_all_six_lanes_and_the_receipt_dir():
+def test_command_block_enumerates_all_seven_lanes_and_the_receipt_dir():
     """The pre-authored block: every lane enumerated with held + served
     facts, the eight-session smoke gated to fn (cf-161 re-anchor restoring
     D9(b)), the logs written to tests/radiance-receipt/ — and NEVER to

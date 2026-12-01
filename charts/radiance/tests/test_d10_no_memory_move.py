@@ -52,6 +52,9 @@ import radiance_testlib as R
 HELD_MEMORY = {lane: req for lane, (req, _lim) in R.Q9_PAIR_TABLE.items()}
 HELD_MEMORY[R.Q27_I4R_APP_NAME] = R.Q27_I4R_MEMORY
 HELD_MEMORY[R.I4R_APP_NAME] = R.I4R_MEMORY
+# C04's depth lane mirrors fn's 110Gi band too (D12: same pack, pool, posture —
+# the doubled window changes what the context COSTS, not the admitted band).
+HELD_MEMORY[R.LONGCTX_APP_NAME] = R.LONGCTX_MEMORY
 
 
 def _lane_app(name: str) -> dict:

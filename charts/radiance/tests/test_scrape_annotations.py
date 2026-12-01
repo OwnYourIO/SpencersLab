@@ -392,28 +392,91 @@ def test_c07_no_other_cluster_moves_and_bans_stay():
 
 @helm_skip
 def test_c07_merge_law_override_reaches_the_release():
-    """C07 AC2's demonstration, not assertion: render charts/base over the gpu
-    values and read the k8s-monitoring Application's valuesObject — the
-    interval must be present AT the inner alias path (proving the top-level
-    block survives the appset's `index $.Values $appName` merge). Reads the
-    render the suite's own house style: one helm run, parsed here.
-    Designed-red until C07 lands (the Application today carries no
-    scrapeInterval)."""
+    """C07 AC2's demonstration, RE-AIMED at the doc wave's landing round
+    (2026-12-01, coord-adjudicated exoneration): per-app Applications are NOT
+    rendered artifacts — ArgoCD's applicationset controller GENERATES them at
+    generation time from the ApplicationSet the base render actually carries.
+    Correction recorded honestly: the committed baseline filtered
+    kind == "Application" named gpu-k8s-monitoring and failed AT its :413
+    `assert apps` in every pre-wave state (charts/base emits ZERO Application
+    docs in any state — "failed one assert later" was never true).
+    The re-aimed view: walk spec.generators[].matrix.generators[].list.elements,
+    take appName == k8s-monitoring, and read 15s AT the inner alias path of the
+    element's values — the top-level umbrella block surviving to the element IS
+    the merge law working. Strictness kept where the law actually lives: the
+    templatePatch must still carry the valuesObject: line fed from the element's
+    .values, so removing the merge law reddens this leg instead of passing it
+    silently. The planted-60s tooth bites on the re-aimed view, proved in-leg.
+    Designed-red until C07 lands; green at C07 close."""
     if shutil.which("helm") is None:
         pytest.skip("helm missing")
-    out = subprocess.run(
-        ["helm", "template", str(R.REPO_ROOT / "charts" / "base"),
-         "-f", str(GPU_VALUES), "--set", "domain=example.com", "--set", "clusterName=gpu"],
-        capture_output=True, text=True, timeout=600,
+
+    def render(values_path):
+        out = subprocess.run(
+            ["helm", "template", str(R.REPO_ROOT / "charts" / "base"),
+             "-f", str(values_path), "--set", "domain=example.com", "--set", "clusterName=gpu"],
+            capture_output=True, text=True, timeout=600,
+        )
+        assert out.returncode == 0, f"base render failed: {out.stderr[:400]}"
+        return [d for d in _yaml.safe_load_all(out.stdout) if d]
+
+    def element_and_patches(docs):
+        hit, patches = None, []
+        for d in docs:
+            if d.get("kind") != "ApplicationSet":
+                continue
+            spec = d.get("spec") or {}
+            # spec-level first (the shipped shape), generator-level kept for
+            # robustness — whichever carries the patch, the law must be in it.
+            if spec.get("templatePatch"):
+                patches.append(spec["templatePatch"])
+            for gen in spec.get("generators", []):
+                if gen.get("templatePatch"):
+                    patches.append(gen["templatePatch"])
+                for sub in (gen.get("matrix") or {}).get("generators", []):
+                    if sub.get("templatePatch"):
+                        patches.append(sub["templatePatch"])
+                    for el in (sub.get("list") or {}).get("elements", []):
+                        if el.get("appName") == "k8s-monitoring":
+                            hit = el
+        return hit, patches
+
+    def interval_of(el):
+        return ((((el.get("values") or {}).get("k8s-monitoring") or {})
+                 .get("global") or {}).get("scrapeInterval")) if el else None
+
+    el, patches = element_and_patches(render(GPU_VALUES))
+    assert el is not None, (
+        "C07 AC2: no ApplicationSet matrix list element with appName k8s-monitoring — "
+        "the charts appset no longer generates this release"
     )
-    assert out.returncode == 0, f"base render failed: {out.stderr[:400]}"
-    docs = [d for d in _yaml.safe_load_all(out.stdout) if d]
-    apps = [d for d in docs if d.get("kind") == "Application"
-            and (d.get("metadata") or {}).get("name") == "gpu-k8s-monitoring"]
-    assert apps, "the gpu k8s-monitoring Application vanished from the render"
-    vo = ((apps[0].get("spec") or {}).get("source") or {}).get("helm") or {}
-    values_blob = _yaml.safe_dump(vo) + _yaml.safe_dump((apps[0].get("spec") or {}))
-    assert "scrapeInterval" in values_blob, (
-        "C07 AC2: the rendered Application carries no scrapeInterval in its helm values — "
-        "the top-level block did not reach the release (the merge law broken)"
+    got = interval_of(el)
+    assert got == WANTED_INTERVAL, (
+        f"C07 AC2: the k8s-monitoring list element carries scrapeInterval {got!r} at the "
+        f"inner alias path, want {WANTED_INTERVAL!r} — the top-level umbrella block did not "
+        "survive into the element the generated Application is fed from"
     )
+    blob = "\n".join(patches)
+    assert "valuesObject:" in blob, (
+        "C07 AC2: the appset templatePatch lost its valuesObject: line — the element's "
+        "values would reach no generated Application (the merge law removed)"
+    )
+    assert "$baseValues = .values" in blob, (
+        "C07 AC2: the templatePatch merge no longer feeds $mergedValues from the list "
+        "element's .values field — the element is decoration again, not the channel"
+    )
+    # The planted-60s tooth on the RE-AIMED view: the upstream default must
+    # read back through exactly this walk (a re-aimed leg that cannot see a
+    # moved interval is a print).
+    planted = GPU_VALUES.read_text().replace(f"scrapeInterval: {WANTED_INTERVAL}",
+                                             "scrapeInterval: 60s")
+    tmp = GPU_VALUES.parent / (GPU_VALUES.name + ".merge-plant-tmp")
+    tmp.write_text(planted)
+    try:
+        pel, _ = element_and_patches(render(tmp))
+        assert interval_of(pel) == "60s", (
+            f"the planted 60s reached the element as {interval_of(pel)!r} — the re-aimed "
+            "walk no longer tracks the values file"
+        )
+    finally:
+        tmp.unlink()

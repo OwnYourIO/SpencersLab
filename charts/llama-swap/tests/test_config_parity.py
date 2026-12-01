@@ -329,9 +329,9 @@ def _assert_strata_peers(cluster: str, peers, golden_peers) -> None:
         assert peers is not None, "cf-160 C02: gpu config.peers missing — the relocation hops have not landed"
         wave = set(peers)
         assert wave == {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-                        "radiance-q27-i4r", "radiance-i4r", "strata"}, (
+                        "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "strata"}, (
             f"gpu peer entries {sorted(wave)} are not the cf-160 relocation wave plus cf-161's "
-            "fifth and sixth hops — six radiance hops + one strata hop (designed-red naming C03-dev's "
+            "fifth, sixth and seventh hops — seven radiance hops + one strata hop (designed-red naming C03-dev's "
             "peers block + the landing-round golden re-capture)"
         )
         assert golden_peers == peers, (

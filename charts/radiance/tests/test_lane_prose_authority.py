@@ -287,3 +287,43 @@ def test_non_vacuity_synthetic_lane_claiming_an_unlisted_pool_reddens():
     diags = _check_lane(lane, text)
     assert any(lane in d and _UNUSED_POOL_TOKEN in d for d in diags), \
         f"synthetic unlisted pool claim passed the guard: {diags}"
+
+
+def test_c04_lane_block_windows_partition_the_file():
+    """The block/header BOUNDARY law (cf-161 C04 bleed ruling): every lane's
+    block window ends exactly where the NEXT top-level key's header begins —
+    the excluded tail is header material only. The era before the fix let a
+    lane's block swallow its neighbour's whole header comment, so a token
+    ban read across lanes (the ban on rotary tokens in the KV-sibling
+    header was the stopgap; this leg is the permanent teeth, load-bearing
+    for the next EOF lane and the reason the ban can stay a guard instead
+    of a crutch)."""
+    lines = R._values_lines()
+    own_key = re.compile(r"^[^\s#]")
+    for lane in R.ALL_LANE_NAMES:
+        start, end = R.lane_block_bounds(lane)
+        assert lines[start] == f"{lane}:", f"{lane}: window does not start at its own key line"
+        nxt = next((i for i in range(start + 1, len(lines)) if own_key.match(lines[i])), len(lines))
+        assert start < end <= nxt, f"{lane}: empty or overreaching block window"
+        for i in range(end, nxt):
+            ln = lines[i]
+            assert ln.strip() == "" or ln.lstrip().startswith("#"), (
+                f"{lane}: block window stopped before its own DATA line {ln!r} — the reader "
+                "may exclude header material, never lane content"
+            )
+    # Cross-lane bleed refusal: no lane's block ever contains a neighbour's
+    # header (claim surface), and the rope env token sits ONLY on the lane
+    # that authors it.
+    for a in R.ALL_LANE_NAMES:
+        for b in R.ALL_LANE_NAMES:
+            if a == b:
+                continue
+            assert R.lane_header_text(b).strip() not in R.lane_block_text(a), (
+                f"bleed: {b}'s header claims appear inside {a}'s block window"
+            )
+    rope = R.ENV_PREFIX + "ROPE_SCALING"
+    authors = [l for l in R.ALL_LANE_NAMES if rope in R.lane_block_text(l)]
+    assert authors == [R.LONGCTX_APP_NAME], (
+        f"the rotary env token is authored on {authors}, want exactly the depth lane — "
+        "one authoring lane, and the block reader cannot fake it with neighbour bleed"
+    )

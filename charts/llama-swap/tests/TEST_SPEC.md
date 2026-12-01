@@ -4714,3 +4714,51 @@ unpinned-convention class D27 keeps teaching. The follow-up test round grew the
 M9-A2 ctx legs (per-row figure + both-figures prose, planted-drift teeth on both
 halves); the current law lives in `tests/pipeline-models/TEST_SPEC.md` §1, not
 in this dated note.
+
+### 13.3 cf-161 C04 landing round — the EIGHT-key wave, the floor byte, the C04 re-freeze (test session, 2026-12-01)
+
+The C04 dev round lands `radiance-long-context` (four authored differences:
+kv `i4r`, ctx 524288, rope `yarn:2`, own served id) plus the ROUTING half:
+both flash trios (i4r 4/0/0, long-context 3/0/0, D18 swap) and the sanctioned
+`radiance-i4r` peer-floor flip 1 → 0. Test-side duties, this commit:
+
+**Golden, SURGICAL again (the paired obligation, C03 precedent carried).** The
+§1 render was taken; the peers diff came out exactly the sanctioned pair — +1
+block (`radiance-long-context`, floor 0, id `qwen3.8-flash-next-radiance-
+long-context`) and the i4r hop's `priority?` byte 1 → 0 — with every other
+peers block byte-identical, while the NON-peers sections carried unrelated
+model-roster drift (the same reason C03 chose the surgical route). So the
+landing move is the two surgical peers-block edits of the RENDERED bytes, not
+a full re-capture: the golden carries only the wave (chunks/C03.md/C04.md
+"the golden carries only the new hop"). `test_t3_golden_relocation_shapes`
+re-pins to the EIGHT-key capture (seven radiance + strata) and the per-lane
+evidence-shape loop grows to four resting lanes; `RESTING_RADIANCE_LANES`
+grows to FIVE.
+
+**Floor pair.** `evidence/radiance-i4r-peers-expected.yaml` flips 1 → 0 in
+the same commit as the values hop (the sole evidence-file edit of the run —
+the pair law `test_c03_i4r_peer_floor_tracks_its_routed_state` executes;
+rows, hop and evidence agree at every commit or the leg reddens).
+
+**M8-A2/M9-B re-freeze (pipeline-models axis).** The base advances past the
+C05 six AND the C04 six (twelve trio rows appended — the `I4R_C03_BASE_KEYS`
+era line in §13.2 is superseded by `C04_REWORK_BASE_KEYS`); `wantAdded` is
+now EMPTY and `wantRemoved` stays the vllm trio; the planted-seventh arm
+still refuses any extra row (re-armed: the equality has no growth lane).
+Radiance census fifteen → twenty-one.
+
+**Ctx goes PER ROW.** `CTX_FIGURE` stays the family default 262144;
+`CTX_BY_ROW` names ONLY the three long-context rows at 524288 — the family's
+first ctx divergence (D18: the doubled window reached by rope-scaling yarn:2;
+G1). Three teeth self-prove: planted 200000 on a family row, planted COLLAPSE
+of a depth row to the family figure, and the stripped-prose control.
+
+**Tie closure + the named amendment.** `ACCEPTED_LOW_TIES` closes the
+zero-low set pairwise — SEVEN pairs (the low-1 fn↔27b-tp2 pair + C(4,2) over
+q27, q27-i4r, radiance-i4r, radiance-long-context), full catalog ids, and
+`lowTieErrors` became truly pairwise (the old first-seen map could not see
+five of the six zero-low pairs). The within-lane law gains the NAMED
+no-cheap-queue exception naming BOTH flash lanes at EXACTLY urgent > default
+== low == 0; a planted THIRD non-strict trio reddens. Ladder messages re-pin
+to "five strict trios + two named no-cheap-queue trios". M9-C carries all
+SEVEN floors (5/4/3/2/1 + the two named 0s).

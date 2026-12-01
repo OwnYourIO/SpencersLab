@@ -298,14 +298,18 @@ def test_c04_long_context_one_line_input_edits():
 
 
 def test_flash_pair_delta_sets_are_pair_scoped_data():
-    """C03 AC1 pair-scoped-wording leg, as data: the three sibling pairs each
-    carry their OWN allowed delta set in FLASH_PAIR_LAW; no generalized
-    fleet-wide count exists (the q27 pair's set, the flash-i4r pair's smaller
-    set and the long-context pair's bigger set coexist), and a fifth leaf on
-    any pair is refused by the equality the fold legs assert. The counts are
-    derived from the map, never spelled."""
+    """C03 AC1 pair-scoped-wording leg, as data: every sibling pair carries
+    its OWN allowed delta set in FLASH_PAIR_LAW; no generalized fleet-wide
+    count exists (the pairs' sets — tp-geometry, kv-only, kv+ctx+rope —
+    coexist), and a fifth leaf on any pair is refused by the equality the
+    fold legs assert. The counts are derived from the map, never spelled.
+    [2026-12-01 C04 — dated]: the map grows to FOUR pairs; the original
+    TP2 pair (q27↔q27-TP2, ruled 3 authored differences) joins as DATA per
+    chunks/C04.md ("the set is DATA in the testlib, not an `if lane ==`
+    branch"); the generalized all-pairs walk with the ruled counts lives in
+    test_tp2_variants (C04 Tests)."""
     law = R.FLASH_PAIR_LAW
-    assert len(law) == 3, f"three sibling pairs share the fold law, found {sorted(law)}"
+    assert len(law) == 4, f"four sibling pairs share the fold law, found {sorted(law)}"
     sizes = {pair: (len(v["value_leaves"]), len(v["added_leaves"])) for pair, v in law.items()}
     assert len({*map(tuple, sizes.values())}) > 1, \
         f"all pairs state the same delta-set size {sizes} — a generalized count crept back in"
@@ -385,8 +389,19 @@ def test_c05_flash_pair_acceptance_law_is_published_in_the_roster_note():
     flat = re.sub(r"\s+", " ", note)
     assert re.search(re.escape(R.I4R_SERVED_ID), flat), \
         "C05: the roster note never names the radiance-i4r lane (designed-red naming C03-dev)"
-    para = next((p for p in flat.split(".") if re.search(re.escape(R.I4R_APP_NAME), p)
-                 and re.search(re.escape(R.SERVED_ID), p)), "")
+    # cf-161 C05 mechanical repair (test-side, dated): a sentence boundary is
+    # a period NOT inside a decimal — the raw "." split cut every model id
+    # ("qwen3.8-...") in half, making this arm unsatisfiable for ANY prose.
+    # One full stop still bounds the law, so strictness survives the fix.
+    # cf-161 C05 mechanical repair, second arm (dated): EXISTENCE over
+    # first-occurrence. The roster table's period-free cells glue the lane's
+    # name and fn's served id into one fragment before any prose, so a
+    # first-match reading can never reach the law sentence — the AC is that
+    # the law is PUBLISHED, so any both-named sentence carrying it closes.
+    para = next((p for p in re.split(r"(?<=\D)\.|\.(?=\D)", flat)
+                 if re.search(re.escape(R.I4R_APP_NAME), p)
+                 and re.search(re.escape(R.SERVED_ID), p)
+                 and re.search(r"(?i)strictly|exceed|beat", p)), "")
     assert re.search(r"(?i)strictly|exceed|beat", para), (
         f"C05 AC2/pair law: the flash-pair note must state the STRICT-EXCEED bar (beating "
         f"fn's printed M, not just the bar 8): paragraph={para[:220]!r}"
