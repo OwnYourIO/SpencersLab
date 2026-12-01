@@ -4,7 +4,10 @@
 # is the ticket's single prose authority for the roster — the claimants on
 # the pool [four radiance releases + the PARKED strata lane at C05; widened by
 # the U-6 fifth-lane ticket C01 to SIX: five radiance releases + strata
-# [cf-161 C03 re-freeze: the sixth claimant is now radiance-q27-i4r],
+# [cf-161 C03 re-freeze: the sixth claimant was radiance-q27-i4r;
+# rework-round C03 re-freezes again: SIX radiance releases — strata exited at
+# cf-160 C02, and the sixth claimant is now radiance-i4r, C04's
+# radiance-long-context named as the seventh],
 # the steady-state
 # claim table C04 points at, the routing wave's shipped defaults, the MoE
 # bring-up order, and the convention reconciliation ask 4 needed.
@@ -27,17 +30,18 @@
 # 110/110, q27 24/24, q27-tp2 24/24, the 150 GB premise arithmetic beside
 # every pair). Strata EXITS the pool table (APU-side on gpu-ai; its claim
 # retires with C04) — T2 asserts its ABSENCE from the gpu file instead of a
-# row read. radiance-q27-i4r stays the SIXTH claimant by grammar: branch-
-# pending (the rebased i4r lane lands with cf-161 C03), so T2 binds its row to the
-# branch-pending note sentence while no tree block exists, and tightens to a
-# full row-check the moment a lane block appears in either service file. T4's
+# row read. Both i4r lanes are LANDED on the gpu tree (q27-i4r by cf-161's
+# first round, radiance-i4r by the rework C03), so both ride full row-checks;
+# the branch-pending grammar arm for q27-i4r stays as the tree-read fallback
+# its era built. radiance-i4r joins the full-check loop, the Q9 table and T5's
+# TP2 tuple here (fleet total five to six). T4's
 # falsifier cells follow the move: a planted pair-table skew in a VALUES copy
 # must redden the AC5 checker by name. Prose legs: AC1/AC5 ↔ T2; T1 keeps the
 # six-claimant grammar; the steady-state co-boot rows are AC5's.
 #
-# cf-161 C04 adds T5 (claim-math parity): the SIX-lane claim table bound to
+# cf-161 C04 adds T5 (claim-math parity): the six-lane claim table bound to
 # THREE surfaces — values-derived per-lane GPU claims (TP1×2 -> the W7900 pool
-# at claim 1, TP2×3 -> the R9700 pool at claim 2), the NOTES.txt claim-math
+# at claim 1, TP2×4 -> the R9700 pool at claim 2), the NOTES.txt claim-math
 # block (naming the W7900 home, keeping the at-most-one-TP2 rule stated, and
 # stating the freed-two-R9700 arithmetic), and lane<->pool row pairing in the
 # roster note. Designed-RED at authoring: the TP1 repoint is C04-dev's byte.
@@ -139,7 +143,9 @@ def pool_of(key):
 
 # cf-160 batched Q9 pair table (C02 AC5): lane -> (requests, limits) strings.
 Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("24Gi", "24Gi"),
-      "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("24Gi", "24Gi")}
+      "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("24Gi", "24Gi"),
+      # rework C03 (D12): fn's flash KV sibling mirrors fn's pair exactly.
+      "radiance-i4r": ("110Gi", "110Gi")}
 
 def lane(tree, key):
     cont = ((tree.get(key) or {}).get("app-template") or {}).get("controllers", {}) \
@@ -165,7 +171,10 @@ def lane(tree, key):
 
 errs = []
 rows = {}
-for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"):
+# radiance-i4r joins the full-check loop at rework C03 (its subtree is on the
+# tree — cells bind to tree reads, not to prose memory).
+for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
+            "radiance-i4r"):
     rows[key] = lane(doc, key)
 
 # The sixth claimant: branch-pending while no tree block exists in EITHER
@@ -224,10 +233,11 @@ for key, want in rows.items():
             if not mrow or mrow.groups() != (wr, wl):
                 errs.append(f"{key}: roster row does not carry the {wr} / {wl} memory pair the Q9 table and the gpu values both ship (AC5 checker)")
 
-# cf-161 i4r fifth lane: grammar-pending or full row-check, never silent.
+# cf-161 q27-i4r (the rebased fifth, landed cf-161 round one): row-check with
+# the branch-pending arm kept as the tree-read fallback. Never silent.
 fp_row = find_row("radiance-q27-i4r")
 if fp_row is None:
-    errs.append("no roster table row names 'radiance-q27-i4r' — the six-claimant grammar holds even while the lane is branch-pending (cf-160 C02: its own ticket re-targets it onto gpu)")
+    errs.append("no roster table row names 'radiance-q27-i4r' — every landed claimant carries its row (cf-160 C02 era: this grammar held even while the lane was branch-pending)")
 elif not i4r_present:
     if not re.search(r"(?i)branch|pending|not relocated|C03|cf-161|lands", fp_row):
         errs.append("the radiance-q27-i4r row exists but never marks its branch-pending state — a reader cannot tell 'no tree block' from 'broken reader' (cf-160 C02: the fifth lane rides the unmerged leg until U-6)")
@@ -411,8 +421,8 @@ fi
 # The six-lane claim table read at three surfaces at once (Q5/Q6 wave): the
 # per-lane GPU claim derived from the values, the NOTES claim-math block, and
 # the roster note's lane<->pool row pairing. TP1x2 onto the single-card W7900
-# at claim 1; TP2x3 stay on the two-card R9700 at claim 2. DESIGNED-RED until
-# C04-dev moves the two TP1 claim pairs and co-moves the two prose surfaces.
+# at claim 1; TP2x4 on the two-card R9700 at claim 2 (tuple four lanes deep
+# since rework C03). The W7900 move this leg was designed-red for has landed.
 if want t5; then
   require_note T5
   check_claim_math() {  # $1 = note path; env RAD_VALS overrides the values source
@@ -427,7 +437,7 @@ notes = open(os.environ["NOTES_TXT"]).read()
 doc = yaml.safe_load(open(os.environ["VALS_PATH"])) or {}
 w7900, r9700 = os.environ["W7900"], os.environ["R9700"]
 TP1 = ("radiance-q27", "radiance-flash-tp1")
-TP2 = ("radiance", "radiance-q27-tp2", "radiance-q27-i4r")
+TP2 = ("radiance", "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r")
 WANT = {**{lane: (w7900, "1") for lane in TP1},
         **{lane: (r9700, "2") for lane in TP2}}
 errs = []
@@ -500,7 +510,7 @@ PY
   rc=0
   diag=$(check_claim_math "$NOTE" 2>&1) || rc=$?
   [ "$rc" -eq 0 ] || fail "T5: claim-math parity violated (cf-161 C04 — diagnostics above): $diag"
-  ok "T5: the six-lane claim table holds at all three surfaces — values claims TP1x2 on the W7900 pool at 1 and TP2x3 on the R9700 pool at 2, NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04)"
+  ok "T5: the six-lane claim table holds at all three surfaces — values claims TP1x2 on the W7900 pool at 1 and TP2x4 on the R9700 pool at 2, NOTES names the W7900 home with the at-most-one-TP2 rule and the freed-two-R9700 arithmetic, roster rows pair each lane with its pool, and a planted TP2 drift onto W7900 reddens by name (C04)"
 fi
 
 printf 'PASS: radiance roster-note contract checks (%s ok)\n' "$checks"

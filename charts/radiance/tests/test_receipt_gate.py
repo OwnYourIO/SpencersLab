@@ -66,10 +66,13 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
             "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
             "radiance-i4r": "110", "radiance-long-context": "110"}
 
-_DEFAULT_M = {"radiance-i4r": "8.0", "radiance-long-context": "6.5"}
-# C05 fixture shapes: the i4r lane's fractional print AT the bar (a fractional
-# PASS, the parse-honesty case), long-context's fractional print in the ruled
-# accepted-shortfall band (floor 4 <= 6.5 < bar 8, the owner's G2 lane).
+# The fractional print shapes (i4r's 8.0 AT the bar, long-context's 6.5 in the
+# ruled G2 band floor-4<=M<8) join this map IN THE SAME COMMIT as the C05 _M_RE
+# re-wire: the C01-era parse reads integers only, so a fractional default
+# landing with the lane would read "8.0" as M=0 and redden the positive
+# controls for the wrong reason. C03/C04 ship the fallback-8 integer like the
+# fleet; the C05 legs carry their fractional figures as explicit plants.
+_DEFAULT_M: dict[str, str] = {}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -80,7 +83,7 @@ ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary r
 # per-lane authorities, never a fleet figure. The import-time check below
 # makes this map self-retiring: the moment a lane joins LANE_CONTEXT, the
 # fixture follows the map and the two must agree.
-_PRELANDED_CTX = {R.I4R_APP_NAME: R.I4R_CTX, R.LONGCTX_APP_NAME: R.LONGCTX_CTX}
+_PRELANDED_CTX = {R.LONGCTX_APP_NAME: R.LONGCTX_CTX}
 for _ln, _ruled in _PRELANDED_CTX.items():
     if _ln in R.LANE_CONTEXT:
         assert R.LANE_CONTEXT[_ln] == _ruled, (
@@ -179,7 +182,7 @@ def _complete_prints() -> dict[str, str]:
 
 def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     """The positive control + the M>=bar/N%<100 plant: every item present on
-    all five lanes (M=8 at 41% on every lane — on the cf-161 re-anchored tree
+    every lane (M=8 at 41% on every lane — on the cf-161 re-anchored tree
     every bar is the fallback 8 — eight admitted on fn) — the gate closes (no
     refusals) AND every lane's 41% figure surfaces as an owner-read warning:
     N% < 100 is recorded and surfaced (visible, attributable), not silently
@@ -443,21 +446,22 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
         {l: G.lane_max_num_seqs(l, chart_text, services) for l in G.LANES}
 
 
-def test_receipt_gate_lanes_are_exactly_the_five_ruled_lanes():
-    """D8: the block and the gate share the lane set — and it is the FIVE
-    ruled lanes (the four context-window lanes plus cf-161's rebased fifth,
-    radiance-q27-i4r), nothing more, nothing less. Cross-pinned against
+def test_receipt_gate_lanes_are_exactly_the_six_ruled_lanes():
+    """D8: the block and the gate share the lane set — and it is exactly the
+    ruled lanes (the four context-window lanes, cf-161's rebased fifth and the
+    rework round's sixth), nothing more, nothing less. Cross-pinned against
     testlib's composition lanes so a lane rename cannot drift the two artifacts
     apart."""
     assert set(G.LANES) == set(R.COMPOSITION_LANES), (
         "the gate's lane set and the testlib roster diverged — the fifth lane is the cf-161 "
         f"i4r rebase on both sides: {set(G.LANES) ^ set(R.COMPOSITION_LANES)}")
     assert R.Q27_I4R_APP_NAME in G.LANES, "the rebased fifth lane must ride the gate (U-6's slot is retired)"
-    assert len(G.LANES) == len(set(G.LANES)) == 5
+    assert len(G.LANES) == len(set(G.LANES)) == 6
+    assert "radiance-i4r" in G.LANES  # cf-161 rework C03: the lane joins by name, not by count drift
 
 
-def test_command_block_enumerates_all_five_lanes_and_the_receipt_dir():
-    """The pre-authored block: all five lanes enumerated with held + served
+def test_command_block_enumerates_all_six_lanes_and_the_receipt_dir():
+    """The pre-authored block: every lane enumerated with held + served
     facts, the eight-session smoke gated to fn (cf-161 re-anchor restoring
     D9(b)), the logs written to tests/radiance-receipt/ — and NEVER to
     evidence/ (the C03 pin's territory; a log there breaks the pin)."""
@@ -468,7 +472,8 @@ def test_command_block_enumerates_all_five_lanes_and_the_receipt_dir():
     assert "SMOKE: ADMITTED" in block and 'if [ "$name" = "radiance" ]' in block
     assert f'while [ "$i" -le {G.SMOKE_SESSIONS}" ]' in block or f'while [ "$i" -le {G.SMOKE_SESSIONS} ]' in block, \
         "the fn smoke loop must run exactly SMOKE_SESSIONS admitted sessions (cf-161: 8, D9(b) restored)"
-    assert "262143" in block  # the near-full token figure (item 9 + the smoke)
+    assert "262143" in block  # the fn smoke loop's literal (item 9 derives ctx-1;
+    # the enumeration leg pins that this is the block's ONLY executable near-full six-digit token)
     # evidence/ must be a comment-only mention (the warning), never a write target
     for ln in block.splitlines():
         if "evidence/" in ln:

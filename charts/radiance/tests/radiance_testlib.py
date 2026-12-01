@@ -889,6 +889,29 @@ Q27_I4R_PEERS_EVIDENCE = (
     REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-q27-i4r-peers-expected.yaml"
 )
 
+I4R_APP_NAME = "radiance-i4r"
+I4R_RELEASE = CLUSTER + "-" + I4R_APP_NAME
+I4R_SERVED_ID = "qwen3.8-flash-next-radiance-i4r"
+I4R_MEMORY = "110Gi"                    # fn's working-set class (D12: mirrors fn byte-equal)
+I4R_CLAIM_COUNT = "2"                   # TP2 on the r9700 pair — D10's FORCED geometry
+I4R_KV_DTYPE = "i4r"                    # the lane's AUTHORED required input (the pair's axis)
+I4R_KV_FALLBACK = "i6r"                 # the ruled one-line fallback VALUE, same law as q27's pair
+I4R_CTX = 262144                        # the NATIVE window — the lane authors no rotary override
+I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
+#                                       held while NO catalog row carries the id (no route can
+#                                       select a priority the catalog does not offer)
+I4R_PEER_FLOOR_ROUTED = 0               # the ruled trio's default rung (D18's 4/0/0); C04 lands
+#                                       rows and floor 0 TOGETHER — a floor is never a free
+#                                       knob, only the two states above (the pair law the
+#                                       floor-flip leg executes)
+I4R_CATALOG_PRIOS = {"urgent": 4, "default": 0, "low": 0}
+I4R_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+I4R_PEER_URL = f"http://{I4R_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+I4R_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-i4r-peers-expected.yaml"
+)
+I4R_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # fn's tuple, byte-identical (D12)
+
 # The KV dtype vocabulary (RESEARCH §4, 2.4.1): accepted for our families and
 # refused. The refused set is a BAN list for rendered configs AND chart bytes;
 # the accepted set is what the i4r acceptance spec may name.
@@ -954,6 +977,28 @@ LANES = {
         "pack": (Q27_MODEL_PATH, Q27_PACK_REPO, Q27_PACK_BYTES, Q27_PACK_LFS_SHA),
         "resting": True,
     },
+    I4R_APP_NAME: {
+        "release": I4R_RELEASE,
+        "served_id": I4R_SERVED_ID,
+        "memory": I4R_MEMORY,
+        "claim": I4R_CLAIM_COUNT,
+        "ctx": I4R_CTX,
+        # C03's INERT floor: no catalog row carries the id, so no route can
+        # select it. C04 lands the trio and flips the floor to
+        # I4R_PEER_FLOOR_ROUTED in ONE commit (the pair law the floor leg
+        # executes) — a lane is never free to park its floor at a rung it
+        # does not own.
+        "floor": I4R_PEER_FLOOR_UNROUTED,
+        # No "prios" key: the catalog trio is C04's (D12(c) — the rungs are
+        # RULED (I4R_CATALOG_PRIOS) but not authored until the rows land).
+        "roster": I4R_ROSTER,
+        "peer_url": I4R_PEER_URL,
+        "evidence": I4R_PEERS_EVIDENCE,
+        # fn's pack, byte-identical (D12): same PVC, marker-skip makes a
+        # co-boot a no-download — not a new pack.
+        "pack": I4R_PACK,
+        "resting": True,
+    },
 }
 NEW_LANE_NAMES = tuple(LANES)
 
@@ -967,6 +1012,7 @@ LANE_KV_AUTHORED = {
     FLASH_TP1_APP_NAME: "i8",
     Q27_TP2_APP_NAME: "i8",
     Q27_I4R_APP_NAME: Q27_I4R_KV_DTYPE,
+    I4R_APP_NAME: I4R_KV_DTYPE,
 }
 ALL_LANE_NAMES = ("radiance", Q27_APP_NAME) + NEW_LANE_NAMES
 assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
@@ -974,9 +1020,10 @@ assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
     "every lane authors its kv input, no lane may be missing from this map"
 )
 
-# The PER-LANE GPU POOL authority (cf-161 C04, Q5/Q6 rulings 2026-11-30): the
-# two TP1 lanes repoint onto the single-card W7900 pool; the three TP2 lanes
-# stay on the two-card R9700 pool. This map is the ONE place the lane->pool
+# The PER-LANE GPU POOL authority (cf-161 C04, Q5/Q6 rulings 2026-11-30; the
+# TP2 tuple grows to FOUR at rework-round C03 when radiance-i4r joins): the
+# two TP1 lanes repoint onto the single-card W7900 pool; the TP2 lanes stay on
+# the two-card R9700 pool. This map is the ONE place the lane->pool
 # pairing is spelled; every claim leg reads it (a lane's authored claim that
 # disagrees with its map entry reddens — both directions: a TP1 left on
 # r9700, a TP2 drifted onto w7900). The card arithmetic the map encodes:
@@ -985,7 +1032,7 @@ assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
 # the two R9700 cards for the TP2 tier — the arithmetic C04's NOTES/roster
 # co-move states.
 TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME)
-TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME)
+TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME, I4R_APP_NAME)
 LANE_POOL_CLAIM = {
     **{lane: W7900_CLAIM for lane in TP1_LANE_NAMES},
     **{lane: GPU_CLAIM for lane in TP2_LANE_NAMES},
@@ -1007,7 +1054,17 @@ LANE_CONTEXT = {
     FLASH_TP1_APP_NAME: 262144,
     Q27_TP2_APP_NAME: 262144,
     Q27_I4R_APP_NAME: 262144,
+    I4R_APP_NAME: 262144,
 }
+# [cf-161 C01-minor2]: the registry's per-spec ctx and the LANE_CONTEXT row
+# are one fact stated twice — they must agree wherever both surfaces carry a
+# lane (C03-minor2 cross-pin; a new lane lands both or neither).
+for _ln, _spec in LANES.items():
+    if _ln in LANE_CONTEXT:
+        assert _spec["ctx"] == LANE_CONTEXT[_ln], (
+            f"cf-161: LANES[{_ln!r}][\"ctx\"] = {_spec['ctx']} disagrees with "
+            f"LANE_CONTEXT[{_ln!r}] = {LANE_CONTEXT[_ln]} — one fact, two sites, drift forbidden"
+        )
 assert set(LANE_CONTEXT) == set(ALL_LANE_NAMES), (
     "cf-161 C01: the per-lane context authority and the lane roster diverged — "
     "every lane carries its own ctx row in this map"
@@ -1434,6 +1491,14 @@ def q27_i4r_profile() -> dict:
             "--served-model-name": Q27_I4R_SERVED_ID}
 
 
+def i4r_profile() -> dict:
+    """fn's FULL_PROFILE + EXACTLY the two authored value deltas (D12): the
+    passed-in kv input and the lane's own served id. Any third moved value is
+    the duplicated-profile class the fold criterion refuses."""
+    return {**FULL_PROFILE, "--kv-cache-dtype": I4R_KV_DTYPE,
+            "--served-model-name": I4R_SERVED_ID}
+
+
 def _docs_radiance_service():
     return render(release=FN_RELEASE, service=True)[0]
 
@@ -1442,8 +1507,8 @@ def _docs_q27():
     return render_q27()[0]
 
 
-# The five lanes, each with its ruled profile resolver and rendered-docs
-# resolver. Legs parameterize over this map: profiles come from the constants/
+# Every landed lane (five through cf-161's first round; six from rework C03),
+# each with its ruled profile resolver and rendered-docs resolver. Legs parameterize over this map: profiles come from the constants/
 # transcriptions above, vectors come from executing the shipped carrier.
 COMPOSITION_LANES = {
     "radiance": (lambda: FULL_PROFILE, _docs_radiance_service),
@@ -1451,6 +1516,7 @@ COMPOSITION_LANES = {
     FLASH_TP1_APP_NAME: (flash_tp1_profile, lambda: render_lane(FLASH_TP1_APP_NAME)[0]),
     Q27_TP2_APP_NAME: (q27_tp2_profile, lambda: render_lane(Q27_TP2_APP_NAME)[0]),
     Q27_I4R_APP_NAME: (q27_i4r_profile, lambda: render_lane(Q27_I4R_APP_NAME)[0]),
+    I4R_APP_NAME: (i4r_profile, lambda: render_lane(I4R_APP_NAME)[0]),
 }
 
 
@@ -1659,7 +1725,7 @@ def all_ruled_profiles() -> tuple:
     """Every lane's ruled profile — the cheap-fake ban scans the union so a
     carrier cannot restate a SIBLING's values to fake the compose."""
     return (FULL_PROFILE, Q27_PROFILE, flash_tp1_profile(), q27_tp2_profile(),
-            q27_i4r_profile())
+            q27_i4r_profile(), i4r_profile())
 
 
 # Identities no serve-FORM byte (or comment) may carry: the FORM renders paths
@@ -1667,7 +1733,8 @@ def all_ruled_profiles() -> tuple:
 # [cf-161: the pack identities gained the RETIRED pack file names — a FORM that
 # still names a startup-refused pack is the boot-killer RESEARCH §5 records].
 LANE_IDENTITY_LITERALS = (MODEL_PATH, Q27_MODEL_PATH, SERVED_ID, Q27_SERVED_ID,
-                          FLASH_TP1_SERVED_ID, Q27_TP2_SERVED_ID, Q27_I4R_SERVED_ID)
+                          FLASH_TP1_SERVED_ID, Q27_TP2_SERVED_ID, Q27_I4R_SERVED_ID,
+                          I4R_SERVED_ID)
 REFUSED_PACK_LITERALS = REFUSED_PACKS + tuple(f"{p}.rad" for p in REFUSED_PACKS)
 
 
@@ -1860,28 +1927,8 @@ def tp2_variant_diff() -> dict:
 # authority map, 5->6 at C03 and 6->7 at C04) — a spec entry landing before its
 # values block would redden every parameterized leg at once instead of only the
 # lane's own, breaking the every-intermediate-commit-green law.
-I4R_APP_NAME = "radiance-i4r"
-I4R_RELEASE = CLUSTER + "-" + I4R_APP_NAME
-I4R_SERVED_ID = "qwen3.8-flash-next-radiance-i4r"
-I4R_MEMORY = "110Gi"                    # fn's working-set class (D12: mirrors fn byte-equal)
-I4R_CLAIM_COUNT = "2"                   # TP2 on the r9700 pair — D10's FORCED geometry
-I4R_KV_DTYPE = "i4r"                    # the lane's AUTHORED required input (the pair's axis)
-I4R_KV_FALLBACK = "i6r"                 # the ruled one-line fallback VALUE, same law as q27's pair
-I4R_CTX = 262144                        # the NATIVE window — the lane authors no rotary override
-I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
-#                                       held while NO catalog row carries the id (no route can
-#                                       select a priority the catalog does not offer)
-I4R_PEER_FLOOR_ROUTED = 0               # the ruled trio's default rung (D18's 4/0/0); C04 lands
-#                                       rows and floor 0 TOGETHER — a floor is never a free
-#                                       knob, only the two states above (the pair law the
-#                                       floor-flip leg executes)
-I4R_CATALOG_PRIOS = {"urgent": 4, "default": 0, "low": 0}
-I4R_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
-I4R_PEER_URL = f"http://{I4R_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
-I4R_PEERS_EVIDENCE = (
-    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-i4r-peers-expected.yaml"
-)
-I4R_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # fn's tuple, byte-identical (D12)
+# [cf-161 C03: the I4R_* block moved above LANES — the registry entry
+#  reads it; this site keeps the C04 sibling and the pair laws.]
 
 LONGCTX_APP_NAME = "radiance-long-context"
 LONGCTX_RELEASE = CLUSTER + "-" + LONGCTX_APP_NAME

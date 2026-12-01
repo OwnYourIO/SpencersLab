@@ -70,6 +70,7 @@ LANES = (
     "radiance-flash-tp1",  # flash-TP1 — seqs fallback
     "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
+    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — seqs fallback
 )
 
 FN_LANE = "radiance"
@@ -87,6 +88,7 @@ LANE_CONTEXT = {
     "radiance-flash-tp1": 262144,
     "radiance-q27-tp2": 262144,
     "radiance-q27-i4r": 262144,
+    "radiance-i4r": 262144,
 }
 
 
@@ -154,7 +156,7 @@ cd "$(git rev-parse --show-toplevel)"
 mkdir -p tests/radiance-receipt
 # cf-160 C02 (2026-11-28): the relocated lanes' Services/Deployments are named
 # gpu-<key> on the gpu cluster; override RAD_GATE_PREFIX=gpu-ai to run the
-# gate against the pre-move fleet. All five lanes (the cf-161 i4r rebase
+# gate against the pre-move fleet. All six lanes (both cf-161 i4r lanes
 # included) are gpu-homed — no leg of this block targets another cluster.
 RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 
@@ -171,7 +173,8 @@ for spec in \
   "radiance-q27|24|qwen3.8-27b-radiance|262144" \
   "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1|262144" \
   "radiance-q27-tp2|24|qwen3.8-27b-radiance-tp2|262144" \
-  "radiance-q27-i4r|24|qwen3.8-27b-radiance-i4r|262144"
+  "radiance-q27-i4r|24|qwen3.8-27b-radiance-i4r|262144" \
+  "radiance-i4r|110|qwen3.8-flash-next-radiance-i4r|262144"
 do
   name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; rest=${rest#*|}; id=${rest%%|*}; ctx=${rest#*|}
   log=tests/radiance-receipt/$name.log
@@ -279,8 +282,8 @@ do
   # fn ONLY: the admitted-sessions smoke (SMOKE_SESSIONS near-FULL sessions at
   # once, each admitted or not, matching fn's configured seqs — the silent
   # failure mode's loud check; cf-161 re-anchor puts fn back at the fallback 8,
-  # restoring D9(b)'s count). The near-full token here stays the LITERAL
-  # 262143 by ruling: this loop is fn's enumeration (fn's own window minus
+  # restoring D9(b)'s count). The near-full token here is LITERAL 262143 =
+  # LANE_CONTEXT["radiance"] - 1 by ruling: this loop is fn's enumeration (fn's own window minus
   # one), not the per-lane channel — the suite pins it as the block's only
   # six-digit near-full literal.
   if [ "$name" = "radiance" ]; then

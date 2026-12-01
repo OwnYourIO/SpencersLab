@@ -46,11 +46,12 @@ import radiance_testlib as R
 # leg's identity): fn + flash-TP1 hold the 110Gi working-set class, the 27b
 # lanes the 24Gi band. Values match R.Q9_PAIR_TABLE — the SINGLE source; a
 # divergence here reddens the Q9 conformance legs, this dict no longer
-# duplicates it for the four relocated lanes. The rebased i4r lane holds the
-# 24Gi band with its q27-TP2 sibling (D-4 carries); its block is C03's, so the
-# fifth param stays designed-red naming that ticket.
+# duplicates it for the four relocated lanes. The rebased q27-i4r lane holds
+# the 24Gi band with its q27-TP2 sibling (D-4 carries); the rework-round flash
+# i4r lane mirrors fn's 110Gi (D12 — same pack, pool and posture).
 HELD_MEMORY = {lane: req for lane, (req, _lim) in R.Q9_PAIR_TABLE.items()}
 HELD_MEMORY[R.Q27_I4R_APP_NAME] = R.Q27_I4R_MEMORY
+HELD_MEMORY[R.I4R_APP_NAME] = R.I4R_MEMORY
 
 
 def _lane_app(name: str) -> dict:

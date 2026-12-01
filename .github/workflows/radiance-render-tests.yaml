@@ -102,3 +102,13 @@ jobs:
         run: |
           python3 -c "import yaml; d=yaml.safe_load(open('services/gpu/prod/values.yaml')); yaml.safe_dump(d.get('radiance-q27-i4r') or {}, open('/tmp/radiance-q27-i4r-vals.yaml','w'))"
           helm template gpu-radiance-q27-i4r charts/radiance -f /tmp/radiance-q27-i4r-vals.yaml --set domain=spencerslab.com --set clusterName=gpu
+
+      # cf-161 C03 rework round (DECISIONS D12): the flash KV sibling gets the
+      # same extraction+render leg as its five siblings — same chart dir via
+      # the roster chart: override, the lane existing only as a service block.
+      # Same gotcha-14 hardening (d.get(...) or {} yields {} before a subtree
+      # lands and the overlay after). Steps only: the trigger paths stay pinned.
+      - name: helm template (radiance-i4r service-level values)
+        run: |
+          python3 -c "import yaml; d=yaml.safe_load(open('services/gpu/prod/values.yaml')); yaml.safe_dump(d.get('radiance-i4r') or {}, open('/tmp/radiance-i4r-vals.yaml','w'))"
+          helm template gpu-radiance-i4r charts/radiance -f /tmp/radiance-i4r-vals.yaml --set domain=spencerslab.com --set clusterName=gpu

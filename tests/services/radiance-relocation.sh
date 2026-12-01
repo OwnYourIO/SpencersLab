@@ -18,7 +18,7 @@
 #   p6 no new OVERRIDE placeholder without a
 #      custom-values/gpu twin; no hf-token ADD   ↔ AC7 / D8
 #   p7 gpu strata hop + gpu-ai strata hop        ↔ AC6 / AC8
-#   p8 render leg: charts/base over services/gpu renders exactly the five
+#   p8 render leg: charts/base over services/gpu renders exactly the six
 #      gpu-radiance* Applications, zero OVERRIDE_ sentinels leak   ↔ AC4 / AC7
 #
 # Designed-RED at test-write: every relocation leg is red until C02 lands (the
@@ -54,9 +54,11 @@ else
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
-# --- p1: the gpu charts: roster carries the four entries (AC4 trio legs) --------
+# --- p1: the gpu charts: roster carries all six entries (AC4 trio legs) ---------
+# Six since rework C03; the cf-161 first round's q27-i4r joins the shape check
+# too (the p8 wave has pinned it since landing — the shape loop lagged).
 if want p1; then
-  python3 - "$GPU_VALS" <<'PY' || fail "p1: the gpu charts: roster is not the relocated four (C02 AC4)"
+  python3 - "$GPU_VALS" <<'PY' || fail "p1: the gpu charts: roster is not the relocated six (C02 AC4 / rework C03)"
 import sys, yaml
 doc = yaml.safe_load(open(sys.argv[1])) or {}
 charts = doc.get("charts") or {}
@@ -66,6 +68,8 @@ want = {
     "radiance-q27": "radiance",
     "radiance-flash-tp1": "radiance",
     "radiance-q27-tp2": "radiance",
+    "radiance-q27-i4r": "radiance",
+    "radiance-i4r": "radiance",
 }
 for key, chart in want.items():
     entry = charts.get(key)
@@ -79,13 +83,13 @@ for key, chart in want.items():
         if "chart" in entry:
             errs.append(f"charts.{key} carries a chart: override — the fn entry is keyless (chart==appName)")
     elif entry.get("chart") != chart:
-        errs.append(f"charts.{key} chart= {entry.get('chart')!r}, want {chart!r} (one chart dir, four releases)")
+        errs.append(f"charts.{key} chart= {entry.get('chart')!r}, want {chart!r} (one chart dir, six releases)")
     if "version" in entry or "repository" in entry:
         errs.append(f"charts.{key} carries external keys — internal entries only")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
-  ok "p1: gpu charts: roster carries radiance (keyless) + the three chart:radiance overrides, internal shape, SSA false (C02 AC4)"
+  ok "p1: gpu charts: roster carries radiance (keyless) + the five chart:radiance overrides, internal shape, SSA false (C02 AC4 / rework C03)"
 fi
 
 # --- p2: the gpu-ai strip, parsed-absent (AC4) ----------------------------------
@@ -167,6 +171,13 @@ TABLE = {
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("24Gi", "24Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
+    # cf-161 first round's rebased fifth (geometry identical to its q27-TP2
+    # sibling) joins the pair read at rework C03, closing the loop that
+    # predates it; the rework sixth mirrors fn (D12).
+    "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("24Gi", "24Gi"),
+                         "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
+    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
+                     "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
 }
 POOL = "amd.com/gpu-r9700"
 # cf-161 C04 (Q5/Q6 wave, dated): the pool claim is PER LANE — the two TP1
@@ -322,8 +333,9 @@ fi
 # unfalsifiable by construction. The derivation is re-read where it IS
 # renderable: the ApplicationSet list-generator elements (- appName / chart /
 # namespace / ServerSideApply) are the exact inputs the template concatenates
-# with serviceName, so the five entries (four cf-160 hops + cf-161 C03 fifth)
-# + their chart overrides ARE the gpu-radiance-* release expectation. Teeth:
+# with serviceName, so the six entries (four cf-160 hops + cf-161's fifth +
+# the rework C03 sixth) + their chart overrides ARE the gpu-radiance-* release
+# expectation. Teeth:
 # p8_check runs against the current tree AND against HEAD (pre-move) temp
 # copies, each side must redden by name.
 p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape holds
@@ -334,15 +346,15 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   fi
   out=$(grep -v '^[[:space:]]*#' <<<"$raw")
   names=$(grep -E '^[[:space:]]*- appName: radiance' <<<"$out" | sed 's/.*appName: //' | sort)
-  want=$'radiance\nradiance-flash-tp1\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2'
+  want=$'radiance\nradiance-flash-tp1\nradiance-i4r\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2'
   if [ "$names" != "$want" ]; then
-    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the five relocated releases (the four cf-160 hops + cf-161 C03 fifth; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
+    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the six relocated releases (the four cf-160 hops + the cf-161 fifth + the rework C03 sixth; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
     return 1
   fi
-  # release-name expectation, per element: the four chart-dir siblings carry
+  # release-name expectation, per element: the chart-dir siblings carry
   # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
   # override points the git-path branch at a non-existent charts/<key> dir.
-  for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r; do
+  for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r radiance-i4r; do
     if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
       printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2
       return 1
@@ -402,7 +414,7 @@ if want p8; then
     printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
       || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
     rm -rf "$tdir"
-    ok "p8: the gpu appset generator carries exactly the five radiance appNames (four chart: radiance siblings, fn keyless — cf-161 C03 fifth included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
+    ok "p8: the gpu appset generator carries exactly the six radiance appNames (five chart: radiance siblings, fn keyless — cf-161 fifth + rework C03 sixth included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
   fi
 fi
 

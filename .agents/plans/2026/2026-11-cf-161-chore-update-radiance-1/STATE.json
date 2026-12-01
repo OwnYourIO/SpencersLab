@@ -4,8 +4,8 @@
   "plan_status": "approved",
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
-  "current_wave": 3,
-  "updated_at": "2026-12-01T03:40:00Z",
+  "current_wave": 4,
+  "updated_at": "2026-12-01T05:10:00Z",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance-1",
     "type": "chore",
@@ -64,20 +64,20 @@
       "handoffs": []
     },
     "C03": {
-      "status": "in_progress",
+      "status": "done",
       "wave": 3,
       "depends_on": [
         "C01",
         "C02"
       ],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (dev + test-lane + one-line fix round; reviewer independently re-proved five-lane byte-identity, two-leaf fn/i4r pair, golden 7/7 hops. Carries to C04: minor1 acceptance-note :265 five-claimant annotation; minor2 lane_block_text EOF bleed-hazard FIX + leg (longctx header must not name RADIANCE_ROPE_SCALING token until fixed); nit3 smoke-literal tie ASSERTION (not just comment); C04 brief obligations: CTX_FIGURE/ctxValueErr per-row conversion, five-way atomic floor flip, D19 five-pair closure, swapped rungs i4r 4/0/0 + longctx 3/0/0, relocation per-lane ctx re-aim)",
       "handoffs": [],
       "note": "Lands radiance-i4r UNROUTED (no catalog trio) by chunking design: C04 supplies the rows and flips this lane's peer floor 1 to 0. The rung question is RULED (D18: 4/0/0) — unrouted-until-C04 is sequencing, not an open gate. Split per role floor: dev lands services lane block + NOTES + roster note + CI step; test lane then lands the test-dir authorities (LANES/pool/kv/ctx maps, evidence, roster grammar, relocation) exactly as routed for C01."
     },
     "C04": {
-      "status": "pending",
+      "status": "in_progress",
       "wave": 4,
       "depends_on": [
         "C03"
