@@ -85,3 +85,11 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   (decimal-preserving boundary + existence semantics, dated in place); the
   leg now closes with exactly one published law sentence — routed to the
   doc wave as prose.
+- [coord, 2026-12-01, SUITE CONCURRENCY]: running the C05/C06/C07 reviews in
+  PARALLEL in one worktree made identical bytes report different red sets (a
+  reviewer saw 3F, then 1F, then a clean 391P): concurrent pytest processes
+  plus test legs that plant under FIXED names inside the tracked tree
+  (`values.yaml.plant-tmp`, `.merge-plant-tmp`) collide across sessions — the
+  C07 review's minor 1 names `tmp_path` as the proven-equivalent fix.
+  Resolution: per-leg attribution + solo re-run; the FINAL whole-plan review
+  runs ALONE; tmp_path rides the next touch of test_scrape_annotations.py.

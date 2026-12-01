@@ -398,11 +398,18 @@ def test_c05_flash_pair_acceptance_law_is_published_in_the_roster_note():
     # name and fn's served id into one fragment before any prose, so a
     # first-match reading can never reach the law sentence — the AC is that
     # the law is PUBLISHED, so any both-named sentence carrying it closes.
+    # C05 fix round MAJOR-2 (2026-12-01, review-proven): the loose id-substring
+    # match ("qwen3.8-flash-next-radiance" inside the sibling ids) plus the
+    # wide strictly|exceed|beat disjunction (both words already sit in table
+    # cells) made this leg green-on-absence — the reviewer carved the ENTIRE
+    # bar clause and it stayed green. Teeth per adjudication: the bar is the
+    # COLLOCATION strictly+(exceed|beat), and both ids must appear as whole
+    # tokens.
     para = next((p for p in re.split(r"(?<=\D)\.|\.(?=\D)", flat)
-                 if re.search(re.escape(R.I4R_APP_NAME), p)
-                 and re.search(re.escape(R.SERVED_ID), p)
-                 and re.search(r"(?i)strictly|exceed|beat", p)), "")
-    assert re.search(r"(?i)strictly|exceed|beat", para), (
+                 if re.search(re.escape(R.I4R_APP_NAME) + r"(?![-\w])", p)
+                 and re.search(re.escape(R.SERVED_ID) + r"(?![-\w])", p)
+                 and re.search(r"(?i)strictly\s+(?:exceed|beat)", p)), "")
+    assert re.search(r"(?i)strictly\s+(?:exceed|beat)", para), (
         f"C05 AC2/pair law: the flash-pair note must state the STRICT-EXCEED bar (beating "
         f"fn's printed M, not just the bar 8): paragraph={para[:220]!r}"
     )

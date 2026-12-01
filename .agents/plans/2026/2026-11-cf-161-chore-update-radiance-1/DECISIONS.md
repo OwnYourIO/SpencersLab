@@ -446,6 +446,33 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   the fifth trio and is not the count). Recorded rather than silently rewritten because a later
   session re-deriving this from the earlier text would repeat it.
 
+- 2026-12-01 coord **D21: the radiance suite reads honestly ONLY solo, and the root cause is
+  fixed at its source.** Three independent observations converged (C06 review D1, C07 review
+  friction, C05 review root-cause): the sandboxed serve FORM writes `/tmp/radiance.yaml` because
+  `compose_serve_argv` strips `TMPDIR` (`charts/radiance/values.yaml:338` uses
+  `${TMPDIR:-/tmp}`; shipped since `57249dd8b`, pre-existing), so ANY two concurrent suite runs
+  clobber each other (reproduced deliberately: 33F/26F/29F; C05's reviewer proved disjoint-TMPDIR
+  separation is impossible from the caller and reviewed inside `unshare -rm`). Test legs that
+  plant under FIXED names in the tracked tree (`values.yaml.plant-tmp`, `.merge-plant-tmp`)
+  collide the same way. Ruled: (1) the one-line isolation fix `e["TMPDIR"] = str(root)` in
+  `radiance_testlib.compose_serve_argv` lands in the C05 fix round (test-lane-owned file, routed
+  verbatim by the C05 review); (2) the FINAL whole-plan review runs ALONE in the worktree; (3)
+  late surface-editing DEFERRAL law adopted for this wave — C07's `tmp_path` plant migration and
+  C06's nit 3 (stale "five today" docstring parentheticals) are DEFERRED past this wave rather
+  than done now, because editing a chunk's files after its review closes would invalidate the
+  verdict; both ride the next touch of their files, FRICTION-recorded.
+
+- 2026-12-01 coord **D22: the reverse-plant decision rule, adopted from the C05 round-2
+  review.** When a fix round lands to close a missing-teeth finding, the re-review brief carries
+  this decision rule: *revert the fix's plant to the pre-fix state in a copy — if the leg still
+  closes, the fix is vacuous and the finding stands.* The C05 round-2 reviewer applied it and it
+  caught a real residual: the 6.5 plant makes the band warning fire, but with the plant reverted
+  to 8 the banned-figure loop is vacuously true over the shrunken blob and the leg stayed green —
+  the round-2 one-line presence assert (band warning under `band_present`, tooth proven both
+  ways) is the closure. Related reviewer lesson recorded for future note-text plant work: the
+  roster note's period-free table blob holds whole-token id occurrences, so single-occurrence
+  plants mislead — erase ALL whole-token occurrences to test an id arm.
+
 ## Owner batched round — dispositions (2026-11-30)
 
 - 2026-11-30 human **Q1 (catalog ladder) — RULED, recommendation adopted VERBATIM**: the

@@ -93,33 +93,33 @@
       "depends_on": [
         "C04"
       ],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "last_verdict": "CHANGES_REQUESTED round 2 — ONE presence assert from YES. Round-2 verified: MAJOR-2 closed (raw-byte carve red, de-collocation red, boundary class holds under all-occurrence-erasure plants); all four minors closed honestly (receipt_gate.py diff comment-only, FN/7 attribution matches shadow-gate measurements); TMPDIR fix reviewer-proven behaviourally (3 concurrent suite runs green, no unshare needed — the round-1 sandbox workaround is obsolete). Residual: the AC6 leg still closes vacuously when its plant is reverted to 8 (banned-figure loop vacuous over the shrunken blob) — per the D22 reverse-plant rule the finding stands; the round-2 one-line band-warning presence assert is in flight. On landing, C05 closes with no re-review battery beyond the two files.",
       "handoffs": []
     },
     "C06": {
-      "status": "in_progress",
+      "status": "done",
       "unheld_at": "2026-12-01T01:13:17Z",
       "unheld_by": "D18 — owner ruled U-13: NODE DROP-IN (not accept-and-record). The drop-in is an owner-executed node leg; the chunk's repo legs (SPEC witnesses + doc corrections) are unchanged and must still pass after the drop-in lands.",
       "wave": 5,
       "depends_on": [
         "C04"
       ],
-      "dev_rounds": 1,
-      "review_rounds": 0,
-      "last_verdict": null,
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED round 1 — no blockers, no majors. Reviewer re-proved every tooth (three banned-phrase plants all redden; IPC_LOCK->NET_RAW plant reddens the seven-render witness naming the lane + blast radius); zero pod-spec bytes in the wave diff mechanically proven; fact fidelity traced claim-by-claim to RESEARCH round 2 with the stop rule intact. Closes on repo legs; the node drop-in + receipts stay owner-owned in deferred[]. Nits 1-3 + deferred D1/D2 routed to next test-lane touch.",
       "handoffs": []
     },
     "C07": {
-      "status": "in_progress",
+      "status": "done",
       "wave": 4,
       "depends_on": [
         "C01"
       ],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED round 1 (closes). Reviewer's independent A/B render (94 docs, one element delta = the 15s; zero kind-Application docs in any state) + four sabotage plants (delete valuesObject / sever $baseValues wiring / drop merge index / ship 60s — all redden). Block byte-identical to the gpu-ai precedent; every cost figure checked against cf-145's ledger; re-aim ruled a repair (never-passable leg replaced by four teeth) with the dated self-correction honest. Minor 1 (tmp_path plants) + nits ride the next touch — DEFERRED past this wave deliberately: late edits to C07 files after its close would invalidate the verdict.",
       "handoffs": [],
       "note": "Independent of the lanes: depends_on [C01] encodes the coordinator's same-branch ordering only (two writers of services/gpu/prod/values.yaml), not a data dependency. Lands the gpu 15s umbrella block (DECISIONS D16); the shared chart and every other cluster stay byte-identical."
     }
