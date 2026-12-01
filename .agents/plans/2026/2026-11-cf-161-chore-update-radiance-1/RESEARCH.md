@@ -1,0 +1,993 @@
+# RESEARCH — cf-161 rework (`cf-161-chore-update-radiance-1`): the flash-lane long-context sibling
+
+Round 1 of this run, `agent-research`, 2026-11-30. Question: add `gpu-radiance-long-context`
+serving `qwen3.8-flash-next-radiance-long-context` on kv **i4r** with context "512k (or whatever
+ROPE to 2.0 gives us)".
+
+**Evidence classes used throughout — every figure carries one:**
+- **[M]** MEASURED — the live fn pod boot print / log (`EXPLORE.md` §"Live deploy receipts", probe
+  2026-11-30 ~21:50Z, pod `gpu-radiance-6fc9dcff49-dgwmg`, radiance 2.4.1, i8, tp2 2×R9700).
+- **[S#]** SOURCED — a line I read today (2026-11-30) at a pinned upstream ref; register at the bottom.
+- **[A]** ARITHMETIC — my own multiplication of [M] and [S] figures; formula shown.
+- **[I]** INFERRED — judgement the sources do not settle; always labelled.
+
+### Relationship to run 0 (`.agents/plans/2026/2026-11-cf-161-chore-update-radiance/RESEARCH.md`)
+
+**Extends, does not re-derive:** the 2.x conversion contract (one YAML config, `--config`, pre-2.0
+flags refused), the KV dtype vocabulary `bf16|i8|i6r|i4r|fp8`, the pack-refusal table, and the
+version lineage all stand as run 0 established them — cited here as **run0 §2/§3/§4**.
+**Extends:** run 0 sized nothing (its own confidence on sizing was 2/10). This round lands the
+dtype byte formula, the rope knob's exact grammar, and arithmetic anchored on the now-available [M]
+boot prints.
+**Partially contradicts** the tree's framing at `EXPLORE.md` §5 ("A context raise TODAY = a per-lane
+`RADIANCE_MAX_MODEL_LEN` value change"): mechanically true, semantically incomplete — [S1] "A larger
+`max-model-len` reserves a larger serving window; **it does not change the model's rotary
+embedding**." Beyond 262144 a `max-model-len` bump alone serves garbage positions.
+
+---
+
+## TL;DR
+
+1. **The knob exists and is per-model**: `models.<id>.rope-scaling`, one string, grammar
+   `yarn:FACTOR[:ORIG]`, default `container` [S1][S2][S3]. It is NOT a key named `rope-scaling.type`
+   / `yarn-factor`; it is a single colon-joined string.
+2. **Factor 2 over 262144 = 524288 exactly** — the owner's "512k" and "ROPE 2.0" are the same
+   number, twice stated by the docs and again in the engine's own boot line [S1]. The engine does
+   **not** clamp or refuse an oversized `max-model-len`; it **warns** [S1].
+3. **This exact pack family is on the validation list at factor 2** ("both Flash-Next variants … with
+   retrieval at about 500K tokens"), the pack's native ctx is confirmed **262144** (card + boot), and
+   **no published long-context variant exists** — the runtime key is the only available route [S1][S4].
+4. **The owner's arithmetic question has an uncomfortable answer [M][A]:** measured pool is
+   1,233,380 tokens/card. 8 sessions at 524288 demands 4,194,304 — at i4r (~4.12 KiB a token [A])
+   that is ~16.5 GiB a card against a measured 9.52 GiB KV envelope. **M ≈ 4.2 at i4r/524288, versus
+   the 4.7 already printed today at i8/262144 against an authored bar of 8.** A factor-2 lane makes
+   the session ratio worse, not better.
+5. Two live facts gate every host-RAM option: `RLIMIT_MEMLOCK is 8.00 MiB` — the 12.59 GiB pinned
+   range already fails to lock [M] — and the indexer group is **dense-read and cannot stream** [S5].
+
+---
+
+## 1. Q1 — the serve-side RoPE/YaRN knob (the headline)
+
+**It exists.** Per-model, one scalar string. Verbatim from the 2.4.1-pinned guide, `models.<id>:`
+(per-model keys) table [S1] (GUIDE.md @ tag `v2.4.1`, read 2026-11-30):
+
+> | `rope-scaling` | container | Runtime YaRN override: `yarn:FACTOR[:ORIG]` ([`docs/YARN.md`](YARN.md)) |
+
+and the dedicated doc, YARN.md @ `v2.4.1`, §"Serving an existing container: `rope-scaling`" [S2] —
+whose worked example is **this pack**:
+
+> ```yaml
+> models:
+>   qwen3.8-next-flash:
+>     model: /models/qwen3.8-next-flash-iqr-v4.rad
+>     rope-scaling: yarn:2
+>     max-model-len: 409600
+> ```
+
+Key facts, each quoted:
+
+| Aspect | Fact | Class |
+|---|---|---|
+| Path | `models.<id>.rope-scaling` — a per-model entry key, NOT server-level, NOT a `memory:` scope | [S1] |
+| Type | one string: `yarn:FACTOR[:ORIG]`; `none` turns a checkpoint's YaRN off; empty = keep container's | [S1][S2][S3] |
+| Default | `container` (the container's own rotary metadata) | [S1] |
+| What it rewrites | the *first* object the reader consults: for Qwen3.8 that is `text_config.rope_parameters` — [S2] "YaRN written under plain `rope_parameters` would never be read" | [S2][S3] |
+| Companion values | sets `rope_type=yarn`, `factor`, `original_max_position_embeddings`; `ORIG` defaults to "the container's own trained length", so bare `yarn:2` is legal | [S2][S3] |
+| Erasures | an existing `attention_factor` / `mscale` / `mscale_all_dim` is dropped so the magnitude is re-derived for the new factor | [S2][S3] |
+| Drafter | "A drafter gets the same factor over its own trained length" | [S2] |
+| Boot print | `rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288; --max-model-len 409600 (--rope-scaling)` | [S2] |
+
+**Refusals that make a wrong value LOUD** (grammar is in `core/format/rope_override.h` @ `v2.4.1`,
+`rope_spec_parse` / `rope_override_group` [S3]):
+- `FACTOR` must be **> 1** and ≤ 1e6; `yarn:1` and `yarn:0.5` are parse failures; `ORIG` must be a
+  positive integer with no trailing junk.
+- A non-neutral rotary type already in the container is **refused by name**, with a message that names
+  the key: `"the model's rotary is '<type>' (<key>); YaRN over it is not --rope-scaling's to decide"`.
+  Only empty / `default` / `mrope` / `yarn` may be overridden [S3]. Our pack says `default` [S2] → accepted.
+- Every other type (`llama3`, `longrope`, `dynamic`) and the `mscale*` keys are "refused by name at
+  load" [S2]; a GGUF with non-neutral llama.cpp YaRN multipliers is refused on read [S2].
+- "A `linear` or other explicit rotary type is refused, not stacked over" [S2]; "Axial rotary with
+  YaRN is refused" (vision tower) [S2].
+- No resolvable trained length → `"no trained length to scale from; give one: yarn:FACTOR:ORIG"` [S3].
+
+**Beyond-native options the engine offers besides YaRN** (so the planner sees the whole menu, each
+sourced): static YaRN baked at conversion via `rad-convert --set text_config.rope_parameters.*` +
+`--max-ctx` [S2]; `kv-cache-dtype: i6r|i4r` "compress further for very long contexts" [S1];
+`kv-resident` / `kv-host-tokens` host-authoritative KV streaming [S5]; prefill chunking via
+`max-num-batched-tokens` [S1]; prefix caching + `checkpoint-interval` [S1]; per-sequence recurrent
+state freed by lowering `max-num-seqs` [S1].
+
+## 2. Q2 — what factor 2.0 yields, and what the engine validates
+
+- **2.0 over 262144 → 524288.** [S2] twice: "A checkpoint trained at 262144 positions can request
+  static YaRN explicitly for a 524288-token deployment" and "The factor convention is the config's,
+  as vLLM and transformers read it: `factor` 2 over `original_max_position_embeddings` 262144
+  **reaches 524288 positions**." The boot line repeats it [S2]. So the owner's "512k (or whatever
+  ROPE 2.0 gives us)" is **one number: 524288** [S2]. Note the maintainer's own Flash-Next example
+  serves **409600**, i.e. below the rotary ceiling [S2] — the doc offers no reason [I].
+- **No clamp, no refusal — a warning.** [S2]: "It warns when `max-model-len` is past what the rotary
+  covers, and, with no scaling, past the trained length." So the engine will happily serve
+  `max-model-len: 999999` with YaRN and only warn; a mis-scaled lane is visible **only if someone
+  reads the log** — which is exactly why the repo's receipt gate must grep the `rope:` line [I].
+- **No companion key is required**: `ORIG` defaults to the container's trained length [S2][S3]. It
+  becomes mandatory only if the trained length cannot be resolved [S3], and the *printed* line is the
+  witness of what was resolved.
+- **`--check` is available as a non-boot validator**: `radiance --config radiance.yaml --check`
+  "validate[s] and print[s] resolved config" [S1]. Whether `--check` needs the cards is **not**
+  documented [I] → open question U-4.
+
+## 3. Q3 — legality/known-good for THIS pack, and its real native ctx
+
+| Claim | Evidence | Class |
+|---|---|---|
+| Native ctx **262144**, served upstream at 200K | card: "Context | 262,144 tokens trained; served at 200K" [S4]; boot: `model: qwen4exp arch=qwen4exp quant=bf16 48 layers 262144 ctx` [M] | [S4]+[M] — the repo's PROVISIONAL marker at `values.yaml:1625-1647` can be resolved to CONFIRMED |
+| Family **validated at exactly factor 2** | [S2] "Validated: the Qwen3.8-27B and Qwen3.6-35B-A3B containers and **both Flash-Next variants at factor 2, with retrieval at about 500K tokens**, and TP3 perplexity with `rope-scaling` within about ±1% of the unscaled model at factor 2." | [S2]; "both Flash-Next variants" = `qwen3.8-next-flash-iqr-v4` + `qwen3.8-next-flash-uncensored-iqr-v4`, the only two 2.x-served Flash-Next containers in the author roster [S6] — identification is **[I]** |
+| Validation was **TP3**, ours is **tp2** | same line [S2] | [S2] + [M] |
+| Doc's own hedge, must be quoted to the owner | [S2] "Whether the extension keeps useful accuracy must be measured on the model and workload"; "Check the startup capacity and real long requests; the configuration guarantees neither concurrency nor accuracy" | [S2] |
+| **No published long-context / YaRN variant exists** | author roster fetched 2026-11-30 has no `*yarn*`/`*long*` `.rad`; the project's own bake example writes `qwen3.8-27b-iq8r-yarn2.rad`, i.e. a convention nobody has published under [S6] | [S6] |
+| Re-baking YaRN into a container is **not available to us** | [S2] "A `.rad` is not a converter input, so keep the source checkpoints"; the pack card states the calibration corpus and Hessians "is not published" [S4] | [S2]+[S4] ⇒ the **runtime `rope-scaling` key is the only route**, and the doc sanctions it: "Use the key to try a factor… A deployment that settles on a factor can convert it in as above and drop the key" [S2] |
+| Kernel support on OUR cards | [S2] `tests/ref_test.cpp` and `r4d_selftest` compare **libr4d** against double-precision YaRN "at positions up to 524287"; live boot shows our machine on libr4d — `2 device(s) [0:gfx1201 1:gfx1201]`, `kernel plugin 'libhalo'/'libr3d' … declines this machine` [M] | [S2]+[M]. Adjacent warning: a **gfx11/W7900** lane would run libr3d/libhalo, for which no YaRN kernel row is attested [S2] — [I] |
+
+## 4. Q4 — KV cost at the target (MEASURED-anchored)
+
+### 4.1 The measured baseline [M]
+
+The 2.4.1 engine's own prints on the live i8/262144 lane:
+
+```
+I kv: the cache can grow to 9.52 GiB a card -- 1233380 tokens of context, 4.7 sessions at 262144,
+      7.36 KiB a token at kv-cache-dtype i8
+I kv: the pool backs 59% of the worst case (8 sequences all at 262144 tokens), 4.7 full-length
+      sessions; a larger --host-pool-mib gives the cache more
+VRAM/card: claimable 30.02 GiB | experts 17.30 GiB 64% | kv cache 9.52 GiB 36%
+```
+
+Two consistencies worth banking, because they validate the model the arithmetic uses [A]:
+- `1,233,380 / 262,144 = 4.70` = the printed **4.7**, and `4.70/8 = 58.8%` = the printed **59%** — so
+  the engine sizes the id space at `max-num-seqs × max-model-len` and backs what VRAM allows, exactly
+  as [S5] §3.1 states (`kvstream_id_blocks: max_seqs x ceil(max_ctx / block_size)`).
+- Docs' per-token rates for this exact family at tp2 [S5] §2: `kv_attn` (i8, 2 kv heads, head_dim
+  256, 13 layers) **6.55 KiB**/token + `kv_qsa_bkey` (bf16, 1 head, head_dim 16) **0.83 KiB**/token =
+  **7.38 KiB**, against the engine's printed **7.36 KiB** [M] — 0.3 % apart. This is the strongest
+  cross-check in this document: **the printed per-token figure includes the bf16 indexer group.**
+- One unreconciled ~10 %: `1,233,380 × 7.36 KiB = 8.66 GiB` vs the printed `9.52 GiB` envelope [A].
+  The envelope therefore carries non-per-token overheads (maps, stage, block rounding) — **treat the
+  printed TOKEN count (1,233,380) as the capacity authority, not the GiB ÷ per-token product** [I].
+
+### 4.2 The i4r per-token figure — SOURCED-RATIO × MEASURED
+
+The row formula is published once, in `abi/rad_kv_i4r.h` @ `v2.4.1` [S7]:
+
+> "A token's row in one head of such a group is `head_dim * bits / 4 + 4` bytes (`rad_kv_row_elems`,
+> `rad_kvr_row_bytes`): head_dim + 4 at i4r, 1.5 head_dim + 4 at i6r (**260 and 388 at 256**)"
+
+and it holds at 8 bits too — `256 × 8/4 + 4 = 516` — which is exactly the number [S5] §3.9 states
+verbatim ("512 bytes a token and head where **the int8 row is 516**"). One row covers **K and V plus
+two f16 scales** [S7]. So the dtype ratio is not folklore, it is a sourced formula:
+
+```
+ratio(i4r → i8) = 260 / 516 = 0.5039                                   [S7]  SOURCED
+dtype-sensitive part  = 7.36 KiB (M) − 0.83 KiB (S5, bf16 indexer)     = 6.53 KiB
+i4r kv_attn           = 6.53 × 0.5039                                  = 3.29 KiB
+i4r all-in per token  = 3.29 + 0.83 (indexer stays bf16 — assumption A1) = 4.12 KiB   [A]
+naive (scale the whole print) = 7.36 × 0.5039                          = 3.71 KiB  [A, understates]
+```
+
+**Assumption A1** (flagged, checkable in one boot line): `kv-cache-dtype` does not change
+`kv_qsa_bkey`, because [S5] §2 tabulates that group at **bf16** even in an i8 run. If the engine
+actually rotates the indexer too, the all-in figure falls to ~3.7 KiB. The boot print names the dtype
+per group → U-1.
+
+Backed tokens scale inversely, holding the measured 9.52 GiB envelope fixed (its non-KV overheads
+included in the per-token figure cancel out):
+
+```
+backed(i4r) = 1,233,380 × (7.36 / 4.12) ≈ 2,203,000 tokens a card     [M]×[S7] = [A]
+                             (band 2.20M–2.36M depending on how overhead is held) [A]
+```
+
+### 4.3 Does it fit? The owner's actual question
+
+`VRAM to back all` = `max-num-seqs × ctx × per-token`, per card [A]; `M` = backed-tokens ÷ ctx [A].
+
+| config | tokens demanded | per-token | VRAM/card to back all | sessions (M) the measured envelope backs |
+|---|---|---|---|---|
+| i8 @ 262144, 8 seqs — **live today** | 2,097,152 | 7.36 KiB [M] | 14.7 GiB | **4.7 [M]** (bar authored at 8) |
+| i8 @ 524288, 8 seqs | 4,194,304 | 7.36 KiB | 29.4 GiB | **2.35** [A] |
+| **i4r @ 524288, 8 seqs — the ask** | 4,194,304 | 4.12 KiB [A] | **16.5 GiB** [A] | **≈ 4.2** [A] |
+| i4r @ 262144, 8 seqs | 2,097,152 | 4.12 KiB [A] | 8.24 GiB [A] | ≈ 8.4 [A] |
+| **one** session @ 524288, i4r | 524,288 | 4.12 KiB [A] | 2.06 GiB → fits, 22 % of envelope [A] | — |
+| **one** session @ 524288, i8 | 524,288 | 7.36 KiB [M] | 3.68 GiB → fits, 39 % of envelope [A] | — |
+| ctx that keeps M = 8 at i4r, 8 seqs | — | — | — | **≈ 275k** (2,203,000 ÷ 8) [A] |
+| ctx that keeps M = 8 at i8, 8 seqs | — | — | — | **154k** (1,233,380 ÷ 8) [A] |
+
+**Answers.** *One* session at 524288 fits comfortably in both dtypes — at i4r it costs ~2 GiB a card of
+a 9.52 GiB envelope [A]. The lane's claimed **8** sessions at 524288 does **not** fit in VRAM at i4r
+(16.5 GiB/card needed vs 9.52 available) and not at any dtype: at i8 it would need 29.4 GiB on a
+32 GB card whose claimable VRAM is 30.02 GiB [M] before any expert weight [A].
+
+**The 24576 MiB host-pool is the wrong ledger** [S5] §3.8: "**`host-pool-mib` sizes the experts' tier
+and cannot make room**" — it is "Total pinned host RAM for tiered weights" [S1], not KV. KV only
+touches host RAM through the *separate* streaming path below.
+
+### 4.4 The streaming path (the only way a 512k lane could hold 8 sessions) — and its host bill
+
+`qwen4exp_fp8` **is** a streaming-capable architecture: "`qwen4exp_fp8` and `glm5next` set it"
+(`RadArchProbe::kv_stream_ok`) [S5] §4.5. Sourced per-retained-token costs, measured by upstream with
+a one-byte E4M3 cache [S5] §3.9: **6.00 KiB host mirror + 0.83 KiB indexer + 0.50 KiB VRAM stage**,
+mirror "kept per rank, each rank with its own maps" — their table shows 2.34 GiB/rank for
+2 × 204,800 and **4.69 GiB a rank for four 204,800-token sequences** [S5].
+
+```
+i4r mirror/retained token ≈ 6.00 KiB × 260/512 = 3.05 KiB   [S5]+[S7] → [A]
+8 × 524288 = 4,194,304 retained → 12.2 GiB per rank → 24.4 GiB host total (2 ranks)   [A]
+kv-host-tokens floor = max-model-len + one step of max-num-batched-tokens
+                     = 524288 + 2048 = 526,336  ("refused at startup" below that) [S5] → 1.53 GiB/rank [A]
+```
+
+Hard gates on that path, all sourced unless marked:
+- **`RLIMIT_MEMLOCK is 8.00 MiB`** [M] — the mirror is `RAD_MEM_HOST_MAPPED` (pinned) [S5]; today the
+  engine already reports "the pinned range … (12.59 GiB) could not be locked against swap
+  (mlock2: Cannot allocate memory) … Docker: `--ulimit memlock=-1`" [M]. A stream-based lane inherits
+  this unresolved; without pinned RAM the streaming premise is void [I].
+- **The indexer cannot stream**: "the **dense-read floor**: a group read over its whole history every
+  step … cannot stream, and while a sibling streams its carve is the sibling's id space … **both
+  groups run out at the same token count**" [S5] §3.1. So VRAM still owes `N × 0.83 KiB`/rank:
+  N = 4,194,304 → **3.3 GiB/card**; N = 526,336 → 0.42 GiB/card [A].
+- Ring floors: `kv-resident` is never below 32,768 tokens ("Below about 24,576 tokens the misses cost
+  more than the VRAM the ring frees"); "A context under 32,768 tokens cannot stream" [S5] §3.9.
+- The prefix cache's host tier is **turned off** when a group streams [S5] §3.8 — which frees the
+  4.00 GiB Wilde tier that is today printing "host tier … is full" under real traffic [M].
+- Pinned-RAM ceiling: "the `amdgpu` driver limits total pinned memory to roughly
+  `RAM - RAM/64 - 1.5 GiB`" [S1]; node allocatable memory is 150,805,900Ki ≈ 143.8 GiB [M],
+  container limit 110 Gi (`values.yaml:1713-1720`) — 24.4 GiB mirror + 24 GiB expert pool + arenas +
+  `host-headroom-mib` 4096 [S1] lands inside the cap but on top of the owner's cf-160 Q9 ledger [I].
+- Prefill cost, not memory: the stage copy is "0.6 GiB a pass at 16k and **45 GiB at 160k**" [S5] ⇒
+  ~145 GiB per prefill pass at 512k [A]; its wall-clock cost is **unmeasurable from docs** (link rate
+  unpublished) [I].
+- Decode: the sparse attention "reads about 13 MiB of `kv_attn` whatever the history" [S5], **but**
+  "the indexer is different: `qsa_score` reads every complete block of `kv_qsa_bkey` each step
+  (208 MiB at 262K)" [S5] ⇒ **416 MiB/row/step at 524288**, and 8 long rows would be ~3.3 GiB of
+  indexer reads a step [A]. **This is the dominant new cost of a 512k lane and it is per decode step,
+  not per request** — a token/s collapse at concurrency is plausible [I].
+
+### 4.5 The M-bar consequence (quantified, no fix proposed)
+
+`M` falls with context and rises only with dtype/VRAM/host-streaming: measured **4.7** today at
+i8/262144 against the authored bar **8** [M]; **≈4.2** at i4r/524288 [A]; **≈2.35** at i8/524288 [A].
+Only i4r near 262144 clears 8 (≈8.4) [A]. The docs' own long-context advice is explicitly *not* rope:
+"Capacity is bought with `max-num-seqs`, **inside the trained window**, so no rope change is needed"
+[S5] §3.9. So a factor-2 lane knowingly ships **below** the existing bar unless the owner moves the
+bar, the sequence count, or the dtype story [I].
+
+## 5. Q5 — interaction with the conversion law (does the 2.x YAML shape change?)
+
+- **Shape: one extra scalar under `models.<id>:`.** `server:` and `memory:` scopes are untouched; the
+  `models.<id>:` table is where the key lives [S1]. The rendered block stays
+  `server:` / `memory:` / `models.<served-id>:` — the new line is
+  `rope-scaling: "yarn:2"` inside the entry. (The doc writes it unquoted — `yarn:2` is a valid YAML
+  plain scalar; quoting is belt-and-braces [I].)
+- **Boot is loud, in three places** — good for the repo's posture: the STARTUP REPORT echoes every
+  option with its config scope (pattern witnessed [M]: `--max-model-len 262144
+  [models…max-model-len]`), so a YaRN lane echoes `--rope-scaling yarn:2 [models…rope-scaling]`; the
+  dedicated rotary line names factor, trained positions, the reached ceiling and the served
+  `--max-model-len` [S2]; and the past-the-rotary / past-trained conditions **warn** [S2]. But
+  `150 options at their default` [M] means absence is silent — the gate must assert the `rope:` line
+  positively, not its absence [I].
+- **A wrong value is refused at load**, naming the key/rotary type [S3] — a boot-time refusal, not a
+  silent fallback, matching the repo's LOUD requirement.
+- **Fingerprint coupling (new, easy to miss)**: `rope_identity()` in [S3] folds every `rope`/`rotary`
+  key into the identity that fingerprints **persisted prefix stores**, "since the same container with
+  YaRN has identical names and shapes but cached keys would be at the wrong angles". And [S2]: "With
+  YaRN, `scale` must be 1 … Without them an op is declared as for an unscaled rotary, **so op
+  identities and tune keys do not change**" — i.e. **with** YaRN they do, and "Rebuild the bundled
+  plugins together, because their shared op schemas must match" (the shipped image builds them as
+  one; a source build must not mix) [S2]. Practical repo checks [I]: the lane must not share a
+  `memory.disk-tier` prefix store or a `$RADIANCE_HOME/tune/<machine>.tune` file with the un-scaled
+  fn lane (tune file is per machine, keyed by op identity [S8]).
+- **Repo-side companions, not engine companions** [I, from `EXPLORE.md` §2/§5]: a new opts arm in the
+  FORM (`charts/radiance/values.yaml` opts list), a per-lane `RADIANCE_ROPE_SCALING` env, the
+  fleet-uniform `EXPECTED_SERVED = 262144` in `receipt_gate.py:78` (a different-context lane collides
+  with the fleet gate), `limit.context` on the catalog trio (D27-protected), and the seqs-digit
+  guardrail: the `_SEQS_*_RE` regexes read only seqs-key shapes, so a `yarn:2` digit should be inert —
+  **verify, don't assume** [I].
+- **No engine-side companion key.** Beyond `max-model-len` and `rope-scaling`, YaRN needs nothing:
+  `ORIG` defaults, `attention_factor` is derived, the drafter inherits the factor [S2][S3].
+
+## 6. Contradictions and how to weigh them
+
+1. **"Cannot make room" vs "a larger `--host-pool-mib` gives the cache more".** [S5] §3.8 says the
+   expert tier "cannot make room" (for the host *mirror*); the live boot hint says "a larger
+   `--host-pool-mib` gives the cache more" [M]. Both read correctly at different scopes [I]: a bigger
+   pinned expert tier evicts cold experts from VRAM, and that freed VRAM grows the KV pool — while it
+   buys *nothing* for the host mirror, which competes with the same pinned-RAM budget. Weight: the
+   boot hint is the operative one for growing M today; [S5] is the operative one for a streamed lane.
+2. **Docs' 6.55 KiB vs the engine's 7.36 KiB a token** — not a conflict once [S5] §2's two groups are
+   summed (7.38 KiB ≈ 7.36 KiB). Weight: use 7.36 [M] for i8 totals, and never mix it with a per-group
+   figure without adding the indexer back.
+3. **GiB × tokens vs per-token** (§4.1) — ~10 % unexplained. Weight: trust the token count.
+4. **`max-model-len` as "the context knob"** — the GUIDE lists `max-model-len` with default "model
+   max" and no rotary caveat [S1]; only YARN.md states that it does not change the rotary [S2].
+   Weight: YARN.md is the specific doc; the tree's "context raise = MAX_MODEL_LEN change" reading is
+   correct only inside the trained window.
+5. **Which Flash-Next containers are "validated"** — the doc names none, I identify two [S2][S6] [I].
+6. **Doc cross-ref rot**: [S5] points at "GUIDE.md §4.4.1" for the operator's view of streaming; the
+   2.4.1 GUIDE has no §4.4 (its §4 is the HTTP API) [S1]. Cosmetic, but it warns against trusting a
+   cross-reference over the pinned file [I].
+
+## 7. Implications for the plan (what the planner should decide differently)
+
+1. **The knob is real and cheap**: one per-model string, `rope-scaling: "yarn:2"`, plus
+   `max-model-len: 524288` on the new lane's entry — no new top-level scope, no pack change, no
+   re-conversion [S1][S2][S3].
+2. **"512k" and "ROPE 2.0" are the same target: 524288** [S2]. The plan needs no owner guess here.
+   (Upstream's own example serves 409600 with factor 2 — a legitimate, more conservative third
+   option [S2].)
+3. **dtype and context are one coupled decision, priced by [M]:** at i4r the lane holds **1** long
+   session with room to spare and **≈4.2** at 8 slots. Any plan that renders `max-num-seqs: 8` +
+   `max-model-len: 524288` will print M ≈ 4.2 and the receipt gate will say so — that is the designed
+   loud outcome, and the bar/geometry choice is the owner's, not the implementer's [M][A].
+4. **Do not price KV against `host-pool-mib` 24576** — that pool is experts [S5]; KV is VRAM unless
+   `kv-resident`/`kv-host-tokens` is deliberately turned on, whose host bill is 3.05 KiB/retained
+   token/rank at i4r [A] and whose pinned-RAM precondition is **already failing on this pod** [M].
+5. **The gate must grep the `rope:` line and the `pool backs` line per lane**, and the fleet-uniform
+   262144 expectations (`receipt_gate.py:78`, catalog `limit.context`) must be made per-lane before a
+   524288 lane can render green — that is a real test-surface change, not a comment change [I].
+6. **Sequence-count-first framing**: [S5] §3.9's own recipe for capacity is `max-num-seqs` inside the
+   trained window; a 512k lane is a *different product* (fewer, much longer sessions), and the
+   catalog/peers priority story should say so rather than pretending uniformity [I].
+7. **Keep the pack byte-identical.** `qwen3.8-next-flash-iqr-v4.rad` (121,678,372,864 B, lfs
+   `25aff8c9…`) serves both lanes; YaRN is a load-time metadata rewrite [S2][S3], so the sibling needs
+   **no new pack ledger, no new fetch, no new byte pin** — a material simplification versus run 0's
+   pack-swap class of risk [I].
+
+## 8. Open questions (only the boot print or the owner can settle these)
+
+- **U-1 [boot]** Does `kv-cache-dtype: i4r` apply to the `kv_qsa_bkey` indexer group too, or does it
+  stay bf16 as [S5] §2 tabulates? This is assumption A1: 4.12 vs 3.71 KiB a token (±10 % on every
+  capacity figure in §4.3). The boot's per-group KV report answers it.
+- **U-2 [boot]** Does the pack's bundled **MTP** drafter get the YaRN factor? [S2] documents the
+  override for "a drafter (DFlash2, DSpark)" and says the drafter gets the same factor, while
+  [S5] §6.4 says the MTP head binds the same `kv_attn` group and leaves drafter residency "open".
+  The rotary line(s) in the boot print settle it.
+- **U-3 [boot]** Exact `max-model-len` behaviour at the ceiling: is 524288 exactly covered (no
+  warning) and is any `rope:`/`kv:` warning fatal-or-not in practice? [S2] says warn-only; the pod
+  log is the receipt.
+- **U-4 [owner/boot]** Does `radiance --config X --check` run without the cards (CI leg) or is
+  validation boot-only? Docs say "validate and print resolved config" without stating device needs [S1].
+- **U-5 [owner]** The M bar: measured 4.7 < authored 8 **today**, and a factor-2 lane prints ≈4.2.
+  Re-price the bar, or accept a long-context lane whose declared purpose is depth not breadth?
+- **U-6 [owner]** Target figure: 524288 (factor 2 at the rotary ceiling) or upstream's own 409600
+  example [S2]? Only the owner's "or whatever ROPE 2.0 gives us" can be read as 524288 — the docs
+  support both.
+- **U-7 [owner]** memlock: the pod sets no `memlock` limit and the engine prints `RLIMIT_MEMLOCK is
+  8.00 MiB` with a 12.59 GiB range staying swappable [M]. Every host-tier option (experts today, a
+  KV mirror under streaming) is degraded until that is a decided, owned change [I].
+- **U-8 [owner]** Concurrency×indexer at 512k (0.83 KiB/token dense-read ⇒ 416 MiB/row/step): accept
+  the measured throughput hit only after a real long-ctx load, as [S2] itself demands?
+
+## Sources (all read 2026-11-30; refs pinned to tag `v2.4.1` unless marked)
+
+- [S1] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/docs/GUIDE.md — GUIDE @ v2.4.1:
+  `--config`/`--check`; `models.<id>:` key table incl. the `rope-scaling | container | Runtime YaRN
+  override: yarn:FACTOR[:ORIG]` row; `kv-cache-dtype` list and "i6r and i4r … for very long contexts";
+  `host-pool-mib` = "Total pinned host RAM for tiered weights (split evenly across ranks)";
+  `memory.host-headroom-mib` 4096; pinned-memory `RAM - RAM/64 - 1.5 GiB` driver limit; OOM
+  troubleshooting list; `max-num-seqs` default 32 + hybrid-model note; libr4d=gfx12 / libhalo,libr3d=gfx11.
+- [S2] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/docs/YARN.md — static YaRN: the
+  factor convention (`factor 2` over `262144` reaches `524288`), the validation sentence (both
+  Flash-Next variants at factor 2, retrieval ~500K, TP3 perplexity ±1 %), the metadata key table,
+  the refusals, the `rad-convert` bake recipe and `--max-ctx` caveat, the `rope-scaling` serving
+  example (`qwen3.8-next-flash-iqr-v4.rad`, `yarn:2`, 409600), the startup `rope:` log line, the
+  warn-only behaviour, the kernel/op contract and libr4d test contract. (Byte-identical at
+  `raw/tag/v2.3.0/docs/YARN.md`, fetched same day; the path's last recorded touch is the 2.1.0 commit
+  `2a2b75637`, 2026-11-15, per the Codeberg commits API with `path=docs/YARN.md` — so the feature is
+  present in every 2.x.)
+- [S3] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/core/format/rope_override.h — the
+  parser (`yarn:FACTOR[:ORIG]`, FACTOR > 1 ≤ 1e6, ORIG > 0, `none`), the reader's home search order,
+  the refusal messages, the stale-key erasure list, and `rope_identity()`'s prefix-store fingerprint.
+- [S4] https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/raw/main/README.md — pack card:
+  113.32 GiB file; "**Context | 262,144 tokens trained; served at 200K**"; the serve block
+  (`tp: 2`, `tp-wire: wht6`, `max-num-seqs: 8`, `max-model-len: 200000`, `placement: expert_tiered`,
+  `host-pool-mib: 12288`, `kv-cache-dtype: i8`, `prefix-cache-mib: 4096`, `num-speculative-tokens: 3`,
+  `max-num-batched-tokens: 2048`); "the host needs about 32 GB of free RAM"; measured decode figures;
+  the recipe and the note that the calibration corpus and Hessians are not published; speculator =
+  MTP head (depth 3).
+- [S5] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/docs/KV-STREAMING.md — §2 the
+  per-token table for `arch/qwen4exp_fp8` at tp2 (i8 `kv_attn` 2 kv heads head_dim 256 13 layers =
+  6.55 KiB/token, 1.67 GiB at 262144; `kv_qsa_bkey` bf16 = 0.83 KiB/token, 208 MiB at 262K; sparse
+  13 MiB/step; indexer dense-read); §3.1 the id-space formula and the "32 × 409,600 … 13.1M tokens,
+  about 335 GiB of mirror over four ranks" figure, the `kv-host-tokens` refusal floor and the
+  dense-read floor; §3.8 the host gate and "host-pool-mib … cannot make room", prefix-cache host tier
+  off under streaming; §3.9 ring floors, "Per retained token: 6.00 KiB of mirror … 0.83 KiB of indexer
+  and 0.50 KiB of stage", "Capacity is bought with `max-num-seqs`, inside the trained window, so no
+  rope change is needed", the 2/4 × 204,800 streamed table (4.69 GiB/rank), stage volume 45 GiB/pass
+  at 160k; §4.5 `qwen4exp_fp8` sets `kv_stream_ok`; §6.4 the MTP head binds `kv_attn`.
+- [S6] https://huggingface.co/api/models?author=StillDeadcode&limit=100 — author roster (40 models)
+  2026-11-30: two 2.x-served Flash-Next containers (`qwen3.8-next-flash-iqr-v4` created 2026-11-13;
+  `qwen3.8-next-flash-uncensored-iqr-v4` 2026-11-16, same `qwen4exp-iqr-v4.recipe`); **no** yarn/
+  long-context `.rad` published by the author.
+- [S7] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/abi/rad_kv_i4r.h — the i4r/i6r row
+  formula `head_dim * bits / 4 + 4` ("260 and 388 at 256"), one row = K + V + two f16 scales, the
+  Walsh–Hadamard rotation and per-head scale search, `RAD_KV_I4R_ROTATE` as a test-only switch.
+- [S8] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/docs/TOOLS.md — `rad-info --meta`
+  (verify rope keys after a bake), `rad-convert --max-ctx/--kv-cache-dtype`, `rad-tune` writing
+  `$RADIANCE_HOME/tune/<machine>.tune`, `rad-yaml`, `rad-kbench`/`rad-schemas`.
+- [S9] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/git/trees/v2.4.1?recursive=true —
+  tag tree (1,000 paths): confirms `docs/YARN.md`, `abi/rad_yarn.h`, `abi/rad_kv_i4r.h`,
+  `core/format/rope_override.h`, `core/kvstream/*`, `deploy/compose/tp{1,2,4}.radiance.yaml` exist at
+  the pinned ref.
+- [M] `.agents/plans/2026/2026-11-cf-161-chore-update-radiance-1/EXPLORE.md` §"Live deploy receipts
+  (2026-11-30)" — the fn pod's boot print and log lines quoted throughout.
+- run0 `.agents/plans/2026/2026-11-cf-161-chore-update-radiance/RESEARCH.md` — the 2.4.1 conversion
+  contract, dtype vocabulary, pack refusals (cited, not re-derived).
+
+## Confidence per finding (peer review)
+
+| Finding | Class | Confidence | Weakest point / what would raise it |
+|---|---|---|---|
+| `rope-scaling` key path, type, per-model scope | SOURCED | 9/10 | Three independent tag-pinned artefacts (guide table, dedicated doc, header source). Boot echo closes it. |
+| factor 2 ⇒ 524288; warn-only, no clamp | SOURCED | 8/10 | Stated twice + boot line; not observed here. U-3. |
+| This pack family is YaRN-validated at factor 2 | SOURCED (identification INFERRED) | 8/10 | One sentence; "both Flash-Next variants" not enumerated; validation was TP3 not TP2. |
+| Native ctx = 262144 | SOURCED + MEASURED | 9/10 | Card + engine print agree. |
+| No published long-ctx variant; re-bake unavailable | SOURCED | 8/10 | Roster snapshot is a point-in-time absence argument. |
+| i4r/i8 byte ratio = 260/516 = 0.504 | SOURCED | 9/10 | Formula + the doc's own 516 + the measured 7.36 ≈ 6.55+0.83 triangulation. |
+| i4r ≈ 4.12 KiB a token a card | MEASURED × SOURCED-RATIO | 6/10 | Rests on A1 (indexer stays bf16) and on tp2 head split. U-1. |
+| Backed tokens ≈ 2.20 M at i4r; M ≈ 4.2 at 524288 | ARITHMETIC on MEASURED | 7/10 | Envelope held fixed; ~10 % overhead unexplained; dtype may also change non-KV sizing. |
+| 8 × 524288 does not fit VRAM at i4r | ARITHMETIC | 8/10 | 16.5 GiB needed vs 9.52 measured — margin is too wide for the error bands. |
+| host-pool is experts, not KV | SOURCED | 9/10 | Two doc statements; the boot hint is about VRAM freed, see §6.1. |
+| Streaming host bill ≈ 3.05 KiB/retained token/rank at i4r | SOURCED (E4M3) × ratio | 5/10 | Upstream measured E4M3, not i4r; memlock failure makes it moot until U-7. |
+| Indexer dense-read doubles at 512k (416 MiB/row/step) | SOURCED rate × ARITHMETIC | 5/10 | Per-row vs per-step attribution is my reading of [S5] §2. |
+| YaRN kernels present for our cards (libr4d/gfx1201) | SOURCED + MEASURED | 7/10 | `r4d_selftest`/`ref_test` rows attest libr4d YaRN; live boot shows libr4d in use. No observed YaRN boot here. |
+| Plugin/prefix/tune fingerprint coupling needs per-lane isolation | SOURCED → INFERRED | 5/10 | `rope_identity()` is documented; how the shipped image scopes its files is not. |
+| "512k" == factor 2.0 target, so no owner guess needed | SOURCED | 9/10 | Arithmetic identity from the doc's own convention. |
+
+---
+
+# Round 2: memlock & CAP_IPC_LOCK (2026-11-30)
+
+Owner-ordered round (`agent-research`, same session, 2026-11-30, later than everything above).
+Question: with the chart's `IPC_LOCK` already on the pod **and verified present in the live pod
+spec**, is `RLIMIT_MEMLOCK is 8.00 MiB` + the "(mlock2: Cannot allocate memory)" pin print evidence
+of real degradation, of nothing, or of something else — and what is the correct expression path?
+
+**Method note (read this before trusting a citation):** this round worked from **local archives of
+the exact pinned versions**, not from memory — `radiance` v2.4.1 (tag tarball, tree sha
+`8942c19bb…`), `containerd` **v2.3.4** (the node reports `2.3.4-k3s1.36`), `runc` v1.4.0, and the
+Linux kernel at **tag `v7.3`** (the node reports `7.3.0-1-default`) plus `master` (which today reads
+`VERSION=7 PATCHLEVEL=4 SUBLEVEL=0 EXTRAVERSION=-rc5`). Every quote below is text I read today in
+one of those. Evidence classes as in round 1: **[M]** measured live print, **[K]** kernel/man-page
+primary, **[C]** container-runtime source/issue, **[E]** radiance engine source at the pinned tag,
+**[A]** my arithmetic, **[I]** inference.
+
+## R2.0 TL;DR (round 2)
+
+1. **The kernel rule is unambiguous and unchanged in the node's own release**: `CAP_IPC_LOCK`
+   exempts the holder from `RLIMIT_MEMLOCK` — "Since Linux 2.6.9, no limits are placed on the amount
+   of memory that a privileged process can lock" [K1]; `mm/mlock.c` at **tag v7.3** still reads
+   `if ((locked <= lock_limit) || capable(CAP_IPC_LOCK))` [K3]. **No kernel ever landed the
+   opposite** (the 2023 cgroup-pins series that would have removed the bypass for the cgroup limit is
+   not in `mm/Kconfig`/`init/Kconfig` at v7.3 or master) [K4].
+2. **The pin print is NOT cosmetic** — it is gated on a real `mlock2()` failure, not on a small
+   `getrlimit()` [E1]. The swap-lock genuinely did not happen.
+3. **But the rlimit clause in that sentence is the engine's guess, not a verified cause**: the
+   failing site appends ", RLIMIT_MEMLOCK is …" whenever `rlim_cur` is finite **without consulting
+   `CapEff`** — while a *different* engine function (`lockable_room`) does exactly that check
+   (`(caps >> 14) & 1`) [E1][E7]. This is the asymmetry the planner was right to distrust.
+4. **The kernel-side logic nevertheless convicts the rlimit**: at v7.3 that `ENOMEM` is reachable
+   almost only on the `!capable(CAP_IPC_LOCK)` path — a populate failure is remapped to `EAGAIN`
+   (`-ENOMEM → -EAGAIN` in `__mlock_posix_error_return`) [K3]. "Cannot allocate memory" is the
+   limit-refusal errno, so **the effective capability is very probably absent in the serve process.**
+5. **And there is a sourced mechanism that explains why**: the CRI deliberately clears the ambient
+   set — containerd v2.3.4: *"Clear all ambient capabilities. The implication of non-root + caps is
+   not clearly defined in Kubernetes. See kubernetes#56374"* [C1] — and the lane runs
+   `runAsUser: 65532`; `capabilities(7)`: *"if a process with nonzero user IDs performs an
+   execve(2) then any capabilities that are present in its permitted and effective sets will be
+   cleared"* [K7]. **The pod's `IPC_LOCK` is real at the spec level and inert for the exec'd
+   process.** (Root containers keep it; the same section of the man page says why.)
+6. **Kubernetes offers no per-pod expression of this, and the lab's prior note is right about that**
+   — no PodSpec field (every ulimit issue closed; #56374 open since 2017) [C5]; containerd v2.3.4
+   has **no `default_ulimits` at all** and in fact *strips* spec rlimits ("Remove default rlimits",
+   cri#515) so containers **inherit k3s.service's** [C1]; k3s's own unit sets NOFILE/NPROC/CORE and
+   **not** MEMLOCK [C3] → the systemd default 8 MiB reaches the pod. Only the node lane fixes it,
+   and `systemctl restart k3s` rolls every pod on node `gpu`.
+7. **For the long-context lane this is a residency-quality problem, not a boot blocker**: the KV
+   mirror's admission check passes `mlocks = false`, so the rlimit never gates it [E8]; the engine
+   continues after a refused swap-lock ("the range is used all the same") [E2]; the cost is that
+   ~12 GiB/rank of pinned pools (and, on a streamed lane, the mirror) stay swappable, and "a
+   reclaimed page makes the driver evict and restore every queue of the process" [E2].
+
+## R2.1 Q1 — kernel semantics, versioned
+
+**The rule (current man-pages, 6.19, page dated 2026-09-09, fetched 2026-11-30)** [K1]:
+
+> ENOMEM (Linux 2.6.9 and later) the caller had a nonzero RLIMIT_MEMLOCK soft resource limit, but
+> tried to lock more memory than the limit permitted. **This limit is not enforced if the process is
+> privileged (CAP_IPC_LOCK).**
+
+> Since Linux 2.6.8 and earlier, a process must be privileged (CAP_IPC_LOCK) in order to lock memory
+> and the RLIMIT_MEMLOCK soft resource limit defines a limit on how much memory the process may lock.
+> Since Linux 2.6.9, **no limits are placed on the amount of memory that a privileged process can
+> lock** and the RLIMIT_MEMLOCK soft resource limit instead defines a limit on how much memory an
+> unprivileged process may lock.
+
+`setrlimit(2)` [K2] scopes the limit itself: "the maximum number of bytes of memory that may be
+locked into RAM … affects `mlock(2)`, `mlockall(2)`, and the `mmap(2)` MAP_LOCKED operation" — and
+`capabilities(7)` [K7] scopes the capability: "CAP_IPC_LOCK • Lock memory (`mlock(2)`, `mlockall(2)`,
+`mmap(2)`, `shmctl(2)`); • Allocate memory using huge pages".
+
+**The code in the release this node runs** — `mm/mlock.c` at tag **`v7.3`** [K3], `do_mlock()`:
+
+```c
+	int error = -ENOMEM;
+	if (!can_do_mlock())                    /* rlimit != 0 || capable(CAP_IPC_LOCK) */
+		return -EPERM;
+	lock_limit = rlimit(RLIMIT_MEMLOCK); …
+	locked += current->mm->locked_vm;
+	if ((locked > lock_limit) && (!capable(CAP_IPC_LOCK)))
+		locked -= count_mm_mlocked_page_nr(current->mm, start, len);
+	/* check against resource limits */
+	if ((locked <= lock_limit) || capable(CAP_IPC_LOCK))
+		error = apply_vma_lock_flags(start, len, flags);
+	…
+	error = __mm_populate(start, len, 0);
+	if (error)
+		return __mlock_posix_error_return(error);
+```
+and `mlock2()` at the same tag is exactly `do_mlock` with `VMA_LOCKONFAULT_BIT`; `can_do_mlock()`
+returns true when `rlimit(RLIMIT_MEMLOCK) != 0` **or** `capable(CAP_IPC_LOCK)`. Identical text at
+`master` (7.4.0-rc5). Charging is **per-mm** (`mm->locked_vm`), not per-UID, on this path.
+
+**Did any version change the rule? No.** What changed is everything *around* it, and it is worth
+listing because two of the changes land on this exact kernel:
+
+| Change | Status at v7.3 | Source |
+|---|---|---|
+| 2.6.9: cap exempts holder from `RLIMIT_MEMLOCK` | in force | [K1][K3] |
+| 5.18-line `user_shm_lock()` ucounts fix | still `… && !capable(CAP_IPC_LOCK)` | commit e97824ff663c (2022-03) [K4] |
+| 2023 "mm: Introduce a cgroup to limit the amount of locked and pinned memory" (Popple) — would have enforced a cgroup cap **even for cap holders** ("having CAP_IPC_LOCK usually bypasses the rlimit, but this bypass is not allowed for the cgroup") | **NOT MERGED** — no `CGROUP_PINS` in `mm/Kconfig` or `init/Kconfig` at v7.3 or master | [K4] |
+| io_uring rings: charged to `RLIMIT_MEMLOCK` ≤ 5.11 → **exempt** 5.12 (`26bfa89e25f4`) → charged again 6.14 (`8078486e1d53`/`81a4058e0cd0`) → **exempt again** by `b59cabf9b4ac` "io_uring: do not charge the SQ/CQ rings to RLIMIT_MEMLOCK" (2026-10-06; stable backport in `releases/6.18.58/`) | **exempt**: v7.3 `io_uring/io_uring.c` carries "ring memory is not charged to RLIMIT_MEMLOCK, hence no user" | [K5] |
+| perf's `perf_event_mlock_kb × CPUs` gift used to pollute the shared per-UID `user->locked_vm` "after which every other user of the field fails unconditionally"; separated into `user->perf_mlock` by `78436f3882fb` (2026-10-03) | **fixed**: v7.3 `include/linux/sched/user.h` has both `locked_vm /* pinned pages charged to RLIMIT_MEMLOCK */` and `perf_mlock` | [K6] |
+
+That io_uring commit message is also the cleanest primary statement of the default this ticket keeps
+circling: *"a user **without CAP_IPC_LOCK** gets ENOMEM from io_uring_setup() when their rings exceed
+the limit, **which is 8 MiB by default**"* [K5].
+
+**Where this still needs an owner-side read** [I]: mainline 7.3 is what the version string names, and
+`<version>-<release>-<flavour>` with a `-1-default` tail is the openSUSE (Tumbleweed/Leap) kernel
+naming shape — i.e. a distribution build of mainline 7.3.0. Whether that build carries any
+non-mainline `mm/mlock.c` patch cannot be read from here (no exec at any agent tier); the read is
+`rpm -qf /boot/vmlinuz-$(uname -r)` + `zcat /proc/config.gz | grep -E 'CGROUP_PINS|MEMCG'`, and the
+behaviour itself is settled more cheaply by the A/B probe in R2.4 than by reading the changelog.
+
+## R2.2 Q2 — what the engine actually prints, at tag v2.4.1
+
+The line the pod printed comes from **`core/device/aql.cpp:4527-4543`** [E1]:
+
+```c
+/* mlock2(MLOCK_ONFAULT) on a pinned range, so the kernel neither swaps nor migrates its pages
+ * (lock_to_pool mirrors them through HMM without pinning, and a reclaimed page makes the driver
+ * evict and restore every queue of the process). A refusal is the memlock limit, the same for
+ * every range, so it is warned once with the limit and how to raise it; the range is used all
+ * the same. */
+static void lock_against_swap(void* p, int64_t len, const char* what) {
+    if (::mlock2(p, (size_t)len, MLOCK_ONFAULT) == 0) return;
+    static std::atomic<bool> said{false};
+    if (said.exchange(true)) return;
+    const int e = errno;
+    struct rlimit rl{};
+    const bool lim = ::getrlimit(RLIMIT_MEMLOCK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY;
+    RAD_WARN("device: %s %p (%s) could not be locked against swap (mlock2: %s)%s; pinned ranges "
+             "past the limit stay swappable, and this is not repeated for them. Docker: "
+             "--ulimit memlock=-1; systemd: LimitMEMLOCK=infinity", what, p, humanb(len).c_str(),
+             std::strerror(e),
+             lim ? fmt(", RLIMIT_MEMLOCK is %s", humanb((int64_t)rl.rlim_cur).c_str()).c_str() : "");
+}
+```
+
+Answers to the three sub-questions, each closed by that text:
+
+* **Cosmetic or real?** Real. The function returns early when `mlock2()` succeeds; the message is
+  only reachable on a failure, and `strerror(e)` is that call's `errno`. It is **not** a
+  "getrlimit reads small, print anyway" warning.
+* **What does the check actually test?** The syscall's return code — nothing else. It does **not**
+  read back `VmLck`, and — the part that matters here — **it does not look at `CapEff`**: the
+  ", RLIMIT_MEMLOCK is …" clause is appended whenever the soft limit is finite, whatever the cause of
+  the refusal. The comment even pre-decides the cause ("A refusal is the memlock limit").
+* **Does the engine know better elsewhere?** Yes, in a different function.
+  `lockable_room()` (`core/engine_bringup.cpp:316-337`) reads `/proc/self/status` for **`VmLck` and
+  `CapEff`** and only blames the limit when the cap is missing [E7]:
+  ```c
+  if (mlocks && !((caps >> 14) & 1) && ::getrlimit(RLIMIT_MEMLOCK, &rl) == 0 && …
+  ```
+  (bit 14 = `CAP_IPC_LOCK`), and `core/engine_hostmem.h:33-37` states the law the engine itself
+  believes [E6]: *"for an mlock()ed copy (`mlocks`), RLIMIT_MEMLOCK **unless the process has
+  CAP_IPC_LOCK**. Pinned memory a card reads is a driver userptr mapping, which RLIMIT_MEMLOCK does
+  not count."* So the two sites disagree about how much to trust the rlimit as an explanation.
+* **Bonus, closes an open item in the repo notes**: the engine **never calls `setrlimit`/`prlimit`**
+  anywhere in the v2.4.1 tree (`grep` for `setrlimit|prlimit` returns only `getrlimit` sites) [E9] —
+  `.agents/notes/radiance-host-tuning.md` §2 ("whether it setrlimits first is an open engine-behavior
+  question") can be closed: it does not, and with a hard limit of 8 MiB it could not raise it anyway.
+
+**Which range, and which lock.** `pin_pieces()` (`aql.cpp:4648-4683`) mmaps the **whole** allocation,
+issues **one `mlock2` over the whole range** (`"the pinned range"`), and only then takes the *driver*
+lock in `kPinPiece` = 1 GiB pieces via `hsa_amd_memory_lock_to_pool` (the userptr pin, chosen because
+"on Intel VT-d in scalable mode that mapping fails for any single buffer over ~2.5 GiB") [E3][E4].
+Both pinned kinds — `RAD_MEM_HOST_PINNED` **and** `RAD_MEM_HOST_MAPPED` — go through `pin_pieces`
+[E5]. So the measured `12.59 GiB` refused range is one per-rank pinned range ≈ the 12 GiB half of
+`--host-pool-mib 24576` "split evenly across ranks" plus its extras **[I]**, and the failing call is
+the **swap-lock**, which is a *different* lock from the driver pin. Two locks, two limits
+[E6][E3]. One more consequence of `static std::atomic<bool> said`: the warning is **once per
+process**, so a second refused range (e.g. the KV mirror on a streamed lane) prints nothing [E1][I].
+
+## R2.3 Q3 — did the pin succeed? (observables, and the exact owner commands)
+
+Split the two things the word "pin" covers here:
+
+| Lock | Mechanism | Charged against `RLIMIT_MEMLOCK`? | Status on the live pod |
+|---|---|---|---|
+| **Driver pin** (card-reachable) | `hsa_amd_memory_lock_to_pool` userptr BO, 1 GiB pieces [E3] | **No** — "a driver userptr mapping, which RLIMIT_MEMLOCK does not count" [E6] | **Succeeded [M]**: `--p2p through pinned host memory [auto]`, `experts 17.30 GiB 64%`, `68.67 GiB placed`, no `host_pool` shortfall, server up |
+| **Swap-lock** (kernel mlock) | `mlock2(MLOCK_ONFAULT)` over the whole range [E1] | **Yes**, unless `CAP_IPC_LOCK` [K1][K3] | **Failed [M]** — `mlock2: Cannot allocate memory`; "pinned ranges past the limit stay swappable" |
+
+So the honest one-liner: **the card-facing pin is fine; the anti-swap lock did not happen.** The
+engine's own contract says what that costs — "a reclaimed page makes the driver evict and restore
+every queue of the process" [E2] — i.e. a latent stall risk under host memory pressure, not a boot
+failure.
+
+**What settles each remaining unknown (owner-executed; no agent tier can exec, these are the
+deliverable).** All read-only; the block is the same probe the repo note already blesses
+(`radiance-host-tuning.md` §2) extended to capabilities:
+
+```bash
+# 1. Identify the serve process (node shell; crictl, not kubectl exec)
+cid=$(crictl ps --name radiance -q | head -1)
+pid=$(crictl inspect "$cid" | python3 -c 'import json,sys;print(json.load(sys.stdin)["info"]["pid"])')
+
+# 2. THE decisive read: is CAP_IPC_LOCK (bit 14) actually in the EFFECTIVE set?
+grep -E 'CapEff|CapPrm|CapBnd|NoNewPrivs|Seccomp' /proc/$pid/status
+cap=$(awk '/CapEff/{print $2}' /proc/$pid/status)
+python3 -c "c=int('$cap',16); print('CAP_IPC_LOCK effective:', bool(c & 0x4000), '| CapEff', hex(c))"
+
+# 3. Did any lock land at all? (VmLck / per-process Locked / node + cgroup witnesses)
+grep -E 'VmLck' /proc/$pid/status
+grep -E '^Locked:' /proc/$pid/smaps_rollup
+grep -E 'Mlocked|Unevictable' /proc/meminfo
+cg=$(awk -F: '$1==0{print "/sys/fs/cgroup"$3}' /proc/$pid/cgroup); cat $cg/memory.stat | grep unevictable
+cat $cg/memory.max            # the engine's own admission gate reads this (engine_hostmem.h)
+
+# 4. The inherited limits themselves (soft AND hard — hard decides self-raising)
+grep -E 'Max locked memory|Max open files' /proc/$pid/limits
+
+# 5. Rule out the only plausible non-rlimit ENOMEM path (VMA-split / holes) [K3]
+wc -l /proc/$pid/maps; cat /proc/sys/vm/max_map_count
+
+# 6. Where the 8 MiB comes from, node side
+systemctl show k3s -p LimitMEMLOCK -p LimitNOFILE
+systemctl show -p DefaultLimitMEMLOCK system
+```
+
+Expected, on the hypothesis of R2.0 §5: `CAP_IPC_LOCK effective: False`, `VmLck: 0`, `Locked: 0
+kB`, `Max locked memory 8388608 8388608`. If instead it prints `True` with `VmLck: 0`, the rlimit is
+**not** the cause and step 5 plus the distro-config read (R2.1) become the live question.
+
+**A/B behaviour probe** (transient systemd scopes on the node host, ~256 MiB locked briefly, no
+cluster effect — this answers the kernel-lineage question without reading any changelog):
+
+```bash
+# (a) mirrors today's pod: non-root uid, small rlimit, NO ambient caps
+systemd-run --wait --pipe --quiet -p User=65532 -p LimitMEMLOCK=8M python3 - <<'PY'
+import ctypes
+libc = ctypes.CDLL("libc.so.6", use_errno=True)
+buf = ctypes.create_string_buffer(256 << 20)
+rc = libc.mlock2(ctypes.addressof(buf), 256 << 20, 1)   # MLOCK_ONFAULT
+print("no-ambient: rc", rc, "errno", ctypes.get_errno() if rc else 0,
+      [l.strip() for l in open("/proc/self/status") if l.startswith(("CapEff","VmLck"))])
+PY
+
+# (b) same, but the capability genuinely present (systemd CAN set the ambient set; the CRI cannot)
+systemd-run --wait --pipe --quiet -p User=65532 -p LimitMEMLOCK=8M \
+  -p AmbientCapabilities=CAP_IPC_LOCK python3 - <<'PY'
+import ctypes
+libc = ctypes.CDLL("libc.so.6", use_errno=True)
+buf = ctypes.create_string_buffer(256 << 20)
+rc = libc.mlock2(ctypes.addressof(buf), 256 << 20, 1)
+print("with-ambient: rc", rc, "errno", ctypes.get_errno() if rc else 0,
+      [l.strip() for l in open("/proc/self/status") if l.startswith(("CapEff","VmLck"))])
+PY
+```
+
+`(a)` → `errno 12 (ENOMEM)` and `(b)` → `rc 0` with `VmLck: 262144` would prove, **on this kernel**,
+that the capability (not the limit value) is the operative lever — which is exactly what [K1][K3]
+predict and what the pod's shape currently defeats.
+
+## R2.4 Q4 — where container rlimits come from on k3s, and who can change them
+
+The chain, each link sourced at the pinned version:
+
+1. **Kubernetes: no per-pod expression — the planner's claim is correct.** `PodSpec`/
+   `SecurityContext` has no rlimit field; every tracking issue is closed — #92778 *"Enable
+   `--ulimit` option to be passed to `docker run` via k8s pods"* (closed 2020-07-03), #30850 (2016),
+   #18108 (2015), #5042, #4911. The sibling gap (capabilities for non-root) is still **open**:
+   **#56374 "Kubernetes should configure the ambient capability set"**, opened 2017-11-26, 34
+   comments [C5].
+2. **containerd v2.3.4 does not just omit a knob, it removes rlimits from the spec**:
+   `internal/cri/opts/spec_opts.go` → `WithoutDefaultSecuritySettings` carries
+   `s.Process.Rlimits = nil` with the comment *"Remove default rlimits (See
+   github.com/containerd/cri/issues/515)"*, applied from `container_create.go:755` and the sandbox
+   path [C1].
+3. **runc applies only what the spec lists**: `libcontainer/container_linux.go:715`
+   `if len(process.Rlimits) > 0 { cfg.Rlimits = process.Rlimits }`, then `setupRlimits()` prlimits
+   each listed type (`init_linux.go:612-615`) [C2]. Empty list ⇒ **nothing is set** ⇒ the container
+   keeps the runtime's inherited limits.
+4. **The runtime is k3s's own process, and its unit sets everything except memlock**: k3s's generated
+   `k3s.service` [C3] has
+   `LimitNOFILE=1048576`, `LimitNPROC=infinity`, `LimitCORE=infinity`, `TasksMax=infinity`,
+   `User=root`, `Delegate=yes` — **no `LimitMEMLOCK`** — under the comment *"Having non-zero Limit*s
+   causes performance problems due to accounting overhead in the kernel. We recommend using cgroups
+   to do container-local accounting."* ⇒ the inherited value is systemd's default, 8 MiB [K5],
+   matching the measured `8.00 MiB` **[M]**.
+5. **No `default_ulimits` in containerd, at the pinned version.** `grep -rni "ulimit"` over the
+   v2.3.4 tree finds only unrelated CRI *metrics* descriptors, and `docs/cri/config.md` contains no
+   `ulimit` string at all [C1]. The knob the lab note worried about **does exist in CRI-O**
+   (`default_ulimits=[]`, `docs/crio.conf.5.md`, whose help text also states the same inheritance
+   law: "If nothing is set here, settings will be inherited from the CRI-O daemon") [C6] — but this
+   node is not CRI-O. So `.agents/notes/radiance-host-tuning.md` §2's "containerd's CRI config has no
+   default_ulimits key" is **confirmed correct**, and the note's "the node lane is the only route"
+   stands, with one exception in R2.5.
+6. **Blast radius.** The node route is the repo's own precedent
+   (`.agents/notes/strata-host-prep-gpu-ai.md` §1.5): a `k3s.service.d` drop-in +
+   `systemctl daemon-reload && systemctl restart k3s`. k3s hosts the container runtime, so the
+   restart **rolls every pod on node `gpu`** (all five other radiance lanes, `gpu-llama-swap`, and
+   everything else scheduled there) — the same "schedule it" warning the strata note already carries.
+   It is node-wide, not lane-scoped, and no per-pod scoping exists.
+
+**Why the capability is the poisoned link [C1][K7] (the round's central finding).** containerd v2.3.4
+`internal/cri/server/container_create.go:873-879` [C1], verbatim:
+
+```go
+	// Clear all ambient capabilities. The implication of non-root + caps
+	// is not clearly defined in Kubernetes.
+	// See https://github.com/kubernetes/kubernetes/issues/56374
+	// Keep docker's behavior for now.
+	specOpts = append(specOpts,
+		customopts.WithoutAmbientCaps,
+		...
+```
+with `WithoutAmbientCaps` = `s.Process.Capabilities.Ambient = nil` (`spec_opts.go:241-250`), while
+`oci.WithAddedCapabilities` fills only **Bounding, Effective, Permitted** (`pkg/oci/spec_opts.go:1110-1126`)
+— never Ambient, never Inheritable [C1]. runc's `ApplyCaps()` capsets exactly those sets and raises
+the ambient set *from the spec's ambient list*, which here is empty (`libcontainer/capabilities/capabilities.go:109-149`)
+[C2]. Then the entrypoint is exec'd as uid **65532** (`runAsUser`/`runAsGroup`/`fsGroup`,
+`charts/radiance/values.yaml:382-384`), and `capabilities(7)` [K7]:
+
+```
+P'(permitted)  = (P(inheritable) & F(inheritable)) | (F(permitted) & P(bounding)) | P'(ambient)
+P'(effective)  = F(effective) ? P'(permitted) : P'(ambient)
+```
+> Note: according to the rules above, **if a process with nonzero user IDs performs an execve(2) then
+> any capabilities that are present in its permitted and effective sets will be cleared.** For the
+> treatment of capabilities when a process with a user ID of zero performs an execve(2), see
+> Capabilities and execution of programs by root below.
+
+with the root case: *"If the real or effective user ID of the process is 0 (root), then the file
+inheritable and permitted sets are ignored; instead they are notionally considered to be all ones"*
+[K7]. Plain ELF, no file capabilities, empty ambient, nonzero uid ⇒ `CapEff = 0` after the exec. That
+is the whole story: **`IPC_LOCK` in a non-root CRI container is inert**, and the same man page says
+a `setcap`-on-the-binary workaround would also be defeated by no-new-privs
+(`allowPrivilegeEscalation: false` in the same block; capabilities(7) notes file caps "may be ignored
+(treated as empty) for the same reasons that the set-user-ID and set-group-ID bits are ignored")
+**[I]**.
+
+## R2.5 Q5 — does it matter for the long-context lane?
+
+Per source, in order of the lane's actual path:
+
+* **The KV host mirror is not gated by the rlimit at all.** Its admission check calls the cap/limit
+  helper with the mlock flag **off**: `core/kvstream/bringup.cpp:148`
+  `if (lockable_room(use.sum.host_bytes, still, headroom, false, &why)) return RAD_OK;` [E8] —
+  so `MemAvailable`, every memory cgroup, and `--host-headroom-mib` decide it; `RLIMIT_MEMLOCK` never
+  enters. Round 1's host bill (≈3.05 KiB per retained token per rank, ≈12.2 GiB/rank at 8 × 524288
+  **[A]**) is therefore still the right ledger, priced against memory the *cgroup* allows.
+* **The mirror is allocated like every pinned range** (`RAD_MEM_HOST_MAPPED` → `pin_pieces`) [E5], so
+  on a streamed lane it inherits exactly the same refused swap-lock — **and silently**, because the
+  warning is once-per-process [E1][I].
+* **No fallback tier, no refusal, no degraded prefix reuse is triggered by this failure.** The engine
+  documents the opposite: "the range is used all the same" [E2], and for the file-mapped variant
+  "A tmpfs page is swappable until the lock pins it, so MLOCK_ONFAULT keeps the pages in memory
+  meanwhile; **a refusal (the memlock limit) costs only that**" (`pin_pieces_file` header comment)
+  [E2]. Streaming itself is decided by `kv_stream_ok`/`kv-resident`/`kv-host-tokens` (round 1 §4.4),
+  not by this errno.
+* **What a refusal *can* hard-block is the RAM n-gram tier, not KV.** `engine_bringup.cpp:728`
+  consults `lockable_room(need, still, host_margin_bytes(), /*mlocks=*/!ngram_device, &ram_why)` and
+  `--ngram-placement ram` **refuses to boot** (`RAD_E_NOMEM`, message names the reason) when that
+  fails [E8]; a locked table copy likewise fails hard (`table_copy.cpp:81-84` returns `RAD_E_NOMEM`
+  with `"mlock2 of X: <errno>"`). The lane ships `--ngram-placement disk` **[M]**, and the repo note
+  already records the RAM tier as arithmetically dead — so today's design is unaffected. (Whether
+  `ngram_device` is non-null on this machine — which would make even that gate inert — is not in the
+  receipts.)
+* **`/diagnostics` will not tell you about the pinned ranges.** The built-in check
+  `check_memlock` (`diag/checks.cpp:310-318`) emits the `memlock-limited` **Note** only when
+  `locked_bytes == 0 && ngram_placement == "disk"`, and `locked_bytes` counts *only locked n-gram
+  table copies* (`engine_diag.cpp:122`) [E9]. It is an n-gram-tier statement, not a pool statement —
+  a receipt that reads `memlock-limited` as "the pools are unlocked" is reading the wrong counter.
+* **Real exposure for a 512k lane**: pinned ranges (expert pool now, expert pool + KV mirror then,
+  together plausibly > 30 GiB pinned per node **[A]**) rely on the kernel not reclaiming them while
+  the driver mirrors them through HMM. That is fine while `MemAvailable` is comfortable; it is a
+  queue-evict/restore storm the moment the node starts reclaiming. The lane's own host arithmetic
+  (round 1 §4.4) plus the container's 110 Gi limit is what keeps `MemAvailable` comfortable — the
+  swap-lock was only ever insurance.
+
+## R2.6 Verdict table (state of the CURRENT shape — caps in spec, no rlimit raise)
+
+| Aspect | Verdict | Class | Conf. | Basis |
+|---|---|---|---|---|
+| Kernel exempts a `CAP_IPC_LOCK` holder from `RLIMIT_MEMLOCK` (at 7.3, the node's line) | settled, not applicable-as-shipped | SOURCED | 10/10 | [K1][K3] v7.3 `mm/mlock.c` |
+| A pin failure really happened (swap-lock absent) | **DEGRADED (latent)** | MEASURED | 9/10 | [M] + [E1] early-return shape |
+| Card-reachable driver pin works | **GOOD** | MEASURED+SOURCED | 9/10 | [M] placement prints + [E6] |
+| Cause of the errno = the rlimit (as the engine implies) | **UNKNOWN, probable** (needs the CapEff read) | INFERRED | 6/10 | [K3] errno analysis; alternatives (VMA split, holes) unlikely — step 5 rules them out |
+| `CAP_IPC_LOCK` absent from the serve process's effective set | **UNKNOWN, probable** (one command settles it) | INFERRED | 7/10 | [C1] `WithoutAmbientCaps` + [K7] nonzero-uid execve rule + `runAsUser: 65532` |
+| Long-context lane can still boot/stream at 512k with this state | **GOOD** (with residency insurance lapsed) | SOURCED | 8/10 | [E8] `mlocks=false`, [E2] "used all the same" |
+| Long-context lane under host memory pressure | **DEGRADED** (queue evict/restore, unmeasured cost) | SOURCED→INFERRED | 6/10 | [E2] comment; no local measurement |
+| `--ngram-placement ram` under this state | **WOULD REFUSE BOOT** if `ngram_device` is null | SOURCED | 7/10 | [E8]; `ngram_device` value unrecorded |
+| Kubernetes/containerd give no per-pod rlimit route | settled | SOURCED | 9/10 | [C1][C2][C5] |
+| Node drop-in is the only rlimit fix, and it rolls every pod on `gpu` | settled (already the lab ruling) | SOURCED | 9/10 | [C3] + `.agents/notes/strata-host-prep-gpu-ai.md` §1.5 |
+
+## R2.7 Minimal owner-executed leg (only if the owner wants the swap-lock back)
+
+Nothing here is agent-executable and none of it is a repo change.
+
+1. **Diagnose first** — the R2.3 block. If `CAP_IPC_LOCK effective: True` **and** `VmLck: 0`, stop:
+   the rlimit is not the cause and this leg is the wrong fix.
+2. **The rlimit route (node-wide, rolls the node)** — the repo's own precedent shape:
+   ```
+   mkdir -p /etc/systemd/system/k3s.service.d
+   printf '[Service]\nLimitMEMLOCK=infinity\n' > /etc/systemd/system/k3s.service.d/20-radiance-memlock.conf
+   systemctl daemon-reload && systemctl restart k3s     # ← ROLLS EVERY POD ON NODE gpu
+   systemctl show k3s -p LimitMEMLOCK                   # receipt
+   ```
+   (`systemd.exec(5)`: `LimitMEMLOCK=infinity`, or `soft:hard` form [C4].) It fixes the errno for
+   every container on the node, gives no container any capability, and cannot be scoped to a lane.
+3. **The capability route (GitOps-only, no node restart)**: give the serve container uid **0**
+   (keep `drop: [ALL]` + `add: [IPC_LOCK]`) — root is the one case where the caps survive `execve`
+   [K7], and then the 8 MiB value stops mattering entirely. This is **not free**: it reverses the
+   dedicated-UID posture of `values.yaml:375-384` and re-opens the staged-tree/`fsGroup` ownership
+   reasoning recorded there. Owner ruling, not an implementer choice.
+4. **Accept-and-record** is also legitimate: the engine's own contract says the range is used anyway
+   [E2], and the lane arithmetic in round 1 already prices host RAM. If chosen, the boot warning
+   should become a *known, recorded* line in the lane's receipt rather than an unexplained WARN.
+
+## R2.8 What C05 can honestly witness from CI/git alone
+
+* It **can** witness the spec: `helm template` + the existing `charts/radiance/tests/test_render.py`
+  assertion `"IPC_LOCK" in caps["add"]` (C02 AC2) — and that is all it witnesses.
+* It **must not** claim effectiveness. Any new assertion or comment of the shape "IPC_LOCK ⇒ mlock
+  works / no host drop-in needed" is **false for this pod shape** (R2.4) and should not be written.
+* It **can** witness intent-level facts about the fix if the owner takes route 3: a `runAsUser` change
+  is a git-visible one-line edit with a render test; route 2 is invisible to git by construction
+  (host-side), so its receipt must be a boot/log line, not a diff.
+* The pin outcome is reachable only from the pod: `grep 'could not be locked against swap'` on the
+  boot log (a WARN today), plus the STARTUP REPORT's cgroup/memlock lines and `/diagnostics` — all
+  boot-time surfaces, and `/diagnostics` speaks about the n-gram tier only [E9].
+* **Repo-doc corrections this round produces** (planner/dev work, not research work): (a)
+  `.agents/notes/radiance-host-tuning.md` §2 — "whether it setrlimits first is an open engine-behavior
+  question" is **closed: it never calls setrlimit**, and "the chart's IPC_LOCK capability bypasses the
+  rlimit for real mlock() charges" is **true as a kernel rule but inert in this pod** (ambient cleared
+  + non-root); (b) `charts/radiance/values.yaml:375-381` — the io_uring rationale is stale for
+  kernels carrying `b59cabf9b4ac` (rings exempt again; present at v7.3 [K5]), and "the k3s default
+  8 MiB **per UID**" conflates the per-UID `user->locked_vm` *usage* counter with the *process* soft
+  limit that is the ceiling [K6]; (c) `radiance-on-target-acceptance.md` step (d)'s "Posture: no
+  drop-in needed" is defensible for the *card path* (it is right that userptr pins are not
+  ulimit-charged) but rests on the same inert-capability assumption for the **swap-lock** [E6][C1].
+
+## R2.9 Open questions (round 2) — only an owner-side read can settle these
+
+* **U-9 [owner read]** `CapEff` bit 14 of the live serve process (`/proc/$pid/status`, R2.3 step 2).
+  Single command that flips the round's central inference to fact.
+* **U-10 [owner read]** soft **and** hard `Max locked memory` in `/proc/$pid/limits` — hard = 8 MiB
+  means the process could not raise it itself even if it tried (it does not try [E9]).
+* **U-11 [owner read]** `VmLck` / `smaps_rollup Locked:` / cgroup `memory.stat unevictable` ≈ 0 ⇒
+  confirms no swap-lock is in effect anywhere in the process today.
+* **U-12 [owner read]** `vm.max_map_count` vs `wc -l /proc/$pid/maps` — excludes the only non-rlimit
+  `ENOMEM` path in v7.3's `do_mlock`/`mlock_fixup` [K3].
+* **U-13 [owner ruling]** which of R2.7's routes 2/3/4 to take, knowing route 2 restarts every pod on
+  `gpu` and route 3 reverses the dedicated-UID ruling. Nothing in the pipeline may pick for them.
+* **U-14 [owner read]** the node kernel's provenance and config (`rpm -qf /boot/vmlinuz-$(uname -r)`,
+  `zcat /proc/config.gz | grep -E 'CGROUP_PINS|MEMCG'`) — the only way to say anything firmer than
+  "mainline 7.3 shape" about `7.3.0-1-default`.
+* **U-15 [plan decision]** the warn-once blind spot: one refused range hides the others (the KV
+  mirror's swap-lock refusal would print nothing [E1]) — should a long-context lane's receipt require
+  an explicit `VmLck` witness instead of a log grep?
+* **Carried from round 1, unchanged and still open:** U-1 (does `kv-cache-dtype: i4r` reach the
+  `kv_qsa_bkey` indexer), U-2 (MTP drafter and the YaRN factor), U-3 (524288 exactly-covered, warn
+  only), U-4 (`--check` without cards), U-5 (M bar 4.7 < authored 8), U-6 (524288 vs 409600), U-8
+  (indexer dense-read at 512k). **U-7 is now answered in shape** by this round and reduces to U-13.
+
+## Round 2 sources (all read 2026-11-30, from local archives/fetches at pinned refs)
+
+* **[K1]** https://man7.org/linux/man-pages/man2/mlock.2.html — man-pages **6.19**, page dated
+  2026-09-09: the ENOMEM clause, "Limits and permissions", `MLOCK_ONFAULT` semantics, `VmLck` note.
+* **[K2]** https://man7.org/linux/man-pages/man2/setrlimit.2.html — `RLIMIT_MEMLOCK` definition
+  (mlock/mlockall/`MAP_LOCKED`/`SHM_LOCK`, page-size rounding).
+* **[K3]** `mm/mlock.c` at tag **`v7.3`** (and `master` = 7.4.0-rc5),
+  `https://raw.githubusercontent.com/torvalds/linux/v7.3/mm/mlock.c` — `can_do_mlock`, `do_mlock`,
+  `mlock2`, `mlock_fixup` (`if (tmp < end) return -ENOMEM`), `__mlock_posix_error_return`
+  (`-EFAULT→-ENOMEM`, `-ENOMEM→-EAGAIN`); master `Makefile` for the version stamp.
+* **[K4]** master `mm/Kconfig` + `init/Kconfig` (no `CGROUP_PINS`) vs. the 2023 series
+  "[PATCH 00/19] mm: Introduce a cgroup to limit the amount of locked and pinned memory"
+  (lkml.iu.edu 2302.0/05065 + 2301.3/00025, "having CAP_IPC_LOCK usually bypasses the rlimit, but
+  this bypass is not allowed for the cgroup"); commit e97824ff663c "mm/mlock: fix two bugs in
+  user_shm_lock()" (5.18-line, `… && !capable(CAP_IPC_LOCK)`).
+* **[K5]** `io_uring` accounting: patch "[PATCH] io_uring: do not charge the SQ/CQ rings to
+  RLIMIT_MEMLOCK" (Hengyu Liang, 2026-10-06, lore.gnuweeb.org/io_uring/20261006125732.3425762) with
+  the 8 MiB-default sentence and the 5.12 exemption `26bfa89e25f4`; the stable backport
+  `stable-queue releases/6.18.58/io_uring-do-not-charge-the-sq-cq-rings-to-rlimit_mem.patch`
+  (upstream `b59cabf9b4acb65f3f9968087ca0e18010d85076`); and **`io_uring/io_uring.c` at tag v7.3**
+  carrying "ring memory is not charged to RLIMIT_MEMLOCK, hence no user" — i.e. fixed at the node's
+  release line.
+* **[K6]** `include/linux/sched/user.h` at tag **v7.3** (`locked_vm` + `perf_mlock` fields) + commit
+  78436f3882fb "perf: Track the perf mlock gift separately" (2026-10-03), which enumerates the
+  shared per-UID `user->locked_vm` users (MSG_ZEROCOPY, io_uring, AF_XDP, iommufd, zPCI, secretmem).
+* **[K7]** https://man7.org/linux/man-pages/man7/capabilities.7.html — `CAP_IPC_LOCK` bullet;
+  "Transformation of capabilities during execve()" (`P'(effective) = F(effective) ? P'(permitted) :
+  P'(ambient)`) + the nonzero-UID "will be cleared" note; "Capabilities and execution of programs by
+  root"; file-caps-may-be-ignored note.
+* **[K8]** `Documentation/admin-guide/cgroup-v2.rst` (master) — `memory.stat` includes
+  `unevictable` (line 1647), the cgroup-side witness for mlocked/unevictable pages.
+* **[C1]** containerd **v2.3.4** (node reports `2.3.4-k3s1.36`), archive
+  `github.com/containerd/containerd/archive/refs/tags/v2.3.4.tar.gz`:
+  `internal/cri/server/container_create.go:755,873-879` (`WithoutDefaultSecuritySettings`; the
+  ambient-clear comment citing kubernetes#56374), `internal/cri/opts/spec_opts.go:190-194,224,241-250`
+  (`s.Process.Rlimits = nil` + cri#515; `WithCapabilities`; `WithoutAmbientCaps`),
+  `pkg/oci/spec_opts.go:1110-1126` (`WithAddedCapabilities` → Bounding/Effective/Permitted only),
+  tree-wide `grep -rni ulimit` (no `default_ulimits`) and `docs/cri/config.md` (no `ulimit` string).
+* **[C2]** runc **v1.4.0**: `libcontainer/container_linux.go:692,715-717`;
+  `libcontainer/init_linux.go:600-616` (`setupRlimits` via `prlimit`);
+  `libcontainer/capabilities/capabilities.go:109-149` (`ApplyCaps`: EFFECTIVE/PERMITTED/INHERITABLE/
+  BOUNDING, then ambient raised one-by-one from the spec's ambient list).
+* **[C3]** k3s `install.sh` (master) — the generated `k3s.service` `[Service]` block quoted in R2.4.
+* **[C4]** systemd.exec(5) (freedesktop, "latest") — `LimitMEMLOCK=`/`infinity`/`soft:hard` syntax;
+  the 8 MiB value itself is stated by [K5].
+* **[C5]** GitHub issues API, `kubernetes/kubernetes`: **#56374** "Kubernetes should configure the
+  ambient capability set", **open**, created 2017-11-26, 34 comments; ulimit-in-pod issues
+  **#92778** (closed), **#30850**, **#18108**, **#5042**, **#4911** (all closed).
+* **[C6]** CRI-O `docs/crio.conf.5.md` — `default_ulimits=[]` exists there (contrast with containerd).
+* **[E1]–[E10]** radiance **v2.4.1** archive
+  (`codeberg.org/StillDeadcode/radiance/archive/v2.4.1.tar.gz`, tree sha `8942c19bb…`):
+  `core/device/aql.cpp:4396-4437` (pin model, IOMMU pieces, `kPinPiece`, HMM/SVM), `:4490-4519`
+  (`prefer_numa_node`, `warn_if_no_huge_pages`), `:4527-4543` (`lock_against_swap`), `:4648-4683`
+  (`pin_pieces`), `:4690-4737` (`pin_pieces_file` + the tmpfs refusal note), `:4768-4802`
+  (`pinned_kind`, `a_alloc`, `a_map_file`); `core/engine_hostmem.h:20-40` (`lockable_room` contract,
+  userptr-not-charged); `core/engine_bringup.cpp:237-290` (`amdgpu_pin_cap`, `report_pool_refusal`),
+  `:316-337` (`lockable_room`: `VmLck`, `CapEff`, bit 14), `:718-734` (n-gram RAM tier hard refusal);
+  `core/kvstream/bringup.cpp:148` (`mlocks = false` for the mirror);
+  `core/kvstream/mirror.cpp:116` (`RAD_MEM_HOST_MAPPED`); `core/format/table_copy.cpp:68-96`
+  (locked-copy `mlock2` → `RAD_E_NOMEM`); `core/diag/sysinfo.cpp:466-480` (`probe_process`:
+  `memlock_soft`, io_uring probe); `core/diag/checks.cpp:310-318` + `core/diag/diag.h:175` +
+  `core/engine_diag.cpp:122` (`memlock-limited` Note, `locked_bytes` = n-gram copies only);
+  `grep setrlimit|prlimit` → no call sites.
+* **[M]** unchanged: `EXPLORE.md` §"Live deploy receipts (2026-11-30)" — the `W[0] device: the pinned
+  range … (mlock2: Cannot allocate memory), RLIMIT_MEMLOCK is 8.00 MiB …` line, the `--p2p through
+  pinned host memory [auto]` echo, `experts 17.30 GiB 64%`, `claimable 30.02 GiB`, `68.67 GiB
+  placed`.
+* Repo-local prior evidence read this round: `.agents/notes/radiance-host-tuning.md` §2,
+  `.agents/notes/radiance-on-target-acceptance.md` step (d), `.agents/notes/strata-host-prep-gpu-ai.md`
+  §1.5 + gate 0.12, `charts/radiance/values.yaml:375-384,507-521`.
+
+## Round 2 confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---|---|
+| Kernel at the node's release exempts `CAP_IPC_LOCK` from `RLIMIT_MEMLOCK` | SOURCED | 10/10 | Only risk is a distro patch (U-14); the A/B probe bypasses that |
+| No kernel version ever removed that bypass | SOURCED | 8/10 | Absence argument: master Kconfig + man-pages today; a 7.x-only change would likely show in the man page's version notes |
+| The boot print comes from a failed `mlock2`, not a limit peek | SOURCED (engine) | 10/10 | Direct code quote [E1] |
+| The engine's rlimit clause is appended without checking caps (asymmetric with `lockable_room`) | SOURCED (engine) | 10/10 | Direct code quote [E1][E7] |
+| The errno points at the `!capable()` path | INFERRED | 6/10 | v7.3 maps populate-`ENOMEM` to `EAGAIN`, leaving the limit path; VMA-split/holes are the alternatives — U-12 |
+| `CapEff` lacks bit 14 in the serve process | INFERRED | 7/10 | Three primary links (CRI ambient-clear, nonzero-uid execve rule, uid 65532) but no read of the live process — U-9 |
+| Root-uid would make the capability stick | SOURCED (rule) / INFERRED (applicability) | 6/10 | Man-page rule is clear; whether our other constraints tolerate uid 0 is a design question — U-13 |
+| Driver/userptr pin unaffected; pools really placed | MEASURED + SOURCED | 9/10 | [M] prints + [E6]; no direct `/diagnostics` read |
+| KV mirror is not rlimit-gated at admission | SOURCED (engine) | 9/10 | [E8] one call site; a second gate elsewhere could exist — grep shows one |
+| Consequence is latent (swap/reclaim), not functional refusal | SOURCED + INFERRED | 7/10 | Engine comments, no measured reclaim event |
+| No Kubernetes/containerd per-pod rlimit route; node-only fix; node-wide roll | SOURCED | 9/10 | v2.3.4 + runc 1.4.0 + k3s install.sh + issue tracker; a newer containerd could add a knob |
+| io_uring rings exempt again at 7.3 (chart comment stale) | SOURCED | 8/10 | v7.3 tag carries the fix; the node build could lag — U-14 |
+| Round 1's host-RAM ledger for the 512k lane is unaffected by the memlock question | SOURCED | 8/10 | [E8] `mlocks=false`; cgroup `memory.max` remains the real ceiling |

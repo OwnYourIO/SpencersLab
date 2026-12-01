@@ -1,0 +1,148 @@
+{
+  "feature": "2026/2026-11-cf-161-chore-update-radiance-1",
+  "plan_file": "2026-11-30-chore-update-radiance-1.md",
+  "plan_status": "approved",
+  "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
+  "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
+  "current_wave": 1,
+  "updated_at": "2026-12-01T01:55:00Z",
+  "kickoff": {
+    "slug": "cf-161-chore-update-radiance-1",
+    "type": "chore",
+    "worktree": "/home/coder/.local/share/opencode/worktree/e32e19/cf-161-chore-update-radiance-1",
+    "branch": "cf-161-chore-update-radiance-1",
+    "base": "origin/main ba51d9788",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance"
+    },
+    "local": true,
+    "run_tag": null,
+    "card": "n7khRwJN3SLdiKCLc",
+    "card_key": "AD-161",
+    "priority": {
+      "raw": null,
+      "class": "default"
+    },
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "claim": {
+      "set_id": "8b9bade4-facc-489e-90e1-bfcc706b89bd"
+    }
+  },
+  "scope": {
+    "lanes_added": [
+      "radiance-i4r",
+      "radiance-long-context"
+    ],
+    "fleet_size_after": 7,
+    "note": "Owner scope change 2026-11-30 (DECISIONS D12): TWO new flash releases, not one. The first is fn's KV sibling at the native 262144 context and authors no rope env at all; the second is the YaRN x2 long-context lane. Chunk renumbering: the receipt-gate chunk is C05 (was C04) and the HELD memlock chunk is C06 (was C05); both were renamed by mv with their contents preserved. C06 is UN-HELD per the D18 memlock ruling.",
+    "authority_moves": {
+      "C03 (5 to 6)": "radiance_testlib LANES/COMPOSITION_LANES/TP2_LANE_NAMES/LANE_POOL_CLAIM/LANE_KV_AUTHORED/LANE_CONTEXT, receipt_gate.LANES + block string, test_receipt_gate cardinality pin, llama_swap_testlib.RESTING_RADIANCE_LANES (blast-radius wave), NOTES fleet list + claim/memory math, roster note table + radiance-roster.sh grammar and T5, radiance-relocation.sh TABLE + p8, test_d10_no_memory_move pair table, CI step 1, evidence fixture 1, prose-guard covered-lane set. M9 UNTOUCHED: C03 lands no catalog row; neither the frozen base nor the delta moves (D20 — the former \"row-count fail text 16 to 18\" here was the fabricated authority D20 retired; radiance rows are 15 today).",
+      "C04 (6 to 7)": "the same authorities one entry each, plus the whole catalog half: six new rows (two trios), CTX_CATALOG per-row map, ACCEPTED_LOW_TIES, the named within-lane exception, the M9 delta re-freeze (wantAdded becomes EMPTY; rows 15 → 21, per D20), both peers floors, evidence fixture 2 plus the -i4r fixture's floor byte, the golden, CI step 2.",
+      "C05 and C06": "add no fleet count; they read the authorities."
+    }
+  },
+  "chunks": {
+    "C01": {
+      "status": "in_progress",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C02": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C03": {
+      "status": "pending",
+      "wave": 3,
+      "depends_on": [
+        "C01",
+        "C02"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": [],
+      "note": "Lands radiance-i4r UNROUTED (no catalog trio) on purpose: the rung question is open (NEEDS_INFO-3) and an unrouted lane is inert. C04 supplies the rows and flips this lane's peer floor 1 to 0."
+    },
+    "C04": {
+      "status": "pending",
+      "wave": 4,
+      "depends_on": [
+        "C03"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": [],
+      "partial_gate": "Catalog tasks (six rows, both peers floors, the M9 delta re-freeze) are gated on NEEDS_INFO-3; the rest of the chunk is unblocked."
+    },
+    "C05": {
+      "status": "pending",
+      "wave": 5,
+      "depends_on": [
+        "C04"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C06": {
+      "status": "pending",
+      "unheld_at": "2026-12-01T01:13:17Z",
+      "unheld_by": "D18 — owner ruled U-13: NODE DROP-IN (not accept-and-record). The drop-in is an owner-executed node leg; the chunk's repo legs (SPEC witnesses + doc corrections) are unchanged and must still pass after the drop-in lands.",
+      "wave": 5,
+      "depends_on": [
+        "C04"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C07": {
+      "status": "pending",
+      "wave": 4,
+      "depends_on": [
+        "C01"
+      ],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": [],
+      "note": "Independent of the lanes: depends_on [C01] encodes the coordinator's same-branch ordering only (two writers of services/gpu/prod/values.yaml), not a data dependency. Lands the gpu 15s umbrella block (DECISIONS D16); the shared chart and every other cluster stay byte-identical."
+    }
+  },
+  "approval_gate": "ALL GATES RESOLVED as of 2026-12-01T01:13:17Z — final owner round, three rulings (DECISIONS D18), plan_status approved. (1) U-13 memlock: NODE DROP-IN NOW, owner-executed on node gpu (systemd LimitMEMLOCK=infinity on k3s.service + k3s restart; the restart ROLLS EVERY POD ON gpu, fn serving-included, and the owner owns that window); C06 is un-held, ships zero chart and zero node edits, its SPEC witnesses must still pass after the leg, U-9..U-12/U-14 become PRE-LEG baseline reads, and post-leg acceptance is the 8 MiB warning gone plus VmLck > 0. (2) The ladder SWAP: radiance-i4r 4/0/0 and radiance-long-context 3/0/0 (i4r is the concurrency lane with higher expected traffic), the named amendment naming BOTH lanes, and the tie set closed by FIVE new pairs (D19). (3) Scrape: gpu umbrella 15s CONFIRMED with the measured +7.4% ingest price accepted, and gpu-ai's existing 15s block STAYS with no repo change to it. All 7 chunks are launchable; the remaining owner legs (the drop-in, receipt runs, argocd diff, W7900 advertisement, tool-calling A/B) are Deployment/node-stage acts and gate no chunk.",
+  "blocked": [],
+  "resolved": [
+    "NEEDS_INFO-1 (plan D11) — RESOLVED 2026-11-30, then SUPERSEDED ON VALUE by D18 (2026-12-01): the long-context trio moved 4/0/0 -> 3/0/0 in the owner's SWAP. The amendment's SHAPE, the rejected alternatives (negative rungs, two-row lanes, fleet re-ranking) and the teeth (a planted third non-strict trio still reddens) are unchanged.",
+    "SCOPE (owner 2026-11-30) — RESOLVED: two lanes, not one (DECISIONS D12). Re-chunked to C01-C07 with the authority-move map in scope.authority_moves; every intermediate commit is green.",
+    "FINAL ROUND 2026-12-01T01:13:17Z — U-13 memlock (D6/D15/D18, C06): owner chose NODE DROP-IN NOW, not accept-and-record. Owner-executed node leg on gpu: systemd drop-in LimitMEMLOCK=infinity on k3s.service, daemon-reload, k3s restart. BLAST RADIUS (verbatim): the restart ROLLS EVERY POD ON NODE gpu, fn serving-included — scheduling that window is owner-owned. The repo run ships ZERO chart and ZERO node edits; the caps witness stays a SPEC witness and must still pass after the leg; the runAsUser 0 route stays un-authored (it would reverse the dedicated-UID ruling at values.yaml:375-384). Receipts: U-9..U-12 + U-14 are PRE-LEG BASELINE reads; post-leg acceptance is the RLIMIT_MEMLOCK 8.00 MiB warning gone AND VmLck > 0 on the serve process.",
+    "FINAL ROUND 2026-12-01T01:13:17Z — ladder (D14/D18, C04 catalog): owner ruled the SWAP: radiance-i4r takes 4/0/0 and radiance-long-context 3/0/0, card rationale being that i4r is the concurrency lane with higher expected traffic. The dated NAMED amendment names BOTH lanes. The default-class peer floors do NOT move (both new lanes sit at 0 either way), so C03's inert floor 1 and C04's flip to 0 are unaffected. ACCEPTED_LOW_TIES gains the FIVE new pairs closing the zero-low set (D19): the tie law is pairwise and an omitted pair reddens CI.",
+    "FINAL ROUND 2026-12-01T01:13:17Z — scrape (D16/D18, C07): the gpu per-cluster umbrella at 15s is CONFIRMED and the measured price accepted (gpu-ai's identical move: +7.4% central ingest, 0.7 to 3 GB/7d; gpu comparable-or-more). gpu-ai's existing 15s block STAYS — that is the whole decision, with NO repo change to services/gpu-ai/prod/values.yaml."
+  ],
+  "deferred": [
+    "OWNER: argocd app diff gpu-radiance — the app is OutOfSync/Healthy with exactly one OutOfSync child (Deployment/gpu-radiance) while synced at run 0's merge revision 72786da8e (EXPLORE live receipts §2).",
+    "OWNER: node gpu has NO amd.com/gpu-w7900 key (capacity is amd.com/gpu + amd.com/gpu-r9700 only; the engine sees two gfx1201s + an unserved virtio-pci) — the Q5/Q6 pool premise is unmet and both TP1 lanes cannot schedule. Both new lanes are TP2/r9700 by necessity (plan D10).",
+    "OWNER: the 84-day amd-gpu-device-plugin-daemonset-4jvlj still runs beside the new product-naming plugin and is why bare amd.com/gpu reads 2.",
+    "OWNER (RULED by D18 — owner-executed, no agent): the memlock node leg on node gpu — systemd drop-in LimitMEMLOCK=infinity on k3s.service, daemon-reload, k3s restart. THE RESTART ROLLS EVERY POD ON NODE gpu, fn serving-included; the owner owns the window. Take the PRE-LEG BASELINE first (CapEff bit 14, soft+hard Max locked memory, VmLck/smaps_rollup Locked/cgroup unevictable, vm.max_map_count vs the map count, kernel provenance), then the leg, then the receipt: the RLIMIT_MEMLOCK 8.00 MiB boot warning must NOT reappear and VmLck must be > 0. Zero repo changes — the repo run ships witnesses and doc corrections only.",
+    "OWNER: run receipt_gate.py --commands once and --gate to close PROVISIONAL; tests/radiance-receipt/ has never existed, so the block has never been run. The Deployment stage owes U-1..U-5 plus both new lanes' M prints (plan receipt table), including the strict-exceed read of radiance-i4r against fn.",
+    "OWNER: the tool-calling A/B that test_i4r_acceptance.py's quality arm gates routed traffic on — it now applies to the flash i4r pair as well as the q27 pair.",
+    "QUOTED, not held (pre-existing reds): charts/amd-gpu/tests/test_provenance.py calendar-shape 1F; tests/notes/cf160-pointers.sh p3 (subject deleted by cf-140); tests/pipeline-models/surface.sh M8[C05] parked arm (run-0 STATE deferred[]).",
+    "QUOTED: fn's own standing D9(a) condition — it prints 4.7 full-length sessions against the bar 8 today and is SERVING. Untouched by this run.",
+    "OWNER-only, outside the repo: the machine-local gpu-moe provider row disposition (cf-143 D27, U-5)."
+  ]
+}

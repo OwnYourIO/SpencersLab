@@ -1,0 +1,490 @@
+# Decisions
+
+Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decision, alternatives rejected, why.
+
+## Conventions
+- Citations point at `EXPLORE.md`/`RESEARCH.md` sections and at `file:line` verified in
+  THIS worktree (branch `cf-161-chore-update-radiance-1` @ base `ba51d9788`). RESEARCH
+  `[S#]`/`[M]`/`[A]`/`[I]` classes resolve in `RESEARCH.md`'s source register.
+- Run 0 (`.agents/plans/2026/2026-11-cf-161-chore-update-radiance/`) is the FROZEN
+  predecessor: read for its rulings (Q1–Q7, the KV passed-in-data delta, the C03
+  two-TP2-versions precedent, the C04 prose class) and never edited. Its `Qn`, `D-nn`
+  and `Rn` ids are cited as-is; this folder's rulings are numbered `D1…` below and are
+  dated 2026-11-30 (rework run).
+- Chart `version:` stays untouched in every chunk (CI `build-charts.yaml` bumps it —
+  AGENTS.md Hard rule). No secrets, no proxy entry (the radiance internal-only ruling),
+  every lane stays `replicas: 0` except fn, which stays 1.
+- Tests are authored by `agent-test` BEFORE dev and are read-only to dev; bash-only dirs
+  run `bash tests/<dir>/surface.sh` (pytest there is rc=5 = vacuous, run-0 DECISIONS
+  convention).
+
+## Decisions
+- 2026-11-30 plan: **inherit run 0 deliberately instead of re-litigating it.** The fifth
+  release (`radiance-q27-i4r`, q27 TP2 + authored `i4r`) and its two-TP2-versions
+  precedent stand; this run adds a SIXTH release as a sibling of FN, not of q27. Rejected:
+  re-opening Q1–Q7 (the engine version, the dtype vocabulary, the packs, the W7900
+  deviation, the route flips) — the owner's 2026-11-30 in-session ask names only the
+  flash-lane long-context sibling, and run 0's folder is closed history.
+- 2026-11-30 plan: **naming** — appset key `radiance-long-context`, Application
+  `gpu-radiance-long-context`, served id `qwen3.8-flash-next-radiance-long-context`,
+  catalog trio `<served-id>{,-urgent,-low}` with `modelID` == the served id (the R6
+  served-id-is-the-entry-key law and the D7 shared-modelID law both hold). Both names are
+  the owner's literal words from the 2026-11-30 ask.
+- 2026-11-30 plan **D1 = owner gate G1 (context 524288 via YaRN, same pack).** The lane
+  rides `models.<id>.rope-scaling: "yarn:2"` + `RADIANCE_MAX_MODEL_LEN: "524288"` against
+  the BYTE-IDENTICAL pack `qwen3.8-next-flash-iqr-v4.rad` (no new pack ledger, no new
+  fetch, no byte pin — RESEARCH §7.7: YaRN is a load-time metadata rewrite; §3: the
+  family is upstream-validated at exactly factor 2 with retrieval ~500K; §2: factor 2 over
+  262144 reaches 524288, and the docs' own Flash-Next worked example is THIS pack).
+  Rejected: (a) a pre-baked long-context `.rad` — none is published and the calibration
+  corpus/Hessians are not (RESEARCH §3), so re-bake is not available to this repo;
+  (b) `max-model-len` alone past 262144 — RESEARCH contradicts the tree's framing:
+  "a larger `max-model-len` … does not change the model's rotary embedding" [S1], so a
+  bare bump serves garbage positions; (c) upstream's more conservative 409600 example —
+  the owner's "512k or whatever ROPE 2.0 gives us" IS 524288 (§2, confidence 9/10).
+- 2026-11-30 plan **D2: the rope knob enters the serve FORM as a NEW OPTIONAL env
+  channel `RADIANCE_ROPE_SCALING`, and only that.** Mechanism: one opts arm beside the
+  ten existing ones (`charts/radiance/values.yaml:275-293`) rendering
+  `rope-scaling: "$RADIANCE_ROPE_SCALING"` inside the `models.<id>:` entry. Absent-means-
+  absent is the load-bearing property: five lanes author no value, so five renders stay
+  BYTE-IDENTICAL (the AC that proves the FORM stayed MECHANISM). It sits in the OPTIONAL
+  class (`radiance_testlib.py:1216-1227`), NOT the `:?`-required class (`:242-246`,
+  `values.yaml:242-246`), because making it required would force all five existing lanes
+  to author a value — a behavior change dressed as hygiene. Required-input discipline
+  stays exactly where run 0's owner delta put it (model/id/tp/ctx/kv).
+  Rejected: (a) a Helm root value (`ropeScaling:`) mirroring the fetch FORM's
+  `modelPath:` — run 0 rejected the same shape for kv at the owner's instruction
+  (run-0 DECISIONS "pass the kv value in like the model"), and the serve-side input law IS
+  the env channel; (b) a per-lane rope arm in the FORM (a lane's profile duplicated into
+  the mechanism — the D35/D43 split); (c) rendering the value UNQUOTED as the upstream doc
+  writes it: `rope-scaling: yarn:2` is a YAML "mapping values are not allowed here" shape,
+  so quoting is mandatory, not cosmetic — and it matches the FORM's existing quoting of
+  `model` and `kv-cache-dtype` (`values.yaml:324,328`). C01's test parses the COMPOSED
+  file with `yaml.safe_load`, which is where a bare `yarn:2` bites.
+- 2026-11-30 plan **D3: the context figure stops being fleet-uniform (the re-pin RESEARCH
+  §7.5 demands).** Today `receipt_gate.py:78 EXPECTED_SERVED = 262144` is read fleet-wide
+  and the block hard-wires `want=262144` at items 1/6/9 (`:138,168-171,214-220,243-245`);
+  `tests/pipeline-models/surface.sh:930 CTX_CATALOG = 262144` asserts one context for every
+  radiance catalog row. C01 turns both into PER-LANE/PER-ROW maps whose five existing
+  entries are 262144 (byte-value unchanged), and the lane spec gains a `ctx` field, so a
+  different-context lane is representable BEFORE one exists. C03 then adds the sixth entry
+  at 524288. The "context by derivation, no second decision" law stays intact for the five
+  (they derive); the sixth lane's ctx is authored DATA, one line in its env plus one
+  constant in the testlib. Existing catalog rows' `limit.context` are NOT touched (D27).
+- 2026-11-30 plan **D4 = owner gate G2 (keep seqs 8 and bar 8, accept the shortfall),
+  with the mechanic established from the code, not assumed.** What the printed M gates
+  TODAY, in three separate places:
+  1. **Runtime: nothing.** The pod's probes are `/health` only
+     (`charts/radiance/values.yaml:466-497`); the engine WARNS and serves (EXPLORE live
+     receipts: fn prints `4.7 full-length sessions` against `--max-num-seqs 8` and is
+     SERVING at 76–171 tok/s). A lane whose print is below its bar therefore CANNOT
+     crash-loop — there is no admission, lifecycle or exec hook that reads it.
+  2. **CI pytest: reads no boot log at all.** `tests/radiance-receipt/` does not exist in
+     the tree (verified: `ls`), and every `test_receipt_gate.py` leg feeds SYNTHETIC prints
+     into `tmp_path`. The only current-tree fact-pins are `:348-357` (every lane's bar ==
+     the FORM fallback 8) and `:360-370` (`len(G.LANES) == 5`, `== COMPOSITION_LANES`).
+     Because G2 keeps seqs at 8 and the lane authors NO seqs env, **the bars pin stays
+     TRUE with six lanes**; only the cardinality count moves.
+  3. **The offline closing gate (`receipt_gate.py --gate`, owner-run) DOES refuse:**
+     `_pool_diags:488-492` refuses when the parsed M < that lane's bar. That is the one
+     place "bar 8, prints 4.2" lands, and C04 re-forces it as a recorded condition:
+     a new per-lane, owner-ruled `ACCEPTED_SHORTFALL = {lane: (floor, ruling)}` map, EMPTY
+     for the five lanes (their behavior is byte-identical), carrying the G2 ruling for the
+     long-context lane. An M inside `[floor, bar)` becomes a NAMED owner-read warning that
+     quotes the raw print line; an M below the floor, a missing line, an unparseable M, or
+     any other item fault stays a refusal. The bar itself is NEVER lowered (the
+     `test_receipt_gate.py:162-191` law survives: the ruled response to a short print is
+     data, not a gate edit; and no derived capacity figure may appear in a verdict).
+     Recorded floor: **4** — the [M]-anchored prediction is ≈4.2 (RESEARCH §4.3) and a
+     print below 4 is a different story than the ruled one. The floor is one line of DATA
+     the owner can move; it is a plan-set value, not an owner re-ask.
+- 2026-11-30 plan **D5: the M figure is mis-parsed today and C04 repairs it.** Measured in
+  this session: `_M_RE = r"(\d+)\s*full[- ]length\s+sessions"` (`receipt_gate.py:280`) run
+  against the LIVE fn print `…, 4.7 full-length sessions` yields **7**, not 4.7; against a
+  `4.2` print it yields **2**. The engine prints fractions on 2.4.1, so the machine bar
+  reads the decimal digits as an integer. The repair (`\d+(?:\.\d+)?` + float compare) is
+  verdict-NEUTRAL for fn (7 < 8 and 4.7 < 8 both refuse) and load-bearing for the new lane
+  (its receipt must record 4.2, not 2). Rejected: leaving the regex and documenting the
+  truncation — G2 asks for a "recorded honest condition" and a mis-read figure is not one.
+- 2026-11-30 plan **D6 = owner gate G3 (memlock), designed against what Kubernetes can
+  actually express, and the answer is NOT a chart edit.** **STATUS 2026-11-30 (later same day):
+  ROUND-2 RESEARCH HAS LANDED (RESEARCH §R2.1–R2.9); the OWNER RULING IS STILL OUTSTANDING, so
+  C06 stays HELD.** The round settled the kernel question (at the node's 7.3 line a
+  `CAP_IPC_LOCK` holder IS exempt from `RLIMIT_MEMLOCK`), and then narrowed the mystery to one
+  owner-side read: the capability is **inert in this pod shape** — k3s ships the CRI without
+  ambient caps and the container is uid 65532, so the permitted set need not survive `execve`;
+  `CapEff` bit 14 (their U-9) is the one command that turns the inference into fact. It also
+  closed round 1's open question (the engine never calls `setrlimit`), separated the two pins
+  (the card-reachable driver pin measures GOOD; what failed is the SWAP-lock), and named three
+  owner routes: the node drop-in (rolls every pod on `gpu`), making the caps actually survive by
+  running the serve container as uid 0 (which REVERSES the dedicated-UID ruling at
+  `values.yaml:375-384` — explicitly the owner's call, not an implementer's), or accept-and-record
+  (the engine's own contract says the range is used anyway). **And it corrected this planner's
+  own wording**: `pods_get` proves the SPEC requests `IPC_LOCK`, not that the process holds it
+  effectively, and a CI witness may assert the SPEC only — never effectiveness.
+  **C05 is HELD** (kept, not deleted) and the design below is the DRAFT shape that ruling must
+  confirm, re-cut or close. These planner-verified facts stand whichever way it goes: the
+  capability ships in the FORM (`charts/radiance/values.yaml:517-521`), it is in the running fn
+  pod's rendered spec, and the `RLIMIT_MEMLOCK is 8.00 MiB` print persists beside it. Verified in
+  this session:
+  - The chart ALREADY ships the capability: `capabilities.drop [ALL] + add [IPC_LOCK]` on
+    the serve container (`charts/radiance/values.yaml:507-521`), asserted by
+    `charts/radiance/tests/test_render.py:117-124`.
+  - The LIVE pod HAS it: `readonly-gpu-kubernetes pods_get gpu-radiance-6fc9dcff49-dgwmg`
+    answers `capabilities: {add: ["IPC_LOCK"], drop: ["ALL"]}` (node `gpu`, kernel
+    `7.3.0-1-default`, `containerd://2.3.4-k3s1.36`). So the print fires WITH the
+    capability present — "add IPC_LOCK" is not the fix, it is a live fact.
+  - `mlock(2)`: "This limit is not enforced if the process is privileged
+    (CAP_IPC_LOCK)" — so an ENOMEM on a cap-holding process means the rlimit is not the
+    whole story on this node (the kernel's `vm.memlock_cap_mode` and the engine's own tier
+    gate are the two candidate readings; `.agents/notes/radiance-host-tuning.md:496-499`
+    already logged the second as an open engine-behavior question). Which one it is, is a
+    NODE read the owner takes (`/proc/sys/vm/memlock_cap_mode`,
+    `/proc/<pid>/limits`), not something this plan asserts from here.
+  - And there is no pod field to set: "no PodSpec field sets RLIMIT_MEMLOCK, it is not a
+    sysctl, and containerd's CRI config has no default_ulimits key (§D6.3) — the node lane
+    is the only route", with the repo's own precedent at
+    `.agents/notes/strata-host-prep-gpu-ai.md:115-118` (a `k3s.service` drop-in
+    `LimitMEMLOCK=infinity`, owner-executed, daemon-reload + k3s restart, which ROLLS EVERY
+    POD ON THE NODE).
+  **So G3 folds in as three artifacts and zero securityContext changes:** (i) a caps
+  witness leg parameterized over EVERY release this chart renders (today the AC2 leg reads
+  the fn render only), whose failure message states the blast radius; (ii) a per-lane
+  MEMLOCK/PIN receipt witness — owner-read, never a refusal (C04); (iii) the decision
+  recorded in `.agents/notes/radiance-host-tuning.md` §2 + the runbook twin, with the node
+  drop-in as an owner leg.
+  **BLAST RADIUS, plainly:** the caps live in the chart's container FORM
+  (`values.yaml:507-521`), not in a lane block, so ANY change there lands on every release
+  `charts/radiance` renders — all SIX (fn, q27, flash-tp1, q27-tp2, q27-i4r,
+  long-context) and every pod template of them. The init container keeps drop-ALL with no
+  add (`:579-586`). This run changes none of it, so the six renders stay byte-identical
+  while the witness makes that fact visible.
+  Rejected: (a) `defaultPodOptions.securityContext.sysctls` — rlimits are not sysctls;
+  (b) a privileged sidecar with `shareProcessNamespace` + CAP_SYS_RESOURCE running
+  `prlimit --pid` on the engine — a privilege escalation against the pod's
+  non-privileged-from-day-one law (D35/Q7), a boot race against the engine's own mlock
+  attempt, and it lands on all six releases; (c) adding IPC_LOCK (already there, live);
+  (d) shrinking the pinned demand (`host-pool-mib`) as a workaround — a capacity ruling the
+  owner has not asked for.
+- 2026-11-30 plan **D7 = owner gate G4 (the prose-guard leg), inherited on the owner's
+  word.** Run 0's FRICTION row 22 is explicit that this was "NOT a fold-in" without an
+  owner ruling ("a prose-vs-`LANE_POOL_CLAIM` guard leg … follow-up card"); the owner ruled
+  it in for THIS run, so it lands as C02. Law the leg enforces: for EVERY lane in
+  `ALL_LANE_NAMES`, the lane-HEADER prose in `services/gpu/prod/values.yaml` must agree
+  with the per-lane authorities — `LANE_POOL_CLAIM`, `LANE_KV_AUTHORED` and the new per-lane
+  context authority — and a stale pool token, a stale kv value or a stale context figure
+  reddens BY NAME. The guard reads the authorities, never a second literal. Scope honesty:
+  header prose only; the duplicated Q9/co-boot tables keep run 0's interim rule (enumerate
+  by CONTENT grep over every block, never by a reviewer's site list — run 0 found 8 sites of
+  one class over 3 rounds).
+  Rejected: a comment-lint pass or a general prose-diff tool (no authority binding, so
+  green-on-absence is available again — the D49 class).
+- 2026-11-30 plan **D8: follow-up cards: NONE (owner ruling).** Every carry-over rides the
+  plan and the PR body as an owner leg: the `argocd app diff gpu-radiance` drift (OutOfSync
+  yet Healthy, one OutOfSync child `Deployment/gpu-radiance`), the stale 84-day
+  `amd-gpu-device-plugin-daemonset-4jvlj` still advertising bare `amd.com/gpu: 2`, the
+  ABSENT `amd.com/gpu-w7900` key (both TP1 lanes cannot schedule; the Q5/Q6 pool premise is
+  unmet), the k3s memlock drop-in + `vm.memlock_cap_mode` read, the owner receipt-block run
+  that closes PROVISIONAL, fn's standing `4.7 < 8` D9(a) condition, and the machine-local
+  `gpu-moe` disposition (cf-143 D27, U-5).
+- 2026-11-30 plan **D9: no CI `--check` leg in this run (U-4).** `radiance --config X
+  --check` may or may not need the cards (RESEARCH §2, undocumented) and the CI runner has
+  no AMD GPU; a leg built on that unknown would red for a reason the repo cannot fix. U-4
+  is a Deployment-stage receipt instead (the plan's receipt table), and CI keeps the
+  `helm template` per-lane shape it already has.
+- 2026-11-30 plan **D10: the lane geometry is forced, not chosen.** The new lane is TP2 on
+  `amd.com/gpu-r9700` claim "2" like fn, because `amd.com/gpu-w7900` DOES NOT EXIST on node
+  `gpu` (EXPLORE live receipts: capacity is `amd.com/gpu` + `amd.com/gpu-r9700` only; the
+  engine sees two gfx1201s plus an unserved virtio-pci). A TP1/W7900 shape would claim a
+  key the node does not advertise — Pending forever. Its co-boot rows therefore join the
+  at-most-one-TP2-up law (four TP2 lanes) and the host-RAM row fn 110 + long-context 110 +
+  ~25 > 137.5. Memory pair 110Gi/110Gi, Guaranteed, quoted claim pair.
+- 2026-11-30 plan **D11: the catalog ladder has no room for a sixth trio (found while
+  planning).** STATUS: **APPROVED — owner ruling 2026-11-30 (batched round)**, the planner's
+  recommendation adopted VERBATIM: the sixth trio is **4 / 0 / 0** for
+  `radiance-long-context`, carried by a dated NAMED amendment (one named lane may ship
+  `default == low == 0`) plus the two named `ACCEPTED_LOW_TIES` pairs. The other five trios
+  keep their rungs byte-unchanged; negative rungs, two-row lanes and fleet re-ranking stay
+  REJECTED. C03's catalog tasks are ungated by this ruling.
+  `tests/pipeline-models/surface.sh`
+  M9 requires the `urgent` and `default` columns to be cross-lane UNIQUE and strictly
+  decreasing in lane order (`:1562-1570`), every lane's trio strictly decreasing WITHIN the
+  lane (`:1571-1574`), and negative rungs are BARRED (`:1575-1577`). The live ladder is
+  urgent 9/8/7/6/5 and default 5/4/3/2/1, so an appended sixth lane needs urgent ≤ 4 and
+  default ≤ 0 ⇒ default 0 ⇒ its `low` would have to be negative. A sixth trio at the bottom
+  is arithmetically impossible under the shipped law; the rungs are FULL. The ruled shape
+  (owner 2026-11-30): trio **4 / 0 / 0** with a dated, NAMED amendment — one named
+  lane may ship `default == low == 0` (a depth-not-breadth specialist with no cheap queue),
+  plus two named `ACCEPTED_LOW_TIES` pairs (`qwen3.8-27b-radiance`↔long-context,
+  `qwen3.8-27b-radiance-i4r`↔long-context — the tie law is pairwise, `:1550-1561`).
+  Rejected: a negative rung (barred, unverified router behaviour); a two-row lane (breaks
+  the trio law the catalog suites pin); re-ranking the five existing trios (D27: the twelve
+  existing rows never move).
+  Amendment wording, so the ruling cannot rot into a law weakening: the strictly-decreasing
+  WITHIN-lane assertion stays enforced for every lane except the ONE named lane, the
+  exception lives as a named list in the leg (mirroring `ACCEPTED_LOW_TIES`), and the teeth
+  stay — a planted SECOND non-strict lane must still redden. The M9 fail text and the roster
+  note name the amended shape (this lane has no cheap queue: default 0 == low 0), and C02's
+  prose guard binds a lane header that states its rungs to the catalog's `body.priority`
+  values, so neither the prose nor the rows can drift from the ruling.
+  **[SUPERSEDED ON VALUE 2026-12-01 by D18: the final round set `radiance-long-context` to
+  3 / 0 / 0 and `radiance-i4r` to 4 / 0 / 0. The amendment's shape, the rejections and the teeth
+  all stand; only the rung order changed.]**
+
+- 2026-11-30 plan **D12 = owner scope change: the run lands TWO new flash releases, not one**
+  ("I noticed you've combined i4r and rope 2. I actually wanted an -i4r and a separate
+  -long-context (with i4r)"). The fleet goes 5→7: `radiance-i4r` (kv `i4r`, context **262144
+  native**, NO rope env) and `radiance-long-context` (kv `i4r`, `yarn:2`, 524288), both on the
+  byte-identical `qwen3.8-next-flash-iqr-v4.rad` pack, both TP2 on `amd.com/gpu-r9700` "2"
+  (D10's force holds — the node has no `amd.com/gpu-w7900` key), both RESTING, both 110Gi-class.
+  This mirrors the RULED q27 i8↔i4r pair law: two versions of one pack are the repo's established
+  product shape, and the new pair splits the two axes (cache cost vs context depth) instead of
+  bundling them. **C01's absent-means-absent rope law is upgraded from a regression guard to a
+  shipped property**: `radiance-i4r` is a live lane that authors no rope channel on the same
+  pack its sibling does, so a FORM that defaulted a rotary value reddens on real data.
+  Re-chunking: C03 lands `radiance-i4r`, C04 lands `radiance-long-context`, the old receipt-gate
+  chunk becomes **C05** and the HELD memlock chunk becomes **C06** (renumbered by `mv`, contents
+  preserved — the alternative, `C03a`/`C03b`, was rejected because STATE.json's chunk keys and
+  every `depends_on` string read better as ids than as suffixed ones).
+  **Which chunk moves which fleet-total authority** (each moves exactly ONCE, and every
+  intermediate commit is green):
+  - **C03 (5→6):** `radiance_testlib.LANES`/`COMPOSITION_LANES`/`TP2_LANE_NAMES`/
+    `LANE_POOL_CLAIM`/`LANE_KV_AUTHORED`/`LANE_CONTEXT`, `receipt_gate.LANES` (+ its block
+    string), `test_receipt_gate.py` cardinality pin, `llama_swap_testlib.RESTING_RADIANCE_LANES`
+    (blast-radius wave), NOTES fleet list + CLAIM/MEMORY math, the roster note table +
+    `radiance-roster.sh` claimant grammar and T5, `radiance-relocation.sh` TABLE + p8,
+    `test_d10_no_memory_move.py` pair table, CI per-lane step #1, evidence fixture #1,
+    `test_lane_prose_authority.py` covered-lane set. M9 here only ADVANCES the frozen-delta base
+    (`wantAdded` empty) and moves its row-count fail text.
+  - **C04 (6→7):** the same authorities again, one entry each, plus the CATALOG (six new rows =
+    two trios; `CTX_CATALOG` per-row map, `ACCEPTED_LOW_TIES`, the named within-lane exception,
+    the M9 delta re-freeze), the two `peers` hops' final floors, evidence fixture #2 + the
+    `-i4r` fixture's floor byte, the golden, CI per-lane step #2.
+  - **C05/C06 add no fleet count** — the receipt-gate fixtures and the caps parameterization
+    read the authorities, so they follow automatically.
+  C03-then-C04 (not one chunk) was chosen because the per-lane authorities are row-keyed and the
+  only total-valued authorities are counts, each of which C03 moves to six and C04 to seven with
+  its own re-freeze leg; a single chunk would have been a ~2× diff with one commit message
+  carrying two lanes' worth of ledger citations. The catalog is deliberately in C04 ONLY: an
+  unrouted lane is inert (nothing selects a priority no route offers, because no route carries
+  its id), whereas a catalog row naming an Application that does not exist yet is the lie the M9
+  `missing` assertion already refuses in the other direction — and C04's catalog tasks are gated
+  on D14/NEEDS_INFO-3, so keeping them out of C03 keeps C03 fully unblocked.
+  Rejected: (a) landing the long-context lane first (it is the one with the open rung question,
+  and C03's lane is the one that proves the absent-means-absent law); (b) putting both trios in
+  C03 (an unrouted-lane lie + it would block a clean chunk on an unanswered question); (c) giving
+  `radiance-i4r` a rope-scaling of `yarn:1` "for symmetry" — a no-op knob written into a lane that
+  does not need it, against the absent-means-absent law.
+- 2026-11-30 plan **D13: NO shortfall band for `radiance-i4r` — the boot print is the
+  authority.** The arithmetic (DERIVED, not measured, ±10 % per U-1): the indexer/KV cost at
+  `i4r` is ≈4.12 KiB/token per RESEARCH A1's bf16 baseline scaled by the dtype ratio, ×262144
+  tokens ×8 sessions ≈ **8.24 GiB per card** against the EXPLORE-measured **9.52 GiB** envelope,
+  so the lane is predicted to MEET the seqs-8 bar — the whole point of the pair (same window,
+  cheaper cache, more sessions, versus fn's live 4.7). D4's `ACCEPTED_SHORTFALL` therefore stays
+  keyed to `radiance-long-context` ONLY, and C05 carries a leg pinning that key set, so the
+  prediction cannot leak into the gate as a pre-authorized pass. If the real print lands below 8,
+  that is a NEW dated owner ruling, not a plan-side guess. Rejected: authoring a band for a lane
+  predicted to pass (the weakened-test shape G2 forbids); tuning `host-pool-mib` to force the
+  prediction true.
+  **The bar is stricter than "meets 8".** `charts/radiance/tests/test_i4r_acceptance.py` — the
+  pair-law home written by run 0 for the q27 i8↔i4r pair — already rules the capacity arm: the
+  i4r lane's printed M must STRICTLY EXCEED its i8 sibling's printed M, alongside a quality arm
+  gated on the owner-run tool-calling A/B, and the ruled response to a miss is a ONE-LINE
+  `RADIANCE_KV_CACHE_DTYPE` edit to the `i6r` fallback plus a DECISIONS line — never a FORM,
+  profile or gate change. C05 extends that file to the flash pair (fn ↔ `radiance-i4r`), which
+  is why D13's number matters: beating fn's live 4.7 is the actual test, and the prediction
+  (≈8 sessions fundable) clears it with room even at the ±10 % U-1 uncertainty.
+- 2026-11-30 plan **D14: the second appended trio needs the owner's word again (NEEDS_INFO-3),
+  and the only legal shape is the amendment naming BOTH lanes.** The ruled D11 amendment names
+  exactly ONE lane shipping `default == low == 0`. With two appended lanes the arithmetic closes:
+  the `urgent` column can take **4** and **3** (both below i4r-era 5, cross-lane unique — legal),
+  but both new lanes want `default == 0`, and the alternative `default == 1` is ILLEGAL because
+  fn's own default rung is already 1 (the cross-lane uniqueness law). So one of the two lanes
+  cannot be rung-legal unless the named-amendment list carries both. RECOMMENDED (and ordered as
+  stated): `radiance-long-context` keeps its ruled **4 / 0 / 0** (the ladder ranks CONCURRENCY
+  cost — a lane that serves ~4 sessions is less universally useful than one that serves 8+, so it
+  sits below the full-window sibling on the urgent and default columns), and `radiance-i4r` takes
+  **3 / 0 / 0** — the KV-sibling of the floor lane, same window, same behaviour, so it inherits
+  fn's position on every column except the two the amendment forces to 0. That ordering also makes
+  the ladder read as a ranking of *what a request can get*: 9…5 are the full-window lanes with
+  real queues, 4 is the deep-context specialist, 3 is the same-window cheaper-cache sibling.
+  `ACCEPTED_LOW_TIES` gains FOUR pairs (q27↔long-context, i4r↔long-context,
+  q27↔`radiance-i4r`, `radiance-i4r`↔long-context — the tie law is pairwise). Rejected:
+  `default == 1` for either lane
+  (collides with fn's rung); a negative rung (barred); re-ranking the existing five (D27).
+  **The owner confirmed the ONE-lane form; extending the same dated amendment to a SECOND named
+  lane is their word to give, not mine to assume** — hence NEEDS_INFO-3, with C04's catalog tasks
+  gated on it and C03 able to land without it.
+  **[RULED 2026-12-01 by D18 — the owner took the OPPOSITE ORDER: `radiance-i4r` 4 / 0 / 0,
+  `radiance-long-context` 3 / 0 / 0, because i4r is the concurrency lane with the higher expected
+  traffic. The two-named-lane amendment and the rejected alternatives are exactly as recommended;
+  the tie-pair count is corrected by D19 (five new pairs, not four).]**
+
+- 2026-11-30 plan **D15: memlock is DECOPLED from both new lanes, and U-15 is decided
+  plan-side.** Round 2 landed in `RESEARCH.md` §R2 and supersedes this plan's original D6 basis,
+  one link per hop: kernel v7.3 still exempts a `CAP_IPC_LOCK` holder from `RLIMIT_MEMLOCK`
+  (`mm/mlock.c` at tag v7.3: `locked <= lock_limit || capable(CAP_IPC_LOCK)`); **but the cap is
+  inert in this pod shape** — containerd v2.3.4 clears the ambient set unconditionally and the
+  serve process runs `runAsUser 65532`, whose `execve` clears capabilities — so the `mlock2`
+  failure is REAL and enforced against the 8 MiB soft limit, and the engine's habit of appending
+  the `RLIMIT_MEMLOCK is …` text without consulting `CapEff` is an attribution coincidence, not
+  proof. Consequences encoded: (1) the KV host mirror admits with `mlocks = false`, so **memlock
+  gates neither lane's boot nor its capacity math** — C03/C04/C05 carry no memlock condition and
+  C06 gains an AC that proves the absence; (2) what lapsed is the experts' **swap-residency
+  guarantee** (12.59 GiB swappable, driver evict/restore under reclaim) while the engine
+  continues by design, and the card-reachable driver pin measures GOOD; (3) the no-per-pod-
+  expression claim is **CONFIRMED** (containerd has no `default_ulimits`; kubernetes#56374 open),
+  so the owner's three priced routes are all there is — R2 node `LimitMEMLOCK=infinity` (k3s
+  restart, rolls EVERY pod on `gpu`), R3 `runAsUser: 0` (GitOps-only, the one case caps survive
+  `execve`, reverses the dedicated-UID ruling at `values.yaml:375-384`), R4 accept-and-record.
+  **U-15 (the engine warns once, so one refused range hides the others) is decided here: there is
+  no CI-observable second witness — `VmLck` is unreadable from a render test — so the second
+  witness is the owner's four-command boot-receipt list (`CapEff`, `/proc/<pid>/limits`, `VmLck`,
+  `vm.max_map_count`) recorded in C06, and inventing a CI leg that cannot see the value is
+  refused as a fake gate.** C06 also owns the two doc corrections round 2 forces
+  (`radiance-host-tuning.md` §2's retired "open engine-behavior question" / inert-capability
+  wording, and the `values.yaml:375-384` WHY-comment's stale io_uring and "per UID" claims), each
+  with the pinned-source citation. Rejected: keeping memlock as a lane-acceptance condition; a
+  CI leg over `VmLck`; asserting `IPC_LOCK` ⇒ `mlock` works (false for this pod shape per R2.8).
+- 2026-11-30 plan **D16: the scrape-cadence ask lands as a per-cluster umbrella block (C07), and
+  the shared chart stays untouched.** The owner's ask — "update the radiance and/or gpu
+  monitoring scrape period from 1 min to 15s" — resolves to a **regression fix**: there is no
+  repo-side 1m literal, gpu deploys `k8s-monitoring` (roster `services/gpu/prod/values.yaml:232`)
+  but carries **no top-level `k8s-monitoring:` valuesObject key**, so it rides the upstream
+  k8s-monitoring 4.5.5 `global.scrapeInterval` default of 60s; gpu-ai was moved to 15s by owner
+  directive 2026-11-25 (`services/gpu-ai/prod/values.yaml:812-826`) and that block **did not
+  travel with the cf-160 relocation**, which is why the fleet's radiance lanes now sit at 60s on
+  a cluster whose values file never got the override. There is also **no GPU-exporter scrape
+  target** in this deployment, so the umbrella interval is the only real lever. The shape is
+  forced twice over: the per-pod annotation `k8s.grafana.com/metrics.scrapeInterval` is in
+  `BANNED_ANNOTATION_KEYS` (`charts/radiance/tests/test_scrape_annotations.py:51-57`, teeth
+  `:174-187`; same bar in `charts/vllm/tests/test_render.py:302-310`; written at
+  `skills/helm-chart-creation/SKILL.md:434`) — cadence rides the GLOBAL default by cf-143 Q5, **a
+  ruling, not a tweak** — and the merge law (`services/gpu/prod/values.yaml:360-362`,
+  `charts/base/templates/appset-charts.yaml`'s `index $.Values $appName`) means only a top-level
+  `<appName>:` key reaches a release, with the inner key the wrapper's dependency alias
+  (`charts/k8s-monitoring/values.yaml:6`). So C07 mirrors gpu-ai's block verbatim into
+  `services/gpu/prod/values.yaml` with the full WHY-comment chain. Cost expectation quoted, not
+  guessed: cf-145 measured gpu-ai at **+7.4 % central ingest (0.7 → 3 GB/7d)**, and cf-145 also
+  records the suite stays green for this shape ("193P/1S unchanged, no leg asserts an interval").
+  **Rejected: the fleet-wide shared-chart edit** (a default in `charts/k8s-monitoring/values.yaml`)
+  — it multiplies the four-fold across every cluster that consumes the shared chart, against
+  cf-145's ~85 GB receiver projection, for a cadence change the owner asked for one cluster.
+  Rejected too: adding a third radiance annotation key (a ruling reversal) and setting
+  `scrapeTimeout` alongside (gpu-ai's block does not; the 10s default stays under the 15s
+  interval). **Open owner one-liner (no agent act):** gpu-ai's 15s block now covers a cluster
+  whose radiance lanes relocated away — APU strata and the dormant vllm lane remain — and the
+  recommendation is to leave it in place unless the owner rules otherwise.
+- 2026-11-30 plan **D17: chunk-id map, so the coordinator's ids and the folder's ids do not
+  diverge.** The 2026-11-30 scope change renumbered the tail: the receipt-gate chunk is **C05**
+  (was C04) and the HELD memlock chunk is **C06** (was C05). The coordinator's later notes use
+  the pre-renumbering ids — their "re-shape C05 (memlock)" is this folder's **C06**, and their
+  "add scrape as C06" is this folder's **C07** (C06 was taken, and re-using an id that already
+  names the HELD chunk in STATE.json would make the hold ambiguous). The scrape chunk carries
+  their requested placement: wave 4, no data dependency, `depends_on: [C01]` purely to encode
+  the same-branch ordering after the interface chunk.
+
+- 2026-12-01 human **D18 = FINAL OWNER ROUND — all three open gates RULED; the plan is
+  APPROVED.** Timestamped dispositions, one per gate, with exactly what moved:
+  **U-13 (D6/D15, C06): NODE DROP-IN NOW — not accept-and-record.** C06 comes off HELD and its
+  witnesses/doc-correction legs stand as authored. The route is an **owner-executed node leg**,
+  never a repo change: a systemd drop-in `LimitMEMLOCK=infinity` on `k3s.service` on node `gpu`,
+  `daemon-reload` and a k3s restart. **The blast-radius warning, verbatim and load-bearing: the
+  restart ROLLS EVERY POD ON NODE `gpu`, fn serving-included — scheduling that window is
+  owner-owned; the plan records only the leg and its receipt expectations.** Receipts: the
+  U-9…U-14 reads become **PRE-LEG BASELINE** reads the owner takes *before* the drop-in (CapEff
+  bit 14, soft+hard `Max locked memory`, `VmLck`/`smaps_rollup Locked:`/cgroup `unevictable`,
+  `vm.max_map_count` vs the map count), so before/after is attributable; **after** the leg the
+  `RLIMIT_MEMLOCK is 8.00 MiB` boot warning must NOT reappear and `VmLck` on the serve process
+  must be **> 0**. Inside the repo run: **zero chart and zero node edits** — the caps witness
+  stays a SPEC witness and must still pass after the drop-in lands (it reads the spec, which the
+  drop-in does not touch), and the route-conditional chart edit stays un-authored.
+  **D14 (C04 catalog): the SWAP is ruled.** `radiance-i4r` takes urgent **4 / 0 / 0** and
+  `radiance-long-context` takes **3 / 0 / 0** — the opposite of the planner's recommendation, and
+  the card's rationale is the owner's: **i4r is the concurrency lane with higher expected
+  traffic**, so it ranks above the depth specialist. The dated NAMED amendment names BOTH lanes
+  (`default == low == 0`, no cheap queue), and `ACCEPTED_LOW_TIES` names the pairs over the
+  zero-low set. This **supersedes D11's rung value for `radiance-long-context` (4/0/0 → 3/0/0)**;
+  the amendment's SHAPE, the rejected alternatives (negative rungs, two-row lanes, re-ranking the
+  existing five) and the teeth (a planted third non-strict trio still reddens) are unchanged. The
+  **`default`-class peer floors do NOT move**: both new lanes sit at 0 either way, so C03's inert
+  floor 1 → 0 flip in C04 is unaffected by the swap.
+  **D16 (C07): the gpu umbrella at 15s is CONFIRMED**, the measured price accepted (gpu-ai's
+  identical move cost +7.4 % central ingest, 0.7 → 3 GB/7d; gpu expected comparable-or-more), and
+  **gpu-ai's existing 15s block STAYS — this line is the whole decision, with no repo change to
+  `services/gpu-ai/prod/values.yaml`.**
+- 2026-12-01 plan **D19: the `ACCEPTED_LOW_TIES` closure is FIVE new pairs, not four — recorded
+  because a pairwise tie law reddens on exactly such an omission.** The zero-low set after this
+  run is four lanes: `radiance-q27`, `radiance-q27-i4r`, `radiance-i4r`,
+  `radiance-long-context` (read the two existing ones from the shipped `ACCEPTED_LOW_TIES` itself;
+  that set is the authority, this is the derivation). A pairwise law needs every unordered pair,
+  so the closure is C(4,2) = 6 pairs; one (the two q27 releases) is already named, so **C04 adds
+  five**: q27↔`radiance-i4r`, q27↔`radiance-long-context`, `radiance-q27-i4r`↔`radiance-i4r`,
+  `radiance-q27-i4r`↔`radiance-long-context`, `radiance-i4r`↔`radiance-long-context`. The
+  owner's swap does not change this set (pairs are unordered), so the earlier four-pair
+  enumeration was simply one short of the closure and is corrected here rather than inherited.
+
+- 2026-12-01 plan **D20: self-correction — the M9 authority is a FROZEN DELTA, not a row count,
+  and the radiance family has FIFTEEN live rows today.** The approval-pass re-check against
+  `tests/pipeline-models/surface.sh` found three defects in this plan's own earlier text: (a) it
+  claimed "the M9 row-count fail text moves from sixteen to eighteen" and "row counts sixteen →
+  nineteen" — no such count text or count assertion exists anywhere in the suite (grep for
+  `sixteen|nineteen|== 16|== 19` over the test surface returns nothing); (b) it cited
+  `:1827-1828`, a line range past the end of both `surface.sh` (1778 lines) and
+  `radiance_testlib.py` (1786); (c) it implied C03 advances the frozen base, which is exactly what
+  C03 must NOT do. The real law, with lines: the live catalog keys are diffed against
+  `I4R_C03_BASE_KEYS` (`:1017-1019`) and must equal `wantAdded` (`:1022-1025`, the six C05 trio
+  rows) and `wantRemoved` (`:1026`, the vllm trio), with the planted-seventh-row tooth at
+  `:1037-1038` refusing any growth; the ladder is spelled out in the M8 fail text (`:1042`) and
+  the M9 fail/ok texts (`:1611`, `:1775`) as fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2
+  6/2/1 · i4r 5/1/0, and `ACCEPTED_LOW_TIES` (`:1544-1547`) holds exactly two pairs by full
+  catalog id. Consequences now written into the chunks: **C03 touches neither the base nor the
+  delta nor the ladder messages** (it lands no row — the checked fact, with a leg that says so)
+  and the radiance family stays **fifteen** rows; **C04** re-freezes past the six C05 rows AND its
+  own six, so `wantAdded` becomes the empty set, `wantRemoved` stays the vllm trio, and the count
+  goes fifteen → **twenty-one** (the file's own `:1541` comment still says "TWELVE"; it predates
+  the fifth trio and is not the count). Recorded rather than silently rewritten because a later
+  session re-deriving this from the earlier text would repeat it.
+
+## Owner batched round — dispositions (2026-11-30)
+
+- 2026-11-30 human **Q1 (catalog ladder) — RULED, recommendation adopted VERBATIM**: the
+  sixth trio is 4 / 0 / 0 for `radiance-long-context`, carried by a dated NAMED amendment
+  (one named lane may ship `default == low == 0`) plus two named `ACCEPTED_LOW_TIES` pairs
+  (`qwen3.8-27b-radiance`↔long-context, `qwen3.8-27b-radiance-i4r`↔long-context). The other
+  five trios keep their rungs untouched; negative rungs, two-row lanes and fleet re-ranking
+  stay rejected. D11 is APPROVED; C03's catalog trio + M9 re-freeze are ungated. The
+  amendment must land as a NAMED exception list with its teeth intact (a planted second
+  non-strict lane still reddens) — a named exception, not a weakened law.
+- 2026-11-30 human **Q2 (memlock) — NOT RULED; a SECOND RESEARCH ROUND is ordered and
+  running** on kernel caps-vs-rlimit semantics, whether the v2.4.1 "could not be locked
+  against swap" warning is unconditional in source, whether the live pin actually succeeded,
+  and the k3s expression path. **C05 is HELD** (kept, not deleted; its witnesses + decision
+  record stand as the DRAFT shape) and D6 reads PENDING. C01–C04 are unaffected and do not
+  wait on it. This is the ONLY gate left before `plan_status: approved`.
+
+- 2026-11-30 human **SCOPE CHANGE (mid-planning), supersedes the one-lane shape**: "I noticed
+  you've combined i4r and rope 2. I actually wanted an -i4r and a separate -long-context (with
+  i4r)." The run lands `gpu-radiance-i4r` (kv i4r, NATIVE 262144, no rope env) AND
+  `gpu-radiance-long-context` (kv i4r, `yarn:2`, 524288), both resting, both TP2/r9700, both on
+  the byte-identical pack. Encoded as D12 (re-chunking + the authority-move map), D13 (no
+  shortfall band for the new lane — the boot print and `test_i4r_acceptance.py`'s strict-exceed
+  arm adjudicate) and D14 (the second trio's rungs are forced but unowned → NEEDS_INFO-3). Every
+  earlier ruling stands verbatim: the 4/0/0 long-context trio, the quoted `yarn:2`, the optional
+  channel with the five-line `:?` set, fn untouched, C06 HELD.
+- 2026-11-30 plan **NEEDS_INFO-3 OPENED** by that scope change (see D14): the second appended
+  trio needs the owner to extend the named amendment to a second lane. Recommended 3 / 0 / 0 for
+  `radiance-i4r`. It gates ONLY C04's catalog tasks; C01–C03 and C05 do not wait.
+
+## Deferred
+- Owner legs per D8 (the node drop-in, the Argo diff, the device-plugin object, the
+  W7900 advertisement, the receipt-block run) — no agent may execute them.
+- U-1…U-5 boot-print adjudicators (the plan's receipt table) — the Deployment stage owes
+  them; nothing in C01–C05 asserts a figure they have not printed.
+- The `tests/pipeline-models/surface.sh` M8[C05] parked arm (run-0 STATE `deferred[]`) and
+  the two other pre-existing reds — quoted at final review, never "fixed" here.
+- Whether the YaRN-scaled lane and the unscaled fn lane SHARE an engine-side tune/prefix
+  store (`rope_identity()` folds rope keys into the fingerprint — RESEARCH §5, confidence
+  5/10). The chart ships no `RADIANCE_HOME`/`memory.disk-tier` knob (verified: no hit in
+  `charts/radiance` or the gpu values), so this is a boot-print question (U-5), not a plan
+  act.

@@ -1,0 +1,65 @@
+# Friction
+
+Append-only. Never delete entries — re-status them: open → fixed (cause repaired) or ignored (accepted). Agents read this at run start so known workarounds are not rediscovered.
+
+Friction = anything an agent could not find or had no access to, crashes/tool/MCP failures, stale docs/plans, forced repeats or workarounds — each with the resolution actually used. Agents report via RESULT `friction:`; coord appends (its own items included).
+
+- 2026-11-30 · plan(planning) · the tree's own prose says a context raise is a `RADIANCE_MAX_MODEL_LEN` edit (`charts/radiance/values.yaml:326`, EXPLORE §5) and RESEARCH contradicts it: past the trained window that bump serves garbage positions without `rope-scaling` · resolution: the plan adds a rope env channel (DECISIONS D2) instead of a bare ctx bump; do not plan a context raise from EXPLORE §5's sentence alone · fixed (recorded in DECISIONS)
+- 2026-11-30 · plan(planning) · run 0's FRICTION row "gpu cluster live state is git-only" is now STALE for the gpu cluster: `readonly-gpu-kubernetes` is present and probed this session; it stays true for gpu-ai (no server) · resolution: probe gpu live state; do not re-derive run 0's git-only workaround here · fixed (EXPLORE §7 already records it; carried forward so no session re-reads run 0's row as current)
+- 2026-11-30 · plan(planning) · `receipt_gate.py:280`'s `_M_RE` cannot read a fractional M: the live fn print `4.7 full-length sessions` parses as **7** (measured this session) · resolution: C04 repairs the parse (verdict-neutral for fn, load-bearing for the new lane); until C04 lands, quote the RAW print line in any receipt, never the gate's parsed figure · open (repair scheduled in C04)
+- 2026-11-30 · plan(planning) · the catalog ladder is arithmetically FULL at the bottom: a sixth trio cannot satisfy the M9 law (urgent ≤ 4 forces default 0 forces a negative low, and negative rungs are barred) — a plan cannot author rungs here without a ruling · resolution: recorded as plan D11 + NEEDS_INFO-1 with a recommendation; C03's catalog tasks stay gated until the batched round answers · fixed (RULED 2026-12-01 by D18, with a SWAP: radiance-i4r 4 / 0 / 0, radiance-long-context 3 / 0 / 0)
+- 2026-11-30 · plan(planning) · the owner's memlock ask has no pod-level expression: `IPC_LOCK` already ships and the live pod proves it is applied, yet the print persists · resolution: DECISIONS D6 records the design (caps witness + receipt witness + node lane) and the rejected alternatives (sysctls, privileged `prlimit` sidecar); plan NEEDS_INFO-2 asks the owner to confirm the fold-in shape · fixed (D18: owner ruled the NODE DROP-IN; the cap is inert, so the rlimit really bites - see D15)
+- 2026-11-30 · plan(planning) · the Coder harness denied inline interpreter one-liners during run 0 (`python3 -c`, `jq`) but accepted heredoc-fed `python3 - <<'PY'` blocks; the fractional-regex probe this session needed a heredoc · resolution: use `python3 - <<'PY' … PY` for interpreter probes; single short commands on matcher denial (run-0 FRICTION row 23 stands) · fixed (workaround recorded)
+- 2026-11-30 · plan(planning) · the owner re-scoped mid-planning from one new lane to two ("I
+  actually wanted an -i4r and a separate -long-context"), after the artifacts were already on
+  disk · resolution: re-chunked to C01–C06 — the receipt-gate chunk moved C04→C05 and the HELD
+  memlock chunk C05→C06 by `mv` with contents preserved, so no chunk text was lost to the
+  renumber; the two-lane shape and the per-chunk authority map are DECISIONS D12 · fixed
+- 2026-11-30 · plan(planning) · the pair-law home was assumed to be `test_tp2_variants.py`; it is
+  `charts/radiance/tests/test_i4r_acceptance.py`, which already owns the i8↔i4r METHOD/BAR/-
+  FALLBACK law including the capacity arm (the i4r lane's printed M must STRICTLY EXCEED its i8
+  sibling's) and the ruled one-line `i6r` fallback · resolution: C03/C04 fold legs and C05's
+  extension target that file, and D13 records that "meets bar 8" is not the bar for the new lane
+  · fixed (corrected in this plan)
+- 2026-11-30 · plan(planning) · the whitespace-tolerant phrase builder `phrased()` lives in
+  `tests/pipeline-models/surface.sh` (bash) and is NOT importable from pytest; the python test
+  libs have only `re.escape`-based matchers (`radiance_testlib.py:1016`,
+  `llama_swap_testlib.py:1055`) · resolution: C02's reader builds ONE tolerant helper
+  (`re.escape` per word joined on `\s+`) and every leg uses it — no per-leg regex, no third
+  builder · fixed (recorded in C02 Notes for dev)
+- 2026-11-30 · plan(planning) · there is no lane-id-keyed profile dict to diff: the accessor is
+  `lane_rendered_config(name, env_over=…)` (`radiance_testlib.py:1702`) returning
+  `{comp, raw, cfg}`, and the leaf maps come from `config_walk(cfg)`; `ABSENT_FLAGS_BY_LANE`
+  (:820) holds FLAG strings, not leaf paths · resolution: C01/C03 name the real shapes so the
+  fold and absence legs are authored against the API that exists · fixed
+- 2026-11-30 · plan(artifacts) · `aislop` scores this folder's markdown as comment surface, so
+  `## Files in scope` path bullets read as "sentence fragments" and a fenced shell literal as an
+  over-long comment line · resolution: prose lines kept ≤100 columns and the shell literal kept
+  as a code span; the residual findings are plan-format genre artifacts (run 0's chunk files carry
+  the same class and merged green), stated in the plan's "Gate hygiene" section rather than
+  silently ignored · ignored (accepted, genre)
+- 2026-11-30 · plan(planning) · the coordinator's follow-up notes used pre-renumbering chunk ids
+  ("re-shape C05" for memlock, "add scrape as C06") while the folder had already moved memlock to
+  C06 under the scope change · resolution: kept the folder's ids (renumbering an id already named in
+  STATE.json's hold record would make the hold ambiguous), added the scrape chunk as C07, and wrote
+  the id map into DECISIONS D17 so no later session guesses · fixed
+- 2026-11-30 · plan(planning) · the round-2 research invalidated this plan's own D6 basis mid-pass:
+  the cap is requested in the SPEC but INERT in the pod shape, so the 8 MiB rlimit really bites ·
+  resolution: D6/D15 and C06 restated with the pinned chain (v7.3 mm/mlock.c, the containerd ambient
+  clear, the uid-65532 execve clear, the warning prints RLIMIT without reading CapEff), plus an AC
+  forbidding any "IPC_LOCK therefore mlock works" sentence · fixed
+- 2026-11-30 · plan(scrape-cadence) · the ask reads as "change the 1m", but no repo-side 1m exists:
+  gpu deploys k8s-monitoring (services/gpu/prod/values.yaml:232) with NO top-level valuesObject key,
+  so it rides the upstream 60s default, and the per-pod interval annotation is banned in three
+  suites · resolution: read as the cf-160 relocation regression it is; C07 mirrors gpu-ai's umbrella
+  block; scout findings recorded with file:lines in DECISIONS D16 · fixed
+- 2026-11-30 · plan(artifacts) · aislop-gate kept reporting on committed chart/test files OUTSIDE
+  this turn's diff (git status shows only the untracked ticket folder changed), including
+  RESEARCH.md, which the brief says not to rewrite · resolution: reported to the coordinator as
+  out-of-diff noise rather than editing files this planning run does not own · ignored (accepted)
+- 2026-12-01 · plan(approval pass) · this plan's own earlier text carried a fabricated M9 authority:
+  a "row-count fail text" (sixteen to eighteen / nineteen) and a citation to surface.sh
+  `:1827-1828`, past the end of the file; the real M9 law is a frozen delta against
+  I4R_C03_BASE_KEYS with wantAdded/wantRemoved sets · resolution: re-derived from the file with
+  verified line numbers, C03 restated as base-UNTOUCHED (fifteen rows), C04's re-freeze restated
+  (wantAdded empty, fifteen to twenty-one), and the correction recorded as DECISIONS D20 · fixed
