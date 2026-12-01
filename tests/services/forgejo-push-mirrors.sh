@@ -20,25 +20,30 @@
 # KEYS and categories — values and url text NEVER echoed.
 #
 # Pins, by leg (AC trace: p1[shape] p2[AC-descriptions] p3[guard] p4[AC7 push
-# law] p5[AC1 fleet-blind credentials] p6[AC2/AC3 fan-step wiring] f1[AC2
-# filter EXECUTED] p7[AC1/AC9 schema+notes] p8[AC7 executed battery on pairs
-# fixtures] p9[AC7 grammar parity] n12[AC4 unconfigured family] n13[AC5
-# half-pair RED matrix + collect-all] n14[AC6 branch law executed] n15[AC6
-# segment mapping executed] n16[AC4/AC5 config-red negatives] n17[AC3 paired
-# projection EXECUTED over the shipped block]):
+# law] p5[AC1 fleet-blind credentials + github-twin header] p6[AC2/AC3
+# fan-step wiring] f1[AC2 filter EXECUTED] p7[AC1/AC3/AC9 schema+notes,
+# THREE once-each URLs + BRANCH=main REQUIRED + DO-NOT-DELETE + dropped-
+# gate] p8[AC7 executed battery on pairs fixtures] p9[AC7 grammar parity,
+# widened set] n12[AC4 unconfigured family] n13[AC5 half-pair RED matrix +
+# collect-all] n14[AC6 branch law executed] n15[AC6 segment mapping
+# executed] n16[AC4/AC5 config-red negatives] n17[AC3 paired projection
+# EXECUTED over the shipped block] g1[AC4 github twin EXECUTED — full
+# triple lands main, half pair reds, branchless stays VALID-upstream]):
 # prod-only guard + never-force + attempt-all-aggregate-red + up-to-date calm
-# + set -f select grammar survive D41 verbatim (D23/D21/D15); the two live
-# URLs are pinned ONLY in the notes runbook (D40(7) survives), battery urls
-# are synthetic mirror.invalid fixtures.
+# + set -f select grammar survive D41 verbatim (D23/D21/D15); the THREE live
+# URLs are pinned ONLY in the notes runbook (per-file once-each, D44(8)),
+# battery urls are synthetic mirror.invalid fixtures; D43's claim that the
+# twin needs ZERO schema change is proven by g1 executing green on the
+# C11-committed script.
 #
-# RED-FIRST by design (test wave before the C11 dev wave): against the
-# committed C10 shape p2 (descriptions not yet 'delivered'), p4/p5/p6/p7
-# (dead vocabulary + filter step absent), f1/n17 (no filter step / no
-# projection to extract) and the n12–n16 validator fixtures all redden for
-# named reasons; p8 re-keys its fixtures onto pairs files and reddens because
-# the C10 script never reads MIRROR_PUSH_PAIRS_FILE. The scratch-bare-repos +
-# git-PATH-shim method C10 established SURVIVES (real script bytes, env seam
-# = the pairs file).
+# RED-FIRST by design (test wave before the C12 dev wave): against the
+# committed C11 shape the C12 deltas are narrow — p5 (the workflow header
+# must name the github twin) and p7 (the notes gain the third URL, the
+# BRANCH=main REQUIRED callout, the DO-NOT-DELETE-GH-PAIR truth and the
+# dropped-gate paragraph) redden; p1–p4/p6/f1/p8/p9 and n12–n17 + g1 stay
+# GREEN ([V]/zero-schema-change) and any drift there means unintended
+# change. The scratch-bare-repos + git-PATH-shim method survives; g1 uses it
+# to execute the twin end-to-end.
 #
 # Run from anywhere in the worktree:
 #   bash tests/services/forgejo-push-mirrors.sh
@@ -296,6 +301,8 @@ need(re.search(r'(?i)fleet[- ]blind', header), 'the header lost the fleet-blind 
 need(re.search(r'(?i)warn[- ]green', header) and re.search(r'(?i)half[- ]pair', header) and re.search(r'(?i)red', header),
      'the header lacks the two-halves failure-posture sentence (unconfigured warn-green vs half-pair red — Task 2, argocd header law)')
 need('2026-11-30-mirror-push-config' in header, 'the header lost the owner-mint notes pointer (the runbook is the owner-facing config truth, D41(7))')
+# C12 (D43): the fan carries the GitHub twin — the header must say so.
+need(re.search(r'(?i)github twin', header), 'the header never names the github twin destination — D43 moved the direct push from main-sync into the fan; the Configuration paragraph must narrate the class (AC2)')
 for stale in ('checked-in', 'one roster row', "the script's roster", 'two config surfaces', 'joined'):
     need(stale not in header, f'the header still narrates a dead surface ({stale!r}) — D41 retired the joined records and C08-era roster wording alike')
 for tok in ('FORGEJO_TOKEN', 'GITHUB_TOKEN'):
@@ -306,7 +313,7 @@ PY
 then
   fail "p5: see the p5 detail above"
 fi
-ok "p5: MIRROR_PUSH_TARGETS/TOKENS ZERO in workflow+script (dead vocabulary); no secrets. reference at all; exactly ONE vars. read (the diag ROLE); toJSON(vars)/toJSON(secrets) once each with EXACT env inventories (filter = the two dumps, fan = MIRROR_PUSH_PAIRS_FILE only, no blob names downstream); zero hosts/schemes in workflow AND script; TABLE= dead, derivation bans stand; header names the three aspects + fleet-blind + the warn-green/half-pair-red halves + the notes path, stale-surface prose banned; no reserved-prefix or automatic-token reference"
+ok "p5: MIRROR_PUSH_TARGETS/TOKENS ZERO in workflow+script (dead vocabulary); no secrets. reference at all; exactly the ROLE vars-read; toJSON(vars)/toJSON(secrets) once each with EXACT env inventories (filter = the two dumps, fan = MIRROR_PUSH_PAIRS_FILE only, no blob names downstream); zero hosts/schemes in workflow AND script — the sweep is MIRROR-lane-scoped, build-charts/build-containers name GitHub hosts legitimately (D44(8)); TABLE= dead, derivation bans stand; header names the three aspects + fleet-blind + the warn-green/half-pair-red halves + the github twin (D43) + the notes path; no reserved-prefix or automatic-token reference"
 
 # --- p6: fan-step wiring + the select case-gating shape --------------------------
 # D42(5)/(6): the SEL_RAW dual-read and both leak-guard blocks stay
@@ -514,9 +521,20 @@ except OSError:
     raise SystemExit
 DEV_URL = 'https://git.scifi.farm/CuratedForest/SpencersLab.git'
 BACKUP_URL = 'https://git.scifi.farm/CuratedForest/Proxy-Backup.git'
-for url in (DEV_URL, BACKUP_URL):
+GITHUB_URL = 'https://github.com/OwnYourIO/SpencersLab.git'
+# D44(8): the once-each law is PER-FILE — these three URLs each appear once
+# in THIS note; the ArgoCD note's GitHub occurrence is another home, out of
+# scope. D43 adds the GitHub twin (its ssh-remote's https form).
+for url in (DEV_URL, BACKUP_URL, GITHUB_URL):
     c = note.count(url)
-    need(c == 1, f'the notes file carries {url} {c} time(s), expected exactly ONCE (the runbook remains the SOLE URL home — D41(7)/D40(7))')
+    need(c == 1, f'the notes file carries {url} {c} time(s), expected exactly ONCE (the runbook remains the SOLE URL home — D41(7)/D40(7), the github twin joining at D43)')
+need('MIRROR_PUSH_GITHUB_BRANCH' in note and re.search(r'(?i)(main.{0,80}required|required.{0,80}main|BRANCH=main)', note),
+     'the notes lack the github BRANCH=main REQUIRED callout (D43: the one destination overriding the upstream default — a branchless github triple VALIDLY pushes upstream, the silent-new-branch edge; AC3 pins the warning)')
+need('PUSH_URL_GH' in note and 'PUSH_TOKEN_GH' in note and re.search(r'(?i)(do not delete|keep the|still (use|consum)e|alive)', note),
+     'the notes lack the DO-NOT-DELETE-GH-PAIR truth (D44(6): build-charts and build-containers still consume the standing pair; only main-sync\'s USE died — §7 must say so)')
+need('build-charts' in note and 'build-containers' in note, 'the do-not-delete line must name the CONSUMER workflows (D44(6): the scope truth an operator needs to trust it)')
+need(re.search(r'(?i)(gate|ordering).{0,120}(retired|dropped)|(retired|dropped).{0,120}(gate|ordering)', note) and re.search(r'(?i)self-heal|re-?sync|dispatch hatch', note),
+     'the notes lack the dropped-gate paragraph (D43/D44(4): what self-heals and why — the window is bounded, visible, owner-accepted)')
 for key in ('_TARGET', '_TOKEN', '_BRANCH'):
     need(key in note, f'the notes lack the {key} aspect of the three-key table (Task 4 section 2)')
 need('MIRROR_PUSH_' in note, 'the notes never name the MIRROR_PUSH_ key family')
@@ -577,11 +595,13 @@ run_mirror() { # run_mirror <sdir> <label> <VAR=val>... — PAIRS defaults below
 
 new_scratch() { # fresh remotes + 2-commit work repo + the DEFAULT delivered
   # file: DEV + PROXY_BACKUP full pairs (NO _BRANCH keys — the upstream
-  # default law rides every leg), mirror.invalid synthetic urls.
+  # default law rides every leg) + the C12 GitHub twin (BRANCH=main, the
+  # one default-override destination, D43), mirror.invalid synthetic urls.
   local sdir="$1"
   rm -rf "$sdir"; mkdir -p "$sdir/bin"
   git init -q --bare "$sdir/dev.git" >/dev/null 2>&1
   git init -q --bare "$sdir/backup.git" >/dev/null 2>&1
+  git init -q --bare "$sdir/github.git" >/dev/null 2>&1
   git init -q "$sdir/work" >/dev/null 2>&1
   git -C "$sdir/work" config user.email test@example.invalid
   git -C "$sdir/work" config user.name test
@@ -591,7 +611,10 @@ new_scratch() { # fresh remotes + 2-commit work repo + the DEFAULT delivered
     MIRROR_PUSH_DEV_TARGET 'https://mirror.invalid/dev.git' \
     MIRROR_PUSH_DEV_TOKEN 'tokdev' \
     MIRROR_PUSH_PROXY_BACKUP_TARGET 'https://mirror.invalid/backup.git' \
-    MIRROR_PUSH_PROXY_BACKUP_TOKEN 'tokbackup'
+    MIRROR_PUSH_PROXY_BACKUP_TOKEN 'tokbackup' \
+    MIRROR_PUSH_GITHUB_TARGET 'https://mirror.invalid/github.git' \
+    MIRROR_PUSH_GITHUB_TOKEN 'tokgh' \
+    MIRROR_PUSH_GITHUB_BRANCH 'main'
 }
 
 diverge() { # move <remote>'s upstream AHEAD of the work repo, non-force, so
@@ -709,7 +732,7 @@ leg_p8() {
   # Never-echo sweep over every fixture's stdout/stderr: TOKEN values AND the
   # synthetic url text (the D40(5) withhold law survives D41 re-keyed; the
   # raw-argv files are harness observation, not script output).
-  for v in tokdev tokbackup mirror.invalid; do
+  for v in tokdev tokbackup tokgh mirror.invalid; do
     if grep -q "$v" "$sdir"/*.log; then
       printf 'FAIL: p8: the value %s reached script output — token values and url text NEVER echo (D41 Task-1 law, the [26] masking doctrine)\n' "$v" >&2; return 1
     fi
@@ -1040,6 +1063,71 @@ STUB
 }
 leg_n17 || fail "n17: see the n17 detail above"
 
+# --- g1: the GitHub twin EXECUTED on the fan (C12/D43/D44(1)) ---------------------
+# Zero schema change is the CLAIM — so the twin is proven through the
+# existing channel: a complete MIRROR_PUSH_GITHUB_* triple with BRANCH=main
+# pushes refs/heads/main through the same composition; the half pair lands
+# the D41(2) pair-integrity RED; and the branchless-github fixture stays
+# VALID (upstream default, D41(6)) — the silent-new-branch edge is an OWNER
+# MINT-CHECKLIST line (the note's §3 pin lives in p7), NOT a validator
+# extension, and this leg records that truth honestly rather than pinning
+# a rule D41 did not rule.
+leg_g1() {
+  local sdir rc
+  sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-g1.XXXXXX) \
+    || { printf 'FAIL: g1: harness could not stage the scratch dir\n' >&2; return 1; }
+  new_scratch "$sdir" \
+    || { printf 'FAIL: g1: harness could not stage the scratch world\n' >&2; return 1; }
+  # Full triple (default fixture): BRANCH=main lands refs/heads/main.
+  run_mirror "$sdir" g1a SELECT=github
+  rc=$(cat "$sdir/g1a.rc")
+  [ "$rc" = 0 ] || { printf 'FAIL: g1: the github full-triple run exited %s — the twin must ride the C11 channel unchanged (D44(1)) — see %s\n' "$rc" "$sdir/g1a.log" >&2; return 1; }
+  grep -q 'dest=github result=ok' "$sdir/g1a.log" \
+    || { printf 'FAIL: g1: no dest=github result=ok audit line — see %s\n' "$sdir/g1a.log" >&2; return 1; }
+  [ "$(git --git-dir "$sdir/github.git" rev-parse refs/heads/main)" = "$(git -C "$sdir/work" rev-parse HEAD)" ] \
+    || { printf 'FAIL: g1: refs/heads/main did not land on the twin remote — the _BRANCH key must drive the refspec (AC4)\n' >&2; return 1; }
+  grep -q 'HEAD:refs/heads/main' "$sdir/g1a.rawargv" \
+    || { printf 'FAIL: g1: the raw push argv lacks HEAD:refs/heads/main (argv side of the AC4 proof)\n' >&2; return 1; }
+  grep -q 'x-access-token:tokgh@mirror.invalid/github.git' "$sdir/g1a.rawargv" \
+    || { printf 'FAIL: g1: the composition did not ride the github pair values\n' >&2; return 1; }
+  run_mirror "$sdir" g1b SELECT=github
+  grep -q 'dest=github result=up-to-date' "$sdir/g1b.log" \
+    || { printf 'FAIL: g1: the twin re-fire did not classify up-to-date (D23 calm green survives D43) — see %s\n' "$sdir/g1b.log" >&2; return 1; }
+  # Half pair (github TARGET, no TOKEN) in a configured fleet: RED naming github.
+  write_pairs "$sdir/ghhalf.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
+    MIRROR_PUSH_GITHUB_TARGET https://mirror.invalid/github.git
+  run_mirror "$sdir" g1c SELECT= "MIRROR_PUSH_PAIRS_FILE=$sdir/ghhalf.json"
+  rc=$(cat "$sdir/g1c.rc")
+  [ "$rc" = 2 ] || { printf 'FAIL: g1: the github half-pair exited %s — D41(2) pair-integrity RED must cover the twin like any destination (AC4)\n' "$rc" >&2; return 1; }
+  grep -q 'github' "$sdir/g1c.log" \
+    || { printf 'FAIL: g1: the half-pair red does not name github\n' >&2; return 1; }
+  # Branchless-github fixture: VALID config — lands upstream, no main ref.
+  # (The owner checklist, not the validator, owns the main-requirement edge.)
+  # FRESH scratch: g1a already landed main on its github remote, and the
+  # no-main proof needs a virgin twin.
+  new_scratch "$sdir" \
+    || { printf 'FAIL: g1: harness could not re-stage the scratch world (g1d)\n' >&2; return 1; }
+  write_pairs "$sdir/ghnobr.json" MIRROR_PUSH_GITHUB_TARGET https://mirror.invalid/github.git MIRROR_PUSH_GITHUB_TOKEN tokgh
+  run_mirror "$sdir" g1d SELECT=github "MIRROR_PUSH_PAIRS_FILE=$sdir/ghnobr.json"
+  rc=$(cat "$sdir/g1d.rc")
+  [ "$rc" = 0 ] || { printf 'FAIL: g1: the branchless github triple exited %s — D41(6): a missing _BRANCH is the upstream DEFAULT, valid config; the fold pins the truth, the note (section 3) owns the warning\n' "$rc" >&2; return 1; }
+  grep -q 'dest=github result=ok' "$sdir/g1d.log" \
+    || { printf 'FAIL: g1: the branchless twin did not push (audit)\n' >&2; return 1; }
+  git --git-dir "$sdir/github.git" rev-parse refs/heads/upstream >/dev/null 2>&1 \
+    || { printf 'FAIL: g1: the branchless twin did not land upstream (the silent-new-branch edge is REAL and BY DESIGN — pin it so nobody "fixes" the validator toward red here)\n' >&2; return 1; }
+  if git --git-dir "$sdir/github.git" rev-parse refs/heads/main >/dev/null 2>&1; then
+    printf 'FAIL: g1: the branchless twin pushed main — upstream IS the default (D41 verbatim)\n' >&2; return 1
+  fi
+  for v in tokgh; do
+    if grep -q "$v" "$sdir"/*.log; then
+      printf 'FAIL: g1: the token value %s reached script output (never-echo law)\n' "$v" >&2; return 1
+    fi
+  done
+  rm -rf "$sdir"
+}
+leg_g1 || fail "g1: see the g1 detail above"
+ok "g1: the GitHub twin executed through the unchanged C11 channel — BRANCH=main lands refs/heads/main (rev-parse + argv proof, up-to-date on re-fire), a github half pair REDs naming the segment (D41(2) covers the twin), and the branchless fixture stays VALID-upstream (D41(6): the main-requirement is mint-time checklist, note-pinned in p7, not a validator rule) (AC4, D44(1))"
+
 # --- p9: grammar parity — blank == all == every delivered ------------------------
 leg_p9() {
   local sdir; sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-p9.XXXXXX) \
@@ -1054,8 +1142,8 @@ leg_p9() {
   [ "$(cat "$sdir/blank.rc")" = 0 ] && [ "$(cat "$sdir/allt.rc")" = 0 ] \
     || { printf 'FAIL: p9: blank exited %s / all exited %s — both are the calm delivered-fleet run\n' "$(cat "$sdir/blank.rc")" "$(cat "$sdir/allt.rc")" >&2; return 1; }
   [ "$b" = "$a" ] || { printf 'FAIL: p9: blank attempted (%s) and all attempted (%s) disagree on the destination SET (result values may differ — the second run legitimately reports up-to-date)\n' "$b" "$a" >&2; return 1; }
-  if ! printf '%s\n' "$b" | grep -qx 'dev' || ! printf '%s\n' "$b" | grep -qx 'proxy-backup'; then
-    printf 'FAIL: p9: blank/all did not attempt BOTH delivered destinations (%s) — mirrors are the point of the file\n' "$b" >&2; return 1
+  if ! printf '%s\n' "$b" | grep -qx 'dev' || ! printf '%s\n' "$b" | grep -qx 'proxy-backup' || ! printf '%s\n' "$b" | grep -qx 'github'; then
+    printf 'FAIL: p9: blank/all did not attempt ALL THREE delivered destinations (%s) — the widened default fixture carries the github twin (D43); mirrors are the point of the file\n' "$b" >&2; return 1
   fi
   # The parity must be over RECORDED legs: not-configured is DEAD vocabulary
   # post-D41 (half pairs red), so its presence means the validator never ran.
@@ -1063,7 +1151,7 @@ leg_p9() {
     printf 'FAIL: p9: a full-pair run landed not-configured legs — the C10 warn-green branch is DEAD (D41(2)): half pairs RED and full pairs push; the parity would be vacuous\n' >&2; return 1
   fi
   rm -rf "$sdir"
-  ok "p9: blank == all == every delivered destination, ON RECORDED full-pair legs (no dead not-configured in a default run), identical audit sets, green (D21 parity survives D41)"
+  ok "p9: blank == all == every delivered destination — THREE on the widened fixture (dev, proxy-backup, the github twin), ON RECORDED full-pair legs (no dead not-configured in a default run), identical audit sets, green (D21 parity survives D41/D43)"
 }
 leg_p9 || fail "p9: see the p9 detail above"
 

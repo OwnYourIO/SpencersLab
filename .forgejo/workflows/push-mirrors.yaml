@@ -17,6 +17,12 @@
 # instance config as MIRROR_PUSH_<NAME>_TARGET (a VAR, the https repo
 # URL), MIRROR_PUSH_<NAME>_TOKEN (a SECRET, the write PAT) and the
 # optional MIRROR_PUSH_<NAME>_BRANCH (a VAR — unset pushes 'upstream').
+# The GitHub twin push became one of this family's destinations at D43:
+# main-sync's direct GitHub push job retired into this fan, and the twin
+# is the ONE destination whose _BRANCH is REQUIRED (main) — the single
+# default-override of the upstream rule. The retired job's prod-only
+# class was already this job's byte-shape (D44(2)), so the move widened
+# no guard and demanded no schema change.
 # The "resolve mirror pairs" filter step selects the family out of the
 # delivered vars+secrets dumps into a 0600 pairs file under RUNNER_TEMP;
 # the fan step receives ONLY that path, so values never reach run bodies

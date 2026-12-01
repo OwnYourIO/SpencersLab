@@ -133,7 +133,7 @@ on:
         default: ''
         type: string
   # C15/D56: the push arm died — main-sync.yaml's prod-main fan calls
-  # this workflow (the fan entry, main-sync.yaml:151-168); path
+  # this workflow (the fan entry, main-sync.yaml:148-164); path
   # filtering lives in the marker..sha detection instead. The dispatch
   # lane keeps its escape-hatch shape (the dev-side leg) under the unified
   # name; the call default is empty, so every fan fire is today's

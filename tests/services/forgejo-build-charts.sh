@@ -3369,13 +3369,14 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 44 workflow run blocks + 4 script lines (C11 recount) ---
+# --- t45: the set -euo pipefail invariant — 42 workflow run blocks + 4 script lines (C12 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C11 re-derive, same convention as C09's — measured
-# against the tree, the note verified): 44 workflow run blocks across EIGHT files
-# (14/11/3/5/3/2 + the two fan-outs at 3/3 — main-sync stays 3 after its
-# comments-only C11 delta; push-mirrors rides 3 once the "resolve mirror
-# pairs" filter step lands (D41 argocd-parity) beside push-argocd's 3 from
+# occurrence count (C12 re-derive, same convention as C11's — measured
+# against the tree, the note verified): 42 workflow run blocks across EIGHT files
+# (14/11/1/5/3/2 + the two fan-outs at 3/3 — main-sync drops 3→1 when D43
+# deletes push-gh, whose diag + push pair were TWO of its three blocks
+# (D44(5): the launch brief's 3→2 was the miscount, MEASURE wins);
+# push-mirrors rides 3 with its C11 filter step beside push-argocd's 3 from
 # the cf-139 R8 move at the C09 merge)
 # plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
@@ -3392,7 +3393,7 @@ def need(cond, msg):
 
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
          'push-mirrors', 'push-argocd']
-EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 3, 'coder-template-push': 5,
+EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 1, 'coder-template-push': 5,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3440,7 +3441,7 @@ for f in FILES:
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 44, f'total workflow run blocks is {tot}, expected 44 (C11 recount: push-mirrors 2→3 with the resolve-mirror-pairs filter step, the argocd-R8 structure D41 adopts; the earlier 43 = the C09 pair at 2/3, 42 = the C07 pair at 2/2)')
+need(tot == 42, f'total workflow run blocks is {tot}, expected 42 (C12 recount: main-sync 3→1 — push-gh\'s diag+push pair died with the job, D43/D44(5); the number repeats the C07-era 42 as a COINCIDENCE of composition: then main-sync 3 + pair 2/2, now main-sync 1 + pair 3/3; the C11 total was 44)')
 
 
 def script_line_count(path, pat):
@@ -3474,7 +3475,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 44 workflow run blocks across the eight workflow files (14/11/3/5/3/2 + 3/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C11 recount: the resolve-mirror-pairs filter step joins push-mirrors per D41)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 42 workflow run blocks across the eight workflow files (14/11/1/5/3/2 + 3/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C12 recount: push-gh\'s two blocks died with the job per D43)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and

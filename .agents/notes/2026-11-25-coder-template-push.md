@@ -77,7 +77,7 @@ postures in §9 are those answers, not open questions).
 No webhook to add and nothing to enable — the jobs are the mechanism:
 
 - Triggers: `workflow_call` — main-sync.yaml's prod-main fan calls the
-  workflow (the fan entry, `main-sync.yaml:151-168`; the call is
+  workflow (the fan entry, `main-sync.yaml:148-164`; the call is
   unconditional — no `with:` inputs, no path gate at the call site — so
   path filtering lives in the `marker..sha` detection instead) — plus
   `workflow_dispatch` with the `select` escape-hatch input (an empty

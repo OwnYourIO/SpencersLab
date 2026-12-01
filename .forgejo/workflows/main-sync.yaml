@@ -1,14 +1,15 @@
 # Both Forgejo instances host this repo: the fan's work jobs (build-
 # containers, build-charts, push-coder-templates, advance-marker,
 # push-argocd) run when the instance carries the prod OR dev role — each
-# stage builds and syncs its own stage (D13) — while the two push jobs
-# (push-gh direct, plus the push-mirrors fan-out, D14/D18) stay prod-only:
-# only prod pushes out, so the pushes cannot ping-pong. The jobs guard on
-# the instance-side repo variable ROLE (prod on infra, a non-prod value on
-# the dev server). An unset ROLE renders empty and fires nothing too
-# (fail-safe).
+# stage builds and syncs its own stage (D13) — while the push class has
+# ONE member: the push-mirrors fan-out (D14/D18, prod-only). D43 retired
+# the direct GitHub push job — the GitHub twin is a mirror destination
+# now — so only prod pushes out and the pushes cannot ping-pong. The
+# jobs guard on the instance-side repo variable ROLE (prod on infra, a
+# non-prod value on the dev server). An unset ROLE renders empty and
+# fires nothing too (fail-safe).
 #
-# Five of the seven jobs are CALL jobs (C07, D18/D25: build-containers,
+# Five of the six jobs are CALL jobs (C07, D18/D25: build-containers,
 # build-charts, push-coder-templates, push-mirrors, push-argocd), each onto
 # its same-repo workflow with secrets: inherit. A call job carries NO
 # runs-on: on this Forgejo (>= 15.0.0, the lab runs 15.0.10) omitting the
@@ -32,8 +33,12 @@
 #
 # Destinations and credentials live outside this file — it carries no repo
 # URL and no token, so it is safe to host on both instances and review
-# without secret exposure. This file wires only the GitHub pair, under
-# push-gh. The mirror fan-out is FLEET-BLIND (D41, the argocd-R8 shape):
+# without secret exposure. This file wires NO push credentials at all:
+# D43 retired the last push wiring it had (the direct GitHub placement),
+# and the GitHub twin rides the fan as one more mirror destination — its
+# branch arrives as _BRANCH config (main), and the pair's instance keys
+# stay alive repo-side for the chart/container lanes (D44(6)). The
+# mirror fan-out is FLEET-BLIND (D41, the argocd-R8 shape):
 # per-destination key triples MIRROR_PUSH_<NAME>_TARGET (var, the URL) +
 # MIRROR_PUSH_<NAME>_TOKEN (secret) + optional MIRROR_PUSH_<NAME>_BRANCH
 # (var — unset pushes upstream), discovered by push-mirrors.yaml's filter
@@ -52,17 +57,21 @@
 # inline job whole into .forgejo/workflows/push-argocd.yaml, where its steps,
 # vault mapping and law text now live; the inner job keeps the sync-fanout
 # name). The called job IS the webhook: no external webhook exists. It drives
-# every cluster's ArgoCD API directly with the per-cluster bearer tokens and
-# this job fires only after push-gh succeeded AND the two release builders
-# (build-containers + build-charts) came back green — the third called
-# builder (push-coder-templates, cf-56 C04) is deliberately NOT in this
-# gate: the fleet release does not hold over an external-service publish —
-# because the fleet's app sources read
-# GitHub — an earlier fan-out would land the PREVIOUS revision (the ordering
-# is the race resolution, cf-139 R1 option (c); the builder wait is the
-# owner's D59 ruling: sync waits until it BUILDS successfully — a red
-# builder holds the fleet at the previous revision until the next green
-# fan, and the unmoved marker re-covers the failed range by construction).
+# every cluster's ArgoCD API directly with the per-cluster bearer tokens.
+# The gate lost one of its two legs at D43 (owner ruling, verbatim: "Drop
+# the gate entirely"): the cf-139 R1 option (c) GitHub-ordering leg — fire
+# only once GitHub already carries the push — is RETIRED. Syncs may now
+# run BEFORE the GitHub twin carries the push (worst case: the fleet
+# reads the PREVIOUS revision for one fan), and the truth self-heals:
+# every next push re-syncs, and both
+# fans keep their standalone dispatch hatches. The BUILDER-WAIT half of
+# D59 stands: this job fires only after the two release builders
+# (build-containers + build-charts) come back green — a red release holds
+# the fleet at the previous revision until the next green fan, and the
+# unmoved marker re-covers the failed range by construction. The third
+# called builder (push-coder-templates, cf-56 C04) is deliberately NOT in
+# this gate: the fleet release does not hold over an external-service
+# publish.
 # The gate rides THIS job's needs because a failed call reddens the wrapper:
 # the aggregate semantics are unchanged by the extraction (no result-function
 # decoration anywhere). Its failure posture has two
@@ -72,7 +81,9 @@
 # roster) go RED through the unguarded call — a typo'd key must not silently
 # lose a cluster every push forever (DECISIONS 2026-11-23 exit-posture
 # refinement, unchanged through R8).
-# The push itself already landed in the completed push jobs, so a red
+# The twin push now RUNS CONCURRENT with this sync fan-out: a red mirror
+# leg shows in the same run, so aggregate visibility and the two dispatch
+# hatches substitute for the retired ordering gate (D44(4)), and a red
 # fan-out job breaks nothing but hides nothing either; per-target runtime
 # failures audit honestly and stay green (the fan-out is SHA-agnostic, the
 # next push self-heals). D13's flip makes the dev stage fire this call too:
@@ -88,10 +99,11 @@
 # sha —
 # onto refs/heads/ci/last-built with the C14 ancestor tolerance (refusal is
 # a CLASSIFY: already-advanced skip-green, divergence red). The marker
-# stays Forgejo-local: this file mirrors refs/heads/main alone, so GitHub
-# never receives it, and the push wears no PAT (the same-repo credential,
-# the header law above, moved here with the job). D13 makes that
-# locality live per stage: each instance's fan writes ITS OWN instance's
+# stays Forgejo-local: the write targets only this instance's own repo, no
+# mirror destination ever receives the marker ref (the fan pushes its
+# configured branches only), and the write wears no PAT (the same-repo
+# credential, the header law above, moved here with the job). D13 makes
+# that locality live per stage: each instance's fan writes ITS OWN instance's
 # marker (the dev instance's ci/last-built is a dev-repo-local ref the
 # first dev fan creates) — the D53/D54 law is unchanged, not re-derived.
 
@@ -101,31 +113,15 @@ on:
   workflow_dispatch: {}
 
 jobs:
-  push-gh:
-    if: contains(vars.ROLE, 'prod')
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # A one-commit shallow clone cannot negotiate a non-force push.
-          fetch-depth: 0
-      - name: diag
-        run: |
-          set -euo pipefail
-          echo "ROLE=${{ vars.ROLE }}"
-      - name: push main to GitHub
-        env:
-          PUSH_URL: ${{ vars.PUSH_URL_GH }}
-          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
-        run: |
-          set -euo pipefail
-          rest="${PUSH_URL#https://}"
-          git push "https://x-access-token:${PUSH_TOKEN}@${rest}" HEAD:refs/heads/main
-
   push-mirrors:
     # C07 (D18/D20): C06's two per-destination backup jobs became this ONE
     # called fan-out — destinations, credentials and branches are instance-side
     # key triples (D41) the callee's filter step discovers; the push law lives there.
+    # D43 makes it the file's ONLY pusher: the direct GitHub push retired
+    # and the GitHub twin became one of this fan's destinations, arriving
+    # as config (its branch is a _BRANCH value, not YAML), with this job's
+    # prod-only class byte-identical to the retired job's (D44(2)) — the
+    # move widened nothing.
     # Prod-only class survives D14 verbatim (only prod pushes out) and the
     # job is not a gate: no needs: list references it, so a red mirror leg
     # stays isolated from the aggregate (D15's property moved with the jobs).
@@ -230,13 +226,19 @@ jobs:
     # moved WHOLE into .forgejo/workflows/push-argocd.yaml — its steps, the
     # unset-vault skip, the REF chain, the un-guarded invocation and the law
     # text all live there now (the inner job keeps the sync-fanout name).
-    # needs: [push-gh, build-containers, build-charts] IS the race
-    # resolution (cf-139 R1 option (c)) grown by the D59 owner ruling, and
-    # the D59 gate STAYS ON THE CALLER (byte-equal): the fleet's app sources
-    # track GitHub, so the fan-out may only fire once GitHub already carries
-    # this push, AND it waits for both builders to come back green (a red
-    # release holds the fleet; the unmoved marker re-covers the failed range
-    # next fan). A failed call reddens this wrapper, so the aggregate
+    # needs: [build-containers, build-charts] — the D59 gate has its two
+    # halves pulled apart at D43. The GitHub-ordering half (cf-139 R1
+    # option (c): the fleet's app sources track GitHub, so the fan-out
+    # fired only once GitHub already carried the push) is RETIRED by owner
+    # ruling ("Drop the gate entirely" — the direct push job died and the
+    # twin rides the mirror fan): syncs may fire before the GitHub twin
+    # carries the push — worst case the fleet reads the PREVIOUS revision
+    # for one fan — and the truth self-heals, every next push re-syncing
+    # and both fans keeping their standalone dispatch hatches. The
+    # builder-wait half STANDS, and it stays ON THE CALLER (byte-equal):
+    # the fan-out waits for both release builders to come back green (a
+    # red release holds the fleet; the unmoved marker re-covers the failed
+    # range next fan). A failed call reddens this wrapper, so the aggregate
     # semantics are unchanged by the extraction — no result-function
     # decoration. The push- prefix changes no guard class: the job keeps the
     # D13 work-class if byte-equal (the dev-stage fan-out is design intent).
@@ -245,7 +247,7 @@ jobs:
     # context (secrets through secrets: inherit), so a fleet change is
     # org-key work, never a workflow edit, and an absent vault is the
     # script's warn-green skip: visible, never silent.
-    needs: [push-gh, build-containers, build-charts]
+    needs: [build-containers, build-charts]
     if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     uses: ./.forgejo/workflows/push-argocd.yaml
     secrets: inherit
