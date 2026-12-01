@@ -301,9 +301,12 @@ app-template:
           # the suite's sourcing sweep refuses any VAR:- byte on this
           # channel by prefix — that refusal is how the no-fallback law is
           # read — so the guard must not wear the prefix. The value renders
-          # quoted: the composed line must read rope-scaling: "value",
-          # matching the model and kv-cache-dtype quoting below — a bare
-          # colon-bearing value is the YAML mapping-values shape.
+          # quoted: the composed line must read rope-scaling: "value" —
+          # matching the model and kv-cache-dtype bytes below. A bare value
+          # whose colon is followed by a space (the upstream doc's
+          # `yarn: 2` shape) is the YAML mapping-values error; the ruled
+          # `yarn:2` parses bare, so its quoting law is held by the
+          # suite's raw-bytes tooth, not the parser.
           [ -n "${RADIANCE_ROPE_SCALING-}" ] && opts="$opts
               rope-scaling: \"$RADIANCE_ROPE_SCALING\""
           # The reserve arm opens its own scope: 2.0 moved this key under the

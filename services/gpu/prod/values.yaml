@@ -1382,6 +1382,13 @@ hivetools:
 # one ConfigMap carrier): the flag vocabulary and the flags every release
 # shares. The rendered argv = FORM + these env specifics, and the boot-print
 # echo — never the render — is the receipt for what the engine received.
+# [2026-12-01 cf-161 C02, G4 prose law] the header states this lane's own
+# authority figures so the prose guard can bind them: it claims 2 of the
+# amd.com/gpu-r9700 pool, authors kv-cache-dtype i8, and serves the
+# 262144-token context. The same figures ship as DATA in the block below;
+# stale header prose is how another lane's defaults enter this lane — the
+# drift the DATA-vs-FORM law above forbids, reddened by the guard's name
+# of the drifting lane.
 radiance:
   app-template:
     # PACK LEDGER (RESEARCH RQ0) — the served model FILE on the shared
@@ -1757,7 +1764,8 @@ radiance:
 #  * Scale ORDER: fn DOWN first, then q27 UP. fn replicas 0 must land before
 #    q27 scales to 1. A both-up lands PENDING, not OOM — three INDEPENDENT
 #    blockers, any one fatal (the §R19/§D54-H arithmetic, cited not
-#    re-derived): the amd.com/gpu-r9700 pool is capacity-1 and the pod's claim
+#    re-derived): fn’s amd.com/gpu-r9700 pool was capacity-1 at that record
+#    and the pod’s claim
 #    pair is non-subtractable (cf-143 D26: overlays ADD, never remove; chart-side at
 #    C02, a block fact since C03),
 #    so a second radiance pod Pends against the pool forever; fn TP1 holds
@@ -1809,8 +1817,10 @@ radiance:
 #    arithmetic priced the REJECTED 48 class (P11 supersedes P03) —
 #    recorded as history here, never rewritten into a shipped claim.
 #  * The claim pin: because the chart pair moved to 2, this release
-#    OVERLAY-PINS amd.com/gpu-r9700 "1" in both maps (see the resources
-#    block) — inheritance would render the chart's 2.
+#    OVERLAY-PINS “1” in both maps (see the resources block) —
+#    inheritance would render the chart’s 2. The era’s pool name for the
+#    pin was amd.com/gpu-r9700 — fn’s pool; this lane’s current pin name
+#    is the annotation below.
 #    [2026-11-22 C06, D38(2) — annotate, never rewrite] the carrier this
 #    bullet priced is gone: since C03's claim split the chart ships NO
 #    resources map (charts/radiance/values.yaml: "No resources here (C03)"),
@@ -1821,7 +1831,8 @@ radiance:
 #    pool NAME moved — this release now OVERLAY-PINS amd.com/gpu-w7900 "1" in
 #    both maps (owner Q5 ruling: the single-card repoint; the dated note in
 #    this block's resources map below is the corrected twin). The
-#    amd.com/gpu-r9700 spelled above is the one-pool era's name for the pin.]
+#    amd.com/gpu-r9700 spelled above — fn’s pool — is the one-pool era’s
+#    name for the pin.]
 # cf-160 batched Q9 (2026-11-28 OWNER ruling — annotate, never rewrite: the
 # three-blockers history above stands as the gpu-ai-era record): the fleet
 # relocated to gpu's 150 GB VM — ~139.7 GiB total, ~137.5 allocatable-class,
@@ -2266,6 +2277,12 @@ radiance-flash-tp1:
                 cpu: "8"
                 memory: "110Gi"
                 amd.com/gpu-w7900: "1"
+# [2026-12-01 cf-161 C02, G4 prose law] the header states this lane’s own
+# authority figures so the prose guard can bind them: this two-card twin
+# claims 2 of the amd.com/gpu-r9700 pool, authors kv-cache-dtype i8, and
+# serves the 262144-token context. The two-of-two claim is what binds the
+# at-most-one-TP2-up law for this lane; the same figures ship below as env
+# and resources DATA, and the guard reddens prose that drifts by lane name.
 radiance-q27-tp2:
   app-template:
     # THE TWO-CARD TWIN (OQ-G): the q27 profile plus EXACTLY the TP pair
