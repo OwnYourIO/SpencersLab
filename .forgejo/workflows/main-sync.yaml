@@ -65,16 +65,16 @@
 # reads the PREVIOUS revision for one fan), and the truth self-heals:
 # every next push re-syncs, and both
 # fans keep their standalone dispatch hatches. The BUILDER-WAIT half of
-# D59 stands: this job fires only after the two release builders
-# (build-containers + build-charts) come back green — a red release holds
-# the fleet at the previous revision until the next green fan, and the
-# unmoved marker re-covers the failed range by construction. The third
+# D59 stands (the C14b arm): the job fires only after both release builders
+# (build-containers + build-charts) land green-or-skipped — a red release
+# holds the fleet at the previous revision until the next green-or-skipped
+# fan, and the unmoved marker re-covers the failed range by construction. The third
 # called builder (push-coder-templates, cf-56 C04) is deliberately NOT in
 # this gate: the fleet release does not hold over an external-service
 # publish.
-# The gate rides THIS job's needs because a failed call reddens the wrapper:
-# the aggregate semantics are unchanged by the extraction (no result-function
-# decoration anywhere). Its failure posture has two
+# The gate rides THIS job's needs via the C14b arm (D47, shipped ahead of the
+# P-1 probe by D48 — the first fan after landing IS the live-fire observation):
+# a no-work SKIP releases sync (FINDING-1); red holds it. Its failure posture has two
 # halves, and the SCRIPT owns both lanes: an unconfigured fleet is designed
 # (the script's own warn-and-skip-green line — manual sync or the next push
 # covers it), while setup errors (a half pair, a malformed org key, a broken
@@ -94,7 +94,7 @@
 # without its own vault.
 #
 # The advance-marker job is the SHARED MARKER'S SINGLE WRITER (D54): it
-# needs both builders (the plain success gate IS the aggregate rule), pushes
+# needs the builders success-or-skipped through the C14b arm (FINDING-1), pushes
 # the charts bump commit when this fan's range minted one — else the event
 # sha —
 # onto refs/heads/ci/last-built with the C14 ancestor tolerance (refusal is
@@ -164,13 +164,13 @@ jobs:
     secrets: inherit
 
   advance-marker:
-    # D54 single writer: needs IS the aggregate rule — the builders green
-    # (build-containers, build-charts, push-coder-templates; a red coder
-    # leg holds the shared marker) or this job never runs; a red fan
-    # leaves the marker put, so the next fan's marker..sha range still
-    # carries the failed work (re-cover).
+    # D54 single writer; the aggregate law is now the C14b arm (D47/D48 —
+    # P-1 verifies live-fire on the first fan): the three builders
+    # success-or-skipped fire the advance, so a no-work SKIP no longer
+    # freezes the marker (FINDING-1: stuck at 7a3aa3e30, the bump storm of
+    # runs #426/#427). A red or cancelled need still freezes it (re-cover).
     needs: [build-containers, build-charts, push-coder-templates]
-    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
+    if: (!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -235,19 +235,19 @@ jobs:
     # carries the push — worst case the fleet reads the PREVIOUS revision
     # for one fan — and the truth self-heals, every next push re-syncing
     # and both fans keeping their standalone dispatch hatches. The
-    # builder-wait half STANDS, and it stays ON THE CALLER (byte-equal):
-    # the fan-out waits for both release builders to come back green (a
-    # red release holds the fleet; the unmoved marker re-covers the failed
-    # range next fan). A failed call reddens this wrapper, so the aggregate
-    # semantics are unchanged by the extraction — no result-function
-    # decoration. The push- prefix changes no guard class: the job keeps the
-    # D13 work-class if byte-equal (the dev-stage fan-out is design intent).
+    # builder-wait half STANDS on the caller, now as the C14b arm (D47
+    # symmetry, D48 shipped): the fan-out waits for both release builders
+    # to come back green-or-skipped — a red release holds the fleet and the
+    # unmoved marker re-covers the failed range next fan, while the no-work
+    # SKIP that silently skipped #426's sync no longer does. The queued P-1
+    # probe verifies the bypass live-fire: first fan = observation (D48). The
+    # push- prefix changes no class: the D13 guard rides the arm's tail byte-equal.
     # The called job is FLEET-BLIND (cf-139 R8): it carries zero fleet
     # knowledge — the pair-named org keys surface is delivered to the called
     # context (secrets through secrets: inherit), so a fleet change is
     # org-key work, never a workflow edit, and an absent vault is the
     # script's warn-green skip: visible, never silent.
     needs: [build-containers, build-charts]
-    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
+    if: (!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     uses: ./.forgejo/workflows/push-argocd.yaml
     secrets: inherit

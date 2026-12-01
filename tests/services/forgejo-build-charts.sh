@@ -1487,11 +1487,50 @@ need(any('+ heal' in l for _, l in code),
      'the message construction never appends ` + heal <healed-locks>` — the heal set must be named when non-empty (the message shape is pinned from C09 onward)')
 need(any(re.search(r'\[\s*-n\s+[^\]]*heal', l, re.I) for _, l in code),
      'the heal-set append is unconditional or unguarded — the + heal segment must ride a non-empty test of the heal set')
+
+# (f) C14b FINDING-2 belt on the NON-DEBUG arm: the piped loop death must
+# become a CHART-NAMED, log-tailed, same-red exit. Posture unchanged (red,
+# no retries, re-fire recovers — D47.1); only VISIBILITY moves. The DEBUG
+# arm stays byte-free of redirects (its output is already visible — the bug
+# class does not exist there, Task 2).
+dbg_m = re.search(r'(?m)^(\s*)if \[ "\$\{\{ ?vars\.DEBUG ?\}\}" = "true" \]; then\s*$', body)
+need(dbg_m is not None, 'no line-anchored DEBUG guard on the heal block — the (f) pins slice the two arms by it')
+lines_ = body.split('\n')
+i0 = next(i for i, l in enumerate(lines_) if l == dbg_m.group(0).rstrip())
+depth, else_i, end_i = 0, None, None
+for i in range(i0, len(lines_)):
+    s = lines_[i].strip()
+    if re.match(r'^if\b.*\bthen$', s):
+        depth += 1
+    elif s == 'else' and depth == 1:
+        else_i = i
+    elif s == 'fi':
+        depth -= 1
+        if depth == 0:
+            end_i = i
+            break
+need(else_i is not None and end_i is not None and end_i > else_i,
+     'the DEBUG/else two-arm split is not parseable (if/else/fi shape drifted) — the belt legs cannot pin an unpinnable block')
+else_arm = '\n'.join(lines_[else_i + 1:end_i])
+debug_arm = '\n'.join(lines_[i0 + 1:else_i])
+need(': > self-heal.log' in else_arm or ': >self-heal.log' in else_arm,
+     'the non-DEBUG arm never truncates self-heal.log at its start — D46(7): the retry re-runs this block; appending across attempts mixes two failures into one tail and the attribution lies')
+need(re.search(r'if !\s*helm dependency update\s.*>> ?self-heal\.log 2>&1; then', else_arm),
+     'the per-lock call is not wrapped in `if ! helm dependency update ... >> self-heal.log 2>&1; then` — FINDING-2: under set -e the bare piped death prints NOTHING (run #427 showed only attempt+reset lines); the wrapper is the visibility fix')
+need('FAILED' in else_arm and re.search(r'printf .*>&2', else_arm) and 'helm dependency update' in else_arm,
+     'the failure path lacks the chart-named FAILED line on stderr — the red must say WHICH chart (D45 FINDING-2)')
+need(re.search(r'tail -n 20 self-heal\.log >&2', else_arm),
+     'the failure path lacks the BOUNDED tail (tail -n 20 to stderr) — readable logs, bounded echo (D46(7), the D35(4)/[26] family applied to logs)')
+need(re.search(r'\bexit 1\b', else_arm),
+     'the failure path lacks an explicit exit 1 — same-red-as-set-e is deliberate posture (D47.1: no retries; do not soften)')
+need('n_heal' in else_arm and 'self-heal: $n_heal lock(s) updated' in else_arm,
+     'the n_heal counter or the calm echo vanished from the non-DEBUG arm — the SUCCESS path stays itself; only the failure path changed')
+need('>' not in debug_arm.replace('->', ''), 'the DEBUG arm gained a redirect — the belt must NOT be ported there (Task 2: no redirect means no bug class; byte-untouched is the requirement)')
 PY
 then
   fail "t22: see the t22 detail above"
 fi
-ok "t22: bump heals full-tree after the main-tip reset and before the derivation, stages the locks in the guarded single bump commit, and names the heal set in the message"
+ok "t22: bump heals full-tree after the main-tip reset and before the derivation, stages the locks in the guarded single bump commit, names the heal set in the message, and (C14b (f)) the non-DEBUG arm carries the FINDING-2 belt — log truncation, the if ! helm wrapper, chart-named FAILED on stderr, tail -n 20, explicit exit 1, the unchanged success path, and a redirect-free DEBUG arm"
 
 # --- t23: the test-build build->update flip (C09, D47.2) ------------------------
 # Job order is test-build -> bump: a smoke that ABORTS on drift (dependency
@@ -3761,5 +3800,107 @@ PY
   ok "t49: executed select grammar on the staged changes-job block — blank==marker chain AND blank==announced bootstrap (byte-for-behavior anchors), all==full gated set with the DIFF bypassed + base=all-input + no warning, trimmed list selects exactly (range-independent), unknown/gated-out/ALL all drop announced (C07 AC5; a1/a2 are green-at-authoring anchors, the value arms are the designed reds)"
 }
 leg_t49 || fail "t49: see the t49 detail above"
+
+# --- t50: the bump belt EXECUTED — failing/success helm stubs (C14b AC4) ----------
+# House method (the mirror suites' PATH-shim family): slice the non-DEBUG
+# arm out of the bump step, run it in a fake chart tree with a PATH stub for
+# helm. FAILING stub (25 junk lines, exit 1): the belt must die LOUD —
+# rc 1, the chart-named FAILED line on stderr, the tail bounded to 20 junk
+# lines — exactly what run #427 did NOT print. SUCCESS stub: the calm
+# n_heal echo, rc 0, stderr silent. Red-first: the pre-belt arm dies mid-
+# loop printing nothing (rc 1 but no FAILED/tail evidence) — the assertions
+# on the FAILURE case are the designed-red half.
+leg_t50() {
+  local sdir; sdir=$(mktemp -d /tmp/opencode/bc-t50.XXXXXX) \
+    || { printf 'FAIL: t50: harness could not stage the scratch dir\n' >&2; return 1; }
+  mkdir -p "$sdir/repo/charts/alpha" "$sdir/repo/charts/beta" "$sdir/bin"
+  printf 'a\n' > "$sdir/repo/charts/alpha/Chart.lock"
+  printf 'b\n' > "$sdir/repo/charts/beta/Chart.lock"
+  if ! python3 - "$WF" "$sdir/arm.sh" <<'PY'
+import re, sys, textwrap, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+bodies = [str(s.get('run', '')) for s in (jobs.get('bump') or {}).get('steps', [])
+          if isinstance(s, dict) and 'run' in s]
+body = next((b for b in bodies if 'self-heal.log' in b), None)
+if body is None:
+    print('FAIL: t50: no bump run block mentions self-heal.log — nothing to execute', file=sys.stderr)
+    sys.exit(1)
+lines_ = body.split('\n')
+try:
+    i0 = next(i for i, l in enumerate(lines_) if re.match(r'^\s*if \[ "\$\{\{ ?vars\.DEBUG ?\}\}" = "true" \]; then\s*$', l))
+except StopIteration:
+    print('FAIL: t50: the DEBUG guard line moved out of the pinned shape — cannot slice the arm', file=sys.stderr)
+    sys.exit(1)
+depth, else_i, end_i = 0, None, None
+for i in range(i0, len(lines_)):
+    s = lines_[i].strip()
+    if re.match(r'^if\b.*\bthen$', s):
+        depth += 1
+    elif s == 'else' and depth == 1:
+        else_i = i
+    elif s == 'fi':
+        depth -= 1
+        if depth == 0:
+            end_i = i
+            break
+if else_i is None or end_i is None:
+    print('FAIL: t50: no parseable else arm under the DEBUG guard', file=sys.stderr)
+    sys.exit(1)
+arm = textwrap.dedent('\n'.join(lines_[else_i + 1:end_i]))
+open(sys.argv[2], 'w').write('set -euo pipefail\n' + arm + '\n')
+PY
+  then
+    rm -rf "$sdir"; return 1
+  fi
+  run_arm() { # run_arm <label> <stub-mode: fail|ok>
+    local label="$1" mode="$2"
+    {
+      printf '#!/usr/bin/env bash\n'
+      if [ "$mode" = fail ]; then
+        printf 'for i in $(seq 1 25); do printf "stub-helm junk line %%s\\n" "$i"; done >&2\nprintf "stub-helm: cannot fetch dependency\\n" >&2\nexit 1\n'
+      else
+        printf 'exit 0\n'
+      fi
+    } > "$sdir/bin/helm"
+    chmod +x "$sdir/bin/helm"
+    local rc=0
+    ( cd "$sdir/repo" && env PATH="$sdir/bin:$PATH" bash "$sdir/arm.sh" ) >"$sdir/$label.out" 2>"$sdir/$label.err" || rc=$?
+    printf '%s' "$rc" > "$sdir/$label.rc"
+  }
+  # FAILURE case: the belt must speak.
+  run_arm fail fail
+  [ "$(cat "$sdir/fail.rc")" = 1 ] \
+    || { printf 'FAIL: t50: the failing-heal arm exited %s, expected 1 (same-red posture, D47.1)\n' "$(cat "$sdir/fail.rc")" >&2; return 1; }
+  grep -q 'FAILED for charts/alpha' "$sdir/fail.err" \
+    || { printf 'FAIL: t50: the failing path printed no chart-named FAILED line on stderr — FINDING-2 exactly: #427 died here silently\n' >&2; sed -n '1,5p' "$sdir/fail.err" >&2; return 1; }
+  local junkroot; junkroot=$(grep -cE 'stub-helm junk line|cannot fetch dependency' "$sdir/fail.err" || true)
+  [ "$junkroot" = 20 ] \
+    || { printf 'FAIL: t50: the stderr tail carried %s log lines, expected exactly 20 (the bounded tail -n 20 is the D46(7) echo law)\n' "$junkroot" >&2; return 1; }
+  grep -q 'cannot fetch dependency' "$sdir/fail.err" \
+    || { printf 'FAIL: t50: the stub root-cause line (last in the log) is missing from the tail — a truncated HEAD would hide it\n' >&2; return 1; }
+  if grep -q 'stub-helm junk line 1$' "$sdir/fail.err"; then
+    printf 'FAIL: t50: the tail shows the FIRST log line — unbounded spill, the belt must cap at 20 (D46(7))\n' >&2; return 1
+  fi
+  [ ! -s "$sdir/fail.out" ] \
+    || { printf 'FAIL: t50: the failing path echoed to STDOUT (%s) — failure output belongs on stderr\n' "$(head -c 80 "$sdir/fail.out")" >&2; return 1; }
+  # SUCCESS case: the calm path is untouched.
+  run_arm ok ok
+  [ "$(cat "$sdir/ok.rc")" = 0 ] \
+    || { printf 'FAIL: t50: the success arm exited %s — see %s\n' "$(cat "$sdir/ok.rc")" "$sdir/ok.err" >&2; return 1; }
+  grep -q 'self-heal: 2 lock(s) updated' "$sdir/ok.out" \
+    || { printf 'FAIL: t50: the calm n_heal echo is gone from the success path (belt must not change success behavior) — see %s\n' "$sdir/ok.out" >&2; return 1; }
+  [ ! -s "$sdir/ok.err" ] \
+    || { printf 'FAIL: t50: the success path printed to stderr — see %s\n' "$(head -c 120 "$sdir/ok.err")" >&2; return 1; }
+  # Truncation proof: the fail run left self-heal.log — a SECOND failing
+  # fire must not accumulate the first run'"'"'s junk.
+  run_arm fail2 fail
+  local j2; j2=$(grep -cE 'stub-helm junk line|cannot fetch dependency' "$sdir/fail2.err" || true)
+  [ "$j2" = 20 ] \
+    || { printf 'FAIL: t50: the second failing fire tail-ed %s lines — without the per-arm truncation the two attempts mix and the tail counts/dates belong to the wrong fire (D46(7))\n' "$j2" >&2; return 1; }
+  rm -rf "$sdir"
+}
+leg_t50 || fail "t50: see the t50 detail above"
+ok "t50: the bump belt executed with PATH-stubbed helm — failing run: rc 1, the chart-named FAILED line on stderr, the tail BOUNDED to exactly 20 junk lines with the root-cause line present, nothing on stdout, a second fire keeping a clean tail (truncation works); success run: the calm n_heal echo, rc 0, stderr silent (C14b AC4, FINDING-2 — the silent death of run #427 is the regression this leg would have caught)"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

@@ -367,8 +367,13 @@ jobs:
               done
             else
               n_heal=0
+              : > self-heal.log
               for lock in charts/*/Chart.lock; do
-                helm dependency update "charts/$(basename "$(dirname "$lock")")" >> self-heal.log 2>&1
+                if ! helm dependency update "charts/$(basename "$(dirname "$lock")")" >> self-heal.log 2>&1; then
+                  printf 'self-heal: helm dependency update FAILED for charts/%s — red, no retries, re-fire is the recovery (D45 FINDING-2; log tail follows)\n' "$(basename "$(dirname "$lock")")" >&2
+                  tail -n 20 self-heal.log >&2
+                  exit 1
+                fi
                 n_heal=$((n_heal + 1))
               done
               echo "self-heal: $n_heal lock(s) updated (verbose: self-heal.log)"

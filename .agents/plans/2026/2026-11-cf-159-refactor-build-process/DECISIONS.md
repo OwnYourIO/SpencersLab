@@ -1575,3 +1575,8 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   forgejo-push-argocd :29-30 home-note (why a-series stays [V]), a3 :167
   (inner job untouched), a7 :520-525 (token ban → phrasing constraint);
   push-argocd.yaml :37-39; main-sync :76/:242-244 narration.
+
+## D48 — owner overrides probe-before-ship (2026-12-01)
+
+- 2026-12-01 human D48 (verbatim: "So you're like it's a bug, and then didn't fix the bug?"): ship the C14b gate fix NOW. D45's probe-before-bet order is SUPERSEDED for the ship decision — primary arm A `(!cancelled() && !failure())` ships as planned under D46/D47; the P-1 probe (branch cf-159-probe @ 971c75c03) stays queued and becomes LIVE-FIRE VERIFICATION: the first fan after landing is the observation (marker RUNS on a skipped-lane fan = arm confirmed; absent or mis-frozen = D46(11) escalation ladder, never a third shape). Risk bounded both ways: an unsupported expression leaves the marker exactly as frozen as today (visible, no regression); a mis-evaluating freeze-half surfaces on the next red-builder fan — and today's state IS the bug.
+- Marker-history grounding (scout 2026-12-01): ci/last-built reached 7a3aa3e30 ONLY via run #399 (containers AND charts both active) and froze on every skipped-lane fire since (#426/#427/#429) — the cascade has governed since the wrapper rework; quiet stretches hid it, the December rollover + docs-only pushes exposed it as the bump storm (12.2/12.3/12.4 minted by range-re-detection, not by chart work).

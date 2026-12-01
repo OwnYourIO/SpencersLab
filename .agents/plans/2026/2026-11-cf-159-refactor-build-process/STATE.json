@@ -96,7 +96,7 @@
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
   },
-  "wave": 12,
+  "wave": 14,
   "chunks": {
     "C01": {
       "status": "done",
@@ -391,7 +391,7 @@
       "note": "C12 planned 2026-12-01 (agent-plan, delta per D43 — record LOST-AGAIN to the rebase-discards-records class, restored with annotation, DECISIONS): main-sync push-gh job DELETED wholesale; GitHub twin = one more mirror destination via MIRROR_PUSH_GITHUB_TARGET/_TOKEN/_BRANCH=main (BRANCH REQUIRED — the one default-override; branchless-triple pushes an unwanted 'upstream' branch to GitHub, valid-config not red: the mint-checklist edge in the chunk Risks/OQ-C12-a); push-argocd needs -> [build-containers, build-charts] ('Drop the gate entirely' — D59 ordering half RETIRED BY RULING, builder-wait half stands; honest re-truth law: every narrating surface says WHY). C11 surface absorbs the twin with ZERO script logic (D44(1): ${branch:-upstream} already honors it). Brief-premise corrections by measurement: fetch-depth:0 ALREADY on the fan checkout since C07 (D44(3)); PUSH_URL_GH/PUSH_TOKEN_GH are SHARED-LIVE keys (build-charts :508-509, build-containers :282) — placement-in-main-sync dies, keys MUST NOT be deleted (D44(6)); t45 recount MEASURED main-sync 3->1 total 44->42, the brief's 3->2/44->43 miscounted push-gh's TWO pipefail blocks (D44(5)). Cross-file anchor: coder-template-push.yaml:136 re-cites main-sync.yaml:151-168 in-commit + t18 gains a live-cite sweep leg (D44(7)). Fold: main-sync t3/t5/t7/t8/t9/t13/t17/t20 re-aims (GH-pair pin INVERTS to file-scoped zero), push-mirrors p5/p7 doc re-aims + GITHUB-shaped executed legs (main-branch landing + half-pair red), fleet verify. github URL joins the runbook as third once-each URL (per-file scope — argocd note's occurrence at :37 out of scope, D44(8)). D44(2) guard math: push-gh class == push-mirrors class byte-identical prod-only, dev behavior unchanged, zero widening. Re-gate one-liner RECORDED not planned (D44(4)). OQ-C12-a/b: owner mints github triple (BRANCH=main!) + the still-pending dev/proxy-backup sets BEFORE the re-merge, one window."
     },
     "C14a": {
-      "status": "pending",
+      "status": "superseded-to-optional",
       "wave": 13,
       "depends_on": [
         "C12"
@@ -399,8 +399,15 @@
       "note": "C14a PROBE (D45 probe-before-bet): dev-instance branch-push fire of a verbatim throwaway workflow (chunks/C14a.md carries the YAML byte-exact — author on LOCAL branch cf-159-probe, NO push by agents; OWNER leg: git push dev cf-159-probe -> read run ~30s -> push dev --delete; fallback ladder: dispatch-from-branch rung2, prod rung3; retry via cf-159-probe-2, never force-push). Measures on THIS engine: skip-cascade existence (obsF), (!cancelled()&&!failure()) bypass/freeze (obsA/obsB), needs.<job>.result enum values + always() (obsD/obsC), &&/|| precedence (obsE). Zero production diff, zero suite moves; artifact = RESEARCH.md '## Probe P-1' with the rows table + the C14b arm decision ((A) / (B'-via-always) / ESCALATE-if-obsF-runs). Predicted GitHub-compliant world: succ R, failme RED, skipme S, obsA RUNS, obsB absent, obsD RUNS w/ values, obsC/obsE/obsF absent."
     },
     "C14b": {
-      "status": "pending",
+      "status": "done",
       "wave": 14,
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED r2 (round-1 gates+belt exact with MAJOR-1 tense blocker; round-2 comment-diff confirmed: arms byte-stable, zero past-tense claims, 22/50/9/17 green)",
+      "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
+      "dev_session": "ses_dcd9003b3ffeRxx1tqdgbLB0Qz",
+      "review_session": "ses_dcd824cdcffeprVm4GVjwYJ2Dl",
+      "close_note": "C14b CLOSED per D48 ship-now: arm A compound gate byte-equal on advance-marker + push-argocd callers (needs lists untouched, D43 not re-grown); bump self-heal belt loud (truncate-before-loop, chart-named FAILED, tail-20, exit 1, t50 executed). Honesty fixes: 5 workflow + 8 suite-prose sites (2 beyond the review list) — 'probe queued; first live fan IS the observation'. Verification = next fan on a skipped-lane push; P-1 probe push now optional (branch cf-159-probe @ 971c75c03 may be deleted). Run's LAST planned change.",
       "depends_on": [
         "C14a"
       ],
@@ -774,6 +781,14 @@
       ],
       "status": "FOLDED — D47 rulings (symmetry into C14b; probe = agent-authors-branch, owner-pushes) applied to chunks/C14b.md + DECISIONS D47 + STATE; chunks/C14a.md and waves/ids unchanged",
       "summary": "C14b now ships ONE gate law over BOTH callers: advance-marker AND push-argocd caller if: take the same P-1-selected compound arm (guard byte-identical in parens, needs lists untouched — mirrors/coder stay out, D43 survives the symmetry). Suite-site inventory folded with exact line refs (t9 :455/:456/:457-459/:475, t3/t20 partition, t17 rows + :858 comment, a-series home-note :29-30 keeps a1-a9 [V], a3 :167 inner-guard, a7 :520-525 token-ban-as-phrasing-constraint, push-argocd.yaml :37-39 one token-free sentence, main-sync :76/:242-244/:97/:167-171 narrations). New ACs: compound byte-equal across both jobs (drift reddens), freeze-half rebuttal recorded in the inverted t9 message, a7 green despite the callee re-truth. t45/EIGHT frozen-count law restated (if-edits are line-level). Probe execution: dev wave 13 authors cf-159-probe (one commit off HEAD, verbatim C14a file), owner runs push/read/delete; dev-runner capacity (zero ready pods, C01-era EXPLORE §3.2) may make rung-1 silent — that IS a P-1 observation; rungs 2/3 stand. OQ-C14-a CLOSED (was the fold), OQ-C14-b stays rejected-recorded, OQ-C14-c (manual marker push) stays owner-side with the run-it-now recommendation. Self-note: a zero-byte stray (2026-159-NO-SUCH-FOLDER) was created by this round's shell slip and removed in-session — git status verified clean afterwards."
+    },
+    {
+      "chunk": "c14b-close",
+      "at": "2026-12-01T16:40+00:00",
+      "sessions": ["test-c14b ses_de25d9737ffe30G29C1r2lvVEF", "dev ses_dcd9003b3ffeRxx1tqdgbLB0Qz", "review ses_dcd824cdcffeprVm4GVjwYJ2Dl x2 rounds"],
+      "status": "CLOSED — C14b APPROVED r2; the run's LAST planned change lands with this commit",
+      "summary": "D48 ship-now executed: arm A compound gate byte-equal on advance-marker + push-argocd callers (needs untouched, D43 kept, all other jobs byte-stable per r2 diff-of-diffs), bump self-heal belt loud (t50 executed by dev AND reviewer solo), honesty sweep 5 workflow + 8 suite-prose sites incl two beyond the review list (:992, :1231 half) — zero past-tense P-1 claims remain, :492 role-keep accepted. Counts: main-sync 22, build-charts 50 (t45 1/14/42), mirrors 17, argocd 9, fleet admits unchanged, r7 clears committed. C14a -> superseded-to-optional: first live fan IS the P-1 verification; branch cf-159-probe deletable. Commit hygiene: explicit paths — cf-11 EXPLORE.md scout append EXCLUDED (foreign record, stays uncommitted for its own ticket), stray repo-root .log EXCLUDED (grant-denied deletes, owner one-liner: rm .log).",
+      "next_suggested": "owner: marker push + FF-merge + watch first fan (advance-marker RUNNING on a skipped-lane push = belt repaired); then AD-159 close-out ask"
     }
   ]
 }

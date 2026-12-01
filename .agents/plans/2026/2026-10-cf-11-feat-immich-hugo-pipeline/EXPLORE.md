@@ -204,3 +204,202 @@ deviations: none
 friction: fresh-clone artifact: the suite's `origin/main` diff base resolves to the SOURCE worktree's stale local main (217c49ad7) in a clone — first run failed h7 on the wrong base; re-ran with GPU_HOST_RUNNER_DIFF_BASE=b89acb5df, which is the true origin/main tip (b89acb5df is 16 commits past the last ArgoCD sync revision bc4b2a3fa only by post-sync commits)
 open_questions: (1) the cf-88 branch needs a re-land onto current main before h7 goes green (h8 then reachable, h6 sole red) — owner UUID fill + merge sequence: re-land → h1-h5/h7/h8 green + h6 green → merge → ArgoCD sync → runner registers cf-host:host → today's waiting run #239 (or the next morning's) auto-pick-up; (2) NEEDS 1-3 are the owner's; (3) NEEDS 4 is a record confirmation; needs research: none
 next_suggested: present the 2-leg owner batch (NEEDS 1-2, with the exact h6 slot shape) + the re-land plan for the cf-88 branch (agent-dev-local on the cf-88 worktree, same procedure as the 2026-11-06 cf-11 re-land), then merge + observe the first started run go loud on any unseeded secret
+
+---
+
+# EXPLORE — cf-88 merge-prep scout (agent-explore, 2026-12-01)
+
+Grounded read-only: git plumbing in worktrees (`merge-tree`, `rev-list`, `log`,
+`diff`, `show`), branch-file reads at tip, the ticket-folder records, and ONE
+live readonly-gpu-kubernetes probe. Nothing edited outside this section; no
+cluster mutation; no push/fetch. Measurement base facts: cwd worktree
+`cf-159-refactor-build-process` (refs shared with `/home/coder/SpencersLab`);
+cf-88 worktree `/home/coder/SpencersLab/.agents/worktrees/cf-88-feat-gpu-host-runner`
+reachable and CLEAN at tip `9bad618eb`.
+
+## 1 — The 5 commits (origin/main..cf-88-feat-gpu-host-runner)
+
+`rev-list --left-right --count origin/main...branch` = **29 behind / 5 ahead**
+(unchanged from the 11-30 report; local `origin/main` = `6a0cf932c`, 2026-12-01
+14:10). Merge-base = `ba51d9788` (the 11-30 rebase base — branch is one day
+stale, not weeks).
+
+| sha | what | files |
+|---|---|---|
+| `f203e6d34` | unblock: gpu prod host-mode runner slice + new contract suite + cf-11 record | services/gpu/prod/values.yaml, tests/services/gpu-forgejo-host-runner.sh (new), plan md, STATE.json |
+| `7ef52e000` | r2 owner rulings: urlFromDomain chart seam + record-reuse RULED OUT (v15.0.10 evidence) | + charts/forgejo-runner/templates/secret-runner.yaml, suite, md, STATE |
+| `029d04eae` | rebase-sync 2026-11-27: seam ADJUDICATED REDUNDANT + DROPPED (explicit pin); UUID slot filled 22a71ee4 (shared record, re-confirmed knowing 10-replica fleet); g7 resolved to main-side + scope gate | + custom-values/gpu/prod-values.yaml, tests/services/gpu-forgejo-runner.sh, secret-runner.yaml |
+| `37afe5604` | host-suite re-pin 26.11.5 (four literals, mirroring main's d28759991 sibling re-pin; attribution corrected) | tests/services/gpu-forgejo-host-runner.sh |
+| `9bad618eb` | handover record 2026-11-30: fully green at base ba51d9788 (host 22 ok, branch 22 ok, control 22 ok, charts diff empty) | STATE.json |
+
+Net diff `ba51d9788..9bad618eb`: **6 files, +1150/−22** (measured; the STATE
+handover says 1140+ — same shape, minor count drift, immaterial).
+
+## 2 — Conflict forecast: ZERO conflicts, proven twice
+
+- `git merge-tree --write-tree cf-88-feat-gpu-host-runner origin/main` →
+  tree `ff6ff289b`, **exit 0, no conflicted files**.
+- Also clean vs the *ahead-of-origin local main* (`git merge-tree` vs `main`,
+  6 record-commits ahead, tip `c1f43d68b`): tree `87dc66a71`, **exit 0**.
+- The expected cf-161 collision did NOT materialize: `ba51d9788..origin/main`
+  touches `services/gpu/prod/values.yaml` only 3 commits / +582−4, ALL in the
+  radiance-lane regions (`replicas: 0` rests — verified by diff grep); zero
+  lines move in the forgejo-runner regions where the branch's two hunks anchor
+  (the `charts:` list head ~line 120 and after the docker-twin
+  `replicas: 10` block ~line 384). `custom-values/gpu/prod-values.yaml` and
+  `tests/services/gpu-forgejo-runner.sh` are **untouched on main since base**;
+  `charts/forgejo-runner/` likewise untouched since base (empty
+  `git log ba51d9788..origin/main -- charts/forgejo-runner`).
+- STATE.json is co-edited by main's 6 local record commits and the branch —
+  different regions, still clean (proven by the second merge-tree).
+
+## 3 — What the host slice adds
+
+**services/gpu/prod/values.yaml** (branch tip numbering):
+- `:123-132` — `charts:` entry `forgejo-runner-gpu-host` (`namespace: default`,
+  `ServerSideApply: "false"` `:131`, `chart: forgejo-runner`) + the trio-
+  exemption comment (client-only runner takes no ingress; proxy leg N/A by
+  design, same posture as the docker twin).
+- `:387-434` — the values slice. Key lines: `url: https://git.spencerslab.com`
+  (`:400`, explicit pin — the r2 domain-derivation seam was adjudicated
+  REDUNDANT and dropped at `029d04eae`; the chart's per-slice `runner.url`
+  key is the surviving pattern), `backend: host` (`:401`),
+  **`labels: ["cf-host:host"]` (`:404`)**. Docker-only null-outs per the chart
+  contract: **`dind: null`** (`:409`, initContainers),
+  **`DOCKER_HOST: null`** (`:425`, env), **`socket: null`** (`:434`,
+  persistence); VCT list wholesale-replaced by one 20Gi ReadWriteOnce `data`
+  → `/data` (`:416-421`, no storageClass override — gpu default is
+  local-path); image `ghcr.io/ownyourio/forgejo-host-runner` **`tag: main`** +
+  `pullPolicy: Always` (`:430-432`, rolling is the designed shape).
+
+**custom-values/gpu/prod-values.yaml** `:120-133` — top-level
+`forgejo-runner-gpu-host.bitwardenIds.runner-token: 22a71ee4-1b7e-4ad2-ad5c-b4f80175a400`
+(`:133`) — byte-identical value to the docker twin's line (`:118`): the SAME
+ActionRunner record, owner-ruled 2026-11-23/24, with the fleet-scale WATCH
+comment inlined (daemon #11 on one row; last-Declare-wins `agent_labels`;
+shared task cursor; e50650f10 is the finding that established this).
+
+**Chart side: NOTHING in the slice** — h8 byte-pins the `charts/` diff empty
+(`tests/services/gpu-forgejo-host-runner.sh:833` region, leg map `:10-35`).
+Host-mode support already lives on main: `charts/forgejo-runner/values.yaml:111-114`
+(null-out contract, `backend: docker` default) and
+`charts/forgejo-runner/templates/secret-runner.yaml:18-50` (the null-out
+fail-gate naming argo-cd#16312 + its remedies) + `:96-105` (host config
+render). `containers/forgejo-host-runner/` merged on main; `:main` published
+(CI run #166; ghcr manifest 200 verified 2026-11-23 per EXPLORE §above — NOT
+re-probed today, UNKNOWN freshness).
+
+**Tests**: new 1009-line `tests/services/gpu-forgejo-host-runner.sh` (legs
+h1–h8; h1 asserts the charts entry incl. SSA "false" `:229-231`; h7 simulates
+ArgoCD's null-stripping and demands the fail-gate fire `:608-613`, plus the
+docker-path byte-identity regression gate; ACT_LABELS re-pinned to the baked
+`forgejo-runner:26.11.5` quartet `:660-664`; h6 value-agnostic UUID-slot leg,
+runs LAST). `tests/services/gpu-forgejo-runner.sh` `:986+` — the g7
+fifth-class fence is scope-gated to fire only when the exact
+`        replicas: 10` line moves, so the host slice (which carries 3 of the
+4 scaffold lines) rides its own suite instead of the docker fence. **Contract
+legs extend as anticipated: yes — both suites are branch-side and main hasn't
+moved either file since base.**
+
+## 4 — Ticket-folder state (there is no standalone cf-88 folder)
+
+`glob .agents/plans/**/*cf-88*` → none; `git ls-tree` on BOTH refs → none. The
+cf-88 records ride this cf-11 folder: `STATE.json` `plan_status: "complete"`,
+`final_review` **APPROVED** 2026-11-24 (all legs own-hands green; TP2 model per
+owner directive), and `handover_round_2026_11_30` is the freshest round record.
+`cf88_followup.pending` (11-07 vintage) is superseded by the 11-23/24 reland +
+`blocked[]` entries. **Open owner legs per the records**: (a) push (branch was
+NEVER pushed — no remote ref, no PR; that is why the owner "didn't see the
+work" — handover `root_cause_of_invisibility`), PR + merge; (b) ArgoCD sync;
+(c) the shared-record Declare + label-flap WATCH; (d) site Actions seed (5
+secrets + IMMICH_URL); (e) card → Review / release, Finished human-owned.
+Registration scope is NOT open: ruled **org-scoped** (DECISIONS.md `:41` R3,
+"the chart stays scope-agnostic; scope lives in where the owner creates the
+record"; EXPLORE.md `:193`), and the reuse record inherits the docker twin's
+existing scope. Shared-uuid last-Declare-wins: ruled INTENDED by the owner
+2026-11-23/24 (DECISIONS.md `:58-59`) despite the 4d4474a78-era server
+evidence that first ruled reuse OUT (STATE `cf88_followup.round2.ruling2`) —
+the flip is owner law, watch stands. The old card-#88 plan folder lives only on
+the **superseded orphan branch** `cf-88-feat-gpu-prod-forgejo-runner`
+(`cd5862e81`, 2026-11-03, ~567 behind; DECISIONS 2026-11-23 item (4): "leave
+for owner hygiene").
+
+## 5 — REBASE vs MERGE recommendation
+
+**Merge as-is (PR + owner merge-commit). Zero conflict work; no rebase needed.**
+Evidence: merge-tree clean vs origin/main AND vs the ahead-of-origin local
+main; recent main lands exactly this way (`72786da8e` "Merge branch
+'cf-161-chore-update-radiance'", `593f759a8`, `773a8c2e8`); the branch is
+freshly rebased (base ba51d9788, 11-30) and fully green at that base. A rebase
+onto `6a0cf932c` would ALSO replay cleanly (main moved none of the branch's
+5 other files and only foreign regions of the sixth — incl. the two
+intermediate commits' now-reverted `secret-runner.yaml` touch), so if the
+owner prefers a FF-shaped PR it is a ~2-minute mechanical `rebase` + suite
+re-run, not a conflict session. Human minutes for conflict resolution: **0**
+either way. Semantic hot spots to re-verify post-land (not conflicts, drift
+sentries): h7's ACT_LABELS pins and g7's replicas-fence — both green against
+current main. **Calendar-pin verdict: no drift** — the branch's 26.11.5
+re-pin (`37afe5604`, suite `:660-664`) already matches main's baked labels
+(`charts/forgejo-runner/values.yaml:154-158`); the slice itself pins
+`forgejo-host-runner:main` (rolling, `:430-432`), so nothing in the slice
+needs re-pointing. Residual risk only if main bakes 26.12.x before landing:
+then re-pin the same four literals (~5 min, same shape as 37afe5604; only
+h7 goes red — nothing else). **Validation gotcha (FRICTION.md `:26`, open):**
+the host suite resolves its origin/main diff base from the SOURCE checkout's
+local `main` ref — local main here is 6 record-commits AHEAD of origin/main
+(`c1f43d68b`) — run with `GPU_HOST_RUNNER_DIFF_BASE=<true origin/main tip>`
+or land first and re-verify, never trust the ambient ref.
+
+## 6 — Post-merge checklist (distilled from the ticket's own records)
+
+1. **Land**: owner pushes the branch (`git push -u origin
+   cf-88-feat-gpu-host-runner` — push is owner-authorized, the coord grant
+   denies it; handover `on_green`), opens PR, merges. (Also the owner's call
+   whether to first push the 6 ahead local-main record commits; either order
+   merges clean — proven.)
+2. **ArgoCD sync confirmation**: gpu-appset must spawn Application
+   `gpu-forgejo-runner-gpu-host` (live probe 2026-12-01: only
+   `gpu-forgejo-runner-gpu` exists among the 25 Applications; no host STS —
+   deployment truly pending, confirmed not assumed). Watch the first sync:
+   charts entry rides `ServerSideApply: "false"` + inline `valuesObject`
+   (`services/gpu/prod/templates/appset.yaml:137,:147-148`), so if the
+   null-outs are lost in the K8s/Argo round-trip (argo-cd#16312) the chart
+   gate REFUSES the render loudly (`charts/forgejo-runner/templates/secret-runner.yaml:50`)
+   — the documented remedy sits in that same message: flip the host
+   charts-entry to `ServerSideApply: "true"` or move the slice to an external
+   values file. A red first sync is the designed fail-loud, not a revert
+   trigger.
+3. **Registration scope**: record 22a71ee4 is org-scoped per ruling (DECISIONS
+   `:41`); confirm the host daemon appears in the org runner list after
+   Declare (public API 401s — check in the instance UI; EXPLORE Q2 boundary).
+4. **Label-flap watch** (same runner record as the docker release): the host
+   daemon's Declare rewrites `agent_labels` for the WHOLE row
+   (last-Declare-wins) — routing alternates between `cf-host` and the act set
+   on any daemon (re)start across the fleet. Live note: docker twin shows
+   **8/8** ready STS `gpu-forgejo-runner-gpu` today (4d old) vs the records'
+   10-replica assumption — one owner scale act happened somewhere since 11-27;
+   UNKNOWN which; fleet-watch arithmetic is 8+1 daemons on the row today.
+   Post-merge watch both directions + the 06:00 cron; owner may retire the
+   docker twin later (DECISIONS `:58`).
+5. **Site pickup**: waiting CuratedForest.com run #239 (or the next 06:00
+   schedule) should claim cf-host jobs automatically; first real runs fail
+   loud on the unseeded Actions surface until the owner seeds the 5 repo
+   secrets + `IMMICH_URL=https://immich.spencerslab.com` (STATE `blocked[]`,
+   plan user-action 8 `:243`). UNKNOWN today whether #239 still queues
+   (API boundary, 401).
+6. **Card/close hygiene**: card → Review + `pipeline_release(done)` per
+   handover `on_green`; in-work mark stays open until the owner declares the
+   ticket complete; hygiene backlog — superseded orphan branch + worktree
+   (5e680f) left for the owner.
+
+## UNKNOWN register (honest gaps)
+
+- Why the docker twin runs 8/8 rather than the recorded 10 (no record leg read
+  a live scale; owner-side event since 11-27).
+- Live board state of cards #11/#88 (not probed; records-based only).
+- Queued-state of site run #239 and the live runner-record scope display on the
+  infra instance (both behind the 401 auth boundary; EXPLORE Q2 precedent).
+- `ghcr.io/ownyourio/forgejo-host-runner:main` freshness today (last proved
+  11-23; assumed published given CI cadence).
+- Whether the owner wants the 6 ahead local-main record commits pushed before
+  or after the cf-88 land (both orders merge-tree-clean).
