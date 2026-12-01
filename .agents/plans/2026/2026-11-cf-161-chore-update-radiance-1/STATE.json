@@ -4,8 +4,8 @@
   "plan_status": "approved",
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
-  "current_wave": 2,
-  "updated_at": "2026-12-01T02:50:00Z",
+  "current_wave": 3,
+  "updated_at": "2026-12-01T03:40:00Z",
   "kickoff": {
     "slug": "cf-161-chore-update-radiance-1",
     "type": "chore",
@@ -53,18 +53,18 @@
       "handoffs": []
     },
     "C02": {
-      "status": "in_progress",
+      "status": "done",
       "wave": 2,
       "depends_on": [
         "C01"
       ],
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": null,
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED (nit1 apostrophe normalization deferred to next touch of those lines; reviewer's brief-citation observation recorded as reviewer-side noise — the cited strings do not exist in the actual C02 brief; D49 verified a legitimate run-0-convention cross-ticket citation)",
       "handoffs": []
     },
     "C03": {
-      "status": "pending",
+      "status": "in_progress",
       "wave": 3,
       "depends_on": [
         "C01",
@@ -74,7 +74,7 @@
       "review_rounds": 0,
       "last_verdict": null,
       "handoffs": [],
-      "note": "Lands radiance-i4r UNROUTED (no catalog trio) on purpose: the rung question is open (NEEDS_INFO-3) and an unrouted lane is inert. C04 supplies the rows and flips this lane's peer floor 1 to 0."
+      "note": "Lands radiance-i4r UNROUTED (no catalog trio) by chunking design: C04 supplies the rows and flips this lane's peer floor 1 to 0. The rung question is RULED (D18: 4/0/0) — unrouted-until-C04 is sequencing, not an open gate. Split per role floor: dev lands services lane block + NOTES + roster note + CI step; test lane then lands the test-dir authorities (LANES/pool/kv/ctx maps, evidence, roster grammar, relocation) exactly as routed for C01."
     },
     "C04": {
       "status": "pending",
