@@ -221,3 +221,80 @@ the plan format, not code findings, and the CI criterion (score floor + no error
 diagnostic) is unaffected. Real prose in these files stays ≤100 columns and carries no trailing
 whitespace (checked). `EXPLORE.md` and `RESEARCH.md` carry long table rows from their own
 authors; this stage does not reformat them — the instruction is to leave them untouched.
+
+## Final whole-plan review — 2026-12-01, CHANGES_REQUESTED (one blocking leg, everything else exact)
+
+Solo review of the complete artifact `ba51d9788..20d880bb9` per D21 (the reviewer ran alone;
+all numbers below are solo-measured on the tip tree). The seven-lane end state is verified
+correct at every authority; ONE validation the plan's own `## Commands` lists rc=0 is
+deterministically red at the tip, introduced by the run's last commit, and attributed nowhere.
+Per the no-unattributed-red rule this is CHANGES, not APPROVE-with-a-note — the plan's quoted-reds
+list is closed and T2 is not in it.
+
+**BLOCKER — `bash tests/notes/radiance-q27-boot.sh` T2 (red at tip, 5/5 deterministic).**
+20d880bb9's D21 isolation fix (`e["TMPDIR"] = str(root)` in `compose_serve_argv.run`) makes the
+sandboxed serve FORM write the config at `$TMPDIR/radiance.yaml` = `/tmp/radiance-serve-XXXXXX/…`,
+so the composed argv no longer reads `--config /tmp/radiance.yaml`; q27-boot T2 compares the
+note block's flag/VALUE multiset against the composed argv, so the path rides the equality and
+the leg reddens (`note-side {'--config /tmp/radiance.yaml': 1}, composed-side
+{'--config /tmp/radiance-serve-XXXX/radiance.yaml': 1}`). Proven introduced by that commit: T2
+passes (rc 0) on f0f5dbb04 and b94a0e973 with the app-template dep vendored; the fix round's only
+behavioural delta is the TMPDIR line. Blast radius is exactly this leg: the runbook T2 twin walks
+`facts["config"]` (path-free) and stays green; the 391-test suite is green. The note itself is
+PRODUCTION-truth (a pod boots `/tmp/radiance.yaml` — TMPDIR unset) and must NOT be edited; the
+re-aim is test-side (normalise the sandbox root out of the compared `--config` value, or compare
+`facts["config"]` bytes and the `--config` flag token, keeping the one-block law and the planted
+teeth). Repair rides the test lane, one leg; the FRICTION row attributing the side effect lands
+with it. Re-run after: q27-boot full (6 ok) + the relocation/runbook twins (blast-radius pair).
+
+**Exact measurements (all solo, PATH=$HOME/.local/bin:$PATH).** radiance suite 391 passed / 0 failed
+(27.75 s); llama-swap 521 passed / 9 skipped; `receipt_gate.py --commands` rc 0, `--gate` rc 1 with
+EXACTLY seven refusals; surface.sh bare 9-ok rc 0; M9 rc 0 (seven trios, two named zero-lanes,
+21 rows, per-row ctx, seven pairwise-named ties, planted-collision teeth hold); roster 5-ok;
+relocation 8-ok; runbook 5-ok; host-tuning 4-ok; q27-boot T1+T3–T6 5-ok (T2 = the blocker);
+tp2 3-ok; amd-gpu-naming 5-ok; `helm lint` + `helm template` green for charts/radiance and
+charts/llama-swap, zero `OVERRIDE_*` bytes in either render; base-umbrella render rc 0 over the
+gpu values with exactly the seven radiance appNames in the charts appset and the k8s-monitoring
+element carrying `scrapeInterval: 15s` at the inner alias path (zero `kind: Application` docs in
+any state, per the re-aimed C07 witness); golden↔render peers byte-equal across all eight keys;
+the six per-lane evidence files structurally byte-equal to the render, floors 4/3/2/1 + named 0/0;
+`npx aislop ci --changes` score 100 / 0 errors / 0 warnings (163 files); `rulesync generate
+--check` no-op.
+
+**Owner-ruled end state — verified.** Fleet 5→7, all new lanes `replicas: 0` (fn stays 1); the
+five-lane byte-identity holds at fleet scope (the whole `services/gpu/prod/values.yaml` diff has
+exactly FOUR minus lines, all in the sanctioned q27 comment-era rewrite, zero value bytes); i4r =
+pack `qwen3.8-next-flash-iqr-v4.rad`, kv `i4r`, native 262144, NO rope env, TP2 r9700 "2", 110Gi,
+trio 4/0/0; long-context = same pack, `i4r`, quoted `rope-scaling: "yarn:2"` (the fleet's ONLY
+rope byte and ONLY ctx divergence, 524288), TP2, 110Gi, trio 3/0/0; catalog 15→21 rows with the
+two named no-cheap-queue lanes exactly, seven ACCEPTED_LOW_TIES pairs pairwise-closed with the
+live `lowTieErrors` call restored; memlock ships ZERO pod-spec/node bytes (the whole-diff security
+grep lands only in test witnesses and decision prose; the chart template delta is NOTES.txt only);
+scrape = the gpu umbrella 15s block mirroring gpu-ai verbatim (diff-verified), gpu-ai and every
+other cluster at zero diff bytes; the band = record-only, keys exactly {radiance-long-context},
+floor 4, bar 8 intact for the six, zero runtime behaviour change.
+
+**Quoted reds — hold exactly, unedited.** charts/amd-gpu 14F/23P here (calendar-shape + unvendored
+app-template in a fresh checkout; the chart is zero-diff in the range); `cf160-pointers.sh` p3 still
+fails on the cf-140-deleted subject (script zero-diff in the range); `surface.sh M8` rc 1 still
+naming C05 — the wave widened the M8 fail TEXT honestly (FIVE→SEVEN trios) without touching the
+parked arm's verdict, SKILL.md last touched pre-run (cf-160 C05), no silent fix; named in
+`deferred[]` for the PR body.
+
+**Non-blocking findings.** (1) `deferred[]` carries every owner-executed leg cold-executable
+(drop-in with pre/post receipts + stop rule, U-1..U-5 + M prints, argocd diff, W7900, 84-day
+plugin, tool-calling A/B, gpu-moe row) but not the chunk-level next-touch carry-overs (C04 nits
+1–3, C05 pair-law proximity + band-below nit, C06 nits 1–3 + D1/D2, C07 tmp_path migration) —
+they live honestly in the chunk rows and D21; folding them into one deferred[] row would make the
+next test-lane touch greppable. (2) cosmetic: `ACCEPTED_LOW_TIES` carries one self-pair
+(`qwen3.8-27b-radiance-i4r` × itself) that the pairwise matcher can never consult (a lane never
+ties itself) — noise in the named set, next test-lane touch. (3) M8's parked-arm deferred row
+could name the regeneration (SKILL.md re-pin) more explicitly for the PR body.
+
+**Laws held simultaneously (whole-plan lens).** absent-means-absent rope (one authoring lane,
+quoted, positive-both-ways boot witness); named no-cheap-queue exception (exactly two lanes, the
+planted third non-strict trio reddens); pairwise tie closure (seven pairs, both-direction teeth);
+fractional M truth (4.7 parses 4.7, refusals quote the log's own figure); band-is-the-only-bend
+(the six unruled lanes refuse at 6.5); zero pod-spec change; single-ctx divergence; every authority
+at seven — values file, NOTES, roster, acceptance note, receipt block, M9, CI steps, no home left
+at five/six. No open NEEDS_INFO; every chunk row carries its verdict trail.
