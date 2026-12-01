@@ -498,6 +498,70 @@ rlimit for real mlock() charges, but the engine's tier gate reads the
 PRINTED rlimit — whether it setrlimits first is an open engine-behavior
 question, MOOT because §3 kills the tier arithmetically.
 
+[2026-12-01 cf-161 C06 DATED CORRECTION (cf-161 RESEARCH round 2 — the
+R2.x block in that ticket's RESEARCH.md; owner ruling D18)
+— the nuance above and the "why the number matters" scoping are
+SUPERSEDED, one link per hop, the text kept as written history:
+
+(1) The kernel rule is SETTLED at this node's 7.3 line: a CAP_IPC_LOCK
+HOLDER is exempt from RLIMIT_MEMLOCK (mm/mlock.c at tag v7.3:
+`locked <= lock_limit || capable(CAP_IPC_LOCK)`; man-pages 6.19,
+mlock(2) ENOMEM). The 2023 cgroup-pins series that would have removed
+that bypass was never merged.
+
+(2) The cap is INERT in this pod shape, so the 8 MiB soft limit REALLY
+BITES: containerd v2.3.4 clears the ambient set unconditionally
+(container_create.go: "Clear all ambient capabilities…") and the serve
+process runs as uid 65532, whose execve clears the permitted and
+effective sets (capabilities(7)). pods_get proves the SPEC REQUESTS
+IPC_LOCK — it never proved the process HOLDS it effectively. At v7.3
+this ENOMEM is reachable almost only on the !capable path (a populate
+failure remaps to EAGAIN), and the engine NEVER calls setrlimit (v2.4.1
+tree: getrlimit sites only) — the "open engine-behavior question" above
+is CLOSED, and vm.memlock_cap_mode drops out as the explanation; it is
+not what bites here.
+
+(3) The engine's ", RLIMIT_MEMLOCK is 8.00 MiB" clause is an
+attribution coincidence, not a measured cause: the warn site appends the
+rlimit text whenever the soft limit is finite, WITHOUT consulting
+CapEff (a different engine function, lockable_room, does check bit 14).
+What failed is the SWAP-LOCK (mlock2 over the ~12.59 GiB per-rank
+pinned range); the card-reachable DRIVER pin measures GOOD — the D28
+scope law above stands for the driver path. The warning is
+once-per-process, so a second refused range (the KV mirror's) prints
+nothing: the second witness is the owner's boot-receipt list, and
+VmLck is unreadable from CI — which is exactly why it cannot be a CI
+check.
+
+(4) The exposure is residency insurance under host memory pressure,
+never boot and never capacity arithmetic: the KV host mirror admits with
+mlocks = false (kvstream bringup passes the mlock flag off), so RLIMIT_
+MEMLOCK never enters its admission, and the engine uses a refused range
+all the same — "a reclaimed page makes the driver evict and restore
+every queue of the process" is the whole cost. That is why no cf-161
+lane carries a memlock condition.
+
+(5) The routes, priced and now settled. R2 — the node
+LimitMEMLOCK=infinity drop-in — is RULED (D18, 2026-12-01) and
+OWNER-EXECUTED: a systemd drop-in on k3s.service, daemon-reload and a
+k3s restart, the owner-executed act whose restart ROLLS EVERY POD ON
+NODE gpu, fn serving-included — scheduling that window is owner-owned.
+PRE-LEG baseline reads the owner takes first: CapEff bit 14, soft AND
+hard Max locked memory, VmLck / smaps_rollup Locked: / cgroup memory.stat
+unevictable, and vm.max_map_count vs the map count. POST-LEG
+acceptance: the RLIMIT_MEMLOCK 8.00 MiB boot warning must NOT reappear
+and VmLck on the serve process must be > 0. R3 (runAsUser: 0 — the one
+case caps survive execve) is considered and NOT chosen: it reverses the
+dedicated-UID ruling. R4 (accept-and-record) is considered and NOT
+chosen: it leaves 12.59 GiB swappable indefinitely. The rlimit raise is
+a NODE act, never a lane edit; the capability already ships in the
+chart SPEC for every release and stays route-agnostic there — the caps
+witness reads the SPEC and must still pass after the drop-in lands.
+No per-pod expression still holds: rlimits are not sysctls, containerd
+v2.3.4 has no default_ulimits (it STRIPS spec rlimits, so containers
+inherit k3s.service's, and the unit sets no LimitMEMLOCK — systemd's
+8 MiB default reaches the pod), and kubernetes#56374 is open since 2017.]
+
 ## 3. DIO-NGRAM — the RAM tier is arithmetically DEAD; disk spans are live
 
 Report token (reprinted 15:01Z): `the filesystem reports no direct-I/O

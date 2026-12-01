@@ -32,12 +32,16 @@
 > a prefix of the retired one, so any contiguous literal would trip the C01 zero-stale
 > sweep on this file itself.
 
-## The roster — six claimants, one pool of two
+## The roster — seven claimants, one pool of two
 
 [2026-11-30 cf-161 C04, dated: the pool grammar is now TWO pools — the
 six claimants below hold `amd.com/gpu-r9700` (2 cards, the TP2 tier) or
 `amd.com/gpu-w7900` (1 card, the repointed TP1 tier). The cells name which;
 the steady-state rows carry the W7900-wave corrections.]
+[2026-12-01 cf-161 C04, dated: "six claimants" above is the W7900-wave count —
+the grammar now binds SEVEN: radiance-long-context lands as the seventh
+claimant and the TP2 tier's fifth lane, its row carries the cells and the
+steady-state table carries its bookings.]
 
 [radiance, radiance-q27, radiance-flash-tp1, radiance-q27-tp2] — four releases off
 the one `charts/radiance` chart, per the roster `chart:` override — relocated as-is
@@ -68,7 +72,8 @@ the U-1 `free -m`/allocatable print before any sync.
 | `radiance-flash-tp1` | 1 | 0 | qwen3.8-flash-next-radiance-tp1 | 110Gi / 110Gi (same ~66 GiB-class working set as fn) | `gpu-radiance-flash-tp1` | http://gpu-radiance-flash-tp1.default.svc.cluster.local:8000 | fn DOWN first (2+1 over a pool of 2); alone on the pool it fits; WITH q27 it is the new YES row: 110 + 24 = 134 ≤ 137.5 (was "RAM-wise NO at held values" on the gpu-ai node); 502-loud while parked — [2026-11-30 cf-161 C04: pool `amd.com/gpu-w7900` (single card, the Q5 repoint). The WITH-q27 YES row is history: both TP1 lanes now claim the ONE-card pool, so 1+1 > 1 and at most one TP1 is UP; fn + this lane spans pools — claim-schedulable, RAM-blocked at 110 + 110 + ~25 > 137.5] |
 | `radiance-q27-tp2` | 2 | 0 | qwen3.8-27b-radiance-tp2 | 24Gi / 24Gi (unchanged conclusion, new node home) | `gpu-radiance-q27-tp2` | http://gpu-radiance-q27-tp2.default.svc.cluster.local:8000 | takes BOTH cards alone (2 of 2) — everything else must be DOWN while it is UP. [2026-11-23 C02, RESEARCH V5/S10 — the second-card cost, corrected]: the host-RAM pin is UNCHANGED (7.89 GiB pinned in BOTH the TP1 and TP2 rows) but the card-VRAM pool grows ~3x (12.48 → 40.08 GiB, ~199k → ~663,600 tokens at the ~64 KiB effective cost) — the second card buys KV headroom and speed at a wiring overhead (1.67x), not a host-RAM story. [2026-11-30 cf-161 C04: pool `amd.com/gpu-r9700` unchanged — the TP1 repoint frees BOTH R9700s for the TP2 tier; a q27-TP2 beside the TP1 q27 lane is a spans-pools row, see the steady-state table] |
 | `radiance-q27-i4r` | 2 | 0 | qwen3.8-27b-radiance-i4r | 24Gi / 24Gi (the Q9 band HELD by D10 — the smaller KV is a reason to watch the boot print, not a reason to pre-shrink the pair) | `gpu-radiance-q27-i4r` | http://gpu-radiance-q27-i4r.default.svc.cluster.local:8000 | the fifth release (cf-161 C03, owner Q4 ruling 2026-11-30): the same q27 TP2 geometry and pack as the row above, with the smaller-KV class — the lane's whole authored difference is its passed-in `RADIANCE_KV_CACHE_DTYPE` (i4r here, i8 on the twin). Takes BOTH cards alone like its twin, so the two TP2 variants are ALTERNATIVES: at most one TP2 lane UP (2 + 2 > 2), and 502-loud while it rests. Replaces the branch-held fp8v4 row this slot held pre-conversion (cf-161 C02 retirement record above; that dtype id names no live surface). [2026-11-30 cf-161 C04: pool `amd.com/gpu-r9700` unchanged — the freed-two arithmetic above governs this tier] |
-| `radiance-i4r` | 2 | 0 | qwen3.8-flash-next-radiance-i4r | 110Gi / 110Gi (fn's band MIRRORED by D12 — same pack, pool and posture, so the printed-budget price is fn's price; the boot print adjudicates this lane's own figure, and the smaller KV is again a reason to watch the print, not to pre-shrink) | `gpu-radiance-i4r` | http://gpu-radiance-i4r.default.svc.cluster.local:8000 | the sixth release (cf-161 C03 rework round, D12): fn's flash KV sibling on the byte-identical pack — fn's native 262144 window with NO rotary override authored; the lane's two authored leaves are its passed-in `RADIANCE_KV_CACHE_DTYPE` (i4r here, i8 on fn) and its own served id, counted inside this pair exactly as the q27 pair above counts its own — pair-scoped, never fleet-scoped. Takes BOTH cards alone like fn, so fn + this lane never co-boots: claims 2 + 2 > 2 first and RAM 110 + 110 + ~25 > 137.5 besides; at most one TP2 lane UP, 502-loud while it rests. Its acceptance bar is the STRICT one (D13): the printed M must EXCEED fn's printed figure — beating the live number, not just meeting the fallback 8, is the pair's point; the ruled miss-response stays the one-line `RADIANCE_KV_CACHE_DTYPE` edit to i6r plus a DECISIONS line. Pool `amd.com/gpu-r9700` FORCED (plan D10: the node advertises no W7900 key). Shipped UNROUTED: no catalog row carries the id yet, so the peers floor 1 is inert — C04 lands the trio and flips floor and rows together (D18). |
+| `radiance-i4r` | 2 | 0 | qwen3.8-flash-next-radiance-i4r | 110Gi / 110Gi (fn's band MIRRORED by D12 — same pack, pool and posture, so the printed-budget price is fn's price; the boot print adjudicates this lane's own figure, and the smaller KV is again a reason to watch the print, not to pre-shrink) | `gpu-radiance-i4r` | http://gpu-radiance-i4r.default.svc.cluster.local:8000 | the sixth release (cf-161 C03 rework round, D12): fn's flash KV sibling on the byte-identical pack — fn's native 262144 window with NO rotary override authored; the lane's two authored leaves are its passed-in `RADIANCE_KV_CACHE_DTYPE` (i4r here, i8 on fn) and its own served id, counted inside this pair exactly as the q27 pair above counts its own — pair-scoped, never fleet-scoped. Takes BOTH cards alone like fn, so fn + this lane never co-boots: claims 2 + 2 > 2 first and RAM 110 + 110 + ~25 > 137.5 besides; at most one TP2 lane UP, 502-loud while it rests. Its acceptance bar is the STRICT one (D13): the printed M must EXCEED fn's printed figure — beating the live number, not just meeting the fallback 8, is the pair's point; the ruled miss-response stays the one-line `RADIANCE_KV_CACHE_DTYPE` edit to i6r plus a DECISIONS line. Pool `amd.com/gpu-r9700` FORCED (plan D10: the node advertises no W7900 key). Shipped UNROUTED: no catalog row carries the id yet, so the peers floor 1 is inert — C04 lands the trio and flips floor and rows together (D18). [2026-12-01 cf-161 C04, dated: ROUTED — the trio landed with this wave carrying the ruled rungs 4 / 0 / 0 (D18's swap) and the hop's floor byte flipped 1 to 0 in the same commit; the UNROUTED sentence above is history.] |
+| `radiance-long-context` | 2 | 0 | qwen3.8-flash-next-radiance-long-context | 110Gi / 110Gi (fn's band MIRRORED again by D12 — same pack and posture; the smaller KV and the doubled window change what the context COSTS, not the band it is admitted against; the boot print adjudicates, and the G2 ruling priced this lane's shortfall up front — floor 4, ruling 2026-11-30) | `gpu-radiance-long-context` | http://gpu-radiance-long-context.default.svc.cluster.local:8000 | the seventh release (cf-161 C04, D12/D18): the flash family's DEPTH LANE — fn's geometry and the byte-identical pack with FOUR authored differences: the passed-in kv input (i4r), its own served id, the 524288 window, and the YaRN x2 rotary override that makes it legal. Takes BOTH cards alone like its family, and with THREE 110Gi-class TP2 flash releases no two of them co-boot (the pack's fourth, TP1-claimed radiance-flash-tp1 at 110Gi too, is RAM-closed against each): fn + this lane and radiance-i4r + this lane are each claims 2 + 2 > 2 first, RAM 110 + 110 + ~25 > 137.5 besides; at most one TP2 lane UP, 502-loud while it rests. Its acceptance is NOT the KV pair's strict bar — it is the NAMED accepted-M-shortfall (G2, D4): the print is predicted near 4.2 against the bar 8, the receipt gate records an M inside [4, 8) as an owner-read warning quoting the raw print and refuses below the floor 4; the bar never moves and no derived figure routes (D13's band key set names this lane ONLY). Catalog trio 3 / 0 / 0 (D18's swap; one of the TWO named no-cheap-queue lanes, default 0 == low 0), peers floor 0 landed with the rows; the ladder's tie law closes over the zero-low set pairwise, five new named pairs (D19). Pool `amd.com/gpu-r9700` FORCED (plan D10: the node advertises no W7900 key). |
 
 Peer URLs are the Application-name Service routes without a `/v1` suffix (request
 paths append verbatim); the public chain stays `https://llama.spencerslab.com/v1`
@@ -119,6 +124,10 @@ receipt-gated by the U-1 print.
 | q27 + 27b TP2 | >2 | never reached | NO — claim-math again |
 | q27-TP2 + i4r (the two KV variants) | >2 | never reached | NO — same-model alternatives, not a pair: both TP2 shapes claim BOTH cards, so at most ONE TP2 lane is ever UP (cf-161 C03) |
 | fn + radiance-i4r (the flash KV pair) | >2 | never reached | NO — same-model alternatives on BOTH channels: both TP2 shapes claim BOTH cards (2 + 2 > 2, claim-blocked first) and 110 + 110 + ~25 > 137.5 closes the row on RAM besides; this pair ships for the strict-exceed boot print (D13), never for a co-boot (cf-161 C03) |
+| fn + radiance-long-context | >2 | never reached | NO — the depth lane is a TP2 shape too: claims 2 + 2 over the two-card pool first, and 110 + 110 + ~25 > 137.5 closes the row on RAM besides; it ships for the G2 accepted-shortfall depth receipt (floor 4, ruling 2026-11-30), never for a co-boot (cf-161 C04) |
+| radiance-i4r + radiance-long-context | >2 | never reached | NO — the same both-channel close (2 + 2 > 2, then 110 + 110 + ~25 > 137.5): the flash family's THREE 110Gi-class TP2 releases are pairwise co-boot-free — two contexts, three products, one pair of cards (the family's fourth, TP1-claimed radiance-flash-tp1 at 110Gi on this pack, pairs with none of them either — RAM closes those rows) (cf-161 C04) |
+
+The acceptance law for the flash KV pair radiance-i4r against fn (qwen3.8-flash-next-radiance) is an owner-run A/B through the routed traffic at the same 262144 window: non-regression AND the lane's printed M strictly EXCEEDING fn's printed M — beating the live number, not just meeting the fallback 8 — with the one-line `RADIANCE_KV_CACHE_DTYPE` edit to i6r plus a DECISIONS line as the only miss-response and never a shortfall band for this lane (D13).
 
 [2026-12-01 cf-161 C03 rework round, dated: the TP2 tier is now FOUR lanes —
 fn, q27-TP2, q27-i4r, radiance-i4r — every one of them claim 2 of the two-card
@@ -129,6 +138,23 @@ counts its versions inside the q27 pair, the flash pair counts its two inside
 the flash pair, and no sentence counts versions fleet-wide. C04's
 radiance-long-context will be the SEVENTH claimant and the fifth TP2 lane —
 the booking does not change when it lands, so it is named here now.]
+
+[2026-12-01 cf-161 C04, dated: the SEVENTH claimant landed — radiance-long-
+context joins the TP2 tier, which is now FIVE lanes (fn, q27-TP2, q27-i4r,
+radiance-i4r, radiance-long-context), every one of them claim 2 of the
+two-card `amd.com/gpu-r9700` pool: the tier still books at most ONE UP, now
+five lanes deep. The flash family now holds THREE 110Gi-class TP2 releases
+and NO two of them co-boot — claims close every pair first (2 + 2 > 2), RAM
+closes the flash pairs besides (110 + 110 + ~25 > 137.5); the family's
+fourth 110Gi-class release, TP1-claimed radiance-flash-tp1 on this same
+pack, pairs with none of them either — RAM closes those rows with no claim
+overlap; the two new rows
+above carry the bookings. The pair-count law still never generalizes
+fleet-wide: the q27 pair counts its versions inside the q27 pair, the flash
+KV pair counts its two inside that pair, and the fn↔radiance-long-context
+depth pair counts FOUR authored differences inside itself (the fourth being
+the rotary override) — each pair states its own count, nowhere fleet-scoped.
+The C03 block above stays as the four-lane-era record.]
 
 [2026-11-30 cf-161 C04 — rows the W7900 repoint re-ruled (the table above
 stays as the shared-pool era's history): a TP1 lane beside a TP2 lane now
@@ -197,8 +223,20 @@ restore step.
   (5/4/3/2/1) moved WITH the hops onto the gpu router, ranks not stolen (cf-160 C02);
   the two accepted NAMED low ties (D19's fn-low 1 == q27-TP2-low 1, and i4r-low 0 ==
   q27-low 0) are law precisely because five engines mean five separate
-  queues.
-- **The never-default law.** Four of the five radiance releases rest at
+  queues. [2026-12-01 cf-161 C04, dated: two more trios join below the fifth, the
+  owner's SWAP ruling of 2026-12-01 (D18): radiance-i4r 4/0/0 and radiance-long-context
+  3/0/0 — the concurrency lane above the depth specialist. BOTH new lanes carry
+  default 0 == low 0 under the dated NAMED amendment naming both: they are the two
+  NAMED no-cheap-queue lanes, and the five strict trios stay strict — a third
+  un-named default==low trio still reddens the ladder legs. The low-tie set now
+  closes over the zero-low set pairwise (D19's C(4,2) = 6): FIVE new named pairs
+  (q27↔radiance-i4r, q27↔radiance-long-context, q27-i4r↔radiance-i4r,
+  q27-i4r↔radiance-long-context, radiance-i4r↔radiance-long-context) join the
+  shipped q27↔q27-i4r tie — six zero-low pairs — and with the rung-1 fn-low ==
+  q27-TP2-low pair that is seven named pairs over seven engines and seven
+  separate queues. Both hops carry their OWN default-class floor 0 — the long-context byte
+  lands 0, the i4r hop's inert 1 flips here, rows and floor moving together.]
+- **The never-default law.** Six of the seven radiance releases rest at
   `replicas: 0`, and a parked lane's peers hop answers a loud 502 peer-proxy error
   (llama-swap neither health-checks nor hides peers — cf-143 D57). A resting lane is
   never a default and nothing ever fails over into one: 502 means the lane is parked

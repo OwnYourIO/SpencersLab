@@ -63,3 +63,25 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   I4R_C03_BASE_KEYS with wantAdded/wantRemoved sets · resolution: re-derived from the file with
   verified line numbers, C03 restated as base-UNTOUCHED (fifteen rows), C04's re-freeze restated
   (wantAdded empty, fifteen to twenty-one), and the correction recorded as DECISIONS D20 · fixed
+- 2026-12-01 · dev(C04, worktree env) · a fresh baseline worktree has no vendored chart deps, and
+  the helm-guarded suites SILENTLY SKIP one test per chart (helm_skip guards) instead of failing —
+  a green run with a shrunken count is the failure mode · resolution: run `helm dependency update`
+  for BOTH charts/radiance and charts/llama-swap before any suite battery (the C04 test session
+  did; counts verified against the expected pass/skip totals, not just rc) · fixed (operational)
+- [test C05, 2026-12-01, STOMPER]: mid-C05 the on-disk `receipt_gate.py` was
+  reverted to its pre-C05 bytes by an external writer while the test session
+  held verified edits (import check saw the new map, the next pytest run read
+  the old file; mtime came back stamped 03:33:22 — older than the session's
+  own write, so a snapshot-style restore, not a git op). All test-owned
+  surfaces were audited after every run; only receipt_gate.py was hit; the
+  C05 pass was completed against a re-applied write and the file verified
+  stable at suite end. The concurrent wave should not keep editor buffers of
+  gate-owned files open across the hand-back.
+- [test C05, 2026-12-01, AUTHORED-LEG REPAIR]: the C05 roster-law leg
+  (`test_c05_flash_pair_acceptance_law_is_published_in_the_roster_note`) was
+  authored unsatisfiable: its sentence splitter cut every decimal model id
+  ("qwen3.8-...") in half and its first-occurrence match lands on the roster
+  table's period-free cells before any prose. Both arms repaired test-side
+  (decimal-preserving boundary + existence semantics, dated in place); the
+  leg now closes with exactly one published law sentence — routed to the
+  doc wave as prose.

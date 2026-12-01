@@ -401,6 +401,26 @@ app-template:
       # fetch-init's staged tree reads group- AND owner-consistent in the
       # serve container (Q7 verbatim, non-privileged from day one — the
       # host-prep receipts gate first boot in the C06 runbook).
+      # [2026-12-01 cf-161 C06, dated correction (RESEARCH R2.4/R2.8, owner
+      # ruling D18): the MEMLOCK half of the rationale above is RETIRED —
+      # on the node's 7.3 kernel line io_uring rings are no longer charged
+      # to RLIMIT_MEMLOCK (b59cabf9b4ac, present at v7.3); "8 MiB PER UID"
+      # conflated the per-UID locked_vm usage counter with the process soft
+      # limit that is the ceiling (the 8 MiB is what k3s.service hands
+      # down); and a fresh uid bought no memlock budget — the serve
+      # container's IPC_LOCK request is inert for the exec'd process
+      # (containerd v2.3.4 clears the ambient set, and the execve into uid
+      # 65532 clears the rest, capabilities(7)), so the engine's swap-lock
+      # really failed against that 8 MiB. The rlimit fix is the owner's
+      # node drop-in (D18), never a uid choice. What still stands as the
+      # reason this shape ships: the card-path driver pin is not
+      # ulimit-charged and measures GOOD (the strata fact above), the uid
+      # stays non-colliding, and the staged-tree owner/group/fsGroup
+      # consistency (Q7) is untouched by any of it. The caps stay authored
+      # route-agnostic: they are real at the SPEC level — every release
+      # renders drop-ALL + IPC_LOCK and the route-agnostic caps witness
+      # binds them there — and uid 0 would be the only shape where they
+      # survive execve (route R3, considered and NOT chosen).]
       runAsUser: 65532
       runAsGroup: 65532
       fsGroup: 65532
@@ -531,6 +551,14 @@ app-template:
             # readOnlyRootFilesystem stays unset: the engine writes scratch +
             # the disk ngram tier, and this chunk ships no PVC to point it
             # at — the root FS is its scratch.
+            # [2026-12-01 cf-161 C06, dated: SPEC-level fact only — the cap
+            # lands in every release's pod SPEC (the route-agnostic render
+            # witness binds it there) but is inert for the exec'd uid-65532
+            # process, so it exempts nothing from the k3s-inherited 8 MiB
+            # soft limit; the io_uring half of the sentence above is stale
+            # on kernels carrying b59cabf9b4ac (rings exempt again). The
+            # raise is the owner's node drop-in (D18), never a cap story —
+            # see the dated pod-level correction above.]
             allowPrivilegeEscalation: false
             capabilities:
               drop:
