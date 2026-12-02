@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-02T12:45+00:00",
+  "updated_at": "2026-12-02T13:00+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -98,7 +98,7 @@
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
   },
-  "wave": 15,
+  "wave": 16,
   "chunks": {
     "C01": {
       "status": "done",
@@ -429,6 +429,16 @@
         "C14b"
       ],
       "note": "C15 D49 WRAPPER-CLOSE FIX (owner ruling, verbatim: 'Perhaps we need to have it run and report success on nothing to build?'): each of the three called lanes (build-containers.yaml, coder-template-push.yaml, build-charts.yaml) gains ONE always-materializing terminal job 'lane-complete' declared LAST, needs the lane's always-runs job (detect-changes / detect-changes / changes), NO if:, set -euo pipefail + echo naming the changed set — the wrapper then ALWAYS closes when its guard fires; skipped work reads as success. Engine bet + falsification table (close / still-stuck / green-over-red) in DECISIONS D49; first fan = observation. main-sync narration re-truth at the advance-marker comment (root cause = unclosable wrappers, D49). Suite fold: three job-set pins +1, t45 recount (+3 run-blocks, measured), new cross-file structural tooth (every needs-ed callee ends in an always-materializing job). Zero marker/caller changes; C14b arms untouched."
+    },
+    "C16": {
+      "status": "pending",
+      "wave": 16,
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "depends_on": [
+        "C15"
+      ],
+      "note": "C16 planned 2026-12-02 (agent-plan, D52 + the #434 ADDENDUM — the MATERIALIZATION fix): ZERO conditional skips inside the three gated callees. Job-level if: = role-guard-only, and only where the caller's fire implies it true (C16-1): containers build-release/build-pr take the root's widened guard BYTE-EQUAL; coder push byte-equal to its root; charts' five contains(vars.ROLE,'prod') stand (D52's named role class). Every skip decision moves STEP-level: per-leg 'leg guard' echo step FIRST (no if:, set -euo pipefail, quoted capture — the owner law, scripted) + 17 byte-pinned step-level if: expressions (6/4/3/4; contexts restricted to forgejo.event_name/vars.ROLE/needs.*.outputs — steps.*/matrix.* BANNED inside if:, unproven on the engine if-evaluator, C16-3). The zero-cell matrix dies: both detect scripts + the charts inline detect emit the [\"none\"] sentinel on every empty path (truthful stderr/echo announce; HAS_CHANGES computed PRE-swap; bump carries the sentinel INLINE preserving the F1 empty sha= write, C16-5). lane-complete jobs STAY byte-shaped (t23/w10/t18 pins hold) — comments re-truth to #433/#434 only (C16-8). main-sync comments-only, same-line-count (arms :173/:251 raw-byte-frozen, 253 lines, live cite :148-164 resolves). needs: lists byte-UNTOUCHED fleet-wide (#434 addendum law: needs-skips materialize — proven safe; the #434 bump-red = dind-socket blip, infra class, NOT scope). t45 EXPECTED recount MEASURED at plan time: charts 16, containers 14, main-sync 1, coder 7, fan-outs 3/2/3/3 = TOTAL 49 (four leg-guard blocks; MEASURE wins). t23 EVOLVES: role-only byte-roster + closure simulation (caller fires ⇒ every child materializes) with the charts-on-dev allow-list recorded (C16-2, OQ-C16-a KEEP recommended). Design calls C16-1..C16-9 in DECISIONS. Owner legs unchanged: marker push (OQ-C14-c), next-fan falsification watch (row 3 green-over-red ANSWERED by #434)."
     }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",

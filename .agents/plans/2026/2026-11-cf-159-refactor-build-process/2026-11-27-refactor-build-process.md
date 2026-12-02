@@ -133,7 +133,19 @@ question 9 and DECISIONS D8.
   named stderr, bounded tail, exit 1) and t45 VERIFIES **main-sync 1,
   build-charts 14, total 42 — MUST NOT MOVE (any drift = unintended shape
   change)**; ci-surface EIGHT fence verify (no file lands on main; the
-  probe lived on a deleted dev branch). Again: measure, don't trust:
+  probe lived on a deleted dev branch). **C15 (D49) moved the counts
+  itself** (job-set pins trio→quartet / 2→3 / 5→6 + per-lane shape legs;
+  t45 recount 42→45 — those numbers live in the Chunks-table row + delta
+  narrative below). **C16 (D52) folds again**: t45 RECOUNT — build-charts
+  15→16, build-containers 12→14, coder-template-push 6→7, main-sync 1,
+  TOTAL 45→49 (four `leg guard` blocks; the charts bump sentinel arm is
+  INLINE — zero new blocks; pyyaml-MEASURED at plan time, MEASURE-wins
+  stands); re-aimed pins = role-only job guards (containers RELEASE_IF/
+  PR_IF INVERT, the `!= '[]'` short-circuit pin dies), 17 byte-pinned
+  step-level guards, the `["none"]` sentinel on every executed empty-set
+  leg (both detect scripts, the charts detect cases + the t46 fixture),
+  t23 gains the role-roster + closure-simulation tooth.
+  Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
   `bash tests/services/gpu-forgejo-runner.sh` (22 ok — main's reverted suites,
@@ -177,6 +189,7 @@ question 9 and DECISIONS D8.
 | C14a | PROBE P-1: the needs-context expression family (skip cascade, !failure()/always(), needs.*.result values, precedence) measured on the dev instance via a throwaway branch-push workflow — zero production change | S | 13 | [C12] | pure data-gathering for C14b (D45's probe-before-bet: the gate shape ships PINNED to what the probe proved — this chunk exists so C14b never bets on unproven act/Forgejo semantics, the D9 trap); owner fire leg, branch self-deletes |
 | C14b | THE FIX: advance-marker gate runs on success-or-SKIPPED needs, frozen on failure/cancelled (FINDING-1 — belt frozen at 7a3aa3e30, bump storm); bump self-heal dies LOUD (chart-named stderr tail, FINDING-2) | M | 14 | [C14a] | the gate arm is SELECTED FROM THE P-1 TABLE (primary (A) `(!cancelled() && !failure()) && (guard)`, fallback B'-via-always, escalation if both die — D46(2)/(11)); the t15 function-ban INVERTS to a positive byte-pin, t17 sim re-keys to the observed table, t22 gains the belt legs; t45/EIGHT counts must NOT move [V] (design calls D46) |
 | C15 | THE WRAPPER CLOSE (D49): each called lane gains ONE always-materializing terminal `lane-complete` job (no if:, needs the lane root, echoes the changed set, exits 0 — "nothing to build IS a success"); main-sync advance-marker comment re-truth ONLY (root cause = unclosable call wrappers, run #430); C14b arms byte-frozen | M | 15 | [C14b] | the close shape rides the C14b-LANDED tree — its arms/needs (main-sync :172-173/:250-251) are byte-frozen [V] pins of this fold, and the re-truth lands on the C14b-narrated advance-marker comment region; suite fold: three job-set pins +1 (containers 3→4, coder 2→3, charts 5→6) + per-lane shape legs + t45 MEASURED recount 42→45 + main-sync's ONE new cross-file structural tooth (every gated callee ENDS in a no-if: terminal needing the always-runs root); D49 falsification table + tense law in the chunk (design is owner-ruled — recorded, not re-designed; routing per D50) |
+| C16 | THE MATERIALIZATION FIX (D52 + #434 addendum): ZERO conditional skips inside the three gated callees — job `if:` role-guard-only (containers/coder work legs byte-equal to their root guard; charts' prod guards stand), every skip decision STEP-level (`leg guard` echo step + 17 byte-pinned step `if:`s), the `["none"]` detector sentinel kills the zero-cell matrix (both detect scripts + the charts inline detect; bump inline arm keeps F1); lane-completes stay byte-shaped (comment re-truth only); main-sync comments-only | M | 16 | [C15] | the poison roster AND the fence both ride the C15-shipped tree: the lane-complete terminals + the t23 close-fence that C16 re-truths/evolves are C15's, the C14b arms stay byte-frozen, and the coder live cite `main-sync.yaml:148-164` must keep resolving; the sentinel moves the two detect scripts + the charts detect producer + their executed legs as ONE contract with the step-guards and the guard byte-pins (one commit-set contract, C08-over-C07 pattern; design calls C16-1..C16-9; #434 law: every `needs:` byte-untouched — needs-skips materialize; bump-red = dind blip, not scope) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -196,8 +209,9 @@ Ids keep the draft names; the table is listed in wave order.
 13. C14a
 14. C14b
 15. C15
+16. C16
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -495,6 +509,35 @@ tooth (every gated callee ENDS in a no-if: terminal needing the always-runs
 root) + D49/wrapper narration tokens; ci-surface EIGHT, push-mirrors 17,
 push-argocd 9, C14b compound-arm pins — all [V]. Design home: DECISIONS D49;
 routing per D50.
+
+**C16 — the D52 materialization fix (owner ruling 2026-12-02 + the #434
+addendum; wave 16, depends C15 — design RECORDED, per C16-1..C16-9).** The
+C15 live-fire (#433) fired falsification row 2: all three lane-completes ran
+green and the containers + coder wrappers stayed BLOCKED — build-charts closed
+because it is the lane whose every declared child MATERIALIZED; the #434 docs
+fan completed the closure matrix (charts closes RED over a failed bump with
+release/forgejo-publish as materialized NEEDS-skips; the if:-skipped legs are
+the only absentees; needs-skips are safe, job-level `if:` conditions are the
+only poison). The fix, engine-independent while the upstream fix lineage waits
+on a runner upgrade (forgejo 15.0.10, forgejo-runner 13.2.0): ZERO conditional
+skips inside the three gated callees — job `if:` survives only as a role guard
+whose TRUE set contains the caller's (containers work legs + coder push take
+their root guard BYTE-EQUAL; charts' five prod guards stand, D8), every event/
+role/set decision moves to STEP level (`leg guard` echo step first — the owner
+law "runs and reports", scripted — + byte-pinned step-level `if:` expressions
+using only engine-proven contexts), and the empty changed set emits the
+`["none"]` sentinel from every producer so no matrix is ever zero-cell
+(HAS_CHANGES computed pre-swap; bump's inline arm keeps the F1 `sha=` write).
+lane-completes STAY byte-shaped (t23 pins hold; comments re-truth); main-sync
+is comments-only (arms byte-frozen, same-line-count discipline, live cite
+resolves); every `needs:` byte-untouched fleet-wide. Verification = the next
+fan (row 1 close+marker-advance = confirmed; row 2 still-stuck = bounded
+status-quo, next ladder rung is runner/forgejo UPGRADE, owner-owned — never a
+third invented shape; row 3 green-over-red ANSWERED: #434 closed RED over the
+failed bump). Suite fold: guard-byte inversions + 17 step-guard pins +
+sentinel re-aims on every executed empty-set leg + t23 closure-simulation
+tooth (charts-dev allow-list recorded) + t45 MEASURED recount 45→49. Design
+home: DECISIONS D52 + C16-1..C16-9; routing per D53.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
