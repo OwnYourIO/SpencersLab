@@ -145,6 +145,18 @@ question 9 and DECISIONS D8.
   step-level guards, the `["none"]` sentinel on every executed empty-set
   leg (both detect scripts, the charts detect cases + the t46 fixture),
   t23 gains the role-roster + closure-simulation tooth.
+  **C17 (the dind prevention package, owner GO 2026-12-02) folds once more**:
+  t45 RECOUNT — build-charts 16→22, build-containers 14→18, main-sync 1→2,
+  coder-template-push 7→10, TOTAL 49→60 (fourteen `dind debug toggle`
+  blocks; pyyaml-MEASURED at plan time, MEASURE-wins stands); re-aimed pins
+  = the dev-forgejo-runner dind-tag literals (t2 rendered-parse + t13
+  grant-coupling, `29.9.2-dind`→`29.9.3-dind`) + a NEW gid-2375 re-check
+  stamp leg, the `leg guard` steps[0] pins → steps[1], the lane-complete
+  `len(steps)==1` pins → 2, and the t18 EVENT_SHA / t21 fan-entry live-cite
+  re-cites (insertion shift, same-commit duty); NEW sweep legs = the toggle
+  roster (shape invariants + counts 1/4/6/3) and the full timeout grid
+  (19-job byte-map + exactly nine step-level 3-minutes + zero on the seven
+  output-producing steps).
   Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
@@ -190,6 +202,7 @@ question 9 and DECISIONS D8.
 | C14b | THE FIX: advance-marker gate runs on success-or-SKIPPED needs, frozen on failure/cancelled (FINDING-1 — belt frozen at 7a3aa3e30, bump storm); bump self-heal dies LOUD (chart-named stderr tail, FINDING-2) | M | 14 | [C14a] | the gate arm is SELECTED FROM THE P-1 TABLE (primary (A) `(!cancelled() && !failure()) && (guard)`, fallback B'-via-always, escalation if both die — D46(2)/(11)); the t15 function-ban INVERTS to a positive byte-pin, t17 sim re-keys to the observed table, t22 gains the belt legs; t45/EIGHT counts must NOT move [V] (design calls D46) |
 | C15 | THE WRAPPER CLOSE (D49): each called lane gains ONE always-materializing terminal `lane-complete` job (no if:, needs the lane root, echoes the changed set, exits 0 — "nothing to build IS a success"); main-sync advance-marker comment re-truth ONLY (root cause = unclosable call wrappers, run #430); C14b arms byte-frozen | M | 15 | [C14b] | the close shape rides the C14b-LANDED tree — its arms/needs (main-sync :172-173/:250-251) are byte-frozen [V] pins of this fold, and the re-truth lands on the C14b-narrated advance-marker comment region; suite fold: three job-set pins +1 (containers 3→4, coder 2→3, charts 5→6) + per-lane shape legs + t45 MEASURED recount 42→45 + main-sync's ONE new cross-file structural tooth (every gated callee ENDS in a no-if: terminal needing the always-runs root); D49 falsification table + tense law in the chunk (design is owner-ruled — recorded, not re-designed; routing per D50) |
 | C16 | THE MATERIALIZATION FIX (D52 + #434 addendum): ZERO conditional skips inside the three gated callees — job `if:` role-guard-only (containers/coder work legs byte-equal to their root guard; charts' prod guards stand), every skip decision STEP-level (`leg guard` echo step + 17 byte-pinned step `if:`s), the `["none"]` detector sentinel kills the zero-cell matrix (both detect scripts + the charts inline detect; bump inline arm keeps F1); lane-completes stay byte-shaped (comment re-truth only); main-sync comments-only | M | 16 | [C15] | the poison roster AND the fence both ride the C15-shipped tree: the lane-complete terminals + the t23 close-fence that C16 re-truths/evolves are C15's, the C14b arms stay byte-frozen, and the coder live cite `main-sync.yaml:148-164` must keep resolving; the sentinel moves the two detect scripts + the charts detect producer + their executed legs as ONE contract with the step-guards and the guard byte-pins (one commit-set contract, C08-over-C07 pattern; design calls C16-1..C16-9; #434 law: every `needs:` byte-untouched — needs-skips materialize; bump-red = dind blip, not scope) |
+| C17 | THE DIND PREVENTION PACKAGE (owner GO 2026-12-02, full package): chart dind pin `29.9.2-dind`→`29.9.3-dind` + the gid-2375 re-check evidence stamped in the supplementalGroups comment (moby#54017 daemon-wide API stall FIXED in 29.9.3, R7 Q1); ONE `dind debug toggle` step (`vars.DIND_DEBUG`→dockerd `/loglevel` runtime flip, unfailable `-m 5`+announce, NO chart `--debug` — owner ruling) as FIRST step of all 14 step-bearing jobs across the four workflows; job-level `timeout-minutes` on all 19 jobs (p95×1.5, call jobs 90 owner-call, 10-min floor); step-level `timeout-minutes: 3` on ONLY the nine output-free echo steps (5 `diag` + 4 `leg guard`) — NEVER on the seven output-producing steps (forgejo/runner #1715 drops a killed step's output writes — the C05 unresolved-literal class) | M | 17 | [C16] | the toggle/timeout roster IS the job+step roster C16 shipped: the leg-guard `steps[0]` pins re-aim to `steps[1]`, the lane-complete `len(steps)==1` pins → 2, t45 recounts 49→60 (+14 toggle blocks), and the t18 EVENT_SHA / t21 fan-entry live cites shift and re-cite in the same commit; the C14b compound arms, every `needs:` line, the C05 sanitizer region, the 17 C16 step-guard bytes and the lane-complete bodies stay byte-frozen; main-sync's five `uses:` call jobs cannot carry steps (engine truth — pinned so nobody "fixes" it); design calls C17-1..C17-8 recorded in chunks/C17.md (the launch brief scoped DECISIONS.md out of this round — coord may mirror) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -210,8 +223,9 @@ Ids keep the draft names; the table is listed in wave order.
 14. C14b
 15. C15
 16. C16
+17. C17
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -538,6 +552,45 @@ failed bump). Suite fold: guard-byte inversions + 17 step-guard pins +
 sentinel re-aims on every executed empty-set leg + t23 closure-simulation
 tooth (charts-dev allow-list recorded) + t45 MEASURED recount 45→49. Design
 home: DECISIONS D52 + C16-1..C16-9; routing per D53.
+
+**C17 — the dind prevention package (owner GO 2026-12-02; wave 17, depends
+C16 — design recorded per C17-1..C17-8 in chunks/C17.md; the launch brief
+scoped DECISIONS.md out of this round, the coord may mirror).** The dind arc
+of RESEARCH R7: #435's stalled pure-echo `diag` (11 m+ zero output on a
+wedged daemon; the attempt on a fresh pod took 1 s) is the class this stops
+three ways. (1) The chart dind pin `29.9.2-dind`→`29.9.3-dind` — moby#54017's
+daemon-wide `/version`/`/info`/`/containers/json` stall is fixed in 29.9.3
+(R7 Q1), and the chart's own gid-2375 law is satisfied: the re-check evidence
+(alpine CLI-base `addgroup -g 2375 -S docker`, dind FROM docker:29-cli,
+digest-equal to `29.9.3-dind-alpine3.24`) is stamped into the
+supplementalGroups comment with the URLs so the next bumper re-checks in one
+glance. (2) A `dind debug toggle` step as the FIRST step of all 14
+step-bearing jobs of the four workflows: `vars.DIND_DEBUG` normalized
+(`'true'`→debug, else info) POSTed to the pod-local daemon's `/loglevel` —
+runtime flip, no restart, unfailable (`curl -sf -m 5` + `|| echo` announce);
+dockerd writes its API/exec trail ONLY at debug (R7 Q4), so the capture
+posture becomes an owner repo-side switch (Forgejo Settings → Actions →
+Variables) instead of a chart `--debug` rollout (owner ruling — the static
+flag would need fleet restarts to turn). main-sync's five `uses:` call jobs
+cannot carry steps — `advance-marker` holds the file's only toggle. (3) The
+blast-radius grid: job-level `timeout-minutes` on all 19 jobs (p95×1.5; the
+call jobs' 90 is the owner's call and must exceed the fan, worst serial
+chain ≈ 85 m; 10-min floor on non-build lanes) and step-level 3 minutes on
+exactly the nine output-free echo steps (five `diag` — the brief said three,
+measured five — + four C16 `leg guard`s), NEVER on the seven
+output-producing steps (forgejo/runner #1715: a timeout-killed step's
+GITHUB_OUTPUT writes are dropped — re-opening the C05 unresolved-literal
+class is the failure mode designed out). Timeout kills are terminal states,
+so the D52 materialization law holds (#434 proved the red-over-builder
+close). Honest limits: moby#53614 (per-container exec wedge) is NOT fixed by
+29.9.3 — the toggle + timeouts are its only repo-side mitigations; the mesh
+needs no other change. Suite fold: t45 49→60, dind-tag re-aims + stamp leg,
+leg-guard steps[1] / lane-complete 2-step re-aims, toggle + timeout sweeps,
+t18/t21 cite re-cites; fleet zero-diff otherwise. Owner legs: land in a
+runner-fleet-restart window (chart bump restarts the pods via ArgoCD),
+optionally set `DIND_DEBUG=true` (the capture posture); first post-land fan
+shows the toggle echo line. Design home: chunks/C17.md C17-1..C17-8;
+evidence base RESEARCH R7.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
