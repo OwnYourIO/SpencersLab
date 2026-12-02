@@ -250,7 +250,7 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-build-containers-test.XXXXXX) || { echo 'h
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 17 18; do WANT["t$i"]=1; done; }
+group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do WANT["t$i"]=1; done; }
 group_d() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
@@ -267,8 +267,8 @@ else
       r)   group_r ;;
       g)   group_g ;;
       c02) group_t; group_d; group_r ;;
-      t5b|t18|t1[0-7]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t18 + t5b, d1..d24, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t5b|t1[0-9]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t19 + t5b, d1..d24, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -519,11 +519,17 @@ for job_id, want_if, want_count, capture, leg_word in (
         ('build-release', RELEASE_STEP_IF, 6, 'changed-containers', 'build-release leg'),
         ('build-pr', PR_STEP_IF, 4, 'changed-containers', 'build-pr leg')):
     steps = (jobs.get(job_id) or {}).get('steps') or []
-    # The leg guard is the FIRST step: no if:, a bash -euo pipefail shell, the
+    # C17 makes the dind debug toggle the uniform steps[0]; the leg guard's
+    # body stays byte-untouched and moves to steps[1] — still the first
+    # DECISION-reporting step: no if:, a bash -euo pipefail shell, the
     # outputs captured into QUOTED variables, and an echo naming the decision.
-    guard = steps[0] if steps else {}
+    toggle = steps[0] if steps else {}
+    need((toggle.get('name') or '').strip() == 'dind debug toggle',
+         f'{job_id}: first step is {toggle.get("name")!r}, expected the dind debug toggle — C17-2 makes it the uniform steps[0] '
+         'of every step-bearing job (the leg guard moves to steps[1], body byte-untouched)')
+    guard = steps[1] if len(steps) > 1 else {}
     need((guard.get('name') or '').strip().lower() == 'leg guard',
-         f'{job_id}: first step is {guard.get("name")!r}, expected the leg guard — an unconditional first step is '
+         f'{job_id}: second step is {guard.get("name")!r}, expected the leg guard — an unconditional step right behind the toggle is '
          'what makes the leg materialize and REPORT on a skipped fire (C16 AC4)')
     need('if' not in guard, f'{job_id}: the leg guard carries if: {guard.get("if")!r} — it must run unconditionally')
     need('set -euo pipefail' in str(guard.get('run') or ''),
@@ -538,8 +544,9 @@ for job_id, want_if, want_count, capture, leg_word in (
          and 'D52' in str(guard.get('run') or ''),
          f'{job_id}: the leg guard echo must name the leg ({leg_word!r}), cite D52 and carry the owner law '
          '"nothing to build IS a success" (the leg reports on every fire, D49/D52)')
-    # Every remaining step is a working step carrying the full old predicate.
-    working = steps[1:]
+    # Every step after the toggle and the leg guard is a working step
+    # carrying the full old predicate.
+    working = steps[2:]
     gated = [s for s in working if s.get('if') == want_if]
     need(len(gated) == want_count,
          f'{job_id}: {len(gated)} steps carry the step-level guard, expected {want_count} — each must carry the FULL '
@@ -567,7 +574,7 @@ PY
     then
       return 1
     fi
-    ok "t5b: build-release/build-pr open with an unconditional leg guard (first step, no if:, quoted needs capture) and carry 6+4 step-level guards byte-equal to the old job predicates with the none-sentinel set test; if: contexts stay inside the C16-3 whitelist [C16 AC3, AC4]"
+    ok "t5b: build-release/build-pr open with the dind debug toggle, then an unconditional leg guard (steps[1]: no if:, quoted needs capture) and carry 6+4 step-level guards byte-equal to the old job predicates with the none-sentinel set test; if: contexts stay inside the C16-3 whitelist [C16 AC3, AC4; C17 re-aim]"
 }
 
 leg_t6() {
@@ -3175,8 +3182,13 @@ needs_l = [needs] if isinstance(needs, str) else (needs or [])
 need(needs_l == [ROOT], f'lane-complete.needs is {needs!r}, expected exactly the always-runs root {ROOT!r} — a work-leg need re-opens the freeze when THAT leg skips; an unneeded terminal could close over a red lane (worst-of law, D49)')
 need(job.get('runs-on') == 'ubuntu-24.04', f'lane-complete.runs-on is {job.get("runs-on")!r}, expected ubuntu-24.04 (the lane label law; callees carry labels, wrappers never do, D31)')
 steps = job.get('steps') or []
-need(len(steps) == 1 and isinstance(steps[0], dict) and 'run' in steps[0], f'lane-complete steps are {len(steps)} — exactly ONE run step (the verdict echo, nothing else)')
-body = str(steps[0]['run']) if steps else ''
+# C17: the terminal gains the per-pod toggle as steps[0] (the flip is per-pod and
+# this job runs on the same pods); the verdict run step stays byte-identical and
+# LAST — its body pins below are byte-frozen.
+need(len(steps) == 2 and (steps[0].get('name') or '').strip() == 'dind debug toggle'
+     and isinstance(steps[1], dict) and 'run' in steps[1],
+     f'lane-complete steps are {len(steps)} ({[s.get("name") for s in steps]}), expected the dind debug toggle + the verdict echo (C17 adds the leading toggle; the verdict body is the byte-frozen terminal step)')
+body = str(steps[1]['run']) if len(steps) > 1 else ''
 need(body.lstrip().splitlines() and body.lstrip().splitlines()[0] == 'set -euo pipefail', 'the step body is not headed set -euo pipefail (the house run-head; the t45 block count rides it)')
 m = re.search(r"([A-Za-z_][A-Za-z0-9_]*)='\$\{\{\s*needs\." + ROOT + r"\.outputs\." + re.escape(OUT) + r"\s*\}\}", body)
 need(m, f'no quoted-assignment capture of needs.{ROOT}.outputs.{OUT} (the RAW= idiom main-sync pioneered: bare interpolation would let output content reach shell argument position)')
@@ -3208,13 +3220,63 @@ PYEOF
     printf 'FAIL: t18: see the t18 detail above\n' >&2
     return 1
   fi
-  ok "t18: lane-complete is the LAST-declared job, if-free, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail step with the quoted changed-containers capture echoed unconditionally and implicit exit 0; the WHY comment names D49 + #430 + D52 + #433 + the owner law, carries NO first-live-fan hypothesis phrasing, and keeps every close claim future-framed unless it cites the #433/#434 observations — the D49 close shape pinned byte-tight under the D52 re-truth"
+  ok "t18: lane-complete is the LAST-declared job, if-free, needs ONLY detect-changes, ubuntu-24.04, the dind debug toggle then one set -euo pipefail step with the quoted changed-containers capture echoed unconditionally and implicit exit 0; the WHY comment names D49 + #430 + D52 + #433 + the owner law, carries NO first-live-fan hypothesis phrasing, and keeps every close claim future-framed unless it cites the #433/#434 observations — the D49 close shape pinned byte-tight under the D52 re-truth (C17: toggle first, verdict body frozen at steps[1])"
+}
+
+# --- t19: C17 shape on this lane — toggles + timeout grid (AC3/AC4) ------------------
+# The file-local twin of forgejo-main-sync.sh's t24/t25 cross-file sweeps: it
+# exists so a containers-only regression names this file, and so the
+# BUILD_CONTAINERS_WF mutation override can bite the toggle/timeout shape.
+# Four toggles (one per job), the {10,30,30,10} job map, and step-level 3 on
+# exactly 3 diag + 2 leg guards — never on the two output-writing steps
+# (#1715 drops a timeout-killed step's GITHUB_OUTPUT writes).
+leg_t19() {
+  [ -f "$WF" ] || { printf 'FAIL: t19: %s does not exist\n' "$WF" >&2; return 1; }
+  if ! python3 - "$WF" <<'PY'
+import sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+TIME = {'detect-changes': 10, 'build-release': 30, 'build-pr': 30, 'lane-complete': 10}
+NINE_LOCAL = {('detect-changes', 'diag'), ('build-release', 'diag'), ('build-release', 'leg guard'),
+              ('build-pr', 'diag'), ('build-pr', 'leg guard')}
+OUT = {'resolve last-built marker', 'detect changed containers'}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t19: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+need(set(jobs) == set(TIME), f'jobs are {sorted(jobs)}, expected the timeout-grid set {sorted(TIME)}')
+got3 = set()
+for jn, jd in sorted(jobs.items()):
+    need(jd.get('timeout-minutes') == TIME[jn],
+         f'{jn}: timeout-minutes is {jd.get("timeout-minutes")!r}, expected {TIME[jn]} (the C17 blast-radius table)')
+    steps = jd.get('steps') or []
+    need((steps[0].get('name') if steps else None) == 'dind debug toggle',
+         f'{jn}: steps[0] is {steps[0].get("name") if steps else None!r}, expected the dind debug toggle (uniform steps[0], C17-2)')
+    for s in steps:
+        if 'timeout-minutes' in s:
+            need(s.get('timeout-minutes') == 3 and (s.get('name') or '').strip().lower() in ('diag', 'leg guard'),
+                 f'{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — only the diag/leg-guard steps carry 3')
+            got3.add((jn, (s.get('name') or '').strip().lower()))
+    for s in steps:
+        need(not ((s.get('name') or '').strip().lower() in OUT and 'timeout-minutes' in s),
+             f'{jn}: output-writing step {s.get("name")!r} wears a step timeout — the #1715 output-drop class')
+need(got3 == NINE_LOCAL, f'step-3 set {sorted(got3)} != the five local diag/leg-guard steps {sorted(NINE_LOCAL)}')
+PY
+  then
+    return 1
+  fi
+  ok "t19: C17 shape — all four jobs open with the dind debug toggle, the job timeouts are exactly {detect-changes 10, build-release 30, build-pr 30, lane-complete 10}, and step-level 3 lands on exactly the 3 diag + 2 leg-guard steps (zero on the output writers and everywhere else) [C17 AC3/AC4]"
 }
 
 run_leg x4 leg_x4
 run_leg x5 leg_x5
 run_leg g1 leg_g1
 run_leg t18 leg_t18
+run_leg t19 leg_t19
 
 if [ "$FAILED" -eq 0 ]; then
   printf 'PASS: forgejo-build-containers checks (%d ok)\n' "$checks"

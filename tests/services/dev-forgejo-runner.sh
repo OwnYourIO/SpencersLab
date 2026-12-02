@@ -361,8 +361,8 @@ try:
         # values.yaml's renovate-tracked tag is the authority (RESEARCH
         # contradiction 5) — a values-only bump must resurface here as
         # contract drift, not ride silently past the suite.
-        if dind.get('image') != 'docker:29.9.2-dind':
-            bad(f't2: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.2-dind')
+        if dind.get('image') != 'docker:29.9.3-dind':
+            bad(f't2: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.3-dind')
         if dind.get('restartPolicy') != 'Always':
             bad(f't2: {release} — dind restartPolicy is {dind.get("restartPolicy")!r}, expected Always (sidecar semantics — without it the pod dies when dockerd exits)')
         if ((dind.get('securityContext') or {}).get('privileged')) is not True:
@@ -380,8 +380,8 @@ try:
         # container would render validly yet cap nothing. Placement is what
         # this pin holds; the pair itself is g7's diff fence.
         if dind.get('args') != ['--mtu=1450']:
-            bad(f't2: {release} — dind args is {dind.get("args")!r}, expected exactly ["--mtu=1450"] — the run -3 egress ruling lands the documented MTU mitigation on every dind daemon; args are dockerd-prefixed by the image entrypoint (verified: docker:29.9.2-dind declares no Cmd)')
-        ok(f't2: {release} — dind sidecar — docker:29.9.2-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450]')
+            bad(f't2: {release} — dind args is {dind.get("args")!r}, expected exactly ["--mtu=1450"] — the run -3 egress ruling lands the documented MTU mitigation on every dind daemon; args are dockerd-prefixed by the image entrypoint (verified: docker:29.9.3-dind declares no Cmd)')
+        ok(f't2: {release} — dind sidecar — docker:29.9.3-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450]')
 
         cons = pod.get('containers') or []
         runner = next((c for c in cons if (c or {}).get('name') == 'runner'), None)
@@ -1887,7 +1887,7 @@ fi
 # --- t13: cf-97 C05 dind-socket group grant + C06 identity pin (red-first) ---
 # The daemon passes uuid/token validation and dies at configCheck: ping to
 # unix:///var/run/docker.sock returns EACCES. Cause is pinned-image
-# arithmetic: docker:29.9.2-dind's base pre-adds group docker at a FIXED gid
+# arithmetic: docker:29.9.3-dind's base pre-adds group docker at a FIXED gid
 # (upstream 29/cli/Dockerfile addgroup) and dockerd serves the socket
 # root:docker 0660, so the uid-1000 runner needs group membership (DECISIONS
 # 2026-11-02, user ruling shape (a)). supplementalGroups exists only at the
@@ -1940,7 +1940,7 @@ try:
     sgs = psc.get('supplementalGroups')
     if not (isinstance(sgs, list) and 2375 in sgs):
         bad(f't13: {release} — pod spec.securityContext.supplementalGroups is {sgs!r}, expected to '
-            'contain 2375 — the pinned docker:29.9.2-dind pre-adds group docker at that fixed gid '
+            'contain 2375 — the pinned docker:29.9.3-dind pre-adds group docker at that fixed gid '
             'and serves the socket root:docker 0660 (upstream 29/cli addgroup line); without the '
             'membership the uid-1000 runner gets EACCES on ping — C05 adds the key')
     rsc = runner.get('securityContext') or {}
@@ -1984,8 +1984,8 @@ try:
             'socket group WITHOUT dropping hardening (shape (a), not a widening)')
     if rsc.get('allowPrivilegeEscalation') is not False:
         bad(f't13: {release} — runner allowPrivilegeEscalation is not false (C05 must keep it)')
-    if dind.get('image') != 'docker:29.9.2-dind':
-        bad(f't13: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.2-dind — '
+    if dind.get('image') != 'docker:29.9.3-dind':
+        bad(f't13: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.3-dind — '
             'the 2375 grant is coupled to THIS pin\'s pre-added group; a pin bump must re-check '
             'upstream before either side changes')
     if ((dind.get('securityContext') or {}).get('privileged')) is not True:
@@ -1999,7 +1999,7 @@ try:
         bad(f't13: {release} — dind now carries a DOCKER_TLS_CERTDIR env — the TLS TCP shape (b2) '
             'sneaking in behind the unix socket (C05 Notes: dind container untouched)')
     ok(f't13: {release} — posture intact: drop-ALL, no privilege escalation, privileged dind at the '
-       '29.9.2 pin, DOCKER_HOST on the unix socket, no TLS-certdir env (still shape (a))')
+       '29.9.3 pin, DOCKER_HOST on the unix socket, no TLS-certdir env (still shape (a))')
 
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
@@ -2099,6 +2099,45 @@ PY
   fi
   ok "t20: chart default renders replicas 1 with no slice — the amended law keeps a new release one pod until a slice rules otherwise"
 fi
+
+# --- t21: the dind pin bump carries its gid-2375 re-check stamp (C17 A1, AC2) ------
+# The supplementalGroups comment states its own law: a dind pin bump must
+# re-check the docker-group gid against the new image. This leg pins the law's
+# DISCHARGE for the 2026-12-02/C17 bump (moby#54017 is fixed in 29.9.3): the
+# stamp inside that comment block names the date, the ticket, gid 2375, the
+# bumped-to tag, and a docker-library evidence URL — the WHERE-TO-LOOK anchor
+# (the addgroup -g 2375 line lives in the docker:29-cli base the dind image
+# inherits), so the next bumper repeats the check at a glance instead of
+# re-deriving it. Strip the stamp and this leg reddens (its teeth).
+if ! python3 - "$RUNNER/values.yaml" <<'PY'
+import re, sys
+
+lines = open(sys.argv[1]).read().splitlines()
+idx = [i for i, l in enumerate(lines) if re.match(r'^\s*supplementalGroups:\s*$', l)]
+if len(idx) != 1:
+    print(f'FAIL: t21: {len(idx)} supplementalGroups: keys in values.yaml, expected exactly 1 — the stamp anchor moved', file=sys.stderr)
+    sys.exit(1)
+block = []
+i = idx[0] - 1
+while i >= 0 and lines[i].strip().startswith('#'):
+    block.insert(0, lines[i])
+    i -= 1
+region = '\n'.join(block)
+if not region:
+    print('FAIL: t21: no comment block above the supplementalGroups key — the gid law has lost its textual home', file=sys.stderr)
+    sys.exit(1)
+for tok in ('2026-12-02', 'C17', '2375', '29.9.3'):
+    if tok not in region:
+        print(f'FAIL: t21: the supplementalGroups comment lacks {tok!r} — the 2026-12-02/C17 re-check stamp must name the bump date, the ticket, the re-checked gid and the bumped-to tag (moby#54017 fixed-in-29.9.3; C17 AC2)', file=sys.stderr)
+        sys.exit(1)
+if not re.search(r'https?://\S*docker-library\S*', region):
+    print('FAIL: t21: the stamp carries no docker-library evidence URL — the stamp records WHERE the gid lives (the docker:29-cli addgroup line), not just the answer, so future bumps re-check in one glance (C17 Task 1)', file=sys.stderr)
+    sys.exit(1)
+PY
+then
+  fail "t21: see the t21 detail above"
+fi
+ok "t21: the supplementalGroups comment carries the 2026-12-02/C17 gid-2375 re-check stamp — date, ticket, gid 2375, the 29.9.3 bump and a docker-library evidence URL (the gid-2375 law re-discharged on this bump; stripping the stamp reddens this leg — C17 AC2)"
 
 # A successful run is the only moment the /tmp workspace can go — a failed
 # run keeps it so every "log kept at" pointer still resolves.

@@ -25,6 +25,12 @@
 # cite in tracked non-plan files against the live file — the honest-
 # deletion discipline generalized from t18 so a line-shifting edit can
 # never leave a stale anchor red-free.
+# C17 (dind prevention package) re-aims t13 (advance-marker carries the
+# toggle too — two run blocks) and the t10 curl ban (one byte of exception
+# for the toggle's sanctioned socket call), and adds t24 (the 14-site dind
+# debug toggle roster across the four fan workflows), t25 (the job-timeout
+# grid over all 19 jobs + step-level 3 on exactly the nine output-free
+# diag/leg-guard steps) and t26 (the five uses: call jobs carry no steps).
 #
 # Purely static — no network, no runner: bash reads the file, python3 parses
 # it per leg. Convention of tests/services/infra-forgejo.sh.
@@ -510,6 +516,13 @@ if ! python3 - "$WF" <<'PY'
 import re, sys
 
 raw = open(sys.argv[1]).read()
+# C17 exception, narrowed to two bytes-worth: the dind debug toggle's run block
+# carries curl twice — the sanctioned socket call and the 'missing curl' noun in
+# its unreachable announce — and t24 byte-pins that body (identical at all 14
+# sites per AC3), so masking exactly these two literals keeps the transport-era
+# ban sweeping every other line. A third curl (any other shape) still reddens.
+raw = raw.replace('curl -sf -m 5 --unix-socket /var/run/docker.sock', 'SANCTIONED_DIND_TOGGLE')
+raw = raw.replace('missing curl', 'SANCTIONED_DIND_TOGGLE_NOTE')
 
 
 def need(cond, msg):
@@ -525,7 +538,7 @@ for pat, why in (
         ('X-Forgejo-Event', 'the event-header gate survives — the job knows its own ref, no gate header is needed'),
         ('X-GitHub-', 'a GitHub-shaped header survives — the dual-dialect delivery dies with the relay'),
         ('openssl dgst', 'an openssl signing line survives — the crypto layer is gone (plan: no HMAC, R5)'),
-        ('curl', 'a curl invocation survives — the script is a stdlib urllib client; the job runs python3, not curl'),
+        ('curl', 'a curl invocation survives outside the C17 dind debug toggle — the script is a stdlib urllib client; the job runs no curl but the loglevel flip (t24 byte-pins its one sanctioned call)'),
         ('json.dumps', 'a payload builder survives — no webhook payload exists any more'),
         ('ARGOCD_HOOK', 'a relay-era vault key name survives — the pair is disposed (C07/C08 delete it instance-side)'),
         ('hook-relay', 'the retired job name survives anywhere in the file'),
@@ -545,7 +558,7 @@ PY
 then
   fail "t10: see the t10 detail above"
 fi
-ok "t10: zero HMAC/header/crypto/payload/curl/relay-key/hook-relay literals, the dead ARGOCD_SYNC_TOKENS / cat:token shapes, and zero concrete pair names anywhere — the transport layer AND the superseded blob grammar AND any fleet enumeration stay gone from the file (C06 AC2 + C13 AC2 belt)"
+ok "t10: zero HMAC/header/crypto/payload/relay-key/hook-relay literals, zero curl outside the C17 dind toggle's byte-pinned run block (t24 pins it — its one socket call and the curl noun inside its unreachable announce), the dead ARGOCD_SYNC_TOKENS / cat:token shapes, and zero concrete pair names anywhere — the transport layer AND the superseded blob grammar AND any fleet enumeration stay gone from the file (C06 AC2 + C13 AC2 belt; C17 AC1 exception narrowed to the toggle's two literals)"
 
 # --- t11: the moved invocation surface, swept (C07: home is push-argocd) ----
 # The pinned invocation, the EVT_REF/GH_REF chain and the env-mapping contract
@@ -634,11 +647,13 @@ runs = [(jn, s.get('name') or i, str(s['run']))
         for i, s in enumerate((job or {}).get('steps') or [])
         if isinstance(s, dict) and s.get('run')]
 
-# C12 (D43): push-gh carried TWO of the three run steps; the deletion leaves
-# advance-marker as the file's ONLY steps-bearing job — one run block. A
-# resurrected inline job would raise this count (t7 names the set).
-if len(runs) != 1:
-    print(f'FAIL: t13: {len(runs)} run blocks in main-sync, expected exactly 1 post-D43 (push-gh\'s diag + push died with the job; the surviving block is advance-marker\'s marker write)', file=sys.stderr)
+# C12 (D43): push-gh carried TWO of the three run steps; the deletion left
+# advance-marker as the file's ONLY steps-bearing job. C17 (A2) adds the
+# dind debug toggle as advance-marker's steps[0] — the file's run-block
+# count is TWO (the toggle + the marker write). A resurrected inline job
+# would raise it further (t7 names the set); a missing toggle lowers it.
+if len(runs) != 2:
+    print(f'FAIL: t13: {len(runs)} run blocks in main-sync, expected exactly 2 post-C17 (advance-marker\'s dind debug toggle + the marker write — push-gh\'s diag+push pair died with the job at D43; red pre-land until the C17 toggle step lands)', file=sys.stderr)
     sys.exit(1)
 for jn, name, r in runs:
     fd, path = tempfile.mkstemp(prefix='mainsync-', suffix='.sh',
@@ -655,7 +670,7 @@ PY
 then
   fail "t13: see the t13 detail above"
 fi
-ok "t13: main-sync carries EXACTLY one run block post-D43 (advance-marker's marker write — push-gh's diag+push pair died with the job) and it is syntactically valid bash (the fanout/roster cross-artifact legs live in forgejo-push-argocd.sh a8)"
+ok "t13: main-sync carries EXACTLY two run blocks post-C17 (advance-marker's dind debug toggle + the marker write — push-gh's diag+push pair died with the job at D43) and both are syntactically valid bash (the fanout/roster cross-artifact legs live in forgejo-push-argocd.sh a8)"
 
 # --- t14: the FIVE CALLED jobs, byte-pinned + the D31 runs-on ban -----------------
 # Exact same-repo uses: paths, secrets: inherit, NO with: — PERMANENT (D27
@@ -997,8 +1012,8 @@ ok "t17: the needs-graph truth table re-keyed to the P-1-EXPECTED model (probe q
 # Stale build-charts.yaml:NN cites in comments go silently red-free — the
 # pre-rename :54→:57 anchor shift is the cautionary tale; C14 inserts a step
 # the anchor and C15 moves lines again. C07 moves the cite scope: the
-# sync-fanout comment (the build-charts.yaml:96 dispatch-ref precedent)
-# travels INTO push-argocd.yaml, and Task 3 inserts lines into
+# sync-fanout comment (the build-charts.yaml EVENT_SHA dispatch-ref
+# precedent) travels INTO push-argocd.yaml, and Task 3 inserts lines into
 # build-charts.yaml — cites shift, re-cite in the same commit (the designed
 # duty). This leg PARSES every NN cite in the workflow comment, in THIS
 # suite, and in the two C07 workflow files once they exist, then reads the
@@ -1034,7 +1049,7 @@ PY
 then
   fail "t18: see the t18 detail above"
 fi
-ok "t18: every build-charts.yaml:<line> cite (workflow comment + this suite + the two C07 files as they land) resolves to the live EVENT_SHA env pair — stale line anchors can no longer land red-free (scout §C; C07 moved-cite duty enforced: re-verify :96 after the select-arm insertions)"
+ok "t18: every build-charts.yaml:<line> cite (workflow comments + this suite + the two C07 files as they land) resolves to the live EVENT_SHA env pair — stale line anchors can no longer land red-free (scout §C; the moved-cite duty stays enforced through every line-inserting chunk, C17 included)"
 
 # --- t19: the F3 sanitizer contract — the leaked-literal belt (C05 AC4, D9) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): act 13.2.0 hands an
@@ -1553,5 +1568,183 @@ then
   fail "t23: see the t23 detail above"
 fi
 ok "t23: the close-fence law + the C16 materialization law — every callee reached through advance-marker's/push-argocd's needs: (derived from the CALL edges) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts-on-dev false is the cited OQ-C16-a allow-list); the re-truthed advance-marker comment names D49+#430 AND D52+#433/#434, the close-hypothesis dead phrases are GONE, and past-tense close claims ride only on cited evidence; the C14b arms stay byte-frozen and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
+
+# --- t24: the dind debug toggle roster, cross-file (C17 A2, AC3) ---------------------
+# One `dind debug toggle` step as steps[0] of EVERY step-bearing job across the
+# four fan workflows — 14 sites (1/4/6/3). The flip is per-pod and unconditional
+# (C17-1/C17-2), the toggle's own curl rides the same daemon it flips, so the
+# shape is swept byte-tight: no if:, the quoted vars.DIND_DEBUG capture, the
+# exactly-'true' normalize, the -m 5 bounded socket POST, the unfailable
+# || echo announce, the applied-state echo, no exit anywhere. Sweep method:
+# the fleet dir of $WF (w12's convention) — for mutation tests, stage a copy
+# of the FULL fleet directory so the four-file roster resolves together.
+if ! python3 - "$WF" <<'PY'
+import os, sys, yaml
+
+fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
+ROSTER = {'main-sync.yaml': 1, 'build-containers.yaml': 4,
+          'build-charts.yaml': 6, 'coder-template-push.yaml': 3}
+TOKENS = ("set -euo pipefail",
+          "DIND_DEBUG='${{ vars.DIND_DEBUG }}'",
+          "= 'true'",
+          "curl -sf -m 5 --unix-socket /var/run/docker.sock",
+          "POST http://d/loglevel",
+          "LogLevel",
+          "|| echo",
+          "dind debug toggle: LogLevel=$LEVEL requested")
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t24: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+found = {}
+for fname in sorted(os.listdir(fleet)):
+    if not fname.endswith(('.yaml', '.yml')):
+        continue
+    try:
+        jobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
+    except yaml.YAMLError:
+        continue  # t1/the paired suites own parse failures; this leg names roster shape
+    n = 0
+    for jn, job in jobs.items():
+        steps = (job or {}).get('steps')
+        if steps is None:
+            continue
+        first = steps[0] if steps else {}
+        if (first.get('name') or '').strip() == 'dind debug toggle':
+            n += 1
+        if fname in ROSTER:
+            need((first.get('name') or '').strip() == 'dind debug toggle',
+                 f'{fname}:{jn}: steps[0] is {first.get("name")!r}, expected the dind debug toggle — the uniform first step is the sweep law (C17-2: precedes checkout and the leg guard; the leg guard moves to steps[1])')
+            need('if' not in first,
+                 f'{fname}:{jn}: the toggle carries if: {first.get("if")!r} — an if-skipped toggle never flips the pod it was meant to instrument')
+            run = str(first.get('run') or '')
+            for tok in TOKENS:
+                need(tok in run,
+                     f'{fname}:{jn}: the toggle run block lost {tok!r} — byte-identical at all 14 sites: the shell head, the quoted vars capture, the exactly-true normalize, the -m 5 bounded socket POST, the unfailable announce, and the applied-state echo (AC3)')
+            need('exit' not in run,
+                 f'{fname}:{jn}: the toggle run block carries exit — the flip REPORTS and never decides; it must not fail a job (Notes for dev)')
+    found[fname] = n
+for fname, want in ROSTER.items():
+    need(found.get(fname) == want,
+         f'{fname} carries {found.get(fname)} toggles, expected {want} — the 14-site roster is 1/4/6/3 (main-sync/containers/charts/coder), one per step-bearing job')
+extras = {f: n for f, n in found.items() if f not in ROSTER and n}
+need(not extras,
+     f'toggle(s) outside the four-workflow package: {extras} — the owner package is main-sync/build-containers/build-charts/coder-template-push; push-mirrors/push-argocd/bootstrap/renovate stay untouched')
+print(f'  (14 toggles verified across {len(found)} workflow files)')
+PY
+then
+  fail "t24: see the t24 detail above"
+fi
+ok "t24: the dind debug toggle roster (C17 AC3) — every step-bearing job of the four fan workflows opens with the byte-identical toggle step (no if:, set -euo pipefail, quoted vars.DIND_DEBUG capture, = 'true' normalize, -m 5 bounded unix-socket POST to http://d/loglevel with LogLevel, the || echo announce, the applied-state echo, no exit), counts 1/4/6/3 = 14 fleet-wide, and zero toggles in any other workflow file"
+
+# --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
+# Job-level timeout-minutes on EVERY job of the four files per the Task-3 table
+# (call jobs 90 = the owner call over the worst serial chain ≈85; p95×1.5 with
+# a 10-min floor elsewhere), and step-level 3 on EXACTLY the nine output-free
+# diag/leg-guard steps. The seven output-producing steps NEVER carry a step
+# timeout: forgejo/runner #1715 drops a timeout-killed step's GITHUB_OUTPUT
+# writes — the C05 unresolved-literal class re-opened. Any step-level timeout
+# outside the nine reddens (the toggle steps ride curl -m 5, not a step bound;
+# the lane-completes stay byte-inert, job-bounded only).
+if ! python3 - "$WF" <<'PY'
+import os, sys, yaml
+
+fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
+TIME = {'main-sync.yaml': {'push-mirrors': 90, 'build-containers': 90, 'build-charts': 90,
+                           'push-coder-templates': 90, 'advance-marker': 10, 'push-argocd': 90},
+        'build-containers.yaml': {'detect-changes': 10, 'build-release': 30, 'build-pr': 30,
+                                  'lane-complete': 10},
+        'build-charts.yaml': {'changes': 10, 'test-build': 15, 'bump': 20, 'release': 15,
+                              'forgejo-publish': 15, 'lane-complete': 10},
+        'coder-template-push.yaml': {'detect-changes': 10, 'push': 30, 'lane-complete': 10}}
+# The nine step-3s as (file, lowercased step name) -> count: five diag + four
+# leg guards (C17-4 corrected the brief's three-diag figure to the measured five).
+NINE = {('build-containers.yaml', 'diag'): 3, ('build-containers.yaml', 'leg guard'): 2,
+        ('build-charts.yaml', 'leg guard'): 1,
+        ('coder-template-push.yaml', 'diag'): 2, ('coder-template-push.yaml', 'leg guard'): 1}
+# The seven output-producing steps (never step-timeout-bearing, AC4).
+OUT = {('build-containers.yaml', 'resolve last-built marker'),
+       ('build-containers.yaml', 'detect changed containers'),
+       ('build-charts.yaml', 'resolve last-built marker'),
+       ('build-charts.yaml', 'detect changed charts'),
+       ('build-charts.yaml', 'bump changed charts and fast-forward main'),
+       ('coder-template-push.yaml', 'resolve last-pushed marker'),
+       ('coder-template-push.yaml', 'detect changed templates')}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t25: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+step3 = {}
+for fname, want_jobs in TIME.items():
+    jobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
+    need(set(jobs) == set(want_jobs),
+         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 19-job map; a job added or renamed must join the table first (C17 Task 3)')
+    for jn, want_to in want_jobs.items():
+        got = jobs[jn].get('timeout-minutes')
+        need(got == want_to,
+             f'{fname}:{jn}: timeout-minutes is {got!r}, expected {want_to} (blast-radius sizing: call jobs 90 over the worst serial chain, build lanes 30, 10-min floor on non-build lanes)')
+        for s in (jobs[jn].get('steps') or []):
+            if 'timeout-minutes' not in s:
+                continue
+            nm = (s.get('name') or '').strip().lower()
+            need(s.get('timeout-minutes') == 3 and nm in ('diag', 'leg guard'),
+                 f'{fname}:{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — step-level bounds belong ONLY on the nine output-free diag/leg-guard steps (3 minutes)')
+            need((fname, nm) not in OUT,
+                 f'{fname}:{jn}: output-producing step {s.get("name")!r} wears a step timeout — #1715 drops a timeout-killed step\'s GITHUB_OUTPUT writes (the C05 unresolved-literal class); job-level bounds only here')
+            step3[(fname, nm)] = step3.get((fname, nm), 0) + 1
+need(step3 == NINE,
+     f'step-level timeout map {step3} != the nine named diag/leg-guard steps {NINE} — exactly nine 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; four leg guards: containers release/pr, charts test-build, coder push)')
+print('  (19 job timeouts + 9 step timeouts verified across the four files)')
+PY
+then
+  fail "t25: see the t25 detail above"
+fi
+ok "t25: the timeout grid (C17 AC4) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10}, coder {10,30,10}); step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the seven output-producing steps or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+
+# --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
+# A called-workflow job has no step list, so main-sync's ONLY possible toggle
+# lives in advance-marker — the file's one step-bearing job. This fences a dev
+# "fix" that adds steps to a wrapper (it would silently never run the fan's
+# daemons' flip), and asserts the 13 callee toggles are where the daemons are.
+if ! python3 - "$WF" <<'PY'
+import os, sys, yaml
+
+fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+CALL = ('push-mirrors', 'build-containers', 'build-charts', 'push-coder-templates', 'push-argocd')
+CALLEE = {'build-containers.yaml': 4, 'build-charts.yaml': 6, 'coder-template-push.yaml': 3}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t26: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+for jn in CALL:
+    job = jobs.get(jn) or {}
+    need('uses' in job, f'{jn} is not a uses: call job — the roster moved (t14 owns the call shapes)')
+    need(job.get('steps') is None,
+         f'{jn} carries steps: — a called-workflow job has NO step list (engine truth, C17-3); the toggle belongs in the CALLEE (its own 13 toggles cover the fan daemons), never in the wrapper')
+adv_steps = (jobs.get('advance-marker') or {}).get('steps') or []
+need(bool(adv_steps), 'advance-marker has no steps — main-sync would carry ZERO toggles (its only step-bearing job)')
+for fname, want in CALLEE.items():
+    cjobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
+    n = sum(1 for j in cjobs.values()
+            if ((j or {}).get('steps') or [{}])[0].get('name') == 'dind debug toggle')
+    need(n == want, f'{fname}: {n} toggles, expected {want} — the callee toggles ARE the fan-daemon coverage (C17-3: advance-marker + these 13 = 14)')
+PY
+then
+  fail "t26: see the t26 detail above"
+fi
+ok "t26: the five uses: call jobs of main-sync carry NO steps (engine truth pinned — C17-3: the file's only toggle lives in advance-marker, the sole step-bearing job) and the callees carry their 13 toggles (4/6/3), so the daemons the fan builds on are covered where they run"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"
