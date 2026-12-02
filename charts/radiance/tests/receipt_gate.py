@@ -32,7 +32,10 @@ class, in the artifact whose job is to catch it):
     configured --max-num-seqs. The bar is resolved PER LANE (2026-11-feat-
     radiance-fp8v4-lane D-16/owner R2 made --max-num-seqs per-lane data; the
     cf-161 seqs re-anchor puts EVERY lane back on the shipped fallback 8 — the
-    authored-5 split never landed on this branch), reading the chart's
+    authored-5 split never landed on this branch. [2026-12-02: superseded for
+    radiance-i4r alone by the admission ruling — D24 — its authored
+    RADIANCE_MAX_NUM_SEQS 12 is exactly the lane-env override this law reads;
+    the six fallback lanes are unchanged]), reading the chart's
     FORM fallback overridden by that lane's RADIANCE_MAX_NUM_SEQS env from the
     service values — so a FORM ruling moves the fallback and a lane env moves
     that one lane's bar; an unreadable fallback, a missing flag, or a

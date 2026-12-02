@@ -28,7 +28,9 @@
 # (charts/radiance/tests test_tp2_variants owns the anti-duplication diff).
 #
 # SEQS, the cf-161 re-freeze fact: every lane rides the shipped fallback 8 and
-# authors NO RADIANCE_MAX_NUM_SEQS line (the U-6-era 5-vs-8 split belonged to
+# authors NO RADIANCE_MAX_NUM_SEQS line [2026-12-02 owner ruling, dated: the
+# fleet-wide wording superseded by D24 — radiance-i4r ALONE authors seqs 12;
+# THIS lane still rides the fallback 8 and its bar stays 8] (the U-6-era 5-vs-8 split belonged to
 # the unmerged branch and never landed; the owner's 2026-11-30 change names kv
 # only). The receipt gate reads the bar PER LANE (chart fallback + that lane's
 # env) — with no env line anywhere, every bar is 8, and a future seqs ruling

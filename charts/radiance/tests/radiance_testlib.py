@@ -1401,7 +1401,9 @@ ENV_OPTIONAL = {
 # authors, unset trips the :? guard). A profile value equal to the fallback
 # projects no env — under the cf-161 re-freeze EVERY lane's seqs equals the
 # fallback, so no lane authors a seqs line; a future seqs ruling adds one env
-# line and moves that lane's receipt bar by itself.
+# line and moves that lane's receipt bar by itself. [2026-12-02: that future
+# arrived for radiance-i4r ALONE — the admission ruling D24 authors its seqs
+# 12; the six fallback lanes are unchanged.]
 ENV_MAX_NUM_SEQS = ENV_PREFIX + "MAX_NUM_SEQS"
 MAX_NUM_SEQS_DEFAULT = "8"
 ENV_DEFAULTED = {

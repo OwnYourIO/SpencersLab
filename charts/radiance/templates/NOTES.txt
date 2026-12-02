@@ -79,9 +79,13 @@ lane passes in (i8 current, i4r smaller). Since cf-161 C03 the flash roster
 carries the same shape: radiance and radiance-i4r are one pack authored twice
 at the same native window and the same memory band, with TWO authored leaves
 named by ruling (D12): the passed-in kv input and the lane's own served id.
+[2026-12-02 owner ruling: THREE authored leaves — kv-cache-dtype, the served
+id, and RADIANCE_MAX_NUM_SEQS 12; the fold shape is two values plus identity]
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
-plus identity), and C04's depth lane will state its own count again. It does,
+plus identity) [2026-12-02 owner ruling, per pair: q27 stays one value plus
+identity; the flash pair's fold is TWO values plus identity, per the bracket
+above], and C04's depth lane will state its own count again. It does,
 pair-scoped like the rest: radiance and radiance-long-context are one pack
 authored with FOUR authored differences — the passed-in kv input, the lane's
 own served id, the doubled window, and the rotary override that makes that
