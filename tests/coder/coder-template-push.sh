@@ -104,10 +104,10 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 9); do WANT["w$i"]=1; done
+  for i in $(seq 1 10); do WANT["w$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^w[1-9]$ ]] || fail "unknown leg id '$a' (expected w1..w9)"
+    [[ "$a" =~ ^w10$|^w[1-9]$ ]] || fail "unknown leg id '$a' (expected w1..w10)"
     WANT["$a"]=1
   done
 fi
@@ -210,8 +210,15 @@ if not jobs:
     bad("no jobs block")
 for name, job in jobs.items():
     guard = job.get("if")
+    if name == "lane-complete":
+        # C15/D49: the terminal must carry NO if: — a guarded tail is the
+        # unmaterialized-child bug itself. w10 owns its full shape pin; the
+        # guard sweep below applies to the GUARDED jobs only.
+        if guard is not None:
+            bad("lane-complete carries if: %r — a guarded terminal re-opens the unclosable-wrapper class (D49; w10 owns the shape)" % guard)
+        continue
     if not isinstance(guard, str):
-        bad("job %s has no if: guard — every job must carry the ROLE membership guard" % name)
+        bad("job %s has no if: guard — every guarded job must carry the ROLE membership guard (lane-complete is the one D49 terminal exempt — it must have NO if:)" % name)
     if "contains(vars.ROLE, 'dev')" not in guard or "contains(vars.ROLE, 'prod')" not in guard:
         bad("job %s guard is %r — it must test membership with contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod') (a case-insensitive substring that never errors on a hand-typed value)" % (name, guard))
     if "== null" in guard:
@@ -248,8 +255,8 @@ if conc.get("cancel-in-progress") is not False:
 jobs = d.get("jobs", {})
 if not jobs:
     bad("no jobs block")
-if len(jobs) != 2:
-    bad("the job set is %s — C04 is EXACTLY the detect/push pair: the advance-marker job is RETIRED (main-sync's aggregate is the single marker writer — a per-builder advance on the shared ref is the D54 poison), and no other job may join" % sorted(jobs))
+if len(jobs) != 3:
+    bad("the job set is %s — C15/D49 is EXACTLY the detect/push/lane-complete trio: the advance-marker job stays RETIRED (main-sync's aggregate is the single marker writer — a per-builder advance on the shared ref is the D54 poison), and the new third name is the wrapper CLOSE, not a writer: lane-complete echoes the verdict, it writes nothing (the #430 proven lane — detect green at 10s, wrapper stuck forever)" % sorted(jobs))
 adv = [n for n in jobs if "advance" in str(n)]
 if adv:
     bad("advance-named job(s) %s enter the file — the t16 fence shape bans them (the single-writer fence: we are a reader of the shared ci/last-built marker, never a writer)" % adv)
@@ -281,7 +288,7 @@ PY
   if grep -qE '^[[:space:]]*image:' "$WF"; then
     fail "w4: an image: line enters the file — no image/tag line of any kind may appear (no container job, no job-level image)"
   fi
-  ok "w4: concurrency.cancel-in-progress false (10-poller-pod × capacity-1, D57); the job set is the detect/push pair ONLY (no advance-named job — the fence shape); one matrix job with needs + fail-fast false + fromJSON(...changed-templates); no container: / image: line anywhere; every job on ubuntu-24.04"
+  ok "w4: concurrency.cancel-in-progress false (10-poller-pod × capacity-1, D57); the job set is the detect/push/lane-complete trio ONLY (no advance-named job — the fence shape holds: the terminal is an echo, not a writer; w10 pins its shape); one matrix job with needs + fail-fast false + fromJSON(...changed-templates); no container: / image: line anywhere; every job on ubuntu-24.04 (the terminal included — this half now covers lane-complete for free)"
 fi
 
 # --- w5: env-only doctrine + the exact vault set (AC5) --------------------
@@ -833,6 +840,89 @@ PY
 }
 if want w9; then
   leg_w9 || fail "w9: see the w9 detail above"
+fi
+
+
+# --- w10: the lane-complete terminal, shape-pinned (C15/D49) -----------------
+# The #430 PROVEN lane (detect completed at 10s; the wrapper stayed stuck
+# forever) gets the same close shape as the other two callees: LAST job,
+# no if:, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail
+# step capturing needs.detect-changes.outputs.changed-templates quoted and
+# echoing it, implicit exit 0. The close is a HYPOTHESIS pending the first
+# live fan (D49 falsification table; MAJOR-1 tense law — no past-tense
+# close claim in the comment region).
+leg_w10() {
+  if ! python3 - "$WF" <<'PYEOF'
+import re, sys, yaml
+
+raw = open(sys.argv[1]).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
+ROOT = 'detect-changes'
+OUT = 'changed-templates'
+
+
+def bad(msg):
+    print(f'FAIL: w10: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+if 'lane-complete' not in jobs:
+    bad('no lane-complete job — D49 proved THIS lane unclosable (run #430: detect green at 10s, wrapper stuck forever while its push leg correctly never materialized)')
+order = list(jobs)
+if order[-1] != 'lane-complete':
+    bad(f'lane-complete declared at position {order.index("lane-complete") + 1} of {len(order)} — the terminal must be LAST (shape law)')
+job = jobs['lane-complete'] or {}
+if 'if' in job:
+    bad(f'lane-complete carries if: {job.get("if")!r} — a guarded terminal IS the unmaterialized-child bug')
+needs = job.get('needs')
+needs_l = [needs] if isinstance(needs, str) else (needs or [])
+if needs_l != [ROOT]:
+    bad(f'lane-complete.needs is {needs!r}, expected exactly the always-runs root {ROOT!r} (a work-leg need re-opens the freeze; noneed could close over red — worst-of law)')
+if job.get('runs-on') != 'ubuntu-24.04':
+    bad(f'lane-complete.runs-on is {job.get("runs-on")!r}, expected ubuntu-24.04')
+steps = job.get('steps') or []
+if not (len(steps) == 1 and isinstance(steps[0], dict) and 'run' in steps[0]):
+    bad(f'lane-complete steps are {len(steps)} — exactly ONE run step')
+body = str(steps[0]['run']) if steps else ''
+if not (body.lstrip().splitlines() and body.lstrip().splitlines()[0] == 'set -euo pipefail'):
+    bad('the step is not headed set -euo pipefail (the t45 +1 block)')
+m = re.search(r"([A-Za-z_][A-Za-z0-9_]*)='\$\{\{\s*needs\." + ROOT + r"\.outputs\." + re.escape(OUT) + r"\s*\}\}'", body)
+if not m:
+    bad(f'no quoted-assignment capture of needs.{ROOT}.outputs.{OUT}')
+var = m.group(1)
+if not re.search(r'echo[^\n]*\$\{?' + var, body):
+    bad(f'no echo references the captured {var}')
+if 'exit 1' in body:
+    bad('the terminal carries exit 1 — implicit exit 0 IS the close')
+if re.search(r'\[\s+["\']?\$\{?' + var, body):
+    bad('the terminal TESTS the changed set — any gate re-creates the conditional bug')
+lines = raw.split('\n')
+i0 = next((i for i, l in enumerate(lines) if re.match(r'^  lane-complete:\s*$', l)), None)
+if i0 is None:
+    bad('no two-space lane-complete: key line')
+comments = []
+for l in lines[i0 + 1:i0 + 14]:
+    if l.strip().startswith('#'):
+        comments.append(l)
+    else:
+        break
+region = '\n'.join(comments)
+if not ('D49' in region and '#430' in region):
+    bad('the WHY comment omits D49 or #430')
+if not re.search(r'(?i)nothing to build IS a success', region):
+    bad('the comment omits the owner law verbatim')
+if not re.search(r'(?i)first (live )?fan', region):
+    bad('the comment lacks the first-live-fan framing (the close is a HYPOTHESIS, D49)')
+if re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region):
+    bad('past-tense close claim — MAJOR-1 tense law; the first live fan IS the observation')
+PYEOF
+  then
+    return 1
+  fi
+  ok "w10: lane-complete LAST-declared, if-free, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail step with the quoted changed-templates capture echoed unconditionally, implicit exit 0; comment names D49/#430/the owner law under first-live-fan tense — the #430-proven lane's close shape pinned"
+}
+if want w10; then
+  leg_w10 || fail "w10: see the w10 detail above"
 fi
 
 printf 'PASS: coder template push workflow checks (%d ok)\n' "$checks"

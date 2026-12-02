@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-01T15:18+00:00",
+  "updated_at": "2026-12-02T01:35+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -31,10 +31,10 @@
       "note": "unset at claim -> stamped 5 at post-plan write-back 15:33Z (D20 single-card stamp; tool schema stored string '5' on the NUMBER field — WeKan coerces on read)"
     },
     "models": {
-      "plan": "openrouter/qwen/qwen3.8-flash",
-      "code": "openrouter/qwen/qwen3.8-flash",
-      "local": false,
-      "note": "D19 (2026-11-28): owner ruled 'use openrouter flash' after the TP2 lane 504'd on four consecutive launches (2 research + 2 plan). Prior chain: Dense+Local -> 27b-radiance 502 -> flash-next-radiance 502 -> owner tp2 (served the whole C01-C06 run clean) -> tp2 504s -> openrouter flash for all remaining launches."
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance",
+      "local": true,
+      "note": "D50 (2026-12-02): owner ruling 'I've changed you to be the local flash model. Please use this for all work going forward' — every tier rides gpu-ai/qwen3.8-flash-next-radiance (the pipeline-models default lane). Prior chain: Dense+Local 502s -> tp2 -> openrouter flash (D19 2026-11-28) -> local flash (D50)."
     },
     "run_tag": null,
     "board_context": {
@@ -65,18 +65,19 @@
       "degraded": "none"
     },
     "claim": {
-      "setId": "6bca14b6-0e6b-4019-9776-9ec907465853",
+      "setId": "19667c5b-386d-43f0-abb8-301c8adc6d6a",
       "pipelines": [
         "NSJdtS7FkQpryhSAr"
       ],
-      "at": "2026-12-01T14:10+00:00",
-      "takeover": "TAKEOVER #4 (2026-12-01): row a36887c7 was stamped DEAD again during the owner config-fixing idle (~13:5xZ); the C13 subagent's FIRST edit inherited that verdict via the G1 mapped-child leg and took the abandoned exit with the complete prepared delta (zero partial writes — the firewall behaving exactly as designed). Owner answered the sanctioned question 'Yes — resume and finish'; fresh claim 6bca14b6, C13 re-launched on the prepared edits. PATTERN after 4 stops: every long owner-iteration gap kills the row; resume cost = one claim + this line; the priorSetIds list below is the full chain. (Takeover #3 lesson stands: commit records BEFORE rebases. Pipeline-label keys are dead vocabulary post-pivot — the CARD is the registration key.)",
+      "at": "2026-12-02T00:50+00:00",
+      "takeover": "TAKEOVER #5 (2026-12-02, after_reap): row 6bca14b6 went dead during the overnight live-fire debugging (no heartbeats — the known pattern); the firewall stopped the D49 write with RUN SUPERSEDED; owner answered the sanctioned question 'Yes - continue with C15'. Fresh claim 19667c5b under the card-id key, pipelines:[NSJdtS7FkQpryhSAr]. (Takeover #4 lesson stands: commit records BEFORE reclaims where the grant allows.)",
       "priorSetIds": [
         "efd11717-ed8e-4ad0-9a88-1451031392ab",
         "e9eac881-d8da-452b-9ce2-564943834bbb",
         "a373a8ca-c6dc-4760-b21e-9db352d57c6a",
         "d3474b2c-1aa4-4571-bddc-058721a2a75f",
-        "a36887c7-35d5-4915-a242-5936f1d78719"
+        "a36887c7-35d5-4915-a242-5936f1d78719",
+        "6bca14b6-0e6b-4019-9776-9ec907465853"
       ]
     }
   },
@@ -96,7 +97,7 @@
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
   },
-  "wave": 14,
+  "wave": 15,
   "chunks": {
     "C01": {
       "status": "done",
@@ -412,6 +413,21 @@
         "C14a"
       ],
       "note": "C14b THE FIX (D45 findings 1+2, arms SELECTED by P-1 — dependency is DATA): F1 advance-marker if: -> primary '(!cancelled() && !failure()) && (contains(vars.ROLE, \\'prod\\') || contains(vars.ROLE, \\'dev\\'))' (guard byte-identical inside parens D46(4); needs UNCHANGED — D54 honored; fallback B'=always()+per-need result!=failure/cancelled x3 spelled in chunk; escalation rung if both die — no third shape, D46(11)). Honest re-truths: job comment :167-171 + header :97 name FINDING-1 (marker frozen at 7a3aa3e30, runs #426/#427) + P-1; red-freeze/re-cover sentences survive (D46(8) append-only supersession). F2 bump belt (build-charts non-DEBUG arm :369-374): ': > self-heal.log' truncate + 'if ! helm dependency update ...; then' chart-named FAIL to stderr + tail -n 20 + exit 1 (same red, posture unchanged, DEBUG arm byte-kept, t22 pinned comments stand, D46(7)). Suite fold: t15 function-BAN INVERTS to positive byte-pin [R], t17 sim re-keys to OBSERVED table w/ skipped->RUNS regression tooth [R], t3/t20 compound-if partition re-aim [R], t16/t18/t19 + t9 incl ITS function ban [V] (sync symmetry = OQ-C14-a), t22 extends (static belt pin + executed stub-helm sim: stderr names chart, bounded tail, rc1) [R-new], t45 [V] MUST NOT MOVE (main-sync 1, build-charts 14, total 42), EIGHT fence [V]. Records commit note: D45 commit 3146237a2 rebased -> reachable twin 6f8ed2625 (verified on disk). D47 OWNER-ROUND FOLD (2026-12-01): symmetry IN — push-argocd caller if: takes the SAME P-1-selected arm (one shared expression law, byte-equal across the two jobs; needs lists UNCHANGED — D43 gate not re-grown); fold evidence #426 (green charts, skipped containers wrapper, sync silently skipped). Fold roster gains: t9 caller if-pin flips + FUNCS ban INVERTS to positive compound pin (:455 needs [V], :456 [R], :457-459 [R-INVERT], :475 prose), t3/t20 two-job re-aims, t17 sync skipped-wrapper->RUNS row; push-argocd.yaml gains ONE token-free comment sentence (:37-39 — a7 :520-525 file-wide function-token ban constrains phrasing, its a-series stays [V] per its own :29-30 caller-home note; a3 inner guard untouched); main-sync :76/:242-244 re-truth. Frozen counts hold (line-level if edits, no new run blocks; t45 [V]). Probe-execution split CONFIRMED by ruling: dev authors cf-159-probe locally, OWNER pushes to dev remote (five-minute runbook, C14a Task 2); capacity dependency warning recorded (C01-era zero-ready-pods observation — silent dev fire is itself a rung observation, ladder rung2/3 stands per D47)."
+    },
+    "C15": {
+      "status": "done",
+      "wave": 15,
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1 (gates 23/52+d21/51+45/10; 4/4 mutations bite; diff surface exact; MINOR-1 accepted-as-is per reviewer)",
+      "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
+      "dev_session": "ses_dcb8da202ffePnv6aiJixFLDf6",
+      "review_session": "ses_dcb7d3e54ffe4udD0CtZAqLPz3",
+      "close_note": "C15 CLOSED: lane-complete terminal LAST+if-free in all three callees (needs roots detect-changes/detect-changes/changes; charts captures charts+has_changes; WHY comments D49/#430/owner-law first-fan tense); main-sync comment-only re-truth (arms :173/:251 byte+position identical, 253 lines, cite intact). Fleet: 23/52+d21/51(t45=45)/10+15+7/17/9/10/62/22/19+b9/eight+t4-t8-admits/r7-committed-clears/aislop-0. MINOR-1 (P-1+owner-law tokens region-local) accepted-as-is: both survive in-file where governing pins enforce. Verification = first fan (D49 falsification table).",
+      "depends_on": [
+        "C14b"
+      ],
+      "note": "C15 D49 WRAPPER-CLOSE FIX (owner ruling, verbatim: 'Perhaps we need to have it run and report success on nothing to build?'): each of the three called lanes (build-containers.yaml, coder-template-push.yaml, build-charts.yaml) gains ONE always-materializing terminal job 'lane-complete' declared LAST, needs the lane's always-runs job (detect-changes / detect-changes / changes), NO if:, set -euo pipefail + echo naming the changed set — the wrapper then ALWAYS closes when its guard fires; skipped work reads as success. Engine bet + falsification table (close / still-stuck / green-over-red) in DECISIONS D49; first fan = observation. main-sync narration re-truth at the advance-marker comment (root cause = unclosable wrappers, D49). Suite fold: three job-set pins +1, t45 recount (+3 run-blocks, measured), new cross-file structural tooth (every needs-ed callee ends in an always-materializing job). Zero marker/caller changes; C14b arms untouched."
     }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
@@ -789,6 +805,38 @@
       "status": "CLOSED — C14b APPROVED r2; the run's LAST planned change lands with this commit",
       "summary": "D48 ship-now executed: arm A compound gate byte-equal on advance-marker + push-argocd callers (needs untouched, D43 kept, all other jobs byte-stable per r2 diff-of-diffs), bump self-heal belt loud (t50 executed by dev AND reviewer solo), honesty sweep 5 workflow + 8 suite-prose sites incl two beyond the review list (:992, :1231 half) — zero past-tense P-1 claims remain, :492 role-keep accepted. Counts: main-sync 22, build-charts 50 (t45 1/14/42), mirrors 17, argocd 9, fleet admits unchanged, r7 clears committed. C14a -> superseded-to-optional: first live fan IS the P-1 verification; branch cf-159-probe deletable. Commit hygiene: explicit paths — cf-11 EXPLORE.md scout append EXCLUDED (foreign record, stays uncommitted for its own ticket), stray repo-root .log EXCLUDED (grant-denied deletes, owner one-liner: rm .log).",
       "next_suggested": "owner: marker push + FF-merge + watch first fan (advance-marker RUNNING on a skipped-lane push = belt repaired); then AD-159 close-out ask"
+    },
+    {
+      "chunk": "C15-plan-fold",
+      "at": "2026-12-02T01:35+00:00",
+      "sessions": ["ses_dcbbbf5d5ffeCLFMMdQhY9czlo + ses_dcbb9384cffezdZIqTHprIqIyQ (both pre-turn DEAD: peer proxy error dial tcp 10.43.117.146:8000 refused — radiance engine parked, D57 class), ses_dcbb74504ffeChVve3JppFhF0M (openrouter flash fallback per D50-availability note)"],
+      "status": "PLANNED — chunks/C15.md authored + plan-of-record folded (+33/-1 append-only: C15 row, wave-15 note); DECISIONS D49 (root cause REFINED: unclosable call wrappers, owner law 'nothing to build IS a success', three lanes, falsification table) + D50 (local-flash routing) + D50-availability note landed; takeover #5 claim 19667c5b recorded",
+      "summary": "D49 live-fire verdict from run #430 retry (C14b deployed, gates at :173/:251 verified): charts lane fully green while containers+coder WRAPPERS stuck Blocked forever despite green detect children — the engine does not close a called-workflow whose conditional child never materialized; caller if: cannot evaluate (needs never complete), so C14b's arm is necessary-but-not-sufficient. Fix = owner's shape: lane-complete terminal job LAST in all three callees (needs the always-runs job, NO if:, set -euo pipefail + changed-set echo; charts included for the unproven zero-cell matrix + guaranteed idle-charts fire). main-sync: advance-marker comment re-truth ONLY (arms byte-frozen). Grounding residuals recorded honestly by the planner: charts root 'changes' is prod-guarded (dev-role charts root class bounded residual); stale 'plus advance-marker' job-set allowances die with the test re-aim. Marker still 7a3aa3e30 (storm burns); P-1 branch deletable.",
+      "next_suggested": "agent-test fold (continue ses_de25d9737ffe30G29C1r2lvVEF): three job-set re-aims + shape legs, t45 MEASURED 42->45, main-sync cross-file structural tooth + D49/wrapper narration tokens; then agent-dev-local wave 15"
+    },
+    {
+      "chunk": "test-c15",
+      "at": "2026-12-02T02:25+00:00",
+      "session": "ses_de25d9737ffe30G29C1r2lvVEF (openrouter lane, radiance still parked)",
+      "status": "DONE — red-first proven, post-dev greens MEASURED on proxies, teeth all bitten",
+      "summary": "Roster complete: containers t5/r1 exact-quartet (run-5 'plus advance-marker' D54-poison wording killed) + new t18 battery; coder w4 2->3 + new w10 + w3 guard-sweep exemption (off-roster but collides with D49 by construction — accepted); charts t3 5->6 with lane-complete as the guard-FREE exception + new t51 (both quoted captures, root-guarded/terminal-free asymmetry) + t45 MEASURED 42->45 (dict 14/11/1/5+3/2/3/3 now; 15/12/1/6+3/2/3/3 post-dev — planner numbers confirmed); main-sync NEW t23 cross-file close fence derived from the call edges of advance-marker+push-argocd needs (law not names: last-declared if-free + needs the first-declared root; rename/reorder/no-terminal all bite — current tree trips it live) + advance-marker narration pins (D49/unclosable|wrapper/#430 + MAJOR-1 tense sweep) + both-arms byte-freeze tripwire. Deviations accepted: (1) my brief's 'root no-if' clause contradicted shipped data — charts root IS prod-guarded, D49 intends the asymmetry, tooth corrected; (2) narration pins live in t23 (no existing leg greps that comment — no sprawl); (5) bootstrap 19+b9 stands; (6) a sed over-match destroyed four pin lines mid-repair — all restored verbatim and re-proven (watch: reviewer should independently confirm those four legs read right). Post-dev expected: main-sync 23, containers 52 (+d21 admit), charts 51, coder push 10 ok (reviewer-adjudicated: roster w1..w10 = 10 shell ok-sites; the fold's 16 had counted 6 python-internal print echoes), fleet zero-delta, aislop 0/0/0.",
+      "next_suggested": "agent-dev-local wave 15 — append Task-1 lane-complete x3 per pins + advance-marker re-truth (D49/#430/unclosable, first-fan tense); arms byte-frozen; coder live-cite +-2 margin"
+    },
+    {
+      "chunk": "C15-dev",
+      "at": "2026-12-02T03:05+00:00",
+      "session": "ses_dcb8da202ffePnv6aiJixFLDf6 (agent-dev-local, openrouter lane — radiance still parked)",
+      "status": "DONE — all suites green (admits unchanged), 4 workflow files only",
+      "summary": "lane-complete appended LAST in all three callees: if-free, needs the lane root (scalar style per file), quoted-capture idiom per main-sync:196, charts captures BOTH charts+has_changes, 5-line WHY comments (D49/#430/owner-law verbatim/first-fan tense, AC4 clean). main-sync advance-marker comment net-zero 5 lines (git diff -U0 proves comment-only; :172/:173/:250/:251 byte+position identical to 09188f520; file stays 253 lines, live cite intact). Counts: main-sync 23, containers 52+d21-admit (byte-identical, scripts zero-diff), charts 51 with t45 15/12/1/6=45 MEASURED, coder push 10 ok PASS (fold predicted 16 — fold miscount, MEASURE wins; trio 10/15/7), mirrors 17, argocd 9, renovate 10, dev 62, gpu 22, notes coder 8, runbook r1-r6 (r7 working-tree fence by-design), bootstrap 19+b9, cf160 p3 pre-existing, pyyaml x4, aislop 0/0/0.",
+      "next_suggested": "agent-review wave 15 fresh session; fold's restored-sed four legs get independent verification; first live fan = D49 falsification"
+    },
+    {
+      "chunk": "review-c15",
+      "at": "2026-12-02T03:40+00:00",
+      "session": "ses_dcb7d3e54ffe4udD0CtZAqLPz3 (agent-review, openrouter lane)",
+      "status": "APPROVED r1 — zero blockers/majors; one MINOR accepted-as-is",
+      "summary": "Fresh-session verification: all gates exact (23/52+d21-identical/51+t45-45/10-honest-adjudication/15/7/17/9/10/62/22/19+b9/p3-admit/eight+t4-t8-identical/r7-committed-clears/aislop-0); diff surface exactly 4 workflows + 4 suites + records vs 09188f520; three callees pure appends (505->520/317->332/737->753), all other bytes identical; main-sync comment-only, arms raw-identical :173/:251, 253 lines, cite intact; the four sed-restored fold pins read verbatim-right; 4/4 mutations redden their named pins (if:/needs/reorder/arm-byte); fleet-wide if-free roster is EXACTLY the three terminals (w3 exemption surgical); charts dev-role residual matches shipped reality. MINOR-1 (P-1 + owner-law phrases region-local) accepted per reviewer recommendation — both survive in-file where the governing pins enforce them. Commit: grant denied x3 this window — C15 set STAGED (12 files exact), awaiting retry or owner bare git commit (message + Card trailer prepared).",
+      "next_suggested": "commit (retry/owner) -> owner lands (FF/cherry-pick per house way) + marker push (218 ahead, 7 bumps minted by the freeze) -> first-fan falsification watch (D49 table) -> AD-159 close-out ask"
     }
   ]
 }

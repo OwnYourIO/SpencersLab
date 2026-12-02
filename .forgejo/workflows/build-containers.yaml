@@ -503,3 +503,18 @@ jobs:
           tag="$forge_registry/curatedforest/${{ matrix.container }}:$pr_tag"
           docker build -t "$tag" "containers/${{ matrix.container }}"
           docker push "$tag"
+
+  lane-complete:
+    # D49 (run #430): the unclosable call wrapper — detect went green, the
+    # work legs correctly skipped on an empty changed set, and the caller's
+    # wrapper sat Blocked forever: a called job cannot close over a child
+    # that never materialized. The guard-free terminal below always runs; the
+    # first live fan IS the observation. Nothing to build IS a success.
+    needs: detect-changes
+    runs-on: ubuntu-24.04
+    steps:
+      - name: lane complete
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
+          echo "build-containers lane: nothing to build IS a success (D49); changed set -> ${CHANGED}"

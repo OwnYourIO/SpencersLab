@@ -238,7 +238,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-WF=".forgejo/workflows/build-containers.yaml"
+WF="${BUILD_CONTAINERS_WF:-.forgejo/workflows/build-containers.yaml}"
 HELP="scripts/forgejo-container-detect.sh"
 GHB=".github/workflows/docker-build.yaml"
 HELP_ABS="$PWD/$HELP"
@@ -250,7 +250,7 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-build-containers-test.XXXXXX) || { echo 'h
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_t() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17; do WANT["t$i"]=1; done; }
+group_t() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do WANT["t$i"]=1; done; }
 group_d() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
@@ -267,7 +267,7 @@ else
       r)   group_r ;;
       g)   group_g ;;
       c02) group_t; group_d; group_r ;;
-      t1[0-7]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      t18|t1[0-7]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
       *) printf 'FAIL: unknown check id %s (expected t1..t17, d1..d24, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
@@ -425,14 +425,15 @@ def need(cond, msg):
 
 
 # NOTE 2: the PR/release split moves from a case inside one build job to two
-# jobs gated by event AND role; the job-id set is the contract. Run -5's
-# advance-marker must not redden this pin (chunk: unchanged-expectation legs):
-# the set minus an OPTIONAL advance-marker must equal the C02 trio — so the
-# pre-change tree passes, the landing tree passes, and any foreign, missing or
-# misnamed job (a typo'd advance_marker included) reddens. The advance job's
-# own shape is t16's authored-red contract, not this one's.
-need(set(jobs) - {'advance-marker'} == {'detect-changes', 'build-release', 'build-pr'},
-     f'jobs keys are {sorted(jobs)}, expected the C02 trio (detect-changes + build-release + build-pr) plus at most run -5\'s advance-marker (C02 renames build-and-push to build-release and adds build-pr)')
+# jobs gated by event AND role; the job-id set is the contract. C15/D49
+# RE-TIGHTENS it: the run-5 "plus at most advance-marker" allowance was dead
+# vocabulary the moment D54 made the marker main-sync's single writer (a
+# per-builder advance is the poison, t16's contract died with the job) —
+# the set is now EXACTLY the trio plus the always-materializing terminal
+# lane-complete (D49's wrapper close). Any foreign, missing, misnamed or
+# DUPLICATED job reddens; the terminal's own shape is leg t18.
+need(set(jobs) == {'detect-changes', 'build-release', 'build-pr', 'lane-complete'},
+     f'jobs keys are {sorted(jobs)}, expected EXACTLY {sorted(("detect-changes", "build-release", "build-pr", "lane-complete"))} (the C02 split trio + the C15/D49 terminal — no advance allowance survives: a gated sixth name or a missing lane-complete re-opens the unclosable-wrapper class)')
 out = (detect.get('outputs') or {}).get('changed-containers')
 need(isinstance(out, str) and 'steps.' in out,
      f'detect-changes.outputs.changed-containers is {out!r}, expected a steps.<id> reference (the detector emits it via GITHUB_OUTPUT)')
@@ -1567,13 +1568,13 @@ RELEASE_IF = "forgejo.event_name != 'pull_request' && (vars.ROLE == null || cont
 PR_IF = "forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '[]'"
 
 # Run -5: the trio stays the byte-pinned contract; advance-marker is permitted
-# by the same subtraction form as t5 (its if:/needs/secret postures are t16's
-# authored-red contract — pinning them HERE too would make r1 a ninth authoring
-# red against the chunk's 8, and the byte-pins of the THREE role/event guards
-# above must stay exactly as run -2 shipped them: those three strings are the
-# cannot-error spellings, and the advance job carries no ROLE vocabulary.)
-need(set(jobs) - {'advance-marker'} == {'detect-changes', 'build-release', 'build-pr'},
-     f'jobs keys are {sorted(jobs)}, expected the C02 trio (detect-changes + build-release + build-pr) plus at most run -5\'s advance-marker (C02 job split)')
+# by the same exact-set form as t5 (the run-5 advance allowance died with
+# D54's single-writer law — a per-builder advance is the poison; C15/D49's
+# terminal lane-complete REPLACES it as the sanctioned fourth name, and the
+# byte-pins of the THREE role/event guards above stay exactly as run -2
+# shipped them: those three strings are the cannot-error spellings.)
+need(set(jobs) == {'detect-changes', 'build-release', 'build-pr', 'lane-complete'},
+     f'jobs keys are {sorted(jobs)}, expected EXACTLY the C02 trio + C15/D49 lane-complete (r1 job-split; no advance allowance — the retired per-builder writer class)')
 for name, want in (('detect-changes', DETECT_IF), ('build-release', RELEASE_IF), ('build-pr', PR_IF)):
     got = (jobs.get(name) or {}).get('if')
     need(got == want,
@@ -2949,9 +2950,77 @@ run_leg d24 leg_d24
 run_leg x1 leg_x1
 run_leg x2 leg_x2
 run_leg x3 leg_x3
+# --- t18: the lane-complete terminal, shape-pinned (C15/D49) --------------------
+# D49 live-fire (#430: both wrappers sat Blocked FOREVER with green detect
+# children — unclosable call wrappers on this engine) fixed CALLEE-side: an
+# always-materializing terminal, declared LAST, needs ONLY the always-runs
+# root, NO if:, one set -euo pipefail-headed step echoing the changed set,
+# implicit exit 0 — "nothing to build IS a success". The close itself is a
+# HYPOTHESIS until the first live fan (D49's falsification table; C14b
+# MAJOR-1 tense law): this leg also sweeps the job's comment region for the
+# evidence tokens and PAST-TENSE close claims (verified/observed/confirmed
+# co-occurring with the close rule reddens; first-fan framing is required).
+leg_t18() {
+  if ! python3 - "$WF" <<'PYEOF'
+import re, sys, yaml
+
+raw = open(sys.argv[1]).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
+ROOT = 'detect-changes'
+OUT = 'changed-containers'
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t18: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+need('lane-complete' in jobs, 'no lane-complete job — D49: without an always-materializing terminal the wrapper never closes (run #430 sat Blocked forever)')
+order = list(jobs)
+need(order[-1] == 'lane-complete', f'lane-complete is declared at position {order.index("lane-complete") + 1} of {len(order)} — the terminal must be the LAST-declared job (D49 shape law)')
+job = jobs['lane-complete'] or {}
+need('if' not in job, f'lane-complete carries if: {job.get("if")!r} — a guarded terminal is EXACTLY the unmaterialized-child bug D49 names; the whole point is it always runs')
+needs = job.get('needs')
+needs_l = [needs] if isinstance(needs, str) else (needs or [])
+need(needs_l == [ROOT], f'lane-complete.needs is {needs!r}, expected exactly the always-runs root {ROOT!r} — a work-leg need re-opens the freeze when THAT leg skips; an unneeded terminal could close over a red lane (worst-of law, D49)')
+need(job.get('runs-on') == 'ubuntu-24.04', f'lane-complete.runs-on is {job.get("runs-on")!r}, expected ubuntu-24.04 (the lane label law; callees carry labels, wrappers never do, D31)')
+steps = job.get('steps') or []
+need(len(steps) == 1 and isinstance(steps[0], dict) and 'run' in steps[0], f'lane-complete steps are {len(steps)} — exactly ONE run step (the verdict echo, nothing else)')
+body = str(steps[0]['run']) if steps else ''
+need(body.lstrip().splitlines() and body.lstrip().splitlines()[0] == 'set -euo pipefail', 'the step body is not headed set -euo pipefail (the house run-head; the t45 block count rides it)')
+m = re.search(r"([A-Za-z_][A-Za-z0-9_]*)='\$\{\{\s*needs\." + ROOT + r"\.outputs\." + re.escape(OUT) + r"\s*\}\}", body)
+need(m, f'no quoted-assignment capture of needs.{ROOT}.outputs.{OUT} (the RAW= idiom main-sync pioneered: bare interpolation would let output content reach shell argument position)')
+var = m.group(1)
+need(re.search(r'echo[^\n]*\$\{?' + var, body), f'no echo references the captured var {var} — the job must NAME the lane verdict with the changed set (D49: report success on nothing to build, VISIBLY)')
+need('exit 1' not in body, 'the terminal carries exit 1 — implicit exit 0 IS the close (an empty changed set is the SUCCESS this job reports)')
+need(not re.search(r'\[\s+["\']?\$\{?' + var, body), 'the terminal TESTS the changed set before echoing — any gate re-creates the conditional-materialization bug')
+lines = raw.split('\n')
+i0 = next((i for i, l in enumerate(lines) if re.match(r'^  lane-complete:\s*$', l)), None)
+need(i0 is not None, 'the raw lane-complete: key line is not at the two-space job depth — the comment scan needs the pinned declaration shape')
+comments = []
+for l in lines[i0 + 1:i0 + 14]:
+    if l.strip().startswith('#'):
+        comments.append(l)
+    else:
+        break
+region = '\n'.join(comments)
+need('D49' in region and '#430' in region, 'the WHY comment omits D49 or the #430 live-fire evidence (the unclosable-wrapper finding must be citable at the job, C15 Task 1)')
+need(re.search(r'(?i)nothing to build IS a success', region), 'the comment omits the owner law verbatim ("nothing to build IS a success", D49)')
+need(re.search(r'(?i)first (live )?fan', region), 'the comment lacks the first-live-fan framing — the close rule is a HYPOTHESIS pending observation (D49 falsification table; C14b MAJOR-1 tense law)')
+need(not re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region), 'the comment claims the close is VERIFIED/OBSERVED on this engine — past-tense overclaim; the first live fan IS the observation (MAJOR-1 law)')
+PYEOF
+  then
+    printf 'FAIL: t18: see the t18 detail above\n' >&2
+    return 1
+  fi
+  ok "t18: lane-complete is the LAST-declared job, if-free, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail step with the quoted changed-containers capture echoed unconditionally and implicit exit 0; the WHY comment names D49 + #430 + the owner law under first-live-fan tense (no verified/observed close claim) — the D49 close shape pinned byte-tight"
+}
+
 run_leg x4 leg_x4
 run_leg x5 leg_x5
 run_leg g1 leg_g1
+run_leg t18 leg_t18
 
 if [ "$FAILED" -eq 0 ]; then
   printf 'PASS: forgejo-build-containers checks (%d ok)\n' "$checks"

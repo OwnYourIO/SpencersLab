@@ -315,3 +315,18 @@ jobs:
           # named on stderr), and a configured 401's non-zero exit
           # propagates to red.
           bash scripts/coder-template-push.sh '${{ matrix.template }}'
+
+  lane-complete:
+    # D49 (run #430, the proven lane): detect went green at 10s, the push
+    # leg correctly never materialized over an empty changed set, and the
+    # caller's wrapper sat Blocked forever — an if:-skipped child keeps a
+    # called job open past any caller-side guard. This guard-free terminal
+    # always runs: nothing to build IS a success (first live fan = observation).
+    needs: detect-changes
+    runs-on: ubuntu-24.04
+    steps:
+      - name: lane complete
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-templates }}'
+          echo "coder-template-push lane: nothing to build IS a success (D49); changed set -> ${CHANGED}"

@@ -176,6 +176,7 @@ question 9 and DECISIONS D8.
 | C12 | D43 push-gh job DELETED — the GitHub twin becomes a mirror destination (`MIRROR_PUSH_GITHUB_TARGET/_TOKEN/_BRANCH=main`); push-argocd needs drops push-gh ([build-containers, build-charts] — the D59 ordering gate RETIRED BY RULING, builder-wait half stands); honest re-truths everywhere | M | 12 | [C11] | operates on the C11-shipped fan: the twin rides the three-key surface with ZERO script logic (D44(1)), so the job surgery, the main-sync narration, the runbook §3/§7 update, the coder-template-push anchor re-cite and the t-series recount are one contract in one commit set; t45 recount main-sync 3→1, total 44→42 MEASURED (D44(5) corrects the brief's 3→2/44→43) (design calls D44) |
 | C14a | PROBE P-1: the needs-context expression family (skip cascade, !failure()/always(), needs.*.result values, precedence) measured on the dev instance via a throwaway branch-push workflow — zero production change | S | 13 | [C12] | pure data-gathering for C14b (D45's probe-before-bet: the gate shape ships PINNED to what the probe proved — this chunk exists so C14b never bets on unproven act/Forgejo semantics, the D9 trap); owner fire leg, branch self-deletes |
 | C14b | THE FIX: advance-marker gate runs on success-or-SKIPPED needs, frozen on failure/cancelled (FINDING-1 — belt frozen at 7a3aa3e30, bump storm); bump self-heal dies LOUD (chart-named stderr tail, FINDING-2) | M | 14 | [C14a] | the gate arm is SELECTED FROM THE P-1 TABLE (primary (A) `(!cancelled() && !failure()) && (guard)`, fallback B'-via-always, escalation if both die — D46(2)/(11)); the t15 function-ban INVERTS to a positive byte-pin, t17 sim re-keys to the observed table, t22 gains the belt legs; t45/EIGHT counts must NOT move [V] (design calls D46) |
+| C15 | THE WRAPPER CLOSE (D49): each called lane gains ONE always-materializing terminal `lane-complete` job (no if:, needs the lane root, echoes the changed set, exits 0 — "nothing to build IS a success"); main-sync advance-marker comment re-truth ONLY (root cause = unclosable call wrappers, run #430); C14b arms byte-frozen | M | 15 | [C14b] | the close shape rides the C14b-LANDED tree — its arms/needs (main-sync :172-173/:250-251) are byte-frozen [V] pins of this fold, and the re-truth lands on the C14b-narrated advance-marker comment region; suite fold: three job-set pins +1 (containers 3→4, coder 2→3, charts 5→6) + per-lane shape legs + t45 MEASURED recount 42→45 + main-sync's ONE new cross-file structural tooth (every gated callee ENDS in a no-if: terminal needing the always-runs root); D49 falsification table + tense law in the chunk (design is owner-ruled — recorded, not re-designed; routing per D50) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -194,8 +195,9 @@ Ids keep the draft names; the table is listed in wave order.
 12. C12
 13. C14a
 14. C14b
+15. C15
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -464,6 +466,35 @@ ban STANDS untouched (D45 scope = findings 1+2); the sync-SYMMETRY question
 OQ-C14-a, one owner word from the identical fix. Design calls DECISIONS
 D44→D46; the D45 record commit `3146237a2` was rebased — reachable twin
 `6f8ed2625` verified on disk (no restoration needed this round).
+
+**C15 — the D49 wrapper-close fix (owner ruling 2026-12-02, verbatim:
+"Perhaps we need to have it run and report success on nothing to build?";
+wave 15, depends C14b — design RECORDED, not re-designed).** D49 live-fire
+(run #430) refined FINDING-1's root cause: not skip-cascade but UNCLOSABLE
+CALL WRAPPERS — a called-workflow job never reaches terminal when a declared
+child is if:-skipped and never materialized, so no caller-side `if:` can
+rescue it (C14b's arms stay as correct hygiene for genuinely-skipped CALLERS).
+The fix: each of the three called lanes (build-containers,
+coder-template-push, build-charts — the third INCLUDED because its
+test-build fromJSON zero-cell behaviour is unproven and an idle-charts fan is
+guaranteed after the owner's marker push) gains ONE always-materializing
+terminal job `lane-complete`, declared LAST, needs the lane root
+(detect-changes / detect-changes / changes), NO `if:`, one
+`set -euo pipefail` step echoing the lane verdict + the changed-set output,
+exit 0 — "nothing to build IS a success"; push-mirrors/push-argocd callees
+have unconditional bodies, no change. main-sync gains ONLY the
+advance-marker comment re-truth (arms + needs byte-frozen, D54 re-cover
+sentences kept). The engine bet rides D49's falsification table (in
+chunks/C15.md: close-confirmed / still-stuck-bounded-per-D46(11) /
+green-over-red-worst-of-dead→owner-ruling sentinel flip), tense-honest per
+the C14b MAJOR-1 law — the FIRST LIVE FAN IS the observation, nothing claims
+verified before it. Suite fold: containers trio→quartet (:435/:1576), coder
+2→3 (:251), charts 5→6 (:226) + per-lane shape legs; t45 MEASURED recount
+14→15/11→12/5→6, total 42→45; main-sync gains ONE new cross-file structural
+tooth (every gated callee ENDS in a no-if: terminal needing the always-runs
+root) + D49/wrapper narration tokens; ci-surface EIGHT, push-mirrors 17,
+push-argocd 9, C14b compound-arm pins — all [V]. Design home: DECISIONS D49;
+routing per D50.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round

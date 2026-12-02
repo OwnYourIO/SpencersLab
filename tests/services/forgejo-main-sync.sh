@@ -13,7 +13,7 @@
 # triple, BRANCH=main); push-argocd's needs drop the retired ordering gate
 # to [build-containers, build-charts] ("Drop the gate entirely" — the
 # builder-wait half of D59 stands). The if/needs bytes and the five uniform
-# no-with/no-runs-on call shapes are pinned HERE (t3/t9/t14/t15/t17/t20/t21/t22);
+# no-with/no-runs-on call shapes are pinned HERE (t3/t9/t14/t15/t17/t20/t21/t22/t23);
 # the moved steps/vault/invocation/posture/cross-artifact pins (old t9
 # steps, t11, t12, the t13 fanout legs) live in forgejo-push-argocd.sh, and
 # the push composition — main-sync's only remaining push path, living now
@@ -1351,5 +1351,115 @@ then
   fail "t22: see the t22 detail above"
 fi
 ok "t22: push-argocd.yaml re-truthed TOKEN-FREE — the dead no-decoration phrase is gone, a skip-tolerant caller-law sentence naming D47/P-1/D48 is present, and the file-wide result-function TOKEN count stays zero (a7's ban survives its own narration edit; steps untouched, AC3)"
+
+# --- t23: every gated callee ENDS in a terminal (C15/D49, the close law) --------
+# D49's refinement: FINDING-1's mechanism is not skip-cascade — a called
+# workflow job NEVER CLOSES when a declared child was if:-skipped and never
+# materialized (run #430: charts fully green, the containers+coder wrappers
+# Blocked FOREVER, advance-marker and push-argocd waiting on needs that
+# never completed — no caller-side if: can rescue it, because a dependent's
+# if: evaluates only after its needs complete). The fix lives CALLEE-side:
+# every gated callee ends in an always-materializing terminal. This leg is
+# the FENCE, not the three names: it DERIVES the callee set from
+# advance-marker's and push-argocd's needs: lists (any callee a future
+# needs-list addition pulls in must ship the close too or redden here),
+# resolves each needs-name onto its wrapper job's uses: file, and asserts
+# per callee file: last-declared job carries NO if: and its needs: names
+# the file's FIRST-declared job (the always-runs root — which may itself be
+# role-guarded: the guard belongs to the root, the guard-FREE terminal is
+# the close). Tense law applies to the main-sync side too: the re-truthed
+# advance-marker comment must name D49 + the wrapper root cause, and NO
+# past-tense close claim may sit in that region (first-fan framing lives in
+# the callee comments, pinned by their own suites' legs).
+if ! python3 - "$WF" "${PUSH_ARGOCD_WF:-.forgejo/workflows/push-argocd.yaml}" <<'PY'
+import os
+import re
+import sys
+import yaml
+
+wf = sys.argv[1]
+pa_path = sys.argv[2] if len(sys.argv) > 2 else '.forgejo/workflows/push-argocd.yaml'
+doc = yaml.safe_load(open(wf)) or {}
+jobs = doc.get('jobs') or {}
+raw = open(wf).read()
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t23: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+def aslist(v):
+    return [v] if isinstance(v, str) else (v or [])
+
+
+gated = {}
+for consumer in ('advance-marker', 'push-argocd'):
+    j = jobs.get(consumer)
+    need(isinstance(j, dict), f'no {consumer} job (t3 owns the set; t23 derives the callee roster from its needs)')
+    gated[consumer] = aslist(j.get('needs'))
+need('push-mirrors' not in gated['push-argocd'] + gated['advance-marker'],
+     'a gated needs list names push-mirrors — the D43 dropped gate must not be re-grown through the C15 symmetry (t9/t15 own the lists; this is the drift tripwire)')
+
+callee_files = set()
+for _consumer, names in gated.items():
+    for n in names:
+        j = jobs.get(n)
+        need(isinstance(j, dict), f'needs-name {n!r} has no job in main-sync (a phantom need would make the close-fence vacuous)')
+        uses = str(j.get('uses') or '')
+        m = re.search(r'\.\.?/?\.forgejo/workflows/([A-Za-z0-9_-]+\.yaml)', uses)
+        need(m, f'{n} is needed by a gated consumer but carries no same-repo uses: — the callee set derives from the CALL edges, not a hard-coded list')
+        callee_files.add(m.group(1))
+
+for fname in sorted(callee_files):
+    path = os.path.join(os.path.dirname(wf) or '.', fname)
+    if not os.path.exists(path):
+        path = os.path.join('.forgejo/workflows', fname)
+    try:
+        cj = (yaml.safe_load(open(path)) or {}).get('jobs') or {}
+    except OSError:
+        need(False, f'callee {fname} unreadable from {path}')
+        continue
+    need(bool(cj), f'{fname} has no jobs block')
+    order = list(cj)
+    term = order[-1]
+    tj = cj[term] or {}
+    need('if' not in tj,
+         f'{fname}: its LAST-declared job {term!r} carries if: {tj.get("if")!r} — an if:-guarded tail cannot guarantee the wrapper close (D49: an unmaterialized skipped child leaves the caller Blocked forever; the terminal must ALWAYS materialize)')
+    tneeds = [x for x in ([tj.get('needs')] if isinstance(tj.get('needs'), str) else (tj.get('needs') or []))]
+    need(tneeds and tneeds[0] == order[0] and len(tneeds) == 1,
+         f'{fname}: terminal {term!r} needs {tneeds!r}, expected exactly the file\'s FIRST-declared always-runs root {order[0]!r} (a terminal needing a work leg re-opens the freeze; needing nothing could close over red — D49 worst-of)')
+
+# main-sync side: the re-truthed advance-marker comment region names the
+# REFINED root cause (existing evidence tokens FINDING-1/P-1/D47 stay —
+# t9 enforces; this adds the D49 half) and no past-tense close claim.
+am = re.search(r'(?m)^  advance-marker:\n((?:[ ]{4}#.*\n)*)', raw)
+need(am is not None, 'no raw advance-marker job-key + comment block — the re-truth site is the pinned shape')
+region = am.group(1)
+need('D49' in region and re.search(r'(?i)wrapper', region),
+     'the advance-marker comment does not name D49 and the WRAPPER root cause — Task 2: the narration must read the REFINED finding (unclosable call wrappers, run #430), not the superseded skip-cascade story')
+need('#430' in region, 'the re-truthed region omits the #430 live-fire evidence')
+need(not re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region),
+     'the advance-marker comment claims the close is VERIFIED/OBSERVED — the first live fan IS the observation (MAJOR-1 tense law)')
+
+# t9-adjacent sanity (no edit to the arms — the C14b freeze): the compound
+# arms must still be byte-equal, and push-argocd's re-truth sentence stays
+# token-free (a7's domain, re-checked cheaply here as the cross-file tripwire).
+arm = "(!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))"
+for consumer in ('advance-marker', 'push-argocd'):
+    need(str(jobs[consumer].get('if') or '') == arm,
+         f'{consumer}.if drifted off the C14b arm — byte-frozen by AC3 (C15 touches comments only)')
+try:
+    pa_raw = open(pa_path).read()
+    need(not re.search(r'always\(|failure\(|cancelled\(|success\(', pa_raw),
+         'push-argocd.yaml now carries a result-function token (t22/a7 domain — cross-file tripwire)')
+except OSError:
+    pass
+PY
+then
+  fail "t23: see the t23 detail above"
+fi
+ok "t23: the close-fence law — every callee reached through advance-marker's/push-argocd's needs: (derived from the CALL edges, not a name list) ends in an if-FREE terminal whose needs is exactly that file's first-declared root; the re-truthed advance-marker comment names D49 + the wrapper cause + #430 under MAJOR-1 tense (no past-tense close claim); the C14b arms stay byte-frozen and push-argocd stays token-free (D49/D54, AC3/AC5)"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"

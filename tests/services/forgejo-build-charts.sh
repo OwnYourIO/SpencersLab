@@ -137,7 +137,7 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-WF=".forgejo/workflows/build-charts.yaml"
+WF="${BUILD_CHARTS_WF:-.forgejo/workflows/build-charts.yaml}"
 
 checks=0
 
@@ -219,23 +219,23 @@ def need(cond, msg):
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
 # The job inventory the chunk prescribes; a renamed or extra job reddens
-# here. C14's INTERIM advance-marker job (deleted again by C15's aggregate)
-# is the sanctioned sixth name for exactly one wave — the writer law lives
-# in t32, not here; anything else extra or missing is a rogue surface.
-INVENTORY = {'changes', 'test-build', 'bump', 'release', 'forgejo-publish'}
-need(set(jobs) in (INVENTORY, INVENTORY | {'advance-marker'}),
-     f'jobs keys are {sorted(jobs)}, expected the five-job inventory or the five plus C14\'s interim advance-marker (a sixth name beyond it, or a missing one, is an unpinned surface)')
+# here. C15/D49 makes the set SIX for good: the five work jobs plus the
+# always-materializing terminal lane-complete (the wrapper close). C14's
+# interim advance-marker allowance is dead vocabulary twice over — that job
+# left the file at D56's aggregate move (t32 is now the no-hidden-writer
+# fence), and anything else extra, renamed or missing is a rogue surface.
+INVENTORY = {'changes', 'test-build', 'bump', 'release', 'forgejo-publish', 'lane-complete'}
+need(set(jobs) == INVENTORY,
+     f'jobs keys are {sorted(jobs)}, expected EXACTLY the six-job inventory {sorted(INVENTORY)} (five work jobs + C15/D49 lane-complete; the old advance-marker allowance is dead, a missing terminal re-opens the unclosable-wrapper class)')
 for name, job in jobs.items():
     if_expr = str((job or {}).get('if') or '')
-    if name == 'advance-marker':
-        # C14's interim job: membership guard PLUS the has-changes term
-        # (t32 pins the full shape); the bare-GUARD law below is for the
-        # permanent jobs and does not apply to the carved-out sixth.
-        need(if_expr.startswith(GUARD) and "has_changes == 'true'" in if_expr,
-             f'advance-marker.if is {if_expr!r} — expected {GUARD!r} extended with the has-changes term (C14 task 5)')
+    if name == 'lane-complete':
+        # D49's terminal carries NO if: — that is the close rule, not a
+        # guard drift; leg t51 owns its full shape pin.
+        need(if_expr == '', f'lane-complete.if is {if_expr!r} — a guarded terminal IS the bug D49 names (an if:-skipped child never lets the wrapper close)')
         continue
     need((job or {}).get('if') == GUARD,
-         f"{name}.if is {(job or {}).get('if')!r}, expected {GUARD!r} — every job carries exactly the membership guard (AGENTS Forge Actions law: contains(), never equality; has-changes gating belongs to step-level ifs)")
+         f"{name}.if is {(job or {}).get('if')!r}, expected {GUARD!r} — every GUARDED job carries exactly the membership guard (AGENTS Forge Actions law: contains(), never equality; has-changes gating belongs to step-level ifs; lane-complete is the one guard-free job by D49, checked above)")
 # Equality-as-live-guard is banned (D31): scan every live if, job and step.
 # Not a raw-text ban — comments may discuss the retired equality polarity (the
 # AGENTS sequencing note does), only executable positions must not use it.
@@ -262,7 +262,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: the five prescribed jobs (plus C14's carved-out interim advance-marker where present), every permanent job guarded on contains(vars.ROLE, 'prod') byte-exact, the advance job on guard+has-changes (equality/null-widen live guards absent); dev guard absent; substring caveat present"
+ok "t3: the six prescribed jobs (five work + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
 
 # --- t4: runner labels ---------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -3408,15 +3408,15 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 42 workflow run blocks + 4 script lines (C12 recount) ---
+# --- t45: the set -euo pipefail invariant — 45 workflow run blocks + 4 script lines (C15 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C12 re-derive, same convention as C11's — measured
-# against the tree, the note verified): 42 workflow run blocks across EIGHT files
-# (14/11/1/5/3/2 + the two fan-outs at 3/3 — main-sync drops 3→1 when D43
-# deletes push-gh, whose diag + push pair were TWO of its three blocks
-# (D44(5): the launch brief's 3→2 was the miscount, MEASURE wins);
-# push-mirrors rides 3 with its C11 filter step beside push-argocd's 3 from
-# the cf-139 R8 move at the C09 merge)
+# occurrence count (C15 re-derive, same convention — measured
+# against the tree, the note verified): 45 workflow run blocks across EIGHT files
+# (15/12/1/6/3/2 + the two fan-outs at 3/3 — each of the three D49 lanes
+# gains exactly ONE set -euo pipefail block via its lane-complete terminal
+# (build-charts 14→15, build-containers 11→12, coder-template-push 5→6);
+# main-sync stays 1 — C15 touches its comments only; push-gh's pair died at
+# D43 (D44(5)'s MEASURE-wins law), and the fan-outs ride 3/3 since C11)
 # plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
 # NOT pipefail — D20's header law, surviving D41), coder-template-push.sh set -euo pipefail.
@@ -3432,7 +3432,7 @@ def need(cond, msg):
 
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
          'push-mirrors', 'push-argocd']
-EXPECTED = {'build-charts': 14, 'build-containers': 11, 'main-sync': 1, 'coder-template-push': 5,
+EXPECTED = {'build-charts': 15, 'build-containers': 12, 'main-sync': 1, 'coder-template-push': 6,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3480,7 +3480,7 @@ for f in FILES:
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 42, f'total workflow run blocks is {tot}, expected 42 (C12 recount: main-sync 3→1 — push-gh\'s diag+push pair died with the job, D43/D44(5); the number repeats the C07-era 42 as a COINCIDENCE of composition: then main-sync 3 + pair 2/2, now main-sync 1 + pair 3/3; the C11 total was 44)')
+need(tot == 45, f'total workflow run blocks is {tot}, expected 45 (C15 recount: main-sync 3→1 — push-gh\'s diag+push pair died with the job, D43/D44(5); the number repeats the C07-era 42 as a COINCIDENCE of composition: then main-sync 3 + pair 2/2, now main-sync 1 + pair 3/3; the C11 total was 44)')
 
 
 def script_line_count(path, pat):
@@ -3514,7 +3514,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 42 workflow run blocks across the eight workflow files (14/11/1/5/3/2 + 3/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C12 recount: push-gh\'s two blocks died with the job per D43)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 45 workflow run blocks across the eight workflow files (15/12/1/6/3/2 + 3/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C15 recount: each D49 lane's lane-complete adds exactly one block; push-gh's pair died at D43)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
@@ -3902,5 +3902,70 @@ PY
 }
 leg_t50 || fail "t50: see the t50 detail above"
 ok "t50: the bump belt executed with PATH-stubbed helm — failing run: rc 1, the chart-named FAILED line on stderr, the tail BOUNDED to exactly 20 junk lines with the root-cause line present, nothing on stdout, a second fire keeping a clean tail (truncation works); success run: the calm n_heal echo, rc 0, stderr silent (C14b AC4, FINDING-2 — the silent death of run #427 is the regression this leg would have caught)"
+
+# --- t51: the lane-complete terminal, shape-pinned (C15/D49) --------------------
+# The charts lane joins the close set BEYOND the first live-fire draft
+# (D49: test-build is a fromJSON matrix whose zero-cell behaviour is
+# UNPROVEN; after the owner's marker push an idle-charts fan is GUARANTEED
+# — the same unproven shape must not bite the belt twice). Same battery as
+# the containers/coder legs; the charts root is `changes` (itself
+# role-guarded — lane-complete is the job that must carry NO if:) and the
+# step must capture BOTH outputs (charts + has_changes) quoted and echo
+# them. Tense law: the close is a HYPOTHESIS — no past-tense verified/
+# observed close claim in the comment region; first-live-fan framing is
+# mandatory (C14b MAJOR-1).
+if ! python3 - "$WF" <<'PYEOF'
+import re, sys, yaml
+
+raw = open(sys.argv[1]).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
+ROOT = 'changes'
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t51: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+need('lane-complete' in jobs, 'no lane-complete job — D49: the idle-charts fan would leave the wrapper unclosable, exactly the #430 class (the charts lane is included beyond the two-lane draft because its matrix zero-cell behaviour is UNPROVEN)')
+order = list(jobs)
+need(order[-1] == 'lane-complete', f'lane-complete is declared at position {order.index("lane-complete") + 1} of {len(order)} — LAST-declared is the shape law')
+job = jobs['lane-complete'] or {}
+need('if' not in job, f'lane-complete carries if: {job.get("if")!r} — a guarded terminal is the unmaterialized-child bug; note the ROOT (changes) IS role-guarded — the guard belongs to the root, never to the close')
+needs = job.get('needs')
+needs_l = [needs] if isinstance(needs, str) else (needs or [])
+need(needs_l == [ROOT], f'lane-complete.needs is {needs!r}, expected exactly the always-runs root {ROOT!r} (a work-leg need re-opens the freeze; noneed would close over red — worst-of law)')
+need(job.get('runs-on') == 'ubuntu-24.04', f'lane-complete.runs-on is {job.get("runs-on")!r}, expected ubuntu-24.04')
+steps = job.get('steps') or []
+need(len(steps) == 1 and isinstance(steps[0], dict) and 'run' in steps[0], f'lane-complete steps are {len(steps)} — exactly ONE run step')
+body = str(steps[0]['run']) if steps else ''
+need(body.lstrip().splitlines() and body.lstrip().splitlines()[0] == 'set -euo pipefail', 'the step is not headed set -euo pipefail (the t45 +1 block rides this exact head)')
+caps = re.findall(r"([A-Za-z_][A-Za-z0-9_]*)='\$\{\{\s*needs\." + ROOT + r"\.outputs\.(charts|has_changes)\s*\}\}'", body)
+named = {g[1] for g in caps}
+need(named == {'charts', 'has_changes'}, f'quoted captures cover {sorted(named)} — BOTH outputs must arrive via the quoted-assignment idiom (charts lists the set, has_changes is the lane verdict; D49: report success on nothing to build, with the verdict visible)')
+for var, _o in caps:
+    need(re.search(r'echo[^\n]*\$\{?' + var, body), f'no echo references the captured {var}')
+need('exit 1' not in body, 'the terminal carries exit 1 — implicit exit 0 IS the close')
+need(not re.search(r'if\s+\[|\[\s+-n\s+["\']?\$', body), 'the terminal gates on a captured value — any conditional materialization re-opens the bug class')
+lines = raw.split('\n')
+i0 = next((i for i, l in enumerate(lines) if re.match(r'^  lane-complete:\s*$', l)), None)
+need(i0 is not None, 'no raw two-space lane-complete: key line — comment scan needs the pinned shape')
+comments = []
+for l in lines[i0 + 1:i0 + 14]:
+    if l.strip().startswith('#'):
+        comments.append(l)
+    else:
+        break
+region = '\n'.join(comments)
+need('D49' in region and '#430' in region, 'the WHY comment omits D49 or the #430 live-fire evidence')
+need(re.search(r'(?i)nothing to build IS a success', region), 'the comment omits the owner law verbatim')
+need(re.search(r'(?i)first (live )?fan', region), 'the comment lacks the first-live-fan framing (the close is a HYPOTHESIS, D49 falsification table)')
+need(not re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region), 'the comment claims the close VERIFIED/OBSERVED on this engine — MAJOR-1 tense law forbids it; the first live fan IS the observation')
+PYEOF
+then
+  fail "t51: see the t51 detail above"
+fi
+ok "t51: lane-complete LAST-declared, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, one set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/owner-law under first-live-fan tense (the charts lane's inclusion rationale recorded)"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

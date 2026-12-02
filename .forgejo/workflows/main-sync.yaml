@@ -164,11 +164,11 @@ jobs:
     secrets: inherit
 
   advance-marker:
-    # D54 single writer; the aggregate law is now the C14b arm (D47/D48 —
-    # P-1 verifies live-fire on the first fan): the three builders
-    # success-or-skipped fire the advance, so a no-work SKIP no longer
-    # freezes the marker (FINDING-1: stuck at 7a3aa3e30, the bump storm of
-    # runs #426/#427). A red or cancelled need still freezes it (re-cover).
+    # D54 single writer; the C14b arm (D47/D48) governs caller-side skips; a
+    # red or cancelled need still freezes it (re-cover). D49's #430 live-fire
+    # re-truthed FINDING-1's freeze (7a3aa3e30, the #426/#427 storm) as the
+    # unclosable call wrapper — no caller if: closes a callee whose skipped
+    # child never materialized; C15's lane-complete closes it (first live fan).
     needs: [build-containers, build-charts, push-coder-templates]
     if: (!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     runs-on: ubuntu-24.04

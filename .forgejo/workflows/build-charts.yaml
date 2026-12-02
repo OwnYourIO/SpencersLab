@@ -735,3 +735,19 @@ jobs:
             fi
             curl -f -X POST --user "forge:${FORGE_PKG_TOKEN}" --upload-file "$pkg" "$pkg_api"
           done
+
+  lane-complete:
+    # D49 (run #430): charts ran green that fan, so this close joins unseen
+    # — the belt must still not freeze on an idle lane: test-build is a
+    # fromJSON matrix with unproven zero-cell behaviour, the storm never
+    # saw an idle-charts fire, and one is guaranteed once the marker
+    # moves. Nothing to build IS a success (first live fan = observation).
+    needs: changes
+    runs-on: ubuntu-24.04
+    steps:
+      - name: lane complete
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.changes.outputs.charts }}'
+          HAS_CHANGES='${{ needs.changes.outputs.has_changes }}'
+          echo "build-charts lane: nothing to build IS a success (D49); has_changes -> ${HAS_CHANGES}; changed set -> ${CHANGED}"
