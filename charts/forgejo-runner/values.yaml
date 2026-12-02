@@ -226,7 +226,7 @@ app-template:
             # Renovate's built-in helm-values manager tracks this pin
             # (dry-run verified 2026-10-23) — the extraction comes from
             # the manager, not from any per-line annotation.
-            tag: 29.9.2-dind
+            tag: 29.9.3-dind
           restartPolicy: Always
           securityContext:
             privileged: true
@@ -325,7 +325,7 @@ app-template:
           fsGroupChangePolicy: OnRootMismatch
           # The runner must hold the group that owns the docker socket.
           # dockerd serves /var/run/docker.sock root:docker 0660 (moby's
-          # default socket group is `docker`). The pinned docker:29.9.2-dind
+          # default socket group is `docker`). The pinned docker:29.9.3-dind
           # pre-adds that group at fixed gid 2375 — its base docker:29-cli
           # Dockerfile runs `addgroup -g 2375 -S docker` — not the blog-era
           # 999; a future dind pin bump must re-check this gid against the
@@ -336,6 +336,10 @@ app-template:
           # sidecar is the runner's job. Ruling and full gid audit:
           # .agents/plans/2026/2026-11-cf-97-bug-forgejo-runner/DECISIONS.md
           # (2026-11-02).
+          # Re-check stamp (C17, 2026-12-02): bumped from 29.9.2-dind for
+          # moby#54017 (fixed in 29.9.3); gid 2375 re-discharged on the new
+          # pin — its docker:29-cli base still runs addgroup -g 2375 -S docker
+          # (alpine 3.24): https://github.com/docker-library/docker/blob/master/Dockerfile-cli.template
           supplementalGroups:
             - 2375
 

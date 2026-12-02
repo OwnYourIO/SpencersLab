@@ -133,7 +133,7 @@ on:
         default: ''
         type: string
   # C15/D56: the push arm died — main-sync.yaml's prod-main fan calls
-  # this workflow (the fan entry, main-sync.yaml:148-164); path
+  # this workflow (the fan entry, main-sync.yaml:151-168); path
   # filtering lives in the marker..sha detection instead. The dispatch
   # lane keeps its escape-hatch shape (the dev-side leg) under the unified
   # name; the call default is empty, so every fan fire is today's
@@ -155,10 +155,25 @@ concurrency:
 jobs:
   detect-changes:
     if: contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     outputs:
       changed-templates: ${{ steps.detect.outputs.changed-templates }}
     steps:
+      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
+      # runtime flip needs no daemon restart and is pod-local (sticks until
+      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
+      # || announce keeps it unfailable (host-backend has no socket, a
+      # wedged daemon is bounded by -m 5).
+      - name: dind debug toggle
+        run: |
+          set -euo pipefail
+          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
+          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
+          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "{\"LogLevel\":\"$LEVEL\"}" \
+            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
+          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - uses: actions/checkout@v7
         with:
           # Full history is what keeps a multi-commit push's non-tip
@@ -172,6 +187,7 @@ jobs:
           # same history.
           fetch-depth: 0
       - name: diag
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
@@ -249,7 +265,7 @@ jobs:
           # log: a green run that pushed nothing must read differently
           # from one whose range silently resolved to nothing. The
           # empty-set decision is this step's, marker-aware (the
-          # build-containers.yaml:210-216 shape minus the PR branch):
+          # build-containers.yaml:226-232 shape minus the PR branch):
           # the exemptions live on the guard below — a no-op ref update
           # (before == sha) and any dispatch stay silent, and an empty
           # range measured from a present marker reads as the info line.
@@ -276,6 +292,7 @@ jobs:
     # never materializes and the caller wrapper waits forever. The empty-set decision
     # lives at step level on the sentinel cell; the leg always runs and reports.
     if: contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 30
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: push ${{ matrix.template }}
@@ -293,7 +310,22 @@ jobs:
       CODER_URL: ${{ vars.CODER_URL }}
       CODER_SESSION_TOKEN: ${{ secrets.CODER_SESSION_TOKEN }}
     steps:
+      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
+      # runtime flip needs no daemon restart and is pod-local (sticks until
+      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
+      # || announce keeps it unfailable (host-backend has no socket, a
+      # wedged daemon is bounded by -m 5).
+      - name: dind debug toggle
+        run: |
+          set -euo pipefail
+          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
+          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
+          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "{\"LogLevel\":\"$LEVEL\"}" \
+            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
+          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - name: leg guard
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           CHANGED='${{ needs.detect-changes.outputs.changed-templates }}'
@@ -305,6 +337,7 @@ jobs:
         # depth-1 default is the whole need (the build-containers.yaml
         # build-job shallow shape).
       - name: diag
+        timeout-minutes: 3
         if: needs.detect-changes.outputs.changed-templates != '["none"]'
         run: |
           set -euo pipefail
@@ -336,8 +369,23 @@ jobs:
     # every fire and this terminal echoes its verdict. Nothing to build IS a success;
     # the next fan keeps observing it.
     needs: detect-changes
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
+      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
+      # runtime flip needs no daemon restart and is pod-local (sticks until
+      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
+      # || announce keeps it unfailable (host-backend has no socket, a
+      # wedged daemon is bounded by -m 5).
+      - name: dind debug toggle
+        run: |
+          set -euo pipefail
+          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
+          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
+          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "{\"LogLevel\":\"$LEVEL\"}" \
+            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
+          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - name: lane complete
         run: |
           set -euo pipefail

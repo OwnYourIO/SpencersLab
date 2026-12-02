@@ -127,10 +127,25 @@ concurrency:
 jobs:
   detect-changes:
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     outputs:
       changed-containers: ${{ steps.detect.outputs.changed-containers }}
     steps:
+      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
+      # runtime flip needs no daemon restart and is pod-local (sticks until
+      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
+      # || announce keeps it unfailable (host-backend has no socket, a
+      # wedged daemon is bounded by -m 5).
+      - name: dind debug toggle
+        run: |
+          set -euo pipefail
+          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
+          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
+          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "{\"LogLevel\":\"$LEVEL\"}" \
+            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
+          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - uses: actions/checkout@v7
         with:
           # Full history is what keeps a multi-commit push's non-tip changes
@@ -145,6 +160,7 @@ jobs:
           # targeted-fetch recovery a shallow checkout would have to carry.
           fetch-depth: 0
       - name: diag
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
@@ -248,6 +264,7 @@ jobs:
     # never materializes and the caller wrapper waits forever, so the event/set terms
     # live at step level below (the leg guard reports on every fire).
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 30
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: release ${{ matrix.container }}
@@ -257,7 +274,22 @@ jobs:
       matrix:
         container: ${{ fromJSON(needs.detect-changes.outputs.changed-containers) }}
     steps:
+      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
+      # runtime flip needs no daemon restart and is pod-local (sticks until
+      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
+      # || announce keeps it unfailable (host-backend has no socket, a
+      # wedged daemon is bounded by -m 5).
+      - name: dind debug toggle
+        run: |
+          set -euo pipefail
+          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
+          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
+          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "{\"LogLevel\":\"$LEVEL\"}" \
+            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
+          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - name: leg guard
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
@@ -266,6 +298,7 @@ jobs:
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
 
       - name: diag
+        timeout-minutes: 3
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         run: |
           set -euo pipefail
@@ -475,6 +508,7 @@ jobs:
     # never materializes and the caller wrapper waits forever, so the event/set terms
     # live at step level below (the leg guard reports on every fire).
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 30
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: pr ${{ matrix.container }}
@@ -484,7 +518,22 @@ jobs:
       matrix:
         container: ${{ fromJSON(needs.detect-changes.outputs.changed-containers) }}
     steps:
+      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
+      # runtime flip needs no daemon restart and is pod-local (sticks until
+      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
+      # || announce keeps it unfailable (host-backend has no socket, a
+      # wedged daemon is bounded by -m 5).
+      - name: dind debug toggle
+        run: |
+          set -euo pipefail
+          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
+          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
+          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "{\"LogLevel\":\"$LEVEL\"}" \
+            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
+          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - name: leg guard
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
@@ -493,6 +542,7 @@ jobs:
         if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
 
       - name: diag
+        timeout-minutes: 3
         if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         run: |
           set -euo pipefail
@@ -539,8 +589,23 @@ jobs:
     # child materializes, so the C16 legs run on every fire and this terminal echoes
     # their verdict. Nothing to build IS a success; the next fan keeps observing it.
     needs: detect-changes
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
+      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
+      # runtime flip needs no daemon restart and is pod-local (sticks until
+      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
+      # || announce keeps it unfailable (host-backend has no socket, a
+      # wedged daemon is bounded by -m 5).
+      - name: dind debug toggle
+        run: |
+          set -euo pipefail
+          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
+          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
+          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "{\"LogLevel\":\"$LEVEL\"}" \
+            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
+          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - name: lane complete
         run: |
           set -euo pipefail
