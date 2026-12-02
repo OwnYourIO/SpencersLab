@@ -233,16 +233,21 @@ jobs:
           # before/sha pair to exempt, so its empty set always warns. An empty
           # range measured FROM the marker proves nothing was missed, so it
           # reads as one plain info line instead of an anomaly.
-          if [ "$EVENT_NAME" != workflow_dispatch ] && [ "$changed" = '[]' ]; then
+          # C16 AC5: the detector answers an empty set as the ["none"] sentinel cell;
+          # the bare-[] test stays as the belt against a rolled-back (pre-sentinel) script.
+          if [ "$EVENT_NAME" != workflow_dispatch ] && { [ "$changed" = '["none"]' ] || [ "$changed" = '[]' ]; }; then
             if [ -n "$MARKER_SHA" ]; then
               echo "changed set verified empty: marker..sha (marker=$MARKER_SHA sha=$SHA) — nothing was missed between the marker and this run"
             elif [ "$EVENT_NAME" = pull_request ] || { [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$SHA" ]; }; then
-              echo "::warning::changed set resolved empty for event $EVENT_NAME — both build arms will skip"
+              echo "::warning::changed set resolved empty for event $EVENT_NAME — the build legs will report nothing-to-build"
             fi
           fi
 
   build-release:
-    if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '[]'
+    # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child
+    # never materializes and the caller wrapper waits forever, so the event/set terms
+    # live at step level below (the leg guard reports on every fire).
+    if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: release ${{ matrix.container }}
@@ -252,9 +257,16 @@ jobs:
       matrix:
         container: ${{ fromJSON(needs.detect-changes.outputs.changed-containers) }}
     steps:
+      - name: leg guard
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
+          echo "build-release leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] changed=${CHANGED} — the steps below work the set only for a non-PR event on a role containing prod; nothing to build IS a success (D52)"
       - uses: actions/checkout@v7
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
 
       - name: diag
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
@@ -275,6 +287,7 @@ jobs:
           fi
 
       - name: log in to ghcr
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         # The forge's per-run token is forge-scoped and cannot write ghcr;
         # this PAT (write:packages) is the only credential that can.
         run: |
@@ -282,6 +295,7 @@ jobs:
           printf '%s' '${{ secrets.PUSH_TOKEN_GH }}' | docker login ghcr.io -u OwnYourIO --password-stdin
 
       - name: log in to the forge registry and derive its calendar N
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
         run: |
@@ -345,6 +359,7 @@ jobs:
           echo "n_forge=$n_forge" > forge-n.env
 
       - name: derive the ghcr-side calendar N
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         run: |
           set -euo pipefail
           . ./calendar.env
@@ -419,6 +434,7 @@ jobs:
           echo "n_ghcr=$n_ghcr" > ghcr-n.env
 
       - name: build and push ${{ matrix.container }} to both registries
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
         run: |
@@ -455,7 +471,10 @@ jobs:
           done
 
   build-pr:
-    if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '[]'
+    # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child
+    # never materializes and the caller wrapper waits forever, so the event/set terms
+    # live at step level below (the leg guard reports on every fire).
+    if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: pr ${{ matrix.container }}
@@ -465,15 +484,23 @@ jobs:
       matrix:
         container: ${{ fromJSON(needs.detect-changes.outputs.changed-containers) }}
     steps:
+      - name: leg guard
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
+          echo "build-pr leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] changed=${CHANGED} — the steps below work the set only for a PR event on a role containing dev; nothing to build IS a success (D52)"
       - uses: actions/checkout@v7
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
 
       - name: diag
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
           echo "event=${{ forgejo.event_name }}"
 
       - name: log in to the forge registry
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
         run: |
@@ -483,6 +510,7 @@ jobs:
           printf '%s' '${{ secrets.FORGE_PUSH_TOKEN }}' | docker login "$forge_registry" -u forge-push --password-stdin
 
       - name: build and push the pr tag
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
         run: |
@@ -505,11 +533,11 @@ jobs:
           docker push "$tag"
 
   lane-complete:
-    # D49 (run #430): the unclosable call wrapper — detect went green, the
-    # work legs correctly skipped on an empty changed set, and the caller's
-    # wrapper sat Blocked forever: a called job cannot close over a child
-    # that never materialized. The guard-free terminal below always runs; the
-    # first live fan IS the observation. Nothing to build IS a success.
+    # D49 (run #430): the unclosable call wrapper — detect went green, the work legs
+    # skipped as if-cells and never materialized, and the caller wrapper sat Blocked
+    # forever. D52 answered it over #433/#434: a wrapper closes only when EVERY declared
+    # child materializes, so the C16 legs run on every fire and this terminal echoes
+    # their verdict. Nothing to build IS a success; the next fan keeps observing it.
     needs: detect-changes
     runs-on: ubuntu-24.04
     steps:

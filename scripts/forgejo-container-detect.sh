@@ -5,7 +5,11 @@
 # ships no jq or python.
 #
 #   detect    stdout a sorted JSON array of the containers/<name> dirs to
-#             rebuild, run at the checked-out repo root. Inputs are
+#             rebuild, run at the checked-out repo root. An empty set is
+#             answered by the ["none"] sentinel cell, never a bare []: the
+#             caller's fromJSON matrix needs at least one cell (C16 AC5/D52).
+#             The announce rides stderr because stdout IS the captured JSON.
+#             Inputs are
 #             environment variables: EVENT_NAME (push|pull_request|
 #             workflow_call|workflow_dispatch), EVENT_BEFORE and SHA (push-era
 #             range), MARKER_SHA
@@ -168,13 +172,22 @@ detect() {
   # Both gates apply to every source, dispatch lists included: a name in a
   # free-text or deleted-since input is not a promise that a buildable
   # directory exists for it.
-  printf '%s\n' "$names" |
-    grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' |
-    while IFS= read -r n; do
-      [ -f "containers/$n/Dockerfile" ] && printf '%s\n' "$n"
-    done |
-    sort -u |
-    json_array
+  local result
+  result=$(
+    printf '%s\n' "$names" |
+      grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' |
+      while IFS= read -r n; do
+        [ -f "containers/$n/Dockerfile" ] && printf '%s\n' "$n"
+      done |
+      sort -u |
+      json_array
+  )
+  if [ "$result" = '[]' ]; then
+    printf 'detect: changed set empty — sentinel cell "none" emitted\n' >&2
+    printf '["none"]\n'
+    return 0
+  fi
+  printf '%s\n' "$result"
 }
 
 next_n() {

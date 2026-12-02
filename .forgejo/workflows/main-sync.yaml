@@ -167,8 +167,8 @@ jobs:
     # D54 single writer; the C14b arm (D47/D48) governs caller-side skips; a
     # red or cancelled need still freezes it (re-cover). D49's #430 live-fire
     # re-truthed FINDING-1's freeze (7a3aa3e30, the #426/#427 storm) as the
-    # unclosable call wrapper — no caller if: closes a callee whose skipped
-    # child never materialized; C15's lane-complete closes it (first live fan).
+    # unclosable call wrapper; D52 settled the close over #433/#434 — every
+    # declared child must materialize; C16's role-only lanes do (next fan).
     needs: [build-containers, build-charts, push-coder-templates]
     if: (!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     runs-on: ubuntu-24.04
@@ -239,8 +239,8 @@ jobs:
     # symmetry, D48 shipped): the fan-out waits for both release builders
     # to come back green-or-skipped — a red release holds the fleet and the
     # unmoved marker re-covers the failed range next fan, while the no-work
-    # SKIP that silently skipped #426's sync no longer does. The queued P-1
-    # probe verifies the bypass live-fire: first fan = observation (D48). The
+    # SKIP that silently skipped #426's sync no longer does. The P-1 probe was
+    # answered over #433/#434; C16 closes what those arms waited on (next fan). The
     # push- prefix changes no class: the D13 guard rides the arm's tail byte-equal.
     # The called job is FLEET-BLIND (cf-139 R8): it carries zero fleet
     # knowledge — the pair-named org keys surface is delivered to the called

@@ -5,7 +5,11 @@
 #
 #   detect    stdout a sorted JSON array of the
 #             charts/coder/coder-templates/<name> dirs to push, run at the
-#             checked-out repo root. A dir is a pushable template only
+#             checked-out repo root. An empty set is answered by the
+#             ["none"] sentinel cell, never a bare []: the caller's fromJSON
+#             matrix needs at least one cell (C16 AC5/D52). The announce
+#             rides stderr because stdout IS the captured JSON. A dir is a
+#             pushable template only
 #             when it is DNS-safe and carries a main.tf. Inputs are
 #             environment variables: EVENT_NAME (push|workflow_call|
 #             workflow_dispatch — no PR arm, the workflow has no PR
@@ -147,6 +151,11 @@ detect() {
       sort -u |
       json_array
   )
+  if [ "$result" = '[]' ]; then
+    printf 'detect: changed set empty — sentinel cell "none" emitted\n' >&2
+    printf '["none"]\n'
+    return 0
+  fi
 
   printf '%s\n' "$result"
 }

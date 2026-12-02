@@ -257,11 +257,13 @@ jobs:
           # Forgejo exports the GITHUB_* compatibility family; the
           # FORGEJO_* name is the fallback per the v15.0 reference.
           echo "changed-templates=$changed" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-          if [ "$EVENT_NAME" != workflow_dispatch ] && [ "$changed" = '[]' ]; then
+          # C16 AC5: the detector answers an empty set as the ["none"] sentinel cell;
+          # the bare-[] test stays as the belt against a rolled-back (pre-sentinel) script.
+          if [ "$EVENT_NAME" != workflow_dispatch ] && { [ "$changed" = '["none"]' ] || [ "$changed" = '[]' ]; }; then
             if [ -n "$MARKER_SHA" ]; then
               echo "changed set verified empty: marker..sha (marker=$MARKER_SHA sha=$SHA) — nothing was missed between the marker and this run"
             elif [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$SHA" ]; then
-              echo "::warning::changed set resolved empty for event $EVENT_NAME — the push job will skip"
+              echo "::warning::changed set resolved empty for event $EVENT_NAME — the push leg will report nothing-to-build"
             fi
           fi
 
@@ -271,7 +273,10 @@ jobs:
     # so it must never fire unconfigured) plus the detect gate: an
     # empty changed set skips the whole matrix, the designed no-op
     # reading as a skip, not a zero-cell run.
-    if: (contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-templates != '[]'
+    # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child
+    # never materializes and the caller wrapper waits forever. The empty-set decision
+    # lives at step level on the sentinel cell; the leg always runs and reports.
+    if: contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: push ${{ matrix.template }}
@@ -289,12 +294,19 @@ jobs:
       CODER_URL: ${{ vars.CODER_URL }}
       CODER_SESSION_TOKEN: ${{ secrets.CODER_SESSION_TOKEN }}
     steps:
+      - name: leg guard
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-templates }}'
+          echo "push leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] changed=${CHANGED} — the steps below push only for a role containing dev or prod over a non-sentinel set; nothing to build IS a success (D52)"
       - uses: actions/checkout@v7
+        if: needs.detect-changes.outputs.changed-templates != '["none"]'
         # The push leg never diffs: only the checked-out HEAD sha
         # reaches the script (the version name and the message), so the
         # depth-1 default is the whole need (the build-containers.yaml
         # build-job shallow shape).
       - name: diag
+        if: needs.detect-changes.outputs.changed-templates != '["none"]'
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
@@ -305,6 +317,7 @@ jobs:
           # sequencing state, not a pipeline bug.
           coder version
       - name: push ${{ matrix.template }}
+        if: needs.detect-changes.outputs.changed-templates != '["none"]'
         env:
           EVENT_NAME: ${{ forgejo.event_name }}
           SHA: ${{ forgejo.sha }}
@@ -317,11 +330,12 @@ jobs:
           bash scripts/coder-template-push.sh '${{ matrix.template }}'
 
   lane-complete:
-    # D49 (run #430, the proven lane): detect went green at 10s, the push
-    # leg correctly never materialized over an empty changed set, and the
-    # caller's wrapper sat Blocked forever — an if:-skipped child keeps a
-    # called job open past any caller-side guard. This guard-free terminal
-    # always runs: nothing to build IS a success (first live fan = observation).
+    # D49 (run #430, the proven lane): detect went green at 10s, the push leg
+    # skipped as an if-cell and never materialized, and the caller wrapper sat
+    # Blocked forever. D52 closed the question over #433/#434: a wrapper closes
+    # only when EVERY declared child materializes — the C16 push leg runs on
+    # every fire and this terminal echoes its verdict. Nothing to build IS a success;
+    # the next fan keeps observing it.
     needs: detect-changes
     runs-on: ubuntu-24.04
     steps:

@@ -200,12 +200,18 @@ jobs:
                && [ "${EVENT_BEFORE}" != "${EVENT_SHA}" ]; then
             echo "::warning::empty changed set on a real before..sha range — nothing under charts/ moved" >&2
           fi
-          echo "CHARTS=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+          # C16 AC5 ordering: HAS_CHANGES is the TRUE-empty test, computed on
+          # RESULT BEFORE the sentinel swap; the swap then makes the matrix cell real.
           if [ "$RESULT" = "[]" ]; then
             echo "HAS_CHANGES=false" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
           else
             echo "HAS_CHANGES=true" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
           fi
+          if [ "$RESULT" = "[]" ]; then
+            RESULT='["none"]'
+            echo "changed set empty — sentinel cell emitted for the matrix"
+          fi
+          echo "CHARTS=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
 
   test-build:
     if: contains(vars.ROLE, 'prod')
@@ -218,7 +224,14 @@ jobs:
       matrix:
         chart: ${{ fromJSON(needs.changes.outputs.charts) }}
     steps:
+      - name: leg guard
+        run: |
+          set -euo pipefail
+          CHARTS='${{ needs.changes.outputs.charts }}'
+          HAS='${{ needs.changes.outputs.has_changes }}'
+          echo "test-build leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] charts=${CHARTS} has_changes=${HAS} — the steps below smoke the set only when has_changes is true; nothing to build IS a success (D52)"
       - name: Checkout
+        if: needs.changes.outputs.has_changes == 'true'
         uses: actions/checkout@v7
         with:
           # V-6-1 law for this workflow: no leg may rely on shallow-clone
@@ -230,6 +243,7 @@ jobs:
           fetch-depth: 0
           show-progress: false
       - name: Patch-bump Chart.yaml (local, never pushed)
+        if: needs.changes.outputs.has_changes == 'true'
         run: |
           set -euo pipefail
           python3 - "charts/${{ matrix.chart }}/Chart.yaml" <<'PY'
@@ -251,6 +265,7 @@ jobs:
           open(path, "w").write(text[:m.start(1)] + new + text[m.end(3):])
           PY
       - name: Add repositories
+        if: needs.changes.outputs.has_changes == 'true'
         run: |
           set -euo pipefail
           # The per-row registration (the cf-77/D45 recipe) moved verbatim to
@@ -269,6 +284,7 @@ jobs:
             echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
           fi
       - name: Lint and package smoke
+        if: needs.changes.outputs.has_changes == 'true'
         run: |
           set -euo pipefail
           # dependency update, not the digest-checking build verb: build
@@ -318,6 +334,11 @@ jobs:
           PUBLISHED_INDEX: https://ownyourio.github.io/SpencersLab/index.yaml
         run: |
           set -euo pipefail
+          if [ "$CHARTS_JSON" = '["none"]' ]; then
+            echo "nothing to bump (changed set empty — the leg runs and reports, D52)"
+            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            exit 0
+          fi
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
           # ONE writer looping every changed chart: the matrix bump was the
@@ -737,11 +758,12 @@ jobs:
           done
 
   lane-complete:
-    # D49 (run #430): charts ran green that fan, so this close joins unseen
-    # — the belt must still not freeze on an idle lane: test-build is a
-    # fromJSON matrix with unproven zero-cell behaviour, the storm never
-    # saw an idle-charts fire, and one is guaranteed once the marker
-    # moves. Nothing to build IS a success (first live fan = observation).
+    # D49 (run #430): the unclosable call wrapper — a called job cannot close
+    # over a child that never materialized. D52 closed the question over
+    # #433/#434: charts CLOSED green/red here because EVERY declared child
+    # materialized (needs-skips materialize too), while lanes with if:-skipped
+    # legs stayed Blocked. This guard-free terminal always runs; the lane
+    # verdict: nothing to build IS a success. The next fan observes it.
     needs: changes
     runs-on: ubuntu-24.04
     steps:
