@@ -70,11 +70,14 @@
 # Designed-RED through C04 on the fan-shape legs (w2 the on: shape, w6's
 # marker wiring, w7, w8, w9): the workflow is still the C03 push-trigger
 # shape on the current tree; the C03 legs (w1, w3, w4, w5) stay green.
-# Under the C16 fold the designed-red legs are w10 (the lane-complete comment
-# re-truth: D52/#433 tokens, no first-live-fan phrasing) and w11 (step-level
-# materialization: role-only push guard, leg guard, 3× sentinel step-guards,
-# sentinel+belt detect compare, re-truthed warning) until dev lands Tasks 3+5;
-# w3's narrow-on-unset sweep holds through the fold unchanged.
+# Under the C16 fold w10 (the lane-complete comment re-truth: D52/#433 tokens,
+# no first-live-fan phrasing) and w11 (step-level materialization: role-only
+# push guard, leg guard, 3× sentinel step-guards, sentinel+belt detect compare,
+# re-truthed warning) are green at the Tasks-3+5 landing. w12 joins as the
+# dead-phrase fence over that C16 comment (review MAJOR-1 and MINOR/NIT-1): it
+# pins the falsified C15 matrix-skip sentence and the if-cell coinages to zero
+# occurrences so the class cannot regrow — red against the pre-fix tree, green
+# now that the round-2 re-truth landed. w3's narrow-on-unset sweep is unchanged.
 #
 # The legs are python3 walks (the plan Commands' YAML-parse shape) under the
 # house ok/fail harness; the grep-pinned bans run as file-wide text sweeps
@@ -84,7 +87,7 @@
 # free.
 #
 # Run from the repo root:
-#   bash tests/coder/coder-template-push.sh        # w1..w9
+#   bash tests/coder/coder-template-push.sh        # w1..w12
 #   bash tests/coder/coder-template-push.sh w3     # subset
 # Env: CODER_WF / CODER_DETECT (point the parity sources at a synthetic
 #      tree for green-shape proofs — the runbook-suite convention).
@@ -109,10 +112,10 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 11); do WANT["w$i"]=1; done
+  for i in $(seq 1 12); do WANT["w$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^w1[01]$|^w[1-9]$ ]] || fail "unknown leg id '$a' (expected w1..w11)"
+    [[ "$a" =~ ^w1[0-2]$|^w[1-9]$ ]] || fail "unknown leg id '$a' (expected w1..w12)"
     WANT["$a"]=1
   done
 fi
@@ -1023,6 +1026,88 @@ PY
 }
 if want w11; then
   leg_w11 || fail "w11: see the w11 detail above"
+fi
+
+# --- w12: dead-phrase zero-occurrence fence (C16 review MAJOR-1 + MINOR/NIT-1) --
+# C16 re-truths the callees' comments to the D52 materialization law; this leg is
+# the fence the r1 review found missing, so the same phrases cannot grow back:
+#   * the push-job guard comment still narrated the falsified C15 sentence — that
+#     an empty changed set skips-the-whole-matrix and the no-op reads-as-a-skip.
+#     C16 made the guard role-only and the matrix never skips: an empty set is the
+#     one-cell ["none"] sentinel RUN, so that sentence contradicts the D52 comment
+#     beside it (a stale comment is worse than none).
+#   * the skipped-as-if-cells / as-an-if-cell coinages (both callees' lane-complete
+#     narration) name a matrix word for what were job-level if:-skips; cells belong
+#     to matrices, these were jobs — the truthful wording names the if: instead.
+# The needles themselves live in DEAD_PUSH/DEAD_CELL below, fragment-joined for
+# self-safety so this file never holds the literal a repo-wide sweep would scan.
+# The pin bans the falsified CLAIM strings, not one full sentence, so it is
+# wording-independent: any re-truth that keeps the claim in other words still
+# trips it, and a truthful re-truth that drops the claim passes.
+leg_w12() {
+  [ -f "$WF" ] || fail "w12: $WF does not exist"
+  if ! python3 - "$WF" <<'PY'
+import glob, os, re, sys
+
+wf = sys.argv[1]
+raw = open(wf).read()
+
+
+def bad(msg):
+    print(f'FAIL: w12: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+# Self-safety (this suite's U1/U2 + w6 joined-needle rule): build each dead
+# phrase from two fragments so this test file never holds the joined literal a
+# future repo-wide dead-phrase sweep would scan for. Only the runtime join is the
+# dead coinage; every fragment is ordinary on its own.
+DEAD_PUSH = ["skips the whole " + "matrix",
+             "reading as a " + "skip"]
+DEAD_CELL = ["skipped as if-" + "cells",
+             "as an if-" + "cell"]
+DEAD_ALL = DEAD_PUSH + DEAD_CELL
+
+# (a) region pin — the push-job guard comment (the 4-space comment block right
+# after the 2-space push: key, the same slice main-sync t23 cuts at its regions).
+m = re.search(r'(?m)^  push:\n((?:[ ]{4}#.*\n)*)', raw)
+if m is not None:
+    hits = [lit for lit in DEAD_PUSH if lit in m.group(1)]
+    if hits:
+        bad('the push-job guard comment still carries the falsified C15 sentence '
+            f'{hits!r} — the guard is role-only and the matrix never skips: an '
+            'empty changed set is the one-cell sentinel RUN, not a skip. Re-truth '
+            'it to the role-guard-only law [C16 review MAJOR-1]')
+
+# (b) fleet sweep — the same strings, plus the if-cell coinages, at zero count in
+# EVERY .forgejo/workflows file (prose included), so the class cannot regrow in a
+# sibling callee. The fleet dir is the pin file's own directory, so a scratch copy
+# redirects the whole sweep.
+fleet_dir = os.path.dirname(os.path.abspath(wf))
+files = sorted(glob.glob(os.path.join(fleet_dir, '*.yaml')))
+if not files:
+    bad(f'fleet sweep found no .yaml under {fleet_dir} — an empty sweep proves '
+        'nothing (harness fault)')
+offenders = []
+for f in files:
+    base = os.path.basename(f)
+    for i, ln in enumerate(open(f).read().splitlines(), 1):
+        offenders += [f'{base}:{i}:{lit}' for lit in DEAD_ALL if lit in ln]
+if offenders:
+    bad('dead phrasing in the fleet ' + repr(offenders) + ' — the falsified C15 '
+        'matrix-skip claim and the if-cell coinages are all dead vocabulary under '
+        'D52 (a job-level if:-skipped job is not a matrix cell); re-truth them to '
+        'the role-guard-only law [C16 review MAJOR-1 + MINOR/NIT-1]')
+
+print('ok: w12')
+PY
+  then
+    return 1
+  fi
+  ok "w12: dead-phrase zero-occurrence fence — the push-job guard comment carries none of the falsified C15 matrix-skip strings, and those strings plus the if-cell coinages occur zero times across every .forgejo/workflows yaml (prose included); wording-independent (bans the falsified claim, not one sentence), so the C16 comment re-truth is fenced against regrowth [MAJOR-1 + MINOR/NIT-1]"
+}
+if want w12; then
+  leg_w12 || fail "w12: see the w12 detail above"
 fi
 
 printf 'PASS: coder template push workflow checks (%d ok)\n' "$checks"
