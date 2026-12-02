@@ -484,8 +484,9 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   `RADIANCE_MAX_NUM_SEQS "12"`; by the D-16 per-lane law this one env line is the lane's whole
   seqs authority and moves its receipt-gate M bar to 12 (the six fallback lanes keep 8).
   CONSEQUENCE, stated at the ruling site (the F-1 finding, corrected by the scoped review's
-  major 1): the predicted print for i4r at 262144 is **≈8.4** (RESEARCH §4.3 [A]) — the figure
-  that CLEARED the old bar 8, which was D13's whole pair point — so **the raise itself flips
+  major 1): the predicted print for i4r at 262144 is **≈8.4** (RESEARCH §4.3 [A]) — a figure
+  that happened to clear the old bar 8, while D13's pair point is BEATING fn's live 4.7, "not
+  just meeting the digit" — so **the raise itself flips
   this lane from predicted-pass to predicted-refuse at bar 12**; the lane stays PROVISIONAL-open
   until the owner closes that receipt with a dated act (band or explicit pass, G2 precedent
   shape). Lowering the env to unstick the gate is NOT the fix; D13's i6r one-liner answers the

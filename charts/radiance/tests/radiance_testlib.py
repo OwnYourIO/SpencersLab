@@ -1536,7 +1536,9 @@ def q27_i4r_profile() -> dict:
     re-override here would be a duplicated profile block smuggled as a
     derivation. The U-6 D-20 seqs-8 ruling survives through the fallback (the
     cf-161 re-freeze put every lane's seqs at 8, so this lane authors no seqs
-    line); the retired fp8v4 re-override trap is annotated history above, not a
+    line; [2026-12-02, D24: radiance-i4r alone authors seqs 12 — a different
+    lane; this q27-i4r derivation and the other lanes ride the fallback 8]);
+    the retired fp8v4 re-override trap is annotated history above, not a
     live shape. Context stays 262144 by derivation (D4 — no context move)."""
     return {**q27_tp2_profile(), "--kv-cache-dtype": Q27_I4R_KV_DTYPE,
             "--served-model-name": Q27_I4R_SERVED_ID}
