@@ -70,7 +70,7 @@ LANES = (
     "radiance-flash-tp1",  # flash-TP1 — seqs fallback
     "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
-    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — seqs fallback
+    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 12 (owner 2026-12-02 admission ruling): the one lane whose bar its env resolves, the six others ride the fallback
     "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04)
 )
 
@@ -112,7 +112,11 @@ def lane_ctx(lane: str) -> int:
 # split rode the unmerged U-6 branch and never landed here (git log -S over
 # services/ is empty for that env) — with every lane riding the shipped
 # fallback 8 and NO lane env authored anywhere, all five bars currently read
-# 8 by the same two-part law. The MECHANISM stays exactly as D-16 built it: a
+# 8 by the same two-part law. [2026-12-02 owner ruling, dated: the future that
+# law was built for has arrived for one lane — radiance-i4r authors
+# RADIANCE_MAX_NUM_SEQS 12 (the admission raise on the owner's live
+# short-prompt observation) and ONLY its bar moves; the six lanes that author
+# nothing still read the fallback 8.] The MECHANISM stays exactly as D-16 built it: a
 # future seqs ruling adds one lane env line and moves just that lane's bar;
 # an unreadable fallback or a non-integer lane env stays a per-lane REFUSAL,
 # never a fallback to a hardcoded digit (D49: an unverified bar is not a bar).
@@ -207,7 +211,8 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # are checked against the LANE_CONTEXT table at import, so field and table
 # cannot drift. The seqs is NOT assumed uniform either — the gate reads each
 # lane's own configured --max-num-seqs (D-16 mechanism; cf-161 re-anchor:
-# every lane currently rides the shipped fallback 8, no lane env authored).
+# every lane rode the shipped fallback 8, no lane env authored — superseded
+# for radiance-i4r alone by the 2026-12-02 admission ruling, env now 12).
 for spec in \
   "radiance|110|qwen3.8-flash-next-radiance|262144" \
   "radiance-q27|24|qwen3.8-27b-radiance|262144" \

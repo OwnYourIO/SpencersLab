@@ -897,6 +897,14 @@ I4R_CLAIM_COUNT = "2"                   # TP2 on the r9700 pair — D10's FORCED
 I4R_KV_DTYPE = "i4r"                    # the lane's AUTHORED required input (the pair's axis)
 I4R_KV_FALLBACK = "i6r"                 # the ruled one-line fallback VALUE, same law as q27's pair
 I4R_CTX = 262144                        # the NATIVE window — the lane authors no rotary override
+# The ruled per-lane seqs (owner ruling 2026-12-02, dated): admission raised
+# to 12 on the owner's live observation — scaled up, sessions stalled at 4
+# running with the KV pool at ~33%. The ONLY lane authoring a seqs env; the
+# fallback 8 (MAX_NUM_SEQS_DEFAULT) still carries the other six, and the D-16
+# per-lane law moves THIS lane's receipt bar to 12 only. Pool math unchanged:
+# the worst-case full-length overcommit is accepted on the owner's
+# observation, not funded by new pool capacity.
+I4R_MAX_NUM_SEQS = "12"
 I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
 #                                       held while NO catalog row carries the id (no route can
 #                                       select a priority the catalog does not offer)
@@ -1533,11 +1541,14 @@ def q27_i4r_profile() -> dict:
 
 
 def i4r_profile() -> dict:
-    """fn's FULL_PROFILE + EXACTLY the two authored value deltas (D12): the
-    passed-in kv input and the lane's own served id. Any third moved value is
-    the duplicated-profile class the fold criterion refuses."""
+    """fn's FULL_PROFILE + EXACTLY the three authored value deltas: the
+    passed-in kv input and the lane's own served id (D12) and — [2026-12-02
+    owner ruling, dated] — the ruled admission seqs 12 (I4R_MAX_NUM_SEQS,
+    raised on the owner's live short-prompt observation; pool math unchanged).
+    A fourth moved value is the duplicated-profile class the fold criterion
+    refuses; every OTHER lane's seqs stays the fallback."""
     return {**FULL_PROFILE, "--kv-cache-dtype": I4R_KV_DTYPE,
-            "--served-model-name": I4R_SERVED_ID}
+            "--max-num-seqs": I4R_MAX_NUM_SEQS, "--served-model-name": I4R_SERVED_ID}
 
 
 def longctx_profile() -> dict:
@@ -2002,13 +2013,21 @@ def tp2_variant_diff() -> dict:
 FLASH_PAIR_LAW = {
     # "authored" = the ruled authored-difference count of the pair INCLUDING
     # the folded identity (AC1: q27 3 / radiance-i4r 2 / radiance-long-context
-    # 4). The original TP2 pair joins the data at C04 so ONE generalized leg
+    # 4). [2026-12-02 owner ruling, dated: radiance-i4r moves 2 -> 3 with its
+    # ruled seqs 12 — see the row and fifth_plant below.] The original TP2
+    # pair joins the data at C04 so ONE generalized leg
     # walks every sibling pair — the set stays DATA, never an `if lane ==`
     # branch, and a fifth leaf on any pair still reddens.
     (Q27_APP_NAME, Q27_TP2_APP_NAME): {"value_leaves": {"tp"},
                                        "added_leaves": {"tp-wire"}, "authored": 3},
-    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"}, "added_leaves": set(),
-                                 "authored": 2},
+    # [2026-12-02 owner ruling, dated]: the lane authors RADIANCE_MAX_NUM_SEQS
+    # 12, so max-num-seqs joins this pair's value leaves and the authored
+    # count moves 2 -> 3. fifth_plant: planted seqs is now INSIDE the declared
+    # set, so this pair's smuggled-axis tooth plants the context axis the pair
+    # does not own (the same class test_i4r_acceptance plants per pair).
+    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-num-seqs"},
+                                 "added_leaves": set(), "authored": 3,
+                                 "fifth_plant": (ENV_PREFIX + "MAX_MODEL_LEN", str(LONGCTX_CTX))},
     ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len"},
                                      "added_leaves": {"rope-scaling"}, "authored": 4},
     (Q27_TP2_APP_NAME, Q27_I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"},
