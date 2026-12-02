@@ -268,11 +268,10 @@ jobs:
           fi
 
   push:
-    # The same narrow guard (an unset ROLE renders empty and matches
-    # neither member — this pipeline publishes to an external service,
-    # so it must never fire unconfigured) plus the detect gate: an
-    # empty changed set skips the whole matrix, the designed no-op
-    # reading as a skip, not a zero-cell run.
+    # The guard stays byte-equal to the detect-changes guard, so a caller that
+    # fires materializes this leg on every event. An unset ROLE renders empty
+    # and matches neither member: this pipeline publishes to an external
+    # service, so it must never fire unconfigured.
     # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child
     # never materializes and the caller wrapper waits forever. The empty-set decision
     # lives at step level on the sentinel cell; the leg always runs and reports.
@@ -331,7 +330,7 @@ jobs:
 
   lane-complete:
     # D49 (run #430, the proven lane): detect went green at 10s, the push leg
-    # skipped as an if-cell and never materialized, and the caller wrapper sat
+    # skipped by its job-level if: and never materialized, and the caller wrapper sat
     # Blocked forever. D52 closed the question over #433/#434: a wrapper closes
     # only when EVERY declared child materializes — the C16 push leg runs on
     # every fire and this terminal echoes its verdict. Nothing to build IS a success;

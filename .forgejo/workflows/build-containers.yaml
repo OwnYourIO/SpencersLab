@@ -534,7 +534,7 @@ jobs:
 
   lane-complete:
     # D49 (run #430): the unclosable call wrapper — detect went green, the work legs
-    # skipped as if-cells and never materialized, and the caller wrapper sat Blocked
+    # skipped by their job-level if: and never materialized, and the wrapper sat Blocked
     # forever. D52 answered it over #433/#434: a wrapper closes only when EVERY declared
     # child materializes, so the C16 legs run on every fire and this terminal echoes
     # their verdict. Nothing to build IS a success; the next fan keeps observing it.
