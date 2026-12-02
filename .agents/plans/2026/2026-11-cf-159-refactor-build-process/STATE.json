@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-02T23:16+00:00",
+  "updated_at": "2026-12-02T23:48+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -98,7 +98,7 @@
     "single-session": "skipped (unchecked)",
     "follow-up-cards": "skipped (unchecked)"
   },
-  "wave": 17,
+  "wave": 18,
   "chunks": {
     "C01": {
       "status": "done",
@@ -463,6 +463,15 @@
         "C16"
       ],
       "note": "C17 planned 2026-12-02 (agent-plan, owner GO 2026-12-02 FULL PACKAGE = RESEARCH R7 P1 pin + P3-as-toggle + P2 timeouts; design calls C17-1..C17-8 recorded in chunks/C17.md — the launch brief scoped DECISIONS.md out of this round, coord may mirror). A1: chart dind pin 29.9.2-dind -> 29.9.3-dind (moby#54017 daemon-wide API stall FIXED in 29.9.3, R7 Q1; the chart's own gid-2375 law satisfied — evidence stamped INTO the supplementalGroups comment with URLs: alpine CLI base runs addgroup -g 2375 -S docker, 29/dind is FROM docker:29-cli and adds no group, hub tag digest-equal to 29.9.3-dind-alpine3.24). A2 (owner ruling: vars.DIND_DEBUG + workflow toggle, NO chart --debug): 'dind debug toggle' as steps[0] of ALL 14 step-bearing jobs (roster 1/4/6/3 main-sync/containers/charts/coder; main-sync's five uses:-call jobs cannot carry steps — engine truth pinned), exactly-'true'->debug else info, POST /loglevel via curl -sf -m 5 --unix-socket, unfailable || echo announce (the toggle's own curl rides the wedged daemon: -m 5 is the bound, announce is the designed outcome). A3: job-level timeout-minutes on all 19 jobs (call jobs 90 owner-call > worst serial chain ~85; containers {10,30,30,10}, charts {10,15,20,15,15,10}, coder {10,30,10}, advance-marker 10) + step-level timeout-minutes: 3 on EXACTLY nine output-free echo steps (five diag — brief said three, MEASURED five — + four C16 leg guards); NEVER on the seven output-producing steps (forgejo/runner #1715 drops a killed step's GITHUB_OUTPUT writes — the C05 unresolved-literal class). Timeout kills are terminal states => D52-safe; zero new job if: anywhere. Test fold roster: dev-forgejo-runner 62->63 (t2/t13 tag re-aims + NEW stamp leg; the brief's tests/infra/forgejo-runner-chart.sh DOES NOT EXIST), main-sync 23->26 (toggle roster + timeout grid + call-jobs-no-steps sweeps; t18 EVENT_SHA / t21 fan-entry cite re-aims — the real positional teeth; NO literal 253/257 line-count pin exists), containers 53->54, charts 53->54 with t45 49->60 MEASURED (+14 toggle blocks), coder 12->13; leg-guard steps[0]->steps[1] + lane-complete len(steps) 1->2 re-aims; fleet otherwise [V] zero-diff (gpu 22 has zero dind pins). Mobby honesty: moby#53614 (per-container exec wedge) is NOT fixed by 29.9.3 — toggle + timeouts are its only repo-side mitigations. Owner legs: land in a runner-fleet-restart window (chart bump restarts pods via ArgoCD); optionally set DIND_DEBUG=true (Forgejo repo Settings -> Actions -> Variables)."
+    },
+    "C18": {
+      "status": "planned",
+      "wave": 18,
+      "depends_on": [
+        "C17"
+      ],
+      "plan_session": "ses_dc6e35c67ffeeEq9D1oxZQEAQb",
+      "note": "C18 planned 2026-12-02 (agent-plan; OWNER RULING 2026-12-02 verbatim 'Actually, that change is excessive. Lets do it like this, create a separate workflow that accepts input that if true sets debugging on docker or unset it if not.' + coord-binding interpretation): C17-A2 SUPERSEDED, C17-A1 (29.9.3-dind + gid stamp) and C17-A3 (19-job timeout grid + nine step-3s + re-cites) STAND. Task 1 = remove the 14 'dind debug toggle' blocks byte-exactly (block md5 94551c8f x14 verified at f3f00b72c; 14 lines each: 5 comment + 9 step; -196 lines: main-sync 273->259, containers 613->557, charts 866->782, coder 393->351; leg guards return to steps[0], lane-completes to len==1, zero other byte moves). Task 2 = NEW .forgejo/workflows/set-dind-debug.yaml (~59 lines, spec body in the chunk): workflow_dispatch-ONLY, string input 'debug' (exactly 'true'->{\"LogLevel\":\"debug\"}, anything else incl leaked literal ->info — normalize IS the fail-safe, C18-D4), single job, matrix slot [0..9] STATIC (10 capacity-1 POLLER SLOTS not pod ids — every pod's pod-local daemon gets exactly one toggle job; matrix<->gpu-slice-replicas coupling = in-file maintenance comment; daemons revert to info on restart), curl -sf -m 5 --unix-socket POST http://d/loglevel FAILS LOUD (NO || — red cell = unreachable daemon = the diagnostic, deliberate inversion of C17's unfailable shape, C18-D5), fail-fast:false explicit (C18-D2), runs-on ubuntu-latest (label proven values.yaml:154), timeout-minutes 5 job-only, ZERO if: keys (C16/D52-safe by construction, static list never empty), no ROLE guard (dispatch button is the gate; builder-bootstrap dispatch-only precedent cited accurately — its guard protects published tag mints, this lane publishes nothing, C18-D3), no vars/secrets/checkout. Task 3 = positional re-cites measured at f3f00b72c: push-argocd:138 build-charts.yaml:111->:97; coder 268->254 citing build-containers.yaml:226-232->:212-218; coder:136 -> main-sync:151-168 UNCHANGED (both sides precede every removal); t18/t21 live resolvers gate it; declared counts in RESULT. Task 4 = honest narration (N jobs / N pods, mid-fan slot queue, restart-reverts; no forward claims). Test fold roster (agent-test): 55 grep hits inventory first (coder 17/charts 13/containers 10/main-sync 15); main-sync 26->27 (t10 zero-curl returns, t13 1 run block, t24 EVOLVES to new-workflow leg: dispatch-only+input debug+matrix 10+curl tokens+NO || +zero 'dind debug toggle'/'DIND_DEBUG' fleet sweeps, t25 grid UNCHANGED, NEW t27 new-file timeout-5 leg, t26 prose-only), containers 54 (t5b/t18/t19 in place), charts 54 (t51/t52/t54 in place + t45 FILES+=set-dind-debug EXPECTED 16/14/1/7/3/2/3/3/1 TOTAL 50), coder 13 (w10/w11 steps[0]-return, w13 grid-only, w5 whitelist {ROLE,CODER_URL}), ci-surface t1 EIGHT->NINE [R]; fleet zero-diff (dev 63 UNTOUCHED, gpu 22, detect 16, push-mirrors 17, push-argocd 9, renovate 10, bootstrap 19+b9, script 7, notes r7, aislop 0/0). Design calls C18-D1..D8 in chunks/C18.md (DECISIONS.md scoped out of this round, coord may mirror). Honest trade recorded (C18-D8, owner-ruled): capture posture moves from automatic-per-job to human-dispatch-before-wedge; unwarned wedges leave no API trail unless flipped beforehand. No questions asked (ruling verbatim + brief binding; every fork grounded in-tree)."
     }
   },
   "test_session": "ses_de25d9737ffe30G29C1r2lvVEF",
@@ -836,7 +845,11 @@
     {
       "chunk": "c14b-close",
       "at": "2026-12-01T16:40+00:00",
-      "sessions": ["test-c14b ses_de25d9737ffe30G29C1r2lvVEF", "dev ses_dcd9003b3ffeRxx1tqdgbLB0Qz", "review ses_dcd824cdcffeprVm4GVjwYJ2Dl x2 rounds"],
+      "sessions": [
+        "test-c14b ses_de25d9737ffe30G29C1r2lvVEF",
+        "dev ses_dcd9003b3ffeRxx1tqdgbLB0Qz",
+        "review ses_dcd824cdcffeprVm4GVjwYJ2Dl x2 rounds"
+      ],
       "status": "CLOSED — C14b APPROVED r2; the run's LAST planned change lands with this commit",
       "summary": "D48 ship-now executed: arm A compound gate byte-equal on advance-marker + push-argocd callers (needs untouched, D43 kept, all other jobs byte-stable per r2 diff-of-diffs), bump self-heal belt loud (t50 executed by dev AND reviewer solo), honesty sweep 5 workflow + 8 suite-prose sites incl two beyond the review list (:992, :1231 half) — zero past-tense P-1 claims remain, :492 role-keep accepted. Counts: main-sync 22, build-charts 50 (t45 1/14/42), mirrors 17, argocd 9, fleet admits unchanged, r7 clears committed. C14a -> superseded-to-optional: first live fan IS the P-1 verification; branch cf-159-probe deletable. Commit hygiene: explicit paths — cf-11 EXPLORE.md scout append EXCLUDED (foreign record, stays uncommitted for its own ticket), stray repo-root .log EXCLUDED (grant-denied deletes, owner one-liner: rm .log).",
       "next_suggested": "owner: marker push + FF-merge + watch first fan (advance-marker RUNNING on a skipped-lane push = belt repaired); then AD-159 close-out ask"
@@ -844,7 +857,9 @@
     {
       "chunk": "C15-plan-fold",
       "at": "2026-12-02T01:35+00:00",
-      "sessions": ["ses_dcbbbf5d5ffeCLFMMdQhY9czlo + ses_dcbb9384cffezdZIqTHprIqIyQ (both pre-turn DEAD: peer proxy error dial tcp 10.43.117.146:8000 refused — radiance engine parked, D57 class), ses_dcbb74504ffeChVve3JppFhF0M (openrouter flash fallback per D50-availability note)"],
+      "sessions": [
+        "ses_dcbbbf5d5ffeCLFMMdQhY9czlo + ses_dcbb9384cffezdZIqTHprIqIyQ (both pre-turn DEAD: peer proxy error dial tcp 10.43.117.146:8000 refused — radiance engine parked, D57 class), ses_dcbb74504ffeChVve3JppFhF0M (openrouter flash fallback per D50-availability note)"
+      ],
       "status": "PLANNED — chunks/C15.md authored + plan-of-record folded (+33/-1 append-only: C15 row, wave-15 note); DECISIONS D49 (root cause REFINED: unclosable call wrappers, owner law 'nothing to build IS a success', three lanes, falsification table) + D50 (local-flash routing) + D50-availability note landed; takeover #5 claim 19667c5b recorded",
       "summary": "D49 live-fire verdict from run #430 retry (C14b deployed, gates at :173/:251 verified): charts lane fully green while containers+coder WRAPPERS stuck Blocked forever despite green detect children — the engine does not close a called-workflow whose conditional child never materialized; caller if: cannot evaluate (needs never complete), so C14b's arm is necessary-but-not-sufficient. Fix = owner's shape: lane-complete terminal job LAST in all three callees (needs the always-runs job, NO if:, set -euo pipefail + changed-set echo; charts included for the unproven zero-cell matrix + guaranteed idle-charts fire). main-sync: advance-marker comment re-truth ONLY (arms byte-frozen). Grounding residuals recorded honestly by the planner: charts root 'changes' is prod-guarded (dev-role charts root class bounded residual); stale 'plus advance-marker' job-set allowances die with the test re-aim. Marker still 7a3aa3e30 (storm burns); P-1 branch deletable.",
       "next_suggested": "agent-test fold (continue ses_de25d9737ffe30G29C1r2lvVEF): three job-set re-aims + shape legs, t45 MEASURED 42->45, main-sync cross-file structural tooth + D49/wrapper narration tokens; then agent-dev-local wave 15"
@@ -876,10 +891,23 @@
     {
       "chunk": "C17-plan",
       "at": "2026-12-02T22:45+00:00",
-      "sessions": ["ses_dc72e3253ffecrcuFKWOtXd7ET (agent-plan; first write hit RUN SUPERSEDED — coordinator row 3f1dc1fe stamped dead — owner answered YES in-session, re-registered fresh as setId 045c85f5-cf44-467e-b3e3-a64fca6b7159 under card NSJdtS7FkQpryhSAr; takeover recorded in the C17 STATE entry)"],
+      "sessions": [
+        "ses_dc72e3253ffecrcuFKWOtXd7ET (agent-plan; first write hit RUN SUPERSEDED — coordinator row 3f1dc1fe stamped dead — owner answered YES in-session, re-registered fresh as setId 045c85f5-cf44-467e-b3e3-a64fca6b7159 under card NSJdtS7FkQpryhSAr; takeover recorded in the C17 STATE entry)"
+      ],
       "status": "PLANNED — chunks/C17.md authored + plan-of-record folded (C17 row, wave-17 entry, Commands fold-note, delta paragraph); STATE wave 16->17, chunks.C17 planned",
       "summary": "THE DIND PREVENTION PACKAGE per owner GO 2026-12-02 (full package; debug wiring ruled vars.DIND_DEBUG + workflow toggle step — NOT a chart --debug). A1: dind pin 29.9.2-dind->29.9.3-dind (moby#54017 daemon-wide API stall fixed in 29.9.3, R7 Q1; gid-2375 re-check EVIDENCED and stamped into the supplementalGroups comment with URLs — docker-library alpine CLI-base addgroup -g 2375 -S docker is version-independent, 29/dind FROM docker:29-cli adds no group, hub tag digest-equal to 29.9.3-dind-alpine3.24; planner-verified live, no daemon needed). A2: 'dind debug toggle' steps[0] of all 14 step-bearing jobs (1/4/6/3), normalize exactly-'true'->debug else info, POST http://d/loglevel over --unix-socket with curl -sf -m 5, unfailable || echo announce; the five main-sync uses:-call jobs CANNOT carry steps (engine truth, pinned by a new suite leg). A3: job timeout-minutes on all 19 jobs (call jobs 90 owner-call; containers {10,30,30,10}, charts {10,15,20,15,15,10}, coder {10,30,10}, advance-marker 10; p95x1.5 + 10-min floor) + step-level 3 on EXACTLY the nine output-free echo steps (five diag — MEASURED five, the brief said three — + four leg guards), NEVER the seven output-producing steps (#1715 killed-step output-write drop). Timeout kills = terminal => D52-safe, zero new job if:. Brief corrections recorded (C17-7): no tests/infra/forgejo-runner-chart.sh exists (chart pins live in tests/services/dev-forgejo-runner.sh t2/t13); NO literal 253/257 main-sync line-count pin exists under tests/ (file is 253 at 00ca896a0; positional teeth are the t18 EVENT_SHA + t21 fan-entry live cites — same-commit re-cite duty). Suite fold: 62->63, 23->26, 53->54, 53->54 (t45 MEASURED 49->60, +14 toggle blocks), 12->13; leg-guard steps[0]->steps[1] + lane-complete 1->2 re-aims; fleet [V] zero-diff. moby#53614 NOT fixed upstream — mitigations only, stated honestly.",
       "next_suggested": "agent-test fold (per the chunks/C17.md Tests roster: 5 suites, new toggle/timeout sweeps + re-aims, t45 MEASURE); then agent-dev-local wave 17; owner legs: land in a runner-restart window + optionally DIND_DEBUG=true"
+    },
+    {
+      "chunk": "C18-plan",
+      "at": "2026-12-02T23:48+00:00",
+      "session": "ses_dc6e35c67ffeeEq9D1oxZQEAQb (agent-plan; D53 own-model lane)",
+      "status": "PLANNED — chunks/C18.md authored + plan-of-record folded (C18 row, wave-18 entry, Commands fold-note, delta paragraph); STATE wave 17->18, chunks.C18 planned",
+      "commands_run": "block md5 sweep x14 (94551c8f, 14-line window, f3f00b72c) => pass; toggle-site inventory 1/4/6/3 => pass; line counts 273/613/866/393 + set-euo block map 22/18/3/10/2/3/3/2 (=63, matches t45 EXPECTED) => pass; cite sites measured (push-argocd:138->build-charts:111; coder:136->main-sync:151-168; coder:268->build-containers:226-232) with post-removal arithmetic 97/254+212-218/unchanged => pass; t24/t25/t26/t10/t13 leg bodies + t45 FILES/EXPECTED + ci-surface FJ_SET/t6 + w5/w10/w11/w12/w13 + t19/t54 read => pass; tests/ DIND_DEBUG+toggle inventory 55 hits (17/13/10/15) => recorded as fold roster; runner labels ubuntu-latest advertised (values.yaml:154) => pass; builder-bootstrap dispatch-only shape read => pass; STATE json.load pre-edit => pass",
+      "summary": "THE dind DEBUG LEANE per the owner's re-scope: remove all 14 in-lane toggle steps (byte-exact md5-block subtraction, lane files return to C17-preimage step lists, timeouts/chart/stamp STAND) and add one dispatch-only set-dind-debug.yaml — input 'debug' exactly-'true'-normalize -> /loglevel POST, 10 static matrix cells on 10 capacity-1 pollers (pod-local sockets = one dispatch touches the fleet), fail-loud curl (no ||), fail-fast:false, zero if:, no ROLE guard, job timeout 5. t45 63->50 (nine files), main-sync suite 26->27 (t24 evolves, NEW t27), ci-surface fence NINE, other suites unchanged; two same-commit re-cites measured. Design calls C18-D1..D8; honest trade (capture requires a pre-wedge dispatch) recorded not glossed.",
+      "deviations": "two brief-completion decisions recorded as C18-D2 (fail-fast:false explicit — engine default would cancel sibling cells and erase per-slot verdicts, required BY the fail-loud design) and the accurate builder-bootstrap citation (its ROLE guard protects calendar-tag mints; cited for the dispatch-only lane pattern, guard-need differs — stated in-file so review sees no drift). Otherwise zero deviation from the binding brief; zero questions needed.",
+      "open_questions": "none",
+      "next_suggested": "coordinator approval round for C18 -> agent-test fold (roster in chunks/C18.md Tests, 55-hit inventory method) -> agent-dev-local wave 18 -> review; owner legs unchanged (land window; first live dispatch of the new lane is post-land)"
     }
   ]
 }

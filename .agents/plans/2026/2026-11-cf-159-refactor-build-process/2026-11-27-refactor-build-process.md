@@ -157,6 +157,23 @@ question 9 and DECISIONS D8.
   roster (shape invariants + counts 1/4/6/3) and the full timeout grid
   (19-job byte-map + exactly nine step-level 3-minutes + zero on the seven
   output-producing steps).
+  **C18 (owner ruling 2026-12-02 — the dind debug LEANE) folds once more**:
+  C17-A2 SUPERSEDED — the fourteen `dind debug toggle` blocks (md5-identical
+  ×14, 14 lines each) are REMOVED byte-exactly (−196 lines across the four
+  lane files: main-sync 273→259, containers 613→557, charts 866→782, coder
+  393→351); ONE new dispatch-only `set-dind-debug.yaml` (~59 lines, string
+  input `debug`, 10-cell static matrix, fail-loud curl, job timeout 5) joins
+  the fleet. Re-aimed pins = leg guards back to `steps[0]`, lane-completes
+  back to `len(steps)==1`, main-sync t10 (zero-curl returns) / t13 (1 run
+  block) / coder w5 (vars whitelist `{ROLE, CODER_URL}`), t24 EVOLVES to the
+  new-workflow leg (replaced, not added), t25 grid legs UNCHANGED, NEW t27
+  (new-file job timeout 5), ci-surface t1 EIGHT→NINE fence, and the two
+  positional re-cites (push-argocd:138 → build-charts:**97**; coder 268→**254**
+  citing build-containers:**212-218**; coder:136 → main-sync:151-168
+  unchanged). MEASURED counts: t45 TOTAL 63→**50** (nine files, 16/14/1/7/
+  3/2/3/3/1), main-sync suite 26→**27**, the other four lane suites UNCHANGED
+  (54/54/13) + dev-forgejo-runner 63 UNTOUCHED (chart zero-diff; C17-A1
+  stands), timeout grid stands byte-for-byte (C17-A3 stands).
   Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
@@ -203,6 +220,7 @@ question 9 and DECISIONS D8.
 | C15 | THE WRAPPER CLOSE (D49): each called lane gains ONE always-materializing terminal `lane-complete` job (no if:, needs the lane root, echoes the changed set, exits 0 — "nothing to build IS a success"); main-sync advance-marker comment re-truth ONLY (root cause = unclosable call wrappers, run #430); C14b arms byte-frozen | M | 15 | [C14b] | the close shape rides the C14b-LANDED tree — its arms/needs (main-sync :172-173/:250-251) are byte-frozen [V] pins of this fold, and the re-truth lands on the C14b-narrated advance-marker comment region; suite fold: three job-set pins +1 (containers 3→4, coder 2→3, charts 5→6) + per-lane shape legs + t45 MEASURED recount 42→45 + main-sync's ONE new cross-file structural tooth (every gated callee ENDS in a no-if: terminal needing the always-runs root); D49 falsification table + tense law in the chunk (design is owner-ruled — recorded, not re-designed; routing per D50) |
 | C16 | THE MATERIALIZATION FIX (D52 + #434 addendum): ZERO conditional skips inside the three gated callees — job `if:` role-guard-only (containers/coder work legs byte-equal to their root guard; charts' prod guards stand), every skip decision STEP-level (`leg guard` echo step + 17 byte-pinned step `if:`s), the `["none"]` detector sentinel kills the zero-cell matrix (both detect scripts + the charts inline detect; bump inline arm keeps F1); lane-completes stay byte-shaped (comment re-truth only); main-sync comments-only | M | 16 | [C15] | the poison roster AND the fence both ride the C15-shipped tree: the lane-complete terminals + the t23 close-fence that C16 re-truths/evolves are C15's, the C14b arms stay byte-frozen, and the coder live cite `main-sync.yaml:148-164` must keep resolving; the sentinel moves the two detect scripts + the charts detect producer + their executed legs as ONE contract with the step-guards and the guard byte-pins (one commit-set contract, C08-over-C07 pattern; design calls C16-1..C16-9; #434 law: every `needs:` byte-untouched — needs-skips materialize; bump-red = dind blip, not scope) |
 | C17 | THE DIND PREVENTION PACKAGE (owner GO 2026-12-02, full package): chart dind pin `29.9.2-dind`→`29.9.3-dind` + the gid-2375 re-check evidence stamped in the supplementalGroups comment (moby#54017 daemon-wide API stall FIXED in 29.9.3, R7 Q1); ONE `dind debug toggle` step (`vars.DIND_DEBUG`→dockerd `/loglevel` runtime flip, unfailable `-m 5`+announce, NO chart `--debug` — owner ruling) as FIRST step of all 14 step-bearing jobs across the four workflows; job-level `timeout-minutes` on all 19 jobs (p95×1.5, call jobs 90 owner-call, 10-min floor); step-level `timeout-minutes: 3` on ONLY the nine output-free echo steps (5 `diag` + 4 `leg guard`) — NEVER on the seven output-producing steps (forgejo/runner #1715 drops a killed step's output writes — the C05 unresolved-literal class) | M | 17 | [C16] | the toggle/timeout roster IS the job+step roster C16 shipped: the leg-guard `steps[0]` pins re-aim to `steps[1]`, the lane-complete `len(steps)==1` pins → 2, t45 recounts 49→60 (+14 toggle blocks), and the t18 EVENT_SHA / t21 fan-entry live cites shift and re-cite in the same commit; the C14b compound arms, every `needs:` line, the C05 sanitizer region, the 17 C16 step-guard bytes and the lane-complete bodies stay byte-frozen; main-sync's five `uses:` call jobs cannot carry steps (engine truth — pinned so nobody "fixes" it); design calls C17-1..C17-8 recorded in chunks/C17.md (the launch brief scoped DECISIONS.md out of this round — coord may mirror) |
+| C18 | THE dind DEBUG LEANE (owner ruling 2026-12-02: "that change is excessive"): REMOVE all 14 in-lane `dind debug toggle` steps (C17-A2 SUPERSEDED — byte-exact 14-line blocks, md5-identical ×14; −196 lines) and replace them with ONE dispatch-only `set-dind-debug.yaml` (string input `debug`: exactly 'true'→`{"LogLevel":"debug"}`, anything else→info; 10-cell static matrix over the capacity-1 poller slots, fail-loud `curl -sf -m 5` POST with NO `||` arm, `fail-fast: false`, no `if:` anywhere, no ROLE guard, job timeout 5). C17-A1 (dind pin + stamp) and C17-A3 (timeout grid) STAND UNCHANGED | M | 18 | [C17] | the removal roster IS the C17-shipped step roster and every pin it re-aims (leg guards → `steps[0]`, lane-completes → 1 step, t10/t13/w5, t24→new-workflow leg, t45 63→50 NINE files, ci-surface EIGHT→NINE) is a C17 shape; the two positional re-cites (build-charts :111→:97, coder 268→254 citing 212-218) move in the same commit under D44(7); design calls C18-D1..D8 in chunks/C18.md (DECISIONS.md scoped out — coord may mirror) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -224,8 +242,9 @@ Ids keep the draft names; the table is listed in wave order.
 15. C15
 16. C16
 17. C17
+18. C18
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -591,6 +610,38 @@ runner-fleet-restart window (chart bump restarts the pods via ArgoCD),
 optionally set `DIND_DEBUG=true` (the capture posture); first post-land fan
 shows the toggle echo line. Design home: chunks/C17.md C17-1..C17-8;
 evidence base RESEARCH R7.
+
+**C18 — the dind debug LEANE (owner ruling 2026-12-02; wave 18, depends
+C17 — the dependency is the C17-shipped step roster the removal un-builds;
+design per C18-D1..C18-D8 in chunks/C18.md).** The owner re-scoped the debug-capture lever: "Actually, that
+change is excessive. Lets do it like this, create a separate workflow that
+accepts input that if true sets debugging on docker or unset it if not." —
+binding interpretation: C17-A2 (the 14 in-lane toggle steps) SUPERSEDED;
+C17-A1 (the `29.9.3-dind` pin + gid-2375 stamp) and C17-A3 (the 19-job timeout
+grid, nine step-3s, three positional re-cites) STAND. The removal is a
+byte-exact subtraction (the block is md5-identical ×14): four lane files lose
+14×14 = 196 lines and return to their C17-preimage step lists (leg guards back
+at `steps[0]`, lane-completes back to one step, every body byte-frozen); the
+replacement is one dispatch-only workflow whose single job matrix (ten static
+cells — CAPACITY-1 POLLER SLOTS, not pod ids) rides the ten capacity-1 runner
+pollers so every pod's pod-local dockerd gets exactly one `/loglevel` POST per
+dispatch; input `debug` normalizes exactly `'true'`→debug, anything else
+(empty/unset/false/leaked literal)→info; the curl FAILS LOUD here (no `||`
+announce — a red cell is the diagnostic, the deliberate inversion of C17's
+unfailable shape); no `if:`, no ROLE guard (the dispatch button is the human
+gate; builder-bootstrap is the dispatch-only precedent), no vars/secrets, job
+timeout 5, `fail-fast: false` so one unreachable daemon stays one red cell.
+Honest trade (C18-D8, owner-ruled not glossed): the capture posture moves from
+"automatic every job" to "human dispatch before the wedge" — an unwarned wedge
+leaves no API trail unless the level was flipped beforehand. Suite fold:
+main-sync 26→27 (t10/t13 re-aims, t24 EVOLVES to the new-workflow leg incl the
+zero-`dind debug toggle` fleet sweep + no-`||` pin, NEW t27 grid leg),
+ci-surface t1 EIGHT→NINE, t45 63→50 (nine files; the new file's one pipefail
+block), containers/charts/coder suites UNCHANGED (54/54/13), dev-forgejo-runner
+63 UNTOUCHED. Positional re-cites: push-argocd:138 → build-charts:**97**, coder
+268→**254** → build-containers:**212-218**, coder:136 → main-sync:151-168
+UNCHANGED; declared line counts 259/557/782/351 + the new file (~59). Design
+home: chunks/C18.md C18-D1..D8.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
