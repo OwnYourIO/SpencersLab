@@ -690,6 +690,1085 @@ grafana:
         # renovate can't track a raw URL: bump this WITH the image pin.
         url: https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/deploy/grafana/radiance.json
         datasource: Prometheus
+      radiance-fleet:
+        # Inline json: instead of a fetched url: — no upstream project publishes
+        # this dashboard. The chart mounts json: entries file-by-file at the
+        # provider path, so it lands beside the downloaded radiance.json in the
+        # `inference` folder without shadowing it.
+        json: |-
+          {
+            "annotations": {
+              "list": []
+            },
+            "description": "Lab-owned fleet aggregate over the radiance fleet: fleet totals plus the same figures split per lane by model_name. The engine dashboard (uid radiance, vendored from the engine repo) stays the per-instance deep dive; this one answers the fleet question. AGGREGATE BY CONSTRUCTION: /metrics is one registry per engine process with the label set {model_name, engine}, engine is the constant 0 and no worker/rank/device label exists, so each lane reports exactly one series per metric and summing lanes never double-counts a TP2 lane's tokens. CADENCE: job radiance, discovered by pod annotations, /metrics on the API port, scraped every 15 s; the counter-based panels use rate() and are the exact figures, the engine-reported panels read the engine's own ~1 s decaying window and can alias at a 15 s scrape. RESTING LANES: a lane that is not booted emits nothing at all, so every sum here is a sum over the BOOTED subset (the fleet is 7 lanes and 6 of them normally rest) and a quiet panel means a quiet fleet, not a broken one; empty panels stay empty and are never filled with zeros. Per-user tok/s divides by the engine's own running-request gauge, clamped at 1 so an idle lane reports its rate instead of a division by zero. RESEARCH Round 3 (2026-12-02, ticket 2026-11-cf-161-chore-update-radiance-1 RESEARCH.md R3.1/R3.3) plus the U-16 live-metrics receipts (EXPLORE.md, U-16 live-metrics scout, 2026-12-02: target up at job radiance, decode 107 and prefill 2185 tokens/s read live, one series per metric per lane, vllm:num_requests_running and vllm:num_requests_waiting both present).",
+            "editable": true,
+            "graphTooltip": 1,
+            "links": [],
+            "panels": [
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 0
+                },
+                "id": 1,
+                "panels": [],
+                "title": "FLEET (all booted lanes)",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Fleet decode throughput over the last 5 minutes of counter data. Counters are the engine's exact totals; the window is fixed rather than ranged because this is a now-value.",
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "thresholds"
+                    },
+                    "decimals": 2,
+                    "thresholds": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "text",
+                          "value": null
+                        }
+                      ]
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 6,
+                  "x": 0,
+                  "y": 1
+                },
+                "id": 2,
+                "options": {
+                  "colorMode": "value",
+                  "graphMode": "area",
+                  "justifyMode": "auto",
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                  },
+                  "textMode": "auto"
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(rate(radiance:decode_tokens_total{job=\"radiance\"}[5m]))",
+                    "instant": true,
+                    "legendFormat": "",
+                    "range": false,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Decode tokens/s (now)",
+                "type": "stat"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Requests the booted engines are executing right now, summed over lanes. Zero while every lane idles; no data while no lane is booted.",
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "thresholds"
+                    },
+                    "decimals": 0,
+                    "thresholds": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "text",
+                          "value": null
+                        }
+                      ]
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 6,
+                  "x": 6,
+                  "y": 1
+                },
+                "id": 3,
+                "options": {
+                  "colorMode": "value",
+                  "graphMode": "area",
+                  "justifyMode": "auto",
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                  },
+                  "textMode": "auto"
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(vllm:num_requests_running{job=\"radiance\"})",
+                    "instant": true,
+                    "legendFormat": "",
+                    "range": false,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Running requests (now)",
+                "type": "stat"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "The quotient the product panel cannot be: fleet decode tokens/s divided by the engine's own running-request gauge, clamped at 1. This is the figure comparable to the per-request tok/s the engine prints in its request log.",
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "thresholds"
+                    },
+                    "decimals": 2,
+                    "thresholds": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "text",
+                          "value": null
+                        }
+                      ]
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 6,
+                  "x": 12,
+                  "y": 1
+                },
+                "id": 4,
+                "options": {
+                  "colorMode": "value",
+                  "graphMode": "area",
+                  "justifyMode": "auto",
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                  },
+                  "textMode": "auto"
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(radiance:decode_tokens_per_second{job=\"radiance\"}) / clamp_min(sum(vllm:num_requests_running{job=\"radiance\"}), 1)",
+                    "instant": true,
+                    "legendFormat": "",
+                    "range": false,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Per-user tokens/s (now)",
+                "type": "stat"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "How many lanes are reporting at all. The honesty control for every sum on this board: the fleet has seven lanes and six of them rest by design, so a sum over one lane is a healthy fleet, not a dead one.",
+                "fieldConfig": {
+                  "defaults": {
+                    "color": {
+                      "mode": "thresholds"
+                    },
+                    "decimals": 0,
+                    "thresholds": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "text",
+                          "value": null
+                        }
+                      ]
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 4,
+                  "w": 6,
+                  "x": 18,
+                  "y": 1
+                },
+                "id": 5,
+                "options": {
+                  "colorMode": "value",
+                  "graphMode": "area",
+                  "justifyMode": "auto",
+                  "reduceOptions": {
+                    "calcs": [
+                      "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                  },
+                  "textMode": "auto"
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "count(vllm:num_requests_running{job=\"radiance\"})",
+                    "instant": true,
+                    "legendFormat": "",
+                    "range": false,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Lanes reporting (now)",
+                "type": "stat"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Fleet token throughput from the exact counters: decode and prefill are separate counter families and prefill is bursty and chunked, so both are shown beside the sum instead of only as a silent addend.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 5
+                },
+                "id": 6,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(rate(radiance:decode_tokens_total{job=\"radiance\"}[$__rate_interval])) + sum(rate(radiance:prefill_tokens_total{job=\"radiance\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "total (decode + prefill)",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(rate(radiance:decode_tokens_total{job=\"radiance\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "decode",
+                    "range": true,
+                    "refId": "B"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(rate(radiance:prefill_tokens_total{job=\"radiance\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "prefill",
+                    "range": true,
+                    "refId": "C"
+                  }
+                ],
+                "title": "Fleet tokens/s (counters, rate)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "The same three figures as the engine reports them itself: radiance:decode_tokens_per_second and radiance:prefill_tokens_per_second are gauges over the scheduler's 1-second decaying window. Read at a 15 s scrape they are instantaneous samples and can alias, so treat this panel as a sanity read against the counter-rate panel beside it.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 5
+                },
+                "id": 7,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(radiance:decode_tokens_per_second{job=\"radiance\"}) + sum(radiance:prefill_tokens_per_second{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "total (decode + prefill)",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(radiance:decode_tokens_per_second{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "decode",
+                    "range": true,
+                    "refId": "B"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(radiance:prefill_tokens_per_second{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "prefill",
+                    "range": true,
+                    "refId": "C"
+                  }
+                ],
+                "title": "Fleet tokens/s (engine-reported gauge)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "vllm:num_requests_running summed over booted lanes: the requests inside the engines' execution batches. The denominator of the per-user quotient below.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 8,
+                  "x": 0,
+                  "y": 13
+                },
+                "id": 8,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(vllm:num_requests_running{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "running",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Fleet running requests",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "vllm:num_requests_waiting summed over booted lanes: admitted-but-not-yet-running requests. Non-zero waiting against a pinned KV pool is the queue the admission caps create; the per-lane panel below names which lane is doing it.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 8,
+                  "x": 8,
+                  "y": 13
+                },
+                "id": 9,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(vllm:num_requests_waiting{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "waiting",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Fleet waiting requests",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Lanes reporting the running gauge over time: the booted-lane count behind every fleet sum. A lane appearing here is a lane booting, and every fleet total jumps with it by construction.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "decimals": 0,
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 8,
+                  "x": 16,
+                  "y": 13
+                },
+                "id": 10,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "count(vllm:num_requests_running{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "lanes reporting",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Lanes reporting",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Per-user throughput: decode tokens/s divided by the engine's own running-request gauge (vllm:num_requests_running), clamped at 1 so an idle engine reports its own rate instead of dividing by zero. The denominator is the engine's gauge, not a router count. Both numerator sources are drawn: the engine's instantaneous gauge (the owner's formula) and the exact counter rate beside it.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 21
+                },
+                "id": 11,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(radiance:decode_tokens_per_second{job=\"radiance\"}) / clamp_min(sum(vllm:num_requests_running{job=\"radiance\"}), 1)",
+                    "instant": false,
+                    "legendFormat": "per-user (engine gauge / running)",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum(rate(radiance:decode_tokens_total{job=\"radiance\"}[$__rate_interval])) / clamp_min(sum(vllm:num_requests_running{job=\"radiance\"}), 1)",
+                    "instant": false,
+                    "legendFormat": "per-user (counter rate / running)",
+                    "range": true,
+                    "refId": "B"
+                  }
+                ],
+                "title": "Per-user tokens/s (quotient: fleet decode tok/s / fleet running)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "The literal product the owner asked for: fleet tokens/s (counters, decode + prefill) multiplied by fleet running. Requested and shipped as asked, and labelled honestly: tokens/s already IS the fleet total, so multiplying it by the session count counts every session's throughput a second time. The result carries no physical dimension and no alert should key on it; the quotient panel beside it is the per-user figure this shape suggests. Kept so the two can be read side by side.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "none"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 21
+                },
+                "id": 12,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "(sum(rate(radiance:decode_tokens_total{job=\"radiance\"}[$__rate_interval])) + sum(rate(radiance:prefill_tokens_total{job=\"radiance\"}[$__rate_interval]))) * sum(vllm:num_requests_running{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "tokens/s x running",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Fleet tok/s × running (units: tok·req/s² — requested by owner, no physical meaning; see quotient panel)",
+                "type": "timeseries"
+              },
+              {
+                "collapsed": false,
+                "gridPos": {
+                  "h": 1,
+                  "w": 24,
+                  "x": 0,
+                  "y": 29
+                },
+                "id": 13,
+                "panels": [],
+                "title": "PER-LANE (sum by model_name; one series per lane per metric)",
+                "type": "row"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "The fleet panel's per-lane breakdown: model_name is the served id and is lane-unique, so each line set is one lane. One series per lane per metric by construction — the engine label is the constant 0 and a TP2 lane reports no second series to double-count. Resting lanes have no series at all and draw nothing.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 8,
+                  "x": 0,
+                  "y": 30
+                },
+                "id": 14,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (rate(radiance:decode_tokens_total{job=\"radiance\"}[$__rate_interval])) + sum by (model_name) (rate(radiance:prefill_tokens_total{job=\"radiance\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "total {{model_name}}",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (rate(radiance:decode_tokens_total{job=\"radiance\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "decode {{model_name}}",
+                    "range": true,
+                    "refId": "B"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (rate(radiance:prefill_tokens_total{job=\"radiance\"}[$__rate_interval]))",
+                    "instant": false,
+                    "legendFormat": "prefill {{model_name}}",
+                    "range": true,
+                    "refId": "C"
+                  }
+                ],
+                "title": "Tokens/s per lane (counters, rate)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Each lane's own 1-second-window throughput gauges, the numbers the engine itself prints. Instantaneous at a 15 s scrape: a lane between requests reads low or absent, which is the lane idling and not a fault.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 8,
+                  "x": 8,
+                  "y": 30
+                },
+                "id": 15,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (radiance:decode_tokens_per_second{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "decode {{model_name}}",
+                    "range": true,
+                    "refId": "A"
+                  },
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (radiance:prefill_tokens_per_second{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "prefill {{model_name}}",
+                    "range": true,
+                    "refId": "B"
+                  }
+                ],
+                "title": "Tokens/s per lane (engine-reported gauge)",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Per-user tokens/s per lane: the lane's decode gauge over its own running gauge, clamped at 1. Reads as the per-session throughput each lane is actually delivering, and is the figure comparable to the tok/s the engine logs per finished request.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 8,
+                  "x": 16,
+                  "y": 30
+                },
+                "id": 16,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (radiance:decode_tokens_per_second{job=\"radiance\"}) / clamp_min(sum by (model_name) (vllm:num_requests_running{job=\"radiance\"}), 1)",
+                    "instant": false,
+                    "legendFormat": "{{model_name}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Per-user tokens/s per lane",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Requests in execution, one line per lane: which lane is carrying traffic right now. A lane at zero is idle; a lane with no line is not booted.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "decimals": 0,
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 0,
+                  "y": 38
+                },
+                "id": 17,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (vllm:num_requests_running{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "{{model_name}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Running requests per lane",
+                "type": "timeseries"
+              },
+              {
+                "datasource": {
+                  "type": "prometheus",
+                  "uid": "${datasource}"
+                },
+                "description": "Requests admitted and waiting for a KV slot, one line per lane. Pairs with the lane's admission cap (RADIANCE_MAX_NUM_SEQS) when reading a queue that will not drain.",
+                "fieldConfig": {
+                  "defaults": {
+                    "custom": {
+                      "fillOpacity": 5,
+                      "lineWidth": 1,
+                      "showPoints": "never",
+                      "spanNulls": false,
+                      "stacking": {
+                        "group": "A",
+                        "mode": "none"
+                      }
+                    },
+                    "decimals": 0,
+                    "unit": "short"
+                  },
+                  "overrides": []
+                },
+                "gridPos": {
+                  "h": 8,
+                  "w": 12,
+                  "x": 12,
+                  "y": 38
+                },
+                "id": 18,
+                "options": {
+                  "legend": {
+                    "displayMode": "list",
+                    "placement": "bottom",
+                    "showLegend": true
+                  },
+                  "tooltip": {
+                    "mode": "multi",
+                    "sort": "desc"
+                  }
+                },
+                "targets": [
+                  {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "${datasource}"
+                    },
+                    "expr": "sum by (model_name) (vllm:num_requests_waiting{job=\"radiance\"})",
+                    "instant": false,
+                    "legendFormat": "{{model_name}}",
+                    "range": true,
+                    "refId": "A"
+                  }
+                ],
+                "title": "Waiting requests per lane",
+                "type": "timeseries"
+              }
+            ],
+            "refresh": "15s",
+            "schemaVersion": 42,
+            "tags": [
+              "llm",
+              "radiance",
+              "radiance-fleet"
+            ],
+            "templating": {
+              "list": [
+                {
+                  "current": {},
+                  "hide": 0,
+                  "label": "Data source",
+                  "name": "datasource",
+                  "options": [],
+                  "query": "prometheus",
+                  "refresh": 1,
+                  "regex": "",
+                  "type": "datasource"
+                }
+              ]
+            },
+            "time": {
+              "from": "now-1h",
+              "to": "now"
+            },
+            "timezone": "",
+            "title": "radiance fleet (lab aggregate)",
+            "uid": "radiance-fleet"
+          }
   sidecar:
     dashboards:
       enabled: true
