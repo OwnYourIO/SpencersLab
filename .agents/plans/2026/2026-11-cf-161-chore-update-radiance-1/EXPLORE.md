@@ -630,3 +630,107 @@ fetch/serve ConfigMap and the lane env. Evidence in §1 and §4.
    (same path, same claim, one PV `local.path`) — a `stat` of
    `…/radiance/qwen3.8-next-flash-iqr-v4.rad` (one inode, size 121678372864) is the
    owner-run confirmation shape.
+
+## U-16 live-metrics scout (2026-12-02, agent-explore, readonly surfaces, no exec)
+
+U-16 (RESEARCH §R3.8: does the v2.4.1 lane's `/metrics` actually answer at scrape
+time, with the counter and the two gauges?) is **CLOSED from read-only surfaces** —
+the TSDB receipt below needs no owner exec; the exec command at the end is the
+optional raw-bytes echo only.
+
+### 1. LIVE serving pod (fn lane) — the only radiance pod on-cluster
+
+- `pods_list_in_namespace` (default ns, `app.kubernetes.io/name=radiance`) returns
+  exactly ONE pod: `gpu-radiance-i4r-6f555cbdfc-p9zlp` — node `gpu`, 1/1 Running,
+  0 restarts, ~11 h age, podIP **10.42.0.14**. Release/instance
+  `gpu-radiance-i4r` = the fn lane (live log lines advertise served id
+  `qwen3.8-flash-next-radiance-i4r`).
+- `pods_get`: container `radiance` (image `docker.io/stilldeadcode/radiance:2.4.1`)
+  declares EXACTLY ONE port: `name: http, containerPort: 8000/TCP`. No separate
+  metrics port exists anywhere.
+- Live pod annotations: `k8s.grafana.com/scrape: "true"` +
+  `k8s.grafana.com/metrics.portNumber: "8000"` — exactly the chart's two-key pair
+  (values.yaml `defaultPodOptions.annotations`), no job/path/interval keys.
+- **Port conclusion: `/metrics` rides the API port 8000** — same server that prints
+  `listening on http://:::8000` and serves `/health` + `/diagnostics`.
+
+### 2. Pod-log surface: metrics-uninformative (skip path)
+
+`pods_log` tail 400 = pure per-request lines (`I req chatcmpl-… 93.6 tok/s …`) and
+KV-tier warnings; ZERO lines about `/metrics` or metric export. The `tok/s` hits are
+request lines, not metrics facts. Nothing more readable there.
+
+### 3. Service/Endpoints + the scrape config (all in `default` ns — the gpu cluster
+has NO `monitoring` namespace; `namespaces_list` shows only default, kube-*,
+system-upgrade, toolhive-system)
+
+- `svc/gpu-radiance-i4r` (ClusterIP 10.43.50.69): ONE port `http` 8000 → targetPort
+  8000; Endpoints READY: `10.42.0.14:8000` → the live pod. The Service exposes the
+  metrics path (same port), but the scrape does NOT ride it (pod-annotation path).
+- `svc/gpu-radiance` (10.43.117.146, created 2026-11-29) still exists but its
+  Endpoints have NO subsets — nothing selects `instance=gpu-radiance` today; any
+  curl against that service name would fail. Only the `-i4r` name is live.
+- k8s-monitoring runs in `default`: `gpu-k8s-monitoring-alloy-metrics-0` (SAME node
+  `gpu`, mounts ConfigMap `gpu-k8s-monitoring-alloy-metrics` — verified via
+  `pods_get` volumes), plus alloy-singleton/logs/operator/kube-state-metrics/
+  node-exporter.
+- `ConfigMap gpu-k8s-monitoring-alloy-metrics` (`data.config.alloy`, ~38.5 KB) is
+  the agent config; it contains NO literal `radiance` — the scrape is the dynamic
+  `declare "annotation_autodiscovery"` block. Facts read from the generated text:
+  - keep `k8s.grafana.com/scrape="true"` + Running/ready/non-init (lines 10–26);
+  - `job` = `k8s.grafana.com/job` annotation, else pod label
+    `app.kubernetes.io/name` (lines 39–47) → **job `radiance`** (chart-wide name,
+    NOT the release name);
+  - path: no annotation → default **`/metrics`** (the path rule only fires when the
+    `metrics_path` annotation is set);
+  - `metrics.portNumber` + pod IP → `__address__ = 10.42.0.14:8000` (IPv4 rule,
+    lines 127–132);
+  - NO scrapeInterval annotation → generated **interval fallback 15 s** and
+    timeout fallback 10 s (lines 145–161). CAUTION: the chart comment claims "60 s
+    is the k8s-monitoring v4 feature default" — the DEPLOYED generated config
+    carries a 15 s fallback. The config bytes are ground truth for what runs; the
+    comment is stale-as-deployed.
+  - downstream `prometheus.relabel` drops only `go_*|process_*`; radiance:*/vllm:*
+    pass; remote_write → `prometheus.remote_write.prometheus` (the Grafana
+    Prometheus datasource, uid `prometheus`).
+
+### 4. LIVE TSDB receipts (readonly-global-grafana, GET-only, ts ≈ 2026-12-02T12:17Z)
+
+- `up{job="radiance"} = 1` at `instance="10.42.0.14:8000"`,
+  `pod="gpu-radiance-i4r-6f555cbdfc-p9zlp"`, `cluster="gpu"` — **target LIVE**.
+- 68 `radiance:*` series names in the TSDB, including the U-16 trio + partner:
+  `radiance:decode_tokens_per_second` (last **107.16**),
+  `radiance:prefill_tokens_per_second` (last **2185.39**),
+  `radiance:decode_tokens_total` (918688 → 927316 across 60 s — incrementing),
+  `radiance:prefill_tokens_total`.
+- Series labels: `{engine="0", model_name="qwen3.8-flash-next-radiance-i4r",
+  instance="10.42.0.14:8000", job="radiance", namespace, pod, cluster,
+  k8s_cluster_name, container}` — exactly ONE series per metric per engine: the
+  TP2 lane reports `engine="0"` only → **no TP2 double-count, empirically**.
+- **vLLM-style counters are PRESENT too** (engine ships the vLLM-compat set
+  beside `radiance:*`): `vllm:num_requests_running` (last 1),
+  `vllm:num_requests_waiting`, `vllm:generation_tokens_total`,
+  `vllm:prompt_tokens_total`, `vllm:kv_cache_usage_perc`, latency histograms, …
+- Quirk for future readers: a same-name INSTANT query returned empty once while
+  `query_range` over the same window returned fresh samples (a query-frontend
+  artifact, not a data gap) — trust the range receipts.
+
+### 5. Chart-side answer (repo facts)
+
+`charts/radiance/values.yaml`: the app-template Service block declares ONE port
+(`service.radiance.ports.http.port: 8000`); **no Service port named `metrics`** —
+`/metrics` rides the API port, and discovery rides the TWO pod annotations
+(cf-145 D-8 ruling), never a ServiceMonitor or Service port name.
+
+### 6. The ONE owner-side verify command (raw /metrics bytes, engine-side)
+
+```
+kubectl -n default exec deploy/gpu-radiance-i4r -- sh -c 'wget -qO- http://127.0.0.1:8000/metrics' | grep -E '^(radiance:(decode|prefill)_tokens_per_second|radiance:(decode|prefill)_tokens_total|vllm:)'
+```
+
+Prints the two `radiance:*` gauges + both token counters with their
+`{model_name,engine="0"}` labels, plus every `vllm:*` line (empty vllm section =
+absent). `wget` because the engine image's `/bin/sh` is busybox ash (values.yaml
+comment); `curl` is NOT guaranteed inside the serve container (the pinned
+curlimages/curl is the `radiance-fetch` INIT container only). `deploy/…` avoids
+pod-name churn.
