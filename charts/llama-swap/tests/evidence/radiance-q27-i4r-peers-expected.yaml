@@ -30,12 +30,15 @@
 # SEQS, the cf-161 re-freeze fact: every lane rides the shipped fallback 8 and
 # authors NO RADIANCE_MAX_NUM_SEQS line [2026-12-02 owner ruling, dated: the
 # fleet-wide wording superseded by D24 — radiance-i4r ALONE authors seqs 12;
-# THIS lane still rides the fallback 8 and its bar stays 8] (the U-6-era 5-vs-8 split belonged to
-# the unmerged branch and never landed; the owner's 2026-11-30 change names kv
-# only). The receipt gate reads the bar PER LANE (chart fallback + that lane's
-# env) — with no env line anywhere, every bar is 8, and a future seqs ruling
-# moves one lane's bar by itself. Funding is DERIVED and appears as a pass
-# condition NOWHERE (D-14 receipt law): the first boot print adjudicates.
+# THIS lane still rides the fallback 8 and its bar stays 8] (the U-6-era
+# 5-vs-8 split belonged to the unmerged branch and never landed; the owner's
+# 2026-11-30 change names kv only). The receipt gate reads the bar PER LANE
+# (chart fallback + that lane's env) — with no env line anywhere every bar
+# was 8, and a future seqs ruling moves one lane's bar by itself
+# [2026-12-02, D24: that ruling landed — radiance-i4r alone authors seqs 12
+# and its bar is 12; this lane and the other five ride the fallback 8].
+# Funding is DERIVED and appears as a pass condition NOWHERE (D-14 receipt
+# law): the first boot print adjudicates.
 #
 # Scheduling arithmetic is claim math, not policy: this lane claims 2 cards
 # (TP2), so while it is up nothing else on the pool schedules, and it can NEVER

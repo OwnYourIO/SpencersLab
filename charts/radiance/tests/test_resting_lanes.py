@@ -356,7 +356,10 @@ def test_c03_i4r_profile_is_the_q27_tp2_profile_plus_kv_only():
     RETIRED not silently deleted): under the cf-161 re-freeze every lane's seqs
     IS the fallback 8, so a seqs override would be a duplicated profile block —
     the leg now asserts the ABSENCE of one (child seqs == parent seqs == 8)
-    beside the kv split (child i4r != parent i8)."""
+    beside the kv split (child i4r != parent i8). [2026-12-02, D24:
+    radiance-i4r alone authors seqs 12 — a DIFFERENT lane from this leg's
+    q27-i4r; this lane and the other lanes ride the fallback 8, so the
+    absence law asserted here stands.]"""
     parent = R.q27_tp2_profile()
     want = dict(parent)
     want["--kv-cache-dtype"] = R.Q27_I4R_KV_DTYPE
