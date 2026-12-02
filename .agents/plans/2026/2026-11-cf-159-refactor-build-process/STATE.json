@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-02T22:45+00:00",
+  "updated_at": "2026-12-02T23:16+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -448,12 +448,17 @@
       "note": "C16 planned 2026-12-02 (agent-plan, D52 + the #434 ADDENDUM — the MATERIALIZATION fix): ZERO conditional skips inside the three gated callees. Job-level if: = role-guard-only, and only where the caller's fire implies it true (C16-1): containers build-release/build-pr take the root's widened guard BYTE-EQUAL; coder push byte-equal to its root; charts' five contains(vars.ROLE,'prod') stand (D52's named role class). Every skip decision moves STEP-level: per-leg 'leg guard' echo step FIRST (no if:, set -euo pipefail, quoted capture — the owner law, scripted) + 17 byte-pinned step-level if: expressions (6/4/3/4; contexts restricted to forgejo.event_name/vars.ROLE/needs.*.outputs — steps.*/matrix.* BANNED inside if:, unproven on the engine if-evaluator, C16-3). The zero-cell matrix dies: both detect scripts + the charts inline detect emit the [\"none\"] sentinel on every empty path (truthful stderr/echo announce; HAS_CHANGES computed PRE-swap; bump carries the sentinel INLINE preserving the F1 empty sha= write, C16-5). lane-complete jobs STAY byte-shaped (t23/w10/t18 pins hold) — comments re-truth to #433/#434 only (C16-8). main-sync comments-only, same-line-count (arms :173/:251 raw-byte-frozen, 253 lines, live cite :148-164 resolves). needs: lists byte-UNTOUCHED fleet-wide (#434 addendum law: needs-skips materialize — proven safe; the #434 bump-red = dind-socket blip, infra class, NOT scope). t45 EXPECTED recount MEASURED at plan time: charts 16, containers 14, main-sync 1, coder 7, fan-outs 3/2/3/3 = TOTAL 49 (four leg-guard blocks; MEASURE wins). t23 EVOLVES: role-only byte-roster + closure simulation (caller fires ⇒ every child materializes) with the charts-on-dev allow-list recorded (C16-2, OQ-C16-a KEEP recommended). Design calls C16-1..C16-9 in DECISIONS. Owner legs unchanged: marker push (OQ-C14-c), next-fan falsification watch (row 3 green-over-red ANSWERED by #434)."
     },
     "C17": {
-      "status": "planned",
+      "status": "done",
       "wave": 17,
-      "dev_rounds": 0,
-      "review_rounds": 0,
-      "last_verdict": "planned 2026-12-02 — awaiting agent-test fold",
-      "plan_session": "ses_dc72e3253ffecrcuFKWOtXd7ET (agent-plan; takeover #7 class: first write hit RUN SUPERSEDED — prior coordinator row 3f1dc1fe stamped dead — owner answered YES, re-registered fresh under card NSJdtS7FkQpryhSAr as setId 045c85f5-cf44-467e-b3e3-a64fca6b7159)",
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1 (zero MAJOR/MINOR; one NIT no-action; reviewer independently re-ran the full fleet + measured all three re-cites + live-verified the gid stamp at source)",
+      "plan_session": "ses_dc72e3253ffecrcuFKWOtXd7ET (agent-plan; takeover #7 class: first write hit RUN SUPERSEDED — prior coordinator row 3f1dc1fe stamped dead — owner answered YES, re-registered fresh under card NSJdtS7FkQpryhSAr as setId 045c85f5-cf44-467e-b3e3-a64fca6b7159; released on coord request, coord re-claimed fresh 6ffd7858)",
+      "test_session": "ses_dc71c4328ffeDZGAnkH1M426ik (survivor-string follow-up same session)",
+      "dev_session": "ses_dc70a4bb6ffeLZW8U30ZeiqpCE",
+      "review_session": "ses_dc6f9d2ccffetZnwhRUiyp5PCw",
+      "commits": "plan records 0610d04e4, tests 2753c7cc9, dev 6288959e1 (6 files +233/-5)",
+      "close_note": "C17 CLOSED 2026-12-02 (r1 APPROVED): the dind PREVENTION package — 29.9.3-dind (moby#54017 fix; gid-2375 stamp live-verified at docker-library source), 14x dind debug toggle steps[0] (vars.DIND_DEBUG exactly-true->debug else info, runtime /loglevel POST, -m 5 bound, unfailable announce; owner-ruled dynamic, zero chart --debug), 19-job timeout grid (call 90 > chain ~85; floors 10; builds 30; charts 15/20/15/15) + nine step-3m on output-free echo steps ONLY (seven output-producers fenced per #1715). Three positional re-cites measured (push-argocd:138->build-charts:111; coder:136->main-sync:151-168; coder:252->build-containers:226-232 accepted under D44(7)). FLEET FINAL: 63/26/54+d21-admit/54(t45=63)/13 + fleet zero-diff [V]s, aislop 0/0. main-sync 273 lines, arms raw-byte-equal :177/:270. Residual risk stated honestly: moby#53614 (per-container exec wedge) unfixed upstream — the toggle+timeouts are its only repo-side mitigations. Owner legs: land (chart sync restarts the runner fleet — pick the window), optionally set DIND_DEBUG=true, cgroup-v2 check + containerLogMaxSize hygiene stay cardable.",
       "depends_on": [
         "C16"
       ],
