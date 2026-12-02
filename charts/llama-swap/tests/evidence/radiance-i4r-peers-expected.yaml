@@ -27,6 +27,14 @@
 # the flash pair's bar is the strict one — beating fn's printed figure, not
 # just meeting 8 (D13; chunks/C05.md pair law).
 #
+# [2026-12-02 owner ruling, dated: the TWO-authored-differences sentence and
+# "authors NO RADIANCE_MAX_NUM_SEQS line" above are the pre-ruling facts, kept
+# as written — the lane now authors a THIRD difference, RADIANCE_MAX_NUM_SEQS
+# "12" (the admission raise on the owner's live short-prompt observation:
+# stalls at 4 running with the pool ~33%; pool math unchanged, worst-case
+# overcommit accepted by owner observation). Comment-only co-move: no DATA
+# byte of this file moves.]
+#
 # Scheduling arithmetic is claim math, not policy: TP2 claims 2 of the 2-card
 # amd.com/gpu-r9700 pool, so while it is up nothing else on the pool
 # schedules; fn + this lane never co-boot (2 + 2 > 2 claims, and 110 + 110 +

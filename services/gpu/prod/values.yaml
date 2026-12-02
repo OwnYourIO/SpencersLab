@@ -2672,7 +2672,12 @@ radiance-q27-i4r:
 # fold (charts/radiance/tests/test_i4r_acceptance.py) renders both lanes and
 # refuses any config difference beyond that one value and the folded identity;
 # a third difference here (a seqs line, a re-priced context, a second profile
-# copy) is the duplication this lane exists to refuse.
+# copy) is the duplication this lane exists to refuse. [2026-12-02 owner
+# ruling, dated: a seqs line has since JOINED the ruled set — the pair now
+# carries THREE authored serving differences (the seqs raise below is the
+# owner's admission ruling, not a duplication); a re-priced context or a
+# second profile copy stay the refused class, and every OTHER lane's seqs
+# stays the fleet fallback.]
 # THE NATIVE WINDOW IS THE POINT, AND ITS PROOF: the pack's trained window is
 # served here as authored — 262144 with NO rotary override in the env list — so
 # the rendered config carries no rope key at all. That absence is the SHIPPED
@@ -2772,6 +2777,13 @@ radiance-i4r:
             # entry: the native window above is the point — the optional
             # channel stays unauthored here, the shipped proof of its
             # optionality.
+            # [2026-12-02 owner ruling, dated: the seqs half has moved — the
+            # projection is FIFTEEN entries and this lane authors ONE
+            # RADIANCE_MAX_NUM_SEQS line (the ruled admission raise, see the
+            # entry below); "no seqs line anywhere" above is the pre-ruling
+            # fact, kept as written. The fallback-8 law still carries the six
+            # lanes that author nothing, and the rope half is untouched: the
+            # optional channel stays unauthored here.]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
@@ -2786,8 +2798,11 @@ radiance-i4r:
               # no accuracy data for this class is published upstream: before
               # this id routes anywhere, the owner-run tool-calling A/B
               # against fn at the same context shows no quality regression,
-              # AND this lane's printed M (the D8 receipt gate, at the bar 8
-              # it rides) strictly exceeds fn's printed M (D13's stricter
+              # AND this lane's printed M (the D8 receipt gate, at its own
+              # bar — 8 while it rode the fallback; the owner's 2026-12-02
+              # seqs ruling below moves THIS lane's bar to 12 by the D-16
+              # per-lane law, every other lane's bar stays 8) strictly
+              # exceeds fn's printed M (D13's stricter
               # pair bar — beating the live figure, not just the digit, is
               # the point of the pair). If either part misses, the ruled
               # response is a ONE-LINE edit of THIS value to the fallback i6r
@@ -2816,6 +2831,32 @@ radiance-i4r:
               # beside it, and the boot print adjudicates.
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "262144"
+              # THE ADMISSION CEILING (owner ruling 2026-12-02): 12 concurrent
+              # sessions. The owner scaled this lane live and saw admission
+              # stall at 4 running with the KV pool at ~33% — real prompts are
+              # far shorter than the worst case the pool print prices. Stated
+              # honestly because the pool math does NOT change with this line:
+              # the host pool below still funds only its printed handful of
+              # FULL-LENGTH sessions at this window, and 12 of those are NOT
+              # pool-funded — the raise rides the observed short-prompt
+              # utilization and the owner's acceptance of the worst-case
+              # overcommit, never new pool capacity (host-pool-mib and every
+              # sibling lane stay byte-identical). By the D-16 per-lane law
+              # this one env line is the lane's whole seqs authority and moves
+              # THIS lane's receipt-gate M bar to 12; the six lanes that
+              # author nothing still ride the fallback 8.
+              # [2026-12-02, consequence stated at the ruling site (coord,
+              # per the test-lane F-1): expected operational effect — this
+              # lane's pool-funded boot print (~4.x at this window) REFUSES
+              # the receipt gate at bar 12, so the lane stays
+              # PROVISIONAL-open until the owner closes that receipt with a
+              # dated act (band or explicit pass, the G2 precedent shape).
+              # Lowering this env to unstick the gate is NOT the fix — the
+              # gate's refusal is information for the owner, never an error
+              # to silence; D13's i6r one-liner answers the pair-bar miss,
+              # a different miss than this one.]
+              - name: RADIANCE_MAX_NUM_SEQS
+                value: "12"
               # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
               # fn's total-preserving restatement: the same ~24 GiB of
               # pinned host RAM as the parent lane, split evenly across the

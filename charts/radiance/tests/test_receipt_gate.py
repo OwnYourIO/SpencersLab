@@ -73,7 +73,12 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
 # fleet's integer 8, the fractional coverage lives in the plants (AC1/AC3),
 # and a fractional default may join only in a wave that retires the
 # integer-printed positive controls — never half-migrated.
-_DEFAULT_M: dict[str, str] = {}
+# [2026-12-02 owner ruling, dated]: radiance-i4r's admission raise to 12 moves
+# its receipt bar to 12 (the D-16 per-lane law), so the map gains ONE entry —
+# an INTEGER default at the lane's own bar, not the fractional class the law
+# above bars: the positive controls print every lane at its own bar, and the
+# six lanes that author no seqs env keep the fleet integer 8.
+_DEFAULT_M: dict[str, str] = {"radiance-i4r": "12"}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -187,8 +192,9 @@ def _complete_prints() -> dict[str, str]:
 
 def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     """The positive control + the M>=bar/N%<100 plant: every item present on
-    every lane (M=8 at 41% on every lane — on the cf-161 re-anchored tree
-    every bar is the fallback 8 — eight admitted on fn) — the gate closes (no
+    every lane (M at each lane's own bar at 41% — the fallback 8 everywhere
+    except radiance-i4r's authored 12, owner ruling 2026-12-02 — eight
+    admitted on fn) — the gate closes (no
     refusals) AND every lane's 41% figure surfaces as an owner-read warning:
     N% < 100 is recorded and surfaced (visible, attributable), not silently
     accepted and not a close bar."""
@@ -236,7 +242,7 @@ def test_receipt_gate_refuses_a_non_fn_lane_with_an_underfunded_pool(tmp_path):
     diags, _ = G.gate(tmp_path)
     assert diags, "an under-funded NON-FN lane must REFUSE (presence is not a pass)"
     assert any("radiance-q27" in d and "M=4" in d and "M >= 8" in d for d in diags), f"the lane, the parsed M and the bar must all be NAMED: {diags}"
-    # the other lanes' items are complete and their M=8 holds — only the
+    # the other lanes' items are complete and their M holds at their own bar — only the
     # under-funded lane is refused (the fifth lane is a funded synthetic here;
     # its real first print adjudicates, exercised by its own leg)
     assert not any(d.startswith("radiance:") or d.startswith("radiance-flash-tp1") or d.startswith("radiance-q27-tp2") or d.startswith("radiance-q27-i4r") for d in diags), f"the funded lanes must not be named: {diags}"
@@ -440,15 +446,22 @@ def test_gate_per_lane_bars_are_the_designed_state_not_an_ambiguity(tmp_path):
 
 
 def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
-    """AC2a — the re-cut never invents bars. No lane authors a seqs env on this
-    branch (the cf-161 re-anchor fact: the U-6 authored-5 never landed), so on
-    the current tree ALL FIVE bars resolve from the chart fallback to the
-    shipped 8; the i4r lane resolves to 8 with no block present at all."""
+    """AC2a — the re-cut never invents bars. The fact this leg shipped with
+    (no lane authors a seqs env, every bar the fallback 8) is pre-ruling
+    history. [2026-12-02 owner ruling, dated]: radiance-i4r authors its
+    admission 12, so six bars still resolve from the chart fallback to the
+    shipped 8 and the seventh resolves to 12 — through the same D-16
+    env-override law, never an invented bar."""
     chart_text, err = G._read_chart_text(G.chart_values_path())
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
-    assert not any(G.lane_max_num_seqs(l, chart_text, services)[0] != 8 for l in G.LANES), \
-        {l: G.lane_max_num_seqs(l, chart_text, services) for l in G.LANES}
+    want_bar = {lane: 8 for lane in G.LANES}
+    want_bar[R.I4R_APP_NAME] = int(R.I4R_MAX_NUM_SEQS)
+    got_bar = {lane: G.lane_max_num_seqs(lane, chart_text, services)[0] for lane in G.LANES}
+    assert got_bar == want_bar, (
+        f"per-lane bars {got_bar}, want the fallback 8 everywhere except "
+        f"{R.I4R_APP_NAME} at {R.I4R_MAX_NUM_SEQS}"
+    )
 
 
 def test_receipt_gate_lanes_are_exactly_the_seven_ruled_lanes():
@@ -650,7 +663,7 @@ def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
         assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
             f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
     i4r_pass = _complete_prints()
-    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default integer 8, AT the bar
+    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (12 since 2026-12-02), AT it
     diags, _ = _run_gate(tmp_path, i4r_pass)
     assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
         f"C05 AC2: radiance-i4r's default 8 print must pass like any lane's (fractional 8.0: AC1's q27 arm): {diags}"

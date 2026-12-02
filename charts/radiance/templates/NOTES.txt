@@ -194,4 +194,8 @@ per-lane configured-seqs ladder — none of the shipped lanes authors a seqs
 env, so every lane composes at the FORM's shipped fallback digit (8), and
 the receipt gate reads that digit and the lane envs and refuses when it
 finds two distinct bars (D49; the 2026-11-23 owner rulings R1/R2 stand
-across the transport move).
+across the transport move). [2026-12-02 owner ruling, dated: one lane now
+authors a seqs env — radiance-i4r at 12, the admission raise on the owner's
+live short-prompt observation; the D-16 per-lane mechanism resolves that
+lane's receipt bar from its env, and the fallback digit still carries the
+six lanes that author nothing.]

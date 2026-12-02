@@ -177,10 +177,12 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
     of the data: allowed value leaves, allowed present-only leaves, and the
     ruled authored-difference count INCLUDING the folded identity
     (q27↔q27-TP2 3, fn↔radiance-i4r 2, fn↔radiance-long-context 4, the
-    q27 kv-pair precedent 2). The fifth-leaf refusal the plants exercise per
-    pair is asserted here once more through the data channel: a planted seqs
-    move on any variant lands OUTSIDE its declared set. All pairs green at
-    once, or the pair-scoped DATA is a fiction."""
+    q27 kv-pair precedent 2). [2026-12-02 owner ruling, dated: fn↔radiance-i4r
+    is 3 now — the ruled seqs 12.] The fifth-leaf refusal the plants exercise
+    per pair is asserted here once more through the data channel: a planted
+    off-set axis (row["fifth_plant"] — seqs unless the row's own leaves own
+    seqs) lands OUTSIDE the declared set. All pairs green at once, or the
+    pair-scoped DATA is a fiction."""
     law = R.FLASH_PAIR_LAW
     for (base, var), row in sorted(law.items()):
         diff = R.pair_fold_diff(base, var)
@@ -202,14 +204,17 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
         authored = len(moved) + len(added) + 1  # +1: the folded served identity (D1/D2)
         assert authored == row["authored"], (
             f"cf-161 C04 AC1: [{base}↔{var}] states {authored} authored differences, want the "
-            f"ruled {row['authored']} (q27 3 / radiance-i4r 2 / radiance-long-context 4 / "
-            "q27 kv-pair 2) — counts are DATA, drift is a ruling, not a fix"
+            f"ruled {row['authored']} (q27 3 / radiance-i4r 3 since 2026-12-02 / "
+            "radiance-long-context 4 / q27 kv-pair 2) — counts are DATA, drift is a ruling, "
+            "not a fix"
         )
-        fifth = R.pair_fold_diff(base, var, var_env={R.ENV_PREFIX + "MAX_NUM_SEQS": "4"})
+        plant_env, plant_val = row.get("fifth_plant", (R.ENV_PREFIX + "MAX_NUM_SEQS", "4"))
+        fifth = R.pair_fold_diff(base, var, var_env={plant_env: plant_val})
         fmoved = {p.split(".")[-1] for p in fifth["value_deltas"]}
         assert fmoved - row["value_leaves"], (
-            f"cf-161 C04 pair data [{base}↔{var}]: a planted seqs move stayed inside the "
-            f"declared set {sorted(fmoved)} — the fifth-leaf refusal has no teeth for this pair"
+            f"cf-161 C04 pair data [{base}↔{var}]: a planted {plant_env} move stayed inside "
+            f"the declared set {sorted(fmoved)} — the fifth-leaf refusal has no teeth for "
+            "this pair"
         )
 
 
