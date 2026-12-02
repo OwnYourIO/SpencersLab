@@ -1,0 +1,190 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-02T23:41:38+0000, from get_card_details via agent-board-coord-local (ses_dc6f647c9ffepfkG6JvVavrch6)
+# writer: agent-board-coord-local   role: claimed card of this run
+id: cPTnBWLwYmdyABZ3g
+card_number: 164
+title: "Reconciler lean session-read: one plugin tool for cross-process liveness + slim session state"
+description: |
+  Follow-up to AD-140 (the reconciler loop) - filed from the owner's direction 2026-12-02 after the 2026-11-30 tick (reconciler session ses_dd5ce36fcffejoHeSwHdsczBv1) burned most of a context window on session-liveness plumbing; compaction fired mid-tick.
+
+  ## Friction evidence (measured that tick)
+  - The card-runner pipeline_* surface was ABSENT in the reconciler's server process: no pipeline_status, no registry read, no awaiting-answers.jsonl row, no C08 question-record clear - the breach and dead-run rows had to fall back to raw session reads.
+  - The reconciler's shell surface is an allow-list of opencode api lines (/api/session* get/patch/post/delete+form), and every record it returns is fat: tokens, cost, cache, openchamber.assist recap per record. The walk needed ~4 decision fields per session but paid for everything: 1x /api/session/active, 2x multi-page /api/session listings (50 fat records per page), 5x per-session GETs, 3x /form reads, plus 3 directory-filtered listings. ~440k input tokens before compaction.
+  - /api/session/active is process-local (two opencode servers share one db); the second port was unreachable from the sanctioned surface, so the liveness floor ran timestamp-leg-only.
+  - Reading the plugin source itself is also off-limits to the reconciler agent (deny-all outside the allow-list), so the fix must land in the plugin, or in a script the allow-list gains a line for.
+
+  ## Ask (owner leaning: card-runner plugin; fallback: sanctioned script)
+  ONE Code-Mode call in the pipeline_* family (e.g. pipeline_reconcile_state) that returns everything a Reconcile iteration needs about sessions, pre-filtered:
+  1. Cross-process merged liveness: every server process active map + the record-timestamp derivation per boards Reconcile input-2 (busy iff in any map OR fresh time.busy/time.updated; finished iff out of every map AND a terminal field present). Absence from one process never answers 'gone' - the liveness floor lives inside the tool.
+  2. Only the sessions the matrix touches: marked reconciler(s) (agent==agent-card-reconcile AND metadata.pipelineDispatcher), each registry row's holder + its top-level coord session (via the card id / slug / worktree directory join), pending question Form folded in as {pendingForm: {id, kind, askedAt else created->time.busy fallback}}. Subagents counted, not enumerated.
+  3. Slim decision shape, hard-bounded, no transcripts: {id, title, agent, parentID, location.directory, metadata:{card, cardNumber, slug, variant, provider, pipelineDispatcher, pipelineNoop}, time:{created, updated, busy, idle}, outcome, pendingForm}. No tokens/cost/cache/assist keys. Clock-jump-checked elapsed via the existing clock.ts helper.
+  4. Registry rows (holder, at, state per card) in the same answer, so the dead-run row needs zero board reads and zero session GETs.
+  5. The write legs the reconciler could not reach that tick, callable from the same surface: awaiting-answers.jsonl row write, C08 question-record clear, Form settle.
+
+  Fallback shape (explicitly second): scripts/reconcile-sessions.sh (jq over opencode api) emitting the same slim payload, plus one allow-list line in .agents/agents/agent-card-reconcile.md.
+
+  ## Constraints
+  - Derived status only - no busy/idle enum invented (boards Reconcile input-2, R3).
+  - Must load in every server process (a tick can land on either); R-1 reachability duty on host bumps.
+  - Response fits well under one tool-output page; caps with overflow counts, never transcripts.
+  - Surfaces to touch: .opencode/plugin/card-runner/ (registry.ts, question.ts, clock.ts, alerts.ts kin), then sync boards skill Reconcile section (inputs + Run-state delivery table) in .rulesync/skills/ + rulesync generate; loop-body edits rotate the card-reconcile loopFingerprint -> owner re-approval leg.
+  - Repo: SpencersLab. Services: agent context, dev. Type: feat. Model(s): blank -> default route. Deployment: opt-in word from the owner if wanted.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -12
+parent_id: null
+label_ids: ["3PGnrD", "PnhFKk", "jXX4GM"]
+labels:
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+  jXX4GM: "Bucket: Context"
+custom_fields:
+  "slug": null
+  "session": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: KL2KoBhE2RxnwE5e5
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: z2pT3PTtpWhvXkvS2
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CurateForest.com"
+        finished: false
+  - id: 9MBqLQ2pn6cBvrpMe
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: HeFbXJ8LG4dGMpDmK
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: NZS3z43E6WrefTNCv
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Single Session"
+        finished: false
+  - id: sZAGx3XhA68JyAKRk
+    title: "Acceptance (incl. 2026-12-02 amendments)"
+    items:
+      - title: "One pipeline_* tool call answers the whole Reconcile session-state leg: cross-process merged liveness + registry rows + pending Form per session"
+        finished: false
+      - title: "Lives in the existing card-runner plugin, reusing block-fetch/forge/clock/registry legs - no new plugin"
+        finished: false
+      - title: "Slim shape enforced: no tokens/cost/cache/assist keys, subagents counted not enumerated, capped with overflow counts"
+        finished: false
+      - title: "Reconciler write legs callable: awaiting-answers.jsonl row, C08 question-record clear, Form settle"
+        finished: false
+      - title: "Link discipline: slim per-run shape carries {branch, remote, prUrl} where derivable; boards Reconcile section gains the always-link rule (card + remote branch + PR) for reconciler comments and tick reports"
+        finished: false
+      - title: "Secondary consumer verified callable from a board-coord run (claim-time pre-check use)"
+        finished: false
+      - title: "boards skill Reconcile section synced (.rulesync source + rulesync generate); loop body untouched or re-approved"
+        finished: false
+      - title: "Session rename uses the route OpenChamber respects (session_rename leg), verified in the OpenChamber UI - raw title PATCH proven display-ineffective 2026-12-02"
+        finished: false
+      - title: "Card links emitted as https://wekan.spencerslab.com/b/<board_id>/ai-dev/<card_id> (canonical /b/ form; short /cards/ form banned)"
+        finished: false
+dependencies:
+  - to_id: zKf2GkiwPgeDmfpu2
+    type: fixes
+    color: "#eb144c"

@@ -1,0 +1,76 @@
+{
+  "feature": "2026/2026-12-cf-164-feat-reconcile-lean-session-read",
+  "plan_status": "approved",
+  "coord_session": "ses_dc6f647c9ffepfkG6JvVavrch6",
+  "test_session": null,
+  "current_wave": 1,
+  "updated_at": "2026-12-02T23:50:30+00:00",
+  "plan_approval": { "approved_by": "user", "at": "2026-12-02T23:50:30+00:00", "answer": "Approve as-is", "note": "C01 is size L; split only if its dev hand-back comes back partial" },
+  "kickoff": {
+    "slug": "cf-164-feat-reconcile-lean-session-read",
+    "type": "feat",
+    "worktree": "cf-164-feat-reconcile-lean-session-read",
+    "worktree_dir": "/home/coder/.local/share/opencode/worktree/e32e19/cf-164-feat-reconcile-lean-session-read",
+    "branch": "cf-164-feat-reconcile-lean-session-read",
+    "branch_minted_at": "fab8d374ad6428554aff9e0a43e286d07268e684",
+    "origin_dir": "/home/coder/SpencersLab",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-i4r",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-i4r",
+      "lane": "gpu-ai/qwen3.8-flash-next-radiance (card route) / -i4r quant (owner-assigned session lane, used for every tier)"
+    },
+    "local": true,
+    "run_tag": null,
+    "coord_session": "ses_dc6f647c9ffepfkG6JvVavrch6",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "claim": { "set_id": "3458948f-47e0-4ceb-b3b3-24bc0bbf65e7", "pipelines": null, "note": "intake path FIRST (reconciler spawn brief); no race" },
+    "card": { "id": "cPTnBWLwYmdyABZ3g", "number": 164, "board_id": "TNQJ2BrXenZovngTS", "link": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/cPTnBWLwYmdyABZ3g" },
+    "board_context": {
+      "collectedAt": "2026-12-02T23:14:51.664Z",
+      "swimlane_id": "jLzy39L7djCRr67SF",
+      "lists": {
+        "Not Started": "XhDyShvuwhGWzWH2z",
+        "Executing": "qZ9CLZqCRbv7NQQ6R",
+        "Review": "2B6wWGJ8Tetp5QWDJ",
+        "Rework": "y9tsvb3AguKWhzCoF",
+        "Finished": "DHw56fMKy3qyfudz4",
+        "Low Priority": "M4JS9LfaypJbB97At",
+        "Test": "jNYNdCPPkX8Bs95s4",
+        "Cancelled": "52dS3k7Kdk9EB5cJj",
+        "Awaiting Answers": "W39pzZXaTrNepMWAY",
+        "Timeout": "j8oCkEMX2Y2r8BiYS"
+      },
+      "custom_fields": { "slug": "RaNeqvh9YoT4bnkZ8", "Priority": "fp5vnD5YrA7oAxPiK", "session_retired": "zZw4PwMoLeodJy3eT" },
+      "lean": true,
+      "note": "structural ids only; the block's per-card snapshot is not persisted to STATE.json"
+    },
+    "preload": { "at": "2026-12-02T23:29:14+0000", "tool": "preload_board", "cards": 51, "degraded": true, "note": "degraded: the deployed build advertises no with_checklists arg, so the claim-time read carried ~216 KB of unconsumed checklist trees — direct friction evidence for THIS card's subject" },
+    "explore_session": "ses_dc6e844a7ffeQYkEnbsB1EMcs9",
+    "exploration_overrun": true,
+    "research": "skipped — coord decision: the scout reports needs-research: no; every open item is a live probe or an owner decision, none is external/web research",
+    "lifecycle_checked": ["Kickoff (rename + worktree)", "Agent Decides Research", "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment"],
+    "lifecycle_unchecked": ["Exploration", "Single Session"],
+    "hitl_stop_points": ["Final Review", "Deployment"],
+    "card_services_checked": ["agent context"],
+    "card_type_checked": true,
+    "spawn_variant": "agent-board-coord-local (session metadata variant: coord-local) — commit local, never push; end reports ready-commits-local",
+    "coord_variant": "coord-local",
+    "session_rename_route": "PATCH /api/session/<id> {title} proven display-ineffective in the OpenChamber list (2026-12-02); the fix is the tool-side rename leg (see C02/C03)"
+  },
+  "chunks": {
+    "C01": { "status": "pending", "wave": 1, "depends_on": [], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C02": { "status": "pending", "wave": 2, "depends_on": ["C01"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C03": { "status": "pending", "wave": 3, "depends_on": ["C02"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C04": { "status": "pending", "wave": 4, "depends_on": ["C01", "C02", "C03"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] }
+  },
+  "user_owned_legs": [
+    "loopFingerprint owner re-approval — ONLY IF the loop body changes; this plan keeps .agents/loops/card-reconcile.md byte-untouched, so no re-approval is expected (criterion 7 cheapest passing shape)",
+    "Deployment HITL stop: the reconciler's TOP-LEVEL agent-dev-deploy-pr deploy-fixer spawn after the final whole-plan review (boards Stage map Deployment row) — not this run's subagent launch",
+    "HITL stop at Deployment (card's Human-in-the-Loop mirror)",
+    "OpenChamber UI eyeball for the rename verification (C03): the new title must be visible in the OpenChamber session list, not only in the API record",
+    "Landing on main (PR create/merge) — repo hard rule: always user-owned; this run ends at local commits and reports ready-commits-local"
+  ],
+  "blocked": [],
+  "deferred": []
+}
