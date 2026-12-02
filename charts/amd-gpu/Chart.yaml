@@ -33,7 +33,7 @@ apiVersion: v2
 name: amd-gpu
 description: AMD GPU device plugin (ROCm k8s-device-plugin) with product resource naming, first-party app-template chart
 type: application
-version: 2026.12.10
+version: 2026.12.11
 appVersion: "1.31.0.12"
 dependencies:
 # The repo app-template idiom: the single dep bundles the common chart
