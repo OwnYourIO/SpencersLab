@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-02T01:35+00:00",
+  "updated_at": "2026-12-02T12:45+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -65,19 +65,20 @@
       "degraded": "none"
     },
     "claim": {
-      "setId": "19667c5b-386d-43f0-abb8-301c8adc6d6a",
+      "setId": "3f1dc1fe-bf8e-417d-b8b8-46e0560a50bf",
       "pipelines": [
         "NSJdtS7FkQpryhSAr"
       ],
-      "at": "2026-12-02T00:50+00:00",
-      "takeover": "TAKEOVER #5 (2026-12-02, after_reap): row 6bca14b6 went dead during the overnight live-fire debugging (no heartbeats — the known pattern); the firewall stopped the D49 write with RUN SUPERSEDED; owner answered the sanctioned question 'Yes - continue with C15'. Fresh claim 19667c5b under the card-id key, pipelines:[NSJdtS7FkQpryhSAr]. (Takeover #4 lesson stands: commit records BEFORE reclaims where the grant allows.)",
+      "at": "2026-12-02T12:40+00:00",
+      "takeover": "TAKEOVER #6 (2026-12-02, after_reap): row 19667c5b was stamped dead at 2026-11-30T04:57Z during the long owner idle (no heartbeats — the known pattern); the firewall stopped the D52 write with RUN SUPERSEDED; owner answered the sanctioned question 'Yes — continue'. Fresh claim 3f1dc1fe under the card-id key, pipelines:[NSJdtS7FkQpryhSAr]. (Lesson stands: commit records BEFORE reclaims where the grant allows.)",
       "priorSetIds": [
         "efd11717-ed8e-4ad0-9a88-1451031392ab",
         "e9eac881-d8da-452b-9ce2-564943834bbb",
         "a373a8ca-c6dc-4760-b21e-9db352d57c6a",
         "d3474b2c-1aa4-4571-bddc-058721a2a75f",
         "a36887c7-35d5-4915-a242-5936f1d78719",
-        "6bca14b6-0e6b-4019-9776-9ec907465853"
+        "6bca14b6-0e6b-4019-9776-9ec907465853",
+        "19667c5b-386d-43f0-abb8-301c8adc6d6a"
       ]
     }
   },
