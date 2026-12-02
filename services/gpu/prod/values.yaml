@@ -2836,8 +2836,9 @@ radiance-i4r:
               # stall at 4 running with the KV pool at ~33% — real prompts are
               # far shorter than the worst case the pool print prices. Stated
               # honestly because the pool math does NOT change with this line:
-              # the host pool below still funds only its printed handful of
-              # FULL-LENGTH sessions at this window, and 12 of those are NOT
+              # the per-card KV envelope still backs only its printed handful
+              # of FULL-LENGTH sessions at this window (host-pool-mib sizes the
+              # experts' tier, not the M ledger), and 12 of those are NOT
               # pool-funded — the raise rides the observed short-prompt
               # utilization and the owner's acceptance of the worst-case
               # overcommit, never new pool capacity (host-pool-mib and every
@@ -2847,10 +2848,13 @@ radiance-i4r:
               # author nothing still ride the fallback 8.
               # [2026-12-02, consequence stated at the ruling site (coord,
               # per the test-lane F-1): expected operational effect — this
-              # lane's pool-funded boot print (~4.x at this window) REFUSES
-              # the receipt gate at bar 12, so the lane stays
+              # lane's predicted boot print (~8.4 at the 262144 window, RESEARCH
+              # 4.3 [A] — the figure that CLEARED the old bar 8) REFUSES the
+              # receipt gate at bar 12, so the lane stays
               # PROVISIONAL-open until the owner closes that receipt with a
               # dated act (band or explicit pass, the G2 precedent shape).
+              # The raise itself is what flips this lane from predicted-pass to
+              # predicted-refusal; D13's pair point was that 8.4 beats fn's 4.7.
               # Lowering this env to unstick the gate is NOT the fix — the
               # gate's refusal is information for the owner, never an error
               # to silence; D13's i6r one-liner answers the pair-bar miss,

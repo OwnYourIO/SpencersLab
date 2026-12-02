@@ -116,7 +116,10 @@ def test_c03_roster_note_publishes_the_acceptance_criterion():
 # delta set is DATA (radiance_testlib.FLASH_PAIR_LAW) shared by all three
 # sibling pairs, so the q27 pair's count, the i4r pair's TWO authored
 # differences and the long-context pair's FOUR coexist without any
-# generalized fleet count — pair-scoped wording, C03 AC1.
+# generalized fleet count — pair-scoped wording, C03 AC1. [2026-12-02: the
+# admission ruling D24 adds a THIRD authored leaf to the i4r pair (its seqs
+# 12) — the fold leg names the ruled leaf set as DATA; this banner keeps the
+# shipped C03 pair's count as its historical wording.]
 # =============================================================================
 
 import yaml  # noqa: E402  (module-top imports above predate this append)
@@ -154,7 +157,7 @@ def _fold_leg(base: str, var: str, expected_values: dict, expected_added: set, w
     )
 
 
-def test_c03_flash_i4r_pair_fold_allows_kv_and_identity_only():
+def test_c03_flash_i4r_pair_fold_allows_kv_seqs_and_identity_only():
     """C03 AC1 (the owner's anti-duplication criterion for the flash pair):
     the fn↔radiance-i4r rendered-config pair deltas EXACTLY kv-cache-dtype
     ("i8" → "i4r") plus the folded identity; max-model-len and rope-scaling

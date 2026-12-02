@@ -61,7 +61,10 @@ import radiance_testlib as R
 # C03/C04). C05's fractional print shapes exist as EXPLICIT per-leg plants,
 # not as fixture defaults — _DEFAULT_M below stays empty; the pair's D13
 # figures (8.0 at the bar, 6.5 in-band) are print shapes, never verdict
-# figures, and ride only where a leg plants them.
+# figures, and ride only where a leg plants them. [2026-12-02: superseded for
+# radiance-i4r ALONE by the admission ruling — D24 — the map below gained ONE
+# INTEGER entry at that lane's own bar 12; the six fallback lanes and the
+# fractional-class law above are untouched.]
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
             "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
             "radiance-i4r": "110", "radiance-long-context": "110"}
@@ -650,8 +653,10 @@ def test_c05_fractional_m_parses_exactly_and_fn_verdict_stays_honest(tmp_path):
 def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
     """C05 AC2: for every lane OUTSIDE the band map — the five originals AND
     radiance-i4r — an in-band M (6.5) produces a refusal naming the lane, and
-    at 8.0 a pass. radiance-i4r gets no band: the boot print adjudicates it
-    (D13); a sub-bar print refuses exactly like fn's. The i4r arms green at
+    a print AT THAT LANE'S OWN BAR passes (8 for the six fallback lanes; 12 for
+    radiance-i4r since the admission ruling — D24, 2026-12-02). radiance-i4r
+    gets no band: the boot print adjudicates it (D13); a sub-bar print refuses
+    exactly like fn's. The i4r arms green at
     C03+C05; the five originals' arms are green today (the band must not
     change their behavior at all)."""
     for lane in [l for l in G.LANES if l not in getattr(G, "ACCEPTED_SHORTFALL", {})]:
@@ -659,14 +664,14 @@ def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
         prints[lane] = _lane_print(lane, pool_m="6.5")
         diags, warnings = _run_gate(tmp_path, prints)
         assert any(d.startswith(lane) for d in diags), \
-            f"C05 AC2: {lane} at 6.5 below bar 8 must REFUSE (band consulted implicitly?): {diags}"
+            f"C05 AC2: {lane} at 6.5 below its own bar (8 for the fallback lanes; 12 for radiance-i4r — D24) must REFUSE (band consulted implicitly?): {diags}"
         assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
             f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
     i4r_pass = _complete_prints()
     i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (12 since 2026-12-02), AT it
     diags, _ = _run_gate(tmp_path, i4r_pass)
     assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
-        f"C05 AC2: radiance-i4r's default 8 print must pass like any lane's (fractional 8.0: AC1's q27 arm): {diags}"
+        f"C05 AC2: radiance-i4r's default print (12 — its own bar per D24) must pass like any lane's (fractional 8.0 coverage: AC1's q27 arm): {diags}"
 
 
 def test_c05_band_directions_all_four(tmp_path):
