@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-02T13:00+00:00",
+  "updated_at": "2026-12-02T13:52+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -431,10 +431,17 @@
       "note": "C15 D49 WRAPPER-CLOSE FIX (owner ruling, verbatim: 'Perhaps we need to have it run and report success on nothing to build?'): each of the three called lanes (build-containers.yaml, coder-template-push.yaml, build-charts.yaml) gains ONE always-materializing terminal job 'lane-complete' declared LAST, needs the lane's always-runs job (detect-changes / detect-changes / changes), NO if:, set -euo pipefail + echo naming the changed set — the wrapper then ALWAYS closes when its guard fires; skipped work reads as success. Engine bet + falsification table (close / still-stuck / green-over-red) in DECISIONS D49; first fan = observation. main-sync narration re-truth at the advance-marker comment (root cause = unclosable wrappers, D49). Suite fold: three job-set pins +1, t45 recount (+3 run-blocks, measured), new cross-file structural tooth (every needs-ed callee ends in an always-materializing job). Zero marker/caller changes; C14b arms untouched."
     },
     "C16": {
-      "status": "pending",
+      "status": "done",
       "wave": 16,
-      "dev_rounds": 0,
-      "review_rounds": 0,
+      "dev_rounds": 2,
+      "review_rounds": 2,
+      "last_verdict": "APPROVED r2 (r1 CHANGES_REQUESTED: comment-only MAJOR-1 + NIT-1 + fence gap, all fixed; r2 independently confirmed comment-only proof + w12 teeth + full fleet green)",
+      "plan_session": "ses_dc92f7d0dffevjSLk83PkHZctZ",
+      "test_session": "ses_dc92699f7ffeAjACtVe6r2kZKs (w12 follow-up ses_dc9017a8dffe5xJF7C7nXJXFaD)",
+      "dev_session": "ses_dc90fcbefffeojKcl17E1mt8Gj (r2 ses_dc901a8cdffePVWMeqE6EdzvfN)",
+      "review_session": "ses_dc906857affejfk1UIKP1LCuvu (r2 ses_dc8fbf6a1ffevtnV0ZHnOPoDwj)",
+      "commits": "plan a36e315ee, tests f424b2199, dev 18f4b9ffb (6 files +122/-36), r2 comments 70816fd12, w12 fence dc000ac42",
+      "close_note": "C16 CLOSED 2026-12-02: the materialization fix — ZERO conditional job-level if: in the three callees (C16-1 TRUE-set-superset guards: WIDE containers / NARROW coder / charts byte-frozen role-class); 17 byte-pinned step-level guards behind unconditional leg-guard openers; [\"none\"] sentinel from all three producers (stderr announces, HAS_CHANGES pre-swap, belt arms); bump inline sentinel arm preserves the F1 empty sha= write; lane-completes stay byte-shaped with re-truthed WHY comments; main-sync comments-only (253 lines, arms raw-byte-frozen). FINAL fleet: 23/53+d21-admit/53(t45=49)/12+16+7/17/9/10/62/22, aislop 0/0. r2 comment-only proof independently re-measured by reviewer (stripped sequences byte-identical, safe_load equal). Verification = first post-land fan (falsification rows in chunks/C16.md): wrappers close, advance-marker RUNS, marker self-advances on green; row 2 => runner/forgejo upgrade ladder (owner decision).",
       "depends_on": [
         "C15"
       ],
