@@ -2249,7 +2249,7 @@ def commit(repo, msg):
 
 
 def run_case(label, marker, before, sha, want_rc, want_charts=None,
-             want_info=None, want_warn=None):
+             want_info=None, want_warn=None, want_has=None):
     out = os.path.join(root, f'out-{label}')
     script = os.path.join(root, f'chain-{label}.sh')
     open(script, 'w').write(dtext + '\n')
@@ -2265,10 +2265,16 @@ def run_case(label, marker, before, sha, want_rc, want_charts=None,
         if r.returncode != 0:
             problems.append(f'{label}: exit {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}), expected 0')
             return
-        charts = re.findall(r'(?m)^CHARTS=(.*)$', open(out).read()) if os.path.exists(out) else []
+        outp = open(out).read() if os.path.exists(out) else ''
+        charts = re.findall(r'(?m)^CHARTS=(.*)$', outp)
         got = re.sub(r'\s', '', charts[-1]) if charts else '<none>'
         if want_charts is not None and got != want_charts:
             problems.append(f'{label}: CHARTS emitted {got!r}, expected {want_charts!r}')
+        if want_has is not None:
+            has = re.findall(r'(?m)^HAS_CHANGES=(.*)$', outp)
+            has = has[-1].strip() if has else '<none>'
+            if has != want_has:
+                problems.append(f'{label}: HAS_CHANGES={has!r}, expected {want_has!r} on the SAME fire as CHARTS={got!r} — C16 AC5 ordering: the true-empty test runs on the RESULT BEFORE the sentinel swap, so an empty set carries CHARTS=\'["none"]\' AND HAS_CHANGES=false together (a swap-then-compute order would ride a sentinel cell as has_changes=true and push the lane awake)')
         if want_info and want_info not in log:
             problems.append(f'{label}: the log carries no {want_info!r} — the designed calm line is how a verified-empty run reads differently from an anomaly')
         if want_warn is True and '::warning::' not in log:
@@ -2296,17 +2302,19 @@ try:
     sha_d = commit(repo, 'd-gamma')
 
     # c1: happy marker..sha (marker=B, sha=C) — the beta change rides.
-    run_case('happy', sha_b, sha_a, sha_c, 0, want_charts='["beta"]')
-    # c2: marker==sha — verified-empty INFO line, no ::warning::, CHARTS=[] (AC5).
-    run_case('idem', sha_c, sha_b, sha_c, 0, want_charts='[]',
-             want_info='changed set verified empty', want_warn=False)
+    run_case('happy', sha_b, sha_a, sha_c, 0, want_charts='["beta"]', want_has='true')
+    # c2: marker==sha — verified-empty INFO line, no ::warning::, and the C16
+    # sentinel pair: CHARTS='["none"]' with HAS_CHANGES=false on the same fire
+    # (the ordering tooth — has_changes is computed BEFORE the swap).
+    run_case('idem', sha_c, sha_b, sha_c, 0, want_charts='["none"]',
+             want_info='changed set verified empty', want_warn=False, want_has='false')
     # c3: all-zero before with no marker — tip-only fallback, announced.
-    run_case('tiponly', '', '0' * 40, sha_d, 0, want_charts='["gamma"]', want_warn=True)
+    run_case('tiponly', '', '0' * 40, sha_d, 0, want_charts='["gamma"]', want_warn=True, want_has='true')
     # c4: EMPTY before with no marker — LOUD die (the replaced silent shape).
     run_case('die', '', '', sha_d, 1)
     # c5: dead-run recovery (AC4): the fire at C died before advancing the
     # marker; the next fire (tip D, marker still B) must SEE beta+gamma.
-    run_case('recover', sha_b, sha_c, sha_d, 0, want_charts='["beta","gamma"]')
+    run_case('recover', sha_b, sha_c, sha_d, 0, want_charts='["beta","gamma"]', want_has='true')
 finally:
     shutil.rmtree(root, ignore_errors=True)
 
@@ -2597,9 +2605,13 @@ for ln in raw.splitlines():
         need('cr package' not in s,
              f'a cr package line still carries the charts/*/ glob: {s[:100]!r} — the publish legs are changed-set scoped (C03 task 1/2); only the heal loop\'s Chart.lock glob and the git add may keep it')
 
-# AC2: the has_changes step gates are byte-untouched (three publish steps).
+# AC2: the has_changes step-gate LITERAL stays byte-identical; C16 grows the
+# fleet that carries it — the three publish steps (byte-untouched) plus the
+# four test-build working steps that now skip over an empty set at step level
+# instead of the job level (D52: the test-build job materializes on every
+# fire, its work steps decide). Seven occurrences, no more, no less.
 n = len(re.findall(r"(?m)^\s*if:\s*needs\.changes\.outputs\.has_changes\s*==\s*'true'\s*$", raw))
-need(n == 3, f'{n} has_changes step gates, expected exactly 3 (release publish + forgejo Package + forgejo Push) — byte-untouched (C03 task 4)')
+need(n == 7, f'{n} has_changes step gates, expected exactly 7 — 3 publish steps (byte-untouched, C03 task 4) + 4 test-build working steps (C16 AC4: the empty-set decision moved from the job guard to these step guards); a test-build step without the byte loses the skip, a new occurrence elsewhere hides a new silent arm')
 
 # AC2: --skip-existing (GitHub) byte-untouched on every cr upload line
 # (the C02 capture may carry the line in both guard arms — hence the
@@ -2634,7 +2646,7 @@ PY
 then
   fail "t36: see the t36 detail above"
 fi
-ok "t36: CHARTS_JSON env wiring on both publish jobs, the charts/*/ glob banned off cr package (heal glob exempted by verb context), the has_changes gates / --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5)"
+ok "t36: CHARTS_JSON env wiring on both publish jobs, the charts/*/ glob banned off cr package (heal glob exempted by verb context), the has_changes step-gate literal carried SEVEN times (3 publish steps byte-untouched + 4 C16 test-build working steps), --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5; C16 AC4)"
 
 # --- t37: comment re-truth — publish legs name the scope, the D47.1 heal comment stays (C03 task 3) ---
 if ! python3 - "$WF" <<'PY'
@@ -3408,15 +3420,19 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 45 workflow run blocks + 4 script lines (C15 recount) ---
+# --- t45: the set -euo pipefail invariant — 49 workflow run blocks + 4 script lines (C16 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C15 re-derive, same convention — measured
-# against the tree, the note verified): 45 workflow run blocks across EIGHT files
-# (15/12/1/6/3/2 + the two fan-outs at 3/3 — each of the three D49 lanes
-# gains exactly ONE set -euo pipefail block via its lane-complete terminal
-# (build-charts 14→15, build-containers 11→12, coder-template-push 5→6);
-# main-sync stays 1 — C15 touches its comments only; push-gh's pair died at
-# D43 (D44(5)'s MEASURE-wins law), and the fan-outs ride 3/3 since C11)
+# occurrence count (C16 re-derive, same convention — measured
+# against the tree, the note verified): 49 workflow run blocks across EIGHT files
+# (16/14/1/7/3/2 + the two fan-outs at 3/3 — C16 adds exactly one leg-guard
+# block per gated work leg (build-charts 15→16 test-build, build-containers
+# 12→14 build-release+build-pr, coder-template-push 6→7 push); the bump
+# sentinel arm is INLINE (C16-5, +0); the C15 composition underneath was
+# 15/12/1/6/3/2 + 3/3, each D49 lane having gained exactly ONE block via its
+# lane-complete terminal; main-sync stays 1 — C15/C16 touch its comments
+# only; push-gh's pair died at D43 (D44(5)'s MEASURE-wins law, re-applied:
+# the C16 expected numbers were MEASURED on the post-dev scratch trees, not
+# trusted from the plan)
 # plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
 # NOT pipefail — D20's header law, surviving D41), coder-template-push.sh set -euo pipefail.
@@ -3432,7 +3448,13 @@ def need(cond, msg):
 
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
          'push-mirrors', 'push-argocd']
-EXPECTED = {'build-charts': 15, 'build-containers': 12, 'main-sync': 1, 'coder-template-push': 6,
+# C16 recount (MEASURE-wins law stands): every gated callee's work leg gains
+# exactly one leg-guard block (set -euo pipefail-headed, the D52 "runs and
+# reports" step): build-charts 15→16 (test-build), build-containers 12→14
+# (build-release + build-pr), coder-template-push 6→7 (push). main-sync stays
+# 1 (comments-only chunk), the bump sentinel arm is INLINE (+0, C16-5), the
+# fan-outs and renovate/bootstrap ride unchanged.
+EXPECTED = {'build-charts': 16, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 7,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3480,7 +3502,7 @@ for f in FILES:
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 45, f'total workflow run blocks is {tot}, expected 45 (C15 recount: main-sync 3→1 — push-gh\'s diag+push pair died with the job, D43/D44(5); the number repeats the C07-era 42 as a COINCIDENCE of composition: then main-sync 3 + pair 2/2, now main-sync 1 + pair 3/3; the C11 total was 44)')
+need(tot == 49, f'total workflow run blocks is {tot}, expected 49 (C16 recount: +4 leg-guard blocks — build-charts 16, build-containers 14, coder-template-push 7; the bump sentinel arm is INLINE per C16-5 and adds none; prior composition: C15\'s 45, itself main-sync 3→1 with the push-gh pair death, D43/D44(5))')
 
 
 def script_line_count(path, pat):
@@ -3514,7 +3536,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 45 workflow run blocks across the eight workflow files (15/12/1/6/3/2 + 3/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C15 recount: each D49 lane's lane-complete adds exactly one block; push-gh's pair died at D43)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 49 workflow run blocks across the eight workflow files (16/14/1/7/3/2 + 3/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C16 recount: one leg-guard block per gated work leg, the bump sentinel arm inline and +0)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
@@ -3523,10 +3545,11 @@ ok "t45: the set -euo pipefail occurrence count is invariant — 45 workflow run
 # fallback can run. The F1 write makes the missing-key-vs-empty distinction
 # load-bearing: an explicit empty sha= resolves to empty (the consumer's
 # fallback consumes it). Executed whole-step over the stub shims (the
-# t35/t42/t43 pattern): empty CHARTS_JSON -> the version walk prints nothing
-# -> [ -z "$bumped" ] -> the nothing-to-bump branch; assert rc 0 + the output
-# file carries sha=. Red at base: the 1ada03a50 no-write lineage exits 0
-# without the write.
+# t35/t42/t43 pattern): C16 re-aims the fixture CHARTS_JSON to the SENTINEL
+# '["none"]' (the producer's only empty answer now, C16-6) — the F1 contract
+# survives unchanged on that path: rc 0 + the nothing-to-bump verdict + the
+# output file carries sha=. Red at base: the 1ada03a50 no-write lineage
+# exits 0 without the write.
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -3578,7 +3601,7 @@ def run_bump(body):
     out = os.path.join(sb, 'out.txt')
     e = os.environ.copy()
     e['PATH'] = shim + os.pathsep + e['PATH']
-    e['CHARTS_JSON'] = '[]'
+    e['CHARTS_JSON'] = '["none"]'  # C16-6: the sentinel is the producer's only empty answer
     e['PUBLISHED_INDEX'] = 'https://example.invalid'
     e['GITHUB_ACTOR'] = 'test'
     e['GITHUB_OUTPUT'] = out
@@ -3792,8 +3815,8 @@ PY
 
   # a7 case-strict all: ALL is an ITEM, not the token.
   run_t49 a7 'ALL' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
-  [ "$(charts_of "$sdir/a7.out")" = '[]' ] \
-    || { printf 'FAIL: t49: ALL answered %s, expected [] + the invalid-item announce (D21 case-strict)\n' "$(charts_of "$sdir/a7.out")" >&2; return 1; }
+  [ "$(charts_of "$sdir/a7.out")" = '["none"]' ] \
+    || { printf 'FAIL: t49: ALL answered %s, expected the C16 sentinel ["none"] + the invalid-item announce (D21 case-strict; C16 AC5: the all-dropped detect answer is a real matrix cell, never bare [])\n' "$(charts_of "$sdir/a7.out")" >&2; return 1; }
   grep -q 'ALL' "$sdir/a7.log" \
     || { printf 'FAIL: t49: ALL dropped silently\n' >&2; return 1; }
   rm -rf "$sdir"
@@ -3911,9 +3934,10 @@ ok "t50: the bump belt executed with PATH-stubbed helm — failing run: rc 1, th
 # the containers/coder legs; the charts root is `changes` (itself
 # role-guarded — lane-complete is the job that must carry NO if:) and the
 # step must capture BOTH outputs (charts + has_changes) quoted and echo
-# them. Tense law: the close is a HYPOTHESIS — no past-tense verified/
-# observed close claim in the comment region; first-live-fan framing is
-# mandatory (C14b MAJOR-1).
+# them. Tense law (C16 re-aim): past-tense close claims are legal ONLY inside
+# #433/#434 evidence clauses; forward close claims stay future-framed; the
+# stale first-live-fan close-HYPOTHESIS phrasing is dead vocabulary — #433/
+# #434 answered it (D52, re-aimed MAJOR-1).
 if ! python3 - "$WF" <<'PYEOF'
 import re, sys, yaml
 
@@ -3959,13 +3983,147 @@ for l in lines[i0 + 1:i0 + 14]:
         break
 region = '\n'.join(comments)
 need('D49' in region and '#430' in region, 'the WHY comment omits D49 or the #430 live-fire evidence')
+need('D52' in region and '#433' in region, 'the WHY comment omits D52 or the #433 live-fire evidence — C16 Task 5 re-truths this terminal to the materialization law: the charts wrapper CLOSED on #434 precisely because every declared child materialized (needs-skips count), while the containers/coder wrappers stayed blocked behind their if:-skipped legs')
 need(re.search(r'(?i)nothing to build IS a success', region), 'the comment omits the owner law verbatim')
-need(re.search(r'(?i)first (live )?fan', region), 'the comment lacks the first-live-fan framing (the close is a HYPOTHESIS, D49 falsification table)')
-need(not re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region), 'the comment claims the close VERIFIED/OBSERVED on this engine — MAJOR-1 tense law forbids it; the first live fan IS the observation')
+need(not re.search(r'(?i)first (live )?fan', region), 'the stale first-live-fan close-HYPOTHESIS phrasing survives — #433/#434 answered it (D52): the comment narrates the OBSERVED materialization law (C16 Task 5 dead vocabulary)')
+for sent in re.split(r'(?<=[.!?])\s+', region):
+    need(not (re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,120}clos|clos[^.\n]{0,120}(verified|observed|confirmed)', sent)
+              and '#433' not in sent and '#434' not in sent),
+         f'past-tense close claim without a #433/#434 citation: {sent!r} — past tense is reserved for the observed evidence; forward claims stay future-framed (re-aimed MAJOR-1 tense law)')
 PYEOF
 then
   fail "t51: see the t51 detail above"
 fi
-ok "t51: lane-complete LAST-declared, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, one set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/owner-law under first-live-fan tense (the charts lane's inclusion rationale recorded)"
+ok "t51: lane-complete LAST-declared, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, one set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth)"
+
+# --- t52: test-build materializes (C16 AC4: leg guard + 4 step-level has_changes guards) --
+# The charts half of the containers t5b battery: the test-build job keeps its
+# role-only guard (t3 pins it) and its EMPTY-set decision moves to step level
+# — an unconditional `leg guard` FIRST step capturing charts + has_changes,
+# and every working step carrying the shipped has_changes byte (the #433-
+# proven engine-evaluated precedent). The literal's file-wide count moves
+# 3→7 (t36 re-aimed); here it is pinned per-job.
+if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+STEP_IF = "needs.changes.outputs.has_changes == 'true'"
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t52: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+tb = jobs.get('test-build') or {}
+steps = tb.get('steps') or []
+need(steps, 'no test-build steps — harness fault')
+guard = steps[0]
+need((guard.get('name') or '').strip().lower() == 'leg guard',
+     f'test-build: first step is {guard.get("name")!r}, expected the leg guard — the unconditional first step is what makes the leg REPORT on an empty-set fire (C16 AC4; a job-level skip is the #433 class)')
+need('if' not in guard, f'test-build: the leg guard carries if: {guard.get("if")!r} — it must run unconditionally')
+body = str(guard.get('run') or '')
+need('set -euo pipefail' in body, 'test-build: the leg guard lost its set -euo pipefail shell line')
+for out in ('charts', 'has_changes'):
+    need(re.search(r"[A-Za-z_][A-Za-z0-9_]*='\$\{\{\s*needs\.changes\.outputs\." + out + r'\s*\}\}', body),
+         f'test-build: the leg guard must capture needs.changes.outputs.{out} into a quoted variable (the RAW= idiom: an unquoted empty interpolation dies under set -u)')
+need('test-build leg' in body and 'nothing to build IS a success' in body and 'D52' in body,
+     'test-build: the leg guard echo must name the leg, cite D52 and carry the owner law (the leg reports on every fire, D49/D52)')
+working = steps[1:]
+gated = [s for s in working if s.get('if') == STEP_IF]
+need(len(gated) == 4,
+     f'test-build: {len(gated)} working steps carry the step-level guard, expected 4 — each must carry exactly {STEP_IF!r} (byte-equal to the three shipped publish gates, proven engine-evaluated on #434)')
+ungated = [s.get('name') or s.get('id') or '?' for s in working if s.get('if') != STEP_IF]
+need(not ungated, f'test-build: working steps WITHOUT the has_changes guard: {ungated} — an ungated smoke step would run (and can fail the lane) on an empty changed set')
+# The step-level if: context whitelist (C16-3) fleet-wide in this file.
+offs = []
+for jid, jd in sorted(jobs.items()):
+    for s in (jd or {}).get('steps') or []:
+        expr = str(s.get('if') or '')
+        if expr and ('steps.' in expr or 'matrix.' in expr):
+            offs.append(f"{jid}.{s.get('id') or s.get('name')}")
+need(not offs, f'step-level if: expressions reference per-vertex contexts {offs} — allowed contexts are forgejo.event_name / vars.ROLE / needs.<job>.outputs (C16-3)')
+PY
+then
+  fail "t52: see the t52 detail above"
+fi
+ok "t52: test-build opens with an unconditional leg guard (quoted charts + has_changes captures, D52 echo) and its 4 working steps carry the has_changes byte at step level; no step-level if: touches steps./matrix. contexts [C16 AC3/AC4]"
+
+# --- t53: executed bump sentinel arm (C16 AC5/AC6: the leg runs, reports, writes sha=) --
+# The bump job's sentinel arm is INLINE (C16-5: one run step, so exit 0 ends
+# the job; the F1 empty-sha contract rides the same write). Executed over the
+# t46 stub shims with CHARTS_JSON='["none"]': rc 0, the nothing-to-bump echo
+# carries the leg-runs-and-reports clause, sha= is written, and NOTHING from
+# the version walk (git fetch/reset, python) is reached — the arm exits
+# before the walk, which is what keeps a sentinel fire seconds long (#434
+# closure class).
+if ! python3 - "$WF" <<'PY'
+import os, re, shutil, subprocess, sys, tempfile, yaml
+
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+jobs = doc.get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t53: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+body = None
+for s in (jobs.get('bump') or {}).get('steps', []):
+    if isinstance(s, dict) and 'nothing to bump' in str(s.get('run', '')):
+        body = str(s.get('run', ''))
+        break
+need(body is not None, 'no bump step body to execute (harness fault)')
+b = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', body)
+left = [l for l in b.splitlines() if '${{' in l]
+need(not left, 'the staged step still carries an unnormalized interpolation: '
+     + (left[0].strip()[:90] if left else ''))
+
+sb = tempfile.mkdtemp(prefix='forgejo-t53-')
+shim = os.path.join(sb, 'shim')
+os.makedirs(shim)
+# The shims TATTLE: git/curl/helm/cr write a marker file when called. On the
+# sentinel path none of them may be touched — the inline arm exits before the
+# walk, and a walk that runs over the sentinel is the python-sees-"none"
+# shape C16 Task 4 explicitly rules out.
+for name in ('git', 'curl', 'helm', 'cr'):
+    with open(os.path.join(shim, name), 'w') as f:
+        f.write('#!/bin/sh\necho CALLED >> "$TATTLE"\nexit 0\n')
+    os.chmod(os.path.join(shim, name), 0o755)
+tattle = os.path.join(sb, 'tattle')
+open(tattle, 'w').close()
+out = os.path.join(sb, 'out.txt')
+e = os.environ.copy()
+e['PATH'] = shim + os.pathsep + e['PATH']
+e['CHARTS_JSON'] = '["none"]'
+e['PUBLISHED_INDEX'] = 'https://example.invalid'
+e['GITHUB_ACTOR'] = 'test'
+e['GITHUB_OUTPUT'] = out
+e['TATTLE'] = tattle
+e['DEBUG'] = ''
+r = subprocess.run(['bash', '-c', b], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
+try:
+    need(r.returncode == 0,
+         f'the bump step exited {r.returncode} on the sentinel cell, expected 0 — the inline arm must report the empty set as the success it is (D49/D52): {(r.stderr.strip() or r.stdout.strip())[-160:]!r}')
+    need('nothing to bump' in r.stdout,
+         f'the sentinel fire printed no nothing-to-bump verdict — stdout tail {(r.stdout.strip()[-160:] or "-")!r} (the leg must REPORT its decision, not fall silent)')
+    need('D52' in r.stdout,
+         'the sentinel verdict echo omits the D52 clause (the inline arm echoes "the leg runs and reports, D52" — that wording is what distinguishes the sentinel path from the range-covered nothing-to-bump branch)')
+    written = os.path.exists(out) and any(l.startswith('sha=') for l in open(out).read().splitlines())
+    need(written,
+         'the output file carries no sha= line on the sentinel path — the inline arm must keep the C05 F1 explicit-empty write (main-sync\'s sanitizer consumes the empty bump_sha as the event-sha endpoint)')
+    calls = [l for l in open(tattle).read().splitlines() if l.strip()]
+    need(not calls,
+         f'the version walk was reached on a sentinel fire ({len(calls)} shim calls) — the inline arm sits between set -euo pipefail and git config precisely so a sentinel bump costs zero git/python work; a walk over "none" would hunt a charts/none/Chart.yaml that cannot exist')
+finally:
+    shutil.rmtree(sb, ignore_errors=True)
+PY
+then
+  fail "t53: see the t53 detail above"
+fi
+ok "t53: the bump sentinel arm executed — CHARTS_JSON='[\"none\"]' exits 0 with the D52 nothing-to-bump echo and the explicit empty sha= (F1), and the tattle shims prove the version walk was never reached (inline arm, C16-5: zero git/python work on a sentinel fire)"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

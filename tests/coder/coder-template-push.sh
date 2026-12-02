@@ -70,6 +70,11 @@
 # Designed-RED through C04 on the fan-shape legs (w2 the on: shape, w6's
 # marker wiring, w7, w8, w9): the workflow is still the C03 push-trigger
 # shape on the current tree; the C03 legs (w1, w3, w4, w5) stay green.
+# Under the C16 fold the designed-red legs are w10 (the lane-complete comment
+# re-truth: D52/#433 tokens, no first-live-fan phrasing) and w11 (step-level
+# materialization: role-only push guard, leg guard, 3× sentinel step-guards,
+# sentinel+belt detect compare, re-truthed warning) until dev lands Tasks 3+5;
+# w3's narrow-on-unset sweep holds through the fold unchanged.
 #
 # The legs are python3 walks (the plan Commands' YAML-parse shape) under the
 # house ok/fail harness; the grep-pinned bans run as file-wide text sweeps
@@ -104,10 +109,10 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 10); do WANT["w$i"]=1; done
+  for i in $(seq 1 11); do WANT["w$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^w10$|^w[1-9]$ ]] || fail "unknown leg id '$a' (expected w1..w10)"
+    [[ "$a" =~ ^w1[01]$|^w[1-9]$ ]] || fail "unknown leg id '$a' (expected w1..w11)"
     WANT["$a"]=1
   done
 fi
@@ -909,20 +914,115 @@ for l in lines[i0 + 1:i0 + 14]:
 region = '\n'.join(comments)
 if not ('D49' in region and '#430' in region):
     bad('the WHY comment omits D49 or #430')
+if not ('D52' in region and '#433' in region):
+    bad('the WHY comment omits D52 or #433 — C16 Task 5 re-truths this terminal to the materialization law (the terminals ran green on #433 while the if:-skipped push leg left the wrapper blocked; every declared child must materialize)')
 if not re.search(r'(?i)nothing to build IS a success', region):
     bad('the comment omits the owner law verbatim')
-if not re.search(r'(?i)first (live )?fan', region):
-    bad('the comment lacks the first-live-fan framing (the close is a HYPOTHESIS, D49)')
-if re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region):
-    bad('past-tense close claim — MAJOR-1 tense law; the first live fan IS the observation')
+if re.search(r'(?i)first (live )?fan', region):
+    bad('the stale first-live-fan close-HYPOTHESIS phrasing survives — #433/#434 answered it (D52); the comment narrates the OBSERVED materialization law now (C16 Task 5 dead vocabulary)')
+for sent in re.split(r'(?<=[.!?])\s+', region):
+    if (re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,120}clos|clos[^.\n]{0,120}(verified|observed|confirmed)', sent)
+            and '#433' not in sent and '#434' not in sent):
+        bad(f'past-tense close claim without a #433/#434 citation: {sent!r} — past tense is reserved for the observed evidence; forward claims stay future-framed (re-aimed MAJOR-1 tense law)')
 PYEOF
   then
     return 1
   fi
-  ok "w10: lane-complete LAST-declared, if-free, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail step with the quoted changed-templates capture echoed unconditionally, implicit exit 0; comment names D49/#430/the owner law under first-live-fan tense — the #430-proven lane's close shape pinned"
+  ok "w10: lane-complete LAST-declared, if-free, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail step with the quoted changed-templates capture echoed unconditionally, implicit exit 0; the WHY comment names D49/#430/D52/#433/the owner law, carries no first-live-fan hypothesis phrasing, and keeps close claims future-framed unless citing #433/#434 — the #430-proven lane's close shape pinned under the D52 re-truth"
 }
 if want w10; then
   leg_w10 || fail "w10: see the w10 detail above"
+fi
+
+# --- w11: materialization at step level (C16 D52: role-only job guards, the
+# push leg reports on every fire, the sentinel decides at step level) --------
+# The push job's if: becomes the root guard verbatim (the event/emptiness
+# terms LEFT job level — an if-skipped push leg never materializes and the
+# wrapper hangs, the #433 shape this lane demonstrated). The leg opens with
+# an unconditional `leg guard` step and its 3 working steps carry the sentinel
+# step-guard byte. The detect step's empty-set block tests sentinel+belt and
+# the warning re-truths to the report posture (C16-7).
+leg_w11() {
+  [ -f "$WF" ] || fail "w11: $WF does not exist (designed-red)"
+  if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+ROOT_GUARD = "contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
+PUSH_STEP_IF = "needs.detect-changes.outputs.changed-templates != '[\"none\"]'"
+
+
+def bad(msg):
+    print(f'FAIL: w11: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+# (a) every job guard is absent (terminal) or EXACTLY the root guard byte —
+# the old push guard's appended != '[]' term is the D52 hang class.
+for jid, jd in sorted(jobs.items()):
+    expr = (jd or {}).get('if')
+    if expr is None:
+        continue
+    if expr != ROOT_GUARD:
+        bad(f'job {jid} if: is {expr!r}, expected exactly {ROOT_GUARD!r} (C16: role-only at job level, byte-equal to the root guard; no null clause — the narrow-on-unset law stands)')
+# (b) the push leg opens with the leg guard: FIRST step, no if:, set -euo
+# pipefail, quoted changed-templates capture, echo naming the leg + D52 + law.
+pj = jobs.get('push') or {}
+steps = pj.get('steps') or []
+guard = steps[0] if steps else {}
+if (guard.get('name') or '').strip().lower() != 'leg guard':
+    bad(f'push: first step is {guard.get("name")!r}, expected the leg guard — the unconditional first step is what makes the leg REPORT on every fire (C16 AC4)')
+if 'if' in guard:
+    bad(f'push: the leg guard carries if: {guard.get("if")!r} — a guarded guard re-creates the skip it replaces')
+body = str(guard.get('run') or '')
+if 'set -euo pipefail' not in body:
+    bad('push: the leg guard lost its bash -euo pipefail shell line')
+if not re.search(r"CHANGED='\$\{\{\s*needs\.detect-changes\.outputs\.changed-templates\s*\}\}'", body):
+    bad("push: the leg guard must capture needs.detect-changes.outputs.changed-templates into a quoted CHANGED variable")
+if 'push leg' not in body or 'nothing to build IS a success' not in body or 'D52' not in body:
+    bad('push: the leg guard echo must name the leg, cite D52 and carry the owner law "nothing to build IS a success"')
+# (c) the 3 working steps carry the sentinel step-guard byte.
+working = steps[1:]
+gated = [s for s in working if s.get('if') == PUSH_STEP_IF]
+if len(gated) != 3:
+    bad(f'push: {len(gated)} steps carry the step-level guard, expected 3 — each must carry exactly {PUSH_STEP_IF!r}')
+ungated = [s.get('name') or s.get('id') or '?' for s in working if s.get('if') != PUSH_STEP_IF]
+if ungated:
+    bad(f'push: working steps WITHOUT the sentinel guard: {ungated} — a push step outside the guard would push on an empty changed set')
+# (d) if: contexts whitelist fleet-wide: steps.* / matrix.* inside any if: is
+# the per-vertex resolution class that freezes the job graph (C16-3).
+offs = []
+for jid, jd in sorted(jobs.items()):
+    jexpr = str((jd or {}).get('if') or '')
+    if 'steps.' in jexpr or 'matrix.' in jexpr:
+        offs.append(f'{jid}.if')
+    for s in (jd or {}).get('steps') or []:
+        sexpr = str(s.get('if') or '')
+        if 'steps.' in sexpr or 'matrix.' in sexpr:
+            offs.append(f"{jid}.{s.get('id') or s.get('name')}")
+if offs:
+    bad(f'if: expressions referencing per-vertex contexts: {offs} — allowed contexts are forgejo.event_name / vars.ROLE / needs.<job>.outputs (C16-3)')
+# (e) the detect step: empty-set block tests sentinel + belt; the warning
+# re-truths (the push job never skips — it reports).
+det = jobs.get('detect-changes') or {}
+dtext = '\n'.join(str(s.get('run') or '') for s in (det.get('steps') or []))
+if not any('["none"]' in ln and '[]' in ln for ln in dtext.splitlines()):
+    bad('no line compares the changed set against BOTH the sentinel and the belt [] — C16 AC5: sentinel first, bare-[] belt against a rolled-back script')
+warn = [ln for ln in dtext.splitlines() if '::warning::' in ln]
+if not warn:
+    bad('the detect step lost its ::warning:: for empty non-exempt sets')
+if any(re.search(r'(?i)(arms?|legs?|jobs?)\s+will\s+skip', ln) for ln in warn):
+    bad('the warning still promises the push job WILL SKIP — job-level skips are the D52 class; the leg materializes and reports (C16-7 re-truth)')
+if not any('nothing-to-build' in ln for ln in warn):
+    bad('the warning never says the push leg will report nothing-to-build (the C16-7 re-truthed wording)')
+PY
+  then
+    return 1
+  fi
+  ok "w11: push if: is the root guard byte verbatim (the run-5 != '[]' term is FATAL per D52); the push leg opens with an unconditional leg guard (quoted changed-templates capture, D52 echo) and its 3 working steps carry the sentinel step-guard byte; no if: touches steps./matrix. contexts; the detect empty block tests sentinel+belt and the warning re-truths to the report posture [C16 AC2-AC5]"
+}
+if want w11; then
+  leg_w11 || fail "w11: see the w11 detail above"
 fi
 
 printf 'PASS: coder template push workflow checks (%d ok)\n' "$checks"

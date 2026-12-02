@@ -1367,10 +1367,13 @@ ok "t22: push-argocd.yaml re-truthed TOKEN-FREE — the dead no-decoration phras
 # per callee file: last-declared job carries NO if: and its needs: names
 # the file's FIRST-declared job (the always-runs root — which may itself be
 # role-guarded: the guard belongs to the root, the guard-FREE terminal is
-# the close). Tense law applies to the main-sync side too: the re-truthed
-# advance-marker comment must name D49 + the wrapper root cause, and NO
-# past-tense close claim may sit in that region (first-fan framing lives in
-# the callee comments, pinned by their own suites' legs).
+# the close). C16 (D52) extends the same derived roster with the
+# MATERIALIZATION law: every job guard is the file's role byte (event/set
+# terms are #433 poison) and the closure simulation proves every declared
+# child materializes on every firing role. Tense law re-aimed: past-tense
+# close claims pass ONLY inside #433/#434 evidence clauses; the close-
+# HYPOTHESIS phrases ('lane-complete closes it', 'first fan = observation')
+# are dead vocabulary (#433 disproved them).
 if ! python3 - "$WF" "${PUSH_ARGOCD_WF:-.forgejo/workflows/push-argocd.yaml}" <<'PY'
 import os
 import re
@@ -1412,12 +1415,40 @@ for _consumer, names in gated.items():
         need(m, f'{n} is needed by a gated consumer but carries no same-repo uses: — the callee set derives from the CALL edges, not a hard-coded list')
         callee_files.add(m.group(1))
 
+# C16 (D52): the materialization law over the SAME derived roster. The
+# wrapper closes iff EVERY declared child MATERIALIZES (#433/#434 — an
+# if:-skipped child never does), so every callee job guard is ROLE-ONLY:
+# no event term (a job gated on the event never materializes on the other
+# event), no set-emptiness term (the run-5 != '[]' class), no per-vertex
+# steps./matrix. context (C16-3). The guard must also come from the shipped
+# byte-roster — the widened root form, the narrow (no-null) form, or the
+# prod form — so a hand-widened or hand-narrowed spelling cannot slip in.
+WIDE = "vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
+NARROW = "contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
+PROD = "contains(vars.ROLE, 'prod')"
+ROLE_GUARDS = {WIDE, NARROW, PROD}
+
+
+def _role_true(expr, role):
+    """Evaluate a roster byte for ROLE value `role` (None = unset). Forgejo
+    reads an unset/empty repo var as null (the C02 r1 finding), so the wide
+    form is true for None and '' alike."""
+    if expr == WIDE:
+        return role is None or role == '' or 'dev' in role or 'prod' in role
+    if expr == NARROW:
+        return bool(role) and ('dev' in role or 'prod' in role)
+    if expr == PROD:
+        return bool(role) and 'prod' in role
+    return None
+
+
 for fname in sorted(callee_files):
     path = os.path.join(os.path.dirname(wf) or '.', fname)
     if not os.path.exists(path):
         path = os.path.join('.forgejo/workflows', fname)
     try:
-        cj = (yaml.safe_load(open(path)) or {}).get('jobs') or {}
+        cdoc = yaml.safe_load(open(path)) or {}
+        cj = cdoc.get('jobs') or {}
     except OSError:
         need(False, f'callee {fname} unreadable from {path}')
         continue
@@ -1430,18 +1461,79 @@ for fname in sorted(callee_files):
     tneeds = [x for x in ([tj.get('needs')] if isinstance(tj.get('needs'), str) else (tj.get('needs') or []))]
     need(tneeds and tneeds[0] == order[0] and len(tneeds) == 1,
          f'{fname}: terminal {term!r} needs {tneeds!r}, expected exactly the file\'s FIRST-declared always-runs root {order[0]!r} (a terminal needing a work leg re-opens the freeze; needing nothing could close over red — D49 worst-of)')
+    # --- C16 AC2/AC3: role-only byte-roster + executable closure simulation.
+    for jid, jd in sorted(cj.items()):
+        expr = (jd or {}).get('if')
+        if expr is None:
+            continue
+        per_file = {'build-containers.yaml': WIDE, 'coder-template-push.yaml': NARROW, 'build-charts.yaml': PROD}
+        if fname in per_file:
+            need(str(expr) == per_file[fname],
+                 f'{fname}: job {jid} job-level if: {expr!r}, expected the file byte {per_file[fname]!r} (C16 AC2 byte-roster: '
+                 'containers carries the widened root form, coder the narrow no-null form, charts the prod form)')
+        else:
+            need(str(expr) in ROLE_GUARDS,
+                 f'{fname}: job {jid} job-level if: {expr!r} is outside the role-guard byte-roster {sorted(ROLE_GUARDS)} — '
+                 'C16 D52: the ONLY legal job-level decision is the role test')
+        need('steps.' not in str(expr) and 'matrix.' not in str(expr) and 'forgejo.event_name' not in str(expr),
+             f'{fname}: job {jid} guard {expr!r} references an event or per-vertex context — that job would not materialize on some fire, freezing the wrapper (C16-1/C16-3)')
+    # Closure simulation (AC3): the main-sync caller arms fire exactly when
+    # ROLE contains dev or prod — unset/'' fire no caller at all, so they are
+    # unconstrained. For every FIRING role (dev, prod, 'dev,prod') EVERY
+    # declared job of the called file must materialize. PASS is expected of
+    # build-containers.yaml and coder-template-push.yaml for every role;
+    # build-charts.yaml passes for prod-containing roles and its prod guards
+    # read FALSE for the pure-dev role — that is the ALLOW-LISTED recorded
+    # residual (C15 review note 7 / OQ-C16-a coord-accepted: main-sync gates
+    # the build-charts CALL on prod, so a firing prod fan never leaves a
+    # charts child unmaterialized; the two sanctioned levers — narrow the
+    # caller to prod or widen the lane — are owner rulings, DECISIONS
+    # OQ-C16-a). The citation lives here, in the allow-list, per AC3.
+    for role in ('dev', 'prod', 'dev,prod'):
+        for jid, jd in sorted(cj.items()):
+            expr = (jd or {}).get('if')
+            if expr is None:
+                continue
+            ev = _role_true(str(expr), role)
+            need(ev is not None, f'{fname}: job {jid} guard {expr!r} left the byte-roster mid-simulation (harness fault)')
+            if ev:
+                continue
+            need(fname == 'build-charts.yaml' and str(expr) == PROD and role == 'dev',
+                 f'{fname}: job {jid} would NOT materialize while the caller fired (ROLE={role!r}, guard {expr!r}) — the #433 poison: one '
+                 'unmaterialized declared child and the wrapper waits forever. The ONLY allow-listed false is the charts PROD guard on the '
+                 'pure-dev role (OQ-C16-a recorded residual, cited above)')
 
 # main-sync side: the re-truthed advance-marker comment region names the
 # REFINED root cause (existing evidence tokens FINDING-1/P-1/D47 stay —
-# t9 enforces; this adds the D49 half) and no past-tense close claim.
+# t9 enforces; this adds the D49 half) and no past-tense close claim. C16
+# adds the D52 half (#433/#434: EVERY declared child must materialize) and
+# retires the close-HYPOTHESIS vocabulary: 'C15's lane-complete closes it'
+# and the 'first fan = observation' framing are DEAD PHRASES now — #433
+# showed the terminals alone do NOT close a wrapper, and #433/#434 answered
+# the real question (materialization + needs-skip semantics).
 am = re.search(r'(?m)^  advance-marker:\n((?:[ ]{4}#.*\n)*)', raw)
 need(am is not None, 'no raw advance-marker job-key + comment block — the re-truth site is the pinned shape')
 region = am.group(1)
 need('D49' in region and re.search(r'(?i)wrapper', region),
      'the advance-marker comment does not name D49 and the WRAPPER root cause — Task 2: the narration must read the REFINED finding (unclosable call wrappers, run #430), not the superseded skip-cascade story')
 need('#430' in region, 'the re-truthed region omits the #430 live-fire evidence')
-need(not re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region),
-     'the advance-marker comment claims the close is VERIFIED/OBSERVED — the first live fan IS the observation (MAJOR-1 tense law)')
+need('D52' in region and '#433' in region and '#434' in region,
+     'the re-truthed region omits the C16 tokens (D52 + #433/#434) — the settled rule: a wrapper closes iff EVERY declared child MATERIALIZES (the #434 closure matrix: needs-skips materialize, if:-skips do not)')
+need('lane-complete closes it' not in region,
+     "the superseded C15 close-hypothesis phrasing survives — #433 disproved it (terminals ran green, wrappers stayed Blocked); it is dead vocabulary (C16 Task 5)")
+need(not re.search(r'(?i)first\s+(live\s+)?fan\s*(=|is)\s*the\s+observation', region),
+     'the stale "first fan = observation" close-HYPOTHESIS framing survives — the question was ANSWERED over #433/#434; the region narrates the settled law and treats the next fan as routine observation (C16-7)')
+pa_c = re.search(r'(?m)^  push-argocd:\n((?:[ ]{4}#.*\n)*)', raw)
+if pa_c:
+    pa_region = pa_c.group(1)
+    need('queued P-1 probe' not in pa_region,
+         'the dead "queued P-1 probe" sentence survives (D48 shipped the gate AHEAD of the probe; #433/#434 then waited the arms on unclosed wrappers live — the probe is ANSWERED, the P-1 token stays only in its answered-narration form, t9 owns the token)')
+    need(not re.search(r'(?i)first\s+(live\s+)?fan\s*(=|is)\s*the\s+observation', pa_region),
+         'the push-argocd region still frames the first fan as the pending observation — dead vocabulary under D52 (C16 Task 5)')
+for sent in re.split(r'(?<=[.!?])\s+', region):
+    need(not (re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,120}clos|clos[^.\n]{0,120}(verified|observed|confirmed)', sent)
+              and '#433' not in sent and '#434' not in sent),
+         f'advance-marker region makes a past-tense close claim without a #433/#434 citation: {sent!r} — forward close claims stay future-framed; past tense is reserved for the live-fire evidence (re-aimed MAJOR-1 tense law)')
 
 # t9-adjacent sanity (no edit to the arms — the C14b freeze): the compound
 # arms must still be byte-equal, and push-argocd's re-truth sentence stays
@@ -1460,6 +1552,6 @@ PY
 then
   fail "t23: see the t23 detail above"
 fi
-ok "t23: the close-fence law — every callee reached through advance-marker's/push-argocd's needs: (derived from the CALL edges, not a name list) ends in an if-FREE terminal whose needs is exactly that file's first-declared root; the re-truthed advance-marker comment names D49 + the wrapper cause + #430 under MAJOR-1 tense (no past-tense close claim); the C14b arms stay byte-frozen and push-argocd stays token-free (D49/D54, AC3/AC5)"
+ok "t23: the close-fence law + the C16 materialization law — every callee reached through advance-marker's/push-argocd's needs: (derived from the CALL edges) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts-on-dev false is the cited OQ-C16-a allow-list); the re-truthed advance-marker comment names D49+#430 AND D52+#433/#434, the close-hypothesis dead phrases are GONE, and past-tense close claims ride only on cited evidence; the C14b arms stay byte-frozen and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"

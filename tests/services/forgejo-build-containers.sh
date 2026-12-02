@@ -250,7 +250,7 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-build-containers-test.XXXXXX) || { echo 'h
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_t() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do WANT["t$i"]=1; done; }
+group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 17 18; do WANT["t$i"]=1; done; }
 group_d() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
@@ -267,8 +267,8 @@ else
       r)   group_r ;;
       g)   group_g ;;
       c02) group_t; group_d; group_r ;;
-      t18|t1[0-7]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t17, d1..d24, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t5b|t18|t1[0-7]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t18 + t5b, d1..d24, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -417,11 +417,31 @@ import re, sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 detect = jobs.get('detect-changes') or {}
 
+# C16 D52: the only legal job-level guard is the role test — identical to the
+# root detect guard's widened form, byte-for-byte (DECISIONS C16 rule 2).
+ROLE_ONLY = "vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
+
 
 def need(cond, msg):
     if not cond:
         print(f'FAIL: t5: {msg}', file=sys.stderr)
         sys.exit(1)
+
+
+# C16-1 sweep: EVERY declared job's guard is absent or exactly the role test —
+# no event term, no set-emptiness term, no steps./matrix. reference anywhere in
+# a job-level if: (an event-gated job never materializes on the other event and
+# its wrapper hangs; C16-3 keeps context fan-out at one level).
+for jid, jd in sorted(jobs.items()):
+    expr = (jd or {}).get('if')
+    if expr is None:
+        continue
+    need(expr == ROLE_ONLY,
+         f'job {jid} carries job-level if: {expr!r}; C16 allows ONLY {ROLE_ONLY!r} (role guards may stay — they '
+         'never fire in production — every other decision must live at step level, D52)')
+    need('steps.' not in str(expr) and 'matrix.' not in str(expr),
+         f'job {jid} job-level if: {expr!r} references steps./matrix. — those resolve per-vertex and freeze the '
+         'job graph (C16-3, gitea#33704 class)')
 
 
 # NOTE 2: the PR/release split moves from a case inside one build job to two
@@ -452,13 +472,102 @@ for name in ('build-release', 'build-pr'):
     need(isinstance(jname, str) and 'matrix.container' in jname,
          f'{name}.name is {jname!r}, expected to interpolate matrix.container (per-cell unique job name, RESEARCH C matrix caveat)')
     if_expr = build.get('if') or ''
-    need("!= '[]'" in if_expr,
-         f"{name}.if is {if_expr!r}, expected to short-circuit on '[]' (no containers changed => no build matrix)")
+    # C16 INVERTS the run-5 '[]'-short-circuit pin: a job that self-skips on an
+    # empty set never MATERIALIZES and its wrapper waits forever (runs #433 and
+    # #434 — gitea#32439 / forgejo#13375 class, runner 13.2.0). An empty set is
+    # decided STEP-level over the '["none"]' sentinel cell (D52); '[]' may not
+    # appear in ANY job guard.
+    need(if_expr == ROLE_ONLY,
+         f"{name}.if is {if_expr!r}, expected exactly the widened root guard {ROLE_ONLY!r} — C16 leaves ONLY the role "
+         "test at job level (D52: an if-skipped child never materializes and never terminates its wrapper)")
+    need("'[]'" not in if_expr and '["none"]' not in if_expr,
+         f"{name}.if is {if_expr!r}: C16 forbids the run-5 empty-set short-circuit at job level — an empty-set skip "
+         "there leaves the wrapper hanging (D52); the set decision is step-level")
 PY
   then
     return 1
   fi
-  ok "t5: job set is the C02 trio plus at most advance-marker; both build jobs need the detect, matrix fromJSON with fail-fast false and a per-cell name, and short-circuit on '[]' [C02 AC2; run -5 both-trees form]"
+  ok "t5: job set is the EXACT C02 trio + lane-complete; every job guard is the role-only byte (the run-5 '[]' short-circuit is FATAL per D52); both build jobs need the detect, matrix fromJSON with fail-fast false and a per-cell name [C02 AC2; C16 AC1/AC2; run -5 both-trees form]"
+}
+
+# C16 AC4: the event/set decisions the job guards lost live at STEP level —
+# each gated leg opens with an unconditional `leg guard` step (the leg
+# materializes and reports on EVERY fire) and every working step carries the
+# old guard's full predicate with the sentinel set-test. 6 expressions for
+# build-release, 4 for build-pr, byte-exact, and the if:-context whitelist
+# (forgejo.event_name / vars.ROLE / needs.*.outputs) holds fleet-wide.
+leg_t5b() {
+  [ -f "$WF" ] || { printf 'FAIL: t5b: %s does not exist\n' "$WF" >&2; return 1; }
+  if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t5b: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+RELEASE_STEP_IF = ("forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod'))"
+                   " && needs.detect-changes.outputs.changed-containers != '[\"none\"]'")
+PR_STEP_IF = ("forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev'))"
+              " && needs.detect-changes.outputs.changed-containers != '[\"none\"]'")
+
+for job_id, want_if, want_count, capture, leg_word in (
+        ('build-release', RELEASE_STEP_IF, 6, 'changed-containers', 'build-release leg'),
+        ('build-pr', PR_STEP_IF, 4, 'changed-containers', 'build-pr leg')):
+    steps = (jobs.get(job_id) or {}).get('steps') or []
+    # The leg guard is the FIRST step: no if:, a bash -euo pipefail shell, the
+    # outputs captured into QUOTED variables, and an echo naming the decision.
+    guard = steps[0] if steps else {}
+    need((guard.get('name') or '').strip().lower() == 'leg guard',
+         f'{job_id}: first step is {guard.get("name")!r}, expected the leg guard — an unconditional first step is '
+         'what makes the leg materialize and REPORT on a skipped fire (C16 AC4)')
+    need('if' not in guard, f'{job_id}: the leg guard carries if: {guard.get("if")!r} — it must run unconditionally')
+    need('set -euo pipefail' in str(guard.get('run') or ''),
+         f'{job_id}: the leg guard lost its bash -euo pipefail shell line')
+    cap_pat = ("CHANGED='\\$\\{\\{\\s*needs\\.detect-changes\\.outputs\\." + re.escape(capture) + '\\s*\\}\\}\'')
+    need(re.search(cap_pat, str(guard.get('run') or '')),
+         f'{job_id}: the leg guard must capture needs.detect-changes.outputs.{capture} into a quoted variable '
+         "(CHANGED='${{ needs.detect-changes.outputs." + capture + " }}' — an unquoted empty interpolation dies "
+         'under set -u after the leg already declared itself reporting)')
+    need(leg_word in str(guard.get('run') or '')
+         and 'nothing to build IS a success' in str(guard.get('run') or '')
+         and 'D52' in str(guard.get('run') or ''),
+         f'{job_id}: the leg guard echo must name the leg ({leg_word!r}), cite D52 and carry the owner law '
+         '"nothing to build IS a success" (the leg reports on every fire, D49/D52)')
+    # Every remaining step is a working step carrying the full old predicate.
+    working = steps[1:]
+    gated = [s for s in working if s.get('if') == want_if]
+    need(len(gated) == want_count,
+         f'{job_id}: {len(gated)} steps carry the step-level guard, expected {want_count} — each must carry the FULL '
+         f'old predicate {want_if!r} (event AND role AND non-empty sentinel test; dropping any term changes when work runs)')
+    ungated = [s.get('name') or s.get('id') or '?' for s in working if s.get('if') != want_if]
+    need(not ungated,
+         f'{job_id}: working steps WITHOUT the full step guard: {ungated} — a step that does real work outside the '
+         'guard builds or pushes when it must not (e.g. the build-pr leg on a push event)')
+
+# Step-level guards fleet-wide may only read the whitelisted contexts (C16-3:
+# steps.* and matrix.* inside an if: resolve per-vertex and freeze the graph).
+offenders = []
+for jid, jd in sorted(jobs.items()):
+    for s in (jd or {}).get('steps') or []:
+        expr = str(s.get('if') or '')
+        if not expr:
+            continue
+        for token in ('steps.', 'matrix.'):
+            if token in expr:
+                offenders.append(f'{jid}.{s.get("id") or s.get("name")}: {expr}')
+need(not offenders,
+     f'step-level if: expressions reference per-vertex contexts {offenders} — allowed contexts are '
+     'forgejo.event_name / vars.ROLE / needs.<job>.outputs only (C16-3)')
+PY
+    then
+      return 1
+    fi
+    ok "t5b: build-release/build-pr open with an unconditional leg guard (first step, no if:, quoted needs capture) and carry 6+4 step-level guards byte-equal to the old job predicates with the none-sentinel set test; if: contexts stay inside the C16-3 whitelist [C16 AC3, AC4]"
 }
 
 leg_t6() {
@@ -1129,6 +1238,33 @@ t14_step_marker() {
   return 0
 }
 
+# t14_step_sentinel <sdir> <empty|real> <warn|silent> <VAR=val>... — C16 AC5
+# executed proof over the same staging: an EMPTY resolution reaches the step as
+# the '["none"]' sentinel cell (never a bare '[]' — the zero-cell matrix is the
+# hang class), a real set carries no sentinel; warn/silent restates the posture
+# for that shape so the sentinel fold cannot smuggle a warning-scope change.
+t14_step_sentinel() {
+  local sdir="$1" kind="$2" posture="$3"
+  shift 3
+  local out rc
+  if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
+      BASE_SHA= HEAD_SHA= MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
+    rc=0
+  else
+    rc=$?
+  fi
+  [ "$rc" -eq 0 ] || { printf 'FAIL: t14: the detect step exited %d in the %s sentinel scenario (offline executability is part of the sentinel contract)\n' "$rc" "$kind" >&2; return 1; }
+  case "$out" in
+    *'["none"]'*) [ "$kind" = empty-cell ] || { printf 'FAIL: t14: a NON-empty set carried the sentinel — the sentinel means zero cells, a real set carrying it suppresses every build cell\n' >&2; return 1; } ;;
+    *) [ "$kind" = real-cell ] || { printf 'FAIL: t14: the empty resolution (%s posture) reached the step WITHOUT the sentinel — a bare empty array feeds fromJSON a zero-cell matrix, the very shape that never materialized the wrapper (D52)\n' "$posture" >&2; return 1; } ;;
+  esac
+  case "$out" in *'::warning::'*) ;; *) [ "$posture" = silent ] || { printf 'FAIL: t14: the %s-posture sentinel scenario stayed silent although it must warn\n' "$kind" >&2; return 1; } ;; esac
+  case "$out" in
+    *'::warning::'*) [ "$posture" = warn ] || { printf 'FAIL: t14: the %s-posture sentinel scenario WARNED although its posture is silent (the sentinel fold changed the warning scope)\n' "$kind" >&2; return 1; } ;;
+  esac
+  return 0
+}
+
 leg_t14() {
   [ -f "$WF" ] || { printf 'FAIL: t14: %s does not exist (run 0 shipped it)\n' "$WF" >&2; return 1; }
   if ! python3 - "$WF" <<'PY'
@@ -1173,11 +1309,27 @@ need(sum(1 for ln in text.splitlines() if 'changed-containers=' in ln) == 1,
      'more than one line writes changed-containers= — the emit line stays the sole output carrier')
 warn = [ln for ln in text.splitlines() if '::warning::' in ln]
 need(warn, 'no ::warning:: for an empty push/PR set — the empty outcome must be loud in the job log (a marked log line, nothing more on this build)')
-need(any(re.search(r'\$\{?' + re.escape(var), ln) and '[]' in ln for ln in text.splitlines()),
-     "nothing compares the assigned set against the empty array '[]' — the warning must fire on the empty resolution")
+# C16 AC5: the detector never emits bare '[]' — the empty resolution is the
+# '["none"]' sentinel cell. The step still TESTS BOTH literals: the sentinel is
+# the shipped empty answer and '[]' stays as the belt against a rolled-back
+# script (an un-caught bare '[]' would hand the matrix a zero-cell with the
+# warning silenced). A comparison line carries both.
+need(any(re.search(r'\$\{?' + re.escape(var), ln) and '["none"]' in ln and '[]' in ln for ln in text.splitlines()),
+     'no line compares the assigned set against BOTH the \'["none"]\' sentinel and the belt \'[]\' — C16: the '
+     'sentinel is the empty answer the warning must fire on, the bare-\'[]\' belt stays against a rolled-back script')
 need('workflow_dispatch' in text,
      'the step never names workflow_dispatch — dispatch-empty is correct semantics and stays '
      'un-annotated (OQ-e exemption), so the warning branch must carry the event it skips')
+# C16-7 re-truth: the empty-set warning used to announce that "both build arms
+# will skip" — under D52 the arms MATERIALIZE on every fire and only their
+# steps skip, so the stale sentence is dead vocabulary and the message must
+# say the legs REPORT nothing-to-build.
+need(not any(re.search(r'(?i)(arms?|legs?|jobs?)\s+will\s+skip', ln) for ln in warn),
+     'the empty-set warning still promises the build arms WILL SKIP — job-level skips are exactly the class D52 '
+     'removed (arms materialize and report); re-truth the sentence (C16-7)')
+need(any('nothing-to-build' in ln for ln in warn),
+     'the empty-set warning never says the build legs will report nothing-to-build — the re-truthed C16-7 wording '
+     'is what tells the operator the leg runs and the empty set is a success answer')
 PY
   then
     return 1
@@ -1282,7 +1434,14 @@ PY
   t14_step_marker "$sdir" 'marker-verified-empty push'    info    -  EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_D" "MARKER_SHA=$S_A" || return 1
   t14_step_marker "$sdir" 'marker set, non-empty push'    visible "$S_A" EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_C" "MARKER_SHA=$S_A" || return 1
   t14_step_marker "$sdir" 'marker-verified-empty call run' info   -  EVENT_NAME=workflow_call EVENT_BEFORE= "SHA=$S_D" "MARKER_SHA=$S_A" || return 1
-  ok "t14: the detect step echoes changed containers: with the event, endpoint and MARKER_SHA tokens, and the warning scope executes right on nine shapes — empty push/PR ranges without a marker warn, the dispatch no-op, the before==sha no-op and non-empty sets stay silent, and the marker-verified-empty shapes (push and workflow_call alike, plus marker==sha) exit with the plain verified-empty info line and no annotation: the calm gate reads MARKER_SHA presence for any event, the payload warning reserved for marker-missing ranges (executed, not just texted; job-log legibility only, no UI-chip claim) [run -2 C01, invariant 6; run -5 C01 AC3; round-5 C15 M1]"
+  # C16 AC5 executed shapes: the EMPTY resolution must reach the step as the
+  # '["none"]' sentinel cell (a bare '[]' is the zero-cell matrix that never
+  # materialized the wrapper — runs #433/#434), and a non-empty set must not
+  # carry the sentinel. Posture (warn/silent) is re-proved by these too.
+  t14_step_sentinel "$sdir" empty-cell  silent EVENT_NAME=workflow_dispatch "SHA=$S_C" || return 1
+  t14_step_sentinel "$sdir" empty-cell  warn   EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_B" || return 1
+  t14_step_sentinel "$sdir" real-cell   silent EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_C" || return 1
+  ok "t14: the detect step echoes changed containers: with the event, endpoint and MARKER_SHA tokens, and the warning scope executes right on twelve shapes — empty push/PR ranges without a marker warn, the dispatch no-op, the before==sha no-op and non-empty sets stay silent, the marker-verified-empty shapes (push and workflow_call alike, plus marker==sha) exit with the plain verified-empty info line and no annotation, and the empty resolutions arrive as the '[\"none\"]' sentinel cell (warned or dispatch-silent) while a real set carries no sentinel (executed, not just texted; job-log legibility only, no UI-chip claim) [run -2 C01, invariant 6; run -5 C01 AC3; round-5 C15 M1; C16 AC5]"
 }
 
 leg_t15() {
@@ -1334,6 +1493,12 @@ for ln in lines:
              "next-n's grep -E month filter (absence-tolerance by design: a month with no "
              'calendar tags answers nothing, which is data, not a malfunction); anywhere else '
              'it turns a real failure green')
+
+# C16-6: the sentinel law belongs in the header doc, where a reader learns
+# the output contract: an empty set is answered by the ["none"] sentinel cell
+# and its stderr announce, never a bare [].
+need(any('sentinel' in ln.lower() for ln in lines[:25]),
+     'the script header doc never states the sentinel law (C16-6) — the empty-set answer contract (["none"] + the stderr announce, never bare []) must be readable where the stdout contract is documented')
 PY
   then
     return 1
@@ -1557,28 +1722,31 @@ def need(cond, msg):
         sys.exit(1)
 
 
-# C02 AC2 pinned bytes. Unset ROLE widens (== null also covers set-but-empty),
-# contains is case-insensitive substring and never errors; swapping contains
-# for == or dropping the null clause reddens the byte comparison (mutation
-# teeth). fromJSON stays banned exactly where the OQ-2 ruling puts it: it may
-# not guard and never evaluates an instance-set value, because a hand-typed
-# ROLE that is unset/empty/non-JSON ERRORS and fails the job.
-DETECT_IF = "vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
-RELEASE_IF = "forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '[]'"
-PR_IF = "forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '[]'"
+# C02 AC2 pinned bytes, C16-D52 re-aim. Unset ROLE widens (== null also covers
+# set-but-empty), contains is case-insensitive substring and never errors;
+# swapping contains for == or dropping the null clause reddens the byte
+# comparison (mutation teeth). fromJSON stays banned exactly where the OQ-2
+# ruling puts it: it may not guard and never evaluates an instance-set value,
+# because a hand-typed ROLE that is unset/empty/non-JSON ERRORS and fails the
+# job. C16 rewrote the build-release/build-pr spellings: the event term and the
+# run-5 != '[]' short-circuit LEFT the job guard (D52: an if-skipped child
+# never materializes and never terminates its wrapper — runs #433 and #434) and
+# all three guards are now the SAME role-only string, the root guard verbatim.
+ROLE_ONLY = "vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
 
 # Run -5: the trio stays the byte-pinned contract; advance-marker is permitted
 # by the same exact-set form as t5 (the run-5 advance allowance died with
 # D54's single-writer law — a per-builder advance is the poison; C15/D49's
-# terminal lane-complete REPLACES it as the sanctioned fourth name, and the
-# byte-pins of the THREE role/event guards above stay exactly as run -2
-# shipped them: those three strings are the cannot-error spellings.)
+# terminal lane-complete REPLACES it as the sanctioned fourth name). The three
+# guard bytes re-aimed with C16 to the role-only form; the step-level event/
+# set legs those terms moved into are leg_t5b's job.
 need(set(jobs) == {'detect-changes', 'build-release', 'build-pr', 'lane-complete'},
      f'jobs keys are {sorted(jobs)}, expected EXACTLY the C02 trio + C15/D49 lane-complete (r1 job-split; no advance allowance — the retired per-builder writer class)')
-for name, want in (('detect-changes', DETECT_IF), ('build-release', RELEASE_IF), ('build-pr', PR_IF)):
+for name in ('detect-changes', 'build-release', 'build-pr'):
     got = (jobs.get(name) or {}).get('if')
-    need(got == want,
-         f'{name}.if is {got!r}, expected exactly {want!r} (the owner-confirmed cannot-error guard bytes, C02 AC2)')
+    need(got == ROLE_ONLY,
+         f'{name}.if is {got!r}, expected exactly the role-only byte {ROLE_ONLY!r} (C16 D52: the role test is the '
+         'ONLY job-level decision — the event and empty-set terms moved to step level; byte-exact, the C02 cannot-error spelling)')
 
 ifs = [str(j.get('if') or '') for j in jobs.values() if isinstance(j, dict)]
 ifs += [str(s.get('if') or '') for j in jobs.values() if isinstance(j, dict)
@@ -2038,17 +2206,27 @@ build_fix2() {
 # detect_in <dir> <expect-json> <VAR=val...> — runs `detect` at the fixture
 # root (the C01 contract: cwd is the checked-out repo) and byte-compares the
 # whitespace-stripped JSON array, so sortedness and quoting are pinned while
-# cosmetic spacing is not.
+# cosmetic spacing is not. C16: an expected '["none"]' additionally requires the
+# stderr sentinel announce — the empty answer must be LOUD on the diagnostic
+# channel and the sentinel is the only empty answer the detector may emit.
 detect_in() {
   local dir="$1" expect="$2"
   shift 2
-  local out
-  if ! out=$( cd "$dir" && env "$@" bash "$HELP_ABS" detect ); then
+  local out err="$TMP/detect_in.err"
+  if ! out=$( cd "$dir" && env "$@" bash "$HELP_ABS" detect 2>"$err" ); then
     printf 'FAIL: detector `detect` exited non-zero in %s for env: %s\n' "$dir" "$*" >&2
     return 1
   fi
   out="${out//[[:space:]]/}"
   [ "$out" = "$expect" ] || { printf 'FAIL: detector emitted %s, expected %s (env: %s)\n' "$out" "$expect" "$*" >&2; return 1; }
+  if [ "$expect" = '["none"]' ]; then
+    grep -qi 'sentinel' "$err" \
+      || { printf 'FAIL: the empty resolution emitted the sentinel cell but announced nothing on stderr — the sentinel must be self-explaining in the job log (C16 AC5: stderr names the sentinel)\n' >&2; return 1; }
+  else
+    grep -qi 'sentinel' "$err" \
+      && { printf 'FAIL: a NON-empty resolution (%s) carried a sentinel announce — the token belongs to the empty arm only\n' "$expect" >&2 && return 1; }
+  fi
+  return 0
 }
 
 leg_d1() {
@@ -2080,9 +2258,9 @@ leg_d3() {
 leg_d4() {
   helper_ready d4 || return 1
   build_fix1 || { printf 'FAIL: d4: harness could not build the fixture repo\n' >&2; return 1; }
-  detect_in "$FIX1" '[]' \
+  detect_in "$FIX1" '["none"]' \
     EVENT_NAME=push "EVENT_BEFORE=$SHA_A" "SHA=$SHA_B" || return 1
-  ok "d4: a changed non-container path yields [] [C01 AC6]"
+  ok "d4: a changed non-container path yields the '[\"none\"]' sentinel cell, never a bare [] (C16 AC5: the empty answer must be a real matrix cell) [C01 AC6; C16]"
 }
 
 leg_d5() {
@@ -2102,13 +2280,15 @@ leg_d6() {
   detect_in "$FIX1" '["alpha","beta","traefik-mqtt-allowlist"]' \
     EVENT_NAME=workflow_dispatch 'SELECT=beta, alpha ,traefik-mqtt-allowlist' || return 1
   detect_capture "$FIX1" EVENT_NAME=workflow_dispatch 'SELECT=alpha ghost'
-  [ "${CAP_OUT//[[:space:]]/}" = '[]' ] \
-    || { printf 'FAIL: d6: the retired bare-space form answered %s, expected [] (one invalid item — comma-split is the grammar; the space form retires WITH the drop-announce)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  [ "${CAP_OUT//[[:space:]]/}" = '["none"]' ] \
+    || { printf 'FAIL: d6: the retired bare-space form answered %s, expected the sentinel ["none"] (one invalid item — comma-split is the grammar; the space form retires WITH the drop-announce; C16: an all-dropped list is the EMPTY answer and takes the sentinel, never bare [])\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
   printf '%s' "$CAP_ERR" | grep -q 'ghost' \
     || { printf 'FAIL: d6: the retired space-form item was dropped SILENTLY — drop-announce is the never-silent law (D21)\n' >&2; return 1; }
-  detect_in "$FIX1" '[]' \
+  printf '%s' "$CAP_ERR" | grep -qi 'sentinel' \
+    || { printf 'FAIL: d6: the all-dropped space form emitted its empty answer without the stderr sentinel announce (C16 AC5)\n' >&2; return 1; }
+  detect_in "$FIX1" '["none"]' \
     EVENT_NAME=workflow_dispatch 'SELECT=' || return 1
-  ok "d6: SELECT list normalizes (comma-split + per-item trim), sorts, keeps the Dockerfile gate; the retired space form drops announced; empty dispatch input => documented no-op [] [C01 AC6; C07/D21 grammar re-aim]"
+  ok "d6: SELECT list normalizes (comma-split + per-item trim), sorts, keeps the Dockerfile gate; the retired space form drops announced; empty dispatch input => documented no-op carrying the '[\"none\"]' sentinel with the stderr announce (C16 AC5) [C01 AC6; C07/D21 grammar re-aim; C16]"
 }
 
 leg_d7() {
@@ -2384,12 +2564,14 @@ leg_d17() {
   [ "$CAP_RC" -eq 0 ] \
     || { printf 'FAIL: d17: the marker==sha run exited %d, expected 0 — a quiet re-run is data, not a malfunction (stderr: %s)\n' "$CAP_RC" "$CAP_ERR" >&2; return 1; }
   local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ "$stripped" = '[]' ] \
-    || { printf 'FAIL: d17: marker==sha answered %s, expected [] — the range endpoints are the same tree\n' "$stripped" >&2; return 1; }
+  [ "$stripped" = '["none"]' ] \
+    || { printf 'FAIL: d17: marker==sha answered %s, expected the sentinel ["none"] — the range endpoints are the same tree, and the empty quiet-rerun answer is the sentinel cell (C16 AC5: no bare [] on any arm)\n' "$stripped" >&2; return 1; }
   local nlines; nlines=$(printf '%s\n' "$CAP_OUT" | grep -c . || true)
   [ "$nlines" -eq 1 ] \
     || { printf 'FAIL: d17: stdout carried %d non-empty line(s), expected exactly the one JSON array (channel law)\n' "$nlines" >&2; return 1; }
-  ok "d17: marker==sha answers [] with exit 0 and stdout exactly one JSON line — the quiet re-run semantics of the moved range [run -5 C01, AC3]"
+  printf '%s' "$CAP_ERR" | grep -qi 'sentinel' \
+    || { printf 'FAIL: d17: the quiet-rerun empty answer carried no stderr sentinel announce (C16 AC5)\n' >&2; return 1; }
+  ok "d17: marker==sha answers the '[\"none\"]' sentinel with exit 0, stdout exactly one JSON line and the stderr announce — the quiet re-run semantics of the moved range [run -5 C01, AC3; C16 AC5]"
 }
 
 leg_d18() {
@@ -2524,10 +2706,12 @@ leg_d23() {
   # Case-strict 'all': ALL is an ITEM, not the token — invalid-name gate
   # drops it with the announce.
   detect_capture "$FIX1" EVENT_NAME=workflow_dispatch SELECT=ALL
-  [ "${CAP_OUT//[[:space:]]/}" = '[]' ] \
-    || { printf 'FAIL: d23: ALL answered %s — the all-token is exact lowercase (D21: one normalization rule); ALL must read as an invalid item and drop\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  [ "${CAP_OUT//[[:space:]]/}" = '["none"]' ] \
+    || { printf 'FAIL: d23: ALL answered %s — the all-token is exact lowercase (D21: one normalization rule); ALL must read as an invalid item and drop; the all-dropped answer is the C16 sentinel ["none"], never bare []\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
   printf '%s' "$CAP_ERR" | grep -q 'ALL' \
     || { printf 'FAIL: d23: ALL was dropped silently — drops announce by name (D21)\n' >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -qi 'sentinel' \
+    || { printf 'FAIL: d23: the all-dropped empty answer carried no stderr sentinel announce (C16 AC5)\n' >&2; return 1; }
   # Unknown item on a valid one: subset kept, unknown announced.
   detect_in "$FIX1" '["alpha"]' \
     EVENT_NAME=workflow_dispatch 'SELECT=alpha, ghost' || return 1
@@ -2552,8 +2736,10 @@ leg_d24() {
   esac
   # blank keeps byte-for-behavior on the same endpoints: marker..sha wins.
   detect_capture "$FIX1" EVENT_NAME=workflow_call "MARKER_SHA=$SHA_A" "SHA=$SHA_B" SELECT=
-  [ "${CAP_OUT//[[:space:]]/}" = '[]' ] \
-    || { printf 'FAIL: d24: SELECT= on the same endpoints answered %s, expected the marker-empty [] — blank must be byte-for-behavior with the current chain (the F1/t46/t47 region class)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  [ "${CAP_OUT//[[:space:]]/}" = '["none"]' ] \
+    || { printf 'FAIL: d24: SELECT= on the same endpoints answered %s, expected the marker-empty sentinel ["none"] — blank must be byte-for-behavior with the current chain (the F1/t46/t47 region class; C16: the empty answer is the sentinel)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -qi 'sentinel' \
+    || { printf 'FAIL: d24: the marker-empty answer carried no stderr sentinel announce (C16 AC5)\n' >&2; return 1; }
   printf '%s' "$CAP_ERR" | grep -qF 'base=marker' \
     || { printf 'FAIL: d24: the blank run lost the base=marker token — the marker arm moved, not just the answer\n' >&2; return 1; }
   # PR arm select-blind: the merge-base chain answers the RANGE, never the
@@ -2906,6 +3092,7 @@ run_leg t2 leg_t2
 run_leg t3 leg_t3
 run_leg t4 leg_t4
 run_leg t5 leg_t5
+run_leg t5b leg_t5b
 run_leg t6 leg_t6
 run_leg t7 leg_t7
 run_leg t8 leg_t8
@@ -2950,16 +3137,18 @@ run_leg d24 leg_d24
 run_leg x1 leg_x1
 run_leg x2 leg_x2
 run_leg x3 leg_x3
-# --- t18: the lane-complete terminal, shape-pinned (C15/D49) --------------------
+# --- t18: the lane-complete terminal, shape-pinned (C15/D49; C16 re-truth) ----
 # D49 live-fire (#430: both wrappers sat Blocked FOREVER with green detect
 # children — unclosable call wrappers on this engine) fixed CALLEE-side: an
 # always-materializing terminal, declared LAST, needs ONLY the always-runs
 # root, NO if:, one set -euo pipefail-headed step echoing the changed set,
-# implicit exit 0 — "nothing to build IS a success". The close itself is a
-# HYPOTHESIS until the first live fan (D49's falsification table; C14b
-# MAJOR-1 tense law): this leg also sweeps the job's comment region for the
-# evidence tokens and PAST-TENSE close claims (verified/observed/confirmed
-# co-occurring with the close rule reddens; first-fan framing is required).
+# implicit exit 0 — "nothing to build IS a success". #433/#434 then answered
+# the rest (D52): the terminals alone do NOT close a wrapper — EVERY declared
+# child must materialize, which is what the C16 role-only guards + step-level
+# legs + sentinel deliver. The comment sweep therefore pins D49/#430 AND
+# D52/#433 tokens, forbids the stale first-live-fan hypothesis phrasing, and
+# allows past-tense close claims ONLY inside #433/#434 evidence clauses
+# (forward claims stay future-framed — re-aimed MAJOR-1 tense law).
 leg_t18() {
   if ! python3 - "$WF" <<'PYEOF'
 import re, sys, yaml
@@ -3006,15 +3195,20 @@ for l in lines[i0 + 1:i0 + 14]:
         break
 region = '\n'.join(comments)
 need('D49' in region and '#430' in region, 'the WHY comment omits D49 or the #430 live-fire evidence (the unclosable-wrapper finding must be citable at the job, C15 Task 1)')
+need('D52' in region and '#433' in region, 'the WHY comment omits D52 or the #433 live-fire evidence — C16 Task 5 re-truths the terminal narration to the materialization law (every declared child MATERIALIZES; the terminals ran green on #433 while the if:-skipped legs left the wrappers blocked)')
 need(re.search(r'(?i)nothing to build IS a success', region), 'the comment omits the owner law verbatim ("nothing to build IS a success", D49)')
-need(re.search(r'(?i)first (live )?fan', region), 'the comment lacks the first-live-fan framing — the close rule is a HYPOTHESIS pending observation (D49 falsification table; C14b MAJOR-1 tense law)')
-need(not re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,80}close|close[^.\n]{0,80}(verified|observed|confirmed)', region), 'the comment claims the close is VERIFIED/OBSERVED on this engine — past-tense overclaim; the first live fan IS the observation (MAJOR-1 law)')
+need(not re.search(r'(?i)first (live )?fan', region),
+     'the stale first-live-fan close-HYPOTHESIS phrasing survives — #433/#434 answered that question (D52): the comment must narrate the OBSERVED materialization law, not the pre-live-fire hypothesis (C16 Task 5 dead vocabulary)')
+for sent in re.split(r'(?<=[.!?])\s+', region):
+    need(not (re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,120}clos|clos[^.\n]{0,120}(verified|observed|confirmed)', sent)
+              and '#433' not in sent and '#434' not in sent),
+         f'the comment makes a past-tense close claim without a #433/#434 citation: {sent!r} — past tense is reserved for the observed evidence clauses; forward close claims stay future-framed (re-aimed MAJOR-1 tense law, coord deviation 5)')
 PYEOF
   then
     printf 'FAIL: t18: see the t18 detail above\n' >&2
     return 1
   fi
-  ok "t18: lane-complete is the LAST-declared job, if-free, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail step with the quoted changed-containers capture echoed unconditionally and implicit exit 0; the WHY comment names D49 + #430 + the owner law under first-live-fan tense (no verified/observed close claim) — the D49 close shape pinned byte-tight"
+  ok "t18: lane-complete is the LAST-declared job, if-free, needs ONLY detect-changes, ubuntu-24.04, one set -euo pipefail step with the quoted changed-containers capture echoed unconditionally and implicit exit 0; the WHY comment names D49 + #430 + D52 + #433 + the owner law, carries NO first-live-fan hypothesis phrasing, and keeps every close claim future-framed unless it cites the #433/#434 observations — the D49 close shape pinned byte-tight under the D52 re-truth"
 }
 
 run_leg x4 leg_x4

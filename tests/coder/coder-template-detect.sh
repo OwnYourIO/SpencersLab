@@ -8,11 +8,12 @@
 # chunks/C04.md):
 # l1[a push range touching <x>/main.tf names exactly the changed gated
 #    dirs; the stderr echo carries base=before (marker absent)]
-# l2[an unrelated path change names [] — the script-owned empty-set
-#    warning is RETIRED (OQ12: the step owns the law): no ::warning:: on
-#    any channel, and the grep-bans for the exempt flag + the 'will push
-#    nothing' warning text replace the old positive assert; base=before
-#    on the echo]
+# l2[an unrelated path change names the '["none"]' sentinel (C16 AC5 — the
+#    script never answers a bare []) with the stderr sentinel announce, and
+#    the script-owned empty-set warning stays RETIRED (OQ12: the step owns
+#    the law): no ::warning:: on any channel, and the grep-bans for the
+#    exempt flag + the 'will push nothing' warning text replace the old
+#    positive assert; base=before on the echo]
 # l3[a first push (all-zero before) narrows tip-only with the warning
 #    line (the narrowing announce is RETAINED — only the empty-set
 #    warning died) + base=tip-only on the echo]
@@ -34,9 +35,12 @@
 # l9[C07 all arm: full gated set on dispatch and on a marker-range call
 #    with the DIFF bypassed (base=all-input); blank stays byte-for-
 #    behavior on the marker chain (D28 — detection bypass, not safety)]
-# d17[MARKER_SHA == SHA: the marker arm wins, answers [] with exit 0 and
-#     stdout exactly one JSON line — the quiet re-run semantics, no
-#     warning on any channel; the echo names base=marker]
+# l10[EVERY empty path (range/no-op/dispatch triple/marker/call bootstrap)
+#    answers the '["none"]' sentinel with the stderr announce — never a bare
+#    [] — and the script header doc carries the sentinel law (C16 AC5/AC6)]
+# d17[MARKER_SHA == SHA: the marker arm wins, answers the sentinel (C16)
+#     with exit 0 and stdout exactly one JSON line — the quiet re-run
+#     semantics, no warning on any channel; the echo names base=marker]
 # d18[empty MARKER_SHA: the push channels (the die / the all-zero
 #     tip-only / before..sha non-empty + empty) + the named dispatch
 #     channel reproduce the shipped C02 fallback byte-for-byte on every
@@ -84,12 +88,15 @@
 # and still carries the retired exempt flag + the 'will push nothing'
 # warning (l2 red); d18's push channels go red on the base= bytes alone
 # (the C02 fallback is otherwise byte-frozen) while its call channel
-# dies where the bootstrap arm should announce. d22 + l5/l6/l7 stay
-# green (the die + the dispatch list behavior + the silent empties are
-# C02-carried).
+# dies where the bootstrap arm should announce. d22 + l5/l6 stay
+# green (the die + the dispatch list behavior are C02-carried).
+# Under the C16 fold the designed-red set is the whole empty-answer family
+# (l2/l7/l8/l9/l10/d17/d18d/d18e2/d21): the script must emit the '["none"]'
+# sentinel with the stderr announce on every empty path (Task 1) before they
+# go green; the non-empty channels ride the fold unchanged.
 #
 # Run from the repo root:
-#   bash tests/coder/coder-template-detect.sh          # l1..l9 + d17..d22
+#   bash tests/coder/coder-template-detect.sh          # l1..l10 + d17..d22
 #   bash tests/coder/coder-template-detect.sh d17     # subset
 # Env: CODER_DETECT_ROOT (point at a pre-built synthetic tree with the
 # standard layout above — the fanout-runbook FANOUT_ROOT green-shape
@@ -113,12 +120,12 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 9); do WANT["l$i"]=1; done
+  for i in $(seq 1 10); do WANT["l$i"]=1; done
   for d in 17 18 19 20 21 22; do WANT["d$d"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^l[1-9]$|^d(1[7-9]|2[0-2])$ ]] ||
-      fail "unknown leg id '$a' (expected l1..l9 or d17..d22)"
+    [[ "$a" =~ ^l10$|^l[1-9]$|^d(1[7-9]|2[0-2])$ ]] ||
+      fail "unknown leg id '$a' (expected l1..l10 or d17..d22)"
     WANT["$a"]=1
   done
 fi
@@ -205,14 +212,16 @@ if want l1; then
   ok "l1: a push range touching <x>/main.tf names exactly the changed gated dirs (ungated gated out, out-of-tree paths ignored); the stderr echo names base=before (marker absent)"
 fi
 
-# --- l2: an unrelated path change names [] and the script stays silent (AC2 re-pin) ---
+# --- l2: an unrelated path change names the sentinel and stays silent (C16 AC5) ---
 if want l2; then
   a="$(sha_of HEAD~1)"
   b="$(sha_of HEAD)"
   run_detect EVENT_NAME=push EVENT_BEFORE="$a" SHA="$b"
   [ "$RC" -eq 0 ] || fail "l2: the detector exited $RC on an empty change set"
-  [ "$OUT" = '[]' ] ||
-    fail "l2: an unrelated-path change printed '$OUT', expected [] — only template dirs under charts/coder/coder-templates/ may be named"
+  [ "$OUT" = '["none"]' ] ||
+    fail "l2: an unrelated-path change printed '$OUT', expected the '[\"none\"]' sentinel cell — C16 AC5: the empty answer must be a real matrix cell (a bare [] feeds fromJSON a zero-cell matrix, the shape that never materialized the wrapper in #433/#434); only template dirs under charts/coder/coder-templates/ may be named"
+  printf '%s\n' "$ERR" | grep -q 'sentinel' ||
+    fail "l2: the empty resolution reached stdout without the stderr sentinel announce — the sentinel must be self-explaining in the job log (C16 AC5: 'detect: changed set empty — sentinel cell \"none\" emitted' on stderr)"
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then
     fail "l2: the script still warns on the empty set — the script-owned empty-set warning is RETIRED (OQ12: the step owns the warning law, one law governs); the script's stderr is the narrowing announces + the range/base echo only, and a green run that pushed nothing is read from the STEP's warning, not the script's"
   fi
@@ -225,7 +234,7 @@ if want l2; then
   if ! printf '%s\n' "$ERR" | grep -q 'base=before'; then
     fail "l2: the empty push-range stderr echo carries no 'base=before' token — the base token names which arm won even when the set resolves to nothing"
   fi
-  ok "l2: an unrelated path change names [] and the script stays silent (the step owns the warning law, OQ12 — the exempt flag + the 'will push nothing' warning are grep-banned); the echo names base=before"
+  ok "l2: an unrelated path change names the '[\"none\"]' sentinel (C16 AC5 — never a bare []) with the stderr sentinel announce, and the script stays silent (the step owns the warning law, OQ12 — the exempt flag + the 'will push nothing' warning are grep-banned); the echo names base=before"
 fi
 
 # --- l3: a first push narrows tip-only and says so (AC2 re-pin) ----------
@@ -307,17 +316,19 @@ if want l7; then
   a="$(sha_of HEAD~1)"
   run_detect EVENT_NAME=push EVENT_BEFORE="$a" SHA="$a"
   [ "$RC" -eq 0 ] || fail "l7: the detector exited $RC on a no-op ref update (before == sha)"
-  [ "$OUT" = '[]' ] || fail "l7: the no-op ref update printed '$OUT', expected []"
+  [ "$OUT" = '["none"]' ] || fail "l7: the no-op ref update printed '$OUT', expected the sentinel [\"none\"] (C16 AC5: the empty answer is a real matrix cell on every arm)"
+  printf '%s\n' "$ERR" | grep -q 'sentinel' || fail "l7: the no-op empty carried no stderr sentinel announce (C16 AC5)"
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then
     fail "l7: a no-op ref update (before == sha) warned — its empty range is correct semantics and stays silent (the step owns the law, OQ12: the script never warns)"
   fi
   run_detect EVENT_NAME=workflow_dispatch SELECT=''
   [ "$RC" -eq 0 ] || fail "l7: the detector exited $RC on an empty dispatch list"
-  [ "$OUT" = '[]' ] || fail "l7: an empty dispatch list printed '$OUT', expected []"
+  [ "$OUT" = '["none"]' ] || fail "l7: an empty dispatch list printed '$OUT', expected the sentinel [\"none\"] (C16 AC5: dispatch-empty included — no arm may emit a bare [])"
+  printf '%s\n' "$ERR" | grep -q 'sentinel' || fail "l7: the empty dispatch list carried no stderr sentinel announce (C16 AC5)"
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then
     fail "l7: an empty dispatch list warned — it is its own no-op intent (an empty list pushes nothing) and stays silent (the step owns the law, OQ12: the script never warns)"
   fi
-  ok "l7: the no-op ref update (before == sha) and the empty dispatch list stay silent — the script never warns on any channel (the step owns the law, OQ12); the empties are correct semantics, not script exemptions"
+  ok "l7: the no-op ref update (before == sha) and the empty dispatch list answer the '[\"none\"]' sentinel with the stderr announce and stay warning-free — the script never warns on any channel (the step owns the law, OQ12); the empties are correct semantics, not script exemptions (C16 AC5)"
 fi
 
 # --- l8: the C07 select grammar — trim, case-strict all, retired space form ------
@@ -334,16 +345,20 @@ if want l8; then
   [ "$OUT" = '["kubernetes"]' ] \
     || fail "l8: the trailing-comma list printed '$OUT', expected [\"kubernetes\"] — empty items drop, they are not names"
   run_detect EVENT_NAME=workflow_dispatch SELECT=ALL
-  [ "$OUT" = '[]' ] \
-    || fail "l8: ALL printed '$OUT' — the all-token is CASE-STRICT (one normalization rule, hand-typed once); ALL reads as an invalid item"
+  [ "$OUT" = '["none"]' ] \
+    || fail "l8: ALL printed '$OUT' — the all-token is CASE-STRICT (one normalization rule, hand-typed once); ALL reads as an invalid item; the all-dropped answer is the C16 sentinel [\"none\"], never bare []"
   printf '%s\n' "$ERR" | grep -q 'ALL' \
     || fail "l8: ALL dropped silently — drops announce by name (D21)"
+  printf '%s\n' "$ERR" | grep -q 'sentinel' \
+    || fail "l8: the all-dropped empty carried no stderr sentinel announce (C16 AC5)"
   run_detect EVENT_NAME=workflow_dispatch SELECT='kubernetes kubernetes-hardened'
-  [ "$OUT" = '[]' ] \
-    || fail "l8: the bare-space form printed '$OUT' — the space-separated dispatch form RETIRES with the comma-split (its single item is an invalid name)"
+  [ "$OUT" = '["none"]' ] \
+    || fail "l8: the bare-space form printed '$OUT' — the space-separated dispatch form RETIRES with the comma-split (its single item is an invalid name); the all-dropped answer is the C16 sentinel [\"none\"]"
   printf '%s\n' "$ERR" | grep -q 'kubernetes' \
     || fail "l8: the retired space-form item was dropped silently — D21: the retirement is announced, never silent"
-  ok "l8: executed trim, empty-item drop, case-strict all-token (ALL announces), and the retired bare-space form drops WITH the announce (C07 AC5, D21 on this carrier)"
+  printf '%s\n' "$ERR" | grep -q 'sentinel' \
+    || fail "l8: the space-form all-dropped empty carried no stderr sentinel announce (C16 AC5)"
+  ok "l8: executed trim, empty-item drop, case-strict all-token (ALL announces), and the retired bare-space form drops WITH the announce — both all-dropped answers are the C16 sentinel with the stderr announce (C07 AC5, D21 on this carrier; C16 AC5)"
 fi
 
 # --- l9: all = the full gated set, marker DIFF bypassed (D21/D28) -----------------
@@ -361,8 +376,8 @@ if want l9; then
   b="$(sha_of HEAD~1)"
   c="$(sha_of HEAD)"
   run_detect EVENT_NAME=workflow_call MARKER_SHA="$b" SHA="$c" SELECT=
-  [ "$RC" -eq 0 ] && [ "$OUT" = '[]' ] \
-    || fail "l9: blank SELECT on the chart-only marker range exited $RC printing '$OUT' — blank must be byte-for-behavior the marker..sha chain ([] here)"
+  [ "$RC" -eq 0 ] && [ "$OUT" = '["none"]' ] \
+    || fail "l9: blank SELECT on the chart-only marker range exited $RC printing '$OUT' — blank must be byte-for-behavior the marker..sha chain (the empty marker range answers the C16 sentinel [\"none\"] here)"
   printf '%s\n' "$ERR" | grep -qF 'base=marker' \
     || fail "l9: the blank run lost the base=marker token — the marker arm moved, not just the answer"
   run_detect EVENT_NAME=workflow_call MARKER_SHA="$b" SHA="$c" SELECT=all
@@ -373,14 +388,46 @@ if want l9; then
   ok "l9: all = the full gated set on both lanes (dispatch + marker-range call with the DIFF bypassed, base=all-input named), blank stays byte-for-behavior on the marker chain (C07 AC5, D28 obeyed)"
 fi
 
+# --- l10: EVERY empty path prints the sentinel, never a bare [] (C16 AC5) ----
+# The sentinel law as one executable battery over the nine designed empty
+# shapes (the four arms crossed with their empty answers: push range, push
+# no-op, dispatch empty/all-dropped triple, marker range, marker==sha, call
+# bootstrap). Each: stdout EXACTLY the sentinel cell, stderr names it. No
+# arm may answer a bare [] — that is the zero-cell matrix shape that left the
+# wrappers blocked on #433/#434 (D52).
+if want l10; then
+  _sent() { # <label> <env pairs...>
+    local label="$1"; shift
+    run_detect "$@"
+    [ "$RC" -eq 0 ] || fail "l10: $label exited $RC — an empty resolution is exit 0, never a die"
+    [ "$OUT" = '["none"]' ] ||
+      fail "l10: $label printed '$OUT', expected the sentinel '[\"none\"]' — a bare [] feeds fromJSON a zero-cell matrix (D52: the shape whose wrapper never closed, #433/#434)"
+    printf '%s\n' "$ERR" | grep -q 'sentinel' ||
+      fail "l10: $label emitted the sentinel without the stderr announce — the sentinel must be self-explaining (C16 AC5)"
+  }
+  _c1="$(sha_of HEAD~1)"; _c2="$(sha_of HEAD)"
+  _sent 'empty push range'        EVENT_NAME=push EVENT_BEFORE="$_c1" SHA="$_c2"
+  _sent 'push no-op before==sha'  EVENT_NAME=push EVENT_BEFORE="$_c1" SHA="$_c1"
+  _sent 'empty dispatch list'     EVENT_NAME=workflow_dispatch SELECT=
+  _sent 'all-ungated dispatch'    EVENT_NAME=workflow_dispatch SELECT='ungated'
+  _sent 'ALL-token dispatch'      EVENT_NAME=workflow_dispatch SELECT=ALL
+  _sent 'space-form dispatch'     EVENT_NAME=workflow_dispatch SELECT='kubernetes kubernetes-hardened'
+  _sent 'marker empty range'      EVENT_NAME=workflow_call MARKER_SHA="$_c1" SHA="$_c2" SELECT=
+  _sent 'marker-equals-sha push'  EVENT_NAME=push EVENT_BEFORE="$_c1" SHA="$_c1" MARKER_SHA="$_c1"
+  _sent 'call tip-only bootstrap' EVENT_NAME=workflow_call EVENT_BEFORE= MARKER_SHA= SHA="$_c2"
+  head -n 25 "$SCRIPT" | grep -qi 'sentinel' ||
+    fail "l10: the script header doc never states the sentinel law — C16-6: the output contract sentence ('an empty set is answered by the [\"none\"] sentinel cell') belongs where a reader of the script learns the contract"
+  ok "l10: all nine designed empty paths answer the '[\"none\"]' sentinel with the stderr announce (executed), no arm ever emits a bare [], and the header doc carries the sentinel law (C16 AC5/AC6, C16-6)"
+fi
+
 # --- d17: MARKER_SHA == SHA — the quiet re-run, the marker arm wins (C04)
 if want d17; then
   b="$(sha_of HEAD~1)"
   run_detect EVENT_NAME=push EVENT_BEFORE="$b" SHA="$b" MARKER_SHA="$b"
   [ "$RC" -eq 0 ] ||
     fail "d17: the detector exited $RC with MARKER_SHA == SHA — the marker arm must win and answer the quiet re-run (the marker..sha diff is empty), never die (the marker check precedes the payload die)"
-  [ "$OUT" = '[]' ] ||
-    fail "d17: the marker==sha range printed '$OUT', expected [] — marker..sha is an empty diff"
+  [ "$OUT" = '["none"]' ] ||
+    fail "d17: the marker==sha range printed '$OUT', expected the sentinel [\"none\"] — marker..sha is an empty diff and the C16 empty answer is the sentinel (AC5)"
   [ "$(wc -l < "$WORK/.out")" -eq 1 ] ||
     fail "d17: stdout is not exactly one JSON line — the quiet re-run semantics keep stdout exactly the JSON array (the step captures it textually; an extra line re-breaks the parse contract)"
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then
@@ -389,7 +436,7 @@ if want d17; then
   if ! printf '%s\n' "$ERR" | grep -q 'base=marker'; then
     fail "d17: the echo names no 'base=marker' — the marker arm must win over the before==sha no-op (the marker check precedes it); a marker-fed run reads differently from a bootstrap one"
   fi
-  ok "d17: MARKER_SHA == SHA answers [] with exit 0 and stdout exactly one JSON line — the quiet re-run semantics, no warning on any channel; the echo names base=marker (the marker arm won)"
+  ok "d17: MARKER_SHA == SHA answers the '[\"none\"]' sentinel (C16 AC5) with exit 0 and stdout exactly one JSON line — the quiet re-run semantics, no warning on any channel; the echo names base=marker (the marker arm won)"
 fi
 
 # --- d18: empty MARKER_SHA — the C02 fallback byte-for-byte (C04) --------
@@ -440,13 +487,16 @@ if want d18; then
   [ "$ERR" = "detect: range $a..$c (event push, base=before)" ] ||
     fail "d18c: the before..sha channel stderr is not byte-for-byte the r5 echo with base=before — got: $(printf '%s' "$ERR" | tr '\n' '|')"
 
-  # (d) before..sha empty (c1..c2) — silent (the step owns the warning, OQ12)
+  # (d) before..sha empty (c1..c2) — the r5 echo plus the C16 sentinel
+  # announce, warning-free (the step owns the warning, OQ12). The C02
+  # byte-identity law EXTENDS here: the empty channel is echo+announce, the
+  # announce wording byte-pinned from C16 Task 1.
   d="$(sha_of HEAD)"
   run_detect EVENT_NAME=push EVENT_BEFORE="$c" SHA="$d" MARKER_SHA=
   [ "$RC" -eq 0 ] || fail "d18d: the c1..c2 empty push range (marker empty) exited $RC"
-  [ "$OUT" = '[]' ] || fail "d18d: the empty push range printed '$OUT', expected []"
-  [ "$ERR" = "detect: range $c..$d (event push, base=before)" ] ||
-    fail "d18d: the empty push-range stderr is not byte-for-byte the r5 echo with base=before (and silent — the script never warns, OQ12) — got: $(printf '%s' "$ERR" | tr '\n' '|')"
+  [ "$OUT" = '["none"]' ] || fail "d18d: the empty push range printed '$OUT', expected the C16 sentinel [\"none\"]"
+  [ "$ERR" = "$(printf 'detect: range %s..%s (event push, base=before)\ndetect: changed set empty — sentinel cell "none" emitted' "$c" "$d")" ] ||
+    fail "d18d: the empty push-range stderr is not byte-for-byte the r5 echo with base=before followed by the C16 sentinel announce — got: $(printf '%s' "$ERR" | tr '\n' '|')"
 
   # (e1) the named dispatch channel — byte-identical to C02 (a non-empty
   # result never warned in C02 either; the dispatch arm echoes nothing)
@@ -461,9 +511,11 @@ if want d18; then
   # recorded deviation; the silence is the pin.
   run_detect EVENT_NAME=workflow_dispatch SELECT='ungated' MARKER_SHA=
   [ "$RC" -eq 0 ] || fail "d18e2: the all-ungated dispatch list (marker empty) exited $RC"
-  [ "$OUT" = '[]' ] || fail "d18e2: the all-ungated dispatch list printed '$OUT', expected [] (the named dir has no main.tf)"
+  [ "$OUT" = '["none"]' ] || fail "d18e2: the all-ungated dispatch list printed '$OUT', expected the C16 sentinel [\"none\"] (the named dir has no main.tf; the emptied answer is the sentinel, never bare [])"
+  [ "$(printf '%s\n' "$ERR" | tail -n1)" = 'detect: changed set empty — sentinel cell "none" emitted' ] ||
+    fail "d18e2: the last stderr line is not the byte-exact C16 sentinel announce (the dispatch arm echoes only its drop announces, then the sentinel line last — nothing else) — got: $(printf '%s' "$ERR" | tr '\n' '|')"
   if printf '%s\n' "$ERR" | grep -q '::warning::'; then
-    fail "d18e2: the all-ungated dispatch channel warned — the C02 all-ungated-dispatch warning is RETIRED (OQ12: the step owns the law; the dispatch no-op is exempt wholesale). This channel is the recorded deviation from C02 byte-identity: the silence is the pin"
+    fail "d18e2: the all-ungated dispatch channel warned — the C02 all-ungated-dispatch warning is RETIRED (OQ12: the step owns the law; the dispatch no-op is exempt wholesale). This channel is the recorded deviation from C02 byte-identity: the announce is the only stderr line, never a warning"
   fi
 
   # (f) the call channel — the NEW arm: the announced tip-only bootstrap
@@ -513,8 +565,8 @@ if want d21; then
   run_detect EVENT_NAME=workflow_call EVENT_BEFORE= MARKER_SHA= SHA="$d"
   [ "$RC" -eq 0 ] ||
     fail "d21: the called bootstrap (no marker, empty before) exited $RC — it must answer the tip-only HEAD^..HEAD bootstrap, NEVER the push-payload die (the die is scoped to real pushes; a called run carries no push payload, so an empty before is expected)"
-  [ "$OUT" = '[]' ] ||
-    fail "d21: the tip-only bootstrap (c1..c2: chart only) printed '$OUT', expected [] — the template touches are in c1, PREVIOUS to the tip"
+  [ "$OUT" = '["none"]' ] ||
+    fail "d21: the tip-only bootstrap (c1..c2: chart only) printed '$OUT', expected the C16 sentinel [\"none\"] — the template touches are in c1, PREVIOUS to the tip, and the empty answer is the sentinel on every arm"
   if ! printf '%s\n' "$ERR" | grep -qF '::warning::first called run (workflow_call, no marker): tip-only detection over HEAD^..HEAD'; then
     fail "d21: the bootstrap did not announce itself — the ::warning:: line is where the called tip-only narrowing says it narrowed (a silent narrowing hides the commits it skipped)"
   fi
