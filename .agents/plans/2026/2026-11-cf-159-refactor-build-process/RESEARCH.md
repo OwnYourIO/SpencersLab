@@ -333,3 +333,153 @@ verdict stands, upgraded: the 2-step shape is a *chosen* mode, not the platform'
   question); topology-designer lens contributed the C07 cost analysis; upstream-divergence
   lens kept the Gitea/nektos claims from overclaiming Forgejo uniqueness ("both forks moved
   to expansion in 2026 — only the lab's call shape stayed legacy").
+
+## R7 — dind daemon-stall prevention (2026-12-02)
+
+**Method.** STORM round on five lenses (moby daemon internals, act_runner, dind-k8s operator, observability,
+reliability) over live web sources; answers the D57 Track-1 questions. Frozen facts D55–D58 stand; nothing
+earlier in this file is re-litigated.
+
+**TL;DR**
+- Two documented 29.x wedge classes match Symptom A. moby#54017 is a **29.9.2-specific** daemon-wide
+  API stall **fixed in 29.9.3** → a version bump is directly indicated. moby#53614 is an **unfixed**
+  per-container exec-attach wedge whose code predates 29 → no downgrade escapes it.
+- Job-level `timeout-minutes` is enforced on our runner line (no-op until forgejo/runner!982, merged
+  2025-09-11) and a timeout aborts in-flight Docker API calls — a minutes-scale fail-fast usable TODAY.
+- dockerd at INFO is near-silent at runtime: the all-zero `kubectl logs -c dind` is the NORMAL state
+  (D58 discriminator answered) — `--debug` is a prerequisite to ever catch a wedge in logs.
+- A `docker version` RPC liveness probe (D56 lever) catches the #54017 class but is BLIND to the
+  #53614 class (daemon-level endpoints stay healthy there). Keep it, with that caveat.
+- Node cgroup v2 + privileged dind puts nested containers outside the pod cgroup (docker-library!587) — if the gpu
+  node is v2, D56's "45 MB of 4 Gi" undercounts real usage.
+
+### Q1 — Known 29.x exec-hang / daemon-wedge issues; is 29.9.2 bad; pin?
+
+- **moby#53614 — exec exit-handler wedge (OPEN, fix PRs #53636/#53813 unmerged as of today).** [1]
+  A client attached to an exec stops draining; the exec's exit handler blocks forever in
+  `unbuffered.Clean()`; libcontainerd serializes events per container ID → **every later `docker exec`
+  into that container hangs** (`POST /exec/{id}/start` never returns) while `ps/inspect/logs/stats`
+  and all other containers stay healthy; recovery only when the stuck client goes away. Repro on
+  29.8.0; the `unbuffered` code unchanged since ~2019 → same defect on 27.x/28.x. Closest signature
+  match to Symptom A (daemon alive, socket present, next step's exec never starts; a retry with a
+  FRESH job container is instant — [1] matrix: exec=rc124, ps/inspect=0.11s).
+- **moby#54017 — daemon-wide API stall, 29.9.2-specific (CLOSED, fixed 29.9.3).** [2][3] On
+  29.9.2 + containerd 2.4.2, `/version`, `/info`, `/containers/json`, `/images/json` stop answering
+  30 min–hours after boot; `/_ping` answers; goroutine dump shows 14,712 `images.Get` calls parked in
+  grpc `waitOnHeader`; containerd itself healthy. Root cause grpc-level → fix = vendor grpc v1.85.0,
+  released in **29.9.3 (2026-11-03, "Fix the daemon hanging on container, image, and system API
+  requests under load")**. [3] Our `docker:29.9.2-dind` (2026-10-20) is exactly the known-bad point.
+- **moby#53189** — zombie `containerd-shim` (alive, futex-stuck) blocks all API calls to the affected
+  containers; daemon accumulates blocked goroutines (open; containerd#13849). [4]
+- **moby/buildkit#7409** — dockerd 29.9.2 permanent CPU spin after a buildkit session healthcheck
+  fails fatally; only a daemon restart clears it (open; 29.9.2-specific). [5] Relevant because our
+  dind build lanes run BuildKit sessions through this dockerd.
+- History for contrast: **moby#45595** many-parallel-exec seconds-stall fixed via containerd 1.7.15 [6];
+  **moby#41093** exec→shim hang era-2020 [7].
+- The **CNID stall / "failed to start watch"** leads: no matching known-issue family surfaced for any
+  modern moby line; closest artifact is libnetwork#1113 (2016 — daemon threads stuck in container
+  netns → network errors, not exec stalls). [23] The exec-attach path is unix-socket → dockerd →
+  containerd fifo; libnetwork/CNID is not in it [1] — see also Q3/mtu.
+- **Verdict:** 29.9.2 IS on a known-bad line for the stall class fixed in 29.9.3 → pin
+  `docker:29.9.3-dind` (or newer). 29.x fresh installs default to the containerd image store [21][22]
+  (unless dockerd args override) — the exact surface #54017 wedged. No version-pin helps #53614.
+
+### Q2 — act_runner 13.x hanging steps + timeout surface
+
+- `jobs.<id>.timeout-minutes` was a **no-op ≤ runner v11** — confirmed "currently a noop" in
+  forgejo/runner#979 [9]; **fixed by forgejo/runner!982 merged 2025-09-11** [10] → enforced on our
+  13.2.0. Step-level `timeout-minutes` works and is documented [12].
+- Enforcement = `context.WithTimeout` wrapping step and job executors (`act/runner/step.go`,
+  `run_context.go`) [11].
+- **A stalled exec IS killed by it:** the deadline cancels the ctx and in-flight Docker client calls
+  on it abort — #1715's own log proves the abort (`GetContainerArchive … context deadline exceeded`)
+  [11]. Side effect of that same bug: on a timeout-kill the post-step file-command reads share the
+  dead ctx, so the step's GITHUB_ENV/OUTPUT/STATE/SUMMARY writes are dropped.
+- Defaults when unset: **~3 h**, not 30 m (server-side job stop [13]; runner `config.yaml` timeout
+  key [25]). D55's "30 m runner timeout" is an instance setting, not the upstream default.
+
+### Q3 — Configuration-level preventions (evidence)
+
+- **`dockerd --debug`: diagnosis, not prevention.** API calls + container/exec lifecycle are logged
+  ONLY at debug (docs' own example line `level=debug msg="Calling POST …/start"`; attach begin/end at
+  debug) [16]; debug = "every API call and every container lifecycle event", CIS keeps prod at info
+  [17]. Volume is bounded by kubelet rotation (10 Mi × 5 default), BUT **`kubectl logs` shows only the
+  newest file** [18] — a debug wedge window rotates away fast: raise dind containerLogMaxSize or pull
+  promptly. Caveat: debug writes API request bodies/env/registry-auth into logs — secrets risk in CI [17].
+- **json-file unbounded:** default log driver json-file [14], no size cap → nested build containers
+  grow /var/lib/docker forever (D55: no prune). Act STEP output does NOT go through json-file (it is
+  the exec attach stream) [1]; the log-flood stall class is the attach-backpressure class
+  (#41827/#53614, bytespipe 1 MiB block threshold) [8][1] — so log volume matters mainly as the
+  #53614 trigger, and `log-opt max-size`/prune is hygiene, not the fix.
+- **live-restore: no benefit here.** Default off [1]; a kubelet restart of the sidecar is a NEW
+  container — nested containers die regardless. Only helps in-place daemon restarts.
+- **`--mtu=1450`: no interaction with exec attach — confirmed.** `--mtu` sizes the CNID-created
+  bridge networks [14]; attach never touches that path [1]. Keep it for flannel hygiene.
+- **dind on k8s/cgroup v2:** privileged pods get the NODE ROOT cgroup namespace (containerd CRI skips
+  it per KEP-2254) → nested containers run in `/docker/<id>` outside the pod cgroup: pod limits and
+  `kubectl top`/cadvisor miss them [19][20]. If gpu node = v2, D56's memory/throttle evidence is
+  blind to nested usage (does not resurrect the OOM theory — nested CPU/mem escape is unmeasured, not
+  proven involved). docker-library image PR #587 (2026-09) runs dockerd in its own cgroup ns.
+- **docker:29.x-dind + k3s 1.36 combo:** no combo-specific reports found (only the general dind-k8s
+  classes above).
+
+### Q4 — Capture during a LIVE wedge (root-cause kit)
+
+1. `kill -USR1 $(pidof dockerd)` in the dind container → full goroutine dump into the daemon log;
+   safe on a wedged daemon (explicitly documented; #54017's reporter used exactly this) [15][2].
+   pprof over the unix socket additionally needs debug mode [5][17].
+2. Endpoint differential: `curl -m5 --unix-socket /var/run/docker.sock http://x/` on `_ping`,`/version`,`/info`,`/containers/json`.
+   `/ping` ok + `/version` hang → **#54017**; all ok but exec into the job container hangs → **#53614**; one container's
+   calls hang while a fresh test container works → **#53189** [2][1][4].
+3. `docker system events --since …` + `docker inspect <jobcontainer>` — do `exec_create/exec_start`
+   arrive, does the exec ever report ExitCode [1].
+4. Node correlation for the window: kubelet journal, `dmesg` hung_task lines, shim process state
+   inside the dind ps tree (`containerd-shim` futex-stuck with no children = #53189) [4].
+5. **Does 29.x log exec lifecycle at INFO? NO — zero is normal.** INFO carries startup/signals/errors
+   only; API calls and lifecycle are debug [16][17]. Pods booted 12:30Z, so `--since-time=14:00Z`
+   shows nothing on a healthy quiet daemon → D58 reading A ("modern moby genuinely quiet at INFO")
+   is the supported answer; a `--tail=-1 | wc -l` check confirms boot lines exist. Consequence:
+   **ship `--debug` (P3) before the next incident or the capture kit has nothing to capture.**
+
+### Q5 — Fail-fast: kill a stalled step in minutes
+
+- **Today on 13.2.0, `timeout-minutes` (job- and step-level) is the working lever** [10][11][12]:
+  step-level `timeout-minutes: 3` on trivial steps (the #435 diag step = two echoes, 8 s healthy)
+  bounds the wedge to 3 min; job-level on the lanes bounds the blast radius overall.
+- Sizing vs legit ~10-min builds: build jobs' job-level **p95×~1.5** (20–30 min — the observed 13m24s legit
+  coder-workspace build [#422 fact]); TIGHT budgets on step-level for cheap steps only. False-positive cost = #1715
+  side effect (killed step's env/output lost) — a real reason not to sit timeouts razor-close to legit durations.
+- Runner `timeout` / server default (3 h) [13][25] stay as the outer net only. The liveness probe
+  (P5) converts daemon-wide wedges into ~90 s kubelet restarts but is blind to per-container wedges.
+
+### Prevention candidate list
+
+| # | Candidate | Evidence class | Confidence | What confirms / refutes it here |
+|---|-----------|----------------|------------|----------------------------------|
+| P1 | Bump dind `docker:29.9.2-dind` → `29.9.3-dind`+ | version-pin (known issue #54017 fixed in 29.9.3) | High | Confirms: wedge dump shows `images.Get` parked `waitOnHeader` / `/version` hangs; no recurrence post-bump. Refutes: next dump matches #53614 signature instead |
+| P2 | `timeout-minutes`: job per lane (p95×1.5) + step 3–5 on cheap steps | config (enforced since runner!982; ctx-abort proven) | High | Confirms: a wedged step dies at the limit with `context deadline exceeded`. Refutes: step survives the limit ⇒ enforcement broken on 13.2.0 |
+| P3 | dockerd `--debug` + larger kubelet containerLogMaxSize for dind | config (diagnosis prerequisite; INFO is silent) | High | Confirms itself: next wedge leaves an API-level trail + dump has somewhere to land. Watch: request bodies w/ secrets in logs |
+| P4 | Incident capture runbook (SIGUSR1, socket endpoint differential, events, kubelet/dmesg) | procedure (documented SIGUSR1; class signatures) | High | Confirms itself by naming the class on the next incident; without it every incident stays blind (Loki gap) |
+| P5 | `docker version` exec liveness probe (D56 lever) | config; covers #54017/#53189 only | Medium | Confirms: probe goes red during a daemon-wide wedge → auto-restart ≤~2 min. Blind if our class is per-container #53614 |
+| P6 | Verify/adopt dind cgroup-ns fix (docker-library!587); check node cgroup v1/v2 | config + version | Medium | Confirms: on v2 today, `/proc/1/cgroup` root + nested usage missing from pod metrics; fixed image moves nested procs under the pod cgroup |
+| P7 | json-file `max-size`/max-file + periodic `docker system prune` in dind | config hygiene | Low-Med | Disk pressure already ruled out (D56); bounds growth only |
+| P8 | Downgrade to 27.x/28.x | version-pin | Low — REFUTED | #53614 mechanism predates 29 (unbuffered unchanged since 2019); #54017 is 29.9-only → bump forward, not back |
+
+**Reliability notes.** 5/5: 29.9.2 known-bad + 29.9.3 fixes it [2][3]. 4/5: 13.2.0 enforces
+timeout-minutes (PR merged 2025-09 + demonstrated on 13.0.0; not lab-tested here — the C14a-style
+probe pattern would settle it). 3/5: which class Symptom A actually was — #53614 fits the zero-log
+idle-daemon shape better (no `failed to resolve container image` storm [2] on our pods), #54017 fits
+the timing shape; the Q4 differential settles it on the next occurrence. Weakest claim: cgroup-ns
+metric-blindness (depends on v2, unverified). Open: (a) does our 29.9.2-dind build include
+docker-library!587; (b) gpu node cgroup version; (c) which step streamed big output right before the
+#435 wedge (arms the #53614 trigger); (d) does `docker rm -f` complete on a #53614-wedged container
+(untested upstream — matters for runner cleanup after a timeout abort).
+
+**Sources (R7, read 2026-12-02).** [1] github.com/moby/moby/issues/53614 · [2] github.com/moby/moby/issues/54017 · [3] docs.docker.com/engine/release-notes/29 ·
+[4] github.com/moby/moby/issues/53189 · [5] github.com/moby/buildkit/issues/7409 · [6] github.com/moby/moby/issues/45595 ·
+[7] github.com/moby/moby/issues/41093 · [8] github.com/moby/moby/issues/41827 · [9] code.forgejo.org/forgejo/runner/issues/979 ·
+[10] code.forgejo.org/forgejo/runner/pulls/982 · [11] code.forgejo.org/forgejo/runner/issues/1715 · [12] forgejo.org/docs/latest/user/actions/reference/ ·
+[13] github.com/go-gitea/gitea/issues/30161 · [14] docs.docker.com/engine/reference/commandline/dockerd · [15] docs.docker.com/engine/daemon/troubleshoot/ ·
+[16] docs.docker.com/engine/daemon/logs/ · [17] dash0.com/faq/where-to-find-docker-daemon-logs · [18] kubernetes.io/docs/concepts/cluster-administration/logging ·
+[19] github.com/docker-library/docker/pull/587 · [20] github.com/moby/moby/issues/45378 · [21] docs.docker.com/engine/storage/containerd ·
+[22] docker.com/blog/docker-engine-version-29 · [23] github.com/moby/libnetwork/issues/1113 · [25] github.com/go-gitea/gitea/issues/32694
