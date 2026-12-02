@@ -4,7 +4,7 @@
 # values.yaml comments. Cluster-internal peer engine: no ingress, no secrets.
 apiVersion: v2
 name: radiance
-version: 2026.12.7
+version: 2026.12.8
 appVersion: "2.4.1"
 dependencies:
 # The repo app-template idiom: the single dep bundles the common chart
