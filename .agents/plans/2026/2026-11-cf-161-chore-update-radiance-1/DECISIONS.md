@@ -495,6 +495,19 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   byte-identical, and the ledger framing follows RESEARCH §4.3: M is priced by the per-card KV
   envelope, `host-pool-mib` sizes the experts' tier (it is NOT the M ledger).
   `ACCEPTED_SHORTFALL` remains exactly {radiance-long-context} — no band authored here.
+- 2026-12-02 human **D25: aggregate-metrics direction ruled (U-17/U-18) — lab dashboard, both
+  panels.** The owner ruled: (a) a NEW lab-owned `radiance-fleet` dashboard beside the vendored
+  one (no overlay — avoids the cf-145 rebase tax; the vendored keeps the per-instance deep-dive
+  role); (b) BOTH third panels — the per-user quotient `sum(decode tok/s) / clamp_min(Σrunning,1)`
+  AND the literal `tok/s × running` product, its title carrying the units warning (tok·req/s²,
+  no physical meaning — RESEARCH Round 3 settled the product is a unit trap and the quotient is
+  the log-comparable figure); (c) recording rules DEFERRED until ≥2 lanes boot. U-16 closed
+  empirically (EXPLORE, dated): live gauges + vllm-style counters under job `radiance`,
+  engine-aggregate labels — TP double-count structurally impossible. Shipped in
+  `services/monitoring/prod/values.yaml` (`grafana.dashboards.inference.radiance-fleet`, inline
+  `json:` mirroring cf-145's wiring); every expr evaluated live pre-commit and re-evaluated by
+  the scoped review (APPROVED). Owner-side after sync: watch the download-dashboards init,
+  expect the stale-vllm dashboards to RESURRECT (cf-131 retirement is the place to kill them).
 
 ## Owner batched round — dispositions (2026-11-30)
 
