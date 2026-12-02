@@ -473,6 +473,28 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   roster note's period-free table blob holds whole-token id occurrences, so single-occurrence
   plants mislead — erase ALL whole-token occurrences to test an id arm.
 
+- 2026-12-02 human **D23: model routing ruling for work going forward.** The owner changed the
+  served `gpu-ai` catalog's loaded model to the i4r quant and ruled that ALL agent work from now
+  on runs on `gpu-ai/qwen3.8-flash-next-radiance-i4r` (both tiers) until superseded by a fresh
+  owner word — superseding the D16-era `…-radiance` default for new launches. For the next card's
+  kickoff the Model(s) checklist consumption still comes first; this ruling fills the Local-lane
+  default.
+- 2026-12-02 human **D24: seqs admission raise on `radiance-i4r` (4 → 12).** The owner scaled
+  the lane live: admission stalls at 4 running with the KV pool at ~33%. The lane authors
+  `RADIANCE_MAX_NUM_SEQS "12"`; by the D-16 per-lane law this one env line is the lane's whole
+  seqs authority and moves its receipt-gate M bar to 12 (the six fallback lanes keep 8).
+  CONSEQUENCE, stated at the ruling site (the F-1 finding, corrected by the scoped review's
+  major 1): the predicted print for i4r at 262144 is **≈8.4** (RESEARCH §4.3 [A]) — the figure
+  that CLEARED the old bar 8, which was D13's whole pair point — so **the raise itself flips
+  this lane from predicted-pass to predicted-refuse at bar 12**; the lane stays PROVISIONAL-open
+  until the owner closes that receipt with a dated act (band or explicit pass, G2 precedent
+  shape). Lowering the env to unstick the gate is NOT the fix; D13's i6r one-liner answers the
+  pair-bar miss, a different miss. The worst-case 12×full-length overcommit is accepted on the
+  owner's observed short-prompt utilization; `host-pool-mib` and every other lane stay
+  byte-identical, and the ledger framing follows RESEARCH §4.3: M is priced by the per-card KV
+  envelope, `host-pool-mib` sizes the experts' tier (it is NOT the M ledger).
+  `ACCEPTED_SHORTFALL` remains exactly {radiance-long-context} — no band authored here.
+
 ## Owner batched round — dispositions (2026-11-30)
 
 - 2026-11-30 human **Q1 (catalog ladder) — RULED, recommendation adopted VERBATIM**: the

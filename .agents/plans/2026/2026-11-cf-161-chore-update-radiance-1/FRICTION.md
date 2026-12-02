@@ -105,3 +105,11 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   /tmp/radiance.yaml) and was not edited. Teeth re-proven both ways (planted
   --config /elsewhere.yaml red; missing --config red; clean control green). Never
   re-tighten T2 to a literal /tmp equality while compose_serve_argv sets TMPDIR.
+- [coord/test seqs-12, 2026-12-02, F-1 DEFINED + CORRECTED]: "F-1" is the seqs-12 test-lane
+  apply-review finding that the D24 ruling's OPERATIONAL consequence (predicted print refuses
+  the raised bar; lane stays PROVISIONAL-open; env-lowering is not the fix) was disclosed
+  nowhere in one place — landed as the dated block at the values.yaml ruling site. The scoped
+  review then caught the coord-authored figure itself: "~4.x" is the DEPTH lane's print;
+  i4r at 262144 is ~8.4 (RESEARCH 4.3 [A]), which CLEARED bar 8 — the raise flips the lane
+  from predicted-pass to predicted-refuse. Lesson: when quoting a predicted print, name the
+  lane AND window from RESEARCH 4.3 — never carry a "~4.x"-class figure across lanes.

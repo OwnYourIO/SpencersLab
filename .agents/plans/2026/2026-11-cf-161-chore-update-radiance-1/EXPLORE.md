@@ -405,3 +405,228 @@ attempted (out of scope); `/diagnostics` per receipt ITEM1 stays an owner-run co
   listening :8000, live traffic at 76–171 tok/s; but the pool-backs print says **4.7 < 8**
   (the D9(a) bar), plus an RLIMIT_MEMLOCK pin failure warning and prefix-tier-full
   warnings to price.
+
+## Model-dir sharing scout (2026-12-02, post-final-review owner ask)
+
+Owner question grounded, facts only: can the radiance lanes' models dirs be shared via a
+hostPath / local-path style mount instead of each lane carrying its own copy? Baseline:
+this worktree `cf-161-chore-update-radiance-1` @ `6fd798141`. Citations: file:line for
+repo reads, `LIVE:` for readonly-gpu-kubernetes reads taken this session (no writes, no
+exec — no tier grants exec).
+
+**HEADLINE FACT (premise correction):** the "each lane carries its own copy" premise is
+FALSE at the volume layer TODAY. All seven radiance releases already mount ONE shared PVC
+(`llama-swap`, ns `default`) at `/models`, and the four flash lanes already point at the
+SAME file path with the SAME lfsSha — one physical pack, one marker, four readers. The
+sharing the ask contemplates is the shipped shape; the per-release bytes are only the
+fetch/serve ConfigMap and the lane env. Evidence in §1 and §4.
+
+### 1. How a radiance models dir is built and mounted TODAY (charts/radiance)
+
+- The chart is a pure app-template shell (dependency `charts/app-template-5.0.1.tgz`;
+  `templates/` holds only `NOTES.txt`) — ALL volume machinery lives in values.
+- **The models volume is ONE existing-claim persistence entry:**
+  `persistence.models.existingClaim: llama-swap` — `charts/radiance/values.yaml:657-658` —
+  a LITERAL claim name (no release prefix), mounted per actor: serve container
+  `/models` `readOnly: true`, `radiance-fetch` init `/models` writable (:659-665). The
+  header calls it "the shared models claim" (:19) and the entry comment: "the EXISTING
+  500Gi llama-swap claim, mounted per ACTOR … RWO same-node multi-attach is the lab's
+  single-node pattern (vllm/strata/llama-swap all already ride this claim)" (:648-656;
+  the 500Gi figure is the gpu-ai era — on gpu it is the 300Gi claim, §2/§4).
+- The chart creates NO PVC: app-template "renders no PVC for existingClaim entries"
+  (law stated at `charts/vllm/values.yaml:563-564`); the claim is created by the
+  llama-swap chart — `charts/llama-swap/templates/pvc-llama-swap-default.yaml:1-13`
+  (name `llama-swap`, ns default, ReadWriteOnce, size
+  `{{ .Values.modelsPvcSize | default "300Gi" }}`; `charts/llama-swap/values.yaml:8-10`
+  — gpu rides 300Gi, gpu-ai overrode 500Gi).
+- Other volumes: `radiance-fetch-script` ConfigMap (the whole-ConfigMap carrier,
+  values.yaml:671-681) and `shm` emptyDir medium Memory 2Gi (:688-693). No other volume
+  exists on the pod.
+- **No hostPath/local-path/modelsHostDir anywhere in this chart, and the absence is
+  test-pinned:** `charts/radiance/tests/test_render.py:64-78` ("hostPath volumes rendered
+  … the named pool makes kfd/dri hostPaths obsolete (and illegal)") and :252; the Q7
+  comment `charts/radiance/values.yaml:694-697`. Repo-wide grep: `modelsHostDir` → zero
+  hits; `RADIANCE_HOME` → zero chart hits (§5); `/.vllm` → zero hits.
+- **Fetch/seed init:** `initContainers.radiance-fetch` = `curlimages/curl:8.23.0`
+  (BusyBox-applet premise pin, values.yaml:568-597), runs the chart-owned fetch FORM
+  `fetch.sh` (:153-196): scalars PACK/LFS_SHA/URL/MARKER substituted from lane values
+  (:159-162), loud guard on empty scalars (:163-166), marker-skip when marker+pack
+  present (:168-171), `curl --continue-at -` resume with rc 33 tolerated (:173-182),
+  `sha256sum` equality gate against `lfsSha` (:190-194), `touch "$MARKER"` ONLY on a
+  match (:195). Resource budget 1000m/2Gi (hash is single-core busybox, :603-624).
+- **Serve FORM model-path:** required env guard `RADIANCE_MODEL_PATH` (:242), rendered as
+  the `models.<served-id>.model:` byte (:341-342); the lane authors the env in its
+  services block (D43 law).
+- **Sizes:** flash pack `qwen3.8-next-flash-iqr-v4.rad` = 121,678,372,864 B (113.32 GiB),
+  lfs `25aff8c9…`, ungated — ledger at `services/gpu/prod/values.yaml:1505-1514`; q27
+  pack `qwen3.8-27b-iq8r-dflash.rad` = 30,876,340,224 B (28.76 GiB), lfs `9388f4c0…` —
+  ledger :1992-2002. Together 142.08 GiB against the 300Gi claim = the cf-160 Q11
+  stay-300Gi ACCEPTED-HEADROOM ruling (`services/gpu/prod/values.yaml:409-413`,
+  restated :2010-2015).
+- **The pack/marker sharing is already the documented design:** four releases author the
+  identical triple `modelPath: /models/radiance/qwen3.8-next-flash-iqr-v4.rad` + lfsSha
+  `25aff8c9…` + `marker: /models/radiance/.staged-$LFS_SHA` (fn :1532/:1547-1549,
+  flash-tp1 :2242/:2246-2248, i4r :2713/:2719-2721, long-context :2924/:2930-2932 — the
+  $LFS_SHA interpolation makes the marker one filename per byte-identical pack,
+  :1542-1545); THREE releases share the q27 pack identically (:1979/:2023-2025,
+  :2418/:2421-2423, :2556/:2560-2562). PACK-SKIP paragraphs: "this twin shares ONE pack
+  and ONE marker with its TP2 sibling and the fn lane on the one shared PVC" (:2232-2236);
+  "one pack serves both flash releases from the shared models PVC" (:2706-2710); "one
+  pack now serves all FOUR flash releases … from the shared models PVC" (:2915-2921).
+- The per-release-differentiated volumes are exactly: the ConfigMap name
+  (`gpu-radiance-<lane>`), and nothing else (LIVE, §4).
+
+### 2. charts/llama-swap and charts/vllm — the fleet's other model consumers
+
+- `charts/llama-swap`: `persistence.models.existingClaim: *chartName` (anchor = `llama-swap`)
+  with `globalMounts: /models` — `charts/llama-swap/values.yaml:1440-1448`; same claim,
+  chart-owned ("strata legitimately shares /models (Q3 ruling — the EXISTING llama-swap
+  claim mounted whole, this chart creates no second PVC; tests pin that). RWO multi-pod
+  same-node mount on local-path is the single-node-cluster pattern" :1441-1444). HF
+  downloads cache onto it (`LLAMA_CACHE: /models` :1010-1011); the whisper init WRITES
+  `/models/whisper` (:565-569); strata's engine/packs live under `/models/strata/…`
+  (:1803-1854). Its only hostPath pair is the strata DEVICE volumes `/dev/kfd` +
+  `/dev/dri`, `enabled: false` gated (:1473-1496).
+- `charts/vllm` (dormant since cf-143 C01): models = the same literal claim
+  `existingClaim: llama-swap` (:553-561, serve + init advancedMounts); a SECOND
+  hand-written claim `vllm-cache` (RWO, 10Gi, no storageClassName → cluster default)
+  carries the compile caches `VLLM_CACHE_ROOT=/cache/vllm` etc. (:314-324;
+  `templates/pvc-vllm-cache.yaml:1-17`); hostPath exists ONLY as privileged device nodes
+  `/dev/kfd` CharDevice + `/dev/dri` Directory (:583-595); the staging init runs
+  `runAsUser: 0` — "the claim-ownership fact: the /models trees … are root-owned, and
+  this container is the one that writes them" (:517-525).
+- **Repo-wide hostPath inventory (none for model bytes):** `charts/vllm` devices;
+  `charts/llama-swap` strata devices; `charts/tvheadend/values.yaml:93-94` (`/dev`);
+  `charts/amd-gpu/values.yaml:180-181` (`/var/lib/kubelet/device-plugins`);
+  `charts/seaweedfs/values.yaml:193-207` etc. (commented-out `hostPathPrefix` options
+  only, unselected); `charts/hivetools/values.yaml:102` notes the Toolhive MCPServer
+  CRD's volumes are HostPath-only (CRD limitation, no model data). `services/gpu-ai/`
+  hostPath prose (:221-240) is the strata/vllm device lane, gpu-ai-side.
+- **Local-path is the repo's default dynamic class but is never DEFINED in-repo** —
+  dozens of `storageClass: local-path` PVC templates (e.g.
+  `charts/rallly/templates/pg-rallly.yaml:12`,
+  `charts/home-assistant/templates/pvc-home-assistant-default.yaml:15`) rely on the
+  cluster default (LIVE §4: `local-path` is the DEFAULT StorageClass, provisioner
+  `rancher.io/local-path`). `charts/tvheadend/TVHEADEND_IMPLEMENTATION_PLAN.md:208/417`
+  mentions a ReadWriteMany local-path plan — historical doc, never shipped that shape.
+- **RWX sharing that DOES exist is SeaweedFS, not local-path:** static PV+PVC pairs with
+  `storageClassName: ""` + `Retain`, doctrine codified in
+  `skills/helm-chart-creation/references/storage-and-secrets.md:90-206`; on gpu:
+  `services/gpu/prod/templates/pvc-dev-seaweedfs.yaml`, `pvc-knowledge-seaweedfs.yaml`,
+  `pvc-media-seaweedfs.yaml` (all RWX). No model claim rides RWX anywhere.
+- `charts/base/templates/` contains NO PVC/PV/StorageClass template (8 files: appset,
+  traefik, cert-manager, secrets) — storage enters only via per-chart/service templates.
+
+### 3. Repo storage doctrine (references + storageClass census)
+
+- The shared-storage doctrine is the conditional-PVC + `shared-storage` override pattern
+  ending in SeaweedFS RWX static PVs (`storage-and-secrets.md:90-206`, worked example
+  :190-206). Model weights sit OUTSIDE it: the models claim is a plain RWO local-path
+  PVC, deliberately shared by literal-name `existingClaim` mounts (§1/§2).
+- Repo-defined StorageClasses exist only in `services/infra/prod/templates/pvc-storage-classes.yaml:1-43`
+  — four `seaweedfs-csi-driver` classes (infra cluster); nothing under charts/ defines one.
+- `local-path` caveat recorded in-repo: ReclaimPolicy Delete (`pvc-home-assistant-default.yaml:4`,
+  `erp-next/templates/pvc-erp-next.yaml:12`) and no expansion (`ilias/templates/mariadb-ilias.yaml:26`,
+  `minuspod/templates/pvc-minuspod-default.yaml:3` — "local-path does not enforce
+  capacity") — matching the live gpu class (LIVE §4: AllowVolumeExpansion false, Delete).
+
+### 4. LIVE gpu-cluster reads (2026-12-02, readonly-gpu-kubernetes, no exec)
+
+- **StorageClasses (2):** `local-path` — `(default)`, provisioner `rancher.io/local-path`,
+  ReclaimPolicy **Delete**, `WaitForFirstConsumer`, AllowVolumeExpansion **false** (age
+  478d); `seaweedfs-storage` — `seaweedfs-csi-driver`, Delete, Immediate, expansion true.
+- **PersistentVolumes:** FOUR static RWX seaweedfs PVs (StorageClass `""`, Retain, Bound):
+  `dev-shared` 1000Gi, `knowledge-shared` 3000Gi, `markdown-shared` 3000Gi, `media-shared`
+  32Gi. Everything else is dynamic `local-path` RWO (`pvc-<uuid>`, Delete). **Zero
+  hostPath-source PVs exist on the cluster.**
+- **The models claim:** PVC `llama-swap` (ns `default`, RWO, **300Gi**, Bound, class
+  `local-path`, age 139d) → PV `pvc-4acf4998-ddd4-49d1-b103-c5f3721cd284`. The PV source
+  is **`local:` (not csi, not hostPath)**: `local.path:
+  /var/lib/rancher/k3s/storage/pvc-4acf4998-ddd4-49d1-b103-c5f3721cd284_default_llama-swap`,
+  nodeAffinity `kubernetes.io/hostname In [gpu]`, reclaim Delete — i.e. the cluster's
+  own provisioner already materialises the shared dir as ONE node-local directory; a
+  hostPath-style sharing fact, readable straight off the PV.
+- **The seven radiance releases** (ns `default`, apps `gpu-radiance{,-q27,-flash-tp1,-q27-tp2,-q27-i4r,-i4r,-long-context}`):
+  Deployment pod volumes IDENTICAL across the sampled five (fn, flash-tp1, i4r,
+  long-context, q27): `models` → `persistentVolumeClaim.claimName: llama-swap` (same
+  claim everywhere — proving the literal name is not release-prefixed),
+  `radiance-fetch-script` → per-release ConfigMap `gpu-radiance-<lane>`, `shm` → emptyDir
+  Memory 2Gi. Pod securityContext `runAsUser/runAsGroup 65532`, `fsGroup 65532`
+  `OnRootMismatch`, `supplementalGroups [486]`, seccomp Unconfined; init `radiance-fetch`
+  = `curlimages/curl:8.23.0`. fn 1/1 UP; the six siblings replicas 0.
+- **Router `gpu-llama-swap` pod:** volumes `config`/`tools` ConfigMaps + `models` →
+  claim `llama-swap`; NO hostPath rendered (strata stays OFF on gpu) — the root-uid
+  consumer of the same claim.
+- **Node `gpu`:** capacity == allocatable memory `150805900Ki` (~143.8 GiB);
+  ephemeral-storage capacity `1047525312Ki` (~999 GiB), allocatable 1019032622715 B
+  (~949 GiB — the kubelet's own accounting of the FS under its root dir); `amd.com/gpu 2`
+  + `amd.com/gpu-r9700 2`, no `gpu-w7900`; DiskPressure False. The node's mount table is
+  NOT readable through the API (owed read below).
+
+### 5. Constraints a shared dir would hit (facts only)
+
+- **Checksum authority:** the lane block's `lfsSha` (fn ledger
+  `services/gpu/prod/values.yaml:1505-1514`) is the verification envelope the chart FORM
+  enforces in-cluster (`charts/radiance/values.yaml:190-195`); the `.staged-<sha>` marker
+  IS the landed-pack provenance (:183-189 comment) and the C06 runbook step 4 re-checks
+  on-target: init log line + `ls -ln` of the HOST dir
+  `/var/lib/rancher/k3s/storage/*llama-swap*/radiance/` expecting owner/group `65532:65532`,
+  full `sha256sum` only if the marker is doubted
+  (`.agents/notes/radiance-on-target-acceptance.md:548-575`). Dual-edit legs red any
+  half-move of modelPath/env/lfsSha together (e.g. `services/gpu/prod/values.yaml:1530-1531`,
+  :2716-2717) — a pack retarget already moves all four flash lanes' ledgers at once.
+- **Ownership/uid:** pods run `65532:65532` + fsGroup OnRootMismatch
+  (`charts/radiance/values.yaml:392-434`); "the claim's dir itself is provisioned
+  world-writable (local-path default)" (:427-433). Existing writers differ per tenant:
+  radiance inits write 65532-owned trees; the vllm staging init writes root-owned (:517-525
+  `runAsUser: 0`); llama-swap/strata run root ("no consumer of the shared claim runs it
+  [65532] … llama-swap/vllm/strata are root" :397-400). The runbook's FIRST TRAP
+  paragraph binds readability of the landed tree by 65532 through fsGroup
+  (`radiance-on-target-acceptance.md:577-579`). Host-side directory ownership is NOT
+  API-readable (owed read).
+- **No writer serialisation exists:** `fetch.sh` is marker-check → resume-fetch → hash →
+  touch (:153-196) with no lock file, no flock, no per-lane staging path. Today that is
+  moot for the flash pack because fn keeps it staged (marker-skip on every sibling boot,
+  :2232-2236); but two lanes staging a NEVER-yet-staged pack simultaneously would
+  double-write the same `$PACK` path. (Fact, no risk judgment.)
+- **Co-boot rows (roster note steady-state table, `.agents/notes/radiance-multi-instance-roster.md:116-170`):**
+  with fn UP every other lane Pends (claim math :119); the ONLY claim-schedulable YES
+  pair post-cf-161-C04 is **q27 TP1 + a q27 TP2 variant** — 1 W7900 + 2 R9700, RAM
+  24 + 24 + ~25 ≈ 73 ≤ 137.5 (:162-164) — i.e. a cross-pack co-boot NEVER currently
+  schedules: flash-TP1 + q27 (the old YES row) became CLAIM-blocked on the one-card
+  W7900 (:167-168), and every flash-TP1+TP2 / fn+TP1 row is RAM-closed at 110+24(+110)+~25
+  > 137.5 (:165-166). All flash-pack TP2 pairings close twice over (claims then RAM,
+  :126-128). So today the only co-boots are SAME-pack lanes (two q27-pack readers); no
+  pair of co-booting lanes ever writes DIFFERENT packs concurrently (fn alone is the
+  only UP flash-pack reader).
+- **Engine-side cache/tune paths:** NO `RADIANCE_HOME` or `memory.disk-tier` knob ships
+  anywhere ("verified: no hit in charts/radiance or the gpu values" —
+  `2026-11-cf-161-chore-update-radiance-1/DECISIONS.md:513-516`); the engine-side tune
+  store `$RADIANCE_HOME/tune/<machine>.tune` is per-machine, keyed by op identity, and
+  whether the YaRN lane shares it with unscaled fn is the open U-5 boot-print question
+  (`RESEARCH.md:283-288`, plan U-5 :141-143) — no path authored in the tree. The disk
+  ngram tier (`RADIANCE_NGRAM_PLACEMENT disk`, e.g. `services/gpu/prod/values.yaml:1779`)
+  is O_DIRECT and writes to the CONTAINER root FS — "the engine writes scratch + the disk
+  ngram tier … the root FS is its scratch" (`charts/radiance/values.yaml:551-553`); the
+  tier "never enters page cache" (`services/gpu/prod/values.yaml:1568-1571`). NOT on
+  `/models`. `RADIANCE_HOST_POOL_MIB` (:1768) is pinned HOST RAM — no mount path of any
+  kind (the FORM arm `host-pool-mib:` just forwards the number,
+  `charts/radiance/values.yaml:283-284`).
+
+### Owed reads (need exec/host or a booted lane — no agent tier grants exec)
+
+1. Host dir facts behind the shared claim (ownership/mode/du of
+   `/var/lib/rancher/k3s/storage/pvc-4acf4998-ddd4-49d1-b103-c5f3721cd284_default_llama-swap/radiance/`
+   incl. the `.staged-*` marker set — expect exactly two markers):
+   `ls -ln /var/lib/rancher/k3s/storage/*llama-swap*/radiance/ && du -sh /var/lib/rancher/k3s/storage/*llama-swap*`
+   (owner-run on node `gpu`, the runbook step-4 shape).
+2. Which filesystem/capacity actually backs that path (the API shows only kubelet
+   ephemeral-storage ~949 GiB allocatable): `df -h /var/lib/rancher/k3s/storage` on node `gpu`.
+3. U-5 tune/prefix-store evidence (whether an engine tune store lives under the root-FS
+   `$RADIANCE_HOME` and whether lanes share it): readable from pod logs the moment the
+   i4r/long-context lanes are UP — `pods_log` once booted; today they rest at 0 and have
+   no log.
+4. Byte-level proof the four flash lanes read ONE file (not four): covered by §1/§4
+   (same path, same claim, one PV `local.path`) — a `stat` of
+   `…/radiance/qwen3.8-next-flash-iqr-v4.rad` (one inode, size 121678372864) is the
+   owner-run confirmation shape.

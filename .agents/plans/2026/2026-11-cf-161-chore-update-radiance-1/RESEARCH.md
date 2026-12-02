@@ -991,3 +991,444 @@ Nothing here is agent-executable and none of it is a repo change.
 | No Kubernetes/containerd per-pod rlimit route; node-only fix; node-wide roll | SOURCED | 9/10 | v2.3.4 + runc 1.4.0 + k3s install.sh + issue tracker; a newer containerd could add a knob |
 | io_uring rings exempt again at 7.3 (chart comment stale) | SOURCED | 8/10 | v7.3 tag carries the fix; the node build could lag — U-14 |
 | Round 1's host-RAM ledger for the 512k lane is unaffected by the memlock question | SOURCED | 8/10 | [E8] `mlocks=false`; cgroup `memory.max` remains the real ceiling |
+
+---
+
+# Round 3: aggregate throughput metrics (2026-12-02)
+
+Owner-ordered round (`agent-research`, 2026-12-02, after `plan_status: complete`). Question: the
+engine's logged/served numbers "look per-thread/per-worker" and the owner wants an **aggregate** —
+fleet-lane-level tokens/sec, number-running, and their product; worst case a custom panel with
+tok/s, num-running, and the product. RESEARCH ONLY — this round designs nothing, builds nothing,
+and changes nothing; it ranks the options and names what the owner's direction decision hinges on.
+
+**Method note.** STORM pass with five lenses (engine-semantics reader, Prometheus-aggregation
+operator, fleet-SRE for comparable engines, log-pipeline operator, ingest-cost keeper). Every
+engine claim was read **today** from the radiance sources at the shipped tag `v2.4.1`
+(same pinned ref as rounds 1–2); every fleet-practice claim from a primary
+web source read today (register `[W#]`) or the repo (register `[D#]`); prior-round facts are cited,
+not re-derived. Evidence classes: **[E]** engine source @ v2.4.1, **[W]** web primary (read
+2026-12-02), **[D]** repo file/line or prior ticket, **[M]** measured receipts (rounds 1–2),
+**[A]** arithmetic, **[I]** inference.
+
+## R3.0 TL;DR (round 3)
+
+1. **The numbers are not per-worker.** `/metrics` is one registry per engine process with exactly
+   the label set `{model_name, engine="0"}` — no worker/rank/device label exists at all — and its
+   counters are pulled from the **single Scheduler** of the process, whose step loop counts each
+   generated token **once per row per step** regardless of how many cards shard the batch. [E1][E2][E3]
+   For a TP2 lane, `sum` across scrapes **does not double-count**: there is one reporter, not two.
+2. **What looks per-worker is the LOG surface, and it is deliberately so.** Boot lines emitted by
+   rank threads carry a rank tag (`W[0] …`) and state **per-card** figures ("9.52 GiB a card",
+   `7.36 KiB a token`); the `… 117.1 tok/s` line is **per finished request** — the engine's own
+   comment calls it "this request's share of what /metrics aggregates". [E4][E5][E6][M1] The
+   printed **M is a capacity ratio** (pool tokens ÷ ctx, computed once per boot), not a rate and
+   not a worker count. [E5]
+3. **The aggregate already exists, already scraped.** v2.4.1 serves engine-aggregate throughput
+   two ways — the exact counters (`radiance:decode_tokens_total` et al., which the shipped panel
+   already turns into tok/s with `rate()`) and **self-reported rate gauges**
+   `radiance:decode_tokens_per_second` / `radiance:prefill_tokens_per_second` (a 1-second decaying
+   window) that close cf-145's open question O-1 in the positive. [E2][E3][E7][D4] The scrape path
+   (annotation pair → job `radiance` → central Prometheus) is shipped and 15 s on gpu; **the
+   missing piece is only a lab-owned aggregate VIEW (panels/queries) — zero new series, zero new
+   infrastructure.** [D1][D2][D6]
+4. **The "product" is a unit trap.** Aggregate tok/s is already the per-lane sum; multiplying it by
+   num-running yields `tokens·requests/s²`, which measures nothing. The quantity that product
+   shape suggests — per-user tok/s — is the **quotient**: `Σ tokens/s ÷ Σ running` (and THAT is
+   what the log-line tok/s is comparable to). [W5][A1]
+5. Ranked: **(1)** query-time aggregate panels on the existing series (0 new series);
+   **(2)** optional recording rules for last-known-value continuity (few new series);
+   **(3)** Loki metrics-from-logs only for a per-request view (0 series, weakest robustness);
+   **(4/5)** router-side aggregate and an exporter sidecar — rejected (llama-swap ships no
+   Prometheus surface in this repo). Plus one owner receipt: confirm the v2.4.1 target live under
+   job `radiance` and the two gauges present (U-16).
+
+## R3.1 Q1 — what the engine exposes, and whether any of it is per-worker
+
+**The HTTP surface.** `GET /metrics` (Prometheus text 0.0.4), plus `GET /stats`, `/load`,
+`/version`, `/diagnostics`, `/sessions`, `/history`, and a built-in dashboard at `/` ("live VRAM,
+throughput, draft acceptance, queue depth and fleet state") — one HTTP server per engine process,
+the same one the chart scrapes on `podIP:8000`. [E8] "Fleet state" here is radiance's own
+multi-model fleet mode (`/admin/fleet`, `docs/MULTIMODEL.md`) — **not** this lab's shape: the
+fleet runs one release (one pod, one process, one model) per lane, so the engine's fleet concept
+is out of scope for the aggregate question. [E8][I1]
+
+**The label set — the crux of "per-thread".** `metrics.h` states the contract: "Names, bucket
+boundaries and the label set (`model_name`, `engine`) are copied exactly from vLLM, so existing
+vLLM dashboards and alerts work unchanged"; the rendered labels are literally
+`labels_ = "{model_name=\"…\",engine=\"0\"}"` — `engine` is a constant `"0"`. There is **no**
+`worker_id`, no `rank`, no `device` label on anything: a TP2 lane exposes one series per metric,
+engine-aggregated. [E1][E2]
+
+**Where the numbers come from.** `Metrics::sample()` runs at scrape time and pulls the
+`SchedMetrics` snapshot **from the scheduler** — `g_running_ ← m.running`, `g_waiting_ ←
+m.waiting`, `g_kv_util_ ← m.kv_util`, and every `radiance:*_total` counter via `advance_to(m.*)`;
+"the counters beside them are exact". [E2][E3] One scheduler per model per process drives the TP
+step loop: `step_decode_tok_ += 1 + a` once **per sequence row per step** (row = request slot,
+not device), then `m_.decode_tokens += step_decode_tok_` once per step. [E7] Tokens are therefore
+counted once per generation event no matter how many cards computed the step — **the counter is
+the lane's output, not a shard's**. The same header notes what is deliberately NOT emitted
+(`vllm:iteration_tokens_total`, `vllm:request_queue_time_seconds` — "belong to the scheduler's
+step loop … an approximation would mislead"), which is evidence the exposition is curated around
+the one engine-level truth, not per-thread plumbing. [E1]
+
+**The rate gauges (cf-145 O-1, answered).** v2.4.1 renders two gauges:
+
+```
+radiance:prefill_tokens_per_second  — "Prefill throughput over the scheduler's recent window."
+radiance:decode_tokens_per_second   — "Decode throughput over the scheduler's recent window."
+```
+
+sourced from `SchedMetrics.{prefill_tps,decode_tps}` — "tokens over wall time in a 1-second
+decaying window (Scheduler::step_finished); the counters beside them are exact". [E3][E7] This is
+exactly the SGLang-style self-reported instantaneous rate cf-145 recommended upstream and flagged
+as absent from the v1.17.0 dashboard JSON — it exists at the shipped tag. [D4][W2] Because it is
+an engine-side ~1 s window scraped every 15 s, read it as "instantaneous sample, aliasing risk",
+and prefer the counters' `rate()` (or the recording rule, R3.4) for anything steady-state. [I2]
+
+**The metric families the aggregate panel will use** (all verified present in the shipped
+dashboard's queries and/or the exposition source): `radiance:decode_tokens_total`,
+`radiance:prefill_tokens_total`, `radiance:attn_cached_tokens_total`,
+`radiance:linear_cached_tokens_total`, `radiance:engine_steps_total` + `_{prefill,mixed,decode}`,
+`radiance:engine_step_seconds_total` + `_decode`, the `radiance:draft_*` family,
+`radiance:http_queue_depth`, `radiance:num_requests_preempted`, and the vLLM-compat set
+`vllm:prompt_tokens_total`, `vllm:generation_tokens_total`, `vllm:request_success_total`,
+`vllm:num_requests_running`, `vllm:num_requests_waiting`, `vllm:kv_cache_usage_perc`,
+`vllm:num_preemptions_total`, TTFT/ITL/E2E histograms. [E2][E9]
+
+**The log surface — why it LOOKS per-worker.** Three different line classes, only one of which is
+a rate:
+
+| Line | Where | Scope | Class |
+|---|---|---|---|
+| `W[0] device: …` (pin warning, device lines) | logger rank-tags lines printed by **rank threads**: "Thread-local: the ranks' declare threads run concurrently and each tags its own lines"; tag shape `W[0]` / `[model/rN]` | one line **per rank**, figures **per card** | [E4][M1] |
+| `I kv: the cache can grow to 9.52 GiB a card … 4.7 sessions at 262144, 7.36 KiB a token` | boot report | capacity, **expressed per card**, printed once | [E5][M1] |
+| `I kv: the pool backs 59% of the worst case (8 sequences all at 262144 tokens), 4.7 full-length sessions` | `core/mem/vram_budget.cpp:364-374` (`RAD_INFO`), "a provisioning choice, **reported**, not warned about" | **capacity ratio** `M = backed-tokens ÷ ctx` (× paged share); engine-level; printed once | [E5][M1] |
+| `req <id> done finish=… prompt=… (cache …) gen=… ttft=… 117.1 tok/s 12.34s` | `core/server/server.cpp:~1029-1045`; `rate = (n_gen − 1) / decode_span` | **one finished request's average decode rate** — comment verbatim: "this request's share of what /metrics aggregates" | [E6][M2] |
+
+So the owner's read is half-right in the useful way: the LOGS are per-rank (device lines) and
+per-request (tok/s lines), and the boot figures are per-card — but `/metrics` is none of those: it
+is one engine-level registry, and the engine documents the relationship between the surfaces
+itself (log = one request's share; `/metrics` = the aggregate). The M print the receipt gate
+adjudicates is a boot-line capacity statement — it is not a throughput figure and has no aggregate
+to take. [E5][E6][D9]
+
+## R3.2 Q2 — how comparable engines do this, and the TP double-count question
+
+**vLLM (the namespace radiance copies).** Metrics are collected **in the API-server/frontend
+process** from the `EngineCoreOutputs` stream — the frontend collects the total number of new
+tokens generated in this iteration — with the single label `model_name` added to every metric;
+multiprocess mode only matters for `--api-server-count > 1`, and TP workers are not metrics
+reporters at all. `vllm:num_requests_running` is one gauge per instance ("Number of requests in
+model execution batches"). The `LoggingStatLogger` prints the engine-level line every 5 s
+(running/waiting, prompt/decode tokens-per-second over 5 s) — an engine aggregate, like radiance's
+counters. Notably, vLLM **deprecated and removed its own engine-side throughput gauges**
+(`vllm:avg_prompt_throughput_toks_per_s`) in favor of counters + `rate()` — the opposite
+philosophy to radiance keeping BOTH, and the reason "sum of rates" is the house convention there.
+[W1] vLLM's own dashboards (fetched by cf-145): **no instance variable at all**, `sum
+by (model_name)(rate(...))` first-rate-then-aggregate, 12 h default ranges. [D4]
+
+**SGLang.** Engine-level gauges printed as-is: `sglang:gen_throughput` ("The generate throughput
+(token/s)", one value per server), `sglang:num_running_reqs`, `sglang:num_queue_reqs`, labelled
+`model_name`; per-GPU signals are **explicitly named per-GPU** (`sglang:estimated_flops_per_gpu_total`
+"…_per_gpu_total … Use rate() to get per-second values"), and the docs' aggregation example is the
+convention: `sum by (model_name, …) (rate(bucket[5m]))` inside `histogram_quantile`, "the gauge is
+summed over processes". That naming discipline is exactly the anti-double-count hygiene: per-GPU
+series carry `per_gpu` in the name; engine totals do not. [W2]
+
+**TGI.** Exposes `/metrics` "to monitor performance … autoscale … identify bottlenecks"; batch
+gauges (`tgi_batch_current_size` etc.) are per **backend shard** (one router fronts N shards) — so
+the fleet aggregation there is summing independent shard instances, same as summing lanes here.
+[W3]
+
+**llama.cpp.** `llama-server` metrics are **opt-in** (`--metrics`, "enable prometheus compatible
+metrics endpoint (default: disabled)") and per-server; slot state (`--slots`) is a per-slot debug
+endpoint, not a Prometheus dimension. [W4]
+
+**The explicit answer the brief asks for — does summing a TP2 lane's per-worker tok/s
+double-count?** For **radiance**: the question cannot arise — there are no per-worker series to
+sum (R3.1); summing across `instance`/`pod` sums distinct lanes and is correct, and summing across
+TP shards would be a no-op because the shards expose nothing separately. [E1][E2] As a general
+rule for the fleet: in vLLM and radiance the engine exposes ONE metrics stream per engine process
+and the TP workers never report, so per-instance sums are safe [W1]; double-counting only bites
+when a stack deliberately exposes **per-GPU/per-worker** series (SGLang's `*_per_gpu_*` family;
+any hypothetical per-card exporter) and someone sums them as if they were engine outputs — the
+"same batch, two shards, counted twice" failure mode. [W2][I3]
+
+**The known pitfalls for THIS fleet** (each previously landed in cf-145, restated with today's
+sources): counter resets on lane restart are absorbed by `rate()` but a new pod is a **new series
+set** (`instance = podIP:8000` churn, `instance=~"$instance"` panel filters → blanking; vLLM's fix
+is dropping the instance filter and grouping by model label — here `model_name` is per-lane
+unique, so `sum by (model_name)` IS the per-lane aggregate). [D4][W1] Gauges must never go through
+`rate()` (float gauges produce silently nonsensical results). [W5] Absent lanes have **no series at
+all** (stale-marker semantics: a series not exported "will disappear from graphs at the times of
+their latest collected sample"), so any aggregate is implicitly a sum over BOOTED lanes — resting
+lanes contribute nothing, which is the honest reading of a `replicas: 0` fleet. [W5][D4]
+
+## R3.3 Q3 — the repo-local aggregation paths
+
+PromQL below is shape-correct, not a dashboard commit (research only). Today exactly one lane
+boots (fn, `replicas: 1`), so every fleet sum currently equals the fn lane — that is the designed
+behaviour, not a bug. [D7]
+
+**(a) Native `/metrics` → query-time aggregate panels (the primary path).** Already wired:
+`k8s.grafana.com/scrape` + `metrics.portNumber=8000` on every radiance pod (exactly two keys; a
+third annotation is banned by test law), annotationAutodiscovery → job `radiance` (label fallback
+`app.kubernetes.io/name`), remote-written to the central Prometheus; gpu joins the 15 s umbrella by
+owner ruling. [D1][D2][D6] Does it exist today? The DATA does (once the owner's sync/exec receipts
+close — U-16); the VIEW does not: the provisioned `radiance` dashboard is the upstream
+`radiance.json` fetched by URL at rollout, and it filters **every panel** on `instance` +
+`model_name` — no fleet-total panel exists anywhere. [D4][D5][D8] The queries that answer the
+owner's ask:
+
+```promql
+# fleet (all booted lanes) decode throughput, tokens/s — the primary number
+sum(rate(radiance:decode_tokens_total{job="radiance"}[$__rate_interval]))
+# same, split per lane — model_name is lane-unique (served-id law R6)
+sum by (model_name) (rate(radiance:decode_tokens_total{job="radiance"}[$__rate_interval]))
+# instantaneous engine-self-reported variant (gauge; ~1 s window, aliasing at 15 s)
+sum(radiance:decode_tokens_per_second{job="radiance"})
+# fleet number-running
+sum(vllm:num_requests_running{job="radiance"})
+# per-user (per-running-request) decode share — the quotient the "product" really wants
+sum(rate(radiance:decode_tokens_total{job="radiance"}[$__rate_interval]))
+  / clamp_min(sum(vllm:num_requests_running{job="radiance"}), 1)
+```
+
+**(b) Router-side aggregate.** Dead end as shipped: the llama-swap chart carries no scrape
+annotation, no ServiceMonitor, no metrics wiring (grep-clean across `charts/llama-swap/`), and its
+test suites do not assert one; llama-swap upstream extracts per-response TPS from engine responses
+(cf-105 [64], cited by cf-145) but exposes no Prometheus surface here. An aggregate at the router
+would mean patching/running new exporter code — that is option (e) wearing a costume. Rejected.
+[D10][D4]
+
+**(c) Log-based (Loki Metrics-from-Logs).** Infrastructure exists with zero new parts: the shared
+k8s-monitoring chart ships `podLogsViaLoki.enabled: true` (alloy-logs DaemonSet → central Loki), so
+every radiance pod's stdout — boot prints and request lines — is already in Loki. [D6] LogQL metric
+queries need a numeric label first (`| logfmt` / `| regexp` to extract, then `unwrap` — "label
+filter expressions are the only expression allowed after the unwrap expression"), e.g. extract the
+per-request `tok/s` and average it. [W6] But the semantics decide the verdict: the line is **per
+finished request**, so `avg_over_time` over it yields the mean **per-user** rate (useful, and the
+one number directly comparable to the log the owner reads [E6]) — NOT the lane throughput, which
+would need summing `gen=` over the window and is strictly worse than the counter that already
+exists; idle periods emit no lines at all (no zero-traffic heartbeat), so the stream silently
+gaps exactly when the lane goes quiet. The boot prints (M, per-card pool) are one-shot lines — a
+metric-from-logs "M series" would be an event-extraction curiosity, duplicating what
+`receipt_gate.py` already adjudicates honestly. Verdict: viable side-dish for the per-request view
+only; never the aggregate source. [W6][E6][D9]
+
+**(d) The owner's worst-case custom panel — with the unit sanity.** This is (a) as a lab-owned
+dashboard. The three numbers, then the product, with dimensions flagged:
+
+| Panel | Query (from (a)) | Unit |
+|---|---|---|
+| Fleet decode tok/s | `sum(rate(radiance:decode_tokens_total[$__rate_interval]))` | tokens/s |
+| Fleet number-running | `sum(vllm:num_requests_running)` | requests |
+| Per-user tok/s | quotient above | tokens/s per running request |
+| Literal product | tok/s × running | **tokens·requests/s² — NOT a quantity [A1]** |
+
+The product of a per-lane rate and the lane's running count is dimensionally meaningless
+**because the metrics tok/s is already the lane total** — it does not need multiplying by the
+number of sessions to become aggregate; multiplying an aggregate rate by the session count
+counts every session's throughput again (the same shape of error as the hypothetical TP2
+double-count, self-inflicted at query time). The identity the engine itself draws is
+`per-request tok/s × (their count) ≈ lane tok/s` — so if the intent behind "their product" was
+"reconstruct the total from the per-thread figure", the right panel pair is (lane total) and
+(lane total ÷ running), and their product reproduces the total tautologically. One more honest
+caveat: prefill tokens are a separate counter family (bursty, chunked); a "total throughput"
+panel should either show decode-only or add `rate(radiance:prefill_tokens_total[…])` as its own
+series, never silently mix. [A1][E6][E7]
+
+**(e) Tiny exporter sidecar.** Rejected fast: it would add a scrape target + series per lane, new
+maintained code, and a pod-spec change (every radiance pod spec is under render-test watch, cf-161
+C06's zero-pod-spec discipline) — all to re-expose numbers the engine already exposes natively and
+the umbrella already scrapes. (a)+(d) make it pointless. [D1][D6]
+
+## R3.4 Q4 — price and fit against the cf-145 doctrine
+
+- **(a)/(d): zero new series.** Panels compute at query time over the existing `job="radiance"`
+  target — the same ingest already paid for: the 15 s umbrella was ruled with its measured price
+  (gpu-ai's identical move: **+7.4 % central ingest, 0.7 → 3 GB per 7 d**; gpu comparable-or-more),
+  and the per-pod interval annotation stays banned. A side effect helps the new panels: at 15 s,
+  the `$__rate_interval` floor drops ~4 min → ~1 min, so narrow-range rate panels get honest
+  resolution faster. [D2][D6]
+- **Recording rules (optional follow-on, cf-145's recipe): a handful of series per BOOTED lane.**
+  Example `radiance:decode_tokens:rate5m = sum by (job, cluster, model_name)
+  (rate(radiance:decode_tokens_total[5m]))` evaluated at 1 m → one series per lane, 1/4 the
+  sample rate of a 15 s scrape (cheap next to the raw target), and it gives `last_over_time`
+  "last known value" continuity across a lane going quiet (the cf-145 stat-panel pattern). Laws
+  from its sources: rules never backfill missed evaluations, and remote-write delay argues for
+  windows ≥ a few scrapes — so rules complement, never replace, the raw rate panels. New-series
+  count is bounded and explicit (rule outputs × lane label values), the ONLY new series any
+  recommended option adds. [D4]
+- **(c): zero metric series** (LogQL computes at query time over already-ingested logs — the Loki
+  path is on by default fleet-wide, so no new ingest either); cost is query latency on prose
+  parsing, charged to Loki, not the metrics receiver. [D6][W6]
+- **Resting-lane reality check:** series exist only while a lane is booted and scraped — 7 fleet
+  releases, 1 target today; the aggregate is a sum over the booted subset, matching Prometheus
+  staleness semantics ("disappear from graphs at … their latest collected sample"). A future
+  scale-up (or the two new lanes' first boot) grows the sum with no dashboard change. The
+  receipt-gate M figure stays the boot-capacity witness for each lane, orthogonal to throughput.
+  [W5][D9]
+
+## R3.5 Ranked options
+
+| # | Option | Effort | Confidence | New series / price | What it cannot do |
+|---|--------|--------|------------|--------------------|-------------------|
+| 1 | **Lab-owned aggregate dashboard** (new inline-`json:` entry in `grafana.dashboards.inference`, e.g. `radiance-fleet`; leave the upstream `radiance.json` url entry untouched — no rebase duty) with the R3.3(a) queries + vLLM shape (no instance var, `sum by (model_name)`), cf-145 Q4 provisioning law | S (one dashboard JSON; owner loads it at grafana sync) | **High** — every series verified in engine source @ v2.4.1 + shipped dashboard; wiring already ruled and shipped [E2][E7][D1][D4] | **0 series**; query-time only | Show booted lanes only; gauges alias at 15 s; upstream radiance.json stays instance-filtered (blanking bug class stays there — separate overlay decision stays open per cf-145) |
+| 2 | **+ recording rules** (`radiance:*:rate5m` @ 1 m, new PrometheusRule under `services/monitoring/prod/templates/` — cf-145 route) for last-known-value stats + cheaper panels | S–M (one manifest + rule tests) | High (documented pattern; cf-145 sources) | few series/lane, 1 m cadence — negligible vs +7.4 % ledger; no backfill | Cannot resurrect rate math across an absence window; gaps during pod absence |
+| 3 | **Loki per-request tok/s panel** (Metrics-from-Logs on the `req … tok/s` line, regexp/unwrap) — per-USER rate, complements #1 | S (panel + one LogQL query) | Medium — line is engine prose (reformat risk), no idle lines, extraction needs care [E6][W6] | 0 metric series (logs already shipped) | Not a throughput source; duplicates `vllm:generation_tokens_total` badly; format churn |
+| 4 | Router-side aggregate (llama-swap) | M+ | Low | — | No Prometheus surface exists in the shipped chart; would be new code at the router [D10] |
+| 5 | Exporter sidecar | L | — | new target+series/lane; pod-spec churn | Redundant — everything it would export is already exported [E2] |
+
+## R3.6 Contradictions and how to weigh them
+
+- **"Engine prints tok/s" vs "engine prints per-card numbers".** Not a conflict: the tok/s line is
+  per-request, the capacity prints are per-card, `/metrics` is the engine aggregate — three scopes,
+  each documented (R3.1 table). Weigh the code comments over the receipts where they differ: they
+  state the contract, the receipts are one build's values. [E5][E6]
+- **Two throughput philosophies.** vLLM deleted its rate gauges (counter-only doctrine); radiance
+  ships gauges AND counters and its own dashboard uses the counters. Keep radiance's counters as
+  the panel source (same math vLLM's dashboards use), keep the gauges as an instant sanity read —
+  do not average a 1 s window across a 15 s scrape and call it steady. [W1][E7][I2]
+- **Gauge vs counter naming.** vLLM's colon-in-name style is inherited by radiance and is formally
+  recording-rule territory per Prometheus's own naming guidance; it works everywhere here — noted,
+  not actionable. [W1][D5]
+- **Blind spot neither the engine docs nor the fleet dashboards cover:** every fleet number is a
+  sum over BOOTED lanes, and this fleet is deliberately 6/7 resting — an aggregate that "looks
+  dead" is the fleet being healthy. No metric fixes that; a stat panel showing
+  `count(vllm:num_requests_running)` (lanes reporting) beside the sums is the honesty control
+  cf-145's consensus asked for. [W5][D4]
+
+## R3.7 Implications for the owner's direction decision
+
+1. Nothing needs to be built in the engine or the pipeline for an aggregate — the ranked top option
+   is one dashboard JSON; the plan's repo legs (C01–C07) are unaffected.
+2. The "product" panel should be re-aimed: total tok/s + running + **per-user tok/s (quotient)**;
+   the literal product is a unit trap (flag it in the panel title if kept). [A1]
+3. Per-lane split comes free from `model_name` (lane-unique served ids); lane-labelling via
+   `annotationAutodiscovery.pods.labels` (cf-145 Q4's `lane: app.kubernetes.io/instance` idea) is
+   the legal wrapper lever if a pod-derived label is ever wanted — the third metrics annotation
+   stays banned. [D4][D6]
+4. If unbooted-lane history matters ("what was fn doing before"), only recording rules + Grafana
+   last-known-value framing help; no option makes `rate()` render across absence. [D4][W5]
+
+## R3.8 Open questions (round 3) — the owner's direction hinges on these
+
+- **U-16 [owner exec — cheap, do first]** Close the loop the cf-145 O-1 left: with the v2.4.1 lane
+  serving, `curl :8000/metrics | grep -E 'decode_tokens_per_second|decode_tokens_total'` (or Grafana
+  Explore on job `radiance`) and confirm the target is live and both the counter and the two gauges
+  appear at scrape time. (The acceptance-note pair-read verified the families on the 2026-11-15
+  build; the v2.4.1 boot prints in EXPLORE show the process serving — the live per-scrape receipt
+  for THIS pin is the one honest gap between "in the source at the pin" and "in the receiver
+  today".) [D3][M2]
+- **U-17 [owner ruling] Semantics of "product".** Keep the literal `tok/s × running` panel (with a
+  units warning), or re-aim the ask to `total ÷ running` (per-user tok/s, the number comparable to
+  the request log)? The research says the quotient is the meaningful one; the panel is one query
+  either way.
+- **U-18 [owner ruling] Where the aggregate lives.** (i) new lab-owned `radiance-fleet` dashboard
+  (additive, no upstream rebase duty — ranked #1), (ii) inside a vendored radiance.json overlay
+  (couples to cf-145's open overlay decision and its upstream rebase duty), or (iii) both. Plus:
+  recording rules now (U-17 answer independent) or only when the fleet has ≥ 2 booted lanes.
+- **Carried, unchanged:** all round-1/round-2 open items stay open (U-1…U-15); none is blocked by
+  anything in this round.
+
+## Round 3 sources
+
+**Engine (radiance @ tag `v2.4.1`, all fetched and read 2026-12-02 from
+`codeberg.org/StillDeadcode/radiance` raw):**
+- [E1] `core/server/metrics.h` — header contract (vLLM label set `model_name`/`engine`; what is
+  deliberately not emitted), registry fields incl. the rate gauges and the
+  "exact totals behind the rate gauges" comment.
+- [E2] `core/server/metrics.cpp` — `labels_ = {model_name, engine="0"}` (:88); `sample()` pulls the
+  scheduler snapshot and `advance_to`s every counter (:141+); renders
+  `radiance:prefill_tokens_per_second` / `radiance:decode_tokens_per_second` (:399-402).
+- [E3] `core/sched/metrics.h` — `SchedMetrics` throughput fields: "tokens over wall time in a
+  1-second decaying window (Scheduler::step_finished); the counters beside them are exact"
+  (:160-165); step-ns contract (:67-72).
+- [E4] `core/util/rad_util.cpp` — logger rank tagging: "Thread-local: the ranks' declare threads
+  run concurrently and each tags its own lines" (:63-75), line shape `%s%s%s%s %s\n` =
+  level+ranktag+module-msg (:140-152). Explains the `W[0] device:` receipts.
+- [E5] `core/mem/vram_budget.cpp:364-374` — the `pool backs … %.1f full-length sessions` RAD_INFO and
+  its comment ("a provisioning choice, reported, not warned about"); `core/engine_bringup.cpp` —
+  the `cache can grow to … a card … sessions` boot print.
+- [E6] `core/server/server.cpp:~1029-1045` — request-close line: `rate=(n_gen−1)/decode`,
+  `" %.1f tok/s"`, and the verbatim comment "this request's share of what /metrics aggregates".
+- [E7] `core/sched/scheduler.cpp` — `step_finished()` timing bracket (:3742+),
+  `step_decode_tok_ += 1 + a` per row (:3582), `m_.decode_tokens += step_decode_tok_` (:3703).
+- [E8] `docs/GUIDE.md` — endpoints table (`GET /metrics` (Prometheus), `/stats`, `/load`,
+  `/diagnostics`, `/admin/fleet`, `/` dashboard); "Scrape /metrics with Prometheus (a
+  Grafana dashboard is in deploy/grafana/)"; fleet docs pointer (`docs/MULTIMODEL.md`).
+- [E9] `deploy/grafana/radiance.json` @ v2.4.1 — every panel query enumerated (labels used:
+  `instance`, `model_name`, `position`, `depth`, `class`, `finished_reason` only; "Tokens per
+  second" = `sum by (instance) (rate(radiance:decode_tokens_total[$__rate_interval]))`; Running/
+  Waiting stats = `sum(vllm:num_requests_*)`; variables from `label_values(radiance:engine_steps_total, …)`).
+
+**Web primaries (read 2026-12-02):**
+- [W1] https://docs.vllm.ai/en/latest/design/metrics/ — metrics collected in the API-server
+  frontend from EngineCoreOutputs; `model_name` label; `num_requests_running` gauge semantics;
+  LoggingStatLogger 5 s engine-level line; throughput-gauge deprecation/removal history;
+  multiprocess only for `--api-server-count > 1`.
+- [W2] https://docs.sglang.io/docs/references/production_metrics — `sglang:gen_throughput` gauge
+  (token/s, per server), `num_running_reqs`, explicit `*_per_gpu_total` naming for per-GPU
+  counters, `sum by (model_name, …) (rate(...))` house aggregation idiom, "the gauge is summed
+  over processes".
+- [W3] https://huggingface.co/docs/text-generation-inference/reference/metrics — TGI exposes
+  `/metrics` for performance/autoscale/bottleneck monitoring (batch gauges per backend shard).
+- [W4] https://github.com/ggml-org/llama.cpp `tools/server/README.md` — `--metrics` opt-in
+  Prometheus endpoint (default disabled), `--slots` per-slot endpoint.
+- [W5] https://prometheus.io/docs/prometheus/latest/querying/basics/ — staleness ("disappear from
+  graphs at … their latest collected sample"), lookback 5 m, gauge-vs-counter flavour warning on
+  `rate()`, recording-rule pointer under slow-query guidance.
+- [W6] https://grafana.com/docs/loki/latest/query/log_queries/ +
+  https://grafana.com/docs/loki/latest/query/metric_queries/ — LogQL parsers/extract, `unwrap`
+  rules ("label filter expressions are the only expression allowed after the unwrap"), log-range
+  vs unwrapped-range aggregations.
+
+**Repo / tickets:**
+- [D1] `charts/radiance/values.yaml:352-384` — the cf-145 D-8 annotation pair (`scrape` +
+  `portNumber` 8000, exactly two keys, job fallback `radiance`, path `/metrics`);
+  `charts/radiance/tests/test_scrape_annotations.py` (ban list + "no ServiceMonitor/PodMonitor in
+  any release shape" law; C07 umbrella teeth).
+- [D2] `services/gpu/prod/values.yaml:3087-3113` — gpu umbrella `global.scrapeInterval: 15s`
+  (ruling, price, per-pod-interval ban, `$__rate_interval` side benefit); gpu-ai precedent.
+- [D3] `.agents/notes/radiance-on-target-acceptance.md:918-1006` — vllm+`radiance:` families
+  live-verified by owner pair-read 2026-11-15 (§R15); curl smoke; job `radiance` target
+  confirmation as owner manual sync (OE-2/OE-3); `/stats` 404-contingency law.
+- [D4] `.agents/plans/2026/2026-11-cf-145-feat-radiance-grafana-metrics/RESEARCH.md` — the
+  identity/churn analysis, `radiance:decode_tokens:rate5m` + `last_over_time` recipe, vLLM
+  dashboard fetch (sum by model_name, no instance var), SGLang `gen_throughput` precedent,
+  recording-rule caveats, O-1 (gauge existence — closed by [E2][E3][E7]), provisioning law
+  (inline `json:` vs sidecar CM vs url entry).
+- [D5] `services/monitoring/prod/values.yaml:685-691` — the engine dashboard ships as a URL entry
+  pinned to tag v2.4.1 (re-fetched only at grafana rollout).
+- [D6] `charts/k8s-monitoring/values.yaml:145-159` — `podLogsViaLoki` enabled fleet-wide (alloy-logs
+  → central Loki); `services/monitoring/prod/values.yaml:18,57-59,291-292` — central Loki gateway.
+- [D7] `services/gpu/prod/values.yaml` (radiance block) + `STATE.json` — fleet 7 releases, only fn
+  `replicas: 1` (resting lanes render to zero pods → zero targets).
+- [D8] cf-145 EXPLORE/plan receipts — every upstream-JSON panel filters `instance`+`model_name`
+  (the blanking class); no fleet-total panel exists.
+- [D9] `charts/radiance/tests/receipt_gate.py` + plan `## Boot-time receipts` — M is adjudicated
+  boot-line capacity (D4/D5 laws: band record-only, parse repair); orthogonal to throughput.
+- [D10] `charts/llama-swap/` grep — no metrics annotation/ServiceMonitor anywhere in the chart;
+  cf-145 cites llama-swap's per-response TPS extraction (cf-105 [64]) as engine-side, not
+  Prometheus-side.
+- [M1] EXPLORE.md §"Live deploy receipts" — `W[0] device:` rank-tagged line; `I kv:` capacity
+  prints; VRAM-per-card table (rounds 1–2 quote the same lines).
+- [M2] EXPLORE.md — `finish=tool_calls prompt=… 117.1 tok/s …` request-close line; fn serving at
+  76–171 tok/s on live traffic.
+
+## Round 3 confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---|---|
+| `/metrics` label set is exactly `{model_name, engine="0"}`; no per-worker series | SOURCED (engine, pinned tag) | 10/10 | Direct quotes [E1][E2]; U-16 adds the live echo |
+| Counters are engine-aggregate; TP2 does not double-count | SOURCED (engine) | 9/10 | `step_decode_tok_` accumulation read in scheduler.cpp; the "once per step" claim rests on the single Scheduler-per-process architecture — the rank I/O is device plumbing, not metric reporting. U-16 closes it empirically |
+| Log tok/s = per request; boot figures = per-card capacity; M = capacity ratio | SOURCED (engine comments verbatim) | 10/10 | The engine documents the relationship itself [E5][E6] |
+| `radiance:*_tokens_per_second` gauges exist @ v2.4.1 (O-1 = yes) | SOURCED (engine) | 9/10 | Code + HELP text read today; live scrape echo = U-16 |
+| vLLM/radiance sum-over-instances is safe; per-GPU series are the double-count trap | SOURCED (vLLM+SGLang docs) | 9/10 | Docs read today; radiance has no per-GPU series to trip on |
+| Aggregate is zero-new-series over the existing scrape path | REPO + ENGINE | 9/10 | Assumes the owner sync/exec receipts pass (U-16, OE-2/OE-3 legs stay open per cf-161 deferred[]) |
+| Product = unit trap; quotient = the meaningful third number | ARITHMETIC (dimensional) | 10/10 | Tokens·requests/s² has no consumer; the engine's own identity backs the quotient reading [E6] |
+| Log-based path feasible but inferior as a throughput source | SOURCED (Loki docs) + repo | 8/10 | Robustness of regex-extracting prose is the stated risk; nobody has run the LogQL here |
+| Router-side aggregate dead end | REPO (grep-clean) | 8/10 | Absence argument over `charts/llama-swap/`; upstream router metrics would be new code, out of shipped shape |
+| Recording-rule price "negligible vs +7.4 %" | INFERRED from cf-145 ledger arithmetic | 7/10 | Rule series × 1 m cadence vs 15 s scrape; bounded and small by construction, but never measured on gpu yet |
