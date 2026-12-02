@@ -31,10 +31,10 @@
       "note": "unset at claim -> stamped 5 at post-plan write-back 15:33Z (D20 single-card stamp; tool schema stored string '5' on the NUMBER field — WeKan coerces on read)"
     },
     "models": {
-      "plan": "gpu-ai/qwen3.8-flash-next-radiance",
-      "code": "gpu-ai/qwen3.8-flash-next-radiance",
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-i4r",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-i4r",
       "local": true,
-      "note": "D50 (2026-12-02): owner ruling 'I've changed you to be the local flash model. Please use this for all work going forward' — every tier rides gpu-ai/qwen3.8-flash-next-radiance (the pipeline-models default lane). Prior chain: Dense+Local 502s -> tp2 -> openrouter flash (D19 2026-11-28) -> local flash (D50)."
+      "note": "D53 (2026-12-02): owner ruling 'use the same model you have set for you for all work going forward' — every tier rides the coordinator's own model gpu-ai/qwen3.8-flash-next-radiance-i4r. Closes the D50-availability detour fully: no hosted-lane launches (the one openrouter launch it produced crashed pre-turn, zero files). Prior chain: Dense+Local 502s -> tp2 -> openrouter flash (D19) -> local flash (D50) -> own-model law (D53)."
     },
     "run_tag": null,
     "board_context": {
