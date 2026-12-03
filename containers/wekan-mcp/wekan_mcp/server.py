@@ -818,8 +818,9 @@ def create_card(
                 break
     else:
         # "bottom" opts out of placement: the create route already appended the
-        # card, so this path adds no request at all and stays the exact call
-        # sequence this tool had before position existed.
+        # card, so this leg makes no placement request of its own — no sibling
+        # read and no sort write — and the card stays where the create put it.
+        # The single-card read-back after the branch runs on this path too.
         pass
 
     if card_id:

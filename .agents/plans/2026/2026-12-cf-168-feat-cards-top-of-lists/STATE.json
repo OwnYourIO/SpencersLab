@@ -127,7 +127,7 @@
       ]
     },
     "C03": {
-      "status": "in_progress (dev ses_dc2a3104affex6XTiOMxW5Qp08; coord ran live probes 2026-12-03T21:20Z, log in launch brief + card comment Akx874eu22Sq2Qdz3; test session ledger refresh parallel)",
+      "status": "done (committed 735052bc2; review scoped-CHANGES fixed pre-commit: c24 ledger row + C03.md label sweep + FRICTION path fix)",
       "wave": 3,
       "depends_on": ["C01", "C02"],
       "dev_rounds": 1,
@@ -135,7 +135,8 @@
       "last_verdict": "CHANGES_REQUIRED (scoped: README c24 row + C03.md label; reviewer approves on landing; everything else PASS incl. live-board re-read verification)",
       "handoffs": [
         "dev ses_dc2a3104affex6XTiOMxW5Qp08 round 1 RESULT BLOCKED (2026-12-03T22:10Z): permission floor denies dev the ticket folder + tests; staged /tmp/opencode/cf168-live-probe.md (187 lines, sha 049e2498d8efc5b8...e8048f) + landing notes instead of bypassing; proved t19/t20 green vs staged copy via CF168_LIVE_PROBE; found the real admit-list homes (tests/agent-board-coord/gate.sh t14 + tests/agent-perms/rulesync-surface.sh c8 + agents-md.sh c7, cf-161 precedent = all three; scripts/ gate label in plan was wrong); 2 trace DIVERGENCES recorded (silent-ignore of position on deployed wrapper, not rejection; negative live head sorts vs v12.99 floor expectation -> post-deploy D5 recheck). Coord re-routed: live-probe.md via plan session (DONE: byte-identical cp, sha match, t19/t20 GREEN on the in-repo file; chunks C01/C02 Files-in-scope wording sweep DONE); admit rows via test session (in flight, all three rows); silent-ignore docs uplift via C02 dev (in flight). Role-grant gap (no implementer can write a new ticket-folder file) logged FRICTION + follow-up-card candidate.",
-        "plan ses_dc3ea2b52ffeXNXziQjrReOkcM landing round RESULT DONE (2026-12-03T22:25Z): live-probe.md landed byte-identical (diff -q clean, sha match), t19/t20 green reading the ticket-folder file; C01 Files-in-scope + C02 Files-in-scope (README row + two-arm repair, verified against git show, not copied blind)."
+        "plan ses_dc3ea2b52ffeXNXziQjrReOkcM landing round RESULT DONE (2026-12-03T22:25Z): live-probe.md landed byte-identical (diff -q clean, sha match), t19/t20 green reading the ticket-folder file; C01 Files-in-scope + C02 Files-in-scope (README row + two-arm repair, verified against git show, not copied blind).",
+        "review ses_dc27d0808ffeIizi0aEWCuF1Ro verdict CHANGES_REQUIRED scoped (2026-12-03T23:00Z) -> all scoped items fixed pre-commit: live-probe.md verified TRUTHFUL line-for-line incl. live re-read of Cancelled (A first at -4, B last at 7); docs uplift clauses pass gate law; admit rows byte-shape clean; scope fixes = README c24 row (test session, census-proven 24 green/2 red, min span 1554 re-measured), C03.md label sweep (plan session), FRICTION path fix (coord). Committed as 735052bc2."
       ]
     }
   },
@@ -152,6 +153,13 @@
     },
     "plan_status_after": "approved"
   },
+  "final_review": {
+    "verdict": "PASS_WITH_MINOR",
+    "session": "ses_dc2671666ffejrZhS2cY4y0qsE",
+    "at": "2026-12-03T23:40Z",
+    "summary": "Full-suite re-run green (census c19+c24 only reds, both proven pre-existing); mutation matrix non-vacuity; scope audit clean; hard rules clean; card ACs satisfied AS AMENDED by owner rulings (pre-deploy evidence + owner-owned post-deploy legs per OQ-4).",
+    "minors": "all three fixed post-verdict pre-close: minor-1 boards Inbox-head build qualifier (C02 dev + regenerate); minor-2 FRICTION:17 re-status + path fix (coord); minor-3 server.py bottom-path comment truth (C01 dev). Nits carried to deferred/D7 (t8 four-key substring pin; D4/D5 naming covered by live-probe.md authority)."
+  },
   "deferred": [
     "owner-owned: container redeploy (forge build-containers.yaml main-sync fan + services/** image pin off v162 + ArgoCD sync) — never agent-executed",
     "owner-owned: post-deploy live probe and the source-only -> live evidence-stamp flip in skills/wekan-mcp/references/call-shapes.md",
@@ -159,6 +167,7 @@
     "DONE in-run (test session, uncommitted -> rides C03 commit): tests/wekan-mcp/README.md red-posture table refreshed post-C01/C02 (incl. registry literal fix 20 21 41, gate t17 row, 8-ok rest-overview)",
     "final-report idea (test session, ledger refresh 2026-12-03): add a suite arm that re-runs the ids named in tests/wekan-mcp/README.md's status column so ledger greens are executed, not remembered — two rows had quietly inverted since cf-106",
     "final-report (owner): tests/agent-board-coord/rulesync-surface.sh c19 unmasked by cf-168's c8 pass — cf-85's documented designed red awaiting the boards-skill custom-field flip (source says two custom fields slug+Priority, c19 wants the single combined slug roster); proven pre-existing (HEAD suite copy fails c19 identically); cf-85 flip is owner/planning-owned, not cf-168",
-    "final-report (owner): tests/agent-board-coord/rulesync-surface.sh c24 ALSO unmasked (C03 review) — cf-106's sole-committer window arm, min span 1554 > 900, needles scattered by cf-140's Git-section rewrite; proven pre-existing (HEAD suite copy + fab8d374a blob); cf-106/cf-140 owned, not cf-168"
+    "final-report (owner): tests/agent-board-coord/rulesync-surface.sh c24 ALSO unmasked (C03 review) — cf-106's sole-committer window arm, min span 1554 > 900, needles scattered by cf-140's Git-section rewrite; proven pre-existing (HEAD suite copy + fab8d374a blob); cf-106/cf-140 owned, not cf-168",
+    "D7/companion re-pin (future test round): create-card-position.sh t8's four-key pin is a substring test — a docstring mention satisfies a deleted out[...] assignment (final review proved); tighten to AST assignment checks alongside the live-stamp flip"
   ]
 }
