@@ -62,7 +62,7 @@
     "session_rename_route": "PATCH /api/session/<id> {title} proven display-ineffective in the OpenChamber list (2026-12-02); the fix is the tool-side rename leg (see C02/C03)"
   },
   "chunks": {
-    "C01": { "status": "pending", "wave": 1, "depends_on": [], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C01": { "status": "in_progress", "wave": 1, "depends_on": [], "dev_session": "ses_dc68a0598ffeds6Jm78Sp2zd6H", "dev_rounds": 1, "review_rounds": 0, "last_verdict": null, "handoffs": [], "note": "launched on gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent; first tool batch aborted by a location shutdown with zero writes, continued in place after tree-state proof (FRICTION 2026-12-03)" },
     "C02": { "status": "pending", "wave": 2, "depends_on": ["C01"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
     "C03": { "status": "pending", "wave": 3, "depends_on": ["C02"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
     "C04": { "status": "pending", "wave": 4, "depends_on": ["C01", "C02", "C03"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] }
