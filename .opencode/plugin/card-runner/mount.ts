@@ -146,6 +146,16 @@ export function buildRuntimeEnv(ctx: any, root: string, log: (line: string) => v
     sessionPrompt: typeof ctx?.session?.prompt === "function" ? (input: any) => ctx.session.prompt(input) : undefined,
     // The Form and session-record reads, mounted with their ONE spelling each.
     ...mountSessionReads(ctx),
+    // cf-164 C02: the Form-settle seam, capability-gated like every surface here
+    // (absent host → undefined → the action's HTTP fallback). Probed on the host
+    // binary (opencode 2.4.2): ctx.session.form carries list/reply/cancel, and
+    // cancel maps to the session.form.cancel route (DELETE
+    // /api/session/:sessionID/form/:formID, query message = why the form was not
+    // answered), which fires form.cancelled. The wrapper translates the verb's
+    // operand spelling into the host client's (formId → formID; the client maps
+    // sessionID/formID/message off the input object and ignores the rest, so the
+    // verb spelling stays visible in any recorded call).
+    sessionFormCancel: typeof ctx?.session?.form?.cancel === "function" ? async (input: any) => await ctx.session.form.cancel({ ...input, formID: input?.formId }) : undefined,
     // The HTTP transport the PR/active-map legs read (mountFetchTransport:
     // this line is what makes the forge leg answer for real).
     fetch: mountFetchTransport(),

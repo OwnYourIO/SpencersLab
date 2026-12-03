@@ -1,5 +1,6 @@
 // card-runner registry leg: the pipeline_* tools as registration verbs
-// (cf-140 C14) plus the reconcile session-state read (cf-164 C01), the join
+// (cf-140 C14) plus the reconcile session-state verb — the C01 read and the C02
+// write legs, the join
 // the question and forwarding legs share, and the agentPublishedHashes
 // publisher. Tool NAMES are kept: a rename would re-pin permission rows, skill
 // call strings, and agent bodies for zero functional gain (the minimize-blast-
@@ -22,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_RECONCILE_BYTE_CAP, logNote, readConfig, storeFs } from "./core.ts";
-import { appendRunAudit, elapsedJumpChecked, getSessionSafe, listRunRows, localIso, lookupForgePr, nowOf, readQuestionRecord, readRowSync, recordTerminal, recordTimeUpdated, registryView, RUN_STALE_MS, wakeOnRelease, writeRunRow } from "./index.ts";
+import { appendRunAudit, clearQuestionRecord, elapsedJumpChecked, getSessionSafe, listRunRows, localIso, lookupForgePr, nowOf, readQuestionRecord, readRowSync, recordAwaitingAnswer, recordTerminal, recordTimeUpdated, registryView, RUN_STALE_MS, wakeOnRelease, writeRunRow } from "./index.ts";
 
 // The release vocabulary is kept verbatim (the pre-written arms pin all
 // three); "handoff" is DEPRECATED per ruling A — accepted and audited for
@@ -262,6 +263,21 @@ const RECONCILE_PR_LOOKUP_CAP = 12;
 // are always read, because the `gone` floor reads the holder's Form and a skipped
 // read there could fake a dead run — so it caps inventory, never a verdict.
 const RECONCILE_FORM_READ_CAP = 40;
+// The ONE sanctioned stop message, byte-equal to the single spelling in
+// .rulesync/skills/boards/SKILL.md — its normative home is the "Sanctioned stop
+// (the reconciler's Form cancel)" paragraph, quoted identically in "The breach
+// procedure" step (3). The g17 guard reads the skill file and compares against
+// this constant, so a re-word in either home without the other reddens the
+// suite; never paraphrase here.
+const SANCTIONED_STOP_TEXT = "card-runner: question unanswered >15 min; recorded on the card and moved to Awaiting Answers; make plan-folder state current and stop cleanly; a user answer lands as a card change and wakes this session.";
+// The fixed target of the settle/rename HTTP legs: the port the OpenChamber UI
+// binds (host fact, DECISIONS 2026-12-03 F: 127.0.0.1:4096 here). The
+// service.json url names the CLI service's own process (measured 49374 on this
+// host) and its stream never fans out to the UI, so the legs take the fixed
+// port and never the service file. Same physical process as
+// ACTIVE_MAP_FALLBACK_PORT, different meaning: a probe candidate there, a
+// write target here.
+const OPENCHAMBER_BOUND_PORT = 4096;
 
 function finiteNum(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
@@ -789,10 +805,6 @@ function reconcileRungs(scope: string, server: any, configView: any, cards: any[
 }
 
 export async function readReconcileState(env: any, args: any, context: any): Promise<any> {
-  // An action this verb does not implement must be refused by name: answering the
-  // read payload to a write request would read to the caller as success.
-  const action = shortStr(args?.action) ?? "read";
-  if (action !== "read") return { ok: false, reason: "unsupported_action", error: `action "${action}" is not implemented; pipeline_reconcile_state ships action:"read" only` };
   const cfg = await readConfig(env);
   const cap = finiteNum(cfg.reconcileByteCap) > 0 ? cfg.reconcileByteCap : DEFAULT_RECONCILE_BYTE_CAP;
   // The default is the set the Reconcile walk acts on, not the whole aggregate: an
@@ -867,6 +879,92 @@ export async function readReconcileState(env: any, args: any, context: any): Pro
     truncated ? [`a list hit its bound (rows cap ${RECONCILE_ROW_CAP}, session cap ${RECONCILE_SESSION_CAP})`] : [],
     formsSkipped,
   );
+}
+
+async function recordAwaitingAction(env: any, args: any): Promise<any> {
+  // The Awaiting Answers row, through the alerts leg's ONE writer (a
+  // reimplementation here would fork the row shape the walk reads back). The
+  // writer never throws — a failed append leaves its degrade line in the event
+  // log — so no append failure is observable here; wrote:true states the writer
+  // ran, and events.log is the forensic. The `at` stamp is the writer's own
+  // nowOf/localIso — this action compares no times, so a suspect host clock can
+  // cost accuracy of one stamp, never a wrong verdict (the 15-min breach window
+  // is the caller's elapsedJumpChecked read, never a time test in here).
+  const cardId = shortStr(args?.cardId);
+  const sessionID = shortStr(args?.sessionID);
+  if (cardId === null || sessionID === null) return { ok: false, reason: "invalid_input", error: "record-awaiting needs cardId and sessionID (the row's join keys)" };
+  await recordAwaitingAnswer(env, { cardId, sessionID, questionExcerpt: args?.questionExcerpt ?? null, reason: args?.reason });
+  return { ok: true, wrote: true };
+}
+
+async function clearQuestionAction(env: any, args: any): Promise<any> {
+  // Breach step (5) as a callable action, through the question leg's ONE remove
+  // verb: a force removal, so a re-clear of an already-cleared record is the
+  // designed no-op success (the retry path), and a failed removal degrades with
+  // a line there rather than throwing here.
+  const sessionID = shortStr(args?.sessionID);
+  if (sessionID === null) return { ok: false, reason: "invalid_input", error: "clear-question needs sessionID" };
+  await clearQuestionRecord(env, sessionID);
+  return { ok: true };
+}
+
+async function settleFormAction(env: any, args: any): Promise<any> {
+  // The missing breach step (3) leg, in the order the plan fixed it: the mounted
+  // host Form surface, else the OpenAPI DELETE on the OpenChamber-bound target,
+  // else an honest settled:false — a settle reported on no reachable path would
+  // strand the orphaned question on a run the walk believes stopped. No leg here
+  // waits on a time comparison: the breach clock belongs to the read's askedAt
+  // and the caller's elapsedJumpChecked, and a withheld (clock-jump) verdict is
+  // the caller's reason not to call this at all, never something to act on in
+  // here. The default message is the ONE sanctioned boards spelling
+  // (SANCTIONED_STOP_TEXT — the g17 guard byte-checks it against the skill file).
+  const sessionID = shortStr(args?.sessionID);
+  const formId = shortStr(args?.formId);
+  if (sessionID === null || formId === null) return { ok: false, settled: false, reason: "invalid_input", error: "settle-form needs sessionID and formId (the read's pendingForm.id)" };
+  const message = shortStr(args?.message) ?? SANCTIONED_STOP_TEXT;
+  if (typeof env?.sessionFormCancel === "function") {
+    try {
+      await env.sessionFormCancel({ sessionID, formId, message });
+      return { ok: true, settled: true, via: "session.form.cancel" };
+    } catch (err: any) {
+      return { ok: false, settled: false, reason: `session.form.cancel failed: ${String(err?.message ?? err?.code ?? err)}` };
+    }
+  }
+  if (typeof env?.fetch !== "function") return { ok: false, settled: false, reason: "form-settle surface absent" };
+  const base = `http://127.0.0.1:${OPENCHAMBER_BOUND_PORT}`;
+  const target = `${base}/api/session/${encodeURIComponent(sessionID)}/form/${encodeURIComponent(formId)}`;
+  try {
+    // Credential-free, the probeActiveMaps law: the fixed local target answers
+    // without an auth header, and the service.json password is never read.
+    const res = await env.fetch(`${target}?message=${encodeURIComponent(message)}`, { method: "DELETE", headers: { accept: "application/json" } });
+    if (res?.ok !== true) return { ok: false, settled: false, reason: `DELETE ${target} answered ${String(res?.status ?? "no response")}` };
+    let interrupted = false;
+    if (args?.interrupt === true) {
+      // resume=false only (the R3 door): the interrupt records without
+      // scheduling a continuation — never resume:true.
+      const ires = await env.fetch(`${base}/api/session/${encodeURIComponent(sessionID)}/interrupt?resume=false`, { method: "POST", headers: { accept: "application/json" } });
+      interrupted = ires?.ok === true;
+    }
+    return { ok: true, settled: true, via: "http-delete", interrupted };
+  } catch (err: any) {
+    return { ok: false, settled: false, reason: `form DELETE transport failed: ${String(err?.message ?? err?.code ?? err)}` };
+  }
+}
+
+// The verb's action dispatch. The read stays exactly what C01 defined — a pure
+// read that writes nothing; the write legs mutate plugin-owned .pipeline files
+// through the existing writers, or one session Form through a settle surface —
+// never a run row, never the board (board moves are the reconciler's, never a
+// verb write's). An action this verb does not implement is refused BY NAME:
+// answering the read payload to a write request would read to the caller as
+// success.
+async function reconcileAction(env: any, args: any, context: any): Promise<any> {
+  const action = shortStr(args?.action) ?? "read";
+  if (action === "read") return readReconcileState(env, args, context);
+  if (action === "record-awaiting") return recordAwaitingAction(env, args);
+  if (action === "clear-question") return clearQuestionAction(env, args);
+  if (action === "settle-form") return settleFormAction(env, args);
+  return { ok: false, reason: "unsupported_action", error: `action "${action}" is not implemented; pipeline_reconcile_state ships read|record-awaiting|clear-question|settle-form` };
 }
 
 export async function joinRun(env: any, sessionID: string): Promise<{ cardId: string; setId: string; planFolder: string; dumpFile: string } | null> {
@@ -977,7 +1075,8 @@ export async function publishObservedHashes(env: any, store: { read: (env: any, 
 
 // The tool surface: FOUR pipeline_* verbs — the three registration verbs (names
 // kept; the pulse verb is retired, liveness derives from session records) plus
-// the cf-164 reconcile read. Descriptions are the model-facing contract: the
+// the cf-164 reconcile verb (the session-state read and, from C02, the
+// reconciler-side write legs). Descriptions are the model-facing contract: the
 // Code-Mode catalog shows them and the boards skill's Transport citation tracks
 // them, so they must be true as shipped.
 // The four verb contracts are env-independent, so they read as one list here
@@ -1014,11 +1113,17 @@ function verbDefinitions(): any[] {
       schema: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["read"], description: "read is the only action this verb ships today (the default when omitted); anything else answers unsupported_action" },
-          scope: { type: "string", enum: ["running", "all", "cards"], description: "running (the default) = the set the Reconcile walk acts on: non-terminal rows plus the marked reconciler, each row's holder and its top-level coord session; all = the explicit aggregate of every row and every listed session (the widest read, the one that can answer counts-only under the byte bound, and the only one whose Form reads are bounded — past 40 reads the rest report hasForm:false and the answer's notes carry formsSkipped=<n>); cards = narrow to cards:[…] or cardId" },
-          cards: { type: "array", items: { type: "string" }, description: "Card ids to narrow to (scope:\"cards\")" },
-          cardId: { type: "string", description: "Single-card shorthand for scope:\"cards\"" },
-          includeSubagents: { type: "boolean", description: "false (default) keeps subagents counted (subagentCount) and costs each child no Form read; true also selects each touched session's children, Forms included" },
+          action: { type: "string", enum: ["read", "record-awaiting", "clear-question", "settle-form"], description: "read (the default when omitted) = the pure session-state read; record-awaiting = append one awaiting-answers.jsonl row through the alerts writer (cardId + sessionID required; questionExcerpt and reason pass through, reason defaulting to the writer's text); clear-question = remove the C08 question record for sessionID (idempotent: a re-clear of a cleared record is a no-op success); settle-form = settle sessionID's formId with the sanctioned stop message (see the verb description; optional interrupt:true adds the interrupt?resume=false leg). An unknown action is refused by name — a write request never receives the read payload as a fake success" },
+          scope: { type: "string", enum: ["running", "all", "cards"], description: "read only: running (the default) = the set the Reconcile walk acts on: non-terminal rows plus the marked reconciler, each row's holder and its top-level coord session; all = the explicit aggregate of every row and every listed session (the widest read, the one that can answer counts-only under the byte bound, and the only one whose Form reads are bounded — past 40 reads the rest report hasForm:false and the answer's notes carry formsSkipped=<n>); cards = narrow to cards:[…] or cardId" },
+          cards: { type: "array", items: { type: "string" }, description: "read only: card ids to narrow to (scope:\"cards\")" },
+          cardId: { type: "string", description: "read: single-card shorthand for scope:\"cards\"; record-awaiting: the card the awaiting-answers row names (required there)" },
+          includeSubagents: { type: "boolean", description: "read only: false (default) keeps subagents counted (subagentCount) and costs each child no Form read; true also selects each touched session's children, Forms included" },
+          sessionID: { type: "string", description: "write actions: the session the leg acts on (the matrix row names it — it is not the calling session's identity)" },
+          questionExcerpt: { type: "string", description: "record-awaiting: the row's question excerpt (the boards 240-char ceiling discipline belongs to the caller)" },
+          reason: { type: "string", description: "record-awaiting: the row's reason; the writer's own default applies when omitted" },
+          formId: { type: "string", description: "settle-form: the pending Form to settle — the pendingForm.id the read answers" },
+          message: { type: "string", description: "settle-form: stop message override; omitted sends the ONE sanctioned boards spelling byte-for-byte" },
+          interrupt: { type: "boolean", description: "settle-form: true ONLY when the session may be mid-turn — after a successful settle also POSTs the interrupt leg with resume=false (never resume:true); false/omitted never interrupts" },
         },
         additionalProperties: false,
       },
@@ -1026,7 +1131,7 @@ function verbDefinitions(): any[] {
       // double the bytes the caller's own reconcileByteCap measures against it.
       bare: true,
       blurb:
-        "Read the whole Reconcile session-state leg in ONE call: the registry rows, the slim session records the matrix decides on, each parked session's pending Form, and liveness DERIVED under a floor that fails toward ALIVE. Per run: {cardId, run, cardLink, branch, remote, prUrl, location} — cardLink is the canonical /b/<board_id>/<board_slug>/<card_id> form built from config (null when no board id is known: this read never calls the board), branch is the git branch when the row's location proves one and the slug otherwise (branch == slug), remote is read from that location's git config, and prUrl is present ONLY when the forge leg is enabled and genuinely answers. Liveness is never pulsed and never an enum: `alive` is the default, `gone` needs a terminal session field ∧ a terminal registry row ∧ no fresher generation on the card, measured through the jump-checked clock, and a detected clock jump WITHHOLDS the verdict. The per-process active map is a best-effort accelerator reported as activeMapSource (corroborated-list | inferred-unavailable | unreachable): absence from every reachable map is NEVER sufficient for gone, and server.activeHere only reports that the asking session was SEEN (in a reachable map or the record set) — never that it is live. Sessions come back hard-bounded and slim ({id, title, agent, parentID, subagentCount, directory, metadata:{card, cardNumber, slug, variant, provider, pipelineDispatcher, pipelineNoop}, time:{created, updated, busy, idle}, outcome, hasForm, pendingForm}) — subagents counted not enumerated, pendingForm carrying {id, kind, askedAt} so a parked session needs no second read, and no transcript/token/cost surface anywhere. An answer that would exceed reconcileByteCap sheds WHOLE sections in decision-cost order and names the rung in its notes (rung=parkedOnly|cardsOnly|counts plus formsSkipped=<n>, alongside the measured size and the cap); a shed section drops its key whole, so a partial record set is never shipped. The parked sessions and their pendingForm operands survive longest, then the rows, and only then does the answer become counts; under scope:\"all\" the order is full → cardsOnly → counts. A parked holder also carries pendingForm on its run, so matrix row 1 stays settle-able on every rung and on the record-only degrade. A pure read: it writes no row and no audit event, so a claim-time pre-check and a tick call it the same way.",
+        "Read the whole Reconcile session-state leg in ONE call: the registry rows, the slim session records the matrix decides on, each parked session's pending Form, and liveness DERIVED under a floor that fails toward ALIVE. Per run: {cardId, run, cardLink, branch, remote, prUrl, location} — cardLink is the canonical /b/<board_id>/<board_slug>/<card_id> form built from config (null when no board id is known: this read never calls the board), branch is the git branch when the row's location proves one and the slug otherwise (branch == slug), remote is read from that location's git config, and prUrl is present ONLY when the forge leg is enabled and genuinely answers. Liveness is never pulsed and never an enum: `alive` is the default, `gone` needs a terminal session field ∧ a terminal registry row ∧ no fresher generation on the card, measured through the jump-checked clock, and a detected clock jump WITHHOLDS the verdict. The per-process active map is a best-effort accelerator reported as activeMapSource (corroborated-list | inferred-unavailable | unreachable): absence from every reachable map is NEVER sufficient for gone, and server.activeHere only reports that the asking session was SEEN (in a reachable map or the record set) — never that it is live. Sessions come back hard-bounded and slim ({id, title, agent, parentID, subagentCount, directory, metadata:{card, cardNumber, slug, variant, provider, pipelineDispatcher, pipelineNoop}, time:{created, updated, busy, idle}, outcome, hasForm, pendingForm}) — subagents counted not enumerated, pendingForm carrying {id, kind, askedAt} so a parked session needs no second read, and no transcript/token/cost surface anywhere. An answer that would exceed reconcileByteCap sheds WHOLE sections in decision-cost order and names the rung in its notes (rung=parkedOnly|cardsOnly|counts plus formsSkipped=<n>, alongside the measured size and the cap); a shed section drops its key whole, so a partial record set is never shipped. The parked sessions and their pendingForm operands survive longest, then the rows, and only then does the answer become counts; under scope:\"all\" the order is full → cardsOnly → counts. A parked holder also carries pendingForm on its run, so matrix row 1 stays settle-able on every rung and on the record-only degrade. A pure read: it writes no row and no audit event, so a claim-time pre-check and a tick call it the same way. The same verb carries the reconciler-side write legs the 2026-11-30 tick could not reach: record-awaiting appends exactly one awaiting-answers.jsonl row through the alerts leg's writer (cardId + sessionID; questionExcerpt/reason pass through), clear-question removes a session's C08 question record (idempotent — a re-clear is a no-op success), and settle-form settles sessionID's formId with the ONE sanctioned stop message byte-for-byte (or your explicit message), preferring the host's mounted Form-cancel surface and falling back to the DELETE /api/session/<id>/form/<formId> route on the fixed OpenChamber-bound target, with the interrupt?resume=false leg ONLY when interrupt:true. When no settle path is reachable the action answers {settled:false, reason} and never a fake settled:true — the reconciler's documented shell leg (opencode api delete /api/session*/form*) stays the sanctioned fallback for that tick. The write legs touch plugin-owned .pipeline files through the existing writers and one session Form — never a run row, never the board.",
     },
     {
       name: "pipeline_status",
@@ -1045,7 +1150,7 @@ export function buildVerbSpecs(env: any): any[] {
   const handlers: Record<string, (args: any, context: any) => Promise<any>> = {
     pipeline_claim: (args, context) => claimRun(env, args, context),
     pipeline_release: (args, context) => releaseRun(env, args, context),
-    pipeline_reconcile_state: (args, context) => readReconcileState(env, args, context),
+    pipeline_reconcile_state: (args, context) => reconcileAction(env, args, context),
     pipeline_status: (args, context) => registryStatus(env, args, context),
   };
   return verbDefinitions().map((d) => {
