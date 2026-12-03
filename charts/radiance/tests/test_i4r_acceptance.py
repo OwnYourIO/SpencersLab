@@ -163,7 +163,9 @@ def test_c03_flash_i4r_pair_fold_allows_kv_seqs_and_identity_only():
     ("i8" → "i4r") plus the folded identity; max-model-len and rope-scaling
     are provably NOT among the deltas (same window, no rotary), and there is
     no structural side. Designed-red until C03 lands the lane. [2026-12-02 owner
-    ruling, dated: the ruled seqs raise adds max-num-seqs (8 to 12) to the
+    ruling, dated: the ruled seqs raise adds max-num-seqs (8 to 12; 20 since
+    [2026-12-03, D26: the session-cap ruling raised the authored seqs, the
+    delta SET this leg carries is unchanged — the digits derive]) to the
     delta set; ctx and rope stay refused and the added side stays empty.]"""
     _fold_leg(FN_LANE_KEY, R.I4R_APP_NAME,
               {"kv-cache-dtype": ("i8", R.I4R_KV_DTYPE),
@@ -197,12 +199,13 @@ def test_c03_flash_i4r_pair_plants_redden_both_ways():
 
 def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_three_values():
     """i4r_profile() = fn's FULL_PROFILE + EXACTLY the three authored value
-    deltas (kv input, served id, ruled seqs 12) — the clone-shape derivation,
+    deltas (kv input, served id, ruled seqs 20 [2026-12-03, D26: 12 at the
+    D24 admission ruling, raised by the session-cap ruling]) — the clone-shape derivation,
     fourth values refused. [2026-12-02 owner ruling, dated: the seqs arm is
     inverted from this leg's shipped shape — the ruling MAKES the flash pair
     own a seqs delta (admission 12 on the owner's live short-prompt
-    observation), fn keeps the fallback 8, and a fourth value stays the
-    duplicated-block class.]"""
+    observation — 20 since [2026-12-03, D26]), fn keeps the fallback 8, and a
+    fourth value stays the duplicated-block class.]"""
     parent = dict(R.FULL_PROFILE)
     want = dict(parent)
     want["--kv-cache-dtype"] = R.I4R_KV_DTYPE
@@ -219,9 +222,9 @@ def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_three_values():
     assert (got["--max-num-seqs"], parent["--max-num-seqs"]) == (
         R.I4R_MAX_NUM_SEQS, R.MAX_NUM_SEQS_DEFAULT
     ), (
-        "the ruled seqs split is gone — radiance-i4r admits at its authored 12 "
-        "(owner 2026-12-02) while fn rides the fallback 8; equal seqs here is "
-        "the ruling lost, not a fix"
+        f"the ruled seqs split is gone — radiance-i4r admits at its authored "
+        f"{R.I4R_MAX_NUM_SEQS} (owner 2026-12-02, raised 2026-12-03 D26) while fn rides the "
+        f"fallback {R.MAX_NUM_SEQS_DEFAULT}; equal seqs here is the ruling lost, not a fix"
     )
     # the next-value cannot-move tooth, in-memory (FOURTH post-2026-12-02): any
     # further flag swap breaks the derived equality the lane's spec must satisfy.

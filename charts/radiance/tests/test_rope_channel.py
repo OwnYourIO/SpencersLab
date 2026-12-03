@@ -21,6 +21,10 @@ at C01 test authoring, plan AC1): the five shipped lanes render exactly these
 leaves today, after C01, and after every later chunk — a leaf added, removed
 or re-valued on a shipped lane is a regression, not a side effect. New lanes
 get their own pins when they land (C03/C04 tests); this file never edits them.
+[2026-12-03, D26: the pins carry one DATED re-pin BY RULING — the flash-tier
+host pool 4096 -> 16384 (fn; the q27 trio holds, the band ledger rules only
+the flash tiers) and the new prefix-cache-ttl 0 added on all five — the
+identity law itself is untouched: an UNRULED move still reddens it.]
 """
 
 from __future__ import annotations
@@ -51,7 +55,11 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.ngram-placement": "disk",
         "models.<ID>.num-speculative-tokens": "3",
         "models.<ID>.placement": "expert_tiered",
-        "models.<ID>.prefix-cache-mib": "4096",
+        # [2026-12-03, D26: flash-tier host pool 4096 -> 16384 (U-29) and the
+        # new OPTIONAL retention channel authors 0 fleet-wide — dated re-pin
+        # of this ruled DATA, the identity law below unchanged]
+        "models.<ID>.prefix-cache-mib": "16384",
+        "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "2",
         "models.<ID>.tp-wire": "wht6",
         "server.host": "::",
@@ -62,7 +70,10 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.max-model-len": "262144",
         "models.<ID>.max-num-seqs": "8",
         "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
+        # [2026-12-03, D26: tier HELD at 4096 — the band ledger rules the flash
+        # lanes up, not this one — TTL 0 joins]
         "models.<ID>.prefix-cache-mib": "4096",
+        "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "1",
         "server.host": "::",
         "server.port": "8000",
@@ -80,6 +91,8 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.ngram-placement": "disk",
         "models.<ID>.num-speculative-tokens": "3",
         "models.<ID>.placement": "expert_tiered",
+        # [2026-12-03, D26: TTL 0 joins; mib stays ABSENT — this lane's law]
+        "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "1",
         "server.host": "::",
         "server.port": "8000",
@@ -89,7 +102,9 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.max-model-len": "262144",
         "models.<ID>.max-num-seqs": "8",
         "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
+        # [2026-12-03, D26: tier HELD at 4096 — band ledger — TTL 0 joins]
         "models.<ID>.prefix-cache-mib": "4096",
+        "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "2",
         "models.<ID>.tp-wire": "wht6",
         "server.host": "::",
@@ -100,7 +115,9 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.max-model-len": "262144",
         "models.<ID>.max-num-seqs": "8",
         "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
+        # [2026-12-03, D26: tier HELD at 4096 — band ledger — TTL 0 joins]
         "models.<ID>.prefix-cache-mib": "4096",
+        "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "2",
         "models.<ID>.tp-wire": "wht6",
         "server.host": "::",
@@ -118,8 +135,8 @@ ROPE_SENTINEL = "yarn:" + "3"       # ruled by NO lane — the sourcing tooth
 @pytest.mark.parametrize("lane", SHIPPED_LANES)
 def test_c01_shipped_lane_composes_without_rope_and_its_leaves_are_pinned(lane):
     """No shipped lane authors the rope env, so the key is absent AND the
-    whole folded leaf set equals the pre-chunk pin — the byte-identity law
-    the C03 AC7 re-assertion inherits."""
+    whole folded leaf set equals the pin — the byte-identity law the C03 AC7
+    re-assertion inherits, re-pinned once BY RULING (D26, dated above)."""
     leaves = R.config_leaf_paths(R.lane_rendered_config(lane)["cfg"])
     assert "models.<ID>.rope-scaling" not in leaves, (
         f"C01 AC1: {lane} composes rope-scaling without authoring the env — a shipped "

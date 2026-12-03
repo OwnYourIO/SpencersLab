@@ -253,6 +253,7 @@ models:
     max-num-seqs: 8
     kv-cache-dtype: "i8"
     prefix-cache-mib: 4096
+    prefix-cache-ttl: 0
 ```
 
 **[2026-11-23 C02 follow-up, re-pin wave — current-law witness, not
@@ -266,6 +267,18 @@ boot print adjudicates both paths). The pre-C02 block read
 Step 4's annotated envelope — a witness that restated the past would fail
 its own equality law, so the value is re-pinned here while the history
 stays annotated, not erased.
+[2026-12-03 cf-161 D26 round-2, dated truth-stamp on the claim above,
+annotate-never-rewrite: the parse-equality law stands, its ENFORCEMENT
+does not — post-D21 the q27-boot T2 compares only this block's single
+`--config` argument (the composed vector is that one pair), so the YAML
+body above is machine-compared against NOTHING and is here HAND-MAINTAINED
+against the lane's composed config: the block was re-pinned by rendering
+the q27 lane and executing the shipped serve FORM in a sandbox (the D43
+harness), and the TTL byte D26 adds lands as `prefix-cache-ttl: 0` in the
+composed body's own order — after `prefix-cache-mib`, which STAYS 4096 per
+the q27 band hold. Drift in this body is invisible to the suite; the
+runbook note's twin rendered-config block is the machine-diffed twin —
+keep both in step by hand, and re-run the render after any lane-env move.]
 
 **[2026-11-30 cf-161 C02, R2 re-aim — current-law witness again, in the
 rendered-config shape.]** The equality source moved once more with the

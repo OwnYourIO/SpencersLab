@@ -113,3 +113,29 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   i4r at 262144 is ~8.4 (RESEARCH 4.3 [A]), which CLEARED bar 8 — the raise flips the lane
   from predicted-pass to predicted-refuse. Lesson: when quoting a predicted print, name the
   lane AND window from RESEARCH 4.3 — never carry a "~4.x"-class figure across lanes.
+- [test D26 wave, 2026-12-03, two traps recorded]: (1) the runbook guard's static
+  prefix-cache needle could have SURVIVED the tier re-pin by accident — with the block at
+  16384 the old `prefix…4096` [^.]{0,220} wrap window still matches through
+  `checkpoint-interval: 4096` four lines below the mib key. A numeric needle whose figure
+  an adjacent unrelated number can satisfy is silent; the guard now carries that reason in
+  its dated block. (2) `receipt_gate.py` embeds its gate as a shell SCRIPT STRING — a code
+  string, not a comment — so a "comments-only wording sweep" inside it needs a stronger
+  proof than a line-prefix grep: AST-compare modulo docstrings, then diff the one code
+  string and show every changed line inside it starts with `#` (bash-inert). Proven this
+  wave. Lesson for handoff lists: cite sites by grep-verified file:line, not by era memory.
+- [test D26 seqs-12 sweep CLOSED, 2026-12-03, rounds 2-6]: the stale present-tense seqs-12
+  class was swept across six rounds to zero (25 rider sites, 1 failure message made derived
+  at test_i4r_acceptance:222, 1 more at test_receipt_gate:673 — both interpolate
+  R.I4R_MAX_NUM_SEQS so future rulings cannot stale a message). Coord rulings recorded:
+  a dated bracket whose sentence describes the CURRENT tree gets the rider (strictest
+  reading — radiance_testlib:916, :1427, test_receipt_gate:80), while a dated banner that
+  SELF-LABELS its wording historical (test_i4r_acceptance:120-121 "this banner keeps the
+  shipped count as its historical wording") is genuine history and stays byte-untouched.
+  Sweep lesson: grep the seqs-class MULTI-LINE (grep -Pz) — "seqs\n# 12" line wraps hid
+  three sites from three rounds of single-line greps.
+ - [coord D26, 2026-12-03, SERIALITY DEVIATION]: fix-rounds DEV-3 (values.yaml comment) and
+   TEST-4 (radiance_testlib.py comment) ran OVERLAPPING in time — a break of the strict
+   one-writer-at-a-time habit. Harmless by construction (strictly disjoint files, neither
+   session commits, sole-committer intact) and recorded rather than smoothed; a provider HTTP
+   403 also killed one dev launch before any work landed — plain retry of the same sessionID
+   resumed clean (no reconcile needed, verified via clean git status on the target file).

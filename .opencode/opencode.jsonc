@@ -826,7 +826,22 @@
         // fills the trained window meets a loud refusal: the cost the owner
         // accepted for one family-wide figure, as the fn/q27 rows state.
         // Re-pinned from 200000 to 262144 by owner ruling 2026-11-23 (C05
-        // authored these six at 200000). Nothing routes here by default and
+        // authored these six at 200000).
+        // [2026-12-03 cf-161 D26 knob-truth — annotate, never rewrite: the
+        // sentences above naming RADIANCE_MAX_MODEL_LEN 200000 as what the
+        // pod serves, and the loud-refusal cost they accept, are RETIRED BY
+        // RECEIPT, not only by the re-pin. The live i4r boot prints
+        // "qwen4exp ... 262144 ctx" with --max-model-len 262144 scoped to
+        // the lane's models entry, and prompts of 204371 and 216484 tokens
+        // are served on it today (prefix-cache hits to 180224). No clamp
+        // exists in the engine: it serves max-model-len as authored, and
+        // past the trained positions it WARNS, never truncates — so at these
+        // rows' 262144 ceiling client budget and served admission are the
+        // same figure and the refusal class above never fires. The depth
+        // lane is the family's one divergence upward, not downward: its
+        // rope-scaling yarn:2 (YaRN x2 over the trained 262144) reaches
+        // 524288, and its rows carry that figure.]
+        // Nothing routes here by default and
         // the runner-model literal
         // does NOT move: both lanes rest at replicas 0 (git resting state,
         // flipped only by an owner scale act), so while a lane rests its

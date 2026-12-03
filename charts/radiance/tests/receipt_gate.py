@@ -34,8 +34,11 @@ class, in the artifact whose job is to catch it):
     cf-161 seqs re-anchor puts EVERY lane back on the shipped fallback 8 — the
     authored-5 split never landed on this branch. [2026-12-02: superseded for
     radiance-i4r alone by the admission ruling — D24 — its authored
-    RADIANCE_MAX_NUM_SEQS 12 is exactly the lane-env override this law reads;
-    the six fallback lanes are unchanged]), reading the chart's
+    RADIANCE_MAX_NUM_SEQS is exactly the lane-env override this law reads,
+    12 at that ruling and 20 since [2026-12-03, D26: the session-cap ruling
+    raised the lane's env 12 -> 20; wording re-pin only, this bar law reads
+    the env and never the digit]); the six fallback lanes are unchanged]),
+    reading the chart's
     FORM fallback overridden by that lane's RADIANCE_MAX_NUM_SEQS env from the
     service values — so a FORM ruling moves the fallback and a lane env moves
     that one lane's bar; an unreadable fallback, a missing flag, or a
@@ -73,7 +76,7 @@ LANES = (
     "radiance-flash-tp1",  # flash-TP1 — seqs fallback
     "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
-    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 12 (owner 2026-12-02 admission ruling): the one lane whose bar its env resolves, the six others ride the fallback
+    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 20 (owner 2026-12-02 admission ruling 12, raised to 20 by the 2026-12-03 D26 session-cap ruling): the one lane whose bar its env resolves, the six others ride the fallback
     "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04)
 )
 
@@ -117,9 +120,11 @@ def lane_ctx(lane: str) -> int:
 # fallback 8 and NO lane env authored anywhere, all five bars currently read
 # 8 by the same two-part law. [2026-12-02 owner ruling, dated: the future that
 # law was built for has arrived for one lane — radiance-i4r authors
-# RADIANCE_MAX_NUM_SEQS 12 (the admission raise on the owner's live
+# RADIANCE_MAX_NUM_SEQS (the admission raise on the owner's live
 # short-prompt observation) and ONLY its bar moves; the six lanes that author
-# nothing still read the fallback 8.] The MECHANISM stays exactly as D-16 built it: a
+# nothing still read the fallback 8. [2026-12-03, D26: that env now reads 20 —
+# the session-cap ruling; the law above is exactly what moved it, no code
+# change, no digit in this file.] The MECHANISM stays exactly as D-16 built it: a
 # future seqs ruling adds one lane env line and moves just that lane's bar;
 # an unreadable fallback or a non-integer lane env stays a per-lane REFUSAL,
 # never a fallback to a hardcoded digit (D49: an unverified bar is not a bar).
@@ -215,7 +220,8 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # cannot drift. The seqs is NOT assumed uniform either — the gate reads each
 # lane's own configured --max-num-seqs (D-16 mechanism; cf-161 re-anchor:
 # every lane rode the shipped fallback 8, no lane env authored — superseded
-# for radiance-i4r alone by the 2026-12-02 admission ruling, env now 12).
+# for radiance-i4r alone by the 2026-12-02 admission ruling, env 12 then,
+# 20 since the 2026-12-03 D26 session-cap ruling).
 for spec in \
   "radiance|110|qwen3.8-flash-next-radiance|262144" \
   "radiance-q27|24|qwen3.8-27b-radiance|262144" \
