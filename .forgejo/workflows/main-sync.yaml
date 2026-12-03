@@ -178,20 +178,6 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
-      # dockerd logs API/exec events ONLY at debug (cf-159 R7 Q4); this
-      # runtime flip needs no daemon restart and is pod-local (sticks until
-      # flipped). vars.DIND_DEBUG ('true') is the repo-side switch; the
-      # || announce keeps it unfailable (host-backend has no socket, a
-      # wedged daemon is bounded by -m 5).
-      - name: dind debug toggle
-        run: |
-          set -euo pipefail
-          DIND_DEBUG='${{ vars.DIND_DEBUG }}'
-          if [ "$DIND_DEBUG" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
-          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
-            -d "{\"LogLevel\":\"$LEVEL\"}" \
-            || echo "dind loglevel unreachable (host-backend release, missing curl, or wedged daemon) — wanted $LEVEL"
-          echo "dind debug toggle: LogLevel=$LEVEL requested"
       - uses: actions/checkout@v7
         with:
           # Push negotiation needs the real history, not the single-commit
