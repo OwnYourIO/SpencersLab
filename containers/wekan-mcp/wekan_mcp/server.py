@@ -28,6 +28,7 @@ Transport: streamable-http on 0.0.0.0:8080 (chosen for Kubernetes;
 from __future__ import annotations
 
 import logging
+import math
 import os
 import sys
 import time
@@ -575,6 +576,95 @@ def _validate_default_checked(default_checked: dict) -> None:
                 )
 
 
+# De-tie repair budget for the head-insert. Two passes is the whole race
+# allowance: one shared observation elects exactly one mover, so a second tie
+# means the list is being rewritten faster than a post-write read can follow.
+_POSITION_REPAIR_PASSES = 2
+
+
+def _validate_position(value: str) -> None:
+    """
+    Raise WekanError unless value is one of the two placements "top" or
+    "bottom". Runs before the create POST: a rejected call must never leave a
+    card behind, the contract _validate_default_checked already ships.
+    """
+    if value not in ("top", "bottom"):
+        raise WekanError(f'position must be "top" or "bottom", got {value!r}')
+
+
+def _top_sort_target(sibling_sorts: list) -> Optional[int]:
+    """
+    The sort that places a card above every live sibling, or None when there is
+    no sibling to beat — a card in a list holding nothing else is already at the
+    head, so no write is due.
+
+    The arithmetic is WeKan's own computeTopSort (server/lib/restCardHelpers.js,
+    #5399): min(sorts) - 1. A computed 0 comes back as -1 because a v12.65-style
+    PUT handler gates the write behind `if (req.body.sort)`, which swallows a
+    falsy 0 and turns the placement into a silent no-op. v12.99's
+    parseCardScalarFields does accept 0, so the clamp is version robustness and
+    not a live-build necessity.
+    """
+    if not sibling_sorts:
+        return None
+    target = min(sibling_sorts) - 1
+    return -1 if target == 0 else target
+
+
+def _detie_sort(own_id: str, own_sort: int, siblings: list) -> Optional[int]:
+    """
+    The replacement sort when this card shares its sort with a live sibling, or
+    None when no write is due. siblings is [(card id, sort)] for the list's
+    other live cards.
+
+    Exactly one side of a tie moves: the card whose id is lexicographically
+    greater than every tied sibling's, and it goes to min(all live sorts) - 1,
+    strictly above the tie. Because the choice is a pure function of the
+    observed state, two callers that read the same board agree on which one of
+    them writes — a pick that varied between them would let both step, or
+    neither.
+    """
+    if not any(sort == own_sort for _, sort in siblings):
+        return None
+    if not all(own_id > other_id for other_id, sort in siblings if sort == own_sort):
+        return None
+    return min([own_sort] + [sort for _, sort in siblings]) - 1
+
+
+def _live_siblings(raw: object) -> list:
+    """
+    The by-list card projection as [(card id, sort)].
+
+    A payload that is not a list of rows raises WekanError rather than yielding
+    nothing: the placement legs catch that and report positioned:false, while a
+    silent empty answer would claim a head placement that never ran, and an
+    AttributeError walking the payload would fail a create whose card already
+    exists. A row that is not a card object, or carries no id, or no number usable
+    as its sort, is dropped rather than guessed at. WeKan stores sort as a number
+    (server/models/cards.js writes it from a card count or from computeTopSort), so
+    a string there is not a position, and a bool or a non-finite value would make
+    min() pick a wrong head. Floats are accepted on purpose: an int-only filter
+    would hide a float sort and could write a head below it.
+    """
+    if not isinstance(raw, list):
+        raise WekanError(
+            f"the by-list card read answered {type(raw).__name__}, not a list of cards"
+        )
+    pairs: list = []
+    for card in raw:
+        if not isinstance(card, dict):
+            continue
+        card_id = card.get("_id")
+        sort = card.get("sort")
+        if isinstance(sort, bool) or not isinstance(sort, (int, float)):
+            continue
+        # The int test is not redundancy: isfinite() raises OverflowError on an
+        # int too large to convert to float, and that would escape the legs.
+        if card_id and (isinstance(sort, int) or math.isfinite(sort)):
+            pairs.append((card_id, sort))
+    return pairs
+
+
 @_write_tool
 def create_card(
     board_id: str,
@@ -584,6 +674,7 @@ def create_card(
     description: str = "",
     default_checked: Optional[dict] = None,
     parent_id: Optional[str] = None,
+    position: str = "top",
 ) -> dict:
     """
     Create a card in a specific list and swimlane. The service user is used
@@ -612,9 +703,28 @@ def create_card(
     back (the default_checked posture); absent parent_id leaves the create
     exactly as before. Lineage is parentId-only: this tool never writes a
     typed card edge as a side effect of setting the parent.
+
+    position places the card inside its list: "top" (the default) puts it at the
+    head, "bottom" keeps the create route's own append and asks for nothing. The
+    create route takes no position — it sets sort from the live card count — so
+    head placement is a second, non-atomic leg. It reads the live sibling sorts
+    list-wide, writes min(sorts) - 1 as sort on the single-card route, then reads
+    the list again and runs at most two de-tie passes for creations that read the
+    same count and landed on the same sort; each pass re-reads the list after its
+    own write. A final single-card read-back supplies the "sort" the answer
+    reports. Worst case that is four list-wide reads, three sort writes and one
+    read-back; the "bottom" opt-out asks for none of them but that read-back. The
+    write changes no list or swimlane, so it is not a move: no moveCard activity
+    and no destination-list rules run. A malformed position is rejected BEFORE the
+    card is created; a failed read or a rejected sort write reports
+    "positioned": false + "position_error" and never rolls the card back (the
+    default_checked posture). The response always carries "position", "sort" read
+    back from the card (never the value asked for), "positioned" and
+    "position_error".
     """
     if default_checked:
         _validate_default_checked(default_checked)
+    _validate_position(position)
     body = {
         "title": title,
         "description": description,
@@ -624,6 +734,112 @@ def create_card(
     resp = _wekan.post(f"/api/boards/{board_id}/lists/{list_id}/cards", json_body=body) or {}
     card_id = resp.get("_id")
     out: dict = {"id": card_id, "title": title}
+
+    positioned = True
+    position_error: Optional[str] = None
+    sort: Optional[int] = None
+    if not card_id:
+        # Nothing to place, and the card may still exist: reported, never raised,
+        # the posture the parent_id leg already ships.
+        positioned = False
+        position_error = "card create returned no id; nothing to position"
+    elif position == "top":
+        siblings: list = []
+        try:
+            # Read list-wide rather than swimlane-wide: this route answers the
+            # list's live cards (archived is filtered server-side) in sort order,
+            # which is upstream's own destSiblings selector, and a value below
+            # the list minimum is below every swimlane's minimum as well.
+            siblings = _live_siblings(_wekan.get(f"/api/boards/{board_id}/lists/{list_id}/cards"))
+        except WekanError as e:
+            positioned = False
+            position_error = f"sibling read failed: {e}"
+            log.warning("create_card: sibling read for card %s placement failed: %s", card_id, e)
+        # The new card is in that answer (the create route placed it at the
+        # bottom), and the head value is computed over the cards it must beat.
+        peers = [(cid, s) for cid, s in siblings if cid != card_id]
+        target = _top_sort_target([s for _, s in peers])
+        if target is not None:
+            try:
+                _wekan.put(
+                    f"/api/boards/{board_id}/lists/{list_id}/cards/{card_id}",
+                    json_body={"sort": target},
+                )
+            except WekanError as e:
+                positioned = False
+                position_error = f"sort write to {target} failed: {e}"
+                log.warning(
+                    "create_card: sort write of %s to card %s failed: %s", target, card_id, e,
+                )
+
+        live: list = []
+        if positioned:
+            try:
+                live = _live_siblings(_wekan.get(f"/api/boards/{board_id}/lists/{list_id}/cards"))
+            except WekanError as e:
+                positioned = False
+                position_error = f"sibling re-read failed: {e}"
+                log.warning("create_card: re-read after placing card %s failed: %s", card_id, e)
+        # Two creations can read the same live count and land on identical sorts
+        # (the tie upstream #3826 calls out), so the written value is checked
+        # against the board rather than trusted.
+        for _pass in range(_POSITION_REPAIR_PASSES):
+            own_sort = next((s for cid, s in live if cid == card_id), None)
+            peers = [(cid, s) for cid, s in live if cid != card_id]
+            replacement = _detie_sort(card_id, own_sort, peers) if own_sort is not None else None
+            if replacement is not None:
+                try:
+                    _wekan.put(
+                        f"/api/boards/{board_id}/lists/{list_id}/cards/{card_id}",
+                        json_body={"sort": replacement},
+                    )
+                except WekanError as e:
+                    positioned = False
+                    position_error = f"de-tie sort write to {replacement} failed: {e}"
+                    log.warning(
+                        "create_card: de-tie write of %s to card %s failed: %s",
+                        replacement, card_id, e,
+                    )
+                    break
+                try:
+                    live = _live_siblings(
+                        _wekan.get(f"/api/boards/{board_id}/lists/{list_id}/cards")
+                    )
+                except WekanError as e:
+                    positioned = False
+                    position_error = f"sibling re-read failed: {e}"
+                    log.warning(
+                        "create_card: re-read after de-tie of card %s failed: %s", card_id, e,
+                    )
+                    break
+            else:
+                # Nothing to repair: the list reads tie-free, or this card is the
+                # tie's non-mover and already sits at the head beside the other.
+                break
+    else:
+        # "bottom" opts out of placement: the create route already appended the
+        # card, so this path adds no request at all and stays the exact call
+        # sequence this tool had before position existed.
+        pass
+
+    if card_id:
+        try:
+            # _slim_card strips sort from every card read this server returns, so
+            # the answer can only report the value the server holds, from the
+            # one route that still carries it.
+            full = _wekan.get(f"/api/cards/{card_id}") or {}
+        except WekanError as e:
+            # A hydrate miss nulls sort; the create itself succeeded.
+            full = {}
+            log.warning("create_card: could not hydrate card %s: %s", card_id, e)
+        if isinstance(full, dict):
+            sort = full.get("sort")
+
+    out["position"] = position
+    out["sort"] = sort
+    out["positioned"] = positioned
+    out["position_error"] = position_error
+
     if default_checked:
         if not card_id:
             raise WekanError(

@@ -1,0 +1,171 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-03T15:52:00+00:00, from get_card_details via ses_dc6b3c139ffeBH33LMJykNwkic
+# writer: ses_dc6b3c139ffeBH33LMJykNwkic   role: claimed card of this run
+id: 6yXNGtzzjz3R4TFx2
+card_number: 168
+title: New Cards at Top of Lists
+description: |
+  Owner-directed card 2026-12-03. Goal: newly CREATED cards land at the TOP of their list, not the bottom. Two candidate layers - the plan picks one, with the MCP-server default as the primary route if it is clean (owner lean, recorded on the card).
+
+  ## Current behavior (evidence)
+  - Cards created through dev-boards create_card (wekan-mcp) append to the END of the target list (WeKan default sort): fresh Inbox follow-ups and moved-into Not Started cards sink below older ones, so the newest work is the least visible at the head of the list.
+
+  ## Work shape
+  1. Organize the agent-context surface first: trace where the positioning actually comes from - wekan-mcp create_card (containers/wekan-mcp), the WeKan server sort semantics (wekan-api skill), and every doc that assumes it (boards skill follow-up-card protocol + pickup walk ordering, wekan-mcp skill call-shapes rows). Record what must change at each layer.
+  2. PRIMARY (owner lean, if clean): make the MCP SERVER default to top-insert - create_card computes the sort that places the card at the list head (below-head sort step, or the server sanctioned move-to-top leg), race-safe so two near-simultaneous creations both land and both stay at the head; offer an optional position param (top|bottom, default top) so a caller can opt out; tier posture unchanged (writes stay on dev-boards + admin; readonly registers none).
+  3. FALLBACK: if the WeKan route fights it (v12 sort/route quirks), land the convention in the agent context instead - documented create-then-position recipe plus skill wording, using only sanctioned reorder surfaces.
+  4. DESIGN DECISION - surface it in the plan, owner rules at the plan-approval stop: the pickup walk takes the TOP card of Rework -> Not Started -> Low Priority, so top-insert changes walk order to newest-first on walk lists. Pick the scope explicitly: top-insert EVERYWHERE (walk semantics flip to newest-first - boards skill wording must say so), or restrict the head-insert to non-walk lists (e.g. Inbox/Backlog only, where newest-at-top is the point). Never flip walk order silently.
+  5. If the server route lands: redeploy rides the container pipeline (main-sync fan, :main / :yy.mm.N) - CI/owner-gated leg, never agent-deployed; then flip the wekan-mcp skill rows source-only -> probed live, and sync boards + wekan-mcp skill sources in .rulesync with rulesync generate output committed together.
+
+  ## Acceptance
+  - Scope decision recorded in the plan and owner-approved (everywhere vs Inbox-only) before implementation.
+  - Verified on the live board: a created card reads back as the FIRST card of its list in list order, and the opt-out (if the param route is taken) still appends.
+  - Race check: two creations in quick succession both land at the head (no lost card, no identical-sort collision).
+  - Skill docs truthful after the change (wekan-mcp call-shapes, boards follow-up-card protocol and, if walk order changed, the pickup section) - .rulesync sources + generated output in one change.
+
+  ## Related surfaces (deliberately NO dependency edges - independent starts)
+  - AD-165 (wekan-mcp update_card) touches the same package - separate tool, optional branch fusion if both are open.
+  - AD-164 (reconciler lean session-read) consumes list/walk ordering truth - if this card changes walk semantics, the boards skill Reconcile/pickup wording both cards touch must stay consistent.
+
+  ## Model ruling (owner direction 2026-12-03)
+  Every surface of the run for this card - the coordinator session AND every subagent it launches (explore, research, plan, test, dev, review) - runs on gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent (variant: default): the reconciler's own live runner model, per the owner's explicit direction to use it for all pipeline work. This is the explicit owner request the pipeline-models rule requires for a non-default quant, so it overrides the blank-Model(s) default literal. Record it in STATE.json kickoff.models and in the claim comment.
+
+  ## Facts
+  - Repo: SpencersLab. Services: dev, agent context. Type: feat. Priority: unset. Provider intent: Local (owner applies the label - labels stay human-owned).
+  - Surfaces: containers/wekan-mcp (create_card), .rulesync/skills/ (boards, wekan-mcp), wekan-api semantics reference, dev-boards live verification reads.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -15
+parent_id: null
+label_ids: ["3PGnrD", "jXX4GM", "NHvBk5", "PnhFKk"]
+labels:
+  3PGnrD: "Pipeline: Context"
+  jXX4GM: "Bucket: Context"
+  NHvBk5: "Pipeline: CICD"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "slug": null
+  "session": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: h2sMxnRZhGZkiqQLZ
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: false
+      - title: "Local (gpu-ai)"
+        finished: false
+  - id: hTu8ZM3qtf4AQ6Jf2
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CurateForest.com"
+        finished: false
+  - id: MSx7KMj88K8YC9dyX
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: false
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: S8dw4n7HzfnLEBFuD
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+  - id: uGmSSN3C35TZPpTuu
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []

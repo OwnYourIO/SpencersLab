@@ -1,0 +1,153 @@
+{
+  "feature": "2026/2026-12-cf-168-feat-cards-top-of-lists",
+  "plan_status": "approved",
+  "coord_session": "ses_dc6b3c139ffeBH33LMJykNwkic",
+  "test_session": "ses_dc350f8c8ffe3Xb7Zo0wPeyiwx",
+  "current_wave": 1,
+  "updated_at": "2026-12-03T15:48:33+00:00",
+  "kickoff": {
+    "slug": "cf-168-feat-cards-top-of-lists",
+    "type": "feat",
+    "worktree": "/home/coder/.local/share/opencode/worktree/e32e19/cf-168-feat-cards-top-of-lists",
+    "branch": "cf-168-feat-cards-top-of-lists",
+    "branch_minted_at": "fab8d374ad6428554aff9e0a43e286d07268e684",
+    "origin_dir": "/home/coder/SpencersLab",
+    "coord_session": "ses_dc6b3c139ffeBH33LMJykNwkic",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent",
+      "local": true,
+      "note": "owner direction 2026-12-03: EVERY surface of this run on gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent (variant default) — explicit request overriding the blank-Model(s) default mapping"
+    },
+    "priority": {
+      "raw": "5",
+      "class": "default",
+      "note": "unset at claim; stamped 5 at post-plan write-back 2026-12-03T16:10Z (D20 visibility stamp, class unchanged)"
+    },
+    "card": "6yXNGtzzjz3R4TFx2",
+    "claim": {
+      "set_id": "6a89216c-2ad1-4597-ba8f-1f19903fe012",
+      "pipelines": null,
+      "note": "scheduled spawn, inbox-direct launch; card Inbox -> Executing 2026-12-03T00:46Z; server-restart self-takeover re-registration 2026-12-03T07:02Z (superseded setId 6985c304-17e6-4f0d-b91d-378f5a954ec1); plan-session takeover 2026-12-03T14:47Z — the coordinator row ses_dc6b3c139ffeBH33LMJykNwkic/setId c295849e-f7e7-4f11-b84a-0772b45b4475 read DEAD in pipeline_status, so the write-guard stopped ticket-folder writes (RUN SUPERSEDED); the owner answered the one sanctioned question yes and the planner session ses_dc3ea2b52ffeXNXziQjrReOkcM registered fresh under AD-168 (newest registration wins; the coordinator performs its own re-registration when it resumes); coordinator re-registration 2026-12-03T15:44Z landed as setId 6a89216c-2ad1-4597-ba8f-1f19903fe012 — registry names the coordinator holder (supersededSetId e33f0535), ownership closed"
+    },
+    "lifecycle": {
+      "source": "card Lifecycle checklist (v12.78 merged form, live at claim)",
+      "checked": [
+        "Kickoff (rename + worktree)",
+        "Agent Decides Research",
+        "Planning",
+        "Test Writing",
+        "Chunk Development",
+        "Chunk Review",
+        "Final Review"
+      ],
+      "unchecked": [
+        "Exploration",
+        "Deployment",
+        "Single Session"
+      ],
+      "note": "merged Kickoff item consumed as BOTH leading gates (boards Transition rule); Exploration unchecked -> no agent-explore and no EXPLORE.md; Deployment unchecked -> coord-local, commits local, never push"
+    },
+    "board_context": {
+      "board_id": "TNQJ2BrXenZovngTS",
+      "swimlane_id": "jLzy39L7djCRr67SF",
+      "swimlane_title": "In Process",
+      "collectedAt": "2026-12-03T00:40:16.780Z",
+      "lists": {
+        "Not Started": "XhDyShvuwhGWzWH2z",
+        "Executing": "qZ9CLZqCRbv7NQQ6R",
+        "Review": "2B6wWGJ8Tetp5QWDJ",
+        "Rework": "y9tsvb3AguKWhzCoF",
+        "Finished": "DHw56fMKy3qyfudz4",
+        "Low Priority": "M4JS9LfaypJbB97At",
+        "Test": "jNYNdCPPkX8Bs95s4",
+        "Cancelled": "52dS3k7Kdk9EB5cJj",
+        "Resume Later": "Hy9AEjEvxqh5ksRgC",
+        "Awaiting Answers": "W39pzZXaTrNepMWAY",
+        "Timeout": "j8oCkEMX2Y2r8BiYS",
+        "Inbox": "PjEZ39rXBdpNcpncs"
+      },
+      "inbox_note": "Inbox lives in the Backlog swimlane; the id came from the launch brief, re-resolve via list_lists at use time"
+    },
+    "preload": {
+      "at": "2026-12-03T00:47Z",
+      "tool": "preload_board",
+      "cards": null,
+      "degraded": null
+    }
+  },
+  "chunks": {
+    "PLAN": {
+      "status": "done",
+      "wave": 0,
+      "depends_on": [],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": "DONE",
+      "handoffs": [
+        "plan session ses_dc3ea2b52ffeXNXziQjrReOkcM, hand-off recorded 2026-12-03T15:48Z:\nRESULT\nstatus: DONE\nchunk: plan\nfiles_changed: [.agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/2026-12-03-feat-cards-top-of-lists.md, .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/STATE.json, .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/DECISIONS.md, .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/FRICTION.md, .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/chunks/C01.md, .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/chunks/C02.md, .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/chunks/C03.md]\ncommands_run: [python3 -m py_compile containers/wekan-mcp/wekan_mcp/server.py => pass, rulesync generate --check => pass, python3 tests/wekan-mcp/registry-parity.py counts …/server.py => pass (\"20 21 41\"), python3 tests/wekan-mcp/registry-parity.py claims server.py skills/wekan-mcp/SKILL.md references/call-shapes.md containers/wekan-mcp/README.md => pass, python3 tests/wekan-mcp/registry-parity.py rows … skills/wekan-mcp/SKILL.md => fail (SKILL.md carries no tool-row table; rows live in references/call-shapes.md — suites pass a different file set), all 12 baseline suites tests/wekan-mcp/*.sh + tests/containers/wekan-mcp-login.sh => pass (8/9/9/5/6/11/7/7/8/5/10/6 ok), npx aislop scan <ticket folder> => pass (markdown: nothing to score), curl raw.githubusercontent upstream cards.js + restCardHelpers.js @v12.65 & v12.99 => pass]\ndeviations: (1) Took the RUN SUPERSEDED protocol: first ticket-folder write was refused (coordinator row ses_dc6b3c139…/c295849e read dead); stopped, asked the one sanctioned question, owner answered yes, registered fresh from this planner session (setId e33f0535-da3f-4d83-85ef-2e26a01b1eaa) and recorded the takeover in STATE.kickoff.claim + FRICTION — the coordinator must re-register its own row on resume. (2) That escalation used the `question` tool inside the no-questions window; the firewall law mandates exactly that one question and the no-questions rule scopes plan-content questions. (3) Corrected the launch brief: wekan-mcp/wekan-api skill sources are hand-tracked under skills/, not .rulesync — rulesync generate covers only the boards copy. (4) 3 chunks (M/M/S) instead of a 4th: the trace itself is planning output, recorded in the plan/DECISIONS rather than a notes chunk; C03 adds ticket-folder `live-probe.md` as its evidence artifact. (5) No commit made (planner git is read-only). (6) No EXPLORE.md (Lifecycle Exploration unchecked) and no CARD.yaml (coordinator-written).\nfriction: RUN SUPERSEDED write-guard stall (fixed via the sanctioned question + fresh registration) | launch brief mislocated the wekan-mcp skill sources in .rulesync (fixed: verified rulesync.jsonc/skills layout, corrected in plan+DECISIONS) | repo docs stamped v12.65 but the live chart pins 12.99 and the PUT-sort spelling differs between them (fixed: both tags read; C03 re-confirms on the live server) | mcp/httpx unimportable in-session, so no mock-REST arm possible (accepted: suite stays statics+ast per tests/wekan-mcp/README) | registry-parity `rows` reddens when handed skills/wekan-mcp/SKILL.md, which has no tool table (in harness invocation, not a doc defect — the suites scope rows to call-shapes.md/README) | probe cleanup has no sanctioned delete/archive verb (resolved: probes parked in Cancelled, sweep owner-owned)\nopen_questions: OQ-1 SCOPE (mandated design decision) — A (recommended): `position` defaults to \"top\" for every list, boards wording says the walk head is now the newest arrival (move_card already top-inserts, and agent-created cards land in Inbox, which the walk never visits, so the walk-order flip is nearly theoretical); B: default \"bottom\", callers pass position=\"top\" (zero behavior change, keeps create/move asymmetric and is unusable until the redeploy); C server-side Inbox-only carve-out rejected — the MCP server is board-agnostic, it could only be hard-coded list titles. OQ-2 best guess yes: create_card reads back and returns `sort`/`positioned`/`position_error` (else no AC is checkable from the tool answer, since _slim_card drops sort). OQ-3 probe disposal best guess: probes created into Cancelled + one Inbox probe moved to Cancelled, all titled \"PROBE cf-168 top-insert (delete me)\", final deletion owner-owned (no delete verb on the surface). OQ-4 best guess: owner (or a later board run with the new build in its catalog) runs the post-deploy probe and flips the source-only stamps; this run ships pre-deploy evidence only. OQ-5 best guess: boards skill changes exactly two sentences (pickup step 2, Follow-up cards → Destination) plus one front-matter clause, keeping the AD-164 overlap small.\nnext_suggested: Re-register your own claim row, write CARD.yaml, then run the batched question round on OQ-1..OQ-5 (OQ-1 gates C01's default literal and C02's boards wording); on the owner's ruling set plan_status \"approved\", bump the plan literals if the answer is B, and launch the Test Writing stage (tests/wekan-mcp/create-card-position.sh incl. the tools.sh t9 signature-tail re-pin) before C01's dev.\nNeeds research: no — the WeKan v12 sort/route semantics were grounded from the repo's own references plus direct reads of upstream server/models/cards.js and server/lib/restCardHelpers.js at both pinned tags, so the card's Agent Decides Research stage resolves to \"no research round\"."
+      ]
+    },
+    "TEST": {
+      "status": "done",
+      "wave": 0,
+      "depends_on": ["PLAN"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": "DONE",
+      "handoffs": [
+        "test session ses_dc350f8c8ffe3Xb7Zo0wPeyiwx, hand-off recorded 2026-12-03T17:05Z:\nRESULT\nstatus: DONE\nchunk: plan (test round for C01 + C02 + C03, per the one-session-for-all-chunks contract)\nfiles_changed: [tests/wekan-mcp/create-card-position.sh (new), tests/wekan-mcp/tools.sh, tests/wekan-mcp/dependencies.sh, tests/wekan-mcp/README.md]\ncommands_run: [bash -n create-card-position.sh|tools.sh|dependencies.sh => pass, bash tests/wekan-mcp/create-card-position.sh => fail (designed: aborts clean at t1, 0 tracebacks), bash create-card-position.sh t1..t20 (id-subsets) => pass (t2 + t15 green: registry 20 21 41 and doc parity unmoved; 18 arms designed red), WEKAN_SERVER=<scratch carrying position> create-card-position.sh t1..t8 => pass (8 ok), CF168_LIVE_PROBE=<scratch live-probe.md> create-card-position.sh t19 t20 => pass (2 ok), bash tests/wekan-mcp/tools.sh => fail (sole red = t9 tail pin), WEKAN_SERVER=<scratch> tools.sh t9 => pass, WEKAN_SERVER=<scratch> dependencies.sh t5 => pass, tail-pin control matrix (parent_id default set / default_checked={} / position-not-last / parent_id:str=None) => pass (each reddens exactly its owning arm), bash tests/wekan-mcp/*.sh + tests/containers/wekan-mcp-login.sh => mixed (green: card-activities 9, card-details 5, preload-folds 7, slug-stack 5, wekan-mcp-login 6; red, all attributable: tools.sh t9, dependencies.sh t5, skill-surface + create-list + board-provisioning + rest-overview-v102 via the nested tools.sh tail pin, board-context via gate.sh t14, create-card-position itself), rulesync generate --check => pass, npx aislop ci --changes => pass (0 errors, 0 warnings, 0 fixable)]\ndeviations: (1) Designed reds are the intended shape (cf-68 precedent): t1-t8 wait for C01's server.py, t9's README half + t11-t17 for C02's docs, t19-t20 for C03's live-probe.md; the two re-pinned tail assertions and the four suites that nest tools.sh go green the moment C01 lands, so C01 AC12 / C02 AC9 cannot read green at test-write time — the plan's wording assumed a re-pin could be simultaneously pre- and post-implementation. (2) Edited tests/wekan-mcp/dependencies.sh t5 beyond the sanctioned tools.sh edit: it pinned argn[-1] == \"parent_id\" and defaults[-1], so C01 would have reddened a suite dev is not allowed to fix; strictness unchanged. (3) Added C03 offline arms t19/t20 (static checks over live-probe.md) so \"tests exist for every chunk\" is literally true. (4) tests/wekan-mcp/README.md coherence edits (six suites read the registry; red-posture rows). (5) OQ-1 option A pinned as exact literal \"top\"; registry stays 20 21 41; no board call from this session. No commits, no pushes; HEAD stays fab8d374a with the tree dirty.\nfriction: gate.sh t14 per-ticket admit list has no cf-168 row (board-context.sh reads this folder as a scope escape — attributed, not fixed by the test session); plan Files-in-scope missed the dependencies.sh t5 pin; aislop reports 163 files for --changes on a 4-file diff (measurement quirk).\nopen_questions: (1) coord leg: gate.sh t14 cf-168 admit row (cf-85/106/140/161 precedent, ~L1097). (2) accept/revert dependencies.sh t5 re-pin. (3) accept/revert README ledger edits. (4) AC12/AC9 wording so review does not misread the designed-red cascade.\nnext_suggested: Launch C01's dev; re-run id-subsets, not the whole suite, until C02's docs land.\nCoord answers (2026-12-03T17:10Z): (1) gate.sh admit row folded into C03 (file added to its scope, AC9 written). (2) accepted. (3) accepted. (4) plan + C01 AC12 reworded with the cascade note; C02 review reads the same sentence."
+      ]
+    },
+    "C01": {
+      "status": "review_pass_minor_fixround",
+      "wave": 1,
+      "depends_on": [],
+      "dev_rounds": 3,
+      "review_rounds": 2,
+      "last_verdict": "PASS_WITH_MINOR (re-review: ready for commit)",
+      "handoffs": [
+        "dev ses_dc309c51dffeT2cU2aF7ULnRm1 (relaunch; first launch ses_dc3149b00ffeBtb2fCBOmh81c7 died on gpu-ai lane transport error, zero work) RESULT DONE: server.py only — _POSITION_REPAIR_PASSES=2, _validate_position (pre-POST), _top_sort_target (min-1, None empty, 0->-1), _detie_sort (greater-id steps, min(all)-1), _live_siblings; create_card tail default_checked,parent_id,position with default \"top\" (OQ-1 A); leg order create POST -> position legs -> default_checked poll -> parent_id PUT; bottom = zero extra placement requests; top = one list-wide read -> target-gated {sort} PUT -> re-read -> <=2 de-tie passes; never raises over created card (positioned:false + position_error); sort hydrated from single-card read. All C01 arms green (t1-t8, t10, t15), tools.sh/dependencies.sh green, four nesting suites flipped green, scratch fake-_wekan probe 30/30. Deviations accepted: README row C02-owned; 198-line create_card warning (lexical locality required by t6-t8); pre-existing ruff items not applied; _live_siblings extraction.",
+        "review ses_dc2ed36b2ffefqmjAHinSzTXv3 RESULT DONE verdict PASS_WITH_MINOR (2026-12-03T18:40Z): all validations re-run green incl. independent 27-check behavioral probe with barriered race. Findings: minor1 _live_siblings non-list payload -> AttributeError escapes over created card (fix: isinstance guards); minor2 int-only sort filter can miss true minimum with float sorts (fix: accept numbers); nit docstring request accounting (missing the second list-wide read + read-back); nit order-claim clause unused; nit(test-round) tests/wekan-mcp/README.md L52 green-list stale post-C01 -> route to test session at C03 wave; informational: serialized-window tie survives (inherent to ruled design, strictly better than status quo — C02 must word the guarantee as the near-simultaneous pair); informational pre-existing: tests/cf96-deploy/surface.sh t3 red at HEAD (runbook claims 39 tools vs registry 20 21 41) — out of scope, owner/final-report item; AC11 README-half + C01 Files-in-scope wording to amend at final sweep via plan session. Fix round dispatched to dev session (both minors + both server.py nits).",
+        "re-review ses_dc2d666e8ffep4UnbrccBQ3Oi8 RESULT DONE verdict PASS_WITH_MINOR ready-for-commit (2026-12-03T19:10Z): all validations green (arms t1-t8/t10/t15, tail suites, nesting suites, aislop ci exit 0 score 99, rulesync check); AST blast radius = 209 insertions/0 deletions, only create_card + 4 helpers + import math; both accepted deviations judged sound on merits (raise-not-[] prevents false positioned:true; numeric-sort boundary consistent). Residuals routed to a pre-commit micro-fix round (dev round 3): minor = drop or [] at the three _live_siblings call sites (falsy payload -> false head claim); nits = OverflowError guard for giant ints, docstring de-tie re-read accounting, wrap 113-char line 797. Deferred: no suite arm pins the new guards (future ast-extract test round, DECISIONS-approved recipe); _detie_sort no-clamp matches chunk spec (considered, accepted); cf96-deploy t3 + AC11 wording remain tracked items."
+      ]
+    },
+    "C02": {
+      "status": "pending",
+      "wave": 2,
+      "depends_on": ["C01"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    },
+    "C03": {
+      "status": "pending",
+      "wave": 3,
+      "depends_on": ["C01", "C02"],
+      "dev_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": null,
+      "handoffs": []
+    }
+  },
+  "blocked": [],
+  "plan_approval": {
+    "approved_at": "2026-12-03T16:05:00+00:00",
+    "by": "owner (batched question round)",
+    "rulings": {
+      "OQ-1": "A — position defaults to top for EVERY list; walk-order flip documented as near-theoretical (move_card already top-inserts; agents create into Inbox, off the walk)",
+      "OQ-2": "yes — response always carries position/sort/positioned/position_error",
+      "OQ-3": "yes — probes titled PROBE cf-168 top-insert (delete me) into Cancelled (+1 Inbox->Cancelled), final sweep owner-owned",
+      "OQ-4": "yes — post-deploy probe + evidence-stamp flip stay owner-owned; this run ships pre-deploy evidence",
+      "OQ-5": "yes — boards wording = two sentences + one front-matter clause, source+generated in one commit"
+    },
+    "plan_status_after": "approved"
+  },
+  "deferred": [
+    "owner-owned: container redeploy (forge build-containers.yaml main-sync fan + services/** image pin off v162 + ArgoCD sync) — never agent-executed",
+    "owner-owned: post-deploy live probe and the source-only -> live evidence-stamp flip in skills/wekan-mcp/references/call-shapes.md",
+    "owner-owned: delete the PROBE cf-168 cards parked in Cancelled (no delete verb on the MCP surface)"
+  ]
+}
