@@ -15,9 +15,11 @@
     "branch_minted_at": "fab8d374ad6428554aff9e0a43e286d07268e684",
     "origin_dir": "/home/coder/SpencersLab",
     "models": {
-      "plan": "gpu-ai/qwen3.8-flash-next-radiance-i4r",
-      "code": "gpu-ai/qwen3.8-flash-next-radiance-i4r",
-      "lane": "gpu-ai/qwen3.8-flash-next-radiance (card route) / -i4r quant (owner-assigned session lane, used for every tier)"
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent",
+      "lane": "gpu-ai/qwen3.8-flash-next-radiance (card route: Model(s) Qwen Flash + Local) / owner ruling 2026-12-03 moves EVERY tier and every subagent launch onto gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent (variant default, the reconciler live runner model)",
+      "variant": "default",
+      "ruling": "owner direction 2026-12-03: ALL pipeline work onto gpu-ai/qwen3.8-flash-next-radiance-i4r-urgent — the explicit owner request the pipeline-models quant clause requires; supersedes the blank-Model(s) default route for this run. Coordinator session rides the same literal (owner-set)."
     },
     "local": true,
     "run_tag": null,
