@@ -174,6 +174,21 @@ question 9 and DECISIONS D8.
   3/2/3/3/1), main-sync suite 26→**27**, the other four lane suites UNCHANGED
   (54/54/13) + dev-forgejo-runner 63 UNTOUCHED (chart zero-diff; C17-A1
   stands), timeout grid stands byte-for-byte (C17-A3 stands).
+  **C19 (the D60 gate-scope fix) folds once more**: `forgejo-main-sync.sh`
+  re-aims the SIX byte-pins of the old compound arm — **t3, t9, t15, t17, t20,
+  t23** (measured at plan time by running the battery against a simulated C19
+  tree: baseline 27 ok, exactly those six legs RED on the new shape, every other
+  leg green) — to the NEEDS-SCOPED expressions `(!cancelled() &&
+  (needs.X.result == 'success' || needs.X.result == 'skipped') && …) &&
+  (GUARD_WORK)`, one clause per entry of each job's OWN `needs:` list, and ADDS
+  **t28** (the gate-scope fence: zero `failure(`/`always(` in the file including
+  prose, `!cancelled()` exactly twice, per-need coverage derived independently
+  from `needs:`, byte-equal ROLE tails, `push-mirrors` in no `needs:` list AND in
+  no gate clause). Suite 27 → **28**; **t21 goes RED until dev's one-line re-cite
+  lands** (`main-sync.yaml:151-168` → `157-175`, file 259 → 274) — a dev duty,
+  not a test edit. t45 does NOT move (main-sync 1 run block, TOTAL 50: zero new
+  run blocks, zero new files, the ci-surface NINE fence intact); the other four
+  lane suites and dev-forgejo-runner are UNCHANGED.
   Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
@@ -221,6 +236,7 @@ question 9 and DECISIONS D8.
 | C16 | THE MATERIALIZATION FIX (D52 + #434 addendum): ZERO conditional skips inside the three gated callees — job `if:` role-guard-only (containers/coder work legs byte-equal to their root guard; charts' prod guards stand), every skip decision STEP-level (`leg guard` echo step + 17 byte-pinned step `if:`s), the `["none"]` detector sentinel kills the zero-cell matrix (both detect scripts + the charts inline detect; bump inline arm keeps F1); lane-completes stay byte-shaped (comment re-truth only); main-sync comments-only | M | 16 | [C15] | the poison roster AND the fence both ride the C15-shipped tree: the lane-complete terminals + the t23 close-fence that C16 re-truths/evolves are C15's, the C14b arms stay byte-frozen, and the coder live cite `main-sync.yaml:148-164` must keep resolving; the sentinel moves the two detect scripts + the charts detect producer + their executed legs as ONE contract with the step-guards and the guard byte-pins (one commit-set contract, C08-over-C07 pattern; design calls C16-1..C16-9; #434 law: every `needs:` byte-untouched — needs-skips materialize; bump-red = dind blip, not scope) |
 | C17 | THE DIND PREVENTION PACKAGE (owner GO 2026-12-02, full package): chart dind pin `29.9.2-dind`→`29.9.3-dind` + the gid-2375 re-check evidence stamped in the supplementalGroups comment (moby#54017 daemon-wide API stall FIXED in 29.9.3, R7 Q1); ONE `dind debug toggle` step (`vars.DIND_DEBUG`→dockerd `/loglevel` runtime flip, unfailable `-m 5`+announce, NO chart `--debug` — owner ruling) as FIRST step of all 14 step-bearing jobs across the four workflows; job-level `timeout-minutes` on all 19 jobs (p95×1.5, call jobs 90 owner-call, 10-min floor); step-level `timeout-minutes: 3` on ONLY the nine output-free echo steps (5 `diag` + 4 `leg guard`) — NEVER on the seven output-producing steps (forgejo/runner #1715 drops a killed step's output writes — the C05 unresolved-literal class) | M | 17 | [C16] | the toggle/timeout roster IS the job+step roster C16 shipped: the leg-guard `steps[0]` pins re-aim to `steps[1]`, the lane-complete `len(steps)==1` pins → 2, t45 recounts 49→60 (+14 toggle blocks), and the t18 EVENT_SHA / t21 fan-entry live cites shift and re-cite in the same commit; the C14b compound arms, every `needs:` line, the C05 sanitizer region, the 17 C16 step-guard bytes and the lane-complete bodies stay byte-frozen; main-sync's five `uses:` call jobs cannot carry steps (engine truth — pinned so nobody "fixes" it); design calls C17-1..C17-8 recorded in chunks/C17.md (the launch brief scoped DECISIONS.md out of this round — coord may mirror) |
 | C18 | THE dind DEBUG LEANE (owner ruling 2026-12-02: "that change is excessive"): REMOVE all 14 in-lane `dind debug toggle` steps (C17-A2 SUPERSEDED — byte-exact 14-line blocks, md5-identical ×14; −196 lines) and replace them with ONE dispatch-only `set-dind-debug.yaml` (string input `debug`: exactly 'true'→`{"LogLevel":"debug"}`, anything else→info; 10-cell static matrix over the capacity-1 poller slots, fail-loud `curl -sf -m 5` POST with NO `||` arm, `fail-fast: false`, no `if:` anywhere, no ROLE guard, job timeout 5). C17-A1 (dind pin + stamp) and C17-A3 (timeout grid) STAND UNCHANGED | M | 18 | [C17] | the removal roster IS the C17-shipped step roster and every pin it re-aims (leg guards → `steps[0]`, lane-completes → 1 step, t10/t13/w5, t24→new-workflow leg, t45 63→50 NINE files, ci-surface EIGHT→NINE) is a C17 shape; the two positional re-cites (build-charts :111→:97, coder 268→254 citing 212-218) move in the same commit under D44(7); design calls C18-D1..D8 in chunks/C18.md (DECISIONS.md scoped out — coord may mirror) |
+| C19 | THE GATE SCOPE FIX (D60): job-level `failure()` is RUN-WIDE on Forgejo 15.0.10 (run #438: `push-mirrors` red on an expired mirror PAT froze `advance-marker` AND `push-argocd` with every need green) — both gated callers move to NEEDS-SCOPED `if:` expressions, one `(needs.X.result == 'success' || needs.X.result == 'skipped')` clause per entry of the job's own `needs:` list, `!cancelled()` and the byte-equal ROLE tail preserved | S | 19 | [C18] | same-file sequence on `main-sync.yaml`: it rewrites the two C14b compound arms inside the tree C18 landed, and the six byte-pins the fold re-aims (t3/t9/t15/t17/t20/t23) are exactly the C14b/C15-era shapes as C18 left them; the one-line fan-entry re-cite in `coder-template-push.yaml` moves in the same commit under D44(7) (design calls C19-D1..C19-D6 in chunks/C19.md; DECISIONS D60) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -243,8 +259,9 @@ Ids keep the draft names; the table is listed in wave order.
 16. C16
 17. C17
 18. C18
+19. C19
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -642,6 +659,44 @@ block), containers/charts/coder suites UNCHANGED (54/54/13), dev-forgejo-runner
 268→**254** → build-containers:**212-218**, coder:136 → main-sync:151-168
 UNCHANGED; declared line counts 259/557/782/351 + the new file (~59). Design
 home: chunks/C18.md C18-D1..D8.
+
+**C19 — the D60 gate-scope fix (run #438 live evidence; wave 19, depends C18 —
+same-file sequence on `main-sync.yaml`; design per C19-D1..C19-D6 in
+chunks/C19.md).** The first post-land fan (#438, commit `bdd8d1057f`) ran the
+C17/C18 shape end-to-end and exposed an engine fact, not a repo bug:
+`push-mirrors` went red at runtime on an OWNER-side expired mirror PAT, and the
+ONLY two jobs that did not run were `advance-marker` and `push-argocd` — both
+Blocked with every need green, and both the ONLY jobs carrying the C14b compound
+arm. On Forgejo 15.0.10 **job-level `failure()` is run-wide, not needs-scoped**,
+so any unrelated earlier red poisons the gate; deterministically so, because the
+mirror leg finishes in ~10 s while the builders take ~15 min. That silently
+falsified the D44(4)/D15 isolation promise AND OQ10 (a red coder leg froze the
+sync too), and with the PAT expired it froze the marker EVERY fan — the D45/F1
+storm precondition re-arming itself. The fix is the smallest one that removes the
+coupling: each gated caller lists its OWN needs' results positively
+(`(!cancelled() && (needs.X.result == 'success' || needs.X.result == 'skipped')
+&& …) && (GUARD_WORK)`), so success-or-skipped releases the tail (FINDING-1/D49),
+FAILURE or CANCELLED freezes it (D54 red-half + re-cover), the `!cancelled()` leg
+and the byte-equal ROLE tail stand, and every other job — `push-mirrors`
+included — is untouched: the mirror leg is visible-but-isolated exactly as
+designed and the coder row returns to skip-marker/run-sync. D47's "one law"
+re-truths from byte-equality to SHAPE-equality (the clause set is a function of
+the needs list and the two lists differ 3-vs-2 — C19-D1); the accepted set is
+enumerated positively and no `fromJSON`/`always()`/`success()` enters (C19-D2/
+C19-D3, C16-3's if-context whitelist). Honest risk, stated not hidden: `.result`
+support on 15.0.10 is not locally testable in an agent session — the runner
+builds the needs map per-need with a `Result` string and hyphenated needs
+dereference inside `if:` is fleet-proven (`needs.detect-changes.outputs.…`), but
+the fleet has never asked for `.result`; an expression that fails to evaluate
+lands both jobs Blocked = today's frozen state = fail-safe, and **the next
+post-merge fan is the live-fire observation** (the D48 posture; both Blocked over
+a green builder set is D46(11) escalation territory, never a third invented
+shape). Suite fold (MEASURED at plan time by running the battery against a
+simulated C19 tree): six legs re-aim (t3/t9/t15/t17/t20/t23), NEW t28 gate-scope
+fence, 27→28 ok, and t21 reddens until dev's one-line re-cite lands
+(`main-sync.yaml:151-168`→`157-175`, file 259→274); t45 and the EIGHT/NINE
+fences do not move. Owner legs: rotate the expired `proxy-backup` mirror PAT
+(vault-side, outside repo scope), land the branch, read the first post-land fan.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
