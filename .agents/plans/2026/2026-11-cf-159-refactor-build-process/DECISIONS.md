@@ -1712,6 +1712,12 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
 - Fleet FINAL for the wave: 27 / 54+d21 / 54(t45=50, nine-file map) / 13 / 63 + gpu 17+g7 + nine-fence ci-surface (t4/t8 admits) + standing [V]s + aislop 0/0. MINOR-1 (t24 ok-prose backticks -> bash command substitution) fixed via test-session follow-up. Recorded-not-scoped debts: cf160 p3 names the cf-140-deleted pipeline-dispatch.md (owes a re-truth), radiance T2 notes reds + ci-surface t4/t8 + d21 + b9 all pre-existing zero-diff.
 - Debug posture final: after any wedge, dispatch set-dind-debug with debug=true to arm the fleet's daemons (API/exec trail + SIGUSR1-dump path per R7 Q4), false/absent to revert; nothing rides the production lanes.
 
+## C19 LIVE-FIRE PASS (run #442, merge c7fade5048, 2026-12-03) + teardown-wedge recurrence recorded
+
+- C19's truth table was OBSERVED LIVE, not inferred: push-mirrors RED (expired proxy-backup PAT, owner leg open), push-argocd needs=[containers,charts] **RAN and went GREEN** (D44(4) mirror isolation restored — the exact freeze from #438 did not recur), while advance-marker needs includes the coder lane and correctly **FROZE (Blocked)** when that lane went red (coder-FAILURE SKIP+RUN row confirmed on-engine). D60 closed as fact; `.result` support on 15.0.10 proven.
+- New evidence, same known class: the coder lane's detect-changes-1 ran ALL steps green (resolve-marker 0s, detect 0s) then died in **Complete job 11m45s** — runner-container TEARDOWN hung on a wedged daemon = moby#53614 class recurrence. Teardown is engine-side, outside every step bound (the C17 grid cannot cover it); the fleet is STILL running 29.9.2 daemons — the C17-A1 29.9.3 pin lands only at the next runner-pod restart (owner leg; chart-sync restarts the ten). The marker froze two fans running; the next green fan re-covers the range by construction (D53/D54).
+- FORGEJO UI SCHEMA WARNING re-recorded as harmless: the sidebar warning on main-sync.yaml ("Unknown Property uses / secrets / timeout-minutes...") is the web editor's JSON-schema validator lacking the reusable-workflow (job-`uses`) shape — the ENGINE validates and expands these jobs fine (green call jobs since C07, C19-era #438/#442). It is a display-side upstream gap, NOT a file error and NOT a merge blocker (the branch merged and the fan ran).
+
 ## D60 — RUN-WIDE `failure()` ON FORGEJO 15.0.10 (run #438 live evidence) → C19 needs-scopes the two gated caller gates (2026-12-03, plan)
 
 - EVIDENCE (run #438, commit `bdd8d1057f`, ~03:00Z 2026-12-03 — the FIRST fan
