@@ -36,8 +36,18 @@
 # models chain, timeouts, floor and keyless posture are UNCHANGED — only the
 # home moved. Dev conforms the GPU service file to this; the gpu-ai file loses
 # its radiance hop in the same wave (C02 AC4 parity grep).
+#
+# [2026-12-03 cf-161 D28 RE-PIN] Owner route flip: the fleet-default id
+# qwen3.8-flash-next-radiance now SERVES FROM the radiance-i4r lane, so this
+# row's proxy re-authors to the gpu-radiance-i4r Service cluster DNS. The
+# peer KEY, models list, timeouts, floor 5 and keyless posture are UNCHANGED
+# (D28: ids/catalog untouched) — this is the fleet's first public-id !=
+# engine-served-id row, and the gpu-radiance Service keeps rendering while
+# losing its ONLY router consumer (EXPLORE D28 §1 exhaustive). The paired
+# golden byte (golden/gpu.config.yaml peers.radiance.proxy) lands in the same
+# round per TEST_SPEC §1; models_states below stays append-only untouched.]
 radiance:
-  proxy: http://gpu-radiance.default.svc.cluster.local:8000
+  proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000  # [2026-12-03 D28 route flip]
   timeouts:
     responseHeader: 1800
     connect: 30

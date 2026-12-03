@@ -549,6 +549,21 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   SCHEDULE-BLOCKED (24Gi fit marginally before); the resting-at-0 + deliberate-scaled-up
   discipline (TP2 pairs never co-boot) becomes load-bearing for scheduling, not just KV.
   Node is 143.8 GiB; the trio serves distinct models and rests at 0 today.
+- 2026-12-03 human **D28: llama-swap route flip — model `qwen3.8-flash-next-radiance` serves
+  from the radiance-i4r lane endpoint.** Owner ruling: "I'm actually using i4r and this is
+  easier than updating the context everywhere." The llama-swap model entry for
+  radiance/qwen3.8-flash-next-radiance repoints from the fn-lane endpoint to the
+  gpu-radiance-i4r service (engine serves 262144 verbatim — D26 finding keeps every client's
+  advertised context honest; catalog ids/limits unchanged). The fn lane keeps its own model
+  row if one exists (ground first); acceptance posture: i4r stays PROVISIONAL-open by design,
+  the owner knowingly routes fleet-default traffic through it.
+- 2026-12-03 human **D29: replicas defaults — fn lane default 1 → 0, i4r lane default 0 → 1.**
+  Git defaults now encode the D28 reality: the fleet-default public id (`qwen3.8-flash-next-radiance`)
+  is served by the i4r lane, so the i4r lane boots by default and the fn lane rests by default
+  (matches live: fn reads 0 with the endpointless svc; the flip's 502-receipt class cannot
+  recur as a ghost-boot expectation). Scheduling note: default shape boots ONE 110-class lane
+  (i4r), consistent with the D27 schedule-block law; fn scale-up stays a deliberate owner act.
+  Rest of fleet defaults unchanged (five lanes at 0).
 
 ## Owner batched round — dispositions (2026-11-30)
 

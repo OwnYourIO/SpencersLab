@@ -1105,3 +1105,150 @@ inference-stack events** **[I, strong]**.
 - Whether OpenChamber is the component that spawns the `--service` server when
   `OPENCODE_HOST` is absent, or the CLI itself (env evidence names the *session*, not the
   UI: `OPENCODE_SESSION_ID=ses_dd5ce36fcffe…`).
+
+## D28 llama-swap route-flip ground-read (2026-12-03, agent-explore, repo + v2.4.1 tag source + live router, read-only)
+
+Owner ruling D28: model `qwen3.8-flash-next-radiance` serves from the radiance-i4r lane endpoint
+("I'm actually using i4r and this is easier than updating the context everywhere"). Four scout
+questions, facts with citations. Engine source authority: `https://codeberg.org/StillDeadcode/`
+`radiance/raw/tag/v2.4.1/<path>` (the D26 recipe); live authority: public router
+`https://llama.spencerslab.com/v1` (keyless, gpu-ai provider baseURL `.opencode/opencode.jsonc:91`).
+
+### 1. REPO TRUTH — where the model rows live, and the repoint table
+
+- The llama-swap model config carries NO radiance row in `charts/llama-swap/values.yaml` (single
+  radiance mention, a comment, :1368). Every radiance route is a `peers:` hop under
+  `llama_swap.config` in `services/gpu/prod/values.yaml` — the shape the plant at
+  `tests/services/radiance-relocation.sh:143` confirms (`llama-swap: config: peers:`).
+- **THE row to repoint** — `peers.radiance` (fn): `services/gpu/prod/values.yaml:643`
+  `radiance:`; :644 `proxy: http://gpu-radiance.default.svc.cluster.local:8000`; :645-646
+  `models: [qwen3.8-flash-next-radiance]`; :647-649 timeouts 1800/30; :650-652
+  `filters.setParams "priority?": 5`. **No `name:` field exists on any peer row** — the pinned
+  schema `charts/llama-swap/tests/schema/config-schema.v266.json` allows peer keys exactly
+  `{proxy, apiKey, tailcatKey, models, filters, timeouts}` (required proxy+models), and the
+  golden render confirms (peers block `tests/golden/gpu.config.yaml:803-811`).
+- **The existing i4r row** — `peers.radiance-i4r`: `services/gpu/prod/values.yaml:806` key; :807
+  `proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000`; :808-809
+  `models: [qwen3.8-flash-next-radiance-i4r]`; timeouts 1800/30; `priority?` floor **0**.
+  Golden twin :823-829; evidence `tests/evidence/radiance-i4r-peers-expected.yaml`.
+- **i4r SERVICE as rendered**: `gpu-radiance-i4r` (appset name law serviceName+appName,
+  roster entry :221-224 `chart: radiance`), ONE port `http 8000` (`charts/radiance/values.yaml`
+  service block; U-16 §3 LIVE: ClusterIP 10.43.50.69, port 8000→8000, Endpoints READY).
+  Engine served id `qwen3.8-flash-next-radiance-i4r` (`RADIANCE_SERVED_ID` env,
+  `services/gpu/prod/values.yaml:3033-3034`).
+- **fn-svc consumers — exhaustive**: the string `gpu-radiance.default.svc.cluster.local:8000`
+  occurs exactly ONCE in live config (`services/gpu/prod/values.yaml:644`). Everything else is
+  test/doc surface (golden :809, evidence :40, `test_radiance_peer.py:50/:70`,
+  `tests/notes/radiance-runbook.sh:408`, roster note :70, acceptance runbook :15/:310, this
+  file). ⇒ **Repointing that one row orphans the fn svc from the router ENTIRELY** — no other
+  model row keeps it. The Service object itself still renders (release `gpu-radiance`) but has
+  no ready endpoints today anyway (U-16 §3; LIVE receipt §4 below: the id 502s).
+- Git-vs-live posture (why D28 reads as easy): git authors fn `replicas: 1` (:1662) and every
+  sibling 0; LIVE is inverted — the i4r pod is UP, fn has no pod (`gpu-radiance` Endpoints empty).
+  The fleet-default id is served by NOBODY via the router right now (§4).
+
+**ANSWER TABLE** — every row whose endpoint targets the fn-lane svc:
+
+| row (peer key) | file:line | current endpoint | replacement value |
+|---|---|---|---|
+| `peers.radiance` | services/gpu/prod/values.yaml:644 | `http://gpu-radiance.default.svc.cluster.local:8000` | `http://gpu-radiance-i4r.default.svc.cluster.local:8000` |
+
+That is the only live-config byte. `models:`, timeouts 1800/30, `priority? 5`, keyless ride
+unchanged (D28: ids/catalog untouched). Wave twins of that byte: golden `gpu.config.yaml:809`
+and evidence `radiance-peers-expected.yaml:40` (§4 list). After the flip the router holds TWO
+peers (`radiance`, `radiance-i4r`) with the SAME proxy and different ids/floors — unprecedented
+in this repo (open questions in §5).
+
+### 2. NAME-MAPPING LAW — no divergence precedent; no model-rewrite mechanism
+
+- **7/7 radiance peers carry peer-id == lane served-id**: fn :1741 `qwen3.8-flash-next-radiance`,
+  q27 :2162, flash-tp1 :2428, q27-tp2 :2616, q27-i4r :2798, i4r :3034, long-context :3335 — the
+  hop comment law "the one engine `--served-model-name` id (D7)" holds at every row. The
+  long-context and q27-i4r rows do NOT differ from their engines either. **D28's flip is the
+  fleet's FIRST public-id ≠ engine-served-id row.**
+- Mechanisms that exist: schema `filters.setParams` — "Protected params like 'model' cannot be
+  overridden" (config-schema.v266.json, setParams description) ⇒ **no model-rewrite at the peer
+  layer**. The only rewrite llama-swap itself does is FQ→bare at forward
+  (`peer/model` → bare id; `ReplaceRequestModel` measured in upstream `internal/router/peer.go`
+  — cf-77 RESEARCH.md:59, cf-105 RESEARCH.md:949/:1480/:1528). Name alignment in this repo rides
+  `RADIANCE_SERVED_ID` → `--served-model-name`, which D28 does NOT move. The `model_name`+
+  `aliases` rows in `charts/llama-swap/values.yaml` (:1971/:2100) are STRATA run-config fields
+  for the inner engine (direct/debug aliases), not peer machinery.
+
+### 3. ENGINE TRUTH — the chat handler IGNORES the request's model field (VALIDATE exists, off the chat path)
+
+All v2.4.1 tag-v2.4.1 lines (`core/server/server.cpp` = fetched `rad_server.cpp`, `core/server/oai.cpp` = `rad_oai.cpp`):
+
+- Route: `router_.post("/v1/chat/completions", … handle_chat)` — server.cpp:107 (also `/chat/`
+  `completions` :165). `handle_chat` server.cpp:1583 → `parse_chat_request` oai.cpp:2145 →
+  **`read_model` oai.cpp:552-555**: reads `model` ONLY as the response echo identity ("The
+  request's `model` when it names one; the served model's name otherwise"); any name, matching or
+  not, is accepted and echoed. **No validation, no model_not_found on chat ⇒ IGNORE.**
+- The validator that DOES exist: `names_loaded_model` oai.cpp:533-538 (declared oai.h:755) —
+  mismatch ⇒ `err_bad("model", "must name the loaded model, <id>")` — but its callers are the
+  media/audio routes only (clef.cpp, laya.cpp; images/videos/audio_gen/front/admin/mica/speech/
+  nemotron35 = 0 hits). `handle_models` server.cpp:2417-2424 404s `not_found_error "no such
+  model"` for `/v1/models/<id>` path-ids. `/v1/models` advertises `c.id = opt_.model_id`
+  (server.cpp:2426) = the served name; `--served-model-name` is "the model id /v1/models lists
+  and responses carry" (config.cpp:375, parsed :1276-1279).
+- ⇒ A repointed `qwen3.8-flash-next-radiance` request forwarded verbatim to the i4r engine
+  (served `qwen3.8-flash-next-radiance-i4r`) **completes and echoes back the requested id**
+  (read_model keeps it) — catalog clients see the id they asked for; context truth 262144
+  unchanged (D26).
+
+### 4. TEST AUTHORITIES — what reddens (suite at 521P/9S per STATE.json D26/D27 rounds)
+
+CI home: `.github/workflows/llama-swap-tools-tests.yaml` runs `charts/llama-swap/tests` and is
+path-triggered by `services/gpu/prod/values.yaml` + `charts/llama-swap/**` — the wave runs there.
+(`radiance-render-tests.yaml` runs `charts/radiance` only — untouched by a peers byte.)
+
+| home | what it pins | effect of the flip |
+|---|---|---|
+| `tests/evidence/radiance-peers-expected.yaml` :40 | fn proxy URL (D13 SINGLE SOURCE; `models_states` append-only, models lists unchanged) | **must be re-authored by the TEST session** — consumers read it live and re-align |
+| `tests/golden/gpu.config.yaml` :809 | rendered fn hop proxy byte | **surgical peers-block edit, landing round's paired obligation** (TEST_SPEC §1, "never a dev edit" per T3 docstring) |
+| `tests/test_radiance_peer.py` | T1 :70 hard-coded proxy literal + docstring :50 + evidence deep-equal :63; T3 :162 8-key golden keyset (keyset unchanged → survives); T4 :231 substring `"gpu-radiance" in text` | **T1 RED** until the literal/docstring follow the evidence re-author; T4 stays green but becomes **vacuous** (every host being `gpu-radiance-i4r…` still contains `gpu-radiance`) — re-pin note for the test session |
+| `tests/test_config_parity.py` | render↔golden semantic equality | red only between the values byte and the golden edit — same wave closes it |
+| `tests/test_flashnext_blast_radius.py` | `_cf77_peers_carved` fn arm deep-equals live evidence; peers KEYSET sanctioned sets (:215-217) | keyset unchanged, evidence arm self-aligns → **green after the evidence re-author** |
+| `tests/test_catalog_contract.py` | reads `peers.radiance.models` (:211) as serving authority; catalog trios | ids/catalog untouched by D28 → green |
+| `tests/test_coexistence_wiring.py`, strata/vllm suites, `tests/pipeline-models/surface.sh` | zero proxy/URL pins for the fn hop (grepped) | green |
+| `tests/services/radiance-relocation.sh` | TABLE reads LANE subtrees (replicas/mem/env), p7 pins only the strata proxies | green (fn hop URL is not a needle) |
+| `tests/notes/radiance-runbook.sh` :408 | needle `gpu-radiance.default.svc.cluster.local:8000` in the acceptance runbook | reddens ONLY if the runbook doc loses the string; doc re-pin (`radiance-on-target-acceptance.md:15/:310`) rides the same wave (roster guard is already a pre-existing rc-1 red — quote, don't fix) |
+
+Prose surfaces the wave should date (no test teeth): the fn hop comment block
+(`services/gpu/prod/values.yaml:603-642` — "fn is the hourly runner's lane", the fn-id routing
+law), `.agents/notes/radiance-multi-instance-roster.md:70` (fn row hop URL + "THE live steady
+state" caption is already stale), the acceptance runbook lines above.
+
+### LIVE receipts (2026-12-03, public router, keyless)
+
+- `POST /v1/chat/completions` `model=qwen3.8-flash-next-radiance-i4r` max_tokens=8 → **200**,
+  `"model":"qwen3.8-flash-next-radiance-i4r"`, `system_fingerprint "radiance-2.4.1"`, ttft 112 ms,
+  61.9 tok/s — the i4r lane answers today.
+- `model=qwen3.8-flash-next-radiance` (the fleet-default id) → **502** `"peer proxy error: dial
+  tcp 10.43.117.146:8000: connect: connection refused"` — llama-swap dials the endpointless fn
+  svc; exactly the dead default route D28 heals by the flip.
+- `GET /v1/models` → 101 ids; peers advertise qualified: `radiance/qwen3.8-flash-next-radiance`,
+  `radiance-i4r/qwen3.8-flash-next-radiance-i4r`, … (bare ids route too, cf-77 O1 law).
+
+### 5. Open items for plan/test (facts only, no rulings)
+
+1. Two peers with the SAME proxy is unprecedented here; upstream acceptance is safe-by-config
+   (peers is a keyed map, per-entry lists) but upstream `internal/router/peer.go` was not read
+   this session — a render-test witness in the wave proves it locally.
+2. The flipped row keeps `"priority?": 5` while the same lane via `radiance-i4r` floors 0;
+   catalog-trio clients send explicit `body.priority` and are unaffected — a set-if-undefined
+   asymmetry only for bare clients. Plan should state the value it wants (D28 said only "endpoint").
+3. Post-flip the fn lane is router-orphaned (git replicas 1 still renders the Deployment + svc;
+   nothing routes to it). The at-most-one-TP2-up law already forbids fn+i4r co-boot, so the flip
+   makes the i4r lane the DEFAULT — the replicas ledger (git 1/0 vs live 0/1) is an owner-side
+   reconciliation the wave should name, not silently move.
+
+RESULT
+status: DONE
+chunk: exploration
+files_changed: [.agents/plans/2026/2026-11-cf-161-chore-update-radiance-1/EXPLORE.md]
+commands_run: [grep/sed repo passes over services+charts+tests => pass, python3 schema read => pass, curl codeberg v2.4.1 raw (oai/server/config/front/media files) => pass, grep engine sources => pass, POST llama.spencerslab.com i4r completion => pass (200), POST fn id => 502-as-expected (receipt), GET /v1/models => pass (101 ids)]
+deviations: none (read-only; only the ticket EXPLORE.md appended; no pipeline_* verbs; engine sources read at the D26 Codeberg tag recipe)
+friction: none
+open_questions: Needs research: no — everything closed from repo + tag-v2.4.1 source + live receipts. Plan-side decisions (not research): (a) the post-flip priority? asymmetry (5 vs 0 on one lane), (b) whether the replicas ledger (git fn=1/live 0) moves in this wave or stays owner-side, (c) test-session re-pin of the T4 substring vacuity.
+next_suggested: hand this table to agent-plan for the D28 wave (values byte + evidence re-author + golden edit + doc/date riders + relocation note), then the standard test→dev→review loop.

@@ -57,12 +57,20 @@ pack path — the memory and card claim, and the four scalars (PACK/LFS_SHA/URL/
 MARKER) that the fetch FORM substitutes. Nothing in this chart is a lane's
 default any more, so read the lane you installed:
 
-  radiance           flash-next TP2, kv i8 — UP in git (replicas 1)
+  radiance           flash-next TP2, kv i8 — UP in git (replicas 1) [2026-12-03
+                     owner ruling D29, dated: pre-D29 line — fn now RESTS at
+                     replicas 0 by default; the D28 route moved the
+                     fleet-default id to radiance-i4r below]
   radiance-q27       27B dense TP1 — rests at replicas 0, the swap lane
   radiance-flash-tp1 flash-next TP1 — rests at 0, the single-card twin
   radiance-q27-tp2   27B dense TP2, kv i8 — rests at 0, the two-card twin
   radiance-q27-i4r   27B dense TP2, kv i4r — rests at 0, the smaller-KV twin
-  radiance-i4r       flash-next TP2, kv i4r — rests at 0, fn's KV twin (native 262144, no rotary)
+  radiance-i4r       flash-next TP2, kv i4r — rests at 0 [2026-12-03 owner
+                     ruling D29, dated: pre-D29 line — this lane BOOTS at
+                     replicas 1 by default now: it carries the fleet-default
+                     public id since the D28 route, and the default boot
+                     shape is exactly ONE 110-class lane], fn's KV twin
+                     (native 262144, no rotary)
   radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window)
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:

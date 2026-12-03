@@ -806,7 +806,7 @@ peers:
         priority?: 5
     models:
     - qwen3.8-flash-next-radiance
-    proxy: http://gpu-radiance.default.svc.cluster.local:8000
+    proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000
     timeouts:
       connect: 30
       responseHeader: 1800
