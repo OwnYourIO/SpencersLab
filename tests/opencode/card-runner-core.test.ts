@@ -377,7 +377,7 @@ describe("t7: sweepOnceMarks — terminal/archived removed, live untouched, fail
 // present at the C15+ tip, absent before.
 const FORGE_C03 = { enabled: false, baseUrl: "", owner: "", repo: "" };
 const FORGE_C13 = { enabled: true, baseUrl: "https://git.spencerslab.com", owner: "CuratedForest", repo: "SpencersLab" };
-const BOARD_C15 = { boardTitle: "AI-Dev", swimlaneTitle: "In Process", timeoutListTitle: "Timeout" };
+const BOARD_C15 = { boardTitle: "AI-Dev", boardSlug: "ai-dev", boardId: null, swimlaneTitle: "In Process", timeoutListTitle: "Timeout", baseUrl: "https://wekan.spencerslab.com" };
 
 function assertForgeShape(forge: any): void {
   assert.ok(forge && typeof forge === "object", "the forge key is a shape (the C03 contract)");
@@ -454,7 +454,7 @@ describe("h4: readConfig consolidation — the board keys land, the lease keys d
     const a = await makeEnv();
     const cfg = await seam("readConfig")(a.env);
     assert.ok("board" in cfg, "the board key is part of the consolidated card-runner config (C15: haNotify + board.{boardTitle,swimlaneTitle,timeoutListTitle} survive; the stale/timer/throttle/lock-loss keys die with their mechanisms)");
-    assert.deepEqual(cfg.board, BOARD_C15, "the board defaults are the repo's board identity (AI-Dev / In Process / Timeout)");
+    assert.deepEqual(cfg.board, BOARD_C15, "the board defaults are the repo's board identity (AI-Dev / ai-dev / null boardId / In Process / Timeout / the WeKan web origin)");
     await a.cleanup();
   });
   it("legal overrides land key-by-key; the rest stays default", async () => {
@@ -463,7 +463,7 @@ describe("h4: readConfig consolidation — the board keys land, the lease keys d
     await fs.writeFile(path.join(a.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ haNotify: false, board: { timeoutListTitle: "Dead" } }));
     const cfg = await seam("readConfig")(a.env);
     assert.equal(cfg.haNotify, false, "the surviving key overrides");
-    assert.deepEqual(cfg.board, { ...BOARD_C15, timeoutListTitle: "Dead" }, "the board override is per-sub-key (the other two sub-keys stay default)");
+    assert.deepEqual(cfg.board, { ...BOARD_C15, timeoutListTitle: "Dead" }, "the board override is per-sub-key (the other sub-keys stay default)");
     assert.equal(cfg.forwardCap, 5);
     await a.cleanup();
   });

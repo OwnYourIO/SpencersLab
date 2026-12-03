@@ -45,11 +45,30 @@ const DEFAULT_HA_NOTIFY = true;
 // zero-effective: the arms inject ±7 h and lockstep ~0, so any sane bound
 // separates the two classes.
 export const DEFAULT_CLOCK_JUMP_TOLERANCE_MS = 60000;
+// The hard bound on one reconcile read's serialized answer (cf-164 C01). The
+// reconciler's whole purpose for the verb is to stop a session-state walk from
+// eating a context window, so the bound is a config value the caller can see in
+// its own answer rather than a code constant it would have to trust; overflow
+// is answered with counts, never by truncating transcripts. The number is sized
+// to what the verb's OWN default answer costs: 8192 predates the slim record's
+// ruled field set and could not carry six running rows (measured 8.4 KB), which
+// would shed every session — including the pending Form that answering matrix
+// row 1 in one call is the verb's reason to exist. 16384 carries ~13 running rows
+// on that arithmetic and still sits an order of magnitude below the ~216 KB
+// board read this verb replaces.
+export const DEFAULT_RECONCILE_BYTE_CAP = 16384;
 // The lease-era survivors (C15 config consolidation): the board titles the
 // Timeout-move leg resolves against. Titles repeat across swimlanes, so the
 // target list resolves against the card's own swimlane echo, never by title
-// alone.
-const BOARD_DEFAULTS = { boardTitle: "AI-Dev", swimlaneTitle: "In Process", timeoutListTitle: "Timeout" };
+// alone. `boardSlug` is the board title's WeKan URL slug and `baseUrl` the web
+// UI the human clicks — together they compose the canonical card link
+// /b/<board_id>/<board_slug>/<card_id>; the short /cards/<number> form is banned
+// (it only ever resolved through the instance redirector). No runtime surface
+// reports the web origin or the board id, so both live here rather than in the
+// link-building code: this file is the plugin's one admitted home for a site,
+// which is what keeps the behaviour files free of hardcoded hosts. `boardId`
+// defaults to null — an unknown id answers `cardLink: null`, never a minted one.
+const BOARD_DEFAULTS = { boardTitle: "AI-Dev", boardSlug: "ai-dev", boardId: null as string | null, swimlaneTitle: "In Process", timeoutListTitle: "Timeout", baseUrl: "https://wekan.spencerslab.com" };
 // The C13 flip landed: O5 RULED 2026-11-23 that Forgejo prod IS the canonical
 // card-link surface (GitHub stays the main-mirror), so the C13 tip's defaults
 // are the canonical surface itself — a future re-point is config-only, zero
@@ -66,8 +85,11 @@ export interface ForgeConfig {
 
 export interface BoardConfig {
   boardTitle: string;
+  boardSlug: string;
+  boardId: string | null;
   swimlaneTitle: string;
   timeoutListTitle: string;
+  baseUrl: string;
 }
 
 export interface CardRunnerConfig {
@@ -75,6 +97,7 @@ export interface CardRunnerConfig {
   questionWindowMs: number;
   questionDedupeWindowMs: number;
   clockJumpToleranceMs: number;
+  reconcileByteCap: number;
   haNotify: boolean;
   forge: ForgeConfig;
   board: BoardConfig;
@@ -238,6 +261,7 @@ export async function readConfig(env: any): Promise<CardRunnerConfig> {
     questionWindowMs: DEFAULT_QUESTION_WINDOW_MS,
     questionDedupeWindowMs: DEFAULT_QUESTION_DEDUPE_WINDOW_MS,
     clockJumpToleranceMs: DEFAULT_CLOCK_JUMP_TOLERANCE_MS,
+    reconcileByteCap: DEFAULT_RECONCILE_BYTE_CAP,
     haNotify: DEFAULT_HA_NOTIFY,
     forge: { ...FORGE_DEFAULTS },
     board: { ...BOARD_DEFAULTS },
@@ -269,7 +293,7 @@ export async function readConfig(env: any): Promise<CardRunnerConfig> {
     warn("file is not a JSON object — defaults stand");
     return cfg;
   }
-  for (const key of ["forwardCap", "questionWindowMs", "questionDedupeWindowMs", "clockJumpToleranceMs"] as const) {
+  for (const key of ["forwardCap", "questionWindowMs", "questionDedupeWindowMs", "clockJumpToleranceMs", "reconcileByteCap"] as const) {
     const value = parsed[key];
     if (value === undefined) continue;
     if (typeof value === "number" && Number.isFinite(value) && value > 0) cfg[key] = value;
@@ -297,11 +321,17 @@ export async function readConfig(env: any): Promise<CardRunnerConfig> {
   if (parsed.board !== undefined) {
     if (parsed.board && typeof parsed.board === "object" && !Array.isArray(parsed.board)) {
       const b = parsed.board;
-      for (const key of ["boardTitle", "swimlaneTitle", "timeoutListTitle"] as const) {
+      for (const key of ["boardTitle", "boardSlug", "swimlaneTitle", "timeoutListTitle", "baseUrl"] as const) {
         if (b[key] !== undefined) {
           if (typeof b[key] === "string" && b[key]) cfg.board[key] = b[key];
           else warn(`board.${key} is not a string — default stands`);
         }
+      }
+      // boardId is the one nullable board member (an unknown id degrades the card
+      // link rather than minting one), so it reads outside the string loop.
+      if (b.boardId !== undefined) {
+        if (typeof b.boardId === "string" && b.boardId) cfg.board.boardId = b.boardId;
+        else warn("board.boardId is not a string — default stands");
       }
     } else warn("board is not an object — defaults stand");
   }

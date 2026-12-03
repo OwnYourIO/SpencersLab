@@ -1074,9 +1074,22 @@ describe("M5: resolveMcpUrl migrated arms — named-server match, config fallbac
     assert.equal(none, null, "no URL is the documented degrade, not an invented default");
   });
   it("carries no credentials and the plugin source hardcodes no ingress host (OIDC disabled — no token needed)", () => {
-    const source = pluginSource();
-    for (const banned of ["mcp.dev.scifi.farm", "wekan.spencerslab.com", "WEKAN_TOKEN", "WEKAN_PASSWORD", "Authorization"]) {
-      assert.ok(!source.includes(banned), `plugin source contains ${banned} — discovery must resolve at runtime and credentials never live in the plugin (wekan-mcp-ops.md: OIDC disabled on the wekan-mcp deployments)`);
+    // What the guard protects: BEHAVIOUR files must resolve their endpoints at
+    // runtime — a behaviour module that learned a host by literal stops
+    // degrading when the site moves, and credentials never live in the plugin
+    // (wekan-mcp-ops.md: OIDC disabled on the wekan-mcp deployments). Narrowed
+    // per AD-164 review m5: exactly one site, the board-origin config default
+    // in core.ts (where the forge baseUrl default already lives), may carry the
+    // WeKan URL literal — a config default is configuration, not behaviour.
+    // Every other banned token binds every file, core.ts included.
+    const dir = ".opencode/plugin/card-runner";
+    const banned = ["mcp.dev.scifi.farm", "wekan.spencerslab.com", "WEKAN_TOKEN", "WEKAN_PASSWORD", "Authorization"];
+    for (const f of readdirSync(dir).filter((n: string) => n.endsWith(".ts")).sort()) {
+      const src = readFileSync(path.join(dir, f), "utf8");
+      for (const token of banned) {
+        if (f === "core.ts" && token === "wekan.spencerslab.com") continue;
+        assert.ok(!src.includes(token), `${f} contains ${token} — discovery must resolve at runtime and credentials never live in the plugin; the single sanctioned site literal is the board-origin default in core.ts`);
+      }
     }
   });
 });

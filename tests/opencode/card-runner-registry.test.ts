@@ -912,19 +912,41 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       });
       writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "card1.json"), JSON.stringify(mk("card1", "ses_p")));
       writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "card2.json"), JSON.stringify(mk("card2", "ses_q")));
+      // The durable C08 question record: the chain's FIRST rung. Its stamp is
+      // distinct from the Form's created and from time.busy, so a pendingForm
+      // that comes back with this stamp proves the order, not just the fallback.
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "questions"), { recursive: true });
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "questions", "ses_p.json"), JSON.stringify({ askedAt: now - 8000, callId: "call-chain", questionText: "waiting on the human" }));
       const fetchStub = stubFetch(activeProbeResponder(null));
       try {
         const { ctx, seen } = fakeSetupCtx({
           runtimeDir: o.env.runtimeDir,
+          // The ruled slim contract (C01 review M1, ruling (a)): ses_p and ses_rec
+          // carry EVERY ruled source field with real values, so the closed key set
+          // is pinned exact-set regardless of whether the projection pads absent
+          // keys or omits them. Noise keys (tokens/cost/cache/openchamber) ride
+          // the records — the serialized scan below reddens any leak.
           sessionList: () => ({
             data: [
-              { id: "ses_p", title: "cf-9-card1 run", time: { updated: now, busy: now } },
+              {
+                id: "ses_p", title: "cf-9-card1 run", agent: "agent-board-coord-local",
+                location: { directory: "/repo/cf-9-card1" },
+                metadata: { card: "card1", cardNumber: 9, slug: "cf-9-card1-feat-x", variant: "coord-local", provider: "gpu-ai", pipelineDispatcher: false, pipelineNoop: false, tokens: { input: 9 }, cost: 1, cache: "/x", openchamber: { pinned: true } },
+                outcome: "finished",
+                time: { created: now - 5000, updated: now, busy: now - 1000, idle: now - 500 },
+              },
               { id: "ses_k1", title: "worker one", parentID: "ses_p", time: { updated: now } },
               { id: "ses_k2", title: "worker two", parentID: "ses_p", time: { updated: now } },
-              { id: "ses_rec", title: "agent-card-reconcile", time: { updated: now } },
+              {
+                id: "ses_rec", title: "agent-card-reconcile", agent: "agent-card-reconcile",
+                location: { directory: "/repo" },
+                metadata: { card: null, cardNumber: null, slug: null, variant: null, provider: "gpu-ai", pipelineDispatcher: true, pipelineNoop: false, tokens: { input: 0 }, openchamber: { pinned: false } },
+                outcome: "finished",
+                time: { created: now - 9000, updated: now, idle: now - 200 },
+              },
             ],
           }),
-          formList: (sessionID: string) => (sessionID === "ses_p" ? [{ id: "form1", question: "q" }] : []),
+          formList: (sessionID: string) => (sessionID === "ses_p" ? [{ id: "form1", metadata: { kind: "question" }, status: "pending", created: new Date(now - 4000).toISOString() }] : []),
         });
         await setupBounded(ctx);
         const spec = seen_spec(ctx, "pipeline_reconcile_state");
@@ -954,22 +976,36 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         // Slim session set: children COUNTED, forms resolved, no full records.
         const slim = Object.fromEntries(r.sessions.map((s: any) => [s.id, s]));
         assert.ok(slim.ses_p && slim.ses_k1 && slim.ses_k2 && slim.ses_rec, "the session.list pass lands in the slim sessions set");
+        // The ruled closed key set (C01 review M1, ruling (a)). Exact-set equality
+        // is the positive AND the negative at once: a renamed, added, or dropped
+        // key reddens here. The fixture records carry every ruled field, so no
+        // compliant projection can omit one as absent.
+        const SLIM_KEYS = ["agent", "directory", "hasForm", "id", "metadata", "outcome", "parentID", "pendingForm", "subagentCount", "time", "title"];
+        assert.deepEqual(Object.keys(slim.ses_p).sort(), SLIM_KEYS, `a slim session is exactly {id, title, agent, parentID, subagentCount, directory, metadata, time, outcome, hasForm, pendingForm} — got ${JSON.stringify(Object.keys(slim.ses_p).sort())}`);
+        assert.deepEqual(Object.keys(slim.ses_rec).sort(), SLIM_KEYS, "the marked reconciler's entry carries the same closed key set");
+        assert.ok(Object.keys(slim.ses_k1).every((k: string) => SLIM_KEYS.includes(k)), "a partial record stays inside the closed set too — the bound holds per record, not per full fixture");
+        assert.equal(slim.ses_p.directory, "/repo/cf-9-card1", "directory is location.directory flattened — the reconciler joins runs by worktree directory");
+        assert.equal(slim.ses_p.agent, "agent-board-coord-local", "agent rides the slim record");
         assert.deepEqual(
-          Object.keys(slim.ses_p).sort(),
-          ["hasForm", "id", "parentID", "subagentCount", "time"],
-          `a slim session is exactly {id, parentID, subagentCount, hasForm, time} — got ${JSON.stringify(Object.keys(slim.ses_p).sort())}`,
+          Object.keys(slim.ses_p.metadata).sort(),
+          ["card", "cardNumber", "pipelineDispatcher", "pipelineNoop", "provider", "slug", "variant"],
+          `metadata is the card's own 7-key subset with noise stripped — got ${JSON.stringify(Object.keys(slim.ses_p.metadata).sort())}`,
         );
+        assert.equal(slim.ses_rec.metadata.pipelineDispatcher, true, "the dispatcher mark survives the projection (the reconciler identification)");
         assert.equal(slim.ses_p.subagentCount, 2, "subagentCount is the COUNT for the parent (criterion 3)");
         assert.ok(!JSON.stringify(slim.ses_p).includes("ses_k1"), "children are never enumerated on the parent entry");
         assert.equal(slim.ses_k1.subagentCount, 0);
         assert.equal(slim.ses_p.hasForm, true, "the pending Form rides the slim entry (the env.sessionForms leg)");
         assert.equal(slim.ses_rec.hasForm, false);
+        assert.deepEqual(slim.ses_p.pendingForm, { id: "form1", kind: "question", askedAt: now - 8000 }, "pendingForm is {id, kind, askedAt} and the durable C08 stamp beats the Form's created (now-4000) and time.busy (now-1000) — the three stamps are distinct so the chain's precedence is proven, not its last fallback");
+        assert.equal(slim.ses_rec.pendingForm, null, "no Form answers pendingForm null inside the closed record");
         assert.ok("updated" in slim.ses_p.time, "time.updated is on the slim record");
-        assert.ok(Object.keys(slim.ses_p.time).every((k: string) => ["archived", "busy", "created", "updated"].includes(k)), "time stays inside the Session.Info time fields");
+        assert.deepEqual(Object.keys(slim.ses_p.time).sort(), ["busy", "created", "idle", "updated"], "time is exactly the ruled {created, updated, busy, idle} — idle is the terminal evidence recordTerminal reads, archived stays server-side in the verdict");
+        assert.ok(Object.keys(slim.ses_rec.time).every((k: string) => ["busy", "created", "idle", "updated"].includes(k)), "time stays inside the ruled closed set whatever the record carries");
         const once = new Set(seen.formListSessions);
         assert.equal(once.size, seen.formListSessions.length, "sessionForms is consulted at most once per session (the documented call budget)");
         assert.deepEqual(Object.keys(r.config).sort(), ["board", "clockJumpToleranceMs", "forge", "haNotify", "questionDedupeWindowMs", "questionWindowMs", "reconcileByteCap"], `config is the closed readConfig shape plus reconcileByteCap (C01) — got ${JSON.stringify(Object.keys(r.config).sort())}`);
-        assert.equal(r.config.reconcileByteCap, 8192, "the payload bound is config-defined");
+        assert.equal(r.config.reconcileByteCap, (await seam("readConfig")(o.env)).reconcileByteCap, "the reported bound is the config module's own default — the value is pinned once, in the cap arm's literal");
         assert.equal(r.config.board.boardSlug, "ai-dev", "board.boardSlug joins the closed BoardConfig shape");
         assert.deepEqual(Object.keys(r.server).sort(), ["activeHere", "activeMapCount", "activeMapSource"], "server is {activeMapSource, activeMapCount, activeHere}");
         assert.ok(!hasOwn(r, "boardId"), "the board id is not a top-level field — it is derived per cardLink and degrades silently (plan Risks)");
@@ -981,12 +1017,12 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
     }
   });
 
-  it("the rendered result never exceeds reconcileByteCap (default 8192), and an overflow answer names the measured size, the cap, and the counts (C01 AC4)", async () => {
+  it("the rendered result never exceeds reconcileByteCap (default 16384), and an overflow answer names the measured size, the cap, and the counts (C01 AC4)", async () => {
     const o = await makeEnv();
     try {
       mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
       const cap = (await seam("readConfig")(o.env)).reconcileByteCap;
-      assert.equal(cap, 8192, "the config-defined default cap is what the guard enforces");
+      assert.equal(cap, 16384, "the config-defined default cap is what the guard enforces");
       // No .git fixture: location stays null, the branch/remote legs are
       // synchronous file reads — the overflow branch must not wait on any
       // network while composing its answer.
@@ -1030,6 +1066,238 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
     }
   });
 
+  // The ruled ladder (C01 review M2): the touched/default scope drops
+  // full → parkedOnly → cardsOnly → counts, the all-scope full → cardsOnly →
+  // counts, whole sections only. Rung identity rides the notes string; these
+  // arms pin each rung's SURVIVORS, with the parked Form's settle operands as
+  // the load-bearing assertion (C02's operand and the breach clock must not be
+  // what a cap costs).
+  it("the touched-scope ladder lands on parkedOnly before dropping sessions: only parked sessions survive, with their full pendingForm operands (C01 review m-a)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      const cap = (await seam("readConfig")(o.env)).reconcileByteCap;
+      const FORM_P1_AT = Date.now() - 60_000;
+      const FORM_P2_AT = Date.now() - 90_000;
+      const fetchStub = stubFetch(activeProbeResponder(null));
+      try {
+        const { ctx } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          // 20 live rows + their holders: the full answer (20 cards + 20 slim
+          // records, titles padded) overshoots the cap, cards+parked fits.
+          sessionList: () => ({
+            data: Array.from({ length: 20 }, (_, i) => ({ id: `ses_h${i}`, title: `holder ${i} ${"pad".repeat(130)}`, time: { updated: Date.now() - i * 1000 } })),
+          }),
+          formList: (sessionID: string) =>
+            sessionID === "ses_h0" ? [{ id: "formP1", metadata: { kind: "question" }, status: "pending", created: new Date(FORM_P1_AT).toISOString() }]
+              : sessionID === "ses_h1" ? [{ id: "formP2", metadata: { kind: "question" }, status: "pending", created: new Date(FORM_P2_AT).toISOString() }]
+                : [],
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        for (let i = 0; i < 20; i++) {
+          const id = `card${String(i).padStart(2, "0")}`;
+          writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
+            cardId: id, slug: `cf-9-pk${i}-feat-l`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
+            lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
+            startedAt: now - 60_000, sessionLink: null,
+          }));
+        }
+        const r = await spec.execute({ action: "read" }, { session: { id: "ses_self" } });
+        const n = JSON.stringify(r).length;
+        assert.ok(n <= cap, `the parkedOnly answer is ${n} bytes, under the ${cap}-byte cap`);
+        assert.equal(r.overflow, true, "the answer is the overflow shape");
+        assert.ok(r.notes.some((note: string) => /rung=parkedOnly\b/.test(note)), `the notes name the parkedOnly rung — got ${JSON.stringify(r.notes)}`);
+        assert.ok(Array.isArray(r.sessions) && r.sessions.length === 2, `parkedOnly answers exactly the parked sessions — got ${r.sessions?.length}`);
+        assert.ok(r.sessions.every((s: any) => s.hasForm === true), "no non-parked session survives the rung");
+        assert.deepEqual(r.sessions.find((s: any) => s.id === "ses_h0").pendingForm, { id: "formP1", kind: "question", askedAt: FORM_P1_AT }, "the settle operand and the breach-clock stamp ride the rung — the operands, not just the boolean");
+        assert.equal(r.cards.length, 20, "the cards section is untouched by this rung");
+        for (const k of ["registryCount", "runningCount", "awaitingCount", "sessionsCount", "cardsCount"]) assert.ok(Number.isInteger(r[k]), `the overflow answer names ${k}`);
+        assert.equal(r.awaitingCount, 2, "the parked rows are counted even though their session set shed");
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("the touched-scope ladder drops the session set whole at cardsOnly, with run.hasForm and the parked runs' operands surviving on the cards (C01 review m-a)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      const cap = (await seam("readConfig")(o.env)).reconcileByteCap;
+      const FORM_X1_AT = Date.now() - 60_000;
+      const FORM_X2_AT = Date.now() - 70_000;
+      const FORM_X3_AT = Date.now() - 80_000;
+      const fetchStub = stubFetch(activeProbeResponder(null));
+      try {
+        // Sizing: cards alone fit the cap, cards + the three fat parked
+        // records overshoot it — the answer must stand on the cardsOnly rung,
+        // one below parkedOnly.
+        const fat = (i: number) => `ses_f${i}`;
+        const { ctx } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          sessionList: () => ({
+            data: Array.from({ length: 22 }, (_, i) => ({
+              id: fat(i),
+              title: i < 3 ? `parked ${i} ${"T".repeat(2500)}` : `holder ${i}`,
+              time: { updated: Date.now() - i * 1000 },
+            })),
+          }),
+          formList: (sessionID: string) =>
+            sessionID === fat(0) ? [{ id: "formX1", metadata: { kind: "question" }, status: "pending", created: new Date(FORM_X1_AT).toISOString() }]
+              : sessionID === fat(1) ? [{ id: "formX2", metadata: { kind: "question" }, status: "pending", created: new Date(FORM_X2_AT).toISOString() }]
+                : sessionID === fat(2) ? [{ id: "formX3", metadata: { kind: "question" }, status: "pending", created: new Date(FORM_X3_AT).toISOString() }]
+                  : [],
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        for (let i = 0; i < 22; i++) {
+          const id = `card${String(i).padStart(2, "0")}`;
+          writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
+            cardId: id, slug: `cf-9-cd${i}-feat-c`, sessionID: fat(i), variant: "agent-board-coord-local",
+            modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
+            lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
+            startedAt: now - 60_000, sessionLink: null,
+          }));
+        }
+        const r = await spec.execute({ action: "read" }, { session: { id: "ses_self" } });
+        const n = JSON.stringify(r).length;
+        assert.ok(n <= cap, `the cardsOnly answer is ${n} bytes, under the ${cap}-byte cap`);
+        assert.equal(r.overflow, true, "the answer is the overflow shape");
+        assert.ok(r.notes.some((note: string) => /rung=cardsOnly\b/.test(note)), `the notes name the cardsOnly rung — got ${JSON.stringify(r.notes)}`);
+        assert.ok(!("sessions" in r), "the session section dropped whole — the rung drops the KEY, and a partial record set is never shipped");
+        assert.equal(r.cards.length, 22, "the cards section stands at its rung");
+        assert.equal(r.cards[0].run.hasForm, true, "hasForm still answers per row on the cards themselves");
+        assert.deepEqual(r.cards[0].run.pendingForm, { id: "formX1", kind: "question", askedAt: FORM_X1_AT }, "the parked row's settle operands ride the card even after the session section dropped");
+        for (const k of ["registryCount", "runningCount", "awaitingCount", "sessionsCount", "cardsCount"]) assert.ok(Number.isInteger(r[k]), `the overflow answer names ${k}`);
+        assert.equal(r.awaitingCount, 3, "the awaiting count answers without the session set");
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("forge.enabled=false answers prUrl null and issues ZERO PR lookups — the read never pays for a leg its own config refused (C01 review m-b)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      writeGitFixture(o.env.runtimeDir, "cf-9-f0-feat-f", "https://git.spencerslab.com/CuratedForest/SpencersLab.git");
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ forge: { enabled: false } }));
+      const prUrl = "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/9";
+      const fetchStub = stubFetch((url: string, init: any) => (url.includes("/pulls/") ? { json: { state: "open", url: prUrl } } : activeProbeResponder(null)(url, init)));
+      try {
+        const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "cardF0.json"), JSON.stringify({
+          cardId: "cardF0", slug: "cf-9-f0-feat-f", sessionID: null, variant: null, modelTier: null,
+          board: "AI-Dev", stage: null, stageStatus: null, location: o.env.runtimeDir, lastEvent: "claim",
+          lastHeartbeat: null, handoffAt: null, abandonedAt: null, releasedAt: null, startedAt: now, sessionLink: null,
+        }));
+        const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        const card = r.cards.find((c: any) => c.cardId === "cardF0");
+        assert.equal(card.prUrl, null, "a disabled forge leg answers prUrl null even where an open PR would be found");
+        assert.equal(fetchStub.calls.filter((c) => c.url.includes("/pulls/")).length, 0, "zero PR-leg fetches — the config refusal is honored before the transport, not after");
+        assert.equal(card.branch, "cf-9-f0-feat-f", "the rest of the card entry is unaffected by the disabled leg");
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("one transport failure zeroes prBudget.left: exactly one lookup fetch is spent for two lookupable rows, the pass ends instead of burning the budget GET by GET (C01 review m-b)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      // Two locations, two branches: without the zeroing both rows would each
+      // spend a lookup (2 fetches); the budget law makes the first failure
+      // the last fetch of the pass.
+      writeGitFixture(path.join(o.env.runtimeDir, "wt-a"), "cf-9-xa-feat-x", "https://git.spencerslab.com/CuratedForest/SpencersLab.git");
+      writeGitFixture(path.join(o.env.runtimeDir, "wt-b"), "cf-9-xb-feat-x", "https://git.spencerslab.com/CuratedForest/SpencersLab.git");
+      const fetchStub = stubFetch((url: string, init: any) => {
+        if (url.includes("/pulls/")) throw new Error("blackholed forge");
+        return activeProbeResponder(null)(url, init);
+      });
+      try {
+        const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        const mk = (id: string, location: string) => ({
+          cardId: id, slug: id === "cardXA" ? "cf-9-xa-feat-x" : "cf-9-xb-feat-x", sessionID: null, variant: null, modelTier: null,
+          board: "AI-Dev", stage: null, stageStatus: null, location, lastEvent: "claim",
+          lastHeartbeat: null, handoffAt: null, abandonedAt: null, releasedAt: null, startedAt: now, sessionLink: null,
+        });
+        writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "cardXA.json"), JSON.stringify(mk("cardXA", path.join(o.env.runtimeDir, "wt-a"))));
+        writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "cardXB.json"), JSON.stringify(mk("cardXB", path.join(o.env.runtimeDir, "wt-b"))));
+        const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        assert.equal(fetchStub.calls.filter((c) => c.url.includes("/pulls/")).length, 1, "exactly ONE lookup fetch for two lookupable rows — the fetch-failure zeroed prBudget.left and the second row skipped the leg");
+        for (const id of ["cardXA", "cardXB"]) assert.equal(r.cards.find((c: any) => c.cardId === id).prUrl, null, `${id} prUrl stays null — never fabricated over a failed leg`);
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("scope all bounds its Form inventory at 40 reads: the touched rows keep unbounded reads, the aggregate tail is skipped and formsSkipped names the count (C01 review m-d)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      const cap = (await seam("readConfig")(o.env)).reconcileByteCap;
+      const fetchStub = stubFetch(activeProbeResponder(null));
+      try {
+        // 10 row-holders (touched — always read) listed FIRST, then 45 bare
+        // inventory sessions: reads stop at the bound, the tail counts as
+        // skipped, never as a silent "no Form".
+        const { ctx, seen } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          formList: () => [],
+          sessionList: () => ({
+            data: [
+              ...Array.from({ length: 10 }, (_, i) => ({ id: `ses_h${i}`, title: `holder ${i}`, time: { updated: Date.now() } })),
+              ...Array.from({ length: 45 }, (_, i) => ({ id: `ses_x${i}`, title: `inventory ${i} ${"x".repeat(120)}`, time: { updated: Date.now() } })),
+            ],
+          }),
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        for (let i = 0; i < 10; i++) {
+          const id = `card${String(i).padStart(2, "0")}`;
+          writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
+            cardId: id, slug: `cf-9-fr${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
+            lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
+            startedAt: now - 60_000, sessionLink: null,
+          }));
+        }
+        const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        assert.equal(seen.formListSessions.length, 40, "Form reads stop at the bound — 10 touched + 30 inventory, the 15-session tail never read");
+        assert.ok(!seen.formListSessions.includes("ses_x30"), "the skipped tail is not consulted at all");
+        assert.equal(r.overflow, true, "the padded aggregate overshoots the cap and takes the all-scope ladder");
+        assert.ok(JSON.stringify(r).length <= cap, `the rung answer stays under the ${cap}-byte cap`);
+        assert.ok(r.notes.some((note: string) => /rung=cardsOnly\b/.test(note)), "the all-scope ladder has no parkedOnly rung — full goes straight to cardsOnly");
+        assert.ok(r.notes.some((note: string) => /formsSkipped=15\b/.test(note)), `the answer reports the skipped tail — got ${JSON.stringify(r.notes)}`);
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
   it("every cardLink is https://wekan.spencerslab.com/b/<board_id>/ai-dev/<card_id> — branch==slug, remote from the .git fixture, prUrl from the forge leg, and no /cards/ URL ever appears (C01 AC6)", async () => {
     const o = await makeEnv();
     try {
@@ -1037,10 +1305,12 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
       writeGitFixture(o.env.runtimeDir, "cf-9-z-feat-z", "https://git.spencerslab.com/CuratedForest/SpencersLab.git");
       const boardId = "TNQJ2BrXenZovngTS";
       const prUrl = "https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/7";
-      const fetchStub = stubFetch((url: string, init: any) => {
-        if (url.includes("/pulls/main/")) return { json: { state: "open", url: prUrl } };
-        return mcpBoardResponder(boardId)(url, init);
-      });
+      // The m2 law: the read takes boardId from config and NEVER calls the board.
+      // The transport stub answers only the PR leg and the active-map probes —
+      // everything else is a 404, so a stray board call could not fake success;
+      // the mcpListCalls guard below is AC2's zero-board-call pin.
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardId } }));
+      const fetchStub = stubFetch((url: string) => (url.includes("/pulls/main/") ? { json: { state: "open", url: prUrl } } : { status: 404, json: null }));
       try {
         const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, mcpList: () => [{ name: "dev-boards", url: "http://boards.invalid/mcp" }] });
         await setupBounded(ctx);
@@ -1057,7 +1327,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         assert.equal(card.branch, "cf-9-z-feat-z", "branch==slug for the run's own branch");
         assert.equal(card.remote, "https://git.spencerslab.com/CuratedForest/SpencersLab.git", "remote is read from the .git/config fixture at the row location");
         assert.equal(card.prUrl, prUrl, "an open Forgejo PR on the slug branch rides prUrl (lookupForgePr through the mounted fetch)");
-        assert.equal(seen.mcpListCalls, 1, "the board leg resolves through the ONE cached mcp.list() discovery (the lazy mount law)");
+        assert.equal(seen.mcpListCalls, 0, "the read leg makes ZERO board calls — boardId rides the config seed and mcp.list is never touched (the m2 ruling, AC2's zero-board-call guard)");
         assert.ok(!JSON.stringify(r).includes("/cards/"), "no /cards/ substring anywhere in the result (the boards skill's Link shape rule)");
         const r2 = await spec.execute({ action: "read", scope: "cards", cards: ["cardZ"] }, { session: { id: "ses_self" } });
         assert.equal(r2.cards.length, 1, "the cards:[id] read narrows the answer");
@@ -1070,17 +1340,19 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
     }
   });
 
-  it("the slug arm overrides the board slug and an unreachable board degrades cardLink to null without failing the read (C01 AC6)", async () => {
+  it("the slug arm overrides the board slug, and an absent board id degrades cardLink to null with one log note and the rest of the read intact (C01 AC6)", async () => {
     const o = await makeEnv();
     try {
       mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
-      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardSlug: "custom-board" } }));
-      // The dev-boards MCP surface with a url — discoverServerUrl needs the
-      // cfg.url entry, and the client's list_boards resolves env.boardId once.
+      // boardId rides the config seed: the read derives the link from config and
+      // never reaches the board (the m2 ruling), so the slug-override half seeds
+      // an id and the degrade half removes it — reachability plays no role here,
+      // board-reachability behaviour belongs to the write-leg suites.
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardSlug: "custom-board", boardId: "BOARDID" } }));
       const mcpList = () => [{ name: "dev-boards", url: "http://boards.invalid/mcp" }];
-      const fetchStub = stubFetch(mcpBoardResponder("BOARDID"));
+      const fetchStub = stubFetch(activeProbeResponder(null));
       try {
-        const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, mcpList });
+        const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, mcpList });
         await setupBounded(ctx);
         const spec = seen_spec(ctx, "pipeline_reconcile_state");
         const now = Date.now();
@@ -1091,19 +1363,26 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         }));
         const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
         assert.equal(r.cards[0].cardLink, "https://wekan.spencerslab.com/b/BOARDID/custom-board/cardZ", "the configured boardSlug rides the link");
+        assert.equal(seen.mcpListCalls, 0, "zero board calls on the link leg too (the m2 ruling, AC2's zero-board-call guard)");
       } finally {
         fetchStub.restore();
       }
-      const deadStub = stubFetch(() => { throw new Error("board surface down"); });
+      // The degrade half: the SAME reachable transport, only the id gone. If the
+      // null came from anything but the absent id, a reachable probe would change it.
+      writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ board: { boardSlug: "custom-board" } }));
+      const reachStub = stubFetch(activeProbeResponder(null));
       try {
         const { ctx } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, mcpList });
         await setupBounded(ctx);
         const spec = seen_spec(ctx, "pipeline_reconcile_state");
         const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
-        assert.equal(r.cards[0].cardLink, null, "board resolution failure degrades cardLink to null — the read still answers");
-        assert.equal(r.cards[0].cardId, "cardZ");
+        assert.equal(r.cards[0].cardLink, null, "an absent board id answers cardLink null — never a minted link (nothing else about the read changes)");
+        assert.equal(r.cards[0].cardId, "cardZ", "the row still answers");
+        assert.equal(typeof r.cards[0].run.alive, "boolean", "the rest of the payload rides intact");
+        assert.ok(Array.isArray(r.sessions) && r.server, "sessions and server blocks stay intact under the degrade");
+        assert.equal(((ctx.__logs ?? []) as string[]).filter((n: string) => /no board id/.test(n)).length, 1, "the degrade announces itself with exactly one logNote");
       } finally {
-        deadStub.restore();
+        reachStub.restore();
       }
     } finally {
       await o.cleanup();
@@ -1236,7 +1515,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         const spec = seen_spec(ctx, "pipeline_reconcile_state");
         const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
         assert.equal(r.server.activeMapSource, "unreachable", "the fixed-target GET failing answers unreachable — never a silent alive");
-        assert.ok(activeUrlOf({ url: "x" }), "guard: the probe path ends in /active");
+        assert.ok(failStub.calls.some(activeUrlOf), "guard: the probe path ends in /active");
         const active = failStub.calls.filter(activeUrlOf);
         assert.ok(active.length > 0 && active.every((c) => c.method === "GET"), "the probe is GET-only — the shape never issues a POST");
         assert.equal(r.server.activeHere, true, "the list pass still corroborates self");

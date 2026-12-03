@@ -19,7 +19,7 @@
 // side effects, and the barrel-stays-the-sole-entry law holds.
 import fsp from "node:fs/promises";
 import { join } from "node:path";
-import { EVENTS_FILE, MCP_SERVER_KEY, RUNTIME_DIR, readConfig } from "./core.ts";
+import { EVENTS_FILE, FETCH_TIMEOUT_MS, MCP_SERVER_KEY, RUNTIME_DIR, readConfig } from "./core.ts";
 import { detectCardTick, enrichTracked, forgeTickPass, handleEvent, handleFormCreated, publishObservedHashes, readCardStore, snapshotRowHashes, writeCardStore } from "./index.ts";
 
 /** `deps` carries the leg surfaces this mount cannot import directly:
@@ -84,6 +84,34 @@ function makeBoardClient(ctx: any, env: any, log: (line: string) => void, deps: 
   };
 }
 
+// The HTTP transport forge.ts's lookupForgePr has always read and never had:
+// buildRuntimeEnv mounted none, so the PR leg answered
+// {state:"unknown", reason:"no fetch transport"} live. Mounting it makes that
+// previously-inert leg answer for real, which is why the bound rides
+// FETCH_TIMEOUT_MS (the board read's own admission budget) and every consumer
+// still degrades to an absent field rather than a guess. The global is read at
+// call time, so a host that swaps the implementation stays wired.
+function mountFetchTransport(): ((url: any, opts?: any) => Promise<any>) | undefined {
+  if (typeof fetch !== "function") return undefined;
+  return (url: any, opts?: any) => fetch(url, { ...opts, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+}
+
+// The session-record reads the dead verdict and the reconcile verb consult.
+// Capability-gated like every other surface: an absent seam reads as "surface
+// absent" — the R-8 conservative degrade, never a guess. These two names are
+// the ONE spellings their readers consume (a reader/mount split sends every
+// verdict down the absent branch silently — the C15 review blocker).
+function mountSessionReads(ctx: any): { sessionForms: ((sessionID: string) => Promise<any>) | undefined; sessionList: ((input: any) => Promise<any>) | undefined } {
+  return {
+    // C15 X4/formPending: the durable Form read (RESEARCH X4/R-8).
+    sessionForms: typeof ctx?.session?.form?.list === "function" ? async (sessionID: string) => await ctx.session.form.list({ sessionID }) : undefined,
+    // cf-164 C01: one record set serves every row. The records live in the one
+    // db both server processes read, so this list answers across them — the
+    // replacement for the per-session GET fan-out the reconcile walk used to pay.
+    sessionList: typeof ctx?.session?.list === "function" ? async (input: any) => await ctx.session.list(input) : undefined,
+  };
+}
+
 // The env the whole plugin reads: every collaborator is a named seam, so an
 // absent host surface mounts `undefined` and the consumer takes its degrade
 // branch — never a guess (M1: no process-scoped store binding anywhere here).
@@ -116,13 +144,11 @@ export function buildRuntimeEnv(ctx: any, root: string, log: (line: string) => v
       }
     },
     sessionPrompt: typeof ctx?.session?.prompt === "function" ? (input: any) => ctx.session.prompt(input) : undefined,
-    // C15 (X4/formPending): the durable Form read the dead verdict must
-    // consult (RESEARCH X4/R-8). Capability-gated: an absent seam reads
-    // as "surface absent" — the R-8 conservative degrade, never a guess.
-    // `sessionForms` is the ONE spelling the reader consumes: a
-    // reader/mount split makes every verdict take the absent branch
-    // silently (the C15 review blocker).
-    sessionForms: typeof ctx?.session?.form?.list === "function" ? async (sessionID: string) => await ctx.session.form.list({ sessionID }) : undefined,
+    // The Form and session-record reads, mounted with their ONE spelling each.
+    ...mountSessionReads(ctx),
+    // The HTTP transport the PR/active-map legs read (mountFetchTransport:
+    // this line is what makes the forge leg answer for real).
+    fetch: mountFetchTransport(),
     // C15 MAJOR-A: the clock-observation seam. env.wallNow / env.monotonicMs
     // are the ONE spelling the clock leg reads (clock.ts clockState); a
     // reader/mount split silently unarms it — the formPending blocker

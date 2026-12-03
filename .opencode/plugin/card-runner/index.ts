@@ -11,7 +11,8 @@
 // question recorder and the zombie guard as the two execute.before registrants
 // (their tool filters are disjoint, so registration order changes no observable
 // behaviour — C14 AC9, owner ruled 2026-11-26: no brief may demand an order),
-// the capability-gated form.created pump, the three registration verbs, and the
+// the capability-gated form.created pump, the four pipeline_* verbs (the three
+// registration verbs + the cf-164 reconcile read), and the
 // commands. setup returns the cleanup the host calls on unload; the abort stops
 // the pump (the suite arm is the evidence, not a host guarantee).
 //
@@ -161,7 +162,7 @@ import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuest
 import { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
-import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
+import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, readReconcileState, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
 import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 import { elapsedJumpChecked } from "./clock.ts";
 import { handleCompaction, recordCompactionFailure, HANDOFF_ENTRY_KEY } from "./compaction.ts";
@@ -390,10 +391,11 @@ export const plugin = {
         log("setup degraded: ctx.session.hook absent — compaction summaries keep their default shape");
       }
 
-      // C14: the registration-verb tool surface — EXACTLY THREE pipeline_*
-      // tools (the names the whole doctrine cites; the pulse verb is retired,
-      // liveness derives from session records). Capability-gated like every
-      // other surface: an absent transform degrades with one line and the
+      // C14: the registration-verb tool surface, widened by cf-164 C01 —
+      // EXACTLY FOUR pipeline_* tools (the three registration verbs the whole
+      // doctrine cites, plus pipeline_reconcile_state; the pulse verb stays
+      // retired, liveness derives from session records). Capability-gated like
+      // every other surface: an absent transform degrades with one line and the
       // store legs still load (the suites' ctx shapes differ on purpose).
       if (typeof ctx?.tool?.transform === "function") {
         try {
@@ -549,6 +551,9 @@ export default Object.assign(plugin, {
   claimRun,
   releaseRun,
   registryStatus,
+  // cf-164 C01: the fourth verb's engine — the reconcile session-state read the
+  // Reconcile leg calls through pipeline_reconcile_state.
+  readReconcileState,
   // C15 MAJOR-C: the bounded pump re-trigger lives in the firewall leg (it
   // shares the pump's state); the seam is the barrel's.
   kickClassifyPass,
@@ -622,8 +627,8 @@ export { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./regist
 // a leg reaches another leg's surface through the barrel only, never by a
 // direct import; all of these are hoisted function declarations, so the
 // cross-cycle bindings are live well before any call).
-export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, safeName, writeRunRow } from "./registry-store.ts";
-export { buildVerbSpecs, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
+export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, RUN_STALE_MS, recordTerminal, recordTimeUpdated, safeName, writeRunRow } from "./registry-store.ts";
+export { buildVerbSpecs, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, readReconcileState, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
 export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 // C15 (the retirement re-home): the clock leg's jump-checked helper, the
 // compaction contract, the commands, and the dead-run alert/forensics legs
