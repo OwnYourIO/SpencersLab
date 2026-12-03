@@ -222,12 +222,30 @@ PY
   ok "t6: BOARD_COLORS window pinned — list + v12.65 + source-checked + config/const.js attribution, hedge retired (C03 AD-77b)"
 fi
 
-# --- t5: header re-stamp + inertness to the sibling suites (AC5+AC6) -------------
+# --- t5: header carries its version grounding + inertness to the sibling suites --
 if want t5; then
-  head -n 25 "$OVERVIEW" | grep -qE '12\.65' \
-    || fail "t5: the version-pinning header was not re-stamped to the v12.65 verification (C02 Tasks / AC6)"
-  head -n 25 "$OVERVIEW" | grep -qF '2026-10-30' \
-    || fail "t5: the header stamp lacks the 2026-10-30 verification date (AC6: every added fact sourced, and the file header is where the whole-file grounding lives)"
+  # Re-pinned version-INDEPENDENT (cf-168 mechanical-repair round, 2026-12-03).
+  # This arm used to grep the literal `12.65` and `2026-10-30`, which pinned the
+  # arm to one verification round: services/home/prod/Chart.yaml carries wekan
+  # chart 12.99.0, so the header is re-stamped to name that tag and the literal
+  # grep reddened the doc fix it existed to police. The arm's subject is that the
+  # header NAMES its chart pin and carries a re-stamp date, whichever tag that is
+  # — plus the card-ordering facts stay traced against both tags, so a re-pin of
+  # the header line alone cannot leave them unsourced.
+  head -n 25 "$OVERVIEW" | grep -qEi 'chart-pinned wekan [0-9]+\.[0-9]+\.[0-9]+' \
+    || fail "t5: the header no longer names the chart-pinned wekan version (AC6: the whole-file grounding lives here, and a version word without the tag it was verified at is not a stamp)"
+  head -n 25 "$OVERVIEW" | grep -qE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' \
+    || fail "t5: the header stamp lost its verification date (AC6: the re-stamp date is what makes the pin re-checkable when the chart pin moves)"
+
+  cards=$(extract_section 'Cards') \
+    || fail "t5: the Cards section is gone — its two traced tags are the grounding this arm re-checks (AC6)"
+  for tag in v12.65 v12.99; do
+    case "$cards" in
+      *"$tag"*) ;;
+      *) fail "t5: the Cards window no longer cites $tag — the card-ordering facts are traced against BOTH tags, so they survive the header being re-stamped to either one (AC6)" ;;
+    esac
+  done
+  ok "t5c: the header names its chart-pinned wekan version with its re-stamp date, and the Cards window stays traced against v12.65 + v12.99 (C02 AC5 + AC6)"
 
   log=/tmp/opencode/rest-overview.tools.log
   if bash "$TOOLS_SUITE" >"$log" 2>&1; then

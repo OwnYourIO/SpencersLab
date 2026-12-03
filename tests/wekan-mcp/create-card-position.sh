@@ -709,10 +709,26 @@ elif mode == 'row-shape':
         if key not in cell:
             bad(f'the create_card response-shape cell lacks {key} — all four keys ship on every path '
                 f'(C02 AC3; the tool answer is the only place a caller can see the achieved sort)')
-    if not re.search(r'\b(no|never|without)\b[^.]{0,60}moveCard', cell, re.I):
-        bad('the create_card response cell never says the placement leg fires no moveCard activity — that '
-            'absence is the reason the route is a sort write and not a move (C02 AC3)')
-    print('ok: the create_card row shapes position/sort/positioned/position_error and names the no-moveCard property')
+    # The contract is the negated property, not a token: the row has to deny that
+    # the placement write is a move. The denial window stops at a period, so
+    # naming the ops reference alone cannot satisfy it. The spelling alternatives
+    # are forced by the tree itself: skill-surface.sh t7 bans the camelCase
+    # rules-engine vocabulary (moveCard included) anywhere under skills/wekan-mcp/,
+    # so prose like "no move-card activity" is the only shape this doc may use
+    # (cf-75 pointer law — wekan-api owns that vocabulary and this tree points at
+    # it, it never spells it). A tolerant denial can be sat next to a sentence
+    # that claims the opposite, so the claim shape is rejected on its own.
+    deny = r'\b(no|never|without)\b[^.]{0,60}(moveCard|move-card|move card)'
+    claim = (r'(?<!never )(?<!not )(?<!no )\b(fires|triggers|emits|produces|causes|writes)\s+'
+             r'(?:a|an|the)?\s*(moveCard|move-card|move card)')
+    if re.search(claim, cell, re.I):
+        bad('the create_card response cell CLAIMS the placement fires a move-card activity — the shipped leg '
+            'writes only `sort`, so the row must deny the move (C02 AC3)')
+    if not re.search(deny, cell, re.I):
+        bad('the create_card response cell never denies the move (a no/never/without + move-card phrase) — that '
+            'denial is the reason the route is a sort write and not a move (C02 AC3)')
+    print('ok: the create_card row shapes position/sort/positioned/position_error and denies any move-card '
+          'activity')
 
 elif mode == 'ops-cost':
     sec = section(open(paths[0]).read(), 'Move semantics')
@@ -1190,7 +1206,7 @@ fi
 if want t12; then
   python3 "$TMP/check-docs.py" row-shape "$CALLS" \
     || fail "t12: the create_card row does not document the shipped response shape (C02 AC3 — reason above)"
-  ok "t12: the create_card row shapes position/sort/positioned/position_error and states that the placement leg fires no moveCard activity (C02 AC3)"
+  ok "t12: the create_card row shapes position/sort/positioned/position_error and denies any move-card activity (C02 AC3)"
 fi
 
 # --- t13: the fallback is priced (C02 AC4) -------------------------------------
