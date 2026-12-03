@@ -1432,3 +1432,521 @@ the umbrella already scrapes. (a)+(d) make it pointless. [D1][D6]
 | Log-based path feasible but inferior as a throughput source | SOURCED (Loki docs) + repo | 8/10 | Robustness of regex-extracting prose is the stated risk; nobody has run the LogQL here |
 | Router-side aggregate dead end | REPO (grep-clean) | 8/10 | Absence argument over `charts/llama-swap/`; upstream router metrics would be new code, out of shipped shape |
 | Recording-rule price "negligible vs +7.4 %" | INFERRED from cf-145 ledger arithmetic | 7/10 | Rule series × 1 m cadence vs 15 s scrape; bounded and small by construction, but never measured on gpu yet |
+
+---
+
+## Round 4 — multi-agent KV session retention (2026-12-02)
+
+Owner-ordered round (`agent-research`, executed 2026-12-03, after `plan_status: complete`;
+the heading keeps the owner's ask date). Question: multi-agent KV/session retention on the
+radiance fleet. Owner's observation, verbatim intent: the coord session hands a task to a
+subagent and "completes its session"; the subagent works; when it returns to the coord, the
+coord's conversation KV appears GONE (re-prefill, cold). Two candidate fixes to evaluate:
+(1) "have the sessions stay in kv until it's full then age out"; (2) "keep a cache of
+computed KVs in memory — the box has 256GB RAM". The recommendation must also say whether
+BOTH / NEITHER / something-else fits. RESEARCH ONLY — the owner rules the direction after.
+
+**Method note.** STORM pass with five lenses (engine-cache-semantics reader working the
+radiance tree at the shipped tag; router-config auditor; OS-memory/reclaim auditor;
+comparable-engine surveyor; live-metrics ledger keeper). Every engine claim was read
+**today** from `codeberg.org/StillDeadcode/radiance` at tag `v2.4.1` (same pinned ref as
+rounds 1-3): `core/mem/prefix.h`, `core/mem/kvtier.{h,cpp}`, `core/mem/hostarena.h`,
+`core/config.cpp`, `core/rad_core.h`, `core/server/{metrics.cpp,oai.cpp,server.cpp}`,
+`docs/GUIDE.md`. llama-swap claims from upstream `docs/config.example.yaml` (main, read
+today) plus the repo's rendered golden router config. Comparable-engine claims from
+primary docs/blogs read today. Live evidence: read-only TSDB reads
+(`readonly-global-grafana`, uid `prometheus`) and `readonly-gpu-kubernetes` reads taken
+this session ≈2026-12-03T08:10Z; prior-round [M] prints cited, not re-derived. Evidence
+classes: **[E]** engine source @ v2.4.1 (read today), **[W]** web primary (read
+2026-12-03), **[R]** repo file:line, **[M]** measured (boot prints / TSDB / k8s reads),
+**[A]** arithmetic, **[I]** inference.
+
+### R4.0 TL;DR (round 4)
+
+1. **Option (1) is the shipped behaviour, near-verbatim.** The engine's prefix cache IS
+   "stay until memory is wanted, then age out": a finished conversation keeps its VRAM
+   blocks referenced with *"no idle threshold for leaving VRAM"*, and is additionally
+   copied to a pinned host-memory tier *"as soon as the request that published it
+   finishes"* [E-kvtier]. One caveat to the "forever" half: the engine's
+   `--prefix-cache-ttl` defaults to **3600 s** — an unused cached conversation is dropped
+   from any tier after an hour; `0` literally means "keeps it until the memory is wanted"
+   [E-cfg][E-rad]. Minutes-long child tasks never reach the TTL, so today it is inert for
+   the owner's pattern.
+2. **Option (2) is already built — it is what `RADIANCE_PREFIX_CACHE_MIB` is.** The host
+   tier *is* the computed-KV cache the owner describes: pinned host slots holding
+   finished conversations' KV, restored over PCIe instead of re-prefilling [E-kvtier]
+   [E-hostarena][E-cfg]. The serving lane authors 4096 MiB of it [R-env]. "Keep a cache
+   of computed KVs in memory" = raise that one env value — there is no second cache to
+   add, and the engine *refuses* the idea one tier lower: `--prefix-cache-dir` /
+   `--prefix-cache-disk-mib` were removed ("the prefix cache is kept in VRAM and host
+   memory only") [E-cfg].
+3. **The prime suspect — router idle-unload — is ruled out twice.** Radiance lanes are
+   llama-swap `peers:` entries: the router routes to them and never supervises their
+   processes, so no TTL can unload them [W-ls][R-hop]; and the rendered router config
+   additionally ships `globalTTL: 0` + per-model `ttl: 0` (never auto-unload) even for the
+   locally supervised models [R-golden].
+4. **The OS-swap angle is measured dead.** Node `gpu` has **SwapTotal = 0**,
+   `pswpin`/`pswpout` rates 0, `MemAvailable` ≈ 77.3 GiB [M-live4]. With no swap device,
+   the refused swap-lock (round 2) cannot be pushing KV-tier pages out; the D18
+   LimitMEMLOCK drop-in stays valuable insurance, but it is not this fix.
+5. **What the live numbers actually show is a healthy prefix cache.** Over the last 3 h
+   on the serving lane: attn hit-rate peak **0.963**, linear hit-rate peak **0.951**,
+   **93.6 %** of prompt tokens served from cache, KV-pool utilisation peak **0.38** —
+   under the ~75 % cliff the engine itself documents [E-prefix][M-live4].
+6. **The dominant cold-return mechanism in the measured window is engine-process
+   replacement, not eviction policy.** Nine radiance engine generations appear in the TSDB
+   over 24 h (`count(count_over_time(up[24h]))` = 9); the current serving pod started
+   2026-12-02T23:42Z [M-live4]. The prefix tiers and checkpoint store are process memory —
+   *"Nothing goes to disk"* [E-kvtier] — so every lane restart wipes every session's KV.
+7. **Verdict on the owner's two options: NEITHER as new work.** (1) is the current
+   eviction policy (with the 1 h TTL caveat), (2) is the current architecture (the budget
+   just sits at 4 GiB). The something-else that fits this deployment is **restart
+   discipline + tier sizing + client-side prefix hygiene**, in that order (§R4.6).
+
+### R4.1 Q1 — mechanism truth: how conversation KV survives (or not) between turns
+
+**(a) The radiance engine** — the retention machine, from the shipped tag, top to bottom:
+
+- **Identity**: full-attention KV is cached in *content-hashed, chained* 16-token-entry
+  blocks (128-bit hash, a block's identity includes its whole prefix; token compare on
+  lookup makes a wrong hit impossible); linear-attention state rides separate
+  *checkpoints* every `checkpoint-interval` (4096 on this lane) with a
+  `geometric-backoff` retention ladder [E-prefix][E-guide]. Hits are byte-prefix
+  matches on prompt **tokens** — a radix tree would say the same: any divergence point
+  cuts reuse from there.
+- **Eviction**: *"LRU eviction and copy-on-write on fork"* [E-prefix]. *"There is no idle
+  threshold for leaving VRAM: a clean entry costs nothing to keep until the memory is
+  wanted and nothing to release once it is"* [E-kvtier]. So "stay until full, then age"
+  is not a proposal — it is the design line.
+- **Host tier = the computed-KV cache**: *"Copy on idle, free on demand. An entry is
+  copied to host memory as soon as the request that published it finishes, and its VRAM
+  copy is kept… one that returns later is restored from host and keeps the host copy, so
+  its next turn copies only the tokens that turn added"* [E-kvtier]. The tier arena is
+  *"fixed-size slots of pinned host memory… every byte is a PCIe transfer endpoint"*
+  [E-hostarena]; a slot holds *every rank's shard end to end* [E-kvtier Config] — which
+  makes the lane's own boot print arithmetically exact: 4096 MiB ÷ 284,812 tokens =
+  14.73 KiB/token = 2 × 7.36 KiB [M][A]. A full tier drops "the least valuable
+  host-only entries, one per copy refused: older, or as old and deeper in their chain"
+  [E-kvtier] — the recurring `W kv tiers: 2224 entries … host tier … is full` [M] is
+  exactly that warning (kvtier.cpp:365) firing under real traffic.
+- **TTL / expiry**: `--prefix-cache-ttl S` — *"seconds a cached conversation no request
+  uses is kept, in VRAM or host memory (default 3600). 0 keeps it until the memory is
+  wanted"* [E-cfg]; `prefix_cache_ttl = 3600` in the shipped defaults [E-rad]; the fleet
+  authors **no** TTL env anywhere (grep of the gpu values + FORM: zero hits), so the
+  serving lane runs the 1 h default [R-env]. Expiry walks "from the tip inwards… a
+  shared system prompt outlives its readers" [E-prefix].
+- **Session / pin concepts**: the engine has a *session table* but **no pinning**. Chat
+  requests may carry OpenRouter's `session_id` string — "used only as a label on
+  /sessions and the dashboard" — and the Anthropic shape labels sessions from
+  `metadata.user_id` ("Claude Code puts its session there") [E-oai]. `GET /sessions` and
+  `DELETE /sessions/:label` exist; the DELETE calls `release_session(label, id,
+  keep_tokens)` and its doc names the owner's exact use case: *"a client that deleted
+  it, or replaced everything past a prefix (a compaction) and knows the rest is dead"*
+  [E-prefix][E-server]. OpenAI's `prompt_cache_key` is explicitly **inert** (ignored) in
+  this engine [E-oai]. Nothing in the config surface pins or exempts a session from LRU.
+- **Hybrid-model caveat (this model)**: qwen4exp is a hybrid (13 full-attention layers of
+  48) — a reusable conversation needs BOTH its attention blocks AND a reachable linear-state
+  checkpoint; *"Once a block was lost for good… this walks every session's chain and
+  gives up what nothing can hit"* (`sweep_dead`) [E-prefix]. The snapshot store is a
+  separate pinned-host arena (`--checkpoint-slots` auto; the lane ledger prints
+  ~8.9 GiB total, ~113.5 MiB per Flash-Next slot [R-env2]) and *"There is no tier below
+  the store; a retired snapshot is gone"* [E-prefix].
+- **The capacity law the owner should know**: *"The cache holds a KV reference on every
+  block it indexes, so pool demand scales with live sessions, not running requests. Hit
+  rate falls off a cliff with pool utilisation: intact below about 75 %, half gone by
+  about 81 %, and zero once the sessions no longer fit, because each turn evicts the
+  prefixes the next one needs. Output is unaffected; TTFT grows 10-100x. A context of T
+  tokens occupies about 1.8 × T pool-tokens"* [E-prefix]. Leading indicators shipped:
+  `radiance:prefix_cache_evictions_total` ("Above ~75% pool utilisation the cache starts
+  evicting prefixes the next turn wants"), `vllm:gpu_prefix_cache_hit_rate`,
+  `radiance:linear_prefix_cache_hit_rate`, `radiance:prefix_cache_expired_total`
+  [E-m][E-met].
+- **No disk tier for KV — deliberate**: *"Nothing goes to disk: a disk tier would be
+  written at the prefill rate to save re-prefills only for what outgrows VRAM and host
+  memory together"* [E-kvtier]; the old disk flags are hard-refused [E-cfg]. The
+  `disk-tier` line in GUIDE.md names the *weights* tier + parked models [E-guide] — the
+  n-gram disk tier is likewise a different machine (round 2).
+
+**(b) The llama-swap router — ruled out, twice over.** Upstream: `globalTTL` defaults to
+`0` ("never automatically unload"), per-model `ttl` is tri-state (`-1` inherit, `0`
+never, `>0` idle-seconds), and `peers:` entries are foreign servers whose models the
+router only *routes* to — llama-swap starts and stops only models it supervises
+[ls-doc §globalTTL/ttl/peers]. In this deployment the radiance ids arrive exclusively
+over peers hops (`peers.radiance*` → cluster-DNS of each lane's Service) [R-hop], so no
+router TTL could unload the engine; and the rendered golden config ships `globalTTL: 0`
+with every local model at `ttl: 0` anyway [R-golden]. The engine pods are ordinary
+Deployments whose lifetime belongs to ArgoCD, not the router. **The "coord idles →
+router swaps the lane → cache gone" chain does not exist here.** (The engine-side
+analogue — a process replacement wiping the cache — does, and §R4.5-R4 measures it.)
+
+### R4.2 Q2 — the OS-level swap angle: priced, and dead for this node
+
+Round 2 established the mechanics: `mlock2` on the pinned ranges fails (RLIMIT_MEMLOCK
+8 MiB, cap inert under `runAsUser: 65532`), the engine proceeds anyway ("the range is
+used all the same"), and *"a reclaimed page makes the driver evict and restore every
+queue of the process"* [M][E-round2]. The KV host tier and the checkpoint store are
+allocated exactly like those pinned ranges [E-hostarena], so a reclaim storm would tax
+them too — through queue-evict/restore latency, **not** through data loss (the bytes
+stay in RAM; a swap-out would need a swap device).
+
+The node today, measured this session [M-live4]:
+
+| Read (node `gpu`) | Value | Meaning |
+|---|---|---|
+| `node_memory_SwapTotal_bytes` | **0** | no swap device exists at all |
+| `rate(node_vmstat_pswpin/pswpout[15m])` | 0 / 0 | nothing has paged anywhere |
+| `node_memory_MemAvailable_bytes` | 82,992,656,384 ≈ **77.3 GiB** | reclaim is nowhere near |
+
+With `SwapTotal = 0`, "swappable" anonymous pages cannot be paged out — kernel reclaim
+can take clean page cache, not the engine's anonymous tier bytes. So between two agent
+turns there is *no mechanism* by which the OS evicted the coord's KV. The D18
+LimitMEMLOCK=infinity drop-in (already RULED, owner-executed leg) changes the
+mlock-success print and hardens the node against a future swap-enabled config, but it
+**cannot change KV residency here** — there is nothing for it to protect against today.
+Price: one node reboot window, zero KV-return improvement. [I: the k3s restart it
+requires is itself a full KV wipe for every lane — schedule it OUT of agent waves.]
+
+### R4.3 Q3 — Option 1 ground truth: "stay in KV until full, then age out"
+
+(a) **Already the shipped behaviour** when the cache is under no pressure: LRU-only
+eviction, no idle threshold in VRAM, copy-to-host at finish, TTL 3600 s unused [E-kvtier]
+[E-cfg]. The owner's phrase differs from the default only in the TTL's 1 h ceiling;
+minutes-long child tasks never see it. (b) **The knob to make it literally true**:
+`--prefix-cache-ttl 0` on the lane [E-cfg] — but the FORM authors no such env today;
+adding it means a new opts arm in `charts/radiance/values.yaml` and every lane's
+absence-law re-check [R-form, EXPLORE §5]. Given the measured hit rates (§R4.5) the TTL
+is not biting; the honest expectation from this knob is **≈ zero** for the observed
+pattern. (c) **What breaks when several agent sessions co-share the lane**: the
+capacity law [E-prefix] — pool demand ∝ live sessions; one T-token context costs ≈ 1.8 ×
+T pool-tokens (this hybrid); at 4096 MiB the host tier holds ≈ 509 k tokens ≈ **17
+conversations of 30 k** at i4r (284,812 at the i8 lane's print [M][A]); the engine keeps
+working through churn but past ~75 % pool utilisation "each turn evicts the prefixes the
+next one needs" and TTFT inflates 10-100×. The 2026-11-30 boot already logged
+`W kv tiers: 2224 entries … host tier … is full` under real traffic [M] — co-tenancy
+pressure is real at 4 GiB even while hit rates stay high, and the fleet runs OTHER
+traffic on the same lane (open-webui et al. route through the same peer).
+
+### R4.4 Q4 — Option 2 ground truth: host-RAM computed-KV caches
+
+**Radiance already ships the whole idea** — that is what §R4.1(a)'s host tier is. What
+comparable engines do, for the sizing argument:
+
+- **vLLM** `OffloadingConnector` / `SimpleCPUOffloadConnector`: offloads *completed* KV
+  blocks to pinned CPU DRAM (default 8 GiB pool in the simple connector), async DMA
+  beside compute, LRU/ARC eviction, hits promoted back to GPU on demand; ROCm supported;
+  a 2026 tiering extension adds fs/object/P2P secondary tiers staged through host
+  [W-vllm-docs][W-vllm-blog1][W-vllm-blog2]. (The brief's `vLLM#23270` pointer resolves
+  to an unrelated TPU-docker PR when fetched today — the intended class is this
+  connector family [W-pr23270].)
+- **SGLang HiCache**: L1 GPU / L2 host / L3 external storage over a radix tree;
+  `--hicache-ratio 2.0` (host = 2× the GPU pool) or `--hicache-size` GiB; write policies
+  `write_through`/`write_back`/`write_through_selective`; hybrid GDN models keep a second
+  host pool for recurrent states; **L1/L2 are private per instance — "Host memory cannot
+  be pooled across instances or across hosts, not even for two instances on the same
+  node"** [W-sgl-best][W-sgl-design]. Session-aware eviction (below, §R4.5e).
+- **llama.cpp** (master today): prompt cache `-cram/--cache-ram` budget default **8192
+  MiB**, plus `--cache-idle-slots` (default ON: an idle slot's KV is saved to the prompt
+  cache when a new task arrives) and `--cache-reuse` for prefix drift [W-llamacpp]. The
+  same "keep idle sessions' KV under a RAM budget" shape, in-process.
+- **TGI**: token-classifier cache with CPU backup (prefix-cache variant) — same tiering
+  direction at the other end of the industry [W-round3-family]. (Not re-fetched today;
+  cited for shape only.)
+
+**Bandwidth vs re-prefill arithmetic** (serving lane = radiance-i4r: i4r, TP2, measured
+prefill band 887-2185 tok/s [M]; PCIe Gen4 x16 ≈ 31.5 GB/s theoretical / ~25 GB/s
+realistic one direction, Gen5 ≈ 63 [W-pcie]; the R9700s are Gen5-capable devices in a
+VM — pass-through generation NOT verified, so the box prices Gen4 numbers as the
+pessimistic case [I]):
+
+```
+Typical coord context T = 30,000 tokens, one return-from-child turn
+  KV bytes      30,000 tok × 4.12 KiB/token [round1 A1]  = 120.7 MiB per rank (×2 ranks)
+  Host-tier restore   120.7 MiB ÷ 25 GB/s ≈ 4.8 ms per card; + one checkpoint slot
+                      (≈ 113.5 MiB [R-env2]) ≈ +4.5 ms  →  ≈ 10-15 ms total [A]
+  Re-prefill          30,000 ÷ 2185 tok/s = 13.7 s ;  30,000 ÷ 887 = 33.8 s  [M][A]
+  → restore is ~1,000-3,400× cheaper; the engine states the same ratio qualitatively:
+    "Restoring a 200K-token prefix over PCIe takes a fraction of a second;
+     re-prefilling it takes minutes" [E-kvtier].
+
+Tier capacity per budget (lane slot = both ranks' shards, [M]-verified identity):
+  i8  lane: 71,200 tokens / GiB  (4 GiB = 284,812 printed [M])
+  i4r lane: 127,300 tokens / GiB (4 GiB ≈ 509 k tokens ≈ 17 × 30 k conversations) [A]
+
+Lane-wide prefix-hit dividend (measured, 3 h window): 115.5 M of 123.4 M prompt tokens
+served from cache = 93.6 % [M-live4]; uncached that volume is 56,000-139,000 prefill
+seconds against a 10,800 s window — the tier is the only reason the lane serves at all.
+
+Raising the budget 4096 → 16384 MiB (+12 GiB pinned host): +1.53 M tier tokens ≈ +51
+coord-sized conversations; cost is +12 GiB inside the pod's 110 Gi envelope against the
+owner's cf-160 Q9 host ledger and the driver pinned ceiling (RAM − RAM/64 − 1.5 GiB);
+the 256 GB premise is moot — see §R4.5-R3 (node reports 143.8 GiB) [A][R-ledger].
+```
+
+**Does radiance have "an equivalent already"?** Yes — `--prefix-cache-mib` *is* it; the
+host KV-stream mirror (round 2's `RAD_MEM_HOST_MAPPED` mirror, `core/kvstream/*`) is a
+DIFFERENT machine for LONG-context KV streaming (active sequences, `--kv-resident`),
+and when a KV group streams the prefix-cache host tier is turned OFF [E-kvtier][round-1
+S5 §3.8] — so the streaming mirror and this retention tier are mutually exclusive per
+lane. The disk n-gram tier is unrelated to KV.
+
+### R4.5 Q5 — the something-else space, item by item
+
+- **(a) Router keep-alive/pinning — moot.** Peers are never unloaded and TTLs are 0
+  (§R4.1b). Nothing to configure; do not add.
+- **(b) Bigger prefix-cache budget — the one config lever with real leverage.** §R4.4
+  arithmetic: +12 GiB ≈ +51 agent conversations of tier room. Limits: it must stay
+  inside the 110 Gi pod envelope + host ledger (owner-owned Q9 math); it does NOT touch
+  the VRAM 75 % cliff (pool-side room is a separate ledger the boot prints as the M/N
+  lines) and does not survive restarts.
+- **(c) Session affinity across lanes — already de-facto, one hop per lane.** Each
+  served id rides exactly one peers hop to one lane's Service (routing table fact
+  [R-hop]), so a conversation hitting the same model id returns to the same engine while
+  that pod exists. The day two lanes serve the same class, the router has NO cross-lane
+  cache awareness — SGLang's "host memory cannot be pooled … not even for two instances
+  on the same node" applies here too [W-sgl-best]: lane 2 never sees lane 1's KV. Keep
+  agent traffic on ONE lane per model id (the catalog already does).
+- **(d) Client-side prefix stability — the second real lever, zero engine cost.** Hits
+  are token-prefix hashes; the industry rule is identical across OpenAI/Anthropic docs
+  read today: one changed token at position k kills reuse from k onward; a volatile
+  system-prompt line ("a timestamp, a 'today is' line") can cut reuse to ~0
+  [W-oai-guide][W-oai-201]. And **compaction is a documented cache killer**: OpenAI's
+  caching guide tells builders to "carefully consider the impact of caching from context
+  engineering techniques like compaction" [W-oai-201], and radiance's own
+  `release_session` doc names the same event ("replaced everything past a prefix (a
+  compaction) and knows the rest is dead") [E-prefix]. The owner's pipeline DOES
+  compact coord sessions — so a coord returning to a compacted transcript has, by
+  construction, a new prefix; NO engine-side retention can save that turn. What the
+  engine DOES offer (today, unused): pass `session_id` on every request (labels the
+  conversation on `/sessions` + dashboard), and `DELETE /sessions/:label?keep_tokens=…`
+  right AFTER a compaction so the dead chain stops squatting the 4 GiB tier instead of
+  ageing out by LRU/TTL. `prompt_cache_key` is inert here — do not build on it [E-oai].
+- **(e) Engine session/pin APIs — label-only, no pin.** §R4.1(a). The feature class the
+  owner is reaching for exists in the industry as *session-prioritised eviction, not
+  pinning*: SGLang's session-aware Unified Radix Cache takes a `session_id`, registers
+  each turn's reusable leaves, and evicts unreferenced KV before referenced KV
+  ("soft protection, not memory pins"; measured 2.9-16.6 % lower TTFT under pressure),
+  plus a `state_cost` policy purpose-built for hybrid-model agent workloads
+  [W-sgl-session][W-sgl-unified]. Radiance has no equivalent knob; at most it is an
+  upstream feature request, not a lab config.
+- **The one that the measurements actually finger — engine restarts = total wipe.** The
+  tiers + checkpoint store are pinned-process memory; nothing persists [E-kvtier].
+  Measured: 9 radiance `up` series over 24 h; pod names span two i4r ReplicaSets plus the
+  fn-era ReplicaSets; the serving pod started 2026-12-02T23:42Z; the router pod and the
+  i4r Deployment are ~31 h old [M-live4]. Every generation boundary = every conversation
+  cold, exactly the observed symptom. Cause (owner's lane-swap rollout vs eviction vs
+  sync churn) is NOT readable read-only — U-27 asks the owner.
+
+### R4.6 Ranked options + the single recommendation
+
+| # | Option | Effort | Confidence | Price | What it CANNOT do |
+|---|--------|--------|------------|-------|-------------------|
+| O1 | **Restart discipline**: take lane/lane-swap rollouts (and the D18 k3s leg) OUT of agent waves; say so in the runbook | process only | high (the wipe is measured, [M-live4]) | zero | steady-state eviction churn; compaction misses |
+| O2 | **Observability first**: panels/alerts on `radiance:prefix_cache_evictions_total`, `vllm:gpu_prefix_cache_hit_rate`, `radiance:linear_prefix_cache_hit_rate`, `vllm:kv_cache_usage_perc` (all already in the TSDB, 15 s scrape) — cf-145 dashboard is upstream-pinned, so a lab-owned view | small (cf-145 pattern) | high | ~0 ingest | fix anything by itself |
+| O3 | **Raise `RADIANCE_PREFIX_CACHE_MIB` 4096 → 16384** on the serving lane (+12 GiB pinned host ≈ +51 × 30 k-conversation tier room) | one env line + receipt boot-read | med-high | +12 GiB host inside the 110 Gi pod ledger (owner Q9 math re-read); boot line changes a receipt-gate-read print | restart wipes; compaction misses; the VRAM 75 % cliff (different ledger) |
+| O4 | **Client-side prefix hygiene + `release_session`** after compaction; pass `session_id` labels | OpenCode-side integration | med (mechanism certain, gain workload-bound) | zero infra | saves the first post-compaction turn (nothing can); engine restarts |
+| O5 | **`--prefix-cache-ttl 0`** (literal "until memory wanted") — needs a NEW chart FORM arm + absence-law re-check | chart change | low value at defaults (1 h ≫ minutes-long gaps) | one lane env + test-lane work | anything the TTL doesn't cause (measured: expired 71.5 k entries/3 h are hour-idle entries, not the agent pattern) |
+| O6 | **Upstream ask**: session-referenced eviction priority (SGLang `session_id` soft-protection / `state_cost` class) | upstream engine work | low locally | n/a | it isn't shippable here today |
+| — | *Router keep-alive/pinning (Q5a)* | — | ruled out §R4.1b | — | — |
+| — | *OS swap residency / D18-for-KV (Q2)* | — | ruled out §R4.2 (no swap exists) | — | — |
+
+**Recommendation (one path): O1 + O2 now (free, aimed at the measured wipe), then O3 as
+the single config move if the owner wants co-tenancy headroom; O4 whenever OpenCode-side
+integration is cheap; O5 only if hour-scale idle sessions matter; O6 as a wish.**
+
+**Verdict on the owner's two: NEITHER as new work — the box already ships both.** (1)
+"stay in KV until full then age out" is the engine's written eviction policy (LRU, no
+idle threshold; a 1 h unused-TTL on top that minutes-long child tasks never reach); (2)
+"keep a cache of computed KVs in memory" is exactly `--prefix-cache-mib`, already ON at
+4 GiB with instant PCIe restore (~10-15 ms vs 13.7-33.8 s re-prefill for a 30 k-token
+coord context). What the owner actually observed is best explained by the *something
+else*: the engine process being replaced under the conversation (9 generations in the
+last 24 h — the lane-swap rollout window), with compaction as the standing per-turn
+killer for the coord specifically, and tier churn as the pressure under big agent waves.
+The premise gap on "256 GB" is noted: node `gpu` reports capacity == allocatable
+150,805,900 Ki ≈ **143.8 GiB** [EXPLORE §2; re-confirmed via MemAvailable + 77 GiB free
+now]; a tier raise budgets against THAT number, not 256 GB [M][I: 256 is plausibly the
+DIMM total the VM doesn't see].
+
+### R4.7 Contradictions and how to weigh them
+
+1. **93.6 % lane hit rate vs the owner's "KV gone"** — not a contradiction at the lane
+   aggregate; they are different populations: the aggregate counts all traffic (many
+   short warm-prefix calls), the owner feels the coord's specific turn after
+   compaction/after a pod generation. Weigh: trust the counters for the fleet, the
+   owner's senses for the per-session pattern; U-27/U-31 split them.
+2. **GUIDE.md's `disk-tier` line ("Directory for prefix-cache disk tier and parked
+   models") vs `kvtier.h`/`config.cpp` ("the prefix cache has no disk tier"; disk flags
+   hard-refused)** — weigh code at the pinned tag over the guide prose: no KV disk tier
+   exists in 2.4.1 [E-guide vs E-kvtier][E-cfg].
+3. **Owner's 256 GB vs node-reported 143.8 GiB** — the node's own capacity/allocatable
+   and the free-memory read are the operating truth; U-28 confirms the hardware story.
+4. **Brief's llama-swap "prime suspect" vs the shipped config** — golden config + peers
+   semantics retire it; kept in R4.1b so nobody re-litigates from the general
+   llama-swap-docs story (which is true of *supervised* models, not this shape).
+5. **Round 1's "a larger --host-pool-mib gives the cache more" boot hint vs [S5] §3.8
+   "host-pool-mib sizes the experts' tier and cannot make room"** — re-confirmed in the
+   engine text read today: the host tier sizes off `prefix-cache-mib`; host-pool is the
+   experts ledger [E-cfg]. The boot hint is about VRAM freed by expert tiering. (Round 1
+   §6.1 read stands.)
+
+### R4.8 Implications for the owner's direction
+
+- No chart change is required to "keep sessions in KV" — the lane already does; the
+  conversation should be about (i) *restart windows*, (ii) *tier size*, (iii) *client
+  prefix discipline*, in that order.
+- If O3 lands, the boot prints change (`kv tiers:` line + memory ledger) and
+  receipt-gate/M-prints must be re-read as usual; the i4r lane already carries a
+  predicted-refuse receipt (D24) — don't conflate.
+- The compaction interaction is structural: every coord compaction is a cold prefix by
+  definition; if the owner wants "child task without losing the coord's cache", the
+  invariant to protect is *coord transcript append-only across the child's lifetime*
+  (defer compaction past the return), not any engine knob [I, grounded in E-prefix +
+  W-oai-201].
+
+### R4.9 Open questions (round 4) — the owner's decision points
+
+- **U-26 [owner, cheap]** Did the D18 LimitMEMLOCK drop-in land? Post-leg receipts
+  (boot warning gone, `VmLck > 0`). Insurance, not this fix — and its k3s restart is
+  itself a full KV wipe: schedule it deliberately.
+- **U-27 [owner, the root-cause question]** What produced the ~9 radiance engine
+  generations in the last 24 h (fn→i4r rollout + lane adds planned, or evictions /
+  sync churn / OOM)? Each generation cold-starts every conversation. If any were
+  unplanned, root-cause THAT before tuning retention.
+- **U-28 [owner]** Premise check on RAM: the owner says 256 GB; the node reports 143.8
+  GiB capacity == allocatable. Is 256 GB the host's DIMM total (VM sized lower), or is
+  the VM memory raisable? Tier sizing budgets against the node number.
+- **U-29 [owner ruling]** Tier sizing: raise `RADIANCE_PREFIX_CACHE_MIB` on the serving
+  lane (4096 → 16384 recommended shape = +12 GiB ≈ +51 × 30 k conversations)? Who
+  re-derives the 110 Gi pod / 24 GiB expert pool / pinned-ceiling ledger — that math is
+  owner-owned (cf-160 Q9).
+- **U-30 [owner ruling]** TTL: keep the 3600 s default (recommended — measured
+  expired-rate is hour-idle traffic, not the agent pattern), or author a
+  `RADIANCE_PREFIX_CACHE_TTL` FORM arm (new opts arm + every lane's absence law)? Do
+  coord sessions ever legitimately idle > 1 h mid-plan?
+- **U-31 [owner, one wire-capture settles it]** OpenCode prefix hygiene: two consecutive
+  coord requests differ only by appended content (system prompt byte-stable), and does
+  compaction fire between the spawn and the return? Engine affordances if acting:
+  `session_id` on requests, `GET /sessions`, `DELETE /sessions/<label>` with
+  `keep_tokens` after compaction, `/reset_prefix_cache` as the blunt instrument.
+- **U-32 [owner, forward-looking]** Multi-lane: cross-engine KV pooling does NOT exist
+  (per-instance private tiers, same in SGLang's docs); keep same-model-id traffic on one
+  lane (routing already does) or accept cold returns when lanes swap. Any plan to boot a
+  second lane for agent traffic should treat this as a design constraint, not a bug.
+
+### Round 4 sources (all read 2026-12-03)
+
+**Engine (radiance @ tag `v2.4.1`, `codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/`):**
+- [E-prefix] `core/mem/prefix.h` — chained content-hash blocks, "LRU eviction and
+  copy-on-write on fork" (:4-5); Sizing/cliff paragraph (:31-40, "1.8 × T pool-tokens",
+  75 %/81 %, "TTFT grows 10-100x"); monitoring paragraph (:42-46); checkpoint policies +
+  `geometric-backoff`; `CheckpointSlots` auto sizing; `SessionRelease` +
+  `release_session` doc ("a compaction … knows the rest is dead"); `expire()` ("conversations
+  expire from the tip inwards and a shared system prompt outlives its readers");
+  `sweep_dead`; `demotable`; "There is no tier below the store".
+- [E-kvtier] `core/mem/kvtier.h` — header: "where a finished conversation's KV is kept…"
+  (1-6); "Copy on idle, free on demand…" (8-16); host tier full → drop least valuable,
+  "Nothing goes to disk… Every entry also expires after --prefix-cache-ttl seconds"
+  (20-26); "no idle threshold… Restoring a 200K-token prefix over PCIe takes a fraction
+  of a second; re-prefilling it takes minutes" (28-30); one-rank-per-slot addressing;
+  `Config { host_cap_bytes, entry_bytes, ckpt_bytes, ckpt_slots, block_tokens }`;
+  TierJob kinds. `core/mem/kvtier.cpp:365` — the live "host tier … is full of context
+  used more" warning (matches the [M] print).
+- [E-hostarena] `core/mem/hostarena.h:1-14` — "fixed-size slots of pinned host memory",
+  "Pinned, because every byte is a PCIe transfer endpoint", run-batching transfers.
+- [E-cfg] `core/config.cpp` — `--prefix-cache-mib` help "copy finished conversations' KV
+  to host memory… A full tier drops its least recently used entries. 0 is off. Off
+  while a KV group streams" (:146-150); `--prefix-cache-ttl` "default 3600. 0 keeps it
+  until the memory is wanted" (:151-153); removed disk flags (:941-949);
+  `--checkpoint-slots/--checkpoint-policy` (:226-242, :1017-1048); `--weights-disk-tier`
+  (:142-145). [E-rad] `core/rad_core.h` defaults: `prefix_cache_mib = 0 /* off */`
+  (:1148), `prefix_cache_ttl = 3600` (:1151), `checkpoint_policy = "geometric-backoff"`
+  (:1136), `checkpoint_slots = -1 (auto)` (:1112).
+- [E-oai] `core/server/oai.cpp` — `kInert` incl. `prompt_cache_key`, `cache_prompt`,
+  `n_cache_reuse` (:306-313); `session_label_of` (:489-497); `session_id` label "OpenRouter's
+  … used only as a label on /sessions and the dashboard" (:1015-1019); Anthropic
+  `metadata.user_id` "Claude Code puts its session there" (:4390-4397).
+- [E-server] `core/server/server.cpp` — routes `/sessions` GET (:231), `DELETE
+  /sessions[/:label]` (:252-255); `handle_messages` label wiring (:1634-1646).
+- [E-met] `core/server/metrics.cpp` — hit-rate gauges + cached-token counters
+  (:336-344, :544-552); evictions/expiries counters + "Above ~75% pool utilisation the
+  cache starts evicting prefixes the next turn wants" (:556-566);
+  `prefix_cache_ckpt_evictions_by_reason_total` (:577-580).
+- [E-guide] `docs/GUIDE.md` — options table `disk-tier` (:106), `prefix-cache-mib`
+  "Host RAM budget for evicted prefix-cache blocks & checkpoints" (:137); "Full-attention
+  blocks are content-hashed for prefix reuse; linear-attention states checkpointed"
+  (:157); endpoints incl. `/sessions`, `/sessions/:label`, `/reset_prefix_cache`
+  (:181-182). (Tag-tree census via the Codeberg API, 894 blobs.)
+
+**Web primaries [W] (read 2026-12-03):**
+- [W-ls] llama-swap `docs/config.example.yaml` (main) — `globalTTL` default 0 "never
+  automatically unload" (:186-189); `unloadTimeout` (:191-196); per-model `ttl`
+  tri-state (:505-511); `peers:` semantics (:951-987). Repo twin:
+  `skills/llama-swap` "Separate Deployments (llama-swap only routes)… no swapping".
+- [W-vllm-docs] docs.vllm.ai `features/kv_offloading_usage` — OffloadingConnector CPU
+  pinned tier + tiering secondary tiers; ROCm note; hybrid partial-tail reuse.
+  SimpleCPUOffloadConnector source (main): `DEFAULT_CPU_CAPACITY_BYTES = 8 GiB`.
+- [W-vllm-blog1] vLLM blog 2026-01-08 "Inside vLLM's New KV Offloading Connector"
+  (preemption-avoidance motivation, async CPU backend); [W-vllm-blog2] blog 2026-09-10
+  "Tiered KV Cache Offloading in vLLM" (host-centric cascade).
+- [W-pr23270] github.com/vllm-project/vllm/pull/23270 — fetched: "Reduce VLLM TPU docker
+  image size" — unrelated to KV; recorded as a pointer correction.
+- [W-sgl-best] docs.sglang.io HiCache best practices — hicache-ratio 2.0 default,
+  hicache-size, write policies, hybrid second host pool, "Host memory cannot be pooled
+  across instances or across hosts, not even for two instances on the same node".
+- [W-sgl-design] docs.sglang.io hicache_design — L1/L2/L3 model, write policies.
+- [W-sgl-session] docs.sglang.io session_radix_cache — `--enable-session-radix-cache`,
+  session_id registration, "soft protection, not memory pins", /close_session.
+- [W-sgl-unified] lmsys.org blog 2026-08-11 "Unified Radix Cache" — session-aware
+  eviction 2.9-16.6 % lower TTFT; PR #29173; docs.sglang.io radix_eviction_policy
+  `state_cost` for hybrid agent workloads.
+- [W-llamacpp] llama.cpp `tools/server/README.md` (main) — `-cram/--cache-ram` default
+  8192 MiB (:169), `--cache-idle-slots` default enabled (:171), `--cache-reuse` (:228).
+- [W-oai-guide] openai.com "Prompt Caching in the API" (1024-token floor, 128-token
+  increments, "cleared after 5-10 minutes of inactivity… always removed within one
+  hour") + developers.openai.com prompt-caching guides ("keep the prefix unchanged",
+  prompt_cache_key routing-not-guarantee) + honeyhive.dev provider comparison
+  (Anthropic 5-min/1-h TTLs). [W-oai-201] developers.openai.com "Prompt Caching 201" —
+  "Carefully consider the impact of caching from context engineering techniques like
+  compaction."
+- [W-pcie] PCIe Gen4 x16 ≈ 1.97 GB/s/lane → ≈ 31.5 GB/s/direction theoretical
+  (Rambus, binarycon, pciesimulator, cloudspress tables, read today); Gen5 ≈ 63 GB/s.
+- [W-round3-family] TGI metrics/caching shape — shape citation only (round 3 register).
+
+**Repo / live [R]/[M]:**
+- [R-env] `services/gpu/prod/values.yaml` — serving lane block `radiance-i4r:` :2702,
+  env `RADIANCE_HOST_POOL_MIB "24576"` :2868-2869, `RADIANCE_PREFIX_CACHE_MIB "4096"`
+  :2872-2873; NO `RADIANCE_PREFIX_CACHE_TTL` anywhere in values or FORM (grep, today).
+- [R-env2] same file :1726-1727 — "~8.9 GiB checkpoint-slot line, ~113.5 MiB per
+  Flash-Next slot". [R-form] `charts/radiance/values.yaml` opts arms (no ttl arm — EXPLORE
+  §5 absence law). [R-hop] peers hops `llama-swap.peers.radiance*` (:612-744 era;
+  `peers.radiance-i4r` live per :215 comment). [R-golden]
+  `charts/llama-swap/tests/golden/gpu.config.yaml:2` `globalTTL: 0`, per-model `ttl: 0`
+  (:92-801). [R-ledger] cf-160 Q9 host ledger (values :1432-1523 era prose).
+- [M-live4] TSDB + k8s reads 2026-12-03 ≈08:10Z (readonly-global-grafana uid
+  `prometheus`; readonly-gpu-kubernetes): 3 h window — hit-rate max 0.9634 (attn) /
+  0.9509 (linear), attn_cached 115,486,185 tok vs prompt 123,402,995 tok (93.6 %),
+  linear_cached 114,092,478, evictions 1,258,518 entries, expired 71,529, ckpt evictions
+  1,838 / expired 24, preempts 0, kv_cache_usage max 0.383; 24 h — evictions 3,883,204,
+  expired 355,584, attn_cached 412.7 M / prompt 440.6 M (93.7 %), kv_util max across pods
+  0.388, `count(count_over_time(up{job="radiance"}[24h])) = 9`; node `gpu`
+  SwapTotal = 0, SwapFree = 0, pswpin/pswpout rates 0, MemAvailable 82,992,656,384 B;
+  serving pod `gpu-radiance-i4r-6d6577546f-rrnjj` start 2026-12-02T23:42Z (8 h age,
+  restarts 0), router pod + i4r Deployment ~31 h, lane pods seen across 24 h span RS
+  `6f555cbdfc` + `6d6577546f` (4 pods) + fn-era RSs.
+
+### Round 4 confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---|---|
+| Option 1 = shipped policy (LRU, no idle threshold, TTL 3600 default) | SOURCED (engine, pinned) | 10/10 | Verbatim engine text + config defaults |
+| Option 2 = shipped architecture (`prefix-cache-mib` host tier) | SOURCED (engine) | 10/10 | Header docs + option help + lane env |
+| Router cannot unload the lanes | REPO + UPSTREAM DOCS | 9/10 | Peers semantics are documented behaviour; golden config is the shipped shape — a live `/running` echo would close it |
+| OS swap not a cause (no swap device) | MEASURED | 10/10 | SwapTotal=0 is unambiguous at read time; a future swap-enable re-opens it |
+| Engine restart = full KV wipe (no persistence) | SOURCED | 10/10 | "Nothing goes to disk" + no disk tier + process-memory arenas |
+| Restart churn caused the observed symptom | MEASURED → INFERRED | 6/10 | The 9 generations and pod ages are measured; the *causal link to the owner's specific observations* is [I] — U-27 + a hit-rate trace at a cold-return moment settles it |
+| Steady-state cache healthy (93.6 % token-weighted hits, util ≤ 0.38) | MEASURED (TSDB) | 9/10 | One serving lane, one 3 h/24 h window; counters are engine-exact [round 3] |
+| Compaction kills the coord prefix | SOURCED (engine+industry) | 8/10 | Mechanism certain; that OpenCode compaction rewrites the transcript ahead of the return is repo-policy fact + [I] mapping to tokens — U-31's capture closes it |
+| Tier arithmetic (509 k tokens @ 4 GiB i4r; +51 conv per +12 GiB; restore ~10-15 ms) | ARITHMETIC on MEASURED+SOURCED | 8/10 | 4.12 KiB/token rests on round-1 A1; slot=both-ranks identity is print-exact; real restore has per-run copy overhead the engine bounds qualitatively |
+| 256 GB premise gap (node sees 143.8 GiB) | MEASURED | 10/10 | capacity == allocatable, twice |
+| Bigger tier is the one config lever that helps co-tenancy | SOURCED+ARITHMETIC | 7/10 | Assumes host ledger can pay; M-bar/receipt interactions unpriced (owner ledger) |
+| SGLang-style session-priority eviction is the feature class radiance lacks | SOURCED (both trees) | 9/10 | Radiance grep shows no priority knob; an unmapped 150-defaults option could exist — `/diagnostics` dump would confirm |
