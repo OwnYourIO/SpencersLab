@@ -27,9 +27,12 @@ cf-140 C11 additions (`list_card_activities`, `whoami`) were source-checked
 pipeline session) — their rows carry `source-only 2026-11` until the
 owner's C19 probes upgrade them. The cf-168 `create_card` `position` argument
 was source-checked 2026-12 against this repo and upstream v12.65/v12.99, and its
-row carries `source-only 2026-12` — no build the fleet runs today carries it.
-The deployed build can lag the repo source, so docs are claims and the live
-`tools/list` is fact.
+row carries `source-only 2026-12` — no build the fleet runs today carries it,
+and the deployed one does not refuse the argument either: passing `position` to
+`dev-boards` (2026-12-03) was accepted in silence and the card appended, so
+`tools/list` is the only gate that tells a caller which behavior it is
+talking to. The deployed build can lag the repo source, so docs are claims and
+the live `tools/list` is fact.
 
 ## Servers and tiers
 
@@ -81,11 +84,12 @@ optional `parent_id`, a two-step create→PUT lineage that never rolls back and
 never draws an edge by itself (kind-1 follow-ups are parentId-only), and
 `create_card`'s trailing `position` (default `top`), which head-inserts the new
 card the same way — a second, non-atomic `sort` write after the create POST,
-reported through `positioned`/`position_error`, never a rollback; on a build
-whose `tools/list` does not advertise `position` the argument is rejected, and
-then the create-then-self-move recipe in
-`skills/wekan-api/references/wekan-mcp-ops.md` is the placement path (the
-deployed-build lag law above, cited not restated).
+reported through `positioned`/`position_error`, never a rollback. On a build
+whose `tools/list` does not advertise `position` nothing fails: that build takes
+the argument, ignores it, and appends the card (seen 2026-12-03), so no answer
+says the head insert did not run — probe first, and there the
+create-then-self-move recipe in `skills/wekan-api/references/wekan-mcp-ops.md`
+is the placement path (the deployed-build lag law above, cited not restated).
 
 ## C11 read additions (cf-140)
 

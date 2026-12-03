@@ -109,7 +109,8 @@ moved one — by writing `sort` on the single-card route, not by moving, so no
 activity and no list rules ride it. No deployed build carries the argument yet
 (`source-only 2026-12`, `skills/wekan-mcp/references/call-shapes.md`); probe
 `tools/list` before passing it, because a build that does not advertise it
-rejects the call.
+accepts the argument, ignores it and appends the card (probed 2026-12-03) —
+silence is not placement.
 
 On such a build the placement path is **create-then-self-move**: `create_card`,
 then `move_card` with `from_list_id = to_list_id = <list>`. The same-board

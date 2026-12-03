@@ -552,6 +552,7 @@ if want c7; then
       .agents/plans/templates/PLAN.md|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
+      .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
