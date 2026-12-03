@@ -25,8 +25,11 @@ NEVER live-probed (no bearer in a pipeline session) — their rows carry
 cf-140 C11 additions (`list_card_activities`, `whoami`) were source-checked
 2026-11 against upstream v12.99 and were NEVER live-probed (no bearer in a
 pipeline session) — their rows carry `source-only 2026-11` until the
-owner's C19 probes upgrade them. The deployed build can lag the repo
-source, so docs are claims and the live `tools/list` is fact.
+owner's C19 probes upgrade them. The cf-168 `create_card` `position` argument
+was source-checked 2026-12 against this repo and upstream v12.65/v12.99, and its
+row carries `source-only 2026-12` — no build the fleet runs today carries it.
+The deployed build can lag the repo source, so docs are claims and the live
+`tools/list` is fact.
 
 ## Servers and tiers
 
@@ -75,7 +78,14 @@ it; the 7 types gate client-side like `create_label`'s colors),
 op) and `set_card_labels` (bulk add/remove labels on ≤500 cards — the route that
 retires the rules-engine label round-trip); plus `create_card`'s trailing
 optional `parent_id`, a two-step create→PUT lineage that never rolls back and
-never draws an edge by itself (kind-1 follow-ups are parentId-only).
+never draws an edge by itself (kind-1 follow-ups are parentId-only), and
+`create_card`'s trailing `position` (default `top`), which head-inserts the new
+card the same way — a second, non-atomic `sort` write after the create POST,
+reported through `positioned`/`position_error`, never a rollback; on a build
+whose `tools/list` does not advertise `position` the argument is rejected, and
+then the create-then-self-move recipe in
+`skills/wekan-api/references/wekan-mcp-ops.md` is the placement path (the
+deployed-build lag law above, cited not restated).
 
 ## C11 read additions (cf-140)
 

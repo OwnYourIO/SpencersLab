@@ -1,6 +1,6 @@
 # WeKan REST API Overview
 
-Endpoint reference for the current WeKan REST API, distilled from the wiki (`REST-API-*` pages), the repo's `docs/API/*.md`, the generated Redoc HTML, and `api.py`. **Version pinning (re-stamped 2026-10-30):** the lab's server is chart-pinned wekan 12.65.0 = upstream **v12.65**; the Boards, Board members and roles, Swimlanes, and Labels sections were re-verified against the registered handlers at that tag (v9.88 checked as the documented low bound — no drift on those routes). The remaining sections stay **version-lagged**: for anything critical, verify against `models/*.js` and `api.py` for your pinned WeKan version.
+Endpoint reference for the current WeKan REST API, distilled from the wiki (`REST-API-*` pages), the repo's `docs/API/*.md`, the generated Redoc HTML, and `api.py`. **Version pinning (re-stamped 2026-12-03):** the lab's server is chart-pinned wekan 12.99.0 (`services/home/prod/Chart.yaml`) = upstream **v12.99**, the tag new work is traced against. The earlier rounds ran at the previous pin, upstream **v12.65**: the Boards, Board members and roles, Swimlanes, and Labels sections were re-verified against the registered handlers at that tag (v9.88 checked as the documented low bound — no drift on those routes), and the Cards section's card-ordering facts are traced at **both** tags, because the two differ there. The remaining sections stay **version-lagged**: for anything critical, verify against `models/*.js` and `api.py` for your pinned WeKan version.
 
 ## Table of contents
 
@@ -286,6 +286,8 @@ Body:
 
 `authorId` and `swimlaneId` are required. Response: `{ "_id": "<newCardId>" }`.
 
+**Card order at create (both tags: v12.65 `server/models/cards.js` L1457, v12.99 L1598):** the insert hard-codes `sort: currentCards.length` — the live card count of the list — and never reads a body `sort`, so this route cannot place a card anywhere but the append point; head placement is only reachable as a second call that writes `sort` (see the PUT below). Two near-simultaneous creates can read the same count and land on the same `sort` (the tie class upstream #3826 calls out), so a count-derived `sort` is not unique.
+
 ### `GET /api/boards/:boardId/cards/:cardId`
 
 Full card document (many fields):
@@ -299,6 +301,10 @@ spentTime, isOvertime, customFields, vote, poker, parentId (subtask), ...
 ### `PUT /api/boards/:boardId/lists/:fromListId/cards/:cardId` — update
 
 Update any subset of fields. To **move a card between lists**, include `"listId": "<toListId>"` in the body. Note the `fromListId` in the URL is still the *current* list.
+
+**`sort` on this route (v12.65 L1651 vs v12.99 L1792)** — this is the only route that can position a card, and the two tags spell the gate differently. v12.65: `if (req.body.sort) { $set: { sort } }`, so a body `sort: 0` is falsy and **silently dropped**. v12.99 (the live spelling — `services/home/prod/Chart.yaml` pins wekan chart 12.99.0): scalar fields go through `parseCardScalarFields` (`server/lib/restCardHelpers.js`, #6877), which keys on field presence, so `sort: 0` **writes**, a numeric string coerces, and a non-finite value answers `400 Invalid sort` before any other field is written. A value below the list's current minimum puts the card at the **head**, which is why a head-insert walk drives `sort` negative over time — upstream's own arithmetic, not damage.
+
+**Same-board `listId` writes move, and they cost an activity (v12.65 L1882, v12.99 L2043):** a body `listId` inside the card's current board takes the move branch — the server recomputes `sort` as `computeTopSort(destSiblings)` = `min(sort) - 1` (`0` for an empty list; `server/lib/restCardHelpers.js`, #5399) and calls `cardMove()`, which writes a `moveCard` activity and re-runs the destination list's `moveCard` rules. Positioning that only needs a `sort` (a same-list head-insert) therefore has a side-effect-free route — write `sort` alone, no `listId`.
 
 ### `DELETE /api/boards/:boardId/lists/:listId/cards/:cardId`
 

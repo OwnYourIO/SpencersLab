@@ -101,6 +101,40 @@ the destination list. Consequences:
   cards already there — any "highest-sorted first" flow picks the
   most-recently-moved card first. Plan for it.
 
+### `create_card` head-inserts too — and the create-then-self-move degrade
+
+The create-vs-move asymmetry above is closed in the repo source: `create_card`
+takes `position` (default `"top"`), so a created card lands at the head like a
+moved one — by writing `sort` on the single-card route, not by moving, so no
+activity and no list rules ride it. No deployed build carries the argument yet
+(`source-only 2026-12`, `skills/wekan-mcp/references/call-shapes.md`); probe
+`tools/list` before passing it, because a build that does not advertise it
+rejects the call.
+
+On such a build the placement path is **create-then-self-move**: `create_card`,
+then `move_card` with `from_list_id = to_list_id = <list>`. The same-board
+`listId` write recomputes `sort` as `computeTopSort` (`min - 1`), so the card
+ends at the head with no code change. That recipe is not free, and the cost is
+the reason the shipped route writes `sort` instead: the move branch writes a
+`moveCard` activity on the card and re-runs that list's `moveCard` rules — on
+the AI-Dev board, a list that carries its provisioned `Bucket:` label pair
+re-fires it for a card that never left the list. Use it when the caller
+genuinely cannot wait for the redeploy, price it in the run's report, and never
+present it as equivalent to the `sort` write.
+
+Two arithmetic facts about the head-inserts, both upstream's own behavior and
+neither a defect to repair. Two near-simultaneous creates read the same live
+card count and land on the same `sort` (the tie #3826 calls out);
+`create_card`'s placement leg covers exactly that pair — after its own write it
+re-reads and steps the lexicographically greater id to `min - 1`, so the pair
+ends at distinct sorts — and a tie the elected mover cannot see, because that
+card's leg had already finished when the other one wrote, stays as it is: the
+guarantee is the near-simultaneous pair, never every collision. And every
+head-insert takes one below the list minimum, so `sort` walks negative as
+head-inserts accumulate (AD-168 itself rode `sort: -15`). That is the #5399
+arithmetic `move_card` has always used and the UI still sorts numerically;
+never "fix" it by re-normalizing a list's sorts.
+
 ## Label assignment — no direct tool, rules-engine workaround
 
 `update_card` covers title/description/dates only; there is no label

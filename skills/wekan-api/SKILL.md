@@ -96,7 +96,11 @@ The server exposes 41 typed tools:
   bounded-polls the rules-created checklist, then PUTs the exact-title
   items; optional trailing `parent_id` — two-step create→PUT lineage, a miss
   reports `parent_id_set: false` and never rolls back, and no typed edge is
-  drawn for it),
+  drawn for it; optional trailing `position` — `"top"` (the default) head-inserts
+  the card, `"bottom"` keeps the create route's append, and the placement is a
+  second-leg `sort` write that fires no `moveCard` activity and runs no list
+  rules, always answering `position`/`sort`/`positioned`/`position_error` and
+  never rolling a created card back),
   `update_card`, `move_card`, `add_comment`, `add_checklist`,
   `add_checklist_item`, `toggle_checklist_item`, `delete_checklist_item` (destructive, scoped to
   one item), `create_rule`, `update_rule`, `remove_rule` (marked
