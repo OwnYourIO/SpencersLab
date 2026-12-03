@@ -1711,3 +1711,68 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
 - COORD RULINGS this wave: A — fail-loud pinned RUN-BLOCK-scoped (zero '||' in the run block; the header comment's prose mention is legitimate; the stale `'||' not in raw` battery line in C18.md corrected to match). B — gpu-forgejo-runner g7 red is ADMITTED TRANSIENT: its branch-vs-main tag-drift teeth are working as designed (C17-A1 moves the dind tag line = the runner-restart blast radius the leg exists to flag); reviewer proved self-clearing (22 ok with empty diff base); leg NOT weakened. C — NIT-2 defense-in-depth on the dispatch input ACCEPTED-AS-RULED (C18-D4: dispatch already requires repo-write; job holds no checkout/vars/secrets; no suite-token churn for a theoretical hardening).
 - Fleet FINAL for the wave: 27 / 54+d21 / 54(t45=50, nine-file map) / 13 / 63 + gpu 17+g7 + nine-fence ci-surface (t4/t8 admits) + standing [V]s + aislop 0/0. MINOR-1 (t24 ok-prose backticks -> bash command substitution) fixed via test-session follow-up. Recorded-not-scoped debts: cf160 p3 names the cf-140-deleted pipeline-dispatch.md (owes a re-truth), radiance T2 notes reds + ci-surface t4/t8 + d21 + b9 all pre-existing zero-diff.
 - Debug posture final: after any wedge, dispatch set-dind-debug with debug=true to arm the fleet's daemons (API/exec trail + SIGUSR1-dump path per R7 Q4), false/absent to revert; nothing rides the production lanes.
+
+## D60 — RUN-WIDE `failure()` ON FORGEJO 15.0.10 (run #438 live evidence) → C19 needs-scopes the two gated caller gates (2026-12-03, plan)
+
+- EVIDENCE (run #438, commit `bdd8d1057f`, ~03:00Z 2026-12-03 — the FIRST fan
+  after the branch landed, read from the Forgejo UI): `push-mirrors` went RED at
+  runtime on the `proxy-backup` destination ("Authentication failed / Credentials
+  are incorrect or have expired" — the `MIRROR_PUSH_PROXY_BACKUP_TOKEN` PAT is
+  expired; the dev and github legs pushed ok; an OWNER vault leg, not repo
+  scope). The ONLY two jobs that did not run were `advance-marker` and
+  `push-argocd`, both **Blocked** although ALL of their needs were green
+  (`build-containers` + `lane-complete` green; `build-charts` bump/release/
+  forgejo-publish/`lane-complete-1` green; the coder lanes green). They are also
+  the ONLY two jobs carrying the C14b compound arm
+  `(!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))`.
+  Deterministic, not a race: `push-mirrors` finishes in ~10 s, the builders in
+  ~15 min, so a red mirror leg is always in the run state when the gate is
+  evaluated.
+- FINDING: on this Forgejo (15.0.10, runner 13.2.x) **job-level `failure()` is
+  RUN-WIDE, not needs-scoped** — any unrelated earlier red poisons the gate.
+  This falsifies the shipped reading of D44(4)/D15 ("the job is not a gate: no
+  `needs:` list references it, so a red mirror leg stays isolated from the
+  aggregate"): true of the needs graph, false while the gate asked a run-wide
+  question. It froze the marker AND the fleet sync for that fan; the freeze
+  self-heals only on a fan that happens to be fully green, and a non-advancing
+  marker is exactly the D45/F1 storm precondition re-arming itself. It also
+  silently violated OQ10: a red coder leg froze the SYNC too, not just the
+  marker (the t17 truth table always promised skip+run there).
+- RULING (C19, size S, wave 19): both gated callers move to a **needs-scoped**
+  gate — `(!cancelled() && (needs.X.result == 'success' || needs.X.result ==
+  'skipped') && … ) && (GUARD_WORK)`, one clause per entry of the job's OWN
+  `needs:` list. Semantics preserved exactly: success-or-skipped needs release
+  the tail (FINDING-1/D49 "nothing to build IS a success"); any FAILURE or
+  CANCELLED need freezes (D54 red-half + re-cover intact); `!cancelled()` stays;
+  the ROLE tail stays byte-equal; `push-mirrors` and every other job are
+  untouched. **The mirror leg returns to designed isolation** — visible in the
+  run, invisible to the release tail — and OQ10 becomes true in fact.
+- RULING: D47's "one gate law" re-truths from BYTE-equality to SHAPE-equality
+  (C19-D1). A needs-scoped gate is a function of the job's own needs list and
+  the lists differ (3 vs 2); keeping the callers byte-equal would mean either
+  re-growing the gate D43/OQ10 deleted or referencing a non-need. The shared law
+  survives as: same head, same clause grammar, same per-need coverage rule, same
+  byte-equal ROLE tail. The six byte-pins of the old arm (t3/t9/t15/t17/t20/t23)
+  re-aim to the derived shape; the t17 simulator re-keys to parse the shape and
+  gains the #438 row (mirror-red + green builders ⇒ both RUN).
+- RULING: the accepted set is enumerated POSITIVELY (`== 'success' ||
+  == 'skipped'`), never as a negation, and no `fromJSON`/`always()`/`success()`
+  enters the gate (C19-D2/D3, C16-3's if-context whitelist): with positives, an
+  empty or unknown result FAILS the clause and freezes the job — the fail-safe
+  direction, matching the C05 sanitizer's allow-list reasoning.
+- LIVE-FIRE OBSERVATION (open until the next post-merge fan): `.result` support
+  on 15.0.10 is not locally testable — no engine in an agent session. Honest
+  bound: the runner builds the `needs` context from exactly the job's `Needs()`
+  list with a per-need `Result` string (`act/runner/expression.go`), and
+  needs-context property dereference with a HYPHENATED job id inside `if:` is
+  FLEET-PROVEN here (`needs.detect-changes.outputs.changed-containers` at
+  build-containers.yaml:270/274/295 — the guards whose skips the C16/#433
+  closure work watched execute), but the fleet has never asked for `.result`.
+  Mitigation: an expression that fails to evaluate lands both jobs Blocked —
+  exactly today's frozen state, no wrong push, no wrong marker write, no wrong
+  sync — and the next post-merge fan IS the observation (the D48 posture). Both
+  Blocked over a fully-green builder set is D46(11) escalation territory: report
+  to the owner with the run number, never a third invented shape.
+- OWNER LEGS (not repo scope): rotate/refresh the expired `proxy-backup` mirror
+  PAT; land the branch per the house way; read the first post-land fan — both
+  gated jobs must RUN and the marker must advance.
