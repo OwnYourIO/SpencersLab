@@ -65,6 +65,16 @@
 # ticket" label misread the introducing commit as prior art). Doc counts ride
 # the live registry-parity read (the cf-106 C07 shape — no literal moves).
 #
+# cf-168 C01 test round (2026-12-03, agent-test): `position` (the OQ-1 ruling-A
+# head-insert default) is appended after parent_id — the newest optional
+# argument goes last, the rule that put parent_id after default_checked — so
+# this supersedes the cf-96 block's "tail is default_checked then parent_id" and
+# the tail pin below reads default_checked, parent_id, position.
+# dependencies.sh t5 takes the same shift (parent_id second-to-last) in this
+# pass; tests/wekan-mcp/create-card-position.sh carries the argument's own
+# contract. Red until C01's server.py lands (the designed half-change, cf-68
+# precedent).
+#
 # Statics-only by design (D8): the image has no pytest harness and none is
 # introduced; the live 25-tool round-trip is user acceptance after M1-M3.
 #
@@ -487,23 +497,38 @@ def seg(name):
         bad(f't9: {name!r} is not defined in server.py')
     return ast.get_source_segment(src, fn)
 
-# 1) create_card signature: the tail is default_checked followed by
-#    parent_id (dependencies.sh t5 pins parent_id last); default_checked
-#    stays Optional[dict] (dict keeps the FastMCP schema like create_rule's)
-#    with a None default.
+# 1) create_card signature: the tail is default_checked, parent_id, position
+#    (cf-168 appends position last, the rule each earlier extension followed);
+#    default_checked stays Optional[dict] (dict keeps the FastMCP schema like
+#    create_rule's) with a None default, and parent_id stays Optional[str]=None.
+#    The position literal and annotation are create-card-position.sh's pin.
 cc = funcs.get('create_card')
 if cc is None:
     bad('t9: create_card disappeared')
 argnames = [a.arg for a in cc.args.args]
-if argnames[-1] != 'parent_id' or argnames[-2] != 'default_checked':
-    bad(f't9: create_card must end with default_checked then the optional parent_id — the trailing slot moved by the dependencies.sh t5 contract, got {argnames}')
+if argnames[-3:] != ['default_checked', 'parent_id', 'position']:
+    bad(f't9: create_card must end with default_checked, parent_id, position — every extension appends its '
+        f'optional argument last, so cf-168 put position after parent_id, got {argnames}')
 if not cc.args.defaults:
     bad('t9: default_checked must carry a default (defaults align to the tail args)')
-dc_arg = cc.args.args[-2]
+
+
+def default_of(name):
+    # Read the default BY NAME (the cf-123 lesson in dependencies.sh): a
+    # positional read starts pinning whichever argument lands last the next
+    # time the tail grows, which is not this arm's subject.
+    idx = argnames.index(name) - (len(argnames) - len(cc.args.defaults))
+    if idx < 0:
+        bad(f't9: {name} carries no default — every caller would have to pass it')
+    return ast.unparse(cc.args.defaults[idx])
+
+
+dc_arg = cc.args.args[argnames.index('default_checked')]
 if ast.unparse(dc_arg.annotation) != 'Optional[dict]':
     bad(f't9: default_checked must be Optional[dict], got {ast.unparse(dc_arg.annotation)!r}')
-if [ast.unparse(d) for d in cc.args.defaults[-2:]] != ['None', 'None']:
-    bad('t9: the default_checked + parent_id tail must both default to None (absent = existing create behavior unchanged)')
+for name in ('default_checked', 'parent_id'):
+    if default_of(name) != 'None':
+        bad(f't9: the {name} default must stay None (absent = existing create behavior unchanged)')
 
 cc_src = seg('create_card')
 if 'if default_checked:' not in cc_src:
@@ -591,7 +616,10 @@ if 'default_checked' not in open(sys.argv[2]).read():
 if 'default_checked' not in open(sys.argv[3]).read():
     bad('t9: wekan-api SKILL write-tool list must mention default_checked on create_card')
 
-print('ok: t9 — create_card default_checked: trailing Optional[dict] param, pre-POST shape validation (raises only while no card exists), bounded poll of the pinned v9.99 checklist/item routes with isFinished PUT, byte-exact titles, no item creation, checked/missing/failed surfaced, README+SKILL mention it')
+print('ok: t9 — create_card default_checked: Optional[dict] in the tail slot before parent_id and position, '
+      'pre-POST shape validation (raises only while no card exists), bounded poll of the pinned v9.99 '
+      'checklist/item routes with isFinished PUT, byte-exact titles, no item creation, '
+      'checked/missing/failed surfaced, README+SKILL mention it')
 PY
   then
     checks=$((checks + 1))

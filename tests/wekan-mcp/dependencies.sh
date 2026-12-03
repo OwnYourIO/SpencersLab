@@ -613,12 +613,19 @@ if "create_card" not in funcs:
     print("t5: create_card disappeared"); sys.exit(1)
 cc = funcs["create_card"]
 argn = [a.arg for a in cc.args.args]
-if argn[-1] != "parent_id":
-    print(f"t5: create_card must end with the optional trailing parent_id parameter (after default_checked), got {argn} — the C01 T5 two-step has not landed"); sys.exit(1)
-ann = ast.unparse(cc.args.args[-1].annotation) if cc.args.args[-1].annotation else None
+# cf-168 appends `position` after parent_id (the same newest-optional-argument-
+# goes-last rule that put parent_id after default_checked), so parent_id's slot
+# here is the second-to-last; create-card-position.sh pins the position tail.
+if argn[-2] != "parent_id":
+    print(f"t5: create_card must carry the optional parent_id after default_checked and before the cf-168 position tail, got {argn} — the C01 T5 two-step has not landed"); sys.exit(1)
+ann = ast.unparse(cc.args.args[-2].annotation) if cc.args.args[-2].annotation else None
 if ann != "Optional[str]":
     print(f"t5: parent_id must be Optional[str], got {ann}"); sys.exit(1)
-if ast.unparse(cc.args.defaults[-1]) != "None":
+defaults = cc.args.defaults
+# Read the default BY NAME (the cf-123 lesson in this file): a positional read
+# starts pinning whichever argument lands last the next time the tail grows.
+idx = argn.index("parent_id") - (len(argn) - len(defaults))
+if idx < 0 or ast.unparse(defaults[idx]) != "None":
     print("t5: parent_id must default to None (absent = the create behaves exactly as today)"); sys.exit(1)
 b = ast.get_source_segment(src, cc)
 if '_validate_default_checked(' not in b:
