@@ -92,6 +92,10 @@
 # placement, so the runbook must target the dev-stage clusters), and the
 # script's warn-and-skip-green posture above covers a dev instance
 # without its own vault.
+# That isolation is by construction since C19/D60: both gated callers read
+# their own needs' results, so an unrelated red job — run #438 was a mirror
+# destination whose PAT had expired — no longer freezes the marker or the
+# fleet sync.
 #
 # The advance-marker job is the SHARED MARKER'S SINGLE WRITER (D54): it
 # needs the builders success-or-skipped through the C14b arm (FINDING-1), pushes
@@ -125,6 +129,8 @@ jobs:
     # Prod-only class survives D14 verbatim (only prod pushes out) and the
     # job is not a gate: no needs: list references it, so a red mirror leg
     # stays isolated from the aggregate (D15's property moved with the jobs).
+    # C19/D60 made that sentence hold by construction (run #438: the two
+    # gated gates then read the whole run, so this red leg froze the tail).
     if: contains(vars.ROLE, 'prod')
     timeout-minutes: 90
     uses: ./.forgejo/workflows/push-mirrors.yaml
@@ -173,8 +179,12 @@ jobs:
     # re-truthed FINDING-1's freeze (7a3aa3e30, the #426/#427 storm) as the
     # unclosable call wrapper; D52 settled the close over #433/#434 — every
     # declared child must materialize; C16's role-only lanes do (next fan).
+    # The arm is NEEDS-SCOPED (C19/D60): each need lists its own result as
+    # success-or-skipped, because the run-wide failure verdict on this
+    # Forgejo reads every job — run #438 froze the marker behind a red
+    # mirror leg with every need here green. The needs list is the gate.
     needs: [build-containers, build-charts, push-coder-templates]
-    if: (!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
+    if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped') && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped') && (needs.push-coder-templates.result == 'success' || needs.push-coder-templates.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     steps:
@@ -252,8 +262,13 @@ jobs:
     # context (secrets through secrets: inherit), so a fleet change is
     # org-key work, never a workflow edit, and an absent vault is the
     # script's warn-green skip: visible, never silent.
+    # The C14b arm is NEEDS-SCOPED (C19/D60): each builder lists its own
+    # result as success-or-skipped, never a run-wide failure read — run
+    # #438 left this job Blocked on a red mirror leg with both builds green.
+    # A mirror leg is visible and isolated again (D15/D44(4)); builder red
+    # still holds the fleet, and a red coder leg holds only the marker.
     needs: [build-containers, build-charts]
-    if: (!cancelled() && !failure()) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
+    if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped') && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     timeout-minutes: 90
     uses: ./.forgejo/workflows/push-argocd.yaml
     secrets: inherit
