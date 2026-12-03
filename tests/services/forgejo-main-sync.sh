@@ -1688,7 +1688,7 @@ PY
 then
   fail "t24: see the t24 detail above"
 fi
-ok "t24: the dind loglevel lane (C18 Task 2/AC3) — set-dind-debug.yaml is workflow_dispatch-ONLY with the string input `debug` (required false, default empty), one job on ubuntu-latest, matrix.slot the static [0..9] with fail-fast false, one step whose run block carries the shell head, the forgejo.event.inputs.debug read, the exactly-true normalize, the -m 5 unix-socket POST to http://d/loglevel and the requested-level echo, with NO || arm anywhere in it (fail-loud, C18-D5); zero if: keys, zero vars./secrets. reads; and the supersession sweep holds: zero 'dind debug toggle' and zero 'DIND_DEBUG' strings across every workflow file, zero w12 dead phrases in the lane"
+ok "t24: the dind loglevel lane (C18 Task 2/AC3) — set-dind-debug.yaml is workflow_dispatch-ONLY with the string input 'debug' (required false, default empty), one job on ubuntu-latest, matrix.slot the static [0..9] with fail-fast false, one step whose run block carries the shell head, the forgejo.event.inputs.debug read, the exactly-true normalize, the -m 5 unix-socket POST to http://d/loglevel and the requested-level echo, with NO || arm anywhere in it (fail-loud, C18-D5); zero if: keys, zero vars./secrets. reads; and the supersession sweep holds: zero 'dind debug toggle' and zero 'DIND_DEBUG' strings across every workflow file, zero w12 dead phrases in the lane"
 
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on EVERY job of the four files per the Task-3 table
