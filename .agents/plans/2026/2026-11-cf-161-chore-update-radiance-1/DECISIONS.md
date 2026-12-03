@@ -508,6 +508,31 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   `json:` mirroring cf-145's wiring); every expr evaluated live pre-commit and re-evaluated by
   the scoped review (APPROVED). Owner-side after sync: watch the download-dashboards init,
   expect the stale-vllm dashboards to RESURRECT (cf-131 retirement is the place to kill them).
+- 2026-12-03 human **D26: KV-retention config rulings (U-29/U-30 + session cap) — pending knob
+  truth.** (1) `RADIANCE_PREFIX_CACHE_MIB 4096 → 16384` on the radiance lanes (U-29 ruled; the
+  +12 GiB host consequence noted for the RAM ledger; premise correction: node `gpu` reports
+  143.8 GiB, not 256 GB — 256 is the workstation). (2) `prefix-cache-ttl → 0` (no expiry;
+  "stay until memory wanted" literally) — the chart FORM channel may need authoring; ground
+  the v2.4.1 knob names FIRST. (3) Allowed concurrent sessions 12 → 20 on the serving i4r lane
+  (seqs follow-through; its receipt bar follows to 20 by the D-16 law). PREREQUISITE: the
+  knob-truth ground-read from the engine's v2.4.1 source/config gates what actually lands —
+  the 2026-12-03 probe found the KV-streaming host path structurally present but HARD-ZERO in
+  24h (kv_stream_bytes_total dir=in +0, kv_resident_blocks 0), so raising a knob that never
+  fires is forbidden; if the host tier is opt-in or gated differently than R4 read it, the
+  ruled intent ("more retained agent KV") lands on the knob that actually engages. Also open:
+  the owner's context-limit observation (engine may serve 200k while clients assume 262k) —
+  if true it is a correctness finding for every MAX_MODEL_LEN story, not a tuning note.
+  **LANDED 2026-12-03 (dated addendum, D26-landing):** three lanes raised to 16384 (fn,
+  radiance-i4r, radiance-long-context); the q27 TRIO HELD at 4096 — their 24Gi bands book
+  the pinned tier+slots inside the cgroup total and +12 GiB crosses the pair-plus-slack
+  ledger (cf-143 D30 OOM class), so the raise there is owner-gated on a band ruling, a
+  three-byte flip when ruled; radiance-flash-tp1 authors TTL 0 but STAYS mib-absent (the
+  host tier is off while its --kv-resident streams — authoring the byte would be the
+  forbidden inert-lever class). TTL 0 authored fleet-wide. i4r seqs 20 (bar follows,
+  PROVISIONAL-open unchanged). Context finding closed: engine serves 262144, no clamp
+  (boot print + served 204k/216k prompts); the stale 200000 prose corrected. Review
+  round 1 MAJOR-1 (q27-boot note witness block drift) + MINOR-1 (five stale seqs-12
+  riders) fixed pre-commit.
 
 ## Owner batched round — dispositions (2026-11-30)
 

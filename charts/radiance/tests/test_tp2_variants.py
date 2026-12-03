@@ -178,7 +178,9 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
     ruled authored-difference count INCLUDING the folded identity
     (q27↔q27-TP2 3, fn↔radiance-i4r 2, fn↔radiance-long-context 4, the
     q27 kv-pair precedent 2). [2026-12-02 owner ruling, dated: fn↔radiance-i4r
-    is 3 now — the ruled seqs 12.] The fifth-leaf refusal the plants exercise
+    is 3 now — the ruled seqs delta (12 at D24, 20 since 2026-12-03 D26; the
+    delta COUNT the rows carry is what this leg pins, and the raise leaves it
+    3).] The fifth-leaf refusal the plants exercise
     per pair is asserted here once more through the data channel: a planted
     off-set axis (row["fifth_plant"] — seqs unless the row's own leaves own
     seqs) lands OUTSIDE the declared set. All pairs green at once, or the

@@ -633,7 +633,8 @@ models:
     kv-cache-dtype: "i8"
     tp-wire: wht6
     host-pool-mib: 24576
-    prefix-cache-mib: 4096
+    prefix-cache-mib: 16384
+    prefix-cache-ttl: 0
     placement: expert_tiered
     ngram-placement: disk
     num-speculative-tokens: 3
@@ -642,6 +643,17 @@ models:
 memory:
   gpu-headroom-mib: 96
 ```
+
+**[2026-12-03 D26 re-pin wave — current-law witness, same law.]** The block
+above now renders the fn lane's post-D26 boot: the flash-tier host pool
+`prefix-cache-mib` 4096 → **16384** (owner U-29 ruling; +12 GiB host RAM,
+priced in the RAM ledger) and the new OPTIONAL retention channel
+`prefix-cache-ttl: 0` authors fleet-wide (owner "keep until memory wanted" —
+the engine's silent 3600 s expiry sweep OFF; EXPLORE D26 knob-truth read,
+ttl_ns==0 short-circuit). fn's `max-num-seqs` stays the fallback 8 — the D26
+session-cap raise 12 → 20 is radiance-i4r's lane alone. The T2 contract suite
+machine-diffs this block against the booted config, so it IS the re-pin
+witness; nothing in the surrounding paragraphs' law moved.
 
 **[2026-11-23 C02 follow-up, re-pin wave — current-law witness, not
 history.]** This block is the T2 rendered==shipped witness (the contract
@@ -680,8 +692,10 @@ so the only CLI token is `--config`), NO fp8 kv dtype (the startup-REFUSED
 1.x default era — kv is a REQUIRED lane input now, rendered from
 `RADIANCE_KV_CACHE_DTYPE`), NO `kv-resident` key (the mirror is RETIRED at
 TP2 — it is mutually exclusive with the prefix tier, and the tier now ships:
-`prefix-cache-mib: 4096` is IN, one lever or the other, never both, card
-doc §7), no api-key key (keyless, D8), and the stale guide's
+`prefix-cache-mib: 4096` is IN [2026-12-03 D26: the tier FIGURE now ships
+16384 on the flash lanes — the block above is the live witness; the IN-vs-OUT
+law this sentence carries is unchanged], one lever or the other, never both,
+card doc §7), no api-key key (keyless, D8), and the stale guide's
 `expert-vs-cache-ratio` knob is absent because no engine release has carried
 such a flag (RESEARCH Guide-corrections; still absent at 2.4.1). A mismatch
 here means the service overlay or the chart drifted — stop, this is a

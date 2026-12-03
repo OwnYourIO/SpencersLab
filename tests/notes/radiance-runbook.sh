@@ -653,10 +653,17 @@ need(r"(?i)(8.concurrent|8.session|eight.session)[^\n]{0,120}(gate|hold|start|co
      "the 8-session gate at full sizing")
 # cf-144 C01 era re-pin: the gate's cache LEVER moved with the profile — the
 # kv-resident 32768 mirror (the single-card shape) is retired and the
-# prefix-cache tier ships at 4096 (P04 "tier back, mirror gone"). The
-# [^.]-window is wrap-safe across the doc's line breaks.
-need(r"(?is)prefix[ \t-]cache[^.]{0,220}4096|4096[^.]{0,220}prefix[ \t-]cache",
-     "the TP2 cache lever the 8-session gate exercises (prefix tier at 4096; the kv-resident 32768 era retired at cf-144 P04)")
+# prefix-cache tier ships (P04 "tier back, mirror gone"). The [^.]-window is
+# wrap-safe across the doc's line breaks. [2026-12-03 D26, dated: the needle
+# figure re-pins 4096 -> 16384 with the ruled flash-tier raise (U-29) — it
+# re-derives from the T2 equality diagnostic, which names exactly the block's
+# moved mib and the added prefix-cache-ttl 0 keys; the equality leg already
+# guards TTL (a missing or re-valued rendered key breaks it), so no new
+# needle: a static 4096 here would incidentally match checkpoint-interval's
+# 4096 through the wrap window, which is why the re-pin is mandatory, not
+# cosmetic.]
+need(r"(?is)prefix[ \t-]cache[^.]{0,220}16384|16384[^.]{0,220}prefix[ \t-]cache",
+     "the TP2 cache lever the 8-session gate exercises (prefix tier at 16384 since D26; the kv-resident 32768 era retired at cf-144 P04)")
 # The polarity live-check (Q2) — metric names make it falsifiable:
 need_lit("radiance:num_requests_preempted", "the preemption metric (higher-wins proof, step 8)")
 need(r"(?i)429[^\n]{0,60}retry.?after|retry.?after[^\n]{0,60}429", "the 429 + Retry-After at --max-queued-requests depth")

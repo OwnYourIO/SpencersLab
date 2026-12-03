@@ -20,8 +20,8 @@ shrink note (RESEARCH §2.7: ~4.5 GiB host slack appears on the 27b lanes at
 seqs 5) is CLOSED history by the cf-161 re-anchor — the authored-5 never
 landed on this branch, every lane rides the fallback 8 (slot math unchanged).
 [2026-12-02: superseded for radiance-i4r alone by the admission ruling — D24 —
-that lane rides 12 and its slot math follows its own seqs; no memory value
-moves.]
+that lane rides 12 then, 20 since [2026-12-03, D26], and its slot math follows
+its own seqs; no memory value moves.]
 [cf-161 C03 re-freeze, dated: the rebased fifth lane radiance-q27-i4r keeps
 the 24Gi band — the D10 law carries verbatim across the rebase; its leg is
 designed-red naming C03 until the block lands.]

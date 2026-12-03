@@ -259,7 +259,9 @@ def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_four_values_s
     (pool 43000, --kv-resident 32768, expert_tiered, speculative 3) is exactly
     what a hand-copy gets wrong. The equality below is the 'NO FIFTH value
     may differ' arm — a drift of host-pool or batched-tokens away from the
-    pinned array reddens it; the planted teeth prove the arm bites."""
+    pinned array reddens it; the planted teeth prove the arm bites. [2026-12-03,
+    D26: the equality carries the one sanctioned KEY ADDITION (prefix-cache-ttl
+    0) — no fifth MOVED value and no second added key survives it either way.]"""
     commit, path = R.FLASH_TP1_TRANSCRIPTION
     assert shutil.which("git"), "C05: git binary absent — the transcription source cannot resolve"
     shown = subprocess.run(["git", "show", f"{commit}:{path}"], capture_output=True, text=True,
@@ -289,6 +291,12 @@ def test_c05_flash_tp1_profile_is_the_cf143_tp1_array_with_exactly_four_values_s
     want["--max-model-len"] = "262144"
     want["--kv-cache-dtype"] = "i8"
     want["--model"] = R.MODEL_PATH
+    # [2026-12-03, D26]: the retention channel lands as ONE sanctioned KEY
+    # ADDITION (0 = owner "keep until memory wanted") — NOT a fifth swapped
+    # value: the four ruled swaps stay inviolate, --prefix-cache-mib stays
+    # this lane's absence law, and the total equality below keeps biting on
+    # any further added or moved key.
+    want["--prefix-cache-ttl"] = "0"
     got = {f: str(v) for f, v in R.lane_profile(R.FLASH_TP1_APP_NAME).items()}
     assert got == want, (
         "C05: the flash-TP1 ruled profile is NOT the TP1 array with exactly the id, the "
@@ -357,7 +365,8 @@ def test_c03_i4r_profile_is_the_q27_tp2_profile_plus_kv_only():
     IS the fallback 8, so a seqs override would be a duplicated profile block —
     the leg now asserts the ABSENCE of one (child seqs == parent seqs == 8)
     beside the kv split (child i4r != parent i8). [2026-12-02, D24:
-    radiance-i4r alone authors seqs 12 — a DIFFERENT lane from this leg's
+    radiance-i4r alone authors seqs 12, 20 since [2026-12-03, D26: the
+    session-cap ruling] — a DIFFERENT lane from this leg's
     q27-i4r; this lane and the other lanes ride the fallback 8, so the
     absence law asserted here stands.]"""
     parent = R.q27_tp2_profile()

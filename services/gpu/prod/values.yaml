@@ -1772,8 +1772,42 @@ radiance:
                 value: "24576"
               - name: RADIANCE_GPU_HEADROOM_MIB
                 value: "96"
+              # [2026-12-03 cf-161 D26 — owner ruled 4096 -> 16384 on the
+              # 110Gi-class flash lanes (the q27 trio keeps 4096, its own
+              # entry carries that reason). The live i4r boot repeats the
+              # kv-tiers warning verbatim: "the host tier (--prefix-cache-
+              # mib, 4.00 GiB, 509848 tokens) is full of context used more
+              # recently ... a larger --prefix-cache-mib holds more" — the
+              # tier engages and is FULL at the shipped size. The tier is a
+              # SINGLE GLOBAL, not per rank (engine.h host_pinned_bytes:
+              # the mib joins the pinned total once, no tp multiplier), so
+              # the raise costs +12 GiB host RAM per booted lane, and at
+              # the i4r print's block rate the raised tier holds ~2M tokens
+              # of finished-conversation KV (~68 x 30k conversations). That
+              # +12 lands INSIDE this lane's printed budget, not beside the
+              # band: the stores are the process's own pinned host RAM and
+              # charge the pod's cgroup total — the q27 band ledger books
+              # the 4 GiB tier and the slot store into its 16-20 GiB
+              # cgroup-total, and cf-143 D30's print (pinned 71.04 vs
+              # cgroup 64.00 -> OOM) is the failure class otherwise. The
+              # 110Gi pair was priced against the 71.04 print class
+              # (110 - 71.04 = 38.96 >= 4, cf-143 D30); +12 GiB prices
+              # toward the ~83 GiB class here and keeps the >= 4 GiB slack
+              # with margin — the boot print adjudicates. Node-side the
+              # increase comes out of the ~77 GiB R4 headroom: fine for one
+              # booted lane, and the co-boot ledger is unchanged because
+              # the TP2 pair never co-boots (claims close it first).]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "4096"
+                value: "16384"
+              # [2026-12-03 cf-161 D26 — owner "keep until memory wanted":
+              # TTL 0 disables the engine's silent 3600 s expiry sweep
+              # (rad_core.h:1149-1151; expire() short-circuits when the ttl
+              # is 0) and removal then runs on LRU pressure alone. The
+              # chart channel is OPTIONAL (absent-means-absent stays the
+              # FORM law); every fleet lane authors 0, so the fleet DATA
+              # is fleet-set while the FORM stays optional by law.]
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
               - name: RADIANCE_PLACEMENT
                 value: expert_tiered
               - name: RADIANCE_NGRAM_PLACEMENT
@@ -2127,8 +2161,29 @@ radiance-q27:
               # (D7/D10): the 24Gi pair stays print-gated.
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "262144"
+              # [2026-12-03 cf-161 D26 — the fleet tier raise 4096 -> 16384
+              # is NOT taken by this lane, stated here so the fleet delta is
+              # a recorded decision and not drift: the ruled lever sizes the
+              # host tier INSIDE the pod's cgroup total — this band's own
+              # ledger books the 4 GiB tier (and the ~11.25 GiB slot store)
+              # into the 16-20 GiB cgroup total behind the 24Gi pair — so
+              # 16384 (+12 GiB) prices that total to ~28-32 GiB, past the
+              # pair and its >= 4 slack. The memory pair is a print/owner-
+              # gated ruling (D10/Q9) and a band move is not this lane's to
+              # make silently. The flash i4r lane's live tier-FULL warning
+              # that motivated D26 names a 509848-token tier; the raise
+              # lands HERE as one env edit once the owner moves the band (or
+              # rules this tier accept-and-record at 4096). The TTL half of
+              # D26 costs no RAM and lands now.]
               - name: RADIANCE_PREFIX_CACHE_MIB
                 value: "4096"
+              # [2026-12-03 cf-161 D26 — TTL 0: the lane keeps retained
+              # prefix entries and snapshots until the memory is wanted
+              # (rad_core.h:1149-1151; the engine's silent 3600 s expiry is
+              # what this turns off). RAM-neutral — the sweep only ever
+              # returned memory.]
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
             resources:
               # 24 GiB request==limit — the D54(3) Guaranteed pair (the D15
               # pod-class law is chart-commented: the serve map below and the
@@ -2348,6 +2403,19 @@ radiance-flash-tp1:
                 value: "96"
               - name: RADIANCE_KV_RESIDENT
                 value: "32768"
+              # [2026-12-03 cf-161 D26 — this lane authors the TTL 0 and NOT
+              # the fleet's raised tier size, and one fact carries both: the
+              # host tier is off while a KV group streams (config.cpp
+              # "Off while a KV group streams"), and this is the fleet's
+              # only --kv-resident author, so a prefix-cache-mib byte here
+              # would be the inert-lever class its ABSENCE LAW above already
+              # refuses. The TTL governs the prefix cache's whole retention
+              # sweep — the VRAM entries and the checkpoint snapshots too,
+              # not just the host tier (rad_core.h:1149-1151) — so 0 keeps
+              # this lane's finished conversations until the memory is
+              # wanted like every sibling's.]
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
                 value: "3"
               - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
@@ -2448,6 +2516,10 @@ radiance-q27-tp2:
             # comment apply here unchanged: no kv-resident, no placement, no
             # host pool, no ngram, no speculative token count, no headroom —
             # the pair adds tensor-split wiring, not a memory story).
+            # [2026-12-03 cf-161 D26, dated: EIGHT entries — the count above
+            # is the C03-era one and the tier byte was already its seventh;
+            # the OPTIONAL TTL channel authored 0 makes the eighth, and the
+            # tier stays 4096 per the 24Gi-band reason at that entry.]
             # [2026-11-23 C02, RESEARCH V5/S10 — the "not a memory story"
             # claim above is corrected in the card-VRAM sense, never erased]:
             # the "zero extra usable VRAM" reading is TRUE for the host-RAM
@@ -2497,8 +2569,22 @@ radiance-q27-tp2:
               # print-gated.
               - name: RADIANCE_MAX_MODEL_LEN
                 value: "262144"
+              # [2026-12-03 cf-161 D26 — fleet raise 4096 -> 16384 NOT taken
+              # here, same reason as the q27 sibling's dated bracket: the
+              # tier lives inside this 24Gi band's 16-20 GiB cgroup-total
+              # ledger, so +12 GiB prices past the pair and its >= 4 slack;
+              # the pair move is owner/print-gated (D10/Q9) and this lane
+              # takes the raise as one env edit only after that. The
+              # "smaller-than-one-conversation" boot warning above stays the
+              # lane's expected shape AT 4096 — at 16384 it would retire,
+              # but only a band move makes 16384 fundable here.]
               - name: RADIANCE_PREFIX_CACHE_MIB
                 value: "4096"
+              # [2026-12-03 cf-161 D26 — TTL 0 (owner "keep until memory
+              # wanted"); turns off the silent 3600 s prefix/snapshot expiry
+              # (rad_core.h:1149-1151). RAM-neutral.]
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
             resources:
               # [2026-11-28 cf-160 batched Q9: the pair table relocates intact —
               # this lane 24Gi/24Gi stands against the gpu node's 139.7/137.5/
@@ -2593,6 +2679,9 @@ radiance-q27-i4r:
             # ruling means once the fallback IS 8 (cf-161 re-freeze — an authored
             # line equal to the fallback would be a second home for one fact), and
             # the receipt gate reads that digit per lane (D49).
+            # [2026-12-03 cf-161 D26, dated: EIGHT entries — the OPTIONAL TTL
+            # channel authored 0 like every fleet lane; the tier byte stays 4096
+            # per the 24Gi-band reason at that entry.]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
@@ -2639,8 +2728,21 @@ radiance-q27-i4r:
               # patch, not the card's figure) — with the same expected consequence:
               # smaller than one full-context conversation, so the boot warning is
               # anticipated, not a defect.
+              # [2026-12-03 cf-161 D26 — the fleet raise 4096 -> 16384 is NOT
+              # taken by this lane either, same reason as its two 24Gi
+              # siblings' dated brackets: the tier sits inside this band's
+              # cgroup-total ledger and +12 GiB prices past the 24Gi pair
+              # and its >= 4 slack; a band move is owner/print-gated
+              # (D10/Q9), so the raise lands here as one env edit after that
+              # ruling, never before it. The warning stays anticipated AT
+              # 4096.]
               - name: RADIANCE_PREFIX_CACHE_MIB
                 value: "4096"
+              # [2026-12-03 cf-161 D26 — TTL 0 (owner "keep until memory
+              # wanted"); the RAM-neutral half of the ruling lands on every
+              # lane now (rad_core.h:1149-1151).]
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
             resources:
               # 24 GiB request==limit — the 27B band HELD (D10: no memory value
               # moves in this ticket; cf-160 batched Q9 re-derives the pair against
@@ -2784,6 +2886,17 @@ radiance-i4r:
             # fact, kept as written. The fallback-8 law still carries the six
             # lanes that author nothing, and the rope half is untouched: the
             # optional channel stays unauthored here.]
+            # [2026-12-03 cf-161 D26, dated: SIXTEENTH entry — the OPTIONAL
+            # RADIANCE_PREFIX_CACHE_TTL channel, authored 0 like every fleet
+            # lane, and the tier byte beside it moves 4096 -> 16384. fn grew
+            # the same TTL byte too (fn now fifteen), so the "fourteen-entry"
+            # baseline above stays what it always was — the fn-era
+            # transcription count this lane's own entries stack on,
+            # chronologically, to sixteen. Neither new byte is a new authored
+            # DIFFERENCE of the pair fold: the fold's ruled leaves stay
+            # kv/id/seqs, and fn carries the same two prefix bytes, so the
+            # fold sees one more pair-invariant byte pair — the seqs line is
+            # this lane's only authored seqs value, now 20.]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
@@ -2801,7 +2914,9 @@ radiance-i4r:
               # AND this lane's printed M (the D8 receipt gate, at its own
               # bar — 8 while it rode the fallback; the owner's 2026-12-02
               # seqs ruling below moves THIS lane's bar to 12 by the D-16
-              # per-lane law, every other lane's bar stays 8) strictly
+              # per-lane law, every other lane's bar stays 8; the 2026-12-03
+              # D26 raise at that entry moves the env and with it THIS
+              # lane's bar to 20, every other lane's bar still 8) strictly
               # exceeds fn's printed M (D13's stricter
               # pair bar — beating the live figure, not just the digit, is
               # the point of the pair). If either part misses, the ruled
@@ -2859,8 +2974,46 @@ radiance-i4r:
               # gate's refusal is information for the owner, never an error
               # to silence; D13's i6r one-liner answers the pair-bar miss,
               # a different miss than this one.]
+              # [2026-12-03 cf-161 D26 — owner ruled allowed sessions 20 on
+              # this serving lane: the env moves 12 -> 20, the same
+              # disclosure shape at updated figures. The live boot print
+              # names this knob for what it is ("live concurrency cap
+              # (ceiling --max-num-seqs 12)" — the 12 digit this line
+              # carried). The auto-derivatives follow the ceiling:
+              # --max-queued-requests 96 -> 160 (8 x seqs, the 429 line),
+              # --max-n 12 -> 20, and the checkpoint slots grow from the
+              # live auto 108 toward ~180 (9 a sequence) — the ~20.3 GiB
+              # that implies against today's 11.89 GiB is ~ +8.4 GiB pinned
+              # host RAM, BOOT-PRINT-ADJUDICATED like every budget figure:
+              # the engine caps the slot store near 1/8 host RAM (~17.98
+              # GiB on this 143.81 GiB node), a ceiling the ~180-slot auto
+              # value sits ABOVE, so the print decides the true slot count
+              # and the true delta (owner watches the U-line).
+              # [2026-12-03 round-3 NIT-1, honest digits: the ~20.3 and
+              # ~+8.4 above are the UNCAPPED arithmetic (9 slots x 20 at
+              # the ~112.73 MiB rate); if the 1/8 cap binds, the store
+              # tops at ~17.98 against today's 11.89, so the cap-bound
+              # expectation is a ~ +6 GiB slot delta and ~+8.4 is the
+              # uncapped top of the range — the boot print adjudicates
+              # where it lands (U-line).] With the
+              # tier raise beside it the pinned growth is ~ +20 GiB INSIDE
+              # this lane's printed budget (~ +18 all-in if the slot cap
+              # binds, same NIT-1) — the stores charge the pod's
+              # cgroup total (the q27 band ledger books the tier and the
+              # slot store there; cf-143 D30's 71.04-pinned-vs-64.00-cgroup
+              # OOM is the class law) — the 110Gi pair rides the ~71 GiB
+              # print class and prices toward the ~91 GiB class here,
+              # keeping the >= 4 GiB engine slack (~19, print adjudicates);
+              # node-side the +20 comes out of the ~77 GiB R4 headroom,
+              # fine for one booted lane, co-boot ledger unchanged because
+              # the TP2 pair never co-boots. The receipt bar follows the
+              # env to 20 by the D-16 per-lane law, and the predicted ~8.4
+              # print STILL REFUSES it — the PROVISIONAL-open disclosure of
+              # the bracket above, restated at the new digit, closed only
+              # by the owner's dated act; lowering this env to unstick the
+              # gate stays NOT the fix.]
               - name: RADIANCE_MAX_NUM_SEQS
-                value: "12"
+                value: "20"
               # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
               # fn's total-preserving restatement: the same ~24 GiB of
               # pinned host RAM as the parent lane, split evenly across the
@@ -2869,8 +3022,30 @@ radiance-i4r:
                 value: "24576"
               - name: RADIANCE_GPU_HEADROOM_MIB
                 value: "96"
+              # [2026-12-03 cf-161 D26 — the raise THIS lane's live boot
+              # asked for: its own log repeats "the host tier
+              # (--prefix-cache-mib, 4.00 GiB, 509848 tokens) is full of
+              # context used more recently ... a larger --prefix-cache-mib
+              # holds more" (EXPLORE D26 knob-truth live receipt). 4096 ->
+              # 16384 on the 110Gi-class flash lanes (the q27 trio's 24Gi
+              # band carries its own reason). The tier is a single global,
+              # not per rank (engine.h host_pinned_bytes): +12 GiB host RAM
+              # per booted lane, no tp multiplier, and at this lane's
+              # printed block rate the raised tier holds ~2M tokens of
+              # finished-conversation KV (~68 x 30k conversations). The
+              # band ledger rides the seqs entry below — the stores charge
+              # this pod's cgroup total; the boot print adjudicates.]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "4096"
+                value: "16384"
+              # [2026-12-03 cf-161 D26 — owner "keep until memory wanted":
+              # TTL 0 turns off the silent 3600 s sweep (rad_core.h:1149-
+              # 1151; expire() short-circuits at ttl_ns == 0 — prefix.cpp),
+              # flattening this lane's ~243K-entries-per-24h expired churn;
+              # removal then runs on LRU pressure alone. The chart channel
+              # is OPTIONAL (absent-means-absent FORM law); every fleet
+              # lane authors 0 — fleet DATA fleet-set.]
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
               # The MoE tier posture is fn's, cloned: expert tiering with the
               # disk n-gram tier (the O_DIRECT table never enters page
               # cache), the pack's native MTP-3 drafter depth, the recipe's
@@ -3025,6 +3200,16 @@ radiance-long-context:
             # line anywhere: the lane rides the FORM's shipped fallback 8 (the
             # G2 ruling keeps seqs at 8), and the receipt gate reads that
             # digit per lane (D49).
+            # [2026-12-03 cf-161 D26, dated: SIXTEENTH entry — the OPTIONAL
+            # RADIANCE_PREFIX_CACHE_TTL channel authored 0 fleet-wide; the
+            # tier byte moves 4096 -> 16384 like fn's. fn grew the same TTL
+            # byte too (fn now fifteen), so the "fourteen-entry" baseline
+            # above stays what it always was — the fn-era transcription count
+            # this lane's own entries stack on, chronologically, to sixteen.
+            # Both bytes are pair-invariant against fn, so the fold's ruled
+            # leaves (kv/id/window/rope) are unchanged; the seqs half stays
+            # the fallback 8 and its bar stays 8 — D26's session raise names
+            # the serving i4r lane only.]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
@@ -3083,8 +3268,26 @@ radiance-long-context:
                 value: "24576"
               - name: RADIANCE_GPU_HEADROOM_MIB
                 value: "96"
+              # [2026-12-03 cf-161 D26 — 4096 -> 16384 + TTL 0: the fleet
+              # KV-retention raise, taken here as on the other two
+              # 110Gi-class flash lanes. The full ledger lives once at the
+              # fn and radiance-i4r entries (live tier-FULL warning; +12 GiB
+              # host RAM per booted lane, global not per-tp; the raised tier
+              # holds ~2M tokens of finished-conversation KV); what is
+              # lane-specific here is that this lane's host pinned budget
+              # rides fn's printed class too (D12 mirror), so the +12 lands
+              # inside the 110Gi band's envelope with the >= 4 GiB engine
+              # slack kept and this lane's own boot print adjudicating. The
+              # doubled window costs DEVICE pool tokens, not tier tokens:
+              # the arena is sized in blocks, so the ~2M-token figure is
+              # unchanged by rope scaling.]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "4096"
+                value: "16384"
+              # [2026-12-03 cf-161 D26 — TTL 0 (owner "keep until memory
+              # wanted"; rad_core.h:1149-1151): this lane's finished long
+              # conversations are exactly the retention the ruling funds.]
+              - name: RADIANCE_PREFIX_CACHE_TTL
+                value: "0"
               # The MoE tier posture is fn's, cloned: expert tiering with the
               # disk n-gram tier (the O_DIRECT table never enters page cache),
               # the pack's native MTP-3 drafter depth, the recipe's checkpoint

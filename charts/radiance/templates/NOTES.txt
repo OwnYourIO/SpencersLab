@@ -81,6 +81,12 @@ at the same native window and the same memory band, with TWO authored leaves
 named by ruling (D12): the passed-in kv input and the lane's own served id.
 [2026-12-02 owner ruling: THREE authored leaves — kv-cache-dtype, the served
 id, and RADIANCE_MAX_NUM_SEQS 12; the fold shape is two values plus identity]
+[2026-12-03 owner ruling D26: the seqs leaf's VALUE moves 12 -> 20 on
+radiance-i4r (allowed sessions 20 on the serving lane); the leaf SET and the
+fold shape are unchanged — and the fleet's two prefix-cache bytes (size 4096
+-> 16384 on the three 110Gi-class flash lanes, plus a new OPTIONAL
+RADIANCE_PREFIX_CACHE_TTL authored 0 on every lane) pair-move identically on
+both flash pair members, so the fold never sees them as authored differences]
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
 plus identity) [2026-12-02 owner ruling, per pair: q27 stays one value plus
@@ -202,4 +208,18 @@ across the transport move). [2026-12-02 owner ruling, dated: one lane now
 authors a seqs env — radiance-i4r at 12, the admission raise on the owner's
 live short-prompt observation; the D-16 per-lane mechanism resolves that
 lane's receipt bar from its env, and the fallback digit still carries the
-six lanes that author nothing.]
+six lanes that author nothing.] [2026-12-03 owner ruling D26, dated: that
+ONE env moves 12 -> 20 — allowed sessions 20 on the serving lane — and by
+the D-16 law the lane's receipt bar follows the env to 20 (the auto queue
+grows 96 -> 160, the auto checkpoint slots toward ~180 with the ⅛-host-RAM
+cap print-adjudicated, and the predicted ~8.4 print still REFUSES the bar:
+the PROVISIONAL-open disclosure is unchanged, only its digits). The same
+ruling's KV-retention pair is this page's first word on the prefix tier:
+the host tier's size moves 4096 -> 16384 on the three 110Gi-class flash
+lanes only — the 24Gi q27 band's own ledger prices the tier inside its
+cgroup total, so the raise there waits for an owner band move — and a new
+OPTIONAL FORM channel, RADIANCE_PREFIX_CACHE_TTL, is authored 0 by every
+lane (keep retained KV until the memory is wanted, where the engine's
+silent default expired at 3600 s). Absent-means-absent stays the FORM law:
+the channel is optional, the fleet DATA is fleet-set. The lane comments in
+services/gpu/prod/values.yaml own the ledger once.]

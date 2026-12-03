@@ -63,7 +63,7 @@ import radiance_testlib as R
 # figures (8.0 at the bar, 6.5 in-band) are print shapes, never verdict
 # figures, and ride only where a leg plants them. [2026-12-02: superseded for
 # radiance-i4r ALONE by the admission ruling — D24 — the map below gained ONE
-# INTEGER entry at that lane's own bar 12; the six fallback lanes and the
+# INTEGER entry at that lane's own bar 20; the six fallback lanes and the
 # fractional-class law above are untouched.]
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
             "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
@@ -77,11 +77,15 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
 # and a fractional default may join only in a wave that retires the
 # integer-printed positive controls — never half-migrated.
 # [2026-12-02 owner ruling, dated]: radiance-i4r's admission raise to 12 moves
-# its receipt bar to 12 (the D-16 per-lane law), so the map gains ONE entry —
+# its receipt bar to 12, 20 since [2026-12-03, D26: the session-cap ruling]
+# (the D-16 per-lane law), so the map gains ONE entry —
 # an INTEGER default at the lane's own bar, not the fractional class the law
 # above bars: the positive controls print every lane at its own bar, and the
 # six lanes that author no seqs env keep the fleet integer 8.
-_DEFAULT_M: dict[str, str] = {"radiance-i4r": "12"}
+# [2026-12-03, D26: the admission ruling raised the lane's env 12 -> 20 and
+# this fixture follows its own bar — the fully-funded print must sit AT the
+# bar the gate resolves from the shipped values, per the D-16 per-lane law]
+_DEFAULT_M: dict[str, str] = {"radiance-i4r": "20"}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -196,7 +200,8 @@ def _complete_prints() -> dict[str, str]:
 def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     """The positive control + the M>=bar/N%<100 plant: every item present on
     every lane (M at each lane's own bar at 41% — the fallback 8 everywhere
-    except radiance-i4r's authored 12, owner ruling 2026-12-02 — eight
+    except radiance-i4r's authored seqs (12 at owner ruling 2026-12-02, 20
+    since [2026-12-03, D26]) — eight
     admitted on fn) — the gate closes (no
     refusals) AND every lane's 41% figure surfaces as an owner-read warning:
     N% < 100 is recorded and surfaced (visible, attributable), not silently
@@ -452,9 +457,10 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     """AC2a — the re-cut never invents bars. The fact this leg shipped with
     (no lane authors a seqs env, every bar the fallback 8) is pre-ruling
     history. [2026-12-02 owner ruling, dated]: radiance-i4r authors its
-    admission 12, so six bars still resolve from the chart fallback to the
-    shipped 8 and the seventh resolves to 12 — through the same D-16
-    env-override law, never an invented bar."""
+    admission seqs env (12 at that ruling, 20 since [2026-12-03, D26: the
+    session-cap ruling]), so six bars still resolve from the chart fallback to
+    the shipped 8 and the seventh resolves to its authored 20 — through the
+    same D-16 env-override law, never an invented bar."""
     chart_text, err = G._read_chart_text(G.chart_values_path())
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
@@ -653,8 +659,9 @@ def test_c05_fractional_m_parses_exactly_and_fn_verdict_stays_honest(tmp_path):
 def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
     """C05 AC2: for every lane OUTSIDE the band map — the five originals AND
     radiance-i4r — an in-band M (6.5) produces a refusal naming the lane, and
-    a print AT THAT LANE'S OWN BAR passes (8 for the six fallback lanes; 12 for
-    radiance-i4r since the admission ruling — D24, 2026-12-02). radiance-i4r
+    a print AT THAT LANE'S OWN BAR passes (8 for the six fallback lanes; 12 at
+    D24, 20 since [2026-12-03, D26: the session-cap ruling]) for
+    radiance-i4r. radiance-i4r
     gets no band: the boot print adjudicates it (D13); a sub-bar print refuses
     exactly like fn's. The i4r arms green at
     C03+C05; the five originals' arms are green today (the band must not
@@ -664,14 +671,14 @@ def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
         prints[lane] = _lane_print(lane, pool_m="6.5")
         diags, warnings = _run_gate(tmp_path, prints)
         assert any(d.startswith(lane) for d in diags), \
-            f"C05 AC2: {lane} at 6.5 below its own bar (8 for the fallback lanes; 12 for radiance-i4r — D24) must REFUSE (band consulted implicitly?): {diags}"
+            f"C05 AC2: {lane} at 6.5 below its own bar ({R.MAX_NUM_SEQS_DEFAULT} for the fallback lanes; {R.I4R_MAX_NUM_SEQS} for radiance-i4r — D24, raised 2026-12-03 D26) must REFUSE (band consulted implicitly?): {diags}"
         assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
             f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
     i4r_pass = _complete_prints()
-    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (12 since 2026-12-02), AT it
+    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (20 since 2026-12-03 D26), AT it
     diags, _ = _run_gate(tmp_path, i4r_pass)
     assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
-        f"C05 AC2: radiance-i4r's default print (12 — its own bar per D24) must pass like any lane's (fractional 8.0 coverage: AC1's q27 arm): {diags}"
+        f"C05 AC2: radiance-i4r's default print (20 — its own bar per D24, raised by D26) must pass like any lane's (fractional 8.0 coverage: AC1's q27 arm): {diags}"
 
 
 def test_c05_band_directions_all_four(tmp_path):

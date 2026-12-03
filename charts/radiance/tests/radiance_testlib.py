@@ -157,6 +157,9 @@ SCALARS = {
 # verified verbatim against flashnext.yaml/HF card per RQ4), per-rank pool
 # 12288, chunk 4096→2048, `--prefix-cache-mib 4096` IN (the tier is
 # affordable again), `--kv-resident` OUT (tier/mirror mutual exclusion);
+# [2026-12-03 D26 (U-29): the flash-tier lanes' mib now rides 16384 and every
+# lane authors the new prefix-cache-ttl 0 — the historical 4096 IN-statement
+# stays true of its own wave]
 # retained at TP2: checkpoint-interval 4096, ngram disk, served-name, host::,
 # port 8000, the model anchor. maxModelLen/maxNumSeqs/headroom/spec unchanged
 # (P09: the profile move is tp-pinned, not ctx-pinned).
@@ -211,7 +214,14 @@ FULL_PROFILE = {
     # fallback byte exists — "i8" is this lane's AUTHORED, required input,
     # guarded beside the model guards and rendered unconditionally.
     "--kv-cache-dtype": "i8",
-    "--prefix-cache-mib": "4096",
+    # [2026-12-03 D26 (U-29) + TTL]: the host tier 4096 -> 16384 on the flash
+    # tiers (fn here, i4r and long-context by derivation; the q27 trio stays
+    # 4096 per the band ledger — +12 GiB host RAM each, single global, no x tp
+    # multiplier, EXPLORE D26 Q1) — and the new OPTIONAL TTL channel authors 0
+    # (owner "keep until memory wanted": the engine's silent 3600 s expiry
+    # sweep off; rad_core.h:1149-1151, prefix.cpp ttl_ns==0 short-circuit).
+    "--prefix-cache-mib": "16384",
+    "--prefix-cache-ttl": "0",
     "--num-speculative-tokens": "3",
     "--max-num-batched-tokens": "2048",
     "--checkpoint-interval": "4096",
@@ -405,7 +415,11 @@ Q27_PROFILE = {
     "--kv-cache-dtype": "i8",
     "--prefix-cache-mib": "4096",             # Wilde's operational patch, NOT the card's
     #                                          # (§R19-Q2); below one 200K fp8 conversation,
-    #                                          # so the boot warning is EXPECTED
+    #                                          # so the boot warning is EXPECTED.
+    #                                          # [2026-12-03 D26: the q27 trio HELD at
+    #                                          # 4096 — the band ledger rules the flash
+    #                                          # lanes' tier up; this byte is NOT in it]
+    "--prefix-cache-ttl": "0",                # [2026-12-03 D26: TTL 0 fleet-wide]
     "--host": "::",
     "--port": "8000",
     "--served-model-name": Q27_SERVED_ID,
@@ -901,10 +915,14 @@ I4R_CTX = 262144                        # the NATIVE window — the lane authors
 # to 12 on the owner's live observation — scaled up, sessions stalled at 4
 # running with the KV pool at ~33%. The ONLY lane authoring a seqs env; the
 # fallback 8 (MAX_NUM_SEQS_DEFAULT) still carries the other six, and the D-16
-# per-lane law moves THIS lane's receipt bar to 12 only. Pool math unchanged:
+# per-lane law moves THIS lane's receipt bar to 12 only — 20 since
+# [2026-12-03, D26: the session-cap ruling], rider at the constant below.
+# Pool math unchanged:
 # the worst-case full-length overcommit is accepted on the owner's
 # observation, not funded by new pool capacity.
-I4R_MAX_NUM_SEQS = "12"
+I4R_MAX_NUM_SEQS = "20"  # [2026-12-03 D26: admission 12 -> 20 on the owner's
+                         # session-cap ruling; its receipt bar follows to 20 by
+                         # the D-16 law]
 I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
 #                                       held while NO catalog row carries the id (no route can
 #                                       select a priority the catalog does not offer)
@@ -1380,6 +1398,10 @@ ENV_OPTIONAL = {
     ENV_PREFIX + "GPU_HEADROOM_MIB": "--gpu-headroom-mib",
     ENV_PREFIX + "KV_RESIDENT": "--kv-resident",
     ENV_PREFIX + "PREFIX_CACHE_MIB": "--prefix-cache-mib",
+    # [2026-12-03 D26]: the retention channel had NO chart arm before this
+    # wave (the engine's 3600 s default rode silently — EXPLORE D26 answer
+    # table); OPTIONAL-class like its neighbours: absent env -> absent flag.
+    ENV_PREFIX + "PREFIX_CACHE_TTL": "--prefix-cache-ttl",
     ENV_PREFIX + "PLACEMENT": "--placement",
     ENV_PREFIX + "NGRAM_PLACEMENT": "--ngram-placement",
     ENV_PREFIX + "NUM_SPECULATIVE_TOKENS": "--num-speculative-tokens",
@@ -1403,7 +1425,8 @@ ENV_OPTIONAL = {
 # fallback, so no lane authors a seqs line; a future seqs ruling adds one env
 # line and moves that lane's receipt bar by itself. [2026-12-02: that future
 # arrived for radiance-i4r ALONE — the admission ruling D24 authors its seqs
-# 12; the six fallback lanes are unchanged.]
+# 12, 20 since [2026-12-03, D26: the session-cap ruling]; the six fallback
+# lanes are unchanged.]
 ENV_MAX_NUM_SEQS = ENV_PREFIX + "MAX_NUM_SEQS"
 MAX_NUM_SEQS_DEFAULT = "8"
 ENV_DEFAULTED = {
@@ -1503,10 +1526,15 @@ def flash_tp1_profile() -> dict:
         f"D43/cf-161: the {commit} array carries no --kv-cache-dtype — the Q2 dtype swap has "
         "no key to apply to; the pin names the wrong revision or the array moved"
     )
-    return {f: (FLASH_TP1_SERVED_ID if f == "--served-model-name"
-               else "262144" if f == "--max-model-len"
-               else "i8" if f == "--kv-cache-dtype"
-               else MODEL_PATH if f == "--model" else v) for f, v in want.items()}
+    # [2026-12-03 D26]: the TTL 0 is a KEY ADDITION from the owner ruling, not
+    # a moved transcription value — the four ruled swaps above stay inviolate
+    # and --prefix-cache-mib stays this lane's absence law (no mib env, no
+    # mib flag; the TTL alone joins the vector).
+    return {**{f: (FLASH_TP1_SERVED_ID if f == "--served-model-name"
+                   else "262144" if f == "--max-model-len"
+                   else "i8" if f == "--kv-cache-dtype"
+                   else MODEL_PATH if f == "--model" else v) for f, v in want.items()},
+            "--prefix-cache-ttl": "0"}
 
 
 def q27_tp2_profile() -> dict:
@@ -1536,7 +1564,8 @@ def q27_i4r_profile() -> dict:
     re-override here would be a duplicated profile block smuggled as a
     derivation. The U-6 D-20 seqs-8 ruling survives through the fallback (the
     cf-161 re-freeze put every lane's seqs at 8, so this lane authors no seqs
-    line; [2026-12-02, D24: radiance-i4r alone authors seqs 12 — a different
+    line; [2026-12-02, D24: radiance-i4r alone authors seqs 12, 20 since
+    [2026-12-03, D26: the session-cap ruling] — a different
     lane; this q27-i4r derivation and the other lanes ride the fallback 8]);
     the retired fp8v4 re-override trap is annotated history above, not a
     live shape. Context stays 262144 by derivation (D4 — no context move)."""
@@ -1547,8 +1576,9 @@ def q27_i4r_profile() -> dict:
 def i4r_profile() -> dict:
     """fn's FULL_PROFILE + EXACTLY the three authored value deltas: the
     passed-in kv input and the lane's own served id (D12) and — [2026-12-02
-    owner ruling, dated] — the ruled admission seqs 12 (I4R_MAX_NUM_SEQS,
-    raised on the owner's live short-prompt observation; pool math unchanged).
+    owner ruling, dated] — the ruled admission seqs (I4R_MAX_NUM_SEQS, raised
+    on the owner's live short-prompt observation; pool math unchanged;
+    [2026-12-03 D26: 12 -> 20 on the session-cap ruling]).
     A fourth moved value is the duplicated-profile class the fold criterion
     refuses; every OTHER lane's seqs stays the fallback."""
     return {**FULL_PROFILE, "--kv-cache-dtype": I4R_KV_DTYPE,
@@ -1837,6 +1867,7 @@ YAML_KEY_BY_FLAG = {
     "--gpu-headroom-mib": "gpu-headroom-mib",
     "--kv-resident": "kv-resident",
     "--prefix-cache-mib": "prefix-cache-mib",
+    "--prefix-cache-ttl": "prefix-cache-ttl",  # [2026-12-03 D26]
     "--placement": "placement",
     "--ngram-placement": "ngram-placement",
     "--num-speculative-tokens": "num-speculative-tokens",
@@ -2018,14 +2049,17 @@ FLASH_PAIR_LAW = {
     # "authored" = the ruled authored-difference count of the pair INCLUDING
     # the folded identity (AC1: q27 3 / radiance-i4r 2 / radiance-long-context
     # 4). [2026-12-02 owner ruling, dated: radiance-i4r moves 2 -> 3 with its
-    # ruled seqs 12 — see the row and fifth_plant below.] The original TP2
+    # ruled seqs delta (12 at that ruling, 20 since [2026-12-03, D26]; the
+    # authored COUNT this data carries is unaffected by the raise) — see the
+    # row and fifth_plant below.] The original TP2
     # pair joins the data at C04 so ONE generalized leg
     # walks every sibling pair — the set stays DATA, never an `if lane ==`
     # branch, and a fifth leaf on any pair still reddens.
     (Q27_APP_NAME, Q27_TP2_APP_NAME): {"value_leaves": {"tp"},
                                        "added_leaves": {"tp-wire"}, "authored": 3},
     # [2026-12-02 owner ruling, dated]: the lane authors RADIANCE_MAX_NUM_SEQS
-    # 12, so max-num-seqs joins this pair's value leaves and the authored
+    # 12, 20 since [2026-12-03, D26: the session-cap ruling], so max-num-seqs
+    # joins this pair's value leaves and the authored
     # count moves 2 -> 3. fifth_plant: planted seqs is now INSIDE the declared
     # set, so this pair's smuggled-axis tooth plants the context axis the pair
     # does not own (the same class test_i4r_acceptance plants per pair).

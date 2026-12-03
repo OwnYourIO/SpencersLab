@@ -734,3 +734,374 @@ absent). `wget` because the engine image's `/bin/sh` is busybox ash (values.yaml
 comment); `curl` is NOT guaranteed inside the serve container (the pinned
 curlimages/curl is the `radiance-fetch` INIT container only). `deploy/…` avoids
 pod-name churn.
+
+## D26 knob-truth ground-read (2026-12-03, agent-explore, v2.4.1 tag source + live pod, no edits)
+
+Source authority: `https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/<path>` (the
+engine is on CODEBERG, not GitHub — `StillDeadcode/radiance`; Chart.yaml:1 names it). All
+`file:line` below are tag-v2.4.1 lines from files fetched with curl at that ref. Live
+authority: `pods_log` (readonly-gpu-kubernetes, ns `default`) on
+`gpu-radiance-i4r-6d6577546f-rrnjj` — the ONLY radiance pod on-cluster (90 pods listed;
+long-context and every other lane rest, no gcbpp-era pod exists). Repo authority:
+`charts/radiance/values.yaml`, `services/gpu/prod/values.yaml`, `.opencode/opencode.jsonc`.
+
+### HEADLINE: the host tier IS engaged and FULL — the 2026-12-03 "hard-zero" read was a metric misidentification
+
+The live log repeats (many times per hour, steady state):
+
+```
+W kv tiers: 3980 entries (15920 tokens of context) got no host copy: the host tier
+(--prefix-cache-mib, 4.00 GiB, 509848 tokens) is full of context used more recently or
+nearer the start of its conversation. They stay in VRAM only ... a larger
+--prefix-cache-mib holds more. Counted in /sessions moved.held_back
+```
+
+and the boot print echoes: `I kv tiers: a finished conversation's KV is copied to host
+memory at once (4.00 GiB, 127462 entries, 509848 tokens of context) and its VRAM is given
+up when the expert loan or a request wants it`. `kv_resident_blocks`/`kv_stream_bytes_total`
+belong to a DIFFERENT subsystem — the `--kv-resident` KV-STREAMING tier — and their help
+literally says `0 when no group streams` (metrics.cpp:322-324, sched/sched metrics struct
+comment `kv_resident_blocks … Zero when nothing streams`, core/sched/metrics.h:119-122).
+No lane except fn-TP1/W7900 authors `RADIANCE_KV_RESIDENT` (services/gpu/prod/values.yaml
+"RADIANCE_KV_RESIDENT 32768 SHIPS HERE and nowhere else" ~line 2283, env at 2349), so on
+the i4r lane those series are STRUCTURALLY ZERO BY DESIGN — they are not evidence about
+the prefix-cache host tier. The device-tier churn the probe saw (evictions +2.01M,
+expired +243K) is the same subsystem's VRAM side doing exactly its job.
+
+### ANSWER TABLE (D26 ruling → knob → channel → engages?)
+
+| Ruling | Correct knob (v2.4.1 truth) | Chart channel | Engages as-is? | Evidence |
+|---|---|---|---|---|
+| prefix-cache-mib 4096→16384 | `--prefix-cache-mib` / YAML `models.<id>.prefix-cache-mib` (config.cpp:146-150, 902) | `RADIANCE_PREFIX_CACHE_MIB` OPTIONAL arm (values.yaml:287-288) | **YES — live, and FULL today** | boot `4.00 GiB, 127462 entries, 509848 tokens`; repeated `tier is full … a larger --prefix-cache-mib holds more` |
+| prefix-cache-ttl → 0 | `--prefix-cache-ttl` / `models.<id>.prefix-cache-ttl` (config.cpp:151-153, 903; default 3600 at core/rad_core.h:1151) | **NONE — authoring required** (OPTIONAL-class arm) | knob engages engine-side once rendered; the boot echo shows NO `--prefix-cache-ttl` line today because it is unauthored (default 3600 silently) | rad_core.h:1148-1151; prefix.cpp:1262-1263 `ttl_ns == 0` short-circuit |
+| allowed sessions 12→20 | `--max-num-seqs` / `models.<id>.max-num-seqs` (config.cpp:92, 795; boot print: "live concurrency cap (ceiling --max-num-seqs 12)") | `RADIANCE_MAX_NUM_SEQS` FALLBACK class (`${RADIANCE_MAX_NUM_SEQS:-8}`, values.yaml:345) — lane already authors `12` (services values ~2862) | YES — live at 12; raise is an env-value edit | boot `--max-num-seqs 12 [models.qwen3.8-flash-next-radiance-i4r.max-num-seqs]` |
+
+### Q1 — `--prefix-cache-mib` semantics (the host tier)
+
+- **Data structure:** the `IdleTiers` block arena — a `HostArena` of FIXED-SIZE PINNED slots,
+  one slot per cache entry (core/mem/hostarena.h:1-13 "fixed-size slots of pinned host
+  memory … Backs two stores: the KV tiers' block arena … and the linear-state snapshot
+  store"; core/mem/kvtier.h header §1-2). One entry = one KV BLOCK across the paged groups:
+  live boot says "One entry is 32.91 KiB" at i4r TP2 ("2 paged group(s), 16.45 KiB an
+  entry") and 4-token blocks → 4.00 GiB tier = 127,462 entries = 509,848 tokens.
+  **It IS the host-RAM tier of the prefix cache.** RAM accounting:
+  `host_pinned_bytes() = tp*(host_pool+emb+tower) + prefix_cache_mib` MiB — the tier is a
+  SINGLE GLOBAL, NOT per rank (engine.h:113-118). 4096→16384 costs exactly **+12 GiB host
+  RAM**, no ×tp multiplier.
+- **What enters:** the COMPLETION COPY — "Copy on idle, free on demand. An entry is copied
+  to host memory as soon as the request that published it finishes, and its VRAM copy is
+  kept" (kvtier.h:7-13); boot line "a finished conversation's KV is copied to host memory
+  AT ONCE". Not preemption, not pressure-gated: the copy is eager; pressure only decides
+  when the VRAM twin is freed ("free on demand", kvtier.h:9-12, 26-27).
+- **Engagement gates:** (a) `prefix_cache` on — default TRUE (rad_core.h:1113; `--no-prefix-cache`
+  is the only off switch, config.cpp:231,1028); (b) `prefix_cache_mib > 0` —
+  "The tier is off until it has a size" (rad_core.h:1145-1148, "the host tier's size. 0 is
+  off"); (c) DISABLED while a KV group streams: "Off while a KV group streams
+  (--kv-resident)" (config.cpp:149-150). There is NO `--kv-streaming`/`--host-tier` flag —
+  `--prefix-cache-mib` IS the enable. Our i4r lane passes (a)(b)(c): no `--kv-resident` →
+  tier live, which the boot line proves.
+- **Why the probe's metrics stay 0:** `kv_resident_blocks` + `kv_stream_bytes_total`
+  measure the `--kv-resident` SPARSE-GROUP STREAMING ring/mirror (core/rad_core.h:994-1000;
+  metrics.cpp:322-334 help "Blocks of every streamed KV group the device ring holds; 0
+  when no group streams"). That feature is off on this lane by design — and if it were
+  turned on it would TURN THE PREFIX HOST TIER OFF (mutual exclusion). The host-tier truth
+  lives in `/sessions` (`on_host` per session, `blocks_sum_overlapping.host`,
+  `moved.held_back`; core/server/dashboard.cpp:319-360) and in the `W kv tiers` log line —
+  NO Prometheus series exists for the tier's occupancy (metrics.cpp has no host-tier gauge;
+  the nearest signals are `radiance:prefix_cache_evictions_total`, `_expired_total`, and
+  restore-side `prefix_restore_cuts`, sched/metrics.h:150-153).
+
+### Q2 — `--prefix-cache-ttl`
+
+- Name: flag `--prefix-cache-ttl` (config.cpp:151-153, parse range 0..INT32_MAX at 903);
+  YAML key `prefix-cache-ttl` under `models.<id>` (scope law: the boot echo scopes
+  `--prefix-cache-mib` to `models.<id>.prefix-cache-mib`; same Config struct ⇒ same scope).
+  No `RADIANCE_PREFIX_CACHE_TTL` env exists today; the engine reads NO `RADIANCE_*` envs at
+  all — envs are chart-side, composed into the YAML (values.yaml serve FORM).
+- Default **3600 confirmed** in source (core/rad_core.h:1151); echo shows `0 (never)` form
+  (config.cpp:1897-1898). **Semantics of 0:** "Seconds an unused conversation is kept in
+  any tier (VRAM, host memory, its snapshots). 0 keeps everything until the memory is
+  needed" (rad_core.h:1149-1151; help config.cpp:152-153 "0 keeps it until the memory is
+  wanted") — `PrefixCache::expire()` returns 0 immediately when `ttl_ns == 0`
+  (prefix.cpp:1262-1263).
+- **What expires:** BOTH tiers plus the snapshot store, in one sweep (prefix.cpp:1262-1314):
+  VRAM entries off the LRU head (1269-1282, and "The host copy goes with it: an expired
+  entry is not demoted", 1278), host-only entries via `tiers_->expired` (1285-1296), and
+  linear-state snapshots (1299-1313). Counters: `radiance:prefix_cache_expired_total` =
+  attention-block entries taken out by the TTL, counted over BOTH the VRAM rows and the
+  host-only rows (prefix.cpp:1289-1314 `stats_.expired += n` covers both loops);
+  `radiance:prefix_cache_ckpt_expired_total` = linear snapshots (separate). So the
+  24h +243K = block entries idle >3600 s removed from VRAM and host together; snapshots
+  would have been the `_ckpt_expired_` series.
+- With ttl→0: both `_expired_` counters flatten to zero growth; removal is then ONLY LRU
+  pressure (host tier full → drop-oldest; VRAM → `prefix_cache_evictions_total` keeps
+  rising). Snapshot retention falls to the checkpoint-policy/store-LRU path
+  (`prefix_cache_ckpt_evictions_by_reason_total reason="retention"/"store_full"`,
+  metrics.cpp:577-583) — with auto `--checkpoint-slots 108` (live) the 11.89 GiB snapshot
+  store is the new pressure point.
+
+### Q3 — "allowed sessions = 20"
+
+Every session-ish knob in config.cpp with its default (v2.4.1):
+
+| Knob | Help / default | What it caps |
+|---|---|---|
+| `--max-num-seqs` (config.cpp:92, 795) | "the largest number of sequences one step may carry"; struct default **256** (core/rad_core.h:955) | **THE admission/concurrency ceiling** — boot print calls it exactly that: "live concurrency cap (ceiling --max-num-seqs 12)"; chart calls it "the session count" (values.yaml:262) |
+| `--max-queued-requests` (config.cpp:432-433) | "requests admitted and unfinished at once, past which the answer is 429"; default 8 × `--max-num-seqs` (live echo `96 [auto]`, server.cpp:60) | `radiance:http_admission_rejected_total` (help: "Requests refused with 429 because the admission queue was full", metrics.cpp:663-665; bump `metrics_.observe_rejected()` server.cpp:413-415; `Retry-After: --retry-after` default 1 s, config.cpp:450, server.cpp:466) |
+| `--max-n` (config.cpp:429-430) | max `n` choices per request; default max(8, seqs) — live echo `12 [auto]` | choices-per-request, not sessions |
+| `--checkpoint-slots` (config.cpp:226-230) | auto = "what --checkpoint-policy keeps for a --max-model-len session, plus one, for each of --max-num-seqs" → live `108` ("9 a sequence for --max-num-seqs 12"), capped ~1/8 host RAM (engine_bringup.cpp:4959, prefix.h:179-199) | linear-snapshot slots — SCALES WITH seqs automatically |
+| `/sessions` rows | `handle_sessions` (server.cpp:231, dashboard.cpp:319) | a MEMORY-limited view of stored conversations; NO count knob exists |
+
+**What the multi-agent operator means: `--max-num-seqs`** (the seqs follow-through D26
+names). At 20 the auto-derivatives follow: `--max-queued-requests` 96→160, `--max-n` 12→20,
+auto checkpoint slots ~108→~180 (112.73 MiB a slot ⇒ ~20.3 GiB pinned vs today's 11.89 GiB —
+≈ **+8.4 GiB host RAM**, print adjudicates the ⅛-RAM cap), HTTP worker ceiling
+`queue_depth + spares` 160→224 (server.cpp:281; live boot "32 threads, up to 160").
+
+Dropped-sessions feeds: `client_disconnect_total` = "Streams cancelled because the client
+went away" (metrics.cpp:666-667, incremented by `cancel_all(count_disconnect=true)`
+server.cpp:688-694) — pure client behavior, NO knob; live `ttft=` up to 94.25 s in the same
+log makes slow-first-token the prime suspect for agent-side read timeouts.
+`stream_overflow_total` = "the HTTP reader could not drain the sink" — the per-request token
+ring is FIXED 8192 tokens ("80 s of slack at 100 tok/s", core/server/sink.h:60-63, no knob;
+overflow marks the request failed, sink.h:75-80, server.cpp:898). `http_queue_depth`
+(metrics.cpp:660-661) is the gauge to watch before 429s.
+
+### Q4 — context-window truth: the live verdict is **262144 — there is no 200k clamp**
+
+(a) Live boot print (pod `gpu-radiance-i4r-6d6577546f-rrnjj`, "STARTUP REPORT — radiance
+2.4.1"): `I model: qwen4exp arch=qwen4exp quant=bf16 48 layers 262144 ctx`;
+`--max-model-len 262144 [models.qwen3.8-flash-next-radiance-i4r.max-model-len]`;
+`I kv: the pool backs 67% of the worst case (12 sequences all at 262144 tokens), 8.0
+full-length sessions`. Requests with `prompt=204371` and `prompt=216484` are served today
+(cache hits to 180224). No clamp/clamping line exists in the boot print.
+(b) Pack truth: `n_ctx_train = 262144` is read from the container metadata at boot
+(engine_bringup.cpp:926, printed at :968/:1001); repo comments concur ("262144 is the pack's
+trained ceiling" — services/gpu/prod/values.yaml i4r block ~2823; bug-radiance-27b-context-
+window D1).
+(c) **The engine does NOT clamp** `--max-model-len` to the model config: the served context
+is `cfg_.max_ctx ? cfg_.max_ctx : meta_.n_ctx_train` (engine_bringup.cpp:1096);
+over-trained-context only WARNs and serves — `apply_rope_scaling()` logs the YaRN reach
+("rope: YaRN factor F over N trained positions -- the rotary reaches M; --max-model-len X")
+when a YaRN is in effect, else `RAD_WARN "--max-model-len N is past the M positions the
+model was trained on … positions beyond them are extrapolated"` (engine_bringup.cpp:1035-1049).
+The long-context lane (524288 + `rope-scaling: "yarn:2"`) therefore serves **524288** — YaRN
+reach = orig 262144 × 2 = 524288 = want, so its print shows the YaRN INFO line, no clamp,
+no extrapolation warning; it has NEVER booted (only one radiance pod exists — the resting
+lanes have no gcbpp-era logs), so that row is config-truth from source, print pending.
+(d) gpu-ai catalog rows today (.opencode/opencode.jsonc, grep `limit.context`): every
+radiance trio **262144** (lines 731-984) EXCEPT the long-context trio **524288** (991-1005).
+The serving i4r row (262144) MATCHES the live engine. The owner's "200k" is the superseded
+pre-C02 figure: the catalog family commentary still names `RADIANCE_MAX_MODEL_LEN 200000`
+(line 821-828, stale sentence) while the dated D47 note (893-896) records "200000 is the
+superseded pre-C02 number — every radiance lane now composes 262144"; every shipped lane
+today authors 262144 (services values: five × 262144 + the long-context 524288).
+
+### Q5 — charts/radiance channels today vs the D26 knobs
+
+Authority classes in the serve FORM (charts/radiance/values.yaml:243-345):
+- REQUIRED `:?` five: `RADIANCE_MODEL_PATH`, `RADIANCE_SERVED_ID`, `RADIANCE_TP`,
+  `RADIANCE_MAX_MODEL_LEN`, `RADIANCE_KV_CACHE_DTYPE` (lines 243-247).
+- OPTIONAL (absent-means-absent): `RADIANCE_TP_WIRE`, `RADIANCE_HOST_POOL_MIB`,
+  `RADIANCE_KV_RESIDENT`, `RADIANCE_PREFIX_CACHE_MIB` (287-288), `RADIANCE_PLACEMENT`,
+  `RADIANCE_NGRAM_PLACEMENT`, `RADIANCE_NUM_SPECULATIVE_TOKENS`,
+  `RADIANCE_MAX_NUM_BATCHED_TOKENS`, `RADIANCE_CHECKPOINT_INTERVAL`,
+  `RADIANCE_ROPE_SCALING` (the quoted, single-dash arm ~300-306),
+  `RADIANCE_GPU_HEADROOM_MIB` (its own `memory:` scope arm ~310-315).
+- FALLBACK: `RADIANCE_MAX_NUM_SEQS` only, `${RADIANCE_MAX_NUM_SEQS:-8}` riding the printf
+  FORMAT (line 345).
+
+Coverage of the D26 knobs: `prefix-cache-mib` **HAS** the OPTIONAL arm; `max-num-seqs`
+**HAS** the FALLBACK channel; `prefix-cache-ttl` has **NO channel — must be authored**.
+Pattern to copy: the numeric OPTIONAL arms (e.g. the prefix-cache-mib arm verbatim,
+`[ -n "${RADIANCE_PREFIX_CACHE_MIB:-}" ] && opts="$opts\n              prefix-cache-ttl: $RADIANCE_PREFIX_CACHE_TTL"`
+shape); the ROPE arm is the special case (single-dash `${VAR-}` guard + quoted value)
+because its VALUE carries a colon — TTL is a plain integer so the numeric `:-`-guarded arm
+is the model, and a `0` value passes `[ -n … ]` (string "0" is non-empty). Suite teeth a
+new arm must satisfy: `charts/radiance/tests/radiance_testlib.py` `ENV_OPTIONAL` map
+(~1377-1392, add `ENV_PREFIX + "PREFIX_CACHE_TTL": "--prefix-cache-ttl"`), the YAML-key map
+(~1830-1848, add `"--prefix-cache-ttl": "prefix-cache-ttl"`), the per-lane presence/absence
+expected vectors (fn-absence list ~158/225, lane expected args ~214/406), and
+`charts/radiance/tests/test_rope_channel.py` lane renders; re-check `receipt_gate.py`'s
+D49 digit-scan so a `prefix-cache-ttl: 0` byte cannot read as a second seqs digit.
+
+### Live RAM/context facts for the ledger
+
+Boot host line: `RAM 143.81 GiB, 79.64 GiB available | swap none`. D26 all-in host
+consequence: +12 GiB (tier 4096→16384, global not ×tp) + ~8.4 GiB (auto checkpoint slots
+108→~180 at seqs 20) ≈ **+20 GiB pinned** — fits the 79.6 GiB available with the engine's
+own 4 GiB `--host-headroom-mib` default intact.
+
+### What the zero host-tier read means for U-29 (the verdict)
+
+**Right knob — the probe measured the wrong subsystem.** `kv_resident_blocks` 0 /
+`kv_stream_bytes_total` +0 certify only that the `--kv-resident` streaming tier is off
+(by design on every lane but fn-TP1; it is MUTUALLY EXCLUSIVE with the prefix host tier —
+config.cpp:149-150 "Off while a KV group streams"). The prefix-cache host tier is engaged,
+FULL, and asking for a larger `--prefix-cache-mib` in the live log. So: raise the knob, no
+extra flag is needed, and `prefix-cache-ttl: 0` removes the 243K/24h TTL churn while the
+LRU path (already active — "is full of context used more recently") absorbs retention. The
+sessions raise 12→20 lands on `RADIANCE_MAX_NUM_SEQS` with the auto follow-throughs above;
+its receipt bar follows to 20 (D-16) while the pool print M stays **8.0** (worst-case
+funding does not move with the admission ceiling — same law the 12→refusal row states).
+
+Two dated corrections this read forces (for coord, not auto-applied):
+1. `charts/radiance/values.yaml:262-266` claims "the engine's own default is 32 sessions on
+   2.4.1 (256 on 1.x)" — **tag v2.4.1 source says `max_seqs = 256`** (core/rad_core.h:955,
+   server.h:148). The fallback-8 LAW stands (the default is even bigger than feared), but
+   the sentence's digits are inverted vs source; a dated annotate-never-rewrite fix should
+   land with the D26 change.
+2. The `.opencode/opencode.jsonc` radiance family commentary naming `--max-model-len
+   200000` as what "the pod serves" (lines 821-828) is stale-prose — the D47 note beside it
+   already dates 200000 as superseded; the live pod prints 262144.
+
+## Dropped-OpenChamber-sessions root-cause scout (2026-12-03, agent-explore, read-only)
+
+Owner ask: why do OpenChamber sessions keep "dropping", and is the gpu radiance stack
+to blame? Evidence classes: **[M]** measured by a probe this session (command in §D),
+**[I]** inference from [M] + binary source read. Nothing here was edited or restarted.
+
+### A. Verdict, ranked
+
+1. **PRIMARY (owner-side, OpenCode/OpenChamber orchestration) — MEASURED, not engine.**
+   A **second OpenCode server** is co-resident with the one OpenChamber uses, over the
+   **same** `~/.local/share/opencode` SQLite DB:
+   - main: `opencode serve --hostname 127.0.0.1 --port 4096` — PID **800**, up
+     2026-12-02 12:45:58, `run=3310959e`; OpenChamber (PID 821, :3000) holds its client
+     env with `OPENCODE_HOST=http://127.0.0.1:4096` + `OPENCODE_SKIP_START=true` **[M]**;
+   - stray: `/home/coder/.nvm/.../@opencode/cli/bin/opencode.exe serve --service` — PID
+     **200562**, up 2026-12-02 **22:55:43**, `run=0e98c795`, listening `127.0.0.1:49374`,
+     `PPid: 1` (orphaned), cwd `/home/coder`, and its environment carries
+     **`OPENCODE_SESSION_ID=ses_dd5ce36fcffejoHeSwHdsczBv1`** (the *Agent Card Reconcile
+     Loop* session) with **no `OPENCODE_HOST`** **[M]** — i.e. it was auto-spawned by an
+     `opencode api …` CLI call made from a session that had no pinned host, exactly the
+     shape `.agents/loops/card-reconcile.md:40` and `scripts/agent-board-coord-gate.sh:208`
+     use (`opencode api get /api/...`, no host pin).
+   Every silent drop starts **after** that boot: 12 sessions show a mid-turn frozen last
+   assistant message and **all 12 froze at or after 2026-12-02 22:57:00** (77 s after the
+   stray boot); scanning the last 400 sessions finds **zero** such freezes before it **[M]**.
+   The stray server also visibly mis-served two nudges: `POST
+   /api/session/ses_dc6f647c9ffe…/prompt` and `…/ses_dc6f647c3ffe…/prompt` both answered
+   **HTTP 400 on the stray server** at 00:14:54 (the two cf-164/cf-165
+   `agent-board-coord-local` sessions) **[M]**, and it booted *location services* for other
+   runs' worktrees (`…/cf-166-feat-renovate-release-notes` at 00:44:21) — the same seconds
+   in which those runs' subagents froze **[M]**.
+2. **SECONDARY (real radiance-stack cause, Dec-2 only) — llama-swap → radiance dial
+   refused during rollout.** Explicit provider errors
+   `provider.internal 502 "peer proxy error: dial tcp 10.43.117.146:8000: connect:
+   connection refused"` ×16 (first 12-02 01:01:31) and the same for `10.43.50.69:8000` ×6
+   (first 12-02 15:41:52) **[M]**. Both IPs are in the **Service** CIDR `10.43.0.0/16`
+   (live pod IPs are `10.42.0.x`), so llama-swap dials the radiance **Service** and the
+   dial is refused while no endpoint is Ready — the rollout-drain gap around the known
+   Dec-2 12:31–13:00Z pod death and the 15:42:50Z `lkw9q→…→rrnjj` chain. These drops are
+   *loud* (error row on the message) and the pipeline relaunches through them.
+3. **CONTEXT WIDTH — FALSIFIED for these drops.** A regex sweep of every
+   `session_message.data` error/error-part blob in the last 48 h for
+   `context length|exceeds|too many tokens|262144|131072|status 400` returns **0 hits**;
+   the 48 h error taxonomy is only `provider.rate-limit` 23, `aborted/Step interrupted` 18,
+   `provider.internal 502` 22, `provider.transport ECONNRESET` 2 **[M]**. Radiance served
+   100 % 2xx through both drop windows (§C). Oversized requests are not what dropped these
+   sessions (the engine-knob facts the sibling scout pinned still stand as their own thing).
+
+### B. The two drop signatures (mechanical, from `opencode.db`)
+
+DB facts: parts are embedded in `session_message.data` (`content[]`, `time.{created,
+firstToken,streamed,completed}`); `session_part` and `event` are **empty**; message role
+lives in the `type` COLUMN, not in `data` (a `data.role` read silently yields `None` and
+will mis-classify every row — recorded so no later agent repeats it) **[M]**.
+
+| class | signature | who | when |
+|---|---|---|---|
+| **A** loud | last message `error = provider.internal 502 … connection refused` on a dead radiance Service IP | mostly children, `nmsg=3` | 12-02 01:01, 01:04, 15:41–15:42, 22:57, 23:30–23:36 |
+| **B** silent | last assistant message has **no** `time.completed`/`finish`, no `error`; its last tool part is frozen `state.status:"running"` (`executed:false`); `session_v2.time_suspended` set (mostly == `time_created`), `time_busy` == created, `time_idle`/`idle_outcome` NULL, `resume_attempts` 0 (1–4 for the three pre-existing ones), and the parent's `job` row stays `status="running"` | **all 12 are `kind:"subagent"` children** across 6 worktrees (cf-140, cf-159, cf-160, cf-161, cf-165, cf-166, cf-167, cf-168) and 3 model routes (`gpu-ai/…-i4r`, `…-i4r-urgent`, `openrouter/qwen/qwen3.8-flash`) | 12-02 22:57:00, 22:58:22, 22:58:37, 23:01:59, 23:06:11; 12-03 00:29:13, 00:44:21, 00:46:02, **00:51:50 (the referenced `ses_dc69ebbf7ffe`, `agent-plan`, stuck on a `grep` shell part)**, 01:23:09–01:23:35 (6 in 26 s, two of them earlier scouts of this very ask), 01:50:28 |
+
+Discriminator that separates dead from merely-idle **[M]**:
+`SELECT * FROM job WHERE status='running'` → **12 of 12 rows are running**, every one
+`kind:"subagent"`; three of them carry `time_updated = 2026-12-02 22:55:43` — the stray
+server's boot second — and their children froze 60–100 s later. `time_suspended IS NOT
+NULL` holds for **all** frozen sessions and for only 2 of 77 finished ones in the same
+window (both alive-at-read: this scout and a live `agent-test`).
+
+Mechanism **[I, from the v2.3.2 binary's embedded source]**: OpenCode 2.3.x runs sessions
+on a durable workflow engine (`effect/workflow`, strings `SuspendOnFailure`,
+`suspendedRetrySchedule` = 200 ms×1.5 capped 30 s, `session_v2.time_suspended`,
+`resume_attempts` from migration `20260811161259_execution_claim_attempts`, plus the
+`job` table with its `recovery` JSON). A run whose owning fiber is lost is marked
+**Suspended** and is only resumed by the process that claims it; `resume_attempts = 0`
+on every frozen session means **no process ever claimed them** — with two servers over one
+DB, the run's in-memory owner and the process serving the UI are different, so nothing
+resumes them and the card stalls forever. `job.recovery` names `parentSessionID` +
+`childSessionID` + `agent` for each stuck row, so a watchdog can reap them mechanically.
+
+### C. Radiance exoneration for class B (metrics windows)
+
+Datasource UID `prometheus`; the metric carries a `class` label (`2xx`), **no `code`/
+`status` label** (a `sum by (code)` query returns one anonymous series — recorded so the
+next scout does not re-derive it) **[M]**.
+
+| window | `increase(radiance:http_responses_total)` by class | `client_disconnect_total` | `http_admission_rejected_total` | `max(http_queue_depth)` |
+|---|---|---|---|---|
+| 20 m ending 12-02 23:10 | 2xx **120.5**, nothing else | 4.05 (pod `rrnjj`) | — | — |
+| 40 m ending 12-03 01:00 (covers the 00:29/00:44/00:46/00:51 drops) | 2xx **336.1**, nothing else | 1.01 | **0** | **5** |
+| 40 m ending 12-03 01:40 (covers the 01:23 six-drop burst) | 2xx **385.5**, nothing else | 1.01 | **0** | **5** |
+
+Live gpu stack at read time: one engine pod `gpu-radiance-i4r-6d6577546f-rrnjj`
+(10.42.0.232, age 9 h, **0 restarts**) and `gpu-llama-swap-649bfc94b4-9qg2m` (10.42.0.163,
+age 32 h, 1 restart 12 h ago); the metric's historical `instance` set holds 14 pod IPs =
+the churn. llama-swap's own access log at read time shows only
+`POST /v1/chat/completions … 200 … "opencode/latest/2.3.2/cli"` in 6–55 s **[M]**.
+No 4xx/5xx, no admission rejection, no queue pressure ⇒ **the Dec-3 silent drops are not
+inference-stack events** **[I, strong]**.
+
+### D. Probe recipes that worked (reuse these)
+
+- `python3 - <<'EOF' … sqlite3.connect("file:…/opencode.db?mode=ro", uri=True) … EOF`
+  (no `sqlite3` CLI; 1.9 GB DB; **use a separate cursor per nested query** — reusing one
+  cursor silently truncates the outer loop to one row, which produced a false
+  "1 session in 48 h" read this session).
+- frozen set: last message `type='assistant'` AND `json_extract(data,'$.time.completed')`
+  IS NULL AND `$.error` IS NULL; stuck jobs: `SELECT * FROM job WHERE status='running'`.
+- server/process map: `grep -a 'message="cli starting"' ~/.local/share/opencode/log/opencode.log`
+  (the `run=` id + `args=` name every server/CLI; `ps -eo pid,lstart,args`; `ss -tlnp`);
+  parentage of a stray server: `tr '\0' '\n' < /proc/<pid>/environ | grep OPENCODE`.
+- engine windows: `query_prometheus` on datasource `prometheus` with
+  `sum by (class) (increase(radiance:http_responses_total[40m]))`,
+  `sum by (pod) (increase(radiance:client_disconnect_total[40m]))`,
+  `sum by (reason) (increase(radiance:http_admission_rejected_total[5m]))`,
+  `max by (instance) (radiance:http_queue_depth)` (dashboard `radiance`, folder
+  `Inference`). `offset` after `sum by …` is a PromQL parse error — pin the window with
+  `endTime` instead.
+
+### E. Owner-side actions, ranked (agent-inexecutable: process/infra + machine-local config)
+
+1. **Retire the stray server**: kill PID **200562** (`opencode.exe serve --service`,
+   127.0.0.1:49374) — it holds zero TCP connections right now (idle zombie) **[M]** — then
+   restart the main `opencode serve :4096` + OpenChamber so the durable engine re-owns its
+   runs and the 12 stuck `job` rows clear. Nothing self-heals them (`resume_attempts=0`).
+2. **Pin the host wherever a session shells out to the OpenCode CLI**: every
+   `opencode api …` call must run with `OPENCODE_HOST=http://127.0.0.1:4096` in its env (or
+   go through `curl` against :4096). Launch points in this repo: `.agents/loops/card-
+   reconcile.md:40` (the reconciler's `api get/post/patch` duties) and
+   `scripts/agent-board-coord-gate.sh:208` (`opencode api get`, hourly) — this is the
+   recurring trigger, so it will re-create the co-residency after any cleanup unless the
+   pin ships. Machine-local `~/.config/opencode/opencode.json` is also owner-owned here.
+3. **Re-queue the 12 frozen children** (they carry their `job.recovery`
+   `parentSessionID`/`childSessionID`/`agent`): relaunch the stage per the pipeline's normal
+   relaunch, and have the reconciler treat `job.status='running'` + stale child
+   `session_message.time_updated` as a dead-run row → **Timeout** + alert (today's
+   equivalent check cannot see this class, because the sessions look "busy", not dead).
+4. **Class A (loud 502s)**: give the radiance rollout a drain — keep a Ready endpoint (max
+  Surge-before-Ready ordering / a readiness gate on the engine's `/health`) or make
+   llama-swap retry the dial, so the ~22 refused dials during Dec-2 churn stop killing
+   children at `nmsg=3`.
+5. `time_suspended IS NOT NULL` + a `job` row in `running` is a cheap, exact liveness probe
+   for the reconciler; `pipeline_status`/session-record liveness alone misses it.
+
+### F. Needs research (handed up, not answered here)
+
+- Upstream OpenCode: is co-resident `serve --service` + `serve --port` over one data dir a
+  known defect with a fix/flag (the 2.3.2 durable-workflow suspend/resume contract,
+  `suspendedRetrySchedule`, and why `resume_attempts` stayed 0)? Needs a source, not a guess.
+- Whether OpenChamber is the component that spawns the `--service` server when
+  `OPENCODE_HOST` is absent, or the CLI itself (env evidence names the *session*, not the
+  UI: `OPENCODE_SESSION_ID=ses_dd5ce36fcffe…`).

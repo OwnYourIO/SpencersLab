@@ -265,6 +265,14 @@ app-template:
           #     arm would silently re-size every parked lane's worst case
           #     against a budget no print funded (2026-11-23 owner rulings
           #     R1/R2, DECISIONS D-3/D-16, unchanged in duty by cf-161).
+          #     [2026-12-03 cf-161 D26 knob-truth — annotate, never rewrite:
+          #     the digits above are INVERTED against the tag-v2.4.1 source —
+          #     the engine's own default is max_seqs = 256 on 2.4.1 as well
+          #     (core/rad_core.h:955, server.h:148), the figure 1.x carried.
+          #     The fallback law stands untouched and stands stronger: the
+          #     engine default is even larger than this sentence feared, so
+          #     the shipped fallback — not the engine default — remains the
+          #     binding admission ceiling for every lane that authors nothing.]
           # The OPTIONAL class: every arm below is absent-means-absent, which
           # is how the dense lanes omit the whole expert family without this
           # FORM knowing which lane it serves. Since cf-161 C01 (DECISIONS D2)
@@ -286,6 +294,16 @@ app-template:
               kv-resident: $RADIANCE_KV_RESIDENT"
           [ -n "${RADIANCE_PREFIX_CACHE_MIB:-}" ] && opts="$opts
               prefix-cache-mib: $RADIANCE_PREFIX_CACHE_MIB"
+          # cf-161 D26 (2026-12-03): the host tier's TTL joins the OPTIONAL
+          # class on the numeric arm, beside its size knob. The value is a
+          # plain integer, so the :- guard fits — the rope arm's single-dash
+          # plus quoting below is that channel's colon-value special case,
+          # not this one's law. A 0 is a VALUE here, not an unset: the string
+          # "0" passes -n and renders, and the engine keeps every retained
+          # entry until the memory is wanted (rad_core.h:1149-1151; its
+          # default is 3600, silently expired unless the lane says otherwise).
+          [ -n "${RADIANCE_PREFIX_CACHE_TTL:-}" ] && opts="$opts
+              prefix-cache-ttl: $RADIANCE_PREFIX_CACHE_TTL"
           [ -n "${RADIANCE_PLACEMENT:-}" ] && opts="$opts
               placement: $RADIANCE_PLACEMENT"
           [ -n "${RADIANCE_NGRAM_PLACEMENT:-}" ] && opts="$opts
