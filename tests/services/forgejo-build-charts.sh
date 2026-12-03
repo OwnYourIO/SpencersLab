@@ -3420,18 +3420,16 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 63 workflow run blocks + 4 script lines (C17 recount) ---
+# --- t45: the set -euo pipefail invariant — 50 workflow run blocks + 4 script lines (C18 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C17 recount — MEASURE-wins law stands): 63 workflow run
-# blocks across EIGHT files (22/18/2/10/3/2 + the two fan-outs at 3/3) —
-# the C17 dind debug toggle adds exactly one pipefail-headed block per
-# step-bearing job (14 sites: build-charts 16→22, build-containers 14→18,
-# main-sync 1→2 advance-marker, coder-template-push 7→10); the fan-outs,
-# renovate and bootstrap sit outside the owner's four-workflow package and
-# ride unchanged. The C16 composition underneath was 16/14/1/7/3/2 + 3/3:
-# one leg-guard block per gated work leg, the bump sentinel arm INLINE
-# (C16-5, +0); main-sync's single block was the marker write; push-gh's
-# pair died at D43 (D44(5)'s MEASURE-wins law)
+# occurrence count (C18 recount — MEASURE-wins law stands): 50 workflow run
+# blocks across NINE files. The C18 fold removes the 14 in-lane dind debug
+# toggle blocks C17 had added (build-charts 22→16, build-containers 18→14,
+# main-sync 2→1, coder-template-push 10→7) and adds the dispatch-only
+# set-dind-debug.yaml with its ONE run block (1). The C16 composition
+# underneath is 16/14/1/7 per lane file: one leg-guard block per gated work
+# leg, the bump sentinel arm INLINE (C16-5, +0); main-sync's single block is
+# the marker write; push-gh's pair died at D43 (D44(5)'s MEASURE-wins law)
 # plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
 # NOT pipefail — D20's header law, surviving D41), coder-template-push.sh set -euo pipefail.
@@ -3446,14 +3444,16 @@ def need(cond, msg):
 
 
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
-         'push-mirrors', 'push-argocd']
-# C17 recount (MEASURE-wins law stands): the dind debug toggle adds exactly
-# one set -euo pipefail-headed block per step-bearing job — build-charts
-# 16→22, build-containers 14→18, main-sync 1→2 (advance-marker's toggle),
-# coder-template-push 7→10; the bump sentinel arm stays INLINE (C16-5), the
+         'push-mirrors', 'push-argocd', 'set-dind-debug']
+# C18 recount (MEASURE-wins law stands): the four lane files lose one block per
+# step-bearing job (the removed dind debug toggle) — build-charts 16,
+# build-containers 14, main-sync 1 (advance-marker's marker write),
+# coder-template-push 7 — and set-dind-debug.yaml contributes the single run
+# block of its one matrix job. The bump sentinel arm stays INLINE (C16-5), the
 # fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 22, 'build-containers': 18, 'main-sync': 2, 'coder-template-push': 10,
-            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
+EXPECTED = {'build-charts': 16, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 7,
+            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3,
+            'set-dind-debug': 1}
 
 
 def count_blocks(path):
@@ -3494,13 +3494,13 @@ def flipped_count(path, old, new):
 tot = 0
 for f in FILES:
     p = '.forgejo/workflows/' + f + '.yaml'
-    need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (t1 of forgejo-ci-surface fences the same set; authored-red until the files land)')
+    need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair and the C18 set-dind-debug lane are part of the nine-file inventory (t1 of forgejo-ci-surface fences the same set; authored-red until the files land)')
     c = count_blocks(p)
     need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6)')
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 63, f'total workflow run blocks is {tot}, expected 63 (C17 recount: +14 dind-debug-toggle blocks over C16\'s 49 — build-charts 22, build-containers 18, main-sync 2, coder-template-push 10, fan-outs/renovate/bootstrap unchanged; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 50, f'total workflow run blocks is {tot}, expected 50 (C18 recount: the 14 dind-debug-toggle blocks are gone — build-charts 16, build-containers 14, main-sync 1, coder-template-push 7 — and set-dind-debug.yaml adds 1; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3534,7 +3534,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 63 workflow run blocks across the eight workflow files (22/18/2/10/3/2 + 3/3 for the fan-out pair) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C17 recount: one dind-debug-toggle block per step-bearing job across the four-workflow package)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 50 workflow run blocks across the nine workflow files (16/14/1/7 for the lane files, 3/2/3/3 for bootstrap/renovate/fan-outs, 1 for the set-dind-debug lane) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C18 recount: the 14 in-lane dind-toggle blocks are gone, the dispatch lane adds one)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
@@ -3960,13 +3960,12 @@ needs_l = [needs] if isinstance(needs, str) else (needs or [])
 need(needs_l == [ROOT], f'lane-complete.needs is {needs!r}, expected exactly the always-runs root {ROOT!r} (a work-leg need re-opens the freeze; noneed would close over red — worst-of law)')
 need(job.get('runs-on') == 'ubuntu-24.04', f'lane-complete.runs-on is {job.get("runs-on")!r}, expected ubuntu-24.04')
 steps = job.get('steps') or []
-# C17: the terminal gains the per-pod dind debug toggle as steps[0]; the verdict
-# run step stays byte-identical and LAST (pins below are byte-frozen on it).
-need(len(steps) == 2 and (steps[0].get('name') or '').strip() == 'dind debug toggle'
-     and isinstance(steps[1], dict) and 'run' in steps[1],
-     f'lane-complete steps are {len(steps)} ({[s.get("name") for s in steps]}), expected the dind debug toggle + the verdict echo (C17 adds the leading toggle; the verdict body is the byte-frozen terminal step)')
-body = str(steps[1]['run']) if len(steps) > 1 else ''
-need(body.lstrip().splitlines() and body.lstrip().splitlines()[0] == 'set -euo pipefail', 'the step is not headed set -euo pipefail (the t45 +1 block rides this exact head)')
+# The terminal is the one-step verdict echo; the body pinned below is
+# byte-frozen.
+need(len(steps) == 1 and isinstance(steps[0], dict) and 'run' in steps[0],
+     f'lane-complete steps are {len(steps)} ({[s.get("name") for s in steps]}), expected the single verdict echo (C18 restores the preimage one-step terminal; the verdict body is the byte-frozen terminal step)')
+body = str(steps[0]['run']) if steps else ''
+need(body.lstrip().splitlines() and body.lstrip().splitlines()[0] == 'set -euo pipefail', 'the step is not headed set -euo pipefail (the house run-head; the t45 block count rides it)')
 caps = re.findall(r"([A-Za-z_][A-Za-z0-9_]*)='\$\{\{\s*needs\." + ROOT + r"\.outputs\.(charts|has_changes)\s*\}\}'", body)
 named = {g[1] for g in caps}
 need(named == {'charts', 'has_changes'}, f'quoted captures cover {sorted(named)} — BOTH outputs must arrive via the quoted-assignment idiom (charts lists the set, has_changes is the lane verdict; D49: report success on nothing to build, with the verdict visible)')
@@ -3996,13 +3995,13 @@ PYEOF
 then
   fail "t51: see the t51 detail above"
 fi
-ok "t51: lane-complete LAST-declared, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, the dind debug toggle then one set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C17: toggle first, verdict body frozen at steps[1])"
+ok "t51: lane-complete LAST-declared, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, and exactly ONE set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
 
 # --- t52: test-build materializes (C16 AC4: leg guard + 4 step-level has_changes guards) --
 # The charts half of the containers t5b battery: the test-build job keeps its
 # role-only guard (t3 pins it) and its EMPTY-set decision lives at STEP level
-# — the unconditional `leg guard` step (C17: steps[1], behind the uniform dind
-# debug toggle) capturing charts + has_changes, and every working step
+# — the unconditional `leg guard` step (steps[0], the job's opener) capturing
+# charts + has_changes, and every working step
 # carrying the shipped has_changes byte (the #433-proven engine-evaluated
 # precedent). The literal's file-wide count moves 3→7 (t36 re-aimed); here it
 # is pinned per-job.
@@ -4022,15 +4021,11 @@ def need(cond, msg):
 tb = jobs.get('test-build') or {}
 steps = tb.get('steps') or []
 need(steps, 'no test-build steps — harness fault')
-# C17 makes the dind debug toggle the uniform steps[0]; the leg guard's body
-# stays byte-untouched and moves to steps[1] — still unconditional, still the
-# first DECISION-reporting step.
-toggle = steps[0]
-need((toggle.get('name') or '').strip() == 'dind debug toggle',
-     f'test-build: first step is {toggle.get("name")!r}, expected the dind debug toggle — C17-2 makes it the uniform steps[0] (the leg guard moves to steps[1], body byte-untouched)')
-guard = steps[1] if len(steps) > 1 else {}
+# The leg guard is the job's FIRST step: unconditional, and the first
+# DECISION-reporting step in the job (C16 AC4).
+guard = steps[0]
 need((guard.get('name') or '').strip().lower() == 'leg guard',
-     f'test-build: second step is {guard.get("name")!r}, expected the leg guard — the unconditional step right behind the toggle is what makes the leg REPORT on an empty-set fire (C16 AC4; a job-level skip is the #433 class)')
+     f'test-build: first step is {guard.get("name")!r}, expected the leg guard — the unconditional opener is what makes the leg REPORT on an empty-set fire (C16 AC4; a job-level skip is the #433 class)')
 need('if' not in guard, f'test-build: the leg guard carries if: {guard.get("if")!r} — it must run unconditionally')
 body = str(guard.get('run') or '')
 need('set -euo pipefail' in body, 'test-build: the leg guard lost its set -euo pipefail shell line')
@@ -4039,7 +4034,7 @@ for out in ('charts', 'has_changes'):
          f'test-build: the leg guard must capture needs.changes.outputs.{out} into a quoted variable (the RAW= idiom: an unquoted empty interpolation dies under set -u)')
 need('test-build leg' in body and 'nothing to build IS a success' in body and 'D52' in body,
      'test-build: the leg guard echo must name the leg, cite D52 and carry the owner law (the leg reports on every fire, D49/D52)')
-working = steps[2:]
+working = steps[1:]
 gated = [s for s in working if s.get('if') == STEP_IF]
 need(len(gated) == 4,
      f'test-build: {len(gated)} working steps carry the step-level guard, expected 4 — each must carry exactly {STEP_IF!r} (byte-equal to the three shipped publish gates, proven engine-evaluated on #434)')
@@ -4057,7 +4052,7 @@ PY
 then
   fail "t52: see the t52 detail above"
 fi
-ok "t52: test-build opens with the dind debug toggle then an unconditional leg guard (quoted charts + has_changes captures, D52 echo) and its 4 working steps carry the has_changes byte at step level; no step-level if: touches steps./matrix. contexts [C16 AC3/AC4; C17 steps[1] re-aim]"
+ok "t52: test-build opens with an unconditional leg guard (steps[0]: quoted charts + has_changes captures, D52 echo) and its 4 working steps carry the has_changes byte at step level; no step-level if: touches steps./matrix. contexts [C16 AC3/AC4; C18 preimage re-aim]"
 
 # --- t53: executed bump sentinel arm (C16 AC5/AC6: the leg runs, reports, writes sha=) --
 # The bump job's sentinel arm is INLINE (C16-5: one run step, so exit 0 ends
@@ -4135,13 +4130,13 @@ then
 fi
 ok "t53: the bump sentinel arm executed — CHARTS_JSON='[\"none\"]' exits 0 with the D52 nothing-to-bump echo and the explicit empty sha= (F1), and the tattle shims prove the version walk was never reached (inline arm, C16-5: zero git/python work on a sentinel fire)"
 
-# --- t54: C17 shape on this lane — toggles + timeout grid (AC3/AC4) ------------------
-# The file-local twin of forgejo-main-sync.sh's t24/t25 cross-file sweeps (it
+# --- t54: the timeout grid on this lane (C17 A3, AC4) --------------------------------
+# The file-local twin of forgejo-main-sync.sh's t25 cross-file sweep (it
 # exists so a charts-only regression names this file, and so the
-# BUILD_CHARTS_WF mutation override can bite): six toggles (one per job), the
+# BUILD_CHARTS_WF mutation override can bite): the
 # {10,15,20,15,15,10} job map, and the file's ONE step-level 3 on the test-build
 # leg guard only — never on the three output writers (#1715 drops a killed
-# step's GITHUB_OUTPUT writes) nor the toggle steps (curl -m 5 is their bound).
+# step's GITHUB_OUTPUT writes).
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -4163,8 +4158,6 @@ for jn, jd in sorted(jobs.items()):
     need(jd.get('timeout-minutes') == TIME[jn],
          f'{jn}: timeout-minutes is {jd.get("timeout-minutes")!r}, expected {TIME[jn]} (the C17 blast-radius table: changes 10, test-build 15, bump 20 — the 5x self-heal worst case — release/forgejo-publish 15, lane-complete floor 10)')
     steps = jd.get('steps') or []
-    need((steps[0].get('name') if steps else None) == 'dind debug toggle',
-         f'{jn}: steps[0] is {steps[0].get("name") if steps else None!r}, expected the dind debug toggle (uniform steps[0], C17-2)')
     for s in steps:
         nm = (s.get('name') or '').strip().lower()
         if 'timeout-minutes' in s:
@@ -4179,6 +4172,6 @@ PY
 then
   fail "t54: see the t54 detail above"
 fi
-ok "t54: C17 shape — all six jobs open with the dind debug toggle, the job timeouts are exactly {changes 10, test-build 15, bump 20, release 15, forgejo-publish 15, lane-complete 10}, and the file's single step-level 3 lands on the test-build leg guard (zero on the three output writers and the toggles) [C17 AC3/AC4]"
+ok "t54: the timeout grid on this lane — job timeouts exactly {changes 10, test-build 15, bump 20, release 15, forgejo-publish 15, lane-complete 10}, and the file's single step-level 3 lands on the test-build leg guard (zero on the three output writers and everywhere else) [C17 AC4; C18 grid-only]"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

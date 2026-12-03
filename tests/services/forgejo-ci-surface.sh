@@ -4,14 +4,16 @@
 # forgejo-build-charts.sh proves the moved builder's internals from the .forgejo
 # side; this suite pins the inventory from both sides and sweeps every live
 # surface for stale claims the rebuild must have erased:
-#   - .forgejo/workflows/ holds EXACTLY the eight-workflow family (cf-6's
+#   - .forgejo/workflows/ holds EXACTLY the nine-workflow family (cf-6's
 #     main-sync/renovate + the container builder (renamed build-containers
 #     in round 5) + this ticket's chart builder + the AD-56 coder-template
 #     publish workflow + the cf-6 builder-bootstrap dispatch recovery lane
 #     + cf-159 C07's two called fan-outs push-mirrors.yaml/push-argocd.yaml
 #     (D18/D25 — the fence moved six → EIGHT in the same commit set as the
 #     two files, D29h; listdir set-equality verified this pass, so one
-#     re-fence covers both new files);
+#     re-fence covers both new files) + cf-159 C18's set-dind-debug.yaml,
+#     the dispatch-only dind loglevel lane the owner ruled on 2026-12-02
+#     (nine = eight + it, re-fenced in the same commit set that lands it);
 #   - .github/workflows/ keeps the seven gate workflows AND docker-build.yaml
 #     — the workflow_dispatch-only manual-fallback builder cf-6 deliberately
 #     kept — and NOT the deleted chart twin (the chart half moved, the container half
@@ -102,10 +104,12 @@ GH = '.github/workflows'
 # two called fan-out workflows, join in the same commit set as the re-fence
 # (red-first by the fence law). The names() listdir semantics were verified
 # this pass: flat dir of files, exact set-equality, so one re-fence covers
-# both new files.
+# both new files. cf-159 C18 (owner ruling 2026-12-02): EIGHT → NINE —
+# set-dind-debug.yaml, the dispatch-only dind loglevel lane that replaced the
+# 14 in-lane toggle steps; designed RED until Task 2 lands the file.
 FJ_SET = {'main-sync.yaml', 'renovate.yaml', 'build-containers.yaml', 'build-charts.yaml',
           'builder-bootstrap.yaml', 'coder-template-push.yaml',
-          'push-mirrors.yaml', 'push-argocd.yaml'}
+          'push-mirrors.yaml', 'push-argocd.yaml', 'set-dind-debug.yaml'}
 # Ruling R1's five gates + the render-test growth (amd-gpu, radiance) that
 # landed on main since, PLUS the docker-build manual fallback cf-6 kept.
 GH_SET = {'aislop.yaml', 'rulesync.yaml', 'vllm-render-tests.yaml',
@@ -123,9 +127,9 @@ def names(d):
 
 fj = names(FJ)
 if fj != FJ_SET:
-    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the eight-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs, nothing else may appear)', file=sys.stderr)
+    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the nine-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs, set-dind-debug.yaml is cf-159 C18\'s dispatch-only dind loglevel lane, nothing else may appear)', file=sys.stderr)
     sys.exit(1)
-print('ok: t1: the Forgejo inventory is exactly the eight-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair)')
+print('ok: t1: the Forgejo inventory is exactly the nine-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair + the C18 dind loglevel dispatch lane)')
 
 gh = names(GH)
 if gh != GH_SET:

@@ -24,9 +24,8 @@
 #    image/tag line of any kind in the file; every job runs-on
 #    ubuntu-24.04] w5[AC5 env-only doctrine: every secrets.* reference
 #    sits inside an env: block (never argv); the value-var set is exactly
-#    vars.CODER_URL (plus the documented guard vars.ROLE, AC3, and the C17
-#    dind-toggle switch vars.DIND_DEBUG — the OQ5-minimal vault is one var
-#    + one secret; any further value var
+#    vars.CODER_URL (plus the documented guard vars.ROLE, AC3 — the
+#    OQ5-minimal vault is one var + one secret; any further value var
 #    reddens); the secrets.* set is exactly {CODER_SESSION_TOKEN}; zero
 #    instance URL literals; no token-shaped literal]
 # w6[C04 wiring: the detect job invokes scripts/coder-template-detect.sh
@@ -79,9 +78,10 @@
 # pins the falsified C15 matrix-skip sentence and the if-cell coinages to zero
 # occurrences so the class cannot regrow — red against the pre-fix tree, green
 # now that the round-2 re-truth landed. w3's narrow-on-unset sweep is unchanged.
-# Under the C17 fold w10/w11 move to the steps[1] shape (the dind debug toggle
-# takes the uniform steps[0]; the guard and verdict bodies stay byte-frozen)
-# and w13 joins as this lane's toggle/timeout-grid pin (C17 AC3/AC4).
+# C18 (owner ruling 2026-12-02) removed the in-lane dind debug toggle steps, so
+# w10/w11 are back at the steps[0] shape (the guard and verdict bodies stayed
+# byte-frozen throughout) and w13 is this lane's timeout-grid pin only
+# (C17 AC4 — the grid is unchanged).
 #
 # The legs are python3 walks (the plan Commands' YAML-parse shape) under the
 # house ok/fail harness; the grep-pinned bans run as file-wide text sweeps
@@ -351,16 +351,15 @@ for key, s, in_env in refs:
 
 # The exact vault set. vars.ROLE is the documented guard (AC3), not a value
 # var; the OQ5-minimal ruling is one var (CODER_URL) + one secret
-# (CODER_SESSION_TOKEN) — any further value var reddens. C17 joins the set
-# with vars.DIND_DEBUG: the dind debug toggle's operational switch, an
-# operator-facing on/off read by the toggle step (t24/w13 pin its body), not
-# a template input value — the ruling's ban on value-var drift stands.
+# (CODER_SESSION_TOKEN) — any further value var reddens. A dind loglevel switch
+# var is exactly such an addition: the level lever is the set-dind-debug.yaml
+# dispatch input, not repo state this workflow reads.
 varkeys = set(re.findall(r"\bvars\.([A-Za-z_][A-Za-z0-9_]*)", text))
 secretkeys = set(re.findall(r"\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)", text))
 if "CODER_URL" not in varkeys:
     bad("vars.CODER_URL is never referenced — the endpoint must come from the instance-side repo var")
-if not varkeys <= {"ROLE", "CODER_URL", "DIND_DEBUG"}:
-    bad("vars.* keys beyond {ROLE, CODER_URL, DIND_DEBUG}: %s — the OQ5-minimal ruling allows exactly one value var (CODER_URL) plus the guard (ROLE) plus the C17 toggle switch (DIND_DEBUG); template input values ride the in-repo tfvars, not value vars" % sorted(varkeys))
+if not varkeys <= {"ROLE", "CODER_URL"}:
+    bad("vars.* keys beyond {ROLE, CODER_URL}: %s — the OQ5-minimal ruling allows exactly one value var (CODER_URL) plus the guard (ROLE); template input values ride the in-repo tfvars, not value vars" % sorted(varkeys))
 if secretkeys != {"CODER_SESSION_TOKEN"}:
     bad("secrets.* keys are %s — exactly {CODER_SESSION_TOKEN} (one secret per instance; a second secret is a vault the ruling did not rule)" % sorted(secretkeys))
 
@@ -388,7 +387,7 @@ PY
   if grep -qF "${U1}${U2}" "$WF" || grep -qF "${U3}${U4}" "$WF"; then
     fail "w5: an instance URL literal appears in the file (the grep-pinned twin of the python walk)"
   fi
-  ok "w5: every secrets.* reference is env-only; the vault is exactly vars.CODER_URL + secrets.CODER_SESSION_TOKEN (the guard's vars.ROLE and the C17 toggle's vars.DIND_DEBUG aside); zero URL literals, no token-shaped literal"
+  ok "w5: every secrets.* reference is env-only; the vault is exactly vars.CODER_URL + secrets.CODER_SESSION_TOKEN (the guard's vars.ROLE aside); the vars set is exactly {ROLE, CODER_URL} — the C17 dind-toggle switch left with the steps at C18; zero URL literals, no token-shaped literal"
 fi
 
 # --- w6: script wiring + the C04 marker wiring + the toolchain diag (AC6 re-pin)
@@ -896,14 +895,13 @@ if needs_l != [ROOT]:
 if job.get('runs-on') != 'ubuntu-24.04':
     bad(f'lane-complete.runs-on is {job.get("runs-on")!r}, expected ubuntu-24.04')
 steps = job.get('steps') or []
-# C17: the terminal gains the per-pod dind debug toggle as steps[0]; the verdict
-# run step stays byte-identical and LAST (pins below are byte-frozen on it).
-if not (len(steps) == 2 and (steps[0].get('name') or '').strip() == 'dind debug toggle'
-        and isinstance(steps[1], dict) and 'run' in steps[1]):
-    bad(f'lane-complete steps are {len(steps)} ({[s.get("name") for s in steps]}), expected the dind debug toggle + the verdict echo (C17 adds the leading toggle; the verdict body is the byte-frozen terminal step)')
-body = str(steps[1]['run']) if len(steps) > 1 else ''
+# The terminal is the one-step verdict echo; the body pinned below is
+# byte-frozen.
+if not (len(steps) == 1 and isinstance(steps[0], dict) and 'run' in steps[0]):
+    bad(f'lane-complete steps are {len(steps)} ({[s.get("name") for s in steps]}), expected the single verdict echo (C18 restores the preimage one-step terminal; the verdict body is the byte-frozen terminal step)')
+body = str(steps[0]['run']) if steps else ''
 if not (body.lstrip().splitlines() and body.lstrip().splitlines()[0] == 'set -euo pipefail'):
-    bad('the step is not headed set -euo pipefail (the t45 +1 block)')
+    bad('the step is not headed set -euo pipefail (the house run-head; the t45 block count rides it)')
 m = re.search(r"([A-Za-z_][A-Za-z0-9_]*)='\$\{\{\s*needs\." + ROOT + r"\.outputs\." + re.escape(OUT) + r"\s*\}\}'", body)
 if not m:
     bad(f'no quoted-assignment capture of needs.{ROOT}.outputs.{OUT}')
@@ -941,7 +939,7 @@ PYEOF
   then
     return 1
   fi
-  ok "w10: lane-complete LAST-declared, if-free, needs ONLY detect-changes, ubuntu-24.04, the dind debug toggle then one set -euo pipefail step with the quoted changed-templates capture echoed unconditionally, implicit exit 0; the WHY comment names D49/#430/D52/#433/the owner law, carries no first-live-fan hypothesis phrasing, and keeps close claims future-framed unless citing #433/#434 — the #430-proven lane's close shape pinned under the D52 re-truth (C17: toggle first, verdict body frozen at steps[1])"
+  ok "w10: lane-complete LAST-declared, if-free, needs ONLY detect-changes, ubuntu-24.04, and exactly ONE set -euo pipefail step with the quoted changed-templates capture echoed unconditionally, implicit exit 0; the WHY comment names D49/#430/D52/#433/the owner law, carries no first-live-fan hypothesis phrasing, and keeps close claims future-framed unless citing #433/#434 — the #430-proven lane's close shape pinned under the D52 re-truth (C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
 }
 if want w10; then
   leg_w10 || fail "w10: see the w10 detail above"
@@ -978,18 +976,14 @@ for jid, jd in sorted(jobs.items()):
         continue
     if expr != ROOT_GUARD:
         bad(f'job {jid} if: is {expr!r}, expected exactly {ROOT_GUARD!r} (C16: role-only at job level, byte-equal to the root guard; no null clause — the narrow-on-unset law stands)')
-# (b) the push leg opens with the uniform dind debug toggle (C17, steps[0]),
-# then the unconditional leg guard at steps[1]: no if:, set -euo pipefail,
-# quoted changed-templates capture, echo naming the leg + D52 + law. The
-# guard's body stays byte-untouched by the C17 move.
+# (b) the push leg opens with the unconditional leg guard at steps[0]: no if:,
+# set -euo pipefail, quoted changed-templates capture, echo naming the leg +
+# D52 + law.
 pj = jobs.get('push') or {}
 steps = pj.get('steps') or []
-toggle = steps[0] if steps else {}
-if (toggle.get('name') or '').strip() != 'dind debug toggle':
-    bad(f'push: first step is {toggle.get("name")!r}, expected the dind debug toggle — C17-2 makes it the uniform steps[0] (the leg guard moves to steps[1], body byte-untouched)')
-guard = steps[1] if len(steps) > 1 else {}
+guard = steps[0] if steps else {}
 if (guard.get('name') or '').strip().lower() != 'leg guard':
-    bad(f'push: second step is {guard.get("name")!r}, expected the leg guard — the unconditional step right behind the toggle is what makes the leg REPORT on every fire (C16 AC4)')
+    bad(f'push: first step is {guard.get("name")!r}, expected the leg guard — the unconditional opener is what makes the leg REPORT on every fire (C16 AC4)')
 if 'if' in guard:
     bad(f'push: the leg guard carries if: {guard.get("if")!r} — a guarded guard re-creates the skip it replaces')
 body = str(guard.get('run') or '')
@@ -999,9 +993,9 @@ if not re.search(r"CHANGED='\$\{\{\s*needs\.detect-changes\.outputs\.changed-tem
     bad("push: the leg guard must capture needs.detect-changes.outputs.changed-templates into a quoted CHANGED variable")
 if 'push leg' not in body or 'nothing to build IS a success' not in body or 'D52' not in body:
     bad('push: the leg guard echo must name the leg, cite D52 and carry the owner law "nothing to build IS a success"')
-# (c) the 3 working steps (after the toggle and the leg guard) carry the
-# sentinel step-guard byte.
-working = steps[2:]
+# (c) the 3 working steps (after the leg guard) carry the sentinel
+# step-guard byte.
+working = steps[1:]
 gated = [s for s in working if s.get('if') == PUSH_STEP_IF]
 if len(gated) != 3:
     bad(f'push: {len(gated)} steps carry the step-level guard, expected 3 — each must carry exactly {PUSH_STEP_IF!r}')
@@ -1038,7 +1032,7 @@ PY
   then
     return 1
   fi
-  ok "w11: push if: is the root guard byte verbatim (the run-5 != '[]' term is FATAL per D52); the push leg opens with the dind debug toggle then an unconditional leg guard (quoted changed-templates capture, D52 echo) and its 3 working steps carry the sentinel step-guard byte; no if: touches steps./matrix. contexts; the detect empty block tests sentinel+belt and the warning re-truths to the report posture [C16 AC2-AC5; C17 steps[1] re-aim]"
+  ok "w11: push if: is the root guard byte verbatim (the run-5 != '[]' term is FATAL per D52); the push leg opens with an unconditional leg guard (steps[0]: quoted changed-templates capture, D52 echo) and its 3 working steps carry the sentinel step-guard byte; no if: touches steps./matrix. contexts; the detect empty block tests sentinel+belt and the warning re-truths to the report posture [C16 AC2-AC5; C18 preimage re-aim]"
 }
 if want w11; then
   leg_w11 || fail "w11: see the w11 detail above"
@@ -1126,14 +1120,13 @@ if want w12; then
   leg_w12 || fail "w12: see the w12 detail above"
 fi
 
-# --- w13: C17 shape on this lane — toggles + timeout grid (AC3/AC4) ------------------
-# The file-local twin of forgejo-main-sync.sh's t24/t25 cross-file sweeps (it
-# exists so a coder-lane regression names this file, and so the CODER_WF
-# mutation override can bite): three toggles (one per job — the 13m24s pr
-# cell observed at #422 is exactly the run whose daemon needs the flip), the
-# {10,30,10} job map (push 30 = band top for Coder agent-build variance), and
-# step-level 3 on exactly the 2 diag + 1 leg-guard steps — never on the two
-# output writers (#1715 drops a killed step's GITHUB_OUTPUT writes).
+# --- w13: the timeout grid on this lane (C17 A3, AC4) --------------------------------
+# The file-local twin of forgejo-main-sync.sh's t25 cross-file sweep (it exists
+# so a coder-lane regression names this file, and so the CODER_WF mutation
+# override can bite): the {10,30,10} job map (push 30 = band top for Coder
+# agent-build variance over the observed 13m24s pr cell), and step-level 3 on
+# exactly the 2 diag + 1 leg-guard steps — never on the two output writers
+# (#1715 drops a killed step's GITHUB_OUTPUT writes).
 leg_w13() {
   [ -f "$WF" ] || fail "w13: $WF does not exist"
   if ! python3 - "$WF" <<'PY'
@@ -1157,8 +1150,6 @@ for jn, jd in sorted(jobs.items()):
     if jd.get('timeout-minutes') != TIME[jn]:
         bad(f'{jn}: timeout-minutes is {jd.get("timeout-minutes")!r}, expected {TIME[jn]} (the C17 blast-radius table: detect floor 10, push band-top 30 over the observed 13m24s pr cell, terminal floor 10)')
     steps = jd.get('steps') or []
-    if (steps[0].get('name') if steps else None) != 'dind debug toggle':
-        bad(f'{jn}: steps[0] is {steps[0].get("name") if steps else None!r}, expected the dind debug toggle (uniform steps[0], C17-2)')
     for s in steps:
         nm = (s.get('name') or '').strip().lower()
         if 'timeout-minutes' in s:
@@ -1173,7 +1164,7 @@ PY
   then
     return 1
   fi
-  ok "w13: C17 shape — all three jobs open with the dind debug toggle, the job timeouts are exactly {detect-changes 10, push 30, lane-complete 10}, and step-level 3 lands on exactly the 2 diag + 1 leg-guard steps (zero on the output writers and everywhere else) [C17 AC3/AC4]"
+  ok "w13: the timeout grid on this lane — job timeouts exactly {detect-changes 10, push 30, lane-complete 10}, and step-level 3 lands on exactly the 2 diag + 1 leg-guard steps (zero on the output writers and everywhere else) [C17 AC4; C18 grid-only]"
 }
 if want w13; then
   leg_w13 || fail "w13: see the w13 detail above"
