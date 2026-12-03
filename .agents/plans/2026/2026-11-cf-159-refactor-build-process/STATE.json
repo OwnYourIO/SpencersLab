@@ -491,7 +491,7 @@
       "test_session": "ses_dc5887f74ffe9Q0tkdohUX6WDB",
       "dev_session": "ses_dc5694e3effebSxdv6z6FlqVbx",
       "review_session": "ses_dc55d73e8ffe885gZ65ecyY5Va",
-      "commits": "plan+tests e4ce73f8e, dev (this wave's records), notes re-truths in records",
+      "commits": "plan+tests 2ac0caf70, records 9b074a7fc, dev 9096d48c1 (post-rebase SHAs on origin/main f1908a9a5; pre-rebase e4ce73f8e/b21b98dc8/270fa8b24. RUN SUPERSEDED 2026-12-03 at the wave's final legs: stale pre-ruling row setId a373a8ca reaped 2026-11-30; owner ruled YES, re-registered fresh setId 2ede362b-5e79-421b-905e-d0d51de25e0e takeover:true; no writes between reap and takeover.",
       "close_note": "C19 CLOSED 2026-12-03 on the D60 ENGINE FINDING (run #438: run-wide failure() froze advance-marker + push-argocd behind a red mirror leg with all needs green). advance-marker 359-char + push-argocd 257-char needs-scoped arms (positive success-or-skipped enumeration per OWN need, !cancelled() + ROLE tail byte-kept); C19-D1 re-truthed D47 to shape-equality. Fleet: 28 ok main-sync + siblings green (g7 self-cleared at land; standing admits d21/b9/t4/t8/cf160-p3/radiance-T2s; argocd-runbook r7 cleared at records). LIVE-FIRE AC (D48 posture): first post-merge fan must show BOTH gated jobs RUN over any mirror red + marker advance; both Blocked over a green builder set = D46(11), never a third arm. Owner legs: rotate proxy-backup PAT, land, read the fan.",
       "depends_on": [
         "C18"
