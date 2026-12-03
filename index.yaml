@@ -208,6 +208,18 @@ entries:
   actualbudget:
   - apiVersion: v2
     appVersion: 26.7.0
+    created: "2026-12-03T17:28:04.376555683Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: 28ee3bdc54154263e48ac4b9732207d6b8a1b7d267c4930777e5b93035061272
+    name: actualbudget
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/actualbudget-2026.12.17/actualbudget-2026.12.17.tgz
+    version: 2026.12.17
+  - apiVersion: v2
+    appVersion: 26.7.0
     created: "2026-12-03T17:08:25.021901771Z"
     dependencies:
     - name: app-template
@@ -459,6 +471,21 @@ entries:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/actualbudget-1.0.1/actualbudget-1.0.1.tgz
     version: 1.0.1
   amd-gpu:
+  - apiVersion: v2
+    appVersion: 1.31.0.12
+    created: "2026-12-03T17:28:04.682509861Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    description: AMD GPU device plugin (ROCm k8s-device-plugin) with product resource
+      naming, first-party app-template chart
+    digest: 87155a15d3dbed3ac6340eb863ffd5d31fcd3e75250b6d2a129af725f00924ce
+    name: amd-gpu
+    type: application
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/amd-gpu-2026.12.17/amd-gpu-2026.12.17.tgz
+    version: 2026.12.17
   - apiVersion: v2
     appVersion: 1.31.0.12
     created: "2026-12-03T17:08:25.330973613Z"
@@ -7808,6 +7835,23 @@ entries:
   forgejo-runner:
   - apiVersion: v2
     appVersion: 13.2.0
+    created: "2026-12-03T17:28:05.054546468Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    description: Forgejo Actions runner — a StatefulSet per release whose pods self-register
+      at first boot with one shared instance-scope runner token (privileged DinD sidecar
+      per pod), deployed once per target Forgejo instance (the dev ApplicationSet
+      installs it twice)
+    digest: 3ad426bcaf6ab8323f176aa4b1d003dab51b18258be0bdb079b4addde75a3d36
+    name: forgejo-runner
+    type: application
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/forgejo-runner-2026.12.4/forgejo-runner-2026.12.4.tgz
+    version: 2026.12.4
+  - apiVersion: v2
+    appVersion: 13.2.0
     created: "2026-12-03T17:08:25.655985179Z"
     dependencies:
     - name: app-template
@@ -11900,6 +11944,18 @@ entries:
   llama-swap:
   - apiVersion: v2
     appVersion: unified-vulkan-266
+    created: "2026-12-03T17:28:05.35546496Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: cf533c5c3c94143ce80316338bfc52ec430ecdaa1802063fc2ec609f4b84549f
+    name: llama-swap
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/llama-swap-2026.12.17/llama-swap-2026.12.17.tgz
+    version: 2026.12.17
+  - apiVersion: v2
+    appVersion: unified-vulkan-266
     created: "2026-12-03T17:08:25.931237514Z"
     dependencies:
     - name: app-template
@@ -15616,6 +15672,18 @@ entries:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/qdrant-1.0.0/qdrant-1.0.0.tgz
     version: 1.0.0
   radiance:
+  - apiVersion: v2
+    appVersion: 2.4.1
+    created: "2026-12-03T17:28:05.67464534Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: ff9704aa6ffbf2153459ddad04910d1fc43db0217d38e953edd8bdc81eb1a96e
+    name: radiance
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/radiance-2026.12.17/radiance-2026.12.17.tgz
+    version: 2026.12.17
   - apiVersion: v2
     appVersion: 2.4.1
     created: "2026-12-03T17:08:26.232954544Z"
@@ -21455,4 +21523,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-03T17:08:26.235871948Z"
+generated: "2026-12-03T17:28:05.676960685Z"
