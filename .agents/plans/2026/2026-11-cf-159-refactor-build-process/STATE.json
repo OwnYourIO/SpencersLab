@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-02T23:48+00:00",
+  "updated_at": "2026-12-03T02:00+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -465,8 +465,16 @@
       "note": "C17 planned 2026-12-02 (agent-plan, owner GO 2026-12-02 FULL PACKAGE = RESEARCH R7 P1 pin + P3-as-toggle + P2 timeouts; design calls C17-1..C17-8 recorded in chunks/C17.md — the launch brief scoped DECISIONS.md out of this round, coord may mirror). A1: chart dind pin 29.9.2-dind -> 29.9.3-dind (moby#54017 daemon-wide API stall FIXED in 29.9.3, R7 Q1; the chart's own gid-2375 law satisfied — evidence stamped INTO the supplementalGroups comment with URLs: alpine CLI base runs addgroup -g 2375 -S docker, 29/dind is FROM docker:29-cli and adds no group, hub tag digest-equal to 29.9.3-dind-alpine3.24). A2 (owner ruling: vars.DIND_DEBUG + workflow toggle, NO chart --debug): 'dind debug toggle' as steps[0] of ALL 14 step-bearing jobs (roster 1/4/6/3 main-sync/containers/charts/coder; main-sync's five uses:-call jobs cannot carry steps — engine truth pinned), exactly-'true'->debug else info, POST /loglevel via curl -sf -m 5 --unix-socket, unfailable || echo announce (the toggle's own curl rides the wedged daemon: -m 5 is the bound, announce is the designed outcome). A3: job-level timeout-minutes on all 19 jobs (call jobs 90 owner-call > worst serial chain ~85; containers {10,30,30,10}, charts {10,15,20,15,15,10}, coder {10,30,10}, advance-marker 10) + step-level timeout-minutes: 3 on EXACTLY nine output-free echo steps (five diag — brief said three, MEASURED five — + four C16 leg guards); NEVER on the seven output-producing steps (forgejo/runner #1715 drops a killed step's GITHUB_OUTPUT writes — the C05 unresolved-literal class). Timeout kills are terminal states => D52-safe; zero new job if: anywhere. Test fold roster: dev-forgejo-runner 62->63 (t2/t13 tag re-aims + NEW stamp leg; the brief's tests/infra/forgejo-runner-chart.sh DOES NOT EXIST), main-sync 23->26 (toggle roster + timeout grid + call-jobs-no-steps sweeps; t18 EVENT_SHA / t21 fan-entry cite re-aims — the real positional teeth; NO literal 253/257 line-count pin exists), containers 53->54, charts 53->54 with t45 49->60 MEASURED (+14 toggle blocks), coder 12->13; leg-guard steps[0]->steps[1] + lane-complete len(steps) 1->2 re-aims; fleet otherwise [V] zero-diff (gpu 22 has zero dind pins). Mobby honesty: moby#53614 (per-container exec wedge) is NOT fixed by 29.9.3 — toggle + timeouts are its only repo-side mitigations. Owner legs: land in a runner-fleet-restart window (chart bump restarts pods via ArgoCD); optionally set DIND_DEBUG=true (Forgejo repo Settings -> Actions -> Variables)."
     },
     "C18": {
-      "status": "planned",
+      "status": "done",
       "wave": 18,
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1 (zero MAJOR; MINOR-1 t24 ok-prose backticks routed to agent-test + fixed; NIT-1 stale battery line fixed by plan agent per ruling A; NIT-2 accepted-as-ruled per C18-D4; 24/24 mutation teeth)",
+      "test_session": "ses_dc6d74f3cffeEsTPfJFBNJnxH3 (MINOR-1 follow-up same session)",
+      "dev_session": "ses_dc69dee6bffeklfV7a2fRefjhH",
+      "review_session": "ses_dc68c8a8bffe10l04AKc60Ue6o",
+      "commits": "plan 4ca484608, tests 726310373, dev 9000164a2 (6 files +61/-198)",
+      "close_note": "C18 CLOSED 2026-12-03 (owner ruling replaces C17-A2): 14 in-lane toggle blocks removed md5-proven (pure-deletion -196, re-insertion rebuilds HEAD byte-for-byte per reviewer); set-dind-debug.yaml NEW 59 lines byte-exact-from-spec — dispatch-only, 'debug' input (exactly true->debug else info), [0..9] static poller-slot matrix (pod-local sockets: 10 jobs x capacity-1 = fleet coverage; replicas coupling + restart-reverts commented), fail-loud POST (ruling A: run-block-scoped zero-||), fail-fast:false, timeout 5, zero if:/vars:/secrets:. Re-cites measured (:97 EVENT_SHA; :212-218 byte-identical; :136 unchanged). FLEET: 27/54+d21/54(t45=50 nine-file)/13/63 + gpu 17+g7-admitted (22 ok empty-base — self-clears at land; C17-A1 tag drift is exactly what g7 flags) + nine-fence ci-surface (t4/t8 admits) + aislop 0/0. Debug posture final state: hand-dispatch set-dind-debug with debug=true after any incident to arm capture, false/absent to revert; no lane footprint, no repo var. Pre-existing debts recorded this wave: cf160 p3 (names deleted pipeline-dispatch.md), gpu g7 self-clears at land.",
       "depends_on": [
         "C17"
       ],
