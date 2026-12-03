@@ -1633,6 +1633,9 @@ radiance:
     # lane SPANS POOLS (fn 2 of the amd.com/gpu-r9700 pair, the TP1 1 of the
     # single-card amd.com/gpu-w7900), so that row is claim-SCHEDULABLE and
     # RAM-blocked (110 + 24, or fn's twin at 110 + 110, plus ~25 over 137.5).
+    # [2026-12-03 cf-161 D27: the q27 pair moved to 40Gi the same day — the
+    # sums re-derive to 110 + 40 + ~25, same block and stronger; the cell
+    # above stands as its era's record.]
     # The 2-of-2 claim-block survives only within the TP2 tier, lane against
     # lane. The retired causal "so" at the replicas note below ("fn UP claims
     # BOTH cards, so the q27 lane only comes up after fn is scaled down")
@@ -1774,7 +1777,8 @@ radiance:
                 value: "96"
               # [2026-12-03 cf-161 D26 — owner ruled 4096 -> 16384 on the
               # 110Gi-class flash lanes (the q27 trio keeps 4096, its own
-              # entry carries that reason). The live i4r boot repeats the
+              # entry carries that reason — [2026-12-03 cf-161 D27, dated:
+              # superseded the same day, the trio moved to 40Gi/16384]). The live i4r boot repeats the
               # kv-tiers warning verbatim: "the host tier (--prefix-cache-
               # mib, 4.00 GiB, 509848 tokens) is full of context used more
               # recently ... a larger --prefix-cache-mib holds more" — the
@@ -1826,6 +1830,12 @@ radiance:
               # arithmetic above; receipt-gated by U-1). The new premise unlocks
               # the flash-TP1 + q27 co-boot row: 110 + 24 = 134 <= 137.5 — YES,
               # schedulable AND RAM-feasible as a pair on the gpu node.
+              # [2026-12-03 cf-161 D27, dated: this pair table is the 24Gi-era
+              # record — the q27 trio's band moved to 40Gi by owner ruling
+              # today; the live table is fn/flash-TP1/i4r/longctx 110, q27
+              # trio 40. The 134 <= 137.5 row no longer computes (110 + 40 =
+              # 150 > ~140 allocatable): q27 + any 110-class co-boot is now
+              # SCHEDULE-BLOCKED, see the radiance-q27 lane's D27 bracket.]
               # [2026-11-30 cf-161 C04 — annotate, never rewrite: the W7900
               # repoint (owner Q5 ruling) inverts this co-boot row — both TP1
               # lanes now claim the single-card amd.com/gpu-w7900 pool, so
@@ -2001,6 +2011,14 @@ radiance:
 # lane against lane. And the row the Q9 premise unlocked inverted: flash-TP1 +
 # q27 is now CLAIM-blocked (1 + 1 over the one-card W7900 pool) — its
 # 134 <= 137.5 RAM answer is unreachable, at most one TP1 UP.]
+# [2026-12-03 cf-161 D27, dated — one rider for this header's 24Gi-era
+# cells: the q27 trio's band moved to 40Gi by owner ruling today, so every
+# 110 + 24 (and 24 + 24) sum above re-derives to 110 + 40 (40 + 40); the
+# polarities above all hold unchanged (the 110-class rows were already
+# RAM-blocked and are now SCHEDULE-blocked outright; the TP2+TP2 40 + 40 +
+# ~25 = 105 row stays RAM-feasible but stays claim-blocked, 2 + 2 > 2).
+# The cells stand as their era's record — the live ledger is in the three
+# q27 lanes' D27 brackets.]
 radiance-q27:
   app-template:
     # The pack ledger's home AND the fetch FORM's PACK (the chart-side FORM
@@ -2112,6 +2130,11 @@ radiance-q27:
             # VRAM-split receipt that confirms or corrects (C16 note hands
             # it up; limit.context moves only by a DECISIONS line then,
             # never by silent retarget).
+            # [2026-12-03 cf-161 D27, dated: the 4096 figure and the
+            # tier-smaller-than-one-conversation warning above are the
+            # pre-D27 record — the band ruling moved this lane's tier to
+            # 16384 (16 GiB, >= the ~8 GiB one-conversation cost), the
+            # warning retires; the WILDE-patch provenance note stands.]
             # [2026-11-23 C02 — annotate, never rewrite]: the ~32 KiB/token
             # figure above is SUPERSEDED for sizing by V3's ~64 KiB
             # effective per-token cost — at the ~64 KiB cost the 262144
@@ -2175,8 +2198,34 @@ radiance-q27:
               # lands HERE as one env edit once the owner moves the band (or
               # rules this tier accept-and-record at 4096). The TTL half of
               # D26 costs no RAM and lands now.]
+              # [2026-12-03 cf-161 D27 — OWNER RULED THE BAND MOVE (option B
+              # of the D26 hold, DECISIONS D27): the pair below moves
+              # 24Gi -> 40Gi and this lane TAKES the raise, 4096 -> 16384 —
+              # the one-env flip D26 pre-authorized, now FUNDED. Ledger at
+              # 40Gi: printed budget 28-32 GiB (tier 16 + slot store ~11.25
+              # at the fallback seqs 8 + base ~1-5) rides inside 40 with
+              # ~8 GiB slack; the boot print adjudicates (D28(6)) and the
+              # 1/8-host-RAM slot cap (~17.98 GiB here) plus the cf-143 D30
+              # print-vs-cgroup law still govern. The tier-smaller-than-one-
+              # conversation warning the bracket above anticipated RETIRES
+              # at 16 GiB (one 262144 i8 conversation is ~8 GiB). The D26
+              # HOLD bracket above is the dated record of the gate; D27 is
+              # that gate's closure, dated today. SCHEDULE CONSEQUENCE,
+              # stated once here and pointed to by the two q27 siblings:
+              # this 40Gi pair + any 110Gi-class lane sums 150 against the
+              # ~140 GiB node allocatable — co-booting a q27 lane WITH a
+              # 110-class lane is now SCHEDULE-BLOCKED (the 24Gi pair fit
+              # marginally: 134 <= 137.5); the resting-at-0 + deliberate-
+              # scaled-up discipline (the switch law above) is load-bearing
+              # for SCHEDULING now, not only for KV. [2026-12-03 D27
+              # round-2, MINOR-1, dated: both bases name-checked — the Q9
+              # premise's allocatable-class is the suite constant
+              # PREMISE_ALLOCATABLE_GIB 137.5 (premise total 139.7), the
+              # node's own boot print says 143.81; "~140" is the same
+              # figure rounded. The verdict is identical at 137.5, 139.7
+              # or the rounded 140: 150 > all of them.]]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "4096"
+                value: "16384"
               # [2026-12-03 cf-161 D26 — TTL 0: the lane keeps retained
               # prefix entries and snapshots until the memory is wanted
               # (rad_core.h:1149-1151; the engine's silent 3600 s expiry is
@@ -2233,13 +2282,23 @@ radiance-q27:
               # weights) land borderline, so 262144 keeps its ruling and the
               # print adjudicates. No throughput or capacity gain is claimed —
               # zero W7900 perf data exists (RESEARCH §6, confidence 2/10).
+              # [2026-12-03 cf-161 D27 — THE BAND RULING this pair's
+              # print-gate awaited (D10/Q9): 24Gi -> 40Gi request==limit,
+              # pair stays EQUAL (Guaranteed law untouched), cpu and the
+              # W7900 claim byte unchanged. FUNDED ledger and the SCHEDULE
+              # statement ride the PRE entry's D27 bracket (one statement
+              # per lane); here only the local truth: the 16-20 GiB band
+              # paragraphs and the 24Gi host-math above price the PRE-D27
+              # era and stand as its record — at 40Gi the ledger is the
+              # 28-32 GiB printed budget with ~8 slack, the boot print
+              # adjudicates (D28(6)), the D30 print-vs-cgroup law governs.]
               requests:
                 cpu: "8"
-                memory: "24Gi"
+                memory: "40Gi"
                 amd.com/gpu-w7900: "1"
               limits:
                 cpu: "8"
-                memory: "24Gi"
+                memory: "40Gi"
                 amd.com/gpu-w7900: "1"
         # No initContainers here (D35): the staging init is chart mechanism —
         # the pinned curl image, the hash budget, the stage posture and the
@@ -2428,7 +2487,10 @@ radiance-flash-tp1:
               # [2026-11-28 cf-160 batched Q9: 110Gi/110Gi STANDS for this lane —
               # same ~66 GiB-class working set as fn; alone on the pool it fits
               # the 137.5 allocatable-class premise with the ~25 GiB resident
-              # budget; paired with q27 it is the unlocked co-boot row, 134 <= 137.5.]
+              # budget; paired with q27 it is the unlocked co-boot row, 134 <= 137.5.
+              # [2026-12-03 cf-161 D27: the q27 pair moved to 40Gi — the row
+              # re-derives 110 + 40 = 150 > ~140, SCHEDULE-BLOCKED; the C04
+              # claim-block rider below already retired the row anyway.]]
               # [2026-11-30 cf-161 C04, annotate never rewrite: the co-boot row
               # above was the SHARED-pool era; on the W7900 the pair is
               # claim-blocked (both TP1 lanes claim the one-card pool). The
@@ -2506,7 +2568,10 @@ radiance-q27-tp2:
         # and RAM-feasible (24 + 24 + ~25 ≤ 137.5), the YES row C04 opens,
         # boot-print gated like every cell; flash-TP1 + this lane spans pools
         # too but is RAM-blocked (110 + 24 + ~25 > 137.5). The strata cell is
-        # gpu-ai-era history.]
+        # gpu-ai-era history. [2026-12-03 cf-161 D27: the q27 pairs moved to
+        # 40Gi — 110 + 40 + ~25 is further over the same premise; the 24 + 24
+        # YES row becomes 40 + 40 + ~25 = 105, still RAM-feasible and still
+        # claim-blocked; polarities unchanged.]
         replicas: 0
         containers:
           radiance:
@@ -2519,7 +2584,9 @@ radiance-q27-tp2:
             # [2026-12-03 cf-161 D26, dated: EIGHT entries — the count above
             # is the C03-era one and the tier byte was already its seventh;
             # the OPTIONAL TTL channel authored 0 makes the eighth, and the
-            # tier stays 4096 per the 24Gi-band reason at that entry.]
+            # tier stays 4096 per the 24Gi-band reason at that entry.
+            # [2026-12-03 cf-161 D27, same day: the byte moved to 16384 with
+            # the band ruling — the entry itself carries it.]]
             # [2026-11-23 C02, RESEARCH V5/S10 — the "not a memory story"
             # claim above is corrected in the card-VRAM sense, never erased]:
             # the "zero extra usable VRAM" reading is TRUE for the host-RAM
@@ -2537,7 +2604,9 @@ radiance-q27-tp2:
             # RADIANCE_TP_WIRE wht6 is the fixed OQ-G add text; the dense
             # context terms ride unchanged from q27 (per-session 200000
             # ceiling, the Wilde 4096 tier with its expected
-            # smaller-than-one-conversation boot warning).
+            # smaller-than-one-conversation boot warning). [2026-12-03
+            # cf-161 D27: the tier moved to 16384 and the warning retires;
+            # the 4096-era sentence stands as record.]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
@@ -2578,8 +2647,17 @@ radiance-q27-tp2:
               # "smaller-than-one-conversation" boot warning above stays the
               # lane's expected shape AT 4096 — at 16384 it would retire,
               # but only a band move makes 16384 fundable here.]
+              # [2026-12-03 cf-161 D27 — the band ruling landed the same day
+              # (option B of the D26 hold): this pair moves 24Gi -> 40Gi
+              # below and the raise is TAKEN, 4096 -> 16384. Funded ledger,
+              # the 1/8 slot cap, the D30 print-vs-cgroup law and the
+              # SCHEDULE-BLOCKED consequence (110 + 40 = 150 > ~140) all
+              # carry one clear statement at the radiance-q27 lane's entry
+              # of this name — same D27 ruling governs here, pointed to not
+              # re-pasted. The warning shape the bracket above calls
+              # expected AT 4096 RETIRES at 16 GiB.]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "4096"
+                value: "16384"
               # [2026-12-03 cf-161 D26 — TTL 0 (owner "keep until memory
               # wanted"); turns off the silent 3600 s prefix/snapshot expiry
               # (rad_core.h:1149-1151). RAM-neutral.]
@@ -2598,13 +2676,20 @@ radiance-q27-tp2:
               # quoted overlay idiom the fn lane ships, at this block (an
               # unquoted value is a different Helm type; a straggler claim
               # number PENDINGs the pod forever).
+              # [2026-12-03 cf-161 D27 — pair moves 24Gi -> 40Gi under the
+              # band ruling (option B of the D26 hold); funded ledger, slot
+              # cap, D30 law and the SCHEDULE-BLOCKED consequence carry
+              # their one statement at the radiance-q27 lane. The Q9
+              # relocation cell above and the "24Gi stands" arithmetic are
+              # the pre-D27 record, annotated not erased; cpu and the
+              # quoted claim "2" unchanged, pair stays EQUAL (Guaranteed).]
               requests:
                 cpu: "8"
-                memory: "24Gi"
+                memory: "40Gi"
                 amd.com/gpu-r9700: "2"
               limits:
                 cpu: "8"
-                memory: "24Gi"
+                memory: "40Gi"
                 amd.com/gpu-r9700: "2"
 # cf-161 C03 — THE SMALLER-KV TP2 VARIANT (owner Q4 ruling 2026-11-30: convert
 # radiance-q27-tp2 into the CURRENT-KV lane AND ADD this one, so the card's "two
@@ -2666,7 +2751,8 @@ radiance-q27-i4r:
         # this lane is 1 + 2 > 2" predates the W7900 repoint (owner Q5
         # ruling): flash-TP1 now claims the separate single-card
         # amd.com/gpu-w7900, so that row SPANS POOLS — claim-SCHEDULABLE,
-        # RAM-blocked at 110 + 24 + ~25 > 137.5.]
+        # RAM-blocked at 110 + 24 + ~25 > 137.5. [2026-12-03 cf-161 D27: the
+        # q27 pairs moved to 40Gi — 110 + 40 + ~25, same block stronger.]
         replicas: 0
         containers:
           radiance:
@@ -2681,7 +2767,9 @@ radiance-q27-i4r:
             # the receipt gate reads that digit per lane (D49).
             # [2026-12-03 cf-161 D26, dated: EIGHT entries — the OPTIONAL TTL
             # channel authored 0 like every fleet lane; the tier byte stays 4096
-            # per the 24Gi-band reason at that entry.]
+            # per the 24Gi-band reason at that entry. [2026-12-03 cf-161 D27,
+            # same day: the byte moved to 16384 with the band ruling — the
+            # entry itself carries it.]]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-27b-iq8r-dflash.rad
@@ -2736,8 +2824,16 @@ radiance-q27-i4r:
               # (D10/Q9), so the raise lands here as one env edit after that
               # ruling, never before it. The warning stays anticipated AT
               # 4096.]
+              # [2026-12-03 cf-161 D27 — that ruling landed the same day
+              # (option B of the D26 hold): pair moves 24Gi -> 40Gi below,
+              # tier TAKES the raise 4096 -> 16384; funded ledger (28-32
+              # GiB printed budget inside 40), the slot cap, the D30 law
+              # and the SCHEDULE-BLOCKED consequence carry their one
+              # statement at the radiance-q27 lane — same ruling, pointed
+              # to. The smaller-than-one-conversation warning above
+              # (pre-D26 record) retires with the 16 GiB tier.]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "4096"
+                value: "16384"
               # [2026-12-03 cf-161 D26 — TTL 0 (owner "keep until memory
               # wanted"); the RAM-neutral half of the ruling lands on every
               # lane now (rad_core.h:1149-1151).]
@@ -2755,13 +2851,20 @@ radiance-q27-i4r:
               # unquoted value is a different Helm type; a straggler claim number
               # PENDINGs the pod forever). Guaranteed QoS needs the pair EQUAL —
               # a burstable lane OOM-kills the cards it is holding.
+              # [2026-12-03 cf-161 D27 — the 27B band HELD sentence above is
+              # the pre-D27 record: the band ruling (option B of the D26
+              # hold) lands this pair at 40Gi EQUAL, request==limit. Funded
+              # ledger, slot cap, D30 law and the SCHEDULE-BLOCKED
+              # consequence: one statement at the radiance-q27 lane,
+              # pointed to. Smaller-KV watch-the-print reason stands; the
+              # print now rides the 40Gi era.]
               requests:
                 cpu: "8"
-                memory: "24Gi"
+                memory: "40Gi"
                 amd.com/gpu-r9700: "2"
               limits:
                 cpu: "8"
-                memory: "24Gi"
+                memory: "40Gi"
                 amd.com/gpu-r9700: "2"
 # cf-161 C03 rework round (DECISIONS D12, owner scope change 2026-11-30):
 # THE FLASH KV SIBLING — a SECOND RELEASE of the flash pack, fn's smaller-KV
@@ -3028,7 +3131,8 @@ radiance-i4r:
               # context used more recently ... a larger --prefix-cache-mib
               # holds more" (EXPLORE D26 knob-truth live receipt). 4096 ->
               # 16384 on the 110Gi-class flash lanes (the q27 trio's 24Gi
-              # band carries its own reason). The tier is a single global,
+              # band carries its own reason — [2026-12-03 cf-161 D27, dated:
+              # superseded the same day, the trio moved to 40Gi/16384]). The tier is a single global,
               # not per rank (engine.h host_pinned_bytes): +12 GiB host RAM
               # per booted lane, no tp multiplier, and at this lane's
               # printed block rate the raised tier holds ~2M tokens of

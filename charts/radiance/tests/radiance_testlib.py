@@ -413,12 +413,15 @@ Q27_PROFILE = {
     # beside RADIANCE_MODEL_PATH; the :? guard refuses a lane that rides
     # nothing).
     "--kv-cache-dtype": "i8",
-    "--prefix-cache-mib": "4096",             # Wilde's operational patch, NOT the card's
-    #                                          # (§R19-Q2); below one 200K fp8 conversation,
-    #                                          # so the boot warning is EXPECTED.
-    #                                          # [2026-12-03 D26: the q27 trio HELD at
-    #                                          # 4096 — the band ledger rules the flash
-    #                                          # lanes' tier up; this byte is NOT in it]
+    "--prefix-cache-mib": "16384",            # [2026-12-03 D27, dated: the tier flip D26
+    #                                          # pre-authorized is FUNDED — 4096 -> 16384
+    #                                          # on the q27 trio, inside the ruled 40Gi
+    #                                          # band (16 GiB >= the ~8 GiB one-conversation
+    #                                          # cost, so the below-one-conversation boot
+    #                                          # warning the 4096 era EXPECTED is retired as
+    #                                          # EXPECTED-true; the boot print adjudicates).
+    #                                          # Wilde's operational patch history (§R19-Q2)
+    #                                          # and the D26 HELD statement are 4096-era truth.]
     "--prefix-cache-ttl": "0",                # [2026-12-03 D26: TTL 0 fleet-wide]
     "--host": "::",
     "--port": "8000",
@@ -444,7 +447,12 @@ Q27_ABSENT_FLAGS = (
     "--num-speculative-tokens",
 )
 
-Q27_MEMORY = "24Gi"     # request==limit Guaranteed pair (D54(3)); cpu "8" was
+Q27_MEMORY = "40Gi"     # [2026-12-03 D27, dated: owner-ruled band move 24Gi -> 40Gi —
+#                        # the D10/Q9 owner-gated path, authority DECISIONS D27 (option B
+#                        # of the D26 hold); printed budget 28-32 GiB (tier 16 + slot store
+#                        # ~11.25 at fallback seqs 8 + base ~1-5) rides inside 40 with ~8
+#                        # GiB slack; boot print adjudicates (D28(6), D30 print-vs-cgroup).]
+#                        # request==limit Guaranteed pair (D54(3)); cpu "8" was
 #                        # chart-INHERITED while the chart shipped a resources
 #                        # map (map deep-merge adds/updates, never removes —
 #                        # D26). C03 moved the chart to a mechanism-only shell:
@@ -468,18 +476,33 @@ Q27_HEADROOM_GIB = "9.80"   # ERA CONSTANT — the gpu-ai-node figure, history o
 # same cells (fn 110/110 RE-DERIVED, flash-TP1 110/110, q27 24/24, q27-tp2
 # 24/24); the PREMISE and the co-boot verdict move: flash-TP1 + q27 becomes a
 # schedulable AND RAM-feasible pair on the new node.
+# [2026-12-03 D27, dated: the cells above are the 24Gi-era table — the trio
+# pairs moved to 40Gi and the q27-co-boot verdict above re-derives to
+# SCHEDULE-BLOCKED (110 + 40 = 150 > ~140 allocatable-class); the premise
+# terms themselves are unmoved.]
 PREMISE_TOTAL_GIB = "139.7"        # 150 GB decimal
 PREMISE_ALLOCATABLE_GIB = "137.5"  # total minus ~2 GiB k3s/kernel reservations
 RESIDENT_SYSTEM_BUDGET_GIB = "25"  # generous budget of gpu's resident stack
 USABLE_ONE_GPU_POD_GIB = "112.5"   # 137.5 - 25: one big GPU pod's envelope
 Q27_NODE_ALLOCATABLE_GIB = PREMISE_ALLOCATABLE_GIB
 FN_COBOOT_MARGIN_GIB = "2.5"       # 137.5 - (110 + 25): fn + resident stack
-FLASH_Q27_COBOOT_SUM_GIB = "134"   # 110 + 24 <= 137.5 — the unlocked YES row
+# [2026-12-03 D27, dated — RETIRED AS DEAD TRUTH, re-pinned as the BLOCKED row]:
+# the 134 sum (110 + 24) and its "unlocked YES" verdict were the 24Gi-era
+# ledger. The trio pairs now ride 40Gi (DECISIONS D27), so the flash + q27
+# co-boot sums 110 + 40 = 150 against ~140 allocatable-class: SCHEDULE-BLOCKED
+# outright (it was RAM-marginal before), and the resting-at-0 + deliberate
+# scale-up discipline is load-bearing for SCHEDULING, not just KV. No suite
+# leg consumed the old 134 value (grep-verified at retirement) — the constant
+# stays as the ledger of the BLOCKED fact, never deleted silently.]
+FLASH_Q27_COBOOT_SUM_GIB = "150"   # 110 + 40 = 150 > ~140 allocatable — SCHEDULE-BLOCKED
 Q9_PAIR_TABLE = {
+    # [2026-12-03 D27, dated: the q27 trio rows re-pin 24Gi -> 40Gi by the owner
+    # band ruling (DECISIONS D27) — the SINGLE source the d10 params and the
+    # q27 pair legs derive; the 110Gi-class rows are unmoved.]
     "radiance": ("110Gi", "110Gi"),
-    "radiance-q27": ("24Gi", "24Gi"),
+    "radiance-q27": ("40Gi", "40Gi"),
     "radiance-flash-tp1": ("110Gi", "110Gi"),
-    "radiance-q27-tp2": ("24Gi", "24Gi"),
+    "radiance-q27-tp2": ("40Gi", "40Gi"),
 }
 Q27_CATALOG_PRIOS = {   # OQ-16 approved: each STRICTLY below fn's 9/5/1,
     "urgent": 8,        # higher-wins polarity NOT inverted, fn rows
@@ -856,7 +879,9 @@ FLASH_TP1_TRANSCRIPTION = ("e7536b2c9^", "charts/radiance/values.yaml")
 Q27_TP2_APP_NAME = "radiance-q27-tp2"
 Q27_TP2_RELEASE = CLUSTER + "-" + Q27_TP2_APP_NAME       # gpu home since cf-160 C02
 Q27_TP2_SERVED_ID = "qwen3.8-27b-radiance-tp2"
-Q27_TP2_MEMORY = "24Gi"             # q27's pair held (D28(6): the boot print adjudicates)
+Q27_TP2_MEMORY = "40Gi"             # [2026-12-03 D27: trio band move 24Gi -> 40Gi, owner-ruling
+#                        # authority DECISIONS D27 — same ruling as Q27_MEMORY beside it]
+                        # q27's pair held (D28(6): the boot print adjudicates)
 Q27_TP2_CLAIM_COUNT = "2"           # both cards: the TP2 shape of the same pool
 Q27_TP2_PEER_FLOOR = 2              # == this lane's own default class
 Q27_TP2_CATALOG_PRIOS = {"urgent": 6, "default": 2, "low": 1}
@@ -885,7 +910,9 @@ Q27_TP2_EXTRA_FLAGS = ("--tp", "2", "--tp-wire", "wht6")   # the ONLY add over t
 Q27_I4R_APP_NAME = "radiance-q27-i4r"
 Q27_I4R_RELEASE = CLUSTER + "-" + Q27_I4R_APP_NAME   # gpu home — U-6's gpu-ai naming is retired with the rebase
 Q27_I4R_SERVED_ID = "qwen3.8-27b-radiance-i4r"
-Q27_I4R_MEMORY = "24Gi"              # the q27-TP2 held pair (D10 law: no memory value moves in C03;
+Q27_I4R_MEMORY = "40Gi"              # [2026-12-03 D27: trio band move 40Gi pair, owner-ruling
+#                                      # authority DECISIONS D27 — the D10 exception path, not a violation]
+#                                      # the q27-TP2 held pair (D10 law: no memory value moves in C03;
 #                                      the C04 48 GB re-pricing is that chunk's own receipt-gated act)
 Q27_I4R_CLAIM_COUNT = "2"            # both cards: the TP2 shape of the same pool (NOTES at-most-one-TP2-up)
 Q27_I4R_KV_DTYPE = "i4r"             # the lane's AUTHORED RADIANCE_KV_CACHE_DTYPE value (C03)

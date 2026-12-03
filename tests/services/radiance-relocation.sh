@@ -163,19 +163,22 @@ doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
 # the first such weight), so the byte-unchanged set ends at the pack ledger:
 # the replacements are IQR-V4 (flash) and IQ8R-DFlash (q27), LFS shas
 # registry-grounded 2026-11-30. Designed-red until C02 lands the swap.
+# [2026-12-03 D27, dated: the q27 trio mem cells re-pin 24Gi -> 40Gi with the
+# owner band ruling (DECISIONS D27) — guard-side staleness, the p4 diagnostic
+# named exactly these three rows; TP/claim/pack columns are unmoved.]
 TABLE = {
     "radiance":         {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
-    "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "24Gi"),
+    "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("40Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
     "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
-    "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("24Gi", "24Gi"),
+    "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
     # cf-161 first round's rebased fifth (geometry identical to its q27-TP2
     # sibling) joins the pair read at rework C03, closing the loop that
     # predates it; the rework sixth mirrors fn (D12).
-    "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("24Gi", "24Gi"),
+    "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
     "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
                      "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},

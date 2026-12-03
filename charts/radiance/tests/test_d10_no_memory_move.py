@@ -22,6 +22,17 @@ landed on this branch, every lane rides the fallback 8 (slot math unchanged).
 [2026-12-02: superseded for radiance-i4r alone by the admission ruling — D24 —
 that lane rides 12 then, 20 since [2026-12-03, D26], and its slot math follows
 its own seqs; no memory value moves.]
+
+[2026-12-03 human **D27 — THE OWNED EXCEPTION PATH, dated authority**: the
+q27 TRIO (radiance-q27, -q27-tp2, -q27-i4r) moves 24Gi -> 40Gi (request==
+limit) with the tier flip 4096 -> 16384 — owner-ruled (option B of the D26
+hold, DECISIONS D27). This is the law's OWN owner-gated band-move path, not a
+violation: the D10 rule bars an agent moving a memory value, and the owner
+ruled this move with its printed-budget pricing (28-32 GiB inside 40, boot
+print adjudicates under D28(6)/D30). The pins below DERIVE the new pairs from
+Q9_PAIR_TABLE — a leg that still demanded 24Gi would be the pass-on-stale
+class; the 110Gi-class rows stay unmoved and the no-helpful-re-pin teeth bite
+every UNRULED byte exactly as before.]
 [cf-161 C03 re-freeze, dated: the rebased fifth lane radiance-q27-i4r keeps
 the 24Gi band — the D10 law carries verbatim across the rebase; its leg is
 designed-red naming C03 until the block lands.]
@@ -47,7 +58,8 @@ import radiance_testlib as R
 
 # The pair table (cf-160 Q9; the D10/D7 era name HELD_MEMORY survives as the
 # leg's identity): fn + flash-TP1 hold the 110Gi working-set class, the 27b
-# lanes the 24Gi band. Values match R.Q9_PAIR_TABLE — the SINGLE source; a
+# lanes their RULED band ([2026-12-03 D27: 40Gi, was the 24Gi era]). Values
+# match R.Q9_PAIR_TABLE — the SINGLE source; a
 # divergence here reddens the Q9 conformance legs, this dict no longer
 # duplicates it for the four relocated lanes. The rebased q27-i4r lane holds
 # the 24Gi band with its q27-TP2 sibling (D-4 carries); the rework-round flash

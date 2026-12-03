@@ -139,3 +139,19 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
    session commits, sole-committer intact) and recorded rather than smoothed; a provider HTTP
    403 also killed one dev launch before any work landed — plain retry of the same sessionID
    resumed clean (no reconcile needed, verified via clean git status on the target file).
+ - [test D27 r3, 2026-12-03, PLANT-TEETH PYCACHE TRAP]: a same-size, same-second sed+cp
+   plant/restore cycle left a stale __pycache__ .pyc alive (mtime+size granularity), so the
+   first tooth-(b) run printed a MIXED stale message. Law: `rm -rf __pycache__` between
+   plant and restore whenever the edit can keep the file size. Caught, purged, tooth
+   re-proven clean by the lane itself.
+- [test D27 wave, 2026-12-03, three records]: (1) the C03 pre-move fixtures are UNTOUCHABLE
+  (capture law: never edited, never re-pointed), so a ruled MEMORY move converts the
+  invariance leg, not the fixture: memory now pins the single-source Q9_PAIR_TABLE band and
+  every OTHER resources byte (claim pair, cpu) keeps fixture byte-equality — fn's ruled band
+  equals its fixture byte, so only the ruled q27 move can pass, silently-free drift cannot.
+  (2) FLASH_Q27_COBOOT_SUM_GIB had ZERO suite consumers at retirement (grep-verified): the
+  constant is re-pinned 134 -> 150 as the SCHEDULE-BLOCKED ledger; NO leg computes the sum
+  itself — the pair tables pin the two inputs, the verdict rides dated prose. (3) A ruled
+  memory move reddens a SECOND embedded pair table the handoff did not name —
+  tests/services/radiance-relocation.sh TABLE (p4); guard-side staleness re-derived dated
+  D27. Lesson: `grep -rn "24Gi" tests/ charts/*/tests/` belongs in every band-move handoff.

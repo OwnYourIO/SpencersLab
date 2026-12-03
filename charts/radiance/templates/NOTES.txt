@@ -87,6 +87,15 @@ fold shape are unchanged — and the fleet's two prefix-cache bytes (size 4096
 -> 16384 on the three 110Gi-class flash lanes, plus a new OPTIONAL
 RADIANCE_PREFIX_CACHE_TTL authored 0 on every lane) pair-move identically on
 both flash pair members, so the fold never sees them as authored differences]
+[2026-12-03 owner ruling D27: the q27 trio's tier byte completes the fleet
+byte — 4096 -> 16384 on radiance-q27, -q27-tp2 and -q27-i4r too, under the
+band ruling (24Gi -> 40Gi) that funds it. The leaf SET and the fold shape
+are again UNCHANGED: the size byte is not an authored leaf anywhere, it
+pair-moves identically on the pair members that share it, and the band move
+is DATA, not FORM — the chart renders no byte of a memory pair, every lane
+keeps the same optional-channel law. All seven lanes now author 16384
+(flash-tp1's tier stays absent by its streaming gate) with TTL 0, the
+D26-era "waits for an owner band move" note closed same-day by D27]
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
 plus identity) [2026-12-02 owner ruling, per pair: q27 stays one value plus
@@ -223,3 +232,12 @@ lane (keep retained KV until the memory is wanted, where the engine's
 silent default expired at 3600 s). Absent-means-absent stays the FORM law:
 the channel is optional, the fleet DATA is fleet-set. The lane comments in
 services/gpu/prod/values.yaml own the ledger once.]
+[2026-12-03 owner ruling D27, dated: the awaited band move LANDED the same
+day — the q27 trio pairs at 40Gi and their tier bytes flip 4096 -> 16384,
+so the sentence above naming the raise as waiting is the D26-era record,
+annotated not erased. Funded ledger (28-32 GiB printed budget inside 40,
+~8 slack, print adjudicates), the 1/8 slot cap and the D30 print-vs-cgroup
+law carry their one statement at the radiance-q27 lane; the schedule
+consequence (110 + 40 = 150 > ~140 allocatable — q27 + a 110-class lane is
+now SCHEDULE-BLOCKED, the deliberate scale-up discipline load-bearing for
+scheduling) is stated there once and pointed to from its siblings.]

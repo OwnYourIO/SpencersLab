@@ -89,8 +89,12 @@ SERVED_ID_ENV="RADIANCE_SERVED_ID"
 # premise terms the note and the lane comments must carry. Numbers unchanged
 # from the cf-144 held pairs — the PREMISE moved (125.08 gpu-ai node -> 150 GB
 # gpu VM), and with it the flash-TP1 + q27 co-boot verdict flipped to YES.
-Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=24Gi/24Gi"
-          "radiance-flash-tp1=110Gi/110Gi" "radiance-q27-tp2=24Gi/24Gi")
+# [2026-12-03 D27, dated: the q27 rows move 24Gi -> 40Gi by the owner band
+# ruling (DECISIONS D27) — guard-side staleness only, the T2 diagnostic named
+# exactly these cells; the co-boot YES above is now history: 110 + 40 = 150 >
+# ~140 allocatable — SCHEDULE-BLOCKED, the note's D27 rider carries the truth.]
+Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=40Gi/40Gi"
+          "radiance-flash-tp1=110Gi/110Gi" "radiance-q27-tp2=40Gi/40Gi")
 PREMISE_TERMS=("139.7" "137.5" "112.5")
 
 checks=0
@@ -146,8 +150,10 @@ def pool_of(key):
     return pool_by_lane.get(key, pool)
 
 # cf-160 batched Q9 pair table (C02 AC5): lane -> (requests, limits) strings.
-Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("24Gi", "24Gi"),
-      "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("24Gi", "24Gi"),
+# [2026-12-03 D27: trio pairs 40Gi/40Gi by the owner band ruling (D27) — the
+# 24Gi cells were the era; the live gpu values ship 40Gi and T2 re-derives.]
+Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("40Gi", "40Gi"),
+      "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("40Gi", "40Gi"),
       # rework C03 (D12): fn's flash KV sibling mirrors fn's pair exactly;
       # C04: the depth lane mirrors it too (same pack/pool/posture — the
       # doubled window prices what a context COSTS, not the admitted band).
@@ -277,7 +283,7 @@ for term in ("139.7", "137.5", "112.5"):
     if term not in note:
         errs.append(f"the note lost the Q9 premise term {term} GiB (the 150 GB arithmetic every re-pinned pair prices against — cf-160 batched Q9)")
 if not re.search(r"(?i)flash.?(TP1|\s*tp1)[^|]{0,80}q27|q27[^|]{0,80}flash.?tp1", note) or "134" not in note:
-    errs.append("the flash-TP1 + q27 co-boot row (110 + 24 = 134 <= 137.5, YES on the new node) is not stated — the premise unlocked it; the table without it is stale arithmetic (cf-160 AC5)")
+    errs.append("the flash-TP1 + q27 co-boot row (the 24Gi-era 110 + 24 = 134 <= 137.5 YES the premise unlocked — [2026-12-03 D27: history, re-derived SCHEDULE-BLOCKED at 110 + 40 = 150 > ~140]) is not stated — the table without it is stale arithmetic (cf-160 AC5)")
 
 if errs:
     print("; ".join(errs), file=sys.stderr)

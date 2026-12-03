@@ -252,7 +252,7 @@ models:
     max-model-len: 262144
     max-num-seqs: 8
     kv-cache-dtype: "i8"
-    prefix-cache-mib: 4096
+    prefix-cache-mib: 16384
     prefix-cache-ttl: 0
 ```
 
@@ -279,6 +279,11 @@ composed body's own order — after `prefix-cache-mib`, which STAYS 4096 per
 the q27 band hold. Drift in this body is invisible to the suite; the
 runbook note's twin rendered-config block is the machine-diffed twin —
 keep both in step by hand, and re-run the render after any lane-env move.]
+[2026-12-03 cf-161 D27, dated: the band ruling moved this lane's pair to
+40Gi and its tier byte to 16384 (the funded ledger and the schedule
+consequence live at the radiance-q27 lane comment); the witness above is
+re-pinned to the composed body by the same sandbox render, ttl byte still
+last, and the HAND-MAINTAINED law is unchanged.]
 
 **[2026-11-30 cf-161 C02, R2 re-aim — current-law witness again, in the
 rendered-config shape.]** The equality source moved once more with the
@@ -337,6 +342,15 @@ Read, in order:
    the subtree comment is the cgroup-TOTAL band and already CONTAINS the
    11.25 GiB slot store and the 4 GiB host tier — never add it to
    anything.
+   [2026-12-03 cf-161 D27 — dated, LIVE since the ruling: the pair is
+   40Gi/40Gi, so the R19-Q3 bar reads limit 40 ⇒ printed pinned ≤ ~36 GiB;
+   the cgroup-TOTAL band is the PRINTED 28–32 GiB budget (tier 16 + slot
+   store ~11.25 at the fallback seqs 8 + base ~1–5), boot print
+   adjudicates, and the host tier is 16 GiB, not 4. The 24 / ~20 / 4 GiB
+   figures above are the pre-D27 record. This line is the PIN_OK receipt
+   item the receipt gate reads — console and gate moved to 40Gi/16384
+   together, dated D27; the funded ledger lives once at the radiance-q27
+   lane's D27 bracket in services values.]
 4. **The checkpoint-slot count print.** The startup log says what it chose
    (each slot 144 MiB on q27, R19-Q1(ii)); UNVERIFIED-4 covers the count
    at the shipped default interval — paste the line, expect it may differ
@@ -351,6 +365,12 @@ Read, in order:
    capacity — the 4 GiB tier is host-side, "neither taken out of the KV
    pool nor resident in VRAM" — so it does not shrink the ~335–409K
    aggregate; the first-boot receipt above stays the witness.
+   [2026-12-03 cf-161 D27 — dated: the tier byte is 16384 now (16 GiB,
+   >= the ~8 GiB one 262144 i8 conversation), so the
+   tier-smaller-than-one-conversation warning above is RETIRED — do not
+   expect it; a tier warning now appears only as the tier-FULL overflow
+   line, and the D57 "subtracts NOTHING" law is unchanged, only the byte
+   moved. The 4096 sentences are the pre-D27 record.]
 6. **The pool reads.** The node must still advertise
    `amd.com/gpu-r9700: 1` with the q27 pod holding it, and
    `amd.com/gpu-8060s` untouched — the router never moved:
@@ -364,6 +384,9 @@ Read, in order:
    Expect the claim `amd.com/gpu-r9700: 1` and the 24Gi request==limit
    pair (cpu and the claim are chart-inherited — D26, the overlay cannot
    remove them).
+   [2026-12-03 cf-161 D27 — dated: the LIVE pair is 40Gi request==limit;
+   the 24Gi above and in the C04 annotation below are the pre-D27 record.
+   Same ruling, one ledger: the radiance-q27 lane's D27 bracket.]
    [2026-11-30 cf-161 C04 — dated annotation, the step text above stays as
    the gpu-ai-era record: this console is the C04 deploy console. On the gpu
    VM the q27 lane now claims the W7900 repoint, so the reads above expect
@@ -395,7 +418,9 @@ fix — the repair is DECISIONS → values → arms in one wave (D36(4)), never
 a silent retarget of a shipped number. **[2026-11-23 C02 follow-up, re-pin
 wave: the context figure moved 200000 → 262144 with the C02 ruling wave
 (D1/D2; PROVISIONAL until the C04 receipt close, D8); `24` is UNMOVED —
-D10: the held 24Gi pair moves only on a contradicting print.]**
+D10: the held 24Gi pair moves only on a contradicting print.]** **[2026-12-03
+cf-161 D27: `24` moved the same day by owner band ruling — the live digits
+this instruction reports against are now `262144` and `40`.]**
 
 ## Step 4 — The honest envelope (what to tell anyone who asks "how much context")
 
@@ -426,6 +451,8 @@ D10: the held 24Gi pair moves only on a contradicting print.]**
   UNVERIFIED-1); this note cites the division and never presents the band
   as documentation.
 - `--prefix-cache-mib 4096` subtracts NOTHING from the above (Step 3.5).
+  [2026-12-03 cf-161 D27 — dated: the byte is 16384 now; the
+  subtracts-NOTHING law is unchanged, only the digit — 4096 is record.]
 - Over the ceiling the request is refused at the gate; queue overflow
   answers 429, and pressure is handled by queueing and
   preemption-by-recompute, not by silent truncation (R19-Q2). Step 3's

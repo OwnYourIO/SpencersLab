@@ -533,6 +533,22 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   (boot print + served 204k/216k prompts); the stale 200000 prose corrected. Review
   round 1 MAJOR-1 (q27-boot note witness block drift) + MINOR-1 (five stale seqs-12
   riders) fixed pre-commit.
+- 2026-12-03 human **D27: q27 BAND MOVE + tier flip (option B of the D26 hold).** Options as
+  presented and lettered here for the record: **A** = leave the trio at 4096 (zero risk, the
+  agent-traffic tier need lives on i4r, already raised); **B** = move the band 24Gi→40Gi AND
+  flip the tier (ruled); **C** = accept-and-record at 24Gi with an over-cgroup printed budget
+  (rejected standing: the D30 OOM class by construction). The owner ruled the band move: the
+  three q27 lanes (radiance-q27, -q27-tp2, -q27-i4r) move
+  **24Gi → 40Gi** (request=limit pair) and flip **RADIANCE_PREFIX_CACHE_MIB 4096 → 16384**
+  — the three-byte flip D26 pre-authorized, now funded: printed budget 28–32 GiB (tier 16 +
+  slot store ~11.25 at fallback seqs 8 + base) rides inside 40 with ~8 slack, boot print
+  adjudicates (the ⅛-host-RAM slot cap ~17.98 GiB and the D30 print-vs-cgroup law both apply).
+  This is the D10/Q9 owner-gated band move — the guard's expected authority now exists, dated
+  to today. LEDGER CONSEQUENCE (stated pre-landing): with the 110Gi pair + 40Gi pair summing
+  150 against ~140 GiB node allocatable, co-booting a q27 lane WITH a 110-class lane becomes
+  SCHEDULE-BLOCKED (24Gi fit marginally before); the resting-at-0 + deliberate-scaled-up
+  discipline (TP2 pairs never co-boot) becomes load-bearing for scheduling, not just KV.
+  Node is 143.8 GiB; the trio serves distinct models and rests at 0 today.
 
 ## Owner batched round — dispositions (2026-11-30)
 

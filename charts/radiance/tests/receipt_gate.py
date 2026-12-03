@@ -166,7 +166,7 @@ ITEMS = (
     (1, "DIAG_OK", "DIAG_MISMATCH", "the /diagnostics config echo shows the served --max-model-len"),
     (2, "VRAM_OK", "VRAM_MISSING", "the VRAM-split lines (weights vs KV pool per card)"),
     (3, "POOL_OK", "POOL_MISSING", "the 'kv: the pool backs N% ... M full-length sessions' line — parsed per lane: M >= that lane's configured --max-num-seqs (the FORM fallback, the lane's RADIANCE_MAX_NUM_SEQS env override) is the machine bar — all five lanes; N% is the owner's read (a warning when < 100, never a bar)"),
-    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held 24Gi/110Gi (the limit - printed-pinned >= 4 law)"),
+    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held band — 110Gi-class + q27 trio 40Gi ([2026-12-03 D27: trio moved 24Gi -> 40Gi by owner ruling; the 24Gi wording is era]) (the limit - printed-pinned >= 4 law)"),
     (5, "SLOTS_OK", "SLOTS_MISSING", "the checkpoint-slot count (log-scaled)"),
     (6, "WARN_OK", "WARN_MISSING", "the prefix-cache tier warning (the TP2 either/or)"),
     (7, "MEM_OK", "MEM_FAIL MEM_MISSING", "memory.peak + oom_kill=0"),
@@ -221,13 +221,18 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # lane's own configured --max-num-seqs (D-16 mechanism; cf-161 re-anchor:
 # every lane rode the shipped fallback 8, no lane env authored — superseded
 # for radiance-i4r alone by the 2026-12-02 admission ruling, env 12 then,
-# 20 since the 2026-12-03 D26 session-cap ruling).
+# 20 since the 2026-12-03 D26 session-cap ruling). The SECOND field is the
+# lane's RULED held band in GiB ([2026-12-03 D27, dated: the q27 trio rows
+# move 24 -> 40 with the owner band ruling, DECISIONS D27 — held=24 made the
+# item-4 awk emit a deterministic FALSE PIN_FAIL across the funded 28-32 GiB
+# print band; the field is import-pinned against the pair table below, so the
+# next band move reddens THIS block, never dated prose).
 for spec in \
   "radiance|110|qwen3.8-flash-next-radiance|262144" \
-  "radiance-q27|24|qwen3.8-27b-radiance|262144" \
+  "radiance-q27|40|qwen3.8-27b-radiance|262144" \
   "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1|262144" \
-  "radiance-q27-tp2|24|qwen3.8-27b-radiance-tp2|262144" \
-  "radiance-q27-i4r|24|qwen3.8-27b-radiance-i4r|262144" \
+  "radiance-q27-tp2|40|qwen3.8-27b-radiance-tp2|262144" \
+  "radiance-q27-i4r|40|qwen3.8-27b-radiance-i4r|262144" \
   "radiance-i4r|110|qwen3.8-flash-next-radiance-i4r|262144" \
   "radiance-long-context|110|qwen3.8-flash-next-radiance-long-context|524288"
 do
@@ -295,13 +300,20 @@ do
     echo "ITEM5: SLOTS_MISSING no checkpoint-slot line in the boot log" >> "$log"
   fi
 
-  # item 6: the prefix-cache tier warning (EXPECTED at the lane's own ctx —
-  # the tier-vs-full-session warning is a function of the served window)
+  # item 6: the prefix-cache tier warning. [2026-12-03 D27, R2-MINOR-1 —
+  # PRINT-PENDING, EXPLICIT FIRST-RUN CALIBRATION: the fleet tier is 16384
+  # since D26/D27 (16 GiB >= the ~8 GiB one-262144-conversation cost), so NO
+  # lane may be read as EXPECTING this warning any more — WARN_MISSING below
+  # is a CALIBRATION OBSERVATION at the first owner run, not a lane defect,
+  # until the print adjudicates per lane (long-context's 524288 window may
+  # legitimately still print it; a WARN_OK at a 16384 lane is likewise
+  # record-only until calibrated). Markers stay the carriers; nothing here
+  # asserts a fleet-wide expectation the rulings contradicted.]
   wline=$(grep -Ei 'prefix[ -]?cache' "$tmp/boot.log" 2>/dev/null | grep -Ei 'smaller|tier|warning|less' | head -1 || true)
   if [ -n "$wline" ]; then
     echo "ITEM6: WARN_OK $wline" >> "$log"
   else
-    echo "ITEM6: WARN_MISSING no prefix-cache tier warning in the boot log (expected at $ctx)" >> "$log"
+    echo "ITEM6: WARN_MISSING no prefix-cache tier warning in the boot log (print-pending calibration, ctx $ctx)" >> "$log"
   fi
 
   # item 7: memory.peak + oom_kill=0
@@ -398,6 +410,36 @@ for _name, _held, _id, _ctx in _specs:
     assert int(_ctx) == lane_ctx(_name), (
         f"C01 AC6: the block spells {_name} ctx {_ctx} but the LANE_CONTEXT table says "
         f"{lane_ctx(_name)} — fix the literal or the table, never both wrong"
+    )
+
+# [2026-12-03 D27, R2-MAJOR-1] — the held field, same anti-drift law: the spec
+# row's held GiB and the ruled band (Q9_PAIR_TABLE + the three lane MEMORY
+# constants that complete it, exactly the mapping test_d10 uses — one fact,
+# cross-checked, never re-stated) are two spellings of one number; a drifted
+# held dies HERE, before any owner runs the block (the item-4 awk turns a
+# stale 24 into a deterministic FALSE PIN_FAIL across the funded band — the
+# class this check exists to make loud). The testlib import is side-effect
+# free (0.03 s at import; the awk itself stays byte-identical — only the DATA
+# fields moved).
+try:
+    import radiance_testlib as _R
+except ImportError as _e:  # absence is not a pass (D49): no import, no gate
+    raise ImportError(
+        "receipt_gate: radiance_testlib must import — the held-band cross-check "
+        f"cannot verify the spec table without it ({_e})"
+    ) from _e
+_HELD_BAND = {lane: int(req[:-2]) for lane, (req, _lim) in _R.Q9_PAIR_TABLE.items()}
+_HELD_BAND[_R.Q27_I4R_APP_NAME] = int(_R.Q27_I4R_MEMORY[:-2])
+_HELD_BAND[_R.I4R_APP_NAME] = int(_R.I4R_MEMORY[:-2])
+_HELD_BAND[_R.LONGCTX_APP_NAME] = int(_R.LONGCTX_MEMORY[:-2])
+for _name, _held, _id, _ctx in _specs:
+    assert _name in _HELD_BAND, (
+        f"D27: the block enumerates {_name!r} but no ruled held band names it — "
+        "every lane joins the pair table (Q9_PAIR_TABLE + the lane MEMORY constants)"
+    )
+    assert int(_held) == _HELD_BAND[_name], (
+        f"D27: the block spells {_name} held {_held} GiB but the ruled band says "
+        f"{_HELD_BAND[_name]} — fix the literal or the table, never both wrong"
     )
 
 # The raw pool-backs line's M figure — documented shape: "kv: the pool backs

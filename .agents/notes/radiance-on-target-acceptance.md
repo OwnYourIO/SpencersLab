@@ -1171,6 +1171,15 @@ OQ-F (110, the fn-class pair flash-TP1 rides) and OQ-G (24Gi, the q27-class pair
 q27 lane's own 24Gi is the cf-144 P05 pin); an UP move happens ONLY by a fresh owner
 ruling, never by a console edit or a chart tweak.
 
+[2026-12-03 cf-161 D27 — dated rider: that fresh owner ruling LANDED the same
+day for the q27 class — OQ-G moves 24Gi -> 40Gi (radiance-q27, -q27-tp2,
+-q27-i4r), so at this step the print pins against a 40 limit (pinned-pinned bar
+<= ~36, tier 16, printed 28-32 inside 40, boot print adjudicates); the 110 + 40
+= 150 SCHEDULE-BLOCK against a 110-class lane is directly in force here — scale
+q27 up only with the 110-class lanes DOWN. One ledger, once: the radiance-q27
+lane's D27 bracket in services/gpu/prod/values.yaml. OQ-F's 110 pairs are
+unchanged. The 24Gi sentences above are the pre-D27 record.]
+
 ```bash
 # OWNER-EXECUTED — operator runs this, never GitOps-ized (Q10; git stays parked):
 kubectl -n default scale deploy/gpu-ai-radiance-q27 --replicas=1
