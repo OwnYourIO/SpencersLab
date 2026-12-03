@@ -642,10 +642,30 @@ def test_c03_render_holds_the_pinned_invariants(key, release):
             f"want {wctr.get(field)!r}, got {gctr.get(field)!r}; the wave owns env/command/"
             "args/mounts and the pin trio, NOTHING else"
         )
+    # [2026-12-03 D27, dated — RULED-MOVE conversion, coverage preserved]: the
+    # owner band ruling (DECISIONS D27) makes the Guaranteed memory a RULED lane
+    # input — the fixture keeps its 24Gi-era byte (the pre-move fixture is never
+    # edited or re-pointed, capture law), so fixture-equality retires for the
+    # memory KEY alone. What replaces it is NOT absence: the render's memory must
+    # equal the lane's RULED band from the single-source Q9_PAIR_TABLE, and every
+    # OTHER resources-map byte (the claim pair, cpu) stays byte-equal to the
+    # fixture exactly as before. fn's ruled band equals its fixture byte, so for
+    # fn this is the identical law; for q27 it is the dated move, pinned here and
+    # at its authored-scalar home (test_d10) — never silently free.]
+    ruled_mem = R.Q9_PAIR_TABLE[key][0]
     for m in ("requests", "limits"):
-        assert wctr.get("resources", {}).get(m) == gctr.get("resources", {}).get(m), (
-            f"C03 invariance [{release}]: resources.{m} moved — the claim pair and the Guaranteed "
-            f"memory are transcribed facts (want {wctr.get('resources', {}).get(m)!r})"
+        wres = dict((wctr.get("resources", {}) or {}).get(m) or {})
+        gres = dict((gctr.get("resources", {}) or {}).get(m) or {})
+        assert gres.get("memory") == ruled_mem, (
+            f"C03 invariance [{release}]: render memory {gres.get('memory')!r}, want the ruled "
+            f"band {ruled_mem!r} (Q9_PAIR_TABLE; [2026-12-03 D27] moved q27 24Gi -> 40Gi by owner "
+            "ruling — the fixture byte is era, the table is law)"
+        )
+        wres.pop("memory", None)
+        gres.pop("memory", None)
+        assert wres == gres, (
+            f"C03 invariance [{release}]: resources.{m} moved off the fixture — the claim pair and "
+            f"cpu are transcribed facts (fixture {wres!r}, render {gres!r})"
         )
     assert want["spec"].get("replicas") == got["spec"].get("replicas"), (
         f"C03 invariance [{release}]: spec.replicas moved (want {want['spec'].get('replicas')!r}, "

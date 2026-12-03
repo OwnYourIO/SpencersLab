@@ -206,7 +206,8 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
     )
     assert req.get("memory") == spec["memory"], (
         f"C05: {name} memory {req.get('memory')!r}, want {spec['memory']!r} "
-        "(110Gi is the fn working set this lane re-boots; 24Gi is q27's adjudicated print)"
+        "(110Gi is the fn working set this lane re-boots; the q27 trio rides its "
+        "RULED band — 24Gi adjudicated era, 40Gi since [2026-12-03 D27])"
     )
     # cf-161 C04 repair (targeted per coord, ban lifted for this leg only):
     # the claim KEY is per-lane — the TP1 lanes ride the W7900 pool, the TP2

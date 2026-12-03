@@ -179,16 +179,17 @@ def test_c15_q27_absence_set():
 
 @helm_skip
 def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
-    """D54(3)/AC2 pair truth, re-pinned by cf-144 C01 (P05): memory 24Gi
-    request==limit stays overlay-authored; cpu "8" stays chart-INHERITED;
+    """D54(3)/AC2 pair truth, re-pinned by cf-144 C01 (P05); memory (the
+    Q27_MEMORY constant, [2026-12-03 D27: 40Gi — owner band ruling DECISIONS
+    D27, was 24Gi]) request==limit stays overlay-authored; cpu "8" stays chart-INHERITED;
     the ruled pool claim (per-lane pool authority, from the amd-gpu constants —
     W7900 since the cf-161 C04 repoint) arrives
     OVERLAY-PINNED at "1" — under the
     TP2 chart pair (2) plain inheritance would render 2 and strand q27
     Pending beside a live fn, so the subtree must author the claim itself
     (D26: overlays ADD/UPDATE, never REMOVE — an UPDATE is the lawful
-    mechanism). The rendered pair equals exactly {cpu 8, memory 24Gi, claim
-    1} in BOTH requests and limits; the independence proof re-pinned under
+    mechanism). The rendered pair equals exactly {cpu 8, memory the ruled band
+    (40Gi since [2026-12-03 D27]), claim 1} in BOTH requests and limits; the independence proof re-pinned under
     C03/D35 (the chart ships no claim to track) is the test_c144_ pair of
     legs below."""
     res = R.resources(R.serve_container(R.deployment(_q27_docs())))
@@ -199,7 +200,7 @@ def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
     want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": R.Q27_MEMORY,
             R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
     assert res.get("requests") == want, (
-        f"cf-144 C01 AC2: q27 requests {res.get('requests')} != {want} — the 24Gi pair authored "
+        f"cf-144 C01 AC2: q27 requests {res.get('requests')} != {want} — the ruled-band pair authored "
         "at the overlay, cpu chart-INHERITED (non-subtractable, D26), the claim OVERLAY-PINNED "
         "at 1 (post-flip inheritance renders the chart's 2 — wrong)"
     )
@@ -209,8 +210,8 @@ def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
 @helm_skip
 def test_c144_q27_subtree_authors_the_claim_pin_exactly():
     """cf-144 C01 AC2 (authored-value view): the pin must be REAL bytes in the
-    subtree — both maps carry the ruled pool claim at "1" beside the 24Gi pair
-    and NOTHING else (pool KEY per the cf-161 C04 per-lane authority map). A render-only pass could still let a future edit drift the
+    subtree — both maps carry the ruled pool claim at "1" beside the ruled-band
+    pair ([2026-12-03 D27: 40Gi]) and NOTHING else (pool KEY per the cf-161 C04 per-lane authority map). A render-only pass could still let a future edit drift the
     pin; this leg pins the authored map itself. C03 carrier re-aim: the chart
     ships no resources map any more (mechanism-only shell), so cpu is
     AUTHORED beside the pair too — the exactness is unchanged, the map grew
@@ -226,7 +227,7 @@ def test_c144_q27_subtree_authors_the_claim_pin_exactly():
     for m in ("requests", "limits"):
         assert res.get(m) == want, (
             f"cf-144 C01 AC2: q27 subtree {m} is {res.get(m)!r}, want exactly {want!r} — "
-            "the overlay authors the 24Gi pair PLUS the explicit claim-1 pin (P05); cpu joins the "
+            "the overlay authors the ruled-band pair PLUS the explicit claim-1 pin (P05); cpu joins the "
             "map because the C03 shell ships none to inherit (the exactness bar stands)"
         )
 

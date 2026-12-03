@@ -24,7 +24,10 @@ get their own pins when they land (C03/C04 tests); this file never edits them.
 [2026-12-03, D26: the pins carry one DATED re-pin BY RULING — the flash-tier
 host pool 4096 -> 16384 (fn; the q27 trio holds, the band ledger rules only
 the flash tiers) and the new prefix-cache-ttl 0 added on all five — the
-identity law itself is untouched: an UNRULED move still reddens it.]
+identity law itself is untouched: an UNRULED move still reddens it.
+[2026-12-03 D27: second dated re-pin BY RULING — the q27 trio's tier byte
+flips 4096 -> 16384 (owner band ruling, DECISIONS D27; the trio's 40Gi pair
+rides with it); flash-tp1's mib ABSENCE law stands unchanged.]]
 """
 
 from __future__ import annotations
@@ -71,8 +74,10 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.max-num-seqs": "8",
         "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
         # [2026-12-03, D26: tier HELD at 4096 — the band ledger rules the flash
-        # lanes up, not this one — TTL 0 joins]
-        "models.<ID>.prefix-cache-mib": "4096",
+        # lanes up, not this one — TTL 0 joins. [2026-12-03 D27: the trio flip
+        # D26 pre-authorized is FUNDED — this byte moves 4096 -> 16384 inside
+        # the ruled 40Gi band, owner ruling DECISIONS D27]]
+        "models.<ID>.prefix-cache-mib": "16384",
         "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "1",
         "server.host": "::",
@@ -102,8 +107,9 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.max-model-len": "262144",
         "models.<ID>.max-num-seqs": "8",
         "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
-        # [2026-12-03, D26: tier HELD at 4096 — band ledger — TTL 0 joins]
-        "models.<ID>.prefix-cache-mib": "4096",
+        # [2026-12-03, D26: tier HELD at 4096 — band ledger — TTL 0 joins.
+        # [2026-12-03 D27: trio flip funded — 4096 -> 16384, DECISIONS D27]]
+        "models.<ID>.prefix-cache-mib": "16384",
         "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "2",
         "models.<ID>.tp-wire": "wht6",
@@ -115,8 +121,9 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.max-model-len": "262144",
         "models.<ID>.max-num-seqs": "8",
         "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
-        # [2026-12-03, D26: tier HELD at 4096 — band ledger — TTL 0 joins]
-        "models.<ID>.prefix-cache-mib": "4096",
+        # [2026-12-03, D26: tier HELD at 4096 — band ledger — TTL 0 joins.
+        # [2026-12-03 D27: trio flip funded — 4096 -> 16384, DECISIONS D27]]
+        "models.<ID>.prefix-cache-mib": "16384",
         "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "2",
         "models.<ID>.tp-wire": "wht6",
