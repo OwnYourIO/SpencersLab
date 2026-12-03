@@ -640,8 +640,30 @@ llama-swap:
       # VRAM/RAM contention window closed and only the loud-502 idle law below
       # still applies at this file. On gpu-ai nothing mitigated it in GitOps (the
       # runbook's coexistence-envelope section owned the on-target posture].
+      # [2026-12-03 owner ruling D28 — THIS row's proxy is repointed, the
+      # wave's ONLY live byte (DECISIONS D28: "I'm actually using i4r"):
+      # the fleet-default id qwen3.8-flash-next-radiance now SERVES FROM
+      # the gpu-radiance-i4r lane. models UNCHANGED — the public id and
+      # the catalog ids/limits ride untouched. This is the fleet's FIRST
+      # intentional peer-id != engine-served-id row (the law was 7/7
+      # parity — EXPLORE D28 ground-read §2) and it is honest because the
+      # engine's chat handler reads the request's model field as ECHO-
+      # ONLY (v2.4.1 oai.cpp:552-555): the i4r engine accepts the
+      # requested id, echoes it back, and serves its 262144 window
+      # verbatim (D26 receipts), so every client's advertised context
+      # stays true. The i4r lane now answers BOTH public ids on ONE
+      # engine — the seqs-20 admission cap is SHARED between them. The
+      # fn svc loses its last router consumer (this row was its only one,
+      # EXPLORE §1 exhaustive): the gpu-radiance Service still renders,
+      # unreferenced by llama-swap — endpointless at the flip anyway
+      # (live receipt 2026-12-03: the fleet id 502ed "peer proxy error:
+      # dial tcp ... connection refused"), which is the dead default
+      # route D28 heals. This row keeps its floor 5 while the same
+      # lane's radiance-i4r peer floors 0 — two peers, one proxy,
+      # different ids/floors: keyed-map-safe by config (EXPLORE §5), the
+      # wave's render legs witness it locally.]
       radiance:
-        proxy: http://gpu-radiance.default.svc.cluster.local:8000
+        proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000
         models:
           - qwen3.8-flash-next-radiance
         timeouts:
@@ -1659,7 +1681,15 @@ radiance:
         # The switch pair, stated per lane (cf-143 D54(1)): git renders fn 1 / q27 0.
         # fn UP claims BOTH cards, so the q27 lane only comes up after fn is
         # scaled down — the order and the sync law are the q27 block's header.
-        replicas: 1
+        # [2026-12-03 owner ruling D29 — dated: the default moved 1 -> 0.
+        # "git renders fn 1 / q27 0" above is the pre-D29 record: the D28
+        # route flip put the fleet-default public id on the i4r lane, so
+        # fn RESTS by default and the endpointless-fn live read (the
+        # 502-receipt class of 2026-12-03) is now the git default, not a
+        # drift. The default boot shape is ONE 110-class lane (i4r),
+        # consistent with the D27 schedule law; scale-up of this lane
+        # stays a deliberate owner act under the switch law above.]
+        replicas: 0
         containers:
           radiance:
             # The lane's serving SPECIFICS (owner ruling D43): one env entry
@@ -2967,7 +2997,17 @@ radiance-i4r:
         # carrying its own boot receipt, and the pair bar above (printed M
         # strictly over fn's) must be on record before this id routes to
         # anything.
-        replicas: 0
+        # [2026-12-03 owner ruling D29 — dated: the default moved 0 -> 1.
+        # The D28 flip makes this lane the fleet-default route — both
+        # public ids on this one engine — so git boots it by default and
+        # the endpointless-fn ghost-boot expectation retires as a default.
+        # The posture above is unchanged in law: PROVISIONAL-open by owner
+        # design (D28 acceptance posture — the owner knowingly routes
+        # fleet-default traffic here), the pair-bar receipt stays the
+        # U-line the owner watches, and going DOWN is as much an owner act
+        # as going UP. Default shape = exactly ONE 110-class lane, the D27
+        # schedule law holds at the defaults.]
+        replicas: 1
         containers:
           radiance:
             # The lane's serving SPECIFICS (D43): fn's fourteen-entry env

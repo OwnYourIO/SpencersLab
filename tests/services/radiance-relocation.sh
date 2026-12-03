@@ -166,8 +166,14 @@ doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
 # [2026-12-03 D27, dated: the q27 trio mem cells re-pin 24Gi -> 40Gi with the
 # owner band ruling (DECISIONS D27) — guard-side staleness, the p4 diagnostic
 # named exactly these three rows; TP/claim/pack columns are unmoved.]
+# [2026-12-03 D29, dated: the REPLICAS column re-pins with the owner default
+# ruling (DECISIONS D29) — fn 1 -> 0, radiance-i4r 0 -> 1: the D28 route flip
+# moved the fleet-default id onto the i4r lane, so the git default boots i4r
+# and the endpointless fn svc rests. The other five cells are unmoved.
+# Python-side authority is charts/radiance/tests/radiance_testlib.py
+# D29_DEFAULT_REPLICAS (bash-twin law, the LANE_POOL_CLAIM precedent below).]
 TABLE = {
-    "radiance":         {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
+    "radiance":         {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("40Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
@@ -180,7 +186,7 @@ TABLE = {
     # predates it; the rework sixth mirrors fn (D12).
     "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
-    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
+    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
                      "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     # C04's depth lane: fn's pack at the DOUBLED window — the first per-lane
     # RADIANCE_MAX_MODEL_LEN divergence in the fleet (524288 via yarn:2).
@@ -214,7 +220,7 @@ for lane, want in TABLE.items():
                     "(the claim COUNT is the TP shape and never moved; the pool KEY is per-lane since "
                     "cf-161 C04: TP1 lanes ride the W7900 pool, TP2 lanes the R9700 pool)")
     if str(ctrl.get("replicas")) != str(want["replicas"]):
-        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} (fn alone lives; the rest parked)")
+        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} ([2026-12-03 D29]: i4r alone boots; the rest park)")
     envs = {e.get("name"): str(e.get("value")) for e in cont.get("env") or []}
     if envs.get("RADIANCE_TP") != want["tp"]:
         errs.append(f"{lane}: RADIANCE_TP {envs.get('RADIANCE_TP')!r}, want {want['tp']!r}")
@@ -253,7 +259,11 @@ if want p4; then
   [ "$rc" -ne 0 ] || fail "p4 teeth: a fn memory skew to 128Gi passed the AC5 checker — the pair table is an always-pass"
   printf '%s' "$diag" | grep -qE 'radiance: memory pair .* != the Q9 table' \
     || fail "p4 teeth: the pair skew reddened for the WRONG reason: $diag"
-  ok "p4: the four relocated lanes carry EXACTLY the Q9 pair table (110/110, 24/24, 110/110, 24/24) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
+  # [2026-12-03 D27/D29, dated]: the DISPLAYED pair truth re-derives with the
+  # rulings — the q27 trio rides the 40Gi band (D27) and the replicas law is
+  # D29's (fn rests 0, i4r boots 1, five park). Comparison logic byte-identical;
+  # this string is the ok-line's display truth, never a check.
+  ok "p4: the four relocated lanes carry EXACTLY the Q9 pair table (110/110, 40/40, 110/110, 40/40; replicas per [2026-12-03 D29]: fn 0, i4r 1, the rest 0) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
 fi
 
 # --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----

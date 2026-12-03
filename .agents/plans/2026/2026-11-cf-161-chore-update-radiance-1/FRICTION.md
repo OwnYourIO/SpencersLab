@@ -155,3 +155,36 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   memory move reddens a SECOND embedded pair table the handoff did not name —
   tests/services/radiance-relocation.sh TABLE (p4); guard-side staleness re-derived dated
   D27. Lesson: `grep -rn "24Gi" tests/ charts/*/tests/` belongs in every band-move handoff.
+- [test D28+D29 wave, 2026-12-03, four records]:
+  (1) **GIT-VERB TEETH INCIDENT (recovered, recorded hard)**: tooth (a) restore used
+  `git checkout -- services/gpu/prod/values.yaml` — which restored HEAD and destroyed the
+  dev's UNCOMMITTED wave block on the same file. Recovery worked only because the full edit
+  text survived in the opencode session store (`session_part` tool-input rows); the block was
+  re-applied and md5-verified byte-identical against the pre-tooth snapshot. LAW: a file
+  carrying another role's uncommitted wave edits gets cp-backup + cp-restore + `md5sum -c`
+  teeth ONLY — git checkout/restore/stash see HEAD, never the wave state. Related trap: the
+  /tmp staging copies were taken BEFORE my wave edits, so a later cp-restore silently
+  reverted my own golden byte — stage backups AFTER the wave edit lands (or snapshot twice).
+  (2) **Vacuous-substring class closed**: after D28 every radiance host CONTAINS the retired
+  `gpu-radiance` string, so test_radiance_peer T4's substring arm could no longer fail. It
+  re-pinned to derived equality (golden peers.radiance.proxy == evidence proxy, parsed, plus
+  the evidence URL legible in the text) and was tooth-proven: an evidence-only port drift
+  reddens it. A host-family ruling MUST trigger a vacuity audit of every substring arm over
+  that family.
+  (3) **DERIVED-law sites are the ones a route flip reddens, not just literal strings**: the
+  D28 handoff named the literal-URL homes; two more arms fired on law, not bytes — the parity
+  AC4 roster-derivation arm (`host == gpu-<key>`, now a D28 NAMED exception where the radiance
+  row must equal the radiance-i4r peer host — two peers, one proxy) and radiance's
+  test_peers_stability (`evidence proxy == fn-lane svc URL` — that equality WAS one fact
+  pre-D28, is two facts post-D28; re-aimed to the i4r URL plus an explicit != fn-svc arm so
+  undoing the flip reddens too). Handoff grep law: after any route/proxy ruling, grep for
+  DERIVATION assertions, not only the moved literal.
+  (4) **Mid-wave ruling arrival is a conversion target, not a regression**: DECISIONS D29
+  (fn replicas 1->0, i4r 0->1) landed AFTER the D28 baseline battery had run; its two radiance
+  reds were in-wave work. Re-read the DECISIONS tail before every hand-back. The D29 pins
+  followed the D27 capture-law precedent verbatim: C03 fixtures byte-untouched, the c03
+  replicas arm converted to the new single-source R.D29_DEFAULT_REPLICAS table (testlib,
+  dated), the resting parametrisation DERIVES from it, a mirror boots-at-1 leg and a
+  one-boot-shape leg added; both teeth planted (fn 0->1 reddens c03; i4r 1->0 reddens the
+  boot leg), both md5-restored. radiance count moves 391 -> 392 BY RULING (+boot, +shape,
+  -i4r resting param) — the new exact end-state number.

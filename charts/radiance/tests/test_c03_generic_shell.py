@@ -667,9 +667,24 @@ def test_c03_render_holds_the_pinned_invariants(key, release):
             f"C03 invariance [{release}]: resources.{m} moved off the fixture — the claim pair and "
             f"cpu are transcribed facts (fixture {wres!r}, render {gres!r})"
         )
-    assert want["spec"].get("replicas") == got["spec"].get("replicas"), (
-        f"C03 invariance [{release}]: spec.replicas moved (want {want['spec'].get('replicas')!r}, "
-        f"got {got['spec'].get('replicas')!r}) — rest states are owned facts (D54(1))"
+    # [2026-12-03 D29, dated — RULED-MOVE conversion, coverage preserved]:
+    # the owner replicas ruling (DECISIONS D29: fn default 1 -> 0, i4r 0 -> 1,
+    # the D28 route flip's default-shape half) makes the authored default a
+    # RULED lane input — the fixture keeps its pre-move byte (capture law; the
+    # fn fixture is the 1-era), so fixture-equality retires for the replicas
+    # KEY alone, exactly as the D27 memory conversion above. What replaces it
+    # is NOT absence: the render's spec.replicas must equal the lane's ruled
+    # default from the single-source D29_DEFAULT_REPLICAS. q27's ruled value
+    # equals its fixture byte, so for q27 this is the identical law; for fn it
+    # is the dated move, pinned here and at its authored-scalar homes
+    # (test_resting_lanes' boot/rest legs ride the same table) — a planted
+    # replicas value that matches neither era still reddens, and the drift-
+    # plant leg below proves the other arms bite.]
+    ruled_replicas = R.D29_DEFAULT_REPLICAS[key]
+    assert got["spec"].get("replicas") == ruled_replicas, (
+        f"C03 invariance [{release}]: spec.replicas is {got['spec'].get('replicas')!r}, want the "
+        f"ruled default {ruled_replicas!r} (D29_DEFAULT_REPLICAS — [2026-12-03 D29]: fn rests, "
+        "i4r boots; rest states stay owned facts (D54(1)), the ruling just moved WHICH one"
     )
     assert wspec.get("terminationGracePeriodSeconds") == gspec.get("terminationGracePeriodSeconds"), (
         f"C03 invariance [{release}]: terminationGracePeriodSeconds moved — the 180 s drain "

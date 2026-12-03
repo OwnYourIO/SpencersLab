@@ -46,11 +46,13 @@ def _peers(cfg: dict) -> dict:
 
 
 def test_t1_gpu_peers_radiance_block_exact():
-    """cf-160 C02 AC2 (era: cf-143 C04 T1 at gpu-ai): proxy URL
-    http://gpu-radiance.default.svc.cluster.local:8000 with NO /v1 (request-
-    path-appends law), single model id, timeouts responseHeader 1800 / connect
-    30, filters.setParams "priority?" = 5 (radiance's DEFAULT class under the
-    higher-wins polarity), no apiKey (D8 keyless)."""
+    """cf-160 C02 AC2 (era: cf-143 C04 T1 at gpu-ai): proxy URL with NO /v1
+    (request-path-appends law), single model id, timeouts responseHeader 1800 /
+    connect 30, filters.setParams "priority?" = 5 (radiance's DEFAULT class
+    under the higher-wins polarity), no apiKey (D8 keyless). [2026-12-03 D28,
+    dated: the proxy is the gpu-radiance-i4r Service DNS — owner route flip,
+    the fleet id serves from the i4r lane; the literal below rides the
+    evidence single-source, EXPLORE D28 §1.]"""
     cfg = L.rendered_config("gpu")
     peers = _peers(cfg)
     assert "radiance" in peers, (
@@ -67,10 +69,11 @@ def test_t1_gpu_peers_radiance_block_exact():
         f"cf-160 C02 T1: peer proxy {peer.get('proxy')!r} carries a /v1 suffix — the request "
         "path is appended verbatim, a suffix would double-prefix every route"
     )
-    assert peer.get("proxy") == "http://gpu-radiance.default.svc.cluster.local:8000", (
-        "cf-160 C02 T1: proxy is not the gpu-radiance Service cluster DNS — the appset release "
-        "name is gpu + appName radiance (charts/base appset-charts template); a gpu-ai- host here "
-        "is the stale hop that silently 502s the relocated route"
+    assert peer.get("proxy") == "http://gpu-radiance-i4r.default.svc.cluster.local:8000", (
+        "cf-160 C02 T1 / [2026-12-03 D28]: proxy is not the gpu-radiance-i4r Service cluster DNS — "
+        "the D28 route flip serves the fleet id from the i4r lane (appset name law: gpu + appName "
+        "radiance-i4r); a gpu-ai- or bare-gpu-radiance host here is a stale hop (EXPLORE D28 §1: "
+        "the fn svc has no other router consumer)"
     )
     assert peer.get("models") == [SERVED_ID], (
         f"cf-160 C02 T1: models {peer.get('models')!r} must be exactly [{SERVED_ID!r}] — "
@@ -236,9 +239,24 @@ def test_t4_gpu_golden_gains_radiance_text():
     does — comments do not render, so a bare absence check is exact)."""
     path = L.GOLDEN_DIR / "gpu.config.yaml"
     text = path.read_text()
-    assert "gpu-radiance" in text, (
-        "cf-160 C02 T4: the gpu golden carries no gpu-radiance hosts — it is not the "
-        "relocation-era capture yet (designed-red until the landing round re-captures)"
+    # [2026-12-03 D28, dated — MEANINGFUL RE-PIN]: the era check below was the
+    # substring "gpu-radiance" in the golden — after the route flip EVERY host
+    # in the file contains it, so the substring went VACUOUS (a check that
+    # cannot fail). The replacement is derived, not literal: the golden's
+    # peers.radiance.proxy must EQUAL the evidence-sanctioned proxy exactly
+    # (parsed equality — an evidence-only drift reddens here even when the
+    # render-side pair law is elsewhere satisfied), and the exact URL string
+    # must be legible in the text.
+    ev_proxy = L.radiance_peers_evidence()["proxy"]  # loader returns the radiance block
+    golden_peer_proxy = (_peers(L.golden_config("gpu")).get("radiance") or {}).get("proxy")
+    assert golden_peer_proxy == ev_proxy, (
+        f"cf-160 C02 T4 / D28: the golden peers.radiance.proxy is {golden_peer_proxy!r}, want the "
+        f"evidence-sanctioned {ev_proxy!r} — the evidence file is the single source (D13) and the "
+        "golden's paired byte must ride the same wave"
+    )
+    assert ev_proxy in text, (
+        "cf-160 C02 T4: the gpu golden carries no gpu-radiance hop host matching the evidence "
+        "proxy — it is not the current-era capture (designed-red until the landing round)"
     )
     assert "gpu-ai-radiance" not in text, (
         "cf-160 C02 AC4: a gpu-ai-radiance host sits in the GPU golden — the golden would bless "

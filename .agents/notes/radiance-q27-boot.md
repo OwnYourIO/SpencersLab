@@ -23,6 +23,8 @@
 > runner-model literal does NOT move (D54(4)). What settles any number in
 > this note is the boot print: the receipt decides, never the rate
 > (§R8/D28(6) class law; §R19 Verdict).
+> [2026-12-03 cf-161 D29: git defaults moved fn 1 -> 0, i4r 0 -> 1 — the
+> D28 route's lane boots by default; every "fn 1" below is pre-D29 record.]
 >
 > **[2026-11-22 C06 — the runner literal moved; annotate, never rewrite.]** cf-143
 > D54(4)'s "the pipeline runner-model literal does NOT move" is SUPERSEDED by this
@@ -534,7 +536,9 @@ and its eager ~71 GiB pin (printed 71.04 class, §R8) — the asymmetry is
 why q27 is the nice swap citizen (§R19 Verdict: 18 GiB, sub-minute-class
 load). Or let git restore the resting pair: syncing the two radiance
 releases re-applies their rendered pair — fn 1 / q27 0 — and that click
-is the restore moment, which also re-applies everything else (the Step 2
+is the restore moment [2026-12-03 cf-161 D29, dated: post-D29 the rendered
+pair is fn 0 / q27 0 — the same click now restores fn to REST, and the
+boot-by-default lane is i4r (replicas 1)], which also re-applies everything else (the Step 2
 law cuts both ways). If the window was carved out of a strata
 scale-down, the fn runbook's step 10 restore-back dance is unchanged by
 this note.

@@ -414,10 +414,25 @@ def _assert_radiance_hops(peers: dict) -> None:
         assert "/v1" not in hop.get("proxy", ""), f"cf-160: peers.{key} proxy carries /v1"
         assert "apiKey" not in hop, f"cf-160: an apiKey on peers.{key} contradicts D8"
         host = (hop.get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
-        assert host == "gpu-" + key.replace("_", "-"), (
-            f"cf-160 AC4: peers.{key} host {host!r} does not derive from the gpu roster key "
-            "(gpu-<appName> — the appset law: key drift silently breaks the route)"
-        )
+        # [2026-12-03 D28, dated — NAMED exception, law stays armed]: D28 rules
+        # the fleet id to SERVE FROM the i4r lane, so peers.radiance hosts on
+        # the i4r svc — the fleet's first public-id != lane-appName row. The
+        # general law (host == gpu-<key>) still governs every other key, and
+        # the radiance row keeps a DERIVED equality instead: its host must
+        # equal the radiance-i4r peer's host exactly — two peers, one proxy is
+        # the ruling's own shape; a third, unruled host reddens either way.
+        if key == "radiance":
+            i4r_host = ((peers.get("radiance-i4r") or {}).get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
+            assert host == i4r_host, (
+                f"cf-160 AC4 / [2026-12-03 D28]: peers.radiance host {host!r} != the radiance-i4r "
+                f"peer host {i4r_host!r} — D28 named ONLY that svc as the fleet id's new home; any "
+                "other host is key drift that silently breaks the route"
+            )
+        else:
+            assert host == "gpu-" + key.replace("_", "-"), (
+                f"cf-160 AC4: peers.{key} host {host!r} does not derive from the gpu roster key "
+                "(gpu-<appName> — the appset law: key drift silently breaks the route)"
+            )
 
 
 # --- criterion 3: consumer-critical surface ----------------------------------

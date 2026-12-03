@@ -55,6 +55,15 @@ helm_skip = pytest.mark.skipif(not _ok, reason=_reason)
 
 LANE_NAMES = R.NEW_LANE_NAMES
 
+# [2026-12-03 D29, dated]: the resting/boot split DERIVES from the ruled-defaults
+# single source (R.D29_DEFAULT_REPLICAS) — D29 promotes radiance-i4r, the D28
+# route home, to the fleet's default-boot lane, so it leaves the resting
+# parametrisation and the boots-at-1 leg below owns it. What every resting leg
+# asserts is byte-identical to the C05 era; only set membership moves, and the
+# shape leg keeps the ruling's "exactly ONE lane boots by default" honest.
+RESTING_LANE_NAMES = tuple(n for n in LANE_NAMES if R.D29_DEFAULT_REPLICAS[n] == 0)
+BOOTED_LANE_NAMES = tuple(n for n in LANE_NAMES if R.D29_DEFAULT_REPLICAS[n] == 1)
+
 
 def _block(name):
     block = R.lane_block(name)
@@ -155,7 +164,7 @@ def test_c05_roster_entry_is_the_chart_override(name):
     )
 
 
-@pytest.mark.parametrize("name", LANE_NAMES)
+@pytest.mark.parametrize("name", RESTING_LANE_NAMES)
 def test_c05_lane_rests_at_zero_replicas(name):
     """C05 AC1/AC5: nothing routes here by default, so nothing may run by default.
     Three arms, one per truth: the SANCTIONED lever `controllers.radiance.replicas`
@@ -189,6 +198,65 @@ def test_c05_lane_rests_at_zero_replicas(name):
         for dep in deploys:
             got = dep.get("spec", {}).get("replicas")
             assert got == 0, f"C05: rendered replicas {got!r}, want 0 for {spec['release']}"
+
+
+# [2026-12-03 D29, dated]: the ruling's OTHER half, as the mirror leg. D29
+# moves radiance-i4r from the resting set above to default-boot (0 -> 1) —
+# the fleet-default public id serves from this lane since the D28 route flip,
+# so the git default must boot it (the fn lane's 1 -> 0 rests under c03's
+# ruled replicas arm and the roster legs; fn is not a NEW_LANE). The lever
+# exactness law is the SAME one the resting leg holds: one lever path, no
+# decoy replicas key anywhere in the block.
+
+
+@pytest.mark.parametrize("name", BOOTED_LANE_NAMES)
+def test_d29_booted_lane_defaults_to_one_replica(name):
+    """D29 (2026-12-03): a default-boot lane ships replicas 1 on the SANCTIONED
+    lever and renders 1 — the mirror of the resting leg, same one-lever law.
+    The 1 here is the ruling (the D28 route home boots), not a tuning choice:
+    any other authored value reddens, exactly as a resting lane booting would."""
+    block = _block(name)
+    spec = R.lane(name)
+    lever = "app-template.controllers.radiance.replicas"
+    paths = _replicas_paths(block)
+    assert paths == [lever], (
+        f"D29: {name} authors replicas at {paths}, want EXACTLY [{lever!r}] — the controller "
+        "scales from that one path; any other replicas key is inert decoration whose reader "
+        "leaves the default-boot lane down while the real lever still says 1"
+    )
+    authored = _controller(name).get("replicas")
+    assert authored == 1, (
+        f"D29: {name} ships {lever} {authored!r}, want 1 — the D28 route home is the fleet-"
+        "default id's lane; a default that leaves it down 502s the fleet default on boot "
+        "(the ruling's own 502-receipt class)"
+    )
+    if _ok:
+        docs, _raw = R.render_lane(name)
+        deploys = _pairs(docs, "Deployment")
+        assert deploys, f"D29: the {spec['release']} render has no Deployment"
+        for dep in deploys:
+            got = dep.get("spec", {}).get("replicas")
+            assert got == 1, f"D29: rendered replicas {got!r}, want 1 for {spec['release']}"
+
+
+def test_d29_default_shape_boots_exactly_one_lane():
+    """The ruling's scheduling note made mechanical: across the FULL seven-lane
+    roster the ruled defaults boot exactly ONE 110-class lane (i4r) — the D27
+    schedule-block law's companion (110 + 40 never co-schedule, so a second
+    default-boot lane is arithmetic the owner ruled away). A second booted row,
+    a zero-boot shape, or a table that lost a lane all redden here."""
+    assert set(R.D29_DEFAULT_REPLICAS) == {"radiance", R.Q27_APP_NAME} | set(LANE_NAMES), (
+        f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the seven-lane roster — "
+        "a lane missing from the ruled defaults hides its boot state from every leg"
+    )
+    assert set(R.D29_DEFAULT_REPLICAS.values()) <= {0, 1}, (
+        f"D29 table carries a non-default replicas value {sorted(set(R.D29_DEFAULT_REPLICAS.values()))}"
+    )
+    booted = sorted(n for n, v in R.D29_DEFAULT_REPLICAS.items() if v == 1)
+    assert booted == [R.I4R_APP_NAME], (
+        f"D29: default-boot lanes {booted}, want EXACTLY [{R.I4R_APP_NAME!r}] — the ruling boots "
+        "one 110-class lane (the D28 route home); fn rests, the five-0 rest stays rest"
+    )
 
 
 @pytest.mark.parametrize("name", LANE_NAMES)

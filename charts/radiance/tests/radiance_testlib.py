@@ -1003,6 +1003,9 @@ KV_SENTINEL = "bf16"
 
 # The roster's releases, in ladder order. `resting` lanes ship replicas 0 and
 # are never a default route; `live` lanes are the ones the tables name today.
+# [2026-12-03 D29, dated: the owner replicas ruling makes radiance-i4r the
+# roster's live default-boot lane — the flag below follows, and the authored
+# defaults themselves live in D29_DEFAULT_REPLICAS after NEW_LANE_NAMES.]
 LANES = {
     FLASH_TP1_APP_NAME: {
         "release": FLASH_TP1_RELEASE,
@@ -1068,7 +1071,10 @@ LANES = {
         # fn's pack, byte-identical (D12): same PVC, marker-skip makes a
         # co-boot a no-download — not a new pack.
         "pack": I4R_PACK,
-        "resting": True,
+        # [2026-12-03 D29, dated]: False — the route flip (D28) moved the
+        # fleet-default id onto this lane and the owner ruled its git default
+        # 0 -> 1; this lane now BOOTS by default. The fn lane rests instead.
+        "resting": False,
     },
     LONGCTX_APP_NAME: {
         "release": LONGCTX_RELEASE,
@@ -1090,6 +1096,28 @@ LANES = {
     },
 }
 NEW_LANE_NAMES = tuple(LANES)
+
+# [2026-12-03 D29, dated — the SINGLE source for each lane's AUTHORED default
+# replicas (DECISIONS D29)]: the D28 route flip makes the fleet-default public
+# id qwen3.8-flash-next-radiance serve from the i4r lane, so the git defaults
+# encode that reality — radiance-i4r boots (0 -> 1), the fn lane rests (1 -> 0,
+# the endpointless svc's honest state: the flip's 502-receipt class can never
+# recur as a ghost-boot expectation). The other five lanes are UNCHANGED at 0.
+# The scheduling note rides the ruling: the default shape boots exactly ONE
+# 110-class lane, consistent with the D27 schedule-block law. Consumers: the
+# c03 invariance leg's replicas arm (the C03 fixtures keep their pre-move
+# bytes — capture law, the D27 memory precedent — so ruled-table equality
+# replaces fixture equality for the replicas KEY alone), the resting/boot legs
+# in test_resting_lanes, and the shape leg there pinning the one-boot law.
+D29_DEFAULT_REPLICAS = {
+    "radiance": 0,               # the fn lane — rests by default since D29
+    Q27_APP_NAME: 0,
+    FLASH_TP1_APP_NAME: 0,
+    Q27_TP2_APP_NAME: 0,
+    Q27_I4R_APP_NAME: 0,
+    I4R_APP_NAME: 1,             # the D29 default-boot lane (D28's route home)
+    LONGCTX_APP_NAME: 0,
+}
 
 # The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
 # value like its model path — the four existing lanes i8 (Q2 current-KV), the
