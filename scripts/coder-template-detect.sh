@@ -114,9 +114,13 @@ detect() {
           | grep -q "^charts/coder/coder-templates/$tmpl/" \
           && changed_list="$changed_list$tmpl"$'\n'
       else
-        # No `|| true` and no masking pipe on this diff: a base that fails
-        # to resolve must fail the job, not read as "unchanged".
-        if [ -n "$(git diff --name-only "$base" HEAD -- "charts/coder/coder-templates/$tmpl/")" ]; then
+        # No `|| true` and no masking pipe on this diff: a command
+        # substitution inside a test hands its status to the TEST, so the
+        # standalone assignment is what makes an unresolvable base fail the
+        # job at git's exit instead of reading as "unchanged".
+        local obj_changed
+        obj_changed=$(git diff --name-only "$base" HEAD -- "charts/coder/coder-templates/$tmpl/")
+        if [ -n "$obj_changed" ]; then
           changed_list="$changed_list$tmpl"$'\n'
         fi
       fi

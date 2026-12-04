@@ -355,6 +355,8 @@ jobs:
           GITHUB_REPOSITORY: ${{ forgejo.repository }}
           GITHUB_SHA: ${{ forgejo.sha }}
           TEMPLATE_NAMES: ${{ needs.detect-changes.outputs.changed-templates }}
+          CODER_URL: ${{ vars.CODER_URL }}
+          CODER_SESSION_TOKEN: ${{ secrets.CODER_SESSION_TOKEN }}
         # C27/D66/D70/D74: the coder lane joins the tags-ledger regime with
         # STATE-ONLY tags (D74 = A: template versions stay sha-named — this
         # step mints NO versions, it records that this sha shipped for this
@@ -374,20 +376,29 @@ jobs:
               exit 0
               ;;
           esac
+          # A warn-and-skip push (the script's designed unconfigured-vault
+          # exit: 0, no ship) reaches this step GREEN, so the step order
+          # cannot protect the ledger — the credit-free exit is decided
+          # here: no vault means nothing shipped, so the cell skips its
+          # credit, green and never red (D76: a leg that shipped nothing
+          # mints NOTHING).
+          if [ -z "${CODER_URL:-}" ] || [ -z "${CODER_SESSION_TOKEN:-}" ]; then
+            echo 'mint: the coder vault is absent — the push step warn-and-skipped, so nothing shipped and the ledger skip is the credit-free exit'
+            exit 0
+          fi
           NMAP='${{ needs.detect-changes.outputs.nmap }}'
-          for name in $(printf '%s' "$TEMPLATE_NAMES" | tr -d '[]"' | tr ',' ' '); do
-            # The version is the detect job's ledger answer verbatim — the
-            # full 20yy.M.N the ledger step resolved (no second clock read,
-            # no second walk): a template with no entry had an unreadable
-            # ledger — the cell dies LOUD here, minting nothing (D76: a
-            # die-LOUD leg mints NOTHING).
-            ver=$(printf '%s' "$NMAP" | sed -n "s/.*\"$name\":\"\([0-9.]*\)\".*/\1/p")
-            if [ -z "$ver" ]; then
-              echo "mint: no ledger entry for $name (the detect-job ledger walk could not answer) — dying LOUD, minting nothing" >&2
-              exit 1
-            fi
-            bash scripts/forgejo-tag-state.sh mint "templates/$name" "$ver" "$GITHUB_SHA"
-          done
+          # One cell mints ONLY its own template: crediting a sibling whose
+          # own push went red would stop it re-covering (D76). The version is
+          # the detect job's ledger answer verbatim (no second clock read):
+          # no entry had an unreadable ledger — the cell dies LOUD here,
+          # minting nothing (a die-LOUD leg mints NOTHING).
+          name='${{ matrix.template }}'
+          ver=$(printf '%s' "$NMAP" | sed -n "s/.*\"$name\":\"\([0-9.]*\)\".*/\1/p")
+          if [ -z "$ver" ]; then
+            echo "mint: no ledger entry for $name (the detect-job ledger walk could not answer) — dying LOUD, minting nothing" >&2
+            exit 1
+          fi
+          bash scripts/forgejo-tag-state.sh mint "templates/$name" "$ver" "$GITHUB_SHA"
 
   lane-complete:
     # D49 (run #430, the proven lane): detect went green at 10s, the push leg

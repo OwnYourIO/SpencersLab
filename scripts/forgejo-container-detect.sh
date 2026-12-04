@@ -41,12 +41,15 @@ detect() {
   local event="${EVENT_NAME:-push}" names n sel
   sel="${SELECT:-}"
 
-  if [ "$sel" = all ]; then
+  if [ "$event" != pull_request ] && [ "$sel" = all ]; then
     # all (D21/D28): the full domain set, the per-object diff bypassed
     # through the existing empty-tree mechanics minus its bootstrap
     # warning — a deliberate whole set is not a silent-narrowing fallback.
     # The input is a detection bypass, never a safety one: no state write
-    # lives here.
+    # lives here. Event-gated: a SELECT=all on a pull_request fire falls
+    # through to the merge-base chain, keeping the arm select-blind as the
+    # header promises — a PR build's range belongs to the payload, never
+    # to a caller.
     local empty_tree
     empty_tree=$(git mktree < /dev/null)
     printf 'detect: range %s..HEAD (event %s, base=all-input)\n' "$empty_tree" "$event" >&2
