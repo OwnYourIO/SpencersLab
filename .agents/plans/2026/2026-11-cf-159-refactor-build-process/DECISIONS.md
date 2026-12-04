@@ -2310,3 +2310,32 @@ immune).
   C26/C27. Friction law banked for C26/C28: ANY line-count change in build-charts.yaml
   invalidates the `build-charts.yaml:<N>` cross-cites (main-sync t18 sweeps four sources) —
   re-cite in-chunk.
+
+## D78 — OWNER RULING: NO manual bootstrap fire — every lane self-initializes on its first real fan; C26 landing pre-cleared (2026-12-04, question tool — answers verbatim: "I'm not going to run it and will let the first run build everything." / "This should similarly correctly initialize on first run.")
+
+- The owner fire-leg (prod-instance run of `scripts/cf159-tag-bootstrap.sh`) is
+  RETIRED. The instance stays tag-less until the first post-cutover fan lands in
+  the DESIGNED empty-ledger world: LOUD `::warning::no-ledger bootstrap-gap`,
+  first-fire detect = FULL set (the owner explicitly expects the first fan to
+  build everything), byte-identical tree+stamp bump output (t25 battery), then
+  the publish-tag job seeds the `charts/*` ledger from the bump commits it just
+  made. No seeding step precedes anything.
+- Ruling 7's tag-protection probe MIGRATES from the bootstrap run to the first
+  fan's mint step: if the instance rejects tag creation, that step dies LOUD
+  (D76 family) — the fix is the Settings→Actions→Tags allow rule for the
+  Actions identity, instance-side only, zero repo change; the lane code stays
+  correct awaiting tags.
+- `scripts/cf159-tag-bootstrap.sh` + its 16-leg suite stay in tree UNCONSUMED
+  (no workflow references them; never run by agents). The runbook becomes
+  contingency documentation: the dev-instance bootstrap after C28 (D74) still
+  rides it, and it remains the rescue tool if a lineage ever needs reseeding.
+- C26 DEV LANDING is PRE-CLEARED by the second verbatim answer — this satisfies
+  D75's explicit-owner-word condition. Containers land in the same designed
+  first-fire world: every image builds on its first fan, tags mint AFTER green
+  publish at the event sha, the ledger self-seeds. The d21 admit retires per
+  the C26 test fold's measured instruction.
+- C28 gate READING note: the first post-C25 fan emits a DESIGNED shadow
+  divergence (tag-set = full set vs marker-set = covered). The C28 witness is
+  ≥1 green fan with a CLEAN shadow line WITH THE LEDGER PRESENT — the second
+  fan onward, not the seeding fan. Fan-count gates for C27/C28 stand otherwise
+  untouched.

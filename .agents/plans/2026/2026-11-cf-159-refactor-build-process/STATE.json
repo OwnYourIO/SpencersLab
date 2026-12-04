@@ -1221,6 +1221,14 @@
    "status": "CLOSED - C25 APPROVED r2 (r1 CHANGES_REQUESTED on docs-pairing Major-1 + Minor-1, both closed, r2 CLEARED 7/7). SUPERSEDES the pre-D75 'bootstrap precedes C25' gate wording of the C24 handoff entry (Minor-3: plan rows 379/986 + chunks/C25.md:4 stale text is history, D75 + this entry govern)",
    "summary": "Charts lane cut to the per-object tag ledger: helper-driven detect (payload chain + EVENT_BEFORE dead file-wide), ledger-authoritative per-object bump (no-ledger = LOUD warning + byte-identical tree+stamp world), publish-tag job (single RAW capture, die-LOUD-mints-NOTHING per D76, peel-verify, moved-ledger refuse, rc-2 immutability passthrough), dispatch+select arm (manual-run credit), shadow window = C28 flip witness. main-sync.yaml 0-byte diff (D73 belt live). Docs pairing D77 landed in-commit; rulesync --check clean. Owner ratification item surfaced: D76 governs over D70 wording (overrulable).",
    "next_suggested": "wave 26 (C26 containers) TEST writing starts now; per D75 the C26 DEV LANDING needs explicit owner word (containers depend on the same ledger) AND the owner bootstrap fire should have RUN before real containers enter the ledger. Friction law for C26/C28: re-cite build-charts.yaml:<N> anchors in-chunk (main-sync t18 sweeps cross-cites)"
+  },
+  {
+   "chunk": "C26",
+   "at": "2026-12-04T14:55+00:00",
+   "sessions": [],
+   "status": "OPEN - owner ruling D78 lands: bootstrap fire RETIRED (lanes self-initialize on first real fan), C26 DEV LANDING PRE-CLEARED; test fold running",
+   "summary": "Owner answers verbatim: \"I'm not going to run it and will let the first run build everything.\" + \"This should similarly correctly initialize on first run.\" -> D78: no manual bootstrap; empty-ledger first-fire world is the PRODUCTION posture on prod (full-set detect, LOUD no-ledger warning, tree+stamp bump fallback = byte-identical old world, then ledger self-seeds from minted tags). Ruling-7 tag-protection probe migrates to the first fan's mint step (red there = Settings->Actions->Tags allow rule, instance-side, zero repo change). Bootstrap script+suite stay unconsumed; runbook contingency-only (dev instance after C28 / rescue). C28 gate reading: first post-C25 fan's shadow divergence is DESIGNED; clean-line witness counts from the ledger-present fan onward.",
+   "next_suggested": "On C26 test-fold return: commit fold, launch C26 dev IMMEDIATELY (landing pre-cleared by D78 - no owner gate left in wave 26), then review. Watch for the fold's d21 disposition (retire vs keep) - it was briefed to MEASURE. Next owner-visible moment: first real fan after C25/C26 land = self-seed + ruling-7 verdict"
   }
  ]
 }
