@@ -37,8 +37,11 @@
 #   order     resolve the peel FIRST: git ls-remote origin
 #             refs/heads/ci/last-built; empty -> REFUSE non-zero naming the
 #             ref (seeding is pre-cutover by construction, D71); then
-#             git cat-file -e reachability in the local clone; then the
-#             requested half's CREDENTIALS; then the endpoint envs. A missing
+#             git cat-file -e reachability in the local clone — an
+#             unreachable marker sha dies naming the sha, before the
+#             credential checks and before any fetch (b10 EXECUTES this
+#             belt, C24 r1 Nit-1); then the requested half's CREDENTIALS;
+#             then the endpoint envs. A missing
 #             value dies naming the env — no silent partial, nothing fetched,
 #             nothing minted.
 #   charts    newest per chart = max NUMERIC triple over same-indent-paired
@@ -51,6 +54,15 @@
 #             tags; keep only ^([0-9]{2})\.([0-9]{1,2})\.([0-9]+)$ (latest,
 #             main, pr-* dropped); normalize 20yy.M.N with UNPADDED month
 #             (26.12.7 -> 2026.12.7, 26.1.3 -> 2026.1.3); seed the max.
+#   http      read each registry answer WITH its status (the build-containers
+#             .yaml:384-431 house pattern — -w %{http_code}, classify):
+#             401/403 = credential DENIED -> die non-zero naming
+#             FORGE_PUSH_TOKEN / GHCR_TOKEN and the http code; 404 = never
+#             published there -> announce and tolerate PER REGISTRY (the other
+#             side still feeds the max); any other code and every transport
+#             error are fatal. A swallowed denied read reads as an empty
+#             ledger and can exit the half 0 having minted nothing on a dead
+#             PAT (C24 r1 Minor-1; leg b9 pins it).
 #   ledger    an index entry with no charts/<name> on disk: announce + skip,
 #             never mint; an on-disk object with no entry earns NO seed (the
 #             first-fire doctrine). An existing candidate tag peeling at the
@@ -62,7 +74,10 @@
 #   mint      every seed goes through the C23 helper `mint <ns>/<name> <ver>
 #             <marker-sha>` — grammar guard, immutability and idempotence are
 #             INHERITED, so grammar-invalid candidates never reach a ref on
-#             either side and the b8 grammar sweep is the fence.
+#             either side and the b8 grammar sweep is the fence. A refused
+#             mint enters the census as `failed <full> refused-by-mint` and
+#             a run with failed rows exits NON-ZERO (the runbook's promise;
+#             C24 r1 Minor-2, pinned in b8).
 #   --dry-run resolve + fetch, print the plan (the word dry-run and every
 #             candidate), create and push NOTHING (AC3).
 #   stdout    the machine channel: one summary table, one line per candidate
@@ -72,17 +87,21 @@
 # AC trace: AC1 = every executed leg + the BOOTSTRAP_SCRIPT retarget; AC2 =
 # b2 runs the charts half credential-free (anonymous-index law); AC3 = b3;
 # AC4 = s3 (zero host literals, env carriers referenced) + the executed host
-# pins in b2/b4; AC5 = the t45 roster gain rides the dev landing exactly like
-# C23's did (this wave leaves forgejo-build-charts.sh byte-untouched; its
-# 54 ok with the five-script roster is the verify-only fleet line) and the
-# C23 suite re-run (33 ok); AC6 = the aislop gate on the touched set.
+# pins in b2/b4; AC5 = the t45 six-script roster, LANDED with the C24 dev
+# commit (forgejo-build-charts.sh: 54 ok, TOTAL 49 unmoved); AC6 = the aislop
+# gate on the touched set. C24 r1 routed repairs: b8's rc pin is the
+# refused-by-mint non-zero promise (Minor-2), b9 is the http-status
+# classification (Minor-1), b10 executes the reachability belt (Nit-1).
 # Teeth: x1 bites the charts-half max-pick, x2 the containers-half
 # normalization, x3 the grammar zero-ref sweep — at least one per half (AC1).
 #
-# RED-FIRST by design (test wave before the C24 dev wave): the script does
-# not exist yet, so the suite halts at s1 naming it; every leg's FAIL message
-# states what the script must do, so a missing or half-built bootstrap reads
-# as a contract statement, not a stack trace.
+# Every leg's FAIL message states what the script must do, so a missing or
+# half-built bootstrap reads as a contract statement, not a stack trace (the
+# s1 halt was the test wave's designed-red origin). Current posture: the
+# script is landed and the suite is green except b9 — b9 is the designed-red
+# of the C24 r1 Minor-1 repair (the landed script swallows a 401/403 registry
+# read as empty and can exit 0 on a dead credential; the status-classification
+# fix rides the dev lane, per the runbook's loudness promise).
 #
 # Run from anywhere in the worktree:
 #   bash tests/services/cf159-tag-bootstrap.sh
@@ -350,43 +369,52 @@ printf '{"name":"empty","tags":[]}\n' > "$SUITE_FIX/empty-tags.json"
 
 # The curl shim: maps the composed URLs to fixture files and logs argv. It
 # understands -o and -w %{http_code} so either fetch idiom works against it —
-# the shim must not force one style on the implementation.
+# the shim must not force one style on the implementation. Non-2xx codes are
+# injectable per registry tags/list (SHIM_FORGE_LIST_CODE / SHIM_GHCR_LIST_CODE,
+# default 200) and answer as real curl does: with a -f-bearing argv the call
+# dies 22 emitting nothing, without -f the response is delivered (empty error
+# body, plus the -w status when the caller asks for one) — the b9 legs need
+# both halves of that truth to classify honestly (C24 r1 Minor-1).
 cat > "$SUITE_SHIM/curl" <<'SHIM'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "${CURL_LOG:?curl shim needs CURL_LOG}"
-out='' url='' fmt='' nexto=0 nextw=0
+out='' url='' fmt='' f=0 nexto=0 nextw=0
 for a in "$@"; do
   if [ "$nexto" = 1 ]; then out="$a"; nexto=0; continue; fi
   if [ "$nextw" = 1 ]; then fmt="$a"; nextw=0; continue; fi
   case "$a" in
     -o|--output) nexto=1 ;;
     -w|--write-out) nextw=1 ;;
+    -[!-]*) case "$a" in *f*) f=1 ;; esac ;;
     *://*) url="$a" ;;
   esac
 done
 [ -n "$url" ] || { printf 'curl-shim: no URL in argv\n' >&2; exit 3; }
-code=''
-case "$fmt" in *'%{http_code}'*) code=200 ;; esac
-emit() {
-  if [ -n "$out" ]; then cat "$1" > "$out"; else
-    cat "$1"
-    if [ -n "$code" ]; then printf '%s\n' "$code"; fi
-  fi
-}
+code=200 body=''
 case "$url" in
-  */token*) emit "$FIX/ghcr-token.json" ;;
-  *index.yaml*) emit "${SHIM_INDEX:-$FIX/index.yaml}" ;;
+  */token*) body="$FIX/ghcr-token.json" ;;
+  *index.yaml*) body="${SHIM_INDEX:-$FIX/index.yaml}" ;;
   */tags/list*)
     img=${url%/tags/list*}; img=${img%%\?*}; img=${img##*/}
     case "$url" in
-      *forge.invalid.test*) f="$FIX/forge-tags-$img.json" ;;
-      *ghcr.invalid.test*)  f="$FIX/ghcr-tags-$img.json" ;;
+      *forge.invalid.test*) body="$FIX/forge-tags-$img.json"; code="${SHIM_FORGE_LIST_CODE:-200}" ;;
+      *ghcr.invalid.test*) body="$FIX/ghcr-tags-$img.json"; code="${SHIM_GHCR_LIST_CODE:-200}" ;;
       *) printf 'curl-shim: unmapped host in %s (legs set FORGE_SERVER_URL/GHCR_SERVER_URL to the fixture hosts)\n' "$url" >&2; exit 22 ;;
     esac
-    [ -f "$f" ] || f="$FIX/empty-tags.json"
-    emit "$f" ;;
+    [ -f "$body" ] || body="$FIX/empty-tags.json" ;;
   *) printf 'curl-shim: unmapped URL %s\n' "$url" >&2; exit 22 ;;
 esac
+if [ "$code" != 200 ]; then
+  [ "$f" = 1 ] && exit 22
+  if [ -z "$out" ]; then
+    case "$fmt" in *'%{http_code}'*) printf '%s\n' "$code" ;; esac
+  fi
+  exit 0
+fi
+if [ -n "$out" ]; then cat "$body" > "$out"; else
+  cat "$body"
+  case "$fmt" in *'%{http_code}'*) printf '%s\n' "$code" ;; esac
+fi
 SHIM
 chmod +x "$SUITE_SHIM/curl"
 
@@ -592,12 +620,14 @@ leg_b7() {
 }
 leg_b7 || fail "b7: see the b7 detail above"
 
-# --- b8: grammar refused, every emitted name valid (D67 via the helper) ------
+# --- b8: grammar refused, censused non-zero, every emitted name valid -------
 # index3 over dirs edge/, Bad_Name/, fo/o/: a 2-component version, an
 # uppercase name, a slashed name — every composed candidate is grammar-
-# INVALID, so the inherited mint guard must refuse before any ref exists on
-# either side, LOUDLY (the entry is named on the log), while the valid alpha
-# seeds normally. Finally: every tag the run DID emit passes the D67 grammar.
+# INVALID, so the inherited mint guard must refuse it before any ref exists
+# on either side, LOUDLY (the entry is named on the log) AND censused: the
+# runbook's `failed … refused-by-mint` class rides the stdout table and the
+# run exits 1 (C24 r1 Minor-2), while the valid alpha seeds normally.
+# Finally: every tag the run DID emit passes the D67 grammar.
 leg_b8() {
   local s; s=$(newtmp b8)
   mk_repo "$s"
@@ -615,6 +645,10 @@ leg_b8() {
   done
   grep -qE 'edge|Bad_Name|fo/o' "$s/run.log" \
     || { printf 'FAIL: b8: the refused candidates were handled silently — a grammar death must be visible (announce or the failed row), never a silent drop (the C14 orphan posture)\n' >&2; return 1; }
+  [ "$(rc_of "$s/run")" = 1 ] \
+    || { printf 'FAIL: b8: the grammar-reject run exited %s, expected 1 — the runbook promises failed/refused-by-mint exits non-zero and the census ends in a failed-count death; a silent-zero run lets rejected seeds vanish uncounted (C24 r1 Minor-2)\n' "$(rc_of "$s/run")" >&2; return 1; }
+  grep -qE '^failed charts/(edge|Bad_Name|fo/o)/[^ ]+ refused-by-mint$' "$s/run.out" \
+    || { printf 'FAIL: b8: no stdout "failed <full> refused-by-mint" row — the class the runbook documents must ride the machine census, not only the announce channel (C24 r1 Minor-2)\n' >&2; return 1; }
   [ "$(remote_peel "$s" charts/alpha/2026.12.4)" = "$REPO_C1" ] \
     || { printf 'FAIL: b8: the valid candidate alpha did not seed beside the invalid ones — one bad ledger row must not stop the good rows (per-object independence)\n' >&2; return 1; }
   local t
@@ -626,9 +660,91 @@ leg_b8() {
 $(remote_tag_names "$s")
 EOF
   rm -rf "$s"
-  ok "b8: grammar guard bites — edge/1.0, Bad_Name and fo/o reach NO ref on either side (announced), alpha seeds beside them, and every emitted tag passes the D67 grammar sweep"
+  ok "b8: grammar guard bites — edge/1.0, Bad_Name and fo/o reach NO ref on either side (announced), alpha seeds beside them, the run exits 1 with a failed … refused-by-mint census row (the runbook promise, C24 r1 Minor-2), and every emitted tag passes the D67 grammar sweep"
 }
 leg_b8 || fail "b8: see the b8 detail above"
+
+# --- b9: a denied credential is a DEATH, not an empty ledger -----------------
+# The containers half reads each tags/list answer WITH its http status (the
+# build-containers.yaml:384-431 house pattern): 401/403 = the PAT itself was
+# refused — die naming the env and the code; 404 = never published there —
+# tolerated PER REGISTRY, the surviving side still feeds the max; anything
+# else is fatal. The classes are pinned EXECUTED through the shim's status
+# injection: a swallowed 401/403 reads as an empty registry and the half
+# exits 0 having seeded a degraded (one-sided) or empty ledger on a dead PAT
+# — exactly what the reviewer's Minor-1 measured on the pre-fix script.
+leg_b9() {
+  local s; s=$(newtmp b9)
+  mk_repo "$s"
+  bs "$s/work" "$s/a" "FORGE_SERVER_URL=$HOST_F" "GHCR_SERVER_URL=$HOST_G" \
+    "FORGE_PUSH_TOKEN=fixture-forge-token" "GHCR_TOKEN=fixture-ghcr-pat" \
+    "SHIM_FORGE_LIST_CODE=401" -- --only containers
+  [ "$(rc_of "$s/a")" != 0 ] \
+    && grep -qF 'FORGE_PUSH_TOKEN' "$s/a.err" && grep -q '401' "$s/a.err" \
+    || { printf 'FAIL: b9a: forge tags/list answered 401 with FORGE_PUSH_TOKEN set and the run exited %s with stderr [%s] — a DENIED credential is not an absent ledger (the b5 missing-env law, extended to rejected envs): the death must be non-zero and name FORGE_PUSH_TOKEN and the http code (C24 r1 Minor-1)\n' "$(rc_of "$s/a")" "$(err_of "$s/a")" >&2; return 1; }
+  bs "$s/work" "$s/b" "FORGE_SERVER_URL=$HOST_F" "GHCR_SERVER_URL=$HOST_G" \
+    "FORGE_PUSH_TOKEN=fixture-forge-token" "GHCR_TOKEN=fixture-ghcr-pat" \
+    "SHIM_GHCR_LIST_CODE=403" -- --only containers
+  [ "$(rc_of "$s/b")" != 0 ] \
+    && grep -qF 'GHCR_TOKEN' "$s/b.err" && grep -q '403' "$s/b.err" \
+    || { printf 'FAIL: b9b: ghcr tags/list answered 403 with GHCR_TOKEN set and the run exited %s with stderr [%s] — ghcr answers DENIED, not 404, on refusals, so the 403 must die naming GHCR_TOKEN and the code, not read as absence (C24 r1 Minor-1)\n' "$(rc_of "$s/b")" "$(err_of "$s/b")" >&2; return 1; }
+  [ -z "$(remote_tag_names "$s")" ] \
+    && [ -z "$(git -C "$s/work" for-each-ref --format='%(refname)' 'refs/tags/')" ] \
+    || { printf 'FAIL: b9: a credential-refused run left tags behind (local or remote) — a refused read earns no seed, the deaths sit before every mint (the zero-refs half of the loudness law)\n' >&2; return 1; }
+  bs "$s/work" "$s/c" "FORGE_SERVER_URL=$HOST_F" "GHCR_SERVER_URL=$HOST_G" \
+    "FORGE_PUSH_TOKEN=fixture-forge-token" "GHCR_TOKEN=fixture-ghcr-pat" \
+    "SHIM_FORGE_LIST_CODE=404" -- --only containers
+  [ "$(rc_of "$s/c")" = 0 ] \
+    || { printf 'FAIL: b9c: the 404 (never-published-there) class must stay TOLERATED — the run exited %s — see %s. An image published on one registry only is the normal shape of the first-fire doctrine, not a death (C24 r1 Minor-1)\n' "$(rc_of "$s/c")" "$s/c.log" >&2; return 1; }
+  [ "$(remote_peel "$s" containers/alpha/2026.9.2)" = "$REPO_C1" ] \
+    || { printf 'FAIL: b9c: with the forge side 404-announced, ghcr-only alpha must still seed 2026.9.2 at the marker (peel=%s) — 404 is tolerated PER REGISTRY, the surviving side still feeds the max\n' "$(remote_peel "$s" containers/alpha/2026.9.2)" >&2; return 1; }
+  [ "$(remote_peel "$s" containers/beta/2026.1.3)" = "$REPO_C1" ] \
+    || { printf 'FAIL: b9c: ghcr-only beta 2026.1.3 missing beside the tolerated forge 404s\n' >&2; return 1; }
+  grep -qiE 'containers/alpha.*forge|forge.*containers/alpha' "$s/c.err" \
+    || { printf 'FAIL: b9c: the tolerated forge absence was silent — the per-registry 404 must be ANNOUNCED (attributable absence, the same visibility law as not-on-disk), the tolerance may not hide a dead registry class from the operator\n' >&2; return 1; }
+  [ "$(remote_tag_names "$s" | wc -l | tr -d ' ')" = 2 ] \
+    || { printf 'FAIL: b9c: tolerated-404 census is %s tags, expected exactly 2 (alpha 2026.9.2, beta 2026.1.3):\n%s\n' "$(remote_tag_names "$s" | wc -l | tr -d ' ')" "$(remote_tag_names "$s")" >&2; return 1; }
+  rm -rf "$s"
+  ok "b9: tags/list status is classified, not swallowed — forge 401 and ghcr 403 die non-zero naming FORGE_PUSH_TOKEN/GHCR_TOKEN and the code with ZERO refs either side, 404 stays the tolerated never-published class (announced, surviving side seeds, rc 0) (C24 r1 Minor-1, the build-containers house pattern)"
+}
+leg_b9 || fail "b9: see the b9 detail above"
+
+# --- b10: the reachability belt EXECUTES (C24 r1 Nit-1) ----------------------
+# The marker ref is PRESENT on origin but its sha is absent from this clone
+# (the single-branch-clone class the reviewer reproduced by hand): a later
+# commit FF-pushed onto the marker from a sibling clone is an object this
+# work clone never fetched — ls-remote answers the sha, cat-file -e cannot
+# resolve it, and the D71 belt must die NAMING THE SHA before the credential
+# checks, the endpoints and every fetch. s3 pins the belt's spelling; this
+# leg pins its behavior.
+leg_b10() {
+  local s; s=$(newtmp b10)
+  mk_repo "$s"
+  # -b main: the scratch bare remote's HEAD is an unborn master, a plain
+  # clone would check out nothing and the staging below would silently die.
+  git clone -q -b main "file://$s/remote.git" "$s/push"
+  git -C "$s/push" config user.email suite@example.invalid
+  git -C "$s/push" config user.name suite
+  git -C "$s/push" config commit.gpgsign false
+  printf 'later fan work\n' >> "$s/push/charts/alpha/Chart.yaml"
+  git -C "$s/push" commit -qam later
+  local c3; c3=$(git -C "$s/push" rev-parse HEAD)
+  git -C "$s/push" push -q origin "HEAD:refs/heads/ci/last-built"
+  bs "$s/work" "$s/run" "FORGE_SERVER_URL=$HOST_F" -- --only charts
+  [ "$(rc_of "$s/run")" != 0 ] \
+    || { printf 'FAIL: b10: origin carries the marker at %s but this clone cannot resolve that object, and the run exited 0 — the cat-file -e belt (D71) must die on an unreachable marker sha, never mint against a peel this tree never saw (C24 r1 Nit-1)\n' "$c3" >&2; return 1; }
+  grep -qF "$c3" "$s/run.err" \
+    || { printf 'FAIL: b10: the reachability death does not name the marker sha %s on stderr [%s] — the naming law covers the sha too: the operator must see WHICH peel failed to resolve (C24 r1 Nit-1)\n' "$c3" "$(err_of "$s/run")" >&2; return 1; }
+  if [ -s "$s/run.curl" ]; then
+    printf 'FAIL: b10: the refused run fetched anyway — the belt sits before every fetch (the b5 boundary law): nothing half-read, nothing half-minted\n' >&2; return 1
+  fi
+  [ -z "$(remote_tag_names "$s")" ] \
+    && [ -z "$(git -C "$s/work" for-each-ref --format='%(refname)' 'refs/tags/')" ] \
+    || { printf 'FAIL: b10: a refused run left tags behind (local or remote) — an unreachable marker earns no seed (C24 r1 Nit-1)\n' >&2; return 1; }
+  rm -rf "$s"
+  ok "b10: marker PRESENT on origin but its sha unreachable in this clone -> non-zero death NAMING the sha, zero fetches, zero tags either side (the D71 cat-file -e belt executed, C24 r1 Nit-1)"
+}
+leg_b10 || fail "b10: see the b10 detail above"
 
 # --- x1..x3: permanent mutation teeth, proven ON the mutation classes --------
 # The t45 law: a probe that cannot bite proves nothing. Each x leg exhibits
