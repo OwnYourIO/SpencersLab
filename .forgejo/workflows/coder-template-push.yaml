@@ -251,7 +251,7 @@ jobs:
           # log: a green run that pushed nothing must read differently
           # from one whose range silently resolved to nothing. The
           # empty-set decision is this step's, marker-aware (the
-          # build-containers.yaml:212-218 shape minus the PR branch):
+          # build-containers.yaml:253-259 shape minus the PR branch):
           # the exemptions live on the guard below — a no-op ref update
           # (before == sha) and any dispatch stay silent, and an empty
           # range measured from a present marker reads as the info line.

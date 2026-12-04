@@ -265,7 +265,12 @@ role × permission matrix is in the `agents-sync` skill references
   real push is fatal and an unresolvable range fails loud rather than
   resolving to
   nothing. Push payloads leave `total_commits` at 0, so detection never
-  counts commits.
+  counts commits. The calendar `N` that lane publishes is not marker-derived:
+  it comes from the image's own `containers/<name>/<20yy.M.N>` git-tag
+  ledger, resolved once per run in the detect job (the build jobs check out
+  bare and cannot read tags) and handed to each cell as its `nmap` output,
+  and that same build mints the tag at its event sha only after every push
+  succeeded (cf-159 D66/D70).
 - Agent-shell tooling recipes: `helm` lives at `~/.local/bin` — export
   `PATH=$HOME/.local/bin:$PATH` before suite runs and renders (without it
   pytest silently mass-skips its helm-guarded tests); `aislop` runs via
@@ -562,7 +567,12 @@ change.
   pushes `yy.mm.N` + `:latest` + `:main` to `ghcr.io/ownyourio/<image>` AND
   the same three tags to that instance's own Forgejo registry as
   `curatedforest/<image>` (host derived in-workflow — no URL literals in
-  workflows); on a `dev`-role instance a PR pushes `pr-<branch>-<sha>` to
+  workflows); each image's `N` derives from its OWN immutable
+  `containers/<name>/<20yy.M.N>` tags ledger — resolved once per fan by the
+  detect job through `scripts/forgejo-tag-state.sh` and minted at the event
+  sha after the pushes land (cf-159 D66/D70), the registry-side manifest walk
+  surviving only as the collision belt that can advance `N`, never set it;
+  on a `dev`-role instance a PR pushes `pr-<branch>-<sha>` to
   the local registry only; the GitHub builder
   `.github/workflows/docker-build.yaml` is a `workflow_dispatch`-only manual
   fallback (its automatic trigger blocks are kept commented); reference

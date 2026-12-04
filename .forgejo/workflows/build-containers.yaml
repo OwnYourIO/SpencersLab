@@ -23,13 +23,23 @@
 # workflow only READS the marker), and it gates nothing — it only says where
 # the already-published history ends.
 #
-# Calendar N. Neither registry has tag immutability — re-pushing a taken tag
-# silently overwrites what it names — so N is the union maximum of both
-# registries' month tags, each side advanced past any manifest it already
-# holds, and both walks finish before the first push. Every successful build
-# publishes the same N everywhere it pushed; a failed build leaves a gap on
-# a registry, never a clobber. The ghcr arm pushes first so a half-failed
-# run gaps the registry with no pinned consumers. Only the calendar tag is
+# Calendar N. Each object's calendar number is its own immutable git-tag
+# ledger — the newest refs/tags/containers/<name>/<20yy.M.N>, answered by
+# scripts/forgejo-tag-state.sh — resolved ONCE per run in the detect job and
+# carried to each cell as the nmap job output, because the build cells check
+# out bare and cannot read tags. The registry tag yy.mm.N and the git tag
+# 20yy.M.N are the same stamp read two ways, so the run reads the clock
+# exactly once and a month boundary cannot split a cell's pair. Neither
+# registry has tag immutability — re-pushing a taken tag silently overwrites
+# what it names — so the per-side collision belt stays as the guard against a
+# ledger lagging a registry (the publish-green / mint-red half-step): each
+# side's calendar line is walked with manifest HEADs, bounded at 50 advances,
+# both walks finish before the first push, and a registry may only ever
+# advance N, never set it. Every successful build publishes the same N
+# everywhere it pushed, then mints its ledger tag at the event sha (this lane
+# mints no commits); a failed build leaves a gap on a registry, never a
+# clobber and never a tag. The ghcr arm pushes first so a half-failed run
+# gaps the registry with no pinned consumers. Only the calendar tag is
 # walked: latest and main are mutable by contract and repoint unconditionally.
 #
 # Credentials. The Actions job token cannot write packages on this build
@@ -37,8 +47,9 @@
 # registry takes the human-minted FORGE_PUSH_TOKEN PAT — non-admin, owned by
 # an account with write on the curatedforest namespace; docker login reads
 # the identity from the token in the password field, so -u is cosmetic. The
-# same PAT reads tags/list and manifests, so an org-visibility flip cannot
-# degrade the derivation to "no tags, no walk". PUSH_TOKEN_GH, the instance's shared GitHub-side PAT (the same secret
+# same PAT authorizes the belt's manifest reads, so a credential or
+# visibility problem is a fatal HTTP code there, never a belt that silently
+# never walks. PUSH_TOKEN_GH, the instance's shared GitHub-side PAT (the same secret
 # main-sync pushes with and release publishes with; owner ruling 2026-11-22), stays
 # the ghcr credential. Retention is owner-side: forge Cleanup Rules scoped strictly
 # to pr-.* — latest is code-protected, but main and the calendar line survive
@@ -85,7 +96,8 @@
 # the runner's 30-minute ceiling — a cold build of a large image can hit it.
 # workflow_dispatch shares the release arm: a dispatch from any branch
 # repoints latest and main on both registries and mints a calendar tag in
-# both.
+# both, and that ledger mint is what moves the object's build state — a
+# manual rebuild earns the same credit as a fan and the next fan skips it.
 #
 # Steps are plain shell. Actions resolve through the instance's mirror,
 # whose inventory beyond actions/checkout — the only action used here — is
@@ -131,6 +143,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       changed-containers: ${{ steps.detect.outputs.changed-containers }}
+      nmap: ${{ steps.ledger.outputs.nmap }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -245,6 +258,56 @@ jobs:
             fi
           fi
 
+      - id: ledger
+        name: resolve the container tag ledger
+        # C26 (D66/D67/D69): the per-object calendar N resolves ONCE here, in
+        # the full-depth job — the build cells check out bare and cannot read
+        # the ledger, so the map rides the nmap job output. One calendar stamp
+        # for the run; per object the containers/<name>/* ledger answers
+        # next-version. A ledger that cannot answer (unpeelable entry, ahead of
+        # the clock) is named on stderr and gets NO entry: that object's cell
+        # dies LOUD at the cell instead of guessing N=1, and the fan stays
+        # green for every other object. An empty ledger (rc 3) is seeded at
+        # STAMP.1 LOUDLY; the per-side belt advances it past whatever the
+        # registries hold.
+        run: |
+          set -euo pipefail
+          CHANGED='${{ steps.detect.outputs.changed-containers }}'
+          if [ "$CHANGED" = '["none"]' ]; then
+            echo "ledger: nothing changed — the map resolves to the empty map (a sentinel fire costs nothing)"
+            echo 'nmap={}' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            exit 0
+          fi
+          STAMP=$(date +%Y.%m)
+          pairs=''
+          for name in $(printf '%s' "$CHANGED" | tr -d '[]"' | tr ',' ' '); do
+            # latest gates peelability (its newest-tag peel dies LOUD on an
+            # unreadable entry) and distinguishes the empty lineage;
+            # next-version alone reads the newest NAME, so a blob-shaped
+            # ledger entry would otherwise keep minting on top of it.
+            rc=0
+            lat=$(bash scripts/forgejo-tag-state.sh latest "containers/$name") || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "ledger: containers/$name ledger is unreadable (the newest entry does not peel to a commit) — no entry; its cell dies LOUD" >&2
+              continue
+            fi
+            if [ -z "$(printf '%s' "$lat" | sed -n 's/^sha=//p')" ]; then
+              echo "ledger: containers/$name has no ledger tag — seeding $STAMP.1; the belt advances it past what the registries hold" >&2
+              next="$STAMP.1"
+            else
+              rc=0
+              next=$(STAMP="$STAMP" bash scripts/forgejo-tag-state.sh next-version "containers/$name") || rc=$?
+              if [ "$rc" -ne 0 ]; then
+                echo "ledger: containers/$name cannot answer next-version for $STAMP (a ledger ahead of the clock never walks backwards) — no entry; its cell dies LOUD" >&2
+                continue
+              fi
+            fi
+            pairs="$pairs,\"$name\":\"$next\""
+          done
+          nmap_json="{${pairs#,}}"
+          echo "ledger: $nmap_json"
+          echo "nmap=$nmap_json" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+
   build-release:
     # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child
     # never materializes and the caller wrapper waits forever, so the event/set terms
@@ -291,169 +354,161 @@ jobs:
             docker info
           fi
 
-      - name: log in to ghcr
-        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
-        # The forge's per-run token is forge-scoped and cannot write ghcr;
-        # this PAT (write:packages) is the only credential that can.
-        run: |
-          set -euo pipefail
-          printf '%s' '${{ secrets.PUSH_TOKEN_GH }}' | docker login ghcr.io -u OwnYourIO --password-stdin
-
-      - name: log in to the forge registry and derive its calendar N
+      - name: log in to ghcr and walk its calendar line
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
-          FORGE_SERVER_URL: ${{ forgejo.server_url }}
+          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CELL: ${{ matrix.container }}
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+        # The ghcr arm of the collision belt (D69: the registries are CHECKED,
+        # not read — no tags/list anywhere): walk this cell's calendar line
+        # from its ledger N while manifests exist, bounded at 50 advances; an
+        # unexpected HTTP code is fatal, the terminal 404 is the free N. The
+        # walk rides the pull token because the manifest endpoint answers 401
+        # anonymously, and the token fetch shares this body (a per-step shell
+        # passes no locals to the next step).
         run: |
           set -euo pipefail
-          # The registry host derives from the env server_url, never from a
-          # literal; the server URL is stored with a trailing slash, and
-          # host//owner/img is an invalid reference, so every strip trims it.
-          # The /v2/ reads below wear an explicit TLS scheme (curl defaults a
-          # scheme-less URL to http, and these reads carry the push PAT);
-          # docker login and the image refs stay bare hostnames, where a
-          # scheme would itself be an invalid reference.
-          forge_registry=${FORGE_SERVER_URL#https://}
-          forge_registry=${forge_registry%/}
-          forge_pat='${{ secrets.FORGE_PUSH_TOKEN }}' && printf '%s' "$forge_pat" | docker login "$forge_registry" -u forge-push --password-stdin
-          forge_api="https://$forge_registry/v2/curatedforest/${{ matrix.container }}"
-          month=$(date +%y.%m)
-          n_forge=1
-          # Mirrored tolerance posture: absence must arrive as an HTTP
-          # status, never a transport failure — 404 NAME_UNKNOWN is this
-          # registry's answer for a package nobody has pushed. 401/403/404
-          # contribute no tags to the union max and earn no walk; any other
-          # code is a malfunction and stays fatal. The walk runs only under
-          # a 200 list, where the manifest 200/404 semantics hold.
-          forge_list=$(curl -sS -w '\n%{http_code}' -u "forge:$forge_pat" "$forge_api/tags/list")
-          forge_list_code=${forge_list##*$'\n'}
-          if [ "$forge_list_code" = 200 ]; then
-            n_forge=$(printf '%s' "${forge_list%$'\n'*}" | YYMM="$month" bash scripts/forgejo-container-detect.sh next-n)
-            forge_manifest_code() {
-              curl -s -o /dev/null -w '%{http_code}' -I \
-                -u "forge:$forge_pat" \
-                -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-                "$forge_api/manifests/$1"
-            }
-            forge_code=$(forge_manifest_code "$month.$n_forge")
-            forge_advance=0
-            while [ "$forge_code" != 404 ]; do
-              if [ "$forge_code" != 200 ]; then
-                echo "unexpected HTTP $forge_code for $forge_api/manifests/$month.$n_forge" >&2
-                exit 1
-              fi
-              forge_advance=$((forge_advance + 1))
-              if [ "$forge_advance" -gt 50 ]; then
-                echo "no free $month.N tag on the forge registry within 50 of its maximum" >&2
-                exit 1
-              fi
-              n_forge=$((n_forge + 1))
-              forge_code=$(forge_manifest_code "$month.$n_forge")
-            done
-          elif [ "$forge_list_code" != 401 ] && [ "$forge_list_code" != 403 ] && [ "$forge_list_code" != 404 ]; then
-            echo "unexpected HTTP $forge_list_code from $forge_api/tags/list" >&2
+          case "$CHANGED" in
+            '["none"]') echo 'build-release: nothing to build — nothing to walk (D52)'; exit 0 ;;
+          esac
+          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
+          if [ -z "$entry" ]; then
+            echo "build-release: no nmap entry for $CELL — the ledger N is unresolved and dies LOUD at the cell, never N=1" >&2
             exit 1
           fi
-          # Log the tolerated codes: a side that derived N without readable
-          # tags contributed nothing to the union max, and the run log is
-          # where a degraded side stays visible.
-          echo "n_forge=$n_forge list=$forge_list_code"
-          # Fix the calendar month once for the whole job: both walks and
-          # both pushes must use the same month even when the run straddles
-          # the month boundary.
-          echo "month=$month" > calendar.env
-          echo "n_forge=$n_forge" > forge-n.env
-
-      - name: derive the ghcr-side calendar N
-        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
-        run: |
-          set -euo pipefail
-          . ./calendar.env
-          ghcr_api="https://ghcr.io/v2/ownyourio/${{ matrix.container }}"
-          n_ghcr=1
-          # The anonymous pull-scoped token is enough to read a published
-          # image's tag list and manifests. Neither read may fail on status:
-          # GHCR answers DENIED (403), not 404, on the token endpoint for a
-          # repository nobody has pushed, and 401/403/404 all mean the month
-          # has no readable calendar tag — the image's first publish,
-          # starting at N=1. The existence walk below runs only under a pull
-          # token: the manifest endpoint answers 401 to every anonymous
-          # request, so its 200/404 semantics hold only for a
-          # read-authenticated check. Any other code is a registry
-          # malfunction, not an absence, and stays fatal; transport errors,
-          # as everywhere here, are fatal via curl's exit code.
-          ghcr_token_resp=$(curl -sS -w '\n%{http_code}' "https://ghcr.io/token?scope=repository:ownyourio/${{ matrix.container }}:pull")
+          month=${entry#20}
+          month=${month%.*}
+          n=${entry##*.}
+          printf '%s' '${{ secrets.PUSH_TOKEN_GH }}' | docker login ghcr.io -u OwnYourIO --password-stdin
+          ghcr_api="https://ghcr.io/v2/ownyourio/$CELL"
+          ghcr_token_resp=$(curl -sS -w '\n%{http_code}' "https://ghcr.io/token?scope=repository:ownyourio/$CELL:pull")
           ghcr_token_code=${ghcr_token_resp##*$'\n'}
           if [ "$ghcr_token_code" = 200 ]; then
             ghcr_token=$(printf '%s' "${ghcr_token_resp%$'\n'*}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
             # A 200 whose body carries no token is a malfunction, not an
-            # absence: an empty bearer would make tags/list answer 401 —
-            # the tolerated no-tags code — and the release would publish
-            # at N=1 over a taken tag with no existence walk to stop it.
+            # absence: an empty bearer would make every walk read answer 401 —
+            # the tolerated code — and the belt would silently never walk.
             if [ -z "$ghcr_token" ]; then
               echo "ghcr token endpoint answered 200 without a token" >&2
               exit 1
             fi
-            ghcr_list=$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $ghcr_token" "$ghcr_api/tags/list")
-            ghcr_list_code=${ghcr_list##*$'\n'}
-            if [ "$ghcr_list_code" = 200 ]; then
-              n_ghcr=$(printf '%s' "${ghcr_list%$'\n'*}" | YYMM="$month" bash scripts/forgejo-container-detect.sh next-n)
-              ghcr_manifest_code() {
-                curl -s -o /dev/null -w '%{http_code}' -I \
-                  -H "Authorization: Bearer $ghcr_token" \
-                  -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-                  "$ghcr_api/manifests/$1"
-              }
-              # A taken N means a re-run or a concurrent publish already
-              # minted it; GHCR would silently overwrite that release, so
-              # advance until the manifest is free. Any other HTTP answer
-              # is a registry malfunction, not a free tag. The bound stops
-              # the walk if tag pagination ever hides the true maximum.
-              ghcr_code=$(ghcr_manifest_code "$month.$n_ghcr")
-              ghcr_advance=0
-              while [ "$ghcr_code" != 404 ]; do
-                if [ "$ghcr_code" != 200 ]; then
-                  echo "unexpected HTTP $ghcr_code for $ghcr_api/manifests/$month.$n_ghcr" >&2
-                  exit 1
-                fi
-                ghcr_advance=$((ghcr_advance + 1))
-                if [ "$ghcr_advance" -gt 50 ]; then
-                  echo "no free $month.N tag on ghcr within 50 of the registry maximum" >&2
-                  exit 1
-                fi
-                n_ghcr=$((n_ghcr + 1))
-                ghcr_code=$(ghcr_manifest_code "$month.$n_ghcr")
-              done
-            elif [ "$ghcr_list_code" != 401 ] && [ "$ghcr_list_code" != 403 ] && [ "$ghcr_list_code" != 404 ]; then
-              echo "unexpected HTTP $ghcr_list_code from $ghcr_api/tags/list" >&2
-              exit 1
-            fi
-          elif [ "$ghcr_token_code" != 401 ] && [ "$ghcr_token_code" != 403 ] && [ "$ghcr_token_code" != 404 ]; then
-            echo "unexpected HTTP $ghcr_token_code from the ghcr token endpoint" >&2
+            ghcr_manifest_code() {
+              curl -s -o /dev/null -w '%{http_code}' -I \
+                -H "Authorization: Bearer $ghcr_token" \
+                -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+                "$ghcr_api/manifests/$1"
+            }
+            ghcr_code=$(ghcr_manifest_code "$month.$n")
+            ghcr_advance=0
+            while [ "$ghcr_code" != 404 ]; do
+              if [ "$ghcr_code" != 200 ]; then
+                echo "unexpected HTTP $ghcr_code for $ghcr_api/manifests/$month.$n" >&2
+                exit 1
+              fi
+              ghcr_advance=$((ghcr_advance + 1))
+              if [ "$ghcr_advance" -gt 50 ]; then
+                echo "no free $month.N manifest on ghcr within 50 of the ledger N" >&2
+                exit 1
+              fi
+              n=$((n + 1))
+              ghcr_code=$(ghcr_manifest_code "$month.$n")
+            done
+          elif [ "$ghcr_token_code" = 401 ] || [ "$ghcr_token_code" = 403 ] || [ "$ghcr_token_code" = 404 ]; then
+            # A never-pushed image answers DENIED on the token endpoint: this
+            # side has no walkable line, the ledger N stands, and the publish
+            # itself still needs the write login above.
+            echo "ghcr token endpoint answered $ghcr_token_code — no walkable calendar line on this side"
+          else
+            echo "ghcr token endpoint answered unexpected HTTP $ghcr_token_code" >&2
             exit 1
           fi
-          # Log the tolerated codes (see the forge-N step): a side that read
-          # no tags contributed nothing to the union max, and the run log is
-          # where a degraded side stays visible. ghcr_list_code is unset when
-          # the token read was itself the tolerated absence.
-          echo "n_ghcr=$n_ghcr token=$ghcr_token_code list=${ghcr_list_code:-none}"
-          echo "n_ghcr=$n_ghcr" > ghcr-n.env
+          echo "ghcr_free=$n" > ghcr-free.env
+
+      - name: log in to the forge registry and walk its calendar line
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
+        env:
+          FORGE_SERVER_URL: ${{ forgejo.server_url }}
+          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CELL: ${{ matrix.container }}
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+        # The forge arm of the collision belt. The registry host derives from
+        # the env server_url, never from a literal; the server URL is stored
+        # with a trailing slash, and host//owner/img is an invalid reference,
+        # so every strip trims it. The /v2/ reads wear an explicit TLS scheme
+        # (curl defaults a scheme-less URL to http, and these reads carry the
+        # push PAT); docker login and the image refs stay bare hostnames.
+        run: |
+          set -euo pipefail
+          case "$CHANGED" in
+            '["none"]') echo 'build-release: nothing to build — nothing to walk (D52)'; exit 0 ;;
+          esac
+          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
+          if [ -z "$entry" ]; then
+            echo "build-release: no nmap entry for $CELL — the ledger N is unresolved and dies LOUD at the cell, never N=1" >&2
+            exit 1
+          fi
+          month=${entry#20}
+          month=${month%.*}
+          n=${entry##*.}
+          forge_registry=${FORGE_SERVER_URL#https://}
+          forge_registry=${forge_registry%/}
+          forge_pat='${{ secrets.FORGE_PUSH_TOKEN }}' && printf '%s' "$forge_pat" | docker login "$forge_registry" -u forge-push --password-stdin
+          forge_api="https://$forge_registry/v2/curatedforest/$CELL"
+          forge_manifest_code() {
+            curl -s -o /dev/null -w '%{http_code}' -I \
+              -u "forge:$forge_pat" \
+              -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+              "$forge_api/manifests/$1"
+          }
+          forge_code=$(forge_manifest_code "$month.$n")
+          forge_advance=0
+          while [ "$forge_code" != 404 ]; do
+            if [ "$forge_code" != 200 ]; then
+              echo "unexpected HTTP $forge_code for $forge_api/manifests/$month.$n" >&2
+              exit 1
+            fi
+            forge_advance=$((forge_advance + 1))
+            if [ "$forge_advance" -gt 50 ]; then
+              echo "no free $month.N manifest on the forge registry within 50 of the ledger N" >&2
+              exit 1
+            fi
+            n=$((n + 1))
+            forge_code=$(forge_manifest_code "$month.$n")
+          done
+          echo "forge_free=$n" > forge-free.env
 
       - name: build and push ${{ matrix.container }} to both registries
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
+          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CELL: ${{ matrix.container }}
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
         run: |
           set -euo pipefail
+          case "$CHANGED" in
+            '["none"]') echo 'build-release: nothing to build (sentinel cell) — the leg reports and exits green (D52)'; exit 0 ;;
+          esac
           forge_registry=${FORGE_SERVER_URL#https://}
           forge_registry=${forge_registry%/}
-          . ./calendar.env
-          . ./forge-n.env
-          . ./ghcr-n.env
-          # One calendar number for the build: the union maximum of the two
-          # walked per-side values, so neither registry can be pushed at an
-          # N the other side has already taken.
-          n=$n_ghcr
-          if [ "$n_forge" -gt "$n" ]; then n=$n_forge; fi
+          # The calendar pair comes from the nmap ledger entry for THIS cell
+          # (a lossless 20yy reformat — this job reads no clock, C26-D3); the
+          # per-side belt answers only ever ADVANCE N past manifests a
+          # registry already holds (D69).
+          . ./ghcr-free.env
+          . ./forge-free.env
+          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
+          if [ -z "$entry" ]; then
+            echo "build-release: no nmap entry for $CELL — an unresolved ledger N dies LOUD before any publish" >&2
+            exit 1
+          fi
+          month=${entry#20}
+          month=${month%.*}
+          n=${entry##*.}
+          if [ "$ghcr_free" -gt "$n" ]; then n=$ghcr_free; fi
+          if [ "$forge_free" -gt "$n" ]; then n=$forge_free; fi
+          printf 'month=%s\nn=%s\n' "$month" "$n" > publish.env
           ghcr_image="ghcr.io/ownyourio/${{ matrix.container }}"
           forge_image="$forge_registry/curatedforest/${{ matrix.container }}"
           ghcr_tags="$ghcr_image:$month.$n $ghcr_image:latest $ghcr_image:main"
@@ -474,6 +529,25 @@ jobs:
           for tag in $forge_tags; do
             docker push "$tag"
           done
+
+      - name: tag the release in the ledger
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
+        env:
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+        # C26-D4/D70: the mint runs ONLY after the build+push step exited 0 —
+        # a cell that did not finish publishing earns no ledger credit. The
+        # version is the published pair verbatim (20yy.M.N, no second clock
+        # read); this lane mints NO commits, so the tag peels at the event
+        # sha. The helper owns idempotence (equal-peel re-fire is the credit
+        # path) and immutability (a different-peel name dies LOUD, naming both
+        # shas, and nothing moves).
+        run: |
+          set -euo pipefail
+          case "$CHANGED" in
+            '["none"]') echo 'mint: nothing built — nothing to tag, and nothing to tag IS a success (D52)'; exit 0 ;;
+          esac
+          . ./publish.env
+          bash scripts/forgejo-tag-state.sh mint "containers/${{ matrix.container }}" "20${month}.${n}" "$GITHUB_SHA"
 
   build-pr:
     # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child

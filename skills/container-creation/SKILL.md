@@ -105,17 +105,38 @@ plus `workflow_dispatch`.
 3. **On a main/dispatch build with `prod` in `ROLE`** it pushes three tags
    — `:yy.mm.N`, `:latest`, `:main` — to **both** registries,
    `ghcr.io/ownyourio/<name>` and `<instance-host>/curatedforest/<name>`:
-   - `:yy.mm.N` — the calendar release: one past the highest `yy.mm.*` tag
-     across **both** registries, each side advanced past any manifest it
-     already holds, every walk finished before the first push. Neither
-     registry has tag immutability, so a re-run must not overwrite a
-     published release — every successful build publishes the same N
-     everywhere it pushed; failures leave gaps, never clobbers.
+   - `:yy.mm.N` — the calendar release, and its `N` comes from the image's
+     own git-tag ledger: the newest `containers/<name>/<20yy.M.N>` tag
+     answered by `scripts/forgejo-tag-state.sh`, one past it for the
+     current month (a new month restarts at `N=1`, a ledger ahead of the
+     clock dies loud rather than walking a version backwards). The ledger
+     is read ONCE per run, in the detect job — the build jobs check out
+     bare and cannot read tags — and reaches each build as the `nmap` job
+     output. The registry tag `yy.mm.N` and the ledger tag `20yy.M.N` are
+     the same stamp read two ways, so a run reads the clock exactly once
+     and a month boundary cannot split a build's pair. Neither registry has
+     tag immutability, so a per-side belt survives the move: each side's
+     calendar line is walked with manifest HEADs, bounded at 50 advances,
+     both walks finished before the first push, and a registry may only
+     ever advance `N` past a manifest it already holds — the registries are
+     checked, never read as a counter. Every successful build publishes the
+     same N everywhere it pushed; failures leave gaps, never clobbers.
    - `:latest` and `:main` — the mutable rolling tags the cluster pulls,
      mirrored to both registries.
-4. **On a PR with `dev` in `ROLE`** it pushes `pr-<branch>-<sha>` to the
+4. **On that same path** the build closes by minting its ledger tag
+   `containers/<name>/<20yy.M.N>` — the tag IS the build state, so a
+   published image with no tag looks unbuilt to the next fan. The lane
+   mints no commits, so the tag peels at the run's event sha. Being the
+   last step, it only runs when every push succeeded: a half-published
+   cell earns no ledger credit and re-covers itself next fan. Tags are
+   immutable — a re-fire of the same version at the same sha is the green
+   credit path, a different sha under a taken version dies loud naming
+   both shas and moves nothing. The changed set is the marker range's
+   (step 1); the ledger carries the version counter.
+5. **On a PR with `dev` in `ROLE`** it pushes `pr-<branch>-<sha>` to the
    instance's own registry only — the `pr-` prefix and build hash can never
-   shadow a rolling or calendar tag, and ghcr never sees a PR build.
+   shadow a rolling or calendar tag, ghcr never sees a PR build, and the PR
+   lane mints no ledger tag: that event never earns build credit.
 
 Pushing takes human-minted PATs: `FORGE_PUSH_TOKEN` (non-admin,
 `write:package`) for the instance registry — the Actions job token cannot
@@ -301,10 +322,11 @@ app-template:
 Two ways to reference the image — **pin by default**:
 
 - **`:yy.mm.N`** (default) — an immutable calendar-release tag; pin to the
-  newest published one — but check that the newest is YOURS: the registry
-  maximum is not automatically the right bump target, because a build that
-  predates the merge you ship can already occupy a higher N. Name
-  your own build's tag. This is the repo standard: reproducible deploys
+  newest published one — but check that the newest is YOURS: the calendar
+  counter is per image (the `containers/<name>/<20yy.M.N>` ledger line it
+  was minted from), so another image's higher N is never your bump target,
+  and the fan that built your merge may still be in flight while you look.
+  Name your own build's tag. This is the repo standard: reproducible deploys
   and Renovate-managed upgrades (see the pinned-image rule in the
   `helm-chart-creation` skill). Grab the tag from the Forgejo run that
   built your merge, or registry-side anonymously: the pull-scoped token
