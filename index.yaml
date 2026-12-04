@@ -6008,6 +6008,20 @@ entries:
   coder:
   - apiVersion: v2
     appVersion: 2.35.2
+    created: "2026-12-04T03:52:51.180732587Z"
+    dependencies:
+    - name: coder
+      repository: https://helm.coder.com/v2
+      version: 2.38.2
+    description: Wrapper around the official Coder chart — CNPG database + Bitwarden
+      ExternalSecrets for OIDC/PG
+    digest: ab4a2ab19518c0dfff879ca13531ab66952b69d2d9ee2caa812ac252827e8442
+    name: coder
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/coder-2026.12.1/coder-2026.12.1.tgz
+    version: 2026.12.1
+  - apiVersion: v2
+    appVersion: 2.35.2
     created: "2026-11-27T04:36:01.118347563Z"
     dependencies:
     - name: coder
@@ -11944,6 +11958,18 @@ entries:
   llama-swap:
   - apiVersion: v2
     appVersion: unified-vulkan-266
+    created: "2026-12-04T03:52:51.447017976Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: 49a32b1e46e11a0ecbef714494c67ae13580109fa9dade6e40d3a6df69760962
+    name: llama-swap
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/llama-swap-2026.12.19/llama-swap-2026.12.19.tgz
+    version: 2026.12.19
+  - apiVersion: v2
+    appVersion: unified-vulkan-266
     created: "2026-12-03T20:01:09.744011534Z"
     dependencies:
     - name: app-template
@@ -15684,6 +15710,18 @@ entries:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/qdrant-1.0.0/qdrant-1.0.0.tgz
     version: 1.0.0
   radiance:
+  - apiVersion: v2
+    appVersion: 2.4.1
+    created: "2026-12-04T03:52:51.702325673Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: 5fa71e5c2177ba56779ccac9fe154e25b7fb5a09524e5d5a4fa206c018a8f69f
+    name: radiance
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/radiance-2026.12.19/radiance-2026.12.19.tgz
+    version: 2026.12.19
   - apiVersion: v2
     appVersion: 2.4.1
     created: "2026-12-03T20:01:10.015015919Z"
@@ -21547,4 +21585,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-03T20:01:10.017871241Z"
+generated: "2026-12-04T03:52:51.704188909Z"
