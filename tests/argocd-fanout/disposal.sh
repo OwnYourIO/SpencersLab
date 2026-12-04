@@ -222,15 +222,24 @@ if want d6; then
   # Functional no-op proof: a range that ADDED then DELETED a container dir
   # yields the empty build set, and a dispatch that NAMES the dead dir is
   # likewise filtered (the gate applies to every input per the detect
-  # contract — the shape cf-139's branch history would hit).
+  # contract — the shape cf-139's branch history would hit). The empty-set
+  # answer is cf-159's sentinel cell ["none"] (never a raw [], and never a
+  # name that has no Dockerfile at HEAD).
   SCRATCH="$WORK/detect-repo"
   mkdir -p "$SCRATCH/containers/deadimg" "$SCRATCH/scripts"
   cp scripts/forgejo-container-detect.sh "$SCRATCH/scripts/"
+  # cf-159: the detect script delegates the changed walk to the ledger
+  # helper — the synthetic repo needs both scripts or the push leg dies
+  # on the missing sibling instead of proving the HEAD guard.
+  cp scripts/forgejo-tag-state.sh "$SCRATCH/scripts/"
   (
     cd "$SCRATCH"
     git init -q .
     git config user.email disposal@test.invalid
     git config user.name "disposal suite"
+    # The real containers/ root never disappears; the cf-159 helper walk
+    # requires it, so the fixture keeps one file behind after the delete.
+    printf 'fixture marker\n' > containers/README.md
     printf 'FROM scratch\n' > containers/deadimg/Dockerfile
     git add -A && git commit -q -m "add deadimg"
     c1=$(git rev-parse HEAD)
@@ -238,11 +247,11 @@ if want d6; then
     git commit -q -m "delete deadimg"
     c2=$(git rev-parse HEAD)
     out=$(EVENT_NAME=push EVENT_BEFORE="$c1" SHA="$c2" bash scripts/forgejo-container-detect.sh detect 2>/dev/null)
-    [ "$out" = "[]" ] || { echo "d6-func: push-range detect returned $out, expected [] (a deleted dir must never enter the build set)"; exit 1; }
+    [ "$out" = '["none"]' ] || { echo "d6-func: push-range detect returned $out, expected [\"none\"] (a deleted dir must never enter the build set)"; exit 1; }
     out=$(EVENT_NAME=workflow_dispatch SELECT=deadimg bash scripts/forgejo-container-detect.sh detect 2>/dev/null)
-    [ "$out" = "[]" ] || { echo "d6-func: dispatch of a deleted name returned $out, expected [] (the HEAD guard covers dispatch inputs too)"; exit 1; }
+    [ "$out" = '["none"]' ] || { echo "d6-func: dispatch of a deleted name returned $out, expected [\"none\"] (the HEAD guard covers dispatch inputs too)"; exit 1; }
   ) || fail "d6: the detect no-op proof failed (detail above)"
-  ok "d6: detect-guard present AND proven by a synthetic add-then-delete range + a dispatch naming the dead dir — both yield [] (AC5, RESEARCH §5.7)"
+  ok "d6: detect-guard present AND proven by a synthetic add-then-delete range + a dispatch naming the dead dir — both yield the [\"none\"] sentinel, never the dead name (AC5, RESEARCH §5.7; cf-159 sentinel contract)"
 fi
 
 # --- d7: gate-untouched diff scope (AC7) ------------------------------------------
