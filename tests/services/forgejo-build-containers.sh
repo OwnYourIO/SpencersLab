@@ -77,6 +77,16 @@
 # t13): t13 t14 t15 t16 d24 t25 t26 t27 — 45 ok + these 8 red on the 53-leg
 # roster; every leg passes on the C27 reference tree (MEASURED: 53 ok; the
 # landing proof rides the dev hand-back re-run).
+# cf-159 C27 r1 REPAIR fold (minor 2): NEW leg d25 executes SELECT=all on a
+# pull_request fire. The all arm is tested ahead of the event arms, so on the
+# dev-landed tree a PR fire with that input answers the FULL container set and
+# the header's "the pull_request arm stays select-blind" sentence is false —
+# one PR would build every container. DESIGNED-RED on c03728790, GREEN on
+# either sanctioned repair (the all arm gated on the event, answering the
+# merge-base range byte-identically to a blank SELECT, or the combination
+# refused with a loud die and no JSON) — both shapes measured on mutated
+# copies. MEASURED roster: 54 legs (53 + d25); the `d` subset is 16 legs
+# (15 ok + d25 at this tree), the full set 53 ok + d25.
 # cf-159 C26 (D66 rulings 2/3, D67-D70, D76): the CONTAINERS JOIN the git-tag
 # ledger. The per-cell calendar N derives from the object's OWN
 # containers/<name>/* ledger (the detect job resolves it ONCE into the nmap
@@ -317,7 +327,7 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27; do WANT["t$i"]=1; done; }
-group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24; do WANT["d$i"]=1; done; }
+group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24 25; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
 group_g() { WANT[g1]=1; }
@@ -336,8 +346,8 @@ else
       d7) printf 'FAIL: d7 is RETIRED at cf-159 C26 — the next-n verb died with the registry N-derivation (D66 ruling 3, C26-D5); the id stays retired, never renumbered. Ledger-era replacements: t20-t23.\n' >&2; exit 2 ;;
       d11|d13|d16|d17|d18|d19|d20|d21) printf 'FAIL: %s is RETIRED at cf-159 C27 — its subject died with the marker (the tip-only announce, the payload-range 128, base=marker, marker==sha, the marker-empty parity, the garbage-marker 128, the call marker arm, the no-marker tip-only); the id stays retired, never renumbered. Ledger-era replacements: t25-t27 and the re-aimed d-series.\n' "$lc" >&2; exit 2 ;;
       t17) printf 'FAIL: t17 is RETIRED at cf-159 C27 — the resolver exec battery died with its subject (the resolver step is deleted at the detect cutover); the id stays retired, never renumbered.\n' "$lc" >&2; exit 2 ;;
-      t5b|t2[0-7]|t1[0-9]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t27 + t5b minus retired t17, d1..d24 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t5b|t2[0-7]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t27 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -2607,6 +2617,47 @@ leg_d24() {
   ok "d24: executed all-arm (full set, per-object diff bypassed, base=all-input, bootstrap warning suppressed) + blank answers the lagging set with no dead base= token + the PR arm stays select-blind (C07 AC5; D28 obeyed; C27 re-aim)"
 }
 
+# --- d25: the all arm never rides a pull_request fire (C27 r1 minor 2) ------
+# The detect header promises "The pull_request arm stays select-blind: a
+# merge-base range is the payload's, not a caller's", and the PR arm honours
+# it for a name list (d24) — but the `all` arm is tested FIRST, so SELECT=all
+# on a PR fire bypasses the merge-base chain entirely and answers every
+# container in the repo: a PR author (or a caller wiring an input through)
+# would build the whole fleet from a pull request, on a lane whose PR leg is
+# scoped to the range by design. Either repair shape satisfies the law and
+# this leg accepts both: the all arm gated on the event (the fire falls
+# through to the merge-base chain, answering byte-identically to a blank
+# SELECT) or the combination refused outright (a die naming the select, with
+# no JSON on stdout). What is NOT allowed is the full set on a PR fire — the
+# shape this leg reddens.
+leg_d25() {
+  helper_ready d25 || return 1
+  build_fix1 || { printf 'FAIL: d25: harness could not build the fixture repo\n' >&2; return 1; }
+  # The reference answer: this very fire with no SELECT at all.
+  detect_capture "$FIX1" EVENT_NAME=pull_request "BASE_SHA=$SHA_B" "HEAD_SHA=$SHA_C" SELECT=''
+  local blank; blank="${CAP_OUT//[[:space:]]/}"
+  [ "$CAP_RC" -eq 0 ] \
+    || { printf 'FAIL: d25: harness fault — the blank PR fire exited %d (the fixture is unusable for the all-arm comparison)\n' "$CAP_RC" >&2; return 1; }
+  [ "$blank" = '["alpha","traefik-mqtt-allowlist"]' ] \
+    || { printf 'FAIL: d25: harness fault — the blank PR fire answered %s, expected the range tip C moved (the select-blind twin the all fire has to match)\n' "$blank" >&2; return 1; }
+  detect_capture "$FIX1" EVENT_NAME=pull_request "BASE_SHA=$SHA_B" "HEAD_SHA=$SHA_C" SELECT=all
+  local fired; fired="${CAP_OUT//[[:space:]]/}"
+  [ "$fired" != '["alpha","beta","traefik-mqtt-allowlist"]' ] \
+    || { printf 'FAIL: d25: SELECT=all on a pull_request fire answered the FULL container set — the all arm sits ahead of the event arms, so the merge-base range was bypassed and one PR builds every container in the repo (the header select-blind promise is false: gate the all arm on the event or refuse the combination — the PR range belongs to the payload, not to a caller)\n' >&2; return 1; }
+  if [ "$CAP_RC" -eq 0 ]; then
+    [ "$fired" = "$blank" ] \
+      || { printf 'FAIL: d25: SELECT=all on a pull_request fire answered %s while the same fire without SELECT answers %s — select-blind means byte-identical, and any other set is a caller steering a PR build\n' "$fired" "$blank" >&2; return 1; }
+    printf '%s' "$CAP_ERR" | grep -q 'merge-base' \
+      || { printf 'FAIL: d25: the PR fire with SELECT=all never reached the merge-base chain (no merge-base announce) — the answer matched by luck, not by being select-blind\n' >&2; return 1; }
+  else
+    [ -z "$fired" ] \
+      || { printf 'FAIL: d25: the refusal of SELECT=all on a PR fire still printed JSON on stdout (%s) — a red detection must print nothing, or the matrix builds the partial answer it printed\n' "$fired" >&2; return 1; }
+    printf '%s' "$CAP_ERR" | grep -Eqi 'select|all' \
+      || { printf 'FAIL: d25: the PR fire died without naming the select — the refusal has to say WHY (the A5-die discipline: name the input that is refused, never exit silently)\n' >&2; return 1; }
+  fi
+  ok "d25: executed SELECT=all on a pull_request fire — never the full set: either the merge-base chain answers byte-identically to the same fire without SELECT (the all arm is event-gated) or the combination dies naming the select with no JSON on stdout; the PR arm stays select-blind exactly as the header promises (C27 r1 minor 2; C07 AC5/D28 law kept)"
+}
+
 # --- C02 cutover legs (x1-x5) --------------------------------------------------
 
 leg_x1() {
@@ -3194,6 +3245,7 @@ run_leg d15 leg_d15
 run_leg d22 leg_d22
 run_leg d23 leg_d23
 run_leg d24 leg_d24
+run_leg d25 leg_d25
 run_leg x1 leg_x1
 run_leg x2 leg_x2
 run_leg x3 leg_x3
