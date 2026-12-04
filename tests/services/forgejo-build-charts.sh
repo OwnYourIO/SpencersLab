@@ -3548,6 +3548,15 @@ ok "t44: executed diag gates in build-containers + builder-bootstrap — unset v
 # NOT pipefail — D20's header law, surviving D41), forgejo-tag-state.sh set -eu
 # (the C23 tag-state helper, same script class), cf159-tag-bootstrap.sh set -eu
 # (the C24 seed bootstrap, same script class), coder-template-push.sh set -euo pipefail.
+# C26 (containers ledger fold): the C26 Tasks predicted NET-neutral 51→51 on
+# a two-N-derive-blocks-die decomposition, but the C26 reference shape
+# (login+walk merges, dedicated detect-job ledger step, dedicated final mint
+# step — the decomposition the containers suite's t20/t21/t23 pins make
+# mandatory) MEASURED 15 blocks on the containers lane: only the ghcr-side
+# derive block dies, the forge derive already rode the login block, mint
+# lands, the ledger lands. At the landing push this per-file count moves to
+# 15 and TOTAL to 52 with the record (MEASURE-WINS, C26 AC4); the constants
+# stay at the pre-C26 14/51 so the suite is green at test-authoring time.
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3651,7 +3660,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 51 workflow run blocks across the eight workflow files (18/14/1/7 for the lane files — C25's publish-tag guard+mint join the charts lane, 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 51 workflow run blocks across the eight workflow files (18/14/1/7 for the lane files — C25's publish-tag guard+mint join the charts lane, 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C26: the reference C26 shape measures containers-lane 15 / TOTAL 52 — the constants move with the record at the landing push, MEASURE-WINS per C26 AC4) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and

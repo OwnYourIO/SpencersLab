@@ -1734,7 +1734,10 @@ TIME = {'main-sync.yaml': {'push-mirrors': 90, 'build-containers': 90, 'build-ch
 NINE = {('build-containers.yaml', 'diag'): 3, ('build-containers.yaml', 'leg guard'): 2,
         ('build-charts.yaml', 'leg guard'): 2,
         ('coder-template-push.yaml', 'diag'): 2, ('coder-template-push.yaml', 'leg guard'): 1}
-# The seven output-producing steps (never step-timeout-bearing, AC4).
+# The seven output-producing steps (never step-timeout-bearing, AC4). The
+# C26 containers ledger step (the nmap= writer) joins this class but is NOT
+# listed here by name — step names are dev's, the `nmap=` body token is the
+# contract; its step-bound ban lives in the loop as a pattern check.
 OUT = {('build-containers.yaml', 'resolve last-built marker'),
        ('build-containers.yaml', 'detect changed containers'),
        ('build-charts.yaml', 'resolve last-built marker'),
@@ -1763,6 +1766,9 @@ for fname, want_jobs in TIME.items():
             if 'timeout-minutes' not in s:
                 continue
             nm = (s.get('name') or '').strip().lower()
+            if 'nmap=' in str(s.get('run') or '') or 'forgejo-tag-state' in str(s.get('run') or ''):
+                need(False,
+                     f'{fname}:{jn}: the C26 ledger/mint step {s.get("name")!r} wears step-level timeout-minutes {s.get("timeout-minutes")!r} — the nmap writer is output-producing (#1715 drops a killed step\'s GITHUB_OUTPUT writes) and the mint is plain work; both are job-bounded only')
             need(s.get('timeout-minutes') == 3 and nm in ('diag', 'leg guard'),
                  f'{fname}:{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — step-level bounds belong ONLY on the ten output-free diag/leg-guard steps (3 minutes)')
             need((fname, nm) not in OUT,
@@ -1775,7 +1781,7 @@ PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4; C25 charts row) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10,10} with publish-tag 10, coder {10,30,10}); step-level 3 lands on exactly the ten output-free diag/leg-guard steps (the charts publish-tag leg guard is the C25-D4 joiner); zero step timeouts on the seven output-producing steps or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10,10} with publish-tag 10, coder {10,30,10}); step-level 3 lands on exactly the ten output-free diag/leg-guard steps (the charts publish-tag leg guard is the C25-D4 joiner); zero step timeouts on the seven named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper
