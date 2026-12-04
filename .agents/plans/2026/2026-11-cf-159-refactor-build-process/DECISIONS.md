@@ -2105,6 +2105,21 @@ byte-frozen list); push-argocd keeps its gate (ArgoCD truth is main's
 content, not tags). Landing pays a one-time tag-bootstrap pass (mint current
 published versions as tags so derived-latest starts correct).
 
+## D74 — OQ10 RESOLVED = A (state tags for coder) + waves 23–28 APPROVED, wave 23 GO (2026-12-04, question tool — answers verbatim: "State tags for coder too" / "Approve, start wave 23")
+
+- OQ10 (the D72 coder fork): coder mints STATE-ONLY tags `templates/<name>/<Y.M.N>`
+  — tag is pure build-state, template VERSIONS stay sha-named
+  (scripts/coder-template-push.sh law untouched); C27 lands the coder cut
+  alongside charts+containers; C28 proceeds on its shadow-fan gate. Options B
+  (marker lives for coder) and C (tip-only gap re-opening the silent-skip class)
+  are retired per D72's costing.
+- Waves 23–28 APPROVED as sliced (C23 helper → C24 bootstrap → C25 charts cut →
+  C26 containers → C27 detect cutover + coder → C28 marker retirement), owner
+  gates between waves stand: bootstrap run before C25 lands (C24 runbook +
+  ruling-7 first-push probe), Settings→Tags allow rule only IF the first push
+  blocks, `refs/heads/ci/last-built` deletion + dev-instance bootstrap after
+  C28 + ≥2 green fans.
+
 ## D67 — TAG NAMING LAW + DERIVE-LATEST MECHANICS (2026-12-04, plan; D66 rulings 1+2 executed as law)
 
 LAW: build state lives in immutable per-object git tags `refs/tags/charts/<name>/<Y.M.N>`,
