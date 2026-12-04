@@ -111,11 +111,18 @@ jobs:
           # The registry host derives from the env server_url, never from a
           # literal; the server URL is stored with a trailing slash, and
           # host//owner/img is an invalid reference, so every strip trims it.
+          # The strip is scheme-agnostic (#*://) so a non-https registration
+          # fails at the docker TLS law, not at a mangled host. LANES MUST
+          # RUN ON A PUBLIC https server_url: the docker daemon enforces TLS
+          # for every non-localhost registry and the /v2/ reads below wear an
+          # explicit https scheme — a runner registered at an in-cluster http
+          # service URL has no reachable registry target from this lane (dev
+          # run 114 proved it: "server gave HTTP response to HTTPS client").
           # The /v2/ reads below wear an explicit TLS scheme (curl defaults a
           # scheme-less URL to http, and these reads carry the push PAT);
           # docker login and the image refs stay bare hostnames, where a
           # scheme would itself be an invalid reference.
-          forge_registry=${FORGE_SERVER_URL#https://}
+          forge_registry=${FORGE_SERVER_URL#*://}
           forge_registry=${forge_registry%/}
           forge_pat='${{ secrets.FORGE_PUSH_TOKEN }}' && printf '%s' "$forge_pat" | docker login "$forge_registry" -u forge-push --password-stdin
           forge_api="https://$forge_registry/v2/curatedforest/forgejo-runner"
@@ -171,7 +178,7 @@ jobs:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
         run: |
           set -euo pipefail
-          forge_registry=${FORGE_SERVER_URL#https://}
+          forge_registry=${FORGE_SERVER_URL#*://}
           forge_registry=${forge_registry%/}
           . ./calendar.env
           . ./forge-n.env

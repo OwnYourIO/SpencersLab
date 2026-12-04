@@ -35,7 +35,7 @@ After editing either array, re-derive the last match by hand for at least: a `sk
 | explore | ONLY `.agents/plans/**` (its `EXPLORE.md`, at the exact feature-folder path from its launch message) | none | read-only git (`status`/`log`/`diff`) + `ls *` | as plan; `webfetch` allowed, `websearch` DENIED — scouting, not research (a web-research need bubbles via RESULT); inline role contract, no `pipeline-role-explore` skill yet |
 | test | ONLY the test paths — `charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**` — + the context allows below (starts from `edit * deny`) | none | git reads + `helm lint/template/unittest` | as plan |
 | dev-local | everything EXCEPT the test paths (`charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**`) and everything below `.agents/plans/` root (depth-2 deny `.agents/plans/*/*` — plans-root dated deliverables stay dev-editable; ticket folders with STATE/chunks/FRICTION/DECISIONS/plan-of-record and `templates/` stay closed), plus the context-file rules below | none | git reads + explicit `git add *`/`git commit *` deny + explicit `git push*` deny (cf-76 D7: the coordinator is the sole committer — a dev that stages or commits fails loudly instead of producing chunk commits outside the contract) + the trailing `ls *` allow after the git rows (2026-10-29 ruling) + `helm lint/template` | as plan, plus the three workspace-isolation rows (`opencode_worktree_create`/`opencode_worktree_list`/`opencode_session_move`, 2026-10-27) with NO `execute` row — these roles have no deny baseline, so Code Mode falls through to the global ask: interactive standalone runs approve once, unattended pipeline devs stay blocked from minting surfaces their coordinator owns |
-| dev-pr | everything EXCEPT the test paths (`charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**`) and everything below `.agents/plans/` root (depth-2 deny `.agents/plans/*/*` — plans-root dated deliverables stay dev-editable; ticket folders with STATE/chunks/FRICTION/DECISIONS/plan-of-record and `templates/` stay closed), plus the context-file rules below | none | as dev-local (add/commit stay denied — the commit policy is variant-independent) but `git push*` ALLOW with the trailing `git push*main*` + four force-flag denies — the only pipeline push allow, under the `pipeline-push-pr` contract; the `-pr` coordinator normally performs the push since it owns the commits (cf-76 D7); the `ls *` allow rides at the git-block tail on both variants | as plan, plus the three workspace-isolation rows (see the dev-local row) |
+| dev-pr | everything EXCEPT the test paths (`charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**`) and everything below `.agents/plans/` root (depth-2 deny `.agents/plans/*/*` — plans-root dated deliverables stay dev-editable; ticket folders with STATE/chunks/FRICTION/DECISIONS/plan-of-record and `templates/` stay closed), plus the context-file rules below | none | as dev-local, but `git add *`/`git commit *` ALLOW — owner ruling 2026-12-04 supersedes cf-76 D7 on this lane: the `-pr` implementer works git end to end, commits its own chunk work and reports the hash in RESULT (bookkeeping stays coord-owned, and the commit policy is NO LONGER variant-independent — `-local` keeps the deny); `git push*` ALLOW with the trailing `git push*main*` + four force-flag denies — the only pipeline push allow, under the `pipeline-push-pr` contract; since 2026-12-04 the `-pr` coordinator pushes the implementer's chunk commits plus its own bookkeeping commits; the `ls *` allow rides at the git-block tail on both variants | as plan, plus the three workspace-isolation rows (see the dev-local row) |
 | dev-deploy | everything EXCEPT the test paths (`charts/**/tests/**`, `containers/**/tests/**`, top-level `tests/**`) and everything below `.agents/plans/` root (depth-2 deny `.agents/plans/*/*` — plans-root dated deliverables stay dev-editable; ticket folders with STATE/chunks/FRICTION/DECISIONS/plan-of-record and `templates/` stay closed), plus the context-file rules below — the block mirrors `agent-dev-local` verbatim plus the cleanup grant (cf-90 C06) | none — and nothing launches them either yet: the pair ships DEFINITION ONLY (cf-90), the coord step-8b Deployment-stage hook under a checked Lifecycle `Deployment` is the only future launch surface (the boards Stage map governs) | as dev-local — git reads, `git add`/`git commit`/`git push` denied (the coordinator commits), trailing `ls *` allow, `helm lint/template` | as plan, plus the workspace-isolation trio (`opencode_worktree_create`/`opencode_worktree_list`/`opencode_session_move`) AND the cleanup row `opencode_worktree_remove` (the deploy fixer closes its OWN worktree at hand-back; branch stays coord-owned, landing-gated) — still NO `execute` row (no deny baseline: interactive runs approve Code Mode once, unattended pipeline runs stay blocked from minting coordinator-owned surfaces) |
 | dev-deploy-pr | same as dev-deploy | none (same DEFINITION-ONLY posture) | as dev-pr (the push allow with the `git push*main*` + force-flag deny tail rides — the `-pr` deploy fixer pushes its fix work for remote build/test under `pipeline-push-pr`, never main, never force) | as dev-deploy |
 | review | ONLY `.agents/plans/**` (never edits code or tests — a faulty test escalates to coord, who routes the fix silently to the test session; only a functionality-changing repair the test session flags `NEEDS_INFO` reaches the user) | none | git reads + `helm lint/template` | as plan |
@@ -272,3 +272,29 @@ No-git-write roster: `planner`, `ask`, the standalone `review`, and the pipeline
   fix-matrix round closed with the dispatch matcher: the matcher era ended
   with the agent, and from here the matrix names exactly the fleet that
   ships.
+- **2026-12-04 — the owner gives add/commit back to `agent-dev-pr` (cf-76 D7
+  repealed on the `-pr` lane).** A repair session launched as `agent-dev-pr`
+  died on the very deny rows cf-76 D7 had installed, and the owner ruled the
+  `-pr` implementer "is supposed to work with git and PRs": `git add *`/
+  `git commit *` moved deny→allow in the `agent-dev-pr` source (the comment
+  block above the rows carries the ruling), and the generated twin rode
+  `rulesync generate --features subagents` with the 35-file `name:`-line
+  churn of the unpinned generator (43.20.0 strips `name:` the committed
+  output carries) reverted — only the intended mirror diff kept.
+  `agent-dev-local` and the alias KEEP the cf-76 D7 deny (the coordinator
+  stays sole committer on `-local`/alias runs), and the DEFINITION-ONLY
+  deploy pair keeps all-git-denied (no extension of the ruling without a new
+  one). Same-commit mirrors moved: the dev-pr row of the matrix above, the
+  `pipeline-role-dev` commit rule (now variant-aware: `-pr` commits its
+  chunk's implementation + tests, never the bookkeeping, hash in RESULT),
+  the `pipeline-role-coord` Git section (sole-committer, second-implementer,
+  push-ride sentences), and the `.rulesync/rules/overview.md` implementer
+  sentence with its `AGENTS.md` regeneration. Owing to the test lane
+  (`tests/**` is closed to this writer): `tests/agent-perms/surface.sh` A11
+  (pins the add/commit DENY rows — re-arm to per-variant effects: deny on
+  `-local`, allow on `-pr`) and `tests/standalone-agents/surface.sh` S3/D23
+  (the sanctioned pipeline-vs-standalone delta now covers only the `-local`
+  pair; the `-pr` pair and standalone `dev-pr` are equal on add/commit/push
+  effects). Lesson: cf-76 D7's "variant-independent commit policy" was a
+  policy, not an invariant — a ruling can split it, and the split is only
+  real when A11/S3 move with it.
