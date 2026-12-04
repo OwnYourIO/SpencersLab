@@ -352,8 +352,9 @@ for key, s, in_env in refs:
 # The exact vault set. vars.ROLE is the documented guard (AC3), not a value
 # var; the OQ5-minimal ruling is one var (CODER_URL) + one secret
 # (CODER_SESSION_TOKEN) — any further value var reddens. A dind loglevel switch
-# var is exactly such an addition: the level lever is the set-dind-debug.yaml
-# dispatch input, not repo state this workflow reads.
+# var stays exactly such an addition: since C22 the level lever is the chart's
+# runner.dind.debug daemon.json switch (the dispatch lane retired; RESEARCH R8,
+# DECISIONS D65), never repo state this workflow reads.
 varkeys = set(re.findall(r"\bvars\.([A-Za-z_][A-Za-z0-9_]*)", text))
 secretkeys = set(re.findall(r"\bsecrets\.([A-Za-z_][A-Za-z0-9_]*)", text))
 if "CODER_URL" not in varkeys:

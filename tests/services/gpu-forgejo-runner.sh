@@ -953,8 +953,60 @@ try:
     if len(mtu_added) == 2:
         nonlab = [l for l in nonlab if not (l.startswith('+') and l[1:].strip() in MTU_LINES)]
         ok('g7: fourth class (run-3 D33 re-arm 2026-11-23) — the exact args:/--mtu=1450 pair added under charts/forgejo-runner/values.yaml alone, nothing else (dind bridge MTU capped for the fleet)')
+    # C22 SIXTH class (owner ruling 2026-12-04, cf-159 D65): the chart-owned
+    # dind debug switch — runner.dind.debug + the release-named
+    # <release>-dind-config daemon.json ConfigMap mounted into the dind
+    # sidecar at /etc/docker, its host-mode gate checks, and the self-gating
+    # new template file. Per RESEARCH R8 this is the ONLY supported runtime
+    # log-level path (daemon.json + SIGHUP; dockerd ships no debug env var
+    # and POST /loglevel never existed), landed with the set-dind-debug lane
+    # retirement. Value-exact lines, file-scoped, add-side only — the
+    # docker_host/MTU precedent: the nine values keys in values.yaml, the
+    # gate-check lines in secret-runner.yaml, the eleven content lines of
+    # templates/configmap-dind-config.yaml. Anything short of the exact sets
+    # is simply not exempted and the nonlab fence reddens it by name; a
+    # removal or a stray copy reddens explicitly (the compound-shape lesson).
+    DEBUG_VALUES = {'  dind:', '    debug: false',
+                    '    dind-config:', '      type: configMap',
+                    '      name: "{{ .Release.Name }}-dind-config"',
+                    '      advancedMounts:', '        runner:', '          dind:',
+                    '            - path: /etc/docker'}
+    DEBUG_GATE = ('{{- if get (default dict (get $at "persistence")) "dind-config" }}',
+                  '{{- $lost = append $lost "persistence.dind-config" }}',
+                  '{{- end }}')
+    DEBUG_CM = {'{{- if eq .Values.runner.backend "docker" }}', 'apiVersion: v1',
+                'kind: ConfigMap', 'metadata:', '  name: {{ .Release.Name }}-dind-config',
+                '  annotations:', '    reloader.stakater.com/ignore: "true"', 'data:',
+                '  daemon.json: |', '    {"debug": {{ eq true .Values.runner.dind.debug }}}',
+                '{{- end }}'}
+    dbg_vals, dbg_gate, dbg_cm_add, dbg_rm, dbg_stray, cur = set(), set(), set(), [], set(), None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:].strip():
+            t = l[1:]
+            if t in DEBUG_VALUES or t in DEBUG_CM or t in DEBUG_GATE:
+                if l.startswith('-'):
+                    dbg_rm.append(f'{cur}: {t.strip()}')
+                elif cur == 'charts/forgejo-runner/values.yaml' and t in DEBUG_VALUES:
+                    dbg_vals.add(t)
+                elif cur.endswith('templates/secret-runner.yaml') and t in DEBUG_GATE:
+                    dbg_gate.add(t)
+                elif cur.endswith('templates/configmap-dind-config.yaml') and t in DEBUG_CM:
+                    dbg_cm_add.add(t)
+                else:
+                    dbg_stray.add(f'{cur}: {t.strip()}')
+    if dbg_rm:
+        bad(f'g7: the charts/forgejo-runner diff REMOVES C22 debug-switch lines: {dbg_rm[:4]} — the sixth class is add-side only (docker_host/MTU precedent); retiring the debug switch is a fresh ruling with a suite amendment, not a silent hunk')
+    if dbg_stray:
+        bad(f'g7: C22 debug-switch line text outside its sanctioned file: {sorted(dbg_stray)[:3]} — the sixth-class permission is the exact line in its exact file; a copy in another file is unsanctioned content (the review-r1 compound-shape lesson)')
+    if DEBUG_VALUES.issubset(dbg_vals) and set(DEBUG_GATE).issubset(dbg_gate) and DEBUG_CM.issubset(dbg_cm_add):
+        sanctioned_dbg = DEBUG_VALUES | DEBUG_CM | set(DEBUG_GATE)
+        nonlab = [l for l in nonlab
+                  if not (l.startswith('+') and l[1:] in sanctioned_dbg)]
+        ok('g7: sixth class (cf-159 C22 owner ruling 2026-12-04) — the dind debug switch added as the exact line set: runner.dind.debug + the dind-config daemon.json volume in values.yaml, the host-mode gate checks in secret-runner.yaml, and the self-gating configmap-dind-config.yaml template (daemon.json + SIGHUP per RESEARCH R8; the reloader-ignore annotation keeps the fleet from rolling on flips)')
     if nonlab:
-        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the one sanctioned docker_host line may change; the values dind/runner pins and the app-template subtree stay byte-untouched (renovate law)')
+        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
     ok(f'g7: charts/forgejo-runner diff is a bounded edit set ({len(imgs)} docker:// lines at cap 8, infra-instance calendar refs in / superseded pins out, ubuntu-22.04 stable, {len(sanctioned)}/1 sanctioned docker_host line, nothing else moved)')
 
     # C16/D57 fifth class, gpu leg: services/gpu gains its OWN positional

@@ -3420,13 +3420,15 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 50 workflow run blocks + 4 script lines (C18 recount) ---
+# --- t45: the set -euo pipefail invariant — 49 workflow run blocks + 4 script lines (C22 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C18 recount — MEASURE-wins law stands): 50 workflow run
-# blocks across NINE files. The C18 fold removes the 14 in-lane dind debug
+# occurrence count (C22 recount — MEASURE-wins law stands): 49 workflow run
+# blocks across EIGHT files. The C18 fold removed the 14 in-lane dind debug
 # toggle blocks C17 had added (build-charts 22→16, build-containers 18→14,
-# main-sync 2→1, coder-template-push 10→7) and adds the dispatch-only
-# set-dind-debug.yaml with its ONE run block (1). The C16 composition
+# main-sync 2→1, coder-template-push 10→7) and had added the dispatch-only
+# set-dind-debug.yaml with ONE run block; C22 retired that lane file whole
+# (RESEARCH R8: POST /loglevel never existed) — 50→49, NINE→EIGHT files,
+# every surviving file's per-file count unmoved. The C16 composition
 # underneath is 16/14/1/7 per lane file: one leg-guard block per gated work
 # leg, the bump sentinel arm INLINE (C16-5, +0); main-sync's single block is
 # the marker write; push-gh's pair died at D43 (D44(5)'s MEASURE-wins law)
@@ -3444,16 +3446,15 @@ def need(cond, msg):
 
 
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
-         'push-mirrors', 'push-argocd', 'set-dind-debug']
-# C18 recount (MEASURE-wins law stands): the four lane files lose one block per
-# step-bearing job (the removed dind debug toggle) — build-charts 16,
-# build-containers 14, main-sync 1 (advance-marker's marker write),
-# coder-template-push 7 — and set-dind-debug.yaml contributes the single run
-# block of its one matrix job. The bump sentinel arm stays INLINE (C16-5), the
-# fan-outs and renovate/bootstrap ride unchanged.
+         'push-mirrors', 'push-argocd']
+# C22 recount (MEASURE-wins law stands): the four lane files carry one block
+# per step-bearing job (C18 shape) — build-charts 16, build-containers 14,
+# main-sync 1 (advance-marker's marker write), coder-template-push 7; the
+# C18 set-dind-debug lane file and its single run block were RETIRED at C22
+# (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
+# stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
 EXPECTED = {'build-charts': 16, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 7,
-            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3,
-            'set-dind-debug': 1}
+            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
 def count_blocks(path):
@@ -3494,13 +3495,13 @@ def flipped_count(path, old, new):
 tot = 0
 for f in FILES:
     p = '.forgejo/workflows/' + f + '.yaml'
-    need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair and the C18 set-dind-debug lane are part of the nine-file inventory (t1 of forgejo-ci-surface fences the same set; authored-red until the files land)')
+    need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (C22 retired the set-dind-debug lane; t1 of forgejo-ci-surface fences the same set)')
     c = count_blocks(p)
     need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6)')
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 50, f'total workflow run blocks is {tot}, expected 50 (C18 recount: the 14 dind-debug-toggle blocks are gone — build-charts 16, build-containers 14, main-sync 1, coder-template-push 7 — and set-dind-debug.yaml adds 1; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 49, f'total workflow run blocks is {tot}, expected 49 (C22 recount: the set-dind-debug lane file and its one block are retired — build-charts 16, build-containers 14, main-sync 1, coder-template-push 7, bootstrap/renovate/fan-outs 3/2/3/3; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3534,7 +3535,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 50 workflow run blocks across the nine workflow files (16/14/1/7 for the lane files, 3/2/3/3 for bootstrap/renovate/fan-outs, 1 for the set-dind-debug lane) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C18 recount: the 14 in-lane dind-toggle blocks are gone, the dispatch lane adds one)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 49 workflow run blocks across the eight workflow files (16/14/1/7 for the lane files, 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
