@@ -8,8 +8,9 @@ mappings — this file is the sole home of the live destination URLs.
 
 ## 1. What this fan is
 
-`main-sync.yaml`'s prod-only `push-mirrors` call job runs
-`.forgejo/workflows/push-mirrors.yaml`. Its "resolve mirror pairs" filter
+`main-sync.yaml`'s unguarded `push-mirrors` call job runs
+`.forgejo/workflows/push-mirrors.yaml` (every role fires since the owner
+ruling 2026-12-04 — §8). Its "resolve mirror pairs" filter
 step selects the `MIRROR_PUSH_*` key family out of the delivered
 vars+secrets context dumps into a 0600 pairs file, and
 `scripts/mirror-push.sh` validates that file, pushes
@@ -19,16 +20,17 @@ fleet-blind: adding or retiring a destination never touches the repo.
 
 ## 2. Instance config
 
-Per destination, create the key SET **instance-side on the prod
-instance** (the only writer, D14):
+Per destination, create the key SET **instance-side on the instance that
+should ship content** (every role fires the fan since the owner
+ruling 2026-12-04 — §8; an instance with no keys simply skips green):
 
 | Name | Surface | Meaning |
 | --- | --- | --- |
-| `ROLE` | var | comma list, e.g. `prod` or `dev,prod`; the fan jobs guard on `contains(vars.ROLE, 'prod')` — only prod pushes out |
+| `ROLE` | var | comma list, e.g. `prod` or `dev,prod`; the work and sync jobs guard on it — the mirror fan itself fires on every role since the owner ruling 2026-12-04 (§8) |
 | `DEBUG` | var | `true`/unset; the family debug-dump toggle — **not consumed by push-mirrors today**, listed for family completeness |
 | `MIRROR_PUSH_<NAME>_TARGET` | var | the destination repo URL, `https://` only, no `@` userinfo, no query and no whitespace (the script injects credentials after the scheme; a pasted stray space dies illegibly in curl); a trailing `/` is trimmed |
 | `MIRROR_PUSH_<NAME>_TOKEN` | secret | the write PAT used with the `x-access-token` identity |
-| `MIRROR_PUSH_<NAME>_BRANCH` | var (optional) | the target branch; **unset defaults to `upstream`** (the D14 content-branch value) |
+| `MIRROR_PUSH_<NAME>_BRANCH` | var (optional) | the target branch; **unset defaults to `upstream`** on a `_TARGET` leg (the D41 content-branch value); a `_BRANCH` with NO `_TARGET` makes the destination this repository itself (§8) |
 
 `<NAME>` is an UPPER_SNAKE segment (`PROXY_BACKUP`, `DEV`, `PROD` — any
 name works); the destination's display name is the lowercased, hyphenated
@@ -68,10 +70,14 @@ the fan fleet-blind.
 
 ## 4. Key-triple law
 
-A destination EXISTS when its `_TARGET` carries a value. Its `_TOKEN`
-must exist with it: a TARGET without a TOKEN is config **RED** (owner
-ruling D41: "Fail red"), and so are the other half pairs — an orphan
-TOKEN row or an orphan BRANCH row in a fleet that has any TARGET.
+A destination EXISTS when its `_TARGET` **or** its `_BRANCH` carries a
+value; a `_TOKEN` must ride with either (owner ruling D41: "Fail red";
+the BRANCH side became a destination too per the owner ruling of
+2026-12-04 — §8). A non-empty `_TARGET` is the external destination with
+the optional `_BRANCH` leg; a non-empty `_BRANCH` WITHOUT a `_TARGET` is
+the same-repo destination. The half pairs are config **RED**: TARGET
+without TOKEN, TOKEN without a TARGET or BRANCH, and BRANCH without a
+TOKEN — plus the all-empty residue of a one-sided key delete.
 Create each pair together; `BRANCH` is the only optional side — with the
 one REQUIRED-by-effect exception: the GitHub twin's
 `MIRROR_PUSH_GITHUB_BRANCH=main` (§3; OQ-C12-a — a branchless github
@@ -84,8 +90,9 @@ aspect suffix IS the link.
 
 | State | Behavior |
 | --- | --- |
-| no keys / empty pairs file / missing file | ONE `::warning::` naming the `MIRROR_PUSH_*_TARGET` family, exit 0 GREEN — the designed not-configured state; the missing-file half is ruled warn-green (the filter runs earlier in the same job, so a broken filter reddens the job before the fan ever sees it) |
-| half pair (TARGET without TOKEN, TOKEN-only, BRANCH-only, all-empty residue) | the run DIES, exit 2, naming the offending **segments** — validation gates the whole fleet, healthy legs do not push while a sibling is half-configured (both directions, D41(2)) |
+| no keys / empty pairs file / missing file / TOKEN-only residue | ONE `::warning::` naming the `MIRROR_PUSH_*_TARGET` and `MIRROR_PUSH_*_BRANCH` families, exit 0 GREEN — the designed not-configured state; the missing-file half is ruled warn-green (the filter runs earlier in the same job, so a broken filter reddens the job before the fan ever sees it) |
+| half pair (TARGET without TOKEN, TOKEN without a TARGET or BRANCH, BRANCH without TOKEN, all-empty residue) | the run DIES, exit 2, naming the offending **segments** — validation gates the whole fleet, healthy legs do not push while a sibling is half-configured (both directions, D41(2)) |
+| BRANCH-only triple (TOKEN + BRANCH, no TARGET) | a same-repo destination (§8): pushes this repository's HEAD to BRANCH; if the runner delivers no repository context the leg names itself config RED before any push |
 | malformed key segment or malformed value (non-https URL, `@`/`?` in URL, whitespace in URL or BRANCH) | RED, exit 2 — raw KEYS are named, values and url text never are |
 | corrupt pairs file | RED naming the path and class (an engine surprise, never the warn lane) |
 | refused non-fast-forward | `result=refused` loud per leg, ALL destinations still attempted, job RED; the target is NEVER moved by force (D15) |
@@ -96,9 +103,11 @@ aspect suffix IS the link.
 Instance config only — add (or remove) the whole key set, zero code,
 zero YAML; the fan picks the new set up on the next fire (or a
 `push-mirrors.yaml` workflow_dispatch run with the `select` input to hit
-one destination only). **Retiring means removing BOTH sides together**:
-deleting only `_TOKEN` (or leaving an orphan `_BRANCH`) makes the whole
-fan go half-pair RED, not just that leg.
+one destination only). **Retiring means removing the whole set
+together**: for a `_TARGET` leg deleting only `_TOKEN` (or leaving an
+orphan `_BRANCH`) makes the whole fan go half-pair RED, not just that
+leg; for a BRANCH-only triple (§8) the set is TOKEN + BRANCH and the
+same law rides.
 
 ## 7. Owner mint inventory and sequencing
 
@@ -128,3 +137,37 @@ fan go half-pair RED, not just that leg.
   both the mirror and argocd fans keep their standalone dispatch hatches
   to replay either side by hand. A red mirror leg shows in the very run
   whose syncs raced it — visibility substitutes for the dropped gate.
+
+## 8. Owner ruling 2026-12-04 — role-agnostic fan and the BRANCH-only triple
+
+Owner ruling, verbatim: "push repository mirrors is being skipped
+because it's ROLE=dev. It should skip without error if there are no keys
+provided. Additionally, support pushing to another branch on the same
+repo by only setting the _BRANCH value — that'll allow the dev instance
+to ship upstream->main."
+
+What changed:
+
+- **Role-agnostic fire.** The ROLE guard is gone from `push-mirrors.yaml`
+  and from the `main-sync.yaml` call job (belt and hop both open). Every
+  role fires the fan on every main push.
+- **Skip-green without keys.** An instance with no mirror keys is the
+  unconfigured fleet: the script's ONE `::warning::` line names both key
+  families, exits 0, and the next fire covers it. No keys, no error —
+  the warning is the visible record, never a red.
+- **BRANCH-only triple.** `MIRROR_PUSH_<NAME>_BRANCH=ship-main` plus
+  `MIRROR_PUSH_<NAME>_TOKEN=<write PAT>`, and NO `_TARGET` key, means:
+  ship this repository's HEAD to the branch `ship-main` on THIS
+  repository. The destination is derived at push time from the runner's
+  own context (`GITHUB_SERVER_URL`/`GITHUB_REPOSITORY`, `FORGEJO_*`
+  fallback) — no URL ever enters the repo, so fleet-blindness holds.
+  This is the shape that lets the dev instance ship upstream->main.
+- **No ping-pong.** `main-sync` fires on `main` only, so a BRANCH-only
+  leg onto a NON-main branch cannot re-trigger the fan. A BRANCH-only
+  leg with `BRANCH=main` targeting the same repository is a plain
+  up-to-date no-op at worst — the calm green, not a loop.
+- **Prod posture unchanged.** An instance that already carries complete
+  key triples (the §3 example) behaves exactly as before: same
+  destinations, same branches, same pair-integrity law (§4). The prod
+  instance keeps its keys and its pushes; only the never-firing dev-role
+  class died.

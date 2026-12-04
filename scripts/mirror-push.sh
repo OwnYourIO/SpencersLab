@@ -14,7 +14,9 @@
 #           destination, per aspect: MIRROR_PUSH_<NAME>_TARGET (the
 #           https repo URL), MIRROR_PUSH_<NAME>_TOKEN (the write PAT)
 #           and the optional MIRROR_PUSH_<NAME>_BRANCH (unset pushes
-#           'upstream', D41 verbatim). <NAME> is an upper-snake segment;
+#           'upstream', D41 verbatim — and a non-empty BRANCH with no
+#           TARGET is the same-repo destination of the owner ruling
+#           2026-12-04, posture below). <NAME> is an upper-snake segment;
 #           the destination display name is its lowercased hyphenated
 #           form (PROXY_BACKUP becomes proxy-backup — the argocd segment
 #           law, D41(1)). The fan is FLEET-BLIND: zero names, URLs or
@@ -23,21 +25,28 @@
 #           through the file only — never argv, never echoed. Owner
 #           schema and posture runbook:
 #           .agents/notes/2026-11-30-mirror-push-config.md.
-#   posture the ruled two halves (D41(2)/(3), argocd's stance): a
-#           fully-unconfigured fleet — no file delivered, or no segment
-#           with a non-empty TARGET — is the designed warn-green: ONE
-#           column-0 ::warning:: naming the MIRROR_PUSH_*_TARGET family
-#           and the runbook, exit 0, the next push covers it. Setup
+#   posture the ruled two halves (D41(2)/(3), argocd's stance). The fan
+#           is ROLE-AGNOSTIC (owner ruling 2026-12-04, superseding D14's
+#           prod-only class): every role fires it, so the unconfigured
+#           state below IS the fail-safe. A fully-unconfigured fleet — no
+#           file delivered, or no segment with a non-empty TARGET or
+#           BRANCH (TOKEN-only residue is unconfigured) — is the designed
+#           warn-green: ONE column-0 ::warning:: naming both key families
+#           and the runbook, exit 0, the next fire covers it. Setup
 #           errors go RED (exit 2) BEFORE any push, gating the whole
 #           fleet: a corrupt pairs file (path and class only — engine
 #           surprise); a malformed key segment carrying a value (the raw
 #           KEYS are echoed — key text is name-shaped, values never are,
-#           argocd's law); or, in a configured fleet, a half pair in
-#           either direction (TARGET without TOKEN, TOKEN or BRANCH
-#           without a pair) and the all-empty residue of a one-sided
+#           argocd's law); or, in a configured fleet, a half pair (TARGET
+#           without TOKEN, TOKEN without a TARGET or BRANCH, BRANCH
+#           without TOKEN) and the all-empty residue of a one-sided
 #           key delete — collected into ONE category-sorted message,
 #           because first-error-raise hides half a broken fleet
-#           (D42(3)). Malformed VALUES are red too (D41(4); C13): TARGET
+#           (D42(3)). A BRANCH-only leg additionally reddens when the
+#           runner delivers no repository context (GITHUB_SERVER_URL/
+#           GITHUB_REPOSITORY, FORGEJO_* fallback): the leg is named
+#           before any push, values never. Malformed VALUES are red too
+#           (D41(4); C13): TARGET
 #           must start https:// and carry no @, no query and no
 #           whitespace (the composition injects credentials after the
 #           scheme; a pasted stray space otherwise dies in curl with an
@@ -76,7 +85,7 @@ set -f
 # Column-0 kill line, minted once and suite-pinned byte-exact (the argocd
 # micro-call a precedent, D42(3)): the unconfigured fleet is the designed
 # warn-green state, and the operator is pointed at the key-set runbook.
-WARN_UNCONFIGURED='::warning::mirror-push: no mirror destinations configured (no MIRROR_PUSH_*_TARGET keys with values) — fan-out skipped, the next push covers it (owner schema runbook: .agents/notes/2026-11-30-mirror-push-config.md)'
+WARN_UNCONFIGURED='::warning::mirror-push: no mirror destinations configured (no MIRROR_PUSH_*_TARGET or MIRROR_PUSH_*_BRANCH keys with values) — fan-out skipped, the next push covers it (owner schema runbook: .agents/notes/2026-11-30-mirror-push-config.md)'
 
 pairs="${MIRROR_PUSH_PAIRS_FILE:-}"
 if [ -z "$pairs" ] || [ ! -f "$pairs" ] || [ ! -s "$pairs" ]; then
@@ -152,12 +161,13 @@ if [ "${#malformed[@]}" -gt 0 ]; then
   die "malformed MIRROR_PUSH_* keys carrying values: $(printf '%s\n' "${malformed[@]}" | sort | paste -sd ',' -) — expected MIRROR_PUSH_<NAME>_<TARGET|TOKEN|BRANCH> with an upper-snake NAME segment (values withheld)"
 fi
 
-# TARGET presence decides configured-vs-kill (D42(3)(i); D41(3) ports
-# argocd's unset lane, and the n12 family pins it: a TOKEN-only or
-# BRANCH-only delivery is still an unconfigured fleet).
+# TARGET or BRANCH presence decides configured-vs-kill (D42(3)(i) re-aimed
+# by the owner ruling 2026-12-04: a BRANCH-only triple is a destination
+# too, so either aspect configures the fleet; TOKEN-only residue without a
+# TARGET or BRANCH stays the unconfigured shape — the n12 family pins it).
 configured=0
 for name in "${names[@]}"; do
-  if [ -n "${TGT[$name]:-}" ]; then
+  if [ -n "${TGT[$name]:-}" ] || [ -n "${BR[$name]:-}" ]; then
     configured=1
   fi
 done
@@ -168,11 +178,14 @@ fi
 
 # Configured fleet: COLLECT-ALL per-segment violations into ONE
 # category-sorted message (D42(3)(iv) — the argocd stance, first-error-
-# raise hides half a broken fleet). A destination exists when its TARGET
-# carries a value; TOKEN must ride with it (D41(2) half-pair red both
-# directions); a BRANCH row without a pair is the same red, and
-# empty-string reads as absent throughout (D42(4)). Values are checked
-# here, at the file read (D41(4) relocation).
+# raise hides half a broken fleet). TOKEN always rides a destination
+# (D41(2) half-pair red both directions). A non-empty TARGET is the
+# external destination with the optional BRANCH leg (default upstream);
+# a non-empty BRANCH without a TARGET is the same-repo destination of
+# the owner ruling 2026-12-04 — its branch is required by construction,
+# because an empty BRANCH reads as absent (D42(4)), and a TOKEN with
+# neither companion is the half pair. Values are checked here, at the
+# file read (D41(4) relocation).
 violations=()
 declare -A FLEET=()
 fnames=()
@@ -182,7 +195,7 @@ for name in "${names[@]}"; do
   branch="${BR[$name]:-}"
   if [ -z "$url" ] && [ -z "$tok" ]; then
     if [ -n "$branch" ]; then
-      violations+=("destination \"$name\" has BRANCH without a TARGET/TOKEN pair")
+      violations+=("destination \"$name\" has BRANCH without a TOKEN")
     elif [ -n "${TGT[$name]+x}" ] && [ -n "${TOK[$name]+x}" ]; then
       violations+=("destination \"$name\" keys are present but every value is empty (retire a destination by removing the whole key set together)")
     fi
@@ -190,8 +203,8 @@ for name in "${names[@]}"; do
   fi
   if [ -z "$tok" ]; then
     violations+=("destination \"$name\" has TARGET without a TOKEN")
-  elif [ -z "$url" ]; then
-    violations+=("destination \"$name\" has TOKEN without a TARGET")
+  elif [ -z "$url" ] && [ -z "$branch" ]; then
+    violations+=("destination \"$name\" has TOKEN without a TARGET or BRANCH")
   fi
   badval=0
   if [ -n "$url" ]; then
@@ -223,7 +236,21 @@ for name in "${names[@]}"; do
         ;;
     esac
   fi
-  if [ -n "$url" ] && [ -n "$tok" ] && [ "$badval" = 0 ]; then
+  if [ -z "$url" ] && [ -n "$tok" ] && [ -n "$branch" ]; then
+    # BRANCH-only leg (same-repo destination, owner ruling 2026-12-04):
+    # the composition below reads the repository identity from the
+    # runner's environment at push time, so a context the runner does
+    # not deliver is a leg that can never be composed — named RED here,
+    # before any push, leg named and values never.
+    if [ -z "${GITHUB_SERVER_URL:-${FORGEJO_SERVER_URL:-}}" ] ||
+       [ -z "${GITHUB_REPOSITORY:-${FORGEJO_REPOSITORY:-}}" ]; then
+      violations+=("destination \"$name\" is BRANCH-only but the runner delivers no repository context (GITHUB_SERVER_URL/GITHUB_REPOSITORY absent)")
+      badval=1
+    fi
+  fi
+  if [ -n "$tok" ] && [ "$badval" = 0 ] && { [ -n "$url" ] || [ -n "$branch" ]; }; then
+    # Empty url = the BRANCH-only sentinel; the push leg composes the
+    # same-repo URL from the runner's context (owner ruling 2026-12-04).
     FLEET[$name]="$name|${url%/}|${branch:-upstream}"
     fnames+=("$name")
   fi
@@ -265,6 +292,14 @@ while IFS='|' read -r name url branch; do
   # push (D42(3)), so no die class can fire here — only the per-leg walk.
   attempted=$((attempted + 1))
   tok="${TOK[$name]:-}"
+  if [ -z "$url" ]; then
+    # BRANCH-only leg: this repository IS the destination (owner ruling
+    # 2026-12-04) — the identity arrives from the runner's environment,
+    # never a repo file (fleet-blindness holds). The validator already
+    # reddened a leg missing either side, so a fallback can never hit
+    # the unset-variable class here.
+    url="${GITHUB_SERVER_URL:-$FORGEJO_SERVER_URL}/${GITHUB_REPOSITORY:-$FORGEJO_REPOSITORY}"
+  fi
   # The C06 composition over the PAIRS-READ values (D42(2)): scheme strip,
   # x-access-token identity slot, credential from the TOKEN key, refspec
   # from the BRANCH key (default upstream), no force form anywhere.

@@ -79,12 +79,18 @@
 # would publish half a tag set, so runs queue instead. Each runner release
 # polls with 10 pods at capacity 1 each (owner ruling 2026-11-26, scale
 # via slice — D57), so matrix cells spread across pods while every job
-# still lands alone in one pod. A build-release cell gets 60 minutes: on the
-# first tag-era fan (run 454) five of them were killed mid-transfer at the old
+# still lands alone in one pod. A build-release cell gets 10 minutes — owner
+# fail-early ruling 2026-12-04 ("I'd rather it fail early and I can raise it
+# as needed"), raised as needed from here. The lane's evidence: on the first
+# tag-era fan (run 454) six cells were killed mid-transfer at the old
 # 30-minute ceiling, the workflow's own timeout-minutes, while the full cold
-# set published from 10 pods at once. build-pr stays at 30 — the PR lane is
-# byte-frozen by owner ruling, so the lanes are deliberately asymmetric rather
-# than the PR cap raised.
+# set published from 10 pods at once. At 10 minutes the large cold builds
+# (run 454: 13-25 min cells) cancel early until the owner raises this ceiling;
+# the per-object ledger re-covers them by construction — a cell cancelled
+# before its mint step earns no credit, so its directory stays behind its own
+# ledger base and the next fan rebuilds it. build-pr stays at 30 — the PR lane
+# is byte-frozen by owner ruling, so the lanes are deliberately asymmetric
+# rather than the PR cap raised.
 # workflow_dispatch shares the release arm: a dispatch from any branch
 # repoints latest and main on both registries and mints a calendar tag in
 # both, and that ledger mint is what moves the object's build state — a
@@ -271,7 +277,7 @@ jobs:
     # never materializes and the caller wrapper waits forever, so the event/set terms
     # live at step level below (the leg guard reports on every fire).
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
-    timeout-minutes: 60
+    timeout-minutes: 10
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: release ${{ matrix.container }}

@@ -2,12 +2,20 @@
 # containers, build-charts, push-coder-templates, push-argocd) run when
 # the instance carries the prod OR dev role — each
 # stage builds and syncs its own stage (D13) — while the push class has
-# ONE member: the push-mirrors fan-out (D14/D18, prod-only). D43 retired
-# the direct GitHub push job — the GitHub twin is a mirror destination
-# now — so only prod pushes out and the pushes cannot ping-pong. The
-# jobs guard on the instance-side repo variable ROLE (prod on infra, a
-# non-prod value on the dev server). An unset ROLE renders empty and
-# fires nothing too (fail-safe).
+# ONE member: the push-mirrors fan-out (D14/D18). Owner ruling
+# 2026-12-04 supersedes D14's prod-only class: the fan fires on every
+# role, an instance without mirror keys skips GREEN on the script's own
+# warn line, and a dev instance may carry its own key triples — a
+# BRANCH-only triple (TOKEN + BRANCH, no TARGET) ships this repo's HEAD
+# to a branch of the SAME repository, which is how the dev instance
+# carries its own upstream->main leg. Ping-pong stays closed: main-sync
+# fires on main only, so a non-main BRANCH cannot re-trigger this fan.
+# D43 retired the direct GitHub push job — the GitHub twin is a mirror
+# destination now. The guarded jobs key off the instance-side repo
+# variable ROLE (prod on infra, a non-prod value on the dev server). An
+# unset ROLE renders empty and fires nothing there too (fail-safe); the
+# push-mirrors call job is the one unguarded member — its fail-safe is
+# the warn-green skip, not a guard.
 #
 # All five jobs are CALL jobs (C07, D18/D25: build-containers,
 # build-charts, push-coder-templates, push-mirrors, push-argocd), each onto
@@ -123,15 +131,17 @@ jobs:
     # key triples (D41) the callee's filter step discovers; the push law lives there.
     # D43 makes it the file's ONLY pusher: the direct GitHub push retired
     # and the GitHub twin became one of this fan's destinations, arriving
-    # as config (its branch is a _BRANCH value, not YAML), with this job's
-    # prod-only class byte-identical to the retired job's (D44(2)) — the
-    # move widened nothing.
-    # Prod-only class survives D14 verbatim (only prod pushes out) and the
-    # job is not a gate: no needs: list references it, so a red mirror leg
-    # stays isolated from the aggregate (D15's property moved with the jobs).
+    # as config (its branch is a _BRANCH value, not YAML).
+    # Owner ruling 2026-12-04 removes this job's ROLE guard (D14's
+    # prod-only class superseded, belt and hop both open): the fan fires
+    # on every role, the unconfigured instance is the callee script's own
+    # warn-green skip, and a dev instance may ship through its own key
+    # triples (e.g. a BRANCH-only same-repo leg). The guardless call
+    # satisfies the D52 materialization law trivially. The job is not a
+    # gate: no needs: list references it, so a red mirror leg stays
+    # isolated from the aggregate (D15's property moved with the jobs).
     # C19/D60 made that sentence hold by construction (run #438: the two
     # gated gates then read the whole run, so this red leg froze the tail).
-    if: contains(vars.ROLE, 'prod')
     timeout-minutes: 90
     uses: ./.forgejo/workflows/push-mirrors.yaml
     secrets: inherit

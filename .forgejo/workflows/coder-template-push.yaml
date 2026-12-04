@@ -22,7 +22,7 @@
 #
 # Trigger. The push arm died with the C15 re-aim: main-sync.yaml calls
 # this workflow on its prod-main fan (the fan entry, main-sync.yaml
-# :157-175 — the call is unconditional: no with: inputs, no path gate at
+# :167-185 — the call is unconditional: no with: inputs, no path gate at
 # the call site; the called workflow needs none — its detection reads the
 # event payload + the per-object state-tag ledger), and path filtering
 # lives in the derive-latest detection instead (this gate: charts/coder/
@@ -133,7 +133,7 @@ on:
         default: ''
         type: string
   # C15/D56: the push arm died — main-sync.yaml's prod-main fan calls
-  # this workflow (the fan entry, main-sync.yaml:157-175); path
+  # this workflow (the fan entry, main-sync.yaml:167-185); path
   # filtering lives in the per-object ledger detection instead. The dispatch
   # lane keeps its escape-hatch shape (the dev-side leg) under the unified
   # name; the call default is empty, so every fan fire is today's
