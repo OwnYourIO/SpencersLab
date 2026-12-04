@@ -1700,11 +1700,19 @@ ok "t23: the close-fence law + the C16 materialization law — every callee reac
 # 2026-12-02; the lever is now ONE human-dispatched workflow. This leg is the
 # AC3 battery in leg form: dispatch-only on:, the `debug` string input, one
 # job, ten STATIC matrix cells with fail-fast false, ubuntu-latest, and the
-# curl shape byte-pinned (-m 5 on the pod-local unix socket, POST to
-# http://d/loglevel). The curl FAILS LOUD: C17's unfailable `|| echo` announce
-# is inverted here on purpose (C18-D5) — a lane a human dispatched must answer
-# green=applied / red=unreachable, and an announce-continue would erase the
-# distinction the dispatch asked for. The sweep half fences the supersession:
+# curl call byte-pinned to what POST /loglevel takes (C20/D61: a JSON media
+# type header, a JSON-string body, -m 5 on the pod-local unix socket, POST to
+# http://d/loglevel) plus the flags that make a red cell INFORMED —
+# --fail-with-body keeps the daemon's error answer where -f discarded it, and
+# -w writes http=<code> outside that suppression, so http=000 separates
+# never-answered from answered-an-error. The curl FAILS LOUD: C17's unfailable
+# `|| echo` announce is inverted here on purpose (C18-D5) — a lane a human
+# dispatched must answer green=applied / red=did-not-apply, and an
+# announce-continue would erase the distinction the dispatch asked for. The
+# two negative pins below keep the pre-C20 call shape out of the run block so
+# a revert reddens instead of returning silently; WHICH half of that shape the
+# 29.9.3 fleet rejected is the open question D61 leaves to the post-land
+# dispatch. The sweep half fences the supersession:
 # zero `dind debug toggle` / `DIND_DEBUG` strings anywhere under the fleet dir,
 # so a re-added in-lane toggle reddens instead of silently resuming the
 # fan-path loglevel logic. Sweep method: the fleet dir of $WF (w12's
@@ -1718,8 +1726,10 @@ LANE = os.path.join(fleet, 'set-dind-debug.yaml')
 TOKENS = ("set -euo pipefail",
           "DEBUG_IN='${{ forgejo.event.inputs.debug }}'",
           "= 'true'",
-          "curl -sf -m 5 --unix-socket /var/run/docker.sock",
-          "POST http://d/loglevel",
+          "curl -sSf --fail-with-body -m 5 -H 'Content-Type: application/json'",
+          "--unix-socket /var/run/docker.sock -X POST http://d/loglevel",
+          "-d \"\\\"$LEVEL\\\"\"",
+          "-w '\\nhttp=%{http_code}\\n'",
           "LogLevel",
           "requesting dind LogLevel")
 # w12's dead vocabulary, fragment-joined so this file never holds a joined
@@ -1771,7 +1781,11 @@ need(len(steps) == 1,
 run = str(steps[0].get('run') or '')
 for tok in TOKENS:
     need(tok in run,
-         f'the run block lost {tok!r} — the pinned shape: the shell head, the quoted forgejo.event.inputs.debug read, the exactly-true normalize, the -m 5 bounded unix-socket POST to http://d/loglevel carrying LogLevel, and the requested-level echo (the echo names the level BEFORE the POST, so a wedged daemon still logs what was asked)')
+         f'the run block lost {tok!r} — the pinned call contract: the shell head, the quoted forgejo.event.inputs.debug read, the exactly-true normalize, and the POST to http://d/loglevel over the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus a JSON-string body) with the informed-failure flags (--fail-with-body prints the daemon error body, -w prints http=<code> on every attempt), then the requested-level echo (the echo names the level BEFORE the POST, so a wedged daemon still logs what was asked)')
+need('\\"LogLevel' not in run,
+     'the run block carries the superseded object body again — POST /loglevel takes a JSON STRING body and the media type moves with it (C20-D1: send the contract, or the cell measures curl defaults instead of the daemon)')
+need('curl -sf' not in run,
+     'the run block reverted to plain -sf — -S is what keeps the transport reason on a red cell (C20-D3), and -sSf with --fail-with-body is the informed-failure pair (C20-D2)')
 need('||' not in run,
      'the run block carries a || arm — this lane FAILS LOUD by design (C18-D5): an announce-continue turns an unreachable daemon into a green cell, which is the one lie the dispatch cannot survive')
 vault = sorted({m.group(0) for m in re.finditer(r'\b(?:vars|secrets)\.[A-Za-z_][A-Za-z0-9_]*', raw)})
@@ -1817,7 +1831,7 @@ PY
 then
   fail "t24: see the t24 detail above"
 fi
-ok "t24: the dind loglevel lane (C18 Task 2/AC3) — set-dind-debug.yaml is workflow_dispatch-ONLY with the string input 'debug' (required false, default empty), one job on ubuntu-latest, matrix.slot the static [0..9] with fail-fast false, one step whose run block carries the shell head, the forgejo.event.inputs.debug read, the exactly-true normalize, the -m 5 unix-socket POST to http://d/loglevel and the requested-level echo, with NO || arm anywhere in it (fail-loud, C18-D5); zero if: keys, zero vars./secrets. reads; and the supersession sweep holds: zero 'dind debug toggle' and zero 'DIND_DEBUG' strings across every workflow file, zero w12 dead phrases in the lane"
+ok "t24: the dind loglevel lane (C18 Task 2/AC3; C20 re-aimed the call pins) — set-dind-debug.yaml is workflow_dispatch-ONLY with the string input 'debug' (required false, default empty), one job on ubuntu-latest, matrix.slot the static [0..9] with fail-fast false, one step whose run block carries the shell head, the forgejo.event.inputs.debug read, the exactly-true normalize, the POST to http://d/loglevel on the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus the JSON-string -d body), the informed-failure flags --fail-with-body and the http=<code> write-out that prints on every attempt (http=000 is a socket that never answered), and the requested-level echo, with NO || arm anywhere in it (fail-loud, C18-D5) and neither the superseded object body nor plain -sf back; zero if: keys, zero vars./secrets. reads; and the supersession sweep holds: zero 'dind debug toggle' and zero 'DIND_DEBUG' strings across every workflow file, zero w12 dead phrases in the lane"
 
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on EVERY job of the four files per the Task-3 table
