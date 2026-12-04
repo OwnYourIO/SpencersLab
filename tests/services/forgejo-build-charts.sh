@@ -3420,7 +3420,7 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 49 workflow run blocks + 4 script lines (C22 recount) ---
+# --- t45: the set -euo pipefail invariant — 49 workflow run blocks + 5 script lines (C23 roster gain) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
 # occurrence count (C22 recount — MEASURE-wins law stands): 49 workflow run
 # blocks across EIGHT files. The C18 fold removed the 14 in-lane dind debug
@@ -3434,7 +3434,8 @@ ok "t44: executed diag gates in build-containers + builder-bootstrap — unset v
 # the marker write; push-gh's pair died at D43 (D44(5)'s MEASURE-wins law)
 # plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
-# NOT pipefail — D20's header law, surviving D41), coder-template-push.sh set -euo pipefail.
+# NOT pipefail — D20's header law, surviving D41), forgejo-tag-state.sh set -eu
+# (the C23 tag-state helper, same script class), coder-template-push.sh set -euo pipefail.
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3510,7 +3511,8 @@ def script_line_count(path, pat):
 
 for f, pat in (('scripts/forgejo-container-detect.sh', 'set -eu'),
                ('scripts/coder-template-detect.sh', 'set -eu'),
-               ('scripts/mirror-push.sh', 'set -eu')):
+               ('scripts/mirror-push.sh', 'set -eu'),
+               ('scripts/forgejo-tag-state.sh', 'set -eu')):
     need(os.path.isfile(f), f'{f} absent (the C07 fan-out script is a t45-set member)')
     c = script_line_count(f, pat)
     need(c == 1, f'{f}: {c} `set -eu` line(s), expected exactly 1 (C02 AC6)')
@@ -3535,7 +3537,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 49 workflow run blocks across the eight workflow files (16/14/1/7 for the lane files, 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 49 workflow run blocks across the eight workflow files (16/14/1/7 for the lane files, 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8) + the five script set lines (the two detect scripts, mirror-push.sh and forgejo-tag-state.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
