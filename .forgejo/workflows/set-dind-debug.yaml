@@ -24,6 +24,7 @@
 # dispatch-only precedent — its ROLE guard protects published calendar-tag
 # mints; this lane publishes nothing, is pod-local and reverts on restart).
 # 2026-12-04: 29.9.2 (#440) took the old call shape; 29.9.3 (#444) rejects — Content-Type suspect.
+# 2026-12-04: post-land reds = curl#9221 usage exit 2, nothing sent — -f excludes --fail-with-body; f dropped.
 name: set dind debug level
 on:
   workflow_dispatch:
@@ -56,7 +57,7 @@ jobs:
           # fail-safe (the C16-5 leaked-literal class resolves to info here).
           if [ "$DEBUG_IN" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
           echo "slot ${{ matrix.slot }}: requesting dind LogLevel=$LEVEL"
-          curl -sSf --fail-with-body -m 5 -H 'Content-Type: application/json' \
+          curl -sS --fail-with-body -m 5 -H 'Content-Type: application/json' \
             --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
             -d "\"$LEVEL\"" -w '\nhttp=%{http_code}\n'
           echo "slot ${{ matrix.slot }}: dind LogLevel=$LEVEL applied"

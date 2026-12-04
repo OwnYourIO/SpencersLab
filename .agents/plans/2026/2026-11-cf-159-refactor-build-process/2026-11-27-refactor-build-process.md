@@ -205,6 +205,28 @@ question 9 and DECISIONS D8.
   drop, `--fail-with-body` drop, `-w` drop, `|| true` append, `-sSf`→`-sf`).
   The lane file moves 59 → **62** lines measured (dispatch-only, matrix,
   timeout-5, fail-loud construction all stand — ruling A unchanged).
+  **C21 (the flag-cluster fix, curl#9221 post-land evidence) folds once more**:
+  `forgejo-main-sync.sh` **t24 ONLY** — the post-land re-dispatch died with
+  `curl: option --fail-with-body: is badly used here` exit **2** (USAGE error,
+  request never sent: `-f` and `--fail-with-body` are mutually exclusive,
+  curl/curl#9221, and the runner's curl 8.5.0 sits in that window). The TOKENS
+  curl byte re-aims `-sSf`→`-sS`; the negative pin `'curl -sSf' not in run`
+  joins the object-body and plain-`-sf` fences (the f is banned); and the leg
+  gains the **exec sub-leg** — the new verification law: the lane's EXACT curl
+  statement is extracted from the parsed file, the ONE `/var/run/docker.sock`
+  literal retargeted (count-1 assert), and the bytes EXECUTED under
+  `bash -euo pipefail` against a local AF_UNIX stub daemon — 200 empty body →
+  exit 0 + `http=200` (+ wire capture application/json + `"debug"`), 400 + JSON
+  error → exit 22 + body printed + `http=400`, no socket → exit 7 + `http=000`;
+  the leg asserts curl ≥ 7.76.0 and prints the version (workspace 8.18.0 at
+  plan time), never faking the leg. Measured: baseline 28 ok; C21 lane halts
+  the CURRENT suite at exactly t24; re-aimed battery PASS on the new bytes /
+  RED on the f-carrying file; mutations 4/4 bite (f re-add, --fail-with-body
+  drop, `|| true` append, `-H` drop). Suite STAYS **28 ok** (leg INSIDE t24,
+  no t29); t27, t45 (TOTAL 50 unmoved), w12 and the NINE fence verify-UNCHANGED
+  (build-charts 54, coder 13 measured green at plan time). Lane file **62 →
+  63** lines measured (+1 dated line; MEASURED zero header-sentence re-truth —
+  no comment names a fail flag; ruling-A note + both dated lines byte-kept).
   Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
@@ -254,6 +276,7 @@ question 9 and DECISIONS D8.
 | C18 | THE dind DEBUG LEANE (owner ruling 2026-12-02: "that change is excessive"): REMOVE all 14 in-lane `dind debug toggle` steps (C17-A2 SUPERSEDED — byte-exact 14-line blocks, md5-identical ×14; −196 lines) and replace them with ONE dispatch-only `set-dind-debug.yaml` (string input `debug`: exactly 'true'→`{"LogLevel":"debug"}`, anything else→info; 10-cell static matrix over the capacity-1 poller slots, fail-loud `curl -sf -m 5` POST with NO `||` arm, `fail-fast: false`, no `if:` anywhere, no ROLE guard, job timeout 5). C17-A1 (dind pin + stamp) and C17-A3 (timeout grid) STAND UNCHANGED | M | 18 | [C17] | the removal roster IS the C17-shipped step roster and every pin it re-aims (leg guards → `steps[0]`, lane-completes → 1 step, t10/t13/w5, t24→new-workflow leg, t45 63→50 NINE files, ci-surface EIGHT→NINE) is a C17 shape; the two positional re-cites (build-charts :111→:97, coder 268→254 citing 212-218) move in the same commit under D44(7); design calls C18-D1..D8 in chunks/C18.md (DECISIONS.md scoped out — coord may mirror) |
 | C19 | THE GATE SCOPE FIX (D60): job-level `failure()` is RUN-WIDE on Forgejo 15.0.10 (run #438: `push-mirrors` red on an expired mirror PAT froze `advance-marker` AND `push-argocd` with every need green) — both gated callers move to NEEDS-SCOPED `if:` expressions, one `(needs.X.result == 'success' || needs.X.result == 'skipped')` clause per entry of the job's own `needs:` list, `!cancelled()` and the byte-equal ROLE tail preserved | S | 19 | [C18] | same-file sequence on `main-sync.yaml`: it rewrites the two C14b compound arms inside the tree C18 landed, and the six byte-pins the fold re-aims (t3/t9/t15/t17/t20/t23) are exactly the C14b/C15-era shapes as C18 left them; the one-line fan-entry re-cite in `coder-template-push.yaml` moves in the same commit under D44(7) (design calls C19-D1..C19-D6 in chunks/C19.md; DECISIONS D60) |
 | C20 | THE /loglevel CALL-SHAPE FIX (runs #440 vs #444, byte-identical lane file): 8/10 green on `29.9.2-dind`, uniform `curl exitcode '22'` reds on (presumed) `29.9.3-dind` — prime suspect moby 28+/29.x strict POST Content-Type (HYPOTHESIS; the post-C20 dispatch is the observation). `set-dind-debug.yaml` sends the Engine API contract (`Content-Type: application/json` + JSON-string body `"debug"`) and the red cell becomes INFORMED (`--fail-with-body` + `-w '\nhttp=%{http_code}\n'` — the C18 `-f`-discards-body gap closed); fail-loud ruling A + C18-D5 semantics UNCHANGED; 59→62 lines | XS | 20 | [C19] | the lane file and the ONE t24 leg whose TOKENS tuple pins the curl bytes ARE the C18-shipped, C19-left shape — measured: the staged new file halts the suite at exactly t24, everything else verify-only (t27/t45/w12/NINE fence unmoved) (design calls C20-D1..D4 in chunks/C20.md; DECISIONS D61) |
+| C21 | THE FLAG-CLUSTER FIX (curl#9221, post-land evidence): the owner's post-C20 re-dispatch died at `curl: option --fail-with-body: is badly used here` exit 2 — `-f` and `--fail-with-body` are MUTUALLY EXCLUSIVE (an alternative, not a companion) and the runner's curl 8.5.0 usage-exits BEFORE sending. Run block `-sSf`→`-sS` (the f dropped; `--fail-with-body` IS the fail flag — 22 on ≥400 + body printed); everything else byte-identical; ONE new dated line; and the NEW VERIFICATION LAW: t24 EXECUTES the lane's exact curl bytes against a local AF_UNIX stub daemon (200/400/no-socket) — pinned bytes != executed bytes | XS | 21 | [C20] | the lane file and the ONE t24 leg are the shape C20 landed — measured: the C21 lane halts the current suite at exactly t24; re-aimed battery PASS new / RED old; mutations 4/4 bite; the fold is one leg and the suite STAYS 28 ok (exec leg inside t24, no t29); the exec leg additionally proves the C20 JSON contract on the wire (design calls C21-D1..D4 in chunks/C21.md; DECISIONS D62) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -278,8 +301,9 @@ Ids keep the draft names; the table is listed in wave order.
 18. C18
 19. C19
 20. C20
+21. C21
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 + C20 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 + C20 + C21 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -747,6 +771,50 @@ teeth were pre-proven at plan time. **The post-land re-dispatch IS the
 observation** (D48 posture): 10/10 green closes the case; a still-red cell
 now prints the daemon's exact answer as the next evidence. Owner legs: check
 the runner pods' dind images (partial-roll), land, re-dispatch `debug=true`.
+
+**C21 — the flag-cluster fix (curl#9221 post-land evidence; wave 21, depends
+C20 — one file, `set-dind-debug.yaml`; design per C21-D1..D4 in chunks/C21.md,
+DECISIONS D62).** The owner LANDED C20 (merge PR #132, main `34fee6546`) and
+re-dispatched `debug=true`: every cell died at the curl line with `curl: option
+--fail-with-body: is badly used here` + exit **2** — a curl USAGE error, the
+request never sent. Upstream curl/curl#9221: `-f/--fail` and `--fail-with-body`
+are **mutually exclusive** (`--fail-with-body` is an ALTERNATIVE to `-f`; docs
+metadata `Mutexed: fail`; closed 2022-08-02 by the clarifying docs commits).
+The runner's curl 8.5.0 (act-24.04, C20's proven chain) sits in the exit-2
+window; this workspace's 8.18.0 tolerates the pair (measured; the
+overwrite-each-other relaxation landed between 8.16.0 and 8.18.0 — exact stamp
+uncaptured, bounded). Consequence stated honestly: **D61's strict-Content-Type
+hypothesis is STILL UNOBSERVED** — the JSON-contract POST has never hit a
+daemon — and #444's nine exit-22s remain unexplained daemon rejections. The fix
+is the one character the live evidence proves broken: `-sSf` → `-sS`
+(`--fail-with-body` IS the fail flag — 22 on ≥400 AND the body prints; C18-D5 +
+ruling A semantics unchanged); the JSON body/`-H`/socket/`-m 5`/`-w` STAND
+unfalsified; ONE new dated line; MEASURED zero header-sentence re-truth (no
+comment names a fail flag); **62 → 63 lines** (band 61–63). And the gap that
+let #9221 through is closed with a NEW VERIFICATION LAW: **pinned bytes !=
+executed bytes.** t24 gains an EXEC sub-leg (suite STAYS **28 ok** — the leg
+lives inside t24, no t29): the lane's EXACT curl statement is extracted from
+the parsed file, the ONE `/var/run/docker.sock` literal retargeted (count-1
+assert; every other byte executes verbatim), and the bytes run under
+`bash -euo pipefail` against a local AF_UNIX stub daemon — plan-time MEASURED
+on curl 8.18.0: 200-empty → exit 0 + `http=200` + wire capture (`POST
+/loglevel`, `application/json`, body `"debug"` — the C20 contract proven on the
+wire), 400+JSON → exit 22 + daemon body printed + `http=400` (informed fail-loud,
+live-proven on the file's own bytes), no-socket → exit 7 + `http=000`; the leg
+asserts curl ≥ 7.76.0 and prints its version — an old/absent curl reddens it,
+the leg never fakes. Fold MEASURED: baseline 28 ok; the C21 lane halts the
+CURRENT suite at exactly t24; the re-aimed battery PASSes on the new bytes /
+REDs on the f-carrying file; mutations 4/4 bite (f re-add, `--fail-with-body`
+drop, `|| true` append, `-H` drop). Honest teeth split (C21-D3): on this
+relaxed workspace curl BOTH byte sets pass the exec leg — the f-bite rides the
+static pins (`-sS` TOKENS + the new `curl -sSf` ban) everywhere; the leg's own
+teeth are the usage-error class on strict curls (the runner's 8.5.0 included).
+D61 stays HYPOTHESIS; the post-C21 re-dispatch remains the observation (10/10
+green closes the call-shape chapter and is the FIRST request ever to reach a
+daemon; any red now prints the daemon's verbatim answer). Owner-leg change:
+**re-land before re-dispatch** — the C20 shape is on main, the C21 bytes are
+not; branch tip `7aba15eee` is an ancestor of `origin/main 34fee6546`
+(0 ahead/11 behind, the 11 touch zero lane/suite bytes), no rebase.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
