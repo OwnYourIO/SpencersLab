@@ -6,6 +6,10 @@ RUN cargo install librespot --version "${LIBRESPOT_VERSION}" --no-default-featur
 # Install snapcast and copy librespot binary from builder stage
 FROM debian:bookworm-slim
 COPY --from=builder /usr/local/cargo/bin/librespot /usr/local/bin/
+# The snapserver .deb creates its own snapserver system user at install, so a
+# useradd in this RUN exits 9 (run 454). chown — chmod takes no user:group —
+# hands /var/lib/snapserver to that user; USER snapserver below resolves through
+# the passwd entry the .deb wrote.
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get full-upgrade -y \
     && apt-get install -y wget alsa-utils unzip squeezelite \
     && wget https://github.com/badaix/snapcast/releases/download/v0.28.0/snapcast_0.28.0_amd64-debian-bookworm.zip \
@@ -19,8 +23,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get full-upgrade -y \
     && rm ./*deb \
     # cleanup
     && rm -rf /tmp/* \
-    && useradd -m -u 1000 -s /bin/bash snapserver \
-    && chmod -R snapserver:snapserver /var/lib/snapserver \
+    && chown -R snapserver:snapserver /var/lib/snapserver \
     && apt-get clean && rm -fR /var/lib/apt/lists
 USER snapserver
 CMD ["/usr/bin/snapserver"]
