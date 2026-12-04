@@ -246,31 +246,40 @@ role × permission matrix is in the `agents-sync` skill references
   reports them honestly in `commands_run`. A `docker build => no-daemon,
   CI-deferred` line is the designed passing gate shape, not a deviation
   (ruled 2026-10-28, cf-77). Detection in that forge workflow is
-  range-pinned: a called run (main-sync's prod-main fan, C15) diffs
-  `marker..sha` — from the last-built marker
-  ref, which main-sync's aggregate job advances only once the whole fan's
-  builders published green, so a build a dead run lost is re-covered by
-  the next fan instead of staying skipped forever — with the whole
-  `before..sha` range as the marker-missing fallback; a called run with no
-  marker yet narrows to tip-only and announces it; the reason its
-  detect job checks out with `fetch-depth: 0` is that either range must
-  resolve locally, and a PR diffs merge-base to head, hand-rolled
-  because the `git diff --merge-base` flag needs git ≥ 2.43 and the
-  runner image's git is unverified. The first push to a branch is
-  deliberately tip-only and announces itself in the run log, as does an
-  empty changed set on a real push/PR range without a marker; a no-op
-  push (its `before` equals its `sha`) and an empty dispatch list stay
-  silent by ruling, and an empty range measured from a present marker is
-  informational — it proves nothing was missed; an empty `before` on a
-  real push is fatal and an unresolvable range fails loud rather than
-  resolving to
+  per-object on the git-tag ledger (cf-159 C27): each `containers/<name>`
+  directory diffs from its OWN derived latest — the newest
+  `containers/<name>/<20yy.M.N>` tag peeling at an ancestor of HEAD,
+  answered by `scripts/forgejo-tag-state.sh` — and a directory with no tag
+  yet takes the full-tree fallback, so the first fan over an empty ledger
+  builds everything. The aggregate `marker..sha` range (the shared
+  `ci/last-built` ref) is retired as a read on this lane, along with the
+  whole `before..sha` payload fallback and the tip-only narrowing a called
+  run used to announce; a directory lagging its own ledger simply IS
+  changed, so a build a dead run lost is re-covered by the next fan. The
+  detect job still checks out with `fetch-depth: 0` because those peel
+  commits must resolve locally, and a PR diffs merge-base to head,
+  hand-rolled because the `git diff --merge-base` flag needs git ≥ 2.43
+  and the runner image's git is unverified. The first push to a branch
+  narrows nothing any more (its all-zero `before` decides nothing; the
+  tip-only announce retired with the arms that needed it); an empty
+  changed set on a real push/PR range still warns, while a no-op push (its
+  `before` equals its `sha`), an empty dispatch list and a set empty
+  straight off the ledger stay quiet — the last reads as one plain info
+  line because every directory sitting at its derived base proves nothing
+  was missed; an empty `before` on a real push is fatal and an
+  unresolvable base fails loud rather than resolving to
   nothing. Push payloads leave `total_commits` at 0, so detection never
-  counts commits. The calendar `N` that lane publishes is not marker-derived:
-  it comes from the image's own `containers/<name>/<20yy.M.N>` git-tag
-  ledger, resolved once per run in the detect job (the build jobs check out
-  bare and cannot read tags) and handed to each cell as its `nmap` output,
-  and that same build mints the tag at its event sha only after every push
-  succeeded (cf-159 D66/D70).
+  counts commits. The calendar `N` that lane publishes is the same ledger
+  read: the image's own `containers/<name>/<20yy.M.N>` line, resolved once
+  per run in the detect job (the build jobs check out bare and cannot read
+  tags) and handed to each cell as its `nmap` output, and that same build
+  mints the tag at its event sha only after every push
+  succeeded (cf-159 D66/D70). The coder template lane
+  (`coder-template-push.yaml`) rides the same helper with its own
+  repo-root-level `templates/<name>/<20yy.M.N>` state tags — state ONLY,
+  the template VERSIONS stay sha-named (cf-159 D74) — minted by the push
+  job's last step at the event sha, so a red coder leg mints nothing and
+  re-covers on the next fan.
 - Agent-shell tooling recipes: `helm` lives at `~/.local/bin` — export
   `PATH=$HOME/.local/bin:$PATH` before suite runs and renders (without it
   pytest silently mass-skips its helm-guarded tests); `aislop` runs via

@@ -37,8 +37,9 @@ this file is the procedure.
   `https://github.com/OwnYourIO/SpencersLab.git` (EXPLORE [P §1]), so the fan-out
   fires only after the mirror push advanced GitHub, and the builder wait holds it
   until the fan BUILDS green: a red builder leaves the fleet at the previous
-  revision until the next green fan (the unmoved `ci/last-built` marker re-covers
-  the range by construction). An earlier fan-out would land the PREVIOUS revision.
+  revision until the next green fan (a red builder's per-object build-state
+  tags stay behind, so the next green fan re-builds it by construction). An
+  earlier fan-out would land the PREVIOUS revision.
 - **Is not**: a change to any automated sync policy. The
   `services.<cat>.selfHeal="false"` cluster-secret annotations — the kill-switch —
   stay untouched, on roots and children alike (OQ1 ruling "kill-switch KEPT"). No
