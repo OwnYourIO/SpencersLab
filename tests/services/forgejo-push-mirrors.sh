@@ -17,7 +17,10 @@
 # warn-GREEN (the unset lane; the missing-file case is RULED warn-green, not
 # argocd-red, because the filter runs earlier in the same job — D42(3)),
 # corrupt JSON / malformed keys / bad values config-RED naming paths, raw
-# KEYS and categories — values and url text NEVER echoed.
+# KEYS and categories — values and url text NEVER echoed. Owner ruling
+# 2026-12-04 adds the BRANCH-only triple (TOKEN + BRANCH, NO TARGET): a
+# same-repo destination that configures the fleet and pushes this repo's
+# HEAD to BRANCH, derived from the runner's repository context at push time.
 #
 # Pins, by leg (AC trace: p1[shape] p2[AC-descriptions] p3[guard] p4[AC7 push
 # law] p5[AC1 fleet-blind credentials + github-twin header] p6[AC2/AC3
@@ -28,8 +31,12 @@
 # collect-all] n14[AC6 branch law executed] n15[AC6 segment mapping
 # executed] n16[AC4/AC5 config-red negatives] n17[AC3 paired projection
 # EXECUTED over the shipped block] g1[AC4 github twin EXECUTED — full
-# triple lands main, half pair reds, branchless stays VALID-upstream]):
-# prod-only guard + never-force + attempt-all-aggregate-red + up-to-date calm
+# triple lands main, half pair reds, branchless stays VALID-upstream]
+# g2[BRANCH-only same-repo leg EXECUTED — faked runner context, composed
+# same-repo URL + refspec, calm up-to-date re-fire]):
+# role-agnostic fire (owner ruling 2026-12-04 retires the prod-only guard,
+# p3 pins the guard-free shape) + never-force + attempt-all-aggregate-red +
+# up-to-date calm
 # + set -f select grammar survive D41 verbatim (D23/D21/D15); the THREE live
 # URLs are pinned ONLY in the notes runbook (per-file once-each, D44(8)),
 # battery urls are synthetic mirror.invalid fixtures; D43's claim that the
@@ -124,13 +131,12 @@ then
 fi
 ok "p2: on: is exactly {workflow_call, workflow_dispatch} both carrying the select string input, grammar words with 'delivered' wording and no stale table/configured/records phrasing, display name + unique job name: (D31)"
 
-# --- p3: the prod-only guard class ------------------------------------------
+# --- p3: the unguarded role-agnostic class (owner ruling 2026-12-04) ------------
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
 raw = open(sys.argv[1]).read()
 jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
-GUARD = "contains(vars.ROLE, 'prod')"
 LABELS = {'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'docker', 'node22'}
 
 
@@ -142,17 +148,17 @@ def need(cond, msg):
 
 inner = jobs.get('push-mirrors')
 need(isinstance(inner, dict), 'no inner push-mirrors job (the grep-stable triple with the file pair)')
-need(str(inner.get('if') or '') == GUARD,
-     f'inner job if is {inner.get("if")!r}, expected {GUARD!r} byte-exact (D14 survives D18/D41 verbatim: only prod pushes out)')
+need('if' not in inner,
+     f'inner job carries if: {inner.get("if")!r} — owner ruling 2026-12-04 retired the D14 prod-only guard: every role fires and the unconfigured fleet is the script\'s warn-green skip, so a guard re-entering here re-mints the dead dev-role no-op class')
 need("contains(vars.ROLE, 'dev')" not in raw,
-     'the file gained a dev term — the push-class widen re-opens the ping-pong D14 closes (no-widen tooth)')
+     'the file gained a dev term — no ROLE guard may re-enter this fan in any spelling (owner ruling 2026-12-04 removed the class)')
 need(inner.get('runs-on') in LABELS, f'inner runs-on is {inner.get("runs-on")!r}, not a lab label (the callee job runs on its own label under expansion)')
-need('vars.ROLE == null' not in raw, 'a ROLE == null widening entered (the polarity law: unset fires nothing)')
+need('vars.ROLE == null' not in raw, 'a vars.ROLE == null widening entered (no guard shape may re-enter the fan)')
 PY
 then
   fail "p3: see the p3 detail above"
 fi
-ok "p3: inner job push-mirrors guards byte-equal contains(vars.ROLE, 'prod') (D14/D20), no dev widen, no null widen, lab label"
+ok "p3: inner job push-mirrors carries NO if: guard (owner ruling 2026-12-04 supersedes D14/D20 — role-agnostic fire, warn-green when unconfigured); no dev term, no null widen, lab label"
 
 # --- p4: the push law across workflow + script --------------------------------
 if ! python3 - "$WF" "$SCRIPT" <<'PY'
@@ -743,11 +749,12 @@ leg_p8() {
 leg_p8 || fail "p8: see the p8 detail above"
 
 # --- n12: the unconfigured family — four GREEN fixtures + corrupt RED ----------
-# D41(3)/D42(3)/(4): env unset, env empty, file MISSING, `{}`, and a
-# keys-without-any-non-empty-TARGET file each land the ONE column-0 warning
-# naming the MIRROR_PUSH_*_TARGET family + the notes path, exit 0, zero
-# dest= lines, zero push attempts. Corrupt JSON is the RED sibling (path +
-# class, never values).
+# D41(3)/D42(3)/(4) re-aimed by owner ruling 2026-12-04: env unset, env
+# empty, file MISSING, `{}`, and a TOKEN-plus-empty-BRANCH residue file
+# (TOKEN-only residue stays unconfigured; a NON-empty BRANCH would
+# configure the fleet) each land the ONE column-0 warning naming BOTH key
+# families + the notes path, exit 0, zero dest= lines, zero push attempts.
+# Corrupt JSON is the RED sibling (path + class, never values).
 leg_n12() {
   local sdir rc form
   sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-n12.XXXXXX) \
@@ -755,7 +762,7 @@ leg_n12() {
   new_scratch "$sdir" \
     || { printf 'FAIL: n12: harness could not stage the scratch world\n' >&2; return 1; }
   write_pairs "$sdir/pairs-empty.json"
-  write_pairs "$sdir/pairs-notarget.json" MIRROR_PUSH_GHOST_TOKEN tokgh MIRROR_PUSH_GHOST_BRANCH sidey
+  write_pairs "$sdir/pairs-notarget.json" MIRROR_PUSH_GHOST_TOKEN tokgh MIRROR_PUSH_GHOST_BRANCH ''
   for form in unset empty missing emptymap notarget; do
     rc=0
     case "$form" in
@@ -780,6 +787,8 @@ leg_n12() {
       || { printf 'FAIL: n12: the %s warning does not name the MIRROR_PUSH_*_TARGET family\n' "$form" >&2; return 1; }
     grep '^::warning::' "$sdir/n12-$form.log" | grep -q 'TARGET' \
       || { printf 'FAIL: n12: the %s warning omits the _TARGET family token\n' "$form" >&2; return 1; }
+    grep '^::warning::' "$sdir/n12-$form.log" | grep -q 'BRANCH' \
+      || { printf 'FAIL: n12: the %s warning omits the _BRANCH family token (owner ruling 2026-12-04: the kill line names both key families)\n' "$form" >&2; return 1; }
     grep '^::warning::' "$sdir/n12-$form.log" | grep -q 'mirror-push-config' \
       || { printf 'FAIL: n12: the %s warning lost the notes-runbook pointer (the operator must be pointed at the config home)\n' "$form" >&2; return 1; }
     if grep '^::warning::' "$sdir/n12-$form.log" | grep -qE 'MIRROR_PUSH_(TARGETS|TOKENS)([^A-Za-z0-9_]|$)'; then
@@ -802,16 +811,20 @@ leg_n12() {
     printf 'FAIL: n12: the corrupt-JSON case still ran legs\n' >&2; return 1
   fi
   rm -rf "$sdir"
-  ok "n12: unset/empty env, missing file, {} and no-TARGET-keys files each warn-GREEN with exactly ONE column-0 ::warning:: naming the MIRROR_PUSH_*_TARGET family + the notes path, zero dest= lines, zero pushes; corrupt JSON is exit-2 RED naming the PATH (D41(3), D42(3): the unconfigured lane + the engine-surprise sibling)"
+  ok "n12: unset/empty env, missing file, {} and a TOKEN-only/empty-BRANCH residue file each warn-GREEN with exactly ONE column-0 ::warning:: naming the MIRROR_PUSH_*_TARGET and MIRROR_PUSH_*_BRANCH families + the notes path, zero dest= lines, zero pushes; corrupt JSON is exit-2 RED naming the PATH (D41(3), D42(3): the unconfigured lane + the engine-surprise sibling; owner ruling 2026-12-04: TOKEN-only stays unconfigured, the kill line names both families)"
 }
 leg_n12 || fail "n12: see the n12 detail above"
 
 # --- n13: half-pair RED, both directions, collected ONE message ----------------
-# D41(2): a configured fleet (any non-empty TARGET) with a broken segment is
-# RED naming the SEGMENT — TARGET-without-TOKEN (owner: "Fail red"),
-# TOKEN-only, BRANCH-only, and the empty-string==absent port (D42(4)).
-# Multiple offenders land ONE category-sorted aggregate (argocd's
-# collect-all: first-error-raise hides half a broken fleet).
+# D41(2) re-aimed by owner ruling 2026-12-04: a configured fleet (any
+# non-empty TARGET or BRANCH) with a broken segment is RED naming the
+# SEGMENT — TARGET-without-TOKEN (owner: "Fail red"), TOKEN-without-a-
+# TARGET-or-BRANCH, BRANCH-without-TOKEN, and the empty-string==absent
+# port (D42(4)). A BRANCH-only leg whose runner delivers no repository
+# context is the same RED (the ship-noenv fixture: the context is forced
+# empty so the machine's own env cannot decide the leg). Multiple
+# offenders land ONE category-sorted aggregate (argocd's collect-all:
+# first-error-raise hides half a broken fleet).
 leg_n13() {
   local sdir rc
   sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-n13.XXXXXX) \
@@ -855,8 +868,23 @@ leg_n13() {
   offenders=$(grep -Ec 'lone|ghost|phantom' "$sdir/n13-multi.log" || true)
   [ "$offenders" -le 2 ] \
     || { printf 'FAIL: n13: offenders scatter over %s lines — the violations land in ONE category-sorted message (D42(3)(iv): ONE aggregate RED, not per-segment spam)\n' "$offenders" >&2; return 1; }
+  # Owner ruling 2026-12-04: a BRANCH-only leg IS valid config, but only
+  # where the runner can deliver the repository context — the context is
+  # forced empty here so the test host's own env never decides this leg,
+  # and the RED must name the leg with zero pushes run.
+  write_pairs "$sdir/ship-noenv.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
+    MIRROR_PUSH_SHIP_TOKEN tokship MIRROR_PUSH_SHIP_BRANCH ship-main
+  run_mirror "$sdir" n13-shipnoenv "MIRROR_PUSH_PAIRS_FILE=$sdir/ship-noenv.json" \
+    GITHUB_SERVER_URL= GITHUB_REPOSITORY= FORGEJO_SERVER_URL= FORGEJO_REPOSITORY=
+  rc=$(cat "$sdir/n13-shipnoenv.rc")
+  [ "$rc" = 2 ] || { printf 'FAIL: n13: the BRANCH-only leg without repository context exited %s — a leg that can never compose is config RED before any push (owner ruling 2026-12-04)\n' "$rc" >&2; cat "$sdir/n13-shipnoenv.log" >&2; return 1; }
+  grep -q 'ship' "$sdir/n13-shipnoenv.log" \
+    || { printf 'FAIL: n13: the no-context red does not name the ship segment\n' >&2; return 1; }
+  if grep -q 'dest=' "$sdir/n13-shipnoenv.log" || [ -s "$sdir/n13-shipnoenv.rawargv" ]; then
+    printf 'FAIL: n13: the no-context fixture still ran push legs — validation gates the whole fleet\n' >&2; return 1
+  fi
   rm -rf "$sdir"
-  ok "n13: TARGET-without-TOKEN, TOKEN-only, BRANCH-only and empty-TOKEN-under-TARGET each config-RED exit 2 naming the segment with ZERO legs run (D41(2) both directions + D42(4) empty==absent), and a three-offender fleet lands ONE aggregate naming ALL offenders (argocd collect-all stance)"
+  ok "n13: TARGET-without-TOKEN, TOKEN-without-a-TARGET-or-BRANCH, BRANCH-without-TOKEN and empty-TOKEN-under-TARGET each config-RED exit 2 naming the segment with ZERO legs run (D41(2) both directions + D42(4) empty==absent), the BRANCH-only leg of a context-less runner names itself RED the same way (owner ruling 2026-12-04), and a three-offender fleet lands ONE aggregate naming ALL offenders (argocd collect-all stance)"
 }
 leg_n13 || fail "n13: see the n13 detail above"
 
@@ -1135,6 +1163,52 @@ leg_g1() {
 }
 leg_g1 || fail "g1: see the g1 detail above"
 ok "g1: the GitHub twin executed through the unchanged C11 channel — BRANCH=main lands refs/heads/main (rev-parse + argv proof, up-to-date on re-fire), a github half pair REDs naming the segment (D41(2) covers the twin), and the branchless fixture stays VALID-upstream (D41(6): the main-requirement is mint-time checklist, note-pinned in p7, not a validator rule) (AC4, D44(1))"
+
+# --- g2: the BRANCH-only same-repo leg EXECUTED (owner ruling 2026-12-04) --------
+# The g1 shim seam again, with the runner's repository CONTEXT faked onto a
+# scratch bare remote: GITHUB_SERVER_URL + GITHUB_REPOSITORY make the
+# composed same-repo URL verifiable in the raw argv with zero external
+# contact. Teeth: TOKEN + BRANCH with NO TARGET is VALID config and
+# configures the fleet; the composed refspec is HEAD:refs/heads/<BRANCH>;
+# the ref lands on the remote; the re-fire is the calm up-to-date (the
+# BRANCH=main same-repo no-op shape); the token value never surfaces.
+leg_g2() {
+  local sdir rc
+  sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-g2.XXXXXX) \
+    || { printf 'FAIL: g2: harness could not stage the scratch dir\n' >&2; return 1; }
+  new_scratch "$sdir" \
+    || { printf 'FAIL: g2: harness could not stage the scratch world\n' >&2; return 1; }
+  mkdir -p "$sdir/fake"
+  git init -q --bare "$sdir/fake/repo.git" >/dev/null 2>&1
+  # BRANCH-only triple: no MIRROR_PUSH_SAME_TARGET key is delivered at all.
+  write_pairs "$sdir/bronly-valid.json" \
+    MIRROR_PUSH_SAME_TOKEN toksame MIRROR_PUSH_SAME_BRANCH ship-main
+  run_mirror "$sdir" g2a "MIRROR_PUSH_PAIRS_FILE=$sdir/bronly-valid.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=fake/repo.git
+  rc=$(cat "$sdir/g2a.rc")
+  [ "$rc" = 0 ] || { printf 'FAIL: g2: the BRANCH-only run exited %s — TOKEN + BRANCH with NO TARGET is valid config (owner ruling 2026-12-04) — see %s\n' "$rc" "$sdir/g2a.log" >&2; return 1; }
+  grep -q 'dest=same result=ok' "$sdir/g2a.log" \
+    || { printf 'FAIL: g2: no dest=same result=ok audit line — see %s\n' "$sdir/g2a.log" >&2; return 1; }
+  grep -q 'HEAD:refs/heads/ship-main' "$sdir/g2a.rawargv" \
+    || { printf 'FAIL: g2: the raw push argv lacks HEAD:refs/heads/ship-main — the BRANCH value drives the refspec (argv: %s)\n' "$(cat "$sdir/g2a.rawargv" 2>/dev/null | head -1)" >&2; return 1; }
+  grep -q 'mirror.invalid/fake/repo.git' "$sdir/g2a.rawargv" \
+    || { printf 'FAIL: g2: the composed URL did not derive from the delivered runner context (argv: %s)\n' "$(cat "$sdir/g2a.rawargv" 2>/dev/null | head -1)" >&2; return 1; }
+  [ "$(git --git-dir "$sdir/fake/repo.git" rev-parse refs/heads/ship-main)" = "$(git -C "$sdir/work" rev-parse HEAD)" ] \
+    || { printf 'FAIL: g2: refs/heads/ship-main did not land on the same-repo remote\n' >&2; return 1; }
+  # Re-fire: the calm up-to-date green (the same-repo no-op the owner named).
+  run_mirror "$sdir" g2b "MIRROR_PUSH_PAIRS_FILE=$sdir/bronly-valid.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=fake/repo.git
+  rc=$(cat "$sdir/g2b.rc")
+  [ "$rc" = 0 ] || { printf 'FAIL: g2: the BRANCH-only re-fire exited %s — see %s\n' "$rc" "$sdir/g2b.log" >&2; return 1; }
+  grep -q 'dest=same result=up-to-date' "$sdir/g2b.log" \
+    || { printf 'FAIL: g2: the re-fire did not classify the calm up-to-date — see %s\n' "$sdir/g2b.log" >&2; return 1; }
+  if grep -q 'toksame' "$sdir"/g2a.log "$sdir"/g2b.log; then
+    printf 'FAIL: g2: the token value toksame reached script output (never-echo law)\n' >&2; return 1
+  fi
+  rm -rf "$sdir"
+}
+leg_g2 || fail "g2: see the g2 detail above"
+ok "g2: the BRANCH-only same-repo leg EXECUTED through the git shim with a faked runner context — TOKEN + BRANCH and NO TARGET configures the fleet, the composed argv carries the derived same-repo URL and HEAD:refs/heads/ship-main, the ref lands on the scratch remote, the re-fire classifies the calm up-to-date (the BRANCH=main same-repo no-op shape), and the token stays withheld (owner ruling 2026-12-04)"
 
 # --- p9: grammar parity — blank == all == every delivered ------------------------
 leg_p9() {

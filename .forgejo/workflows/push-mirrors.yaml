@@ -16,13 +16,20 @@
 # structure with the name family swapped): each destination lives in
 # instance config as MIRROR_PUSH_<NAME>_TARGET (a VAR, the https repo
 # URL), MIRROR_PUSH_<NAME>_TOKEN (a SECRET, the write PAT) and the
-# optional MIRROR_PUSH_<NAME>_BRANCH (a VAR — unset pushes 'upstream').
+# optional MIRROR_PUSH_<NAME>_BRANCH (a VAR — unset pushes 'upstream' on
+# a TARGET leg). A BRANCH-only triple (TOKEN + BRANCH, no TARGET) is the
+# same-repo destination of the owner ruling 2026-12-04: it ships this
+# repo's HEAD to BRANCH on THIS repository, the destination derived at
+# push time from the runner's GITHUB_SERVER_URL/GITHUB_REPOSITORY
+# context — never from a repo file, so fleet-blindness holds. A non-main
+# BRANCH cannot ping-pong (main-sync fires on main only), and BRANCH=main
+# to the same repo is a plain up-to-date no-op at worst.
 # The GitHub twin push became one of this family's destinations at D43:
 # main-sync's direct GitHub push job retired into this fan, and the twin
 # is the ONE destination whose _BRANCH is REQUIRED (main) — the single
-# default-override of the upstream rule. The retired job's prod-only
-# class was already this job's byte-shape (D44(2)), so the move widened
-# no guard and demanded no schema change.
+# default-override of the upstream rule. The move demanded no schema
+# change (D44(2)'s shared-guard note rode the class the owner ruling
+# below later superseded).
 # The "resolve mirror pairs" filter step selects the family out of the
 # delivered vars+secrets dumps into a 0600 pairs file under RUNNER_TEMP;
 # the fan step receives ONLY that path, so values never reach run bodies
@@ -31,24 +38,27 @@
 # identical-safe to host on both instances). Adding, changing or retiring
 # a destination is instance-key work, never a YAML or code edit.
 # Owner-mint runbook (key sets, worked example, postures): create the
-# triples on the prod instance (the only writer, D14) per
-# .agents/notes/2026-11-30-mirror-push-config.md — the proxy-backup token
-# is the still-pending mint (D16's shape; while it is absent, create no
-# proxy-backup key set at all, see the note's retire warning).
+# triples on each instance that should ship content — every role fires
+# the fan since the owner ruling 2026-12-04 (posture paragraph below) —
+# per .agents/notes/2026-11-30-mirror-push-config.md; the proxy-backup
+# token is the still-pending mint (D16's shape; while it is absent,
+# create no proxy-backup key set at all, see the note's retire warning).
 #
 # Failure posture, the ruled two halves (D41(2)/(3), argocd parity): an
 # unconfigured fleet is the designed warn-green (ONE column-0 ::warning::
-# naming the MIRROR_PUSH_*_TARGET family, exit 0 — the next push covers
+# naming the MIRROR_PUSH_*_TARGET and MIRROR_PUSH_*_BRANCH families,
+# exit 0 — the next push covers
 # it), while setup errors go RED through the UN-guarded script call: a
 # half pair either direction, a malformed key segment or a malformed
 # value must not silently lose a mirror every push forever. Per-leg
 # runtime failures stay soft inside the script's audit contract:
 # attempt-ALL then aggregate-red (D23), up-to-date is the calm green, a
 # refusal is the loud classify — plain pushes, never force (the mirror
-# must not silently stop being a mirror, D15). Prod-only class survives
-# D18 verbatim (D14): only the prod instance pushes out, so a dev-role
-# fire is a no-op — here and in main-sync's call job (the belt on both
-# sides of the hop).
+# must not silently stop being a mirror, D15). The fan is ROLE-AGNOSTIC
+# (owner ruling 2026-12-04, superseding D14's prod-only class): the
+# guard is gone here AND on main-sync's call job — belt and hop both
+# open — so every role fires and the unconfigured instance is the
+# warn-green skip above, not a skipped job.
 #
 # select (D29c, D42(5)): the item domain is the DELIVERED destination
 # names — blank = every delivered destination, 'all' = every delivered
@@ -87,7 +97,6 @@ on:
 jobs:
   push-mirrors:
     name: Push repository mirrors
-    if: contains(vars.ROLE, 'prod')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

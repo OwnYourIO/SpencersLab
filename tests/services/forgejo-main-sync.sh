@@ -150,9 +150,11 @@ ok "t2: on: carries exactly push.branches == [main] plus an input-free workflow_
 # reads every job: run #438 froze the release tail behind a red mirror leg with
 # every need green (D60). C19-D1 re-truths D47's one law from byte-equality to
 # shape-equality — under C28 exactly ONE job carries the arm. The
-# PUSH class is the ONE member push-mirrors, prod-only (D14: only prod pushes
-# out — D44(2): push-gh's guard was the identical shape, so dev-role behavior
-# is unchanged). C06's inline jobs, the sync-fanout caller name, push-gh (D43)
+# PUSH class is the ONE member push-mirrors, UNGUARDED since the owner
+# ruling 2026-12-04 superseded D14's prod-only class (every role fires;
+# the unconfigured fleet is the callee script's own warn-green skip, so
+# the fail-safe moved from guard to posture). C06's inline jobs, the
+# sync-fanout caller name, push-gh (D43)
 # and advance-marker (C28/D81) are all GONE names. The byte-exact shapes are
 # pinned so a gated caller reverting to the plain guard (the cascade that froze
 # the belt — FINDING-1) or to the run-wide read (D60), a clause naming a job
@@ -190,7 +192,6 @@ need('advance-marker' not in raw,
 need('hook-relay' not in raw,
      'the retired hook-relay name survives in the file — no relay-era identifier may linger')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-GUARD_PUSH = "contains(vars.ROLE, 'prod')"
 
 
 def needs_of(name):
@@ -213,9 +214,9 @@ for name in sorted(JOBS):
     elif name in JOBS_WORK:
         want = GUARD_WORK
     else:
-        want = GUARD_PUSH
+        want = None  # the push class carries NO guard (owner ruling 2026-12-04)
     need(got == want,
-         f"{name}.if is {got!r}, expected {want!r} (byte-exact class shape — the single gated caller carries the C19 needs-scoped arm DERIVED from this job's own needs list, so a clause for a job the caller does not need, a dropped clause, a result value outside the accepted pair, or a reverted run-wide read all redden here (D60/#438; the needs list itself is byte-pinned by t9 and the derived bytes re-pinned by t20/t23). The tail IS GUARD_WORK byte-identical (D46/D47: the plain guard's cascade froze the belt on legitimate no-work skips — FINDING-1); a work job regaining the bare guard, a push job gaining the dev term, or an equality form reddens this leg too; D44(2): the surviving push member keeps push-gh's exact class)")
+         f"{name}.if is {got!r}, expected {want!r} (byte-exact class shape — the single gated caller carries the C19 needs-scoped arm DERIVED from this job's own needs list, so a clause for a job the caller does not need, a dropped clause, a result value outside the accepted pair, or a reverted run-wide read all redden here (D60/#438; the needs list itself is byte-pinned by t9 and the derived bytes re-pinned by t20/t23). The tail IS GUARD_WORK byte-identical (D46/D47: the plain guard's cascade froze the belt on legitimate no-work skips — FINDING-1); a work job regaining the bare guard, an equality form, or ANY guard re-entering the push job reddens this leg too — owner ruling 2026-12-04 retired the push class's guard: the fan fires on every role and the unconfigured fleet warn-greens inside the callee script)")
 # C28: exactly ONE gated caller — a SECOND job gaining the needs-scoped arm is
 # a resurrected aggregate writer wearing a gate (the class C28 deleted).
 gated_carrying = [n for n in sorted(JOBS)
@@ -235,7 +236,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: exactly five jobs — the three plain WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the SINGLE gated caller push-argocd byte-guarded the C19 needs-scoped arm DERIVED from its own needs list (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C28/D81 deleted the second gated caller, so exactly one job carries the arm), the ONE push job push-mirrors byte-guarded contains(vars.ROLE, 'prod') (D14); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh/advance-marker names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
+ok "t3: exactly five jobs — the three plain WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the SINGLE gated caller push-argocd byte-guarded the C19 needs-scoped arm DERIVED from its own needs list (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C28/D81 deleted the second gated caller, so exactly one job carries the arm), the ONE push job push-mirrors carries NO if: guard (owner ruling 2026-12-04 supersedes D14's prod-only class — role-agnostic fire, the unconfigured fleet warn-greens inside the callee script); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh/advance-marker names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
 
 # --- t4: no force --------------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -894,10 +895,11 @@ def simulates(job_name, states, role_guard=True):
     needs = aslist(job.get('needs'))
     if_expr = str(job.get('if') or '')
     if not role_guard or ('vars.ROLE' in if_expr and "contains(vars.ROLE, 'prod')" not in if_expr):
-        # The observer is a PROD-role fire: every house guard (prod-only,
-        # work-class, or the gated arm's tail) passes; only a dev-only or
-        # foreign guard would skip here. role_guard=False models the
-        # unset-ROLE fail-safe (every contains() renders empty).
+        # The observer is a PROD-role fire: every house guard (work-class,
+        # or the gated arm's tail) passes; only a dev-only or foreign guard
+        # would skip here, and the push member — unguarded since the owner
+        # ruling 2026-12-04 — runs whatever the observer. role_guard=False
+        # models the unset-ROLE fail-safe (every contains() renders empty).
         return 'skipped'
     accepted = GATES.get(job_name)
     for name in needs:
@@ -1006,14 +1008,16 @@ ok "t18: every build-charts.yaml:<line> cite (workflow comments + this suite + t
 # --- (single-quoted capture, case dispatch, loud malformed arm) lives on for ---
 # --- any future called-workflow output read, proven in build-charts t53.     ---
 
-# --- t20: the guard-class partition — C28 three forms ------------------------------
+# --- t20: the guard-class partition — C28 two forms + the guardless push ------
 # Structural teeth for the partition: read the if: of EVERY job and assert
 # the class split EXACTLY — the three plain work jobs on the prod-or-dev
 # contains() shape (D13), the ONE gated caller (push-argocd, since C28/D81
 # deleted advance-marker) on the C19 needs-scoped arm DERIVED from its own
 # needs list (skipped-needs tolerate, any other result freezes, role-guard
-# byte-identical inside its own parens), the ONE push job push-mirrors on the
-# prod-only shape (D43), one consistent idiom per class (a fourth form —
+# byte-identical inside its own parens), the ONE push job push-mirrors
+# UNGUARDED (owner ruling 2026-12-04 supersedes D14's prod-only shape —
+# the fan fires on every role, the unconfigured fleet warn-greens inside
+# the callee), one consistent idiom per class (a fourth form —
 # equality, a dev-only contains(), a comma-list, an unparenthesized
 # conjunction, a run-wide read — reddens), no dev-only job, and the polarity
 # law: unset ROLE renders empty and fires nothing, so no vars.ROLE == null
@@ -1038,7 +1042,6 @@ WORK = ('build-containers', 'build-charts', 'push-coder-templates')
 GATED = ('push-argocd',)
 PUSH = ('push-mirrors',)
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-GUARD_PUSH = "contains(vars.ROLE, 'prod')"
 
 
 def needs_of(name):
@@ -1066,8 +1069,8 @@ need(set(jobs) == set(WORK) | set(GATED) | set(PUSH),
 # engine's precedence is exactly what D9's lesson says never to assume;
 # obsE/P-1 is the data, not a formality).
 forms = {name: str((jobs.get(name) or {}).get('if') or '') for name in set(WORK) | set(GATED) | set(PUSH)}
-need(set(forms.values()) <= {GUARD_WORK, GUARD_PUSH} | set(FORMS_GATED.values()),
-     f'the guard forms are {sorted(set(forms.values()))} — a form beyond the house shapes entered the file (one consistent idiom per class; the ${{ }}-wrapped / equality / comma-list / run-wide-read forms all redden)')
+need(set(forms.values()) <= {GUARD_WORK, ''} | set(FORMS_GATED.values()),
+     f'the guard forms are {sorted(set(forms.values()))} — a form beyond the house shapes entered the file (one consistent idiom per class; the push class house form is NO guard at all — owner ruling 2026-12-04; the ${{ }}-wrapped / equality / comma-list / run-wide-read forms all redden)')
 for name in WORK:
     need(forms.get(name) == GUARD_WORK,
          f'{name}.if is {forms.get(name)!r}, expected the work-class shape {GUARD_WORK!r} (D13: the fan runs on the prod AND dev stages; only the single gated caller carries the needs-scoped arm — a second gated job is drift)')
@@ -1092,8 +1095,8 @@ for name in GATED:
     need(ifv.startswith('(!cancelled() && ') and ifv.endswith(f') && ({GUARD_WORK})'),
          f'{name}.if lost the shared head/tail of the one law — the cancel-freeze head and the role guard byte-equal to {GUARD_WORK!r} inside its own parens (C19-D1/C19-D4; a tail that drifts changes which stage fires the release tail)')
 for name in PUSH:
-    need(forms.get(name) == GUARD_PUSH,
-         f'{name}.if is {forms.get(name)!r}, expected the push-class shape {GUARD_PUSH!r} (D14/D44(2): the surviving push member keeps the exact byte-shape push-gh had — deleting the job widened nothing)')
+    need(forms.get(name) == '',
+         f'{name}.if is {forms.get(name)!r}, expected the guardless push class (owner ruling 2026-12-04 supersedes D14/D44(2): the fan fires on every role — ANY guard on the push job reddens here)')
 # No dev-only job: a work job carrying a dev-only guard would fire the
 # fan's machinery on a dev instance without the prod work (the forms check
 # already excludes it — the explicit pin names the mutation).
@@ -1109,7 +1112,7 @@ PY
 then
   fail "t20: see the t20 detail above"
 fi
-ok "t20: the guard-class partition exact over all five jobs — the three plain work jobs on the prod-or-dev contains() shape, the SINGLE gated caller push-argocd on the C19 needs-scoped arm DERIVED from its own needs list (house forms = two plain + the caller's arm; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 one gated caller), the ONE push job push-mirrors on the prod-only shape, one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D14/D15/C19/C28)"
+ok "t20: the guard-class partition exact over all five jobs — the three plain work jobs on the prod-or-dev contains() shape, the SINGLE gated caller push-argocd on the C19 needs-scoped arm DERIVED from its own needs list (house forms = two plain + the caller's arm; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 one gated caller), the ONE push job push-mirrors GUARDLESS (owner ruling 2026-12-04 supersedes D14 — role-agnostic fire, warn-green when unconfigured), one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D15/C19/C28; D14 superseded)"
 
 # --- t21: every main-sync line cite resolves (C12 fold, D44(7) anchor law) --------
 # The t18 discipline generalized: coder-template-push.yaml cites
