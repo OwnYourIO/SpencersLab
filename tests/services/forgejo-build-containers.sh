@@ -3929,9 +3929,11 @@ PYEOF
 # The file-local twin of forgejo-main-sync.sh's t25 cross-file sweep: it exists
 # so a containers-only regression names this file, and so the
 # BUILD_CONTAINERS_WF mutation override can bite the timeout shape. The
-# {10,60,30,10} job map — run 454 (first tag-era fan) killed five release cells
-# mid-transfer at the old 30, so build-release carries 60 while build-pr stays
-# 30 under the PR-lane freeze — and step-level 3 on exactly 3 diag + 2 leg
+# {10,10,30,10} job map — owner fail-early ruling 2026-12-04 set build-release
+# at 10 (fail early, raise as needed; run 454's six kills at the old 30 stay
+# the lane's evidence, and the per-object ledger re-covers every early cancel)
+# — while build-pr stays 30 under the PR-lane freeze — and step-level 3 on
+# exactly 3 diag + 2 leg
 # guards —
 # never on the two output-writing steps (#1715 drops a timeout-killed step's
 # GITHUB_OUTPUT writes). C18 removed the toggle steps this leg used to sweep
@@ -3942,7 +3944,7 @@ leg_t19() {
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-TIME = {'detect-changes': 10, 'build-release': 60, 'build-pr': 30, 'lane-complete': 10}
+TIME = {'detect-changes': 10, 'build-release': 10, 'build-pr': 30, 'lane-complete': 10}
 NINE_LOCAL = {('detect-changes', 'diag'), ('build-release', 'diag'), ('build-release', 'leg guard'),
               ('build-pr', 'diag'), ('build-pr', 'leg guard')}
 OUT = {'resolve last-built marker', 'detect changed containers'}
@@ -3986,7 +3988,7 @@ PY
   then
     return 1
   fi
-  ok "t19: the timeout grid on this lane — job timeouts exactly {detect-changes 10, build-release 60, build-pr 30, lane-complete 10} (the C26 fold changes no job count; run 454 raised the release lane to 60 over five mid-transfer kills on the full cold set, the PR lane staying at 30), step-level 3 lands on exactly the 3 diag + 2 leg-guard steps, and the C26 nmap-ledger and tag-mint steps wear no step bound (pattern-detected, C17-A3) [C17 AC4; C18 grid-only; C26 re-aim]"
+  ok "t19: the timeout grid on this lane — job timeouts exactly {detect-changes 10, build-release 10, build-pr 30, lane-complete 10} (the C26 fold changes no job count; owner fail-early ruling 2026-12-04 set the release lane at 10 to fail early and raise as needed — run 454's six mid-transfer kills at the old 30 stand as the lane's evidence, the per-object ledger re-covers every early cancel — the PR lane staying at 30), step-level 3 lands on exactly the 3 diag + 2 leg-guard steps, and the C26 nmap-ledger and tag-mint steps wear no step bound (pattern-detected, C17-A3) [C17 AC4; C18 grid-only; C26 re-aim]"
 }
 
 run_leg x4 leg_x4
