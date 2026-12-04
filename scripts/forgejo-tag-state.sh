@@ -140,7 +140,7 @@ cmd_next_version() {
 }
 
 cmd_changed() {
-  local root="${1:-}" head_ref="${2:-}" gate head_sha objs obj tag sha items=''
+  local root="${1:-}" head_ref="${2:-}" gate head_sha objs obj tag sha items='' changed
   case "$root" in
     charts) gate=Chart.yaml ;;
     containers) gate=Dockerfile ;;
@@ -172,9 +172,13 @@ cmd_changed() {
       continue
     fi
     # No `|| true` anywhere near this diff: an object whose ledger cannot be
-    # read is a red run, not an object that looks unchanged.
+    # read is a red run, not an object that looks unchanged. STANDALONE
+    # assignment, never a command substitution inside the [ -n … ] test: the
+    # test swallows git's 128 and a base whose tree the store cannot read
+    # would DROP the object green (C28 r1; the coder lane's l13 class).
     sha=$(peel_commit "$tag")
-    if [ -n "$(git diff --name-only "$sha" "$head_sha" -- "$root/$obj")" ]; then
+    changed=$(git diff --name-only "$sha" "$head_sha" -- "$root/$obj")
+    if [ -n "$changed" ]; then
       items="$items\"$obj\","
     fi
   done <<< "$objs"

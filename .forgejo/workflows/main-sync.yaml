@@ -1,6 +1,6 @@
 # Both Forgejo instances host this repo: the fan's work jobs (build-
-# containers, build-charts, push-coder-templates, advance-marker,
-# push-argocd) run when the instance carries the prod OR dev role — each
+# containers, build-charts, push-coder-templates, push-argocd) run when
+# the instance carries the prod OR dev role — each
 # stage builds and syncs its own stage (D13) — while the push class has
 # ONE member: the push-mirrors fan-out (D14/D18, prod-only). D43 retired
 # the direct GitHub push job — the GitHub twin is a mirror destination
@@ -9,7 +9,7 @@
 # non-prod value on the dev server). An unset ROLE renders empty and
 # fires nothing too (fail-safe).
 #
-# Five of the six jobs are CALL jobs (C07, D18/D25: build-containers,
+# All five jobs are CALL jobs (C07, D18/D25: build-containers,
 # build-charts, push-coder-templates, push-mirrors, push-argocd), each onto
 # its same-repo workflow with secrets: inherit. A call job carries NO
 # runs-on: on this Forgejo (>= 15.0.0, the lab runs 15.0.10) omitting the
@@ -68,7 +68,8 @@
 # D59 stands (the C14b arm): the job fires only after both release builders
 # (build-containers + build-charts) land green-or-skipped — a red release
 # holds the fleet at the previous revision until the next green-or-skipped
-# fan, and the unmoved marker re-covers the failed range by construction. The third
+# fan, and the per-object tag ledgers re-cover the failed range by
+# construction. The third
 # called builder (push-coder-templates, cf-56 C04) is deliberately NOT in
 # this gate: the fleet release does not hold over an external-service
 # publish.
@@ -94,22 +95,21 @@
 # without its own vault.
 # That isolation is by construction since C19/D60: both gated callers read
 # their own needs' results, so an unrelated red job — run #438 was a mirror
-# destination whose PAT had expired — no longer freezes the marker or the
-# fleet sync.
+# destination whose PAT had expired — no longer freezes the fleet sync.
 #
-# The advance-marker job is the SHARED MARKER'S SINGLE WRITER (D54): it
-# needs the builders success-or-skipped through the C14b arm (FINDING-1), pushes
-# the charts bump commit when this fan's range minted one — else the event
-# sha —
-# onto refs/heads/ci/last-built with the C14 ancestor tolerance (refusal is
-# a CLASSIFY: already-advanced skip-green, divergence red). The marker
-# stays Forgejo-local: the write targets only this instance's own repo, no
-# mirror destination ever receives the marker ref (the fan pushes its
-# configured branches only), and the write wears no PAT (the same-repo
-# credential, the header law above, moved here with the job). D13 makes
-# that locality live per stage: each instance's fan writes ITS OWN instance's
-# marker (the dev instance's ci/last-built is a dev-repo-local ref the
-# first dev fan creates) — the D53/D54 law is unchanged, not re-derived.
+# The shared last-built marker was RETIRED 2026-12-04 (cf-159 C28, D81): the
+# refs/heads/ci/last-built ref and its single-writer job are gone — every lane
+# detects from its own per-object tags ledger (D66/D67) and mints its own
+# calendar tags, so the aggregate ref had become dead state the C25-D1 shadow
+# window had already measured redundant (D73). Nothing in this fan reads or
+# writes it; the owner deletes the ref instance-side (D81 owner leg). The
+# retired writer's history — D54's endpoint law, the C14 ancestor tolerance,
+# the bump-commit plumbing — stands recorded in DECISIONS. The bump job keeps
+# its sha output LANE-INTERNAL for the publish-tag mint (the workflow_call
+# export retired with the writer); the D52 materialization law is unchanged:
+# each instance's fan still acts only on its own repo's state, and the
+# push-argocd gate below keeps its needs-scoped C19 arm byte-for-byte, now as
+# the file's single gated caller.
 
 on:
   push:
@@ -147,8 +147,8 @@ jobs:
     secrets: inherit
 
   build-charts:
-    # Same for the chart builder (marker..sha detection inside replaces the
-    # retired paths filter); its bump_sha output feeds the advance below.
+    # Same for the chart builder (the per-object charts/<name> tag-ledger
+    # detection inside replaces the retired paths filter).
     if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     timeout-minutes: 90
     uses: ./.forgejo/workflows/build-charts.yaml
@@ -157,9 +157,9 @@ jobs:
   push-coder-templates:
     # Same for the coder-template publisher (cf-56 C04, the OQ10 fan
     # member, card #56): CALLED, not push-triggered — its push arm
-    # retired with the C15 re-aim, the marker..sha detection inside does
-    # the path work over charts/coder/coder-templates/ (the shared marker
-    # is read-only there; this workflow never writes it). It mints no
+    # retired with the C15 re-aim, the per-object templates/<name> ledger
+    # inside does the path work over charts/coder/coder-templates/ (state
+    # tags only; the template VERSIONS stay sha-named). It mints no
     # commits, so the bump-sha endpoint rule's event-sha fallback covers
     # it. Deliberately NOT in the fan-out's needs: a red coder leg
     # blocks the aggregate below but not the fleet release — the fleet
@@ -172,69 +172,6 @@ jobs:
     timeout-minutes: 90
     uses: ./.forgejo/workflows/coder-template-push.yaml
     secrets: inherit
-
-  advance-marker:
-    # D54 single writer; the C14b arm (D47/D48) governs caller-side skips; a
-    # red or cancelled need still freezes it (re-cover). D49's #430 live-fire
-    # re-truthed FINDING-1's freeze (7a3aa3e30, the #426/#427 storm) as the
-    # unclosable call wrapper; D52 settled the close over #433/#434 — every
-    # declared child must materialize; C16's role-only lanes do (next fan).
-    # The arm is NEEDS-SCOPED (C19/D60): each need lists its own result as
-    # success-or-skipped, because the run-wide failure verdict on this
-    # Forgejo reads every job — run #438 froze the marker behind a red
-    # mirror leg with every need here green. The needs list is the gate.
-    needs: [build-containers, build-charts, push-coder-templates]
-    if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped') && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped') && (needs.push-coder-templates.result == 'success' || needs.push-coder-templates.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
-    timeout-minutes: 10
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # Push negotiation needs the real history, not the single-commit
-          # default (the main-sync and builder precedent).
-          fetch-depth: 0
-      - name: advance the shared last-built marker
-        run: |
-          set -euo pipefail
-          # The endpoint: the charts bump commit if this fan's range minted
-          # one (D53 — an event-sha endpoint would re-enter the bump's own
-          # charts/** edits into the next detection forever), else the
-          # event sha — including when the called-workflow output arrives
-          # unexpanded (act hands unresolved outputs through as literal
-          # expression text, the no-bump fires). Fetch main so the bump
-          # object is pushable from this
-          # checkout. Plain push first, no force form anywhere; on a shared
-          # branch a refusal is a CLASSIFY (C14/D54): already-advanced reads
-          # calm-green, divergence goes red naming both sides and the owner
-          # verbs. No PAT: the checkout's same-repo credential.
-          git fetch origin refs/heads/main:refs/remotes/origin/main
-          RAW='${{ needs.build-charts.outputs.bump_sha }}'
-          TARGET="$GITHUB_SHA"
-          # Unresolved called-workflow outputs reach bash as literal
-          # expression text (act pass-through, no-bump fires) — anything
-          # that is not a resolved 40-hex means no bump commit exists for
-          # this fan, so the event-sha endpoint is correct (D53); a
-          # resolved-but-malformed value stays loud red.
-          case "$RAW" in
-            ""|*'{{'*) : ;;
-            *) if printf '%s' "$RAW" | grep -Eq '^[0-9a-f]{40}$'; then
-                 TARGET="$RAW"
-               else
-                 echo "main-sync: bump_sha resolved to a non-sha value: $RAW" >&2
-                 exit 1
-               fi ;;
-          esac
-          if git push origin "${TARGET}:refs/heads/ci/last-built"; then
-            echo "marker advanced to ${TARGET}"
-            exit 0
-          fi
-          git fetch origin refs/heads/ci/last-built
-          if git merge-base --is-ancestor "${TARGET}" FETCH_HEAD; then
-            echo "marker already advanced past this run's endpoint — consistent"
-            exit 0
-          fi
-          echo "main-sync: ci/last-built diverged from this fan's endpoint ${TARGET} (marker $(git rev-parse FETCH_HEAD) — not an ancestor either way) — reset the marker ref to a reachable commit or delete it to fall back to the payload chain" >&2
-          exit 1
 
   push-argocd:
     # C07 (D25, the owner's named extraction): the inline sync-fanout job
@@ -253,7 +190,7 @@ jobs:
     # builder-wait half STANDS on the caller, now as the C14b arm (D47
     # symmetry, D48 shipped): the fan-out waits for both release builders
     # to come back green-or-skipped — a red release holds the fleet and the
-    # unmoved marker re-covers the failed range next fan, while the no-work
+    # per-object tag ledgers re-cover the failed range next fan, while the no-work
     # SKIP that silently skipped #426's sync no longer does. The P-1 probe was
     # answered over #433/#434; C16 closes what those arms waited on (next fan). The
     # push- prefix changes no class: the D13 guard rides the arm's tail byte-equal.
@@ -266,7 +203,8 @@ jobs:
     # result as success-or-skipped, never a run-wide failure read — run
     # #438 left this job Blocked on a red mirror leg with both builds green.
     # A mirror leg is visible and isolated again (D15/D44(4)); builder red
-    # still holds the fleet, and a red coder leg holds only the marker.
+    # still holds the fleet, and a red coder leg holds nothing back — that
+    # builder sits outside this gate by design.
     needs: [build-containers, build-charts]
     if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped') && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     timeout-minutes: 90

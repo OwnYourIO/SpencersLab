@@ -80,6 +80,28 @@
 #    minting nothing (rc 1); the sentinel input exits 0 minting nothing;
 #    template VERSION naming is untouched (D74 = A — this step records
 #    state, it publishes nothing)]
+# w16[C27 r1 B1 — the mint never credits a warn-and-skip push: the push
+#    script's unconfigured-vault path is a DESIGNED green (exit 0 + the
+#    ::warning:: lines), so ordering cannot protect the ledger and the MINT
+#    BODY carries the vault-presence test. Static: both vault keys in the
+#    step env, an emptiness guard naming CODER_URL and CODER_SESSION_TOKEN
+#    BEFORE any helper mint call, a green exit and a skip announce inside
+#    that guard block, the step still carrying NO if: (the w11 exemption
+#    stays — a step-level if: would be a second skip law). Executed: shipped
+#    detect + ledger + push + mint bodies on a scratch repo over a scratch
+#    bare origin, EMPTY ledger and NO vault → every push exits 0 with its
+#    ::warning:: (the D74 byte-freeze pinned by running it) and the ledger
+#    ends with ZERO templates/<name> refs on both sides]
+# w17[C27 r1 B2 — one cell mints ONLY its own template: static — the mint
+#    body reads matrix.template, never splits/loops the changed set (the
+#    containers comparator mints containers/${{ matrix.container }} for the
+#    same reason), and keeps the TEMPLATE_NAMES sentinel early-exit.
+#    Executed on a scratch bare origin with two templates: alpha pushes
+#    green, beta's push exits red (the 401 class through a coder shim) so
+#    beta's mint step never runs → the ledger ends with ONLY
+#    templates/alpha/<ver>, beta absent on both sides, and the next fan
+#    answers ["beta"] (the re-cover law the sibling-wide mint destroyed,
+#    D69 ruling 5 / D76)]
 #
 # Designed-RED at authoring, MEASURED per leg against the marker-era tree
 # (the suite fail-fasts, so the map is a per-leg run): w6 (the
@@ -90,7 +112,17 @@
 # both shapes: w1-w5, w10, w13 — triggers, guards, the job set, the vault
 # doctrine, the D52 terminal and the timeout grid are era-stable (no
 # job-graph change rides C27). Against the ledger-era reference shape all
-# 14 legs pass (measured: 14 ok).
+# 14 legs passed (measured: 14 ok at the C27 fold).
+# C27 r1 REPAIR fold (coord fix rulings B1/B2, both EXECUTED blockers): w16
+# and w17 are the legs the chunk's Tests line demanded ("zero-mint on
+# warn-skip/401-red") and the r1 fold never wrote. DESIGNED-RED on the
+# dev-landed tree (HEAD c03728790): w16 executes the mint on a no-vault
+# first fire and finds the ledger credited, w17 executes two cells and finds
+# beta tagged by alpha's cell. GREEN on the ruled shape — proven by mutating
+# the fixed shape back (vault guard dropped → w16 red; full-set mint
+# restored → w17 red), so neither leg is vacuous. w15's executed half now
+# carries the vault env and the cell's matrix.template, the two inputs the
+# repaired body reads; both are inert on the pre-repair body.
 # Under the C16 fold w10 (the lane-complete comment re-truth: D52/#433 tokens,
 # no first-live-fan phrasing) and w11 (step-level materialization: role-only
 # push guard, leg guard, 3× sentinel step-guards, sentinel+belt detect compare,
@@ -106,16 +138,20 @@
 #
 # The legs are python3 walks (the plan Commands' YAML-parse shape) under the
 # house ok/fail harness; the grep-pinned bans run as file-wide text sweeps
-# so a comment cannot hide a banned key; the w7/w9 behavioral legs stage
-# the workflow's step bodies + the shipped detector into a scratch git
-# repo (the forgejo-build-containers.sh t17/t14 house shape) — network-
-# free.
+# so a comment cannot hide a banned key; the w9/w14/w15/w16/w17 behavioral
+# legs stage the workflow's step bodies + the shipped detector into a scratch
+# git repo (the forgejo-build-containers.sh t17/t14 house shape) — network-
+# free. A leg that runs the MINT body attaches a scratch BARE repo as that
+# scratch repo's origin FIRST: the helper pushes its tags to origin, so a
+# scratch run whose origin is still the worktree lands real tags in the
+# worktree's object store (the r1 review's accident — the law, not a hint).
 #
 # Run from the repo root:
-#   bash tests/coder/coder-template-push.sh        # w1..w15 (w7 retired)
+#   bash tests/coder/coder-template-push.sh        # w1..w17 (w7 retired)
 #   bash tests/coder/coder-template-push.sh w3     # subset
-# Env: CODER_WF / CODER_DETECT (point the parity sources at a synthetic
-#      tree for green-shape proofs — the runbook-suite convention).
+# Env: CODER_WF / CODER_DETECT / CODER_STATE / CODER_PUSH (point the parity
+#      sources at a synthetic tree for green-shape proofs — the
+#      runbook-suite convention).
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -123,6 +159,7 @@ cd "$(git rev-parse --show-toplevel)"
 WF="${CODER_WF:-.forgejo/workflows/coder-template-push.yaml}"
 DETECT="${CODER_DETECT:-scripts/coder-template-detect.sh}"
 STATE="${CODER_STATE:-scripts/forgejo-tag-state.sh}"
+PUSH="${CODER_PUSH:-scripts/coder-template-push.sh}"
 
 checks=0
 
@@ -138,15 +175,15 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in 1 2 3 4 5 6 8 9 10 11 12 13 14 15; do WANT["w$i"]=1; done
+  for i in 1 2 3 4 5 6 8 9 10 11 12 13 14 15 16 17; do WANT["w$i"]=1; done
 else
   for a in "$@"; do
     case "$a" in
       w7)
         printf 'FAIL: w7 is RETIRED at cf-159 C27 — the resolver step died with the marker (the id stays retired, never renumbered). Ledger-era successors: the detect suite l11, and w14/w15 here.\n' >&2
         exit 2 ;;
-      w1[0-5]|w[1-9]) WANT["$a"]=1 ;;
-      *) fail "unknown leg id '$a' (expected w1..w15 minus retired w7)" ;;
+      w1[0-7]|w[1-9]) WANT["$a"]=1 ;;
+      *) fail "unknown leg id '$a' (expected w1..w17 minus retired w7)" ;;
     esac
     WANT["$a"]=1
   done
@@ -1225,7 +1262,10 @@ PY
     fail "w15: the mint-step shape is violated (reason above)"
   fi
   # Executed: shape stages the mint body on a scratch repo + bare origin.
-  local mdir
+  # The vault env and MATRIX_TEMPLATE ride every scenario: the body reads
+  # both (the r1 B1/B2 repairs), and on a pre-repair body they are simply
+  # unused inputs — the assertions below are the same on either shape.
+  local mdir VAULT_URL=http://coder.invalid VAULT_TOKEN=harness-vault-not-a-secret
   mdir=$(mktemp -d /tmp/opencode/coder-template-push-w15.XXXXXX) || fail "w15: harness could not stage"
   if ! python3 - "$WF" "$mdir/mint.sh" <<'PY'
 import sys, yaml
@@ -1234,10 +1274,11 @@ jobs = (yaml.safe_load(open(wf)) or {}).get("jobs") or {}
 steps = (jobs.get("push") or {}).get("steps") or []
 body = next(str(st.get("run", "")) for st in steps
             if isinstance(st, dict) and 'forgejo-tag-state.sh mint' in str(st.get("run", "")))
-# The harness injects the map through the env (the workflow reads it as an
-# interpolated literal; the semantics — map verbatim from needs — are the
-# shape leg's pin above).
+# The harness injects the map and the cell's own template through the env (the
+# workflow reads them as interpolated literals; the semantics — map verbatim
+# from needs, name verbatim from the matrix — are the shape leg's pin above).
 body = body.replace("'${{ needs.detect-changes.outputs.nmap }}'", '"$NMAP"')
+body = body.replace("'${{ matrix.template }}'", '"$MATRIX_TEMPLATE"')
 open(out, "w").write(body)
 PY
   then
@@ -1254,7 +1295,9 @@ PY
   local rc
   # (a) the green push mints AND pushes the state tag at the event sha.
   rc=0
-  ( cd "$mdir/repo" && env GITHUB_SHA="$S" TEMPLATE_NAMES='["kubernetes"]' NMAP='{"kubernetes":"2099.12.1"}' bash "$mdir/mint.sh" ) >"$mdir/a.out" 2>"$mdir/a.err" || rc=$?
+  ( cd "$mdir/repo" && env GITHUB_SHA="$S" TEMPLATE_NAMES='["kubernetes"]' NMAP='{"kubernetes":"2099.12.1"}' \
+      MATRIX_TEMPLATE=kubernetes CODER_URL="$VAULT_URL" CODER_SESSION_TOKEN="$VAULT_TOKEN" \
+      bash "$mdir/mint.sh" ) >"$mdir/a.out" 2>"$mdir/a.err" || rc=$?
   [ "$rc" -eq 0 ] || { rm -rf "$mdir"; fail "w15a: the green mint exited $rc — $(tr '\n' '|' < "$mdir/a.err")"; }
   [ "$(git -C "$mdir/repo" rev-parse --verify -q 'refs/tags/templates/kubernetes/2099.12.1^{commit}')" = "$S" ] \
     || { rm -rf "$mdir"; fail "w15a: templates/kubernetes/2099.12.1 does not peel at the event sha locally — the mint records that THIS sha shipped for this template (D74 state-only)"; }
@@ -1262,7 +1305,8 @@ PY
     || { rm -rf "$mdir"; fail "w15a: the minted state tag never reached origin — an unpushed ledger is invisible to the next fan (derive-latest reads origin's tags after checkout)"; }
   # (b) the sentinel fire exits 0 minting nothing (D52).
   rc=0
-  ( cd "$mdir/repo" && env GITHUB_SHA="$S" TEMPLATE_NAMES='["none"]' NMAP='{}' bash "$mdir/mint.sh" ) >"$mdir/b.out" 2>"$mdir/b.err" || rc=$?
+  ( cd "$mdir/repo" && env GITHUB_SHA="$S" TEMPLATE_NAMES='["none"]' NMAP='{}' MATRIX_TEMPLATE=kubernetes \
+      CODER_URL="$VAULT_URL" CODER_SESSION_TOKEN="$VAULT_TOKEN" bash "$mdir/mint.sh" ) >"$mdir/b.out" 2>"$mdir/b.err" || rc=$?
   [ "$rc" -eq 0 ] || { rm -rf "$mdir"; fail "w15b: the sentinel mint exited $rc — nothing-to-mint IS a success"; }
   [ "$(git -C "$mdir/repo" tag --list 'templates/*' | wc -l)" -eq 1 ] \
     || { rm -rf "$mdir"; fail "w15b: the sentinel mint created a tag — the sentinel early-exit must mint nothing"; }
@@ -1270,16 +1314,303 @@ PY
   # posture: a die-LOUD leg leaves the ledger honest — the object stays
   # lagging and the next fan re-credits).
   rc=0
-  ( cd "$mdir/repo" && env GITHUB_SHA="$S" TEMPLATE_NAMES='["beta"]' NMAP='{"kubernetes":"2099.12.1"}' bash "$mdir/mint.sh" ) >"$mdir/c.out" 2>"$mdir/c.err" || rc=$?
+  ( cd "$mdir/repo" && env GITHUB_SHA="$S" TEMPLATE_NAMES='["beta"]' NMAP='{"kubernetes":"2099.12.1"}' \
+      MATRIX_TEMPLATE=beta CODER_URL="$VAULT_URL" CODER_SESSION_TOKEN="$VAULT_TOKEN" \
+      bash "$mdir/mint.sh" ) >"$mdir/c.out" 2>"$mdir/c.err" || rc=$?
   [ "$rc" -ne 0 ] || { rm -rf "$mdir"; fail "w15c: a template with no nmap entry exited 0 — the cell must die LOUD (guessing N=1 would fork a parallel ledger); the 2099.12.1 entry proves the map WAS readable (a die-LOUD leg mints NOTHING)"; }
   grep -q 'beta' "$mdir/c.err" || { rm -rf "$mdir"; fail "w15c: the loud die does not name the template (the owner must see WHICH ledger broke)"; }
   [ -z "$(git -C "$mdir/repo" tag --list 'templates/beta/*')" ] \
     || { rm -rf "$mdir"; fail "w15c: the loud die still minted a beta tag — the red-leg posture mints NOTHING"; }
   rm -rf "$mdir"
-  ok "w15: the mint step — last step of the push job AFTER the exit-propagating push, no if: (the sentinel early-exit is the body's), NMAP rides the detect job's ledger answer (no second clock read), mints templates/<name>/20<ver> through the helper; executed on a scratch remote: the green push mints AND pushes the state tag at the event sha, the sentinel exits 0 minting nothing, a missing nmap entry dies LOUD naming the template and minting nothing [C27; D68/D70/D74/D76]"
+  ok "w15: the mint step — last step of the push job AFTER the exit-propagating push, no if: (the sentinel early-exit is the body's), NMAP rides the detect job's ledger answer (no second clock read), mints templates/<name>/20<ver> through the helper; executed on a scratch remote with the cell's vault and matrix.template in hand: the green push mints AND pushes the state tag at the event sha, the sentinel exits 0 minting nothing, a missing nmap entry dies LOUD naming the template and minting nothing [C27; D68/D70/D74/D76]"
 }
 if want w15; then
   leg_w15 || fail "w15: see the w15 detail above"
+fi
+
+# --- w16: the mint step never credits a warn-and-skip push (C27 r1 B1) -----
+# scripts/coder-template-push.sh's unconfigured-vault path is a DESIGNED green
+# (exit 0 plus the ::warning:: lines naming the missing key), so the step ORDER
+# cannot protect the ledger — a warn-and-skip cell reaches the mint step green
+# and would credit a sha that never shipped. The ruled fix shape (r1 B1): the
+# mint BODY runs the same vault-presence test, announces the skip, exits green
+# and mints nothing. The step keeps NO if: (the w11 exemption stays — a step
+# level skip would be a second skip law beside the body's own), and the push
+# script stays byte-untouched (D74): the freeze is pinned here by EXECUTING its
+# warn-and-skip, not by a hash, so a fix that reddens the push script reddens
+# this leg too.
+#
+# --- w17: one matrix cell mints ONLY its own template (C27 r1 B2) ----------
+# The containers comparator mints containers/${{ matrix.container }}; a coder
+# cell that mints the whole changed set credits a sibling whose own push went
+# red (fail-fast: false keeps the siblings running), and that sibling's ledger
+# then sits at a sha it never shipped — so it never re-covers, which is the
+# D76/D69 re-cover law inverted.
+#
+# Shared staging for the two repair legs: the interpolations become harness env
+# reads (the map verbatim from needs, the name verbatim from the matrix — the
+# semantics each literal carries stay the static halves' job). On a body that
+# reads neither, the substitution and the extra env are simply inert.
+coder_stage_bodies() { # $1 dir — writes $1/ledger.sh + $1/mint.sh
+  python3 - "$WF" "$1/ledger.sh" "$1/mint.sh" <<'PY'
+import sys, yaml
+
+wf, led_out, mint_out = sys.argv[1:4]
+jobs = (yaml.safe_load(open(wf)) or {}).get("jobs") or {}
+steps = [st for jd in jobs.values() for st in (jd.get("steps") or []) if isinstance(st, dict)]
+led = [str(st.get("run", "")) for st in steps if st.get("id") == "ledger"]
+mint = [str(st.get("run", "")) for st in ((jobs.get("push") or {}).get("steps") or [])
+        if isinstance(st, dict) and 'forgejo-tag-state.sh mint' in str(st.get("run", ""))]
+if len(led) != 1 or len(mint) != 1:
+    print("FAIL: harness: %d ledger bodies and %d mint bodies in %s — the repair legs need the landed pair"
+          % (len(led), len(mint), wf), file=sys.stderr)
+    sys.exit(1)
+body = mint[0].replace("'${{ needs.detect-changes.outputs.nmap }}'", '"$NMAP"')
+body = body.replace("'${{ matrix.template }}'", '"$MATRIX_TEMPLATE"')
+open(led_out, "w").write(led[0])
+open(mint_out, "w").write(body)
+PY
+}
+
+# The scratch lane every mint-executing leg runs in: two pushable templates,
+# the three shipped scripts and a SCRATCH BARE ORIGIN attached before anything
+# can mint (the helper pushes its tags to origin, so a sim whose origin is still
+# the worktree would write into the worktree's object store).
+coder_scratch_lane() { # $1 dir — builds $1/repo + $1/origin.git
+  local d="$1"
+  mkdir -p "$d/repo/charts/coder/coder-templates/alpha" \
+           "$d/repo/charts/coder/coder-templates/beta" "$d/repo/scripts" || return 1
+  echo 'terraform' > "$d/repo/charts/coder/coder-templates/alpha/main.tf"
+  echo 'terraform' > "$d/repo/charts/coder/coder-templates/beta/main.tf"
+  cp "$DETECT" "$d/repo/scripts/coder-template-detect.sh" || return 1
+  cp "$STATE" "$d/repo/scripts/forgejo-tag-state.sh" || return 1
+  cp "$PUSH" "$d/repo/scripts/coder-template-push.sh" || return 1
+  git init -q --bare "$d/origin.git" || return 1
+  ( cd "$d/repo" && git init -q . && git config user.email t@e.invalid && git config user.name t \
+      && git add -A && git commit -qm a && git remote add origin "$d/origin.git" ) || return 1
+}
+
+# The fire both repair legs start from: an empty ledger answers the first-fire
+# include, so the changed set and the map the cells consume cover both names.
+coder_first_fire() { # $1 dir — sets the CHANGED and NMAP globals
+  local d="$1" rc=0
+  ( cd "$d/repo" && env EVENT_NAME=workflow_call EVENT_BEFORE= bash scripts/coder-template-detect.sh detect ) \
+    >"$d/detect.out" 2>"$d/detect.err" || rc=$?
+  [ "$rc" -eq 0 ] \
+    || { printf 'FAIL: harness: the SHIPPED detector exited %d on the first-fire call (stderr: %s)\n' "$rc" "$(tr '\n' '|' < "$d/detect.err")" >&2; return 1; }
+  CHANGED=$(cat "$d/detect.out")
+  [ "$CHANGED" = '["alpha","beta"]' ] \
+    || { printf 'FAIL: harness: the first-fire fan answered %s, expected both templates (an empty lineage never answers empty, and the sims need the two-name set)\n' "$CHANGED" >&2; return 1; }
+  rc=0
+  ( cd "$d/repo" && env GITHUB_OUTPUT="$d/out" CHANGED="$CHANGED" bash "$d/ledger.sh" ) >"$d/led.out" 2>"$d/led.err" || rc=$?
+  [ "$rc" -eq 0 ] \
+    || { printf 'FAIL: harness: the ledger step exited %d on the two-template fire (stderr: %s)\n' "$rc" "$(tr '\n' '|' < "$d/led.err")" >&2; return 1; }
+  NMAP=$(sed -n 's/^nmap=//p' "$d/out")
+  [ -n "$NMAP" ] || { printf 'FAIL: harness: the ledger step wrote no nmap= line (the cells would have no map to mint)\n' >&2; return 1; }
+  return 0
+}
+
+leg_w16() {
+  [ -f "$WF" ] || fail "w16: $WF does not exist (designed-red)"
+  [ -f "$STATE" ] || fail "w16: $STATE does not exist (harness fault)"
+  [ -f "$PUSH" ] || fail "w16: $PUSH does not exist — the warn-and-skip freeze is pinned by running it"
+  if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get("jobs") or {}
+steps = (jobs.get("push") or {}).get("steps") or []
+mints = [st for st in steps if isinstance(st, dict) and 'forgejo-tag-state.sh mint' in str(st.get("run", ""))]
+
+
+def bad(msg):
+    print(f'FAIL: w16: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+if len(mints) != 1:
+    bad(f"{len(mints)} mint steps in the push job, expected exactly one (harness fault)")
+ms = mints[0]
+if "if" in ms:
+    bad(f"the mint step carries if: {ms.get('if')!r} — the vault check belongs in the BODY: w11's exemption exists because a step-level if: is a second skip law beside the body's own, and an if-skipped mint stops reporting the credit-free exit in the leg log")
+env = ms.get("env") or {}
+for k in ("CODER_URL", "CODER_SESSION_TOKEN"):
+    if k not in env:
+        bad(f"the mint step env lacks {k} — the body cannot test a vault key it cannot see, so the push job's vault mapping has to be repeated here (env-only doctrine: a vault reference never reaches argv)")
+body = str(ms.get("run", ""))
+mint_at = body.index("forgejo-tag-state.sh mint")
+lines = [(body[:m.start()].rfind("\n") + 1, m) for m in re.finditer(r'\$\{?(CODER_URL|CODER_SESSION_TOKEN)\b', body)]
+
+
+def emptiness_test(m):
+    """The reference sits on a line that tests the key for emptiness."""
+    start = body.rfind("\n", 0, m.start()) + 1
+    end = body.find("\n", m.start())
+    line = body[start:len(body) if end < 0 else end]
+    return bool(re.search(r'-z\s', line)
+                or re.search(r'\$\{?CODER_(URL|SESSION_TOKEN)\S*\}?"?\s*(?:=|==)\s*(?:""|\'\')', line)
+                or re.search(r"in\s+''", line))
+
+
+guards = [m for (_s, m) in lines if emptiness_test(m)]
+if not guards:
+    bad('the mint body carries no emptiness test on the vault keys — the ruled shape is the push script\'s own condition, `[ -z "${CODER_URL:-}" ] || [ -z "${CODER_SESSION_TOKEN:-}" ]` (an unset var is what the runner maps an absent vault into; a ${VAR:?} trap would die red, and this exit is green)')
+names = {m.group(1) for m in guards}
+if names != {"CODER_URL", "CODER_SESSION_TOKEN"}:
+    bad(f"the vault guard tests only {sorted(names)} — the push script skips when EITHER key is absent, so a one-key guard still credits the ledger when the other is missing")
+if guards[0].start() > mint_at:
+    bad("the vault guard sits after the helper mint call — a guard after the first mint credits the very run it refuses")
+seg = body[guards[0].start():mint_at]
+if "exit 0" not in seg:
+    bad("the vault guard does not exit green before the mint call — the warn-and-skip cell is GREEN by design, so the mint's answer to it is a green skip, never a red job blocking main-sync's aggregate advance")
+if not re.search(r"skip", seg, re.I):
+    bad("the vault guard names no skip — the wording is free but the announce is what makes a credit-free lane legible in the job log (the 'skip' token is the pin, per the r1 ruling)")
+PY
+  then
+    fail "w16: the mint step's vault guard is violated (reason above)"
+  fi
+  # Executed: the whole shipped sequence — detector, ledger step, push script,
+  # mint body — with an EMPTY ledger and NO vault: the live posture the r1
+  # review measured (zero templates tags, both vaults still pending per the
+  # coder runbook's placement section).
+  local wdir
+  wdir=$(mktemp -d /tmp/opencode/coder-template-push-w16.XXXXXX) || fail "w16: harness could not stage"
+  coder_stage_bodies "$wdir" || { rm -rf "$wdir"; fail "w16: could not stage the ledger/mint bodies (reason above)"; }
+  coder_scratch_lane "$wdir" || { rm -rf "$wdir"; fail "w16: harness could not build the scratch repo + bare origin"; }
+  local CHANGED='' NMAP='' rc=0 t S
+  S=$(git -C "$wdir/repo" rev-parse HEAD)
+  coder_first_fire "$wdir" || { rm -rf "$wdir"; fail "w16: the harness fire never reached the two-template mint (reason above)"; }
+  : > "$wdir/mint.all"
+  for t in alpha beta; do
+    rc=0
+    ( cd "$wdir/repo" && env -u CODER_URL -u CODER_SESSION_TOKEN EVENT_NAME=workflow_call SHA="$S" \
+        bash scripts/coder-template-push.sh "$t" ) >"$wdir/push.$t" 2>&1 || rc=$?
+    [ "$rc" -eq 0 ] \
+      || { rm -rf "$wdir"; fail "w16: the SHIPPED push script exited $rc for $t with the vault absent — the warn-and-skip green is its designed outcome and the D74 byte-freeze depends on it (out: $(tr '\n' '|' < "$wdir/push.$t"))"; }
+    grep -q '::warning::' "$wdir/push.$t" \
+      || { rm -rf "$wdir"; fail "w16: the unconfigured push for $t carried no ::warning:: naming the missing key — the shape the mint guard exists for is gone (scripts/coder-template-push.sh is byte-frozen: a fix belongs in the mint body, not in reddening the push)"; }
+    rc=0
+    ( cd "$wdir/repo" && env -u CODER_URL -u CODER_SESSION_TOKEN GITHUB_SHA="$S" \
+        TEMPLATE_NAMES="$CHANGED" NMAP="$NMAP" MATRIX_TEMPLATE="$t" bash "$wdir/mint.sh" ) \
+      >"$wdir/mint.$t" 2>&1 || rc=$?
+    [ "$rc" -eq 0 ] \
+      || { rm -rf "$wdir"; fail "w16: the mint body exited $rc for $t on an unconfigured instance — the credit-free exit is a GREEN skip (a red here blocks the fan's aggregate advance for nothing)"; }
+    cat "$wdir/mint.$t" >> "$wdir/mint.all"
+  done
+  grep -qi 'skip' "$wdir/mint.all" \
+    || { rm -rf "$wdir"; fail "w16: the no-vault mint announced no skip on either channel — the credit-free exit has to be legible in the job log (case-insensitive 'skip' is the pin, the sentence is free)"; }
+  local refs
+  refs=$(git -C "$wdir/repo" tag --list 'templates/*' | tr '\n' ' ')
+  [ -z "$refs" ] \
+    || { rm -rf "$wdir"; fail "w16: the warn-and-skip fire credited the ledger with [$refs] — every push exited 0 WITHOUT pushing anything (the designed unconfigured-instance skip), so each minted templates/<name> tag tells the next fan that this sha shipped when nothing did, and the object stops re-covering while the coder side holds nothing of it (D76: a leg that shipped nothing mints NOTHING)"; }
+  [ -z "$(git -C "$wdir/repo" ls-remote origin 'refs/tags/templates/*')" ] \
+    || { rm -rf "$wdir"; fail "w16: the no-vault fire pushed templates/* state tags to origin — the next fan reads the ledger from origin, so a phantom credit there outlives the run"; }
+  rm -rf "$wdir"
+  ok "w16: the mint step never credits a warn-and-skip push — a vault-presence guard on BOTH keys sits in the mint body ahead of any mint call, exiting green and announcing the skip, the step still carrying no if:; executed on a scratch repo over a scratch bare origin: the shipped push warn-and-skips green with its ::warning:: (the D74 freeze, run not hashed) and the sequence leaves ZERO templates/<name> refs on the repo AND on origin [C27 r1 B1; D74/D76]"
+}
+if want w16; then
+  leg_w16 || fail "w16: see the w16 detail above"
+fi
+
+leg_w17() {
+  [ -f "$WF" ] || fail "w17: $WF does not exist (designed-red)"
+  [ -f "$STATE" ] || fail "w17: $STATE does not exist (harness fault)"
+  [ -f "$PUSH" ] || fail "w17: $PUSH does not exist — the 401 cell is simulated by running it"
+  if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get("jobs") or {}
+steps = (jobs.get("push") or {}).get("steps") or []
+mints = [st for st in steps if isinstance(st, dict) and 'forgejo-tag-state.sh mint' in str(st.get("run", ""))]
+
+
+def bad(msg):
+    print(f'FAIL: w17: {msg}', file=sys.stderr)
+    sys.exit(1)
+
+
+if len(mints) != 1:
+    bad(f"{len(mints)} mint steps in the push job, expected exactly one (harness fault)")
+body = str(mints[0].get("run", ""))
+if "matrix.template" not in body:
+    bad("the mint body never reads matrix.template — a cell has ONE name and it is the matrix's; minting from the changed set instead credits every sibling in it")
+if re.search(r'\bfor\s+\w+\s+in\b[^\n]*TEMPLATE_NAMES', body):
+    bad("the mint body loops the changed set (for … in … TEMPLATE_NAMES) — the whole-set mint is the B2 blocker: the 401'd sibling is credited at a sha it never pushed and never re-covers (D76)")
+if "tr -d" in body:
+    bad("the mint body splits a name list (tr -d) — a split-and-loop is the whole-set mint under another spelling; the containers comparator mints one object per cell and splits nothing")
+if "TEMPLATE_NAMES" not in body:
+    bad("the mint body dropped its TEMPLATE_NAMES sentinel guard — the D52 nothing-to-build early exit stays now that the cell mints a single name (the leg materializes on every fire and reports)")
+PY
+  then
+    fail "w17: the mint step's per-cell scope is violated (reason above)"
+  fi
+  # Executed: alpha's cell green, beta's cell red (the 401 class through a
+  # coder shim — the CLI is not in this workspace and the script's exit is the
+  # job's either way), so beta's mint step never runs.
+  local wdir VAULT_URL=http://coder.invalid VAULT_TOKEN=harness-vault-not-a-secret
+  wdir=$(mktemp -d /tmp/opencode/coder-template-push-w17.XXXXXX) || fail "w17: harness could not stage"
+  coder_stage_bodies "$wdir" || { rm -rf "$wdir"; fail "w17: could not stage the ledger/mint bodies (reason above)"; }
+  coder_scratch_lane "$wdir" || { rm -rf "$wdir"; fail "w17: harness could not build the scratch repo + bare origin"; }
+  mkdir -p "$wdir/bin" || { rm -rf "$wdir"; fail "w17: harness could not stage the coder shim"; }
+  cat > "$wdir/bin/coder" <<'SHIM'
+#!/usr/bin/env bash
+# `coder templates push <name> …` — argv 3 is the template name.
+if [ "${3:-}" = beta ]; then printf 'Error: 401 unauthorized\n' >&2; exit 1; fi
+exit 0
+SHIM
+  chmod +x "$wdir/bin/coder" || { rm -rf "$wdir"; fail "w17: harness could not make the coder shim executable"; }
+  local CHANGED='' NMAP='' rc=0 S
+  S=$(git -C "$wdir/repo" rev-parse HEAD)
+  coder_first_fire "$wdir" || { rm -rf "$wdir"; fail "w17: the harness fire never reached the two-template mint (reason above)"; }
+  rc=0
+  ( cd "$wdir/repo" && env PATH="$wdir/bin:$PATH" EVENT_NAME=workflow_call SHA="$S" \
+      CODER_URL="$VAULT_URL" CODER_SESSION_TOKEN="$VAULT_TOKEN" bash scripts/coder-template-push.sh alpha ) \
+    >"$wdir/push.alpha" 2>&1 || rc=$?
+  [ "$rc" -eq 0 ] \
+    || { rm -rf "$wdir"; fail "w17: harness fault — alpha's configured push went red under the shim (out: $(tr '\n' '|' < "$wdir/push.alpha")); the sim needs one green cell"; }
+  rc=0
+  ( cd "$wdir/repo" && env GITHUB_SHA="$S" TEMPLATE_NAMES="$CHANGED" NMAP="$NMAP" MATRIX_TEMPLATE=alpha \
+      CODER_URL="$VAULT_URL" CODER_SESSION_TOKEN="$VAULT_TOKEN" bash "$wdir/mint.sh" ) \
+    >"$wdir/mint.alpha" 2>&1 || rc=$?
+  [ "$rc" -eq 0 ] \
+    || { rm -rf "$wdir"; fail "w17: alpha's mint cell exited $rc on a green push (out: $(tr '\n' '|' < "$wdir/mint.alpha"))"; }
+  rc=0
+  ( cd "$wdir/repo" && env PATH="$wdir/bin:$PATH" EVENT_NAME=workflow_call SHA="$S" \
+      CODER_URL="$VAULT_URL" CODER_SESSION_TOKEN="$VAULT_TOKEN" bash scripts/coder-template-push.sh beta ) \
+    >"$wdir/push.beta" 2>&1 || rc=$?
+  [ "$rc" -ne 0 ] \
+    || { rm -rf "$wdir"; fail "w17: harness fault — beta's push exited 0 under the 401 shim, so the cell that must go red stayed green and the leg would prove nothing"; }
+  # A red step kills the job (Forgejo skips the following steps), so beta's
+  # credit could only ever come from ANOTHER cell.
+  local have
+  have=$(git -C "$wdir/repo" tag --list 'templates/*' | tr '\n' ' ')
+  case " $have " in
+    *'templates/beta/'*)
+      rm -rf "$wdir"
+      fail "w17: alpha's cell minted beta's state tag too (ledger: [$have]) — beta's push went 401-red, so crediting beta tells the next fan its template shipped at this sha when the CLI refused it: the sibling stops re-covering and is silently lost (D76/D69 ruling 5 — the containers comparator mints one object per cell for exactly this reason)" ;;
+  esac
+  case " $have " in
+    *'templates/alpha/'*) ;;
+    *) rm -rf "$wdir"; fail "w17: alpha's green cell credited nothing (ledger: [$have]) — a green cell must record its own template" ;;
+  esac
+  [ -z "$(git -C "$wdir/repo" ls-remote origin 'refs/tags/templates/*' | sed -n '/templates\/beta\//p')" ] \
+    || { rm -rf "$wdir"; fail "w17: a phantom templates/beta/* credit reached origin — origin is the ledger every later fan reads"; }
+  local aver
+  aver=$(git -C "$wdir/repo" tag --list 'templates/alpha/*' | head -1)
+  [ "$(git -C "$wdir/repo" rev-parse --verify -q "refs/tags/$aver^{commit}")" = "$S" ] \
+    || { rm -rf "$wdir"; fail "w17: $aver does not peel at the event sha — the state tag records that THIS sha shipped for this template (D74 state-only)"; }
+  # The re-cover law the whole-set mint destroyed: an un-credited template
+  # stays lagging and the next fire names it, alone.
+  rc=0
+  ( cd "$wdir/repo" && env EVENT_NAME=workflow_call EVENT_BEFORE= bash scripts/coder-template-detect.sh detect ) \
+    >"$wdir/next.out" 2>"$wdir/next.err" || rc=$?
+  [ "$rc" -eq 0 ] || { rm -rf "$wdir"; fail "w17: the next fan's detect exited $rc (stderr: $(tr '\n' '|' < "$wdir/next.err"))"; }
+  [ "$(cat "$wdir/next.out")" = '["beta"]' ] \
+    || { rm -rf "$wdir"; fail "w17: the next fan answered $(cat "$wdir/next.out"), expected [\"beta\"] — alpha sits at its new base and stays out, beta lagged and re-enters; any other answer means beta was credited without shipping (the re-cover law is what makes a red or lost fan recoverable, D69 ruling 5)"; }
+  rm -rf "$wdir"
+  ok "w17: one cell mints ONLY its own template — the mint body reads matrix.template and never splits or loops the changed set (the TEMPLATE_NAMES sentinel exit stays); executed with a green alpha cell and a 401-red beta cell over a scratch bare origin: the ledger ends with templates/alpha/<ver> peeling at the event sha and no templates/beta ref on either side, and the next fan answers [\"beta\"] (the re-cover law survives, D69 ruling 5/D76) [C27 r1 B2]"
+}
+if want w17; then
+  leg_w17 || fail "w17: see the w17 detail above"
 fi
 
 printf 'PASS: coder template push workflow checks (%d ok)\n' "$checks"

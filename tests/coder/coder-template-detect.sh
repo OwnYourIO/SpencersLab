@@ -56,6 +56,16 @@
 #    marker, tip-only, ci/last-built, base=before/marker/tip-only,
 #    HEAD^..HEAD) and the delegation is WIRED (the tag-state helper is
 #    called, the templates/ state namespace is named) — AC1 census pin]
+# l13[the OTHER half of the unreadable-ledger law (C27 r1 minor 1): d19 is
+#    the entry the helper refuses to PEEL, l13 is a base `latest` DOES answer
+#    but the path-scoped diff cannot read (the base commit's tree object is
+#    gone — the shallow/damaged-store class the fetch-depth: 0 law exists to
+#    prevent). rc must be non-zero, stdout must carry NO JSON, stderr must be
+#    loud. The walk's own comment already promises this ("a base that fails to
+#    resolve must fail the job, not read as unchanged"); the ruled shape is the
+#    containers lane's standalone assignment (forgejo-container-detect.sh:93,
+#    dies at git's 128), because a command substitution inside a `[ -n … ]`
+#    test hands its status to the TEST and the diff's 128 vanishes]
 # d18[the channel identities on the ledger-era bytes: the push die (a),
 #    the all-zero fire answering the ledger SILENTLY (b — the narrowing
 #    announce is dead), the lagging fire (c), the minted clean fire
@@ -92,10 +102,16 @@
 # and the unreadable-ledger posture). GREEN on both shapes: l4..l8, l10,
 # d22 — the die, the dispatch grammar, the gates and the sentinel scope
 # are era-stable laws that must not flinch at the fold. Against the
-# ledger-era reference shape all 15 legs pass (measured: 15 ok).
+# ledger-era reference shape all 15 legs passed (measured: 15 ok at the
+# C27 fold).
+# C27 r1 REPAIR fold: l13 is the new leg (the minor the r1 review measured —
+# an unresolvable per-object base answering rc 0 with the template dropped).
+# It is DESIGNED-RED on the dev-landed tree (HEAD c03728790: rc 0, stdout
+# '["beta"]') and GREEN on the standalone-assignment shape, proven by running
+# it against a mutated copy of the detector — so the leg is not vacuous.
 #
 # Run from the repo root:
-#   bash tests/coder/coder-template-detect.sh          # l1..l12, d18/d19/d22
+#   bash tests/coder/coder-template-detect.sh          # l1..l13, d18/d19/d22
 #   bash tests/coder/coder-template-detect.sh l11     # subset
 # Env: CODER_DETECT_ROOT (point at a pre-built synthetic tree with the
 # standard layout above — the fanout-runbook FANOUT_ROOT green-shape
@@ -120,7 +136,7 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 12); do WANT["l$i"]=1; done
+  for i in $(seq 1 13); do WANT["l$i"]=1; done
   for d in 18 19 22; do WANT["d$d"]=1; done
 else
   for a in "$@"; do
@@ -128,8 +144,8 @@ else
       d17|d20|d21)
         printf 'FAIL: %s is RETIRED at cf-159 C27 — its subject died with the marker (the marker==sha quiet re-run, the marker-fed call, the tip-only bootstrap); the id stays retired, never renumbered. Ledger-era successors: l3, l11 and the re-aimed d-series.\n' "$a" >&2
         exit 2 ;;
-      l1[12]|l10|l[1-9]|d1[89]|d22) WANT["$a"]=1 ;;
-      *) fail "unknown leg id '$a' (expected l1..l12 or d18/d19/d22 — d17/d20/d21 retired at C27)" ;;
+      l1[123]|l10|l[1-9]|d1[89]|d22) WANT["$a"]=1 ;;
+      *) fail "unknown leg id '$a' (expected l1..l13 or d18/d19/d22 — d17/d20/d21 retired at C27)" ;;
     esac
   done
 fi
@@ -559,6 +575,51 @@ if want d19; then
     fail "d19: the unreadable-entry red names no template — the message must name kubernetes so the owner can repair the ledger (the C27 announce law)"
   rm -rf "$D19T"
   ok "d19: a grammar-valid ledger entry that does not peel (a blob) exits non-zero with NO JSON on stdout and names the template — the unreadable-ledger die-LOUD (d19's law reborn from the unreachable marker onto the ledger; D67/D70 posture)"
+fi
+
+# --- l13: an unresolvable per-object BASE dies LOUD (C27 r1 minor 1) --------
+# d19 is the entry the helper refuses to PEEL. This is the other half of the
+# same law: `latest` answers the sha (its commit object is intact) but the
+# path-scoped DIFF cannot read it — here the base commit's tree object is
+# gone, the damaged-store twin of the shallow-clone class the detect job's
+# fetch-depth: 0 exists to prevent. The script's own comment promises "a base
+# that fails to resolve must fail the job, not read as unchanged"; a command
+# substitution inside a `[ -n … ]` test hands its status to the TEST, so git's
+# 128 vanishes and the template drops out of the set. The ruled shape is the
+# containers lane's standalone assignment (forgejo-container-detect.sh:93 —
+# it dies at 128): the assignment takes git's status and set -e ends the run.
+if want l13; then
+  L13T="$(mktemp -d /tmp/opencode/coder-template-detect-l13.XXXXXX)"
+  git -C "$L13T" init -q
+  # The leg removes a loose object; an auto-gc window would let the fixture
+  # be packed and the break impossible (the leg names that fault itself).
+  git -C "$L13T" config gc.auto 0
+  mkdir -p "$L13T/charts/coder/coder-templates/beta" \
+           "$L13T/charts/coder/coder-templates/kubernetes"
+  echo 'terraform' > "$L13T/charts/coder/coder-templates/beta/main.tf"
+  echo 'terraform' > "$L13T/charts/coder/coder-templates/kubernetes/main.tf"
+  git -C "$L13T" add -A
+  commit "$L13T" base
+  kbase="$(git -C "$L13T" rev-parse HEAD)"
+  echo 'moved' >> "$L13T/charts/coder/coder-templates/beta/main.tf"
+  git -C "$L13T" add -A
+  commit "$L13T" tip
+  git -C "$L13T" tag templates/kubernetes/2026.11.1 "$kbase" ||
+    fail "l13: harness could not seed the kubernetes ledger entry"
+  ktree="$(git -C "$L13T" rev-parse "$kbase^{tree}")"
+  kloose="$L13T/.git/objects/${ktree:0:2}/${ktree:2}"
+  [ -f "$kloose" ] ||
+    fail "l13: harness fault — the base commit's tree $ktree is not a loose object, so this fixture cannot be made unreadable (packed objects need a different break)"
+  rm -f "$kloose"
+  run_detect_in "$L13T" EVENT_NAME=workflow_call EVENT_BEFORE=
+  [ "$RC" -ne 0 ] ||
+    fail "l13: a base whose tree cannot be read answered rc=0 with '$OUT' — git's 128 was swallowed by the command substitution inside the test and kubernetes was DROPPED: the fan goes green with one template missing and nothing re-credits it (a detect that cannot read an object must die, never narrow)"
+  [ -z "$OUT" ] ||
+    fail "l13: the unreadable-base run printed JSON on stdout ('$OUT') — a red detection prints nothing: a partial set tells the matrix to push a partial fan past a broken ledger, and the missing name is invisible in the job"
+  printf '%s\n' "$ERR" | grep -Eqi 'kubernetes|unable to read|cannot read|bad object|fatal' ||
+    fail "l13: the unreadable-base death is silent — stderr must carry the git failure or name the template so the owner sees WHICH ledger broke (loud stderr is the other half of die-LOUD)"
+  rm -rf "$L13T"
+  ok "l13: a per-object base that the helper answers but the diff cannot read dies LOUD — non-zero exit, NO JSON on stdout, loud stderr — the standalone-assignment shape (the containers lane's :93 posture) instead of a command substitution inside a test, which swallows git's 128 and drops the template [C27 r1 minor 1; D69]"
 fi
 
 

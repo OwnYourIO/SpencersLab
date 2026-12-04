@@ -2,9 +2,9 @@
  "feature": "cf-159-refactor-build-process",
  "folder": ".agents/plans/2026/2026-11-cf-159-refactor-build-process",
  "plan_file": "2026-11-27-refactor-build-process.md",
- "plan_status": "approved",
+ "plan_status": "complete",
  "created_at": "2026-11-27T05:23+00:00",
- "updated_at": "2026-12-04T08:30+00:00",
+ "updated_at": "2026-12-05T04:30+00:00",
  "kickoff": {
   "card": "NSJdtS7FkQpryhSAr",
   "card_number": 159,
@@ -103,7 +103,7 @@
   "single-session": "skipped (unchecked)",
   "follow-up-cards": "skipped (unchecked)"
  },
- "wave": 27,
+ "wave": 28,
  "chunks": {
   "C01": {
    "status": "done",
@@ -621,37 +621,37 @@
    "note": "C26 PLANNED 2026-12-04 (agent-plan) \u2014 CONTAINERS JOIN (D66 rulings 2/3): detect resolves the per-object containers/<name>/* ledger ONCE into an nmap job output (the shallow-build-jobs t12 wall decides the home); the ghcr+forge registry union-max N-walk DIES (registries become checked, not read), the bounded per-side manifest collision belt SURVIVES (publish-green/mint-red race); registry tags :yy.mm.N/:latest/:main + push order BYTE-FROZEN (AGENTS container law); new final step mints containers/<name>/<20yy.M.N> at the event sha on green (no bump commits in this lane \u2014 D70; PR lane zero-mint; dispatch hatch already exists -> ruling 6 free). next-n dies from forgejo-container-detect.sh; container-creation SKILL Calendar-N law + rulesync/AGENTS re-truth in-commit (pairing law). d7 dies, r2/t11/t15/t19 re-aim, t45 containers-per-file MEASURE (predicted net TOTAL 51->51). Marker stays read by detect this chunk (C27 flips). chunks/C26.md."
   },
   "C27": {
-   "status": "planned",
+   "status": "done",
    "wave": 27,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 2,
+   "review_rounds": 2,
+   "last_verdict": "APPROVED r2 (r1 CHANGES_REQUESTED on two EXECUTED mint blockers B1 mint-on-warn-skip + B2 whole-set-per-cell; both closed, r2 independently re-proved)",
    "depends_on": [
     "C26"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dbe9dff77ffexyzshEp3yBKgsR (r1 fold 53/55/15/14/8) + ses_dbe289754ffefu07yAGgjCoqUF (repair fold w16/w17/l13/d25 + re-cites) + ses_dbde2536affeIjx22ajJFW05Hg (post-dev pins t16/x5/fences/r2)",
+   "dev_session": "ses_dbe4a5c1cffeIfBgYs5A9CgD2C (impl vs reference wt2) + ses_dbe1c7965ffe2v9NtNhoOo9FBk (repair round)",
+   "review_session": "ses_dbe3f9161ffe6cKtJHJzsybhCA (r1 CHANGES_REQUESTED) + ses_dbe167b3affeDvGsQq8P9xsK3M (r2 APPROVED)",
+   "commits": "fold e157d2619, impl c03728790 (9 files +541/-547), repair-fold 05f116d8c, repair 6ea71c0ac",
+   "close_note": "C27 CLOSED 2026-12-04 (r2 APPROVED, zero blockers/majors/new-minors): containers + coder detect fully per-object-ledger (marker arms/resolver steps/MARKER_SHA dead; build-containers 631->585, coder-template-push 351->407, job graphs UNCHANGED); coder mints templates/<name>/<20yy.M.N state-only INSIDE the push job after the green push; vault-skip announces green and mints NOTHING (B1 class dead); per-cell scope keeps red siblings re-coverable (B2/D76); l13/d25 loud-die + PR select-blindness; byte-freezes 0 bytes across the whole sequence; D80 observation gate replaced by D81 owner ruling. Full r1/r2 verdicts in handoffs (chunks/C27.md append edit-walled).",
    "note": "C27 PLANNED 2026-12-04 (agent-plan) \u2014 DETECT CUTOVER COMPLETES + CODER JOINS (D73 flip, D72 fork EXECUTED PER OWNER RULING \u2014 the launch brief MUST carry it): containers detect drops the marker/payload chain for the per-object tag base (marker/tip-only/full-set/before arms die; all/SELECT/PR arms byte-stay); coder adopts templates/<name>/<20yy.M.N> state-only tags (mint-after-green-push at event sha, sha-named template versions UNTOUCHED per ruling-2 parenthetical) under Fork A [planned/recommended]; under Fork C the coder tasks drop AND C28 must not land (re-plan). After this chunk NO workflow reads ci/last-built (advance-marker still advances it \u2014 belt). Docs pairing rides (notes x2, SKILL, rulesync). Gates: >=1 green fan on the C25/C26 tree with a CLEAN shadow line + the recorded D72 ruling. OQ10 = the fork; the only open question of the tag era. chunks/C27.md."
   },
   "C28": {
-   "status": "planned",
+   "status": "done",
    "wave": 28,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED r1 (zero blockers/majors; retirement law + census + byte-stays independently proven; cmd_changed fix proven load-bearing old-vs-new)",
    "depends_on": [
     "C27"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dbe1257b7ffe9zM18aPtzFfmdP (retirement fold 23/54/34 + c8) + ses_dbde2536affeIjx22ajJFW05Hg (post-dev repairs t16/x5/fences/r2)",
+   "dev_session": "ses_dbdfbf3c2ffeMRziw8qnyVdqAy (9 files: advance-marker deleted, shadow/resolver/outputs-map dead, cmd_changed, docs census-zero)",
+   "review_session": "ses_dbdd6889affeCia26X0GhnfdK9 (APPROVED; ranked coder-note aggregate prose as final-review carry - landed e86180233)",
+   "commits": "fold 8a399e30c (-830/+532), dev 6f00ab107 (+72/-191 THE BELT GONE), repairs d44f1b410",
+   "close_note": "C28 CLOSED 2026-12-04 (APPROVED r1): THE MARKER RETIREMENT - main-sync five call jobs, ZERO git-push bytes, dated retirement record names ci/last-built EXACTLY ONCE; build-charts resolver+inline shadow+EVENT_MARKER+workflow_call outputs map DEAD (bump_sha plumbing byte-stayed = 4-token allow-list); helper cmd_changed standalone-assignment (c8); docs census-ZERO incl pipeline-push-pr twin; push-argocd C19 gate byte-identical (c7 guard locks comment-only going forward). Census law: ci/last-built lives ONLY in main-sync's retirement sentence + the contingency bootstrap script. >=2-fan landing gate VOID per D81. Owner legs: delete refs/heads/ci/last-built after >=2 green fans per instance; dev-instance bootstrap contingency-only.",
    "note": "C28 PLANNED 2026-12-04 (agent-plan) \u2014 THE MARKER RETIREMENT (D66 consequences, D73 step 4): advance-marker DELETED (main-sync 6->5 jobs, zero git push in the file, t45 main-sync 1->0), the C05 sanitizer family dies (successor = C25 peel-verify), build-charts resolver + shadow scaffolding + on.workflow_call.outputs.bump_sha die (bump step-level sha output STAYS for the in-workflow mint; t34 inverts), dead-vocabulary sweep = exactly three pinned survivor classes (dated retirement-record comment, burned-number suite narratives, the bootstrap's by-design marker read). push-argocd needs-gate byte-unchanged (D66 explicit consequence \u2014 ArgoCD truth is main's content); its comment re-truths. main-sync suite 26->23 predicted (t15/t16/t19 die, t3/t5/t7/t8/t13/t20/t23/t25/t26/t28 re-aim; MEASURE-WINS). Landing gate: >=2 green post-C27 fans. Owner legs after: delete refs/heads/ci/last-built; bootstrap the dev instance. chunks/C28.md."
   }
  },
@@ -1263,6 +1263,113 @@
    "status": "TEST FOLD LANDED (e157d2619) - merge-safe (tests-only); C27 DEV HELD for the D80 clean-shadow fan report",
    "summary": "C27 fold complete: containers detect marker arms die (t17 d11 d13 d16-d21 burn; w7 refuses loud), coder lane gains ledger+mint pins (w6/w8/w9/w11/w12/w14/w15 re-aimed/new), t16 carries the file-wide zero-word law, t38 becomes the survivor-census + resurrection detector, t45 MEASURED 18/14/1/8/3/2/3/3 TOTAL 52 (C26 landed 52 - the 51-prediction superseded). Designed-red on HEAD: 8/2/8/7/2 legs; reference worktree /tmp/opencode/c27-wt2 green 53/55/15/14/8. main-sync 26 byte-frozen verified; three pre-existing reds named (t4/b9/g7) input-disjoint. Dev contract + docs surface (SKILL/overview/AGENTS regen, both notes rewrites) handed over; c27-wt declared stale.",
    "next_suggested": "OWNER LEG unchanged (D80): PR at latest tip (now e157d2619, test-only delta from the announced 8bdfbc1ec, zero production bytes) -> prod main -> first fan self-seeds -> report the first CLEAN-shadow green fan = C27 DEV green-light; then launch dev against chunks/C27.md + c27-wt2. C28 planning can run during the window"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T20:15+00:00",
+   "sessions": [
+    "dev ses_dbe4a5c1cffeIfBgYs5A9CgD2C (C27 implementation against reference worktree c27-wt2)"
+   ],
+   "status": "DEV LAUNCHED under D81 (owner removes the rollback belt - the clean-shadow observation gate is REPLACED by the ruling)",
+   "summary": "Owner ruling D81: belt OFF now. C27 (marker's last readers die + coder joins the templates/<name> ledger, Fork A) launched against the proven reference /tmp/opencode/c27-wt2; expected 53/55/15/14/8 green + main-sync 26 unchanged, AC1 census pins the survivors. Run 453 evidence on card: tag-era logic fired clean (first-fire 74 charts, one designed shadow divergence); the fan red was runner-infra (3 sentinel cells died at Set up job, #53614 class; pod-7 delete leg open); publish-tag was Blocked behind the smoke matrix -> ledger still unborn (0 tags) - the ruling-7 mint probe rides the next full fan. Order law intact: C28 lands only after C27 review; main-sync.yaml byte-freeze holds through C27.",
+   "next_suggested": "On C27 dev hand-back: commit (EXPLICIT PATHS), review (wt2 diff audit + AC1 census + executed first-fire/sentinel sims + teeth), close records, then C28 dev IMMEDIATELY (advance-marker job dies in main-sync.yaml, shadow window + EVENT_MARKER + bump_sha output map die, F2/F3/F5/F6/F7 unification sweep, docs pairing). Owner legs after C28: delete refs/heads/ci/last-built + dev-instance bootstrap (contingency runbook). Next full fan births the ledger: first-fire + publish-tag = ruling-7 probe"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T21:35+00:00",
+   "sessions": [
+    "dev ses_dbe4a5c1cffeIfBgYs5A9CgD2C (DONE)",
+    "review ses_dbe3f9161ffe6cKtJHJzsybhCA (running)"
+   ],
+   "status": "DEV COMMITTED (c03728790, 9 files +541/-547) - REVIEW LAUNCHED",
+   "summary": "C27 landed: containers + coder detect arms cut over to the per-object tag ledger (marker arms + MARKER_SHA + resolver steps dead in build-containers.yaml 631->585 and coder-template-push.yaml 351->407, job graphs unchanged, coder mint joins INSIDE the push job after the exit-propagating push, green-only, sentinel-guarded); docs pair + both runbook notes re-truthed; rulesync regen in-set. Dev evidence: 53/55/15/14/8 green, main-sync 26 byte-untouched, census non-zero ONLY build-charts:1 (shadow) + main-sync:5 + cf159-tag-bootstrap.sh:3 (contingency); teeth 3/3; AC4 three-lane sim + live-tree first-fire pass; aislop 100 0/0. Deviations adjudicating in review: SKILL.md Triggers live-lie fix, coder per-object latest loop (helper changed verb does not fit the universe shape), build-charts house-classify re-cite routed to test session (builder-bootstrap:1215 + cf159-bootstrap:670 prose spans), main-sync:150/:160-161 marker prose = C28 home by byte-freeze. Brief-count nit: gpu measured 16+g7, brief said 18+g7 (reference re-measure agrees 16).",
+   "next_suggested": "On review PASS: C28 test fold (agent-test: main-sync retirement legs - advance-marker dies, shadow window + EVENT_MARKER + bump_sha die; charts t45/shadow re-aims; F2/F3/F5/F6/F7 sweep pins) then C28 dev IMMEDIATELY. On FAIL: repair loop. Then final whole-plan review, records, card close-out ask; owner legs after C28: delete refs/heads/ci/last-built + contingency dev-instance bootstrap"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T22:20+00:00",
+   "sessions": [
+    "review ses_dbe3f9161ffe6cKtJHJzsybhCA (r1 CHANGES_REQUESTED)",
+    "test ses_dbe289754ffefu07yAGgjCoqUF (repair fold, running)"
+   ],
+   "status": "REVIEW r1 CHANGES_REQUESTED - REPAIR LOOP RUNNING (test fold first, then dev repair, then review r2)",
+   "summary": "r1 review: ALL suites green at contract, AC1 census exact, byte-freezes hold, aislop 100 - but two EXECUTED blockers in the new coder mint: B1 mint credits the ledger on the push script's warn-and-skip (vault absent -> script exits 0 with warnings, mint tagged EVERY template on the sim; live today: 0 templates tags + vaults UA1/UA2 pending per runbook section 5); B2 every matrix cell mints the WHOLE template set (sima-green/simb-red left both tagged; the 401'd one never re-covers - violates D76). Chunk Tests line had demanded zero-mint-on-warn-skip; the r1 fold never wrote those legs. COORD FIX RULINGS: B1 = vault check INSIDE the mint body, green exit naming the skip, no if:, coder-template-push.sh stays byte-untouched (D74 holds); B2 = mint templates/${{ matrix.template }} only (mirrors containers comparator). Minors folded too: coder detect unresolvable base must die loud (mirror containers :93 shape); containers all-arm PR guard restored (PR+SELECT=all must refuse, d24 sibling leg joins). Re-cites 385-425->339-379 routed to test session. Deviations (a) in-scope-true, (b) sound, (d) C28's home. Reviewer friction law: scratch sims must never use the worktree as origin.",
+   "next_suggested": "On test fold hand-back: commit fold (explicit paths), launch dev repair round (B1+B2+minors against the new designed-red legs; scratch-origin law in brief), then review r2 (re-run fleet + the two executed blocker sims flipped green). Then C28 immediately (D81). Full r1 notes pending append to chunks/C27.md Review-notes (edit-walled this beat)"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T23:05+00:00",
+   "sessions": [
+    "test ses_dbe289754ffefu07yAGgjCoqUF (repair fold DONE)",
+    "dev ses_dbe1c7965ffe2v9NtNhoOo9FBk (repair round, running)"
+   ],
+   "status": "REPAIR FOLD COMMITTED (05f116d8c) - DEV REPAIR ROUND RUNNING",
+   "summary": "Repair fold: coder-push roster 14->16 (w16 vault-skip zero-mint incl executed scratch-bare sim + behavioral D74 pin; w17 per-cell mint incl alpha-green/beta-401 sim + re-cover answer [beta]); coder-detect 15->16 (l13 loud-die on unreadable base, tree-object-break fixture); containers 53->54 (d25 PR+SELECT=all disjunction: refuse-die or event-gated identical); re-cites 385-425->339-379 landed (builder-bootstrap counts unchanged, cf159 16 ok). Teeth on 5 mutants at /tmp/opencode/c27fold/ incl spelling-flexibility. COORD ANSWERS: d25 stays a DISJUNCTION (the :29-30 law promises select-blind, not the manner of refusal - die-only would over-pin); the masked-diff class spotted in forgejo-tag-state.sh cmd_changed (~:177) is BANKED FOR C28 (fix + tag-state 33->34 leg - it affects the charts/containers walks identically; dev round explicitly told NOT to touch the helper).",
+   "next_suggested": "Dev repair hand-back -> commit (explicit paths; expect ONLY coder-template-push.yaml + both detect scripts) -> review r2 (fleet + 16/16/54/55 + the two blocker sims flipped green + census re-run) -> C28 test fold + dev immediately (D81; carry: banked F2/F3/F5/F6/F7 + the cmd_changed masked-diff fix + main-sync:150/:160-161 prose re-truth + SKILL.md:58-59 stale sentence)"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T23:55+00:00",
+   "sessions": [
+    "review ses_dbe167b3affeDvGsQq8P9xsK3M (r2 APPROVED)",
+    "test ses_dbe1257b7ffe9zM18aPtzFfmdP (C28 fold, running)"
+   ],
+   "status": "C27 CLOSED (r2 APPROVED, zero blockers/majors/new-minors) - C28 TEST FOLD LAUNCHED",
+   "summary": "r2 verdict APPROVED: fleet all-exact (16/16/54/55/26/7/8/33/16/24+b9/66/16+g7/17/9/10, halt-t4), aislop 100 0/0; r2 INDEPENDENTLY re-executed both blocker repros CLOSED (B1 no-vault -> zero refs both sides; B2 alpha-only credit at event sha + re-fire answers [beta]); independent mutation pair proves w16/w17 specific+armed; byte-freezes 0 bytes across the WHOLE C27 sequence (stronger than required); AC1 census exact; PR-guard byte-identical vs pre-C27; all 4 dev deviations accepted (mint comments = why-facts, die wording = bash-semantics justification, all-arm clause = enforcement-point note, STATE discipline correct). chunks/C27.md Review-notes append remains edit-walled (r1+r2 verdicts fully banked HERE + on card). C28 fold launched with the full carryover list (A-F: marker retirement, census INVERT to 3 survivor classes, cmd_changed 33->34, main-sync 26->~23, t45 recount, t34 INVERTS).",
+   "next_suggested": "On C28 fold hand-back: commit fold, launch C28 dev (main-sync.yaml retirement edit - the byte-freeze file lifts NOW, build-charts shadow/resolver/outputs-map deletion, cmd_changed fix, docs sweep + rulesync regen), review C28, then FINAL WHOLE-PLAN REVIEW, records, card close-out ask (move to Review, NOT Finished). Owner legs queued: merge cadence (post-C28 = belt gone in one PR), then >=2 green fans -> delete refs/heads/ci/last-built, dev-instance bootstrap contingency"
+  },
+  {
+   "chunk": "C28",
+   "at": "2026-12-05T00:40+00:00",
+   "sessions": [
+    "test ses_dbe1257b7ffe9zM18aPtzFfmdP (fold DONE)",
+    "dev ses_dbdfbf3c2ffeMRziw8qnyVdqAy (running)"
+   ],
+   "status": "FOLD COMMITTED (8a399e30c, -830/+532) - DEV LAUNCHED (the retirement itself)",
+   "summary": "C28 fold: main-sync 26->23 (t15/t16/t19 burned w/ cite-forward; five-jobs + zero-git-push + exactly-one-!cancelled() pins), build-charts 55->54 (t30 burned; t18 shadow-surface ban, t32 INVERTS to zero-writer-anywhere, t34 outputs-map ABSENT, t48 resolver-absence, t49 marker-env-IGNORED, t38 REWRITTEN as six-token dead-vocab census, t45 MEASURED 17/14/0/8/3/2/3/3 TOTAL 50 - chunk prediction 51->49 superseded, shadow block was inline), tag-state 33->34 (c8 = l13 twin on the whole-tree changed verb). Census allow-list MEASURED: main-sync ci/last-built==1 (retirement record) + build-charts bump_sha==4 (job output + PEEL_RAW consumer + 2 sanitizer lines = 4th survivor class, byte-stay mandate) + cf159-tag-bootstrap 3 + tests narratives. Teeth 9 mutants all bite. C27's closed verdicts + C28 carry-overs were edit-walled out of both chunk files; everything lives HERE + card.",
+   "next_suggested": "Dev hand-back -> commit (explicit paths) -> review C28 (fleet + census + byte-stays incl push-argocd gate + retirement-record EXACTLY-ONCE law) -> FINAL WHOLE-PLAN REVIEW (all 28 chunks, whole diff vs plan + ACs) -> records + card close-out ask (card -> Review; owner legs: merge, >=2 green fans, delete refs/heads/ci/last-built, dev-instance bootstrap contingency)"
+  },
+  {
+   "chunk": "C28",
+   "at": "2026-12-05T01:40+00:00",
+   "sessions": [
+    "dev ses_dbdfbf3c2ffeMRziw8qnyVdqAy (DONE)",
+    "test ses_dbde2536affeIjx22ajJFW05Hg (post-dev repairs, running)"
+   ],
+   "status": "RETIREMENT COMMITTED (6f00ab107, 9 files +72/-191 - THE BELT IS GONE) - TEST REPAIRS RUNNING, THEN REVIEW",
+   "summary": "C28 dev landed the final shape: advance-marker job DELETED (main-sync five call jobs, zero git-push bytes, retirement record names ci/last-built exactly once, push-argocd gate + on: byte-unchanged, !cancelled()==1); build-charts lost resolver step + inline shadow block + EVENT_MARKER + workflow_call outputs map (bump_sha plumbing byte-stayed = 4-token allow-list); cmd_changed standalone-assignment (c8 green); push-argocd comment re-cite :111->:72; docs census-ZERO (t38 replicated independently incl all docs). MEASURE-WINS: t45 TOTAL 50 (shadow was inline); SKILL.md:58-59 single-writer sentence NOT PRESENT (plan drifted - overview.md:567 single-writer is about the chart bump loop and stays true). 3 test-side stale pins routed to test session ses_dbde2536affeIjx22ajJFW05Hg: containers t16 carrier-set [] re-aim; x5 marker..sha tuple vs t38 census CONTRADICTION (t38 wins, tuple deleted/re-keyed); 3 agent-board-coord scope fences gain push-argocd.yaml (comment-only re-cite sanctioned). Dev named foreign-lane reds byte-reproduced at BASE (argocd-fanout d6, hivetools d4, audit/ssh/llama/media/radiance classes = other tickets). AGENTS.md system-update this beat IS the dev's regen landing - matches the swept docs.",
+   "next_suggested": "On test repairs hand-back: commit (tests-only), verify all-green fleet, launch C28 REVIEW (retirement law + census + byte-stays incl push-argocd gate), then FINAL WHOLE-PLAN REVIEW (28 chunks; whole-plan diff vs plan ACs; docs pair final coherence), then STATE final + close-out ask + card -> Review. Owner: merge tip post-review (belt gone); fans then self-seed the ledger; then delete refs/heads/ci/last-built per instance (owner legs, D81)"
+  },
+  {
+   "chunk": "C28",
+   "at": "2026-12-05T02:20+00:00",
+   "sessions": [
+    "test ses_dbde2536affeIjx22ajJFW05Hg (repairs DONE)",
+    "review ses_dbdd6889affeCia26X0GhnfdK9 (running)"
+   ],
+   "status": "TEST REPAIRS COMMITTED (d44f1b410) - FLEET ALL GREEN AT CONTRACT - C28 REVIEW RUNNING",
+   "summary": "Repairs: containers t16 carrier set EMPTY (both fleet dirs scanned, comment-exempt record co-pinned); x5 marker-era tuple DELETED (t38 census wins; every other x5 requirement holds on swept docs); 3 agent-board-coord fences admit push-argocd + BONUS c7 comment-only-diff guard; 4th stale pin found+fixed beyond the 3 routed (runbook r2 demanded the deleted advance needs -> resurrection detector + no-needs-list pin). Extra known-deferred flagged by test: coder-template-push.md ~:147 + :9 narrate the deleted AGGREGATE writer in prose (census-clean, r8-green) - handed to C28 review to rank; any re-truth must keep an (aggregate|marker)-matching hold/block line for r8. Fleet: 54/23/54/34/16/16/16/7/8/7/14/23/19+c19-designed/66/17/9/10/8/33; admits unchanged; aislop 0/0.",
+   "next_suggested": "On C28 review PASS: C28 CLOSED -> FINAL WHOLE-PLAN REVIEW (all 28 chunks, whole diff vs plan ACs, deferred doc-prose item + docs coherence) -> final repairs if any -> STATE final + close-out ask + card -> Review. On FAIL: repair loop. Tip d44f1b410"
+  },
+  {
+   "chunk": "C28",
+   "at": "2026-12-05T03:10+00:00",
+   "sessions": [
+    "review ses_dbdd6889affeCia26X0GhnfdK9 (APPROVED)"
+   ],
+   "status": "C28 CLOSED (APPROVED, zero blockers/majors) - LAST-MILE DOCS ROUND THEN FINAL WHOLE-PLAN REVIEW",
+   "summary": "Review independently: fleet all-exact green; retirement law verified (5 call jobs, 0 run blocks, 0 git push, record exactly once, gates BYTE-IDENTICAL); six-token census exact (bump_sha==4 allow-list holds); cmd_changed fix proven load-bearing by old-vs-new shape mutation on the same fixture; push-argocd diff = one comment line, :72 anchor resolves; docs pair coherent (rulesync --check rc0). All 5 deviations ACCEPTED (t45 50 grid-recounted; SKILL:58-59 plan drift confirmed; t38-wins; c7 strictens; r2 stronger than routed). Review notes landed in chunks/C28.md (reviewer's write passed where coord's was walled). Deferred ranked FINAL-REVIEW CARRY: coder-template-push.md ~:127/:148-151/:177/:421-422 (:349 check) narrates the deleted aggregate writer as live - must keep an (aggregate|marker)+(red|block|hold) pairing line (runbook :710 constraint). Coord choice: land that docs re-truth BEFORE the final review so it certifies a zero-open-item tree.",
+   "next_suggested": "Docs re-truth dev round (1 file, r8 pairing-line constraint, runbook 8 + argocd-fanout 7 green) -> commit -> FINAL WHOLE-PLAN REVIEW (28 chunks; whole diff main..tip vs plan + ACs; fleet; aislop full; docs coherence incl the just-fixed note) -> close-out: STATE final, card comment (session+model+slug+folder recap per write-back already done), move card to Review, pipeline_release(outcome:done) AFTER the final review + card move. Owner legs: merge (belt gone), fans self-seed ledger (watch first publish-tag = ruling-7 probe), then delete refs/heads/ci/last-built per instance; dev-instance bootstrap contingency-only"
+  },
+  {
+   "chunk": "final-review-tag-era",
+   "at": "2026-12-05T04:30+00:00",
+   "sessions": [
+    "ses_dbdcce3b3ffe2a1E1ZgaI6bd7v (agent-review, 3 rounds: r1 whole-plan -> r2 re-cert -> r3 PASS sight-check)"
+   ],
+   "status": "FINAL WHOLE-PLAN REVIEW: PASS - PLAN COMPLETE, MERGE-WORTHY (tip 8f8a1b777)",
+   "summary": "r1 (fresh eyes, full fleet 24 suites + laws a-f + 97-commit history audit): CHANGES_REQUESTED - two docs-only majors (bootstrap runbook still narrated the retired prod fire + probe claim; argocd note narrated the C12-killed push-gh live at 5 points + dead ROLE sentence) + bookkeeping. Landed: e86180233 (coder note 5 aggregate passages, r8 line kept) + 8f8a1b777 (both majors: bootstrap runbook whole-file CONTINGENCY-ONLY re-truth incl the honest script-law bound - it reads the aggregate ref as step one, so owner-deletion retires the tool itself; argocd note 5 hunks to shipped truth). r2 re-cert graded the tree honestly: bookkeeping + coder note certified, majors listed still-open with exact point-lists - after I sent it a same-beat CORRECTION for claiming the docs commit had landed before the sibling round had handed back (my premature claim, fixed in-turn, reviewer never rubber-stamped it; recorded here per the honesty law). r3: all MAJOR points closed, both dev-judged calls ACCEPTED (contingency-scope narrowing = the script's own D71 refuse law, broader claim would be the lie; 'One-time sanity leg' = unrelated live hygiene), four light validations green, verdict PASS - 'nothing stands between this tree and a human merge'. FRICTION close-out inventory: the 9 open items from r1's verbatim list ride the owner close-out offer. plan_status -> complete; updated_at nit banked here.",
+   "next_suggested": "CLOSE-OUT executing same beat: card recap comment (sessions/models/slug/folder/verdicts/owner-legs) -> move_card Review (Finished stays human) -> pipeline_release(outcome:done). Branch cf-159-refactor-build-process stays local+unpushed; PR/merge is owner-only. Owner watch: first fan after merge = ledger birth (first-fire + publish-tag = ruling-7 probe; red mint = Settings->Actions->Tags allow rule); >=2 green fans then delete refs/heads/ci/last-built per instance; dev-instance pre-seed only per re-headed contingency runbook; C22 runner landing window (ONE rollout) + pod-7 delete still open from wave 22"
   }
  ]
 }

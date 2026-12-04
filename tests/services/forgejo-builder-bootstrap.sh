@@ -1212,7 +1212,7 @@ $M.5"
       || { die s3 "n_forge=$(envval forge-n.env n_forge), expected 6 — base max+1 is 4 and the walk advances past the taken 4 and 5 to the free 6 (registry-ahead coverage is the lane's reason to exist, D79)"; return 1; }
     # S4 unclassified list status is fatal, naming the endpoint.
     run_case s4 500 'not-json' ""
-    [ "$rc" -ne 0 ] || { die s4 'the step EXITED 0 on a 500 tags/list answer — an unclassified HTTP code must be a death, not a silent n=1 (the house classify, build-containers.yaml:385-425 posture)'; return 1; }
+    [ "$rc" -ne 0 ] || { die s4 'the step EXITED 0 on a 500 tags/list answer — an unclassified HTTP code must be a death, not a silent n=1 (the house classify, build-containers.yaml:339-379 posture)'; return 1; }
     printf '%s' "$err" | grep -q 'unexpected HTTP' \
       || { die s4 'the 500 path died without naming the unexpected HTTP code — fatal arms must name the endpoint and code'; return 1; }
     # S5 month-form consistency: the padded 20yy form is ledger grammar and

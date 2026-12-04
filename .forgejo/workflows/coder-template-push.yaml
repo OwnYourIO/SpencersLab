@@ -24,48 +24,46 @@
 # this workflow on its prod-main fan (the fan entry, main-sync.yaml
 # :157-175 — the call is unconditional: no with: inputs, no path gate at
 # the call site; the called workflow needs none — its detection reads the
-# event payload + the shared marker), and path filtering lives in the
-# marker..sha detection instead (this gate: charts/coder/
+# event payload + the per-object state-tag ledger), and path filtering
+# lives in the derive-latest detection instead (this gate: charts/coder/
 # coder-templates/ + a main.tf, cut -d/ -f4). The workflow_dispatch
 # hatch with the select input (an empty list pushes nothing) keeps its
 # four-key shape beside workflow_call — the lane stays the escape hatch,
 # only the NAME unified (C07/D21) — it is the DEV-SIDE leg (the fan
 # runs on the prod-stage instance only; the dev Coder is not
 # auto-covered, ruled-accepted) and the per-template escape hatch; a
-# dispatch never advances the shared marker (the fan law: main-sync's
-# aggregate is the single writer). No PR leg: fork heads carry empty
+# dispatch mints no state tags either (a dispatch that pushes DOES mint —
+# the mint rides the green push, not the event kind). No PR leg: fork heads carry empty
 # secrets and a read-only token, and a PR push would mint an active
 # template version — every push mints one (--activate defaults true), so
 # only a fan call or an explicit dispatch may fire it.
 #
-# Detection. A called run diffs marker..sha — the last fan that pushed
-# this repository green, remembered as the ci/last-built marker ref
-# (SHARED with the container and chart builders since C14; READ-ONLY
-# here: main-sync.yaml's aggregate job is the marker's single writer,
-# this workflow carries no marker write at all — the advance job retired
-# with the push arm), so a template change a dead or cancelled run lost
-# is re-covered by the next call instead of staying skipped forever.
-# With no marker yet (the bootstrap state, and every state until
-# main-sync's aggregate first advances it) a called run narrows to the
-# tip commit and announces it, and a run that does carry a payload before
-# (the defensive push arms) falls back to its whole before..sha range.
-# Either way the diff is a tree diff, so every commit between the
-# endpoints lands in the changed set — which is why the detect job
-# checks out with fetch-depth: 0 (the marker's own reachability check,
-# the resolver's git cat-file -e pre-check, needs the same history) and
-# the push jobs, which never diff, stay shallow: only the checked-out
-# HEAD sha reaches the push script (the version name and the message).
-# The detector is scripts/coder-template-detect.sh: a sorted JSON array
-# of the changed pushable template dirs (DNS-safe + carrying a main.tf),
-# with the marker-first decision tree and its two tip-only announces;
-# the empty-set law is the detect step's, marker-aware: an empty range
-# measured from a present marker proves nothing was missed and reads as
-# one plain info line (no annotation — the runner does not interpret it,
-# the cf-6 OQ-3 class; the designed informational no-op that never
-# blocks the fan's aggregate advance), a no-op ref update (before == sha)
-# and ANY dispatch (its own no-op intent) stay silent, a real empty
-# before..sha range without a marker warns, and a non-empty set never
-# reads at all. A dispatch carries no commit range: it names its push
+# Detection (C27/D66/D74). The aggregate state ref this lane once read is
+# retired; this lane keeps its own tags ledger — the
+# templates/<name>/<20yy.M.N> state tags (D74 = A: STATE ONLY — template
+# VERSIONS stay sha-named, the push script is byte-untouched). Per template the base is its own derived latest —
+# the newest templates/<name>/<20yy.M.N> tag whose peel is an ancestor of
+# HEAD — and the template is changed when a path-scoped diff base..HEAD
+# moves it; a lagging template simply IS changed, so a change a dead or
+# cancelled run lost is re-covered by the next fan structurally. A
+# template with no lineage takes the D69 tree fallback — the first real
+# fan self-initializes the ledger (D78), no bootstrap needed. This is why
+# the detect job checks out with fetch-depth: 0 (older peel commits must
+# exist locally or the walk dies on 'bad object', loud) and the push
+# jobs, which never diff, stay shallow: only the checked-out HEAD sha
+# reaches the push script (the version name and the message). The
+# detector is scripts/coder-template-detect.sh: a sorted JSON array of
+# the changed pushable template dirs (DNS-safe + carrying a main.tf),
+# orchestrating scripts/forgejo-tag-state.sh `latest` per object (the
+# helper's whole-tree `changed` verb enumerates a root directory and does
+# not fit this universe); the empty-set law is the detect step's: an
+# empty set straight off the ledger means every template sits at its own
+# derived base — nothing was missed — and reads as one plain info line
+# (no annotation — the runner does not interpret it, the cf-6 OQ-3
+# class; the designed informational no-op that never blocks the fan's
+# aggregate advance), a no-op ref update (before == sha) and ANY dispatch
+# (its own no-op intent) stay silent, a real empty range with a real
+# before warns, and a non-empty set never reads at all. A dispatch carries no commit range: it names its push
 # list outright. Nothing reads event.commits or total_commits: the
 # Actions push payload here leaves total_commits at 0, so a
 # commit-counted range would always come up empty.
@@ -96,8 +94,10 @@
 # main-sync.yaml unset-vault posture); a configured 401 fails red, the
 # CLI's non-zero exit propagating through the script to the job. A RED
 # coder leg then blocks the fan's aggregate advance (the plain
-# needs-gate in main-sync.yaml) — the shared marker stays put, and a
-# red SIBLING holds it too, so the next fan re-covers all three domains
+# needs-gate in main-sync.yaml) — the red leg mints NO state tags (the
+# mint rides the green push), so its templates stay lagging, and a red
+# SIBLING holds its own ledger too, so the next fan re-covers all three
+# domains
 # (the coupling the ruling accepted: a green leg re-pushes its range —
 # churn on the Coder version list, no correctness loss).
 #
@@ -134,7 +134,7 @@ on:
         type: string
   # C15/D56: the push arm died — main-sync.yaml's prod-main fan calls
   # this workflow (the fan entry, main-sync.yaml:157-175); path
-  # filtering lives in the marker..sha detection instead. The dispatch
+  # filtering lives in the per-object ledger detection instead. The dispatch
   # lane keeps its escape-hatch shape (the dev-side leg) under the unified
   # name; the call default is empty, so every fan fire is today's
   # detection (D27 — main-sync forwards nothing).
@@ -159,18 +159,17 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       changed-templates: ${{ steps.detect.outputs.changed-templates }}
+      nmap: ${{ steps.ledger.outputs.nmap }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history is what keeps a multi-commit push's non-tip
-          # changes visible: detection diffs the whole range — marker..sha
-          # when the marker exists, before..sha when it does not — and
-          # at the depth-1 default the endpoints do not exist locally —
-          # the step then dies on 'bad object' (exit 128, loud), never
-          # quietly drops the changes (the V-6-1 shallow-clone law, the
-          # build-containers.yaml rationale comment); the marker's own
-          # reachability check (the resolver's git cat-file -e) needs the
-          # same history.
+          # Full history is what the per-object derive-latest walk
+          # needs: every template's base is its own state tag several
+          # fans back, and at the depth-1 default those peel commits do
+          # not exist locally — the walk then dies on 'bad object'
+          # (exit 128, loud), never quietly drops the changes (the
+          # V-6-1 shallow-clone law, the build-containers.yaml rationale
+          # comment).
           fetch-depth: 0
       - name: diag
         timeout-minutes: 3
@@ -178,49 +177,12 @@ jobs:
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
           echo "event=${{ forgejo.event_name }} run=${{ forgejo.run_number }}"
-      - name: resolve last-pushed marker
-        id: marker
-        env:
-          EVENT_NAME: ${{ forgejo.event_name }}
-        run: |
-          set -euo pipefail
-          # The marker is call-side (C15: main-sync's called runs read
-          # it; the push arm is gone). Non-marker-side events still emit
-          # the output key: a step output that goes missing would reach
-          # detect() unset rather than empty, and an empty MARKER_SHA is
-          # exactly the state the payload arms are specified against.
-          # A dispatch never reads the marker.
-          if [ "$EVENT_NAME" != workflow_call ]; then
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          marker=$(git ls-remote origin refs/heads/ci/last-built | cut -f1)
-          if [ -z "$marker" ]; then
-            # No marker yet: the before-chain answers, and main-sync's
-            # first aggregate green advance creates it.
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          if ! printf '%s' "$marker" | grep -Eq '^[0-9a-f]{40}$'; then
-            echo "coder-template-push: the marker ref answered a non-sha value: $marker" >&2
-            exit 1
-          fi
-          if ! git cat-file -e "$marker^{commit}"; then
-            # A history rewrite can orphan the marker: silently downgrading
-            # this run to before..sha would re-open the hole the marker
-            # exists to close, so the run stops here with the owner verbs
-            # named.
-            echo "coder-template-push: marker $marker is unreachable from this checkout — reset the marker ref to a reachable commit or delete it to fall back" >&2
-            exit 1
-          fi
-          echo "sha=$marker" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
       - name: detect changed templates
         id: detect
         env:
           EVENT_NAME: ${{ forgejo.event_name }}
           EVENT_BEFORE: ${{ forgejo.event.before }}
           SHA: ${{ forgejo.sha }}
-          MARKER_SHA: ${{ steps.marker.outputs.sha }}
         run: |
           set -euo pipefail
           # D21/D26 select, dual read + leaked-literal guard (D22's wiring
@@ -250,24 +212,79 @@ jobs:
           # The verdict and the endpoints that produced it go to the job
           # log: a green run that pushed nothing must read differently
           # from one whose range silently resolved to nothing. The
-          # empty-set decision is this step's, marker-aware (the
-          # build-containers.yaml:253-259 shape minus the PR branch):
-          # the exemptions live on the guard below — a no-op ref update
-          # (before == sha) and any dispatch stay silent, and an empty
-          # range measured from a present marker reads as the info line.
-          echo "changed templates: $changed (event $EVENT_NAME before=$EVENT_BEFORE sha=$SHA marker=$MARKER_SHA)"
+          # empty-set decision is this step's (the build-containers
+          # shape minus the PR branch): the exemptions live on the
+          # guard below — a no-op ref update (before == sha) and any
+          # dispatch stay silent, and an empty set straight off the
+          # templates/<name>/<20yy.M.N> state-tag ledger reads as the
+          # info line (C27: every template sits at its own derived
+          # base — nothing was missed).
+          echo "changed templates: $changed (event $EVENT_NAME before=$EVENT_BEFORE sha=$SHA)"
           # Forgejo exports the GITHUB_* compatibility family; the
           # FORGEJO_* name is the fallback per the v15.0 reference.
           echo "changed-templates=$changed" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
           # C16 AC5: the detector answers an empty set as the ["none"] sentinel cell;
           # the bare-[] test stays as the belt against a rolled-back (pre-sentinel) script.
           if [ "$EVENT_NAME" != workflow_dispatch ] && { [ "$changed" = '["none"]' ] || [ "$changed" = '[]' ]; }; then
-            if [ -n "$MARKER_SHA" ]; then
-              echo "changed set verified empty: marker..sha (marker=$MARKER_SHA sha=$SHA) — nothing was missed between the marker and this run"
-            elif [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$SHA" ]; then
+            if [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$SHA" ]; then
               echo "::warning::changed set resolved empty for event $EVENT_NAME — the push leg will report nothing-to-build"
+            else
+              echo "changed set verified empty: every template sits at its derived base (sha=$SHA) — nothing was missed"
             fi
           fi
+      - id: ledger
+        name: resolve the template state-tag ledger
+        # C27 (D66/D67/D69/D74): the per-object calendar N resolves ONCE
+        # here, in the full-depth job — the push cells check out bare and
+        # cannot read tags, so the map rides the nmap job output (the
+        # build-containers lane's C26 shape, kept byte-compatible in its
+        # vocabulary). One calendar stamp for the run; per object the
+        # templates/<name>/* ledger answers next-version. A ledger that
+        # cannot answer (unpeelable entry, ahead of the clock) is named on
+        # stderr and gets NO entry: that template's cell dies LOUD at the
+        # cell instead of guessing N=1, and the fan stays green for every
+        # other template. An empty ledger (rc 3) is seeded at STAMP.1
+        # LOUDLY; the coder lane has no registry belt to advance it (the
+        # state tags are the whole state, D74).
+        env:
+          CHANGED: ${{ steps.detect.outputs.changed-templates }}
+        run: |
+          set -euo pipefail
+          if [ "$CHANGED" = '["none"]' ]; then
+            echo "ledger: nothing changed — the map resolves to the empty map (a sentinel fire costs nothing)"
+            echo 'nmap={}' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            exit 0
+          fi
+          STAMP=$(date +%Y.%m)
+          pairs=''
+          for name in $(printf '%s' "$CHANGED" | tr -d '[]"' | tr ',' ' '); do
+            # latest gates peelability (its newest-tag peel dies LOUD on an
+            # unreadable entry) and distinguishes the empty lineage;
+            # next-version alone reads the newest NAME, so a blob-shaped
+            # ledger entry would otherwise keep minting on top of it.
+            rc=0
+            lat=$(bash scripts/forgejo-tag-state.sh latest "templates/$name") || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "ledger: templates/$name ledger is unreadable (the newest entry does not peel to a commit) — no entry; its cell dies LOUD" >&2
+              continue
+            fi
+            if [ -z "$(printf '%s' "$lat" | sed -n 's/^sha=//p')" ]; then
+              echo "ledger: templates/$name has no ledger tag — seeding $STAMP.1; the coder lane holds no registry to collide with" >&2
+              next="$STAMP.1"
+            else
+              rc=0
+              next=$(STAMP="$STAMP" bash scripts/forgejo-tag-state.sh next-version "templates/$name") || rc=$?
+              if [ "$rc" -ne 0 ]; then
+                echo "ledger: templates/$name cannot answer next-version for $STAMP (a ledger ahead of the clock never walks backwards) — no entry; its cell dies LOUD" >&2
+                continue
+              fi
+            fi
+            pairs="$pairs,\"$name\":\"$next\""
+          done
+          nmap_json="{${pairs#,}}"
+          echo "ledger: $nmap_json"
+          echo "nmap=$nmap_json" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+
 
   push:
     # The guard stays byte-equal to the detect-changes guard, so a caller that
@@ -332,6 +349,56 @@ jobs:
           # named on stderr), and a configured 401's non-zero exit
           # propagates to red.
           bash scripts/coder-template-push.sh '${{ matrix.template }}'
+      - name: mint state tags
+        env:
+          GITHUB_TOKEN: ${{ forgejo.token }}
+          GITHUB_REPOSITORY: ${{ forgejo.repository }}
+          GITHUB_SHA: ${{ forgejo.sha }}
+          TEMPLATE_NAMES: ${{ needs.detect-changes.outputs.changed-templates }}
+          CODER_URL: ${{ vars.CODER_URL }}
+          CODER_SESSION_TOKEN: ${{ secrets.CODER_SESSION_TOKEN }}
+        # C27/D66/D70/D74: the coder lane joins the tags-ledger regime with
+        # STATE-ONLY tags (D74 = A: template versions stay sha-named — this
+        # step mints NO versions, it records that this sha shipped for this
+        # template). The order law: changed-set resolve -> push -> MINT AFTER
+        # THE GREEN PUSH. The push step's exit is the job's (a red script
+        # kills the job before this step runs), and Forgejo skips this step
+        # when a preceding step failed, so a red script AND a configured-401
+        # red both mint nothing (D76); a mint failure is itself LOUD — it
+        # blocks main-sync's aggregate advance so the next fan re-credits.
+        # The aggregate ref's per-object successor: derive-latest reads
+        # these tags.
+        run: |
+          set -euo pipefail
+          case "$TEMPLATE_NAMES" in
+            '["none"]' | '[]' | '')
+              echo 'mint: nothing pushed — nothing to tag, and nothing to tag IS a success (D52)'
+              exit 0
+              ;;
+          esac
+          # A warn-and-skip push (the script's designed unconfigured-vault
+          # exit: 0, no ship) reaches this step GREEN, so the step order
+          # cannot protect the ledger — the credit-free exit is decided
+          # here: no vault means nothing shipped, so the cell skips its
+          # credit, green and never red (D76: a leg that shipped nothing
+          # mints NOTHING).
+          if [ -z "${CODER_URL:-}" ] || [ -z "${CODER_SESSION_TOKEN:-}" ]; then
+            echo 'mint: the coder vault is absent — the push step warn-and-skipped, so nothing shipped and the ledger skip is the credit-free exit'
+            exit 0
+          fi
+          NMAP='${{ needs.detect-changes.outputs.nmap }}'
+          # One cell mints ONLY its own template: crediting a sibling whose
+          # own push went red would stop it re-covering (D76). The version is
+          # the detect job's ledger answer verbatim (no second clock read):
+          # no entry had an unreadable ledger — the cell dies LOUD here,
+          # minting nothing (a die-LOUD leg mints NOTHING).
+          name='${{ matrix.template }}'
+          ver=$(printf '%s' "$NMAP" | sed -n "s/.*\"$name\":\"\([0-9.]*\)\".*/\1/p")
+          if [ -z "$ver" ]; then
+            echo "mint: no ledger entry for $name (the detect-job ledger walk could not answer) — dying LOUD, minting nothing" >&2
+            exit 1
+          fi
+          bash scripts/forgejo-tag-state.sh mint "templates/$name" "$ver" "$GITHUB_SHA"
 
   lane-complete:
     # D49 (run #430, the proven lane): detect went green at 10s, the push leg

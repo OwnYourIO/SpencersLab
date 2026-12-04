@@ -48,54 +48,69 @@ decided by its `ROLE` repo variable — a comma list without spaces over
 instance URL. `on:` cannot be conditioned, so the role/event split lives in
 job `if:` guards. Images are identified by tags.
 
-**Triggers:** pushes to `main` that touch `containers/**`, pull requests
-targeting `main` that touch `containers/**` (the forge is where PRs live),
-plus `workflow_dispatch`.
+**Triggers:** `workflow_call` — `main-sync.yaml`'s prod-main fan calls this
+workflow, and that is how a push to `main` reaches it; pull requests
+targeting `main` that touch `containers/**` (the forge is where PRs live);
+plus `workflow_dispatch`. The file carries no `push` trigger (C15 retired
+the arm), so path filtering for `main` lives in the detection below, not in
+an `on:` filter.
 
 **Per changed container directory:**
 
-1. Detects changed container dirs over the event's commit range:
-    - a push diffs `marker..sha` — from the last-built marker ref, a
-      Forgejo-local branch the workflow itself advances to the sha of every
-      fully-green push build. A change that a dead or cancelled run lost is
-      therefore re-covered by the next push instead of staying skipped
-      forever. With no marker yet (the bootstrap state) a push falls back to
-      the whole `before..sha` range. Either way the diff is a tree diff, so
-      every commit between the endpoints counts, not just the tip. The
-      detect job's checkout therefore carries `fetch-depth: 0`: at the
-      shallow default the range endpoints are absent locally and the diff
-      dies on `bad object` (exit 128) — loud, never a silent partial set.
-      The full fetch measured 21.23 MiB / 1,849 ms against the instance from
+1. Detects changed container dirs per object against that object's own
+   ledger:
+    - each directory's base is its OWN derived latest — the newest
+      `containers/<name>/<20yy.M.N>` tag peeling at an ancestor of
+      `HEAD` — answered by `scripts/forgejo-tag-state.sh`, and the
+      directory is in the set when a path-scoped diff from that peel to
+      `HEAD` moves it. A directory with no tag yet has no lineage and
+      takes the full-tree fallback, so the first fan over an empty ledger
+      builds every image. A directory whose newest tag does not peel dies
+      loud instead of guessing a base. No aggregate range is a read on this
+      lane any more: the aggregate ref and its whole reader class were
+      retired 2026-12-04 (cf-159 C28/D81), so a directory lagging its own
+      ledger simply IS changed, and a build a dead or cancelled run lost is
+      re-covered by the next fan. The detect job's checkout carries
+      `fetch-depth: 0` because the walk reads history: at the shallow
+      default those peel commits are absent locally and the diff dies on
+      `bad object` (exit 128) — loud, never a silent partial set. The
+      full fetch measured 21.23 MiB / 1,849 ms against the instance from
       a workspace clone; no run of this workflow has executed yet, so
       every number here is offline. Depth-0 is not a correctness verdict:
-      a depth-1 checkout plus a targeted fetch of `before` measured
-      correct as well (172 ms) and was declined by owner ruling, not by
-      fact.
+      a depth-1 checkout plus a targeted fetch of the range endpoint
+      measured correct as well (172 ms) and was declined by owner ruling,
+      not by fact.
     - a pull request diffs `merge-base..head`, so a base that moved
       after the head branched contributes nothing. The merge base is
       resolved with a hand-rolled `git merge-base` call: the
       `git diff --merge-base` flag would need git ≥ 2.43 and the runner
       image's git version is unverified.
-    - the first push to a branch carries an all-zero `before`. It is
-      deliberately `tip-only` — `HEAD^..HEAD`, just the pushed commit —
-      and announces itself with a `::warning::` line in the run log.
-    - an empty `before` is fatal: no push payload sends one, so its
-      arrival means a wrong accessor or a misrouted event. A range whose
-      endpoints do not resolve fails the job loudly too.
-    - every run echoes the resolved set with its event, endpoints and
-      base source. An empty set on a real push or PR range warns with
-      `::warning::`; a no-op push (its `before` equals its `sha`), an
-      empty `workflow_dispatch` list and an empty range measured FROM the
-      marker stay un-annotated — the first two because emptiness is their
-      correct semantics by ruling, the last because a marker range that
-      resolves empty PROVES nothing was missed, so it reads as one plain
-      info line. These lines are run-log text; this Forgejo build
-      surfaces nothing richer, and none of it is live-validated.
-    - the marker advances only on a push run whose build matrix
-      published fully green: a partial failure leaves it put, so the
-      re-run re-diffs the same `marker..sha` and retries the residue.
-      The advance is a plain push, and git's own non-fast-forward
-      refusal is what keeps the marker from ever moving backwards.
+    - no payload range decides the set any more, so the arms that used to
+      narrow it are gone: the first push to a branch (the all-zero
+      `before`) was deliberately `tip-only` — `HEAD^..HEAD`, announced
+      with a `::warning::` line — and a called run with no marker fell
+      back to the whole `before..sha` range or, failing that, to the tip.
+      What those arms covered is now covered by the ledger: a directory
+      introduced anywhere behind `HEAD` lags its own base and enters the
+      set.
+    - an empty `before` on a push is fatal: no push payload sends one, so
+      its arrival means a wrong accessor or a misrouted event. A base
+      that does not resolve fails the job loudly too.
+    - every run echoes the resolved set with its event and endpoints;
+      there is no single base to name, because bases are per-object. An
+      empty set on a real push or PR range warns with `::warning::`; a
+      no-op push (its `before` equals its `sha`) and an empty
+      `workflow_dispatch` list stay un-annotated — emptiness is their
+      correct semantics by ruling — and a set empty straight off the
+      ledger reads as one plain info line: every directory sits at its
+      derived base, which proves nothing was missed. These lines are
+      run-log text; this Forgejo build surfaces nothing richer, and none
+      of it is live-validated.
+    - ledger credit moves per directory and only in step 4: the mint is the
+      ledger's only writer,
+      it runs only when every push of that build succeeded, and the tags
+      are immutable, so no ledger ever moves backwards and a failed
+      directory re-covers itself next fan.
     - `total_commits` reads 0 on Forgejo push payloads, so detection
       never counts commits: an empty commit list is not an empty range.
    Only strict DNS-safe names with a `Dockerfile` are accepted — the
@@ -131,8 +146,9 @@ plus `workflow_dispatch`.
    cell earns no ledger credit and re-covers itself next fan. Tags are
    immutable — a re-fire of the same version at the same sha is the green
    credit path, a different sha under a taken version dies loud naming
-   both shas and moves nothing. The changed set is the marker range's
-   (step 1); the ledger carries the version counter.
+   both shas and moves nothing. Step 1's changed set and this counter are
+   the same ledger read two ways: the derived base answers "built yet?",
+   the newest version answers "what number next?".
 5. **On a PR with `dev` in `ROLE`** it pushes `pr-<branch>-<sha>` to the
    instance's own registry only — the `pr-` prefix and build hash can never
    shadow a rolling or calendar tag, ghcr never sees a PR build, and the PR

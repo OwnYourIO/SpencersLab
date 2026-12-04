@@ -77,6 +77,16 @@
 # t13): t13 t14 t15 t16 d24 t25 t26 t27 — 45 ok + these 8 red on the 53-leg
 # roster; every leg passes on the C27 reference tree (MEASURED: 53 ok; the
 # landing proof rides the dev hand-back re-run).
+# cf-159 C27 r1 REPAIR fold (minor 2): NEW leg d25 executes SELECT=all on a
+# pull_request fire. The all arm is tested ahead of the event arms, so on the
+# dev-landed tree a PR fire with that input answers the FULL container set and
+# the header's "the pull_request arm stays select-blind" sentence is false —
+# one PR would build every container. DESIGNED-RED on c03728790, GREEN on
+# either sanctioned repair (the all arm gated on the event, answering the
+# merge-base range byte-identically to a blank SELECT, or the combination
+# refused with a loud die and no JSON) — both shapes measured on mutated
+# copies. MEASURED roster: 54 legs (53 + d25); the `d` subset is 16 legs
+# (15 ok + d25 at this tree), the full set 53 ok + d25.
 # cf-159 C26 (D66 rulings 2/3, D67-D70, D76): the CONTAINERS JOIN the git-tag
 # ledger. The per-cell calendar N derives from the object's OWN
 # containers/<name>/* ledger (the detect job resolves it ONCE into the nmap
@@ -317,7 +327,7 @@ trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
 group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27; do WANT["t$i"]=1; done; }
-group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24; do WANT["d$i"]=1; done; }
+group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24 25; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
 group_g() { WANT[g1]=1; }
@@ -336,8 +346,8 @@ else
       d7) printf 'FAIL: d7 is RETIRED at cf-159 C26 — the next-n verb died with the registry N-derivation (D66 ruling 3, C26-D5); the id stays retired, never renumbered. Ledger-era replacements: t20-t23.\n' >&2; exit 2 ;;
       d11|d13|d16|d17|d18|d19|d20|d21) printf 'FAIL: %s is RETIRED at cf-159 C27 — its subject died with the marker (the tip-only announce, the payload-range 128, base=marker, marker==sha, the marker-empty parity, the garbage-marker 128, the call marker arm, the no-marker tip-only); the id stays retired, never renumbered. Ledger-era replacements: t25-t27 and the re-aimed d-series.\n' "$lc" >&2; exit 2 ;;
       t17) printf 'FAIL: t17 is RETIRED at cf-159 C27 — the resolver exec battery died with its subject (the resolver step is deleted at the detect cutover); the id stays retired, never renumbered.\n' "$lc" >&2; exit 2 ;;
-      t5b|t2[0-7]|t1[0-9]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t27 + t5b minus retired t17, d1..d24 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      t5b|t2[0-7]|t1[0-9]|t[1-9]|d2[0-5]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t27 + t5b minus retired t17, d1..d25 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -1618,14 +1628,15 @@ PY
   ok "t15: set -eu stands and no git call in detect() carries || true, 2>/dev/null, a masking redirect or an if-git soft-pedal; the dead next-n vocabulary AND the whole marker vocabulary (MARKER_SHA, base= tokens, tip-only, ci/last-built) are banned script-wide; the changed walk delegates to the shared tag-state helper [run -2 C01, invariant 5; C26-D5; C27]"
 }
 
-# --- Run -5 marker pins (t16): the shared-marker fence, inverted at C27 ------
+# --- Run -5 marker pins (t16): the fence is ABSOLUTE after C28 ----------------
 # t17 (the resolver exec battery) died with the resolver step; t16's reader
-# clause flipped to a ban in the same fold. The marker survives only in the
-# chart lane and main-sync (AC1 exact survivors).
-# C15 re-aim: the advance job DELETED here (its executed shape now rides
-# forgejo-main-sync.sh t15/t16 — the aggregate writer); what stays is the
-# single-writer FENCE over this file plus the resolver battery on the
-# shared ci/last-built ref.
+# clause flipped to a ban at C27. C28/D81 then deleted the LAST writer
+# (main-sync's advance-marker job), so the post-retirement shape is zero: no
+# workflow file reads or pushes the ref on an active line, and the marker-push
+# carrier set — the set this leg used to pin at [main-sync.yaml] — is EMPTY.
+# The dated retirement record in main-sync's header is comment-only and rides
+# forgejo-build-charts.sh t38's census (the one sanctioned ci/last-built
+# mention in the fleet).
 
 leg_t16() {
   [ -f "$WF" ] || { printf 'FAIL: t16: %s does not exist\n' "$WF" >&2; return 1; }
@@ -1674,33 +1685,36 @@ low = raw.lower()
 hits = sorted({tok for tok in C27_DEAD if tok.lower() in low})
 need(not hits,
      f'the dead marker vocabulary {hits} survives in the workflow file — C27 cut this lane to the per-object containers/<name>/<20yy.M.N> ledger and the marker words died with it; re-truth the prose to the LEDGER story (AC1 census; the w12 twin on the coder lane)')
-# Named readers/writers set — the #56 join-point (D55): the ref may live ONLY
-# in the allow-set, and among those files exactly main-sync.yaml pushes it.
-# cf-56 C04 (card #56): coder-template-push.yaml JOINS the allow-set in its
-# own commit as a READER (the OQ11 shared marker, the OQ10 fan member) —
-# it does not route around this leg, and it never writes the ref.
-ALLOW = {'build-containers.yaml', 'build-charts.yaml', 'main-sync.yaml', 'coder-template-push.yaml'}
+# C28/D81 post-retirement walk: the allow-set of named readers/writers is now
+# EMPTY — the ref is dead state (the owner deletes it instance-side, D81) and
+# no workflow file in either fleet dir reads or pushes it on an ACTIVE line.
+# Comment lines may carry the dated retirement record (main-sync.yaml's header
+# note — t38's census co-pins its count at one). This walk is the resurrection
+# detector: re-growing a marker push reddens the carriers assertion, re-growing
+# a reader reddens the readers one — the #56/C15 allow-set doctrine died with
+# the last writer, so there is nothing left to allow.
 writers = set()
-for dirpath, _dn, filenames in os.walk(os.path.dirname(path)):
-    for name in sorted(filenames):
-        if not name.endswith(('.yaml', '.yml')):
-            continue
-        p2 = os.path.join(dirpath, name)
-        txt = open(p2).read()
-        if name not in ALLOW:
-            need(REF not in txt,
-                 f'{p2} names the shared marker ref outside the set {sorted(ALLOW)} — a new builder joins the set in its own commit (card #56), it does not route around this leg')
-            continue
-        if any(REF in ln and re.search(r'git\s+push', ln) and not ln.strip().startswith('#')
-               for ln in txt.splitlines()):
-            writers.add(name)
-need(writers == {'main-sync.yaml'},
-     f'marker-push carriers are {sorted(writers)}, expected exactly [main-sync.yaml] — the readers (the two builders + the coder-template workflow) carry zero marker pushes and the aggregate is the single writer (C15 AC5, D54; C04 OQ11)')
+readers = set()
+fleet_dir = os.path.dirname(path)
+roots = [fleet_dir, os.path.join(os.path.dirname(fleet_dir), '.github', 'workflows')]
+for root in roots:
+    for dirpath, _dn, filenames in os.walk(root):
+        for name in sorted(filenames):
+            if not name.endswith(('.yaml', '.yml')):
+                continue
+            for ln in open(os.path.join(dirpath, name)):
+                if REF not in ln or ln.strip().startswith('#'):
+                    continue
+                (writers if re.search(r'git\s+push', ln) else readers).add(os.path.join(dirpath, name))
+need(not writers,
+     f'marker-push carriers are {sorted(writers)}, expected EMPTY — C28/D81 deleted the last writer (main-sync advance-marker); a re-grown marker push is the retired aggregate writer re-entering the fleet (this is the resurrection detector)')
+need(not readers,
+     f'marker reads on active lines are {sorted(readers)}, expected EMPTY — the per-object tags ledger is the only base now (D66/D67); an active-line read names a ref the owner is deleting (AC1 exact-survivor list is ZERO past C28)')
 PY
   then
     return 1
   fi
-  ok "t16: no advance job, zero marker pushes AND zero marker reads in this file, AND zero marker-era vocabulary in the whole file (the C27 cutover inverts the reader clause and the w12-twin prose sweep buries the words — this lane is off the marker); the ref lives in no .forgejo workflow outside {build-charts.yaml, build-containers.yaml, coder-template-push.yaml, main-sync.yaml}; of that four-file set only main-sync.yaml carries a marker push — the single-writer fence stays while the READERS shrink (C15 §D; C27 re-key; AC1)"
+  ok "t16: no advance job, zero marker pushes AND zero marker reads in this file, AND zero marker-era vocabulary in the whole file (the C27 cutover inverts the reader clause and the w12-twin prose sweep buries the words); the C28/D81 re-key makes the fence absolute fleet-wide: no .forgejo or .github workflow file reads or pushes refs/heads/ci/last-built on an active line — the marker-push CARRIER SET IS EMPTY (the last writer, main-sync's advance-marker, is deleted; re-growing a writer or reader reddens this leg), and the only sanctioned mention left is main-sync's dated comment record, co-pinned by build-charts t38's census [C15 §D history; C27 re-key; C28/D81 re-aim; AC1]"
 }
 
 
@@ -2607,6 +2621,47 @@ leg_d24() {
   ok "d24: executed all-arm (full set, per-object diff bypassed, base=all-input, bootstrap warning suppressed) + blank answers the lagging set with no dead base= token + the PR arm stays select-blind (C07 AC5; D28 obeyed; C27 re-aim)"
 }
 
+# --- d25: the all arm never rides a pull_request fire (C27 r1 minor 2) ------
+# The detect header promises "The pull_request arm stays select-blind: a
+# merge-base range is the payload's, not a caller's", and the PR arm honours
+# it for a name list (d24) — but the `all` arm is tested FIRST, so SELECT=all
+# on a PR fire bypasses the merge-base chain entirely and answers every
+# container in the repo: a PR author (or a caller wiring an input through)
+# would build the whole fleet from a pull request, on a lane whose PR leg is
+# scoped to the range by design. Either repair shape satisfies the law and
+# this leg accepts both: the all arm gated on the event (the fire falls
+# through to the merge-base chain, answering byte-identically to a blank
+# SELECT) or the combination refused outright (a die naming the select, with
+# no JSON on stdout). What is NOT allowed is the full set on a PR fire — the
+# shape this leg reddens.
+leg_d25() {
+  helper_ready d25 || return 1
+  build_fix1 || { printf 'FAIL: d25: harness could not build the fixture repo\n' >&2; return 1; }
+  # The reference answer: this very fire with no SELECT at all.
+  detect_capture "$FIX1" EVENT_NAME=pull_request "BASE_SHA=$SHA_B" "HEAD_SHA=$SHA_C" SELECT=''
+  local blank; blank="${CAP_OUT//[[:space:]]/}"
+  [ "$CAP_RC" -eq 0 ] \
+    || { printf 'FAIL: d25: harness fault — the blank PR fire exited %d (the fixture is unusable for the all-arm comparison)\n' "$CAP_RC" >&2; return 1; }
+  [ "$blank" = '["alpha","traefik-mqtt-allowlist"]' ] \
+    || { printf 'FAIL: d25: harness fault — the blank PR fire answered %s, expected the range tip C moved (the select-blind twin the all fire has to match)\n' "$blank" >&2; return 1; }
+  detect_capture "$FIX1" EVENT_NAME=pull_request "BASE_SHA=$SHA_B" "HEAD_SHA=$SHA_C" SELECT=all
+  local fired; fired="${CAP_OUT//[[:space:]]/}"
+  [ "$fired" != '["alpha","beta","traefik-mqtt-allowlist"]' ] \
+    || { printf 'FAIL: d25: SELECT=all on a pull_request fire answered the FULL container set — the all arm sits ahead of the event arms, so the merge-base range was bypassed and one PR builds every container in the repo (the header select-blind promise is false: gate the all arm on the event or refuse the combination — the PR range belongs to the payload, not to a caller)\n' >&2; return 1; }
+  if [ "$CAP_RC" -eq 0 ]; then
+    [ "$fired" = "$blank" ] \
+      || { printf 'FAIL: d25: SELECT=all on a pull_request fire answered %s while the same fire without SELECT answers %s — select-blind means byte-identical, and any other set is a caller steering a PR build\n' "$fired" "$blank" >&2; return 1; }
+    printf '%s' "$CAP_ERR" | grep -q 'merge-base' \
+      || { printf 'FAIL: d25: the PR fire with SELECT=all never reached the merge-base chain (no merge-base announce) — the answer matched by luck, not by being select-blind\n' >&2; return 1; }
+  else
+    [ -z "$fired" ] \
+      || { printf 'FAIL: d25: the refusal of SELECT=all on a PR fire still printed JSON on stdout (%s) — a red detection must print nothing, or the matrix builds the partial answer it printed\n' "$fired" >&2; return 1; }
+    printf '%s' "$CAP_ERR" | grep -Eqi 'select|all' \
+      || { printf 'FAIL: d25: the PR fire died without naming the select — the refusal has to say WHY (the A5-die discipline: name the input that is refused, never exit silently)\n' >&2; return 1; }
+  fi
+  ok "d25: executed SELECT=all on a pull_request fire — never the full set: either the merge-base chain answers byte-identically to the same fire without SELECT (the all arm is event-gated) or the combination dies naming the select with no JSON on stdout; the PR arm stays select-blind exactly as the header promises (C27 r1 minor 2; C07 AC5/D28 law kept)"
+}
+
 # --- C02 cutover legs (x1-x5) --------------------------------------------------
 
 leg_x1() {
@@ -2814,11 +2869,13 @@ import re, sys
 # file), keyed and line-number-free (x3 discipline). AGENTS.md is checked
 # because it is the regenerated carrier of overview.md — C03 lands source and
 # generated surface together, so a marker present only in one of them means
-# the pair drifted apart. Run -5 grows the tuple by the marker-range law
-# (plan §6: one tuple, `marker..sha`): the trio re-word must name the moved
-# base on every carrier in the SAME commit as the code (x5 parity law) — the
-# before..sha tuple below now doubles as the fallback-clause pin, since the
-# re-worded law keeps that literal for the marker-missing case.
+# the pair drifted apart. C28/D81 DELETES the run -5 marker-range tuple entry
+# (the `marker..sha` push anchor): the law died with the last marker writer,
+# and forgejo-build-charts.sh t38 censuses that token to ZERO in every doc
+# carrier — a token t38 bans and x5 demands is a test-vs-test contradiction,
+# and t38 is this era's acceptance instrument. The per-object ledger law the
+# swept docs carry is pinned by the ledger tuple entry and its block-pairing
+# law below.
 DOCS = ('skills/container-creation/SKILL.md', '.rulesync/rules/overview.md', 'AGENTS.md')
 MARKERS = (
     ('pushed-range', ('before..sha', 'whole pushed range')),
@@ -2826,7 +2883,6 @@ MARKERS = (
     ('tip-only fallback', ('tip-only',)),
     ('announced empty set', ('announce',)),
     ('fetch-depth reason', ('fetch-depth: 0',)),
-    ('marker-anchored push', ('marker..sha',)),
     # C26 (D66/D70, pairing law D77): the containers lane joins the git-tag
     # ledger, so every carrier must name the minted tag namespace literally.
     # Designed-red at C26 test-authoring time — the marker lands with the
@@ -2889,7 +2945,7 @@ PY
   then
     return 1
   fi
-  ok "x5: SKILL.md, overview.md and regenerated AGENTS.md carry the detection contract by marker (before..sha fallback range / merge base / first push / tip-only / announced / fetch-depth: 0 / marker..sha range law) AND the C26 ledger marker (containers/<name>/<20yy paired with ledger prose in one block), no line over-claims an annotation render, and every docker-build.yaml line co-names workflow_dispatch [run -2 C03 AC3-AC4; run -5 C01 AC9; C26 docs pairing D77]"
+  ok "x5: SKILL.md, overview.md and regenerated AGENTS.md carry the detection contract by marker (before..sha fallback range / merge base / first push / tip-only / announced / fetch-depth: 0) AND the C26 ledger marker (containers/<name>/<20yy paired with ledger prose in one block); the run -5 marker-push-anchor tuple entry is DELETED at C28/D81 — the token is dead vocabulary that t38's census holds at ZERO in the doc carriers, so x5 must not demand it; no line over-claims an annotation render, and every docker-build.yaml line co-names workflow_dispatch [run -2 C03 AC3-AC4; run -5 C01 AC9; C26 docs pairing D77; C28/D81 re-key]"
 }
 
 # --- C04 repo-wide sweep (g1): every .forgejo/workflows/*.yaml ----------------
@@ -3194,6 +3250,7 @@ run_leg d15 leg_d15
 run_leg d22 leg_d22
 run_leg d23 leg_d23
 run_leg d24 leg_d24
+run_leg d25 leg_d25
 run_leg x1 leg_x1
 run_leg x2 leg_x2
 run_leg x3 leg_x3

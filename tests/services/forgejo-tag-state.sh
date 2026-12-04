@@ -71,6 +71,12 @@
 # n6's padded-ledger decimal coercion), 32 ok -> 33. Every executed leg's
 # FAIL message states what the helper must do, so a missing or half-built
 # helper reads as a contract statement, not a stack trace.
+# The C28 wave adds c8 (33 -> 34): the cmd_changed mask — `[ -n "$(git diff
+# …)" ]` hands git's 128 to the TEST, so a base whose tree the store cannot
+# read silently DROPS the object green. The ruled fix is the standalone
+# assignment (the containers lane's forgejo-container-detect.sh:93 shape, the
+# coder lane's l13 twin); c8 is DESIGNED-RED until the dev fold lands it, and
+# TAG_STATE_SCRIPT=<fixed copy> proves the leg's green fitness.
 #
 # Run from anywhere in the worktree:
 #   bash tests/services/forgejo-tag-state.sh
@@ -657,6 +663,50 @@ leg_c7() {
   ok "c7: orphan peel (blob-targeted tag) dies LOUD naming charts/orphan/1.0.0 — no JSON, no silent skip (C14 posture, dev-note orphan class)"
 }
 leg_c7 || fail "c7: see the c7 detail above"
+
+# --- c8: a base whose TREE the store cannot read dies LOUD (C28 r1; coder l13 twin) --
+# c7 is the entry that will not PEEL. This is the other half of the same law:
+# latest/derive answers the sha (the commit object is intact) but the
+# path-scoped DIFF cannot read the base commit's tree — the damaged-store
+# twin of the shallow-clone class. The HEAD-shape cmd_changed tests
+# `[ -n "$(git diff …)" ]`: a command substitution INSIDE the test hands its
+# status to the TEST, so git's 128 vanishes and the object silently DROPS
+# from the set green. The ruled fix (C28 r1, mirroring
+# forgejo-container-detect.sh:93 and the coder lane's l13 ruling) is the
+# STANDALONE assignment: the assignment takes git's status, set -e ends the
+# run, no JSON ships. Designed-RED until the dev fold lands the assignment.
+leg_c8() {
+  local s; s=$(newtmp c8)
+  init_repo "$s/work"
+  # The leg removes a loose object; an auto-gc window would let the fixture
+  # be packed and the break impossible (the leg names that fault itself).
+  git -C "$s/work" config gc.auto 0
+  mkdir -p "$s/work/charts/a"
+  commit_file "$s/work" charts/a/Chart.yaml base
+  local abase; abase=$(git -C "$s/work" rev-parse HEAD)
+  git -C "$s/work" tag charts/a/2026.12.1
+  commit_file "$s/work" charts/a/Chart.yaml touch-a
+  # Sanity FIRST: on the intact store the same fixture reads cleanly —
+  # otherwise the break below proves nothing (the leg would die anyway).
+  hs "$SCRIPT" "$s/work" "$s/c8clean" -- changed charts HEAD
+  [ "$(rc_of "$s/c8clean")" = 0 ] && [ "$(out_of "$s/c8clean")" = '["a"]' ] \
+    || { printf 'FAIL: c8: harness fault — the INTACT fixture answered rc=%s out=%s, expected rc 0 and ["a"] (the leg cannot prove the break without a clean baseline)\n' "$(rc_of "$s/c8clean")" "$(out_of "$s/c8clean")" >&2; return 1; }
+  local atree; atree=$(git -C "$s/work" rev-parse "$abase^{tree}")
+  local aloose="$s/work/.git/objects/${atree:0:2}/${atree:2}"
+  [ -f "$aloose" ] \
+    || { printf 'FAIL: c8: harness fault — the base commit'"'"'s tree %s is not a loose object, so this fixture cannot be made unreadable (packed objects need a different break)\n' "$atree" >&2; return 1; }
+  rm -f "$aloose"
+  hs "$SCRIPT" "$s/work" "$s/c8broken" -- changed charts HEAD
+  [ "$(rc_of "$s/c8broken")" != 0 ] \
+    || { printf 'FAIL: c8: a base whose tree cannot be read answered rc=0 with %s — git'"'"'s 128 was swallowed by a command substitution inside the test and charts/a was DROPPED green: the fan goes on with one chart missing and nothing re-credits it (the standalone-assignment law, C28 r1)\n' "$(out_of "$s/c8broken")" >&2; return 1; }
+  [ -z "$(out_of "$s/c8broken")" ] \
+    || { printf 'FAIL: c8: the unreadable-base run printed JSON on stdout (%s) — a red detection prints nothing: a partial set tells the matrix to push a partial fan past a broken store\n' "$(out_of "$s/c8broken")" >&2; return 1; }
+  err_of "$s/c8broken" | grep -Eqi 'unable to read|cannot read|bad object|fatal' \
+    || { printf 'FAIL: c8: the unreadable-base death is silent — stderr must carry the git failure so the owner sees WHICH store read broke (%s)\n' "$(err_of "$s/c8broken")" >&2; return 1; }
+  rm -rf "$s"
+  ok "c8: a per-object base whose tree the store cannot read dies LOUD — non-zero exit, NO JSON, loud stderr — the standalone-assignment shape (forgejo-container-detect.sh:93 posture, coder l13 twin); a command substitution inside [ -n … ] would swallow git's 128 and drop the object green (C28 r1)"
+}
+leg_c8 || fail "c8: see the c8 detail above"
 
 # --- m1..m4: the mint posture (AC3) ---------------------------------------------
 leg_m1() {
