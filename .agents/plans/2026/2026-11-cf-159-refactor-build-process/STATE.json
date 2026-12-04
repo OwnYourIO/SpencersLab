@@ -1350,6 +1350,16 @@
    "status": "TEST REPAIRS COMMITTED (d44f1b410) - FLEET ALL GREEN AT CONTRACT - C28 REVIEW RUNNING",
    "summary": "Repairs: containers t16 carrier set EMPTY (both fleet dirs scanned, comment-exempt record co-pinned); x5 marker-era tuple DELETED (t38 census wins; every other x5 requirement holds on swept docs); 3 agent-board-coord fences admit push-argocd + BONUS c7 comment-only-diff guard; 4th stale pin found+fixed beyond the 3 routed (runbook r2 demanded the deleted advance needs -> resurrection detector + no-needs-list pin). Extra known-deferred flagged by test: coder-template-push.md ~:147 + :9 narrate the deleted AGGREGATE writer in prose (census-clean, r8-green) - handed to C28 review to rank; any re-truth must keep an (aggregate|marker)-matching hold/block line for r8. Fleet: 54/23/54/34/16/16/16/7/8/7/14/23/19+c19-designed/66/17/9/10/8/33; admits unchanged; aislop 0/0.",
    "next_suggested": "On C28 review PASS: C28 CLOSED -> FINAL WHOLE-PLAN REVIEW (all 28 chunks, whole diff vs plan ACs, deferred doc-prose item + docs coherence) -> final repairs if any -> STATE final + close-out ask + card -> Review. On FAIL: repair loop. Tip d44f1b410"
+  },
+  {
+   "chunk": "C28",
+   "at": "2026-12-05T03:10+00:00",
+   "sessions": [
+    "review ses_dbdd6889affeCia26X0GhnfdK9 (APPROVED)"
+   ],
+   "status": "C28 CLOSED (APPROVED, zero blockers/majors) - LAST-MILE DOCS ROUND THEN FINAL WHOLE-PLAN REVIEW",
+   "summary": "Review independently: fleet all-exact green; retirement law verified (5 call jobs, 0 run blocks, 0 git push, record exactly once, gates BYTE-IDENTICAL); six-token census exact (bump_sha==4 allow-list holds); cmd_changed fix proven load-bearing by old-vs-new shape mutation on the same fixture; push-argocd diff = one comment line, :72 anchor resolves; docs pair coherent (rulesync --check rc0). All 5 deviations ACCEPTED (t45 50 grid-recounted; SKILL:58-59 plan drift confirmed; t38-wins; c7 strictens; r2 stronger than routed). Review notes landed in chunks/C28.md (reviewer's write passed where coord's was walled). Deferred ranked FINAL-REVIEW CARRY: coder-template-push.md ~:127/:148-151/:177/:421-422 (:349 check) narrates the deleted aggregate writer as live - must keep an (aggregate|marker)+(red|block|hold) pairing line (runbook :710 constraint). Coord choice: land that docs re-truth BEFORE the final review so it certifies a zero-open-item tree.",
+   "next_suggested": "Docs re-truth dev round (1 file, r8 pairing-line constraint, runbook 8 + argocd-fanout 7 green) -> commit -> FINAL WHOLE-PLAN REVIEW (28 chunks; whole diff main..tip vs plan + ACs; fleet; aislop full; docs coherence incl the just-fixed note) -> close-out: STATE final, card comment (session+model+slug+folder recap per write-back already done), move card to Review, pipeline_release(outcome:done) AFTER the final review + card move. Owner legs: merge (belt gone), fans self-seed ledger (watch first publish-tag = ruling-7 probe), then delete refs/heads/ci/last-built per instance; dev-instance bootstrap contingency-only"
   }
  ]
 }
