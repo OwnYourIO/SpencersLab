@@ -52,6 +52,17 @@
 # shape DERIVED per caller (C19-D1: one gate law by shape, not by bytes, the
 # two needs lists differing) and t28 fences the gate scope from a second,
 # independent code path (AC2).
+# C28 (2026-12-04, cf-159 D81, the marker retirement): the advance-marker job
+# is DELETED — main-sync is FIVE jobs, ALL of them call jobs, with ZERO run
+# blocks and ZERO git push verbs anywhere. The header keeps a dated retirement
+# record naming refs/heads/ci/last-built EXACTLY ONCE and never naming the
+# retired job (the push-gh AC1 discipline). t15/t16/t19 retire with the job —
+# numbers stay burned, suite 26 -> 23; t3/t7/t8/t13/t20/t26/t28 re-aim to the
+# pure-call zero-inline truth; t9/t17/t23 re-key the gated roster to the
+# SINGLE gated caller push-argocd (its needs-scoped C19 arm byte-unchanged,
+# !cancelled() now exactly once in the file); t6 tolerates the zero-run file;
+# t5 re-counts the header to all-five-call-jobs and fences the retirement
+# record's single ref mention.
 #
 # Purely static — no network, no runner; bash reads the file, python3 parses
 # it per leg. (The C21 t24 exec sub-leg retired WITH the lane at C22; the
@@ -129,24 +140,24 @@ then
 fi
 ok "t2: on: carries exactly push.branches == [main] plus an input-free workflow_dispatch — no select, no forwarding surface (D27/D30: main-sync is the input-free fan entry)"
 
-# --- t3: jobs + the guard classes (C19: six jobs, four guard forms) ---------------
-# The class model after D43/D47/C19: the three plain WORK jobs — the called
-# builders — fire when the instance carries prod OR dev; the TWO gated callers
-# (advance-marker, push-argocd) carry the C19 needs-scoped arm — !cancelled(),
-# then one success-or-skipped clause per entry of the job's OWN needs list,
-# then the role guard byte-identical inside its own parens. The needs list IS
-# the gate because the run-wide failure verdict on this Forgejo reads every
-# job: run #438 froze the release tail behind a red mirror leg with every need
-# green (D60). C19-D1 re-truths D47's one law from byte-equality to
-# shape-equality — the clause set is a function of each caller's own needs
-# list, so the two expressions differ exactly as the two lists differ. The
+# --- t3: jobs + the guard classes (C28: five jobs, three guard forms) ---------------
+# The class model after D43/C28: the three plain WORK jobs — the called
+# builders — fire when the instance carries prod OR dev; the ONE gated caller
+# (push-argocd, since C28 deleted advance-marker) carries the C19 needs-scoped
+# arm — !cancelled(), then one success-or-skipped clause per entry of the job's
+# OWN needs list, then the role guard byte-identical inside its own parens. The
+# needs list IS the gate because the run-wide failure verdict on this Forgejo
+# reads every job: run #438 froze the release tail behind a red mirror leg with
+# every need green (D60). C19-D1 re-truths D47's one law from byte-equality to
+# shape-equality — under C28 exactly ONE job carries the arm. The
 # PUSH class is the ONE member push-mirrors, prod-only (D14: only prod pushes
 # out — D44(2): push-gh's guard was the identical shape, so dev-role behavior
-# is unchanged). C06's inline jobs, the sync-fanout caller name and push-gh
-# itself (D43) are all GONE names. The byte-exact shapes are pinned so a gated
-# caller reverting to the plain guard (the cascade that froze the belt —
-# FINDING-1) or to the run-wide read (D60), a clause naming a job the caller
-# does not need, a resurrected push-gh, or any foreign idiom reddens.
+# is unchanged). C06's inline jobs, the sync-fanout caller name, push-gh (D43)
+# and advance-marker (C28/D81) are all GONE names. The byte-exact shapes are
+# pinned so a gated caller reverting to the plain guard (the cascade that froze
+# the belt — FINDING-1) or to the run-wide read (D60), a clause naming a job
+# the caller does not need, a resurrected push-gh or a resurrected marker
+# writer reddens.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -161,18 +172,21 @@ def need(cond, msg):
 
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
-JOBS_WORK = {'build-containers', 'build-charts', 'push-coder-templates', 'advance-marker', 'push-argocd'}
+JOBS_WORK = {'build-containers', 'build-charts', 'push-coder-templates'}
+JOBS_GATED = {'push-argocd'}
 JOBS_PUSH = {'push-mirrors'}
-JOBS = JOBS_WORK | JOBS_PUSH
+JOBS = JOBS_WORK | JOBS_GATED | JOBS_PUSH
 need(set(jobs) == JOBS,
-     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(JOBS)} (C12 AC1: the six-job shape — D43 deleted push-gh wholesale, its twin push joins the mirror fan\'s destinations; an eighth job, a missing one, or a resurrected push-gh means an unpinned orchestration surface)')
-for gone in ('sync-fanout', 'push-dev-upstream', 'push-proxy-backup', 'push-gh'):
+     f'jobs keys are {sorted(jobs)}, expected exactly {sorted(JOBS)} (C28 AC1: the five-job shape — D43 deleted push-gh wholesale and C28/D81 deleted the marker writer; a sixth job, a missing one, or a resurrected push-gh/advance-marker means an unpinned orchestration surface)')
+for gone in ('sync-fanout', 'push-dev-upstream', 'push-proxy-backup', 'push-gh', 'advance-marker'):
     need(gone not in jobs,
-         f'the retired {gone} job survives — C07 moved the first three and D43 deletes push-gh (the GitHub twin is a MIRROR_PUSH_GITHUB_* destination now, never a job)')
+         f'the retired {gone} job survives — C07 moved the first three, D43 deleted push-gh and C28/D81 deleted advance-marker (the marker ref is dead state; its writer must never re-enter as a job)')
 # AC1: the name dies FILE-WIDE, prose included — the honest re-truth tells
-# the story around D43 without resurrecting the job name.
+# the story around D43/C28 without resurrecting a job name.
 need('push-gh' not in raw,
      'the string push-gh survives anywhere in the file (prose included) — D43 deleted the job; a narrating comment may cite the RULING, never the job name (AC1/AC2)')
+need('advance-marker' not in raw,
+     'the string advance-marker survives anywhere in the file (prose included) — C28/D81 deleted the writer; the header retirement record cites the ruling and the REF, never the job name (the push-gh AC1 discipline)')
 need('hook-relay' not in raw,
      'the retired hook-relay name survives in the file — no relay-era identifier may linger')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
@@ -194,19 +208,20 @@ def needs_scoped_arm(needs):
 
 for name in sorted(JOBS):
     got = (jobs[name] or {}).get('if')
-    if name in ('advance-marker', 'push-argocd'):
+    if name in JOBS_GATED:
         want = needs_scoped_arm(needs_of(name))
     elif name in JOBS_WORK:
         want = GUARD_WORK
     else:
         want = GUARD_PUSH
     need(got == want,
-         f"{name}.if is {got!r}, expected {want!r} (byte-exact class shape — the two gated callers carry the C19 needs-scoped arm DERIVED from this job's own needs list, so a clause for a job the caller does not need, a dropped clause, a result value outside the accepted pair, or a reverted run-wide read all redden here (D60/#438; the needs lists themselves are byte-pinned by t9/t15 and the derived bytes re-pinned by t20/t23). The tail IS GUARD_WORK byte-identical (D46/D47: the plain guard's cascade froze the belt on legitimate no-work skips — FINDING-1); a work job regaining the bare guard, a push job gaining the dev term, or an equality form reddens this leg too; D44(2): the surviving push member keeps push-gh's exact class)")
-# C19-D1: the one gate law is SHAPE-equality, never byte-equality — the two
-# needs lists differ (3 vs 2), so identical bytes can only mean a clause that
-# names a job its caller does not need.
-need(str((jobs.get('advance-marker') or {}).get('if') or '') != str((jobs.get('push-argocd') or {}).get('if') or ''),
-     "the two gated callers' if: expressions are byte-equal — C19-D1: a needs-scoped gate is a function of the job's own needs list and the lists differ, so equality means one caller gates on a job it does not need (push-coder-templates re-entering the fleet gate, or the marker gate missing a clause)")
+         f"{name}.if is {got!r}, expected {want!r} (byte-exact class shape — the single gated caller carries the C19 needs-scoped arm DERIVED from this job's own needs list, so a clause for a job the caller does not need, a dropped clause, a result value outside the accepted pair, or a reverted run-wide read all redden here (D60/#438; the needs list itself is byte-pinned by t9 and the derived bytes re-pinned by t20/t23). The tail IS GUARD_WORK byte-identical (D46/D47: the plain guard's cascade froze the belt on legitimate no-work skips — FINDING-1); a work job regaining the bare guard, a push job gaining the dev term, or an equality form reddens this leg too; D44(2): the surviving push member keeps push-gh's exact class)")
+# C28: exactly ONE gated caller — a SECOND job gaining the needs-scoped arm is
+# a resurrected aggregate writer wearing a gate (the class C28 deleted).
+gated_carrying = [n for n in sorted(JOBS)
+                  if str((jobs.get(n) or {}).get('if') or '').startswith('(!cancelled() && ')]
+need(gated_carrying == ['push-argocd'],
+     f'the jobs carrying the !cancelled() arm are {gated_carrying}, expected exactly [push-argocd] — C28/D81 leaves ONE gated caller; a second armed job (under any name) is the deleted writer class re-entering (t28 counts the cancel heads too)')
 # The dev-stage breaker: the equality form must not re-enter — contains() is
 # the only guard idiom in the file (list values like dev,prod work through
 # it; the exact bytes are pinned).
@@ -220,7 +235,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: exactly six jobs — the three plain WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the TWO gated callers byte-guarded the C19 needs-scoped arm DERIVED from each caller's own needs list (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C19-D1: one law by shape, so the two expressions differ exactly as their needs lists do), the ONE push job push-mirrors byte-guarded contains(vars.ROLE, 'prod') (D14); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
+ok "t3: exactly five jobs — the three plain WORK jobs byte-guarded contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'), the SINGLE gated caller push-argocd byte-guarded the C19 needs-scoped arm DERIVED from its own needs list (a success-or-skipped clause per need in needs order, headed by !cancelled(), tailed by GUARD_WORK byte-identical — the needs list IS the gate because the run-wide failure verdict on this Forgejo reads every job, D60/run #438; C28/D81 deleted the second gated caller, so exactly one job carries the arm), the ONE push job push-mirrors byte-guarded contains(vars.ROLE, 'prod') (D14); the sync-fanout/push-dev-upstream/push-proxy-backup/push-gh/advance-marker names are GONE file-wide; no hook-relay residue, no equality-form guard, no ROLE == null widening, no server_url"
 
 # --- t4: no force --------------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -351,9 +366,19 @@ need(count('ARGOCD_SYNC_TOKENS') == 0, 'the dead reopen2 blob key name appears (
 need(re.search(r'MIRROR_PUSH_<[A-Za-z]+>_TARGET', hb) and re.search(r'MIRROR_PUSH_<[A-Za-z]+>_TOKEN', hb) and re.search(r'MIRROR_PUSH_<[A-Za-z]+>_BRANCH', hb),
      'the header lost the mirror key-FAMILY pointer in placeholder form — D41: the per-destination triples MIRROR_PUSH_<NAME>_TARGET/_TOKEN/_BRANCH (BRANCH optional, default upstream) discovered by push-mirrors.yaml\'s filter step; the argocd <CAT> pair pointer above is the shape precedent, and the dead joined-blob spellings fail the zero-occurrence sweeps (D42(9))')
 need('2026-11-30-mirror-push-config' in hb, 'the header lost the notes-runbook pointer (D41(7): the key-set worked example and mint inventory live at .agents/notes/2026-11-30-mirror-push-config.md — the file wires NOTHING and points there)')
-# C12 (D43/D44(9)) header truths: the job-count sentence re-counts to SIX
-# and the push-class sentence names ONE pusher carrying the github twin.
-need(re.search(r'(?i)five of the six', hb), 'the header still counts the jobs past D43 — Task 1: "five of the seven CALL jobs" re-truths to five of the SIX (D44(9) job-count law)')
+# C28 (D81) header truths: the job-count sentence re-counts to ALL FIVE CALL
+# jobs, the push-class sentence names ONE pusher carrying the github twin, and
+# the marker retirement is a DATED record naming the ref EXACTLY ONCE — the
+# file's only ci/last-built occurrence (the dead-vocabulary census in
+# forgejo-build-charts.sh t38 pins the fleet side of this law).
+need(not re.search(r'(?i)five of the six|five of the seven', hb),
+     'the header still counts jobs past C28 — "five of the six CALL jobs" re-truths to ALL FIVE jobs being call jobs (C28/D81 deleted the sixth)')
+need(re.search(r'(?i)all five .{0,40}call jobs', hb),
+     'the header never counts ALL FIVE jobs as CALL jobs — the C28 truth: the file is pure call orchestration (C28 AC1)')
+need(count('ci/last-built') == 1,
+     f'the retired ref ci/last-built occurs {count("ci/last-built")} time(s) in the file — C28/D81 allows EXACTLY ONE occurrence: the dated header retirement record names it once and the file is done with it (0 would erase the retirement story, 2 would resurrect the ref as live vocabulary)')
+need(re.search(r'(?i)retir\w+', hb) and re.search(r'2026-\d{2}-\d{2}', hb),
+     'the header carries no DATED retirement record — C28 requires the retirement narrated with its ruling (D81) and its date, the honest-deletion law')
 need(re.search(r'(?i)github twin', hb), 'the header does not name the github twin destination — D43: the GitHub push rides the mirror fan as MIRROR_PUSH_GITHUB_*; the credentials paragraph must say so (AC2)')
 need('push-mirrors' in hb, 'the header never names push-mirrors — the credentials paragraph must point the PUSH_* placements at their consuming workflow (Task 1 re-truth)')
 need('push-argocd' in hb, 'the header never names push-argocd — the sync-fanout paragraph re-truths to the call job + the called workflow (Task 2; the D59 ruling text survives the move)')
@@ -364,9 +389,12 @@ PY
 then
   fail "t5: see the t5 detail above"
 fi
-ok "t5: main-sync wires NO push credentials — the GitHub pair pin INVERTED (vars./secrets. and bare PUSH_URL_GH/PUSH_TOKEN_GH zero in THIS file, keys staying alive for the chart/container lanes per D44(6)); ZERO occurrences (qualified AND bare, prose included) of the retired placements, the C10 dead joined-blob spellings, the push-gh name, the dead ARGOCD_SYNC_TOKENS blob, and any per-key vars./secrets.MIRROR_PUSH_* reference; the stale two-push-jobs/GitHub-pair-wired/mirrors-main sentences are re-truthed, the header counts five-of-six jobs, names the github twin, keeps the MIRROR_PUSH_<NAME>_* family pointer + notes path and the <CAT> pair-family pointer (R7); no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
+ok "t5: main-sync wires NO push credentials — the GitHub pair pin INVERTED (vars./secrets. and bare PUSH_URL_GH/PUSH_TOKEN_GH zero in THIS file, keys staying alive for the chart/container lanes per D44(6)); ZERO occurrences (qualified AND bare, prose included) of the retired placements, the C10 dead joined-blob spellings, the push-gh name, the dead ARGOCD_SYNC_TOKENS blob, and any per-key vars./secrets.MIRROR_PUSH_* reference; the stale two-push-jobs/GitHub-pair-wired/mirrors-main sentences are re-truthed, the header counts all five jobs as CALL jobs and carries the DATED retirement record (the file's only ci/last-built mention, C28/D81), names the github twin, keeps the MIRROR_PUSH_<NAME>_* family pointer + notes path and the <CAT> pair-family pointer (R7); no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
 
-# --- t6: failure semantics (every run block in both jobs) -----------------------
+# --- t6: failure semantics (every run block, vacuously true on the pure-call file) ---
+# C28/D81: the file may carry ZERO run blocks (the design now) — the law is
+# the SHAPE of any block that exists: a future step-bearing job must open with
+# the errexit head. The zero-run census itself is fenced by t13.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -375,9 +403,6 @@ runs = [(jn, s['run']) for jn, job in jobs.items()
         for s in (job or {}).get('steps', [])
         if isinstance(s, dict) and 'run' in s]
 
-if not runs:
-    print('FAIL: t6: no run: blocks found', file=sys.stderr)
-    sys.exit(1)
 for jn, r in runs:
     if not (isinstance(r, str) and r.lstrip().startswith('set -euo pipefail')):
         print(f'FAIL: t6: {jn} run block does not begin with set -euo pipefail', file=sys.stderr)
@@ -388,10 +413,11 @@ then
 fi
 ok "t6: every run block in every job begins with set -euo pipefail"
 
-# --- t7: runner labels (C12 recount: ONE inline job) -----------------------------
-# D43 deletes push-gh, the last steps-bearing job outside advance-marker:
-# the inline carrier set shrinks to {advance-marker}. The pin names the set
-# so a resurrected inline push job reddens here, not silently green.
+# --- t7: runner labels (C28 recount: ZERO inline jobs) -----------------------------
+# C28/D81 deletes advance-marker, the last steps-bearing job: the inline
+# carrier set is EMPTY — main-sync is pure call orchestration (C28 AC1). The
+# pin names the set so a resurrected inline job of ANY name reddens here, not
+# silently green.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -399,8 +425,8 @@ LABELS = {'ubuntu-latest', 'ubuntu-24.04', 'ubuntu-22.04', 'docker', 'node22'}
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 
 inline = {name for name, job in jobs.items() if job and 'uses' not in job}
-if inline != {'advance-marker'}:
-    print(f'FAIL: t7: inline (steps-bearing) jobs are {sorted(inline)}, expected exactly [advance-marker] — D43 deleted push-gh; any new inline job must be pinned where its law lives, not slip past the label sweep', file=sys.stderr)
+if inline != set():
+    print(f'FAIL: t7: inline (steps-bearing) jobs are {sorted(inline)}, expected NONE — C28/D81 deleted the last one (advance-marker); every job is a call wrapper and any new inline job must be pinned where its law lives, not slip past the label sweep', file=sys.stderr)
     sys.exit(1)
 
 for name, job in jobs.items():
@@ -417,18 +443,15 @@ PY
 then
   fail "t7: see the t7 detail above"
 fi
-ok "t7: exactly ONE inline job post-D43 (advance-marker) and it runs on an advertised lab runner label; the five called wrappers are exempt here because D31 bans their runs-on — the label law lives in the callee files (t14 cross-checks the shapes)"
+ok "t7: ZERO inline jobs post-C28 (the marker writer was the last one — main-sync is pure call orchestration, C28 AC1); the five called wrappers are exempt from the label law because D31 bans their runs-on — it lives in the callee files (t14 cross-checks the shapes)"
 
-# --- t8: zero push surface in main-sync (C12: the push-gh exemption DIES) --------
+# --- t8: zero push surface in main-sync (C28: the marker-write exemption DIES) -----
 # The per-destination backup jobs moved out at D18/D20 (their hygiene lives
 # in forgejo-push-mirrors.sh p4/p8 + forgejo-push-argocd.sh a4..a7); D43
-# deleted the LAST push job here, so the exemptions retire: NO git push
-# outside the advance-marker's same-repo marker write, NO x-access-token
-# composition anywhere in the file, NO HEAD:refs/heads/main. (The marker
-# push + its refs/heads/main FETCH live inside the advance-marker body —
-# an OFF-LIMITS cmp-fenced region, and t15/t16 pin it byte-true — so the
-# bans are scoped per job, not naive file-wide greps: a literal sweep
-# would fight the fenced region. The composition's sole home is
+# deleted the LAST push job here and C28/D81 deleted the last push VERB (the
+# marker write), so the exemptions all retire: NO git push ANYWHERE in the
+# file, NO x-access-token composition, NO HEAD:refs/heads/main, no job
+# references refs/heads/main. (The composition's sole home is
 # scripts/mirror-push.sh; its own refs/heads/main LITERAL ban is the
 # sibling leg in forgejo-push-mirrors.sh p4, unchanged.)
 if ! python3 - "$WF" <<'PY'
@@ -439,8 +462,9 @@ if 'backup-proxy' in raw:
     print('FAIL: t8: backup-proxy appears in the workflow (retired from the active design)', file=sys.stderr)
     sys.exit(1)
 if re.search(r'git\s+merge(?!-base)', raw):
-    # merge-base --is-ancestor is the C14/C15 marker-tolerance CLASSIFY (a
-    # read); merge as a WRITE verb stays banned (plain-push monotonicity).
+    # merge-base --is-ancestor was the C14/C15 marker-tolerance CLASSIFY —
+    # dead with the writer (C28/D81); merge as a WRITE verb stays banned
+    # (plain-push monotonicity) either way.
     print('FAIL: t8: git merge (non-base) appears in the workflow (pushes must be plain)', file=sys.stderr)
     sys.exit(1)
 if 'HEAD:refs/heads/upstream' in raw:
@@ -458,11 +482,11 @@ for name, j in jobs.items():
     if 'HEAD:refs/heads/main' in dump:
         print(f'FAIL: t8: HEAD:refs/heads/main is pushed under {name} — D43 deleted the ONLY job that held that refspec; main may now arrive ONLY as the mirror fan\'s GITHUB BRANCH config value, never as a main-sync literal', file=sys.stderr)
         sys.exit(1)
-    if 'git push' in dump and name != 'advance-marker':
-        print(f'FAIL: t8: {name} carries a git push — the push class left this file entirely (D43); the advance-marker same-repo marker write is the one fenced exception and it wears no PAT', file=sys.stderr)
+    if 'git push' in dump:
+        print(f'FAIL: t8: {name} carries a git push — C28/D81 deleted the file\'s last push verb (the marker write); main-sync pushes NOTHING, the push class left this file entirely (D43) and no writer re-enters', file=sys.stderr)
         sys.exit(1)
-    if name != 'advance-marker' and 'refs/heads/main' in dump:
-        print(f'FAIL: t8: {name} references refs/heads/main — after D43 the main-ref surface belongs solely to the advance-marker region (fetch + marker law, cmp-fenced)', file=sys.stderr)
+    if 'refs/heads/main' in dump:
+        print(f'FAIL: t8: {name} references refs/heads/main — after C28/D81 the file has no main-ref surface at all (the marker fetch died with the writer); main reaches the fan only as the trigger payload and the mirror fan\'s config', file=sys.stderr)
         sys.exit(1)
 # Not-a-gate, now naming the fan-out job: mirrors hold nothing (D15 property
 # moved with the jobs, D20(4)).
@@ -478,7 +502,7 @@ PY
 then
   fail "t8: see the t8 detail above"
 fi
-ok "t8: main-sync pushes NOTHING external — zero x-access-token compositions, zero HEAD:refs/heads/main and zero git push outside the cmp-fenced advance-marker write (the push-gh exemption died with the job, D43); main:main and upstream-push bans stand; push-mirrors is not a gate and carries no needs; merge-as-write stays dead — the composition and its own :main literal ban live in forgejo-push-mirrors.sh"
+ok "t8: main-sync pushes NOTHING — zero git push verbs file-wide (the marker-write exemption died with the writer at C28/D81), zero x-access-token compositions, zero HEAD:refs/heads/main and zero refs/heads/main references outside the trigger; the push-gh exemption and the cmp-fenced marker region are both dead history (D43/C28); main:main and upstream-push bans stand; push-mirrors is not a gate and carries no needs; merge-as-write stays dead — the composition and its own :main literal ban live in forgejo-push-mirrors.sh"
 
 # --- t9: the push-argocd CALLER job, byte-pinned (C19 needs-scoped arm) -----------
 # The steps this leg used to pin moved whole into push-argocd.yaml (the
@@ -533,8 +557,9 @@ need(ifv == ARM_C19,
 for req in ('!cancelled()', clause('build-containers'), clause('build-charts'), GUARD):
     need(req in ifv,
          f'the caller arm lost the {req!r} component — the gate is ONE law: cancel-freeze head, one accepted-result clause per own-need, role-guard parenthesized tail (D46(4)/C19-D1); any partial arm is a drift the dual byte-pin (t3/t20) reddens on')
-need(ifv != str((jobs.get('advance-marker') or {}).get('if') or ''),
-     'push-argocd.if is byte-equal to advance-marker.if — C19-D1 re-truths D47 one law to SHAPE-equality: push-mirrors stays out of this gate (mirrors were never gates, D15/D20) and push-coder-templates stays out (the fleet does not hold over an external-service publish), so the two clause sets, and therefore the two byte strings, differ by exactly that clause')
+# C28/D81: push-argocd is the file's ONLY gated caller (the advance cross-check
+# this leg used to run died with the writer) — mirror and coder stay out of
+# this gate by the needs list itself, and t3 counts the armed jobs file-wide.
 need(not job.get('with'), 'the caller passes with: inputs — D27 (ratified): no forwarding; the wrapper select reaches nothing, a fan fire is today\'s behavior')
 need('runs-on' not in job,
      'the wrapper carries runs-on — the LEGACY-INLINE TRAP (RESEARCH: the server declines expansion while the caller names a label, rendering the called jobs as the two synthetic steps again; D31 adopted expansion, so callee rows need the wrapper bare)')
@@ -560,7 +585,7 @@ PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: push-argocd is a call job — exact same-repo uses onto push-argocd.yaml, secrets: inherit, needs BYTE-EQUAL [build-containers, build-charts] (D43 list stands — symmetry must not re-grow the dropped gate), if BYTE-EQUAL the C19 needs-scoped arm (!cancelled() && per-need success-or-skipped clauses) && (GUARD_WORK) derived from that list with all four components, NOT byte-equal to advance-marker's (C19-D1: one law by shape — push-mirrors and push-coder-templates both stay out of this gate; D60/run #438 is why the run-wide read died), no with:, no runs-on (D31); the dead plain-needs/doctrine phrases are swept and FINDING-1/P-1/D47 name the re-truth; the step pins live in forgejo-push-argocd.sh"
+ok "t9: push-argocd is a call job — exact same-repo uses onto push-argocd.yaml, secrets: inherit, needs BYTE-EQUAL [build-containers, build-charts] (D43 list stands — symmetry must not re-grow the dropped gate), if BYTE-EQUAL the C19 needs-scoped arm (!cancelled() && per-need success-or-skipped clauses) && (GUARD_WORK) derived from that list with all four components — the file's ONLY gated caller since C28/D81 deleted the marker writer (push-mirrors and push-coder-templates both stay out of this gate; D60/run #438 is why the run-wide read died), no with:, no runs-on (D31); the dead plain-needs/doctrine phrases are swept and FINDING-1/P-1/D47 name the re-truth; the step pins live in forgejo-push-argocd.sh"
 
 # --- t10: forbidden patterns, file-wide (C06 AC2) ---------------------------------
 # The reopen1 transport is dead weight in the reopen2 shape: with no inbound
@@ -699,13 +724,12 @@ runs = [(jn, s.get('name') or i, str(s['run']))
         for i, s in enumerate((job or {}).get('steps') or [])
         if isinstance(s, dict) and s.get('run')]
 
-# C12 (D43): push-gh carried TWO of the three run steps; the deletion left
-# advance-marker as the file's ONLY steps-bearing job. C17 (A2) had added the
-# dind debug toggle as its steps[0]; C18 removed that block again, so the
-# file's run-block count is ONE (the marker write). A resurrected inline job
-# would raise it (t7 names the set); a lost marker write lowers it to zero.
-if len(runs) != 1:
-    print(f'FAIL: t13: {len(runs)} run blocks in main-sync, expected exactly 1 post-C18 (advance-marker\'s marker write — push-gh\'s diag+push pair died with the job at D43 and the C17 toggle block was removed at C18)', file=sys.stderr)
+# The C28 (D81) census: with the marker writer deleted the file carries ZERO
+# run blocks — main-sync is pure call orchestration, its work is entirely in
+# the callees. A resurrected inline job (or a bolted-in step) raises the count
+# and reddens here (t7 names the set, t26 fences the wrappers).
+if len(runs) != 0:
+    print(f'FAIL: t13: {len(runs)} run blocks in main-sync, expected ZERO post-C28 (the marker write was the file\'s last run block — D81 deleted the writer; main-sync is pure call orchestration, C28 AC1)', file=sys.stderr)
     sys.exit(1)
 for jn, name, r in runs:
     fd, path = tempfile.mkstemp(prefix='mainsync-', suffix='.sh',
@@ -722,7 +746,7 @@ PY
 then
   fail "t13: see the t13 detail above"
 fi
-ok "t13: main-sync carries EXACTLY one run block post-C18 (advance-marker's marker write — push-gh's diag+push pair died with the job at D43, the C17 dind toggle block was removed at C18) and it is syntactically valid bash (the fanout/roster cross-artifact legs live in forgejo-push-argocd.sh a8)"
+ok "t13: main-sync carries ZERO run blocks post-C28 (the marker write was the file's last one — D81 deleted the writer; pure call orchestration, C28 AC1 — and the bash -n battery stands vacuously for any block a future chunk adds; the fanout/roster cross-artifact legs live in forgejo-push-argocd.sh a8)"
 
 # --- t14: the FIVE CALLED jobs, byte-pinned + the D31 runs-on ban -----------------
 # Exact same-repo uses: paths, secrets: inherit, NO with: — PERMANENT (D27
@@ -773,185 +797,12 @@ then
 fi
 ok "t14: five uniform called jobs (build-containers, build-charts, push-coder-templates, push-mirrors, push-argocd) — exact same-repo uses: paths, secrets: inherit, NO with: (D27 permanent), and NO runs-on on any uses: job (D31 expansion; the three existing wrappers flip in this chunk; RED now on those three by design — the legacy-inline trap)"
 
-# --- t15: the AGGREGATE advance-marker job, byte-pinned (C15 §B/§D + C04; C19 arm) --
-# Single writer gated on the THREE builders (the needs LIST is unchanged —
-# D54 single writer, D45's rejected list honored) and the if: is the C19
-# needs-scoped arm derived from that list in needs order: the freeze is
-# PER-NEED now — a need that is neither success nor skipped blocks the job —
-# which keeps D46(5)'s inverted doctrine (FINDING-1 as the evidence) without
-# the run-wide read that froze run #438's tail behind an unrelated red leg.
-# Target = build-charts's bump_sha else the event sha (bump-commit endpoint
-# law, D53), plain push + C14's ancestor tolerance, fetch-depth 0, no
-# PAT/force.
-if ! python3 - "$WF" <<'PY'
-import re, sys, yaml
+# --- t15 + t16 RETIRED at C28 (2026-12-04, D81): the aggregate marker writer ---
+# --- is DELETED; the byte-pin and its executed scratch-remote advance battery  ---
+# --- die with the job (numbers stay burned — the C22 t24/t27 precedent). The   ---
+# --- ref's remaining life is the owner-side delete (D81 owner leg).            ---
 
-jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-adv = jobs.get('advance-marker')
-
-
-def need(cond, msg):
-    if not cond:
-        print(f'FAIL: t15: {msg}', file=sys.stderr)
-        sys.exit(1)
-
-
-need(isinstance(adv, dict), 'no advance-marker job — the aggregate writer is C15 §B (authored-red until it lands)')
-needs = adv.get('needs')
-needs = [needs] if isinstance(needs, str) else (needs or [])
-need(needs == ['build-containers', 'build-charts', 'push-coder-templates'],
-     f'advance-marker.needs is {needs!r}, expected exactly the three called builders IN THIS ORDER — one red builder skips the advance, the marker stays put, the next fire re-covers (D54 aggregate rule; the OQ10 fan member joins the gate: a red coder leg holds the shared marker). The ORDER is law as well: the C19 gate writes its clauses in needs order, so a reordered list with reordered clauses would otherwise slide through the derived byte-pin')
-# The C19 arm DERIVED from the list pinned above (C19-D1/D2/D4): the freeze is
-# per-need — a need outside its accepted set blocks the job — never a run-wide
-# read (D60: run #438 froze this writer behind a red mirror leg, every need green).
-ARM_C19 = ('(!cancelled() && '
-           + ' && '.join(f"(needs.{n}.result == 'success' || needs.{n}.result == 'skipped')" for n in needs)
-           + ") && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))")
-need(adv.get('if') == ARM_C19,
-     f'advance-marker.if is {adv.get("if")!r}, expected the C19 needs-scoped arm byte-for-byte — the freeze is PER-NEED now: a need that is neither success nor skipped blocks the job (so a failed or cancelled builder still holds the marker and the next fan re-covers, D54\'s red-half intact), while a legitimate no-work SKIP releases it (D46(5)\'s inverted doctrine, FINDING-1: ci/last-built stuck at 7a3aa3e30 behind SKIPPED wrapper lanes, runs #426/#427, the calendar-walk bump storm). The run-wide read this replaces answered for the WHOLE run, which is why run #438 blocked this writer with all three needs green (D60). ANY drift — a dropped !cancelled(), a clause for a job outside the needs list, the guard unparenthesized, a reverted plain if — reddens this byte-pin')
-checkouts = [s for s in adv.get('steps') or [] if isinstance(s, dict) and str(s.get('uses', '')).startswith('actions/checkout@')]
-need(checkouts, 'advance-marker has no checkout — the push needs the repository')
-w = checkouts[0].get('with') or {}
-need(type(w.get('fetch-depth')) is int and w.get('fetch-depth') == 0,
-     f'advance checkout fetch-depth is {w.get("fetch-depth")!r}, expected the integer 0 (the tolerance classify needs the common history)')
-body = '\n'.join(str(s.get('run', '')) for s in adv.get('steps') or [] if isinstance(s, dict) and 'run' in s)
-need(re.search(r"RAW='[^']*\$\{\{\s*needs\.build-charts\.outputs\.bump_sha\s*\}\}'", body),
-     f'no single-quoted RAW= capture of needs.build-charts.outputs.bump_sha in the advance body — the D54 endpoint decision (bump commit if this range minted one, else the event sha; the C05 F3 sanitizer, full contract at t19) is absent (C15 §B; D53: an event-sha-only endpoint would re-enter B1 forever, a bump-sha-only chain strands no-chart fires)')
-push_stmts = [ln.split('#', 1)[0].strip() for ln in body.splitlines()
-              if re.search(r'git\s+push', ln) and not ln.strip().startswith('#')]
-need(push_stmts, 'no executable git push in advance-marker')
-for stmt in push_stmts:
-    need(re.search(r'\$\{?TARGET\}?:"?refs/heads/ci/last-built', stmt),
-         f'the advance push {stmt!r} does not push $TARGET onto refs/heads/ci/last-built (byte-shape per C15 §B)')
-    need(not re.search(r'--force|-f(\s|$)|force-with-lease|\+', stmt),
-         f'the advance push {stmt!r} wears a force form — the plain push stays, the refusal is a classify (C14 tolerance law travels with the job)')
-need('merge-base --is-ancestor' in body and 'already advanced' in body and re.search(r'diverge', body, re.I),
-     'the C14 ancestor tolerance (fetch + merge-base classify: skip-green info vs divergence-red) did not move into this job — the shared branch needs it against the sibling builders')
-blob = yaml.dump(adv)
-need(not re.search(r'secrets\.|PUSH_TOKEN|FORGE_PUSH', blob),
-     'the advance references a PAT/secret — the marker push rides the checkout same-repo credential (the header law moved homes with the job)')
-PY
-then
-  fail "t15: see the t15 detail above"
-fi
-ok "t15: advance-marker needs all three builders IN needs order (list UNCHANGED — D54/D45 honored, and the order is what the C19 clause sequence is derived from) and carries the C19 needs-scoped arm byte-pinned (per-need success-or-skipped clauses — the freeze is per-need, so a failed or cancelled builder still holds the marker and a no-work SKIP releases it; D60/run #438 is why the run-wide read died), full-depth checkout, the RAW-captured bump_sha endpoint decision (C05 re-aim; full sanitizer contract at t19), plain push of the \$TARGET endpoint onto ci/last-built with the ancestor tolerance body, no force, no secret (C15 §B + C04 OQ10 + D46/D48/C19, AC4/AC5; executed next)"
-
-# --- t16: EXECUTED aggregate-advance battery on a scratch bare remote ------------
-# The advance-exec half of the old containers t17 migrates here (C15 §D):
-# create / up-to-date / ancestor-ahead skip-green / non-ancestor divergence
-# RED, both target-fallback forms proven (explicit bump_sha value AND the
-# empty-value + GITHUB_SHA chain).
-ADVANCE_CASES() {
-  local sdir="$1"
-  if ! python3 - "$WF" "$sdir/advance-explicit.sh" "$sdir/advance-fallback.sh" <<'PY'
-import re, sys, yaml
-
-wf, exp_out, fb_out = sys.argv[1:4]
-jobs = (yaml.safe_load(open(wf)) or {}).get('jobs') or {}
-adv = (jobs.get('advance-marker') or {}).get('steps') or []
-runs = [str(s.get('run', '')) for s in adv if isinstance(s, dict) and 'run' in s]
-if not runs:
-    print('FAIL: t16: the advance-marker job carries no run step to stage (authored-red until C15 lands it)', file=sys.stderr)
-    sys.exit(1)
-body = '\n'.join(runs)
-
-
-def stage(bump_value):
-    # The injection values are BARE (no extra quoting): pre-port they land
-    # in a bare TARGET= assignment, post-port (the C05 F3 sanitizer) inside
-    # the single-quoted RAW='...' capture — a quoted value would land its
-    # quote characters inside the capture and the 40-hex arm would
-    # loud-red the explicit arms (the 2-line-chain-era staging artifact).
-    b = re.sub(r'\$\{\{[^}]*outputs\.bump_sha[^}]*\}\}', bump_value, body)
-    # Everything else interpolates informational values (the diag ROLE
-    # echo): emptying it keeps the script runnable and cannot hide a
-    # functional input (t15 owns the target-chain shapes).
-    return re.sub(r'\$\{\{[^}]*\}\}', '""', b)
-
-
-body_e = stage('@BUMP@')
-body_f = stage('')
-if '@BUMP@' not in body_e:
-    print('FAIL: t16: the advance body never reads needs.build-charts.outputs.bump_sha (t15 owns the shape; staging found nothing to inject)', file=sys.stderr)
-    sys.exit(1)
-if '${{' in body_e or '${{' in body_f:
-    print('FAIL: t16: staging left an unnormalized interpolation', file=sys.stderr)
-    sys.exit(1)
-open(exp_out, 'w').write(body_e + '\n')
-open(fb_out, 'w').write(body_f + '\n')
-PY
-  then
-    return 1
-  fi
-}
-
-leg_t16() {
-  local sdir
-  sdir=$(mktemp -d /tmp/opencode/forgejo-main-sync-t16.XXXXXX) \
-    || { printf 'FAIL: t16: harness could not stage the scratch dir\n' >&2; return 1; }
-  ADVANCE_CASES "$sdir" || { printf 'FAIL: t16: could not stage the advance body from %s\n' "$WF" >&2; return 1; }
-  local R="$sdir/remote.git" W="$sdir/work" W2="$sdir/work2"
-  git init -q --bare "$R" >/dev/null 2>&1 || { printf 'FAIL: t16: harness could not init the bare remote\n' >&2; return 1; }
-  git clone -q "$R" "$W" 2>/dev/null || { printf 'FAIL: t16: harness could not clone the empty remote\n' >&2; return 1; }
-  git -C "$W" config user.email test@example.invalid && git -C "$W" config user.name test || return 1
-  echo a > "$W/a.txt" && git -C "$W" add -A && git -C "$W" commit -qm a \
-    && git -C "$W" push -q origin HEAD:refs/heads/main || { printf 'FAIL: t16: harness could not seed main\n' >&2; return 1; }
-  local H1 H2 rc; H1=$(git -C "$W" rev-parse HEAD) || return 1
-  local MARK
-  mark() { git -C "$R" rev-parse --verify -q refs/heads/ci/last-built; }
-
-  # x1 create (explicit bump_sha value, no marker yet)
-  sed "s/@BUMP@/$H1/" "$sdir/advance-explicit.sh" > "$sdir/x1.sh"
-  rc=0; ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" GITHUB_SHA="$H1" bash "$sdir/x1.sh" ) >"$sdir/x1.log" 2>&1 || rc=$?
-  [ "$rc" -eq 0 ] || { printf 'FAIL: t16: the first advance (explicit target, marker absent) exited %d — creation must succeed — see %s\n' "$rc" "$sdir/x1.log" >&2; return 1; }
-  MARK=$(mark)
-  [ "$MARK" = "$H1" ] || { printf 'FAIL: t16: create landed the marker at %s, expected %s\n' "$MARK" "$H1" >&2; return 1; }
-
-  # x2 up-to-date: target == marker (the re-fire idempotence)
-  sed "s/@BUMP@/$H1/" "$sdir/advance-explicit.sh" > "$sdir/x2.sh"
-  rc=0; ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" GITHUB_SHA="$H1" bash "$sdir/x2.sh" ) >"$sdir/x2.log" 2>&1 || rc=$?
-  [ "$rc" -eq 0 ] || { printf 'FAIL: t16: target==marker exited %d — an already-current marker is green data, not a failure — see %s\n' "$rc" "$sdir/x2.log" >&2; return 1; }
-  [ "$(mark)" = "$H1" ] || { printf 'FAIL: t16: the up-to-date run moved the marker (%s)\n' "$(mark)" >&2; return 1; }
-
-  # x3 ancestor-ahead: marker FF-moved past this endpoint -> skip-green info
-  cp -a "$W" "$W2" || return 1
-  echo b > "$W2/b.txt" && git -C "$W2" add -A && git -C "$W2" commit -qm b \
-    && git -C "$W2" push -q origin "HEAD:refs/heads/ci/last-built" || { printf 'FAIL: t16: harness could not FF-advance the marker\n' >&2; return 1; }
-  H2=$(git -C "$W2" rev-parse HEAD) || return 1
-  sed "s/@BUMP@/$H1/" "$sdir/advance-explicit.sh" > "$sdir/x3.sh"
-  rc=0; ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" GITHUB_SHA="$H1" bash "$sdir/x3.sh" ) >"$sdir/x3.log" 2>&1 || rc=$?
-  [ "$rc" -eq 0 ] || { printf 'FAIL: t16: the behind-endpoint advance exited %d against an ancestor-ahead marker — the classify must skip-GREEN with the info line (C14 law, migrated) — see %s\n' "$rc" "$sdir/x3.log" >&2; return 1; }
-  grep -qi 'already advanced' "$sdir/x3.log" \
-    || { printf 'FAIL: t16: the skip-green arm carries no info line\n' >&2; return 1; }
-  [ "$(mark)" = "$H2" ] || { printf 'FAIL: t16: the skip-green write-moved the marker to %s\n' "$(mark)" >&2; return 1; }
-
-  # x4 non-ancestor divergence: endpoint on a side branch -> RED, unmoved
-  git -C "$W" checkout -q --detach "$H1" 2>/dev/null || return 1
-  echo c > "$W/c.txt" && git -C "$W" add -A && git -C "$W" commit -qm c || return 1
-  local HC; HC=$(git -C "$W" rev-parse HEAD) || return 1
-  sed "s/@BUMP@/$HC/" "$sdir/advance-explicit.sh" > "$sdir/x4.sh"
-  rc=0; ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" GITHUB_SHA="$HC" bash "$sdir/x4.sh" ) >"$sdir/x4.log" 2>&1 || rc=$?
-  [ "$rc" -ne 0 ] \
-    || { printf 'FAIL: t16: a DIVERGED marker (%s vs endpoint %s) advanced green — divergence is the red signal, never forced or reinterpreted — see %s\n' "$H2" "$HC" "$sdir/x4.log" >&2; return 1; }
-  grep -qiE 'diverge|not an ancestor' "$sdir/x4.log" \
-    || { printf 'FAIL: t16: the divergence red names nothing diagnosable\n' >&2; return 1; }
-  [ "$(mark)" = "$H2" ] || { printf 'FAIL: t16: the diverged advance moved the marker to %s\n' "$(mark)" >&2; return 1; }
-
-  # x5 fallback arm: empty bump_sha output -> the event sha rides
-  git -C "$R" update-ref -d refs/heads/ci/last-built || { printf 'FAIL: t16: harness could not delete the scratch marker (setup fault)\n' >&2; return 1; }
-  rc=0; ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" GITHUB_SHA="$HC" bash "$sdir/advance-fallback.sh" ) >"$sdir/x5.log" 2>&1 || rc=$?
-  [ "$rc" -eq 0 ] || { printf 'FAIL: t16: the empty-bump_sha fallback exited %d, expected a create at $GITHUB_SHA — the no-charts fire still advances the marker to the event sha — see %s\n' "$rc" "$sdir/x5.log" >&2; return 1; }
-  [ "$(mark)" = "$HC" ] || { printf 'FAIL: t16: the fallback landed the marker at %s, expected the event sha %s\n' "$(mark)" "$HC" >&2; return 1; }
-
-  rm -rf "$sdir"
-  ok "t16: executed on a scratch bare remote — create, target==marker up-to-date green, ancestor-ahead skip-green with the info line and the ref unmoved, non-ancestor divergence RED and naming it, and the empty-bump_sha fallback advancing at \$GITHUB_SHA (C15 §D t16, the advance law fully executed at its new home)"
-}
-
-# The battery is a function so a red case can bail while this suite keeps
-# its sequential inline style; the call is the leg.
-leg_t16 || fail "t16: see the t16 detail above"
-
-# --- t17: the needs-graph truth table, needs-scoped model (C19 re-key) ------------
+# --- t17: the needs-graph truth table, needs-scoped model (C28 re-key) ------------
 # The simulator PARSES the shipped gates instead of comparing them to one
 # stored byte-string: a gated if: must carry no run-wide or JSON helper token
 # (C19-D3), must be the cancel-freeze head + one accepted-result clause per
@@ -960,15 +811,16 @@ leg_t16 || fail "t16: see the t16 detail above"
 # a different expression is fiction. The accepted sets come from the PARSED
 # clauses, so what the file promises is what the table scores (D60's live
 # finding is that the gate's question, not the needs graph, decides whether an
-# unrelated red job freezes the tail). Rows the fold demands: skipped-wrapper
-# -> BOTH gated consumers RUN (the storm tooth for advance-marker, the #426
-# silent-sync-skip tooth D47 folded on); any-need FAILURE -> that consumer
-# SKIPS (the D54/D59 red-half intact); CANCELLED -> SKIPS; role-guard false
+# unrelated red job freezes the tail). C28/D81 re-keys the table to the SINGLE
+# gated consumer push-argocd (the marker-writer column died with the job).
+# Rows the fold demands: skipped-wrapper -> the sync RUNS (the #426
+# silent-sync-skip tooth D47 folded on); any-need FAILURE -> the consumer
+# SKIPS (the D59 red-half intact); CANCELLED -> SKIPS; role-guard false
 # (unset/dev-only) -> SKIPS (fail-safe polarity survives inside the
-# parenthesized tail); coder-red -> marker SKIPS, sync RUNS (OQ10 — the row
-# the run-wide read was silently violating); mirror FAILURE/SKIPPED with green
-# builders -> BOTH RUN (run #438's exact shape, the regression tooth D60
-# folded in); push-gh absence [V].
+# parenthesized tail); coder-red -> sync RUNS (the fleet does not hold over an
+# external-service publish); mirror FAILURE/SKIPPED with green builders -> the
+# sync RUNS (run #438's exact shape, the regression tooth D60 folded in);
+# push-gh absence [V].
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -1016,14 +868,17 @@ def parse_gate(expr, needs):
     return dict(accepted), None
 
 
-for name in ('push-argocd', 'advance-marker', 'push-mirrors', 'push-coder-templates'):
-    need(name in jobs, f't17 needs the {name} job parsed (t3/t9/t15 own their shapes; the simulation needs them present)')
+for name in ('push-argocd', 'push-mirrors', 'push-coder-templates'):
+    need(name in jobs, f't17 needs the {name} job parsed (t3/t9 own their shapes; the simulation needs them present)')
 if 'push-gh' in jobs:
     print('FAIL: t17: push-gh still parses — D43 deleted the job; its truth-table row died with it', file=sys.stderr)
     sys.exit(1)
+if 'advance-marker' in jobs:
+    print('FAIL: t17: advance-marker still parses — C28/D81 deleted the writer; its truth-table column died with it', file=sys.stderr)
+    sys.exit(1)
 
 GATES = {}
-for gated in ('advance-marker', 'push-argocd'):
+for gated in ('push-argocd',):
     job = jobs.get(gated) or {}
     accepted, why = parse_gate(str(job.get('if') or '').strip(), aslist(job.get('needs')))
     need(accepted is not None,
@@ -1055,55 +910,52 @@ def simulates(job_name, states, role_guard=True):
     return 'runs'
 
 GREEN = {'build-containers': 'success', 'build-charts': 'success', 'push-coder-templates': 'success'}
-# (label, states, marker expect, sync expect, note)
+# (label, states, sync expect, note) — the marker column retired with the
+# writer at C28/D81; every row still scores the ONE gated consumer.
 CASES = [
-    ('all-green', GREEN, 'runs', 'runs', 'steady state'),
-    ('containers-SKIPPED', dict(GREEN, **{'build-containers': 'skipped'}), 'runs', 'runs',
-     'the #426/#427 shape: green charts + a legitimately skipped containers lane — the arm must RUN both (this row IS the storm regression tooth; under the plain guard both froze)'),
-    ('charts-SKIPPED', dict(GREEN, **{'build-charts': 'skipped'}), 'runs', 'runs',
-     'no-chart work: marker rides coder+containers and the event-sha fallback'),
-    ('coder-SKIPPED', dict(GREEN, **{'push-coder-templates': 'skipped'}), 'runs', 'runs',
-     'the coder lane idles on its own no-change rule'),
-    ('containers-FAILURE', dict(GREEN, **{'build-containers': 'failure'}), 'skipped', 'skipped',
-     'the freeze half: builder-red holds marker AND fleet (D54 re-cover intact)'),
-    ('charts-FAILURE', dict(GREEN, **{'build-charts': 'failure'}), 'skipped', 'skipped',
-     'red release = frozen belt, unchanged in effect from the old gate'),
-    ('coder-FAILURE', dict(GREEN, **{'push-coder-templates': 'failure'}), 'skipped', 'runs',
-     'OQ10 RESTORED: a red coder leg holds the shared marker while the fleet release RUNS — the row the run-wide read silently violated (it froze both, and only ever looked intentional because a red coder leg is rare)'),
-    ('containers-CANCELLED', dict(GREEN, **{'build-containers': 'cancelled'}), 'skipped', 'skipped',
+    ('all-green', GREEN, 'runs', 'steady state'),
+    ('containers-SKIPPED', dict(GREEN, **{'build-containers': 'skipped'}), 'runs',
+     'the #426/#427 shape: green charts + a legitimately skipped containers lane — the arm must RUN the sync (this row IS the storm regression tooth; under the plain guard it froze)'),
+    ('charts-SKIPPED', dict(GREEN, **{'build-charts': 'skipped'}), 'runs',
+     'no-chart work: the fleet sync rides the containers lane'),
+    ('coder-SKIPPED', dict(GREEN, **{'push-coder-templates': 'skipped'}), 'runs',
+     'the coder lane idles on its own no-change rule — it is not even in the gate'),
+    ('containers-FAILURE', dict(GREEN, **{'build-containers': 'failure'}), 'skipped',
+     'the freeze half: builder-red holds the fleet (D59 re-cover intact — the per-object ledgers re-cover next fan)'),
+    ('charts-FAILURE', dict(GREEN, **{'build-charts': 'failure'}), 'skipped',
+     'red release = frozen fleet, unchanged in effect from the old gate'),
+    ('coder-FAILURE', dict(GREEN, **{'push-coder-templates': 'failure'}), 'runs',
+     'the fleet release RUNS over a red coder leg — it never was in this gate (the fleet does not hold over an external-service publish); a resurrected coder clause here would freeze it'),
+    ('containers-CANCELLED', dict(GREEN, **{'build-containers': 'cancelled'}), 'skipped',
      'cancelled freezes like failure (the !cancelled() head plus a cancelled need sitting outside the accepted set)'),
-    ('mirror-FAILURE (the #438 shape)', dict(GREEN, **{'push-mirrors': 'failure'}), 'runs', 'runs',
-     'run #438 verbatim: an expired mirror PAT, every need green — the needs-scoped gate isolates the red leg (D60), where the run-wide read froze BOTH consumers here'),
-    ('mirror-SKIPPED', dict(GREEN, **{'push-mirrors': 'skipped'}), 'runs', 'runs',
+    ('mirror-FAILURE (the #438 shape)', dict(GREEN, **{'push-mirrors': 'failure'}), 'runs',
+     'run #438 verbatim: an expired mirror PAT, every need green — the needs-scoped gate isolates the red leg (D60), where the run-wide read froze the sync'),
+    ('mirror-SKIPPED', dict(GREEN, **{'push-mirrors': 'skipped'}), 'runs',
      'the mirror lane is in no needs list, so neither of its outcomes can reach the release tail (D15/D44(4), true by construction since C19)'),
 ]
-for label, states, adv_expect, fan_expect, note in CASES:
-    adv_got = simulates('advance-marker', states)
-    need(adv_got == adv_expect,
-         f'the parsed-gate model says advance-marker {adv_got} for {label}, expected {adv_expect} ({note}) — skip-tolerance/freeze semantics drift is exactly what re-grows the storm or breaks the D54 red-half')
+for label, states, fan_expect, note in CASES:
     fan_got = simulates('push-argocd', states)
     need(fan_got == fan_expect,
-         f'the parsed-gate model says push-argocd {fan_got} for {label}, expected {fan_expect} ({note}) — C19-D1: both consumers ride the same gate SHAPE, each derived from its own needs list')
+         f'the parsed-gate model says push-argocd {fan_got} for {label}, expected {fan_expect} ({note}) — skip-tolerance/freeze semantics drift is exactly what re-grows the storm or breaks the D59 red-half')
 # role-guard polarity: an unset ROLE renders the parenthesized tail empty —
-# BOTH gated consumers and the push member must stay skipped (the fail-safe
+# the gated consumer and the push member must stay skipped (the fail-safe
 # survives the gate wrapper).
 off_states = GREEN
-need(simulates('advance-marker', off_states, role_guard=False) == 'skipped', 'the gate fired with the role guard FALSE — the unset-ROLE fail-safe must survive the needs-scoped arm (D46(4))')
-need(simulates('push-argocd', off_states, role_guard=False) == 'skipped', 'sync fired off-guard — same polarity law')
+need(simulates('push-argocd', off_states, role_guard=False) == 'skipped', 'sync fired off-guard — the unset-ROLE fail-safe must survive the needs-scoped arm (D46(4))')
 # D43 survives the symmetry: mirror outcomes hold NOTHING.
 for mstate in ('failure', 'skipped'):
     ms = dict(GREEN, **{'push-mirrors': mstate})
-    need(simulates('advance-marker', ms) == 'runs' and simulates('push-argocd', ms) == 'runs',
-         f'a mirror {mstate} held a gated consumer — push-mirrors is in NO needs list AND in no gate clause (D43: the dropped gate must not be re-grown through the C19 needs-scoped symmetry; D60: nor reached by a run-wide read)')
+    need(simulates('push-argocd', ms) == 'runs',
+         f'a mirror {mstate} held the sync — push-mirrors is in NO needs list AND in no gate clause (D43: the dropped gate must not be re-grown through the C19 needs-scoped arm; D60: nor reached by a run-wide read)')
 # The unconditional sibling: push-mirrors runs through every builder outcome.
-for label, states, _a, _f, _n in CASES:
+for label, states, _f, _n in CASES:
     need(simulates('push-mirrors', states) == 'runs',
          f'push-mirrors is not unconditional under {label} — the fan gates nothing and waits on nothing (D15/D20/D43)')
 PY
 then
   fail "t17: see the t17 detail above"
 fi
-ok "t17: the needs-graph truth table re-keyed to the PARSED needs-scoped gates — the leg rejects any gated if: carrying a run-wide or JSON helper token and derives each need's accepted set from the clauses, so the table scores what the file promises; all-green runs both; SKIPPED lanes (containers/charts/coder) RUN both gated consumers (the storm + #426 regression teeth); FAILURE/CANCELLED freeze both (D54 red-half intact) with coder-red holding only the marker while the sync RUNS (OQ10 restored); role-false skips both (fail-safe inside the tail); a mirror FAILURE or SKIPPED with green builders RUNS both — run #438's shape, the D60 regression tooth — and the sibling stays unconditional (D43)"
+ok "t17: the needs-graph truth table re-keyed to the PARSED needs-scoped gate of the SINGLE gated consumer (C28/D81 retired the marker column) — the leg rejects any gated if: carrying a run-wide or JSON helper token and derives each need's accepted set from the clauses, so the table scores what the file promises; all-green runs the sync; SKIPPED lanes (containers/charts/coder) RUN it (the storm + #426 regression teeth); FAILURE/CANCELLED freeze it (D59 red-half intact) while coder-red leaves the fleet RUNNING; role-false skips (fail-safe inside the tail); a mirror FAILURE or SKIPPED with green builders RUNS it — run #438's shape, the D60 regression tooth — and the sibling stays unconditional (D43)"
 
 # --- t18: comment line-anchor liveness (scout §C anti-pattern killer) ------------
 # Stale build-charts.yaml:NN cites in comments go silently red-free — the
@@ -1148,147 +1000,27 @@ then
 fi
 ok "t18: every build-charts.yaml:<line> cite (workflow comments + this suite + the two C07 files as they land) resolves to the live EVENT_SHA env pair — stale line anchors can no longer land red-free (scout §C; the moved-cite duty stays enforced through every line-inserting chunk, C17 included)"
 
-# --- t19: the F3 sanitizer contract — the leaked-literal belt (C05 AC4, D9) ----
-# The no-op fan's failure (DIAGNOSE-MERGE P2): act 13.2.0 hands an
-# unresolved called-workflow output through as LITERAL expression text; the
-# pre-sanitizer 2-line chain explodes on the literal (bad substitution)
-# before the D54 fallback can run, and a resolved-but-malformed value rode
-# to the push uncaught. The D9 ruling: keep skip + the F3 belt only — the
-# canonical shape is the owner-landed sanitizer (the silent calm fallback
-# satisfies the calm posture; the loud class is its strict superset — a
-# resolved-but-malformed value goes red, never falls back quietly).
-# EXECUTED FIRST — the pre-port red must be the incident itself (the
-# literal arm exploding bad-substitution), not a static absence: the
-# four-scenario simulation (main's t14 shape, renumbered to this suite's
-# id space — t17/t18 taken), then the static contract pins: the single-
-# quoted RAW= capture (the quotes keep the literal inert), the case
-# dispatch, the guard pattern, the 40-hex win arm, the loud branch, the
-# two bans.
-if ! python3 - "$WF" <<'PY'
-import os, re, subprocess, sys, tempfile, yaml
+# --- t19 RETIRED at C28 (2026-12-04, D81): the F3 sanitizer rode the marker ---
+# --- endpoint decision (RAW= capture of needs.build-charts.outputs.bump_sha ---
+# --- in the advance body) — dead with the writer. The sanitizer SHAPE law    ---
+# --- (single-quoted capture, case dispatch, loud malformed arm) lives on for ---
+# --- any future called-workflow output read, proven in build-charts t53.     ---
 
-doc = yaml.safe_load(open(sys.argv[1])) or {}
-jobs = doc.get('jobs') or {}
-adv = jobs.get('advance-marker')
-
-
-def need(cond, msg):
-    if not cond:
-        print(f'FAIL: t19: {msg}', file=sys.stderr)
-        sys.exit(1)
-
-
-need(isinstance(adv, dict), 'no advance-marker job (harness fault — t15 owns that red)')
-body = '\n'.join(str(s.get('run', '')) for s in adv.get('steps') or [] if isinstance(s, dict) and 'run' in s)
-
-# EXECUTED — the four-scenario decision-block simulation (main's t14 shape,
-# renumbered; the stub GITHUB_SHA is the event sha; the block is extracted
-# from the first RAW=/TARGET= line carrying outputs.bump_sha to the esac
-# line (post-port) or the TARGET=${TARGET:-...} default line (pre-port)).
-# Arm 1 runs the block AS-IS: act hands the unresolved output through as
-# literal expression text (DIAGNOSE-MERGE P2) — no substitution is the
-# fidelity. The resolved arms substitute the expression with the resolved
-# value, bare (pre-port it lands in a bare TARGET= assignment, post-port
-# inside the single-quoted RAW='...' capture).
-lines = body.splitlines()
-starts = [i for i, l in enumerate(lines) if 'outputs.bump_sha' in l and re.search(r'\b(RAW|TARGET)=', l)]
-need(starts, 'no endpoint-decision line (a RAW=/TARGET= carrying outputs.bump_sha) in the advance body — nothing to simulate (the pre-port chain is gone and the post-port RAW= line never landed)')
-start = starts[0]
-end = start
-for j in range(start + 1, min(start + 40, len(lines))):
-    if lines[j].strip() == 'esac':
-        end = j
-        break
-    if re.match(r'\s*TARGET=\$\{TARGET:-', lines[j]):
-        end = j
-
-block = '\n'.join(lines[start:end + 1])
-
-
-def stage(value):
-    if value == 'LITERAL':
-        return block
-    return re.sub(r'\$\{\{[^}]*outputs\.bump_sha[^}]*\}\}', value, block)
-
-
-STUB = 'a' * 40  # the stub event sha
-
-
-def arm(name, value, want_rc, want_target, want_err=None, banned_target_tokens=()):
-    fd, path = tempfile.mkstemp(prefix='forgejo-t19-', suffix='.sh')
-    with os.fdopen(fd, 'w') as f:
-        f.write('set -euo pipefail\n')
-        f.write(f'GITHUB_SHA="{STUB}"\n')
-        f.write('TARGET=\n')
-        f.write(stage(value))
-        f.write('\n')
-        f.write('printf "TARGET=%s\\n" "$TARGET"\n')
-    r = subprocess.run(['bash', path], capture_output=True, text=True, timeout=60)
-    os.unlink(path)
-    tline = [l for l in r.stdout.splitlines() if l.startswith('TARGET=')]
-    target = tline[0][len('TARGET='):] if tline else None
-    tail = (r.stderr.strip() or r.stdout.strip() or '-')[-160:]
-    need(r.returncode == want_rc,
-         f'{name}: the decision block exited {r.returncode}, expected {want_rc} — {tail}')
-    if want_target is not None:
-        need(target == want_target,
-             f'{name}: TARGET is {target!r}, expected {want_target!r} — {tail}')
-    if want_err is not None:
-        need(want_err in (r.stderr or ''),
-             f'{name}: stderr {(r.stderr.strip()[:160] or "-")!r} does not name {want_err!r} — the loud branch must be diagnosable')
-    for tok in banned_target_tokens:
-        need(target is not None and tok not in target,
-             f'{name}: TARGET {target!r} carries {tok!r} — the expression text leaked into the endpoint')
-
-
-# 1 the literal pass-through (the incident itself): the unresolved literal
-# rides the block; the belt must fall back to the event sha, expression
-# text never reaching TARGET.
-arm('the literal pass-through (the incident)', 'LITERAL', 0, STUB,
-    banned_target_tokens=('{{', 'bump_sha'))
-# 2 the resolved empty: the F1 empty write's consumer arm — the fallback.
-arm('the resolved empty', '', 0, STUB)
-# 3 the valid 40-hex: the bump commit wins the endpoint (D53).
-arm('the resolved 40-hex bump commit', 'b' * 40, 0, 'b' * 40)
-# 4 the resolved garbage: the loud branch — red naming bump_sha.
-arm('the resolved garbage', 'resolved-not-a-sha', 1, None, want_err='bump_sha')
-
-# STATIC — the F3 belt contract
-need(re.search(r"^\s*RAW='[^']*\$\{\{\s*needs\.build-charts\.outputs\.bump_sha\s*\}\}'\s*$", body, re.M),
-     'no single-quoted RAW= capture of the needs.build-charts.outputs.bump_sha expression on its own line — the quotes keep the act literal leak inert; the C05 F3 belt is absent (D9)')
-need(re.search(r'case\s+"\$RAW"\s+in', body),
-     'no case "$RAW" dispatch — a capture without the dispatch is dead text')
-need('""|*\'{{\'*' in body,
-     'no ""|*\'{{\'* guard pattern — the unresolved-literal arm (the incident\'s shape) is not routed to the event-sha fallback')
-need("grep -Eq '^[0-9a-f]{40}$'" in body,
-     'no 40-hex acceptance arm — a resolved bump commit cannot win the endpoint (D53)')
-need(re.search(r'echo\s+"[^"]*bump_sha[^"]*"\s+>&2', body) and 'exit 1' in body,
-     'no loud resolved-malformed branch naming bump_sha + exit 1 — a resolved-but-malformed value must go red, never fall back quietly (D9)')
-need(not re.search(r'TARGET\s*=\s*["\']?\$\{\{', body),
-     'a bare TARGET=${{ ... }} assignment has revived (direct or quoted — both explode or leak the unresolved literal; the RAW capture is the only safe shape)')
-need(not re.search(r'TARGET\s*=\s*\$\{TARGET:-', body),
-     'the ${TARGET:-...} default trick has revived — the bare expression assignment explodes before any default on TARGET could apply (the D54 pre-sanitizer chain)')
-PY
-then
-  fail "t19: see the t19 detail above"
-fi
-ok "t19: the F3 sanitizer contract — single-quoted RAW= capture, case dispatch, the \"\"|*'{{'* guard, the 40-hex win arm, the loud malformed branch naming bump_sha + exit 1, the bare-assignment and default-trick bans; executed four-scenario sim: the literal pass-through falls back green with no expression text, the empty falls back, a 40-hex wins, resolved garbage goes red naming bump_sha (C05 AC4, D9; main's t14 shape renumbered)"
-
-# --- t20: the guard-class partition — C19 four forms -----------------------------
+# --- t20: the guard-class partition — C28 three forms ------------------------------
 # Structural teeth for the partition: read the if: of EVERY job and assert
 # the class split EXACTLY — the three plain work jobs on the prod-or-dev
-# contains() shape (D13), the TWO gated callers (advance-marker,
-# push-argocd) on the C19 needs-scoped arm DERIVED from each one's own needs
-# list (skipped-needs tolerate, any other result freezes, role-guard
+# contains() shape (D13), the ONE gated caller (push-argocd, since C28/D81
+# deleted advance-marker) on the C19 needs-scoped arm DERIVED from its own
+# needs list (skipped-needs tolerate, any other result freezes, role-guard
 # byte-identical inside its own parens), the ONE push job push-mirrors on the
-# prod-only shape (D43), one consistent idiom per class (a fifth form —
+# prod-only shape (D43), one consistent idiom per class (a fourth form —
 # equality, a dev-only contains(), a comma-list, an unparenthesized
 # conjunction, a run-wide read — reddens), no dev-only job, and the polarity
 # law: unset ROLE renders empty and fires nothing, so no vars.ROLE == null
 # widening may enter (the contains shape IS the fail-safe inside the tail too;
 # build-containers' widen stays the documented exception, in its own file).
 # The derived-coverage legs are the partition's own share of AC2: a clause per
-# own-need, none for a non-need, two .result tokens per need, byte-equal tails.
+# own-need, none for a non-need, two .result tokens per need, byte-equal tail.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -1303,7 +1035,7 @@ def need(cond, msg):
 
 
 WORK = ('build-containers', 'build-charts', 'push-coder-templates')
-GATED = ('advance-marker', 'push-argocd')
+GATED = ('push-argocd',)
 PUSH = ('push-mirrors',)
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
 GUARD_PUSH = "contains(vars.ROLE, 'prod')"
@@ -1322,14 +1054,14 @@ def gated_arm(needs):
     return '(!cancelled() && ' + ' && '.join(clauses_of(needs)) + f') && ({GUARD_WORK})'
 
 
-# C19-D1: one gate law, TWO byte strings — the house set carries one form per
-# gated caller because the clause set is a function of that caller's needs.
+# C19-D1/C28: one gate law, ONE gated caller — the house set carries one form
+# per gated caller because the clause set is a function of that caller's needs.
 NEEDS = {name: needs_of(name) for name in GATED}
 FORMS_GATED = {name: gated_arm(NEEDS[name]) for name in GATED}
 need(set(jobs) == set(WORK) | set(GATED) | set(PUSH),
      f'jobs keys are {sorted(jobs)}, expected exactly {sorted(set(WORK) | set(GATED) | set(PUSH))} — the partition is meaningless over a changed job set (t3 owns the set red)')
-# One consistent idiom: the file carries EXACTLY the four house guard forms
-# (two plain + one per gated caller — D46(4): the role guard rides
+# One consistent idiom: the file carries EXACTLY the three house guard forms
+# (two plain + the gated caller's arm — D46(4): the role guard rides
 # byte-identical inside its own parens, full parenthesization because the
 # engine's precedence is exactly what D9's lesson says never to assume;
 # obsE/P-1 is the data, not a formality).
@@ -1338,7 +1070,7 @@ need(set(forms.values()) <= {GUARD_WORK, GUARD_PUSH} | set(FORMS_GATED.values())
      f'the guard forms are {sorted(set(forms.values()))} — a form beyond the house shapes entered the file (one consistent idiom per class; the ${{ }}-wrapped / equality / comma-list / run-wide-read forms all redden)')
 for name in WORK:
     need(forms.get(name) == GUARD_WORK,
-         f'{name}.if is {forms.get(name)!r}, expected the work-class shape {GUARD_WORK!r} (D13: the fan runs on the prod AND dev stages; only the TWO gated callers carry the needs-scoped arm — a third gated job is drift)')
+         f'{name}.if is {forms.get(name)!r}, expected the work-class shape {GUARD_WORK!r} (D13: the fan runs on the prod AND dev stages; only the single gated caller carries the needs-scoped arm — a second gated job is drift)')
 for name in GATED:
     need(forms.get(name) == FORMS_GATED[name],
          f'{name}.if is {forms.get(name)!r}, expected the C19 needs-scoped arm {FORMS_GATED[name]!r} byte-for-byte, derived from its own needs list {NEEDS[name]!r} (C19/D60: a success-or-skipped clause per need because the run-wide failure read let an unrelated red leg freeze the tail — run #438; FINDING-1 froze the belt for 20+ runs behind the PLAIN guard, and both readings are banned now)')
@@ -1377,7 +1109,7 @@ PY
 then
   fail "t20: see the t20 detail above"
 fi
-ok "t20: the guard-class partition exact over all six jobs — the three plain work jobs on the prod-or-dev contains() shape, the TWO gated callers (advance-marker, push-argocd) on the C19 needs-scoped arm DERIVED from each one's own needs list (house forms = two plain + one per caller; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-equal on both — C19-D1 one law by shape, D60 why), the ONE push job push-mirrors on the prod-only shape, one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D14/D15/C19)"
+ok "t20: the guard-class partition exact over all five jobs — the three plain work jobs on the prod-or-dev contains() shape, the SINGLE gated caller push-argocd on the C19 needs-scoped arm DERIVED from its own needs list (house forms = two plain + the caller's arm; coverage legs prove a clause per own-need, no clause for a non-need, two .result tokens per need, the !cancelled() head and the GUARD_WORK tail byte-identical — C19-D1 one law by shape, D60 why, C28/D81 one gated caller), the ONE push job push-mirrors on the prod-only shape, one consistent idiom per class, no dev-only job, no ROLE == null widening (D13/D14/D15/C19/C28)"
 
 # --- t21: every main-sync line cite resolves (C12 fold, D44(7) anchor law) --------
 # The t18 discipline generalized: coder-template-push.yaml cites
@@ -1507,9 +1239,10 @@ ok "t22: push-argocd.yaml re-truthed TOKEN-FREE — the dead no-decoration phras
 # never completed — no caller-side if: can rescue it, because a dependent's
 # if: evaluates only after its needs complete). The fix lives CALLEE-side:
 # every gated callee ends in an always-materializing terminal. This leg is
-# the FENCE, not the three names: it DERIVES the callee set from
-# advance-marker's and push-argocd's needs: lists (any callee a future
-# needs-list addition pulls in must ship the close too or redden here),
+# the FENCE, not the three names: it DERIVES the callee set from the gated
+# consumers' needs: lists — C28/D81 re-keys that to the single gated consumer
+# push-argocd (any callee a future needs-list addition pulls in must ship the
+# close too or redden here),
 # resolves each needs-name onto its wrapper job's uses: file, and asserts
 # per callee file: last-declared job carries NO if: and its needs: names
 # the file's FIRST-declared job (the always-runs root — which may itself be
@@ -1545,12 +1278,12 @@ def aslist(v):
 
 
 gated = {}
-for consumer in ('advance-marker', 'push-argocd'):
+for consumer in ('push-argocd',):  # C28/D81: the single gated consumer (advance-marker deleted)
     j = jobs.get(consumer)
     need(isinstance(j, dict), f'no {consumer} job (t3 owns the set; t23 derives the callee roster from its needs)')
     gated[consumer] = aslist(j.get('needs'))
-need('push-mirrors' not in gated['push-argocd'] + gated['advance-marker'],
-     'a gated needs list names push-mirrors — the D43 dropped gate must not be re-grown through the C15 symmetry (t9/t15 own the lists; this is the drift tripwire)')
+need('push-mirrors' not in gated['push-argocd'],
+     'a gated needs list names push-mirrors — the D43 dropped gate must not be re-grown through the C15 symmetry (t9 owns the list; this is the drift tripwire)')
 
 callee_files = set()
 for _consumer, names in gated.items():
@@ -1650,44 +1383,32 @@ for fname in sorted(callee_files):
                  'unmaterialized declared child and the wrapper waits forever. The ONLY allow-listed false is the charts PROD guard on the '
                  'pure-dev role (OQ-C16-a recorded residual, cited above)')
 
-# main-sync side: the re-truthed advance-marker comment region names the
-# REFINED root cause (existing evidence tokens FINDING-1/P-1/D47 stay —
-# t9 enforces; this adds the D49 half) and no past-tense close claim. C16
-# adds the D52 half (#433/#434: EVERY declared child must materialize) and
-# retires the close-HYPOTHESIS vocabulary: 'C15's lane-complete closes it'
-# and the 'first fan = observation' framing are DEAD PHRASES now — #433
-# showed the terminals alone do NOT close a wrapper, and #433/#434 answered
-# the real question (materialization + needs-skip semantics).
-am = re.search(r'(?m)^  advance-marker:\n((?:[ ]{4}#.*\n)*)', raw)
-need(am is not None, 'no raw advance-marker job-key + comment block — the re-truth site is the pinned shape')
-region = am.group(1)
-need('D49' in region and re.search(r'(?i)wrapper', region),
-     'the advance-marker comment does not name D49 and the WRAPPER root cause — Task 2: the narration must read the REFINED finding (unclosable call wrappers, run #430), not the superseded skip-cascade story')
-need('#430' in region, 'the re-truthed region omits the #430 live-fire evidence')
-need('D52' in region and '#433' in region and '#434' in region,
-     'the re-truthed region omits the C16 tokens (D52 + #433/#434) — the settled rule: a wrapper closes iff EVERY declared child MATERIALIZES (the #434 closure matrix: needs-skips materialize, if:-skips do not)')
-need('lane-complete closes it' not in region,
-     "the superseded C15 close-hypothesis phrasing survives — #433 disproved it (terminals ran green, wrappers stayed Blocked); it is dead vocabulary (C16 Task 5)")
-need(not re.search(r'(?i)first\s+(live\s+)?fan\s*(=|is)\s*the\s+observation', region),
-     'the stale "first fan = observation" close-HYPOTHESIS framing survives — the question was ANSWERED over #433/#434; the region narrates the settled law and treats the next fan as routine observation (C16-7)')
+# main-sync side (C28 re-aim): the advance-marker comment region where the
+# D49/D52 re-truth lived is GONE with the job — the close law now lives on
+# the CALLEE side (the terminal + materialization fences above) and in the
+# DECISIONS record, so no main-sync narration pin survives for it (the D49/
+# #430/D52/#433/#434 tokens live on in the callee files and their suites).
+# The push-argocd caller region keeps the dead-phrase sweep: the probe-answer
+# and close-hypothesis vocabulary is dead wherever it stands, and the
+# past-tense tense law rides this region now.
 pa_c = re.search(r'(?m)^  push-argocd:\n((?:[ ]{4}#.*\n)*)', raw)
-if pa_c:
-    pa_region = pa_c.group(1)
-    need('queued P-1 probe' not in pa_region,
-         'the dead "queued P-1 probe" sentence survives (D48 shipped the gate AHEAD of the probe; #433/#434 then waited the arms on unclosed wrappers live — the probe is ANSWERED, the P-1 token stays only in its answered-narration form, t9 owns the token)')
-    need(not re.search(r'(?i)first\s+(live\s+)?fan\s*(=|is)\s*the\s+observation', pa_region),
-         'the push-argocd region still frames the first fan as the pending observation — dead vocabulary under D52 (C16 Task 5)')
-for sent in re.split(r'(?<=[.!?])\s+', region):
+need(pa_c is not None, 'no raw push-argocd job-key + comment block — the single gated caller region is the pinned shape')
+pa_region = pa_c.group(1)
+need('queued P-1 probe' not in pa_region,
+     'the dead "queued P-1 probe" sentence survives (D48 shipped the gate AHEAD of the probe; #433/#434 then waited the arms on unclosed wrappers live — the probe is ANSWERED, the P-1 token stays only in its answered-narration form, t9 owns the token)')
+need(not re.search(r'(?i)first\s+(live\s+)?fan\s*(=|is)\s*the\s+observation', pa_region),
+     'the push-argocd region still frames the first fan as the pending observation — dead vocabulary under D52 (C16 Task 5)')
+for sent in re.split(r'(?<=[.!?])\s+', pa_region):
     need(not (re.search(r'(?i)(verified|observed|confirmed)[^.\n]{0,120}clos|clos[^.\n]{0,120}(verified|observed|confirmed)', sent)
               and '#433' not in sent and '#434' not in sent),
-         f'advance-marker region makes a past-tense close claim without a #433/#434 citation: {sent!r} — forward close claims stay future-framed; past tense is reserved for the live-fire evidence (re-aimed MAJOR-1 tense law)')
+         f'push-argocd region makes a past-tense close claim without a #433/#434 citation: {sent!r} — forward close claims stay future-framed; past tense is reserved for the live-fire evidence (re-aimed MAJOR-1 tense law)')
 
-# t9-adjacent sanity (no edit to the gates — the C19 freeze): the two
-# needs-scoped arms must still be byte-frozen at their derived values, and
+# t9-adjacent sanity (no edit to the gates — the C19 freeze): the single
+# needs-scoped arm must stay byte-frozen at its derived value, and
 # push-argocd's re-truth sentence stays token-free (a7's domain, re-checked
 # cheaply here as the cross-file tripwire).
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-for consumer in ('advance-marker', 'push-argocd'):
+for consumer in ('push-argocd',):
     job = jobs[consumer] or {}
     own = aslist(job.get('needs'))
     frozen = ('(!cancelled() && '
@@ -1705,7 +1426,7 @@ PY
 then
   fail "t23: see the t23 detail above"
 fi
-ok "t23: the close-fence law + the C16 materialization law — every callee reached through advance-marker's/push-argocd's needs: (derived from the CALL edges) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts-on-dev false is the cited OQ-C16-a allow-list); the re-truthed advance-marker comment names D49+#430 AND D52+#433/#434, the close-hypothesis dead phrases are GONE, and past-tense close claims ride only on cited evidence; the C19 arms stay byte-frozen at their derived values and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
+ok "t23: the close-fence law + the C16 materialization law — every callee reached through the single gated consumer's needs: (derived from the CALL edges; C28/D81 re-keyed the roster with the writer) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts-on-dev false is the cited OQ-C16-a allow-list); the advance-marker re-truth site retired WITH the job (the close law lives callee-side now), the push-argocd region keeps the dead-phrase sweep and the cited-evidence tense law; the C19 arm stays byte-frozen at its derived value and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
 
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on EVERY job of the four files per the Task-3 table
@@ -1721,7 +1442,7 @@ import os, sys, yaml
 
 fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
 TIME = {'main-sync.yaml': {'push-mirrors': 90, 'build-containers': 90, 'build-charts': 90,
-                           'push-coder-templates': 90, 'advance-marker': 10, 'push-argocd': 90},
+                           'push-coder-templates': 90, 'push-argocd': 90},  # C28: advance-marker 10 retired with the job
         'build-containers.yaml': {'detect-changes': 10, 'build-release': 30, 'build-pr': 30,
                                   'lane-complete': 10},
         'build-charts.yaml': {'changes': 10, 'test-build': 15, 'bump': 20, 'release': 15,
@@ -1757,7 +1478,7 @@ step3 = {}
 for fname, want_jobs in TIME.items():
     jobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
     need(set(jobs) == set(want_jobs),
-         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 20-job map; a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
+         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 19-job map (C28 dropped advance-marker); a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
     for jn, want_to in want_jobs.items():
         got = jobs[jn].get('timeout-minutes')
         need(got == want_to,
@@ -1776,17 +1497,18 @@ for fname, want_jobs in TIME.items():
             step3[(fname, nm)] = step3.get((fname, nm), 0) + 1
 need(step3 == NINE,
      f'step-level timeout map {step3} != the ten named diag/leg-guard steps {NINE} — exactly ten 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; five leg guards: containers release/pr, charts test-build + publish-tag (C25-D4), coder push)')
-print('  (20 job timeouts + 10 step timeouts verified across the four files)')
+print('  (19 job timeouts + 10 step timeouts verified across the four files)')
 PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4; C25 charts row) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10,10} with publish-tag 10, coder {10,30,10}); step-level 3 lands on exactly the ten output-free diag/leg-guard steps (the charts publish-tag leg guard is the C25-D4 joiner); zero step timeouts on the seven named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync's five call jobs all 90, containers {10,30,30,10}, charts {10,15,20,15,15,10,10} with publish-tag 10, coder {10,30,10}); step-level 3 lands on exactly the ten output-free diag/leg-guard steps (the charts publish-tag leg guard is the C25-D4 joiner); zero step timeouts on the seven named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper
 # would silently never run, so this fences a dev "fix" that bolts steps onto
-# a call job. advance-marker stays the file's only step-bearing job.
+# a call job. C28/D81 deleted the last step-bearing job: NO job in the file
+# carries steps (the pure-call shape, C28 AC1 — t13 counts the run blocks).
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -1805,13 +1527,14 @@ for jn in CALL:
     need('uses' in job, f'{jn} is not a uses: call job — the roster moved (t14 owns the call shapes)')
     need(job.get('steps') is None,
          f'{jn} carries steps: — a called-workflow job has NO step list (engine truth, C17-3); the work lives in the callee, and steps added here never execute')
-adv_steps = (jobs.get('advance-marker') or {}).get('steps') or []
-need(bool(adv_steps), 'advance-marker has no steps — the marker write is gone and main-sync would carry zero run blocks (t13)')
+for name, job in jobs.items():
+    need((job or {}).get('steps') is None,
+         f'{name} carries steps: — post-C28/D81 main-sync has NO step-bearing job at all (the marker write was the last one; C28 AC1 pure-call orchestration). A called-workflow job has no step list either (engine truth, C17-3): steps added to a wrapper never execute')
 PY
 then
   fail "t26: see the t26 detail above"
 fi
-ok "t26: the five uses: call jobs of main-sync carry NO steps (engine truth pinned — C17-3: advance-marker is the file's sole step-bearing job, and the C18 removal leaves it exactly one run block) — steps bolted onto a wrapper would never run"
+ok "t26: the five uses: call jobs of main-sync carry NO steps AND no job carries any (C28/D81 deleted the last step-bearing job — the file is pure call orchestration, C28 AC1) — steps bolted onto a wrapper would never run, and steps bolted anywhere else fight the C28 shape"
 
 # --- t28: the gate-scope fence (C19 AC2/AC3 — the run #438 blast-radius law) -------
 # The question C19 changed is the question this leg fences from a SECOND,
@@ -1847,15 +1570,15 @@ try:
 except yaml.YAMLError as exc:
     need(False, f'{path} does not parse as YAML: {exc}')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
-GATED = ('advance-marker', 'push-argocd')
+GATED = ('push-argocd',)  # C28/D81: the single gated caller (advance-marker deleted)
 # Fragment-joined (the retired t24 lane's precedent, pattern per D62/D65) so
 # this suite never holds the banned call form either: AC3's sweep covers prose
 # too, and dead vocabulary is a grep law, not a per-file courtesy.
 for frag in ('fail' + 'ure(', 'alw' + 'ays('):
     need(raw.count(frag) == 0,
          f'the run-wide/helper token {frag!r} occurs {raw.count(frag)} time(s) in {path}, comments included — AC3: the law text names the mechanism in words, and a gate that reads the whole run is exactly the run #438 freeze (D60)')
-need(raw.count('!cancelled()') == 2,
-     f'the file carries {raw.count("!cancelled()")} cancel-freeze reads, expected exactly 2 (one per gated gate, C19-D4: the run-level cancel leg stays closed, the per-need clauses cover each need\'s own cancel)')
+need(raw.count('!cancelled()') == 1,
+     f'the file carries {raw.count("!cancelled()")} cancel-freeze reads, expected exactly 1 (C28/D81: the single gated caller push-argocd is the ONLY armed job — the run-level cancel leg stays closed, the per-need clauses cover each need\'s own cancel; a second cancel head is a resurrected gate of any name)')
 
 CLAUSE = re.compile(r"\(needs\.([A-Za-z0-9_-]+)\.result == '([a-z]+)' \|\| needs\.\1\.result == '([a-z]+)'\)")
 for name in GATED:
@@ -1903,6 +1626,6 @@ PY
 then
   fail "t28: see the t28 detail above"
 fi
-ok "t28: the gate-scope fence (C19 AC2/AC3) — zero run-wide or always() helper tokens in main-sync.yaml (raw bytes, prose included), !cancelled() exactly twice, and per gated gate a regex-read clause set equal to its own needs list in needs order with every clause accepting exactly success-or-skipped, exactly two .result reads per need, no clause naming a non-need or the gate itself, no fromJSON/toJson/always/success wrapper, the ROLE tail byte-equal to the work guard and the parsed value equal to the raw line; machine-checked file-wide, push-mirrors sits in no needs list and no gate clause — the red mirror leg of run #438 is visible-but-isolated by construction"
+ok "t28: the gate-scope fence (C19 AC2/AC3, C28 single-gate re-key) — zero run-wide or always() helper tokens in main-sync.yaml (raw bytes, prose included), !cancelled() exactly once (the single gated caller), and per gated gate a regex-read clause set equal to its own needs list in needs order with every clause accepting exactly success-or-skipped, exactly two .result reads per need, no clause naming a non-need or the gate itself, no fromJSON/toJson/always/success wrapper, the ROLE tail byte-equal to the work guard and the parsed value equal to the raw line; machine-checked file-wide, push-mirrors sits in no needs list and no gate clause — the red mirror leg of run #438 is visible-but-isolated by construction"
 
 printf 'PASS: forgejo-main-sync checks (%d ok)\n' "$checks"

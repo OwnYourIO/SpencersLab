@@ -163,6 +163,29 @@
 # measures 15/7); every other leg is byte-unmoved and stays green on
 # both shapes.
 #
+# cf-159 C28 (this fold): the marker retirement lands on this carrier (D81).
+# The resolver step, the shadow window, the EVENT_MARKER env and the
+# on.workflow_call.outputs map ALL DIE: t30 (executed resolver battery)
+# retires — number stays burned, 55 -> 54; t34 INVERTS to the absent-export
+# pin (the map deleted, the job-internal bump plumbing stays); t48 INVERTS
+# its resolver pin to the resolver-ABSENT pin. t18 re-aims the chain census
+# (select read < ledger call, the shadow emits BANNED as code), t31 loses its
+# shadow expectations (calm on every fire), t32 INVERTS to the no-writer-
+# ANYWHERE fence (zero marker pushes here AND no advance-marker job in
+# main-sync), t38 re-aims to ALL-zero gate lines plus the dead-vocabulary
+# survivor census (main-sync's single retirement-record mention of the ref,
+# this file's four bump_sha plumbing lines, the bootstrap script's three —
+# everything else zero, with a resurrection detector), t45 recounts charts
+# 18->17 / main-sync 1->0 / TOTAL 52->50 (MEASURED on the staged C28 shape),
+# t49 a2 re-pins the call fire as shadow-free (no emit, no warning). t33's
+# bump-internal output chain and the publish-tag consumption are BYTE-STAY.
+# Env: BUILD_CHARTS_WF retargets the carrier; C28_FLEET_DIR retargets the
+# fleet-dir reads (t45 grid, t38 census workflows) and C28_CENSUS_ROOT the
+# whole census scope, so the fixed shape proves green from staged copies.
+# Designed-RED: t18/t31/t32/t34/t38/t45/t48/t49 (the tracked file still
+# carries the resolver, the shadow, the export and the counts); the rest are
+# byte-unmoved.
+#
 # Carried by C09's flip commit, NOT by this wave (chunk Files-in-scope):
 # t19's test-build cmds list swaps 'helm dependency build' -> 'helm
 # dependency update' exactly when the workflow flips (AC2's
@@ -1138,16 +1161,17 @@ then
 fi
 ok "t17: gh-pages publishes through the credential-slot remote with its tracking ref fetched before cr index, which names --remote publish"
 
-# --- t18: the per-object ledger chain arms (C25 re-aim of the payload era) ---
-# The marker..sha / tip-only / before..sha chain arms DIE with the payload
-# inputs (D66 ruling 3, D73): the per-object tags ledger answers detection,
-# the helper call is the chain, and the marker survives ONLY as the
-# shadow-compare input (C25-D1) until C28 removes it. Arm ORDER is still
-# law: the select dual-read precedes the select arms (t48/t49), the ledger
-# call follows them, the shadow emit follows the ledger answer (it compares
-# against the RESULT). The payload reads (EVENT_BEFORE, the all-zero
-# literal, the HEAD^ tip range) are BANNED code lines now — the delivery-
-# loss class they answered is closed by the per-object pointers themselves.
+# --- t18: the per-object ledger chain arms (C28 re-aim of the shadow era) ---
+# The marker..sha / tip-only / before..sha chain arms are dead law (D66
+# ruling 3, D73) and C28/D81 retired the whole aggregate-ref class: the
+# per-object tags ledger answers detection, the helper call is the chain.
+# The shadow-compare window (C25-D1) was the observation C28 read — with the
+# retirement EXECUTED, the shadow surface is DEAD VOCABULARY in this file:
+# EVENT_MARKER, LEGACY, the 'shadow:' emit and the divergence warning are all
+# banned, and the resolver no longer feeds detection with anything. Arm ORDER
+# is still law: the select dual-read precedes the select arms (t48/t49), the
+# ledger call follows them. The payload reads (EVENT_BEFORE, the all-zero
+# literal, the HEAD^ tip range) stay BANNED code lines.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -1164,18 +1188,21 @@ def need(cond, msg):
 
 i_sel = det.find('forgejo.event.inputs.select')
 i_ledger = det.find('forgejo-tag-state.sh changed charts HEAD')
-i_shadow = det.find('shadow: marker=')
-need(i_sel >= 0 and i_ledger >= 0 and i_shadow >= 0,
-     'the changes-job detect body lacks the ledger chain (helper `changed charts HEAD`) or the shadow-compare emit — C25-D66-3 replaces the payload chain with the helper call, C25-D1 adds the shadow window')
-need(i_sel < i_ledger < i_shadow,
-     f'arm ORDER drifted (select read @ {i_sel}, ledger call @ {i_ledger}, shadow emit @ {i_shadow}) — select arms precede the per-object chain (D21/D28 order held through the cutover) and the shadow compares against the ledger RESULT, so it follows it')
-need('LEGACY' in det and 'EVENT_MARKER' in det,
-     'the shadow comparison never derives the legacy marker set from the resolver output — C25-D1 keeps the resolver alive as the shadow input ONLY (D73); a shadow that cannot speak is a blind C28 decision')
+need(i_sel >= 0 and i_ledger >= 0,
+     'the changes-job detect body lacks the ledger chain (helper `changed charts HEAD`) — C25/D66-3 replaced the payload chain with the helper call and C28 removed everything else')
+need(i_sel < i_ledger,
+     f'arm ORDER drifted (select read @ {i_sel}, ledger call @ {i_ledger}) — select arms precede the per-object chain (D21/D28 order held through every cutover)')
+# C28/D81: the shadow-era observation surface is dead vocabulary IN THE
+# DETECT BODY — a resurrected resolver feed or shadow emit is the retired
+# aggregate class re-entering (t38's census fences the file-wide side).
+for dead in ('EVENT_MARKER', 'LEGACY', 'shadow:', 'shadow divergence', 'SHADOW_DIFF'):
+    need(dead not in det,
+         f'the detect body carries {dead!r} — C28/D81 retired the aggregate ref and its shadow-compare window (C25-D1 spoke its last observation; the ledger is the only answer and a re-grown shadow reads a ref that is going away)')
 # The payload-era arms are dead law: banned as CODE, comments may narrate.
 code = '\n'.join(l for l in det.splitlines() if not l.lstrip().startswith('#'))
 for dead in ('HEAD^', '0000000000000000000000000000000000000000', 'EVENT_BEFORE'):
     need(dead not in code,
-         f'the detect body still carries the payload-era token {dead!r} as a code line — the marker/before/tip-only arms retired with the payload inputs (D66/D73); the marker ref lives only in the shadow LEGACY computation via EVENT_MARKER')
+         f'the detect body still carries the payload-era token {dead!r} as a code line — the marker/before/tip-only arms retired with the payload inputs (D66/D73) and their last reader died at C28/D81')
 need('-- charts/' in code and "cut -d'/' -f2" in code,
       'the charts/ filter moved — cut -d/ -f2 + DNS-safe + Chart.yaml gate stay EXACTLY (the belt re-gates the helper answer; C03 AC5 stands through the cutover)')
 need("grep -E '^[a-z0-9]+(-[a-z0-9]+)*$'" in code,
@@ -1184,7 +1211,7 @@ PY
 then
   fail "t18: see the t18 detail above"
 fi
-ok "t18: chain arms route marker→tip-only(announce)→loud-die-on-empty→before..sha, in order, with the charts/ filter and DNS-safe/Chart.yaml gates byte-stable (C14 re-aim; t31/t30 replay it executed)"
+ok "t18: chain arms route select-then-ledger, in order, with the charts/ filter and DNS-safe/Chart.yaml gates byte-stable and the ENTIRE shadow surface (EVENT_MARKER/LEGACY/shadow emits) banned from the detect body — the observation window retired with the aggregate ref (C25 re-aim; C28/D81; t31/t49 replay it executed)"
 
 # --- t19: the toolchain rides the baked job image — nothing installs, and the vacated slots stay empty ---
 # Fix-round flip of the runtime-cr contract (C07, D37/D38/D43): the pin pair
@@ -2082,162 +2109,13 @@ then
 fi
 ok "t29: every live charts/*/Chart.yaml top-level version: line is comment-free (class ban; the prowlarr move is what turns this green)"
 
-# --- t30: executed shared-marker resolver (C14) ----------------------------------
-# The resolver step mirrors the containers shipped shape (ls-remote read,
-# absent -> empty output bootstrap, non-40-hex LOUD, present-unreachable LOUD
-# with reset/delete owner verbs) on the shared ci/last-built ref. Events
-# outside the marker-side set must emit an empty sha= WITHOUT touching the
-# network (dead-origin witness, the containers c5 idiom). Staged and executed
-# against a scratch bare remote; the battery runs the marker-side event as
-# workflow_call so it reads identically in the C14 (push+call) and C15
-# (call-only) gate states. C04 re-aim: the retired `push` arm (r6) must now
-# gate-skip like any non-workflow_call event — red until C04 unifies the
-# gate on the workflow_call-only shape.
-if ! python3 - "$WF" <<'PY'
-import os, re, shutil, subprocess, sys, tempfile, yaml
-
-wf = sys.argv[1]
-jobs = (yaml.safe_load(open(wf)) or {}).get('jobs') or {}
-steps = (jobs.get('changes') or {}).get('steps') or []
-
-RES = 'refs/heads/ci/last-built'
-rs = [i for i, s in enumerate(steps)
-      if isinstance(s, dict) and 'ls-remote' in str(s.get('run', '')) and RES in str(s.get('run', ''))]
-ds = [i for i, s in enumerate(steps) if isinstance(s, dict) and 'CHARTS=' in str(s.get('run', ''))]
-if not rs:
-    print(f'FAIL: t30: the changes job carries no resolve step reading {RES} (the resolver is C14 task 1; absent means the marker never feeds detection)', file=sys.stderr)
-    sys.exit(1)
-if not ds:
-    print('FAIL: t30: no detect step to position the resolver against (harness fault — t1 owns that red)', file=sys.stderr)
-    sys.exit(1)
-if rs[0] >= ds[0]:
-    print(f'FAIL: t30: the resolver step sits at {rs[0]}, not BEFORE the detect step ({ds[0]}) — C14: resolve last-built marker goes before detection', file=sys.stderr)
-    sys.exit(1)
-rtext = str(steps[rs[0]].get('run', ''))
-rtext = re.sub(r'\$\{\{[^}]*event_name[^}]*\}\}', '"$EVENT_NAME"', rtext)
-
-git = shutil.which('git')
-root = tempfile.mkdtemp(prefix='forgejo-t30.')
-problems = []
-
-
-def run(script, cwd, env_extra, out):
-    e = os.environ.copy()
-    e['GITHUB_OUTPUT'] = out
-    e.update(env_extra)
-    return subprocess.run(['bash', script], cwd=cwd, capture_output=True, text=True, env=e)
-
-
-def answer(out):
-    txt = open(out).read() if os.path.exists(out) else ''
-    lines = [l for l in txt.splitlines() if l.startswith('sha=')]
-    return lines[-1][4:] if lines else None
-
-
-try:
-    remote = os.path.join(root, 'remote.git')
-    subprocess.run([git, 'init', '-q', '--bare', remote], check=True)
-    work = os.path.join(root, 'work')
-    subprocess.run([git, 'clone', '-q', remote, work], check=True, capture_output=True)
-    subprocess.run([git, '-C', work, 'config', 'user.email', 'test@example.invalid'], check=True)
-    subprocess.run([git, '-C', work, 'config', 'user.name', 'test'], check=True)
-    open(os.path.join(work, 'seed.txt'), 'w').write('seed\n')
-    subprocess.run([git, '-C', work, 'add', '-A'], check=True)
-    subprocess.run([git, '-C', work, 'commit', '-qm', 'a'], check=True)
-    subprocess.run([git, '-C', work, 'push', '-q', 'origin', 'HEAD:refs/heads/main'], check=True)
-    head1 = subprocess.run([git, '-C', work, 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
-
-    script = os.path.join(root, 'resolver.sh')
-    open(script, 'w').write(rtext + '\n')
-
-    # r1: marker ABSENT -> exit 0 with an EMPTY sha= (bootstrap)
-    out = os.path.join(root, 'out1')
-    r = run(script, work, {'EVENT_NAME': 'workflow_call', 'MARKER_SHA': ''}, out)
-    if r.returncode != 0:
-        problems.append(f'r1 absent-marker: exit {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}), expected 0 — no marker yet is the bootstrap shape (emit sha= empty)')
-    elif not os.path.exists(out) or answer(out) != '':
-        problems.append(f'r1 absent-marker: output is {answer(out)!r}, expected an empty sha= emission (the detect env must never go missing)')
-
-    # r2: marker present and reachable -> emits the marker sha
-    subprocess.run([git, '-C', work, 'push', '-q', 'origin', f'{head1}:{RES}'], check=True)
-    out = os.path.join(root, 'out2')
-    r = run(script, work, {'EVENT_NAME': 'workflow_call', 'MARKER_SHA': ''}, out)
-    got = answer(out) if os.path.exists(out) else None
-    if r.returncode != 0 or got != head1:
-        problems.append(f'r2 present+reachable: exit {r.returncode} sha={got!r}, expected 0/sha={head1} — the resolver must hand detect the marker')
-
-    # r3: marker present but UNREACHABLE (advanced from a sibling clone the
-    # checkout has never fetched) -> LOUD die naming the value + owner verbs
-    work2 = os.path.join(root, 'work2')
-    shutil.copytree(work, work2)  # same objects: the marker pre-move FFs and stays unreachable from `work`
-    open(os.path.join(work2, 'ahead.txt'), 'w').write('ahead\n')
-    subprocess.run([git, '-C', work2, 'add', '-A'], check=True)
-    subprocess.run([git, '-C', work2, 'commit', '-qm', 'ahead'], check=True)
-    subprocess.run([git, '-C', work2, 'push', '-q', 'origin', f'HEAD:{RES}'], check=True)
-    head2 = subprocess.run([git, '-C', work2, 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
-    out = os.path.join(root, 'out3')
-    r = run(script, work, {'EVENT_NAME': 'workflow_call', 'MARKER_SHA': ''}, out)
-    if r.returncode == 0:
-        problems.append(f'r3 orphaned-marker: exit 0 (sha={answer(out)!r}) — a marker unreachable from the checkout must fail LOUD, never downgrade this run to the payload fallback in silence (C14 mirrors the containers shipped shape)')
-    else:
-        log = r.stderr + r.stdout
-        if head2 not in log:
-            problems.append('r3 orphaned-marker: the die does not name the marker sha — undiagnosable from the job log')
-        if not re.search(r'reset|delete', log, re.I):
-            problems.append('r3 orphaned-marker: the die carries no owner verbs (reset the marker to a reachable commit or delete it)')
-
-    # r4: non-40-hex garbage from ls-remote (PATH shim) -> LOUD, naming it
-    shim = os.path.join(root, 'shim')
-    os.makedirs(shim)
-    garbage = 'z' * 40
-    stub = os.path.join(shim, 'git')
-    with open(stub, 'w') as f:
-        f.write(f'#!/bin/sh\nif [ "$1" = ls-remote ]; then printf "%s\\t{RES}\\n" "{garbage}"; exit 0; fi\nexec {git} "$@"\n')
-    os.chmod(stub, 0o755)
-    out = os.path.join(root, 'out4')
-    r = run(script, work, {'EVENT_NAME': 'workflow_call', 'MARKER_SHA': '', 'PATH': shim + os.pathsep + os.environ['PATH']}, out)
-    if r.returncode == 0:
-        problems.append('r4 garbage-marker: exit 0 — a non-sha value is fatal, not a bootstrap reinterpretation')
-    elif garbage not in (r.stderr + r.stdout):
-        problems.append('r4 garbage-marker: the die does not name the garbage value')
-
-    # r5: event OUTSIDE the marker-side set -> empty sha= with NO network
-    # (dead origin: any ls-remote attempt would die loudly instead)
-    dead = os.path.join(root, 'dead')
-    os.makedirs(dead)
-    subprocess.run([git, '-C', dead, 'init', '-q', '.'], check=True)
-    subprocess.run([git, '-C', dead, 'remote', 'add', 'origin', os.path.join(root, 'no-such-remote.git')], check=True)
-    out = os.path.join(root, 'out5')
-    r = run(script, dead, {'EVENT_NAME': 'pull_request', 'MARKER_SHA': ''}, out)
-    if r.returncode != 0:
-        problems.append(f'r5 non-marker-side event: exit {r.returncode} against a DEAD origin — outside the marker-side set the resolver must emit sha= empty and touch no network (the shipped PR/dispatch law)')
-    elif answer(out) != '':
-        problems.append(f'r5 non-marker-side event: sha={answer(out)!r}, expected the empty emission')
-
-    # r6 (C04 re-aim): the RETIRED push arm must now gate-skip like any
-    # non-workflow_call event — the `push` belt died with C15/D56 and C04
-    # unifies the three builders on the workflow_call-only shape. A surviving
-    # push arm would ls-remote the dead origin and die: the unification is
-    # the pin.
-    out = os.path.join(root, 'out6')
-    r = run(script, dead, {'EVENT_NAME': 'push', 'MARKER_SHA': ''}, out)
-    if r.returncode != 0:
-        problems.append(f'r6 push arm (C04): exit {r.returncode} against a DEAD origin — the `push` arm must be retired from the gate (the unified workflow_call-only shape); a survivor touches the network')
-    elif answer(out) != '':
-        problems.append(f'r6 push arm (C04): sha={answer(out)!r}, expected the empty gate-skip emission')
-finally:
-    shutil.rmtree(root, ignore_errors=True)
-
-if problems:
-    print('FAIL: t30: the ci/last-built resolver does not implement the shipped-shape law (C14 task 1):', file=sys.stderr)
-    for p in problems:
-        print('  ' + p, file=sys.stderr)
-    sys.exit(1)
-PY
-then
-  fail "t30: see the t30 detail above"
-fi
-ok "t30: executed against scratch bare remotes — absent→empty, present+reachable→sha, orphaned→loud naming value+owner verbs, non-hex→loud, non-marker-side events answer empty network-free, and the retired push arm gate-skips (C14 resolver; C04 re-aim)"
+# --- t30 RETIRED at C28 (2026-12-04, D81): the shared-marker resolver is ---
+# --- DELETED — the step, its ci/last-built read and its executed scratch-  ---
+# --- remote battery die with the aggregate ref (numbers stay burned, the   ---
+# --- C22 t24/t27 precedent). The absent/present/orphan/garbage resolver     ---
+# --- law lives on historically in DECISIONS (C14); the per-object ledger     ---
+# --- answers detection alone (t18/t31/t49). t48 re-pins the resolver's       ---
+# --- ABSENCE; t38's census reddens on any ci/last-built read that returns.   ---
 
 # --- t31: executed per-object ledger battery (C25 re-key of the C14 chain) ----
 # The detect chain staged against a scratch repo carrying
@@ -2281,7 +2159,7 @@ if bump_body is None or hd is None:
     sys.exit(1)
 
 git = shutil.which('git')
-helper = os.path.abspath('scripts/forgejo-tag-state.sh')
+helper = os.path.abspath(os.environ.get('TAG_STATE_SCRIPT') or 'scripts/forgejo-tag-state.sh')
 root = tempfile.mkdtemp(prefix='forgejo-t31.')
 problems = []
 
@@ -2299,7 +2177,7 @@ def commit(repo, msg):
     return subprocess.run([git, '-C', repo, 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def run_case(label, repo, head, marker, want_rc=0, want_charts=None,
+def run_case(label, repo, head, want_rc=0, want_charts=None,
              want_info=None, want_info2=None, want_warn=None, want_has=None,
              want_absent=None):
     out = os.path.join(root, f'out-{label}')
@@ -2307,15 +2185,14 @@ def run_case(label, repo, head, marker, want_rc=0, want_charts=None,
     open(script, 'w').write(dtext + '\n')
     subprocess.run([git, '-C', repo, 'checkout', '-q', '--detach', head], check=True)
     e = os.environ.copy()
-    e.update({'GITHUB_OUTPUT': out, 'EVENT_NAME': 'workflow_call',
-              'EVENT_MARKER': marker, 'EVENT_SHA': head})
+    e.update({'GITHUB_OUTPUT': out, 'EVENT_NAME': 'workflow_call', 'EVENT_SHA': head})
     # env-mapped keys bind to THEIR names (the step contract is the wiring,
-    # not one spelling — the C14 harness law kept through the re-key).
+    # not one spelling — the C14 harness law kept through the re-key). The
+    # C28 detect env is EVENT_NAME + EVENT_SHA only (EVENT_MARKER died with
+    # the resolver and the shadow window).
     for k, v in env_map.items():
         v = str(v)
-        if 'outputs.sha' in v:
-            e[k] = marker
-        elif 'event_name' in v:
+        if 'event_name' in v:
             e[k] = 'workflow_call'
         elif '.sha' in v:
             e[k] = head
@@ -2349,7 +2226,7 @@ def run_case(label, repo, head, marker, want_rc=0, want_charts=None,
     if want_warn is True and '::warning::' not in log:
         problems.append(f'{label}: expected a ::warning:: announcement and found none')
     if want_warn is False and '::warning::' in log:
-        problems.append(f'{label}: the run wears a ::warning:: where the law says calm — the ledger-covered empty set is data, and the shadow line must be CLEAN here')
+        problems.append(f'{label}: the run wears a ::warning:: where the law says calm — the ledger-covered empty set is data, and post-C28 no shadow surface exists to justify one')
 
 
 def derive_run(label, ledgers, charts, tree_versions, stamp, expect, led=True):
@@ -2394,24 +2271,23 @@ try:
     chart(repo, 'gamma', '2026.11.1')  # introduced below the lineage — never tagged
     sha_c = commit(repo, 'three: gamma introduced')
 
-    # d1: touched-only — the ledger answers beta alone, shadow CLEAN (the
-    # marker chain would say the same today).
-    run_case('touched', repo, sha_b, sha_a, want_charts='["beta"]', want_has='true',
-             want_info='shadow: marker=[', want_warn=False)
+    # d1: touched-only — the ledger answers beta alone, no shadow surface
+    # anywhere (C28/D81: the marker era's observation window is gone).
+    run_case('touched', repo, sha_b, want_charts='["beta"]', want_has='true',
+             want_warn=False, want_absent='shadow')
     # d2: the GREEN-FAN re-fire — publish-tag minted beta's next tag, so
     # the same tree now reads covered: sentinel pair, calm info, no
     # anomaly (this is the idempotence the ledger owns after C25).
     subprocess.run([git, '-C', repo, 'tag', 'charts/beta/2026.11.2', sha_b], check=True)
-    run_case('cover', repo, sha_b, sha_b, want_charts='["none"]', want_has='false',
+    run_case('cover', repo, sha_b, want_charts='["none"]', want_has='false',
              want_info='changed set verified empty: per-object tags cover the tree',
-             want_warn=False, want_absent='shadow divergence')
+             want_warn=False, want_absent='shadow')
     # d3: the untagged object ENTERS announced (D66 ruling 1: no tag =
-    # never built = re-covered now), and the shadow DIVERGES LOUD while
-    # the ledger answer stands — the marker range still names beta (already
-    # tagged = already credited), the ledger knows better. This is the
-    # exact C25-D1 observation C28 reads.
-    run_case('firstfire', repo, sha_c, sha_a, want_charts='["gamma"]', want_has='true',
-             want_info='first-fire', want_info2='shadow divergence', want_warn=True)
+    # never built = re-covered now) and the fire stays CALM — no warning,
+    # no shadow line (C28/D81: the retired chain is not observed any more,
+    # it is gone; the ledger answer is the whole story).
+    run_case('firstfire', repo, sha_c, want_charts='["gamma"]', want_has='true',
+             want_info='first-fire', want_warn=False, want_absent='shadow')
     # d5: derivation battery — LEDGER_JSON-authoritative, per-object
     # independent (two charts, DIFFERENT ledger positions, one fire).
     derive_run('ledger', '{"alpha":"2027.1.4","beta":"2027.1.2"}', '["alpha","beta"]',
@@ -2425,7 +2301,7 @@ finally:
     shutil.rmtree(root, ignore_errors=True)
 
 if problems:
-    print('FAIL: t31: the per-object ledger battery fails (touched-only / verified-empty / first-fire / shadow divergence / ledger-authoritative derivation / tree+stamp fallback):', file=sys.stderr)
+    print('FAIL: t31: the per-object ledger battery fails (touched-only / verified-empty / first-fire / ledger-authoritative derivation / tree+stamp fallback):', file=sys.stderr)
     for p in problems:
         print('  ' + p, file=sys.stderr)
     sys.exit(1)
@@ -2436,88 +2312,51 @@ fi
 ok "t31: executed on a scratch repo with per-object tags — touched-only answers ["beta"] with a CLEAN shadow line, the covered re-fire emits the calm info with the C16 sentinel pair, the untagged object enters announced first-fire, a chart-side external tag makes the shadow-compare diverge LOUD (C25-D1) while the ledger answer stands, and the derivation battery proves the ledger-authoritative per-object walk plus the tree+stamp fallback (C25/D66-3/D69 AC3)"
 
 
-# --- t32: ONE advance writer — interim job here OR main-sync aggregate (C14/C15) --
-# Two-state pin by ruling (F4/D59: C14+C15 land in the same merge session,
-# but the waves gate independently): after C14 the marker moves ONLY through
-# this file's interim job (needs triple = the green-fire gate, ROLE guard AND
-# has_changes true, plain push of the BUMP COMMIT sha — never the event sha,
-# the D53 eternal-tail law — with the ancestor tolerance and no force form
-# anywhere); after C15 this file carries ZERO marker-push statements and the
-# writer lives in main-sync.yaml (pinned by that suite). Red at HEAD: neither
-# writer exists yet.
+# --- t32: ZERO marker writers — the aggregate-ref writer class is DEAD (C28 inversion) --
+# The C14/C15 two-state writer law (interim job here, then main-sync's
+# aggregate) died with the aggregate ref itself (D81): detection reads each
+# object's own tags ledger and each lane MINTS its own calendar tags, so no
+# shared pointer moves anywhere any more. This leg inverts to the fence: this
+# file carries NO marker push and no advance job, AND the main-sync fleet
+# file (C28_FLEET_DIR retargets it for the fixed-shape posture) carries NO
+# advance-marker job — a writer of any name under either file re-opens the
+# retired single-writer machinery over a ref the owner is deleting. Red at
+# HEAD (main-sync still carries the writer); green on the C28 shape.
 if ! python3 - "$WF" <<'PY'
-import re, sys, yaml
+import os, re, sys, yaml
 
-REF = 'refs/heads/ci/last-built'
-GUARD = "contains(vars.ROLE, 'prod')"
-jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-adv = jobs.get('advance-marker')
+REF = 'refs/heads/ci' + '/last-built'
+fleet = os.environ.get('C28_FLEET_DIR') or '.forgejo/workflows'
+raw = open(sys.argv[1]).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
 
-if adv is None:
-    # C15 state: the builders carry no advance job; the writer must live in
-    # main-sync (that suite's t15 owns its shape — this leg owns the fence
-    # that NO marker push hides here).
-    raw = open(sys.argv[1]).read()
-    pushes = [ln.strip() for ln in raw.splitlines()
-              if re.search(r'git\s+push', ln) and REF in ln and not ln.strip().startswith('#')]
-    if pushes:
-        print(f'FAIL: t32: no advance-marker job, yet the file carries marker pushes in other steps: {pushes!r} — a hidden writer dodges the aggregate single-writer law (D54)', file=sys.stderr)
-        sys.exit(1)
-    ms = yaml.safe_load(open('.forgejo/workflows/main-sync.yaml')) or {}
-    if 'advance-marker' not in ((ms.get('jobs')) or {}):
-        print('FAIL: t32: no advance writer exists at all — the marker can never move, so every fire re-diffs its payload and the delivery-loss class stays open (C14 lands the interim job HERE; C15 moves it to main-sync)', file=sys.stderr)
-        sys.exit(1)
-    sys.exit(0)
 
-needs = adv.get('needs')
-needs = [needs] if isinstance(needs, str) else (needs or [])
-if set(needs) != {'bump', 'release', 'forgejo-publish'}:
-    print(f'FAIL: t32: advance-marker.needs is {needs!r}, expected exactly [bump, release, forgejo-publish] — the all-green-fire gate (a skipped bump skips the advance, the matrix-green-law analogue, C14 task 5)', file=sys.stderr)
-    sys.exit(1)
-if_expr = str(adv.get('if') or '')
-if GUARD not in if_expr or "needs.changes.outputs.has_changes == 'true'" not in if_expr:
-    print(f"FAIL: t32: advance-marker.if is {if_expr!r}, expected the ROLE byte-guard AND the has_changes == 'true' term — an empty CHARTS fire must not move the marker (C14 task 5)", file=sys.stderr)
-    sys.exit(1)
-checkouts = [s for s in adv.get('steps') or [] if isinstance(s, dict) and str(s.get('uses', '')).startswith('actions/checkout@')]
-if not checkouts:
-    print('FAIL: t32: advance-marker has no checkout step (t5 owns the action allow-list; the push needs the repository)', file=sys.stderr)
-    sys.exit(1)
-w = (checkouts[0].get('with') or {})
-if not (type(w.get('fetch-depth')) is int and w.get('fetch-depth') == 0):
-    print(f'FAIL: t32: advance-marker checkout fetch-depth is {w.get("fetch-depth")!r}, expected the integer 0 — push negotiation needs the history', file=sys.stderr)
-    sys.exit(1)
-body = '\n'.join(str(s.get('run', '')) for s in adv.get('steps') or [] if isinstance(s, dict) and 'run' in s)
-pushes = [ln.split('#', 1)[0].strip() for ln in body.splitlines()
-          if re.search(r'git\s+push', ln) and REF in ln]
-if not pushes:
-    print(f'FAIL: t32: the advance body never pushes to {REF} (C14 task 5: push the BUMP_SHA endpoint)', file=sys.stderr)
-    sys.exit(1)
-for stmt in pushes:
-    if re.search(r'--force|-f(\s|$)|force-with-lease|\+', stmt):
-        print(f'FAIL: t32: the advance push statement {stmt!r} wears a force form — plain push stays the first verb, tolerance classifies refusals, never forces past them (AC6)', file=sys.stderr)
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t32: {msg}', file=sys.stderr)
         sys.exit(1)
-    if 'refs/heads/main' in stmt:
-        print(f'FAIL: t32: the marker push rides a main refspec ({stmt!r}) — only the bump-commit endpoint (or the C15 target chain) advances ci/last-built (D53: an event-sha endpoint re-feeds B1 and mints an eternal one-release-per-fire tail)', file=sys.stderr)
-        sys.exit(1)
-if 'merge-base --is-ancestor' not in body:
-    print('FAIL: t32: the advance body carries no merge-base --is-ancestor classification — on refusal the body must fetch the marker and distinguish already-advanced (skip-green) from divergence (loud), the shared-branch tolerance of C14 task 2', file=sys.stderr)
-    sys.exit(1)
-if not re.search(r'git\s+fetch', body):
-    print('FAIL: t32: no fetch of the marker for the tolerance classification — merge-base needs FETCH_HEAD to reason about (C14 task 2)', file=sys.stderr)
-    sys.exit(1)
-if 'already advanced' not in body:
-    print("FAIL: t32: the skip-green info line ('marker already advanced past this run's endpoint — consistent') is missing — the descendant case must read as calm, not as a forced-through red (C14 task 2)", file=sys.stderr)
-    sys.exit(1)
-blob = yaml.dump(adv)
-for tok in ('vars.ROLE ==', 'secrets.'):
-    if tok in blob:
-        print(f'FAIL: t32: the advance job references {tok!r} — the marker push rides the checkout same-repo credential, no PAT, no equality guard (the containers t16 laws travel with the job)', file=sys.stderr)
-        sys.exit(1)
+
+
+need('advance-marker' not in jobs,
+     'this file carries an advance-marker job again — C28/D81 deleted the writer class (the interim C14 shape stays dead: the marker it advanced no longer exists)')
+pushes = [ln.strip() for ln in raw.splitlines()
+          if re.search(r'git\s+push', ln) and REF in ln and not ln.strip().startswith('#')]
+need(not pushes,
+     f'the file carries marker pushes as code: {pushes!r} — there is NO marker to advance post-C28; a hidden push targets a ref being deleted (the ref is spelled split here so this suite stays census-clean)')
+body = '\n'.join(str(s.get('run', '')) for job in jobs.values() if isinstance(job, dict)
+                 for s in (job or {}).get('steps', []) if isinstance(s, dict))
+need('merge-base --is-ancestor' not in body,
+     'the merge-base marker-tolerance classify is back in a run body — that whole tolerance body belonged to the marker advance (C14 task 2); the lane mints tags with git tag, it never negotiates a shared pointer')
+ms_path = os.path.join(fleet, 'main-sync.yaml')
+need(os.path.isfile(ms_path), f'{ms_path} absent — the fence reads the caller too (C28_FLEET_DIR retargets the fleet for staged-shape runs)')
+ms = yaml.safe_load(open(ms_path)) or {}
+need('advance-marker' not in ((ms.get('jobs')) or {}),
+     "main-sync.yaml still carries the advance-marker job — C28/D81 deletes it (this leg is the cross-file half of the retirement: this file must not be re-pointed at a writer that lives next door)")
 PY
 then
   fail "t32: see the t32 detail above"
 fi
-ok "t32: exactly one marker writer, in either era — interim job shape (needs triple, ROLE-guard+has_changes, plain push of the bump-commit endpoint, fetch/merge-base tolerance, no force, no secrets) or the deleted-job fence with the main-sync aggregate present (C14 task 5 / C15 §A, D53/D54)"
+ok "t32: ZERO marker writers — no advance job or marker push anywhere in this file, no merge-base tolerance body, and no advance-marker job in main-sync.yaml (C28/D81 deleted the aggregate-ref writer class for good; the ledger is the only pointer and each lane mints its own tags)"
 
 # --- t33: bump_sha output plumbing (C14 task 4) ----------------------------------
 # The advance pushes the OUTPUT sha (the bump commit B1 or the re-looped
@@ -2555,12 +2394,17 @@ then
 fi
 ok "t33: bump.outputs.bump_sha maps a declared step id whose body emits sha=$(git rev-parse HEAD) on the push-success path (C14 task 4; t13 covers the id-integrity generically)"
 
-# --- t34: on.workflow_call.outputs declaration (C15 §A) --------------------------
-# main-sync's advance consumes this file's bump output — declared in the
-# trigger block, mapping jobs.bump.outputs.bump_sha (the C14 JOB output key;
-# distinct from the steps-level `sha` — B1 review-fold: the conflation made
-# the called output resolve empty, dropping the aggregate advance to the
-# event sha and re-arming the D53 bump-commit tail this pin exists to fence).
+# --- t34: on.workflow_call.outputs is ABSENT — the export died (C28/D81 inversion) --
+# The bump_sha EXPORT existed for one consumer: main-sync's aggregate advance
+# reading needs.build-charts.outputs.bump_sha (C15 §A task 3). C28/D81 deleted
+# that consumer with the writer, so the workflow_call outputs map is DELETED —
+# this lane still knows B1's sha but only LANE-INTERNAL: t33 pins the surviving
+# job-level bump.outputs.bump_sha chain byte-stay and the publish-tag PEEL_RAW
+# consumption lives in the bump/publish steps. A re-appearing outputs map is a
+# resurrected dead export surface — no caller consumes it (main-sync's suite
+# bans any needs.build-charts.outputs read there) and workflow-level outputs
+# on a called workflow exist ONLY for callers, so an unmapped export is pure
+# drift bait.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -2568,21 +2412,23 @@ doc = yaml.safe_load(open(sys.argv[1])) or {}
 trig = doc.get(True) or doc.get('on') or {}
 wc = (trig or {}).get('workflow_call')
 if not isinstance(wc, dict):
-    print(f'FAIL: t34: on.workflow_call is {wc!r} — no mapping to declare outputs on (t2 owns the trigger set; C15 §A task 3)', file=sys.stderr)
+    print(f'FAIL: t34: on.workflow_call is {wc!r} — no mapping (t2 owns the trigger set)', file=sys.stderr)
     sys.exit(1)
-outs = (wc.get('outputs') or {})
-if 'bump_sha' not in outs:
-    print(f'FAIL: t34: on.workflow_call.outputs is {outs!r} — bump_sha is not exported (main-sync consumes needs.build-charts.outputs.bump_sha)', file=sys.stderr)
+outs = wc.get('outputs') or {}
+if outs:
+    print(f'FAIL: t34: on.workflow_call.outputs is {outs!r} — the map was DELETED at C28/D81 (the aggregate writer that consumed bump_sha is gone; an export with no consumer is the retired contract re-entering, and t38 census reddens on the vocabulary too)', file=sys.stderr)
     sys.exit(1)
-val = outs['bump_sha'].get('value') if isinstance(outs['bump_sha'], dict) else outs['bump_sha']
-if str(val) != '${{ jobs.bump.outputs.bump_sha }}':
-    print(f"FAIL: t34: on.workflow_call.outputs.bump_sha is {outs['bump_sha']!r}, expected the value jobs.bump.outputs.bump_sha interpolation (the JOB key — steps-level `sha` resolves empty cross-job, B1)", file=sys.stderr)
+# The call arm itself stays alive for INPUTS (select lives here — t48 owns
+# that pin): a deleted workflow_call key would break the fan call.
+inputs = wc.get('inputs') or {}
+if 'select' not in inputs:
+    print(f'FAIL: t34: workflow_call.inputs lost select while the fold deleted the outputs map — the fold is outputs-ONLY (t48 owns the select shape)', file=sys.stderr)
     sys.exit(1)
 PY
 then
   fail "t34: see the t34 detail above"
 fi
-ok "t34: on.workflow_call.outputs declares bump_sha = jobs.bump.outputs.bump_sha (job key, B1) — the called-run output the main-sync aggregate advance rides (C15 §A task 3)"
+ok "t34: on.workflow_call carries NO outputs map (C28/D81 deleted the bump_sha export with its only consumer, the aggregate writer — the workflow_call INPUTS arm stays alive for select) while the job-level bump.outputs.bump_sha plumbing survives lane-internal (t33 byte-stay, publish-tag consumes PEEL_RAW)"
 
 
 # --- t35: executed changed-set package steps (C03 AC1/AC2) ---------------------
@@ -2795,43 +2641,111 @@ fi
 ok "t37: the publish-leg comments name the changed-set scope and the bump job's D47.1 heal comment survives verbatim (C03 task 3)"
 
 
-# --- t38: cross-file gate shape — survivor census (C04 AC1; C27 re-aim) ---
-# C04 unified the marker-gate condition on the identical
-# `if [ "$EVENT_NAME" != workflow_call ]; then` shape across the three
-# builders. C27 moves the census: the containers and coder lanes read no
-# aggregate at all now (per-object ledgers, D66/D69), so the call-side gate
-# died WITH their resolvers — a gate line reappearing there is a resurrected
-# resolver (the AC1 exact-survivor census names both lanes NON-survivors).
-# build-charts keeps its exactly-one gate: its shadow-compare resolver stays
-# (belt until C28 retires it), so the workflow_call-only line is still its
-# call-side shape. The `!= push` ban stays fleet-wide (the push belt is
-# dead, D56); its tooth on the charts lane is unchanged.
+# --- t38: dead-vocabulary census — the marker era has ZERO survivors (C28 re-aim) --
+# C04 unified the marker-gate condition on `if [ "$EVENT_NAME" != workflow_call
+# ]; then` across three builders; C27 cut two of them to per-object ledgers
+# (one survivor, the shadow-compare resolver); C28/D81 retired that last
+# reader too, so the gate line is now ZERO in ALL THREE builders — a gate line
+# reappearing anywhere is a resurrected resolver reading a ref the owner is
+# deleting. The `!= push` ban stays fleet-wide (the push belt is dead, D56).
+# The second half is the fleet-wide dead-vocabulary census over the six
+# marker-era tokens. MEASURED survivor allow-list (the C28 staged shape,
+# MEASURE-WINS — a token OUTSIDE this list, or a count drift inside it, is
+# the retirement executed incompletely or a resurrection):
+#   main-sync.yaml   ci/last-built == 1   (the dated header retirement record;
+#                                          the main-sync suite's t5 co-pins it)
+#   build-charts.yaml bump_sha   == 4     (lane-internal plumbing: the job
+#                                          output line + the PEEL_RAW consumer
+#                                          and its two sanitizer lines — t33/
+#                                          t53 own the chain)
+#   cf159-tag-bootstrap.sh ci/last-built == 3 (the seed bootstrap names the
+#                                          ref it migrates state FROM)
+# Everything else ZERO — including the docs (overview.md, AGENTS.md, the two
+# SKILL.md carriers): a swept doc narrates the ledger and cites rulings, it
+# does not keep naming a deleted ref. Designed-RED at HEAD (the pre-fold tree
+# carries every era's survivors); the docs legs also stay red until the C28
+# docs sweep lands — that is the sweep's enforcement, by design.
+# Env: C28_FLEET_DIR retargets the fleet dir, C28_CENSUS_ROOT the doc/script
+# scope (staged-shape proof runs).
 if ! python3 - <<'PY'
-import sys
+import os, sys
 
-GATE = 'if [ "$EVENT_NAME" != workflow_call ]; then'
-for f in ('build-charts.yaml', 'build-containers.yaml', 'coder-template-push.yaml'):
-    raw = open('.forgejo/workflows/' + f).read()
+fleet = os.environ.get('C28_FLEET_DIR') or '.forgejo/workflows'
+root = os.environ.get('C28_CENSUS_ROOT') or '.'
+GATE = 'if [ "$EVENT' + '_NAME" != workflow_call ]; then'
+TOKENS = ('ci/last-built', 'advance' + '-marker', 'bump_sha',
+          'MARKER_SHA', 'EVENT_MARKER', 'marker' + '..sha')
+ALLOW = {
+    ('workflows/main-sync.yaml', 'ci/last-built'): 1,
+    ('workflows/build-charts.yaml', 'bump_sha'): 4,
+    ('scripts/cf159-tag-bootstrap.sh', 'ci/last-built'): 3,
+}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t38: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+# Half 1: the call-side gate shape is extinct, the push arm stays extinct.
+need(os.path.isdir(fleet), f'fleet dir {fleet!r} absent (C28_FLEET_DIR retargets it)')
+fleet_files = sorted(f for f in os.listdir(fleet) if f.endswith('.yaml'))
+for f in fleet_files:
+    raw = open(os.path.join(fleet, f)).read()
     if '!= push' in raw:
-        print(f'FAIL: t38: {f} still carries a `!= push` gate arm — the push belt is retired (D56; C04 unified on the workflow_call-only shape before both deaths)', file=sys.stderr)
+        print(f'FAIL: t38: {f} carries a `!= push` gate arm — the push belt is retired (D56; C04 unified on the workflow_call-only shape before ALL its readers died)', file=sys.stderr)
         sys.exit(1)
-
-raw = open('.forgejo/workflows/build-charts.yaml').read()
-n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
-if n != 1:
-    print(f'FAIL: t38: build-charts.yaml carries {n} {GATE!r} line(s), expected exactly 1 (the shadow-compare resolver is call-side-gated and alive until C28 — the belt this leg keeps pinning)', file=sys.stderr)
-    sys.exit(1)
-for f in ('build-containers.yaml', 'coder-template-push.yaml'):
-    raw = open('.forgejo/workflows/' + f).read()
+for f in ('build-charts.yaml', 'build-containers.yaml', 'coder-template-push.yaml'):
+    raw = open(os.path.join(fleet, f)).read()
     n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
-    if n != 0:
-        print(f'FAIL: t38: {f} carries {n} {GATE!r} line(s), expected ZERO — C27 cut these lanes to per-object ledgers and the call-side resolver died with the aggregate read; a surviving gate line is a resurrected resolver (AC1 exact-survivor census: neither lane is a survivor)', file=sys.stderr)
-        sys.exit(1)
+    need(n == 0,
+         f'{f} carries {n} {GATE!r} line(s), expected ZERO — C28/D81 deleted build-charts\' last marker reader (the shadow resolver), so no builder\'s call-side gate survives; a reappearing gate line is a resurrected resolver (the C27 census had already cut the other two lanes to zero)')
+
+# Half 2: the six-token census over the whole governed scope.
+found = {}
+
+
+def scan(path, label):
+    try:
+        raw = open(path, errors='ignore').read()
+    except OSError:
+        return
+    for t in TOKENS:
+        n = raw.count(t)
+        if n:
+            found[(label, t)] = n
+
+
+need(os.path.isdir(fleet) and os.path.isdir(os.path.join(root, 'scripts')),
+     f'census scope incomplete under root {root!r} (scripts/ missing; C28_CENSUS_ROOT retargets the doc/script scope)')
+for f in fleet_files:
+    scan(os.path.join(fleet, f), 'workflows/' + f)
+for f in sorted(os.listdir(os.path.join(root, 'scripts'))):
+    if f.endswith('.sh'):
+        scan(os.path.join(root, 'scripts', f), 'scripts/' + f)
+doc_dirs = ('skills', '.rulesync', '.opencode/skills')
+for d in doc_dirs:
+    dd = os.path.join(root, d)
+    need(os.path.isdir(dd), f'{d}/ missing under census root {root!r} — the census scope is the fleet + scripts + ALL doc carriers (the C28 docs sweep must clear these)')
+    for dp, dirnames, filenames in os.walk(dd, followlinks=True):
+        dirnames[:] = [x for x in dirnames if x != '.curated']
+        for f in sorted(filenames):
+            if f.endswith(('.md', '.mdc', '.json')):
+                scan(os.path.join(dp, f), os.path.relpath(os.path.join(dp, f), root))
+scan(os.path.join(root, 'AGENTS.md'), 'AGENTS.md')
+
+actual = dict(ALLOW)
+for key in set(found) | set(ALLOW):
+    want = ALLOW.get(key, 0)
+    got = found.get(key, 0)
+    need(got == want,
+         f'dead-vocabulary census: {key[0]} names {key[1]!r} {got} time(s), expected {want} — the C28 allow-list is EXACT (main-sync\'s retirement-record ref mention=1, build-charts bump_sha plumbing=4, cf159-tag-bootstrap ci/last-built=3, everything else zero incl. every doc); a survivor outside it is an unswept reader/prose, a shortfall inside it is a lost retirement record or broken bump plumbing (MEASURE-WINS: the landed tree may move these constants only with a measured record)')
 PY
 then
   fail "t38: see the t38 detail above"
 fi
-ok "t38: cross-file gate census — build-charts keeps its exactly-one workflow_call-only gate (shadow-compare resolver alive to C28), build-containers and coder-template-push carry ZERO gate lines (their resolvers died at C27; a reappearance is a resurrection — AC1 census), and no builder carries a push arm (C04 AC1; C27 re-aim)"
+ok "t38: dead-vocabulary census — ZERO workflow_call gate lines in all three builders (the last gated reader died at C28/D81; a reappearance is a resurrected resolver), zero push arms fleet-wide (D56), and the six marker-era tokens hold EXACTLY the three-file survivor allow-list: main-sync's single retirement-record ci/last-built mention, build-charts' four lane-internal bump_sha lines, cf159-tag-bootstrap's three (the migration source) — docs included, everything else zero (C04 AC1 re-aimed through C27/C28; MEASURE-WINS)"
 
 # --- t39: forgejo.* context family — github.* reads AND the retired payload
 #     base are banned (C04 AC1; C25 re-aim) ---------------------------------
@@ -3559,7 +3473,7 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 52 workflow run blocks + 6 script lines (C27 recount) ---
+# --- t45: the set -euo pipefail invariant — 50 workflow run blocks + 6 script lines (C28 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
 # occurrence count (C26 recount — MEASURE-wins law stands): 52 workflow run
 # blocks across EIGHT files (build-charts 16→18 at the per-object-tag
@@ -3594,6 +3508,12 @@ ok "t44: executed diag gates in build-containers + builder-bootstrap — unset v
 # (the containers lane's C26 pair, ported). The charts lane byte-unmoved
 # (main-sync.yaml is byte-frozen this chunk; only the resolver census
 # moves). The constants below carry the C27 record (MEASURE-WINS).
+# C28 (marker retirement, D81): the measure on the staged C28 shape is
+# per-file 17/14/0/8/3/2/3/3 — TOTAL 50. build-charts 18→17: the resolver
+# step (its own run-headed block) dies with the shadow window. main-sync
+# 1→0: the marker write was the file's last run block (pure call
+# orchestration now, C28 AC1). Everything else byte-unmoved. MEASURED on
+# the staged shape (C28_FLEET_DIR), MEASURE-WINS.
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3618,7 +3538,7 @@ FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push',
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 18, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 8,
+EXPECTED = {'build-charts': 17, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3658,15 +3578,17 @@ def flipped_count(path, old, new):
 
 
 tot = 0
+fleet = os.environ.get('C28_FLEET_DIR') or '.forgejo/workflows'
 for f in FILES:
-    p = '.forgejo/workflows/' + f + '.yaml'
+    p = os.path.join(fleet, f + '.yaml')
     need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (C22 retired the set-dind-debug lane; t1 of forgejo-ci-surface fences the same set)')
     c = count_blocks(p)
-    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6)')
+    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write)')
     tot += c
-    fc = flipped_count(p, 'set -euo pipefail', 'set -u')
-    need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 52, f'total workflow run blocks is {tot}, expected 52 (C27 recount: the marker-era death on the two container lanes moves ONLY the split — build-containers 15→14 as the marker-resolver block dies, coder-template-push 7→8 as the resolver dies and the ledger + final-mint blocks join (the C26 containers pair ported) — so TOTAL stays 52, MEASURED on the staged ledger-era workflows, D66/D68/D70; the rest unmoved: build-charts 18, main-sync 1 (byte-frozen this chunk), bootstrap/renovate/fan-outs 3/2/3/3; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+    if EXPECTED[f]:
+        fc = flipped_count(p, 'set -euo pipefail', 'set -u')
+        need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
+need(tot == 50, f'total workflow run blocks is {tot}, expected 50 (C28 recount: the marker retirement deletes TWO run blocks — build-charts 18→17 as the resolver step dies with the shadow window, main-sync 1→0 as the marker write dies with the writer (pure call orchestration, C28 AC1) — everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged C28 shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3702,7 +3624,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 52 workflow run blocks across the eight workflow files (18/14/1/8 for the lane files — C25's publish-tag guard+mint joined the charts lane (16→18), C26's ledger+mint joined the containers lane while its ghcr-side N-derive block died (14→15), and C27's marker-era death moves the SPLIT only: build-containers 15→14 (resolver block dies) and coder-template-push 7→8 (resolver dies, ledger+mint join — the C26 pair ported), 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C27 recount: TOTAL stays 52 recorded per MEASURE-WINS) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 50 workflow run blocks across the eight workflow files (17/14/0/8 for the lane files — C25's publish-tag guard+mint joined the charts lane, C26's ledger+mint joined the containers lane, C27 moved the split, and C28's marker retirement deletes TWO blocks: build-charts 18→17 (resolver step dies with the shadow window) and main-sync 1→0 (the marker write dies with the writer — pure call orchestration, C28 AC1); 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C28 recount recorded per MEASURE-WINS on the staged shape) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every block-bearing file (C02 AC6, D2; C24 roster gain: zero workflow bytes)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
@@ -3840,9 +3762,9 @@ ok "t47: the needs-shape ruling pin — bump [test-build, changes], release + fo
 # input shape with the charts-domain sentence (D66 ruling 6 — the manual
 # escape hatch). The detect site reads it with the dual-read +
 # leaked-literal guard, the all-arm announces base=all-input, and NOTHING
-# of the select wiring touches the marker region (D28: detection bypass,
-# not safety bypass — the resolver stays byte-shape, write-free). t34's
-# outputs declaration survives the sibling insertion too.
+# of the select wiring touches the marker region — and after C28/D81 there is
+# NO marker region any more: the resolver step is DELETED, which this leg now
+# pins as absence. t34's outputs declaration retired with the writer too.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -3890,36 +3812,41 @@ need(re.search(r'(?i)echo.*(unresolved|literal|leak|guard)', blob), 'the leaked-
 need('base=all-input' in blob, 'the all-arm carries no base=all-input announce (D21: the winning arm names itself)')
 need(re.search(r'\ball\b', blob), 'the detect arm never compares against the all token (D21 grammar case-strict)')
 need('SELECT' in blob, 'SELECT never appears at the detect site (env value or body variable)')
-# D28: the marker region is select-irrelevant — resolver byte-shape + zero writes.
-res = next((s for s in steps if isinstance(s, dict) and s.get('id') == 'marker'), None)
-need(isinstance(res, dict), 'the resolve-last-built-marker step vanished (the C07 edits are confined to the changes-job SELECT arm; t30 owns the resolver battery)')
-rbody = str(res.get('run', ''))
-need('workflow_call' in rbody and 'ci/last-built' in rbody and 'sha=' in rbody,
-     'the resolver step body changed shape — the marker ref is still RESOLVED but unused by the all-arm (D21/D28: the pinned marker steps stay byte-untouched)')
-need('git push' not in blob, "the changes-job select arm pushes — the marker WRITE law is advance-marker's alone (D54 single writer; D28 confirms zero changes to any marker write)")
+# C28/D81 INVERSION (the D28 byte-shape pin flipped): the resolver step must
+# be ABSENT — no step with id marker, no ci/last-built read anywhere in the
+# changes job. The ref is being deleted (D81 owner leg); a resurrected reader
+# of it is the retired aggregate class re-entering.
+res = [s for s in steps if isinstance(s, dict)
+       and (s.get('id') == 'marker'
+            or 'ci' + '/last-built' in str(s.get('run', '')) + str(s.get('name', '')))]
+need(not res,
+     f'the changes job carries resolver step(s) {[str(s.get("id") or s.get("name")) for s in res]} — C28/D81 DELETED the last-built resolver with the aggregate ref (t30 burned; t38 census fences the file-wide side): a re-appearing read targets a ref under deletion')
+need('git push' not in blob, "the changes-job select arm pushes — main-sync pushes NOTHING post-C28 and the builders never wrote refs outside their own mint (t32 owns the writer-class fence)")
 PY
 then
   fail "t48: see the t48 detail above"
 fi
-ok "t48: inputs.select declared under workflow_call AND the C25-D5 workflow_dispatch arm (both carry the charts-domain grammar), the detect site carries the dual read + the leaked-literal guard with its announce + base=all-input + the SELECT contract, the marker resolver stays byte-untouched and write-free (C07 Task 3; D21/D27/D28; D66 ruling 6)"
+ok "t48: inputs.select declared under workflow_call AND the C25-D5 workflow_dispatch arm (both carry the charts-domain grammar), the detect site carries the dual read + the leaked-literal guard with its announce + base=all-input + the SELECT contract, and the changes job carries NO resolver step and no ci/last-built read (C28/D81 deleted it — the D28 byte-shape pin inverted to absence; C07 Task 3; D21/D27)"
 
-# --- t49: the select grammar executed on the detect block (C07 AC5, C25 re-key) --
+# --- t49: the select grammar executed on the detect block (C07 AC5; C28 re-pin) --
 # The changes-job detect body staged with the C05 t19-class block-extraction
 # harness: select interpolations become @SEL@ (sed-filled per scenario), all
 # other expressions empty. C25 re-keys the BLANK scenarios to the per-object
 # ledger: the fixture seeds the C24-suite shape — helper in scripts/, tags
 # charts/a/2026.1.1 + charts/b/2026.1.1 at the first commit, b touched in
 # the second — so the blank arm answers exactly ["b"] from the LEDGER (the
-# byte-for-behavior anchor moves from the marker chain to the ledger, same
-# answer on this fixture), an empty marker changes the SHADOW line only, and
-# an untagged chart added by the a8 scenario enters announced (first-fire).
-# The value arms (all/list/ALL) are range-independent and stay as folded.
+# byte-for-behavior anchor moved from the marker chain to the ledger). C28/
+# D81 re-pins the marker env: the staged block reads NO marker env any more —
+# a1 (EVENT_MARKER set) and a2 (unset) must answer IDENTICALLY with no shadow
+# line and no warning anywhere (the observation window is CLOSED; any shadow
+# emit from the staged block is a resurrected resolver). The value arms
+# (all/list/ALL) are range-independent and stay as folded.
 leg_t49() {
   local sdir
   sdir=$(mktemp -d /tmp/opencode/forgejo-build-charts-t49.XXXXXX) \
     || { printf 'FAIL: t49: harness could not stage the scratch dir\n' >&2; return 1; }
   mkdir -p "$sdir/repo/charts/a" "$sdir/repo/charts/b" "$sdir/repo/charts/nomain" "$sdir/repo/scripts"
-  cp scripts/forgejo-tag-state.sh "$sdir/repo/scripts/" \
+  cp "${TAG_STATE_SCRIPT:-scripts/forgejo-tag-state.sh}" "$sdir/repo/scripts/" \
     || { printf 'FAIL: t49: harness could not stage the tag-state helper\n' >&2; return 1; }
   (
     cd "$sdir/repo" && git init -q . && git config user.email test@example.invalid && git config user.name test
@@ -3967,23 +3894,25 @@ PY
 
   # a1 blank == the ledger answer: charts/b moved past its tag, charts/a did
   # not — the per-object chain answers ["b"] (C25 moved the anchor from the
-  # marker range to the ledger; same observed answer on this fixture).
+  # marker range to the ledger; C07 AC5 anchor).
   run_t49 a1 '' EVENT_NAME=workflow_call "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
   [ "$(cat "$sdir/a1.rc")" = 0 ] || { printf 'FAIL: t49: the blank ledger run exited %s — see %s\n' "$(cat "$sdir/a1.rc")" "$sdir/a1.log" >&2; return 1; }
   [ "$(charts_of "$sdir/a1.out")" = '["b"]' ] \
     || { printf 'FAIL: t49: blank answered %s, expected ["b"] from the per-object ledger — b moved past charts/b/2026.1.1, a did not (C25/D66-3; C07 AC5 anchor re-keyed)\n' "$(charts_of "$sdir/a1.out")" >&2; return 1; }
+  grep -q 'shadow' "$sdir/a1.log" \
+    && { printf 'FAIL: t49: the ledger run emitted a shadow line — the shadow-compare window is DEAD vocabulary post-C28/D81 (any emit means the resolver class re-entered)\n' >&2; return 1; }
 
-  # a2 an empty marker moves ONLY the shadow line: the ledger still answers
-  # ["b"], the shadow says marker=[] diverges and warns (C25-D1 — the
-  # retired chain is observation, never the answer).
-  run_t49 a2 '' EVENT_NAME=workflow_call EVENT_MARKER= "EVENT_SHA=$C2"
-  [ "$(cat "$sdir/a2.rc")" = 0 ] || { printf 'FAIL: t49: the blank no-marker run exited %s — see %s\n' "$(cat "$sdir/a2.rc")" "$sdir/a2.log" >&2; return 1; }
+  # a2 the marker env is IGNORED (C28 re-pin): with EVENT_MARKER fully unset
+  # the answer is IDENTICAL to a1 — CHARTS stays ["b"] — and the fire is
+  # calm: no shadow emit, no warning (the C25-D1 observation retired with
+  # the aggregate ref; the ledger answer is the whole story).
+  run_t49 a2 '' EVENT_NAME=workflow_call "EVENT_SHA=$C2"
+  [ "$(cat "$sdir/a2.rc")" = 0 ] || { printf 'FAIL: t49: the blank no-marker-env run exited %s — the detect block must not read the deleted env (C28/D81)\n' "$(cat "$sdir/a2.rc")" "$sdir/a2.log" >&2; return 1; }
   [ "$(charts_of "$sdir/a2.out")" = '["b"]' ] \
-    || { printf 'FAIL: t49: the no-marker call answered %s — the ledger does not read the marker; only the shadow line may change (C25-D1)\n' "$(charts_of "$sdir/a2.out")" >&2; return 1; }
-  grep -q 'shadow: marker=\[\]' "$sdir/a2.log" \
-    || { printf 'FAIL: t49: the no-marker run lost the shadow-compare emit (or emitted a non-empty marker set) — C25-D1 speaks on every call-side fire\n' >&2; return 1; }
-  grep -q '::warning::shadow divergence' "$sdir/a2.log" \
-    || { printf 'FAIL: t49: marker=[] vs tags=["b"] did not announce the divergence — the C28 retirement decision reads exactly this line\n' >&2; return 1; }
+    || { printf 'FAIL: t49: no-marker-env answered %s, expected the a1-identical ["b"] — the ledger never read the marker and post-C28 NOTHING may\n' "$(charts_of "$sdir/a2.out")" >&2; return 1; }
+  if grep -q 'shadow' "$sdir/a2.log" || grep -q '::warning::' "$sdir/a2.log"; then
+    printf 'FAIL: t49: the no-marker-env fire spoke the retired chain (shadow emit or warning) — post-C28/D81 every call-side fire is shadow-free and calm (the observation window closed)\n' >&2; return 1
+  fi
 
   # a3 all with marker: the DIFF is bypassed, no warning, base names itself.
   run_t49 a3 'all' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
@@ -4036,7 +3965,7 @@ PY
   grep -q 'first-fire' "$sdir/a8.log" \
     || { printf 'FAIL: t49: the untagged chart entered silently — the helper announces first-fire, the detect step passes stderr through (C25-D1/D66)\n' >&2; return 1; }
   rm -rf "$sdir"
-  ok "t49: executed select grammar on the staged changes-job block — blank==per-object-ledger answer on the tagged fixture AND the no-marker fire whose ledger answer STANDS while only the shadow line diverges (C25-D1), all==full gated set with the DIFF bypassed + base=all-input + no warning, trimmed list selects exactly (range-independent), unknown/gated-out/ALL all drop announced, the untagged chart enters first-fire announced (C07 AC5; C25 re-key)"
+  ok "t49: executed select grammar on the staged changes-job block — blank==per-object-ledger answer on the tagged fixture AND the no-marker-env fire answering IDENTICALLY with zero shadow lines and zero warnings (C28/D81: the detect block reads no marker env and the observation window is closed), all==full gated set with the DIFF bypassed + base=all-input + no warning, trimmed list selects exactly (range-independent), unknown/gated-out/ALL all drop announced, the untagged chart enters first-fire announced (C07 AC5; C25 re-key; C28 re-pin)"
 }
 leg_t49 || fail "t49: see the t49 detail above"
 
@@ -4430,7 +4359,7 @@ if '${{' in body:
     sys.exit(1)
 
 git = shutil.which('git')
-helper = os.path.abspath('scripts/forgejo-tag-state.sh')
+helper = os.path.abspath(os.environ.get('TAG_STATE_SCRIPT') or 'scripts/forgejo-tag-state.sh')
 root = tempfile.mkdtemp(prefix='forgejo-t55.')
 problems = []
 
