@@ -12,9 +12,10 @@
 # hugo-pipeline; docker is the default and the shape this file ships):
 #   docker — the pod below: privileged DinD sidecar + runner container, the
 #            5-label baked job-image set (four act-24.04-family labels on
-#            git.spencerslab.com/curatedforest/forgejo-runner — the dev
-#            release overrides the list with its own registry's refs in
-#            its services slice, cf-6 run-1 2026-11-22; ubuntu-22.04
+#            git.spencerslab.com/curatedforest/forgejo-runner, a set every
+#            release rides since the owner ruling 2026-12-04 (AD-159)
+#            retired the dev slice's own-registry override of cf-6 run-1
+#            (2026-11-22); ubuntu-22.04
 #            plain act), DOCKER_HOST at the in-pod socket, shared into
 #            job containers via config container.docker_host (cf-6,
 #            2026-11-21).
@@ -120,13 +121,14 @@ runner:
   # ubuntu-24.04, docker, node22) name
   # git.spencerslab.com/curatedforest/forgejo-runner — the repo-built
   # image (containers/forgejo-runner: helm and cr baked over the
-  # act-24.04 base) on the INFRA instance registry, which the gpu
-  # release rides as the default. The pull is done by the in-pod dind
-  # daemon with no credentials, so these refs only work while the
-  # package is anonymously readable. The dev release overrides the
-  # whole list in its services slice to pull the same build from its
-  # own registry (git.scifi.farm) — a runner never cross-pulls another
-  # instance's copy. ubuntu-22.04 stays a plain act tag in every set
+  # act-24.04 base) on the INFRA instance registry. The pull is done by
+  # the in-pod dind daemon with no credentials, so these refs only work
+  # while the package is anonymously readable. EVERY release rides this
+  # set: the owner ruling 2026-12-04 (AD-159) retired the dev slice's
+  # own-registry override — the dev registry's calendar copy was never
+  # reliably populated (its NAME_UNKNOWN gap froze every baked-label job
+  # from 2026-11-27) and the single pin site drops the drift class that
+  # gap exposed. ubuntu-22.04 stays a plain act tag
   # (no job requests it, and a 24.04-content image behind a 22.04
   # label would lie about its OS). The 26.11.5 is fan-minted: the
   # post-merge build fan (2026-11-27) built it from the baked
@@ -135,15 +137,9 @@ runner:
   # provenance — owner-built and pushed to both registries by hand
   # 2026-11-22, not minted by the containers-build pipeline. The pins
   # are immutable calendar tags and no renovate manager reads these
-  # lines or the dev slice's — and the dev ROLE's builds never mint
-  # calendar tags, so a new tag's dev-side copy is an owner
-  # precondition (the dev registry's package was absent —
-  # NAME_UNKNOWN — as of 2026-11-27): a bump is therefore manual
-  # across BOTH pin sites AND BOTH registries:
-  # push the new tag to git.spencerslab.com and git.scifi.farm, then
-  # move the chart default and the dev slice together; a site or
-  # registry left behind rides its old immutable tag forever,
-  # silently. Rolling refs are forbidden here (":main"/":latest"
+  # lines, so a bump is manual at this single site and the whole fleet
+  # follows on its next sync. Rolling refs are forbidden here
+  # (":main"/":latest"
   # included) — these runners never re-pull a tag they have cached, so
   # a floating pin would freeze silently at first-pull content, while
   # a wrong calendar pin fails loudly as a pull error.

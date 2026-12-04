@@ -132,7 +132,9 @@ PUBLIC act-22.04 label instead of the baked image (that inversion is the
 whole point: it is the bootstrap paradox the lane exists to break), fires
 only on `workflow_dispatch` with no input at all (owner ruling
 2026-11-22: the dispatch is the button; it mints exactly this one image),
-stays confined to `prod`-role instances by a narrow ROLE guard, and
+fires on `prod`- and `dev`-role instances (membership widened to
+`{dev, prod}` by owner ruling 2026-12-04, AD-159; the guard stays inert on
+an unset ROLE), and
 publishes the same three tags to the building instance's own registry
 ONLY, walking that registry's calendar tags alone — a bare dispatch
 (re)mints exactly this image and nothing reaches ghcr from this lane
