@@ -32,6 +32,12 @@ RUN git clone https://github.com/assafelovic/gpt-researcher.git /src \
     && rm -rf /src
 
 RUN npm install --legacy-peer-deps
+# csstype >=3.2 widened SVG pathLength to include "none", which framer-motion 9
+# (pinned ^9.0.2 upstream) predates: next build's typecheck dies on
+# CSSProperties-vs-MotionStyle (run 454, ResearchSidebar.tsx). csstype is
+# build-time only, so an unpinned-in-package.json overlay at 3.1.3 fixes the
+# typecheck; the later `npm prune --production` removes it from the image.
+RUN npm install --no-save --legacy-peer-deps csstype@3.1.3
 # next.config.mjs imports @ducanh2912/next-pwa, and `next start` re-evaluates
 # the config at runtime — but upstream lists it under devDependencies, so the
 # prune below would strip it and crash the container. Promote it to a
