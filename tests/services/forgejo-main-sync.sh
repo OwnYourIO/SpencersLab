@@ -28,7 +28,7 @@
 # never leave a stale anchor red-free.
 # C17 (dind prevention package) added t24 (the then-14-site dind debug toggle
 # roster across the four fan workflows), t25 (the job-timeout grid over all
-# 19 jobs + step-level 3 on exactly the nine output-free diag/leg-guard
+# 20 jobs + step-level 3 on exactly the ten output-free diag/leg-guard
 # steps) and t26 (the five uses: call jobs carry no steps). C18 (owner ruling
 # 2026-12-02: "create a separate workflow that accepts input") REMOVED those
 # 14 in-lane toggles: t24 pinned the replacement dispatch-only
@@ -1710,11 +1710,11 @@ ok "t23: the close-fence law + the C16 materialization law — every callee reac
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on EVERY job of the four files per the Task-3 table
 # (call jobs 90 = the owner call over the worst serial chain ≈85; p95×1.5 with
-# a 10-min floor elsewhere), and step-level 3 on EXACTLY the nine output-free
-# diag/leg-guard steps. The seven output-producing steps NEVER carry a step
+# a 10-min floor elsewhere), and step-level 3 on EXACTLY the ten output-free
+# diag/leg-guard steps (C25 charts publish-tag leg guard joins). The seven output-producing steps NEVER carry a step
 # timeout: forgejo/runner #1715 drops a timeout-killed step's GITHUB_OUTPUT
 # writes — the C05 unresolved-literal class re-opened. Any step-level timeout
-# outside the nine reddens (the lane-completes stay byte-inert, job-bounded
+# outside the ten reddens (the lane-completes stay byte-inert, job-bounded
 # only).
 if ! python3 - "$WF" <<'PY'
 import os, sys, yaml
@@ -1725,12 +1725,14 @@ TIME = {'main-sync.yaml': {'push-mirrors': 90, 'build-containers': 90, 'build-ch
         'build-containers.yaml': {'detect-changes': 10, 'build-release': 30, 'build-pr': 30,
                                   'lane-complete': 10},
         'build-charts.yaml': {'changes': 10, 'test-build': 15, 'bump': 20, 'release': 15,
-                              'forgejo-publish': 15, 'lane-complete': 10},
+                              'forgejo-publish': 15, 'publish-tag': 10, 'lane-complete': 10},
         'coder-template-push.yaml': {'detect-changes': 10, 'push': 30, 'lane-complete': 10}}
-# The nine step-3s as (file, lowercased step name) -> count: five diag + four
-# leg guards (C17-4 corrected the brief's three-diag figure to the measured five).
+# The ten step-3s as (file, lowercased step name) -> count: five diag + five
+# leg guards (C17-4 corrected the brief's three-diag figure to the measured
+# five; C25 adds the charts publish-tag leg guard — the tenth). The dict name
+# NINE is kept as the historical label; its values are the ten.
 NINE = {('build-containers.yaml', 'diag'): 3, ('build-containers.yaml', 'leg guard'): 2,
-        ('build-charts.yaml', 'leg guard'): 1,
+        ('build-charts.yaml', 'leg guard'): 2,
         ('coder-template-push.yaml', 'diag'): 2, ('coder-template-push.yaml', 'leg guard'): 1}
 # The seven output-producing steps (never step-timeout-bearing, AC4).
 OUT = {('build-containers.yaml', 'resolve last-built marker'),
@@ -1752,7 +1754,7 @@ step3 = {}
 for fname, want_jobs in TIME.items():
     jobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
     need(set(jobs) == set(want_jobs),
-         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 19-job map; a job added or renamed must join the table first (C17 Task 3)')
+         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 20-job map; a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
     for jn, want_to in want_jobs.items():
         got = jobs[jn].get('timeout-minutes')
         need(got == want_to,
@@ -1762,18 +1764,18 @@ for fname, want_jobs in TIME.items():
                 continue
             nm = (s.get('name') or '').strip().lower()
             need(s.get('timeout-minutes') == 3 and nm in ('diag', 'leg guard'),
-                 f'{fname}:{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — step-level bounds belong ONLY on the nine output-free diag/leg-guard steps (3 minutes)')
+                 f'{fname}:{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — step-level bounds belong ONLY on the ten output-free diag/leg-guard steps (3 minutes)')
             need((fname, nm) not in OUT,
                  f'{fname}:{jn}: output-producing step {s.get("name")!r} wears a step timeout — #1715 drops a timeout-killed step\'s GITHUB_OUTPUT writes (the C05 unresolved-literal class); job-level bounds only here')
             step3[(fname, nm)] = step3.get((fname, nm), 0) + 1
 need(step3 == NINE,
-     f'step-level timeout map {step3} != the nine named diag/leg-guard steps {NINE} — exactly nine 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; four leg guards: containers release/pr, charts test-build, coder push)')
-print('  (19 job timeouts + 9 step timeouts verified across the four files)')
+     f'step-level timeout map {step3} != the ten named diag/leg-guard steps {NINE} — exactly ten 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; five leg guards: containers release/pr, charts test-build + publish-tag (C25-D4), coder push)')
+print('  (20 job timeouts + 10 step timeouts verified across the four files)')
 PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10}, coder {10,30,10}); step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the seven output-producing steps or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10,10} with publish-tag 10, coder {10,30,10}); step-level 3 lands on exactly the ten output-free diag/leg-guard steps (the charts publish-tag leg guard is the C25-D4 joiner); zero step timeouts on the seven output-producing steps or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper

@@ -401,16 +401,19 @@ ok "t8: with each rename landed, zero bare old-name/old-title tokens survive on 
 # build-containers (containers), coder-template-push (templates),
 # push-mirrors (destinations), push-argocd (roster clusters). One name on
 # all five; the SAME grammar sentence everywhere (BLANK = today per event,
-# `all` = full set, comma list with trim); build-charts is call-only (the
-# no-standalone-bump law). The executed grammar batteries live in the
-# paired suites (d-series, w-series, p8/p9, a9); this leg is the static
-# parity fence — drift between consumers is exactly the class D21's
-# per-file-duplication decision pays for, so the contract is pinned here.
+# `all` = full set, comma list with trim). C25/D66 ruling 6 moved
+# build-charts from call-only member to the FULL family: all five carry
+# both arms now (the standalone-bump safety lives in the ROLE guard and the
+# skip chain, pinned in the charts suite, not in a missing arm). The
+# executed grammar batteries live in the paired suites (d-series, w-series,
+# p8/p9, a9; charts: t48/t49); this leg is the static parity fence — drift
+# between consumers is exactly the class D21's per-file-duplication
+# decision pays for, so the contract is pinned here.
 if ! python3 - <<'PY'
 import sys, yaml
 
 FAMILY = {
-    'build-charts': {'call': True, 'dispatch': False},
+    'build-charts': {'call': True, 'dispatch': True},  # C25/D66 ruling 6
     'build-containers': {'call': True, 'dispatch': True},
     'coder-template-push': {'call': True, 'dispatch': True},
     'push-mirrors': {'call': True, 'dispatch': True},
@@ -453,8 +456,9 @@ for name, arms in FAMILY.items():
         desc = str((dsel or {}).get('description') or '').lower()
         if not ('all' in desc and 'comma' in desc):
             bad(f'{name}: dispatch select description {desc!r} drops the grammar sentence')
-    elif 'workflow_dispatch' in t:
-        bad(f'{name} gained a workflow_dispatch arm — build-charts is CALL-ONLY (the no-standalone-bump law, D53/D21)')
+    # C25/D66 ruling 6 retired the call-only member: every family member
+    # carries the dispatch arm now, so the former elif fence (a dispatch
+    # arm on build-charts was the CALL-ONLY violation) is GONE on purpose.
 
 # The retired spellings are GONE from their files (D21: env name follows the
 # input name; the dispatch-input rename leaves no alias behind — comment
@@ -508,7 +512,7 @@ PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on the four lanes; build-charts stays call-only; push-mirrors reads 'delivered' per D41), the containers/templates input names and MANUAL_* envs are gone, every grammar carrier documents the same blank/all/comma contract, and mirror-push.sh names the PAIRS-FILE channel with all three key aspects and zero dead C10 spellings or host literals (D21/D26/D29e/D30/D41)"
+ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on ALL FIVE lanes — C25/D66 ruling 6 joined charts to the dispatch family; push-mirrors reads 'delivered' per D41), the containers/templates input names and MANUAL_* envs are gone, every grammar carrier documents the same blank/all/comma contract, and mirror-push.sh names the PAIRS-FILE channel with all three key aspects and zero dead C10 spellings or host literals (D21/D26/D29e/D30/D41)"
 
 # --- t10: the family NON-membership pin (D30: OQ-C07-b narrow, OQ-C07-c out) ------
 # main-sync takes no select input (D27 verbatim), and renovate.yaml +
