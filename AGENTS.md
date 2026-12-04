@@ -251,10 +251,10 @@ role × permission matrix is in the `agents-sync` skill references
   `containers/<name>/<20yy.M.N>` tag peeling at an ancestor of HEAD,
   answered by `scripts/forgejo-tag-state.sh` — and a directory with no tag
   yet takes the full-tree fallback, so the first fan over an empty ledger
-  builds everything. The aggregate `marker..sha` range (the shared
-  `ci/last-built` ref) is retired as a read on this lane, along with the
-  whole `before..sha` payload fallback and the tip-only narrowing a called
-  run used to announce; a directory lagging its own ledger simply IS
+  builds everything. No aggregate range and no payload fallback is a read
+  on this lane any more (cf-159 C28/D81 retired the aggregate ref and its
+  whole reader class, the `before..sha` fallback and the tip-only
+  narrowing included); a directory lagging its own ledger simply IS
   changed, so a build a dead run lost is re-covered by the next fan. The
   detect job still checks out with `fetch-depth: 0` because those peel
   commits must resolve locally, and a PR diffs merge-base to head,
@@ -558,11 +558,12 @@ change.
 - Plans are `yyyy-mm-dd-<type>-<short-desc>.md` in `.agents/plans/` (`<type>` = `feat`|`bug`|`debug`|`dep`|…).
 - **Never bump versions or image tags by hand.** `build-charts.yaml` runs on the
   prod Forgejo Actions, invoked by `main-sync.yaml` on the prod-main fan
-  (per-object detection on the immutable `charts/<name>/<Y.M.N>` tags ledger —
-  each chart enters the changed set when it moved past its derived-latest tag
-  peel, answered by `scripts/forgejo-tag-state.sh` (cf-159 D66/D67); the shared
-  `ci/last-built` marker is still advanced on every green fan as the rollback
-  belt and shadow-compared against the ledger until C28 retires it): it bumps `Chart.yaml` `version` to the calendar
+  (five call jobs, this among them). Detection is per-object on the
+  immutable `charts/<name>/<Y.M.N>` tags ledger: each chart enters the
+  changed set when it moved past its derived-latest tag peel, answered by
+  `scripts/forgejo-tag-state.sh` (cf-159 D66/D67). The tags ledger is the
+  lane's only build state — the aggregate rollback ref and its writer job
+  were retired 2026-12-04 (C28/D81). It bumps `Chart.yaml` `version` to the calendar
   release `Y.M.N` (unpadded month) — same-month N+1, new-month N=1, a tree
   ahead of the clock fails loud — when changes land on Forgejo main
   (idempotent FF-only single-writer loop; GitHub learns

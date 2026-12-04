@@ -66,11 +66,11 @@ an `on:` filter.
       `HEAD` moves it. A directory with no tag yet has no lineage and
       takes the full-tree fallback, so the first fan over an empty ledger
       builds every image. A directory whose newest tag does not peel dies
-      loud instead of guessing a base. The aggregate `marker..sha` range
-      this lane used to diff (the shared `ci/last-built` ref) is gone: a
-      directory lagging its own ledger simply IS changed, so a build a
-      dead or cancelled run lost is re-covered by the next fan with no
-      shared pointer to move. The detect job's checkout carries
+      loud instead of guessing a base. No aggregate range is a read on this
+      lane any more: the aggregate ref and its whole reader class were
+      retired 2026-12-04 (cf-159 C28/D81), so a directory lagging its own
+      ledger simply IS changed, and a build a dead or cancelled run lost is
+      re-covered by the next fan. The detect job's checkout carries
       `fetch-depth: 0` because the walk reads history: at the shallow
       default those peel commits are absent locally and the diff dies on
       `bad object` (exit 128) — loud, never a silent partial set. The
@@ -106,8 +106,8 @@ an `on:` filter.
       derived base, which proves nothing was missed. These lines are
       run-log text; this Forgejo build surfaces nothing richer, and none
       of it is live-validated.
-    - ledger credit moves the way the old aggregate pointer did, but per
-      directory and only in step 4: the mint is the ledger's only writer,
+    - ledger credit moves per directory and only in step 4: the mint is the
+      ledger's only writer,
       it runs only when every push of that build succeeded, and the tags
       are immutable, so no ledger ever moves backwards and a failed
       directory re-covers itself next fan.

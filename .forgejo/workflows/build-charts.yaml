@@ -38,7 +38,6 @@ on:
   workflow_call:
     # D26/D31: flow-styled siblings hold this block's height (the :96 cite).
     inputs: {select: {description: 'Chart names to (re)build (blank = the per-object tags ledger detection, all = every chart with a Chart.yaml, comma-separated list = exactly those, items whitespace-trimmed)', type: string, default: ''}}
-    outputs: {bump_sha: {value: '${{ jobs.bump.outputs.bump_sha }}'}}
   # C25/D66 ruling 6: the manual-run escape hatch, the family select input
   # with the identical grammar sentence (blank/all/comma; the name is
   # select per D21). A dispatch green earns tags on the same code path.
@@ -66,50 +65,11 @@ jobs:
           # return an empty change set (V-6-1); show-progress: false drops the fetch progress block (per-ref summary: documented residual, D7).
           fetch-depth: 0
           show-progress: false
-      - name: resolve last-built marker
-        id: marker
-        env:
-          EVENT_NAME: ${{ forgejo.event_name }}
-        run: |
-          set -euo pipefail
-          # The marker is call-side (C15/D56: main-sync's called runs read
-          # it; the push arm is gone — C04 unifies the three builders on
-          # this workflow_call-only gate shape). C25/D73: after the tag
-          # cutover this output feeds ONLY the detect step's shadow-compare
-          # announce — the ledger is the real base; the resolver and the
-          # main-sync advance stay byte-stable until C28 retires the marker. Non-marker-side events
-          # still emit the output key: a step output that goes missing would
-          # reach detect() unset rather than empty, and an empty sha= is
-          # exactly the state the payload arms are specified against.
-          if [ "$EVENT_NAME" != workflow_call ]; then
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          marker=$(git ls-remote origin refs/heads/ci/last-built | cut -f1)
-          if [ -z "$marker" ]; then
-            # No marker yet: the payload arms answer, and this run's own
-            # green advance creates it.
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          if ! printf '%s' "$marker" | grep -Eq '^[0-9a-f]{40}$'; then
-            echo "build-charts: the marker ref answered a non-sha value: $marker" >&2
-            exit 1
-          fi
-          if ! git cat-file -e "$marker^{commit}"; then
-            # A history rewrite can orphan the marker: silently downgrading
-            # this fire to before..sha would re-open the hole the marker
-            # exists to close, so the run stops here with the owner verbs.
-            echo "build-charts: marker $marker is unreachable from this checkout — reset the marker ref to a reachable commit or delete it to fall back" >&2
-            exit 1
-          fi
-          echo "sha=$marker" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
       - name: Detect changed charts
         id: detect
         env:
           EVENT_NAME: ${{ forgejo.event_name }}
           EVENT_SHA: ${{ forgejo.sha }}
-          EVENT_MARKER: ${{ steps.marker.outputs.sha }}
         run: |
           set -euo pipefail
           # D21/D26 select, dual read + leaked-literal guard (D22's wiring
@@ -134,10 +94,9 @@ jobs:
           # the newest pick, an object with no tag at all included announced
           # (never built = re-covered now), an unreadable ledger entry dying
           # loud naming the tag (the C14 orphan posture inherited). The
-          # payload-era arms (marker..sha, tip-only, before..sha) retire
-          # with this chunk (D73: the marker survives ONLY as the shadow
-          # comparison below until C28 removes it; main-sync's advance keeps
-          # moving it meanwhile — the rollback belt).
+          # The payload-era arms (the aggregate ref range, tip-only, the
+          # before-range) are dead law (D66 ruling 3, D73; C28 retired the
+          # aggregate ref and its whole reader class — D81).
           # The select arms precede the ledger chain (D21/D28 order held):
           # 'all' = the full set through the empty-tree mechanics MINUS its
           # bootstrap warning (a deliberate whole-set is not a
@@ -192,28 +151,6 @@ jobs:
           # anomaly — the verified-empty info line stays, re-aimed.
           if [ -z "$CHANGED_FILES" ]; then
             echo "changed set verified empty: per-object tags cover the tree"
-          fi
-          # C25-D1 shadow window (D73): the legacy marker-derived set,
-          # computed for OBSERVATION ONLY — the ledger above is the answer.
-          # A clean `shadow:` line on a green fan is the observation C28's
-          # marker retirement waits on; a divergence announces loudly and
-          # still changes nothing. Call-side only (a dispatch carries no
-          # marker context); skipped under a select arm (nothing to compare
-          # a deliberate pick against).
-          if [ -z "$SELECT_RAW" ] && [ "$EVENT_NAME" = workflow_call ]; then
-            if [ -n "${EVENT_MARKER}" ]; then
-              LEGACY=$(git diff --name-only "${EVENT_MARKER}" "${EVENT_SHA}" -- charts/ \
-                | cut -d'/' -f2 | sort -u | { grep -E '^[a-z0-9-]+$' || true; } \
-                | jq -R . | jq -sc .)
-            else
-              LEGACY='[]'
-            fi
-            SHADOW_DIFF=$(jq -cn --argjson a "$LEGACY" --argjson b "$RESULT" \
-              '$a as $x | $b as $y | ($x - $y) + ($y - $x)')
-            echo "shadow: marker=${LEGACY} tags=${RESULT} diff=${SHADOW_DIFF}"
-            if [ "$SHADOW_DIFF" != "[]" ]; then
-              echo "::warning::shadow divergence marker=${LEGACY} tags=${RESULT} — the ledger and the retired marker chain disagree (C25-D1; the C28 retirement does not ride this fan)" >&2
-            fi
           fi
           # C16 AC5 ordering: HAS_CHANGES is the TRUE-empty test, computed on
           # RESULT BEFORE the sentinel swap; the swap then makes the matrix cell real.
@@ -373,7 +310,7 @@ jobs:
           # ledger-empty — every object's tag already covers its path, the
           # detection is verified-empty and mints nothing, so even a
           # triggering re-run cannot double-bump; the per-object tag
-          # idempotence IS the loop guard (it replaces the marker's).
+          # idempotence IS the loop guard.
           # ONE clock stamp per run (the build-containers month= law): all
           # retry attempts share one Y.M, so a straddle of UTC midnight on
           # the 1st cannot split a release lineage across two months. The
@@ -567,10 +504,10 @@ jobs:
             git diff --cached --quiet || git commit -m "$message"
             if git push origin HEAD:refs/heads/main; then
               echo "bumped and pushed: ${bumped}"
-              # The landed commit — B1 or the re-looped one — is the marker
-              # endpoint the interim advance rides (C14 task 4; D53: never
-              # the event sha, that tail re-feeds the bump's own charts/**
-              # edits into the next detection).
+              # The landed commit — B1 or the re-looped one — is what the
+              # bump job exports for the publish-tag mint (C14 task 4;
+              # D53: never the event sha, that tail re-feeds the bump's own
+              # charts/** edits into the next detection).
               echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
               exit 0
             fi
