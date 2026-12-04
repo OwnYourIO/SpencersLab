@@ -106,7 +106,8 @@ charts:
     namespace: default
     ServerSideApply: "false"
   # Client-only service: the runner dials out (forgejo-runner-dev
-  # in-cluster to dev-forgejo-http:3000), so it deliberately gets NO
+  # over https to git.scifi.farm, the public registration URL since the
+  # AD-159 run-114 ruling), so it deliberately gets NO
   # ingress.subdomains entry — the service trio's proxy leg is N/A by
   # design, not an oversight. The infra-instance runner was un-wired from
   # dev by user decision 2026-10-25; its registration relocated 2026-11-05
@@ -184,7 +185,17 @@ forgejo-runner-dev:
       runner:
         replicas: 10
   runner:
-    url: http://dev-forgejo-http:3000   # in-cluster, co-located (dev-forgejo runs in default on the same cluster — live-verified)
+    # Public https, prod-shaped (owner ruling 2026-12-04, AD-159 run 114):
+    # the registration URL flows into the jobs' forgejo.server_url context,
+    # and the registry lanes (builder-bootstrap, build-containers) derive the
+    # push target from it under the docker TLS law. The in-cluster http form
+    # of cf-6 (http://dev-forgejo-http:3000, "live-verified" for reach only)
+    # has no TLS on the service, so its derived registry host dies at
+    # "server gave HTTP response to HTTPS client" before any push. Clones
+    # now ride the cluster's own ingress (hairpin); the runners already
+    # reach public registries (ghcr, git.spencerslab.com job pulls), so DNS
+    # and egress are proven paths.
+    url: https://git.scifi.farm
     # No runner.labels key: the dev release rides the chart default's
     # five-label job-image set (owner ruling 2026-12-04, AD-159). The
     # own-registry override of cf-6-debug-forge-runner-docker-1
