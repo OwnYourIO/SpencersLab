@@ -103,7 +103,7 @@
   "single-session": "skipped (unchecked)",
   "follow-up-cards": "skipped (unchecked)"
  },
- "wave": 27,
+ "wave": 28,
  "chunks": {
   "C01": {
    "status": "done",
@@ -621,37 +621,37 @@
    "note": "C26 PLANNED 2026-12-04 (agent-plan) \u2014 CONTAINERS JOIN (D66 rulings 2/3): detect resolves the per-object containers/<name>/* ledger ONCE into an nmap job output (the shallow-build-jobs t12 wall decides the home); the ghcr+forge registry union-max N-walk DIES (registries become checked, not read), the bounded per-side manifest collision belt SURVIVES (publish-green/mint-red race); registry tags :yy.mm.N/:latest/:main + push order BYTE-FROZEN (AGENTS container law); new final step mints containers/<name>/<20yy.M.N> at the event sha on green (no bump commits in this lane \u2014 D70; PR lane zero-mint; dispatch hatch already exists -> ruling 6 free). next-n dies from forgejo-container-detect.sh; container-creation SKILL Calendar-N law + rulesync/AGENTS re-truth in-commit (pairing law). d7 dies, r2/t11/t15/t19 re-aim, t45 containers-per-file MEASURE (predicted net TOTAL 51->51). Marker stays read by detect this chunk (C27 flips). chunks/C26.md."
   },
   "C27": {
-   "status": "planned",
+   "status": "done",
    "wave": 27,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 2,
+   "review_rounds": 2,
+   "last_verdict": "APPROVED r2 (r1 CHANGES_REQUESTED on two EXECUTED mint blockers B1 mint-on-warn-skip + B2 whole-set-per-cell; both closed, r2 independently re-proved)",
    "depends_on": [
     "C26"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dbe9dff77ffexyzshEp3yBKgsR (r1 fold 53/55/15/14/8) + ses_dbe289754ffefu07yAGgjCoqUF (repair fold w16/w17/l13/d25 + re-cites) + ses_dbde2536affeIjx22ajJFW05Hg (post-dev pins t16/x5/fences/r2)",
+   "dev_session": "ses_dbe4a5c1cffeIfBgYs5A9CgD2C (impl vs reference wt2) + ses_dbe1c7965ffe2v9NtNhoOo9FBk (repair round)",
+   "review_session": "ses_dbe3f9161ffe6cKtJHJzsybhCA (r1 CHANGES_REQUESTED) + ses_dbe167b3affeDvGsQq8P9xsK3M (r2 APPROVED)",
+   "commits": "fold e157d2619, impl c03728790 (9 files +541/-547), repair-fold 05f116d8c, repair 6ea71c0ac",
+   "close_note": "C27 CLOSED 2026-12-04 (r2 APPROVED, zero blockers/majors/new-minors): containers + coder detect fully per-object-ledger (marker arms/resolver steps/MARKER_SHA dead; build-containers 631->585, coder-template-push 351->407, job graphs UNCHANGED); coder mints templates/<name>/<20yy.M.N state-only INSIDE the push job after the green push; vault-skip announces green and mints NOTHING (B1 class dead); per-cell scope keeps red siblings re-coverable (B2/D76); l13/d25 loud-die + PR select-blindness; byte-freezes 0 bytes across the whole sequence; D80 observation gate replaced by D81 owner ruling. Full r1/r2 verdicts in handoffs (chunks/C27.md append edit-walled).",
    "note": "C27 PLANNED 2026-12-04 (agent-plan) \u2014 DETECT CUTOVER COMPLETES + CODER JOINS (D73 flip, D72 fork EXECUTED PER OWNER RULING \u2014 the launch brief MUST carry it): containers detect drops the marker/payload chain for the per-object tag base (marker/tip-only/full-set/before arms die; all/SELECT/PR arms byte-stay); coder adopts templates/<name>/<20yy.M.N> state-only tags (mint-after-green-push at event sha, sha-named template versions UNTOUCHED per ruling-2 parenthetical) under Fork A [planned/recommended]; under Fork C the coder tasks drop AND C28 must not land (re-plan). After this chunk NO workflow reads ci/last-built (advance-marker still advances it \u2014 belt). Docs pairing rides (notes x2, SKILL, rulesync). Gates: >=1 green fan on the C25/C26 tree with a CLEAN shadow line + the recorded D72 ruling. OQ10 = the fork; the only open question of the tag era. chunks/C27.md."
   },
   "C28": {
-   "status": "planned",
+   "status": "done",
    "wave": 28,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED r1 (zero blockers/majors; retirement law + census + byte-stays independently proven; cmd_changed fix proven load-bearing old-vs-new)",
    "depends_on": [
     "C27"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dbe1257b7ffe9zM18aPtzFfmdP (retirement fold 23/54/34 + c8) + ses_dbde2536affeIjx22ajJFW05Hg (post-dev repairs t16/x5/fences/r2)",
+   "dev_session": "ses_dbdfbf3c2ffeMRziw8qnyVdqAy (9 files: advance-marker deleted, shadow/resolver/outputs-map dead, cmd_changed, docs census-zero)",
+   "review_session": "ses_dbdd6889affeCia26X0GhnfdK9 (APPROVED; ranked coder-note aggregate prose as final-review carry - landed e86180233)",
+   "commits": "fold 8a399e30c (-830/+532), dev 6f00ab107 (+72/-191 THE BELT GONE), repairs d44f1b410",
+   "close_note": "C28 CLOSED 2026-12-04 (APPROVED r1): THE MARKER RETIREMENT - main-sync five call jobs, ZERO git-push bytes, dated retirement record names ci/last-built EXACTLY ONCE; build-charts resolver+inline shadow+EVENT_MARKER+workflow_call outputs map DEAD (bump_sha plumbing byte-stayed = 4-token allow-list); helper cmd_changed standalone-assignment (c8); docs census-ZERO incl pipeline-push-pr twin; push-argocd C19 gate byte-identical (c7 guard locks comment-only going forward). Census law: ci/last-built lives ONLY in main-sync's retirement sentence + the contingency bootstrap script. >=2-fan landing gate VOID per D81. Owner legs: delete refs/heads/ci/last-built after >=2 green fans per instance; dev-instance bootstrap contingency-only.",
    "note": "C28 PLANNED 2026-12-04 (agent-plan) \u2014 THE MARKER RETIREMENT (D66 consequences, D73 step 4): advance-marker DELETED (main-sync 6->5 jobs, zero git push in the file, t45 main-sync 1->0), the C05 sanitizer family dies (successor = C25 peel-verify), build-charts resolver + shadow scaffolding + on.workflow_call.outputs.bump_sha die (bump step-level sha output STAYS for the in-workflow mint; t34 inverts), dead-vocabulary sweep = exactly three pinned survivor classes (dated retirement-record comment, burned-number suite narratives, the bootstrap's by-design marker read). push-argocd needs-gate byte-unchanged (D66 explicit consequence \u2014 ArgoCD truth is main's content); its comment re-truths. main-sync suite 26->23 predicted (t15/t16/t19 die, t3/t5/t7/t8/t13/t20/t23/t25/t26/t28 re-aim; MEASURE-WINS). Landing gate: >=2 green post-C27 fans. Owner legs after: delete refs/heads/ci/last-built; bootstrap the dev instance. chunks/C28.md."
   }
  },
