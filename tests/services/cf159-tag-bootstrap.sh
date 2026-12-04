@@ -666,7 +666,10 @@ leg_b8 || fail "b8: see the b8 detail above"
 
 # --- b9: a denied credential is a DEATH, not an empty ledger -----------------
 # The containers half reads each tags/list answer WITH its http status (the
-# build-containers.yaml:384-431 house pattern): 401/403 = the PAT itself was
+# read-with-status house pattern the C26 belt carries at
+# build-containers.yaml:385-425 — curl -w '%{http_code}' captured with the
+# body, the absence class tolerated, unexpected codes fatal naming the
+# endpoint): 401/403 = the PAT itself was
 # refused — die naming the env and the code; 404 = never published there —
 # tolerated PER REGISTRY, the surviving side still feeds the max; anything
 # else is fatal. The classes are pinned EXECUTED through the shim's status

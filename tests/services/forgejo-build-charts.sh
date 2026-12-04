@@ -3530,9 +3530,9 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 51 workflow run blocks + 6 script lines (C25 recount) ---
+# --- t45: the set -euo pipefail invariant — 52 workflow run blocks + 6 script lines (C26 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C25 recount — MEASURE-wins law stands): 51 workflow run
+# occurrence count (C26 recount — MEASURE-wins law stands): 52 workflow run
 # blocks across EIGHT files (build-charts 16→18 at the per-object-tag
 # cutover: publish-tag's leg guard + mint block). The C18 fold removed the 14 in-lane dind debug
 # toggle blocks C17 had added (build-charts 22→16, build-containers 18→14,
@@ -3554,9 +3554,9 @@ ok "t44: executed diag gates in build-containers + builder-bootstrap — unset v
 # step — the decomposition the containers suite's t20/t21/t23 pins make
 # mandatory) MEASURED 15 blocks on the containers lane: only the ghcr-side
 # derive block dies, the forge derive already rode the login block, mint
-# lands, the ledger lands. At the landing push this per-file count moves to
-# 15 and TOTAL to 52 with the record (MEASURE-WINS, C26 AC4); the constants
-# stay at the pre-C26 14/51 so the suite is green at test-authoring time.
+# lands, the ledger lands. The C26 landing commit measured the same split —
+# per-file 18/15/1/7/3/2/3/3, TOTAL 52 — and the constants move here with
+# that record (MEASURE-WINS, C26 AC4).
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3571,12 +3571,14 @@ FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push',
          'push-mirrors', 'push-argocd']
 # C22 recount (MEASURE-wins law stands): the four lane files carry one block
 # per step-bearing job (C18 shape) — build-charts 18 (C25: +2 from the
-# publish-tag leg guard and its mint block), build-containers 14,
+# publish-tag leg guard and its mint block), build-containers 15 (C26: −1 the
+# ghcr-side N-derive block, +1 the detect-job ledger block, +1 the final mint
+# block; the forge derive already rode the login block),
 # main-sync 1 (advance-marker's marker write), coder-template-push 7; the
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 18, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 7,
+EXPECTED = {'build-charts': 18, 'build-containers': 15, 'main-sync': 1, 'coder-template-push': 7,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3624,7 +3626,7 @@ for f in FILES:
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 51, f'total workflow run blocks is {tot}, expected 51 (C25 recount: build-charts 16→18 — the publish-tag leg guard and its mint block open with the directive, MEASURED on the staged per-object-tag cutover file — the rest unmoved: build-containers 14, main-sync 1, coder-template-push 7, bootstrap/renovate/fan-outs 3/2/3/3; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 52, f'total workflow run blocks is {tot}, expected 52 (C26 recount: build-charts 16→18 at the per-object-tag cutover — publish-tag guard + mint block; build-containers 14→15 — the ghcr-side N-derive block dies and the ledger + final-mint blocks join, MEASURED on the landed per-object-ledger tree, D66/D70; the rest unmoved: main-sync 1, coder-template-push 7, bootstrap/renovate/fan-outs 3/2/3/3; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3660,7 +3662,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 51 workflow run blocks across the eight workflow files (18/14/1/7 for the lane files — C25's publish-tag guard+mint join the charts lane, 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C26: the reference C26 shape measures containers-lane 15 / TOTAL 52 — the constants move with the record at the landing push, MEASURE-WINS per C26 AC4) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 52 workflow run blocks across the eight workflow files (18/15/1/7 for the lane files — C25's publish-tag guard+mint join the charts lane, C26's ledger+mint join the containers lane while its ghcr-side N-derive block dies (14→15, MEASURED on the landed tree), 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C26 landing: TOTAL 51→52 recorded per MEASURE-WINS/C26 AC4) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
