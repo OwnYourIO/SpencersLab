@@ -1263,6 +1263,16 @@
    "status": "TEST FOLD LANDED (e157d2619) - merge-safe (tests-only); C27 DEV HELD for the D80 clean-shadow fan report",
    "summary": "C27 fold complete: containers detect marker arms die (t17 d11 d13 d16-d21 burn; w7 refuses loud), coder lane gains ledger+mint pins (w6/w8/w9/w11/w12/w14/w15 re-aimed/new), t16 carries the file-wide zero-word law, t38 becomes the survivor-census + resurrection detector, t45 MEASURED 18/14/1/8/3/2/3/3 TOTAL 52 (C26 landed 52 - the 51-prediction superseded). Designed-red on HEAD: 8/2/8/7/2 legs; reference worktree /tmp/opencode/c27-wt2 green 53/55/15/14/8. main-sync 26 byte-frozen verified; three pre-existing reds named (t4/b9/g7) input-disjoint. Dev contract + docs surface (SKILL/overview/AGENTS regen, both notes rewrites) handed over; c27-wt declared stale.",
    "next_suggested": "OWNER LEG unchanged (D80): PR at latest tip (now e157d2619, test-only delta from the announced 8bdfbc1ec, zero production bytes) -> prod main -> first fan self-seeds -> report the first CLEAN-shadow green fan = C27 DEV green-light; then launch dev against chunks/C27.md + c27-wt2. C28 planning can run during the window"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T20:15+00:00",
+   "sessions": [
+    "dev ses_dbe4a5c1cffeIfBgYs5A9CgD2C (C27 implementation against reference worktree c27-wt2)"
+   ],
+   "status": "DEV LAUNCHED under D81 (owner removes the rollback belt - the clean-shadow observation gate is REPLACED by the ruling)",
+   "summary": "Owner ruling D81: belt OFF now. C27 (marker's last readers die + coder joins the templates/<name> ledger, Fork A) launched against the proven reference /tmp/opencode/c27-wt2; expected 53/55/15/14/8 green + main-sync 26 unchanged, AC1 census pins the survivors. Run 453 evidence on card: tag-era logic fired clean (first-fire 74 charts, one designed shadow divergence); the fan red was runner-infra (3 sentinel cells died at Set up job, #53614 class; pod-7 delete leg open); publish-tag was Blocked behind the smoke matrix -> ledger still unborn (0 tags) - the ruling-7 mint probe rides the next full fan. Order law intact: C28 lands only after C27 review; main-sync.yaml byte-freeze holds through C27.",
+   "next_suggested": "On C27 dev hand-back: commit (EXPLICIT PATHS), review (wt2 diff audit + AC1 census + executed first-fire/sentinel sims + teeth), close records, then C28 dev IMMEDIATELY (advance-marker job dies in main-sync.yaml, shadow window + EVENT_MARKER + bump_sha output map die, F2/F3/F5/F6/F7 unification sweep, docs pairing). Owner legs after C28: delete refs/heads/ci/last-built + dev-instance bootstrap (contingency runbook). Next full fan births the ledger: first-fire + publish-tag = ruling-7 probe"
   }
  ]
 }
