@@ -1834,3 +1834,23 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
 - OWNER LEGS (not repo scope): check the runner pods' dind image tags (#444
   partial-roll suspicion), land the branch, re-dispatch `set-dind-debug`
   `debug=true` — that dispatch is the hypothesis observation.
+
+**D61 LIVE OBSERVATIONS (2026-12-04, between plan and review):**
+
+- Partial-roll theory FALSIFIED by the owner's pod check: all ten
+  `gpu-forgejo-runner-gpu-0..9` carry `docker:29.9.3-dind` — the roll is
+  COMPLETE. The uniform exit-22 is therefore the fleet-wide 29.9.3 daemon
+  ANSWER, not pod drift; the #440-vs-#444 differential (same bytes, 29.9.2
+  green vs 29.9.3 red) stands in its strongest form.
+- #444 cell 7 final state: died at `Set up job 10m59s` — the stall is in
+  act's own container create/start against that pod's daemon, BEFORE the curl
+  step ran. That pod is on 29.9.3 like the rest: moby#53614-class per-container
+  stalls SURVIVE 29.9.3 (which fixes #54017, the daemon-wide API stall, only),
+  first observed post-upgrade. `kubectl delete pod gpu-forgejo-runner-gpu-7`
+  handed to the owner as the cleanup; timeouts remain the only repo-side
+  mitigation (R7), and a recurrence on the next fan is the trigger for a
+  runner-timeout follow-up card.
+- D61 stays HYPOTHESIS until the post-land re-dispatch (reviewer N1 recorded:
+  `/loglevel` appears in no published Engine-API swagger — the JSON-string
+  contract sentence is the D61-ruled bet, and the re-dispatch is its
+  observation). C20 landed at 201765fdc; suite 28 ok.

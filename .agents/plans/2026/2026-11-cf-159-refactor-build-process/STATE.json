@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-04T01:30+00:00",
+  "updated_at": "2026-12-04T03:05+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -499,20 +499,23 @@
       "depends_on": [
         "C18"
       ],
-      "commits": "plan records commit (this wave); tests/dev/review commits pending",
-      "close_note": null,
-      "depends_on": [
-        "C18"
-      ],
       "note": "C19 PLANNED 2026-12-03 (agent-plan; D53 own-model lane) — THE GATE SCOPE FIX on the D60 ENGINE FINDING. Evidence run #438 (commit bdd8d1057f, ~03:00Z 2026-12-03, first post-land fan): push-mirrors RED on an owner-side expired proxy-backup PAT, and the ONLY two jobs that did not run were advance-marker + push-argocd — both Blocked with EVERY need green and both the ONLY jobs carrying the C14b compound arm ⇒ on Forgejo 15.0.10 job-level failure() is RUN-WIDE, not needs-scoped (deterministic: mirror leg ~10 s vs builders ~15 min). Falsifies the shipped reading of D44(4)/D15 isolation and silently violated OQ10; with the PAT expired it froze the marker every fan (the D45/F1 storm precondition re-arming). FIX SCOPE (size S): the two if: lines become needs-scoped, shape (!cancelled() && (needs.X.result == 'success' || needs.X.result == 'skipped') && … ) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')), ONE clause per entry of the job's OWN needs list → advance-marker [build-containers, build-charts, push-coder-templates] 359 chars at :177, push-argocd [build-containers, build-charts] 257 chars at :256. Semantics preserved exactly: success-or-skipped releases (FINDING-1/D49), failure/cancelled freezes (D54 red-half + re-cover), !cancelled() stands, ROLE tail byte-equal, push-mirrors and every other job untouched, positive enumeration only (no fromJSON/always()/success()). C19-D1 re-truths D47 from byte-equality to SHAPE-equality (clause set = f(own needs); 3 vs 2 clauses). Four comment law-text sites APPEND-ONLY (advance-marker + push-argocd job blocks, header push-argocd paragraph, push-mirrors isolation sentence); the literal string 'failure(' may not appear anywhere in the file, prose included. Measured at plan time against the live battery + a simulated C19 tree: baseline 27 ok; exactly t3/t9/t15/t17/t20/t23 go RED (the six old-arm byte-pins, the fold roster), t21 goes red until dev re-cites the fan entry (151-168 → 157-175, file 259 → 274, coder-template-push.yaml 351 lines, 1-line edit); every other leg green; t45 does not move (main-sync 1 block, TOTAL 50); suite 27 → 28 with NEW t28 (gate-scope fence). Honest risk recorded, not hidden: .result support on 15.0.10 is not locally testable here — the runner builds the needs map per-need with a Result field and hyphenated needs dereference inside if: is fleet-proven (needs.detect-changes.outputs.*), but the fleet never asked for .result; a non-evaluating expression lands both jobs Blocked = today's frozen state = fail-safe, and the next post-merge fan IS the live-fire observation (D48 posture; both-Blocked-over-green is D46(11) escalation, never a third shape). DECISIONS D60 mirrored with the run-state evidence + the mirror-isolation ruling + the live-fire note. Owner legs (not repo scope): rotate the expired proxy-backup mirror PAT, land the branch, read the first post-land fan."
     },
     "C20": {
-      "status": "pending",
+      "status": "done",
       "wave": 20,
+      "dev_rounds": 1,
+      "review_rounds": 1,
+      "last_verdict": "APPROVED r1 (zero blockers/majors/minors; 3 record-only NITs incl N1 /loglevel-not-in-swagger carried under D61; 4/4 mutation teeth; fail-loud semantics live-proved on a unix-socket stub; --fail-with-body chain live-verified digest->noble-curl-8.5.0->added-7.76.0)",
       "depends_on": [
         "C19"
       ],
-      "plan_session": "ses_dc16ae088ffeuAq2YLvG5G7LXa",
+      "plan_session": "ses_dc16ae088ffeuAq2YLvG5G7LXa (takeover #8, setId 4289e278)",
+      "test_session": "ses_dc1453ad7ffe6Hilq2rTP9YuQN (t24-only fold; 6/6 teeth + 2 pin-isolation probes; released row at hand-back)",
+      "dev_session": "ses_dc13c5967ffe09l2T53dDLxlsR",
+      "review_session": "ses_dc138bf2fffe1IuJB5frooXtM1",
+      "commits": "plan de6e0ec70, test fold 6fa44390f, dev 201765fdc (lane file only, +7/-4, 59->62; review appended notes to chunks/C20.md)",
+      "close_note": "C20 CLOSED 2026-12-04 (r1 APPROVED): the /loglevel call now rides the Engine-API contract (Content-Type application/json + JSON-string body) and fails INFORMED (--fail-with-body + -w http=%{http_code}). Fleet evidence landed between plan and review: owner confirmed 10/10 runner pods on docker:29.9.3-dind (roll COMPLETE — #444's uniform exit-22 is the fleet-wide 29.9.3 answer, not pod drift) and cell 7 died at Set up job 10m59s = container-op stall BEFORE the curl = moby#53614 class ALIVE on 29.9.3 (29.9.3 fixes #54017 only; pod-7 delete handed to owner). D61 stays HYPOTHESIS until the post-land re-dispatch: 10/10 green = case closed; any red now prints the daemon's verbatim answer. Suite 28 ok t24-green; fleet = standing admits only (d21/b9/ci-t4/t8/g7-cleared); aislop 0/0.",
       "note": "C20 PLANNED 2026-12-04 (agent-plan; D53 own-model lane; takeover #8) — THE /loglevel CALL-SHAPE FIX on the set-dind-debug lane (live evidence runs #440/#444, byte-identical lane file): 8/10 green on docker:29.9.2-dind; after the owner's fleet restart to 29.9.3-dind (C17-A1) NINE cells uniformly red within ~1 s, ALL curl exit-22 after the requesting echo (socket reachable, daemon ANSWERED an HTTP error) + a minutes-long cell-7 pre-curl wedge (live #53614 class; statefulset partial-roll suspected — owner pod-image check). Prime suspect recorded AS HYPOTHESIS: moby 28+/29.x strict Content-Type validation on POST — the old call sends form-urlencoded media type with a LogLevel object body, the Engine API contract is a JSON-string body with application/json. C20 sends the contract (Content-Type application/json header + JSON-string -d body) and makes failures INFORMED (--fail-with-body prints the daemon error JSON; -w appends http=%{http_code} outside the -f body suppression — closes the C18 diagnostic gap where -f discarded the answer; --fail-with-body availability VERIFIED by chain: containers/forgejo-runner/Dockerfile:67 digest-pins the act-24.04 base = Ubuntu 24.04 curl 8.5.0, flag added in curl 7.76.0). Zero structural change: one step, one file, zero new run blocks (t45 stands 50), zero new files (NINE fence), matrix/timeout/if:-free construction stands; ruling A (run-block-scoped zero ||) and C18-D5 fail-loud semantics unchanged — red cells just become informed (curl -sSf: -S surfaces the transport reason too). Line count 59 to 62 MEASURED on the staged sim (paragraph-1 contract rewrite +1, dated #440/#444 differential line +1, curl continuation +1; ruling-A prose note byte-kept). Fold MEASURED not predicted: MAIN_SYNC_WF sim over the staged tree halts at EXACTLY t24 (t1-t23 green; FAIL names the old curl token) — roster = ONE t24 re-aim (curl-flags token, JSON-string body token, -w token, negative pin that the old object body is gone), suite STAYS 28 ok; t27/t45/w12/ci-surface [V] green (measured). Mutation battery measured at plan time: PASS new bytes / RED old / 6-of-6 mutations bite (object-body revert, -H drop, --fail-with-body drop, -w drop, || true append, -sSf to -sf). Live-fire (owner, post-land): re-dispatch debug=true — 10/10 green = case closed; a still-red cell now prints the daemon exact answer as next evidence. DECISIONS D61 mirrors the differential + the hypothesis ruling + the gap close; design calls C20-D1..D4 in chunks/C20.md."
     }
   },
@@ -973,6 +976,18 @@
       "friction": "RUN SUPERSEDED on first write (takeover #8, owner YES — recorded on the claim row); file-tool writes under /tmp/opencode are denied to this role — staged the sim via shell heredoc (C19-era sim method, works)",
       "open_questions": "none",
       "next_suggested": "agent-test fold next (t24 ONLY, roster + battery spec + mutation teeth in chunks/C20.md) -> agent-dev-local on .forgejo/workflows/set-dind-debug.yaml (byte-exact per chunk) -> review; owner legs: check the runner pods' dind images (#444 partial-roll suspicion), land, re-dispatch debug=true — the dispatch IS the hypothesis observation"
+    },
+    {
+      "chunk": "C20",
+      "at": "2026-12-04T02:55+00:00",
+      "sessions": [
+        "test ses_dc1453ad7ffe6Hilq2rTP9YuQN (takeover #9 class: first edit hit RUN SUPERSEDED mid-wave, owner YES, re-registered 7e7372bf, released at hand-back)",
+        "dev ses_dc13c5967ffe09l2T53dDLxlsR",
+        "review ses_dc138bf2fffe1IuJB5frooXtM1"
+      ],
+      "status": "CLOSED — C20 APPROVED r1, zero blockers/majors/minors; wave complete at 201765fdc",
+      "summary": "Lane rewritten byte-exact (programmatic spec extraction, 4 logical edits in 3 physical hunks, 59->62): JSON-string body + application/json per the Engine-API POST /loglevel contract, --fail-with-body + -w http=%{http_code} so a rejection prints the daemon's verbatim answer instead of a bare exit 22 (C18 diagnostic gap closed), ruling-A fail-loud law untouched. Test fold t24-only with negative pins fencing the old object body and plain -sf; teeth: dev-side 6/6, reviewer independently 4/4 + socket-stub semantics proof (400 -> exit 22 WITH body + http=400; no socket -> exit 7 http=000). Fleet green at 201765fdc: main-sync 28 ok, build-charts 54 (t45=50 unmoved), containers 54+d21, coder 13, ci-surface nine-fence t4/t8 admits, dev-runner 63, gpu 17+g7-then-cleared baseline-identical, aislop 0/0. Live evidence this wave: owner confirmed 10/10 pods on 29.9.3-dind (roll complete) and #444 cell 7 died at Set up job 10m59s = pre-curl container-op stall = #53614 class survives 29.9.3; pod-7 delete handed to owner.",
+      "next_suggested": "owner: land the branch, re-dispatch Set Dind Debug debug=true (the D61 hypothesis observation — 10/10 green closes the case, red prints the exact daemon answer per cell), delete pod gpu-forgejo-runner-gpu-7 to clear the live wedge; then AD-159 close-out ask (final whole-plan review addendum vs direct hand-off)"
     }
   ]
 }
