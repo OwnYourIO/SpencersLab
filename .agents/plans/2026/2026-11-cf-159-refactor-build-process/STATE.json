@@ -103,7 +103,7 @@
   "single-session": "skipped (unchecked)",
   "follow-up-cards": "skipped (unchecked)"
  },
- "wave": 26,
+ "wave": 27,
  "chunks": {
   "C01": {
    "status": "done",
@@ -604,20 +604,20 @@
    "note": "C25 PLANNED 2026-12-04 (agent-plan) \u2014 CHART LANE CUTS OVER (D66 rulings 1/3/4/6, D69/D70): per-object detect (diff <derived-latest> HEAD -- charts/<n>, first-fire include, D73 shadow-compare announce vs the still-live marker = the C28-flip witness), per-object ledger bump (union-max/tree-walk dies; bump COMMIT stays ruling 4/8; empty-ledger tree fallback + no-ledger warning; bounded-50 collision belt stays), ONE new publish-tag job (needs [changes,bump,release,forgejo-publish], role-byte if:, declared before lane-complete, mints charts/<n>/<Y.M.N> at needs.bump.outputs.bump_sha after RAW capture + per-object git-show Chart.yaml peel verify \u2014 leak/mismatch die LOUD, no half-credit), and build-charts GAINS workflow_dispatch+select (ruling 6; ci-surface t9 family grows four->five, t38/t48 invert; the select/all arms keep D21/D28 order). advance-marker + marker branch BYTE-UNTOUCHED (rollback belt, D73). Landing gate: the C24 bootstrap RUN on prod (coord-enforced owner leg). t45 16->MEASURE/~18, TOTAL 49->MEASURE/~51. Fold rosters in chunks/C25.md; D67-D70 govern."
   },
   "C26": {
-   "status": "planned",
+   "status": "done",
    "wave": 26,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED r1 (teeth 6/6 bit: 10# strip->n6, die-removal->n4, next-n resurrection->t15, push-after-mint->r2+t22, nmap-key rename->t20+t21, fetch-depth->t12; D78 self-init sim LOUD+green; month-form proven functionally inert via 10# coercion; d21 red IDENTICAL at parent = pre-existing class). MANDATORY follow-up F1 scheduled (ticket-level, before final review): builder-bootstrap.yaml:130 still calls the killed next-n verb - recovery lane DOA live-proven rc=2, its suite pins next-n REQUIRED (19 ok false comfort). Coord adopted reviewer's R-A inline-walk fix (R-B ledger-repoint loses the registry-ahead coverage that is the lane's reason to exist) - owner may overrule.",
    "depends_on": [
     "C25"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dbed7ff81ffeBTyFKywnmaGySg (11-leg designed-red fold + d7 loud retirement + reference-tree achievability 56 ok + t45 15/52 routed fold + b9 cite re-aim)",
+   "dev_session": "ses_dbebfd357ffeGk4JpxtxWMKcbP (6 files: workflow ledger+nmap+belt walks+final mint, detect next-n dead, docs pairing x5 carriers, coder re-cite)",
+   "review_session": "ses_dbeaedee5fferxR0hI7RhBDNXK (fleet exact, trio byte-frozen, dead-vocab zero, 6/6 teeth, F1 found)",
+   "commits": "fold 1fff46e7d (+817/-134), dev 99767a0e1 (6 files +281/-192), routed fold 30662a4af (t45 15/52, b9 cite), review notes 8a6a406dd",
+   "close_note": "C26 CLOSED 2026-12-04 (APPROVED r1): containers lane IS tag-ledger-driven - one clock read lane-wide, ledger step resolves nmap (latest peel-gate BEFORE next-version, empty ledger seeds LOUD = D78 self-init), per-cell ghcr+forge manifest walks survive ONLY as bounded-50 collision belts that can advance N never set it, trio pushes byte-frozen ghcr-first, FINAL step mints containers/<name>/<20yy.M.N at $GITHUB_SHA (event sha; bump_sha/needs.bump dead vocabulary), PR lane mints zero tags, rc-2 immutability passthrough LOUD. next-n dead whole, zero || true (t15), d7 retired loud. Docs pairing: SKILL Calendar-N law + overview.md + AGENTS.md regen (x5, rulesync --check 0). Fleet posture: containers 58 ok + d21-only, build-charts 55 (t45 15/52), main-sync 26, all else exact-at-admits. F1 (builder-bootstrap next-n DOA) = the mandatory follow-up, R-A inline-walk adopted.",
    "note": "C26 PLANNED 2026-12-04 (agent-plan) \u2014 CONTAINERS JOIN (D66 rulings 2/3): detect resolves the per-object containers/<name>/* ledger ONCE into an nmap job output (the shallow-build-jobs t12 wall decides the home); the ghcr+forge registry union-max N-walk DIES (registries become checked, not read), the bounded per-side manifest collision belt SURVIVES (publish-green/mint-red race); registry tags :yy.mm.N/:latest/:main + push order BYTE-FROZEN (AGENTS container law); new final step mints containers/<name>/<20yy.M.N> at the event sha on green (no bump commits in this lane \u2014 D70; PR lane zero-mint; dispatch hatch already exists -> ruling 6 free). next-n dies from forgejo-container-detect.sh; container-creation SKILL Calendar-N law + rulesync/AGENTS re-truth in-commit (pairing law). d7 dies, r2/t11/t15/t19 re-aim, t45 containers-per-file MEASURE (predicted net TOTAL 51->51). Marker stays read by detect this chunk (C27 flips). chunks/C26.md."
   },
   "C27": {
@@ -1229,6 +1229,18 @@
    "status": "OPEN - owner ruling D78 lands: bootstrap fire RETIRED (lanes self-initialize on first real fan), C26 DEV LANDING PRE-CLEARED; test fold running",
    "summary": "Owner answers verbatim: \"I'm not going to run it and will let the first run build everything.\" + \"This should similarly correctly initialize on first run.\" -> D78: no manual bootstrap; empty-ledger first-fire world is the PRODUCTION posture on prod (full-set detect, LOUD no-ledger warning, tree+stamp bump fallback = byte-identical old world, then ledger self-seeds from minted tags). Ruling-7 tag-protection probe migrates to the first fan's mint step (red there = Settings->Actions->Tags allow rule, instance-side, zero repo change). Bootstrap script+suite stay unconsumed; runbook contingency-only (dev instance after C28 / rescue). C28 gate reading: first post-C25 fan's shadow divergence is DESIGNED; clean-line witness counts from the ledger-present fan onward.",
    "next_suggested": "On C26 test-fold return: commit fold, launch C26 dev IMMEDIATELY (landing pre-cleared by D78 - no owner gate left in wave 26), then review. Watch for the fold's d21 disposition (retire vs keep) - it was briefed to MEASURE. Next owner-visible moment: first real fan after C25/C26 land = self-seed + ruling-7 verdict"
+  },
+  {
+   "chunk": "C26",
+   "at": "2026-12-04T16:30+00:00",
+   "sessions": [
+    "test ses_dbed7ff81ffeBTyFKywnmaGySg (fold + routed t45/b9 fold)",
+    "dev ses_dbebfd357ffeGk4JpxtxWMKcbP",
+    "review ses_dbeaedee5fferxR0hI7RhBDNXK"
+   ],
+   "status": "CLOSED - C26 APPROVED r1; MANDATORY F1 scheduled: builder-bootstrap next-n DOA (R-A inline-walk adopted, owner may overrule R-B); wave 27 test fold launching",
+   "summary": "Containers lane cut to the per-object ledger: one clock read, nmap resolve (latest peel-gate before next-version, empty ledger seeds LOUD = D78 self-init, owner-verified world), belt walks demoted to bounded collision belts that advance N but never set it, trio byte-frozen, FINAL mint at $GITHUB_SHA, PR lane zero-mint, rc-2 passthrough LOUD. next-n dead whole. Docs x5 carriers + rulesync --check 0. Teeth 6/6, d21 proven pre-existing at parent. F1: builder-bootstrap.yaml:130 called the killed next-n (recovery lane rc=2 DOA; its suite pinned the verb REQUIRED = false comfort) - repair scheduled ahead of wave 27 dev.",
+   "next_suggested": "F1 fold (builder-bootstrap suite re-aim -> workflow R-A inline walk -> confirm) then wave 27 (C27: coder lane + marker-reader flips). Owner question pending: C27 dev landing posture under D78 (live-fan gates cannot be observed pre-merge; owner has pre-cleared C25+C26 ahead of fans)"
   }
  ]
 }
