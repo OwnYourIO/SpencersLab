@@ -37,7 +37,7 @@ name: Build Charts
 on:
   workflow_call:
     # D26/D31: flow-styled siblings hold this block's height (the :96 cite).
-    inputs: {select: {description: 'Charts to (re)build: blank = the marker..sha chain (today), all = every chart with a Chart.yaml, comma list = exactly those (items trimmed)', type: string, default: ''}}
+    inputs: {select: {description: 'Chart names to (re)build (blank = the per-object tags ledger detection, all = every chart with a Chart.yaml, comma-separated list = exactly those, items whitespace-trimmed)', type: string, default: ''}}
     outputs: {bump_sha: {value: '${{ jobs.bump.outputs.bump_sha }}'}}
   # C25/D66 ruling 6: the manual-run escape hatch, the family select input
   # with the identical grammar sentence (blank/all/comma; the name is

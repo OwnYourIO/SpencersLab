@@ -542,7 +542,11 @@ change.
 - Plans are `yyyy-mm-dd-<type>-<short-desc>.md` in `.agents/plans/` (`<type>` = `feat`|`bug`|`debug`|`dep`|…).
 - **Never bump versions or image tags by hand.** `build-charts.yaml` runs on the
   prod Forgejo Actions, invoked by `main-sync.yaml` on the prod-main fan
-  (marker..sha detection on the shared `ci/last-built` marker): it bumps `Chart.yaml` `version` to the calendar
+  (per-object detection on the immutable `charts/<name>/<Y.M.N>` tags ledger —
+  each chart enters the changed set when it moved past its derived-latest tag
+  peel, answered by `scripts/forgejo-tag-state.sh` (cf-159 D66/D67); the shared
+  `ci/last-built` marker is still advanced on every green fan as the rollback
+  belt and shadow-compared against the ledger until C28 retires it): it bumps `Chart.yaml` `version` to the calendar
   release `Y.M.N` (unpadded month) — same-month N+1, new-month N=1, a tree
   ahead of the clock fails loud — when changes land on Forgejo main
   (idempotent FF-only single-writer loop; GitHub learns
