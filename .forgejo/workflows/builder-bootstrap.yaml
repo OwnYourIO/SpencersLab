@@ -127,7 +127,20 @@ jobs:
           forge_list=$(curl -sS -w '\n%{http_code}' -u "forge:$forge_pat" "$forge_api/tags/list")
           forge_list_code=${forge_list##*$'\n'}
           if [ "$forge_list_code" = 200 ]; then
-            n_forge=$(printf '%s' "${forge_list%$'\n'*}" | YYMM="$month" bash scripts/forgejo-container-detect.sh next-n)
+            # Calendar law on this registry's own words (single-registry law,
+            # and a recovery lane may not lean on shared scripts for its own
+            # number): the quote-tight yy.mm.N match anchors the scan, so a
+            # padded 20YY.MM.N ledger-form name can never leak into the walk.
+            max=0
+            for tag in $(printf '%s' "${forge_list%$'\n'*}" | grep -oE "\"$month\.[0-9]+\"" | tr -d '"'); do
+              if [ "${tag##*.}" -gt "$max" ]; then
+                max=${tag##*.}
+              fi
+            done
+            n_forge=$((max + 1))
+            if [ "$max" -eq 0 ]; then
+              echo "no $month.* tag on the forge registry — seeding the calendar at $month.1" >&2
+            fi
             forge_manifest_code() {
               curl -s -o /dev/null -w '%{http_code}' -I \
                 -u "forge:$forge_pat" \
