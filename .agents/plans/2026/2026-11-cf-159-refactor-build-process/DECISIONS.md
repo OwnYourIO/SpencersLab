@@ -2339,3 +2339,30 @@ immune).
   ≥1 green fan with a CLEAN shadow line WITH THE LEDGER PRESENT — the second
   fan onward, not the seeding fan. Fan-count gates for C27/C28 stand otherwise
   untouched.
+
+## D79 — OWNER RULING: F1 repair = R-A INLINE registry walk (builder-bootstrap recovery lane stays ledger-independent) (2026-12-04, question tool — chose "R-A: inline registry walk (Recommended)")
+
+- F1 (review 8a6a406dd): `builder-bootstrap.yaml:130` still calls the dead
+  `next-n` verb — the dispatch recovery lane is DOA (live-proven rc=2) and its
+  suite pins the verb REQUIRED (19 ok = false comfort). Repair = inline the
+  bounded registry manifest walk (house `-w %{http_code}` classify, the
+  build-containers belt shape) directly in the lane; single-registry law holds
+  (no ghcr arm of any shape, owner R-B/OQ-1=B). The recovery lane must compute
+  N from its own registry because it exists for exactly the scenarios where the
+  git ledger itself may be the broken thing, and it KEEPS the registry-ahead
+  coverage that is its reason to exist. Rides: test fold (pins retire/born,
+  designed-red), dev fold, confirm — BEFORE the D80 merge.
+
+## D80 — OWNER SEQUENCE RULING: MERGE NOW, OBSERVE, THEN PROCEED (2026-12-04, question tool — verbatim "Merge now, observe, then proceed")
+
+- Once F1 lands, the owner PRs the branch (C26+F1 state) to prod main and
+  watches real fans. The first fan SELF-SEEDS the ledger (D78; prints the one
+  designed shadow divergence); the owner reports ≥1 green fan with a CLEAN
+  shadow line (expected: the second fan) — that report is the C27 DEV green-light.
+- This operationalizes the plan's "≥1 green fan on the C25/C26 tree" gate under
+  D78 (pre-merge, no fan can run this code). Until the clean-shadow report, the
+  branch takes ONLY test folds and mandatory repairs — no workflow-semantics
+  landings. C28's gates stand UNTOUCHED (≥2 green post-C27 fans + owner legs:
+  `refs/heads/ci/last-built` deletion + dev-instance bootstrap); C28 may be
+  fully planned/tested meanwhile, its dev landing waits on the same report
+  pattern post-C27-merge.
