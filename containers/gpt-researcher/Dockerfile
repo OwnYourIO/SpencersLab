@@ -10,7 +10,11 @@
 #   - a non-root runtime user.
 #
 # Consumed by charts/gpt-researcher as ghcr.io/ownyourio/gpt-researcher.
-FROM python:3.15-slim-bookworm
+# Upstream's requirements pin numpy, which ships cp313 wheels at most: on 3.14+
+# pip builds numpy from source and the slim base carries no compiler (run 454).
+# renovate.json holds this FROM with an allowedVersions pattern until upstream
+# ships cp314+ wheels.
+FROM python:3.13-slim-bookworm
 
 # renovate: datasource=git-refs depName=assafelovic/gpt-researcher
 ARG GPTR_VERSION=5cdad9cb434754188b78bd998df18dd8d502cf7e

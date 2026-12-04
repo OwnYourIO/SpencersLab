@@ -37,6 +37,15 @@ RUN npm install --legacy-peer-deps
 # prune below would strip it and crash the container. Promote it to a
 # production dependency first (npm moves the existing dev entry over).
 RUN npm install --legacy-peer-deps --save-prod @ducanh2912/next-pwa@^10.0.1
+# csstype >=3.2 widened SVG pathLength to include "none", which framer-motion 9
+# (pinned ^9.0.2 upstream) predates: next build's typecheck dies on
+# CSSProperties-vs-MotionStyle (run 454, ResearchSidebar.tsx). csstype is
+# build-time only, so an unpinned-in-package.json overlay at 3.1.3 fixes the
+# typecheck. It sits after the --save-prod install above because that install
+# reconciles the whole tree and would drop an overlay placed earlier, and
+# nothing reifies the tree after this point: `npm prune --production` runs only
+# after the build, so the overlay survives the typecheck and leaves the image.
+RUN npm install --no-save --legacy-peer-deps csstype@3.1.3
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build && npm prune --production
 

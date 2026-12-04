@@ -315,6 +315,19 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
     },
     {
+      "description": "Hold the python base of containers/gpt-researcher/Dockerfile on the 3.13 line: upstream requirements transitively pin numpy 2.2.6, whose wheels stop at cp313 — on 3.14+ pip source-builds numpy and dies on the compiler-less slim base (run 454, Dec 2026). Revisit when the upstream pin ships cp314+ wheels.",
+      "matchFileNames": [
+        "containers/gpt-researcher/Dockerfile"
+      ],
+      "matchPackageNames": [
+        "python"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "allowedVersions": "/^3\\.13\\./"
+    },
+    {
       "description": "Vendored, hash-locked third-party skill content under .agents/ must never receive dependency PRs; its template placeholders (pypi my-hub-api / my-service-api in ha-integration-dev manifest.json templates) are not published packages and would break skills-lock integrity.",
       "matchFileNames": [
         ".agents/**"
