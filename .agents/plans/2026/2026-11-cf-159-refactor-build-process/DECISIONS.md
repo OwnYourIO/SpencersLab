@@ -1854,3 +1854,70 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   `/loglevel` appears in no published Engine-API swagger — the JSON-string
   contract sentence is the D61-ruled bet, and the re-dispatch is its
   observation). C20 landed at 201765fdc; suite 28 ok.
+
+## D62 — curl#9221: `-f` AND `--fail-with-body` ARE MUTUALLY EXCLUSIVE (post-land exit-2 dispatch, request never sent) → C21 drops the f, and the EXEC-vs-stub leg becomes the verification law (2026-12-04, plan)
+
+- EVIDENCE (owner, post-land): the owner LANDED C20 (merge PR #132 → main
+  `34fee6546`) and re-dispatched `set-dind-debug` `debug=true`. EVERY cell died
+  at the curl line with `curl: option --fail-with-body: is badly used here` +
+  `exitcode '2'` — a curl USAGE error: the request was never sent, no daemon
+  involved. The informed-red design caught this exactly as designed (the
+  dispatch ran the pinned bytes; the pinned bytes were broken); the real defect
+  sat one layer under the pins — no validation layer had EXECUTED the file's
+  exact byte sequence against a real curl binary (t24 pins byte STRINGS; the
+  C20 review's stub proof ran hand-attired command variants).
+- FACT (upstream, fetched verbatim): curl/curl issue **#9221** (opened
+  2022-07-28 with the identical error string, closed 2022-08-02 by bagder's
+  docs commits `8047e7b`/`209ffd7`): `-f/--fail` and `--fail-with-body` are
+  MUTUALLY EXCLUSIVE — `--fail-with-body` is *an alternative option to* `-f`,
+  not a companion; the docs metadata reads `Mutexed: fail`; the combination
+  returns `PARAM_BAD_USE` and exits 2 BEFORE connecting. The flag itself is
+  ≥ 7.76.0 (C20's proven chain).
+- FACT (version window, MEASURED 2026-12-04): the runner's curl is 8.5.0
+  (Ubuntu 24.04, act-24.04 digest chain) — inside the exit-2 window. This
+  workspace's curl 8.18.0 TOLERATES the pair (executed: scenarios run to their
+  HTTP verdicts, no usage error) — the relaxation ("make --fail and
+  --fail-with-body overwrite each other") landed between 8.16.0 (which per
+  issue #19029 still errors "You must select either --fail or
+  --fail-with-body, not both") and 8.18.0; the exact release stamp was not
+  captured (bounded). `-sS` (f dropped) is the one shape correct across the
+  whole window: `--fail-with-body` alone is the fail flag — exit 22 on HTTP
+  ≥ 400 AND the daemon body prints (C18-D5 + ruling A semantics unchanged).
+- CONSEQUENCE (honesty): D61's strict-Content-Type hypothesis is **STILL
+  UNOBSERVED** — the JSON-contract POST has never actually hit a daemon — and
+  #444's nine exit-22s remain unexplained daemon rejections. The C21 post-land
+  re-dispatch REMAINS the observation: 10/10 green closes the call-shape
+  chapter (and is the first-ever contract request); any red prints the daemon's
+  verbatim answer — the first real daemon evidence either way.
+- RULING (C21, size XS, wave 21): run block `-sSf` → `-sS`; everything else
+  byte-identical — the JSON-string body, `-H`, `--unix-socket`, `-X POST
+  http://d/loglevel`, `-m 5`, `-w` are UNFALSIFIED (unexercised ≠ broken; C21
+  changes only what the live dispatch proved broken, C21-D4). ONE new dated
+  line (dated-context convention): `# 2026-12-04: post-land reds = curl#9221
+  usage exit 2, nothing sent — -f excludes --fail-with-body; f dropped.`;
+  MEASURED zero header-sentence re-truth (grep: no comment names a fail flag);
+  62 → 63 lines (band 61–63).
+- RULING (the VERIFICATION GAP — the lesson, not just the fix): **bytes pinned
+  != bytes executed.** t24 gains an EXEC sub-leg (same leg, suite STAYS 28 ok):
+  extract the curl statement from the parsed lane file, retarget the exactly-one
+  `/var/run/docker.sock` literal (count-1 assert — flag cluster, header, body
+  and write-out execute verbatim), run it under `bash -euo pipefail` against a
+  local AF_UNIX stub daemon: 200 empty body → exit 0 + `http=200` (+ stub-side
+  wire capture `application/json` + `"debug"` — the C20 contract proven on the
+  wire), 400 + JSON error → exit 22 + body printed + `http=400`, no socket →
+  exit 7 + `http=000`. The leg asserts workspace curl ≥ 7.76.0 and PRINTS its
+  version — an old or absent curl reddens the leg loudly; it never fakes the
+  exec. The exec-vs-stub leg is the pattern for every lane http call going
+  forward.
+- NOTE (teeth split, honest): on the relaxed workspace curl 8.18.0 BOTH the old
+  and the new bytes pass the exec leg — the f-re-add bite rides the static pins
+  (TOKENS `-sS` + the new `curl -sSf` negative pin) on every machine; the leg's
+  own teeth are the usage-error CLASS on strict curls, the runner's 8.5.0
+  included. Measured at plan time: baseline 28 ok; C21 lane halts the CURRENT
+  suite at exactly t24; re-aimed battery PASS new / RED old; mutations 4/4 bite
+  (f re-add, `--fail-with-body` drop, `|| true` append, `-H` drop).
+- OWNER-LEG CHANGE: **re-land is needed before re-dispatch** — the C20 shape is
+  on main at `34fee6546`, the C21 bytes are not. Branch relation at plan time:
+  `7aba15eee` IS an ancestor of `origin/main 34fee6546` (0 ahead / 11 behind;
+  the 11 main-side commits touch zero `.forgejo/workflows/` or main-sync-suite
+  bytes); no rebase — C21 commits on the branch tip land fresh by the owner.
