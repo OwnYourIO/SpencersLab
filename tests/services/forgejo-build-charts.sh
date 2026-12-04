@@ -148,6 +148,21 @@
 # RED against the pre-cutover tracked workflow and green on the landed
 # cutover; t55/t31/t49 also run EXECUTED against the staged shape.
 #
+# cf-159 C27 (this fold): the charts lane moves ONLY t45's recount — the
+# marker cutover on the two container lanes moves the per-file split to
+# 18/14/1/8/3/2/3/3 (build-containers 15→14: its marker-resolver block
+# dies; coder-template-push 7→8: the resolver block dies and the ledger +
+# mint blocks join) while TOTAL stays 52 (MEASURED on the staged
+# ledger-era workflows; MEASURE-WINS, the C26 record law). The resolver
+# step is the deleted block on both lanes — this suite is t45's record
+# of that census. t38 re-aims to the same census: the workflow_call-only
+# gate line dies with the resolvers on the two container lanes (banned
+# there — a reappearance is a resurrected resolver) while build-charts
+# keeps its exactly-one gate (shadow-compare belt until C28).
+# Designed-RED: t38 + t45 (the pre-fold tree carries the gate lines and
+# measures 15/7); every other leg is byte-unmoved and stays green on
+# both shapes.
+#
 # Carried by C09's flip commit, NOT by this wave (chunk Files-in-scope):
 # t19's test-build cmds list swaps 'helm dependency build' -> 'helm
 # dependency update' exactly when the workflow flips (AC2's
@@ -2780,29 +2795,43 @@ fi
 ok "t37: the publish-leg comments name the changed-set scope and the bump job's D47.1 heal comment survives verbatim (C03 task 3)"
 
 
-# --- t38: cross-file gate shape — the three builders share the workflow_call-only form (C04 AC1) ---
-# C04 unifies the marker-gate condition: build-charts (base: push+call) joins
-# build-containers :154 and coder-template-push :178 on the identical
-# `if [ "$EVENT_NAME" != workflow_call ]; then` shape. The negative pin is
-# the mutation tooth: re-adding the `push` arm reddens both pins at once.
+# --- t38: cross-file gate shape — survivor census (C04 AC1; C27 re-aim) ---
+# C04 unified the marker-gate condition on the identical
+# `if [ "$EVENT_NAME" != workflow_call ]; then` shape across the three
+# builders. C27 moves the census: the containers and coder lanes read no
+# aggregate at all now (per-object ledgers, D66/D69), so the call-side gate
+# died WITH their resolvers — a gate line reappearing there is a resurrected
+# resolver (the AC1 exact-survivor census names both lanes NON-survivors).
+# build-charts keeps its exactly-one gate: its shadow-compare resolver stays
+# (belt until C28 retires it), so the workflow_call-only line is still its
+# call-side shape. The `!= push` ban stays fleet-wide (the push belt is
+# dead, D56); its tooth on the charts lane is unchanged.
 if ! python3 - <<'PY'
 import sys
 
 GATE = 'if [ "$EVENT_NAME" != workflow_call ]; then'
 for f in ('build-charts.yaml', 'build-containers.yaml', 'coder-template-push.yaml'):
     raw = open('.forgejo/workflows/' + f).read()
-    n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
-    if n != 1:
-        print(f'FAIL: t38: {f} carries {n} {GATE!r} line(s), expected exactly 1 (the three builders share the identical workflow_call-only gate shape, C04 AC1)', file=sys.stderr)
-        sys.exit(1)
     if '!= push' in raw:
-        print(f'FAIL: t38: {f} still carries a `!= push` gate arm — the push belt is retired (D56; C04 unifies on the workflow_call-only shape)', file=sys.stderr)
+        print(f'FAIL: t38: {f} still carries a `!= push` gate arm — the push belt is retired (D56; C04 unified on the workflow_call-only shape before both deaths)', file=sys.stderr)
+        sys.exit(1)
+
+raw = open('.forgejo/workflows/build-charts.yaml').read()
+n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
+if n != 1:
+    print(f'FAIL: t38: build-charts.yaml carries {n} {GATE!r} line(s), expected exactly 1 (the shadow-compare resolver is call-side-gated and alive until C28 — the belt this leg keeps pinning)', file=sys.stderr)
+    sys.exit(1)
+for f in ('build-containers.yaml', 'coder-template-push.yaml'):
+    raw = open('.forgejo/workflows/' + f).read()
+    n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
+    if n != 0:
+        print(f'FAIL: t38: {f} carries {n} {GATE!r} line(s), expected ZERO — C27 cut these lanes to per-object ledgers and the call-side resolver died with the aggregate read; a surviving gate line is a resurrected resolver (AC1 exact-survivor census: neither lane is a survivor)', file=sys.stderr)
         sys.exit(1)
 PY
 then
   fail "t38: see the t38 detail above"
 fi
-ok "t38: build-charts, build-containers and coder-template-push all carry the identical workflow_call-only gate shape and no push arm (C04 AC1; the re-added push arm reddens both pins)"
+ok "t38: cross-file gate census — build-charts keeps its exactly-one workflow_call-only gate (shadow-compare resolver alive to C28), build-containers and coder-template-push carry ZERO gate lines (their resolvers died at C27; a reappearance is a resurrection — AC1 census), and no builder carries a push arm (C04 AC1; C27 re-aim)"
 
 # --- t39: forgejo.* context family — github.* reads AND the retired payload
 #     base are banned (C04 AC1; C25 re-aim) ---------------------------------
@@ -3530,7 +3559,7 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 52 workflow run blocks + 6 script lines (C26 recount) ---
+# --- t45: the set -euo pipefail invariant — 52 workflow run blocks + 6 script lines (C27 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
 # occurrence count (C26 recount — MEASURE-wins law stands): 52 workflow run
 # blocks across EIGHT files (build-charts 16→18 at the per-object-tag
@@ -3555,8 +3584,16 @@ ok "t44: executed diag gates in build-containers + builder-bootstrap — unset v
 # mandatory) MEASURED 15 blocks on the containers lane: only the ghcr-side
 # derive block dies, the forge derive already rode the login block, mint
 # lands, the ledger lands. The C26 landing commit measured the same split —
-# per-file 18/15/1/7/3/2/3/3, TOTAL 52 — and the constants move here with
+# per-file 18/15/1/7/3/2/3/3, TOTAL 52 — and the constants moved there with
 # that record (MEASURE-WINS, C26 AC4).
+# C27 (marker-era death on the two container lanes): the measure on the
+# ledger-era reference shape is per-file 18/14/1/8/3/2/3/3 — TOTAL 52
+# UNMOVED. build-containers 15→14: the marker-resolver step (its own
+# run-headed block) dies with the aggregate read. coder-template-push
+# 7→8: the resolver block dies and the ledger + final-mint blocks join
+# (the containers lane's C26 pair, ported). The charts lane byte-unmoved
+# (main-sync.yaml is byte-frozen this chunk; only the resolver census
+# moves). The constants below carry the C27 record (MEASURE-WINS).
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3571,14 +3608,17 @@ FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push',
          'push-mirrors', 'push-argocd']
 # C22 recount (MEASURE-wins law stands): the four lane files carry one block
 # per step-bearing job (C18 shape) — build-charts 18 (C25: +2 from the
-# publish-tag leg guard and its mint block), build-containers 15 (C26: −1 the
-# ghcr-side N-derive block, +1 the detect-job ledger block, +1 the final mint
-# block; the forge derive already rode the login block),
-# main-sync 1 (advance-marker's marker write), coder-template-push 7; the
+# publish-tag leg guard and its mint block), build-containers 14 (C26 had
+# landed 15; C27 −1: the marker-resolver block dies with the aggregate
+# read),
+# main-sync 1 (advance-marker's marker write — byte-frozen, t45's only
+# charts-lane movement is the census comment), coder-template-push 8 (C27:
+# −1 the resolver block, +2 the ledger + final-mint blocks — the C26
+# containers pair ported); the
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 18, 'build-containers': 15, 'main-sync': 1, 'coder-template-push': 7,
+EXPECTED = {'build-charts': 18, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 8,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3626,7 +3666,7 @@ for f in FILES:
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 52, f'total workflow run blocks is {tot}, expected 52 (C26 recount: build-charts 16→18 at the per-object-tag cutover — publish-tag guard + mint block; build-containers 14→15 — the ghcr-side N-derive block dies and the ledger + final-mint blocks join, MEASURED on the landed per-object-ledger tree, D66/D70; the rest unmoved: main-sync 1, coder-template-push 7, bootstrap/renovate/fan-outs 3/2/3/3; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 52, f'total workflow run blocks is {tot}, expected 52 (C27 recount: the marker-era death on the two container lanes moves ONLY the split — build-containers 15→14 as the marker-resolver block dies, coder-template-push 7→8 as the resolver dies and the ledger + final-mint blocks join (the C26 containers pair ported) — so TOTAL stays 52, MEASURED on the staged ledger-era workflows, D66/D68/D70; the rest unmoved: build-charts 18, main-sync 1 (byte-frozen this chunk), bootstrap/renovate/fan-outs 3/2/3/3; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3662,7 +3702,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 52 workflow run blocks across the eight workflow files (18/15/1/7 for the lane files — C25's publish-tag guard+mint join the charts lane, C26's ledger+mint join the containers lane while its ghcr-side N-derive block dies (14→15, MEASURED on the landed tree), 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C26 landing: TOTAL 51→52 recorded per MEASURE-WINS/C26 AC4) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 52 workflow run blocks across the eight workflow files (18/14/1/8 for the lane files — C25's publish-tag guard+mint joined the charts lane (16→18), C26's ledger+mint joined the containers lane while its ghcr-side N-derive block died (14→15), and C27's marker-era death moves the SPLIT only: build-containers 15→14 (resolver block dies) and coder-template-push 7→8 (resolver dies, ledger+mint join — the C26 pair ported), 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C27 recount: TOTAL stays 52 recorded per MEASURE-WINS) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and

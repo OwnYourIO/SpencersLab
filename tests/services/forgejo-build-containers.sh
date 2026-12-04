@@ -39,6 +39,44 @@
 # untouched, blank byte-for-behavior, the PR arm select-blind). t2/t13/
 # t14-staging re-aim with it; d21's admitted red is unrelated (the recorded
 # class).
+# cf-159 C27 (D66 rulings 1/5, D69, D73 flip): DETECT CUTS TO THE LEDGER. The
+# non-PR payload arms of scripts/forgejo-container-detect.sh become the shared
+# helper's `changed` verb — per-object derive-latest over the
+# containers/<name>/<20yy.M.N> ledger, empty lineage = first-fire include, the
+# empty set answered by the helper's own sentinel announce; the
+# marker/tip-only/full-set/before arms and every base= token DIE, the step
+# loses the MARKER_SHA env and the resolver step dies with it. The
+# all/dispatch/SELECT/PR arms byte-stay. Fold map (dying legs DELETED — their
+# ids burn, the t-series never renumbers): DELETE d11 d13 d16 d17 d18 d19 d20
+# d21 (subjects: the tip-only announce, the payload-range 128, base=marker,
+# marker==sha, the marker-empty parity, the garbage-marker 128, the call
+# marker arm, the no-marker tip-only — C27's ruling on the standing d21
+# admitted red is that its subject dies with the marker, so it leaves by
+# deletion and its id burns); DELETE t17 (the resolver exec battery dies with
+# its subject). RE-AIM d1 d2 d4 d5 d9 d10 d12 d22 d24 to ledger semantics
+# (fixtures mint real ledger tags), RE-KEY t13 (five accessors byte-exact —
+# the MARKER_SHA accessor dies), t14 (the ledger-verified info line replaces
+# the marker-verified one; no MARKER_SHA in the echo), t15 (dead vocabulary:
+# MARKER_SHA, base= tokens and marker words may not survive in the DETECT
+# SCRIPT — script-wide sweep + the helper-delegation pin),
+# t16 (the shared-marker fence INVERTS: build-containers.yaml must now carry
+# ZERO ci/last-built reads AND zero marker-era vocabulary file-wide — the
+# coder lane's w12 twin joined this leg — the exact survivor list lives in
+# plan AC1 and forgejo-main-sync.sh). NEW legs: t25 (the detect env's five accessors
+# byte-exact plus the dead-vocabulary sweep on the shipped step), t26
+# (ledger scenarios through the SHIPPED detector on a seeded scratch
+# ledger: per-object base, lag re-cover, first-fire include, rollover base,
+# the unreadable entry dying LOUD), t27 (this lane's AC4 sim half:
+# touched/untouched/first-fire answer one set and the clean tree answers the
+# sentinel, executed end to end on a staged repo). The x3/x5 doc legs re-aim
+# to the ledger sentences and are DESIGNED-RED until dev's docs land (pairing
+# law D77: dev owns SKILL.md + overview.md + AGENTS regeneration) — but
+# both measure GREEN on the pre-fold tree too (their wording disjuncts admit
+# the old doc sentences; they stay VERIFY legs). MEASURED designed-red at
+# hand-off (per-leg runs on the pre-fold tree; the full suite fail-fasts at
+# t13): t13 t14 t15 t16 d24 t25 t26 t27 — 45 ok + these 8 red on the 53-leg
+# roster; every leg passes on the C27 reference tree (MEASURED: 53 ok; the
+# landing proof rides the dev hand-back re-run).
 # cf-159 C26 (D66 rulings 2/3, D67-D70, D76): the CONTAINERS JOIN the git-tag
 # ledger. The per-cell calendar N derives from the object's OWN
 # containers/<name>/* ledger (the detect job resolves it ONCE into the nmap
@@ -260,12 +298,13 @@
 #   bash tests/services/forgejo-build-containers.sh g1           # C02 gate leg (cf-135 suites are separate files)
 #   bash tests/services/forgejo-build-containers.sh x            # C03 gate — 5 ok
 #   bash tests/services/forgejo-build-containers.sh c02          # run -1's t d r alias, not a run -2 gate
-#   bash tests/services/forgejo-build-containers.sh t16 t17 d16  # per-leg (run -5)
+#   bash tests/services/forgejo-build-containers.sh t16 t26 d24  # per-leg
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
 WF="${BUILD_CONTAINERS_WF:-.forgejo/workflows/build-containers.yaml}"
+STATE="$PWD/scripts/forgejo-tag-state.sh"
 HELP="scripts/forgejo-container-detect.sh"
 GHB=".github/workflows/docker-build.yaml"
 HELP_ABS="$PWD/$HELP"
@@ -277,8 +316,8 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-build-containers-test.XXXXXX) || { echo 'h
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do WANT["t$i"]=1; done; }
-group_d() { for i in 1 2 3 4 5 6 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24; do WANT["d$i"]=1; done; }
+group_t() { for i in 1 2 3 4 5 5b 6 7 8 9 10 11 12 13 14 15 16 18 19 20 21 22 23 24 25 26 27; do WANT["t$i"]=1; done; }
+group_d() { for i in 1 2 3 4 5 6 8 9 10 12 14 15 22 23 24; do WANT["d$i"]=1; done; }
 group_x() { for i in 1 2 3 4 5; do WANT["x$i"]=1; done; }
 group_r() { for i in 1 2 3 4 5; do WANT["r$i"]=1; done; }
 group_g() { WANT[g1]=1; }
@@ -295,8 +334,10 @@ else
       g)   group_g ;;
       c02) group_t; group_d; group_r ;;
       d7) printf 'FAIL: d7 is RETIRED at cf-159 C26 — the next-n verb died with the registry N-derivation (D66 ruling 3, C26-D5); the id stays retired, never renumbered. Ledger-era replacements: t20-t23.\n' >&2; exit 2 ;;
-      t5b|t2[0-4]|t1[0-9]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected t1..t24 + t5b, d1..d24 minus retired d7, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
+      d11|d13|d16|d17|d18|d19|d20|d21) printf 'FAIL: %s is RETIRED at cf-159 C27 — its subject died with the marker (the tip-only announce, the payload-range 128, base=marker, marker==sha, the marker-empty parity, the garbage-marker 128, the call marker arm, the no-marker tip-only); the id stays retired, never renumbered. Ledger-era replacements: t25-t27 and the re-aimed d-series.\n' "$lc" >&2; exit 2 ;;
+      t17) printf 'FAIL: t17 is RETIRED at cf-159 C27 — the resolver exec battery died with its subject (the resolver step is deleted at the detect cutover); the id stays retired, never renumbered.\n' "$lc" >&2; exit 2 ;;
+      t5b|t2[0-7]|t1[0-9]|t[1-9]|d2[0-4]|d1[0-9]|d[1-9]|x[1-5]|r[1-5]|g1) WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected t1..t27 + t5b minus retired t17, d1..d24 minus retired d7/d11/d13/d16-d21, x1..x5, r1..r5, g1, or groups t d x r g c02)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -1170,28 +1211,29 @@ def need(cond, msg):
 need(len(detect_steps) == 1,
      f'{len(detect_steps)} steps carry changed-containers=, expected the one detect step')
 # The six payload/marker keys stay the byte-exact contract (EXPLORE section
-# 2's six + run -5's MARKER_SHA; no head_ref, no commits[]). C07 (D21)
+# 2's six minus run -5's MARKER_SHA, whose accessor DIED at C27 with the
+# marker — a surviving sixth key would mean a resurrected marker read (t25
+# sweeps the dead vocabulary); no head_ref, no commits[]). C07 (D21)
 # unifies the dispatch-list carrier: the MANUAL_* env name is retired, the
 # select reaches the detector as SELECT, and the dual-read pair (inputs.select
 # called form + forgejo.event.inputs.select dispatch accessor) must appear
 # at the detect site (env value or body-local RAW capture — the D22 half
 # D29(d) keeps). A typo'd accessor resolves empty at runtime; pre-A5 that
 # fell into the tip-only fallback as a green run — the textual pin is the
-# only offline tooth. MARKER_SHA is not a payload field — it is the marker
-# resolver step's output, and its accessor string is the contract that
-# keeps detect() fed.
+# only offline tooth.
 EXPECTED = {
     'EVENT_NAME': '${{ forgejo.event_name }}',
     'EVENT_BEFORE': '${{ forgejo.event.before }}',
     'SHA': '${{ forgejo.sha }}',
     'BASE_SHA': '${{ forgejo.event.pull_request.base.sha }}',
     'HEAD_SHA': '${{ forgejo.event.pull_request.head.sha }}',
-    'MARKER_SHA': '${{ steps.marker.outputs.sha }}',
 }
 env = detect_steps[0].get('env')
 need(isinstance(env, dict), 'the detect step has no env: mapping')
 need(set(EXPECTED) <= set(env),
-     f'env keys are {sorted(env)}, missing one of the fixed six {sorted(EXPECTED)} (a dropped payload key would reach the script unset rather than empty)')
+     f'env keys are {sorted(env)}, missing one of the fixed five {sorted(EXPECTED)} (a dropped payload key would reach the script unset rather than empty)')
+need(set(env) == set(EXPECTED),
+     f'the detect env carries the extra keys {sorted(set(env) - set(EXPECTED))} — C27 retired the sixth (MARKER_SHA) and nothing joins the payload set without a re-pin of this leg')
 need('MANUAL_CONTAINERS' not in env,
      'MANUAL_CONTAINERS is still an env key — the detect env unifies to SELECT (D21)')
 need('MANUAL_CONTAINERS' not in str(detect_steps[0].get('run', '')),
@@ -1209,7 +1251,7 @@ PY
   then
     return 1
   fi
-  ok "t13: the seven detect-step env: accessors are byte-exact — textual pin only; proving the payload carries the field is R1's source chain and the optional H-P1 probe, never this leg [run -2 C01, invariant 7; run -5 C01 marker accessor]"
+  ok "t13: the five detect-step env: accessors are byte-exact and EXACTLY five — the sixth MARKER_SHA accessor died with the marker at C27, and a key that goes missing reaches the script unset rather than empty, so the key set is pinned as a set [run -2 C01, invariant 7; C27]"
 }
 
 # t14_step_warn <sdir> <label> <expect yes|no> <VAR=val>... — executes the
@@ -1223,12 +1265,14 @@ t14_step_warn() {
   local sdir="$1" label="$2" expect="$3"
   shift 3
   local out rc
-  # MARKER_SHA= joins the base env for run -5: the shipped five scenarios then
+  # C27: MARKER_SHA is gone from the base env — the accessor left the step
+  # body with the resolver, and a stale pass-in would mask a resurrected read.
+  # The shipped scenarios then
   # execute as the marker-MISSING bootstrap shapes (the guard must treat them
   # byte-exactly as before, AC2), and every scenario overrides the full pair it
   # cares about via "$@" so no shape can depend on an ambient value.
   if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
-      BASE_SHA= HEAD_SHA= MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
+      BASE_SHA= HEAD_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
     rc=0
   else
     rc=$?
@@ -1251,47 +1295,37 @@ t14_step_warn() {
   return 0
 }
 
-# t14_step_marker <sdir> <label> <info|visible> <marker-value-for-visible> <VAR=val>...
-# — run -5's marker-set scenarios, same staging as t14_step_warn. Every shape
-# must exit 0, print the verdict line, and carry NEITHER ::warning:: NOR
-# ::notice:: (runner v13.2.0 does not interpret the notice workflow-command —
-# the info line is a plain echo, plan OQ-3/Notes-for-dev). mode=info (the
-# verified-empty shapes) additionally requires the stable token of the plain
-# info line; mode=visible (marker set, non-empty set) additionally requires the
-# echo to name the marker endpoint, pinning marker-visibility as SCOPE: any
-# spelling of the echo that carries the value satisfies it.
-t14_step_marker() {
-  local sdir="$1" label="$2" mode="$3" markval="$4"
-  shift 4
+# t14_step_ledger <sdir> <label> <info> <VAR=val>... — C27's re-key of
+# t14_step_marker: the verified-empty info line now comes from the LEDGER
+# (every object at its derived base), not from a marker endpoint. Same
+# staging, same laws: exit 0, the verdict line, no ::warning::, no
+# ::notice::, and the stable info token present.
+t14_step_ledger() {
+  local sdir="$1" label="$2" mode="$3"
+  shift 3
   local out rc
+  [ "$mode" = info ] || { printf 'FAIL: t14: t14_step_ledger only knows the info mode (harness fault)\n' >&2; return 1; }
   if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
-      BASE_SHA= HEAD_SHA= MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
+      BASE_SHA= HEAD_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
     rc=0
   else
     rc=$?
   fi
-  [ "$rc" -eq 0 ] || { printf 'FAIL: t14: the detect step exited %d in the %s marker scenario — the marker-set arms must stay executable offline\n' "$rc" "$label" >&2; return 1; }
+  [ "$rc" -eq 0 ] || { printf 'FAIL: t14: the detect step exited %d in the %s ledger scenario — the ledger-set arms must stay executable offline\n' "$rc" "$label" >&2; return 1; }
   case "$out" in
     *'changed containers:'*) ;;
-    *) printf 'FAIL: t14: the %s marker scenario printed no "changed containers:" verdict line\n' "$label" >&2; return 1 ;;
+    *) printf 'FAIL: t14: the %s ledger scenario printed no "changed containers:" verdict line\n' "$label" >&2; return 1 ;;
   esac
   case "$out" in
-    *'::warning::'*) printf 'FAIL: t14: the %s scenario WARNED — a marker-verified empty push set is the GOOD case: an info line, never an anomaly annotation (plan design 3, AC3)\n' "$label" >&2; return 1 ;;
+    *'::warning::'*) printf 'FAIL: t14: the %s scenario WARNED — a ledger-verified empty set is the GOOD case: an info line, never an anomaly annotation (the C27 re-key of the verified-empty law)\n' "$label" >&2; return 1 ;;
   esac
   case "$out" in
     *'::notice::'*) printf 'FAIL: t14: the %s scenario emitted a ::notice:: — the info line stays a plain echo on this runner (v13.2.0 does not interpret it)\n' "$label" >&2; return 1 ;;
   esac
-  if [ "$mode" = info ]; then
-    case "$out" in
-      *'verified empty'*) ;;
-      *) printf 'FAIL: t14: the %s scenario carries no verified-empty info line on stdout — the marker-empty exit must announce itself as informational, not fall silent (OQ-3 token "verified empty"; a fresh owner wording ruling re-pins the token, never the posture)\n' "$label" >&2; return 1 ;;
-    esac
-  else
-    case "$out" in
-      *"marker=$markval"*) ;;
-      *) printf 'FAIL: t14: the %s scenario echo does not name marker=%s — the marker endpoint must be visible in the verdict line (C01 Tasks: the echo gains the marker value)\n' "$label" "$markval" >&2; return 1 ;;
-    esac
-  fi
+  case "$out" in
+    *'verified empty'*) ;;
+    *) printf 'FAIL: t14: the %s scenario carries no verified-empty info line on stdout — the ledger-empty exit must announce itself as informational, not fall silent (OQ-3 token "verified empty", re-keyed to the ledger by C27; dev re-pins the exact sentence, the posture is law)\n' "$label" >&2; return 1 ;;
+  esac
   return 0
 }
 
@@ -1305,7 +1339,7 @@ t14_step_sentinel() {
   shift 3
   local out rc
   if out=$( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME= EVENT_BEFORE= SHA= \
-      BASE_SHA= HEAD_SHA= MARKER_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
+      BASE_SHA= HEAD_SHA= ${SWEEP:-} "$@" bash step.sh 2>/dev/null ); then
     rc=0
   else
     rc=$?
@@ -1356,10 +1390,13 @@ need(re.search(r'\$\{?' + re.escape(var) + r'\b', joined),
      f'the "changed containers:" echo never interpolates the assigned var {var}')
 for ln in marker:
     need('$(' not in ln, f'the echo line {ln.strip()!r} re-inlines a command substitution (t10 discipline)')
-for tok in ('EVENT_NAME', 'EVENT_BEFORE', 'SHA', 'BASE_SHA', 'HEAD_SHA', 'MARKER_SHA'):
+for tok in ('EVENT_NAME', 'EVENT_BEFORE', 'SHA', 'BASE_SHA', 'HEAD_SHA'):
     need(re.search(r'\b' + tok + r'\b', joined),
          f'the echo never names {tok} — legibility is set + event + the endpoint values the step '
-         'holds (OQ-e/OQ-k ruling; run -5 adds MARKER_SHA so the marker-fed verdict names its base source too)')
+         'holds (OQ-e/OQ-k ruling; C27 cuts the token list back to five — the marker endpoint is gone)')
+need('MARKER_SHA' not in joined and 'marker' not in joined.lower(),
+     'the verdict echo still names a marker — C27 retired the marker read and the echo lost its sixth '
+     'token with it; a marker here is a resurrected read (AC1 exact-survivor law)')
 need(text.count('$(bash scripts/forgejo-container-detect.sh') == 1,
      'a second detect command substitution appeared — exactly the assignment may invoke the detector')
 need(sum(1 for ln in text.splitlines() if 'changed-containers=' in ln) == 1,
@@ -1412,6 +1449,8 @@ PY
     || { printf 'FAIL: t14: harness could not stage the step-run scratch dir\n' >&2; return 1; }
   cp "$HELP" "$sdir/scripts/forgejo-container-detect.sh" \
     || { printf 'FAIL: t14: harness could not copy the shipped detector into the scratch repo\n' >&2; return 1; }
+  cp "$STATE" "$sdir/scripts/forgejo-tag-state.sh" \
+    || { printf 'FAIL: t14: harness could not stage the shared tag-state helper (the C27 detector delegates its changed walk to it)\n' >&2; return 1; }
   printf 'FROM scratch\n' > "$sdir/containers/alpha/Dockerfile"
   echo readme > "$sdir/README.md"
   git -C "$sdir" init -q . && git -C "$sdir" config user.email test@example.invalid && git -C "$sdir" config user.name test \
@@ -1422,11 +1461,10 @@ PY
   echo readme2 > "$sdir/README.md"
   git -C "$sdir" add -A && git -C "$sdir" commit -qm b || return 1
   S_B=$(git -C "$sdir" rev-parse HEAD) || return 1
-  # Commit d (README-only, so the containers tree still equals A's) gives the
-  # run -5 marker scenarios their distinct triple: marker=A, before=B, sha=D is
-  # a chart-only marker range whose before range differs from the marker's
-  # ancestor position — without it every marker-empty shape would collapse onto
-  # marker==before and could not show the guard reads MARKER_SHA.
+  # Commit d (README-only) keeps the C27 ledger scenarios their distinct
+  # payload shapes (the calm-branch selector reads before/sha): the tip stays
+  # the alpha-moving commit c, so a seed at tip makes the ledger-empty shapes
+  # honest while the endpoints keep their warn/calm variety.
   echo readme3 > "$sdir/README.md"
   git -C "$sdir" add -A && git -C "$sdir" commit -qm d || return 1
   S_D=$(git -C "$sdir" rev-parse HEAD) || return 1
@@ -1466,39 +1504,38 @@ for s in steps:
 print(' '.join('%s=' % k for k in sorted(keys)))
 PY
 )
-  # A real dispatch/PR payload still carries forgejo.sha (the dispatch
-  # ref's commit; the PR head), and EVENT_BEFORE resolves empty — the
-  # scenarios pass those faithful shapes so no mutation can hide a dropped
-  # dispatch exemption behind the empty==empty before==sha exemption.
-  t14_step_warn "$sdir" 'empty dispatch list'        no  EVENT_NAME=workflow_dispatch SELECT= "SHA=$S_C" || return 1
-  t14_step_warn "$sdir" 'before-equals-sha push'     no  EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_B" || return 1
-  t14_step_warn "$sdir" 'real empty push range'      yes EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_B" || return 1
-  t14_step_warn "$sdir" 'real empty PR range'        yes EVENT_NAME=pull_request "BASE_SHA=$S_A" "HEAD_SHA=$S_B" "SHA=$S_B" || return 1
-  t14_step_warn "$sdir" 'non-empty push set'         no  EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_C" || return 1
-  # Run -5's marker-set scenarios (chunk Tests): (a) marker==sha — a re-run of
-  # a succeeded push, the quiet-verify shape of the replaced re-run law — must
-  # exit info, not warn; (b) marker=A, sha=D, before=B: a chart-only marker
-  # range, the bucket-A over-fire wake whose emptiness the marker PROVES, also
-  # exits info while the same endpoints without a marker still warn (the
-  # shipped shape one line above); (c) marker set with a non-empty answer keeps
-  # the no-warning posture and names the marker in the echo. All three stay
-  # silent as ::notice::-free plain echoes (runner v13.2.0). The C15 M1
-  # review-fold adds the call-era twin of (b): under the final trigger set
-  # EVERY fan arrives as workflow_call, and the calm branch is gated on MARKER
-  # PRESENCE, not on the dead push event (the M1 blocker: the same endpoints
-  # warned under the push-only gate the fix replaced).
-  t14_step_marker "$sdir" 'marker-equals-sha push'        info    -  EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_C" "MARKER_SHA=$S_C" || return 1
-  t14_step_marker "$sdir" 'marker-verified-empty push'    info    -  EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_D" "MARKER_SHA=$S_A" || return 1
-  t14_step_marker "$sdir" 'marker set, non-empty push'    visible "$S_A" EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_C" "MARKER_SHA=$S_A" || return 1
-  t14_step_marker "$sdir" 'marker-verified-empty call run' info   -  EVENT_NAME=workflow_call EVENT_BEFORE= "SHA=$S_D" "MARKER_SHA=$S_A" || return 1
-  # C16 AC5 executed shapes: the EMPTY resolution must reach the step as the
-  # '["none"]' sentinel cell (a bare '[]' is the zero-cell matrix that never
-  # materialized the wrapper — runs #433/#434), and a non-empty set must not
-  # carry the sentinel. Posture (warn/silent) is re-proved by these too.
-  t14_step_sentinel "$sdir" empty-cell  silent EVENT_NAME=workflow_dispatch "SHA=$S_C" || return 1
-  t14_step_sentinel "$sdir" empty-cell  warn   EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_B" || return 1
-  t14_step_sentinel "$sdir" real-cell   silent EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_C" || return 1
-  ok "t14: the detect step echoes changed containers: with the event, endpoint and MARKER_SHA tokens, and the warning scope executes right on twelve shapes — empty push/PR ranges without a marker warn, the dispatch no-op, the before==sha no-op and non-empty sets stay silent, the marker-verified-empty shapes (push and workflow_call alike, plus marker==sha) exit with the plain verified-empty info line and no annotation, and the empty resolutions arrive as the '[\"none\"]' sentinel cell (warned or dispatch-silent) while a real set carries no sentinel (executed, not just texted; job-log legibility only, no UI-chip claim) [run -2 C01, invariant 6; run -5 C01 AC3; round-5 C15 M1; C16 AC5]"
+  # C27 re-keys the whole scenario set to the LEDGER law: the step runs at
+  # the scratch repo's checked-out HEAD and the shipped detector answers the
+  # per-object bases, so the payload endpoints no longer decide the answer —
+  # they only pick the calm branch (dispatch, before==sha echo) from the
+  # anomaly branch (a real range). Three phases: (1) the UNTAGGED ledger —
+  # the D69 first-fire include makes every fire non-empty, so only the PR
+  # arm (still the payload merge-base range, never minted from) can answer
+  # empty and warn; (2) after a simulated green mint (alpha tagged at tip)
+  # the ledger answers its sentinel — the real-range shape still WARNS
+  # (C16 scope law survives, now ledger-fed) while the before==sha echo and
+  # the workflow_call fan read the calm verified-empty info line; (3) a new
+  # move over the seeded ledger answers non-empty again (the lag law).
+  # The sentinel shapes ride the same runs (C16 AC5: an empty resolution
+  # must reach the matrix as the '["none"]' cell, never a bare []).
+  t14_step_warn "$sdir" 'first-fire include is never empty'   no  EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_C" || return 1
+  t14_step_warn "$sdir" 'before-equals-sha push'              no  EVENT_NAME=push "EVENT_BEFORE=$S_B" "SHA=$S_B" || return 1
+  t14_step_warn "$sdir" 'real empty PR range'                 yes EVENT_NAME=pull_request "BASE_SHA=$S_A" "HEAD_SHA=$S_B" "SHA=$S_B" || return 1
+  t14_step_warn "$sdir" 'dispatch blank over the untagged ledger' no EVENT_NAME=workflow_dispatch SELECT= "SHA=$S_C" || return 1
+  # The seed sits at the checked-out TIP (S_C — the commit that moved
+  # alpha): the ledger answers against HEAD, so "green fan just minted
+  # everything" means base == tip here, whatever the payload endpoints say.
+  git -C "$sdir" tag "containers/alpha/2026.11.1" "$S_C" \
+    || { printf 'FAIL: t14: harness could not seed the scratch ledger (the ledger-era scenarios need a base)\n' >&2; return 1; }
+  t14_step_sentinel "$sdir" empty-cell silent EVENT_NAME=workflow_dispatch "SHA=$S_C" || return 1
+  t14_step_sentinel "$sdir" empty-cell warn   EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_B" || return 1
+  t14_step_ledger "$sdir" 'before-equals-sha echo' info EVENT_NAME=push "EVENT_BEFORE=$S_D" "SHA=$S_D" || return 1
+  t14_step_ledger "$sdir" 'call fan verified empty' info EVENT_NAME=workflow_call EVENT_BEFORE= "SHA=$S_D" || return 1
+  echo change >> "$sdir/containers/alpha/Dockerfile" \
+    && git -C "$sdir" add -A && git -C "$sdir" commit -qm e \
+    || { printf 'FAIL: t14: harness could not move alpha over the seeded ledger\n' >&2; return 1; }
+  t14_step_sentinel "$sdir" real-cell silent EVENT_NAME=push "EVENT_BEFORE=$S_A" "SHA=$S_D" || return 1
+  ok "t14: the detect step echoes changed containers: with the event and endpoint tokens, and the warning scope executes right on nine ledger-era shapes — the untagged ledger first-fire include never answers empty (push stays silent), the PR arm stays a real range and warns on its empty, the seeded ledger answers the sentinel cell (real range WARNS, the before==sha echo and the workflow_call fan read the calm verified-empty info line with no annotation), and a lagging object answers a real cell silent (executed through the shipped step body and detector over real git tags; job-log legibility only, no UI-chip claim) [run -2 C01, invariant 6; C16 AC5; C27 re-aim]"
 }
 
 leg_t15() {
@@ -1561,16 +1598,30 @@ for ln in lines:
 # C16-6: the sentinel law belongs in the header doc, where a reader learns
 # the output contract: an empty set is answered by the ["none"] sentinel cell
 # and its stderr announce, never a bare [].
+# C27 dead vocabulary: the marker era is over on this script — no MARKER_SHA
+# accessor, no marker-chain prose, no base= base-source tokens except the
+# all-input announce that survives with its arm (the d24 blank clause and
+# t25 re-check it executed). A resurrected marker read is the AC1 red.
+blob = '\n'.join(lines)
+for tok in ('MARKER_SHA', 'ci/last-built', 'base=marker', 'base=tip-only',
+            'base=before', 'base=full-set', 'tip-only', 'marker'):
+    need(tok not in blob,
+         f'the dead marker vocabulary token {tok!r} survives in the detector — C27 cut detection to the per-object ledger and the marker words died with it (AC1 exact-survivor law: this script is NOT a survivor)')
+need('forgejo-tag-state.sh' in blob and 'changed containers' in blob,
+     'the detector no longer delegates the changed walk to the shared tag-state helper — the per-object derive-latest law has ONE home (D68); an inline re-derivation is the fork-the-law smell C27 forbids')
 need(any('sentinel' in ln.lower() for ln in lines[:25]),
      'the script header doc never states the sentinel law (C16-6) — the empty-set answer contract (["none"] + the stderr announce, never bare []) must be readable where the stdout contract is documented')
 PY
   then
     return 1
   fi
-  ok "t15: set -eu stands and no git call in detect() carries || true, 2>/dev/null, a masking redirect or an if-git soft-pedal; the dead next-n vocabulary is banned script-wide and the || true exemption died with its only occupant (C26-D5) [run -2 C01, invariant 5; C26 re-aim]"
+  ok "t15: set -eu stands and no git call in detect() carries || true, 2>/dev/null, a masking redirect or an if-git soft-pedal; the dead next-n vocabulary AND the whole marker vocabulary (MARKER_SHA, base= tokens, tip-only, ci/last-built) are banned script-wide; the changed walk delegates to the shared tag-state helper [run -2 C01, invariant 5; C26-D5; C27]"
 }
 
-# --- Run -5 marker pins (t16-t17): the shared marker — fence + resolver law ----
+# --- Run -5 marker pins (t16): the shared-marker fence, inverted at C27 ------
+# t17 (the resolver exec battery) died with the resolver step; t16's reader
+# clause flipped to a ban in the same fold. The marker survives only in the
+# chart lane and main-sync (AC1 exact survivors).
 # C15 re-aim: the advance job DELETED here (its executed shape now rides
 # forgejo-main-sync.sh t15/t16 — the aggregate writer); what stays is the
 # single-writer FENCE over this file plus the resolver battery on the
@@ -1597,12 +1648,32 @@ adv = [n for n in jobs if 'advance' in str(n)]
 need(not adv,
      f'this builder still carries advance job(s) {adv} — C15 deletes them (the aggregate writer lives in main-sync.yaml; a per-builder advance on the SHARED branch is the poison D54 ruled out: one green fire would swallow the sibling failed range)')
 raw = open(path).read()
+need('id: marker' not in raw and 'resolve last-built marker' not in raw,
+     'the marker resolver step survived the C27 cutover — the step is deleted, its output had no consumer past the detect env')
 pushes = [ln.strip() for ln in raw.splitlines()
           if re.search(r'git\s+push', ln) and REF in ln and not ln.strip().startswith('#')]
 need(not pushes,
      f'the file carries marker-push statements outside any job pin ({pushes[:2]!r}) — a hidden writer dodges the single-writer fence (C15 AC5)')
-need(REF in raw,
-     f'the resolver no longer names {REF} — a builder that stopped READING the shared marker hands every run the payload fallback and re-opens the delivery-loss class (C14 adoption stands through C15)')
+# C27 INVERTS this file's side of the fence: the detect cutover removed the
+# last marker READ here, so the C14-era "resolver must name the ref" clause
+# flips — a ci/last-built read surviving in build-containers.yaml would mean
+# the cutover was rolled back half-way (the marker is dead vocabulary for
+# this lane; the exact survivor list is plan AC1 and forgejo-main-sync.sh).
+need(REF not in raw,
+     f'the file still names {REF} — C27 cut this lane to the per-object tags ledger and the marker READ died; a surviving reference is a resurrected reader (AC1 exact-survivor list: containers is not a survivor)')
+
+# C27 dead-vocabulary sweep over THIS workflow file (the coder lane's w12
+# twin): the marker era must die in the file's PROSE too — a comment that
+# still names MARKER_SHA or the marker chain teaches an operator to hunt a
+# surface this lane no longer has. The code-level bans above catch a
+# resurrected reader; this catches the eulogy that should have been a
+# re-truth (the ledger story belongs in the header, not a marker gloss).
+C27_DEAD = ('MARKER_SHA', 'steps.marker', 'ci/last-built', 'tip-only',
+            'base=marker', 'base=before', 'base=full-set', 'marker')
+low = raw.lower()
+hits = sorted({tok for tok in C27_DEAD if tok.lower() in low})
+need(not hits,
+     f'the dead marker vocabulary {hits} survives in the workflow file — C27 cut this lane to the per-object containers/<name>/<20yy.M.N> ledger and the marker words died with it; re-truth the prose to the LEDGER story (AC1 census; the w12 twin on the coder lane)')
 # Named readers/writers set — the #56 join-point (D55): the ref may live ONLY
 # in the allow-set, and among those files exactly main-sync.yaml pushes it.
 # cf-56 C04 (card #56): coder-template-push.yaml JOINS the allow-set in its
@@ -1629,137 +1700,9 @@ PY
   then
     return 1
   fi
-  ok "t16: no advance job and zero marker pushes in this file; the resolver still names refs/heads/ci/last-built; the ref lives in no .forgejo workflow outside {build-charts.yaml, build-containers.yaml, coder-template-push.yaml, main-sync.yaml}; of that four-file set only main-sync.yaml carries a marker push — the single-writer fence (C04: the coder-template workflow joins as a reader); executed writes live in forgejo-main-sync.sh (C15 §D t16 re-aim, AC5/D54/D55)"
+  ok "t16: no advance job, zero marker pushes AND zero marker reads in this file, AND zero marker-era vocabulary in the whole file (the C27 cutover inverts the reader clause and the w12-twin prose sweep buries the words — this lane is off the marker); the ref lives in no .forgejo workflow outside {build-charts.yaml, build-containers.yaml, coder-template-push.yaml, main-sync.yaml}; of that four-file set only main-sync.yaml carries a marker push — the single-writer fence stays while the READERS shrink (C15 §D; C27 re-key; AC1)"
 }
 
-leg_t17() {
-  local sdir="$TMP/t17"
-  rm -rf "$sdir"; mkdir -p "$sdir" \
-    || { printf 'FAIL: t17: harness could not stage the t17 scratch dir\n' >&2; return 1; }
-  if ! python3 - "$WF" "$sdir/resolver-call.sh" "$sdir/resolver-pr.sh" <<'PY'
-import sys, yaml
-
-wf, call_out, pr_out = sys.argv[1:4]
-jobs = (yaml.safe_load(open(wf)) or {}).get('jobs') or {}
-
-
-def fail(msg):
-    print(f'FAIL: t17: {msg}', file=sys.stderr)
-    sys.exit(1)
-
-
-det = (jobs.get('detect-changes') or {}).get('steps') or []
-
-
-def locate(pred):
-    for i, s in enumerate(det):
-        if isinstance(s, dict) and pred(s):
-            return i, s
-    return None, None
-
-
-mi, mstep = locate(lambda s: s.get('id') == 'marker')
-if mi is None or not str((mstep or {}).get('run', '')):
-    fail('detect-changes carries no run step with id: marker to stage — the resolver is absent')
-di, _d = locate(lambda s: 'diag' in str(s.get('name', '')))
-ti, _t = locate(lambda s: 'changed-containers=' in str(s.get('run', '')))
-if di is None or ti is None:
-    fail('harness cannot locate the diag/detect steps to pin the resolver position (harness fault, not a code red)')
-if not di < mi < ti:
-    fail(f'the id: marker step sits at index {mi}, not between diag ({di}) and the detect step ({ti}) — the resolver position is law')
-# C15: the advance-exec half of this battery moved to forgejo-main-sync.sh
-# (the aggregate writer); the resolver stays and its marker-side event is now
-# workflow_call (the push arm is gone with the trigger — D56).
-mtext = str(mstep.get('run', ''))
-open(call_out, 'w').write(mtext.replace('${{ forgejo.event_name }}', 'workflow_call') + '\n')
-open(pr_out, 'w').write(mtext.replace('${{ forgejo.event_name }}', 'pull_request') + '\n')
-PY
-  then
-    printf 'FAIL: t17: could not stage the resolver step bodies from %s\n' "$WF" >&2
-    return 1
-  fi
-  local R="$sdir/remote.git" W="$sdir/work" W2="$sdir/work2" W3="$sdir/work3"
-  git init -q --bare "$R" >/dev/null 2>&1 \
-    || { printf 'FAIL: t17: harness could not init the scratch bare remote\n' >&2; return 1; }
-  git clone -q "$R" "$W" 2>/dev/null \
-    || { printf 'FAIL: t17: harness could not clone the empty scratch remote\n' >&2; return 1; }
-  git -C "$W" config user.email test@example.invalid && git -C "$W" config user.name test \
-    || { printf 'FAIL: t17: harness could not configure the scratch clone\n' >&2; return 1; }
-  echo built > "$W/keep.txt"
-  git -C "$W" add -A && git -C "$W" commit -qm a && git -C "$W" push -q origin HEAD:refs/heads/main \
-    || { printf 'FAIL: t17: harness could not seed the scratch remote\n' >&2; return 1; }
-  local HEAD1; HEAD1=$(git -C "$W" rev-parse HEAD) || return 1
-  local rc MARK1 MARK2 HEAD2 GOT
-  local garbage; garbage=$(printf 'z%.0s' {1..40})
-
-  # (c1) resolver, marker ABSENT on a call run: bootstrap shape — exit 0,
-  # sha= emitted empty (the tip-only detect arm reads it next)
-  rm -f "$sdir/out"; rc=0
-  ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" EVENT_NAME=workflow_call MARKER_SHA= bash "$sdir/resolver-call.sh" ) >"$sdir/resolver-absent.log" 2>&1 || rc=$?
-  [ "$rc" -eq 0 ] \
-    || { printf 'FAIL: t17: the resolver exited %d with the marker absent on a call run — a missing marker is the bootstrap shape: emit sha= empty, exit 0 — see %s\n' "$rc" "$sdir/resolver-absent.log" >&2; return 1; }
-  grep -q '^sha=$' "$sdir/out" \
-    || { printf 'FAIL: t17: absent-marker output is [%s], expected an empty sha= emission — steps.marker.outputs.sha must be DEFINED on every event (a missing output key unsets the detect env)\n' "$(tr '\n' ';' < "$sdir/out" 2>/dev/null)" >&2; return 1; }
-
-  # create the marker directly (the WRITER is main-sync now — this battery
-  # only consumes), then (c2) resolver with the marker present+reachable.
-  git -C "$W" push -q origin "HEAD:refs/heads/ci/last-built" \
-    || { printf 'FAIL: t17: harness could not seed the scratch marker (setup fault)\n' >&2; return 1; }
-  rm -f "$sdir/out"; rc=0
-  ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" EVENT_NAME=workflow_call MARKER_SHA= bash "$sdir/resolver-call.sh" ) >"$sdir/resolver-present.log" 2>&1 || rc=$?
-  [ "$rc" -eq 0 ] \
-    || { printf 'FAIL: t17: the resolver exited %d with a present, reachable marker — see %s\n' "$rc" "$sdir/resolver-present.log" >&2; return 1; }
-  GOT=$(sed -n 's/^sha=//p' "$sdir/out" | tail -n1)
-  [ "$GOT" = "$HEAD1" ] \
-    || { printf 'FAIL: t17: the resolver answered sha=%s, expected the marker oid %s (present+reachable must hand detect the marker, not an empty fallback)\n' "$GOT" "$HEAD1" >&2; return 1; }
-
-  # (c3) resolver, marker unreachable from THIS checkout (advanced from a
-  # sibling clone the checkout never fetched): LOUD fail naming the value and
-  # the owner verbs — never a silent downgrade to the fallback.
-  cp -a "$W" "$W2" || { printf 'FAIL: t17: harness could not copy the scratch clone\n' >&2; return 1; }
-  echo ahead > "$W2/ahead.txt"
-  git -C "$W2" add -A && git -C "$W2" commit -qm ff-ahead || return 1
-  HEAD2=$(git -C "$W2" rev-parse HEAD) || return 1
-  git -C "$W2" push -q origin "HEAD:refs/heads/ci/last-built" \
-    || { printf 'FAIL: t17: harness could not pre-move the scratch marker fast-forward (setup fault)\n' >&2; return 1; }
-  rm -f "$sdir/out"; rc=0
-  ( cd "$W" && env GITHUB_OUTPUT="$sdir/out" EVENT_NAME=workflow_call MARKER_SHA= bash "$sdir/resolver-call.sh" ) >"$sdir/resolver-orphan.log" 2>&1 || rc=$?
-  [ "$rc" -ne 0 ] \
-    || { printf 'FAIL: t17: the resolver exited 0 although the marker (%s) is unreachable from the checkout — an orphaned marker must fail loud, not downgrade this run to the payload fallback in silence\n' "$HEAD2" >&2; return 1; }
-  grep -qF -- "$HEAD2" "$sdir/resolver-orphan.log" \
-    || { printf 'FAIL: t17: the orphaned-marker fail does not name the marker sha — a die that hides which value broke it is not diagnosable from the job log\n' >&2; return 1; }
-  grep -qiE 'reset|delete' "$sdir/resolver-orphan.log" \
-    || { printf 'FAIL: t17: the orphaned-marker fail carries no owner note (reset or delete the ref) — the message must say what unblocks the run\n' >&2; return 1; }
-
-  # (c4) resolver, non-hex garbage from ls-remote (PATH shim answers the read):
-  # fatal, naming the value.
-  local shim="$sdir/shim" realgit
-  mkdir -p "$shim" || return 1
-  realgit=$(command -v git) || return 1
-  printf '#!/bin/sh\nif [ "$1" = ls-remote ]; then printf "%%s\\trefs/heads/ci/last-built\\n" "%s"; exit 0; fi\nexec %s "$@"\n' \
-    "$garbage" "$realgit" > "$shim/git" || return 1
-  chmod +x "$shim/git" || return 1
-  rm -f "$sdir/out"; rc=0
-  ( cd "$W" && env PATH="$shim:$PATH" GITHUB_OUTPUT="$sdir/out" EVENT_NAME=workflow_call MARKER_SHA= bash "$sdir/resolver-call.sh" ) >"$sdir/resolver-garbage.log" 2>&1 || rc=$?
-  [ "$rc" -ne 0 ] \
-    || { printf 'FAIL: t17: the resolver accepted a non-hex ls-remote value (%s) with exit %d — garbage in the marker ref is fatal, not a bootstrap reinterpretation\n' "$garbage" "$rc" >&2; return 1; }
-  grep -qF -- "$garbage" "$sdir/resolver-garbage.log" \
-    || { printf 'FAIL: t17: the non-hex resolver fail does not name the garbage value — the die must be self-describing\n' >&2; return 1; }
-
-  # (c5) non-marker-side events: sha= emitted, exit 0, NO network — the dead
-  # origin makes any read die loudly; PR/dispatch arms stay empty-emitting.
-  mkdir -p "$W3" \
-    && ( cd "$W3" && git init -q . && git config user.email test@example.invalid && git config user.name test \
-         && echo x > x.txt && git add -A && git commit -qm x && git remote add origin "$sdir/no-such-remote.git" ) \
-    || { printf 'FAIL: t17: harness could not build the dead-origin clone\n' >&2; return 1; }
-  rm -f "$sdir/out"; rc=0
-  ( cd "$W3" && env GITHUB_OUTPUT="$sdir/out" EVENT_NAME=pull_request MARKER_SHA= bash "$sdir/resolver-pr.sh" ) >"$sdir/resolver-pr.log" 2>&1 || rc=$?
-  [ "$rc" -eq 0 ] \
-    || { printf 'FAIL: t17: the resolver exited %d on pull_request against a DEAD origin — non-marker-side events must emit sha= empty and exit 0 with no network read\n' "$rc" >&2; return 1; }
-  grep -q '^sha=$' "$sdir/out" \
-    || { printf 'FAIL: t17: the pull_request resolver run wrote no empty sha= output — the detect env must never go missing-and-unset off the marker side\n' >&2; return 1; }
-  ok "t17: executed offline against a scratch bare remote on the CALL side — the resolver emits empty for an absent marker, emits the marker sha when present+reachable, fails LOUD naming the value for an orphaned marker (with the reset-or-delete owner note) and for non-hex garbage, and stays network-free emitting sha= on pull_request; the advance-exec half of this battery now lives in forgejo-main-sync.sh t16 (the aggregate writer, C15 §D) [run -5 C01 AC5; round-5 C15]"
-}
 
 # --- C02 run -1 ROLE/dual-registry legs (r1-r5): build-containers.yaml --------
 
@@ -2245,6 +2188,14 @@ build_fix1() {
   echo more >> "$FIX1/README.md" || return 1
   git -C "$FIX1" add -A && git -C "$FIX1" commit -qm b || return 1
   SHA_B=$(git -C "$FIX1" rev-parse HEAD)
+  # C27 ledger staging: every object starts tagged at B, the base under tip
+  # C. The d1/d2 twin answers [alpha, traefik] because C moved THEIR paths
+  # and beta sits at its base; d4/d24 fire the B endpoints where nothing has
+  # moved and the ledger answers its sentinel; the dispatch arms are
+  # tag-neutral (the all arm bypasses bases entirely).
+  for o in alpha beta traefik-mqtt-allowlist; do
+    git -C "$FIX1" tag "containers/$o/2026.11.1" "$SHA_B" || return 1
+  done
   echo change > "$c/alpha/Dockerfile" && echo change > "$c/traefik-mqtt-allowlist/Dockerfile" || return 1
   git -C "$FIX1" add -A && git -C "$FIX1" commit -qm c || return 1
   SHA_C=$(git -C "$FIX1" rev-parse HEAD)
@@ -2264,6 +2215,9 @@ build_fix2() {
   git -C "$FIX2" init -q . && git -C "$FIX2" config user.email test@example.invalid && git -C "$FIX2" config user.name test || return 1
   git -C "$FIX2" add -A && git -C "$FIX2" commit -qm a || return 1
   SHA2_A=$(git -C "$FIX2" rev-parse HEAD)
+  # C27 staging: the single valid object is tagged at A (its B change still
+  # enters; the gate-excluded shapes never enter whatever the ledger says).
+  git -C "$FIX2" tag containers/traefik-mqtt-allowlist/2026.11.1 "$SHA2_A" || return 1
   echo change > "$c/Not_a_Name/Dockerfile" && echo change > "$c/no-dockerfile/README.md" && echo change > "$c/traefik-mqtt-allowlist/Dockerfile" || return 1
   git -C "$FIX2" add -A && git -C "$FIX2" commit -qm b || return 1
   SHA2_B=$(git -C "$FIX2" rev-parse HEAD)
@@ -2300,7 +2254,11 @@ leg_d1() {
   build_fix1 || { printf 'FAIL: d1: harness could not build the fixture repo\n' >&2; return 1; }
   detect_in "$FIX1" '["alpha","traefik-mqtt-allowlist"]' \
     EVENT_NAME=push "EVENT_BEFORE=$SHA_B" "SHA=$SHA_C" || return 1
-  ok "d1: push range EVENT_BEFORE..SHA detects exactly the changed container dirs [C01 AC6]"
+  # C27 re-aim: the push arm no longer diffs the payload range — the helper
+  # derives each object's OWN base (the B seed tags), so the same two objects
+  # answer because C moved THEIR paths and beta sits at its base: the byte
+  # answer survives, its meaning is per-object now.
+  ok "d1: the seeded ledger answers exactly the objects the fire moved — per-object bases, not a payload range [C01 AC6; C27 re-aim]"
 }
 
 leg_d2() {
@@ -2310,7 +2268,7 @@ leg_d2() {
   # and the fixture tip is the pushed commit (SHA_C), mirroring a real checkout.
   detect_in "$FIX1" '["alpha","traefik-mqtt-allowlist"]' \
     EVENT_NAME=push "EVENT_BEFORE=$(printf '0%.0s' {1..40})" "SHA=$SHA_C" || return 1
-  ok "d2: all-zero EVENT_BEFORE falls back to HEAD^..HEAD [C01 AC6]"
+  ok "d2: all-zero EVENT_BEFORE answers the per-object ledger byte-identically to the real-before twin (d1) — the tip-only range is dead and the first-fire payload shape is just another fire [C01 AC6; C27]"
 }
 
 leg_d3() {
@@ -2324,9 +2282,17 @@ leg_d3() {
 leg_d4() {
   helper_ready d4 || return 1
   build_fix1 || { printf 'FAIL: d4: harness could not build the fixture repo\n' >&2; return 1; }
+  # C27 re-aim: the ledger walk anchors on the CHECKED-OUT HEAD (the
+  # detector takes no endpoint args), so this leg checks out the B endpoint
+  # (the README-only tip of that pair): every object sits at its B base, and
+  # the ledger answers its own sentinel — the old empty-range answer,
+  # re-expressed as bases-at-tip. The tip C is restored right after.
+  git -C "$FIX1" checkout -q "$SHA_B" || return 1
   detect_in "$FIX1" '["none"]' \
-    EVENT_NAME=push "EVENT_BEFORE=$SHA_A" "SHA=$SHA_B" || return 1
-  ok "d4: a changed non-container path yields the '[\"none\"]' sentinel cell, never a bare [] (C16 AC5: the empty answer must be a real matrix cell) [C01 AC6; C16]"
+    EVENT_NAME=push "EVENT_BEFORE=$SHA_A" "SHA=$SHA_B" \
+    || { git -C "$FIX1" checkout -q "$SHA_C" 2>/dev/null || true; return 1; }
+  git -C "$FIX1" checkout -q "$SHA_C" || return 1
+  ok "d4: a changed non-container path with every object at its derived base yields the '[\"none\"]' sentinel cell, never a bare [] — the empty answer is the helper's own sentinel announce (C16 AC5; C27 re-aim) [C01 AC6; C16]"
 }
 
 leg_d5() {
@@ -2334,7 +2300,7 @@ leg_d5() {
   build_fix2 || { printf 'FAIL: d5: harness could not build the gate fixture repo\n' >&2; return 1; }
   detect_in "$FIX2" '["traefik-mqtt-allowlist"]' \
     EVENT_NAME=push "EVENT_BEFORE=$SHA2_A" "SHA=$SHA2_B" || return 1
-  ok "d5: DNS-safe-name and Dockerfile gates exclude Not_a_Name/ and no-dockerfile/; hyphen-compound accepted [C01 AC6]"
+  ok "d5: DNS-safe-name and Dockerfile gates exclude Not_a_Name/ and no-dockerfile/ on the LEDGER arm too (the seeded object moved; the excluded shapes never enter); hyphen-compound accepted [C01 AC6; C27 re-aim]"
 }
 
 leg_d6() {
@@ -2485,27 +2451,6 @@ leg_d10() {
   ok "d10: with the checkout past the event SHA, detection still answers before..sha — endpoint identity, never worktree anchoring [run -2 C01, invariant 3]"
 }
 
-leg_d11() {
-  helper_ready d11 || return 1
-  build_fix3 || { printf 'FAIL: d11: harness could not build the wide-range fixture\n' >&2; return 1; }
-  detect_capture "$FIX3" EVENT_NAME=push "EVENT_BEFORE=$(printf '0%.0s' {1..40})" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 0 ] || { printf 'FAIL: d11: the first-push fallback exited %d, expected 0 (the all-zero before is the designed fallback, not a failure)\n' "$CAP_RC" >&2; return 1; }
-  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ "$stripped" = '["alpha"]' ] \
-    || { printf 'FAIL: d11: all-zero before answered %s, expected the tip-only posture ["alpha"] (HEAD^..HEAD on the fixture) — A1 posture byte-exact, any silent shape change is a re-pin away\n' "$stripped" >&2; return 1; }
-  local nlines; nlines=$(printf '%s\n' "$CAP_OUT" | grep -c . || true)
-  [ "$nlines" -eq 1 ] \
-    || { printf 'FAIL: d11: stdout carried %d non-empty line(s), expected exactly the one JSON array — stdout is the captured carrier (channel law)\n' "$nlines" >&2; return 1; }
-  case "$CAP_ERR" in
-    *'::warning::'*) ;;
-    *) printf 'FAIL: d11: stderr carries no ::warning:: annotation — the fallback must announce itself, never narrow silently (A4)\n' >&2; return 1 ;;
-  esac
-  case "$CAP_ERR" in
-    *'tip-only'*) ;;
-    *) printf 'FAIL: d11: the fallback annotation does not name the narrowing with the stable marker "tip-only" (A4)\n' >&2; return 1 ;;
-  esac
-  ok "d11: all-zero before keeps the tip-only fallback, announces the narrowing on stderr, and leaves stdout exactly one JSON line [run -2 C01, invariants 4+6]"
-}
 
 leg_d12() {
   helper_ready d12 || return 1
@@ -2518,21 +2463,9 @@ leg_d12() {
     || { printf 'FAIL: d12: the empty-before red path emitted %s on stdout — a dead detection must produce no set\n' "$stripped" >&2; return 1; }
   printf '%s' "$CAP_ERR" | grep -qi 'before' \
     || { printf 'FAIL: d12: the empty-before failure names nothing — the message must name "before" so the anomaly is self-describing\n' >&2; return 1; }
-  ok "d12: an empty before exits non-zero with a message naming it and no JSON on stdout — the masking fallthrough is structurally red now [run -2 C01, invariant 4 (A5)]"
+  ok "d12: an empty before on a real push exits non-zero with a message naming it and no JSON on stdout — the die outlives the payload arms because it names an accessor anomaly, not a range (A5 law, C27-surviving) [run -2 C01, invariant 4 (A5)]"
 }
 
-leg_d13() {
-  helper_ready d13 || return 1
-  build_fix3 || { printf 'FAIL: d13: harness could not build the wide-range fixture\n' >&2; return 1; }
-  local garbage; garbage=$(printf 'f%.0s' {1..40})
-  detect_capture "$FIX3" EVENT_NAME=push "EVENT_BEFORE=$garbage" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 128 ] \
-    || { printf 'FAIL: d13: an unreachable before exited %d, expected git 128 to propagate — a soft-pedal here (exit 0 with an empty set, or any masking wrapper) is the silent green the owner fears\n' "$CAP_RC" >&2; return 1; }
-  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ -z "$stripped" ] \
-    || { printf 'FAIL: d13: an unreachable before emitted %s — a failed range must emit nothing, not a set\n' "$stripped" >&2; return 1; }
-  ok "d13: an unreachable/garbage before propagates git's exit 128 with no JSON on stdout — the loud range failure stays loud [run -2 C01, invariant 5]"
-}
 
 leg_d14() {
   helper_ready d14 || return 1
@@ -2584,157 +2517,32 @@ leg_d15() {
 # beta, C changes alpha — so marker=A answers ["alpha","beta"] where
 # before=B answers ["alpha"], the exact differing-answers shape AC4 names.
 
-leg_d16() {
-  helper_ready d16 || return 1
-  build_fix3 || { printf 'FAIL: d16: harness could not build the wide-range fixture\n' >&2; return 1; }
-  # AC4 (design 2): marker beats before whenever the two ranges answer
-  # differently. Today MARKER_SHA is not read at all — before..sha answers
-  # ["alpha"] and the leg is RED at authoring by construction.
-  detect_capture "$FIX3" EVENT_NAME=push "MARKER_SHA=$SHA3_A" "EVENT_BEFORE=$SHA3_B" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 0 ] \
-    || { printf 'FAIL: d16: a push with the marker set exited %d, expected 0 (stderr: %s)\n' "$CAP_RC" "$CAP_ERR" >&2; return 1; }
-  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ "$stripped" = '["alpha","beta"]' ] \
-    || { printf 'FAIL: d16: marker=%s before=%s sha=%s answered %s, expected the marker range A..C ["alpha","beta"] — an ["alpha"] answer means before..sha still wins, the delivery loss the marker exists to heal\n' "$SHA3_A" "$SHA3_B" "$SHA3_C" "$stripped" >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qF 'base=marker' \
-    || { printf 'FAIL: d16: the range echo carries no base=marker token — the stable base-source word is how a job log says why this run is not diffing the payload before (AC4)\n' >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qF -- "$SHA3_A" \
-    || { printf 'FAIL: d16: the range echo does not name the marker endpoint %s — endpoints before the call stay the channel law for the new base too\n' "$SHA3_A" >&2; return 1; }
-  ok "d16: with MARKER_SHA set and a differing before, the push arm diffs marker..sha and the echo names base=marker [run -5 C01, AC4]"
-}
 
-leg_d17() {
-  helper_ready d17 || return 1
-  build_fix3 || { printf 'FAIL: d17: harness could not build the wide-range fixture\n' >&2; return 1; }
-  # AC3: marker==sha is the re-run of a succeeded push — the quiet verify the
-  # replaced re-run law promises: the moved range answers empty, exits 0, and
-  # stdout stays exactly the one JSON line.
-  detect_capture "$FIX3" EVENT_NAME=push "MARKER_SHA=$SHA3_C" "EVENT_BEFORE=$SHA3_B" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 0 ] \
-    || { printf 'FAIL: d17: the marker==sha run exited %d, expected 0 — a quiet re-run is data, not a malfunction (stderr: %s)\n' "$CAP_RC" "$CAP_ERR" >&2; return 1; }
-  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ "$stripped" = '["none"]' ] \
-    || { printf 'FAIL: d17: marker==sha answered %s, expected the sentinel ["none"] — the range endpoints are the same tree, and the empty quiet-rerun answer is the sentinel cell (C16 AC5: no bare [] on any arm)\n' "$stripped" >&2; return 1; }
-  local nlines; nlines=$(printf '%s\n' "$CAP_OUT" | grep -c . || true)
-  [ "$nlines" -eq 1 ] \
-    || { printf 'FAIL: d17: stdout carried %d non-empty line(s), expected exactly the one JSON array (channel law)\n' "$nlines" >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qi 'sentinel' \
-    || { printf 'FAIL: d17: the quiet-rerun empty answer carried no stderr sentinel announce (C16 AC5)\n' >&2; return 1; }
-  ok "d17: marker==sha answers the '[\"none\"]' sentinel with exit 0, stdout exactly one JSON line and the stderr announce — the quiet re-run semantics of the moved range [run -5 C01, AC3; C16 AC5]"
-}
 
-leg_d18() {
-  helper_ready d18 || return 1
-  build_fix3 || { printf 'FAIL: d18: harness could not build the wide-range fixture\n' >&2; return 1; }
-  # AC2 regression pin ("fallback == today"), GREEN at authoring: with the
-  # marker empty (the bootstrap state the resolver emits), the push arm must
-  # reproduce the shipped d9 answers byte-for-byte — pinning the fallback
-  # BEFORE the marker lands so the landing cannot quietly alter it. The
-  # base=before clause is conditional by the header pin: today's echo carries
-  # no base= token, and the authored-red set is law at 8.
-  detect_capture "$FIX3" EVENT_NAME=push "MARKER_SHA=" "EVENT_BEFORE=$SHA3_A" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 0 ] \
-    || { printf 'FAIL: d18: the marker-empty fallback exited %d, expected the shipped 0 (stderr: %s)\n' "$CAP_RC" "$CAP_ERR" >&2; return 1; }
-  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ "$stripped" = '["alpha","beta"]' ] \
-    || { printf 'FAIL: d18: marker-empty before=A sha=C answered %s, expected the byte-identical d9 answer ["alpha","beta"] — the fallback must equal the shipped range law\n' "$stripped" >&2; return 1; }
-  case "$CAP_ERR" in
-    *'::warning::'*|*'::notice::'*)
-      printf 'FAIL: d18: the marker-empty run annotates the fallback — the shipped before..sha path stays silent here (d9 shape); an absent marker is bootstrap, not an anomaly\n' >&2; return 1 ;;
-  esac
-  printf '%s' "$CAP_ERR" | grep -qF -- "detect: range $SHA3_A..$SHA3_C (event push" \
-    || { printf 'FAIL: d18: the fallback echo does not carry the shipped endpoint form (detect: range A..C (event push...) — the range line stays diagnosable across the change\n' >&2; return 1; }
-  case "$CAP_ERR" in
-    *'base='*)
-      printf '%s' "$CAP_ERR" | grep -qF 'base=before' \
-        || { printf 'FAIL: d18: the fallback names a base token that is not base=before — marker-empty is the before arm, not the marker and not the tip-only narrowing (post-DEV landing token)\n' >&2; return 1; } ;;
-  esac
-  # Full-channel identity: the empty MARKER_SHA the resolver emits on a
-  # bootstrap push must not perturb a single byte versus the marker-unset call
-  # (answers, echoes and exit code — the "byte-equivalent to today" claim).
-  local rc1="$CAP_RC" out1="$CAP_OUT" err1="$CAP_ERR"
-  detect_capture "$FIX3" EVENT_NAME=push "EVENT_BEFORE=$SHA3_A" "SHA=$SHA3_C"
-  { [ "$CAP_RC" -eq "$rc1" ] && [ "$CAP_OUT" = "$out1" ] && [ "$CAP_ERR" = "$err1" ]; } \
-    || { printf 'FAIL: d18: the marker-empty call differs from the marker-unset call (exit %s vs %s, stdout or stderr drift) — an empty MARKER_SHA changed the shipped behavior somewhere\n' "$CAP_RC" "$rc1" >&2; return 1; }
-  ok "d18: an empty MARKER_SHA reproduces the shipped d9 fallback byte-for-byte — answer, endpoint echo, silence and exit, identical to the marker-unset call on every channel (the fallback == today pin, green at authoring) [run -5 C01, AC2]"
-}
 
-leg_d19() {
-  helper_ready d19 || return 1
-  build_fix3 || { printf 'FAIL: d19: harness could not build the wide-range fixture\n' >&2; return 1; }
-  # AC5: a garbage marker that reaches the script past the YAML resolver must
-  # die inside it too — the unmasked git diff answers 128, the d13 posture for
-  # the new base. Today MARKER_SHA is not read, so the valid before resolves
-  # GREEN: RED at authoring, and this is the leg that keeps any silencer out of
-  # the new arm (t15's no-masking scan covers it unchanged).
-  local garbage; garbage=$(printf 'f%.0s' {1..40})
-  detect_capture "$FIX3" EVENT_NAME=push "MARKER_SHA=$garbage" "EVENT_BEFORE=$SHA3_B" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 128 ] \
-    || { printf 'FAIL: d19: a garbage MARKER_SHA (40xf) with a valid before exited %d, expected git 128 propagation — exit 0 with %s means the marker was ignored or the diff masked; a silent [] is the green lie this family forbids (d13 kin)\n' "$CAP_RC" "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
-  [ -z "${CAP_OUT//[[:space:]]/}" ] \
-    || { printf 'FAIL: d19: the garbage-marker path emitted %s — a failed range must emit nothing, not a set\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
-  ok "d19: an unreachable MARKER_SHA propagates git 128 with no JSON on stdout through the unmasked diff — the script stays independently loud about the new base [run -5 C01, AC5]"
-}
 
-# --- round-5 C15 call-arm legs (d20-d22): workflow_call through the detector ----
-# C15 §A task 4 re-orders the push arm so the MARKER check precedes the
-# empty-before die (under a call an empty before is EXPECTED — there is no
-# push payload — while the die stays scoped to real pushes), and gives the
-# no-marker call its own tip-only bootstrap announce.
+# --- round-5 C15 call-arm legs (d22): workflow_call through the detector ------
+# d20/d21 retired at C27 (their subjects — the call marker arm and the
+# no-marker tip-only announce — died with the marker). d22 survives because
+# its subject is the empty-before DIE, which stays scoped to real pushes:
+# under the call era an empty before is EXPECTED (no push payload), so the
+# die names an accessor anomaly and must never swallow the call arms.
 
-leg_d20() {
-  helper_ready d20 || return 1
-  build_fix3 || { printf 'FAIL: d20: harness could not build the wide-range fixture\n' >&2; return 1; }
-  # call + marker + EMPTY before: the marker wins — no A5 die (the die belongs
-  # to push payloads only). before='' would have died under the shipped order.
-  detect_capture "$FIX3" EVENT_NAME=workflow_call "MARKER_SHA=$SHA3_A" "EVENT_BEFORE=" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 0 ] \
-    || { printf 'FAIL: d20: a workflow_call run with the marker set and an empty before exited %d — the marker check must precede the empty-before die (C15 call-aware reorder); stderr: %s\n' "$CAP_RC" "$CAP_ERR" >&2; return 1; }
-  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ "$stripped" = '["alpha","beta"]' ] \
-    || { printf 'FAIL: d20: call run marker=A before="" sha=C answered %s, expected the marker range A..C ["alpha","beta"]\n' "$stripped" >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qF 'base=marker' \
-    || { printf 'FAIL: d20: the call run echoes no base=marker token — call runs must read distinctly from push-era ones (C15 header: base token echoes per base_src)\n' >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qF 'workflow_call' \
-    || { printf 'FAIL: d20: the range echo does not name the workflow_call event — the event token is part of the channel law\n' >&2; return 1; }
-  ok "d20: workflow_call with a marker and an empty before diffs marker..sha (base=marker) — the marker check precedes the payload die (C15 §A task 4)"
-}
 
-leg_d21() {
-  helper_ready d21 || return 1
-  build_fix3 || { printf 'FAIL: d21: harness could not build the wide-range fixture\n' >&2; return 1; }
-  # call + NO marker: tip-only bootstrap — HEAD^..HEAD, announced, exit 0.
-  # An empty before on a call run must NOT hit the push-payload die either.
-  detect_capture "$FIX3" EVENT_NAME=workflow_call "MARKER_SHA=" "EVENT_BEFORE=" "SHA=$SHA3_C"
-  [ "$CAP_RC" -eq 0 ] \
-    || { printf 'FAIL: d21: a workflow_call run with no marker exited %d — the bootstrap call shape is tip-only, not a death (C15 new arm); stderr: %s\n' "$CAP_RC" "$CAP_ERR" >&2; return 1; }
-  local stripped; stripped="${CAP_OUT//[[:space:]]/}"
-  [ "$stripped" = '["alpha"]' ] \
-    || { printf 'FAIL: d21: no-marker call answered %s, expected the tip-only posture ["alpha"] (HEAD^..HEAD on the fixture)\n' "$stripped" >&2; return 1; }
-  case "$CAP_ERR" in
-    *'::warning::'*) ;;
-    *) printf 'FAIL: d21: the no-marker call carries no ::warning:: — the bootstrap announce is the difference between a narrowing and a silent lie (C15: tip-only + warning)\n' >&2; return 1 ;;
-  esac
-  printf '%s' "$CAP_ERR" | grep -qF 'tip-only' \
-    || { printf 'FAIL: d21: the call bootstrap annotation does not name tip-only — the stable marker token is the grep handle\n' >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qF 'base=tip-only' \
-    || { printf 'FAIL: d21: the range echo carries no base=tip-only token — call runs must read distinctly from push-era ones\n' >&2; return 1; }
-  ok "d21: workflow_call with no marker falls back to an announced tip-only HEAD^..HEAD range (base=tip-only), never the push-payload die (C15 §A task 4 new arm)"
-}
 
 leg_d22() {
   helper_ready d22 || return 1
   build_fix3 || { printf 'FAIL: d22: harness could not build the wide-range fixture\n' >&2; return 1; }
-  # The die's SCOPE survives the reorder: a REAL push (event push) with an
-  # empty before and no marker still dies — the reordered marker check must
-  # not have swallowed the push law (d12 is the no-marker twin; this leg
-  # proves the reorder moved the marker arm, not the die past everything).
-  detect_capture "$FIX3" EVENT_NAME=push "MARKER_SHA=" "EVENT_BEFORE=" "SHA=$SHA3_C"
+  # The die's SCOPE survives the C27 cutover: a REAL push (event push) with
+  # an empty before still dies — the ledger arms must not have swallowed the
+  # push law (d12 is the FIX1 twin; this leg proves the cutover moved every
+  # range arm, not the die).
+  detect_capture "$FIX3" EVENT_NAME=push "EVENT_BEFORE=" "SHA=$SHA3_C"
   [ "$CAP_RC" -ne 0 ] \
     || { printf 'FAIL: d22: a push with empty before and no marker exited 0 (%s) — under the call-aware reorder the die stays scoped to real pushes (no push payload sends an empty before)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
   printf '%s' "$CAP_ERR" | grep -qi 'before' \
     || { printf 'FAIL: d22: the push-arm die names nothing — it must keep naming the before it refused (A5 law, now scoped)\n' >&2; return 1; }
-  ok "d22: the empty-before push run (marker absent) still dies loud after the call-aware reorder — the die stayed scoped to real pushes, the marker arm moved ahead of it (C15 §A task 4)"
+  ok "d22: the empty-before push run still dies loud on the ledger-era script — the die stayed scoped to real pushes while every payload arm around it became per-object (the workflow_call twin answers the ledger instead) [A5 survives C27]"
 }
 
 # --- C07 select-grammar legs (d23-d24): the unified select on this carrier -------
@@ -2770,32 +2578,33 @@ leg_d23() {
 leg_d24() {
   helper_ready d24 || return 1
   build_fix1 || { printf 'FAIL: d24: harness could not build the fixture repo\n' >&2; return 1; }
-  # all = the full Dockerfile-bearing set, marker DIFF BYPASSED: the marker
-  # range A..B touches only README, yet all answers all three (D28 ratified:
-  # the input bypasses DETECTION, never a safety law — the marker write path
-  # is untouched here and advance-marker's D54 law is main-sync's).
-  detect_capture "$FIX1" EVENT_NAME=workflow_call "MARKER_SHA=$SHA_A" "SHA=$SHA_B" SELECT=all
+  # all = the full Dockerfile-bearing set, per-object DIFF BYPASSED: every
+  # object sits at its B seed base, so the blank walk would answer the
+  # sentinel — yet all answers all three (D28 ratified: the input bypasses
+  # DETECTION, never a safety law). C27: the ledger arms anchor on the
+  # checked-out HEAD (fix1 tip C), not on marker endpoints.
+  detect_capture "$FIX1" EVENT_NAME=workflow_call "SHA=$SHA_C" SELECT=all
   local stripped; stripped="${CAP_OUT//[[:space:]]/}"
   [ "$stripped" = '["alpha","beta","traefik-mqtt-allowlist"]' ] \
-    || { printf 'FAIL: d24: SELECT=all on a marker range that changed only README answered %s, expected the full set (the all arm bypasses the diff and reuses the full-set mechanics minus the bootstrap warning)\n' "$stripped" >&2; return 1; }
+    || { printf 'FAIL: d24: SELECT=all on a seeded-clean ledger answered %s, expected the full set (the all arm bypasses the per-object walk and reuses the full-set mechanics minus the bootstrap warning)\n' "$stripped" >&2; return 1; }
   printf '%s' "$CAP_ERR" | grep -qF 'base=all-input' \
-    || { printf 'FAIL: d24: the all arm carries no base=all-input announce (D21: the winning arm names itself)\n' >&2; return 1; }
-  case "$CAP_ERR" in
-    *'::warning::'*) printf 'FAIL: d24: the all arm kept the bootstrap warning — all is a deliberate full-set, not a silent-narrowing fallback (D21: the full-set arm minus its warning)\n' >&2; return 1 ;;
-  esac
-  # blank keeps byte-for-behavior on the same endpoints: marker..sha wins.
-  detect_capture "$FIX1" EVENT_NAME=workflow_call "MARKER_SHA=$SHA_A" "SHA=$SHA_B" SELECT=
-  [ "${CAP_OUT//[[:space:]]/}" = '["none"]' ] \
-    || { printf 'FAIL: d24: SELECT= on the same endpoints answered %s, expected the marker-empty sentinel ["none"] — blank must be byte-for-behavior with the current chain (the F1/t46/t47 region class; C16: the empty answer is the sentinel)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qi 'sentinel' \
-    || { printf 'FAIL: d24: the marker-empty answer carried no stderr sentinel announce (C16 AC5)\n' >&2; return 1; }
-  printf '%s' "$CAP_ERR" | grep -qF 'base=marker' \
-    || { printf 'FAIL: d24: the blank run lost the base=marker token — the marker arm moved, not just the answer\n' >&2; return 1; }
+    || { printf 'FAIL: d24: the all-arm announce lost base=all-input\n' >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -qi 'bootstrap' \
+    && { printf 'FAIL: d24: the all arm printed the bootstrap warning — it must stay suppressed for an explicit list (C07)\n' >&2; return 1; }
+  # blank on the same fire: the per-object walk answers what C moved above
+  # the B bases — the LAGGING set, not the full list: the all input bypasses
+  # the walk, blank IS the walk (d4 owns the sentinel shape on the clean
+  # endpoints; here HEAD is the tip C). No dead base= token on any arm.
+  detect_capture "$FIX1" EVENT_NAME=workflow_call "SHA=$SHA_C" SELECT=''
+  [ "${CAP_OUT//[[:space:]]/}" = '["alpha","traefik-mqtt-allowlist"]' ] \
+    || { printf 'FAIL: d24: SELECT= on tip C with B bases answered %s, expected the lagging set the fire moved (beta sits at its base and stays out — the all/blank split is the bypass law)\n' "${CAP_OUT//[[:space:]]/}" >&2; return 1; }
+  printf '%s' "$CAP_ERR" | grep -qE 'base=(marker|tip-only|before|full-set)' \
+    && { printf 'FAIL: d24: a dead base= token survived on the blank ledger arm — the marker/payload base vocabulary is dead at C27\n' >&2; return 1; }
   # PR arm select-blind: the merge-base chain answers the RANGE, never the
   # list (C15 freeze; the select input belongs to dispatch/call arms).
   detect_in "$FIX1" '["alpha","traefik-mqtt-allowlist"]' \
     EVENT_NAME=pull_request "BASE_SHA=$SHA_B" "HEAD_SHA=$SHA_C" SELECT=beta || return 1
-  ok "d24: executed all-arm (full set, marker diff bypassed, base=all-input, bootstrap warning suppressed) + blank marker-chain byte-for-behavior + the PR arm stays select-blind (C07 AC5; D28 obeyed; the marker WRITE law untouched — advance-marker is main-sync's)"
+  ok "d24: executed all-arm (full set, per-object diff bypassed, base=all-input, bootstrap warning suppressed) + blank answers the lagging set with no dead base= token + the PR arm stays select-blind (C07 AC5; D28 obeyed; C27 re-aim)"
 }
 
 # --- C02 cutover legs (x1-x5) --------------------------------------------------
@@ -3147,6 +2956,207 @@ PY
   ok "g1: every discovered .forgejo/workflows/*.yaml is URL-literal-free, URL-guard-free, server_url-guard-free, guards ROLE only via vars.ROLE membership (no equality form, no shadow carrier) [C04, NOTE 3+5]"
 }
 
+# --- cf-159 C27 detect-cutover legs (t25-t27): detect rides the ledger --------
+# The chunk's law these legs pin: no marker read survives on this lane (the
+# AC1 exact-survivor census), the detect env is exactly the five payload
+# accessors, and the changed walk rides the shared helper's per-object bases —
+# executed against the SHIPPED step body and the SHIPPED detector over seed
+# ledgers (the t21 staging house shape: GITHUB_OUTPUT file, env pairs, real
+# git tags). Designed-red at authoring: the resolver step, the MARKER_SHA env
+# key and the marker arms are dev's C27 deletions.
+
+# t27_stage <dir> — alpha/beta/gamma containers, commits a (all), b (alpha +
+# README), c (gamma only). Shared by t26/t27 so both read one ledger shape.
+t27_stage() {
+  local d="$1"
+  rm -rf "$d"; mkdir -p "$d/containers/alpha" "$d/containers/beta" "$d/containers/gamma" "$d/scripts" || return 1
+  printf 'FROM scratch\n' | tee "$d/containers/alpha/Dockerfile" "$d/containers/beta/Dockerfile" "$d/containers/gamma/Dockerfile" >/dev/null || return 1
+  echo readme > "$d/README.md"
+  cp "$HELP" "$d/scripts/forgejo-container-detect.sh" || return 1
+  cp "$STATE" "$d/scripts/forgejo-tag-state.sh" || return 1
+  git -C "$d" init -q . && git -C "$d" config user.email test@example.invalid && git -C "$d" config user.name test || return 1
+  git -C "$d" add -A && git -C "$d" commit -qm a || return 1
+  T27_A=$(git -C "$d" rev-parse HEAD) || return 1
+  echo change >> "$d/containers/alpha/Dockerfile" && echo more >> "$d/README.md" || return 1
+  git -C "$d" add -A && git -C "$d" commit -qm b || return 1
+  T27_B=$(git -C "$d" rev-parse HEAD) || return 1
+  echo change >> "$d/containers/gamma/Dockerfile" || return 1
+  git -C "$d" add -A && git -C "$d" commit -qm c || return 1
+  T27_C=$(git -C "$d" rev-parse HEAD) || return 1
+}
+
+leg_t25() {
+  [ -f "$WF" ] || { printf 'FAIL: t25: %s does not exist\n' "$WF" >&2; return 1; }
+  if ! python3 - "$WF" <<'PY'
+import re, sys, yaml
+
+path = sys.argv[1]
+raw = open(path).read()
+jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
+steps = (jobs.get('detect-changes') or {}).get('steps') or []
+detect = [s for s in steps if isinstance(s, dict) and 'changed-containers=' in str(s.get('run', ''))]
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t25: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+need(len(detect) == 1, f'{len(detect)} detect-carrier steps, expected one')
+env = detect[0].get('env') or {}
+need('MARKER_SHA' not in env,
+     "the detect env still carries MARKER_SHA — C27 deletes the sixth accessor; the step must not be wired to any marker output")
+# Dead vocabulary on the WHOLE file: the resolver step, its output accessors,
+# the marker ref, the base-source tokens and the tip-only prose all die. The
+# word 'marker' may not survive ANYWHERE in this file: the C27 header
+# re-truth deletes the marker paragraphs (chunk Tasks: headers re-truth).
+for tok in ('MARKER_SHA', 'ci/last-built', 'steps.marker', 'id: marker',
+            'base=marker', 'base=tip-only', 'base=before', 'base=full-set',
+            'tip-only', 'marker..sha', 'marker'):
+    need(tok not in raw,
+         f'the dead marker vocabulary token {tok!r} survives in build-containers.yaml — C27 cuts this lane to the per-object ledger and removes the resolver step, the MARKER_SHA wiring and every marker paragraph (AC1 exact-survivor census: this file is NOT a survivor)')
+# The per-object law is WIRED: the detector is still the step's changed-set
+# source (the delegation to the helper lives in the script, pinned by t15 and
+# executed by t26); the step keeps the sentinel guard (a bare [] is the
+# zero-cell hang class, D52) and the re-keyed empty-set law keeps the calm
+# branch ledger-keyed (t14's executed scenarios own the scope).
+need(re.search(r'changed\s*=\$\(bash scripts/forgejo-container-detect\.sh detect\)', str(detect[0].get('run', ''))),
+     'the detect step no longer assigns the shipped detector output — the cutover keeps the detector as the single changed-set carrier')
+PY
+  then
+    return 1
+  fi
+  ok "t25: build-containers.yaml is marker-free end to end — no resolver step, no MARKER_SHA wiring, no base= token, no marker prose — with the detector still the sole changed-set carrier (the AC1 census pin for this file; the re-keyed empty-set law is executed by t14) [C27; AC1]"
+}
+
+leg_t26() {
+  local sdir="$TMP/t26"
+  t27_stage "$sdir" || { printf 'FAIL: t26: harness could not stage the seed-ledger fixture\n' >&2; return 1; }
+  local out rc err
+  # (a) first-fire: empty ledger — every Dockerfile-bearing dir enters (the
+  # D69 empty-lineage include; the helper announces it, the fan self-starts).
+  out=$( cd "$sdir" && env EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" bash scripts/forgejo-container-detect.sh detect 2>/dev/null ) || { printf 'FAIL: t26: the first-fire run exited non-zero\n' >&2; return 1; }
+  out="${out//[[:space:]]/}"
+  [ "$out" = '["alpha","beta","gamma"]' ] \
+    || { printf 'FAIL: t26: the empty-ledger run answered %s, expected the full first-fire set [alpha,beta,gamma] — an empty lineage must never answer empty (D69 ruling 1, the first-fan self-start)\n' "$out" >&2; return 1; }
+  # Seed: alpha at A (A..B moved alpha -> changed), beta at C (at tip ->
+  # unchanged), gamma at A (A..C moved gamma -> changed). Per-object bases,
+  # one fire, two different answers from the SAME payload endpoints.
+  git -C "$sdir" tag containers/alpha/2026.11.1 "$T27_A" && git -C "$sdir" tag containers/beta/2026.12.1 "$T27_C" \
+    && git -C "$sdir" tag containers/gamma/2026.11.1 "$T27_A" || { printf 'FAIL: t26: harness could not seed the ledger\n' >&2; return 1; }
+  # (b) per-object bases: the workflow_call fan answers exactly the lagging set.
+  out=$( cd "$sdir" && env EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" bash scripts/forgejo-container-detect.sh detect 2>/dev/null ) || { printf 'FAIL: t26: the seeded-ledger call run exited non-zero\n' >&2; return 1; }
+  out="${out//[[:space:]]/}"
+  [ "$out" = '["alpha","gamma"]' ] \
+    || { printf 'FAIL: t26: seeded bases (alpha@A, beta@C, gamma@A) at HEAD=C answered %s, expected [alpha,gamma] — per-object derive-latest, path-scoped diffs (d16 law reborn on the ledger; beta at its base stays out)\n' "$out" >&2; return 1; }
+  # (c) the sentinel: a green fan mints alpha and gamma at C — with every
+  # object at its derived base the next fire answers the sentinel (the
+  # no-op-ref-update shape is the ledger own clean case). The mint advances
+  # the version, so derive-latest must follow it.
+  git -C "$sdir" tag containers/alpha/2026.11.2 "$T27_C" \
+    && git -C "$sdir" tag containers/gamma/2026.11.2 "$T27_C" \
+    || { printf 'FAIL: t26: harness could not advance the ledger (mint simulation)\n' >&2; return 1; }
+  out=$( cd "$sdir" && env EVENT_NAME=push EVENT_BEFORE="$T27_C" SHA="$T27_C" bash scripts/forgejo-container-detect.sh detect 2>/dev/null ) || { printf 'FAIL: t26: the every-object-at-base run exited non-zero\n' >&2; return 1; }
+  out="${out//[[:space:]]/}"
+  [ "$out" = '["none"]' ] \
+    || { printf 'FAIL: t26: HEAD at every derived base answered %s, expected the sentinel [none] (derive-latest must follow the minted .11.2 entries)\n' "$out" >&2; return 1; }
+  # (d) the lost fan re-covers: a new commit moves alpha while its base sits
+  # at C — the object re-enters and stays in until a green mint moves it back
+  # (the class the marker re-covered, now structural; D69 ruling 5).
+  echo again >> "$sdir/containers/alpha/Dockerfile" && git -C "$sdir" add -A && git -C "$sdir" commit -qm d || return 1
+  T27_D=$(git -C "$sdir" rev-parse HEAD) || return 1
+  out=$( cd "$sdir" && env EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_D" bash scripts/forgejo-container-detect.sh detect 2>/dev/null ) || { printf 'FAIL: t26: the lag re-cover run exited non-zero\n' >&2; return 1; }
+  out="${out//[[:space:]]/}"
+  [ "$out" = '["alpha"]' ] \
+    || { printf 'FAIL: t26: after a fresh alpha move over minted bases the set answered %s, expected [alpha] — only the lagging object re-enters (gamma and beta sit at C and C..D left their paths alone)\n' "$out" >&2; return 1; }
+  # (e) the version-sort law against the lex trap: move beta at E and seed a
+  # lex-largest-but-version-older entry — 2026.9.1@E vs the true newest
+  # 2026.12.1@C. Version order must pick C (beta lags -> in the set); a
+  # lexical sort would pick E (beta looks built -> silently lost).
+  echo change >> "$sdir/containers/beta/Dockerfile" && git -C "$sdir" add -A && git -C "$sdir" commit -qm e || return 1
+  T27_E=$(git -C "$sdir" rev-parse HEAD) || return 1
+  git -C "$sdir" tag containers/beta/2026.9.1 "$T27_E" || return 1
+  out=$( cd "$sdir" && env EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_E" bash scripts/forgejo-container-detect.sh detect 2>/dev/null ) || { printf 'FAIL: t26: the version-sort run exited non-zero\n' >&2; return 1; }
+  out="${out//[[:space:]]/}"
+  [ "$out" = '["alpha","beta"]' ] \
+    || { printf 'FAIL: t26: beta with 2026.9.1@E and 2026.12.1@C answered %s, expected [alpha, beta] — the base must come from the VERSION-newest entry (12 > 9), never the lex-largest (the D67 measured trap: lexical sorting loses exactly this build)\n' "$out" >&2; return 1; }
+  # (f) the unreadable ledger entry dies LOUD naming the object (no silent
+  # drop; the fan's aggregate law): a grammar-valid tag peeling to a blob.
+  git -C "$sdir" tag containers/beta/2027.1.1 "$(git -C "$sdir" hash-object -w --stdin <<< 'not a commit')" || return 1
+  err="$TMP/t26-unreadable.err"
+  rc=0
+  ( cd "$sdir" && env EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" bash scripts/forgejo-container-detect.sh detect ) >"$TMP/t26-unreadable.out" 2>"$err" || rc=$?
+  [ "$rc" -ne 0 ] \
+    || { printf 'FAIL: t26: an unpeelable newest ledger entry exited 0 (answer %s) — the unreadable entry must red the run, never read as unchanged (the C27 teeth reborn on the ledger)\n' "$(tr -d '[:space:]' < "$TMP/t26-unreadable.out")" >&2; return 1; }
+  grep -q 'beta' "$err" \
+    || { printf 'FAIL: t26: the unreadable-entry red names no object — the message must name beta so the owner can repair the ledger\n' >&2; return 1; }
+  ok "t26: executed ledger detect over the shipped detector — empty-lineage first-fire include, per-object bases answering the lagging set exactly, the no-op sentinel, the lost-fan re-cover, the newest-entry version sort across a month rollover, and the unpeelable entry dying LOUD by name [C27; D66 ruling 1/5; D67; AC2]"
+}
+
+leg_t27() {
+  local sdir="$TMP/t27"
+  t27_stage "$sdir" || { printf 'FAIL: t27: harness could not stage the AC4 sim fixture\n' >&2; return 1; }
+  # The AC4 whole-fan sim half for this lane, executed through the SHIPPED
+  # detect-step body (staged exactly as t14 stages it): touched / untouched /
+  # first-fire per lane, then empty across the board. The coder and chart
+  # halves of the one-repo sim run in this ticket's AC4 evidence and the
+  # forgejo-build-charts.sh resolver legs; this leg owns the containers lane.
+  git -C "$sdir" tag containers/alpha/2026.11.1 "$T27_A" || { printf 'FAIL: t27: harness could not seed alpha\n' >&2; return 1; }
+  if ! python3 - "$WF" "$sdir/step.sh" <<'PY'
+import re, sys, yaml
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+steps = (jobs.get('detect-changes') or {}).get('steps') or []
+texts = [str(s.get('run', '')) for s in steps
+         if isinstance(s, dict) and 'run' in s and 'changed-containers=' in str(s.get('run', ''))]
+if len(texts) != 1:
+    print(f'FAIL: t27: {len(texts)} run bodies carry changed-containers=, expected the one emit step', file=sys.stderr)
+    sys.exit(1)
+body = re.sub(r'\$\{\{[^}]*inputs\.select[^}]*\}\}', '', texts[0])
+open(sys.argv[2], 'w').write(body)
+PY
+  then
+    return 1
+  fi
+  local out rc
+  # Fire one: touched=alpha, untouched=beta+gamma (their tree state equals
+  # their first-fire bases... first-fire includes ALL THREE — until the whole
+  # tree is tagged, an untouched object is still an unbuilt object (D66
+  # ruling 1). Seed the untouched pair at tip first, then fire.
+  git -C "$sdir" tag containers/beta/2026.11.1 "$T27_C" && git -C "$sdir" tag containers/gamma/2026.11.1 "$T27_C" \
+    && git -C "$sdir" tag -d containers/alpha/2026.11.1 >/dev/null \
+    && git -C "$sdir" tag containers/alpha/2026.11.1 "$T27_A" || { printf 'FAIL: t27: harness could not seed the sim ledger\n' >&2; return 1; }
+  rc=0
+  ( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" BASE_SHA= HEAD_SHA= SELECT= bash step.sh ) >"$TMP/t27-fire1.out" 2>/dev/null || rc=$?
+  [ "$rc" -eq 0 ] || { printf 'FAIL: t27: the sim fire exited %d — the detect job must stay green over the ledger walk\n' "$rc" >&2; return 1; }
+  out=$(sed -n 's/^changed-containers=//p' "$sdir/output" | tail -1)
+  out="${out//[[:space:]]/}"
+  [ "$out" = '["alpha"]' ] \
+    || { printf 'FAIL: t27: the sim fire (touched=alpha, untouched pair at tip) answered %s, expected [alpha] — the step/ledger pair must agree on exactly the touched object through the REAL step body (the t21 capture shape)\n' "$out" >&2; }
+  grep -q 'changed set verified empty\|changed containers: \["alpha"\]' "$TMP/t27-fire1.out" \
+    || { printf 'FAIL: t27: the sim fire printed no legible verdict line (the echo is the nothing-built legibility law)\n' >&2; return 1; }
+  # Fire two: fire one\'s build went green and minted alpha (the .11.2
+  # entry), so every object now sits at its base — the next fan answers the
+  # sentinel plus the ledger-keyed calm line, with the D52 shape surviving
+  # (the answer is a real matrix cell).
+  git -C "$sdir" tag containers/alpha/2026.11.2 "$T27_C" \
+    || { printf 'FAIL: t27: harness could not mint alpha (the green-fan simulation)\n' >&2; return 1; }
+  rm -f "$sdir/output"
+  rc=0
+  ( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" BASE_SHA= HEAD_SHA= SELECT= bash step.sh ) >"$TMP/t27-fire2.out" 2>/dev/null || rc=$?
+  [ "$rc" -eq 0 ] || { printf 'FAIL: t27: the empty fire exited %d\n' "$rc" >&2; return 1; }
+  out=$(sed -n 's/^changed-containers=//p' "$sdir/output" | tail -1)
+  out="${out//[[:space:]]/}"
+  [ "$out" = '["none"]' ] \
+    || { printf 'FAIL: t27: the empty fire answered %s, expected the sentinel [none] — the D52 sentinel shape must survive the new detect code path (AC4)\n' "$out" >&2; return 1; }
+  grep -qi '::warning::' "$TMP/t27-fire2.out" \
+    && { printf 'FAIL: t27: the empty fire WARNED — a verified-empty fan (every object at its base) is the calm case; the re-keyed info line owns this shape (t14 pins the scope)\n' >&2; return 1; }
+  grep -qi 'verified empty' "$TMP/t27-fire2.out" \
+    || { printf 'FAIL: t27: the empty fire carried no verified-empty info line — the re-keyed calm sentence must announce the ledger verdict (the t14 token, end-to-end here)\n' >&2; return 1; }
+  ok "t27: executed AC4 sim half through the SHIPPED step body over a seeded ledger — the fire answers exactly the touched set, the clean fan answers the '[\"none\"]' sentinel with the verified-empty info line and no warning (the D52 shape survives the new detect path) [C27; AC4]"
+}
+
+
 run_leg t1 leg_t1
 run_leg t2 leg_t2
 run_leg t3 leg_t3
@@ -3164,7 +3174,6 @@ run_leg t13 leg_t13
 run_leg t14 leg_t14
 run_leg t15 leg_t15
 run_leg t16 leg_t16
-run_leg t17 leg_t17
 run_leg r1 leg_r1
 run_leg r2 leg_r2
 run_leg r3 leg_r3
@@ -3179,17 +3188,9 @@ run_leg d6 leg_d6
 run_leg d8 leg_d8
 run_leg d9 leg_d9
 run_leg d10 leg_d10
-run_leg d11 leg_d11
 run_leg d12 leg_d12
-run_leg d13 leg_d13
 run_leg d14 leg_d14
 run_leg d15 leg_d15
-run_leg d16 leg_d16
-run_leg d17 leg_d17
-run_leg d18 leg_d18
-run_leg d19 leg_d19
-run_leg d20 leg_d20
-run_leg d21 leg_d21
 run_leg d22 leg_d22
 run_leg d23 leg_d23
 run_leg d24 leg_d24
@@ -3332,7 +3333,7 @@ PY
   while IFS= read -r l; do [ -n "$l" ] && ENVS+=("$l"); done < "$envf"
   : > "$outf"
   local rc=0 out rc_note
-  out=$( cd "$sdir/repo" && env GITHUB_OUTPUT="$outf" EVENT_NAME=workflow_dispatch EVENT_BEFORE= SHA=HEAD BASE_SHA= HEAD_SHA= MARKER_SHA= SELECT="$sel" "${ENVS[@]}" bash "$body" 2>"$TMP/t21-err" ) || rc=$?
+  out=$( cd "$sdir/repo" && env GITHUB_OUTPUT="$outf" EVENT_NAME=workflow_dispatch EVENT_BEFORE= SHA=HEAD BASE_SHA= HEAD_SHA= SELECT="$sel" "${ENVS[@]}" bash "$body" 2>"$TMP/t21-err" ) || rc=$?
   [ "$rc" -eq 0 ] || { printf 'FAIL: t21/%s: the ledger step exited %d — the detect job must stay green over the ledger walk (a per-object ledger failure is named and skipped, the cell dies LOUD; stderr: %s)\n' "$label" "$rc" "$(head -3 "$TMP/t21-err")" >&2; return 1; }
   local nmap_lines; nmap_lines=$(grep -c '^nmap=' "$outf" || true)
   [ "$nmap_lines" -eq 1 ] || { printf 'FAIL: t21/%s: %s nmap= lines in the output file, expected exactly one (the one-line JSON contract)\n' "$label" "$nmap_lines" >&2; return 1; }
@@ -3938,6 +3939,9 @@ run_leg t21 leg_t21
 run_leg t22 leg_t22
 run_leg t23 leg_t23
 run_leg t24 leg_t24
+run_leg t25 leg_t25
+run_leg t26 leg_t26
+run_leg t27 leg_t27
 
 if [ "$FAILED" -eq 0 ]; then
   printf 'PASS: forgejo-build-containers checks (%d ok)\n' "$checks"
