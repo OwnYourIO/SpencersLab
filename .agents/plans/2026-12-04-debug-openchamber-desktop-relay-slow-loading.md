@@ -78,6 +78,42 @@
    candidate for a server that *has* a reachable `publicOrigin` looks like a
    pairing UX gap in 2.8.x.
 
+## Appendix: the "0.0.0.0" exposure precedent (dev cluster)
+
+Asked what was done on the dev server to allow external traffic, the
+answer is a four-layer pattern already in main (not on the `dev`
+remote — that branch carries no commits origin/main lacks; `dev/main`
+is behind, not ahead):
+
+1. **App binds all interfaces** — `services/dev/prod/values.yaml`:
+   playwright MCP args `--host 0.0.0.0` + `--allowed-hosts "*"`
+   (DNS-rebinding guard), searxng MCP `MCP_HTTP_HOST: "0.0.0.0"` +
+   `MCP_HTTP_PORT: "8080"`.
+2. **Transport must be HTTP-native** — stdio→`streamable-http` migration
+   per `2026-09-27-debug-mcp-servers-longterm-fix.md` (ToolHive stdio
+   re-attach zombies); a bind alone is unroutable without it.
+3. **Ingress + TLS** — coderd gets the workspace-app subdomain wildcard
+   via `services/dev/prod/values.yaml` key `coder.coder.ingress.host`
+   (`"*.dev.scifi.farm"`) + `cluster-wildcard-cert`; MCP hosts ride the
+   chart-owned `generic-mcp-ingress.yaml` (`mcp.dev.<domain>/<name>`),
+   no per-server ingress entries.
+4. **Public leg** — `services/proxy-local/prod/values.yaml` autossh
+   `SSH_BIND_IP: 0.0.0.0` (line 400; first landed as commit `f537716e9`
+   "Bind remote IP to 0.0.0.0", Nov 2024, `recovery` branch)
+   reverse-tunnels lab Traefik to `proxy-remote.spencerslab.com:443`;
+   the matching sshd `GatewayPorts` allowance on the remote VPS is host
+   config, **not in git** (repo-wide grep finds nothing).
+
+**Relevance to the desktop fix:** re-pairing via publicOrigin needs none
+of this — that URL's whole chain (wildcard DNS → proxy-remote edge →
+autossh 0.0.0.0 bind → lab Traefik → coderd wildcard ingress → loopback
+openchamber) already exists and answers (303 in 34 ms). The 0.0.0.0
+question only becomes live if openchamber is exposed *bypassing* the
+Coder proxy (LAN bind of :3000): the startup script binds
+`--host 127.0.0.1` deliberately ("Coder's app proxy handles auth") and
+`OPENCHAMBER_UI_PASSWORD` is unset — so a direct bind must pair with
+that password or an auth middleware, or the pod is an open LAN shell.
+
 ## Validation performed
 
 - Loopback API timings (opencode 4096 / openchamber 3000) — all fast; rules out
