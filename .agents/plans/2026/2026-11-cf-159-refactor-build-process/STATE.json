@@ -568,20 +568,20 @@
    "note": "C23 PLANNED 2026-12-04 (agent-plan; D66 tag-era opener; no claim \u2014 coordinator holds the card row, zero pipeline calls this round) \u2014 THE TAG-STATE HELPER: scripts/forgejo-tag-state.sh, the ONE implementation of the D67 tag law (latest derive-latest --sort=-version:refname \u2014 lex sort MEASURED WRONG (picks 2026.9.2 over 2026.12.1); next-version per-object walk with empty-ledger exit-3 + ahead-of-clock die-loud; changed per-object path-scoped diff + first-fire include + [\"none\"] sentinel; mint grammar-verify + create-if-absent + peel-verify + push + remote-classify, zero force). New executed suite tests/services/forgejo-tag-state.sh (scratch repos + bare remote; D/F git-fatality leg MEASURED; cost MEASURED 75 objects x (list+diff) = 0.576s on a 1,727-tag clone). Only existing-file touch: build-charts t45 script roster +1, TOTAL 49 UNMOVED (zero workflow bytes). All measurements + pre-proven fixtures in chunks/C23.md; decisions D67/D68."
   },
   "C24": {
-   "status": "planned",
+   "status": "done",
    "wave": 24,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED r1 (0 blocker/0 major/2 minors/3 nits; 4 reviewer teeth bitten; live anonymous-index parse proven 83,091 B/74 entries; Minor-1 401/403-swallow + Minor-2 b8-rc + Nit-1 reachability routed as the silent-mechanical r2 fold - test-first, script fix via dev lane)",
    "depends_on": [
     "C23"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dc01bad6cffeCWx2AVqAcodUCx (14-leg file://-remote suite + t45 six-script roster fold + r2 repair legs)",
+   "dev_session": "ses_dc00f664effeKN5PwcUf8Ywfqp (bootstrap 285 ln + runbook; honest stub divergences: awk pairing parser per zero-python law, extra belts, ghcr -u basic, stderr summary)",
+   "review_session": "ses_dc007c3e9ffeUunpHcrWPPrX2m (fleet re-run exact; order law + zero-force/zero-host-literal audit; 4 mutations; runbook-vs-D71/D73 honesty clean)",
+   "commits": "suite bef835c8e (708+, incl C23 r2 legs tag-state->33), script+runbook+roster 994f4c6d4 (+423/-5), review notes 51bba1e97",
+   "close_note": "C24 CLOSED 2026-12-04 (r1 APPROVED): scripts/cf159-tag-bootstrap.sh = the owner-run D71 seed bootstrap. Order law marker (ls-remote + cat-file -e, absent -> die naming the ref) -> credentials (die naming the env) -> endpoints; charts half anonymous helm index with same-indent pairing (traefik dep-pin trap beaten, [R9-7]) + numeric triple max; containers half both registries with 26.12.7->2026.12.7 unpadded normalization + cross-registry max + :latest/:main/pr-* drop-set; ALL seeds peel at the RE-READ live marker sha (mixed-lineage announced, run continues); mint fully DELEGATED to forgejo-tag-state.sh (zero grammar/tag/push logic in the script); idempotent (already-published classify); --dry-run zero refs; zero host literals, zero force/move/delete spellings, zero jq/python. Landing INERT (no .forgejo reference). Runbook .agents/notes/2026-12-05-tag-bootstrap-runbook.md carries the owner fire sequence + the ruling-7 tag-protection probe observation table + per-instance law (prod now, dev after C28). t45 six-script roster (TOTAL 49 UNMOVED). Fleet 54/26/33/14 green, admits d21/t4/g7/b9/p3 unchanged, aislop 0/0.",
    "note": "C24 PLANNED 2026-12-04 (agent-plan) \u2014 THE BOOTSTRAP (D71): scripts/cf159-tag-bootstrap.sh + .agents/notes/2026-12-05-tag-bootstrap-runbook.md. Seed charts/<name>/<latest> from the forge helm index (MEASURED anonymous-200, 74 entries; never-published charts earn NO seed tag = first-fire doctrine) and containers/<name>/<20yy.M.N> from the two registries tags/list (MEASURED anonymous-401 \u2014 credential-bounded, owner-run, dies naming the missing env). ALL seeds peel at the LIVE ci/last-built sha re-read at run time (the fan-complete invariant -> derived sets equal today's marker sets immediately; absent marker -> refuse). Idempotent (identical re-push classifies up-to-date, measured), --dry-run + --only staged; doubles as D66 ruling-7 tag-protection EARLY probe (block = owner mints the Settings->Tags allow rule, INSTANCE leg, zero repo change). Executed suite over file:// remotes + fixture index/tags-list. Owner fire-leg BEFORE C25 lands, per instance (tags are per-instance refs). chunks/C24.md."
   },
   "C25": {
@@ -1195,6 +1195,18 @@
    "status": "CLOSED - C23 APPROVED r1 (0/0/2m/3n; 6/6 mutations bitten)",
    "summary": "Tag-state helper shipped (scripts/forgejo-tag-state.sh, 253 ln) with a 32-leg executed suite (real scratch repos with real tags; D/F git-fatality measured; lex-sort + raw-sort traps fenced; permanent in-suite teeth x5). t45 roster gains the helper (five script lines, TOTAL 49 unmoved). Nothing consumes the helper yet -> landing inert. Dev's tests/** lane deny routed per the C04/C06 precedent (validated patch, test session applied), judged correct by review.",
    "next_suggested": "wave 24 (C24 bootstrap): agent-test writes the executed file://-remote + fixture suite, dev lands scripts/cf159-tag-bootstrap.sh + the runbook note; owner fire-leg (bootstrap on the prod instance) precedes C25; the D66 ruling-7 first tag-push probe rides the bootstrap run"
+  },
+  {
+   "chunk": "C24",
+   "at": "2026-12-04T09:40+00:00",
+   "sessions": [
+    "test ses_dc01bad6cffeCWx2AVqAcodUCx",
+    "dev ses_dc00f664effeKN5PwcUf8Ywfqp",
+    "review ses_dc007c3e9ffeUunpHcrWPPrX2m"
+   ],
+   "status": "CLOSED - C24 APPROVED r1 (0/0/2m/3n) + r2 mechanical repair fold RUNNING (Minor-1 401/403 classify, Minor-2 b8-rc, Nit-1 reachability)",
+   "summary": "Seed bootstrap shipped (285 ln): marker-first order law, credentials-name-the-env, anonymous charts half (same-indent pairing beats the traefik dep-pin trap; live-index parse proven), credential-bounded containers half (26.12.7->2026.12.7, cross-registry max, drop-set), ALL seeds peel at the re-read live marker sha, mint fully delegated, idempotent, --dry-run/--only, zero host literals/force/python. Runbook carries the owner fire sequence + ruling-7 probe table + per-instance law. Landing inert (no workflow consumes it). Fleet exact; dev's 54->55 roster claim refuted by measurement (C23 precedent reproduced); 4 reviewer mutations bitten.",
+   "next_suggested": "OWNER LEG NOW OPEN: fire the runbook on the prod instance (clone -> envs -> --only charts --dry-run -> charts -> containers -> idempotent re-run; record the ruling-7 observation in the runbook table). C25 (charts cutover) is coord-gated behind that run. r2 repair lands before C25 dev touches build-charts.yaml"
   }
  ]
 }
