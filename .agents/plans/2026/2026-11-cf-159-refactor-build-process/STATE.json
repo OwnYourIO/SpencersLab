@@ -1273,6 +1273,17 @@
    "status": "DEV LAUNCHED under D81 (owner removes the rollback belt - the clean-shadow observation gate is REPLACED by the ruling)",
    "summary": "Owner ruling D81: belt OFF now. C27 (marker's last readers die + coder joins the templates/<name> ledger, Fork A) launched against the proven reference /tmp/opencode/c27-wt2; expected 53/55/15/14/8 green + main-sync 26 unchanged, AC1 census pins the survivors. Run 453 evidence on card: tag-era logic fired clean (first-fire 74 charts, one designed shadow divergence); the fan red was runner-infra (3 sentinel cells died at Set up job, #53614 class; pod-7 delete leg open); publish-tag was Blocked behind the smoke matrix -> ledger still unborn (0 tags) - the ruling-7 mint probe rides the next full fan. Order law intact: C28 lands only after C27 review; main-sync.yaml byte-freeze holds through C27.",
    "next_suggested": "On C27 dev hand-back: commit (EXPLICIT PATHS), review (wt2 diff audit + AC1 census + executed first-fire/sentinel sims + teeth), close records, then C28 dev IMMEDIATELY (advance-marker job dies in main-sync.yaml, shadow window + EVENT_MARKER + bump_sha output map die, F2/F3/F5/F6/F7 unification sweep, docs pairing). Owner legs after C28: delete refs/heads/ci/last-built + dev-instance bootstrap (contingency runbook). Next full fan births the ledger: first-fire + publish-tag = ruling-7 probe"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T21:35+00:00",
+   "sessions": [
+    "dev ses_dbe4a5c1cffeIfBgYs5A9CgD2C (DONE)",
+    "review ses_dbe3f9161ffe6cKtJHJzsybhCA (running)"
+   ],
+   "status": "DEV COMMITTED (c03728790, 9 files +541/-547) - REVIEW LAUNCHED",
+   "summary": "C27 landed: containers + coder detect arms cut over to the per-object tag ledger (marker arms + MARKER_SHA + resolver steps dead in build-containers.yaml 631->585 and coder-template-push.yaml 351->407, job graphs unchanged, coder mint joins INSIDE the push job after the exit-propagating push, green-only, sentinel-guarded); docs pair + both runbook notes re-truthed; rulesync regen in-set. Dev evidence: 53/55/15/14/8 green, main-sync 26 byte-untouched, census non-zero ONLY build-charts:1 (shadow) + main-sync:5 + cf159-tag-bootstrap.sh:3 (contingency); teeth 3/3; AC4 three-lane sim + live-tree first-fire pass; aislop 100 0/0. Deviations adjudicating in review: SKILL.md Triggers live-lie fix, coder per-object latest loop (helper changed verb does not fit the universe shape), build-charts house-classify re-cite routed to test session (builder-bootstrap:1215 + cf159-bootstrap:670 prose spans), main-sync:150/:160-161 marker prose = C28 home by byte-freeze. Brief-count nit: gpu measured 16+g7, brief said 18+g7 (reference re-measure agrees 16).",
+   "next_suggested": "On review PASS: C28 test fold (agent-test: main-sync retirement legs - advance-marker dies, shadow window + EVENT_MARKER + bump_sha die; charts t45/shadow re-aims; F2/F3/F5/F6/F7 sweep pins) then C28 dev IMMEDIATELY. On FAIL: repair loop. Then final whole-plan review, records, card close-out ask; owner legs after C28: delete refs/heads/ci/last-built + contingency dev-instance bootstrap"
   }
  ]
 }
