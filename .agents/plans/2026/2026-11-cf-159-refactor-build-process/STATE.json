@@ -2,9 +2,9 @@
  "feature": "cf-159-refactor-build-process",
  "folder": ".agents/plans/2026/2026-11-cf-159-refactor-build-process",
  "plan_file": "2026-11-27-refactor-build-process.md",
- "plan_status": "approved",
+ "plan_status": "complete",
  "created_at": "2026-11-27T05:23+00:00",
- "updated_at": "2026-12-04T08:30+00:00",
+ "updated_at": "2026-12-05T04:30+00:00",
  "kickoff": {
   "card": "NSJdtS7FkQpryhSAr",
   "card_number": 159,
@@ -1360,6 +1360,16 @@
    "status": "C28 CLOSED (APPROVED, zero blockers/majors) - LAST-MILE DOCS ROUND THEN FINAL WHOLE-PLAN REVIEW",
    "summary": "Review independently: fleet all-exact green; retirement law verified (5 call jobs, 0 run blocks, 0 git push, record exactly once, gates BYTE-IDENTICAL); six-token census exact (bump_sha==4 allow-list holds); cmd_changed fix proven load-bearing by old-vs-new shape mutation on the same fixture; push-argocd diff = one comment line, :72 anchor resolves; docs pair coherent (rulesync --check rc0). All 5 deviations ACCEPTED (t45 50 grid-recounted; SKILL:58-59 plan drift confirmed; t38-wins; c7 strictens; r2 stronger than routed). Review notes landed in chunks/C28.md (reviewer's write passed where coord's was walled). Deferred ranked FINAL-REVIEW CARRY: coder-template-push.md ~:127/:148-151/:177/:421-422 (:349 check) narrates the deleted aggregate writer as live - must keep an (aggregate|marker)+(red|block|hold) pairing line (runbook :710 constraint). Coord choice: land that docs re-truth BEFORE the final review so it certifies a zero-open-item tree.",
    "next_suggested": "Docs re-truth dev round (1 file, r8 pairing-line constraint, runbook 8 + argocd-fanout 7 green) -> commit -> FINAL WHOLE-PLAN REVIEW (28 chunks; whole diff main..tip vs plan + ACs; fleet; aislop full; docs coherence incl the just-fixed note) -> close-out: STATE final, card comment (session+model+slug+folder recap per write-back already done), move card to Review, pipeline_release(outcome:done) AFTER the final review + card move. Owner legs: merge (belt gone), fans self-seed ledger (watch first publish-tag = ruling-7 probe), then delete refs/heads/ci/last-built per instance; dev-instance bootstrap contingency-only"
+  },
+  {
+   "chunk": "final-review-tag-era",
+   "at": "2026-12-05T04:30+00:00",
+   "sessions": [
+    "ses_dbdcce3b3ffe2a1E1ZgaI6bd7v (agent-review, 3 rounds: r1 whole-plan -> r2 re-cert -> r3 PASS sight-check)"
+   ],
+   "status": "FINAL WHOLE-PLAN REVIEW: PASS - PLAN COMPLETE, MERGE-WORTHY (tip 8f8a1b777)",
+   "summary": "r1 (fresh eyes, full fleet 24 suites + laws a-f + 97-commit history audit): CHANGES_REQUESTED - two docs-only majors (bootstrap runbook still narrated the retired prod fire + probe claim; argocd note narrated the C12-killed push-gh live at 5 points + dead ROLE sentence) + bookkeeping. Landed: e86180233 (coder note 5 aggregate passages, r8 line kept) + 8f8a1b777 (both majors: bootstrap runbook whole-file CONTINGENCY-ONLY re-truth incl the honest script-law bound - it reads the aggregate ref as step one, so owner-deletion retires the tool itself; argocd note 5 hunks to shipped truth). r2 re-cert graded the tree honestly: bookkeeping + coder note certified, majors listed still-open with exact point-lists - after I sent it a same-beat CORRECTION for claiming the docs commit had landed before the sibling round had handed back (my premature claim, fixed in-turn, reviewer never rubber-stamped it; recorded here per the honesty law). r3: all MAJOR points closed, both dev-judged calls ACCEPTED (contingency-scope narrowing = the script's own D71 refuse law, broader claim would be the lie; 'One-time sanity leg' = unrelated live hygiene), four light validations green, verdict PASS - 'nothing stands between this tree and a human merge'. FRICTION close-out inventory: the 9 open items from r1's verbatim list ride the owner close-out offer. plan_status -> complete; updated_at nit banked here.",
+   "next_suggested": "CLOSE-OUT executing same beat: card recap comment (sessions/models/slug/folder/verdicts/owner-legs) -> move_card Review (Finished stays human) -> pipeline_release(outcome:done). Branch cf-159-refactor-build-process stays local+unpushed; PR/merge is owner-only. Owner watch: first fan after merge = ledger birth (first-fire + publish-tag = ruling-7 probe; red mint = Settings->Actions->Tags allow rule); >=2 green fans then delete refs/heads/ci/last-built per instance; dev-instance pre-seed only per re-headed contingency runbook; C22 runner landing window (ONE rollout) + pod-7 delete still open from wave 22"
   }
  ]
 }
