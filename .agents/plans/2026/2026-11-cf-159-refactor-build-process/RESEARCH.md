@@ -483,3 +483,195 @@ docker-library!587; (b) gpu node cgroup version; (c) which step streamed big out
 [16] docs.docker.com/engine/daemon/logs/ · [17] dash0.com/faq/where-to-find-docker-daemon-logs · [18] kubernetes.io/docs/concepts/cluster-administration/logging ·
 [19] github.com/docker-library/docker/pull/587 · [20] github.com/moby/moby/issues/45378 · [21] docs.docker.com/engine/storage/containerd ·
 [22] docker.com/blog/docker-engine-version-29 · [23] github.com/moby/libnetwork/issues/1113 · [25] github.com/go-gitea/gitea/issues/32694
+
+## R8 — the `/loglevel` endpoint: where it lived, what "changed", and the supported debug path on 29.x (2026-12-04)
+
+**Method.** STORM round (D53 lane, no pipeline calls) on four lenses (moby source archaeologist, Docker release-lineage curator,
+daemon-ops config engineer, dind-k8s operator). Primary sources only: moby GitHub API (branches/tags/compare/file contents AT
+tags), Docker static release binaries fetched and scanned from `download.docker.com` (extract+hash+literal-grep, sanity-controlled),
+docker-library/docker build lineage, Docker's official dockerd docs, and the live D61/D62/D63 dispatch evidence. Citations `[R8-n]`
+resolve in the R8 source block; nothing earlier in this file is re-litigated except where R8 falsifies a premise (flagged inline).
+
+**TL;DR**
+- **`POST /loglevel` never existed in any Docker Engine release.** The route table is identical at `docker-v29.9.2` and
+  `docker-v29.9.3` (byte-for-byte) [R8-3], contains no `/loglevel` at 20.10/28.x/docker-29.x/master [R8-4], and the literal
+  `/loglevel` is **absent from the dockerd binaries of 17.06.2, 20.10.24, 24.0.9, 28.1.1, 29.9.2 and 29.9.3** (control
+  literals `/_ping`,`/system/df` present in all) [R8-6][R8-7]. The 29.9.2→29.9.3 delta is 29 vendor/libnetwork commits,
+  **zero daemon/server changes** [R8-2]. There is nothing to "re-aim at" — no replacement endpoint exists either: the API
+  surface has only `/_ping`,`/version`,`/info`,`/events`,`/system/df`,`/auth` + pprof/expvar GETs [R8-3][R8-5].
+- The observed `{"message":"page not found"}` + `http=404` is moby's own `notFoundHandler` on the gorilla/mux router —
+  both the NotFound and the method-mismatch handlers — so every unmatched POST gets that JSON 404 on BOTH releases [R8-5].
+- **D63's premise "the endpoint existed on the 29.9.2 lineage" is falsified** by the above. #440's green cells are a
+  false signal (see Q1 — the old C18 bytes could not distinguish a daemon 2xx from any 2xx listener; unrecoverable).
+- **The supported runtime switch is `daemon.json {"debug": true}` + SIGHUP to dockerd** — documented ("`debug` — Toggles
+  debug mode" in the reload table) AND source-verified (`reloadDebug` + the SIGHUP trap + `debug.Enable()` in the reload
+  path) [R8-8][R8-9][R8-10]. It works on 29.9.2 and 29.9.3, needs no restart, and cannot be driven from a job container
+  (separate PID namespace; socket-only reach) — it is a **kubectl-exec runbook**, not a lane.
+- **Capture at INFO is already armed**: `/debug/pprof/*` + `/debug/vars` are mounted UNCONDITIONALLY (not debug-gated)
+  and SIGUSR1 dumps goroutine stacks to a file at any log level [R8-11][R8-12] — corrects R7 Q4's "pprof needs debug" note.
+
+### Q1 — where did `POST /loglevel` live, and what changed between 29.9.2 and 29.9.3?
+
+**Lineage grounded (the "no 29.x tags" fact was a prefix artifact).** Engine 29.x ships from the `docker-29.x` BRANCH of
+moby/moby (branch list: `27.x`, `28.x`, `docker-29.x`, `master`) [R8-1]; its releases are tagged **`docker-vX.Y.Z`** — the
+matching-refs query for `docker-v*` returns `docker-v29.9.0 … docker-v29.9.3, docker-v29.10.0, docker-v29.10.1` [R8-1]
+(the earlier "tags end at v28.5.2" came from searching `v29`/`29` prefixes). `releases/versions.yaml` at the branch tip
+reads `docker: last: "29.9.1"` and `releases/scripts/unmerged-tags` filters `'docker-v*'` — the release-tag convention
+at source [R8-1]. The `docker:29.9.x-dind` image lineage: docker-library/docker builds `docker:<v>-cli` from the static
+tgz `https://download.docker.com/linux/static/stable/<arch>/docker-<v>.tgz` (versions.json/versions.sh; `versions.sh`
+enumerates moby tags matching `(docker-)?v<version>`), extracts `docker/docker` (= dockerd + CLI), and the cli template
+runs `addgroup -g 2375 -S docker` — exactly the gid stamp the chart records [R8-13]. So `docker:29.9.2-dind`'s dockerd
+IS Docker's release build of the moby `docker-v29.9.2` tree (bounded: the tgz-sha chain into the image manifest was not
+chased — docker-library does not tag per-version; instead the fetched binaries' routers match the tag source exactly, below).
+
+**The route hunt (all three commission-suggested sites checked).** `daemon/debughandlers.go` no longer exists in the
+docker-29.x tree (the debug routes live in `daemon/server/router/debug/`: `/debug/vars` + `/debug/pprof/*` GETs only,
+identically in 28.x under `api/server/router/debug/`) [R8-5]; the system router (`daemon/server/router/system/system.go`,
+29.x; `api/server/router/system/system.go`, ≤28.x) registers exactly `OPTIONS /{anyroute:.*}`, `GET|HEAD /_ping`,
+`GET /events`, `GET /info`, `GET /version`, `GET /system/df`, `POST /auth` — at 20.10, 28.x, docker-29.x, master [R8-4];
+and no swarm/kit route or any file named `*loglevel*` exists anywhere in the docker-29.x tree (16,317 paths scanned)
+[R8-14]. The historical handler pair `cmd/dockerd/debug` (28.x) / `daemon/command/debug` (29.x) — the only "toggle log
+level at runtime" code in the daemon — is NOT API-wired: it is `os.Setenv("DEBUG",…)+log.SetLevel(…)` called ONLY from
+the daemon CLI's SIGHUP reload path (Q2) [R8-10]. Docs/deprecation sweep: `/loglevel` appears in NO swagger/openapi
+(the repo's `api/openapi.yaml` v1.57-era spec AND docs v1.40 fetched greps: absent — the C20 reviewer's N1, "no swagger
+v1.41–1.51", generalizes across the whole lineage) and in `docs/deprecated.md` (never listed as a removed endpoint) [R8-15].
+
+**What changed between the two deliveries: nothing (API-wise).** GitHub compare `docker-v29.9.2...docker-v29.9.3`:
+29 commits — grpc v1.85.0 + x/net bumps (the #54017 fix R7 P1), swarmkit v2.1.3, klauspost/compress, buildkit v0.34.2,
+firewalld/libnetwork backports, test-flake fixes — and the changed-file list contains **zero `daemon/server/**` or
+`api/**` routes** [R8-2]. The two tags' `system.go` fetched raw are byte-identical [R8-3].
+
+**Binary evidence (decisive).** Fetched and extracted the official release binaries: `docker-29.9.2.tgz` (sha256
+`9ac22599…`, inner `docker` binary 44,347,864 B, mtime **2026-10-20 12:55**) and `docker-29.9.3.tgz` (`3fb5d1f1…`,
+44,320,016 B, mtime **2026-11-03 14:52**) — dates matching the release notes R7 cites [R8-6]. Binary literal-grep:
+`/loglevel` = **0 hits in each** (sanity controls `/_ping`=1, `/system/df`=2 in the same scans; `LogLevel`×5 = config
+field names). Same scan on the older-line binaries 17.06.2-ce / 20.10.24 / 24.0.9 / 28.1.1: 0 hits in all [R8-7].
+
+**Why the daemon answers 404, verbatim.** `daemon/server/server.go` (docker-29.x): routes mount under
+`versionMatcher = "/v{version:[0-9.]+}"` (plus the unversioned originals — our own POST reached the router at the bare
+path), `notFoundHandler` writes `httputils.WriteJSON(404, &common.ErrorResponse{Message:"page not found"})`, and BOTH
+`m.NotFoundHandler` and `m.MethodNotAllowedHandler` are that handler; gorilla/mux `Router.Match` sends a path-matched/
+method-mismatched POST there too [R8-5]. The only 2xx-anywhere handler on the whole router is `optionsHandler`
+(OPTIONS `/{anyroute:.*}` → bare 200, empty body) — reachable ONLY by an OPTIONS request; `-X POST` never matches it
+[R8-3][R8-5]. **Conclusion: a 2xx to `POST /loglevel` is impossible on any dockerd from 17.06 through 29.10.x.**
+
+**The #440 differential, re-adjudicated.** #440 (C18 bytes, `curl -sf … -X POST http://d/loglevel -d '{"LogLevel":"…"}'`)
+showed 8/10 green; the green proves only *the socket answered <400* — `-f` discarded the body and there was no `-w`, so
+neither status nor identity was ever seen. Against the evidence chain above, "the 29.9.2 daemon accepted it" is dead
+(in particular D61's "permissive media-type handling" and D63's "route existed on 29.9.2 lineage" are both falsified).
+The listener that answered #440 green is unrecoverable from the retained evidence and is NOT a moby dockerd; treat #440
+as a false-positive artifact (a non-daemon listener on the socket path, or an off-fleet runner answering), closed at
+zero further cost — the C21 dispatch (all cells `{"message":"page not found"}` `http=404`) is the true first daemon
+contact and matches the source exactly [R8-16]. The mobx alternative the commission asked about (version-prefixed-only
+router mount excluding legacy top-level routes) is DEAD on the source: unversioned routes are the registered form and
+both forms share the same table; the 404 is route absence, not prefix policy [R8-5].
+
+### Q2 — supported runtime debug paths on Engine 29.x, no restart
+
+- **Engine API: none.** No endpoint (documented or undocumented) sets the log level at runtime on 29.x — see Q1's route
+  table + openapi + binary scans. Any "Option A" endpoint-re-aim is moot. There is also **no chicken-and-egg debug gate**:
+  `/debug/pprof/*` + `/debug/vars` are registered by `debugrouter.NewRouter()` inside the BASE router list (the
+  `HasExperimental()` loop only adds experimentally-flagged routes elsewhere) — pprof runs at INFO [R8-11]; SIGUSR1
+  (`daemon/debugtrap_unix.go`) writes a goroutine-stack dump to a file under the data root and logs the path at INFO,
+  also at any level [R8-12]. **R7 Q4's parenthetical "pprof over the unix socket additionally needs debug mode" is
+  corrected for 29.x source**: `curl -m5 --unix-socket /var/run/docker.sock http://d/debug/pprof/goroutine?debug=1`
+  works on an INFO daemon — the wedge-capture kit is armed TODAY without any toggle.
+- **`daemon.json` + SIGHUP = the documented, source-verified runtime toggle.** Official dockerd docs: enable debug via
+  `dockerd --debug` OR `"debug": true` in daemon.json, and "Configuration reload behavior: … the daemon uses the SIGHUP
+  signal in Linux to reload", reloadable-options table row 1: **`debug` — "Toggles debug mode of the daemon"** [R8-8].
+  Source chain on docker-29.x: `setupConfigReloadTrap` registers SIGHUP → `cli.reloadConfig()` → `config.Reload(…)`
+  (re-reads daemon.json; logs INFO `Got signal to reload configuration`) → `daemon.Reload` runs `reloadDebug` (doc
+  comment lists "Daemon debug log level" among reloadable settings) AND the CLI layer then calls `debug.Enable()` /
+  `debug.Disable()` on `cfg.Debug` (sets `DEBUG=1` + `log.SetLevel("debug")`) [R8-9][R8-10]. Caveats recorded: (a) a
+  daemon.json key that duplicates a startup FLAG makes reload refuse that field (docs "conflicting settings" rule) —
+  the chart flags only `--mtu=1450`, so a file carrying only `"debug"` never conflicts; (b) the trap re-validates the
+  whole file — keep it minimal; (c) reverting is `{"debug": false}` + SIGHUP (explicit false IS a set value).
+- **Env-var paths: none.** dockerd's env table (`DOCKER_CERT_PATH`, `DOCKER_DRIVER`, proxy vars, …) carries no
+  debug/log-level variable [R8-8]; the dind entrypoint composes `docker-init -- dockerd --host=… --host=tcp://… "$@"`
+  and reads NO env for daemon flags — flags come only from the container args (chart `args:` today) [R8-13]. The
+  in-process `DEBUG` env var is an OUTPUT of `debug.Enable()`, not an input the daemon reads at startup [R8-10].
+- **Target of the signal in dind:** PID 1 in the dind container is `docker-init` (tini) which *forwards* signals to its
+  child, but the precise target is dockerd itself: `-p` default pidfile `/var/run/docker.pid` [R8-8], so
+  `kill -HUP $(cat /var/run/docker.pid)`. Tiny's own PID-1 HUP also forwards (README: "signal forwarding") [R8-13].
+  `/etc/docker` is writable inside the container (no VCT there; only `/var/lib/docker` is the volume), so the
+  runbook can write daemon.json in-place; it reverts on pod restart (ephemeral fs) — the same revert semantics the
+  lane header already documents.
+
+### Q3 — options for THIS repo (evidence-weighted)
+
+Fleet facts the table leans on: dind is a native sidecar (`restartPolicy: Always`), args `["--mtu=1450"]`, probes =
+socket-existence `test -S` (chart read 2026-12-04); a chart change syncs → statefulset rollout → all 10 pods restart →
+in-flight jobs die mid-fan (the C17 g7 tag-drift leg exists exactly to flag this blast radius; D61 owner check proved
+roll mechanics). Log persistence: the gpu Loki carries ZERO pod label values over the last 6 h (re-checked live
+2026-12-04 via Grafana MCP; D56's finding holds and has decayed further) — daemon logs exist ONLY in kubelet-rotated
+pod-local files (10 MiB × 5 defaults), and `kubectl logs` reads the current file only [R8-17]. Job containers cannot
+signal dockerd (separate PID namespace — the lane can only speak HTTP to the socket).
+
+| # | Option | Works on 29.9.3? | Fan/restart interaction | Effort | Evidence weight |
+|---|--------|------------------|------------------------|--------|---------------|
+| A | Re-aim lane at a replacement endpoint (C22) | **NO — no endpoint exists** (API table/openapi/binaries) | n/a | n/a | DECISIVE refutation [R8-2…7]; lane also structurally cannot send SIGHUP (PID-ns wall) |
+| B | Static `--debug` in chart dind `args:` (always-on) | yes | **rollout = 10-pod restart = mid-fan in-flight job death** (landing-window cost, C17 g7 precedent) | XS + owner leg | Cost side is source-hard: DebugRequestMiddleware logs EVERY API call incl. **POST bodies ≤4 KiB** (exec-create bodies carry job env → registry/mirror PATs land in logs); noise is disk-bounded by kubelet (10Mi×5) and reaches nothing persistent (Loki gap re-verified) — but during a fan, debug volume rotates fast: a post-hoc `kubectl logs` may already have lost the window (R7 Q3) |
+| C | kubectl runbook: per-pod `daemon.json {"debug":true}` + `kill -HUP $(cat /var/run/docker.pid)` | yes (documented + source-verified) | **NONE** — runtime flip, no rollout, no job death | zero repo surface (a runbook note) | HIGH: docs reload table [R8-8] + SIGHUP trap + reloadDebug + debug.Enable [R8-9][R8-10]; reverts on restart; operator latency = one command across the 10 pods |
+| D | Hybrid: C as the runbook NOW; optional chart value (e.g. `runner.dind.debug`) that appends `--debug` for deliberate always-armed windows | yes | C: none; chart flip pays B's rollout cost deliberately, in a chosen window | XS (values + gate + runbook doc) | Combines C's zero-blast-radius default with B's pre-arming when the owner chooses |
+
+**Verdict — D (C is the operative mechanism; no C22 endpoint work exists).** The lane as landed is terminal-dead for its
+purpose (the endpoint never existed; every future dispatch prints the honest 404) — the coord decides whether to keep it
+inert or plan its retirement; the debug-capture goal is served by (i) pprof/SIGUSR1 at INFO for goroutine dumps
+(already armed) and (ii) the C runbook for the API-level trail. If the owner later wants zero-operator latency during
+a wedge storm, the D chart toggle adds that at the documented noise/secret cost (B row).
+
+**One command that CONFIRMS the recommended path live (owner, before anything is built):**
+
+```
+kubectl --context gpu -n default exec gpu-forgejo-runner-gpu-0 -c dind -- sh -c 'printf %s "{\"debug\": true}" > /etc/docker/daemon.json && kill -HUP "$(cat /var/run/docker.pid)"' \
+  && kubectl --context gpu -n default logs gpu-forgejo-runner-gpu-0 -c dind --tail=15
+```
+
+Expected: `level=info … msg="Got signal to reload configuration"` (verbatim from the reload path [R8-9]) followed by
+`level=debug` `module=api` request lines; any subsequent job step then leaves the API/exec trail. Revert = same exec
+with `false`. (If the INFO reload line is absent, the SIGHUP never reached dockerd — that IS the discriminator.)
+
+**Contradictions & weights.** The single contradiction is #440-green vs the source chain; weighted hard toward
+source+binaries (two independent tag builds, six release binaries, four branch trees, byte-identical route tables) over
+one log-swallowed green — the green proved "a 2xx", not "the daemon accepted". No source examined supports a permissive
+handler; the "strict Content-Type" (D61) and "route removed in 29.9.3" (D63) hypotheses are both retired.
+
+**Open questions (for coord/human).** (1) #440's 2xx listener is unrecoverable from retained evidence — recommend
+closing it as a false-positive artifact (further forensics can't reach it: `-f` ate the body); (2) disposition of the
+lane file (inert-but-harmless vs retired in a later chunk) — planning call, C22-sized either way; (3) whether to mint
+the D-toggle chart value now or only when an incident demands it; (4) gpu Loki carries no pod logs at all (re-verified
+2026-12-04 — even the canary is gone from label values), keeping D56's logging-gap follow-up card the real systemic lever;
+(5) the 29.10.x line is current upstream (`docker-v29.10.1`; versions.json head) — any future pin bump re-checks the
+gid-2375 stamp (still `addgroup -g 2375 -S docker` in the cli template as of today [R8-13]).
+
+**Sources (R8, read 2026-12-04).**
+[R8-1] github.com/moby/moby — branches API (`docker-29.x` exists) + `git/matching-refs/tags/docker-v` (docker-v29.9.0…29.10.1).
+[R8-2] GitHub compare API `moby/moby/compare/docker-v29.9.2...docker-v29.9.3` — 29 commits, no daemon/server/api files.
+[R8-3] raw.githubusercontent moby `docker-v29.9.2`/`docker-v29.9.3` `daemon/server/router/system/system.go` — byte-identical
+        route table (OPTIONS `/{anyroute:.*}`, GET/HEAD `/_ping`, `/events`, `/info`, `/version`, `/system/df`, POST `/auth`).
+[R8-4] same path at branches `20.10` (`api/server/router/system/system.go`) and `28.x` — identical registration, no `/loglevel`.
+[R8-5] docker-29.x `daemon/server/server.go` (versionMatcher; notFoundHandler `{"message":"page not found"}`; NotFound AND
+        MethodNotAllowed → notFoundHandler; gorilla/mux vendored `Router.Match`); `system_routes.go` `optionsHandler` (200
+        empty body); `daemon/server/router/debug/debug.go` (vars+pprof GETs only).
+[R8-6] download.docker.com/linux/static/stable/x86_64/docker-29.9.2.tgz + docker-29.9.3.tgz fetched; tgz sha256
+        `9ac225999fd5e863f7694c728ef23d480616b1e5639328fa309befd4243d69eb` / `3fb5d1f13014c18cc54945bc177c58a9056a482dada031e17d12cf2e6922c973`;
+        inner dockerd mtimes 2026-10-20/2026-11-03; `/loglevel` literal = 0 in both (controls `/_ping`,`/system/df` present).
+[R8-7] same binary scan on docker-17.06.2-ce, 20.10.24, 24.0.9, 28.1.1 statics — `/loglevel` = 0 in all.
+[R8-8] docs.docker.com/engine/reference/commandline/dockerd/ — debug via flag OR `"debug": true`; SIGHUP reload section;
+        reloadable table incl. `debug`; env-var table (no debug env); pidfile default `/var/run/docker.pid`; flag-vs-file
+        conflict rule.
+[R8-9] docker-29.x `daemon/command/daemon.go` `reloadConfig` (INFO "Got signal to reload configuration"; `debug.Enable()/Disable()`
+        switch; `config.Reload`) + `daemon/command/daemon_unix.go` `setupConfigReloadTrap` (SIGHUP).
+[R8-10] docker-29.x `daemon/reload.go` (Reload doc: "Daemon debug log level"; `reloadDebug`) + `daemon/command/debug/debug.go`.
+[R8-11] docker-29.x `daemon/command/daemon.go` `buildRouters` — `debugrouter.NewRouter()` in the BASE list (pprof at INFO).
+[R8-12] docker-29.x `daemon/debugtrap_unix.go` — SIGUSR1 → stack dump file + INFO log line.
+[R8-13] github.com/docker-library/docker — `versions.json` (29 line → download.docker.com tgz), `versions.sh` (`(docker-)?v`
+        tag enumeration; hack/dind), `Dockerfile-cli.template` (tgz→`docker/docker`; `addgroup -g 2375 -S docker`),
+        `Dockerfile-dind.template`, `dockerd-entrypoint.sh` (`docker-init -- dockerd --host=… "$@"`; no flag envs),
+        krallin/tini README (signal forwarding).
+[R8-14] docker-29.x recursive tree scan (16,317 paths): zero files matching `*loglevel*`; debug candidates listed in R8 Q1.
+[R8-15] docker-29.x `docs/deprecated.md` (no loglevel); `api/openapi.yaml` (no loglevel); docs.docker.com v1.40 API page (no loglevel).
+[R8-16] ticket live evidence: D61/D62/D63 + chunks/C18.md·C20.md·C21.md (runs #440/#444/exit-2/404 dispatches); git shows
+        C18 curl bytes (`-sf`, object body) at 45f8c46aa and C21 current bytes.
+[R8-17] kubernetes.io/docs/concepts/cluster-administration/logging (kubelet rotation 10Mi×5, `kubectl logs` = current file;
+        same as R7 [18]) + LIVE Grafana MCP 2026-12-04: single Loki datasource, `pod` label values = 0 over last 6 h.

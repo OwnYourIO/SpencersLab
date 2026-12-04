@@ -1921,3 +1921,64 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   `7aba15eee` IS an ancestor of `origin/main 34fee6546` (0 ahead / 11 behind;
   the 11 main-side commits touch zero `.forgejo/workflows/` or main-sync-suite
   bytes); no rebase — C21 commits on the branch tip land fresh by the owner.
+
+## D63 — D61 FALSIFIED at first daemon contact: `POST /loglevel` returns 404 `page not found` on 29.9.3 (route absent, not media-type) — the endpoint existed on the 29.9.2 lineage and is gone; research round §R8 commissioned (2026-12-04, coord record)
+
+- EVIDENCE (owner, post-C21-land dispatch, slot 0 verbatim):
+  `{"message":"page not found"}` + `curl: (22) ... error: 404` + `http=404`,
+  exit 22. The request finally REACHED the daemon and the daemon answered with
+  its router-not-found body (the same `{"message":...}` shape as every other
+  Engine-API error): the ROUTE does not exist on `docker:29.9.3-dind`.
+- FALSIFICATION (honest): D61's strict-Content-Type hypothesis is DEAD — a
+  media-type rejection is a 400 on an EXISTING route; a 404 says the path is
+  unregistered, so no body/media-type shape would ever pass on 29.9.3.
+  Retrospectively, #444's nine discarded-body exit-22s were this same 404.
+  Reviewer N1 ("`/loglevel` in no published swagger") was the true signal.
+- CONTRADICTION ON RECORD (the hard fact to explain): #440 on 29.9.2 answered
+  2xx to `POST /loglevel` with the OLD object body + form media type (8/10
+  green) — a permissive handler EXISTED on the 29.9.2 lineage and is absent on
+  29.9.3. Lane mechanics themselves are now PROVEN sound end-to-end (C21 exec
+  leg wire-capture: POST /loglevel + application/json + "debug" reach a real
+  HTTP server; every failure since has been an INFORMED daemon/curl answer).
+- FACT (GitHub, fetched): `moby/moby` tags end at `v28.5.2`; no 29.x tags or
+  branches resolvable via the anonymous API — Engine 29.x is Docker's CalVer
+  delivery line and its source lineage must be grounded, not guessed.
+- ACTION: agent-research round → RESEARCH.md §R8 (endpoint's source site +
+  removal/move evidence between the two Engine deliveries; supported runtime
+  debug paths on 29.x; option table A endpoint-re-aim / B static chart debug /
+  C ephemeral-container runbook / D hybrid; one confirm-first command). C22 (if
+  any) plans from §R8. NO repo change in this round — the lane is harmless as
+  landed (dispatch-only, fail-loud; every cell is an informed verdict).
+
+## D64 — §R8 VERDICT: `POST /loglevel` NEVER EXISTED in any Docker Engine release (source + release-binaries + byte-identical routers) → #440's greens re-adjudicated as a false-positive artifact; the supported runtime switch is daemon.json `{"debug":true}` + SIGHUP (kubectl runbook, NOT a lane); lane disposition + chart-toggle timing ruled by the owner's batched answer (2026-12-04, research round ses_dc0868391ffecRDCwEklthNeYH)
+
+- RETIREMENTS (this record supersedes the named readings; originals stay above
+  with pointers, per the append-only law): D61's Content-Type hypothesis AND
+  D63's "route existed on the 29.9.2 lineage" are BOTH dead. D63's moby-tags
+  fact was a search artifact: 29.x ships from moby's `docker-29.x` branch with
+  `docker-v*`-prefixed tags (hence "tags end at v28.5.2" under a `v29` probe).
+- FACT (triple-redundant, §R8): route tables at tags `docker-v29.9.2` and
+  `docker-v29.9.3` are BYTE-IDENTICAL (8 routes, no `/loglevel`); the
+  29.9.2→29.9.3 delta is 29 vendor/networking commits with ZERO `daemon/server`
+  changes; the `/loglevel` literal is ABSENT from the fetched official release
+  binaries 17.06, 20.10, 24.0, 28.1, 29.9.2 and 29.9.3 (positive controls
+  present). The 404 `page not found` is moby's `notFoundHandler`.
+- RE-ADJUDICATION (honest): #440's 8/10 green cells were a FALSE-POSITIVE
+  signal — C18's `-f` ate the body and no dockerd can 2xx that call; what looked
+  like a 29.9.2-vs-29.9.3 differential was two different ways of failing without
+  showing the body (the two 29.9.2 reds were already telling the truth). Zero
+  further cost to chase the listener artifact (unrecoverable; ruled).
+- FACT (supported runtime switch, source + docs verified): daemon.json
+  `{"debug": true}` + `kill -HUP` — official reload table row 1 = `debug`;
+  SIGHUP trap → `reloadDebug` + `debug.Enable()`; no restart; works on both
+  deliveries. A job container CANNOT do it (PID-namespace wall; socket-only
+  reach) ⇒ **kubectl runbook, not a lane**. BONUS FIX to R7: pprof/expvar are
+  mounted UNCONDITIONALLY and SIGUSR1 goroutine dumps work at INFO — the
+  goroutine-capture kit is armed today, no debug needed.
+- RISK ON RECORD: `--debug` (static or reloaded) makes dockerd log HTTP POST
+  BODIES ≤ 4 KiB — CI payloads passing through the daemon land in logs; confined
+  today only because gpu pod logs reach nowhere (D56 gap, follow-up card stays
+  open — Loki re-probe 2026-12-04 still empty).
+- OWNER DECISIONS (batched round, answers below; cited not restated): lane
+  disposition, chart `dind.debug` toggle timing, AD-159 close-out. No C22
+  endpoint work exists — option A is decisively dead.

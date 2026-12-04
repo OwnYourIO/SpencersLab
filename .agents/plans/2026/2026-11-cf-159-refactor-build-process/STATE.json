@@ -4,7 +4,7 @@
   "plan_file": "2026-11-27-refactor-build-process.md",
   "plan_status": "approved",
   "created_at": "2026-11-27T05:23+00:00",
-  "updated_at": "2026-12-04T05:15+00:00",
+  "updated_at": "2026-12-04T06:10+00:00",
   "kickoff": {
     "card": "NSJdtS7FkQpryhSAr",
     "card_number": 159,
@@ -1028,6 +1028,14 @@
       "status": "CLOSED — C21 APPROVED r1, 0/0/0 (2 record-only NITs); wave complete at 4aa1706c9",
       "summary": "Lane curl line -sSf -> -sS (curl#9221: -f and --fail-with-body mutually exclusive; runner 8.5.0 usage-exit-2'd every cell, request never sent) + one dated line; 2 hunks, 62->63, all other bytes byte-identical (reviewer byte-rebuild proof). The NEW verification law shipped: t24 exec sub-leg runs the lane's EXTRACTED curl bytes against an AF_UNIX stub — 200->exit0+http=200+wire-capture(application/json + '\"debug\"') / 400->exit22+body+http=400 / no-socket->exit7+http=000 — measured independently by plan, test and review; the f-bite rides the static pins (workspace 8.18.0 tolerates the pair — bound recorded). Reviewer verified EVERY flag's availability floor from the curl-8_5_0 tag docs (highest 7.76.0 < 8.5.0): zero MAJOR. Teeth 7/7 incl M4 (planted usage-error flag reddens via the exec leg alone) and M5 (full C20 revert reddens via the new pin — pin is live). Fleet: 28 ok at HEAD, siblings standing admits only, reviewer-proven byte-identical vs pre-C21 clone; aislop 0/0. Recovery lesson: the fold session's work survived on disk intact — files are the bus; a dead session cost one audit pass, zero bytes.",
       "next_suggested": "owner: RE-LAND the branch (C21 bytes fresh on top — PR #132 already carried everything up to 7aba15eee), re-dispatch Set Dind Debug debug=true = FIRST-EVER daemon contact (D61 observation: 10/10 green closes; red prints the daemon's verbatim answer per cell), delete pod gpu-forgejo-runner-gpu-7 if not yet done; then the AD-159 close-out ask (addendum review vs direct hand-off — question round was dismissed once, answer still open)"
+    },
+    {
+      "chunk": "research-dind-loglevel",
+      "at": "2026-12-04T06:05+00:00",
+      "session": "ses_dc0868391ffecRDCwEklthNeYH (agent-research; D53 lane; zero commits/pipeline calls)",
+      "status": "DONE -> RESEARCH.md §R8 (+192 lines; §487+); DECISIONS D63 (coord falsification record) + D64 (verdict + retirements) committed",
+      "summary": "PREMISE OVERTURNED: POST /loglevel NEVER EXISTED in any Docker Engine release — route tables byte-identical at tags docker-v29.9.2/docker-v29.9.3 (8 routes, no /loglevel; delta = 29 vendor/networking commits, zero daemon/server), literal absent from official release binaries 17.06→29.9.3 (controls present), 404 body = moby notFoundHandler. #440's 8/10 green RE-ADJUDICATED as false-positive (C18's -f ate the body; no dockerd can 2xx that call) — D61 hypothesis and D63's route-existence reading both retired. Lineage resolved: 29.x = moby docker-29.x branch, docker-v*-prefixed tags (the v28.5.2 'end' was a probe artifact). Supported runtime switch = daemon.json {\"debug\":true} + SIGHUP (official reload row 1; source-verified reloadDebug; no restart) — a job container CANNOT reach it (PID-namespace wall) => kubectl runbook, not a lane. BONUS: pprof/expvar mounted unconditionally + SIGUSR1 dumps at INFO — R7's 'pprof needs debug' corrected, goroutine kit armed today. Risk on record: debug logs POST bodies <=4KiB (CI secrets), confined only by the D56 Loki gap (re-probe 2026-12-04 still empty — follow-up card stays open). Option table: A endpoint-re-aim DECISIVELY DEAD; B static chart --debug (10-pod rollout cost, mid-fan death); C runbook now; D-hybrid RECOMMENDED (C now, chart toggle on demand).",
+      "next_suggested": "owner runs §R8 confirm command (one pod, no --context flag per owner's kubectl); batched ruling requested: (1) lane disposition keep-inert vs retire-C22; (2) chart dind.debug toggle now vs on-demand; (3) AD-159 close-out addendum vs direct hand-off"
     }
   ]
 }
