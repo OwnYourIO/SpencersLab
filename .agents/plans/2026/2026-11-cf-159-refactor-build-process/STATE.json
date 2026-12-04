@@ -1295,6 +1295,17 @@
    "status": "REVIEW r1 CHANGES_REQUESTED - REPAIR LOOP RUNNING (test fold first, then dev repair, then review r2)",
    "summary": "r1 review: ALL suites green at contract, AC1 census exact, byte-freezes hold, aislop 100 - but two EXECUTED blockers in the new coder mint: B1 mint credits the ledger on the push script's warn-and-skip (vault absent -> script exits 0 with warnings, mint tagged EVERY template on the sim; live today: 0 templates tags + vaults UA1/UA2 pending per runbook section 5); B2 every matrix cell mints the WHOLE template set (sima-green/simb-red left both tagged; the 401'd one never re-covers - violates D76). Chunk Tests line had demanded zero-mint-on-warn-skip; the r1 fold never wrote those legs. COORD FIX RULINGS: B1 = vault check INSIDE the mint body, green exit naming the skip, no if:, coder-template-push.sh stays byte-untouched (D74 holds); B2 = mint templates/${{ matrix.template }} only (mirrors containers comparator). Minors folded too: coder detect unresolvable base must die loud (mirror containers :93 shape); containers all-arm PR guard restored (PR+SELECT=all must refuse, d24 sibling leg joins). Re-cites 385-425->339-379 routed to test session. Deviations (a) in-scope-true, (b) sound, (d) C28's home. Reviewer friction law: scratch sims must never use the worktree as origin.",
    "next_suggested": "On test fold hand-back: commit fold (explicit paths), launch dev repair round (B1+B2+minors against the new designed-red legs; scratch-origin law in brief), then review r2 (re-run fleet + the two executed blocker sims flipped green). Then C28 immediately (D81). Full r1 notes pending append to chunks/C27.md Review-notes (edit-walled this beat)"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T23:05+00:00",
+   "sessions": [
+    "test ses_dbe289754ffefu07yAGgjCoqUF (repair fold DONE)",
+    "dev ses_dbe1c7965ffe2v9NtNhoOo9FBk (repair round, running)"
+   ],
+   "status": "REPAIR FOLD COMMITTED (05f116d8c) - DEV REPAIR ROUND RUNNING",
+   "summary": "Repair fold: coder-push roster 14->16 (w16 vault-skip zero-mint incl executed scratch-bare sim + behavioral D74 pin; w17 per-cell mint incl alpha-green/beta-401 sim + re-cover answer [beta]); coder-detect 15->16 (l13 loud-die on unreadable base, tree-object-break fixture); containers 53->54 (d25 PR+SELECT=all disjunction: refuse-die or event-gated identical); re-cites 385-425->339-379 landed (builder-bootstrap counts unchanged, cf159 16 ok). Teeth on 5 mutants at /tmp/opencode/c27fold/ incl spelling-flexibility. COORD ANSWERS: d25 stays a DISJUNCTION (the :29-30 law promises select-blind, not the manner of refusal - die-only would over-pin); the masked-diff class spotted in forgejo-tag-state.sh cmd_changed (~:177) is BANKED FOR C28 (fix + tag-state 33->34 leg - it affects the charts/containers walks identically; dev round explicitly told NOT to touch the helper).",
+   "next_suggested": "Dev repair hand-back -> commit (explicit paths; expect ONLY coder-template-push.yaml + both detect scripts) -> review r2 (fleet + 16/16/54/55 + the two blocker sims flipped green + census re-run) -> C28 test fold + dev immediately (D81; carry: banked F2/F3/F5/F6/F7 + the cmd_changed masked-diff fix + main-sync:150/:160-161 prose re-truth + SKILL.md:58-59 stale sentence)"
   }
  ]
 }
