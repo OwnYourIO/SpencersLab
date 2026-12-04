@@ -1284,6 +1284,17 @@
    "status": "DEV COMMITTED (c03728790, 9 files +541/-547) - REVIEW LAUNCHED",
    "summary": "C27 landed: containers + coder detect arms cut over to the per-object tag ledger (marker arms + MARKER_SHA + resolver steps dead in build-containers.yaml 631->585 and coder-template-push.yaml 351->407, job graphs unchanged, coder mint joins INSIDE the push job after the exit-propagating push, green-only, sentinel-guarded); docs pair + both runbook notes re-truthed; rulesync regen in-set. Dev evidence: 53/55/15/14/8 green, main-sync 26 byte-untouched, census non-zero ONLY build-charts:1 (shadow) + main-sync:5 + cf159-tag-bootstrap.sh:3 (contingency); teeth 3/3; AC4 three-lane sim + live-tree first-fire pass; aislop 100 0/0. Deviations adjudicating in review: SKILL.md Triggers live-lie fix, coder per-object latest loop (helper changed verb does not fit the universe shape), build-charts house-classify re-cite routed to test session (builder-bootstrap:1215 + cf159-bootstrap:670 prose spans), main-sync:150/:160-161 marker prose = C28 home by byte-freeze. Brief-count nit: gpu measured 16+g7, brief said 18+g7 (reference re-measure agrees 16).",
    "next_suggested": "On review PASS: C28 test fold (agent-test: main-sync retirement legs - advance-marker dies, shadow window + EVENT_MARKER + bump_sha die; charts t45/shadow re-aims; F2/F3/F5/F6/F7 sweep pins) then C28 dev IMMEDIATELY. On FAIL: repair loop. Then final whole-plan review, records, card close-out ask; owner legs after C28: delete refs/heads/ci/last-built + contingency dev-instance bootstrap"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T22:20+00:00",
+   "sessions": [
+    "review ses_dbe3f9161ffe6cKtJHJzsybhCA (r1 CHANGES_REQUESTED)",
+    "test ses_dbe289754ffefu07yAGgjCoqUF (repair fold, running)"
+   ],
+   "status": "REVIEW r1 CHANGES_REQUESTED - REPAIR LOOP RUNNING (test fold first, then dev repair, then review r2)",
+   "summary": "r1 review: ALL suites green at contract, AC1 census exact, byte-freezes hold, aislop 100 - but two EXECUTED blockers in the new coder mint: B1 mint credits the ledger on the push script's warn-and-skip (vault absent -> script exits 0 with warnings, mint tagged EVERY template on the sim; live today: 0 templates tags + vaults UA1/UA2 pending per runbook section 5); B2 every matrix cell mints the WHOLE template set (sima-green/simb-red left both tagged; the 401'd one never re-covers - violates D76). Chunk Tests line had demanded zero-mint-on-warn-skip; the r1 fold never wrote those legs. COORD FIX RULINGS: B1 = vault check INSIDE the mint body, green exit naming the skip, no if:, coder-template-push.sh stays byte-untouched (D74 holds); B2 = mint templates/${{ matrix.template }} only (mirrors containers comparator). Minors folded too: coder detect unresolvable base must die loud (mirror containers :93 shape); containers all-arm PR guard restored (PR+SELECT=all must refuse, d24 sibling leg joins). Re-cites 385-425->339-379 routed to test session. Deviations (a) in-scope-true, (b) sound, (d) C28's home. Reviewer friction law: scratch sims must never use the worktree as origin.",
+   "next_suggested": "On test fold hand-back: commit fold (explicit paths), launch dev repair round (B1+B2+minors against the new designed-red legs; scratch-origin law in brief), then review r2 (re-run fleet + the two executed blocker sims flipped green). Then C28 immediately (D81). Full r1 notes pending append to chunks/C27.md Review-notes (edit-walled this beat)"
   }
  ]
 }
