@@ -4,7 +4,7 @@
  "plan_file": "2026-11-27-refactor-build-process.md",
  "plan_status": "approved",
  "created_at": "2026-11-27T05:23+00:00",
- "updated_at": "2026-12-04T00:00+00:00",
+ "updated_at": "2026-12-04T08:30+00:00",
  "kickoff": {
   "card": "NSJdtS7FkQpryhSAr",
   "card_number": 159,
@@ -101,7 +101,7 @@
   "single-session": "skipped (unchecked)",
   "follow-up-cards": "skipped (unchecked)"
  },
- "wave": 23,
+ "wave": 24,
  "chunks": {
   "C01": {
    "status": "done",
@@ -536,35 +536,35 @@
    "note": "C21 PLANNED 2026-12-04 (agent-plan ses_dc0daae9effeAKlQrrRcxTkuEh; D53 own-model lane; no claim \u2014 the coordinator holds the card row, zero pipeline calls this round) \u2014 THE FLAG-CLUSTER FIX on the curl#9221 POST-LAND EVIDENCE: the owner landed C20 (merge PR #132, main 34fee6546) and re-dispatched set-dind-debug debug=true; EVERY cell died at the curl line with 'curl: option --fail-with-body: is badly used here' + exitcode '2' \u2014 a curl USAGE error, request never sent. Upstream: curl/curl#9221 \u2014 -f/--fail and --fail-with-body are MUTUALLY EXCLUSIVE (--fail-with-body is an ALTERNATIVE to -f; docs Mutexed: fail; PARAM_BAD_USE exit 2 before connecting; closed 2022-08-02 docs commits 8047e7b/209ffd7). Version window MEASURED: runner curl 8.5.0 (act-24.04 chain, C20 review) sits in the exit-2 window; workspace curl 8.18.0 tolerates the pair (executed today; relaxation landed between 8.16.0, which still errors per #19029's quote, and 8.18.0 \u2014 exact stamp uncaptured, bounded). Consequence: D61's strict-Content-Type hypothesis is STILL UNOBSERVED (the JSON-contract POST has never hit a daemon) and #444's nine exit-22s remain unexplained daemon rejections. FIX (size XS): run block '-sSf' -> '-sS' (the f dropped; --fail-with-body IS the fail flag \u2014 22 on >=400, body printed); everything else byte-identical (JSON body/-H/--unix-socket/-X POST/-m 5/-w STAND unfalsified); ONE new dated line '# 2026-12-04: post-land reds = curl#9221 usage exit 2, nothing sent \u2014 -f excludes --fail-with-body; f dropped.'; MEASURED zero header-sentence re-truth (grep: no comment names a fail flag); 62->63 lines (band 61-63, +1 dated). NEW VERIFICATION LAW folded as an EXEC sub-leg INSIDE t24 (suite STAYS 28 ok): the lane's EXACT curl statement is extracted from the parsed file, the ONE /var/run/docker.sock literal retargeted (count-1 assert), and the bytes EXECUTED under bash -euo pipefail against a local AF_UNIX stub daemon \u2014 plan-time MEASURED on curl 8.18.0: 200-empty -> exit0 + http=200 + wire capture (POST /loglevel, application/json, body \"debug\"); 400+JSON -> exit22 + daemon body printed + http=400; no-socket -> exit7 + http=000; leg asserts curl>=7.76.0 + prints version, never fakes the leg. Fold MEASURED not predicted: baseline 28 ok; C21 lane halts the CURRENT suite at exactly t24 (23 ok, FAIL names the dead token); re-aimed battery PASS new / RED on the f-carrying file; mutations 4/4 bite (f re-add, --fail-with-body drop, || true append, -H drop); roster = t24 TOKENS re-aim + 'curl -sSf' negative pin + prose re-truths + exec body + suite-header exception; t27/t45(TOTAL 50)/w12/NINE-fence [V] verified green at plan time (build-charts 54, coder 13, ci-surface designed t4 halt). Branch relation: HEAD 7aba15eee IS AN ANCESTOR of origin/main 34fee6546 (0 ahead/11 behind; the 11 touch zero lane/suite bytes) \u2014 no rebase, landing of C21 commits = a fresh owner leg. Design calls C21-D1..D4 in chunks/C21.md; DECISIONS D62 (incl. the VERIFICATION-GAP honesty note: bytes pinned != bytes executed \u2014 the exec-vs-stub leg is the pattern for lane http calls; owner-leg change: RE-LAND before re-dispatch \u2014 the re-dispatch remains the D61 observation)."
   },
   "C22": {
-   "status": "planned",
+   "status": "done",
    "wave": 22,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED r1 (0 blocker/0 major/1 minor/3 nits; MINOR-1 = plan-text re-truth: folded dev suite halts t16 (32 ok) pre-chart, not t22 - null-insert vs null-delete asymmetry in the app-template valuesSchema; all findings plan-text/records, zero code impact)",
    "depends_on": [
     "C21"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dc060788dffeGaeuHcwkd8gm23 (six-suite fold; four postures run; teeth 8/8; byte-exact oracle staged at /tmp/c22stageC)",
+   "dev_session": "ses_dc055d280ffeEwfxu4UwNp6eNT (lane DELETE + 3 chart files, cmp byte-identical vs the staged oracle; posture-C suite matrix green)",
+   "review_session": "ses_dc050118effeO4EqCR7dp4U1sf (9 teeth T1-T9; g7 STAGED verified: 18 emits, FAIL = version-drift only, sixth class fired; reloader annotation live-proved load-bearing)",
+   "commits": "plan d35072f8d, test fold 15513a164 (+231/-333, 6 suites), dev f7f50e60f (lane -63; values +35/-1 378->412; secret-runner +3; NEW configmap-dind-config.yaml 20 ln), review notes 00d7247a9",
+   "close_note": "C22 CLOSED 2026-12-04 (r1 APPROVED): set-dind-debug.yaml retired (POST /loglevel never existed, D64); chart switch runner.dind.debug renders <release>-dind-config ConfigMap daemon.json {\"debug\":bool} mounted at /etc/docker WITHOUT subPath on the dind sidecar (kubelet propagation) with reloader.stakater.com/ignore - reviewer measured reloader v1.4.22 live + STS auto=true at pod-template level, so the annotation is load-bearing (without it every flip rolls 10 pods). Fleet at review tip: main-sync 26, build-charts 54 (t45 49/eight), containers 54+d21, coder 13, ci-surface halt-t4 with t1 EIGHT ok, dev-runner 66 (t16 un-halted, t22 both-ways), gpu 18 emits g7 version-drift-ONLY, aislop 0/0 score 100. Renders: 346/346 lines, value-line-only delta; 3-hunk diff vs pre-change 321; host pair 4-null 244 clean / 3-null names persistence.dind-config. LANDING COST: first sync pays ONE runner-pod rollout (the mount) - owner window, no in-flight fan; every later flip is ConfigMap + owner SIGHUP, restart-free. MINOR-1+NIT-3 re-truths ride the wave-23 records batch.",
    "note": "C22 PLANNED 2026-12-04 (agent-plan; D53-adjacent lane; no claim \u2014 the coordinator holds the card row, zero pipeline calls this round) \u2014 THE LANE RETIREMENT + CHART DEBUG SWITCH on the owner's 2026-12-04 batched ruling ('we retire it but take a different approach... configure it that way' + 'Different approach' + 'We're not done.'). PART 1: delete .forgejo/workflows/set-dind-debug.yaml (63 lines; MEASURED dead-phrase inventory: only 4 suite files carry it) and fold the roster \u2014 forgejo-main-sync.sh loses t24 (lane pins + C21's exec sub-leg; the exec-vs-stub LAW survives as a pattern per D62/D65, its only instance retires with the lane) and t27 (lane timeout), header + t10 + t28 prose re-truthed, suite 28->26 MEASURED; forgejo-build-charts.sh t45 drops the lane file (NINE->EIGHT) and TOTAL 50->49 MEASURED, suite stays 54; forgejo-ci-surface.sh t1 FJ_SET NINE->EIGHT (set-equality = the deletion's primary tooth, designed-red measured); coder w5 comment re-truthed (13 ok unchanged). PART 2: chart-owned dind debug switch per RESEARCH R8 (daemon.json {debug} + SIGHUP is the ONLY supported runtime switch \u2014 dockerd has no debug env var [docs + 1860-line entrypoint fetch, zero debug-env handling], POST /loglevel never existed): runner.dind.debug (bool, default false) renders the release-named <release>-dind-config ConfigMap daemon.json {\"debug\": <bool>} (MINIMAL by law \u2014 a file key duplicating a flag is refused at reload; measured dind args stay exactly [--mtu=1450], zero collision, nothing migrated), mounted into the dind INIT container at /etc/docker NON-subPath via advancedMounts.runner.dind (kubelet propagation = the no-restart half), with reloader.stakater.com/ignore 'true' (live reloader v1.4.22 measured on dev+gpu; the workload auto-reload annotation would otherwise roll all 10 pods per flip). Hand-written template because the library configMaps tpl scope cannot see parent values (nil-pointer MEASURED); persistence.dind-config joins the host-mode fail-gate (survived entry = dead-volume class, both outcomes render-measured). Owner runbook documented, NEVER automated (PID-ns wall): kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP \"$(cat /var/run/docker.pid)\"' (pod-name form, no --context per owner env; fleet loop gpu-forgejo-runner-gpu-0..9). Suite folds MEASURED on a staged clone incl both designed-red intermediates: dev-forgejo-runner 63->66 (t16 4th null-out + host dind-free witness + NEW t22 both-ways renders + flip-with-pod-spec-identity + gate teeth), gpu-forgejo-runner g7 SIXTH class (value-exact, file-scoped, add-side-only; g7 FAIL content stays byte-equal to the standing version-drift admit \u2014 C22 lines exempted; the exemption compares l[1:] RAW, not .strip() \u2014 indent-significant, measured), aislop 0/0 (score 100). Hermetic renders: debug=false = 346 lines vs today's 321 = EXACTLY 3 hunks (CM doc + dind 2-line mount + 3-line volume), debug=true differs in the daemon.json value line only. Landing pays ONE structural rollout (new mount; owner window), every later value flip is restart-free. Chart line deltas: values.yaml 378->412, secret-runner +3, new template 20, lane -63. DECISIONS D65; design calls C22-D1..D6 in chunks/C22.md."
   },
   "C23": {
-   "status": "planned",
+   "status": "done",
    "wave": 23,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 1,
+   "review_rounds": 1,
+   "last_verdict": "APPROVED r1 (0 blocker/0 major/2 minors/3 nits; 6-mutation battery all bitten incl filter-after-head -> d2 and guardless mint -> g2; permission-drift routing judged correct; the 2 minor missing-legs (plus-refspec scan in s2, padded-ledger n6) route to the next test fold - silent mechanical per gates)",
    "depends_on": [],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dc032ef54ffeqcDNwOvzT5GU8q (32-leg suite authored + dev-validated 4-anchor t45 roster patch applied in the follow-up round)",
+   "dev_session": "ses_dc02a462effeZ6v1nInxn4bASz (helper 253 ln written to the suite, all pin-wording matched; tests/** lane deny NOT circumvented - C04/C06 precedent routing)",
+   "review_session": "ses_dc022d067ffe6TjeQCohrRUwZm (fleet re-run; laws audit by grep + executed legs; 6 mutations via TAG_STATE_SCRIPT + real-helper mutants; roster-less-54-ok correction independently re-proven)",
+   "commits": "suite 9d29688b1 (846 ln, designed-red at s1, teeth 6/6), helper + t45 five-script roster ea9891f44 (+259/-4), review notes 4e9cf9a00",
+   "close_note": "C23 CLOSED 2026-12-04 (r1 APPROVED): scripts/forgejo-tag-state.sh = the ONE tag-state helper (D67/D68) - grammar guard; derive-latest via --sort=-version:refname with the grammar filter BEFORE head -1 (lex trap + raw-sort-picks-latest trap both fenced by permanent teeth); next-version (per-object N+1, month rollover N=1 unpadded, ahead-of-stamp die loud, empty ledger exit 3 + stderr announce); changed (per-object path-scoped diff from peel, first-fire include + no tag announce, [\"none\"] sentinel, sorted single JSON line); mint (grammar guard before any git, create-if-absent idempotent, peel verify, plain push, fetch-classify equal -> already-published skip-green / divergent -> red naming BOTH shas, remote provably unmoved). Zero force spellings anywhere, git verb whitelist only (tag -l, tag <n> <sha>, rev-parse, diff, push, fetch), set -eu x1, zero pipefail, zero jq/python. UNCONSUMED until C24 wires it - landing inert. Dev's MEASURE correction recorded: build-charts has no scripts/ inventory fence, so the t45 roster gain is coverage-additive, not a repair (brief refuted honestly, reviewer re-proved). Reviewer honesty note: coder suite prints 20 raw ok-lines vs the w1..w13 roster - pre-existing double-echo quirk, zero C23 delta.",
    "note": "C23 PLANNED 2026-12-04 (agent-plan; D66 tag-era opener; no claim \u2014 coordinator holds the card row, zero pipeline calls this round) \u2014 THE TAG-STATE HELPER: scripts/forgejo-tag-state.sh, the ONE implementation of the D67 tag law (latest derive-latest --sort=-version:refname \u2014 lex sort MEASURED WRONG (picks 2026.9.2 over 2026.12.1); next-version per-object walk with empty-ledger exit-3 + ahead-of-clock die-loud; changed per-object path-scoped diff + first-fire include + [\"none\"] sentinel; mint grammar-verify + create-if-absent + peel-verify + push + remote-classify, zero force). New executed suite tests/services/forgejo-tag-state.sh (scratch repos + bare remote; D/F git-fatality leg MEASURED; cost MEASURED 75 objects x (list+diff) = 0.576s on a 1,727-tag clone). Only existing-file touch: build-charts t45 script roster +1, TOTAL 49 UNMOVED (zero workflow bytes). All measurements + pre-proven fixtures in chunks/C23.md; decisions D67/D68."
   },
   "C24": {
@@ -1171,6 +1171,30 @@
    "status": "DONE -> chunks/C23.md..C28.md + STATE wave-23..28 rows + plan Goal/Chunks/Waves/Commands/OQ10/delta folds + DECISIONS D67-D73",
    "summary": "Plan-only round slicing the D66 REFACTOR (marker -> per-object immutable git tags). Executed evidence, not prediction: real-git sims (version-sort vs the lex trap, peel, git-enforced D/F fatality, tag push + identical-re-push classify, 75-object loop cost 0.576s on a 1,727-tag clone); live probes (forge 0 tags, marker 086ddf896f, helm index anonymous-200/74 entries, registries 401 -> containers bootstrap = owner leg); baseline suites re-MEASURED at f7f50e60f (main-sync 26, build-charts 54 w/ t45 49/eight, containers 54+d21, ci-surface halt-t4, coder 16/7/13, mirrors 17, argocd 9, renovate 10, bootstrap 19+b9, dev 66, gpu 18+g7). Design: D67 grammar/derive law, D68 helper home scripts/forgejo-tag-state.sh (shared math, per-lane orchestration kept), D69 per-object counters + ledger-authoritative bump, D70 one publish+tag path + peel law + tag-red-is-loud (ruling 7 fail path), D71 bootstrap seeds peel AT the marker sha, D72 coder fork costed (A recommended), D73 WRITE->SHADOW->FLIP->RETIRE with the marker kept advancing until C28. Byte-frozen respected: publish contract, fan gates, D49/D52 materialization, role guards, select grammar, registry tag sets.",
    "next_suggested": "coord: record the plan session ids, put OQ10 (D72 coder fork \u2014 A/B/C, A recommended) to the owner with the approval ask for waves 23-28; then per wave: agent-test writes the suite fold (every count MEASURE on the staged file), dev implements, review re-runs. Owner legs: run scripts/cf159-tag-bootstrap.sh (C24 suite green first, prod instance) BEFORE C25 lands; watch ruling-7 first tag push; after C28+2 green fans delete the marker branch and bootstrap the dev instance."
+  },
+  {
+   "chunk": "C22",
+   "at": "2026-12-04T08:10+00:00",
+   "sessions": [
+    "test ses_dc060788dffeGaeuHcwkd8gm23",
+    "dev ses_dc055d280ffeEwfxu4UwNp6eNT",
+    "review ses_dc050118effeO4EqCR7dp4U1sf"
+   ],
+   "status": "CLOSED - C22 APPROVED r1 (0/0/1m/3n, all findings plan-text)",
+   "summary": "Lane retired + chart dind.debug switch landed byte-exact vs the staged oracle (cmp zero-delta). Fleet: main-sync 26 / build-charts 54 (t45 49, eight) / containers 54+d21 / coder 13 / ci-surface halt-t4 (t1 EIGHT) / dev-runner 66 / gpu 18 emits + g7 version-drift-only / aislop 0-0. g7 STAGED 18 emits with the sixth class fired = the AC3 posture, reviewer-verified. MINOR-1 (designed intermediate = t16 32 ok, not t22) + NIT-3 (bootstrap 19+b9 in plan Commands) re-truthed this wave's records.",
+   "next_suggested": "owner: land in a fan-free window (ONE rollout for the mount), then flip runner.dind.debug + SIGHUP per the values.yaml runbook (kubectl -n default, no --context)"
+  },
+  {
+   "chunk": "C23",
+   "at": "2026-12-04T08:30+00:00",
+   "sessions": [
+    "test ses_dc032ef54ffeqcDNwOvzT5GU8q",
+    "dev ses_dc02a462effeZ6v1nInxn4bASz",
+    "review ses_dc022d067ffe6TjeQCohrRUwZm"
+   ],
+   "status": "CLOSED - C23 APPROVED r1 (0/0/2m/3n; 6/6 mutations bitten)",
+   "summary": "Tag-state helper shipped (scripts/forgejo-tag-state.sh, 253 ln) with a 32-leg executed suite (real scratch repos with real tags; D/F git-fatality measured; lex-sort + raw-sort traps fenced; permanent in-suite teeth x5). t45 roster gains the helper (five script lines, TOTAL 49 unmoved). Nothing consumes the helper yet -> landing inert. Dev's tests/** lane deny routed per the C04/C06 precedent (validated patch, test session applied), judged correct by review.",
+   "next_suggested": "wave 24 (C24 bootstrap): agent-test writes the executed file://-remote + fixture suite, dev lands scripts/cf159-tag-bootstrap.sh + the runbook note; owner fire-leg (bootstrap on the prod instance) precedes C25; the D66 ruling-7 first tag-push probe rides the bootstrap run"
   }
  ]
 }
