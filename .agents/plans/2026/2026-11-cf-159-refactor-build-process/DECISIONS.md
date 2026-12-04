@@ -1982,3 +1982,74 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
 - OWNER DECISIONS (batched round, answers below; cited not restated): lane
   disposition, chart `dind.debug` toggle timing, AD-159 close-out. No C22
   endpoint work exists — option A is decisively dead.
+
+## D65 — C22 rules executed: the set-dind-debug lane is RETIRED and the dind debug switch becomes chart-owned (daemon.json ConfigMap + owner-run SIGHUP runbook, no restart, no automation); the exec-vs-stub law survives as a pattern while its only instance retires with the lane (2026-12-04, owner batched ruling + agent-plan round, chunks/C22.md)
+
+- OWNER RULINGS (2026-12-04 batched round, verbatim): (1) lane disposition —
+  *"Ok, so we retire it but take a different approach. I'm fine having a debugging
+  env var to set on the pods. Can you configure it that way?"* ⇒ RETIRE
+  `.forgejo/workflows/set-dind-debug.yaml` AND ship a chart-owned per-pod debug
+  switch (the "env var" form cannot be honoured literally — see FACTS; the
+  daemon.json ConfigMap is its supported equivalent: one GitOps value, no restart,
+  no dispatch). (2) chart-toggle timing — *"Different approach"* = the same ruling:
+  the toggle ships in C22, not on-demand. (3) close-out — *"We're not done."*: the
+  card stays Executing; no close-out work rides this chunk.
+- FACT (no env var exists — docs + source): the official dockerd docs run debug via
+  `dockerd --debug` OR `"debug": true` in daemon.json; the env-var table (DOCKER_CERT_
+  PATH, DOCKER_DRIVER, proxy vars, …) carries NO debug/log-level variable (§R8 [R8-8]);
+  the dind entrypoint (fetched 2026-12-04, 1860 lines, zero debug-env matches) composes
+  `docker-init -- dockerd --host=… "$@"` and reads no env for daemon flags — flags come
+  only from the container args ([R8-13]); the in-process `DEBUG=1` is an OUTPUT of
+  `debug.Enable()`, not an input ([R8-10]).
+- DESIGN (the supported switch, carrier by GitOps): daemon.json `{"debug": true}` +
+  SIGHUP is official reload-table row 1 and source-verified (`setupConfigReloadTrap` →
+  `reloadConfig` → `reloadDebug` + `debug.Enable()`, [R8-8][R8-9][R8-10]) — live, NO
+  restart. Chart rendering: `runner.dind.debug` (bool, default false — inert everywhere)
+  → hand-written `templates/configmap-dind-config.yaml` → release-named
+  `<release>-dind-config` ConfigMap, `daemon.json` MINIMAL `{"debug": <bool>}` ONLY
+  (docs refuse a file key that duplicates a flag; the dind args are exactly
+  `["--mtu=1450"]` — measured, zero collision; mtu stays in args, nothing migrated),
+  mounted into the dind sidecar at `/etc/docker` via `persistence.dind-config`
+  (advancedMounts runner.dind) WITHOUT subPath so kubelet propagates ConfigMap updates
+  into live pods (~1 min). WHY hand template: the library `configMaps:`/persistence
+  `tpl` runs with the LIBRARY's rootContext — `.Values.runner` nil-pointers (measured);
+  `.Release.Name` flows, and secret-runner.yaml is the chart's own hand-template
+  precedent. WHY the ignore annotation: the StatefulSet carries
+  `reloader.stakater.com/auto: "true"` and Reloader is LIVE at v1.4.22 on both runner
+  clusters (deployments measured 2026-12-04) — without `reloader.stakater.com/ignore:
+  "true"` on the ConfigMap every flip would roll all pods, reintroducing exactly the
+  mid-fan blast radius §R8 option B costs.
+- RUNBOOK (owner-run, documented on the values key, NEVER automated — a job container
+  cannot signal dockerd: PID-namespace wall, socket-only reach): flip
+  `runner.dind.debug` → ArgoCD sync → kubelet propagation → per pod
+  `kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP "$(cat /var/run/docker.pid)"'`
+  (pod-name form, NO `--context` per the owner env; fleet form loops
+  `gpu-forgejo-runner-gpu-0..9`); witness = INFO `Got signal to reload configuration`
+  then `level=debug` api lines; revert = false + the same HUP; restart-time effect is
+  automatic. The chart-STRUCTURE change (mount) pays ONE rollout at landing
+  (owner-windowed, C17-A1 precedent); every later VALUE flip pays zero.
+- RETIREMENT (the §R8/D64 chain, cited not restated): `POST /loglevel` never existed
+  on any Engine release; the lane's every future dispatch could only print the same
+  informed 404 — terminal-dead for its purpose, so it goes (63 lines). MEASURED fold
+  roster (staged clone, both designed-red intermediates included): main-sync 28→26
+  (t24+t27 die with it, numbers stay burned, five prose re-truths, all other legs
+  byte-identical), build-charts t45 TOTAL 50→49 / NINE→EIGHT (suite 54 unchanged),
+  ci-surface t1 FJ_SET NINE→EIGHT (set-equality — the deletion's primary tooth), coder
+  w5 comment, dev-forgejo-runner 63→66 (t16 fourth null-out + host dind-free witness +
+  new t22 both-ways render contract incl the pod-spec-identity-across-the-flip law and
+  the host-gate teeth), gpu g7 SIXTH class (value-exact line sets, file-scoped,
+  add-side only; the standing version-drift admit stays byte-equal — C22 lines
+  exempted; the exemption compares raw text, indent-significant). The regrowth fence is
+  now STRUCTURAL, not string-level: a re-added lane file dies at the t1 eight-file
+  fence; a re-bolted in-lane toggle block dies at t45's per-file run-block counts.
+- DISPOSITION of the exec-vs-stub verification law (D62): the LAW survives — "pinned
+  bytes != executed bytes; a leg that does not run is a leg that lies" remains the
+  pattern for every future lane http call (restated here so it outlives its only
+  instance); the only EXEC sub-leg (the t24 AF_UNIX stub battery, C21) retires WITH
+  the lane file, since the call it executed targeted an endpoint that never existed.
+  The main-sync suite is purely static again; its header records the retirement.
+- SUPERSESSIONS: C18's lane design and C20/C21's call-shape work close HERE as
+  historical records (their chain of evidence produced exactly the falsification that
+  killed the lane — the informed-failure law worked); D61 stays FALSIFIED (D63/D64 own
+  that); R7's runbook-only Option C is superseded as the WHOLE answer — the chart
+  toggle (D-hybrid) is landed too, per ruling (2).

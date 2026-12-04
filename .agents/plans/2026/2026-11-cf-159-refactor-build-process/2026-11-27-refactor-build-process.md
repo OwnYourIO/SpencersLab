@@ -227,6 +227,35 @@ question 9 and DECISIONS D8.
   (build-charts 54, coder 13 measured green at plan time). Lane file **62 →
   63** lines measured (+1 dated line; MEASURED zero header-sentence re-truth —
   no comment names a fail flag; ruling-A note + both dated lines byte-kept).
+  **C22 (owner ruling 2026-12-04 — the lane RETIREMENT + the chart debug switch)
+  folds once more**: `set-dind-debug.yaml` is DELETED (§R8/D64: POST /loglevel
+  never existed — the lane could only ever print informed 404s) and the lever
+  becomes the chart's `runner.dind.debug` daemon.json switch + the owner-run
+  SIGHUP runbook (DECISIONS D65). `forgejo-main-sync.sh` DELETES t24 (lane pins +
+  the C21 exec sub-leg — the exec-vs-stub LAW survives as a pattern in D62/D65,
+  its only instance retires with the lane) AND t27 (lane timeout), plus FIVE
+  prose re-truths (header C18/C22 paragraphs, the purely-static paragraph loses
+  its exec-leg exception, the t10 python message + ok line, the t28 fragment-join
+  cite): suite 28 → **26 MEASURED**, every other leg byte-identical.
+  `forgejo-build-charts.sh` t45 drops the lane from FILES/EXPECTED (NINE→EIGHT)
+  and TOTAL 50→**49 MEASURED** (suite STAYS 54). `forgejo-ci-surface.sh` t1
+  FJ_SET NINE→EIGHT — set-equality is the deletion's primary tooth (designed-RED
+  pre-deletion measured; a re-added lane file dies here and a bolted-in toggle
+  block dies in t45 — the regrowth fence is now STRUCTURAL).
+  `coder-template-push.sh` re-truths the w5 whitelist comment (13 ok unchanged).
+  `dev-forgejo-runner.sh`: t16 gains the 4th null-out
+  (`app-template.persistence.dind-config=null`) + the host-render dind-free
+  witness, and NEW **t22** renders BOTH ways (daemon.json exactly-minimal +
+  ignore annotation + non-subPath /etc/docker mount + pod-spec identity across
+  the flip + host-gate teeth): **63 → 66 ok MEASURED**. `gpu-forgejo-runner.sh`
+  g7 gains the SIXTH class (the debug-switch value-exact line sets, file-scoped,
+  add-side only; the g7 version-drift standing admit stays byte-equal — C22
+  lines exempted). Chart: values.yaml `runner.dind.debug` + `persistence.dind-
+  config` (378→412), NEW `templates/configmap-dind-config.yaml` (20 lines),
+  secret-runner gate +3; renders MEASURED: debug=false adds EXACTLY 3 hunks
+  (CM doc + dind 2-line mount + 3-line volume), debug=true moves the daemon.json
+  value line ONLY. Landing pays ONE structural rollout (the mount; owner-
+  windowed); every later flip is restart-free; automation zero.
   Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
@@ -277,6 +306,7 @@ question 9 and DECISIONS D8.
 | C19 | THE GATE SCOPE FIX (D60): job-level `failure()` is RUN-WIDE on Forgejo 15.0.10 (run #438: `push-mirrors` red on an expired mirror PAT froze `advance-marker` AND `push-argocd` with every need green) — both gated callers move to NEEDS-SCOPED `if:` expressions, one `(needs.X.result == 'success' || needs.X.result == 'skipped')` clause per entry of the job's own `needs:` list, `!cancelled()` and the byte-equal ROLE tail preserved | S | 19 | [C18] | same-file sequence on `main-sync.yaml`: it rewrites the two C14b compound arms inside the tree C18 landed, and the six byte-pins the fold re-aims (t3/t9/t15/t17/t20/t23) are exactly the C14b/C15-era shapes as C18 left them; the one-line fan-entry re-cite in `coder-template-push.yaml` moves in the same commit under D44(7) (design calls C19-D1..C19-D6 in chunks/C19.md; DECISIONS D60) |
 | C20 | THE /loglevel CALL-SHAPE FIX (runs #440 vs #444, byte-identical lane file): 8/10 green on `29.9.2-dind`, uniform `curl exitcode '22'` reds on (presumed) `29.9.3-dind` — prime suspect moby 28+/29.x strict POST Content-Type (HYPOTHESIS; the post-C20 dispatch is the observation). `set-dind-debug.yaml` sends the Engine API contract (`Content-Type: application/json` + JSON-string body `"debug"`) and the red cell becomes INFORMED (`--fail-with-body` + `-w '\nhttp=%{http_code}\n'` — the C18 `-f`-discards-body gap closed); fail-loud ruling A + C18-D5 semantics UNCHANGED; 59→62 lines | XS | 20 | [C19] | the lane file and the ONE t24 leg whose TOKENS tuple pins the curl bytes ARE the C18-shipped, C19-left shape — measured: the staged new file halts the suite at exactly t24, everything else verify-only (t27/t45/w12/NINE fence unmoved) (design calls C20-D1..D4 in chunks/C20.md; DECISIONS D61) |
 | C21 | THE FLAG-CLUSTER FIX (curl#9221, post-land evidence): the owner's post-C20 re-dispatch died at `curl: option --fail-with-body: is badly used here` exit 2 — `-f` and `--fail-with-body` are MUTUALLY EXCLUSIVE (an alternative, not a companion) and the runner's curl 8.5.0 usage-exits BEFORE sending. Run block `-sSf`→`-sS` (the f dropped; `--fail-with-body` IS the fail flag — 22 on ≥400 + body printed); everything else byte-identical; ONE new dated line; and the NEW VERIFICATION LAW: t24 EXECUTES the lane's exact curl bytes against a local AF_UNIX stub daemon (200/400/no-socket) — pinned bytes != executed bytes | XS | 21 | [C20] | the lane file and the ONE t24 leg are the shape C20 landed — measured: the C21 lane halts the current suite at exactly t24; re-aimed battery PASS new / RED old; mutations 4/4 bite; the fold is one leg and the suite STAYS 28 ok (exec leg inside t24, no t29); the exec leg additionally proves the C20 JSON contract on the wire (design calls C21-D1..D4 in chunks/C21.md; DECISIONS D62) |
+| C22 | THE LANE RETIREMENT + CHART DEBUG SWITCH (owner ruling 2026-12-04 on the §R8 verdict — `POST /loglevel` never existed on any Engine release): DELETE `set-dind-debug.yaml` (63 lines, terminal-dead — every dispatch could only print the same informed 404) and move the lever to the chart: `runner.dind.debug` (bool, default false) renders the release-named `<release>-dind-config` ConfigMap daemon.json `{"debug": <bool>}` (MINIMAL by law — a file key duplicating a flag is refused at reload; dind args stay exactly `[--mtu=1450]`) mounted into the dind sidecar at /etc/docker WITHOUT subPath (kubelet propagation) + `reloader.stakater.com/ignore` (live v1.4.22 — auto-reload must not roll the fleet on a flip) + the owner-run SIGHUP runbook, documented, never automated (PID-ns wall) | S | 22 | [C21] | same-file sequence on the lane + the six suites + the settled chart: every folded pin (t24/t27, t45's 50 and the NINE fence, w5, t16, g7's class list) is the C18/C20/C21-shipped shape this chunk re-aims in one commit set; the host-mode gate, the render legs and the g7 class must move WITH the 3-file chart hunk (one contract; design calls C22-D1..D6 in chunks/C22.md; DECISIONS D65) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -302,8 +332,9 @@ Ids keep the draft names; the table is listed in wave order.
 19. C19
 20. C20
 21. C21
+22. C22
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 + C20 + C21 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 + C20 + C21 + C22 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -815,6 +846,53 @@ daemon; any red now prints the daemon's verbatim answer). Owner-leg change:
 **re-land before re-dispatch** — the C20 shape is on main, the C21 bytes are
 not; branch tip `7aba15eee` is an ancestor of `origin/main 34fee6546`
 (0 ahead/11 behind, the 11 touch zero lane/suite bytes), no rebase.
+
+**C22 — the lane retirement + the chart debug switch (owner batched ruling
+2026-12-04; wave 22, depends C21 — one workflow deletion, three chart files, a
+six-suite fold; design per C22-D1..D6 in chunks/C22.md, DECISIONS D65).** §R8
+buried the premise: `POST /loglevel` NEVER existed on any Docker Engine release
+(byte-identical route tables at docker-v29.9.2/29.9.3, the literal absent from
+release binaries 17.06→29.9.3, #440's greens re-adjudicated a false-positive
+artifact) — the lane could only ever print the same informed 404, and the owner
+ruled: retire it and put the switch on the pods. dockerd ships NO debug env var
+(official docs: `--debug` OR daemon.json `"debug": true`; the fetched 1860-line
+dind entrypoint reads zero env for daemon flags), so the switch IS the documented
+runtime mechanism: daemon.json `{"debug": true}` + SIGHUP (reload-table row 1,
+source-verified `reloadDebug`). GitOps carrier = `runner.dind.debug` (bool,
+default false) rendering the release-named `<release>-dind-config` ConfigMap —
+daemon.json MINIMAL to the debug key (a file key duplicating a startup flag is
+refused at reload; the dind args stay exactly `["--mtu=1450"]`, collision measured
+zero, nothing migrated) — mounted into the dind sidecar at `/etc/docker` WITHOUT
+subPath so kubelet feeds flips into live pods (~1 min), with
+`reloader.stakater.com/ignore: "true"` on the ConfigMap (Reloader v1.4.22
+LIVE-verified on dev+gpu; without it the workload's auto-reload annotation would
+roll all ten pods per flip). The SIGHUP half is an owner kubectl runbook,
+documented on the values key, NEVER automated (PID-namespace wall — the retired
+lane is its tombstone; exec-vs-stub law D62 survives as a pattern, its only
+instance retiring with the lane). Mechanism reality (measured): the library
+`configMaps:` `tpl` scope cannot see parent values (nil-pointer), so the ConfigMap
+is a hand template (the chart's own secret-runner precedent) and the mount rides
+`persistence.dind-config` (advancedMounts runner.dind) — which joins the
+host-mode null-out fail-gate (a survived entry = dead volume; both host renders
+measured: 4 nulls clean/dind-free, 3 nulls gate-red naming the key). Fold
+MEASURED on a staged clone, both designed-red intermediates included: main-sync
+28→**26** (t24+t27 die, numbers stay burned, five re-truths, all other legs
+byte-identical), build-charts 54 with t45 50→**49**/EIGHT, ci-surface t1
+NINE→EIGHT set-equality (the deletion's tooth; the regrowth fence is now
+structural: a re-added lane file dies at t1, a bolted-in toggle block dies at
+t45), coder w5 comment (13), dev-forgejo-runner 63→**66** (t16 fourth null-out +
+host dind-free witness + new t22 both-ways render contract with the
+pod-spec-identity-across-the-flip law and the gate teeth), gpu g7 SIXTH class
+(value-exact, file-scoped, add-side-only; g7's FAIL stays byte-equal to the
+standing version-drift admit). Hermetic renders measured: debug=false = today's
+321 lines + EXACTLY 3 hunks (CM doc, 2-line dind mount, 3-line volume);
+debug=true moves the daemon.json value line only. aislop 0/0. Landing pays ONE
+structural rollout (the mount; owner-windowed like the C17-A1 fleet restart);
+every later debug flip is restart-free. Owner legs: land in a quiet window, then
+flip-and-SIGHUP (`kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP
+"$(cat /var/run/docker.pid)"'`, pod-name form per the owner env, fleet loop
+`gpu-forgejo-runner-gpu-0..9`) and read the `Got signal to reload configuration`
+witness. Card law from the ruling: NOT done — no close-out work rides this chunk.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
