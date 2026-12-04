@@ -1253,6 +1253,16 @@
    "status": "F1 CLOSED - D79 repair landed; BRANCH MERGE-READY at ca8923037 for the D80 owner PR",
    "summary": "builder-bootstrap recovery lane self-contained: inline bounded quote-tight own-registry walk in the list-200 branch (max+1, multi-line ifs, LOUD empty-month seed), dead vocab zero file-wide comments-included, frozen zones byte-stayed, suite 24 ok + b9-only (wekan-mcp residue class, unchanged). Reviewer live-DOA check: ZERO scripts/ references in the lane - never again DOA'd by shared-script state. Deferred edge notes for the C28 sweep: F5 padded date +%y.%m vs unpadded ledger forms (Jan-Sep dispatch window; unify with F2/F3), F6 max+1 lacks the helper 10# belt, F7 grep month-dot unescaped (belt-bounded) - all byte-inherited, none merge-relevant. INCIDENT (self-recorded): git add -A during a concurrent fold swept the partial C27 test file into the notes commit; soft-reset + notes-only re-commit same beat (ca8923037); explicit-path adds are LAW while any fold is live.",
    "next_suggested": "OWNER LEG (D80): PR branch at ca8923037 -> prod main; first fan SELF-SEEDS (one designed shadow divergence expected); owner reports first CLEAN-shadow green fan (expected the 2nd) = C27 dev green-light. C27 test fold still running (designed-red, merge-safe). C28 planning may run during the observation window; C28 gates stay owner-owned"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T19:40+00:00",
+   "sessions": [
+    "test ses_dbe9dff77ffexyzshEp3yBKgsR (5-file fold: containers 53 / charts 55 / coder-detect 15 / coder-push 14 / runbook 8 ref-green; teeth 8/8; AC4 three-lane sim PASS)"
+   ],
+   "status": "TEST FOLD LANDED (e157d2619) - merge-safe (tests-only); C27 DEV HELD for the D80 clean-shadow fan report",
+   "summary": "C27 fold complete: containers detect marker arms die (t17 d11 d13 d16-d21 burn; w7 refuses loud), coder lane gains ledger+mint pins (w6/w8/w9/w11/w12/w14/w15 re-aimed/new), t16 carries the file-wide zero-word law, t38 becomes the survivor-census + resurrection detector, t45 MEASURED 18/14/1/8/3/2/3/3 TOTAL 52 (C26 landed 52 - the 51-prediction superseded). Designed-red on HEAD: 8/2/8/7/2 legs; reference worktree /tmp/opencode/c27-wt2 green 53/55/15/14/8. main-sync 26 byte-frozen verified; three pre-existing reds named (t4/b9/g7) input-disjoint. Dev contract + docs surface (SKILL/overview/AGENTS regen, both notes rewrites) handed over; c27-wt declared stale.",
+   "next_suggested": "OWNER LEG unchanged (D80): PR at latest tip (now e157d2619, test-only delta from the announced 8bdfbc1ec, zero production bytes) -> prod main -> first fan self-seeds -> report the first CLEAN-shadow green fan = C27 DEV green-light; then launch dev against chunks/C27.md + c27-wt2. C28 planning can run during the window"
   }
  ]
 }
