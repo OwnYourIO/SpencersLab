@@ -708,6 +708,13 @@ fi
 # files already ride tests/*, .rulesync/skills/* and .opencode/skills/* here;
 # the amendment is skill-side only (plan D8: no tool, plugin, collector or
 # rules surface), so nothing else joins.
+# cf-159 C28 (2026-12-04, test fold; D81): .forgejo/workflows/push-argocd.yaml
+# joins as an EXACT path beside the other two main-sync-lane workflow admits —
+# the marker retirement's mandated comment re-cite (its build-charts.yaml
+# anchor cite moved :111 -> :72 with the resolver-step deletion) is a changed
+# path of this ticket. Comment-only this era (the agents-md.sh c7 leg pins
+# that); the file's needs-scoped C19 gate bytes stay owned by
+# forgejo-main-sync.sh t3. A future real edit joins with its own era admit.
 if want c8; then
 # (round-5 entries ride the cf-55 lines inside c8_admits; provenance)
 # cf-55 ROUND 5 (2026-11-26, chunks/C14-C16.md; D52-D59): the shared-marker
@@ -792,6 +799,7 @@ if want c8; then
       charts/prowlarr/Chart.yaml|\
       .forgejo/workflows/main-sync.yaml|\
       .forgejo/workflows/"containers-build".yaml|.forgejo/workflows/build-containers.yaml|renovate.json|\
+      .forgejo/workflows/push-argocd.yaml|\
       .github/workflows/docker-build.yaml|containers/vllm-radiance-mxfp4/Dockerfile|containers/vllm-radiance-mxfp4/README.md|\
       services/dev/prod/values.yaml|services/gpu/prod/values.yaml|\
       .agents/plans/2026-11-cf-123-bug-tweak-init/*|\
@@ -856,7 +864,7 @@ if want c8; then
       fail "c8: the admit list admits $p — a serving widening grew into a catch-all (scope teeth lost)"
     fi
   done
-  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent) (base: $BASE)"
+  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent) (base: $BASE)"
 fi
 
 # --- c9: skill self-declaration + agent skeleton loads (C02 AC5, C03 AC4) -----

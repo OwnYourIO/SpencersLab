@@ -21,9 +21,10 @@
 #    ci/last-built names (the C27 inversion); the id: ledger step and the
 #    push job's mint step landed; EXACTLY three byte-true accessors);
 #    the main-sync.yaml fan entry byte-true (the push-coder-templates job
-#    calling coder-template-push.yaml with no inputs + the advance-marker
-#    needs list carrying it — main-sync keeps its own marker: that is the
-#    FAN's state, not this lane's); the 5-line re-fence (the runbook cites
+#    calling coder-template-push.yaml with no inputs + NO advance-named job
+#    and no needs carrier for it — C28/D81 deleted the aggregate, so the fan
+#    gates nothing on the coder lane any more; push-argocd's builder-wait
+#    pair deliberately excludes it); the 5-line re-fence (the runbook cites
 #    the post-rename names — the stale pre-rename tokens are banned
 #    doc-wide); the host literals live in the HUMAN-executed runbook and
 #    in NO pipeline file — the workflow + both scripts are env-only /
@@ -234,8 +235,9 @@ if not os.path.exists("charts/forgejo-runner/values.yaml"):
 # the ledger step (id: ledger) INSTEAD of the dead resolver (banned with
 # the shared ref), the EXACTLY-three accessors + the select dual-read, the
 # mint step in the push job, and the main-sync fan entry (the called job +
-# the aggregate needs list — main-sync keeps its own marker; that is the
-# fan's state, not this lane's).
+# NO aggregate: C28/D81 deleted main-sync's writer, so nothing in the fan
+# carries the coder leg in its needs — the ledger mint rides the green
+# push).
 wfd = yaml.safe_load(wf_src) or {}
 on = wfd.get("on", wfd.get(True))
 if not isinstance(on, dict):
@@ -253,7 +255,7 @@ if set(t) != {"description", "required", "default", "type"}:
 jobs = wfd.get("jobs") or {}
 adv = [n for n in jobs if "advance" in str(n).lower()]
 if adv:
-    bad("the workflow carries advance-named job(s) %s — the advance job is RETIRED (main-sync's aggregate is the single marker writer; the runbook's fan story states it)" % adv)
+    bad("the workflow carries advance-named job(s) %s — the advance job is RETIRED (C28/D81 deleted main-sync's aggregate too; the ledger mint rides the green push — the runbook's fan story states it)" % adv)
 det = None
 for j in jobs.values():
     for s in (j or {}).get("steps", []):
@@ -307,10 +309,17 @@ if "coder-template-push.yaml" not in str(pc.get("uses", "")):
     bad("push-coder-templates.uses is %r, expected to call .forgejo/workflows/coder-template-push.yaml (the fan entry the runbook documents)" % pc.get("uses"))
 if pc.get("with"):
     bad("push-coder-templates carries with: inputs — the called workflow needs none (its detection reads the event payload + the per-object state-tag ledger)")
-advn = (sjobs.get("advance-marker") or {}).get("needs")
-advn = [advn] if isinstance(advn, str) else (advn or [])
-if "push-coder-templates" not in advn:
-    bad("main-sync.yaml's advance-marker needs %s — the fan member must be in the aggregate's needs (a red coder leg holds the shared marker; the runbook states the coupling)" % advn)
+adv_jobs = [n for n in sjobs if "advance" in str(n).lower()]
+if adv_jobs:
+    bad("main-sync.yaml carries advance-named job(s) %s — the aggregate writer is DELETED at C28/D81 (its ci/last-built ref is dead state the owner deletes); a re-grown aggregate is the retired writer class re-entering the fan" % adv_jobs)
+needs_carriers = []
+for n, j in sjobs.items():
+    neds = j.get("needs")
+    neds = [neds] if isinstance(neds, str) else (neds or [])
+    if "push-coder-templates" in neds:
+        needs_carriers.append(n)
+if needs_carriers:
+    bad("jobs %s carry push-coder-templates in their needs — the aggregate-needs class died with the writer at C28/D81: the post-retirement fan gates nothing on the coder leg (push-argocd's builder-wait pair deliberately excludes it), a red coder leg holds only its own ledger credit and the next fan re-covers" % needs_carriers)
 
 # The 5-line re-fence (D24, the D50.3 pairing law): the runbook cites the
 # post-rename names, and the stale pre-rename tokens are gone doc-wide.
