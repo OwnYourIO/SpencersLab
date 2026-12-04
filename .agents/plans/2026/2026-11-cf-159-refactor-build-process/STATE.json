@@ -1241,6 +1241,18 @@
    "status": "CLOSED - C26 APPROVED r1; MANDATORY F1 scheduled: builder-bootstrap next-n DOA (R-A inline-walk adopted, owner may overrule R-B); wave 27 test fold launching",
    "summary": "Containers lane cut to the per-object ledger: one clock read, nmap resolve (latest peel-gate before next-version, empty ledger seeds LOUD = D78 self-init, owner-verified world), belt walks demoted to bounded collision belts that advance N but never set it, trio byte-frozen, FINAL mint at $GITHUB_SHA, PR lane zero-mint, rc-2 passthrough LOUD. next-n dead whole. Docs x5 carriers + rulesync --check 0. Teeth 6/6, d21 proven pre-existing at parent. F1: builder-bootstrap.yaml:130 called the killed next-n (recovery lane rc=2 DOA; its suite pinned the verb REQUIRED = false comfort) - repair scheduled ahead of wave 27 dev.",
    "next_suggested": "F1 fold (builder-bootstrap suite re-aim -> workflow R-A inline walk -> confirm) then wave 27 (C27: coder lane + marker-reader flips). Owner question pending: C27 dev landing posture under D78 (live-fan gates cannot be observed pre-merge; owner has pre-cleared C25+C26 ahead of fans)"
+  },
+  {
+   "chunk": "F1",
+   "at": "2026-12-04T18:05+00:00",
+   "sessions": [
+    "test ses_dbed7ff81ffeBTyFKywnmaGySg (F1 fold: b7 burned, b11/b12/b13 born, ref tree 24 ok)",
+    "dev ses_dbe8bb5efffevgVkW1hUU6aFNW (R-A single hunk 14+/1-)",
+    "review ses_dbeaedee5fferxR0hI7RhBDNXK (F1 CLOSED 7/7, own teeth 2/2)"
+   ],
+   "status": "F1 CLOSED - D79 repair landed; BRANCH MERGE-READY at ca8923037 for the D80 owner PR",
+   "summary": "builder-bootstrap recovery lane self-contained: inline bounded quote-tight own-registry walk in the list-200 branch (max+1, multi-line ifs, LOUD empty-month seed), dead vocab zero file-wide comments-included, frozen zones byte-stayed, suite 24 ok + b9-only (wekan-mcp residue class, unchanged). Reviewer live-DOA check: ZERO scripts/ references in the lane - never again DOA'd by shared-script state. Deferred edge notes for the C28 sweep: F5 padded date +%y.%m vs unpadded ledger forms (Jan-Sep dispatch window; unify with F2/F3), F6 max+1 lacks the helper 10# belt, F7 grep month-dot unescaped (belt-bounded) - all byte-inherited, none merge-relevant. INCIDENT (self-recorded): git add -A during a concurrent fold swept the partial C27 test file into the notes commit; soft-reset + notes-only re-commit same beat (ca8923037); explicit-path adds are LAW while any fold is live.",
+   "next_suggested": "OWNER LEG (D80): PR branch at ca8923037 -> prod main; first fan SELF-SEEDS (one designed shadow divergence expected); owner reports first CLEAN-shadow green fan (expected the 2nd) = C27 dev green-light. C27 test fold still running (designed-red, merge-safe). C28 planning may run during the observation window; C28 gates stay owner-owned"
   }
  ]
 }
