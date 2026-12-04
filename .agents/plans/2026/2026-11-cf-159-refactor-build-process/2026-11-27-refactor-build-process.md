@@ -11,6 +11,16 @@ quiet-by-default / DEBUG-gated output (errexit untouched), changed-set-scoped ch
 packaging, and unification of the marker-gate / event-context / repo-add
 divergences — all validated by the `tests/services/` contract suites.
 
+Reopened scope (2026-12-04, D66 owner commission): the shared `ci/last-built` marker is being
+REPLACED by per-object immutable git tags (`charts/<name>/<Y.M.N>`, `containers/<name>/<Y.M.N>`,
+coder `templates/<name>/<…>` pending the D72 fork ruling) — chunks **C23–C28** (helper →
+bootstrap → charts cutover → containers join → detect cutover → marker retirement), design law
+in DECISIONS D67–D73, migration shape WRITE → SHADOW → FLIP → RETIRE (D73). The byte-frozen
+publish contract (GitHub Releases, gh-pages index, forge helm registry, registry tag sets), the
+fan-out gates (C19 needs-scoped), the D49/D52 materialization law and the role guards are
+unchanged throughout; every chunk lands without breaking a live fan, the marker stays advanced
+until the C28 retirement as the lossless rollback belt.
+
 Run posture: STANDARD pipeline shape (owner override D5) — work in the worktree
 `/home/coder/.local/share/opencode/worktree/e32e19/cf-159-refactor-build-process`,
 branch `cf-159-refactor-build-process` at base 1d46d1c84 (the origin/main tip at
@@ -32,6 +42,13 @@ question 9 and DECISIONS D8.
 - The shared `ci/last-built` marker mechanism itself: sole-writer advance
   topology (D54), `fetch-depth: 0` law, marker-orphan red-with-owner-verbs law,
   the `${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}` idiom — all preserved, not re-ruled.
+  **[SUPERSEDED-NOTE 2026-12-04 (D66, owner commission): the marker is
+  REPLACED by per-object immutable tags — chunks C23–C28 below; the D54
+  NO-FORCE/immutable doctrine SURVIVES verbatim (D67), the
+  `${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}` idiom and `fetch-depth: 0` law ride
+  every new leg unchanged, and the marker-orphan class reappears by design
+  as the tag-unreachable class (C23 helper). The bullet stands as the
+  C01–C22-era record; D66/§R9 govern.]**
 - Renovate chart-dep churn reduction, `lockFileMaintenance`, new-chart seed law
   (cf-55 round-4 owner rulings — untouched).
 - No brand-new charts, so no `Y.M.1` seeding; no version hand-bumps (CI-only).
@@ -278,6 +295,23 @@ question 9 and DECISIONS D8.
   (stale `docker-build.yaml` prose in `skills/seaweedfs-debug/` — cf-55 D44
   admitted-reds class, unrelated to this thread; t1–t3 green); review gates a
   chunk on the legs that chunk's change owns, not on these base reds.
+  **C23–C28 plan-round re-note (2026-12-04, tip f7f50e60f — MEASURED, outputs in
+  `/tmp/opencode/cf159-c23-plan/`):** `forgejo-main-sync.sh` **26 ok**;
+  `forgejo-build-charts.sh` **54 ok** (t45 TOTAL **49**/eight files);
+  `forgejo-build-containers.sh` **54 ok + admitted d21**; `forgejo-ci-surface.sh`
+  **3 ok, halt-t4 admitted**; `forgejo-builder-bootstrap.sh` 19 ok + admitted b9
+  (external wekan-mcp README); `forgejo-renovate.sh` 10; `forgejo-push-mirrors.sh`
+  17; `forgejo-push-argocd.sh` 9; `tests/coder/coder-template-push.sh` **13**;
+  `tests/coder/coder-template-detect.sh` 16; `tests/coder/coder-template-push-
+  script.sh` 7; `dev-forgejo-runner.sh` 66; `gpu-forgejo-runner.sh` 18, halt on the
+  g7 version-drift admit. aislop 0/0 at tip. Executed tag-law sims (real git
+  2.56.1): version-sort/rollover, empty lineage, peel, git-enforced D/F fatality,
+  tag push + identical re-push classify — all in the D67/D68 evidence. Live
+  probes: forge repo **0 tags**, `ci/last-built` = 086ddf896f (re-read at seed
+  time — never pin), main 556e7eb076, forge helm index anonymous-200/74 entries,
+  container registries anonymous-401 (bootstrap containers half = owner
+  credential). Per-chunk fold rosters live in `chunks/C23.md`…`chunks/C28.md`;
+  measure, don't trust.
 - quality gate: `npx aislop` (CI: `aislop ci --changes` — every touched file must
   clear the score floor with no error-severity findings)
 - docker build: `docker build => no-daemon, CI-deferred` (no container changes in
@@ -308,6 +342,13 @@ question 9 and DECISIONS D8.
 | C21 | THE FLAG-CLUSTER FIX (curl#9221, post-land evidence): the owner's post-C20 re-dispatch died at `curl: option --fail-with-body: is badly used here` exit 2 — `-f` and `--fail-with-body` are MUTUALLY EXCLUSIVE (an alternative, not a companion) and the runner's curl 8.5.0 usage-exits BEFORE sending. Run block `-sSf`→`-sS` (the f dropped; `--fail-with-body` IS the fail flag — 22 on ≥400 + body printed); everything else byte-identical; ONE new dated line; and the NEW VERIFICATION LAW: t24 EXECUTES the lane's exact curl bytes against a local AF_UNIX stub daemon (200/400/no-socket) — pinned bytes != executed bytes | XS | 21 | [C20] | the lane file and the ONE t24 leg are the shape C20 landed — measured: the C21 lane halts the current suite at exactly t24; re-aimed battery PASS new / RED old; mutations 4/4 bite; the fold is one leg and the suite STAYS 28 ok (exec leg inside t24, no t29); the exec leg additionally proves the C20 JSON contract on the wire (design calls C21-D1..D4 in chunks/C21.md; DECISIONS D62) |
 | C22 | THE LANE RETIREMENT + CHART DEBUG SWITCH (owner ruling 2026-12-04 on the §R8 verdict — `POST /loglevel` never existed on any Engine release): DELETE `set-dind-debug.yaml` (63 lines, terminal-dead — every dispatch could only print the same informed 404) and move the lever to the chart: `runner.dind.debug` (bool, default false) renders the release-named `<release>-dind-config` ConfigMap daemon.json `{"debug": <bool>}` (MINIMAL by law — a file key duplicating a flag is refused at reload; dind args stay exactly `[--mtu=1450]`) mounted into the dind sidecar at /etc/docker WITHOUT subPath (kubelet propagation) + `reloader.stakater.com/ignore` (live v1.4.22 — auto-reload must not roll the fleet on a flip) + the owner-run SIGHUP runbook, documented, never automated (PID-ns wall) | S | 22 | [C21] | same-file sequence on the lane + the six suites + the settled chart: every folded pin (t24/t27, t45's 50 and the NINE fence, w5, t16, g7's class list) is the C18/C20/C21-shipped shape this chunk re-aims in one commit set; the host-mode gate, the render legs and the g7 class must move WITH the 3-file chart hunk (one contract; design calls C22-D1..D6 in chunks/C22.md; DECISIONS D65) |
 
+| C23 | THE TAG-STATE HELPER (D67/D68): `scripts/forgejo-tag-state.sh` — ONE implementation of the D66 tag law (`latest` derive-latest with `--sort=-version:refname` (lex sort MEASURED wrong), `next-version` per-object walk (same-month N+1 / older→STAMP.1 / ahead-of-clock die loud / empty→exit 3), `changed` per-object path-scoped diff set with first-fire include + `["none"]` sentinel, `mint` grammar-verified create-if-absent + peel verify + push + remote-divergence red, zero force) + a NEW executed scratch-repo suite (real tags, real bare remote, lex-trap fixture, D/F git-fatality leg) + the t45 script-roster gain (TOTAL 49 unmoved — zero workflow bytes) | M | 23 | [] | a new file + a new suite: zero production behaviour change, independent of the C22 closure (different files); every later chunk consumes this helper, so it lands first |
+| C24 | THE BOOTSTRAP (D71): `scripts/cf159-tag-bootstrap.sh` — seed `charts/<name>/<latest>` from the anonymously-readable forge helm index ([R9-4] re-verified 200/74 entries) and `containers/<name>/<20yy.M.N>` from the two registries' tags/list (credential-bounded [R9-5], owner-run), ALL peeling at the LIVE marker sha (re-read, never pinned; marker absent → refuse), idempotent, `--only` staged, `--dry-run`; the runbook note carries the per-instance law + the ruling-7 tag-protection early probe; executed suite over `file://` remotes with fixture index/tags | M | 24 | [C23] | the script calls the C23 helper's mint/grammar (shared law, zero drift); touches no workflow — landing-order-free beside C25 |
+| C25 | THE CHART LANE CUTS OVER (D66 rulings 1/3/4/6, D69/D70): per-object detect (`git diff <derived-latest> HEAD -- charts/<name>`, first-fire include, shadow-compare announce vs the still-live marker = the flip witness), per-object ledger bump (union-max/tree-walk dies; the bump COMMIT stays ruling 4/8; empty-ledger tree fallback + announce; collision belt stays), ONE new `publish-tag` job (last-declared before `lane-complete`, needs the publishers, mints at `bump_sha` with RAW capture + per-object Chart.yaml peel verify, role-guard-only `if:`), `build-charts` GAINS the `workflow_dispatch`+`select` arm (ruling 6 — dispatch green moves the pointer BY TAG); `advance-marker` byte-untouched (rollback belt) | L | 25 | [C23] | the bump/detect/mint steps are helper consumers; coord-gated owner leg: the C24 bootstrap RUN (prod instance) precedes this landing; the ledger pattern lands here first so C26 is a precedent-follow |
+| C26 | THE CONTAINERS JOIN (D66 ruling 2/3): detect resolves the ledger once → `nmap` job output (build jobs stay shallow — the t12 wall); the ghcr+forge union-max N-walk DIES (registries become checked, not read), the bounded per-side manifest belt SURVIVES (publish-green/mint-red race); calendar tags `:yy.mm.N`/`:latest`/`:main` byte-frozen; new final step mints `containers/<name>/<20yy.M.N>` at the event sha on green (dispatch hatch already exists — ruling 6 free); `forgejo-container-detect.sh` loses `next-n`; SKILL + rulesync/AGENTS re-truth in-commit | M | 26 | [C25] | same ledger pattern second, review-settled first (detect-shape, mint posture, suite method); disjoint files but deliberate sequencing |
+| C27 | THE DETECT CUTOVER COMPLETES + CODER JOINS (D73 flip; D72 fork executed per owner ruling): containers detect drops the marker/payload chain for the per-object base; coder adopts `templates/<name>/<20yy.M.N>` state-only tags (sha-named template versions UNTOUCHED — ruling-2 parenthetical; Fork A planned, owner's call gates the chunk); after this chunk NO workflow reads the marker (it keeps advancing — the C28 belt); docs pairing rides (notes, SKILL, rulesync) | L | 27 | [C26] | same-file sequence on `build-containers.yaml` + `forgejo-container-detect.sh` whose C26 shape this re-aims; landing gates: ≥1 green fan with a clean C25 shadow line + the recorded D72 ruling |
+| C28 | THE MARKER RETIREMENT (D66 consequences, D73 step 4): `advance-marker` DELETED (main-sync six→five jobs, zero `git push` in the file), the C05 sanitizer family dies (successor = the C25 peel-verify), the build-charts resolver + shadow scaffolding + workflow_call `bump_sha` output die (bump's step output stays), dead-vocabulary sweep to three pinned survivor classes, `push-argocd`'s needs-gate byte-unchanged (D66's named consequence), rulesync re-truth; owner legs: delete `refs/heads/ci/last-built` after ≥2 green fans, bootstrap the dev instance | M | 28 | [C27] | same-file sequence on `main-sync.yaml`; the zero-reader precondition is C27's; the ≥2-green-fans observation is coord-enforced before landing |
+
 Ids keep the draft names; the table is listed in wave order.
 
 ## Wave order
@@ -333,8 +374,14 @@ Ids keep the draft names; the table is listed in wave order.
 20. C20
 21. C21
 22. C22
+23. C23
+24. C24
+25. C25   (coord-gated: the C24 bootstrap must have RUN on the prod instance first — owner leg)
+26. C26
+27. C27   (coord-gated: ≥1 green fan with a clean C25 shadow line + the owner's D72 coder-fork ruling recorded)
+28. C28   (coord-gated: ≥2 green post-C27 fans with tag pushes landed; owner deletes the marker branch after)
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 + C20 + C21 + C22 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 + C20 + C21 + C22 + C23 + C24 + C25 + C26 + C27 + C28 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md; C23–C28 are the D66 tag-era PLANNED paragraphs (2026-12-04) — fold with MEASURED numbers at landing)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -894,6 +941,53 @@ flip-and-SIGHUP (`kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP
 `gpu-forgejo-runner-gpu-0..9`) and read the `Got signal to reload configuration`
 witness. Card law from the ruling: NOT done — no close-out work rides this chunk.
 
+**C23 (the tag-state helper; plan 2026-12-04, D67/D68)** lands
+`scripts/forgejo-tag-state.sh` — the ONE implementation of the D66 tag law (derive-latest via
+`git tag -l '<ns>/*' --sort=-version:refname`; the lex-sort trap MEASURED real: lex picks
+2026.9.2 over 2026.12.1) with `latest`/`next-version`/`changed`/`mint` verbs over scratch repos
++ a scratch bare remote, executed suite `tests/services/forgejo-tag-state.sh` (≥16 ok —
+MEASURE), and the ONLY existing-file touch is the build-charts t45 script-roster gain (TOTAL
+**49 UNMOVED** — zero workflow bytes). D/F law MEASURED git-enforced (`cannot lock ref`);
+per-object detect-loop cost MEASURED 0.576 s over 75 objects on a 1,727-tag clone — the §R9
+ref-listing worry closed as noise. **C24 (the bootstrap; D71)** lands
+`scripts/cf159-tag-bootstrap.sh` + the runbook note: seed charts from the forge helm index
+(anonymous 200, 74 entries, MEASURED) and containers from the two registries (401 anonymous —
+credential-bounded, owner-run), ALL seeds peeling at the LIVE marker sha (re-read; absent →
+refuse), idempotent, `--dry-run`/`--only` staged, doubling as ruling 7's early tag-protection
+probe; executed suite over `file://` remotes with fixture index/tags (≥10 ok — MEASURE); t45
+script roster again +1, TOTAL 49 UNMOVED. **C25 (chart lane cuts over; D69/D70)** replaces
+build-charts' marker state end-to-end: per-object detect (first-fire include + the D73
+shadow-compare announce vs the still-live marker as the flip witness), per-object ledger bump
+(union-max/tree-walk dies, the bump COMMIT stays per ruling 4/8, empty-ledger tree fallback +
+announce, collision belt stays), ONE new `publish-tag` job (needs `[changes, bump, release,
+forgejo-publish]`, role-byte `if:`, mints at `needs.bump.outputs.bump_sha` after RAW capture +
+per-object `git show <peel>:…Chart.yaml` verify — unresolved/mismatch dies LOUD), and the NEW
+`workflow_dispatch`+`select` arm (ruling 6; ci-surface t9's family grows to five dispatch lanes,
+t38/t48 invert). `advance-marker` + the marker branch stay BYTE-UNTOUCHED (rollback belt).
+Suite folds per chunks/C25.md with t45 build-charts 16→MEASURE, TOTAL 49→MEASURE (~51).
+**C26 (containers join; D66 ruling 2/3)** moves the containers N from the ghcr+forge registry
+union-max walk to the per-object git-tag ledger read ONCE in detect (the `nmap` job output — the
+shallow build jobs cannot read tags, t12 law), the bounded per-side manifest collision belt
+SURVIVES (registries become checked, not read), `:yy.mm.N`/`:latest`/`:main` registry tags stay
+byte-frozen, a final step mints `containers/<name>/<20yy.M.N>` at the event sha on green, and
+`next-n` dies from `forgejo-container-detect.sh`; the SKILL Calendar-N law + rulesync/AGENTS
+re-truth ride the same commit. d7 dies, r2/t11/t15/t19 re-aim, counts MEASURE. **C27 (detect
+cutover completes + coder joins; D72/D73)** drops the marker/payload chain from containers'
+detect and (planned Fork A, owner's call) gives coder `templates/<name>/<20yy.M.N>` state-only
+tags (mint-after-green-push, sha-named template versions untouched); after this chunk NO
+workflow reads the marker (it still advances). Gates: ≥1 green fan with a clean shadow line +
+the recorded D72 ruling. Docs pairing (notes, SKILL, rulesync) rides. **C28 (the marker
+retirement; D73 step 4)** deletes `advance-marker` (main-sync six→five jobs, zero `git push` in
+the file), the C05 sanitizer family, the resolver + shadow scaffolding, and the workflow_call
+`bump_sha` output map (bump's step output stays for the in-workflow mint); the dead-vocabulary
+sweep pins exactly three survivor classes (retirement-record comment, burned-number suite
+narratives, the bootstrap's by-design read); `push-argocd`'s needs-gate byte-unchanged per
+D66's explicit consequence. main-sync suite 26→23 predicted (t15/t16/t19 die; MEASURE-WINS).
+Owner legs: the C24 bootstrap RUN (prod, before C25 lands), tag-protection allow rule if the
+first push blocks (ruling 7), marker-branch deletion after ≥2 green post-C28 fans, bootstrap the
+dev instance. All C23–C28 numbers are predictions from MEASURED baselines — every fold MEASUREs
+on the staged file.
+
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
 (DECISIONS.md "Batched question round" section — the authoritative record):
@@ -922,6 +1016,19 @@ the base at 1d46d1c84 (the C18 delta applies cleanly to the C17-state base as
 authored); the chart-hunk fate at landing (D67's repo revert vs OQ3's live
 out-of-band C18 parity) is the owner's landing-leg call (OQ6 mechanism is
 owner-chosen). Confirm at approval.
+
+NEW (D66 tag-era planning round, 2026-12-04; the ONLY open question for C23–C28):
+(10) THE CODER DETECT-BASE FORK (D72) — the marker's death orphans the coder lane's detect
+base (Coder is its own artifact ledger with no source-sha link [R9-6][R9-17]; D66 ruling 2
+deferred coder to phase 2, but that ruling predated its own consequence). Options costed in
+DECISIONS D72: **A (recommended, planned)** fold phase-2 in now — coder mints
+`templates/<name>/<Y.M.N>` state-only tags via the same helper (template versions stay
+sha-named per ruling 2's parenthetical; cost ≈ the C27 coder tasks + coder suite re-aims);
+**B** keep the marker narrowly alive for coder — REJECTED (keeps the D60 freeze host alive for
+one reader, contradicts the deletion mandate); **C** accept announced tip-only until a future
+phase-2 card — zero coder change but re-opens the D45 multi-commit-fan silent-skip class
+(bounded frequency, real severity). Plan proceeds on A; if the owner rules C, C27 ships
+containers-only and C28 must not land (re-plan). Confirm at approval.
 
 ## Risks / assumptions
 - The C18 port source is the commit objects 3d2159dca / 67569ebfe, now only
