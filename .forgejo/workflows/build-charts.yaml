@@ -1,7 +1,9 @@
 # Build Charts — the chart bump+publish pipeline running on Forgejo Actions
-# (cf-55), INVOKED BY main-sync.yaml on the prod-main fan (C15/D56 — the
-# push arm is retired; path filtering lives in the marker..sha detection on
-# the shared ci/last-built marker). The prod instance's runner is the single
+# (cf-55), INVOKED BY main-sync.yaml on the prod-main fan (C15/D56)
+# and dispatchable by hand (C25/D66 ruling 6: a dispatch green moves the
+# chart ledger BY TAG CREATION, the same code path as the fan). Change
+# detection is the per-object tags ledger (D66/D67: the immutable
+# refs/tags/charts/<name>/<Y.M.N> pointers). The prod instance's runner is the single
 # chart-version authority:
 # it detects changed charts, test-builds them, commits Chart.yaml calendar
 # bumps (Y.M.N) to Forgejo main, then publishes the changed set DUAL: GitHub Releases + gh-pages index (the
@@ -37,6 +39,16 @@ on:
     # D26/D31: flow-styled siblings hold this block's height (the :96 cite).
     inputs: {select: {description: 'Charts to (re)build: blank = the marker..sha chain (today), all = every chart with a Chart.yaml, comma list = exactly those (items trimmed)', type: string, default: ''}}
     outputs: {bump_sha: {value: '${{ jobs.bump.outputs.bump_sha }}'}}
+  # C25/D66 ruling 6: the manual-run escape hatch, the family select input
+  # with the identical grammar sentence (blank/all/comma; the name is
+  # select per D21). A dispatch green earns tags on the same code path.
+  workflow_dispatch:
+    inputs:
+      select:
+        description: 'Chart names to (re)build (blank = the per-object tags ledger detection, all = every chart with a Chart.yaml, comma-separated list = exactly those, items whitespace-trimmed)'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   changes:
@@ -62,7 +74,10 @@ jobs:
           set -euo pipefail
           # The marker is call-side (C15/D56: main-sync's called runs read
           # it; the push arm is gone — C04 unifies the three builders on
-          # this workflow_call-only gate shape). Non-marker-side events
+          # this workflow_call-only gate shape). C25/D73: after the tag
+          # cutover this output feeds ONLY the detect step's shadow-compare
+          # announce — the ledger is the real base; the resolver and the
+          # main-sync advance stay byte-stable until C28 retires the marker. Non-marker-side events
           # still emit the output key: a step output that goes missing would
           # reach detect() unset rather than empty, and an empty sha= is
           # exactly the state the payload arms are specified against.
@@ -93,7 +108,6 @@ jobs:
         id: detect
         env:
           EVENT_NAME: ${{ forgejo.event_name }}
-          EVENT_BEFORE: ${{ forgejo.event.before }}
           EVENT_SHA: ${{ forgejo.sha }}
           EVENT_MARKER: ${{ steps.marker.outputs.sha }}
         run: |
@@ -113,34 +127,24 @@ jobs:
               *'{{'*) echo 'build-charts: forgejo.event.inputs.select arrived unresolved (literal leak) — resolving empty (today)' >&2; SELECT_RAW='' ;;
             esac
           fi
-          # Pure-git detection (D3), marker-anchored (C14/D53): whenever the
-          # resolver found a marker it is the base — marker..sha wins over
-          # every payload fallback, so a chart change a dead run lost stays
-          # inside the next fire's range instead of being skipped forever.
-          # All-zero before (first push, marker absent) diffs HEAD^ and says
-          # so. An EMPTY before is fatal on a REAL PUSH — no push payload
-          # sends one, and the silent HEAD^ fallback that used to hide it is
-          # buried (the containers law mirrored; D53 records the behavior
-          # change); the die stays scoped to real pushes. Under workflow_call
-          # an empty before is EXPECTED (a called run carries no push
-          # payload — the containers script's law, mirrored): the no-marker
-          # called run diffs the FULL SET — the empty tree — announced. A
-          # tip-only range would skip-and-seal: directories introduced below
-          # a burst tip stay invisible, the marker seals at the tip on this
-          # run's green, and they never build; the one-time full build is
-          # bounded, the marker base re-covers after the seal. The rejected
-          # alternative — refusing to advance the marker on a multi-commit
-          # push — does not resolve the skip (the next no-marker called run
-          # is still tip-only; deferral is not coverage), defeats the
-          # marker's re-cover property (C14/D53), and cascades into the
-          # main-sync D54 single-writer job and its test: cf-55 territory.
-          # The select arms precede the chain (D21): 'all' = the full set
-          # through the existing empty-tree mechanics MINUS its bootstrap
-          # warning (a deliberate whole-set is not a silent-narrowing
-          # fallback), and D28's ratification holds — the resolver above
-          # still ran, the marker ref is simply unused, no write path moves.
+          # C25/D66-3 per-object ledger detection: each chart's own tag
+          # lineage is its base (git diff --name-only <derived-latest peel>
+          # HEAD -- charts/<name>), answered by scripts/forgejo-tag-state.sh
+          # changed — the D67 version sort with the grammar filter before
+          # the newest pick, an object with no tag at all included announced
+          # (never built = re-covered now), an unreadable ledger entry dying
+          # loud naming the tag (the C14 orphan posture inherited). The
+          # payload-era arms (marker..sha, tip-only, before..sha) retire
+          # with this chunk (D73: the marker survives ONLY as the shadow
+          # comparison below until C28 removes it; main-sync's advance keeps
+          # moving it meanwhile — the rollback belt).
+          # The select arms precede the ledger chain (D21/D28 order held):
+          # 'all' = the full set through the empty-tree mechanics MINUS its
+          # bootstrap warning (a deliberate whole-set is not a
+          # silent-narrowing fallback), and D28's ratification holds — the
+          # select arm bypasses DETECTION only, no write path moves.
           if [ "$SELECT_RAW" = all ]; then
-            echo 'build-charts: base=all-input (the select input names the full set; the marker DIFF is bypassed)' >&2
+            echo 'build-charts: base=all-input (the select input names the full set; the per-object ledger DIFF is bypassed)' >&2
             EMPTY_TREE=$(git mktree < /dev/null)
             CHANGED_FILES=$(git diff --name-only "$EMPTY_TREE" "${EVENT_SHA}" -- charts/ || true)
           elif [ -n "$SELECT_RAW" ]; then
@@ -162,20 +166,16 @@ jobs:
                 fi
               done
             )
-          elif [ -n "${EVENT_MARKER}" ]; then
-            CHANGED_FILES=$(git diff --name-only "${EVENT_MARKER}" "${EVENT_SHA}" -- charts/ || true)
-          elif [ "${EVENT_NAME}" = "workflow_call" ]; then
-            echo '::warning::first called run (workflow_call, no marker): full-set detection over the empty tree — a tip-only range would skip-and-seal: directories introduced below a burst tip stay invisible, the marker seals at the tip and they never build' >&2
-            EMPTY_TREE=$(git mktree < /dev/null)
-            CHANGED_FILES=$(git diff --name-only "$EMPTY_TREE" "${EVENT_SHA}" -- charts/ || true)
-          elif [ "${EVENT_BEFORE}" = "0000000000000000000000000000000000000000" ]; then
-            echo "::warning::first push on the branch (all-zero before, no marker yet) — diffing HEAD^ only" >&2
-            CHANGED_FILES=$(git diff --name-only HEAD^ HEAD -- charts/ || true)
-          elif [ -z "${EVENT_BEFORE}" ]; then
-            echo "build-charts: EVENT_BEFORE is empty and no marker exists — the payload chain cannot resolve a base; no push payload sends an empty before" >&2
-            exit 1
           else
-            CHANGED_FILES=$(git diff --name-only "${EVENT_BEFORE}" "${EVENT_SHA}" -- charts/ || true)
+            # The helper answers the whole per-object walk: stdout is the
+            # JSON set (the ["none"] sentinel on a true empty answer),
+            # every first-fire/orphan announce rides its stderr straight
+            # into the log. Paths are re-materialised for the shared
+            # filter pipeline below, whose DNS-safe + Chart.yaml gates stay
+            # the belt (the helper already gates; the loop re-gates — the
+            # C03 AC5 filter bytes stay byte-stable).
+            CHANGED_FILES=$(bash scripts/forgejo-tag-state.sh changed charts HEAD \
+              | jq -r '.[] | select(. != "none") | "charts/\(.)/Chart.yaml"')
           fi
           # Only strict DNS-safe names with a Chart.yaml — the proven filter
           # of the container detect loop.
@@ -187,19 +187,33 @@ jobs:
               RESULT=$(echo "$RESULT" | jq -c --arg c "$c" '. + [$c]')
             fi
           done
-          # Idempotence reads as data (C14 task 3): a marker-anchored run
-          # with an empty set means the marker already covers the range —
-          # the verified-empty info line, NOT an anomaly annotation. The
-          # anomaly warning stays reserved for an empty set on a payload
-          # range; a before==sha no-op push stays silent (containers'
-          # :199-204 semantics, inline form).
-          if [ -z "$CHANGED_FILES" ] && [ -n "${EVENT_MARKER}" ]; then
-            echo "changed set verified empty: marker..sha (marker=${EVENT_MARKER} sha=${EVENT_SHA})"
-          elif [ -z "$CHANGED_FILES" ] && [ -z "${EVENT_MARKER}" ] \
-               && [ -n "${EVENT_BEFORE}" ] \
-               && [ "${EVENT_BEFORE}" != "0000000000000000000000000000000000000000" ] \
-               && [ "${EVENT_BEFORE}" != "${EVENT_SHA}" ]; then
-            echo "::warning::empty changed set on a real before..sha range — nothing under charts/ moved" >&2
+          # Ledger-era idempotence (C25/D69): every object's own tag
+          # covering its path makes the empty set calm data, not an
+          # anomaly — the verified-empty info line stays, re-aimed.
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "changed set verified empty: per-object tags cover the tree"
+          fi
+          # C25-D1 shadow window (D73): the legacy marker-derived set,
+          # computed for OBSERVATION ONLY — the ledger above is the answer.
+          # A clean `shadow:` line on a green fan is the observation C28's
+          # marker retirement waits on; a divergence announces loudly and
+          # still changes nothing. Call-side only (a dispatch carries no
+          # marker context); skipped under a select arm (nothing to compare
+          # a deliberate pick against).
+          if [ -z "$SELECT_RAW" ] && [ "$EVENT_NAME" = workflow_call ]; then
+            if [ -n "${EVENT_MARKER}" ]; then
+              LEGACY=$(git diff --name-only "${EVENT_MARKER}" "${EVENT_SHA}" -- charts/ \
+                | cut -d'/' -f2 | sort -u | { grep -E '^[a-z0-9-]+$' || true; } \
+                | jq -R . | jq -sc .)
+            else
+              LEGACY='[]'
+            fi
+            SHADOW_DIFF=$(jq -cn --argjson a "$LEGACY" --argjson b "$RESULT" \
+              '$a as $x | $b as $y | ($x - $y) + ($y - $x)')
+            echo "shadow: marker=${LEGACY} tags=${RESULT} diff=${SHADOW_DIFF}"
+            if [ "$SHADOW_DIFF" != "[]" ]; then
+              echo "::warning::shadow divergence marker=${LEGACY} tags=${RESULT} — the ledger and the retired marker chain disagree (C25-D1; the C28 retirement does not ride this fan)" >&2
+            fi
           fi
           # C16 AC5 ordering: HAS_CHANGES is the TRUE-empty test, computed on
           # RESULT BEFORE the sentinel swap; the swap then makes the matrix cell real.
@@ -355,12 +369,11 @@ jobs:
           # git itself refuses a stale head: fast-forward-only, a refused
           # attempt re-loops and can never overwrite (V-4). No secret
           # reference: the checkout's automatic same-repo credential pushes
-          # main. Loop guard (C15/D53): a re-fire of the same range reads
-          # marker..sha EMPTY — the marker at-or-past the endpoint makes the
-          # detection verified-empty and mints nothing, so even a triggering
-          # re-run cannot double-bump; the marker idempotence IS the loop
-          # guard (the retired push-era shape relied on main's own
-          # non-re-trigger of a workflow push).
+          # main. Loop guard (C25/D69): a re-fire of the same tree reads
+          # ledger-empty — every object's tag already covers its path, the
+          # detection is verified-empty and mints nothing, so even a
+          # triggering re-run cannot double-bump; the per-object tag
+          # idempotence IS the loop guard (it replaces the marker's).
           # ONE clock stamp per run (the build-containers month= law): all
           # retry attempts share one Y.M, so a straddle of UTC midnight on
           # the 1st cannot split a release lineage across two months. The
@@ -368,6 +381,31 @@ jobs:
           # a padded "2026.07.1" is invalid semver under Masterminds
           # NewVersion and dies at helm package (D15 class).
           STAMP=$(date -u +%Y.%-m)
+          # C25-D2 ledger-authoritative walk (D69): per object the helper
+          # derives the next version from its OWN tag lineage (same-month
+          # N+1 / older ledger restarts at STAMP.1 / a ledger ahead of the
+          # clock dies loud). Exit 3 is the EMPTY-ledger bootstrap signal,
+          # not an error: that object falls back to the tree+stamp walk
+          # below with the bounded announce (D69), and the published index
+          # keeps its bounded-50 collision guard for the
+          # publish-green-tag-red race. The union-max walk is dead law.
+          declare -A NEXTV=()
+          for dir in $(echo "$CHARTS_JSON" | tr -d '[]"' | tr ',' ' '); do
+            if NV=$(STAMP="$STAMP" bash scripts/forgejo-tag-state.sh next-version "charts/$dir" 2>/tmp/nextv.err); then
+              NEXTV[$dir]=$NV
+              echo "ledger: charts/$dir -> $NV"
+            elif [ $? -eq 3 ]; then
+              echo "::warning::no-ledger bootstrap-gap charts/$dir — no tag lineage yet, deriving from tree+stamp this fire (D69, bounded)" >&2
+            else
+              cat /tmp/nextv.err >&2
+              echo "build-charts: next-version failed for charts/$dir" >&2
+              exit 1
+            fi
+          done
+          parts=()
+          for d in ${!NEXTV[@]+"${!NEXTV[@]}"}; do parts+=("\"$d\":\"${NEXTV[$d]}\""); done
+          LEDGER_JSON=$(printf '%s' "${parts[*]-}" | sed 's/^/{/;s/$/}/')
+          export LEDGER_JSON
           for attempt in $(seq 1 5); do
             echo "bump attempt ${attempt} of 5"
             git fetch origin refs/heads/main:refs/remotes/origin/main
@@ -444,6 +482,13 @@ jobs:
           Y, M = (int(p) for p in sys.argv[3].split("."))
 
           bumped = []
+          # C25-D2: LEDGER_JSON carries the helper-derived next version for
+          # every object with a tag lineage; those objects stamp from the
+          # ledger, the rest fall through to the tree+stamp walk below
+          # (the empty-ledger bootstrap path, D69 — argv stays the t25
+          # battery's world with no LEDGER_JSON in the environment).
+          import os as _os
+          ledger = json.loads(_os.environ.get('LEDGER_JSON') or '{}')
           for chart in json.loads(sys.argv[1]):
               path = f"charts/{chart}/Chart.yaml"
               text = open(path).read()
@@ -467,7 +512,16 @@ jobs:
               # fails loud, the walk never moves released versions
               # backwards. The version: line only is rewritten — appVersion
               # stays untouched.
-              if tree[:2] == (Y, M):
+              led = ledger.get(chart)
+              if led is not None:
+                  # Ledger-authoritative (D69): the helper already walked
+                  # N+1 / STAMP.1 / died-loud per object; the collision
+                  # guard below still applies (a taken version is never
+                  # re-minted — the publish-green-tag-red belt).
+                  cand = ver(led)
+                  if cand is None:
+                      raise SystemExit(f"{path}: ledger version {led!r} is not MAJOR.MINOR.PATCH")
+              elif tree[:2] == (Y, M):
                   cand = (Y, M, tree[2] + 1)
               elif tree < (Y, M, 0):
                   cand = (Y, M, 1)
@@ -763,6 +817,85 @@ jobs:
             curl -f -X POST --user "forge:${FORGE_PKG_TOKEN}" --upload-file "$pkg" "$pkg_api"
           done
 
+  publish-tag:
+    # C25-D4/D70: ONE tag-minting job, declared LAST before the terminal
+    # and needing BOTH publishers — a half-published fan does NOT earn a
+    # tag (the re-cover next fan stays churn-free via the index guard).
+    # The tags are the immutable per-object pointers of the D66 law: no
+    # moving latest, no force verb anywhere — the helper owns the push
+    # and classifies refusals against origin.
+    if: contains(vars.ROLE, 'prod')
+    timeout-minutes: 10
+    needs: [changes, bump, release, forgejo-publish]
+    runs-on: ubuntu-24.04
+    env:
+      CHARTS_JSON: ${{ needs.changes.outputs.charts }}
+    steps:
+      - name: leg guard
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          echo "publish-tag leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] charts=${{ needs.changes.outputs.charts }} — tags mint at the bump commit only after BOTH publishers are green (D70); nothing to tag IS a success (D52)"
+      - name: Checkout
+        if: needs.changes.outputs.has_changes == 'true'
+        uses: actions/checkout@v7
+        with:
+          # V-6-1: full depth; peeling the bump commit needs the fetched
+          # main tip and origin's tag objects in this clone.
+          fetch-depth: 0
+          show-progress: false
+      - name: Mint per-object tags at the bump commit
+        if: needs.changes.outputs.has_changes == 'true'
+        run: |
+          set -euo pipefail
+          if [ "$CHARTS_JSON" = '["none"]' ]; then
+            echo "nothing to tag (changed set empty — the leg runs and reports, D52)"
+            exit 0
+          fi
+          # C25-D3/D70: the tag peels at the BUMP COMMIT, never the event
+          # sha. RAW capture plus the C05-family case: an unresolved
+          # expression or a non-40-hex value mints NOTHING and dies LOUD
+          # naming the leak — a half-credited fan is worse than a red one.
+          PEEL_RAW='${{ needs.bump.outputs.bump_sha }}'
+          case "$PEEL_RAW" in
+            *'{{'*)
+              echo "build-charts: bump_sha arrived as an unresolved literal ('$PEEL_RAW') — minting NOTHING" >&2
+              exit 1 ;;
+          esac
+          if ! printf '%s' "$PEEL_RAW" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "build-charts: bump_sha '$PEEL_RAW' is not a 40-hex sha — minting NOTHING" >&2
+            exit 1
+          fi
+          for c in $(echo "$CHARTS_JSON" | tr -d '[]"' | tr ',' ' '); do
+            PEEL_V=$(git show "${PEEL_RAW}:charts/$c/Chart.yaml" | sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' | head -1)
+            if [ -z "$PEEL_V" ]; then
+              echo "build-charts: no parsable version at ${PEEL_RAW}:charts/$c/Chart.yaml — minting NOTHING for charts/$c" >&2
+              exit 1
+            fi
+            # Double-bump protection: the ledger must STILL name this exact
+            # version (STAMP pinned to the peel's own month so a UTC
+            # midnight rollover across the fan cannot false-die). A peer
+            # fan that tagged in the meantime moves the derivation — the
+            # mismatch is the half-credited-fan class: refused, not raced.
+            # Exit 3 (no lineage at all) is the bootstrap fire: the tree
+            # walk bumped this object with no ledger to double-check
+            # against; mint anyway, the helper's conflict check is the belt.
+            if git rev-parse -q --verify "refs/tags/charts/$c/$PEEL_V" >/dev/null; then
+              # The credit path: the tag exists (re-fire of this fan, or the
+              # D70 ruling-7 half-step). The mint verb decides: equal peel
+              # is the green credit, a different peel is the immutability red.
+              echo "build-charts: charts/$c/$PEEL_V exists — deferring to the mint credit check (D70)"
+            else
+              EXPECT_RC=0
+              EXPECT=$(STAMP="${PEEL_V%.*}" bash scripts/forgejo-tag-state.sh next-version "charts/$c" 2>/dev/null) || EXPECT_RC=$?
+              if [ "$EXPECT_RC" -eq 0 ] && [ "$EXPECT" != "$PEEL_V" ]; then
+                echo "build-charts: charts/$c ledger derives $EXPECT but the bump commit carries $PEEL_V — refusing to mint (double-bump protection, D70)" >&2
+                exit 1
+              fi
+            fi
+            bash scripts/forgejo-tag-state.sh mint "charts/$c" "$PEEL_V" "$PEEL_RAW"
+          done
+          echo "publish-tag: per-object tags minted at ${PEEL_RAW:0:12} for $CHARTS_JSON"
   lane-complete:
     # D49 (run #430): the unclosable call wrapper — a called job cannot close
     # over a child that never materialized. D52 closed the question over
