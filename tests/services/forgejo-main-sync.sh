@@ -44,8 +44,11 @@
 # two needs lists differing) and t28 fences the gate scope from a second,
 # independent code path (AC2).
 #
-# Purely static — no network, no runner: bash reads the file, python3 parses
-# it per leg. Convention of tests/services/infra-forgejo.sh.
+# Static except the t24 exec sub-leg (C21): that leg runs the lane's EXTRACTED
+# curl bytes against a local AF_UNIX stub daemon with the workspace curl —
+# socket-local, no network egress. Everything else is purely static: no
+# network, no runner; bash reads the file, python3 parses it per leg.
+# Convention of tests/services/infra-forgejo.sh.
 #
 # pyyaml binds the trigger-leg shape: YAML 1.1 resolves the bare `on:` key to
 # boolean True, so the trigger block is doc.get(True) or doc.get('on');
@@ -1709,24 +1712,34 @@ ok "t23: the close-fence law + the C16 materialization law — every callee reac
 # `|| echo` announce is inverted here on purpose (C18-D5) — a lane a human
 # dispatched must answer green=applied / red=did-not-apply, and an
 # announce-continue would erase the distinction the dispatch asked for. The
-# two negative pins below keep the pre-C20 call shape out of the run block so
-# a revert reddens instead of returning silently; WHICH half of that shape the
-# 29.9.3 fleet rejected is the open question D61 leaves to the post-land
-# dispatch. The sweep half fences the supersession:
+# three negative pins below keep the reverted call shapes out of the run block
+# so a revert reddens instead of returning silently. The sweep half fences the
+# supersession:
 # zero `dind debug toggle` / `DIND_DEBUG` strings anywhere under the fleet dir,
 # so a re-added in-lane toggle reddens instead of silently resuming the
 # fan-path loglevel logic. Sweep method: the fleet dir of $WF (w12's
 # convention) — for mutation tests, stage a copy of the FULL fleet directory so
 # the sweep and the lane file resolve together.
+# C21 (curl#9221): the post-land dispatch answered the shape question the C20
+# fold left open — the 29.9.3 fleet never saw a request: the runner's curl
+# 8.5.0 treats -f and --fail-with-body as mutually exclusive and usage-exits 2
+# on the C20 cluster -sSf --fail-with-body. The flag cluster lost the f (-sS +
+# --fail-with-body, the f pinned out below), and the leg no longer trusts
+# pinned bytes alone: the exec sub-leg at the end of the block EXECUTES the
+# extracted curl statement against a local AF_UNIX stub daemon. Honest bound
+# (C21-D3): a relaxed host curl passes the exec scenarios on BOTH byte sets,
+# so the teeth against an f re-add are the static pins; the leg's teeth are the
+# usage-error class on strict curls and any future flag defect the pins cannot
+# see.
 if ! python3 - "$WF" <<'PY'
-import os, re, sys, yaml
+import http.server, os, re, shutil, socket, subprocess, sys, tempfile, threading, yaml
 
 fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
 LANE = os.path.join(fleet, 'set-dind-debug.yaml')
 TOKENS = ("set -euo pipefail",
           "DEBUG_IN='${{ forgejo.event.inputs.debug }}'",
           "= 'true'",
-          "curl -sSf --fail-with-body -m 5 -H 'Content-Type: application/json'",
+          "curl -sS --fail-with-body -m 5 -H 'Content-Type: application/json'",
           "--unix-socket /var/run/docker.sock -X POST http://d/loglevel",
           "-d \"\\\"$LEVEL\\\"\"",
           "-w '\\nhttp=%{http_code}\\n'",
@@ -1781,11 +1794,13 @@ need(len(steps) == 1,
 run = str(steps[0].get('run') or '')
 for tok in TOKENS:
     need(tok in run,
-         f'the run block lost {tok!r} — the pinned call contract: the shell head, the quoted forgejo.event.inputs.debug read, the exactly-true normalize, and the POST to http://d/loglevel over the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus a JSON-string body) with the informed-failure flags (--fail-with-body prints the daemon error body, -w prints http=<code> on every attempt), then the requested-level echo (the echo names the level BEFORE the POST, so a wedged daemon still logs what was asked)')
+         f'the run block lost {tok!r} — the pinned call contract: the shell head, the quoted forgejo.event.inputs.debug read, the exactly-true normalize, and the POST to http://d/loglevel over the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus a JSON-string body) with the informed-failure flag cluster (-sS with --fail-with-body, the fail flag that also prints the daemon error body — the f must not rejoin it, curl#9221 — and -w prints http=<code> on every attempt), then the requested-level echo (the echo names the level BEFORE the POST, so a wedged daemon still logs what was asked)')
 need('\\"LogLevel' not in run,
      'the run block carries the superseded object body again — POST /loglevel takes a JSON STRING body and the media type moves with it (C20-D1: send the contract, or the cell measures curl defaults instead of the daemon)')
 need('curl -sf' not in run,
-     'the run block reverted to plain -sf — -S is what keeps the transport reason on a red cell (C20-D3), and -sSf with --fail-with-body is the informed-failure pair (C20-D2)')
+     'the run block reverted to plain -sf — -S is what keeps the transport reason on a red cell (C20-D3), and -sS with --fail-with-body is the informed-failure pair (C20-D2, C21)')
+need('curl -sSf' not in run,
+     'the f is back on the curl cluster — curl#9221 makes -f and --fail-with-body mutually exclusive: the runner curl 8.5.0 usage-exits 2 before connecting, so every cell dies with the request never sent (the C21 post-land reds; --fail-with-body alone IS the fail flag)')
 need('||' not in run,
      'the run block carries a || arm — this lane FAILS LOUD by design (C18-D5): an announce-continue turns an unreachable daemon into a green cell, which is the one lie the dispatch cannot survive')
 vault = sorted({m.group(0) for m in re.finditer(r'\b(?:vars|secrets)\.[A-Za-z_][A-Za-z0-9_]*', raw)})
@@ -1827,11 +1842,114 @@ for fname in sorted(os.listdir(fleet)):
 need(not superseded,
      f'superseded dind-toggle strings survive in the fleet: {superseded} — C18 removed all 14 in-lane toggle steps and the vars.DIND_DEBUG switch with them (AC2); the lever is set-dind-debug.yaml alone, and the fan path carries zero loglevel logic')
 print(f'  (set-dind-debug.yaml pinned; zero toggle/DIND_DEBUG strings across {fleet_files} workflow files)')
+
+# --- exec sub-leg (C21): EXECUTE the exact pinned bytes, don't just pin them. ---
+# Pinned bytes != executed bytes — the post-land dispatch proved it: curl#9221
+# makes -f and --fail-with-body mutually exclusive, and the runner's curl 8.5.0
+# (act-24.04, digest-pinned) usage-exits 2 on the C20 cluster BEFORE sending the
+# request. No static byte-pin could see that. This sub-leg extracts the curl
+# statement from the parsed run block, retargets the ONE socket-path literal
+# (the flag cluster, header, body and write-out stay byte-identical), and runs
+# it under bash -euo pipefail against a local AF_UNIX stub daemon: 200 empty
+# body -> exit 0 + http=200 (stub-side wire: application/json + '"debug"'),
+# 400 + JSON error -> exit 22 + body printed + http=400, no socket -> exit 7 +
+# http=000. The workspace curl is version-checked (>= 7.76.0 for
+# --fail-with-body) and its version printed — an old curl FAILS this leg
+# loudly, the leg never fakes the exec.
+need(shutil.which('curl') is not None,
+     'no curl binary on PATH — the exec leg cannot verify the lane\'s http call; a leg that does not run is a leg that lies')
+curl_ver = subprocess.run(['curl', '--version'], capture_output=True, text=True).stdout.splitlines()[0]
+mver = re.match(r'curl (\d+)\.(\d+)', curl_ver)
+need(mver is not None and (int(mver.group(1)), int(mver.group(2))) >= (7, 76),
+     f'workspace curl predates --fail-with-body (7.76.0): {curl_ver!r} — say so out loud and fix the host; do NOT fake this leg')
+rlines = run.splitlines()
+starts = [i for i, ln in enumerate(rlines) if ln.lstrip().startswith('curl ')]
+need(len(starts) == 1,
+     f'the run block carries {len(starts)} curl statements, expected exactly 1 — the exec leg pins the ONE call')
+stmt_lines = [rlines[starts[0]]]
+i = starts[0]
+while stmt_lines[-1].rstrip().endswith('\\'):
+    i += 1
+    need(i < len(rlines), 'a curl continuation runs past the end of the run block')
+    stmt_lines.append(rlines[i])
+stmt = '\n'.join(ln.rstrip() for ln in stmt_lines)
+need(stmt.count('/var/run/docker.sock') == 1,
+     'the socket-path literal must appear exactly once — the leg retargets exactly that one region; every other byte executes verbatim')
+
+
+class Stub(http.server.BaseHTTPRequestHandler):
+    mode = 'ok'
+    captured = None
+
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length') or 0)
+        Stub.captured = {'path': self.path,
+                         'ctype': self.headers.get('Content-Type'),
+                         'body': self.rfile.read(n)}
+        if Stub.mode == 'ok':
+            self.send_response(200)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+        else:
+            body = b'{"message":"unsupported media type"}'
+            self.send_response(400)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+
+class UnixServer(http.server.ThreadingHTTPServer):
+    address_family = socket.AF_UNIX
+    daemon_threads = True
+
+
+def run_curl(sock):
+    script = 'set -euo pipefail\nLEVEL=debug\n' + stmt.replace('/var/run/docker.sock', sock)
+    return subprocess.run(['bash', '-c', script], capture_output=True, text=True, timeout=30)
+
+
+tmp = tempfile.mkdtemp(prefix='t24stub')
+sock = os.path.join(tmp, 'd.sock')
+try:
+    srv = UnixServer(sock, Stub)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    Stub.mode = 'ok'
+    p = run_curl(sock)
+    need(p.returncode == 0,
+         f'(200 stub) the pinned bytes exited {p.returncode}, expected 0 — stderr: {p.stderr.strip()!r} (a usage error here = a flag the runner curl would also reject)')
+    need('http=200' in p.stdout, f'(200 stub) http=200 missing: {p.stdout!r}')
+    need(Stub.captured and Stub.captured['path'] == '/loglevel',
+         f'(200 stub) the stub saw {Stub.captured!r}, expected POST path /loglevel')
+    need(Stub.captured['ctype'] == 'application/json',
+         f'(200 stub) wire Content-Type is {Stub.captured["ctype"]!r}, expected application/json (the C20 contract)')
+    need(Stub.captured['body'] == b'"debug"',
+         f'(200 stub) wire body is {Stub.captured["body"]!r}, expected the JSON string b\'"debug"\' (the C20 contract)')
+
+    Stub.mode = 'err'
+    p = run_curl(sock)
+    need(p.returncode == 22,
+         f'(400 stub) curl exited {p.returncode}, expected 22 — --fail-with-body IS the fail flag (C18-D5/ruling A: red still means did-not-apply)')
+    need('"message"' in p.stdout, f'(400 stub) the daemon error body was not printed: {p.stdout!r} (the informed-failure law, C20-D2)')
+    need('http=400' in p.stdout, f'(400 stub) http=400 missing: {p.stdout!r}')
+
+    srv.shutdown()
+    os.unlink(sock)
+    p = run_curl(sock)
+    need(p.returncode == 7, f'(no socket) curl exited {p.returncode}, expected 7 (could not connect)')
+    need('http=000' in p.stdout, f'(no socket) http=000 missing: {p.stdout!r} (the never-answered discriminator)')
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+print(f'  (exec leg: {curl_ver.split()[0]} {curl_ver.split()[1]} — 200->exit0+http=200 (wire application/json + \'"debug"\') / 400->exit22+body+http=400 / no-socket->exit7+http=000)')
 PY
 then
   fail "t24: see the t24 detail above"
 fi
-ok "t24: the dind loglevel lane (C18 Task 2/AC3; C20 re-aimed the call pins) — set-dind-debug.yaml is workflow_dispatch-ONLY with the string input 'debug' (required false, default empty), one job on ubuntu-latest, matrix.slot the static [0..9] with fail-fast false, one step whose run block carries the shell head, the forgejo.event.inputs.debug read, the exactly-true normalize, the POST to http://d/loglevel on the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus the JSON-string -d body), the informed-failure flags --fail-with-body and the http=<code> write-out that prints on every attempt (http=000 is a socket that never answered), and the requested-level echo, with NO || arm anywhere in it (fail-loud, C18-D5) and neither the superseded object body nor plain -sf back; zero if: keys, zero vars./secrets. reads; and the supersession sweep holds: zero 'dind debug toggle' and zero 'DIND_DEBUG' strings across every workflow file, zero w12 dead phrases in the lane"
+ok "t24: the dind loglevel lane (C18 Task 2/AC3; C20 re-aimed the call pins; C21 fixed the flag cluster and added the exec sub-leg) — set-dind-debug.yaml is workflow_dispatch-ONLY with the string input 'debug' (required false, default empty), one job on ubuntu-latest, matrix.slot the static [0..9] with fail-fast false, one step whose run block carries the shell head, the forgejo.event.inputs.debug read, the exactly-true normalize, the POST to http://d/loglevel on the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus the JSON-string -d body), the informed-failure flag cluster -sS + --fail-with-body (the f is banned: curl#9221 makes the runner curl 8.5.0 usage-exit 2 with the request never sent) and the http=<code> write-out that prints on every attempt (http=000 is a socket that never answered), and the requested-level echo, with NO || arm anywhere in it (fail-loud, C18-D5) and neither the superseded object body, nor plain -sf, nor the f-cluster back; the exec sub-leg runs the extracted curl bytes against a local AF_UNIX stub daemon (200 -> exit 0 + http=200 with the wire proven application/json with the JSON-string level body on it, 400 -> exit 22 + daemon body printed, no socket -> exit 7 + http=000); zero if: keys, zero vars./secrets. reads; and the supersession sweep holds: zero 'dind debug toggle' and zero 'DIND_DEBUG' strings across every workflow file, zero w12 dead phrases in the lane"
 
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on EVERY job of the four files per the Task-3 table
