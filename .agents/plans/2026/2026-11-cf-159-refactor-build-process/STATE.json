@@ -1339,6 +1339,17 @@
    "status": "RETIREMENT COMMITTED (6f00ab107, 9 files +72/-191 - THE BELT IS GONE) - TEST REPAIRS RUNNING, THEN REVIEW",
    "summary": "C28 dev landed the final shape: advance-marker job DELETED (main-sync five call jobs, zero git-push bytes, retirement record names ci/last-built exactly once, push-argocd gate + on: byte-unchanged, !cancelled()==1); build-charts lost resolver step + inline shadow block + EVENT_MARKER + workflow_call outputs map (bump_sha plumbing byte-stayed = 4-token allow-list); cmd_changed standalone-assignment (c8 green); push-argocd comment re-cite :111->:72; docs census-ZERO (t38 replicated independently incl all docs). MEASURE-WINS: t45 TOTAL 50 (shadow was inline); SKILL.md:58-59 single-writer sentence NOT PRESENT (plan drifted - overview.md:567 single-writer is about the chart bump loop and stays true). 3 test-side stale pins routed to test session ses_dbde2536affeIjx22ajJFW05Hg: containers t16 carrier-set [] re-aim; x5 marker..sha tuple vs t38 census CONTRADICTION (t38 wins, tuple deleted/re-keyed); 3 agent-board-coord scope fences gain push-argocd.yaml (comment-only re-cite sanctioned). Dev named foreign-lane reds byte-reproduced at BASE (argocd-fanout d6, hivetools d4, audit/ssh/llama/media/radiance classes = other tickets). AGENTS.md system-update this beat IS the dev's regen landing - matches the swept docs.",
    "next_suggested": "On test repairs hand-back: commit (tests-only), verify all-green fleet, launch C28 REVIEW (retirement law + census + byte-stays incl push-argocd gate), then FINAL WHOLE-PLAN REVIEW (28 chunks; whole-plan diff vs plan ACs; docs pair final coherence), then STATE final + close-out ask + card -> Review. Owner: merge tip post-review (belt gone); fans then self-seed the ledger; then delete refs/heads/ci/last-built per instance (owner legs, D81)"
+  },
+  {
+   "chunk": "C28",
+   "at": "2026-12-05T02:20+00:00",
+   "sessions": [
+    "test ses_dbde2536affeIjx22ajJFW05Hg (repairs DONE)",
+    "review ses_dbdd6889affeCia26X0GhnfdK9 (running)"
+   ],
+   "status": "TEST REPAIRS COMMITTED (d44f1b410) - FLEET ALL GREEN AT CONTRACT - C28 REVIEW RUNNING",
+   "summary": "Repairs: containers t16 carrier set EMPTY (both fleet dirs scanned, comment-exempt record co-pinned); x5 marker-era tuple DELETED (t38 census wins; every other x5 requirement holds on swept docs); 3 agent-board-coord fences admit push-argocd + BONUS c7 comment-only-diff guard; 4th stale pin found+fixed beyond the 3 routed (runbook r2 demanded the deleted advance needs -> resurrection detector + no-needs-list pin). Extra known-deferred flagged by test: coder-template-push.md ~:147 + :9 narrate the deleted AGGREGATE writer in prose (census-clean, r8-green) - handed to C28 review to rank; any re-truth must keep an (aggregate|marker)-matching hold/block line for r8. Fleet: 54/23/54/34/16/16/16/7/8/7/14/23/19+c19-designed/66/17/9/10/8/33; admits unchanged; aislop 0/0.",
+   "next_suggested": "On C28 review PASS: C28 CLOSED -> FINAL WHOLE-PLAN REVIEW (all 28 chunks, whole diff vs plan ACs, deferred doc-prose item + docs coherence) -> final repairs if any -> STATE final + close-out ask + card -> Review. On FAIL: repair loop. Tip d44f1b410"
   }
  ]
 }
