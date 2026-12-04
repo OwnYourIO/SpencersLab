@@ -123,7 +123,7 @@ then
 fi
 ok "v2: plain-image customManager has exactly 3 managerFilePatterns (two pre-existing byte-identical + the top-level values pattern) and no other field moved"
 
-# --- v3 [AC1 + C01 AC6]: 11 packageRules, the hold at index 5 ---------------
+# --- v3 [AC1 + C01 AC6]: 12 packageRules, the hold at index 5 ---------------
 if ! python3 - "$RENOVATE" <<'PY'
 import json, sys
 
@@ -137,8 +137,8 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(len(rules) == 11,
-     f"packageRules has {len(rules)} entries, expected 11 (run -4's docker.io/alpine/helm v3 hold is the 11th, C01 AC6; this re-pin and the rule land in the same commit — pair-whole law)")
+need(len(rules) == 12,
+     f"packageRules has {len(rules)} entries, expected 12 (run -4's docker.io/alpine/helm v3 hold is the 11th, C01 AC6; the run-454 gpt-researcher python-base hold is the 12th; this re-pin and the rule land in the same commit — pair-whole law)")
 # C01 AC6 position + field pin: exactly one rule scopes the bake's helm
 # stage image, sitting directly after the helm/helm hold whose law it
 # mirrors so the two v3-line holds read as one decision. The description is
@@ -180,7 +180,7 @@ PY
 then
   fail "v3: see the v3 detail above"
 fi
-ok "v3: 11 packageRules — the docker.io/alpine/helm hold exact at index 5 — and the ghcr.io/ownyourio/* calendar rule byte-identical"
+ok "v3: 12 packageRules — the docker.io/alpine/helm hold exact at index 5 — and the ghcr.io/ownyourio/* calendar rule byte-identical"
 
 # --- v4 [AC2]: the 13 top-level values files, matched by the new pattern only -
 if ! python3 - "$RENOVATE" <<'PY'
