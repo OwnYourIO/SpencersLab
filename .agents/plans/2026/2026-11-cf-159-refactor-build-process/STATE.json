@@ -1306,6 +1306,17 @@
    "status": "REPAIR FOLD COMMITTED (05f116d8c) - DEV REPAIR ROUND RUNNING",
    "summary": "Repair fold: coder-push roster 14->16 (w16 vault-skip zero-mint incl executed scratch-bare sim + behavioral D74 pin; w17 per-cell mint incl alpha-green/beta-401 sim + re-cover answer [beta]); coder-detect 15->16 (l13 loud-die on unreadable base, tree-object-break fixture); containers 53->54 (d25 PR+SELECT=all disjunction: refuse-die or event-gated identical); re-cites 385-425->339-379 landed (builder-bootstrap counts unchanged, cf159 16 ok). Teeth on 5 mutants at /tmp/opencode/c27fold/ incl spelling-flexibility. COORD ANSWERS: d25 stays a DISJUNCTION (the :29-30 law promises select-blind, not the manner of refusal - die-only would over-pin); the masked-diff class spotted in forgejo-tag-state.sh cmd_changed (~:177) is BANKED FOR C28 (fix + tag-state 33->34 leg - it affects the charts/containers walks identically; dev round explicitly told NOT to touch the helper).",
    "next_suggested": "Dev repair hand-back -> commit (explicit paths; expect ONLY coder-template-push.yaml + both detect scripts) -> review r2 (fleet + 16/16/54/55 + the two blocker sims flipped green + census re-run) -> C28 test fold + dev immediately (D81; carry: banked F2/F3/F5/F6/F7 + the cmd_changed masked-diff fix + main-sync:150/:160-161 prose re-truth + SKILL.md:58-59 stale sentence)"
+  },
+  {
+   "chunk": "C27",
+   "at": "2026-12-04T23:55+00:00",
+   "sessions": [
+    "review ses_dbe167b3affeDvGsQq8P9xsK3M (r2 APPROVED)",
+    "test ses_dbe1257b7ffe9zM18aPtzFfmdP (C28 fold, running)"
+   ],
+   "status": "C27 CLOSED (r2 APPROVED, zero blockers/majors/new-minors) - C28 TEST FOLD LAUNCHED",
+   "summary": "r2 verdict APPROVED: fleet all-exact (16/16/54/55/26/7/8/33/16/24+b9/66/16+g7/17/9/10, halt-t4), aislop 100 0/0; r2 INDEPENDENTLY re-executed both blocker repros CLOSED (B1 no-vault -> zero refs both sides; B2 alpha-only credit at event sha + re-fire answers [beta]); independent mutation pair proves w16/w17 specific+armed; byte-freezes 0 bytes across the WHOLE C27 sequence (stronger than required); AC1 census exact; PR-guard byte-identical vs pre-C27; all 4 dev deviations accepted (mint comments = why-facts, die wording = bash-semantics justification, all-arm clause = enforcement-point note, STATE discipline correct). chunks/C27.md Review-notes append remains edit-walled (r1+r2 verdicts fully banked HERE + on card). C28 fold launched with the full carryover list (A-F: marker retirement, census INVERT to 3 survivor classes, cmd_changed 33->34, main-sync 26->~23, t45 recount, t34 INVERTS).",
+   "next_suggested": "On C28 fold hand-back: commit fold, launch C28 dev (main-sync.yaml retirement edit - the byte-freeze file lifts NOW, build-charts shadow/resolver/outputs-map deletion, cmd_changed fix, docs sweep + rulesync regen), review C28, then FINAL WHOLE-PLAN REVIEW, records, card close-out ask (move to Review, NOT Finished). Owner legs queued: merge cadence (post-C28 = belt gone in one PR), then >=2 green fans -> delete refs/heads/ci/last-built, dev-instance bootstrap contingency"
   }
  ]
 }
