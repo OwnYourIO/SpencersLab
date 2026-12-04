@@ -124,8 +124,10 @@ No webhook to add and nothing to enable — the jobs are the mechanism:
   the template's matrix cell red (loud by design); the warn-and-skip
   green is the unconfigured state only. Per-template isolation: one
   template's 401 does not cancel its siblings (fail-fast: false). A RED
-  coder leg additionally blocks the fan's aggregate advance (the plain
-  needs-gate) — §3's re-cover coupling, stated as an answer in §9.
+  coder leg holds only its own ledger credit: it mints no state tags
+  (§3), and no fan aggregate exists for it to block — main-sync's
+  advance job was deleted 2026-12-04 (C28/D81), so no sibling leg
+  waits on this lane (§9 states the coupling's retirement).
 - The jobs run on the lab's job image exactly as today (`runs-on:
   ubuntu-24.04`, no `container:` field — the five non-renovate
   workflows' shape; the `renovate.yaml` container: job is the sole
@@ -144,13 +146,18 @@ mint is the ledger's only writer and it rides the green push: the push
 job's last step mints each pushed template's state tag at the event sha
 through `scripts/forgejo-tag-state.sh`; a red leg mints NOTHING — its
 templates stay lagging and the next fan re-covers them (the re-cover
-coupling, §9). The fan itself stays all-green-gated upstream: main-sync's
-advance AGGREGATE is a plain needs-gate that runs only once ALL THREE
-builders (build-containers, build-charts, push-coder-templates) are
-green — that aggregate advance is main-sync's own state, not this lane's
-(the non-FF refusal law lives in that workflow's story). This workflow
-carries no bootstrap verb and no aggregate writer (the advance job
-retired with the push arm). The ledger is per-instance-repo: the fan
+coupling, §9). The fan carries no aggregate: main-sync's advance job
+and the all-green needs-gate it carried over the three builders
+(build-containers, build-charts, push-coder-templates) were deleted
+2026-12-04 (C28/D81) — the per-object tag ledgers are the only CI
+build state, so there is no shared pointer to advance and nothing a
+red leg can block upstream (the non-FF refusal law retired with its
+writer). main-sync's one surviving needs-gate is the push-argocd
+builder-wait pair (build-containers + build-charts, green-or-skipped),
+and this lane sits outside it by design — the fleet release does not
+hold over an external-service publish. This workflow itself carries no
+bootstrap verb and no aggregate writer of any kind: the green-push
+mint is its only state write. The ledger is per-instance-repo: the fan
 runs on the PROD-STAGE instance, so the ledger it reads and mints is
 that instance's repo's tags; the dev instance's dispatch rides the DEV
 repo's own ledger (its main-sync guard is false, so the fan never fires
@@ -174,8 +181,10 @@ WHEN: post-merge (the migration catch-up — the UA5 dispatch) and on
 every template edit that must reach the dev Coder before the next manual
 dispatch. AND: the mint rides the GREEN PUSH, not the event kind — a
 dev-side dispatch that pushes mints state tags on the DEV repo's ledger
-exactly like a fan fire does; main-sync's aggregate stays a fan matter
-(a dispatch never runs there). A dev-side dispatch and the next fan
+exactly like a fan fire does; main-sync never fires there (its guard is
+false on the dev instance), and no fan aggregate exists to couple the
+two repos (C28/D81 deleted it 2026-12-04). A dev-side dispatch and
+the next fan
 fire are independent of each other's ledger state.
 
 ## 4. UA1 — Mint the dev-Coder token + place the dev vault (human-executed)
@@ -345,8 +354,9 @@ migration:
    (git.scifi.farm) with the `select` input naming the template(s) to
    push — the fan never reaches the dev instance (§3), so this dispatch
    catches the dev Coder up to the tree state. The dispatch mints on the
-   DEV repo's own ledger (§3) — the catch-up is independent of the fan's
-   aggregate state.
+   DEV repo's own ledger (§3) — independent of the prod-stage repo's
+   ledger state: the per-object tags are per-repo, and the aggregate
+   main-sync once advanced was deleted at C28/D81 (2026-12-04).
 
    ```
    # human-executed — UA5 (owner runs): the dispatch is the Forgejo UI
@@ -417,13 +427,18 @@ stated as answers:
   serialization, and the ledger never rewinds —
   the state tags are immutable and every mint moves an object forward
   only (git-enforced: a tag object is created once and never moved).
-- **The re-cover coupling (ruled-accepted).** A RED coder leg blocks the
-  fan's aggregate — the plain needs-gate — and holds its own ledger
-  credit; a red SIBLING blocks the same aggregate the same way, and the
-  next fan re-covers all three domains: a green leg re-pushes its range (for
-  us: re-minted versions — churn on the Coder version list, no
-  correctness loss). Both directions are the law's designed behavior,
-  stated, not assumed harmless.
+- **The re-cover coupling (retired with the aggregate — C28/D81,
+  2026-12-04).** The ruled coupling lost its mechanism: main-sync's
+  advance job and the aggregate it advanced are gone, so a RED coder leg
+  holds its own ledger credit and blocks nothing — there is no aggregate
+  to block, and main-sync's surviving needs-gate (the push-argocd
+  builder-wait pair) deliberately excludes this lane. A red SIBLING
+  blocks this lane nothing either. The next fan re-covers all three
+  domains from their own per-object ledgers: a lagging object re-pushes,
+  an object sitting at its derived base verifies empty — no re-mint, no
+  version churn — so a build a run lost re-credits on the next fan by
+  construction. The retirement is harmless by that same ledger law,
+  stated, not assumed.
 
 ## 10. Rollback
 
