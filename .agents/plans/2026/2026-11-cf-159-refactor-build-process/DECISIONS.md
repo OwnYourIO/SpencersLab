@@ -1712,6 +1712,12 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
 - Fleet FINAL for the wave: 27 / 54+d21 / 54(t45=50, nine-file map) / 13 / 63 + gpu 17+g7 + nine-fence ci-surface (t4/t8 admits) + standing [V]s + aislop 0/0. MINOR-1 (t24 ok-prose backticks -> bash command substitution) fixed via test-session follow-up. Recorded-not-scoped debts: cf160 p3 names the cf-140-deleted pipeline-dispatch.md (owes a re-truth), radiance T2 notes reds + ci-surface t4/t8 + d21 + b9 all pre-existing zero-diff.
 - Debug posture final: after any wedge, dispatch set-dind-debug with debug=true to arm the fleet's daemons (API/exec trail + SIGUSR1-dump path per R7 Q4), false/absent to revert; nothing rides the production lanes.
 
+## C19 LIVE-FIRE PASS (run #442, merge c7fade5048, 2026-12-03) + teardown-wedge recurrence recorded
+
+- C19's truth table was OBSERVED LIVE, not inferred: push-mirrors RED (expired proxy-backup PAT, owner leg open), push-argocd needs=[containers,charts] **RAN and went GREEN** (D44(4) mirror isolation restored — the exact freeze from #438 did not recur), while advance-marker needs includes the coder lane and correctly **FROZE (Blocked)** when that lane went red (coder-FAILURE SKIP+RUN row confirmed on-engine). D60 closed as fact; `.result` support on 15.0.10 proven.
+- New evidence, same known class: the coder lane's detect-changes-1 ran ALL steps green (resolve-marker 0s, detect 0s) then died in **Complete job 11m45s** — runner-container TEARDOWN hung on a wedged daemon = moby#53614 class recurrence. Teardown is engine-side, outside every step bound (the C17 grid cannot cover it); the fleet is STILL running 29.9.2 daemons — the C17-A1 29.9.3 pin lands only at the next runner-pod restart (owner leg; chart-sync restarts the ten). The marker froze two fans running; the next green fan re-covers the range by construction (D53/D54).
+- FORGEJO UI SCHEMA WARNING re-recorded as harmless: the sidebar warning on main-sync.yaml ("Unknown Property uses / secrets / timeout-minutes...") is the web editor's JSON-schema validator lacking the reusable-workflow (job-`uses`) shape — the ENGINE validates and expands these jobs fine (green call jobs since C07, C19-era #438/#442). It is a display-side upstream gap, NOT a file error and NOT a merge blocker (the branch merged and the fan ran).
+
 ## D60 — RUN-WIDE `failure()` ON FORGEJO 15.0.10 (run #438 live evidence) → C19 needs-scopes the two gated caller gates (2026-12-03, plan)
 
 - EVIDENCE (run #438, commit `bdd8d1057f`, ~03:00Z 2026-12-03 — the FIRST fan
@@ -1776,3 +1782,75 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
 - OWNER LEGS (not repo scope): rotate/refresh the expired `proxy-backup` mirror
   PAT; land the branch per the house way; read the first post-land fan — both
   gated jobs must RUN and the marker must advance.
+
+## D61 — set-dind-debug CALL SHAPE: the #440-vs-#444 DIFFERENTIAL → C20 sends the Engine API contract and the red cell becomes INFORMED (2026-12-04, plan)
+
+- EVIDENCE (two dispatches of the BYTE-IDENTICAL C18 lane file): run **#440**
+  (2026-12-03, fleet on `docker:29.9.2-dind`) = 8/10 cells GREEN, 1 exit-22
+  (suspect pod), 1 queued — the old call shape WORKED on 29.9.2. Run **#444**
+  (2026-12-04, after the owner's runner-fleet restart onto `29.9.3-dind` per
+  C17-A1) = NINE cells FAILED within ~1 s each, ALL `curl exitcode '22'` AFTER
+  the `requesting dind LogLevel=debug` echo — socket reachable, daemon ANSWERED
+  with an HTTP error — while cell 7 stayed Running minutes-long = that pod's
+  daemon wedged PRE-curl (a live moby#53614 wedge, the infra class C17-A1/A3
+  own, NOT call-shape scope). A fleet-wide flip failing fleet-wide also hints
+  the statefulset roll may be only PARTIALLY applied — owner pod-image check.
+- HYPOTHESIS (ruled as hypothesis, NOT fact): the same bytes passing on 29.9.2
+  and failing uniformly on (presumed) 29.9.3 ⇒ prime suspect is moby 28+/29.x
+  strict Content-Type validation on POST endpoints. The step sent
+  `application/x-www-form-urlencoded` (curl `-d`) with an object body
+  `{"LogLevel":"..."}`; the Engine API `POST /loglevel` contract is a
+  JSON-STRING body (`"debug"`) with `application/json`. **The live re-dispatch
+  after C20 IS the observation** (D48 posture): a green 10/10 = case closed
+  (the old shape was the breakage); any still-red cell now prints the daemon's
+  exact JSON answer + HTTP code as the next evidence, so the falsification
+  path is informed either way.
+- RULING (C20): send the CONTRACT — `-H 'Content-Type: application/json'` plus
+  the JSON-string body (`-d` with the escaped-quote `"$LEVEL"` form). Both the
+  media type and the body shape are corrected in one step, so the outcome
+  measures the DAEMON, not curl defaults (C20-D1).
+- RULING: close the C18 DIAGNOSTIC GAP — `-f` discards the response body, and
+  #444 proved the run cannot tell WHICH status/message the daemon answered.
+  `--fail-with-body` keeps the body while still exiting non-zero, and
+  `-w '\nhttp=%{http_code}\n'` prints the code outside the fail-flag's body
+  suppression (`http=000` = never answered = the unreachable-vs-rejected
+  discriminator); `-sS` (was `-sf`) surfaces the transport reason `-s` silences
+  (C20-D2/D3). The FAIL-LOUD LAW IS UNTOUCHED: ruling A (zero `||` in the run
+  block) and C18-D5 (green = applied, red = did-not-apply) stand — failures
+  merely become INFORMED. Flag availability VERIFIED by chain, not assumption:
+  the job image digest-pins `ghcr.io/catthehacker/ubuntu:act-24.04`
+  (`containers/forgejo-runner/Dockerfile:67`) = Ubuntu 24.04 curl 8.5.0;
+  `--fail-with-body` was added in curl 7.76.0.
+- RULING (shape law): fix IN PLACE — one step, one file, zero new run blocks
+  (t45 stands TOTAL 50), zero new files (NINE fence stands), zero change to
+  matrix/timeout/`if:`-free construction (C16/D52 posture stands); the header
+  keeps the ruling-A prose note byte-identical, gains the JSON-contract truth
+  in its mechanics sentence, and ONE dated differential line (the existing
+  dated-context convention). 59 → 62 lines MEASURED on the staged sim.
+- FOLD (measured, not predicted): a staged-fleet sim run halts at EXACTLY t24
+  (t1–t23 green) — the fold roster is the ONE t24 TOKENS re-aim (+ the negative
+  pin that the object body never returns); the suite STAYS 28 ok; t27/t45/w12/
+  ci-surface verify-green. Battery teeth pre-proven 6/6 at plan time.
+- OWNER LEGS (not repo scope): check the runner pods' dind image tags (#444
+  partial-roll suspicion), land the branch, re-dispatch `set-dind-debug`
+  `debug=true` — that dispatch is the hypothesis observation.
+
+**D61 LIVE OBSERVATIONS (2026-12-04, between plan and review):**
+
+- Partial-roll theory FALSIFIED by the owner's pod check: all ten
+  `gpu-forgejo-runner-gpu-0..9` carry `docker:29.9.3-dind` — the roll is
+  COMPLETE. The uniform exit-22 is therefore the fleet-wide 29.9.3 daemon
+  ANSWER, not pod drift; the #440-vs-#444 differential (same bytes, 29.9.2
+  green vs 29.9.3 red) stands in its strongest form.
+- #444 cell 7 final state: died at `Set up job 10m59s` — the stall is in
+  act's own container create/start against that pod's daemon, BEFORE the curl
+  step ran. That pod is on 29.9.3 like the rest: moby#53614-class per-container
+  stalls SURVIVE 29.9.3 (which fixes #54017, the daemon-wide API stall, only),
+  first observed post-upgrade. `kubectl delete pod gpu-forgejo-runner-gpu-7`
+  handed to the owner as the cleanup; timeouts remain the only repo-side
+  mitigation (R7), and a recurrence on the next fan is the trigger for a
+  runner-timeout follow-up card.
+- D61 stays HYPOTHESIS until the post-land re-dispatch (reviewer N1 recorded:
+  `/loglevel` appears in no published Engine-API swagger — the JSON-string
+  contract sentence is the D61-ruled bet, and the re-dispatch is its
+  observation). C20 landed at 201765fdc; suite 28 ok.

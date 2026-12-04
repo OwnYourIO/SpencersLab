@@ -189,6 +189,22 @@ question 9 and DECISIONS D8.
   not a test edit. t45 does NOT move (main-sync 1 run block, TOTAL 50: zero new
   run blocks, zero new files, the ci-surface NINE fence intact); the other four
   lane suites and dev-forgejo-runner are UNCHANGED.
+  **C20 (the /loglevel call-shape fix, runs #440/#444) folds once more**:
+  `forgejo-main-sync.sh` **t24 ONLY** (measured at plan time with a staged
+  fleet + `MAIN_SYNC_WF`: the proposed lane file halts the suite at exactly
+  t24, t1–t23 green, the FAIL naming the dead curl token) — the TOKENS tuple
+  re-aims the curl-flags byte-pin to `curl -sSf --fail-with-body -m 5 -H
+  'Content-Type: application/json'`, adds the JSON-string-body token (`-d`
+  with the escaped-quote `"$LEVEL"` form) and the write-out token
+  (`-w` with `http=%{http_code}`), plus the negative pin that the old
+  escaped-quote LogLevel object body is gone; the `||`-ban, `if:`-walk,
+  vault and supersession sweeps pass over the new bytes unchanged. Suite
+  STAYS **28 ok** (no leg added); t27, t45 (set-dind-debug 1 block, TOTAL
+  50), the ci-surface NINE fence and the coder w12 sweep are
+  verify-UNCHANGED. Mutation teeth pre-proven 6/6 (object-body revert, `-H`
+  drop, `--fail-with-body` drop, `-w` drop, `|| true` append, `-sSf`→`-sf`).
+  The lane file moves 59 → **62** lines measured (dispatch-only, matrix,
+  timeout-5, fail-loud construction all stand — ruling A unchanged).
   Again: measure, don't trust:
   `bash tests/services/dev-forgejo-runner.sh` (62 ok — main's reverted suites,
   green at landing)
@@ -237,6 +253,7 @@ question 9 and DECISIONS D8.
 | C17 | THE DIND PREVENTION PACKAGE (owner GO 2026-12-02, full package): chart dind pin `29.9.2-dind`→`29.9.3-dind` + the gid-2375 re-check evidence stamped in the supplementalGroups comment (moby#54017 daemon-wide API stall FIXED in 29.9.3, R7 Q1); ONE `dind debug toggle` step (`vars.DIND_DEBUG`→dockerd `/loglevel` runtime flip, unfailable `-m 5`+announce, NO chart `--debug` — owner ruling) as FIRST step of all 14 step-bearing jobs across the four workflows; job-level `timeout-minutes` on all 19 jobs (p95×1.5, call jobs 90 owner-call, 10-min floor); step-level `timeout-minutes: 3` on ONLY the nine output-free echo steps (5 `diag` + 4 `leg guard`) — NEVER on the seven output-producing steps (forgejo/runner #1715 drops a killed step's output writes — the C05 unresolved-literal class) | M | 17 | [C16] | the toggle/timeout roster IS the job+step roster C16 shipped: the leg-guard `steps[0]` pins re-aim to `steps[1]`, the lane-complete `len(steps)==1` pins → 2, t45 recounts 49→60 (+14 toggle blocks), and the t18 EVENT_SHA / t21 fan-entry live cites shift and re-cite in the same commit; the C14b compound arms, every `needs:` line, the C05 sanitizer region, the 17 C16 step-guard bytes and the lane-complete bodies stay byte-frozen; main-sync's five `uses:` call jobs cannot carry steps (engine truth — pinned so nobody "fixes" it); design calls C17-1..C17-8 recorded in chunks/C17.md (the launch brief scoped DECISIONS.md out of this round — coord may mirror) |
 | C18 | THE dind DEBUG LEANE (owner ruling 2026-12-02: "that change is excessive"): REMOVE all 14 in-lane `dind debug toggle` steps (C17-A2 SUPERSEDED — byte-exact 14-line blocks, md5-identical ×14; −196 lines) and replace them with ONE dispatch-only `set-dind-debug.yaml` (string input `debug`: exactly 'true'→`{"LogLevel":"debug"}`, anything else→info; 10-cell static matrix over the capacity-1 poller slots, fail-loud `curl -sf -m 5` POST with NO `||` arm, `fail-fast: false`, no `if:` anywhere, no ROLE guard, job timeout 5). C17-A1 (dind pin + stamp) and C17-A3 (timeout grid) STAND UNCHANGED | M | 18 | [C17] | the removal roster IS the C17-shipped step roster and every pin it re-aims (leg guards → `steps[0]`, lane-completes → 1 step, t10/t13/w5, t24→new-workflow leg, t45 63→50 NINE files, ci-surface EIGHT→NINE) is a C17 shape; the two positional re-cites (build-charts :111→:97, coder 268→254 citing 212-218) move in the same commit under D44(7); design calls C18-D1..D8 in chunks/C18.md (DECISIONS.md scoped out — coord may mirror) |
 | C19 | THE GATE SCOPE FIX (D60): job-level `failure()` is RUN-WIDE on Forgejo 15.0.10 (run #438: `push-mirrors` red on an expired mirror PAT froze `advance-marker` AND `push-argocd` with every need green) — both gated callers move to NEEDS-SCOPED `if:` expressions, one `(needs.X.result == 'success' || needs.X.result == 'skipped')` clause per entry of the job's own `needs:` list, `!cancelled()` and the byte-equal ROLE tail preserved | S | 19 | [C18] | same-file sequence on `main-sync.yaml`: it rewrites the two C14b compound arms inside the tree C18 landed, and the six byte-pins the fold re-aims (t3/t9/t15/t17/t20/t23) are exactly the C14b/C15-era shapes as C18 left them; the one-line fan-entry re-cite in `coder-template-push.yaml` moves in the same commit under D44(7) (design calls C19-D1..C19-D6 in chunks/C19.md; DECISIONS D60) |
+| C20 | THE /loglevel CALL-SHAPE FIX (runs #440 vs #444, byte-identical lane file): 8/10 green on `29.9.2-dind`, uniform `curl exitcode '22'` reds on (presumed) `29.9.3-dind` — prime suspect moby 28+/29.x strict POST Content-Type (HYPOTHESIS; the post-C20 dispatch is the observation). `set-dind-debug.yaml` sends the Engine API contract (`Content-Type: application/json` + JSON-string body `"debug"`) and the red cell becomes INFORMED (`--fail-with-body` + `-w '\nhttp=%{http_code}\n'` — the C18 `-f`-discards-body gap closed); fail-loud ruling A + C18-D5 semantics UNCHANGED; 59→62 lines | XS | 20 | [C19] | the lane file and the ONE t24 leg whose TOKENS tuple pins the curl bytes ARE the C18-shipped, C19-left shape — measured: the staged new file halts the suite at exactly t24, everything else verify-only (t27/t45/w12/NINE fence unmoved) (design calls C20-D1..D4 in chunks/C20.md; DECISIONS D61) |
 
 Ids keep the draft names; the table is listed in wave order.
 
@@ -260,8 +277,9 @@ Ids keep the draft names; the table is listed in wave order.
 17. C17
 18. C18
 19. C19
+20. C20
 
-## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
+## Post-landing delta (C05 + C06 + C07 + C08 + C10 + C11 + C12 (+C13 micro) + C14 + C15 + C16 + C17 + C18 + C19 + C20 — added at the owner's reopen after the merge landed; C09 was the integration round; C13's record lives in chunks/C12.md)
 
 The owner merged the ticket (clean fast-forward at b7db9a59f) and the first
 post-merge no-op chart fan red on `advance-marker` — diagnosed in
@@ -697,6 +715,38 @@ fence, 27→28 ok, and t21 reddens until dev's one-line re-cite lands
 (`main-sync.yaml:151-168`→`157-175`, file 259→274); t45 and the EIGHT/NINE
 fences do not move. Owner legs: rotate the expired `proxy-backup` mirror PAT
 (vault-side, outside repo scope), land the branch, read the first post-land fan.
+
+**C20 — the /loglevel call-shape fix (runs #440 vs #444 live evidence; wave
+20, depends C19 — one file, `set-dind-debug.yaml`; design per C20-D1..D4 in
+chunks/C20.md, DECISIONS D61).** The C18 lane shipped byte-exact and fired
+twice: #440 (2026-12-03, fleet `29.9.2-dind`) went 8/10 green; #444
+(2026-12-04, after the owner's runner-fleet restart onto `29.9.3-dind` per
+C17-A1) took NINE cells to uniform `curl exitcode '22'` within ~1 s each —
+socket reachable, daemon ANSWERING with an HTTP error — while cell 7 hung
+minutes-long pre-curl (a live moby#53614 wedge, the infra class C17-A1/A3
+own, and the fleet-wide flip hints the statefulset roll may be partial: owner
+pod-image check). Same bytes, different daemon answer ⇒ prime suspect, ruled
+AS HYPOTHESIS: moby 28+/29.x validate POST Content-Type strictly, and the
+step's `-d` sends `application/x-www-form-urlencoded` with an object body
+while the Engine API `POST /loglevel` contract is a JSON-**string** body with
+`application/json`. The fix sends the contract (header + `-d "\"$LEVEL\""`)
+AND closes the diagnostic gap #444 exposed — `curl -f` discards the error
+body, so the run could not name the status — with `--fail-with-body` plus
+`-w '\nhttp=%{http_code}\n'` (flag availability proven by chain: the job image
+digest-pins act-24.04 = Ubuntu 24.04 curl 8.5.0, the flag is ≥ 7.76.0). The
+fail-loud law is NOT touched: ruling A's run-block zero-`||` and C18-D5's
+green=applied / red=did-not-apply stand — a red cell merely becomes INFORMED
+(the daemon's JSON + the status print; `http=000` discriminates never-answered
+from rejected). Zero structural drift: one step, one file, t45 stays 50, the
+NINE fence stands, the matrix/timeout/if:-free shape stands; 59→62 lines
+(header contract rewrite +1, dated #440/#444 differential line +1, curl
+continuation +1 — ruling-A prose note byte-kept). The fold is MEASURED: the
+staged-file sim halts the suite at exactly t24 (t1–t23 green), so the roster
+is the single t24 re-aim and the suite STAYS 28 ok; the battery's 6 mutation
+teeth were pre-proven at plan time. **The post-land re-dispatch IS the
+observation** (D48 posture): 10/10 green closes the case; a still-red cell
+now prints the daemon's exact answer as the next evidence. Owner legs: check
+the runner pods' dind images (partial-roll), land, re-dispatch `debug=true`.
 
 ## Open questions
 All eight draft questions were ANSWERED in the 2026-11-27 batched round
