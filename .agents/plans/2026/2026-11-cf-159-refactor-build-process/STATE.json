@@ -103,7 +103,7 @@
   "single-session": "skipped (unchecked)",
   "follow-up-cards": "skipped (unchecked)"
  },
- "wave": 24,
+ "wave": 26,
  "chunks": {
   "C01": {
    "status": "done",
@@ -587,20 +587,20 @@
    "note": "C24 PLANNED 2026-12-04 (agent-plan) \u2014 THE BOOTSTRAP (D71): scripts/cf159-tag-bootstrap.sh + .agents/notes/2026-12-05-tag-bootstrap-runbook.md. Seed charts/<name>/<latest> from the forge helm index (MEASURED anonymous-200, 74 entries; never-published charts earn NO seed tag = first-fire doctrine) and containers/<name>/<20yy.M.N> from the two registries tags/list (MEASURED anonymous-401 \u2014 credential-bounded, owner-run, dies naming the missing env). ALL seeds peel at the LIVE ci/last-built sha re-read at run time (the fan-complete invariant -> derived sets equal today's marker sets immediately; absent marker -> refuse). Idempotent (identical re-push classifies up-to-date, measured), --dry-run + --only staged; doubles as D66 ruling-7 tag-protection EARLY probe (block = owner mints the Settings->Tags allow rule, INSTANCE leg, zero repo change). Executed suite over file:// remotes + fixture index/tags-list. Owner fire-leg BEFORE C25 lands, per instance (tags are per-instance refs). chunks/C24.md."
   },
   "C25": {
-   "status": "planned",
+   "status": "done",
    "wave": 25,
-   "dev_rounds": 0,
-   "review_rounds": 0,
-   "last_verdict": null,
+   "dev_rounds": 2,
+   "review_rounds": 2,
+   "last_verdict": "APPROVED r2 (r1 CHANGES_REQUESTED: Major-1 docs-pairing owed + Minor-1 select-description drift -> both closed in 132148acc, r2 CLEARED 7/7; r1 fleet/diff/sims/teeth-6of6 were already APPROVE-shape). Owner-visible ratification: D76 die-LOUD-mints-NOTHING governs over D70's warning sentence (coord+reviewer concurrence, owner may overrule)",
    "depends_on": [
     "C23"
    ],
    "plan_session": "agent-plan 2026-12-04 (coordinator records the session id)",
-   "test_session": null,
-   "dev_session": null,
-   "review_session": null,
-   "commits": null,
-   "close_note": null,
+   "test_session": "ses_dbff77d4bffe7W5dOxFJHS5ZSa (55-leg build-charts fold + t55 peel battery, main-sync t25 re-aim, ci-surface t9 five-lane; sim at /tmp/opencode/c25sim)",
+   "dev_session": "ses_dbeed0627ffeXLEhlXQJMf4di1 (r1 workflow cutover + re-cite; r2 rules-source re-aim + rulesync regen + description parity)",
+   "review_session": "ses_dbee4e81cffesnaWMSSD7Qudc7 (r1 full audit + own sims + 6 teeth -> CHANGES_REQUESTED; r2 scoped confirmation 7/7 -> CLEARED)",
+   "commits": "fold ee2c7d2c5 (+537/-219), dev ca18ec582 (build-charts 782->915 +199/-66 + push-argocd re-cite), review r1 8f33b236a, r2 132148acc (3 files), D76/D77 40cccfc0d, review r2 526f2258f",
+   "close_note": "C25 CLOSED 2026-12-04 (r2 CLEARED): charts lane IS tag-ledger-driven - detect via scripts/forgejo-tag-state.sh changed charts HEAD (payload chain + EVENT_BEFORE retired file-wide), bump ledger-authoritative per-object (LEDGER_JSON verbatim; no-ledger -> LOUD ::warning:: + byte-identical tree+stamp world, t31/t25 batteries; union-max walk dead), NEW publish-tag job last-before-lane-complete needs [changes,bump,release,forgejo-publish] (RAW single bump_sha capture, leak/40-hex gates die LOUD mint NOTHING per D76, peel-version verify via git-show, moved-ledger refuse, helper-mint delegate rc-2 passthrough, [\"none\"] sentinel), workflow_dispatch+select arm (ruling 6 manual-run credit, descriptions byte-identical), shadow window (marker-vs-ledger, warns ONLY on divergence = the C28 flip witness). MUST-NOT-MOVE held: main-sync.yaml 0-byte diff (D73 belt live), publish contract bytes, needs lists, resolver step, lane-complete. t45 18/51. Docs pairing D77: AGENTS.md charts-lane law re-aimed from rules source IN-COMMIT, rulesync --check clean; containers/coder marker sentences intentionally still standing (C26/C27 own them). MINOR-3 (pre-D75 'bootstrap precedes C25' wording at plan rows 379/986 + chunks/C25.md:4 + the C24 handoff line): SUPERSEDED BY D75, annotation-attempt blocked by the plan-file edit wall - this close_note + D75 are the authoritative record; plan-file text rides the next open edit window.",
    "note": "C25 PLANNED 2026-12-04 (agent-plan) \u2014 CHART LANE CUTS OVER (D66 rulings 1/3/4/6, D69/D70): per-object detect (diff <derived-latest> HEAD -- charts/<n>, first-fire include, D73 shadow-compare announce vs the still-live marker = the C28-flip witness), per-object ledger bump (union-max/tree-walk dies; bump COMMIT stays ruling 4/8; empty-ledger tree fallback + no-ledger warning; bounded-50 collision belt stays), ONE new publish-tag job (needs [changes,bump,release,forgejo-publish], role-byte if:, declared before lane-complete, mints charts/<n>/<Y.M.N> at needs.bump.outputs.bump_sha after RAW capture + per-object git-show Chart.yaml peel verify \u2014 leak/mismatch die LOUD, no half-credit), and build-charts GAINS workflow_dispatch+select (ruling 6; ci-surface t9 family grows four->five, t38/t48 invert; the select/all arms keep D21/D28 order). advance-marker + marker branch BYTE-UNTOUCHED (rollback belt, D73). Landing gate: the C24 bootstrap RUN on prod (coord-enforced owner leg). t45 16->MEASURE/~18, TOTAL 49->MEASURE/~51. Fold rosters in chunks/C25.md; D67-D70 govern."
   },
   "C26": {
@@ -1209,6 +1209,18 @@
    "status": "CLOSED - C24 APPROVED r1 (0/0/2m/3n) + r2 mechanical repair fold RUNNING (Minor-1 401/403 classify, Minor-2 b8-rc, Nit-1 reachability)",
    "summary": "Seed bootstrap shipped (285 ln): marker-first order law, credentials-name-the-env, anonymous charts half (same-indent pairing beats the traefik dep-pin trap; live-index parse proven), credential-bounded containers half (26.12.7->2026.12.7, cross-registry max, drop-set), ALL seeds peel at the re-read live marker sha, mint fully delegated, idempotent, --dry-run/--only, zero host literals/force/python. Runbook carries the owner fire sequence + ruling-7 probe table + per-instance law. Landing inert (no workflow consumes it). Fleet exact; dev's 54->55 roster claim refuted by measurement (C23 precedent reproduced); 4 reviewer mutations bitten.",
    "next_suggested": "OWNER LEG NOW OPEN: fire the runbook on the prod instance (clone -> envs -> --only charts --dry-run -> charts -> containers -> idempotent re-run; record the ruling-7 observation in the runbook table). C25 (charts cutover) is coord-gated behind that run. r2 repair lands before C25 dev touches build-charts.yaml"
+  },
+  {
+   "chunk": "C25",
+   "at": "2026-12-04T14:10+00:00",
+   "sessions": [
+    "test ses_dbff77d4bffe7W5dOxFJHS5ZSa",
+    "dev ses_dbeed0627ffeXLEhlXQJMf4di1 (x2 rounds)",
+    "review ses_dbee4e81cffesnaWMSSD7Qudc7 (x2 rounds)"
+   ],
+   "status": "CLOSED - C25 APPROVED r2 (r1 CHANGES_REQUESTED on docs-pairing Major-1 + Minor-1, both closed, r2 CLEARED 7/7). SUPERSEDES the pre-D75 'bootstrap precedes C25' gate wording of the C24 handoff entry (Minor-3: plan rows 379/986 + chunks/C25.md:4 stale text is history, D75 + this entry govern)",
+   "summary": "Charts lane cut to the per-object tag ledger: helper-driven detect (payload chain + EVENT_BEFORE dead file-wide), ledger-authoritative per-object bump (no-ledger = LOUD warning + byte-identical tree+stamp world), publish-tag job (single RAW capture, die-LOUD-mints-NOTHING per D76, peel-verify, moved-ledger refuse, rc-2 immutability passthrough), dispatch+select arm (manual-run credit), shadow window = C28 flip witness. main-sync.yaml 0-byte diff (D73 belt live). Docs pairing D77 landed in-commit; rulesync --check clean. Owner ratification item surfaced: D76 governs over D70 wording (overrulable).",
+   "next_suggested": "wave 26 (C26 containers) TEST writing starts now; per D75 the C26 DEV LANDING needs explicit owner word (containers depend on the same ledger) AND the owner bootstrap fire should have RUN before real containers enter the ledger. Friction law for C26/C28: re-cite build-charts.yaml:<N> anchors in-chunk (main-sync t18 sweeps cross-cites)"
   }
  ]
 }
