@@ -142,9 +142,10 @@ container images (`containers/`). **ArgoCD applies everything — never
   `.agents/agents/7b-docs-dev.md`) — gated 7-stage SDLC pipeline for large
   features. Start at `0-pipeline`.
 - `agent-*` (`.agents/agents/agent-{coord,coord-local,coord-pr,plan,explore,research,test,dev-pr,dev-local,dev-deploy,dev-deploy-pr,review,fuser,board-coord,board-coord-local,board-coord-pr,card-reconcile}.md`;
-  the implementer ships as `agent-dev-local`/`agent-dev-pr` — no commits (the
-  coordinator commits each approved chunk; the pr variant additionally pushes
-  the ticket branch); coords launch their matching dev; the deploy pair
+  the implementer ships as `agent-dev-local` (no commits — the coordinator
+  commits each approved chunk) and `agent-dev-pr` (commits its own chunk work
+  and additionally pushes the ticket branch — owner ruling 2026-12-04
+  supersedes cf-76 D7 on the `-pr` lane); coords launch their matching dev; the deploy pair
   `agent-dev-deploy`/`agent-dev-deploy-pr` is the post-final-review deploy
   fixer and ships as DEFINITION ONLY (cf-90) — nothing in that ticket executes
   it; the only launch surface is the coordinator's step-8b hook under a

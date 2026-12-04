@@ -144,16 +144,19 @@ opencode:
     - action: shell
       resource: git log *
       effect: allow
-      # Git writes: add/commit denied — the coordinator commits the chunk
-      # once review approves (cf-76 D7, loud-denial parity with the push
-      # denies below); push stays allowed for remote build/test, main/force
+      # Git writes: add/commit ALLOWED for the -pr implementer — owner
+      # ruling 2026-12-04 supersedes cf-76 D7 on the -pr lane: a -pr run
+      # works git + PRs end to end and commits its own chunk work, matching
+      # the standalone dev-pr pair. The `-local` twin stays deny (cf-76 D7
+      # intact there: the coordinator commits those chunks on review
+      # approval). Push stays allowed for remote build/test, main/force
       # still never
     - action: shell
       resource: git add *
-      effect: deny
+      effect: allow
     - action: shell
       resource: git commit *
-      effect: deny
+      effect: allow
     - action: shell
       resource: git push*
       effect: allow
