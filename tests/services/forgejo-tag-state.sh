@@ -64,8 +64,11 @@
 # x5 unpeeled latest -> p1 (each proven ON the mutation, per the t45 law that
 # a probe which cannot bite proves nothing).
 #
-# RED-FIRST by design (test wave before the C23 dev wave): the helper does
-# not exist yet, so the suite halts at s1 naming it; every executed leg's
+# RED-FIRST history (C23 r1 Nit-1 re-truth, landed by the C24 test wave): the
+# suite was authored before scripts/forgejo-tag-state.sh existed and halted at
+# s1 naming it; the helper landed at ea9891f44 and the suite runs green since.
+# The C24 wave adds the two r1-minor legs (s2's plus-prefixed-refspec ban and
+# n6's padded-ledger decimal coercion), 32 ok -> 33. Every executed leg's
 # FAIL message states what the helper must do, so a missing or half-built
 # helper reads as a contract statement, not a stack trace.
 #
@@ -167,21 +170,28 @@ ok "s1: $SCRIPT exists, parses, shebang + script-class set lines (exactly one 's
 # The runner has git + coreutils + grep -E and NO jq/python (the container-
 # detect header law), so the helper must stay usable from every lane. The
 # zero-force scan is the file-wide grammar of D54/D66: no force-with-lease,
-# no --force, no -f flag on any push line. Comment lines are stripped before
-# the toolset scan (a header citing the no-python law is prose, not a
-# python call; the mint header's lightweight/force rationale rides comments
-# too).
+# no --force, no -f flag on any push line, and no plus-prefixed refspec (the
+# '+HEAD:…'/' +refs/…' spellings force an update without the word). Comment
+# lines are stripped before the toolset scan (a header citing the no-python
+# law is prose, not a python call; the mint header's lightweight/force
+# rationale rides comments too).
 [ "$(grep -cE -- '--force|force-with-lease' "$SCRIPT")" = 0 ] \
   || fail "s2: $SCRIPT names a force push — tags are immutable (D66 ruling 1: zero new force spellings, AC3)"
 if grep -E 'git push' "$SCRIPT" | grep -qE '(^|[[:space:]])-f([[:space:]]|$)'; then
   fail "s2: a 'git push' line in $SCRIPT carries a -f flag — never force (AC3)"
+fi
+# C23 r1 Minor-1: the force law bans the BEHAVIOR, and a plus-prefixed refspec
+# ('+HEAD:refs/…', '+refs/…') forces an update without ever spelling the word
+# — the battery must see that spelling too.
+if grep -E 'git push' "$SCRIPT" | grep -qE '\+[A-Za-z0-9_./-]'; then
+  fail "s2: a 'git push' line in $SCRIPT carries a plus-prefixed refspec — force by spelling (D66 ruling 1, AC3)"
 fi
 if grep -vE '^[[:space:]]*#' "$SCRIPT" | grep -qE '\b(jq|python3?)\b'; then
   fail "s2: $SCRIPT invokes jq or python outside comments — the runner ships neither (the container-detect toolset law: git + coreutils + grep -E)"
 fi
 grep -qi 'lightweight' "$SCRIPT" \
   || fail "s2: $SCRIPT never records the LIGHTWEIGHT-tag choice — the C23 dev note requires the header to carry it with the why (pure pointers; ^{commit} peels both kinds, cr's release tags are a different family)"
-ok "s2: zero force spellings file-wide, zero jq/python invocations, the lightweight-tag rationale recorded (D66/D70, container-detect toolset law)"
+ok "s2: zero force spellings file-wide (--force/-f flags AND plus-prefixed refspecs), zero jq/python invocations, the lightweight-tag rationale recorded (D66/D70, container-detect toolset law; C23 r1 Minor-1)"
 
 # --- g1: the grammar accept matrix, minted for real ---------------------------
 # All three lane roots, minted end-to-end against a scratch bare remote:
@@ -434,7 +444,7 @@ leg_p1() {
 }
 leg_p1 || fail "p1: see the p1 detail above"
 
-# --- n1..n5: the next-version walk (D69) ---------------------------------------
+# --- n1..n6: the next-version walk (D69) ---------------------------------------
 # One repo per case (the ledger state IS the case). STAMP rides env —
 # detect's next-n reads env YYMM for the same job, the family precedent.
 mk_ledger() { # mk_ledger <sdir> <tag-or-none>
@@ -507,6 +517,21 @@ leg_n5() {
   ok "n5: empty ledger -> exit 3 + announce, no version assumed (the C25 fallback / D71 seeding hand-off)"
 }
 leg_n5 || fail "n5: see the n5 detail above"
+
+# n6 (C23 r1 Minor-2): the decimal-coercion comment (:128-130) had no executed
+# leg — a hand-made padded ledger tag (2026.07.08) is legal grammar ([0-9]+ per
+# component) and bare $((…)) arithmetic would read the 08 as invalid octal and
+# die. Reviewer proved the answer manually (2026.7.9); this leg pins it.
+leg_n6() {
+  local s; s=$(newtmp n6)
+  mk_ledger "$s" 2026.07.08
+  hs "$SCRIPT" "$s/work" "$s/n6" STAMP=2026.7 -- next-version charts/a
+  [ "$(rc_of "$s/n6")" = 0 ] && [ "$(out_of "$s/n6")" = "2026.7.9" ] \
+    || { printf 'FAIL: n6: padded ledger 2026.07.08 + STAMP 2026.7 answered rc=%s out=%s — the 10# coercion must read the padded components as DECIMAL (08 is invalid octal to bare arithmetic) and the answer is the UNPADDED same-month walk 2026.7.9\n' "$(rc_of "$s/n6")" "$(out_of "$s/n6")" >&2; return 1; }
+  rm -rf "$s"
+  ok "n6: padded ledger 2026.07.08 + STAMP 2026.7 -> 2026.7.9 — decimal (10#) coercion executed, no octal misread (C23 r1 Minor-2)"
+}
+leg_n6 || fail "n6: see the n6 detail above"
 
 # --- c1..c7: the per-object changed set (diff-from-derived-latest) ------------
 # Shared fixture: charts/a + charts/b tagged at the seed commit, a README-
