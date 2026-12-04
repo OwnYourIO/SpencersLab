@@ -3,7 +3,8 @@
 # 2026-12-02 replaced C17's automatic per-job toggle with this: the fan path
 # carries no loglevel logic at all, and a human flips the level when an
 # API-level trail is wanted (dockerd writes API/exec logs ONLY at debug —
-# cf-159 R7 Q4 — and the /loglevel POST is a runtime flip, no restart).
+# cf-159 R7 Q4; the POST /loglevel call takes a JSON-string body with a JSON
+# media type and flips the level at runtime, no restart).
 #
 # Why ONE dispatch covers the fleet: /var/run/docker.sock is POD-LOCAL (each
 # runner pod's jobs talk to their own dockerd), so one job per runner pod
@@ -17,11 +18,12 @@
 # Dispatching mid-fan competes for runner slots: the ten cells queue behind
 # the fan's jobs (nothing here auto-cancels), each landing ~1 s once a
 # poller frees. Fail-loud by design: a red cell means that slot's daemon
-# did not answer the POST — that IS the diagnostic (no || announce arm;
+# did not answer, or answered with an error — the daemon's answer prints (no || announce arm;
 # C17's unfailable shape reported, this lane must DISTINGUISH). No ROLE
 # guard: the dispatch button is the human gate (builder-bootstrap is the
 # dispatch-only precedent — its ROLE guard protects published calendar-tag
 # mints; this lane publishes nothing, is pod-local and reverts on restart).
+# 2026-12-04: 29.9.2 (#440) took the old call shape; 29.9.3 (#444) rejects — Content-Type suspect.
 name: set dind debug level
 on:
   workflow_dispatch:
@@ -54,6 +56,7 @@ jobs:
           # fail-safe (the C16-5 leaked-literal class resolves to info here).
           if [ "$DEBUG_IN" = 'true' ]; then LEVEL=debug; else LEVEL=info; fi
           echo "slot ${{ matrix.slot }}: requesting dind LogLevel=$LEVEL"
-          curl -sf -m 5 --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
-            -d "{\"LogLevel\":\"$LEVEL\"}"
+          curl -sSf --fail-with-body -m 5 -H 'Content-Type: application/json' \
+            --unix-socket /var/run/docker.sock -X POST http://d/loglevel \
+            -d "\"$LEVEL\"" -w '\nhttp=%{http_code}\n'
           echo "slot ${{ matrix.slot }}: dind LogLevel=$LEVEL applied"
