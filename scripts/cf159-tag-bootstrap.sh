@@ -256,19 +256,59 @@ if [ "$ONLY" != charts ]; then
     [ -d "$d" ] || continue
     img=${d%/}
     img=${img##*/}
-    # A missing image on one registry is the tolerated absence the
-    # build-containers read already classifies (404-class = never published
-    # there); it is only tolerated PER REGISTRY — the calendar max over both
-    # answers the seed.
-    forge_tags=$(curl -fsSL --retry 3 -u "forge:$FORGE_PUSH_TOKEN" \
-      "$FORGE_SERVER_URL/v2/curatedforest/$img/tags/list" 2>/dev/null) \
-      || { announce "containers/$img: forge tags/list unreadable — treated as empty for this image"; forge_tags=''; }
-    ghcr_bearer=$(curl -fsSL --retry 3 -u "ghcr:$GHCR_TOKEN" \
-      "$GHCR_SERVER_URL/token?scope=repository:ownyourio/$img:pull" 2>/dev/null \
-      | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
-    ghcr_tags=$(curl -fsSL --retry 3 -H "Authorization: Bearer $ghcr_bearer" \
-      "$GHCR_SERVER_URL/v2/ownyourio/$img/tags/list" 2>/dev/null) \
-      || { announce "containers/$img: ghcr tags/list unreadable — treated as empty for this image"; ghcr_tags=''; }
+    # Read each registry answer WITH its http status and classify it (the
+    # build-containers house pattern): these reads carry the operator's own
+    # PATs, so 401/403 is a denied credential, not an absent image — a
+    # swallowed denial reads as an empty ledger and can exit the half 0
+    # having seeded nothing on a dead PAT. Only 404 is a true
+    # never-published-there absence, tolerated PER REGISTRY: the surviving
+    # side still feeds the calendar max. Any other code, and every transport
+    # error, is a malfunction rather than an absence.
+    forge_resp=$(curl -sS --retry 3 -u "forge:$FORGE_PUSH_TOKEN" -w '\n%{http_code}' \
+      "$FORGE_SERVER_URL/v2/curatedforest/$img/tags/list") \
+      || die "the forge tags/list fetch for containers/$img failed to transport (curl exited non-zero — network/TLS), not a registry answer — nothing is minted"
+    forge_code=${forge_resp##*$'\n'}
+    case "$forge_code" in
+      200) forge_tags=${forge_resp%$'\n'*} ;;
+      401|403) die "the forge registry refused the tags/list read for containers/$img (HTTP $forge_code) — env FORGE_PUSH_TOKEN is denied or expired: a rejected credential is not an absent ledger (the b5 naming law, extended to rejected envs), fix the PAT and re-run (idempotent)" ;;
+      404)
+        announce "containers/$img: forge tags/list answered 404 — never published there, tolerated per registry (the ghcr side still feeds the max)"
+        forge_tags=''
+        ;;
+      *) die "the forge tags/list for containers/$img answered HTTP $forge_code — neither a readable ledger nor the tolerated 404 absence; refusing to under-seed" ;;
+    esac
+    ghcr_resp=$(curl -sS --retry 3 -u "ghcr:$GHCR_TOKEN" -w '\n%{http_code}' \
+      "$GHCR_SERVER_URL/token?scope=repository:ownyourio/$img:pull") \
+      || die "the ghcr token exchange for containers/$img failed to transport (curl exited non-zero — network/TLS), not a registry answer — nothing is minted"
+    ghcr_code=${ghcr_resp##*$'\n'}
+    ghcr_tags=''
+    if [ "$ghcr_code" = 200 ]; then
+      ghcr_bearer=$(printf '%s' "${ghcr_resp%$'\n'*}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+      # A 200 whose body carries no token is a malfunction, not an absence:
+      # the empty bearer it implies would make the tags/list read answer 401
+      # and misattribute a registry failure to the operator's credential.
+      [ -n "$ghcr_bearer" ] \
+        || die "the ghcr token endpoint answered 200 without a token for containers/$img — a registry malfunction, not an absence (an empty bearer would fake a GHCR_TOKEN refusal at the tags/list read)"
+      ghcr_resp=$(curl -sS --retry 3 -H "Authorization: Bearer $ghcr_bearer" -w '\n%{http_code}' \
+        "$GHCR_SERVER_URL/v2/ownyourio/$img/tags/list") \
+        || die "the ghcr tags/list fetch for containers/$img failed to transport (curl exited non-zero — network/TLS), not a registry answer — nothing is minted"
+      ghcr_code=${ghcr_resp##*$'\n'}
+      case "$ghcr_code" in
+        200) ghcr_tags=${ghcr_resp%$'\n'*} ;;
+        401|403) die "ghcr refused the tags/list read for containers/$img (HTTP $ghcr_code) — env GHCR_TOKEN is denied or expired: a rejected credential is not an absent ledger, fix the PAT and re-run (idempotent)" ;;
+        404) announce "containers/$img: ghcr tags/list answered 404 — never published there, tolerated per registry (the forge side still feeds the max)" ;;
+        *) die "the ghcr tags/list for containers/$img answered HTTP $ghcr_code — neither a readable ledger nor the tolerated 404 absence; refusing to under-seed" ;;
+      esac
+    else
+      # At the token step a DENIED answer carries the absence signal itself:
+      # an unpublished ghcr repository answers 403 to the token exchange
+      # (the house read's ruling), so only here is 401/403 tolerated — the
+      # ghcr side goes empty for this image and the forge side feeds the max.
+      case "$ghcr_code" in
+        401|403|404) announce "containers/$img: ghcr token exchange answered $ghcr_code — repository reads as never-published, ghcr side treated as empty for this image (the forge side still feeds the max)" ;;
+        *) die "the ghcr token endpoint for containers/$img answered HTTP $ghcr_code — neither an absence code nor a token; refusing to under-seed" ;;
+      esac
+    fi
     ver=$(calendar_max "$forge_tags" "$ghcr_tags")
     if [ -z "$ver" ]; then
       announce "containers/$img: no calendar tag on either registry — no seed (first-fire doctrine covers it)"
