@@ -29,13 +29,16 @@
 # block below keeps even two dispatches honest. containers-build stays
 # the automatic lane.
 #
-# ROLE guard is NARROW on unset: this lane MINTS calendar tags, so it
-# belongs to the fail-safe class with main-sync/renovate/release, not to
-# containers-build's builder-class widen. A widen here would let an
-# unset-ROLE dev-role instance mint calendar releases — the role-law
-# violation the design pre-rejected. A dispatch on a dev-role instance is
-# therefore inert by guard, not by accident: the recovery story is
-# prod-role-only.
+# ROLE guard membership spans {prod, dev} (owner ruling 2026-12-04, AD-159:
+# the dev ROLE's automatic builds never mint calendar tags, so this lane is
+# the only way a dev-role instance can (re)mint the job image into its own
+# registry when its copy is missing — the single-registry walk confines
+# every mint to the dispatching instance, so a dev-role mint touches no
+# other registry). The guard stays NARROW ON UNSET: this lane MINTS calendar
+# tags, so it belongs to the fail-safe class with main-sync/renovate/
+# release, not to containers-build's builder-class widen — an unset ROLE
+# answers both membership tests false, and an unconfigured instance still
+# mints no calendar releases, the role-law violation the design pre-rejected.
 #
 # Targets (owner rulings 2026-11-22, R-B + OQ-1=B): the building
 # instance's own registry ONLY — the lane neither pushes nor reads ghcr
@@ -75,7 +78,7 @@ concurrency:
 
 jobs:
   publish:
-    if: contains(vars.ROLE, 'prod')
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7

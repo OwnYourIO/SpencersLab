@@ -562,10 +562,15 @@ change.
   fallback (its automatic trigger blocks are kept commented); reference
   `:main` (+ `pullPolicy: Always`) or a `:yy.mm.N` pin.
   `.forgejo/workflows/builder-bootstrap.yaml` is the dispatch-driven
-  recovery lane for the same calendar tags: on a `prod`-role instance it
+  recovery lane for the same calendar tags: on a `prod`- or `dev`-role
+  instance it
   (re)mints the lab's build image `containers/forgejo-runner` to that
   instance's own registry ONLY — a single-registry calendar walk, no
-  ghcr arm of any shape (owner ruling 2026-11-22, R-B + OQ-1=B) —
+  ghcr arm of any shape (owner ruling 2026-11-22, R-B + OQ-1=B; the
+  ROLE membership widened to {dev, prod} on 2026-12-04 by owner ruling
+  AD-159, because the dev ROLE's automatic builds never mint calendar
+  tags and the lane is a dev instance's only route back to a job
+  image) —
   a dispatch takes no input, the button is the whole ask — riding the
   public act-22.04 job image so it can run when the baked lab image is
   itself what needs (re)publishing.
@@ -587,6 +592,9 @@ change.
   daily Renovate pass may fire unconfigured, and a bump/publish pipeline
   even less so — the bootstrap lane mints calendar tags, so an unset ROLE
   must never let an unset-role instance mint them).
+  `builder-bootstrap.yaml`'s membership spans `{dev, prod}` (owner ruling
+  2026-12-04, AD-159); the other narrow-on-unset workflows test `prod`
+  alone.
   One shared shape, deliberate per-file polarity. Membership is not
   purely a shape change: a `dev,prod` instance runs the daily Renovate
   pass, which exact equality withheld. Substring caveat:
