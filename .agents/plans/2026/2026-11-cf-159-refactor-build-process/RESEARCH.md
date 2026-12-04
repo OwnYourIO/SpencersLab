@@ -675,3 +675,333 @@ gid-2375 stamp (still `addgroup -g 2375 -S docker` in the cli template as of tod
         C18 curl bytes (`-sf`, object body) at 45f8c46aa and C21 current bytes.
 [R8-17] kubernetes.io/docs/concepts/cluster-administration/logging (kubelet rotation 10Mi×5, `kubectl logs` = current file;
         same as R7 [18]) + LIVE Grafana MCP 2026-12-04: single Loki datasource, `pod` label values = 0 over last 6 h.
+
+---
+
+## R9 — build-state mechanism (marker branch vs per-object tags) and the chart pipeline shape (2026-12-04, owner commission)
+
+**Method.** STORM round (D53 lane, no pipeline calls) on the owner's three-part commission: the painful
+`ci/last-built` marker branch + missed manual-run credit, the slow chart bump/publish chain, and the owner's
+proposed per-object tag scheme (`charts/<name>/…`, `yyyy.mm.++`, moving `object-latest`). Sources: live `ls-remote`
+of both remotes, live registry/index/Actions-API probes from this workspace, the LIVE workflow files, and cited
+external systems (release-please, cargo-workspaces, lerna, helm chart-releaser, an industry monorepo-build plugin
+that implements exactly the owner's design, Forgejo v15.0 docs, git's ref backend). Citations `[R9-n]` resolve in
+the R9 source block. In-ticket measured numbers ride LOGSPAM.md + DECISIONS (D45/D47/D48/D52/D53/D54/D59/D60, C05/C14b/C19) — cited, not re-litigated.
+
+### The owner question answered, in one paragraph
+
+**Per-object tags are enough — people genuinely do this, and nobody in serious use keeps a separate STATE
+branch.** The exact design you sketched (per-object version tags + a "what's the latest" pointer + diff-from-that
+for rebuild decisions) is what `cargo workspaces changed` does per crate ("list crates that have changed since the
+last git tag", individual tag prefix `%n@`) [R9-11], what lerna/release-please-style monorepo tools do (`<pkg>@<version>`
+/ `<component>-<version>` tags with state in tags + a committed manifest) [R9-10][R9-12], and what at least one shipped
+Gradle plugin does literally: a `monorepo/last-successful-build` tag that "only moves on green builds; failed builds
+automatically include their changes in the next run" — your D54 re-cover law, independently reinvented [R9-13].
+"Marker STATE branches" are NOT the industry fallback — the branch-as-build-state pattern is essentially
+unfindable outside our own repo; branches carry OUTPUT (`gh-pages`, ours included [R9-3]) or release-channel state
+(release-please's pending-release PR branches), never a last-built pointer [R9-10]. One refinement to your scheme:
+consider NOT moving a `latest` tag at all — a moved tag is a FORCE-updated ref (the tool that does it documents
+force-pushing it [R9-13]; the practitioner thread on this exact pattern reports the force-move "creating headaches
+when machines disagree" and recommends immutable dated tags + consumers pick the latest [R9-14]) — instead let the
+latest per object be DERIVED by sorting that object's immutable version tags. Zero force pushes, full history
+trail, same skip logic. Our remotes are tag-CLEAN for this: the Forgejo repo has **zero git tags** today and the
+GitHub twin's 1,756 tags are all flat `<name>-<version>` with zero slashes — `charts/<name>/<version>` cannot
+collide [R9-1][R9-2][R9-5]. And it fixes your named blind spot end-to-end: a manual `select=home-assistant` run
+would move `home-assistant`'s own state (its version tag) at publish time, so the next fan diffs from there and
+skips it — today a manual lane dispatch publishes with ZERO credit (the marker only moves via `main-sync`'s
+aggregate) and the next fan re-publishes the same bytes at a new N [R9-6][R9-7][R9-8].
+
+### Grounded facts first (all live this session unless cited)
+
+| Fact | Evidence |
+|---|---|
+| Forgejo repo refs: 252 total — 117 heads (108 `renovate/*`, 2 under `heads/ci` incl. `ci/last-built` @ `086ddf896f`; `main` @ `556e7eb076`), pull refs, and **0 tags** | `git ls-remote https://git.spencerslab.com/CuratedForest/SpencersLab.git` [R9-1] |
+| GitHub twin: 2,886 refs, **1,756 tags, all flat `<name>-<version>`, zero tags containing `/`** (base 198, supabase 130, traefik 103, …); `home-assistant-1.0.16` present | `git ls-remote https://github.com/OwnYourIO/SpencersLab.git` [R9-2] |
+| gh-pages index is the chart ledger: 790 KB, 3,568 version entries; artifact URLs are `github.com/OwnYourIO/SpencersLab/releases/download/<chart>-<ver>/…tgz` | live fetch [R9-3] |
+| Forgejo Helm registry index is **anonymously readable** (`/api/packages/curatedforest/helm/index.yaml` 200) — per-chart version ledger already exists registry-side | live probe [R9-4] |
+| Image state is NOT anonymously queryable from here: ghcr token endpoint answers 401, forge `/v2/*` answers 401 without basic auth → the OCI "ask the registry" route is **unrecoverable in an agent session** (bounded: a PAT-holder could read forge; CI does, via `FORGE_PUSH_TOKEN`) | live probes [R9-5] |
+| Our images carry **no source-sha metadata** by construction: `docker build` gets only `-t` flags (build-containers.yaml:461-468) and the Dockerfiles carry no `org.opencontainers.image.revision` label; the OCI annotation EXISTS but nobody sets it here | in-tree + OCI spec [R9-6][R9-17] |
+| Chart version migration state: 10 charts on calendar `2026.x`, 65 still on `1.0.x`; calendar walk derives **per-chart N from that chart's own tree** (`cand=(Y,M,tree[2]+1)`), the `Y.M` month is the only shared stamp — per-object counters ALREADY exist at version level | grep of `charts/*/Chart.yaml` + build-charts.yaml:462-489 [R9-7] |
+| Manual-run credit, per workflow: standalone `workflow_dispatch` of build-containers / coder publishes (calendar N / template version) but **advances nothing** — only `main-sync`'s `advance-marker` writes `ci/last-built`, and `build-charts` has no dispatch arm at all (`on:` is exactly `{workflow_call}`, the D26 pin) — a manual chart "run" is dispatching the whole fan, which DOES advance and re-bumps the whole stale range | build-charts.yaml:36-39 [R9-7], build-containers.yaml:20-24,100-122 [R9-6], coder-template-push.yaml:35-36 [R9-8], main-sync.yaml:100-112,176-237 |
+| Who consumes `Chart.yaml` version: the published artifacts (cr template `{{.Name}}-{{.Version}}` [R9-9]), renovate's appset manager ONLY for `baseChartVersion` (`base`) reading the gh-pages index (renovate.json:103-108 + `services/*/prod/templates/appset.yaml` pins 1.0.198/1.0.201), and the rare `charts:` entry with a `version:` pin (e.g. `external-secrets-bitwarden: 1.0.10`). Internal charts WITHOUT a `version:` render in ArgoCD **from the git path on `main`** (`targetRevision: main` + `path:`) — the git `Chart.yaml` version is not a deploy pin for them | charts/base/templates/appset-charts.yaml:58-70,97 [R9-15] |
+| Forgejo v15.0 tag protection: Settings > Tags, glob/regex patterns, controls who may **create or update** tags; empty allow-list = nobody. With no rule configured, any write-permitted identity (the Actions same-repo credential class that already pushes `main`) may create AND update tags | Forgejo v15.0 docs [R9-16]; the lane's branch pushes on this instance are the fleet-proven credential class |
+| act/checkout tag visibility: `fetch-depth: 0` = "all history for all branches and tags"; our checkouts demonstrably receive tags (LOGSPAM measured `* [new tag]` ≈340 in checkout ref listings); lanes already consume tags via `git fetch --tags` (V-6-2) | actions/checkout v7 README [R9-18], LOGSPAM.md, build-charts.yaml:570-578 |
+
+### Q1 — build-state mechanism: are per-object tags enough, or does anyone really use a branch?
+
+**Real systems, with the exact namespaces.**
+
+- **release-please** (Google's monorepo releaser): state = per-component **git tags** (`<component>-v<version>` by
+  default; `include-component-in-tag:false` gives bare `v<version>`) PLUS a committed
+  `.release-please-manifest.json` (path→version map); release carriers are PRs, merged → tag + GitHub
+  Release [R9-10]. No state branch.
+- **cargo-workspaces**: per-crate tag prefix defaults to `%n@` (e.g. `serde@1.2.3`) alongside one global `v1.2.3`;
+  change detection is literally `cargo ws changed` = "list crates that have changed since the last git tag" — the
+  per-object diff-from-tag model, shipped [R9-11].
+- **lerna / changesets / nx**: `<pkg>@<version>` tags (the `@` form) or `name-v<version>`; scoped names put a `/`
+  INSIDE tag names routinely (`@scope/pkg@1.0.0`) — slashes in tags are normal and git-fine [R9-12].
+- **Helm chart repos** (our own publisher): `cr` treats **GitHub Releases as the version ledger** and regenerates
+  `index.yaml` from them (the index is the state artifact; release tags are `<name>-<version>` via the default
+  `release-name-template`), and it now also has `cr push` → OCI (registry-as-state). Its README mandates:
+  "**Serialize publishing jobs.** GitHub asset updates and Pages/index pushes are separate operations, with no
+  atomic transaction" — the global index step is inherently once-per-publish [R9-9].
+- **OCI-registry-as-truth for "which sha built this image"**: the spec provides
+  `org.opencontainers.image.revision` [R9-17], but our builds set no labels/annotations at all (fact table), and
+  anonymous registry enumeration of our images is unreachable from agent sessions (401s, above). Verdict for THIS
+  lab: **unrecoverable — do not plan on the registry answering "built from which commit"**; git-side tags are the
+  only readable ledger an agent (and detect) can see [R9-5][R9-6].
+- **Moving pointers in production**: docker line tags (alpine `3.25` sits next to `3.25.0` and moves with each
+  patch — live tag list [R9-20]), our own rolling `:latest`/`:main` (every container build repoints both —
+  AGENTS/container-creation law), and moving release BRANCHES (flutter-style channels, release-please's pending
+  PR branches). Moving refs are accepted practice; they are just force-updated, with the documented costs below.
+- **Marker branches**: the only real `gh-pages`-class branches are OUTPUT branches (our gh-pages index included).
+  A last-built STATE branch is a home-grown shape; the closest documented kin are exactly the tag-based patterns
+  above [R9-10][R9-13][R9-14].
+
+**Forgejo/act feasibility of the tag scheme.** (1) Moving-tag ops are ref updates under `refs/tags/`: allowed for
+the same-repo Actions credential when no tag-protection rule matches; Forgejo's rule semantics cover creation AND
+update, empty-allow-list = nobody [R9-16]. (Can't verify from here that the repo has no tag rules — owner
+one-look item.) (2) Checkout visibility: full (`fetch-depth: 0`), proven by the measured ref listings [R9-18].
+(3) Path-scoped diff from a tag (`git diff <tag>^{commit}..HEAD -- charts/<name>`) is plain git; the tag peels to
+the publish fan's tree. (4) Concurrent tag pushes across DIFFERENT object namespaces are independent last-writer
+refs — no FF negotiation at all between two objects (strictly cheaper than today's shared-branch FF dance); a
+same-object concurrent publish is prevented by the per-fan serial lane shape (one publisher per object per fan).
+(5) **Tag pushes must not re-trigger the fan**: `main-sync` triggers `push: branches: [main]` only — a
+`refs/tags/*` push does not match, structurally. (The Gradle plugin documents the loop foot-gun on tag-trigger-ALL
+CI systems [R9-13]; our filter is the documented escape; first tag push = fleet observation, bounded.)
+
+**The D/F law and the naming scheme.** Git's filesystem ref backend forbids a ref and a ref-prefix of the same
+name to coexist: if `refs/heads/a/b` exists, `refs/heads/a` cannot (and vice versa) [R9-19] — identically for
+`refs/tags/`. So `charts/home-assistant/2026.12.4` and `charts/home-assistant/latest` coexist fine (siblings
+under `charts/home-assistant/`), but a tag named exactly `charts/home-assistant` (or `charts`) can NEVER coexist
+with them. **Scheme (collision-checked against both remotes):**
+
+```
+refs/tags/charts/<name>/<Y.M.N>      # immutable, created at publish, peels to the bumped tree
+refs/tags/charts/<name>/latest       # OPTIONAL moving convenience pointer (pure pointer, always force-moved to the newest version tag)
+refs/tags/containers/<name>/<yy.m.N> # only if containers join git state (owner Q)
+refs/tags/templates/<name>/<short-sha-or-Y.M.N>  # coder lane (owner Q)
+```
+
+- vs the GitHub twin's 1,756 flat `<name>-<version>` tags: **no collision** — different repo (mirrors push
+  branches only, tags never cross today [R9-7][R9-8]) and different shape; 0 slash-tags exist on either remote
+  [R9-1][R9-2].
+- The forbidden names are exactly the object paths themselves (`charts`, `charts/<name>`, `containers/…`) — the
+  scheme never creates those, and one suite leg should keep asserting it (a future `git tag charts/foo` would
+  start failing, loudly, the next publish of `foo` — the failure is self-announcing [R9-19]).
+- Version-tag placement must be the POST-bump commit (= the D53 `bump_sha` endpoint rule expressed as a tag) or
+  the next per-object diff re-enters the bump commit's own `Chart.yaml` edit and the double-bump returns.
+
+**Verdict — yes, the tag scheme fully replaces `ci/last-built`, and improves the laws we bled on:**
+
+- **(a) Manual-run credit: works end-to-end.** The publish leg moves the object's own tag as its last step
+  (green-only); any manual `select` run that publishes therefore buys credit immediately — exactly the owner's
+  complaint, structurally cured. Every primitive (ls-remote reads, full fetch, same-repo push) is fleet-proven;
+  the tag push itself is the one new verb (bounded: first push = observation).
+- **(b) D54 red-freeze becomes per-object and BETTER.** "Move the pointer only on green" is naturally per-object:
+  a red chart lane freezes ITS pointers only; the D60/C19 run-wide-`failure()` class (run #438 froze marker AND
+  sync behind an expired mirror PAT) dies with the aggregate marker job — the aggregate needs-gate only exists
+  because one branch ref had to summarize every lane. Red-freeze/re-cover is preserved verbatim per object.
+- **(c) Multi-repo fan: tags stay Forgejo-local**, exactly like the marker is today (D54 locality
+  main-sync.yaml:109-112): mirrors push configured branches only, the GitHub twin never receives them, and cr's
+  `<chart>-<version>` releases keep living on GitHub only. No forge→forge tag sync (a mirrored moving tag would
+  import force-push into the D15 no-force mirror law — stay instance-local).
+- **(d) Coder lane: state today = marker (detect) + Coder-side version names from the short HEAD sha**
+  (`scripts/coder-template-push.sh:44-64` — Coder itself is the artifact ledger, like the container registries).
+  Per-template pointer tags are OPTIONAL; the lane can adopt them in phase 2 without touching the chart lanes.
+- **(e) Per-object counters: no downstream break, because versions are ALREADY per-object.** The calendar walk
+  derives each chart's N from its own tree (fact table); tags mirror Chart.yaml versions 1:1. Consumers read the
+  ARTIFACT version (index entries, release tags, `baseChartVersion` pins via renovate, `version:`-pinned appset
+  entries), not the pointer; internal charts deploy from the git path at `main`, where the version string is
+  metadata only [R9-15]. Shared `Y.M` month vs independent months is a style choice (owner Q).
+
+### Q2 — chart pipeline shape and speed
+
+**Cost map (measured, LOGSPAM + live-fires; per fan-push on main):** fan #337 = **16m56s**, 4,851 log lines; the
+`build-charts` job alone = **~71% of the run** (~12 min) [R9-22]. Inside it:
+
+| Component | Cost | Note |
+|---|---|---|
+| detect (`changes`) | ~10-50 s | owner-read correct: NOT the problem (coder 10 s, containers 47 s) |
+| per-job fixed cost × (1 + K test cells + 3 publish/bump jobs) | minutes | each job: full-depth checkout (~2 s fetch + ref enumeration) + **77-repo `helm repo add` pass** + runner schedule; ref enumeration ~976 ln was LOGSPAM's top noise item |
+| `test-build` matrix (K cells) | "few minutes" (owner) | per cell: checkout + repo-add + `helm dep update` (1 chart) + lint + package — real work is seconds; overhead dominates |
+| `bump` | **1m42s–1m48s** (#430/#435) | the ~90 s is the D47.1 **full-tree `helm dependency update`** (75 charts) + published-index curl; the commit+push roundtrip itself is sub-second |
+| `release` (GitHub) | grows monotonically | `cr upload` WAN push + `cr index` **rebuilds the global index from ALL 1,756 releases** — a growth tax independent of the changed set [R9-9] |
+| `forgejo-publish` | parallel to `release` | cr package (changed set) + curl upload, skip-if-in-index |
+
+So the minutes are: **(1) per-cell/per-job fixed overhead** (checkout + 77-repo repo-add + dep chatter, ×
+job count), **(2) the full-tree dep self-heal inside bump**, **(3) the serial global index rebuild + WAN upload**.
+"Git pull/push around each bump" is NOT where the time is — the push is sub-second and the retry loop is already
+exactly the owner's pull-before/push-after shape (5 attempts, fetch remote tip, re-derive, plain push, FF-refusal
+re-loops; build-charts.yaml:371-526).
+
+**Options, with costs.**
+
+- **(A) Per-object parallel PIPELINES (detect→test→bump→publish per chart; owner's literal proposal).** The git
+  write is the problem: every `Chart.yaml` bump is a commit to `main`, so N concurrent bump jobs = N-way
+  lost-update contest — today's 5-attempt re-loop per bumper, worst-case O(N²) attempts, Forgejo concurrency
+  best-effort (build-charts.yaml:319-322 comment). Worse, each retry re-pays the full-tree self-heal. Verdict:
+  **slower than today unless combined with (C) (no git bump at all)**. What is right about it — per-object
+  parallelism for everything that does NOT write shared history — lands in (B), and per-object STATE in R9-Q1
+  (which also shrinks K to the actually-dirty objects per fan, the biggest real win).
+- **(B) Keep the single bump (one writer on main); parallelize test (already a matrix) AND publish per chart.**
+  `release`/`forgejo-publish` become per-chart matrices (`cr package` + upload per chart, `fail-fast:false`),
+  followed by ONE index step (`cr index --push`, exactly once — mandatory serialization [R9-9]) and the forge
+  registry pushes as today. The bump commit stays the barrier. Saves publish wall-clock to the slowest single
+  upload; keeps every law and every suite pin class. Cost: S, no semantics change (C03's changed-set scoping
+  already feeds it). Additionally cheapen the fixed overhead: scope the D47.1 full-tree self-heal — its stated
+  rationale ("`cr package` Build()s EVERY chart EVERY fire") is **stale since C03/D3 scoped cr to the changed
+  set**; scoping the heal to the changed set + a drift-guard for the rest saves most of bump's ~90 s, but it
+  amends a named ruling (owner word needed).
+- **(C) DERIVED versions — stop committing Chart.yaml bumps.** Compute `Y.M.N` at package time from the
+  per-object tags (or the two anonymously-readable indices [R9-3][R9-4]), `helm package`/`cr` under the derived
+  version, publish, move/create the object's tag at the event sha. Consumers checked in Q1(e): ArgoCD internal
+  charts render from git paths (version not a pin) [R9-15]; renovate tracks `baseChartVersion` against the
+  PUBLISHED index (unaffected); version-pinned entries read artifact versions (unaffected). **Removes**: the bump
+  job entirely (~2 min + full-tree heal + retry loop), the `bump_sha` output + the C05 F3 sanitizer + the D53
+  endpoint rule (no bump commit ⇒ the event sha IS the endpoint — the sanitizer's whole reason-for-being
+  evaporates), and the lost-update class. **Costs honestly**: `Chart.yaml` `version:` in git goes stale (or
+  gets a sentinel convention — the AGENTS.md new-chart rule and the "versions CI-only" law text would need
+  re-truthing); ticket suites pin the bump shape heavily (t-families); operators reading `git` for "what version
+  is home-assistant" must read `git tag -l 'charts/home-assistant/*' | sort -V` instead (make it a documented
+  one-liner). This is the minutes-killer but it re-opens the version-law ticket — an owner ruling, not a chunk.
+- **(D) release-please-style RELEASE PRs.** Buys changelogs and human release-gating; buys ZERO speed (the tag
+  scheme already buys the state clarity) and adds human merge latency to a direct-push CI that demonstrably works
+  (this repo's whole cf-55/cf-159 history is direct-push with FF-only safety). **Reject**, recorded with reason.
+
+**3-line speed verdict.** The minutes live in per-job fixed overhead (checkout + 77-repo repo-add + full-tree dep
+self-heal) and the serial global publish tail — not in detect, and not in git push. Fastest safe change: per-object
+tag state (shrinks work to truly-dirty objects and kills double-publish credit loss) + per-chart publish matrices
+with ONE index step + changed-set-scoped self-heal (amends D47.1). The big one is derived versions (C): it deletes
+the whole bump leg and the sanitizer family, at the cost of re-truthing the Chart.yaml-version law.
+
+### Q3 — recommended end state for THIS engine
+
+**State refs (per lane):** `refs/tags/charts/<name>/<Y.M.N>` immutable + `charts/<name>/latest` OPTIONAL
+(derived-latest by default; if the owner wants the convenience pointer, define it as a pure force-moved pointer —
+the ONE sanctioned force-move exception, or skip it; the practitioner record on moved tags is [R9-14]). Containers:
+keep registry-as-ledger for now (the calendar-N union walk already reads it; git tags optional for symmetry, owner
+Q). Coder: per-template pointer tag in phase 2 or never (Coder is its own ledger).
+
+**Job graph (target):** `changes` (detect reads each object's own tag set; per-object base = newest version tag's
+commit, else `ci/last-built` fallback during migration, else full-set bootstrap — the existing first-fire doctrine
+per-object) → `test-build` matrix (unchanged shape, K = dirty objects only) → `bump` single writer (until C; then
+vanishes) → `publish-github` matrix + `publish-forge` matrix (per chart; create the object's version tag on green)
+→ `index` (`cr index --push`, once) → `lane-complete`. `main-sync` keeps the builder-wait gate for `push-argocd`
+(D59 half) on needs-scoped `.result` arms (C19); `advance-marker`, `ci/last-built`, the `bump_sha` sanitizer
+region and the marker-branch suite families RETIRE after the cutover.
+
+**Migration (no fan broken mid-flight):**
+1. Seed: owner (or a boot fan) creates `charts/<name>/<current-version>` tags for all 75 charts peeled at the
+   CURRENT `ci/last-built` sha — one-time, makes the tag universe complete to "published == covered".
+2. Dual-write window (2-3 fans): publish legs additionally create the immutable version tags (and optionally move
+   latest); `advance-marker` keeps running UNTOUCHED; a new detect arm computes the per-object set and only
+   LOGS it alongside the marker-derived `CHARTS` (shadow comparison, one fan minimum — this is the observation).
+3. Cutover: detection reads per-object tags (marker remains the documented fallback for objects without tags);
+   `advance-marker` stays for N more fans as a live rollback (its writes become redundant-but-harmless), then is
+   retired by a later chunk with its gate/suite fold.
+4. Rollback = flip one detect variable back to `marker`; the branch was kept advanced for the whole window, so
+   rollback loses nothing. Switching is fan-atomic (pointers are read once at detect, written after publish).
+   Byte-frozen throughout: D49/D52 materialization law (lane-complete jobs), leg-guards, role guards, D53 lane,
+   GitHub Releases + gh-pages contract (the owner's byte-stable consumer law), forge helm registry, mirror/argocd
+   fan-outs, all ROLE polarity laws.
+
+**Option table.**
+
+| # | Option | Kills | Costs / risk | Laws touched |
+|---|--------|-------|--------------|--------------|
+| A | per-object bump+publish pipelines, pull-before/push-after | serial test/bump | N-way main-write contests, retry storm, slower than today | D54-adjacent, needs new law |
+| B | single bump + per-chart publish matrices + one index step + scoped self-heal | publish tail, ~90 s of bump | S-size; cr serialization respected [R9-9] | D47.1 rationale stale — owner word |
+| C | derived versions (no Chart.yaml commits), version from tags/indices | bump job, sanitizer family, lost-update class | version-law re-truth; stale Chart.yaml; suite re-pins | owner ruling |
+| D | release-please PR flow | nothing measurable here | human latency, second state system | reject |
+| **R9 core** | per-object version tags (+ optional latest) replacing `ci/last-built` | marker pain, manual-run credit loss, D60 run-wide freeze | tag push = new verb (bounded, first fan = observation); D-F guard leg | D54 evolves (append-only), new naming law |
+
+**Open questions for the owner's batched round (8):**
+1. Tag namespace: approve `charts/<name>/<Y.M.N>` (+ forbidden-name law for the object paths)? `latest` moving
+   tag wanted (force-move exception) or derived-latest (no force anywhere — recommended)?
+2. Do containers/coder join git-tag state now, later, or keep registry/Coder-as-ledger (recommended: containers
+   no, coder phase-2-optional)?
+3. Per-object counters: keep the shared `Y.M` month stamp (cosmetic lineage today) or go fully independent per
+   object? (Versions are already per-object; this is style.)
+4. Derived versions (C): adopt in this ticket, a later ticket, or not at all? (Decides bump's fate + the
+   `Chart.yaml` stale-version convention + the AGENTS.md re-truth set.)
+5. Self-heal scoping (B): change-set-only `helm dependency update` + drift-guard, amending the D47.1 named
+   rationale (whose premise died with C03/D3)?
+6. Manual `select` runs on green publish SHOULD move the object pointer (that's the credit) — confirm that manual
+   dispatch gains the publish+tag step where today it is chart-lane-impossible (build-charts has no dispatch arm)?
+7. Tag protection on the repo: confirm none is configured (or mint an allow rule for the runner identity) — the
+   one instance-side precondition [R9-16].
+8. Bump-commit retention under B/C: `chore(release)` commits stay in history forever today — keep (audit trail,
+   current law) — and does the pointer-tag ledger change the owner's preference on their retention?
+
+**Contradictions & weights.** The one genuine split in the literature: moving-pointer camp (docker line tags,
+the Gradle plugin, :latest — convenience, force-update tax, cache-invalidation and "machines disagree"
+headaches [R9-14][R9-13]) vs immutable-tag-pick-latest camp (the same HN thread's top answer; cargo-workspaces'
+per-tag baselines; our own D54 no-force doctrine [R9-11]). Weighted decisively toward immutable + derived-latest:
+it is a strict superset of the owner's scheme's benefits with zero new force-push law. Nobody surveyed uses a
+state branch; the branch shapes that exist (gh-pages, release-please PR branches) are OUTPUT or CARRIER branches,
+which our design keeps unchanged.
+
+**Reliability notes (peer review).** 9/10 on "tags are enough" (multi-system convergence + a literal
+last-successful-build-tag tool + our own primitives proven on this engine); 8/10 on the Q2 cost attribution
+(ticket-measured bump/detect/log numbers, but per-step durations are not exposed by the anonymous Actions API —
+the jobs endpoint 404s anonymously [R9-21], so the per-cell checkout+repo-add share is inferred from LOGSPAM line
+shares + offline fetch timings, bounded); 7/10 on tag-push-with-job-token on this exact Forgejo build (docs say
+tag rules govern create/update [R9-16]; the instance's rule state and first push are unverified — Q7/Q3 cover
+it); blind spot nobody's survey covers: Forgejo-side ref-count growth feeding back into checkout cost (tags
+enumerate in ref listings; ~150 new tags/yr is noise vs the 636-branch listing we already quieted, but the -q
+posture should be re-checked at cutover). No perspective disputes that detect speed and the consumer contract are
+safe; the version-LAW question (C) is policy, left to the owner.
+
+**Sources (R9, read/probed 2026-12-04).**
+[R9-1] LIVE `git ls-remote https://git.spencerslab.com/CuratedForest/SpencersLab.git` — 252 refs: 117 heads
+        (108 renovate/*, ci/last-built 086ddf896f…, main 556e7eb076…), pull refs, 0 tags.
+[R9-2] LIVE `git ls-remote https://github.com/OwnYourIO/SpencersLab.git` — 2,886 refs, 1,756 tags, 0 with `/`,
+        flat `<name>-<version>` census (base 198, supabase 130, traefik 103, zigbee2mqtt 79, …).
+[R9-3] LIVE `https://ownyourio.github.io/SpencersLab/index.yaml` — 790,787 B, 3,568 `version:` entries,
+        release-download URLs, home-assistant newest entry 1.0.16.
+[R9-4] LIVE `https://git.spencerslab.com/api/packages/curatedforest/helm/index.yaml` — anonymous 200, full
+        per-chart ledger (389ds 1.0.17 …).
+[R9-5] LIVE anonymous probes: ghcr `/token?scope=repository:ownyourio/forgejo-runner:pull` → 401 UNAUTHORIZED;
+        `git.spencerslab.com/v2/*` → 401 (basic auth required) → image state not agent-reachable (bounded).
+[R9-6] In-tree: build-containers.yaml:20-24 (marker belongs to no registry, READ-ONLY), :100-122 (dispatch
+        select arm), :461-476 (build args = tags only, no --label/--annotation).
+[R9-7] In-tree: build-charts.yaml:36-39 (`on:` exactly workflow_call — no dispatch hatch), :371-526 (bump
+        5-attempt fetch/reset/commit/plain-push loop), :462-489 (per-chart calendar walk), main-sync.yaml:100-112
+        (single writer, Forgejo-local marker), container-creation skill (no manual tags; union-max N walks).
+[R9-8] In-tree: coder-template-push.yaml:35-46 (dispatch never advances the marker),
+        scripts/coder-template-push.sh:44-64 (version name = checked-out short HEAD sha).
+[R9-9] helm/chart-releaser README — release-name-template `{{.Name}}-{{.Version}}`; index rebuilt from Releases;
+        "Serialize publishing jobs … no atomic transaction"; `--skip-existing`; `cr push` OCI.
+        github.com/helm/chart-releaser (main README, fetched 2026-12-04).
+[R9-10] googleapis/release-please README + docs/manifest-releaser.md — Release-PR flow; merge → tag + GitHub
+        Release; manifest state file; `<component>-v<version>` default tag; helm release-type.
+[R9-11] pksunkara/cargo-workspaces README — `cargo ws changed` = "changed since the last git tag";
+        `--individual-tag-prefix` default `%n@`; `--no-global-tag`; fixed/independent modes.
+[R9-12] lerna tag convention `<name>@<version>` (lerna tagVersionPrefix docs via commit mirrors; git-automation.com
+        monorepo-tagging summary confirming `@scope/pkg@1.0.0` slash-names are git-legal).
+[R9-13] doug-hawley/monorepo-build-release-plugin README — `monorepo/last-successful-build` tag "only moves on
+        green builds; failed builds automatically include their changes in the next run"; per-project tags
+        `release/api/v1.2.0`; "releaseChanged force-pushes the tag … filter tag triggers to version patterns";
+        `git push --atomic`.
+[R9-14] news.ycombinator.com/item?id=31482673 (2022) — the company-tag-as-last-successful-build practice, the
+        `--force`-move headaches + machines-disagree report, and the dated-tags-pick-latest recommendation.
+[R9-15] charts/base/templates/appset-charts.yaml:58-70,97 (no-version entries render from git `path:` on
+        `targetRevision main`; version-keyed entries pin the artifact) + services/*/prod/templates/appset.yaml
+        (baseChartVersion pins 1.0.198/1.0.201; renovate appset regex renovate.json:103-108).
+[R9-16] Forgejo v15.0 docs `user/repository/protection` (codeberg raw) — Settings > Tags, glob/regex patterns,
+        "permission to create or update Git tags", empty allow-list = nobody.
+[R9-17] opencontainers/image-spec annotations.md — `org.opencontainers.image.revision` is the defined source-rev
+        annotation (builder-set, otherwise absent).
+[R9-18] actions/checkout v7 README — `fetch-depth: 0` = "all history for all branches and tags"; `fetch-tags`
+        default false (matters only at fetch-depth > 0).
+[R9-19] git/git commit cbe7333 ("refs: speed up is_refname_available") — "Our filesystem ref storage does not
+        allow D/F conflicts; so if refs/heads/a/b exists, we do not allow refs/heads/a to exist (and vice versa)"
+        — the D/F law for loose refs (same backend for refs/tags).
+[R9-20] LIVE `hub.docker.com/v2/repositories/library/alpine/tags` — line tags coexist with patch tags
+        (3.25 + 3.25.0, 3.24 + 3.24.4, …): the production moving-line-tag shape.
+[R9-21] LIVE Forgejo Actions API — `/api/v1/repos/…/actions/runs` anonymous 200 (ids/conclusions only),
+        `/actions/runs/{id}/jobs` 404 anonymously → per-step durations unrecoverable from this workspace (bounded).
+[R9-22] Ticket evidence: LOGSPAM.md (fan #337 16m56s/4,851 ln; build-charts 71%; ref enumeration ~976 ln; helm-dep
+        ~700 ln; #335 died 15m31s), DECISIONS D45-D60 (bump 1m42s/1m48s; detect 47s/10s; D54 single-writer;
+        D60 run-wide failure() class; C19 needs-scoped gates).
