@@ -28,14 +28,23 @@
 # never leave a stale anchor red-free.
 # C17 (dind prevention package) added t24 (the then-14-site dind debug toggle
 # roster across the four fan workflows), t25 (the job-timeout grid over all
-# 19 jobs + step-level 3 on exactly the nine output-free diag/leg-guard
+# 20 jobs + step-level 3 on exactly the ten output-free diag/leg-guard
 # steps) and t26 (the five uses: call jobs carry no steps). C18 (owner ruling
 # 2026-12-02: "create a separate workflow that accepts input") REMOVED those
-# 14 in-lane toggles: t24 now pins the replacement dispatch-only
-# set-dind-debug.yaml lane and sweeps the fleet for zero toggle strings, t27
-# covers that file's timeout shape, t13 is back to one run block, and the t10
+# 14 in-lane toggles: t24 pinned the replacement dispatch-only
+# set-dind-debug.yaml lane and swept the fleet for zero toggle strings, t27
+# covered that file's timeout shape, t13 is back to one run block, and the t10
 # curl ban is whole again (no socket-call exception). C17-A3 stands: the grid
 # t25 pins is unchanged, as is the chart-side dind pin (outside this suite).
+# C22 (2026-12-04, owner ruling on the RESEARCH.md R8 verdict) RETIRED the
+# lane: POST /loglevel never existed on any Engine release (every dispatch
+# could only ever print a 404), and the lever moved to the chart's
+# runner.dind.debug daemon.json switch + the owner-run SIGHUP runbook
+# (DECISIONS D65). t24 and t27 retired with the file — leg numbers stay
+# burned, suite 28 -> 26 — and the string-level toggle sweep died with t24;
+# its regrowth fence is now STRUCTURAL: forgejo-ci-surface t1 (workflow
+# set-equality) rejects a re-added lane file, and t45's per-file run-block
+# counts reject bolted-in toggle blocks.
 # C19 (D60, evidence run #438) re-aimed the two gated caller gates: on Forgejo
 # 15.0.10 a job-level run-wide failure read lets ANY unrelated red job freeze
 # the release tail, so both gates are NEEDS-SCOPED — one success-or-skipped
@@ -44,10 +53,10 @@
 # two needs lists differing) and t28 fences the gate scope from a second,
 # independent code path (AC2).
 #
-# Static except the t24 exec sub-leg (C21): that leg runs the lane's EXTRACTED
-# curl bytes against a local AF_UNIX stub daemon with the workspace curl —
-# socket-local, no network egress. Everything else is purely static: no
-# network, no runner; bash reads the file, python3 parses it per leg.
+# Purely static — no network, no runner; bash reads the file, python3 parses
+# it per leg. (The C21 t24 exec sub-leg retired WITH the lane at C22; the
+# exec-vs-stub pattern itself lives on in DECISIONS D62/D65 for any future
+# lane http call.)
 # Convention of tests/services/infra-forgejo.sh.
 #
 # pyyaml binds the trigger-leg shape: YAML 1.1 resolves the bare `on:` key to
@@ -581,7 +590,7 @@ for pat, why in (
         ('X-Forgejo-Event', 'the event-header gate survives — the job knows its own ref, no gate header is needed'),
         ('X-GitHub-', 'a GitHub-shaped header survives — the dual-dialect delivery dies with the relay'),
         ('openssl dgst', 'an openssl signing line survives — the crypto layer is gone (plan: no HMAC, R5)'),
-        ('curl', 'a curl invocation survives in the fan file — the transport-era ban is whole again at C18: the C17 dind toggle was the only sanctioned socket call and it is gone (the loglevel lever now lives in set-dind-debug.yaml, t24), and this file runs no HTTP client'),
+        ('curl', 'a curl invocation survives in the fan file — the transport-era ban is whole again at C18: the C17 dind toggle was the only sanctioned socket call and it is gone (the loglevel lever moved to the chart runner.dind.debug daemon.json switch when the lane retired at C22 per RESEARCH R8), and this file runs no HTTP client'),
         ('json.dumps', 'a payload builder survives — no webhook payload exists any more'),
         ('ARGOCD_HOOK', 'a relay-era vault key name survives — the pair is disposed (C07/C08 delete it instance-side)'),
         ('hook-relay', 'the retired job name survives anywhere in the file'),
@@ -601,7 +610,7 @@ PY
 then
   fail "t10: see the t10 detail above"
 fi
-ok "t10: zero HMAC/header/crypto/payload/relay-key/hook-relay literals, ZERO curl anywhere in the file (the C17 dind-toggle exception retired with the toggle at C18 — the dind loglevel lever is set-dind-debug.yaml's alone, t24), the dead ARGOCD_SYNC_TOKENS / cat:token shapes, and zero concrete pair names anywhere — the transport layer AND the superseded blob grammar AND any fleet enumeration stay gone from the file (C06 AC2 + C13 AC2 belt; C18 re-strengthens the curl ban)"
+ok "t10: zero HMAC/header/crypto/payload/relay-key/hook-relay literals, ZERO curl anywhere in the file (the C17 dind-toggle exception retired with the toggle at C18; the C18 lane retired at C22 too — the dind loglevel lever is the chart's runner.dind.debug daemon.json switch, no lane and no socket call anywhere), the dead ARGOCD_SYNC_TOKENS / cat:token shapes, and zero concrete pair names anywhere — the transport layer AND the superseded blob grammar AND any fleet enumeration stay gone from the file (C06 AC2 + C13 AC2 belt; C18 re-strengthens the curl ban)"
 
 # --- t11: the moved invocation surface, swept (C07: home is push-argocd) ----
 # The pinned invocation, the EVT_REF/GH_REF chain and the env-mapping contract
@@ -1698,267 +1707,14 @@ then
 fi
 ok "t23: the close-fence law + the C16 materialization law — every callee reached through advance-marker's/push-argocd's needs: (derived from the CALL edges) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts-on-dev false is the cited OQ-C16-a allow-list); the re-truthed advance-marker comment names D49+#430 AND D52+#433/#434, the close-hypothesis dead phrases are GONE, and past-tense close claims ride only on cited evidence; the C19 arms stay byte-frozen at their derived values and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
 
-# --- t24: the dind loglevel dispatch lane + the toggle-supersession sweep (C18 Task 2, AC3) --
-# C17's 14 in-lane `dind debug toggle` steps died at the owner ruling of
-# 2026-12-02; the lever is now ONE human-dispatched workflow. This leg is the
-# AC3 battery in leg form: dispatch-only on:, the `debug` string input, one
-# job, ten STATIC matrix cells with fail-fast false, ubuntu-latest, and the
-# curl call byte-pinned to what POST /loglevel takes (C20/D61: a JSON media
-# type header, a JSON-string body, -m 5 on the pod-local unix socket, POST to
-# http://d/loglevel) plus the flags that make a red cell INFORMED —
-# --fail-with-body keeps the daemon's error answer where -f discarded it, and
-# -w writes http=<code> outside that suppression, so http=000 separates
-# never-answered from answered-an-error. The curl FAILS LOUD: C17's unfailable
-# `|| echo` announce is inverted here on purpose (C18-D5) — a lane a human
-# dispatched must answer green=applied / red=did-not-apply, and an
-# announce-continue would erase the distinction the dispatch asked for. The
-# three negative pins below keep the reverted call shapes out of the run block
-# so a revert reddens instead of returning silently. The sweep half fences the
-# supersession:
-# zero `dind debug toggle` / `DIND_DEBUG` strings anywhere under the fleet dir,
-# so a re-added in-lane toggle reddens instead of silently resuming the
-# fan-path loglevel logic. Sweep method: the fleet dir of $WF (w12's
-# convention) — for mutation tests, stage a copy of the FULL fleet directory so
-# the sweep and the lane file resolve together.
-# C21 (curl#9221): the post-land dispatch answered the shape question the C20
-# fold left open — the 29.9.3 fleet never saw a request: the runner's curl
-# 8.5.0 treats -f and --fail-with-body as mutually exclusive and usage-exits 2
-# on the C20 cluster -sSf --fail-with-body. The flag cluster lost the f (-sS +
-# --fail-with-body, the f pinned out below), and the leg no longer trusts
-# pinned bytes alone: the exec sub-leg at the end of the block EXECUTES the
-# extracted curl statement against a local AF_UNIX stub daemon. Honest bound
-# (C21-D3): a relaxed host curl passes the exec scenarios on BOTH byte sets,
-# so the teeth against an f re-add are the static pins; the leg's teeth are the
-# usage-error class on strict curls and any future flag defect the pins cannot
-# see.
-if ! python3 - "$WF" <<'PY'
-import http.server, os, re, shutil, socket, subprocess, sys, tempfile, threading, yaml
-
-fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
-LANE = os.path.join(fleet, 'set-dind-debug.yaml')
-TOKENS = ("set -euo pipefail",
-          "DEBUG_IN='${{ forgejo.event.inputs.debug }}'",
-          "= 'true'",
-          "curl -sS --fail-with-body -m 5 -H 'Content-Type: application/json'",
-          "--unix-socket /var/run/docker.sock -X POST http://d/loglevel",
-          "-d \"\\\"$LEVEL\\\"\"",
-          "-w '\\nhttp=%{http_code}\\n'",
-          "LogLevel",
-          "requesting dind LogLevel")
-# w12's dead vocabulary, fragment-joined so this file never holds a joined
-# literal a repo-wide sweep would scan for.
-DEAD = ["skips the whole " + "matrix", "reading as a " + "skip",
-        "skipped as if-" + "cells", "as an if-" + "cell"]
-
-
-def need(cond, msg):
-    if not cond:
-        print(f'FAIL: t24: {msg}', file=sys.stderr)
-        sys.exit(1)
-
-
-need(os.path.isfile(LANE),
-     f'{LANE} absent — C18 Task 2 lands the dispatch-only lane that replaced the 14 removed in-lane toggle steps (designed red until the file exists)')
-raw = open(LANE).read()
-try:
-    doc = yaml.safe_load(raw) or {}
-except yaml.YAMLError as exc:
-    need(False, f'{LANE} does not parse as YAML: {exc}')
-
-# YAML 1.1 resolves the bare `on:` key to True, so the key set is normalised
-# before it is compared.
-keys = {('on' if k is True else k) for k in doc}
-need(keys == {'name', 'on', 'jobs'},
-     f'top-level keys are {sorted(keys)}, expected exactly name/on/jobs (AC3 — a bare dispatch workflow; concurrency/env/permissions blocks are not this lane\'s to own)')
-on = doc.get(True) if True in doc else doc.get('on')
-need(isinstance(on, dict) and list(on) == ['workflow_dispatch'],
-     f'on: carries {list(on) if isinstance(on, dict) else on!r}, expected workflow_dispatch ONLY — a push/schedule arm would put a fleet-wide loglevel flip on an automatic path; the dispatch button is the gate (C18-D3)')
-inp = ((on.get('workflow_dispatch') or {}) if isinstance(on, dict) else {}).get('inputs', {}).get('debug')
-need(isinstance(inp, dict) and inp.get('type') == 'string' and inp.get('required') is False and inp.get('default') == '',
-     f"the dispatch input is {inp!r}, expected debug typed string, required false, default '' (exactly 'true' -> debug and anything else -> info is the input contract; the normalize is the fail-safe, C18-D4)")
-jobs = doc.get('jobs') or {}
-need(list(jobs) == ['set-dind-debug'],
-     f'jobs are {sorted(jobs)}, expected the single set-dind-debug job — the matrix fans it; a second job would POST twice per slot and double the fleet-wide writes per dispatch')
-job = jobs['set-dind-debug']
-need(job.get('runs-on') == 'ubuntu-latest',
-     f"runs-on is {job.get('runs-on')!r}, expected ubuntu-latest (the label the runner fleet advertises in charts/forgejo-runner/values.yaml — a cell must land on a runner pod, where the pod-local docker.sock is)")
-st = job.get('strategy') or {}
-need(st.get('fail-fast') is False,
-     f'strategy.fail-fast is {st.get("fail-fast")!r}, expected False — the engine default cancels sibling cells at the first red, and one unreachable daemon must stay exactly ONE red cell (the per-cell verdict is the whole diagnostic, C18-D2)')
-cells = (st.get('matrix') or {}).get('slot')
-need(cells == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-     f'matrix.slot is {cells!r}, expected the static list [0..9] — ten capacity-1 poller slots, so every runner pod\'s pod-local daemon gets one job; a fromJSON/dynamic list could empty the matrix and materialize zero jobs (the C16/D52 class this lane is built to avoid)')
-steps = job.get('steps') or []
-need(len(steps) == 1,
-     f'the job carries {len(steps)} steps, expected exactly 1 (input normalize, POST, echoes) — no checkout: the job needs no repo, and a step that touches the working tree would need one')
-run = str(steps[0].get('run') or '')
-for tok in TOKENS:
-    need(tok in run,
-         f'the run block lost {tok!r} — the pinned call contract: the shell head, the quoted forgejo.event.inputs.debug read, the exactly-true normalize, and the POST to http://d/loglevel over the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus a JSON-string body) with the informed-failure flag cluster (-sS with --fail-with-body, the fail flag that also prints the daemon error body — the f must not rejoin it, curl#9221 — and -w prints http=<code> on every attempt), then the requested-level echo (the echo names the level BEFORE the POST, so a wedged daemon still logs what was asked)')
-need('\\"LogLevel' not in run,
-     'the run block carries the superseded object body again — POST /loglevel takes a JSON STRING body and the media type moves with it (C20-D1: send the contract, or the cell measures curl defaults instead of the daemon)')
-need('curl -sf' not in run,
-     'the run block reverted to plain -sf — -S is what keeps the transport reason on a red cell (C20-D3), and -sS with --fail-with-body is the informed-failure pair (C20-D2, C21)')
-need('curl -sSf' not in run,
-     'the f is back on the curl cluster — curl#9221 makes -f and --fail-with-body mutually exclusive: the runner curl 8.5.0 usage-exits 2 before connecting, so every cell dies with the request never sent (the C21 post-land reds; --fail-with-body alone IS the fail flag)')
-need('||' not in run,
-     'the run block carries a || arm — this lane FAILS LOUD by design (C18-D5): an announce-continue turns an unreachable daemon into a green cell, which is the one lie the dispatch cannot survive')
-vault = sorted({m.group(0) for m in re.finditer(r'\b(?:vars|secrets)\.[A-Za-z_][A-Za-z0-9_]*', raw)})
-need(not vault,
-     f'the lane reads {vault} — the input rides forgejo.event.inputs.debug and nothing else; no repo var or credential is this lane\'s business (C18-D7)')
-
-
-def if_path(node, path='doc'):
-    """Path to the first node carrying an if: key, or None."""
-    if isinstance(node, dict):
-        if 'if' in node:
-            return f'{path} carries if:'
-        for k, v in node.items():
-            hit = if_path(v, f'{path}.{k}')
-            if hit:
-                return hit
-    elif isinstance(node, list):
-        for i, v in enumerate(node):
-            hit = if_path(v, f'{path}[{i}]')
-            if hit:
-                return hit
-    return None
-
-
-hit = if_path(doc)
-need(hit is None,
-     f'{hit} — the lane carries zero conditionals (D52-safe by construction: every declared cell materializes); an if: here is a slot that silently never reports')
-dead_hits = [d for d in DEAD if d in raw]
-need(not dead_hits,
-     f'w12 dead phrasing in {os.path.basename(LANE)}: {dead_hits} — the falsified matrix-skip claim and the if-cell coinages are dead vocabulary fleet-wide (D52); w12 sweeps this file too')
-
-superseded, fleet_files = [], 0
-for fname in sorted(os.listdir(fleet)):
-    if not fname.endswith(('.yaml', '.yml')):
-        continue
-    fleet_files += 1
-    text = open(os.path.join(fleet, fname)).read()
-    superseded += [f'{fname}:{needle}' for needle in ('dind debug toggle', 'DIND_DEBUG') if needle in text]
-need(not superseded,
-     f'superseded dind-toggle strings survive in the fleet: {superseded} — C18 removed all 14 in-lane toggle steps and the vars.DIND_DEBUG switch with them (AC2); the lever is set-dind-debug.yaml alone, and the fan path carries zero loglevel logic')
-print(f'  (set-dind-debug.yaml pinned; zero toggle/DIND_DEBUG strings across {fleet_files} workflow files)')
-
-# --- exec sub-leg (C21): EXECUTE the exact pinned bytes, don't just pin them. ---
-# Pinned bytes != executed bytes — the post-land dispatch proved it: curl#9221
-# makes -f and --fail-with-body mutually exclusive, and the runner's curl 8.5.0
-# (act-24.04, digest-pinned) usage-exits 2 on the C20 cluster BEFORE sending the
-# request. No static byte-pin could see that. This sub-leg extracts the curl
-# statement from the parsed run block, retargets the ONE socket-path literal
-# (the flag cluster, header, body and write-out stay byte-identical), and runs
-# it under bash -euo pipefail against a local AF_UNIX stub daemon: 200 empty
-# body -> exit 0 + http=200 (stub-side wire: application/json + '"debug"'),
-# 400 + JSON error -> exit 22 + body printed + http=400, no socket -> exit 7 +
-# http=000. The workspace curl is version-checked (>= 7.76.0 for
-# --fail-with-body) and its version printed — an old curl FAILS this leg
-# loudly, the leg never fakes the exec.
-need(shutil.which('curl') is not None,
-     'no curl binary on PATH — the exec leg cannot verify the lane\'s http call; a leg that does not run is a leg that lies')
-curl_ver = subprocess.run(['curl', '--version'], capture_output=True, text=True).stdout.splitlines()[0]
-mver = re.match(r'curl (\d+)\.(\d+)', curl_ver)
-need(mver is not None and (int(mver.group(1)), int(mver.group(2))) >= (7, 76),
-     f'workspace curl predates --fail-with-body (7.76.0): {curl_ver!r} — say so out loud and fix the host; do NOT fake this leg')
-rlines = run.splitlines()
-starts = [i for i, ln in enumerate(rlines) if ln.lstrip().startswith('curl ')]
-need(len(starts) == 1,
-     f'the run block carries {len(starts)} curl statements, expected exactly 1 — the exec leg pins the ONE call')
-stmt_lines = [rlines[starts[0]]]
-i = starts[0]
-while stmt_lines[-1].rstrip().endswith('\\'):
-    i += 1
-    need(i < len(rlines), 'a curl continuation runs past the end of the run block')
-    stmt_lines.append(rlines[i])
-stmt = '\n'.join(ln.rstrip() for ln in stmt_lines)
-need(stmt.count('/var/run/docker.sock') == 1,
-     'the socket-path literal must appear exactly once — the leg retargets exactly that one region; every other byte executes verbatim')
-
-
-class Stub(http.server.BaseHTTPRequestHandler):
-    mode = 'ok'
-    captured = None
-
-    def log_message(self, *a):
-        pass
-
-    def do_POST(self):
-        n = int(self.headers.get('Content-Length') or 0)
-        Stub.captured = {'path': self.path,
-                         'ctype': self.headers.get('Content-Type'),
-                         'body': self.rfile.read(n)}
-        if Stub.mode == 'ok':
-            self.send_response(200)
-            self.send_header('Content-Length', '0')
-            self.end_headers()
-        else:
-            body = b'{"message":"unsupported media type"}'
-            self.send_response(400)
-            self.send_header('Content-Type', 'application/json')
-            self.send_header('Content-Length', str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-
-class UnixServer(http.server.ThreadingHTTPServer):
-    address_family = socket.AF_UNIX
-    daemon_threads = True
-
-
-def run_curl(sock):
-    script = 'set -euo pipefail\nLEVEL=debug\n' + stmt.replace('/var/run/docker.sock', sock)
-    return subprocess.run(['bash', '-c', script], capture_output=True, text=True, timeout=30)
-
-
-tmp = tempfile.mkdtemp(prefix='t24stub')
-sock = os.path.join(tmp, 'd.sock')
-try:
-    srv = UnixServer(sock, Stub)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-
-    Stub.mode = 'ok'
-    p = run_curl(sock)
-    need(p.returncode == 0,
-         f'(200 stub) the pinned bytes exited {p.returncode}, expected 0 — stderr: {p.stderr.strip()!r} (a usage error here = a flag the runner curl would also reject)')
-    need('http=200' in p.stdout, f'(200 stub) http=200 missing: {p.stdout!r}')
-    need(Stub.captured and Stub.captured['path'] == '/loglevel',
-         f'(200 stub) the stub saw {Stub.captured!r}, expected POST path /loglevel')
-    need(Stub.captured['ctype'] == 'application/json',
-         f'(200 stub) wire Content-Type is {Stub.captured["ctype"]!r}, expected application/json (the C20 contract)')
-    need(Stub.captured['body'] == b'"debug"',
-         f'(200 stub) wire body is {Stub.captured["body"]!r}, expected the JSON string b\'"debug"\' (the C20 contract)')
-
-    Stub.mode = 'err'
-    p = run_curl(sock)
-    need(p.returncode == 22,
-         f'(400 stub) curl exited {p.returncode}, expected 22 — --fail-with-body IS the fail flag (C18-D5/ruling A: red still means did-not-apply)')
-    need('"message"' in p.stdout, f'(400 stub) the daemon error body was not printed: {p.stdout!r} (the informed-failure law, C20-D2)')
-    need('http=400' in p.stdout, f'(400 stub) http=400 missing: {p.stdout!r}')
-
-    srv.shutdown()
-    os.unlink(sock)
-    p = run_curl(sock)
-    need(p.returncode == 7, f'(no socket) curl exited {p.returncode}, expected 7 (could not connect)')
-    need('http=000' in p.stdout, f'(no socket) http=000 missing: {p.stdout!r} (the never-answered discriminator)')
-finally:
-    shutil.rmtree(tmp, ignore_errors=True)
-print(f'  (exec leg: {curl_ver.split()[0]} {curl_ver.split()[1]} — 200->exit0+http=200 (wire application/json + \'"debug"\') / 400->exit22+body+http=400 / no-socket->exit7+http=000)')
-PY
-then
-  fail "t24: see the t24 detail above"
-fi
-ok "t24: the dind loglevel lane (C18 Task 2/AC3; C20 re-aimed the call pins; C21 fixed the flag cluster and added the exec sub-leg) — set-dind-debug.yaml is workflow_dispatch-ONLY with the string input 'debug' (required false, default empty), one job on ubuntu-latest, matrix.slot the static [0..9] with fail-fast false, one step whose run block carries the shell head, the forgejo.event.inputs.debug read, the exactly-true normalize, the POST to http://d/loglevel on the -m 5 unix socket in the shape the Engine API takes (a JSON media type header plus the JSON-string -d body), the informed-failure flag cluster -sS + --fail-with-body (the f is banned: curl#9221 makes the runner curl 8.5.0 usage-exit 2 with the request never sent) and the http=<code> write-out that prints on every attempt (http=000 is a socket that never answered), and the requested-level echo, with NO || arm anywhere in it (fail-loud, C18-D5) and neither the superseded object body, nor plain -sf, nor the f-cluster back; the exec sub-leg runs the extracted curl bytes against a local AF_UNIX stub daemon (200 -> exit 0 + http=200 with the wire proven application/json with the JSON-string level body on it, 400 -> exit 22 + daemon body printed, no socket -> exit 7 + http=000); zero if: keys, zero vars./secrets. reads; and the supersession sweep holds: zero 'dind debug toggle' and zero 'DIND_DEBUG' strings across every workflow file, zero w12 dead phrases in the lane"
-
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on EVERY job of the four files per the Task-3 table
 # (call jobs 90 = the owner call over the worst serial chain ≈85; p95×1.5 with
-# a 10-min floor elsewhere), and step-level 3 on EXACTLY the nine output-free
-# diag/leg-guard steps. The seven output-producing steps NEVER carry a step
+# a 10-min floor elsewhere), and step-level 3 on EXACTLY the ten output-free
+# diag/leg-guard steps (C25 charts publish-tag leg guard joins). The seven output-producing steps NEVER carry a step
 # timeout: forgejo/runner #1715 drops a timeout-killed step's GITHUB_OUTPUT
 # writes — the C05 unresolved-literal class re-opened. Any step-level timeout
-# outside the nine reddens (the lane-completes stay byte-inert, job-bounded
+# outside the ten reddens (the lane-completes stay byte-inert, job-bounded
 # only).
 if ! python3 - "$WF" <<'PY'
 import os, sys, yaml
@@ -1969,14 +1725,19 @@ TIME = {'main-sync.yaml': {'push-mirrors': 90, 'build-containers': 90, 'build-ch
         'build-containers.yaml': {'detect-changes': 10, 'build-release': 30, 'build-pr': 30,
                                   'lane-complete': 10},
         'build-charts.yaml': {'changes': 10, 'test-build': 15, 'bump': 20, 'release': 15,
-                              'forgejo-publish': 15, 'lane-complete': 10},
+                              'forgejo-publish': 15, 'publish-tag': 10, 'lane-complete': 10},
         'coder-template-push.yaml': {'detect-changes': 10, 'push': 30, 'lane-complete': 10}}
-# The nine step-3s as (file, lowercased step name) -> count: five diag + four
-# leg guards (C17-4 corrected the brief's three-diag figure to the measured five).
+# The ten step-3s as (file, lowercased step name) -> count: five diag + five
+# leg guards (C17-4 corrected the brief's three-diag figure to the measured
+# five; C25 adds the charts publish-tag leg guard — the tenth). The dict name
+# NINE is kept as the historical label; its values are the ten.
 NINE = {('build-containers.yaml', 'diag'): 3, ('build-containers.yaml', 'leg guard'): 2,
-        ('build-charts.yaml', 'leg guard'): 1,
+        ('build-charts.yaml', 'leg guard'): 2,
         ('coder-template-push.yaml', 'diag'): 2, ('coder-template-push.yaml', 'leg guard'): 1}
-# The seven output-producing steps (never step-timeout-bearing, AC4).
+# The seven output-producing steps (never step-timeout-bearing, AC4). The
+# C26 containers ledger step (the nmap= writer) joins this class but is NOT
+# listed here by name — step names are dev's, the `nmap=` body token is the
+# contract; its step-bound ban lives in the loop as a pattern check.
 OUT = {('build-containers.yaml', 'resolve last-built marker'),
        ('build-containers.yaml', 'detect changed containers'),
        ('build-charts.yaml', 'resolve last-built marker'),
@@ -1996,7 +1757,7 @@ step3 = {}
 for fname, want_jobs in TIME.items():
     jobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
     need(set(jobs) == set(want_jobs),
-         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 19-job map; a job added or renamed must join the table first (C17 Task 3)')
+         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 20-job map; a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
     for jn, want_to in want_jobs.items():
         got = jobs[jn].get('timeout-minutes')
         need(got == want_to,
@@ -2005,19 +1766,22 @@ for fname, want_jobs in TIME.items():
             if 'timeout-minutes' not in s:
                 continue
             nm = (s.get('name') or '').strip().lower()
+            if 'nmap=' in str(s.get('run') or '') or 'forgejo-tag-state' in str(s.get('run') or ''):
+                need(False,
+                     f'{fname}:{jn}: the C26 ledger/mint step {s.get("name")!r} wears step-level timeout-minutes {s.get("timeout-minutes")!r} — the nmap writer is output-producing (#1715 drops a killed step\'s GITHUB_OUTPUT writes) and the mint is plain work; both are job-bounded only')
             need(s.get('timeout-minutes') == 3 and nm in ('diag', 'leg guard'),
-                 f'{fname}:{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — step-level bounds belong ONLY on the nine output-free diag/leg-guard steps (3 minutes)')
+                 f'{fname}:{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — step-level bounds belong ONLY on the ten output-free diag/leg-guard steps (3 minutes)')
             need((fname, nm) not in OUT,
                  f'{fname}:{jn}: output-producing step {s.get("name")!r} wears a step timeout — #1715 drops a timeout-killed step\'s GITHUB_OUTPUT writes (the C05 unresolved-literal class); job-level bounds only here')
             step3[(fname, nm)] = step3.get((fname, nm), 0) + 1
 need(step3 == NINE,
-     f'step-level timeout map {step3} != the nine named diag/leg-guard steps {NINE} — exactly nine 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; four leg guards: containers release/pr, charts test-build, coder push)')
-print('  (19 job timeouts + 9 step timeouts verified across the four files)')
+     f'step-level timeout map {step3} != the ten named diag/leg-guard steps {NINE} — exactly ten 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; five leg guards: containers release/pr, charts test-build + publish-tag (C25-D4), coder push)')
+print('  (20 job timeouts + 10 step timeouts verified across the four files)')
 PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10}, coder {10,30,10}); step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the seven output-producing steps or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync call jobs 90, advance-marker 10, containers {10,30,30,10}, charts {10,15,20,15,15,10,10} with publish-tag 10, coder {10,30,10}); step-level 3 lands on exactly the ten output-free diag/leg-guard steps (the charts publish-tag leg guard is the C25-D4 joiner); zero step timeouts on the seven named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper
@@ -2048,43 +1812,6 @@ then
   fail "t26: see the t26 detail above"
 fi
 ok "t26: the five uses: call jobs of main-sync carry NO steps (engine truth pinned — C17-3: advance-marker is the file's sole step-bearing job, and the C18 removal leaves it exactly one run block) — steps bolted onto a wrapper would never run"
-
-# --- t27: the dind loglevel lane's timeout shape (C18 Task 2, AC4) -------------------
-# The four lane files keep their grid in t25; this leg covers the fifth file
-# the C18 fold adds. Job bound 5 minutes and NO step-level timeouts: the only
-# network act is the -m 5-bounded curl, and the job writes no outputs, so a
-# timeout-kill would drop nothing (the #1715 class t25 fences cannot occur
-# here) and a step bound would only pre-empt the job bound for no gain.
-if ! python3 - "$WF" <<'PY'
-import os, sys, yaml
-
-fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
-LANE = os.path.join(fleet, 'set-dind-debug.yaml')
-
-
-def need(cond, msg):
-    if not cond:
-        print(f'FAIL: t27: {msg}', file=sys.stderr)
-        sys.exit(1)
-
-
-need(os.path.isfile(LANE),
-     f'{LANE} absent — the lane file t24 pins is also the subject of this timeout leg (designed red until C18 Task 2 lands it)')
-jobs = (yaml.safe_load(open(LANE)) or {}).get('jobs') or {}
-need(len(jobs) == 1, f'{LANE} has {len(jobs)} jobs, expected the single matrix-fanned job (t24 pins its identity)')
-jn, job = next(iter(jobs.items()))
-need(job.get('timeout-minutes') == 5,
-     f'{jn}: timeout-minutes is {job.get("timeout-minutes")!r}, expected 5 — the whole job is one -m 5 POST plus two echoes, so 5 minutes is runner-boot slack; the lane must not sit on a runner slot for the 10-minute floor the build lanes carry')
-step_tos = [s.get('name') or s.get('id') or '?' for s in (job.get('steps') or [])
-            if isinstance(s, dict) and 'timeout-minutes' in s]
-need(not step_tos,
-     f'{jn}: steps {step_tos} carry step-level timeouts — this lane has no output writers to protect and no step slower than the -m 5 curl; the job bound is the bound (C18 Task 2)')
-print('  (set-dind-debug: job timeout 5, zero step-level timeouts)')
-PY
-then
-  fail "t27: see the t27 detail above"
-fi
-ok "t27: the dind loglevel lane's timeout shape (C18 AC4) — its single job carries timeout-minutes 5 and the file carries ZERO step-level timeouts (the -m 5 curl is bounded inside; no output writer exists for #1715 to bite); the four lane files' grid stays in t25"
 
 # --- t28: the gate-scope fence (C19 AC2/AC3 — the run #438 blast-radius law) -------
 # The question C19 changed is the question this leg fences from a SECOND,
@@ -2121,9 +1848,9 @@ except yaml.YAMLError as exc:
     need(False, f'{path} does not parse as YAML: {exc}')
 GUARD_WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
 GATED = ('advance-marker', 'push-argocd')
-# Fragment-joined (t24's precedent) so this suite never holds the banned call
-# form either: AC3's sweep is prose-inclusive, and dead vocabulary is a grep
-# law, not a per-file courtesy.
+# Fragment-joined (the retired t24 lane's precedent, pattern per D62/D65) so
+# this suite never holds the banned call form either: AC3's sweep covers prose
+# too, and dead vocabulary is a grep law, not a per-file courtesy.
 for frag in ('fail' + 'ure(', 'alw' + 'ays('):
     need(raw.count(frag) == 0,
          f'the run-wide/helper token {frag!r} occurs {raw.count(frag)} time(s) in {path}, comments included — AC3: the law text names the mechanism in words, and a gate that reads the whole run is exactly the run #438 freeze (D60)')

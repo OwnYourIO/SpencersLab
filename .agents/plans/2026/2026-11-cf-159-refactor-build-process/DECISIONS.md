@@ -1921,3 +1921,448 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
   `7aba15eee` IS an ancestor of `origin/main 34fee6546` (0 ahead / 11 behind;
   the 11 main-side commits touch zero `.forgejo/workflows/` or main-sync-suite
   bytes); no rebase — C21 commits on the branch tip land fresh by the owner.
+
+## D63 — D61 FALSIFIED at first daemon contact: `POST /loglevel` returns 404 `page not found` on 29.9.3 (route absent, not media-type) — the endpoint existed on the 29.9.2 lineage and is gone; research round §R8 commissioned (2026-12-04, coord record)
+
+- EVIDENCE (owner, post-C21-land dispatch, slot 0 verbatim):
+  `{"message":"page not found"}` + `curl: (22) ... error: 404` + `http=404`,
+  exit 22. The request finally REACHED the daemon and the daemon answered with
+  its router-not-found body (the same `{"message":...}` shape as every other
+  Engine-API error): the ROUTE does not exist on `docker:29.9.3-dind`.
+- FALSIFICATION (honest): D61's strict-Content-Type hypothesis is DEAD — a
+  media-type rejection is a 400 on an EXISTING route; a 404 says the path is
+  unregistered, so no body/media-type shape would ever pass on 29.9.3.
+  Retrospectively, #444's nine discarded-body exit-22s were this same 404.
+  Reviewer N1 ("`/loglevel` in no published swagger") was the true signal.
+- CONTRADICTION ON RECORD (the hard fact to explain): #440 on 29.9.2 answered
+  2xx to `POST /loglevel` with the OLD object body + form media type (8/10
+  green) — a permissive handler EXISTED on the 29.9.2 lineage and is absent on
+  29.9.3. Lane mechanics themselves are now PROVEN sound end-to-end (C21 exec
+  leg wire-capture: POST /loglevel + application/json + "debug" reach a real
+  HTTP server; every failure since has been an INFORMED daemon/curl answer).
+- FACT (GitHub, fetched): `moby/moby` tags end at `v28.5.2`; no 29.x tags or
+  branches resolvable via the anonymous API — Engine 29.x is Docker's CalVer
+  delivery line and its source lineage must be grounded, not guessed.
+- ACTION: agent-research round → RESEARCH.md §R8 (endpoint's source site +
+  removal/move evidence between the two Engine deliveries; supported runtime
+  debug paths on 29.x; option table A endpoint-re-aim / B static chart debug /
+  C ephemeral-container runbook / D hybrid; one confirm-first command). C22 (if
+  any) plans from §R8. NO repo change in this round — the lane is harmless as
+  landed (dispatch-only, fail-loud; every cell is an informed verdict).
+
+## D64 — §R8 VERDICT: `POST /loglevel` NEVER EXISTED in any Docker Engine release (source + release-binaries + byte-identical routers) → #440's greens re-adjudicated as a false-positive artifact; the supported runtime switch is daemon.json `{"debug":true}` + SIGHUP (kubectl runbook, NOT a lane); lane disposition + chart-toggle timing ruled by the owner's batched answer (2026-12-04, research round ses_dc0868391ffecRDCwEklthNeYH)
+
+- RETIREMENTS (this record supersedes the named readings; originals stay above
+  with pointers, per the append-only law): D61's Content-Type hypothesis AND
+  D63's "route existed on the 29.9.2 lineage" are BOTH dead. D63's moby-tags
+  fact was a search artifact: 29.x ships from moby's `docker-29.x` branch with
+  `docker-v*`-prefixed tags (hence "tags end at v28.5.2" under a `v29` probe).
+- FACT (triple-redundant, §R8): route tables at tags `docker-v29.9.2` and
+  `docker-v29.9.3` are BYTE-IDENTICAL (8 routes, no `/loglevel`); the
+  29.9.2→29.9.3 delta is 29 vendor/networking commits with ZERO `daemon/server`
+  changes; the `/loglevel` literal is ABSENT from the fetched official release
+  binaries 17.06, 20.10, 24.0, 28.1, 29.9.2 and 29.9.3 (positive controls
+  present). The 404 `page not found` is moby's `notFoundHandler`.
+- RE-ADJUDICATION (honest): #440's 8/10 green cells were a FALSE-POSITIVE
+  signal — C18's `-f` ate the body and no dockerd can 2xx that call; what looked
+  like a 29.9.2-vs-29.9.3 differential was two different ways of failing without
+  showing the body (the two 29.9.2 reds were already telling the truth). Zero
+  further cost to chase the listener artifact (unrecoverable; ruled).
+- FACT (supported runtime switch, source + docs verified): daemon.json
+  `{"debug": true}` + `kill -HUP` — official reload table row 1 = `debug`;
+  SIGHUP trap → `reloadDebug` + `debug.Enable()`; no restart; works on both
+  deliveries. A job container CANNOT do it (PID-namespace wall; socket-only
+  reach) ⇒ **kubectl runbook, not a lane**. BONUS FIX to R7: pprof/expvar are
+  mounted UNCONDITIONALLY and SIGUSR1 goroutine dumps work at INFO — the
+  goroutine-capture kit is armed today, no debug needed.
+- RISK ON RECORD: `--debug` (static or reloaded) makes dockerd log HTTP POST
+  BODIES ≤ 4 KiB — CI payloads passing through the daemon land in logs; confined
+  today only because gpu pod logs reach nowhere (D56 gap, follow-up card stays
+  open — Loki re-probe 2026-12-04 still empty).
+- OWNER DECISIONS (batched round, answers below; cited not restated): lane
+  disposition, chart `dind.debug` toggle timing, AD-159 close-out. No C22
+  endpoint work exists — option A is decisively dead.
+
+## D65 — C22 rules executed: the set-dind-debug lane is RETIRED and the dind debug switch becomes chart-owned (daemon.json ConfigMap + owner-run SIGHUP runbook, no restart, no automation); the exec-vs-stub law survives as a pattern while its only instance retires with the lane (2026-12-04, owner batched ruling + agent-plan round, chunks/C22.md)
+
+- OWNER RULINGS (2026-12-04 batched round, verbatim): (1) lane disposition —
+  *"Ok, so we retire it but take a different approach. I'm fine having a debugging
+  env var to set on the pods. Can you configure it that way?"* ⇒ RETIRE
+  `.forgejo/workflows/set-dind-debug.yaml` AND ship a chart-owned per-pod debug
+  switch (the "env var" form cannot be honoured literally — see FACTS; the
+  daemon.json ConfigMap is its supported equivalent: one GitOps value, no restart,
+  no dispatch). (2) chart-toggle timing — *"Different approach"* = the same ruling:
+  the toggle ships in C22, not on-demand. (3) close-out — *"We're not done."*: the
+  card stays Executing; no close-out work rides this chunk.
+- FACT (no env var exists — docs + source): the official dockerd docs run debug via
+  `dockerd --debug` OR `"debug": true` in daemon.json; the env-var table (DOCKER_CERT_
+  PATH, DOCKER_DRIVER, proxy vars, …) carries NO debug/log-level variable (§R8 [R8-8]);
+  the dind entrypoint (fetched 2026-12-04, 1860 lines, zero debug-env matches) composes
+  `docker-init -- dockerd --host=… "$@"` and reads no env for daemon flags — flags come
+  only from the container args ([R8-13]); the in-process `DEBUG=1` is an OUTPUT of
+  `debug.Enable()`, not an input ([R8-10]).
+- DESIGN (the supported switch, carrier by GitOps): daemon.json `{"debug": true}` +
+  SIGHUP is official reload-table row 1 and source-verified (`setupConfigReloadTrap` →
+  `reloadConfig` → `reloadDebug` + `debug.Enable()`, [R8-8][R8-9][R8-10]) — live, NO
+  restart. Chart rendering: `runner.dind.debug` (bool, default false — inert everywhere)
+  → hand-written `templates/configmap-dind-config.yaml` → release-named
+  `<release>-dind-config` ConfigMap, `daemon.json` MINIMAL `{"debug": <bool>}` ONLY
+  (docs refuse a file key that duplicates a flag; the dind args are exactly
+  `["--mtu=1450"]` — measured, zero collision; mtu stays in args, nothing migrated),
+  mounted into the dind sidecar at `/etc/docker` via `persistence.dind-config`
+  (advancedMounts runner.dind) WITHOUT subPath so kubelet propagates ConfigMap updates
+  into live pods (~1 min). WHY hand template: the library `configMaps:`/persistence
+  `tpl` runs with the LIBRARY's rootContext — `.Values.runner` nil-pointers (measured);
+  `.Release.Name` flows, and secret-runner.yaml is the chart's own hand-template
+  precedent. WHY the ignore annotation: the StatefulSet carries
+  `reloader.stakater.com/auto: "true"` and Reloader is LIVE at v1.4.22 on both runner
+  clusters (deployments measured 2026-12-04) — without `reloader.stakater.com/ignore:
+  "true"` on the ConfigMap every flip would roll all pods, reintroducing exactly the
+  mid-fan blast radius §R8 option B costs.
+- RUNBOOK (owner-run, documented on the values key, NEVER automated — a job container
+  cannot signal dockerd: PID-namespace wall, socket-only reach): flip
+  `runner.dind.debug` → ArgoCD sync → kubelet propagation → per pod
+  `kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP "$(cat /var/run/docker.pid)"'`
+  (pod-name form, NO `--context` per the owner env; fleet form loops
+  `gpu-forgejo-runner-gpu-0..9`); witness = INFO `Got signal to reload configuration`
+  then `level=debug` api lines; revert = false + the same HUP; restart-time effect is
+  automatic. The chart-STRUCTURE change (mount) pays ONE rollout at landing
+  (owner-windowed, C17-A1 precedent); every later VALUE flip pays zero.
+- RETIREMENT (the §R8/D64 chain, cited not restated): `POST /loglevel` never existed
+  on any Engine release; the lane's every future dispatch could only print the same
+  informed 404 — terminal-dead for its purpose, so it goes (63 lines). MEASURED fold
+  roster (staged clone, both designed-red intermediates included): main-sync 28→26
+  (t24+t27 die with it, numbers stay burned, five prose re-truths, all other legs
+  byte-identical), build-charts t45 TOTAL 50→49 / NINE→EIGHT (suite 54 unchanged),
+  ci-surface t1 FJ_SET NINE→EIGHT (set-equality — the deletion's primary tooth), coder
+  w5 comment, dev-forgejo-runner 63→66 (t16 fourth null-out + host dind-free witness +
+  new t22 both-ways render contract incl the pod-spec-identity-across-the-flip law and
+  the host-gate teeth), gpu g7 SIXTH class (value-exact line sets, file-scoped,
+  add-side only; the standing version-drift admit stays byte-equal — C22 lines
+  exempted; the exemption compares raw text, indent-significant). The regrowth fence is
+  now STRUCTURAL, not string-level: a re-added lane file dies at the t1 eight-file
+  fence; a re-bolted in-lane toggle block dies at t45's per-file run-block counts.
+- DISPOSITION of the exec-vs-stub verification law (D62): the LAW survives — "pinned
+  bytes != executed bytes; a leg that does not run is a leg that lies" remains the
+  pattern for every future lane http call (restated here so it outlives its only
+  instance); the only EXEC sub-leg (the t24 AF_UNIX stub battery, C21) retires WITH
+  the lane file, since the call it executed targeted an endpoint that never existed.
+  The main-sync suite is purely static again; its header records the retirement.
+- SUPERSESSIONS: C18's lane design and C20/C21's call-shape work close HERE as
+  historical records (their chain of evidence produced exactly the falsification that
+  killed the lane — the informed-failure law worked); D61 stays FALSIFIED (D63/D64 own
+  that); R7's runbook-only Option C is superseded as the WHOLE answer — the chart
+  toggle (D-hybrid) is landed too, per ruling (2).
+
+## D66 — OWNER RULINGS on §R9's eight: per-object IMMUTABLE tags replace `ci/last-built` (derived latest), containers JOIN, independent per-object counters, bump-commit law UNTOUCHED, self-heal stays full-tree, manual runs get the credit, first tag-push is the protection probe, audit trail forever (2026-12-04, question tool)
+
+RULINGS (the C23+ build-state refactor's fixed inputs — the tag design is
+owner-sketched (commission 2026-12-04) and §R9 grounded it; these eight close its
+open-question list):
+1. TAG SCHEME = "Immutable tags + derived latest": per-object version tags
+   `charts/<name>/<Y.M.N>` (and `containers/<name>/…` per ruling 2), ALL immutable —
+   a tag is created once on green publish and NEVER moved (zero new force-push law,
+   D54 doctrine intact). "Latest" is DERIVED per object (sort its version tags, take
+   the newest) — NO `latest` moving tag, no force exception. Object paths themselves
+   (`charts/<name>`, `containers/<name>`, and the singular `charts`/`containers`)
+   are FORBIDDEN tag names (git D/F ref law [R9-19]); a suite leg guards the naming
+   law. Detect becomes diff-from-derived-latest per object (cargo-workspaces model
+   [R9-11]).
+2. SCOPE = charts + containers NOW: both lanes get per-object git-tag state;
+   coder stays phase-2 (sha-named, unbudgeted). Namespace symmetry:
+   `containers/<name>/<Y.M.N>`.
+3. COUNTERS = fully independent per object: each object's N increments off ITS
+   OWN newest tag (Y.M = calendar stamp at tag time; next month N=1 per object —
+   today's union-max shared-N walk RETIRES with the bump redesign; versions stop
+   correlating across objects by design).
+4. DERIVED VERSIONS (option C) = **NEVER**: the `Chart.yaml` version stays
+   committed; the bump job and the chore(release) commit law SURVIVE — but
+   re-scoped: bump becomes per-object (independent N per ruling 3) and the
+   version written = derived-latest + 1 for THAT object. The lost-update class
+   is handled by the bump loop's pull/verify/push discipline (already
+   5-attempt fetch/reset — [R9-7]), not by deleting commits.
+5. SELF-HEAL = keep full-tree `helm dependency update` (D47.1 stands
+   un-amended; the ~90 s cost is accepted over drift risk).
+6. MANUAL-RUN CREDIT = YES: build-charts GAINS a workflow_dispatch arm (it has
+   none today [R9-7]); a manual `select` green run publishes + creates the
+   object tag, so the next fan skips that object — the owner's named blind spot
+   closes. The dispatch arm reuses the SAME publish+tag path (no second writer).
+7. TAG PROTECTION = first-push observation: no instance check first (docs say
+   job-token tag create is allowed absent a rule [R9-16], 7/10); the FIRST
+   tag-creating fan IS the probe; red ⇒ owner mints the allow rule (instance
+   leg). C23 records the observation.
+8. BUMP-COMMIT RETENTION = keep forever (audit trail unchanged).
+
+ARCHITECTURAL CONSEQUENCES for C23 (grounded, cited — the planner details):
+`ci/last-built` + advance-marker + the C05 sanitizer family + the C19
+needs-scoped gates' MARKER HALF retire per-object: a red leg can no longer
+freeze unrelated objects (the D60 freeze class dies structurally);
+detection per lane = `git diff <derived-latest>..HEAD -- charts/<name>` (etc);
+the D54 red-freeze/re-cover SEMANTICS survive NATURALLY (no tag = not built =
+re-covered next fan [R9-13]); mirrors/argocd fan-outs and the GitHub Releases
++ gh-pages + forge-registry publish contract are BYTE-FROZEN (§R9
+byte-frozen list); push-argocd keeps its gate (ArgoCD truth is main's
+content, not tags). Landing pays a one-time tag-bootstrap pass (mint current
+published versions as tags so derived-latest starts correct).
+
+## D74 — OQ10 RESOLVED = A (state tags for coder) + waves 23–28 APPROVED, wave 23 GO (2026-12-04, question tool — answers verbatim: "State tags for coder too" / "Approve, start wave 23")
+
+- OQ10 (the D72 coder fork): coder mints STATE-ONLY tags `templates/<name>/<Y.M.N>`
+  — tag is pure build-state, template VERSIONS stay sha-named
+  (scripts/coder-template-push.sh law untouched); C27 lands the coder cut
+  alongside charts+containers; C28 proceeds on its shadow-fan gate. Options B
+  (marker lives for coder) and C (tip-only gap re-opening the silent-skip class)
+  are retired per D72's costing.
+- Waves 23–28 APPROVED as sliced (C23 helper → C24 bootstrap → C25 charts cut →
+  C26 containers → C27 detect cutover + coder → C28 marker retirement), owner
+  gates between waves stand: bootstrap run before C25 lands (C24 runbook +
+  ruling-7 first-push probe), Settings→Tags allow rule only IF the first push
+  blocks, `refs/heads/ci/last-built` deletion + dev-instance bootstrap after
+  C28 + ≥2 green fans.
+
+## D75 — OWNER SEQUENCING RULING: C25 dev LANDS BEFORE the bootstrap fire (2026-12-04, question tool — answer verbatim: "Land C25 dev now, fire after")
+
+- The wave-25 plan gate ("C24 bootstrap must have RUN on prod before C25
+  lands") is RELAXED by owner ruling: C25 implements + commits now, the owner
+  fires the bootstrap afterwards. Safe by design, not by hope: an empty tag
+  ledger is the C25-PINNED first-fire shape (LOUD no-ledger warning +
+  byte-identical tree+stamp fallback, t31 battery), so landing pre-bootstrap
+  cannot break a live fan — it only delays per-object counters until tags
+  exist. The ruling-7 tag-push probe rides the owner's later fire; if the
+  instance blocks tag creation the fix is the Settings→Tags allow rule
+  (instance-side, zero repo rollback) and C25's code stays correct awaiting
+  tags. Later waves re-tighten: C26's dev landing is NOT similarly pre-cleared
+  without owner word (it makes containers depend on the same ledger), and the
+  ≥2-green-fans gates for C27/C28 stand untouched.
+
+## D67 — TAG NAMING LAW + DERIVE-LATEST MECHANICS (2026-12-04, plan; D66 rulings 1+2 executed as law)
+
+LAW: build state lives in immutable per-object git tags `refs/tags/charts/<name>/<Y.M.N>`,
+`refs/tags/containers/<name>/<Y.M.N>` (coder: `refs/tags/templates/<name>/<Y.M.N>` only if
+D72 Fork A rules), a tag created once on green publish and NEVER moved (zero force anywhere,
+D54 doctrine intact — the `latest` moving pointer of §R9 is NOT created, derived-latest per
+D66 ruling 1). Grammar: `^(charts|containers|templates)/<dns-item>/<0-9+>\.<0-9+>\.<0-9+>$`
+with `<dns-item>` = `^[a-z0-9]+(-[a-z0-9]+)*$` (the same filter the detect gates already carry);
+the version triple matches Chart.yaml / derived versions exactly. FORBIDDEN names = the object
+paths themselves (`charts`, `charts/<name>`, `containers`, `containers/<name>`, `templates`,
+`templates/<name>`): MEASURED 2026-12-04 in a scratch repo, git enforces the D/F law itself
+(`git tag charts/home-assistant` → `fatal: cannot lock ref ... 'refs/tags/charts/home-assistant/2026.10.15'
+exists` [R9-19]) — the suite guard fires BEFORE git (a lane minting a forbidden name is a grammar
+bug to catch at the mint, and the leg proves the git fatality behind it). DERIVE-LATEST:
+`git tag -l '<ns>/*' --sort=-version:refname | head -1`, peel via `<tag>^{commit}`. MEASURED:
+version sort picks 2026.12.1 over 2026.9.2/2026.10.15; PLAIN LEX SORT IS WRONG (picks 2026.9.2) —
+the suite pins a month-rollover fixture exactly on this trap. Empty lineage → empty answer
+(first-fire doctrine for that object). Floor: `--sort=-version:refname` is git ≥ 2.18 (2018), far
+below the act-24.04 image; the workspace runs 2.56.1 (measured). Collision census: Forgejo repo 0
+tags [R9-1 re-verified live 2026-12-04 — still 0, marker 086ddf896f, main 556e7eb076], GitHub twin
+zero slash-tags [R9-2]; mirrors push configured branches only so tags never leave the instance
+(§R9(c)) — the GitHub twin never receives them, its 1,756 flat `<name>-<version>` release tags
+cr owns stay untouched.
+
+## D68 — TAG-STATE HELPER: `scripts/forgejo-tag-state.sh` (2026-12-04, plan)
+
+The tag math gets ONE implementation consumed by every lane — the C04 `forgejo-helm-repo-add.sh`
+extraction precedent (duplication is the drift class) and the `scripts/mirror-push.sh` pure-shell
+convention (shebang, `set -eu`, `die()`, stderr announces, stdout is the machine channel).
+Subcommands: `latest` (namespace prefix → newest tag + peeled sha, empty for empty lineage);
+`next-version` (object's tags + STAMP `Y.M` → the walk: same-month N+1, older ledger → N=1,
+ledger ahead of clock → die loud); `changed` (lane root + namespace + HEAD → sorted JSON array of
+objects whose path-scoped `git diff <peel>..HEAD` is non-empty, tag-less objects INCLUDED with the
+announce, `["none"]` sentinel per C16 AC5); `mint` (grammar-verify → create-if-absent → verify peel
+== expected → push → remote classify: equal-green / divergent-red naming both, per the C14 posture).
+The charts lane keeps its INLINE detect orchestration (the inline-vs-script split is
+documented-and-kept, plan Out-of-scope); it calls the helper for the primitives. The containers
+lane's orchestration stays in `forgejo-container-detect.sh`, which calls the helper. REJECTED:
+per-lane copies of the derivation (drift), a Python helper (runner parity: shell + coreutils is
+the family shape; python is reserved where it already rules the lane — the bump heredoc).
+Cost MEASURED 2026-12-04 on a full clone (1,727 tags incl 75 sim tags): 75×(tag-list + path-scoped
+diff) = 0.576 s total — the per-object detect loop is noise next to today's ~10-50 s detect;
+tag enumeration itself 3 ms. Ref-listing note (§R9 blind spot): checkout ref summaries grow ~90
+lines once (bootstrap) and ~2 lines per published object per fan thereafter — noise vs the
+636-branch listing already quieted by `show-progress: false`/`-q` (D7/C02 postures unchanged;
+re-checked at the C28 flip).
+
+## D69 — PER-OBJECT COUNTERS + LEDGER-AUTHORITATIVE BUMP (2026-12-04, plan; D66 rulings 3+4+5)
+
+The union-max shared-N machinery DIES: the bump's tree-walk term ("N from the tree") and the
+containers' two registry walks + union-max. Each object's next version comes from ITS OWN tag
+lineage: latest=(Y,M,n) with (Y,M)==stamp → n+1; older → 1; ahead of the clock stamp → die loud
+(the never-walk-backwards law survives, re-anchored on the ledger). The ONE clock stamp per run
+stands (month-straddle law, D15 class). The tag LEDGER is authoritative over the tree: a
+Chart.yaml version ≠ derived-latest announces loudly and the ledger wins (the hand-bump class
+dies loud, not silent). The published-index collision belt (bounded 50-walk) STAYS — during
+coexistence and for publish-green-tag-red half-steps it is the guard that never re-mints a
+published version. D66 ruling 4 honoured literally: the bump COMMIT stays (chore(release) audit
+trail forever, ruling 8), version written = derived-latest+1 for that object; D47.1 full-tree
+self-heal untouched (ruling 5); the 5-attempt fetch/reset/push loop untouched [R9-7] — the
+lost-update class stays handled there, not by deleting commits. The bump job's `sha=` step output
+SURVIVES (the in-workflow publish-tag consumer, D70); only the workflow_call-LEVEL `bump_sha`
+output map retires at C28 with its external consumer (the advance-marker job).
+
+## D70 — PUBLISH+TAG IS ONE PATH PER LANE; PEEL VERIFIED; TAG-RED IS LOUD (2026-12-04, plan; D66 ruling 6+7)
+
+Charts: ONE new job `publish-tag` (declared before `lane-complete` — the D49 last-declared
+terminal law; needs `[bump, changes, release, forgejo-publish]`; job `if:` = the role byte
+`contains(vars.ROLE,'prod')` ONLY per D52; steps: `leg guard` echo + checkout fetch-depth 0 +
+mint loop). It runs identically for the fan and the NEW dispatch arm (ruling 6: build-charts
+gains `workflow_dispatch` with the family `select` input — identical grammar sentence, ci-surface
+t9 re-aim; a dispatch green moves the object pointer BY TAG CREATION, same code path, no second
+writer). Containers: NO new job — the tag mint joins `build-release` after both registry pushes
+(dispatch already shares the release arm, so dispatch credit closes symmetrically). THE PEEL LAW
+(§R9: tags must peel at the POST-bump tree or the double-bump returns): charts mint at
+`needs.bump.outputs.bump_sha` after an F3-style RAW capture AND a per-object verify —
+`git show <peel>:charts/<obj>/Chart.yaml` version == the published version; unresolved literal or
+mismatch → `::warning::` + skip that object's tag (NO tag, no credit, the re-cover rebuilds and
+re-publishes nothing thanks to the skip-existing belts — self-healing, bounded, never a wrong
+tag); remote divergence → red naming both sides (the owner verbs, C14 posture). Containers peel
+at the event sha (no commit is minted; the tree is the publish source). Ruling 7 fail path: the
+tag push WEARS THE SAME same-repo credential as the bump/marker pushes (fleet-proven class); if
+the instance's tag protection blocks create, the mint step dies LOUD and the lane goes red — that
+is the DESIGNED shape (every fan stays red until the owner mints the Settings→Tags allow rule,
+an INSTANCE leg, zero repo change); the repo never falls back silently.
+
+## D71 — BOOTSTRAP: ONE-TIME SEED TAGS PEEL AT THE MARKER SHA (2026-12-04, plan; owner-run)
+
+`scripts/cf159-tag-bootstrap.sh` + runbook note, RUN BY THE OWNER once between C24 and the C28
+flip. Sources MEASURED 2026-12-04: charts = the forge helm registry index, anonymously readable
+(HTTP 200, 74 chart entries, 10 on the calendar line — [R9-4] re-verified); containers = the two
+registries' `tags/list` — auth-BOUNDED (§R5: 401 anonymous, re-measured today), the script reads
+them with owner-supplied `FORGE_PUSH_TOKEN` / ghcr PAT envs and dies naming the missing env
+(no silent partial; `--only charts|containers` for staged runs). Seed version = the ledger's
+newest per object (registry `yy.mm.N` → git `20yy.mm.N`, lossless normalize); seed PEEL = the
+live `refs/heads/ci/last-built` sha, re-read at run time — the marker IS the fan-complete
+invariant (it advanced only on fully-green-over-skipped builders, coder included), so tagging at
+the marker makes every derived set immediately equal today's marker-derived set (no rebuild
+storm, no missed build); marker absent → refuse (bootstrap is pre-cutover by construction).
+Idempotent: existing tag with equal peel = skip-green (bulk `git push` of identical tags answers
+`Everything up-to-date` — measured). Bootstrap doubles as ruling 7's EARLY probe: its first tag
+push is the first tag push on the instance; a protection block there is caught by a planned
+owner-run, not blind by a live fan. No full-history backfill (3.5k GitHub Release entries [R9-3]
+stay the history ledger; per-object latest is what derived-latest correctness needs; lineage
+grows naturally from seed forward).
+
+## D72 — CODER DETECT-BASE FORK: WHAT READS STATE WHEN THE MARKER DIES (2026-12-04, plan; OPTIONS COSTED — owner call, gates C27/C28)
+
+The marker's death orphans the coder lane's detect base: the lane has NO per-object ledger of its
+own (Coder is its own artifact ledger but carries no source-sha link [R9-6][R9-17]), and a called
+run with no marker falls to TIP-ONLY. D66 ruling 2 deferred coder to phase 2 — but that ruling
+predated its own consequence (the marker it reads is ruled dead). Options, costed:
+A (RECOMMENDED) fold phase-2 IN: coder gains `templates/<name>/<Y.M.N>` state-only tags via the
+same helper (mint on green push, base per object). Honours ruling 2's parenthetical exactly —
+template VERSIONS stay sha-named [R9-8], the tags carry state only, nothing user-visible changes;
+cost ≈ one mint task inside C27 + the coder suite re-aims (w6/w7/w8/w9, detect-suite marker
+arms). Closes the re-cover class structurally.
+B keep the marker narrowly alive for coder until phase 2 — REJECTED: the brief and D66 name the
+marker WRITE + branch as retired, and it keeps the aggregate writer (the D60 freeze host) alive
+for one reader.
+C accept the announced tip-only degradation until a future phase-2 card: zero coder change, but
+re-opens the exact class the D45 storm + C14/C15/C16 bled on (a multi-commit fan push loses a
+non-tip coder change silently-ish — announced tip-only, dispatch `select=all` as replay).
+Bounded frequency (coder templates churn rarely; renovate PRs are single-commit), real severity.
+Plan proceeds on A; C27's coder tasks are the fork's only cost; if the owner rules C, C27 ships
+containers-only and C28 MUST NOT land (the coder lane would still read the marker — re-plan).
+
+## D73 — TRANSITION & ROLLBACK LAW: WRITE → SHADOW → FLIP → RETIRE (2026-12-04, plan)
+
+No chunk breaks a live fan. The marker KEEPS ADVANCING through C25–C27 (rollback of any cut =
+revert that one commit, lossless by construction since the marker never stopped; the branch
+itself stays until the owner deletes it after C28). C23/C24 are pure tooling (helper + bootstrap,
+zero fan behaviour change; safe pre-bootstrap — an empty ledger derives the tree-fallback
+announce, identical versions to today). C25 CUTS the charts lane: detect goes per-object tag-based
+ALONGSIDE a shadow-compare announcement against the still-resolved marker (§R9 step 2 folded into
+the cut) — a wrong derived set is self-healing by design (missed object = no tag = re-covered
+next fan; surplus object = one harmless surplus version) and LOUD via the shadow line; ≥1 green
+fan with a clean shadow line is the observation C27's containers cut waits on. C26 lands the
+containers WRITE-SIDE (ledger-derived N + mint-on-green; detect still marker-fed — dual state,
+byte-frozen publish contract). C27 CUTS the containers detect and the coder lane (per the D72
+ruling). C28 RETIRES: `advance-marker`, the sanitizer family, the marker reads, the shadow
+scaffolding, and the workflow_call `bump_sha` output map (owner deletes
+`refs/heads/ci/last-built` after ≥2 green fans — hygiene, inert before deletion).
+push-argocd's needs-scoped gate (C19) is UNTOUCHED throughout — ArgoCD truth is main's content
+(D66 consequence), its comment's "unmoved marker re-covers" sentence re-truths to the tag-era
+form at C28. Tags are per-instance refs like the marker was (D54 locality): the dev instance's
+fan builds against its own tag universe; bootstrap runs per instance. `main-sync` triggers on
+`push: branches: [main]` only — a `refs/tags/*` push cannot re-trigger the fan (§R9, structurally
+immune).
+
+## D76 — C25-D3 RATIFIED: mint-gate failures die LOUD and mint NOTHING (governs over D70's warning-sentence) (2026-12-04, coord ruling on reviewer concurrence — owner may overrule, flagged in the wave-25 card comment)
+
+- The tension D70 recorded (peel-verify "warn" sentence vs C25-D3 die-LOUD) is resolved in
+  FAVOR OF C25-D3, per the r1 reviewer's independent judgment (Review notes in chunks/C25.md,
+  8f33b236a): a leak/mismatch is a WIRING BREAK where warning+skip yields a permanently green
+  zero-credit fan loop — exactly the silent-skip class this whole ticket kills; the family
+  (main-sync F3 belt, C05 sanitizers, D70's own divergence-red arm) is die-loud everywhere
+  else; the red is cheap (skip-existing makes re-fires churn-free) and NEITHER posture ever
+  mints a wrong tag. D70's sentence is a superseded wording; re-truth its text at C28's dead-
+  vocabulary sweep.
+- C25 r1 Minor-2 CLOSED with reasoning: D69's "announces loudly" is the `::warning::no-ledger
+  bootstrap-gap` arm — the tree is consulted ONLY when the ledger is empty (helper exit 3), so
+  a populated tree≠ledger world cannot exist (ledger values are consumed verbatim); nothing
+  for C26 to add.
+
+## D77 — DOCS-PAIRING LAW INVOKED at C25 r2: AGENTS.md charts-lane sentence re-aimed from .rulesync/rules/overview.md + rulesync generate IN-COMMIT (2026-12-04, review r1 Major-1)
+
+- Review r1 correctly caught the chunk's docs-pairing deliverable missing: AGENTS.md still
+  narrated "marker..sha detection on the shared ci/last-built marker" as the charts-lane law
+  one commit after the lane stopped being that. Fix rides the same chunk: re-aim the rules
+  SOURCE (never the generated AGENTS.md directly), regenerate, `--check` clean; tense-honest
+  scope: charts lane = tag ledger NOW, containers/coder lanes stay marker-driven until
+  C26/C27. Friction law banked for C26/C28: ANY line-count change in build-charts.yaml
+  invalidates the `build-charts.yaml:<N>` cross-cites (main-sync t18 sweeps four sources) —
+  re-cite in-chunk.
+
+## D78 — OWNER RULING: NO manual bootstrap fire — every lane self-initializes on its first real fan; C26 landing pre-cleared (2026-12-04, question tool — answers verbatim: "I'm not going to run it and will let the first run build everything." / "This should similarly correctly initialize on first run.")
+
+- The owner fire-leg (prod-instance run of `scripts/cf159-tag-bootstrap.sh`) is
+  RETIRED. The instance stays tag-less until the first post-cutover fan lands in
+  the DESIGNED empty-ledger world: LOUD `::warning::no-ledger bootstrap-gap`,
+  first-fire detect = FULL set (the owner explicitly expects the first fan to
+  build everything), byte-identical tree+stamp bump output (t25 battery), then
+  the publish-tag job seeds the `charts/*` ledger from the bump commits it just
+  made. No seeding step precedes anything.
+- Ruling 7's tag-protection probe MIGRATES from the bootstrap run to the first
+  fan's mint step: if the instance rejects tag creation, that step dies LOUD
+  (D76 family) — the fix is the Settings→Actions→Tags allow rule for the
+  Actions identity, instance-side only, zero repo change; the lane code stays
+  correct awaiting tags.
+- `scripts/cf159-tag-bootstrap.sh` + its 16-leg suite stay in tree UNCONSUMED
+  (no workflow references them; never run by agents). The runbook becomes
+  contingency documentation: the dev-instance bootstrap after C28 (D74) still
+  rides it, and it remains the rescue tool if a lineage ever needs reseeding.
+- C26 DEV LANDING is PRE-CLEARED by the second verbatim answer — this satisfies
+  D75's explicit-owner-word condition. Containers land in the same designed
+  first-fire world: every image builds on its first fan, tags mint AFTER green
+  publish at the event sha, the ledger self-seeds. The d21 admit retires per
+  the C26 test fold's measured instruction.
+- C28 gate READING note: the first post-C25 fan emits a DESIGNED shadow
+  divergence (tag-set = full set vs marker-set = covered). The C28 witness is
+  ≥1 green fan with a CLEAN shadow line WITH THE LEDGER PRESENT — the second
+  fan onward, not the seeding fan. Fan-count gates for C27/C28 stand otherwise
+  untouched.
+
+## D79 — OWNER RULING: F1 repair = R-A INLINE registry walk (builder-bootstrap recovery lane stays ledger-independent) (2026-12-04, question tool — chose "R-A: inline registry walk (Recommended)")
+
+- F1 (review 8a6a406dd): `builder-bootstrap.yaml:130` still calls the dead
+  `next-n` verb — the dispatch recovery lane is DOA (live-proven rc=2) and its
+  suite pins the verb REQUIRED (19 ok = false comfort). Repair = inline the
+  bounded registry manifest walk (house `-w %{http_code}` classify, the
+  build-containers belt shape) directly in the lane; single-registry law holds
+  (no ghcr arm of any shape, owner R-B/OQ-1=B). The recovery lane must compute
+  N from its own registry because it exists for exactly the scenarios where the
+  git ledger itself may be the broken thing, and it KEEPS the registry-ahead
+  coverage that is its reason to exist. Rides: test fold (pins retire/born,
+  designed-red), dev fold, confirm — BEFORE the D80 merge.
+
+## D80 — OWNER SEQUENCE RULING: MERGE NOW, OBSERVE, THEN PROCEED (2026-12-04, question tool — verbatim "Merge now, observe, then proceed")
+
+- Once F1 lands, the owner PRs the branch (C26+F1 state) to prod main and
+  watches real fans. The first fan SELF-SEEDS the ledger (D78; prints the one
+  designed shadow divergence); the owner reports ≥1 green fan with a CLEAN
+  shadow line (expected: the second fan) — that report is the C27 DEV green-light.
+- This operationalizes the plan's "≥1 green fan on the C25/C26 tree" gate under
+  D78 (pre-merge, no fan can run this code). Until the clean-shadow report, the
+  branch takes ONLY test folds and mandatory repairs — no workflow-semantics
+  landings. C28's gates stand UNTOUCHED (≥2 green post-C27 fans + owner legs:
+  `refs/heads/ci/last-built` deletion + dev-instance bootstrap); C28 may be
+  fully planned/tested meanwhile, its dev landing waits on the same report
+  pattern post-C27-merge.

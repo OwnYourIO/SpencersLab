@@ -4,16 +4,17 @@
 # forgejo-build-charts.sh proves the moved builder's internals from the .forgejo
 # side; this suite pins the inventory from both sides and sweeps every live
 # surface for stale claims the rebuild must have erased:
-#   - .forgejo/workflows/ holds EXACTLY the nine-workflow family (cf-6's
+#   - .forgejo/workflows/ holds EXACTLY the eight-workflow family (cf-6's
 #     main-sync/renovate + the container builder (renamed build-containers
 #     in round 5) + this ticket's chart builder + the AD-56 coder-template
 #     publish workflow + the cf-6 builder-bootstrap dispatch recovery lane
 #     + cf-159 C07's two called fan-outs push-mirrors.yaml/push-argocd.yaml
 #     (D18/D25 — the fence moved six → EIGHT in the same commit set as the
 #     two files, D29h; listdir set-equality verified this pass, so one
-#     re-fence covers both new files) + cf-159 C18's set-dind-debug.yaml,
-#     the dispatch-only dind loglevel lane the owner ruled on 2026-12-02
-#     (nine = eight + it, re-fenced in the same commit set that lands it);
+#     re-fence covers both new files); cf-159 C18 added a ninth member
+#     (set-dind-debug.yaml, the dispatch-only dind loglevel lane of
+#     2026-12-02) and cf-159 C22 retired it (RESEARCH R8) — nine → EIGHT
+#     again, re-fenced in the same commit set that deletes the file;
 #   - .github/workflows/ keeps the seven gate workflows AND docker-build.yaml
 #     — the workflow_dispatch-only manual-fallback builder cf-6 deliberately
 #     kept — and NOT the deleted chart twin (the chart half moved, the container half
@@ -104,12 +105,15 @@ GH = '.github/workflows'
 # two called fan-out workflows, join in the same commit set as the re-fence
 # (red-first by the fence law). The names() listdir semantics were verified
 # this pass: flat dir of files, exact set-equality, so one re-fence covers
-# both new files. cf-159 C18 (owner ruling 2026-12-02): EIGHT → NINE —
+# both new files. cf-159 C18 (owner ruling 2026-12-02): EIGHT → NINE for
 # set-dind-debug.yaml, the dispatch-only dind loglevel lane that replaced the
-# 14 in-lane toggle steps; designed RED until Task 2 lands the file.
+# 14 in-lane toggle steps. cf-159 C22 (2026-12-04, owner ruling on the
+# RESEARCH R8 verdict — the lane's POST /loglevel endpoint never existed on
+# any Engine release): NINE → EIGHT — the lane file is deleted; the deletion
+# and this fence move in the same commit set (fence law).
 FJ_SET = {'main-sync.yaml', 'renovate.yaml', 'build-containers.yaml', 'build-charts.yaml',
           'builder-bootstrap.yaml', 'coder-template-push.yaml',
-          'push-mirrors.yaml', 'push-argocd.yaml', 'set-dind-debug.yaml'}
+          'push-mirrors.yaml', 'push-argocd.yaml'}
 # Ruling R1's five gates + the render-test growth (amd-gpu, radiance) that
 # landed on main since, PLUS the docker-build manual fallback cf-6 kept.
 GH_SET = {'aislop.yaml', 'rulesync.yaml', 'vllm-render-tests.yaml',
@@ -127,9 +131,9 @@ def names(d):
 
 fj = names(FJ)
 if fj != FJ_SET:
-    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the nine-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs, set-dind-debug.yaml is cf-159 C18\'s dispatch-only dind loglevel lane, nothing else may appear)', file=sys.stderr)
+    print(f'FAIL: t1: {FJ} holds {sorted(fj)}, expected exactly {sorted(FJ_SET)} (the eight-workflow forge family — build-charts.yaml is cf-55\'s, coder-template-push.yaml is AD-56\'s, builder-bootstrap.yaml is the cf-6 recovery lane, push-mirrors.yaml + push-argocd.yaml are cf-159 C07\'s called fan-outs; the C18 set-dind-debug lane retired at C22, nothing else may appear)', file=sys.stderr)
     sys.exit(1)
-print('ok: t1: the Forgejo inventory is exactly the nine-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair + the C18 dind loglevel dispatch lane)')
+print('ok: t1: the Forgejo inventory is exactly the eight-workflow family (cf-6 trio + the moved chart builder + the AD-56 coder-template workflow + the bootstrap recovery lane + the C07 fan-out pair; the C18 dind loglevel dispatch lane retired at C22)')
 
 gh = names(GH)
 if gh != GH_SET:
@@ -397,16 +401,19 @@ ok "t8: with each rename landed, zero bare old-name/old-title tokens survive on 
 # build-containers (containers), coder-template-push (templates),
 # push-mirrors (destinations), push-argocd (roster clusters). One name on
 # all five; the SAME grammar sentence everywhere (BLANK = today per event,
-# `all` = full set, comma list with trim); build-charts is call-only (the
-# no-standalone-bump law). The executed grammar batteries live in the
-# paired suites (d-series, w-series, p8/p9, a9); this leg is the static
-# parity fence — drift between consumers is exactly the class D21's
-# per-file-duplication decision pays for, so the contract is pinned here.
+# `all` = full set, comma list with trim). C25/D66 ruling 6 moved
+# build-charts from call-only member to the FULL family: all five carry
+# both arms now (the standalone-bump safety lives in the ROLE guard and the
+# skip chain, pinned in the charts suite, not in a missing arm). The
+# executed grammar batteries live in the paired suites (d-series, w-series,
+# p8/p9, a9; charts: t48/t49); this leg is the static parity fence — drift
+# between consumers is exactly the class D21's per-file-duplication
+# decision pays for, so the contract is pinned here.
 if ! python3 - <<'PY'
 import sys, yaml
 
 FAMILY = {
-    'build-charts': {'call': True, 'dispatch': False},
+    'build-charts': {'call': True, 'dispatch': True},  # C25/D66 ruling 6
     'build-containers': {'call': True, 'dispatch': True},
     'coder-template-push': {'call': True, 'dispatch': True},
     'push-mirrors': {'call': True, 'dispatch': True},
@@ -449,8 +456,9 @@ for name, arms in FAMILY.items():
         desc = str((dsel or {}).get('description') or '').lower()
         if not ('all' in desc and 'comma' in desc):
             bad(f'{name}: dispatch select description {desc!r} drops the grammar sentence')
-    elif 'workflow_dispatch' in t:
-        bad(f'{name} gained a workflow_dispatch arm — build-charts is CALL-ONLY (the no-standalone-bump law, D53/D21)')
+    # C25/D66 ruling 6 retired the call-only member: every family member
+    # carries the dispatch arm now, so the former elif fence (a dispatch
+    # arm on build-charts was the CALL-ONLY violation) is GONE on purpose.
 
 # The retired spellings are GONE from their files (D21: env name follows the
 # input name; the dispatch-input rename leaves no alias behind — comment
@@ -504,7 +512,7 @@ PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on the four lanes; build-charts stays call-only; push-mirrors reads 'delivered' per D41), the containers/templates input names and MANUAL_* envs are gone, every grammar carrier documents the same blank/all/comma contract, and mirror-push.sh names the PAIRS-FILE channel with all three key aspects and zero dead C10 spellings or host literals (D21/D26/D29e/D30/D41)"
+ok "t9: the five family workflows declare the one select name with the identical grammar sentence (call arms everywhere, dispatch arms on ALL FIVE lanes — C25/D66 ruling 6 joined charts to the dispatch family; push-mirrors reads 'delivered' per D41), the containers/templates input names and MANUAL_* envs are gone, every grammar carrier documents the same blank/all/comma contract, and mirror-push.sh names the PAIRS-FILE channel with all three key aspects and zero dead C10 spellings or host literals (D21/D26/D29e/D30/D41)"
 
 # --- t10: the family NON-membership pin (D30: OQ-C07-b narrow, OQ-C07-c out) ------
 # main-sync takes no select input (D27 verbatim), and renovate.yaml +

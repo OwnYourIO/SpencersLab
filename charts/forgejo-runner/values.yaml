@@ -27,7 +27,9 @@
 #            (the whole volumeClaimTemplates LIST is replaced by a `data`
 #            entry sized for workdir/cache — a host release is card #88's
 #            gpu prod runner, or the separate-ask dev instance),
-#            persistence.socket, and
+#            persistence.socket, persistence.dind-config (the C22
+#            daemon.json delivery; its ConfigMap template self-gates on
+#            backend), and
 #            containers.runner.env.DOCKER_HOST — and overrides the image and
 #            runner.labels. templates/secret-runner.yaml renders the
 #            backend-appropriate config.yaml from runner.backend; keep its
@@ -113,6 +115,25 @@ runner:
   # this value; the default must stay docker so pre-change releases render
   # unchanged.
   backend: docker
+  # DinD daemon options, chart-owned and GitOps-flippable (2026-12-04,
+  # cf-159 C22). debug renders daemon.json {"debug": <bool>} into the
+  # <release>-dind-config ConfigMap; daemon.json + SIGHUP is the ONLY
+  # supported runtime log-level switch (RESEARCH.md R8: dockerd ships no
+  # debug env var and POST /loglevel never existed on any Engine release).
+  # Keep daemon.json MINIMAL to the debug key: a daemon.json key that
+  # duplicates a startup flag (--mtu rides the dind args below) makes the
+  # daemon refuse the duplicated field at reload. Live flip = change this
+  # key -> ArgoCD sync -> ConfigMap updates -> kubelet propagates into the
+  # mounted pods (~1 min; the mount is non-subPath on purpose) -> owner runs
+  # per pod:
+  #   kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP "$(cat /var/run/docker.pid)"'
+  # No pod restart: the ConfigMap carries reloader.stakater.com/ignore so
+  # the workload's auto-reload annotation cannot roll the fleet on a content
+  # change (owner-run live path, cf-159 D65). The restart-time effect is
+  # automatic. Only the chart-structure change itself (mount introduced)
+  # costs a rollout; debug VALUE flips never do.
+  dind:
+    debug: false
   # Advertised runner labels, rendered verbatim into config.yaml's
   # server.connections.default.labels. The docker default is the baked
   # job-image set (cf-55 D39/D40), re-pointed to the instance registries
@@ -356,6 +377,19 @@ app-template:
       type: emptyDir
       globalMounts:
         - path: /var/run
+    # daemon.json delivery to the dind sidecar (C22). NO subPath on
+    # purpose: a subPath mount freezes the file until restart and would kill
+    # the kubelet-propagation half of the SIGHUP path. AdvancedMounts name
+    # the dind initContainer alone — the runner container has no business
+    # reading daemon config. Docker-only structure: host slices null it out
+    # (header), and secret-runner.yaml refuses a host render that survived it.
+    dind-config:
+      type: configMap
+      name: "{{ .Release.Name }}-dind-config"
+      advancedMounts:
+        runner:
+          dind:
+            - path: /etc/docker
     # The ExternalSecret-generated identity: whole secret at
     # CREDENTIALS_DIRECTORY (so `token` lands where token_url says) and
     # config.yaml subPath-mounted where the daemon's -c flag points.

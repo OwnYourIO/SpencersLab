@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Changed-container detection and registry tag math for
-# .forgejo/workflows/build-containers.yaml. Pure shell + coreutils: the
-# workflow parses the tags/list JSON textually because the runner image
-# ships no jq or python.
+# Changed-container detection for .forgejo/workflows/build-containers.yaml.
+# Pure shell + coreutils: the runner image ships no jq or python, so the JSON
+# this script writes (and the workflow steps read) is assembled and parsed
+# textually. Calendar N and the tag ledger are NOT this script's business —
+# scripts/forgejo-tag-state.sh owns that math for every lane.
 #
 #   detect    stdout a sorted JSON array of the containers/<name> dirs to
 #             rebuild, run at the checked-out repo root. An empty set is
@@ -37,8 +38,6 @@
 #             bare-space form arrives as one invalid item and drops loudly).
 #             The pull_request arm stays select-blind: a merge-base range is
 #             the payload's, not a caller's.
-#   next-n    stdin a tags/list JSON body (either registry), env YYMM=yy.mm;
-#             stdout the month's next calendar release number, max(yy.mm.N)+1 or 1.
 #   sanitize  argv branch name; stdout a Docker-tag-safe rolling/PR component.
 
 set -eu
@@ -190,31 +189,6 @@ detect() {
   printf '%s\n' "$result"
 }
 
-next_n() {
-  local yymm esc tag micro max
-  yymm=${YYMM:?next-n reads the month from YYMM (e.g. 26.11)}
-  esc=${yymm//./\\.}
-  max=0
-  # GHCR answers tags/list as one compact JSON line; keep only the tags
-  # array, then only this month's bare yy.mm.<digits> entries, so legacy
-  # v<run>, rolling and foreign-month tags never feed the comparison.
-  while IFS= read -r tag; do
-    micro=${tag##*.}
-    # The filter above admits digits only, so the compare is numeric and
-    # 26.11.10 outranks 26.11.9.
-    if [ "$micro" -gt "$max" ]; then
-      max=$micro
-    fi
-  done < <(
-    tr -d '\n\r' |
-      sed -n 's/.*"tags"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' |
-      tr ',' '\n' |
-      sed -n 's/^[[:space:]]*"\([^"]*\)"[[:space:]]*/\1/p' |
-      grep -E "^${esc}\.[0-9]+$" || true
-  )
-  printf '%s\n' "$((max + 1))"
-}
-
 sanitize() {
   [ "$#" -ge 1 ] || die 'sanitize takes a branch name'
   printf '%s' "$1" |
@@ -235,10 +209,9 @@ json_array() {
 
 case "${1:-}" in
   detect) detect ;;
-  next-n) next_n ;;
   sanitize)
     shift
     sanitize "$@"
     ;;
-  *) die 'usage: forgejo-container-detect.sh detect | next-n | sanitize <branch>' ;;
+  *) die 'usage: forgejo-container-detect.sh detect | sanitize <branch>' ;;
 esac

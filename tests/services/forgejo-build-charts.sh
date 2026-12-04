@@ -123,6 +123,46 @@
 # and the outputs sibling are untouched by an inputs: block landing under
 # workflow_call).
 #
+# cf-159 C25 (this fold): the chart lane's per-object-tag cutover (D66
+# rulings 1/3/4/6, D67-D70). t2 INVERTS to {workflow_call, workflow_dispatch}
+# (D66 ruling 6); t3 grows the inventory to SEVEN (publish-tag joins, role-
+# guarded); t9/t47 pin publish-tag needs changes+bump+BOTH publishers (the
+# half-published fan earns no tag); t18 re-aims the chain arms to the helper
+# `changed charts HEAD` call with the shadow-compare emit after it and the
+# payload reads BANNED (EVENT_BEFORE/all-zero/HEAD^ as code lines); t31 is
+# re-keyed whole to the per-object ledger battery (touched-only / covered-
+# calm / first-fire / shadow divergence, plus the LEDGER_JSON-authoritative
+# derivation with per-object independence and the tree+stamp fallback);
+# t36 NINE has_changes literals + publish-tag CHARTS_JSON wiring; t39 bans
+# the payload event.before read; t40 V-6 family FIVE→SIX; t45 recount
+# build-charts 16→18 / TOTAL 49→51 (MEASURED on the staged cutover file);
+# t48 INVERTS the dispatch ban and pins the family select block under both
+# arms; t49 re-keys the blank scenarios to the ledger (shadow emits and
+# diverges on the no-marker fire) plus the a8 first-fire case; t51 fences
+# publish-tag SECOND-LAST; t54 gains publish-tag 10 and the step-3 roster
+# second site; NEW t55 executes the mint step's peel law on a scratch repo
+# (peel at the bump commit, re-fire credit, planted-mismatch refusal, the
+# leak/non-hex/empty/unparseable dies, sentinel calm). t30 (resolver) and
+# t34 (bump_sha export) stay as the shadow-era VERIFY pins — the resolver is
+# the shadow input only, the export dies at C28. Every fold leg is designed
+# RED against the pre-cutover tracked workflow and green on the landed
+# cutover; t55/t31/t49 also run EXECUTED against the staged shape.
+#
+# cf-159 C27 (this fold): the charts lane moves ONLY t45's recount — the
+# marker cutover on the two container lanes moves the per-file split to
+# 18/14/1/8/3/2/3/3 (build-containers 15→14: its marker-resolver block
+# dies; coder-template-push 7→8: the resolver block dies and the ledger +
+# mint blocks join) while TOTAL stays 52 (MEASURED on the staged
+# ledger-era workflows; MEASURE-WINS, the C26 record law). The resolver
+# step is the deleted block on both lanes — this suite is t45's record
+# of that census. t38 re-aims to the same census: the workflow_call-only
+# gate line dies with the resolvers on the two container lanes (banned
+# there — a reappearance is a resurrected resolver) while build-charts
+# keeps its exactly-one gate (shadow-compare belt until C28).
+# Designed-RED: t38 + t45 (the pre-fold tree carries the gate lines and
+# measures 15/7); every other leg is byte-unmoved and stays green on
+# both shapes.
+#
 # Carried by C09's flip commit, NOT by this wave (chunk Files-in-scope):
 # t19's test-build cmds list swaps 'helm dependency build' -> 'helm
 # dependency update' exactly when the workflow flips (AC2's
@@ -172,13 +212,15 @@ then
 fi
 ok "t1: $WF exists and parses; the GitHub release twin is deleted (cutover in one commit)"
 
-# --- t2: trigger — called-only (C15 re-aim, D56) ---------------------------
-# The push arm died with owner directive 4: main-sync's next run calls this
-# workflow, and path filtering lives in the marker..sha detection instead
-# (plan Round-5 landing §3). The push-era branches/paths pins are DELETED
-# with the arm they pinned; no dispatch and no PR ever (t2's historic "no
-# dispatch, no PR" clause re-aims to "call only"). Red until C15 lands:
-# the shipped file is still push-triggered.
+# --- t2: trigger — call + dispatch (C25 re-aim, D66 ruling 6) ---------------
+# The push arm stays dead (owner directive 4; D56): main-sync's fan calls
+# this workflow and change detection rides the per-object tags ledger.
+# C25 INVERTS the historic no-dispatch clause: build-charts gains the
+# workflow_dispatch arm with the family select input — the manual-run
+# escape hatch closes the blind spot, and a dispatch green moves the chart
+# ledger BY TAG CREATION on the same code path as the fan (the select
+# grammar itself is pinned by t48/t49; the ci-surface t9 family parity
+# fold lands in the same chunk).
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -193,13 +235,13 @@ def need(cond, msg):
 
 
 need(isinstance(trig, dict), 'no top-level on: mapping')
-need(set(trig) == {'workflow_call'},
-     f'on: keys are {sorted(map(str, trig))}, expected exactly workflow_call (C15/D56: build-charts ends called-only — a surviving push arm keeps the pre-call detection era alive, a dispatch/PR arm contradicts the "no dispatch, no PR" law)')
+need(set(trig) == {'workflow_call', 'workflow_dispatch'},
+     f'on: keys are {sorted(map(str, trig))}, expected exactly {{workflow_call, workflow_dispatch}} (C25/D66 ruling 6: the dispatch arm joins with the family select input; a surviving PUSH arm or a PR arm still contradicts D56 — the dispatch arm is the ONLY new trigger and it carries select per t48)')
 PY
 then
   fail "t2: see the t2 detail above"
 fi
-ok "t2: on: is exactly {workflow_call} — push arm and paths filter retired with it, filtering rides the marker..sha detection (C15, D56)"
+ok "t2: on: is exactly {workflow_call, workflow_dispatch} — the push arm stays retired (C15/D56), the dispatch arm joins per C25/D66 ruling 6 with the family select input; detection rides the per-object tags ledger (t18/t31) and the grammar lives in t48/t49"
 
 # --- t3: jobs + ROLE-membership guards (D31 reconcile) -------------------------
 if ! python3 - "$WF" <<'PY'
@@ -219,14 +261,15 @@ def need(cond, msg):
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
 # The job inventory the chunk prescribes; a renamed or extra job reddens
-# here. C15/D49 makes the set SIX for good: the five work jobs plus the
-# always-materializing terminal lane-complete (the wrapper close). C14's
-# interim advance-marker allowance is dead vocabulary twice over — that job
+# here. C25/D70 grows the set to SEVEN: the six work jobs (the fifth being
+# publish-tag, the ONE tag-minting job declared LAST before the terminal)
+# plus the always-materializing terminal lane-complete (the wrapper close).
+# C14's interim advance-marker allowance stays dead vocabulary — that job
 # left the file at D56's aggregate move (t32 is now the no-hidden-writer
 # fence), and anything else extra, renamed or missing is a rogue surface.
-INVENTORY = {'changes', 'test-build', 'bump', 'release', 'forgejo-publish', 'lane-complete'}
+INVENTORY = {'changes', 'test-build', 'bump', 'release', 'forgejo-publish', 'publish-tag', 'lane-complete'}
 need(set(jobs) == INVENTORY,
-     f'jobs keys are {sorted(jobs)}, expected EXACTLY the six-job inventory {sorted(INVENTORY)} (five work jobs + C15/D49 lane-complete; the old advance-marker allowance is dead, a missing terminal re-opens the unclosable-wrapper class)')
+     f'jobs keys are {sorted(jobs)}, expected EXACTLY the seven-job inventory {sorted(INVENTORY)} (six work jobs — C25/D70 adds publish-tag — plus the C15/D49 lane-complete; the old advance-marker allowance is dead, a missing terminal re-opens the unclosable-wrapper class)')
 for name, job in jobs.items():
     if_expr = str((job or {}).get('if') or '')
     if name == 'lane-complete':
@@ -262,7 +305,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: the six prescribed jobs (five work + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
+ok "t3: the seven prescribed jobs (six work — C25/D70 publish-tag included, so its role guard is pinned too — + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
 
 # --- t4: runner labels ---------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -513,6 +556,7 @@ import sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 rel = jobs.get('release') or {}
 fp = jobs.get('forgejo-publish') or {}
+pt = jobs.get('publish-tag') or {}
 
 
 def need(cond, msg):
@@ -544,6 +588,14 @@ need('github.repository_owner' not in rel_dump and 'github.repository' not in re
      'the release leg reads forge-context repository identity — owner/repo must be the explicit OwnYourIO/SpencersLab literals')
 need('OwnYourIO' in rel_dump and 'SpencersLab' in rel_dump,
      'the release leg lacks the explicit OwnYourIO/SpencersLab literals')
+# C25-D4/D70: the tag job rides EVERY upstream — changes (the matrix answer
+# it loops), bump (the peel sha it mints at) and BOTH publishers: a
+# half-published fan does NOT earn a tag (the re-cover next fan stays
+# churn-free via the index guard). This is the mint gate the C25 fold names.
+pts = needs_of(pt)
+need(sorted(pts) == ['bump', 'changes', 'forgejo-publish', 'release'],
+     f'publish-tag.needs is {pts!r}, expected exactly changes+bump+release+forgejo-publish (C25-D4: minting after only ONE publisher credits a half-published fan — the class D70 refuses; a tag-red fan is re-covered next fire)')
+
 rel_runs = '\n'.join(str(s.get('run', '')) for s in rel.get('steps', []) if isinstance(s, dict) and 'run' in s)
 # The gh-pages push goes to the credential-slot GitHub remote (main-sync's
 # proven shape), never to the Forgejo checkout's origin.
@@ -553,7 +605,7 @@ PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: release and forgejo-publish are independent (both need bump); release names the GitHub literals and pushes Pages through the credential slot"
+ok "t9: release and forgejo-publish are independent (both need bump); release names the GitHub literals and pushes Pages through the credential slot; publish-tag needs changes+bump+BOTH publishers (C25-D4/D70 — the half-published fan earns no tag)"
 
 # --- t10: instance push target — derived host, LITERAL curatedforest (D31) ----
 if ! python3 - "$WF" <<'PY'
@@ -1086,14 +1138,16 @@ then
 fi
 ok "t17: gh-pages publishes through the credential-slot remote with its tracking ref fetched before cr index, which names --remote publish"
 
-# --- t18: the marker..sha chain arms (C14 re-aim of the empty-before era) ----
-# The shipped silent HEAD^-fallback on an empty EVENT_BEFORE is DEAD law
-# (D53: no real push payload sends one; the containers law the chunk mirrors):
-# the chain must route MARKER set → marker..sha, all-zero before (marker-side
-# only) → tip-only + ::warning:: announce, empty before → LOUD die, else
-# before..sha (bootstrap-era). Red until C14 lands the resolver + chain;
-# after C15 the same arms stand with the marker as the only push-side base
-# (a called run carries no event.before), so this leg spans both eras.
+# --- t18: the per-object ledger chain arms (C25 re-aim of the payload era) ---
+# The marker..sha / tip-only / before..sha chain arms DIE with the payload
+# inputs (D66 ruling 3, D73): the per-object tags ledger answers detection,
+# the helper call is the chain, and the marker survives ONLY as the
+# shadow-compare input (C25-D1) until C28 removes it. Arm ORDER is still
+# law: the select dual-read precedes the select arms (t48/t49), the ledger
+# call follows them, the shadow emit follows the ledger answer (it compares
+# against the RESULT). The payload reads (EVENT_BEFORE, the all-zero
+# literal, the HEAD^ tip range) are BANNED code lines now — the delivery-
+# loss class they answered is closed by the per-object pointers themselves.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -1108,25 +1162,24 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(re.search(r'MARKER', det),
-     'the changes-job chain never reads a marker value — the marker..sha detection this chunk adopts is the whole delivery-loss heal (C14 task 2), a chain still anchored on the payload alone re-dies like the Nov-25 fire')
-# Arm ORDER is the law: marker first, then the all-zero tip-only announce,
-# then the empty-before die, then the before-chain fallback.
-i_marker = det.find('MARKER')
-i_zero = det.find('0000000000000000000000000000000000000000')
-i_die = re.search(r'\b(die|exit 1)\b', det[i_zero:] if i_zero >= 0 else '')
-need(i_marker >= 0 and i_zero > i_marker,
-     'the all-zero branch does not follow the marker read — marker must win over every payload fallback (C14: MARKER set → diff marker..sha first)')
-need(i_zero >= 0 and '::warning::' in det[i_zero:i_zero + 600],
-     'the all-zero first-push route carries no ::warning:: tip-only announce — the narrowing must name itself in the log (containers :199-204 semantics)')
-need(re.search(r'-z\s+"?\$\{?EVENT_BEFORE', det) and i_die is not None,
-     'an empty EVENT_BEFORE is not a LOUD die — the silent HEAD^-fallback the shipped guard hides is exactly the wrong-accessor mask the containers law buried ("no push payload sends one")')
-need(re.search(r'git\s+diff\s+--name-only[^\n]*HEAD\^', det),
-     'no HEAD^ range diff on the tip-only route — the first-push fallback stays HEAD^..HEAD scoped to charts/')
-need('"${EVENT_BEFORE}"' in det or '${EVENT_BEFORE}' in det,
-     'the before-fallback arm never uses the payload bound — with a marker absent but a real before, before..sha must still resolve (bootstrap-era)')
-need('-- charts/' in det and "cut -d'/' -f2" in det,
-     'the CHARTS filter moved — cut -d/ -f2 + DNS-safe + Chart.yaml gate stay EXACTLY (the coder-templates collapse is card #56\'s filter decision, not this chunk\'s)')
+i_sel = det.find('forgejo.event.inputs.select')
+i_ledger = det.find('forgejo-tag-state.sh changed charts HEAD')
+i_shadow = det.find('shadow: marker=')
+need(i_sel >= 0 and i_ledger >= 0 and i_shadow >= 0,
+     'the changes-job detect body lacks the ledger chain (helper `changed charts HEAD`) or the shadow-compare emit — C25-D66-3 replaces the payload chain with the helper call, C25-D1 adds the shadow window')
+need(i_sel < i_ledger < i_shadow,
+     f'arm ORDER drifted (select read @ {i_sel}, ledger call @ {i_ledger}, shadow emit @ {i_shadow}) — select arms precede the per-object chain (D21/D28 order held through the cutover) and the shadow compares against the ledger RESULT, so it follows it')
+need('LEGACY' in det and 'EVENT_MARKER' in det,
+     'the shadow comparison never derives the legacy marker set from the resolver output — C25-D1 keeps the resolver alive as the shadow input ONLY (D73); a shadow that cannot speak is a blind C28 decision')
+# The payload-era arms are dead law: banned as CODE, comments may narrate.
+code = '\n'.join(l for l in det.splitlines() if not l.lstrip().startswith('#'))
+for dead in ('HEAD^', '0000000000000000000000000000000000000000', 'EVENT_BEFORE'):
+    need(dead not in code,
+         f'the detect body still carries the payload-era token {dead!r} as a code line — the marker/before/tip-only arms retired with the payload inputs (D66/D73); the marker ref lives only in the shadow LEGACY computation via EVENT_MARKER')
+need('-- charts/' in code and "cut -d'/' -f2" in code,
+      'the charts/ filter moved — cut -d/ -f2 + DNS-safe + Chart.yaml gate stay EXACTLY (the belt re-gates the helper answer; C03 AC5 stands through the cutover)')
+need("grep -E '^[a-z0-9]+(-[a-z0-9]+)*$'" in code,
+     'the DNS-safe name gate left the detect body — the belt re-gates EVERY ledger item before the matrix sees it (C03 AC5)')
 PY
 then
   fail "t18: see the t18 detail above"
@@ -2186,14 +2239,19 @@ then
 fi
 ok "t30: executed against scratch bare remotes — absent→empty, present+reachable→sha, orphaned→loud naming value+owner verbs, non-hex→loud, non-marker-side events answer empty network-free, and the retired push arm gate-skips (C14 resolver; C04 re-aim)"
 
-# --- t31: executed marker..sha chain + idempotence + re-cover (C14) --------------
-# The detect chain of the changes job, staged and run against a scratch repo
-# carrying charts/{alpha,beta,gamma}: marker..sha happy path; marker==sha ->
-# the verified-empty INFO line, empty CHARTS, NO ::warning:: anomaly (AC5);
-# all-zero before -> tip-only + ::warning::; empty before with no marker ->
-# LOUD die (the replaced silent-fallback shape, t18 static); and the dead-run
-# recovery proof (AC4): a red fire leaves the marker put, the next fire's
-# range still contains the lost chart change.
+# --- t31: executed per-object ledger battery (C25 re-key of the C14 chain) ----
+# The detect chain staged against a scratch repo carrying
+# charts/{alpha,beta,gamma} and REAL per-object tags (the C24-suite-shaped
+# seeding: lightweight charts/<dir>/<N.N.N> at the commit that covered the
+# object): touched-only answers the set; the verified-empty re-fire reads
+# calm with the C16 sentinel pair (CHARTS='["none"]' AND HAS_CHANGES=false
+# on one fire — the swap-order tooth); an untagged object enters announced
+# (first-fire, D66 ruling 1); the shadow-compare emits its line and the
+# ::warning:: exactly when the retired marker chain and the ledger disagree
+# (C25-D1). The bump derivation battery closes the AC3 loop: with the
+# caller-supplied LEDGER_JSON the walk is ledger-authoritative and
+# PER-OBJECT INDEPENDENT; without it the tree+stamp fallback walks exactly
+# the t25 battery's world. Red until the C25 cutover lands.
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -2201,45 +2259,38 @@ jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 steps = (jobs.get('changes') or {}).get('steps') or []
 di = [i for i, s in enumerate(steps) if isinstance(s, dict) and 'CHARTS=' in str(s.get('run', ''))]
 if not di:
-    print('FAIL: t31: no detect step (the CHARTS= writer) in the changes job — nothing to stage (authored-red until C14 lands the chain)', file=sys.stderr)
+    print('FAIL: t31: no detect step (the CHARTS= writer) in the changes job — nothing to stage', file=sys.stderr)
     sys.exit(1)
 dtext = str(steps[di[0]].get('run', ''))
 env_map = steps[di[0]].get('env') or {}
-ROLE_OF = (('outputs.sha', 'marker'), ('event.before', 'before'), ('event_name', 'event'), ('.sha', 'sha'))
-key_role = {}
-raw_expr = {}
-for k, v in env_map.items():
-    v = str(v)
-    for frag, role in ROLE_OF:
-        if frag in v:
-            key_role[k] = role
-            raw_expr[k] = v
-            break
-# Inline interpolations in the body bind to the canonical names; env-mapped
-# keys bind to THEIR names (both paths covered — the step contract is the
-# wiring, not one spelling).
-dtext = re.sub(r'\$\{\{[^}]*event_name[^}]*\}\}', '"$R5_EVENT"', dtext)
-dtext = re.sub(r'\$\{\{[^}]*event\.before[^}]*\}\}', '"$R5_BEFORE"', dtext)
-dtext = re.sub(r'\$\{\{[^}]*(?:forgejo|github)\.sha[^}]*\}\}', '"$R5_SHA"', dtext)
-dtext = re.sub(r'\$\{\{[^}]*outputs\.sha[^}]*\}\}', '"$R5_MARKER"', dtext)
-# C07: the select arm lands in this same block — these legs run the BLANK
-# arms, where the dual read resolves empty and the chain is byte-for-
-# behavior today; neutralize the two input accessors to empty for staging.
+# The select accessors resolve empty for this battery (the ledger arms under
+# test — t49 owns the select arms); every other interpolation must be gone.
 dtext = re.sub(r'\$\{\{[^}]*inputs\.select[^}]*\}\}', '', dtext)
 if '${{' in dtext:
     print(f'FAIL: t31: the staged detect body still carries an unnormalized interpolation: {[l.strip()[:90] for l in dtext.splitlines() if "${{" in l]}', file=sys.stderr)
     sys.exit(1)
 
+# The bump derivation heredoc, extracted the t25 way (argv: CHARTS_JSON,
+# index, STAMP; LEDGER_JSON read from the environment when exported).
+bodies = [str(s.get('run', '')) for s in (jobs.get('bump') or {}).get('steps', [])
+          if isinstance(s, dict) and 'run' in s]
+bump_body = next((b for b in bodies if 'refs/remotes/origin/main' in b and 'python3' in b), None)
+hd = re.search(r"<<'PY'[ ]*\n(.*?)\nPY[ ]*(?=\n|\Z)", bump_body or '', re.S)
+if bump_body is None or hd is None:
+    print('FAIL: t31: the bump derivation heredoc is not extractable — the ledger derivation battery has no carrier', file=sys.stderr)
+    sys.exit(1)
+
 git = shutil.which('git')
+helper = os.path.abspath('scripts/forgejo-tag-state.sh')
 root = tempfile.mkdtemp(prefix='forgejo-t31.')
 problems = []
 
 
-def chart(repo, name):
+def chart(repo, name, version):
     d = os.path.join(repo, 'charts', name)
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, 'Chart.yaml'), 'w') as f:
-        f.write(f'apiVersion: v2\nname: {name}\nversion: 1.0.0\n')
+        f.write(f'apiVersion: v2\nname: {name}\nversion: {version}\n')
 
 
 def commit(repo, msg):
@@ -2248,78 +2299,133 @@ def commit(repo, msg):
     return subprocess.run([git, '-C', repo, 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def run_case(label, marker, before, sha, want_rc, want_charts=None,
-             want_info=None, want_warn=None, want_has=None):
+def run_case(label, repo, head, marker, want_rc=0, want_charts=None,
+             want_info=None, want_info2=None, want_warn=None, want_has=None,
+             want_absent=None):
     out = os.path.join(root, f'out-{label}')
     script = os.path.join(root, f'chain-{label}.sh')
     open(script, 'w').write(dtext + '\n')
+    subprocess.run([git, '-C', repo, 'checkout', '-q', '--detach', head], check=True)
     e = os.environ.copy()
-    e.update({'GITHUB_OUTPUT': out, 'EVENT_NAME': 'push',
-              'MARKER_SHA': marker, 'EVENT_BEFORE': before, 'EVENT_SHA': sha, 'SHA': sha,
-              'R5_EVENT': 'push', 'R5_BEFORE': before, 'R5_SHA': sha, 'R5_MARKER': marker})
-    for k, role in key_role.items():
-        e[k] = {'marker': marker, 'before': before, 'sha': sha, 'event': 'push'}[role]
+    e.update({'GITHUB_OUTPUT': out, 'EVENT_NAME': 'workflow_call',
+              'EVENT_MARKER': marker, 'EVENT_SHA': head})
+    # env-mapped keys bind to THEIR names (the step contract is the wiring,
+    # not one spelling — the C14 harness law kept through the re-key).
+    for k, v in env_map.items():
+        v = str(v)
+        if 'outputs.sha' in v:
+            e[k] = marker
+        elif 'event_name' in v:
+            e[k] = 'workflow_call'
+        elif '.sha' in v:
+            e[k] = head
+        elif 'event.before' in v:
+            e[k] = ''
     r = subprocess.run(['bash', script], cwd=repo, capture_output=True, text=True, env=e)
     log = r.stdout + r.stderr
-    if want_rc == 0:
-        if r.returncode != 0:
-            problems.append(f'{label}: exit {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}), expected 0')
-            return
-        outp = open(out).read() if os.path.exists(out) else ''
-        charts = re.findall(r'(?m)^CHARTS=(.*)$', outp)
-        got = re.sub(r'\s', '', charts[-1]) if charts else '<none>'
-        if want_charts is not None and got != want_charts:
-            problems.append(f'{label}: CHARTS emitted {got!r}, expected {want_charts!r}')
-        if want_has is not None:
-            has = re.findall(r'(?m)^HAS_CHANGES=(.*)$', outp)
-            has = has[-1].strip() if has else '<none>'
-            if has != want_has:
-                problems.append(f'{label}: HAS_CHANGES={has!r}, expected {want_has!r} on the SAME fire as CHARTS={got!r} — C16 AC5 ordering: the true-empty test runs on the RESULT BEFORE the sentinel swap, so an empty set carries CHARTS=\'["none"]\' AND HAS_CHANGES=false together (a swap-then-compute order would ride a sentinel cell as has_changes=true and push the lane awake)')
-        if want_info and want_info not in log:
-            problems.append(f'{label}: the log carries no {want_info!r} — the designed calm line is how a verified-empty run reads differently from an anomaly')
-        if want_warn is True and '::warning::' not in log:
-            problems.append(f'{label}: expected a ::warning:: announcement on stderr/stdout and found none')
-        if want_warn is False and '::warning::' in log:
-            problems.append(f'{label}: the run wears a ::warning:: where the shipped law says calm — the marker==sha empty set is data, not an anomaly (C14 idempotence line)')
-    else:
+    if want_rc != 0:
         if r.returncode == 0:
-            problems.append(f'{label}: exit 0 — expected the LOUD die (the silent HEAD^-fallback mask is exactly what C14 buried)')
+            problems.append(f'{label}: exit 0 — expected the LOUD die')
+        return
+    if r.returncode != 0:
+        problems.append(f'{label}: exit {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}), expected 0')
+        return
+    outp = open(out).read() if os.path.exists(out) else ''
+    charts = re.findall(r'(?m)^CHARTS=(.*)$', outp)
+    got = re.sub(r'\s', '', charts[-1]) if charts else '<none>'
+    if want_charts is not None and got != want_charts:
+        problems.append(f'{label}: CHARTS emitted {got!r}, expected {want_charts!r}')
+    if want_has is not None:
+        has = re.findall(r'(?m)^HAS_CHANGES=(.*)$', outp)
+        has = has[-1].strip() if has else '<none>'
+        if has != want_has:
+            problems.append(f'{label}: HAS_CHANGES={has!r}, expected {want_has!r} on the SAME fire as CHARTS={got!r} — C16 AC5 ordering: has_changes is the TRUE-empty test computed BEFORE the sentinel swap (the pair ships together)')
+    if want_info and want_info not in log:
+        problems.append(f'{label}: the log carries no {want_info!r} — the designed announce is how this fire reads differently from an anomaly')
+    if want_info2 and want_info2 not in log:
+        problems.append(f'{label}: the log carries no {want_info2!r}')
+    if want_absent and want_absent in log:
+        problems.append(f'{label}: the log carries {want_absent!r} where the shipped law says calm')
+    if want_warn is True and '::warning::' not in log:
+        problems.append(f'{label}: expected a ::warning:: announcement and found none')
+    if want_warn is False and '::warning::' in log:
+        problems.append(f'{label}: the run wears a ::warning:: where the law says calm — the ledger-covered empty set is data, and the shadow line must be CLEAN here')
+
+
+def derive_run(label, ledgers, charts, tree_versions, stamp, expect, led=True):
+    d = os.path.join(root, f'der-{label}')
+    os.makedirs(os.path.join(d, 'charts'), exist_ok=True)
+    for n, v in tree_versions.items():
+        chart(d, n, v)
+    idx = os.path.join(d, 'index.yaml')
+    open(idx, 'w').write('apiVersion: v1\nentries:\n')
+    carrier = os.path.join(d, 'carrier.py')
+    open(carrier, 'w').write(hd.group(1))
+    e = os.environ.copy()
+    e.pop('LEDGER_JSON', None)
+    if led:
+        e['LEDGER_JSON'] = ledgers
+    r = subprocess.run([sys.executable, carrier, charts, idx, stamp], cwd=d,
+                       capture_output=True, text=True, env=e)
+    if r.returncode != 0:
+        problems.append(f'{label}: derivation exited {r.returncode} ({r.stderr.strip()[-140:]!r})')
+        return
+    for n, want in expect.items():
+        text = open(os.path.join(d, 'charts', n, 'Chart.yaml')).read()
+        got = re.search(r'(?m)^version: (\S+)$', text).group(1)
+        if got != want:
+            problems.append(f"{label}: charts/{n} version {got!r}, expected {want!r} (tree {tree_versions[n]} stamp {stamp} ledger {ledgers if led else '<absent — fallback>'})")
 
 
 try:
     repo = os.path.join(root, 'work')
-    os.makedirs(repo)
+    os.makedirs(os.path.join(repo, 'scripts'))
+    shutil.copy(helper, os.path.join(repo, 'scripts', 'forgejo-tag-state.sh'))
     subprocess.run([git, '-C', repo, 'init', '-q', '.'], check=True)
     subprocess.run([git, '-C', repo, 'config', 'user.email', 'test@example.invalid'], check=True)
     subprocess.run([git, '-C', repo, 'config', 'user.name', 'test'], check=True)
-    open(os.path.join(repo, 'README.md'), 'w').write('a\n')
-    sha_a = commit(repo, 'a')
-    chart(repo, 'alpha')
-    sha_b = commit(repo, 'b-alpha')
-    chart(repo, 'beta')
-    sha_c = commit(repo, 'c-beta')
-    chart(repo, 'gamma')
-    sha_d = commit(repo, 'd-gamma')
+    chart(repo, 'alpha', '2026.11.1')
+    chart(repo, 'beta', '2026.11.1')
+    sha_a = commit(repo, 'one: two charts + helper')
+    subprocess.run([git, '-C', repo, 'tag', 'charts/alpha/2026.11.1', sha_a], check=True)
+    subprocess.run([git, '-C', repo, 'tag', 'charts/beta/2026.11.1', sha_a], check=True)
+    chart(repo, 'beta', '2026.11.2')  # the touched object since its tag
+    sha_b = commit(repo, 'two: beta touched')
+    chart(repo, 'gamma', '2026.11.1')  # introduced below the lineage — never tagged
+    sha_c = commit(repo, 'three: gamma introduced')
 
-    # c1: happy marker..sha (marker=B, sha=C) — the beta change rides.
-    run_case('happy', sha_b, sha_a, sha_c, 0, want_charts='["beta"]', want_has='true')
-    # c2: marker==sha — verified-empty INFO line, no ::warning::, and the C16
-    # sentinel pair: CHARTS='["none"]' with HAS_CHANGES=false on the same fire
-    # (the ordering tooth — has_changes is computed BEFORE the swap).
-    run_case('idem', sha_c, sha_b, sha_c, 0, want_charts='["none"]',
-             want_info='changed set verified empty', want_warn=False, want_has='false')
-    # c3: all-zero before with no marker — tip-only fallback, announced.
-    run_case('tiponly', '', '0' * 40, sha_d, 0, want_charts='["gamma"]', want_warn=True, want_has='true')
-    # c4: EMPTY before with no marker — LOUD die (the replaced silent shape).
-    run_case('die', '', '', sha_d, 1)
-    # c5: dead-run recovery (AC4): the fire at C died before advancing the
-    # marker; the next fire (tip D, marker still B) must SEE beta+gamma.
-    run_case('recover', sha_b, sha_c, sha_d, 0, want_charts='["beta","gamma"]', want_has='true')
+    # d1: touched-only — the ledger answers beta alone, shadow CLEAN (the
+    # marker chain would say the same today).
+    run_case('touched', repo, sha_b, sha_a, want_charts='["beta"]', want_has='true',
+             want_info='shadow: marker=[', want_warn=False)
+    # d2: the GREEN-FAN re-fire — publish-tag minted beta's next tag, so
+    # the same tree now reads covered: sentinel pair, calm info, no
+    # anomaly (this is the idempotence the ledger owns after C25).
+    subprocess.run([git, '-C', repo, 'tag', 'charts/beta/2026.11.2', sha_b], check=True)
+    run_case('cover', repo, sha_b, sha_b, want_charts='["none"]', want_has='false',
+             want_info='changed set verified empty: per-object tags cover the tree',
+             want_warn=False, want_absent='shadow divergence')
+    # d3: the untagged object ENTERS announced (D66 ruling 1: no tag =
+    # never built = re-covered now), and the shadow DIVERGES LOUD while
+    # the ledger answer stands — the marker range still names beta (already
+    # tagged = already credited), the ledger knows better. This is the
+    # exact C25-D1 observation C28 reads.
+    run_case('firstfire', repo, sha_c, sha_a, want_charts='["gamma"]', want_has='true',
+             want_info='first-fire', want_info2='shadow divergence', want_warn=True)
+    # d5: derivation battery — LEDGER_JSON-authoritative, per-object
+    # independent (two charts, DIFFERENT ledger positions, one fire).
+    derive_run('ledger', '{"alpha":"2027.1.4","beta":"2027.1.2"}', '["alpha","beta"]',
+               {'alpha': '2026.11.1', 'beta': '2026.11.1'}, '2027.1',
+               {'alpha': '2027.1.4', 'beta': '2027.1.2'})
+    # d6: the empty-ledger fallback — with no LEDGER_JSON the walk is the
+    # tree+stamp derivation the t25 battery pins (D69 bootstrap path).
+    derive_run('fallback', '{}', '["alpha"]', {'alpha': '2026.11.1'}, '2026.11',
+               {'alpha': '2026.11.2'}, led=False)
 finally:
     shutil.rmtree(root, ignore_errors=True)
 
 if problems:
-    print('FAIL: t31: the marker..sha chain of the changes job does not implement the C14 law (happy / idempotence-info / tip-only-announce / empty-before-die / dead-run re-cover):', file=sys.stderr)
+    print('FAIL: t31: the per-object ledger battery fails (touched-only / verified-empty / first-fire / shadow divergence / ledger-authoritative derivation / tree+stamp fallback):', file=sys.stderr)
     for p in problems:
         print('  ' + p, file=sys.stderr)
     sys.exit(1)
@@ -2327,7 +2433,8 @@ PY
 then
   fail "t31: see the t31 detail above"
 fi
-ok "t31: executed on a scratch repo — marker..sha detection, marker==sha verified-empty info with no anomaly annotation, all-zero tip-only announce, empty-before loud die, and the dead-run re-cover (marker put ⇒ the next fire's range contains the lost chart) (C14 tasks 2-3, AC4/AC5)"
+ok "t31: executed on a scratch repo with per-object tags — touched-only answers ["beta"] with a CLEAN shadow line, the covered re-fire emits the calm info with the C16 sentinel pair, the untagged object enters announced first-fire, a chart-side external tag makes the shadow-compare diverge LOUD (C25-D1) while the ledger answer stands, and the derivation battery proves the ledger-authoritative per-object walk plus the tree+stamp fallback (C25/D66-3/D69 AC3)"
+
 
 # --- t32: ONE advance writer — interim job here OR main-sync aggregate (C14/C15) --
 # Two-state pin by ruling (F4/D59: C14+C15 land in the same merge session,
@@ -2591,11 +2698,11 @@ def need(cond, msg):
 
 # AC1: the CHARTS_JSON env wiring on both publish jobs — job-level or step
 # env, pinned by shape: a CHARTS_JSON key bound to needs.changes.outputs.charts.
-for jn in ('release', 'forgejo-publish'):
+for jn in ('release', 'forgejo-publish', 'publish-tag'):
     job = jobs.get(jn) or {}
     envs = [job.get('env') or {}] + [s.get('env') or {} for s in (job.get('steps') or []) if isinstance(s, dict)]
     wired = any('CHARTS_JSON' in e and 'needs.changes.outputs.charts' in str(e['CHARTS_JSON']) for e in envs)
-    need(wired, f'{jn} has no CHARTS_JSON env bound to needs.changes.outputs.charts (job-level or step env — dev\'s choice, pinned by shape; C03 task 1/2)')
+    need(wired, f'{jn} has no CHARTS_JSON env bound to needs.changes.outputs.charts (job-level or step env — dev\'s choice, pinned by shape; C03 task 1/2; C25-D4 adds publish-tag — its mint loop iterates the same wiring)')
 
 # AC1: the charts/*/ glob is banned on cr package lines; the heal glob is
 # exempted by the line's verb context (git add / the heal for-loop).
@@ -2609,9 +2716,11 @@ for ln in raw.splitlines():
 # fleet that carries it — the three publish steps (byte-untouched) plus the
 # four test-build working steps that now skip over an empty set at step level
 # instead of the job level (D52: the test-build job materializes on every
-# fire, its work steps decide). Seven occurrences, no more, no less.
+# fire, its work steps decide). C25-D4 adds the publish-tag checkout and its
+# mint step on the SAME byte — NINE occurrences, no more, no less (the leg
+# guard stays unconditional: the materializing opener, never step-gated).
 n = len(re.findall(r"(?m)^\s*if:\s*needs\.changes\.outputs\.has_changes\s*==\s*'true'\s*$", raw))
-need(n == 7, f'{n} has_changes step gates, expected exactly 7 — 3 publish steps (byte-untouched, C03 task 4) + 4 test-build working steps (C16 AC4: the empty-set decision moved from the job guard to these step guards); a test-build step without the byte loses the skip, a new occurrence elsewhere hides a new silent arm')
+need(n == 9, f'{n} has_changes step gates, expected exactly 9 — 3 publish steps (byte-untouched, C03 task 4) + 4 test-build working steps (C16 AC4) + the 2 C25-D4 publish-tag steps (checkout + mint; its leg guard stays unconditional by the materialization law); a working step without the byte loses the skip, a gated leg guard loses the REPORT, a new occurrence elsewhere hides a new silent arm')
 
 # AC2: --skip-existing (GitHub) byte-untouched on every cr upload line
 # (the C02 capture may carry the line in both guard arms — hence the
@@ -2646,7 +2755,7 @@ PY
 then
   fail "t36: see the t36 detail above"
 fi
-ok "t36: CHARTS_JSON env wiring on both publish jobs, the charts/*/ glob banned off cr package (heal glob exempted by verb context), the has_changes step-gate literal carried SEVEN times (3 publish steps byte-untouched + 4 C16 test-build working steps), --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5; C16 AC4)"
+ok "t36: CHARTS_JSON env wiring on the two publish jobs AND publish-tag (C25-D4), the charts/*/ glob banned off cr package (heal glob exempted by verb context), the has_changes step-gate literal carried NINE times (3 publish steps byte-untouched + 4 C16 test-build working steps + 2 C25 publish-tag steps), --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5; C16 AC4; C25-D4)"
 
 # --- t37: comment re-truth — publish legs name the scope, the D47.1 heal comment stays (C03 task 3) ---
 if ! python3 - "$WF" <<'PY'
@@ -2686,60 +2795,89 @@ fi
 ok "t37: the publish-leg comments name the changed-set scope and the bump job's D47.1 heal comment survives verbatim (C03 task 3)"
 
 
-# --- t38: cross-file gate shape — the three builders share the workflow_call-only form (C04 AC1) ---
-# C04 unifies the marker-gate condition: build-charts (base: push+call) joins
-# build-containers :154 and coder-template-push :178 on the identical
-# `if [ "$EVENT_NAME" != workflow_call ]; then` shape. The negative pin is
-# the mutation tooth: re-adding the `push` arm reddens both pins at once.
+# --- t38: cross-file gate shape — survivor census (C04 AC1; C27 re-aim) ---
+# C04 unified the marker-gate condition on the identical
+# `if [ "$EVENT_NAME" != workflow_call ]; then` shape across the three
+# builders. C27 moves the census: the containers and coder lanes read no
+# aggregate at all now (per-object ledgers, D66/D69), so the call-side gate
+# died WITH their resolvers — a gate line reappearing there is a resurrected
+# resolver (the AC1 exact-survivor census names both lanes NON-survivors).
+# build-charts keeps its exactly-one gate: its shadow-compare resolver stays
+# (belt until C28 retires it), so the workflow_call-only line is still its
+# call-side shape. The `!= push` ban stays fleet-wide (the push belt is
+# dead, D56); its tooth on the charts lane is unchanged.
 if ! python3 - <<'PY'
 import sys
 
 GATE = 'if [ "$EVENT_NAME" != workflow_call ]; then'
 for f in ('build-charts.yaml', 'build-containers.yaml', 'coder-template-push.yaml'):
     raw = open('.forgejo/workflows/' + f).read()
-    n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
-    if n != 1:
-        print(f'FAIL: t38: {f} carries {n} {GATE!r} line(s), expected exactly 1 (the three builders share the identical workflow_call-only gate shape, C04 AC1)', file=sys.stderr)
-        sys.exit(1)
     if '!= push' in raw:
-        print(f'FAIL: t38: {f} still carries a `!= push` gate arm — the push belt is retired (D56; C04 unifies on the workflow_call-only shape)', file=sys.stderr)
+        print(f'FAIL: t38: {f} still carries a `!= push` gate arm — the push belt is retired (D56; C04 unified on the workflow_call-only shape before both deaths)', file=sys.stderr)
+        sys.exit(1)
+
+raw = open('.forgejo/workflows/build-charts.yaml').read()
+n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
+if n != 1:
+    print(f'FAIL: t38: build-charts.yaml carries {n} {GATE!r} line(s), expected exactly 1 (the shadow-compare resolver is call-side-gated and alive until C28 — the belt this leg keeps pinning)', file=sys.stderr)
+    sys.exit(1)
+for f in ('build-containers.yaml', 'coder-template-push.yaml'):
+    raw = open('.forgejo/workflows/' + f).read()
+    n = sum(1 for l in raw.splitlines() if l.strip() == GATE)
+    if n != 0:
+        print(f'FAIL: t38: {f} carries {n} {GATE!r} line(s), expected ZERO — C27 cut these lanes to per-object ledgers and the call-side resolver died with the aggregate read; a surviving gate line is a resurrected resolver (AC1 exact-survivor census: neither lane is a survivor)', file=sys.stderr)
         sys.exit(1)
 PY
 then
   fail "t38: see the t38 detail above"
 fi
-ok "t38: build-charts, build-containers and coder-template-push all carry the identical workflow_call-only gate shape and no push arm (C04 AC1; the re-added push arm reddens both pins)"
+ok "t38: cross-file gate census — build-charts keeps its exactly-one workflow_call-only gate (shadow-compare resolver alive to C28), build-containers and coder-template-push carry ZERO gate lines (their resolvers died at C27; a reappearance is a resurrection — AC1 census), and no builder carries a push arm (C04 AC1; C27 re-aim)"
 
-# --- t39: forgejo.* context family — the github.* event reads are retired (C04 AC1) ---
-# Every one of the three event fields has live fleet precedent in
-# build-containers.yaml on the same Forgejo 15.0.10; the compat siblings
+# --- t39: forgejo.* context family — github.* reads AND the retired payload
+#     base are banned (C04 AC1; C25 re-aim) ---------------------------------
+# The two event fields the ledger era still reads (event_name, sha) have
+# live fleet precedent in build-containers.yaml on the same Forgejo 15.0.10.
+# event.before was the payload-era detection base: with the per-object tags
+# ledger (D66 ruling 3) the lane reads no payload base at all, so the token
+# is BANNED file-wide (comments included — the ban is the re-truth law; a
+# comment citing it means the payload era crept back). The compat siblings
 # that stay (main-sync GH_REF github.ref, renovate server_url/repository)
 # live in the other files and are pinned there.
-if ! python3 - <<'PY'
+if ! python3 - "$WF" <<'PY'
 import re, sys
 
-raw = open('.forgejo/workflows/build-charts.yaml').read()
+# C25 re-aim: reads $WF (this carrier's own context law, mutation-reachable)
+# instead of the hard-coded path — the payload-read ban below is exactly as
+# strict, and the sibling files' compat reads stay pinned in their suites.
+raw = open(sys.argv[1]).read()
 for tok in ('github.event_name', 'github.event.before', 'github.sha'):
     n = len(re.findall(re.escape(tok) + r'(?![0-9A-Za-z_])', raw))
     if n != 0:
         print(f'FAIL: t39: {tok!r} occurs {n} time(s) in build-charts.yaml, expected zero — the event-context family is forgejo.* only (C04 AC1; the documented-and-kept github.* compat reads live in main-sync/renovate, not here)', file=sys.stderr)
         sys.exit(1)
-for tok in ('forgejo.event_name', 'forgejo.event.before', 'forgejo.sha'):
+for tok in ('forgejo.event_name', 'forgejo.sha'):
     n = len(re.findall(re.escape(tok) + r'(?![0-9A-Za-z_])', raw))
     if n < 1:
         print(f'FAIL: t39: {tok!r} is absent from build-charts.yaml — the {tok.split(".")[1]} event read is not on the forgejo context family (C04 task 2)', file=sys.stderr)
+        sys.exit(1)
+for tok in ('forgejo.event.before',):
+    n = len(re.findall(re.escape(tok) + r'(?![0-9A-Za-z_])', raw))
+    if n != 0:
+        print(f'FAIL: t39: {tok!r} occurs {n} time(s) in build-charts.yaml, expected zero — the payload detection base retired with the per-object ledger (C25/D66 ruling 3, D73); nothing on this lane reads the event before-field anymore, in code or in prose', file=sys.stderr)
         sys.exit(1)
 PY
 then
   fail "t39: see the t39 detail above"
 fi
-ok "t39: build-charts.yaml carries no github.event_name / github.event.before / github.sha reference and reads event_name / event.before / sha from the forgejo.* family (C04 task 2/AC1)"
+ok "t39: build-charts.yaml carries no github.event_name / github.event.before / github.sha reference, reads event_name / sha from the forgejo.* family, and carries ZERO forgejo.event.before — the payload detection base retired with the per-object ledger (C04 task 2/AC1; C25/D66-3)"
 
 
-# --- t40: quiet-by-default statics — show-progress x5 + fetch-depth byte-invariance (C02 AC1) ---
-# The five full-depth checkouts gain show-progress: false (the action's
-# fetch args carry --progress only when it is true — source-verified); the
+# --- t40: quiet-by-default statics — show-progress x6 + fetch-depth byte-invariance (C02 AC1) ---
+# The full-depth checkouts carry show-progress: false (the action's fetch
+# args carry --progress only when it is true — source-verified); the
 # fetch-depth: 0 lines stay BYTE-UNCHANGED (law). Both removals redden.
+# C25 grows the family FIVE→SIX: publish-tag's checkout joins the full-depth
+# law — peeling the bump commit needs the fetched main tip and the tags.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -2758,23 +2896,24 @@ full = [s for j in jobs.values() if isinstance(j, dict)
         for s in (j.get('steps') or [])
         if isinstance(s, dict) and str(s.get('uses', '')).startswith('actions/checkout@')
         and (s.get('with') or {}).get('fetch-depth') in (0, '0')]
-need(len(full) == 5, f'{len(full)} full-depth (fetch-depth: 0) checkout steps, expected 5 (the V-6 family — the C02 gate targets are these five)')
+need(len(full) == 6, f'{len(full)} full-depth (fetch-depth: 0) checkout steps, expected 6 (the V-6 family grew at C25 — the publish-tag peel-checkout joins; the C02 gate targets are all six)')
 for s in full:
     sp = (s.get('with') or {}).get('show-progress')
     need(sp in (False, 'false'),
          f'a full-depth checkout pins show-progress {sp!r}, expected false — the action\'s fetch args emit --progress (the ~976 ln/fan-push block) only when it is true (C02 task a)')
 
 # fetch-depth lines byte-invariant: every fetch-depth line in the file is
-# exactly `fetch-depth: 0` and there are five of them (the V-6 family).
+# exactly `fetch-depth: 0` and there are six of them (the V-6 family, C25
+# publish-tag included).
 fd0 = sum(1 for l in raw.splitlines() if l.strip() == 'fetch-depth: 0')
 fd_any = sum(1 for l in raw.splitlines() if l.strip().startswith('fetch-depth:'))
-need(fd0 == 5, f'{fd0} `fetch-depth: 0` lines, expected 5 — the V-6 full-depth law is byte-invariant (C02 task a: the redirect must not touch it)')
+need(fd0 == 6, f'{fd0} `fetch-depth: 0` lines, expected 6 — the V-6 full-depth law is byte-invariant (C02 task a: the redirect must not touch it; C25 adds exactly one, the publish-tag checkout)')
 need(fd_any == fd0, f'{fd_any} fetch-depth lines but only {fd0} are 0 — a shallow fetch-depth has crept in (the V-6 family is full-depth only)')
 PY
 then
   fail "t40: see the t40 detail above"
 fi
-ok "t40: show-progress: false on all five full-depth checkout steps and the fetch-depth: 0 lines byte-invariant (5 of 5, no shallow creep) (C02 AC1 statics)"
+ok "t40: show-progress: false on all six full-depth checkout steps and the fetch-depth: 0 lines byte-invariant (6 of 6, the C25 publish-tag checkout included, no shallow creep) (C02 AC1 statics)"
 
 # --- t41: executed fetch gate — the two explicit tag fetches run -q by default (C02 AC1) ---
 # The release + forgejo-publish "Pick up" steps each carry an explicit
@@ -3420,19 +3559,41 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 50 workflow run blocks + 4 script lines (C18 recount) ---
+# --- t45: the set -euo pipefail invariant — 52 workflow run blocks + 6 script lines (C27 recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
-# occurrence count (C18 recount — MEASURE-wins law stands): 50 workflow run
-# blocks across NINE files. The C18 fold removes the 14 in-lane dind debug
+# occurrence count (C26 recount — MEASURE-wins law stands): 52 workflow run
+# blocks across EIGHT files (build-charts 16→18 at the per-object-tag
+# cutover: publish-tag's leg guard + mint block). The C18 fold removed the 14 in-lane dind debug
 # toggle blocks C17 had added (build-charts 22→16, build-containers 18→14,
-# main-sync 2→1, coder-template-push 10→7) and adds the dispatch-only
-# set-dind-debug.yaml with its ONE run block (1). The C16 composition
-# underneath is 16/14/1/7 per lane file: one leg-guard block per gated work
+# main-sync 2→1, coder-template-push 10→7) and had added the dispatch-only
+# set-dind-debug.yaml with ONE run block; C22 retired that lane file whole
+# (RESEARCH R8: POST /loglevel never existed) — 50→49, NINE→EIGHT files,
+# every surviving file's per-file count unmoved. The C16 composition
+# underneath was 16/14/1/7 per lane file (C25 lifts charts to 18): one leg-guard block per gated work
 # leg, the bump sentinel arm INLINE (C16-5, +0); main-sync's single block is
 # the marker write; push-gh's pair died at D43 (D44(5)'s MEASURE-wins law)
 # plus forgejo-container-detect.sh set -eu,
 # coder-template-detect.sh set -eu, mirror-push.sh set -eu (script class,
-# NOT pipefail — D20's header law, surviving D41), coder-template-push.sh set -euo pipefail.
+# NOT pipefail — D20's header law, surviving D41), forgejo-tag-state.sh set -eu
+# (the C23 tag-state helper, same script class), cf159-tag-bootstrap.sh set -eu
+# (the C24 seed bootstrap, same script class), coder-template-push.sh set -euo pipefail.
+# C26 (containers ledger fold): the C26 Tasks predicted NET-neutral 51→51 on
+# a two-N-derive-blocks-die decomposition, but the C26 reference shape
+# (login+walk merges, dedicated detect-job ledger step, dedicated final mint
+# step — the decomposition the containers suite's t20/t21/t23 pins make
+# mandatory) MEASURED 15 blocks on the containers lane: only the ghcr-side
+# derive block dies, the forge derive already rode the login block, mint
+# lands, the ledger lands. The C26 landing commit measured the same split —
+# per-file 18/15/1/7/3/2/3/3, TOTAL 52 — and the constants moved there with
+# that record (MEASURE-WINS, C26 AC4).
+# C27 (marker-era death on the two container lanes): the measure on the
+# ledger-era reference shape is per-file 18/14/1/8/3/2/3/3 — TOTAL 52
+# UNMOVED. build-containers 15→14: the marker-resolver step (its own
+# run-headed block) dies with the aggregate read. coder-template-push
+# 7→8: the resolver block dies and the ledger + final-mint blocks join
+# (the containers lane's C26 pair, ported). The charts lane byte-unmoved
+# (main-sync.yaml is byte-frozen this chunk; only the resolver census
+# moves). The constants below carry the C27 record (MEASURE-WINS).
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3444,16 +3605,21 @@ def need(cond, msg):
 
 
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
-         'push-mirrors', 'push-argocd', 'set-dind-debug']
-# C18 recount (MEASURE-wins law stands): the four lane files lose one block per
-# step-bearing job (the removed dind debug toggle) — build-charts 16,
-# build-containers 14, main-sync 1 (advance-marker's marker write),
-# coder-template-push 7 — and set-dind-debug.yaml contributes the single run
-# block of its one matrix job. The bump sentinel arm stays INLINE (C16-5), the
-# fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 16, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 7,
-            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3,
-            'set-dind-debug': 1}
+         'push-mirrors', 'push-argocd']
+# C22 recount (MEASURE-wins law stands): the four lane files carry one block
+# per step-bearing job (C18 shape) — build-charts 18 (C25: +2 from the
+# publish-tag leg guard and its mint block), build-containers 14 (C26 had
+# landed 15; C27 −1: the marker-resolver block dies with the aggregate
+# read),
+# main-sync 1 (advance-marker's marker write — byte-frozen, t45's only
+# charts-lane movement is the census comment), coder-template-push 8 (C27:
+# −1 the resolver block, +2 the ledger + final-mint blocks — the C26
+# containers pair ported); the
+# C18 set-dind-debug lane file and its single run block were RETIRED at C22
+# (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
+# stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
+EXPECTED = {'build-charts': 18, 'build-containers': 14, 'main-sync': 1, 'coder-template-push': 8,
+            'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
 def count_blocks(path):
@@ -3494,13 +3660,13 @@ def flipped_count(path, old, new):
 tot = 0
 for f in FILES:
     p = '.forgejo/workflows/' + f + '.yaml'
-    need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair and the C18 set-dind-debug lane are part of the nine-file inventory (t1 of forgejo-ci-surface fences the same set; authored-red until the files land)')
+    need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (C22 retired the set-dind-debug lane; t1 of forgejo-ci-surface fences the same set)')
     c = count_blocks(p)
     need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6)')
     tot += c
     fc = flipped_count(p, 'set -euo pipefail', 'set -u')
     need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 50, f'total workflow run blocks is {tot}, expected 50 (C18 recount: the 14 dind-debug-toggle blocks are gone — build-charts 16, build-containers 14, main-sync 1, coder-template-push 7 — and set-dind-debug.yaml adds 1; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 52, f'total workflow run blocks is {tot}, expected 52 (C27 recount: the marker-era death on the two container lanes moves ONLY the split — build-containers 15→14 as the marker-resolver block dies, coder-template-push 7→8 as the resolver dies and the ledger + final-mint blocks join (the C26 containers pair ported) — so TOTAL stays 52, MEASURED on the staged ledger-era workflows, D66/D68/D70; the rest unmoved: build-charts 18, main-sync 1 (byte-frozen this chunk), bootstrap/renovate/fan-outs 3/2/3/3; MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3509,8 +3675,10 @@ def script_line_count(path, pat):
 
 for f, pat in (('scripts/forgejo-container-detect.sh', 'set -eu'),
                ('scripts/coder-template-detect.sh', 'set -eu'),
-               ('scripts/mirror-push.sh', 'set -eu')):
-    need(os.path.isfile(f), f'{f} absent (the C07 fan-out script is a t45-set member)')
+               ('scripts/mirror-push.sh', 'set -eu'),
+               ('scripts/forgejo-tag-state.sh', 'set -eu'),
+               ('scripts/cf159-tag-bootstrap.sh', 'set -eu')):
+    need(os.path.isfile(f), f'{f} absent (a scripts/ member of the t45 script-line inventory — C23 r1 Nit-2: the old per-file provenance wording mis-attributed past this entry)')
     c = script_line_count(f, pat)
     need(c == 1, f'{f}: {c} `set -eu` line(s), expected exactly 1 (C02 AC6)')
     need(script_line_count(f, 'set -euo pipefail') == 0, f'{f}: a `set -euo pipefail` line crept in (C02 AC6)')
@@ -3534,7 +3702,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 50 workflow run blocks across the nine workflow files (16/14/1/7 for the lane files, 3/2/3/3 for bootstrap/renovate/fan-outs, 1 for the set-dind-debug lane) + the four script set lines (the two detect scripts and mirror-push.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C18 recount: the 14 in-lane dind-toggle blocks are gone, the dispatch lane adds one)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 52 workflow run blocks across the eight workflow files (18/14/1/8 for the lane files — C25's publish-tag guard+mint joined the charts lane (16→18), C26's ledger+mint joined the containers lane while its ghcr-side N-derive block died (14→15), and C27's marker-era death moves the SPLIT only: build-containers 15→14 (resolver block dies) and coder-template-push 7→8 (resolver dies, ledger+mint join — the C26 pair ported), 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C27 recount: TOTAL stays 52 recorded per MEASURE-WINS) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every file (C02 AC6, D2; C22 recount: the lane file is gone, every surviving per-file count unmoved; C24 roster gain: TOTAL 49 UNMOVED, zero workflow bytes)"
 
 # --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
 # The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
@@ -3645,7 +3813,7 @@ def need(cond, msg):
         sys.exit(1)
 
 
-for jn in ('bump', 'release', 'forgejo-publish'):
+for jn in ('bump', 'release', 'forgejo-publish', 'publish-tag'):
     need(jn in jobs, f'no {jn} job in the workflow (harness fault — t1 owns that red)')
 
 need(list(jobs['bump'].get('needs') or []) == ['test-build', 'changes'],
@@ -3654,20 +3822,27 @@ need(list(jobs['release'].get('needs') or []) == ['bump', 'changes'],
      f"release.needs is {jobs['release'].get('needs')!r}, expected exactly [bump, changes] — the publish rides the skip chain (a re-aim to the F2 always-run shape [bump, test-build, changes] without a fresh ruling reddens)")
 need(list(jobs['forgejo-publish'].get('needs') or []) == ['bump', 'changes'],
      f"forgejo-publish.needs is {jobs['forgejo-publish'].get('needs')!r}, expected exactly [bump, changes] — the publish rides the skip chain (a re-aim to the F2 always-run shape [bump, test-build, changes] without a fresh ruling reddens)")
+# C25-D4: the tag mint needs the full upstream fan — listed sorted here (the
+# YAML order is dev's); exact-membership, an extra or a missing need both
+# redden (t9 owns the same list, this leg owns the exact-list law).
+need(sorted(jobs['publish-tag'].get('needs') or []) == ['bump', 'changes', 'forgejo-publish', 'release'],
+     f"publish-tag.needs is {jobs['publish-tag'].get('needs')!r}, expected exactly changes+bump+release+forgejo-publish (C25-D4: needs[changes] alone would mint on a red publisher — the half-credited fan; dropping any publisher is the same class)")
 PY
 then
   fail "t47: see the t47 detail above"
 fi
-ok "t47: the needs-shape ruling pin — bump [test-build, changes], release + forgejo-publish [bump, changes]: the KEPT skip chain (D9: the F2 always-run re-aim is rejected — a red-smoke fire would let the version walk land before the blocked publish; the no-op fan's needs-skip is the designed path the F3 belt protects)"
+ok "t47: the needs-shape ruling pin — bump [test-build, changes], release + forgejo-publish [bump, changes], publish-tag [changes, bump, release, forgejo-publish] (C25-D4): the KEPT skip chain (D9: the F2 always-run re-aim is rejected — a red-smoke fire would let the version walk land before the blocked publish; the no-op fan's needs-skip is the designed path the F3 belt protects)"
 
-# --- t48: the select static contract (C07 Task 3, D21/D27/D28) -------------------
-# build-charts gains inputs.select under workflow_call ONLY (the
-# no-standalone-bump law keeps the dispatch ban), the detect site reads it
-# with the dual-read + leaked-literal guard, the all-arm announces
-# base=all-input, and NOTHING of the select wiring touches the marker
-# region (D28: detection bypass, not safety bypass). t2's {workflow_call}
-# key-set pin SURVIVES the inputs: insertion (inputs live UNDER the arm
-# key); t34's outputs declaration survives the sibling insertion too.
+# --- t48: the select static contract (C07 Task 3 + C25-D5 dispatch arm) ----------
+# inputs.select lives under BOTH trigger arms now: workflow_call keeps the
+# byte-stable flow-styled declaration (the :96 cite family), and C25-D5
+# lands the workflow_dispatch arm carrying the build-containers select
+# input shape with the charts-domain sentence (D66 ruling 6 — the manual
+# escape hatch). The detect site reads it with the dual-read +
+# leaked-literal guard, the all-arm announces base=all-input, and NOTHING
+# of the select wiring touches the marker region (D28: detection bypass,
+# not safety bypass — the resolver stays byte-shape, write-free). t34's
+# outputs declaration survives the sibling insertion too.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -3691,8 +3866,17 @@ need(isinstance(sel, dict) and sel.get('type') == 'string' and sel.get('default'
 desc = str((sel or {}).get('description') or '').lower()
 need('chart' in desc and 'all' in desc and 'comma' in desc,
      f'select description {desc!r} must name the charts domain + the blank/all/comma grammar (D21/D29f: the domain supplies the meaning)')
-need(set(trig) == {'workflow_call'},
-     f'on: keys are {sorted(map(str, trig))} — the dispatch ban is the no-standalone-bump law; inputs landing under workflow_call must not tempt a lane (D53/D21)')
+wd = trig.get('workflow_dispatch')
+need(isinstance(wd, dict),
+     f'workflow_dispatch is {wd!r} — C25-D5 (D66 ruling 6) grants build-charts the dispatch arm: the manual re-build escape hatch, closing the blind spot where a manual run could not move the ledger; the no-standalone-bump law lives in the ROLE guard + the skip chain now, not in a missing arm')
+dsel = ((wd or {}).get('inputs') or {}).get('select')
+need(isinstance(dsel, dict) and dsel.get('type') == 'string' and dsel.get('default') == '',
+     f'workflow_dispatch.inputs.select is {dsel!r}, expected the family shape (string, empty default) — the exact block build-containers carries, C25-D5/D21: one name, one grammar across the family')
+ddesc = str((dsel or {}).get('description') or '').lower()
+need('chart' in ddesc and 'all' in ddesc and 'comma' in ddesc,
+     f'dispatch select description {ddesc!r} must name the charts domain + the blank/all/comma grammar (the family sentence, per-domain like the call arm)')
+need(set(trig) == {'workflow_call', 'workflow_dispatch'},
+     f'on: keys are {sorted(map(str, trig))} — exactly the call+dispatch pair (C25/D66-6); a push arm or a pull_request arm re-opens the D56 law')
 changes = jobs.get('changes') or {}
 steps = changes.get('steps') or []
 det = next((s for s in steps if isinstance(s, dict) and (s.get('id') == 'detect' or 'changed charts' in str(s.get('name', '')).lower())), None)
@@ -3717,25 +3901,34 @@ PY
 then
   fail "t48: see the t48 detail above"
 fi
-ok "t48: inputs.select declared under workflow_call ONLY (charts domain + grammar in the description), the detect site carries the dual read + the leaked-literal guard with its announce + base=all-input + the SELECT contract, the marker resolver stays byte-untouched and write-free (C07 Task 3; D21/D27/D28)"
+ok "t48: inputs.select declared under workflow_call AND the C25-D5 workflow_dispatch arm (both carry the charts-domain grammar), the detect site carries the dual read + the leaked-literal guard with its announce + base=all-input + the SELECT contract, the marker resolver stays byte-untouched and write-free (C07 Task 3; D21/D27/D28; D66 ruling 6)"
 
-# --- t49: the select grammar executed on the detect block (C07 AC5) --------------
+# --- t49: the select grammar executed on the detect block (C07 AC5, C25 re-key) --
 # The changes-job detect body staged with the C05 t19-class block-extraction
 # harness: select interpolations become @SEL@ (sed-filled per scenario), all
-# other expressions empty; a body WITHOUT an @SEL@ site (the pre-C07 shape)
-# still runs, so the blank scenarios are byte-for-behavior anchors GREEN NOW
-# and the value-carrying scenarios are the designed reds.
+# other expressions empty. C25 re-keys the BLANK scenarios to the per-object
+# ledger: the fixture seeds the C24-suite shape — helper in scripts/, tags
+# charts/a/2026.1.1 + charts/b/2026.1.1 at the first commit, b touched in
+# the second — so the blank arm answers exactly ["b"] from the LEDGER (the
+# byte-for-behavior anchor moves from the marker chain to the ledger, same
+# answer on this fixture), an empty marker changes the SHADOW line only, and
+# an untagged chart added by the a8 scenario enters announced (first-fire).
+# The value arms (all/list/ALL) are range-independent and stay as folded.
 leg_t49() {
   local sdir
   sdir=$(mktemp -d /tmp/opencode/forgejo-build-charts-t49.XXXXXX) \
     || { printf 'FAIL: t49: harness could not stage the scratch dir\n' >&2; return 1; }
-  mkdir -p "$sdir/repo/charts/a" "$sdir/repo/charts/b" "$sdir/repo/charts/nomain"
+  mkdir -p "$sdir/repo/charts/a" "$sdir/repo/charts/b" "$sdir/repo/charts/nomain" "$sdir/repo/scripts"
+  cp scripts/forgejo-tag-state.sh "$sdir/repo/scripts/" \
+    || { printf 'FAIL: t49: harness could not stage the tag-state helper\n' >&2; return 1; }
   (
     cd "$sdir/repo" && git init -q . && git config user.email test@example.invalid && git config user.name test
+    git add -A && git commit -qm zero-helper
     printf 'apiVersion: v2\nname: a\nversion: 0.1.0\n' > charts/a/Chart.yaml
     printf 'apiVersion: v2\nname: b\nversion: 0.1.0\n' > charts/b/Chart.yaml
     echo readme > charts/nomain/README.md
     git add -A && git commit -qm one
+    git tag charts/a/2026.1.1 HEAD && git tag charts/b/2026.1.1 HEAD
     printf 'apiVersion: v2\nname: b\nversion: 0.2.0\n' > charts/b/Chart.yaml
     git add -A && git commit -qm two
   ) >"$sdir/git.log" 2>&1 || { printf 'FAIL: t49: harness could not build the charts fixture (see %s)\n' "$sdir/git.log" >&2; return 1; }
@@ -3772,16 +3965,25 @@ PY
   }
   charts_of() { grep '^CHARTS=' "$1" | head -1 | cut -d= -f2- | tr -d ' \n'; }
 
-  # a1 blank == today: the marker chain answers the range only.
-  run_t49 a1 '' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
-  [ "$(cat "$sdir/a1.rc")" = 0 ] || { printf 'FAIL: t49: the blank marker run exited %s — see %s\n' "$(cat "$sdir/a1.rc")" "$sdir/a1.log" >&2; return 1; }
+  # a1 blank == the ledger answer: charts/b moved past its tag, charts/a did
+  # not — the per-object chain answers ["b"] (C25 moved the anchor from the
+  # marker range to the ledger; same observed answer on this fixture).
+  run_t49 a1 '' EVENT_NAME=workflow_call "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  [ "$(cat "$sdir/a1.rc")" = 0 ] || { printf 'FAIL: t49: the blank ledger run exited %s — see %s\n' "$(cat "$sdir/a1.rc")" "$sdir/a1.log" >&2; return 1; }
   [ "$(charts_of "$sdir/a1.out")" = '["b"]' ] \
-    || { printf 'FAIL: t49: blank answered %s, expected ["b"] — the marker..sha chain must stay byte-for-behavior (C07 AC5)\n' "$(charts_of "$sdir/a1.out")" >&2; return 1; }
+    || { printf 'FAIL: t49: blank answered %s, expected ["b"] from the per-object ledger — b moved past charts/b/2026.1.1, a did not (C25/D66-3; C07 AC5 anchor re-keyed)\n' "$(charts_of "$sdir/a1.out")" >&2; return 1; }
 
-  # a2 blank bootstrap call stays the announced full set (today's arm anchor).
-  run_t49 a2 '' EVENT_NAME=workflow_call EVENT_BEFORE= EVENT_MARKER= "EVENT_SHA=$C2"
-  grep -q 'first called run' "$sdir/a2.log" \
-    || { printf 'FAIL: t49: the blank no-marker call lost the bootstrap announce — the C05 region may not move\n' >&2; return 1; }
+  # a2 an empty marker moves ONLY the shadow line: the ledger still answers
+  # ["b"], the shadow says marker=[] diverges and warns (C25-D1 — the
+  # retired chain is observation, never the answer).
+  run_t49 a2 '' EVENT_NAME=workflow_call EVENT_MARKER= "EVENT_SHA=$C2"
+  [ "$(cat "$sdir/a2.rc")" = 0 ] || { printf 'FAIL: t49: the blank no-marker run exited %s — see %s\n' "$(cat "$sdir/a2.rc")" "$sdir/a2.log" >&2; return 1; }
+  [ "$(charts_of "$sdir/a2.out")" = '["b"]' ] \
+    || { printf 'FAIL: t49: the no-marker call answered %s — the ledger does not read the marker; only the shadow line may change (C25-D1)\n' "$(charts_of "$sdir/a2.out")" >&2; return 1; }
+  grep -q 'shadow: marker=\[\]' "$sdir/a2.log" \
+    || { printf 'FAIL: t49: the no-marker run lost the shadow-compare emit (or emitted a non-empty marker set) — C25-D1 speaks on every call-side fire\n' >&2; return 1; }
+  grep -q '::warning::shadow divergence' "$sdir/a2.log" \
+    || { printf 'FAIL: t49: marker=[] vs tags=["b"] did not announce the divergence — the C28 retirement decision reads exactly this line\n' >&2; return 1; }
 
   # a3 all with marker: the DIFF is bypassed, no warning, base names itself.
   run_t49 a3 'all' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
@@ -3812,13 +4014,29 @@ PY
     || { printf 'FAIL: t49: the gated-out item was dropped silently\n' >&2; return 1; }
 
   # a7 case-strict all: ALL is an ITEM, not the token.
-  run_t49 a7 'ALL' EVENT_NAME=workflow_call EVENT_BEFORE= "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
+  run_t49 a7 'ALL' EVENT_NAME=workflow_call "EVENT_MARKER=$C1" "EVENT_SHA=$C2"
   [ "$(charts_of "$sdir/a7.out")" = '["none"]' ] \
     || { printf 'FAIL: t49: ALL answered %s, expected the C16 sentinel ["none"] + the invalid-item announce (D21 case-strict; C16 AC5: the all-dropped detect answer is a real matrix cell, never bare [])\n' "$(charts_of "$sdir/a7.out")" >&2; return 1; }
   grep -q 'ALL' "$sdir/a7.log" \
     || { printf 'FAIL: t49: ALL dropped silently\n' >&2; return 1; }
+
+  # a8 first-fire on the ledger: a chart introduced below the tagged
+  # lineage enters the set ANNOUNCED next to the still-touched b (D66
+  # ruling 1: no tag = never built = re-covered now).
+  (
+    cd "$sdir/repo" && mkdir charts/c && printf 'apiVersion: v2\nname: c\nversion: 0.1.0\n' > charts/c/Chart.yaml \
+    && git add -A && git commit -qm three-chart-c
+  ) >>"$sdir/git.log" 2>&1 || { printf 'FAIL: t49: harness could not add charts/c (see %s)\n' "$sdir/git.log" >&2; return 1; }
+  local C3
+  C3=$(git -C "$sdir/repo" rev-parse HEAD) || return 1
+  run_t49 a8 '' EVENT_NAME=workflow_call "EVENT_MARKER=$C1" "EVENT_SHA=$C3"
+  [ "$(cat "$sdir/a8.rc")" = 0 ] || { printf 'FAIL: t49: the first-fire scenario exited %s — see %s\n' "$(cat "$sdir/a8.rc")" "$sdir/a8.log" >&2; return 1; }
+  [ "$(charts_of "$sdir/a8.out")" = '["b","c"]' ] \
+    || { printf 'FAIL: t49: first-fire answered %s, expected ["b","c"] — the untagged chart enters, the touched chart stays (C25/D66-3)\n' "$(charts_of "$sdir/a8.out")" >&2; return 1; }
+  grep -q 'first-fire' "$sdir/a8.log" \
+    || { printf 'FAIL: t49: the untagged chart entered silently — the helper announces first-fire, the detect step passes stderr through (C25-D1/D66)\n' >&2; return 1; }
   rm -rf "$sdir"
-  ok "t49: executed select grammar on the staged changes-job block — blank==marker chain AND blank==announced bootstrap (byte-for-behavior anchors), all==full gated set with the DIFF bypassed + base=all-input + no warning, trimmed list selects exactly (range-independent), unknown/gated-out/ALL all drop announced (C07 AC5; a1/a2 are green-at-authoring anchors, the value arms are the designed reds)"
+  ok "t49: executed select grammar on the staged changes-job block — blank==per-object-ledger answer on the tagged fixture AND the no-marker fire whose ledger answer STANDS while only the shadow line diverges (C25-D1), all==full gated set with the DIFF bypassed + base=all-input + no warning, trimmed list selects exactly (range-independent), unknown/gated-out/ALL all drop announced, the untagged chart enters first-fire announced (C07 AC5; C25 re-key)"
 }
 leg_t49 || fail "t49: see the t49 detail above"
 
@@ -3953,6 +4171,11 @@ def need(cond, msg):
 need('lane-complete' in jobs, 'no lane-complete job — D49: the idle-charts fan would leave the wrapper unclosable, exactly the #430 class (the charts lane is included beyond the two-lane draft because its matrix zero-cell behaviour is UNPROVEN)')
 order = list(jobs)
 need(order[-1] == 'lane-complete', f'lane-complete is declared at position {order.index("lane-complete") + 1} of {len(order)} — LAST-declared is the shape law')
+# C25-D4: publish-tag is the LAST work job, declared immediately before the
+# terminal — the declaration order mirrors the fan's terminal sequence and
+# keeps the D49 close law visible in the file shape.
+need(len(order) >= 2 and order[-2] == 'publish-tag',
+     f'publish-tag is declared at position {order.index("publish-tag") + 1} of {len(order)}, expected SECOND-LAST (C25-D4: the tag job lands LAST among the work jobs, immediately before the always-runs terminal — lane-complete stays the final job, needs changes-only)')
 job = jobs['lane-complete'] or {}
 need('if' not in job, f'lane-complete carries if: {job.get("if")!r} — a guarded terminal is the unmaterialized-child bug; note the ROOT (changes) IS role-guarded — the guard belongs to the root, never to the close')
 needs = job.get('needs')
@@ -3995,7 +4218,7 @@ PYEOF
 then
   fail "t51: see the t51 detail above"
 fi
-ok "t51: lane-complete LAST-declared, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, and exactly ONE set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
+ok "t51: lane-complete LAST-declared with publish-tag immediately before it (C25-D4), if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, and exactly ONE set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
 
 # --- t52: test-build materializes (C16 AC4: leg guard + 4 step-level has_changes guards) --
 # The charts half of the containers t5b battery: the test-build job keeps its
@@ -4134,15 +4357,17 @@ ok "t53: the bump sentinel arm executed — CHARTS_JSON='[\"none\"]' exits 0 wit
 # The file-local twin of forgejo-main-sync.sh's t25 cross-file sweep (it
 # exists so a charts-only regression names this file, and so the
 # BUILD_CHARTS_WF mutation override can bite): the
-# {10,15,20,15,15,10} job map, and the file's ONE step-level 3 on the test-build
-# leg guard only — never on the three output writers (#1715 drops a killed
-# step's GITHUB_OUTPUT writes).
+# {10,15,20,15,15,10,10} job map (C25 adds publish-tag 10), and the file's
+# TWO step-level 3s — the test-build and publish-tag leg guards only — never
+# on the three output writers (#1715 drops a killed step's GITHUB_OUTPUT
+# writes; the publish-tag mint step writes NO outputs, so it may wear the
+# bound like the test-build guard).
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 TIME = {'changes': 10, 'test-build': 15, 'bump': 20, 'release': 15,
-        'forgejo-publish': 15, 'lane-complete': 10}
+        'forgejo-publish': 15, 'publish-tag': 10, 'lane-complete': 10}
 OUT = {'resolve last-built marker', 'detect changed charts', 'bump changed charts and fast-forward main'}
 
 
@@ -4161,17 +4386,160 @@ for jn, jd in sorted(jobs.items()):
     for s in steps:
         nm = (s.get('name') or '').strip().lower()
         if 'timeout-minutes' in s:
-            need(s.get('timeout-minutes') == 3 and nm == 'leg guard' and jn == 'test-build',
-                 f'{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — this file carries exactly ONE step timeout, the test-build leg guard')
+            need(s.get('timeout-minutes') == 3 and nm == 'leg guard' and jn in ('test-build', 'publish-tag'),
+                 f'{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — this file carries exactly TWO step timeouts: the test-build and the C25 publish-tag leg guards (3 minutes, output-free)')
             got3.append((jn, nm))
         need(nm not in OUT or 'timeout-minutes' not in s,
              f'{jn}: output-writing step {s.get("name")!r} wears a step timeout — the #1715 output-drop class re-opened')
-need(got3 == [('test-build', 'leg guard')],
-     f'step-level timeout map {got3}, expected exactly the test-build leg guard')
+need(got3 == [('publish-tag', 'leg guard'), ('test-build', 'leg guard')],
+     f'step-level timeout map {got3}, expected exactly the test-build and publish-tag leg guards (the two 3-minute output-free openers; the publish-tag joiner is the C25-D4 leg-guard step)')
 PY
 then
   fail "t54: see the t54 detail above"
 fi
-ok "t54: the timeout grid on this lane — job timeouts exactly {changes 10, test-build 15, bump 20, release 15, forgejo-publish 15, lane-complete 10}, and the file's single step-level 3 lands on the test-build leg guard (zero on the three output writers and everywhere else) [C17 AC4; C18 grid-only]"
+ok "t54: the timeout grid on this lane — job timeouts exactly {changes 10, test-build 15, bump 20, release 15, forgejo-publish 15, publish-tag 10, lane-complete 10}, and the file's two step-level 3s land on the test-build and publish-tag leg guards only (zero on the three output writers and everywhere else) [C17 AC4; C18 grid-only; C25-D4]"
+
+# --- t55: executed publish-tag peel battery (C25-D3/D70, AC3) -------------------
+# The mint step of the C25 publish-tag job, staged with the house
+# block-extraction harness (the bump_sha interpolation becomes @PEEL@,
+# sed-filled per scenario) and run against a scratch repo with a bare
+# origin: charts/{alpha,beta} tagged 2026.12.1 at C1, BUMP COMMIT C2
+# carries both versions at 2026.12.2. Proven executed: the happy mint
+# peels the tag at the BUMP COMMIT (local ref AND origin ls-remote), the
+# idempotent re-fire credits without churn, a moved ledger (planted peer
+# tag) makes the peel-verify REFUSE — the planted-mismatch tooth — and the
+# leak / non-hex / empty / unparseable gates each mint NOTHING and die
+# LOUD naming the class (a half-credited fan is worse than a red one).
+if ! python3 - "$WF" <<'PY'
+import os, re, shutil, subprocess, sys, tempfile, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+steps = (jobs.get('publish-tag') or {}).get('steps') or []
+mint = next((s for s in steps if isinstance(s, dict) and 'Mint' in str(s.get('name', ''))), None)
+if mint is None:
+    print('FAIL: t55: no Mint step in publish-tag — nothing to stage (the C25 fold authored-red until the job lands)', file=sys.stderr)
+    sys.exit(1)
+body = str(mint.get('run', ''))
+tok = '${{ needs.bump.outputs.bump_sha }}'
+if body.count(tok) != 1:
+    print(f'FAIL: t55: the mint step reads needs.bump.outputs.bump_sha {body.count(tok)}x, expected exactly one RAW capture (C25-D3)', file=sys.stderr)
+    sys.exit(1)
+body = body.replace(tok, '@PEEL@')
+if '${{' in body:
+    print('FAIL: t55: staging left an unresolved interpolation in the mint body', file=sys.stderr)
+    sys.exit(1)
+
+git = shutil.which('git')
+helper = os.path.abspath('scripts/forgejo-tag-state.sh')
+root = tempfile.mkdtemp(prefix='forgejo-t55.')
+problems = []
+
+
+def g(repo, *args, check=True):
+    return subprocess.run([git, '-C', repo, *args], capture_output=True, text=True, check=check)
+
+
+def chart(repo, name, version):
+    d = os.path.join(repo, 'charts', name)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, 'Chart.yaml'), 'w') as f:
+        f.write(f'apiVersion: v2\nname: {name}\nversion: {version}\n')
+
+
+def run_mint(label, repo, peel, charts_json, want_rc, want_in=None, want_absent=None):
+    script = os.path.join(root, f'mint-{label}.sh')
+    open(script, 'w').write(body.replace('@PEEL@', peel))
+    out = os.path.join(root, f'mint-{label}.log')
+    e = os.environ.copy()
+    e['CHARTS_JSON'] = charts_json
+    with open(out, 'w') as log:
+        r = subprocess.run(['bash', script], cwd=repo, stdout=log, stderr=subprocess.STDOUT, env=e)
+    logtext = open(out).read()
+    if r.returncode != want_rc:
+        problems.append(f'{label}: exit {r.returncode}, expected {want_rc} — log tail: {logtext.strip()[-160:]!r}')
+        return
+    if want_in and want_in not in logtext:
+        problems.append(f'{label}: the log carries no {want_in!r}')
+    if want_absent and want_absent in logtext:
+        problems.append(f'{label}: the log carries {want_absent!r} where the law forbids it')
+
+
+try:
+    origin = os.path.join(root, 'origin.git')
+    subprocess.run([git, 'init', '-q', '--bare', origin], check=True)
+    repo = os.path.join(root, 'work')
+    os.makedirs(os.path.join(repo, 'scripts'))
+    shutil.copy(helper, os.path.join(repo, 'scripts', 'forgejo-tag-state.sh'))
+    subprocess.run([git, '-C', repo, 'init', '-q', '.'], check=True)
+    subprocess.run([git, '-C', repo, 'config', 'user.email', 'test@example.invalid'], check=True)
+    subprocess.run([git, '-C', repo, 'config', 'user.name', 'test'], check=True)
+    subprocess.run([git, '-C', repo, 'remote', 'add', 'origin', origin], check=True)
+    chart(repo, 'alpha', '2026.12.1')
+    chart(repo, 'beta', '2026.12.1')
+    g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'one')
+    c1 = g(repo, 'rev-parse', 'HEAD').stdout.strip()
+    g(repo, 'tag', 'charts/alpha/2026.12.1', c1)
+    g(repo, 'tag', 'charts/beta/2026.12.1', c1)
+    chart(repo, 'alpha', '2026.12.2')  # THE BUMP COMMIT: ledger-derived versions land
+    chart(repo, 'beta', '2026.12.2')
+    g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'chore(release): bump alpha beta')
+    c2 = g(repo, 'rev-parse', 'HEAD').stdout.strip()
+    g(repo, 'push', '-q', 'origin', 'HEAD:refs/heads/main')
+
+    # e2a FIRST (a peer fan advanced alpha's ledger past this fan's bump):
+    # the peel says 2026.12.2, the tag at that name does not exist, but the
+    # ledger now derives 2026.12.4 — the peel-verify REFUSES the mint
+    # (planted double-bump tooth, AC3/D70: a half-credited fan dies here).
+    g(repo, 'tag', 'charts/alpha/2026.12.3', c2)
+    run_mint('refuse', repo, c2, '["alpha"]', 1, want_in='refusing to mint')
+    # e2b (the immutability red): the exact name exists but peels at the
+    # WRONG commit (a planted second content under one version) — mint
+    # refuses naming both shas, nothing moves.
+    g(repo, 'tag', '-d', 'charts/alpha/2026.12.3')
+    g(repo, 'tag', 'charts/alpha/2026.12.2', c1)
+    run_mint('immut', repo, c2, '["alpha"]', 2, want_in='already exists peeling')  # the helper die class exits 2 — the step lets it through (D66 immutability outranks tidiness)
+
+    # e1 happy: beta mints AT THE BUMP COMMIT, locally and on origin.
+    run_mint('happy', repo, c2, '["beta"]', 0, want_in='publish-tag: per-object tags minted')
+    if g(repo, 'rev-parse', '--verify', '-q', 'refs/tags/charts/beta/2026.12.2^{commit}', check=False).stdout.strip() != c2:
+        problems.append('happy: refs/tags/charts/beta/2026.12.2 does not peel at the bump commit (D70: NEVER the event sha)')
+    if c2 not in subprocess.run(['git', 'ls-remote', origin, 'refs/tags/charts/beta/2026.12.2'],
+                                capture_output=True, text=True).stdout:
+        problems.append('happy: the tag never reached origin — mint pushed nothing (the ledger would stall)')
+
+    # e3 idempotent re-fire: the credit is recorded, nothing churns (this
+    # is also the manual `all` re-dispatch shape — the credit path skips
+    # the ledger re-derivation precisely so a completed fan stays green).
+    run_mint('refire', repo, c2, '["beta"]', 0, want_in='credit is recorded')
+
+    # e4 leak: the RAW capture keeps an unresolved expression readable.
+    run_mint('leak', repo, tok, '["beta"]', 1, want_in='unresolved literal')
+    # e5 non-hex and e6 empty: both mint NOTHING and name the sha class.
+    run_mint('nonhex', repo, 'deadbeef', '["beta"]', 1, want_in='not a 40-hex')
+    run_mint('empty', repo, '', '["beta"]', 1, want_in='minting NOTHING')
+
+    # e7 unparseable peel: a bump commit whose Chart.yaml carries no
+    # numeric version — nothing is minted under a guessed name.
+    open(os.path.join(repo, 'charts', 'beta', 'Chart.yaml'), 'w').write(
+        'apiVersion: v2\nname: beta\nversion: garbage\n')
+    g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'three: unparseable')
+    c3 = g(repo, 'rev-parse', 'HEAD').stdout.strip()
+    run_mint('grammar', repo, c3, '["beta"]', 1, want_in='no parsable version')
+
+    # e8 sentinel: the leg runs, reports, exits 0 (D52; the ["none"] arm).
+    run_mint('sentinel', repo, c2, '["none"]', 0, want_in='nothing to tag')
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+
+if problems:
+    print('FAIL: t55: the publish-tag mint step does not implement the C25-D3/D70 peel law:', file=sys.stderr)
+    for p in problems:
+        print('  ' + p, file=sys.stderr)
+    sys.exit(1)
+PY
+then
+  fail "t55: see the t55 detail above"
+fi
+ok "t55: executed peel battery on a scratch repo with a bare origin — the happy mint peels at the BUMP COMMIT locally and on origin, the re-fire credits without churn, the planted moved ledger makes the peel-verify REFUSE (double-bump tooth), the leak/non-hex/empty captures mint NOTHING and die LOUD naming the class, an unparseable peel version is refused, the [\"none\"] sentinel leg runs and reports (C25-D3/D70, AC3 — the half-credited-fan class dies here)"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"
