@@ -261,8 +261,16 @@ resource "coder_agent" "main" {
       || echo "ERROR: OpenCode server not healthy on 127.0.0.1:4096 after 60s" >&2
 
     # Start OpenChamber in the background, attached to that OpenCode server
-    # instead of spawning its own. Loopback only, no UI password: Coder's app proxy handles auth.
-    nohup setsid sh -c 'OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber serve --port 3000 --host 127.0.0.1 --foreground 2>&1 | sed -u "s/^/[openchamber] /"' \
+    # instead of spawning its own. Binds 0.0.0.0 so devices reach it via the
+    # pod IP — mirrors the baked coder-workspace script (user decision
+    # 2026-10-21): OpenChamber refuses a non-loopback bind without UI auth,
+    # so OPENCHAMBER_ALLOW_UNAUTHENTICATED_LAN=true is the explicit waiver.
+    # Accepted exposure: anything on the cluster network can drive the UI on
+    # :3000. The OpenCode agent API behind it stays loopback-only; the Coder
+    # app proxy route is unaffected (it healthchecks 127.0.0.1:3000 still).
+    nohup setsid sh -c 'OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true \
+      OPENCHAMBER_ALLOW_UNAUTHENTICATED_LAN=true openchamber serve --port 3000 --host 0.0.0.0 \
+      --foreground 2>&1 | sed -u "s/^/[openchamber] /"' \
       >"$CONTAINER_OUT" 2>&1 </dev/null &
 
     # Install the latest code-server.
