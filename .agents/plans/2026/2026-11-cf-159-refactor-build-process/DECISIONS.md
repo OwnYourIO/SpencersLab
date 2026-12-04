@@ -2284,3 +2284,29 @@ form at C28. Tags are per-instance refs like the marker was (D54 locality): the 
 fan builds against its own tag universe; bootstrap runs per instance. `main-sync` triggers on
 `push: branches: [main]` only — a `refs/tags/*` push cannot re-trigger the fan (§R9, structurally
 immune).
+
+## D76 — C25-D3 RATIFIED: mint-gate failures die LOUD and mint NOTHING (governs over D70's warning-sentence) (2026-12-04, coord ruling on reviewer concurrence — owner may overrule, flagged in the wave-25 card comment)
+
+- The tension D70 recorded (peel-verify "warn" sentence vs C25-D3 die-LOUD) is resolved in
+  FAVOR OF C25-D3, per the r1 reviewer's independent judgment (Review notes in chunks/C25.md,
+  8f33b236a): a leak/mismatch is a WIRING BREAK where warning+skip yields a permanently green
+  zero-credit fan loop — exactly the silent-skip class this whole ticket kills; the family
+  (main-sync F3 belt, C05 sanitizers, D70's own divergence-red arm) is die-loud everywhere
+  else; the red is cheap (skip-existing makes re-fires churn-free) and NEITHER posture ever
+  mints a wrong tag. D70's sentence is a superseded wording; re-truth its text at C28's dead-
+  vocabulary sweep.
+- C25 r1 Minor-2 CLOSED with reasoning: D69's "announces loudly" is the `::warning::no-ledger
+  bootstrap-gap` arm — the tree is consulted ONLY when the ledger is empty (helper exit 3), so
+  a populated tree≠ledger world cannot exist (ledger values are consumed verbatim); nothing
+  for C26 to add.
+
+## D77 — DOCS-PAIRING LAW INVOKED at C25 r2: AGENTS.md charts-lane sentence re-aimed from .rulesync/rules/overview.md + rulesync generate IN-COMMIT (2026-12-04, review r1 Major-1)
+
+- Review r1 correctly caught the chunk's docs-pairing deliverable missing: AGENTS.md still
+  narrated "marker..sha detection on the shared ci/last-built marker" as the charts-lane law
+  one commit after the lane stopped being that. Fix rides the same chunk: re-aim the rules
+  SOURCE (never the generated AGENTS.md directly), regenerate, `--check` clean; tense-honest
+  scope: charts lane = tag ledger NOW, containers/coder lanes stay marker-driven until
+  C26/C27. Friction law banked for C26/C28: ANY line-count change in build-charts.yaml
+  invalidates the `build-charts.yaml:<N>` cross-cites (main-sync t18 sweeps four sources) —
+  re-cite in-chunk.
