@@ -2366,3 +2366,24 @@ immune).
   `refs/heads/ci/last-built` deletion + dev-instance bootstrap); C28 may be
   fully planned/tested meanwhile, its dev landing waits on the same report
   pattern post-C27-merge.
+
+## D81 — OWNER RULING: ROLLBACK BELT REMOVED NOW — C27/C28 proceed WITHOUT the clean-shadow fan observation (2026-12-04, owner verbatim: "Ok, we need to remove the rollback beltt.")
+
+- The owner directs removal of the `ci/last-built` rollback belt. D80's
+  clean-shadow-fan green-light is REPLACED by this ruling: C27 dev launches
+  immediately; C28 (the marker retirement: `advance-marker` job, the C25-D1
+  shadow window, the resolver step, the workflow_call `bump_sha` output map)
+  follows immediately after C27's review — no ≥2-green-fans wait. The owner
+  legs (delete `refs/heads/ci/last-built`, dev-instance bootstrap per the
+  contingency runbook) stay owner-owned and ride after C28 lands.
+- Belt-free is SAFE by shipped design, not hope: bump's loop guard is the
+  per-object tag idempotence (C25 law-comment), the C19 needs-scoped gates are
+  marker-blind, and post-C27 NO workflow reads `ci/last-built` — the belt was
+  already observation-only, and this ruling retires the observation.
+- ORDER STAYS STRICT: C28 lands only AFTER C27 (the containers + coder detect
+  are the belt's last readers; main-sync.yaml's byte-freeze holds through C27 —
+  its retirement IS C28's edit of exactly that file).
+- The ledger birth still rides the next full fan (first-fire + publish-tag =
+  the still-pending ruling-7 probe; run 453's publish-tag was Blocked behind
+  its smoke matrix and the repo had 0 tags at this ruling). C28's dead-
+  vocabulary sweep must carry the banked F2/F3/F5/F6/F7 unifications.
