@@ -2120,6 +2120,21 @@ published versions as tags so derived-latest starts correct).
   blocks, `refs/heads/ci/last-built` deletion + dev-instance bootstrap after
   C28 + ≥2 green fans.
 
+## D75 — OWNER SEQUENCING RULING: C25 dev LANDS BEFORE the bootstrap fire (2026-12-04, question tool — answer verbatim: "Land C25 dev now, fire after")
+
+- The wave-25 plan gate ("C24 bootstrap must have RUN on prod before C25
+  lands") is RELAXED by owner ruling: C25 implements + commits now, the owner
+  fires the bootstrap afterwards. Safe by design, not by hope: an empty tag
+  ledger is the C25-PINNED first-fire shape (LOUD no-ledger warning +
+  byte-identical tree+stamp fallback, t31 battery), so landing pre-bootstrap
+  cannot break a live fan — it only delays per-object counters until tags
+  exist. The ruling-7 tag-push probe rides the owner's later fire; if the
+  instance blocks tag creation the fix is the Settings→Tags allow rule
+  (instance-side, zero repo rollback) and C25's code stays correct awaiting
+  tags. Later waves re-tighten: C26's dev landing is NOT similarly pre-cleared
+  without owner word (it makes containers depend on the same ledger), and the
+  ≥2-green-fans gates for C27/C28 stand untouched.
+
 ## D67 — TAG NAMING LAW + DERIVE-LATEST MECHANICS (2026-12-04, plan; D66 rulings 1+2 executed as law)
 
 LAW: build state lives in immutable per-object git tags `refs/tags/charts/<name>/<Y.M.N>`,

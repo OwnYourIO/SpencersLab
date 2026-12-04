@@ -65,12 +65,12 @@
    "degraded": "none"
   },
   "claim": {
-   "setId": "4289e278-9a6b-4679-89b6-8f9ce297f361",
+   "setId": "4a050904-b484-41a9-bf95-0fcaf192f12e",
    "pipelines": [
     "NSJdtS7FkQpryhSAr"
    ],
-   "at": "2026-12-04T01:15+00:00",
-   "takeover": "TAKEOVER #8 (2026-12-04, C20 plan launch, after_reap): row 2ede362b (the coord's C19-era claim) was stamped dead at 2026-12-04T00:28Z during the owner idle; the firewall stopped the C20 planning write (zero bytes landed). Owner answered the sanctioned question 'Yes \u2014 continue'. Fresh claim 4289e278 under the card-id key by the C20 plan session ses_dc16ae088ffeuAq2YLvG5G7LXa. (Chain note: the C17-plan takeover 045c85f5 and the coord re-claim recorded only as prefix 6ffd7858 sit between #6 and the C19 row; only the full ids already listed move into priorSetIds.)",
+   "at": "2026-12-04T12:40+00:00",
+   "takeover": "TAKEOVER #10 (2026-12-04, C25 dev launch boundary, after_reap): row 8c644f95 (registered in the C22-plan era, held through waves 22-25 test folds) was stamped dead at 2026-12-04T12:21Z during an owner idle; the firewall stopped a DECISIONS write (D75 draft) with ZERO bytes landed; last commit ee2c7d2c5 predates the reap. Owner answered the sanctioned question 'Yes - re-claim and continue'. Fresh claim 4a050904 under the card-id key. (Chain note: 4289e278, the C20-plan takeover #8 row, moved to priorSetIds; the 8c644f95 era covered C22 close -> C25 test fold.)",
    "priorSetIds": [
     "efd11717-ed8e-4ad0-9a88-1451031392ab",
     "e9eac881-d8da-452b-9ce2-564943834bbb",
@@ -81,7 +81,9 @@
     "19667c5b-386d-43f0-abb8-301c8adc6d6a",
     "3f1dc1fe-bf8e-417d-b8b8-46e0560a50bf",
     "045c85f5-cf44-467e-b3e3-a64fca6b7159",
-    "2ede362b-5e79-421b-905e-d0d51de25e0e"
+    "2ede362b-5e79-421b-905e-d0d51de25e0e",
+    "4289e278-9a6b-4679-89b6-8f9ce297f361",
+    "8c644f95-b473-4f6a-b52d-8b2d3cf4339b"
    ]
   }
  },
