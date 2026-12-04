@@ -1782,3 +1782,55 @@ sentence cited, not restated; OQ-C07-a CLOSED by D25)
 - OWNER LEGS (not repo scope): rotate/refresh the expired `proxy-backup` mirror
   PAT; land the branch per the house way; read the first post-land fan — both
   gated jobs must RUN and the marker must advance.
+
+## D61 — set-dind-debug CALL SHAPE: the #440-vs-#444 DIFFERENTIAL → C20 sends the Engine API contract and the red cell becomes INFORMED (2026-12-04, plan)
+
+- EVIDENCE (two dispatches of the BYTE-IDENTICAL C18 lane file): run **#440**
+  (2026-12-03, fleet on `docker:29.9.2-dind`) = 8/10 cells GREEN, 1 exit-22
+  (suspect pod), 1 queued — the old call shape WORKED on 29.9.2. Run **#444**
+  (2026-12-04, after the owner's runner-fleet restart onto `29.9.3-dind` per
+  C17-A1) = NINE cells FAILED within ~1 s each, ALL `curl exitcode '22'` AFTER
+  the `requesting dind LogLevel=debug` echo — socket reachable, daemon ANSWERED
+  with an HTTP error — while cell 7 stayed Running minutes-long = that pod's
+  daemon wedged PRE-curl (a live moby#53614 wedge, the infra class C17-A1/A3
+  own, NOT call-shape scope). A fleet-wide flip failing fleet-wide also hints
+  the statefulset roll may be only PARTIALLY applied — owner pod-image check.
+- HYPOTHESIS (ruled as hypothesis, NOT fact): the same bytes passing on 29.9.2
+  and failing uniformly on (presumed) 29.9.3 ⇒ prime suspect is moby 28+/29.x
+  strict Content-Type validation on POST endpoints. The step sent
+  `application/x-www-form-urlencoded` (curl `-d`) with an object body
+  `{"LogLevel":"..."}`; the Engine API `POST /loglevel` contract is a
+  JSON-STRING body (`"debug"`) with `application/json`. **The live re-dispatch
+  after C20 IS the observation** (D48 posture): a green 10/10 = case closed
+  (the old shape was the breakage); any still-red cell now prints the daemon's
+  exact JSON answer + HTTP code as the next evidence, so the falsification
+  path is informed either way.
+- RULING (C20): send the CONTRACT — `-H 'Content-Type: application/json'` plus
+  the JSON-string body (`-d` with the escaped-quote `"$LEVEL"` form). Both the
+  media type and the body shape are corrected in one step, so the outcome
+  measures the DAEMON, not curl defaults (C20-D1).
+- RULING: close the C18 DIAGNOSTIC GAP — `-f` discards the response body, and
+  #444 proved the run cannot tell WHICH status/message the daemon answered.
+  `--fail-with-body` keeps the body while still exiting non-zero, and
+  `-w '\nhttp=%{http_code}\n'` prints the code outside the fail-flag's body
+  suppression (`http=000` = never answered = the unreachable-vs-rejected
+  discriminator); `-sS` (was `-sf`) surfaces the transport reason `-s` silences
+  (C20-D2/D3). The FAIL-LOUD LAW IS UNTOUCHED: ruling A (zero `||` in the run
+  block) and C18-D5 (green = applied, red = did-not-apply) stand — failures
+  merely become INFORMED. Flag availability VERIFIED by chain, not assumption:
+  the job image digest-pins `ghcr.io/catthehacker/ubuntu:act-24.04`
+  (`containers/forgejo-runner/Dockerfile:67`) = Ubuntu 24.04 curl 8.5.0;
+  `--fail-with-body` was added in curl 7.76.0.
+- RULING (shape law): fix IN PLACE — one step, one file, zero new run blocks
+  (t45 stands TOTAL 50), zero new files (NINE fence stands), zero change to
+  matrix/timeout/`if:`-free construction (C16/D52 posture stands); the header
+  keeps the ruling-A prose note byte-identical, gains the JSON-contract truth
+  in its mechanics sentence, and ONE dated differential line (the existing
+  dated-context convention). 59 → 62 lines MEASURED on the staged sim.
+- FOLD (measured, not predicted): a staged-fleet sim run halts at EXACTLY t24
+  (t1–t23 green) — the fold roster is the ONE t24 TOKENS re-aim (+ the negative
+  pin that the object body never returns); the suite STAYS 28 ok; t27/t45/w12/
+  ci-surface verify-green. Battery teeth pre-proven 6/6 at plan time.
+- OWNER LEGS (not repo scope): check the runner pods' dind image tags (#444
+  partial-roll suspicion), land the branch, re-dispatch `set-dind-debug`
+  `debug=true` — that dispatch is the hypothesis observation.
