@@ -564,14 +564,22 @@ change.
   changed set when it moved past its derived-latest tag peel, answered by
   `scripts/forgejo-tag-state.sh` (cf-159 D66/D67). The tags ledger is the
   lane's only build state — the aggregate rollback ref and its writer job
-  were retired 2026-12-04 (C28/D81). It bumps `Chart.yaml` `version` to the calendar
-  release `Y.M.N` (unpadded month) — same-month N+1, new-month N=1, a tree
-  ahead of the clock fails loud — when changes land on Forgejo main
-  (idempotent FF-only single-writer loop; GitHub learns
-  the bumps via the main-sync fan-out, never a CI push to GitHub), then
-  publishes DUAL — GitHub Releases + the gh-pages index via cr (consumer
-  contract byte-stable, release tag `<chart>-<version>`) AND the instance's
-  Helm package registry (FORGE_PUSH_TOKEN). Set
+  were retired 2026-12-04 (C28/D81). Under the OWNER RULING 2026-12-05
+  PER-OBJECT CREDIT law the lane is per-object end to end: each matrix cell
+  smokes its chart, then EARNS CREDIT for it — derives the calendar release
+  `Y.M.N` (unpadded month; same-month N+1, new-month N=1, a tree ahead of
+  the clock fails loud), commits it path-limited, fast-forward-pushes that
+  one bump onto main (a refused push re-loops against the new tip, never
+  overwrites), and mints the chart's own ledger tag at the LANDED sha
+  (never the event sha, D70). The publishers run only after the whole
+  matrix and ship the CREDITED set — re-derived hermetically as the
+  `charts/*/Chart.yaml` diff between the event sha and main's tip — via
+  GitHub Releases + the gh-pages index through cr (consumer contract
+  byte-stable, release tag `<chart>-<version>`) AND the instance's Helm
+  package registry (FORGE_PUSH_TOKEN); a red cell publishes nothing and its
+  un-credited tree is re-covered by the next fan (the recovery law — a lost
+  build needs no state surgery, re-fire covers it). GitHub learns the bumps
+  via the main-sync fan-out, never a CI push to GitHub. Set
   `version: Y.M.1` (the current stamp) only on a brand-new chart.
   Containers are tag-based: on a `prod`-role instance the main-sync fan (and
   dispatch) build
