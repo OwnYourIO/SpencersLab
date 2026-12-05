@@ -77,9 +77,12 @@ postures in §9 are those answers, not open questions).
 No webhook to add and nothing to enable — the jobs are the mechanism:
 
 - Triggers: `workflow_call` — main-sync.yaml's prod-main fan calls the
-  workflow (the fan entry, `main-sync.yaml:167-185`; the call is
-  unconditional — no `with:` inputs, no path gate at the call site — so
-  path filtering lives in the per-object ledger diff (§3) instead) — plus
+  workflow (the fan entry, `main-sync.yaml:174-202`; the call forwards
+  nothing — no `with:` inputs, no path gate at the call site — so
+  path filtering lives in the per-object ledger diff (§3) instead. Since the
+  owner ruling 2026-12-05 that fan entry carries `needs: build-containers`,
+  so a fan fire pushes only after the images these templates reference are
+  published; the dispatch hatch is a standalone fire and waits on nothing) — plus
   `workflow_dispatch` with the `select` escape-hatch input (an empty
   list pushes nothing — the `build-containers.yaml` shape; the input was
   `templates` before cf-159 C07 unified the family name, D21/D26). No push arm
