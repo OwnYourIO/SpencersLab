@@ -188,3 +188,18 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   one-boot-shape leg added; both teeth planted (fn 0->1 reddens c03; i4r 1->0 reddens the
   boot leg), both md5-restored. radiance count moves 391 -> 392 BY RULING (+boot, +shape,
   -i4r resting param) — the new exact end-state number.
+- [test D33 wave, 2026-12-05, three records]: (1) A ruled VALUE delta joining a pair is a
+  THREE-surface move at once — the lane profile function (i4r_profile gains the leaf), the
+  FLASH_PAIR_LAW row (value_leaves + authored count, the count law authored=len(moved)+
+  len(added)+1 makes the row self-consistent), and the fold/profile consumer legs; moving
+  one without the others reddens exactly the legs that name it (baseline 7F mapped the
+  triangle exactly — no hidden fourth site). The DATA-channel design paid for itself: zero
+  if-branches touched. (2) EPOCH-B riders are a wave obligation with FOUR test-domain homes
+  (Q9-header ledger, FLASH_Q27_COBOOT row, SCALARS-era "RAM-ngram DEAD" line, D29 shape-leg
+  prose) — grep "150" + "~140" + "co-schedule" after any scheduling-law re-compute, prose
+  sites carry no red to find them. (3) A band move edits the roster guard's Q9 DICT CELLS
+  only — the note-prose NEEDLE strings are comparison logic (the dev lane owns the note;
+  the needle pair must keep matching byte-for-byte). Tooling slip recorded: a python-heredoc
+  quote-terminator in one edit script emitted `]"'` into a docstring — caught by the
+  AST-parse gate after EVERY multi-file edit pass; keep that gate, never trust replace
+  chains blind.

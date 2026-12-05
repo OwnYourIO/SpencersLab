@@ -166,7 +166,7 @@ ITEMS = (
     (1, "DIAG_OK", "DIAG_MISMATCH", "the /diagnostics config echo shows the served --max-model-len"),
     (2, "VRAM_OK", "VRAM_MISSING", "the VRAM-split lines (weights vs KV pool per card)"),
     (3, "POOL_OK", "POOL_MISSING", "the 'kv: the pool backs N% ... M full-length sessions' line — parsed per lane: M >= that lane's configured --max-num-seqs (the FORM fallback, the lane's RADIANCE_MAX_NUM_SEQS env override) is the machine bar — all five lanes; N% is the owner's read (a warning when < 100, never a bar)"),
-    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held band — 110Gi-class + q27 trio 40Gi ([2026-12-03 D27: trio moved 24Gi -> 40Gi by owner ruling; the 24Gi wording is era]) (the limit - printed-pinned >= 4 law)"),
+    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held band — 110Gi-class + q27 trio 40Gi + radiance-i4r 120Gi ([2026-12-03 D27: trio moved 24Gi -> 40Gi by owner ruling; [2026-12-05 D33]: i4r moved 110Gi -> 120Gi with the RAM-ngram PIN law; the old wordings are era]) (the limit - printed-pinned >= 4 law)"),
     (5, "SLOTS_OK", "SLOTS_MISSING", "the checkpoint-slot count (log-scaled)"),
     (6, "WARN_OK", "WARN_MISSING", "the prefix-cache tier warning (the TP2 either/or)"),
     (7, "MEM_OK", "MEM_FAIL MEM_MISSING", "memory.peak + oom_kill=0"),
@@ -226,14 +226,17 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # move 24 -> 40 with the owner band ruling, DECISIONS D27 — held=24 made the
 # item-4 awk emit a deterministic FALSE PIN_FAIL across the funded 28-32 GiB
 # print band; the field is import-pinned against the pair table below, so the
-# next band move reddens THIS block, never dated prose).
+# next band move reddens THIS block, never dated prose). [2026-12-05 D33,
+# dated: that next band move LANDED — radiance-i4r's row 110 -> 120 with the
+# RAM-ngram PIN law (DECISIONS D32/D33); the import cross-check proves the
+# literal and I4R_MEMORY moved TOGETHER, a one-sided edit dies at import.]
 for spec in \
   "radiance|110|qwen3.8-flash-next-radiance|262144" \
   "radiance-q27|40|qwen3.8-27b-radiance|262144" \
   "radiance-flash-tp1|110|qwen3.8-flash-next-radiance-tp1|262144" \
   "radiance-q27-tp2|40|qwen3.8-27b-radiance-tp2|262144" \
   "radiance-q27-i4r|40|qwen3.8-27b-radiance-i4r|262144" \
-  "radiance-i4r|110|qwen3.8-flash-next-radiance-i4r|262144" \
+  "radiance-i4r|120|qwen3.8-flash-next-radiance-i4r|262144" \
   "radiance-long-context|110|qwen3.8-flash-next-radiance-long-context|524288"
 do
   name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; rest=${rest#*|}; id=${rest%%|*}; ctx=${rest#*|}

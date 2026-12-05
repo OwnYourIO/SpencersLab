@@ -273,6 +273,13 @@ written history and the card-path truth inside it stands:
   are the acceptance of the owner's leg: the raise lives host-side,
   invisible to the repo by construction. This is also the record of why
   no CI check can witness it.
+- D33-WAVE PRE-LEG (2026-12-05, owner-executed read at the radiance-i4r
+  lane's post-sync boot — the wave moved the n-gram table into RAM): the boot
+  must echo the placement line with ram, show NO mlock2/RLIMIT refusal lines,
+  cost +12-40 s over the disk-era class, and read VmLck at GiB scale on the
+  serve process — that GiB-scale VmLck IS the D18 node drop-in's receipt
+  (the drop-in landed; its acceptance is no-warning plus pinned-GiB —
+  EXPLORE §D32 epoch B).
 - The in-pod twin above stays right: for the card pin the no-charge
   truth stands untouched; for the swap-lock, /proc/1/limits now reads
   "capability requested, inert in this pod shape, the 8 MiB soft limit
@@ -293,7 +300,7 @@ first:
 | ECC off | `cat /sys/module/amdgpu/parameters/ras_enable; cat /sys/class/drm/card*/device/mem_info_vram_total` | expect `0` and `34208743424` bytes = 32,624 MiB (~31.86 GiB usable — the ECC-off recovery, RESEARCH RQ3) |
 | iommu | `cat /proc/cmdline` | CORRECTED GATE (C12/§D6.6 — the old C06 line expected `iommu=pt`; the gate was WRONG, not the host): `amd_iommu=off` is the proven working posture for this engine's host-staging path (`dma copy lists` ACTIVE on DMA engine 0; no RCCL in radiance; the strata trio carrier strata-host-prep-gpu-ai.md §1.2) — record which is in effect; re-verify `rocm-bandwidth-test` + `HSA_AMD_P2P`/`PCI_P2PDMA` before any TP2/P2P experiment. Side effect: off also bars the NPU driver (`amdxdna … Running without IOMMU not supported`) — the owner's fact, their call, no radiance action |
 | zram | `cat /proc/cmdline; zramctl` | `systemd.zram=0` is the real lever — masking the generator units RE-ENABLES zram (RESEARCH Guide-corrections); expect no active zram devices |
-| swap | `swapon --show` | expect empty — swap-off/zram-off is the pinned-RAM discipline; the pod's containment is its cgroup ALONE (the 110Gi pair, C12/D29; strata's own cgroup-is-the-only-containment law). The engine's shared-memory tier ships capped at 2Gi emptyDir (chart `shm` block) — no host action |
+| swap | `swapon --show` | expect empty — swap-off/zram-off is the pinned-RAM discipline; the pod's containment is its cgroup ALONE (the 110Gi pair, C12/D29; [2026-12-05 cf-161 D32/D33, dated: the steady i4r lane pairs 120Gi since the RAM-placement ruling — the cgroup-is-the-only-containment law this states is unchanged]; strata's own cgroup-is-the-only-containment law). The engine's shared-memory tier ships capped at 2Gi emptyDir (chart `shm` block) — no host action |
 | O_DIRECT (ngram disk tier) | `dd if=/dev/zero of="$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* \| head -1)/.odirect-probe" bs=1M count=8192 oflag=direct && rm -f "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap*)/.odirect-probe"` | the disk ngram tier REQUIRES an O_DIRECT-capable fs and the rig checklist wants ≥5 GB/s class (RESEARCH RQ1/RQ3) — record the MB/s; `[VERIFY: dd result]` |
 | claim free space | `df -h "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* \| head -1)"` | ≥120 GiB free on the 500Gi claim before the 113.60 GiB pack stages (plan arithmetic; RESEARCH RQ0 pack bytes) [2026-11-28 cf-160 Q11: superseded-for-gpu — the relocated fleet stages into gpu's EXISTING 300Gi claim, the stay-300Gi owner ruling with the headroom risk accepted (U-3 first-refetch observation; expansion a later owner option); the 500Gi figure is the gpu-ai-era claim] |
 | kernel pin | `uname -r` | lab sits at 7.3.0-1-default; the 7.3.3 `mem_info_vram_vis_total` regression is a CAUTION — re-check this gate before adopting any 7.3.3+ snapshot (RESEARCH Guide-corrections) |
@@ -1182,6 +1189,13 @@ day for the q27 class — OQ-G moves 24Gi -> 40Gi (radiance-q27, -q27-tp2,
 q27 up only with the 110-class lanes DOWN. One ledger, once: the radiance-q27
 lane's D27 bracket in services/gpu/prod/values.yaml. OQ-F's 110 pairs are
 unchanged. The 24Gi sentences above are the pre-D27 record.]
+[2026-12-05 cf-161 D32/D33, dated — epoch-B recompute of that SCHEDULE-BLOCK:
+the gpu guest was enlarged to 172.65 GiB (capacity/allocatable 181035592Ki;
+allocatable-class ~171, not ~140; U-35 owner-confirmed physically backed), so
+at this step the RAM face no longer refuses the pair — i4r-at-120 + a q27-at-40
+pair (160) is SCHEDULABLE again — while any two 110+-class lanes stay blocked
+and the deliberate scale-up discipline is UNCHANGED. The 150 > ~140 sentence
+above is the ~140-era record.]
 
 ```bash
 # OWNER-EXECUTED — operator runs this, never GitOps-ized (Q10; git stays parked):

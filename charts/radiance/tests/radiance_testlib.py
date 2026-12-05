@@ -105,7 +105,11 @@ SCALARS = {
     # node" envelope) — the ruling EXTENDS that node law to radiance. Slack: 110 -
     # 71.04 = 38.96 >= 4 with margin (vs 96's 24.96); the RAM-ngram tier is
     # DEAD at BOTH (71.04+47.68 = 118.72 > 110, §D6/AC2-iv) — 110 is slack,
-    # not a tier enabler. Schedulability (§D6.2 exact terms): strata DOWN
+    # not a tier enabler. [2026-12-05 D33: that DEAD ledger is the OLD node's
+    # arithmetic — the RAM placement later LANDED on i4r alone, funded by the
+    # enlarged 172.65 GiB guest and that lane's OWN 120Gi band (I4R_MEMORY),
+    # never by this scalar; fn stays 110 and authors no placement env.]
+    # Schedulability (§D6.2 exact terms): strata DOWN
     # 110 + router 4.125 + system floor 1.158 = 115.28 <= 125.08, 9.80 GiB
     # free; strata UP 110 + 64 + 6.3 = 180.3 > 125.08 => designed Pending
     # (step-3 handshake unchanged, inverted restore-back at 110). The live 94
@@ -480,6 +484,13 @@ Q27_HEADROOM_GIB = "9.80"   # ERA CONSTANT — the gpu-ai-node figure, history o
 # pairs moved to 40Gi and the q27-co-boot verdict above re-derives to
 # SCHEDULE-BLOCKED (110 + 40 = 150 > ~140 allocatable-class); the premise
 # terms themselves are unmoved.]
+# [2026-12-05 D32 epoch-B — SCHEDULING RE-COMPUTE, dated: the gpu guest grew
+# 143.81 -> 172.65 GiB (allocatable ~171), so the ~140 denominator above is the
+# OLD-GUEST ledger. On the enlarged guest the 150 (flash 110 + q27 40) and the
+# 160 (i4r-at-120 + q27-at-40, [2026-12-05 D33]) pairs are SCHEDULABLE again,
+# while 120 + 120 (any two 110+-class lanes) stays BLOCKED. The deliberate-
+# scale-up discipline law itself is UNCHANGED — only the arithmetic verdicts
+# moved. No suite leg consumes these sums (grep-verified at D27): ledger prose.]
 PREMISE_TOTAL_GIB = "139.7"        # 150 GB decimal
 PREMISE_ALLOCATABLE_GIB = "137.5"  # total minus ~2 GiB k3s/kernel reservations
 RESIDENT_SYSTEM_BUDGET_GIB = "25"  # generous budget of gpu's resident stack
@@ -494,7 +505,9 @@ FN_COBOOT_MARGIN_GIB = "2.5"       # 137.5 - (110 + 25): fn + resident stack
 # scale-up discipline is load-bearing for SCHEDULING, not just KV. No suite
 # leg consumed the old 134 value (grep-verified at retirement) — the constant
 # stays as the ledger of the BLOCKED fact, never deleted silently.]
-FLASH_Q27_COBOOT_SUM_GIB = "150"   # 110 + 40 = 150 > ~140 allocatable — SCHEDULE-BLOCKED
+FLASH_Q27_COBOOT_SUM_GIB = "150"   # 110 + 40 = 150 vs ~140 OLD-GUEST allocatable —
+#                        # SCHEDULE-BLOCKED there; [2026-12-05 D32 epoch-B: the enlarged
+#                        # ~171 guest makes this sum SCHEDULABLE — rider above the table]
 Q9_PAIR_TABLE = {
     # [2026-12-03 D27, dated: the q27 trio rows re-pin 24Gi -> 40Gi by the owner
     # band ruling (DECISIONS D27) — the SINGLE source the d10 params and the
@@ -933,11 +946,32 @@ Q27_I4R_PEERS_EVIDENCE = (
 I4R_APP_NAME = "radiance-i4r"
 I4R_RELEASE = CLUSTER + "-" + I4R_APP_NAME
 I4R_SERVED_ID = "qwen3.8-flash-next-radiance-i4r"
-I4R_MEMORY = "110Gi"                    # fn's working-set class (D12: mirrors fn byte-equal)
+I4R_MEMORY = "120Gi"                    # [2026-12-05 D33, dated: the owner RAM-ngram
+#                        # ruling (DECISIONS D32/D33, shape (a′)) moves THIS lane's held
+#                        # band 110Gi -> 120Gi: with the 47.68 GiB PLE table resident in
+#                        # RAM the runtime anon prices ~111 GiB, so the >=4 GiB PIN law
+#                        # makes 120 MANDATORY (110 would OOM-class the pod; boot print
+#                        # adjudicates). Host pool 24576 and prefix tier 16384 UNTOUCHED
+#                        # as ruled. The D12 fn-byte mirror is history at the band: fn
+#                        # holds 110, this lane rides its own ruled figure now.]
 I4R_CLAIM_COUNT = "2"                   # TP2 on the r9700 pair — D10's FORCED geometry
 I4R_KV_DTYPE = "i4r"                    # the lane's AUTHORED required input (the pair's axis)
 I4R_KV_FALLBACK = "i6r"                 # the ruled one-line fallback VALUE, same law as q27's pair
 I4R_CTX = 262144                        # the NATIVE window — the lane authors no rotary override
+# [2026-12-05 D33, dated]: RADIANCE_NGRAM_PLACEMENT=ram, THIS lane alone (the D32/D33
+# ruling, shape (a′)): the PLE table (47.68 GiB — RESEARCH Round 5) goes host-RAM
+# resident instead of the disk/mmap face; both engine gates pass on the enlarged
+# 172.65 GiB guest (U-35 cleared by the owner: "172GB is real") and the band above
+# funds the PIN law. [2026-12-05 review-R1 truth fix, dated — replaces this
+# bracket's first-draft "siblings author nothing" sentence, which was FALSE as
+# written:] the posture is per family — i4r is the ONLY lane authoring "ram";
+# the flash family (fn, flash-TP1, long-context) each author "disk" EXPLICITLY
+# in their lane env (and FULL_PROFILE carries the same byte), and only the q27
+# trio authors NO ngram env at all (BAR class — test_q27_lane). The explicit
+# disk lines are PAIR-LAW WITNESSES — a reader must not delete them to
+# "conform" a lane; the fn<->i4r pair's ngram leaf delta reads exactly those
+# authored bytes.]
+I4R_NGRAM_PLACEMENT = "ram"
 # The ruled per-lane seqs (owner ruling 2026-12-02, dated): admission raised
 # to 12 on the owner's live observation — scaled up, sessions stalled at 4
 # running with the KV pool at ~33%. The ONLY lane authoring a seqs env; the
@@ -1635,9 +1669,15 @@ def i4r_profile() -> dict:
     on the owner's live short-prompt observation; pool math unchanged;
     [2026-12-03 D26: 12 -> 20 on the session-cap ruling]).
     A fourth moved value is the duplicated-profile class the fold criterion
-    refuses; every OTHER lane's seqs stays the fallback."""
+    refuses; every OTHER lane's seqs stays the fallback. [2026-12-05 D33, dated:
+    the owner RAM-ngram ruling (D32/D33, shape (a′)) MAKES the refused fourth the
+    ruled fourth — --ngram-placement disk -> ram (I4R_NGRAM_PLACEMENT), this lane
+    only — so the refusal class shifts fourth -> fifth and the FLASH_PAIR_LAW row
+    carries the same move as DATA. The band move (120Gi) rides resources, not
+    argv, and never joins this delta set.]"""
     return {**FULL_PROFILE, "--kv-cache-dtype": I4R_KV_DTYPE,
-            "--max-num-seqs": I4R_MAX_NUM_SEQS, "--served-model-name": I4R_SERVED_ID}
+            "--max-num-seqs": I4R_MAX_NUM_SEQS, "--served-model-name": I4R_SERVED_ID,
+            "--ngram-placement": I4R_NGRAM_PLACEMENT}
 
 
 def longctx_profile() -> dict:
@@ -2118,8 +2158,16 @@ FLASH_PAIR_LAW = {
     # count moves 2 -> 3. fifth_plant: planted seqs is now INSIDE the declared
     # set, so this pair's smuggled-axis tooth plants the context axis the pair
     # does not own (the same class test_i4r_acceptance plants per pair).
-    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-num-seqs"},
-                                 "added_leaves": set(), "authored": 3,
+    # [2026-12-05 owner ruling D33, dated — the SAME data channel the 2026-12-02
+    # seqs move rode]: the RAM-ngram ruling makes i4r author --ngram-placement
+    # ram while fn keeps the fallback disk, so ngram-placement joins this pair's
+    # VALUE leaves and the authored count moves 3 -> 4. fifth_plant unchanged:
+    # the ctx axis stays OUTSIDE every declared set of this pair, so the
+    # smuggled-axis tooth keeps biting (the now-declared ngram leaf is the ruling;
+    # a planted ram on any pair that does NOT declare it still reddens).
+    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-num-seqs",
+                                                  "ngram-placement"},
+                                 "added_leaves": set(), "authored": 4,
                                  "fifth_plant": (ENV_PREFIX + "MAX_MODEL_LEN", str(LONGCTX_CTX))},
     ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len"},
                                      "added_leaves": {"rope-scaling"}, "authored": 4},

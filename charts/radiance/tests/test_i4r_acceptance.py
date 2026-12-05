@@ -166,14 +166,22 @@ def test_c03_flash_i4r_pair_fold_allows_kv_seqs_and_identity_only():
     ruling, dated: the ruled seqs raise adds max-num-seqs (8 to 12; 20 since
     [2026-12-03, D26: the session-cap ruling raised the authored seqs, the
     delta SET this leg carries is unchanged — the digits derive]) to the
-    delta set; ctx and rope stay refused and the added side stays empty.]"""
+    delta set; ctx and rope stay refused and the added side stays empty.
+    [2026-12-05 owner ruling D33, dated: the RAM-ngram ruling adds the PAIRED
+    ngram-placement leaf — fn keeps the fallback disk, i4r authors ram
+    (I4R_NGRAM_PLACEMENT) — the values derive from the two ruled profiles;
+    ctx and rope STAY refused and the added side stays empty. The leg's name
+    carries the pre-D33 set; this rider is the current law."""
     _fold_leg(FN_LANE_KEY, R.I4R_APP_NAME,
               {"kv-cache-dtype": ("i8", R.I4R_KV_DTYPE),
-               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.I4R_MAX_NUM_SEQS)}, set(),
-              "same pack, same window, the smaller-KV input, the ruled admission seqs and "
-              "identity only — D12 + owner 2026-12-02")
+               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.I4R_MAX_NUM_SEQS),
+               "ngram-placement": (R.FULL_PROFILE["--ngram-placement"], R.I4R_NGRAM_PLACEMENT)},
+              set(),
+              "same pack, same window, the smaller-KV input, the ruled admission seqs, the "
+              "ruled RAM placement and identity only — D12 + owner 2026-12-02 + D33")
     law = _law((FN_LANE_KEY, R.I4R_APP_NAME))
-    assert law["value_leaves"] == {"kv-cache-dtype", "max-num-seqs"} and not law["added_leaves"]
+    assert law["value_leaves"] == {"kv-cache-dtype", "max-num-seqs", "ngram-placement"} \
+        and not law["added_leaves"]
 
 
 def test_c03_flash_i4r_pair_plants_redden_both_ways():
@@ -205,12 +213,17 @@ def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_three_values():
     inverted from this leg's shipped shape — the ruling MAKES the flash pair
     own a seqs delta (admission 12 on the owner's live short-prompt
     observation — 20 since [2026-12-03, D26]), fn keeps the fallback 8, and a
-    fourth value stays the duplicated-block class.]"""
+    fourth value stays the duplicated-block class. [2026-12-05 owner ruling D33,
+    dated: the RAM placement (I4R_NGRAM_PLACEMENT) is the ruled FOURTH delta —
+    the leg's name keeps the three-value era, this rider is the current law; a
+    fifth value is the refusal class now, and the in-memory tooth below keeps
+    its off-set plants exactly as written.]"""
     parent = dict(R.FULL_PROFILE)
     want = dict(parent)
     want["--kv-cache-dtype"] = R.I4R_KV_DTYPE
     want["--max-num-seqs"] = R.I4R_MAX_NUM_SEQS
     want["--served-model-name"] = R.I4R_SERVED_ID
+    want["--ngram-placement"] = R.I4R_NGRAM_PLACEMENT
     got = {f: str(v) for f, v in R.lane_profile(R.I4R_APP_NAME).items()}
     assert got == want, (
         "cf-161 C03 (seqs co-move 2026-12-02): the radiance-i4r ruled profile is NOT "

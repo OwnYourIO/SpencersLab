@@ -70,7 +70,11 @@ default any more, so read the lane you installed:
                      replicas 1 by default now: it carries the fleet-default
                      public id since the D28 route, and the default boot
                      shape is exactly ONE 110-class lane], fn's KV twin
-                     (native 262144, no rotary)
+                     (native 262144, no rotary) [2026-12-05 cf-161 D32/D33
+                     owner ruling, dated: this lane pairs 120Gi/120Gi with
+                     the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT
+                     ram) — the default boot shape stays exactly ONE lane,
+                     the class digit moved 110 -> 120.]
   radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window)
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
@@ -160,7 +164,10 @@ pair adds a never-co-boot row closed twice over — fn + radiance-i4r claims
 2 + 2 over the two-card pool (claim-blocked first), and its host sum
 110 + 110 + ~25 is over the ~137.5 premise the relocated pair table prices
 against (RAM-blocked besides); the pair ships for the strict-exceed boot print
-(D13), not for a co-boot.] [2026-12-01 cf-161 C04, dated: the depth lane
+(D13), not for a co-boot.] [2026-12-05 cf-161 D32/D33, dated: radiance-i4r
+pairs 120Gi/120Gi since the RAM-placement ruling ("raise the limit", U-35
+cleared) — this row's host sum only grows (120 + 110 + ~25) and the no-co-
+boot verdict stands unchanged.] [2026-12-01 cf-161 C04, dated: the depth lane
 doubles that row — fn + radiance-long-context and radiance-i4r +
 radiance-long-context each claim 2 + 2 over the two-card pool (claim-blocked
 first) and each sum 110 + 110 + ~25 over the ~137.5 premise (RAM-blocked
@@ -168,7 +175,11 @@ besides). With THREE 110Gi-class TP2 flash releases on the fleet, no two of
 them co-boot (the pack's fourth release, TP1-claimed radiance-flash-tp1 at
 110Gi too, is RAM-closed against each of them as well); the depth lane ships
 for the G2 accepted-shortfall depth receipt
-(floor 4, ruling 2026-11-30), never for a co-boot.] The same handshake runs against strata on
+(floor 4, ruling 2026-11-30), never for a co-boot.] [2026-12-05 cf-161
+D32/D33, dated: the flash family reads TWO 110Gi-class and ONE 120Gi-class
+TP2 releases now — radiance-i4r moved to the 120Gi pair with the RAM-
+placement ruling — the sums naming it grow to 120 + 110 + ~25 and every
+no-co-boot verdict stands unchanged.] The same handshake runs against strata on
 this node: 110 + 64 + 6.3 = 180.3 > 125.08, and the owner's manual strata
 scale-down is the protocol (the cutover is a real either/or at 110).
 
@@ -249,3 +260,11 @@ law carry their one statement at the radiance-q27 lane; the schedule
 consequence (110 + 40 = 150 > ~140 allocatable — q27 + a 110-class lane is
 now SCHEDULE-BLOCKED, the deliberate scale-up discipline load-bearing for
 scheduling) is stated there once and pointed to from its siblings.]
+[2026-12-05 cf-161 D32/D33 owner ruling, dated — epoch-B recompute of the
+schedule consequence above: the gpu guest was enlarged to 172.65 GiB
+(capacity/allocatable 181035592Ki; allocatable-class ~171, not ~140; U-35
+owner-confirmed physically backed). The schedule law itself is unchanged;
+its numbers move — i4r-at-120 + a q27-at-40 pair (160) is SCHEDULABLE again
+on the RAM face, any two 110+-class lanes stay blocked, and the deliberate
+scale-up discipline stays load-bearing. The 150 > ~140 sentence above
+stands as the ~140-era record.]

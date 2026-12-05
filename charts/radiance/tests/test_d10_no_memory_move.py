@@ -33,6 +33,17 @@ print adjudicates under D28(6)/D30). The pins below DERIVE the new pairs from
 Q9_PAIR_TABLE — a leg that still demanded 24Gi would be the pass-on-stale
 class; the 110Gi-class rows stay unmoved and the no-helpful-re-pin teeth bite
 every UNRULED byte exactly as before.]
+[2026-12-05 human **D32/D33 — THE OWNED BAND MOVE RIDES THE SAME PATH, dated
+authority**: radiance-i4r ALONE moves 110Gi -> 120Gi (request==limit) with the
+RAM-ngram placement ruling — owner-gated (shape (a′): the PLE table 47.68 GiB
+resident prices runtime anon ~111 GiB, so the >=4 GiB PIN law makes 120
+MANDATORY and 110 would OOM-class the pod; boot print adjudicates under
+D28(6)/D30). This is the law's OWN owner-gated path again — the D27 trio
+rider's shape, one lane, priced by its PIN law, no agent discretion. The pins
+DERIVE the new pair from R.I4R_MEMORY (HELD_MEMORY below — one source); a leg
+still demanding 110 for i4r would be the pass-on-stale class. Every OTHER
+lane's row, fn's 110 scalar leg, and all no-helpful-re-pin teeth bite exactly
+as before.]
 [cf-161 C03 re-freeze, dated: the rebased fifth lane radiance-q27-i4r keeps
 the 24Gi band — the D10 law carries verbatim across the rebase; its leg is
 designed-red naming C03 until the block lands.]
@@ -63,7 +74,12 @@ import radiance_testlib as R
 # divergence here reddens the Q9 conformance legs, this dict no longer
 # duplicates it for the four relocated lanes. The rebased q27-i4r lane holds
 # the 24Gi band with its q27-TP2 sibling (D-4 carries); the rework-round flash
-# i4r lane mirrors fn's 110Gi (D12 — same pack, pool and posture).
+# i4r lane mirrors fn's 110Gi (D12 — same pack, pool and posture). [2026-12-05
+# D33, dated: that mirroring STANDS as the labeled record of the rework round —
+# the owner RAM-ngram ruling moved the i4r band 110Gi -> 120Gi (DECISIONS
+# D32/D33, PIN-law pricing ~111 GiB runtime anon makes 120 mandatory); the
+# dict below DERIVES the lane's pair from R.I4R_MEMORY, so the current truth
+# flows with the constant and this sentence is era from this wave on.]
 HELD_MEMORY = {lane: req for lane, (req, _lim) in R.Q9_PAIR_TABLE.items()}
 HELD_MEMORY[R.Q27_I4R_APP_NAME] = R.Q27_I4R_MEMORY
 HELD_MEMORY[R.I4R_APP_NAME] = R.I4R_MEMORY

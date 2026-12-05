@@ -241,10 +241,15 @@ def test_d29_booted_lane_defaults_to_one_replica(name):
 
 def test_d29_default_shape_boots_exactly_one_lane():
     """The ruling's scheduling note made mechanical: across the FULL seven-lane
-    roster the ruled defaults boot exactly ONE 110-class lane (i4r) — the D27
+    roster the ruled defaults boot exactly ONE 110+-class lane (i4r) — the D27
     schedule-block law's companion (110 + 40 never co-schedule, so a second
     default-boot lane is arithmetic the owner ruled away). A second booted row,
-    a zero-boot shape, or a table that lost a lane all redden here."""
+    a zero-boot shape, or a table that lost a lane all redden here.
+    [2026-12-05 D33, dated: i4r is the 120Gi class now (its PIN-law band) and
+    the epoch-B guest re-prices the pair ledger — 150 and 160 co-schedules are
+    possible again on ~171 while 120 + 120 stays blocked (testlib rider above
+    the Q9 table). The leg's DATA — exactly one default-boot lane, i4r — is
+    UNCHANGED by the re-compute; only the prose era of its WHY moved.]"""
     assert set(R.D29_DEFAULT_REPLICAS) == {"radiance", R.Q27_APP_NAME} | set(LANE_NAMES), (
         f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the seven-lane roster — "
         "a lane missing from the ruled defaults hides its boot state from every leg"
@@ -274,8 +279,9 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
     )
     assert req.get("memory") == spec["memory"], (
         f"C05: {name} memory {req.get('memory')!r}, want {spec['memory']!r} "
-        "(110Gi is the fn working set this lane re-boots; the q27 trio rides its "
-        "RULED band — 24Gi adjudicated era, 40Gi since [2026-12-03 D27])"
+        "(the 110Gi class is the fn working set this lane re-boots; the q27 trio rides its "
+        "RULED band — 24Gi adjudicated era, 40Gi since [2026-12-03 D27]; radiance-i4r rides "
+        "its OWN ruled 120Gi since [2026-12-05 D33: the RAM-ngram PIN-law band])"
     )
     # cf-161 C04 repair (targeted per coord, ban lifted for this leg only):
     # the claim KEY is per-lane — the TP1 lanes ride the W7900 pool, the TP2

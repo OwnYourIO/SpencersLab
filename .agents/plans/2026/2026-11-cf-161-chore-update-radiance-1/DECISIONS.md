@@ -645,6 +645,20 @@ dated §D32, +218):
    MemAvailable check lies and boot is a host-OOM risk. Owner infra read is decisive before
    the wave lands.** Scout recommendation stands (keep disk: best-~3% win vs Engram's 1.9-2.8%
    bound) but the gates no longer decide — U-35 and the owner do.
+   **GATE CLEARED 2026-12-05: owner confirms "172GB is real" (physically backed) — the (a′)
+   wave is authorized to land. EPOCH-B SCHEDULING RE-COMPUTE rides the wave as dated riders
+   wherever the 150-vs-~140 law is stated: on the enlarged guest, i4r-at-120 + a q27-at-40
+   pair (160) becomes SCHEDULABLE again (≤ enlarged allocatable ~171), while 120+120 (any two
+   110+-class lanes) stays blocked — the deliberate-scale-up discipline law itself is
+   unchanged.**
+
+5. LANDED as D33-WAVE (2026-12-05): dev DATA/FORM + test-authority re-pin; review R1
+   CHANGES_REQUESTED (two comment-only MAJORs, closed with dated riders), R2 APPROVED —
+   DATA shape ruled byte-exact to the ruling; seven-lane render diff = exactly three i4r
+   value lines (120Gi/ram/16384/20), six siblings byte-identical; battery 392P/0F,
+   521P/9S, six guards rc 0, surface 9-ok + M9, aislop 0/0. Owner legs: ArgoCD sync +
+   PRE-LEG boot read (ram echo, no mlock2 refusals, +12-40 s, GiB-scale VmLck = D18
+   receipt) per the acceptance-console bullet.
 
 ## Owner batched round — dispositions (2026-11-30)
 

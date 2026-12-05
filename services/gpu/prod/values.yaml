@@ -1689,6 +1689,9 @@ radiance:
         # drift. The default boot shape is ONE 110-class lane (i4r),
         # consistent with the D27 schedule law; scale-up of this lane
         # stays a deliberate owner act under the switch law above.]
+        # [2026-12-05 cf-161 D32/D33 — dated: the class digit above moved to
+        # 120 with the i4r pair (RAM ngram placement ruling); the default
+        # boot SHAPE — exactly ONE lane — is unchanged.]
         replicas: 0
         containers:
           radiance:
@@ -1866,6 +1869,15 @@ radiance:
               # trio 40. The 134 <= 137.5 row no longer computes (110 + 40 =
               # 150 > ~140 allocatable): q27 + any 110-class co-boot is now
               # SCHEDULE-BLOCKED, see the radiance-q27 lane's D27 bracket.]
+              # [2026-12-05 cf-161 D32/D33, dated — epoch-B recompute of the
+              # bracket above (annotate never rewrite): the gpu guest was
+              # enlarged to 172.65 GiB (capacity/allocatable 181035592Ki;
+              # allocatable-class ~171, not ~140; U-35 owner-confirmed
+              # physically backed). The law stands, the sums move: i4r-at-120
+              # + a q27-at-40 pair (160) is SCHEDULABLE again on the RAM
+              # face; any two 110+-class lanes stay blocked; the deliberate
+              # scale-up discipline is UNCHANGED. The 150 > ~140 row above
+              # stands as the ~140-era record.]
               # [2026-11-30 cf-161 C04 — annotate, never rewrite: the W7900
               # repoint (owner Q5 ruling) inverts this co-boot row — both TP1
               # lanes now claim the single-card amd.com/gpu-w7900 pool, so
@@ -2254,6 +2266,16 @@ radiance-q27:
               # node's own boot print says 143.81; "~140" is the same
               # figure rounded. The verdict is identical at 137.5, 139.7
               # or the rounded 140: 150 > all of them.]]
+              # [2026-12-05 cf-161 D32/D33, dated — epoch-B recompute of the
+              # SCHEDULE CONSEQUENCE above (annotate never rewrite): the gpu
+              # guest was enlarged to 172.65 GiB (capacity/allocatable
+              # 181035592Ki; allocatable-class ~171, not ~140; U-35
+              # owner-confirmed physically backed). The law stands, the sums
+              # move: i4r-at-120 + a q27-at-40 pair (160) is SCHEDULABLE
+              # again on the RAM face; any two 110+-class lanes stay
+              # blocked; the deliberate scale-up discipline is UNCHANGED,
+              # still load-bearing. The 150 > ~140 arithmetic above stands
+              # as the ~140-era record.]
               - name: RADIANCE_PREFIX_CACHE_MIB
                 value: "16384"
               # [2026-12-03 cf-161 D26 — TTL 0: the lane keeps retained
@@ -2521,6 +2543,15 @@ radiance-flash-tp1:
               # [2026-12-03 cf-161 D27: the q27 pair moved to 40Gi — the row
               # re-derives 110 + 40 = 150 > ~140, SCHEDULE-BLOCKED; the C04
               # claim-block rider below already retired the row anyway.]]
+              # [2026-12-05 cf-161 D32/D33, dated — epoch-B recompute (the
+              # rider rides the radiance-q27 lane's D27 bracket, the fleet's
+              # one statement): on the enlarged 172.65 GiB guest
+              # (allocatable-class ~171, U-35 owner-confirmed backed) the
+              # RAM face opens — i4r-at-120 + a q27-at-40 pair (160) is
+              # SCHEDULABLE again, while any two 110+-class lanes stay
+              # blocked and the deliberate scale-up discipline is UNCHANGED.
+              # This TP1 row stays claim-blocked on the one-card pool
+              # whatever the RAM face says.]
               # [2026-11-30 cf-161 C04, annotate never rewrite: the co-boot row
               # above was the SHARED-pool era; on the W7900 the pair is
               # claim-blocked (both TP1 lanes claim the one-card pool). The
@@ -2975,7 +3006,11 @@ radiance-i4r:
     # The fn block above owns the ledger prose (the cf-160 Q9 re-derivation
     # and the printed-budget class law); this scalar mirrors its number, and
     # the boot print still owns the value.
-    guaranteedMemoryGi: 110
+    # [2026-12-05 cf-161 D32/D33 — dated: the owner "raise the limit" ruling
+    # moves THIS lane's pair to 120Gi (RAM ngram placement, U-35 cleared) and
+    # the scalar follows its pair; the D12 mirror of fn's 110-class band ends
+    # by ruling — fn's own scalar stays 110, untouched. Boot print governs.]
+    guaranteedMemoryGi: 120
     # cpuCores: 8 — fn's cores, mirrored; nothing is inherited (cf-143 D26).
     cpuCores: 8
     controllers:
@@ -3007,6 +3042,10 @@ radiance-i4r:
         # U-line the owner watches, and going DOWN is as much an owner act
         # as going UP. Default shape = exactly ONE 110-class lane, the D27
         # schedule law holds at the defaults.]
+        # [2026-12-05 cf-161 D32/D33 — dated: the class digit above is 120
+        # since this wave's pair move (RAM ngram placement, U-35 cleared);
+        # the default SHAPE — exactly ONE lane — and the scale-up discipline
+        # are unchanged.]
         replicas: 1
         containers:
           radiance:
@@ -3197,8 +3236,27 @@ radiance-i4r:
               # siblings bar, present because this lane shares fn's family.
               - name: RADIANCE_PLACEMENT
                 value: expert_tiered
+              # [2026-12-05 cf-161 D32/D33 — owner "raise the limit", U-35
+              # GATE CLEARED (the enlarged 172.65 GiB guest is physically
+              # backed, owner-confirmed): this byte moves disk -> ram, the
+              # lane's ONLY divergence from fn's MoE posture above. The
+              # 47.68 GiB n-gram (PLE) table (RESEARCH Round 5) becomes
+              # RAM-resident, which ENDS the steady-state disk READS of the
+              # table; the weights stay on disk — capacity is the weights,
+              # the table is the pinned tier. Engine gates (EXPLORE §D32):
+              # lane demand still+margin+table ~= 94.3 GiB; the node
+              # MemAvailable face PASSES on the enlarged guest at empty-lane
+              # boot (Recreate orders the lane exclusively); the cgroup face
+              # passes at the 120Gi pair below. The runtime anon this lands
+              # inside the cgroup (~= 111 GiB) is why the pair move beside
+              # this byte is MANDATORY, not optional (>= 4 GiB PIN law).
+              # Host pool 24576 and prefix tier 16384 stay UNTOUCHED per the
+              # ruling — the pool boots with 54 MiB free, no shrink is safe
+              # at seqs 20. Cost: boot +12-40 s (the table pins at boot);
+              # expected win decode +2-8%, best ~3% (Round 5 band). The lane
+              # Recreates on sync; the boot print adjudicates.]
               - name: RADIANCE_NGRAM_PLACEMENT
-                value: disk
+                value: ram
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
                 value: "3"
               - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
@@ -3219,13 +3277,29 @@ radiance-i4r:
               # r9700 pair like its parent. fn + this lane is the pair the
               # co-boot table books NO on both channels (2 + 2 over a pool of
               # 2, and 110 + 110 + ~25 over the 137.5-class premise).
+              # [2026-12-05 cf-161 D32/D33 — owner "raise the limit" (U-35
+              # cleared): the pair moves 110Gi -> 120Gi, request==limit kept
+              # EQUAL (Guaranteed law). 120 is MANDATORY, not optional
+              # headroom — with the n-gram table RAM-resident (the env entry
+              # above) runtime anon lands ~= 111 GiB (pool 25.19 + tier
+              # 16.00 + slots ~19.8 + table 47.68 + arenas/RSS ~2.5, EXPLORE
+              # §D32) and the >= 4 GiB PIN law (receipt_gate: limit minus
+              # printed-pinned) OOM-classes the pod at 110; the new boot
+              # print must show pinned ~= 110 class. Gates: node-side demand
+              # ~= 94.3 GiB PASSES on the enlarged 172.65 GiB guest (owner-
+              # confirmed physically backed), the cgroup face passes at this
+              # pair. Host pool 24576 + prefix tier 16384 UNTOUCHED per
+              # ruling. The fn co-boot row above only grows (120 + 110 +
+              # ~25) — verdict NO unchanged; the epoch-B scheduling-law
+              # rider rides the radiance-q27 lane's D27 bracket, the fleet's
+              # one statement. The 110-era prose above stands as record.]
               requests:
                 cpu: "8"
-                memory: "110Gi"
+                memory: "120Gi"
                 amd.com/gpu-r9700: "2"
               limits:
                 cpu: "8"
-                memory: "110Gi"
+                memory: "120Gi"
                 amd.com/gpu-r9700: "2"
 # cf-161 C04 (DECISIONS D12/D18, owner gate G1 2026-11-30): THE FLASH FAMILY'S
 # DEPTH LANE — a THIRD RELEASE of the flash pack on the SAME chart dir (roster

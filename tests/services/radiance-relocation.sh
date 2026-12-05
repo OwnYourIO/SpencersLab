@@ -172,6 +172,11 @@ doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
 # and the endpointless fn svc rests. The other five cells are unmoved.
 # Python-side authority is charts/radiance/tests/radiance_testlib.py
 # D29_DEFAULT_REPLICAS (bash-twin law, the LANE_POOL_CLAIM precedent below).]
+# [2026-12-05 D33, dated: the i4r MEM cell re-pins 110Gi -> 120Gi with the owner
+# RAM-ngram ruling (DECISIONS D32/D33, shape (a′) — PIN-law-mandatory 120 for
+# the ~111 GiB runtime anon); the six sibling cells are unmoved. Python-side
+# authority is radiance_testlib.I4R_MEMORY (bash-twin law again); p4's memory
+# comparison stays byte-identical.]
 TABLE = {
     "radiance":         {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
@@ -186,7 +191,7 @@ TABLE = {
     # predates it; the rework sixth mirrors fn (D12).
     "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
-    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
+    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("120Gi", "120Gi"),
                      "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     # C04's depth lane: fn's pack at the DOUBLED window — the first per-lane
     # RADIANCE_MAX_MODEL_LEN divergence in the fleet (524288 via yarn:2).
