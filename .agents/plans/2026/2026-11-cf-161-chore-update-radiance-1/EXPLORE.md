@@ -1505,3 +1505,221 @@ kernel-side unknown and the A/B probe in R2.4 settles it without the changelog;
 (b) the live i4r pod chain today (`5fsz4` → Completed at 47h, `976qc` Running since
 17:56Z, one `Unknown` sibling) is ordinary Recreate churn but worth the receipt owner's eye
 if a D18-after read wants a stable pod to read.
+
+## D32 "raise the limit" ground-read — the RAM (PLE) placement gate, host-pool semantics, live freshness (2026-12-05, agent-explore, v2.4.1 tag source + live pod + live TSDB, read-only)
+
+Owner ruling under ground-read: D32 "raise the limit" — RAM ngram/PLE placement on radiance-i4r
+WITHOUT trading the 16 GiB prefix-cache tier. Base: RESEARCH Round 5 (47.68 GiB table, the
+placement gate it priced at `110 − 2×24576 − 16384 − host_late − 4 ≈ 42 < 47.68`, node
+MemAvailable 49.69 GiB, three unprinted facts). All v2.4.1 paths below are the tag tarball
+(`codeberg.org/StillDeadcode/radiance/archive/v2.4.1.tar.gz`, tree re-fetched this run at
+`/tmp/opencode/rad/radiance`; line numbers re-verified against the extracted tree).
+
+**HEADLINE (two corrections + one world-change):**
+1. **Round 5's cgroup refusal was a tp-double-count.** `--host-pool-mib 24576` IS the model
+   total: the parse divides by tp (`c->host_pool_mib /= std::max(c->tp,1)` [config.cpp:1804-1806],
+   help "pin equal shares of it (N / --tp each)" [config.cpp:120-121]), and the gate's
+   `tp × host_pool_total_mib()` [engine_bringup.cpp:622] re-multiplies the **per-rank** total back
+   to the whole. The pool term is **24576 MiB, not 49152**. Corrected `still` ≈ **42.7 GiB**, and
+   the **cgroup face PASSES at the current 110 Gi band** (room ≈ 106-108 − 42.7 − 4 ≈ 60 ≥ 47.68).
+   **The binding face was always the node-side `MemAvailable` check, which the pod band does not
+   move at all.** "Raise the limit" aimed at the cgroup face therefore buys nothing for the gate.
+2. **The lane authors no knob that matters here, and no host-pool shrink is safe**: today's boot
+   prints the host pool with **54 MiB free after expert overflow** — every GiB taken from it lands
+   straight on the KV side (M bar 20, already PROVISIONAL-open at the predicted 8.4 print).
+3. **The node changed mid-read (evening 2026-12-05):** the gpu VM's guest RAM moved
+   **143.81 → 172.65 GiB** (node capacity/allocatable now 181035592Ki), the **D18 memlock drop-in
+   LANDED** (boot prints `memlock unlimited`, zero mlock2/RLIMIT refusal lines in the new boot),
+   and the lane Recreated to pod `gpu-radiance-i4r-76465c6555-cxq26`. On this enlarged guest the
+   node-side check **passes at empty-lane boot** (guest-scale) — but the PVE host behind it still
+   prints **92.13 GiB physical** (U-35, below), so "passes" is guest-scale arithmetic only.
+
+### Q1 — THE NODE-SIDE GATE, EXACTLY (v2.4.1 source)
+
+Gate site: `Engine::resolve_table_placement` [engine_bringup.cpp:530-783]. The n-gram RAM test:
+
+```
+const int64_t still = (int64_t)cfg_.tp * cfg_.host_pool_total_mib() * MiB +   // engine_bringup.cpp:622
+                      cfg_.prefix_cache_mib * MiB + host_late;                // :623
+int64_t need = align_up(ngram_bytes, 2 MiB);                                  // :624 (= 47.68 GiB)
+const bool room = !card && lockable_room(need, still, host_margin_bytes(),
+                                         !ngram_device, &ram_why);            // :727-728
+if (ng == Ram) { if (!room) { RAD_ERR(...cannot be held...); return RAD_E_NOMEM; } }  // :729-734
+```
+
+`lockable_room` [engine_bringup.cpp:316-357, engine_hostmem.{h,cpp}] runs THREE checks, all must
+pass, all in bytes (prints are GiB):
+- **(a) RLIMIT_MEMLOCK — only when `mlocks` (i.e. `!ngram_device`, host gather) AND no effective
+  CAP_IPC_LOCK (CapEff bit 14)**: refuses if `rlim_cur < VmLck + need` [:329-335]. As of this
+  evening it is **`memlock unlimited`** on this node (D18 landed) — check (a) is inert either way
+  now; U-32's device-vs-host reading no longer decides boot.
+- **(b) NODE: `MemAvailable − still − margin < need → REFUSE`** [:336-345]. Plain `/proc/meminfo`
+  `MemAvailable` — node-scale as the **guest** sees it; no fixed floor; it already nets reclaimable
+  page cache (which is why "reclaimable slack" behind MemAvailable is not recoverable — the number
+  is already inclusive of it).
+- **(c) EVERY memory cgroup level leaf→root: `room − still − margin ≥ need`**, where
+  `room = memory.max − (memory.current − file)` (v2; v1: `limit_in_bytes − (usage − cache)`)
+  [:346-355; engine_hostmem.cpp:10-41; header comment :10-13 "a container's --memory, which the OOM
+  killer enforces whatever MemAvailable says"]. For this pod that is the 110 GiB pair.
+- `margin = host_margin_bytes() = max(--host-headroom-mib, broker margin)` [:305-307]; the lane
+  authors nothing → **engine default 4096 MiB** [rad_core.h:1008; there is NO chart FORM arm for
+  `--host-headroom-mib` — lanes cannot author it through the chart].
+
+**Would 49.69 (or 49.11) GiB have passed?** No, and not by a small margin — the brief's framing
+"margin < 2.01 GiB" inverts the shape: the comparison is `avail ≥ still + margin + need`, and the
+lane's OWN future allocations are inside `still`, not inside `avail`. Printed inputs (boot receipt
+below): pool term 25.19 GiB (2 × 12895 MiB, incl. the 606.25 MiB/rank embedding the default
+`--embedding-placement ram` pins [rad_core.h:1046 `host_pool_total_mib()`]) + tier 16.00 + host_late.
+**`host_late` = `ck_store + host_arenas`** [engine_bringup.cpp:2337]; at the table-placement point
+`--checkpoint-slots auto` is charged at **`kCheckpointSlotsFloor` = 8** snapshots (8 × 112.73 MiB ≈
+**0.88 GiB** [engine_bringup.cpp:2226-2233; mem/prefix.h:186; slot bytes printed]), not the 163/180
+the later `configure_kv` resolves — **the slot store is sized AFTER the tables "from the memory the
+tables leave"** (:2226-2228 comment; today's boot: 180 × 112.73 MiB = 19.82 GiB on the enlarged
+node, previously 163 × 112.73 = 17.94 GiB at the 1/8-of-RAM cap on the old one). host_arenas is the
+per-rank host-domain arena sum, order ~0.1 GiB. → **host_late at the gate ≈ 1.0 GiB; total node-side
+demand `still + margin + need` ≈ 42.7 + 4 + 47.68 ≈ 94.3 GiB.**
+
+### Q2 — HOST-POOL SEMANTICS (settled)
+
+- **Author:** the LANE env `RADIANCE_HOST_POOL_MIB: "24576"` [services/gpu/prod/values.yaml:
+  3164-3165] through the chart FORM's OPTIONAL absent-means-absent arm [charts/radiance/values.yaml
+  :291-292]. The engine default is 0 [rad_core.h:1007]; the FORM renders it into the model entry.
+- **Per-rank vs global:** flag = MODEL TOTAL, split evenly (help "N / --tp each" [config.cpp:120-121];
+  divide at parse [config.cpp:1804-1806]; report row multiplies back [config.cpp:1886];
+  `host_pinned_bytes` sums `tp ×` [engine.h:116-117]). Boot confirms: rank budgets 12.59/12.54 GiB
+  (= per-rank pool 12285/12237 MiB after the per-rank-overflow re-split + 607 emb).
+- **EAGER.** One `RAD_MEM_HOST_MAPPED` (kernel-addressable pinned, hipHostMalloc-class, THP-backed —
+  node advertises `hugepages-2Mi: 0` so madvise-THP, not reserved hugetlb) allocation per rank at
+  `Pools::configure` [mem/pools.cpp:175, 220-226]. Resident from boot; charged to the pod cgroup
+  anon (D30 law) and to node anon; `still` prices it before it exists.
+- **What consumes it on this lane (no `--kv-resident`):** (1) **routed-expert overflow** — the
+  `expert_tiered` tier: boot "note experts-from-host: **11.97 GiB of weights a rank** live in the
+  pinned host pool"; (2) the **token embedding** 606.25 MiB/rank (default `--embedding-placement
+  ram`, printed in both the placement line and the pool report "the host pool holds the 606.25 MiB
+  the placement flags put there"); (3) mover staging / O_DIRECT landing zone / zero-copy sites
+  [mem/pools.cpp:220-226]. NOT in it: the prefix host tier (separate 16 GiB allocation — the
+  `kv tiers:` print, counted tp-free in `host_pinned_bytes`), the checkpoint slot store (separate,
+  19.82 GiB today), KV streaming (`--kv-resident` — absent).
+- **Cost of 24576→16384 (or any shrink): none is free at seqs-20.** The pool runs with **54 MiB
+  free** after overflow (both ranks — printed twice), and `--weights-disk-tier` is NOT authored and
+  has no FORM arm, so experts the host pool cannot hold must fit VRAM: every GiB cut moves ~1 GiB
+  of experts onto the card, taken from the 9.50 GiB/card KV pool (the same pool the seqs-20 admission
+  history — stalls at ~33% — already prices), worsening the M print the receipt gate holds at bar
+  20 (PROVISIONAL-open at the predicted ~8.4). The prefill ring already starves ("gets no ring …
+  a larger --host-pool-mib makes room"). **There is no shrink that is safe at seqs-20; the lane-safe
+  host-pool value is 24576 (leave it).**
+
+### Q3 — LIVE FRESHNESS (readonly; TWO stamps — the world moved between them)
+
+**Epoch A (early read, guest at 143.81 GiB):** node `gpu` MemTotal 143.81 / MemAvailable **49.11**
+GiB (Round 5's 49.69 drifted −0.58); pod `976qc` WS 62.44 GiB (≈ pinned 59.64 anon + ~2.8); all
+other pods ≈ 27.6 GiB WS (llama-swap 10.97, coder 3.49, …); node MemTotal == capacity == allocatable
+150796908Ki — **no kube/system-reserved** (k3s default; eviction thresholds the only cushion). The
+3 h MemAvailable series across the 17:56Z Recreate: steady 45.6-46.4 → old-lane death ~17:40 →
+**peak 66.0** (lane-less window), 57.7-63.4 through pod start, decay to ~49 as the engine pinned.
+That run never showed more than ~66 GiB even lane-less — the freed ~60 GiB of anon came back as only
+~+20 GiB of MemAvailable (epoch-B lens: the guest's free-RAM print is not physical — below).
+
+**Epoch B (evening read — the receipts for the ruling):** pod **`gpu-radiance-i4r-76465c6555-cxq26`
+Running 1/1, ~7 min old** at read (sole pod; the old chain cleaned); node capacity/allocatable
+**181035592Ki = 172.65 GiB**; guest MemTotal **172.65** / MemAvailable **87.16** GiB; i4r WS 63.42
+GiB; all other pods together 15.16 GiB WS (slack today: co-tenancy is light — coder off-node).
+Boot receipts from `cxq26`: `cgroup memory 110.00 GiB | memlock unlimited` (D18 LANDED; zero
+mlock2/RLIMIT refusal lines in this boot — its acceptance "no boot warning" half is satisfied; the
+VmLck-at-GiB half needs no exec to read — the engine-side "pinned by this process **61.51 GiB**"
+line covers the owner-leg intent); `ttm.pages_limit 86.32 GiB`; checkpoint slots auto **180 ×
+112.73 MiB = 19.82 GiB** (no 1/8 clamp — the clamp moved to ~21.6 with the RAM raise); placement
+lines unchanged (`disk: as asked`, embedding `ram (default)` 606.25 MiB/rank, towers vram); host
+pool budgets/ranks and the 54 MiB-free line byte-identical to the old pod; libavx prints the
+4096-byte-span fallback (no DIOALIGN on this filesystem) — the known btrfs fact, first boot-printed
+receipt.
+**PVE host (`pve-gpu` node-exporter): MemTotal 92.13 GiB (unchanged all day) / MemAvailable 55.64.**
+The guest now prints 172.65 GiB over a 92.13 GiB physical host: the guest's MemAvailable is
+**print-scale, not physical** — the D30 print-vs-cgroup law one tier up, at NODE scale. What backs
+the inflation (balloon config, host RAM plans, KSM) is U-35, owner infra — the agents have no PVE
+surface.
+
+### Q4 — THE HONEST MENU (demand: node-side `avail ≥ 94.3`; cgroup `room ≥ 94.3`; runtime PIN `limit − printed-pinned ≥ 4 GiB` [receipt_gate.py:169])
+
+| Option | Cgroup face (engine gate) | Node face (engine gate) | Runtime band ledger | Verdict |
+|---|---|---|---|---|
+| (a) band 110→120 ALONE | PASSES at 110 already (~106−42.7−4≈60 ≥ 47.68) — **band is not the gate face** | **band-independent.** FAILS on the old 143.81 guest (peak avail ~66 < 94.3); PASSES on the 172.65 guest at empty-lane boot (~150 ≥ 94.3, gate-scale avail) | ram-funded anon ≈ pool 25.19 + tier 16.00 + ck ~19.8 + table 47.68 + arenas/RSS ~2.5 ≈ **111 GiB** → **110 Gi band FAILS** (slack < 4 PIN law, D30 OOM class); **120 Gi passes** (slack ~9, print adjudicates) | **NECESSARY, NOT SUFFICIENT** — 120 Gi is required for RUNTIME, not for the gate; it "passes" only because the node RAM raise landed independently |
+| (b) band + host-pool shrink | as (a) | Shrink saves `still` 1:1 (8 GiB → demand 86.3) — still > 66 on the old guest; on the new guest it isn't needed | Pool has **54 MiB free**; ANY shrink pays in KV/M (Q2). **No shrink is safe at seqs-20** | **REJECTED** — no shrink qualifies; 24576 stays |
+| (c) tier trade (out of scope by ruling) — shown for the arithmetic | passes | on old guest: 4 GiB tier → demand ~82.3 > 66 → **the old node could NEVER boot ram without the trade AND co-tenant drain — Round 5's "passes on a quiet node" was unachievable in practice** (guest avail never printed > ~66) | — | not needed on the new guest; not sufficient on the old one |
+| **(a′) ram + band 120 + host-pool 24576 + tier 16384 (the shape the ruling implies)** | **PASSES** | **PASSES at guest scale on the 172.65 guest** when the old lane is gone (Recreate does guarantee that ordering — observed); FAILS mid-life over a running lane (94.3 + 60 live) | **PASSES at 120** (~9 slack); FAILS if left at 110 | **THE ONLY SHAPE THAT PASSES BOTH ENGINE GATES — conditional on U-35** |
+
+**The physical caveat (decisive for the owner):** both engine gates read GUEST prints. Physical
+backing is 92.13 GiB (pve-gpu). An 111 GiB-anon lane + ~15 GiB co-tenants + kernel cannot be
+physically resident in 92.13 GiB; boot would trade it for ballooning/swap/KSM thrash — the engine
+cannot see this (its MemAvailable is the guest's). **Certifying (a′) requires the owner's PVE
+read (U-35): is gpu-VM's 172.65 GiB backed by host RAM changes in flight, is virtio-balloon on,
+what is the host's plan?** The RAM raise that just landed suggests the owner is already funding
+exactly that — if so (a′) is the ruling's shape.
+
+### ANSWER TABLE (the five settled facts)
+
+| Ask | Settled answer |
+|---|---|
+| What the node-side check compares | `MemAvailable − still − margin ≥ need` [engine_bringup.cpp:336-345] — plus EVERY memory cgroup `room − still − margin ≥ need` [:346-355], plus RLIMIT_MEMLOCK **only if host-gather** [:329-335]; margin = `--host-headroom-mib` default 4096 MiB [rad_core.h:1008]; no fixed floor; bytes |
+| Would ~49.7 GiB available pass 47.68? | **No — never with the lane configured**: the lane's own future pins (`still` ≈ 42.7) join the comparison; demand ≈ **94.3 GiB** |
+| host_late at the gate | ≈ **1.0 GiB** = 8-slot floor × 112.73 MiB (auto charged at kCheckpointSlotsFloor=8 [prefix.h:186]) + host arenas ~0.1; the 17.94→19.82 GiB store resolves AFTER the gate and is itself sized by what the table leaves |
+| host-pool per-rank vs global | **MODEL TOTAL** (24576 = 2×12288) — parse divides by tp [config.cpp:1804-1806]; gate's `tp ×` re-sums the per-rank totals; Round 5's 48 GiB was a double-count (flagged by them as an adjudicable reading — the print settles it: rank budgets 12.59/12.54 GiB) |
+| Eager or lazy | **Eager, pinned, per rank** [mem/pools.cpp:226 `RAD_MEM_HOST_MAPPED`]; gate-counted before existing (in `still`), resident after |
+
+### RECOMMENDATION (scout's reading; ruling is the owner's)
+
+`ram` is now **reachable at guest scale without touching the tier** — but ONLY as **(a′): flip
+`RADIANCE_NGRAM_PLACEMENT disk → ram` on the i4r lane AND move the i4r band 110Gi → 120Gi, host
+pool and tier UNTOUCHED, boot via Recreate (lane-exclusive by construction), and ONLY after U-35
+confirms the 172.65 GiB guest is physically backed (or the owner accepts balloon-backed risk with
+the lane as the node's sole large tenant).** Boot cost +12-40 s, expected win decode +2-8% (Round
+5) — still a poor trade against Engram's 1.9-2.8% ceiling, and on a balloon-thinned backing the win
+inverts to thrash; the scout's own vote stays keep-`disk` (Round 5's verdict, unchanged), but the
+gate no longer decides that for us — arithmetic (a′) passes where Round 5 read a refusal.
+
+**Channels that move (env/FORM) — nothing else:** `RADIANCE_NGRAM_PLACEMENT` lane env
+[services/gpu/prod/values.yaml:3200-3201] — the FORM arm already exists
+[charts/radiance/values.yaml:309-310], absent-means-absent class. Band: the i4r lane's
+`requests.memory`/`limits.memory` pair [services/gpu/prod/values.yaml:3222-3229] — pair must stay
+EQUAL (Guaranteed QoS law); NO env/FORM channel (k8s resources ride the lane block).
+`RADIANCE_HOST_POOL_MIB`: do NOT move (24576 stays).
+
+**Test-authority homes to re-freeze (handoff list — the suite is the law):**
+- `charts/radiance/tests/radiance_testlib.py:2103-2130` — `FLASH_PAIR_LAW`: the
+  `("radiance", I4R_APP_NAME)` pair allows value leaves `{kv-cache-dtype, max-num-seqs}` ONLY; a
+  per-lane `ngram-placement` value delta is a FIFTH-LEAF red (fold tooth `fifth_plant`); moving it
+  is a DATA re-rule of the pair law (owner-ruled), not an if-branch.
+- `radiance_testlib.py:936` `I4R_MEMORY = "110Gi"` (D12 mirror row); `:501-504` `BANDS` rows;
+  `:842`/`:971` (sibling rows — q27 trio 40Gi at `Q27_MEMORY` stays).
+- `test_d10_no_memory_move.py` (whole file is the band-move authority: held 24Gi/110Gi pairs,
+  no-helpful-re-pin teeth — a 120Gi move re-frees its i4r rows and their prose).
+- `test_render.py:136` (memory 110Gi, C12 AC1 amendment wording).
+- `test_resting_lanes.py:277` (110Gi prose line) and `:330-383` (host-pool drift teeth — stay green
+  ONLY because host-pool does NOT move).
+- `receipt_gate.py:169` — PIN_OK law `limit − printed-pinned ≥ 4 GiB`: at 120Gi the new boot print
+  must show pinned ≈ 110 class (print adjudicates).
+- `test_serve_args.py:375-391` (C02 AC7 host-pool total-preserving 24576 witness — unchanged) and
+  `radiance_testlib.py:206-210` (FULL_PROFILE `--host-pool-mib: "24576"`).
+- ngram channel maps: `radiance_testlib.py:228, 1452, 1461, 1921-1927` (ENV↔flag↔leaf rows already
+  carry `RADIANCE_NGRAM_PLACEMENT` → `ngram-placement` — render witnesses must follow the value);
+  `test_rope_channel.py:52, 58, 89, 96` (channel fixtures); `test_q27_lane.py:159-161` +
+  `Q27_ABSENT_FLAGS` (the trio bars BOTH flags — the move must not leak to q27 lanes).
+
+**Open questions raised by this read:**
+- **U-35 (owner, infra — DECISIVE for the ruling):** gpu-VM backing on PVE host `pve-gpu` — guest
+  printed 143.81→172.65 GiB today while the host still prints 92.13 GiB total / 55.64 available.
+  Physical RAM plan, virtio-balloon state, KSM policy. Until answered, (a′) passes at print scale,
+  unproven at physical scale.
+- U-32 (memlock device-vs-host): now **non-decisive** — `memlock unlimited` makes both readings
+  pass check (a); the difference is only driver-pin vs mlock-anon inside the same cgroup charge.
+- U-33 (disk-vs-ram A/B): unchanged, and remains the only way to price the win; today's enlarged
+  guest is the first node where an A/B boot is arithmetically possible.
+
+Scout notes: (a) the epoch-A numbers in this section (49.11/143.81/62.44/66.0-peak) are superseded
+AS NODE FACTS by epoch B but stand as the day's drift evidence and as what Round 5's verdict ran
+against — a reader should cite epoch B for any decision taken now; (b) D18's landing was discovered
+at the boot line `memlock unlimited`, acceptance-refined: the warning is gone AND the engine reports
+61.51 GiB pinned without a single mlock2 refusal — the GiB-scale receipt owner may still want from
+`/proc` is confirmable any time, the gate no longer depends on it; (c) the tree at
+`/tmp/opencode/rad/radiance` is the v2.4.1 tarball — /tmp is ephemeral; the citations above are
+line-stable against the tag.

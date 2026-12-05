@@ -619,6 +619,33 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   this tier's critical path), U-33 (one-lane disk-vs-ram quiet-node A/B; no metric exists,
   band is inferred).
 
+## D32 (2026-12-05): "raise the limit" for RAM ngram/PLE placement — GROUNDED, shape (a′), GATED on U-35
+
+Owner ruling: raise the limit, no tier trade, prefer RAM over disk usage. Grounded (EXPLORE
+dated §D32, +218):
+1. THE GATE EXACTLY (`lockable_room`, engine_bringup.cpp:316-357): RLIMIT_MEMLOCK (host-gather
+   only), node `MemAvailable − still − margin ≥ need`, and every memory-cgroup `room − still −
+   margin ≥ need`; margin = `--host-headroom-mib` default 4096. Lane demand = still 42.7 +
+   margin 4 + table 47.68 ≈ **94.3 GiB** — the old 49.69 available was never close.
+   host_late ≈ 1.0 GiB at gate time (slots charged at fallback-8 floor; the 17.94→19.82 store
+   resolves later).
+2. ROUND 5 CORRECTION (honest): its cgroup refusal was a **tp double-count** — `--host-pool-mib
+   24576` is the MODEL TOTAL (parse divides by tp; boot ranks 12.59/12.54 GiB). The cgroup face
+   PASSES at 110 already: **the pod band is not the gate face — node MemAvailable is, and no
+   band move touches it.** Host pool is eager+pinned and 54 MiB/rank free at seqs-20 — NO
+   host-pool shrink is safe; the pool is untouchable.
+3. NODE MOVED MID-READ (epoch-B receipts govern): guest RAM 143.81→**172.65 GiB**; **D18 node
+   drop-in LANDED** (`memlock unlimited`, zero mlock2 refusals on `…-cxq26`) — the memlock
+   saga is CLOSED and U-32 is moot; lane Recreated same window.
+4. THE LANDABLE SHAPE (a′): `RADIANCE_NGRAM_PLACEMENT=ram` on i4r + band **110→120** (runtime
+   anon ≈ 111 GiB makes 120 mandatory under the ≥4 GiB PIN law — 110 would OOM-class the pod)
+   + host-pool and prefix-tier UNTOUCHED, exactly as ruled. Passes both engine gates ON THE
+   ENLARGED GUEST. **HARD GATE U-35: the pve-gpu host still prints 92.13 GiB physical vs the
+   172.65 GiB guest — if the guest RAM is not physically backed (balloon/KSM), the engine's
+   MemAvailable check lies and boot is a host-OOM risk. Owner infra read is decisive before
+   the wave lands.** Scout recommendation stands (keep disk: best-~3% win vs Engram's 1.9-2.8%
+   bound) but the gates no longer decide — U-35 and the owner do.
+
 ## Owner batched round — dispositions (2026-11-30)
 
 - 2026-11-30 human **Q1 (catalog ladder) — RULED, recommendation adopted VERBATIM**: the
