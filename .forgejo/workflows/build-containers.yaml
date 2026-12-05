@@ -95,6 +95,12 @@
 # repoints latest and main on both registries and mints a calendar tag in
 # both, and that ledger mint is what moves the object's build state — a
 # manual rebuild earns the same credit as a fan and the next fan skips it.
+# A dev-role instance (a ROLE value carrying no prod token) builds pull requests
+# only: owner ruling 2026-12-05 is that infra tracks main on the upstream
+# remote, so its main and dispatch fans have nothing to publish and the detect
+# step collapses them to the one ["none"] sentinel — the release steps' role
+# guards already skipped that shape, so the collapse removes per-cell noise,
+# not a build.
 #
 # Steps are plain shell. Actions resolve through the instance's mirror,
 # whose inventory beyond actions/checkout — the only action used here — is
@@ -168,6 +174,7 @@ jobs:
           SHA: ${{ forgejo.sha }}
           BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
           HEAD_SHA: ${{ forgejo.event.pull_request.head.sha }}
+          ROLE: ${{ vars.ROLE }}
         run: |
           set -euo pipefail
           # D21/D26 select, dual read + leaked-literal guard (D22's wiring
@@ -197,6 +204,21 @@ jobs:
           # log: a green run that built nothing must read differently from
           # one whose range silently resolved to nothing.
           echo "changed containers: $changed (event $EVENT_NAME before=$EVENT_BEFORE sha=$SHA base=$BASE_SHA head=$HEAD_SHA)"
+          # Unset ROLE stays wide and membership is comma-delimited: unlike the
+          # release steps' contains(vars.ROLE, 'prod') guard, a role word merely
+          # containing prod cannot keep this fan wide (the header's caveat is
+          # that no role word may contain it, and collapsing is the safe side).
+          COLLAPSED=''
+          if [ "$EVENT_NAME" != pull_request ] && [ -n "$ROLE" ]; then
+            case ",$ROLE," in
+              *",prod,"*) ;;
+              *)
+                changed='["none"]'
+                COLLAPSED=1
+                echo "build-containers: ROLE=$ROLE is dev-only — the main/dispatch fan builds nothing (owner ruling 2026-12-05: dev builds PR branches only; its release steps are role-guarded no-ops today, this collapses the noise to the one sentinel)"
+                ;;
+            esac
+          fi
           # Forgejo exports the GITHUB_* compatibility family; the FORGEJO_*
           # name is the fallback per the v15.0 reference.
           echo "changed-containers=$changed" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
@@ -214,7 +236,9 @@ jobs:
           # line.
           # C16 AC5: the detector answers an empty set as the ["none"] sentinel cell;
           # the bare-[] test stays as the belt against a rolled-back (pre-sentinel) script.
-          if [ "$EVENT_NAME" != workflow_dispatch ] && { [ "$changed" = '["none"]' ] || [ "$changed" = '[]' ]; }; then
+          # A collapsed dev-role fan is exempt: its emptiness is the designed answer and
+          # the collapse already announced it, so a warning would contradict that line.
+          if [ -z "$COLLAPSED" ] && [ "$EVENT_NAME" != workflow_dispatch ] && { [ "$changed" = '["none"]' ] || [ "$changed" = '[]' ]; }; then
             if [ "$EVENT_NAME" = pull_request ] || { [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$SHA" ]; }; then
               echo "::warning::changed set resolved empty for event $EVENT_NAME — the build legs will report nothing-to-build"
             else

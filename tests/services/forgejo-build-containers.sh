@@ -412,14 +412,24 @@ wc = trig.get('workflow_call')
 need(isinstance(wc, dict) and ((wc.get('inputs') or {}).get('select') or {}).get('type') == 'string'
      and ((wc.get('inputs') or {}).get('select') or {}).get('default') == '',
      f'workflow_call inputs.select is {((wc or {}).get("inputs") or {}).get("select")!r}, expected the same string-empty-default declaration as the dispatch arm (D21: the identical grammar on every consumer)')
-for i, line in enumerate(open(path).read().splitlines(), 1):
+# The dev-branch scan is scoped to the on: block, not the whole file: this pin
+# is about the TRIGGER shape (D7 dropped a dev leg from branches:), while the
+# file's prose names the dev role and that word legitimately — the ROLE
+# vocabulary header and the dev-role collapse announce both do, and a whole-file
+# scan reddens them for no reason. A branches list naming dev inside on: still
+# lands in range.
+wf_lines = open(path).read().splitlines()
+start_on = next((i for i, l in enumerate(wf_lines) if re.match(r'^on:\s*$', l)), None)
+need(start_on is not None, 'no top-level on: block to scope the dev-branch scan to')
+end_on = next((i for i in range(start_on + 1, len(wf_lines)) if re.match(r'^[A-Za-z_]', wf_lines[i])), len(wf_lines))
+for i, line in enumerate(wf_lines[start_on:end_on], start_on + 1):
     if 'branches' in line and re.search(r'\bdev\b', line):
         need(False, f'line {i} carries a branches trigger naming dev: {line.strip()!r} (D7 drops the dev leg)')
 PY
   then
     return 1
   fi
-  ok "t2: on: is exactly PR-on-main with containers/** paths + the string dispatch input + workflow_call — no push arm (C15 re-aim; the merge-base PR posture and rebuild hatch byte-frozen) [C01 AC2; round-5 C15]"
+  ok "t2: on: is exactly PR-on-main with containers/** paths + the string dispatch input + workflow_call — no push arm, and no dev leg in any branches list (the scan covers the on: block only: the pin is the trigger shape, not the prose) (C15 re-aim; the merge-base PR posture and rebuild hatch byte-frozen) [C01 AC2; round-5 C15]"
 }
 
 leg_t3() {
@@ -1220,10 +1230,12 @@ def need(cond, msg):
 
 need(len(detect_steps) == 1,
      f'{len(detect_steps)} steps carry changed-containers=, expected the one detect step')
-# The six payload/marker keys stay the byte-exact contract (EXPLORE section
-# 2's six minus run -5's MARKER_SHA, whose accessor DIED at C27 with the
-# marker — a surviving sixth key would mean a resurrected marker read (t25
-# sweeps the dead vocabulary); no head_ref, no commits[]). C07 (D21)
+# The key set stays pinned AS a set: a key that goes missing reaches the script
+# unset rather than empty. It is EXPLORE section 2's six minus run -5's
+# MARKER_SHA (whose accessor DIED at C27 with the marker — a surviving key would
+# mean a resurrected marker read; t25 sweeps the dead vocabulary), plus the ROLE
+# the dev-role collapse reads (owner ruling 2026-12-05): five payload accessors
+# and one instance variable, no head_ref, no commits[]. C07 (D21)
 # unifies the dispatch-list carrier: the MANUAL_* env name is retired, the
 # select reaches the detector as SELECT, and the dual-read pair (inputs.select
 # called form + forgejo.event.inputs.select dispatch accessor) must appear
@@ -1237,13 +1249,14 @@ EXPECTED = {
     'SHA': '${{ forgejo.sha }}',
     'BASE_SHA': '${{ forgejo.event.pull_request.base.sha }}',
     'HEAD_SHA': '${{ forgejo.event.pull_request.head.sha }}',
+    'ROLE': '${{ vars.ROLE }}',
 }
 env = detect_steps[0].get('env')
 need(isinstance(env, dict), 'the detect step has no env: mapping')
 need(set(EXPECTED) <= set(env),
-     f'env keys are {sorted(env)}, missing one of the fixed five {sorted(EXPECTED)} (a dropped payload key would reach the script unset rather than empty)')
+     f'env keys are {sorted(env)}, missing one of the fixed six {sorted(EXPECTED)} (a dropped key would reach the script unset rather than empty)')
 need(set(env) == set(EXPECTED),
-     f'the detect env carries the extra keys {sorted(set(env) - set(EXPECTED))} — C27 retired the sixth (MARKER_SHA) and nothing joins the payload set without a re-pin of this leg')
+     f'the detect env carries the extra keys {sorted(set(env) - set(EXPECTED))} — C27 retired MARKER_SHA and the only key that joined since is ROLE (owner ruling 2026-12-05); nothing else joins the set without a re-pin of this leg')
 need('MANUAL_CONTAINERS' not in env,
      'MANUAL_CONTAINERS is still an env key — the detect env unifies to SELECT (D21)')
 need('MANUAL_CONTAINERS' not in str(detect_steps[0].get('run', '')),
@@ -1261,7 +1274,7 @@ PY
   then
     return 1
   fi
-  ok "t13: the five detect-step env: accessors are byte-exact and EXACTLY five — the sixth MARKER_SHA accessor died with the marker at C27, and a key that goes missing reaches the script unset rather than empty, so the key set is pinned as a set [run -2 C01, invariant 7; C27]"
+  ok "t13: the six detect-step env: keys are byte-exact and EXACTLY six — five payload accessors plus the ROLE the dev-role collapse reads (the sixth MARKER_SHA accessor died with the marker at C27), and a key that goes missing reaches the script unset rather than empty, so the key set is pinned as a set [run -2 C01, invariant 7; C27; owner ruling 2026-12-05]"
 }
 
 # t14_step_warn <sdir> <label> <expect yes|no> <VAR=val>... — executes the
@@ -3014,8 +3027,8 @@ PY
 
 # --- cf-159 C27 detect-cutover legs (t25-t27): detect rides the ledger --------
 # The chunk's law these legs pin: no marker read survives on this lane (the
-# AC1 exact-survivor census), the detect env is exactly the five payload
-# accessors, and the changed walk rides the shared helper's per-object bases —
+# AC1 exact-survivor census), the detect env carries no MARKER_SHA key, and the
+# changed walk rides the shared helper's per-object bases —
 # executed against the SHIPPED step body and the SHIPPED detector over seed
 # ledgers (the t21 staging house shape: GITHUB_OUTPUT file, env pairs, real
 # git tags). Designed-red at authoring: the resolver step, the MARKER_SHA env
@@ -3183,7 +3196,10 @@ PY
     && git -C "$sdir" tag -d containers/alpha/2026.11.1 >/dev/null \
     && git -C "$sdir" tag containers/alpha/2026.11.1 "$T27_A" || { printf 'FAIL: t27: harness could not seed the sim ledger\n' >&2; return 1; }
   rc=0
-  ( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" BASE_SHA= HEAD_SHA= SELECT= bash step.sh ) >"$TMP/t27-fire1.out" 2>/dev/null || rc=$?
+  # The env pairs stand in for the step's env: block. A key the block declares and
+  # the pair list omits reaches the body unset, and set -u turns that into a red
+  # fire for the wrong reason (ROLE carries the dev-role collapse guard).
+  ( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" BASE_SHA= HEAD_SHA= SELECT= ROLE= bash step.sh ) >"$TMP/t27-fire1.out" 2>/dev/null || rc=$?
   [ "$rc" -eq 0 ] || { printf 'FAIL: t27: the sim fire exited %d — the detect job must stay green over the ledger walk\n' "$rc" >&2; return 1; }
   out=$(sed -n 's/^changed-containers=//p' "$sdir/output" | tail -1)
   out="${out//[[:space:]]/}"
@@ -3199,7 +3215,7 @@ PY
     || { printf 'FAIL: t27: harness could not mint alpha (the green-fan simulation)\n' >&2; return 1; }
   rm -f "$sdir/output"
   rc=0
-  ( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" BASE_SHA= HEAD_SHA= SELECT= bash step.sh ) >"$TMP/t27-fire2.out" 2>/dev/null || rc=$?
+  ( cd "$sdir" && env GITHUB_OUTPUT="$sdir/output" EVENT_NAME=workflow_call EVENT_BEFORE= SHA="$T27_C" BASE_SHA= HEAD_SHA= SELECT= ROLE= bash step.sh ) >"$TMP/t27-fire2.out" 2>/dev/null || rc=$?
   [ "$rc" -eq 0 ] || { printf 'FAIL: t27: the empty fire exited %d\n' "$rc" >&2; return 1; }
   out=$(sed -n 's/^changed-containers=//p' "$sdir/output" | tail -1)
   out="${out//[[:space:]]/}"
