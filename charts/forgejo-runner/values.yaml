@@ -195,6 +195,21 @@ app-template:
       annotations:
         reloader.stakater.com/auto: "true"
       statefulset:
+        # Scale-down reclaim (owner ruling 2026-12-05, disk-hygiene bundle
+        # §3.2): when a replicas slice shrinks — the shape that left the
+        # gpu-forgejo-runner-gpu-10/-11/-12 data+docker-data pairs behind
+        # with no pods — the StatefulSet deletes the PVC pairs of the
+        # ordinals it retires instead of leaking unquota'd image stores on
+        # the node pool. Pairs predating this policy are owner-reclaimed by
+        # hand (probe and delete runbook: note §4); this policy stops NEW
+        # orphans only. whenDeleted stays the library Retain default:
+        # deleting a release must never silently destroy runner data.
+        # Field verified against the vendored app-template 5.0.1 schema
+        # (statefulset.persistentVolumeClaimRetentionPolicy, enum
+        # Delete|Retain); the older scalePolicy-on-the-PVC shape does not
+        # exist in this library.
+        persistentVolumeClaimRetentionPolicy:
+          whenScaled: Delete
         # app-template 5.x VCTs are a LIST with singular accessMode/size.
         volumeClaimTemplates:
           # Config workdir and the act cache — the image sets HOME=/data,
