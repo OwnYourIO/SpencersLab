@@ -1239,3 +1239,14 @@ hivetools:
             - name: actual-budget-mcp-data
               persistentVolumeClaim:
                 claimName: home-wuulf-budget-mcp-data
+
+# Parked at owner request 2026-12-05: the container never passes its /health
+# readiness probe, so its replica serves nothing. The 0 lives here rather than
+# as an out-of-band `kubectl scale` because home Applications carry no
+# automated syncPolicy — a live-only replica count drifts from git and a later
+# sync restores the replica. Raise to 1 to re-enable.
+immich-analyze:
+  app-template:
+    controllers:
+      immich-analyze:
+        replicas: 0
