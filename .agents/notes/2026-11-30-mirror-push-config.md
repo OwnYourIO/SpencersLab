@@ -171,3 +171,23 @@ What changed:
   destinations, same branches, same pair-integrity law (§4). The prod
   instance keeps its keys and its pushes; only the never-firing dev-role
   class died.
+
+**Gotchas (live-observed 2026-12-05, dev fan run 123)**
+
+- **Reversed prefix.** `PUSH_MIRROR_<NAME>_BRANCH` never matches the grammar.
+  The keys are `MIRROR_PUSH_<NAME>_<ASPECT>` (`_TARGET`, `_TOKEN`, `_BRANCH`).
+  A reversed name matches no aspect suffix, so the filter and the validator both
+  skip it silently — it is not even reported as a malformed key, and the fan
+  reads that destination as absent.
+- **A stray `_TARGET` outranks a clean repo scope.** `resolve mirror pairs`
+  serialises `toJSON(vars)`, and that map already carries every delivered
+  scope merged: repo, org, and instance-global Actions variables. One leftover
+  `MIRROR_PUSH_<NAME>_TARGET` in ANY of them reaches the validator and reddens
+  the whole fan at pair integrity (§4's TARGET-without-TOKEN half pair) even
+  when the repo scope looks complete. The violation line names the segment and
+  withholds the value, and it never names the scope the key arrived from, so the
+  hunt walks all three.
+- **`_TOKEN` is never optional.** A BRANCH-only leg still needs its write PAT:
+  BRANCH without a TOKEN is the same §4 half-pair RED as the external shape.
+  TOKEN-only residue is the one arrangement that reads as unconfigured;
+  BRANCH plus TOKEN, no TARGET, is the same-repo destination.
