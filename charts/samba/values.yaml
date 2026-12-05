@@ -9,10 +9,12 @@ app-template:
     samba:
       containers:
         main:
+          # The app-template values schema requires an image object, so a commented
+          # block fails a chart-only lint. This pair is the lint/publish baseline;
+          # the pin that runs is the one in services/infra/prod/values.yaml.
           image:
-            # This is kept up to date in service/infra.
-            #repository: ghcr.io/crazy-max/samba
-            #tag: 4.19.9@sha256:270a8dcaeb7be73c3a63e2d7cc966cfdc6ca70b418c59e4af406bee6ea41ded7
+            repository: ghcr.io/crazy-max/samba
+            tag: 4.23.8@sha256:b37f7af97c773eddb593537f64da6389e5ee6695bcecf44f3ba1a8a6bcf34125
           env:
             TZ: Etc/Utc
             SAMBA_HOSTS_ALLOW: "127.0.0.0/8 10.0.0.0/8 192.168.0.0/16"
