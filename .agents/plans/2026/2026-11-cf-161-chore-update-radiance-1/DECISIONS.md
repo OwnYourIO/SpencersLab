@@ -564,6 +564,60 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   recur as a ghost-boot expectation). Scheduling note: default shape boots ONE 110-class lane
   (i4r), consistent with the D27 schedule-block law; fn scale-up stays a deliberate owner act.
   Rest of fleet defaults unchanged (five lanes at 0).
+- 2026-12-04 human **D30: pod-scoped IPC_LOCK for the memlock issue (reconsiders D18's node
+  drop-in) — PENDING GROUNDING.** Owner ask: add CAP_IPC_LOCK to the radiance pods instead of
+  the node-wide LimitMEMLOCK=infinity drop-in. Kernel posture to verify (scout): a container
+  holding CAP_IPC_LOCK skips the RLIMIT_MEMLOCK permission check for mlock/locked-shmem paths
+  (kernel allowed=true path), so the 8.00 MiB RLIMIT becomes moot for these pods WITHOUT the
+  k3s restart/rollout blast radius D18 carried. Verify: (a) the engine's actual pin path
+  (mlock/mlockall/locked host arena — what the 8 MiB boot warning checks); (b) what the chart
+  renders as the lanes' capability set today + the test-authority blast radius of adding a cap
+  (the C06 SPEC witnesses pin caps); (c) cgroup law unchanged — pinned bytes still count
+  against the pod's cgroup (cf-143 D30 class), already inside the printed budgets.
+  **RULED NO-CHANGE 2026-12-05 (grounded, EXPLORE dated §D30, kernel v7.3 + containerd v2.3.4
+  + runc v1.4.0 + kubelet v1.36.5 + engine v2.4.1 citations):** the cap bypass is real in the
+  KERNEL (mlock.c:654/:777-778/:817 skip the rlimit on `capable(CAP_IPC_LOCK)`; CAP_SYS_RESOURCE
+  plays no role) — but it cannot be made EFFECTIVE pod-side. `capable()` reads the EFFECTIVE set
+  (commoncap.c:82); the lanes run as uid 65532, CRI writes only Bounding/Effective/Permitted and
+  explicitly CLEARS ambient (container_create.go:873-879, k8s#56374), runc `ApplyCaps`+
+  `ResetAmbient`, and execve at non-root with no file caps yields pP'=pE'=0
+  (commoncap.c:966-983), with no-new-privileges sealing the file-caps route. IPC_LOCK is ALREADY
+  in chart FORM (values.yaml:580-585) and already renders to the live pod == C06 PIN maps —
+  today's shape is inert BY KERNEL+CRI DESIGN, not a missing knob. So: zero repo change;
+  **D18's node LimitMEMLOCK=infinity drop-in stays the sole live remedy** (its unique residual:
+  raises the inherited rlimit for every workload on node gpu with no per-pod edits).
+  ACCEPTANCE-SHAPE CORRECTION for the receipt: `VmLck > 0` is ALREADY true today (~8 MiB locks
+  before the budget bites; the boot warning is a real mlock2(MLOCK_ONFAULT) refusal at a 1.19 MiB
+  range, aql.cpp:4530-4542, once per process) — the post-drop-in test is no boot warning +
+  **VmLck at GiB scale**, not merely >0. Also: the engine's n-gram RAM copy pins through the SAME
+  mlock2 gate (table_copy.cpp:81), so the D18 drop-in is the remedy for D31 as well.
+- 2026-12-04 human **D31: radiance ngram table in RAM + performance estimate — PENDING
+  RESEARCH.** Owner wants the ngram/draft table resident in RAM and a perf-impact estimate.
+  Ground from v2.4.1 source (lookup_*/draft_*/suffix_* metric family is the visible face):
+  what the table is, where it lives TODAY (disk/mmap/grown-at-runtime), the knob name if the
+  engine offers a RAM mode, sizing vs node RAM (143.8 GiB with the D26/D27 pinned-store
+  ledger), and a sourced perf estimate. RESEARCH round 5.
+  **GROUNDED 2026-12-05 (RESEARCH Round 5, +419 lines, 0 deletions): the table is a MODEL
+  WEIGHT, not drafter machinery** — Qwen4-Exp's Per-Layer Embedding (PLE): one second-embedding
+  table hashed from the last 3 tokens, 320,001,536 x 160 B E4M3 = **47.68 GiB**, 16 rows/token,
+  gathered by a HOST kernel (embed_lookup_q), one copy per engine (not xTP). The lookup_*/
+  suffix_* metric family is the DIFFERENT subsystem (prompt-lookup drafter, --spec-ngram,
+  default off, counters hard-zero live = inert-lever class if anyone reaches for it). Today:
+  --ngram-placement disk — mmap O_DIRECT + 80 MiB shared row cache + io_uring + step-ahead
+  reader; ~half of decode rows first-seen; 512x-bigger cache misses no better (51.0 vs 50.6%)
+  — only RESIDENCY moves it. The RAM knob EXISTS first-class (auto|vram|ram|ram=DIR|disk[=DIR])
+  and the chart channel RADIANCE_NGRAM_PLACEMENT is already wired — BUT as shipped i4r REFUSES
+  THE BOOT: placement-gate budget ~42 GiB < 47.68 (110 - 2x24576 host pools - 16384 tier -
+  host_late - 4), and node MemAvailable 49.69 GiB leaves ~2 GiB — mid-life boot fails too.
+  D26's tier raise consumed exactly the slack. PERF: decode +2-8% (best ~3%), prefill +1-4%,
+  boot +12-40 s (380 us/47-row stall vs 15.75 ms mean step; bounded by Engram's published
+  1.9-2.8%). RAM copy pins via the SAME mlock2 gate (table_copy.cpp:81) — D18's drop-in is
+  upstream of it. Verdict RECOMMENDED: keep disk; RAM placement is a RE-TRADE of D26 (tier
+  16384->4096 frees 12 GiB, gate then passes) for a best-~3% decode gain — owner U-33 A/B
+  first if interested. Owner legs filed: U-32 (/diagnostics ngram_placement + locked_bytes:
+  device-pinned vs mlock-charged on the R9700s — decides whether the memlock drop-in is on
+  this tier's critical path), U-33 (one-lane disk-vs-ram quiet-node A/B; no metric exists,
+  band is inferred).
 
 ## Owner batched round — dispositions (2026-11-30)
 

@@ -1950,3 +1950,422 @@ DIMM total the VM doesn't see].
 | 256 GB premise gap (node sees 143.8 GiB) | MEASURED | 10/10 | capacity == allocatable, twice |
 | Bigger tier is the one config lever that helps co-tenancy | SOURCED+ARITHMETIC | 7/10 | Assumes host ledger can pay; M-bar/receipt interactions unpriced (owner ledger) |
 | SGLang-style session-priority eviction is the feature class radiance lacks | SOURCED (both trees) | 9/10 | Radiance grep shows no priority knob; an unmapped 150-defaults option could exist — `/diagnostics` dump would confirm |
+
+---
+
+## Round 5 — the n-gram (PLE) table: what it is, the RAM mode, and a sourced perf estimate (2026-12-05)
+
+Brief: D31 — "radiance ngram table in RAM + performance estimate". Method: v2.4.1 source FIRST
+(whole tree at the D26 Codeberg ref — `https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.4.1/<path>`,
+and the full tarball via `…/archive/v2.4.1.tar.gz`: the archive route takes the BARE tag, the raw
+route takes `tag/v2.4.1`; a wrong mix returns `unrecognized repository reference`), then targeted
+web search (`global-searxng`) for the n-gram-table literature, then live readonly TSDB/k8s reads.
+Inline keys: `[path:line]` = tag-v2.4.1 engine source; `[repo path:line]` = this repo;
+`[W<n>]` = the web sources listed at the end; `[L]` = my own arithmetic on measured numbers.
+
+### R5.0 TL;DR (round 5)
+
+1. **The n-gram table is a MODEL WEIGHT, not a drafter artifact.** It is Qwen4-Exp's **Per-Layer
+   Embedding (PLE)**: one layer carries a second embedding table addressed by a hash of the last
+   three tokens — 320,001,536 rows × 160 E4M3 bytes = **51.2 GB = 47.68 GiB**, read **16 rows per
+   token**, mixed into the residual stream [arch/common/rad_block_ple.h:1-49]. 51 of the
+   checkpoint's 125 B parameters live in it.
+2. **The metric family the brief named is a DIFFERENT subsystem.** `lookup_*` = the *prompt-lookup
+   drafter* (`--spec-ngram`, default 0 = off) and `suffix_*` = `--draft-suffix`
+   [core/server/metrics.cpp:499-520]. The table has **no Prometheus series at all**. Live proof
+   they are separate paths: on the serving lane `lookup_*`/`suffix_*` are all **0** while
+   `decode_rows_unspeculated_total` is **0** with 882,453 draft tokens proposed — i.e. the drafter
+   n-gram path is DORMANT and the table is read on every token, by construction.
+3. **The RAM knob EXISTS and is first-class**: `--ngram-placement auto|vram|ram|ram=DIR|disk|disk=DIR`
+   [core/config.cpp:132-141, 847-890]; the chart already carries the channel
+   (`RADIANCE_NGRAM_PLACEMENT` → `ngram-placement:`) [charts/radiance/values.yaml:309-310] and the
+   lanes ship `disk` [services/gpu/prod/values.yaml:3200-3201]. So "configure ngram in RAM" is a
+   SUPPORTED knob — but an explicit `ram` that does not fit **refuses the boot**
+   [core/engine_bringup.cpp:729-734].
+4. **On the i4r lane as shipped it refuses today, on the pod's own cgroup**, because D26 funded the
+   prefix tier: the gate is `110 − (tp×24576 MiB + 16384 MiB + host_late) − 4 GiB margin`
+   = ~42 GiB < 47.68 GiB. Pre-D26 (4 GiB tier) it fits the cgroup and the binding test becomes the
+   NODE's `MemAvailable`, which is 49.69 GiB right now — also a refusal with the co-tenants up, a
+   pass on a quiet node.
+5. **Perf: the gain is real but second-order — decode +2-8% (best ~3%), prefill +1-4%.** Grounded
+   by the engine's own numbers (a card-idling 47-row decode gather = 380 µs against a live mean
+   decode step of 15.75 ms; "~30 ms per chunk on NVMe" against a 0.94-2.5 s prefill chunk), the
+   community band 3-10% this repo already carries [cf-143 RESEARCH], and Engram's published
+   1.9-2.8% penalty for a 100 B n-gram table **entirely in host DRAM** [W1] — the ceiling once
+   reads are overlapped is small. **Not worth breaking the D26 KV ledger for.**
+
+### R5.1 WHAT the table is (source, v2.4.1)
+
+Three distinct "n-gram" objects exist in this engine; the brief's premise merges two of them.
+
+| Object | What it is | Lives where today | Sized |
+|---|---|---|---|
+| **PLE n-gram table** (`embed_lookup_q`) | model weight: hashed-n-gram second embedding of ONE layer | the container's mmap, read by a HOST kernel (`disk` tier) | 47.68 GiB, one copy per engine process |
+| **`NgramIndex`** (`core/sched/ngram.h`) | prompt-lookup DRAFTER's per-sequence recurrence index | process RAM always, grown incrementally per sequence | ~8 B per token per pattern length (16 MiB for 400 k tokens at n=2..4) [core/sched/ngram.h:10-14] |
+| **`--spec-ngram` drafter** | the drafter that uses that index | n/a — OFF by default | n/a [core/config.cpp:248-256] |
+
+The table, in the engine's own words [arch/common/rad_block_ple.h:1-49]:
+
+```
+ids  = ngram_ids(tokens)                     [T, 16]   a hash of the last 3 ids, per head
+e    = embed_lookup_q(ids, table, scale)     [T, 2560]  16 x 160, flattened
+k    = key_proj(e)   v = value_proj(e)
+gvn  = ple_gate(k, h, v, ...)     out = ple_conv(gvn, resid = gv, ...)     h += out
+```
+
+* **"One layer has a second embedding table addressed by a hash of the last three tokens.
+  Qwen3.8-Flash-Next's is 320,001,536 rows of 160 (51 of the checkpoint's 125 billion parameters),
+  read sixteen rows per token and mixed into the residual stream"** [arch/common/rad_block_ple.h:5-8].
+  The layer comes from the checkpoint's `ple_layer_ids` (one-indexed)
+  [arch/qwen4exp_fp8/qwen4exp_fp8.cpp:671-682] — this is a **single-layer** module, not per-layer
+  traffic. The row count is derived (`ngram_table_rows(base, heads, divisor)`, prime-padded)
+  [arch/qwen4exp_fp8/qwen4exp_fp8.cpp:285-304].
+* **Why a host kernel**: "The 51.2 GB table cannot be staged onto a card, so `embed_lookup_q` reads
+  it where `--ngram-placement` put it … The result reaches the card through the host arena,
+  **5 KB per token at decode**" [arch/common/rad_block_ple.h:23-26]; the op is placed on the host
+  because all its weight operands are `Site::Host` [arch/common/rad_block_ple.h:28-32,
+  core/place/planner.cpp:296-321]. libavx registers it `RAD_DOMAIN_HOST`
+  [libavx/avx_registry.cpp:2819-2826].
+* **Storage layout**: row-major E4M3 with ONE bf16 scale for the whole table, stored as is "so it
+  can be read in place from the container's mapping (a relayout would copy 51 GB)"
+  [libavx/avx_ngram.cpp:1323-1335]. It is 128 checkpoint tensors concatenated
+  [arch/common/rad_block_ple.h:34-35].
+* **Per-model, not per-lane, and not per-rank**: `ngram_bytes = max over ranks of wf.ngram` with the
+  comment "once where not (the n-gram table, read by every rank from one mapping)"
+  [core/engine_bringup.cpp:2057-2059]. TP2 does NOT double it; **a second booted engine does**
+  (unless `ram=DIR` sharing, which this model's kernel set may not use — R5.3).
+* **Grown at runtime? No.** It ships inside the `.rad` container (the pack is 113.32 GiB total)
+  [services/gpu/prod/values.yaml:2939-2941]; nothing is built from served prompts. The only
+  build-once variant is `disk=DIR`, which extracts the table to `DIR/ngram-<id>.bin` on first start
+  (temp name + rename, sample-checked later) [core/engine_bringup.cpp:462-489,
+  core/format/table_copy.h:40-46].
+* **Its own metrics: none.** `core/server/metrics.cpp` has no n-gram family; the counters the brief
+  named are the drafter's (`radiance:lookup_proposals_total` "Prompt-lookup proposals made, with
+  prompt lookup the only drafter"; `radiance:suffix_*` "…a `--draft-suffix` chain…"
+  [core/server/metrics.cpp:499-520]). `decode_rows_unspeculated_total` counts "Decode rows that took
+  no draft, for any reason" [core/server/metrics.cpp:451]. The table's only visibility is the boot
+  `placement:` line [core/engine_bringup.cpp:762-765], `/diagnostics`
+  `ngram_placement: {asked, resolved}` [core/engine.cpp:3429, core/engine_diag.cpp:122-123], the
+  `memlock-limited` Note (fires only when `locked_bytes == 0 && ngram_placement == "disk"`)
+  [core/diag/checks.cpp:310-318], and the libavx-internal `avx_ngram_reads()` counter, which is
+  consumed by `rad-avx-check`, not exported [libavx/avx_ngram.cpp:1249-1261,
+  libavx/avx_check_rows.cpp:363-370].
+
+### R5.2 WHERE it lives TODAY, and what the lookup/suffix counters really say
+
+`--ngram-placement disk` is the shipped posture (live boot echo
+`I placement: n-gram table (47.68 GiB) disk: as asked`, and `4 weight(s), 95.37 GiB, read in place
+from the container's mapping — not copied and charged to no pool`)
+[repo .agents/plans/2026/2026-11-bug-radiance-flash-tp2-perf/EXPLORE.md:215; value at
+services/gpu/prod/values.yaml:3200-3201].
+
+Mechanics of the disk tier, from source:
+
+* `radfile.cpp` mmaps the container, "so the table already sits at a host address backed by an NVMe
+  file. The gather runs on the host over that mapping and only the `[T, n_embd]` bf16 result crosses
+  the link" [libavx/avx_ngram.cpp:5-10]. The gather finds the file behind the mapping through
+  `/proc/self/maps` and opens it **`O_DIRECT`** [libavx/avx_ngram.cpp:210-266]; a filesystem without
+  direct I/O is REFUSED (ext4/XFS/btrfs are fine) [libavx/avx_ngram.cpp:258-265].
+* **The page cache is deliberately excluded**: "a buffered miss costs the submitting thread ~4 µs
+  (page allocation, insertion, block mapping, bio) … and it keeps a 4 KiB page per 160-byte row
+  (pages average ~1 useful row out of 25). So `RowCache` … holds rows, shared by every gathering
+  thread, and a miss is an O_DIRECT read of the aligned span holding the row (**~2 µs to submit,
+  512 bytes instead of 4096**)" [libavx/avx_ngram.cpp:16-23].
+* `RowCache`: set-associative, `kRows = 2^19`, `kWays = 8`, CLOCK eviction, anonymous `MAP_NORESERVE`
+  arrays → **2^19 × 160 B = 80 MiB, a compile-time constant with no knob**
+  [libavx/avx_ngram.cpp:271-298, 383-400]. And a bigger cache is NOT the lever: "with eight varied
+  sequences a 2^19-row cache (80 MiB) misses **51.0%** of rows against **50.6%** for an unbounded
+  one" [libavx/avx_ngram.cpp:20-23] — at decode about half the rows a step wants are simply new.
+  Full residency removes the *I/O*, not the miss rate.
+* **Read-ahead exists**: one process-wide reader thread takes the *next* chunk's ids
+  (`RadBatch::n_ahead` / `ngram_ids`' `ahead_ids`) and pre-claims them a step ahead — at most
+  `kAheadRows` = ¼ of the cache = 131,072 ids, in jobs of 8,192 keys, with `kReaderBatch = 128`
+  reads in the drive [libavx/avx_ngram.cpp:910-944, 1174-1237]. Throughput measured in the
+  comment: **40 k reads/s when waiting for whole batches, 46 k/s streamed**
+  [libavx/avx_ngram.cpp:946-951]. Per-rank-thread `io_uring` rings
+  (`IORING_SETUP_SINGLE_ISSUER | DEFER_TASKRUN`) [libavx/avx_ngram.cpp:442-555]; a refused ring
+  (seccomp/sysctl) falls back to synchronous `pread` and says "the table reads slower"
+  [libavx/avx_ngram.cpp:433-440, 578-599, 1376-1396] — which is why the chart ships
+  `seccompProfile: Unconfined` [charts/radiance/values.yaml:461-465].
+* **Cost figures the source itself prints** (all Flash-Next):
+  * prefill: "A prefill chunk gathers `heads` rows per token (**32,768 for a 2048-token chunk**);
+    on unseen text most are file reads (**~30 ms per chunk on NVMe**), during which the issuing
+    thread waits and the card idles" [libavx/avx_ngram.cpp:912-914];
+  * decode: "A direct read costs its thread a few microseconds … (**47 rows, 380 µs, on Flash-Next
+    at one sequence under the draft head**, longer than the first layer runs: the card idled)"
+    [libavx/avx_ngram.cpp:726-733];
+  * the row cache's own value: "Flash-Next decode at c4 **lost 2.5%** when these reads were never
+    cached" [libavx/avx_ngram.cpp:656-662];
+  * regime warning: "repeated prompts hit the cache and read nothing, while varied serving makes
+    about half of each step's rows new NVMe reads. A benchmark that repeats one prompt only
+    measures the first. `/proc/<pid>/io` shows which regime applied" [libavx/avx_ngram.cpp:1268-1270].
+* The 4 KiB vs 512-byte span question is settled in-tree: on the lab's btrfs the engine cannot get
+  `STATX_DIOALIGN` (implemented by ext4/f2fs/xfs only), so it uses conservative 4 KiB spans
+  [repo .agents/notes/radiance-host-tuning.md:570-580]; moving `/models` to XFS/ext4 is the owner's
+  storage lane and "the expected win is small" because span policy is the engine's choice
+  [repo .agents/notes/radiance-host-tuning.md:600-605].
+* **What the drafter counters say today (they do NOT describe the table)** — see R5.5: `lookup_*`
+  and `suffix_*` are all zero (`--spec-ngram` is unset, default 0), while the MTP draft head does all
+  the speculation. So a reviewer who reads "lookup_* is zero" as "the n-gram path is dead" repeats
+  the exact conflation this repo already corrected once: "**THE `--spec-ngram` CORRECTION
+  (D51, §R16) — drafter ≠ table**… The MODEL itself keeps reading the table 'a few rows a token'"
+  [repo .agents/notes/radiance-host-tuning.md:606-612].
+
+### R5.3 RAM MODE — the exact knob, and what gates it
+
+**The knob exists. It is not an inert lever; it is a boot-gated one.**
+
+| Face | Source |
+|---|---|
+| `--ngram-placement auto (default) \| vram \| ram \| disk` **plus `ram=DIR` and `disk=DIR`**; help: "ram copies it into host memory at load, pinned for the cards to read (locked, where only a host kernel reads it); disk reads its rows from the container on the host. auto takes the first of the three that holds it. `ram=DIR` makes the pinned copy a file in DIR (a tmpfs) mapped shared, so two engines on separate cards hold one table: the first fills it, the last to exit deletes it" | [core/config.cpp:132-141]; parse + `ram=`/`disk=` dir handling [core/config.cpp:847-890]; defaults `ngram_placement = Auto` [core/rad_core.h:1023-1030] |
+| Chart channel already wired: env `RADIANCE_NGRAM_PLACEMENT` → `ngram-placement: $RADIANCE_NGRAM_PLACEMENT` in the serve-argv FORM | [charts/radiance/values.yaml:309-310]; lanes ship `value: disk` [services/gpu/prod/values.yaml:3200-3201] |
+| Resolution ladder `vram → ram → disk`, each tier refused where no kernel reads it; explicit `ram` that cannot be held → `RAD_E_NOMEM`, boot refused | [core/engine_bringup.cpp:618-782], refusal at :729-734 |
+| The RAM test is `lockable_room(need, still, margin, mlocks = !ngram_device)`: RLIMIT_MEMLOCK (unless `CapEff` bit 14), then `MemAvailable`, then every memory cgroup, each less `still` and the `--host-headroom-mib` margin (default 4096 MiB) | [core/engine_bringup.cpp:316-356, 622-628], [core/engine_hostmem.h:32-37], [core/engine_hostmem.cpp:10-41] (`room = limit − (usage − page-cache)`) |
+| What the copy is: `ngram_device` → `rad_dev_alloc(RAD_MEM_HOST_MAPPED)` pinned for the cards (RLIMIT_MEMLOCK does not count driver userptr); else `table_copy_make` → **huge-page region locked with `MLOCK_ONFAULT`**, filled by parallel positional reads, checked against the container | [core/engine_bringup.cpp:381-460], [core/format/table_copy.h:1-10] |
+| `ram=DIR` (shared tmpfs file) is **refused** when no device kernel reads the table: "only the pinned copy a card reads is shared, and no loaded kernel plugin reads an n-gram table on a card (`embed_lookup_q` has host kernels only)" | [core/engine_bringup.cpp:630-637, 702-709] |
+| Upstream's own summary: "`--ulimit memlock=-1`: where no device kernel gathers the n-gram table…, `ngram-placement: ram` locks a copy of it in RAM (47.7 GiB for Qwen3.8-Flash-Next, far past Docker's default memlock limit). **Without the limit raised, `auto` reads the table from the container and `ram` refuses the start.** On the cards the copy is pinned memory the cards read, which the limit does not count" | [docs/DOCKER.md:115-120 of the v2.4.1 tree] |
+
+**Is the memlock rlimit in play on THIS box?** It hinges on one boolean, `ngram_device`
+= "`mu.ngram && !mu.mapped`", `mapped = host_only && (direct || !host_backend)`, `host_only` = no
+`RAD_DOMAIN_DEVICE` kernel resolved for the gather [core/place/planner.cpp:225-237,
+core/place/planner.h:306-311, core/place/planner.cpp:139-166]. libr4d ships a device kernel for
+exactly this op — `embed_lookup_q_bf16`, `RAD_DOMAIN_DEVICE`, "an E4M3 table with a bf16 or f32
+scale…, bf16 output" [libr4d/r4d_rows.cpp:7052-7059, libr4d/r4d_plugin.h:889-891] — while `libhalo`
+and `libr3d` decline this machine (no gfx1201 code) [EXPLORE §3 boot warnings]. So **if libr4d
+loads on the R9700s (it serves the lane, so it does), `ngram_device` is TRUE**: `ram` becomes a
+driver-pinned copy that RLIMIT_MEMLOCK does not charge, `vram` becomes legal-but-impossible
+(47.68 GiB per card), `ram=DIR` sharing becomes legal, and the D18/D30 memlock question stops
+mattering for this tier. That reading is also what the repo note asserts ("the gate is FREE RAM not
+memlock (D45)") [repo .agents/notes/radiance-host-tuning.md:606-612]. The opposite reading (host
+gather only) would make the 8.00 MiB rlimit a hard veto — and this ticket's round 2 already recorded
+that reading as a conditional verdict ("WOULD REFUSE BOOT if `ngram_device` is null", conf. 7/10)
+[R2.6]. **Source alone cannot settle it; the boot print and `/diagnostics` can** (R5.7).
+
+Sizing and gate arithmetic for the i4r lane as shipped (TP2, `--host-pool-mib 24576`,
+`--prefix-cache-mib 16384`, `--prefix-cache-ttl 0`, no `--kv-resident`, `--max-num-seqs 20`,
+110 Gi request==limit, no `--host-headroom-mib` authored → the 4 GiB default)
+[services/gpu/prod/values.yaml:3090-3230]:
+
+* `still` at the decision point = `tp × host_pool_total_mib × MiB + prefix_cache_mib × MiB +
+  host_late(= checkpoint slots + host arenas)` [core/engine_bringup.cpp:545-546, 622-623, 2336] —
+  **note the `tp` multiplication**: the flag counts 48 GiB, not 24, in this test (cf.
+  `--host-pool-mib` help's "N / --tp each" wording [core/config.cpp:142-143]; the code sites
+  [core/engine_bringup.cpp:292, core/engine.h:116] sum `tp ×`, so I price 48 and name the print as
+  the adjudicator).
+* cgroup face: `room ≈ 110 − ~1` GiB used at boot; `110 − 48 − 16 − 4 = 42 GiB` **< 47.68 GiB →
+  REFUSE**. Restoring `--prefix-cache-mib 4096` (the pre-D26 value) gives
+  `110 − 48 − 4 − 4 = 54 GiB ≥ 47.68` → the cgroup passes.
+* node face (`MemAvailable`, live today): **49.69 GiB available of 143.83 GiB** with this lane at a
+  62.40 GiB working set [L] — `49.69 − 48 − 4 < 47.68`, so a mid-life boot with the co-tenants up
+  refuses on `MemAvailable` too; only a quiet node (`MemAvailable` ≈ 135 GiB) passes. This is the
+  D27 schedule law again, in a new costume: the RAM tier is a **sole-tenant** configuration.
+* `ram=DIR` would additionally need a tmpfs of ≥48 GiB: the chart's only memory-medium volume today
+  is `/dev/shm` at **2 Gi** [charts/radiance/values.yaml:704-711], and two engines sharing one
+  pinned table need `amdgpu.no_system_mem_limit=1` ("the driver counts the shared page once per
+  pinning process") [repo .agents/notes/radiance-second-gpu-tp2.md:§10 item 4].
+* The tier also trades **host-pool room for the table**: the pool is what holds hot experts under
+  `--placement expert_tiered`, so funding `ram` is exactly the "profile negotiation with an owner
+  sign-off" the note warns about — and D26's `prefix-cache-mib 16384` raise consumed precisely the
+  slack this tier needs [repo .agents/notes/radiance-host-tuning.md:581-586; DECISIONS D26].
+
+### R5.4 SIZING + PERF ESTIMATE
+
+Sizing (for the ~262 k-context flash lane):
+
+| Item | Bytes | Note |
+|---|---|---|
+| PLE n-gram table, resident copy | **51,200,245,760 B = 47.68 GiB** per engine process | 320,001,536 × 160; `max` over ranks → **not ×tp** [core/engine_bringup.cpp:2057-2059] |
+| Row cache (today's disk tier host footprint) | **80 MiB** (+ per-thread rings/bounce) | `2^19 × 160` [libavx/avx_ngram.cpp:286-298] |
+| Drafter `NgramIndex`, if `--spec-ngram` were on | ~8 B/token/length ≈ 9.6-16 MiB per 400 k-token sequence | [core/sched/ngram.h:10-14] — irrelevant while the drafter is off |
+| Node ledger, live | total 143.83 GiB; **MemAvailable 49.69 GiB**; this pod's working set **62.40 GiB** of its 110 Gi pair | [L] node-exporter + cadvisor, 2026-12-05 |
+
+Per-token traffic: 16 rows × 160 B = **2.5 KB of table reads per token**, and **5 KB of bf16 result
+per token** crossing the link [arch/common/rad_block_ple.h:23-26]. At the live aggregate
+259 tok/s that is ~6.4 k rows/s → ~3.2 k misses/s ≈ **7 % of the reader's 46 k reads/s ceiling**
+[L]; at a sustained 2 k tok/s prefill it is 32 k rows/s → ~16 k misses/s ≈ **35 % of the ceiling** —
+i.e. the exposure concentrates in prefill of unseen text, exactly where the source puts it.
+
+Mechanism-level deltas, from the engine's own numbers [L, against live step times]:
+
+| Class | Source figure | Live step | Share |
+|---|---|---|---|
+| decode, 1 sequence under the draft head | 380 µs gather, card idles [libavx/avx_ngram.cpp:726-733] | mean 15.75 ms (2391.173 s / 151,816 decode steps), best 10.83 ms | **2.4-3.5 %** |
+| prefill, 2048-token chunk, unseen text | ~30 ms [libavx/avx_ngram.cpp:912-914] | chunk wall 0.94-2.5 s (2048 tok ÷ 2185…814 tok/s) | **1.2-3.2 %** |
+| row cache's own contribution (already banked) | +2.5 % decode at c4 [libavx/avx_ngram.cpp:656-662] | — | shows the read-path term is a few-percent class |
+
+Literature comparables:
+
+* **Engram (DeepSeek, arXiv 2601.07372)** — the same module class ("modernizes classic *N*-gram
+  embedding for O(1) lookup"). §2.5: deterministic addressing → "asynchronously retrieve embeddings
+  from abundant host memory via PCIe… leveraging the computation of preceding layers as a buffer to
+  prevent GPU stalls", and a Zipf-motivated **HBM / host DRAM / NVMe** tiering
+  [W1]. §6.4 measures a **100 B-parameter Engram layer entirely in host DRAM** on H800:
+  4B 9,031.62 → 8,858.28 tok/s (**−1.9 %**), 8B 6,315.52 → 6,140.02 (**−2.8 %**) [W1]. That is the
+  *ceiling* for this whole lever: once the reads are prefetched and overlapped, even a much larger
+  table in host memory costs very little — which bounds the upside of moving 47.68 GiB from an
+  overlapped O_DIRECT path into DRAM at a few percent, and matches the engine's own 380 µs/30 ms
+  numbers.
+* **Per-Layer Embeddings** in shipping models (Gemma 3n / Gemma 4) confirm the module family and
+  its "big side table read every step" access pattern [W2][W3]; the Qwen3.8-Flash-Next card
+  describes the checkpoint as "48 layers, 512 routed experts, MTP drafter, **n-gram embedding
+  table**" [W4].
+* ***N*-gram / prompt-lookup speculation literature** (for the DORMANT drafter, not the table):
+  llama.cpp's prompt-lookup drafting reports very high speedups only on copy-heavy prompts
+  (the widely-quoted 42× draft-throughput figure is drafting-only, and end-to-end gains on varied
+  text run ~1.0-2.4×, collapsing when acceptance falls) [W5]. Live here the lane already speculates
+  with the MTP head at **0.484 acceptance**, so this literature prices a path the lane does not use.
+
+**Estimate (my band).** Replacing the disk tier with a RAM-resident table on this lane:
+
+* **decode: +2 % to +8 %, best estimate ~+3 %** — at today's 259 tok/s gauge that is **+5 to +21
+  tok/s aggregate, best ~+8**; at the single-card-era 11.2 tok/s reference it is **+0.2 to +0.9
+  tok/s**, which is exactly the "0.3-1.2 tok/s" band the repo already carries
+  [repo .agents/notes/radiance-host-tuning.md:586-589].
+* **prefill: +1 % to +4 %** typical, up to ~10 % for cold, single-stream, long-prompt traffic on
+  unseen text (where the reader thread cannot run ahead).
+* **Startup cost: +12-40 s** (a 47.68 GiB parallel positional read + check at load; the band the
+  repo carried from cf-143 EXPLORE [repo .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/EXPLORE.md:1362]).
+* **Cross-check against the published band**: this repo's earlier round carried "**3-10 %** decode"
+  from bigcherry ("about 10 %") vs L1T voices ("~3 %")
+  [repo .agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/RESEARCH.md:304-306, 773-774].
+  My mechanism arithmetic lands at the LOW end of that band (2-8 %), because the shipped disk tier
+  is not a naive mmap — it already has O_DIRECT + a shared row cache + a step-ahead reader, which is
+  precisely the machinery Engram's paper shows makes host-residency nearly free.
+
+### R5.5 LIVE SANITY (2026-12-05, read-only, cheap)
+
+Pod `gpu-radiance-i4r-76465c6555-976qc` (10.42.0.233:8000, `model_name=qwen3.8-flash-next-radiance-i4r`,
+cluster `gpu`), Grafana datasource uid `prometheus`, instant queries at run time:
+
+| Series | Value | Reading |
+|---|---|---|
+| `radiance:lookup_proposals_total` / `lookup_held_total` / `lookup_held_drafts_total` / `lookup_held_hits_total` | **0 / 0 / 0 / 0** | prompt-lookup drafter DORMANT (`--spec-ngram` unset) |
+| `radiance:suffix_steps/rows/accepted/held_ahead_total` | **0 / 0 / 0 / 0** | `--draft-suffix` unused |
+| `radiance:decode_rows_unspeculated_total` | **0** | every decode row carried a draft |
+| `radiance:draft_tokens_total` / `draft_accepted_total` / `draft_acceptance_ratio` | 882,453 / 427,459 / **0.4844** | the MTP head is the active drafter |
+| `radiance:engine_steps_total` / `engine_steps_decode_total` | 155,122 / 151,816 | |
+| `radiance:engine_step_seconds_decode_total` | 2391.173 s → **15.75 ms mean decode step** | `best` 10.83 ms, `recent` 13.11 ms |
+| `radiance:decode_tokens_per_second` / `prefill_tokens_per_second` | 259.2 / 814.0 | 3 requests running at read time |
+| node `gpu` `node_memory_MemTotal_bytes` / `MemAvailable_bytes` | 154,414,604,288 B (**143.83 GiB**) / 53,359,734,784 B (**49.69 GiB**) | the D26 143.8 GiB figure, re-printed |
+| `container_memory_working_set_bytes{pod=gpu-radiance-i4r-…}` | 67,009,368,064 B (**62.40 GiB**) | of its 110 Gi pair → ~47.6 GiB of cgroup slack, and that slack is what the tier needs almost exactly |
+
+**The D26 inert-lever test, answered**: the *drafter* n-gram counters are the inert-lever class
+(hard zero, and raising anything on that path buys nothing). **The table is NOT a lever you can make
+inert** — the model reads it every token regardless of every metric — but it is also **uninstrumented
+by design**, so any claim about its cost is an estimate until measured.
+
+### R5.6 Verdict table (D31)
+
+| Knob / state | Exists? | Engages on this lane? | Estimated impact | RAM cost |
+|---|---|---|---|---|
+| `--ngram-placement disk` (**shipped**) | YES [core/config.cpp:132-141] | YES — live boot echo `disk: as asked` | baseline | ~80 MiB row cache + rings |
+| `--ngram-placement ram` | YES | **NO as shipped today** — `lockable_room` fails on the pod cgroup (`110 − 48 − 16 − 4 = 42 < 47.68`) and on `MemAvailable` (49.69 GiB) with tenants up [core/engine_bringup.cpp:622-628, 729-734] | decode **+2-8 %** (best ~3 %), prefill +1-4 %, startup +12-40 s | **+47.68 GiB per booted engine** (not ×TP) |
+| `ram` after reverting `prefix-cache-mib` to 4096 | knob unchanged | FITS the cgroup (54 ≥ 47.68); still needs a node with ~52 GiB `MemAvailable` at boot → sole-tenant | as above, **paid for by the D26 tier raise the owner just funded** | same + the forfeited 12 GiB tier |
+| `ram` + memlock raised (D18 node drop-in / effective IPC_LOCK) | owner leg | only matters in the host-gather reading; if `ngram_device` is TRUE the rlimit is not consulted at all [core/engine_hostmem.h:32-37] | buys 0 tok/s by itself | unchanged |
+| `ram=DIR` (shared tmpfs table) | YES, code-complete | **NO for this model unless a device kernel gathers the table** — refused outright otherwise [core/engine_bringup.cpp:630-637]; also needs a ≥48 GiB tmpfs (chart ships `/dev/shm` 2 Gi) and `amdgpu.no_system_mem_limit=1` for the share | lets 2 engines hold ONE table (each would otherwise pay 47.68) | 47.68 GiB total instead of 2× |
+| `--ngram-placement vram` | YES | **NO — impossible**: 47.68 GiB on every card, refused if the card cannot hold it [core/engine_bringup.cpp:702-716] | n/a | VRAM, not RAM |
+| `--ngram-placement auto` | YES (engine default) | not shipped (the chart pins `disk`) | resolves to `ram` on a roomy node — i.e. `auto` IS the owner's "RAM if it fits" policy | conditional |
+| `--spec-ngram K` (drafter, for contrast) | YES | OFF today (`lookup_*` = 0) | separate lever entirely; do not price it as the table | ~16 MiB/400 k-tok seq |
+
+**Recommendation-shaped summary**: the knob is real, the number is 47.68 GiB per booted engine, the
+expected win is a few percent of decode (best ~3 %), and as the lane is configured today it does not
+boot with it. Funding it means un-funding something the owner funded this week (D26's
+`prefix-cache-mib` 16384, or D27's band) and booting as the node's sole large tenant. Against the
+Engram result (1.9-2.8 % for a table twice this size in host DRAM) that is a **poor trade**;
+the better use of the same reading is to keep `disk`, keep the reader-ahead warm (Unconfined seccomp
+is already shipped), and revisit only if a measurement (R5.7) puts the lane at the top of the band.
+
+### R5.7 What is NOT knowable from source (say it plainly)
+
+1. **`ngram_device` on this machine** — decided at declare from kernel-band resolution. The tree
+   ships a device kernel (`embed_lookup_q_bf16`, `RAD_DOMAIN_DEVICE`) and only `libhalo`/`libr3d`
+   decline gfx1201, which points to TRUE (⇒ pinned, rlimit-exempt, `ram=DIR` legal), but the honest
+   answer needs one of: the boot line's wording, `/diagnostics` →
+   `memory.ngram_placement.{asked,resolved}` + `locked_bytes`, or `--debug-placement`.
+   Adjudicator: `kubectl -n default exec deploy/gpu-radiance-i4r -- sh -c 'wget -qO- http://127.0.0.1:8000/diagnostics'`
+   (owner leg — no agent tier grants exec [AGENTS.md § MCP servers]).
+2. **The tier's real cost on THIS lane** — there is no n-gram metric. A/B is the only truth:
+   `radiance:decode_step_seconds_best` + `prefill_tokens_per_second` + request rates, with
+   `/proc/<pid>/io` distinguishing the "repeated prompt" regime from the "varied serving" regime
+   [libavx/avx_ngram.cpp:1268-1270], and `rad-avx-check`'s row counter for rows-per-prefill
+   [libavx/avx_check_rows.cpp:363-370]. The engine's own benchmark caveat ("A benchmark that repeats
+   one prompt only measures the first") means a synthetic run will UNDER-state the disk tier.
+3. **`host_late` (checkpoint slots + host arenas) at the decision point** — printed, not computable
+   from git; it eats into the 42 GiB figure above [core/engine_bringup.cpp:622-623, 2336].
+4. **Whether the lane's `--host-pool-mib 24576` is per rank or in all** for this gate: the code
+   multiplies by `tp` [core/engine_bringup.cpp:545, 622; core/engine.h:116; the print at :292] while
+   the flag help says each rank pins `N / tp` [core/config.cpp:142-143]. I priced the pessimistic
+   (tp-multiplied) face; the boot's printed pool total settles it.
+5. **Acceptance-rate interaction**: with the MTP head at 0.484 acceptance, faster host gathers widen
+   the verify window, so the decode delta could exceed my band at low batch (drafts make each step
+   read MORE rows — the source's 47-row example is itself "under the draft head"). Unmeasured.
+
+### R5.8 Implications for the plan / the owner's decision
+
+* D31's ask is **answerable as a knob** (not the D26 inert-lever class), and its blocker is
+  **arithmetic, not memlock** — echoing D45's "the gate is FREE RAM not memlock".
+* If the owner still wants the tier, the honest funding menu is: revert `prefix-cache-mib`
+  16384 → 4096 (−12 GiB), or lower `host-pool-mib`, or move the band up again (D27 class), and boot
+  as the node's sole large tenant. Each of those is a re-trade of a decision taken 2026-12-03/04.
+* `--ngram-placement auto` is the shape that expresses "RAM when it fits" without a second ticket —
+  one value change in the lane env — but it changes boot determinism (the placement, and therefore
+  the boot-time memory print, moves with whatever else is on the node).
+* Chart/test blast radius if a lane flips: `--ngram-placement` is a guarded flag with suite teeth
+  [repo charts/radiance/tests/radiance_testlib.py:228, 443, 1461, 1927; test_q27_lane.py:159;
+  test_rope_channel.py:58, 96] — flipping a lane re-frees those witnesses, as with every D26-style
+  scalar.
+* Nothing in this round changes a values file. The one durable repo consequence: the n-gram tier
+  should get its first **metric-adjacent** receipt (the boot line + `/diagnostics` pair) in
+  `radiance-host-tuning.md`, so the next reader does not re-derive it from C++.
+
+### R5.9 Open questions (round 5)
+
+* U-32 (owner, 2 commands): does `ngram_device` read device or host on the R9700s — i.e. is the RAM
+  copy pinned-uncounted or `mlock2`-charged? Settles whether the D18 drop-in is on the critical path
+  for this tier at all.
+* U-33 (owner, A/B): one lane, `disk` vs `ram` on a quiet node, same prompt set, ≥3 runs — is the
+  decode delta in the 2-8 % band or at its top (draft-head amplification)?
+* U-34 (n/a to agents): does libr4d's device gather beat the host gather at `vram`-class residency?
+  Moot on 32 GiB cards; noted for a future card.
+
+### Round 5 sources
+
+Engine, all at tag v2.4.1 (`…/raw/tag/v2.4.1/…`, tree from `…/archive/v2.4.1.tar.gz`, sha
+`8942c19bb745dc6bf25e80a0db9d61dc2bef91a6`): `arch/common/rad_block_ple.h`;
+`arch/qwen4exp_fp8/qwen4exp_fp8.cpp`; `core/config.cpp`; `core/rad_core.h`;
+`core/engine_bringup.cpp`; `core/engine_hostmem.{h,cpp}`; `core/engine_diag.cpp`;
+`core/diag/checks.cpp`; `core/place/planner.{h,cpp}`; `core/format/table_copy.h`;
+`core/server/metrics.cpp`; `core/sched/ngram.{h,cpp}`; `libavx/avx_ngram.cpp`;
+`libavx/avx_registry.cpp`; `libavx/avx_check_rows.cpp`; `libr4d/r4d_rows.cpp`;
+`libr4d/r4d_plugin.h`; `docs/DOCKER.md`; `docs/ARCHITECTURES.md`.
+
+Repo: `charts/radiance/values.yaml`; `services/gpu/prod/values.yaml`;
+`.agents/notes/radiance-host-tuning.md` (§2, §3, D45/D51); `.agents/notes/radiance-second-gpu-tp2.md`
+(§7, §10); `.agents/plans/2026/2026-11-cf-143-feat-radiance-replaces-strata/{RESEARCH,DECISIONS}.md`;
+`.agents/plans/2026/2026-11-bug-radiance-flash-tp2-perf/EXPLORE.md`; this ticket's
+`EXPLORE.md` §U-16 + §3 boot receipts and `RESEARCH.md` rounds 1-4.
+
+Web:
+
+| Key | Source | Used for |
+|---|---|---|
+| [W1] | Cheng et al., **"Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models"** (Engram), arXiv:2601.07372 (v2, 2026-07-12) — https://arxiv.org/abs/2601.07372, §2.5 + §6.4/Table 4 | n-gram-lookup table in **host DRAM** with prefetch-and-overlap: **−1.9 % / −2.8 %** end-to-end at 100 B table on H800; HBM/DRAM/NVMe tiering rationale |
+| [W2] | Google, **Gemma 4 / Gemma 3n model docs** (ai.google.dev/gemma/docs/gemma-3n; huggingface.co/docs/transformers/model_doc/gemma4) | PLE is a shipping module class ("a second embedding table that feeds a small residual signal") |
+| [W3] | runtimewire.com Engram explainer (Hugging Face on hashed n-gram embeddings) | plain-language corroboration of the hashed-n-gram table class |
+| [W4] | Hugging Face, `Qwen/Qwen3.8-Flash-Next` + `trymirai/Qwen3.8-Flash-Next-S-experimental` model cards | the checkpoint's shape: 48 layers, 512 routed experts, MTP drafter, **n-gram embedding table** |
+| [W5] | llama.cpp **prompt-lookup decoding** writeups (jadidbourbaki.github.io; nextvector.rhasan.online) | the DRAFTER's literature (drafting-side speedups, copy-heavy dependence) — priced as comparables only |
+
+### Round 5 confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---|---|
+| The n-gram table = PLE weight, 47.68 GiB, 16 rows/token, one layer | SOURCED (v2.4.1) | 10/10 | Verbatim header + arch plugin; row count derived from meta at boot |
+| `lookup_*`/`suffix_*` are the drafter, NOT the table; drafter dormant live | SOURCED + MEASURED | 10/10 | Help text + zeros vs. draft counters on the same scrape |
+| `--ngram-placement` exists, chart channel exists, `ram` refuses the boot if it cannot be held | SOURCED | 10/10 | Help, parse, refusal site |
+| Today's host footprint is ~80 MiB (O_DIRECT, no page cache) | SOURCED | 9/10 | Code + `rad_kernel_fetches_rows`; a `/proc/<pid>/io` read would nail bytes/s |
+| RAM tier refuses on the i4r lane as shipped (cgroup ~42 GiB < 47.68) | ARITHMETIC on SOURCED+MEASURED | 7/10 | `host_late` unprinted; the per-rank-vs-total reading of `--host-pool-mib`; boot print settles both |
+| Node `MemAvailable` 49.69 GiB ⇒ mid-life boot also refuses | MEASURED | 9/10 | One instant; co-tenancy changes it minute to minute |
+| Impact band decode +2-8 % (best ~3 %), prefill +1-4 %, boot +12-40 s | INFERRED (source micro-costs + [W1] + carried 3-10 %) | 6/10 | No metric exists; draft-head amplification and cold corpora could push it higher — U-33 is the closer |
+| libr4d ships a device kernel ⇒ `ngram_device` true ⇒ rlimit-exempt pinned copy | SOURCED (tree) → INFERRED (this box) | 6/10 | Band resolution at declare is not observable without `/diagnostics` — U-32 |
+| `ram=DIR` sharing is refused for this model as configured | SOURCED | 8/10 | Conditional on `ngram_device` being false; the error text is explicit either way |
+| Engram's 1.9-2.8 % bounds the lever | SOURCED | 8/10 | Different hardware/module placement; direction and order of magnitude transfer, magnitude does not exactly |

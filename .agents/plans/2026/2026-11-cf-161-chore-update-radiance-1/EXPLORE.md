@@ -1252,3 +1252,256 @@ deviations: none (read-only; only the ticket EXPLORE.md appended; no pipeline_* 
 friction: none
 open_questions: Needs research: no — everything closed from repo + tag-v2.4.1 source + live receipts. Plan-side decisions (not research): (a) the post-flip priority? asymmetry (5 vs 0 on one lane), (b) whether the replicas ledger (git fn=1/live 0) moves in this wave or stays owner-side, (c) test-session re-pin of the T4 substring vacuity.
 next_suggested: hand this table to agent-plan for the D28 wave (values byte + evidence re-author + golden edit + doc/date riders + relocation note), then the standard test→dev→review loop.
+
+## Live incident probe — refused dial to 10.43.117.146:8000 (2026-12-04, scout, read-only)
+
+Context: an internal client failed `peer proxy error: dial tcp 10.43.117.146:8000: connection
+refused` — the llama-swap 502 shape the LIVE receipts section above already identified as the
+dead fn default route (D28 heals). Probes run at two timestamps: **2026-12-02T23:04Z** and
+**2026-12-04T17:25Z** (`readonly-gpu-kubernetes` + `readonly-global-grafana`, datasource uid
+`prometheus`).
+
+### The refused IP is svc/gpu-radiance — class: SERVICE-WITH-NO-ENDPOINTS
+
+- `svc/gpu-radiance` = **10.43.117.146**, port `8000/TCP`, selector
+  `app.kubernetes.io/controller=radiance,app.kubernetes.io/instance=gpu-radiance,app.kubernetes.io/name=radiance`
+  (the `instance=gpu-radiance` pin means NO other lane's pod can ever back it). Matched against the
+  full 107-Service listing of ns `default` — unique holder of that IP.
+- `endpoints/gpu-radiance` = **`<none>`** at BOTH probe times → zero ready backing addresses;
+  kube-proxy REJECTs dials to a ClusterIP with no endpoints → client-visible `connection refused`.
+  NOT a stale dead-pod-IP endpoint, NOT a pod-down-on-a-live-endpoint: the deployment
+  `gpu-radiance` sits at **0/0 replicas** (its pods only existed in a 10-min window, below).
+- All other radiance Endpoints: `gpu-radiance-flash-tp1`, `-long-context`, `-q27`, `-q27-i4r`,
+  `-q27-tp2` all `<none>` (their deployments are all 0/0); only `gpu-radiance-i4r` has an endpoint.
+  `gpu-llama-swap` Endpoints: `10.42.0.163:8080` (Dec 02) → `10.42.0.150:8080` (Dec 04, pod
+  replaced in between) — proxy itself healthy.
+
+### Radiance pods RIGHT NOW and the Dec-02 replacement chain
+
+Only ONE radiance pod exists at either probe (label `app.kubernetes.io/name=radiance`):
+
+| probe | pod | podIP | ready | note |
+|---|---|---|---|---|
+| 12-02 23:04Z | `gpu-radiance-i4r-6d6577546f-rrnjj` | 10.42.0.232 | 1/1, restarts 0 | created `2026-12-02T15:42:50Z`; env `RADIANCE_TP=2`, `RADIANCE_KV_CACHE_DTYPE=i4r`, served id `qwen3.8-flash-next-radiance-i4r`, radiance:2.4.1 |
+| 12-04 17:25Z | `gpu-radiance-i4r-76465c6555-5fsz4` | 10.42.0.141 | 1/1, restarts 0 | age ~21h → rolled again ~Dec 03 20:2xZ (template hash churn = this ticket's rolling update) |
+
+Node `gpu` **Ready** at both probes (k3s v1.36.5, single node, internal IP 10.0.22.205).
+
+`up{job="radiance"}` 12h-range across the Dec-02 incident window (step 5m) — the i4r lane was
+replaced THREE times that afternoon, and the fn deployment was fleet-swapped mid-window:
+
+- `gpu-radiance-i4r-6f555cbdfc-p9zlp` @ 10.42.0.14 (the pod seen at 12:17Z): scraped up=1 until
+  **12:40:36Z**, then gone — deleted when `gpu-radiance-i4r` scaled 1→0 @ 12:45Z.
+- `gpu-radiance-86d6c658dc-svnxz` @ 10.42.0.209: ONE scrape, up=1 at **12:45:36Z** — the fn
+  deployment `gpu-radiance` was momentarily scaled 0→1 (kube_deployment_spec_replicas 0→1 @ 12:45)
+  and back **1→0 @ 12:55**. Only window in which 10.43.117.146:8000 would have been dialable.
+- `gpu-radiance-i4r-6d6577546f-gcbpp` @ 10.42.0.223 (new template hash `6d6577546f`, i4r 0→1 @
+  12:55): up 12:55→15:25Z.
+- `gpu-radiance-i4r-6d6577546f-rm8rc` @ 10.42.0.229: up 15:35→15:40Z (2 points) — rolled again.
+- `gpu-radiance-i4r-6d6577546f-rrnjj` @ 10.42.0.232: up 15:45→end of range.
+
+### llama-swap right now (Dec 02 read; pod since replaced)
+
+`gpu-llama-swap-649bfc94b4-9qg2m` Running 1/1; **restartCount 1**: previous container terminated
+`2026-12-02T12:43:58Z` exit 255 (reason `Unknown`, but its tail ends in clean `received signal
+terminated… shutdown complete` — a deliberate stop in the same 12:40–12:55Z change window, not a
+crash-loop). Logs tails 60 lines, current + previous: zero upstream-refused lines — health 200s +
+`POST /v1/chat/completions` 200s from `opencode/latest/2.3.2/cli` only. The refused-dial errors
+surface to clients as the router 502 (peer `qwen3.8-flash-next-radiance` → endpointless fn svc),
+not in the access tail.
+
+### Grafana verdict (both probes concur)
+
+- `up{job="radiance"}`: exactly ONE series (the i4r pod) — Dec 02: `10.42.0.232:8000`=1;
+  Dec 04: `10.42.0.141:8000`=1. No fn-lane target exists while its deployment is 0/0.
+- `vllm:num_requests_running` HAS a live series (`model_name="qwen3.8-flash-next-radiance-i4r"`,
+  =3 at Dec 02 23:04Z, =11 at Dec 04 17:25Z): **the serving lane is UP and BUSY — not dead**;
+  `count(up{job="radiance"})` never hit 0 across the Dec-02 12h window (the 12:45–12:55Z fn pod
+  and back-to-back rolls covered the seams).
+- No `type=Warning` events left in ns `default` at Dec 02 23:04Z (1h event TTL — the 12:4xZ churn
+  had already aged out; the kube-state-metrics + up series above are the durable replacement trail).
+
+### Chain for the refused IP (verdict)
+
+`client → llama-swap peer "qwen3.8-flash-next-radiance" (fleet-default id) → svc/gpu-radiance
+10.43.117.146:8000 → Endpoints <none> (deployment replicas 0, selector-pinned to instance
+gpu-radiance) → kube-proxy REJECT → "connection refused"`. Serving lane i4r is healthy and was
+never behind that IP (its svc is 10.43.50.69). State-change evidence vs the 12:17Z read: the
+12:40–12:55Z fn-up/i4r-down swap, then i4r template rolls `6f555cbdfc-p9zlp → 6d6577546f-gcbpp →
+rm8rc → rrnjj` (Dec 02) → `76465c6555-5fsz4` (Dec 03) — consistent with cf-161 rolling-update
+churn. D28's default-route flip remains the cure; until it lands, any client routing the bare
+`qwen3.8-flash-next-radiance` id keeps hitting the endpointless fn svc.
+
+## D30 pod-scoped CAP_IPC_LOCK ground-read (2026-12-05, agent-explore, kernel v7.3 + engine v2.4.1 + runtime sources + live pod, read-only)
+
+Question (DECISIONS D30): can pod-scoped CAP_IPC_LOCK REPLACE the D18 node drop-in
+(`LimitMEMLOCK=infinity` on k3s.service, owner-executed, full-node roll)? Sources fetched
+TODAY: kernel `https://raw.githubusercontent.com/torvalds/linux/v7.3/<path>` (mm/mlock.c,
+include/linux/mman.h, mm/shmem.c, security/commoncap.c, io_uring/io_uring.c,
+Documentation/admin-guide/sysctl/vm.rst, include/linux/mm.h) [K]; containerd `v2.3.4` raw
+(internal/cri/opts/spec_opts.go, internal/cri/server/container_create.go,
+pkg/oci/spec_opts.go) + runc `v1.4.0` tree + kubelet `v1.36.5`
+(pkg/kubelet/kuberuntime/security_context.go) [RT]; engine
+`https://codeberg.org/StillDeadcode/radiance/archive/v2.4.1.tar.gz` (tarball sha256
+`89439a4bc3b6f336…`, fetched-tree grep; line content matches RESEARCH R2's [E1] quote
+byte-for-byte) [E]; repo render (`helm template radiance charts/radiance --set
+domain=… --set clusterName=gpu`, helm from `~/.local/bin`) [D]; live pod
+`gpu-radiance-i4r-76465c6555-976qc` on node `gpu`, started 2026-12-05T17:56:42Z
+(readonly-gpu-kubernetes `pods_get` + `pods_log`) [M].
+
+### Q1 KERNEL — the cap bypass is REAL, `capable()` reads the EFFECTIVE set, and the uid-65532 shape can never hold it
+
+The launcher's `can_mlock`/`mlock_future_check` do NOT exist at v7.3 (nor at v6.12 — grep
+zero hits); the rlimit decision lives at four sites, all fetched at tag v7.3 [K]:
+
+| Path | Site | Exact condition (refuses only if …) |
+|---|---|---|
+| EPERM gate (mlock/mlock2/mlockall) | `mm/mlock.c:40-47 can_do_mlock()` | `RLIMIT_MEMLOCK == 0 && !capable(CAP_IPC_LOCK)` — with the 8 MiB soft limit non-zero this gate always passes here |
+| `mlock()`/`mlock2()` | `mm/mlock.c:654` (`do_mlock`) | `!((locked <= lock_limit) \|\| capable(CAP_IPC_LOCK))` — **a cap holder SKIPS the rlimit outright** |
+| `mlockall()` | `mm/mlock.c:777-778` | `!(!(flags & MCL_CURRENT) \|\| (mm->total_vm <= lock_limit) \|\| capable(CAP_IPC_LOCK))` — same skip |
+| locked-shmem (`SHM_LOCK`) | `mm/mlock.c:804-830 user_shm_lock()` (called from `mm/shmem.c:2907`) | `(memlock == LONG_MAX \|\| memlock > lock_limit) && !capable(CAP_IPC_LOCK)` — **the `allowed=0` branch needs BOTH over-limit AND no cap** |
+
+So D30's kernel premise holds **as a rule** on the node's 7.3 line — and `vm.memlock_cap_mode`
+(D6's candidate reading) is MOOT: zero hits across v7.3 `mm/mlock.c`, `include/linux/mm.h`,
+`security/commoncap.c`, `io_uring/io_uring.c` and `Documentation/…/sysctl/vm.rst`, and zero
+at v6.12 `mm/mlock.c` — the sysctl never reached mainline (it belonged to the io_uring RFC
+that was resolved instead by `b59cabf9b4ac`; v7.3 `io_uring.c:2073,2739` still prints "ring
+memory is not charged to RLIMIT_MEMLOCK, hence no user"). The owner's U-read list shrinks
+accordingly: `CapEff` + `/proc/<pid>/limits` are the only node reads that matter.
+
+Decisive half: `capable()` tests the EFFECTIVE set — `commoncap.c:82`:
+`cap_raised(cred->cap_effective, cap) ? 0 : -EPERM`. And the CRI → runc → execve chain makes
+CapEff=0 for the exec'd uid-65532 process, every link pinned today [RT]:
+
+1. **kubelet**: `allowPrivilegeEscalation: false` → `synthesized.NoNewPrivs =
+   securitycontext.AddNoNewPrivileges(effectiveSc)` (v1.36.5
+   `pkg/kubelet/kuberuntime/security_context.go:90`).
+2. **containerd v2.3.4**: `WithCapabilities` (`internal/cri/opts/spec_opts.go:198-234`) maps
+   drop-ALL → `oci.WithCapabilities(nil)` and add → `oci.WithAddedCapabilities`; both write
+   **Bounding/Effective/Permitted ONLY** (`pkg/oci/spec_opts.go:1067-1080` and
+   `WithAddedCapabilities` — Inheritable is merely filtered, Ambient NEVER written). Then
+   `container_create.go:873-879`: *"Clear all ambient capabilities. The implication of
+   non-root + caps is not clearly defined in Kubernetes. See
+   kubernetes/kubernetes#56374 … Keep docker's behavior for now"* → `WithoutAmbientCaps`
+   (`spec_opts.go:241-249`, `Ambient = nil`). No-new-privs rides `:883-885`. Also
+   `spec_opts.go:193 s.Process.Rlimits = nil` (cri#515) — the container inherits k3s.service's
+   8 MiB (R2 [C1]/[C3] unchanged).
+3. **runc v1.4.0**: init wraps the uid drop with keep-caps — `SetKeepCaps` →
+   `setupUser` (setresuid 65532) → `ClearKeepCaps` → `ApplyCaps`
+   (`libcontainer/init_linux.go:340-364`); `ApplyCaps` (`libcontainer/capabilities/capabilities.go:109-149`)
+   sets EFFECTIVE/PERMITTED/INHERITABLE/BOUNDING from the spec then **`ResetAmbient()`** and
+   re-raises only the spec's ambient list — which CRI emptied, so ambient stays empty. NNP is
+   raised by `prctl(PR_SET_NO_NEW_PRIVS)` (`standard_init_linux.go:152-156`).
+4. **kernel execve** (`security/commoncap.c cap_bprm_creds_from_file`, v7.3): `get_file_caps`
+   begins `cap_clear(bprm->cred->cap_permitted)` (:~956 region, unconditional at every exec);
+   then `pP' = (pI & fI) | (fP & bset) | pA'` and `pE' = fE ? pP' : pA'` (:966-983, verbatim
+   kernel comments). The radiance binary carries no file caps and `pA'` is empty → **pP'=pE'=0**
+   regardless of keep-caps (that flag only guards `setresuid`, is cleared at :992, and plays no
+   role in the execve formula). NNP additionally downgrades any gain (:946-955), sealing the
+   file-caps workaround too.
+
+Net: the serve process runs `CapBnd ⊇ {IPC_LOCK}` (visible in `pods_get`/the spec — which is
+what the C06 SPEC witness legitimately reads), `CapEff = CapPrm = ∅`. **The cap is not
+"missing from the pod" — it is present at every level the CRI can express and structurally
+cannot reach the effective set at uid 65532.** The only shapes where it would: `runAsUser: 0`
+(D15 route R3 — reverses the `values.yaml:410-441` dedicated-UID ruling, owner-only) or an
+ambient-caps channel that kubelet/containerd do not have (k8s#56374, open since 2017).
+
+### Q2 ENGINE v2.4.1 — what the warning checks, what gets pinned, and what would silence it
+
+Full-tree mlock census at the tag: **two** lock sites, both `mlock2(MLOCK_ONFAULT)`;
+**`mlockall` is NEVER used and `setrlimit`/`prlimit` have zero call sites** (tree grep, closes
+the `[E9]` fact independently) [E]:
+
+- `core/device/aql.cpp:4530-4542 lock_against_swap()` — THE warning site ("`RLIMIT_MEMLOCK is
+  8.00 MiB`"): fires ONLY when `::mlock2(p, len, MLOCK_ONFAULT) != 0` (:4531); the
+  ", RLIMIT_MEMLOCK is …" clause appends whenever `rlim_cur` is finite (:4536) **without
+  consulting CapEff**; `static atomic said` = once per process (:4532-4533).
+- Called from `pin_pieces()` :4676 (`"the pinned range"`, private anon — host pools at
+  `--host-pool-mib` split per rank, and the `HostArena` stores: `core/mem/hostarena.h:1-13`
+  *"fixed-size slots of pinned host memory … Backs two stores: the KV tiers' block arena …
+  and the linear-state snapshot store"*, i.e. the prefix-cache tier AND the checkpoint store)
+  and `pin_pieces_file()` :4728 (`"the shared file range"`, tmpfs).
+- `core/format/table_copy.cpp:81` — `mlock2` of the locked **n-gram RAM copy** (the D31 tier;
+  its refusal is exactly why `--ngram-placement auto` avoids RAM — see the live note line in
+  [M]). **The D30/D18 remedy and D31 share one gate: whichever route makes lock_against_swap
+  succeed is also what unlocks the ngram RAM tier.**
+- After the swap-lock, `lock_pieces()` takes the DRIVER pin (`hsa_amd_memory_lock_to_pool`,
+  1 GiB pieces) — NOT charged to RLIMIT_MEMLOCK: engine's own law,
+  `core/engine_hostmem.h:35-37` *"for an mlock()ed copy (`mlocks`), RLIMIT_MEMLOCK unless the
+  process has CAP_IPC_LOCK. Pinned memory a card reads is a driver userptr mapping, which
+  RLIMIT_MEMLOCK does not count."* Admission sites that deliberately skip the check:
+  `kvstream_host_gate(…, mlocks=false)` (`core/kvstream/bringup.cpp:148`) and
+  `engine_bringup.cpp:542-543` ("no memlock check, since card-read pins are not charged").
+- The engine KNOWS the cap rule at its other face: `lockable_room()`
+  (`core/engine_bringup.cpp:316-337`) reads `/proc/self/status` VmLck+CapEff and blames the
+  limit only when `mlocks && !((caps >> 14) & 1)` (bit 14 = CAP_IPC_LOCK).
+
+**Would IPC_LOCK alone silence it (VmLck > 0)?** For `mlock`/`mlock2`/`mlockall`/`SHM_LOCK`
+the ONLY privilege consulted is CAP_IPC_LOCK — `CAP_SYS_RESOURCE` appears nowhere in the four
+Q1 sites and plays no role (it would only let the process RAISE its own rlimit, which the
+engine never tries). So **an EFFECTIVE IPC_LOCK suffices — but the pod shape cannot make it
+effective (Q1), so pod-scoped IPC_LOCK alone does NOT silence the warning and does not need
+CAP_SYS_RESOURCE either.** A raised rlimit (the D18 drop-in) silences it for every uid shape.
+Receipt nuance for D18's acceptance pair: `VmLck > 0` is ALREADY true today — ranges lock
+successfully until the ~8 MiB per-mm budget is exhausted; today's boot refused at
+`the pinned range 0x7efdc9e00000 (1.19 MiB)` [M], i.e. after ~6.8 MiB had already locked. The
+meaningful pair is **no boot warning + VmLck at GiB scale**, not VmLck>0.
+
+### Q3 REPO — what renders today, and every pin that watches it
+
+Chart DEFAULTS render == live pod == the C06 PIN maps, all three agreeing today:
+pod `{fsGroup: 65532, fsGroupChangePolicy: OnRootMismatch, runAsGroup: 65532, runAsUser:
+65532, seccompProfile: Unconfined, supplementalGroups: [486]}`; serve container
+`{allowPrivilegeEscalation: false, capabilities: {drop: [ALL], add: [IPC_LOCK]}}`
+(`charts/radiance/values.yaml:563-585`, the container FORM); fetch-init drop-ALL, no add
+(`:643-650`). Live `pods_get gpu-radiance-i4r-76465c6555-976qc` (node `gpu`, today): byte-
+identical, `radiance:2.4.1`, and the boot log STILL carries
+`W[0] device: the pinned range … (mlock2: Cannot allocate memory), RLIMIT_MEMLOCK is 8.00 MiB`,
+`system … cgroup memory 110.00 GiB | memlock 8.00 MiB` and
+`I note memlock-limited …` [M]. **There is no caps channel to author and nothing to add: the
+lane blocks in `services/gpu/prod/values.yaml` carry NO securityContext at all** (the grep hits
+`:932-942`/`:1027-1033` are open-webui and an mcp podTemplate, not radiance) — caps are chart
+FORM (one edit = every release, the D6 blast radius), and per Q1 no per-pod field exists that
+could make the cap effective anyway.
+
+**TEST-AUTHORITY BLAST RADIUS (dev/test handoff list).** Everything that reddens if the caps/
+securityContext SET is touched — the handoff list if any future ruling changes it (for D30-as-
+asked, "keep IPC_LOCK where it is", this list is already green and stays green):
+
+1. `charts/radiance/tests/test_render.py:113-124` `test_ac2_container_capabilities_and_escalation` — drop==[ALL], IPC_LOCK∈add, allowPrivilegeEscalation is False (chart-defaults render).
+2. `charts/radiance/tests/test_render.py:86-110` `test_ac2_pod_security_context` — seccomp Unconfined, `supplementalGroups == R.SUPPLEMENTAL_GROUPS` (testlib `:290` = [486]), runAsUser/runAsGroup int≠0, fsGroup int.
+3. C06 block `test_render.py:570-760`: `MEMLOCK_TOKENS` `:585`; `PIN_POD_SC`/`PIN_SERVE_SC`/`PIN_INIT_SC` `:594-604`; `test_c06_caps_spec_witness_reaches_every_release` (parameterized over `R.ALL_LANE_NAMES` = all SEVEN lanes — per-lane renders); `test_c06_planted_cap_removal_reddens_naming_the_lane`; `test_c06_security_context_zero_diff_guard` (render EQUALS the PIN maps — **any caps/secCtx value edit in the FORM reddens pod, serve and init separately**); `test_c06_note_states_the_settled_chain_and_the_seven_lanes` (prose authority: notes must keep claim (i) no PodSpec field sets RLIMIT_MEMLOCK, (ii) cap ships + live-verified, (iii) **the raise is a NODE drop-in, owner-executed, full-node roll**, and the `mlocks = false` admission); `test_c06_no_effectiveness_claim_anywhere_touched` (reddens any surface implying "IPC_LOCK ⇒ mlock works" or a swap-lock "no drop-in needed" window); `test_c06_decoupling_no_memlock_condition_in_the_lane_surfaces` (lane values + catalog rows must not carry `mlocks`/`IPC_LOCK`/`RLIMIT_MEMLOCK`).
+4. `charts/radiance/tests/test_c03_generic_shell.py:638` + `:698` — the invariance legs compare `securityContext` (serve container field + init container field) byte-equal against the fixtures.
+5. `charts/radiance/tests/evidence/pre-move-render-radiance.yaml:107-111,169-186` and `pre-move-render-radiance-q27.yaml:91-95,152-154` — immutable pre-move fixtures pinning `IPC_LOCK`/runAsUser/seccomp bytes (capture law: NEVER edited; a new era re-captures via `capture_c03_fixtures.py`, whose `:9` lists securityContext among the byte-equal properties).
+6. Notes prose read by leg 3: `.agents/notes/radiance-host-tuning.md` §2, `radiance-on-target-acceptance.md`, `radiance-multi-instance-roster.md`, plus `charts/radiance/templates/NOTES.txt` ("no drop-in needed" needle).
+
+NOT pod-cap authorities (do not touch for this): `tests/pipeline-models/surface.sh` `capabilities` hits = the MODEL CATALOG's input/output/tools keys; `charts/llama-swap/values.yaml:1130` + `charts/llama-swap/tests/test_cf143_naming_flip.py:386` = another chart's own caps note (its realized-caps wording, unchanged by radiance FORM edits).
+
+### Q4 VERDICT — NO. Pod-scoped IPC_LOCK is not an ALTERNATIVE to the D18 drop-in; it is TODAY'S SHAPE, and it is inert by kernel+CRI design
+
+Chain: kernel exempts only an **effective** CAP_IPC_LOCK holder (v7.3 mlock.c:40-47/654/777-778/817
++ commoncap.c:82) [K] → the CRI gives bounding/effective/permitted, clears ambient, and the
+execve formula at uid 65532 without file caps yields pP'=pE'=0 (containerd
+container_create.go:873-879 + oci spec_opts + runc init_linux/capabilities + commoncap.c
+:966-983) [RT] → the engine's `mlock2` therefore hits the 8 MiB budget and prints — still, on
+today's pod [M][E] → the warning is silenced only when the lock SUCCEEDS, which needs either
+the uid-0 shape (owner-reversed D15 R3, not chosen) or a raised inherited rlimit (D18).
+`CAP_SYS_RESOURCE` is never consulted on the mlock paths; adding caps beyond IPC_LOCK changes
+nothing. **D18's node drop-in stands as the only live remedy for the swap-lock**, with its
+documented blast radius; the residual it uniquely covers vs any hypothetical per-pod route:
+it raises the inherited rlimit for EVERY workload on node `gpu` (all pods inherit k3s.service;
+none of them can express the cap effectively as non-root either), and it needs zero per-workload
+edits. The cgroup law is identical under both routes — locked bytes count against the pod's
+`memory.max`/`memory.unevictable` (engine `cgroup_least_room` [E]; today's print
+"cgroup memory 110.00 GiB" [M]) — cf-143 D30 class, already inside the printed budgets.
+**Acceptance shape stays D18's, refined:** after the drop-in, the boot warning must not
+reappear AND VmLck must be at GiB scale (VmLck>0 alone is already true — ~8 MiB locks before
+the budget bites; Q2). Forward link: whatever route lands is also the gate on D31's ngram RAM
+tier (same `mlock2`, `table_copy.cpp:81`).
+
+Scout notes: (a) U-14 (distro-build caveat, openSUSE `-1-default`) is now the only remaining
+kernel-side unknown and the A/B probe in R2.4 settles it without the changelog;
+(b) the live i4r pod chain today (`5fsz4` → Completed at 47h, `976qc` Running since
+17:56Z, one `Unknown` sibling) is ordinary Recreate churn but worth the receipt owner's eye
+if a D18-after read wants a stable pod to read.
