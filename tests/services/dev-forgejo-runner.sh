@@ -870,7 +870,11 @@ fi
 # surviving dind/DOCKER_HOST/socket/dind-config fails this leg loudly at
 # render time. C22 grew the contract: persistence.dind-config (the daemon.json
 # volume) is the fourth null-out — a survived entry would bolt a dead
-# ConfigMap volume onto the host pod.
+# ConfigMap volume onto the host pod. The disk-hygiene bundle (2026-12-05)
+# grew it to five: initContainers.docuum, the image-store sidecar — the
+# library's own dependsOn validation refuses the four-null render once the
+# sidecar exists (docuum dependsOn the nulled dind), so the fifth null-out is
+# proven by this render passing with it.
 if [ "$skip_helm" -eq 1 ]; then
   skip "t16: host-backend companion not run (dependency update unavailable)"
 else
@@ -879,12 +883,13 @@ else
       --set "bitwardenIds.runner-token=$TEST_UUID_DEV" \
       --set runner.backend=host \
       --set 'app-template.controllers.runner.initContainers.dind=null' \
+      --set 'app-template.controllers.runner.initContainers.docuum=null' \
       --set 'app-template.controllers.runner.containers.runner.env.DOCKER_HOST=null' \
       --set 'app-template.persistence.socket=null' \
       --set 'app-template.persistence.dind-config=null' \
     >"$host_out" 2>"$WORK/runner-render-host.err"; then
     tail -n 30 "$WORK/runner-render-host.err" >&2
-    fail "t16: helm template of $RUNNER (runner.backend=host with the four slice null-outs) failed (log kept at $WORK/runner-render-host.err)"
+    fail "t16: helm template of $RUNNER (runner.backend=host with the five slice null-outs) failed (log kept at $WORK/runner-render-host.err)"
   fi
   if python3 - "$host_out" "$WORK/host-count" <<'PY'
 import sys, yaml
@@ -2178,9 +2183,13 @@ else
   fi
   # Gate teeth, measured: the persistence.dind-config null-out is DELIBERATELY
   # not set — the surviving docker-only structure must fail the render by name.
+  # The docuum null-out IS set: its dependsOn: dind fails the library's own
+  # validation ahead of the C03 gate and would mask which fence fired, so the
+  # teeth probe nulls it to keep dind-config the lone survivor the gate names.
   if "$helm_bin" template host-gate-probe "$runner_copy" --set "bitwardenIds.runner-token=$TEST_UUID_DEV" \
       --set runner.backend=host \
       --set 'app-template.controllers.runner.initContainers.dind=null' \
+      --set 'app-template.controllers.runner.initContainers.docuum=null' \
       --set 'app-template.controllers.runner.containers.runner.env.DOCKER_HOST=null' \
       --set 'app-template.persistence.socket=null' >"$gate_err" 2>&1; then
     fail "t22: a host render with the persistence.dind-config null-out LOST rendered green — the C03-era gate must refuse it (the volume would dangle a self-gated-away ConfigMap on a host pod; cf-159 C22)"
