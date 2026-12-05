@@ -27,9 +27,9 @@
     },
     "card": "6yXNGtzzjz3R4TFx2",
     "claim": {
-      "set_id": "6a89216c-2ad1-4597-ba8f-1f19903fe012",
+      "set_id": "b83d17e4-e728-4d65-91b7-1cc06636b0da",
       "pipelines": null,
-      "note": "scheduled spawn, inbox-direct launch; card Inbox -> Executing 2026-12-03T00:46Z; server-restart self-takeover re-registration 2026-12-03T07:02Z (superseded setId 6985c304-17e6-4f0d-b91d-378f5a954ec1); plan-session takeover 2026-12-03T14:47Z — the coordinator row ses_dc6b3c139ffeBH33LMJykNwkic/setId c295849e-f7e7-4f11-b84a-0772b45b4475 read DEAD in pipeline_status, so the write-guard stopped ticket-folder writes (RUN SUPERSEDED); the owner answered the one sanctioned question yes and the planner session ses_dc3ea2b52ffeXNXziQjrReOkcM registered fresh under AD-168 (newest registration wins; the coordinator performs its own re-registration when it resumes); coordinator re-registration 2026-12-03T15:44Z landed as setId 6a89216c-2ad1-4597-ba8f-1f19903fe012 — registry names the coordinator holder (supersededSetId e33f0535), ownership closed"
+      "note": "scheduled spawn, inbox-direct launch; card Inbox -> Executing 2026-12-03T00:46Z; server-restart self-takeover re-registration 2026-12-03T07:02Z (superseded setId 6985c304-17e6-4f0d-b91d-378f5a954ec1); plan-session takeover 2026-12-03T14:47Z — the coordinator row ses_dc6b3c139ffeBH33LMJykNwkic/setId c295849e-f7e7-4f11-b84a-0772b45b4475 read DEAD in pipeline_status, so the write-guard stopped ticket-folder writes (RUN SUPERSEDED); the owner answered the one sanctioned question yes and the planner session ses_dc3ea2b52ffeXNXziQjrReOkcM registered fresh under AD-168 (newest registration wins; the coordinator performs its own re-registration when it resumes); coordinator re-registration 2026-12-03T15:44Z landed as setId 6a89216c-2ad1-4597-ba8f-1f19903fe012 — registry names the coordinator holder (supersededSetId e33f0535), ownership closed; SECOND server-restart takeover 2026-12-04T00:47Z: row 6a89216c read dead after the overnight restart (deadAt stamp, alerted), sanctioned self-takeover re-registration landed as setId b83d17e4-e728-4d65-91b7-1cc06636b0da (takeover:true); the only interrupted surface was the HITL question re-ask — all work was already committed (6 commits, tip 5a4fdd8ad, tree clean); THIRD restart takeover 2026-12-05: row b83d17e4 read dead after a second overnight restart (again mid-HITL-question), self-takeover re-registration landed as setId 7f291db8-763f-41e7-9f49-4e48074a7fa9 (takeover:true) — still zero uncommitted work lost, HITL re-ask is the only pending surface; FOURTH restart takeover 2026-12-05: row 7f291db8 read dead (third overnight restart, question cancelled 'location shut down'), self-takeover re-registration setId 0027b959-94af-472c-b820-aa97b9b39af2; HITL ask made DURABLE on the card as comment HZW7KKndzvWwg8FJs (answering on the card resumes the run) — no Awaiting Answers list exists on the board, so the card stays in Executing with the standing registration"
     },
     "lifecycle": {
       "source": "card Lifecycle checklist (v12.78 merged form, live at claim)",
@@ -140,7 +140,7 @@
       ]
     }
   },
-  "blocked": [],
+  "blocked": ["waiting: owner HITL Final-Review answer, posted durably as card comment HZW7KKndzvWwg8FJs after 3 restart-interrupted question calls; on 'accept' -> card to Review + closing comment + pipeline_release(done); on rework -> route through pipeline"],
   "plan_approval": {
     "approved_at": "2026-12-03T16:05:00+00:00",
     "by": "owner (batched question round)",
