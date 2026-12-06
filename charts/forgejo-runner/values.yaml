@@ -419,11 +419,22 @@ app-template:
             capabilities:
               drop:
                 - ALL
+      # Voluntary-eviction ceiling for the poller fleet (run524 dossier
+      # thread 4 Leg B): a node drain takes at most one capacity-1 runner
+      # at a time and the rest keep polling. Voluntary disruption only —
+      # hard eviction, OOM and node loss still SIGKILL mid-job; this is
+      # drain hygiene, not the zombie-sweep cure. Verified field on the
+      # vendored app-template 5.0.1 (controllers.<name>.podDisruptionBudget
+      # renders a policy/v1 PDB from a non-empty block; that schema has no
+      # enabled key).
+      podDisruptionBudget:
+        maxUnavailable: 1
       pod:
         # Short and explicit on purpose (ruling 4): an ArgoCD sync must
-        # never hang on a terminating pod — the 30m/5m runner timeouts in
-        # the config bound the work, and in-flight jobs get the 5m
-        # shutdown window.
+        # never hang on a terminating pod. The runner's shutdown_timeout
+        # (240s, config template) must stay strictly below this grace so
+        # the daemon's post-drain terminal UpdateTask lands before the
+        # kubelet SIGKILL (run524 dossier thread 4 F4/Leg A).
         terminationGracePeriodSeconds: 300
         securityContext:
           # uid-1000 runner image vs node-owned fresh local-path VCT
