@@ -278,6 +278,13 @@ const SANCTIONED_STOP_TEXT = "card-runner: question unanswered >15 min; recorded
 // ACTIVE_MAP_FALLBACK_PORT, different meaning: a probe candidate there, a
 // write target here.
 const OPENCHAMBER_BOUND_PORT = 4096;
+// The OpenChamber SERVER's own port — the target of the worktree task-title leg
+// only. C03 probe (live 2026-12-06): `openchamber serve --port 3000` runs with
+// OPENCODE_HOST=http://127.0.0.1:4096, and /api/git/* is OpenChamber's own
+// surface (absent from the opencode OpenAPI), so the git-config title store has
+// no 4096 form. Reachable credential-free from localhost, unlike the session
+// routes.
+const OPENCHAMBER_SERVER_PORT = 3000;
 
 function finiteNum(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
@@ -925,7 +932,11 @@ async function settleFormAction(env: any, args: any): Promise<any> {
   if (typeof env?.sessionFormCancel === "function") {
     try {
       await env.sessionFormCancel({ sessionID, formId, message });
-      return { ok: true, settled: true, via: "session.form.cancel" };
+      // Branch (a) never interrupts: interrupt?resume=false is a second HTTP
+      // call, so args.interrupt has no effect on this path and reporting a
+      // defaulted `false` here is what keeps the operand's scope honest (the
+      // schema says the leg fires only after an HTTP settle).
+      return { ok: true, settled: true, via: "session.form.cancel", interrupted: false };
     } catch (err: any) {
       return { ok: false, settled: false, reason: `session.form.cancel failed: ${String(err?.message ?? err?.code ?? err)}` };
     }
@@ -951,9 +962,92 @@ async function settleFormAction(env: any, args: any): Promise<any> {
   }
 }
 
+// The rename leg (C03, criterion 8). The probe settled the mechanism on this
+// host (opencode 2.4.4 + @openchamber/web 2.8.0, live 2026-12-06):
+//  - `PATCH /api/session/{id} {title}` is the ONLY title route (the live OpenAPI
+//    has no rename path; operationId session.update) and it is what OpenChamber's
+//    own renameSession calls, so the ROUTE is not the bug — the PROCESS is. The
+//    same PATCH on the CLI service (:49374) answered 204 and moved the record
+//    (one session db, every server process reads it) while the OpenChamber-bound
+//    stream carried ZERO session.renamed; on the OpenChamber-bound process
+//    (:4096) it emitted exactly one durable session.renamed, the event the UI
+//    list translates (record-new/list-old was the reported symptom).
+//  - The worktree label is a SECOND, independent store: getWorktrees renders each
+//    row's `title` from git config branch.<branch>.description, and
+//    PUT /api/git/worktrees/title writes it beside an agent-authored shadow so a
+//    user description is never overwritten. Probed: applied:true, and the same
+//    read the UI consumes showed the new title at once.
+async function renameAction(env: any, args: any): Promise<any> {
+  const sessionID = shortStr(args?.sessionID);
+  const title = shortStr(args?.title);
+  if (sessionID === null || title === null) return { ok: false, renamed: false, reason: "invalid_input", error: "rename needs sessionID and title" };
+  const stores: string[] = [];
+  const notes: string[] = [];
+  let via: string;
+  if (typeof env?.sessionUpdate === "function") {
+    // A mounted surface IS the process-correct leg (this plugin loads in every
+    // server process, and the host it is mounted in serves the session), so its
+    // failure is the verdict. Falling through to the HTTP port behind it would
+    // write through a stream that may not fan out and still report success — the
+    // exact false-positive this chunk exists to stop.
+    try {
+      await env.sessionUpdate({ sessionID, title });
+    } catch (err: any) {
+      return { ok: false, renamed: false, reason: `session.update failed: ${String(err?.message ?? err?.code ?? err)}` };
+    }
+    via = "session.update";
+    stores.push("session.title");
+  } else {
+    // The fallback is the documented shape, not the working one on a host whose
+    // session routes demand basic auth (measured 2026-12-06: credential-free GET
+    // on :4096 answers 401). This leg never reads the service.json password —
+    // the C02 credential law — so on such a host it answers renamed:false with
+    // the status it saw, which is why the mounted seam above is load-bearing.
+    if (typeof env?.fetch !== "function") return { ok: false, renamed: false, reason: "rename surface absent" };
+    const target = `http://127.0.0.1:${OPENCHAMBER_BOUND_PORT}/api/session/${encodeURIComponent(sessionID)}`;
+    try {
+      const res = await env.fetch(target, { method: "PATCH", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ title }) });
+      if (res?.ok !== true) return { ok: false, renamed: false, reason: `PATCH ${target} answered ${String(res?.status ?? "no response")}` };
+    } catch (err: any) {
+      return { ok: false, renamed: false, reason: `rename transport failed: ${String(err?.message ?? err?.code ?? err)}` };
+    }
+    via = "http-patch";
+    stores.push("session.title");
+  }
+  // Store 2 rides the session's own location, so the caller passes no third
+  // operand; a leg that does not land is a NOTE, never a renamed:false — the
+  // record rename already happened, and pretending otherwise would make the
+  // caller rename a session that is already renamed.
+  let directory: string | null = null;
+  try {
+    const record = await env?.getSession?.(sessionID);
+    directory = shortStr(record?.location?.directory ?? record?.directory);
+  } catch {
+    directory = null; // a record read is optional here; the store is, too
+  }
+  if (directory === null) {
+    notes.push("worktree task title not attempted (no directory on the session record)");
+  } else if (typeof env?.fetch !== "function") {
+    notes.push("worktree task title not attempted (no fetch transport)");
+  } else {
+    const target = `http://127.0.0.1:${OPENCHAMBER_SERVER_PORT}/api/git/worktrees/title?directory=${encodeURIComponent(directory)}`;
+    try {
+      const res = await env.fetch(target, { method: "PUT", headers: { accept: "application/json", "content-type": "application/json" }, body: JSON.stringify({ title, by: "agent" }) });
+      const body = res?.ok === true ? await res.json().catch(() => null) : null;
+      if (res?.ok === true && body?.applied === true) stores.push("branch.description");
+      else if (body?.applied === false) notes.push("worktree task title left as-is: the branch carries a user-authored description");
+      else notes.push(`worktree task title leg answered ${String(res?.status ?? "no response")}`);
+    } catch (err: any) {
+      notes.push(`worktree task title leg failed: ${String(err?.message ?? err?.code ?? err)}`);
+    }
+  }
+  return { ok: true, renamed: true, via, stores, notes };
+}
+
 // The verb's action dispatch. The read stays exactly what C01 defined — a pure
 // read that writes nothing; the write legs mutate plugin-owned .pipeline files
-// through the existing writers, or one session Form through a settle surface —
+// through the existing writers, or one session Form through a settle surface, or
+// one session title plus its worktree branch title through the rename surfaces —
 // never a run row, never the board (board moves are the reconciler's, never a
 // verb write's). An action this verb does not implement is refused BY NAME:
 // answering the read payload to a write request would read to the caller as
@@ -964,7 +1058,8 @@ async function reconcileAction(env: any, args: any, context: any): Promise<any> 
   if (action === "record-awaiting") return recordAwaitingAction(env, args);
   if (action === "clear-question") return clearQuestionAction(env, args);
   if (action === "settle-form") return settleFormAction(env, args);
-  return { ok: false, reason: "unsupported_action", error: `action "${action}" is not implemented; pipeline_reconcile_state ships read|record-awaiting|clear-question|settle-form` };
+  if (action === "rename") return renameAction(env, args);
+  return { ok: false, reason: "unsupported_action", error: `action "${action}" is not implemented; pipeline_reconcile_state ships read|record-awaiting|clear-question|settle-form|rename` };
 }
 
 export async function joinRun(env: any, sessionID: string): Promise<{ cardId: string; setId: string; planFolder: string; dumpFile: string } | null> {
@@ -1113,7 +1208,7 @@ function verbDefinitions(): any[] {
       schema: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["read", "record-awaiting", "clear-question", "settle-form"], description: "read (the default when omitted) = the pure session-state read; record-awaiting = append one awaiting-answers.jsonl row through the alerts writer (cardId + sessionID required; questionExcerpt and reason pass through, reason defaulting to the writer's text); clear-question = remove the C08 question record for sessionID (idempotent: a re-clear of a cleared record is a no-op success); settle-form = settle sessionID's formId with the sanctioned stop message (see the verb description; optional interrupt:true adds the interrupt?resume=false leg). An unknown action is refused by name — a write request never receives the read payload as a fake success" },
+          action: { type: "string", enum: ["read", "record-awaiting", "clear-question", "settle-form", "rename"], description: "read (the default when omitted) = the pure session-state read; record-awaiting = append one awaiting-answers.jsonl row through the alerts writer (cardId + sessionID required; questionExcerpt and reason pass through, reason defaulting to the writer's text); clear-question = remove the C08 question record for sessionID (idempotent: a re-clear of a cleared record is a no-op success); settle-form = settle sessionID's formId with the sanctioned stop message (see the verb description; optional interrupt:true adds the interrupt?resume=false leg of the HTTP fallback); rename = write sessionID's title (sessionID + title required). An unknown action is refused by name — a write request never receives the read payload as a fake success" },
           scope: { type: "string", enum: ["running", "all", "cards"], description: "read only: running (the default) = the set the Reconcile walk acts on: non-terminal rows plus the marked reconciler, each row's holder and its top-level coord session; all = the explicit aggregate of every row and every listed session (the widest read, the one that can answer counts-only under the byte bound, and the only one whose Form reads are bounded — past 40 reads the rest report hasForm:false and the answer's notes carry formsSkipped=<n>); cards = narrow to cards:[…] or cardId" },
           cards: { type: "array", items: { type: "string" }, description: "read only: card ids to narrow to (scope:\"cards\")" },
           cardId: { type: "string", description: "read: single-card shorthand for scope:\"cards\"; record-awaiting: the card the awaiting-answers row names (required there)" },
@@ -1123,15 +1218,13 @@ function verbDefinitions(): any[] {
           reason: { type: "string", description: "record-awaiting: the row's reason; the writer's own default applies when omitted" },
           formId: { type: "string", description: "settle-form: the pending Form to settle — the pendingForm.id the read answers" },
           message: { type: "string", description: "settle-form: stop message override; omitted sends the ONE sanctioned boards spelling byte-for-byte" },
-          interrupt: { type: "boolean", description: "settle-form: true ONLY when the session may be mid-turn — after a successful settle also POSTs the interrupt leg with resume=false (never resume:true); false/omitted never interrupts" },
+          interrupt: { type: "boolean", description: "settle-form only: true ONLY when the session may be mid-turn — after a successful settle on the HTTP fallback leg it also POSTs the interrupt leg with resume=false (never resume:true). The mounted session.form.cancel path is a single host call and never interrupts: interrupt has no effect there and the answer reports interrupted:false" },
+          title: { type: "string", description: "rename: the new session title. The action writes the session record through the title route OpenChamber itself uses (so the durable session.renamed event reaches the UI list) and, where the session's location is a worktree-backed branch, the branch task title beside it; it never overwrites a user-authored branch description. Answers {renamed:true, stores:[…]} naming what it touched, or {renamed:false, reason}" },
         },
         additionalProperties: false,
       },
-      // The reconcile payload IS the answer: a stringified `content` copy would
-      // double the bytes the caller's own reconcileByteCap measures against it.
-      bare: true,
       blurb:
-        "Read the whole Reconcile session-state leg in ONE call: the registry rows, the slim session records the matrix decides on, each parked session's pending Form, and liveness DERIVED under a floor that fails toward ALIVE. Per run: {cardId, run, cardLink, branch, remote, prUrl, location} — cardLink is the canonical /b/<board_id>/<board_slug>/<card_id> form built from config (null when no board id is known: this read never calls the board), branch is the git branch when the row's location proves one and the slug otherwise (branch == slug), remote is read from that location's git config, and prUrl is present ONLY when the forge leg is enabled and genuinely answers. Liveness is never pulsed and never an enum: `alive` is the default, `gone` needs a terminal session field ∧ a terminal registry row ∧ no fresher generation on the card, measured through the jump-checked clock, and a detected clock jump WITHHOLDS the verdict. The per-process active map is a best-effort accelerator reported as activeMapSource (corroborated-list | inferred-unavailable | unreachable): absence from every reachable map is NEVER sufficient for gone, and server.activeHere only reports that the asking session was SEEN (in a reachable map or the record set) — never that it is live. Sessions come back hard-bounded and slim ({id, title, agent, parentID, subagentCount, directory, metadata:{card, cardNumber, slug, variant, provider, pipelineDispatcher, pipelineNoop}, time:{created, updated, busy, idle}, outcome, hasForm, pendingForm}) — subagents counted not enumerated, pendingForm carrying {id, kind, askedAt} so a parked session needs no second read, and no transcript/token/cost surface anywhere. An answer that would exceed reconcileByteCap sheds WHOLE sections in decision-cost order and names the rung in its notes (rung=parkedOnly|cardsOnly|counts plus formsSkipped=<n>, alongside the measured size and the cap); a shed section drops its key whole, so a partial record set is never shipped. The parked sessions and their pendingForm operands survive longest, then the rows, and only then does the answer become counts; under scope:\"all\" the order is full → cardsOnly → counts. A parked holder also carries pendingForm on its run, so matrix row 1 stays settle-able on every rung and on the record-only degrade. A pure read: it writes no row and no audit event, so a claim-time pre-check and a tick call it the same way. The same verb carries the reconciler-side write legs the 2026-11-30 tick could not reach: record-awaiting appends exactly one awaiting-answers.jsonl row through the alerts leg's writer (cardId + sessionID; questionExcerpt/reason pass through), clear-question removes a session's C08 question record (idempotent — a re-clear is a no-op success), and settle-form settles sessionID's formId with the ONE sanctioned stop message byte-for-byte (or your explicit message), preferring the host's mounted Form-cancel surface and falling back to the DELETE /api/session/<id>/form/<formId> route on the fixed OpenChamber-bound target, with the interrupt?resume=false leg ONLY when interrupt:true. When no settle path is reachable the action answers {settled:false, reason} and never a fake settled:true — the reconciler's documented shell leg (opencode api delete /api/session*/form*) stays the sanctioned fallback for that tick. The write legs touch plugin-owned .pipeline files through the existing writers and one session Form — never a run row, never the board.",
+        "Read the whole Reconcile session-state leg in ONE call: the registry rows, the slim session records the matrix decides on, each parked session's pending Form, and liveness DERIVED under a floor that fails toward ALIVE. Per run: {cardId, run, cardLink, branch, remote, prUrl, location} — cardLink is the canonical /b/<board_id>/<board_slug>/<card_id> form built from config (null when no board id is known: this read never calls the board), branch is the git branch when the row's location proves one and the slug otherwise (branch == slug), remote is read from that location's git config, and prUrl is present ONLY when the forge leg is enabled and genuinely answers. Liveness is never pulsed and never an enum: `alive` is the default, `gone` needs a terminal session field ∧ a terminal registry row ∧ no fresher generation on the card, measured through the jump-checked clock, and a detected clock jump WITHHOLDS the verdict. The per-process active map is a best-effort accelerator reported as activeMapSource (corroborated-list | inferred-unavailable | unreachable): absence from every reachable map is NEVER sufficient for gone, and server.activeHere only reports that the asking session was SEEN (in a reachable map or the record set) — never that it is live. Sessions come back hard-bounded and slim ({id, title, agent, parentID, subagentCount, directory, metadata:{card, cardNumber, slug, variant, provider, pipelineDispatcher, pipelineNoop}, time:{created, updated, busy, idle}, outcome, hasForm, pendingForm}) — subagents counted not enumerated, pendingForm carrying {id, kind, askedAt} so a parked session needs no second read, and no transcript/token/cost surface anywhere. The bound measures the PAYLOAD — the object the action produced, before the transport `content` key is attached — and an answer whose payload would exceed reconcileByteCap sheds WHOLE sections in decision-cost order and names the rung in its notes (rung=parkedOnly|cardsOnly|counts plus formsSkipped=<n>, alongside the measured size and the cap); a shed section drops its key whole, so a partial record set is never shipped. The parked sessions and their pendingForm operands survive longest, then the rows, and only then does the answer become counts; under scope:\"all\" the order is full → cardsOnly → counts. A parked holder also carries pendingForm on its run, so matrix row 1 stays settle-able on every rung and on the record-only degrade. A pure read: it writes no row and no audit event, so a claim-time pre-check and a tick call it the same way. The same verb carries the reconciler-side write legs the 2026-11-30 tick could not reach: record-awaiting appends exactly one awaiting-answers.jsonl row through the alerts leg's writer (cardId + sessionID; questionExcerpt/reason pass through), clear-question removes a session's C08 question record (idempotent — a re-clear is a no-op success), and settle-form settles sessionID's formId with the ONE sanctioned stop message byte-for-byte (or your explicit message), preferring the host's mounted Form-cancel surface and falling back to the DELETE /api/session/<id>/form/<formId> route on the fixed OpenChamber-bound target, with the interrupt?resume=false leg of that HTTP fallback ONLY when interrupt:true (the mounted surface is a single host call and answers interrupted:false). When no settle path is reachable the action answers {settled:false, reason} and never a fake settled:true — the reconciler's documented shell leg (opencode api delete /api/session*/form*) stays the sanctioned fallback for that tick. rename writes sessionID's title where the title actually lives: PATCH /api/session/<id> {title} is the ONLY title route (the host has no rename path) and it is what OpenChamber's own rename calls, so what decides whether the UI list moves is the PROCESS, not the route — a rename issued by the sibling server updates the record and emits no durable session.renamed, which is the record-new/list-old symptom this retires. The action therefore drives the mounted session.update (the plugin loads in every server process, so the rename goes out of the process serving that session) and falls back to the title route on the OpenChamber-bound target; where the session's location is a worktree-backed branch it also writes the worktree label's own store, branch.<branch>.description, through PUT /api/git/worktrees/title on the OpenChamber server, beside its agent-authored shadow so a user-authored description is never overwritten. Rename answers {renamed:true, via, stores:[session.title|branch.description], notes} naming what it touched, or {renamed:false, reason} — never a rename it did not perform. Whatever the action, the caller-visible answer is the `content` string every pipeline_* verb carries (the host delivers only that string), so read `content` and never a bare object field. The write legs touch plugin-owned .pipeline files through the existing writers, one session Form, and one session title with its worktree branch title — never a run row, never the board.",
     },
     {
       name: "pipeline_status",
@@ -1165,7 +1258,12 @@ export function buildVerbSpecs(env: any): any[] {
         } catch (err: any) {
           result = { ok: false, reason: "error", error: String(err?.code ?? err?.message ?? err) };
         }
-        return d.bare === true ? result : { ...result, content: JSON.stringify(result) };
+        // Uniform across every verb, no per-verb exception: the host hands the
+        // caller ONLY this content string, so a verb that returned a bare object
+        // delivered the literal "undefined" (measured live 2026-12-06, which is
+        // what killed the flag). The spread copy stays in-process — only the
+        // string crosses the boundary, so this is not a doubled payload.
+        return { ...result, content: JSON.stringify(result) };
       },
     };
     // The lease era's contract carried the schema under both field names

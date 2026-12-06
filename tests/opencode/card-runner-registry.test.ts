@@ -767,6 +767,33 @@ describe("g5: the pipeline_* inventory is EXACTLY FOUR tools — pipeline_heartb
     assert.ok(!names.includes("pipeline_heartbeat"), "pipeline_heartbeat is not registered (retired)");
     await o.cleanup();
   });
+  it("the transport wrapper: EVERY registered verb's execute returns { ...payload, content } with content a string — no per-verb bare exception survives (C03 wrapper ruling)", async () => {
+    // Live defect 2026-12-06: with the bare flag the host delivered the literal
+    // string "undefined" for the reconcile read — the host ships ONLY the
+    // content string to callers, so a bare verb ships nothing. The flag and its
+    // branch are deleted entirely; this arm is the drift guard that keeps them
+    // deleted: a future bare verb fails HERE, naming itself.
+    const o = await makeEnv();
+    const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir });
+    await setupBounded(ctx);
+    const specs = (seen.toolSpecs as any[]).filter((s: any) => String(s.name ?? "").startsWith("pipeline_"));
+    // Safe operands per verb: the read answers; the write verbs' guards refuse
+    // empty args — the wrapper law binds the ANSWER SHAPE whatever the payload says.
+    const safeArgs: Record<string, any> = {
+      pipeline_claim: {},
+      pipeline_release: {},
+      pipeline_reconcile_state: { action: "read", scope: "all" },
+      pipeline_status: {},
+    };
+    const offenders: string[] = [];
+    for (const spec of specs) {
+      const res = await spec.execute(safeArgs[String(spec.name)] ?? {}, { session: { id: "ses_wrapper" } });
+      if (typeof res?.content !== "string") offenders.push(`${spec.name}: content is ${typeof res?.content}, not the string the host delivers`);
+      if ("bare" in spec) offenders.push(`${spec.name}: the spec still carries the deleted bare flag`);
+    }
+    assert.deepEqual(offenders, [], `pipeline_claim, pipeline_reconcile_state, pipeline_release and pipeline_status must ALL return { ...payload, content: JSON.stringify(payload) } — offenders: ${JSON.stringify(offenders)}`);
+    await o.cleanup();
+  });
 });
 
 // ============================================================================
@@ -872,6 +899,17 @@ function writeGitFixture(runtimeDir: string, branch: string, remoteUrl?: string)
   }
 }
 
+// The transport wrapper (C03 wrapper ruling): buildVerbSpecs().execute returns
+// { ...payload, content: JSON.stringify(payload) } for EVERY verb — the host
+// delivers only the content string, so a bare verb arrives as nothing. The
+// reconcileByteCap law and every payload-shape pin bind to the PAYLOAD (what the
+// verb produced before the transport key is added); stripping the duplicate is
+// byte-identical to the implementation's own pre-wrapper measurement.
+function payloadOf(result: any): any {
+  const { content: _transport, ...payload } = result ?? {};
+  return payload;
+}
+
 // The drift guard's extractor: the quoted sanctioned stop message lifted from
 // .rulesync/skills/boards/SKILL.md's "Sanctioned stop" paragraph (the
 // question-cancel message quoted there — the ONE normative spelling; the
@@ -952,9 +990,9 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         const spec = seen_spec(ctx, "pipeline_reconcile_state");
         const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
         assert.deepEqual(
-          Object.keys(r).sort(),
+          Object.keys(payloadOf(r)).sort(),
           ["cards", "config", "scope", "server", "sessions"],
-          `the result's top-level keys are exactly the slim contract — got ${JSON.stringify(Object.keys(r).sort())}`,
+          `the result's payload keys are exactly the slim contract (the wrapper's content key is transport, not contract) — got ${JSON.stringify(Object.keys(payloadOf(r)).sort())}`,
         );
         assert.equal(r.scope, "all");
         const serial = JSON.stringify(r);
@@ -1045,8 +1083,8 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
           }));
         }
         const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
-        const n = JSON.stringify(r).length;
-        assert.ok(n <= cap, `the rendered result is ${n} bytes, under the ${cap}-byte cap`);
+        const n = JSON.stringify(payloadOf(r)).length;
+        assert.ok(n <= cap, `the payload is ${n} bytes, under the ${cap}-byte cap (content is transport: the bound measures the payload the verb produced)`);
         assert.equal(r.overflow, true, "a cap-overflow read answers as the overflow shape");
         for (const k of ["registryCount", "runningCount", "awaitingCount"]) {
           assert.ok(Number.isInteger(r[k]), `the overflow answer names ${k}`);
@@ -1057,7 +1095,8 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
           `a note states the measured size (${n}) and the cap (${cap})`,
         );
         const slim = await spec.execute({ action: "read", scope: "running" }, { session: { id: "ses_self" } });
-        assert.ok(JSON.stringify(slim).length <= cap, `the running-scope fallback stays under the cap (${JSON.stringify(slim).length} bytes)`);
+        const slimBytes = JSON.stringify(payloadOf(slim)).length;
+        assert.ok(slimBytes <= cap, `the running-scope payload stays under the cap (${slimBytes} bytes)`);
       } finally {
         fetchStub.restore();
       }
@@ -1106,8 +1145,8 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
           }));
         }
         const r = await spec.execute({ action: "read" }, { session: { id: "ses_self" } });
-        const n = JSON.stringify(r).length;
-        assert.ok(n <= cap, `the parkedOnly answer is ${n} bytes, under the ${cap}-byte cap`);
+        const n = JSON.stringify(payloadOf(r)).length;
+        assert.ok(n <= cap, `the parkedOnly payload is ${n} bytes, under the ${cap}-byte cap`);
         assert.equal(r.overflow, true, "the answer is the overflow shape");
         assert.ok(r.notes.some((note: string) => /rung=parkedOnly\b/.test(note)), `the notes name the parkedOnly rung — got ${JSON.stringify(r.notes)}`);
         assert.ok(Array.isArray(r.sessions) && r.sessions.length === 2, `parkedOnly answers exactly the parked sessions — got ${r.sessions?.length}`);
@@ -1166,8 +1205,8 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
           }));
         }
         const r = await spec.execute({ action: "read" }, { session: { id: "ses_self" } });
-        const n = JSON.stringify(r).length;
-        assert.ok(n <= cap, `the cardsOnly answer is ${n} bytes, under the ${cap}-byte cap`);
+        const n = JSON.stringify(payloadOf(r)).length;
+        assert.ok(n <= cap, `the cardsOnly payload is ${n} bytes, under the ${cap}-byte cap`);
         assert.equal(r.overflow, true, "the answer is the overflow shape");
         assert.ok(r.notes.some((note: string) => /rung=cardsOnly\b/.test(note)), `the notes name the cardsOnly rung — got ${JSON.stringify(r.notes)}`);
         assert.ok(!("sessions" in r), "the session section dropped whole — the rung drops the KEY, and a partial record set is never shipped");
@@ -1287,7 +1326,7 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
         assert.equal(seen.formListSessions.length, 40, "Form reads stop at the bound — 10 touched + 30 inventory, the 15-session tail never read");
         assert.ok(!seen.formListSessions.includes("ses_x30"), "the skipped tail is not consulted at all");
         assert.equal(r.overflow, true, "the padded aggregate overshoots the cap and takes the all-scope ladder");
-        assert.ok(JSON.stringify(r).length <= cap, `the rung answer stays under the ${cap}-byte cap`);
+        assert.ok(JSON.stringify(payloadOf(r)).length <= cap, `the rung payload stays under the ${cap}-byte cap`);
         assert.ok(r.notes.some((note: string) => /rung=cardsOnly\b/.test(note)), "the all-scope ladder has no parkedOnly rung — full goes straight to cardsOnly");
         assert.ok(r.notes.some((note: string) => /formsSkipped=15\b/.test(note)), `the answer reports the skipped tail — got ${JSON.stringify(r.notes)}`);
       } finally {
@@ -1697,6 +1736,7 @@ describe("g17: pipeline_reconcile_state write legs — record-awaiting, clear-qu
       assert.equal(call.formId ?? call.id, "form1");
       assert.equal(call.message, stop, "the default message is byte-equal to the ONE spelling in .rulesync/skills/boards/SKILL.md (drift guard — the test reads the skill file, never a copy)");
       assert.equal(r.settled, true);
+      assert.equal(r.interrupted, false, "the mounted-cancel success answers interrupted:false — this route never issues an interrupt POST (the HTTP branch owns interrupt behaviour)");
     } finally {
       await o.cleanup();
     }

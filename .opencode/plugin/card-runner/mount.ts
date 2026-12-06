@@ -112,6 +112,31 @@ function mountSessionReads(ctx: any): { sessionForms: ((sessionID: string) => Pr
   };
 }
 
+// The session-record WRITES the reconcile verb's write actions drive, capability-
+// gated like the reads (absent host → undefined → the action's own HTTP fallback).
+// The two names are the ONE spellings their readers consume, same rule as
+// mountSessionReads: a reader/mount split sends the action down its fallback
+// branch silently (the C15 blocker class).
+function mountSessionWrites(ctx: any): { sessionFormCancel: ((input: any) => Promise<any>) | undefined; sessionUpdate: ((input: any) => Promise<any>) | undefined } {
+  return {
+    // Probed on the host binary (opencode 2.4.2): ctx.session.form carries
+    // list/reply/cancel, and cancel maps to the session.form.cancel route (DELETE
+    // /api/session/:sessionID/form/:formID, query message = why the form was not
+    // answered), which fires form.cancelled. The wrapper translates the verb's
+    // operand spelling into the host client's (formId → formID; the client maps
+    // sessionID/formID/message off the input object and ignores the rest, so the
+    // verb spelling stays visible in any recorded call).
+    sessionFormCancel: typeof ctx?.session?.form?.cancel === "function" ? async (input: any) => await ctx.session.form.cancel({ ...input, formID: input?.formId }) : undefined,
+    // The title write. Only {sessionID, title} is forwarded: the host's
+    // session.update body is additionalProperties:false, so passing the verb's
+    // whole args object through would carry operand names the route refuses.
+    // Carrying the LOCAL host surface is the point — the C03 probe (live
+    // 2026-12-06) showed a rename reaches the OpenChamber list only when the
+    // process serving the session issues it, and this plugin loads in each one.
+    sessionUpdate: typeof ctx?.session?.update === "function" ? async (input: any) => await ctx.session.update({ sessionID: input?.sessionID, title: input?.title }) : undefined,
+  };
+}
+
 // The env the whole plugin reads: every collaborator is a named seam, so an
 // absent host surface mounts `undefined` and the consumer takes its degrade
 // branch — never a guess (M1: no process-scoped store binding anywhere here).
@@ -146,16 +171,9 @@ export function buildRuntimeEnv(ctx: any, root: string, log: (line: string) => v
     sessionPrompt: typeof ctx?.session?.prompt === "function" ? (input: any) => ctx.session.prompt(input) : undefined,
     // The Form and session-record reads, mounted with their ONE spelling each.
     ...mountSessionReads(ctx),
-    // cf-164 C02: the Form-settle seam, capability-gated like every surface here
-    // (absent host → undefined → the action's HTTP fallback). Probed on the host
-    // binary (opencode 2.4.2): ctx.session.form carries list/reply/cancel, and
-    // cancel maps to the session.form.cancel route (DELETE
-    // /api/session/:sessionID/form/:formID, query message = why the form was not
-    // answered), which fires form.cancelled. The wrapper translates the verb's
-    // operand spelling into the host client's (formId → formID; the client maps
-    // sessionID/formID/message off the input object and ignores the rest, so the
-    // verb spelling stays visible in any recorded call).
-    sessionFormCancel: typeof ctx?.session?.form?.cancel === "function" ? async (input: any) => await ctx.session.form.cancel({ ...input, formID: input?.formId }) : undefined,
+    // cf-164 C02/C03: the Form-settle and title WRITE seams (mountSessionWrites
+    // holds both, gated and spelled exactly as their readers consume them).
+    ...mountSessionWrites(ctx),
     // The HTTP transport the PR/active-map legs read (mountFetchTransport:
     // this line is what makes the forge leg answer for real).
     fetch: mountFetchTransport(),
