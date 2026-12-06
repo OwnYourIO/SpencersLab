@@ -1,6 +1,6 @@
 apiVersion: v2
 name: docling
-version: 1.0.4
+version: 2026.12.1
 appVersion: 1.7.0
 dependencies:
 - name: app-template
