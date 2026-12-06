@@ -826,3 +826,24 @@ MemAvailable >~100) + six-point PRE-LEG read.
   5/10). The chart ships no `RADIANCE_HOME`/`memory.disk-tier` knob (verified: no hit in
   `charts/radiance` or the gpu values), so this is a boot-print question (U-5), not a plan
   act.
+
+## Landing — PR #157 opened and main-synced (2026-12-05; owner in-session ruling: "No, you create it")
+
+- PR #157 opened 2026-12-06T05:24Z UTC via the Forgejo API with the stored
+  dev@spencerslab.com git credential (git credential fill; the token never printed):
+  https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/157
+- The PR opened mergeable=false: main had meanwhile absorbed this run's D26–D29 waves
+  through parallel copies (11883b389/d04374675/7e718aba0, landed 12-03/12-04) —
+  machine-proven byte-identical to our own tree at 70e35f99c (residual drift: two CI
+  Chart.yaml calendar bumps + main's coder 2.39.5 pin line). Resolved by merge
+  de12d3006 (origin/main 12be69721 into the ticket branch): ours at every cf-161
+  conflict, main's coder pin kept. No rebase, no force — the pushed history was never
+  rewritten and main was never touched.
+- 20b38adc3 (chore): rulesync generate restored the `name: agent-dev-pr` line that
+  main's a5c16116c dropped from the generated twin — surface.sh M6 was red ON MAIN
+  itself (17/18 twins carry the line; the generator adds exactly one back). Quoted so
+  the next M6 runner does not re-diagnose it.
+- Post-sync battery: radiance 392P/0F; llama-swap 521P/9S; receipt rc 0 / designed
+  rc 1; six guards rc 0; surface 9-ok + M6 + M9 rc 0; aislop ci --changes 0 errors /
+  0 warnings across all 163 PR files. mergeable: true — merge and the U-39 sync order
+  (drain i4r first) stay OWNER-owned.
