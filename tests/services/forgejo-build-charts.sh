@@ -2884,7 +2884,12 @@ ok "t40: show-progress: false on all four full-depth checkout steps and the fetc
 # DEBUG=true the unquieted form — the per-ref summary must appear
 # (empirically verified mechanism: only -q is fully silent). The credit
 # step's loop body cannot run standalone (it writes main), so its pair is
-# pinned statically on the same shape.
+# pinned statically on the same shape. The push leg's rebase re-fetch is a
+# fourth, deliberate exception: it carries --tags -q INLINE with the
+# refspec (outside this bare-line census) and is NOT DEBUG-gated — the
+# refusal path stays quiet and the refusal itself is announced loudly by
+# the surrounding echo (run 531: hundreds of rejections must not re-flood
+# the lane log).
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -4796,5 +4801,249 @@ then
   fail "t56: see the t56 detail above"
 fi
 ok "t56: the credit step ran VERBATIM end-to-end against a real git fixture (bare origin, empty ledger, file:// index, PATH-stubbed helm per t50) — bootstrap arm credits Y.M.1 with a path-limited commit and an origin-pushed ledger tag at the LANDED sha, the SAME chart on the second fire proves the ledger-authoritative same-month N+1 walk off the new lineage, and a name!=dir chart proves the collision guard keys the published index by Chart.yaml NAME (walks to Y.M.4, never a directory-keyed Y.M.1) — the caller→carrier argv wiring (Chart.yaml file path) that killed every credit of the first post-fold production fan is now PROVEN executed, not text-pinned"
+
+# --- t57: executed credit RETRY path — forced rejection, planted peer, storm --
+# Run 531 (first post-fix fan): 75 cells, one target branch; the reset→push
+# window (~6-10 s of heal+derive+commit) with zero push-level retries and zero
+# backoff gave a ~0.8 per-attempt refusal rate and starved 18 cells 5/5. The
+# fixed attempt absorbs a refusal INSIDE the attempt: fetch the moved tip,
+# REPLAY the one path-limited commit via rebase (sibling commits are
+# path-disjoint, so the replay is clean), re-push immediately — the owner's
+# "pull before pushing" as executable law. This battery runs the whole credit
+# body (t56 harness, PATH-stubbed helm) against fixture origins whose pushes
+# are forced to collide:
+#  b1) an origin pre-receive hook rejects the alpha cell's first push while a
+#      concurrent harness process PLANTS a peer credit directly in the origin
+#      (beta bump + charts/beta tag moved onto main while alpha is mid-flight)
+#      — alpha must converge inside ONE outer attempt (exactly one "credit
+#      attempt" line, one derive, one loud push refusal) by fetching the moved
+#      tip and rebasing its commit over the planted one; the beta cell fired
+#      AFTERWARDS must take the LEDGER arm off the planted peer tag
+#      (derives Y.M.2) — proving the loop's fetches keep the lineage current
+#      against mid-run peer mints (the stale-version-rederive branch);
+#  b2) the half-credit recovery state (tree already at Y.M.1, ledger EMPTY —
+#      the refused-between-push-and-mint residue) re-derives Y.M.2, never
+#      re-mints the stale version;
+#  b3) three cells raced CONCURRENTLY against one origin: all converge rc=0
+#      with three tags — the miniature of the 75-cell storm.
+# Red-side witness (run against the pre-fix workflow): b1 shows TWO "credit
+# attempt" lines and TWO derives (the refusal re-pays the whole derive
+# window) — the single-attempt assertions fail on the old shape.
+if ! python3 - "$WF" <<'PY'
+import datetime, os, shutil, subprocess, sys, tempfile, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+credit = next((s for s in (jobs.get('build') or {}).get('steps', [])
+               if isinstance(s, dict) and s.get('id') == 'credit'), None)
+if credit is None:
+    print('FAIL: t57: no credit step — nothing to run (harness fault — t7 owns that red)', file=sys.stderr)
+    sys.exit(1)
+body = str(credit.get('run', ''))
+if '${{' in body:
+    print('FAIL: t57: the credit body carries an unresolved interpolation — cannot run it verbatim', file=sys.stderr)
+    sys.exit(1)
+problems = []
+
+git = shutil.which('git')
+helper = os.path.abspath(os.environ.get('TAG_STATE_SCRIPT') or 'scripts/forgejo-tag-state.sh')
+root = tempfile.mkdtemp(prefix='forgejo-t57.')
+now = datetime.datetime.now(datetime.timezone.utc)
+Y, M = now.year, now.month
+V1 = f'{Y}.{M}.1'
+V2 = f'{Y}.{M}.2'
+
+
+def run_cell(chart, repo, label, procs=None):
+    """Launch one credit-cell run of the verbatim body; with procs=None wait
+    and return (rc, log), else append the handle tuple and return None."""
+    out = os.path.join(root, f'credit-{label}.log')
+    outs = os.path.join(root, f'credit-{label}-output.env')
+    env = os.environ.copy()
+    env.update(CHART=chart, DEBUG='', PUBLISHED_INDEX='file://' + INDEX,
+               GITHUB_ACTOR='forgejo-t57', GITHUB_OUTPUT=outs)
+    env['PATH'] = os.path.join(root, 'helmstub') + os.pathsep + env.get('PATH', '')
+    log = open(out, 'w')
+    p = subprocess.Popen(['bash', SCRIPT], cwd=repo, env=env, stdout=log, stderr=subprocess.STDOUT)
+    if procs is not None:
+        procs.append((label, chart, p, log))
+        return None
+    p.wait()
+    log.close()
+    return p.returncode, open(out).read()
+
+
+try:
+    os.makedirs(os.path.join(root, 'helmstub'))
+    stub = os.path.join(root, 'helmstub', 'helm')
+    with open(stub, 'w') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+    os.chmod(stub, 0o755)
+    SCRIPT = os.path.join(root, 'credit-body.sh')
+    with open(SCRIPT, 'w') as f:
+        f.write(body + '\n')
+    INDEX = os.path.join(root, 'index.yaml')
+    with open(INDEX, 'w') as f:
+        f.write('apiVersion: v1\nentries: {}\n')
+
+    origin = os.path.join(root, 'origin.git')
+    subprocess.run([git, 'init', '-q', '--bare', origin], check=True)
+    repo = os.path.join(root, 'seed')
+    for d in ('charts/alpha', 'charts/beta', 'charts/half', 'charts/d1', 'charts/d2', 'charts/d3', 'scripts'):
+        os.makedirs(os.path.join(repo, d))
+    shutil.copy(helper, os.path.join(repo, 'scripts', 'forgejo-tag-state.sh'))
+    for c in ('alpha', 'beta', 'd1', 'd2', 'd3'):
+        with open(os.path.join(repo, 'charts', c, 'Chart.yaml'), 'w') as f:
+            f.write(f'apiVersion: v2\nname: {c}\nversion: 2020.1.1\n')
+    with open(os.path.join(repo, 'charts', 'half', 'Chart.yaml'), 'w') as f:
+        f.write(f'apiVersion: v2\nname: half\nversion: {V1}\n')
+    subprocess.run([git, '-C', repo, 'init', '-q', '.'], check=True)
+    subprocess.run([git, '-C', repo, 'config', 'user.email', 'test@example.invalid'], check=True)
+    subprocess.run([git, '-C', repo, 'config', 'user.name', 'test'], check=True)
+    subprocess.run([git, '-C', repo, 'remote', 'add', 'origin', origin], check=True)
+    subprocess.run([git, '-C', repo, 'add', '-A'], check=True)
+    subprocess.run([git, '-C', repo, 'commit', '-qm', 'seed'], check=True)
+    subprocess.run([git, '-C', repo, 'push', '-q', 'origin', 'HEAD:refs/heads/main'], check=True)
+    # A bare repo defaults HEAD to master; without this the clones check out
+    # nothing and every later ref write fights a phantom unborn branch.
+    subprocess.run([git, '-C', origin, 'symbolic-ref', 'HEAD', 'refs/heads/main'], check=True)
+
+    # Reject-once hook: the first push the origin ever sees is refused. The
+    # peer CREDIT is planted by a harness process (plumbing inside a
+    # pre-receive hook would land in the receive-pack quarantine and vanish
+    # with the refused push — observed while building this leg).
+    marker = os.path.join(root, 'reject-once')
+    hook = os.path.join(origin, 'hooks', 'pre-receive')
+    with open(hook, 'w') as f:
+        f.write(f'''#!/bin/sh
+MARK='{marker}'
+if [ -f "$MARK" ]; then
+  rm -f "$MARK"
+  echo 't57 hook: first push rejected once (forced contention)' >&2
+  exit 1
+fi
+exit 0
+''')
+    os.chmod(hook, 0o755)
+
+    def clone(name):
+        dst = os.path.join(root, name)
+        r = subprocess.run([git, 'clone', origin, dst], capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f'FAIL: t57: clone {name} rc={r.returncode}: {r.stderr.strip()[-300:]}', file=sys.stderr)
+            sys.exit(1)
+        return dst
+
+    def plant_peer_beta(vv):
+        """Peer credit planted straight into the origin: bump beta on main and
+        mint its ledger tag at that commit — the state a sibling cell leaves
+        between alpha's derive and alpha's push."""
+        env = os.environ.copy()
+        env.update(GIT_AUTHOR_NAME='peer', GIT_AUTHOR_EMAIL='peer@example.invalid',
+                   GIT_COMMITTER_NAME='peer', GIT_COMMITTER_EMAIL='peer@example.invalid')
+
+        def g(*args, index=None, stdin=None):
+            e = dict(env)
+            if index:
+                e['GIT_INDEX_FILE'] = index
+            r = subprocess.run([git, '--git-dir', origin] + list(args), env=e,
+                               input=stdin, capture_output=True, text=True, check=True)
+            return r.stdout.strip()
+
+        main = g('rev-parse', 'refs/heads/main')
+        blob = g('hash-object', '-w', '--stdin',
+                 stdin=f'apiVersion: v2\nname: beta\nversion: {vv}\n')
+        idx = os.path.join(root, 'peer-index')
+        g('read-tree', main, index=idx)
+        g('update-index', '--add', '--cacheinfo', f'100644,{blob},charts/beta/Chart.yaml', index=idx)
+        tree = g('write-tree', index=idx)
+        os.remove(idx)
+        c = g('commit-tree', tree, '-p', main, '-m', f'chore(release): bump charts/beta -> {vv} (planted peer credit)')
+        g('update-ref', 'refs/heads/main', c)
+        g('tag', f'charts/beta/{vv}', c)
+
+    # --- b1: forced mid-push rejection with a concurrent planted peer -------
+    open(marker, 'w').close()
+    procs = []
+    run_cell('alpha', clone('c-alpha'), 'b1-alpha', procs=procs)
+    plant_peer_beta(V1)
+    _, _, p, logf = procs[0]
+    rc = p.wait()
+    logf.close()
+    log = open(os.path.join(root, 'credit-b1-alpha.log')).read()
+    if rc != 0:
+        problems.append(f'b1: alpha cell exited {rc} — the forced rejection was not absorbed: {log.strip()[-400:]!r}')
+    if log.count('credit attempt') != 1:
+        problems.append(f'b1: the rejection cost the cell {log.count("credit attempt")} outer attempts (expected exactly 1 — '
+                        f'the fixed attempt rebases and re-pushes INSIDE the attempt; two means the whole derive window was re-paid): '
+                        f'{[l for l in log.splitlines() if "attempt" in l or "refused" in l][:6]}')
+    if log.count('no-ledger bootstrap-gap charts/alpha') != 1:
+        problems.append('b1: the bootstrap announce count moved — the cell re-derived its version after the rejection (stale-derive class)')
+    if 'ledger: charts/alpha ->' in log:
+        problems.append('b1: the ledger-authoritative echo appeared on a chart with no lineage — wrong arm')
+    if 'push refused (main advanced mid-loop)' not in log:
+        problems.append('b1: no loud push-refusal announce — the inner leg never ran (the hook never rejected?)')
+    hist = subprocess.run([git, 'ls-remote', origin, 'refs/tags/charts/alpha/' + V1, 'refs/tags/charts/beta/' + V1],
+                          capture_output=True, text=True).stdout
+    if 'charts/alpha/' + V1 not in hist:
+        problems.append(f'b1: charts/alpha/{V1} never landed after the forced rejection: {hist.strip()!r}')
+    if 'charts/beta/' + V1 not in hist:
+        problems.append(f'b1: the planted peer tag vanished (harness fault — the peer plumbing broke): {hist.strip()!r}')
+    # The absorbed push must sit ON TOP of the planted peer commit (a real
+    # replay over the moved tip, not a pre-plant push that raced past it).
+    hist_chain = subprocess.run([git, '--git-dir', origin, 'log', '--format=%s', 'refs/heads/main'],
+                                capture_output=True, text=True).stdout.splitlines()
+    if f'chore(release): bump charts/beta -> {V1} (planted peer credit)' not in hist_chain:
+        problems.append(f"b1: origin main does not carry the planted peer commit under alpha's replayed bump: {hist_chain[:4]}")
+    if not hist_chain or 'chore(release): bump charts/alpha' not in hist_chain[0]:
+        problems.append(f"b1: alpha's credit commit is not the main tip — the replay did not land on the moved tip: {hist_chain[:2]}")
+
+    rc, log = run_cell('beta', clone('c-beta'), 'b1-beta')
+    if rc != 0:
+        problems.append(f'b1b: beta cell exited {rc}: {log.strip()[-400:]!r}')
+    if f'ledger: charts/beta -> {V2}' not in log:
+        problems.append(f'b1b: beta did not take the ledger-authoritative arm off the PLANTED peer tag (expected derive {V2}) — '
+                        f'the mid-run peer mint was invisible to the re-derive: {log.strip()[-300:]!r}')
+    if f'credit: charts/beta/{V2} minted' not in log:
+        problems.append(f'b1b: beta never minted {V2} on top of the planted {V1} lineage')
+
+    # --- b2: half-credit residue (tree bumped, ledger empty) re-derives -----
+    rc, log = run_cell('half', clone('c-half'), 'b2-half')
+    if rc != 0:
+        problems.append(f'b2: half cell exited {rc}: {log.strip()[-400:]!r}')
+    if f'credit: charts/half/{V2} minted' not in log:
+        problems.append(f'b2: tree at {V1} with an empty ledger must walk to {V2}, never re-mint the stale {V1}: {log.strip()[-300:]!r}')
+    if f'charts/half/{V1}' in subprocess.run([git, 'ls-remote', origin, 'refs/tags/charts/half/*'],
+                                             capture_output=True, text=True).stdout:
+        problems.append(f'b2: charts/half/{V1} was minted — a refused-between-push-and-mint residue must re-derive, not re-tag')
+
+    # --- b3: three concurrent cells, one origin, zero forced hooks ----------
+    procs = []
+    for chart in ('d1', 'd2', 'd3'):
+        run_cell(chart, clone(f'c-{chart}'), f'b3-{chart}', procs=procs)
+    for label, chart, p, logf in procs:
+        logf.close()
+        rc = p.wait()
+        text = open(os.path.join(root, f'credit-{label}.log')).read()
+        if rc != 0:
+            problems.append(f'b3: concurrent cell {chart} exited {rc}: {text.strip()[-300:]!r}')
+    tags = subprocess.run([git, 'ls-remote', origin, 'refs/tags/charts/d1/*', 'refs/tags/charts/d2/*', 'refs/tags/charts/d3/*'],
+                          capture_output=True, text=True).stdout
+    for chart in ('d1', 'd2', 'd3'):
+        if f'charts/{chart}/{V1}' not in tags:
+            problems.append(f'b3: charts/{chart}/{V1} never landed under three-way contention')
+finally:
+    if not problems:
+        shutil.rmtree(root, ignore_errors=True)
+
+if problems:
+    print('FAIL: t57: the credit retry path does not survive forced contention (run 531 class):', file=sys.stderr)
+    for p in problems:
+        print('  ' + p, file=sys.stderr)
+    sys.exit(1)
+PY
+then
+  fail "t57: see the t57 detail above"
+fi
+ok "t57: the fixed retry path executed under FORCED contention — a rejected first push while a peer credit is planted mid-flight is absorbed INSIDE one outer attempt (exactly one attempt line, one derive, one loud refusal, rebase replay landing over the planted commit), the next cell derives off the planted peer tag (ledger arm Y.M.2 — the loop's fetches keep the lineage current against mid-run peer mints), the half-credit residue (tree at Y.M.1, empty ledger) re-derives Y.M.2 instead of re-minting the stale version, and three concurrent cells on one origin all converge green — the run-531 starvation profile (75-way, ~0.8 refusal per attempt, 5/5 deaths) is now a proven-survived shape"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"
