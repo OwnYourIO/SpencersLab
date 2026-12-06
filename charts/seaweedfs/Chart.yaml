@@ -1,6 +1,6 @@
 apiVersion: v2
 name: seaweedfs
-version: 1.0.37
+version: 2026.12.1
 appVersion: 1.0.4
 dependencies:
 - name: seaweedfs
