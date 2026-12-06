@@ -12,10 +12,9 @@
 # (repo bin/ dropped) per rework 2026-11-06] t6[AC2 no secrets, no COPY
 # . .] t7[.dockerignore excludes tests] t8[C01 regression guard] t9[AC1
 # hadolint] t10[designed docker-build shape] t11[C08 go toolchain: pinned
-# GO_VERSION ARG + official tarball URL + sha256sum -c digest-file
-# verification + ENV PATH /usr/local/go/bin + build-time 'go version'
-# assertion — red-first against the current go-less Dockerfile, added
-# 2026-11-05 per chunks/C08.md].
+# GO_VERSION ARG + official tarball URL bound to that ARG + tar extraction +
+# ENV PATH /usr/local/go/bin + build-time 'go version' + no apt golang —
+# chunks/C08.md AC1/AC2].
 #
 # Structure follows tests/containers/wekan-mcp-login.sh (fail/ok/skip +
 # per-leg subset args) and the tests/services render-from-copy convention.
@@ -239,16 +238,17 @@ if want t10; then
   fi
 fi
 
-# --- t11: C08 go toolchain pin (red-first: the image ships no go today) -------
-# hugo 0.151.0 downloads the site's hugo modules with a `go` binary on PATH;
-# C08 ships one pinned, digest-verified toolchain. Static checks only — the
+# --- t11: C08 go toolchain shape (chunks/C08.md AC1/AC2) ----------------------
+# hugo resolves the site's module imports with a `go` binary on PATH, so the
+# image ships one pinned toolchain; the tarball is trusted over TLS from the
+# release GO_VERSION names (owner ruling 2026-12-06). Static checks only — the
 # runtime proof is the CI build log (cf-77 no-daemon shape).
 if want t11; then
   # Backslash-joined logical lines, so multi-line RUNs read as one (t5 idiom).
   flat=$(sed -e ':a' -e 'N' -e '$!ba' -e 's/\\\n[[:space:]]*/ /g' "$DF")
   gover=$(grep -E '^ARG GO_VERSION=' "$DF" | head -n 1 | cut -d= -f2 | sed -E 's/[[:space:]]+$//' || true)
   if [ -z "$gover" ] || ! printf '%s' "$gover" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-    fail "t11: no GO_VERSION ARG pinned to a concrete X.Y.Z — the latest stable at implementation time (C08); a floating tag would let the toolchain drift out from under the digest"
+    fail "t11: no GO_VERSION ARG pinned to a concrete X.Y.Z (C08) — a floating tag lets the toolchain drift under the pin"
   fi
   apt_line=$(printf '%s\n' "$flat" | grep -oE 'apt(-get)? install[^&|;]*' | head -n 1 || true)
   if [ -n "$apt_line" ] && printf '%s' "$apt_line" | grep -qE '(^|[[:space:]])golang'; then
@@ -263,24 +263,16 @@ if want t11; then
     *) [ "$url_ver" = "$gover" ] ||
        fail "t11: the tarball URL hardcodes $url_ver but ARG GO_VERSION is $gover — the pin and the URL must name one toolchain" ;;
   esac
-  # Pipe-based verification (…tarball… | sha256sum / | tar) is the hadolint
-  # footgun C02 resolved with the digest-file pattern — no exception for go.
-  if grep -nE 'go[0-9][0-9.]*\.linux-[^ ]*\.tar\.gz[^|]*\|[[:space:]]*(sha256sum|tar)' "$DF"; then
-    fail "t11: pipe-based go tarball checksum/extraction — use the sha256sum -c-on-written-digest-file pattern (C02 precedent, C08 Notes-for-dev)"
-  fi
-  lo=$((url_ln > 15 ? url_ln - 15 : 1)); hi=$((url_ln + 15))
-  window=$(sed -n "${lo},${hi}p" "$DF")
-  if ! printf '%s' "$window" | grep -qE 'sha256sum -c'; then
-    fail "t11: no sha256sum -c verification within the go install block (±15 lines of the tarball URL) — an unverified download is C08 AC1's fault class"
-  fi
-  if ! printf '%s' "$window" | grep -qE '(^|[[:space:];&|])tar[[:space:]]'; then
-    fail "t11: no tar extraction within the go install block — the toolchain must land at /usr/local/go (the ENV PATH contract below)"
-  fi
+  # Anchored to the install RUN: a file-wide match is satisfied by the hugo
+  # layer, which also runs "tar -C /usr/local/bin" and ends in "hugo version".
+  go_run=$(printf '%s\n' "$flat" | grep -E '"https://(go\.dev|golang\.org)/dl/go' | head -n 1 || true)
+  printf '%s' "$go_run" | grep -qE 'tar [^;]*-C[[:space:]]+/usr/local\b' ||
+    fail "t11: the go install RUN does not extract the tarball to /usr/local — /usr/local/go is what the PATH contract below points at"
+  printf '%s' "$go_run" | grep -qE '(^|[[:space:]/])go version' ||
+    fail "t11: the go install RUN does not assert 'go version' — a broken toolchain must fail the build, not the first runner deploy (C08 AC1)"
   grep -qE '^ENV PATH[ =][^ ]*/usr/local/go/bin' "$DF" ||
     fail "t11: no ENV PATH carrying /usr/local/go/bin — the runtime user (uid 1000) needs go on PATH for hugo module download (C08 AC2; build-time root install, runtime read)"
-  printf '%s\n' "$flat" | grep -qE '^RUN .*go version' ||
-    fail "t11: no build-time 'go version' RUN assertion — a broken toolchain must fail the build loudly, not the first runner deploy (C08 AC1)"
-  ok "t11: go toolchain pinned ($gover, official tarball, sha256sum -c verified, on the runtime PATH, build-time go version asserted)"
+  ok "t11: go toolchain pinned ($gover, official tarball URL bound to the ARG, extracted to /usr/local, build-time go version asserted, on the runtime PATH)"
 fi
 
 printf 'PASS: forgejo-host-runner container checks (%d ok)\n' "$checks"

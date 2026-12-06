@@ -30,6 +30,20 @@ FROM ghcr.io/niko1221/strata:0.2.13-rocm-gfx120x AS engine-primary
 # (RESEARCH §1 measured, re-measured at 0.2.13 by this bump's tag reads).
 FROM ghcr.io/niko1221/strata:0.2.13-rocm-gfx1151 AS engine-strix
 
+# The engine package version carried in the label dir name belongs to the
+# bundled image, not to this file: it moves whenever the flavor tags move.
+# Staging the root under a version-free path lets the runtime COPY below land it
+# under its own label name, so this file pins one version (the flavor tags)
+# instead of two. The mv runs in a throwaway stage, where its copy-up costs
+# build time and no image bytes.
+RUN set -eux; \
+    mkdir -p /opt/strata/staging; \
+    set -- /opt/strata/components/engine/*-linux-x86_64-hip-halo; \
+    if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then \
+        printf 'want exactly one halo engine root, got: %s\n' "$*" >&2; exit 1; \
+    fi; \
+    mv "$1" /opt/strata/staging/
+
 # Supervisor stage: the golden release-versioned family the existing chart
 # rides, kept honest by the renovate.json versioning packageRule. Manifest
 # digest re-verified 2026-10-28 via GHCR manifest HEAD:
@@ -61,8 +75,7 @@ RUN apk add --no-cache git ca-certificates \
     && cd /opt/strata/src/Strata && git apply /opt/strata/carry/ornith-q36.patch \
     && rm -rf /opt/strata/src/Strata/.git
 
-# Runtime base = the gfx120x image: engine root
-# 0.1.59-linux-x86_64-hip-rx9070, the terminal tree at
+# Runtime base = the gfx120x image: its engine label dir, the terminal tree at
 # /opt/strata/terminal, and the baked ROCm env/STRATA_COMPONENTS_DIR all
 # arrive laid out once instead of being re-copied; the bundle adds only the
 # second flavor's engine root and the supervisor binary.
@@ -93,8 +106,11 @@ RUN sed -i 's|http://archive.ubuntu.com|https://mirrors.edge.kernel.org|; s|http
 
 # The two flavors install same-named binaries, so the copy plan must keep the
 # label dirs distinct — merging them under one dir would silently shadow the
-# R9700 engine with the halo one (or vice versa) at exe-resolution time.
-COPY --from=engine-strix /opt/strata/components/engine/0.1.59-linux-x86_64-hip-halo /opt/strata/components/engine/0.1.59-linux-x86_64-hip-halo
+# R9700 engine with the halo one (or vice versa) at exe-resolution time. Staging
+# holds exactly the halo root, and COPY recreates its label dir from the staged
+# dir's own name, so the engine package version rides the image here instead of
+# being pinned a second time beside the flavor tags.
+COPY --from=engine-strix /opt/strata/staging/ /opt/strata/components/engine/
 
 # The unified image's Vulkan llama.cpp stack, run.sh launcher and /models
 # workingdir stay behind on purpose: ROCm owns this container's GPU path and
@@ -132,8 +148,10 @@ RUN chmod 0755 /opt/strata/bin/fetch_models.sh
 # here would stage ~183 GB of weights inside CI, with no claim and no token.
 RUN set -eux; \
     test -x /opt/strata/terminal/bin/strata; \
-    test -x /opt/strata/components/engine/0.1.59-linux-x86_64-hip-rx9070/strata; \
-    test -x /opt/strata/components/engine/0.1.59-linux-x86_64-hip-halo/strata; \
+    for root in /opt/strata/components/engine/*-linux-x86_64-hip-rx9070 \
+        /opt/strata/components/engine/*-linux-x86_64-hip-halo; do \
+        test -x "$root/strata"; \
+    done; \
     test -f /opt/strata/src/Strata/setup.sh; \
     test -x /opt/strata/bin/fetch_models.sh; \
     test -f /opt/strata/bin/hf_fetch.py; \

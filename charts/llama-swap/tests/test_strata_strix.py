@@ -348,19 +348,30 @@ def test_primary_fixture_era_chain_is_one_owner_ruled_flag_per_step():
 
 
 def test_c07_strix_fixture_ties_to_the_built_halo_root():
-    """Anti-drift tether (the repair's strengthening half): the frozen
-    fixture's exe/lib_dirs must name THE halo root the containers/strata
-    Dockerfile itself COPYs and test -x-es. The fixture cannot silently
-    drift back toward 0.1.52, and a future image re-pin reddens this arm
-    (plus the container three-surface arm) before any render arm can go
-    stale — the era chain then re-runs through the test session."""
-    dockerfile = S.read(S.CONTAINER_DIR / "Dockerfile", "the C07 build's engine COPY/verify lines")
+    """Anti-drift tether, re-anchored by the owner ruling of 2026-12-06: the
+    containers/strata Dockerfile derives both engine label dirs from the
+    bundled images and names no engine package version at all, so the frozen
+    fixture ties to the two surfaces that do state it — the chart's live strix
+    profile and this suite's bump-era halo label — and the Dockerfile is checked
+    for staying pin-free. The fixture cannot silently drift back toward 0.1.52;
+    a future image re-pin reddens the bump-era constant's arms (plus the
+    container four-surface arm) before any render arm can go stale, and a label
+    literal creeping back into the Dockerfile reddens this arm, because two
+    spellings of one engine version is what CI run 535 built red."""
+    dockerfile = S.read(S.CONTAINER_DIR / "Dockerfile", "the build's engine COPY/verify lines")
     labels = {m.group(0) for m in re.finditer(r"\d+\.\d+\.\d+-linux-x86_64-hip-halo", dockerfile)}
-    assert len(labels) == 1, (
-        f"the Dockerfile names {sorted(labels)} halo roots — one era builds exactly one; "
-        "a mid-re-pin half-edit must not let the fixture chase whichever it reads first"
+    assert not labels, (
+        f"the Dockerfile names {sorted(labels)} halo roots — the COPY recreates the label dir from "
+        "the staged image dir, so a literal here is a second pin the flavor tags cannot move"
     )
-    root = f"{S.ENGINE_ROOT}/{next(iter(labels))}"
+    values = S.read(S.CHART_DIR / "values.yaml", "the live strix profile's packaged engine root")
+    roots = {m.group(0) for m in re.finditer(
+        re.escape(S.ENGINE_ROOT) + r"/\d+\.\d+\.\d+-linux-x86_64-hip-halo", values)}
+    assert roots == {f"{S.ENGINE_ROOT}/{S.CF141_ENGINE_HALO_LABEL}"}, (
+        f"values.yaml names {sorted(roots)} — one halo root, the bump-era "
+        f"{S.CF141_ENGINE_HALO_LABEL}"
+    )
+    root = f"{S.ENGINE_ROOT}/{S.CF141_ENGINE_HALO_LABEL}"
     era2 = S.profile_fixture(S.PROFILE_STRIX_FILE)
     assert era2["exe"] == f"{root}/strata" and era2["lib_dirs"] == [root], (
         f"strix fixture exe/lib_dirs ({era2.get('exe')!r}, {era2.get('lib_dirs')!r}) "

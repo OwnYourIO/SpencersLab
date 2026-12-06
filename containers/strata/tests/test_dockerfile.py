@@ -521,23 +521,26 @@ def test_c07_source_checkout_clone_tracks_the_flavor_tag(dockerfile, readme):
 
 
 def test_c07_engine_package_labels_are_one_fact_across_four_surfaces(dockerfile, readme):
-    """The engine package label (0.1.55-linux-x86_64-hip-{rx9070,halo}) must be
-    the SAME literal on all four surfaces that name a packaged root: the
-    Dockerfile (COPY --from + verify test -x), the containers README exe
-    ledger, the chart's strix profile (values.yaml engine exe + lib_dirs —
-    the only packaged root the CHART code names; the primary rides the
-    claim-compiled version-free path), and the chart README engine-exe table
-    (added by the §9.21 FINAL3 §2 widening — that table drifting a stale label
-    was the drift root cause: operators read the chart README as truth). A
-    pinned packaged root that drifts from the image's actual dirs is a profile
-    pointing at a nonexistent path — a runtime strata error, not a build
-    failure. Version-free arms (test_readme_exe_contract_paths_shape) stay
+    """The engine package label (0.1.59-linux-x86_64-hip-{rx9070,halo}) must be
+    the SAME literal on the three surfaces that name a packaged root: the
+    containers README exe ledger, the chart's strix profile (values.yaml engine
+    exe + lib_dirs — the only packaged root the CHART code names; the primary
+    rides the claim-compiled version-free path), and the chart README engine-exe
+    table (added by the §9.21 FINAL3 §2 widening — that table drifting a stale
+    label was the drift root cause: operators read the chart README as truth).
+    The fourth surface carries the inverted law: the Dockerfile must name NO
+    engine package label at all. Under the owner ruling of 2026-12-06 the
+    bundled images are that version's only source, so a literal there is a
+    second pin the flavor tags cannot move — the COPY died on exactly one in CI
+    run 535. A pinned packaged root that drifts from the image's actual dirs is
+    a profile pointing at a nonexistent path — a runtime strata error, not a
+    build failure; the Dockerfile arm is what keeps that literal from creeping
+    back by hand. Version-free arms (test_readme_exe_contract_paths_shape) stay
     green through both waves; this one is the re-pin's pin-set arm.
     (Renamed from ..._three_surfaces; the era-2 PROVENANCE prose still names
     the old arm name — correct for its era, era-3's PROVENANCE carries the
     new one.)"""
     surfaces = {
-        "Dockerfile": dockerfile,
         "README": readme,
         "values.yaml": (REPO_ROOT / "charts" / "llama-swap" / "values.yaml").read_text(),
         "chart README": (REPO_ROOT / "charts" / "llama-swap" / "README.md").read_text(),
@@ -560,6 +563,19 @@ def test_c07_engine_package_labels_are_one_fact_across_four_surfaces(dockerfile,
     assert chart_labels == {f"{ENGINE_VERSION}-linux-x86_64-hip-halo"}, (
         f"the chart names {sorted(chart_labels)} — only the halo root is chart-referenced, "
         "and it must be byte-identical to the image's strix label"
+    )
+
+    df_labels = labels(dockerfile)
+    assert not df_labels, (
+        f"the Dockerfile names engine package labels {sorted(df_labels)} — the engine version is "
+        "the bundled images' fact, so this file states it once, in the flavor tags"
+    )
+    assert re.search(
+        r"^COPY --from=engine-strix /opt/strata/staging/ /opt/strata/components/engine/$",
+        dockerfile, re.M,
+    ), (
+        "the strix engine must arrive through the version-free staging dir: the COPY recreates "
+        "the label dir from the staged dir's own name, which is what keeps this file pin-free"
     )
 
 
@@ -750,7 +766,7 @@ C05_WITHDRAWN_CLAIMS = ("official-first", "official first", "never the primary",
 # parser's step model is the law being exercised here, so it is asserted, not
 # assumed (test_c05_run_step_count_and_order_preserved).
 C05_BASELINE_STEPS = [
-    "FROM", "FROM", "FROM", "FROM", "COPY", "RUN", "FROM", "RUN",
+    "FROM", "FROM", "RUN", "FROM", "FROM", "COPY", "RUN", "FROM", "RUN",
     "COPY", "COPY", "COPY", "COPY", "COPY", "RUN", "RUN", "CMD",
     "ENTRYPOINT", "HEALTHCHECK",
 ]
@@ -968,9 +984,11 @@ def test_c05_no_guard_structure_or_pre_sed_update():
 
 def test_c05_run_step_count_and_order_preserved():
     """The rewrite occupies the ONE apt RUN in place: the logical keyword
-    sequence equals the landed baseline (18 steps, RUNs 4). The correction
-    does not move it (the sed joins the same step), so this leg is green for
-    both shapes and stays the guard against a step added, dropped or
+    sequence equals the landed baseline (19 steps, RUNs 5 — the strix stage's
+    engine-staging RUN joined the ledger with the owner's 2026-12-06 un-pin
+    ruling, which is the one step this file may carry outside the runtime
+    stage). The correction does not move the apt RUN (the sed joins the same
+    step), so this leg stays the guard against a step added, dropped or
     reordered."""
     problems = _step_order_violations(_dockerfile_steps(DOCKERFILE.read_text()))
     assert not problems, "step order/count moved:\n" + "\n".join(problems)
