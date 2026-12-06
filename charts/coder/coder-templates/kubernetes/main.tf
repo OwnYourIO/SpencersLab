@@ -149,6 +149,18 @@ resource "random_password" "opencode_server" {
   }
 }
 
+# OpenChamber answers a non-localhost Host header only when a UI password is set
+# (its DNS-rebinding guard replies 403 otherwise). Coder's subdomain proxy forwards
+# the wildcard host name, so this password is what makes the app answer at all.
+# Retrieve it: coder ssh <workspace> -- printenv OPENCHAMBER_UI_PASSWORD
+resource "random_password" "openchamber_ui" {
+  length  = 24
+  special = false
+  keepers = {
+    workspace_id = data.coder_workspace.me.id
+  }
+}
+
 resource "coder_agent" "main" {
   os   = "linux"
   arch = "amd64"
@@ -162,6 +174,7 @@ resource "coder_agent" "main" {
     OPENCODE_BINARY          = "/usr/local/bin/opencode"
     OPENCODE_SERVER_USERNAME = "opencode"
     OPENCODE_SERVER_PASSWORD = random_password.opencode_server.result
+    OPENCHAMBER_UI_PASSWORD  = random_password.openchamber_ui.result
     # The owner's IANA zone (cf-96 OQ5, grounded in renovate.json's
     # `timezone`). The agent exports its env to every process it launches, so
     # the OpenCode server and its plugin host stamp human-facing times
