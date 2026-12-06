@@ -726,7 +726,16 @@ fi
 # on services/gpu) and nowhere else — the same positional+shape+size
 # discipline as R2′, add-side only (a scale-down revert is a fresh ruling,
 # not a silent hunk; the render pins t2/g2 and the slice pins t18/g8 carry
-# the content law). A partial hunk, a second occurrence, foreign indent, or
+# the content law). SEVENTH class (disk-hygiene mitigation bundle, owner
+# ruling 2026-12-05): the exact 29-line initContainers.docuum image-store
+# sidecar block added under charts/forgejo-runner/values.yaml alone — LRU
+# image-only eviction of the quota-free dind image stores, the fleet's
+# dominant disk writer (.agents/notes/2026-12-05-forgejo-disk-hygiene.md
+# §3.1); value-exact, file-scoped, add-side only, the docker_host/MTU/C22
+# precedent. EIGHTH class (same bundle, §3.2): the exact two-line
+# statefulset.persistentVolumeClaimRetentionPolicy (whenScaled: Delete)
+# block in the chart values, so a replicas slice shrink stops leaking
+# data+docker-data pairs. A partial hunk, a second occurrence, foreign indent, or
 # the shape under any other top-level block stays red. The original hazards (a
 # shared-chart fork, a cross-instance or rolling ref, gpu-attributed wiring
 # landing in dev files, any custom-values/dev move) stay red; anything wider
@@ -1005,8 +1014,85 @@ try:
         nonlab = [l for l in nonlab
                   if not (l.startswith('+') and l[1:] in sanctioned_dbg)]
         ok('g7: sixth class (cf-159 C22 owner ruling 2026-12-04) — the dind debug switch added as the exact line set: runner.dind.debug + the dind-config daemon.json volume in values.yaml, the host-mode gate checks in secret-runner.yaml, and the self-gating configmap-dind-config.yaml template (daemon.json + SIGHUP per RESEARCH R8; the reloader-ignore annotation keeps the fleet from rolling on flips)')
+    # SEVENTH class (disk-hygiene mitigation bundle, owner ruling
+    # 2026-12-05): the docuum image-store sidecar — the exact 29-line
+    # initContainers.docuum block added under charts/forgejo-runner/values.yaml
+    # alone. Docuum evicts images LRU-only against the quota-free dind image
+    # stores, the fleet's dominant disk writer
+    # (.agents/notes/2026-12-05-forgejo-disk-hygiene.md §3.1). Value-exact,
+    # file-scoped, add-side only — the docker_host/MTU/C22 precedent: a
+    # partial or stray copy is not exempted and the nonlab fence reddens it
+    # by name; a removal reddens explicitly (retiring the sidecar is a fresh
+    # ruling with a suite amendment, and a docuum-tag bump re-arms here the
+    # way the dind/runner pins do).
+    DOCUUM_VALUES = {'        docuum:', '          image:',
+                     '            repository: docker.io/stephanmisc/docuum',
+                     '            tag: 0.27.4',
+                     '          dependsOn: dind', '          restartPolicy: Always',
+                     '          args:', '            - --threshold', '            - 20 GiB',
+                     '            - --min-age', '            - 24h',
+                     '          env:', '            DOCKER_HOST: unix:///var/run/docker.sock',
+                     '            XDG_DATA_HOME: /data/docuum',
+                     '          resources:', '            requests:', '              cpu: 10m',
+                     '              memory: 32Mi', '            limits:', '              cpu: 100m',
+                     '              memory: 128Mi',
+                     '          securityContext:', '            allowPrivilegeEscalation: false',
+                     '            readOnlyRootFilesystem: true', '            runAsUser: 1000',
+                     '            runAsGroup: 1000', '            capabilities:',
+                     '              drop:', '                - ALL'}
+    dc_vals, dc_rm, dc_stray, cur = set(), [], set(), None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:].strip():
+            t = l[1:]
+            if t in DOCUUM_VALUES:
+                if l.startswith('-'):
+                    dc_rm.append(f'{cur}: {t.strip()}')
+                elif cur == 'charts/forgejo-runner/values.yaml':
+                    dc_vals.add(t)
+                else:
+                    dc_stray.add(f'{cur}: {t.strip()}')
+    if dc_rm:
+        bad(f'g7: the charts/forgejo-runner diff REMOVES docuum-sidecar lines: {dc_rm[:4]} — the seventh class is add-side only (docker_host/MTU precedent); retiring the sidecar is a fresh ruling with a suite amendment, not a silent hunk')
+    if dc_stray:
+        bad(f'g7: docuum-sidecar line text outside charts/forgejo-runner/values.yaml: {sorted(dc_stray)[:3]} — the seventh-class permission is the exact line in the chart values alone; a copy elsewhere is unsanctioned content (the review-r1 compound-shape lesson)')
+    if DOCUUM_VALUES.issubset(dc_vals):
+        nonlab = [l for l in nonlab
+                  if not (l.startswith('+') and l[1:] in DOCUUM_VALUES)]
+        ok('g7: seventh class (disk-hygiene bundle 2026-12-05) — the docuum image-store sidecar added as the exact 29-line set under charts/forgejo-runner/values.yaml alone (image-only LRU eviction against the quota-free dind stores; note §3.1)')
+    # EIGHTH class (same bundle, §3.2): the scale-down PVC reclaim — the
+    # exact two-line statefulset.persistentVolumeClaimRetentionPolicy block
+    # (whenScaled: Delete) added under charts/forgejo-runner/values.yaml
+    # alone, so a replicas slice shrink deletes the retired ordinals'
+    # data+docker-data pairs instead of leaking them. Same discipline:
+    # add-side only (a revert is a fresh ruling with a suite amendment),
+    # anything short of the exact pair not exempted.
+    PVC_RETAIN = {'        persistentVolumeClaimRetentionPolicy:',
+                  '          whenScaled: Delete'}
+    pr_add, pr_rm, pr_stray, cur = set(), [], set(), None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:].strip():
+            t = l[1:]
+            if t in PVC_RETAIN:
+                if l.startswith('-'):
+                    pr_rm.append(f'{cur}: {t.strip()}')
+                elif cur == 'charts/forgejo-runner/values.yaml':
+                    pr_add.add(t)
+                else:
+                    pr_stray.add(f'{cur}: {t.strip()}')
+    if pr_rm:
+        bad(f'g7: the charts/forgejo-runner diff REMOVES PVC scale-down retention lines: {pr_rm[:4]} — the eighth class is add-side only; dropping the reclaim policy is a fresh ruling with a suite amendment, not a silent hunk')
+    if pr_stray:
+        bad(f'g7: PVC retention line text outside charts/forgejo-runner/values.yaml: {sorted(pr_stray)[:3]} — the eighth-class permission is the exact pair in the chart values alone (the review-r1 compound-shape lesson)')
+    if PVC_RETAIN.issubset(pr_add):
+        nonlab = [l for l in nonlab
+                  if not (l.startswith('+') and l[1:] in PVC_RETAIN)]
+        ok('g7: eighth class (disk-hygiene bundle 2026-12-05) — the PVC scale-down retention pair (persistentVolumeClaimRetentionPolicy whenScaled: Delete) added as the exact two-line set under charts/forgejo-runner/values.yaml alone (scale-downs stop leaking runner PVC pairs; note §3.2)')
     if nonlab:
-        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
+        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
     ok(f'g7: charts/forgejo-runner diff is a bounded edit set ({len(imgs)} docker:// lines at cap 8, infra-instance calendar refs in / superseded pins out, ubuntu-22.04 stable, {len(sanctioned)}/1 sanctioned docker_host line, nothing else moved)')
 
     # C16/D57 fifth class, gpu leg: services/gpu gains its OWN positional

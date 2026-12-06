@@ -10,8 +10,9 @@
 #
 # Two backends via `runner.backend` (C03, ticket 2026-10-cf-11-feat-immich-
 # hugo-pipeline; docker is the default and the shape this file ships):
-#   docker — the pod below: privileged DinD sidecar + runner container, the
-#            5-label baked job-image set (four act-24.04-family labels on
+#   docker — the pod below: privileged DinD sidecar + runner container +
+#            docuum image-store sidecar, the 5-label baked job-image set
+#            (four act-24.04-family labels on
 #            git.spencerslab.com/curatedforest/forgejo-runner, a set every
 #            release rides since the owner ruling 2026-12-04 (AD-159)
 #            retired the dev slice's own-registry override of cf-6 run-1
@@ -23,7 +24,8 @@
 #            ghcr.io/ownyourio/forgejo-host-runner). Helm parses values.yaml
 #            as plain YAML, so the toggle cannot gate this file's structure;
 #            a host release's TOP-LEVEL SLICE nulls the docker-only keys at
-#            higher precedence — initContainers.dind, the docker-data VCT
+#            higher precedence — initContainers.dind, initContainers.docuum,
+#            the docker-data VCT
 #            (the whole volumeClaimTemplates LIST is replaced by a `data`
 #            entry sized for workdir/cache — a host release is card #88's
 #            gpu prod runner, or the separate-ask dev instance),
@@ -36,6 +38,11 @@
 #            file-level comments mode-neutral at all times — template
 #            comments land verbatim in the rendered manifest, so editing
 #            them breaks the docker-render byte-identity (C03 AC2).
+#            The C03 null-out gate checks dind, the runner env leg, the
+#            socket and the dind-config volume; it does not list docuum,
+#            whose dependsOn: dind makes the library itself refuse a host
+#            render that nulled dind but survived the sidecar — the fifth
+#            null-out is enforced by that validation, loud at sync time.
 #            TRANSPORT CAVEAT (card #88 inherits this): the null-outs ride
 #            inline valuesObject through ApplicationSet -> Application, and
 #            ArgoCD strips nulls from inline values (argo-cd#16312, open
@@ -188,6 +195,21 @@ app-template:
       annotations:
         reloader.stakater.com/auto: "true"
       statefulset:
+        # Scale-down reclaim (owner ruling 2026-12-05, disk-hygiene bundle
+        # §3.2): when a replicas slice shrinks — the shape that left the
+        # gpu-forgejo-runner-gpu-10/-11/-12 data+docker-data pairs behind
+        # with no pods — the StatefulSet deletes the PVC pairs of the
+        # ordinals it retires instead of leaking unquota'd image stores on
+        # the node pool. Pairs predating this policy are owner-reclaimed by
+        # hand (probe and delete runbook: note §4); this policy stops NEW
+        # orphans only. whenDeleted stays the library Retain default:
+        # deleting a release must never silently destroy runner data.
+        # Field verified against the vendored app-template 5.0.1 schema
+        # (statefulset.persistentVolumeClaimRetentionPolicy, enum
+        # Delete|Retain); the older scalePolicy-on-the-PVC shape does not
+        # exist in this library.
+        persistentVolumeClaimRetentionPolicy:
+          whenScaled: Delete
         # app-template 5.x VCTs are a LIST with singular accessMode/size.
         volumeClaimTemplates:
           # Config workdir and the act cache — the image sets HOME=/data,
@@ -275,6 +297,75 @@ app-template:
             limits:
               cpu: 2
               memory: 4Gi
+        # Docuum (github.com/stepchowfun/docuum) reclaims the dind image
+        # store — the fleet's dominant disk writer, a quota-free local-path
+        # pool on which gpu ran +590 GiB over 7 days
+        # (.agents/notes/2026-12-05-forgejo-disk-hygiene.md §1/§3.1).
+        # Docuum evicts IMAGES only — least-recently-USED first, stopping at
+        # the threshold — and never prunes volumes or BuildKit's build
+        # cache, so there is no prune-everything sweep to race in-flight
+        # builds; dockerd itself refuses to delete an object a container
+        # still uses. The --min-age floor covers images used within a day,
+        # so the warm-cache design that puts tagged job images on the
+        # docker-data PVC on purpose (NOTES.txt) survives and only per-build
+        # garbage leaves.
+        # --threshold is an absolute byte cap: the percentage form resolves
+        # against the filesystem at the daemon's DockerRootDir path INSIDE
+        # docuum's own mount namespace, which does not exist in this pod —
+        # /var/lib/docker lives in the dind container — so percentages never
+        # fire here. 20 GiB per runner bounds the fleet's combined image
+        # store with headroom for the pinned five-label set to stay warm.
+        # The flags are 0.27.4's actual CLI (--threshold/--min-age; the
+        # --age/--system-*-threshold spellings some tooling blogs show never
+        # existed upstream). No probes: docuum has no endpoint — the dind
+        # socket probes keep the pod observable, as for the runner container.
+        docuum:
+          image:
+            repository: docker.io/stephanmisc/docuum
+            # Renovate's built-in helm-values manager tracks pins in this
+            # repository:/tag: shape (the dind and runner pins below are
+            # verified-tracked the same way — the extraction comes from the
+            # manager, not from any per-line annotation).
+            tag: 0.27.4
+          # Native sidecar exactly like dind: kubelet starts it after dind
+          # passes its socket startup probe, and the Always restartPolicy
+          # re-runs docuum if it loses the daemon.
+          dependsOn: dind
+          restartPolicy: Always
+          args:
+            - --threshold
+            - 20 GiB
+            - --min-age
+            - 24h
+          env:
+            # The same pod-local socket the runner container dials: the
+            # `socket` emptyDir (persistence.socket) is globalMounts, so
+            # this container inherits it — no volume of its own, and the
+            # pod supplementalGroups 2375 carries the socket's docker group.
+            DOCKER_HOST: unix:///var/run/docker.sock
+            # Docuum's LRU last-used state directory. The `data` VCT
+            # (globalMounts, writable by this uid) keeps the timestamps
+            # across sidecar and pod restarts; an emptyDir would silently
+            # forget the usage history on every restart.
+            XDG_DATA_HOME: /data/docuum
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            # Socket access is pod-local (group 2375 via the pod's
+            # supplementalGroups) — nothing here needs privileges, and
+            # docuum writes only its state dir on the data volume.
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            capabilities:
+              drop:
+                - ALL
       containers:
         runner:
           image:
