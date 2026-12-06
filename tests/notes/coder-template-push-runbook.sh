@@ -10,19 +10,25 @@
 #    is the fan-shape migration leg: the first fan fire watch incl. our
 #    called job green + the post-merge dev-side dispatch catch-up]
 # r2[doc-vs-landed-files parity: every token the runbook quotes exists
-#    byte-true in the file it quotes (incl. the fan-shape doc lines:
-#    MARKER_SHA + the base= token in the detect script); the parity
+#    byte-true in the file it quotes (incl. the C27 ledger-era doc lines:
+#    derive-latest + the tag-state helper in the detect script, the helper
+#    in the workflow), and the runbook carries NO marker-era vocabulary
+#    (MARKER_SHA/marker banned in the doc — the r2 sweep); the parity
 #    sources exist; the workflow parity sources re-walk against the
-#    called-run-shape files (the on: shape — no push arm + workflow_call
-#    present + the dispatch input (C07: named select, four-key shape); NO advance-named job; the
-#    resolver step's call-side gate + the ci/last-built name; the five
-#    accessors byte-true); the main-sync.yaml fan entry byte-true (the
-#    push-coder-templates job calling coder-template-push.yaml with no
-#    inputs + the advance-marker needs list carrying it); the 5-line
-#    re-fence (the runbook cites the post-rename names — the stale
-#    pre-rename tokens are banned doc-wide); the host literals live in
-#    the HUMAN-executed runbook and in NO pipeline file — the workflow +
-#    both scripts are env-only / no-literal (the main-sync doctrine)]
+#    ledger-era called-run-shape files (the on: shape — no push arm +
+#    workflow_call present + the dispatch input (C07: named select,
+#    four-key shape); NO advance-named job; NO id: marker step and ZERO
+#    ci/last-built names (the C27 inversion); the id: ledger step and the
+#    push job's mint step landed; EXACTLY three byte-true accessors);
+#    the main-sync.yaml fan entry byte-true (the push-coder-templates job
+#    calling coder-template-push.yaml with no inputs + NO advance-named job
+#    and no needs carrier for it — C28/D81 deleted the aggregate, so the fan
+#    gates nothing on the coder lane any more; push-argocd's builder-wait
+#    pair deliberately excludes it); the 5-line re-fence (the runbook cites
+#    the post-rename names — the stale pre-rename tokens are banned
+#    doc-wide); the host literals live in the HUMAN-executed runbook and
+#    in NO pipeline file — the workflow + both scripts are env-only /
+#    no-literal (the main-sync doctrine)]
 # r3[banned-verb sweep: no kubectl, no helm install/upgrade/apply, no
 #    `coder templates delete` outside the user-owned posture section —
 #    token MINTS via `coder tokens create` are the only coder mint verbs]
@@ -35,42 +41,43 @@
 #    warn-and-skip green, a 401 is red, the 168h TTL is NOT re-asserted,
 #    template deletion/rename is user-owned, a Rollback section, zero
 #    pending-question markers]
-# r7[NEW — the FAN-STORY note pins (semantic, per-fact disjuncts +
-#    same-line pairings — dev's wording is a prose call): the
-#    no-own-marker-bootstrap text (the shared marker is fan-advanced —
-#    the aggregate alone, once all three builders green; the plain
-#    needs-gate named; a red fan leaves it put -> re-cover), the
-#    single-repo state text (the marker lives on the prod-stage repo —
-#    the dev instance carries no marker), the pre-state line (not yet
-#    live — the first green fan creates it -> the announced tip-only
-#    bootstrap), the no-full-fleet-legs line (the templates are already
-#    live), the no-new-secret line (FORGE_PUSH_TOKEN may appear ONLY in
-#    a negation line — the fan shape adds no new vault key), the
-#    dev-side dispatch leg pins (HOW — the dev-instance workflow_dispatch
-#    with the templates input; WHEN — post-merge + per template edit;
-#    AND — a dispatch does not advance the shared marker per the fan
-#    law)]
-# r8[NEW — the NAMED-ASYMMETRY pins reworded to the r5 topology
-#    (semantic, per-fact disjuncts): the re-run law shift (verify, not
-#    re-mint; user-visible on the Coder servers; failure-class re-fires =
-#    re-cover, the same full set re-pushed) and the stale-queued
-#    over-push (churn, no correctness loss; vanishing under the
-#    10-poller-pod x capacity-1 runner + FIFO + cancel-in-progress:
-#    false by per-pod serialization; the marker never rewound — the
-#    aggregate's non-FF refusal + classify law) + the re-cover coupling
-#    (a red coder leg blocks the aggregate; a red sibling holds the
-#    shared marker; the next fan re-covers all three domains — churn, no
-#    correctness loss) stated as answers (the section-7 posture class —
-#    zero pending-question markers, the r6 sweep still holds)].
+# r7[the FAN-STORY note pins, C27 re-aim (semantic, per-fact disjuncts +
+#    same-line pairings — dev's wording is a prose call): the per-object
+#    tags-ledger state text (derive-latest; the tags ride the checkout /
+#    repo, whose ledger the fan reads named), the fan aggregate still
+#    all-green-gated (main-sync's plain needs-gate), the red-leg mints
+#    NOTHING -> re-cover posture, the empty-lineage pre-state line (an
+#    untagged template enters the first fire — the tree fallback
+#    self-initializes, D69/D78), the no-full-fleet-legs line (the
+#    templates are already live), the no-new-secret line (FORGE_PUSH_TOKEN
+#    may appear ONLY in a negation line), the dev-side dispatch leg pins
+#    (HOW — the dev-instance workflow_dispatch with the select input;
+#    WHEN — post-merge + per template edit; AND — the mint rides the GREEN
+#    PUSH, not the event kind)]
+# r8[the NAMED-ASYMMETRY pins (semantic, per-fact disjuncts): the re-run
+#    law shift (verify, not re-mint — in C27 words: the sentinel answers
+#    a re-fire of an unchanged tree; user-visible on the Coder servers;
+#    failure-class re-fires = re-cover, the same full set re-pushed) and
+#    the stale-queued over-push (churn, no correctness loss; vanishing
+#    under the 10-poller-pod x capacity-1 runner + FIFO +
+#    cancel-in-progress: false by per-pod serialization; the ledger never
+#    rewinds — the state tags are immutable, D66 ruling 1) + the re-cover
+#    coupling (a red coder leg blocks the fan's aggregate advance AND
+#    holds its own ledger credit; the next fan re-covers all three
+#    domains — churn, no correctness loss) stated as answers (the
+#    section-7 posture class — zero pending-question markers, the r6
+#    sweep still holds)].
 #
-# Designed-RED through C04 on r1 (UA5), r2 (the fan-shape re-walk + the
-# re-fence) and the new r7/r8: the runbook is still the C03 push-trigger
-# shape on the current tree; r3-r6 stay green (the banned-verb sweep, the
-# human-executed markers, the label-pin leg, the ruled postures — the
-# section-bound UA[1-4] regexes are safe with UA5 appended after UA4: the
-# UA3 block stays bounded by the UA4 header and the UA5 content carries
-# no banned verbs).
-#
+# Designed-RED at authoring, MEASURED per leg against the pre-fold tree:
+# r2 (the marker-era doc vocabulary + the resolver re-walk now banned)
+# and r7 (the fan-story pins now name the LEDGER story the §"The marker
+# story" rewrite must land). GREEN on both shapes: r1, r3-r6, r8 — the
+# owner legs, the banned-verb sweep, the human-executed markers, the
+# label-pin leg, the ruled postures and the named-asymmetry pins are
+# era-stable (r8's never-rewound pin admits the immutable-tags wording
+# AND still reads the pre-fold text; the rewrite is a prose call). All
+# eight pass against the ledger-era reference tree + the rewritten
+# runbook (measured: 8 ok).#
 # Run from the repo root (or point the overrides at a synthetic tree for
 # green-shape proofs):
 #   bash tests/notes/coder-template-push-runbook.sh   # r1..r8
@@ -184,14 +191,23 @@ PAIRS = [
     (URLV, push_src, "the env var the push script reads (env-only doctrine)"),
     ("ignore-lockfile", push_src, "the pinned flag the push script passes (no lockfile shipped)"),
     ("vars.ROLE", wf_src, "the ROLE guard the runbook documents (the narrow-on-unset arithmetic)"),
-    ("MARKER_SHA", detect_src, "the marker accessor the runbook's fan-shape doc lines document (the shared ci/last-built read)"),
-    ("base=", detect_src, "the base token the runbook's fan-shape doc lines document (the echo names which arm won: marker|tip-only|before)"),
+    ("derive-latest", detect_src, "the per-object base law the C27 ledger-era runbook documents (each template's own newest state tag derives its base)"),
+    ("forgejo-tag-state.sh", detect_src, "the shared tag-state helper the C27 detector delegates the tag law to (the ONE home, D68)"),
+    ("forgejo-tag-state.sh", wf_src, "the helper the C27 ledger step and mint step both call (the workflow's tag law is the helper's, never inline)"),
 ]
 for tok, src, what in PAIRS:
     if tok not in doc:
         bad("the runbook never mentions %r (%s) — operators must be able to find every landed surface in the doc (AC7)" % (tok, what))
     if tok not in src:
         bad("the runbook quotes %r (%s) but its source file does not contain it (AC7 parity)" % (tok, what))
+
+# C27 dead-vocabulary sweep: the runbook must not teach a dead accessor —
+# a doc line naming MARKER_SHA or the shared ref would send an operator
+# hunting a surface the lane no longer has (the workflow/script sides are
+# fenced by their own suites; this is the DOC's fence).
+for dead in ("MARKER_SHA", "marker"):
+    if dead in doc:
+        bad("the runbook still teaches %r — C27 cut the coder lane to the per-object templates/<name>/<20yy.M.N> state tags and the marker era is dead vocabulary (the §The marker story rewrite replaces this class)" % dead)
 
 # The human-executed verbs: the mint + the two read-only checks. These live
 # in the runbook (the human types them) and must NOT be wired into the
@@ -213,12 +229,15 @@ if "charts/forgejo-runner/values.yaml" not in doc:
 if not os.path.exists("charts/forgejo-runner/values.yaml"):
     bad("charts/forgejo-runner/values.yaml does not exist in the tree (the UA3 target)")
 
-# The C04 called-run shape re-walk: the parity sources must be the fan
+# The C27 called-run shape re-walk: the parity sources must be the fan
 # shape the runbook documents — the on: block (no push arm, workflow_call
 # present, the dispatch input — C07-renamed to select, four-key shape),
-# the resolver step (call-side gate + the shared ref name), the fixed
-# accessors + the select dual-read, and the main-sync fan entry (the called
-# job + the aggregate needs list).
+# the ledger step (id: ledger) INSTEAD of the dead resolver (banned with
+# the shared ref), the EXACTLY-three accessors + the select dual-read, the
+# mint step in the push job, and the main-sync fan entry (the called job +
+# NO aggregate: C28/D81 deleted main-sync's writer, so nothing in the fan
+# carries the coder leg in its needs — the ledger mint rides the green
+# push).
 wfd = yaml.safe_load(wf_src) or {}
 on = wfd.get("on", wfd.get(True))
 if not isinstance(on, dict):
@@ -236,7 +255,7 @@ if set(t) != {"description", "required", "default", "type"}:
 jobs = wfd.get("jobs") or {}
 adv = [n for n in jobs if "advance" in str(n).lower()]
 if adv:
-    bad("the workflow carries advance-named job(s) %s — the advance job is RETIRED (main-sync's aggregate is the single marker writer; the runbook's fan story states it)" % adv)
+    bad("the workflow carries advance-named job(s) %s — the advance job is RETIRED (C28/D81 deleted main-sync's aggregate too; the ledger mint rides the green push — the runbook's fan story states it)" % adv)
 det = None
 for j in jobs.values():
     for s in (j or {}).get("steps", []):
@@ -248,26 +267,30 @@ for j in jobs.values():
 if det is None:
     bad("no detect job to re-walk (the C04 shape pins need it)")
 steps = [s for s in (det or {}).get("steps", []) if isinstance(s, dict)]
-mstep = next((s for s in steps if s.get("id") == "marker"), None)
-if mstep is None or not str(mstep.get("run", "")):
-    bad("the workflow carries no id: marker resolver step (with a run body) — the call-side-only resolver is the C04 shape the runbook documents")
-mbody = str(mstep.get("run", ""))
-if "ci/last-built" not in mbody:
-    bad("the resolver step never names ci/last-built — it must read the SHARED ref (the OQ11 ruling: no own ref anywhere)")
-if "workflow_call" not in mbody:
-    bad("the resolver step carries no call-side gate (workflow_call) — the marker is CALL-SIDE only: a dispatch never reads the marker")
+# C27 INVERTS the resolver pins: the step is banned, and so is the shared
+# ref name anywhere in the workflow (the runbook's parity source is the
+# ledger-era shape: derive-latest replaced the aggregate read).
+if any(isinstance(s, dict) and s.get("id") == "marker" for s in steps):
+    bad("the workflow still carries the id: marker resolver step — C27 deleted it (the runbook documents the per-object ledger, not an aggregate ref read)")
+if "ci/last-built" in wf_src:
+    bad("the workflow still names ci/last-built — the shared ref is dead vocabulary on this lane (the runbook must not document a surface the workflow no longer touches)")
+lstep = next((s for s in steps if isinstance(s, dict) and s.get("id") == "ledger"), None)
+if lstep is None or not str(lstep.get("run", "")):
+    bad("the detect job carries no id: ledger step (with a run body) — the C27 ledger step is where the runbook's N story lives (N resolves once, in the full-depth job)")
+pushj = jobs.get("push") or {}
+if not any(isinstance(s, dict) and "forgejo-tag-state.sh mint" in str(s.get("run", "")) for s in (pushj.get("steps") or [])):
+    bad("the push job carries no mint step calling the tag-state helper — the runbook's green-push-mints story needs its landed surface")
 tstep = next((s for s in steps if "coder-template-detect.sh" in str(s.get("run", ""))), None)
 env = (tstep or {}).get("env") or {}
 ACC = {
     "EVENT_NAME": "${{ forgejo.event_name }}",
     "EVENT_BEFORE": "${{ forgejo.event.before }}",
     "SHA": "${{ forgejo.sha }}",
-    "MARKER_SHA": "${{ steps.marker.outputs.sha }}",
 }
 fixed = set(ACC)
 extra = set(env) - fixed
-if not fixed <= set(env):
-    bad("the detect step's env keys are %s, expected the fixed four %s plus the C07 select carrier (the PR keys stay absent; a missing key would reach the script unset rather than empty)" % (sorted(env), sorted(fixed)))
+if fixed != set(env):
+    bad("the detect step's env keys are %s, expected EXACTLY the fixed three %s (C27 retired the fourth with the marker; the PR keys stay absent; a missing key would reach the script unset rather than empty)" % (sorted(env), sorted(fixed)))
 if "MANUAL_TEMPLATES" in env:
     bad("MANUAL_TEMPLATES is still wired — C07 unifies the detect env to SELECT (D21); the runbook's input sentence tracks the rename")
 if "BASE_SHA" in env or "HEAD_SHA" in env:
@@ -285,11 +308,18 @@ if not isinstance(pc, dict):
 if "coder-template-push.yaml" not in str(pc.get("uses", "")):
     bad("push-coder-templates.uses is %r, expected to call .forgejo/workflows/coder-template-push.yaml (the fan entry the runbook documents)" % pc.get("uses"))
 if pc.get("with"):
-    bad("push-coder-templates carries with: inputs — the called workflow needs none (its detection reads the event payload + the shared marker)")
-advn = (sjobs.get("advance-marker") or {}).get("needs")
-advn = [advn] if isinstance(advn, str) else (advn or [])
-if "push-coder-templates" not in advn:
-    bad("main-sync.yaml's advance-marker needs %s — the fan member must be in the aggregate's needs (a red coder leg holds the shared marker; the runbook states the coupling)" % advn)
+    bad("push-coder-templates carries with: inputs — the called workflow needs none (its detection reads the event payload + the per-object state-tag ledger)")
+adv_jobs = [n for n in sjobs if "advance" in str(n).lower()]
+if adv_jobs:
+    bad("main-sync.yaml carries advance-named job(s) %s — the aggregate writer is DELETED at C28/D81 (its ci/last-built ref is dead state the owner deletes); a re-grown aggregate is the retired writer class re-entering the fan" % adv_jobs)
+needs_carriers = []
+for n, j in sjobs.items():
+    neds = j.get("needs")
+    neds = [neds] if isinstance(neds, str) else (neds or [])
+    if "push-coder-templates" in neds:
+        needs_carriers.append(n)
+if needs_carriers:
+    bad("jobs %s carry push-coder-templates in their needs — the aggregate-needs class died with the writer at C28/D81: the post-retirement fan gates nothing on the coder leg (push-argocd's builder-wait pair deliberately excludes it), a red coder leg holds only its own ledger credit and the next fan re-covers" % needs_carriers)
 
 # The 5-line re-fence (D24, the D50.3 pairing law): the runbook cites the
 # post-rename names, and the stale pre-rename tokens are gone doc-wide.
@@ -329,7 +359,7 @@ PY
   then
     fail "r2: runbook-vs-landed-files parity is violated (reason printed above)"
   fi
-  ok "r2: every quoted token (script paths, vault keys, flags, guard, hosts, MARKER_SHA, base=) exists byte-true in its source; the workflow re-walks the called-run shape (on: shape, no advance job, resolver gate + shared ref, five byte-true accessors); the main-sync fan entry is byte-true; the runbook cites the post-rename names with the stale tokens banned doc-wide; hosts live in the runbook and in NO pipeline file; no token-shaped literal in workflow/scripts"
+  ok "r2: every quoted token (script paths, vault keys, flags, guard, hosts, derive-latest, the tag-state helper) exists byte-true in its source and the runbook teaches NO marker-era vocabulary; the workflow re-walks the ledger-era called-run shape (on: shape, no advance job, NO resolver + zero ci/last-built, the id: ledger step + the mint step landed, EXACTLY three byte-true accessors); the main-sync fan entry is byte-true; the runbook cites the post-rename names with the stale tokens banned doc-wide; hosts live in the runbook and in NO pipeline file; no token-shaped literal in workflow/scripts"
 fi
 
 # --- r3: banned-verb sweep (AC7) --------------------------------------------
@@ -575,31 +605,35 @@ def bad(msg):
     sys.exit(1)
 
 
-# (a) the no-own-marker bootstrap: the shared marker is fan-advanced —
-# the aggregate alone, once all three builders green; the plain
-# needs-gate named; a red fan leaves it put -> re-cover.
-if not any(re.search(r"marker", ln, re.I) and re.search(r"fan|aggregate", ln, re.I) for ln in lines):
-    bad("r7: no line pairs marker + fan/aggregate — the no-own-marker bootstrap text (the shared marker is fan-advanced, the aggregate alone)")
-if not any(re.search(r"aggregate", ln, re.I) and re.search(r"green", ln, re.I) for ln in lines):
-    bad("r7: no line pairs aggregate + green — the advance fires only when all three builders are green (the plain needs-gate, named)")
-if not any(re.search(r"red", ln, re.I) and re.search(r"marker", ln, re.I) and re.search(r"put|stays|hold|unmoved", ln, re.I) for ln in lines):
-    bad("r7: no line pairs red + marker + a put/hold posture — a red fan leaves the shared marker put (the re-cover premise)")
+# (a) C27 re-aim: the lane's state is the per-object tags ledger (the
+# aggregate ref this lane once read is retired — see the dead-vocabulary
+# sweep in r2); the main-sync aggregate still gates the fan (that marker
+# belongs to MAIN-SYNC's story, and the doc keeps the plain needs-gate +
+# all-green facts); the lane's own posture: a green push MINTS, a red leg
+# mints NOTHING (its templates stay lagging -> the next fan re-covers).
+if not any((re.search(r"ledger|state tag", ln, re.I)) and re.search(r"per.object|derive|tag", ln, re.I) for ln in lines):
+    bad("r7: no line pairs ledger/state tags + per-object/derive — the C27 state story (per-object templates/<name>/<20yy.M.N> tags replace the aggregate ref)")
+if not any(re.search(r"aggregate|needs.gate", ln, re.I) and re.search(r"green", ln, re.I) for ln in lines):
+    bad("r7: no line pairs aggregate/needs-gate + green — the fan advance still fires only when every builder is green (main-sync's plain needs-gate, named)")
+if not any(re.search(r"red", ln, re.I) and re.search(r"mint|tag", ln, re.I) and re.search(r"nothing|no tags|holds|lagging", ln, re.I) for ln in lines):
+    bad("r7: no line pairs red + mint/tag + a nothing/lagging posture — a red leg mints NOTHING and stays lagging (the re-cover premise, C27)")
 if not re.search(r"re.cover|recovered|recovers", doc, re.I):
-    bad("r7: no re-cover wording — a red fan leaves the marker put and the next fan re-covers (the coupling the runbook states)")
+    bad("r7: no re-cover wording — a red leg mints nothing and the next fan re-covers (the coupling the runbook states)")
 
-# (b) the single-repo state: the marker lives on the prod-stage repo —
-# the dev instance carries no marker.
-if not any(re.search(r"prod.stage", ln, re.I) and re.search(r"marker", ln, re.I) for ln in lines):
-    bad("r7: no line pairs prod-stage + marker — the single-repo state (the shared marker lives on the prod-stage repo)")
-if not any(re.search(r"\bdev\b", ln) and re.search(r"marker", ln, re.I) and re.search(r"\bno\b|\bnone\b|without|never|not\b|absent", ln, re.I) for ln in lines):
-    bad("r7: no line states the dev instance carries no marker (the single-repo state half — the dev instance has no marker to read)")
+# (b) C27 re-aim: the state rides GIT (the tags are repo refs — every
+# clone of the executing instance's repo sees the same ledger); the fan
+# runs on the prod-stage instance, so its ledger is that repo's; the
+# dispatch leg on the dev instance reads/writes the DEV repo's ledger.
+if not any(re.search(r"ledger|tag", ln, re.I) and re.search(r"repo|git|clone|checkout", ln, re.I) for ln in lines):
+    bad("r7: no line pairs the ledger/tags + repo/git — the state-rides-git story (derive-latest reads tags the checkout carries)")
+if not any(re.search(r"prod.stage|executing|each instance|per.instance", ln, re.I) and re.search(r"ledger|tag", ln, re.I) for ln in lines):
+    bad("r7: no line pairs the instance topology (prod-stage/executing) + the ledger — whose repo holds the state the fan reads (the C27 replacement of the single-repo-state fact)")
 
-# (c) the pre-state line: not yet live — the first green fan creates it
-# -> the announced tip-only bootstrap.
-if not any(re.search(r"marker", ln, re.I) and re.search(r"not yet|yet to|absent|creates?|first (green|fan)", ln, re.I) for ln in lines):
-    bad("r7: no pre-state line — the ref is not yet live and the first green fan creates it")
-if not any(re.search(r"tip.only", ln, re.I) and re.search(r"bootstrap|announce", ln, re.I) for ln in lines):
-    bad("r7: no line pairs tip-only + bootstrap/announce — the bootstrap fire's announced narrowing (the runbook cites it)")
+# (c) C27 re-aim: the pre-state line — an untagged template has no
+# lineage: the tree fallback includes it (the first fire self-initializes,
+# D69/D78 — no bootstrap verb exists or is needed).
+if not any(re.search(r"fallback|first.fire|untagged|no ledger|empty lineage", ln, re.I) and re.search(r"include|self.initial|seeds?|first fan|every template", ln, re.I) for ln in lines):
+    bad("r7: no pre-state line — an untagged template enters the first fire (the tree fallback self-initializes the ledger; D69 ruling 1, D78)")
 
 # (d) the no-full-fleet-legs line: the templates are already live.
 if not any(re.search(r"template", ln, re.I) and re.search(r"live", ln, re.I) for ln in lines):
@@ -624,14 +658,14 @@ if not any(re.search(r"workflow_dispatch", ln) and re.search(r"\b(%s)\b" % name_
     bad("r7: no line pairs workflow_dispatch + the dispatch input the workflow declares (%s) — the dev-side dispatch leg's HOW; C07 renames templates→select, the runbook sentence tracks it in the same commit set" % (wnames or ["select"],))
 if not any(re.search(r"post.merge|after the merge|after merge", ln, re.I) and re.search(r"dispatch|catch", ln, re.I) for ln in lines):
     bad("r7: no line pairs post-merge + the dispatch catch-up — the dev-side leg's WHEN")
-if not any(re.search(r"dispatch", ln, re.I) and re.search(r"marker", ln, re.I) and re.search(r"\bnot\b|\bno\b|\bnever\b|does not|without", ln, re.I) for ln in lines):
-    bad("r7: no line states a dispatch does not advance the shared marker — the dev-side leg's AND (the fan law: a dispatch never advances the shared marker)")
+if not any(re.search(r"dispatch", ln, re.I) and re.search(r"mint|tag", ln, re.I) and re.search(r"green|push|rides|does|both|same", ln, re.I) for ln in lines):
+    bad("r7: no line pairs dispatch + mint/tag + its posture — the C27 fact the dev-side leg must carry: the mint rides the GREEN PUSH, not the event kind (a dispatch that pushes mints on its own repo's ledger; main-sync's aggregate stays a fan matter)")
 print("ok: r7")
 PY
   then
     fail "r7: a fan-story pin is missing (reason printed above)"
   fi
-  ok "r7: the fan-story note pins — no-own-marker bootstrap (fan-advanced, aggregate alone, all-three-green; the needs-gate named; red fan leaves it put -> re-cover), single-repo state (prod-stage repo; the dev instance carries no marker), pre-state (not yet live; first green fan creates it -> announced tip-only bootstrap), no-full-fleet-legs (templates already live), no-new-secret (FORGE_PUSH_TOKEN only in a negation line), the dev-side dispatch leg (HOW/WHEN/AND)"
+  ok "r7: the fan-story note pins, C27 re-aim — per-object tags-ledger state (derive-latest, tags ride the checkout; the instance topology names whose repo the fan reads), the fan aggregate still all-green-gated (main-sync's needs-gate), a red leg mints NOTHING and stays lagging -> re-cover, the empty-lineage first fire self-initializes (tree fallback, D69/D78), no-full-fleet-legs (templates already live), no-new-secret (FORGE_PUSH_TOKEN only in a negation line), the dev-side dispatch leg (HOW/WHEN/AND — the mint rides the green push, not the event kind)"
 fi
 
 # --- r8: the NAMED-ASYMMETRY pins, r5 topology (C04, semantic) -----------
@@ -667,8 +701,8 @@ if not any(re.search(r"over.push|stale.{0,30}queued|stale queue", ln, re.I) and 
     bad("r8: no line pairs the stale-queued over-push + churn/correctness — the over-push is churn with no correctness loss")
 if not any(re.search(r"capacity.{0,12}1|10.poller|poller.pod", ln, re.I) and re.search(r"serializ|FIFO|queue", ln, re.I) for ln in lines):
     bad("r8: no line pairs the runner topology (10-poller-pod x capacity-1, FIFO) + serialization — the over-push vanishing law (per-pod serialization with cancel-in-progress false)")
-if not any(re.search(r"marker", ln, re.I) and re.search(r"rewind|non.FF|refus", ln, re.I) for ln in lines):
-    bad("r8: no line states the marker is never rewound — the aggregate's non-FF refusal + classify law is the pin")
+if not any(re.search(r"ledger|tag", ln, re.I) and re.search(r"rewind|immutable|forward|never (moves |goes )back", ln, re.I) for ln in lines):
+    bad("r8: no line states the ledger never rewinds (the state tags are immutable, D66 ruling 1 — the never-rewound law, C27 wording; r2 bans any marker-era wording in the doc)")
 
 # (c) the re-cover coupling: a red coder leg blocks the aggregate; a red
 # sibling holds the shared marker; the next fan re-covers all three

@@ -77,9 +77,12 @@ postures in §9 are those answers, not open questions).
 No webhook to add and nothing to enable — the jobs are the mechanism:
 
 - Triggers: `workflow_call` — main-sync.yaml's prod-main fan calls the
-  workflow (the fan entry, `main-sync.yaml:151-168`; the call is
-  unconditional — no `with:` inputs, no path gate at the call site — so
-  path filtering lives in the `marker..sha` detection instead) — plus
+  workflow (the fan entry, `main-sync.yaml:174-202`; the call forwards
+  nothing — no `with:` inputs, no path gate at the call site — so
+  path filtering lives in the per-object ledger diff (§3) instead. Since the
+  owner ruling 2026-12-05 that fan entry carries `needs: build-containers`,
+  so a fan fire pushes only after the images these templates reference are
+  published; the dispatch hatch is a standalone fire and waits on nothing) — plus
   `workflow_dispatch` with the `select` escape-hatch input (an empty
   list pushes nothing — the `build-containers.yaml` shape; the input was
   `templates` before cf-159 C07 unified the family name, D21/D26). No push arm
@@ -92,23 +95,26 @@ No webhook to add and nothing to enable — the jobs are the mechanism:
   publishes). The dev-side reach rides the dispatch arm: the fan fires
   only on the prod-stage instance, so a dev-instance dispatch is how the
   dev Coder gets its pushes (§3, stated loud there).
-- The detect job (`fetch-depth: 0` checkout — detection diffs the whole
-  range, `marker..sha` when the shared marker exists, `before..sha` when
-  it does not, and the marker's own reachability check needs the same
-  history — the V-6-1 shallow-clone law) runs
-  `scripts/coder-template-detect.sh detect` — the marker-first decision
-  tree: a non-empty `MARKER_SHA` (the shared `ci/last-built` read, the
-  5th of the detect step's five env accessors) wins, then the called
-  tip-only bootstrap arm, then the payload arms; the stderr echo carries
-  the `base=` token (`base=marker|tip-only|before`) naming which arm
-  won — and feeds the `push` job's `fail-fast: false` matrix over
-  `fromJSON(needs.detect-changes.outputs.changed-templates)`; an empty
-  changed set skips the whole matrix (the designed no-op, with the
-  empty-set verdict the detect step's, marker-aware: an empty range
-  measured from a present marker reads as one plain info line — verified
-  empty, nothing was missed — a no-op ref update and any dispatch stay
-  silent, and a real empty `before..sha` range without a marker warns;
-  the script itself only announces its two tip-only narrowings).
+- The detect job (`fetch-depth: 0` checkout — the derive-latest walk
+  peels each template's newest state tag, which needs the full history —
+  the V-6-1 shallow-clone law) runs
+  `scripts/coder-template-detect.sh detect` — the per-object derive-latest
+  law: each template's base is the commit its own newest
+  `templates/<name>/<20yy.M.N>` state tag peels at (the tag grammar and
+  the walks live in the shared `scripts/forgejo-tag-state.sh` helper —
+  the ONE home of the tag law, D68); an untagged template takes the tree
+  fallback (the first fire includes it — D69). The detect step carries
+  EXACTLY three env accessors (event name + the two payload endpoints) —
+  the verdict echo names those endpoints — and feeds the `push` job's
+  `fail-fast: false` matrix over
+  `fromJSON(needs.detect-changes.outputs.changed-templates)`; a
+  ledger-clean fire is the designed sentinel RUN (one ["none"] cell —
+  D52), with the empty-set verdict the detect step's, ledger-aware: on
+  the no-op endpoints echo (`before == sha`) and on the fan's empty
+  payload the ledger-clean fire reads as one plain info line — verified
+  empty, nothing was missed — while a real empty `before..sha` range
+  WARNS (the anomaly class), and any dispatch stays silent (the select
+  gate owns it).
 - The vault is mapped into the push job's `env` block ONLY —
   `CODER_URL` + `CODER_SESSION_TOKEN` — never interpolated into the run
   body or argv (the `argocd-fanout.py` doctrine); the script hands the
@@ -121,8 +127,10 @@ No webhook to add and nothing to enable — the jobs are the mechanism:
   the template's matrix cell red (loud by design); the warn-and-skip
   green is the unconfigured state only. Per-template isolation: one
   template's 401 does not cancel its siblings (fail-fast: false). A RED
-  coder leg additionally blocks the fan's aggregate advance (the plain
-  needs-gate) — §3's re-cover coupling, stated as an answer in §9.
+  coder leg holds only its own ledger credit: it mints no state tags
+  (§3), and no fan aggregate exists for it to block — main-sync's
+  advance job was deleted 2026-12-04 (C28/D81), so no sibling leg
+  waits on this lane (§9 states the coupling's retirement).
 - The jobs run on the lab's job image exactly as today (`runs-on:
   ubuntu-24.04`, no `container:` field — the five non-renovate
   workflows' shape; the `renovate.yaml` container: job is the sole
@@ -130,30 +138,42 @@ No webhook to add and nothing to enable — the jobs are the mechanism:
   forgejo-runner bake (C01) behind the label the label routes to, and
   the diag's plain `coder version` call is the toolchain check (D43).
 
-## 3. The marker story (the fan shape — read here, written only by main-sync)
+## 3. The ledger story (the fan shape — per-object state tags, minted on the green push)
 
-The shared `ci/last-built` marker (one ref per repo per instance) is
-advanced by main-sync's `advance-marker` AGGREGATE alone — the plain
-needs-gate: it runs only once ALL THREE builders (build-containers,
-build-charts, push-coder-templates) are green, and a red fan leaves the
-shared marker put (unmoved), so the next fan's `marker..sha` range still
-carries the failed work — re-cover: the next fan re-covers all three
-domains. This workflow carries NO own-marker bootstrap and NO advance of
-its own (the advance job retired with the push arm). The marker state
-is single-repo: the marker ref lives on the PROD-STAGE repo, and the
-dev instance carries no marker (its main-sync guard is false, so the
-fan never fires there and the dev repo never gets the ref). No own
-ref, no own writer, and no new secret: the fan's advance rides
-main-sync's checkout credential — `FORGE_PUSH_TOKEN` is never a key in
-this workflow (the vault stays exactly one var + one secret per
-instance).
+The lane's build state is the per-object state-tag ledger: every
+template carries its own `templates/<name>/<20yy.M.N>` tags and
+derive-latest reads each template's newest tag to derive its base — the
+tags ride the repo (every clone and every checkout sees the same
+ledger), so no aggregate ref of any kind is read or written here. The
+mint is the ledger's only writer and it rides the green push: the push
+job's last step mints each pushed template's state tag at the event sha
+through `scripts/forgejo-tag-state.sh`; a red leg mints NOTHING — its
+templates stay lagging and the next fan re-covers them (the re-cover
+coupling, §9). The fan carries no aggregate: main-sync's advance job
+and the all-green needs-gate it carried over the three builders
+(build-containers, build-charts, push-coder-templates) were deleted
+2026-12-04 (C28/D81) — the per-object tag ledgers are the only CI
+build state, so there is no shared pointer to advance and nothing a
+red leg can block upstream (the non-FF refusal law retired with its
+writer). main-sync's one surviving needs-gate is the push-argocd
+builder-wait pair (build-containers + build-charts, green-or-skipped),
+and this lane sits outside it by design — the fleet release does not
+hold over an external-service publish. This workflow itself carries no
+bootstrap verb and no aggregate writer of any kind: the green-push
+mint is its only state write. The ledger is per-instance-repo: the fan
+runs on the PROD-STAGE instance, so the ledger it reads and mints is
+that instance's repo's tags; the dev instance's dispatch rides the DEV
+repo's own ledger (its main-sync guard is false, so the fan never fires
+there). No new secret: the ledger push rides the job's checkout
+credential — `FORGE_PUSH_TOKEN` is never a key in this workflow (the
+vault stays exactly one var + one secret per instance).
 
-Pre-state: the marker ref is not yet live (the C14 migration pre-steps
-are owner-side); the first green fan creates it. Until then every
-called run is the ANNOUNCED tip-only bootstrap (the detector's
-`::warning::` line is where the narrowing says it narrowed) — no
-full-fleet legs: the templates are already live on both Coders, so
-nothing fleet-side has to be minted.
+Pre-state: an untagged template has an empty lineage — the tree fallback
+includes it in the first fire and that fire's mint seeds its ledger
+(D69/D78), so the very first fan covers every template; no bootstrap
+announce exists or is needed. No full-fleet legs otherwise: the
+templates are already live on both Coders, so nothing fleet-side has to
+be minted.
 
 **The dev-side dispatch leg, stated loud (the stranding consequence,
 ruled-accepted).** The fan runs on the PROD-STAGE instance only — the
@@ -162,28 +182,49 @@ instance (git.scifi.farm) with the `select` input naming the
 template(s) to push (an empty list pushes nothing — the designed no-op).
 WHEN: post-merge (the migration catch-up — the UA5 dispatch) and on
 every template edit that must reach the dev Coder before the next manual
-dispatch. AND: a dispatch does not advance the shared `ci/last-built`
-marker (the fan law — the aggregate is the single writer, and the
-dispatch arm never reads the marker); a dev-side dispatch and the next
-fan fire are independent of each other's marker state.
+dispatch. AND: the mint rides the GREEN PUSH, not the event kind — a
+dev-side dispatch that pushes mints state tags on the DEV repo's ledger
+exactly like a fan fire does; main-sync never fires there (its guard is
+false on the dev instance), and no fan aggregate exists to couple the
+two repos (C28/D81 deleted it 2026-12-04). A dev-side dispatch and
+the next fan
+fire are independent of each other's ledger state.
 
 ## 4. UA1 — Mint the dev-Coder token + place the dev vault (human-executed)
 
 For the dev Coder at `https://coder.dev.scifi.farm`, on the dev Forgejo
 instance (git.scifi.farm):
 
-1. Mint the CI token at the server's max allowed lifetime — the CLI's
-   30-day default is the monthly-401 trap (OQ6; the server's
-   `--max-token-lifetime` is the cap a mint may not exceed), named after
-   its consumer:
+1. Give the token a non-Owner owner before minting it (owner ruling
+   2026-12-05). Coder caps every token whose OWNER holds the Owner role at
+   `CODER_MAX_ADMIN_TOKEN_LIFETIME` — 168h, 7 days, by default — and
+   refuses an over-cap mint with a 400 rather than clamping it, so a token
+   minted as an operator's own Owner account cannot be given a CI lifetime
+   at all: it dies in a week and the lane 401s weekly. The cap keys on the
+   token owner's roles (coder v2.39.5 `codersdk/deployment.go` and
+   `coderd/apikey.go` `getMaxTokenLifetime`), so the fix is the owner and
+   not the flag. In the Coder UI: Users → Create User → `ci` (a service
+   account nobody logs into), then grant it the role that administers
+   templates (Template Admin). A non-Owner role sits under
+   `CODER_MAX_TOKEN_LIFETIME` — 100 years by default — so the year-long
+   mint below lands. Then mint, named after its consumer:
 
    ```bash
-   # human-executed — UA1: mint the dev-Coder CI token (server max
-   # lifetime, OQ6 — the 30-day CLI default is the monthly-401 trap)
+   # human-executed — UA1: mint the dev-Coder CI token as the non-Owner ci
+   # user (owner ruling 2026-12-05). coder login runs as the operator: only
+   # an Owner may mint for another user. --lifetime takes Go units plus d
+   # and y (365d, 1y); no --never-expire flag exists, and a mint that omits
+   # --lifetime lands on CODER_DEFAULT_TOKEN_LIFETIME, 168h.
    export CODER_URL=https://coder.dev.scifi.farm
    coder login
-   coder tokens create --name forgejo-coder-template-push --lifetime <server-max-lifetime>
+   coder tokens create --user ci --name forgejo-coder-template-push --lifetime 1y
    ```
+
+   Optional hardening, unverified: narrowing the token with `--scope`
+   (template read + template write + user read). Neither the flag's grammar
+   on this server nor the scope a `templates push` actually needs is
+   verified here — a first fire that 403s on a narrowed token says the scope
+   set is too small, and the re-mint then drops the narrowing.
 
 2. Place the vault on the dev repo (Settings → Actions): the repo secret
    `CODER_SESSION_TOKEN` = the minted token; the repo var `CODER_URL` =
@@ -196,16 +237,26 @@ instance (git.scifi.farm):
 The same two steps for the gpu Coder at `https://coder.spencerslab.com`,
 on the infra/prod-stage Forgejo instance (git.spencerslab.com):
 
-1. Mint the CI token at the server's max allowed lifetime (OQ6), named
-   after its consumer:
+1. Create the `ci` user on THIS instance's user database first (each Coder
+   carries its own users; the dev one is not this one) and give it the
+   Template Admin role — the non-Owner owner is what makes a year-long mint
+   legal here, since an Owner-owned token is capped at
+   `CODER_MAX_ADMIN_TOKEN_LIFETIME` (168h) and an over-cap mint is a 400,
+   not a clamp (owner ruling 2026-12-05). Then mint, named after its
+   consumer:
 
    ```bash
-   # human-executed — UA2: mint the gpu-Coder CI token (server max
-   # lifetime, OQ6 — the 30-day CLI default is the monthly-401 trap)
+   # human-executed — UA2: mint the gpu-Coder CI token as the non-Owner ci
+   # user (owner ruling 2026-12-05). coder login runs as the operator: only
+   # an Owner may mint for another user. Omitting --lifetime would land the
+   # token on CODER_DEFAULT_TOKEN_LIFETIME, 168h.
    export CODER_URL=https://coder.spencerslab.com
    coder login
-   coder tokens create --name forgejo-coder-template-push --lifetime <server-max-lifetime>
+   coder tokens create --user ci --name forgejo-coder-template-push --lifetime 1y
    ```
+
+   The `--scope` narrowing of §4 is optional here too, with the same
+   unverified status.
 
 2. Place the vault on the prod-stage repo (Settings → Actions): the repo
    secret `CODER_SESSION_TOKEN` = the minted token; the repo var
@@ -322,20 +373,21 @@ migration:
 1. Watch the first `main-sync` fan fire (a prod-main push on the
    prod-stage instance) and verify the `push-coder-templates` called job
    comes back GREEN: the called run's detect job carries the endpoints
-   line (with the `marker=` value — empty pre-migration), the changed-set
-   verdict (the verified-empty info line when the filtered set is empty
-   — green, it never blocks the aggregate), and the push job's `coder
+   line (event + the two payload endpoints), the changed-set verdict
+   (the verified-empty info line when every template sits at its derived
+   base — green, it never blocks anything), and the push job's `coder
    version` toolchain check plus the whoami-class auth (the §7 step-2
    shape). A green called job means the prod-stage Coder is
-   auto-covered from the first green fan; the aggregate's green advance
-   is what creates `ci/last-built` (if the owner's C14 pre-steps have
-   not already minted it).
+   auto-covered from the first green fan; the mint step's green mint is
+   what seeds each pushed template's `templates/<name>/<20yy.M.N>`
+   ledger (the first fire covers every untagged template — D69).
 2. Run the post-merge DEV-SIDE `workflow_dispatch` on the dev instance
    (git.scifi.farm) with the `select` input naming the template(s) to
    push — the fan never reaches the dev instance (§3), so this dispatch
-   catches the dev Coder up to the tree state. The dispatch does not
-   advance the shared marker (§3) — the catch-up is independent of the
-   fan's marker state.
+   catches the dev Coder up to the tree state. The dispatch mints on the
+   DEV repo's own ledger (§3) — independent of the prod-stage repo's
+   ledger state: the per-object tags are per-repo, and the aggregate
+   main-sync once advanced was deleted at C28/D81 (2026-12-04).
 
    ```
    # human-executed — UA5 (owner runs): the dispatch is the Forgejo UI
@@ -362,10 +414,17 @@ stated as answers:
   posture).
 - **Per-template isolation.** The `fail-fast: false` matrix: one
   template's red does not cancel its siblings' pushes.
-- **Tokens are minted at the server's max lifetime (OQ6).** The CLI's
-  30-day default is the monthly-401 trap; rotation is the same move —
-  re-mint (UA1/UA2) and overwrite the vault secret, the next run uses
-  the new token immediately.
+- **Tokens ride a non-Owner `ci` user, minted `--lifetime 1y` (OQ6; owner
+  ruling 2026-12-05).** A mint without `--lifetime` lands on the server's
+  `CODER_DEFAULT_TOKEN_LIFETIME` = 168h, and any token whose owner holds the
+  Owner role is capped at `CODER_MAX_ADMIN_TOKEN_LIFETIME` = 168h — 7 days —
+  with an over-cap mint refused by a 400 rather than clamped. An
+  Owner-minted CI token therefore dies weekly and the lane 401s weekly. The
+  cap keys on the token owner's roles, so the CI token belongs to a non-Owner
+  `ci` user (UA1/UA2), whose cap is `CODER_MAX_TOKEN_LIFETIME` — 100 years by
+  default — where a 1-year mint lands. Rotation is the same move: re-mint as
+  that user and overwrite the vault secret, the next run uses the new token
+  immediately.
 - **`--ignore-lockfile` is pinned (no lockfile shipped).** Neither
   template dir ships a `.terraform.lock.hcl`; the flag is a no-op if a
   lockfile appears later, so it stays.
@@ -385,32 +444,39 @@ stated as answers:
   plus the UA3 hand-bumped pin must land before the first push — a
   first-fire `command not found: coder` is that sequencing state, not a
   pipeline bug.
-- **The re-run law shifted to verify, not re-mint (the fan shape).** A
-  re-fire of a fully succeeded fan (main-sync's no-input dispatch
-  re-fires the whole fan — the legitimate re-cover mechanism) re-diffs
-  `marker..sha` with the marker already advanced ⇒ the verified-empty
-  info-exit: it is a VERIFY, not a re-mint — no version re-minted, the
-  Coder version list stays put (user-visible on the Coder servers: the
-  re-fire no longer gains a duplicate active version). Failure-class
-  re-fires keep the old behavior exactly — re-cover: the marker stayed
-  put, so the same full set re-pushed, succeeded legs included.
+- **The re-run law shifted to verify, not re-mint (the ledger shape).**
+  A re-fire of a fully succeeded fan (main-sync's no-input dispatch
+  re-fires the whole fan — the legitimate re-cover mechanism) re-walks
+  the ledger with every template already at its derived base ⇒ the
+  verified-empty info-exit: it is a VERIFY, not a re-mint — no version
+  re-minted, the Coder version list stays put (the versions are
+  user-visible on the Coder servers: a re-fire no longer gains a
+  duplicate active version).
+  Failure-class re-fires keep the old behavior exactly — re-cover: the
+  lagging ledger stayed put, so the same full set re-pushed, succeeded
+  legs included.
 - **The stale-queued over-push is churn, not a correctness loss.** A
-  queued run that over-runs the marker re-pushes the range's templates —
-  a re-minted version with `--activate` re-pointing ACTIVE at the stale
-  run's checked-out content; a partial-failure re-fire re-pushes every
-  template in the range (churn on the Coder version list, no correctness
-  loss). Under the 10-poller-pod × capacity-1 runner (D57) + the FIFO
-  queue + `cancel-in-progress: false`, the race is vanishing by per-pod
-  serialization, and the marker is never rewound — the aggregate's
-  non-FF refusal + classify law (git-enforced: a behind-marker endpoint
-  that is not an ancestor is refused and red).
-- **The re-cover coupling (ruled-accepted).** A RED coder leg blocks the
-  fan's aggregate — the plain needs-gate — so the shared marker stays
-  put; a red SIBLING holds the shared marker the same way, and the next
-  fan re-covers all three domains: a green leg re-pushes its range (for
-  us: re-minted versions — churn on the Coder version list, no
-  correctness loss). Both directions are the law's designed behavior,
-  stated, not assumed harmless.
+  queued run that over-runs the current ledger re-pushes the range's
+  templates — a re-minted version with `--activate` re-pointing ACTIVE
+  at the stale run's checked-out content; a partial-failure re-fire
+  re-pushes every template in the range (churn on the Coder version
+  list, no correctness loss). The FIFO queue serializes per pod: the 10-poller-pod × capacity-1
+  runner (D57) + `cancel-in-progress: false` make the race vanish by that
+  serialization, and the ledger never rewinds —
+  the state tags are immutable and every mint moves an object forward
+  only (git-enforced: a tag object is created once and never moved).
+- **The re-cover coupling (retired with the aggregate — C28/D81,
+  2026-12-04).** The ruled coupling lost its mechanism: main-sync's
+  advance job and the aggregate it advanced are gone, so a RED coder leg
+  holds its own ledger credit and blocks nothing — there is no aggregate
+  to block, and main-sync's surviving needs-gate (the push-argocd
+  builder-wait pair) deliberately excludes this lane. A red SIBLING
+  blocks this lane nothing either. The next fan re-covers all three
+  domains from their own per-object ledgers: a lagging object re-pushes,
+  an object sitting at its derived base verifies empty — no re-mint, no
+  version churn — so a build a run lost re-credits on the next fan by
+  construction. The retirement is harmless by that same ledger law,
+  stated, not assumed.
 
 ## 10. Rollback
 

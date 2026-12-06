@@ -6,9 +6,16 @@
 # two-Application sync-fight hazard).
 mcp:
   enabled: false
+sso:
+  # Off by default: a release that opts in renders its own per-release
+  # SSO secret (templates/secret-actualbudget-sso-release.yaml) from the SHARED
+  # Bitwarden item, whose hostname entry is generated per release; releases
+  # that do not opt in keep consuming the shared umbrella secret byte-unchanged.
+  perReleaseSecret: false
 bitwardenIds:
   actualbudget-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
   actualbudget-mcp-bearer: OVERRIDE_VIA_CUSTOM_VALUES
+  actualbudget-sso-secret: OVERRIDE_VIA_CUSTOM_VALUES
 app-template:
   global:
     # nameOverride is intentionally defaulted to the chart name here. Each

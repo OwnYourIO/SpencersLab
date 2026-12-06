@@ -106,7 +106,8 @@ charts:
     namespace: default
     ServerSideApply: "false"
   # Client-only service: the runner dials out (forgejo-runner-dev
-  # in-cluster to dev-forgejo-http:3000), so it deliberately gets NO
+  # over https to git.scifi.farm, the public registration URL since the
+  # AD-159 run-114 ruling), so it deliberately gets NO
   # ingress.subdomains entry — the service trio's proxy leg is N/A by
   # design, not an oversight. The infra-instance runner was un-wired from
   # dev by user decision 2026-10-25; its registration relocated 2026-11-05
@@ -184,29 +185,29 @@ forgejo-runner-dev:
       runner:
         replicas: 10
   runner:
-    url: http://dev-forgejo-http:3000   # in-cluster, co-located (dev-forgejo runs in default on the same cluster — live-verified)
-    # Own-registry job-image labels (family-B per-release ruling,
-    # cf-6-debug-forge-runner-docker-1, 2026-11-22): the dev runner's
-    # in-pod dind daemon pulls anonymously from git.scifi.farm, its own
-    # instance, not cross-instance from the chart default's infra host.
-    # Helm REPLACES lists wholesale, so the override must re-declare
-    # ALL FIVE entries — a four-entry list silently drops
-    # ubuntu-22.04 (t17 pins the exact five-set). The 26.11.5 copy
-    # here is a copy target, pushed owner-side: as of 2026-11-27 the
-    # package is absent there (NAME_UNKNOWN), and the dev ROLE's
-    # container builds never mint calendar tags, so every manual bump
-    # must push the new tag to this registry as well as
-    # git.spencerslab.com and move this list together with the chart
-    # default — an unmoved site rides its old immutable tag forever,
-    # silently. The 26.11.1 it replaced was bootstrap-only: owner-
-    # built and pushed by hand 2026-11-22, not minted by the
-    # containers-build pipeline.
-    labels:
-      - ubuntu-latest:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5
-      - ubuntu-24.04:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5
-      - ubuntu-22.04:docker://ghcr.io/catthehacker/ubuntu:act-22.04
-      - docker:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5
-      - node22:docker://git.scifi.farm/curatedforest/forgejo-runner:26.11.5
+    # Public https, prod-shaped (owner ruling 2026-12-04, AD-159 run 114):
+    # the registration URL flows into the jobs' forgejo.server_url context,
+    # and the registry lanes (builder-bootstrap, build-containers) derive the
+    # push target from it under the docker TLS law. The in-cluster http form
+    # of cf-6 (http://dev-forgejo-http:3000, "live-verified" for reach only)
+    # has no TLS on the service, so its derived registry host dies at
+    # "server gave HTTP response to HTTPS client" before any push. Clones
+    # now ride the cluster's own ingress (hairpin); the runners already
+    # reach public registries (ghcr, git.spencerslab.com job pulls), so DNS
+    # and egress are proven paths.
+    url: https://git.scifi.farm
+    # No runner.labels key: the dev release rides the chart default's
+    # five-label job-image set (owner ruling 2026-12-04, AD-159). The
+    # own-registry override of cf-6-debug-forge-runner-docker-1
+    # (2026-11-22) made the dev dind daemon pull calendar tags from
+    # git.scifi.farm, but the dev ROLE's builds never mint calendar tags
+    # and the owner-side copy pushes lagged: the registry answered
+    # NAME_UNKNOWN from 2026-11-27 and every baked-label job froze on a
+    # pull error. Riding the chart default's single pin site removes the
+    # both-sites-must-move-together drift class that gap exposed. The
+    # builder-bootstrap lane can still (re)mint a dev-registry copy
+    # (ROLE membership widened to {prod, dev} the same day); pointing a
+    # label back at it is a fresh owner ruling.
 
 # Dev-mode flip of charts/home-assistant (cf-93, owner delta 2026-11-01): the
 # merge-only-the-<appName>-key law above is unchanged, so gates still flip

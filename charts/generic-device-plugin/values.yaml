@@ -13,10 +13,12 @@ app-template:
             - /config/devices.yaml
             - --log-level
             - debug
-          # This is kept up to date in service/infra.
-          #image:
-          #  repository:  ghcr.io/squat/generic-device-plugin
-          #  tag: 36bfc606bba2064de6ede0ff2764cbb52edff70d
+          # The app-template values schema requires an image object, so a commented
+          # block fails a chart-only lint. This pair is the lint/publish baseline;
+          # the pin that runs is the one in services/home/prod/values.yaml.
+          image:
+            repository: ghcr.io/squat/generic-device-plugin
+            tag: 36bfc606bba2064de6ede0ff2764cbb52edff70d
           env:
             DOMAIN: 'squat.ai'
           resources:

@@ -15,8 +15,8 @@ this file is the procedure.
 - **Is**: the Forgejo `sync-fanout` job of `.forgejo/workflows/push-argocd.yaml` —
   the fan-out main-sync calls under its `push-argocd` job (the cf-159 extraction;
   the file also carries its own `workflow_dispatch` for a manual re-sync) — calling
-  `scripts/argocd-fanout.py` (stdlib python3, from the checkout) after the `push-gh`
-  job has advanced GitHub. The script POSTs **actual ArgoCD API syncs**
+  `scripts/argocd-fanout.py` (stdlib python3, from the checkout) once both release
+  builders are green-or-skipped. The script POSTs **actual ArgoCD API syncs**
   (`POST /api/v1/applications/<app>/sync`, non-force, `prune=false`) to each cluster's
   own ArgoCD over the lab network: root app first, settle, then a sweep of every
   still-OutOfSync app whose source repo and live `targetRevision` match the push.
@@ -30,15 +30,22 @@ this file is the procedure.
   composition step, nothing to paste or format.
   `scripts/argocd-fanout.json` is five globals only (`allowed_refs`, `tracked_repo`,
   `settle_seconds`, `target_timeout_seconds`, `parallel_workers`).
-- **The job IS the trigger** (R1 option (c), grown by the D59 owner ruling): no
-  webhook exists or is created anywhere, there is no receiver endpoint, and no
-  in-cluster component. The race resolution is
-  `needs: [push-gh, build-containers, build-charts]` — the fleet's apps still source
-  `https://github.com/OwnYourIO/SpencersLab.git` (EXPLORE [P §1]), so the fan-out
-  fires only after the mirror push advanced GitHub, and the builder wait holds it
-  until the fan BUILDS green: a red builder leaves the fleet at the previous
-  revision until the next green fan (the unmoved `ci/last-built` marker re-covers
-  the range by construction). An earlier fan-out would land the PREVIOUS revision.
+- **The job IS the trigger** (R1 option (c), cut down to the builder wait by the
+  D43 owner ruling): no webhook exists or is created anywhere, there is no receiver
+  endpoint, and no in-cluster component. The shipped gate is
+  `needs: [build-containers, build-charts]` on main-sync's `push-argocd` call job —
+  the D59 builder-wait half, green-or-skipped: a red release leaves the fleet at the
+  previous revision until the next green-or-skipped fan, and each lane's per-object
+  build-state tag ledger re-covers the uncovered objects by construction (a red
+  builder mints no calendar tags, so those objects stay in the next changed set).
+  The GitHub-ordering half of R1 option (c) is RETIRED (2026-12-01, D43, owner
+  verbatim "Drop the gate entirely"): the direct GitHub push job died and the twin
+  became one more `push-mirrors` destination, so nothing orders the syncs against
+  it. The fleet's apps still source
+  `https://github.com/OwnYourIO/SpencersLab.git` (EXPLORE [P §1]), so the accepted
+  posture is the one-fan lag — a sync can land while the twin still carries the
+  previous commit — and it self-heals: the sweep is SHA-agnostic and every next
+  push re-syncs. Both fans keep their own `workflow_dispatch` hatch.
 - **Is not**: a change to any automated sync policy. The
   `services.<cat>.selfHeal="false"` cluster-secret annotations — the kill-switch —
   stay untouched, on roots and children alike (OQ1 ruling "kill-switch KEPT"). No
@@ -195,12 +202,16 @@ once.
 ## 4. Step 2 — the trigger's anatomy (nothing to create)
 
 No webhook to add on any platform and nothing to enable in ArgoCD — the job IS the
-mechanism: `sync-fanout`, `needs: [push-gh, build-containers, build-charts]` (the
-D59 wait — the fan-out fires only once the mirror push landed AND both called
-builders came back green), guarded `if: contains(vars.ROLE, 'prod')`
-(unset `ROLE` or a dev-role instance fire nothing — fail-safe-narrow, the file-wide
-convention). Its four steps: `diag`, a bare `actions/checkout@v7`, the filter step
-`resolve fan-out pairs`, and the fan-out step `fan out ArgoCD syncs`. Only the
+mechanism: `sync-fanout`, reached through main-sync's `push-argocd` call job, whose
+`needs: [build-containers, build-charts]` and `if:` gate read those two needs only
+(the C19 needs-scoped arm: each builder's own result as `success` or `skipped`, never
+a run-wide failure read, so an unrelated red leg cannot freeze the fleet sync) and
+end in the work-class guard
+`contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')` — D13's flip, byte-equal
+on the inner job too, so a dev-role instance fans out with its OWN key pairs and only
+an unset `ROLE` renders empty and fires nothing (fail-safe). Its four steps: `diag`,
+a bare `actions/checkout@v7`, the filter step `resolve fan-out pairs`, and the fan-out
+step `fan out ArgoCD syncs`. Only the
 filter step's OWN env receives the delivered merged maps as blobs — `VARS_JSON:
 ${{ toJSON(vars) }}` and `SECRETS_JSON: ${{ toJSON(secrets) }}` — while the fan-out
 step's env carries the pairs file PATH plus the refs: the checkout-running step's
@@ -242,10 +253,12 @@ fan-out runs.
 - **(a) Dispatch smoke = the live validation** (owner-ruled no-probe adoption,
   STATE `reopen4`, 2026-11-26): on the prod instance run main-sync via
   `workflow_dispatch` (Actions UI → main-sync → Run workflow). The run's shape is
-  the whole fan — `push-gh` executes (its push no-ops when GitHub is current), the
-  called builders run for the range, and `sync-fanout` starts only once BOTH came
-  back green (the D59 ordering — the first dispatch observes it too, so builders
-  green are part of the acceptance); the `sync-fanout` log then
+  the whole fan — five call jobs (`push-mirrors`, `build-containers`,
+  `build-charts`, `push-coder-templates`, `push-argocd`), each builder deciding its
+  own changed set from its own per-object tag ledger, and `sync-fanout` starts once
+  the two release builders are green-or-skipped (the first dispatch observes that
+  gate too, so a green-or-skipped pair is part of the acceptance; the mirror fan and
+  the coder publisher sit outside it and run alongside); the `sync-fanout` log then
   validates, leg by leg, what the skipped engine probes would have: the
   `resolve fan-out pairs` step running green ⇒ `toJSON` of the secrets/vars contexts
   is supported on this fork build ([49][50][53]); its `filter: 22 keys selected`
@@ -296,9 +309,12 @@ fan-out runs.
   any one pasted token — expect zero hits. Plain hygiene; the JSON-escape edge and
   the escape-free charset rule live in §8.
 - **(d) Real end-to-end**: push a no-op-ish PR to `main` on the prod forge and watch
-  the run — `sync-fanout` starts only after `push-gh` finishes AND both builders come
-  back green (D59); latency = mirror + builders + fan-out, seconds-to-a-minute for
-  the fan-out itself (the old hand-path was ≤3 min per cluster). Watch APP
+  the run — `sync-fanout` starts once both release builders are green-or-skipped
+  (the needs-scoped gate; the mirror fan is not in `needs:` and runs alongside it,
+  so the twin may still carry the previous commit when the syncs land — the one-fan
+  lag of §1, healed by the next push); latency = builders + fan-out, with the
+  fan-out itself taking seconds-to-a-minute (the old hand-path was ≤3 min per
+  cluster). Watch APP
   status, not just the audit: ArgoCD answers a sync POST before manifest-generation
   failures land asynchronously, so the `home` root logs `ok` while its pre-existing
   drift (§6) keeps the app Unknown — manual sync fails identically there; it is not

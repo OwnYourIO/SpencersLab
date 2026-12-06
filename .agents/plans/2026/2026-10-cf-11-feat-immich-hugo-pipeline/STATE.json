@@ -1,11 +1,50 @@
 {
   "feature": "2026-10-cf-11-feat-immich-hugo-pipeline",
+  "plan_status": "approved",
+  "final_review_2026_11_27": {
+    "session": "ses_de120301effeGKANuANGWlNAE1",
+    "model": "gpu-ai/qwen3.8-27b-radiance-tp2 (no 502s)",
+    "verdict": "APPROVED (merge-ready) — over the re-landed branch at b7db9a59f base: all 7 legs own-hands green (host 22, branch 22, pure-main control 22, chart-diff EMPTY + zero seam residue, lint/byte-identity/fail-gate-quartet, aislop 0/0, C01 pytest 53, hadolint 0 errors); adversarial 3/3 fail-closed (stray->h8, compound->g2 backstop, duplicate-fork->g7); site repo re-verified fresh clone (380ffc757 unchanged, exact 11-07 owner shape); build-family leg on the CORRECTED name build-containers.yaml: detection fully GENERIC (no name enumeration), all four live arms return forgejo-host-runner, ghcr :main published (200, [v166, main]), forge registry anonymous 401 = the workflow's own PAT boundary, no registration/allow-list gate.",
+    "finding_and_disposition": "ONE substantive follow-up found and ALREADY BEING EXECUTED (not deferred to owner): main advanced past the review base — a19fc51f6 moved the baked act tag 26.11.1->26.11.5, d28759991 re-pinned the sibling suite, host suite is branch-only so h7 stayed stale -> red post-rebase. Coord action: branch REBASED onto 51ab56ae0 (chain 51ab56ae0 -> 03742b0a0 -> 049464bde -> 01594946c, clean, reviewer's scratch proof said rebase+re-pin => 22 ok), agent-test ses_de08f6ec9ffe re-pinning the 4 refs (mirroring d28759991's shape) + re-running all legs on base 51ab56ae0. Coord commits the re-pin; then plan -> complete, card -> Review, release.",
+    "main_side_out_of_scope": "d21 (tests/services/forgejo-build-containers.sh) RED on PURE main — tip-only pin vs full-set bootstrap posture in script+header; over-build risk direction; pre-existing cf-159/cf-55 inconsistency, owner-routed, branch touches neither .forgejo/ nor scripts/.",
+    "record_only": ["branch STATE.json 29-line diff = the 11-07 cf88_followup provenance snapshot (reopen block lives in the canonical ticket folder on the cf-11 branch); g7 fifth-class header wording (11-24 minor stands); top-level updated_at stale -> fixed 2026-11-27T23:56:47+00:00 this edit.", "review notes appended by the reviewer to chunks/C01.md C02.md C03.md C07.md"],
+    "lock": "card-id key 3wb5ejxZj36juM2a9 held live (setId 4be520ff), auto-beating"
+  },
   "plan_status": "complete",
+  "final_close_2026_11_27": {
+    "note": "Re-closed after the reopen+re-land cycle. Final review #2 (ses_de120301effe) APPROVED; its one live owner-leg (rebase onto current main 51ab56ae0 + host-suite ACT_LABELS re-pin to 26.11.5) was executed IN-RUN by coord+agent-test instead of deferred, so the branch is green at its rebase base. Branch chain: 51ab56ae0 -> 03742b0a0 -> 049464bde -> 01594946c -> d19788309 (tip), all suites 22 ok, chart diff empty, aislop 0/0. Only owner legs remain.",
+    "write_back_verdict": "NO-OP on the board fields — verified live via get_card_details at close: slug stack current line already names cf-11-feat-immich-hugo-pipeline with THIS session's link (11-24 in-place refresh), Priority already '5', all five checklists carry only checked items (delete leg nothing to delete), dependencies []. Card needs only the move Executing -> Review + summary comment.",
+    "owner_legs_remaining": [
+      "Merge cf-88-feat-gpu-host-runner (tip d19788309) — now GREEN at its base, no re-pin needed on merge. -> ArgoCD sync -> host daemon attaches + Declares cf-host:host on the SHARED record (owner re-confirmed 11-23 AND 11-27; fleet-scale last-Declare-wins WATCH lives in the committed custom-values comment). -> waiting site run #239 or next 06:00 UTC schedule picks up.",
+      "Site Actions seed: 5 secrets (hugo-build-* items) + IMMICH_URL variable (https://immich.spencerslab.com) — until then first real sync/deploy runs fail loud (designed posture per 11-07 ruling)."
+    ]
+  },
+  "reopened_2026_11_27": {
+    "reason": "OWNER DIRECTIVE (in-session): 'you have a final review, but I can't find the actual work' — the review was genuine at 11-24 but its merge-ready verdict went STALE: the cf-88 branch (33f51293d) never merged while ~100 runner-territory commits landed on main (cf-55 r5 replicas-10-on-one-registration D57, r6 registration research + C17 attempt, r8 restore-pre-C17 revert, cf-159 build refactor taking main's reverted runner chart + its own g7 fifth class). Main carries NONE of the host slice.",
+    "claim": {
+      "mode": "takeover fresh claim (released/reaped lineage)",
+      "key": "3wb5ejxZj36juM2a9 (card-id)",
+      "setId": "4be520ff-269d-4350-9e11-0dddde4a5746",
+      "at": "2026-11-27T20:05Z",
+      "note": "CICD (the card's derived label set) live-held by #56 — card-id key per the PIPELINE-LOCK-LOST recovery law; owner continuation = the sanctioned answer."
+    },
+    "rulings_to_reconfirm": [
+      "RESOLVED 2026-11-27: owner RE-CONFIRMED 'still same record' knowing the docker twin is now 10-replicas-on-one-registration (cf-55 D57) — the shared ActionRunner row 22a71ee4 stands; the host daemon joins as #11 with last-Declare-wins labels and shared task cursor (fleet-wide WATCH, per e50650f10 + cf-55 r6 research). The committed why-comment updated to the two-ruling, fleet-scale posture by the re-land dev leg."
+    ],
+    "landings": [
+      "REBASE COMPLETE 2026-11-27: coord rebase onto b7db9a59f (commits 1-2 clean, commit 3 one-file conflict in gpu-forgejo-runner.sh), dev resolved, coord continued + amended. NEW BRANCH CHAIN: b7db9a59f -> 6fe1fd16b (unblock: host slice + host suite) -> 0c33dc3e2 (r2 rulings) -> fd7782a4f (rebase-sync: seam DROPPED, slot filled, g7 to MAIN's side + scope gate, comment fleet-scale). Net delta vs main: 6 files 1140+/22-; charts/forgejo-runner diff EMPTY (seam truly gone); host slice took the explicit runner.url literal per main's documented pinned-slice pattern (supersedes the 11-07 r2 no-literal posture — deviation on record; the owner's RECORD question was already re-confirmed 11-27, the LITERAL point rides this note, no action unless the owner rules).",
+      "agent-test RATIFICATION DONE 2026-11-27 (ses_de1295fa7ffe, TP2, tree unchanged): BOTH test files OWNED-AS-IS, zero corrections. g7 scope gate ruled a SOUND minimal gate — 8-shape harness: clean/sanctioned/fork GREEN, stray/partial-scale/scale-removal/scale-12/compound RED or fail-closed as intended; pure-main control 22 ok VERIFIED (g8=gpu-slice carries replicas 10, g9=render keeps capacity 1, g10=chart default renders replicas 1 — cf-55 r5 legs, the 19->22 rise explained). Host suite: ACT_LABELS byte-matches main's chart lines 149-153, h6 format-only (UUID_RE, no literals), h8 chart-diff-empty law; aislop 0/0. Carried: (1) shape-7 duplicate-fork-inside-slice passes (pre-existing class shared with main's fence — owner-routed if byte-fidelity wanted); (2) explicit host-literal deviation stands as an owner-confirmation leg.",
+      "FINAL REVIEW RE-RUN launched after ratification (fresh agent-review over the re-landed branch + whole-plan coherence, incl. whether cf-159's build-process refactor still covers the forgejo-host-runner image build leg). Owner legs then: merge + Actions seed + the two carried confirmations.",
+      "Record-duplication observation: the four cf-11 record commits appear on main twice (f5f26873d/a3f57bd08/47fff75c1/3362dd961 == 81f7c4690/bdd259024/8ed9014dd/7a59b4862 by subject) — replay artifact in the 11-24->27 lane merges; cosmetic, no content conflict.",
+      "Owner legs unchanged: merge + Actions seed (5 secrets + IMMICH_URL)."
+    ]
+  },
   "final_review": {
     "at": "2026-11-24",
     "session": "ses_df4656413ffeZJiKhWX0kfp3Bm",
     "model": "gpu-ai/qwen3.8-27b-radiance-tp2 (owner directive supersedes planning-tier map)",
     "verdict": "APPROVED",
+    "status_2026_11_27": "SUPERSEDED-BY-GROUND-SHIFT: the verdict was real at 11-24 but its merge-ready premise died with ~100 runner-territory commits on main (see reopened_2026_11_27). The plan re-runs a final review only after the re-landed cf-88 leg is green.",
     "evidence": "All six validation legs own-hands green: host suite PASS 22 ok (h1-h8), branch suite PASS 20 ok, pure-main control 19 ok (fresh detached worktree @ b89acb5df, disclosed substitution), helm lint pass, aislop 0/0, hadolint 0 errors, C01 suite 53/53. Adversarial re-proofs: all 8 fence shapes re-verified on own scratch harness (test session's harness was ad-hoc, not on disk); degenerate fifth/fourth-class shapes confirmed backstopped RED at g2 — suite as a whole not weakened. Whole-plan coherence: goal met (C01/C02/C03/C08 merged, C04/C05 dropped by ruling, C06/C07 owner-push-closed re-verified by fresh public clone of site main, cf-88 chain b89acb5df->4d4474a78->e50650f10->33f51293d clean, zero overlap with main's advance, merges as-is). DECISIONS/FRICTION consistency confirmed; orphan research-folder surface verified empty/zero git footprint.",
     "findings": "minor (record-only): g7 fifth-class header claims value-exact but is count+membership; degenerate combos fence-green yet suite-red at g2 backstop; same pattern pre-exists in approved 4th class; recorded in chunks/C03.md. No action.",
     "remaining_after_approval": [
@@ -22,7 +61,7 @@
     "summary": "C01 t01-t13 (containers/forgejo-host-runner/tests/), C02 static gate (tests/containers/), C03 dev-host contract (tests/services/dev-forgejo-runner.sh extended red-first), C04+C05 gpu contracts (tests/services/gpu-*.sh), C06 site-staging t1-t5 w/ render-shell fixtures; executed, expected-RED states honest; C07 deferred per owner precondition."
   },
   "current_wave": 0,
-  "updated_at": "2026-11-23T21:11:24+00:00",
+  "updated_at": "2026-11-27T23:56:47+00:00",
   "kickoff": {
     "card": "3wb5ejxZj36juM2a9",
     "card_number": 11,

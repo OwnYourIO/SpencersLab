@@ -1,6 +1,6 @@
 dependencies:
 - name: coder
   repository: https://helm.coder.com/v2
-  version: 2.38.2
-digest: sha256:e9e863ff08633f680a04c38e9bee5d7c1fab5e7bb7f2e464cf240e8b63b82641
-generated: "2026-10-24T21:05:29.724955043Z"
+  version: 2.39.5
+digest: sha256:ad2c104eb64090f663ef95f9d9357efd4e8143da9e5a9d10f387475169f26515
+generated: "2026-12-04T14:32:37.170826999-07:00"

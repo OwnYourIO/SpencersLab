@@ -361,8 +361,8 @@ try:
         # values.yaml's renovate-tracked tag is the authority (RESEARCH
         # contradiction 5) — a values-only bump must resurface here as
         # contract drift, not ride silently past the suite.
-        if dind.get('image') != 'docker:29.9.2-dind':
-            bad(f't2: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.2-dind')
+        if dind.get('image') != 'docker:29.9.3-dind':
+            bad(f't2: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.3-dind')
         if dind.get('restartPolicy') != 'Always':
             bad(f't2: {release} — dind restartPolicy is {dind.get("restartPolicy")!r}, expected Always (sidecar semantics — without it the pod dies when dockerd exits)')
         if ((dind.get('securityContext') or {}).get('privileged')) is not True:
@@ -380,8 +380,8 @@ try:
         # container would render validly yet cap nothing. Placement is what
         # this pin holds; the pair itself is g7's diff fence.
         if dind.get('args') != ['--mtu=1450']:
-            bad(f't2: {release} — dind args is {dind.get("args")!r}, expected exactly ["--mtu=1450"] — the run -3 egress ruling lands the documented MTU mitigation on every dind daemon; args are dockerd-prefixed by the image entrypoint (verified: docker:29.9.2-dind declares no Cmd)')
-        ok(f't2: {release} — dind sidecar — docker:29.9.2-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450]')
+            bad(f't2: {release} — dind args is {dind.get("args")!r}, expected exactly ["--mtu=1450"] — the run -3 egress ruling lands the documented MTU mitigation on every dind daemon; args are dockerd-prefixed by the image entrypoint (verified: docker:29.9.3-dind declares no Cmd)')
+        ok(f't2: {release} — dind sidecar — docker:29.9.3-dind, restartPolicy Always, privileged, socket startup+liveness probes, args [--mtu=1450]')
 
         cons = pod.get('containers') or []
         runner = next((c for c in cons if (c or {}).get('name') == 'runner'), None)
@@ -867,7 +867,14 @@ fi
 # after the fix — its job is to turn a future wrong-branch fix red. The
 # null-outs mirror the release-slice contract; the template's C03 gate
 # refuses to render host mode while docker-only structures survive, so a
-# surviving dind/DOCKER_HOST/socket fails this leg loudly at render time.
+# surviving dind/DOCKER_HOST/socket/dind-config fails this leg loudly at
+# render time. C22 grew the contract: persistence.dind-config (the daemon.json
+# volume) is the fourth null-out — a survived entry would bolt a dead
+# ConfigMap volume onto the host pod. The disk-hygiene bundle (2026-12-05)
+# grew it to five: initContainers.docuum, the image-store sidecar — the
+# library's own dependsOn validation refuses the four-null render once the
+# sidecar exists (docuum dependsOn the nulled dind), so the fifth null-out is
+# proven by this render passing with it.
 if [ "$skip_helm" -eq 1 ]; then
   skip "t16: host-backend companion not run (dependency update unavailable)"
 else
@@ -876,11 +883,13 @@ else
       --set "bitwardenIds.runner-token=$TEST_UUID_DEV" \
       --set runner.backend=host \
       --set 'app-template.controllers.runner.initContainers.dind=null' \
+      --set 'app-template.controllers.runner.initContainers.docuum=null' \
       --set 'app-template.controllers.runner.containers.runner.env.DOCKER_HOST=null' \
       --set 'app-template.persistence.socket=null' \
+      --set 'app-template.persistence.dind-config=null' \
     >"$host_out" 2>"$WORK/runner-render-host.err"; then
     tail -n 30 "$WORK/runner-render-host.err" >&2
-    fail "t16: helm template of $RUNNER (runner.backend=host with the three slice null-outs) failed (log kept at $WORK/runner-render-host.err)"
+    fail "t16: helm template of $RUNNER (runner.backend=host with the five slice null-outs) failed (log kept at $WORK/runner-render-host.err)"
   fi
   if python3 - "$host_out" "$WORK/host-count" <<'PY'
 import sys, yaml
@@ -909,6 +918,10 @@ try:
     if 'container' in (cfg or {}):
         bad(f't16: the host-backend config gained a container block ({cfg["container"]!r}) — the socket-share fix is docker-branch-only; host mode executes jobs in the runner container')
     ok('t16: the host-backend render keeps config keys exactly [cache, host, runner, server] with no container block (branch separation intact)')
+    raw_host = open(host_out).read()
+    if 'dind-config' in raw_host or 'daemon.json' in raw_host:
+        bad('t16: the host render still carries dind-config/daemon.json content — the C22 debug-switch surface must self-gate OFF for host mode (configmap-dind-config.yaml rides the backend check)')
+    ok('t16: the host render is free of dind-config/daemon.json content (C22 self-gate witness)')
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
 except SystemExit:
@@ -1887,7 +1900,7 @@ fi
 # --- t13: cf-97 C05 dind-socket group grant + C06 identity pin (red-first) ---
 # The daemon passes uuid/token validation and dies at configCheck: ping to
 # unix:///var/run/docker.sock returns EACCES. Cause is pinned-image
-# arithmetic: docker:29.9.2-dind's base pre-adds group docker at a FIXED gid
+# arithmetic: docker:29.9.3-dind's base pre-adds group docker at a FIXED gid
 # (upstream 29/cli/Dockerfile addgroup) and dockerd serves the socket
 # root:docker 0660, so the uid-1000 runner needs group membership (DECISIONS
 # 2026-11-02, user ruling shape (a)). supplementalGroups exists only at the
@@ -1940,7 +1953,7 @@ try:
     sgs = psc.get('supplementalGroups')
     if not (isinstance(sgs, list) and 2375 in sgs):
         bad(f't13: {release} — pod spec.securityContext.supplementalGroups is {sgs!r}, expected to '
-            'contain 2375 — the pinned docker:29.9.2-dind pre-adds group docker at that fixed gid '
+            'contain 2375 — the pinned docker:29.9.3-dind pre-adds group docker at that fixed gid '
             'and serves the socket root:docker 0660 (upstream 29/cli addgroup line); without the '
             'membership the uid-1000 runner gets EACCES on ping — C05 adds the key')
     rsc = runner.get('securityContext') or {}
@@ -1984,8 +1997,8 @@ try:
             'socket group WITHOUT dropping hardening (shape (a), not a widening)')
     if rsc.get('allowPrivilegeEscalation') is not False:
         bad(f't13: {release} — runner allowPrivilegeEscalation is not false (C05 must keep it)')
-    if dind.get('image') != 'docker:29.9.2-dind':
-        bad(f't13: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.2-dind — '
+    if dind.get('image') != 'docker:29.9.3-dind':
+        bad(f't13: {release} — dind image is {dind.get("image")!r}, expected docker:29.9.3-dind — '
             'the 2375 grant is coupled to THIS pin\'s pre-added group; a pin bump must re-check '
             'upstream before either side changes')
     if ((dind.get('securityContext') or {}).get('privileged')) is not True:
@@ -1999,7 +2012,7 @@ try:
         bad(f't13: {release} — dind now carries a DOCKER_TLS_CERTDIR env — the TLS TCP shape (b2) '
             'sneaking in behind the unix socket (C05 Notes: dind container untouched)')
     ok(f't13: {release} — posture intact: drop-ALL, no privilege escalation, privileged dind at the '
-       '29.9.2 pin, DOCKER_HOST on the unix socket, no TLS-certdir env (still shape (a))')
+       '29.9.3 pin, DOCKER_HOST on the unix socket, no TLS-certdir env (still shape (a))')
 
     with open(count_file, 'w') as f:
         f.write(str(ok_n))
@@ -2098,6 +2111,162 @@ PY
     fail "t20: see the t20 detail above"
   fi
   ok "t20: chart default renders replicas 1 with no slice — the amended law keeps a new release one pod until a slice rules otherwise"
+fi
+
+# --- t21: the dind pin bump carries its gid-2375 re-check stamp (C17 A1, AC2) ------
+# The supplementalGroups comment states its own law: a dind pin bump must
+# re-check the docker-group gid against the new image. This leg pins the law's
+# DISCHARGE for the 2026-12-02/C17 bump (moby#54017 is fixed in 29.9.3): the
+# stamp inside that comment block names the date, the ticket, gid 2375, the
+# bumped-to tag, and a docker-library evidence URL — the WHERE-TO-LOOK anchor
+# (the addgroup -g 2375 line lives in the docker:29-cli base the dind image
+# inherits), so the next bumper repeats the check at a glance instead of
+# re-deriving it. Strip the stamp and this leg reddens (its teeth).
+if ! python3 - "$RUNNER/values.yaml" <<'PY'
+import re, sys
+
+lines = open(sys.argv[1]).read().splitlines()
+idx = [i for i, l in enumerate(lines) if re.match(r'^\s*supplementalGroups:\s*$', l)]
+if len(idx) != 1:
+    print(f'FAIL: t21: {len(idx)} supplementalGroups: keys in values.yaml, expected exactly 1 — the stamp anchor moved', file=sys.stderr)
+    sys.exit(1)
+block = []
+i = idx[0] - 1
+while i >= 0 and lines[i].strip().startswith('#'):
+    block.insert(0, lines[i])
+    i -= 1
+region = '\n'.join(block)
+if not region:
+    print('FAIL: t21: no comment block above the supplementalGroups key — the gid law has lost its textual home', file=sys.stderr)
+    sys.exit(1)
+for tok in ('2026-12-02', 'C17', '2375', '29.9.3'):
+    if tok not in region:
+        print(f'FAIL: t21: the supplementalGroups comment lacks {tok!r} — the 2026-12-02/C17 re-check stamp must name the bump date, the ticket, the re-checked gid and the bumped-to tag (moby#54017 fixed-in-29.9.3; C17 AC2)', file=sys.stderr)
+        sys.exit(1)
+if not re.search(r'https?://\S*docker-library\S*', region):
+    print('FAIL: t21: the stamp carries no docker-library evidence URL — the stamp records WHERE the gid lives (the docker:29-cli addgroup line), not just the answer, so future bumps re-check in one glance (C17 Task 1)', file=sys.stderr)
+    sys.exit(1)
+PY
+then
+  fail "t21: see the t21 detail above"
+fi
+ok "t21: the supplementalGroups comment carries the 2026-12-02/C17 gid-2375 re-check stamp — date, ticket, gid 2375, the 29.9.3 bump and a docker-library evidence URL (the gid-2375 law re-discharged on this bump; stripping the stamp reddens this leg — C17 AC2)"
+
+# --- t22: the C22 dind debug switch renders both ways; the host gate fences it --
+# The chart-owned daemon.json debug switch (owner ruling 2026-12-04, cf-159
+# C22 / DECISIONS D65). RESEARCH R8 settled the mechanism: dockerd ships NO
+# debug env var and POST /loglevel never existed on any Engine release — the
+# ONLY supported runtime switch is daemon.json {"debug": true} + SIGHUP
+# (reload-table row 1). So: runner.dind.debug renders daemon.json into the
+# release-named <release>-dind-config ConfigMap, mounted into the dind
+# initContainer at /etc/docker WITHOUT subPath (kubelet propagation is the
+# no-restart half; the SIGHUP half is the owner kubectl runbook, documented
+# on the values key, never automated here). Teeth: a debug flip moves the
+# ConfigMap data ONLY — the pod spec must not move (a pod-template move would
+# roll all pods, the exact cost this design forbids); the ConfigMap carries
+# reloader.stakater.com/ignore, or Stakater auto-reload would roll the fleet
+# on every flip (v1.4.22 live-verified on dev+gpu 2026-12-04); the host-mode
+# gate must NAME persistence.dind-config when its null-out is lost.
+if [ "$skip_helm" -eq 1 ]; then
+  skip "t22: not run (dependency update unavailable)"
+else
+  dbg_off="$WORK/dind-debug-off.yaml"
+  dbg_on="$WORK/dind-debug-on.yaml"
+  gate_err="$WORK/host-gate-lost.err"
+  if ! "$helm_bin" template dbg-probe "$runner_copy" --set "bitwardenIds.runner-token=$TEST_UUID_DEV" >"$dbg_off" 2>&1; then
+    tail -n 30 "$dbg_off" >&2
+    fail "t22: the default (debug=false) render failed"
+  fi
+  if ! "$helm_bin" template dbg-probe "$runner_copy" --set "bitwardenIds.runner-token=$TEST_UUID_DEV" --set runner.dind.debug=true >"$dbg_on" 2>&1; then
+    tail -n 30 "$dbg_on" >&2
+    fail "t22: the debug=true render failed"
+  fi
+  # Gate teeth, measured: the persistence.dind-config null-out is DELIBERATELY
+  # not set — the surviving docker-only structure must fail the render by name.
+  # The docuum null-out IS set: its dependsOn: dind fails the library's own
+  # validation ahead of the C03 gate and would mask which fence fired, so the
+  # teeth probe nulls it to keep dind-config the lone survivor the gate names.
+  if "$helm_bin" template host-gate-probe "$runner_copy" --set "bitwardenIds.runner-token=$TEST_UUID_DEV" \
+      --set runner.backend=host \
+      --set 'app-template.controllers.runner.initContainers.dind=null' \
+      --set 'app-template.controllers.runner.initContainers.docuum=null' \
+      --set 'app-template.controllers.runner.containers.runner.env.DOCKER_HOST=null' \
+      --set 'app-template.persistence.socket=null' >"$gate_err" 2>&1; then
+    fail "t22: a host render with the persistence.dind-config null-out LOST rendered green — the C03-era gate must refuse it (the volume would dangle a self-gated-away ConfigMap on a host pod; cf-159 C22)"
+  fi
+  grep -q 'persistence.dind-config' "$gate_err" ||
+    fail "t22: the host gate fired but did not name persistence.dind-config — the lost-key roster must carry it (log kept at $gate_err)"
+  ok "t22: the host-mode gate refuses a survived persistence.dind-config BY NAME — the C22 debug-switch volume joined the null-out contract and the fail-loud fence (cf-159 C22)"
+  if ! python3 - "$dbg_off" "$dbg_on" <<'PY'
+import json
+import sys, yaml
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t22: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+def load(path):
+    return [d for d in yaml.safe_load_all(open(path)) if d]
+
+
+off, on = load(sys.argv[1]), load(sys.argv[2])
+cms_off = [d for d in off if d.get('kind') == 'ConfigMap']
+need(len(cms_off) == 1, f'the debug=false render has {len(cms_off)} ConfigMaps, expected exactly 1 (the daemon.json carrier)')
+cm = cms_off[0]
+cm_name = (cm.get('metadata') or {}).get('name')
+need(cm_name == 'dbg-probe-dind-config',
+     f'the ConfigMap is named {cm_name!r}, expected dbg-probe-dind-config — the release-derived name is the collision-free scheme (both runner releases share namespace default)')
+ann = ((cm.get('metadata') or {}).get('annotations') or {})
+need(ann.get('reloader.stakater.com/ignore') == 'true',
+     f'the ConfigMap annotations are {ann!r} — WITHOUT reloader.stakater.com/ignore the workload auto-reload annotation rolls every pod on every debug flip, killing the no-restart path this switch exists for (C22/D65)')
+dj_off = ((cm.get('data') or {}).get('daemon.json') or '').strip()
+try:
+    parsed = json.loads(dj_off)
+except Exception as ex:
+    need(False, f'daemon.json does not parse as JSON: {dj_off!r} ({ex})')
+need(parsed == {'debug': False},
+     f'daemon.json is {parsed!r}, expected exactly {{"debug": false}} — MINIMAL by law: a key duplicating a dockerd flag (mtu rides the dind args) is refused at reload (C22)')
+cms_on = [d for d in on if d.get('kind') == 'ConfigMap']
+need(len(cms_on) == 1, 'the debug=true render changed the ConfigMap count')
+parsed_on = json.loads(((cms_on[0].get('data') or {}).get('daemon.json') or '').strip())
+need(parsed_on == {'debug': True}, f'the debug=true render carries daemon.json {parsed_on!r}, expected exactly {{"debug": true}}')
+
+sts_off = [d for d in off if d.get('kind') == 'StatefulSet']
+sts_on = [d for d in on if d.get('kind') == 'StatefulSet']
+need(len(sts_off) == 1 and len(sts_on) == 1, 'exactly one StatefulSet per render is expected')
+pod_off = (sts_off[0].get('spec') or {}).get('template', {}).get('spec') or {}
+pod_on = (sts_on[0].get('spec') or {}).get('template', {}).get('spec') or {}
+need(pod_off == pod_on,
+     'the debug flip MOVED THE POD SPEC — only ConfigMap data may move; a pod-template change makes the StatefulSet roll every pod mid-fan, the exact blast radius C22 forbids (the flip is a runtime SIGHUP, not a rollout)')
+vols = {(v or {}).get('name'): v for v in pod_off.get('volumes') or []}
+need('dind-config' in vols, f'pod volumes {sorted(vols)} lack dind-config — the persistence entry must render the volume')
+need(((vols['dind-config'].get('configMap') or {}).get('name')) == cm_name,
+     f"the dind-config volume references {vols['dind-config'].get('configMap')!r}, expected configMap.name {cm_name!r}")
+ics = {(c or {}).get('name'): c for c in pod_off.get('initContainers') or []}
+dind = ics.get('dind') or {}
+dmounts = [m for m in dind.get('volumeMounts') or [] if (m or {}).get('name') == 'dind-config']
+need(len(dmounts) == 1, f'the dind container carries {len(dmounts)} dind-config mounts, expected exactly 1')
+need(dmounts[0].get('mountPath') == '/etc/docker',
+     f"the dind-config mount lands at {dmounts[0].get('mountPath')!r}, expected /etc/docker (the daemon.json home dockerd reads at boot and on reload)")
+need('subPath' not in dmounts[0],
+     'the dind-config mount carries a subPath — subPath mounts FREEZE until restart and silently kill the kubelet-propagation half of the SIGHUP path (the C22 no-restart law)')
+need(dind.get('args') == ['--mtu=1450'],
+     f"the dind args are {dind.get('args')!r}, expected exactly ['--mtu=1450'] — C22 adds NO --debug flag (owner ruling: daemon.json only) and moves no existing flag")
+runners = {(c or {}).get('name'): c for c in pod_off.get('containers') or []}
+runner_mounts = (runners.get('runner') or {}).get('volumeMounts') or []
+need(not [m for m in runner_mounts if (m or {}).get('name') == 'dind-config'],
+     'the runner container mounts dind-config — advancedMounts must target the dind sidecar alone (daemon config is not the runner\'s business)')
+psc = (sts_off[0].get('spec') or {}).get('template', {}).get('spec', {}).get('securityContext') or {}
+need(psc.get('supplementalGroups') == [2375],
+     f'pod supplementalGroups is {psc.get("supplementalGroups")!r}, expected [2375] — the gid-2375 socket-group grant is untouched law (C17 stamp)')
+print('  (t22: daemon.json {"debug": false} default, flips to true with the POD SPEC byte-identical; mount dind:/etc/docker non-subPath; ignore annotation present; args and gid-2375 unmoved)')
+PY
+  then
+    fail "t22: see the t22 detail above"
+  fi
+  ok "t22: the C22 dind debug switch renders both ways — daemon.json is exactly {\"debug\": false} by default and flips to true with the pod spec byte-identical, mounted into dind at /etc/docker without subPath (kubelet propagation = the no-restart half), the ConfigMap release-named and reloader-ignored (auto-reload cannot roll the fleet), dind args and the gid-2375 grant untouched (cf-159 C22/D65)"
 fi
 
 # A successful run is the only moment the /tmp workspace can go — a failed

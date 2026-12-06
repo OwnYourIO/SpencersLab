@@ -1,11 +1,57 @@
 # Build Charts — the chart bump+publish pipeline running on Forgejo Actions
-# (cf-55), INVOKED BY main-sync.yaml on the prod-main fan (C15/D56 — the
-# push arm is retired; path filtering lives in the marker..sha detection on
-# the shared ci/last-built marker). The prod instance's runner is the single
+# (cf-55), INVOKED BY main-sync.yaml on the prod-main fan (C15/D56)
+# and dispatchable by hand (C25/D66 ruling 6: a dispatch green moves the
+# chart ledger BY TAG CREATION, the same code path as the fan). Change
+# detection is the per-object tags ledger (D66/D67: the immutable
+# refs/tags/charts/<name>/<Y.M.N> pointers). The prod instance's runner is the single
 # chart-version authority:
-# it detects changed charts, test-builds them, commits Chart.yaml calendar
-# bumps (Y.M.N) to Forgejo main, then publishes the changed set DUAL: GitHub Releases + gh-pages index (the
-# byte-stable consumer contract) and this instance's Helm package registry.
+# it detects changed charts, then each matrix cell OWNS its chart end-to-end
+# (owner ruling 2026-12-05, PER-OBJECT CREDIT): it smokes the chart (helm
+# dependency update + lint + package), earns the credit — a calendar bump
+# (Y.M.N, version: line only) fast-forward-pushed to Forgejo main with that
+# chart's own healed Chart.lock, then the immutable ledger tag
+# charts/<name>/<Y.M.N> minted AT THE LANDED COMMIT — and only after every
+# cell is green do the two publisher legs run a batched, all-green publish
+# of the CREDITED set: GitHub Releases + gh-pages index (the byte-stable
+# consumer contract) and this instance's Helm package registry.
+#
+# PER-OBJECT CREDIT LAW (owner ruling 2026-12-05 — supersedes the batch
+# graph test-build → bump → publish → publish-tag, and supersedes D70's
+# tag-after-publish ruling FOR THE CHARTS LANE ONLY: build-containers.yaml
+# still publishes before it tags, and nothing here moves it).
+# The bump+tag is the ledger credit and it belongs to the cell that built
+# the chart. The cell resets to the REMOTE main tip before deriving its
+# version (V-6-3: explicit remote-tracking refspec fetch on a detached
+# checkout), so concurrent cells chain onto each other instead of racing:
+# each credit push is plain, so git itself refuses a stale head
+# (fast-forward-only, V-4) and a refused attempt re-fetches the tip,
+# RE-DERIVES the version from the new tip and the cell's own clock stamp,
+# and retries — 5 attempts, the real safety property. The opportunistic
+# per-chart concurrency group below is not: Forgejo documents concurrency
+# as best-effort and two runners may interleave runs (RESEARCH A3/V-4).
+# The tag mints at the cell's LANDED sha, never the event sha (D53: the
+# event tail re-feeds the charts/** edits into the next detection); the
+# mint verb's equal-peel credit and refusal classification (D70 shape,
+# kept) make a re-fire of a credited chart green without double-bumping.
+#
+# BATCHED ALL-GREEN PUBLISH: the publisher legs wait for EVERY cell
+# (needs: build) — a chart that failed its smoke publishes nothing — and
+# they publish the CREDITED set, re-derived hermetically on the landed main
+# tip as the charts/*/Chart.yaml diff between the event sha and main, never
+# the event's changed set. A fan that credited nothing publishes nothing:
+# the publish legs run, report, and end green (the D52 posture).
+#
+# RECOVERY LAW (the accepted price of credit-before-publish): a tag now
+# precedes the publish, so a red publisher leg can leave its charts bumped
+# AND tagged but UNPUBLISHED — and the next ledger fan will NOT re-cover
+# them, because the tag IS credit. The recovery is a manual
+# workflow_dispatch (or a workflow_call with select=) naming those charts:
+# the select arm re-enters them, the cell credits the NEXT calendar version
+# (the ledger is authoritative; the unpublished version stays an
+# index-shaped hole that harms nothing — consumers only ever see what was
+# published), and the credited set publishes it. cr upload --skip-existing
+# and the instance index's skip-if-in-index guard keep an in-place re-run
+# of the same credited fan churn-free.
 #
 # Both instances receive the synced copy, so EVERY job guards on the
 # instance-side repo variable ROLE — the repo-scoped comma-list membership
@@ -26,21 +72,31 @@
 # installs anything here, and no presence-check step stands in for one
 # (D43): the plain helm/cr calls below ARE the toolchain check — a mis-baked
 # image dies at its first command-not-found, loud and early. The bake retires
-# TOOL downloads, not DATA ones: the bump leg still reads the published index
-# (bounded --retry, D37), and the helm dependency updates — the test-build
-# smoke and the bump leg's lock self-heal — fetch repo indexes and subchart
-# tarballs, the same upstream-egress class cr's Build() already pays per
-# chart per fire (D47).
+# TOOL downloads, not DATA ones: the credit leg still reads the published
+# index (bounded --retry, D37), and the helm dependency updates — the build
+# smoke, the credit cell's per-chart lock heal, and the publishers' ephemeral
+# whole-tree heal — fetch repo indexes and subchart tarballs, the same
+# upstream-egress class cr's Build() already pays per chart per fire (D47).
 name: Build Charts
 on:
   workflow_call:
     # D26/D31: flow-styled siblings hold this block's height (the :96 cite).
-    inputs: {select: {description: 'Charts to (re)build: blank = the marker..sha chain (today), all = every chart with a Chart.yaml, comma list = exactly those (items trimmed)', type: string, default: ''}}
-    outputs: {bump_sha: {value: '${{ jobs.bump.outputs.bump_sha }}'}}
+    inputs: {select: {description: 'Chart names to (re)build (blank = the per-object tags ledger detection, all = every chart with a Chart.yaml, comma-separated list = exactly those, items whitespace-trimmed)', type: string, default: ''}}
+  # C25/D66 ruling 6: the manual-run escape hatch, the family select input
+  # with the identical grammar sentence (blank/all/comma; the name is
+  # select per D21). A dispatch green earns tags on the same code path.
+  workflow_dispatch:
+    inputs:
+      select:
+        description: 'Chart names to (re)build (blank = the per-object tags ledger detection, all = every chart with a Chart.yaml, comma-separated list = exactly those, items whitespace-trimmed)'
+        required: false
+        default: ''
+        type: string
 
 jobs:
   changes:
     if: contains(vars.ROLE, 'prod')
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     outputs:
       charts: ${{ steps.detect.outputs.CHARTS }}
@@ -53,48 +109,11 @@ jobs:
           # return an empty change set (V-6-1); show-progress: false drops the fetch progress block (per-ref summary: documented residual, D7).
           fetch-depth: 0
           show-progress: false
-      - name: resolve last-built marker
-        id: marker
-        env:
-          EVENT_NAME: ${{ forgejo.event_name }}
-        run: |
-          set -euo pipefail
-          # The marker is call-side (C15/D56: main-sync's called runs read
-          # it; the push arm is gone — C04 unifies the three builders on
-          # this workflow_call-only gate shape). Non-marker-side events
-          # still emit the output key: a step output that goes missing would
-          # reach detect() unset rather than empty, and an empty sha= is
-          # exactly the state the payload arms are specified against.
-          if [ "$EVENT_NAME" != workflow_call ]; then
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          marker=$(git ls-remote origin refs/heads/ci/last-built | cut -f1)
-          if [ -z "$marker" ]; then
-            # No marker yet: the payload arms answer, and this run's own
-            # green advance creates it.
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          if ! printf '%s' "$marker" | grep -Eq '^[0-9a-f]{40}$'; then
-            echo "build-charts: the marker ref answered a non-sha value: $marker" >&2
-            exit 1
-          fi
-          if ! git cat-file -e "$marker^{commit}"; then
-            # A history rewrite can orphan the marker: silently downgrading
-            # this fire to before..sha would re-open the hole the marker
-            # exists to close, so the run stops here with the owner verbs.
-            echo "build-charts: marker $marker is unreachable from this checkout — reset the marker ref to a reachable commit or delete it to fall back" >&2
-            exit 1
-          fi
-          echo "sha=$marker" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
       - name: Detect changed charts
         id: detect
         env:
           EVENT_NAME: ${{ forgejo.event_name }}
-          EVENT_BEFORE: ${{ forgejo.event.before }}
           EVENT_SHA: ${{ forgejo.sha }}
-          EVENT_MARKER: ${{ steps.marker.outputs.sha }}
         run: |
           set -euo pipefail
           # D21/D26 select, dual read + leaked-literal guard (D22's wiring
@@ -112,34 +131,23 @@ jobs:
               *'{{'*) echo 'build-charts: forgejo.event.inputs.select arrived unresolved (literal leak) — resolving empty (today)' >&2; SELECT_RAW='' ;;
             esac
           fi
-          # Pure-git detection (D3), marker-anchored (C14/D53): whenever the
-          # resolver found a marker it is the base — marker..sha wins over
-          # every payload fallback, so a chart change a dead run lost stays
-          # inside the next fire's range instead of being skipped forever.
-          # All-zero before (first push, marker absent) diffs HEAD^ and says
-          # so. An EMPTY before is fatal on a REAL PUSH — no push payload
-          # sends one, and the silent HEAD^ fallback that used to hide it is
-          # buried (the containers law mirrored; D53 records the behavior
-          # change); the die stays scoped to real pushes. Under workflow_call
-          # an empty before is EXPECTED (a called run carries no push
-          # payload — the containers script's law, mirrored): the no-marker
-          # called run diffs the FULL SET — the empty tree — announced. A
-          # tip-only range would skip-and-seal: directories introduced below
-          # a burst tip stay invisible, the marker seals at the tip on this
-          # run's green, and they never build; the one-time full build is
-          # bounded, the marker base re-covers after the seal. The rejected
-          # alternative — refusing to advance the marker on a multi-commit
-          # push — does not resolve the skip (the next no-marker called run
-          # is still tip-only; deferral is not coverage), defeats the
-          # marker's re-cover property (C14/D53), and cascades into the
-          # main-sync D54 single-writer job and its test: cf-55 territory.
-          # The select arms precede the chain (D21): 'all' = the full set
-          # through the existing empty-tree mechanics MINUS its bootstrap
-          # warning (a deliberate whole-set is not a silent-narrowing
-          # fallback), and D28's ratification holds — the resolver above
-          # still ran, the marker ref is simply unused, no write path moves.
+          # C25/D66-3 per-object ledger detection: each chart's own tag
+          # lineage is its base (git diff --name-only <derived-latest peel>
+          # HEAD -- charts/<name>), answered by scripts/forgejo-tag-state.sh
+          # changed — the D67 version sort with the grammar filter before
+          # the newest pick, an object with no tag at all included announced
+          # (never built = re-covered now), an unreadable ledger entry dying
+          # loud naming the tag (the C14 orphan posture inherited).
+          # The payload-era arms (the aggregate ref range, tip-only, the
+          # before-range) are dead law (D66 ruling 3, D73; C28 retired the
+          # aggregate ref and its whole reader class — D81).
+          # The select arms precede the ledger chain (D21/D28 order held):
+          # 'all' = the full set through the empty-tree mechanics MINUS its
+          # bootstrap warning (a deliberate whole-set is not a
+          # silent-narrowing fallback), and D28's ratification holds — the
+          # select arm bypasses DETECTION only, no write path moves.
           if [ "$SELECT_RAW" = all ]; then
-            echo 'build-charts: base=all-input (the select input names the full set; the marker DIFF is bypassed)' >&2
+            echo 'build-charts: base=all-input (the select input names the full set; the per-object ledger DIFF is bypassed)' >&2
             EMPTY_TREE=$(git mktree < /dev/null)
             CHANGED_FILES=$(git diff --name-only "$EMPTY_TREE" "${EVENT_SHA}" -- charts/ || true)
           elif [ -n "$SELECT_RAW" ]; then
@@ -161,20 +169,16 @@ jobs:
                 fi
               done
             )
-          elif [ -n "${EVENT_MARKER}" ]; then
-            CHANGED_FILES=$(git diff --name-only "${EVENT_MARKER}" "${EVENT_SHA}" -- charts/ || true)
-          elif [ "${EVENT_NAME}" = "workflow_call" ]; then
-            echo '::warning::first called run (workflow_call, no marker): full-set detection over the empty tree — a tip-only range would skip-and-seal: directories introduced below a burst tip stay invisible, the marker seals at the tip and they never build' >&2
-            EMPTY_TREE=$(git mktree < /dev/null)
-            CHANGED_FILES=$(git diff --name-only "$EMPTY_TREE" "${EVENT_SHA}" -- charts/ || true)
-          elif [ "${EVENT_BEFORE}" = "0000000000000000000000000000000000000000" ]; then
-            echo "::warning::first push on the branch (all-zero before, no marker yet) — diffing HEAD^ only" >&2
-            CHANGED_FILES=$(git diff --name-only HEAD^ HEAD -- charts/ || true)
-          elif [ -z "${EVENT_BEFORE}" ]; then
-            echo "build-charts: EVENT_BEFORE is empty and no marker exists — the payload chain cannot resolve a base; no push payload sends an empty before" >&2
-            exit 1
           else
-            CHANGED_FILES=$(git diff --name-only "${EVENT_BEFORE}" "${EVENT_SHA}" -- charts/ || true)
+            # The helper answers the whole per-object walk: stdout is the
+            # JSON set (the ["none"] sentinel on a true empty answer),
+            # every first-fire/orphan announce rides its stderr straight
+            # into the log. Paths are re-materialised for the shared
+            # filter pipeline below, whose DNS-safe + Chart.yaml gates stay
+            # the belt (the helper already gates; the loop re-gates — the
+            # C03 AC5 filter bytes stay byte-stable).
+            CHANGED_FILES=$(bash scripts/forgejo-tag-state.sh changed charts HEAD \
+              | jq -r '.[] | select(. != "none") | "charts/\(.)/Chart.yaml"')
           fi
           # Only strict DNS-safe names with a Chart.yaml — the proven filter
           # of the container detect loop.
@@ -186,76 +190,73 @@ jobs:
               RESULT=$(echo "$RESULT" | jq -c --arg c "$c" '. + [$c]')
             fi
           done
-          # Idempotence reads as data (C14 task 3): a marker-anchored run
-          # with an empty set means the marker already covers the range —
-          # the verified-empty info line, NOT an anomaly annotation. The
-          # anomaly warning stays reserved for an empty set on a payload
-          # range; a before==sha no-op push stays silent (containers'
-          # :199-204 semantics, inline form).
-          if [ -z "$CHANGED_FILES" ] && [ -n "${EVENT_MARKER}" ]; then
-            echo "changed set verified empty: marker..sha (marker=${EVENT_MARKER} sha=${EVENT_SHA})"
-          elif [ -z "$CHANGED_FILES" ] && [ -z "${EVENT_MARKER}" ] \
-               && [ -n "${EVENT_BEFORE}" ] \
-               && [ "${EVENT_BEFORE}" != "0000000000000000000000000000000000000000" ] \
-               && [ "${EVENT_BEFORE}" != "${EVENT_SHA}" ]; then
-            echo "::warning::empty changed set on a real before..sha range — nothing under charts/ moved" >&2
+          # Ledger-era idempotence (C25/D69): every object's own tag
+          # covering its path makes the empty set calm data, not an
+          # anomaly — the verified-empty info line stays, re-aimed.
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "changed set verified empty: per-object tags cover the tree"
           fi
-          echo "CHARTS=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+          # C16 AC5 ordering: HAS_CHANGES is the TRUE-empty test, computed on
+          # RESULT BEFORE the sentinel swap; the swap then makes the matrix cell real.
           if [ "$RESULT" = "[]" ]; then
             echo "HAS_CHANGES=false" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
           else
             echo "HAS_CHANGES=true" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
           fi
+          if [ "$RESULT" = "[]" ]; then
+            RESULT='["none"]'
+            echo "changed set empty — sentinel cell emitted for the matrix"
+          fi
+          echo "CHARTS=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
 
-  test-build:
+  build:
     if: contains(vars.ROLE, 'prod')
+    timeout-minutes: 15
     needs: changes
     runs-on: ubuntu-24.04
+    concurrency:
+      # Opportunistic per chart: Forgejo documents concurrency as
+      # best-effort and two runners may interleave runs (RESEARCH A3/V-4) —
+      # the FF-refusal retry loop in the credit step, not this group, is
+      # the safety property. The group only narrows the common case.
+      group: release-bump-main-${{ matrix.chart }}
     strategy:
-      # A sibling chart's failure must not cancel the remaining smokes;
-      # nothing publishes from this leg, so a matrix per chart is safe here.
+      # A sibling chart's failure must not cancel the remaining credits;
+      # a red cell publishes nothing (the publishers need EVERY cell) and
+      # its un-credited tree stays re-covered by the next ledger fan.
       fail-fast: false
       matrix:
         chart: ${{ fromJSON(needs.changes.outputs.charts) }}
     steps:
+      - name: leg guard
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          CHARTS='${{ needs.changes.outputs.charts }}'
+          HAS='${{ needs.changes.outputs.has_changes }}'
+          echo "build leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] charts=${CHARTS} has_changes=${HAS} — the steps below smoke and credit chart ${{ matrix.chart }} only when has_changes is true; nothing to build IS a success (D52)"
       - name: Checkout
+        if: needs.changes.outputs.has_changes == 'true'
         uses: actions/checkout@v7
         with:
           # V-6-1 law for this workflow: no leg may rely on shallow-clone
           # semantics, so every checkout pins full depth (the one-commit
-          # default is what silently empties git-based detection).
+          # default is what silently empties git-based detection). Here the
+          # full clone is load-bearing twice: the ledger read (tag peel at
+          # the derived latest) and the credit negotiation against the real
+          # remote tip (V-6).
           # show-progress: false drops the fetch progress block; the per-ref
           # summary it still emits is a documented residual (D7: no quiet
           # surface on the action).
           fetch-depth: 0
           show-progress: false
-      - name: Patch-bump Chart.yaml (local, never pushed)
-        run: |
-          set -euo pipefail
-          python3 - "charts/${{ matrix.chart }}/Chart.yaml" <<'PY'
-          import re, sys
-
-          path = sys.argv[1]
-          text = open(path).read()
-          m = re.search(r"(?m)^version: (\d+)\.(\d+)\.(\d+)(?:[ \t]+#[^\n]*)?[ \t]*$", text)
-          if not m:
-              raise SystemExit(f"{path}: top-level version: is not MAJOR.MINOR.PATCH")
-          new = f"{m.group(1)}.{m.group(2)}.{int(m.group(3)) + 1}"
-          # Only the version: line is rewritten — appVersion stays untouched
-          # (the old action's app_version: false semantics). The tolerated
-          # tail is a # comment: it sits after m.end(3), so the group-sliced
-          # write leaves it in the file (C13 — a comment on the line must not
-          # kill the parse, the Nov-25 fire class; junk and #nospace tails
-          # still refuse).
-          print(f"test-bump {path}: {m.group(0)} -> version: {new}")
-          open(path, "w").write(text[:m.start(1)] + new + text[m.end(3):])
-          PY
       - name: Add repositories
+        if: needs.changes.outputs.has_changes == 'true'
         run: |
           set -euo pipefail
           # The per-row registration (the cf-77/D45 recipe) moved verbatim to
           # scripts/forgejo-helm-repo-add.sh — the triple duplication across
-          # the three sites was the drift class the extraction kills (C04
+          # the sites was the drift class the extraction kills (C04
           # task 3).
           # DEBUG is an instance-side repo-scoped Actions variable (owner
           # runbook item, the ROLE placement class — see the file header):
@@ -269,17 +270,17 @@ jobs:
             echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
           fi
       - name: Lint and package smoke
+        if: needs.changes.outputs.has_changes == 'true'
         run: |
           set -euo pipefail
-          # dependency update, not the digest-checking build verb: build
-          # aborts on a drifted lock BEFORE any download, and with job order
-          # test-build → bump an aborting smoke on the drift-carrying push
-          # would make the bump job's self-heal unreachable exactly when it
-          # is needed (D47.2). The update re-negotiates and heals the matrix
-          # copy ephemerally, never pushed; the pre-merge drift signal lives
-          # in the contract suite's hermetic lock-consistency leg. lint +
-          # package stay (consumer-shape smoke, no publish API call).
           mkdir -p /tmp/chart-smoke
+          # dependency update, not the digest-checking build verb: build
+          # aborts on a drifted lock BEFORE any download (D47.2). The update
+          # heals the matrix copy ephemerally, never pushed; the credit step
+          # re-heals the same chart on the REMOTE tip it is about to push,
+          # and the pre-merge drift signal lives in the contract suite's
+          # hermetic lock-consistency leg. lint + package stay
+          # (consumer-shape smoke, no publish API call).
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             helm dependency update "charts/${{ matrix.chart }}"
           else
@@ -288,93 +289,108 @@ jobs:
           fi
           helm lint "charts/${{ matrix.chart }}"
           helm package "charts/${{ matrix.chart }}" --destination /tmp/chart-smoke
-
-  bump:
-    if: contains(vars.ROLE, 'prod')
-    needs: [test-build, changes]
-    outputs:
-      bump_sha: ${{ steps.bump.outputs.sha }}
-    runs-on: ubuntu-24.04
-    concurrency:
-      # Opportunistic only: Forgejo documents concurrency as best-effort and
-      # two runners may interleave runs (RESEARCH A3/V-4) — the idempotent
-      # re-check loop below, not this group, is the safety property.
-      group: release-bump-main
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          # The push negotiation needs the real remote tip, not the
-          # single-commit default checkout (V-6).
-          # show-progress: false drops the fetch progress block; the per-ref
-          # summary it still emits is a documented residual (D7: no quiet
-          # surface on the action).
-          fetch-depth: 0
-          show-progress: false
-      - name: Bump changed charts and fast-forward main
-        id: bump
+      - name: Credit (bump, FF-push main, mint ledger tag)
+        id: credit
+        if: needs.changes.outputs.has_changes == 'true'
         env:
-          CHARTS_JSON: ${{ needs.changes.outputs.charts }}
+          CHART: ${{ matrix.chart }}
+          DEBUG: ${{ vars.DEBUG }}
           PUBLISHED_INDEX: https://ownyourio.github.io/SpencersLab/index.yaml
         run: |
           set -euo pipefail
+          # PER-OBJECT CREDIT (owner ruling 2026-12-05): this cell owns its
+          # chart's whole write path. The RAW env guard is the C05 F3 family:
+          # an unresolved context expression reaching bash as literal text
+          # names itself here instead of reaching git.
+          chart="${CHART:?build-charts: CHART missing — crediting NOTHING}"
+          case "$chart" in
+            *'{{'*)
+              echo "build-charts: CHART arrived as an unresolved literal ('$chart') — crediting NOTHING" >&2
+              exit 1 ;;
+          esac
+          if ! printf '%s\n' "$chart" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+            echo "build-charts: chart '$chart' is not DNS-safe — crediting NOTHING" >&2
+            exit 1
+          fi
+          debug="${DEBUG:-false}"
           git config user.name "$GITHUB_ACTOR"
           git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
-          # ONE writer looping every changed chart: the matrix bump was the
-          # known-broken commits-stepping-on-each-other shape (D4). Each
-          # attempt re-derives versions from the REMOTE main tip — the
-          # checkout is a detached HEAD, so only a remote-tracking fetch
-          # refspec reads it correctly; a bare pull cannot (V-6-3) — with
-          # N from the tree plus the run's clock stamp and the published
-          # GitHub index only guarding collisions. The push is plain, so
-          # git itself refuses a stale head: fast-forward-only, a refused
-          # attempt re-loops and can never overwrite (V-4). No secret
-          # reference: the checkout's automatic same-repo credential pushes
-          # main. Loop guard (C15/D53): a re-fire of the same range reads
-          # marker..sha EMPTY — the marker at-or-past the endpoint makes the
-          # detection verified-empty and mints nothing, so even a triggering
-          # re-run cannot double-bump; the marker idempotence IS the loop
-          # guard (the retired push-era shape relied on main's own
-          # non-re-trigger of a workflow push).
-          # ONE clock stamp per run (the build-containers month= law): all
-          # retry attempts share one Y.M, so a straddle of UTC midnight on
-          # the 1st cannot split a release lineage across two months. The
-          # month is UNPADDED here and int()-reformatted in the derivation:
-          # a padded "2026.07.1" is invalid semver under Masterminds
-          # NewVersion and dies at helm package (D15 class).
+          # ONE clock stamp per cell (the build-containers month= law): all
+          # retry attempts of THIS cell share one Y.M, so a straddle of UTC
+          # midnight on the 1st cannot split one lineage across two months
+          # inside one credit walk. Per-object credit makes a cross-cell
+          # shared stamp meaningless — each lineage is owned by exactly one
+          # cell. The month is UNPADDED here and int()-reformatted in the
+          # derivation: a padded "2026.07.1" is invalid semver under
+          # Masterminds NewVersion and dies at helm package (D15 class).
           STAMP=$(date -u +%Y.%-m)
+          LANDED=''
+          # Each attempt re-derives from the REMOTE main tip — the checkout
+          # is a detached HEAD, so only a remote-tracking fetch refspec reads
+          # it correctly; a bare pull cannot (V-6-3). The push is plain, so
+          # git itself refuses a stale head: fast-forward-only, a refused
+          # attempt re-loops and can never overwrite (V-4). Re-deriving on
+          # EVERY attempt (re-fetch, re-reset, re-read the ledger) is what
+          # makes a peer cell's landed credit invisible to nobody: this
+          # cell's next version is always computed against the CURRENT tip
+          # and ledger, never a stale read. No secret reference: the
+          # checkout's automatic same-repo credential pushes main.
           for attempt in $(seq 1 5); do
-            echo "bump attempt ${attempt} of 5"
+            echo "credit attempt ${attempt} of 5 for charts/${chart}"
             git fetch origin refs/heads/main:refs/remotes/origin/main
             git reset --hard refs/remotes/origin/main
-            curl -fsSL --retry 3 -o /tmp/published-index.yaml "$PUBLISHED_INDEX"
-            # Lock self-heal, full tree (D47.1): cr package Build()s EVERY
-            # chart EVERY fire, so one drifted lock outside the changed
-            # matrix poisons release + forgejo-publish whatever this push
-            # touched — changed-set-only healing leaves that path open.
-            # dependency update is the only regen verb, a byte-no-op on a
-            # fresh lock, and auto-adds unknown repos, so no repo-add step
-            # is needed and the pass is cheap on churn. It runs AFTER the
-            # reset because heal decisions must ride the remote tip, never
-            # the event checkout's stale tree. Locks land in the same commit
-            # as the versions: the top-level version: is outside helm's
-            # digest inputs, so the pair is digest-safe by construction.
-            # No retries: an upstream egress blip reddens this bump loudly
-            # and a re-fire is the recovery, the posture cr already has.
-            if [ "${{ vars.DEBUG }}" = "true" ]; then
-              for lock in charts/*/Chart.lock; do
-                helm dependency update "charts/$(basename "$(dirname "$lock")")"
-              done
+            # The ledger read is a tag walk, so the tag set must be current
+            # before next-version runs — and the -q law holds: a non-tty
+            # fetch lists every new ref without --quiet, only -q is fully
+            # quiet (LOGSPAM's biggest "ours" source); DEBUG=true re-arms.
+            if [ "$debug" = "true" ]; then
+              git fetch --tags
             else
-              n_heal=0
-              for lock in charts/*/Chart.lock; do
-                helm dependency update "charts/$(basename "$(dirname "$lock")")" >> self-heal.log 2>&1
-                n_heal=$((n_heal + 1))
-              done
-              echo "self-heal: $n_heal lock(s) updated (verbose: self-heal.log)"
+              git fetch --tags -q
             fi
-            bumped=$(python3 - "${CHARTS_JSON}" /tmp/published-index.yaml "$STAMP" <<'PY'
-          import json, re, sys
+            curl -fsSL --retry 3 -o /tmp/published-index.yaml "$PUBLISHED_INDEX"
+            # Per-chart lock heal on the tip (D47.1, reshaped by the credit
+            # law): the credit commit carries ONLY this chart's own lock —
+            # the whole-tree self-heal retired from the credit path because
+            # a matrix cell must not stage a sibling's files. The publishers
+            # run the ephemeral whole-tree pass before cr package, where
+            # Build() actually consumes the locks. dependency update is the
+            # only regen verb, a byte-no-op on a fresh lock, and auto-adds
+            # unknown repos. No retries: an upstream egress blip reddens
+            # this cell loudly and a re-fire is the recovery (D45 FINDING-2).
+            if [ "$debug" = "true" ]; then
+              helm dependency update "charts/$chart"
+            else
+              if ! helm dependency update "charts/$chart" > dep-heal.log 2>&1; then
+                printf 'credit: helm dependency update FAILED for charts/%s — red, no retries, re-fire is the recovery (D45 FINDING-2; log tail follows)\n' "$chart" >&2
+                tail -n 20 dep-heal.log >&2
+                exit 1
+              fi
+              echo "dep-heal: charts/$chart (verbose: dep-heal.log)"
+            fi
+            # C25-D2 ledger-authoritative walk (D69): the helper derives the
+            # next version from the object's OWN tag lineage (same-month
+            # N+1 / older ledger restarts at STAMP.1 / a ledger ahead of the
+            # clock dies loud). Exit 3 is the EMPTY-ledger bootstrap signal,
+            # not an error: the object falls back to the tree+stamp walk
+            # below with the bounded announce (D69), and the published index
+            # keeps its bounded-50 collision guard for the
+            # publish-green-tag-red race. The union-max walk is dead law.
+            if NV=$(STAMP="$STAMP" bash scripts/forgejo-tag-state.sh next-version "charts/$chart" 2>/tmp/nextv.err); then
+              LEDGER_V="$NV"
+              echo "ledger: charts/$chart -> $NV"
+            elif [ $? -eq 3 ]; then
+              LEDGER_V=''
+              echo "::warning::no-ledger bootstrap-gap charts/$chart — no tag lineage yet, deriving from tree+stamp this fire (D69, bounded)" >&2
+            else
+              cat /tmp/nextv.err >&2
+              echo "build-charts: next-version failed for charts/$chart" >&2
+              exit 1
+            fi
+            V=$(python3 - "charts/$chart" /tmp/published-index.yaml "$STAMP" "$LEDGER_V" <<'PY'
+          import re, sys
+
+          path, index_path, stamp, ledger_v = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 
           def ver(s):
               parts = s.split(".")
@@ -382,7 +398,7 @@ jobs:
                   return tuple(int(p) for p in parts)
               return None
 
-          # Pair a dashless entry name: with a version: line at the SAME
+          # Pair a dashless entry name with a version: line at the SAME
           # INDENTATION only. A naive line scan resolves inline
           # dependencies: pins instead (wrapper charts re-use their
           # upstream dependency's name — traefik's dependency pin 42.1.3
@@ -393,7 +409,7 @@ jobs:
           published = {}
           name = None
           name_indent = -1
-          for raw in open(sys.argv[2]).read().splitlines():
+          for raw in open(index_path).read().splitlines():
               line = raw.lstrip(" ")
               if line.startswith("- "):
                   continue
@@ -408,96 +424,144 @@ jobs:
                   if v is not None and (name not in published or v > published[name]):
                       published[name] = v
 
-          # The run's single clock stamp (argv 3), re-formatted
+          # The cell's single clock stamp (argv 3), re-formatted
           # numerically: int() means no padded spelling of the stamp can
           # survive into a written version.
-          Y, M = (int(p) for p in sys.argv[3].split("."))
+          Y, M = (int(p) for p in stamp.split("."))
 
-          bumped = []
-          for chart in json.loads(sys.argv[1]):
-              path = f"charts/{chart}/Chart.yaml"
-              text = open(path).read()
-              m = re.search(r"(?m)^version: (\S+)(?:[ \t]+#[^\n]*)?[ \t]*$", text)
-              if not m:
-                  raise SystemExit(f"{path}: no top-level version: line")
-              # The index keys and release names carry the Chart.yaml NAME,
-              # which may differ from the directory (live example:
-              # charts/traefik-zerotrust is named traefik); looking the
-              # directory up would silently miss its published versions.
-              n = re.search(r"(?m)^name: (\S+)$", text)
-              key = n.group(1) if n else chart
-              tree = ver(m.group(1))
-              if tree is None:
-                  raise SystemExit(f"{path}: version {m.group(1)!r} is not MAJOR.MINOR.PATCH")
-              # Calendar walk (owner law R-Q1, D47.4): N derives from the
-              # tree plus the clock stamp, never from a published version.
-              # The stamp month walks the chart's own N+1; a tree below the
-              # month floor — rollover, or a legacy 1.0.x chart's first
-              # calendar fire — lands Y.M.1; a tree ahead of the clock
-              # fails loud, the walk never moves released versions
-              # backwards. The version: line only is rewritten — appVersion
-              # stays untouched.
-              if tree[:2] == (Y, M):
-                  cand = (Y, M, tree[2] + 1)
-              elif tree < (Y, M, 0):
-                  cand = (Y, M, 1)
-              else:
-                  raise SystemExit(f"{path}: tree version {tree} is ahead of the clock stamp — refusing to walk backwards")
-              # The published index is no longer a derivation term: it
-              # guards only the skip-when-already-published law (D17's
-              # second half) — a published version is never re-minted.
-              # Bounded walk: an index more than 50 same-month versions
-              # ahead of the candidate is a corruption signal to fail on,
-              # not a queue to drain (build-containers's bounded-walk
-              # precedent).
-              steps = 0
-              while published.get(key, (0, 0, 0)) >= cand:
-                  cand = (Y, M, cand[2] + 1)
-                  steps += 1
-                  if steps > 50:
-                      raise SystemExit(f"{path}: published index over 50 versions ahead of the calendar walk — refusing to mint")
-              nxt = f"{cand[0]}.{cand[1]}.{cand[2]}"
-              open(path, "w").write(text[:m.start(1)] + nxt + text[m.end(1):])
-              bumped.append(chart)
-          print(" ".join(bumped))
+          text = open(path).read()
+          m = re.search(r"(?m)^version: (\S+)(?:[ \t]+#[^\n]*)?[ \t]*$", text)
+          if not m:
+              raise SystemExit(f"{path}: no top-level version: line")
+          # The index keys and release names carry the Chart.yaml NAME,
+          # which may differ from the directory (live example:
+          # charts/traefik-zerotrust is named traefik); looking the
+          # directory up would silently miss its published versions.
+          n = re.search(r"(?m)^name: (\S+)$", text)
+          key = n.group(1) if n else path.split("/")[1]
+          tree = ver(m.group(1))
+          if tree is None:
+              raise SystemExit(f"{path}: version {m.group(1)!r} is not MAJOR.MINOR.PATCH")
+          # Calendar walk (owner law R-Q1, D47.4): N derives from the tree
+          # plus the clock stamp, never from a published version. The stamp
+          # month walks the chart's own N+1; a tree below the month floor —
+          # rollover, or a legacy 1.0.x chart's first calendar fire — lands
+          # Y.M.1; a tree ahead of the clock fails loud, the walk never
+          # moves released versions backwards. The version: line only is
+          # rewritten — appVersion stays untouched.
+          if ledger_v:
+              # Ledger-authoritative (D69): the helper already walked
+              # N+1 / STAMP.1 / died-loud per object; the collision guard
+              # below still applies (a taken version is never re-minted —
+              # the publish-green-tag-red belt).
+              cand = ver(ledger_v)
+              if cand is None:
+                  raise SystemExit(f"{path}: ledger version {ledger_v!r} is not MAJOR.MINOR.PATCH")
+          elif tree[:2] == (Y, M):
+              cand = (Y, M, tree[2] + 1)
+          elif tree < (Y, M, 0):
+              cand = (Y, M, 1)
+          else:
+              raise SystemExit(f"{path}: tree version {tree} is ahead of the clock stamp — refusing to walk backwards")
+          # The published index is no longer a derivation term: it guards
+          # only the skip-when-already-published law (D17's second half) —
+          # a published version is never re-minted. Bounded walk: an index
+          # more than 50 same-month versions ahead of the candidate is a
+          # corruption signal to fail on, not a queue to drain
+          # (build-containers's bounded-walk precedent).
+          steps = 0
+          while published.get(key, (0, 0, 0)) >= cand:
+              cand = (Y, M, cand[2] + 1)
+              steps += 1
+              if steps > 50:
+                  raise SystemExit(f"{path}: published index over 50 versions ahead of the calendar walk — refusing to mint")
+          nxt = f"{cand[0]}.{cand[1]}.{cand[2]}"
+          # The tolerated tail is a # comment: it sits after m.end(1), so
+          # the group-sliced write leaves it in the file (C13 — a comment
+          # on the line must not kill the parse; junk tails still refuse
+          # via the regex above).
+          open(path, "w").write(text[:m.start(1)] + nxt + text[m.end(1):])
+          print(nxt)
           PY
             )
-            if [ -z "$bumped" ]; then
-              echo "nothing to bump"
-              echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-              exit 0
+            after=$(grep -E '^version:' "charts/$chart/Chart.yaml" | head -n1 | awk '{print $2}')
+            [ "$after" = "$V" ] || { echo "build-charts: version: line reads $after after the rewrite to $V — refusing to commit" >&2; exit 1; }
+            count=$(grep -cE '^version:' "charts/$chart/Chart.yaml")
+            [ "$count" -eq 1 ] || { echo "build-charts: charts/$chart/Chart.yaml carries $count top-level version: lines — refusing to commit" >&2; exit 1; }
+            # Path-limited staging: one cell must never stage a sibling's
+            # files (the whole-tree git add of the batch bump is dead law).
+            git add "charts/$chart/Chart.yaml"
+            if [ -f "charts/$chart/Chart.lock" ]; then
+              git add "charts/$chart/Chart.lock"
             fi
-            for c in $bumped; do
-              git add "charts/$c/Chart.yaml"
-            done
-            # The regenerated locks ride the same bump commit; a byte-no-op
-            # update stages nothing.
-            git add charts/*/Chart.lock
             healed=$(git diff --cached --name-only | grep 'Chart\.lock$' || true)
-            message="chore(release): bump ${bumped}"
+            message="chore(release): bump charts/$chart -> $V"
             if [ -n "$healed" ]; then
               message="${message} + heal $(echo "$healed" | tr '\n' ' ')"
             fi
-            # Staged-content guard: a fresh-tree fire must not mint an
-            # empty commit under set -euo pipefail.
+            # Staged-content guard: a fire whose rewrite is a byte-noop must
+            # not mint an empty commit under set -euo pipefail; the push then
+            # answers "Everything up-to-date" and the landed sha is the tip.
             git diff --cached --quiet || git commit -m "$message"
             if git push origin HEAD:refs/heads/main; then
-              echo "bumped and pushed: ${bumped}"
-              # The landed commit — B1 or the re-looped one — is the marker
-              # endpoint the interim advance rides (C14 task 4; D53: never
-              # the event sha, that tail re-feeds the bump's own charts/**
+              echo "credited and pushed: charts/$chart $V"
+              # The landed commit — this attempt's HEAD — is what the mint
+              # below pins: B1 or the re-looped one, never the event sha
+              # (D53: the event tail re-feeds this bump's own charts/**
               # edits into the next detection).
-              echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-              exit 0
+              LANDED=$(git rev-parse HEAD)
+              echo "sha=$LANDED" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+              break
             fi
-            echo "push refused (main advanced mid-loop) — re-checking" >&2
+            echo "push refused (main advanced mid-loop) — re-deriving from the new tip" >&2
           done
-          echo "bump did not land after 5 attempts" >&2
-          exit 1
+          if [ -z "$LANDED" ]; then
+            echo "credit did not land after 5 attempts" >&2
+            exit 1
+          fi
+          case "$LANDED" in
+            *'{{'*)
+              echo "build-charts: landed sha arrived as an unresolved literal ('$LANDED') — minting NOTHING" >&2
+              exit 1 ;;
+          esac
+          if ! printf '%s' "$LANDED" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "build-charts: landed sha '$LANDED' is not a 40-hex sha — minting NOTHING" >&2
+            exit 1
+          fi
+          PEEL_V=$(git show "${LANDED}:charts/$chart/Chart.yaml" | sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\).*/\1/p' | head -1)
+          if [ -z "$PEEL_V" ]; then
+            echo "build-charts: no parsable version at ${LANDED}:charts/$chart/Chart.yaml — minting NOTHING for charts/$chart" >&2
+            exit 1
+          fi
+          # Double-bump protection (D70 shape, kept under the credit law):
+          # the ledger must STILL name this exact version (STAMP pinned to
+          # the peel's own month so a UTC midnight rollover across the fan
+          # cannot false-die). A peer run that tagged in the meantime moves
+          # the derivation — the mismatch is the half-credited-fan class:
+          # refused, not raced. Exit 3 (no lineage at all) is the bootstrap
+          # fire: the tree walk bumped this object with no ledger to
+          # double-check against; mint anyway, the helper's conflict check
+          # is the belt.
+          if git rev-parse -q --verify "refs/tags/charts/$chart/$PEEL_V" >/dev/null; then
+            # The credit path: the tag exists (re-fire of this credit). The
+            # mint verb decides: equal peel is the green credit, a different
+            # peel is the immutability red.
+            echo "build-charts: charts/$chart/$PEEL_V exists — deferring to the mint credit check (D70)"
+          else
+            EXPECT_RC=0
+            EXPECT=$(STAMP="${PEEL_V%.*}" bash scripts/forgejo-tag-state.sh next-version "charts/$chart" 2>/dev/null) || EXPECT_RC=$?
+            if [ "$EXPECT_RC" -eq 0 ] && [ "$EXPECT" != "$PEEL_V" ]; then
+              echo "build-charts: charts/$chart ledger derives $EXPECT but the landed commit carries $PEEL_V — refusing to mint (double-bump protection, D70)" >&2
+              exit 1
+            fi
+          fi
+          bash scripts/forgejo-tag-state.sh mint "charts/$chart" "$PEEL_V" "$LANDED"
+          echo "credit: charts/$chart/$PEEL_V minted at ${LANDED:0:12}"
 
   release:
     if: contains(vars.ROLE, 'prod')
-    needs: [bump, changes]
+    timeout-minutes: 15
+    needs: [build, changes]
     runs-on: ubuntu-24.04
     env:
       # The only GitHub-side credential of this workflow (D16): bound once at
@@ -520,17 +584,10 @@ jobs:
           # surface on the action).
           fetch-depth: 0
           show-progress: false
-      - name: Configure Git
+      - name: Pick up the credited commits and ledger tags
         run: |
           set -euo pipefail
-          # cr's pages worktree commits the regenerated index locally — it
-          # needs a committer identity in the job.
-          git config user.name "$GITHUB_ACTOR"
-          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
-      - name: Pick up the bump commits and release tags
-        run: |
-          set -euo pipefail
-          # The event checkout predates the bump pushes; publish exactly
+          # The event checkout predates the credit pushes; publish exactly
           # main's tip. Detached-HEAD checkout: re-read through the explicit
           # remote-tracking refspec, never a bare pull (V-6-3), and the tag
           # fetch precedes any cr invocation in cr-running legs (V-6-2 guard).
@@ -549,9 +606,8 @@ jobs:
         run: |
           set -euo pipefail
           # The per-row registration (the cf-77/D45 recipe) moved verbatim to
-          # scripts/forgejo-helm-repo-add.sh — the triple duplication across
-          # the three sites was the drift class the extraction kills (C04
-          # task 3).
+          # scripts/forgejo-helm-repo-add.sh — the drift class the extraction
+          # kills (C04 task 3).
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             bash scripts/forgejo-helm-repo-add.sh
           else
@@ -559,28 +615,83 @@ jobs:
             n_repos=$(grep -c . repo-add.log || true)
             echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
           fi
-      - name: Publish GitHub Releases and the Pages index
-        if: needs.changes.outputs.has_changes == 'true'
+      - name: Derive the credited set
+        id: credited
         env:
-          CHARTS_JSON: ${{ needs.changes.outputs.charts }}
+          EVENT_SHA: ${{ forgejo.sha }}
         run: |
           set -euo pipefail
+          # The publish set is CREDIT, not the event's changed set: every
+          # cell that landed pushed a version: change to its Chart.yaml onto
+          # main, and the fetch step above put this checkout at that tip, so
+          # the hermetic read is the charts/*/Chart.yaml diff between the
+          # event sha and main. An empty set (nothing credited, e.g. the
+          # sentinel fire) skips the publishes GREEN (D52 posture kept).
+          CREDITED=$(git diff --name-only "$EVENT_SHA" refs/remotes/origin/main -- 'charts/*/Chart.yaml' | \
+            cut -d'/' -f2 | sort -u | grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' || true)
+          RESULT='[]'
+          for c in $CREDITED; do
+            if [ -f "charts/$c/Chart.yaml" ]; then
+              RESULT=$(echo "$RESULT" | jq -c --arg c "$c" '. + [$c]')
+            fi
+          done
+          if [ "$RESULT" = '[]' ]; then
+            echo 'HAS_CREDITED=false' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            echo 'credited set empty — nothing to publish (green, D52)'
+          else
+            echo 'HAS_CREDITED=true' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            echo "credited set: $RESULT"
+          fi
+          echo "CREDITED=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+      - name: Heal locks, package, publish GitHub Releases and the Pages index
+        if: steps.credited.outputs.HAS_CREDITED == 'true'
+        env:
+          CREDITED_JSON: ${{ steps.credited.outputs.CREDITED }}
+        run: |
+          set -euo pipefail
+          # Ephemeral whole-tree lock heal (D47.1 re-homed by the credit
+          # law): cr package Build()s every credited chart from Chart.lock,
+          # and a drifted lock ANYWHERE in the tree poisons that Build
+          # whatever this fan credited — the credit path heals only each
+          # cell's own chart. The pass is ephemeral ON PURPOSE: publishers
+          # push nothing to main, so a chronic drift surfaces from the next
+          # credit's per-chart heal and from the pre-merge suite's
+          # lock-consistency leg, never as a silent main commit. No retries:
+          # an upstream egress blip reddens this leg loudly and a re-fire is
+          # the recovery (D45 FINDING-2; the posture cr already has).
+          if [ "${{ vars.DEBUG }}" = "true" ]; then
+            for lock in charts/*/Chart.lock; do
+              helm dependency update "charts/$(basename "$(dirname "$lock")")"
+            done
+          else
+            n_heal=0
+            : > self-heal.log
+            for lock in charts/*/Chart.lock; do
+              if ! helm dependency update "charts/$(basename "$(dirname "$lock")")" >> self-heal.log 2>&1; then
+                printf 'self-heal: helm dependency update FAILED for charts/%s — red, no retries, re-fire is the recovery (D45 FINDING-2; log tail follows)\n' "$(basename "$(dirname "$lock")")" >&2
+                tail -n 20 self-heal.log >&2
+                exit 1
+              fi
+              n_heal=$((n_heal + 1))
+            done
+            echo "self-heal: $n_heal lock(s) updated (verbose: self-heal.log)"
+          fi
           # Explicit GitHub literals, never forge-context identity: the
           # consumer contract (index asset URLs, renovate, ArgoCD) is
           # OwnYourIO/SpencersLab (RESEARCH B1/X5).
-          # No --commit: the bump commits live only on Forgejo main until
+          # No --commit: the credit commits live only on Forgejo main until
           # main-sync fans them out, so cr's default (empty target_commitish,
           # GitHub resolves the default-branch head) is the one shape that
           # can never reference a commit GitHub has not seen.
-          # Package the changed set only (D3): the changes job's
-          # DNS-safe, Chart.yaml-gated output drives one cr package per
-          # changed chart in detection order. Unchanged charts cost
-          # nothing — the upload de-duplicates with --skip-existing, and
-          # cr index --push regenerates the gh-pages index from the
-          # repository's release assets, so a chart skipped this fire
-          # keeps its published tgz in the index.
+          # Package the credited set only: the derivation step's DNS-safe,
+          # Chart.yaml-gated output drives one cr package per credited chart
+          # in detection order. Uncredited charts cost nothing — the upload
+          # de-duplicates with --skip-existing, and cr index --push
+          # regenerates the gh-pages index from the repository's release
+          # assets, so a chart skipped this fire keeps its published tgz in
+          # the index.
           if [ "${{ vars.DEBUG }}" = "true" ]; then
-            for c in $(echo "$CHARTS_JSON" | jq -r '.[]'); do
+            for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
               cr package "charts/$c"
             done
             cr upload --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --skip-existing --token "$CR_TOKEN"
@@ -597,7 +708,7 @@ jobs:
             cr index --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --push --remote publish --token "$CR_TOKEN"
           else
             n_pkg=0
-            for c in $(echo "$CHARTS_JSON" | jq -r '.[]'); do
+            for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
               cr package "charts/$c" >> cr-release.log 2>&1
               n_pkg=$((n_pkg + 1))
             done
@@ -611,7 +722,8 @@ jobs:
 
   forgejo-publish:
     if: contains(vars.ROLE, 'prod')
-    needs: [bump, changes]
+    timeout-minutes: 15
+    needs: [build, changes]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -625,7 +737,7 @@ jobs:
           # surface on the action).
           fetch-depth: 0
           show-progress: false
-      - name: Pick up the bump commits and release tags
+      - name: Pick up the credited commits and ledger tags
         run: |
           set -euo pipefail
           # Package exactly main's tip: explicit remote-tracking refspec on
@@ -646,9 +758,8 @@ jobs:
         run: |
           set -euo pipefail
           # The per-row registration (the cf-77/D45 recipe) moved verbatim to
-          # scripts/forgejo-helm-repo-add.sh — the triple duplication across
-          # the three sites was the drift class the extraction kills (C04
-          # task 3).
+          # scripts/forgejo-helm-repo-add.sh — the drift class the extraction
+          # kills (C04 task 3).
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             bash scripts/forgejo-helm-repo-add.sh
           else
@@ -656,33 +767,81 @@ jobs:
             n_repos=$(grep -c . repo-add.log || true)
             echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
           fi
-      - name: Package charts
-        if: needs.changes.outputs.has_changes == 'true'
+      - name: Derive the credited set
+        id: credited
         env:
-          CHARTS_JSON: ${{ needs.changes.outputs.charts }}
+          EVENT_SHA: ${{ forgejo.sha }}
         run: |
           set -euo pipefail
-          # Package the changed set only (D3): the changes job's
-          # DNS-safe, Chart.yaml-gated output drives one cr package per
-          # changed chart in detection order. cr package is offline
-          # (Chart.lock build + helm package); the tarballs feed the
-          # registry curl below, whose skip-if-in-index guard narrows
-          # naturally — unchanged charts cost nothing and a retry never
-          # churns a published version.
+          # The publish set is CREDIT, not the event's changed set (the
+          # release leg's identical derivation — same read, same law): every
+          # cell that landed pushed a version: change to its Chart.yaml
+          # onto main, and the fetch step above put this checkout at that
+          # tip, so the hermetic read is the charts/*/Chart.yaml diff
+          # between the event sha and main. An empty set (nothing credited,
+          # e.g. the sentinel fire) skips the publishes GREEN (D52).
+          CREDITED=$(git diff --name-only "$EVENT_SHA" refs/remotes/origin/main -- 'charts/*/Chart.yaml' | \
+            cut -d'/' -f2 | sort -u | grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' || true)
+          RESULT='[]'
+          for c in $CREDITED; do
+            if [ -f "charts/$c/Chart.yaml" ]; then
+              RESULT=$(echo "$RESULT" | jq -c --arg c "$c" '. + [$c]')
+            fi
+          done
+          if [ "$RESULT" = '[]' ]; then
+            echo 'HAS_CREDITED=false' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            echo 'credited set empty — nothing to publish (green, D52)'
+          else
+            echo 'HAS_CREDITED=true' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            echo "credited set: $RESULT"
+          fi
+          echo "CREDITED=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+      - name: Heal locks and package charts
+        if: steps.credited.outputs.HAS_CREDITED == 'true'
+        env:
+          CREDITED_JSON: ${{ steps.credited.outputs.CREDITED }}
+        run: |
+          set -euo pipefail
+          # Ephemeral whole-tree lock heal (D47.1 re-homed): cr package
+          # Build()s from Chart.lock and a drifted lock anywhere poisons it;
+          # the pass never commits (see the release leg's full note).
           if [ "${{ vars.DEBUG }}" = "true" ]; then
-            for c in $(echo "$CHARTS_JSON" | jq -r '.[]'); do
+            for lock in charts/*/Chart.lock; do
+              helm dependency update "charts/$(basename "$(dirname "$lock")")"
+            done
+          else
+            n_heal=0
+            : > self-heal.log
+            for lock in charts/*/Chart.lock; do
+              if ! helm dependency update "charts/$(basename "$(dirname "$lock")")" >> self-heal.log 2>&1; then
+                printf 'self-heal: helm dependency update FAILED for charts/%s — red, no retries, re-fire is the recovery (D45 FINDING-2; log tail follows)\n' "$(basename "$(dirname "$lock")")" >&2
+                tail -n 20 self-heal.log >&2
+                exit 1
+              fi
+              n_heal=$((n_heal + 1))
+            done
+            echo "self-heal: $n_heal lock(s) updated (verbose: self-heal.log)"
+          fi
+          # Package the credited set only: the derivation step's DNS-safe,
+          # Chart.yaml-gated output drives one cr package per credited chart
+          # in detection order. cr package is offline (Chart.lock build +
+          # helm package); the tarballs feed the registry curl below, whose
+          # skip-if-in-index guard narrows naturally — an uncredited chart
+          # costs nothing and a retry never churns a published version.
+          if [ "${{ vars.DEBUG }}" = "true" ]; then
+            for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
               cr package "charts/$c"
             done
           else
             n_pkg=0
-            for c in $(echo "$CHARTS_JSON" | jq -r '.[]'); do
+            for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
               cr package "charts/$c" >> cr-forgejo-publish.log 2>&1
               n_pkg=$((n_pkg + 1))
             done
             echo "forgejo-publish: packaged $n_pkg chart(s) (verbose: cr-forgejo-publish.log)"
           fi
       - name: Push packages to the instance Helm registry
-        if: needs.changes.outputs.has_changes == 'true'
+        if: steps.credited.outputs.HAS_CREDITED == 'true'
         env:
           # The Actions job token's package permission check is unimplemented
           # upstream — the same fact build-containers.yaml already pays with
@@ -730,3 +889,21 @@ jobs:
             fi
             curl -f -X POST --user "forge:${FORGE_PKG_TOKEN}" --upload-file "$pkg" "$pkg_api"
           done
+
+  lane-complete:
+    # D49 (run #430): the unclosable call wrapper — a called job cannot close
+    # over a child that never materialized. D52 closed the question over
+    # #433/#434: charts CLOSED green/red here because EVERY declared child
+    # materialized (needs-skips materialize too), while lanes with if:-skipped
+    # legs stayed Blocked. This guard-free terminal always runs; the lane
+    # verdict: nothing to build IS a success. The next fan observes it.
+    needs: changes
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - name: lane complete
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.changes.outputs.charts }}'
+          HAS_CHANGES='${{ needs.changes.outputs.has_changes }}'
+          echo "build-charts lane: nothing to build IS a success (D49); has_changes -> ${HAS_CHANGES}; changed set -> ${CHANGED}"

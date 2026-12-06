@@ -1012,6 +1012,46 @@ try:
             # Post-C01 fork base: the base [lfs] carries no shape lines, so
             # the historical four-item delta is not measurable here — the
             # invariance claim is the same teeth at this era.
+            # The disk-hygiene bundle (owner ruling 2026-12-05) legitimately
+            # grew the wrapper chart's gitea.config: the inline-config Secret
+            # may gain exactly these two sections carrying exactly this
+            # content against a fork base predating the bundle
+            # (.agents/notes/2026-12-05-forgejo-disk-hygiene.md §3.3). Any
+            # OTHER move — and these very keys with other content — stays
+            # red inside the diff loop below.
+            HYGIENE = {'actions': 'LOG_RETENTION_DAYS=30',
+                       'cron.git_gc_repos': 'ENABLED=true'}
+            def normalize_hygiene(obj):
+                sd = obj.get('stringData')
+                if not isinstance(sd, dict):
+                    return obj
+                grown = {k: v for k, v in sd.items() if k in HYGIENE}
+                for k, v in grown.items():
+                    if v != HYGIENE[k]:
+                        bad(f't6 A9: inline-config section [{k}] carries {v!r}, expected the disk-hygiene content of record {HYGIENE[k]!r} — the bundle exemption is value-exact, other [actions]/[cron.git_gc_repos] content is unsanctioned chart drift')
+                obj = dict(obj)
+                obj['stringData'] = {k: v for k, v in sd.items() if k not in grown}
+                return obj
+            # The pod-template checksum/config annotation is the subchart's
+            # hash OF the inline config — it moves exactly when a sanctioned
+            # section moved (checked value-exact above) and carries no
+            # independent fact, so the invariance walk compares the objects
+            # with it stripped (a pinned hash of a superseded base is a
+            # stale golden).
+            def normalize_checksum(obj):
+                if obj.get('kind') != 'Deployment':
+                    return obj
+                ann = ((((obj.get('spec') or {}).get('template') or {}).get('metadata') or {}).get('annotations'))
+                if isinstance(ann, dict) and 'checksum/config' in ann:
+                    obj = dict(obj)
+                    spec = dict(obj['spec'])
+                    tpl = dict(spec['template'])
+                    meta = dict(tpl['metadata'])
+                    meta['annotations'] = {k: v for k, v in ann.items() if k != 'checksum/config'}
+                    tpl['metadata'] = meta
+                    spec['template'] = tpl
+                    obj['spec'] = spec
+                return obj
             if removed:
                 bad(f't6 A9: objects REMOVED from the infra render vs the fork-base render: {sorted(removed)} — C02 is services-only + comment-only chart, it does not prune infra')
             if added:
@@ -1019,10 +1059,11 @@ try:
             for key, post_o in post_idx.items():
                 if key not in pre_idx:
                     continue
-                d = diff_paths(pre_idx[key], post_o)
+                d = diff_paths(normalize_checksum(normalize_hygiene(pre_idx[key])),
+                               normalize_checksum(normalize_hygiene(post_o)))
                 if d:
-                    bad(f't6 A9: object {key} differs from the fork-base render at {d[:8]} — C02 touches only the pg-forgejo header comment, which changes no manifest object')
-            ok('t6: the infra render is object-invariant against the fork-base render (post-C01 base; C02 is services-only + comment-only chart)')
+                    bad(f't6 A9: object {key} differs from the fork-base render at {d[:8]} — C02 touches only the pg-forgejo header comment, which changes no manifest object (the disk-hygiene pair actions/cron.git_gc_repos is the single sanctioned content growth, value-exact above)')
+            ok('t6: the infra render is object-invariant against the fork-base render (post-C01 base; C02 is services-only + comment-only chart; the value-exact disk-hygiene sections normalized)')
         else:
             if removed:
                 bad(f't6 A9: objects REMOVED from the infra render vs the pristine capture: {sorted(removed)} — C01 adds artifacts, it does not prune infra')

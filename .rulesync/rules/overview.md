@@ -142,9 +142,10 @@ container images (`containers/`). **ArgoCD applies everything — never
   `.agents/agents/7b-docs-dev.md`) — gated 7-stage SDLC pipeline for large
   features. Start at `0-pipeline`.
 - `agent-*` (`.agents/agents/agent-{coord,coord-local,coord-pr,plan,explore,research,test,dev-pr,dev-local,dev-deploy,dev-deploy-pr,review,fuser,board-coord,board-coord-local,board-coord-pr,card-reconcile}.md`;
-  the implementer ships as `agent-dev-local`/`agent-dev-pr` — no commits (the
-  coordinator commits each approved chunk; the pr variant additionally pushes
-  the ticket branch); coords launch their matching dev; the deploy pair
+  the implementer ships as `agent-dev-local` (no commits — the coordinator
+  commits each approved chunk) and `agent-dev-pr` (commits its own chunk work
+  and additionally pushes the ticket branch — owner ruling 2026-12-04
+  supersedes cf-76 D7 on the `-pr` lane); coords launch their matching dev; the deploy pair
   `agent-dev-deploy`/`agent-dev-deploy-pr` is the post-final-review deploy
   fixer and ships as DEFINITION ONLY (cf-90) — nothing in that ticket executes
   it; the only launch surface is the coordinator's step-8b hook under a
@@ -244,26 +245,40 @@ role × permission matrix is in the `agents-sync` skill references
   reports them honestly in `commands_run`. A `docker build => no-daemon,
   CI-deferred` line is the designed passing gate shape, not a deviation
   (ruled 2026-10-28, cf-77). Detection in that forge workflow is
-  range-pinned: a called run (main-sync's prod-main fan, C15) diffs
-  `marker..sha` — from the last-built marker
-  ref, which main-sync's aggregate job advances only once the whole fan's
-  builders published green, so a build a dead run lost is re-covered by
-  the next fan instead of staying skipped forever — with the whole
-  `before..sha` range as the marker-missing fallback; a called run with no
-  marker yet narrows to tip-only and announces it; the reason its
-  detect job checks out with `fetch-depth: 0` is that either range must
-  resolve locally, and a PR diffs merge-base to head, hand-rolled
-  because the `git diff --merge-base` flag needs git ≥ 2.43 and the
-  runner image's git is unverified. The first push to a branch is
-  deliberately tip-only and announces itself in the run log, as does an
-  empty changed set on a real push/PR range without a marker; a no-op
-  push (its `before` equals its `sha`) and an empty dispatch list stay
-  silent by ruling, and an empty range measured from a present marker is
-  informational — it proves nothing was missed; an empty `before` on a
-  real push is fatal and an unresolvable range fails loud rather than
-  resolving to
+  per-object on the git-tag ledger (cf-159 C27): each `containers/<name>`
+  directory diffs from its OWN derived latest — the newest
+  `containers/<name>/<20yy.M.N>` tag peeling at an ancestor of HEAD,
+  answered by `scripts/forgejo-tag-state.sh` — and a directory with no tag
+  yet takes the full-tree fallback, so the first fan over an empty ledger
+  builds everything. No aggregate range and no payload fallback is a read
+  on this lane any more (cf-159 C28/D81 retired the aggregate ref and its
+  whole reader class, the `before..sha` fallback and the tip-only
+  narrowing included); a directory lagging its own ledger simply IS
+  changed, so a build a dead run lost is re-covered by the next fan. The
+  detect job still checks out with `fetch-depth: 0` because those peel
+  commits must resolve locally, and a PR diffs merge-base to head,
+  hand-rolled because the `git diff --merge-base` flag needs git ≥ 2.43
+  and the runner image's git is unverified. The first push to a branch
+  narrows nothing any more (its all-zero `before` decides nothing; the
+  tip-only announce retired with the arms that needed it); an empty
+  changed set on a real push/PR range still warns, while a no-op push (its
+  `before` equals its `sha`), an empty dispatch list and a set empty
+  straight off the ledger stay quiet — the last reads as one plain info
+  line because every directory sitting at its derived base proves nothing
+  was missed; an empty `before` on a real push is fatal and an
+  unresolvable base fails loud rather than resolving to
   nothing. Push payloads leave `total_commits` at 0, so detection never
-  counts commits.
+  counts commits. The calendar `N` that lane publishes is the same ledger
+  read: the image's own `containers/<name>/<20yy.M.N>` line, resolved once
+  per run in the detect job (the build jobs check out bare and cannot read
+  tags) and handed to each cell as its `nmap` output, and that same build
+  mints the tag at its event sha only after every push
+  succeeded (cf-159 D66/D70). The coder template lane
+  (`coder-template-push.yaml`) rides the same helper with its own
+  repo-root-level `templates/<name>/<20yy.M.N>` state tags — state ONLY,
+  the template VERSIONS stay sha-named (cf-159 D74) — minted by the push
+  job's last step at the event sha, so a red coder leg mints nothing and
+  re-covers on the next fan.
 - Agent-shell tooling recipes: `helm` lives at `~/.local/bin` — export
   `PATH=$HOME/.local/bin:$PATH` before suite runs and renders (without it
   pytest silently mass-skips its helm-guarded tests); `aislop` runs via
@@ -542,30 +557,53 @@ change.
 - Plans are `yyyy-mm-dd-<type>-<short-desc>.md` in `.agents/plans/` (`<type>` = `feat`|`bug`|`debug`|`dep`|…).
 - **Never bump versions or image tags by hand.** `build-charts.yaml` runs on the
   prod Forgejo Actions, invoked by `main-sync.yaml` on the prod-main fan
-  (marker..sha detection on the shared `ci/last-built` marker): it bumps `Chart.yaml` `version` to the calendar
-  release `Y.M.N` (unpadded month) — same-month N+1, new-month N=1, a tree
-  ahead of the clock fails loud — when changes land on Forgejo main
-  (idempotent FF-only single-writer loop; GitHub learns
-  the bumps via the main-sync fan-out, never a CI push to GitHub), then
-  publishes DUAL — GitHub Releases + the gh-pages index via cr (consumer
-  contract byte-stable, release tag `<chart>-<version>`) AND the instance's
-  Helm package registry (FORGE_PUSH_TOKEN). Set
+  (five call jobs, this among them). Detection is per-object on the
+  immutable `charts/<name>/<Y.M.N>` tags ledger: each chart enters the
+  changed set when it moved past its derived-latest tag peel, answered by
+  `scripts/forgejo-tag-state.sh` (cf-159 D66/D67). The tags ledger is the
+  lane's only build state — the aggregate rollback ref and its writer job
+  were retired 2026-12-04 (C28/D81). Under the OWNER RULING 2026-12-05
+  PER-OBJECT CREDIT law the lane is per-object end to end: each matrix cell
+  smokes its chart, then EARNS CREDIT for it — derives the calendar release
+  `Y.M.N` (unpadded month; same-month N+1, new-month N=1, a tree ahead of
+  the clock fails loud), commits it path-limited, fast-forward-pushes that
+  one bump onto main (a refused push re-loops against the new tip, never
+  overwrites), and mints the chart's own ledger tag at the LANDED sha
+  (never the event sha, D70). The publishers run only after the whole
+  matrix and ship the CREDITED set — re-derived hermetically as the
+  `charts/*/Chart.yaml` diff between the event sha and main's tip — via
+  GitHub Releases + the gh-pages index through cr (consumer contract
+  byte-stable, release tag `<chart>-<version>`) AND the instance's Helm
+  package registry (FORGE_PUSH_TOKEN); a red cell publishes nothing and its
+  un-credited tree is re-covered by the next fan (the recovery law — a lost
+  build needs no state surgery, re-fire covers it). GitHub learns the bumps
+  via the main-sync fan-out, never a CI push to GitHub. Set
   `version: Y.M.1` (the current stamp) only on a brand-new chart.
   Containers are tag-based: on a `prod`-role instance the main-sync fan (and
   dispatch) build
   pushes `yy.mm.N` + `:latest` + `:main` to `ghcr.io/ownyourio/<image>` AND
   the same three tags to that instance's own Forgejo registry as
   `curatedforest/<image>` (host derived in-workflow — no URL literals in
-  workflows); on a `dev`-role instance a PR pushes `pr-<branch>-<sha>` to
+  workflows); each image's `N` derives from its OWN immutable
+  `containers/<name>/<20yy.M.N>` tags ledger — resolved once per fan by the
+  detect job through `scripts/forgejo-tag-state.sh` and minted at the event
+  sha after the pushes land (cf-159 D66/D70), the registry-side manifest walk
+  surviving only as the collision belt that can advance `N`, never set it;
+  on a `dev`-role instance a PR pushes `pr-<branch>-<sha>` to
   the local registry only; the GitHub builder
   `.github/workflows/docker-build.yaml` is a `workflow_dispatch`-only manual
   fallback (its automatic trigger blocks are kept commented); reference
   `:main` (+ `pullPolicy: Always`) or a `:yy.mm.N` pin.
   `.forgejo/workflows/builder-bootstrap.yaml` is the dispatch-driven
-  recovery lane for the same calendar tags: on a `prod`-role instance it
+  recovery lane for the same calendar tags: on a `prod`- or `dev`-role
+  instance it
   (re)mints the lab's build image `containers/forgejo-runner` to that
   instance's own registry ONLY — a single-registry calendar walk, no
-  ghcr arm of any shape (owner ruling 2026-11-22, R-B + OQ-1=B) —
+  ghcr arm of any shape (owner ruling 2026-11-22, R-B + OQ-1=B; the
+  ROLE membership widened to {dev, prod} on 2026-12-04 by owner ruling
+  AD-159, because the dev ROLE's automatic builds never mint calendar
+  tags and the lane is a dev instance's only route back to a job
+  image) —
   a dispatch takes no input, the button is the whole ask — riding the
   public act-22.04 job image so it can run when the baked lab image is
   itself what needs (re)publishing.
@@ -587,6 +625,9 @@ change.
   daily Renovate pass may fire unconfigured, and a bump/publish pipeline
   even less so — the bootstrap lane mints calendar tags, so an unset ROLE
   must never let an unset-role instance mint them).
+  `builder-bootstrap.yaml`'s membership spans `{dev, prod}` (owner ruling
+  2026-12-04, AD-159); the other narrow-on-unset workflows test `prod`
+  alone.
   One shared shape, deliberate per-file polarity. Membership is not
   purely a shape change: a `dev,prod` instance runs the daily Renovate
   pass, which exact equality withheld. Substring caveat:

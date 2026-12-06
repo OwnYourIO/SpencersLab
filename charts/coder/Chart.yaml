@@ -2,9 +2,9 @@ apiVersion: v2
 name: coder
 description: Wrapper around the official Coder chart — CNPG database + Bitwarden ExternalSecrets
   for OIDC/PG
-version: 2026.11.3
-appVersion: 2.35.2
+version: 2026.12.1
+appVersion: 2.39.5
 dependencies:
 - name: coder
-  version: 2.38.2
+  version: 2.39.5
   repository: https://helm.coder.com/v2

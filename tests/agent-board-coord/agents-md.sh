@@ -468,6 +468,13 @@ fi
 # files) ride the new folder line; the C01 in-scope files (the rules source,
 # the dispatch loop file, the pre-written suites, both gate suites) already
 # ride "$RULES_SRC", ".agents/loops/*" and tests/*, so nothing else joins.
+# cf-159 C28 (2026-12-04, test fold; D81): .forgejo/workflows/push-argocd.yaml
+# joins as an EXACT path — the marker retirement's mandated comment re-cite
+# (its build-charts.yaml anchor cite moved :111 -> :72 with the resolver-step
+# deletion) is a changed path of this ticket. Comment-only this era: the
+# post-loop pin below reddens any non-comment delta of that file, and its
+# needs-scoped C19 gate bytes stay owned by forgejo-main-sync.sh t3. A future
+# real edit joins with its own era admit.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -536,6 +543,7 @@ if want c7; then
       .forgejo/workflows/renovate.yaml|\
       .forgejo/workflows/main-sync.yaml|charts/prowlarr/Chart.yaml|\
       .forgejo/workflows/"containers-build".yaml|.forgejo/workflows/build-containers.yaml|renovate.json|\
+      .forgejo/workflows/push-argocd.yaml|\
       .github/workflows/docker-build.yaml|containers/vllm-radiance-mxfp4/Dockerfile|containers/vllm-radiance-mxfp4/README.md|\
       services/dev/prod/values.yaml|services/gpu/prod/values.yaml|\
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
@@ -550,10 +558,22 @@ if want c7; then
       .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
       .gitignore|package.json|package-lock.json|tsconfig.opencode.json|\
       .opencode/plugin/package.json|.opencode/plugin/pipeline-locks/*) : ;;
-      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit in the union)" ;;
+      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union)" ;;
     esac
   done <"$TMP/changed.txt"
-  ok "c7: changed paths limited to the in-scope files (C04 set + cf-50/cf-52 + tests-edit-perms D4/D9 + cf-58 agent-surface + cf-75 wekan-mcp/card-runner/plan-folder + cf-85/cf-72/board-tick-cleanup plan-folder widenings + cf-88 surface-grants root plan doc + cf-86 plan-folder/serving-files/docs/image-build-surface widenings + cf-96 plan-folder and C09 coder-template admits + cf-106 own-folder admit + cf-124 plan-folder admit + cf-126 own-folder + D37 artifact admits (.openchamber/project.json + canonical fixture) + cf-143 plan-folder/new-chart-trees/vllm-tests-era/workflows/docs admits + cf-55 own-folder + chart-half surface admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + cf-123 own-folder admit (bug-board-preload-lean-consumer) + 2026-11-07 fan-out-dedup standalone root plan doc + cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) ; base: $BASE)"
+  # cf-159 C28 era pin: the push-argocd.yaml admit is COMMENT-ONLY — the one
+  # sanctioned delta is the build-charts.yaml anchor re-cite (D81). Every
+  # added/removed line of that file's diff against $BASE must be a YAML
+  # comment; the needs-scoped C19 gate bytes stay owned by forgejo-main-sync.sh
+  # t3, so a non-comment edit here is scope escape, not a re-pin.
+  if git diff --name-only "$BASE" | grep -qxF '.forgejo/workflows/push-argocd.yaml'; then
+    if git diff "$BASE" -- .forgejo/workflows/push-argocd.yaml \
+         | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' \
+         | grep -qvE '^[+-][[:space:]]*(#|$)'; then
+      fail "c7: the .forgejo/workflows/push-argocd.yaml delta is not comment-lines-only — the cf-159 C28 admit sanctioned only the build-charts.yaml re-cite (D81); a non-comment edit needs its own era admit (the needs-scoped C19 gate stays byte-frozen)"
+    fi
+  fi
+  ok "c7: changed paths limited to the in-scope files (C04 set + cf-50/cf-52 + tests-edit-perms D4/D9 + cf-58 agent-surface + cf-75 wekan-mcp/card-runner/plan-folder + cf-85/cf-72/board-tick-cleanup plan-folder widenings + cf-88 surface-grants root plan doc + cf-86 plan-folder/serving-files/docs/image-build-surface widenings + cf-96 plan-folder and C09 coder-template admits + cf-106 own-folder admit + cf-124 plan-folder admit + cf-126 own-folder + D37 artifact admits (.openchamber/project.json + canonical fixture) + cf-143 plan-folder/new-chart-trees/vllm-tests-era/workflows/docs admits + cf-55 own-folder + chart-half surface admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + cf-123 own-folder admit (bug-board-preload-lean-consumer) + 2026-11-07 fan-out-dedup standalone root plan doc + cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite; the post-loop pin reddens any non-comment delta of that file) ; base: $BASE)"
 fi
 
 # --- c8: no other AGENTS.md section changed (C04 AC4) ---------------------------

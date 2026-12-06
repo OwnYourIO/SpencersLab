@@ -10,11 +10,13 @@
 #
 # Two backends via `runner.backend` (C03, ticket 2026-10-cf-11-feat-immich-
 # hugo-pipeline; docker is the default and the shape this file ships):
-#   docker — the pod below: privileged DinD sidecar + runner container, the
-#            5-label baked job-image set (four act-24.04-family labels on
-#            git.spencerslab.com/curatedforest/forgejo-runner — the dev
-#            release overrides the list with its own registry's refs in
-#            its services slice, cf-6 run-1 2026-11-22; ubuntu-22.04
+#   docker — the pod below: privileged DinD sidecar + runner container +
+#            docuum image-store sidecar, the 5-label baked job-image set
+#            (four act-24.04-family labels on
+#            git.spencerslab.com/curatedforest/forgejo-runner, a set every
+#            release rides since the owner ruling 2026-12-04 (AD-159)
+#            retired the dev slice's own-registry override of cf-6 run-1
+#            (2026-11-22); ubuntu-22.04
 #            plain act), DOCKER_HOST at the in-pod socket, shared into
 #            job containers via config container.docker_host (cf-6,
 #            2026-11-21).
@@ -22,17 +24,25 @@
 #            ghcr.io/ownyourio/forgejo-host-runner). Helm parses values.yaml
 #            as plain YAML, so the toggle cannot gate this file's structure;
 #            a host release's TOP-LEVEL SLICE nulls the docker-only keys at
-#            higher precedence — initContainers.dind, the docker-data VCT
+#            higher precedence — initContainers.dind, initContainers.docuum,
+#            the docker-data VCT
 #            (the whole volumeClaimTemplates LIST is replaced by a `data`
 #            entry sized for workdir/cache — a host release is card #88's
 #            gpu prod runner, or the separate-ask dev instance),
-#            persistence.socket, and
+#            persistence.socket, persistence.dind-config (the C22
+#            daemon.json delivery; its ConfigMap template self-gates on
+#            backend), and
 #            containers.runner.env.DOCKER_HOST — and overrides the image and
 #            runner.labels. templates/secret-runner.yaml renders the
 #            backend-appropriate config.yaml from runner.backend; keep its
 #            file-level comments mode-neutral at all times — template
 #            comments land verbatim in the rendered manifest, so editing
 #            them breaks the docker-render byte-identity (C03 AC2).
+#            The C03 null-out gate checks dind, the runner env leg, the
+#            socket and the dind-config volume; it does not list docuum,
+#            whose dependsOn: dind makes the library itself refuse a host
+#            render that nulled dind but survived the sidecar — the fifth
+#            null-out is enforced by that validation, loud at sync time.
 #            TRANSPORT CAVEAT (card #88 inherits this): the null-outs ride
 #            inline valuesObject through ApplicationSet -> Application, and
 #            ArgoCD strips nulls from inline values (argo-cd#16312, open
@@ -112,6 +122,25 @@ runner:
   # this value; the default must stay docker so pre-change releases render
   # unchanged.
   backend: docker
+  # DinD daemon options, chart-owned and GitOps-flippable (2026-12-04,
+  # cf-159 C22). debug renders daemon.json {"debug": <bool>} into the
+  # <release>-dind-config ConfigMap; daemon.json + SIGHUP is the ONLY
+  # supported runtime log-level switch (RESEARCH.md R8: dockerd ships no
+  # debug env var and POST /loglevel never existed on any Engine release).
+  # Keep daemon.json MINIMAL to the debug key: a daemon.json key that
+  # duplicates a startup flag (--mtu rides the dind args below) makes the
+  # daemon refuse the duplicated field at reload. Live flip = change this
+  # key -> ArgoCD sync -> ConfigMap updates -> kubelet propagates into the
+  # mounted pods (~1 min; the mount is non-subPath on purpose) -> owner runs
+  # per pod:
+  #   kubectl -n default exec <pod> -c dind -- sh -c 'kill -HUP "$(cat /var/run/docker.pid)"'
+  # No pod restart: the ConfigMap carries reloader.stakater.com/ignore so
+  # the workload's auto-reload annotation cannot roll the fleet on a content
+  # change (owner-run live path, cf-159 D65). The restart-time effect is
+  # automatic. Only the chart-structure change itself (mount introduced)
+  # costs a rollout; debug VALUE flips never do.
+  dind:
+    debug: false
   # Advertised runner labels, rendered verbatim into config.yaml's
   # server.connections.default.labels. The docker default is the baked
   # job-image set (cf-55 D39/D40), re-pointed to the instance registries
@@ -120,13 +149,14 @@ runner:
   # ubuntu-24.04, docker, node22) name
   # git.spencerslab.com/curatedforest/forgejo-runner — the repo-built
   # image (containers/forgejo-runner: helm and cr baked over the
-  # act-24.04 base) on the INFRA instance registry, which the gpu
-  # release rides as the default. The pull is done by the in-pod dind
-  # daemon with no credentials, so these refs only work while the
-  # package is anonymously readable. The dev release overrides the
-  # whole list in its services slice to pull the same build from its
-  # own registry (git.scifi.farm) — a runner never cross-pulls another
-  # instance's copy. ubuntu-22.04 stays a plain act tag in every set
+  # act-24.04 base) on the INFRA instance registry. The pull is done by
+  # the in-pod dind daemon with no credentials, so these refs only work
+  # while the package is anonymously readable. EVERY release rides this
+  # set: the owner ruling 2026-12-04 (AD-159) retired the dev slice's
+  # own-registry override — the dev registry's calendar copy was never
+  # reliably populated (its NAME_UNKNOWN gap froze every baked-label job
+  # from 2026-11-27) and the single pin site drops the drift class that
+  # gap exposed. ubuntu-22.04 stays a plain act tag
   # (no job requests it, and a 24.04-content image behind a 22.04
   # label would lie about its OS). The 26.11.5 is fan-minted: the
   # post-merge build fan (2026-11-27) built it from the baked
@@ -135,15 +165,9 @@ runner:
   # provenance — owner-built and pushed to both registries by hand
   # 2026-11-22, not minted by the containers-build pipeline. The pins
   # are immutable calendar tags and no renovate manager reads these
-  # lines or the dev slice's — and the dev ROLE's builds never mint
-  # calendar tags, so a new tag's dev-side copy is an owner
-  # precondition (the dev registry's package was absent —
-  # NAME_UNKNOWN — as of 2026-11-27): a bump is therefore manual
-  # across BOTH pin sites AND BOTH registries:
-  # push the new tag to git.spencerslab.com and git.scifi.farm, then
-  # move the chart default and the dev slice together; a site or
-  # registry left behind rides its old immutable tag forever,
-  # silently. Rolling refs are forbidden here (":main"/":latest"
+  # lines, so a bump is manual at this single site and the whole fleet
+  # follows on its next sync. Rolling refs are forbidden here
+  # (":main"/":latest"
   # included) — these runners never re-pull a tag they have cached, so
   # a floating pin would freeze silently at first-pull content, while
   # a wrong calendar pin fails loudly as a pull error.
@@ -171,6 +195,21 @@ app-template:
       annotations:
         reloader.stakater.com/auto: "true"
       statefulset:
+        # Scale-down reclaim (owner ruling 2026-12-05, disk-hygiene bundle
+        # §3.2): when a replicas slice shrinks — the shape that left the
+        # gpu-forgejo-runner-gpu-10/-11/-12 data+docker-data pairs behind
+        # with no pods — the StatefulSet deletes the PVC pairs of the
+        # ordinals it retires instead of leaking unquota'd image stores on
+        # the node pool. Pairs predating this policy are owner-reclaimed by
+        # hand (probe and delete runbook: note §4); this policy stops NEW
+        # orphans only. whenDeleted stays the library Retain default:
+        # deleting a release must never silently destroy runner data.
+        # Field verified against the vendored app-template 5.0.1 schema
+        # (statefulset.persistentVolumeClaimRetentionPolicy, enum
+        # Delete|Retain); the older scalePolicy-on-the-PVC shape does not
+        # exist in this library.
+        persistentVolumeClaimRetentionPolicy:
+          whenScaled: Delete
         # app-template 5.x VCTs are a LIST with singular accessMode/size.
         volumeClaimTemplates:
           # Config workdir and the act cache — the image sets HOME=/data,
@@ -226,7 +265,7 @@ app-template:
             # Renovate's built-in helm-values manager tracks this pin
             # (dry-run verified 2026-10-23) — the extraction comes from
             # the manager, not from any per-line annotation.
-            tag: 29.9.2-dind
+            tag: 29.9.3-dind
           restartPolicy: Always
           securityContext:
             privileged: true
@@ -258,6 +297,75 @@ app-template:
             limits:
               cpu: 2
               memory: 4Gi
+        # Docuum (github.com/stepchowfun/docuum) reclaims the dind image
+        # store — the fleet's dominant disk writer, a quota-free local-path
+        # pool on which gpu ran +590 GiB over 7 days
+        # (.agents/notes/2026-12-05-forgejo-disk-hygiene.md §1/§3.1).
+        # Docuum evicts IMAGES only — least-recently-USED first, stopping at
+        # the threshold — and never prunes volumes or BuildKit's build
+        # cache, so there is no prune-everything sweep to race in-flight
+        # builds; dockerd itself refuses to delete an object a container
+        # still uses. The --min-age floor covers images used within a day,
+        # so the warm-cache design that puts tagged job images on the
+        # docker-data PVC on purpose (NOTES.txt) survives and only per-build
+        # garbage leaves.
+        # --threshold is an absolute byte cap: the percentage form resolves
+        # against the filesystem at the daemon's DockerRootDir path INSIDE
+        # docuum's own mount namespace, which does not exist in this pod —
+        # /var/lib/docker lives in the dind container — so percentages never
+        # fire here. 20 GiB per runner bounds the fleet's combined image
+        # store with headroom for the pinned five-label set to stay warm.
+        # The flags are 0.27.4's actual CLI (--threshold/--min-age; the
+        # --age/--system-*-threshold spellings some tooling blogs show never
+        # existed upstream). No probes: docuum has no endpoint — the dind
+        # socket probes keep the pod observable, as for the runner container.
+        docuum:
+          image:
+            repository: docker.io/stephanmisc/docuum
+            # Renovate's built-in helm-values manager tracks pins in this
+            # repository:/tag: shape (the dind and runner pins below are
+            # verified-tracked the same way — the extraction comes from the
+            # manager, not from any per-line annotation).
+            tag: 0.27.4
+          # Native sidecar exactly like dind: kubelet starts it after dind
+          # passes its socket startup probe, and the Always restartPolicy
+          # re-runs docuum if it loses the daemon.
+          dependsOn: dind
+          restartPolicy: Always
+          args:
+            - --threshold
+            - 20 GiB
+            - --min-age
+            - 24h
+          env:
+            # The same pod-local socket the runner container dials: the
+            # `socket` emptyDir (persistence.socket) is globalMounts, so
+            # this container inherits it — no volume of its own, and the
+            # pod supplementalGroups 2375 carries the socket's docker group.
+            DOCKER_HOST: unix:///var/run/docker.sock
+            # Docuum's LRU last-used state directory. The `data` VCT
+            # (globalMounts, writable by this uid) keeps the timestamps
+            # across sidecar and pod restarts; an emptyDir would silently
+            # forget the usage history on every restart.
+            XDG_DATA_HOME: /data/docuum
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            # Socket access is pod-local (group 2375 via the pod's
+            # supplementalGroups) — nothing here needs privileges, and
+            # docuum writes only its state dir on the data volume.
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            capabilities:
+              drop:
+                - ALL
       containers:
         runner:
           image:
@@ -325,7 +433,7 @@ app-template:
           fsGroupChangePolicy: OnRootMismatch
           # The runner must hold the group that owns the docker socket.
           # dockerd serves /var/run/docker.sock root:docker 0660 (moby's
-          # default socket group is `docker`). The pinned docker:29.9.2-dind
+          # default socket group is `docker`). The pinned docker:29.9.3-dind
           # pre-adds that group at fixed gid 2375 — its base docker:29-cli
           # Dockerfile runs `addgroup -g 2375 -S docker` — not the blog-era
           # 999; a future dind pin bump must re-check this gid against the
@@ -336,6 +444,10 @@ app-template:
           # sidecar is the runner's job. Ruling and full gid audit:
           # .agents/plans/2026/2026-11-cf-97-bug-forgejo-runner/DECISIONS.md
           # (2026-11-02).
+          # Re-check stamp (C17, 2026-12-02): bumped from 29.9.2-dind for
+          # moby#54017 (fixed in 29.9.3); gid 2375 re-discharged on the new
+          # pin — its docker:29-cli base still runs addgroup -g 2375 -S docker
+          # (alpine 3.24): https://github.com/docker-library/docker/blob/master/Dockerfile-cli.template
           supplementalGroups:
             - 2375
 
@@ -356,6 +468,19 @@ app-template:
       type: emptyDir
       globalMounts:
         - path: /var/run
+    # daemon.json delivery to the dind sidecar (C22). NO subPath on
+    # purpose: a subPath mount freezes the file until restart and would kill
+    # the kubelet-propagation half of the SIGHUP path. AdvancedMounts name
+    # the dind initContainer alone — the runner container has no business
+    # reading daemon config. Docker-only structure: host slices null it out
+    # (header), and secret-runner.yaml refuses a host render that survived it.
+    dind-config:
+      type: configMap
+      name: "{{ .Release.Name }}-dind-config"
+      advancedMounts:
+        runner:
+          dind:
+            - path: /etc/docker
     # The ExternalSecret-generated identity: whole secret at
     # CREDENTIALS_DIRECTORY (so `token` lands where token_url says) and
     # config.yaml subPath-mounted where the daemon's -c flag points.

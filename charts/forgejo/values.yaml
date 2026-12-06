@@ -117,6 +117,23 @@ forgejo:
         # `login` shows an account-linking prompt if a matching local account
         # exists; `auto` would link silently by email.
         ACCOUNT_LINKING: login
+      # Actions run-log retention: every fan × cell writes a run log under
+      # /data/actions_log and the upstream default keeps them a year — the
+      # third-ranked writer, and the material one for the infra root pool
+      # (84.7% used at evidence time). DB run rows survive log deletion, so
+      # run history stays queryable; only raw logs age out. Quantification:
+      # .agents/notes/2026-12-05-forgejo-disk-hygiene.md §2 (writer #3),
+      # §3.3 (verified safe on this chart's appVersion 15.0.9).
+      actions:
+        LOG_RETENTION_DAYS: 30
+      # Git object GC: the workflow lanes push tag refs (the calendar ledger
+      # of scripts/forgejo-tag-state.sh) and PR/force activity leaves loose
+      # objects on the data volume; upstream ships this cron disabled. The
+      # SCHEDULE stays at the upstream default (the chart's multi-replica
+      # guard against this cron is inert here — the subchart itself mandates
+      # replicaCount 1, "Forgejo is not HA ready").
+      cron.git_gc_repos:
+        ENABLED: true
 
     # Preset envs override the inline config during env2ini. This is how the
     # ExternalSecret-backed values reach app.ini.

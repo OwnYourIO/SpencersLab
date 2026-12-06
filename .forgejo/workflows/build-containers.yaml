@@ -17,19 +17,28 @@
 # registry is a drop-in pull source alongside ghcr. A pull request on a
 # dev-role instance publishes pr-<branch>-<sha> to the local registry only:
 # a PR can never move a rolling or calendar tag, and the job works with zero
-# ghcr credentials. The last-built marker belongs to no registry: it is a
-# commit ref on this repository, advanced by main-sync.yaml's aggregate job
-# after the whole fan builds green (C15/D54 — the single writer; this
-# workflow only READS the marker), and it gates nothing — it only says where
-# the already-published history ends.
+# ghcr credentials. Per-object state is the tags ledger itself: every
+# object's own newest containers/<name>/<20yy.M.N> tag derives its base and
+# peels to the exact commit last built (D66) — no aggregate state ref exists
+# on this lane.
 #
-# Calendar N. Neither registry has tag immutability — re-pushing a taken tag
-# silently overwrites what it names — so N is the union maximum of both
-# registries' month tags, each side advanced past any manifest it already
-# holds, and both walks finish before the first push. Every successful build
-# publishes the same N everywhere it pushed; a failed build leaves a gap on
-# a registry, never a clobber. The ghcr arm pushes first so a half-failed
-# run gaps the registry with no pinned consumers. Only the calendar tag is
+# Calendar N. Each object's calendar number is its own immutable git-tag
+# ledger — the newest refs/tags/containers/<name>/<20yy.M.N>, answered by
+# scripts/forgejo-tag-state.sh — resolved ONCE per run in the detect job and
+# carried to each cell as the nmap job output, because the build cells check
+# out bare and cannot read tags. The registry tag yy.mm.N and the git tag
+# 20yy.M.N are the same stamp read two ways, so the run reads the clock
+# exactly once and a month boundary cannot split a cell's pair. Neither
+# registry has tag immutability — re-pushing a taken tag silently overwrites
+# what it names — so the per-side collision belt stays as the guard against a
+# ledger lagging a registry (the publish-green / mint-red half-step): each
+# side's calendar line is walked with manifest HEADs, bounded at 50 advances,
+# both walks finish before the first push, and a registry may only ever
+# advance N, never set it. Every successful build publishes the same N
+# everywhere it pushed, then mints its ledger tag at the event sha (this lane
+# mints no commits); a failed build leaves a gap on a registry, never a
+# clobber and never a tag. The ghcr arm pushes first so a half-failed run
+# gaps the registry with no pinned consumers. Only the calendar tag is
 # walked: latest and main are mutable by contract and repoint unconditionally.
 #
 # Credentials. The Actions job token cannot write packages on this build
@@ -37,55 +46,61 @@
 # registry takes the human-minted FORGE_PUSH_TOKEN PAT — non-admin, owned by
 # an account with write on the curatedforest namespace; docker login reads
 # the identity from the token in the password field, so -u is cosmetic. The
-# same PAT reads tags/list and manifests, so an org-visibility flip cannot
-# degrade the derivation to "no tags, no walk". PUSH_TOKEN_GH, the instance's shared GitHub-side PAT (the same secret
+# same PAT authorizes the belt's manifest reads, so a credential or
+# visibility problem is a fatal HTTP code there, never a belt that silently
+# never walks. PUSH_TOKEN_GH, the instance's shared GitHub-side PAT (the same secret
 # main-sync pushes with and release publishes with; owner ruling 2026-11-22), stays
 # the ghcr credential. Retention is owner-side: forge Cleanup Rules scoped strictly
 # to pr-.* — latest is code-protected, but main and the calendar line survive
-# only while that pattern stays narrow. The marker ref receives no write
-# here (C15): main-sync.yaml's aggregate job is its single writer, riding
-# that caller's own same-repo credential — no PAT — and the ref stays
-# Forgejo-local — main-sync mirrors refs/heads/main alone, so GitHub never
-# receives the marker and the registry PATs are never marker credentials.
-# This workflow only READS the marker (the resolver step above).
+# only while that pattern stays narrow.
 #
-# Detection. A called run diffs marker..sha — the last fan that built this
-# repository green, remembered as the ci/last-built marker ref (shared with
-# the chart builder since C14; main-sync calls this workflow on the prod-main
-# fan — C15), so a
-# change a dead or cancelled run lost is re-covered by the next call instead
-# of staying skipped forever. With no marker yet (the bootstrap state, and
-# every state until main-sync's aggregate first advances it) a called run
-# narrows to the tip commit and announces it, and a run that does carry a
-# payload before falls back
-# to its whole before..sha range. Either way the diff is a tree
-# diff, so every commit between the endpoints lands in the changed set —
-# which is why the detect job checks out with fetch-depth: 0 and the build
-# jobs, which never diff, stay shallow. A pull request diffs
-# merge-base..head, so a base that moved contributes nothing; the marker is
-# call-side only and never feeds a PR or dispatch build. The first push to a branch
-# (all-zero before) narrows to the tip commit and says so with a ::warning::
-# log line; an empty before is fatal, because no real push payload sends one
-# and its arrival means a wrong accessor or event. The resolved set is echoed
-# with its event, endpoints and base source, and an empty push or PR set
-# earns a ::warning:: except where emptiness is correct semantics: a push
-# whose before equals sha (a no-op ref update, its range empty by definition),
-# an empty dispatch list (its own build set), and an empty range from a
-# present marker — which proves nothing was missed and reads as one plain
-# info line. Nothing reads event.commits or total_commits: the Actions push
-# payload here leaves total_commits at 0, so a commit-counted range would
-# always come up empty.
+# Detection (C27/D66/D69). The aggregate state ref this lane once read is
+# retired; per object, the base is that object's own derived
+# latest: the newest containers/<name>/<20yy.M.N> tag whose peel is an
+# ancestor of HEAD (scripts/forgejo-tag-state.sh derive-latest), and the
+# object is changed when a path-scoped diff base..HEAD moves it; an object
+# whose newest tag does not peel at all (a rewrite) dies LOUD. An object with
+# no lineage yet takes the D69 tree fallback — the full-tree diff — which is
+# exactly how the first real fan self-initializes the ledger (D78). A lagging
+# object simply IS changed, so a lost or cancelled fan is re-covered by
+# construction: the next fan's per-object bases still sit behind. A pull request diffs
+# merge-base..head, so a base that moved contributes nothing. An empty before
+# is fatal on the push arm, because no real push payload sends one and its
+# arrival means a wrong accessor or event. The resolved set is echoed with
+# its event and endpoints (there is no single base to name — bases are
+# per-object), and an empty push or PR set earns a ::warning:: except where
+# emptiness is correct semantics: a push whose before equals sha (a no-op ref
+# update) and an empty dispatch list (its own build set). Nothing reads
+# event.commits or total_commits: the Actions push payload here leaves
+# total_commits at 0, so a commit-counted range would always come up empty.
 #
 # Runs. Without concurrency:, Forgejo cancels an in-flight run of the same
 # workflow on every new push or PR synchronize event; a cancelled matrix
 # would publish half a tag set, so runs queue instead. Each runner release
 # polls with 10 pods at capacity 1 each (owner ruling 2026-11-26, scale
 # via slice — D57), so matrix cells spread across pods while every job
-# still lands alone in one pod, and every job gets
-# the runner's 30-minute ceiling — a cold build of a large image can hit it.
+# still lands alone in one pod. A build-release cell gets 10 minutes — owner
+# fail-early ruling 2026-12-04 ("I'd rather it fail early and I can raise it
+# as needed"), raised as needed from here. The lane's evidence: on the first
+# tag-era fan (run 454) six cells were killed mid-transfer at the old
+# 30-minute ceiling, the workflow's own timeout-minutes, while the full cold
+# set published from 10 pods at once. At 10 minutes the large cold builds
+# (run 454: 13-25 min cells) cancel early until the owner raises this ceiling;
+# the per-object ledger re-covers them by construction — a cell cancelled
+# before its mint step earns no credit, so its directory stays behind its own
+# ledger base and the next fan rebuilds it. build-pr stays at 30 — the PR lane
+# is byte-frozen by owner ruling, so the lanes are deliberately asymmetric
+# rather than the PR cap raised.
 # workflow_dispatch shares the release arm: a dispatch from any branch
 # repoints latest and main on both registries and mints a calendar tag in
-# both.
+# both, and that ledger mint is what moves the object's build state — a
+# manual rebuild earns the same credit as a fan and the next fan skips it.
+# A dev-role instance (a ROLE value carrying no prod token) builds pull requests
+# only: owner ruling 2026-12-05 is that infra tracks main on the upstream
+# remote, so its main and dispatch fans have nothing to publish and the detect
+# step collapses them to the one ["none"] sentinel — the release steps' role
+# guards already skipped that shape, so the collapse removes per-cell noise,
+# not a build.
 #
 # Steps are plain shell. Actions resolve through the instance's mirror,
 # whose inventory beyond actions/checkout — the only action used here — is
@@ -110,7 +125,7 @@ on:
         type: string
   # C15/D56: the push arm died with owner directive 4 — main-sync.yaml
   # calls this workflow on its prod-main fan; path filtering lives in the
-  # marker..sha detection instead. PR and dispatch lanes stay byte-frozen
+  # per-object ledger detection instead. PR and dispatch lanes stay byte-frozen
   # apart from the C07 select unification (the call default is empty = the
   # fan fire is today's detection, D27: main-sync forwards nothing).
   workflow_call:
@@ -127,62 +142,30 @@ concurrency:
 jobs:
   detect-changes:
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 10
     runs-on: ubuntu-24.04
     outputs:
       changed-containers: ${{ steps.detect.outputs.changed-containers }}
+      nmap: ${{ steps.ledger.outputs.nmap }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history is what keeps a multi-commit push's non-tip changes
-          # visible: detection diffs a whole range — marker..sha when the
-          # marker exists, before..sha when it does not — and at the depth-1
-          # default the endpoints do not exist locally, so the step dies on
-          # 'bad object' (exit 128, loud) instead of quietly dropping the
-          # changes; the marker's own reachability check needs the same
-          # history. The depth-0 fetch itself measured 21.23 MiB /
+          # Full history is what the per-object derive-latest walk needs:
+          # every object's base is its own ledger tag several fans back, and
+          # at the depth-1 default those peel commits do not exist locally,
+          # so the walk would die on 'bad object' (exit 128, loud) instead
+          # of quietly dropping changes. The depth-0 fetch itself measured
+          # 21.23 MiB /
           # 1,849 ms on this repo from a workspace clone: nothing at the
           # runner's scale, and one full fetch up front avoids the per-run
           # targeted-fetch recovery a shallow checkout would have to carry.
           fetch-depth: 0
       - name: diag
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
           echo "event=${{ forgejo.event_name }}"
-      - name: resolve last-built marker
-        id: marker
-        env:
-          EVENT_NAME: ${{ forgejo.event_name }}
-        run: |
-          set -euo pipefail
-          # The marker is call-side (C15/D56: main-sync's called runs read
-          # it; the push arm is gone). Non-marker-side events still emit the
-          # output key: a step output that goes missing would reach detect()
-          # unset rather than empty, and an empty MARKER_SHA is exactly the
-          # state the payload arms are specified against.
-          if [ "$EVENT_NAME" != workflow_call ]; then
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          marker=$(git ls-remote origin refs/heads/ci/last-built | cut -f1)
-          if [ -z "$marker" ]; then
-            # No marker yet: the before-chain answers, and main-sync's first
-            # aggregate green advance creates it.
-            echo "sha=" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            exit 0
-          fi
-          if ! printf '%s' "$marker" | grep -Eq '^[0-9a-f]{40}$'; then
-            echo "build-containers: the marker ref answered a non-sha value: $marker" >&2
-            exit 1
-          fi
-          if ! git cat-file -e "$marker^{commit}"; then
-            # A history rewrite can orphan the marker: silently downgrading
-            # this run to before..sha would re-open the hole the marker exists
-            # to close, so the run stops here with the owner verbs named.
-            echo "build-containers: marker $marker is unreachable from this checkout — reset the marker ref to a reachable commit or delete it to fall back" >&2
-            exit 1
-          fi
-          echo "sha=$marker" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
       - name: detect changed containers
         id: detect
         env:
@@ -191,7 +174,7 @@ jobs:
           SHA: ${{ forgejo.sha }}
           BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
           HEAD_SHA: ${{ forgejo.event.pull_request.head.sha }}
-          MARKER_SHA: ${{ steps.marker.outputs.sha }}
+          ROLE: ${{ vars.ROLE }}
         run: |
           set -euo pipefail
           # D21/D26 select, dual read + leaked-literal guard (D22's wiring
@@ -220,7 +203,22 @@ jobs:
           # The verdict and the endpoints that produced it go to the job
           # log: a green run that built nothing must read differently from
           # one whose range silently resolved to nothing.
-          echo "changed containers: $changed (event $EVENT_NAME before=$EVENT_BEFORE sha=$SHA base=$BASE_SHA head=$HEAD_SHA marker=$MARKER_SHA)"
+          echo "changed containers: $changed (event $EVENT_NAME before=$EVENT_BEFORE sha=$SHA base=$BASE_SHA head=$HEAD_SHA)"
+          # Unset ROLE stays wide and membership is comma-delimited: unlike the
+          # release steps' contains(vars.ROLE, 'prod') guard, a role word merely
+          # containing prod cannot keep this fan wide (the header's caveat is
+          # that no role word may contain it, and collapsing is the safe side).
+          COLLAPSED=''
+          if [ "$EVENT_NAME" != pull_request ] && [ -n "$ROLE" ]; then
+            case ",$ROLE," in
+              *",prod,"*) ;;
+              *)
+                changed='["none"]'
+                COLLAPSED=1
+                echo "build-containers: ROLE=$ROLE is dev-only — the main/dispatch fan builds nothing (owner ruling 2026-12-05: dev builds PR branches only; its release steps are role-guarded no-ops today, this collapses the noise to the one sentinel)"
+                ;;
+            esac
+          fi
           # Forgejo exports the GITHUB_* compatibility family; the FORGEJO_*
           # name is the fallback per the v15.0 reference.
           echo "changed-containers=$changed" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
@@ -230,19 +228,80 @@ jobs:
           # guard itself: a push whose before equals sha is an echo of a no-op
           # ref update, not a finding, and a dispatch list names its own build
           # set — the empty one is its documented no-op intent. A PR has no
-          # before/sha pair to exempt, so its empty set always warns. An empty
-          # range measured FROM the marker proves nothing was missed, so it
-          # reads as one plain info line instead of an anomaly.
-          if [ "$EVENT_NAME" != workflow_dispatch ] && [ "$changed" = '[]' ]; then
-            if [ -n "$MARKER_SHA" ]; then
-              echo "changed set verified empty: marker..sha (marker=$MARKER_SHA sha=$SHA) — nothing was missed between the marker and this run"
-            elif [ "$EVENT_NAME" = pull_request ] || { [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$SHA" ]; }; then
-              echo "::warning::changed set resolved empty for event $EVENT_NAME — both build arms will skip"
+          # before/sha pair to exempt, so its empty set always warns. C27
+          # re-keys the old aggregate-range proof: an empty set straight off
+          # the tags ledger means every object sits at its own derived base —
+          # nothing was missed, and the per-object walk cannot lose a fan the
+          # way a single shared range could — so it reads as one plain info
+          # line.
+          # C16 AC5: the detector answers an empty set as the ["none"] sentinel cell;
+          # the bare-[] test stays as the belt against a rolled-back (pre-sentinel) script.
+          # A collapsed dev-role fan is exempt: its emptiness is the designed answer and
+          # the collapse already announced it, so a warning would contradict that line.
+          if [ -z "$COLLAPSED" ] && [ "$EVENT_NAME" != workflow_dispatch ] && { [ "$changed" = '["none"]' ] || [ "$changed" = '[]' ]; }; then
+            if [ "$EVENT_NAME" = pull_request ] || { [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "$SHA" ]; }; then
+              echo "::warning::changed set resolved empty for event $EVENT_NAME — the build legs will report nothing-to-build"
+            else
+              echo "changed set verified empty: every container sits at its derived base (sha=$SHA) — nothing was missed"
             fi
           fi
 
+      - id: ledger
+        name: resolve the container tag ledger
+        # C26 (D66/D67/D69): the per-object calendar N resolves ONCE here, in
+        # the full-depth job — the build cells check out bare and cannot read
+        # the ledger, so the map rides the nmap job output. One calendar stamp
+        # for the run; per object the containers/<name>/* ledger answers
+        # next-version. A ledger that cannot answer (unpeelable entry, ahead of
+        # the clock) is named on stderr and gets NO entry: that object's cell
+        # dies LOUD at the cell instead of guessing N=1, and the fan stays
+        # green for every other object. An empty ledger (rc 3) is seeded at
+        # STAMP.1 LOUDLY; the per-side belt advances it past whatever the
+        # registries hold.
+        run: |
+          set -euo pipefail
+          CHANGED='${{ steps.detect.outputs.changed-containers }}'
+          if [ "$CHANGED" = '["none"]' ]; then
+            echo "ledger: nothing changed — the map resolves to the empty map (a sentinel fire costs nothing)"
+            echo 'nmap={}' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            exit 0
+          fi
+          STAMP=$(date +%Y.%m)
+          pairs=''
+          for name in $(printf '%s' "$CHANGED" | tr -d '[]"' | tr ',' ' '); do
+            # latest gates peelability (its newest-tag peel dies LOUD on an
+            # unreadable entry) and distinguishes the empty lineage;
+            # next-version alone reads the newest NAME, so a blob-shaped
+            # ledger entry would otherwise keep minting on top of it.
+            rc=0
+            lat=$(bash scripts/forgejo-tag-state.sh latest "containers/$name") || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "ledger: containers/$name ledger is unreadable (the newest entry does not peel to a commit) — no entry; its cell dies LOUD" >&2
+              continue
+            fi
+            if [ -z "$(printf '%s' "$lat" | sed -n 's/^sha=//p')" ]; then
+              echo "ledger: containers/$name has no ledger tag — seeding $STAMP.1; the belt advances it past what the registries hold" >&2
+              next="$STAMP.1"
+            else
+              rc=0
+              next=$(STAMP="$STAMP" bash scripts/forgejo-tag-state.sh next-version "containers/$name") || rc=$?
+              if [ "$rc" -ne 0 ]; then
+                echo "ledger: containers/$name cannot answer next-version for $STAMP (a ledger ahead of the clock never walks backwards) — no entry; its cell dies LOUD" >&2
+                continue
+              fi
+            fi
+            pairs="$pairs,\"$name\":\"$next\""
+          done
+          nmap_json="{${pairs#,}}"
+          echo "ledger: $nmap_json"
+          echo "nmap=$nmap_json" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+
   build-release:
-    if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '[]'
+    # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child
+    # never materializes and the caller wrapper waits forever, so the event/set terms
+    # live at step level below (the leg guard reports on every fire).
+    if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 10
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: release ${{ matrix.container }}
@@ -252,9 +311,18 @@ jobs:
       matrix:
         container: ${{ fromJSON(needs.detect-changes.outputs.changed-containers) }}
     steps:
+      - name: leg guard
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
+          echo "build-release leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] changed=${CHANGED} — the steps below work the set only for a non-PR event on a role containing prod; nothing to build IS a success (D52)"
       - uses: actions/checkout@v7
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
 
       - name: diag
+        timeout-minutes: 3
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
@@ -274,165 +342,161 @@ jobs:
             docker info
           fi
 
-      - name: log in to ghcr
-        # The forge's per-run token is forge-scoped and cannot write ghcr;
-        # this PAT (write:packages) is the only credential that can.
-        run: |
-          set -euo pipefail
-          printf '%s' '${{ secrets.PUSH_TOKEN_GH }}' | docker login ghcr.io -u OwnYourIO --password-stdin
-
-      - name: log in to the forge registry and derive its calendar N
+      - name: log in to ghcr and walk its calendar line
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
-          FORGE_SERVER_URL: ${{ forgejo.server_url }}
+          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CELL: ${{ matrix.container }}
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+        # The ghcr arm of the collision belt (D69: the registries are CHECKED,
+        # not read — no tags/list anywhere): walk this cell's calendar line
+        # from its ledger N while manifests exist, bounded at 50 advances; an
+        # unexpected HTTP code is fatal, the terminal 404 is the free N. The
+        # walk rides the pull token because the manifest endpoint answers 401
+        # anonymously, and the token fetch shares this body (a per-step shell
+        # passes no locals to the next step).
         run: |
           set -euo pipefail
-          # The registry host derives from the env server_url, never from a
-          # literal; the server URL is stored with a trailing slash, and
-          # host//owner/img is an invalid reference, so every strip trims it.
-          # The /v2/ reads below wear an explicit TLS scheme (curl defaults a
-          # scheme-less URL to http, and these reads carry the push PAT);
-          # docker login and the image refs stay bare hostnames, where a
-          # scheme would itself be an invalid reference.
-          forge_registry=${FORGE_SERVER_URL#https://}
-          forge_registry=${forge_registry%/}
-          forge_pat='${{ secrets.FORGE_PUSH_TOKEN }}' && printf '%s' "$forge_pat" | docker login "$forge_registry" -u forge-push --password-stdin
-          forge_api="https://$forge_registry/v2/curatedforest/${{ matrix.container }}"
-          month=$(date +%y.%m)
-          n_forge=1
-          # Mirrored tolerance posture: absence must arrive as an HTTP
-          # status, never a transport failure — 404 NAME_UNKNOWN is this
-          # registry's answer for a package nobody has pushed. 401/403/404
-          # contribute no tags to the union max and earn no walk; any other
-          # code is a malfunction and stays fatal. The walk runs only under
-          # a 200 list, where the manifest 200/404 semantics hold.
-          forge_list=$(curl -sS -w '\n%{http_code}' -u "forge:$forge_pat" "$forge_api/tags/list")
-          forge_list_code=${forge_list##*$'\n'}
-          if [ "$forge_list_code" = 200 ]; then
-            n_forge=$(printf '%s' "${forge_list%$'\n'*}" | YYMM="$month" bash scripts/forgejo-container-detect.sh next-n)
-            forge_manifest_code() {
-              curl -s -o /dev/null -w '%{http_code}' -I \
-                -u "forge:$forge_pat" \
-                -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-                "$forge_api/manifests/$1"
-            }
-            forge_code=$(forge_manifest_code "$month.$n_forge")
-            forge_advance=0
-            while [ "$forge_code" != 404 ]; do
-              if [ "$forge_code" != 200 ]; then
-                echo "unexpected HTTP $forge_code for $forge_api/manifests/$month.$n_forge" >&2
-                exit 1
-              fi
-              forge_advance=$((forge_advance + 1))
-              if [ "$forge_advance" -gt 50 ]; then
-                echo "no free $month.N tag on the forge registry within 50 of its maximum" >&2
-                exit 1
-              fi
-              n_forge=$((n_forge + 1))
-              forge_code=$(forge_manifest_code "$month.$n_forge")
-            done
-          elif [ "$forge_list_code" != 401 ] && [ "$forge_list_code" != 403 ] && [ "$forge_list_code" != 404 ]; then
-            echo "unexpected HTTP $forge_list_code from $forge_api/tags/list" >&2
+          case "$CHANGED" in
+            '["none"]') echo 'build-release: nothing to build — nothing to walk (D52)'; exit 0 ;;
+          esac
+          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
+          if [ -z "$entry" ]; then
+            echo "build-release: no nmap entry for $CELL — the ledger N is unresolved and dies LOUD at the cell, never N=1" >&2
             exit 1
           fi
-          # Log the tolerated codes: a side that derived N without readable
-          # tags contributed nothing to the union max, and the run log is
-          # where a degraded side stays visible.
-          echo "n_forge=$n_forge list=$forge_list_code"
-          # Fix the calendar month once for the whole job: both walks and
-          # both pushes must use the same month even when the run straddles
-          # the month boundary.
-          echo "month=$month" > calendar.env
-          echo "n_forge=$n_forge" > forge-n.env
-
-      - name: derive the ghcr-side calendar N
-        run: |
-          set -euo pipefail
-          . ./calendar.env
-          ghcr_api="https://ghcr.io/v2/ownyourio/${{ matrix.container }}"
-          n_ghcr=1
-          # The anonymous pull-scoped token is enough to read a published
-          # image's tag list and manifests. Neither read may fail on status:
-          # GHCR answers DENIED (403), not 404, on the token endpoint for a
-          # repository nobody has pushed, and 401/403/404 all mean the month
-          # has no readable calendar tag — the image's first publish,
-          # starting at N=1. The existence walk below runs only under a pull
-          # token: the manifest endpoint answers 401 to every anonymous
-          # request, so its 200/404 semantics hold only for a
-          # read-authenticated check. Any other code is a registry
-          # malfunction, not an absence, and stays fatal; transport errors,
-          # as everywhere here, are fatal via curl's exit code.
-          ghcr_token_resp=$(curl -sS -w '\n%{http_code}' "https://ghcr.io/token?scope=repository:ownyourio/${{ matrix.container }}:pull")
+          month=${entry#20}
+          month=${month%.*}
+          n=${entry##*.}
+          printf '%s' '${{ secrets.PUSH_TOKEN_GH }}' | docker login ghcr.io -u OwnYourIO --password-stdin
+          ghcr_api="https://ghcr.io/v2/ownyourio/$CELL"
+          ghcr_token_resp=$(curl -sS -w '\n%{http_code}' "https://ghcr.io/token?scope=repository:ownyourio/$CELL:pull")
           ghcr_token_code=${ghcr_token_resp##*$'\n'}
           if [ "$ghcr_token_code" = 200 ]; then
             ghcr_token=$(printf '%s' "${ghcr_token_resp%$'\n'*}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
             # A 200 whose body carries no token is a malfunction, not an
-            # absence: an empty bearer would make tags/list answer 401 —
-            # the tolerated no-tags code — and the release would publish
-            # at N=1 over a taken tag with no existence walk to stop it.
+            # absence: an empty bearer would make every walk read answer 401 —
+            # the tolerated code — and the belt would silently never walk.
             if [ -z "$ghcr_token" ]; then
               echo "ghcr token endpoint answered 200 without a token" >&2
               exit 1
             fi
-            ghcr_list=$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $ghcr_token" "$ghcr_api/tags/list")
-            ghcr_list_code=${ghcr_list##*$'\n'}
-            if [ "$ghcr_list_code" = 200 ]; then
-              n_ghcr=$(printf '%s' "${ghcr_list%$'\n'*}" | YYMM="$month" bash scripts/forgejo-container-detect.sh next-n)
-              ghcr_manifest_code() {
-                curl -s -o /dev/null -w '%{http_code}' -I \
-                  -H "Authorization: Bearer $ghcr_token" \
-                  -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-                  "$ghcr_api/manifests/$1"
-              }
-              # A taken N means a re-run or a concurrent publish already
-              # minted it; GHCR would silently overwrite that release, so
-              # advance until the manifest is free. Any other HTTP answer
-              # is a registry malfunction, not a free tag. The bound stops
-              # the walk if tag pagination ever hides the true maximum.
-              ghcr_code=$(ghcr_manifest_code "$month.$n_ghcr")
-              ghcr_advance=0
-              while [ "$ghcr_code" != 404 ]; do
-                if [ "$ghcr_code" != 200 ]; then
-                  echo "unexpected HTTP $ghcr_code for $ghcr_api/manifests/$month.$n_ghcr" >&2
-                  exit 1
-                fi
-                ghcr_advance=$((ghcr_advance + 1))
-                if [ "$ghcr_advance" -gt 50 ]; then
-                  echo "no free $month.N tag on ghcr within 50 of the registry maximum" >&2
-                  exit 1
-                fi
-                n_ghcr=$((n_ghcr + 1))
-                ghcr_code=$(ghcr_manifest_code "$month.$n_ghcr")
-              done
-            elif [ "$ghcr_list_code" != 401 ] && [ "$ghcr_list_code" != 403 ] && [ "$ghcr_list_code" != 404 ]; then
-              echo "unexpected HTTP $ghcr_list_code from $ghcr_api/tags/list" >&2
-              exit 1
-            fi
-          elif [ "$ghcr_token_code" != 401 ] && [ "$ghcr_token_code" != 403 ] && [ "$ghcr_token_code" != 404 ]; then
-            echo "unexpected HTTP $ghcr_token_code from the ghcr token endpoint" >&2
+            ghcr_manifest_code() {
+              curl -s -o /dev/null -w '%{http_code}' -I \
+                -H "Authorization: Bearer $ghcr_token" \
+                -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+                "$ghcr_api/manifests/$1"
+            }
+            ghcr_code=$(ghcr_manifest_code "$month.$n")
+            ghcr_advance=0
+            while [ "$ghcr_code" != 404 ]; do
+              if [ "$ghcr_code" != 200 ]; then
+                echo "unexpected HTTP $ghcr_code for $ghcr_api/manifests/$month.$n" >&2
+                exit 1
+              fi
+              ghcr_advance=$((ghcr_advance + 1))
+              if [ "$ghcr_advance" -gt 50 ]; then
+                echo "no free $month.N manifest on ghcr within 50 of the ledger N" >&2
+                exit 1
+              fi
+              n=$((n + 1))
+              ghcr_code=$(ghcr_manifest_code "$month.$n")
+            done
+          elif [ "$ghcr_token_code" = 401 ] || [ "$ghcr_token_code" = 403 ] || [ "$ghcr_token_code" = 404 ]; then
+            # A never-pushed image answers DENIED on the token endpoint: this
+            # side has no walkable line, the ledger N stands, and the publish
+            # itself still needs the write login above.
+            echo "ghcr token endpoint answered $ghcr_token_code — no walkable calendar line on this side"
+          else
+            echo "ghcr token endpoint answered unexpected HTTP $ghcr_token_code" >&2
             exit 1
           fi
-          # Log the tolerated codes (see the forge-N step): a side that read
-          # no tags contributed nothing to the union max, and the run log is
-          # where a degraded side stays visible. ghcr_list_code is unset when
-          # the token read was itself the tolerated absence.
-          echo "n_ghcr=$n_ghcr token=$ghcr_token_code list=${ghcr_list_code:-none}"
-          echo "n_ghcr=$n_ghcr" > ghcr-n.env
+          echo "ghcr_free=$n" > ghcr-free.env
 
-      - name: build and push ${{ matrix.container }} to both registries
+      - name: log in to the forge registry and walk its calendar line
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
+          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CELL: ${{ matrix.container }}
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+        # The forge arm of the collision belt. The registry host derives from
+        # the env server_url, never from a literal; the server URL is stored
+        # with a trailing slash, and host//owner/img is an invalid reference,
+        # so every strip trims it. The /v2/ reads wear an explicit TLS scheme
+        # (curl defaults a scheme-less URL to http, and these reads carry the
+        # push PAT); docker login and the image refs stay bare hostnames.
         run: |
           set -euo pipefail
+          case "$CHANGED" in
+            '["none"]') echo 'build-release: nothing to build — nothing to walk (D52)'; exit 0 ;;
+          esac
+          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
+          if [ -z "$entry" ]; then
+            echo "build-release: no nmap entry for $CELL — the ledger N is unresolved and dies LOUD at the cell, never N=1" >&2
+            exit 1
+          fi
+          month=${entry#20}
+          month=${month%.*}
+          n=${entry##*.}
           forge_registry=${FORGE_SERVER_URL#https://}
           forge_registry=${forge_registry%/}
-          . ./calendar.env
-          . ./forge-n.env
-          . ./ghcr-n.env
-          # One calendar number for the build: the union maximum of the two
-          # walked per-side values, so neither registry can be pushed at an
-          # N the other side has already taken.
-          n=$n_ghcr
-          if [ "$n_forge" -gt "$n" ]; then n=$n_forge; fi
+          forge_pat='${{ secrets.FORGE_PUSH_TOKEN }}' && printf '%s' "$forge_pat" | docker login "$forge_registry" -u forge-push --password-stdin
+          forge_api="https://$forge_registry/v2/curatedforest/$CELL"
+          forge_manifest_code() {
+            curl -s -o /dev/null -w '%{http_code}' -I \
+              -u "forge:$forge_pat" \
+              -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+              "$forge_api/manifests/$1"
+          }
+          forge_code=$(forge_manifest_code "$month.$n")
+          forge_advance=0
+          while [ "$forge_code" != 404 ]; do
+            if [ "$forge_code" != 200 ]; then
+              echo "unexpected HTTP $forge_code for $forge_api/manifests/$month.$n" >&2
+              exit 1
+            fi
+            forge_advance=$((forge_advance + 1))
+            if [ "$forge_advance" -gt 50 ]; then
+              echo "no free $month.N manifest on the forge registry within 50 of the ledger N" >&2
+              exit 1
+            fi
+            n=$((n + 1))
+            forge_code=$(forge_manifest_code "$month.$n")
+          done
+          echo "forge_free=$n" > forge-free.env
+
+      - name: build and push ${{ matrix.container }} to both registries
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
+        env:
+          FORGE_SERVER_URL: ${{ forgejo.server_url }}
+          NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
+          CELL: ${{ matrix.container }}
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+        run: |
+          set -euo pipefail
+          case "$CHANGED" in
+            '["none"]') echo 'build-release: nothing to build (sentinel cell) — the leg reports and exits green (D52)'; exit 0 ;;
+          esac
+          forge_registry=${FORGE_SERVER_URL#https://}
+          forge_registry=${forge_registry%/}
+          # The calendar pair comes from the nmap ledger entry for THIS cell
+          # (a lossless 20yy reformat — this job reads no clock, C26-D3); the
+          # per-side belt answers only ever ADVANCE N past manifests a
+          # registry already holds (D69).
+          . ./ghcr-free.env
+          . ./forge-free.env
+          entry=$(printf '%s' "$NMAP_JSON" | sed -n "s/.*\"$CELL\":\"\([^\"]*\)\".*/\1/p")
+          if [ -z "$entry" ]; then
+            echo "build-release: no nmap entry for $CELL — an unresolved ledger N dies LOUD before any publish" >&2
+            exit 1
+          fi
+          month=${entry#20}
+          month=${month%.*}
+          n=${entry##*.}
+          if [ "$ghcr_free" -gt "$n" ]; then n=$ghcr_free; fi
+          if [ "$forge_free" -gt "$n" ]; then n=$forge_free; fi
+          printf 'month=%s\nn=%s\n' "$month" "$n" > publish.env
           ghcr_image="ghcr.io/ownyourio/${{ matrix.container }}"
           forge_image="$forge_registry/curatedforest/${{ matrix.container }}"
           ghcr_tags="$ghcr_image:$month.$n $ghcr_image:latest $ghcr_image:main"
@@ -454,8 +518,31 @@ jobs:
             docker push "$tag"
           done
 
+      - name: tag the release in the ledger
+        if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
+        env:
+          CHANGED: ${{ needs.detect-changes.outputs.changed-containers }}
+        # C26-D4/D70: the mint runs ONLY after the build+push step exited 0 —
+        # a cell that did not finish publishing earns no ledger credit. The
+        # version is the published pair verbatim (20yy.M.N, no second clock
+        # read); this lane mints NO commits, so the tag peels at the event
+        # sha. The helper owns idempotence (equal-peel re-fire is the credit
+        # path) and immutability (a different-peel name dies LOUD, naming both
+        # shas, and nothing moves).
+        run: |
+          set -euo pipefail
+          case "$CHANGED" in
+            '["none"]') echo 'mint: nothing built — nothing to tag, and nothing to tag IS a success (D52)'; exit 0 ;;
+          esac
+          . ./publish.env
+          bash scripts/forgejo-tag-state.sh mint "containers/${{ matrix.container }}" "20${month}.${n}" "$GITHUB_SHA"
+
   build-pr:
-    if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '[]'
+    # D52 (runs #433/#434): job-level if: decides ONLY the role — an if-skipped child
+    # never materializes and the caller wrapper waits forever, so the event/set terms
+    # live at step level below (the leg guard reports on every fire).
+    if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
+    timeout-minutes: 30
     needs: detect-changes
     runs-on: ubuntu-24.04
     name: pr ${{ matrix.container }}
@@ -465,15 +552,25 @@ jobs:
       matrix:
         container: ${{ fromJSON(needs.detect-changes.outputs.changed-containers) }}
     steps:
+      - name: leg guard
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
+          echo "build-pr leg: event=${{ forgejo.event_name }} ROLE=[${{ vars.ROLE }}] changed=${CHANGED} — the steps below work the set only for a PR event on a role containing dev; nothing to build IS a success (D52)"
       - uses: actions/checkout@v7
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
 
       - name: diag
+        timeout-minutes: 3
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         run: |
           set -euo pipefail
           echo "ROLE=[${{ vars.ROLE }}]"
           echo "event=${{ forgejo.event_name }}"
 
       - name: log in to the forge registry
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
         run: |
@@ -483,6 +580,7 @@ jobs:
           printf '%s' '${{ secrets.FORGE_PUSH_TOKEN }}' | docker login "$forge_registry" -u forge-push --password-stdin
 
       - name: build and push the pr tag
+        if: forgejo.event_name == 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'dev')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           FORGE_SERVER_URL: ${{ forgejo.server_url }}
         run: |
@@ -503,3 +601,19 @@ jobs:
           tag="$forge_registry/curatedforest/${{ matrix.container }}:$pr_tag"
           docker build -t "$tag" "containers/${{ matrix.container }}"
           docker push "$tag"
+
+  lane-complete:
+    # D49 (run #430): the unclosable call wrapper — detect went green, the work legs
+    # skipped by their job-level if: and never materialized, and the wrapper sat Blocked
+    # forever. D52 answered it over #433/#434: a wrapper closes only when EVERY declared
+    # child materializes, so the C16 legs run on every fire and this terminal echoes
+    # their verdict. Nothing to build IS a success; the next fan keeps observing it.
+    needs: detect-changes
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - name: lane complete
+        run: |
+          set -euo pipefail
+          CHANGED='${{ needs.detect-changes.outputs.changed-containers }}'
+          echo "build-containers lane: nothing to build IS a success (D49); changed set -> ${CHANGED}"

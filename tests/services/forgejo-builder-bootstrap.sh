@@ -7,32 +7,38 @@
 # single-registry calendar law (owner rulings 2026-11-22, R-B + OQ-1=B;
 # ticket 2026/2026-11-cf-6-feat-builder-bootstrap-2, C01).
 #
-# AC trace (C01.md Acceptance criteria): b1[AC3 no-input trigger — THE
-# ANTI-TRAP LEG, byte-stable] b2[AC3 paradox guard on the scheduling
-# surface, byte-stable] b3[AC3 bare-membership clause pin, byte-stable]
-# b4[AC3 single-job flow, byte-stable] b5[AC2 single-registry calendar law
-# + F1 push-unconditional] b6[AC1 shrunk closed credential surface + ghcr
-# name bans] b7[AC1/AC2 detector law, next-n ×1 REQUIRED + ghcr-read
-# ABSENCE teeth] b8[AC1/AC2 fixed target, ghcr refs banned absolutely]
-# b9[AC5 docs law pair at the single-registry truth] b10[AC3 syntax + 3-run-
-# block recount] bt1..bt10[AC4 battery, incl. the bt3/bt4 reversal probes].
+# AC trace (C01.md Acceptance criteria + cf-159 F1/D79): b1[AC3 no-input
+# trigger — THE ANTI-TRAP LEG, byte-stable] b2[AC3 paradox guard on the
+# scheduling surface, byte-stable] b3[AC3 bare-membership clause pin, byte-
+# stable] b4[AC3 single-job flow, byte-stable] b5[AC2 single-registry
+# calendar law + F1 push-unconditional; D79 fold: the next-n call-site pin
+# inverted to dead-vocab] b6[AC1 shrunk closed credential surface + ghcr
+# name bans] b7[RETIRED at cf-159 F1 — the next-n ×1 REQUIRED tooth died
+# with the verb; id burned, parser refuses it] b8[AC1/AC2 fixed target, ghcr
+# refs banned absolutely] b9[AC5 docs law pair at the single-registry truth]
+# b10[AC3 syntax + 3-run-block recount] b11[R-A inline calendar N derivation:
+# month-anchored parse + max+1 + LOUD self-seed + bounded walk] b12[dead-
+# vocab sweep naming this file + detector independence + single-registry code
+# bytes] b13[R-A N derivation EXECUTED under stubs] bt1..bt13[AC4 battery,
+# incl. the bt3/bt4 reversal probes and the bt11 next-n re-arm tooth].
 #
-# Red posture (authored against the shipped dual-push+dual-walk file at
-# 2b11120a8 — the plan's fact 9 cut map): RED at b5 (the ghcr push chain +
-# union math violate the single-registry pins), b6 (secrets set carries
-# GHCR_PUSH_PAT, two logins, two push sides), b7 (next-n ×2 — the parity
-# read-walk is the banned shape under OQ-1=B — and the ghcr reads trip the
-# absence teeth), b8 (ghcr trio refs + the ghcr_image/ghcr_tags carriers),
-# b9 (overview/AGENTS/SKILL still claim the ghcr+own target), bt3/bt4
-# (their anchors assert the forge-only absence the shipped file violates —
-# a cannot-bite anchor is itself a FAIL, authored RED by construction).
-# GREEN at b1/b2/b3/b4/b10 and bt1/bt2/bt5..bt10 — the cut preserves the
-# trigger/scheduling/guard/flow shapes and the surviving pins' anchors exist
-# in BOTH files. 13 ok / 7 red at authoring; 20 ok after DEV lands the cut
-# plus the docs trio (SIM-proved shape, plan fact 10).
+# Red posture (this fold, authored against the pre-F1 workflow that still
+# calls the dead next-n verb in the derive step): RED at b5 (the dead-verb
+# call site survives), b11 (the inline parse, max+1 arithmetic, and LOUD
+# seed announcement are absent), b12 (the dead-vocab sweep names the call
+# site — next-n/YYMM/forgejo-container-detect bytes present), b13 (the
+# executed derivation dies in every success scenario — rc 127 on the
+# unreachable script), bt11 (its anchor demands the next-n-free file the
+# repair lands; a cannot-bite anchor is itself a FAIL, authored RED by
+# construction — the C01 bt3/bt4 precedent). GREEN at b1/b2/b3/b4/b6/b8/b9/
+# b10 and bt1..bt10 (minus the named re-aims) + bt12/bt13. 19 ok / 6 red at
+# authoring; 24 ok / 1 red after DEV lands R-A — b9 is the STANDING ADMITTED
+# red (wekan-mcp README + server.py carry an empty-list law clause inside
+# the RESIDUE paths; unrelated to F1, owned elsewhere), the only red the
+# landing posture keeps.
 #
 # Subset discipline (41-suite idiom, groups as separate argv words):
-#   bash tests/services/forgejo-builder-bootstrap.sh            # all 20
+#   bash tests/services/forgejo-builder-bootstrap.sh            # all 25 (b7 burned)
 #   bash tests/services/forgejo-builder-bootstrap.sh b          # the legs
 #   bash tests/services/forgejo-builder-bootstrap.sh bt         # the battery
 #   bash tests/services/forgejo-builder-bootstrap.sh b2 bt1     # per-leg
@@ -46,9 +52,13 @@
 # must redden its named leg(s) and nothing else that was green (documented
 # collateral: bt7 tolerates b4 — the restored matrix context re-enters the
 # matrix-flow ban; bt10 tolerates b3+b6 — the URL-bearing ref trips the host
-# greps; bt3 restores the ghcr push arm and reddens [b5 b6 b8]; bt4 is the
-# compound READ-walk reversal + F1 wrapper, named [b5 b7] with b8 as
-# collateral — the restored walk's payload ref trips b8's absolute ban).
+# greps; bt3 restores the ghcr push arm and reddens [b5 b6 b8] with b12
+# collateral — the restored arm re-enters ghcr code spellings; bt4 is the
+# compound READ-walk reversal + F1 wrapper, named [b5 b11 b12] with b8 +
+# b13 as collateral — the second tags/list reader trips b11's single-
+# derive-step pin and b13's extraction; bt11 re-arms the dead verb and
+# reddens [b5 b12] with b13 collateral — the DOA call kills the executed
+# scenarios).
 #
 # Pins and their why:
 #   - b1 is THE ANTI-TRAP LEG (plan R1): the owner hit the blank-dispatch
@@ -92,13 +102,33 @@
 #     PUSH_TOKEN_GH) comments included — the lane holds no ghcr credential
 #     of any name; the header negates in generic prose, never by naming
 #     dead keys.
-#   - b7 is the owner's named tooth: next-n REQUIRED exactly ONCE (the
-#     single forge walk rides the shared script's month math — P6 reuse,
-#     OQ-1=B) and the ghcr calendar READ is the ABSENCE shape — no
-#     ghcr.io/token, no ghcr_api/ghcr_list/ghcr_manifest/ghcr_token read in
-#     any CODE line (comments may recount history; bt4 restores the walk
-#     and reddens here). The detect-mode call stays FORBIDDEN (bt7 proves
-#     it), no all-expansion, no sanitize/pr- shape, no writes under scripts/.
+#   - b7 is RETIRED at cf-159 F1 (D79): it was the owner's named tooth,
+#     next-n REQUIRED exactly ONCE, but F1 live-proved the verb itself DOA
+#     (rc 2 on any call) and D79 ruled the repair R-A — the lane parses its
+#     own registry calendar INLINE, because it exists for exactly the runs
+#     where the shared script is the broken thing. The id burns (parser
+#     refuses b7, never renumbered). The surviving absence halves moved to
+#     b12; the walk+tolerance law stays in b5.
+#   - b11 pins the R-A repair shape inside the derive step's list-200 branch:
+#     a month-anchored INLINE parse of the tags/list body (month variable +
+#     token loop, never a helper call), max-scan + plus-one, a LOUD stderr
+#     seed announcement naming $month for the empty month (D78 posture), the
+#     bounded (50) walk with BOTH fatal exits, and the tolerance arm still
+#     dying on any unclassified code (the -w %{http_code} house classify).
+#   - b12 is the dead-vocab sweep naming THIS file: next-n and
+#     forgejo-container-detect banned RAW (comments included — the byte that
+#     narrates a dependency is one edit from the call that has it), YYMM and
+#     the padded 20yy clock form banned in code (yy stays the single registry
+#     month form; 20yy is ledger grammar this lane never touches), plus the
+#     retired b7's absence teeth: detect-mode ban, every ghcr spelling banned
+#     in code (single-registry byte-pinned), all-expansion/sanitize/pr- bans,
+#     no run body writes under scripts/.
+#   - b13 EXECUTES the derive step under docker/curl stubs across five
+#     scenarios: max+1 over month-anchored tags, silent-success without a
+#     seed when tags exist, LOUD seed + n=1 on the empty month, walk advance
+#     past taken manifests (registry-ahead, the lane's reason to exist), the
+#     500 list answer dying with the code named, and a 20yy-form tag never
+#     inflating the yy walk.
 #   - b8 is the FIXED TARGET with the ghcr ban absolute: exactly one docker
 #     build, final context containers/forgejo-runner, the forge refs
 #     naming the image while the ghcr payload substring counts ZERO
@@ -160,8 +190,12 @@ TMP=$(mktemp -d /tmp/opencode/forgejo-builder-bootstrap-test.XXXXXX) || { echo '
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
 declare -A WANT=()
-group_b()  { for i in 1 2 3 4 5 6 7 8 9 10; do WANT["b$i"]=1; done; }
-group_bt() { for i in 1 2 3 4 5 6 7 8 9 10; do WANT["bt$i"]=1; done; }
+# b7 is RETIRED (cf-159 F1, D79): its next-n-REQUIRED half died with the
+# next-n verb itself (the verb exits 2 on any call — the live F1 proof), and
+# the id burns rather than renumbering. The surviving absence halves moved
+# to b12; the R-A replacements are b11/b12/b13.
+group_b()  { for i in 1 2 3 4 5 6 8 9 10 11 12 13; do WANT["b$i"]=1; done; }
+group_bt() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do WANT["bt$i"]=1; done; }
 if [ "$#" -eq 0 ]; then
   group_b; group_bt
 else
@@ -170,9 +204,10 @@ else
     case "$lc" in
       b)        group_b ;;
       bt|battery) group_bt ;;
-      bt10|bt[1-9]) WANT["$lc"]=1 ;;
-      b10|b[1-9])   WANT["$lc"]=1 ;;
-      *) printf 'FAIL: unknown check id %s (expected b1..b10, bt1..bt10, or groups b bt)\n' "$a" >&2; exit 2 ;;
+      bt1[0-3]|bt[1-9]) WANT["$lc"]=1 ;;
+      b7) printf 'FAIL: b7 is RETIRED at cf-159 F1 (D79) — the next-n REQUIRED-exactly-ONCE pin died with the next-n verb (rc 2 on any call, the verb is gone from the shared script); the id stays retired, never renumbered. Ledger-era replacements: b11-b13; the dead-vocab sweep lives in b12.\n' >&2; exit 2 ;;
+      b1[0-3]|b[1-9])   WANT["$lc"]=1 ;;
+      *) printf 'FAIL: unknown check id %s (expected b1..b13 minus the retired b7, bt1..bt13, or groups b bt)\n' "$a" >&2; exit 2 ;;
     esac
   done
 fi
@@ -474,7 +509,7 @@ def side(stmt):
 # absence as an HTTP code, never a fail-flag, and the walk lives inside the
 # forge list-200 branch. The ghcr parity walk is the banned shape (OQ-1=B):
 # no pull-token nesting, no 200-without-token guard to keep — their absence
-# is pinned here and by b7's read ban.
+# is pinned here and by b12's read ban.
 reads = [s for s in statements if 'curl' in s and ('tags/list' in s or 'manifests/' in s or 'ghcr.io/token' in s)]
 need(reads, 'no curl read of a registry endpoint in publish — N is registry-derived (P5)')
 def fail_flag(call):
@@ -489,17 +524,25 @@ def fail_flag(call):
             return t
     return None
 for c in reads:
-    need(fail_flag(c) is None, f'the registry read {c.strip()!r} carries a fail-flag — absence arrives as an HTTP code (401/403/404 are the tolerated forge-side codes) and a fail-flagged read dies before next-n (41-suite major-2 posture, surviving on the one side)')
+    need(fail_flag(c) is None, f'the registry read {c.strip()!r} carries a fail-flag — absence arrives as an HTTP code (401/403/404 are the tolerated forge-side codes) and a fail-flagged read dies before the calendar parse can classify it (41-suite major-2 posture, surviving on the one side)')
     need('%{http_code}' in c, f'the registry read {c.strip()!r} does not capture the HTTP code — mirrored tolerance posture')
 
 joined = '\n'.join(steps_txt)
 defaults = re.findall(r'(?m)^[ \t]*n_forge=1[ \t]*(#.*)?$', joined)
 need(len(defaults) >= 1, f'{len(defaults)} forge n=1 default line(s), expected one (single-registry walk, OQ-1=B)')
 need('n_ghcr=1' not in joined, 'an n_ghcr default line survives — OQ-1=B ruled the ghcr walk away, its per-side default is the parity walk returning')
+# The F1 repair (D79, ruling R-A) killed the next-n verb — a calendar parse
+# that rides the shared script is exactly what a recovery lane whose whole
+# purpose is a broken shared state may not depend on. The walk's N base now
+# derives INLINE in this lane (b11 pins the shape, b13 runs it), so the
+# verb's bytes are dead vocabulary here (b12 sweeps the file); the month
+# still fixes exactly once (date +%y.%m count pin below) and feeds both the
+# parse and the trio via calendar.env.
 nncalls = [s for s in statements if 'next-n' in s]
-need(len(nncalls) >= 1, f'{len(nncalls)} next-n call(s), expected the single forge walk (b7 pins the exact count)')
-for c in nncalls:
-    need('YYMM=' in c, f'next-n call {c.strip()!r} does not pass YYMM — the month arrives via env exactly as containers-build does')
+need(not nncalls,
+     f'{len(nncalls)} next-n call(s), expected ZERO — the verb is dead (the shared script exits 2 on it; the F1 live proof) and the lane parses its own registry calendar inline (D79 R-A; a surviving call is a DOA detect step that dies inside the list-200 branch)')
+need(not any('YYMM=' in s for s in statements),
+     'a YYMM= env prefix survives — that prefix only ever fed the dead next-n verb; the inline parse reads $month directly')
 
 lines = joined.splitlines()
 def if_block(pred):
@@ -522,7 +565,7 @@ need(re.search(r'(?m)^[ \t]*while\b', walk) and 'manifests/' in walk,
 tol = [ln for ln in lines if 'forge' in ln.lower() and '_code' in ln and all(code in ln for code in ('401', '403', '404'))]
 need(tol, 'no forge-side 401/403/404 tolerance branch — anything else than those codes stays fatal')
 need(if_block(lambda ln: 'ghcr' in ln.lower() and 'list' in ln and '200' in ln) is None,
-     'a ghcr list-200 branch survives — OQ-1=B ruled the parity walk away, its branch is the banned shape (b7 reads the code lines too)')
+     'a ghcr list-200 branch survives — OQ-1=B ruled the parity walk away, its branch is the banned shape (b12 sweeps the code lines too)')
 
 # r2 methodology: the walk finishes before the first push.
 push_i = [i for i, s in enumerate(statements) if 'docker push' in s]
@@ -712,75 +755,17 @@ PY
   ok "b6: closed surface, SHRUNK — secrets.* exactly FORGE_PUSH_TOKEN alone, vars.* exactly ROLE, both ghcr credential names raw-banned comments-included, zero second-instance names anywhere, exactly ONE login on the derived forge host and one push side (forge) — the lane holds no ghcr credential of any name; a future cross-host arm reddens HERE (owner rulings 2026-11-22, R-B + OQ-1=B; P4' lineage) [C01 AC1]"
 }
 
-# --- b7: detector law — single walk REQUIRED, ghcr read ABSENT --------------------
-leg_b7() {
-  local f="${1:-$BB}"
-  [ -f "$f" ] || { printf 'FAIL: b7: %s does not exist (C01 lands it)\n' "$f" >&2; return 1; }
-  if ! python3 - "$f" <<'PY'
-import re, sys, yaml
-
-path = sys.argv[1]
-raw = open(path).read()
-doc = yaml.safe_load(raw)
-jobs = (doc or {}).get('jobs') or {}
-
-def need(cond, msg):
-    if not cond:
-        print(f'FAIL: b7: {msg}', file=sys.stderr)
-        sys.exit(1)
-
-code_all = []
-for job in jobs.values():
-    for s in (job or {}).get('steps', []):
-        if isinstance(s, dict) and 'run' in s:
-            for ln in str(s.get('run', '')).splitlines():
-                st = ln.strip()
-                if st and not st.startswith('#'):
-                    code_all.append(st)
-code_joined = '\n'.join(code_all)
-
-# REQUIRED half: the ONE surviving walk keeps calling the shared script's
-# month math (P6 reuse — re-inlining the arithmetic would fork it away
-# from build-containers's proven single source). Under OQ-1=B the count
-# is exactly one: the shipped ×2 (the union parity walk) is now the RED
-# shape, the owner's named tooth.
-nncalls = [s for s in code_all if 'next-n' in s]
-need(len(nncalls) == 1,
-     f'{len(nncalls)} next-n call(s), expected exactly 1 — the lane walks the instance registry alone (OQ-1=B)')
-for c in nncalls:
-    need('YYMM=' in c, f'next-n call {c!r} does not pass YYMM — the month arrives via env exactly as containers-build does')
-
-# FORBIDDEN half: the detect-mode call. It gated the dispatch list; with no
-# input there is nothing to gate, and its return is the general-lane
-# sneak-in (bt7-probed). Checked on code lines — comments may recount the
-# lane's history.
-need(re.search(r'forgejo-container-detect\.sh[ \t]+detect', code_joined) is None,
-     'a detect-mode call appears — the detection step died with the dispatch input; a returned call means the general any-container lane is re-entering (R3)')
-for tok in ('ghcr.io/token', 'ghcr_api', 'ghcr_manifest', 'ghcr_list', 'ghcr_token'):
-    need(tok not in code_joined,
-         f'{tok!r} survives in code — OQ-1=B bans EVERY ghcr read shape (the instance-registry walk stands alone; bt4 restores the parity walk and reddens here)')
-need('containers/*/' not in code_joined and not re.search(r'=\s*["\x27]all["\x27]', code_joined),
-     "an all-expansion shape appears in code — the keyword expansion died with the input (R3)")
-
-need(raw.count('sanitize') == 0, 'sanitize appears — this lane never mints PR tags (the PR arm is containers-build alone)')
-need(re.search(r'(?<![A-Za-z0-9._-])pr-', raw) is None, 'a pr- tag shape appears — the bootstrap lane must never produce one (P4\x27 family posture)')
-
-for text in (str(s.get('run', '')) for job in jobs.values() for s in (job or {}).get('steps', [])
-             if isinstance(s, dict) and 'run' in s):
-    for ln in text.splitlines():
-        st = ln.strip()
-        if not st or st.startswith('#') or 'scripts/forgejo-container-detect.sh' in st:
-            continue
-        need(not re.search(r'^\s*(sudo\s+)?(rm|cp|mv|tee|touch|chmod|chown|mkdir|rmdir|ln|dd|patch|install)\b[^\n]*\bscripts/', st)
-             and not re.search(r'>{1,2}\s*["\x27]?[^\s"\x27]*scripts/', st)
-             and not re.search(r'\bsed\b[^\n]*-i[^\n]*\bscripts/', st),
-             f'a run body writes under scripts/: {st!r} — the shared detector is byte-untouched (P6); reuse, never reshape')
-PY
-  then
-    return 1
-  fi
-  ok "b7: detector law, single walk + ABSENCE teeth — next-n REQUIRED exactly ONCE (YYMM env; the shipped ×2 parity walk is RED — the owner's named tooth), no ghcr read shape in code (ghcr.io/token / ghcr_api / ghcr_list / ghcr_manifest / ghcr_token — bt4 restores the walk and reddens here), the detect-mode call and the all-expansion FORBIDDEN, no sanitize/pr- shape, no run body writes under scripts/ (bt7 restores the detect call and reddens this leg) [C01 AC1/AC2, R3; OQ-1=B]"
-}
+# --- b7: RETIRED at cf-159 F1 (D79) ------------------------------------------
+# b7 pinned next-n REQUIRED exactly ONCE as the owner's named tooth. F1
+# proved the verb itself DOA (builder-bootstrap.yaml called it; it exits 2),
+# and D79 ruled the repair R-A: the lane parses its own registry calendar
+# INLINE, detector-independent, because this lane exists for exactly the
+# runs where shared state is the broken thing. The REQUIRED half died with
+# the verb; the surviving absence halves (detect-mode ban, ghcr code-read
+# ban, all-expansion/sanitize/pr- bans, no scripts/ writes) moved to b12,
+# the walk+tolerance pins live in b5, the R-A shape pins are b11/b13, and
+# the dead-vocab sweep naming this file is b12. The id burns — never
+# renumbered; the argv parser refuses b7 with rc 2.
 
 # --- b8: the fixed target (repurposed — no input to exercise behaviorally) --------
 leg_b8() {
@@ -1003,8 +988,257 @@ PY
   ok "b10: all $n embedded run blocks parse under bash -n (every run step is plain shell, the family steps law; B-cut expectation is 3 blocks — was 5, floor is >= 2)"
 }
 
+# --- b11: R-A inline calendar N derivation (the D79 repair shape) -----------------
+# The F1 repair lives entirely inside the login/derive step's list-200 branch:
+# a month-anchored parse of the tags/list body, a max scan, plus-one, and the
+# existing bounded walk. Pinned pattern-wise (dev keeps honest latitude on the
+# scan spelling); the arithmetic and month anchoring are EXECUTED in b13.
+leg_b11() {
+  local f="${1:-$BB}"
+  [ -f "$f" ] || { printf 'FAIL: b11: %s does not exist (C01 lands it)\n' "$f" >&2; return 1; }
+  if ! python3 - "$f" <<'PY'
+import re, sys, yaml
+
+doc = yaml.safe_load(open(sys.argv[1]))
+jobs = (doc or {}).get('jobs') or {}
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: b11: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+steps = [str(s.get('run', '')) for job in jobs.values() for s in (job or {}).get('steps', [])
+         if isinstance(s, dict) and 'run' in s]
+det = [t for t in steps if 'tags/list' in t]
+need(len(det) == 1, f'{len(det)} steps carry the tags/list read, expected exactly the one login/derive step — the R-A repair is a fold inside that step, not a new step (the lane stays a three-block flow)')
+lines = det[0].splitlines()
+
+def if_block(pred):
+    for i, ln in enumerate(lines):
+        if re.match(r'^[ \t]*if\b', ln) and pred(ln):
+            ind = len(ln) - len(ln.lstrip())
+            j = i + 1
+            while j < len(lines):
+                s = lines[j]
+                if s.strip() and len(s) - len(s.lstrip()) <= ind and s.strip().startswith(('elif', 'else', 'fi')):
+                    break
+                j += 1
+            return i, j
+    return None
+
+blk = if_block(lambda ln: 'forge' in ln.lower() and 'list' in ln and '200' in ln)
+need(blk, 'no forge list-200 branch — the inline calendar parse and the advance-walk must live inside it')
+branch = lines[blk[0] + 1:blk[1]]
+btxt = '\n'.join(branch)
+
+need(re.search(r'\$month', btxt) and re.search(r'(?m)^[ \t]*for\b[^\n]*\bin\b', btxt),
+     'no month-anchored token loop over the list body inside the 200 branch — D79 R-A parses the registry calendar INLINE off the list body anchored on the fixed $month; delegating month math to a helper script is the F1 failure mode this repair exists to kill')
+need(re.search(r'-gt\b', btxt) and re.search(r'\+\s*1\s*\)?', btxt),
+     'no max-scan / plus-one arithmetic in the branch — the calendar N is one past the highest month-anchored tag (max + 1, the OQ-1=B law the inline parse carries)')
+
+seed = [ln for ln in branch if re.search(r'(?i)seed', ln) and '>&2' in ln and '$month' in ln]
+need(seed, 'no LOUD seed announcement on stderr naming $month — an empty registry month must announce the self-initialisation at $month.1 (D78 posture: the lane seeds itself, loudly, and the run log shows why N starts at 1)')
+
+need(re.search(r'(?m)^[ \t]*while\b', btxt) and re.search(r'-gt[ \t]+50\b', btxt),
+     'the advance-walk lost its hard bound — the walk dies LOUD past 50 advances (the belt law; an unbounded walk hangs the 30-minute job on a registry that answers 200 forever)')
+need(btxt.count('exit 1') >= 2,
+     f'the 200 branch carries {btxt.count("exit 1")} fatal exits, expected >= 2 — the unexpected-walk-HTTP die AND the bound-guard die must both stay fatal')
+
+elif_i = [i for i, ln in enumerate(lines)
+          if re.match(r'^[ \t]*elif\b', ln) and 'forge' in ln.lower() and 'list' in ln and '401' in ln]
+need(elif_i, 'no forge-list 401/403/404 tolerance arm — the classify family (tolerated codes earn no walk; anything else is fatal)')
+arm = '\n'.join(lines[elif_i[0] + 1:elif_i[0] + 6])
+need('unexpected HTTP' in arm and 'exit 1' in arm,
+     'the list-read unexpected-code fatal arm lost its die — the -w %{http_code} house classify must EXIT naming the endpoint on any unclassified status; a swallowed classify mints on top of unreadable registry state')
+PY
+  then
+    return 1
+  fi
+  ok "b11: R-A inline N derivation — one derive step carries the tags/list read; its list-200 branch parses the month-anchored calendar INLINE (month-var + token loop), takes max + 1, seeds an empty month LOUD on stderr naming \$month (D78), keeps the bounded (50) walk with BOTH fatal exits, and the tolerance arm still dies on any unclassified code [cf-159 F1, D79; OQ-1=B; D78]"
+}
+
+# --- b12: dead-vocab sweep + detector independence + single-registry bytes --------
+# The F1 sweep naming THIS file: the next-n verb is dead (rc 2 on any call)
+# and the shared detector is foreign to a lane that exists for broken-shared-
+# state runs (D79). Raw bans (comments included) — the byte that narrates a
+# dependency is one careless edit from the call that has it. The retired b7's
+# surviving absence teeth moved here.
+leg_b12() {
+  local f="${1:-$BB}"
+  [ -f "$f" ] || { printf 'FAIL: b12: %s does not exist (C01 lands it)\n' "$f" >&2; return 1; }
+  if ! python3 - "$f" <<'PY'
+import re, sys, yaml
+
+path = sys.argv[1]
+raw = open(path).read()
+doc = yaml.safe_load(raw)
+jobs = (doc or {}).get('jobs') or {}
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: b12: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+code = '\n'.join(ln for ln in raw.splitlines() if ln.strip() and not ln.strip().startswith('#'))
+
+for tok in ('next-n', 'forgejo-container-detect'):
+    n = raw.count(tok)
+    need(n == 0, f'{tok!r} occurs {n} time(s) in raw text, comments included, expected ZERO — the verb is dead and the lane is detector-independent BY RULING: it exists for exactly the runs where the shared script or ledger state is the broken thing, so it reads its own registry inline (D79 R-A; this is the dead-vocab sweep naming the file F1 found)')
+for tok in ('next-n', 'forgejo-container-detect', 'YYMM', '%Y'):
+    hits = [ln.strip() for ln in code.splitlines() if tok in ln]
+    need(not hits, f'a CODE line carries {tok!r}: {hits[:1]!r} — the dead verb, the shared detector, its month-env prefix, and the padded 20yy clock form are foreign here (the registry grammar on this lane is the yy form; 20yy belongs to the git tag ledger this lane never touches — month forms stay consistent)')
+
+need(re.search(r'forgejo-container-detect\.sh[ \t]+detect', code) is None,
+     'a detect-mode call appears — the detection step died with the dispatch input (R3)')
+for tok in ('ghcr.io/token', 'ghcr_api', 'ghcr_list', 'ghcr_manifest', 'ghcr_token'):
+    need(tok not in code, f'{tok!r} survives in code — OQ-1=B bans every ghcr read shape (the instance-registry walk stands alone)')
+need(re.search(r'ghcr', code, re.I) is None,
+     'a ghcr spelling survives in a CODE line — the single-registry law byte-pinned: the executable text may not even name the peer (the header negates it in prose; b6/b8 keep the credential- and ref-name raw bans)')
+need('containers/*/' not in code and not re.search(r'=\s*["\x27]all["\x27]', code),
+     'an all-expansion shape appears in code — the keyword expansion died with the input (R3)')
+need(raw.count('sanitize') == 0, 'sanitize appears — this lane never mints PR tags (the PR arm is containers-build alone)')
+need(re.search(r'(?<![A-Za-z0-9._-])pr-', raw) is None, 'a pr- tag shape appears — the bootstrap lane must never produce one (P4 lineage)')
+
+for text in (str(s.get('run', '')) for job in jobs.values() for s in (job or {}).get('steps', [])
+             if isinstance(s, dict) and 'run' in s):
+    for ln in text.splitlines():
+        st = ln.strip()
+        if not st or st.startswith('#'):
+            continue
+        need(not re.search(r'^\s*(sudo\s+)?(rm|cp|mv|tee|touch|chmod|chown|mkdir|rmdir|ln|dd|patch|install)\b[^\n]*\bscripts/', st)
+             and not re.search(r'>{1,2}\s*["\x27]?[^\s"\x27]*scripts/', st)
+             and not re.search(r'\bsed\b[^\n]*-i[^\n]*\bscripts/', st),
+             f'a run body writes under scripts/: {st!r} — the lane never reshapes shared state; it reads its own registry and builds')
+PY
+  then
+    return 1
+  fi
+  ok "b12: dead-vocab sweep (F1) — next-n and forgejo-container-detect banned RAW (comments included), YYMM and %Y banned in code (yy/20yy month forms stay consistent), the retired b7 absence teeth moved here (detect-mode ban, every ghcr code spelling banned incl. any ghcr word in code — single-registry byte-pinned, all-expansion/sanitize/pr- bans, no run body writes under scripts/) [cf-159 F1, D79; OQ-1=B; R3]"
+}
+
+# --- b13: the R-A N derivation EXECUTED offline (stubbed registry reads) ----------
+# The arithmetic and month anchoring run for real here: a docker stub and a
+# curl stub carrying the house read semantics (body + newline + code on the
+# list call, bare code on the manifest HEAD). Scenario data anchors on the
+# live month; a mid-leg month rollover retries once.
+leg_b13() {
+  local f="${1:-$BB}"
+  [ -f "$f" ] || { printf 'FAIL: b13: %s does not exist (C01 lands it)\n' "$f" >&2; return 1; }
+  local dir="$TMP/b13" bin="$TMP/b13/bin"
+  rm -rf "$dir"; mkdir -p "$bin"
+  if ! python3 - "$f" "$dir/step.sh" <<'PY'
+import sys, yaml
+doc = yaml.safe_load(open(sys.argv[1]))
+jobs = (doc or {}).get('jobs') or {}
+steps = [s for job in jobs.values() for s in (job or {}).get('steps', [])
+         if isinstance(s, dict) and 'run' in s and 'tags/list' in str(s.get('run', ''))]
+assert len(steps) == 1, f'expected exactly one run step carrying tags/list, got {len(steps)}'
+open(sys.argv[2], 'w').write(str(steps[0]['run']))
+PY
+  then
+    printf 'FAIL: b13: the derive step is not extractable for execution (exactly one run step must carry the tags/list read)\n' >&2
+    return 1
+  fi
+  cat > "$bin/docker" <<'EOS'
+#!/usr/bin/env bash
+exit 0
+EOS
+  cat > "$bin/curl" <<'EOS'
+#!/usr/bin/env bash
+# House read semantics: the tags/list call answers body + "\n" + code (the
+# -w shape); the manifest HEAD answers the bare code. The taken-tag set
+# arrives as STUB_TAKEN (fixed-line match — a tag name is not a regex).
+# Unknown endpoints are a stub bug, answered 599 + exit.
+url=''
+for a in "$@"; do case "$a" in http*) url="$a";; esac; done
+[ -n "$url" ] || { echo 'stub-curl: no URL in argv' >&2; exit 6; }
+case "$url" in
+  *tags/list*) printf '%s\n%s\n' "$STUB_LIST_BODY" "$STUB_LIST_CODE" ;;
+  */manifests/*) tag="${url##*/manifests/}"
+    if [ -n "${STUB_TAKEN:-}" ] && printf '%s\n' "$STUB_TAKEN" | grep -Fxq -- "$tag"; then
+      printf '200\n'
+    else
+      printf '404\n'
+    fi ;;
+  *) printf '599\n'; exit 6 ;;
+esac
+EOS
+  chmod +x "$bin/docker" "$bin/curl"
+
+  local M rc=0 out='' err=''
+  M=$(date +%y.%m)
+  run_case() { # <name> <list-code> <list-body> <taken-newlines>
+    local name="$1" code="$2" body="$3" taken="$4"
+    rm -rf "$dir/run"; mkdir -p "$dir/run"
+    rc=0
+    out=$(cd "$dir/run" && env STUB_LIST_CODE="$code" STUB_LIST_BODY="$body" STUB_TAKEN="$taken" \
+          FORGE_SERVER_URL="https://forge.invalid/" PATH="$bin:$PATH" \
+          bash "$dir/step.sh" 2>"$dir/$name.err") || rc=$?
+    err=$(cat "$dir/$name.err")
+  }
+  envval() { # <env-file> <KEY>
+    local file="$dir/run/$1"
+    [ -f "$file" ] || { printf '\n'; return 0; }
+    sed -n "s/^$2=//p" "$file" | head -1
+  }
+  die() { printf 'FAIL: b13/%s: %s\n' "$1" "$2" >&2; return 1; }
+
+  scenarios() {
+    local OMM
+    OMM=$(printf '%s' "$M" | awk -F. '{printf "%s.%02d", $1, ($2 == 12 ? 1 : $2 + 1)}')
+    # S1 base arithmetic: month-anchored tags 1 and 7 -> max + 1 = 8; the
+    # other-month tag and the trio names contribute nothing.
+    run_case s1 200 "{\"tags\":[\"$M.1\",\"$M.7\",\"latest\",\"main\",\"$OMM.9\"]}" ""
+    [ "$rc" -eq 0 ] || { die s1 "the derive step exited $rc on a healthy stubbed registry (stderr: $(printf '%s' "$err" | head -1)) — the F1 dead verb died exactly here (rc 2/127 names it); the R-A walk must be offline-executable under stubs"; return 1; }
+    [ "$(envval calendar.env month)" = "$M" ] || return 90
+    [ "$(envval forge-n.env n_forge)" = "8" ] \
+      || { die s1 "n_forge=$(envval forge-n.env n_forge), expected 8 — the highest $M.* tag is 7 and the calendar law is max + 1 (a wrong parse or a padded-form leak lands here)"; return 1; }
+    if printf '%s' "$err" | grep -qi seed; then
+      die s1 'a seed announcement fired although month tags exist — the announcement belongs to the empty-month class only'; return 1
+    fi
+    # S2 empty month self-seeds LOUD (D78 posture).
+    run_case s2 200 '{"tags":["latest","main"]}' ""
+    [ "$rc" -eq 0 ] || { die s2 "the derive step exited $rc on a registry with no month tags — an empty month must seed at $M.1 and continue, not die"; return 1; }
+    [ "$(envval forge-n.env n_forge)" = "1" ] \
+      || { die s2 "n_forge=$(envval forge-n.env n_forge), expected 1 — an empty registry month seeds the calendar at the first calendar tag .1"; return 1; }
+    if ! printf '%s' "$err" | grep -qi seed; then
+      die s2 'the empty-month seed was silent — self-initialisation must be announced LOUD on stderr naming the month (D78 posture: gaps, never silence)'; return 1
+    fi
+    # S3 registry ahead of the tag list: walked past taken manifests.
+    run_case s3 200 "{\"tags\":[\"$M.3\"]}" "$M.4
+$M.5"
+    [ "$rc" -eq 0 ] || { die s3 "the derive step exited $rc with two taken manifests (stderr: $(printf '%s' "$err" | head -1))"; return 1; }
+    [ "$(envval forge-n.env n_forge)" = "6" ] \
+      || { die s3 "n_forge=$(envval forge-n.env n_forge), expected 6 — base max+1 is 4 and the walk advances past the taken 4 and 5 to the free 6 (registry-ahead coverage is the lane's reason to exist, D79)"; return 1; }
+    # S4 unclassified list status is fatal, naming the endpoint.
+    run_case s4 500 'not-json' ""
+    [ "$rc" -ne 0 ] || { die s4 'the step EXITED 0 on a 500 tags/list answer — an unclassified HTTP code must be a death, not a silent n=1 (the house classify, build-containers.yaml:339-379 posture)'; return 1; }
+    printf '%s' "$err" | grep -q 'unexpected HTTP' \
+      || { die s4 'the 500 path died without naming the unexpected HTTP code — fatal arms must name the endpoint and code'; return 1; }
+    # S5 month-form consistency: the padded 20yy form is ledger grammar and
+    # must NOT inflate the yy registry walk.
+    run_case s5 200 "[\"20$M.9\",\"$M.2\",\"$OMM.9\"]" ""
+    [ "$rc" -eq 0 ] || { die s5 "the derive step exited $rc on a list carrying a 20$M.9 tag (stderr: $(printf '%s' "$err" | head -1))"; return 1; }
+    [ "$(envval forge-n.env n_forge)" = "3" ] \
+      || { die s5 "n_forge=$(envval forge-n.env n_forge), expected 3 — the 20$M.9 tag is ledger grammar and must not anchor the yy walk (the parse must be boundary-tight, e.g. quote-anchored, so the padded form cannot leak into registry math)"; return 1; }
+    return 0
+  }
+
+  if ! scenarios; then
+    local rc2=$? m2
+    m2=$(envval calendar.env month)
+    if [ "$rc2" -eq 90 ] && printf '%s' "$m2" | grep -Eq '^[0-9]{2}\.[0-9]{2}$'; then
+      M="$m2"
+      scenarios || { printf 'FAIL: b13: the scenario battery failed on the post-rollover retry (see the b13 detail above)\n' >&2; return 1; }
+    else
+      return 1
+    fi
+  fi
+  ok "b13: R-A N derivation EXECUTED under stubs — max+1 over month-anchored tags (1/7 -> 8, other-month + trio names inert), empty month self-seeds at \$M.1 LOUD on stderr (D78), the walk advances past taken manifests (4,5 taken -> 6, registry-ahead by design), a 500 list answer dies naming the endpoint, and a 20\$M.9 ledger-form tag never inflates the yy walk (month forms consistent end-to-end) [cf-159 F1, D79; D78 posture; house classify]"
+}
+
 # --- battery: mutation probes on TMP copies (the repo is never written) ----------
-PROBE_LEGS="b1 b2 b3 b4 b5 b6 b7 b8 b10"
+PROBE_LEGS="b1 b2 b3 b4 b5 b6 b8 b10 b11 b12 b13"
 _bat_base=""
 battery_baseline() {
   [ -n "$_bat_base" ] && return 0
@@ -1143,8 +1377,9 @@ open(p, 'w').write(t)
 PY
 }
 mut_bt7() { # the general-lane sneak-in: restore the detect call and the
-# matrix-templated build context ⇒ b7 (detect mode) + b8 (fixed target);
-# b4 tolerated (the matrix. accessor re-enters through the same string).
+# matrix-templated build context ⇒ b8 (fixed target) + b12 (the shared-
+# detector byte returns); b4 tolerated (the matrix. accessor re-enters
+# through the same string).
 python3 - "$1" <<'PY'
 import re, sys
 p = sys.argv[1]
@@ -1209,14 +1444,55 @@ PY
 
 leg_bt1()  { probe bt1  mut_bt1  b2   ''        'runs-on flipped to the baked ubuntu-24.04 (the paradox via a schedulable-but-unpublished label; g1 also reddens in the real tree — cross-suite tooth)'; }
 leg_bt2()  { probe bt2  mut_bt2  b3   ''        'the null-widen clause added to the guard (the dev-mints-calendar hazard P3 rejected)'; }
-leg_bt3()  { probe bt3  mut_bt3  'b5 b6 b8' ''  'the ghcr push-arm restored (login + trio + chain — the full R-B push reversal)'; }
-leg_bt4()  { probe bt4  mut_bt4  'b5 b7' 'b8'   'the ghcr READ-walk restored (b7: next-n x1 + absence) AND the forge push wrapped in a condition (b5: the F1 semantic skip-if-exists)'; }
+leg_bt3()  { probe bt3  mut_bt3  'b5 b6 b8' 'b12' 'the ghcr push-arm restored (login + trio + chain — the full R-B push reversal; b12 as documented collateral — the restored arm re-enters ghcr code spellings)'; }
+leg_bt4()  { probe bt4  mut_bt4  'b5 b11 b12' 'b8 b13' 'the ghcr READ-walk restored (b5: n_ghcr + the wrapped push; b11: a second tags/list carrier joins the flow; b12: dead verb + YYMM + ghcr spellings re-entered) AND the forge push wrapped in a condition (b5: the F1 semantic skip-if-exists); b13 collateral — its single-derive-step extraction refuses the two-reader file'; }
 leg_bt5()  { probe bt5  mut_bt5  'b3 b6' ''     'the instance host literal inserted in a comment (g1 counts comments; the b3/b6 re-pin must too)'; }
 leg_bt6()  { probe bt6  mut_bt6  b6   ''        'a peer push arm with vars.FORGE_DEV_REGISTRY + secrets.FORGE_PUSH_TOKEN_DEV added (the NO-PEER ruling own teeth)'; }
-leg_bt7()  { probe bt7  mut_bt7  'b7 b8' 'b4'   'the general lane sneak-in: detect call restored + the fixed build context loosened to the matrix (b4 tolerated — the matrix. accessor re-enters through the same string)'; }
+leg_bt7()  { probe bt7  mut_bt7  'b8 b12' 'b4'   'the general lane sneak-in: detect call restored + the fixed build context loosened to the matrix (b8: fixed target; b12: the shared-detector byte returns; b4 tolerated — the matrix. accessor re-enters through the same string)'; }
 leg_bt8()  { probe bt8  mut_bt8  b1   ''        'a live push: trigger armed inside on: (the double-publish P1 rejected)'; }
 leg_bt9()  { probe bt9  mut_bt9  b1   ''        'THE TRAP PROBE — the dispatch input re-armed (the owner-hit silent-empty shape returns; b1 reddens by construction, R1)'; }
 leg_bt10() { probe bt10 mut_bt10 b2   'b3 b6'   'runs-on pointed at the instance calendar ref (the exact paradox re-entry: an image this lane has not yet minted; the URL-bearing ref trips b3+b6 as documented collateral)'; }
+
+mut_bt11() { # the F1 regression itself: re-arm the dead next-n verb at the top
+# of the list-200 branch ⇒ b5 + b12 (a dead-verb call is DOA; rc 2 live-proved).
+python3 - "$1" <<'PY'
+import re, sys
+p = sys.argv[1]
+t = open(p).read()
+code = '\n'.join(ln for ln in t.splitlines() if not ln.strip().startswith('#'))
+assert 'next-n' not in code, 'dead-verb restoration anchor already violated: a next-n call survives in code'
+m = re.search(r'(?m)^([ \t]*)if \[ "\$forge_list_code" = 200 \]; then\n', t)
+assert m, 'no forge list-200 branch line to restore the dead verb into'
+call = m.group(1) + '  n_forge=$(printf \'%s\' "${forge_list%$\'\\n\'*}" | YYMM="$month" bash scripts/forgejo-container-detect.sh next-n)\n'
+open(p, 'w').write(t[:m.end()] + call + t[m.end():])
+PY
+}
+mut_bt12() { # the walk unbounded: raise the bound past any reachable count so
+# the guard can never fire ⇒ b11 (a registry answering 200 forever hangs the job).
+python3 - "$1" <<'PY'
+import sys
+p = sys.argv[1]
+t = open(p).read()
+assert t.count('-gt 50 ]') == 1, 'no single 50-advance bound guard to neutralize'
+open(p, 'w').write(t.replace('-gt 50 ]', '-gt 500000 ]', 1))
+PY
+}
+mut_bt13() { # the classify swallowed: strip the exit from the list-read
+# unexpected-code fatal arm ⇒ b11 (arm lost its die) + b13 (a 500 answer now
+# falls through to a silent n=1 publish).
+python3 - "$1" <<'PY'
+import re, sys
+p = sys.argv[1]
+t = open(p).read()
+m = re.search(r'(elif[^\n]*!= 404 \]; then\n[ \t]*echo "unexpected HTTP[^\n]*\n)[ \t]*exit 1\n', t)
+assert m, 'no unexpected-list-code fatal arm with an exit to swallow'
+open(p, 'w').write(t[:m.start()] + m.group(1) + t[m.end():])
+PY
+}
+
+leg_bt11() { probe bt11 mut_bt11 'b5 b12' 'b13' 'the dead verb re-armed inside the list-200 branch (the exact F1 regression: rc 2 DOA — b5 + b12 name it; b13 collateral — the call kills the executed scenarios)'; }
+leg_bt12() { probe bt12 mut_bt12 b11  ''        'the walk bound raised past reach (the guard can never fire — an unbounded walk hangs the 30-minute job)'; }
+leg_bt13() { probe bt13 mut_bt13 'b11 b13' ''   'the list-read classify swallowed (fatal arm lost its exit — an unclassified HTTP code becomes a silent n=1 mint)'; }
 
 run_leg b1  leg_b1
 run_leg b2  leg_b2
@@ -1224,10 +1500,12 @@ run_leg b3  leg_b3
 run_leg b4  leg_b4
 run_leg b5  leg_b5
 run_leg b6  leg_b6
-run_leg b7  leg_b7
 run_leg b8  leg_b8
 run_leg b9  leg_b9
 run_leg b10 leg_b10
+run_leg b11 leg_b11
+run_leg b12 leg_b12
+run_leg b13 leg_b13
 run_leg bt1  leg_bt1
 run_leg bt2  leg_bt2
 run_leg bt3  leg_bt3
@@ -1238,6 +1516,9 @@ run_leg bt7  leg_bt7
 run_leg bt8  leg_bt8
 run_leg bt9  leg_bt9
 run_leg bt10 leg_bt10
+run_leg bt11 leg_bt11
+run_leg bt12 leg_bt12
+run_leg bt13 leg_bt13
 
 if [ "$FAILED" -eq 0 ]; then
   printf 'PASS: forgejo-builder-bootstrap checks (%d ok)\n' "$checks"

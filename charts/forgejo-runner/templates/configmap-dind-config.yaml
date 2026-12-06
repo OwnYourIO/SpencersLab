@@ -1,0 +1,20 @@
+{{- if eq .Values.runner.backend "docker" }}
+# daemon.json for the dind sidecar — the ONLY supported runtime log-level
+# switch (cf-159 C22 / RESEARCH.md R8): dockerd ships no debug env var and
+# POST /loglevel never existed on any Engine release; daemon.json {"debug":
+# true} + SIGHUP is official reload-table row 1, live without restart.
+# MINIMAL BY LAW: a key duplicating a dind arg flag (--mtu) is refused at
+# reload, so daemon.json carries the debug key and nothing else. Mounted at
+# /etc/docker WITHOUT subPath (persistence.dind-config) so kubelet feeds
+# updates into running pods; the ignore annotation below keeps Stakater
+# auto-reload from rolling the fleet when the content flips (cf-159 D65).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-dind-config
+  annotations:
+    reloader.stakater.com/ignore: "true"
+data:
+  daemon.json: |
+    {"debug": {{ eq true .Values.runner.dind.debug }}}
+{{- end }}

@@ -6,7 +6,6 @@ description: >-
   per pipeline-push-pr — the draft-PR unit and ready-PR integration testing
   tiers are that skill's assumed flow
 mode: all
-name: agent-dev-pr
 color: '#f59e0b'
 permissions:
   - action: edit
@@ -116,10 +115,10 @@ permissions:
     effect: allow
   - action: shell
     resource: git add *
-    effect: deny
+    effect: allow
   - action: shell
     resource: git commit *
-    effect: deny
+    effect: allow
   - action: shell
     resource: git push*
     effect: allow

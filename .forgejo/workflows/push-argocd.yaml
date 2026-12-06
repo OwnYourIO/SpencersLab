@@ -34,9 +34,9 @@
 # roster) go RED through the UN-guarded python call, because a typo'd key
 # must not silently lose a cluster every push forever. Per-target runtime
 # failures stay soft inside the script's audit contract (the fan-out is
-# SHA-agnostic, the next push self-heals). No result-function decoration
-# anywhere: a failed call reddens main-sync's wrapper, so the D59 aggregate
-# is unchanged by the extraction.
+# SHA-agnostic, the next push self-heals). Since C14b the caller gate on
+# main-sync is skip-tolerant (D47 symmetry, D48 shipped ahead of the P-1
+# probe — first fan = live-fire): a failed call still reddens the wrapper.
 #
 # D13's work-class guard travels byte-equal (the owner's D25 if-byte-equal
 # law): the dev stage fans out with ITS OWN ArgoCD key pairs — the pairs are
@@ -135,7 +135,7 @@ jobs:
           GH_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          # dispatch/first-push may carry no event ref (build-charts.yaml:96
+          # dispatch/first-push may carry no event ref (build-charts.yaml:116
           # precedent) — the chain resolves main, never an empty ref.
           REF="${EVT_REF:-${GH_REF:-refs/heads/main}}"
           # Dual read (the wiring half surviving the forwarding void):

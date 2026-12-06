@@ -1,40 +1,33 @@
 #!/usr/bin/env bash
-# Changed-container detection and registry tag math for
-# .forgejo/workflows/build-containers.yaml. Pure shell + coreutils: the
-# workflow parses the tags/list JSON textually because the runner image
-# ships no jq or python.
+# Changed-container detection for .forgejo/workflows/build-containers.yaml.
+# Pure shell + coreutils: the runner image ships no jq or python, so the JSON
+# this script writes (and the workflow steps read) is assembled and parsed
+# textually. Calendar N and the tag ledger are NOT this script's business —
+# scripts/forgejo-tag-state.sh owns that math for every lane.
 #
 #   detect    stdout a sorted JSON array of the containers/<name> dirs to
-#             rebuild, run at the checked-out repo root. Inputs are
-#             environment variables: EVENT_NAME (push|pull_request|
-#             workflow_call|workflow_dispatch), EVENT_BEFORE and SHA (push-era
-#             range), MARKER_SHA
-#             (the last-built marker: when set it replaces before as the base,
-#             so a build a dead or cancelled run lost is re-covered by the
-#             next run instead of staying skipped forever; on a workflow_call
-#             run with no marker the range is the FULL SET — the empty tree —
-#             and announced: a tip-only range would skip-and-seal, the
-#             directories introduced below a burst tip stay invisible, the
-#             marker seals at the tip on this run's green, and they never
-#             build. A called run carries no push payload, so an empty before
-#             is expected there and the push arm still dies on it). The
-#             build-containers workflow resolves and validates MARKER_SHA; this
-#             script only reads it, and an empty value is the bootstrap
-#             fallback. The base token echoed on stderr names which arm won:
-#             marker|full-set|tip-only|before|all-input, so called runs read distinctly
-#             from push-era ones. BASE_SHA and HEAD_SHA (pull-request
-#             range). SELECT (D21/D26, the unified family item input): blank =
-#             today's per-event behavior (a dispatch names nothing, so it
-#             builds nothing — the documented no-op); the exact lowercase all
-#             = every container with a Dockerfile, the marker DIFF bypassed,
-#             no bootstrap warning; a comma-separated list = exactly those
-#             names with per-item [[:space:]] trim, empty items dropped, and
-#             unknown/ungated items dropped WITH the announce (the historical
-#             bare-space form arrives as one invalid item and drops loudly).
+#             rebuild, run at the checked-out repo root. An empty set is
+#             answered by the ["none"] sentinel cell, never a bare []: the
+#             caller's fromJSON matrix needs at least one cell (C16 AC5/D52).
+#             The announce rides stderr because stdout IS the captured JSON.
+#             Inputs are environment variables: EVENT_NAME (push|
+#             pull_request|workflow_call|workflow_dispatch) and EVENT_BEFORE
+#             (the payload before, required on the push arm; the all-zero
+#             first-fire range shape is retired at C27: the base is
+#             per-object derive-latest over the
+#             containers/<name>/<20yy.M.N> tags ledger, so there is no range
+#             to narrow and no base token to echo). BASE_SHA
+#             and HEAD_SHA (pull-request range). SELECT (D21/D26, the unified
+#             family item input): blank = today's per-event behavior (a
+#             dispatch names nothing, so it builds nothing — the documented
+#             no-op); the exact lowercase all = every container with a
+#             Dockerfile, the per-object diff bypassed; a comma-separated
+#             list = exactly those names with per-item [[:space:]] trim,
+#             empty items dropped, and unknown/ungated items dropped WITH the
+#             announce (the historical bare-space form arrives as one invalid
+#             item and drops loudly).
 #             The pull_request arm stays select-blind: a merge-base range is
 #             the payload's, not a caller's.
-#   next-n    stdin a tags/list JSON body (either registry), env YYMM=yy.mm;
-#             stdout the month's next calendar release number, max(yy.mm.N)+1 or 1.
 #   sanitize  argv branch name; stdout a Docker-tag-safe rolling/PR component.
 
 set -eu
@@ -49,10 +42,14 @@ detect() {
   sel="${SELECT:-}"
 
   if [ "$event" != pull_request ] && [ "$sel" = all ]; then
-    # all (D21/D28): the full domain set, the marker DIFF bypassed through
-    # the existing empty-tree mechanics minus its bootstrap warning — a
-    # deliberate whole set is not a silent-narrowing fallback. The input is
-    # a detection bypass, never a safety one: no marker write lives here.
+    # all (D21/D28): the full domain set, the per-object diff bypassed
+    # through the existing empty-tree mechanics minus its bootstrap
+    # warning — a deliberate whole set is not a silent-narrowing fallback.
+    # The input is a detection bypass, never a safety one: no state write
+    # lives here. Event-gated: a SELECT=all on a pull_request fire falls
+    # through to the merge-base chain, keeping the arm select-blind as the
+    # header promises — a PR build's range belongs to the payload, never
+    # to a caller.
     local empty_tree
     empty_tree=$(git mktree < /dev/null)
     printf 'detect: range %s..HEAD (event %s, base=all-input)\n' "$empty_tree" "$event" >&2
@@ -79,127 +76,71 @@ detect() {
         fi
       done
     )
-  else
-    local a b base_src=''
-    if [ "$event" = pull_request ]; then
-      a="${BASE_SHA:-}"
-      b="${HEAD_SHA:-}"
-      # Detection anchors on the merge base of the two payload shas, not
-      # the base tip: a base that moved after the head branched must not
-      # contribute base-side changes to a PR build, and the trigger filter
-      # that dispatched this run already diffs merge-base..head. The raw
-      # endpoints go to stderr BEFORE the call: git merge-base exits 1 on
-      # an unrelated pair writing nothing, so a red run would otherwise
-      # name no endpoint at all.
-      printf 'detect: merge-base of %s and %s (event %s)\n' "$a" "$b" "$event" >&2
-      a=$(git merge-base "$a" "$b")
-    else
-      local before="${EVENT_BEFORE:-}"
-      # Marker first (C15 call-aware): the payload before can name a range
-      # a dead or cancelled run already lost, and re-diffing it is the heal
-      # this base exists for. Under workflow_call an empty before is
-      # EXPECTED (called runs carry no push payload), so the marker check —
-      # then the call bootstrap arm — precede the payload die; the die
-      # stays scoped to real pushes.
-      if [ -n "${MARKER_SHA:-}" ]; then
-        a="$MARKER_SHA"
-        b="${SHA:-HEAD}"
-        base_src='marker'
-      elif [ "$event" = workflow_call ]; then
-        # First called run with no marker (bootstrap, or the owner has not
-        # migrated the ref yet): the FULL SET and LOUD about it — a
-        # tip-only range would skip-and-seal: directories introduced below
-        # a burst tip stay invisible, the marker seals at the tip on this
-        # run's green, and they never build. The one-time full build is
-        # bounded: after this run's green the marker exists and every later
-        # fire diffs marker..sha.
-        # Why not the rejected alternative — refusing to advance the marker
-        # on a multi-commit push: it does not resolve the skip (the next
-        # no-marker called run is still tip-only; deferral is not coverage),
-        # it defeats the marker's re-cover property (C14/D53), and it
-        # cascades into the main-sync D54 single-writer job and its test —
-        # cf-55 territory.
-        printf '::warning::first called run (workflow_call, no marker): full-set detection over the empty tree — a tip-only range would skip-and-seal: directories introduced below a burst tip stay invisible, the marker seals at the tip and they never build\n' >&2
-        EMPTY_TREE=$(git mktree < /dev/null)
-        a="$EMPTY_TREE"
-        b='HEAD'
-        base_src='full-set'
-      else
-        if [ -z "$before" ]; then
-          # A v15.0.10 push payload always carries before: a real oid, or the
-          # all-zero sentinel on branch creation. An empty one therefore means
-          # a wrong accessor or an unexpected event routed into the push arm,
-          # and reading it as a first push would silently narrow a multi-commit
-          # push to the tip commit.
-          die 'push arm: EVENT_BEFORE is empty, which no push payload sends'
-        fi
-        if [ -z "${before//[0]/}" ]; then
-          # The first push to a branch carries an all-zero before and
-          # HEAD^..HEAD is the pushed commit — a tip-only range: older
-          # commits of that push stay invisible, and the log line is where
-          # the narrowing announces itself.
-          printf '::warning::first push (all-zero before): tip-only detection over HEAD^..HEAD\n' >&2
-          a='HEAD^'
-          b='HEAD'
-          base_src='tip-only'
-        else
-          a="$before"
-          b="${SHA:-HEAD}"
-          base_src='before'
-        fi
-      fi
-    fi
-    # The endpoints actually diffed, named on stderr before the call: a red
-    # detection must be diagnosable from the job log alone. stdout stays
-    # exactly the JSON array — the step captures it into its output. The
-    # push arm also names which base won, so a marker-fed run reads
-    # differently from a bootstrap one; the pull_request arm echoes no base
-    # token, its output being byte-frozen against the PR re-run law.
-    printf 'detect: range %s..%s (event %s%s)\n' "$a" "$b" "$event" \
-      "${base_src:+, base=$base_src}" >&2
+  elif [ "$event" = pull_request ]; then
+    local a b
+    a="${BASE_SHA:-}"
+    b="${HEAD_SHA:-}"
+    # Detection anchors on the merge base of the two payload shas, not
+    # the base tip: a base that moved after the head branched must not
+    # contribute base-side changes to a PR build, and the trigger filter
+    # that dispatched this run already diffs merge-base..head. The raw
+    # endpoints go to stderr BEFORE the call: git merge-base exits 1 on
+    # an unrelated pair writing nothing, so a red run would otherwise
+    # name no endpoint at all.
+    printf 'detect: merge-base of %s and %s (event %s)\n' "$a" "$b" "$event" >&2
+    a=$(git merge-base "$a" "$b")
     # No `|| true` and no masking pipe on the git call itself: a range that
     # fails to resolve must fail the job, not be reported as "nothing
     # changed" and silently skip the builds it covers.
     local changed
     changed=$(git diff --name-only "$a" "$b" -- containers/)
     names=$(printf '%s\n' "$changed" | cut -d/ -f2)
+  else
+    # C27 (cf-159, D66/D67/D69): the changed-set walk is the shared tag-state
+    # helper's `changed` verb — derive-latest bases PER OBJECT against the
+    # containers/<name>/<20yy.M.N> tags ledger (the D69 empty lineage answers
+    # with the first-fire include, so the first real fan self-initializes
+    # without the bootstrap, D78). No base= token announces: bases are
+    # per-object, there is nothing single to name, and no resurrect-shape
+    # self-heal exists — an object lagging its derived base simply IS
+    # changed (D69 ruling 5). The empty-before die
+    # stays scoped to real pushes: no push payload sends an empty before,
+    # and its arrival means a wrong accessor or event.
+    if [ "$event" = push ] && [ -z "${EVENT_BEFORE:-}" ]; then
+      die 'push arm: EVENT_BEFORE is empty, which no push payload sends'
+    fi
+    local changed_json
+    changed_json=$(bash "$(dirname "$0")/forgejo-tag-state.sh" changed containers HEAD) \
+      || { echo 'detect: tag-state helper changed walk failed' >&2; exit 1; }
+    if [ "$changed_json" = '["none"]' ]; then
+      # Nothing moved past its last build: every object sits at its derived
+      # base — typically the no-op ref update (before == tip).
+      printf 'detect: no container moved past its last build — sentinel cell "none" emitted\n' >&2
+      printf '["none"]\n'
+      return 0
+    fi
+    names=$(printf '%s' "$changed_json" | tr -d '[]"' | tr ',' '\n')
   fi
 
   # Both gates apply to every source, dispatch lists included: a name in a
   # free-text or deleted-since input is not a promise that a buildable
   # directory exists for it.
-  printf '%s\n' "$names" |
-    grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' |
-    while IFS= read -r n; do
-      [ -f "containers/$n/Dockerfile" ] && printf '%s\n' "$n"
-    done |
-    sort -u |
-    json_array
-}
-
-next_n() {
-  local yymm esc tag micro max
-  yymm=${YYMM:?next-n reads the month from YYMM (e.g. 26.11)}
-  esc=${yymm//./\\.}
-  max=0
-  # GHCR answers tags/list as one compact JSON line; keep only the tags
-  # array, then only this month's bare yy.mm.<digits> entries, so legacy
-  # v<run>, rolling and foreign-month tags never feed the comparison.
-  while IFS= read -r tag; do
-    micro=${tag##*.}
-    # The filter above admits digits only, so the compare is numeric and
-    # 26.11.10 outranks 26.11.9.
-    if [ "$micro" -gt "$max" ]; then
-      max=$micro
-    fi
-  done < <(
-    tr -d '\n\r' |
-      sed -n 's/.*"tags"[[:space:]]*:[[:space:]]*\[\([^]]*\)\].*/\1/p' |
-      tr ',' '\n' |
-      sed -n 's/^[[:space:]]*"\([^"]*\)"[[:space:]]*/\1/p' |
-      grep -E "^${esc}\.[0-9]+$" || true
+  local result
+  result=$(
+    printf '%s\n' "$names" |
+      grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' |
+      while IFS= read -r n; do
+        [ -f "containers/$n/Dockerfile" ] && printf '%s\n' "$n"
+      done |
+      sort -u |
+      json_array
   )
-  printf '%s\n' "$((max + 1))"
+  if [ "$result" = '[]' ]; then
+    printf 'detect: changed set empty — sentinel cell "none" emitted\n' >&2
+    printf '["none"]\n'
+    return 0
+  fi
+  printf '%s\n' "$result"
 }
 
 sanitize() {
@@ -222,10 +163,9 @@ json_array() {
 
 case "${1:-}" in
   detect) detect ;;
-  next-n) next_n ;;
   sanitize)
     shift
     sanitize "$@"
     ;;
-  *) die 'usage: forgejo-container-detect.sh detect | next-n | sanitize <branch>' ;;
+  *) die 'usage: forgejo-container-detect.sh detect | sanitize <branch>' ;;
 esac
