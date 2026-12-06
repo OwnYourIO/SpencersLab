@@ -686,11 +686,13 @@ export async function readReconcileState(env: any, args: any, context: any): Pro
   const full = rungs[0].body;
   const fitted = formsSkipped > 0 ? { ...full, notes: [`formsSkipped=${formsSkipped} Form reads hit the bound — sessions outside the touched set answer hasForm:false unmeasured, not "no Form"`] } : full;
   if (JSON.stringify(fitted).length <= cap && !truncated) return fitted;
+  // A truncated answer can still fit at rung 0, and rung 0's notes ARE baseNotes —
+  // the `rung=` suffix starts at the next rung — so the skipped tail is named here too.
   return overflowRung(
     rungs,
     overflowCounts(allRows, selected, formOf, records, cards),
     cap,
-    truncated ? [`a list hit its bound (rows cap ${RECONCILE_ROW_CAP}, session cap ${RECONCILE_SESSION_CAP})`] : [],
+    truncated ? [`a list hit its bound (rows cap ${RECONCILE_ROW_CAP}, session cap ${RECONCILE_SESSION_CAP})`, ...(formsSkipped > 0 ? [`formsSkipped=${formsSkipped} Form reads hit the bound — sessions outside the touched set answer hasForm:false unmeasured, not "no Form"`] : [])] : [],
     formsSkipped,
   );
 }

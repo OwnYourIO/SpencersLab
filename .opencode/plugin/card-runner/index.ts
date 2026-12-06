@@ -143,8 +143,8 @@
 // C13 forge-awareness leg), registry-store.ts + registry.ts + firewall.ts
 // (the C14 run registry: durable rows + cutover seed + tick verdicts, the
 // registration verbs + join + publisher, the zombie guard + wake + event
-// pump), reconcile.ts (the cf-164 session-state read + the reconcile write legs,
-// re-homed out of registry.ts at C04 as a pure move) — their store seams arrive
+// pump), reconcile.ts (the cf-164 session-state read + the reconcile write legs)
+// — their store seams arrive
 // injected, the atomic row write stays single-homed in detect.ts. Star shape: the
 // legs import the core leg
 // (and the localIso
@@ -632,8 +632,7 @@ export { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./regist
 // cross-cycle bindings are live well before any call).
 export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, RUN_STALE_MS, recordTerminal, recordTimeUpdated, safeName, writeRunRow } from "./registry-store.ts";
 export { buildVerbSpecs, callingSession, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
-// cf-164 C04 (the reconcile re-home): the session-state read and its write-leg
-// dispatcher move to their own leg. The registry leg keeps the verb specs and
+// cf-164 C04 (the reconcile re-home): the registry leg keeps the verb specs and
 // imports reconcileAction off the barrel (star shape — a leg reaches another leg
 // only through here); both are hoisted function declarations, so the cross-cycle
 // read is live well before any call.

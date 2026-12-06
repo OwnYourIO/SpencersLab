@@ -1444,6 +1444,61 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
     }
   });
 
+  it("a truncated answer that already fits at rung 0 still discloses skipped Form reads through notes: bound line plus formsSkipped token, closed overflow shape, nothing shed (C04 review m-a)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      // The m-a path needs all three at once: truncated (the session list hits its
+      // 300 cap), rung 0 fits (a cap wide enough that the ladder returns the full
+      // body — sections unshed), and formsSkipped > 0 (scope:all with more than
+      // the 40-read bound of inventory Forms). The cap is a fixture operand here;
+      // the law under test is the DISCLOSURE, not the default bound.
+      await o.env.fs.writeFile(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ reconcileByteCap: 262144 }));
+      const fetchStub = stubFetch(activeProbeResponder(null));
+      try {
+        const { ctx, seen } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          formList: () => [],
+          sessionList: () => ({
+            data: [
+              { id: "ses_h0", title: "holder 0", time: { updated: Date.now() } },
+              ...Array.from({ length: 300 }, (_, i) => ({ id: `ses_y${i}`, title: `inv ${i}`, time: { updated: Date.now() } })),
+            ],
+          }),
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", "card00.json"), JSON.stringify({
+          cardId: "card00", slug: "cf-9-ma0-feat-r", sessionID: "ses_h0", variant: "agent-board-coord-local",
+          modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
+          lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
+          startedAt: now - 60_000, sessionLink: null,
+        }));
+        const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        const p = payloadOf(r);
+        assert.equal(p.overflow, true, "the truncated path ships the overflow shape whatever the size (the fit return is gated on !truncated)");
+        assert.deepEqual(
+          Object.keys(p).sort(),
+          ["awaitingCount", "cards", "cardsCount", "config", "notes", "overflow", "registryCount", "runningCount", "scope", "server", "sessions", "sessionsCount"],
+          `the closed overflow shape — disclosure rides the existing notes home, no new top-level key — got ${JSON.stringify(Object.keys(p).sort())}`,
+        );
+        assert.equal(seen.formListSessions.length, 40, "the same 40-read bound governs — 1 touched + 39 inventory, the tail skipped");
+        assert.ok(p.notes.some((note: string) => /a list hit its bound/.test(note)), "the bound line stays named — this arm adds, never replaces");
+        assert.ok(p.notes.some((note: string) => /formsSkipped=\d+/.test(note)), `a rung-0 truncated-but-fitting answer names the skipped Form reads — got ${JSON.stringify(p.notes)}`);
+        assert.equal(p.cards.length, 1, "rung 0 stands: nothing shed even though the answer is truncated");
+        assert.equal(p.sessions.length, 300, "the session set ships whole at the 300-record cap");
+        for (const k of ["registryCount", "runningCount", "awaitingCount", "sessionsCount", "cardsCount"]) {
+          assert.ok(Number.isInteger(p[k]), `the five flat counts keep the overflow contract — ${k}`);
+        }
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
   it("every cardLink is https://wekan.spencerslab.com/b/<board_id>/ai-dev/<card_id> — branch==slug, remote from the .git fixture, prUrl from the forge leg, and no /cards/ URL ever appears (C01 AC6)", async () => {
     const o = await makeEnv();
     try {
