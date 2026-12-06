@@ -215,22 +215,47 @@ if want p5; then
   ok "p5: the coder CLI's non-zero exit propagates to the script's exit"
 fi
 
-# --- p6: the kubernetes tfvars (AC4, static) -------------------------------
+# --- p6: the kubernetes tfvars + main.tf pin pairs (static) ----------------
+# AC4 was the one-shot C02 gate ("the tfvars edit adds namespace, it never
+# changes the existing pins"); fulfilled and retired. The *_version pins are
+# Renovate-owned now (the coder-templates manager in renovate.json), so
+# literal-value assertions here would redden every future bump PR — the same
+# stale-literal class tests/renovate/chart-pin-extraction-guard.sh calls out.
+# The durable contract asserted instead: exactly three *_version pins, each
+# carrying its '# renovate: datasource=npm depName=<pkg>' annotation directly
+# above it in BOTH terraform.tfvars and the main.tf variable default, and the
+# pair law — the same value in both files, so what pushes equals what the
+# Coder UI shows as the default. namespace stays pinned (OQ5).
 if want p6; then
   tf="$ROOT/charts/coder/coder-templates/kubernetes/terraform.tfvars"
+  tm="$ROOT/charts/coder/coder-templates/kubernetes/main.tf"
   [ -f "$tf" ] || fail "p6: $tf does not exist"
-  grep -qE '^opencode_version[[:space:]]*=[[:space:]]*"2\.0\.22"[[:space:]]*$' "$tf" ||
-    fail "p6: opencode_version must stay 2.0.22 (AC4: the C02 tfvars edit adds a value, it never changes the existing pins)"
-  grep -qE '^openchamber_version[[:space:]]*=[[:space:]]*"2\.1\.0"[[:space:]]*$' "$tf" ||
-    fail "p6: openchamber_version must stay 2.1.0 (AC4)"
-  grep -qE '^kilo_cli_version[[:space:]]*=[[:space:]]*"7\.7\.7"[[:space:]]*$' "$tf" ||
-    fail "p6: kilo_cli_version must stay 7.7.7 (AC4)"
+  [ -f "$tm" ] || fail "p6: $tm does not exist"
+  for pair in 'opencode_version @opencode/cli' 'openchamber_version @openchamber/web' 'kilo_cli_version @kilocode/cli'; do
+    var="${pair%% *}"; pkg="${pair#* }"
+    line=$(grep -E "^${var}[[:space:]]*=[[:space:]]*\"" "$tf" | head -1)
+    [ -n "$line" ] || fail "p6: ${var} missing from $tf"
+    val=${line#*\"}; val=${val%%\"*}
+    annot=$(grep -B1 -E "^${var}[[:space:]]*=" "$tf" | head -1)
+    [ "$annot" = "# renovate: datasource=npm depName=${pkg}" ] ||
+      fail "p6: ${var} in $tf must carry '# renovate: datasource=npm depName=${pkg}' directly above (the coder-templates manager demands adjacency) — found: ${annot}"
+    block=$(awk -v v="$var" 'index($0, "variable \"" v "\" {")==1 {f=1} f; f && /^}$/ {exit}' "$tm")
+    [ -n "$block" ] || fail "p6: variable \"${var}\" block not found in $tm"
+    dline=$(printf '%s\n' "$block" | grep -E '^[[:space:]]*default[[:space:]]*=' | head -1)
+    [ -n "$dline" ] || fail "p6: ${var} has no default line in $tm"
+    dval=${dline#*\"}; dval=${dval%%\"*}
+    [ "$dval" = "$val" ] ||
+      fail "p6: pair law broken: main.tf default for ${var} is \"$dval\" but $tf sets \"$val\" — one Renovate bump PR edits both files, they must never diverge"
+    dann=$(printf '%s\n' "$block" | grep -B1 -E '^[[:space:]]*default[[:space:]]*=' | head -1)
+    [ "$dann" = "  # renovate: datasource=npm depName=${pkg}" ] ||
+      fail "p6: the default line for ${var} in $tm must carry '# renovate: datasource=npm depName=${pkg}' directly above it — found: ${dann}"
+  done
   n_pins=$(grep -cE '^[a-z_]+_version[[:space:]]*=' "$tf")
   [ "$n_pins" -eq 3 ] ||
     fail "p6: exactly three *_version pins expected, found $n_pins — the kubernetes tfvars carries the three version pins and NOTHING else of that kind"
   grep -qE '^namespace[[:space:]]*=[[:space:]]*"default"[[:space:]]*$' "$tf" ||
     fail "p6: namespace = \"default\" missing — the OQ5 ruling: the one value the repo must supply (namespace is the only required variable with no default in either template; default is verified on BOTH instances)"
-  ok "p6: the kubernetes tfvars carries exactly the three unchanged pins (2.0.22 / 2.1.0 / 7.7.7) + namespace = \"default\""
+  ok "p6: the kubernetes tfvars and main.tf carry the three Renovate-annotated version pins paired to equal values + namespace = \"default\""
 fi
 
 # --- p7: the kubernetes-hardened tfvars (AC4, static) ----------------------

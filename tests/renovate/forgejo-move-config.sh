@@ -197,7 +197,11 @@ need(set(cfg) == KEYS,
 # the 11th — the count re-pin lands in the same commit as the rule
 # (pair-whole law).
 need(len(rules) == 12, f'packageRules has {len(rules)} entries, expected 12 (cf-135 D14 stays true at 9 — cf-6\'s calendar rule on this branch is the 10th, the run -4 alpine/helm hold is the 11th, and the run-454 gpt-researcher python-base hold is the 12th)')
-need(len(legs) == 13, f'customManagers has {len(legs)} legs, expected 13 (D14: no leg lands)')
+# D14's "no leg lands" held at 13 until the coder-templates npm-pin manager
+# (owner ruling 2026-12-06: Renovate single-manages the Coder workspace
+# toolchain pins in charts/coder/coder-templates/*). Re-pin in the same
+# commit as the leg, per the pair-whole law above.
+need(len(legs) == 14, f'customManagers has {len(legs)} legs, expected 14 (D14 held at 13; the 14th is the coder-templates npm-pin leg)')
 need(cfg.get('$schema') == 'https://docs.renovatebot.com/renovate-schema.json',
      f'$schema is {cfg.get("$schema")!r}')
 need(cfg.get('extends') == ['config:recommended'],
@@ -212,7 +216,7 @@ PY
 then
   fail "m5: see the m5 detail above"
 fi
-ok "m5: 12 packageRules / 13 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
+ok "m5: 12 packageRules / 14 customManager legs and the pinned 13-key top-level keyset with every immutable value intact"
 
 # --- m6: workflow image line native shape (order-tolerant) ----------------------
 if [ ! -f "$WF" ]; then

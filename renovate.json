@@ -166,6 +166,17 @@
       "datasourceTemplate": "git-refs",
       "packageNameTemplate": "https://github.com/{{depName}}",
       "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
+      "description": "Coder workspace-template toolchain pins (charts/coder/coder-templates/*): the '# renovate: datasource=npm depName=X' comment line directly above a quoted string assignment — the variable default in main.tf and its resolved twin in terraform.tfvars, annotated as a pair so one PR moves both. Renovate is the single manager of these pins by owner ruling 2026-12-06: every coder templates push re-applies terraform.tfvars and resolved values override main.tf defaults, so any value set by hand (file edit left unmerged, or a value typed into the Coder side) silently reverts on the next push — a bump lands only by merging this dep's PR, and never automerges (these pins are the workspace toolchain, the owner's gate).",
+      "managerFilePatterns": [
+        "/(^|/)charts/coder/coder-templates/[^/]+/[^/]+\\.tf$/",
+        "/(^|/)charts/coder/coder-templates/[^/]+/terraform\\.tfvars$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>npm)\\s+depName=(?<depName>\\S+)\\s*\\n\\s*\\w+\\s*=\\s*\"(?<currentValue>[^\"]+)\""
+      ]
     }
   ],
   "customDatasources": {

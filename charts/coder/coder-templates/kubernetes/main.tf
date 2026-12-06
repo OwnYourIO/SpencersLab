@@ -40,22 +40,29 @@ variable "shared_pvc_name" {
   default     = "dev-shared"
 }
 
+# The three version variables below and their terraform.tfvars twins are
+# Renovate-managed (renovate.json coder-templates manager): merge a bump PR,
+# never hand-set a value — a manual value reverts on the next push (the tfvars
+# ride every coder templates push and resolved values win over these defaults).
 variable "opencode_version" {
   type        = string
   description = "Pinned OpenCode 2 version (npm @opencode/cli; the old opencode-ai package is V1-only). OpenChamber 2.x requires >= 2.0.15."
-  default     = "2.0.22"
+  # renovate: datasource=npm depName=@opencode/cli
+  default = "2.4.5"
 }
 
 variable "openchamber_version" {
   type        = string
   description = "Pinned OpenChamber version (npm @openchamber/web)."
-  default     = "2.1.0"
+  # renovate: datasource=npm depName=@openchamber/web
+  default = "2.9.0"
 }
 
 variable "kilo_cli_version" {
   type        = string
   description = "Pinned Kilo CLI version (npm @kilocode/cli)."
-  default     = "7.7.7"
+  # renovate: datasource=npm depName=@kilocode/cli
+  default = "7.7.7"
 }
 
 data "coder_parameter" "cpu" {

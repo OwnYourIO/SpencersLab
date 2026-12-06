@@ -7,8 +7,10 @@
 # terraform.tfvars on `coder templates push`, so this file is the GitOps single
 # source of truth for those values.
 #
-# To bump opencode/openchamber/kilo: edit here, push a new template version,
-# then update + restart the workspaces.
+# To bump opencode/openchamber/kilo: merge the Renovate PR for that package —
+# the pins below and the main.tf defaults are Renovate-managed pairs
+# (renovate.json coder-templates manager). Hand-setting a value anywhere (this
+# file, main.tf, or the Coder side) reverts on the next template push.
 #
 # namespace is required in main.tf with no default, so it is supplied here.
 # "default" is valid on both instances: the coderd release sits in `default`
@@ -20,7 +22,10 @@
 # (services/dev/prod/templates/secret-github.yaml,
 # secret-forgejo-token.yaml).
 
-opencode_version    = "2.0.22"
-openchamber_version = "2.1.0"
-kilo_cli_version    = "7.7.7"
-namespace           = "default"
+# renovate: datasource=npm depName=@opencode/cli
+opencode_version = "2.4.5"
+# renovate: datasource=npm depName=@openchamber/web
+openchamber_version = "2.9.0"
+# renovate: datasource=npm depName=@kilocode/cli
+kilo_cli_version = "7.7.7"
+namespace        = "default"
