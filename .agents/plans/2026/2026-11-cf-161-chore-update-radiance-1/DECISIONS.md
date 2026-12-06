@@ -660,6 +660,53 @@ dated §D32, +218):
    PRE-LEG boot read (ram echo, no mlock2 refusals, +12-40 s, GiB-scale VmLck = D18
    receipt) per the acceptance-console bullet.
 
+## D34 (2026-12-05, ruling; scout pending): KV saturation event ~16:05 — seqs 20->8 on i4r
+
+Owner ruling after the first real-world run on the newest shape (D33 ram + node P2P/ReBAR +
+D18 memlock): at ~16:05 local the KV cache hit 100%, sequences/prefix entries were evicted and
+decode visibly slowed. DIRECTIVE: dial i4r seqs 20 -> 8 and observe. Scout (EXPLORE §D34) is
+grounding: boot receipts (ram echo / VmLck / no-m2 = the D33+D18 receipts finally on a live
+run), the exact saturation mechanics (what gets ejected, restart vs degradation, evict->reload
+thrash through the 16 GiB host tier), the graceful-lever menu (zero-trade repo-side first), and
+the seqs-20 pin census for the wave. Catalog/M9 interaction checked by the scout. The seqs-12
+sweep class closed earlier (wrap-proof) does NOT bind here: 8 is an owner capacity ruling, not
+a receipt claim.
+
+SCOUT FINDINGS (EXPLORE §D34, +458, 2026-12-05):
+1. PREMISE CORRECTION: the running pod (cxq26, boot 22:03Z/15:03 local, 0 restarts) is the
+   PRE-D33 shape (placement=disk echo, 110Gi) — D33 (ebd0e450c) was pushed 23:19Z, AFTER the
+   boot, and ArgoCD renders only synced revisions: the ram/+12-40 s PRE-LEG had NO subject
+   yet. The D18 receipts DO pass live: memlock unlimited, zero mlock2 refusals, process
+   pinned 61.51 GiB, node Unevictable 61.53 GiB corroborating.
+2. THE 16:05 EVENT = scheduler saturation, NOT a crash, NOT a GPU throttle:
+   num_requests_preempted 0->1 at 23:05:00Z (->2 at 23:11:30Z), vllm:num_preemptions_total=3,
+   preempt_forced_total=1, KV peak 0.98; ejected = 3 sequences by FULL RECOMPUTE plus
+   prefix-cache entries erased with no host copy (W lines 116/57/116 entries; 602,236
+   evictions since boot); zero 429s/errors/OOM/restarts; 4 client disconnects (3 at gen=0,
+   prompts 64k/219k/243k, cache 0). Cards were never the bottleneck: decode_step_seconds flat
+   12-15 ms while steps/s 41-45->10-18, aggregate 200-260->72-86 tok/s, queue mean 48 s, TTFT
+   mean 1076 s; self-recovered by 23:25Z. P2P on at boot; TSDB has ZERO GPU telemetry (U-36).
+3. seqs-8 IS RIGHT, NOT SUFFICIENT ALONE: pool 1,871,408 tok @4.11 KiB; event = 18-20 slots
+   at ~93-104 k tok each = 100%; 8 slots at that mean = ~43% -> event class impossible.
+   Worst case 8x262,144 = 2.10 M still ~12% overcommitted unless freed per-seq state returns
+   (derived M ~8.4; boot print adjudicates; receipt bar follows env to 8).
+4. GRACEFUL STRUCTURAL FIX EXISTS: --prefill-room-gate (engine) is OFF by default and has NO
+   chart FORM arm — authoring it is a separate ticket pending owner ruling (admission gates on
+   prefill room instead of preempting running work). Eviction path: scheduler.cpp:2680-2712 ->
+   mem_iface.h:607-644 (trim->flush->evict_lru) -> preempt_back() scheduler.cpp:1764-1797.
+5. LANDED as D34-WAVE (2026-12-05): shape = ENV RETIREMENT, not authored-at-8 — the suite's
+   ENV_DEFAULTED/D-20 law (fallback-equal values author NO env; exercised in reverse for the
+   first time) proved out via test-lane plant (392P/0F); dev deleted the 2-line pair, condensed
+   the forensics bracket to an env-absence note, 8 prose sites co-moved (all seven lanes now
+   seqs-8 by omission; fold leaf set {kv-cache-dtype, ngram-placement}, authored 4->3; receipt
+   _DEFAULT_M 8 with 7.1<8 refusal still armed). Review R1 CHANGES_REQUESTED (2 MAJORs
+   truth-site prose + date split 12-06->12-05 sweep + ENV_DEFAULTED closure clause + gauge-vs-
+   total nit), R2 APPROVED: machine-proven shape (git-archive render diff = exactly the 2
+   deleted lines; zero added non-comment lines in services/**; spot renders byte-identical).
+   Battery 392P/0F, 521P/9S, receipt rc 0/rc 1x7, six guards rc 0, surface+M9, aislop 0/0.
+   Carried: NIT-2 one-char bracket fix rides next test-lane touch; next seqs move = env line
+   authored fresh by a future owner ruling; boot print (~8.4) adjudicates PROVISIONAL + PIN.
+
 ## Owner batched round — dispositions (2026-11-30)
 
 - 2026-11-30 human **Q1 (catalog ladder) — RULED, recommendation adopted VERBATIM**: the

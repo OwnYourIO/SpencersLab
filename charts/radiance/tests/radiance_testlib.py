@@ -978,12 +978,33 @@ I4R_NGRAM_PLACEMENT = "ram"
 # fallback 8 (MAX_NUM_SEQS_DEFAULT) still carries the other six, and the D-16
 # per-lane law moves THIS lane's receipt bar to 12 only — 20 since
 # [2026-12-03, D26: the session-cap ruling], rider at the constant below.
+# [2026-12-05 D34: the lane's value DOWN to 8 — the fallback byte; per the
+# ENV_DEFAULTED law that retires its env line too, so NO lane authors a seqs
+# env again and all seven bars ride the fallback; the D24-D33 env window is
+# record.]
 # Pool math unchanged:
 # the worst-case full-length overcommit is accepted on the owner's
 # observation, not funded by new pool capacity.
-I4R_MAX_NUM_SEQS = "20"  # [2026-12-03 D26: admission 12 -> 20 on the owner's
-                         # session-cap ruling; its receipt bar follows to 20 by
-                         # the D-16 law]
+I4R_MAX_NUM_SEQS = "8"   # [2026-12-05 D34, dated: owner CAPACITY ruling after the
+                         # 23:05:00Z KV-saturation event (preemptions GAUGE 0->2, total 3 per
+                         # vllm:num_preemptions_total, KV peak
+                         # 0.98, aggregate 200-260 -> 72-86 tok/s, self-recovered;
+                         # EXPLORE D34 Q2/Q5) — i4r seqs 20 -> 8. This is a
+                         # CAPACITY directive, not the closed seqs-12 sweep class:
+                         # 8 slots at the observed mix price ~43% of the pool (the
+                         # event class becomes impossible), worst-case overcommit
+                         # ~12%. The receipt bar follows the value DOWN to 8 by
+                         # the D-16 read-don't-write law, and the lane's
+                         # PROVISIONAL-open status CLOSES AS CONSEQUENCE if the
+                         # boot print lands at the derived ~8.4 — never by
+                         # tampering: the gate-tampering bar stands (D49 — the
+                         # ruled response to a miss is lane data, not a gate edit).
+                         # The env LINE RETIRES with the move (ENV_DEFAULTED law:
+                         # fallback-equal authors nothing — the D-20 re-override
+                         # trap); the config still composes 8 through the FORM
+                         # fallback and the fold leaf dissolves (values equal).
+                         # Era record: 12 at D24, 20 at D26 above — the only
+                         # env-authoring window this lane ever had.]
 I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
 #                                       held while NO catalog row carries the id (no route can
 #                                       select a priority the catalog does not offer)
@@ -1515,7 +1536,11 @@ ENV_OPTIONAL = {
 # line and moves that lane's receipt bar by itself. [2026-12-02: that future
 # arrived for radiance-i4r ALONE — the admission ruling D24 authors its seqs
 # 12, 20 since [2026-12-03, D26: the session-cap ruling]; the six fallback
-# lanes are unchanged.]
+# lanes are unchanged. [2026-12-05 D34, dated: the law exercised in REVERSE —
+# the owner capacity ruling returned radiance-i4r's seqs value to the fallback
+# 8 and its authored env line RETIRED with it (the D24-D33 window is record);
+# every lane rides the fallback again, so both projection directions — off-
+# fallback authors one line, fallback-equal authors none — now have history.]
 ENV_MAX_NUM_SEQS = ENV_PREFIX + "MAX_NUM_SEQS"
 MAX_NUM_SEQS_DEFAULT = "8"
 ENV_DEFAULTED = {
@@ -1674,7 +1699,13 @@ def i4r_profile() -> dict:
     ruled fourth — --ngram-placement disk -> ram (I4R_NGRAM_PLACEMENT), this lane
     only — so the refusal class shifts fourth -> fifth and the FLASH_PAIR_LAW row
     carries the same move as DATA. The band move (120Gi) rides resources, not
-    argv, and never joins this delta set.]"""
+    argv, and never joins this delta set. [2026-12-05 D34, dated: the seqs delta
+    DISSOLVES — I4R_MAX_NUM_SEQS now EQUALS the fallback 8 (the owner capacity
+    ruling). The profile still carries the --max-num-seqs KEY AT 8 (composed
+    through the FORM fallback — the ENV_DEFAULTED projection emits NO env at a
+    fallback-equal value, the D-20 law), and the fold compares rendered VALUES,
+    so the seqs leaf leaves FLASH_PAIR_LAW with the row's dated re-rule. The
+    authored VALUE set returns to {kv, ngram} + identity.]"""
     return {**FULL_PROFILE, "--kv-cache-dtype": I4R_KV_DTYPE,
             "--max-num-seqs": I4R_MAX_NUM_SEQS, "--served-model-name": I4R_SERVED_ID,
             "--ngram-placement": I4R_NGRAM_PLACEMENT}
@@ -2165,9 +2196,14 @@ FLASH_PAIR_LAW = {
     # the ctx axis stays OUTSIDE every declared set of this pair, so the
     # smuggled-axis tooth keeps biting (the now-declared ngram leaf is the ruling;
     # a planted ram on any pair that does NOT declare it still reddens).
-    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-num-seqs",
-                                                  "ngram-placement"},
-                                 "added_leaves": set(), "authored": 4,
+    # [2026-12-05 owner ruling D34, dated — the row re-unifies seqs]: the owner
+    # capacity ruling moves i4r seqs back to the fallback 8, and the fold diffs
+    # RENDERED VALUES (the leaf vanishes when 8 == 8) — max-num-seqs LEAVES the
+    # value-leaf set and authored moves 4 -> 3. The 12/20 wordings above and at
+    # the constant are the labeled RECORD of those rulings, never live data; a
+    # seqs value off 8 is now an undeclared leaf and reddens the fold.
+    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "ngram-placement"},
+                                 "added_leaves": set(), "authored": 3,
                                  "fifth_plant": (ENV_PREFIX + "MAX_MODEL_LEN", str(LONGCTX_CTX))},
     ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len"},
                                      "added_leaves": {"rope-scaling"}, "authored": 4},

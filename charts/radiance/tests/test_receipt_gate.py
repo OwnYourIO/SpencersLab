@@ -85,7 +85,14 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
 # [2026-12-03, D26: the admission ruling raised the lane's env 12 -> 20 and
 # this fixture follows its own bar — the fully-funded print must sit AT the
 # bar the gate resolves from the shipped values, per the D-16 per-lane law]
-_DEFAULT_M: dict[str, str] = {"radiance-i4r": "20"}
+# [2026-12-05 D34, dated — fixture re-forged 20 -> 8 with the env's DOWN move:
+# the gate resolves the i4r bar to 8 from the shipped env, and this positive
+# control keeps its meaning "print AT the lane's own bar, integer class". The
+# live print is PREDICTED ~8.4 (the derived M on the seqs-8 slot math) and the
+# BOOT PRINT adjudicates: PROVISIONAL closes as CONSEQUENCE if it lands >= 8,
+# stays open if the state-slot pools do not scale (7.1 < 8 stays a refusal —
+# the D49 tampering bar stands; the ruled response to a miss is lane data).]
+_DEFAULT_M: dict[str, str] = {"radiance-i4r": "8"}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -199,9 +206,10 @@ def _complete_prints() -> dict[str, str]:
 
 def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     """The positive control + the M>=bar/N%<100 plant: every item present on
-    every lane (M at each lane's own bar at 41% — the fallback 8 everywhere
-    except radiance-i4r's authored seqs (12 at owner ruling 2026-12-02, 20
-    since [2026-12-03, D26]) — eight
+    every lane (M at each lane's own bar at 41% — the fallback 8 EVERYWHERE,
+    radiance-i4r included, since [2026-12-05 D34: the capacity ruling retired
+    the lane's seqs env, so its print IS the fallback]; era record — the lane
+    authored seqs 12 at owner ruling 2026-12-02, 20 since [2026-12-03, D26]) — eight
     admitted on fn) — the gate closes (no
     refusals) AND every lane's 41% figure surfaces as an owner-read warning:
     N% < 100 is recorded and surfaced (visible, attributable), not silently
@@ -272,6 +280,11 @@ def test_gate_refuses_the_i4r_lane_below_8_naming_its_own_bar(tmp_path):
     D-20 deficit leg (dated — the U-6 'accepted deficit' is NOT carried over):
     the i4r lane's configured --max-num-seqs is 8 (the chart fallback; it
     authors no seqs env), and its first boot print adjudicates its funding.
+    [2026-12-05 D34, dated naming note: this leg's lane is RADIANCE-Q27-I4R
+    (the fifth), which has NEVER authored a seqs env — true in every era. Do
+    not conflate it with radiance-i4r, which since D34 rides the SAME fallback
+    law with its seqs env retired; the leg below reads each lane's own bar
+    through the D-16 resolver either way.]
     This leg asserts exactly two things: (a) the machine bar for this lane is
     the fallback 8 and is NEVER lowered to make a short print pass (D49 — the
     ruled response to a miss is the kv fallback VALUE i6r as lane data, not a
@@ -459,8 +472,14 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     history. [2026-12-02 owner ruling, dated]: radiance-i4r authors its
     admission seqs env (12 at that ruling, 20 since [2026-12-03, D26: the
     session-cap ruling]), so six bars still resolve from the chart fallback to
-    the shipped 8 and the seventh resolves to its authored 20 — through the
-    same D-16 env-override law, never an invented bar."""
+    the shipped 8 and the seventh resolved to its then-authored seqs value
+    (12, then 20 — era; through the same D-16 env-override law, never an
+    invented bar). [2026-12-05 D34, dated:
+    the seventh's seqs env RETIRES (fallback-equal authors nothing) — all seven
+    bars resolve from the chart fallback 8 and the authored-env window D24-D33
+    is record; the want derives from R.I4R_MAX_NUM_SEQS so the leg stays honest
+    across moves. The assertion above and that leg's C05 AC2 prose carry the
+    same era list.]"""
     chart_text, err = G._read_chart_text(G.chart_values_path())
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
@@ -660,7 +679,8 @@ def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
     """C05 AC2: for every lane OUTSIDE the band map — the five originals AND
     radiance-i4r — an in-band M (6.5) produces a refusal naming the lane, and
     a print AT THAT LANE'S OWN BAR passes (8 for the six fallback lanes; 12 at
-    D24, 20 since [2026-12-03, D26: the session-cap ruling]) for
+    D24, 20 since [2026-12-03, D26], 8 again since [2026-12-05 D34: the owner
+    capacity ruling — the bar always follows the env, D-16]) for
     radiance-i4r. radiance-i4r
     gets no band: the boot print adjudicates it (D13); a sub-bar print refuses
     exactly like fn's. The i4r arms green at
@@ -671,14 +691,14 @@ def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
         prints[lane] = _lane_print(lane, pool_m="6.5")
         diags, warnings = _run_gate(tmp_path, prints)
         assert any(d.startswith(lane) for d in diags), \
-            f"C05 AC2: {lane} at 6.5 below its own bar ({R.MAX_NUM_SEQS_DEFAULT} for the fallback lanes; {R.I4R_MAX_NUM_SEQS} for radiance-i4r — D24, raised 2026-12-03 D26) must REFUSE (band consulted implicitly?): {diags}"
+            f"C05 AC2: {lane} at 6.5 below its own bar ({R.MAX_NUM_SEQS_DEFAULT} for the fallback lanes; {R.I4R_MAX_NUM_SEQS} for radiance-i4r — D24, raised 2026-12-03 D26) must REFUSE (band consulted implicitly?): {diags}"  # era list lives in the docstring: 12 D24 / 20 D26 / 8 D34
         assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
             f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
     i4r_pass = _complete_prints()
-    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (20 since 2026-12-03 D26), AT it
+    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (20 in the D26 era, 8 since [2026-12-05 D34]), AT it
     diags, _ = _run_gate(tmp_path, i4r_pass)
     assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
-        f"C05 AC2: radiance-i4r's default print (20 — its own bar per D24, raised by D26) must pass like any lane's (fractional 8.0 coverage: AC1's q27 arm): {diags}"
+        f"C05 AC2: radiance-i4r's default print (8 — the fallback, the lane's bar again since [2026-12-05 D34] retired its seqs env; era: 12 at D24, 20 at D26) must pass like any lane's (fractional 8.0 coverage: AC1's q27 arm): {diags}"
 
 
 def test_c05_band_directions_all_four(tmp_path):

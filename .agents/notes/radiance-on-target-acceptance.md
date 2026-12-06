@@ -280,6 +280,14 @@ written history and the card-path truth inside it stands:
   serve process — that GiB-scale VmLck IS the D18 node drop-in's receipt
   (the drop-in landed; its acceptance is no-warning plus pinned-GiB —
   EXPLORE §D32 epoch B).
+  [2026-12-05 dated rider, EXPLORE §D34: this PRE-LEG had NO SUBJECT at
+  the 23:05Z saturation event — the running pod booted 22:03Z on the
+  PRE-D33 disk/110Gi shape (the D33 wave was pushed 23:19Z, branch-only;
+  ArgoCD renders only synced revisions, so the ram shape never deployed).
+  The D18 half DID read live and PASSED: memlock unlimited, zero
+  mlock2/RLIMIT refusals, 61.51 GiB pinned by the serve process with node
+  Unevictable 61.53 GiB corroborating. The next sync carries D33 + D34
+  together — the PRE-LEG read runs there (seqs 8 rides the same wave).]
 - The in-pod twin above stays right: for the card pin the no-charge
   truth stands untouched; for the swap-lock, /proc/1/limits now reads
   "capability requested, inert in this pod shape, the 8 MiB soft limit

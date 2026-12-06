@@ -171,16 +171,21 @@ def test_c03_flash_i4r_pair_fold_allows_kv_seqs_and_identity_only():
     ngram-placement leaf — fn keeps the fallback disk, i4r authors ram
     (I4R_NGRAM_PLACEMENT) — the values derive from the two ruled profiles;
     ctx and rope STAY refused and the added side stays empty. The leg's name
-    carries the pre-D33 set; this rider is the current law."""
+    carries the pre-D33 set; this rider is the current law.
+    [2026-12-05 owner ruling D34, dated: the capacity ruling re-unifies seqs at
+    the fallback 8 — the fold compares RENDERED VALUES, so an equal-8 seqs is
+    not a delta and the max-num-seqs LEAF LEAVES the set (the seqs env RETIRES
+    with the move — fallback-equal authors nothing, the D-20 law — and the
+    composed 8==8 is fold-invisible). The set returns to the two ruled value
+    leaves below; the 8-to-12-to-20 wordings above are labeled record.]"""
     _fold_leg(FN_LANE_KEY, R.I4R_APP_NAME,
               {"kv-cache-dtype": ("i8", R.I4R_KV_DTYPE),
-               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.I4R_MAX_NUM_SEQS),
                "ngram-placement": (R.FULL_PROFILE["--ngram-placement"], R.I4R_NGRAM_PLACEMENT)},
               set(),
-              "same pack, same window, the smaller-KV input, the ruled admission seqs, the "
-              "ruled RAM placement and identity only — D12 + owner 2026-12-02 + D33")
+              "same pack, same window, the smaller-KV input, the ruled RAM placement and "
+              "identity only — D12 + owner 2026-12-02 + D33 + D34")
     law = _law((FN_LANE_KEY, R.I4R_APP_NAME))
-    assert law["value_leaves"] == {"kv-cache-dtype", "max-num-seqs", "ngram-placement"} \
+    assert law["value_leaves"] == {"kv-cache-dtype", "ngram-placement"} \
         and not law["added_leaves"]
 
 
@@ -217,7 +222,11 @@ def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_three_values():
     dated: the RAM placement (I4R_NGRAM_PLACEMENT) is the ruled FOURTH delta —
     the leg's name keeps the three-value era, this rider is the current law; a
     fifth value is the refusal class now, and the in-memory tooth below keeps
-    its off-set plants exactly as written.]"""
+    its off-set plants exactly as written. [2026-12-05 owner ruling D34, dated:
+    the seqs DELTA dissolves — the constant equals the fallback 8 again, so the
+    profile still carries the KEY at the composed 8 (env retired, D-20 law) but
+    only TWO value deltas remain (kv, ngram) beside the identity; the seqs arm
+    below re-senses from split-pins to byte-pins.]]"""
     parent = dict(R.FULL_PROFILE)
     want = dict(parent)
     want["--kv-cache-dtype"] = R.I4R_KV_DTYPE
@@ -232,12 +241,19 @@ def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_three_values():
     )
     assert got["--kv-cache-dtype"] == R.I4R_KV_DTYPE != parent["--kv-cache-dtype"], \
         "the kv split is gone — the flash i4r lane serves its parent's cache class (duplication)"
+    # [2026-12-05 owner ruling D34, dated — arm re-sensed, coverage kept]: the
+    # split this message used to guard ("equal seqs is the ruling lost") is GONE
+    # by the owner capacity ruling — i4r now rides the fallback 8 (its env line
+    # retired, D-20) and EQUAL seqs is the RULED shape. The arm still bites: BOTH sides must equal
+    # their constants (a lane drifting off 8, or fn drifting off the fallback,
+    # reddens here; the fold row plus the env-identity legs catch a smuggled 20).
     assert (got["--max-num-seqs"], parent["--max-num-seqs"]) == (
         R.I4R_MAX_NUM_SEQS, R.MAX_NUM_SEQS_DEFAULT
     ), (
-        f"the ruled seqs split is gone — radiance-i4r admits at its authored "
-        f"{R.I4R_MAX_NUM_SEQS} (owner 2026-12-02, raised 2026-12-03 D26) while fn rides the "
-        f"fallback {R.MAX_NUM_SEQS_DEFAULT}; equal seqs here is the ruling lost, not a fix"
+        f"radiance-i4r's seqs byte is off its ruled value — want the lane's "
+        f"{R.I4R_MAX_NUM_SEQS} ([2026-12-05 D34: the owner capacity ruling re-unified seqs at the "
+        f"fallback 8 after the 23:05Z saturation event; the 12/20 era is record) and fn's fallback "
+        f"{R.MAX_NUM_SEQS_DEFAULT}; equal seqs here is the RULED shape, drift is a ruling, not a fix"
     )
     # the next-value cannot-move tooth, in-memory (FOURTH post-2026-12-02): any
     # further flag swap breaks the derived equality the lane's spec must satisfy.

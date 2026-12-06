@@ -108,6 +108,17 @@ is DATA, not FORM — the chart renders no byte of a memory pair, every lane
 keeps the same optional-channel law. All seven lanes now author 16384
 (flash-tp1's tier stays absent by its streaming gate) with TTL 0, the
 D26-era "waits for an owner band move" note closed same-day by D27]
+[2026-12-05 cf-161 D33 + D34 owner rulings, dated — the fold's VALUE-LEAF
+SET after two waves: D33 authored the lane's own RADIANCE_NGRAM_PLACEMENT
+(ram), a value leaf joining; D34 then RETIRED the lane's seqs env (the
+owner capacity ruling after the live 23:05Z saturation event, EXPLORE
+§D34; same-day remedy dated — the value had reached 8, EQUAL to the FORM
+fallback, and under the ENV_DEFAULTED law a fallback-equal byte authors
+NOTHING); the fold diff compares RENDERED values, so one seqs byte
+composes from the fallback on both pair members and the seqs value leaf
+VANISHES. The flash pair's value leaves are
+now {kv-cache-dtype, ngram-placement} plus identity; the "leaf SET ...
+unchanged" and "12 -> 20" wording above is the D26-era record.]
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
 plus identity) [2026-12-02 owner ruling, per pair: q27 stays one value plus
@@ -268,3 +279,14 @@ its numbers move — i4r-at-120 + a q27-at-40 pair (160) is SCHEDULABLE again
 on the RAM face, any two 110+-class lanes stay blocked, and the deliberate
 scale-up discipline stays load-bearing. The 150 > ~140 sentence above
 stands as the ~140-era record.]
+[2026-12-05 cf-161 D34 owner ruling, dated — the seqs ladder after the
+move above: radiance-i4r's one authored seqs env steps down to 8 and is
+then RETIRED the same day (same-day remedy dated — the owner capacity
+ruling after the live 23:05Z saturation event, EXPLORE
+§D34). 8 EQUALS the FORM's shipped fallback digit, and under the
+ENV_DEFAULTED law a fallback-equal byte authors nothing, so ALL SEVEN
+lanes again boot at seqs 8 by omission — i4r authors nothing, and the
+fold sees one fallback-composed seqs byte on every lane; by the D-16
+per-lane law that lane's receipt bar resolves 8 from the fallback and the
+boot print adjudicates (derived M ~8.4). The
+12-era and 20-era wording above stands as dated record.]

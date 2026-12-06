@@ -203,3 +203,15 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   quote-terminator in one edit script emitted `]"'` into a docstring — caught by the
   AST-parse gate after EVERY multi-file edit pass; keep that gate, never trust replace
   chains blind.
+- [test D34 wave, 2026-12-05, two records]: (1) **LANDING-SHAPE collision caught by the
+  projection law, not by a digit**: the handoff carried dev's seqs-20->8 as an EDITED env
+  line, but ENV_DEFAULTED (testlib :1521-1537) is explicit — a fallback-equal value
+  projects NO env (the D-20 re-override trap: an authored 8 would pin the lane if the chart
+  fallback ever moves). The suite stayed lawful and reddened exactly the two env-shape legs;
+  a plant-proof (remove the 2-line env pair -> 392P/0F exact) handed the repair to the dev
+  lane as a two-line deletion. Lesson for every future "value returns to the fallback" wave:
+  the env line RETIRES — handoffs should say so, and the test session must never bend the
+  projection to bless an authored fallback-equal byte. (2) Proof-plant pattern: when the
+  remaining reds are dev-side SHAPE, run the fix as a plant, prove the exact green, restore
+  by md5, and hand the plant's diff as the remedy — the battery stays honest (2F/390P named)
+  while the close-path is demonstrated, not asserted.
