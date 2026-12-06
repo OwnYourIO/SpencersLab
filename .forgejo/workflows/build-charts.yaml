@@ -24,9 +24,12 @@
 # version (V-6-3: explicit remote-tracking refspec fetch on a detached
 # checkout), so concurrent cells chain onto each other instead of racing:
 # each credit push is plain, so git itself refuses a stale head
-# (fast-forward-only, V-4) and a refused attempt re-fetches the tip,
-# RE-DERIVES the version from the new tip and the cell's own clock stamp,
-# and retries — 5 attempts, the real safety property. The opportunistic
+# (fast-forward-only, V-4) and a refused push fetches the moved tip and
+# rebases the one path-limited commit onto it (disjoint paths — run 531
+# proved the outer 5-attempt re-loop alone starves under a 75-cell
+# bootstrap storm); an attempt that exhausts its push leg re-fetches the
+# tip, RE-DERIVES the version from it and the cell's own clock stamp, and
+# retries — 8 attempts x 3 push tries, the real safety property. The opportunistic
 # per-chart concurrency group below is not: Forgejo documents concurrency
 # as best-effort and two runners may interleave runs (RESEARCH A3/V-4).
 # The tag mints at the cell's LANDED sha, never the event sha (D53: the
@@ -325,6 +328,11 @@ jobs:
           # Masterminds NewVersion and dies at helm package (D15 class).
           STAMP=$(date -u +%Y.%-m)
           LANDED=''
+          # The published index is written only by the publishers, which run
+          # AFTER the whole matrix — it cannot change inside one cell's life,
+          # so the fetch sits outside the retry loop: every second inside the
+          # loop is a second of push-contention window (run 531 sizing below).
+          curl -fsSL --retry 3 -o /tmp/published-index.yaml "$PUBLISHED_INDEX"
           # Each attempt re-derives from the REMOTE main tip — the checkout
           # is a detached HEAD, so only a remote-tracking fetch refspec reads
           # it correctly; a bare pull cannot (V-6-3). The push is plain, so
@@ -335,8 +343,26 @@ jobs:
           # cell's next version is always computed against the CURRENT tip
           # and ledger, never a stale read. No secret reference: the
           # checkout's automatic same-repo credential pushes main.
-          for attempt in $(seq 1 5); do
-            echo "credit attempt ${attempt} of 5 for charts/${chart}"
+          # CONTENTION MATH (run 531, first bootstrap fan: 75 cells on one
+          # target branch, tip moving every few seconds): the reset→push
+          # window is ~6-10 s (heal + derive + commit), so the per-attempt
+          # push loss ran ~0.8 — 18 of 75 cells died 5/5 (starvation
+          # profile: phase-locked cycles, zero backoff, every refusal
+          # re-paying the whole window). The attempt now carries a tight
+          # push leg with fetch+rebase retries: the credit commit is
+          # path-limited to charts/$chart/**, so sibling commits are
+          # path-disjoint and a rebase onto a moved tip always applies
+          # cleanly — each inner try races only its rebase→push second —
+          # and RANDOM backoff de-correlates cells rejected at the same
+          # instant. Budget 8x3 = up to 24 windows against a self-thinning
+          # storm (every winner leaves the race): at a pessimistic constant
+          # per-window loss of 0.7 that is ~2e-4 starvation per cell, and
+          # the recovery law re-covers any residue on the next fan.
+          for attempt in $(seq 1 8); do
+            echo "credit attempt ${attempt} of 8 for charts/${chart}"
+            if [ "$attempt" -gt 1 ]; then
+              sleep $((RANDOM % 8 + 1))
+            fi
             git fetch origin refs/heads/main:refs/remotes/origin/main
             git reset --hard refs/remotes/origin/main
             # The ledger read is a tag walk, so the tag set must be current
@@ -348,7 +374,6 @@ jobs:
             else
               git fetch --tags -q
             fi
-            curl -fsSL --retry 3 -o /tmp/published-index.yaml "$PUBLISHED_INDEX"
             # Per-chart lock heal on the tip (D47.1, reshaped by the credit
             # law): the credit commit carries ONLY this chart's own lock —
             # the whole-tree self-heal retired from the credit path because
@@ -506,20 +531,39 @@ jobs:
             # not mint an empty commit under set -euo pipefail; the push then
             # answers "Everything up-to-date" and the landed sha is the tip.
             git diff --cached --quiet || git commit -m "$message"
-            if git push origin HEAD:refs/heads/main; then
-              echo "credited and pushed: charts/$chart $V"
-              # The landed commit — this attempt's HEAD — is what the mint
-              # below pins: B1 or the re-looped one, never the event sha
-              # (D53: the event tail re-feeds this bump's own charts/**
-              # edits into the next detection).
-              LANDED=$(git rev-parse HEAD)
-              echo "sha=$LANDED" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+            # The push leg is the "pull before pushing" contract: on refusal,
+            # fetch the moved tip, replay this ONE path-limited commit onto it
+            # (disjoint paths — a real conflict cannot happen; if git ever
+            # says otherwise, abort the inner leg and let the outer attempt
+            # re-derive from the new tip), then push again immediately.
+            for push_try in 1 2 3; do
+              if git push origin HEAD:refs/heads/main; then
+                echo "credited and pushed: charts/$chart $V"
+                # The landed commit — the HEAD that THIS push landed — is
+                # what the mint below pins: first push or rebased replay,
+                # never the event sha (D53: the event tail re-feeds this
+                # bump's own charts/** edits into the next detection).
+                LANDED=$(git rev-parse HEAD)
+                echo "sha=$LANDED" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
+                break
+              fi
+              echo "push refused (main advanced mid-loop) — fetch+rebase, push attempt ${push_try} of 3" >&2
+              if [ "$push_try" -lt 3 ]; then
+                sleep $((RANDOM % 3 + 1))
+                git fetch --tags -q origin refs/heads/main:refs/remotes/origin/main
+                if ! git rebase --quiet refs/remotes/origin/main; then
+                  echo "build-charts: rebase onto the moved tip failed for charts/$chart — the outer attempt re-derives from the new tip" >&2
+                  git rebase --abort
+                  break
+                fi
+              fi
+            done
+            if [ -n "$LANDED" ]; then
               break
             fi
-            echo "push refused (main advanced mid-loop) — re-deriving from the new tip" >&2
           done
           if [ -z "$LANDED" ]; then
-            echo "credit did not land after 5 attempts" >&2
+            echo "credit did not land after 8 attempts" >&2
             exit 1
           fi
           case "$LANDED" in
