@@ -44,6 +44,17 @@ DERIVE the new pair from R.I4R_MEMORY (HELD_MEMORY below — one source); a leg
 still demanding 110 for i4r would be the pass-on-stale class. Every OTHER
 lane's row, fn's 110 scalar leg, and all no-helpful-re-pin teeth bite exactly
 as before.]
+[2026-12-05 human **D36 — THE OWNED BAND MOVE RIDES THE SAME PATH AGAIN, dated
+authority**: radiance-long-context ALONE moves 110Gi -> 120Gi (request==limit)
+with the RAM-ngram placement ruling on the lane that BOOTS (DECISIONS D36,
+owner CHOICE D36-A: the ram-era printed pin ~= 93.8 GiB already PASSES the
+>= 4 GiB PIN law at 110 with 16.2 GiB of slack — the move to 120 is the owner's
+CHOICE for symmetry with the resting i4r lane and seqs headroom to ~24, not
+arithmetic; boot print adjudicates under D28(6)/D30). The D33 rider's shape
+again — one lane, owner-priced, no agent discretion. The pins DERIVE the pair
+from R.LONGCTX_MEMORY (one source); a leg still demanding 110 for this lane
+would be the pass-on-stale class. Every OTHER lane's row, fn's 110 scalar leg,
+and all no-helpful-re-pin teeth bite exactly as before.]
 [cf-161 C03 re-freeze, dated: the rebased fifth lane radiance-q27-i4r keeps
 the 24Gi band — the D10 law carries verbatim across the rebase; its leg is
 designed-red naming C03 until the block lands.]
@@ -85,6 +96,11 @@ HELD_MEMORY[R.Q27_I4R_APP_NAME] = R.Q27_I4R_MEMORY
 HELD_MEMORY[R.I4R_APP_NAME] = R.I4R_MEMORY
 # C04's depth lane mirrors fn's 110Gi band too (D12: same pack, pool, posture —
 # the doubled window changes what the context COSTS, not the admitted band).
+# [2026-12-05 D36, dated: that mirroring STANDS as the labeled D12 record — the
+# owner RAM-ngram ruling moved this lane's band 110Gi -> 120Gi (DECISIONS D36,
+# CHOICE D36-A — the D33 i4r shape); the dict below DERIVES the pair from
+# R.LONGCTX_MEMORY, so the current truth flows with the constant and this
+# sentence is era from this wave on.]
 HELD_MEMORY[R.LONGCTX_APP_NAME] = R.LONGCTX_MEMORY
 
 

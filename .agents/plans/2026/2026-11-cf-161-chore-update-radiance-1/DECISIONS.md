@@ -733,6 +733,57 @@ next flip); laws banked: bracket-count scan in comment-heavy batteries; rider-ap
 convention (close the outer bracket before opening a new one) + ~10 one-char closes ride the
 next test-lane touch.
 
+## D36 (2026-12-05, ruling; scout grounding): ngram RAM placement on long-context too
+
+Owner ruling: extend RADIANCE_NGRAM_PLACEMENT=ram to radiance-long-context — the lane that
+actually BOOTES (D35), making it the fleet's first-ever ram boot. Expected shape from the
+D32 arithmetic (near-identical lanes: same pack, pool, tier, seqs-4): env ram + band pair
+110->120 + guaranteedMemoryGi mirror, 120 MANDATORY by the >=4 GiB PIN law (ram-era anon
+~111). Scout (EXPLORE §D36) grounds: (1) does 524288 ctx change any POD-RAM/gate face
+(slot charging ctx-blind? any per-token host state?); (2) fresh node MemAvailable + whether
+D35 is synced (live lc pod = first receipts); (3) 120+40 co-boot still schedulable; (4) the
+lc ram boot list (first ram echo) + rope/PLE interaction; (5) test-authority handoff
+(LONGCTX_MEMORY, D10, resting witness, receipt lane-table, relocation TABLE cell, roster/
+NOTES band cells, FLASH_PAIR_LAW fn-lc ngram leaf 5->6 + refusal-class shift, any text
+pricing only ONE ram lane).
+
+SCOUT FINDINGS (EXPLORE §D36, +358): (1) AT SEQS-4 THE 120 BAND IS NOT MANDATORY — lc ram
+prints-pinned ~93.8 GiB (pool 25.19 + tier 16.00 + store 4.40 [40 slots: keeps 9 @524288,
+per-seq 10 — the D35 console 9/36 line was WRONG, corrected] + staging 0.50 + table 47.68);
+PIN slack 16.2 GiB AT 110; break-evens 110->~15 seqs, 120->~24 (the seqs-20-era ~111 figure
+reproduces from the same formula — cross-check). OWNER CHOICE D36-A (band 120: symmetry with
+resting i4r + seqs headroom) vs D36-B (band 110: arithmetic-minimal). 524288 moves NO pod-
+RAM gate face (slot charge ctx-blind; KV VRAM-only; --kv-resident absent). (2) DEPLOY-ORDER
+TRAP U-39: guest MemAvailable 83.65 NOW (i4r still draining pre-D33 pod — D35 NOT synced;
+lc has NEVER booted); gate demand 94.3 -> booting lc-ram while i4r still holds RAM = one
+CrashLoop cycle on the public-id lane; owner leg: scale i4r down FIRST, confirm MemAvailable
+>~100, then sync/boot. Lane-less peak today 128 -> passes post-drain. (3) TWO RAM LANES CAN
+NEVER CO-BOOT: ram=DIR table sharing is RAD_E_INVAL for this host-gather pack (no sharing
+mechanism), and 2x94.3 > guest — exactly-one-boot law now also a HARD ram constraint; law
+recorded. (4) CO-BOOT LAW CORRECTION (honest): the epoch-B rider "120+40=160 <= ~171"
+OMITTED the co-tenant term every other row carries: 120+40+22.60 = 182.60 > allocatable
+172.65 -> NOT schedulable; rider corrected in-wave. (5) U-35 RE-FLAG (observation, owner's
+call stands unless contradicted): pve-gpu still prints 92.13 total / 55.57 available — a
+~94 GiB pinned-unevictable lane is NOT KSM-shrinkable (unique model weights); if the host
+print is real rather than a container-scoped exporter view, the boot risks host pressure.
+(6) U-40: fn<->lc pair plant-axis moves (ngram joins value_leaves making authored 5->6);
+axis choice is the test lane's with candidates in §D36.
+
+OWNER CHOICE RESOLVED: **D36-A — band 120 Gi** (symmetry with the resting i4r lane + seqs
+headroom to ~24). Wave shape: lc env ram + pair 110->120 + guaranteedMemoryGi mirror; host
+pool/tier untouched; co-boot corrections + boot-order (U-39) ride as dated riders; two-ram-
+lane co-boot recorded as HARD engine constraint.
+LANDED as D36-WAVE (2026-12-05, APPROVED round 1 — machine-proven: render delta = exactly
+the lc lane, six siblings byte-identical; battery 392P/0F + 521P/9S, receipt rc 0/rc 1x7,
+six guards rc 0, cf160-pointers rc 1 base-verified PRE-EXISTING, surface+M9, aislop 0/0):
+env ram + pair 120 + mirror; co-boot law corrected at EIGHT sites (grep-the-phrase law
+banked); console six-point RAM boot rider (keeps 9/10-per-seq/40 slots); pair-law fn-lc
+authored 6 with plant axis re-forged to HOST_POOL_MIB=43000 (U-40, §D36 rationale); AC7
+pass-on-stale leg repaired to derived EXACTLY-7 census; teeth incl. one-sided-band import
+death. Non-blocking carries: console swap-cell class wording + 7 pre-existing unclosed
+riders ride next test-lane touch. First ram boot = owner legs U-39 (drain i4r first,
+MemAvailable >~100) + six-point PRE-LEG read.
+
 ## Owner batched round — dispositions (2026-11-30)
 
 - 2026-11-30 human **Q1 (catalog ladder) — RULED, recommendation adopted VERBATIM**: the

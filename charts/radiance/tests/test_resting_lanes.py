@@ -256,7 +256,15 @@ def test_d29_default_shape_boots_exactly_one_lane():
     data every resting leg reads) and pins: exactly one booted row, it agrees
     with its spec flag, every other lane rests, and the booted lane carries the
     110+-class band — a second boot, a zero-boot shape or a spec/table split all
-    still redden.]"""
+    still redden.]
+    [2026-12-05 owner ruling D36, dated: the boot lane itself rides a 120Gi pair
+    now (its own RAM-ngram ruling, CHOICE D36-A) — the leg's >= 110 bar DERIVES
+    the band and stays green either way; and the "150 and 160 possible again on
+    ~171" line above takes its co-tenant correction: the node books 22.60 GiB
+    of standing co-tenant requests (46 non-radiance pods), so 120 + 40 + 22.60
+    = 182.60 > 172.65 allocatable — the pair fits only a DRAINED node (160 <=
+    172.65); the exactly-one-boot law is unchanged, the radiance_testlib Q9
+    rider is the ledger home.]"""
     assert set(R.D29_DEFAULT_REPLICAS) == {"radiance", R.Q27_APP_NAME} | set(LANE_NAMES), (
         f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the seven-lane roster — "
         "a lane missing from the ruled defaults hides its boot state from every leg"
@@ -296,7 +304,9 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
         f"C05: {name} memory {req.get('memory')!r}, want {spec['memory']!r} "
         "(the 110Gi class is the fn working set this lane re-boots; the q27 trio rides its "
         "RULED band — 24Gi adjudicated era, 40Gi since [2026-12-03 D27]; radiance-i4r rides "
-        "its OWN ruled 120Gi since [2026-12-05 D33: the RAM-ngram PIN-law band])"
+        "its OWN ruled 120Gi since [2026-12-05 D33: the RAM-ngram PIN-law band]; "
+        "radiance-long-context rides its OWN ruled 120Gi since [2026-12-05 D36: its own "
+        "RAM-ngram ruling — owner CHOICE D36-A, symmetry + seqs headroom])"
     )
     # cf-161 C04 repair (targeted per coord, ban lifted for this leg only):
     # the claim KEY is per-lane — the TP1 lanes ride the W7900 pool, the TP2

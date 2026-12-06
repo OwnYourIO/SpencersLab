@@ -80,7 +80,7 @@ LANES = (
     "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
     "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 20 (owner 2026-12-02 admission ruling 12, raised to 20 by the 2026-12-03 D26 session-cap ruling). [2026-12-05 D34, dated: the capacity ruling back to 8 RETIRED that env line — fallback-equal authors nothing (the ENV_DEFAULTED/D-20 law) — the 12/20 wordings above were the lane's only env-authoring window at that point. [2026-12-05 D35, dated: the capacity cap RE-AUTHORED this lane's env at 4 — below the fallback, so the ENV_DEFAULTED law requires the line again; the bar resolves to 4 THROUGH that env while the five no-env lanes ride the fallback 8. The read-don't-write law (D-16) is untouched — author a lane env and its bar follows, never the reverse.]]
-    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)]
+    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)] [2026-12-05 D36, dated: authors RADIANCE_NGRAM_PLACEMENT ram — the default boot IS the fleet's first ram boot — and rides the 120Gi pair (owner CHOICE D36-A)]
 )
 
 FN_LANE = "radiance"
@@ -171,7 +171,7 @@ ITEMS = (
     (1, "DIAG_OK", "DIAG_MISMATCH", "the /diagnostics config echo shows the served --max-model-len"),
     (2, "VRAM_OK", "VRAM_MISSING", "the VRAM-split lines (weights vs KV pool per card)"),
     (3, "POOL_OK", "POOL_MISSING", "the 'kv: the pool backs N% ... M full-length sessions' line — parsed per lane: M >= that lane's configured --max-num-seqs (the FORM fallback, the lane's RADIANCE_MAX_NUM_SEQS env override) is the machine bar — all five lanes; N% is the owner's read (a warning when < 100, never a bar)"),
-    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held band — 110Gi-class + q27 trio 40Gi + radiance-i4r 120Gi ([2026-12-03 D27: trio moved 24Gi -> 40Gi by owner ruling; [2026-12-05 D33]: i4r moved 110Gi -> 120Gi with the RAM-ngram PIN law; the old wordings are era]) (the limit - printed-pinned >= 4 law)"),
+    (4, "PIN_OK", "PIN_FAIL PIN_MISSING", "the pinned line vs the held band — 110Gi-class + q27 trio 40Gi + radiance-i4r 120Gi + radiance-long-context 120Gi ([2026-12-03 D27: trio moved 24Gi -> 40Gi by owner ruling; [2026-12-05 D33]: i4r moved 110Gi -> 120Gi with the RAM-ngram PIN law; [2026-12-05 D36]: long-context moved 110Gi -> 120Gi with its own RAM-ngram ruling, owner CHOICE D36-A; the old wordings are era]) (the limit - printed-pinned >= 4 law)"),
     (5, "SLOTS_OK", "SLOTS_MISSING", "the checkpoint-slot count (log-scaled)"),
     (6, "WARN_OK", "WARN_MISSING", "the prefix-cache tier warning (the TP2 either/or)"),
     (7, "MEM_OK", "MEM_FAIL MEM_MISSING", "memory.peak + oom_kill=0"),
@@ -235,6 +235,13 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # dated: that next band move LANDED — radiance-i4r's row 110 -> 120 with the
 # RAM-ngram PIN law (DECISIONS D32/D33); the import cross-check proves the
 # literal and I4R_MEMORY moved TOGETHER, a one-sided edit dies at import.]
+# [2026-12-05 D36, dated: the SECOND such move LANDS — radiance-long-context's
+# row 110 -> 120 with this lane's own RAM-ngram ruling (DECISIONS D36, owner
+# CHOICE D36-A: 110 funds the ~93.8 GiB printed pin with 16.2 GiB of slack;
+# 120 buys symmetry with the resting i4r lane and seqs headroom — the CHOICE
+# rides the owner bracket in services values, the boot print adjudicates); the
+# import cross-check below proves the literal and LONGCTX_MEMORY move
+# TOGETHER, a one-sided edit dies at import.]
 for spec in \
   "radiance|110|qwen3.8-flash-next-radiance|262144" \
   "radiance-q27|40|qwen3.8-27b-radiance|262144" \
@@ -242,7 +249,7 @@ for spec in \
   "radiance-q27-tp2|40|qwen3.8-27b-radiance-tp2|262144" \
   "radiance-q27-i4r|40|qwen3.8-27b-radiance-i4r|262144" \
   "radiance-i4r|120|qwen3.8-flash-next-radiance-i4r|262144" \
-  "radiance-long-context|110|qwen3.8-flash-next-radiance-long-context|524288"
+  "radiance-long-context|120|qwen3.8-flash-next-radiance-long-context|524288"
 do
   name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; rest=${rest#*|}; id=${rest%%|*}; ctx=${rest#*|}
   log=tests/radiance-receipt/$name.log

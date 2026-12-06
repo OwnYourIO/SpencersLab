@@ -67,6 +67,15 @@ import radiance_testlib as R
 # fractional-class law above are untouched. [2026-12-05 D35, dated: FIVE
 # fallback lanes now — the two capped lanes author 4; the fractional-class
 # law above stands.]
+# [2026-12-05 cf-161 D36, dated — ERA FIXTURE, NOT AN AUTHORITY: these held
+# bytes synthesize boot logs for the gate legs and carry their ERA, not the
+# ruled band (radiance-i4r 110 = pre-D33, radiance-long-context 110 = pre-D36
+# — both lanes ride ruled 120Gi bands in radiance_testlib now). The real
+# command block is import-pinned against the testlib pair table by
+# receipt_gate's cross-check; this fixture map deliberately stays OUTSIDE it —
+# the D33 proof: the i4r entry rode 110 through the band move with the suite
+# green, so moving bytes here would decide nothing that the cross-check does
+# not already pin.]
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
             "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
             "radiance-i4r": "110", "radiance-long-context": "110"}
@@ -878,11 +887,22 @@ def test_c05_block_surface_seven_lanes_both_ctx_and_both_items():
     block = G.RECEIPT_COMMAND_BLOCK
     for lane in (*G.LANES, R.I4R_APP_NAME, R.LONGCTX_APP_NAME):
         assert f'"{lane}|' in block, f"C05 AC7: the block does not enumerate {lane}"
-    spec_lines = [ln for ln in block.splitlines() if "|110|" in ln or "|24|" in ln]
-    ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1)
-            for ln in spec_lines if len(ln.split("|")) >= 4 and _rx.match(r"\s*(\d+)", ln.split("|")[3])]
-    assert ctxs.count(str(R.LONGCTX_CTX)) == 1, \
-        f"C05 AC7: exactly one lane may spell the 524288 figure, found {ctxs}"
+    # [2026-12-05 cf-161 D36, dated — the ctx census DERIVED, the held-band
+    # digit needles retired]: this leg used to SELECT the spec lines through
+    # "|110|"/"|24|" literals — the 24Gi needle died at D27 and the last
+    # "|110|" spec line died at D36 (radiance-i4r and radiance-long-context
+    # both ride ruled 120 pairs now), so the era filter starved the census it
+    # claimed to read. The law is what the docstring always spelled: parse
+    # EVERY name|held|id|ctx line, then count ctx figures across all seven.
+    spec_lines = [ln for ln in block.splitlines() if _rx.match(r'\s*"[a-z0-9-]+\|\d+\|', ln)]
+    assert len(spec_lines) == 7, (
+        f"C05 AC7: the block spells {len(spec_lines)} name|held|id|ctx spec lines, want "
+        "EXACTLY 7 — the census walker reads every lane, never a band-digit subset")
+    ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1) for ln in spec_lines]
+    assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 6 \
+        and ctxs.count(str(R.LONGCTX_CTX)) == 1, \
+        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure six times and the " \
+        f"524288 EXACTLY once — exactly one lane may spell the doubled window"
     assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"
     assert "NO_ROPE" in block, "C05 AC7: the block must EMIT the explicit NO_ROPE marker when absent"
     assert 'if [ "$name" = "radiance" ]' in block, "C05 AC7/D9(b): the smoke stays fn-only"

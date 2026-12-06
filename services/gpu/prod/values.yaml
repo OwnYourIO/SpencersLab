@@ -1896,6 +1896,16 @@ radiance:
               # face; any two 110+-class lanes stay blocked; the deliberate
               # scale-up discipline is UNCHANGED. The 150 > ~140 row above
               # stands as the ~140-era record.]
+              # [2026-12-05 cf-161 D36, dated — CO-BOOT LAW CORRECTION of the
+              # epoch-B rider above (annotate never rewrite): that "160 is
+              # SCHEDULABLE" verdict dropped the co-tenant term every other
+              # row carries. The node books 22.60 GiB of standing requests
+              # across 46 non-radiance pods, so the honest sum is 120 + 40 +
+              # 22.60 = 182.60 against an allocatable of 172.65 (measured
+              # exactly; the rider's ~171 was low) — NOT schedulable. The pair
+              # fits only a drained node (160 <= 172.65). The law and the
+              # scale-up discipline are unchanged; only the rider's verdict was
+              # the arithmetic slip. EXPLORE §D36 carries the census.]
               # [2026-11-30 cf-161 C04 — annotate, never rewrite: the W7900
               # repoint (owner Q5 ruling) inverts this co-boot row — both TP1
               # lanes now claim the single-card amd.com/gpu-w7900 pool, so
@@ -2294,6 +2304,18 @@ radiance-q27:
               # blocked; the deliberate scale-up discipline is UNCHANGED,
               # still load-bearing. The 150 > ~140 arithmetic above stands
               # as the ~140-era record.]
+              # [2026-12-05 cf-161 D36, dated — CO-BOOT LAW CORRECTION of the
+              # epoch-B rider above, the fleet's one statement of it (annotate
+              # never rewrite): the "(160) is SCHEDULABLE again" verdict
+              # omitted the co-tenant term every other row in this file and in
+              # the roster table carries. Live census: 22.60 GiB of standing
+              # requests over 46 non-radiance pods, so the row is 120 + 40 +
+              # 22.60 = 182.60 against 172.65 allocatable (181035592Ki exactly,
+              # not ~171) — it Pends, and it fits only with the co-tenants
+              # drained. The law (exactly one 110+-class boot, deliberate
+              # scale-up) is unchanged; the rider's verdict was arithmetic, and
+              # this bracket is its correction wherever the 160 row is echoed.
+              # EXPLORE §D36 holds the pod-by-pod read.]
               - name: RADIANCE_PREFIX_CACHE_MIB
                 value: "16384"
               # [2026-12-03 cf-161 D26 — TTL 0: the lane keeps retained
@@ -2570,6 +2592,15 @@ radiance-flash-tp1:
               # blocked and the deliberate scale-up discipline is UNCHANGED.
               # This TP1 row stays claim-blocked on the one-card pool
               # whatever the RAM face says.]
+              # [2026-12-05 cf-161 D36, dated — CO-BOOT LAW CORRECTION of the
+              # epoch-B rider above (annotate never rewrite): that SCHEDULABLE
+              # verdict priced only the two lanes. Add the co-tenant term every
+              # other row carries — 22.60 GiB of standing requests on this node
+              # — and the pair is 120 + 40 + 22.60 = 182.60 over 172.65
+              # allocatable: NOT schedulable as the fleet stands today. The
+              # verdict flips only if the co-tenants drain. The 160 ≤ ~171
+              # arithmetic above stands as the drained-node reading; EXPLORE
+              # §D36 carries the census.]
               # [2026-11-30 cf-161 C04, annotate never rewrite: the co-boot row
               # above was the SHARED-pool era; on the W7900 the pair is
               # claim-blocked (both TP1 lanes claim the one-card pool). The
@@ -3472,7 +3503,12 @@ radiance-long-context:
     # the four authored leaves actually fund. The fn block above owns the
     # ledger prose (the cf-160 Q9 re-derivation and the printed-budget class
     # law); this scalar mirrors its number, and the boot print owns the value.
-    guaranteedMemoryGi: 110
+    # [2026-12-05 cf-161 D36 — owner choice D36-A, dated: the scalar moves
+    # 110 -> 120 to follow this lane's pair, whose resources bracket below owns
+    # the PIN-law arithmetic. The move is the owner's CHOICE — symmetry with
+    # the resting radiance-i4r lane and seqs headroom — and not arithmetic:
+    # 110 funds the ram-era printed pin on its own. Boot print governs.]
+    guaranteedMemoryGi: 120
     # cpuCores: 8 — fn's cores, mirrored; nothing is inherited (cf-143 D26).
     cpuCores: 8
     controllers:
@@ -3512,6 +3548,16 @@ radiance-long-context:
         # law: the boot print adjudicates (the acceptance console's D35
         # rider carries the new boot-expectation list, and the D33 ram
         # PRE-LEG has no subject on this lane — disk-era boot class).]
+        # [2026-12-05 cf-161 D36 — owner ruling, dated: this lane authors the
+        # RAM n-gram placement, so the "no subject — disk-era boot class"
+        # clause above closes as the pre-D36 era record: THIS is the fleet's
+        # first ram boot. U-39 BOOT ORDER (EXPLORE §D36): the placement gate
+        # needs ~94.3 GiB node-available while the pre-sync node still carries
+        # i4r's ~61.5 GiB pin (guest MemAvailable ~83.65 at the scout read),
+        # so the owner takes i4r DOWN and reads MemAvailable >~ 100 GiB before
+        # this boot — else expect ONE CrashLoop cycle ("cannot be held in
+        # memory as a locked copy") on the lane the fleet-default id routes
+        # to.]
         replicas: 1
         containers:
           radiance:
@@ -3645,8 +3691,29 @@ radiance-long-context:
               # present because this lane shares fn's family.
               - name: RADIANCE_PLACEMENT
                 value: expert_tiered
+              # [2026-12-05 cf-161 D36 — owner ruling, dated: this byte moves
+              # disk -> ram, the same posture the resting radiance-i4r lane has
+              # held since D33, and it makes the fleet's DEFAULT BOOT a ram
+              # boot — the first this fleet has ever run. What it buys: the
+              # steady-state table READS end (the weights stay on disk —
+              # capacity is the weights, the table is the pinned tier, D32
+              # law). Printed pin lands ~= 93.8 GiB: host pool 25.19 + prefix
+              # tier 16.00 + the auto checkpoint store 4.40 + step staging 0.50
+              # + the 47.68 GiB table. The store term is the corrected seqs-4
+              # reading, not the D35 list's figure — geometric-backoff keeps 9
+              # at the 524288 window, so 10 a sequence, 40 slots (EXPLORE §D36
+              # replays the ladder against the live 262144 print). Cost: boot
+              # +12-40 s (the table pins at boot); expected win decode +2-8%,
+              # best ~3% (RESEARCH Round 5 band). TWO RAM LANES CAN NEVER
+              # CO-BOOT: ram pins a PRIVATE locked copy — v2.4.1 returns
+              # RAD_E_INVAL for ram=DIR table sharing on this host-gather pack
+              # — so a second ram lane costs another 47.68 GiB and 2 x 94.3
+              # GiB of node demand is more than the guest holds. The
+              # exactly-one-boot law (D29) is therefore a HARD RAM constraint
+              # now, not only a claim-math one. Host pool 24576 and prefix tier
+              # 16384 stay UNTOUCHED per ruling; the boot print adjudicates.]
               - name: RADIANCE_NGRAM_PLACEMENT
-                value: disk
+                value: ram
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
                 value: "3"
               - name: RADIANCE_MAX_NUM_BATCHED_TOKENS
@@ -3668,13 +3735,28 @@ radiance-long-context:
               # lane are the pairs the co-boot table books NO on both channels
               # (2 + 2 over a pool of 2, and 110 + 110 + ~25 over the
               # 137.5-class premise).
+              # [2026-12-05 cf-161 D36 — owner choice D36-A, dated: the pair
+              # moves 110Gi -> 120Gi, request==limit kept EQUAL (Guaranteed
+              # law). 120 is a CHOICE, not arithmetic: with the n-gram table
+              # RAM-resident (the env entry above) this lane's printed pin is
+              # ~= 93.8 GiB, so the >= 4 GiB PIN law (receipt_gate: limit minus
+              # printed-pinned) already passes at 110 — with 16.2 GiB of slack.
+              # 120 buys symmetry with the resting i4r lane and seqs headroom
+              # to ~24 (the 110 break-even is seqs ~15). Gates: the node face
+              # wants ~= 94.3 GiB node-available (the U-39 ordering rider at the
+              # replicas block is the owner leg), the cgroup face passes at this
+              # pair. Host pool 24576 + prefix tier 16384 UNTOUCHED per ruling.
+              # The co-boot rows above only grow (fn + this lane 110 + 120 +
+              # ~25; radiance-i4r + this lane 120 + 120 + ~25) — every
+              # no-co-boot verdict stands and claims close them first. The
+              # 110Gi-class prose above stands as the D12-era record.]
               requests:
                 cpu: "8"
-                memory: "110Gi"
+                memory: "120Gi"
                 amd.com/gpu-r9700: "2"
               limits:
                 cpu: "8"
-                memory: "110Gi"
+                memory: "120Gi"
                 amd.com/gpu-r9700: "2"
 
 # Owner ask 2026-11-30 (cf-161, RULED 2026-12-01 D18): "update the radiance

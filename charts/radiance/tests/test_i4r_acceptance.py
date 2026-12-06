@@ -295,15 +295,24 @@ def test_c04_long_context_pair_fold_kv_ctx_rope_and_identity():
     # [2026-12-05 owner ruling D35, dated]: seqs 4 authored (capacity cap) adds
     # the max-num-seqs value leaf (fn 8 <-> lc 4) — five authored differences,
     # the rope byte stays the only structural (added) leaf.
+    # [2026-12-05 owner ruling D36, dated — the D33 i4r precedent]: the RAM-
+    # ngram ruling adds the PAIRED ngram-placement leaf — fn keeps the fallback
+    # disk, the depth lane authors ram (LONGCTX_NGRAM_PLACEMENT) — the values
+    # derive from the two ruled profiles and the authored count moves five ->
+    # six. The leg's name keeps the C04 three-leaf era; this rider is the
+    # current law.
     _fold_leg(FN_LANE_KEY, R.LONGCTX_APP_NAME,
               {"kv-cache-dtype": ("i8", R.LONGCTX_KV_DTYPE),
                "max-model-len": (str(R.I4R_CTX), str(R.LONGCTX_CTX)),
-               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.LONGCTX_MAX_NUM_SEQS)},
+               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.LONGCTX_MAX_NUM_SEQS),
+               "ngram-placement": (R.FULL_PROFILE["--ngram-placement"],
+                                   R.LONGCTX_NGRAM_PLACEMENT)},
               {"rope-scaling"},
-              "same pack, depth lane: the ruled five authored differences, the rotary the "
-              "only added leaf (chunks/C04.md + D35)")
+              "same pack, depth lane: the ruled six authored differences, the rotary the "
+              "only added leaf (chunks/C04.md + D35 + D36)")
     law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
-    assert law["value_leaves"] == {"kv-cache-dtype", "max-model-len", "max-num-seqs"} \
+    assert law["value_leaves"] == {"kv-cache-dtype", "max-model-len", "max-num-seqs",
+                                   "ngram-placement"} \
         and law["added_leaves"] == {"rope-scaling"}
     diff = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME)
     rope_vals = [v for p, v in diff["only_var"].items() if p == ROPE_LEAF]
@@ -314,10 +323,12 @@ def test_c04_long_context_pair_fold_kv_ctx_rope_and_identity():
 def test_c04_long_context_pair_plants_redden_both_ways():
     """Both plants on the depth pair: erasing the rope (the env removed) must
     fall OUT of the allowed added set — the pair law refuses a lane that lost
-    its own axis; planting an ngram move must fall out of the value set
+    its own axis; planting an undeclared axis must fall out of the value set
     [2026-12-05 D35, dated: the seqs plant this docstring shipped with became
     ruled data — seqs 4 is a declared leaf now — the outside-set plant moved to
-    the ngram axis below]."""
+    the ngram axis below; 2026-12-05 D36, dated: the ngram plant became RULED
+    data in turn — the depth lane authors ram now — and the outside-set plant
+    moved again, to the host-pool axis (U-40)]."""
     law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
     no_rope = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
                                var_env={"RADIANCE_ROPE_SCALING": None})
@@ -326,16 +337,20 @@ def test_c04_long_context_pair_plants_redden_both_ways():
         "the depth lane's rope disappeared and the fold still conformed — the added-leaf "
         "half of the pair law is not enforced"
     )
-    # [2026-12-05 owner ruling D35, dated]: the seqs plant this leg shipped with
-    # became RULED data (seqs 4 is now a declared leaf) — the outside-set plant
-    # moves to the ngram axis, which this pair never declares: the depth lane
-    # keeps the fallback disk, so a planted ram is a smuggled fifth value leaf.
+    # [2026-12-05 owner ruling D36, dated — U-40 RE-FORGE]: the ngram-ram plant
+    # this leg shipped since D35 is DECLARED data now (D36 authored the lane's
+    # ram byte, ngram-placement joined the value leaves), so the smuggled-axis
+    # tooth moves to the host-pool axis: 24576 family-wide, "Host pool 24576
+    # ... UNTOUCHED per ruling" from D32 through D36 — no ruling has ever let a
+    # TP2 lane author its own pool. The plant byte 43000 is the pool the TP1
+    # sibling radiance-flash-TP1 actually rides: a real smuggle shape, planted
+    # outside every set this pair declares.
     smuggled = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
-                                var_env={R.ENV_PREFIX + "NGRAM_PLACEMENT": "ram"})
+                                var_env={R.ENV_PREFIX + "HOST_POOL_MIB": "43000"})
     moved = _leaves_of(smuggled["value_deltas"])
     assert moved - law["value_leaves"], \
-        f"a planted ngram move stayed inside the allowed set {sorted(moved)} — the pair law " \
-        f"must refuse any axis it does not declare (D35 re-forged from the seqs era)"
+        f"a planted host-pool move stayed inside the allowed set {sorted(moved)} — the pair law " \
+        f"must refuse any axis it does not declare (D36 re-forged from the ngram era)"
 
 
 def test_c04_long_context_one_line_input_edits():

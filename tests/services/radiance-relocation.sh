@@ -177,6 +177,14 @@ doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
 # the ~111 GiB runtime anon); the six sibling cells are unmoved. Python-side
 # authority is radiance_testlib.I4R_MEMORY (bash-twin law again); p4's memory
 # comparison stays byte-identical.]
+# [2026-12-05 D36, dated: the long-context MEM cell re-pins 110Gi -> 120Gi with
+# the owner RAM-ngram ruling on the lane that BOOTS (DECISIONS D36, owner
+# CHOICE D36-A — 110 funds the ~93.8 GiB printed pin with 16.2 GiB of slack;
+# 120 buys symmetry with the resting i4r lane and seqs headroom; boot print
+# adjudicates); the five other cells are unmoved. Python-side authority is
+# radiance_testlib.LONGCTX_MEMORY (bash-twin law again); p4's memory comparison
+# stays byte-identical, and p4's pair-skew sed tooth stays fn-scoped: the
+# FIRST memory: "110Gi" hit is fn's block, above every flash sibling.]
 TABLE = {
     "radiance":         {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
@@ -198,7 +206,9 @@ TABLE = {
                      "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     # C04's depth lane: fn's pack at the DOUBLED window — the first per-lane
     # RADIANCE_MAX_MODEL_LEN divergence in the fleet (524288 via yarn:2).
-    "radiance-long-context": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
+    # [2026-12-05 D36: mem cell 110Gi -> 120Gi, owner RAM-ngram ruling on the
+    # boot lane (DECISIONS D36, CHOICE D36-A) — see the TABLE-head rider.]
+    "radiance-long-context": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("120Gi", "120Gi"),
                               "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9",
                               "ctx": "524288"},
 }

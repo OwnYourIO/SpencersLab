@@ -2181,3 +2181,361 @@ missing GPU exporter as a standing owner leg (U-36).
   re-fetch `codeberg.org/StillDeadcode/radiance/archive/v2.4.1.tar.gz` before the next source read.
 * Not researched here (needs `agent-research` if wanted): whether upstream radiance has since
   changed the default of `--prefill-room-gate`, and what other deployments price for it.
+
+## D36 ngram-RAM on long-context ground-read — the band verdict, the node face, and the first ram boot (2026-12-06, agent-explore, v2.4.1 tag source + live pod + live TSDB + repo, read-only)
+
+Brief: DECISIONS **D36** (owner ruling, scout-grounding) — extend `RADIANCE_NGRAM_PLACEMENT=ram`
+to `radiance-long-context`, the lane that actually BOOTES since D35, making it the fleet's
+first-ever ram boot. Read first: this file §D32 (the placement gate, host-pool semantics, epoch
+B) and §D34 (boot receipts, seqs), DECISIONS D32/D35/D36. Surfaces used: `readonly-gpu-kubernetes`
+(`pods_list_in_namespace`/`pods_get`/`pods_log` tail 6000 = the whole container log, 4011 lines),
+`readonly-global-grafana` (datasource uid `prometheus`, instant + range `query_prometheus`), the
+v2.4.1 tag tree at `/tmp/opencode/rad/radiance` (present this run; §D32's line numbers verified
+unchanged — the gate is still `resolve_table_placement` [engine_bringup.cpp:530-783], `lockable_room`
+still [:316-357]), and repo reads on branch `cf-161-chore-update-radiance-1` (tip f9b6e1a8b, D35).
+**Every live figure below is stamped 2026-12-06T01:22-01:26Z** (session clock; `date -u` at read
+start = 2026-12-06T01:22:30Z).
+
+**HEADLINE (four corrections to the brief's premises, all grounded):**
+1. **120 is NOT mandatory for the long-context lane.** The PIN law (`limit − printed-pinned ≥ 4`,
+   receipt_gate.py ITEMS[4] :174 + the awk :293) prices the lane's OWN seqs, and this lane authors
+   seqs **4**: the checkpoint store is 40 slots = **4.40 GiB**, not i4r's boot-time 180 = 19.82 GiB.
+   Ram-era
+   printed-pinned ≈ **93.8 GiB** → **16.2 GiB slack at the 110 band**, four times the law. The
+   "120 MANDATORY / anon ~111 GiB" arithmetic is the **seqs-20-era record** — the same correction
+   D34 already banked for i4r ("at 72 slots … comfortably met even at 110", roster row).
+2. **The doubled window changes almost nothing at the POD-RAM faces.** The gate's `host_late`
+   charges the slot store at `kCheckpointSlotsFloor` = 8 slots regardless of seqs AND regardless of
+   ctx (engine_bringup.cpp:2226-2233, mem/prefix.h:186) → **node demand stays 94.3 GiB, ctx-blind**.
+   ctx enters only post-gate, and only LOGARITHMICALLY: `geometric-backoff`'s hold grows 8 → 9 when
+   the window doubles, so per-seq 9 → 10 and the store 36 → **40 slots (+0.44 GiB)**, not 2×. The
+   K/V store is VRAM-only on this pack (`--kv-resident` absent → `kvstream_configure` returns with
+   no host mirror [core/kvstream/bringup.cpp:31-38]); there is no per-token host state at all.
+   **The D35 boot list's "checkpoint slots auto 9/seq = 36" is arithmetically wrong for THIS lane:
+   the print will read 10/seq = 40** (proof below).
+3. **The node face is the whole risk, and it is an ORDERING problem, not a band problem.** Live
+   guest MemAvailable **83.65 GiB** with i4r still running; the gate needs **94.3**. The lane-less
+   peak today printed **128.05 GiB** (22:00:12Z, the reboot window), so the boot passes with ~34 GiB
+   of margin *after i4r is gone* and refuses *while it drains* (grace 180 s, engine drains 60-120 s).
+4. **`ram=DIR` table sharing is REFUSED for this pack** — v2.4.1 returns `RAD_E_INVAL` for it when
+   the n-gram gather is host-side, which it is here ("embed_lookup_q has host kernels only")
+   [engine_bringup.cpp:632-637]. A ram lane pins a **private locked copy**; two ram lanes cost
+   2 × 47.68 GiB, they can never share one table.
+
+### Q1 — THE BAND: does lc at ram need 110 → 120? **No. 110 funds with ~16 GiB of PIN slack.**
+
+Recomputed for THIS lane from the live i4r boot print (same pack, same pool 24576, same tier
+16384, same TP2 — the only differences are ctx 524288 and seqs 4):
+
+| Term | i4r live print (disk, seqs 20) | lc at ram, seqs 4 | Source / proof |
+|---|---|---|---|
+| host pool + embedding (gate pool term) | 25.19 GiB | **25.19 GiB** | §D32 Q1/Q2; `host_pool` budgets 12.59/12.54 GiB a rank (boot) |
+| prefix host tier | 16.00 GiB | **16.00 GiB** | `RADIANCE_PREFIX_CACHE_MIB` 16384, tp-free |
+| checkpoint slot store | **19.82** GiB (180 × 112.73 MiB) | **4.40** GiB (40 × 112.73 MiB) | boot: "auto: 180 … 9 a sequence … keeps 8 for a 262144-token session at a 4096-token interval"; lc = keeps **9** for 524288 → per-seq **10** × 4 |
+| step staging + misc pinned | ~0.50 GiB | **~0.50 GiB** | boot: "483.35 MiB pinned staging ring … a rank" |
+| n-gram table | 0 (mapped/file) | **+47.68 GiB** pinned | boot: "mapped 47.68 GiB" under disk; ram = "copied into locked memory" |
+| **printed-pinned** | **61.51 GiB** (printed) | **≈ 93.8 GiB** | `pinned by this process 61.51 GiB`; cross-check: at seqs 20 the same sum gives 61.51 + 47.68 = **109.2** = §D32/§D33's "~111 GiB" ✓ |
+| + non-pinned anon (arenas/stacks) | WS 64.37 vs 61.51 pinned → **≈ +2.9** | **≈ 96.7 GiB WS** | `container_memory_working_set_bytes` 64.37 (i4r, now) |
+| **PIN slack at 110** | — | **16.2 GiB ≥ 4 → PASS** | receipt_gate.py ITEMS[4] :174 + the awk :293 `limit − printed ≥ 4` |
+| **PIN slack at 120** | — | 26.2 GiB → PASS | same law |
+
+**Slot-count proof (the ctx question, answered by replay, not by reading).** The store count is
+`checkpoint_slots_auto` = `max_seqs × (policy.held(ctx, interval) + 1)` [core/mem/prefix.cpp:173-195],
+`held()` being a ladder walk over `GeometricBackoff::select` [prefix.cpp:108-125,142-157], and
+`ctx = max_ctx` ← `--max-model-len` [config.cpp:796, engine_bringup.cpp:4947], `interval = 4096`
+(boot: "checkpoint interval 4096"), policy default `geometric-backoff` [rad_core.h:1136]. I
+re-implemented both functions verbatim and reproduced the live print BEFORE trusting the new
+figure: `held(262144, 4096) = 8` → per-seq 9 → **180 at seqs 20 (matches the print byte-for-byte)**,
+`held(262144,4096)` at seqs 4 → 36, and **`held(524288, 4096) = 9` → per-seq 10 → 40 slots at
+seqs 4 = 4.40 GiB**. The `share` cap (`MemTotal/8` = 21.58 GiB = 196 slots [engine_bringup.cpp:4998-5001])
+and `room` do not bind at 40, so bound = Want and the print will read 40. Slot BYTES are ctx-blind:
+one slot is every rank's linear-state shard (112.73 MiB, "56.37 MiB a rank" in the prefix line),
+sized from the KV group plans, not from the window.
+
+**Gate faces for lc at ram, all three re-computed (identical to §D32's shapes):**
+* node face `MemAvailable − still − margin ≥ need`: `still` = 25.19 + 16.00 + host_late **1.0**
+  (8-slot floor 0.88 + arenas ~0.1 — ctx-blind, seqs-blind) = **42.7**; + margin 4 + need 47.68 →
+  **demand 94.3 GiB, unchanged by the doubled window**;
+* cgroup face `room − still − margin ≥ need` at the 110 pair: room ≈ 106-108 at gate time (§D32) →
+  PASSES, as it always did — the band was never this gate's face;
+* runtime PIN face: PASS at 110 (16.2) and at 120 (26.2).
+* One SECOND host check exists that §D32 did not price — the store's own sizing/open
+  (`size_checkpoint_store` → `room_with(margin)` → `lockable_bytes`, and the re-check before
+  `ck_store_.open` [engine_bringup.cpp:4957-5002, 5190-5200]). Arithmetic: after pool+table are
+  pinned, the 110 pair leaves ≈ 110 − 73 − 16 − 4 ≈ **17 GiB** of room → the 4.40 GiB store fits
+  comfortably (at seqs 20 it would NOT have — 19.82 > 17 — the same shape that made 120 the right
+  call for i4r's seqs-20 era). Arithmetic, print-adjudicated.
+
+**Sensitivity (why the owner may still want 120):** printed-pinned(seq s) ≈ 89.37 + 1.1009·s.
+At **110** the 4-GiB PIN law holds to **seqs ≈ 15**; at **120** to **seqs ≈ 24** (the `share` cap
+binds first anyway). So 110 is right at seqs 4 and becomes wrong again if the owner raises seqs
+past ~12; 120 buys that headroom and keeps the two 110+-class siblings byte-symmetric, at the cost
+of 10 GiB of node headroom and a much bigger test-authority sweep. **Verdict: 120 is a CHOICE
+(headroom + symmetry), not an arithmetic requirement; the arithmetic requires ≥ 4 GiB of slack and
+delivers 16.2 at 110.**
+
+### Q2 — NODE FACE NOW (2026-12-06T01:22-01:26Z stamps; the epoch-B guest facts still stand)
+
+| Fact | Value | Source (all read this run) |
+|---|---|---|
+| guest MemTotal | **172.65 GiB** (epoch-B figure UNCHANGED) | `node_memory_MemTotal_bytes{instance="gpu",job="integrations/node_exporter",cluster="gpu"}` |
+| guest MemAvailable | **83.65 GiB** (83.52 two minutes later; min 45.30 / max 128.05 over 26 h) | `node_memory_MemAvailable_bytes` instant + 26 h range |
+| lane-less peak | **128.05 GiB at 2026-12-05T22:00:12Z** (no radiance pod up) | same range series, max point |
+| node Unevictable | **61.53 GiB** = i4r's pin, corroborating the print 61.51 | `node_memory_Unevictable_bytes{instance="gpu"}` |
+| swap | **0** (SwapTotal 0 both faces) → no swap-pressure eviction signal | `node_memory_SwapTotal_bytes` |
+| node allocatable | **172.65 GiB = capacity** (181035592Ki), NO kube/system-reserved | `kube_node_status_allocatable{resource="memory"}` |
+| requests in force on node gpu | **132.60 GiB** = i4r 110.00 + **46 co-tenants 22.60** → 40.05 free | `sum(kube_pod_container_resource_requests{resource="memory",node="gpu"})` and `… by (pod)` |
+| pod working sets | i4r **64.37 GiB**; llama-swap 2.58; every other pod ≤ ~3 | `container_memory_working_set_bytes{namespace="default"}` filtered to the `gpu-radiance.*` and `gpu-llama-swap.*` pods |
+| PVE host `pve-gpu` | **MemTotal 92.13 / MemAvailable 55.57 GiB** (55.48-55.72 all day) — the physical face has NOT moved | `node_memory_*{instance="pve-gpu",job="integrations/unix"}` |
+
+**Which lanes are booted NOW:** only ONE radiance pod exists — `gpu-radiance-i4r-76465c6555-cxq26`
+(Running 1/1, 0 restarts, startTime **2026-12-05T22:03:00Z**, containers `startedAt` 22:03:39/40Z,
+`terminationGracePeriodSeconds: 180`) plus `gpu-llama-swap`. **D35 is NOT synced**: the pod's env
+census is `RADIANCE_MAX_MODEL_LEN 262144`, `RADIANCE_MAX_NUM_SEQS 20`, `RADIANCE_NGRAM_PLACEMENT
+disk`, resources `110Gi/110Gi` — the PRE-D33/D34/D35 shape (the tip f9b6e1a8b was committed
+2026-12-06T01:11Z, ~11 min before this read; U-37 still stands: ArgoCD renders only synced
+revisions).
+
+**Does a long-context pod exist / did it ever boot? NO and NEVER.** `pods_list_in_namespace` has
+zero `gpu-radiance-long-context*` pods now, and `count(kube_pod_info{pod=~"gpu-radiance-long-context.*"})`
+is EMPTY at offsets **1 d / 3 d / 7 d** while `count(kube_pod_info)` over the same offsets returns
+658 / 709 / 662 (the TSDB covers ≥ 7 days of pod inventory). Consequences: there is **no disk-era lc
+boot log, no `47.68 GiB` table line from this lane, no VmLck/RSS, no working-set history** — the
+lane's whole price is PREDICTED from i4r's live print (the table above). Its first boot is the
+D36 boot.
+
+**The lc pod's expected own-faces (prediction, print-adjudicated):** pinned ≈ 93.8, cgroup WS ≈ 96.7
+(13.3 GiB below a 110 limit, 23.3 below 120), guest `Unevictable` climbing from 61.53 to ≈ 94 (the
+node-side corroboration for the owner's VmLck read), guest MemAvailable settling near ~55-58 with
+i4r gone.
+
+### Q3 — CO-BOOT / SCHEDULE TABLE (requests math; the scheduler reads requests, not WS)
+
+Measured co-tenant load = **22.60 GiB of requests** across 46 non-radiance pods (the "+~25" term
+every pre-epoch-B roster row carries). Today: 110 (i4r) + 22.60 = **132.60 / 172.65**, 40.05 free.
+
+| Pair (lane bands + co-tenants) | Sum vs 172.65 | Verdict |
+|---|---|---|
+| lc **120** alone + co-tenants | 142.60 | **YES**, 30.05 GiB spare |
+| lc **110** alone + co-tenants | 132.60 | **YES**, 40.05 spare (today's exact shape) |
+| lc 120 + q27 40 + co-tenants | **182.60** | **NO** — over by 9.95; fits ONLY with the co-tenants drained (160 ≤ 172.65) |
+| lc 110 + q27 40 + co-tenants | 172.60 | marginal YES by 0.05 GiB — treat as NO in practice |
+| lc 120 + any 110-class lane | 230-250 | NO on RAM, and closed on CLAIMS first (2 + 2 > 2) |
+| two ram lanes at all | — | NO — and now for a harder reason than the sums: `ram=DIR` sharing is refused for this pack, so two ram lanes are 2 × 47.68 pinned, they cannot share one table |
+
+**Honest correction to ride the wave (epoch-B rider arithmetic):** the D32/D33 rider text in three
+homes ("i4r-at-120 + a q27-at-40 pair (**160**) is SCHEDULABLE again on the RAM face", roster note
+:71/:154-160/:212-216, testlib:490-491, test_resting_lanes:248-250) **drops the +~25 co-tenant term
+every other row carries**. Against the live node the honest sentence is: *120 + 40 = 160 fits only a
+drained node; with today's 22.60 GiB of standing requests it is 182.60 and Pends.* The law itself
+(exactly one 110+-class boot, deliberate scale-up discipline) is unchanged — and at 110 for lc it is
+unchanged too. The rider's `~171` is also slightly low: allocatable measures **172.65 GiB exactly**
+(181035592Ki, no reserved).
+
+### Q4 — RAM-ERA FIRSTS: what the lc console must show (the six-point list, re-authored)
+
+Exact expected lines for the lc ram boot (v2.4.1 formats, quoted from source + the live i4r print):
+
+1. **the ram echo** — `I placement: n-gram table (47.68 GiB) ram: as asked`
+   (today's disk boot reads `… disk: as asked`; format [engine_bringup.cpp:764-767], `ng_why` =
+   "as asked" for an asked placement [≈:737]). The argv echo follows inside the STARTUP REPORT:
+   `--ngram-placement  ram  [models.qwen3.8-flash-next-radiance-long-context.ngram-placement]`
+   with its sub-line `the table is 47.68 GiB: as asked`.
+2. **a load line that the disk class NEVER prints** — `I placement: n-gram table copied into locked
+   memory, 47.68 GiB in NN.N s` [engine_bringup.cpp:452-456]. This is the **+12-40 s** receipt; the
+   `copy` word in refusal text is "a locked copy" (host gather) [:625].
+3. **zero mlock2/RLIMIT refusals + `memlock unlimited`** in the `system` line — the D18 receipts,
+   readable on any lane (live today: `cgroup memory 110.00 GiB | memlock unlimited`; **this line is
+   also the band receipt — it prints the limit, so it will read `cgroup memory 120.00 GiB` if the
+   owner takes the band move**).
+4. **GiB-scale pin** — `I   memory  … | ttm.pages_limit 86.32 GiB | pinned by this process ~93.8
+   GiB` (vs 61.51 today). The node-side corroboration is `Unevictable ≈ 94`; the `/proc/$pid/VmLck`
+   read stays an owner leg (no agent exec).
+5. **the YaRN/window lines** — `I rope: YaRN factor 2 over 262144 trained positions -- the rotary
+   reaches 524288; …` [engine_bringup.cpp:1038 — the same string the receipt gate holds as its
+   ROPE_MARKER] and `--max-model-len 524288` in the argv echo; the U-2/U-3 asks feed off these.
+6. **the seqs/derivatives line, CORRECTED** — `I checkpoint slots: auto: 40 linear-state
+   snapshot(s) of 112.73 MiB in pinned host memory (4.40 GiB), none of it on the card; 10 a sequence
+   for --max-num-seqs 4: geometric-backoff keeps 9 for a 524288-token session at a 4096-token
+   interval, and one more for a running turn`. The D35 rider's "9/seq = 36" is the i4r (262144)
+   figure; **at 524288 the ladder holds 9, not 8** (proved by replay against the live 262144 print).
+   The M row is unaffected by this wave (the ram table is host-side; the device KV pool and the
+   predicted ~4.2 vs bar 4 are unchanged).
+
+**The refusal shape to recognise (the one this boot can hit):** `E --ngram-placement ram: the
+n-gram table (47.68 GiB) cannot be held in memory as a locked copy: <why>` → `RAD_E_NOMEM` → the
+container exits and kubelet restarts it (§D32 gate (b)/(c); [engine_bringup.cpp:729-734]). With the
+node at 83.65 available and the gate needing 94.3, that is the expected FIRST-ATTEMPT outcome if lc
+reaches the gate while i4r still drains (grace 180 s, engine drain 60-120 s, container up ~40 s
+after pod start, placement decided early in the boot). It self-heals on the retry — but the fleet's
+default public id routes HERE since D35, so the retry cycle is a visible routing gap. Owner leg:
+scale i4r to 0, wait for guest `MemAvailable ≳ 100 GiB`, then let lc boot (or accept the loop).
+
+**YaRN × PLE × placement — the v2.4.1 answer (the D8-era store-sharing question):** the n-gram table
+is a fixed 47.68 GiB plane of the container (`table_share_id` hashes the container path/size/mtime +
+the plane offset/length) — **the rope factor does not resize, re-key, or re-place it**. `rope_identity()`
+[core/format/rope_override.h:179-203] exists precisely to fingerprint a *persisted* prefix store ("a
+persisted prefix store is fingerprinted with it"), but in v2.4.1 it has **no caller** (`grep -rn
+"rope_identity("` finds only the definition) and **no persisted store exists** — the prefix cache and
+checkpoint store are per-process memory, nothing on disk. So: no rope/ram interaction, and the D8-era
+"do the YaRN and non-YaRN lanes share a tune/prefix store" question is MOOT at v2.4.1 — the lanes are
+separate processes sharing only the pack file's page cache (which the ram placement REPLACES with a
+private locked copy — the reason two ram lanes cannot share).
+
+### ANSWER TABLE (the settled facts)
+
+| Ask | Settled answer |
+|---|---|
+| Does 524288 change the gate face? | **No.** `still` = 25.19 pool + 16.00 tier + host_late **1.0** (charged at the 8-slot FLOOR, ctx- and seqs-blind) → node demand stays **94.3 GiB**; cgroup face passes at 110 as always |
+| Does the doubled window double any host store? | **No.** Only the slot COUNT, logarithmically: `held` 8 → 9, per-seq 9 → **10**, store at seqs 4 = **40 slots = 4.40 GiB** (vs 36/3.96 at 262144). Slot BYTES are ctx-blind (linear-state shards). KV is VRAM-only; `--kv-resident` absent ⇒ zero host KV mirror |
+| Band verdict | **110 FUNDS** (printed-pinned ≈ 93.8 → slack **16.2 ≥ 4**). **120 is optional headroom/symmetry**, mandatory only if seqs goes back above ~12 (break-even 15 at 110, 24 at 120) |
+| Node face NOW | guest 172.65 total / **83.65 available** with i4r up (Unevictable 61.53, swap 0) → **94.3 demand FAILS while i4r drains**; lane-less peak today **128.05** → passes after the drain. pve-gpu still **92.13 / 55.57** |
+| Is D35 synced? Is an lc pod live? | **Neither.** Only `gpu-radiance-i4r-…-cxq26` runs, on the PRE-D33 bytes (disk/110Gi/seqs 20); lc has **never booted** (no pod series at offsets 1/3/7 d) ⇒ no lc receipt exists to read, every lc figure is predicted |
+| Co-boot at 120 | 120 alone + 22.60 co-tenants = 142.60/172.65 **YES**; 120+40+22.60 = **182.60 NO** — the epoch-B "160 ≤ ~171 SCHEDULABLE" rider omitted the co-tenant term (real allocatable is 172.65, not ~171) |
+| First ram boot EVER on this fleet | Yes — this boot is it (i4r's ram shape has never deployed: D33/D34/D35 are all branch-only). Six-point console list re-authored above, incl. the **new** locked-memory load line, `pinned ~93.8`, `10 a sequence … keeps 9 … 524288`, and the `cgroup memory <band> GiB` band receipt |
+| rope × PLE × ram | No interaction: the table is a fixed container plane; `rope_identity()` is **dead code in v2.4.1** and no persisted prefix store exists; ram placement removes the shared page-cache copy (private locked copy) |
+| Table sharing option? | **Not available for this pack**: `ram=DIR` returns `RAD_E_INVAL` when the gather is host-side ("embed_lookup_q has host kernels only") [engine_bringup.cpp:632-637] |
+
+### THE EXACT BYTE SET FOR THE WAVE (scout's reading; the ruling is the owner's)
+
+**Option A — the owner's implied shape (mirror i4r): band 120 + ram.** `services/gpu/prod/values.yaml`
+lc block: `guaranteedMemoryGi: 110` → **120** (line 3475, the mirror scalar) · `requests.memory:
+"110Gi"` → **"120Gi"** (3673) · `limits.memory: "110Gi"` → **"120Gi"** (3677, the pair must stay
+EQUAL — Guaranteed law) · `RADIANCE_NGRAM_PLACEMENT: disk` → **ram** (3648-3649; the chart FORM arm
+exists at `charts/radiance/values.yaml:309-310`, absent-means-absent, NO chart change). Host pool
+24576 and tier 16384 UNTOUCHED (D32: pool has 54 MiB free, no shrink is safe).
+**Option B — arithmetic-minimal: env ram, band STAYS 110.** One DATA line (3649) plus prose riders;
+16.2 GiB of PIN slack and 40 GiB of node headroom preserved; both lanes' bands stay the D12
+"110Gi-class" mirror and the roster's whole 110-class ledger survives untouched.
+Either way the env move is the one that carries the pair-law consequences; the band move is what
+multiplies the test-authority sweep.
+
+### RISKS (honest, ranked)
+
+1. **Node-face ordering → first-attempt refusal / CrashLoop on the lane that owns the public id.**
+   83.65 available < 94.3 demand while i4r drains (180 s grace). Mitigation is an owner leg (i4r
+   first, `MemAvailable ≳ 100` verified, then lc). Band choice does NOT change this face.
+2. **Physical backing (U-35, unresolved by today's prints).** The owner ruled "172GB is real", but
+   `pve-gpu` still prints **MemTotal 92.13 / MemAvailable 55.57** and has not moved all day, while
+   the ram-era lc lane alone pins ~94 GiB anon inside the guest. Either the host print lags the plan
+   or the ram-era workload is host-over-committed and pays in balloon/KSM/swap-in thrash (guest swap
+   is 0, so the guest itself cannot spill). No agent surface can read PVE — this is the owner's read.
+3. **Kubelet eviction: LOW from the guest's own accounting.** No kube/system-reserved (allocatable ==
+   capacity, 172.65), so eviction thresholds are the only cushion; post-boot guest MemAvailable lands
+   ≈ 55-58 GiB — far above the k3s `memory.available<100Mi` class — and swap is off, so no
+   swap-pressure signal. The pod's own containment is the cgroup pair alone (C12/D29 law): at 110 the
+   WS ≈ 96.7 leaves 13.3 GiB, at 120 → 23.3. (Risk 2 is the physical mirror of this comfort.)
+4. **Print-adjudication debt.** Every GiB figure above is arithmetic from i4r's print, never an lc
+   print; the receipt gate's PIN row and the M row (predicted ~4.2 vs bar 4) adjudicate at boot.
+5. **The pair-law tooth moves.** The fn↔lc fold's smuggled-axis plant currently IS `ngram=ram`
+   (test_i4r_acceptance.py:333-334, FLASH_PAIR_LAW `fifth_plant`); authoring ram makes it declared,
+   so the plant MUST move axes in the same wave or the leg reddens for the wrong reason.
+
+### HANDOFF LIST — every home that names the lc band or the lc ngram byte (grep, nothing edited)
+
+**Machine authorities (they redden or mis-price):**
+* `charts/radiance/tests/radiance_testlib.py:1042` `LONGCTX_MEMORY = "110Gi"` — the single source;
+  it feeds the lane registry memory cell (:1161), `test_d10.HELD_MEMORY` (:88 → the parametrized
+  pair leg), and `receipt_gate._HELD_BAND` (:442 → the import cross-check).
+* `radiance_testlib.py:~1049` (the LONGCTX constant block) — needs a new `LONGCTX_NGRAM_PLACEMENT =
+  "ram"`, mirroring `I4R_NGRAM_PLACEMENT = "ram"` at :974; :1753-1765 `longctx_profile()` gains
+  `"--ngram-placement": LONGCTX_NGRAM_PLACEMENT` (authored values 4 → 5, the refusal class shifts
+  sixth → seventh — the i4r docstring at :1734-1742 is the wording precedent); :2003
+  `all_ruled_profiles()` picks the change up automatically (cheap-fake ban).
+* `radiance_testlib.py:2220-2270` `FLASH_PAIR_LAW[("radiance", LONGCTX_APP_NAME)]` — value_leaves
+  `{kv-cache-dtype, max-model-len, max-num-seqs}` **+= ngram-placement**; `authored 5 → 6`;
+  `fifth_plant: (ENV_PREFIX+"NGRAM_PLACEMENT","ram")` MUST move to an axis the pair never declares
+  (ctx is declared on this pair, so the i4r row's plant is unusable; render-visible candidates:
+  `RADIANCE_HOST_POOL_MIB`, `RADIANCE_PREFIX_CACHE_MIB`, `RADIANCE_CHECKPOINT_INTERVAL`,
+  `RADIANCE_MAX_NUM_BATCHED_TOKENS`, `RADIANCE_NUM_SPECULATIVE_TOKENS`, `RADIANCE_GPU_HEADROOM_MIB`,
+  `RADIANCE_TP_WIRE`, `RADIANCE_PLACEMENT`) + the dated rider in the row's comment block.
+* `charts/radiance/tests/test_i4r_acceptance.py:298-306` — the fn↔lc `_fold_leg` gains
+  `"ngram-placement": (R.FULL_PROFILE["--ngram-placement"], R.LONGCTX_NGRAM_PLACEMENT)` and the
+  `law["value_leaves"] == {…}` assertion; :321-340 `test_c04_long_context_pair_plants_redden_both_ways`
+  — the "smuggled ngram" plant becomes ruled data and must re-forge onto the new axis (the leg's own
+  D35 comment documents doing exactly this once already). (The generic walkers `test_tp2_variants.py:175-190`
+  and the `profile_config_check` fold follow the DATA, needing no edit.)
+* `charts/radiance/tests/receipt_gate.py:245` — the command-block lc row
+  `"radiance-long-context|110|…|524288"`: the `110` literal is import-pinned against `_HELD_BAND`
+  (:439-451), so a one-sided band edit dies at import (the D33 precedent is the i4r row at :244);
+  :174 ITEMS[4] prose carries the band census ("… + radiance-i4r 120Gi") → gains lc; :83 the LANES
+  comment (lc "carries the default-boot replicas") → gains the ram byte.
+* `tests/services/radiance-relocation.sh:201` TABLE lc row `mem: ("110Gi","110Gi")` → 120 pair + the
+  :175-179 rider style + the :274 p4 wording. Its sed tooth (:263 `0,/memory: "110Gi"/`) hits fn's
+  first match and is UNAFFECTED.
+* `tests/notes/radiance-roster.sh:162-171` Q9 dict lc entry → ("120Gi","120Gi") + rider comment
+  (the :103-104 `Q9_PAIRS` array never carried lc; its sed tooth at :434 is fn-scoped, unaffected).
+* `charts/radiance/tests/test_d10_no_memory_move.py:36-45` — the module docstring needs a **D36
+  rider naming the SECOND owner-gated band move on the same path** (the D33 text is the template);
+  the `HELD_MEMORY` dict (:83-88) and the parametrized pair leg follow `LONGCTX_MEMORY` automatically;
+  `test_d10_fn_guaranteed_memory_scalar_is_the_held_110` (:121-131) is **fn-only and stays**.
+* `charts/radiance/tests/test_resting_lanes.py:240-278` — the D29 boot-shape leg DERIVES identity
+  from spec flags and asserts `int(boot_mem) >= 110`: **green at 110 AND at 120**, only its
+  :248-250 D33 prose rider needs a dated line; :297-299 the per-lane pair leg's error prose names
+  the band classes ("radiance-i4r rides its OWN ruled 120Gi") → gains lc at 120. The host-pool drift
+  teeth (:330-383) stay green because the pool does not move.
+* `charts/radiance/tests/test_receipt_gate.py:70` `HELD_GIB` fixture (lc "110") — used only to
+  synthesize logs (:154, :172); **NOT cross-checked against the testlib constants** — proof: its
+  i4r entry still reads 110 after D33 moved the real band to 120 and the suite is green. Label it
+  era or move it, but do not mistake it for an authority.
+
+**Prose/truth authorities (no leg binds them; they are the record):**
+* `services/gpu/prod/values.yaml` lc block: :3464-3475 the `guaranteedMemoryGi` comment + scalar;
+  :3486-3491 "with THREE 110Gi-class TP2 releases … 110 + 110 + ~25" (goes stale the moment lc
+  leaves the 110 class); :3623 (the tier comment's "110Gi-class flash lanes"); :3648-3649 the env
+  value + its "disk n-gram tier (the O_DIRECT table never enters page cache)" comment block; :3658
+  ("D12's 110Gi-class rule"); :3669 the co-boot sum sentence; the D35 rider's "the D33 ram PRE-LEG
+  has no subject on this lane — disk-era boot class" (:3515-block) — that sentence becomes the era
+  record the moment ram lands. (Fleet-wide sites that also carry the sums: :883, :1675, :2069, :2275,
+  :2447 — verdicts unchanged, only the digits naming lc.)
+* `.agents/notes/radiance-multi-instance-roster.md`: :76 the lc row (band cell + "THREE 110Gi-class"
+  + the `110 + 110 + ~25` sentences + the D35 rider) and the MEMORY-MATH/schedule tables :138-140
+  (rows fn+lc, i4r+lc), :144-161 and :205-216 (the epoch-B riders, incl. the **160-is-schedulable
+  correction from Q3**) — plus the i4r row :75 whose "120 MANDATORY … ~111 GiB" clause gets the same
+  seqs-4 correction the lc row now proves.
+* `.agents/notes/radiance-on-target-acceptance.md`: :295-307 the **six-point lc boot expectation
+  list** (points 1 and 6 re-author for ram; the slots figure → 10/seq = 40; add the
+  locked-memory load line and the `pinned ~93.8` + `cgroup memory <band>` receipts; point 6's "disk-era
+  class" becomes "ram +12-40 s class"), :276-294 (the D33 PRE-LEG riders: "no subject" becomes true
+  for lc), :328 (the swap cell's band census: "the 110Gi pair … i4r … 120Gi"), :345 (the SHIPPED
+  SIZING SCALARS cell, fn-scoped, add the per-lane ram note).
+* `services/gpu/prod/values.yaml:3490` + the roster's fleet sentences — the "only ONE ram lane"
+  question the brief asked: **no site states a fleet RAM total that assumes one ram lane**; what
+  exists is (a) the epoch-B pair-sum riders naming i4r's 120 alone (three homes, listed above) and
+  (b) the "any two 110+-class lanes stay blocked" law, which survives and gets stronger (two ram
+  lanes cannot share the table — Q4). No site needs a fleet-total re-price because the exactly-one
+  boot law means only one ram lane is ever resident anyway — unless the owner scales a second 110+-
+  class lane up, in which case the Q3 table is the arithmetic.
+
+**Do NOT touch:** `charts/llama-swap/**` (the D35 route already moved), M9/`tests/pipeline-models/
+surface.sh`, `test_rope_channel.py` (its `PRE_CHUNK_LEAVES` covers the five SHIPPED_LANES only —
+:42-44 — i4r and lc are not in that authority, so its two `ngram-placement: "disk"` rows at :58/:96
+are fn's and flash-TP1's and stay), `test_q27_lane.py:159` (the q27 flag bars), the §D30 caps/secCtx
+maps, `test_render.py:136`/`test_serve_args.py:85-111` (both fn-block-scoped).
+**Validation for the wave:** the radiance battery + `helm lint`/`helm template charts/radiance`
+(`PATH=$HOME/.local/bin:$PATH`), `receipt_gate`'s import cross-check (it is the band-drift tripwire),
+`tests/services/radiance-relocation.sh` + `tests/notes/radiance-roster.sh` (both re-derive from the
+values file), and a render diff that must show exactly the intended lines and nothing else.
+
+### Scout notes / open questions
+
+* **U-35 stays OPEN as an observation even after the owner's ruling:** `pve-gpu` printed 92.13 GiB
+  total / 55.57 available at 01:25Z, unchanged across 26 h of range, i.e. it does NOT yet corroborate
+  a 172.65 GiB guest. The ram-era lc lane is the first workload whose anon (~94 GiB) alone exceeds
+  the host's printed total. Needs the owner's PVE read (balloon/KSM/host RAM plan) — agents have no
+  PVE surface. needs-research: no (owner infra read, not web research).
+* **U-39 (owner, deploy ordering):** confirm the sync sequence for D35+D36 together — i4r 1→0 and lc
+  0→1 land in one sync, and the node face fails if the lc boot reaches the placement gate before i4r's
+  180 s drain releases its 61.5 GiB. Recommend the owner scale i4r down, read
+  `node_memory_MemAvailable_bytes{instance="gpu"} ≳ 100 GiB`, then bring lc up.
+* **U-40 (test lane):** the fn↔lc `fifth_plant` axis choice (the candidate list above) — the pair
+  declares ctx, so the i4r row's precedent is unusable; this is a test-lane ruling on which axis
+  best represents "an axis this pair does not own".
+* Superseded-as-live by this read but cited for lineage: §D32's epoch-B 87.16 GiB available (now
+  83.65) and 63.42 GiB i4r WS (now 64.37); the epoch-B "~171 allocatable" (measured 172.65 exactly).
+* `/tmp/opencode/rad/radiance` (the v2.4.1 tree) was present this run and its §D32/§D34 line numbers
+  verified unchanged; /tmp is ephemeral — re-fetch `codeberg.org/StillDeadcode/radiance/archive/v2.4.1.tar.gz`
+  before the next source read.
+* Not researched here (would need `agent-research`): whether any upstream radiance release after
+  v2.4.1 adds a shared/pinnable host-table path that would make two ram lanes cheaper — today's tag
+  refuses it for host-gather models.
