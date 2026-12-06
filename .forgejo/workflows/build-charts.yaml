@@ -387,7 +387,10 @@ jobs:
               echo "build-charts: next-version failed for charts/$chart" >&2
               exit 1
             fi
-            V=$(python3 - "charts/$chart" /tmp/published-index.yaml "$STAMP" "$LEDGER_V" <<'PY'
+            # argv[1] is the Chart.yaml FILE the carrier opens and rewrites —
+            # the chart DIRECTORY is the IsADirectoryError that killed every
+            # credit of the first post-fold fan (t56 executes this caller).
+            V=$(python3 - "charts/$chart/Chart.yaml" /tmp/published-index.yaml "$STAMP" "$LEDGER_V" <<'PY'
           import re, sys
 
           path, index_path, stamp, ledger_v = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
