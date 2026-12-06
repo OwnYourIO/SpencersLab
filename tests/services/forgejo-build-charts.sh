@@ -244,6 +244,22 @@
 # byte-stable except this header, the t15 block, and that one future
 # t19 line.
 #
+# Run-556 fix round (2026-12-06): two new legs + the t45 recount. The first
+# real publisher fire
+# died in the release job's cr index --push — the per-object-credit fold had
+# dropped the release job's Configure Git step and cr's worktree commit found
+# no identity, 1.1 s after the last visible line, the error text riding only
+# the captured cr-release.log. NEW t58 executes the identity battery (sliced
+# Configure Git body + cr's exact commit form in a detached worktree under an
+# identity-free home; the identity-less mutant must reproduce the death);
+# NEW t59 executes failure tails on every captured cr leg (the #160 belt law
+# extended to package/upload/index) and pins --no-tags on the gh-pages
+# publish fetch (the ~800-ref tag enumeration run 556 spilled). t45
+# EXPECTED charts 15->16 / TOTAL 48->49 (Configure Git re-joins the release
+# job). The credited-derive and self-heal legs are byte-unchanged — the fan
+# evidence shows them correct (derived ["llama-swap"], healed 75 locks); all
+# other legs byte-unchanged except this header.
+#
 # Run from anywhere in the worktree:
 #   bash tests/services/forgejo-build-charts.sh
 set -euo pipefail
@@ -3670,7 +3686,7 @@ FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push',
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 15, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
+EXPECTED = {'build-charts': 16, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3715,12 +3731,12 @@ for f in FILES:
     p = os.path.join(fleet, f + '.yaml')
     need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (C22 retired the set-dind-debug lane; t1 of forgejo-ci-surface fences the same set)')
     c = count_blocks(p)
-    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write; credit fold: charts 17→15 as the bump/publish-tag jobs die)')
+    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write; credit fold: charts 17→15; run-556 fix: charts 15→16 Configure Git re-joins the release job)')
     tot += c
     if EXPECTED[f]:
         fc = flipped_count(p, 'set -euo pipefail', 'set -u')
         need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 48, f'total workflow run blocks is {tot}, expected 48 (owner ruling 2026-12-05 credit-fold recount: per-object credit deletes TWO build-charts run blocks — the bump derivation step and the publish-tag mint step die into the credit step inside the matrix cell (18→17 at C28, 17→15 now) — everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged credit-fold shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 49, f'total workflow run blocks is {tot}, expected 49 (run-556 fix round: build-charts 15→16 — the Configure Git step re-joins the release job, the identity cr index needs to commit the index; the owner-ruling credit fold before it deleted TWO blocks into the credit cell (18→17 at C28, 17→15) — everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -5050,5 +5066,240 @@ then
   fail "t57: see the t57 detail above"
 fi
 ok "t57: the fixed retry path executed under FORCED contention — a rejected first push while a peer credit is planted mid-flight is absorbed INSIDE one outer attempt (exactly one attempt line, one derive, one loud refusal, rebase replay landing over the planted commit), the next cell derives off the planted peer tag (ledger arm Y.M.2 — the loop's fetches keep the lineage current against mid-run peer mints), the half-credit residue (tree at Y.M.1, empty ledger) re-derives Y.M.2 instead of re-minting the stale version, and three concurrent cells on one origin all converge green — the run-531 starvation profile (75-way, ~0.8 refusal per attempt, 5/5 deaths) is now a proven-survived shape"
+
+# --- t58: executed git-identity battery — cr index commits as this job (run 556) --
+# The per-object-credit fold moved the GitHub publish into a step whose cr
+# index --push runs `git worktree add --detach` off the checkout and then
+# `git commit --message ... --signoff` INSIDE that worktree — a repository
+# commit this job owns. The runner image ships no git identity and the fold
+# dropped the Configure Git step: run 556's release died at that commit with
+# "Author identity unknown", 1.1 s after the last visible line, the error
+# text riding only the captured log. t58 pins the identity carrier by
+# EXECUTION: the sliced Configure Git body must make cr's exact commit form
+# succeed in a fresh detached worktree under a home and global config that
+# carry no identity, and the mutant WITHOUT it must die on the identity
+# refusal — the tooth proves cr's commit and this step are the same
+# dependency, not a decorative convention.
+if ! python3 - "$WF" <<'PY'
+import os, re, shutil, subprocess, sys, tempfile, yaml
+
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+jobs = doc.get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t58: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+def step_by_name(jn, part):
+    for s in (jobs.get(jn) or {}).get('steps', []):
+        if isinstance(s, dict) and part in str(s.get('name', '')):
+            return s
+    return None
+
+
+release = (jobs.get('release') or {}).get('steps') or []
+names = [str(s.get('name', '')) for s in release if isinstance(s, dict)]
+cfg = step_by_name('release', 'Configure Git')
+need(cfg is not None,
+     f'release has no Configure Git step (step roster: {names}) — the run-556 class: cr index commits in a worktree of this checkout and dies without a git identity')
+body = str(cfg.get('run', ''))
+need('git config user.name' in body and 'git config user.email' in body,
+     'the Configure Git step does not set BOTH identity keys — cr commit --signoff needs name and email')
+need(body.strip().startswith('set -euo pipefail'),
+     'the Configure Git run does not open with set -euo pipefail (the D2 law applies to every run block)')
+idx_cfg = names.index('Configure Git')
+idx_pub = [i for i, n in enumerate(names) if 'Heal locks, package, publish' in n]
+need(len(idx_pub) == 1 and idx_cfg < idx_pub[0],
+     f'Configure Git sits at {idx_cfg}, the publish step at {idx_pub} — the identity must be set BEFORE the leg whose cr index commits')
+need(bool(re.search(r'\$\{\{\s*secrets\.PUSH_TOKEN_GH\s*\}\}',
+                     yaml.dump(jobs.get('release') or {}))),
+     'release lost its CR_TOKEN binding — the Configure Git comment rides the same job; harness guard against a clobbered header (D16: the only GitHub-side credential of this workflow)')
+credit = step_by_name('build', 'Credit')
+need(credit is not None and 'git config user.name' in str(credit.get('run', '')),
+     'the build cell credit step no longer configures a git identity — the bump commits (the lane writes to main from there) need it too')
+
+git = shutil.which('git')
+root = tempfile.mkdtemp(prefix='forgejo-t58-')
+try:
+    cfg_body = re.sub(r'\$\{\{[^}]*\}\}', '', body)
+    for with_identity in (True, False):
+        sb = os.path.join(root, 'wt' if with_identity else 'mutant')
+        os.makedirs(sb)
+        subprocess.run([git, 'init', '-q', sb], check=True)
+        open(os.path.join(sb, 'f.txt'), 'w').write('x\n')
+        subprocess.run([git, '-C', sb, 'add', '-A'], check=True)
+        subprocess.run([git, '-C', sb, '-c', 'user.email=t@e.invalid', '-c', 'user.name=t',
+                        'commit', '-qm', 'base'], check=True)
+        e = {k: v for k, v in os.environ.items() if not k.startswith('GIT_') and k not in ('HOME',)}
+        e['HOME'] = os.path.join(sb, 'emptyhome')
+        os.makedirs(e['HOME'])
+        e['GIT_CONFIG_GLOBAL'] = os.path.join(e['HOME'], 'nonexistent-gitconfig')
+        e['GIT_CONFIG_SYSTEM'] = os.path.join(sb, 'no-system-config')
+        e['GITHUB_ACTOR'] = 'tms'
+        if with_identity:
+            r = subprocess.run(['bash', '-c', cfg_body], cwd=sb, capture_output=True, text=True, env=e)
+            need(r.returncode == 0, f'Configure Git body exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-160:]!r}')
+        wt = os.path.join(sb, 'wt-pages')
+        subprocess.run([git, 'worktree', 'add', '--detach', wt, 'HEAD'], check=True, env=e,
+                       cwd=sb, capture_output=True)
+        open(os.path.join(wt, 'index.yaml'), 'w').write('apiVersion: v1\nentries: {}\n')
+        subprocess.run([git, '-C', wt, 'add', 'index.yaml'], check=True, env=e, capture_output=True)
+        # cr's exact commit form: pkg/git/git.go Commit() =
+        # git commit --message <msg> --signoff
+        r = subprocess.run([git, '-C', wt, 'commit', '--message', 'Update index.yaml', '--signoff'],
+                           capture_output=True, text=True, env=e)
+        out = subprocess.run([git, '-C', wt, 'log', '-1', '--format=%an %ae %(trailers:key=Signed-off-by,valueonly)'],
+                             capture_output=True, text=True, env=e).stdout if r.returncode == 0 else ''
+        if with_identity:
+            need(r.returncode == 0,
+                 f'with Configure Git applied, cr\'s commit form exited {r.returncode} — the shipped identity step does not survive the worktree boundary: {(r.stderr.strip() or "")[-200:]!r}')
+            need('tms tms@users.noreply.github.com' in out and 'tms' in out,
+                 f'the identity commit is not authored/signed-off as the actor: {out.strip()!r}')
+        else:
+            need(r.returncode != 0,
+                 'WITHOUT Configure Git the commit SUCCEEDED — the mutant has no teeth: this environment cannot prove the identity law and the leg must not run vacuous')
+            need('identity' in (r.stderr + r.stdout).lower(),
+                 f'the identity-less commit died with an unexpected refusal (expected the "Please tell me who you are" class): {(r.stderr.strip() or "")[-200:]!r}')
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+PY
+then
+  fail "t58: see the t58 detail above"
+fi
+ok "t58: the release job's Configure Git step pinned by EXECUTION — sliced body applied, cr's exact commit form (git commit --message ... --signoff) in a detached worktree succeeds authored and signed-off as the actor under a home and global config that carry no identity; the identity-less mutant dies on the 'Please tell me who you are' refusal (run 556's exact death reproduced); step ordering (Configure Git before the publish leg) and the credit cell's own identity carrier pinned statically"
+
+# --- t59: executed cr-leg failure belts + the --no-tags pages fetch (run 556) -----
+# The #160 round established the law on the repo-add and self-heal legs:
+# a captured leg's death must tail its log into the job log before exiting
+# ("a captured death must reach the job log"). Run 556 proved the cr legs
+# were the remaining exception: cr index died silently 1.1 s in because its
+# error rode cr-release.log alone. t59 executes the belt on every captured
+# cr leg of both publishers — package/upload/index (release) and package
+# (forgejo-publish) — with a stub cr that dies on one named leg carrying a
+# marker line: the run must exit 1, the failure banner plus the marker must
+# reach STDERR, the calm summary must never print, and the tail must stay
+# bounded (the D46(7) tail -n 20 echo law). The second pin: the publish-
+# remote gh-pages fetch runs --no-tags in both arms — its payload is one
+# branch ref, and the auto-followed tags were ~800 ref lines of LOGSPAM in
+# run 556's job log (the law the pick-up step's -q already honours).
+if ! python3 - "$WF" <<'PY'
+import os, re, shutil, subprocess, sys, tempfile, yaml
+
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+jobs = doc.get('jobs') or {}
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t59: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+raw = open(sys.argv[1]).read()
+fetches = re.findall(r'git fetch[^\n]*refs/heads/gh-pages:refs/remotes/publish/gh-pages[^\n]*', raw)
+need(len(fetches) >= 2,
+     f'expected the gh-pages publish fetch in both arms of the release leg, found {len(fetches)}')
+for f in fetches:
+    need('--no-tags' in f, f'the publish-remote fetch runs without --no-tags ({f!r}) — the auto-followed tag enumeration is the LOGSPAM class run 556 paid again')
+
+
+def step_body(jn, name_part):
+    for s in (jobs.get(jn) or {}).get('steps', []):
+        if isinstance(s, dict) and name_part in str(s.get('name', '')):
+            return str(s.get('run', ''))
+    return None
+
+
+def guard_blocks(body):
+    lines = body.splitlines()
+    blocks = []
+    for i, l in enumerate(lines):
+        if l.strip().startswith('if [') and 'vars.DEBUG' in l:
+            depth = 0
+            for j in range(i, len(lines)):
+                t = lines[j].strip()
+                if re.match(r'^if\b', t):
+                    depth += 1
+                if re.match(r'^fi\b', t):
+                    depth -= 1
+                    if depth == 0:
+                        blocks.append((i, j))
+                        break
+    return blocks
+
+
+def normalize(body):
+    b = re.sub(r'\$\{\{\s*steps\.credited\.outputs\.CREDITED\s*\}\}', '"$CREDITED_JSON"', body)
+    b = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', body)
+    left = [l for l in b.splitlines() if '${{' in l]
+    if left:
+        print(f'FAIL: t59: the staged block still carries an unnormalized interpolation: {left[0].strip()[:90]!r} — harness fault', file=sys.stderr)
+        sys.exit(1)
+    return b
+
+
+def make_sandbox(root, label, dying_leg, marker):
+    sb = tempfile.mkdtemp(prefix='forgejo-t59-' + label, dir=root)
+    shim = os.path.join(sb, 'shim')
+    os.makedirs(shim)
+    with open(os.path.join(shim, 'cr'), 'w') as f:
+        f.write('#!/bin/sh\n')
+        f.write(f'if [ "$1" = "{dying_leg}" ]; then echo "{marker}" >&2; exit 7; fi\n')
+        f.write('exit 0\n')
+    with open(os.path.join(shim, 'git'), 'w') as f:
+        f.write('#!/bin/sh\nif [ "$1" = "remote" ] || [ "$1" = "fetch" ]; then exit 0; fi\nexec /usr/bin/git "$@"\n')
+    with open(os.path.join(shim, 'curl'), 'w') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+    for n in ('cr', 'git', 'curl'):
+        os.chmod(os.path.join(shim, n), 0o755)
+    return sb
+
+
+def run(block, sb):
+    e = os.environ.copy()
+    e['PATH'] = os.path.join(sb, 'shim') + os.pathsep + e['PATH']
+    e['CR_TOKEN'] = 'dummy-token'
+    e['PUSH_URL'] = 'https://example.invalid'
+    e['CREDITED_JSON'] = '["a", "b"]'
+    e['DEBUG'] = ''
+    e['GITHUB_OUTPUT'] = os.path.join(sb, 'out.txt')
+    return subprocess.run(['bash', '-c', block], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
+
+
+root = tempfile.mkdtemp(prefix='forgejo-t59-')
+try:
+    for jn, name_part, prefix, dying_legs in (
+            ('release', 'Heal locks', 'release', ('package', 'upload', 'index')),
+            ('forgejo-publish', 'Heal locks', 'forgejo-publish', ('package',))):
+        body = step_body(jn, name_part)
+        need(body is not None, f'{jn}: no Heal-locks step (harness fault)')
+        blocks = [b for b in guard_blocks(body) if 'cr package' in '\n'.join(body.splitlines()[b[0]:b[1] + 1])]
+        need(len(blocks) == 1, f'{jn}: found {len(blocks)} DEBUG-guarded blocks carrying the cr legs, expected 1')
+        block = normalize('\n'.join(body.splitlines()[blocks[0][0]:blocks[0][1] + 1]))
+        for leg in dying_legs:
+            marker = f'STUB-DEATH-{jn}-{leg}'
+            sb = make_sandbox(root, f'{jn}-{leg}', leg, marker)
+            r = run(block, sb)
+            need(r.returncode == 1,
+                 f'{jn}: dying {leg} leg exited {r.returncode}, expected 1 — the belt must red the step (run 556 posture: red AND loud)')
+            need(marker in r.stderr,
+                 f'{jn}: dying {leg} leg did not tail the captured marker into stderr — the death is blind again, the exact run-556 class')
+            need(f'the {leg} leg FAILED' in r.stderr,
+                 f'{jn}: dying {leg} leg printed no "the {leg} leg FAILED" banner — the tail without a named banner is undiagnosable')
+            need('packaged' not in r.stdout and 'index pushed' not in r.stdout,
+                 f'{jn}: the calm summary printed although the {leg} leg died: {r.stdout.strip()!r}')
+            ntail = len([l for l in r.stderr.splitlines() if l and not l.startswith(f'{prefix}:')])
+            need(ntail <= 20,
+                 f'{jn}: the failure tail spilled {ntail} log lines on stderr — the bounded tail -n 20 (D46(7)) died')
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+PY
+then
+  fail "t59: see the t59 detail above"
+fi
+ok "t59: every captured cr leg (release package/upload/index, forgejo-publish package) executed with a stub death — exit 1, named failure banner plus the marker tail on stderr, no calm summary, bounded tail -n 20 (the #160 law extended to the cr legs run 556 left silent); the gh-pages publish fetch runs --no-tags in both arms (the ~800-ref tag enumeration is banned)"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

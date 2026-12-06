@@ -644,6 +644,18 @@ jobs:
           # surface on the action).
           fetch-depth: 0
           show-progress: false
+      - name: Configure Git
+        run: |
+          set -euo pipefail
+          # The GitHub publish step's chart-releaser commits the regenerated
+          # index INSIDE a temporary `git worktree add --detach` it creates
+          # off this checkout, and worktrees share the repository config:
+          # without this identity that commit dies with "Author identity
+          # unknown" (run 556: the per-object-credit fold dropped this step,
+          # the publish leg exited 1 within a second of its last visible
+          # line). The runner container ships no git identity of its own.
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
       - name: Pick up the credited commits and ledger tags
         run: |
           set -euo pipefail
@@ -765,22 +777,40 @@ jobs:
             # is the Forgejo checkout — publishing the index there would be
             # silently wrong. cr builds its worktree from the LOCAL
             # remote-tracking ref and never fetches it, so fetch gh-pages
-            # through the new remote before invoking cr index.
+            # through the new remote before invoking cr index. --no-tags:
+            # the branch ref is the whole payload; auto-followed tags are
+            # the ~800-ref enumeration the LOGSPAM law bars (run 556 paid
+            # it here) and cr reads none of them.
             rest="${PUSH_URL#https://}"
             git remote add publish "https://x-access-token:${CR_TOKEN}@${rest}"
-            git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages
+            git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages --no-tags
             cr index --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --push --remote publish --token "$CR_TOKEN"
           else
             n_pkg=0
             for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
-              cr package "charts/$c" >> cr-release.log 2>&1
+              if ! cr package "charts/$c" >> cr-release.log 2>&1; then
+                printf 'release: the package leg FAILED for charts/%s — the captured tail follows; a captured death must reach the job log\n' "$c" >&2
+                tail -n 20 cr-release.log >&2
+                exit 1
+              fi
               n_pkg=$((n_pkg + 1))
             done
-            cr upload --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --skip-existing --token "$CR_TOKEN" >> cr-release.log 2>&1
+            if ! cr upload --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --skip-existing --token "$CR_TOKEN" >> cr-release.log 2>&1; then
+              printf 'release: the upload leg FAILED — the captured tail follows; a captured death must reach the job log\n' >&2
+              tail -n 20 cr-release.log >&2
+              exit 1
+            fi
             rest="${PUSH_URL#https://}"
             git remote add publish "https://x-access-token:${CR_TOKEN}@${rest}"
-            git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages
-            cr index --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --push --remote publish --token "$CR_TOKEN" >> cr-release.log 2>&1
+            git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages --no-tags
+            # Run 556 died on this leg at exit 1, within a second of its
+            # last visible line: the error text rode only the captured log.
+            # The tail is what makes the next such death self-evidencing.
+            if ! cr index --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --push --remote publish --token "$CR_TOKEN" >> cr-release.log 2>&1; then
+              printf 'release: the index leg FAILED — the captured tail follows; a captured death must reach the job log (run 556 died here with no evidence)\n' >&2
+              tail -n 20 cr-release.log >&2
+              exit 1
+            fi
             echo "release: packaged $n_pkg chart(s); upload ok; index pushed (verbose: cr-release.log)"
           fi
 
@@ -903,7 +933,11 @@ jobs:
           else
             n_pkg=0
             for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
-              cr package "charts/$c" >> cr-forgejo-publish.log 2>&1
+              if ! cr package "charts/$c" >> cr-forgejo-publish.log 2>&1; then
+                printf 'forgejo-publish: the package leg FAILED for charts/%s — the captured tail follows; a captured death must reach the job log\n' "$c" >&2
+                tail -n 20 cr-forgejo-publish.log >&2
+                exit 1
+              fi
               n_pkg=$((n_pkg + 1))
             done
             echo "forgejo-publish: packaged $n_pkg chart(s) (verbose: cr-forgejo-publish.log)"
