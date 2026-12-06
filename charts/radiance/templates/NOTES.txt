@@ -79,8 +79,12 @@ default any more, so read the lane you installed:
                      replicas 1 -> 0; the default-boot identity moved to
                      radiance-long-context below; the lane's shape rests
                      intact (120Gi pair, ngram ram, seqs authored 4) and
-                     boots only on an owner scale-up.]
-  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.]
+                     boots only on an owner scale-up.] [2026-12-06 cf-161
+                     D37 owner ruling, dated: the resting shape above now
+                     carries its seqs cap at 3, not 4 — the line stays
+                     authored (3 is below the fallback 8) and the lane's
+                     bar follows it; nothing else in this row moves.]
+  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.] [2026-12-06 cf-161 D37 owner ruling, dated: this lane's seqs cap steps 4 -> 3 — the line stays authored (3 is below the fallback 8), its receipt bar follows to 3, and the checkpoint store this boot expects is ~30 slots at the printed 10-a-sequence rate (~3.30 GiB, pin class ~= 92.7 GiB) where the D36 read priced 40 / 4.40 at seqs 4; every one of those is an EXPECTATION and the boot print adjudicates it.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
@@ -129,7 +133,10 @@ fold — the owner re-authored radiance-i4r's seqs at 4, BELOW the fallback
 (ENV_DEFAULTED then requires the authoring), so fn↔i4r diffs seqs 8-vs-4
 again and the pair's value leaves are {kv-cache-dtype, max-num-seqs,
 ngram-placement} plus identity — an owner DATA re-rule of the pair row.
-The VANISHES sentence above is same-day era record.]
+The VANISHES sentence above is same-day era record.] [2026-12-06 cf-161
+D37 owner ruling, dated: the seqs leaf's DIGIT moves 4 -> 3; the leaf SET
+and the fold shape are unchanged, so fn↔i4r now diffs seqs 8-vs-3 over the
+same three value leaves plus identity.]
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
 plus identity) [2026-12-02 owner ruling, per pair: q27 stays one value plus
@@ -146,7 +153,11 @@ now authors seqs 4 (below the fallback, ENV_DEFAULTED-requiring), so the
 fn↔long-context fold allows FIVE authored differences: kv input, served
 id, doubled window, rope byte, and the seqs 4 — value leaves {kv-cache-
 dtype, max-num-seqs, max-model-len} plus the present-vs-absent rope byte;
-an owner DATA re-rule, the suite's pair rows re-pin in the test lane.] The chart
+an owner DATA re-rule, the suite's pair rows re-pin in the test lane.]
+[2026-12-06 cf-161 D37 owner ruling, dated: the fifth leaf's VALUE steps
+4 -> 3 with the sibling lane's; the FIVE-difference set and the fold's
+refusal of a sixth are unchanged — the digit is data, the leaf set is law.]
+The chart
 knowing nothing about any of these pairs is the law, not an accident: a
 per-lane dtype arm in the FORM would be a lane's profile duplicated into the
 mechanism, so the suite renders each pair and refuses any config difference
@@ -341,3 +352,12 @@ uniform: five lanes compose the fallback 8, two author 4. [2026-12-05
 D35 review-R1 count fix: this rider's first print miscounted a sixth
 fallback lane — an eight-lane sum the seven-lane fleet cannot fund; the
 five-two split is the arithmetic.]
+[2026-12-06 cf-161 D37 owner ruling, dated: the same two lanes step the
+cap down once more, 4 -> 3, so the "two author 4" line above is the
+D35-era record and the live split is FIVE lanes composing the fallback 8
+and TWO authoring 3. 3 is still below the fallback, so both lines stay
+authored under the ENV_DEFAULTED/D-20 law (an authored fallback-equal byte
+would still project nothing — 3 is not 8), the two bars follow their envs
+to 3 by the D-16 per-lane law, and the boot prints adjudicate. The chart's
+shipped fallback digit is UNMOVED at 8: this is lane DATA, not a FORM
+change.]

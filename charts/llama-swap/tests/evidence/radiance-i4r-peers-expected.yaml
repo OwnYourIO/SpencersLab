@@ -35,6 +35,13 @@
 # overcommit accepted by owner observation). Comment-only co-move: no DATA
 # byte of this file moves.]
 #
+# [2026-12-06 cf-161 D37, dated: the seqs digit above is era — the channel ran
+# 12 (D24), 20 (D26), fallback-equal and RETIRED (D34), 4 (D35), and 3 since
+# the D37 cap step. The lane authors RADIANCE_MAX_NUM_SEQS "3" now, its receipt
+# bar resolves to 3 through that env (the D-16 per-lane law), and it RESTS
+# meanwhile (replicas 0, D35). Comment-only co-move: no DATA byte of this file
+# moves.]
+#
 # Scheduling arithmetic is claim math, not policy: TP2 claims 2 of the 2-card
 # amd.com/gpu-r9700 pool, so while it is up nothing else on the pool
 # schedules; fn + this lane never co-boot (2 + 2 > 2 claims, and 110 + 110 +

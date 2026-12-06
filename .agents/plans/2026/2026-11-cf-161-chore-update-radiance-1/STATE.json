@@ -5,7 +5,7 @@
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
   "current_wave": 5,
-  "updated_at": "2026-12-05T22:28:39-07:00",
+  "updated_at": "2026-12-06T10:39:07-07:00",
   "final_review": "APPROVED round 2, 2026-12-01 (solo per D21). Round 1 (tip 00196171f / tree 20d880bb9) verified the complete owner-ruled end state exact — seven lanes resting (fn 1), five-lane byte-identity (4 minus lines, all sanctioned comment prose), i4r 4/0/0 no-rope native, long-context 3/0/0 quoted yarn:2 at 524288 (the fleet's only rope byte and only ctx divergence), catalog 15->21 with both named no-cheap-queue lanes and all seven pairwise ties closed, memlock zero-pod-spec, scrape 15s umbrella mirroring gpu-ai verbatim, band record-only — and withheld the stamp for ONE blocker: q27-boot T2, the D21 TMPDIR fix's path-equality casualty. Round 2 verifies the repair: narrow dated canon in T2's flag_multiset (tempdir+radiance-serve-* prefix, --config only), full script 6-ok rc 0 solo, before-state reproduced exactly via a canon-neutralised copy, teeth green/red/green via RAD_Q27_NOTE (planted /elsewhere.yaml red quoting the plant, missing --config red, control green), note byte-untouched (zero diff, last commit pre-run), battery re-read 391P/0F + bash family rc 0 + M9 rc 0 + receipt rc 0/rc 1 seven + aislop 100/0e, quoted reds unchanged (amd-gpu 14F, cf160 p3, M8[C05]). Recorded accepted edge: the canon runs both-sided inside flag_multiset, so a note asserting a /tmp/radiance-serve-* path would canon-match — a harness-artifact path class no note can assert as serving truth; the real drift class reddens (planted-path tooth proven). plan_status: complete; landing (PR/merge) and the deferred[] owner legs stay owner-owned.",
   "pr_leg": {
     "pr": 157,
@@ -26,8 +26,8 @@
     "branch": "cf-161-chore-update-radiance-1",
     "base": "origin/main ba51d9788",
     "models": {
-      "plan": "gpu-ai/qwen3.8-flash-next-radiance",
-      "code": "gpu-ai/qwen3.8-flash-next-radiance"
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context"
     },
     "local": true,
     "run_tag": null,
@@ -56,6 +56,19 @@
     }
   },
   "chunks": {
+    "D37-WAVE": {
+      "status": "done",
+      "wave": 14,
+      "depends_on": ["D36-WAVE"],
+      "dev_rounds": 2,
+      "review_rounds": 1,
+      "last_verdict": "Owner rulings D37: (1) KV premise answered - long-context ALREADY authors i4r (values.yaml:3605, four-authored-differences header) - no change owed; (2) seqs cap 4->3 on BOTH capped lanes (i4r + lc; fleet five composing 8, two authoring 3; env stays authored per D-20; bars follow env); (3) subagent model routing -> long-context lane (supersedes D23). DEV round 1 DONE (session ses_db38f221fffeNSgtQmjy5Jb1DY, model long-context): tree verified post-restart - render delta EXACTLY the two seqs bytes, 13 dated riders, era chain 12/20/8/4/3, guards 6x rc 0, radiance 382P/10F all-enumerated seqs-4 pins, llama-swap 521P/9S zero-delta, aislop 0/0; deviations clean (two grep-caused prose falsities from D35 era ridered in-bracket; slot math strictly expectation-form). BLOCKED-ON-OWNER: the G2 accepted-shortfall floor 4 vs new bar 3 inversion - floor follows to 3 (coord recommendation) or stays 4 (max(bar,floor)) - decision presented as UI block 2026-12-06; owner pushed continue x2 without selecting - COORD RULED floor-FOLLOWS-3 (addendum in DECISIONS D37: the alternative would make the cap ruling refuse its own expected print; floor-4 survives as dated era record; owner override = one fixture-leg law). TEST dispatch carries the answer.",
+      "handoffs": ["DEV round 1 (DONE): services/gpu/prod/values.yaml both seqs entries 4->3 with dated D37 riders + era chain; NOTES.txt ladder/boot-column riders; roster seqs cells + acceptance-bar era chain (paren-close moved, zero words lost); console Step-0 slot expectation (30 slots ~3.30 GiB lc / 27 ~2.97 GiB fn-class, print adjudicates). Red set for TEST: testlib I4R_MAX_NUM_SEQS + LONGCTX_MAX_NUM_SEQS -> 3 (drives 8 of 10 reds), test_receipt_gate _DEFAULT_M -> {i4r:3, lc:3} (AC3 at-bar fixtures), prose sweep by phrase in testlib/receipt_gate/test_receipt_gate/test_i4r_acceptance, plus the D34-carried receipt_gate.py unmatched-] NIT riding this touch. AC3 window leg shape (bar 3 vs floor 4) waits on the owner floor decision.",
+        "TEST round 1 (DONE, session ses_db33090d6ffeBBKHvQ5LwUorKo, model long-context): ARRIVED-ALREADY-PINNED - the tree held a complete green re-pin (392P/0F) at TEST start: the FIRST test dispatch (ses_db34d717effeii6lrQkHn7hDem) completed the re-pin then died mid-report on a llama-endpoint refusal (D28 dead-launch-completed precedent; integrity machine-verified by the arriving lane: every named byte present, receipt_gate census 61/59->67/67 docstring-only, all minus-lines DATA or re-wrapped prose). Arriving lane authored: D36 NIT-1 discharged (11 one-char bracket closes), tp2_variants pair-docstring era rider (D35 '5'->6 since D36), two llama-swap evidence files' present-tense seqs/floor claims dated (comment-only, YAML re-parse equal). Floor law verified at the bytes: bars [8,8,8,8,8,3,3], ACCEPTED_SHORTFALL lc floor 3 with floor-4 era record. Battery EXACT: 392P/0F, 521P/9S, receipt rc0/rc1x7, six guards rc 0, surface 9-ok, aislop 100/0e, imports clean. TEETH: (a) both-lane plant 3->4 = 15 legs (superset of the 10 - reverse-direction comparison legs added; explained), (b) foreign q27 seqs-3 = 8 legs, (c) one-sided constant = 5 legs naming both sides; all md5-restores byte-clean, pycache purged per law. NOTE (fleet): the endpoint refusal + instant next-launch success = the live sync ran and the lc RAM boot rode the U-39 window (one CrashLoop cycle / +12-40 s) to serving - this session and children now RUN on the lc lane; six-point boot read still owed by owner from pod logs.",
+        "REVIEW round 1 APPROVED (session ses_db31575d1ffeSRtO7cSJp9PJaW, model long-context, REVIEW-D37WAVE-R1-2026-12-06.md): machine shape PROVEN - render delta EXACTLY the two seqs lines, five siblings + chart fallback + KV/replicas/bands/ngram/TTL byte-identical, bars [8,8,8,8,8,3,3] with floor 3 + dated era record, removed-line audit word-preserving across all 11 wave files, dead-launch hand-off coherent (AST-clean, evidence YAMLs parse-equal vs HEAD); full battery EXACT incl. surface 9-ok + aislop 0/0; teeth re-owned read-only (a) 15 (b) 8 (c) 5, md5 restores byte-identical (3de3da96.../5884b5fa...). Findings: MINOR-1 values.yaml:3494 floor-(4) era-tag + NIT-1 test_i4r_acceptance:263 unclosed [2026-12-05 D35 - BOTH LANDED as parallel lane micro-fixes (dev: comment-only 3-line era-tag rider, template 377 lines stable; test: one-char ] INSERT before the ) - the lane correctly overrode the coord brief's defective literal which would have dropped the paren, review fix-text honoured; census 98/97 -> 98/98, parens 312/312, suite 392P/0F after). WAVE DONE: single commit + push + PR + card comment.",
+        "FLEET NOTE (owner-visible): the mid-wave llama-endpoint refusal (10.43.7.152:8000, connection-refused class) + instant next-launch success = the live sync RAN and the long-context RAM boot rode the U-39 window to serving - this session and ALL its children now run on the lc lane. The six-point Step-0 boot read remains owed by the owner from pod logs; D37's bars (3) ride the NEXT sync."
+      ]
+    },
     "D36-WAVE": {
       "status": "done",
       "wave": 13,

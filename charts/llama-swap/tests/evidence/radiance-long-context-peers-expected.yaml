@@ -25,6 +25,15 @@
 # file states the ruling, the gate adjudicates it, no derived figure routes
 # through the peer).
 #
+# [2026-12-06 cf-161 D37, dated: the two facts above are the C04-era record.
+# The lane authors RADIANCE_MAX_NUM_SEQS since [2026-12-05 D35] (the capacity
+# cap — 4 then, 3 since the D37 step), so its receipt bar resolves to 3
+# THROUGH that env, not the fallback 8 (the D-16 per-lane law). The accepted-M-
+# shortfall floor follows the cap to 3 (DECISIONS D37 addendum): floor 4 is the
+# bar-8 era record, 2026-11-30..2026-12-05, and with bar == floor the in-band
+# warning window is closed — a print below the bar refuses again. Comment-only
+# co-move: no DATA byte of this file moves.]
+#
 # Scheduling arithmetic is claim math, not policy: TP2 claims 2 of the 2-card
 # amd.com/gpu-r9700 pool — at most ONE TP2 up; no two 110Gi flash lanes
 # co-boot (fn + this lane: 2+2 > 2 claims and 110 + 110 + ~25 > 137.5 GiB;

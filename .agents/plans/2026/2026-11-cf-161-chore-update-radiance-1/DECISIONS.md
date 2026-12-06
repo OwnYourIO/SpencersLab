@@ -847,3 +847,29 @@ MemAvailable >~100) + six-point PRE-LEG read.
   rc 1; six guards rc 0; surface 9-ok + M6 + M9 rc 0; aislop ci --changes 0 errors /
   0 warnings across all 163 PR files. mergeable: true — merge and the U-39 sync order
   (drain i4r first) stay OWNER-owned.
+
+## D37 (2026-12-06) — KV premise check answered; running-session cap 4→3; model routing moves
+
+- Owner asked whether the long-context lane was left on i8 instead of i4r. Premise
+  corrected in-band, no change owed: the lane has authored RADIANCE_KV_CACHE_DTYPE=i4r
+  since C04 (services/gpu/prod/values.yaml:3605; the lane header :3593-3604 names it
+  one of the lane's FOUR authored serving differences — "the class that makes the
+  doubled window affordable at all"). The i8 lanes are fn / q27 / flash-TP1 / 27b-TP2.
+  Consequence restated for the sync: after it, the public id is served by the i4r-KV
+  YaRN-x2 lane — the D35 boot-lane flip already ruled that, and the roster's published
+  i4r acceptance posture rides the lane.
+- Owner ruling: RADIANCE_MAX_NUM_SEQS 4 -> 3 on BOTH capped lanes (radiance-i4r,
+  radiance-long-context; fleet seqs: five composing 8, two authoring 3). Fallback
+  stays 8; 3 < 8 so the env stays authored (ENV_DEFAULTED/D-20); the receipt bars
+  follow the env (D-16 per-lane law, bar 3); the boot print adjudicates (~3.x print
+  expected against bar 3 — print, not comment, is the authority).
+- Owner ruling: all subagent work routes to gpu-ai/qwen3.8-flash-next-radiance-long-context
+  (the lane this session itself runs on), superseding D23's i4r routing until re-ruled.
+- D37 addendum (coord ruling on owner-pushed continue, 2026-12-06): the M-floor fork was
+  presented to the owner as a UI choice (floor follows 3 | floor stays 4); the owner replied
+  twice with continue/resume instructions without selecting. Coord decides floor-FOLLOWS-3:
+  the floor-4 was the named shortfall acceptance for the bar-8 era, and "floor stays 4" would
+  make the owner's own cap-3 ruling refuse the lane's own expected print (M ~3.x) — the cap
+  ruling supersedes the shortfall acceptance by construction. One consistent law stands: the
+  bar follows the env (D-16), the print adjudicates. Floor-4 is annotated as a dated era
+  record, never erased. An owner word overrides this and the flip is one fixture-leg law.

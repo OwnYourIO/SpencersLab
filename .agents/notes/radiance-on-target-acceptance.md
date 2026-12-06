@@ -344,6 +344,29 @@ written history and the card-path truth inside it stands:
   GiB) cannot be held in memory as a locked copy` on the lane the
   fleet-default id routes to (it self-heals on the retry, and the retry window
   is a visible routing gap). Full forensics: EXPLORE §D36.]
+   [2026-12-06 cf-161 D37 owner ruling dated rider — the cap step 4 -> 3 on
+   both capped lanes re-authors the seqs-dependent digits of the six points
+   above; points (1)-(3) do not move (the placement echo, the locked-memory
+   load line and the refusal/VmLck/`cgroup memory 120.00 GiB` band reads are
+   all cap-blind), point (4)'s pin figure shifts only through the store term
+   below, and the cap rides points (5) and (6):
+   (5') the slots line now expects `auto: 30 linear-state snapshot(s) of
+   112.73 MiB in pinned host memory (3.30 GiB) … 10 a sequence for
+   --max-num-seqs 3: geometric-backoff keeps 9 for a 524288-token session at
+   a 4096-token interval` — keeps 9 and per-seq 10 are WINDOW-driven and
+   unchanged, the COUNT is what the cap moves; the 40-slot / 4.40 GiB shape
+   above is the seqs-4-era read, and the pin expectation follows the smaller
+   store to ~= 92.7 GiB where point (4) prices ~93.8 (the `cgroup memory
+   120.00 GiB` band receipt and the >= 4 GiB PIN law are unaffected — the
+   slack only widens);
+   (6') the queue derivative is 8 x 3 = 24 with --max-n at its floor 8, and
+   the M print reads against this lane's own bar 3. DECISIONS D37 words the
+   expectation as a ~3.x-class print against that bar; the §D36 pool-side
+   figure (~4.2) is cap-blind, so the two readings differ only in the class
+   they expect — either way the print CLEARS the moved bar, and the print,
+   never this list, is the authority (PROVISIONAL stays open until the
+   owner's dated act). The U-39 drain-first order and both co-boot laws
+   above are unchanged by this wave.]
 - The in-pod twin above stays right: for the card pin the no-charge
   truth stands untouched; for the swap-lock, /proc/1/limits now reads
   "capability requested, inert in this pod shape, the 8 MiB soft limit

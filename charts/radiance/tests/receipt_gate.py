@@ -40,7 +40,9 @@ class, in the artifact whose job is to catch it):
     the env and never the digit], 8 again with the [2026-12-05 D34] env
     retirement — era list complete]); the five no-env lanes compose the fallback
     8 now; [2026-12-05 D35, dated: two capped lanes author 4, the six-lane count
-    above is era],
+    above is era] [2026-12-06 cf-161 D37, dated: the two capped lanes author 3
+    now — the cap step moved both envs 4 -> 3 and both bars follow to 3; the
+    five no-env lanes and the fallback 8 above stand],
     reading the chart's
     FORM fallback overridden by that lane's RADIANCE_MAX_NUM_SEQS env from the
     service values — so a FORM ruling moves the fallback and a lane env moves
@@ -79,8 +81,8 @@ LANES = (
     "radiance-flash-tp1",  # flash-TP1 — seqs fallback
     "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
-    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 20 (owner 2026-12-02 admission ruling 12, raised to 20 by the 2026-12-03 D26 session-cap ruling). [2026-12-05 D34, dated: the capacity ruling back to 8 RETIRED that env line — fallback-equal authors nothing (the ENV_DEFAULTED/D-20 law) — the 12/20 wordings above were the lane's only env-authoring window at that point. [2026-12-05 D35, dated: the capacity cap RE-AUTHORED this lane's env at 4 — below the fallback, so the ENV_DEFAULTED law requires the line again; the bar resolves to 4 THROUGH that env while the five no-env lanes ride the fallback 8. The read-don't-write law (D-16) is untouched — author a lane env and its bar follows, never the reverse.]]
-    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)] [2026-12-05 D36, dated: authors RADIANCE_NGRAM_PLACEMENT ram — the default boot IS the fleet's first ram boot — and rides the 120Gi pair (owner CHOICE D36-A)]
+    "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 20 (owner 2026-12-02 admission ruling 12, raised to 20 by the 2026-12-03 D26 session-cap ruling). [2026-12-05 D34, dated: the capacity ruling back to 8 RETIRED that env line — fallback-equal authors nothing (the ENV_DEFAULTED/D-20 law) — the 12/20 wordings above were the lane's only env-authoring window at that point. [2026-12-05 D35, dated: the capacity cap RE-AUTHORED this lane's env at 4 — below the fallback, so the ENV_DEFAULTED law requires the line again; the bar resolves to 4 THROUGH that env while the five no-env lanes ride the fallback 8. The read-don't-write law (D-16) is untouched — author a lane env and its bar follows, never the reverse. [2026-12-06 cf-161 D37, dated: the cap steps 4 -> 3 — env and bar both move to 3 by the same law; the era chain above is unchanged.]]]
+    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)] [2026-12-05 D36, dated: authors RADIANCE_NGRAM_PLACEMENT ram — the default boot IS the fleet's first ram boot — and rides the 120Gi pair (owner CHOICE D36-A)] [2026-12-06 cf-161 D37, dated: the seqs digit above is "3" since the cap step — bar 3 through the same env; the accepted-M-shortfall floor follows the cap to 3 (DECISIONS D37 addendum), floor-4 being the bar-8 era record]
 )
 
 FN_LANE = "radiance"
@@ -125,7 +127,7 @@ def lane_ctx(lane: str) -> int:
 # law was built for has arrived for one lane — radiance-i4r authors
 # RADIANCE_MAX_NUM_SEQS (the admission raise on the owner's live
 # short-prompt observation) and ONLY its bar moves; the six lanes that author
-# nothing still read the fallback 8. [2026-12-03, D26: that env now reads 20 —
+# nothing still read the fallback 8.] [2026-12-03, D26: that env now reads 20 —
 # the session-cap ruling; the law above is exactly what moved it, no code
 # change, no digit in this file.] [2026-12-05 D35, dated: TWO lanes author 4
 # now — i4r re-authored, long-context first-authored — the six-no-env count
@@ -133,6 +135,9 @@ def lane_ctx(lane: str) -> int:
 # future seqs ruling adds one lane env line and moves just that lane's bar;
 # an unreadable fallback or a non-integer lane env stays a per-lane REFUSAL,
 # never a fallback to a hardcoded digit (D49: an unverified bar is not a bar).
+# [2026-12-06 cf-161 D37, dated: the cap step moved those two authored envs
+# 4 -> 3 and their bars follow to 3 — the MECHANISM above is exactly what
+# moved them, twice; the FIVE-lane fallback census above is unchanged.]
 # The fn-only smoke count: D9(b)'s eight-admitted-sessions ruling is RESTORED
 # by the cf-161 seqs re-anchor (dated supersedes D-16's five, which tracked the
 # per-lane 5 that never landed on this branch) — fn configs the fallback 8, so
@@ -155,15 +160,21 @@ SMOKE_SESSIONS = 8  # cf-161 re-anchor — fn only, at the fallback 8 (D9(b) sha
 # "DERIVED, not measured" arithmetic while the lane's boot print is pending).
 # The band floor is 4 (the G2 ruling; RESEARCH §4.3's PREDICTED ~4.2 print is
 # DECISIONS prose and never a gate figure — AC6); the bar stays whatever the
-# lane configures (8 today). The band NEVER touches the other six lanes: their
+# lane configures (8 today). [2026-12-06 cf-161 D37, dated: the floor follows
+# the cap — 3 now (DECISIONS D37 addendum); the floor-4 band above is the
+# bar-8 shortfall-acceptance era record (2026-11-30..2026-12-05), and the
+# band lane's bar is its own authored 3 since the cap laws — "(8 today)" is
+# the pre-D24-era print.] The band NEVER touches the other six lanes: their
 # prints below the bar keep refusing exactly as before. Absent map (or an
 # empty one) the gate is the pre-C05 machine, byte for byte.
 ACCEPTED_SHORTFALL: dict[str, tuple[int, str]] = {
     "radiance-long-context": (
-        4,
+        3,
         "G2 owner ruling 2026-11-30: the 524288 depth lane ships PROVISIONAL "
         "below the bar inside the floor-4 band; meeting the bar stays the "
-        "close condition",
+        "close condition [2026-12-06 cf-161 D37, dated: the floor follows the "
+        "cap — 3 now; the floor-4 band above is the bar-8 era record "
+        "(2026-11-30..2026-12-05)]",
     ),
 }
 
@@ -231,7 +242,7 @@ RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 # move 24 -> 40 with the owner band ruling, DECISIONS D27 — held=24 made the
 # item-4 awk emit a deterministic FALSE PIN_FAIL across the funded 28-32 GiB
 # print band; the field is import-pinned against the pair table below, so the
-# next band move reddens THIS block, never dated prose). [2026-12-05 D33,
+# next band move reddens THIS block, never dated prose)]. [2026-12-05 D33,
 # dated: that next band move LANDED — radiance-i4r's row 110 -> 120 with the
 # RAM-ngram PIN law (DECISIONS D32/D33); the import cross-check proves the
 # literal and I4R_MEMORY moved TOGETHER, a one-sided edit dies at import.]

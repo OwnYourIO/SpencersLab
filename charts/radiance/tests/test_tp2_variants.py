@@ -180,9 +180,16 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
     q27 kv-pair precedent 2). [2026-12-02 owner ruling, dated: fn↔radiance-i4r
     is 3 now — the ruled seqs delta (12 at D24, 20 since 2026-12-03 D26; the
     delta COUNT the rows carry is what this leg pins, and the raise leaves it
-    3). [2026-12-05 D35, dated: fn↔radiance-i4r is 4 again (seqs re-authored at
+    3).] [2026-12-05 D35, dated: fn↔radiance-i4r is 4 again (seqs re-authored at
     4) and fn↔radiance-long-context is 5 (the depth lane's first authored value);
-    the rows' counts are the data this leg pins.] The fifth-leaf refusal the plants exercise
+    the rows' counts are the data this leg pins.] [2026-12-06 cf-161 D37,
+    dated: the counts this leg reads are the rows' DATA — 4 (fn↔i4r) and 6
+    (fn↔long-context, the D36 ngram leaf) — and the seqs digits inside them are
+    3 on both capped lanes since the D37 cap step; the 4/5 wording above is the
+    D35-era print. The default plant below is the seqs axis and reaches only
+    the two q27 rows, the only ones carrying no fifth_plant; both compose the
+    fallback 8, so its planted 4 stays a real delta outside their declared
+    sets.] The fifth-leaf refusal the plants exercise
     per pair is asserted here once more through the data channel: a planted
     off-set axis (row["fifth_plant"] — seqs unless the row's own leaves own
     seqs) lands OUTSIDE the declared set. All pairs green at once, or the

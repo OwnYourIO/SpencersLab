@@ -3106,6 +3106,11 @@ radiance-i4r:
         # loud 502 (endpointless Service — exactly the D28-era fn class,
         # symmetric, owner-accepted), and the fleet-default id now routes
         # to long-context via the peers.radiance re-point.]
+        # [2026-12-06 cf-161 D37 — owner ruling, dated: the shape above
+        # rests with seqs authored 3, not 4 — the owner's cap step moves both
+        # 110+-class lanes one slot lower; replicas, the 120Gi pair and the
+        # ram posture are untouched. The seqs terms ride the env entry
+        # below.]
         replicas: 0
         containers:
           radiance:
@@ -3147,6 +3152,11 @@ radiance-i4r:
             # kv/id/seqs, and fn carries the same two prefix bytes, so the
             # fold sees one more pair-invariant byte pair — the seqs line is
             # this lane's only authored seqs value, now 20.]
+            # [2026-12-06 cf-161 D37 — owner ruling, dated: that seqs line
+            # exists again and its digit is 3 — the D35 re-authoring above
+            # and the entry below carry the era chain; the projection count
+            # the render owns is unchanged by this wave (one env entry, one
+            # digit moved).]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
@@ -3182,6 +3192,11 @@ radiance-i4r:
               # the FORM fallback, the lane authors nothing, and the bar
               # resolves 8 from the fallback; the boot print adjudicates.
               # The acceptance criterion itself is unchanged.]
+              # [2026-12-06 cf-161 D37 — owner ruling, dated: the bar chain
+              # above closes at 3 now — 8 (the fallback-era retirement) -> 4
+              # (D35) -> 3 (D37): this lane's env authors 3 and the D-16 law
+              # follows the bar to it. The strict-exceed criterion above is
+              # still unchanged by the cap moves.]
               - name: RADIANCE_KV_CACHE_DTYPE
                 value: "i4r"
               - name: RADIANCE_SERVED_ID
@@ -3313,8 +3328,26 @@ radiance-i4r:
               # at any realistic mix; the boot print adjudicates the print
               # against the bar (replicas 0 per D35: this shape boots only
               # on an owner scale-up).]
+              # [2026-12-06 cf-161 D37 — owner ruling, dated: the chain
+              # takes one more step, 4 -> 3, on BOTH capped lanes. 3 stays
+              # BELOW the fallback 8, so the ENV_DEFAULTED/D-20 law keeps
+              # the authoring REQUIRED here (the env's shape is unchanged;
+              # only its digit moves). Fleet seqs: five lanes compose the
+              # fallback 8, two author 3 — the "two author 4" sentence
+              # above is the D35-era print; the chain is 12 -> 20 -> 8 (the
+              # fallback-era retirement) -> 4 (D35) -> 3 (D37). The receipt
+              # bar follows the env to 3 by the D-16 per-lane law (the test
+              # authorities re-pin it in the test lane). Auto-derivatives
+              # at 3: the queue line is 8 x 3 = 24, --max-n stays at its
+              # floor 8, and the checkpoint store at this lane's 262144
+              # window keeps 8 for a full session — 9 a sequence, so 27
+              # slots (~2.97 GiB pinned) against the seqs-4 36. Every one of
+              # those figures is an EXPECTATION and the boot print
+              # adjudicates it; this lane's print arrives only on an owner
+              # scale-up (replicas 0). The 23:05Z saturation class stays
+              # structurally impossible per-lane — the cap only tightened.]
               - name: RADIANCE_MAX_NUM_SEQS
-                value: "4"
+                value: "3"
               # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
               # fn's total-preserving restatement: the same ~24 GiB of
               # pinned host RAM as the parent lane, split evenly across the
@@ -3453,6 +3486,16 @@ radiance-i4r:
 # depth product — the long conversation, not the eight-wide room. No seqs
 # env is authored (the fallback 8 and its bar stand, G2), and the rotary
 # channel here is the RUN's only authored use of C01's optional leaf.
+# [2026-12-06 cf-161 D37 — owner ruling, dated: the two seqs digits in the
+# sentence above are era record — this lane RE-AUTHORED its seqs line at 4
+# (D35) and the cap sits at 3 since D37, so neither "no seqs env" nor "its
+# bar stand[s] 8" reads as current; the bar chain is 8 -> 4 (D35) -> 3
+# (D37). The 4.2-vs-bar-8 shortfall prose above is the G2-era price of the
+# same lane, and the G2 floor itself (4 — the receipt-gate floor of the
+# bar-8 era; by the dated D37 addendum the floor follows the cap, so floor
+# and bar sit at 3 together) is a receipt-gate law, not this
+# lane's bar. The lane-header entry and the env entry carry the live
+# digits.]
 # [2026-12-01 cf-161 C04, G4 prose law] the header states this lane's own
 # authority figures so the prose guard can bind them: it claims 2 of the
 # amd.com/gpu-r9700 pool, authors kv-cache-dtype i4r, and serves the
@@ -3577,6 +3620,11 @@ radiance-long-context:
             # requires the authoring, the receipt bar follows to 4, and the
             # NO-seqs-line sentence above is the pre-D35 era record. The
             # env projection grows by this one entry.]
+            # [2026-12-06 cf-161 D37 — owner ruling, dated: the entry this
+            # rider names now reads "3", not "4" — the cap step down on both
+            # capped lanes. The authoring law is UNCHANGED (3 is still below
+            # the fallback 8), so the projection count this rider states
+            # stands; only the digit and the lane's bar move (bar 3).]
             # [2026-12-03 cf-161 D26, dated: SIXTEENTH entry — the OPTIONAL
             # RADIANCE_PREFIX_CACHE_TTL channel authored 0 fleet-wide; the
             # tier byte moves 4096 -> 16384 like fn's. fn grew the same TTL
@@ -3654,8 +3702,25 @@ radiance-long-context:
               # adjudicates this lane's M against the bar 4 (the G2 floor-4
               # shortfall window predates the bar move; a print near its
               # predicted ~4.2 now CLEARS its own bar).]
+              # [2026-12-06 cf-161 D37 — owner ruling, dated: the cap steps
+              # 4 -> 3 here with its sibling's. 3 stays BELOW the fallback 8,
+              # so the ENV_DEFAULTED/D-20 law keeps the line authored and
+              # only the digit moves; the receipt bar follows to 3 (D-16
+              # per-lane law — the test authorities re-pin it in the test
+              # lane). Fleet seqs: five lanes compose the fallback 8, two
+              # author 3; the era chain is 12 -> 20 -> 8 (the fallback-era
+              # retirement) -> 4 (D35) -> 3 (D37). Auto-derivatives at 3:
+              # the queue line is 8 x 3 = 24, --max-n stays at its floor 8,
+              # and the checkpoint store at this lane's 524288 window keeps
+              # 9 for a full session — 10 a sequence, so ~30 slots
+              # (~3.30 GiB pinned) against the seqs-4 40 / 4.40 GiB. D37
+              # expects a print of the ~3.x class against the new bar; the
+              # §D36 pool-side read priced ~4.2 and is cap-blind — either
+              # class clears 3, and the boot print, never this comment,
+              # adjudicates which one lands. This lane BOOTS by default
+              # (D35), so the next sync's print is this lane's receipt.]
               - name: RADIANCE_MAX_NUM_SEQS
-                value: "4"
+                value: "3"
               # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
               # fn's total-preserving restatement: the same ~24 GiB of pinned
               # host RAM as the parent lane, split evenly across the two ranks.
@@ -3712,6 +3777,14 @@ radiance-long-context:
               # exactly-one-boot law (D29) is therefore a HARD RAM constraint
               # now, not only a claim-math one. Host pool 24576 and prefix tier
               # 16384 stay UNTOUCHED per ruling; the boot print adjudicates.]
+              # [2026-12-06 cf-161 D37 — owner ruling, dated: the store term
+              # above is the seqs-4 reading and the cap is 3 now, so the
+              # store expects ~30 slots (10 a sequence — the keeps-9 figure
+              # is window-driven, not cap-driven), ~3.30 GiB, and the sum
+              # lands ~= 92.7 GiB where it read ~= 93.8. Both are
+              # EXPECTATIONS off the same arithmetic; the boot print
+              # adjudicates the row, and the >= 4 GiB PIN law only gains
+              # slack from the smaller store.]
               - name: RADIANCE_NGRAM_PLACEMENT
                 value: ram
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
@@ -3750,6 +3823,15 @@ radiance-long-context:
               # ~25; radiance-i4r + this lane 120 + 120 + ~25) — every
               # no-co-boot verdict stands and claims close them first. The
               # 110Gi-class prose above stands as the D12-era record.]
+              # [2026-12-06 cf-161 D37 — owner ruling, dated: the cap step
+              # 4 -> 3 moves only the resolved store term, so the printed-pin
+              # expectation reads ~= 92.7 GiB where this bracket prices
+              # ~= 93.8 and the >= 4 GiB PIN slack only widens — the pair
+              # needs NO re-rule in this wave. The ~= 94.3 GiB node-gate face
+              # does NOT move with the cap: the gate charges the slot store
+              # at its 8-slot floor, cap- and ctx-blind (EXPLORE §D36). The
+              # 110/120 break-evens above are the seqs-4-era read of the same
+              # sum; the boot print adjudicates every row here.]
               requests:
                 cpu: "8"
                 memory: "120Gi"
