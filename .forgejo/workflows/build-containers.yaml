@@ -304,7 +304,10 @@ jobs:
     timeout-minutes: 10
     needs: detect-changes
     runs-on: ubuntu-24.04
-    name: release ${{ matrix.container }}
+    # The runner appends the matrix value to this name per cell, so a generic
+    # name reads "release images (wekan-mcp)" on real cells and "release
+    # images (none)" on the D52 sentinel — the designed nothing-to-run pass.
+    name: release images
     strategy:
       # One container's build failure must not cancel its siblings'.
       fail-fast: false
@@ -545,7 +548,10 @@ jobs:
     timeout-minutes: 30
     needs: detect-changes
     runs-on: ubuntu-24.04
-    name: pr ${{ matrix.container }}
+    # The runner appends the matrix value to this name per cell, so a generic
+    # name reads "build PR images (wekan-mcp)" on real cells and "build PR
+    # images (none)" on the D52 sentinel — the designed nothing-to-run pass.
+    name: build PR images
     strategy:
       # One container's build failure must not cancel its siblings'.
       fail-fast: false

@@ -501,6 +501,11 @@ need('chart' in (strategy.get('matrix') or {}),
      'build has no strategy.matrix.chart — per-object credit prescribes one cell per changed chart (owner ruling 2026-12-05)')
 need(strategy.get('fail-fast') is False,
      'build strategy.fail-fast is not false — one chart\u2019s red cell must not cancel its siblings\u2019 credits (a red cell still reddens the lane wrapper; that is the designed outcome, not a reason to kill green siblings)')
+# Generic display name (the family display law): the runner appends the
+# matrix value to the name per cell, so a name interpolating matrix.chart
+# would duplicate it, and the sentinel must read "build charts (none)".
+need(job.get('name') == 'build charts',
+     f"build.name is {job.get('name')!r}, expected the generic display name 'build charts' (the D52 nothing-to-run cell renders 'build charts (none)' under this name)")
 # The concurrency group is per chart and declared OPPORTUNISTIC in prose;
 # the retry loop pinned below is the safety property (RESEARCH A3/V-4).
 conc = str((job.get('concurrency') or {}).get('group') or '')
@@ -577,7 +582,7 @@ PY
 then
   fail "t7: see the t7 detail above"
 fi
-ok "t7: the build cell is a fail-fast:false matrix with an opportunistic per-chart concurrency group; the credit step holds the in-loop remote-tip fetch + bounded retry + RE-DERIVATION + HEAD:refs/heads/main FF push, and the mint pins the LANDED sha; zero secrets in the job; no force/merge file-wide"
+ok "t7: the build cell is a fail-fast:false matrix with an opportunistic per-chart concurrency group and the generic display name 'build charts' (runner appends the matrix value — the sentinel reads 'build charts (none)'); the credit step holds the in-loop remote-tip fetch + bounded retry + RE-DERIVATION + HEAD:refs/heads/main FF push, and the mint pins the LANDED sha; zero secrets in the job; no force/merge file-wide"
 
 # --- t8: credential topology (the D31 reconciled shape) -----------------------
 if ! python3 - "$WF" <<'PY'

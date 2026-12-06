@@ -546,6 +546,10 @@ need(set(jobs) == {'detect-changes', 'build-release', 'build-pr', 'lane-complete
 out = (detect.get('outputs') or {}).get('changed-containers')
 need(isinstance(out, str) and 'steps.' in out,
      f'detect-changes.outputs.changed-containers is {out!r}, expected a steps.<id> reference (the detector emits it via GITHUB_OUTPUT)')
+# The two matrix legs carry GENERIC display names: the runner appends the
+# matrix value per cell, so the cell identity rides the suffix and the D52
+# sentinel reads "<name> (none)" (the family display law).
+DISPLAY = {'build-release': 'release images', 'build-pr': 'build PR images'}
 for name in ('build-release', 'build-pr'):
     build = jobs[name] or {}
     needs = build.get('needs')
@@ -558,8 +562,8 @@ for name in ('build-release', 'build-pr'):
     need(strat.get('fail-fast') is False,
          f'{name}.strategy.fail-fast is {strat.get("fail-fast")!r}, expected boolean false (one container failing must not cancel siblings)')
     jname = build.get('name')
-    need(isinstance(jname, str) and 'matrix.container' in jname,
-         f'{name}.name is {jname!r}, expected to interpolate matrix.container (per-cell unique job name, RESEARCH C matrix caveat)')
+    need(jname == DISPLAY[name],
+         f"{name}.name is {jname!r}, expected the generic display name {DISPLAY[name]!r} (the runner appends the matrix value to the name per cell — the observed Forgejo rendering, the 'push none (none)' report: interpolating matrix.container here duplicates the value on real cells and renders 'release none (none)' on the D52 sentinel; the generic name reads '<name> (none)' as the nothing-to-run pass)")
     if_expr = build.get('if') or ''
     # C16 INVERTS the run-5 '[]'-short-circuit pin: a job that self-skips on an
     # empty set never MATERIALIZES and its wrapper waits forever (runs #433 and
@@ -576,7 +580,7 @@ PY
   then
     return 1
   fi
-  ok "t5: job set is the EXACT C02 trio + lane-complete; every job guard is the role-only byte (the run-5 '[]' short-circuit is FATAL per D52); both build jobs need the detect, matrix fromJSON with fail-fast false and a per-cell name [C02 AC2; C16 AC1/AC2; run -5 both-trees form]"
+  ok "t5: job set is the EXACT C02 trio + lane-complete; every job guard is the role-only byte (the run-5 '[]' short-circuit is FATAL per D52); both build jobs need the detect, matrix fromJSON with fail-fast false and the generic display names (runner appends the matrix value per cell — 'release images (none)'/'build PR images (none)' ARE the nothing-to-run reads) [C02 AC2; C16 AC1/AC2; run -5 both-trees form]"
 }
 
 # C16 AC4: the event/set decisions the job guards lost live at STEP level —

@@ -217,6 +217,11 @@ jobs:
     timeout-minutes: 15
     needs: changes
     runs-on: ubuntu-24.04
+    # The runner appends the matrix value to this name per cell, so a generic
+    # name reads "build charts (llama-swap)" on real cells and "build charts
+    # (none)" on the D52 sentinel — the designed nothing-to-run pass, never a
+    # value-duplicated "build none (none)"-class row.
+    name: build charts
     concurrency:
       # Opportunistic per chart: Forgejo documents concurrency as
       # best-effort and two runners may interleave runs (RESEARCH A3/V-4) —

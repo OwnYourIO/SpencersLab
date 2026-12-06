@@ -20,9 +20,10 @@
 #    set is the detect/push pair ONLY (no advance-named job — retired:
 #    main-sync's aggregate is the single marker writer, the D54 poison
 #    ruling); the push job has needs + fail-fast false + a matrix over
-#    fromJSON(...changed-templates); NO container: field on any job; NO
-#    image/tag line of any kind in the file; every job runs-on
-#    ubuntu-24.04] w5[AC5 env-only doctrine: every secrets.* reference
+#    fromJSON(...changed-templates) + the generic lane-worded display name
+#    'push coder-templates' (the runner appends the matrix value per cell); NO
+#    container: field on any job; NO image/tag line of any kind in the
+#    file; every job runs-on ubuntu-24.04] w5[AC5 env-only doctrine: every secrets.* reference
 #    sits inside an env: block (never argv); the value-var set is exactly
 #    vars.CODER_URL (plus the documented guard vars.ROLE, AC3 — the
 #    OQ5-minimal vault is one var + one secret; any further value var
@@ -354,6 +355,8 @@ if "fromJSON" not in mt or "changed-templates" not in mt:
     bad("the matrix template is %r — it must be the changed-templates output through fromJSON(...) so the matrix is built from the detect job's JSON array" % mt)
 if pj.get("strategy", {}).get("fail-fast") is not False:
     bad("strategy.fail-fast is %s — it must be false: per-template isolation (one template's 401 must not kill the siblings' pushes)" % pj.get("strategy", {}).get("fail-fast"))
+if pj.get("name") != "push coder-templates":
+    bad("the push job name is %r — expected the generic lane-worded display name 'push coder-templates' (unambiguous among the main-sync fan rows): the runner appends the matrix value to the name per cell, so real cells read 'push coder-templates (<template>)' and the D52 sentinel reads 'push coder-templates (none)'; interpolating matrix.template was the old shape that rendered 'push none (none)'" % pj.get("name"))
 print("ok: w4")
 PY
   then
@@ -365,7 +368,7 @@ PY
   if grep -qE '^[[:space:]]*image:' "$WF"; then
     fail "w4: an image: line enters the file — no image/tag line of any kind may appear (no container job, no job-level image)"
   fi
-  ok "w4: concurrency.cancel-in-progress false (10-poller-pod × capacity-1, D57); the job set is the detect/push/lane-complete trio ONLY (no advance-named job — the fence shape holds: the terminal is an echo, not a writer; w10 pins its shape); one matrix job with needs + fail-fast false + fromJSON(...changed-templates); no container: / image: line anywhere; every job on ubuntu-24.04 (the terminal included — this half now covers lane-complete for free)"
+  ok "w4: concurrency.cancel-in-progress false (10-poller-pod × capacity-1, D57); the job set is the detect/push/lane-complete trio ONLY (no advance-named job — the fence shape holds: the terminal is an echo, not a writer; w10 pins its shape); one matrix job with needs + fail-fast false + fromJSON(...changed-templates) and the generic lane-worded display name 'push coder-templates' (runner appends the matrix value — the sentinel reads 'push coder-templates (none)', the row is unambiguous in the fan); no container: / image: line anywhere; every job on ubuntu-24.04 (the terminal included — this half now covers lane-complete for free)"
 fi
 
 # --- w5: env-only doctrine + the exact vault set (AC5) --------------------

@@ -306,7 +306,11 @@ jobs:
     timeout-minutes: 30
     needs: detect-changes
     runs-on: ubuntu-24.04
-    name: push ${{ matrix.template }}
+    # The runner appends the matrix value to this name per cell, so a generic
+    # name reads "push coder-templates (kubernetes)" on real cells and "push
+    # coder-templates (none)" on the D52 sentinel — the designed nothing-to-run
+    # pass. The lane word keeps this row unambiguous among the main-sync fan.
+    name: push coder-templates
     strategy:
       # One template's 401 must not cancel its siblings'.
       fail-fast: false
