@@ -37,15 +37,17 @@ RUN npm install --legacy-peer-deps
 # prune below would strip it and crash the container. Promote it to a
 # production dependency first (npm moves the existing dev entry over).
 RUN npm install --legacy-peer-deps --save-prod @ducanh2912/next-pwa@^10.0.1
-# csstype >=3.2 widened SVG pathLength to include "none", which framer-motion 9
-# (pinned ^9.0.2 upstream) predates: next build's typecheck dies on
-# CSSProperties-vs-MotionStyle (run 454, ResearchSidebar.tsx). csstype is
-# build-time only, so an unpinned-in-package.json overlay at 3.1.3 fixes the
-# typecheck. It sits after the --save-prod install above because that install
-# reconciles the whole tree and would drop an overlay placed earlier, and
-# nothing reifies the tree after this point: `npm prune --production` runs only
-# after the build, so the overlay survives the typecheck and leaves the image.
-RUN npm install --no-save --legacy-peer-deps csstype@3.1.3
+# csstype 3.2.4 widened Property.PathLength to include "none". framer-motion 9
+# (pinned ^9.0.2 upstream) types MotionStyle.pathLength without it, so next
+# build's typecheck rejects the CSSProperties cast in components/ResearchSidebar.tsx.
+# @types/react 18 requires csstype ^3.2.2, which rejects 3.1.3: npm then keeps a
+# nested csstype 3.2.4 that TypeScript resolves, so any pin below 3.2.2 is inert.
+# 3.2.3 is the newest release that both satisfies @types/react and predates the
+# widening. --no-save keeps it out of package.json. This install sits after the
+# --save-prod step above because that step reifies the tree and drops an earlier
+# overlay; npm prune --production runs only after the build, so the overlay
+# survives the typecheck and never ships in the image.
+RUN npm install --no-save --legacy-peer-deps csstype@3.2.3
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build && npm prune --production
 
