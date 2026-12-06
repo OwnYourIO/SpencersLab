@@ -2,7 +2,7 @@ apiVersion: v2
 name: explo
 description: Explo - ListenBrainz discovery for self-hosted music stacks (wrapper)
 type: application
-version: 1.0.0
+version: 2026.12.1
 appVersion: "1.2.0"
 dependencies:
   - name: explo
