@@ -1509,15 +1509,16 @@ TIME = {'main-sync.yaml': {'push-mirrors': 90, 'build-containers': 90, 'build-ch
                            'push-coder-templates': 90, 'push-argocd': 90},  # C28: advance-marker 10 retired with the job
         'build-containers.yaml': {'detect-changes': 10, 'build-release': 10, 'build-pr': 30,
                                   'lane-complete': 10},
-        'build-charts.yaml': {'changes': 10, 'test-build': 15, 'bump': 20, 'release': 15,
-                              'forgejo-publish': 15, 'publish-tag': 10, 'lane-complete': 10},
+        'build-charts.yaml': {'changes': 10, 'build': 15, 'release': 15,
+                              'forgejo-publish': 15, 'lane-complete': 10},
         'coder-template-push.yaml': {'detect-changes': 10, 'push': 30, 'lane-complete': 10}}
-# The ten step-3s as (file, lowercased step name) -> count: five diag + five
-# leg guards (C17-4 corrected the brief's three-diag figure to the measured
-# five; C25 adds the charts publish-tag leg guard — the tenth). The dict name
-# NINE is kept as the historical label; its values are the ten.
+# The step-3s as (file, lowercased step name) -> count: five diag + four
+# leg guards. The OWNER RULING 2026-12-05 credit fold deletes the charts
+# publish-tag leg guard (the job died with the batch graph) — charts leg
+# guards 2→1. The dict name NINE is kept as the historical label; its
+# values are the nine (MEASURE-WINS re-pin rides the fold record).
 NINE = {('build-containers.yaml', 'diag'): 3, ('build-containers.yaml', 'leg guard'): 2,
-        ('build-charts.yaml', 'leg guard'): 2,
+        ('build-charts.yaml', 'leg guard'): 1,
         ('coder-template-push.yaml', 'diag'): 2, ('coder-template-push.yaml', 'leg guard'): 1}
 # The seven output-producing steps (never step-timeout-bearing, AC4). The
 # C26 containers ledger step (the nmap= writer) joins this class but is NOT
@@ -1560,13 +1561,13 @@ for fname, want_jobs in TIME.items():
                  f'{fname}:{jn}: output-producing step {s.get("name")!r} wears a step timeout — #1715 drops a timeout-killed step\'s GITHUB_OUTPUT writes (the C05 unresolved-literal class); job-level bounds only here')
             step3[(fname, nm)] = step3.get((fname, nm), 0) + 1
 need(step3 == NINE,
-     f'step-level timeout map {step3} != the ten named diag/leg-guard steps {NINE} — exactly ten 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; five leg guards: containers release/pr, charts test-build + publish-tag (C25-D4), coder push)')
-print('  (19 job timeouts + 10 step timeouts verified across the four files)')
+     f'step-level timeout map {step3} != the nine named diag/leg-guard steps {NINE} — exactly nine 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; four leg guards: containers release/pr, charts build [the publish-tag guard died with the job, owner ruling 2026-12-05], coder push)')
+print('  (17 job timeouts + 9 step timeouts verified across the four files)')
 PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync's five call jobs all 90, containers {10,10,30,10} with build-release at the owner fail-early ceiling of 10, charts {10,15,20,15,15,10,10} with publish-tag 10, coder {10,30,10}); step-level 3 lands on exactly the ten output-free diag/leg-guard steps (the charts publish-tag leg guard is the C25-D4 joiner); zero step timeouts on the seven named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row; the credit fold's charts row {10,15,15,15,10}) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync's five call jobs all 90, containers {10,10,30,10} with build-release at the owner fail-early ceiling of 10, charts {10,15,15,15,10} after bump/publish-tag died into the matrix cell, coder {10,30,10}); step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4 — the credit step rides that pattern ban) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper

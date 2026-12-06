@@ -186,6 +186,53 @@
 # carries the resolver, the shadow, the export and the counts); the rest are
 # byte-unmoved.
 #
+# OWNER RULING 2026-12-05 — PER-OBJECT CREDIT fold (this carrier): the batch
+# graph {changes, test-build, bump, release, forgejo-publish, publish-tag,
+# lane-complete} becomes the FIVE-job {changes, build, release,
+# forgejo-publish, lane-complete}. The build cell owns its chart end-to-end:
+# smoke, then CREDIT (FF-only bump push to main + ledger tag mint AT THE
+# LANDED SHA, the D70 double-bump belt kept); the bump and publish-tag jobs
+# die, their logic transplanted into the cell. The publishers need
+# [build, changes] and publish the CREDITED set re-derived as the
+# charts/*/Chart.yaml diff event-sha..main-tip (empty set = skip green).
+# D70 is superseded FOR THE CHARTS LANE ONLY by this ruling; the containers
+# lane still publishes before tagging. Leg fates: t3 inventory SEVEN->FIVE;
+# t6/t19/t22/t23/t42 re-aim test-build->build; t7 re-aims the FF loop from
+# the bump job onto the credit step (and its matrix ban INVERTS — per-object
+# credit makes the matrix the designed shape, the FF-retry loop is the
+# safety property, the per-chart concurrency group is opportunistic);
+# t9 re-aims the needs law (publishers need build+changes; the
+# publish-tag half-published-fan law is superseded by the ruling, its
+# double-bump belt survives inside the cell); t13/t16 ride the new step ids
+# (credit, credited) unchanged in mechanism; t15/t25/t28/t31 replay the
+# CREDIT-step python (per-object argv: path/index/stamp/ledger_v, stdout =
+# the one next version — the CHARTS_JSON-era multi-chart shape is dead);
+# t20 re-aims the published-index fetch pin onto the credit step; t22
+# re-homes the D47.1 heal law (credit heals ITS chart on the tip; the
+# publishers run the ephemeral whole-tree pass before cr package); t27
+# retires — the Patch-bump heredoc dies with per-object credit, the
+# comment-tolerance battery survives through t25/t28 on the credit python —
+# number stays burned; t33 re-aims sha= plumbing onto the credit step (no
+# job-level output — nothing consumes it cross-job anymore); t36 gains the
+# credited-set wiring, the has_changes literal count 9->3, three new
+# HAS_CREDITED step gates; t38 bump_sha census 4->0 (the job-level chain
+# died with publish-tag); t40 V-6 family SIX->FOUR; t41 tag fetches 2->3
+# (the credit loop re-fetches tags per attempt for the ledger read);
+# t45 recount build-charts 17->15 / TOTAL 50->48; t46 re-aims the executed
+# empty-set write onto the Derive-the-credited-set step (the nothing-to-
+# publish branch: HAS_CREDITED=false + CREDITED=[], green); t47/t51 re-aim
+# the needs/terminal fences; t52 the four build step-level gates hold their
+# count (Patch-bump out, Credit in); t53 re-aims the executed sentinel arm
+# onto the credit step's guard prefix (leaked-literal CHART dies naming the
+# leak before any git call); t54 timeout grid loses bump 20 and
+# publish-tag 10; t55 re-aims the executed peel battery onto the credit
+# step's mint section (peel at the LANDED sha, re-fire credit, planted
+# mismatch refusal, the leak/non-hex/unparseable dies). The RECOVERY LAW
+# (a red publisher leaves bumped+tagged-unpublished charts; recovery is a
+# select= re-fire, guards make it churn-free) is pinned by t37's comment
+# re-truth. The fleet-side timeout grid (forgejo-main-sync.sh) re-pins in
+# the same commit.
+#
 # Carried by C09's flip commit, NOT by this wave (chunk Files-in-scope):
 # t19's test-build cmds list swaps 'helm dependency build' -> 'helm
 # dependency update' exactly when the workflow flips (AC2's
@@ -283,16 +330,17 @@ def need(cond, msg):
 
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
-# The job inventory the chunk prescribes; a renamed or extra job reddens
-# here. C25/D70 grows the set to SEVEN: the six work jobs (the fifth being
-# publish-tag, the ONE tag-minting job declared LAST before the terminal)
-# plus the always-materializing terminal lane-complete (the wrapper close).
-# C14's interim advance-marker allowance stays dead vocabulary — that job
-# left the file at D56's aggregate move (t32 is now the no-hidden-writer
-# fence), and anything else extra, renamed or missing is a rogue surface.
-INVENTORY = {'changes', 'test-build', 'bump', 'release', 'forgejo-publish', 'publish-tag', 'lane-complete'}
+# The job inventory the ruling prescribes; a renamed or extra job reddens
+# here. OWNER RULING 2026-12-05 shrinks the set to FIVE: the four work jobs
+# (the build cell carries the per-object credit the bump + publish-tag jobs
+# used to hold as batch stages) plus the always-materializing terminal
+# lane-complete (the wrapper close). C14's interim advance-marker allowance
+# stays dead vocabulary — that job left the file at D56's aggregate move
+# (t32 is now the no-hidden-writer fence), and anything else extra, renamed
+# or missing is a rogue surface.
+INVENTORY = {'changes', 'build', 'release', 'forgejo-publish', 'lane-complete'}
 need(set(jobs) == INVENTORY,
-     f'jobs keys are {sorted(jobs)}, expected EXACTLY the seven-job inventory {sorted(INVENTORY)} (six work jobs — C25/D70 adds publish-tag — plus the C15/D49 lane-complete; the old advance-marker allowance is dead, a missing terminal re-opens the unclosable-wrapper class)')
+     f'jobs keys are {sorted(jobs)}, expected EXACTLY the five-job inventory {sorted(INVENTORY)} (four work jobs — per-object credit retired bump and publish-tag into the build cell, owner ruling 2026-12-05 — plus the C15/D49 lane-complete; the old advance-marker allowance is dead, a missing terminal re-opens the unclosable-wrapper class)')
 for name, job in jobs.items():
     if_expr = str((job or {}).get('if') or '')
     if name == 'lane-complete':
@@ -328,7 +376,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: the seven prescribed jobs (six work — C25/D70 publish-tag included, so its role guard is pinned too — + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
+ok "t3: the five prescribed jobs (four work — per-object credit retired bump/publish-tag into the build cell per owner ruling 2026-12-05, the build leg guard carries the role guard too — + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
 
 # --- t4: runner labels ---------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -405,7 +453,7 @@ def need(cond, msg):
         sys.exit(1)
 
 
-for jn in ('test-build', 'release', 'forgejo-publish'):
+for jn in ('build', 'release', 'forgejo-publish'):
     runs = [str(s.get('run', '')) for s in (jobs.get(jn) or {}).get('steps', [])
             if isinstance(s, dict) and 'run' in s]
     n = sum(r.count(SCRIPT) for r in runs)
@@ -423,15 +471,15 @@ PY
 then
   fail "t6: see the t6 detail above"
 fi
-ok "t6: exactly one scripts/forgejo-helm-repo-add.sh invocation in test-build, release and forgejo-publish; the inline repo-add loop is absent from every run block (C04 AC3 — the D45 recipe moves verbatim to the script)"
+ok "t6: at least one scripts/forgejo-helm-repo-add.sh invocation in build, release and forgejo-publish; the inline repo-add loop is absent from every run block (C04 AC3 — the D45 recipe moves verbatim to the script)"
 
-# --- t7: bump single-writer + idempotent FF-only loop (AC6) ---------------------
+# --- t7: per-object credit — matrix cell with bounded FF-only loop (owner ruling 2026-12-05) --
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 raw = open(sys.argv[1]).read()
 jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
-job = jobs.get('bump') or {}
+job = jobs.get('build') or {}
 
 
 def need(cond, msg):
@@ -440,42 +488,60 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need('strategy' not in job,
-     'bump has a strategy: — the matrix bump was the known-broken shape (the pre-rename builder TODO); the fix is ONE job looping the changed charts (D4)')
-runs = [str(s.get('run', '')) for s in job.get('steps', []) if isinstance(s, dict) and 'run' in s]
-blob = '\n'.join(runs)
+# PER-OBJECT CREDIT inverts the batch-era matrix ban (the D4 "ONE writer
+# looping every chart" law): each cell owns ONE chart's credit and the
+# FF-refusal retry loop is what makes concurrent cells safe. The matrix is
+# the designed shape now; a matrixless build job means the credit moved back
+# into a batch writer — the shape this ruling retired.
+strategy = job.get('strategy') or {}
+need('chart' in (strategy.get('matrix') or {}),
+     'build has no strategy.matrix.chart — per-object credit prescribes one cell per changed chart (owner ruling 2026-12-05)')
+need(strategy.get('fail-fast') is False,
+     'build strategy.fail-fast is not false — one chart\u2019s red cell must not cancel its siblings\u2019 credits (a red cell still reddens the lane wrapper; that is the designed outcome, not a reason to kill green siblings)')
+# The concurrency group is per chart and declared OPPORTUNISTIC in prose;
+# the retry loop pinned below is the safety property (RESEARCH A3/V-4).
+conc = str((job.get('concurrency') or {}).get('group') or '')
+need('matrix.chart' in conc,
+     f'build.concurrency.group is {conc!r} — expected a per-chart group (the opportunistic narrowing; the FF retry loop stays the safety property)')
+
+steps = [s for s in job.get('steps', []) if isinstance(s, dict) and 'run' in s]
+blob = next((str(s.get('run', '')) for s in steps if str(s.get('id', '')) == 'credit'), None)
+need(blob is not None, 'build carries no id: credit run step — the step that owns the bump+tag write path')
 
 # V-6-3: the checkout is a detached HEAD — a bare `git pull` cannot be the
 # remote-tip re-read; the explicit fetch refspec is. Comments may discuss the
 # wrong shape (the why-note is load-bearing documentation), so the ban reads
 # executable lines only; the refspec fetch pin above carries the positive duty.
 need('refs/remotes/origin/main' in blob,
-     'bump never fetches the remote main tip (refs/remotes/origin/main) — a bare git pull is wrong on the detached-HEAD checkout')
+     'the credit step never fetches the remote main tip (refs/remotes/origin/main) — a bare git pull is wrong on the detached-HEAD checkout')
 code = '\n'.join(l for l in blob.splitlines() if not l.lstrip().startswith('#'))
 need(not re.search(r'\bgit\s+pull\b', code),
-     'bump run blocks invoke bare git pull — wrong on the detached-HEAD checkout (V-6-3); fetch the refspec and reset onto it')
+     'the credit step invokes bare git pull — wrong on the detached-HEAD checkout (V-6-3); fetch the refspec and reset onto it')
 
-# The re-read must happen INSIDE the retry loop, not once outside it: a fetch
-# line following a for/while/until header in the same run block is the static
-# shape of "re-pull every attempt".
-inside = False
-for r in runs:
-    lines = r.splitlines()
-    loop_at = next((i for i, l in enumerate(lines) if re.match(r'\s*(for|while|until)\b', l)), None)
-    fetch_at = next((i for i, l in enumerate(lines) if 'refs/remotes/origin/main' in l), None)
-    if loop_at is not None and fetch_at is not None and fetch_at > loop_at:
-        inside = True
-need(inside, 'the remote-tip fetch does not occur inside a retry loop (each attempt must re-fetch, re-check, then push)')
+# The re-read and the version RE-DERIVATION must happen INSIDE the retry
+# loop, not once outside it: a fetch (and a next-version read) following a
+# for/while/until header in the same run block is the static shape of
+# "re-fetch, RE-DERIVE, then push" — under per-object credit a refused push
+# must recompute the version from the NEW tip and ledger, never re-push a
+# stale computation.
+lines = blob.splitlines()
+loop_at = next((i for i, l in enumerate(lines) if re.match(r'\s*(for|while|until)\b', l)), None)
+fetch_at = next((i for i, l in enumerate(lines) if 'refs/remotes/origin/main' in l), None)
+need(loop_at is not None and fetch_at is not None and fetch_at > loop_at,
+     'the remote-tip fetch does not occur inside the retry loop (each attempt must re-fetch, re-derive, then push)')
+nv_at = next((i for i, l in enumerate(lines) if 'next-version' in l), None)
+need(nv_at is not None and loop_at is not None and nv_at > loop_at,
+     'the ledger next-version derivation does not occur inside the retry loop — a refused push must re-derive from the NEW tip')
 
 # Bounded retry: a numeric cap on the loop (seq N, {1..N}, or -lt/-ge N).
 need(re.search(r'seq\s+\d+|\{\s*\d+\s*\.\.\s*\d+\}|-(?:lt|le|gt|ge)\s+\d+', blob),
-     'no numeric retry cap in the bump loop — an unbounded loop spins forever on a refused push')
+     'no numeric retry cap in the credit loop — an unbounded loop spins forever on a refused push')
 
 # V-6-4: on detached HEAD the only correct push spelling is the explicit
 # refspec (main-sync's proven form). FF-only is implicit: a plain push
 # refuses non-FF; force spellings die in the ban below.
 need('HEAD:refs/heads/main' in blob,
-     'bump does not push HEAD:refs/heads/main (the detached-HEAD refspec shape)')
+     'the credit step does not push HEAD:refs/heads/main (the detached-HEAD refspec shape)')
 
 # File-wide: never force, never merge, never rewrite. The merge ban carries
 # the round-5 carve-out: `git merge-base --is-ancestor` is the marker
@@ -487,18 +553,28 @@ for pat in ('--force', '+refs', 'git push -f'):
 n = len(re.findall(r'git\s+merge(?!-base)', raw))
 need(n == 0, f'git merge (non-base) occurs {n} time(s) file-wide, expected zero (a refused non-FF re-loops; it never overwrites; merge-base --is-ancestor is the tolerated classify)')
 
-# The bump rides the checkout's default same-repo credentials — the automatic
+# The credit rides the checkout's default same-repo credentials — the automatic
 # automatic-token carve-out is the loop-guard history (R3/D5 — C15 moved
-# the guard to marker idempotence) — so no secret may be named in it.
+# the guard to marker idempotence) — so no secret may be named in the build job.
 # (This is the ONE carved-out automatic-token use in the repo's CI law: a
 # same-repo git push, never a package write.)
 need('secrets.' not in yaml.dump(job),
-     'the bump job references a named secret — it must push with the automatic same-repo credential only (ruling R3; the credential law carves exactly this git push out)')
+     'the build job references a named secret — the credit push must ride the automatic same-repo credential only (ruling R3; the credential law carves exactly this git push out)')
+
+# The mint pins the LANDED commit, never the event sha (D53): the sha the
+# tag peels at comes from git rev-parse AFTER the successful push.
+landed_at = next((i for i, l in enumerate(lines) if re.search(r'LANDED=\$\(git rev-parse HEAD\)', l)), None)
+mint_at = next((i for i, l in enumerate(lines) if re.search(r'\bmint\b.*"\$LANDED"', l)), None)
+push_at = next((i for i, l in enumerate(lines) if 'HEAD:refs/heads/main' in l), None)
+need(landed_at is not None and push_at is not None and landed_at > push_at,
+     'the landed sha is not captured from git rev-parse HEAD after the push (D53: the event sha re-feeds the charts/** edits into the next detection)')
+need(mint_at is not None and landed_at is not None and mint_at > landed_at,
+     'the tag mint does not peel at the LANDED sha (owner ruling 2026-12-05: the credit tag mints at the landed commit, never the event sha)')
 PY
 then
   fail "t7: see the t7 detail above"
 fi
-ok "t7: bump is one matrix-less job: in-loop remote-tip fetch + reset shape, bounded retry cap, HEAD:refs/heads/main push, zero secrets, no force/merge file-wide"
+ok "t7: the build cell is a fail-fast:false matrix with an opportunistic per-chart concurrency group; the credit step holds the in-loop remote-tip fetch + bounded retry + RE-DERIVATION + HEAD:refs/heads/main FF push, and the mint pins the LANDED sha; zero secrets in the job; no force/merge file-wide"
 
 # --- t8: credential topology (the D31 reconciled shape) -----------------------
 if ! python3 - "$WF" <<'PY'
@@ -579,7 +655,6 @@ import sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 rel = jobs.get('release') or {}
 fp = jobs.get('forgejo-publish') or {}
-pt = jobs.get('publish-tag') or {}
 
 
 def need(cond, msg):
@@ -600,9 +675,17 @@ rn, fn = needs_of(rel), needs_of(fp)
 # forgejo-publish; the GitHub publish never waits on it and vice versa.
 need('forgejo-publish' not in rn and 'release' not in fn,
      f'release needs {rn} / forgejo-publish needs {fn} — the two publish legs must not need each other (independent failure domains)')
-# Both ride the bump output; publishing an un-bumped tree is the other broken shape.
-need('bump' in rn and 'bump' in fn,
-     f'a publish leg runs without needing bump (release {rn}, forgejo-publish {fn})')
+# Per-object credit (owner ruling 2026-12-05): both publishers ride the build
+# cells and the detect job; publishing before EVERY cell is green, or without
+# the changes answer the credited-set diff rides, is the broken shape. The
+# C25-D4 needs set (bump + both publishers + changes on a separate tag job)
+# is superseded: minting moved INTO the cell, ahead of the publishes; the
+# half-published-fan class became the RECOVERY LAW (header), and the
+# double-bump belt survives inside the credit step (t55).
+need(sorted(rn) == ['build', 'changes'],
+     f'release.needs is {rn!r}, expected exactly build+changes (the batched all-green publish: every cell green before any publish runs)')
+need(sorted(fn) == ['build', 'changes'],
+     f'forgejo-publish.needs is {fn!r}, expected exactly build+changes (the batched all-green publish: every cell green before any publish runs)')
 
 rel_dump = yaml.dump(rel)
 # The GITHUB_REPOSITORY owner trap: on the prod instance the forge context is
@@ -611,13 +694,6 @@ need('github.repository_owner' not in rel_dump and 'github.repository' not in re
      'the release leg reads forge-context repository identity — owner/repo must be the explicit OwnYourIO/SpencersLab literals')
 need('OwnYourIO' in rel_dump and 'SpencersLab' in rel_dump,
      'the release leg lacks the explicit OwnYourIO/SpencersLab literals')
-# C25-D4/D70: the tag job rides EVERY upstream — changes (the matrix answer
-# it loops), bump (the peel sha it mints at) and BOTH publishers: a
-# half-published fan does NOT earn a tag (the re-cover next fan stays
-# churn-free via the index guard). This is the mint gate the C25 fold names.
-pts = needs_of(pt)
-need(sorted(pts) == ['bump', 'changes', 'forgejo-publish', 'release'],
-     f'publish-tag.needs is {pts!r}, expected exactly changes+bump+release+forgejo-publish (C25-D4: minting after only ONE publisher credits a half-published fan — the class D70 refuses; a tag-red fan is re-covered next fire)')
 
 rel_runs = '\n'.join(str(s.get('run', '')) for s in rel.get('steps', []) if isinstance(s, dict) and 'run' in s)
 # The gh-pages push goes to the credential-slot GitHub remote (main-sync's
@@ -628,7 +704,7 @@ PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: release and forgejo-publish are independent (both need bump); release names the GitHub literals and pushes Pages through the credential slot; publish-tag needs changes+bump+BOTH publishers (C25-D4/D70 — the half-published fan earns no tag)"
+ok "t9: release and forgejo-publish are independent and each needs exactly build+changes (the batched all-green publish, owner ruling 2026-12-05); release names the GitHub literals and pushes Pages through the credential slot"
 
 # --- t10: instance push target — derived host, LITERAL curatedforest (D31) ----
 if ! python3 - "$WF" <<'PY'
@@ -715,7 +791,7 @@ def need(cond, msg):
 # comes back empty, cr's lookup_latest_tag collapses to the root commit, and
 # the bump loop cannot negotiate the push. main-sync.yaml is the same lesson
 # already paid — every leg of this workflow needs full depth.
-for jn in ('changes', 'test-build', 'bump', 'release', 'forgejo-publish'):
+for jn in ('changes', 'build', 'release', 'forgejo-publish'):
     steps = [s for s in (jobs.get(jn) or {}).get('steps', []) if isinstance(s, dict)]
     checkouts = [s for s in steps if str(s.get('uses', '')).startswith('actions/checkout@')]
     need(checkouts, f'{jn} has no checkout step')
@@ -958,9 +1034,9 @@ try:
             f.write(text)
         fx[tag] = path
 
-    # --- carrier A: the bump leg's stdlib-python published-index parser ---
+    # --- carrier A: the credit step's stdlib-python published-index parser ---
     python_src = None
-    for body in run_blocks('bump'):
+    for body in run_blocks('build'):
         if 'python3 - ' not in body:
             continue
         src = heredoc(body, 'PY')
@@ -968,7 +1044,7 @@ try:
             python_src = src
             break
     need(python_src is not None,
-         'the bump leg embeds no published-index parser (a `published = {}` scan inside a <<PY heredoc) — this leg exists to pin its VALUE semantics')
+         'the credit step embeds no published-index parser (a `published = {}` scan inside a <<PY heredoc) — this leg exists to pin its VALUE semantics')
 
     # Read the map back through an exec-wrapper: the parser source runs
     # byte-identical (full code path, side effects included), and the probe
@@ -986,6 +1062,15 @@ try:
                  for n in stamp_names}
     for g in ('CALVER_STAMP', 'CALVER_Y', 'CALVER_M', 'CAL_STAMP', 'CAL_Y', 'CAL_M'):
         stamp_env[g] = '2026' if g.endswith('_Y') else '11' if g.endswith('_M') else '2026.11'
+    # The credit-step python is PER-OBJECT: argv = [Chart.yaml path, index,
+    # "Y.M" stamp, ledger_v]. It opens the chart and the index, computes the
+    # published map, rewrites the chart, and prints the version. Give it a
+    # throwaway chart carrying the traefik NAME (so the collision-guard key
+    # path is exercised) and an out-of-window version (2020.1.1 < the
+    # 2026.11 stub stamp, so the tree-ahead-of-clock arm never trips).
+    stub_chart = os.path.join(work, 'stub-chart.yaml')
+    with open(stub_chart, 'w') as f:
+        f.write('apiVersion: v2\nname: traefik\nversion: 2020.1.1\n')
     parser_path = os.path.join(work, 'parser.py')
     with open(parser_path, 'w') as f:
         f.write(python_src)
@@ -996,39 +1081,39 @@ try:
                 '    return ".".join(str(x) for x in v) if isinstance(v, (tuple, list)) else str(v)\n'
                 'for _k, _v in ' + repr(stamp_env) + '.items():\n'
                 '    os.environ.setdefault(_k, _v)\n'
-                'src_path, charts_json, index_path = sys.argv[1:4]\n'
+                'src_path, chart_path, index_path = sys.argv[1:4]\n'
                 '_s = open(src_path).read()\n'
-                'sys.argv = [src_path, charts_json, index_path] + (["2026", "11"] if "sys.argv[4]" in _s else ["2026.11", "2026", "11"] if "sys.argv[3]" in _s else [])\n'
+                'sys.argv = [src_path, chart_path, index_path, "2026.11", ""]\n'
                 'ns = {"__name__": "__main__"}\n'
                 'exec(compile(open(src_path).read(), src_path, "exec"), ns)\n'
                 'assert "published" in ns, "no top-level published map in the parser namespace"\n'
                 'sys.stderr.write("@@T15@@" + json.dumps({k: _enc(v) for k, v in ns["published"].items()}) + "\\n")\n')
 
     def run_python(index_file):
-        r = subprocess.run([sys.executable, runner_path, parser_path, '[]', index_file],
+        r = subprocess.run([sys.executable, runner_path, parser_path, stub_chart, index_file],
                            capture_output=True, text=True)
         need(r.returncode == 0,
-             f'bump parser could not run against {os.path.basename(index_file)} ({r.stderr.strip()[-300:]!r}) — the leg runs the landed carrier as-is; fix the carrier or route the change, do not bypass it')
+             f'credit-step parser could not run against {os.path.basename(index_file)} ({r.stderr.strip()[-300:]!r}) — the leg runs the landed carrier as-is; fix the carrier or route the change, do not bypass it')
         m = re.search(r'@@T15@@(\{.*\})', r.stderr)
         need(m is not None,
-             f'bump parser exposed no published map (@@T15@@ probe missing — parser namespace lacks the top-level `published` assignment the bump decision reads)')
+             f'credit-step parser exposed no published map (@@T15@@ probe missing — parser namespace lacks the top-level `published` assignment the bump decision reads)')
         try:
             out = __import__('json').loads(m.group(1))
         except Exception:
-            need(False, f'bump parser probe emitted unparsable JSON ({m.group(1)[:200]!r})')
+            need(False, f'credit-step parser probe emitted unparsable JSON ({m.group(1)[:200]!r})')
         return {k: ver(v) for k, v in out.items()}
 
     got = run_python(fx['fixture'])
     need(got.get('traefik') == (1, 0, 103),
-         f"bump parser: traefik resolved to {got.get('traefik')!r}, expected the ENTRY version (1,0,103) — 42.1.3 is the upstream dependency pin inside the same entry's dependencies: block (measured on the live index); the calendar walk's collision guard (C10) reads this map, and a dep-pin entry here walks N past versions that were never published")
+         f"credit-step parser: traefik resolved to {got.get('traefik')!r}, expected the ENTRY version (1,0,103) — 42.1.3 is the upstream dependency pin inside the same entry's dependencies: block (measured on the live index); the calendar walk's collision guard (C10) reads this map, and a dep-pin entry here walks N past versions that were never published")
     need(got.get('alpha') == (1, 0, 2),
-         f"bump parser: alpha resolved to {got.get('alpha')!r}, expected the entry version (1,0,2) — the app-template dep pin 9.9.9 must not leak either way")
+         f"credit-step parser: alpha resolved to {got.get('alpha')!r}, expected the entry version (1,0,2) — the app-template dep pin 9.9.9 must not leak either way")
     need(got.get('forgejo') == (1, 0, 7),
-         f"bump parser: forgejo resolved to {got.get('forgejo')!r}, expected (1,0,7) — its Chart.yaml is exactly this repo's real shape (dependency forgejo 17.3.1, chart 1.0.7, oci:// repository with dots in the URL); a dep-pin read as published would have the collision guard skip bumps that never happened")
+         f"credit-step parser: forgejo resolved to {got.get('forgejo')!r}, expected (1,0,7) — its Chart.yaml is exactly this repo's real shape (dependency forgejo 17.3.1, chart 1.0.7, oci:// repository with dots in the URL); a dep-pin read as published would have the collision guard skip bumps that never happened")
     got_dep = run_python(fx['dep_only'])
     phantoms = {k: v for k, v in got_dep.items() if k in ('traefik', 'alpha', 'forgejo')}
     need(not phantoms,
-         f'bump parser resolved entry names from the deps-only index ({phantoms}) — versions that were NEVER published read as published; only entry-level name+version pairs may key the lookup')
+         f'credit-step parser resolved entry names from the deps-only index ({phantoms}) — versions that were NEVER published read as published; only entry-level name+version pairs may key the lookup')
 
     # --- carrier B: the forgejo-publish index pre-check's awk program ---
     Q = chr(39)  # the workflow wraps the awk program in single quotes
@@ -1263,14 +1348,14 @@ def runs(jn):
                      if isinstance(s, dict))
 
 
-tb, rel, fj = runs('test-build'), runs('release'), runs('forgejo-publish')
+tb, rel, fj = runs('build'), runs('release'), runs('forgejo-publish')
 # C04: the inline helm repo-add work (dependency list + repo add) moved
 # verbatim into scripts/forgejo-helm-repo-add.sh; its presence is the
 # script invocation (t6 pins the one-per-job shape, t21 the contract).
 SCRIPT = 'bash scripts/forgejo-helm-repo-add.sh'
 for cmd in ('helm dependency update', 'helm lint', 'helm package'):
     need(cmd in tb,
-         f'test-build no longer runs {cmd!r} — the flip cannot be satisfied by deleting the work the baked helm serves')
+         f'build no longer runs {cmd!r} — the flip cannot be satisfied by deleting the work the baked helm serves')
 for cmd in (SCRIPT, 'cr package', 'cr upload', 'cr index'):
     need(cmd in rel,
          f'release no longer runs {cmd!r} — the invocation sites are the de-facto toolchain check (D43); the repo-add work rides the extracted script (C04)')
@@ -1283,17 +1368,17 @@ then
 fi
 ok "t19: no cr env pair, no install/pin literals, no installer or presence-check steps anywhere; every baked helm/cr invocation site of the shipped contract still runs (the repo-add work rides the C04-extracted script)"
 
-# --- t20: the bump leg's published-index fetch is retry-hardened (D37) -------
-# The one egress the bake cannot retire: the bump loop reads the PUBLISHED
+# --- t20: the credit step's published-index fetch is retry-hardened (D37) ----
+# The one egress the bake cannot retire: the credit loop reads the PUBLISHED
 # INDEX — data, not a tool — so it rides bounded hardening instead of the
-# bare fetch that would let a transient Pages failure empty the bump.
+# bare fetch that would let a transient Pages failure empty the credit.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 doc = yaml.safe_load(open(sys.argv[1])) or {}
 jobs = doc.get('jobs') or {}
-blob = '\n'.join(str(s.get('run', '')) for s in ((jobs.get('bump') or {}).get('steps') or [])
-                 if isinstance(s, dict))
+blob = next((str(s.get('run', '')) for s in ((jobs.get('build') or {}).get('steps') or [])
+             if isinstance(s, dict) and str(s.get('id', '')) == 'credit'), '')
 
 
 def need(cond, msg):
@@ -1305,7 +1390,7 @@ def need(cond, msg):
 flat = re.sub(r'\\\n[ \t]*', ' ', blob)
 fetch = [l for l in flat.splitlines() if 'curl' in l and 'PUBLISHED_INDEX' in l]
 need(fetch,
-     'the bump leg no longer curls $PUBLISHED_INDEX — the published-index data read is part of the shipped bump contract (the t7 loop and the t15 parser depend on it)')
+     'the credit step no longer curls $PUBLISHED_INDEX — the published-index data read is part of the shipped credit contract (the t7 loop and the t15 parser depend on it)')
 for l in fetch:
     need('--retry' in l,
          f'the published-index fetch lacks --retry: {l.strip()[:120]!r}')
@@ -1313,7 +1398,7 @@ PY
 then
   fail "t20: see the t20 detail above"
 fi
-ok "t20: the bump leg's published-index curl carries --retry (the un-bakeable data egress gets bounded hardening, D37)"
+ok "t20: the credit step's published-index curl carries --retry (the un-bakeable data egress gets bounded hardening, D37)"
 
 
 
@@ -1504,21 +1589,20 @@ then
 fi
 ok "t21: scripts/forgejo-helm-repo-add.sh carries the detect-script convention (shebang/set -eu/die) and the cf-77/D45 recipe; executed over a stub helm it emits every URL-shaped row (base 3-of-3, single 1, oci-only skipped, empty-REPOSITORY row silent, zero-dep no-op), covers every http(s) Chart.lock URL of the four victim charts, and the next->exit mutation reddens the 3-URL-row battery (C04 AC3, D45 teeth re-pointed)"
 
-# --- t22: the bump job's lock self-heal pin (C09, D47.1) -------------------------
-# One drifted Chart.lock poisons EVERY fire: cr package Build()s every chart
-# every run, so the heal must be full-tree, must run on the REMOTE tip (after
-# the reset — heal decisions may never ride the event checkout's stale tree),
-# must precede the version derivation, and must land the locks in the SAME
-# bump commit (the top-level version: is outside helm's digest inputs, so
-# bump+heal in one commit is digest-safe by construction). Static carrier pin
-# (t21/t15 idiom); red at HEAD: the loop does not exist yet.
+# --- t22: the lock-heal law re-homed by per-object credit (C09 D47.1 reshaped) ---
+# Under the credit law the heal splits in two: the CREDIT step heals ITS OWN
+# chart's lock on the REMOTE tip right before deriving the version (the lock
+# rides that cell's commit — path-limited, a cell must never stage a sibling),
+# while both publisher legs run the FULL-TREE heal ephemerally before cr
+# package, where Build() consumes the locks (a drifted lock outside the
+# credited set must not poison a publish). Publishers push nothing to main —
+# the ephemeral pass never commits. The FINDING-2 belt (log truncation, the
+# if ! wrapper, chart-named FAILED, bounded tail, explicit exit 1, the
+# redirect-free DEBUG arm) travels with the whole-tree loop.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-bodies = [str(s.get('run', '')) for s in (jobs.get('bump') or {}).get('steps', [])
-          if isinstance(s, dict) and 'run' in s]
-body = next((b for b in bodies if 'refs/remotes/origin/main' in b and 'python3' in b), None)
 
 
 def need(cond, msg):
@@ -1527,102 +1611,115 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(body is not None, 'the bump job has no run block combining the main-tip reset with the python derivation — nothing to pin the heal into')
-code = [(i, l) for i, l in enumerate(body.splitlines()) if not l.lstrip().startswith('#')]
+def step_bodies(jn):
+    return [str(s.get('run', '')) for s in (jobs.get(jn) or {}).get('steps', [])
+            if isinstance(s, dict) and 'run' in s]
 
+
+# --- the credit step: per-chart heal between the reset and the derivation ---
+credit = next((b for b in step_bodies('build') if 'refs/remotes/origin/main' in b and 'python3' in b), None)
+need(credit is not None, 'the build job has no run block combining the main-tip reset with the python derivation — nothing to pin the per-chart heal into')
+code = [(i, l) for i, l in enumerate(credit.splitlines()) if not l.lstrip().startswith('#')]
 reset_i = next((i for i, l in code if 'git reset --hard refs/remotes/origin/main' in l), None)
+heal_i = next((i for i, l in code if re.search(r'helm dependency update "charts/\$chart"', l)), None)
 py_i = next((i for i, l in code if 'python3' in l), None)
-need(reset_i is not None and py_i is not None, 'reset/python3 anchors missing from the bump step')
-
-# (a) full-tree regen: a charts/*/Chart.lock-glob loop running the regen verb
-loop_i = next((i for i, l in code if re.search(r'\bfor\s+[A-Za-z_]\w*\s+in\s+charts/\*/Chart\.lock\b', l)), None)
-need(loop_i is not None, 'no `for <v> in charts/*/Chart.lock` heal loop in the bump step — the full-tree self-heal (D47.1) is not in place; glob-gated by design (charts without a lock are skipped, zero-dep charts no-op)')
-end = next((i for i, l in code if i > loop_i and re.search(r'\bdone\b', l)), code[-1][0])
-window = '\n'.join(l for i, l in code if loop_i <= i <= end)
-need('helm dependency update' in window, 'the Chart.lock glob loop does not invoke `helm dependency update` — that is the only regen verb (no --force-update exists on the dep subcommands)')
-
-# (b) placement: on the remote tip, before the version rewrite
-need(loop_i > reset_i, f'the heal loop sits at line {loop_i}, reset at {reset_i} — healing BEFORE the main-tip reset lets a stale event checkout decide what is drifted')
-need(loop_i < py_i, f'the heal loop sits at line {loop_i}, python3 derivation at {py_i} — locks must be healed before versions are derived from the tree')
-
-# (c) locks staged next to the bumped Chart.yamls
-need(any('git add' in l and 'Chart.lock' in l for _, l in code),
-     'no git add line covers Chart.lock — a healed lock that is never staged cannot ride the bump commit')
-
-# (d) commit guarded on staged content (a fresh-tree fire must not mint an
-# empty commit under set -euo pipefail; helm itself skips byte-equal writes)
+need(reset_i is not None and heal_i is not None and py_i is not None,
+     'the credit step lacks one of: the main-tip reset, the per-chart `helm dependency update "charts/$chart"` heal, the python derivation')
+need(reset_i < heal_i < py_i,
+     f'credit heal placement wrong (reset {reset_i}, heal {heal_i}, derivation {py_i}) — the heal must run ON THE REMOTE TIP and before versions derive from the tree')
+need(any('git add' in l and 'Chart.lock' in l and 'charts/$chart' in l for _, l in code),
+     'the credit step does not path-limit-stage charts/$chart/Chart.lock — the healed lock rides its own commit and never a sibling glob')
+need(not any(re.search(r'git add charts/\*', l) for _, l in code),
+     'the credit step stages charts/* wholesale — a matrix cell must stage ONLY its own chart (the batch-era whole-tree add is dead law)')
 commit_i = next((i for i, l in code if 'git commit' in l), None)
-need(commit_i is not None, 'no git commit in the bump step')
+need(commit_i is not None, 'no git commit in the credit step')
 cl = next(l for i, l in code if i == commit_i)
-guard_inline = re.search(r'git\s+diff\s+--cached\s+--quiet\s*\|\|\s*git commit', cl)
-prev = [l for i, l in code if commit_i - 3 <= i < commit_i]
-guard_block = any(re.search(r'if\s+!?\s*git\s+diff\s+--cached\s+--quiet', p) for p in prev)
-need(guard_inline or guard_block,
-     f'the bump commit is unguarded ({cl.strip()[:80]!r}) — `git diff --cached --quiet || git commit` (or the if-block twin) is required so a no-op heal stages nothing and fires nothing')
-
-# (e) message names BOTH sets when the heal set is non-empty
+need(re.search(r'git\s+diff\s+--cached\s+--quiet\s*\|\|\s*git commit', cl),
+     f'the credit commit is unguarded ({cl.strip()[:80]!r}) — `git diff --cached --quiet || git commit` is required so a byte-noop stages nothing and mints no empty commit')
 need(any('chore(release): bump' in l for _, l in code),
-     'the commit message no longer heads with `chore(release): bump <bumped>` (D17-era head, kept per C09.md)')
+     'the commit message no longer heads with `chore(release): bump` (D17-era head kept)')
 need(any('+ heal' in l for _, l in code),
-     'the message construction never appends ` + heal <healed-locks>` — the heal set must be named when non-empty (the message shape is pinned from C09 onward)')
+     'the message construction never appends ` + heal <healed-lock>` — the heal set must be named when non-empty')
 need(any(re.search(r'\[\s*-n\s+[^\]]*heal', l, re.I) for _, l in code),
      'the heal-set append is unconditional or unguarded — the + heal segment must ride a non-empty test of the heal set')
+# The FINDING-2 belt travels with the per-chart heal too: the red must name
+# the chart, tail its log bounded, and exit 1 (same-red, no retries).
+need('FAILED' in credit and re.search(r'printf .*>&2', credit) and re.search(r'tail -n \d+ dep-heal\.log >&2', credit) and 'exit 1' in credit,
+     'the credit per-chart heal else-arm lacks the FINDING-2 belt (chart-named FAILED, bounded tail, exit 1) — the visibility law is per-call, not per-loop')
 
-# (f) C14b FINDING-2 belt on the NON-DEBUG arm: the piped loop death must
-# become a CHART-NAMED, log-tailed, same-red exit. Posture unchanged (red,
-# no retries, re-fire recovers — D47.1); only VISIBILITY moves. The DEBUG
-# arm stays byte-free of redirects (its output is already visible — the bug
-# class does not exist there, Task 2).
-dbg_m = re.search(r'(?m)^(\s*)if \[ "\$\{\{ ?vars\.DEBUG ?\}\}" = "true" \]; then\s*$', body)
-need(dbg_m is not None, 'no line-anchored DEBUG guard on the heal block — the (f) pins slice the two arms by it')
-lines_ = body.split('\n')
-i0 = next(i for i, l in enumerate(lines_) if l == dbg_m.group(0).rstrip())
-depth, else_i, end_i = 0, None, None
-for i in range(i0, len(lines_)):
-    s = lines_[i].strip()
-    if re.match(r'^if\b.*\bthen$', s):
-        depth += 1
-    elif s == 'else' and depth == 1:
-        else_i = i
-    elif s == 'fi':
-        depth -= 1
-        if depth == 0:
-            end_i = i
-            break
-need(else_i is not None and end_i is not None and end_i > else_i,
-     'the DEBUG/else two-arm split is not parseable (if/else/fi shape drifted) — the belt legs cannot pin an unpinnable block')
-else_arm = '\n'.join(lines_[else_i + 1:end_i])
-debug_arm = '\n'.join(lines_[i0 + 1:else_i])
-need(': > self-heal.log' in else_arm or ': >self-heal.log' in else_arm,
-     'the non-DEBUG arm never truncates self-heal.log at its start — D46(7): the retry re-runs this block; appending across attempts mixes two failures into one tail and the attribution lies')
-need(re.search(r'if !\s*helm dependency update\s.*>> ?self-heal\.log 2>&1; then', else_arm),
-     'the per-lock call is not wrapped in `if ! helm dependency update ... >> self-heal.log 2>&1; then` — FINDING-2: under set -e the bare piped death prints NOTHING (run #427 showed only attempt+reset lines); the wrapper is the visibility fix')
-need('FAILED' in else_arm and re.search(r'printf .*>&2', else_arm) and 'helm dependency update' in else_arm,
-     'the failure path lacks the chart-named FAILED line on stderr — the red must say WHICH chart (D45 FINDING-2)')
-need(re.search(r'tail -n 20 self-heal\.log >&2', else_arm),
-     'the failure path lacks the BOUNDED tail (tail -n 20 to stderr) — readable logs, bounded echo (D46(7), the D35(4)/[26] family applied to logs)')
-need(re.search(r'\bexit 1\b', else_arm),
-     'the failure path lacks an explicit exit 1 — same-red-as-set-e is deliberate posture (D47.1: no retries; do not soften)')
-need('n_heal' in else_arm and 'self-heal: $n_heal lock(s) updated' in else_arm,
-     'the n_heal counter or the calm echo vanished from the non-DEBUG arm — the SUCCESS path stays itself; only the failure path changed')
-need('>' not in debug_arm.replace('->', ''), 'the DEBUG arm gained a redirect — the belt must NOT be ported there (Task 2: no redirect means no bug class; byte-untouched is the requirement)')
+# --- the publisher legs: the full-tree ephemeral heal with the FINDING-2 belt ---
+for jn in ('release', 'forgejo-publish'):
+    body = next((b for b in step_bodies(jn) if 'charts/*/Chart.lock' in b and 'cr package' in b), None)
+    need(body is not None,
+         f'{jn} has no run block combining the full-tree charts/*/Chart.lock heal with cr package — D47.1 re-homed: the publishers heal the whole tree ephemerally where Build() consumes the locks')
+    pcode = [(i, l) for i, l in enumerate(body.splitlines()) if not l.lstrip().startswith('#')]
+    loop_i = next((i for i, l in pcode if re.search(r'\bfor\s+[A-Za-z_]\w*\s+in\s+charts/\*/Chart\.lock\b', l)), None)
+    cr_i = next((i for i, l in pcode if re.search(r'\bcr package\b', l)), None)
+    need(loop_i is not None and cr_i is not None and loop_i < cr_i,
+         f'{jn}: the heal loop must precede the cr package invocations (loop {loop_i}, cr {cr_i}) — the locks are healed where Build() reads them')
+    end = next((i for i, l in pcode if i > loop_i and re.search(r'\bdone\b', l)), pcode[-1][0])
+    window = '\n'.join(l for i, l in pcode if loop_i <= i <= end)
+    need('helm dependency update' in window,
+         f'{jn}: the Chart.lock glob loop does not invoke `helm dependency update` — the only regen verb')
+    dbg_m = re.search(r'(?m)^(\s*)if \[ "\$\{\{ ?vars\.DEBUG ?\}\}" = "true" \]; then\s*$', body)
+    need(dbg_m is not None, f'{jn}: no line-anchored DEBUG guard on the heal block')
+    lines_ = body.split('\n')
+    i0 = next(i for i, l in enumerate(lines_) if l == dbg_m.group(0).rstrip())
+    depth, else_i, end_i = 0, None, None
+    for i in range(i0, len(lines_)):
+        s = lines_[i].strip()
+        if re.match(r'^if\b.*\bthen$', s):
+            depth += 1
+        elif s == 'else' and depth == 1:
+            else_i = i
+        elif s == 'fi':
+            depth -= 1
+            if depth == 0:
+                end_i = i
+                break
+    need(else_i is not None and end_i is not None and end_i > else_i,
+         f'{jn}: the DEBUG/else two-arm split is not parseable (if/else/fi shape drifted)')
+    else_arm = '\n'.join(lines_[else_i + 1:end_i])
+    debug_arm = '\n'.join(lines_[i0 + 1:else_i])
+    need(': > self-heal.log' in else_arm or ': >self-heal.log' in else_arm,
+         f'{jn}: the non-DEBUG arm never truncates self-heal.log at its start — D46(7): a re-run must not mix failures into one tail')
+    need(re.search(r'if !\s*helm dependency update\s.*>> ?self-heal\.log 2>&1; then', else_arm),
+         f'{jn}: the per-lock call is not wrapped in `if ! helm dependency update ... >> self-heal.log 2>&1; then` — FINDING-2 visibility')
+    need('FAILED' in else_arm and re.search(r'printf .*>&2', else_arm) and 'helm dependency update' in else_arm,
+         f'{jn}: the failure path lacks the chart-named FAILED line on stderr (D45 FINDING-2)')
+    need(re.search(r'tail -n 20 self-heal\.log >&2', else_arm),
+         f'{jn}: the failure path lacks the BOUNDED tail (tail -n 20 to stderr)')
+    need(re.search(r'\bexit 1\b', else_arm),
+         f'{jn}: the failure path lacks an explicit exit 1 — same-red-as-set-e is deliberate posture (D47.1)')
+    need('n_heal' in else_arm and 'self-heal: $n_heal lock(s) updated' in else_arm,
+         f'{jn}: the n_heal counter or the calm echo vanished from the non-DEBUG arm')
+    need('>' not in debug_arm.replace('->', ''),
+         f'{jn}: the DEBUG arm gained a redirect — the belt must NOT be ported there')
+
+# The ephemeral law: publishers heal locally and push NOTHING to main — no
+# commit path exists in a publisher leg, ever.
+for jn in ('release', 'forgejo-publish'):
+    blob = '\n'.join(step_bodies(jn))
+    need(not re.search(r'\bgit (add|commit|push)\b', blob),
+         f'{jn} carries a git add/commit/push — the whole-tree heal is EPHEMERAL by law: publishers publish main, they never move it (the credit cells own every main write)')
 PY
 then
   fail "t22: see the t22 detail above"
 fi
-ok "t22: bump heals full-tree after the main-tip reset and before the derivation, stages the locks in the guarded single bump commit, names the heal set in the message, and (C14b (f)) the non-DEBUG arm carries the FINDING-2 belt — log truncation, the if ! helm wrapper, chart-named FAILED on stderr, tail -n 20, explicit exit 1, the unchanged success path, and a redirect-free DEBUG arm"
+ok "t22: the credit step heals ITS chart on the remote tip between reset and derivation and path-limited-stages its lock into the guarded commit; both publishers run the full-tree ephemeral heal before cr package with the intact FINDING-2 belt (truncation, if ! wrapper, chart-named FAILED, bounded tail, exit 1, redirect-free DEBUG arm) and carry zero git add/commit/push — the ephemeral law holds (D47.1 re-homed by owner ruling 2026-12-05)"
 
-# --- t23: the test-build build->update flip (C09, D47.2) ------------------------
-# Job order is test-build -> bump: a smoke that ABORTS on drift (dependency
-# build digest-checks before any download) makes the self-heal unreachable on
-# exactly the drift-carrying push. The smoke flips to the ephemeral heal; the
-# repo-side drift signal moves to t24, which runs pre-merge. Red at HEAD.
+# --- t23: the build smoke build->update flip (C09, D47.2) -----------------------
+# A smoke that ABORTS on drift (dependency build digest-checks before any
+# download) reddens the cell before its credit walk ever runs. The smoke
+# stays the ephemeral heal on the matrix copy; the credit step re-heals the
+# same chart on the remote tip it pushes; the repo-side drift signal lives
+# in t24, which runs pre-merge.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
 raw = open(sys.argv[1]).read()
 jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
-step = next((s for s in (jobs.get('test-build') or {}).get('steps', [])
+step = next((s for s in (jobs.get('build') or {}).get('steps', [])
              if isinstance(s, dict) and 'helm lint' in str(s.get('run', ''))), None)
 
 
@@ -1632,7 +1729,7 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(step is not None, 'test-build has no smoke step running helm lint — the step the flip re-truths is gone')
+need(step is not None, 'build has no smoke step running helm lint — the step the flip re-truths is gone')
 run = str(step.get('run', ''))
 need('helm dependency update "charts/${{ matrix.chart }}"' in run,
      'the Lint-and-package-smoke does not run `helm dependency update "charts/${{ matrix.chart }}"` — the flip (D47.2) heals ephemerally on the matrix copy instead of aborting on drift')
@@ -1647,7 +1744,7 @@ PY
 then
   fail "t23: see the t23 detail above"
 fi
-ok "t23: test-build re-negotiates (dependency update) with lint+package intact; the aborting verb appears on zero code lines file-wide"
+ok "t23: build re-negotiates (dependency update) with lint+package intact; the aborting verb appears on zero code lines file-wide"
 
 # --- t24: hermetic full-tree lock consistency (C09 AC1/D47.3) -------------------
 # cf-135's dev-forgejo-runner t10 contract (the lock must resolve to the
@@ -1710,20 +1807,21 @@ then
 fi
 ok "t24: every Chart.yaml dependency declaration projects field-wise onto its committed Chart.lock, full-tree, hermetic (digest+generated headers present, all pins exact)"
 
-# --- t25: the calendar walk — static pins + executed battery (C10, D47.4/D49) ----
+# --- t25: the calendar walk — static pins + executed battery (C10; per-object re-aim) --
 # The owner's scheme: `2026.11.1++` with N derived LOCALLY from the tree + one
-# clock stamp per run; the published index demotes to a collision guard. The
-# Masterminds trap is the load-bearing part: NewVersion rejects leading zeros,
-# so `2026.07.1` is INVALID semver and dies at helm package (the D15 lesson
-# reborn, RESEARCH 1178-1184 [88]) — `date -u +%Y.%-m` plus a numeric
-# round-trip must make the padded form unproducible. Red at HEAD: no stamp,
-# no walk arms, the derivation is still max(tree, published)+1.
+# clock stamp per CELL (per-object credit made a run-wide stamp meaningless);
+# the published index demotes to a collision guard. The Masterminds trap is
+# the load-bearing part: NewVersion rejects leading zeros, so `2026.07.1` is
+# INVALID semver and dies at helm package (the D15 lesson reborn, RESEARCH
+# 1178-1184 [88]) — `date -u +%Y.%-m` plus a numeric round-trip must make the
+# padded form unproducible. The battery runs the credit-step python
+# per-object: argv = [Chart.yaml path, index, "Y.M", ledger_v].
 if ! python3 - "$WF" <<'PY'
 import json, os, re, shutil, subprocess, sys, tempfile, yaml
 
 raw = open(sys.argv[1]).read()
 jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
-bodies = [str(s.get('run', '')) for s in (jobs.get('bump') or {}).get('steps', [])
+bodies = [str(s.get('run', '')) for s in (jobs.get('build') or {}).get('steps', [])
           if isinstance(s, dict) and 'run' in s]
 body = next((b for b in bodies if 'refs/remotes/origin/main' in b and 'python3' in b), None)
 
@@ -1734,19 +1832,19 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(body is not None, 'no bump derivation step to calendarize')
+need(body is not None, 'no credit-step derivation to calendarize')
 code = '\n'.join(l for l in body.splitlines() if not l.lstrip().startswith('#'))
 
 # --- static calendar pins (C10.md t25) ---
 stamps = [l for l in code.splitlines() if 'date' in l and re.search(r'\+?%Y', l)]
 need(len(stamps) == 1 and '+%Y.%-m' in stamps[0],
-     f'the bump step carries {len(stamps)} clock-stamp line(s), expected exactly one `date -u +%Y.%-m` (one stamp per run like build-containers\'s month= law; UNPADDED month is the Masterminds law, D47.4)')
+     f'the credit step carries {len(stamps)} clock-stamp line(s), expected exactly one `date -u +%Y.%-m` (one stamp per cell: every retry of one lineage shares one stamp; UNPADDED month is the Masterminds law, D47.4)')
 for bad in ('+%Y.%m', '02d', '%.2d', 'strftime'):
     need(bad not in code,
          f'a zero-pad spelling ({bad!r}) survives on code lines — a padded stamp renders invalid semver (2026.07.1) and dies at helm package; the trap must be unproducible')
 
 heredoc = re.search(r"<<'PY'[ ]*\n(.*?)\nPY[ ]*(?=\n|\Z)", body, re.S)
-need(heredoc is not None, 'the bump step no longer embeds its derivation heredoc')
+need(heredoc is not None, 'the credit step no longer embeds its derivation heredoc')
 src = heredoc.group(1)
 need(('sys.argv[3]' in src) or ('environ' in src),
      'the python block reads no stamp binding (sys.argv[3] or os.environ) — the one-shot stamp must be PASSED to the derivation, never recomputed inside it')
@@ -1797,15 +1895,6 @@ try:
         root = tempfile.mkdtemp(prefix='forgejo-release-t25.')
         work.append(root)
         idx = write_case(root, name, tree, published)
-        cmd = [sys.executable, parser, json.dumps([name]), idx]
-        if mode == 'argv':
-            # C10.md prices "argv or env"; argv shapes may be one stamp string
-            # (argv[3]="Y.M") or split vars (argv[3]=Y, argv[4]=M) — the form
-            # is read off the carrier itself so both legal dev shapes run.
-            if re.search(r'sys\.argv\[4\]', src):
-                cmd += [ys, ms]
-            else:
-                cmd += [f'{ys}.{ms}', ys, ms]
         env = os.environ.copy()
         for var in list(env_names) + ['CALVER_STAMP', 'CALVER_Y', 'CALVER_M', 'CAL_STAMP', 'CAL_Y', 'CAL_M']:
             if var.endswith('_Y'):
@@ -1814,6 +1903,11 @@ try:
                 env[var] = ms
             else:
                 env[var] = f'{ys}.{ms}'
+        # PER-OBJECT argv contract: [Chart.yaml path, index, "Y.M", ledger_v].
+        # The battery exercises the tree+stamp arm (empty ledger_v); the
+        # ledger-authoritative arm is replayed by t31 through the real helper.
+        cmd = [sys.executable, parser, os.path.join('charts', name, 'Chart.yaml'),
+               idx, f'{ys}.{ms}', '']
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, env=env)
         if expect is None:
             # (iv): must die LOUD, naming the chart — a silent skip would let
@@ -1838,7 +1932,7 @@ finally:
         os.unlink(parser)
 
 if problems:
-    print('FAIL: t25: the bump derivation does not implement the calendar walk (D47.4 '
+    print('FAIL: t25: the credit-step derivation does not implement the calendar walk (D47.4 '
           'local-N rule: same-month N+1, tree<(Y,M,0) -> N=1, tree-ahead fails loud, '
           'the published index only guards collisions, stamps round-trip numerically):', file=sys.stderr)
     for p in problems:
@@ -1891,93 +1985,12 @@ then
 fi
 ok "t26: AGENTS.md and overview.md pair-states the calendar law (Y.M.N, unpadded month, same-month N+1, new-month N=1) with the D49 Y.M.1 seed clause and no patch-scheme residue"
 
-# --- t27: executed Patch-bump battery — comment tolerance at :111-class (C13) ----
-# The Nov-25 fire died HERE: a trailing `#` comment on the version line made
-# the `$`-anchored regex refuse and the test-build matrix leg raised. These
-# cases run the SHIPPED heredoc (extracted like t25 does the bump heredoc)
-# against fixture Chart.yamls, so the fix shape is executed, not texted —
-# and the garbage-refuses law is replayed in the same breath (a tolerance
-# that swallows ` junk` or `#nospace` is a new bug class, not a fix).
-if ! python3 - "$WF" <<'PY'
-import os, re, shutil, subprocess, sys, tempfile, yaml
-
-jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-tb = (jobs.get('test-build') or {}).get('steps') or []
-body = next((str(s.get('run', '')) for s in tb
-             if isinstance(s, dict) and 'MAJOR.MINOR.PATCH' in str(s.get('run', ''))), None)
-
-
-def need(cond, msg):
-    if not cond:
-        print(f'FAIL: t27: {msg}', file=sys.stderr)
-        sys.exit(1)
-
-
-need(body is not None, 'the test-build job carries no Patch-bump version step — the smoke bump died (t1/t5 shape law: this leg reads the shipped heredoc, it does not substitute its own)')
-heredoc = re.search(r"<<'PY'[ ]*\n(.*?)\nPY[ ]*(?=\n|\Z)", body, re.S)
-need(heredoc is not None, 'the Patch-bump step no longer embeds its heredoc — t27 executes it verbatim')
-src = heredoc.group(1)
-need('(?m)^version:' in src,
-     'the column-0 anchor is gone from the parse — dependency pins (indented version: lines) would start winning, the traefik 42.x collision law (C13 keeps (?m)^)')
-need('m.start(1)' in src and 'm.end(3)' in src,
-     'the group-1..3 rewrite slices moved — a tolerated comment survives the bump precisely because it sits after m.end(3) (C13 task 1)')
-
-parser = os.path.join(tempfile.gettempdir(), 'r5t27-patchbump.py')
-work = []
-problems = []
-CASES = [
-    # name,      version-line,              expect_exit, expect_line_or_None, msg_needle_or_None
-    ('clean',    'version: 1.0.40',          0, r'^version: 1\.0\.41$', None),
-    ('comment',  'version: 1.0.1  # note',   0, r'^version: 1\.0\.2[ \t]+# note$', None),
-    ('junk',     'version: 1.0.1 junk',      1, None, 'is not MAJOR.MINOR.PATCH'),
-    ('indented', '  version: 5.0.1',         1, None, None),
-    ('nospace',  'version: 1.0.1#nospace',   1, None, None),
-]
-try:
-    with open(parser, 'w') as f:
-        f.write(src)
-    for name, line, want_rc, want_line, needle in CASES:
-        root = tempfile.mkdtemp(prefix='forgejo-t27.')
-        work.append(root)
-        cdir = os.path.join(root, 'charts', name)
-        os.makedirs(cdir)
-        text = f'apiVersion: v2\nname: {name}\n{line}\nappVersion: "9.9.9"\n'
-        with open(os.path.join(cdir, 'Chart.yaml'), 'w') as f:
-            f.write(text)
-        r = subprocess.run([sys.executable, parser, f'charts/{name}/Chart.yaml'],
-                           cwd=root, capture_output=True, text=True)
-        after = open(os.path.join(cdir, 'Chart.yaml')).read()
-        if want_rc == 0:
-            if r.returncode != 0:
-                problems.append(f"{name}: exit {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}), expected the bump to succeed")
-                continue
-            if not re.search(want_line, after, re.M):
-                got = [l for l in after.splitlines() if 'version:' in l]
-                problems.append(f'{name}: after the bump the file carries {got!r}, expected a line matching {want_line!r}'
-                                + (' — the seed-era comment must SURVIVE the rewrite (C13: slices end at group 3)' if name == 'comment' else ''))
-        else:
-            if r.returncode == 0:
-                problems.append(f'{name}: exit 0 — {line!r} must REFUSE (garbage-refuses law; the fix tolerates only a #-prefixed tail)')
-            if needle and needle not in (r.stderr + r.stdout):
-                problems.append(f"{name}: refused but the message does not name {needle!r} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r})")
-            if after != text:
-                problems.append(f'{name}: a refusing case still rewrote the file — the die must precede any write')
-finally:
-    for root in work:
-        shutil.rmtree(root, ignore_errors=True)
-    if os.path.exists(parser):
-        os.unlink(parser)
-
-if problems:
-    print('FAIL: t27: the Patch-bump heredoc does not implement the C13 comment-tolerant shape:', file=sys.stderr)
-    for p in problems:
-        print('  ' + p, file=sys.stderr)
-    sys.exit(1)
-PY
-then
-  fail "t27: see the t27 detail above"
-fi
-ok "t27: executed on the shipped test-build heredoc — clean bump regression, comment-tolerant bump with the comment surviving the rewrite, junk/indented/#nospace all refusing loudly (the :111-class battery, C13 t27)"
+# --- t27 RETIRED by the OWNER RULING 2026-12-05 fold: the test-build
+# Patch-bump heredoc (the smoke's local never-pushed +1 patch) died with
+# per-object credit — the smoke packages at the shipped version, and the
+# CREDIT step rewrites the real calendar version through the t25/t28 python,
+# whose (?m)^ anchor, comment tolerance and garbage-refuse law stay executed
+# by those legs. Number stays burned (the t30/C28 pattern).
 
 # --- t28: executed derivation battery — :258-class comment tolerance (C13) -------
 # The sibling parse (the bump derivation's `^version: (\S+)$`) carries the
@@ -1989,7 +2002,7 @@ if ! python3 - "$WF" <<'PY'
 import json, os, re, shutil, subprocess, sys, tempfile, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-bodies = [str(s.get('run', '')) for s in (jobs.get('bump') or {}).get('steps', [])
+bodies = [str(s.get('run', '')) for s in (jobs.get('build') or {}).get('steps', [])
           if isinstance(s, dict) and 'run' in s]
 body = next((b for b in bodies if 'refs/remotes/origin/main' in b and 'python3' in b), None)
 
@@ -2000,9 +2013,9 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(body is not None, 'no bump derivation step (t25 already reddens on the same absence; t28 cannot stage without it)')
+need(body is not None, 'no credit-step derivation (t25 already reddens on the same absence; t28 cannot stage without it)')
 heredoc = re.search(r"<<'PY'[ ]*\n(.*?)\nPY[ ]*(?=\n|\Z)", body, re.S)
-need(heredoc is not None, 'the bump step no longer embeds its derivation heredoc')
+need(heredoc is not None, 'the credit step no longer embeds its derivation heredoc')
 src = heredoc.group(1)
 need('(?m)^version: (\\S+)' in src,
      'the :258-class parse is not the (\\S+) shape t28 replays (a total rewrite of the parse belongs to a fresh t-spec, not to C13)')
@@ -2039,12 +2052,9 @@ try:
             lines += [f'  {k}:', '  - apiVersion: v2', f'    name: {k}', f'    version: {v}']
         with open(idx, 'w') as f:
             f.write('\n'.join(lines) + '\n')
-        cmd = [sys.executable, parser, json.dumps([name]), idx]
-        if mode == 'argv':
-            if re.search(r'sys\.argv\[4\]', src):
-                cmd += [ys, ms]
-            else:
-                cmd += [f'{ys}.{ms}', ys, ms]
+        # PER-OBJECT argv contract: [Chart.yaml path, index, "Y.M", ledger_v]
+        cmd = [sys.executable, parser, os.path.join('charts', name, 'Chart.yaml'),
+               idx, f'{ys}.{ms}', '']
         env = os.environ.copy()
         for var in list(env_names) + ['CALVER_STAMP', 'CALVER_Y', 'CALVER_M', 'CAL_STAMP', 'CAL_Y', 'CAL_M']:
             if var.endswith('_Y'):
@@ -2148,14 +2158,15 @@ if '${{' in dtext:
     print(f'FAIL: t31: the staged detect body still carries an unnormalized interpolation: {[l.strip()[:90] for l in dtext.splitlines() if "${{" in l]}', file=sys.stderr)
     sys.exit(1)
 
-# The bump derivation heredoc, extracted the t25 way (argv: CHARTS_JSON,
-# index, STAMP; LEDGER_JSON read from the environment when exported).
-bodies = [str(s.get('run', '')) for s in (jobs.get('bump') or {}).get('steps', [])
+# The credit-step derivation heredoc, extracted the t25 way (per-object
+# argv: Chart.yaml path, index, "Y.M" stamp, ledger_v — the ledger value
+# the workflow computes via scripts/forgejo-tag-state.sh next-version).
+bodies = [str(s.get('run', '')) for s in (jobs.get('build') or {}).get('steps', [])
           if isinstance(s, dict) and 'run' in s]
 bump_body = next((b for b in bodies if 'refs/remotes/origin/main' in b and 'python3' in b), None)
 hd = re.search(r"<<'PY'[ ]*\n(.*?)\nPY[ ]*(?=\n|\Z)", bump_body or '', re.S)
 if bump_body is None or hd is None:
-    print('FAIL: t31: the bump derivation heredoc is not extractable — the ledger derivation battery has no carrier', file=sys.stderr)
+    print('FAIL: t31: the credit derivation heredoc is not extractable — the ledger derivation battery has no carrier', file=sys.stderr)
     sys.exit(1)
 
 git = shutil.which('git')
@@ -2230,6 +2241,12 @@ def run_case(label, repo, head, want_rc=0, want_charts=None,
 
 
 def derive_run(label, ledgers, charts, tree_versions, stamp, expect, led=True):
+    # Per-object credit: ONE python run PER chart per fire, argv carrying
+    # that chart's own ledger value (empty string = the tree+stamp fallback
+    # arm). The ledgers JSON stays the battery's fixture shape; the loop
+    # fans it out exactly as the credit step does.
+    import json as _json
+    ledger_map = _json.loads(ledgers) if led else {}
     d = os.path.join(root, f'der-{label}')
     os.makedirs(os.path.join(d, 'charts'), exist_ok=True)
     for n, v in tree_versions.items():
@@ -2239,19 +2256,17 @@ def derive_run(label, ledgers, charts, tree_versions, stamp, expect, led=True):
     carrier = os.path.join(d, 'carrier.py')
     open(carrier, 'w').write(hd.group(1))
     e = os.environ.copy()
-    e.pop('LEDGER_JSON', None)
-    if led:
-        e['LEDGER_JSON'] = ledgers
-    r = subprocess.run([sys.executable, carrier, charts, idx, stamp], cwd=d,
-                       capture_output=True, text=True, env=e)
-    if r.returncode != 0:
-        problems.append(f'{label}: derivation exited {r.returncode} ({r.stderr.strip()[-140:]!r})')
-        return
     for n, want in expect.items():
+        r = subprocess.run([sys.executable, carrier, os.path.join('charts', n, 'Chart.yaml'),
+                            idx, stamp, ledger_map.get(n, '')], cwd=d,
+                           capture_output=True, text=True, env=e)
+        if r.returncode != 0:
+            problems.append(f'{label}/{n}: derivation exited {r.returncode} ({r.stderr.strip()[-140:]!r})')
+            continue
         text = open(os.path.join(d, 'charts', n, 'Chart.yaml')).read()
         got = re.search(r'(?m)^version: (\S+)$', text).group(1)
         if got != want:
-            problems.append(f"{label}: charts/{n} version {got!r}, expected {want!r} (tree {tree_versions[n]} stamp {stamp} ledger {ledgers if led else '<absent — fallback>'})")
+            problems.append(f"{label}: charts/{n} version {got!r}, expected {want!r} (tree {tree_versions[n]} stamp {stamp} ledger {ledger_map.get(n, '') or '<empty — fallback>'})")
 
 
 try:
@@ -2275,7 +2290,7 @@ try:
     # anywhere (C28/D81: the marker era's observation window is gone).
     run_case('touched', repo, sha_b, want_charts='["beta"]', want_has='true',
              want_warn=False, want_absent='shadow')
-    # d2: the GREEN-FAN re-fire — publish-tag minted beta's next tag, so
+    # d2: the GREEN-FAN re-fire — beta's credit cell minted its next tag, so
     # the same tree now reads covered: sentinel pair, calm info, no
     # anomaly (this is the idempotence the ledger owns after C25).
     subprocess.run([git, '-C', repo, 'tag', 'charts/beta/2026.11.2', sha_b], check=True)
@@ -2362,14 +2377,14 @@ ok "t32: ZERO marker writers — no advance job or marker push anywhere in this 
 # The advance pushes the OUTPUT sha (the bump commit B1 or the re-looped
 # landed commit), never the event sha — an event-sha endpoint would re-enter
 # B1's own charts/** edits into the next detection and mint an eternal
-# one-release-per-fire tail (D53). This leg pins the step-id + job-output
-# chain t13 validates generically.
+# one-release-per-fire tail (D53). Per-object credit keeps the emission
+# STEP-LOCAL (id: credit): the mint consumes it inside the same step, so no
+# job-level output exists anymore — t34 keeps the workflow_call export dead.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-bump = jobs.get('bump') or {}
-outs = bump.get('outputs') or {}
+build = jobs.get('build') or {}
 
 
 def need(cond, msg):
@@ -2378,33 +2393,31 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need('bump_sha' in outs, f'bump.outputs is {outs!r} — no bump_sha key (C14 task 4: the job-level output the advance rides)')
-m = re.search(r'steps\.([A-Za-z0-9_-]+)\.outputs\.sha\b', str(outs.get('bump_sha')))
-need(m, f'bump.outputs.bump_sha maps {outs.get("bump_sha")!r}, expected the steps.<id>.outputs.sha idiom')
-sid = m.group(1)
-step = next((s for s in (bump.get('steps') or []) if isinstance(s, dict) and s.get('id') == sid), None)
-need(step is not None, f'no step declares id: {sid} in the bump job — t13 would redden on the dangling reference too (the output resolves empty)')
+need(not (build.get('outputs') or {}),
+     'build carries a job-level outputs: map — per-object credit consumes the landed sha INSIDE the cell; a matrix-job output map is also the last-writer-wins ambiguity class (owner ruling 2026-12-05: no cross-job consumer exists)')
+step = next((s for s in (build.get('steps') or []) if isinstance(s, dict) and s.get('id') == 'credit'), None)
+need(step is not None, 'no step declares id: credit in the build job — the landed-sha emission belongs to the step that produced it')
 body = str(step.get('run', ''))
-need('rev-parse HEAD' in body, f'step {sid} never rev-parse-es its own HEAD — the emitted sha is the bump commit (or the re-looped landed commit), read AFTER the successful push (C14 task 4)')
-need(re.search(r'sha=\$\(git rev-parse HEAD\)', body), f'step {sid} carries no sha= output emission')
-need('refs/heads/main' in body, f'step {sid} writes no main push — the emission belongs to the push-SUCCESS branch, before exit 0 (the bump job has exactly this one main push site)')
+need('rev-parse HEAD' in body, 'the credit step never rev-parse-es its own HEAD — the emitted sha is the credit commit (or the re-looped landed commit), read AFTER the successful push (C14 task 4 law, re-homed)')
+need(re.search(r'LANDED=\$\(git rev-parse HEAD\)', body), 'the credit step carries no LANDED=$(git rev-parse HEAD) capture')
+need(re.search(r'sha=\$LANDED', body), 'the credit step carries no sha=$LANDED output emission (the audit line of the push-success path)')
+need('refs/heads/main' in body, 'the credit step writes no main push — the emission belongs to the push-SUCCESS branch (the cell has exactly this one main push site)')
 PY
 then
   fail "t33: see the t33 detail above"
 fi
-ok "t33: bump.outputs.bump_sha maps a declared step id whose body emits sha=$(git rev-parse HEAD) on the push-success path (C14 task 4; t13 covers the id-integrity generically)"
+ok "t33: the credit step (id: credit, no job-level outputs on a matrix job) captures LANDED=\$(git rev-parse HEAD) on the push-success path, emits sha=\$LANDED for the audit trail, and mints at LANDED inside the same step (C14 task 4 law re-homed by owner ruling 2026-12-05; t7 pins the mint-after-push order)"
 
 # --- t34: on.workflow_call.outputs is ABSENT — the export died (C28/D81 inversion) --
 # The bump_sha EXPORT existed for one consumer: main-sync's aggregate advance
 # reading needs.build-charts.outputs.bump_sha (C15 §A task 3). C28/D81 deleted
 # that consumer with the writer, so the workflow_call outputs map is DELETED —
-# this lane still knows B1's sha but only LANE-INTERNAL: t33 pins the surviving
-# job-level bump.outputs.bump_sha chain byte-stay and the publish-tag PEEL_RAW
-# consumption lives in the bump/publish steps. A re-appearing outputs map is a
-# resurrected dead export surface — no caller consumes it (main-sync's suite
-# bans any needs.build-charts.outputs read there) and workflow-level outputs
-# on a called workflow exist ONLY for callers, so an unmapped export is pure
-# drift bait.
+# and per-object credit deleted even the lane-INTERNAL job-level chain (the
+# landed sha is consumed inside the credit step; t33 pins the step-local
+# capture). A re-appearing outputs map is a resurrected dead export surface —
+# no caller consumes it (main-sync's suite bans any needs.build-charts.outputs
+# read there) and workflow-level outputs on a called workflow exist ONLY for
+# callers, so an unmapped export is pure drift bait.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -2428,16 +2441,17 @@ PY
 then
   fail "t34: see the t34 detail above"
 fi
-ok "t34: on.workflow_call carries NO outputs map (C28/D81 deleted the bump_sha export with its only consumer, the aggregate writer — the workflow_call INPUTS arm stays alive for select) while the job-level bump.outputs.bump_sha plumbing survives lane-internal (t33 byte-stay, publish-tag consumes PEEL_RAW)"
+ok "t34: on.workflow_call carries NO outputs map (C28/D81 deleted the bump_sha export with its only consumer, the aggregate writer — the workflow_call INPUTS arm stays alive for select) and per-object credit keeps even the lane-internal consumption step-local (t33: the credit step captures and mints with LANDED; no job-level chain)"
 
 
-# --- t35: executed changed-set package steps (C03 AC1/AC2) ---------------------
-# The publish legs must package the changed set, not the tree: the package
-# step is driven by the changes job output, one `cr package "charts/<c>"`
-# per changed chart. Executed whole-step over a stub cr recording argv +
-# scratch remotes (the carrier-replay pattern): CHARTS_JSON=["a","b"] ->
-# exactly the two named package invocations, in order, nothing else;
-# CHARTS_JSON=[] -> zero. Red at base: the glob form packages the tree.
+# --- t35: executed credited-set package steps (C03 AC1/AC2, credited re-aim) ----
+# The publish legs must package the CREDITED set, not the tree: the package
+# step is driven by the leg's own Derive-the-credited-set output, one
+# `cr package "charts/<c>"` per credited chart. Executed whole-step over a
+# stub cr recording argv + scratch remotes (the carrier-replay pattern; the
+# stub helm makes the ephemeral whole-tree heal arm pass):
+# CREDITED_JSON=["a","b"] -> exactly the two named package invocations, in
+# order, nothing else; CREDITED_JSON=[] -> zero.
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -2459,7 +2473,7 @@ def package_step_body(jn):
 
 
 def normalize(body):
-    b = re.sub(r'\$\{\{\s*needs\.changes\.outputs\.charts\s*\}\}', '"$CHARTS_JSON"', body)
+    b = re.sub(r'\$\{\{\s*steps\.credited\.outputs\.CREDITED\s*\}\}', '"$CREDITED_JSON"', body)
     b = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', b)
     left = [l for l in b.splitlines() if '${{' in l and 'GITHUB_OUTPUT' not in l]
     if left:
@@ -2468,7 +2482,7 @@ def normalize(body):
     return b
 
 
-def run_step(body, charts_json, root):
+def run_step(body, credited_json, root):
     sb = os.path.join(root, f'sb{len(os.listdir(root))}')
     os.makedirs(os.path.join(sb, 'charts', 'a'))
     os.makedirs(os.path.join(sb, 'charts', 'b'))
@@ -2485,11 +2499,13 @@ def run_step(body, charts_json, root):
         f.write('#!/bin/sh\nif [ "$1" = "remote" ] || [ "$1" = "fetch" ]; then exit 0; fi\nexec /usr/bin/git "$@"\n')
     with open(os.path.join(shim, 'curl'), 'w') as f:
         f.write('#!/bin/sh\nexit 0\n')
-    for n in ('cr', 'git', 'curl'):
+    with open(os.path.join(shim, 'helm'), 'w') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+    for n in ('cr', 'git', 'curl', 'helm'):
         os.chmod(os.path.join(shim, n), 0o755)
     e = os.environ.copy()
     e['PATH'] = shim + os.pathsep + e['PATH']
-    e['CHARTS_JSON'] = charts_json
+    e['CREDITED_JSON'] = credited_json
     e['CR_TOKEN'] = 'dummy-token'
     e['PUSH_URL'] = 'https://example.invalid'
     e['DEBUG'] = ''  # the platform renders an unset repo variable as empty; a missing env would die under set -u
@@ -2509,25 +2525,25 @@ try:
         need(body is not None, f'{jn} has no cr package step to execute (harness fault — t1 owns that red)')
         r, pk = run_step(normalize(body), '["a", "b"]', root)
         if r.returncode != 0:
-            print(f'FAIL: t35: {jn} package step exited {r.returncode} on the changed-set run ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}) — the step must be clean over a stub cr', file=sys.stderr)
+            print(f'FAIL: t35: {jn} package step exited {r.returncode} on the credited-set run ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}) — the step must be clean over a stub cr', file=sys.stderr)
             sys.exit(1)
         need(pk == [['charts/a'], ['charts/b']],
-             f'{jn}: cr package invocations are {pk!r}, expected exactly [charts/a] then [charts/b] (one named invocation per changed chart, in order, nothing else — C03 AC1; the base glob form packs the tree)')
+             f'{jn}: cr package invocations are {pk!r}, expected exactly [charts/a] then [charts/b] (one named invocation per credited chart, in order, nothing else — C03 AC1; the base glob form packs the tree)')
         r2, pk2 = run_step(normalize(body), '[]', root)
         if r2.returncode != 0:
-            print(f'FAIL: t35: {jn} package step exited {r2.returncode} on the empty-set run ({(r2.stderr.strip() or r2.stdout.strip())[-140:]!r}) — an empty changed set must be a no-op, not a die (the has_changes gate shape, C03 AC2)', file=sys.stderr)
+            print(f'FAIL: t35: {jn} package step exited {r2.returncode} on the empty-set run ({(r2.stderr.strip() or r2.stdout.strip())[-140:]!r}) — an empty credited set must be a no-op, not a die (the HAS_CREDITED gate shape, C03 AC2)', file=sys.stderr)
             sys.exit(1)
         need(pk2 == [],
-             f'{jn}: cr package invocations are {pk2!r} on the empty changed set, expected zero (a false set never reaches a package invocation)')
+             f'{jn}: cr package invocations are {pk2!r} on the empty credited set, expected zero (a false set never reaches a package invocation)')
 finally:
     shutil.rmtree(root, ignore_errors=True)
 PY
 then
   fail "t35: see the t35 detail above"
 fi
-ok "t35: executed over a stub cr — CHARTS_JSON [\"a\",\"b\"] packages exactly charts/a then charts/b and nothing else in release + forgejo-publish; the empty set packages nothing (C03 AC1/AC2)"
+ok "t35: executed over a stub cr — CREDITED_JSON [\"a\",\"b\"] packages exactly charts/a then charts/b and nothing else in release + forgejo-publish; the empty set packages nothing (C03 AC1/AC2, credited-set re-aim)"
 
-# --- t36: static pins — CHARTS_JSON wiring, glob ban, unchanged gates (C03 AC1-AC2/AC5) ---
+# --- t36: static pins — credited wiring, glob ban, gates (C03 AC1-AC2/AC5, credit re-aim) ---
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -2542,31 +2558,43 @@ def need(cond, msg):
         sys.exit(1)
 
 
-# AC1: the CHARTS_JSON env wiring on both publish jobs — job-level or step
-# env, pinned by shape: a CHARTS_JSON key bound to needs.changes.outputs.charts.
-for jn in ('release', 'forgejo-publish', 'publish-tag'):
+# AC1: the CREDITED_JSON env wiring on both publish jobs — step env, pinned
+# by shape: a CREDITED_JSON key bound to steps.credited.outputs.CREDITED (the
+# job's own Derive-the-credited-set step, t46). The old CHARTS_JSON feed off
+# needs.changes.outputs.charts is EXTINCT in this file — the publishers ship
+# the CREDITED set (what actually landed on main), not the detected set.
+for jn in ('release', 'forgejo-publish'):
     job = jobs.get(jn) or {}
     envs = [job.get('env') or {}] + [s.get('env') or {} for s in (job.get('steps') or []) if isinstance(s, dict)]
-    wired = any('CHARTS_JSON' in e and 'needs.changes.outputs.charts' in str(e['CHARTS_JSON']) for e in envs)
-    need(wired, f'{jn} has no CHARTS_JSON env bound to needs.changes.outputs.charts (job-level or step env — dev\'s choice, pinned by shape; C03 task 1/2; C25-D4 adds publish-tag — its mint loop iterates the same wiring)')
+    wired = any('CREDITED_JSON' in e and 'steps.credited.outputs.CREDITED' in str(e['CREDITED_JSON']) for e in envs)
+    need(wired, f'{jn} has no CREDITED_JSON env bound to steps.credited.outputs.CREDITED (step env, pinned by shape; owner ruling 2026-12-05: the publish legs ship the credited set the Derive step re-derives on the landed main tip)')
+need('CHARTS_JSON' not in raw,
+     'a CHARTS_JSON reference survives — the changed-set env died with the batch graph (the detected set is not the shipped set: a credited cell is one that LANDED its bump; owner ruling 2026-12-05)')
 
-# AC1: the charts/*/ glob is banned on cr package lines; the heal glob is
-# exempted by the line's verb context (git add / the heal for-loop).
+# AC1: the charts/*/ glob is banned on cr package lines; the heal glob and
+# the credited-derivation pathspec are exempted by the line's verb context.
 for ln in raw.splitlines():
     s = ln.strip()
     if 'charts/*/' in s and not s.startswith('#'):
         need('cr package' not in s,
-             f'a cr package line still carries the charts/*/ glob: {s[:100]!r} — the publish legs are changed-set scoped (C03 task 1/2); only the heal loop\'s Chart.lock glob and the git add may keep it')
+             f'a cr package line still carries the charts/*/ glob: {s[:100]!r} — the publish legs are credited-set scoped (C03 task 1/2); only the heal loop\'s Chart.lock glob and the Derive step\'s git-diff pathspec may keep it')
 
-# AC2: the has_changes step-gate LITERAL stays byte-identical; C16 grows the
-# fleet that carries it — the three publish steps (byte-untouched) plus the
-# four test-build working steps that now skip over an empty set at step level
-# instead of the job level (D52: the test-build job materializes on every
-# fire, its work steps decide). C25-D4 adds the publish-tag checkout and its
-# mint step on the SAME byte — NINE occurrences, no more, no less (the leg
-# guard stays unconditional: the materializing opener, never step-gated).
+# AC2: the has_changes step-gate LITERAL — per-object credit leaves FOUR:
+# the build job's four working steps (Checkout, Add repositories, Lint &
+# package smoke, Credit) skip over an empty detected set at STEP level while
+# the leg guard stays unconditional (the materializing opener, D52 law).
+# The publishers no longer ride this byte at all — they gate on their own
+# Derive step (next pin). Nine was the batch-era count (3 publish steps +
+# 4 test-build steps + 2 publish-tag steps); both extra arms died with the
+# fold.
 n = len(re.findall(r"(?m)^\s*if:\s*needs\.changes\.outputs\.has_changes\s*==\s*'true'\s*$", raw))
-need(n == 9, f'{n} has_changes step gates, expected exactly 9 — 3 publish steps (byte-untouched, C03 task 4) + 4 test-build working steps (C16 AC4) + the 2 C25-D4 publish-tag steps (checkout + mint; its leg guard stays unconditional by the materialization law); a working step without the byte loses the skip, a gated leg guard loses the REPORT, a new occurrence elsewhere hides a new silent arm')
+need(n == 4, f'{n} has_changes step gates, expected exactly 4 — the build job\'s working steps only (C16 AC4 shape kept; the 3 old publish-step and 2 publish-tag occurrences died with the batch graph, owner ruling 2026-12-05); a working step without the byte loses the skip, a gated leg guard loses the REPORT')
+
+# AC2: the publisher working steps gate on the job-local credited verdict —
+# three sites (release package; forgejo-publish package + push). The Derive
+# step itself is UNCONDITIONAL (it is the publisher\'s REPORT/materializer).
+m = len(re.findall(r"(?m)^\s*if:\s*steps\.credited\.outputs\.HAS_CREDITED\s*==\s*'true'\s*$", raw))
+need(m == 3, f"{m} steps.credited.outputs.HAS_CREDITED step gates, expected exactly 3 — release package + forgejo-publish package/push (an empty credited set skips the work, t46 derives it; a fourth site means a new gated arm appeared)")
 
 # AC2: --skip-existing (GitHub) byte-untouched on every cr upload line
 # (the C02 capture may carry the line in both guard arms — hence the
@@ -2582,9 +2610,10 @@ push = next((str(s.get('run', '')) for s in ((jobs.get('forgejo-publish') or {})
 need('for pkg in .cr-release-packages/*.tgz' in push, 'the forgejo push leg lost its .cr-release-packages/*.tgz iteration — the skip-if-in-index guard narrows naturally (C03 task 2)')
 need('already in the instance registry' in push, 'the forgejo push leg lost its skip-if-in-index echo — a retry must never churn (C03 task 2)')
 
-# AC2: the gh-pages cr index --push sequence stays.
+# AC2: the gh-pages cr index --push sequence stays (content-scoped lookup:
+# the credit fold merged the step name into 'Heal locks, package, publish…').
 rel = next((str(s.get('run', '')) for s in ((jobs.get('release') or {}).get('steps') or [])
-           if isinstance(s, dict) and 'Publish GitHub Releases' in str(s.get('name', ''))), '')
+           if isinstance(s, dict) and 'cr index' in str(s.get('run', ''))), '')
 m = [l for l in rel.splitlines() if 'cr index' in l and not l.strip().startswith('#')]
 need(any('--push' in l and '--remote publish' in l for l in m),
      'the release leg lost its cr index --push --remote publish shape (C03 task 4)')
@@ -2601,9 +2630,9 @@ PY
 then
   fail "t36: see the t36 detail above"
 fi
-ok "t36: CHARTS_JSON env wiring on the two publish jobs AND publish-tag (C25-D4), the charts/*/ glob banned off cr package (heal glob exempted by verb context), the has_changes step-gate literal carried NINE times (3 publish steps byte-untouched + 4 C16 test-build working steps + 2 C25 publish-tag steps), --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5; C16 AC4; C25-D4)"
+ok "t36: CREDITED_JSON env bound to steps.credited.outputs.CREDITED on both publish jobs and CHARTS_JSON extinct (owner ruling 2026-12-05), the charts/*/ glob banned off cr package (heal glob + Derive pathspec exempted), the has_changes step-gate literal carried FOUR times (build working steps only) beside THREE steps.credited gates (release package + forgejo-publish package/push), --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5; C16 AC4; credit fold)"
 
-# --- t37: comment re-truth — publish legs name the scope, the D47.1 heal comment stays (C03 task 3) ---
+# --- t37: comment re-truth — legs name their scope, the D47.1 heal comments stay (credit re-aim) ---
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -2617,28 +2646,41 @@ def need(cond, msg):
         sys.exit(1)
 
 
-# The publish legs' comments must name the changed-set scope (task 3: the
-# stale "cr package Build()s every chart every fire" premise is re-truthed
-# where it stated the PUBLISH legs; loose word pin — the comment's wording
-# is dev's, its claim is not).
+# The publish legs' comments must name the CREDITED-set scope (the batch-era
+# "changed set" premise is re-truthed where it stated the PUBLISH legs;
+# loose word pin — the comment's wording is dev's, its claim is not).
 for jn in ('release', 'forgejo-publish'):
     body = next((str(s.get('run', '')) for s in ((jobs.get(jn) or {}).get('steps') or [])
-                if isinstance(s, dict) and 'cr package' in str(s.get('run', ''))), '')
+                 if isinstance(s, dict) and 'cr package' in str(s.get('run', ''))), '')
     comments = [l for l in body.splitlines() if l.lstrip().startswith('#')]
-    need(any('changed' in l.lower() for l in comments),
-         f'{jn} cr package step carries no comment naming the changed-set scope (C03 task 3 — the premise must be re-truthed in-file)')
+    need(any('credited' in l.lower() for l in comments),
+         f'{jn} cr package step carries no comment naming the credited-set scope (owner ruling 2026-12-05: the publish legs ship the credited set — the premise must be re-truthed in-file)')
 
-# The bump job's D47.1 heal comment survives verbatim (t22 pins the loop
-# structure; this pin owns the rationale text the suite's premise quotes).
-bump = next((str(s.get('run', '')) for s in ((jobs.get('bump') or {}).get('steps') or [])
-            if isinstance(s, dict) and 'Chart.lock' in str(s.get('run', ''))), '')
-for frag in ('Lock self-heal, full tree (D47.1)', 'Build()s EVERY'):
-    need(frag in bump, f'the bump job\'s D47.1 heal comment lost {frag!r} — the self-heal rationale comment survives verbatim (C03 task 3; t22 pins the loop, this pin the text)')
+# The D47.1 heal rationale survives on BOTH paths, in the shapes the credit
+# law re-homed them to: the credit step carries the PER-CHART heal comment
+# (only this chart's lock rides the commit), each publisher package step the
+# EPHEMERAL WHOLE-TREE one (cr package Build()s from the locks). t22 pins the
+# loop structures; this pin owns the rationale text the suite quotes.
+credit = next((str(s.get('run', '')) for s in ((jobs.get('build') or {}).get('steps') or [])
+              if isinstance(s, dict) and s.get('id') == 'credit'), '')
+for frag in ('Per-chart lock heal on the tip (D47.1', 'must not stage a sibling'):
+    need(frag in credit, f'the credit step\'s heal comment lost {frag!r} — the per-chart (not whole-tree) rationale is the credit law\'s write-scope boundary')
+for jn in ('release', 'forgejo-publish'):
+    body = next((str(s.get('run', '')) for s in ((jobs.get(jn) or {}).get('steps') or [])
+                 if isinstance(s, dict) and 'cr package' in str(s.get('run', ''))), '')
+    need('Ephemeral whole-tree lock heal (D47.1 re-homed' in body,
+         f"{jn}'s package-step heal comment lost the D47.1 re-home tag — the ephemeral (never-pushed) whole-tree rationale is why publishers cannot drift main")
+for jn, frags in (('release', ('Build()s every credited chart',)),
+                  ('forgejo-publish', ('never commits',))):
+    body = next((str(s.get('run', '')) for s in ((jobs.get(jn) or {}).get('steps') or [])
+                 if isinstance(s, dict) and 'cr package' in str(s.get('run', ''))), '')
+    for frag in frags:
+        need(frag in body, f"{jn}'s package-step heal comment lost {frag!r} — the full rationale lives on the release leg, the forgejo leg cross-references it (never commits = no main drift)")
 PY
 then
   fail "t37: see the t37 detail above"
 fi
-ok "t37: the publish-leg comments name the changed-set scope and the bump job's D47.1 heal comment survives verbatim (C03 task 3)"
+ok "t37: the publish-leg comments name the credited-set scope; the credit step carries the per-chart heal rationale and both publishers the ephemeral whole-tree rationale (D47.1 re-homed by the credit fold; t22 pins the loops, this pins the text)"
 
 
 # --- t38: dead-vocabulary census — the marker era has ZERO survivors (C28 re-aim) --
@@ -2654,12 +2696,13 @@ ok "t37: the publish-leg comments name the changed-set scope and the bump job's 
 # the retirement executed incompletely or a resurrection):
 #   main-sync.yaml   ci/last-built == 1   (the dated header retirement record;
 #                                          the main-sync suite's t5 co-pins it)
-#   build-charts.yaml bump_sha   == 4     (lane-internal plumbing: the job
-#                                          output line + the PEEL_RAW consumer
-#                                          and its two sanitizer lines — t33/
-#                                          t53 own the chain)
 #   cf159-tag-bootstrap.sh ci/last-built == 3 (the seed bootstrap names the
 #                                          ref it migrates state FROM)
+# build-charts.yaml bump_sha == 0 since the OWNER RULING 2026-12-05 fold:
+# the job-level bump_sha chain died with the bump/publish-tag jobs (t33
+# re-aimed the law onto the credit step's step-local LANDED capture), so the
+# token is extinct in that file too — a reappearance is the batch chain
+# creeping back.
 # Everything else ZERO — including the docs (overview.md, AGENTS.md, the two
 # SKILL.md carriers): a swept doc narrates the ledger and cites rulings, it
 # does not keep naming a deleted ref. Designed-RED at HEAD (the pre-fold tree
@@ -2677,7 +2720,6 @@ TOKENS = ('ci/last-built', 'advance' + '-marker', 'bump_sha',
           'MARKER_SHA', 'EVENT_MARKER', 'marker' + '..sha')
 ALLOW = {
     ('workflows/main-sync.yaml', 'ci/last-built'): 1,
-    ('workflows/build-charts.yaml', 'bump_sha'): 4,
     ('scripts/cf159-tag-bootstrap.sh', 'ci/last-built'): 3,
 }
 
@@ -2740,12 +2782,12 @@ for key in set(found) | set(ALLOW):
     want = ALLOW.get(key, 0)
     got = found.get(key, 0)
     need(got == want,
-         f'dead-vocabulary census: {key[0]} names {key[1]!r} {got} time(s), expected {want} — the C28 allow-list is EXACT (main-sync\'s retirement-record ref mention=1, build-charts bump_sha plumbing=4, cf159-tag-bootstrap ci/last-built=3, everything else zero incl. every doc); a survivor outside it is an unswept reader/prose, a shortfall inside it is a lost retirement record or broken bump plumbing (MEASURE-WINS: the landed tree may move these constants only with a measured record)')
+         f'dead-vocabulary census: {key[0]} names {key[1]!r} {got} time(s), expected {want} — the C28 allow-list is EXACT (main-sync\'s retirement-record ref mention=1, cf159-tag-bootstrap ci/last-built=3, everything else zero incl. every doc and build-charts\' bump_sha=0 since the credit fold); a survivor outside it is an unswept reader/prose, a shortfall inside it is a lost retirement record (MEASURE-WINS: the landed tree may move these constants only with a measured record)')
 PY
 then
   fail "t38: see the t38 detail above"
 fi
-ok "t38: dead-vocabulary census — ZERO workflow_call gate lines in all three builders (the last gated reader died at C28/D81; a reappearance is a resurrected resolver), zero push arms fleet-wide (D56), and the six marker-era tokens hold EXACTLY the three-file survivor allow-list: main-sync's single retirement-record ci/last-built mention, build-charts' four lane-internal bump_sha lines, cf159-tag-bootstrap's three (the migration source) — docs included, everything else zero (C04 AC1 re-aimed through C27/C28; MEASURE-WINS)"
+ok "t38: dead-vocabulary census — ZERO workflow_call gate lines in all three builders (the last gated reader died at C28/D81; a reappearance is a resurrected resolver), zero push arms fleet-wide (D56), and the six marker-era tokens hold EXACTLY the two-file survivor allow-list: main-sync's single retirement-record ci/last-built mention and cf159-tag-bootstrap's three (the migration source) — build-charts now ZERO on bump_sha too (the credit fold deleted the chain), docs included (C04 AC1 re-aimed through C27/C28 and the credit fold; MEASURE-WINS)"
 
 # --- t39: forgejo.* context family — github.* reads AND the retired payload
 #     base are banned (C04 AC1; C25 re-aim) ---------------------------------
@@ -2786,12 +2828,13 @@ fi
 ok "t39: build-charts.yaml carries no github.event_name / github.event.before / github.sha reference, reads event_name / sha from the forgejo.* family, and carries ZERO forgejo.event.before — the payload detection base retired with the per-object ledger (C04 task 2/AC1; C25/D66-3)"
 
 
-# --- t40: quiet-by-default statics — show-progress x6 + fetch-depth byte-invariance (C02 AC1) ---
+# --- t40: quiet-by-default statics — show-progress x4 + fetch-depth byte-invariance (C02 AC1) ---
 # The full-depth checkouts carry show-progress: false (the action's fetch
 # args carry --progress only when it is true — source-verified); the
 # fetch-depth: 0 lines stay BYTE-UNCHANGED (law). Both removals redden.
-# C25 grows the family FIVE→SIX: publish-tag's checkout joins the full-depth
-# law — peeling the bump commit needs the fetched main tip and the tags.
+# The credit fold SHRINKS the family SIX→FOUR: the bump and publish-tag jobs
+# (one checkout each) are gone; changes + build + the two publishers all keep
+# full depth (diff base, FF loop, tag peel, cr negotiation — V-6 law intact).
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -2810,32 +2853,35 @@ full = [s for j in jobs.values() if isinstance(j, dict)
         for s in (j.get('steps') or [])
         if isinstance(s, dict) and str(s.get('uses', '')).startswith('actions/checkout@')
         and (s.get('with') or {}).get('fetch-depth') in (0, '0')]
-need(len(full) == 6, f'{len(full)} full-depth (fetch-depth: 0) checkout steps, expected 6 (the V-6 family grew at C25 — the publish-tag peel-checkout joins; the C02 gate targets are all six)')
+need(len(full) == 4, f'{len(full)} full-depth (fetch-depth: 0) checkout steps, expected 4 (changes + build + the two publishers; the credit fold deleted the bump and publish-tag checkouts — every surviving checkout stays full-depth, the lane reads history and tags everywhere)')
 for s in full:
     sp = (s.get('with') or {}).get('show-progress')
     need(sp in (False, 'false'),
          f'a full-depth checkout pins show-progress {sp!r}, expected false — the action\'s fetch args emit --progress (the ~976 ln/fan-push block) only when it is true (C02 task a)')
 
 # fetch-depth lines byte-invariant: every fetch-depth line in the file is
-# exactly `fetch-depth: 0` and there are six of them (the V-6 family, C25
-# publish-tag included).
+# exactly `fetch-depth: 0` and there are four of them (no shallow creep).
 fd0 = sum(1 for l in raw.splitlines() if l.strip() == 'fetch-depth: 0')
 fd_any = sum(1 for l in raw.splitlines() if l.strip().startswith('fetch-depth:'))
-need(fd0 == 6, f'{fd0} `fetch-depth: 0` lines, expected 6 — the V-6 full-depth law is byte-invariant (C02 task a: the redirect must not touch it; C25 adds exactly one, the publish-tag checkout)')
-need(fd_any == fd0, f'{fd_any} fetch-depth lines but only {fd0} are 0 — a shallow fetch-depth has crept in (the V-6 family is full-depth only)')
+need(fd0 == 4, f'{fd0} `fetch-depth: 0` lines, expected 4 — the full-depth law is byte-invariant on every surviving checkout (C02 task a; the credit fold removed exactly the two dead jobs\' lines, no more)')
+need(fd_any == fd0, f'{fd_any} fetch-depth lines but only {fd0} are 0 — a shallow fetch-depth has crept in (the full-depth family is full-depth only)')
 PY
 then
   fail "t40: see the t40 detail above"
 fi
-ok "t40: show-progress: false on all six full-depth checkout steps and the fetch-depth: 0 lines byte-invariant (6 of 6, the C25 publish-tag checkout included, no shallow creep) (C02 AC1 statics)"
+ok "t40: show-progress: false on all four full-depth checkout steps and the fetch-depth: 0 lines byte-invariant (4 of 4 after the credit fold deleted the bump/publish-tag checkouts; no shallow creep) (C02 AC1 statics)"
 
-# --- t41: executed fetch gate — the two explicit tag fetches run -q by default (C02 AC1) ---
+# --- t41: executed fetch gate — the explicit tag fetches run -q by default (C02 AC1) ---
 # The release + forgejo-publish "Pick up" steps each carry an explicit
 # `git fetch --tags` (the ~976 ln per-ref enumeration, OQ1's biggest
-# "ours" source). Executed against a fixture remote with NEW refs created
-# after the clone: default (DEBUG unset) must be the -q form — silent, no
-# per-ref lines; DEBUG=true the unquieted form — the per-ref summary must
-# appear (empirically verified mechanism: only -q is fully silent).
+# "ours" source), and so does the build job's credit step inside its FF
+# retry loop — THREE -q default arms file-wide. The two "Pick up" bodies
+# run against a fixture remote with NEW refs created after the clone:
+# default (DEBUG unset) must be the -q form — silent, no per-ref lines;
+# DEBUG=true the unquieted form — the per-ref summary must appear
+# (empirically verified mechanism: only -q is fully silent). The credit
+# step's loop body cannot run standalone (it writes main), so its pair is
+# pinned statically on the same shape.
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -2851,13 +2897,22 @@ def need(cond, msg):
 
 
 nq = sum(1 for l in raw.splitlines() if l.strip() == 'git fetch --tags -q')
-need(nq == 2, f'{nq} `git fetch --tags -q` lines, expected 2 (one per explicit-fetch leg — the DEBUG-gated pair\'s default arm; C02 task a)')
+need(nq == 3, f'{nq} `git fetch --tags -q` lines, expected 3 (one per explicit-fetch leg — release + forgejo-publish pick-ups and the credit step\'s FF retry loop; the DEBUG-gated pair\'s default arm; C02 task a, credit-fold census)')
 
 picks = [str(s.get('run', '')) for j in jobs.values() if isinstance(j, dict)
          for s in (j.get('steps') or [])
-         if isinstance(s, dict) and 'git fetch origin refs/heads/main:refs/remotes/origin/main' in str(s.get('run', ''))
+         if isinstance(s, dict) and 'Pick up' in str(s.get('name', ''))
+         and 'git fetch origin refs/heads/main:refs/remotes/origin/main' in str(s.get('run', ''))
          and 'git fetch --tags' in str(s.get('run', ''))]
 need(len(picks) == 2, f'{len(picks)} explicit-fetch "Pick up" steps, expected 2 (release + forgejo-publish)')
+
+# The credit step carries the same DEBUG-gated pair inside the retry loop,
+# off the raw env binding (debug="${DEBUG:-false}") — static pin (the body
+# writes main; the executed arms above prove the mechanism).
+credit = next((str(s.get('run', '')) for jn in ('build',) for s in ((jobs.get(jn) or {}).get('steps') or [])
+              if isinstance(s, dict) and s.get('id') == 'credit'), '')
+need('git fetch --tags -q' in credit and 'if [ "$debug" = "true" ]; then' in credit,
+     'the credit step\'s in-loop tag fetch lost its DEBUG-gated -q default — a cell walking the ledger un-quieted re-floods the log on every FF retry (C02 task a re-homed onto the credit loop)')
 
 
 def normalize(body):
@@ -2926,17 +2981,18 @@ PY
 then
   fail "t41: see the t41 detail above"
 fi
-ok "t41: executed against fixture remotes with new refs — the default run is the silent -q form (no per-ref lines) and DEBUG=true runs the unquieted form (per-ref summary for the new tag + branch, both legs) (C02 AC1)"
+ok "t41: THREE -q default arms census'd (two pick-ups + the credit FF loop, the loop pinned statically — its body writes main); executed pick-ups over fixture remotes with new refs — the default run is the silent -q form (no per-ref lines) and DEBUG=true runs the unquieted form (per-ref summary for the new tag + branch, both legs) (C02 AC1, credit-fold census)"
 
 
-# --- t42: output capture — repo-add + dep-update legs, DEBUG-gated (C02 AC2) ---
+# --- t42: output capture — repo-add + dep-update legs, DEBUG-gated (C02 AC2, credit re-aim) ---
 # The three "Add repositories" legs (one `bash scripts/forgejo-helm-repo-add.sh`
-# each after C04) and the `helm dependency update` calls (test-build matrix leg
-# + the bump-job full-tree self-heal loop, whose BEHAVIOR is unchanged — D47.1)
-# become DEBUG-gated: default = output to a per-leg log file + one summary line
-# per leg with a count; DEBUG=true = the uncaptured direct form. Executed over
-# a stub helm recording argv + emitting TALK chatter (the shim-on-PATH pattern);
-# an unguarded invocation added outside the capture reddens.
+# each after C04), the build smoke's `helm dependency update`, the credit
+# step's per-chart heal (raw-env $debug guard inside the FF loop) and the two
+# publishers' ephemeral whole-tree heal loops become DEBUG-gated: default =
+# output to a per-leg log file + one summary line per leg; DEBUG=true = the
+# uncaptured direct form. Executed over a stub helm recording argv + emitting
+# TALK chatter (the shim-on-PATH pattern); an unguarded invocation added
+# outside the capture reddens.
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -2957,20 +3013,31 @@ def step_body(jn, name_part):
     return None
 
 
-def guard_span(body):
-    # (start, end) line indices of the vars.DEBUG guard block, or None.
+def guard_spans(body):
+    # All DEBUG-guard blocks (vars.DEBUG interpolation OR the credit step's
+    # raw-env "$debug" twin), as (start, end) line indices.
     lines = body.splitlines()
+    spans = []
     for i, l in enumerate(lines):
-        if l.strip().startswith('if [') and 'vars.DEBUG' in l:
+        t = l.strip()
+        if t.startswith('if [') and ('vars.DEBUG' in l or '$debug' in l):
             depth = 0
             for j in range(i, len(lines)):
-                t = lines[j].strip()
-                if re.match(r'^if\b', t):
+                s = lines[j].strip()
+                if re.match(r'^if\b', s):
                     depth += 1
-                if re.match(r'^fi\b', t):
+                if re.match(r'^fi\b', s):
                     depth -= 1
                     if depth == 0:
-                        return (i, j)
+                        spans.append((i, j))
+                        break
+    return spans
+
+
+def dep_span(body):
+    for sp in guard_spans(body):
+        if 'helm dependency update' in '\n'.join(body.splitlines()[sp[0]:sp[1] + 1]):
+            return sp
     return None
 
 
@@ -3036,7 +3103,7 @@ def has_count(text, n):
     return any(re.search(r'\b%d\b' % n, l) for l in text.splitlines())
 
 
-def run(text, sb, debug):
+def run(text, sb, debug, extra_env=None):
     e = os.environ.copy()
     e['PATH'] = os.path.join(sb, 'shim') + os.pathsep + e['PATH']
     e['GITHUB_WORKSPACE'] = sb
@@ -3045,15 +3112,18 @@ def run(text, sb, debug):
         e['DEBUG'] = 'true'
     else:
         e['DEBUG'] = ''  # unset repo variable renders empty on the platform; a missing env would die under set -u
+    e['debug'] = e['DEBUG']  # the credit step binds its raw-env twin off vars.DEBUG at step level
+    if extra_env:
+        e.update(extra_env)
     return subprocess.run(['bash', '-c', text], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
 
 
 root = tempfile.mkdtemp(prefix='forgejo-t42-')
 try:
-    # (i) repo-add leg — the test-build "Add repositories" step, executed whole
+    # (i) repo-add leg — the build "Add repositories" step, executed whole
     # (post-C04 it is set -eu + the DEBUG-gated script invocation).
-    body = step_body('test-build', 'Add repositories')
-    need(body is not None, 'no test-build Add repositories step (harness fault — t6 owns that red)')
+    body = step_body('build', 'Add repositories')
+    need(body is not None, 'no build Add repositories step (harness fault — t6 owns that red)')
     sb = make_sandbox(root, with_script=True, with_locks=True)
     pre = pre_files(sb)
     r = run(normalize(body), sb, debug=False)
@@ -3083,12 +3153,12 @@ try:
         print('FAIL: t42: an UNGUARDED helm repo add outside the capture did not reach stdout — the capture teeth cannot bite (the mutant must red)', file=sys.stderr)
         sys.exit(1)
 
-    # (ii) dep-update capture — the test-build matrix leg.
-    smoke = step_body('test-build', 'Lint and package smoke')
-    need(smoke is not None, 'no test-build Lint and package smoke step (harness fault — t19 owns that red)')
-    sp = guard_span(smoke)
+    # (ii) dep-update capture — the build matrix smoke leg's dependency update.
+    smoke = step_body('build', 'Lint and package smoke')
+    need(smoke is not None, 'no build Lint and package smoke step (harness fault — t19 owns that red)')
+    sp = dep_span(smoke)
     if sp is None:
-        print('FAIL: t42: the test-build dep-update leg carries no vars.DEBUG guard — the helm dependency update chatter must be captured by default (C02 task b; red until it lands)', file=sys.stderr)
+        print('FAIL: t42: the build dep-update leg carries no vars.DEBUG guard — the helm dependency update chatter must be captured by default (C02 task b; red until it lands)', file=sys.stderr)
         sys.exit(1)
     block = '\n'.join(smoke.splitlines()[sp[0]:sp[1] + 1])
     sb2 = make_sandbox(root, with_script=False, with_locks=False)
@@ -3115,16 +3185,19 @@ try:
         print('FAIL: t42: an UNGUARDED helm dependency update outside the capture did not reach stdout — the capture teeth cannot bite (the mutant must red)', file=sys.stderr)
         sys.exit(1)
 
-    # (iii) dep-update capture — the bump-job full-tree self-heal loop.
-    bump = step_body('bump', 'Bump changed charts')
-    need(bump is not None, 'no bump step (harness fault — t22 owns that red)')
-    sp = guard_span(bump)
+    # (iii) dep-update capture — the release publisher's ephemeral whole-tree
+    # heal loop (the forgejo-publish twin is pinned statically below; the
+    # bump job's full-tree heal MOVED here with the credit fold, D47.1
+    # re-homed — publishers heal the whole tree, credit heals one chart).
+    relheal = step_body('release', 'Heal locks')
+    need(relheal is not None, 'no release Heal-locks package step (harness fault — t22 owns that red)')
+    sp = dep_span(relheal)
     if sp is None:
-        print('FAIL: t42: the bump self-heal leg carries no vars.DEBUG guard — the heal loop output must be captured by default (C02 task b; behavior unchanged, D47.1; red until it lands)', file=sys.stderr)
+        print('FAIL: t42: the release whole-tree heal loop carries no DEBUG guard — the heal output must be captured by default (C02 task b; behavior unchanged, D47.1 re-homed by the credit fold)', file=sys.stderr)
         sys.exit(1)
-    need('charts/*/Chart.lock' in '\n'.join(bump.splitlines()[sp[0]:sp[1] + 1]),
-         'the bump DEBUG guard does not wrap the Chart.lock self-heal loop — only the heal loop output is captured; its BEHAVIOR is unchanged (D47.1)')
-    block = '\n'.join(bump.splitlines()[sp[0]:sp[1] + 1])
+    need('charts/*/Chart.lock' in '\n'.join(relheal.splitlines()[sp[0]:sp[1] + 1]),
+         'the release DEBUG guard does not wrap the Chart.lock heal loop — only the heal loop output is captured; its BEHAVIOR is unchanged (D47.1)')
+    block = '\n'.join(relheal.splitlines()[sp[0]:sp[1] + 1])
     sb3 = make_sandbox(root, with_script=False, with_locks=True)
     pre3 = pre_files(sb3)
     r = run(normalize(block), sb3, debug=False)
@@ -3145,39 +3218,75 @@ try:
         print('FAIL: t42: self-heal leg DEBUG=true run shows no per-chart chatter — the DEBUG arm must run the uncaptured direct form (C02 task b)', file=sys.stderr)
         sys.exit(1)
 
-    # statics: all five (b) sites sit inside a vars.DEBUG guard.
-    for jn in ('test-build', 'release', 'forgejo-publish'):
+    # (iv) credit-step per-chart heal — the FF loop's dependency update on
+    # the REMOTE tip, guarded by the step's RAW-env twin (`debug` bound from
+    # vars.DEBUG at step level). The credit body writes main and cannot run
+    # whole, so the executed leg replays the extracted guard block with the
+    # chart binding the step env provides (CHART -> chart).
+    credit = step_body('build', 'Credit')
+    need(credit is not None, 'no build Credit step (harness fault — t7 owns that red)')
+    sp = dep_span(credit)
+    if sp is None:
+        print('FAIL: t42: the credit step\'s per-chart helm dependency update is not inside a $debug guard block — the FF loop re-heals on every attempt; uncaptured chatter would re-flood the log per retry (C02 task b re-homed onto the credit loop)', file=sys.stderr)
+        sys.exit(1)
+    block = '\n'.join(credit.splitlines()[sp[0]:sp[1] + 1])
+    sb4 = make_sandbox(root, with_script=False, with_locks=False)
+    pre4 = pre_files(sb4)
+    r = run(normalize(block), sb4, debug=False, extra_env={'chart': 'mchart'})
+    if r.returncode != 0:
+        print(f'FAIL: t42: credit per-chart heal default run exited {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r})', file=sys.stderr)
+        sys.exit(1)
+    if 'TALK: dep update' in r.stdout:
+        print('FAIL: t42: credit per-chart heal DEFAULT run emitted chatter on stdout — must be captured to dep-heal.log + one summary line (C02 task b)', file=sys.stderr)
+        sys.exit(1)
+    if find_marker(sb4, 'TALK:', pre4) is None:
+        print('FAIL: t42: credit per-chart heal default run wrote no log file carrying the chatter (C02 task b)', file=sys.stderr)
+        sys.exit(1)
+    if 'dep-heal: charts/mchart' not in r.stdout:
+        print(f'FAIL: t42: credit per-chart heal default summary lacks the per-chart dep-heal line: {r.stdout.splitlines()!r} — the one-line summary names the healed chart (C02 AC2, credit shape)', file=sys.stderr)
+        sys.exit(1)
+    r2 = run(normalize(block), sb4, debug=True, extra_env={'chart': 'mchart'})
+    if r2.returncode != 0 or 'TALK: dep update charts/mchart' not in r2.stdout:
+        print('FAIL: t42: credit per-chart heal DEBUG=true run shows no direct chatter — the DEBUG arm must run the uncaptured direct form (C02 task b)', file=sys.stderr)
+        sys.exit(1)
+
+    # statics: every (b) site sits inside a DEBUG guard.
+    for jn in ('build', 'release', 'forgejo-publish'):
         b = step_body(jn, 'Add repositories')
         lines = (b or '').splitlines()
         idx = [i for i, l in enumerate(lines) if 'bash scripts/forgejo-helm-repo-add.sh' in l and not l.strip().startswith('#')]
         if not idx:
             print(f'FAIL: t42: {jn} Add repositories leg has no scripts/forgejo-helm-repo-add.sh invocation — the capture wraps C04\'s extracted script (wave 4, D6); red until C04 lands', file=sys.stderr)
             sys.exit(1)
-        sp = guard_span(b)
-        if sp is None or not any(sp[0] <= i <= sp[1] for i in idx):
+        spans = guard_spans(b)
+        if not spans or not any(a <= i <= z for a, z in spans for i in idx):
             print(f'FAIL: t42: {jn} Add repositories script invocation is not inside a vars.DEBUG guard (C02 task b)', file=sys.stderr)
             sys.exit(1)
     idx = [i for i, l in enumerate(smoke.splitlines()) if 'helm dependency update' in l and not l.strip().startswith('#')]
-    need(idx and guard_span(smoke) and all(guard_span(smoke)[0] <= i <= guard_span(smoke)[1] for i in idx),
-         'the test-build helm dependency update call is not inside a vars.DEBUG guard (C02 task b)')
-    idx = [i for i, l in enumerate(bump.splitlines()) if 'helm dependency update' in l and not l.strip().startswith('#')]
-    need(idx and guard_span(bump) and all(guard_span(bump)[0] <= i <= guard_span(bump)[1] for i in idx),
-         'the bump self-heal helm dependency update call is not inside a vars.DEBUG guard (C02 task b)')
+    need(idx and dep_span(smoke) and all(dep_span(smoke)[0] <= i <= dep_span(smoke)[1] for i in idx),
+         'the build smoke helm dependency update call is not inside a vars.DEBUG guard (C02 task b)')
+    for jn, name_part in (('build', 'Credit'), ('release', 'Heal locks'), ('forgejo-publish', 'Heal locks')):
+        b = step_body(jn, name_part)
+        need(b is not None, f'no {jn} {name_part!r} step (harness fault)')
+        idx = [i for i, l in enumerate(b.splitlines()) if 'helm dependency update' in l and not l.strip().startswith('#')]
+        spans = guard_spans(b)
+        need(idx and all(any(a <= i <= z for a, z in spans) for i in idx),
+             f'the {jn} {name_part!r} step has a helm dependency update call outside a DEBUG guard (C02 task b, credit-fold census: every dep-update verb in this file is gated)')
 finally:
     shutil.rmtree(root, ignore_errors=True)
 PY
 then
   fail "t42: see the t42 detail above"
 fi
-ok "t42: repo-add + dep-update capture executed over a stub helm — default run: no chatter on stdout, log file written, one-line summary count matches the fixture; DEBUG=true: chatter uncaptured; unguarded-invocation mutants red; all five (b) sites inside vars.DEBUG guards (C02 AC2)"
+ok "t42: repo-add + dep-update capture executed over a stub helm (build smoke, release whole-tree heal, credit per-chart heal on the raw-env guard) — default run: no chatter on stdout, log file written, one-line summary; DEBUG=true: chatter uncaptured; unguarded-invocation mutants red; every repo-add and dependency-update verb in the file inside a DEBUG guard (C02 AC2, credit-fold re-aim)"
 
 
-# --- t43: output capture — the cr package/upload/index echo, DEBUG-gated (C02 AC3) ---
-# The release leg's cr sequence + the forgejo-publish Package charts leg
-# (C03's changed-set scoped shape, step untouched — only its output is
-# captured) become DEBUG-gated: default = per-leg log file + one summary line
-# (package count, upload result, index verdict); DEBUG=true = the uncaptured
-# form. Executed over a stub cr recording argv + emitting CRECHO echo, with a
+# --- t43: output capture — the cr package/upload/index echo, DEBUG-gated (C02 AC3, credited re-aim) ---
+# The release leg's cr sequence + the forgejo-publish package leg (the
+# credited-set scoped shape, step untouched — only its output is captured)
+# are DEBUG-gated: default = per-leg log file + one summary line (package
+# count, upload result, index verdict); DEBUG=true = the uncaptured form.
+# Executed over a stub cr recording argv + emitting CRECHO echo, with a
 # tolerant git shim (the gh-pages prep lines) and a no-op curl; an unguarded
 # cr package mutant reddens.
 if ! python3 - "$WF" <<'PY'
@@ -3219,7 +3328,7 @@ def guard_blocks(body):
 
 
 def normalize(body):
-    b = re.sub(r'\$\{\{\s*needs\.changes\.outputs\.charts\s*\}\}', '"$CHARTS_JSON"', body)
+    b = re.sub(r'\$\{\{\s*steps\.credited\.outputs\.CREDITED\s*\}\}', '"$CREDITED_JSON"', body)
     b = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', body)
     left = [l for l in b.splitlines() if '${{' in l]
     if left:
@@ -3279,7 +3388,7 @@ def run(text, sb, debug):
     e['FORGEJO_WORKSPACE'] = sb
     e['CR_TOKEN'] = 'dummy-token'
     e['PUSH_URL'] = 'https://example.invalid'
-    e['CHARTS_JSON'] = '["a", "b"]'
+    e['CREDITED_JSON'] = '["a", "b"]'
     if debug:
         e['DEBUG'] = 'true'
     else:
@@ -3290,8 +3399,7 @@ def run(text, sb, debug):
 root = tempfile.mkdtemp(prefix='forgejo-t43-')
 try:
     for jn in ('release', 'forgejo-publish'):
-        name = 'Publish GitHub Releases' if jn == 'release' else 'Package charts'
-        body = step_body(jn, name)
+        body = step_body(jn, 'Heal locks')
         need(body is not None, f'{jn} has no cr package step (harness fault — t35 owns that red)')
         blocks = [b for b in guard_blocks(body) if 'cr ' in '\n'.join(body.splitlines()[b[0]:b[1] + 1])]
         if not blocks:
@@ -3317,7 +3425,7 @@ try:
                 rec = [l for l in open(recfile).read().splitlines() if l.startswith('cr package ')]
             pk = [l[len('cr package '):].split() for l in rec]
             need(pk == [['charts/a'], ['charts/b']],
-                 f'{jn} cr block {bi}: cr package invocations are {pk!r}, expected exactly [charts/a] then [charts/b] (the C03 changed-set shape inside the C02 capture; D6 final shape)')
+                 f'{jn} cr block {bi}: cr package invocations are {pk!r}, expected exactly [charts/a] then [charts/b] (the credited-set shape inside the C02 capture; C03 D6 + credit fold)')
             if not has_count(r.stdout, 2):
                 print(f'FAIL: t43: {jn} cr block {bi} default summary carries no package count matching the fixture (2): {r.stdout.splitlines()!r} — the one-line summary must state the package count (C02 AC3)', file=sys.stderr)
                 sys.exit(1)
@@ -3335,7 +3443,7 @@ PY
 then
   fail "t43: see the t43 detail above"
 fi
-ok "t43: cr capture executed over a stub cr — default run: no cr echo on stdout, log file written, package count 2 summary, the C03 changed-set package shape intact; DEBUG=true: echo uncaptured; unguarded cr package mutant red (C02 AC3)"
+ok "t43: cr capture executed over a stub cr — default run: no cr echo on stdout, log file written, package count 2 summary, the credited-set package shape intact; DEBUG=true: echo uncaptured; unguarded cr package mutant red (C02 AC3, credited-set re-aim)"
 
 # --- t44: executed diag gates — the heavy dump lines, DEBUG-gated in both files (C02 AC4) ---
 # build-containers + builder-bootstrap diag steps: the three heavy dump lines
@@ -3514,6 +3622,17 @@ ok "t44: executed diag gates in build-containers + builder-bootstrap — unset v
 # 1→0: the marker write was the file's last run block (pure call
 # orchestration now, C28 AC1). Everything else byte-unmoved. MEASURED on
 # the staged shape (C28_FLEET_DIR), MEASURE-WINS.
+# OWNER RULING 2026-12-05 (per-object credit fold): the measure on the
+# staged credit shape is per-file 15/14/0/8/3/2/3/3 — TOTAL 48.
+# build-charts 17→15, measured per job: old changes 1 / test-build 4 /
+# bump 1 / release 4 / forgejo-publish 4 / publish-tag 2 / lane 1 = 17;
+# new changes 1 / build 4 / release 4 / forgejo-publish 5 / lane 1 = 15.
+# The bump job (1 block) and the whole publish-tag job (2 blocks) die —
+# derive, bump, FF-push and mint collapse into the credit step inside the
+# matrix cell — while each publisher GAINS a Derive-the-credited-set block
+# (+2) and the release leg merges its old Package/Publish pair (−1).
+# Net −2. Everything else byte-unmoved. MEASURED on the staged credit-fold
+# shape (old numbers taken from the pre-fold baseline tree), MEASURE-WINS.
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3538,7 +3657,7 @@ FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push',
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 17, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
+EXPECTED = {'build-charts': 15, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3583,12 +3702,12 @@ for f in FILES:
     p = os.path.join(fleet, f + '.yaml')
     need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (C22 retired the set-dind-debug lane; t1 of forgejo-ci-surface fences the same set)')
     c = count_blocks(p)
-    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write)')
+    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write; credit fold: charts 17→15 as the bump/publish-tag jobs die)')
     tot += c
     if EXPECTED[f]:
         fc = flipped_count(p, 'set -euo pipefail', 'set -u')
         need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 50, f'total workflow run blocks is {tot}, expected 50 (C28 recount: the marker retirement deletes TWO run blocks — build-charts 18→17 as the resolver step dies with the shadow window, main-sync 1→0 as the marker write dies with the writer (pure call orchestration, C28 AC1) — everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged C28 shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 48, f'total workflow run blocks is {tot}, expected 48 (owner ruling 2026-12-05 credit-fold recount: per-object credit deletes TWO build-charts run blocks — the bump derivation step and the publish-tag mint step die into the credit step inside the matrix cell (18→17 at C28, 17→15 now) — everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged credit-fold shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3624,22 +3743,20 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 50 workflow run blocks across the eight workflow files (17/14/0/8 for the lane files — C25's publish-tag guard+mint joined the charts lane, C26's ledger+mint joined the containers lane, C27 moved the split, and C28's marker retirement deletes TWO blocks: build-charts 18→17 (resolver step dies with the shadow window) and main-sync 1→0 (the marker write dies with the writer — pure call orchestration, C28 AC1); 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; C28 recount recorded per MEASURE-WINS on the staged shape) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every block-bearing file (C02 AC6, D2; C24 roster gain: zero workflow bytes)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 48 workflow run blocks across the eight workflow files (15/14/0/8 for the lane files — C25's publish-tag guard+mint joined the charts lane, C26's ledger+mint joined the containers lane, C27 moved the split, C28's marker retirement deletes TWO blocks, and the OWNER RULING 2026-12-05 credit fold takes build-charts 17→15 as the bump/publish-tag jobs collapse into the in-cell credit step (publishers gain their Derive blocks); 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; recounts recorded per MEASURE-WINS on the staged shapes) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every block-bearing file (C02 AC6, D2; C24 roster gain: zero workflow bytes)"
 
-# --- t46: executed empty-sha= write — the nothing-to-bump branch (C05 F1) ----
-# The no-op fan's failure (DIAGNOSE-MERGE P2): the bump job needs-skips and
-# the never-written step-output key leaves act's needs-chain expression
-# UNRESOLVED — a literal the consumer then explodes on before the D54
-# fallback can run. The F1 write makes the missing-key-vs-empty distinction
-# load-bearing: an explicit empty sha= resolves to empty (the consumer's
-# fallback consumes it). Executed whole-step over the stub shims (the
-# t35/t42/t43 pattern): C16 re-aims the fixture CHARTS_JSON to the SENTINEL
-# '["none"]' (the producer's only empty answer now, C16-6) — the F1 contract
-# survives unchanged on that path: rc 0 + the nothing-to-bump verdict + the
-# output file carries sha=. Red at base: the 1ada03a50 no-write lineage
-# exits 0 without the write.
+# --- t46: executed credited-derive battery — the empty and non-empty writes (C05 F1, credit re-aim) --
+# The C05 F1 law survives the fold on a new carrier: a step whose downstream
+# gates read it must ALWAYS write its output keys — never leave act's
+# needs/steps expression UNRESOLVED (the missing-key-vs-empty distinction is
+# load-bearing; the no-op fan's failure DIAGNOSE-MERGE P2 was exactly this).
+# The carrier is now each publisher's Derive-the-credited-set step (id:
+# credited): empty credited set => HAS_CREDITED=false + CREDITED=[] + green;
+# credited charts on main past the event sha => HAS_CREDITED=true + CREDITED
+# names them. Executed over a REAL git fixture (the step's grammar is a git
+# diff, so the harness gives it a real repo, not a stub).
 if ! python3 - "$WF" <<'PY'
-import os, re, shutil, subprocess, sys, tempfile, yaml
+import json, os, re, shutil, subprocess, sys, tempfile, yaml
 
 doc = yaml.safe_load(open(sys.argv[1])) or {}
 jobs = doc.get('jobs') or {}
@@ -3651,15 +3768,15 @@ def need(cond, msg):
         sys.exit(1)
 
 
-def bump_step_body():
-    for s in (jobs.get('bump') or {}).get('steps', []):
-        if isinstance(s, dict) and 'nothing to bump' in str(s.get('run', '')):
+def derive_body(jn):
+    for s in (jobs.get(jn) or {}).get('steps', []):
+        if isinstance(s, dict) and s.get('id') == 'credited':
             return str(s.get('run', ''))
     return None
 
 
 def normalize(body):
-    b = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', body)
+    b = re.sub(r'\$\{\{\s*forgejo\.sha\s*\}\}', '"$EVENT_SHA"', body)
     left = [l for l in b.splitlines() if '${{' in l]
     if left:
         print(f'FAIL: t46: the staged step still carries an unnormalized interpolation: {left[0].strip()[:90]!r} — harness fault', file=sys.stderr)
@@ -3667,62 +3784,87 @@ def normalize(body):
     return b
 
 
-def run_bump(body):
-    sb = tempfile.mkdtemp(prefix='forgejo-t46-')
-    shim = os.path.join(sb, 'shim')
-    os.makedirs(shim)
-    # git: fetch/reset/config no-op (no remote to talk to); the rest pass
-    # through to the real git (the success arm's rev-parse is t33's pin).
-    with open(os.path.join(shim, 'git'), 'w') as f:
-        f.write('#!/bin/sh\nif [ "$1" = "fetch" ] || [ "$1" = "reset" ] || [ "$1" = "config" ]; then exit 0; fi\nexec /usr/bin/git "$@"\n')
-    # curl: the -o target must exist (the version walk opens it); the stub
-    # creates it empty — an empty published index guards nothing, the walk is
-    # the derivation term and the index only guards re-mints.
-    with open(os.path.join(shim, 'curl'), 'w') as f:
-        f.write('#!/bin/sh\nwhile [ $# -gt 0 ]; do case "$1" in -o) shift; if [ -n "$1" ]; then : > "$1"; fi;; esac; shift; done\nexit 0\n')
-    with open(os.path.join(shim, 'helm'), 'w') as f:
-        f.write('#!/bin/sh\nexit 0\n')
-    with open(os.path.join(shim, 'cr'), 'w') as f:
-        f.write('#!/bin/sh\nexit 0\n')
-    for n in ('git', 'curl', 'helm', 'cr'):
-        os.chmod(os.path.join(shim, n), 0o755)
+def make_repo(root, label, credited):
+    """Scratch repo: base commit (event checkout), then a bump commit onto
+    main past the event sha. refs/remotes/origin/main sits at the tip, the
+    event sha at base. credited = charts the bump commit touches."""
+    git = shutil.which('git')
+    sb = tempfile.mkdtemp(prefix='forgejo-t46-' + label, dir=root)
+    subprocess.run([git, 'init', '-q', sb], check=True, capture_output=True)
+    subprocess.run([git, '-C', sb, 'config', 'user.email', 'test@example.invalid'], check=True)
+    subprocess.run([git, '-C', sb, 'config', 'user.name', 'test'], check=True)
+    os.makedirs(os.path.join(sb, 'charts', 'a'))
+    open(os.path.join(sb, 'charts', 'a', 'Chart.yaml'), 'w').write('apiVersion: v2\nname: a\nversion: 2026.11.1\n')
+    subprocess.run([git, '-C', sb, 'add', '-A'], check=True)
+    subprocess.run([git, '-C', sb, 'commit', '-qm', 'base'], check=True)
+    event_sha = subprocess.run([git, '-C', sb, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    if credited:
+        for c in credited:
+            os.makedirs(os.path.join(sb, 'charts', c), exist_ok=True)
+            open(os.path.join(sb, 'charts', c, 'Chart.yaml'), 'w').write(f'apiVersion: v2\nname: {c}\nversion: 2026.11.2\n')
+        subprocess.run([git, '-C', sb, 'add', '-A'], check=True)
+        subprocess.run([git, '-C', sb, 'commit', '-qm', 'credit'], check=True)
+    tip = subprocess.run([git, '-C', sb, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    # The pick-up step's product: the remote-tracking ref at main's tip.
+    subprocess.run([git, '-C', sb, 'update-ref', 'refs/remotes/origin/main', tip], check=True)
+    return sb, event_sha
+
+
+def run_step(body, sb, event_sha):
     out = os.path.join(sb, 'out.txt')
     e = os.environ.copy()
-    e['PATH'] = shim + os.pathsep + e['PATH']
-    e['CHARTS_JSON'] = '["none"]'  # C16-6: the sentinel is the producer's only empty answer
-    e['PUBLISHED_INDEX'] = 'https://example.invalid'
-    e['GITHUB_ACTOR'] = 'test'
+    e['EVENT_SHA'] = event_sha
     e['GITHUB_OUTPUT'] = out
-    e['DEBUG'] = ''  # the platform renders an unset repo variable as empty; a missing env would die under set -u
     r = subprocess.run(['bash', '-c', body], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
-    return r, out, sb
+    return r, out
 
 
-body = bump_step_body()
-need(body is not None, 'no bump step with a nothing-to-bump branch to execute (harness fault — t33 owns the step red)')
-r, out, sb = run_bump(normalize(body))
+root = tempfile.mkdtemp(prefix='forgejo-t46-')
 try:
-    need(r.returncode == 0,
-         f'the bump step exited {r.returncode} on the empty changed set, expected 0 — the nothing-to-bump branch must exit clean ({(r.stderr.strip() or r.stdout.strip())[-160:]!r})')
-    need('nothing to bump' in r.stdout,
-         f'the run did not take the nothing-to-bump branch — stdout tail {(r.stdout.strip()[-160:] or "-")!r} (harness fault: the walk minted work over an empty set)')
-    written = os.path.exists(out) and any(l.startswith('sha=') for l in open(out).read().splitlines())
-    need(written,
-         'the output file carries no sha= line — the nothing-to-bump branch exits 0 WITHOUT the explicit empty write (the 1ada03a50 no-write lineage); C05 F1: act leaves a never-written step output unresolved — the literal the main-sync chain then explodes on (DIAGNOSE-MERGE P2)')
+    for jn in ('release', 'forgejo-publish'):
+        body = derive_body(jn)
+        need(body is not None, f'{jn} has no step id: credited — the Derive-the-credited-set carrier died (t3/t36 own the job/shape red)')
+        # (a) EMPTY credited set: nothing landed — must exit 0 GREEN and write
+        # BOTH keys explicitly (the F1 distinction re-homed).
+        sb, sha = make_repo(root, f'{jn}empty', credited=[])
+        r, out = run_step(normalize(body), sb, sha)
+        need(r.returncode == 0,
+             f'{jn}: the credited-derive step exited {r.returncode} on the empty credited set, expected 0 — an uncredited fire is GREEN, not red ({(r.stderr.strip() or r.stdout.strip())[-160:]!r})')
+        need('credited set empty' in r.stdout,
+             f'{jn}: the empty-credited run took no calm branch — stdout tail {(r.stdout.strip()[-160:] or "-")!r}')
+        written = open(out).read().splitlines() if os.path.exists(out) else []
+        need(any(l == 'HAS_CREDITED=false' for l in written),
+             f'{jn}: the output file carries no HAS_CREDITED=false line on the empty set — a never-written key leaves the three gated steps UNRESOLVED (the C05 F1 act class re-homed: {written!r})')
+        need(any(l == 'CREDITED=[]' for l in written),
+             f'{jn}: the output file carries no explicit CREDITED=[] on the empty set — the package step consumes the literal array; missing or bare is the F1 bug ({written!r})')
+        # (b) NON-EMPTY credited set: a credit commit past the event sha —
+        # names exactly the credited charts, HAS_CREDITED=true.
+        sb2, sha2 = make_repo(root, f'{jn}cred', credited=['a'])
+        r2, out2 = run_step(normalize(body), sb2, sha2)
+        need(r2.returncode == 0,
+             f'{jn}: the credited-derive step exited {r2.returncode} on the credited run ({(r2.stderr.strip() or r2.stdout.strip())[-160:]!r})')
+        written2 = open(out2).read().splitlines() if os.path.exists(out2) else []
+        need(any(l == 'HAS_CREDITED=true' for l in written2),
+             f'{jn}: the credited run wrote no HAS_CREDITED=true ({written2!r})')
+        line = [l for l in written2 if l.startswith('CREDITED=')]
+        need(len(line) == 1 and json.loads(line[0].split('=', 1)[1]) == ['a'],
+             f'{jn}: CREDITED output is {line!r}, expected exactly ["a"] — the git-diff derivation must name the charts whose Chart.yaml moved between the event sha and main ({written2!r})')
 finally:
-    shutil.rmtree(sb, ignore_errors=True)
+    shutil.rmtree(root, ignore_errors=True)
 PY
 then
   fail "t46: see the t46 detail above"
 fi
-ok "t46: the bump step executed over the stub shims with an empty CHARTS_JSON — the nothing-to-bump branch exits 0 and writes the explicit empty sha= (C05 F1: the missing-key-vs-empty distinction is load-bearing — act leaves a never-written key unresolved, the literal the main-sync F3 belt guards); the success arm's sha=$(git rev-parse HEAD) emission stays pinned (t33)"
+ok "t46: the credited-derive step executed over real git fixtures in BOTH publishers — empty credited set exits GREEN with the explicit HAS_CREDITED=false + CREDITED=[] writes (C05 F1: never leave the three gated steps' expression unresolved), a credit commit past the event sha yields HAS_CREDITED=true + CREDITED naming exactly those charts (the t36/t35 wiring proven at its source; carrier re-aimed from the dead bump step by the credit fold)"
 
-# --- t47: static needs-shape ruling pin — the KEPT skip chain (C05 AC3, D9) ---
+# --- t47: static needs-shape ruling pin — the KEPT skip chain (C05 AC3, D9; credit re-aim) ---
 # The F2 always-run re-aim is REJECTED (D9): a red-smoke fire would let the
-# version walk land before the blocked publish. The no-op fan's needs-skip is
-# the designed path the F3 belt protects — pin the three needs lists exactly;
-# a re-aim to the F2 shape (bump [changes]; release + forgejo-publish [bump,
-# test-build, changes]) without a fresh ruling reddens.
+# credit land before the blocked publish. The per-object fold keeps the
+# spirit exactly: the publishers wait for the WHOLE matrix (a red cell
+# publishes nothing — its credit never happened), and the publishers must
+# additionally need changes because a needs-skipped upstream does not block
+# them by itself. The old [bump]/[publish-tag] lists die with those jobs; a
+# re-aim that drops `changes` (or reintroduces a bump job) reddens.
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -3735,25 +3877,27 @@ def need(cond, msg):
         sys.exit(1)
 
 
-for jn in ('bump', 'release', 'forgejo-publish', 'publish-tag'):
+def needs(jn):
+    n = (jobs.get(jn) or {}).get('needs')
+    if isinstance(n, str):
+        return [n]
+    return list(n or [])
+
+
+for jn in ('changes', 'build', 'release', 'forgejo-publish', 'lane-complete'):
     need(jn in jobs, f'no {jn} job in the workflow (harness fault — t1 owns that red)')
 
-need(list(jobs['bump'].get('needs') or []) == ['test-build', 'changes'],
-     f"bump.needs is {jobs['bump'].get('needs')!r}, expected exactly [test-build, changes] — the KEPT skip chain (D9: keep skip + F3 belt only; on a no-op fan the bump job stays needs-skipped, the D47.1 self-heal skipped with it — the accepted consequence)")
-need(list(jobs['release'].get('needs') or []) == ['bump', 'changes'],
-     f"release.needs is {jobs['release'].get('needs')!r}, expected exactly [bump, changes] — the publish rides the skip chain (a re-aim to the F2 always-run shape [bump, test-build, changes] without a fresh ruling reddens)")
-need(list(jobs['forgejo-publish'].get('needs') or []) == ['bump', 'changes'],
-     f"forgejo-publish.needs is {jobs['forgejo-publish'].get('needs')!r}, expected exactly [bump, changes] — the publish rides the skip chain (a re-aim to the F2 always-run shape [bump, test-build, changes] without a fresh ruling reddens)")
-# C25-D4: the tag mint needs the full upstream fan — listed sorted here (the
-# YAML order is dev's); exact-membership, an extra or a missing need both
-# redden (t9 owns the same list, this leg owns the exact-list law).
-need(sorted(jobs['publish-tag'].get('needs') or []) == ['bump', 'changes', 'forgejo-publish', 'release'],
-     f"publish-tag.needs is {jobs['publish-tag'].get('needs')!r}, expected exactly changes+bump+release+forgejo-publish (C25-D4: needs[changes] alone would mint on a red publisher — the half-credited fan; dropping any publisher is the same class)")
+need(needs('build') == ['changes'],
+     f"build.needs is {(jobs.get('build') or {}).get('needs')!r}, expected exactly changes — the matrix cell rides the detect output; the skip chain over an empty detected set stays the designed no-op path (D9 posture kept, step-gated since C16)")
+need(needs('release') == ['build', 'changes'],
+     f"release.needs is {(jobs.get('release') or {}).get('needs')!r}, expected exactly [build, changes] — the publish waits for EVERY credit cell (a red cell means an unlanded credit; publishing past it would ship a phantom) and keeps changes for the D54 no-op context")
+need(needs('forgejo-publish') == ['build', 'changes'],
+     f"forgejo-publish.needs is {(jobs.get('forgejo-publish') or {}).get('needs')!r}, expected exactly [build, changes] — same law as the release leg; the two publishers never see each other (cross-forge identity separation, D22)")
 PY
 then
   fail "t47: see the t47 detail above"
 fi
-ok "t47: the needs-shape ruling pin — bump [test-build, changes], release + forgejo-publish [bump, changes], publish-tag [changes, bump, release, forgejo-publish] (C25-D4): the KEPT skip chain (D9: the F2 always-run re-aim is rejected — a red-smoke fire would let the version walk land before the blocked publish; the no-op fan's needs-skip is the designed path the F3 belt protects)"
+ok "t47: the needs-shape ruling pin — build [changes], release + forgejo-publish [build, changes] (the publishers ride the WHOLE matrix: a red credit cell publishes nothing; the D9 always-run rejection survives the fold, the batch-era bump/publish-tag lists died with their jobs)"
 
 # --- t48: the select static contract (C07 Task 3 + C25-D5 dispatch arm) ----------
 # inputs.select lives under BOTH trigger arms now: workflow_call keeps the
@@ -3969,15 +4113,15 @@ PY
 }
 leg_t49 || fail "t49: see the t49 detail above"
 
-# --- t50: the bump belt EXECUTED — failing/success helm stubs (C14b AC4) ----------
+# --- t50: the heal belt EXECUTED — failing/success helm stubs (C14b AC4, credit re-aim) --
 # House method (the mirror suites' PATH-shim family): slice the non-DEBUG
-# arm out of the bump step, run it in a fake chart tree with a PATH stub for
-# helm. FAILING stub (25 junk lines, exit 1): the belt must die LOUD —
-# rc 1, the chart-named FAILED line on stderr, the tail bounded to 20 junk
-# lines — exactly what run #427 did NOT print. SUCCESS stub: the calm
-# n_heal echo, rc 0, stderr silent. Red-first: the pre-belt arm dies mid-
-# loop printing nothing (rc 1 but no FAILED/tail evidence) — the assertions
-# on the FAILURE case are the designed-red half.
+# arm out of the release publisher's whole-tree heal block (the belt moved
+# from the dead bump job here by the credit fold; the credit step's per-chart
+# twin carries the same FAILED/tail shape, pinned statically by t22), run it
+# in a fake chart tree with a PATH stub for helm. FAILING stub (25 junk
+# lines, exit 1): the belt must die LOUD — rc 1, the chart-named FAILED line
+# on stderr, the tail bounded to 20 junk lines — exactly what run #427 did
+# NOT print. SUCCESS stub: the calm n_heal echo, rc 0, stderr silent.
 leg_t50() {
   local sdir; sdir=$(mktemp -d /tmp/opencode/bc-t50.XXXXXX) \
     || { printf 'FAIL: t50: harness could not stage the scratch dir\n' >&2; return 1; }
@@ -3988,11 +4132,11 @@ leg_t50() {
 import re, sys, textwrap, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-bodies = [str(s.get('run', '')) for s in (jobs.get('bump') or {}).get('steps', [])
+bodies = [str(s.get('run', '')) for s in (jobs.get('release') or {}).get('steps', [])
           if isinstance(s, dict) and 'run' in s]
 body = next((b for b in bodies if 'self-heal.log' in b), None)
 if body is None:
-    print('FAIL: t50: no bump run block mentions self-heal.log — nothing to execute', file=sys.stderr)
+    print('FAIL: t50: no release run block mentions self-heal.log — nothing to execute', file=sys.stderr)
     sys.exit(1)
 lines_ = body.split('\n')
 try:
@@ -4069,7 +4213,7 @@ PY
   rm -rf "$sdir"
 }
 leg_t50 || fail "t50: see the t50 detail above"
-ok "t50: the bump belt executed with PATH-stubbed helm — failing run: rc 1, the chart-named FAILED line on stderr, the tail BOUNDED to exactly 20 junk lines with the root-cause line present, nothing on stdout, a second fire keeping a clean tail (truncation works); success run: the calm n_heal echo, rc 0, stderr silent (C14b AC4, FINDING-2 — the silent death of run #427 is the regression this leg would have caught)"
+ok "t50: the release whole-tree heal belt executed with PATH-stubbed helm (belt re-homed from the dead bump job by the credit fold) — failing run: rc 1, the chart-named FAILED line on stderr, the tail BOUNDED to exactly 20 junk lines with the root-cause line present, nothing on stdout, a second fire keeping a clean tail (truncation works); success run: the calm n_heal echo, rc 0, stderr silent (C14b AC4, FINDING-2 — the silent death of run #427 is the regression this leg would have caught)"
 
 # --- t51: the lane-complete terminal, shape-pinned (C15/D49) --------------------
 # The charts lane joins the close set BEYOND the first live-fire draft
@@ -4103,8 +4247,8 @@ need(order[-1] == 'lane-complete', f'lane-complete is declared at position {orde
 # C25-D4: publish-tag is the LAST work job, declared immediately before the
 # terminal — the declaration order mirrors the fan's terminal sequence and
 # keeps the D49 close law visible in the file shape.
-need(len(order) >= 2 and order[-2] == 'publish-tag',
-     f'publish-tag is declared at position {order.index("publish-tag") + 1} of {len(order)}, expected SECOND-LAST (C25-D4: the tag job lands LAST among the work jobs, immediately before the always-runs terminal — lane-complete stays the final job, needs changes-only)')
+need(len(order) >= 2 and order[-2] == 'forgejo-publish',
+     f'forgejo-publish is declared at position {order.index("forgejo-publish") + 1} of {len(order)}, expected SECOND-LAST (the credit fold retired publish-tag: the LAST work job is now the instance publisher, declared immediately before the always-runs terminal — lane-complete stays the final job, needs changes-only; the declaration order keeps the D49 close law visible in the file shape)')
 job = jobs['lane-complete'] or {}
 need('if' not in job, f'lane-complete carries if: {job.get("if")!r} — a guarded terminal is the unmaterialized-child bug; note the ROOT (changes) IS role-guarded — the guard belongs to the root, never to the close')
 needs = job.get('needs')
@@ -4147,21 +4291,24 @@ PYEOF
 then
   fail "t51: see the t51 detail above"
 fi
-ok "t51: lane-complete LAST-declared with publish-tag immediately before it (C25-D4), if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, and exactly ONE set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
+ok "t51: lane-complete LAST-declared with forgejo-publish (the terminal work leg after the credit fold) immediately before it, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, and exactly ONE set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
 
-# --- t52: test-build materializes (C16 AC4: leg guard + 4 step-level has_changes guards) --
-# The charts half of the containers t5b battery: the test-build job keeps its
-# role-only guard (t3 pins it) and its EMPTY-set decision lives at STEP level
-# — the unconditional `leg guard` step (steps[0], the job's opener) capturing
-# charts + has_changes, and every working step
+# --- t52: build materializes (C16 AC4: leg guard + 4 step-level has_changes guards; credit re-aim) --
+# The charts half of the containers t5b battery: the build job keeps its
+# role-only guard (t3 pins it) and its EMPTY-set decision lives at STEP
+# level — the unconditional `leg guard` step (steps[0], the job's opener)
+# capturing charts + has_changes, and every working step
 # carrying the shipped has_changes byte (the #433-proven engine-evaluated
-# precedent). The literal's file-wide count moves 3→7 (t36 re-aimed); here it
-# is pinned per-job.
+# precedent). The credit fold moved the literal's file-wide count 9→4
+# (t36 re-aimed); here it is pinned per-job. The step-level context
+# whitelist keeps matrix. banned and admits ONLY the two engine-proven
+# literals: the has_changes byte and the credited fold's HAS_CREDITED byte.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 STEP_IF = "needs.changes.outputs.has_changes == 'true'"
+CREDIT_IF = "steps.credited.outputs.HAS_CREDITED == 'true'"
 
 
 def need(cond, msg):
@@ -4170,50 +4317,55 @@ def need(cond, msg):
         sys.exit(1)
 
 
-tb = jobs.get('test-build') or {}
+tb = jobs.get('build') or {}
 steps = tb.get('steps') or []
-need(steps, 'no test-build steps — harness fault')
+need(steps, 'no build steps — harness fault')
 # The leg guard is the job's FIRST step: unconditional, and the first
 # DECISION-reporting step in the job (C16 AC4).
 guard = steps[0]
 need((guard.get('name') or '').strip().lower() == 'leg guard',
-     f'test-build: first step is {guard.get("name")!r}, expected the leg guard — the unconditional opener is what makes the leg REPORT on an empty-set fire (C16 AC4; a job-level skip is the #433 class)')
-need('if' not in guard, f'test-build: the leg guard carries if: {guard.get("if")!r} — it must run unconditionally')
+     f'build: first step is {guard.get("name")!r}, expected the leg guard — the unconditional opener is what makes the leg REPORT on an empty-set fire (C16 AC4; a job-level skip is the #433 class)')
+need('if' not in guard, f'build: the leg guard carries if: {guard.get("if")!r} — it must run unconditionally')
 body = str(guard.get('run') or '')
-need('set -euo pipefail' in body, 'test-build: the leg guard lost its set -euo pipefail shell line')
+need('set -euo pipefail' in body, 'build: the leg guard lost its set -euo pipefail shell line')
 for out in ('charts', 'has_changes'):
     need(re.search(r"[A-Za-z_][A-Za-z0-9_]*='\$\{\{\s*needs\.changes\.outputs\." + out + r'\s*\}\}', body),
-         f'test-build: the leg guard must capture needs.changes.outputs.{out} into a quoted variable (the RAW= idiom: an unquoted empty interpolation dies under set -u)')
-need('test-build leg' in body and 'nothing to build IS a success' in body and 'D52' in body,
-     'test-build: the leg guard echo must name the leg, cite D52 and carry the owner law (the leg reports on every fire, D49/D52)')
+         f'build: the leg guard must capture needs.changes.outputs.{out} into a quoted variable (the RAW= idiom: an unquoted empty interpolation dies under set -u)')
+need('build leg' in body and 'nothing to build IS a success' in body and 'D52' in body,
+     'build: the leg guard echo must name the leg, cite D52 and carry the owner law (the leg reports on every fire, D49/D52)')
 working = steps[1:]
 gated = [s for s in working if s.get('if') == STEP_IF]
 need(len(gated) == 4,
-     f'test-build: {len(gated)} working steps carry the step-level guard, expected 4 — each must carry exactly {STEP_IF!r} (byte-equal to the three shipped publish gates, proven engine-evaluated on #434)')
+     f'build: {len(gated)} working steps carry the step-level guard, expected 4 — each must carry exactly {STEP_IF!r} (byte-equal to the shipped publish gates, proven engine-evaluated on #434)')
 ungated = [s.get('name') or s.get('id') or '?' for s in working if s.get('if') != STEP_IF]
-need(not ungated, f'test-build: working steps WITHOUT the has_changes guard: {ungated} — an ungated smoke step would run (and can fail the lane) on an empty changed set')
-# The step-level if: context whitelist (C16-3) fleet-wide in this file.
+need(not ungated, f'build: working steps WITHOUT the has_changes guard: {ungated} — an ungated smoke step would run (and can fail the lane) on an empty changed set')
+# The step-level if: context whitelist (C16-3) fleet-wide in this file,
+# re-aimed by the credit fold: matrix. stays banned (matrix belongs to the
+# cell, not to a gate); steps. is admitted ONLY through the exact
+# HAS_CREDITED byte the fold ships (t36 counts its three sites).
+OFFICIAL = {STEP_IF, CREDIT_IF}
 offs = []
 for jid, jd in sorted(jobs.items()):
     for s in (jd or {}).get('steps') or []:
         expr = str(s.get('if') or '')
-        if expr and ('steps.' in expr or 'matrix.' in expr):
-            offs.append(f"{jid}.{s.get('id') or s.get('name')}")
-need(not offs, f'step-level if: expressions reference per-vertex contexts {offs} — allowed contexts are forgejo.event_name / vars.ROLE / needs.<job>.outputs (C16-3)')
+        if expr and ('matrix.' in expr or expr not in OFFICIAL):
+            offs.append(f"{jid}.{s.get('id') or s.get('name')}={expr!r}")
+need(not offs, f'step-level if: expressions outside the two official literals {offs} — allowed are {STEP_IF!r}, {CREDIT_IF!r} (C16-3 re-aimed by the credit fold; anything else is an unproven engine expression)')
 PY
 then
   fail "t52: see the t52 detail above"
 fi
-ok "t52: test-build opens with an unconditional leg guard (steps[0]: quoted charts + has_changes captures, D52 echo) and its 4 working steps carry the has_changes byte at step level; no step-level if: touches steps./matrix. contexts [C16 AC3/AC4; C18 preimage re-aim]"
+ok "t52: build opens with an unconditional leg guard (steps[0]: quoted charts + has_changes captures, D52 echo) and its 4 working steps carry the has_changes byte at step level; step-level if: expressions stay inside the two engine-proven literals (has_changes + the fold's HAS_CREDITED), matrix. banned [C16 AC3/AC4; C18 preimage; credit-fold whitelist re-aim]"
 
-# --- t53: executed bump sentinel arm (C16 AC5/AC6: the leg runs, reports, writes sha=) --
-# The bump job's sentinel arm is INLINE (C16-5: one run step, so exit 0 ends
-# the job; the F1 empty-sha contract rides the same write). Executed over the
-# t46 stub shims with CHARTS_JSON='["none"]': rc 0, the nothing-to-bump echo
-# carries the leg-runs-and-reports clause, sha= is written, and NOTHING from
-# the version walk (git fetch/reset, python) is reached — the arm exits
-# before the walk, which is what keeps a sentinel fire seconds long (#434
-# closure class).
+# --- t53: executed credit-step guard arms (C05 F3/C16 AC6, credit re-aim) -----
+# The fold moved the sentinel handling to the STEP GATES (has_changes=false
+# skips every build working step, so a '["none"]' cell never reaches the
+# credit body — t52 pins the gate fleet). What this leg executes now is the
+# credit step's own RAW-env guard family: a leaked context literal, a
+# non-DNS-safe name, or a missing CHART must die LOUD before ANY git work —
+# the guard sits between set -euo pipefail and git config precisely so a
+# poisoned cell never touches the repository (the C05 F3 class: an
+# unresolved expression reaching bash as text must name itself, not commit).
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -4227,24 +4379,21 @@ def need(cond, msg):
         sys.exit(1)
 
 
-body = None
-for s in (jobs.get('bump') or {}).get('steps', []):
-    if isinstance(s, dict) and 'nothing to bump' in str(s.get('run', '')):
-        body = str(s.get('run', ''))
-        break
-need(body is not None, 'no bump step body to execute (harness fault)')
-b = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', body)
-left = [l for l in b.splitlines() if '${{' in l]
-need(not left, 'the staged step still carries an unnormalized interpolation: '
-     + (left[0].strip()[:90] if left else ''))
+body = next((str(s.get('run', '')) for s in (jobs.get('build') or {}).get('steps', [])
+             if isinstance(s, dict) and s.get('id') == 'credit'), None)
+need(body is not None, 'no credit step body to execute (harness fault)')
+lines = body.splitlines()
+i_end = next((i for i, l in enumerate(lines) if re.match(r'\s*debug="\$\{DEBUG', l)), None)
+need(i_end is not None, 'the credit body lost its debug="${DEBUG:-false}" binding — cannot slice the guard block (harness fault)')
+guard = '\n'.join(lines[:i_end])
+need('crediting NOTHING' in guard,
+     'the sliced block carries no crediting-NOTHING verdict — the guard family moved out of the slice window')
 
 sb = tempfile.mkdtemp(prefix='forgejo-t53-')
 shim = os.path.join(sb, 'shim')
 os.makedirs(shim)
-# The shims TATTLE: git/curl/helm/cr write a marker file when called. On the
-# sentinel path none of them may be touched — the inline arm exits before the
-# walk, and a walk that runs over the sentinel is the python-sees-"none"
-# shape C16 Task 4 explicitly rules out.
+# The shims TATTLE: any git/curl/helm/cr call means the guard let a poisoned
+# cell through into the walk — the class this leg exists for.
 for name in ('git', 'curl', 'helm', 'cr'):
     with open(os.path.join(shim, name), 'w') as f:
         f.write('#!/bin/sh\necho CALLED >> "$TATTLE"\nexit 0\n')
@@ -4252,52 +4401,61 @@ for name in ('git', 'curl', 'helm', 'cr'):
 tattle = os.path.join(sb, 'tattle')
 open(tattle, 'w').close()
 out = os.path.join(sb, 'out.txt')
-e = os.environ.copy()
-e['PATH'] = shim + os.pathsep + e['PATH']
-e['CHARTS_JSON'] = '["none"]'
-e['PUBLISHED_INDEX'] = 'https://example.invalid'
-e['GITHUB_ACTOR'] = 'test'
-e['GITHUB_OUTPUT'] = out
-e['TATTLE'] = tattle
-e['DEBUG'] = ''
-r = subprocess.run(['bash', '-c', b], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
+open(out, 'w').close()
+
+CASES = [
+    ('leaked-literal', '{{matrix.chart}}', 'unresolved literal'),
+    ('non-dns', 'Bad_Name', 'not DNS-safe'),
+    ('missing', None, 'CHART missing'),
+]
 try:
-    need(r.returncode == 0,
-         f'the bump step exited {r.returncode} on the sentinel cell, expected 0 — the inline arm must report the empty set as the success it is (D49/D52): {(r.stderr.strip() or r.stdout.strip())[-160:]!r}')
-    need('nothing to bump' in r.stdout,
-         f'the sentinel fire printed no nothing-to-bump verdict — stdout tail {(r.stdout.strip()[-160:] or "-")!r} (the leg must REPORT its decision, not fall silent)')
-    need('D52' in r.stdout,
-         'the sentinel verdict echo omits the D52 clause (the inline arm echoes "the leg runs and reports, D52" — that wording is what distinguishes the sentinel path from the range-covered nothing-to-bump branch)')
-    written = os.path.exists(out) and any(l.startswith('sha=') for l in open(out).read().splitlines())
-    need(written,
-         'the output file carries no sha= line on the sentinel path — the inline arm must keep the C05 F1 explicit-empty write (main-sync\'s sanitizer consumes the empty bump_sha as the event-sha endpoint)')
+    for name, chart, needle in CASES:
+        e = os.environ.copy()
+        e['PATH'] = shim + os.pathsep + e['PATH']
+        e['PUBLISHED_INDEX'] = 'https://example.invalid'
+        e['GITHUB_ACTOR'] = 'test'
+        e['GITHUB_OUTPUT'] = out
+        e['TATTLE'] = tattle
+        e['DEBUG'] = ''
+        if chart is not None:
+            e['CHART'] = chart
+        else:
+            e.pop('CHART', None)
+        r = subprocess.run(['bash', '-c', guard], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
+        need(r.returncode != 0,
+             f'{name}: the guard exited 0 on a poisoned CHART ({(r.stdout.strip() or "-")[-120:]!r}) — a poisoned cell must die, never reach the walk')
+        blob = r.stdout + r.stderr
+        need(needle in blob,
+             f'{name}: the guard refused but never named the class {needle!r} — tail {(blob.strip()[-140:] or "-")!r}')
+        need('crediting NOTHING' in blob,
+             f'{name}: the refusal line lacks the crediting-NOTHING verdict')
     calls = [l for l in open(tattle).read().splitlines() if l.strip()]
     need(not calls,
-         f'the version walk was reached on a sentinel fire ({len(calls)} shim calls) — the inline arm sits between set -euo pipefail and git config precisely so a sentinel bump costs zero git/python work; a walk over "none" would hunt a charts/none/Chart.yaml that cannot exist')
+         f'the guard let {len(calls)} git/curl/helm/cr calls through — the guard family must sit BEFORE any repository touch; a poisoned cell that reaches git config is the C05 F3 class back in the credit path')
 finally:
     shutil.rmtree(sb, ignore_errors=True)
 PY
 then
   fail "t53: see the t53 detail above"
 fi
-ok "t53: the bump sentinel arm executed — CHARTS_JSON='[\"none\"]' exits 0 with the D52 nothing-to-bump echo and the explicit empty sha= (F1), and the tattle shims prove the version walk was never reached (inline arm, C16-5: zero git/python work on a sentinel fire)"
+ok "t53: the credit step's guard family executed — leaked context literal, non-DNS-safe name, and missing CHART each die LOUD with the crediting-NOTHING verdict, and the tattle shims prove no git/curl/helm/cr call was ever reached (sentinel handling itself moved to the has_changes step gates — t52; C05 F3 re-homed onto the credit cell)"
 
-# --- t54: the timeout grid on this lane (C17 A3, AC4) --------------------------------
+# --- t54: the timeout grid on this lane (C17 A3, AC4; credit re-aim) --------------
 # The file-local twin of forgejo-main-sync.sh's t25 cross-file sweep (it
 # exists so a charts-only regression names this file, and so the
 # BUILD_CHARTS_WF mutation override can bite): the
-# {10,15,20,15,15,10,10} job map (C25 adds publish-tag 10), and the file's
-# TWO step-level 3s — the test-build and publish-tag leg guards only — never
-# on the three output writers (#1715 drops a killed step's GITHUB_OUTPUT
-# writes; the publish-tag mint step writes NO outputs, so it may wear the
-# bound like the test-build guard).
+# {10,15,15,15,10} job map (the credit fold deletes bump 20 and publish-tag
+# 10 — the matrix cell carries the per-chart worst case at 15), and the
+# file's ONE step-level 3 — the build leg guard only — never on the output
+# writers (#1715 drops a killed step's GITHUB_OUTPUT writes; the credit step
+# writes outputs AND pushes, so it stays bound-free like every writer).
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-TIME = {'changes': 10, 'test-build': 15, 'bump': 20, 'release': 15,
-        'forgejo-publish': 15, 'publish-tag': 10, 'lane-complete': 10}
-OUT = {'resolve last-built marker', 'detect changed charts', 'bump changed charts and fast-forward main'}
+TIME = {'changes': 10, 'build': 15, 'release': 15,
+        'forgejo-publish': 15, 'lane-complete': 10}
+OUT = {'detect changed charts'}
 
 
 def need(cond, msg):
@@ -4306,56 +4464,63 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(set(jobs) == set(TIME), f'jobs are {sorted(jobs)}, expected the timeout-grid set {sorted(TIME)}')
+need(set(jobs) == set(TIME), f'jobs are {sorted(jobs)}, expected the timeout-grid set {sorted(TIME)} (the credit fold: bump and publish-tag are dead jobs)')
 got3 = []
 for jn, jd in sorted(jobs.items()):
     need(jd.get('timeout-minutes') == TIME[jn],
-         f'{jn}: timeout-minutes is {jd.get("timeout-minutes")!r}, expected {TIME[jn]} (the C17 blast-radius table: changes 10, test-build 15, bump 20 — the 5x self-heal worst case — release/forgejo-publish 15, lane-complete floor 10)')
+         f'{jn}: timeout-minutes is {jd.get("timeout-minutes")!r}, expected {TIME[jn]} (the blast-radius table re-aimed by the credit fold: changes 10, build 15 — one chart\'s smoke + 5-attempt credit walk worst case — release/forgejo-publish 15, lane-complete floor 10)')
     steps = jd.get('steps') or []
     for s in steps:
         nm = (s.get('name') or '').strip().lower()
         if 'timeout-minutes' in s:
-            need(s.get('timeout-minutes') == 3 and nm == 'leg guard' and jn in ('test-build', 'publish-tag'),
-                 f'{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — this file carries exactly TWO step timeouts: the test-build and the C25 publish-tag leg guards (3 minutes, output-free)')
+            need(s.get('timeout-minutes') == 3 and nm == 'leg guard' and jn == 'build',
+                 f'{jn}: step {s.get("name")!r} carries timeout-minutes {s.get("timeout-minutes")!r} — this file carries exactly ONE step timeout: the build leg guard (3 minutes, output-free; the publish-tag twin died with the job)')
             got3.append((jn, nm))
         need(nm not in OUT or 'timeout-minutes' not in s,
              f'{jn}: output-writing step {s.get("name")!r} wears a step timeout — the #1715 output-drop class re-opened')
-need(got3 == [('publish-tag', 'leg guard'), ('test-build', 'leg guard')],
-     f'step-level timeout map {got3}, expected exactly the test-build and publish-tag leg guards (the two 3-minute output-free openers; the publish-tag joiner is the C25-D4 leg-guard step)')
+need(got3 == [('build', 'leg guard')],
+     f'step-level timeout map {got3}, expected exactly the build leg guard (the single 3-minute output-free opener after the credit fold)')
 PY
 then
   fail "t54: see the t54 detail above"
 fi
-ok "t54: the timeout grid on this lane — job timeouts exactly {changes 10, test-build 15, bump 20, release 15, forgejo-publish 15, publish-tag 10, lane-complete 10}, and the file's two step-level 3s land on the test-build and publish-tag leg guards only (zero on the three output writers and everywhere else) [C17 AC4; C18 grid-only; C25-D4]"
+ok "t54: the timeout grid on this lane — job timeouts exactly {changes 10, build 15, release 15, forgejo-publish 15, lane-complete 10} (the credit fold's five-job grid), and the file's single step-level 3 lands on the build leg guard only (zero on the output writers and everywhere else) [C17 AC4; C18 grid-only; credit-fold re-aim]"
 
-# --- t55: executed publish-tag peel battery (C25-D3/D70, AC3) -------------------
-# The mint step of the C25 publish-tag job, staged with the house
-# block-extraction harness (the bump_sha interpolation becomes @PEEL@,
-# sed-filled per scenario) and run against a scratch repo with a bare
-# origin: charts/{alpha,beta} tagged 2026.12.1 at C1, BUMP COMMIT C2
-# carries both versions at 2026.12.2. Proven executed: the happy mint
-# peels the tag at the BUMP COMMIT (local ref AND origin ls-remote), the
-# idempotent re-fire credits without churn, a moved ledger (planted peer
-# tag) makes the peel-verify REFUSE — the planted-mismatch tooth — and the
-# leak / non-hex / empty / unparseable gates each mint NOTHING and die
-# LOUD naming the class (a half-credited fan is worse than a red one).
+# --- t55: executed credit-step peel battery (C25-D3/D70 AC3, credit re-aim) ------
+# The mint law re-homed from the deleted publish-tag job into the credit
+# step's tail (owner ruling 2026-12-05): LANDED guards, peel, double-bump
+# refusal, helper mint. Staged with the house block-extraction harness: the
+# credit body is sliced from the `-z LANDED` guard to EOF, and the harness
+# binds chart + LANDED directly (the in-step loop/push legs are t7/t33/t53
+# territory). Run against a scratch repo with a bare origin:
+# charts/{alpha,beta} tagged 2026.12.1 at C1, BUMP COMMIT C2 carries both
+# versions at 2026.12.2. Proven executed: the happy mint peels the tag at
+# the BUMP COMMIT (local ref AND origin ls-remote), the idempotent re-fire
+# credits without churn, a moved ledger (planted peer tag) makes the
+# double-bump check REFUSE, the immutability red holds (peel-at-wrong-
+# commit), and the leak / non-hex / empty / unparseable gates each mint
+# NOTHING and die LOUD naming the class. The ["none"] sentinel leg is DEAD
+# vocabulary here — a sentinel fire never reaches the matrix work steps
+# (t52 gates; t53 guards).
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-steps = (jobs.get('publish-tag') or {}).get('steps') or []
-mint = next((s for s in steps if isinstance(s, dict) and 'Mint' in str(s.get('name', ''))), None)
-if mint is None:
-    print('FAIL: t55: no Mint step in publish-tag — nothing to stage (the C25 fold authored-red until the job lands)', file=sys.stderr)
+credit = next((s for s in (jobs.get('build') or {}).get('steps', [])
+               if isinstance(s, dict) and s.get('id') == 'credit'), None)
+if credit is None:
+    print('FAIL: t55: no credit step — nothing to stage (harness fault — t7 owns that red)', file=sys.stderr)
     sys.exit(1)
-body = str(mint.get('run', ''))
-tok = '${{ needs.bump.outputs.bump_sha }}'
-if body.count(tok) != 1:
-    print(f'FAIL: t55: the mint step reads needs.bump.outputs.bump_sha {body.count(tok)}x, expected exactly one RAW capture (C25-D3)', file=sys.stderr)
+body = str(credit.get('run', ''))
+lines = body.splitlines()
+try:
+    i0 = next(i for i, l in enumerate(lines) if 'if [ -z "$LANDED" ]; then' in l)
+except StopIteration:
+    print('FAIL: t55: the credit tail (if [ -z "$LANDED" ] guard) moved out of the pinned shape — cannot slice', file=sys.stderr)
     sys.exit(1)
-body = body.replace(tok, '@PEEL@')
-if '${{' in body:
-    print('FAIL: t55: staging left an unresolved interpolation in the mint body', file=sys.stderr)
+tail = '\n'.join(lines[i0:])
+if '${{' in tail:
+    print('FAIL: t55: staging left an unresolved interpolation in the credit tail', file=sys.stderr)
     sys.exit(1)
 
 git = shutil.which('git')
@@ -4375,22 +4540,22 @@ def chart(repo, name, version):
         f.write(f'apiVersion: v2\nname: {name}\nversion: {version}\n')
 
 
-def run_mint(label, repo, peel, charts_json, want_rc, want_in=None, want_absent=None):
+def run_mint(label, repo, chart_name, landed, want_rc, want_in=None):
     script = os.path.join(root, f'mint-{label}.sh')
-    open(script, 'w').write(body.replace('@PEEL@', peel))
+    with open(script, 'w') as f:
+        f.write('set -euo pipefail\n')
+        f.write(f'chart={chart_name!r}\n')
+        f.write(f'LANDED={landed!r}\n')
+        f.write(tail + '\n')
     out = os.path.join(root, f'mint-{label}.log')
-    e = os.environ.copy()
-    e['CHARTS_JSON'] = charts_json
     with open(out, 'w') as log:
-        r = subprocess.run(['bash', script], cwd=repo, stdout=log, stderr=subprocess.STDOUT, env=e)
+        r = subprocess.run(['bash', script], cwd=repo, stdout=log, stderr=subprocess.STDOUT)
     logtext = open(out).read()
     if r.returncode != want_rc:
         problems.append(f'{label}: exit {r.returncode}, expected {want_rc} — log tail: {logtext.strip()[-160:]!r}')
         return
     if want_in and want_in not in logtext:
         problems.append(f'{label}: the log carries no {want_in!r}')
-    if want_absent and want_absent in logtext:
-        problems.append(f'{label}: the log carries {want_absent!r} where the law forbids it')
 
 
 try:
@@ -4411,57 +4576,52 @@ try:
     g(repo, 'tag', 'charts/beta/2026.12.1', c1)
     chart(repo, 'alpha', '2026.12.2')  # THE BUMP COMMIT: ledger-derived versions land
     chart(repo, 'beta', '2026.12.2')
-    g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'chore(release): bump alpha beta')
+    g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'chore(release): bump charts/alpha -> 2026.12.2')
     c2 = g(repo, 'rev-parse', 'HEAD').stdout.strip()
     g(repo, 'push', '-q', 'origin', 'HEAD:refs/heads/main')
 
-    # e2a FIRST (a peer fan advanced alpha's ledger past this fan's bump):
-    # the peel says 2026.12.2, the tag at that name does not exist, but the
-    # ledger now derives 2026.12.4 — the peel-verify REFUSES the mint
-    # (planted double-bump tooth, AC3/D70: a half-credited fan dies here).
+    # e2a (a peer fan advanced alpha's ledger past this cell's bump): the
+    # peel says 2026.12.2, the ledger now derives 2026.12.4 — the
+    # double-bump check REFUSES the mint (planted tooth, AC3/D70: a
+    # half-credited fan dies here).
     g(repo, 'tag', 'charts/alpha/2026.12.3', c2)
-    run_mint('refuse', repo, c2, '["alpha"]', 1, want_in='refusing to mint')
+    run_mint('refuse', repo, 'alpha', c2, 1, want_in='refusing to mint')
     # e2b (the immutability red): the exact name exists but peels at the
-    # WRONG commit (a planted second content under one version) — mint
-    # refuses naming both shas, nothing moves.
+    # WRONG commit (a planted second content under one version) — the
+    # helper refuses naming both shas (die class exits 2), nothing moves.
     g(repo, 'tag', '-d', 'charts/alpha/2026.12.3')
     g(repo, 'tag', 'charts/alpha/2026.12.2', c1)
-    run_mint('immut', repo, c2, '["alpha"]', 2, want_in='already exists peeling')  # the helper die class exits 2 — the step lets it through (D66 immutability outranks tidiness)
+    run_mint('immut', repo, 'alpha', c2, 2, want_in='already exists peeling')
 
     # e1 happy: beta mints AT THE BUMP COMMIT, locally and on origin.
-    run_mint('happy', repo, c2, '["beta"]', 0, want_in='publish-tag: per-object tags minted')
+    run_mint('happy', repo, 'beta', c2, 0, want_in='minted at')
     if g(repo, 'rev-parse', '--verify', '-q', 'refs/tags/charts/beta/2026.12.2^{commit}', check=False).stdout.strip() != c2:
-        problems.append('happy: refs/tags/charts/beta/2026.12.2 does not peel at the bump commit (D70: NEVER the event sha)')
+        problems.append('happy: refs/tags/charts/beta/2026.12.2 does not peel at the bump commit (D70: NEVER the event sha — LANDED is the credit commit)')
     if c2 not in subprocess.run(['git', 'ls-remote', origin, 'refs/tags/charts/beta/2026.12.2'],
                                 capture_output=True, text=True).stdout:
         problems.append('happy: the tag never reached origin — mint pushed nothing (the ledger would stall)')
 
-    # e3 idempotent re-fire: the credit is recorded, nothing churns (this
-    # is also the manual `all` re-dispatch shape — the credit path skips
-    # the ledger re-derivation precisely so a completed fan stays green).
-    run_mint('refire', repo, c2, '["beta"]', 0, want_in='credit is recorded')
+    # e3 idempotent re-fire: the credit is recorded, nothing churns.
+    run_mint('refire', repo, 'beta', c2, 0, want_in='the credit is recorded')
 
-    # e4 leak: the RAW capture keeps an unresolved expression readable.
-    run_mint('leak', repo, tok, '["beta"]', 1, want_in='unresolved literal')
-    # e5 non-hex and e6 empty: both mint NOTHING and name the sha class.
-    run_mint('nonhex', repo, 'deadbeef', '["beta"]', 1, want_in='not a 40-hex')
-    run_mint('empty', repo, '', '["beta"]', 1, want_in='minting NOTHING')
+    # e4 leak: the LANDED capture keeps an unresolved expression readable.
+    run_mint('leak', repo, 'beta', '${{ matrix.chart }}', 1, want_in='unresolved literal')
+    # e5 non-hex and e6 empty: both mint NOTHING and name the class.
+    run_mint('nonhex', repo, 'beta', 'deadbeef', 1, want_in='not a 40-hex')
+    run_mint('empty', repo, 'beta', '', 1, want_in='did not land')
 
-    # e7 unparseable peel: a bump commit whose Chart.yaml carries no
+    # e7 unparseable peel: a landed commit whose Chart.yaml carries no
     # numeric version — nothing is minted under a guessed name.
     open(os.path.join(repo, 'charts', 'beta', 'Chart.yaml'), 'w').write(
         'apiVersion: v2\nname: beta\nversion: garbage\n')
     g(repo, 'add', '-A'); g(repo, 'commit', '-qm', 'three: unparseable')
     c3 = g(repo, 'rev-parse', 'HEAD').stdout.strip()
-    run_mint('grammar', repo, c3, '["beta"]', 1, want_in='no parsable version')
-
-    # e8 sentinel: the leg runs, reports, exits 0 (D52; the ["none"] arm).
-    run_mint('sentinel', repo, c2, '["none"]', 0, want_in='nothing to tag')
+    run_mint('grammar', repo, 'beta', c3, 1, want_in='no parsable version')
 finally:
     shutil.rmtree(root, ignore_errors=True)
 
 if problems:
-    print('FAIL: t55: the publish-tag mint step does not implement the C25-D3/D70 peel law:', file=sys.stderr)
+    print('FAIL: t55: the credit step tail does not implement the C25-D3/D70 peel law (per-object shape):', file=sys.stderr)
     for p in problems:
         print('  ' + p, file=sys.stderr)
     sys.exit(1)
@@ -4469,6 +4629,6 @@ PY
 then
   fail "t55: see the t55 detail above"
 fi
-ok "t55: executed peel battery on a scratch repo with a bare origin — the happy mint peels at the BUMP COMMIT locally and on origin, the re-fire credits without churn, the planted moved ledger makes the peel-verify REFUSE (double-bump tooth), the leak/non-hex/empty captures mint NOTHING and die LOUD naming the class, an unparseable peel version is refused, the [\"none\"] sentinel leg runs and reports (C25-D3/D70, AC3 — the half-credited-fan class dies here)"
+ok "t55: executed peel battery on a scratch repo with a bare origin (carrier: the credit step's tail, re-homed by the per-object fold) — the happy mint peels at the CREDIT COMMIT locally and on origin, the re-fire credits without churn, the planted moved ledger makes the double-bump check REFUSE (D70 tooth), the immutability red holds, the leak/non-hex/empty captures mint NOTHING and die LOUD naming the class, an unparseable peel version is refused (C25-D3/D70, AC3 — the half-credited-fan class dies here)"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"
