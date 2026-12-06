@@ -2,7 +2,7 @@ apiVersion: v2
 name: audiomuse-ai
 description: AudioMuse-AI - AI music discovery for Jellyfin (wrapper)
 type: application
-version: 1.0.0
+version: 2026.12.1
 appVersion: "1.1.6"
 dependencies:
   - name: audiomuse-ai
