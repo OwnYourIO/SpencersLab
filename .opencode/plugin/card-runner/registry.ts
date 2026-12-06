@@ -1,10 +1,13 @@
-// card-runner registry leg: the pipeline_* tools as registration verbs
-// (cf-140 C14), the join the question and forwarding legs share, and the
-// agentPublishedHashes publisher. Tool NAMES are kept: a rename would
-// re-pin permission rows, skill call strings, and agent bodies for zero
-// functional gain (the minimize-blast-radius ruling). The contract carries
-// no lease vocabulary by design — one row per card, newest registration
-// wins, posture "register / inform / retire / read".
+// card-runner registry leg: the pipeline_* verb specs and their action dispatch,
+// the three registration verbs (cf-140 C14), the join the question and forwarding
+// legs share, and the agentPublishedHashes publisher. The reconcile verb's own
+// legs (the cf-164 C01 session-state read and the C02/C03 write actions) live in
+// reconcile.ts; this leg reaches that dispatcher through the barrel.
+// Tool NAMES are kept: a rename would re-pin permission rows, skill
+// call strings, and agent bodies for zero functional gain (the minimize-blast-
+// radius ruling). The contract carries no lease vocabulary by design — one row
+// per card, newest registration wins, posture "register / inform / retire /
+// read".
 //
 // One card per session is checked against the registry AND the in-process
 // view because a restart empties the cache and a disk-only check would
@@ -19,7 +22,7 @@
 // negative greps bind every file in the set, comments included.
 import { randomUUID } from "node:crypto";
 import { logNote } from "./core.ts";
-import { appendRunAudit, getSessionSafe, listRunRows, localIso, nowOf, readRowSync, registryView, wakeOnRelease, writeRunRow } from "./index.ts";
+import { appendRunAudit, getSessionSafe, listRunRows, localIso, nowOf, readRowSync, reconcileAction, registryView, wakeOnRelease, writeRunRow } from "./index.ts";
 
 // The release vocabulary is kept verbatim (the pre-written arms pin all
 // three); "handoff" is DEPRECATED per ruling A — accepted and audited for
@@ -30,7 +33,7 @@ export const RUN_RELEASE_OUTCOMES = ["done", "abandoned", "handoff"];
 // generation can only age out, never crowd a fresh one).
 const PUBLISHED_CAP = 8;
 
-function callingSession(context: any): string {
+export function callingSession(context: any): string {
   // Both host shapes: the documented tool context carries { session: { id } };
   // the lease era read a flat sessionID — the tolerant pair costs nothing
   // and a miss fails closed to invalid_input, never to acting as someone else.
@@ -211,7 +214,6 @@ export async function registryStatus(env: any, args: any, context: any): Promise
   const dead = rows.filter((r: any) => r.status === "dead").map((r: any) => ({ cardId: r.cardId, sessionID: r.sessionID, setId: r.setId, deadAt: r.deadAt ?? null }));
   return { ok: true, sessionID, self, card: named, runs: rows.map((r: any) => ({ cardId: r.cardId, sessionID: r.sessionID, status: r.status, lastSeenAt: r.lastSeenAt })), dead };
 }
-
 export async function joinRun(env: any, sessionID: string): Promise<{ cardId: string; setId: string; planFolder: string; dumpFile: string } | null> {
   // The ONE join module both legs share (the C08/C12 interim read the
   // holder files; from C14 the registry is the source — those files are
@@ -318,12 +320,16 @@ export async function publishObservedHashes(env: any, store: { read: (env: any, 
   }
 }
 
-// The tool surface: THREE registration verbs (names kept; the pulse verb is
-// retired — liveness derives from session records). Descriptions are the
-// model-facing contract: the Code-Mode catalog shows them and the boards
-// skill's Transport citation tracks them, so they must be true as shipped.
-export function buildVerbSpecs(env: any): any[] {
-  const definitions = [
+// The tool surface: FOUR pipeline_* verbs — the three registration verbs (names
+// kept; the pulse verb is retired, liveness derives from session records) plus
+// the cf-164 reconcile verb (the session-state read and, from C02, the
+// reconciler-side write legs). Descriptions are the model-facing contract: the
+// Code-Mode catalog shows them and the boards skill's Transport citation tracks
+// them, so they must be true as shipped.
+// The four verb contracts are env-independent, so they read as one list here
+// and buildVerbSpecs binds them to the mounted env's handlers.
+function verbDefinitions(): any[] {
+  return [
     {
       name: "pipeline_claim",
       schema: {
@@ -350,6 +356,29 @@ export function buildVerbSpecs(env: any): any[] {
         "Retire this session's registered run. The outcome vocabulary is kept (done|abandoned|handoff) and the engine NEVER branches on the token; handoff is DEPRECATED per ruling A (2026-11-27): in-place re-grounding keeps the card and the row, so new runs never emit it — it stays accepted and audited verbatim for pre-ruling callers. Every non-empty release wakes the tracked session (outcome-blind, self-healing: a wake that cannot be addressed costs only the wake, the hourly tick recovers). Releasing while holding nothing succeeds quietly and wakes nothing.",
     },
     {
+      name: "pipeline_reconcile_state",
+      schema: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["read", "record-awaiting", "clear-question", "settle-form", "rename"], description: "read (the default when omitted) = the pure session-state read; record-awaiting = append one awaiting-answers.jsonl row through the alerts writer (cardId + sessionID required; questionExcerpt and reason pass through, reason defaulting to the writer's text); clear-question = remove the C08 question record for sessionID (idempotent: a re-clear of a cleared record is a no-op success); settle-form = settle sessionID's formId with the sanctioned stop message (see the verb description; optional interrupt:true adds the interrupt?resume=false leg of the HTTP fallback); rename = write sessionID's title (sessionID + title required). An unknown action is refused by name — a write request never receives the read payload as a fake success" },
+          scope: { type: "string", enum: ["running", "all", "cards"], description: "read only: running (the default) = the set the Reconcile walk acts on: non-terminal rows plus the marked reconciler, each row's holder and its top-level coord session; all = the explicit aggregate of every row and every listed session (the widest read, the one that can answer counts-only under the byte bound, and the only one whose Form reads are bounded — past 40 reads the rest report hasForm:false and the answer's notes carry formsSkipped=<n>); cards = narrow to cards:[…] or cardId" },
+          cards: { type: "array", items: { type: "string" }, description: "read only: card ids to narrow to (scope:\"cards\")" },
+          cardId: { type: "string", description: "read: single-card shorthand for scope:\"cards\"; record-awaiting: the card the awaiting-answers row names (required there)" },
+          includeSubagents: { type: "boolean", description: "read only: false (default) keeps subagents counted (subagentCount) and costs each child no Form read; true also selects each touched session's children, Forms included" },
+          sessionID: { type: "string", description: "write actions: the session the leg acts on (the matrix row names it — it is not the calling session's identity)" },
+          questionExcerpt: { type: "string", description: "record-awaiting: the row's question excerpt (the boards 240-char ceiling discipline belongs to the caller)" },
+          reason: { type: "string", description: "record-awaiting: the row's reason; the writer's own default applies when omitted" },
+          formId: { type: "string", description: "settle-form: the pending Form to settle — the pendingForm.id the read answers" },
+          message: { type: "string", description: "settle-form: stop message override; omitted sends the ONE sanctioned boards spelling byte-for-byte" },
+          interrupt: { type: "boolean", description: "settle-form only: true ONLY when the session may be mid-turn — after a successful settle on the HTTP fallback leg it also POSTs the interrupt leg with resume=false (never resume:true). The mounted session.form.cancel path is a single host call and never interrupts: interrupt has no effect there and the answer reports interrupted:false" },
+          title: { type: "string", description: "rename: the new session title. The action writes the session record through the title route OpenChamber itself uses (so the durable session.renamed event reaches the UI list) and, where the session's location is a worktree-backed branch, the branch task title beside it; it never overwrites a user-authored branch description. Answers {renamed:true, stores:[…]} naming what it touched, or {renamed:false, reason}" },
+        },
+        additionalProperties: false,
+      },
+      blurb:
+        "Read the whole Reconcile session-state leg in ONE call: the registry rows, the slim session records the matrix decides on, each parked session's pending Form, and liveness DERIVED under a floor that fails toward ALIVE. Per run: {cardId, run, cardLink, branch, remote, prUrl, location} — cardLink is the canonical /b/<board_id>/<board_slug>/<card_id> form built from config (null when no board id is known: this read never calls the board), branch is the git branch when the row's location proves one and the slug otherwise (branch == slug), remote is read from that location's git config, and prUrl is present ONLY when the forge leg is enabled and genuinely answers. Liveness is never pulsed and never an enum: `alive` is the default, `gone` needs a terminal session field ∧ a terminal registry row ∧ no fresher generation on the card, measured through the jump-checked clock, and a detected clock jump WITHHOLDS the verdict. The per-process active map is a best-effort accelerator reported as activeMapSource (corroborated-list | inferred-unavailable | unreachable): absence from every reachable map is NEVER sufficient for gone, and server.activeHere only reports that the asking session was SEEN (in a reachable map or the record set) — never that it is live. Sessions come back hard-bounded and slim ({id, title, agent, parentID, subagentCount, directory, metadata:{card, cardNumber, slug, variant, provider, pipelineDispatcher, pipelineNoop}, time:{created, updated, busy, idle}, outcome, hasForm, pendingForm}) — subagents counted not enumerated, pendingForm carrying {id, kind, askedAt} so a parked session needs no second read, and no transcript/token/cost surface anywhere. The bound measures the PAYLOAD — the object the action produced, before the transport `content` key is attached — and an answer whose payload would exceed reconcileByteCap sheds WHOLE sections in decision-cost order and names the rung in its notes (rung=parkedOnly|cardsOnly|counts plus formsSkipped=<n>, alongside the measured size and the cap); a shed section drops its key whole, so a partial record set is never shipped. The parked sessions and their pendingForm operands survive longest, then the rows, and only then does the answer become counts; under scope:\"all\" the order is full → cardsOnly → counts. A parked holder also carries pendingForm on its run, so matrix row 1 stays settle-able on every rung and on the record-only degrade. A pure read: it writes no row and no audit event, so a claim-time pre-check and a tick call it the same way. The same verb carries the reconciler-side write legs the 2026-11-30 tick could not reach: record-awaiting appends exactly one awaiting-answers.jsonl row through the alerts leg's writer (cardId + sessionID; questionExcerpt/reason pass through), clear-question removes a session's C08 question record (idempotent — a re-clear is a no-op success), and settle-form settles sessionID's formId with the ONE sanctioned stop message byte-for-byte (or your explicit message), preferring the host's mounted Form-cancel surface and falling back to the DELETE /api/session/<id>/form/<formId> route on the fixed OpenChamber-bound target, with the interrupt?resume=false leg of that HTTP fallback ONLY when interrupt:true (the mounted surface is a single host call and answers interrupted:false). When no settle path is reachable the action answers {settled:false, reason} and never a fake settled:true — the reconciler's documented shell leg (opencode api delete /api/session*/form*) stays the sanctioned fallback for that tick. rename writes sessionID's title where the title actually lives: PATCH /api/session/<id> {title} is the ONLY title route (the host has no rename path) and it is what OpenChamber's own rename calls, so what decides whether the UI list moves is the PROCESS, not the route — a rename issued by a process the UI is not bound to updates the record and emits no durable session.renamed, so it is record-only until the UI refreshes and renamed:true there reports the record write, not a moved list — which is the record-new/list-old symptom this retires. The action therefore drives the mounted session.update (the plugin loads in every server process, so the rename goes out of the process serving that session) and falls back to the title route on the OpenChamber-bound target; where the session's location is a worktree-backed branch it also writes the worktree label's own store, branch.<branch>.description, through PUT /api/git/worktrees/title on the OpenChamber server, beside its agent-authored shadow so a user-authored description is never overwritten. Rename answers {renamed:true, via, stores:[session.title|branch.description], notes} naming what it touched, or {renamed:false, reason} — never a rename it did not perform. Whatever the action, the caller-visible answer is the `content` string every pipeline_* verb carries (the host delivers only that string), so read `content` and never a bare object field. The write legs touch plugin-owned .pipeline files through the existing writers, one session Form, and one session title with its worktree branch title — never a run row, never the board.",
+    },
+    {
       name: "pipeline_status",
       schema: {
         type: "object",
@@ -360,7 +389,16 @@ export function buildVerbSpecs(env: any): any[] {
         "Read the run registry: this session's row, an optional named card's row, the per-card run list, and the dead-run forensics stamps. The answer is the primary run-identity channel.",
     },
   ];
-  return definitions.map((d) => {
+}
+
+export function buildVerbSpecs(env: any): any[] {
+  const handlers: Record<string, (args: any, context: any) => Promise<any>> = {
+    pipeline_claim: (args, context) => claimRun(env, args, context),
+    pipeline_release: (args, context) => releaseRun(env, args, context),
+    pipeline_reconcile_state: (args, context) => reconcileAction(env, args, context),
+    pipeline_status: (args, context) => registryStatus(env, args, context),
+  };
+  return verbDefinitions().map((d) => {
     const spec = {
       name: d.name,
       description: `${d.blurb} On OpenCode v2.1.4+ plugin tools are reachable ONLY through Code Mode: call tools.${d.name} from inside the execute tool (probe fact, D29) — never as a native provider tool.`,
@@ -368,10 +406,15 @@ export function buildVerbSpecs(env: any): any[] {
       execute: async (args: any, context: any) => {
         let result: any;
         try {
-          result = d.name === "pipeline_claim" ? await claimRun(env, args, context) : d.name === "pipeline_release" ? await releaseRun(env, args, context) : await registryStatus(env, args, context);
+          result = handlers[d.name] ? await handlers[d.name](args, context) : { ok: false, reason: "unknown_verb", error: d.name };
         } catch (err: any) {
           result = { ok: false, reason: "error", error: String(err?.code ?? err?.message ?? err) };
         }
+        // Uniform across every verb, no per-verb exception: the host hands the
+        // caller ONLY this content string, so a verb that returned a bare object
+        // delivered the literal "undefined" (measured live 2026-12-06, which is
+        // what killed the flag). The spread copy stays in-process — only the
+        // string crosses the boundary, so this is not a doubled payload.
         return { ...result, content: JSON.stringify(result) };
       },
     };

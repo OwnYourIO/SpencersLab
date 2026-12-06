@@ -335,11 +335,13 @@ the card (one row for the session that runs it, newest registration wins,
 restart-resume, visible to every
 server process of the repo), the zombie firewall that stops a displaced run's
 writes, the release wake, the repo-wide compaction pointer contract, and the
-once-mark that keeps the board block out of follow-up prompts. The three
-`pipeline_*` verbs are registration verbs — `pipeline_claim` registers this
-session against a card, `pipeline_release` retires it, `pipeline_status` reads
-the registry; the lease verb retired with the leases, so liveness derives from
-session records and never from pulses. Parallel work keys on the card alone: two runs
+once-mark that keeps the board block out of follow-up prompts. The four
+`pipeline_*` verbs are the three registration verbs plus the reconcile verb —
+`pipeline_claim` registers this session against a card, `pipeline_release`
+retires it, `pipeline_status` reads the registry, `pipeline_reconcile_state`
+answers the reconciler's session-state read and carries its write legs; the
+lease verb retired with the leases, so liveness derives from session records
+and never from pulses. Parallel work keys on the card alone: two runs
 share a card only by the human's word, and a card's `Pipeline:<name>` labels
 are human board organization with no engine meaning at all.
 
@@ -443,8 +445,9 @@ detail:
   Blocked → comment + `pipeline_release(outcome:"abandoned")`, or leave the
   registration standing for a resume this same session may still make — the
   reconciler's dead-run row triages what a run leaves behind.
-- The `pipeline_*` tools are Code-Mode only (`execute` → `tools.pipeline_claim`
-  etc., flat names) — on v2.1.4 they never appear in the native tool snapshot.
+- The four `pipeline_*` tools are Code-Mode only (`execute` → `tools.pipeline_claim`,
+  `tools.pipeline_reconcile_state` etc., flat names) — on v2.1.4 they never appear in
+  the native tool snapshot.
 - `RUN SUPERSEDED` = the zombie firewall's stop: the row for the card you write
   against names a different current occupant, or your own row reads dead. Stop
   the step immediately: no commit, no card move.
