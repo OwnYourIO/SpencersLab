@@ -1,6 +1,6 @@
 apiVersion: v2
 name: home-assistant
-version: 1.0.16
+version: 2026.12.1
 appVersion: 1.0.0
 dependencies:
 - name: app-template
