@@ -206,7 +206,10 @@
 # double-bump belt survives inside the cell); t13/t16 ride the new step ids
 # (credit, credited) unchanged in mechanism; t15/t25/t28/t31 replay the
 # CREDIT-step python (per-object argv: path/index/stamp/ledger_v, stdout =
-# the one next version — the CHARTS_JSON-era multi-chart shape is dead);
+# the one next version — the CHARTS_JSON-era multi-chart shape is dead); the first
+# post-fold production fan proved those batteries never run the CALLER — t56 (new)
+# executes the whole credit body on a real git fixture, pinning argv[1] to the
+# charts/<chart>/Chart.yaml FILE;
 # t20 re-aims the published-index fetch pin onto the credit step; t22
 # re-homes the D47.1 heal law (credit heals ITS chart on the tip; the
 # publishers run the ephemeral whole-tree pass before cr package); t27
@@ -4630,5 +4633,168 @@ then
   fail "t55: see the t55 detail above"
 fi
 ok "t55: executed peel battery on a scratch repo with a bare origin (carrier: the credit step's tail, re-homed by the per-object fold) — the happy mint peels at the CREDIT COMMIT locally and on origin, the re-fire credits without churn, the planted moved ledger makes the double-bump check REFUSE (D70 tooth), the immutability red holds, the leak/non-hex/empty captures mint NOTHING and die LOUD naming the class, an unparseable peel version is refused (C25-D3/D70, AC3 — the half-credited-fan class dies here)"
+
+# --- t56: executed WHOLE credit-step battery — bootstrap + ledger arms (fan #1 bug class) --
+# The first post-fold production fan killed every chart's credit at python
+# line 42: the caller passed the chart DIRECTORY where the derivation carrier
+# (whose own contract t15 pins) reads a Chart.yaml FILE path — IsADirectoryError
+# before the ledger/bootstrap branch, so an empty ledger could never seed
+# (chicken-and-egg). t15/t25/t28/t31 exec the carrier with the harness's OWN
+# argv and never run the caller line; t55 slices from the LANDED guard and
+# never reaches the derivation; t46 execs the publishers' derive only. This
+# battery closes the gap: it runs the credit step's WHOLE run body verbatim
+# (no slicing at all) against a real git fixture — scratch repo, bare origin,
+# empty ledger — so the caller→carrier argv wiring is proven executed, not
+# text-pinned. helm is PATH-stubbed (t50 precedent) so the battery stays
+# hermetic; git, curl (file:// index), python and the tag-state helper all
+# run for real. Legs: (a1) bootstrap arm credits charts/alpha (tree 2020.1.1
+# below the clock stamp → Y.M.1), lands one path-limited commit on origin's
+# main, mints charts/alpha/Y.M.1 at the LANDED sha and pushes the tag; (a2)
+# the SAME chart again — ledger now carries Y.M.1 → the ledger-authoritative
+# arm walks same-month N+1 (the collision belt off the new lineage) to Y.M.2;
+# (a3) a name!=dir chart (charts/wrapped carrying name: wrapname, the
+# traefik-zerotrust shape) whose published index entry sits at Y.M.3 under the
+# NAME key — a directory-keyed collision lookup would mint Y.M.1, the NAME
+# key must walk to Y.M.4. Plus the argv contract pin that would have caught
+# the production red by text: the caller passes "charts/$chart/Chart.yaml".
+if ! python3 - "$WF" <<'PY'
+import datetime, os, re, shutil, subprocess, sys, tempfile, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+credit = next((s for s in (jobs.get('build') or {}).get('steps', [])
+               if isinstance(s, dict) and s.get('id') == 'credit'), None)
+if credit is None:
+    print('FAIL: t56: no credit step — nothing to run (harness fault — t7 owns that red)', file=sys.stderr)
+    sys.exit(1)
+body = str(credit.get('run', ''))
+if '${{' in body:
+    print('FAIL: t56: the credit body carries an unresolved interpolation — cannot run it verbatim', file=sys.stderr)
+    sys.exit(1)
+problems = []
+if not re.search(r'python3 - "charts/\$chart/Chart\.yaml"', body):
+    problems.append('the python derivation caller does not pass "charts/$chart/Chart.yaml" as argv[1] — the carrier opens argv[1] as a FILE (t15 pins the Chart.yaml-path contract); a directory argv[1] is the IsADirectoryError that killed every credit of the first post-fold fan')
+
+git = shutil.which('git')
+helper = os.path.abspath(os.environ.get('TAG_STATE_SCRIPT') or 'scripts/forgejo-tag-state.sh')
+root = tempfile.mkdtemp(prefix='forgejo-t56.')
+now = datetime.datetime.now(datetime.timezone.utc)
+Y, M = now.year, now.month
+
+
+def run_credit(label, repo, chart_name, index_file):
+    script = os.path.join(root, f'credit-{label}.sh')
+    with open(script, 'w') as f:
+        f.write(body + '\n')
+    out = os.path.join(root, f'credit-{label}.log')
+    outs = os.path.join(root, f'credit-{label}-output.env')
+    env = os.environ.copy()
+    env.update(CHART=chart_name, DEBUG='', PUBLISHED_INDEX='file://' + index_file,
+               GITHUB_ACTOR='forgejo-t56', GITHUB_OUTPUT=outs)
+    env['PATH'] = os.path.join(root, 'helmstub') + os.pathsep + env.get('PATH', '')
+    with open(out, 'w') as log:
+        r = subprocess.run(['bash', script], cwd=repo, env=env, stdout=log, stderr=subprocess.STDOUT)
+    return r.returncode, open(out).read(), open(outs).read() if os.path.exists(outs) else ''
+
+
+try:
+    os.makedirs(os.path.join(root, 'helmstub'))
+    stub = os.path.join(root, 'helmstub', 'helm')
+    with open(stub, 'w') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+    os.chmod(stub, 0o755)
+
+    origin = os.path.join(root, 'origin.git')
+    subprocess.run([git, 'init', '-q', '--bare', origin], check=True)
+    repo = os.path.join(root, 'work')
+    for d in ('charts/alpha', 'charts/wrapped', 'scripts'):
+        os.makedirs(os.path.join(repo, d))
+    shutil.copy(helper, os.path.join(repo, 'scripts', 'forgejo-tag-state.sh'))
+    with open(os.path.join(repo, 'charts', 'alpha', 'Chart.yaml'), 'w') as f:
+        f.write('apiVersion: v2\nname: alpha\nversion: 2020.1.1\n')
+    with open(os.path.join(repo, 'charts', 'wrapped', 'Chart.yaml'), 'w') as f:
+        f.write('apiVersion: v2\nname: wrapname\nversion: 2020.1.1\n')
+    subprocess.run([git, '-C', repo, 'init', '-q', '.'], check=True)
+    subprocess.run([git, '-C', repo, 'config', 'user.email', 'test@example.invalid'], check=True)
+    subprocess.run([git, '-C', repo, 'config', 'user.name', 'test'], check=True)
+    subprocess.run([git, '-C', repo, 'remote', 'add', 'origin', origin], check=True)
+    subprocess.run([git, '-C', repo, 'add', '-A'], check=True)
+    subprocess.run([git, '-C', repo, 'commit', '-qm', 'seed'], check=True)
+    subprocess.run([git, '-C', repo, 'push', '-q', 'origin', 'HEAD:refs/heads/main'], check=True)
+    seed = subprocess.run([git, '-C', repo, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+
+    index = os.path.join(root, 'index.yaml')
+    with open(index, 'w') as f:
+        f.write(f'apiVersion: v1\nentries:\n  wrapname:\n  - apiVersion: v2\n    name: wrapname\n'
+                f'    urls:\n    - https://example.invalid/wrapname-{Y}.{M}.3.tgz\n    version: {Y}.{M}.3\n')
+
+    # a1: bootstrap arm (empty ledger) credits alpha — announce, Y.M.1, one
+    # path-limited commit, tag at the LANDED sha, pushed to origin.
+    rc, log, outs = run_credit('boot', repo, 'alpha', index)
+    v1 = f'{Y}.{M}.1'
+    if rc != 0:
+        problems.append(f'a1: bootstrap credit exited {rc}: {log.strip()[-400:]!r}')
+    if 'no-ledger bootstrap-gap charts/alpha' not in log:
+        problems.append('a1: the bootstrap announce is missing — the empty-ledger arm did not run')
+    if f'credit: charts/alpha/{v1} minted' not in log:
+        problems.append(f'a1: charts/alpha/{v1} never credited+minted (tree 2020.1.1 below the clock must land {v1}): {log.strip()[-300:]!r}')
+    if f'ledger: charts/alpha ->' in log:
+        problems.append('a1: the ledger-authoritative echo appeared with an EMPTY ledger — wrong arm')
+    landed = re.search(r'sha=([0-9a-f]{40})', outs)
+    if not landed:
+        problems.append('a1: the step output carries no sha= capture (t33 plumbing)')
+    else:
+        landed = landed.group(1)
+        tip = subprocess.run(['git', 'ls-remote', origin, 'refs/heads/main'],
+                             capture_output=True, text=True).stdout
+        if landed not in tip:
+            problems.append('a1: origin main does not carry the landed credit commit (the FF push leg)')
+        peel = subprocess.run([git, '-C', repo, 'rev-parse', '--verify', '-q',
+                               f'refs/tags/charts/alpha/{v1}^{{commit}}'], capture_output=True, text=True).stdout.strip()
+        if peel != landed:
+            problems.append(f'a1: charts/alpha/{v1} does not peel at the LANDED sha (D70): {peel!r}')
+        if v1 not in subprocess.run(['git', 'ls-remote', origin, f'refs/tags/charts/alpha/{v1}'],
+                                    capture_output=True, text=True).stdout:
+            problems.append('a1: the ledger tag never reached origin — the ledger would never seed')
+        files = subprocess.run([git, '-C', repo, 'show', '--name-only', '--format=', landed],
+                               capture_output=True, text=True).stdout.split()
+        if any(not f.startswith('charts/alpha/') for f in files):
+            problems.append(f'a1: the credit commit left the path limit (touched {files}) — a cell must never stage a sibling')
+
+    # a2: the SAME chart again — ledger now carries v1; the ledger-authoritative
+    # arm walks same-month N+1 (the collision belt off the new lineage).
+    rc, log, _ = run_credit('ledger', repo, 'alpha', index)
+    v2 = f'{Y}.{M}.2'
+    if rc != 0:
+        problems.append(f'a2: ledger-arm credit exited {rc}: {log.strip()[-400:]!r}')
+    if f'ledger: charts/alpha -> {v2}' not in log:
+        problems.append(f'a2: the ledger-authoritative arm did not derive {v2} from the {v1} lineage (same-month N+1): {log.strip()[-300:]!r}')
+    if 'no-ledger bootstrap-gap' in log:
+        problems.append('a2: bootstrap announce on a LEDGER-CARRYING chart — the arm selection is inverted')
+    if f'credit: charts/alpha/{v2} minted' not in log:
+        problems.append(f'a2: charts/alpha/{v2} never credited+minted')
+
+    # a3: name!=dir chart (charts/wrapped → name wrapname): the collision
+    # guard must key off the Chart.yaml NAME (index holds wrapname at Y.M.3),
+    # walking Y.M.1→Y.M.4; a directory-keyed lookup would mint Y.M.1.
+    rc, log, _ = run_credit('wrapped', repo, 'wrapped', index)
+    v3 = f'{Y}.{M}.4'
+    if rc != 0:
+        problems.append(f'a3: name!=dir credit exited {rc}: {log.strip()[-400:]!r}')
+    if f'credit: charts/wrapped/{v3} minted' not in log:
+        problems.append(f'a3: charts/wrapped landed without the NAME-key collision walk to {v3} '
+                        f'(index holds wrapname {Y}.{M}.3; a directory-keyed lookup yields {Y}.{M}.1 — the traefik class): {log.strip()[-300:]!r}')
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+
+if problems:
+    print('FAIL: t56: the credit step does not survive an executed whole-body run (first-fan class):', file=sys.stderr)
+    for p in problems:
+        print('  ' + p, file=sys.stderr)
+    sys.exit(1)
+PY
+then
+  fail "t56: see the t56 detail above"
+fi
+ok "t56: the credit step ran VERBATIM end-to-end against a real git fixture (bare origin, empty ledger, file:// index, PATH-stubbed helm per t50) — bootstrap arm credits Y.M.1 with a path-limited commit and an origin-pushed ledger tag at the LANDED sha, the SAME chart on the second fire proves the ledger-authoritative same-month N+1 walk off the new lineage, and a name!=dir chart proves the collision guard keys the published index by Chart.yaml NAME (walks to Y.M.4, never a directory-keyed Y.M.1) — the caller→carrier argv wiring (Chart.yaml file path) that killed every credit of the first post-fold production fan is now PROVEN executed, not text-pinned"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"
