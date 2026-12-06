@@ -80,7 +80,12 @@
 # construction. The third
 # called builder (push-coder-templates, cf-56 C04) is deliberately NOT in
 # this gate: the fleet release does not hold over an external-service
-# publish.
+# publish. It carries its own edge instead (owner ruling 2026-12-05): it
+# needs build-containers on the same needs-scoped arm, because the pushed
+# templates reference the images that lane publishes — a template revision
+# may never point at images the fan has not finished publishing. A red
+# containers lane therefore holds the templates push (the templates ledger
+# re-covers the lag next fan) and a green-or-skipped one releases it.
 # The gate rides THIS job's needs via the C14b arm (D47, shipped ahead of the
 # P-1 probe by D48 — the first fan after landing IS the live-fire observation):
 # a no-work SKIP releases sync (FINDING-1); red holds it. Its failure posture has two
@@ -116,8 +121,10 @@
 # its sha output LANE-INTERNAL for the publish-tag mint (the workflow_call
 # export retired with the writer); the D52 materialization law is unchanged:
 # each instance's fan still acts only on its own repo's state, and the
-# push-argocd gate below keeps its needs-scoped C19 arm byte-for-byte, now as
-# the file's single gated caller.
+# push-argocd gate below keeps its needs-scoped C19 arm byte-for-byte. The
+# file carries a SECOND armed caller since the owner ruling 2026-12-05 puts
+# push-coder-templates behind the containers builder; neither caller writes
+# the retired aggregate ref, and no writer of it re-enters here.
 
 on:
   push:
@@ -171,14 +178,24 @@ jobs:
     # inside does the path work over charts/coder/coder-templates/ (state
     # tags only; the template VERSIONS stay sha-named). It mints no
     # commits, so the bump-sha endpoint rule's event-sha fallback covers
-    # it. Deliberately NOT in the fan-out's needs: a red coder leg
-    # blocks the aggregate below but not the fleet release — the fleet
-    # does not hold over an external-service publish (D59's hard gate is
-    # about the registry releases). D13's flip makes the dev-stage fan
-    # reach it too: its existing contains(dev) || contains(prod) internal
-    # guard makes the dev Coder publish live — the designed shape, not a
-    # C06 invention.
-    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
+    # it. Owner ruling 2026-12-05 gives this caller its own ordering edge:
+    # it needs build-containers, because the templates it pushes reference
+    # the images that lane publishes, and a pushed template revision may
+    # never point at images the fan has not finished publishing. The arm is
+    # the C19 needs-scoped shape, so a lane that legitimately did no work
+    # reads as a release: a SKIPPED containers lane (a fan that collapsed or
+    # found nothing to build) has published nothing this push could outrun,
+    # while a RED one holds it — that lane may not have published the images
+    # a new template revision would reference, and the per-object templates
+    # ledger re-covers the lag on the next fan. Deliberately still NOT in
+    # the fan-out's needs: a red coder leg blocks the aggregate below but
+    # not the fleet release — the fleet does not hold over an external-service
+    # publish (D59's hard gate is about the registry releases). D13's flip
+    # makes the dev-stage fan reach it too: its existing
+    # contains(dev) || contains(prod) internal guard makes the dev Coder
+    # publish live — the designed shape, not a C06 invention.
+    needs: build-containers
+    if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     timeout-minutes: 90
     uses: ./.forgejo/workflows/coder-template-push.yaml
     secrets: inherit

@@ -77,9 +77,12 @@ postures in §9 are those answers, not open questions).
 No webhook to add and nothing to enable — the jobs are the mechanism:
 
 - Triggers: `workflow_call` — main-sync.yaml's prod-main fan calls the
-  workflow (the fan entry, `main-sync.yaml:167-185`; the call is
-  unconditional — no `with:` inputs, no path gate at the call site — so
-  path filtering lives in the per-object ledger diff (§3) instead) — plus
+  workflow (the fan entry, `main-sync.yaml:174-202`; the call forwards
+  nothing — no `with:` inputs, no path gate at the call site — so
+  path filtering lives in the per-object ledger diff (§3) instead. Since the
+  owner ruling 2026-12-05 that fan entry carries `needs: build-containers`,
+  so a fan fire pushes only after the images these templates reference are
+  published; the dispatch hatch is a standalone fire and waits on nothing) — plus
   `workflow_dispatch` with the `select` escape-hatch input (an empty
   list pushes nothing — the `build-containers.yaml` shape; the input was
   `templates` before cf-159 C07 unified the family name, D21/D26). No push arm
@@ -192,18 +195,36 @@ fire are independent of each other's ledger state.
 For the dev Coder at `https://coder.dev.scifi.farm`, on the dev Forgejo
 instance (git.scifi.farm):
 
-1. Mint the CI token at the server's max allowed lifetime — the CLI's
-   30-day default is the monthly-401 trap (OQ6; the server's
-   `--max-token-lifetime` is the cap a mint may not exceed), named after
-   its consumer:
+1. Give the token a non-Owner owner before minting it (owner ruling
+   2026-12-05). Coder caps every token whose OWNER holds the Owner role at
+   `CODER_MAX_ADMIN_TOKEN_LIFETIME` — 168h, 7 days, by default — and
+   refuses an over-cap mint with a 400 rather than clamping it, so a token
+   minted as an operator's own Owner account cannot be given a CI lifetime
+   at all: it dies in a week and the lane 401s weekly. The cap keys on the
+   token owner's roles (coder v2.39.5 `codersdk/deployment.go` and
+   `coderd/apikey.go` `getMaxTokenLifetime`), so the fix is the owner and
+   not the flag. In the Coder UI: Users → Create User → `ci` (a service
+   account nobody logs into), then grant it the role that administers
+   templates (Template Admin). A non-Owner role sits under
+   `CODER_MAX_TOKEN_LIFETIME` — 100 years by default — so the year-long
+   mint below lands. Then mint, named after its consumer:
 
    ```bash
-   # human-executed — UA1: mint the dev-Coder CI token (server max
-   # lifetime, OQ6 — the 30-day CLI default is the monthly-401 trap)
+   # human-executed — UA1: mint the dev-Coder CI token as the non-Owner ci
+   # user (owner ruling 2026-12-05). coder login runs as the operator: only
+   # an Owner may mint for another user. --lifetime takes Go units plus d
+   # and y (365d, 1y); no --never-expire flag exists, and a mint that omits
+   # --lifetime lands on CODER_DEFAULT_TOKEN_LIFETIME, 168h.
    export CODER_URL=https://coder.dev.scifi.farm
    coder login
-   coder tokens create --name forgejo-coder-template-push --lifetime <server-max-lifetime>
+   coder tokens create --user ci --name forgejo-coder-template-push --lifetime 1y
    ```
+
+   Optional hardening, unverified: narrowing the token with `--scope`
+   (template read + template write + user read). Neither the flag's grammar
+   on this server nor the scope a `templates push` actually needs is
+   verified here — a first fire that 403s on a narrowed token says the scope
+   set is too small, and the re-mint then drops the narrowing.
 
 2. Place the vault on the dev repo (Settings → Actions): the repo secret
    `CODER_SESSION_TOKEN` = the minted token; the repo var `CODER_URL` =
@@ -216,16 +237,26 @@ instance (git.scifi.farm):
 The same two steps for the gpu Coder at `https://coder.spencerslab.com`,
 on the infra/prod-stage Forgejo instance (git.spencerslab.com):
 
-1. Mint the CI token at the server's max allowed lifetime (OQ6), named
-   after its consumer:
+1. Create the `ci` user on THIS instance's user database first (each Coder
+   carries its own users; the dev one is not this one) and give it the
+   Template Admin role — the non-Owner owner is what makes a year-long mint
+   legal here, since an Owner-owned token is capped at
+   `CODER_MAX_ADMIN_TOKEN_LIFETIME` (168h) and an over-cap mint is a 400,
+   not a clamp (owner ruling 2026-12-05). Then mint, named after its
+   consumer:
 
    ```bash
-   # human-executed — UA2: mint the gpu-Coder CI token (server max
-   # lifetime, OQ6 — the 30-day CLI default is the monthly-401 trap)
+   # human-executed — UA2: mint the gpu-Coder CI token as the non-Owner ci
+   # user (owner ruling 2026-12-05). coder login runs as the operator: only
+   # an Owner may mint for another user. Omitting --lifetime would land the
+   # token on CODER_DEFAULT_TOKEN_LIFETIME, 168h.
    export CODER_URL=https://coder.spencerslab.com
    coder login
-   coder tokens create --name forgejo-coder-template-push --lifetime <server-max-lifetime>
+   coder tokens create --user ci --name forgejo-coder-template-push --lifetime 1y
    ```
+
+   The `--scope` narrowing of §4 is optional here too, with the same
+   unverified status.
 
 2. Place the vault on the prod-stage repo (Settings → Actions): the repo
    secret `CODER_SESSION_TOKEN` = the minted token; the repo var
@@ -383,10 +414,17 @@ stated as answers:
   posture).
 - **Per-template isolation.** The `fail-fast: false` matrix: one
   template's red does not cancel its siblings' pushes.
-- **Tokens are minted at the server's max lifetime (OQ6).** The CLI's
-  30-day default is the monthly-401 trap; rotation is the same move —
-  re-mint (UA1/UA2) and overwrite the vault secret, the next run uses
-  the new token immediately.
+- **Tokens ride a non-Owner `ci` user, minted `--lifetime 1y` (OQ6; owner
+  ruling 2026-12-05).** A mint without `--lifetime` lands on the server's
+  `CODER_DEFAULT_TOKEN_LIFETIME` = 168h, and any token whose owner holds the
+  Owner role is capped at `CODER_MAX_ADMIN_TOKEN_LIFETIME` = 168h — 7 days —
+  with an over-cap mint refused by a 400 rather than clamped. An
+  Owner-minted CI token therefore dies weekly and the lane 401s weekly. The
+  cap keys on the token owner's roles, so the CI token belongs to a non-Owner
+  `ci` user (UA1/UA2), whose cap is `CODER_MAX_TOKEN_LIFETIME` — 100 years by
+  default — where a 1-year mint lands. Rotation is the same move: re-mint as
+  that user and overwrite the vault secret, the next run uses the new token
+  immediately.
 - **`--ignore-lockfile` is pinned (no lockfile shipped).** Neither
   template dir ships a `.terraform.lock.hcl`; the flag is a no-op if a
   lockfile appears later, so it stays.

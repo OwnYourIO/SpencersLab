@@ -22,9 +22,12 @@
 #
 # Trigger. The push arm died with the C15 re-aim: main-sync.yaml calls
 # this workflow on its prod-main fan (the fan entry, main-sync.yaml
-# :167-185 — the call is unconditional: no with: inputs, no path gate at
-# the call site; the called workflow needs none — its detection reads the
-# event payload + the per-object state-tag ledger), and path filtering
+# :174-202 — the call forwards nothing: no with: inputs, no path gate at
+# the call site, and the called workflow needs none — its detection reads the
+# event payload + the per-object state-tag ledger. It is not unconditional on
+# WHEN: the owner ruling 2026-12-05 put the fan entry behind
+# build-containers, because the templates published here reference the images
+# that lane publishes), and path filtering
 # lives in the derive-latest detection instead (this gate: charts/coder/
 # coder-templates/ + a main.tf, cut -d/ -f4). The workflow_dispatch
 # hatch with the select input (an empty list pushes nothing) keeps its
@@ -133,8 +136,13 @@ on:
         default: ''
         type: string
   # C15/D56: the push arm died — main-sync.yaml's prod-main fan calls
-  # this workflow (the fan entry, main-sync.yaml:167-185); path
-  # filtering lives in the per-object ledger detection instead. The dispatch
+  # this workflow (the fan entry, main-sync.yaml:174-202); path
+  # filtering lives in the per-object ledger detection instead. That fan
+  # entry needs build-containers (owner ruling 2026-12-05): a fan fire
+  # pushes only once the images these templates reference are published,
+  # a red containers lane holds the publish, and this lane's own ledger
+  # re-covers the lag on the next fan. The dispatch hatch is a standalone
+  # fire, not a fan member, so it waits on nothing. The dispatch
   # lane keeps its escape-hatch shape (the dev-side leg) under the unified
   # name; the call default is empty, so every fan fire is today's
   # detection (D27 — main-sync forwards nothing).
