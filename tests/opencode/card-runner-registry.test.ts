@@ -1337,6 +1337,113 @@ describe("g16: pipeline_reconcile_state read leg — shape, cap, liveness, links
     }
   });
 
+  it("a cap-fitting answer that skipped Form reads discloses them through the notes home: no overflow, no leaked counts, the closed key set plus notes, formsSkipped named (C01 review m-f)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      // A cap that fits the whole disclosed answer isolates the m-f law from the
+      // ladder: the full rung fits here, so the only question is whether the
+      // skipped tail is disclosed on the answer that ships (pre-m-f it was not).
+      await o.env.fs.writeFile(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ reconcileByteCap: 65536 }));
+      const fetchStub = stubFetch(activeProbeResponder(null));
+      try {
+        // The m-d fixture shape without the padding: 10 row-holders (touched,
+        // unbounded) + 45 inventory sessions -> 40 reads, 15 skipped.
+        const { ctx, seen } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          formList: () => [],
+          sessionList: () => ({
+            data: [
+              ...Array.from({ length: 10 }, (_, i) => ({ id: `ses_h${i}`, title: `holder ${i}`, time: { updated: Date.now() } })),
+              ...Array.from({ length: 45 }, (_, i) => ({ id: `ses_x${i}`, title: `inventory ${i}`, time: { updated: Date.now() } })),
+            ],
+          }),
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        for (let i = 0; i < 10; i++) {
+          const id = `card${String(i).padStart(2, "0")}`;
+          writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
+            cardId: id, slug: `cf-9-mf${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
+            lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
+            startedAt: now - 60_000, sessionLink: null,
+          }));
+        }
+        const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        assert.equal(seen.formListSessions.length, 40, "the same 40-read bound governs — the disclosure changes what a fitting answer SAYS, not what is read");
+        const p = payloadOf(r);
+        assert.notEqual(p.overflow, true, "an answer that fits under the cap never carries the overflow flag");
+        assert.deepEqual(
+          Object.keys(p).sort(),
+          ["cards", "config", "notes", "scope", "server", "sessions"],
+          `the fitting answer keeps the closed set plus the existing notes home — the disclosure introduces no new top-level key — got ${JSON.stringify(Object.keys(p).sort())}`,
+        );
+        for (const k of ["registryCount", "runningCount", "awaitingCount", "sessionsCount", "cardsCount"]) {
+          assert.ok(!(k in p), `the five flat counts stay the overflow shape's property — ${k} must not ride a fitting answer`);
+        }
+        assert.ok(p.notes.some((note: string) => /formsSkipped=15\b/.test(note)), `the skipped tail is disclosed on the FITTING answer — got ${JSON.stringify(p.notes)}`);
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("the fit is measured on the DISCLOSED answer, not the bare body: a cap between body and body+note takes the ladder with overflow, a named rung and formsSkipped (C04 deviation 1)", async () => {
+    const o = await makeEnv();
+    try {
+      mkdirSync(path.join(o.env.runtimeDir, ".pipeline", "runs"), { recursive: true });
+      await o.env.fs.writeFile(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ reconcileByteCap: 65536 }));
+      const fetchStub = stubFetch(activeProbeResponder(null));
+      try {
+        const { ctx } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          formList: () => [],
+          sessionList: () => ({
+            data: [
+              ...Array.from({ length: 10 }, (_, i) => ({ id: `ses_h${i}`, title: `holder ${i}`, time: { updated: Date.now() } })),
+              ...Array.from({ length: 45 }, (_, i) => ({ id: `ses_x${i}`, title: `inventory ${i}`, time: { updated: Date.now() } })),
+            ],
+          }),
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const now = Date.now();
+        for (let i = 0; i < 10; i++) {
+          const id = `card${String(i).padStart(2, "0")}`;
+          writeFileSync(path.join(o.env.runtimeDir, ".pipeline", "runs", `${id}.json`), JSON.stringify({
+            cardId: id, slug: `cf-9-fl${i}-feat-r`, sessionID: `ses_h${i}`, variant: "agent-board-coord-local",
+            modelTier: null, board: "AI-Dev", stage: "Build", stageStatus: "running", location: null,
+            lastEvent: "claim", lastHeartbeat: now - 1000, handoffAt: null, abandonedAt: null, releasedAt: null,
+            startedAt: now - 60_000, sessionLink: null,
+          }));
+        }
+        const fit = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        assert.notEqual(payloadOf(fit).overflow, true, "phase 1 control: the disclosed answer fits the wide cap and ships whole");
+        const disclosed = JSON.stringify(payloadOf(fit)).length;
+        assert.ok(disclosed > 4096, `phase 1 must measure a real disclosed payload to size the trap — got ${disclosed} bytes`);
+        // The trap: the bare full-body is smaller than the disclosed answer by the
+        // note's own bytes (>1), so a cap of disclosed-1 admits the body and refuses
+        // the disclosed answer. Measuring the BARE body (the pre-C04 law) would ship
+        // it whole here; overflow:true at this cap IS the pin.
+        await o.env.fs.writeFile(path.join(o.env.runtimeDir, ".pipeline", "config.json"), JSON.stringify({ reconcileByteCap: disclosed - 1 }));
+        const r = await spec.execute({ action: "read", scope: "all" }, { session: { id: "ses_self" } });
+        const p = payloadOf(r);
+        assert.equal(p.overflow, true, "the fit test measures the answer the caller receives — a body-sized fit would push a disclosed answer past the cap once the note lands");
+        assert.ok(p.notes.some((note: string) => /rung=cardsOnly\b/.test(note)), `the trap cap falls to the all-scope ladder and the rung is named — got ${JSON.stringify(p.notes)}`);
+        assert.ok(p.notes.some((note: string) => /formsSkipped=15\b/.test(note)), "the rung notes carry the same skipped count the disclosure carries");
+        assert.ok(JSON.stringify(p).length <= disclosed - 1, `the rung answer honours the trap cap (${disclosed - 1} bytes)`);
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
   it("every cardLink is https://wekan.spencerslab.com/b/<board_id>/ai-dev/<card_id> — branch==slug, remote from the .git fixture, prUrl from the forge leg, and no /cards/ URL ever appears (C01 AC6)", async () => {
     const o = await makeEnv();
     try {
@@ -1878,6 +1985,113 @@ describe("g18: pipeline_reconcile_state rename — mounted session.update first,
       const r = await spec.execute({ action: "rename", sessionID: "ses_x", title: "t" }, { session: { id: "ses_self" } });
       assert.equal(seen.sessionUpdateCalls.length, 1);
       assert.notEqual(r.renamed, true, "a throwing mounted update reports the failure honestly");
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("second store: a resolvable session directory fires the PUT /api/git/worktrees/title leg with the title and by:'agent', and stores gains branch.description (C03 m1, AC2)", async () => {
+    const o = await makeEnv();
+    try {
+      const fetchStub = stubFetch((url: string) => (url.includes("/api/git/worktrees/title") ? { json: { applied: true } } : { json: {} }));
+      try {
+        const { ctx, seen } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          sessionUpdate: () => ({ id: "ses_x", title: "cf-164 renamed" }),
+          getSession: async () => ({ location: { directory: "/tmp/wt-cf164" } }),
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const r = await spec.execute({ action: "rename", sessionID: "ses_x", title: "cf-164 renamed" }, { session: { id: "ses_self" } });
+        const put = fetchStub.calls.find((c) => c.method === "PUT" && c.url.includes("/api/git/worktrees/title"));
+        assert.ok(put, `the sanctioned second-store PUT fires when the session's directory resolves — got: ${JSON.stringify(fetchStub.calls.map((c) => `${c.method} ${c.url}`))}`);
+        assert.ok(put.url.startsWith("http://127.0.0.1:3000/api/git/worktrees/title"), `the PUT rides the OpenChamber server's git leg — got ${put.url}`);
+        assert.ok(put.url.includes(`directory=${encodeURIComponent("/tmp/wt-cf164")}`), "the PUT is aimed at the directory of the session being renamed — the caller passes no operand to aim a git write at another checkout (deviation 4)");
+        assert.ok(put.body.includes("cf-164 renamed") && put.body.includes('"by":"agent"'), `the body carries the title and the agent-shadow by (a later user rename may replace an agent shadow) — got ${put.body}`);
+        assert.equal(r.renamed, true);
+        assert.equal(r.via, "session.update", "the mounted seam stays the store-1 route while the HTTP leg writes only the second store");
+        assert.deepEqual(r.stores, ["session.title", "branch.description"], "an applied:true answer names the second store in stores");
+        assert.ok(!r.notes.some((n: string) => n.includes("not attempted")), "the leg ran, so no not-attempted note rides the answer");
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("second store short-circuit: a user-authored branch description (applied:false) is never overwritten — one PUT, a named user-description note, and stores omits branch.description (C03 m1, AC2)", async () => {
+    const o = await makeEnv();
+    try {
+      const fetchStub = stubFetch((url: string) => (url.includes("/api/git/worktrees/title") ? { json: { applied: false, by: "user" } } : { json: {} }));
+      try {
+        const { ctx } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          sessionUpdate: () => ({ id: "ses_x", title: "t" }),
+          getSession: async () => ({ location: { directory: "/tmp/wt-userdesc" } }),
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const r = await spec.execute({ action: "rename", sessionID: "ses_x", title: "t" }, { session: { id: "ses_self" } });
+        assert.equal(fetchStub.calls.filter((c) => c.method === "PUT").length, 1, "no retry-overwrite against the refusing server — exactly one PUT");
+        assert.equal(r.renamed, true, "the record rename landed — a store-2 refusal is a note, not a verdict change (a caller that saw renamed:false would re-rename an already-renamed session)");
+        assert.deepEqual(r.stores, ["session.title"], "the untouched second store is absent — stores names only what moved");
+        assert.ok(r.notes.some((n: string) => n === "worktree task title left as-is: the branch carries a user-authored description"), `the answer says so — got ${JSON.stringify(r.notes)}`);
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("an unresolvable session directory is named in notes, never silently dropped: renamed stays true, stores stays session.title, no worktree PUT is issued (C03 m1)", async () => {
+    const o = await makeEnv();
+    try {
+      const fetchStub = stubFetch(() => ({ json: {} }));
+      try {
+        const { ctx } = fakeSetupCtx({
+          runtimeDir: o.env.runtimeDir,
+          sessionUpdate: () => ({ id: "ses_x", title: "t" }),
+          // A real record carrying no location.directory: the join key store 2 needs is absent,
+          // so the honest answer is a named note — silence would read as "no worktree exists".
+          getSession: async () => ({ id: "ses_x" }),
+        });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const r = await spec.execute({ action: "rename", sessionID: "ses_x", title: "t" }, { session: { id: "ses_self" } });
+        assert.equal(r.renamed, true, "the record rename already happened; an unresolvable store is a note, not a false renamed:false");
+        assert.deepEqual(r.stores, ["session.title"]);
+        assert.ok(r.notes.some((n: string) => n === "worktree task title not attempted (no directory on the session record)"), `the miss is named — got ${JSON.stringify(r.notes)}`);
+        assert.equal(fetchStub.calls.filter((c) => c.method === "PUT").length, 0, "no directory means no git write");
+      } finally {
+        fetchStub.restore();
+      }
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it("a mounted session.update that THROWS is the verdict: renamed:false with one mounted call and zero HTTP rename calls — no fall-through past the seam (C03 deviation 5, review m2)", async () => {
+    const o = await makeEnv();
+    try {
+      // The transport SUCCEEDS here on purpose. With a dead transport (the truthful-degrade arm above)
+      // a fall-through implementation would ALSO answer renamed:false, so that arm cannot distinguish
+      // the rule; here a fall-through would reach renamed:true through the port — only this shape pins it.
+      const fetchStub = stubFetch(() => ({ json: {} }));
+      try {
+        const { ctx, seen } = fakeSetupCtx({ runtimeDir: o.env.runtimeDir, sessionUpdate: () => { throw new Error("seam refused"); } });
+        await setupBounded(ctx);
+        const spec = seen_spec(ctx, "pipeline_reconcile_state");
+        const r = await spec.execute({ action: "rename", sessionID: "ses_x", title: "t" }, { session: { id: "ses_self" } });
+        assert.equal(r.ok, false);
+        assert.equal(r.renamed, false, "the seam's throw is the verdict — a fall-through could write through a stream that never fans out to the UI and still report success (the AC3 false positive)");
+        assert.match(String(r.reason), /session\.update failed/, "the reason names the seam's own failure, not a transport status");
+        assert.equal(seen.sessionUpdateCalls.length, 1, "exactly one mounted call decides the verdict");
+        assert.equal(fetchStub.calls.filter((c) => c.method === "PATCH" || c.method === "PUT").length, 0, "zero HTTP rename calls: no title-route PATCH fall-through, and no store-2 PUT after a record rename that never happened");
+      } finally {
+        fetchStub.restore();
+      }
     } finally {
       await o.cleanup();
     }

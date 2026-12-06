@@ -143,8 +143,10 @@
 // C13 forge-awareness leg), registry-store.ts + registry.ts + firewall.ts
 // (the C14 run registry: durable rows + cutover seed + tick verdicts, the
 // registration verbs + join + publisher, the zombie guard + wake + event
-// pump) — their store seams arrive injected, the atomic row write stays
-// single-homed in detect.ts. Star shape: the legs import the core leg
+// pump), reconcile.ts (the cf-164 session-state read + the reconcile write legs,
+// re-homed out of registry.ts at C04 as a pure move) — their store seams arrive
+// injected, the atomic row write stays single-homed in detect.ts. Star shape: the
+// legs import the core leg
 // (and the localIso
 // leaf, whose single home is this file per cf96-tz t2) — never a sibling
 // leg; this file is the barrel: the never-throw setup, the registrations,
@@ -162,7 +164,8 @@ import { clearQuestionRecord, handleFormCreated, readQuestionRecord, recordQuest
 import { hashCardProjection, projectCard, readCardStore, retireCardStore, writeCardStore } from "./detect.ts";
 import { fetchPullsDelta, forgeTickPass, lookupForgePr } from "./forge.ts";
 import { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./registry-store.ts";
-import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, readReconcileState, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
+import { claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes, buildVerbSpecs } from "./registry.ts";
+import { readReconcileState } from "./reconcile.ts";
 import { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 import { elapsedJumpChecked } from "./clock.ts";
 import { handleCompaction, recordCompactionFailure, HANDOFF_ENTRY_KEY } from "./compaction.ts";
@@ -628,7 +631,13 @@ export { cutoverSeedFromLocks, refreshAndClassify, scanRegistry } from "./regist
 // direct import; all of these are hoisted function declarations, so the
 // cross-cycle bindings are live well before any call).
 export { appendRunAudit, getSessionSafe, listRunRows, nowOf, readRowSync, registryView, RUN_STALE_MS, recordTerminal, recordTimeUpdated, safeName, writeRunRow } from "./registry-store.ts";
-export { buildVerbSpecs, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, readReconcileState, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
+export { buildVerbSpecs, callingSession, claimRun, enrichTracked, joinRun, publishAgentHash, publishObservedHashes, registryStatus, releaseRun, RUN_RELEASE_OUTCOMES, snapshotRowHashes } from "./registry.ts";
+// cf-164 C04 (the reconcile re-home): the session-state read and its write-leg
+// dispatcher move to their own leg. The registry leg keeps the verb specs and
+// imports reconcileAction off the barrel (star shape — a leg reaches another leg
+// only through here); both are hoisted function declarations, so the cross-cycle
+// read is live well before any call.
+export { readReconcileState, reconcileAction } from "./reconcile.ts";
 export { GUARDED_TOOLS, RUN_SUPERSEDED_STOP, WAKE_AGENTS, handleEvent, kickClassifyPass, makeFirewallGuard, wakeOnRelease } from "./firewall.ts";
 // C15 (the retirement re-home): the clock leg's jump-checked helper, the
 // compaction contract, the commands, and the dead-run alert/forensics legs

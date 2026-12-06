@@ -53,9 +53,9 @@ export const DEFAULT_CLOCK_JUMP_TOLERANCE_MS = 60000;
 // to what the verb's OWN default answer costs: 8192 predates the slim record's
 // ruled field set and could not carry six running rows (measured 8.4 KB), which
 // would shed every session — including the pending Form that answering matrix
-// row 1 in one call is the verb's reason to exist. 16384 carries ~13 running rows
-// on that arithmetic and still sits an order of magnitude below the ~216 KB
-// board read this verb replaces.
+// row 1 in one call is the verb's reason to exist. 16384 carries 9-10 running
+// rows once every row carries a coord session (measured), and still sits an order
+// of magnitude below the ~216 KB board read this verb replaces.
 export const DEFAULT_RECONCILE_BYTE_CAP = 16384;
 // The lease-era survivors (C15 config consolidation): the board titles the
 // Timeout-move leg resolves against. Titles repeat across swimlanes, so the
