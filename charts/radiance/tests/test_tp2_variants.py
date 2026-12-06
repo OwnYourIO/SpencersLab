@@ -180,7 +180,9 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
     q27 kv-pair precedent 2). [2026-12-02 owner ruling, dated: fn↔radiance-i4r
     is 3 now — the ruled seqs delta (12 at D24, 20 since 2026-12-03 D26; the
     delta COUNT the rows carry is what this leg pins, and the raise leaves it
-    3).] The fifth-leaf refusal the plants exercise
+    3). [2026-12-05 D35, dated: fn↔radiance-i4r is 4 again (seqs re-authored at
+    4) and fn↔radiance-long-context is 5 (the depth lane's first authored value);
+    the rows' counts are the data this leg pins.] The fifth-leaf refusal the plants exercise
     per pair is asserted here once more through the data channel: a planted
     off-set axis (row["fifth_plant"] — seqs unless the row's own leaves own
     seqs) lands OUTSIDE the declared set. All pairs green at once, or the
@@ -206,9 +208,9 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
         authored = len(moved) + len(added) + 1  # +1: the folded served identity (D1/D2)
         assert authored == row["authored"], (
             f"cf-161 C04 AC1: [{base}↔{var}] states {authored} authored differences, want the "
-            f"ruled {row['authored']} (q27 3 / radiance-i4r 3 since 2026-12-02 / "
-            "radiance-long-context 4 / q27 kv-pair 2) — counts are DATA, drift is a ruling, "
-            "not a fix"
+            f"ruled {row['authored']} — the rows' counts are DATA (D35: fn↔i4r 4, "
+            "fn↔long-context 5; the leg's docstring carries the era list), drift is a "
+            "ruling, not a fix"
         )
         plant_env, plant_val = row.get("fifth_plant", (R.ENV_PREFIX + "MAX_NUM_SEQS", "4"))
         fifth = R.pair_fold_diff(base, var, var_env={plant_env: plant_val})

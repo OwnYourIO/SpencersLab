@@ -191,11 +191,14 @@ TABLE = {
     # predates it; the rework sixth mirrors fn (D12).
     "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
-    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("120Gi", "120Gi"),
+    # [2026-12-05 owner ruling D35, dated]: replicas cells move with the boot-
+    # lane flip — i4r 1 -> 0 (RESTS), long-context 0 -> 1 (default boot); the
+    # exactly-ONE-110+-class law is unchanged, only the identity (D29 era).
+    "radiance-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("120Gi", "120Gi"),
                      "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     # C04's depth lane: fn's pack at the DOUBLED window — the first per-lane
     # RADIANCE_MAX_MODEL_LEN divergence in the fleet (524288 via yarn:2).
-    "radiance-long-context": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
+    "radiance-long-context": {"tp": "2", "claim": "2", "replicas": 1, "mem": ("110Gi", "110Gi"),
                               "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9",
                               "ctx": "524288"},
 }
@@ -225,7 +228,7 @@ for lane, want in TABLE.items():
                     "(the claim COUNT is the TP shape and never moved; the pool KEY is per-lane since "
                     "cf-161 C04: TP1 lanes ride the W7900 pool, TP2 lanes the R9700 pool)")
     if str(ctrl.get("replicas")) != str(want["replicas"]):
-        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} ([2026-12-03 D29]: i4r alone boots; the rest park)")
+        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} ([2026-12-05 D35]: long-context alone boots (i4r rests); the rest park)")
     envs = {e.get("name"): str(e.get("value")) for e in cont.get("env") or []}
     if envs.get("RADIANCE_TP") != want["tp"]:
         errs.append(f"{lane}: RADIANCE_TP {envs.get('RADIANCE_TP')!r}, want {want['tp']!r}")
@@ -268,7 +271,7 @@ if want p4; then
   # rulings — the q27 trio rides the 40Gi band (D27) and the replicas law is
   # D29's (fn rests 0, i4r boots 1, five park). Comparison logic byte-identical;
   # this string is the ok-line's display truth, never a check.
-  ok "p4: the four relocated lanes carry EXACTLY the Q9 pair table (110/110, 40/40, 110/110, 40/40; replicas per [2026-12-03 D29]: fn 0, i4r 1, the rest 0) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
+  ok "p4: the four relocated lanes carry EXACTLY the Q9 pair table (110/110, 40/40, 110/110, 40/40; replicas per [2026-12-05 D35]: fn 0, long-context 1, the rest 0 — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
 fi
 
 # --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----

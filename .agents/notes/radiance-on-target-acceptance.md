@@ -288,6 +288,23 @@ written history and the card-path truth inside it stands:
   mlock2/RLIMIT refusals, 61.51 GiB pinned by the serve process with node
   Unevictable 61.53 GiB corroborating. The next sync carries D33 + D34
   together — the PRE-LEG read runs there (seqs 8 rides the same wave).]
+  [2026-12-05 cf-161 D35 dated rider — the honest consequence: the flip
+  moved the default-boot identity to radiance-long-context (i4r replicas
+  1 -> 0), so with i4r at 0 the D33 ram PRE-LEG STILL has no subject —
+  the ram/120Gi shape boots only if the owner scales i4r up manually.
+  The next sync boots LONG-CONTEXT; its boot expectation list: (1) the
+  placement line echoes disk (authored), NO ram echo anywhere; (2) zero
+  mlock2/RLIMIT refusals and GiB-scale VmLck — the D18 receipts read on
+  any lane; (3) the rope line echoes yarn:2 and the 524288 window prints
+  — this lane's first default-boot print also feeds the U-2/U-3 asks;
+  (4) `--max-num-seqs 4` echoes with its auto-derivatives consistent
+  (queue line 8x4=32, --max-n 8 at its floor, checkpoint slots auto 9/seq
+  = 36, print-adjudicated); (5) the M print reads against the lane's own
+  bar 4 — the predicted ~4.2 CLEARS it (the G2 [4,8) shortfall window is
+  pre-D35 bar-8-era record); (6) boot duration in the disk-era class,
+  not the ram +12-40 s class. The ram PRE-LEG stays open until an owner
+  i4r scale-up (the (seqs 8...) phrase above is same-day era record —
+  D35 moved both class lanes' envs to authored 4).]
 - The in-pod twin above stays right: for the card pin the no-charge
   truth stands untouched; for the swap-lock, /proc/1/limits now reads
   "capability requested, inert in this pod shape, the 8 MiB soft limit

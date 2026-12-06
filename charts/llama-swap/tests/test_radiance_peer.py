@@ -52,7 +52,10 @@ def test_t1_gpu_peers_radiance_block_exact():
     under the higher-wins polarity), no apiKey (D8 keyless). [2026-12-03 D28,
     dated: the proxy is the gpu-radiance-i4r Service DNS — owner route flip,
     the fleet id serves from the i4r lane; the literal below rides the
-    evidence single-source, EXPLORE D28 §1.]"""
+    evidence single-source, EXPLORE D28 §1. [2026-12-05 owner ruling D35,
+    dated: the boot-lane flip moves the generic id to the LONG-CONTEXT svc —
+    i4r rests (replicas 0); the literal below is re-pinned, the D28 era above
+    is record; ids/timeouts/floor/keyless unchanged.]"""
     cfg = L.rendered_config("gpu")
     peers = _peers(cfg)
     assert "radiance" in peers, (
@@ -69,11 +72,12 @@ def test_t1_gpu_peers_radiance_block_exact():
         f"cf-160 C02 T1: peer proxy {peer.get('proxy')!r} carries a /v1 suffix — the request "
         "path is appended verbatim, a suffix would double-prefix every route"
     )
-    assert peer.get("proxy") == "http://gpu-radiance-i4r.default.svc.cluster.local:8000", (
-        "cf-160 C02 T1 / [2026-12-03 D28]: proxy is not the gpu-radiance-i4r Service cluster DNS — "
-        "the D28 route flip serves the fleet id from the i4r lane (appset name law: gpu + appName "
-        "radiance-i4r); a gpu-ai- or bare-gpu-radiance host here is a stale hop (EXPLORE D28 §1: "
-        "the fn svc has no other router consumer)"
+    assert peer.get("proxy") == "http://gpu-radiance-long-context.default.svc.cluster.local:8000", (
+        "cf-160 C02 T1 / [2026-12-05 owner ruling D35]: proxy is not the gpu-radiance-long-context "
+        "Service cluster DNS — the D35 boot-lane flip serves the fleet id from the long-context "
+        "lane (i4r rests; appset name law: gpu + appName radiance-long-context); a gpu-ai-, bare-"
+        "gpu-radiance- or D28-era gpu-radiance-i4r host here is a stale hop (the dedicated "
+        "peers.radiance-i4r key, not this one, owns that svc)"
     )
     assert peer.get("models") == [SERVED_ID], (
         f"cf-160 C02 T1: models {peer.get('models')!r} must be exactly [{SERVED_ID!r}] — "

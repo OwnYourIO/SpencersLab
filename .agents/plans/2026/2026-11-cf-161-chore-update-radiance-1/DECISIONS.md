@@ -707,6 +707,32 @@ SCOUT FINDINGS (EXPLORE §D34, +458, 2026-12-05):
    Carried: NIT-2 one-char bracket fix rides next test-lane touch; next seqs move = env line
    authored fresh by a future owner ruling; boot print (~8.4) adjudicates PROVISIONAL + PIN.
 
+## D35 (2026-12-05): boot-lane flip + seqs 4 + generic route to long-context — owner ruling
+
+Owner ruled after the first real workload days: (1) radiance-i4r replicas 1->0 (RESTS),
+radiance-long-context 0->1 — the default-boot lane becomes the YaRN-x2 long-context lane;
+the exactly-one-110+-class-boot law (D29) is PRESERVED, only the identity moves. (2) BOTH
+lanes capped to 4 sessions ("on a real workload performance degrades after that"): each
+AUTHORS RADIANCE_MAX_NUM_SEQS="4" (below fallback => the ENV_DEFAULTED/D-20 law requires
+authoring — the D34 retirement re-authorizes upward for i4r as era record); fleet seqs no
+longer uniform: [2026-12-05 review-R1 count fix — five compose the fallback 8, these two
+author 4; fleet is seven] (3) llama-swap peers.radiance (generic public id
+qwen3.8-flash-next-radiance) re-points from the i4r svc to the long-context svc — the D28
+mechanism holds (engine ignores model field, echo-only); the dedicated peers.radiance-i4r
+stays at the i4r svc and goes endpointless while i4r rests — exactly the D28-era fn class,
+symmetric, owner-accepted. Honest consequence carried to the console: with i4r at 0 the D33
+ram PRE-LEG STILL has no subject — ram boots only if the owner scales i4r up manually.
+LANDED as D35-WAVE (2026-12-05): render delta exactly 8 lines (5 lanes byte-identical);
+review R1 CHANGES_REQUESTED (one class: fleet-count prose — fleet is SEVEN, five compose 8 /
+two author 4; + receipt_gate D34-era comments + recurring :215 docstring; + D34-carried
+bracket finally machine-repaired, scan bonus closed 2 unreported unclosed brackets) -> R2
+APPROVED machine-verified (token-stream + opcode walks: comment-only churn; render equality).
+Battery 392P/0F + 521P/9S, guards green, M9/python+bash twins moved together. Structural
+upgrade: D29 boot leg re-sensed to derive boot-lane identity from spec flags (survives the
+next flip); laws banked: bracket-count scan in comment-heavy batteries; rider-append
+convention (close the outer bracket before opening a new one) + ~10 one-char closes ride the
+next test-lane touch.
+
 ## Owner batched round — dispositions (2026-11-30)
 
 - 2026-11-30 human **Q1 (catalog ladder) — RULED, recommendation adopted VERBATIM**: the

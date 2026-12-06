@@ -215,3 +215,15 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   remaining reds are dev-side SHAPE, run the fix as a plant, prove the exact green, restore
   by md5, and hand the plant's diff as the remedy — the battery stays honest (2F/390P named)
   while the close-path is demonstrated, not asserted.
+- [test D35 wave, 2026-12-05, two records]: (1) **shared-fixture re-pins cross suite boundaries —
+  the battery is the net**: the evidence/radiance-peers-expected.yaml proxy move (a llama-swap-side
+  fixture) silently reddened radiance's test_peers_stability, which reads the SAME evidence file;
+  the mid-wave single-suite green was real but stale an edit later. Law: after touching any file
+  under charts/llama-swap/tests/evidence/, BOTH suites re-run before any hand-back — the final
+  battery caught it, zero hand-back contamination. (2) **identity is DATA, law is structure**: the
+  D29 exactly-one-boot leg hardcoded radiance-i4r; the D35 flip moved the IDENTITY while the LAW
+  held. The leg now derives the expected booted lane from the spec dict's resting flags + the 110+-
+  class band, so the next identity move heals the leg instead of breaking it — the same
+  derive-don't-pin law the pair-law rows already follow. Teeth re-proved it end-to-end (plant a
+  foreign replica count -> exactly the right legs redden).
+- [test D35 review round, 2026-12-05, one record]: **machine-check your bracket claims before claiming a nit closed** — the D34-round docstring edit at receipt_gate.py:41 left an unmatched `])` that rode through two waves until the reviewer's machine scan named it; prose-patch waves touch comment-bracket-heavy sites and a one-char class slips every AST gate (comments never parse). Law: any wave that edits a bracketed comment runs the cheap AST-docstring count scan (open==close per docstring, whole file) as part of its own battery — the five-line script is in this round's session; add it to the standing battery for comment waves.

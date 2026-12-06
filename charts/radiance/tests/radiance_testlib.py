@@ -981,11 +981,19 @@ I4R_NGRAM_PLACEMENT = "ram"
 # [2026-12-05 D34: the lane's value DOWN to 8 — the fallback byte; per the
 # ENV_DEFAULTED law that retires its env line too, so NO lane authors a seqs
 # env again and all seven bars ride the fallback; the D24-D33 env window is
-# record.]
+# record.] [2026-12-05 D35, dated: RE-AUTHORED — the owner capacity cap
+# ("performance degrades after 4" on a real workload) puts the value BELOW the
+# fallback, and the same ENV_DEFAULTED law now requires the env line again
+# (D34's reverse move, moved forward: the projection is lawful in both
+# directions). The fleet is NO LONGER seqs-uniform: FIVE lanes compose the
+# fallback 8, TWO (i4r, long-context) each author 4 [2026-12-05 D35, dated
+# count fix: this rider's first draft said "six lanes at the fallback" — that
+# counted the two capped lanes twice; seven = five + two is the fleet truth];
+# "the ONLY lane authoring" above is D24-D34 era.]
 # Pool math unchanged:
 # the worst-case full-length overcommit is accepted on the owner's
 # observation, not funded by new pool capacity.
-I4R_MAX_NUM_SEQS = "8"   # [2026-12-05 D34, dated: owner CAPACITY ruling after the
+I4R_MAX_NUM_SEQS = "4"   # [2026-12-05 D34, dated: owner CAPACITY ruling after the
                          # 23:05:00Z KV-saturation event (preemptions GAUGE 0->2, total 3 per
                          # vllm:num_preemptions_total, KV peak
                          # 0.98, aggregate 200-260 -> 72-86 tok/s, self-recovered;
@@ -1004,7 +1012,15 @@ I4R_MAX_NUM_SEQS = "8"   # [2026-12-05 D34, dated: owner CAPACITY ruling after t
                          # trap); the config still composes 8 through the FORM
                          # fallback and the fold leaf dissolves (values equal).
                          # Era record: 12 at D24, 20 at D26 above — the only
-                         # env-authoring window this lane ever had.]
+                         # env-authoring window this lane ever had. [2026-12-05 D35,
+                         # dated: owner capacity cap after real-workload days —
+                         # "performance degrades after 4" — value 8 -> 4, BELOW
+                         # the fallback so the env line is RE-AUTHORED (the
+                         # ENV_DEFAULTED/D-20 law requires it; the D34 retirement
+                         # stands as era record). The receipt bar follows to 4
+                         # (D-16 read-don't-write); 4 slots make the D34
+                         # saturation class structurally impossible on this
+                         # lane. The lane RESTS meanwhile (replicas 0, D35).]
 I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
 #                                       held while NO catalog row carries the id (no route can
 #                                       select a priority the catalog does not offer)
@@ -1030,6 +1046,11 @@ LONGCTX_CTX = 524288                    # authored DATA (env line + one ctx cons
 LONGCTX_ROPE = "yarn:2"                 # the lane's ONLY rotary override (D1/D2); quoted in the
 #                                       rendered YAML — bare `rope-scaling: yarn:2` is a YAML
 #                                       "mapping values" shape (D2(c)), so tests pin the quoted byte
+LONGCTX_MAX_NUM_SEQS = "4"              # [2026-12-05 D35, dated: owner capacity cap —
+# "performance degrades after 4" on a real workload. The lane's FIRST authored
+# seqs line: BELOW the fallback 8, so the ENV_DEFAULTED/D-20 law REQUIRES the
+# env (absent-means-default would silently admit 8). Receipt bar follows to 4
+# (D-16). This lane now carries the default-boot replicas (D35 flip).]
 LONGCTX_PEER_FLOOR = 0                  # the ruled trio's default rung (D18's 3/0/0)
 LONGCTX_CATALOG_PRIOS = {"urgent": 3, "default": 0, "low": 0}
 LONGCTX_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
@@ -1129,7 +1150,10 @@ LANES = {
         # [2026-12-03 D29, dated]: False — the route flip (D28) moved the
         # fleet-default id onto this lane and the owner ruled its git default
         # 0 -> 1; this lane now BOOTS by default. The fn lane rests instead.
-        "resting": False,
+        # [2026-12-05 D35, dated]: True again — the owner moved the default-boot
+        # lane to radiance-long-context; this lane RESTS (replicas 0), its ruled
+        # shape (ram ngram, 120Gi, seqs 4) intact for a manual scale-up.
+        "resting": True,
     },
     LONGCTX_APP_NAME: {
         "release": LONGCTX_RELEASE,
@@ -1147,7 +1171,9 @@ LANES = {
         # fn's pack, byte-identical (D12): one served file on the PVC; the
         # marker-skip makes a co-boot a no-download — not a new pack.
         "pack": LONGCTX_PACK,
-        "resting": True,
+        # [2026-12-05 D35, dated]: False — the D29 default-boot identity moved
+        # to this lane (replicas 0 -> 1); the D35 generic-route home.
+        "resting": False,
     },
 }
 NEW_LANE_NAMES = tuple(LANES)
@@ -1164,14 +1190,23 @@ NEW_LANE_NAMES = tuple(LANES)
 # bytes — capture law, the D27 memory precedent — so ruled-table equality
 # replaces fixture equality for the replicas KEY alone), the resting/boot legs
 # in test_resting_lanes, and the shape leg there pinning the one-boot law.
+# [2026-12-05 D35, dated: the boot-lane IDENTITY moved (i4r 1 -> 0, long-context
+# 0 -> 1, owner ruling after the real-workload days); the exactly-ONE-110+-
+# class-boot law this dict encodes is UNCHANGED — fn 0 and the five zeros stand,
+# the booted slot just names a different lane. D29's own wording above is era.]
 D29_DEFAULT_REPLICAS = {
     "radiance": 0,               # the fn lane — rests by default since D29
     Q27_APP_NAME: 0,
     FLASH_TP1_APP_NAME: 0,
     Q27_TP2_APP_NAME: 0,
     Q27_I4R_APP_NAME: 0,
-    I4R_APP_NAME: 1,             # the D29 default-boot lane (D28's route home)
-    LONGCTX_APP_NAME: 0,
+    I4R_APP_NAME: 0,             # [2026-12-05 D35]: 1 -> 0 — the lane RESTS;
+                                 # ram ngram, the 120Gi pair and the authored
+                                 # seqs 4 stay intact as its boot shape
+    LONGCTX_APP_NAME: 1,         # [2026-12-05 D35]: 0 -> 1 — the default-boot
+                                 # lane identity MOVED here (the D29 law itself
+                                 # is PRESERVED: exactly ONE 110+-class lane
+                                 # boots by default; the five-zero shape holds)
 }
 
 # The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
@@ -1536,7 +1571,7 @@ ENV_OPTIONAL = {
 # line and moves that lane's receipt bar by itself. [2026-12-02: that future
 # arrived for radiance-i4r ALONE — the admission ruling D24 authors its seqs
 # 12, 20 since [2026-12-03, D26: the session-cap ruling]; the six fallback
-# lanes are unchanged. [2026-12-05 D34, dated: the law exercised in REVERSE —
+# lanes are unchanged (five since [2026-12-05 D35]). [2026-12-05 D34, dated: the law exercised in REVERSE —
 # the owner capacity ruling returned radiance-i4r's seqs value to the fallback
 # 8 and its authored env line RETIRED with it (the D24-D33 window is record);
 # every lane rides the fallback again, so both projection directions — off-
@@ -1699,13 +1734,17 @@ def i4r_profile() -> dict:
     ruled fourth — --ngram-placement disk -> ram (I4R_NGRAM_PLACEMENT), this lane
     only — so the refusal class shifts fourth -> fifth and the FLASH_PAIR_LAW row
     carries the same move as DATA. The band move (120Gi) rides resources, not
-    argv, and never joins this delta set. [2026-12-05 D34, dated: the seqs delta
+    argv, and never joins this delta set.] [2026-12-05 D34, dated: the seqs delta
     DISSOLVES — I4R_MAX_NUM_SEQS now EQUALS the fallback 8 (the owner capacity
     ruling). The profile still carries the --max-num-seqs KEY AT 8 (composed
     through the FORM fallback — the ENV_DEFAULTED projection emits NO env at a
     fallback-equal value, the D-20 law), and the fold compares rendered VALUES,
     so the seqs leaf leaves FLASH_PAIR_LAW with the row's dated re-rule. The
-    authored VALUE set returns to {kv, ngram} + identity.]"""
+    authored VALUE set returns to {kv, ngram} + identity.] [2026-12-05 D35,
+    dated: the seqs delta RE-FORMS — I4R_MAX_NUM_SEQS is 4, below the fallback,
+    so the env is authored again and the fold's seqs leaf returns (the pair-law
+    row carries it); authored values are {kv, seqs, ngram} + identity, three
+    values + id, the refusal class stays fifth.]"""
     return {**FULL_PROFILE, "--kv-cache-dtype": I4R_KV_DTYPE,
             "--max-num-seqs": I4R_MAX_NUM_SEQS, "--served-model-name": I4R_SERVED_ID,
             "--ngram-placement": I4R_NGRAM_PLACEMENT}
@@ -1716,9 +1755,16 @@ def longctx_profile() -> dict:
     smaller-KV input, the doubled window, the rotary override that makes the
     window legal, and the lane's own served id. A fifth moved value is the
     duplicated-profile class the fold criterion refuses; a missing rope byte
-    is the depth lane losing its own axis."""
+    is the depth lane losing its own axis. [2026-12-05 owner ruling D35, dated:
+    the capacity cap MAKES the refused fifth the ruled fifth — --max-num-seqs
+    4 (LONGCTX_MAX_NUM_SEQS, below the fallback so the env is authored, the
+    ENV_DEFAULTED/D-20 law) — this lane's first authored value delta after D34
+    left it profile-pure; the refusal class shifts fifth -> sixth and the
+    FLASH_PAIR_LAW row carries the move as DATA. The lane also becomes the
+    default-boot lane (D35 replicas flip).]"""
     return {**FULL_PROFILE, "--kv-cache-dtype": LONGCTX_KV_DTYPE,
             "--max-model-len": str(LONGCTX_CTX), "--rope-scaling": LONGCTX_ROPE,
+            "--max-num-seqs": LONGCTX_MAX_NUM_SEQS,
             "--served-model-name": LONGCTX_SERVED_ID}
 
 
@@ -2202,11 +2248,26 @@ FLASH_PAIR_LAW = {
     # value-leaf set and authored moves 4 -> 3. The 12/20 wordings above and at
     # the constant are the labeled RECORD of those rulings, never live data; a
     # seqs value off 8 is now an undeclared leaf and reddens the fold.
-    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "ngram-placement"},
-                                 "added_leaves": set(), "authored": 3,
+    # [2026-12-05 owner ruling D35, dated — the leaf RE-FORMS]: the capacity cap
+    # authors seqs 4 (< fallback, env back per ENV_DEFAULTED), so fn 8 <-> i4r 4
+    # is a rendered value delta again — max-num-seqs RE-JOINS the value leaves
+    # and authored moves 3 -> 4. The 3 of D34 is era. fifth_plant unchanged:
+    # the ctx axis stays outside every declared set of this pair.
+    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-num-seqs",
+                                                  "ngram-placement"},
+                                 "added_leaves": set(), "authored": 4,
                                  "fifth_plant": (ENV_PREFIX + "MAX_MODEL_LEN", str(LONGCTX_CTX))},
-    ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len"},
-                                     "added_leaves": {"rope-scaling"}, "authored": 4},
+    # [2026-12-05 owner ruling D35, dated]: seqs 4 authored (capacity cap) —
+    # max-num-seqs JOINS this pair's value leaves (fn 8 <-> lc 4); authored
+    # moves 4 -> 5. The rope byte stays the ONLY added (structural) leaf.
+    ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len",
+                                                      "max-num-seqs"},
+                                     "added_leaves": {"rope-scaling"}, "authored": 5,
+                                     # the pair declares no ngram axis (the depth lane
+                                     # keeps the fallback disk) — a planted ram is the
+                                     # smuggled-axis tooth since D35 (was: seqs, which
+                                     # D35 RULED into the declared set)
+                                     "fifth_plant": (ENV_PREFIX + "NGRAM_PLACEMENT", "ram")},
     (Q27_TP2_APP_NAME, Q27_I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"},
                                            "added_leaves": set(), "authored": 2},
 }

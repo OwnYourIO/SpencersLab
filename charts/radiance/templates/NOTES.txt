@@ -74,8 +74,13 @@ default any more, so read the lane you installed:
                      owner ruling, dated: this lane pairs 120Gi/120Gi with
                      the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT
                      ram) — the default boot shape stays exactly ONE lane,
-                     the class digit moved 110 -> 120.]
-  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window)
+                     the class digit moved 110 -> 120.] [2026-12-05 cf-161
+                     D35 owner ruling, dated: this lane RESTS again —
+                     replicas 1 -> 0; the default-boot identity moved to
+                     radiance-long-context below; the lane's shape rests
+                     intact (120Gi pair, ngram ram, seqs authored 4) and
+                     boots only on an owner scale-up.]
+  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
@@ -119,6 +124,12 @@ composes from the fallback on both pair members and the seqs value leaf
 VANISHES. The flash pair's value leaves are
 now {kv-cache-dtype, ngram-placement} plus identity; the "leaf SET ...
 unchanged" and "12 -> 20" wording above is the D26-era record.]
+[2026-12-05 cf-161 D35 owner ruling, dated: the seqs leaf RETURNS to this
+fold — the owner re-authored radiance-i4r's seqs at 4, BELOW the fallback
+(ENV_DEFAULTED then requires the authoring), so fn↔i4r diffs seqs 8-vs-4
+again and the pair's value leaves are {kv-cache-dtype, max-num-seqs,
+ngram-placement} plus identity — an owner DATA re-rule of the pair row.
+The VANISHES sentence above is same-day era record.]
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
 plus identity) [2026-12-02 owner ruling, per pair: q27 stays one value plus
@@ -129,7 +140,13 @@ authored with FOUR authored differences — the passed-in kv input, the lane's
 own served id, the doubled window, and the rotary override that makes that
 window legal (the fourth being the rope byte itself, C01's optional channel's
 first shipped user) — and the fold allows exactly those value leaves plus the
-one present-vs-absent rope byte, refusing a fifth. The chart
+one present-vs-absent rope byte, refusing a fifth. [2026-12-05 cf-161 D35
+owner ruling, dated: that fifth is RULED IN for the depth pair — this lane
+now authors seqs 4 (below the fallback, ENV_DEFAULTED-requiring), so the
+fn↔long-context fold allows FIVE authored differences: kv input, served
+id, doubled window, rope byte, and the seqs 4 — value leaves {kv-cache-
+dtype, max-num-seqs, max-model-len} plus the present-vs-absent rope byte;
+an owner DATA re-rule, the suite's pair rows re-pin in the test lane.] The chart
 knowing nothing about any of these pairs is the law, not an accident: a
 per-lane dtype arm in the FORM would be a lane's profile duplicated into the
 mechanism, so the suite renders each pair and refuses any config difference
@@ -290,3 +307,13 @@ fold sees one fallback-composed seqs byte on every lane; by the D-16
 per-lane law that lane's receipt bar resolves 8 from the fallback and the
 boot print adjudicates (derived M ~8.4). The
 12-era and 20-era wording above stands as dated record.]
+[2026-12-05 cf-161 D35 owner ruling, dated: the uniform-8 era is same-week
+record — BOTH 110+-class lanes, radiance-i4r and radiance-long-context,
+now AUTHOR seqs 4 (below the fallback, so the ENV_DEFAULTED/D-20 law
+requires the lines; owner: "on a real workload performance degrades after
+that"); their receipt bars follow to 4, the boot prints adjudicate, and
+the other five lanes keep the fallback 8. Fleet seqs is no longer
+uniform: five lanes compose the fallback 8, two author 4. [2026-12-05
+D35 review-R1 count fix: this rider's first print miscounted a sixth
+fallback lane — an eight-lane sum the seven-lane fleet cannot fund; the
+five-two split is the arithmetic.]

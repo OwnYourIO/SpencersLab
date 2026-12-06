@@ -64,7 +64,9 @@ import radiance_testlib as R
 # figures, and ride only where a leg plants them. [2026-12-02: superseded for
 # radiance-i4r ALONE by the admission ruling — D24 — the map below gained ONE
 # INTEGER entry at that lane's own bar 20; the six fallback lanes and the
-# fractional-class law above are untouched.]
+# fractional-class law above are untouched. [2026-12-05 D35, dated: FIVE
+# fallback lanes now — the two capped lanes author 4; the fractional-class
+# law above stands.]
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
             "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
             "radiance-i4r": "110", "radiance-long-context": "110"}
@@ -81,7 +83,9 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
 # (the D-16 per-lane law), so the map gains ONE entry —
 # an INTEGER default at the lane's own bar, not the fractional class the law
 # above bars: the positive controls print every lane at its own bar, and the
-# six lanes that author no seqs env keep the fleet integer 8.
+# five lanes that author no seqs env keep the fleet integer 8 ([2026-12-05
+# D35: five, not six — the cap moved two lanes onto authored 4s; era D34 was
+# the seven-at-8 fleet, D24-D26 the one-authored shape).
 # [2026-12-03, D26: the admission ruling raised the lane's env 12 -> 20 and
 # this fixture follows its own bar — the fully-funded print must sit AT the
 # bar the gate resolves from the shipped values, per the D-16 per-lane law]
@@ -92,7 +96,13 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
 # BOOT PRINT adjudicates: PROVISIONAL closes as CONSEQUENCE if it lands >= 8,
 # stays open if the state-slot pools do not scale (7.1 < 8 stays a refusal —
 # the D49 tampering bar stands; the ruled response to a miss is lane data).]
-_DEFAULT_M: dict[str, str] = {"radiance-i4r": "8"}
+# [2026-12-05 D35, dated — the owner capacity cap re-forges BOTH flipped lanes
+# to their own bars: i4r 8 -> 4 (env re-authored) and long-context gains its
+# FIRST INTEGER entry at ITS bar 4 (it authored no seqs env before D35; the
+# fixture keeps its "print AT the lane's own bar, integer class" meaning for
+# both). The five no-env lanes keep the class default 8. Boot prints (owner
+# leg U-33 class) adjudicate: a print below a bar stays a refusal — D49.]
+_DEFAULT_M: dict[str, str] = {"radiance-i4r": "4", "radiance-long-context": "4"}
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -206,10 +216,12 @@ def _complete_prints() -> dict[str, str]:
 
 def test_receipt_gate_passes_on_a_complete_synthetic_print(tmp_path):
     """The positive control + the M>=bar/N%<100 plant: every item present on
-    every lane (M at each lane's own bar at 41% — the fallback 8 EVERYWHERE,
-    radiance-i4r included, since [2026-12-05 D34: the capacity ruling retired
-    the lane's seqs env, so its print IS the fallback]; era record — the lane
-    authored seqs 12 at owner ruling 2026-12-02, 20 since [2026-12-03, D26]) — eight
+    every lane (M at each lane's own bar at 41% — FIVE lanes print the fallback
+    8 and the two capped lanes (radiance-i4r, radiance-long-context) print
+    THEIR OWN bar 4 since [2026-12-05 D35: the capacity cap authored seqs 4 on
+    both]; era record — the fallback 8 everywhere was the D34 shape (i4r's bar
+    12 at owner ruling 2026-12-02, 20 since [2026-12-03, D26], 8 at D34, 4
+    since D35]) — eight
     admitted on fn) — the gate closes (no
     refusals) AND every lane's 41% figure surfaces as an owner-read warning:
     N% < 100 is recorded and surfaced (visible, attributable), not silently
@@ -484,11 +496,16 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     assert err is None, err
     services = G._read_services_doc(G.services_values_path())
     want_bar = {lane: 8 for lane in G.LANES}
+    # [2026-12-05 D35, dated: TWO lanes author seqs envs now (i4r re-authored,
+    # long-context first-authored — both at 4); want derives from the constants,
+    # honest across future moves; the D34 all-fallback era is record]
     want_bar[R.I4R_APP_NAME] = int(R.I4R_MAX_NUM_SEQS)
+    want_bar[R.LONGCTX_APP_NAME] = int(R.LONGCTX_MAX_NUM_SEQS)
     got_bar = {lane: G.lane_max_num_seqs(lane, chart_text, services)[0] for lane in G.LANES}
     assert got_bar == want_bar, (
-        f"per-lane bars {got_bar}, want the fallback 8 everywhere except "
-        f"{R.I4R_APP_NAME} at {R.I4R_MAX_NUM_SEQS}"
+        f"per-lane bars {got_bar}, want the fallback 8 except the D35-capped lanes "
+        f"({R.I4R_APP_NAME} at {R.I4R_MAX_NUM_SEQS}, {R.LONGCTX_APP_NAME} at "
+        f"{R.LONGCTX_MAX_NUM_SEQS}) — bars resolve from the shipped values (D-16)"
     )
 
 
@@ -677,36 +694,46 @@ def test_c05_fractional_m_parses_exactly_and_fn_verdict_stays_honest(tmp_path):
 
 def test_c05_band_cannot_weaken_the_non_band_lanes(tmp_path):
     """C05 AC2: for every lane OUTSIDE the band map — the five originals AND
-    radiance-i4r — an in-band M (6.5) produces a refusal naming the lane, and
-    a print AT THAT LANE'S OWN BAR passes (8 for the six fallback lanes; 12 at
-    D24, 20 since [2026-12-03, D26], 8 again since [2026-12-05 D34: the owner
-    capacity ruling — the bar always follows the env, D-16]) for
+    radiance-i4r — an M BELOW THAT LANE'S OWN BAR produces a refusal naming the
+    lane (6.5 under the 8-bar lanes; 2.5 under radiance-i4r's 4-bar since
+    [2026-12-05 D35: the capacity cap — the plant derives bar-1.5 per lane so
+    the sub-bar class is tested at every bar]), and a print AT THAT LANE'S OWN
+    BAR passes (8 for the five fallback lanes; 4 for radiance-i4r — era: 12 at
+    D24, 20 at D26, 8 at D34 — the bar always follows the env, D-16) for
     radiance-i4r. radiance-i4r
     gets no band: the boot print adjudicates it (D13); a sub-bar print refuses
     exactly like fn's. The i4r arms green at
     C03+C05; the five originals' arms are green today (the band must not
     change their behavior at all)."""
     for lane in [l for l in G.LANES if l not in getattr(G, "ACCEPTED_SHORTFALL", {})]:
+        bar = int(R.I4R_MAX_NUM_SEQS) if lane == R.I4R_APP_NAME else int(R.MAX_NUM_SEQS_DEFAULT)
         prints = _complete_prints()
-        prints[lane] = _lane_print(lane, pool_m="6.5")
+        prints[lane] = _lane_print(lane, pool_m=f"{bar - 1.5:.1f}")
         diags, warnings = _run_gate(tmp_path, prints)
         assert any(d.startswith(lane) for d in diags), \
-            f"C05 AC2: {lane} at 6.5 below its own bar ({R.MAX_NUM_SEQS_DEFAULT} for the fallback lanes; {R.I4R_MAX_NUM_SEQS} for radiance-i4r — D24, raised 2026-12-03 D26) must REFUSE (band consulted implicitly?): {diags}"  # era list lives in the docstring: 12 D24 / 20 D26 / 8 D34
+            f"C05 AC2: {lane} at {bar - 1.5:.1f} below its own bar {bar} ({R.MAX_NUM_SEQS_DEFAULT} for the fallback lanes; {R.I4R_MAX_NUM_SEQS} for radiance-i4r — D35 capacity cap; era 12/20/8 in the docstring) must REFUSE (band consulted implicitly?): {diags}"  # era list lives in the docstring: 12 D24 / 20 D26 / 8 D34 / 4 D35
         assert not any(lane in w and "shortfall" in w.lower() for w in warnings), \
             f"C05 AC2: an unruled lane got a shortfall warning: {warnings}"
     i4r_pass = _complete_prints()
-    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (20 in the D26 era, 8 since [2026-12-05 D34]), AT it
+    i4r_pass[R.I4R_APP_NAME] = _lane_print(R.I4R_APP_NAME)  # default rides the lane's bar (4 since [2026-12-05 D35]; era 12/20/8), AT it
     diags, _ = _run_gate(tmp_path, i4r_pass)
     assert not any(d.startswith(R.I4R_APP_NAME) for d in diags), \
-        f"C05 AC2: radiance-i4r's default print (8 — the fallback, the lane's bar again since [2026-12-05 D34] retired its seqs env; era: 12 at D24, 20 at D26) must pass like any lane's (fractional 8.0 coverage: AC1's q27 arm): {diags}"
+        f"C05 AC2: radiance-i4r's default print (4 — the lane's own bar since [2026-12-05 D35] re-authored its seqs env at the capacity cap; era: 12 D24, 20 D26, 8 D34) must pass like any lane's (fractional coverage: AC1's q27 arm): {diags}"
 
 
 def test_c05_band_directions_all_four(tmp_path):
-    """C05 AC3, the ruled lane (radiance-long-context, floor 4, bar 8): 6.5 →
-    NAMED warning (lane + ruling date + raw line), NO refusal; 3 → refusal
-    naming floor and bar; 8.0 → no shortfall warning at all; and the
-    map-consultation-is-never-implicit arm runs on the plain lane above.
-    Designed-red until C04 lands the lane and C05 the band."""
+    """C05 AC3, the ruled lane (radiance-long-context, floor 4): with the bar
+    at 8 — 6.5 → NAMED warning (lane + ruling date + raw line), NO refusal;
+    3 → refusal naming floor and bar; 8.0 → no shortfall warning at all; and
+    the map-consultation-is-never-implicit arm runs on the plain lane above.
+    Designed-red until C04 lands the lane and C05 the band.
+    [2026-12-05 owner ruling D35, dated: the capacity cap authored the lane's
+    seqs at 4, so its bar RESOLVES TO 4 (D-16) — floor == bar and the G2
+    in-band window [floor, bar) is EMPTY: the warning class is unreachable
+    while the cap stands, and the leg branches on the derived bar instead of
+    the shipped digits. Below-floor refuses (names floor and bar); exactly-at-
+    bar is clean; 6.5 now rides ABOVE the bar — clean, no warning (the closed
+    window is the ruling, not a lost tooth: the map key and floor stay).]"""
     band = getattr(G, "ACCEPTED_SHORTFALL", None)
     assert band is not None, "C05: ACCEPTED_SHORTFALL has not landed (designed-red naming C05-dev)"
     lane = R.LONGCTX_APP_NAME
@@ -714,27 +741,35 @@ def test_c05_band_directions_all_four(tmp_path):
     floor, ruling = band[lane]
     assert floor == 4 and "2026-11-30" in ruling, \
         f"the ruled entry moved: floor {floor}, ruling {ruling!r} (G2, 2026-11-30)"
+    bar = int(R.LONGCTX_MAX_NUM_SEQS)  # [D35]: derived, never the shipped 8 digit
 
     prints = _complete_prints()
     prints[lane] = _lane_print(lane, pool_m="6.5")
     diags, warnings = _run_gate(tmp_path, prints)
-    assert not any(d.startswith(lane) for d in diags), \
-        f"C05 AC3: in-band M=6.5 must NOT refuse: {diags}"
-    assert any(w.startswith(lane) and "2026-11-30" in w and "6.5" in w for w in warnings), \
-        f"C05 AC3: no warning naming lane+ruling+raw line: {warnings}"
+    if bar > floor:
+        assert not any(d.startswith(lane) for d in diags), \
+            f"C05 AC3: in-band M=6.5 must NOT refuse: {diags}"
+        assert any(w.startswith(lane) and "2026-11-30" in w and "6.5" in w for w in warnings), \
+            f"C05 AC3: no warning naming lane+ruling+raw line: {warnings}"
+    else:
+        assert not any(d.startswith(lane) for d in diags), \
+            f"C05 AC3 (D35 window closed): 6.5 >= bar {bar} must NOT refuse: {diags}"
+        assert not any(w.startswith(lane) and "shortfall" in w.lower() for w in warnings), \
+            f"C05 AC3 (D35 window closed): bar == floor {floor} — the warning class is " \
+            f"unreachable, a shortfall warning here means the map was consulted implicitly: {warnings}"
 
     prints = _complete_prints()
     prints[lane] = _lane_print(lane, pool_m="3")
     diags, _ = _run_gate(tmp_path, prints)
-    assert any(d.startswith(lane) and "4" in d and "8" in d for d in diags), \
-        f"C05 AC3: M=3 must refuse naming floor 4 and bar 8: {diags}"
+    assert any(d.startswith(lane) and str(floor) in d and str(bar) in d for d in diags), \
+        f"C05 AC3: M=3 must refuse naming the floor {floor} and the bar {bar}: {diags}"
 
     prints = _complete_prints()
-    prints[lane] = _lane_print(lane, pool_m="8.0")
+    prints[lane] = _lane_print(lane, pool_m=str(bar))
     diags, warnings = _run_gate(tmp_path, prints)
     assert not any(d.startswith(lane) for d in diags) \
         and not any(w.startswith(lane) and "shortfall" in w.lower() for w in warnings), \
-        f"C05 AC3: at the bar there must be NO shortfall warning: {diags} {warnings}"
+        f"C05 AC3: at the bar ({bar}, derived per D35) there must be NO shortfall warning: {diags} {warnings}"
 
 
 def test_c05_rope_witness_is_positive_both_ways(tmp_path):
@@ -789,20 +824,42 @@ def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
     surface (fn refusal + the band warning + the pin warning) and sweep every
     produced string; the empty-logs refusal stays too (absence is not a
     pass)."""
-    band_present = getattr(G, "ACCEPTED_SHORTFALL", None) is not None
+    band = getattr(G, "ACCEPTED_SHORTFALL", None)
+    band_present = band is not None
+    # [2026-12-05 owner ruling D35, dated: the cap put the lane's bar AT the
+    # band floor, so the in-band M class is EMPTY and the shortfall warning —
+    # the only verdict string embedding the G2 prose — is unreachable while the
+    # cap stands. The leg keeps its D49 non-vacuity law on the outputs the
+    # current tree CAN produce (fn refusal + pin warning); the in-band producer
+    # and its prose assert stay wired behind the window test — a future seqs
+    # re-rule wakes them automatically.]
+    window_open = band_present and int(R.LONGCTX_MAX_NUM_SEQS) > band[R.LONGCTX_APP_NAME][0]
     prints = _complete_prints()
     prints[G.FN_LANE] = _lane_print(G.FN_LANE, pool_m="4.7")
     if band_present:
         # C05 fix round MAJOR-1 (2026-12-01, review-proven): plant 6.5 so the
         # band warning — the ONLY verdict string embedding the ruling prose —
         # is actually produced during the sweep its docstring claims covers it.
-        prints[R.LONGCTX_APP_NAME] = _lane_print(R.LONGCTX_APP_NAME, pool_m="6.5", pin_warn=True)
+        # [D35: only while the window is open; closed, the lane prints at its
+        # bar with the pin warning so the sweep still sees a warning line.]
+        m = "6.5" if window_open else str(int(R.LONGCTX_MAX_NUM_SEQS))
+        prints[R.LONGCTX_APP_NAME] = _lane_print(R.LONGCTX_APP_NAME, pool_m=m, pin_warn=True)
     diags, warnings = _run_gate(tmp_path, prints)
-    if band_present:
+    if band_present and window_open:
         # Round-2 MAJOR close (2026-12-01, reviewer recipe verbatim): D49 applied
         # to the leg itself — absence of the policed string is not a pass.
         assert any(w.startswith(R.LONGCTX_APP_NAME) and "shortfall" in w.lower() for w in warnings), \
             "C05 AC6: the band warning was not produced — the hygiene sweep is vacuous"
+    elif band_present:
+        # [D35 window-closed form of the same non-vacuity law]: the sweep must
+        # still see BOTH verdict classes it can reach — a refusal (fn 4.7 < 8)
+        # and a warning naming the band lane (the pin warning).
+        assert any(d.startswith(G.FN_LANE) for d in diags), \
+            "C05 AC6 (D35): no refusal produced — the hygiene sweep is vacuous"
+        assert any(w.startswith(R.LONGCTX_APP_NAME) for w in warnings), \
+            "C05 AC6 (D35): no warning naming the band lane produced — the hygiene " \
+            "sweep is vacuous (the in-band class is unreachable per D35; the pin " \
+            "warning stands in, absence of BOTH classes is not a pass)"
     blob = "\n".join(diags + warnings)
     for banned in ("4.2", "8.24", R.I4R_KV_FALLBACK, R.Q27_I4R_KV_FALLBACK):
         assert banned not in blob, \

@@ -662,8 +662,26 @@ llama-swap:
       # lane's radiance-i4r peer floors 0 — two peers, one proxy,
       # different ids/floors: keyed-map-safe by config (EXPLORE §5), the
       # wave's render legs witness it locally.]
+      # [2026-12-05 owner ruling D35, dated — THIS row's proxy is
+      # RE-POINTED, again the wave's ONLY live byte: the fleet-default id
+      # now SERVES FROM the gpu-radiance-long-context lane (the D35 boot
+      # flip — i4r rests at 0, the YaRN x2 depth lane boots by default).
+      # The D28 mechanism holds UNCHANGED and is RECITED here, not
+      # re-derived: the engine's chat handler reads the request's model
+      # field as ECHO-ONLY (v2.4.1 oai.cpp:552-555) — the long-context
+      # engine accepts the requested id, echoes it back, and serves its
+      # own window (524288 through the YaRN x2 override) verbatim, so
+      # every client's advertised context stays true. models, the public
+      # id qwen3.8-flash-next-radiance, the 1800/30 timeouts and floor 5
+      # ride UNCHANGED. The fleet's ONE intentional peer-id !=
+      # engine-served-id row MOVES from the i4r era to long-context.
+      # peers.radiance-i4r below is UNTOUCHED: it stays pointed at the
+      # i4r svc and answers the loud 502 while i4r rests at 0 — exactly
+      # the D28-era fn class (endpointless Service, id still advertised),
+      # symmetric, owner-accepted. The D28 bracket above keeps its full
+      # record; its "serves from gpu-radiance-i4r" sentence is the era.]
       radiance:
-        proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000
+        proxy: http://gpu-radiance-long-context.default.svc.cluster.local:8000
         models:
           - qwen3.8-flash-next-radiance
         timeouts:
@@ -3046,7 +3064,18 @@ radiance-i4r:
         # since this wave's pair move (RAM ngram placement, U-35 cleared);
         # the default SHAPE — exactly ONE lane — and the scale-up discipline
         # are unchanged.]
-        replicas: 1
+        # [2026-12-05 cf-161 D35 — owner ruling, dated: replicas 1 -> 0,
+        # THIS lane RESTS after the D34 real-workload days; the default-boot
+        # identity moves to radiance-long-context (the exactly-ONE-110+-
+        # class-boot law is PRESERVED — only the identity moves, fn stays
+        # 0). Going DOWN is as much an owner act as going UP (the D29
+        # precedent sentence above applies verbatim); this lane's shape
+        # rests intact — ram ngram, 120Gi pair, seqs authored at 4 (D35).
+        # While it rests its dedicated hop peers.radiance-i4r answers the
+        # loud 502 (endpointless Service — exactly the D28-era fn class,
+        # symmetric, owner-accepted), and the fleet-default id now routes
+        # to long-context via the peers.radiance re-point.]
+        replicas: 0
         containers:
           radiance:
             # The lane's serving SPECIFICS (D43): fn's fourteen-entry env
@@ -3236,6 +3265,25 @@ radiance-i4r:
               # + tier 16384 UNTOUCHED); --prefill-room-gate, the
               # graceful structural fix, is a SEPARATE owner-pending
               # ticket, not authored here.]
+              # [2026-12-05 cf-161 D35 — owner ruling, dated: the era turns
+              # RETIRED -> RE-AUTHORED. Owner, after the real-workload days:
+              # "on a real workload performance degrades after that" — this
+              # lane caps at 4 sessions. 4 is BELOW the fallback 8, so the
+              # ENV_DEFAULTED/D-20 law now REQUIRES the authoring this seat
+              # retired: the lane authors RADIANCE_MAX_NUM_SEQS "4" again
+              # (seqs line: none -> 4). The receipt bar follows to 4 (D-16
+              # per-lane law; the other five lanes keep fallback 8 — fleet
+              # seqs is NO LONGER UNIFORM: five lanes compose the fallback
+              # 8, two author 4 — i4r and long-context [2026-12-05 D35
+              # review-R1 count fix: this bracket's first print miscounted
+              # a sixth fallback lane — an eight-lane sum the seven-lane
+              # fleet cannot fund]. Pool arithmetic: 4 slots makes the 23:05Z saturation
+              # class structurally impossible per-lane — pool headroom huge
+              # at any realistic mix; the boot print adjudicates the print
+              # against the bar (replicas 0 per D35: this shape boots only
+              # on an owner scale-up).]
+              - name: RADIANCE_MAX_NUM_SEQS
+                value: "4"
               # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
               # fn's total-preserving restatement: the same ~24 GiB of
               # pinned host RAM as the parent lane, split evenly across the
@@ -3451,7 +3499,20 @@ radiance-long-context:
         # the rope factor) and U-3 (is the doubled window covered warning-
         # free) print what this lane's four authored leaves do, and the G2
         # band above adjudicates the printed M.
-        replicas: 0
+        # [2026-12-05 cf-161 D35 — owner ruling, dated: replicas 0 -> 1.
+        # THE DEFAULT-BOOT IDENTITY MOVES from radiance-i4r to this lane
+        # after the D34 real-workload days: the fleet-default public id
+        # qwen3.8-flash-next-radiance now serves from this YaRN x2 depth
+        # lane (110Gi band, disk n-gram placement, 524288 ctx) via the
+        # peers.radiance re-point; peers.radiance-i4r stays at the i4r svc.
+        # The exactly-ONE-110+-class-boot law (D29) is PRESERVED — identity
+        # moved, shape and discipline unchanged (fn stays 0, scale-up stays
+        # a deliberate owner act). The resting-state prose above is the
+        # pre-D35 era record; this lane's UP rides the same boot-receipt
+        # law: the boot print adjudicates (the acceptance console's D35
+        # rider carries the new boot-expectation list, and the D33 ram
+        # PRE-LEG has no subject on this lane — disk-era boot class).]
+        replicas: 1
         containers:
           radiance:
             # The lane's serving SPECIFICS (D43): fn's fourteen-entry env
@@ -3463,6 +3524,13 @@ radiance-long-context:
             # line anywhere: the lane rides the FORM's shipped fallback 8 (the
             # G2 ruling keeps seqs at 8), and the receipt gate reads that
             # digit per lane (D49).
+            # [2026-12-05 cf-161 D35 — owner ruling, dated: this lane now
+            # authors its FIRST seqs line — "4", capped after the real-
+            # workload days ("on a real workload performance degrades after
+            # that"); 4 is below the fallback so the ENV_DEFAULTED/D-20 law
+            # requires the authoring, the receipt bar follows to 4, and the
+            # NO-seqs-line sentence above is the pre-D35 era record. The
+            # env projection grows by this one entry.]
             # [2026-12-03 cf-161 D26, dated: SIXTEENTH entry — the OPTIONAL
             # RADIANCE_PREFIX_CACHE_TTL channel authored 0 fleet-wide; the
             # tier byte moves 4096 -> 16384 like fn's. fn grew the same TTL
@@ -3523,6 +3591,25 @@ radiance-long-context:
               # factor.
               - name: RADIANCE_ROPE_SCALING
                 value: "yarn:2"
+              # [2026-12-05 cf-161 D35 — owner ruling, dated: this lane's
+              # FIRST authored seqs line. Owner caps both 110+-class lanes
+              # at 4 sessions after the real-workload days: "on a real
+              # workload performance degrades after that". 4 is BELOW the
+              # FORM fallback 8, so the ENV_DEFAULTED/D-20 law REQUIRES the
+              # authoring (an absent line would ride 8); the receipt bar
+              # follows to 4 (D-16 per-lane law; the other five lanes keep
+              # fallback 8 — fleet seqs is no longer uniform: five lanes
+              # compose the fallback 8, two author 4 — i4r and this lane
+              # [2026-12-05 D35 review-R1 count fix: this bracket's first
+              # print miscounted a sixth fallback lane — an eight-lane sum
+              # the seven-lane fleet cannot fund]. Pool arithmetic: 4 slots makes the
+              # 23:05Z saturation class structurally impossible per-lane —
+              # headroom huge at any realistic mix — and the boot print
+              # adjudicates this lane's M against the bar 4 (the G2 floor-4
+              # shortfall window predates the bar move; a print near its
+              # predicted ~4.2 now CLEARS its own bar).]
+              - name: RADIANCE_MAX_NUM_SEQS
+                value: "4"
               # The MODEL TOTAL under the 2.0 semantics (R5), cloned from
               # fn's total-preserving restatement: the same ~24 GiB of pinned
               # host RAM as the parent lane, split evenly across the two ranks.

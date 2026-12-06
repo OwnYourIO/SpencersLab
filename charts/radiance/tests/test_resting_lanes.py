@@ -249,7 +249,14 @@ def test_d29_default_shape_boots_exactly_one_lane():
     the epoch-B guest re-prices the pair ledger — 150 and 160 co-schedules are
     possible again on ~171 while 120 + 120 stays blocked (testlib rider above
     the Q9 table). The leg's DATA — exactly one default-boot lane, i4r — is
-    UNCHANGED by the re-compute; only the prose era of its WHY moved.]"""
+    UNCHANGED by the re-compute; only the prose era of its WHY moved.
+    [2026-12-05 owner ruling D35, dated: the boot-lane IDENTITY moved to
+    radiance-long-context — the law this leg mechanics never did. It now derives
+    the expected booted identity from the spec dict's resting flags (the same
+    data every resting leg reads) and pins: exactly one booted row, it agrees
+    with its spec flag, every other lane rests, and the booted lane carries the
+    110+-class band — a second boot, a zero-boot shape or a spec/table split all
+    still redden.]"""
     assert set(R.D29_DEFAULT_REPLICAS) == {"radiance", R.Q27_APP_NAME} | set(LANE_NAMES), (
         f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the seven-lane roster — "
         "a lane missing from the ruled defaults hides its boot state from every leg"
@@ -258,9 +265,17 @@ def test_d29_default_shape_boots_exactly_one_lane():
         f"D29 table carries a non-default replicas value {sorted(set(R.D29_DEFAULT_REPLICAS.values()))}"
     )
     booted = sorted(n for n, v in R.D29_DEFAULT_REPLICAS.items() if v == 1)
-    assert booted == [R.I4R_APP_NAME], (
-        f"D29: default-boot lanes {booted}, want EXACTLY [{R.I4R_APP_NAME!r}] — the ruling boots "
-        "one 110-class lane (the D28 route home); fn rests, the five-0 rest stays rest"
+    spec_booted = sorted(n for n, s in R.LANES.items() if not s["resting"])
+    assert booted == spec_booted and len(booted) == 1, (
+        f"D29: default-boot lanes {booted}, want EXACTLY the spec's non-resting lane(s) "
+        f"{spec_booted} — the ruling boots exactly one 110+-class lane; fn rests, the "
+        "five-0 rest stays rest (identity is DATA: D28 route home was i4r, D35 moved it "
+        "to radiance-long-context)"
+    )
+    boot_mem = R.LANES[booted[0]]["memory"]
+    assert int(boot_mem.rstrip("Gi")) >= 110, (
+        f"the default-boot lane {booted[0]} holds {boot_mem} — the one-boot law is the "
+        "110+-class law; a small lane booted by default is not the ruled shape"
     )
 
 

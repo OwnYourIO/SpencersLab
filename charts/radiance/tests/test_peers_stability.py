@@ -55,15 +55,17 @@ def test_served_id_matches_the_peer_evidence_single_source():
     )
     # [2026-12-03 D28, dated — DECOUPLING re-aim]: this arm held proxy ==
     # the fn lane's OWN svc DNS because pre-D28 those were ONE fact. D28
-    # rules the fleet id to SERVE FROM the i4r lane — the router proxy and
-    # the fn lane svc are now two DIFFERENT facts, both pinned here: the
-    # proxy equals the i4r svc (appset name law, derived), and the fn svc
-    # string stays rendered-but-unrouted (the divergence itself is the
-    # ruling — restoring a proxy==fn equality here would silently undo
-    # D28; EXPLORE D28 §1 exhausts the fn-svc consumers).
-    assert ev["proxy"] == R.I4R_PEER_URL, (
-        f"C04 evidence proxy {ev['proxy']!r} != the D28 router home {R.I4R_PEER_URL!r} "
-        "(the radiance-i4r lane svc, appset name law)"
+    # rules the fleet id to SERVE FROM a lane svc, not the fn svc — the
+    # router proxy and the fn lane svc are two DIFFERENT facts, both pinned
+    # here. [2026-12-05 owner ruling D35, dated: the boot-lane flip moved the
+    # router home to the LONG-CONTEXT svc (i4r rests; its own dedicated peer
+    # evidence keeps the i4r svc) — the arm re-aims to the derived
+    # LONGCTX_PEER_URL, the D28 i4r era is record.] The fn svc string stays
+    # rendered-but-unrouted either way (restoring a proxy==fn equality here
+    # would silently undo D28/D35; EXPLORE D28 §1 exhausts the consumers).
+    assert ev["proxy"] == R.LONGCTX_PEER_URL, (
+        f"C04 evidence proxy {ev['proxy']!r} != the D35 router home {R.LONGCTX_PEER_URL!r} "
+        "(the radiance-long-context lane svc, appset name law; D28's i4r home is era)"
     )
     assert ev["proxy"] != R.PEER_URL, (
         f"D28: evidence proxy equals the fn lane svc {R.PEER_URL!r} — the route flip is undone"
