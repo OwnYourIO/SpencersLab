@@ -19,7 +19,7 @@ digests below rather than trusting a mutable tag.
 | serve CLI entry (what the llama-swap `cmd` execs) | `/opt/strata/terminal/bin/strata` |
 | Engine exe — primary (R9700 / gfx120x) | `/opt/strata/components/engine/0.1.59-linux-x86_64-hip-rx9070/strata` |
 | Engine exe — fallback (Strix / gfx1151, C05) | `/opt/strata/components/engine/0.1.59-linux-x86_64-hip-halo/strata` |
-| Engine root layout | both roots live under `/opt/strata/components/engine/<label>/` as **distinct dirs** (same-named binaries per flavor — never merge them) |
+| Engine root layout | both roots live under `/opt/strata/components/engine/<label>/` as **distinct dirs** (same-named binaries per flavor — never merge them). The build never writes `<label>`'s version: the strix root arrives through a version-free staging dir and the verify step globs both labels, so the label dir names are the bundled images' fact and move with the flavor tags |
 | Weight-staging entrypoint (what the chart's `model-fetch` init execs) | `/opt/strata/bin/fetch_models.sh` — exec form, mode 0755, with its siblings `/opt/strata/bin/hf_fetch.py` (anon + gated downloader) and `/opt/strata/bin/byte_pins.env` (shard byte literals) baked from `containers/strata/files/` (C07 lift). The chart keeps intent + the env contract only; `sh -n`, `py_compile` and the `test -x`/`-f` trio run in the verify layer, so a broken fetch path fails the BUILD. The build never RUNS the driver — that would stage ~183 GB with no claim and no token |
 | Source checkout (headless provisioning) | `/opt/strata/src/Strata` — shallow clone at `v0.2.13`, `.git` removed, with `carry/ornith-q36.patch` applied in the build (see the carry row below). The packaged tree carries NO installer (`strata install` is a shim for the checkout's setup.py), and upstream's llama-swap doc is explicit: the integration "needs a source checkout, not the desktop installer" — so `/opt/strata/bin/fetch_models.sh` copies this tree to the claim and runs `./setup.sh` there |
 | Vendored carry patch (build-time, source-only) | `/opt/strata/carry/ornith-q36.patch` — two constants-only hunks over the checkout (upstream issue #3574: the pool's `kNativeHBytes` floor and the `STRATA_D_FMTS` down list), the only thing that lets an Ornith-1.5-122B GGUF load on the q36 path. Re-cut at v0.2.13 for cf-141 C04 (RESEARCH Round 3 verdict (a)): the pool constant became a compiled-geometry ternary and the carry now moves its floor (1024→2048); the down-list hunk survived byte-identical. It patches SOURCE, so it reaches the engine through the claim-side compile; the packaged engine roots above are upstream binaries and do NOT carry it, which is why the ornith profile names `/models/strata/Strata/engine/strata` and never a packaged root. The verify layer re-applies it in reverse and greps the ternary floor (`> 2048 ?` + `: 2048;`) and the `X(12)` addition: patch drift fails the BUILD |
@@ -39,7 +39,10 @@ digests below rather than trusting a mutable tag.
   flavor tags: at 0.2.13 both images' `com.strata.engine` OCI label reads `0.1.59-linux-x86_64-hip-rx9070` /
   `-hip-halo` (manifest config read 2026-11-11 at the cf-141 C04 bump), which is
   what the exe rows above name and what the chart's strix profile pins as its
-  packaged engine root. `strata-vision` and
+  packaged engine root. The `Dockerfile` states no engine package version at all,
+  so these two surfaces are where a bump's label gets written down: each bump
+  re-reads `com.strata.engine` and moves the exe rows here and the chart's strix
+  profile with it. `strata-vision` and
   `strata-vision-hip` sit beside `strata` in both dirs; vision is OFF for v1
   (R2 ruling) — the binaries' presence is not an invitation to enable it.
 - `/usr/local/bin/strata` on PATH is the base image's own shim into the
@@ -111,7 +114,10 @@ list is the only truth.
 
 Bump procedure: `docker buildx imagetools inspect
 ghcr.io/niko1221/strata:<new-tag>` (or manifest HEAD) → record tag + digest
-as a pair above → same commit changes both FROM tags → on-target
+as a pair above → read the new images' `com.strata.engine` label and move the
+two engine-exe rows and the chart's strix profile to it (the build derives its
+dirs from the image, so these are the only places that version is written) →
+same commit changes both FROM tags → on-target
 `strata serve --plan` re-check → re-bench.
 
 ## Runtime contract — the chart carries this half (C02; upstream DOCKER.md)
