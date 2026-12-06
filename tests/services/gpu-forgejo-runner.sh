@@ -735,7 +735,14 @@ fi
 # precedent. EIGHTH class (same bundle, §3.2): the exact two-line
 # statefulset.persistentVolumeClaimRetentionPolicy (whenScaled: Delete)
 # block in the chart values, so a replicas slice shrink stops leaking
-# data+docker-data pairs. A partial hunk, a second occurrence, foreign indent, or
+# data+docker-data pairs. NINTH class (run524 stuck-tail dossier
+# drain-hygiene slice, owner 2026-12-05): the config-template drain swap
+# (shutdown_timeout 5m -> 240s — the drain stays strictly under the 300s
+# pod grace so the post-drain terminal UpdateTask beats the kubelet
+# SIGKILL) as an exactly-once -/+ pair in templates/secret-runner.yaml,
+# plus the exact two-line maxUnavailable: 1 podDisruptionBudget block in
+# the chart values (voluntary-eviction floor, dossier thread 4 Leg B).
+# A partial hunk, a second occurrence, foreign indent, or
 # the shape under any other top-level block stays red. The original hazards (a
 # shared-chart fork, a cross-instance or rolling ref, gpu-attributed wiring
 # landing in dev files, any custom-values/dev move) stay red; anything wider
@@ -1091,8 +1098,65 @@ try:
         nonlab = [l for l in nonlab
                   if not (l.startswith('+') and l[1:] in PVC_RETAIN)]
         ok('g7: eighth class (disk-hygiene bundle 2026-12-05) — the PVC scale-down retention pair (persistentVolumeClaimRetentionPolicy whenScaled: Delete) added as the exact two-line set under charts/forgejo-runner/values.yaml alone (scale-downs stop leaking runner PVC pairs; note §3.2)')
+    # NINTH class (run524 stuck-tail dossier runner-drain-hygiene slice,
+    # owner 2026-12-05): the drain pair — config-template shutdown_timeout
+    # 5m -> 240s (the drain must stay strictly under the 300s pod grace:
+    # act_runner v13.2.0 drains on SIGTERM and sends its terminal
+    # UpdateTask only after the drain, so the old 5m==300s pair raced the
+    # kubelet SIGKILL on that final report and a mid-drain kill orphans
+    # the task — .agents/notes/2026-12-05-run524-long-jobs.md thread 4
+    # F4/Leg A), plus the two-line maxUnavailable: 1 podDisruptionBudget
+    # block in the chart values (thread 4 Leg B: one voluntary eviction at
+    # a time). Value-exact, file-scoped. Unlike the add-side-only classes
+    # this one carries its OWN removal: the 5m line may vanish only as one
+    # half of the exactly-once swap pair; a reversed or half hunk and any
+    # PDB removal stay red by name.
+    DRAIN_OLD = '            shutdown_timeout: 5m'
+    DRAIN_NEW = '            shutdown_timeout: 240s'
+    PDB_LINES = {'      podDisruptionBudget:', '        maxUnavailable: 1'}
+    dr_old, dr_new, dr_wrong, dr_stray = [], [], [], []
+    pdb_add, pdb_rm, pdb_stray, cur = set(), [], set(), None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:].strip():
+            t = l[1:]
+            if t in (DRAIN_OLD, DRAIN_NEW):
+                if not (cur or '').endswith('templates/secret-runner.yaml'):
+                    dr_stray.append(f'{cur}: {t.strip()}')
+                elif l.startswith('-') and t == DRAIN_OLD:
+                    dr_old.append(cur)
+                elif l.startswith('+') and t == DRAIN_NEW:
+                    dr_new.append(cur)
+                else:
+                    dr_wrong.append(f'{cur}: {l[:1]} {t.strip()}')
+            elif t in PDB_LINES:
+                if l.startswith('-'):
+                    pdb_rm.append(f'{cur}: {t.strip()}')
+                elif cur == 'charts/forgejo-runner/values.yaml':
+                    pdb_add.add(t)
+                else:
+                    pdb_stray.append(f'{cur}: {t.strip()}')
+    if dr_stray:
+        bad(f'g7: shutdown_timeout drain lines moved outside templates/secret-runner.yaml: {dr_stray[:2]} — the ninth-class permission is the swap pair in the config template alone (the review-r1 compound-shape lesson)')
+    if dr_wrong:
+        bad(f'g7: drain swap pair moved the wrong way ({dr_wrong[:2]}) — the ninth class is exactly -5m/+240s; a revert is a fresh ruling with a suite amendment, not a silent hunk')
+    if len(dr_old) != len(dr_new):
+        bad(f'g7: drain swap pair is half-present (removed 5m x{len(dr_old)}, added 240s x{len(dr_new)}) — the ninth class sanctions only the whole pair, exactly once each')
+    if dr_old and dr_new and len(dr_old) == len(dr_new) == 1:
+        nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (DRAIN_OLD, DRAIN_NEW))]
+        ok('g7: ninth class (run524 dossier drain hygiene 2026-12-05) — the config-template drain swap (shutdown_timeout 5m -> 240s, strictly under the 300s grace) as the exact pair in templates/secret-runner.yaml alone')
+    elif dr_old:
+        bad(f'g7: drain swap pair occurs {len(dr_old)}x — the ninth class sanctions exactly one swap')
+    if pdb_rm:
+        bad(f'g7: the charts/forgejo-runner diff REMOVES podDisruptionBudget lines: {pdb_rm[:3]} — the PDB half of the ninth class is add-side only; retiring the budget is a fresh ruling with a suite amendment')
+    if pdb_stray:
+        bad(f'g7: podDisruptionBudget line text outside charts/forgejo-runner/values.yaml: {sorted(pdb_stray)[:2]} — the ninth-class PDB permission is the exact pair in the chart values alone')
+    if PDB_LINES.issubset(pdb_add):
+        nonlab = [l for l in nonlab if not (l.startswith('+') and l[1:] in PDB_LINES)]
+        ok('g7: ninth class (run524 dossier drain hygiene 2026-12-05) — the maxUnavailable: 1 podDisruptionBudget pair added as the exact two-line set under charts/forgejo-runner/values.yaml alone (voluntary-eviction floor; dossier thread 4 Leg B)')
     if nonlab:
-        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
+        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair, drain swap + PDB pair); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
     ok(f'g7: charts/forgejo-runner diff is a bounded edit set ({len(imgs)} docker:// lines at cap 8, infra-instance calendar refs in / superseded pins out, ubuntu-22.04 stable, {len(sanctioned)}/1 sanctioned docker_host line, nothing else moved)')
 
     # C16/D57 fifth class, gpu leg: services/gpu gains its OWN positional

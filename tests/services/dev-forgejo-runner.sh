@@ -5,7 +5,8 @@
 # name, one ExternalSecret per release (bitwarden-login; uuid<-username,
 # token<-password), one server.connections.default entry in config.yaml
 # (5-label act set — since the cf-55 fix round four of them ride the baked
-# job image, timeout 30m, shutdown_timeout 5m), hardened runner
+# job image, timeout 30m, shutdown_timeout 240s — drain strictly under the
+# 300s grace), hardened runner
 # (13.2.0 pin, dumb-init daemon, drop ALL, no register, no registration
 # env), VCTs data 2Gi + docker-data 10Gi local-path, grace 300 + fsGroup
 # 1000, no Ingress/LoadBalancer/cluster RBAC — deployed TWICE by the dev
@@ -528,9 +529,9 @@ try:
                 runner_cfg = (cfg or {}).get('runner') or {}
                 if runner_cfg.get('timeout') != '30m':
                     bad(f't2: {release} — config runner.timeout is {runner_cfg.get("timeout")!r}, expected 30m (ruling 4)')
-                if runner_cfg.get('shutdown_timeout') != '5m':
-                    bad(f't2: {release} — config runner.shutdown_timeout is {runner_cfg.get("shutdown_timeout")!r}, expected 5m (ruling 4)')
-        ok(f't2: {release} — ExternalSecret — bitwarden-login, target {release!r}, uuid(username)+token(password) from this release\'s item, token + config.yaml with the baked 5-label set, timeout 30m, shutdown_timeout 5m, chart-default url')
+                if runner_cfg.get('shutdown_timeout') != '240s':
+                    bad(f't2: {release} — config runner.shutdown_timeout is {runner_cfg.get("shutdown_timeout")!r}, expected 240s (drain strictly under the 300s grace — run524 dossier thread 4 Leg A)')
+        ok(f't2: {release} — ExternalSecret — bitwarden-login, target {release!r}, uuid(username)+token(password) from this release\'s item, token + config.yaml with the baked 5-label set, timeout 30m, shutdown_timeout 240s, chart-default url')
 
         if 'OVERRIDE_' in raw:
             bad(f't2: {release} — the rendered output still carries an OVERRIDE_* sentinel after --set bitwardenIds.runner-token')
