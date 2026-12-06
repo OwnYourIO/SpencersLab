@@ -25,14 +25,11 @@ ARG HUGO_VERSION=0.151.0
 # the release HUGO_VERSION already names, and renovate moves only the version.
 
 # hugo downloads the site's modules with a `go` binary on PATH, so the
-# toolchain ships pinned from the official tarball; the URL expands from
-# this ARG, so a version-only bump fails the digest check below loudly.
+# toolchain ships pinned from the official tarball; the URL expands from this
+# ARG, so a renovate bump moves toolchain and URL as one. No digest ARG — same
+# reason as HUGO_VERSION's note above.
 # renovate: datasource=golang-version depName=golang
 ARG GO_VERSION=1.27.3
-# manual-pin: sha256 of go${GO_VERSION}.linux-amd64.tar.gz (official
-# dl.google.com .sha256); bump with GO_VERSION — a stale digest must fail
-# the build, not get auto-trusted.
-ARG GO_SHA256=65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40
 # Deploy CLI. Requires Node >=22.13.0; the pinned base resolves to 22.23.4,
 # so the engine floor holds while the 22.x line stays at/above 22.13.
 # renovate: datasource=npm depName=netlify-cli
@@ -63,10 +60,8 @@ RUN set -eux; \
 RUN set -eux; \
     curl -fsSL -o /tmp/go.tar.gz \
         "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz"; \
-    printf '%s  %s\n' "${GO_SHA256}" "/tmp/go.tar.gz" > /tmp/go.expected; \
-    sha256sum -c /tmp/go.expected; \
     tar -xzf /tmp/go.tar.gz -C /usr/local; \
-    rm -f /tmp/go.tar.gz /tmp/go.expected; \
+    rm -f /tmp/go.tar.gz; \
     /usr/local/go/bin/go version
 
 # Build-time root install, runtime read: uid 1000 needs go on PATH for hugo

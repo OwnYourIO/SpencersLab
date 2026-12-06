@@ -15,10 +15,12 @@ scripts).
 hugo resolves the site's module imports with a `go` binary on PATH; without
 it the runner's first build stops at module download ("binary with name go
 not found in PATH"). The image therefore ships a pinned Go — `ARG
-GO_VERSION` (latest stable at implementation time), installed from the
-official `go.dev` tarball with the digest verified at build time
-(`sha256sum -c` on a written digest file — a stale digest fails the
-build), extracted to `/usr/local/go` and on the runtime PATH.
+GO_VERSION`, the Renovate-managed pin, installed from the official `go.dev`
+tarball whose URL expands from that same ARG, extracted to `/usr/local/go`
+and on the runtime PATH. The tarball is not digest-verified: a digest ARG
+would be a second pin for the one version `GO_VERSION` names, and Renovate
+moves only the version (owner ruling 2026-12-06, same posture as the hugo
+pin).
 
 The module cache is NOT baked into the image: modules are per-site, not
 per-image, so the first build on a runner pays the download. The
