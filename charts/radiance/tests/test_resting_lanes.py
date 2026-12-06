@@ -241,10 +241,30 @@ def test_d29_booted_lane_defaults_to_one_replica(name):
 
 def test_d29_default_shape_boots_exactly_one_lane():
     """The ruling's scheduling note made mechanical: across the FULL seven-lane
-    roster the ruled defaults boot exactly ONE 110-class lane (i4r) — the D27
+    roster the ruled defaults boot exactly ONE 110+-class lane (i4r) — the D27
     schedule-block law's companion (110 + 40 never co-schedule, so a second
     default-boot lane is arithmetic the owner ruled away). A second booted row,
-    a zero-boot shape, or a table that lost a lane all redden here."""
+    a zero-boot shape, or a table that lost a lane all redden here.
+    [2026-12-05 D33, dated: i4r is the 120Gi class now (its PIN-law band) and
+    the epoch-B guest re-prices the pair ledger — 150 and 160 co-schedules are
+    possible again on ~171 while 120 + 120 stays blocked (testlib rider above
+    the Q9 table). The leg's DATA — exactly one default-boot lane, i4r — is
+    UNCHANGED by the re-compute; only the prose era of its WHY moved.
+    [2026-12-05 owner ruling D35, dated: the boot-lane IDENTITY moved to
+    radiance-long-context — the law this leg mechanics never did. It now derives
+    the expected booted identity from the spec dict's resting flags (the same
+    data every resting leg reads) and pins: exactly one booted row, it agrees
+    with its spec flag, every other lane rests, and the booted lane carries the
+    110+-class band — a second boot, a zero-boot shape or a spec/table split all
+    still redden.]
+    [2026-12-05 owner ruling D36, dated: the boot lane itself rides a 120Gi pair
+    now (its own RAM-ngram ruling, CHOICE D36-A) — the leg's >= 110 bar DERIVES
+    the band and stays green either way; and the "150 and 160 possible again on
+    ~171" line above takes its co-tenant correction: the node books 22.60 GiB
+    of standing co-tenant requests (46 non-radiance pods), so 120 + 40 + 22.60
+    = 182.60 > 172.65 allocatable — the pair fits only a DRAINED node (160 <=
+    172.65); the exactly-one-boot law is unchanged, the radiance_testlib Q9
+    rider is the ledger home.]"""
     assert set(R.D29_DEFAULT_REPLICAS) == {"radiance", R.Q27_APP_NAME} | set(LANE_NAMES), (
         f"D29 table lane set {sorted(R.D29_DEFAULT_REPLICAS)} != the seven-lane roster — "
         "a lane missing from the ruled defaults hides its boot state from every leg"
@@ -253,9 +273,17 @@ def test_d29_default_shape_boots_exactly_one_lane():
         f"D29 table carries a non-default replicas value {sorted(set(R.D29_DEFAULT_REPLICAS.values()))}"
     )
     booted = sorted(n for n, v in R.D29_DEFAULT_REPLICAS.items() if v == 1)
-    assert booted == [R.I4R_APP_NAME], (
-        f"D29: default-boot lanes {booted}, want EXACTLY [{R.I4R_APP_NAME!r}] — the ruling boots "
-        "one 110-class lane (the D28 route home); fn rests, the five-0 rest stays rest"
+    spec_booted = sorted(n for n, s in R.LANES.items() if not s["resting"])
+    assert booted == spec_booted and len(booted) == 1, (
+        f"D29: default-boot lanes {booted}, want EXACTLY the spec's non-resting lane(s) "
+        f"{spec_booted} — the ruling boots exactly one 110+-class lane; fn rests, the "
+        "five-0 rest stays rest (identity is DATA: D28 route home was i4r, D35 moved it "
+        "to radiance-long-context)"
+    )
+    boot_mem = R.LANES[booted[0]]["memory"]
+    assert int(boot_mem.rstrip("Gi")) >= 110, (
+        f"the default-boot lane {booted[0]} holds {boot_mem} — the one-boot law is the "
+        "110+-class law; a small lane booted by default is not the ruled shape"
     )
 
 
@@ -274,8 +302,11 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
     )
     assert req.get("memory") == spec["memory"], (
         f"C05: {name} memory {req.get('memory')!r}, want {spec['memory']!r} "
-        "(110Gi is the fn working set this lane re-boots; the q27 trio rides its "
-        "RULED band — 24Gi adjudicated era, 40Gi since [2026-12-03 D27])"
+        "(the 110Gi class is the fn working set this lane re-boots; the q27 trio rides its "
+        "RULED band — 24Gi adjudicated era, 40Gi since [2026-12-03 D27]; radiance-i4r rides "
+        "its OWN ruled 120Gi since [2026-12-05 D33: the RAM-ngram PIN-law band]; "
+        "radiance-long-context rides its OWN ruled 120Gi since [2026-12-05 D36: its own "
+        "RAM-ngram ruling — owner CHOICE D36-A, symmetry + seqs headroom])"
     )
     # cf-161 C04 repair (targeted per coord, ban lifted for this leg only):
     # the claim KEY is per-lane — the TP1 lanes ride the W7900 pool, the TP2

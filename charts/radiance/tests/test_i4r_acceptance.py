@@ -166,14 +166,32 @@ def test_c03_flash_i4r_pair_fold_allows_kv_seqs_and_identity_only():
     ruling, dated: the ruled seqs raise adds max-num-seqs (8 to 12; 20 since
     [2026-12-03, D26: the session-cap ruling raised the authored seqs, the
     delta SET this leg carries is unchanged — the digits derive]) to the
-    delta set; ctx and rope stay refused and the added side stays empty.]"""
+    delta set; ctx and rope stay refused and the added side stays empty.
+    [2026-12-05 owner ruling D33, dated: the RAM-ngram ruling adds the PAIRED
+    ngram-placement leaf — fn keeps the fallback disk, i4r authors ram
+    (I4R_NGRAM_PLACEMENT) — the values derive from the two ruled profiles;
+    ctx and rope STAY refused and the added side stays empty. The leg's name
+    carries the pre-D33 set; this rider is the current law.
+    [2026-12-05 owner ruling D34, dated: the capacity ruling re-unifies seqs at
+    the fallback 8 — the fold compares RENDERED VALUES, so an equal-8 seqs is
+    not a delta and the max-num-seqs LEAF LEAVES the set (the seqs env RETIRES
+    with the move — fallback-equal authors nothing, the D-20 law — and the
+    composed 8==8 is fold-invisible). The set returns to the two ruled value
+    leaves below; the 8-to-12-to-20 wordings above are labeled record.
+    [2026-12-05 owner ruling D35, dated: the capacity cap RE-FORMS the seqs leaf
+    — the lane authors seqs 4 (below the fallback, env back per ENV_DEFAULTED),
+    so fn 8 <-> i4r 4 is a rendered value delta again; the leaf re-joins the set
+    and the values below derive. The D34 equal-8 era is record.]"""
     _fold_leg(FN_LANE_KEY, R.I4R_APP_NAME,
               {"kv-cache-dtype": ("i8", R.I4R_KV_DTYPE),
-               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.I4R_MAX_NUM_SEQS)}, set(),
-              "same pack, same window, the smaller-KV input, the ruled admission seqs and "
-              "identity only — D12 + owner 2026-12-02")
+               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.I4R_MAX_NUM_SEQS),
+               "ngram-placement": (R.FULL_PROFILE["--ngram-placement"], R.I4R_NGRAM_PLACEMENT)},
+              set(),
+              "same pack, same window, the smaller-KV input, the capped admission seqs, the "
+              "ruled RAM placement and identity only — D12 + owner 2026-12-02 + D33 + D35")
     law = _law((FN_LANE_KEY, R.I4R_APP_NAME))
-    assert law["value_leaves"] == {"kv-cache-dtype", "max-num-seqs"} and not law["added_leaves"]
+    assert law["value_leaves"] == {"kv-cache-dtype", "max-num-seqs", "ngram-placement"} \
+        and not law["added_leaves"]
 
 
 def test_c03_flash_i4r_pair_plants_redden_both_ways():
@@ -205,12 +223,21 @@ def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_three_values():
     inverted from this leg's shipped shape — the ruling MAKES the flash pair
     own a seqs delta (admission 12 on the owner's live short-prompt
     observation — 20 since [2026-12-03, D26]), fn keeps the fallback 8, and a
-    fourth value stays the duplicated-block class.]"""
+    fourth value stays the duplicated-block class. [2026-12-05 owner ruling D33,
+    dated: the RAM placement (I4R_NGRAM_PLACEMENT) is the ruled FOURTH delta —
+    the leg's name keeps the three-value era, this rider is the current law; a
+    fifth value is the refusal class now, and the in-memory tooth below keeps
+    its off-set plants exactly as written. [2026-12-05 owner ruling D34, dated:
+    the seqs DELTA dissolves — the constant equals the fallback 8 again, so the
+    profile still carries the KEY at the composed 8 (env retired, D-20 law) but
+    only TWO value deltas remain (kv, ngram) beside the identity; the seqs arm
+    below re-senses from split-pins to byte-pins.]]"""
     parent = dict(R.FULL_PROFILE)
     want = dict(parent)
     want["--kv-cache-dtype"] = R.I4R_KV_DTYPE
     want["--max-num-seqs"] = R.I4R_MAX_NUM_SEQS
     want["--served-model-name"] = R.I4R_SERVED_ID
+    want["--ngram-placement"] = R.I4R_NGRAM_PLACEMENT
     got = {f: str(v) for f, v in R.lane_profile(R.I4R_APP_NAME).items()}
     assert got == want, (
         "cf-161 C03 (seqs co-move 2026-12-02): the radiance-i4r ruled profile is NOT "
@@ -219,12 +246,18 @@ def test_c03_i4r_profile_is_the_fn_profile_plus_exactly_three_values():
     )
     assert got["--kv-cache-dtype"] == R.I4R_KV_DTYPE != parent["--kv-cache-dtype"], \
         "the kv split is gone — the flash i4r lane serves its parent's cache class (duplication)"
+    # [2026-12-05 owner ruling D34, dated — arm re-sensed] [2026-12-05 owner
+    # ruling D35, dated — the split class RETURNS]: the capacity cap authors
+    # i4r seqs 4, below the fallback, so the lane SPLITS from fn (4 vs 8) by
+    # ruling again; the D34 equal-8 window is era. The arm pins BOTH sides to their constants:
+    # drift on either byte (or a smuggled value) reddens here and in the fold.
     assert (got["--max-num-seqs"], parent["--max-num-seqs"]) == (
         R.I4R_MAX_NUM_SEQS, R.MAX_NUM_SEQS_DEFAULT
     ), (
-        f"the ruled seqs split is gone — radiance-i4r admits at its authored "
-        f"{R.I4R_MAX_NUM_SEQS} (owner 2026-12-02, raised 2026-12-03 D26) while fn rides the "
-        f"fallback {R.MAX_NUM_SEQS_DEFAULT}; equal seqs here is the ruling lost, not a fix"
+        f"radiance-i4r's seqs byte is off its ruled value — want the lane's "
+        f"{R.I4R_MAX_NUM_SEQS} ([2026-12-05 D35: owner capacity cap — \"degrades after 4\" — "
+        f"authored below the fallback; the 12/20/equal-8 eras are record) and fn's fallback "
+        f"{R.MAX_NUM_SEQS_DEFAULT}; drift on either side is a ruling, not a fix"
     )
     # the next-value cannot-move tooth, in-memory (FOURTH post-2026-12-02): any
     # further flag swap breaks the derived equality the lane's spec must satisfy.
@@ -259,14 +292,27 @@ def test_c04_long_context_pair_fold_kv_ctx_rope_and_identity():
     leaves (kv, ctx) + the ROPE leaf present on the variant side only (a
     present-vs-absent byte is structural, never a value delta) — FOUR authored
     differences counting identity (D1/D2)."""
+    # [2026-12-05 owner ruling D35, dated]: seqs 4 authored (capacity cap) adds
+    # the max-num-seqs value leaf (fn 8 <-> lc 4) — five authored differences,
+    # the rope byte stays the only structural (added) leaf.
+    # [2026-12-05 owner ruling D36, dated — the D33 i4r precedent]: the RAM-
+    # ngram ruling adds the PAIRED ngram-placement leaf — fn keeps the fallback
+    # disk, the depth lane authors ram (LONGCTX_NGRAM_PLACEMENT) — the values
+    # derive from the two ruled profiles and the authored count moves five ->
+    # six. The leg's name keeps the C04 three-leaf era; this rider is the
+    # current law.
     _fold_leg(FN_LANE_KEY, R.LONGCTX_APP_NAME,
               {"kv-cache-dtype": ("i8", R.LONGCTX_KV_DTYPE),
-               "max-model-len": (str(R.I4R_CTX), str(R.LONGCTX_CTX))},
+               "max-model-len": (str(R.I4R_CTX), str(R.LONGCTX_CTX)),
+               "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.LONGCTX_MAX_NUM_SEQS),
+               "ngram-placement": (R.FULL_PROFILE["--ngram-placement"],
+                                   R.LONGCTX_NGRAM_PLACEMENT)},
               {"rope-scaling"},
-              "same pack, depth lane: the ruled four authored differences, the fourth "
-              "being the rotary (chunks/C04.md)")
+              "same pack, depth lane: the ruled six authored differences, the rotary the "
+              "only added leaf (chunks/C04.md + D35 + D36)")
     law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
-    assert law["value_leaves"] == {"kv-cache-dtype", "max-model-len"} \
+    assert law["value_leaves"] == {"kv-cache-dtype", "max-model-len", "max-num-seqs",
+                                   "ngram-placement"} \
         and law["added_leaves"] == {"rope-scaling"}
     diff = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME)
     rope_vals = [v for p, v in diff["only_var"].items() if p == ROPE_LEAF]
@@ -277,7 +323,12 @@ def test_c04_long_context_pair_fold_kv_ctx_rope_and_identity():
 def test_c04_long_context_pair_plants_redden_both_ways():
     """Both plants on the depth pair: erasing the rope (the env removed) must
     fall OUT of the allowed added set — the pair law refuses a lane that lost
-    its own axis; planting a seqs move must fall out of the value set."""
+    its own axis; planting an undeclared axis must fall out of the value set
+    [2026-12-05 D35, dated: the seqs plant this docstring shipped with became
+    ruled data — seqs 4 is a declared leaf now — the outside-set plant moved to
+    the ngram axis below; 2026-12-05 D36, dated: the ngram plant became RULED
+    data in turn — the depth lane authors ram now — and the outside-set plant
+    moved again, to the host-pool axis (U-40)]."""
     law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
     no_rope = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
                                var_env={"RADIANCE_ROPE_SCALING": None})
@@ -286,11 +337,20 @@ def test_c04_long_context_pair_plants_redden_both_ways():
         "the depth lane's rope disappeared and the fold still conformed — the added-leaf "
         "half of the pair law is not enforced"
     )
-    seqs = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
-                            var_env={R.ENV_PREFIX + "MAX_NUM_SEQS": "4"})
-    moved = _leaves_of(seqs["value_deltas"])
+    # [2026-12-05 owner ruling D36, dated — U-40 RE-FORGE]: the ngram-ram plant
+    # this leg shipped since D35 is DECLARED data now (D36 authored the lane's
+    # ram byte, ngram-placement joined the value leaves), so the smuggled-axis
+    # tooth moves to the host-pool axis: 24576 family-wide, "Host pool 24576
+    # ... UNTOUCHED per ruling" from D32 through D36 — no ruling has ever let a
+    # TP2 lane author its own pool. The plant byte 43000 is the pool the TP1
+    # sibling radiance-flash-TP1 actually rides: a real smuggle shape, planted
+    # outside every set this pair declares.
+    smuggled = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
+                                var_env={R.ENV_PREFIX + "HOST_POOL_MIB": "43000"})
+    moved = _leaves_of(smuggled["value_deltas"])
     assert moved - law["value_leaves"], \
-        f"a planted seqs move stayed inside the allowed set {sorted(moved)} — no lane owns a third axis"
+        f"a planted host-pool move stayed inside the allowed set {sorted(moved)} — the pair law " \
+        f"must refuse any axis it does not declare (D36 re-forged from the ngram era)"
 
 
 def test_c04_long_context_one_line_input_edits():

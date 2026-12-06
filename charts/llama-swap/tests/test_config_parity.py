@@ -419,14 +419,19 @@ def _assert_radiance_hops(peers: dict) -> None:
         # the i4r svc — the fleet's first public-id != lane-appName row. The
         # general law (host == gpu-<key>) still governs every other key, and
         # the radiance row keeps a DERIVED equality instead: its host must
-        # equal the radiance-i4r peer's host exactly — two peers, one proxy is
-        # the ruling's own shape; a third, unruled host reddens either way.
+        # equal the ruling's boot-lane peer host exactly — two peers, one
+        # proxy is the ruling's own shape; a third, unruled host reddens
+        # either way. [2026-12-05 owner ruling D35, dated: the boot lane MOVED
+        # — the exception's anchor is now the radiance-long-context svc (i4r
+        # rests); same shape: derived equality against the NAMED peer, the
+        # general gpu-<key> law untouched everywhere else.]
         if key == "radiance":
-            i4r_host = ((peers.get("radiance-i4r") or {}).get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
-            assert host == i4r_host, (
-                f"cf-160 AC4 / [2026-12-03 D28]: peers.radiance host {host!r} != the radiance-i4r "
-                f"peer host {i4r_host!r} — D28 named ONLY that svc as the fleet id's new home; any "
-                "other host is key drift that silently breaks the route"
+            boot_host = ((peers.get("radiance-long-context") or {}).get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
+            assert host == boot_host, (
+                f"cf-160 AC4 / [2026-12-05 owner ruling D35]: peers.radiance host {host!r} != the "
+                f"radiance-long-context peer host {boot_host!r} — D35 named ONLY that svc as the "
+                "fleet id's home (the D28 i4r era is record); any other host is key drift that "
+                "silently breaks the route"
             )
         else:
             assert host == "gpu-" + key.replace("_", "-"), (

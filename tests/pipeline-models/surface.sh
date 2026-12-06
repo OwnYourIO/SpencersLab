@@ -1844,17 +1844,17 @@ for key, evfile, lane in (
     host = (p.get("proxy") or "").split("//")[-1].split(":")[0]
     # [2026-12-03 D28, dated — NAMED exception, law stays armed for ALL other
     # peers; the bash twin of the python AC4 arm in charts/llama-swap/tests/
-    # test_config_parity.py, identical in spirit]: D28 rules the fleet id to
-    # SERVE FROM the i4r lane, so peers.radiance hosts on the i4r svc — the
-    # fleet's first public-id != lane-appName row. The general law (host ==
-    # gpu-<key>) still governs every other key, and the radiance row keeps a
-    # DERIVED equality instead: its host must equal the radiance-i4r peer's
-    # host exactly — two peers, one proxy is the ruling's own shape; a third,
-    # unruled host reddens either way.
+    # test_config_parity.py, identical in spirit]: the fleet's first public-id
+    # != lane-appName row keeps a DERIVED equality instead of the general law
+    # (host == gpu-<key>), which still governs every other key. [2026-12-05
+    # owner ruling D35, dated: the boot lane MOVED — the exception anchor is
+    # now the radiance-long-context svc (i4r rests; the D28 i4r-era anchor is
+    # record). Two peers, one proxy stays the ruling's shape; a third,
+    # unruled host reddens either way; BOTH twins move together.]
     if key == "radiance":
-        want_host = ((gpu_peers.get("radiance-i4r") or {}).get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
+        want_host = ((gpu_peers.get("radiance-long-context") or {}).get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
         if host.split(".")[0] != want_host:
-            errs.append(f"peers.radiance.proxy host {host!r} != the radiance-i4r peer host {want_host!r} — cf-160 AC4 / [2026-12-03 D28]: the ruling named ONLY that svc as the fleet id's new home; any other host is key drift that silently breaks the route")
+            errs.append(f"peers.radiance.proxy host {host!r} != the radiance-long-context peer host {want_host!r} — cf-160 AC4 / [2026-12-05 owner ruling D35]: the ruling named ONLY that svc as the fleet id's home (D28 era record); any other host is key drift that silently breaks the route")
     else:
         want_host = "gpu-" + key.replace("_", "-")
         if host.split(".")[0] != want_host:

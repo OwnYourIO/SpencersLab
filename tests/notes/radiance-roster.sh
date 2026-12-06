@@ -93,6 +93,24 @@ SERVED_ID_ENV="RADIANCE_SERVED_ID"
 # ruling (DECISIONS D27) — guard-side staleness only, the T2 diagnostic named
 # exactly these cells; the co-boot YES above is now history: 110 + 40 = 150 >
 # ~140 allocatable — SCHEDULE-BLOCKED, the note's D27 rider carries the truth.]
+# [2026-12-05 D33, dated: guard-side again — the radiance-i4r dict row moves
+# 110Gi -> 120Gi with the owner RAM-ngram ruling (DECISIONS D32/D33, PIN-law
+# band); the T2 comparison logic is byte-identical. EPOCH-B scheduling note:
+# the ~140 denominator is the OLD guest — the 172.65 GiB guest allocates ~171,
+# so 150/160 co-boots are schedulable again while 120 + 120 stays blocked; the
+# needle sentence at the T4 prose check is UNTOUCHED (the note carries it
+# verbatim; the note's own epoch-B riders are the dev lane's file).]
+# [2026-12-05 D36, dated: guard-side again — the radiance-long-context dict row
+# moves 110Gi -> 120Gi with the owner RAM-ngram ruling on the lane that boots
+# (DECISIONS D36, owner CHOICE D36-A); the T2 comparison logic is
+# byte-identical. EPOCH-B CORRECTION of the note above (annotate, never
+# rewrite): the "~171, so 150/160 co-boots are schedulable again" verdict
+# priced only the LANES — the node books 22.60 GiB of standing co-tenant
+# requests (46 non-radiance pods) and allocatable measures 172.65 EXACTLY
+# (181035592Ki), so 120 + 40 + 22.60 = 182.60 Pends as the fleet stands and
+# clears only on a DRAINED node (160 <= 172.65); the schedule law is unchanged
+# (EXPLORE §D36 census). The T4 needles keep matching byte-for-byte — the note
+# now carries the 120Gi cell and these corrections verbatim (dev lane's file).]
 Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=40Gi/40Gi"
           "radiance-flash-tp1=110Gi/110Gi" "radiance-q27-tp2=40Gi/40Gi")
 PREMISE_TERMS=("139.7" "137.5" "112.5")
@@ -157,8 +175,16 @@ Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("40Gi", "40Gi"),
       # rework C03 (D12): fn's flash KV sibling mirrors fn's pair exactly;
       # C04: the depth lane mirrors it too (same pack/pool/posture — the
       # doubled window prices what a context COSTS, not the admitted band).
-      "radiance-i4r": ("110Gi", "110Gi"),
-      "radiance-long-context": ("110Gi", "110Gi")}
+      # [2026-12-05 D36, dated: the mirror sentence is the labeled D12 record
+      # for the depth lane — its band moved with its own RAM-ngram ruling.]
+      "radiance-i4r": ("120Gi", "120Gi"),   # [2026-12-05 D33: 110Gi -> 120Gi, owner
+      #                                       RAM-ngram ruling D32/D33 — PIN-law band
+      #                                       for the RAM-resident PLE table; the six
+      #                                       sibling cells are unmoved]
+      "radiance-long-context": ("120Gi", "120Gi")}   # [2026-12-05 D36: 110Gi -> 120Gi,
+      #                                       owner RAM-ngram ruling on the boot lane
+      #                                       (DECISIONS D36, CHOICE D36-A); the five
+      #                                       other cells are unmoved]
 
 def lane(tree, key):
     cont = ((tree.get(key) or {}).get("app-template") or {}).get("controllers", {}) \

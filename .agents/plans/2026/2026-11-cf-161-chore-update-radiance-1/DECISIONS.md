@@ -564,6 +564,225 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   recur as a ghost-boot expectation). Scheduling note: default shape boots ONE 110-class lane
   (i4r), consistent with the D27 schedule-block law; fn scale-up stays a deliberate owner act.
   Rest of fleet defaults unchanged (five lanes at 0).
+- 2026-12-04 human **D30: pod-scoped IPC_LOCK for the memlock issue (reconsiders D18's node
+  drop-in) — PENDING GROUNDING.** Owner ask: add CAP_IPC_LOCK to the radiance pods instead of
+  the node-wide LimitMEMLOCK=infinity drop-in. Kernel posture to verify (scout): a container
+  holding CAP_IPC_LOCK skips the RLIMIT_MEMLOCK permission check for mlock/locked-shmem paths
+  (kernel allowed=true path), so the 8.00 MiB RLIMIT becomes moot for these pods WITHOUT the
+  k3s restart/rollout blast radius D18 carried. Verify: (a) the engine's actual pin path
+  (mlock/mlockall/locked host arena — what the 8 MiB boot warning checks); (b) what the chart
+  renders as the lanes' capability set today + the test-authority blast radius of adding a cap
+  (the C06 SPEC witnesses pin caps); (c) cgroup law unchanged — pinned bytes still count
+  against the pod's cgroup (cf-143 D30 class), already inside the printed budgets.
+  **RULED NO-CHANGE 2026-12-05 (grounded, EXPLORE dated §D30, kernel v7.3 + containerd v2.3.4
+  + runc v1.4.0 + kubelet v1.36.5 + engine v2.4.1 citations):** the cap bypass is real in the
+  KERNEL (mlock.c:654/:777-778/:817 skip the rlimit on `capable(CAP_IPC_LOCK)`; CAP_SYS_RESOURCE
+  plays no role) — but it cannot be made EFFECTIVE pod-side. `capable()` reads the EFFECTIVE set
+  (commoncap.c:82); the lanes run as uid 65532, CRI writes only Bounding/Effective/Permitted and
+  explicitly CLEARS ambient (container_create.go:873-879, k8s#56374), runc `ApplyCaps`+
+  `ResetAmbient`, and execve at non-root with no file caps yields pP'=pE'=0
+  (commoncap.c:966-983), with no-new-privileges sealing the file-caps route. IPC_LOCK is ALREADY
+  in chart FORM (values.yaml:580-585) and already renders to the live pod == C06 PIN maps —
+  today's shape is inert BY KERNEL+CRI DESIGN, not a missing knob. So: zero repo change;
+  **D18's node LimitMEMLOCK=infinity drop-in stays the sole live remedy** (its unique residual:
+  raises the inherited rlimit for every workload on node gpu with no per-pod edits).
+  ACCEPTANCE-SHAPE CORRECTION for the receipt: `VmLck > 0` is ALREADY true today (~8 MiB locks
+  before the budget bites; the boot warning is a real mlock2(MLOCK_ONFAULT) refusal at a 1.19 MiB
+  range, aql.cpp:4530-4542, once per process) — the post-drop-in test is no boot warning +
+  **VmLck at GiB scale**, not merely >0. Also: the engine's n-gram RAM copy pins through the SAME
+  mlock2 gate (table_copy.cpp:81), so the D18 drop-in is the remedy for D31 as well.
+- 2026-12-04 human **D31: radiance ngram table in RAM + performance estimate — PENDING
+  RESEARCH.** Owner wants the ngram/draft table resident in RAM and a perf-impact estimate.
+  Ground from v2.4.1 source (lookup_*/draft_*/suffix_* metric family is the visible face):
+  what the table is, where it lives TODAY (disk/mmap/grown-at-runtime), the knob name if the
+  engine offers a RAM mode, sizing vs node RAM (143.8 GiB with the D26/D27 pinned-store
+  ledger), and a sourced perf estimate. RESEARCH round 5.
+  **GROUNDED 2026-12-05 (RESEARCH Round 5, +419 lines, 0 deletions): the table is a MODEL
+  WEIGHT, not drafter machinery** — Qwen4-Exp's Per-Layer Embedding (PLE): one second-embedding
+  table hashed from the last 3 tokens, 320,001,536 x 160 B E4M3 = **47.68 GiB**, 16 rows/token,
+  gathered by a HOST kernel (embed_lookup_q), one copy per engine (not xTP). The lookup_*/
+  suffix_* metric family is the DIFFERENT subsystem (prompt-lookup drafter, --spec-ngram,
+  default off, counters hard-zero live = inert-lever class if anyone reaches for it). Today:
+  --ngram-placement disk — mmap O_DIRECT + 80 MiB shared row cache + io_uring + step-ahead
+  reader; ~half of decode rows first-seen; 512x-bigger cache misses no better (51.0 vs 50.6%)
+  — only RESIDENCY moves it. The RAM knob EXISTS first-class (auto|vram|ram|ram=DIR|disk[=DIR])
+  and the chart channel RADIANCE_NGRAM_PLACEMENT is already wired — BUT as shipped i4r REFUSES
+  THE BOOT: placement-gate budget ~42 GiB < 47.68 (110 - 2x24576 host pools - 16384 tier -
+  host_late - 4), and node MemAvailable 49.69 GiB leaves ~2 GiB — mid-life boot fails too.
+  D26's tier raise consumed exactly the slack. PERF: decode +2-8% (best ~3%), prefill +1-4%,
+  boot +12-40 s (380 us/47-row stall vs 15.75 ms mean step; bounded by Engram's published
+  1.9-2.8%). RAM copy pins via the SAME mlock2 gate (table_copy.cpp:81) — D18's drop-in is
+  upstream of it. Verdict RECOMMENDED: keep disk; RAM placement is a RE-TRADE of D26 (tier
+  16384->4096 frees 12 GiB, gate then passes) for a best-~3% decode gain — owner U-33 A/B
+  first if interested. Owner legs filed: U-32 (/diagnostics ngram_placement + locked_bytes:
+  device-pinned vs mlock-charged on the R9700s — decides whether the memlock drop-in is on
+  this tier's critical path), U-33 (one-lane disk-vs-ram quiet-node A/B; no metric exists,
+  band is inferred).
+
+## D32 (2026-12-05): "raise the limit" for RAM ngram/PLE placement — GROUNDED, shape (a′), GATED on U-35
+
+Owner ruling: raise the limit, no tier trade, prefer RAM over disk usage. Grounded (EXPLORE
+dated §D32, +218):
+1. THE GATE EXACTLY (`lockable_room`, engine_bringup.cpp:316-357): RLIMIT_MEMLOCK (host-gather
+   only), node `MemAvailable − still − margin ≥ need`, and every memory-cgroup `room − still −
+   margin ≥ need`; margin = `--host-headroom-mib` default 4096. Lane demand = still 42.7 +
+   margin 4 + table 47.68 ≈ **94.3 GiB** — the old 49.69 available was never close.
+   host_late ≈ 1.0 GiB at gate time (slots charged at fallback-8 floor; the 17.94→19.82 store
+   resolves later).
+2. ROUND 5 CORRECTION (honest): its cgroup refusal was a **tp double-count** — `--host-pool-mib
+   24576` is the MODEL TOTAL (parse divides by tp; boot ranks 12.59/12.54 GiB). The cgroup face
+   PASSES at 110 already: **the pod band is not the gate face — node MemAvailable is, and no
+   band move touches it.** Host pool is eager+pinned and 54 MiB/rank free at seqs-20 — NO
+   host-pool shrink is safe; the pool is untouchable.
+3. NODE MOVED MID-READ (epoch-B receipts govern): guest RAM 143.81→**172.65 GiB**; **D18 node
+   drop-in LANDED** (`memlock unlimited`, zero mlock2 refusals on `…-cxq26`) — the memlock
+   saga is CLOSED and U-32 is moot; lane Recreated same window.
+4. THE LANDABLE SHAPE (a′): `RADIANCE_NGRAM_PLACEMENT=ram` on i4r + band **110→120** (runtime
+   anon ≈ 111 GiB makes 120 mandatory under the ≥4 GiB PIN law — 110 would OOM-class the pod)
+   + host-pool and prefix-tier UNTOUCHED, exactly as ruled. Passes both engine gates ON THE
+   ENLARGED GUEST. **HARD GATE U-35: the pve-gpu host still prints 92.13 GiB physical vs the
+   172.65 GiB guest — if the guest RAM is not physically backed (balloon/KSM), the engine's
+   MemAvailable check lies and boot is a host-OOM risk. Owner infra read is decisive before
+   the wave lands.** Scout recommendation stands (keep disk: best-~3% win vs Engram's 1.9-2.8%
+   bound) but the gates no longer decide — U-35 and the owner do.
+   **GATE CLEARED 2026-12-05: owner confirms "172GB is real" (physically backed) — the (a′)
+   wave is authorized to land. EPOCH-B SCHEDULING RE-COMPUTE rides the wave as dated riders
+   wherever the 150-vs-~140 law is stated: on the enlarged guest, i4r-at-120 + a q27-at-40
+   pair (160) becomes SCHEDULABLE again (≤ enlarged allocatable ~171), while 120+120 (any two
+   110+-class lanes) stays blocked — the deliberate-scale-up discipline law itself is
+   unchanged.**
+
+5. LANDED as D33-WAVE (2026-12-05): dev DATA/FORM + test-authority re-pin; review R1
+   CHANGES_REQUESTED (two comment-only MAJORs, closed with dated riders), R2 APPROVED —
+   DATA shape ruled byte-exact to the ruling; seven-lane render diff = exactly three i4r
+   value lines (120Gi/ram/16384/20), six siblings byte-identical; battery 392P/0F,
+   521P/9S, six guards rc 0, surface 9-ok + M9, aislop 0/0. Owner legs: ArgoCD sync +
+   PRE-LEG boot read (ram echo, no mlock2 refusals, +12-40 s, GiB-scale VmLck = D18
+   receipt) per the acceptance-console bullet.
+
+## D34 (2026-12-05, ruling; scout pending): KV saturation event ~16:05 — seqs 20->8 on i4r
+
+Owner ruling after the first real-world run on the newest shape (D33 ram + node P2P/ReBAR +
+D18 memlock): at ~16:05 local the KV cache hit 100%, sequences/prefix entries were evicted and
+decode visibly slowed. DIRECTIVE: dial i4r seqs 20 -> 8 and observe. Scout (EXPLORE §D34) is
+grounding: boot receipts (ram echo / VmLck / no-m2 = the D33+D18 receipts finally on a live
+run), the exact saturation mechanics (what gets ejected, restart vs degradation, evict->reload
+thrash through the 16 GiB host tier), the graceful-lever menu (zero-trade repo-side first), and
+the seqs-20 pin census for the wave. Catalog/M9 interaction checked by the scout. The seqs-12
+sweep class closed earlier (wrap-proof) does NOT bind here: 8 is an owner capacity ruling, not
+a receipt claim.
+
+SCOUT FINDINGS (EXPLORE §D34, +458, 2026-12-05):
+1. PREMISE CORRECTION: the running pod (cxq26, boot 22:03Z/15:03 local, 0 restarts) is the
+   PRE-D33 shape (placement=disk echo, 110Gi) — D33 (ebd0e450c) was pushed 23:19Z, AFTER the
+   boot, and ArgoCD renders only synced revisions: the ram/+12-40 s PRE-LEG had NO subject
+   yet. The D18 receipts DO pass live: memlock unlimited, zero mlock2 refusals, process
+   pinned 61.51 GiB, node Unevictable 61.53 GiB corroborating.
+2. THE 16:05 EVENT = scheduler saturation, NOT a crash, NOT a GPU throttle:
+   num_requests_preempted 0->1 at 23:05:00Z (->2 at 23:11:30Z), vllm:num_preemptions_total=3,
+   preempt_forced_total=1, KV peak 0.98; ejected = 3 sequences by FULL RECOMPUTE plus
+   prefix-cache entries erased with no host copy (W lines 116/57/116 entries; 602,236
+   evictions since boot); zero 429s/errors/OOM/restarts; 4 client disconnects (3 at gen=0,
+   prompts 64k/219k/243k, cache 0). Cards were never the bottleneck: decode_step_seconds flat
+   12-15 ms while steps/s 41-45->10-18, aggregate 200-260->72-86 tok/s, queue mean 48 s, TTFT
+   mean 1076 s; self-recovered by 23:25Z. P2P on at boot; TSDB has ZERO GPU telemetry (U-36).
+3. seqs-8 IS RIGHT, NOT SUFFICIENT ALONE: pool 1,871,408 tok @4.11 KiB; event = 18-20 slots
+   at ~93-104 k tok each = 100%; 8 slots at that mean = ~43% -> event class impossible.
+   Worst case 8x262,144 = 2.10 M still ~12% overcommitted unless freed per-seq state returns
+   (derived M ~8.4; boot print adjudicates; receipt bar follows env to 8).
+4. GRACEFUL STRUCTURAL FIX EXISTS: --prefill-room-gate (engine) is OFF by default and has NO
+   chart FORM arm — authoring it is a separate ticket pending owner ruling (admission gates on
+   prefill room instead of preempting running work). Eviction path: scheduler.cpp:2680-2712 ->
+   mem_iface.h:607-644 (trim->flush->evict_lru) -> preempt_back() scheduler.cpp:1764-1797.
+5. LANDED as D34-WAVE (2026-12-05): shape = ENV RETIREMENT, not authored-at-8 — the suite's
+   ENV_DEFAULTED/D-20 law (fallback-equal values author NO env; exercised in reverse for the
+   first time) proved out via test-lane plant (392P/0F); dev deleted the 2-line pair, condensed
+   the forensics bracket to an env-absence note, 8 prose sites co-moved (all seven lanes now
+   seqs-8 by omission; fold leaf set {kv-cache-dtype, ngram-placement}, authored 4->3; receipt
+   _DEFAULT_M 8 with 7.1<8 refusal still armed). Review R1 CHANGES_REQUESTED (2 MAJORs
+   truth-site prose + date split 12-06->12-05 sweep + ENV_DEFAULTED closure clause + gauge-vs-
+   total nit), R2 APPROVED: machine-proven shape (git-archive render diff = exactly the 2
+   deleted lines; zero added non-comment lines in services/**; spot renders byte-identical).
+   Battery 392P/0F, 521P/9S, receipt rc 0/rc 1x7, six guards rc 0, surface+M9, aislop 0/0.
+   Carried: NIT-2 one-char bracket fix rides next test-lane touch; next seqs move = env line
+   authored fresh by a future owner ruling; boot print (~8.4) adjudicates PROVISIONAL + PIN.
+
+## D35 (2026-12-05): boot-lane flip + seqs 4 + generic route to long-context — owner ruling
+
+Owner ruled after the first real workload days: (1) radiance-i4r replicas 1->0 (RESTS),
+radiance-long-context 0->1 — the default-boot lane becomes the YaRN-x2 long-context lane;
+the exactly-one-110+-class-boot law (D29) is PRESERVED, only the identity moves. (2) BOTH
+lanes capped to 4 sessions ("on a real workload performance degrades after that"): each
+AUTHORS RADIANCE_MAX_NUM_SEQS="4" (below fallback => the ENV_DEFAULTED/D-20 law requires
+authoring — the D34 retirement re-authorizes upward for i4r as era record); fleet seqs no
+longer uniform: [2026-12-05 review-R1 count fix — five compose the fallback 8, these two
+author 4; fleet is seven] (3) llama-swap peers.radiance (generic public id
+qwen3.8-flash-next-radiance) re-points from the i4r svc to the long-context svc — the D28
+mechanism holds (engine ignores model field, echo-only); the dedicated peers.radiance-i4r
+stays at the i4r svc and goes endpointless while i4r rests — exactly the D28-era fn class,
+symmetric, owner-accepted. Honest consequence carried to the console: with i4r at 0 the D33
+ram PRE-LEG STILL has no subject — ram boots only if the owner scales i4r up manually.
+LANDED as D35-WAVE (2026-12-05): render delta exactly 8 lines (5 lanes byte-identical);
+review R1 CHANGES_REQUESTED (one class: fleet-count prose — fleet is SEVEN, five compose 8 /
+two author 4; + receipt_gate D34-era comments + recurring :215 docstring; + D34-carried
+bracket finally machine-repaired, scan bonus closed 2 unreported unclosed brackets) -> R2
+APPROVED machine-verified (token-stream + opcode walks: comment-only churn; render equality).
+Battery 392P/0F + 521P/9S, guards green, M9/python+bash twins moved together. Structural
+upgrade: D29 boot leg re-sensed to derive boot-lane identity from spec flags (survives the
+next flip); laws banked: bracket-count scan in comment-heavy batteries; rider-append
+convention (close the outer bracket before opening a new one) + ~10 one-char closes ride the
+next test-lane touch.
+
+## D36 (2026-12-05, ruling; scout grounding): ngram RAM placement on long-context too
+
+Owner ruling: extend RADIANCE_NGRAM_PLACEMENT=ram to radiance-long-context — the lane that
+actually BOOTES (D35), making it the fleet's first-ever ram boot. Expected shape from the
+D32 arithmetic (near-identical lanes: same pack, pool, tier, seqs-4): env ram + band pair
+110->120 + guaranteedMemoryGi mirror, 120 MANDATORY by the >=4 GiB PIN law (ram-era anon
+~111). Scout (EXPLORE §D36) grounds: (1) does 524288 ctx change any POD-RAM/gate face
+(slot charging ctx-blind? any per-token host state?); (2) fresh node MemAvailable + whether
+D35 is synced (live lc pod = first receipts); (3) 120+40 co-boot still schedulable; (4) the
+lc ram boot list (first ram echo) + rope/PLE interaction; (5) test-authority handoff
+(LONGCTX_MEMORY, D10, resting witness, receipt lane-table, relocation TABLE cell, roster/
+NOTES band cells, FLASH_PAIR_LAW fn-lc ngram leaf 5->6 + refusal-class shift, any text
+pricing only ONE ram lane).
+
+SCOUT FINDINGS (EXPLORE §D36, +358): (1) AT SEQS-4 THE 120 BAND IS NOT MANDATORY — lc ram
+prints-pinned ~93.8 GiB (pool 25.19 + tier 16.00 + store 4.40 [40 slots: keeps 9 @524288,
+per-seq 10 — the D35 console 9/36 line was WRONG, corrected] + staging 0.50 + table 47.68);
+PIN slack 16.2 GiB AT 110; break-evens 110->~15 seqs, 120->~24 (the seqs-20-era ~111 figure
+reproduces from the same formula — cross-check). OWNER CHOICE D36-A (band 120: symmetry with
+resting i4r + seqs headroom) vs D36-B (band 110: arithmetic-minimal). 524288 moves NO pod-
+RAM gate face (slot charge ctx-blind; KV VRAM-only; --kv-resident absent). (2) DEPLOY-ORDER
+TRAP U-39: guest MemAvailable 83.65 NOW (i4r still draining pre-D33 pod — D35 NOT synced;
+lc has NEVER booted); gate demand 94.3 -> booting lc-ram while i4r still holds RAM = one
+CrashLoop cycle on the public-id lane; owner leg: scale i4r down FIRST, confirm MemAvailable
+>~100, then sync/boot. Lane-less peak today 128 -> passes post-drain. (3) TWO RAM LANES CAN
+NEVER CO-BOOT: ram=DIR table sharing is RAD_E_INVAL for this host-gather pack (no sharing
+mechanism), and 2x94.3 > guest — exactly-one-boot law now also a HARD ram constraint; law
+recorded. (4) CO-BOOT LAW CORRECTION (honest): the epoch-B rider "120+40=160 <= ~171"
+OMITTED the co-tenant term every other row carries: 120+40+22.60 = 182.60 > allocatable
+172.65 -> NOT schedulable; rider corrected in-wave. (5) U-35 RE-FLAG (observation, owner's
+call stands unless contradicted): pve-gpu still prints 92.13 total / 55.57 available — a
+~94 GiB pinned-unevictable lane is NOT KSM-shrinkable (unique model weights); if the host
+print is real rather than a container-scoped exporter view, the boot risks host pressure.
+(6) U-40: fn<->lc pair plant-axis moves (ngram joins value_leaves making authored 5->6);
+axis choice is the test lane's with candidates in §D36.
+
+OWNER CHOICE RESOLVED: **D36-A — band 120 Gi** (symmetry with the resting i4r lane + seqs
+headroom to ~24). Wave shape: lc env ram + pair 110->120 + guaranteedMemoryGi mirror; host
+pool/tier untouched; co-boot corrections + boot-order (U-39) ride as dated riders; two-ram-
+lane co-boot recorded as HARD engine constraint.
+LANDED as D36-WAVE (2026-12-05, APPROVED round 1 — machine-proven: render delta = exactly
+the lc lane, six siblings byte-identical; battery 392P/0F + 521P/9S, receipt rc 0/rc 1x7,
+six guards rc 0, cf160-pointers rc 1 base-verified PRE-EXISTING, surface+M9, aislop 0/0):
+env ram + pair 120 + mirror; co-boot law corrected at EIGHT sites (grep-the-phrase law
+banked); console six-point RAM boot rider (keeps 9/10-per-seq/40 slots); pair-law fn-lc
+authored 6 with plant axis re-forged to HOST_POOL_MIB=43000 (U-40, §D36 rationale); AC7
+pass-on-stale leg repaired to derived EXACTLY-7 census; teeth incl. one-sided-band import
+death. Non-blocking carries: console swap-cell class wording + 7 pre-existing unclosed
+riders ride next test-lane touch. First ram boot = owner legs U-39 (drain i4r first,
+MemAvailable >~100) + six-point PRE-LEG read.
 
 ## Owner batched round — dispositions (2026-11-30)
 
@@ -607,3 +826,24 @@ Append-only. Newest at the bottom. Format: date, who (plan|coord|human), decisio
   5/10). The chart ships no `RADIANCE_HOME`/`memory.disk-tier` knob (verified: no hit in
   `charts/radiance` or the gpu values), so this is a boot-print question (U-5), not a plan
   act.
+
+## Landing — PR #157 opened and main-synced (2026-12-05; owner in-session ruling: "No, you create it")
+
+- PR #157 opened 2026-12-06T05:24Z UTC via the Forgejo API with the stored
+  dev@spencerslab.com git credential (git credential fill; the token never printed):
+  https://git.spencerslab.com/CuratedForest/SpencersLab/pulls/157
+- The PR opened mergeable=false: main had meanwhile absorbed this run's D26–D29 waves
+  through parallel copies (11883b389/d04374675/7e718aba0, landed 12-03/12-04) —
+  machine-proven byte-identical to our own tree at 70e35f99c (residual drift: two CI
+  Chart.yaml calendar bumps + main's coder 2.39.5 pin line). Resolved by merge
+  de12d3006 (origin/main 12be69721 into the ticket branch): ours at every cf-161
+  conflict, main's coder pin kept. No rebase, no force — the pushed history was never
+  rewritten and main was never touched.
+- 20b38adc3 (chore): rulesync generate restored the `name: agent-dev-pr` line that
+  main's a5c16116c dropped from the generated twin — surface.sh M6 was red ON MAIN
+  itself (17/18 twins carry the line; the generator adds exactly one back). Quoted so
+  the next M6 runner does not re-diagnose it.
+- Post-sync battery: radiance 392P/0F; llama-swap 521P/9S; receipt rc 0 / designed
+  rc 1; six guards rc 0; surface 9-ok + M6 + M9 rc 0; aislop ci --changes 0 errors /
+  0 warnings across all 163 PR files. mergeable: true — merge and the U-39 sync order
+  (drain i4r first) stay OWNER-owned.

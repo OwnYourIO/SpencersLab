@@ -46,8 +46,20 @@
 # losing its ONLY router consumer (EXPLORE D28 §1 exhaustive). The paired
 # golden byte (golden/gpu.config.yaml peers.radiance.proxy) lands in the same
 # round per TEST_SPEC §1; models_states below stays append-only untouched.]
+#
+# [2026-12-05 cf-161 D35 RE-PIN] Owner boot-lane flip: radiance-i4r rests
+# (replicas 0) and radiance-long-context becomes the default-boot lane, so the
+# generic id qwen3.8-flash-next-radiance now SERVES FROM the long-context lane
+# — this row's proxy re-authors to the gpu-radiance-long-context Service
+# cluster DNS. The peer KEY, models list (the id itself is UNCHANGED — echo-
+# only engine field, v2.4.1), timeouts, floor 5 and keyless posture are
+# UNTOUCHED; the D28 header above is the superseded record of the i4r era. The
+# fleet's ONE intentional peer-id != engine-served-id row MOVES with the boot
+# lane. The dedicated peers.radiance-i4r stays pointed at the i4r svc (it
+# answers endpointless while i4r rests — the D28-era fn class, symmetric). The
+# paired golden byte lands in the same round per TEST_SPEC §1.]
 radiance:
-  proxy: http://gpu-radiance-i4r.default.svc.cluster.local:8000  # [2026-12-03 D28 route flip]
+  proxy: http://gpu-radiance-long-context.default.svc.cluster.local:8000  # [2026-12-05 D35 boot-lane flip; D28 i4r era superseded]
   timeouts:
     responseHeader: 1800
     connect: 30

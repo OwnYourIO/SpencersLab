@@ -161,9 +161,11 @@ def test_c01_rope_is_an_absent_flag_rule_not_a_leaf_path():
     """AC1/AC2's absence law, asserted on the rendered document rather than a
     word grep: NO landed lane's rendered config carries a rope-scaling leaf
     at all, except a lane whose own values subtree authors the rope env
-    (today: none — all six lanes, the fresh radiance-i4r included, are the
-    SHIPPED proof C03 owes; from C04 the sole authoring lane is
-    radiance-long-context and it is legitimately exempt). A chart that
+    (the C03-capture today: none — all six lanes then, the fresh radiance-i4r
+    included, are the SHIPPED proof C03 owes; from C04 the sole authoring lane
+    is radiance-long-context and it is legitimately exempt [2026-12-05 D35:
+    seven lanes now — six no-rope plus the depth lane's ruled rope, the count
+    law unchanged])). A chart that
     hardcoded an empty leaf, or a FORM that shipped a rotary default to
     everyone, lands here — the companion plant legs prove the channel DOES
     render when a lane authors a value."""

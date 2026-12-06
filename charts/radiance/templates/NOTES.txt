@@ -70,8 +70,17 @@ default any more, so read the lane you installed:
                      replicas 1 by default now: it carries the fleet-default
                      public id since the D28 route, and the default boot
                      shape is exactly ONE 110-class lane], fn's KV twin
-                     (native 262144, no rotary)
-  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window)
+                     (native 262144, no rotary) [2026-12-05 cf-161 D32/D33
+                     owner ruling, dated: this lane pairs 120Gi/120Gi with
+                     the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT
+                     ram) — the default boot shape stays exactly ONE lane,
+                     the class digit moved 110 -> 120.] [2026-12-05 cf-161
+                     D35 owner ruling, dated: this lane RESTS again —
+                     replicas 1 -> 0; the default-boot identity moved to
+                     radiance-long-context below; the lane's shape rests
+                     intact (120Gi pair, ngram ram, seqs authored 4) and
+                     boots only on an owner scale-up.]
+  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
@@ -104,6 +113,23 @@ is DATA, not FORM — the chart renders no byte of a memory pair, every lane
 keeps the same optional-channel law. All seven lanes now author 16384
 (flash-tp1's tier stays absent by its streaming gate) with TTL 0, the
 D26-era "waits for an owner band move" note closed same-day by D27]
+[2026-12-05 cf-161 D33 + D34 owner rulings, dated — the fold's VALUE-LEAF
+SET after two waves: D33 authored the lane's own RADIANCE_NGRAM_PLACEMENT
+(ram), a value leaf joining; D34 then RETIRED the lane's seqs env (the
+owner capacity ruling after the live 23:05Z saturation event, EXPLORE
+§D34; same-day remedy dated — the value had reached 8, EQUAL to the FORM
+fallback, and under the ENV_DEFAULTED law a fallback-equal byte authors
+NOTHING); the fold diff compares RENDERED values, so one seqs byte
+composes from the fallback on both pair members and the seqs value leaf
+VANISHES. The flash pair's value leaves are
+now {kv-cache-dtype, ngram-placement} plus identity; the "leaf SET ...
+unchanged" and "12 -> 20" wording above is the D26-era record.]
+[2026-12-05 cf-161 D35 owner ruling, dated: the seqs leaf RETURNS to this
+fold — the owner re-authored radiance-i4r's seqs at 4, BELOW the fallback
+(ENV_DEFAULTED then requires the authoring), so fn↔i4r diffs seqs 8-vs-4
+again and the pair's value leaves are {kv-cache-dtype, max-num-seqs,
+ngram-placement} plus identity — an owner DATA re-rule of the pair row.
+The VANISHES sentence above is same-day era record.]
 One sentence counts the served value the dtype is, the other counts the
 authored leaves including the id — the two describe ONE fold shape (one value
 plus identity) [2026-12-02 owner ruling, per pair: q27 stays one value plus
@@ -114,7 +140,13 @@ authored with FOUR authored differences — the passed-in kv input, the lane's
 own served id, the doubled window, and the rotary override that makes that
 window legal (the fourth being the rope byte itself, C01's optional channel's
 first shipped user) — and the fold allows exactly those value leaves plus the
-one present-vs-absent rope byte, refusing a fifth. The chart
+one present-vs-absent rope byte, refusing a fifth. [2026-12-05 cf-161 D35
+owner ruling, dated: that fifth is RULED IN for the depth pair — this lane
+now authors seqs 4 (below the fallback, ENV_DEFAULTED-requiring), so the
+fn↔long-context fold allows FIVE authored differences: kv input, served
+id, doubled window, rope byte, and the seqs 4 — value leaves {kv-cache-
+dtype, max-num-seqs, max-model-len} plus the present-vs-absent rope byte;
+an owner DATA re-rule, the suite's pair rows re-pin in the test lane.] The chart
 knowing nothing about any of these pairs is the law, not an accident: a
 per-lane dtype arm in the FORM would be a lane's profile duplicated into the
 mechanism, so the suite renders each pair and refuses any config difference
@@ -160,7 +192,10 @@ pair adds a never-co-boot row closed twice over — fn + radiance-i4r claims
 2 + 2 over the two-card pool (claim-blocked first), and its host sum
 110 + 110 + ~25 is over the ~137.5 premise the relocated pair table prices
 against (RAM-blocked besides); the pair ships for the strict-exceed boot print
-(D13), not for a co-boot.] [2026-12-01 cf-161 C04, dated: the depth lane
+(D13), not for a co-boot.] [2026-12-05 cf-161 D32/D33, dated: radiance-i4r
+pairs 120Gi/120Gi since the RAM-placement ruling ("raise the limit", U-35
+cleared) — this row's host sum only grows (120 + 110 + ~25) and the no-co-
+boot verdict stands unchanged.] [2026-12-01 cf-161 C04, dated: the depth lane
 doubles that row — fn + radiance-long-context and radiance-i4r +
 radiance-long-context each claim 2 + 2 over the two-card pool (claim-blocked
 first) and each sum 110 + 110 + ~25 over the ~137.5 premise (RAM-blocked
@@ -168,7 +203,26 @@ besides). With THREE 110Gi-class TP2 flash releases on the fleet, no two of
 them co-boot (the pack's fourth release, TP1-claimed radiance-flash-tp1 at
 110Gi too, is RAM-closed against each of them as well); the depth lane ships
 for the G2 accepted-shortfall depth receipt
-(floor 4, ruling 2026-11-30), never for a co-boot.] The same handshake runs against strata on
+(floor 4, ruling 2026-11-30), never for a co-boot.] [2026-12-05 cf-161
+D32/D33, dated: the flash family reads TWO 110Gi-class and ONE 120Gi-class
+TP2 releases now — radiance-i4r moved to the 120Gi pair with the RAM-
+placement ruling — the sums naming it grow to 120 + 110 + ~25 and every
+no-co-boot verdict stands unchanged.] [2026-12-05 cf-161 D36 owner ruling,
+dated — the family reads ONE 110Gi-class and TWO 120Gi-class TP2 releases
+now: radiance-long-context paired 120Gi with its own RAM-placement ruling.
+Re-priced honestly, the three TP2 flash pairs are fn + radiance-i4r 110 +
+120 + ~25, fn + radiance-long-context 110 + 120 + ~25 and radiance-i4r +
+radiance-long-context 120 + 120 + ~25 — every row stays NO (the ~25 resident
+term is the ledger's rounding of the measured 22.60 GiB the D36 schedule
+correction further down this page names), and claims (2 + 2 over the two-card
+pool) close every TP2 pair before the RAM face is spent at all. The i4r +
+long-context
+row closes a third time and for a new reason: both lanes now pin a PRIVATE
+47.68 GiB n-gram copy — this pack refuses ram=DIR table sharing — so two ram
+lanes are 2 × 94.3 GiB of node demand over a 172.65 GiB guest. The
+exactly-ONE-110+-class boot law is a hard RAM constraint now, not only a
+claim and a schedule one. The sums above naming 110 + 110 stand as their
+era's record.] The same handshake runs against strata on
 this node: 110 + 64 + 6.3 = 180.3 > 125.08, and the owner's manual strata
 scale-down is the protocol (the cutover is a real either/or at 110).
 
@@ -249,3 +303,41 @@ law carry their one statement at the radiance-q27 lane; the schedule
 consequence (110 + 40 = 150 > ~140 allocatable — q27 + a 110-class lane is
 now SCHEDULE-BLOCKED, the deliberate scale-up discipline load-bearing for
 scheduling) is stated there once and pointed to from its siblings.]
+[2026-12-05 cf-161 D32/D33 owner ruling, dated — epoch-B recompute of the
+schedule consequence above: the gpu guest was enlarged to 172.65 GiB
+(capacity/allocatable 181035592Ki; allocatable-class ~171, not ~140; U-35
+owner-confirmed physically backed). The schedule law itself is unchanged;
+its numbers move — i4r-at-120 + a q27-at-40 pair (160) is SCHEDULABLE again
+on the RAM face, any two 110+-class lanes stay blocked, and the deliberate
+scale-up discipline stays load-bearing. The 150 > ~140 sentence above
+stands as the ~140-era record.]
+[2026-12-05 cf-161 D36, dated — CO-BOOT LAW CORRECTION of the epoch-B rider
+above: that "(160) is SCHEDULABLE again" verdict priced only the two lanes.
+The node books 22.60 GiB of standing co-tenant requests across 46
+non-radiance pods, so the live row is 120 + 40 + 22.60 = 182.60 against
+172.65 allocatable (181035592Ki exactly — the rider's ~171 was low): the
+pair Pends as the fleet stands, and clears only on a drained node (160 <=
+172.65). The schedule law itself and the deliberate scale-up discipline are
+unchanged — the rider's arithmetic was the slip. EXPLORE §D36 holds the
+census.]
+[2026-12-05 cf-161 D34 owner ruling, dated — the seqs ladder after the
+move above: radiance-i4r's one authored seqs env steps down to 8 and is
+then RETIRED the same day (same-day remedy dated — the owner capacity
+ruling after the live 23:05Z saturation event, EXPLORE
+§D34). 8 EQUALS the FORM's shipped fallback digit, and under the
+ENV_DEFAULTED law a fallback-equal byte authors nothing, so ALL SEVEN
+lanes again boot at seqs 8 by omission — i4r authors nothing, and the
+fold sees one fallback-composed seqs byte on every lane; by the D-16
+per-lane law that lane's receipt bar resolves 8 from the fallback and the
+boot print adjudicates (derived M ~8.4). The
+12-era and 20-era wording above stands as dated record.]
+[2026-12-05 cf-161 D35 owner ruling, dated: the uniform-8 era is same-week
+record — BOTH 110+-class lanes, radiance-i4r and radiance-long-context,
+now AUTHOR seqs 4 (below the fallback, so the ENV_DEFAULTED/D-20 law
+requires the lines; owner: "on a real workload performance degrades after
+that"); their receipt bars follow to 4, the boot prints adjudicate, and
+the other five lanes keep the fallback 8. Fleet seqs is no longer
+uniform: five lanes compose the fallback 8, two author 4. [2026-12-05
+D35 review-R1 count fix: this rider's first print miscounted a sixth
+fallback lane — an eight-lane sum the seven-lane fleet cannot fund; the
+five-two split is the arithmetic.]

@@ -105,7 +105,16 @@ SCALARS = {
     # node" envelope) — the ruling EXTENDS that node law to radiance. Slack: 110 -
     # 71.04 = 38.96 >= 4 with margin (vs 96's 24.96); the RAM-ngram tier is
     # DEAD at BOTH (71.04+47.68 = 118.72 > 110, §D6/AC2-iv) — 110 is slack,
-    # not a tier enabler. Schedulability (§D6.2 exact terms): strata DOWN
+    # not a tier enabler. [2026-12-05 D33: that DEAD ledger is the OLD node's
+    # arithmetic — the RAM placement later LANDED on i4r alone, funded by the
+    # enlarged 172.65 GiB guest and that lane's OWN 120Gi band (I4R_MEMORY),
+    # never by this scalar; fn stays 110 and authors no placement env.]
+    # [2026-12-05 cf-161 D36, dated: "i4r alone" is that wave's census — the
+    # placement joined radiance-long-context the same week (D36), the lane that
+    # BOOTS, making the fleet's default boot its first ram boot; funded the
+    # same way — the guest and that lane's OWN 120Gi band (LONGCTX_MEMORY),
+    # never this scalar. fn still ships 110 with no placement env of its own.]
+    # Schedulability (§D6.2 exact terms): strata DOWN
     # 110 + router 4.125 + system floor 1.158 = 115.28 <= 125.08, 9.80 GiB
     # free; strata UP 110 + 64 + 6.3 = 180.3 > 125.08 => designed Pending
     # (step-3 handshake unchanged, inverted restore-back at 110). The live 94
@@ -480,6 +489,24 @@ Q27_HEADROOM_GIB = "9.80"   # ERA CONSTANT — the gpu-ai-node figure, history o
 # pairs moved to 40Gi and the q27-co-boot verdict above re-derives to
 # SCHEDULE-BLOCKED (110 + 40 = 150 > ~140 allocatable-class); the premise
 # terms themselves are unmoved.]
+# [2026-12-05 D32 epoch-B — SCHEDULING RE-COMPUTE, dated: the gpu guest grew
+# 143.81 -> 172.65 GiB (allocatable ~171), so the ~140 denominator above is the
+# OLD-GUEST ledger. On the enlarged guest the 150 (flash 110 + q27 40) and the
+# 160 (i4r-at-120 + q27-at-40, [2026-12-05 D33]) pairs are SCHEDULABLE again,
+# while 120 + 120 (any two 110+-class lanes) stays BLOCKED. The deliberate-
+# scale-up discipline law itself is UNCHANGED — only the arithmetic verdicts
+# moved. No suite leg consumes these sums (grep-verified at D27): ledger prose.]
+# [2026-12-05 cf-161 D36 — CO-BOOT LAW CORRECTION of that epoch-B rider, dated
+# (annotate, never rewrite): the "150/160 SCHEDULABLE again" verdicts priced
+# only the LANES and dropped the co-tenant term every other row in this ledger
+# carries. The node books 22.60 GiB of standing requests across 46
+# non-radiance pods, and allocatable measures 172.65 EXACTLY (181035592Ki —
+# the rider's ~171 was low). The honest rows: 120 + 40 + 22.60 = 182.60 >
+# 172.65 — the i4r/q27 pair Pends as the fleet stands and clears only on a
+# DRAINED node (160 <= 172.65); 110 + 40 + 22.60 = 172.60 clears 172.65 by
+# 0.05 GiB — §D36 Q3 rules it NO in practice. The schedule law (exactly one
+# 110+-class boot, deliberate scale-up) is UNCHANGED — the rider's verdicts
+# were the arithmetic slip. Still ledger prose: no leg consumes these sums.]
 PREMISE_TOTAL_GIB = "139.7"        # 150 GB decimal
 PREMISE_ALLOCATABLE_GIB = "137.5"  # total minus ~2 GiB k3s/kernel reservations
 RESIDENT_SYSTEM_BUDGET_GIB = "25"  # generous budget of gpu's resident stack
@@ -494,7 +521,13 @@ FN_COBOOT_MARGIN_GIB = "2.5"       # 137.5 - (110 + 25): fn + resident stack
 # scale-up discipline is load-bearing for SCHEDULING, not just KV. No suite
 # leg consumed the old 134 value (grep-verified at retirement) — the constant
 # stays as the ledger of the BLOCKED fact, never deleted silently.]
-FLASH_Q27_COBOOT_SUM_GIB = "150"   # 110 + 40 = 150 > ~140 allocatable — SCHEDULE-BLOCKED
+FLASH_Q27_COBOOT_SUM_GIB = "150"   # 110 + 40 = 150 vs ~140 OLD-GUEST allocatable —
+#                        # SCHEDULE-BLOCKED there; [2026-12-05 D32 epoch-B: the enlarged
+#                        # ~171 guest makes this sum SCHEDULABLE — rider above the table]
+#                        # [2026-12-05 cf-161 D36, dated: the SCHEDULABLE verdict holds only
+#                        # with the co-tenants drained — add the 22.60 GiB of standing
+#                        # requests and the row reads 172.60 vs 172.65 allocatable, a 0.05
+#                        # GiB margin §D36 Q3 rules NO in practice; ledger prose]
 Q9_PAIR_TABLE = {
     # [2026-12-03 D27, dated: the q27 trio rows re-pin 24Gi -> 40Gi by the owner
     # band ruling (DECISIONS D27) — the SINGLE source the d10 params and the
@@ -933,23 +966,87 @@ Q27_I4R_PEERS_EVIDENCE = (
 I4R_APP_NAME = "radiance-i4r"
 I4R_RELEASE = CLUSTER + "-" + I4R_APP_NAME
 I4R_SERVED_ID = "qwen3.8-flash-next-radiance-i4r"
-I4R_MEMORY = "110Gi"                    # fn's working-set class (D12: mirrors fn byte-equal)
+I4R_MEMORY = "120Gi"                    # [2026-12-05 D33, dated: the owner RAM-ngram
+#                        # ruling (DECISIONS D32/D33, shape (a′)) moves THIS lane's held
+#                        # band 110Gi -> 120Gi: with the 47.68 GiB PLE table resident in
+#                        # RAM the runtime anon prices ~111 GiB, so the >=4 GiB PIN law
+#                        # makes 120 MANDATORY (110 would OOM-class the pod; boot print
+#                        # adjudicates). Host pool 24576 and prefix tier 16384 UNTOUCHED
+#                        # as ruled. The D12 fn-byte mirror is history at the band: fn
+#                        # holds 110, this lane rides its own ruled figure now.]
 I4R_CLAIM_COUNT = "2"                   # TP2 on the r9700 pair — D10's FORCED geometry
 I4R_KV_DTYPE = "i4r"                    # the lane's AUTHORED required input (the pair's axis)
 I4R_KV_FALLBACK = "i6r"                 # the ruled one-line fallback VALUE, same law as q27's pair
 I4R_CTX = 262144                        # the NATIVE window — the lane authors no rotary override
+# [2026-12-05 D33, dated]: RADIANCE_NGRAM_PLACEMENT=ram, THIS lane alone (the D32/D33
+# ruling, shape (a′)): the PLE table (47.68 GiB — RESEARCH Round 5) goes host-RAM
+# resident instead of the disk/mmap face; both engine gates pass on the enlarged
+# 172.65 GiB guest (U-35 cleared by the owner: "172GB is real") and the band above
+# funds the PIN law. [2026-12-05 review-R1 truth fix, dated — replaces this
+# bracket's first-draft "siblings author nothing" sentence, which was FALSE as
+# written:] the posture is per family — i4r is the ONLY lane authoring "ram";
+# the flash family (fn, flash-TP1, long-context) each author "disk" EXPLICITLY
+# in their lane env (and FULL_PROFILE carries the same byte), and only the q27
+# trio authors NO ngram env at all (BAR class — test_q27_lane). The explicit
+# disk lines are PAIR-LAW WITNESSES — a reader must not delete them to
+# "conform" a lane; the fn<->i4r pair's ngram leaf delta reads exactly those
+# authored bytes.]
+# [2026-12-05 owner ruling D36, dated — the CURRENT census: TWO lanes author
+# "ram" now — radiance-i4r (D33) and radiance-long-context (D36, the lane that
+# actually boots — the fleet's first ram boot). The explicit-disk witnesses
+# are fn and flash-TP1 only; the q27 trio still authors no ngram env at all
+# (BAR class). Both flash TP2 pairs carry their own ngram leaf delta (fn disk
+# against each ram sibling) — the witness law is unchanged.]
+I4R_NGRAM_PLACEMENT = "ram"
 # The ruled per-lane seqs (owner ruling 2026-12-02, dated): admission raised
 # to 12 on the owner's live observation — scaled up, sessions stalled at 4
 # running with the KV pool at ~33%. The ONLY lane authoring a seqs env; the
 # fallback 8 (MAX_NUM_SEQS_DEFAULT) still carries the other six, and the D-16
 # per-lane law moves THIS lane's receipt bar to 12 only — 20 since
 # [2026-12-03, D26: the session-cap ruling], rider at the constant below.
+# [2026-12-05 D34: the lane's value DOWN to 8 — the fallback byte; per the
+# ENV_DEFAULTED law that retires its env line too, so NO lane authors a seqs
+# env again and all seven bars ride the fallback; the D24-D33 env window is
+# record.] [2026-12-05 D35, dated: RE-AUTHORED — the owner capacity cap
+# ("performance degrades after 4" on a real workload) puts the value BELOW the
+# fallback, and the same ENV_DEFAULTED law now requires the env line again
+# (D34's reverse move, moved forward: the projection is lawful in both
+# directions). The fleet is NO LONGER seqs-uniform: FIVE lanes compose the
+# fallback 8, TWO (i4r, long-context) each author 4 [2026-12-05 D35, dated
+# count fix: this rider's first draft said "six lanes at the fallback" — that
+# counted the two capped lanes twice; seven = five + two is the fleet truth];
+# "the ONLY lane authoring" above is D24-D34 era.]
 # Pool math unchanged:
 # the worst-case full-length overcommit is accepted on the owner's
 # observation, not funded by new pool capacity.
-I4R_MAX_NUM_SEQS = "20"  # [2026-12-03 D26: admission 12 -> 20 on the owner's
-                         # session-cap ruling; its receipt bar follows to 20 by
-                         # the D-16 law]
+I4R_MAX_NUM_SEQS = "4"   # [2026-12-05 D34, dated: owner CAPACITY ruling after the
+                         # 23:05:00Z KV-saturation event (preemptions GAUGE 0->2, total 3 per
+                         # vllm:num_preemptions_total, KV peak
+                         # 0.98, aggregate 200-260 -> 72-86 tok/s, self-recovered;
+                         # EXPLORE D34 Q2/Q5) — i4r seqs 20 -> 8. This is a
+                         # CAPACITY directive, not the closed seqs-12 sweep class:
+                         # 8 slots at the observed mix price ~43% of the pool (the
+                         # event class becomes impossible), worst-case overcommit
+                         # ~12%. The receipt bar follows the value DOWN to 8 by
+                         # the D-16 read-don't-write law, and the lane's
+                         # PROVISIONAL-open status CLOSES AS CONSEQUENCE if the
+                         # boot print lands at the derived ~8.4 — never by
+                         # tampering: the gate-tampering bar stands (D49 — the
+                         # ruled response to a miss is lane data, not a gate edit).
+                         # The env LINE RETIRES with the move (ENV_DEFAULTED law:
+                         # fallback-equal authors nothing — the D-20 re-override
+                         # trap); the config still composes 8 through the FORM
+                         # fallback and the fold leaf dissolves (values equal).
+                         # Era record: 12 at D24, 20 at D26 above — the only
+                         # env-authoring window this lane ever had. [2026-12-05 D35,
+                         # dated: owner capacity cap after real-workload days —
+                         # "performance degrades after 4" — value 8 -> 4, BELOW
+                         # the fallback so the env line is RE-AUTHORED (the
+                         # ENV_DEFAULTED/D-20 law requires it; the D34 retirement
+                         # stands as era record). The receipt bar follows to 4
+                         # (D-16 read-don't-write); 4 slots make the D34
+                         # saturation class structurally impossible on this
+                         # lane. The lane RESTS meanwhile (replicas 0, D35).]
 I4R_PEER_FLOOR_UNROUTED = 1             # C03's inert state: the D-22 inherited-fn-rung byte
 #                                       held while NO catalog row carries the id (no route can
 #                                       select a priority the catalog does not offer)
@@ -968,13 +1065,43 @@ I4R_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # fn's tuple, byt
 LONGCTX_APP_NAME = "radiance-long-context"
 LONGCTX_RELEASE = CLUSTER + "-" + LONGCTX_APP_NAME
 LONGCTX_SERVED_ID = "qwen3.8-flash-next-radiance-long-context"
-LONGCTX_MEMORY = "110Gi"
+LONGCTX_MEMORY = "120Gi"               # [2026-12-05 owner ruling D36 — CHOICE D36-A,
+#                        # dated: the pair moves 110Gi -> 120Gi (request==limit kept
+#                        # EQUAL, Guaranteed) with THIS lane's RAM-ngram ruling. The move
+#                        # is the owner's CHOICE — symmetry with the resting radiance-i4r
+#                        # lane and seqs headroom — NOT arithmetic: the ram-era printed
+#                        # pin ~= 93.8 GiB (host pool 25.19 + prefix tier 16.00 + the
+#                        # 40-slot store 4.40 — 10 a sequence, geometric-backoff keeps 9
+#                        # at the 524288 window, EXPLORE §D36 replay — + staging 0.50 +
+#                        # the 47.68 table) already passes the >= 4 GiB PIN law at 110
+#                        # with 16.2 GiB of slack (break-evens: 110 to seqs ~15, 120 to
+#                        # ~24). Host pool 24576 and prefix tier 16384 UNTOUCHED per
+#                        # ruling; the boot print adjudicates. The D12 fn-byte mirror is
+#                        # history at the band — the D33 I4R_MEMORY shape, the SECOND
+#                        # owner-gated move on the D10 owned path (test_d10 rider).]
 LONGCTX_CLAIM_COUNT = "2"
 LONGCTX_KV_DTYPE = "i4r"
 LONGCTX_CTX = 524288                    # authored DATA (env line + one ctx constant, D3)
 LONGCTX_ROPE = "yarn:2"                 # the lane's ONLY rotary override (D1/D2); quoted in the
 #                                       rendered YAML — bare `rope-scaling: yarn:2` is a YAML
 #                                       "mapping values" shape (D2(c)), so tests pin the quoted byte
+LONGCTX_MAX_NUM_SEQS = "4"              # [2026-12-05 D35, dated: owner capacity cap —
+# "performance degrades after 4" on a real workload. The lane's FIRST authored
+# seqs line: BELOW the fallback 8, so the ENV_DEFAULTED/D-20 law REQUIRES the
+# env (absent-means-default would silently admit 8). Receipt bar follows to 4
+# (D-16). This lane now carries the default-boot replicas (D35 flip).]
+# [2026-12-05 owner ruling D36, dated: RADIANCE_NGRAM_PLACEMENT=ram on THIS
+# lane too — the D33 i4r posture MIRRORED, the constant pattern at
+# I4R_NGRAM_PLACEMENT followed exactly (single source: the profile below and
+# the env-authority legs derive from this byte). This is the lane that BOOTS
+# (D35), so the ruling makes the fleet's DEFAULT BOOT its first ram boot: the
+# 47.68 GiB PLE table pins as a PRIVATE locked copy (+12-40 s at boot; this
+# pack refuses ram=DIR table sharing, so two ram lanes can never share a table
+# — the exactly-one-boot law is a HARD RAM constraint now, EXPLORE §D36). The
+# band above funds the PIN law with the CHOICE margin (D36-A); fn and
+# flash-TP1 keep their explicit-disk witnesses, the q27 trio its BAR class;
+# the boot print adjudicates.]
+LONGCTX_NGRAM_PLACEMENT = "ram"
 LONGCTX_PEER_FLOOR = 0                  # the ruled trio's default rung (D18's 3/0/0)
 LONGCTX_CATALOG_PRIOS = {"urgent": 3, "default": 0, "low": 0}
 LONGCTX_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
@@ -1074,7 +1201,10 @@ LANES = {
         # [2026-12-03 D29, dated]: False — the route flip (D28) moved the
         # fleet-default id onto this lane and the owner ruled its git default
         # 0 -> 1; this lane now BOOTS by default. The fn lane rests instead.
-        "resting": False,
+        # [2026-12-05 D35, dated]: True again — the owner moved the default-boot
+        # lane to radiance-long-context; this lane RESTS (replicas 0), its ruled
+        # shape (ram ngram, 120Gi, seqs 4) intact for a manual scale-up.
+        "resting": True,
     },
     LONGCTX_APP_NAME: {
         "release": LONGCTX_RELEASE,
@@ -1092,7 +1222,9 @@ LANES = {
         # fn's pack, byte-identical (D12): one served file on the PVC; the
         # marker-skip makes a co-boot a no-download — not a new pack.
         "pack": LONGCTX_PACK,
-        "resting": True,
+        # [2026-12-05 D35, dated]: False — the D29 default-boot identity moved
+        # to this lane (replicas 0 -> 1); the D35 generic-route home.
+        "resting": False,
     },
 }
 NEW_LANE_NAMES = tuple(LANES)
@@ -1109,14 +1241,23 @@ NEW_LANE_NAMES = tuple(LANES)
 # bytes — capture law, the D27 memory precedent — so ruled-table equality
 # replaces fixture equality for the replicas KEY alone), the resting/boot legs
 # in test_resting_lanes, and the shape leg there pinning the one-boot law.
+# [2026-12-05 D35, dated: the boot-lane IDENTITY moved (i4r 1 -> 0, long-context
+# 0 -> 1, owner ruling after the real-workload days); the exactly-ONE-110+-
+# class-boot law this dict encodes is UNCHANGED — fn 0 and the five zeros stand,
+# the booted slot just names a different lane. D29's own wording above is era.]
 D29_DEFAULT_REPLICAS = {
     "radiance": 0,               # the fn lane — rests by default since D29
     Q27_APP_NAME: 0,
     FLASH_TP1_APP_NAME: 0,
     Q27_TP2_APP_NAME: 0,
     Q27_I4R_APP_NAME: 0,
-    I4R_APP_NAME: 1,             # the D29 default-boot lane (D28's route home)
-    LONGCTX_APP_NAME: 0,
+    I4R_APP_NAME: 0,             # [2026-12-05 D35]: 1 -> 0 — the lane RESTS;
+                                 # ram ngram, the 120Gi pair and the authored
+                                 # seqs 4 stay intact as its boot shape
+    LONGCTX_APP_NAME: 1,         # [2026-12-05 D35]: 0 -> 1 — the default-boot
+                                 # lane identity MOVED here (the D29 law itself
+                                 # is PRESERVED: exactly ONE 110+-class lane
+                                 # boots by default; the five-zero shape holds)
 }
 
 # The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
@@ -1481,7 +1622,11 @@ ENV_OPTIONAL = {
 # line and moves that lane's receipt bar by itself. [2026-12-02: that future
 # arrived for radiance-i4r ALONE — the admission ruling D24 authors its seqs
 # 12, 20 since [2026-12-03, D26: the session-cap ruling]; the six fallback
-# lanes are unchanged.]
+# lanes are unchanged (five since [2026-12-05 D35]). [2026-12-05 D34, dated: the law exercised in REVERSE —
+# the owner capacity ruling returned radiance-i4r's seqs value to the fallback
+# 8 and its authored env line RETIRED with it (the D24-D33 window is record);
+# every lane rides the fallback again, so both projection directions — off-
+# fallback authors one line, fallback-equal authors none — now have history.]
 ENV_MAX_NUM_SEQS = ENV_PREFIX + "MAX_NUM_SEQS"
 MAX_NUM_SEQS_DEFAULT = "8"
 ENV_DEFAULTED = {
@@ -1635,9 +1780,25 @@ def i4r_profile() -> dict:
     on the owner's live short-prompt observation; pool math unchanged;
     [2026-12-03 D26: 12 -> 20 on the session-cap ruling]).
     A fourth moved value is the duplicated-profile class the fold criterion
-    refuses; every OTHER lane's seqs stays the fallback."""
+    refuses; every OTHER lane's seqs stays the fallback. [2026-12-05 D33, dated:
+    the owner RAM-ngram ruling (D32/D33, shape (a′)) MAKES the refused fourth the
+    ruled fourth — --ngram-placement disk -> ram (I4R_NGRAM_PLACEMENT), this lane
+    only — so the refusal class shifts fourth -> fifth and the FLASH_PAIR_LAW row
+    carries the same move as DATA. The band move (120Gi) rides resources, not
+    argv, and never joins this delta set.] [2026-12-05 D34, dated: the seqs delta
+    DISSOLVES — I4R_MAX_NUM_SEQS now EQUALS the fallback 8 (the owner capacity
+    ruling). The profile still carries the --max-num-seqs KEY AT 8 (composed
+    through the FORM fallback — the ENV_DEFAULTED projection emits NO env at a
+    fallback-equal value, the D-20 law), and the fold compares rendered VALUES,
+    so the seqs leaf leaves FLASH_PAIR_LAW with the row's dated re-rule. The
+    authored VALUE set returns to {kv, ngram} + identity.] [2026-12-05 D35,
+    dated: the seqs delta RE-FORMS — I4R_MAX_NUM_SEQS is 4, below the fallback,
+    so the env is authored again and the fold's seqs leaf returns (the pair-law
+    row carries it); authored values are {kv, seqs, ngram} + identity, three
+    values + id, the refusal class stays fifth.]"""
     return {**FULL_PROFILE, "--kv-cache-dtype": I4R_KV_DTYPE,
-            "--max-num-seqs": I4R_MAX_NUM_SEQS, "--served-model-name": I4R_SERVED_ID}
+            "--max-num-seqs": I4R_MAX_NUM_SEQS, "--served-model-name": I4R_SERVED_ID,
+            "--ngram-placement": I4R_NGRAM_PLACEMENT}
 
 
 def longctx_profile() -> dict:
@@ -1645,9 +1806,24 @@ def longctx_profile() -> dict:
     smaller-KV input, the doubled window, the rotary override that makes the
     window legal, and the lane's own served id. A fifth moved value is the
     duplicated-profile class the fold criterion refuses; a missing rope byte
-    is the depth lane losing its own axis."""
+    is the depth lane losing its own axis. [2026-12-05 owner ruling D35, dated:
+    the capacity cap MAKES the refused fifth the ruled fifth — --max-num-seqs
+    4 (LONGCTX_MAX_NUM_SEQS, below the fallback so the env is authored, the
+    ENV_DEFAULTED/D-20 law) — this lane's first authored value delta after D34
+    left it profile-pure; the refusal class shifts fifth -> sixth and the
+    FLASH_PAIR_LAW row carries the move as DATA. The lane also becomes the
+    default-boot lane (D35 replicas flip).] [2026-12-05 owner ruling D36,
+    dated — the SAME data channel the D33 i4r move rode: the owner RAM-ngram
+    ruling (CHOICE D36-A) MAKES the refused sixth the ruled sixth —
+    --ngram-placement disk -> ram (LONGCTX_NGRAM_PLACEMENT), the lane that
+    actually boots carrying the posture — so the refusal class shifts sixth ->
+    seventh and the FLASH_PAIR_LAW row carries the same move as DATA. The
+    band move (120Gi) rides resources, not argv, and never joins this delta
+    set (the I4R_MEMORY precedent).]"""
     return {**FULL_PROFILE, "--kv-cache-dtype": LONGCTX_KV_DTYPE,
             "--max-model-len": str(LONGCTX_CTX), "--rope-scaling": LONGCTX_ROPE,
+            "--max-num-seqs": LONGCTX_MAX_NUM_SEQS,
+            "--ngram-placement": LONGCTX_NGRAM_PLACEMENT,
             "--served-model-name": LONGCTX_SERVED_ID}
 
 
@@ -2118,11 +2294,53 @@ FLASH_PAIR_LAW = {
     # count moves 2 -> 3. fifth_plant: planted seqs is now INSIDE the declared
     # set, so this pair's smuggled-axis tooth plants the context axis the pair
     # does not own (the same class test_i4r_acceptance plants per pair).
-    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-num-seqs"},
-                                 "added_leaves": set(), "authored": 3,
+    # [2026-12-05 owner ruling D33, dated — the SAME data channel the 2026-12-02
+    # seqs move rode]: the RAM-ngram ruling makes i4r author --ngram-placement
+    # ram while fn keeps the fallback disk, so ngram-placement joins this pair's
+    # VALUE leaves and the authored count moves 3 -> 4. fifth_plant unchanged:
+    # the ctx axis stays OUTSIDE every declared set of this pair, so the
+    # smuggled-axis tooth keeps biting (the now-declared ngram leaf is the ruling;
+    # a planted ram on any pair that does NOT declare it still reddens).
+    # [2026-12-05 owner ruling D34, dated — the row re-unifies seqs]: the owner
+    # capacity ruling moves i4r seqs back to the fallback 8, and the fold diffs
+    # RENDERED VALUES (the leaf vanishes when 8 == 8) — max-num-seqs LEAVES the
+    # value-leaf set and authored moves 4 -> 3. The 12/20 wordings above and at
+    # the constant are the labeled RECORD of those rulings, never live data; a
+    # seqs value off 8 is now an undeclared leaf and reddens the fold.
+    # [2026-12-05 owner ruling D35, dated — the leaf RE-FORMS]: the capacity cap
+    # authors seqs 4 (< fallback, env back per ENV_DEFAULTED), so fn 8 <-> i4r 4
+    # is a rendered value delta again — max-num-seqs RE-JOINS the value leaves
+    # and authored moves 3 -> 4. The 3 of D34 is era. fifth_plant unchanged:
+    # the ctx axis stays outside every declared set of this pair.
+    ("radiance", I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-num-seqs",
+                                                  "ngram-placement"},
+                                 "added_leaves": set(), "authored": 4,
                                  "fifth_plant": (ENV_PREFIX + "MAX_MODEL_LEN", str(LONGCTX_CTX))},
-    ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len"},
-                                     "added_leaves": {"rope-scaling"}, "authored": 4},
+    # [2026-12-05 owner ruling D35, dated]: seqs 4 authored (capacity cap) —
+    # max-num-seqs JOINS this pair's value leaves (fn 8 <-> lc 4); authored
+    # moves 4 -> 5. The rope byte stays the ONLY added (structural) leaf.
+    # [2026-12-05 owner ruling D36, dated — the SAME data channel the D33 move
+    # on the i4r row rode]: the RAM-ngram ruling authors --ngram-placement ram
+    # on the depth lane while fn keeps the fallback disk, so ngram-placement
+    # JOINS this pair's value leaves and authored moves 5 -> 6 — the count law
+    # authored = len(moved) + len(added) + 1 (identity) reads 4 + 1 + 1.
+    # fifth_plant RE-FORGED (U-40): this row's ngram-ram plant became DECLARED
+    # data the moment the ruling landed, so the smuggled-axis tooth moves to
+    # the host-pool axis — the fleet's most frozen knob (24576 family-wide;
+    # "Host pool 24576 ... UNTOUCHED per ruling" recites at every D32/D33/D36
+    # bracket; no ruling has ever let a TP2 lane author its own pool), planted
+    # at 43000 — the pool byte the TP1 sibling radiance-flash-TP1 rides, so
+    # the plant is a real smuggle shape, and the pair declares no pool leaf on
+    # either side, so it lands OUTSIDE the value set exactly as the ngram
+    # plant did pre-D36 (ctx stays unusable here: the pair DECLARES it).
+    ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len",
+                                                      "max-num-seqs", "ngram-placement"},
+                                     "added_leaves": {"rope-scaling"}, "authored": 6,
+                                     # the pair declares no host-pool axis (both members
+                                     # compose the family 24576) — a planted pool move is
+                                     # the smuggled-axis tooth since D36 (was: ngram ram,
+                                     # which D36 RULED into the declared set)
+                                     "fifth_plant": (ENV_PREFIX + "HOST_POOL_MIB", "43000")},
     (Q27_TP2_APP_NAME, Q27_I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"},
                                            "added_leaves": set(), "authored": 2},
 }

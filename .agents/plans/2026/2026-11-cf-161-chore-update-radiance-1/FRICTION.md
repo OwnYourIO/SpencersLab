@@ -188,3 +188,43 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   one-boot-shape leg added; both teeth planted (fn 0->1 reddens c03; i4r 1->0 reddens the
   boot leg), both md5-restored. radiance count moves 391 -> 392 BY RULING (+boot, +shape,
   -i4r resting param) — the new exact end-state number.
+- [test D33 wave, 2026-12-05, three records]: (1) A ruled VALUE delta joining a pair is a
+  THREE-surface move at once — the lane profile function (i4r_profile gains the leaf), the
+  FLASH_PAIR_LAW row (value_leaves + authored count, the count law authored=len(moved)+
+  len(added)+1 makes the row self-consistent), and the fold/profile consumer legs; moving
+  one without the others reddens exactly the legs that name it (baseline 7F mapped the
+  triangle exactly — no hidden fourth site). The DATA-channel design paid for itself: zero
+  if-branches touched. (2) EPOCH-B riders are a wave obligation with FOUR test-domain homes
+  (Q9-header ledger, FLASH_Q27_COBOOT row, SCALARS-era "RAM-ngram DEAD" line, D29 shape-leg
+  prose) — grep "150" + "~140" + "co-schedule" after any scheduling-law re-compute, prose
+  sites carry no red to find them. (3) A band move edits the roster guard's Q9 DICT CELLS
+  only — the note-prose NEEDLE strings are comparison logic (the dev lane owns the note;
+  the needle pair must keep matching byte-for-byte). Tooling slip recorded: a python-heredoc
+  quote-terminator in one edit script emitted `]"'` into a docstring — caught by the
+  AST-parse gate after EVERY multi-file edit pass; keep that gate, never trust replace
+  chains blind.
+- [test D34 wave, 2026-12-05, two records]: (1) **LANDING-SHAPE collision caught by the
+  projection law, not by a digit**: the handoff carried dev's seqs-20->8 as an EDITED env
+  line, but ENV_DEFAULTED (testlib :1521-1537) is explicit — a fallback-equal value
+  projects NO env (the D-20 re-override trap: an authored 8 would pin the lane if the chart
+  fallback ever moves). The suite stayed lawful and reddened exactly the two env-shape legs;
+  a plant-proof (remove the 2-line env pair -> 392P/0F exact) handed the repair to the dev
+  lane as a two-line deletion. Lesson for every future "value returns to the fallback" wave:
+  the env line RETIRES — handoffs should say so, and the test session must never bend the
+  projection to bless an authored fallback-equal byte. (2) Proof-plant pattern: when the
+  remaining reds are dev-side SHAPE, run the fix as a plant, prove the exact green, restore
+  by md5, and hand the plant's diff as the remedy — the battery stays honest (2F/390P named)
+  while the close-path is demonstrated, not asserted.
+- [test D35 wave, 2026-12-05, two records]: (1) **shared-fixture re-pins cross suite boundaries —
+  the battery is the net**: the evidence/radiance-peers-expected.yaml proxy move (a llama-swap-side
+  fixture) silently reddened radiance's test_peers_stability, which reads the SAME evidence file;
+  the mid-wave single-suite green was real but stale an edit later. Law: after touching any file
+  under charts/llama-swap/tests/evidence/, BOTH suites re-run before any hand-back — the final
+  battery caught it, zero hand-back contamination. (2) **identity is DATA, law is structure**: the
+  D29 exactly-one-boot leg hardcoded radiance-i4r; the D35 flip moved the IDENTITY while the LAW
+  held. The leg now derives the expected booted lane from the spec dict's resting flags + the 110+-
+  class band, so the next identity move heals the leg instead of breaking it — the same
+  derive-don't-pin law the pair-law rows already follow. Teeth re-proved it end-to-end (plant a
+  foreign replica count -> exactly the right legs redden).
+- [test D35 review round, 2026-12-05, one record]: **machine-check your bracket claims before claiming a nit closed** — the D34-round docstring edit at receipt_gate.py:41 left an unmatched `])` that rode through two waves until the reviewer's machine scan named it; prose-patch waves touch comment-bracket-heavy sites and a one-char class slips every AST gate (comments never parse). Law: any wave that edits a bracketed comment runs the cheap AST-docstring count scan (open==close per docstring, whole file) as part of its own battery — the five-line script is in this round's session; add it to the standing battery for comment waves.
+- [coord D36, 2026-12-05, DISPATCH-HYGIENE]: dispatching a NEW wave into a LONG-RUNNING session whose compaction summary still describes a PREVIOUS wave got the work DECLINED — the child bootstrapped from its stale summary, concluded "chunk already landed" (true for the OLD wave), verified HEAD green and returned DONE-CLOSED with zero edits. Law: a new wave rides a FRESH session (files are the bus — DECISIONS/EXPLORE carry everything); a resumed session gets used only for a CONTINUATION of the same brief. Recovery was zero-cost (no edits existed to unwind; the battery read was a useful bonus).

@@ -273,6 +273,77 @@ written history and the card-path truth inside it stands:
   are the acceptance of the owner's leg: the raise lives host-side,
   invisible to the repo by construction. This is also the record of why
   no CI check can witness it.
+- D33-WAVE PRE-LEG (2026-12-05, owner-executed read at the radiance-i4r
+  lane's post-sync boot — the wave moved the n-gram table into RAM): the boot
+  must echo the placement line with ram, show NO mlock2/RLIMIT refusal lines,
+  cost +12-40 s over the disk-era class, and read VmLck at GiB scale on the
+  serve process — that GiB-scale VmLck IS the D18 node drop-in's receipt
+  (the drop-in landed; its acceptance is no-warning plus pinned-GiB —
+  EXPLORE §D32 epoch B).
+  [2026-12-05 dated rider, EXPLORE §D34: this PRE-LEG had NO SUBJECT at
+  the 23:05Z saturation event — the running pod booted 22:03Z on the
+  PRE-D33 disk/110Gi shape (the D33 wave was pushed 23:19Z, branch-only;
+  ArgoCD renders only synced revisions, so the ram shape never deployed).
+  The D18 half DID read live and PASSED: memlock unlimited, zero
+  mlock2/RLIMIT refusals, 61.51 GiB pinned by the serve process with node
+  Unevictable 61.53 GiB corroborating. The next sync carries D33 + D34
+  together — the PRE-LEG read runs there (seqs 8 rides the same wave).]
+  [2026-12-05 cf-161 D35 dated rider — the honest consequence: the flip
+  moved the default-boot identity to radiance-long-context (i4r replicas
+  1 -> 0), so with i4r at 0 the D33 ram PRE-LEG STILL has no subject —
+  the ram/120Gi shape boots only if the owner scales i4r up manually.
+  The next sync boots LONG-CONTEXT; its boot expectation list: (1) the
+  placement line echoes disk (authored), NO ram echo anywhere; (2) zero
+  mlock2/RLIMIT refusals and GiB-scale VmLck — the D18 receipts read on
+  any lane; (3) the rope line echoes yarn:2 and the 524288 window prints
+  — this lane's first default-boot print also feeds the U-2/U-3 asks;
+  (4) `--max-num-seqs 4` echoes with its auto-derivatives consistent
+  (queue line 8x4=32, --max-n 8 at its floor, checkpoint slots auto 9/seq
+  = 36, print-adjudicated); (5) the M print reads against the lane's own
+  bar 4 — the predicted ~4.2 CLEARS it (the G2 [4,8) shortfall window is
+  pre-D35 bar-8-era record); (6) boot duration in the disk-era class,
+  not the ram +12-40 s class. The ram PRE-LEG stays open until an owner
+  i4r scale-up (the (seqs 8...) phrase above is same-day era record —
+  D35 moved both class lanes' envs to authored 4).]
+  [2026-12-05 cf-161 D36 owner ruling dated rider — the RAM era for this
+  lane's boot list. This lane now authors `RADIANCE_NGRAM_PLACEMENT` ram and
+  pairs 120Gi/120Gi, so it IS the ram PRE-LEG's first subject (the "no
+  subject" and "stays open until an owner i4r scale-up" sentences above are
+  the pre-D36 record): the fleet's first ram boot runs at the DEFAULT boot,
+  not at a manual scale-up. Six points, re-authored; the D35 list above stands
+  as the disk-era record, and its "echoes disk, NO ram echo anywhere" and
+  "boot duration in the disk-era class" points close here:
+  (1) the placement line echoes ram — `I placement: n-gram table (47.68 GiB)
+  ram: as asked`, with the argv echo `--ngram-placement ram` and its sub-line
+  `the table is 47.68 GiB: as asked`;
+  (2) the load line the disk class NEVER prints — `I placement: n-gram table
+  copied into locked memory, 47.68 GiB in NN.N s` — and that `NN.N s` IS the
+  +12-40 s receipt;
+  (3) zero mlock2/RLIMIT refusals, `memlock unlimited` and GiB-scale VmLck on
+  the serve process — the D18 receipts, read on the lane that boots by
+  default; the same `system` line is this lane's band receipt and must read
+  `cgroup memory 120.00 GiB`;
+  (4) GiB-scale pin — `pinned by this process ~93.8 GiB` (the disk-era i4r
+  print read 61.51), corroborated node-side by `Unevictable ≈ 94`; the
+  `/proc/$pid/VmLck` read stays an owner leg (no agent exec);
+  (5) the slots line reads `auto: 40 linear-state snapshot(s) of 112.73 MiB in
+  pinned host memory (4.40 GiB) … 10 a sequence for --max-num-seqs 4:
+  geometric-backoff keeps 9 for a 524288-token session at a 4096-token
+  interval` — the D35 list's `auto 9/seq = 36` was WRONG for this lane, it is
+  the 262144 ladder (EXPLORE §D36 replays the ladder against the live print);
+  keeps 9 / per-seq 10 / 40 slots is the corrected triple. The rope line
+  (`yarn:2`) and `--max-model-len 524288` still feed the U-2/U-3 asks;
+  (6) the M print reads against this lane's own bar 4 — the predicted ~4.2
+  CLEARS it and the wave does not move it (the ram table is host-side; the
+  device KV pool and its predicted ~4.2 are unchanged).
+  ORDER (U-39, owner leg): the placement gate wants ~94.3 GiB of node
+  MemAvailable while the pre-sync node still carries i4r's ~61.5 GiB pin
+  (guest MemAvailable ~83.65 GiB at the scout read) — take i4r DOWN, read
+  MemAvailable >~ 100 GiB, THEN let this lane boot; otherwise expect exactly
+  ONE CrashLoop cycle of `E --ngram-placement ram: the n-gram table (47.68
+  GiB) cannot be held in memory as a locked copy` on the lane the
+  fleet-default id routes to (it self-heals on the retry, and the retry window
+  is a visible routing gap). Full forensics: EXPLORE §D36.]
 - The in-pod twin above stays right: for the card pin the no-charge
   truth stands untouched; for the swap-lock, /proc/1/limits now reads
   "capability requested, inert in this pod shape, the 8 MiB soft limit
@@ -293,7 +364,7 @@ first:
 | ECC off | `cat /sys/module/amdgpu/parameters/ras_enable; cat /sys/class/drm/card*/device/mem_info_vram_total` | expect `0` and `34208743424` bytes = 32,624 MiB (~31.86 GiB usable — the ECC-off recovery, RESEARCH RQ3) |
 | iommu | `cat /proc/cmdline` | CORRECTED GATE (C12/§D6.6 — the old C06 line expected `iommu=pt`; the gate was WRONG, not the host): `amd_iommu=off` is the proven working posture for this engine's host-staging path (`dma copy lists` ACTIVE on DMA engine 0; no RCCL in radiance; the strata trio carrier strata-host-prep-gpu-ai.md §1.2) — record which is in effect; re-verify `rocm-bandwidth-test` + `HSA_AMD_P2P`/`PCI_P2PDMA` before any TP2/P2P experiment. Side effect: off also bars the NPU driver (`amdxdna … Running without IOMMU not supported`) — the owner's fact, their call, no radiance action |
 | zram | `cat /proc/cmdline; zramctl` | `systemd.zram=0` is the real lever — masking the generator units RE-ENABLES zram (RESEARCH Guide-corrections); expect no active zram devices |
-| swap | `swapon --show` | expect empty — swap-off/zram-off is the pinned-RAM discipline; the pod's containment is its cgroup ALONE (the 110Gi pair, C12/D29; strata's own cgroup-is-the-only-containment law). The engine's shared-memory tier ships capped at 2Gi emptyDir (chart `shm` block) — no host action |
+| swap | `swapon --show` | expect empty — swap-off/zram-off is the pinned-RAM discipline; the pod's containment is its cgroup ALONE (the 110Gi pair, C12/D29; [2026-12-05 cf-161 D32/D33, dated: the steady i4r lane pairs 120Gi since the RAM-placement ruling — the cgroup-is-the-only-containment law this states is unchanged] [2026-12-05 cf-161 D36, dated: the default-boot long-context lane pairs 120Gi too since its own RAM-placement ruling, so both 110+-class lanes now ride a 120Gi cgroup — law unchanged]; strata's own cgroup-is-the-only-containment law). The engine's shared-memory tier ships capped at 2Gi emptyDir (chart `shm` block) — no host action |
 | O_DIRECT (ngram disk tier) | `dd if=/dev/zero of="$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* \| head -1)/.odirect-probe" bs=1M count=8192 oflag=direct && rm -f "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap*)/.odirect-probe"` | the disk ngram tier REQUIRES an O_DIRECT-capable fs and the rig checklist wants ≥5 GB/s class (RESEARCH RQ1/RQ3) — record the MB/s; `[VERIFY: dd result]` |
 | claim free space | `df -h "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* \| head -1)"` | ≥120 GiB free on the 500Gi claim before the 113.60 GiB pack stages (plan arithmetic; RESEARCH RQ0 pack bytes) [2026-11-28 cf-160 Q11: superseded-for-gpu — the relocated fleet stages into gpu's EXISTING 300Gi claim, the stay-300Gi owner ruling with the headroom risk accepted (U-3 first-refetch observation; expansion a later owner option); the 500Gi figure is the gpu-ai-era claim] |
 | kernel pin | `uname -r` | lab sits at 7.3.0-1-default; the 7.3.3 `mem_info_vram_vis_total` regression is a CAUTION — re-check this gate before adopting any 7.3.3+ snapshot (RESEARCH Guide-corrections) |
@@ -1182,6 +1253,21 @@ day for the q27 class — OQ-G moves 24Gi -> 40Gi (radiance-q27, -q27-tp2,
 q27 up only with the 110-class lanes DOWN. One ledger, once: the radiance-q27
 lane's D27 bracket in services/gpu/prod/values.yaml. OQ-F's 110 pairs are
 unchanged. The 24Gi sentences above are the pre-D27 record.]
+[2026-12-05 cf-161 D32/D33, dated — epoch-B recompute of that SCHEDULE-BLOCK:
+the gpu guest was enlarged to 172.65 GiB (capacity/allocatable 181035592Ki;
+allocatable-class ~171, not ~140; U-35 owner-confirmed physically backed), so
+at this step the RAM face no longer refuses the pair — i4r-at-120 + a q27-at-40
+pair (160) is SCHEDULABLE again — while any two 110+-class lanes stay blocked
+and the deliberate scale-up discipline is UNCHANGED. The 150 > ~140 sentence
+above is the ~140-era record.]
+[2026-12-05 cf-161 D36, dated — CO-BOOT LAW CORRECTION of the rider above
+(annotate never rewrite), and it is this step's operating rule: that (160)
+verdict priced only the two lanes. This node books 22.60 GiB of standing
+co-tenant requests (46 non-radiance pods), so the scale-up row is 120 + 40 +
+22.60 = 182.60 against 172.65 allocatable (181035592Ki exactly) — the pair
+Pends unless the co-tenants drain first. At this step still read the scale
+discipline as: one 110+-class lane up, everything else down, co-tenants
+counted.]
 
 ```bash
 # OWNER-EXECUTED — operator runs this, never GitOps-ized (Q10; git stays parked):
