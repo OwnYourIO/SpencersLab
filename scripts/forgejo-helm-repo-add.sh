@@ -23,6 +23,30 @@ die() {
   exit 2
 }
 
+# Transient-absorption budget (prod run 549, 2026-12-06: an upstream index host
+# SYN-blackholed while the 20-cell bootstrap fan registered concurrently; the
+# kernel's ~131 s connect timeout killed both mid-loop cells in the SAME second,
+# exit 1, zero evidence in the job log). A bounded attempt turns that blackhole
+# into a fast retryable failure; the retries absorb blips shorter than the whole
+# budget. Past it the D45 FINDING-2 law still rules: a persistently dead
+# upstream reddens the cell LOUD — naming itself — and the next fan re-covers.
+ADD_TIMEOUT=${ADD_TIMEOUT:-60}
+ADD_ATTEMPTS=${ADD_ATTEMPTS:-3}
+
+add_repo() {
+  # timeout wraps the call without touching the argv: the row registration stays
+  # exactly `helm repo add <name> <url>` (t21's executed contract parses that
+  # argv, and the runner image ships coreutils — no new dependency class).
+  local attempt=1
+  until timeout "$ADD_TIMEOUT" helm repo add "$1" "$2"; do
+    if [ "$attempt" -ge "$ADD_ATTEMPTS" ]; then
+      die "helm repo add $1 $2 failed after $ADD_ATTEMPTS attempts of ${ADD_TIMEOUT}s — the last helm error is above"
+    fi
+    attempt=$((attempt + 1))
+    sleep 2
+  done
+}
+
 # A missing charts/ is a wrong cwd, not an empty registration: the die
 # names it instead of `ls` dying with an unreadable message under -e.
 [ -d charts ] || die 'charts/ is missing — run at the checked-out repo root'
@@ -34,7 +58,7 @@ for dir in $(ls -d charts/*/); do
   # (cf-77 r2 finding — repro: declared subchart with repository: "")
   helm dependency list $dir 2> /dev/null | tail +2 | head -n -1 | awk '{ for (i = 2; i <= NF; i++) if ($i ~ /^(https?|oci|file):\/\//) { print $1, $i; next } }' | while read name url; do
     if [[ ! "$url" =~ ^oci:// ]]; then
-      helm repo add "$name" "$url"
+      add_repo "$name" "$url"
     fi
   done
 done

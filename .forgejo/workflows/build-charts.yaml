@@ -268,7 +268,11 @@ jobs:
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             bash scripts/forgejo-helm-repo-add.sh
           else
-            bash scripts/forgejo-helm-repo-add.sh > repo-add.log 2>&1
+            if ! bash scripts/forgejo-helm-repo-add.sh > repo-add.log 2>&1; then
+              printf 'repo-add: registration FAILED — the captured tail follows; a captured death must reach the job log (run 549 died at exit 1 with no evidence)\n' >&2
+              tail -n 20 repo-add.log >&2
+              exit 1
+            fi
             n_repos=$(grep -c . repo-add.log || true)
             echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
           fi
@@ -287,7 +291,11 @@ jobs:
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             helm dependency update "charts/${{ matrix.chart }}"
           else
-            helm dependency update "charts/${{ matrix.chart }}" > dep-update.log 2>&1
+            if ! helm dependency update "charts/${{ matrix.chart }}" > dep-update.log 2>&1; then
+              printf 'dep-update: helm dependency update FAILED for charts/%s — the helm error is in the captured tail below\n' '${{ matrix.chart }}' >&2
+              tail -n 20 dep-update.log >&2
+              exit 1
+            fi
             echo "dep-update: 1 chart updated (verbose: dep-update.log)"
           fi
           helm lint "charts/${{ matrix.chart }}"
@@ -658,7 +666,11 @@ jobs:
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             bash scripts/forgejo-helm-repo-add.sh
           else
-            bash scripts/forgejo-helm-repo-add.sh > repo-add.log 2>&1
+            if ! bash scripts/forgejo-helm-repo-add.sh > repo-add.log 2>&1; then
+              printf 'repo-add: registration FAILED — the captured tail follows; a captured death must reach the job log (run 549 died at exit 1 with no evidence)\n' >&2
+              tail -n 20 repo-add.log >&2
+              exit 1
+            fi
             n_repos=$(grep -c . repo-add.log || true)
             echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
           fi
@@ -810,7 +822,11 @@ jobs:
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             bash scripts/forgejo-helm-repo-add.sh
           else
-            bash scripts/forgejo-helm-repo-add.sh > repo-add.log 2>&1
+            if ! bash scripts/forgejo-helm-repo-add.sh > repo-add.log 2>&1; then
+              printf 'repo-add: registration FAILED — the captured tail follows; a captured death must reach the job log (run 549 died at exit 1 with no evidence)\n' >&2
+              tail -n 20 repo-add.log >&2
+              exit 1
+            fi
             n_repos=$(grep -c . repo-add.log || true)
             echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
           fi
