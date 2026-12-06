@@ -126,6 +126,17 @@ forgejo:
       # §3.3 (verified safe on this chart's appVersion 15.0.9).
       actions:
         LOG_RETENTION_DAYS: 30
+        # A runner SIGKILLed mid-job leaves its task Running with a silent
+        # heartbeat until this timeout fails it (upstream default 10m). 5m
+        # drops the stuck-run floor from run 554's ~15 min (10m timeout +
+        # up to 5m sweep phase) to ~6 min with the 1m cadence below
+        # (.agents/notes/2026-12-05-run524-long-jobs.md thread 4 §4). Cost
+        # accepted: a live-but-silent task is failed at 5m — ~17x the worst
+        # healthy in-job gap (17.4 s) — while a first job after a pod
+        # restart pays a cold dind pull of the lab job image that can pass
+        # 3 min silent, so a lower value could reap a live task. Watch the
+        # first sweeps; this line is the revert.
+        ZOMBIE_TASK_TIMEOUT: 5m
       # Git object GC: the workflow lanes push tag refs (the calendar ledger
       # of scripts/forgejo-tag-state.sh) and PR/force activity leaves loose
       # objects on the data volume; upstream ships this cron disabled. The
@@ -134,6 +145,17 @@ forgejo:
       # replicaCount 1, "Forgejo is not HA ready").
       cron.git_gc_repos:
         ENABLED: true
+      # The zombie sweep is the reaper for a stuck run whose killed-runner
+      # task ZOMBIE_TASK_TIMEOUT just failed: its job-status fold closes the
+      # run whenever no job is left Blocked (run524 dossier thread 4 F3).
+      # Upstream registers it ENABLED at @every 5m (v15.0.10
+      # services/cron/tasks_actions.go); ENABLED is restated to pin the
+      # intent, SCHEDULE drops to 1m so the sweep phase adds ≤1 min to the
+      # timeout instead of up to 5. Rides BOTH instances (dev-forgejo and
+      # infra share this chart) — intended.
+      cron.stop_zombie_tasks:
+        ENABLED: true
+        SCHEDULE: "@every 1m"
 
     # Preset envs override the inline config during env2ini. This is how the
     # ExternalSecret-backed values reach app.ini.

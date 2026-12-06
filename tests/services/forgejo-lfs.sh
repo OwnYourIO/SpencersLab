@@ -1014,13 +1014,18 @@ try:
             # invariance claim is the same teeth at this era.
             # The disk-hygiene bundle (owner ruling 2026-12-05) legitimately
             # grew the wrapper chart's gitea.config: the inline-config Secret
-            # may gain exactly these two sections carrying exactly this
+            # may gain exactly these sections carrying exactly this
             # content against a fork base predating the bundle
-            # (.agents/notes/2026-12-05-forgejo-disk-hygiene.md §3.3). Any
+            # (.agents/notes/2026-12-05-forgejo-disk-hygiene.md §3.3). The
+            # run524 stuck-tail zombie-window slice (owner 2026-12-05) grew
+            # the record further — ZOMBIE_TASK_TIMEOUT=5m inside [actions]
+            # and the [cron.stop_zombie_tasks] pair
+            # (.agents/notes/2026-12-05-run524-long-jobs.md thread 4 §4). Any
             # OTHER move — and these very keys with other content — stays
             # red inside the diff loop below.
-            HYGIENE = {'actions': 'LOG_RETENTION_DAYS=30',
-                       'cron.git_gc_repos': 'ENABLED=true'}
+            HYGIENE = {'actions': 'LOG_RETENTION_DAYS=30\nZOMBIE_TASK_TIMEOUT=5m',
+                       'cron.git_gc_repos': 'ENABLED=true',
+                       'cron.stop_zombie_tasks': 'ENABLED=true\nSCHEDULE=@every 1m'}
             def normalize_hygiene(obj):
                 sd = obj.get('stringData')
                 if not isinstance(sd, dict):
@@ -1028,7 +1033,7 @@ try:
                 grown = {k: v for k, v in sd.items() if k in HYGIENE}
                 for k, v in grown.items():
                     if v != HYGIENE[k]:
-                        bad(f't6 A9: inline-config section [{k}] carries {v!r}, expected the disk-hygiene content of record {HYGIENE[k]!r} — the bundle exemption is value-exact, other [actions]/[cron.git_gc_repos] content is unsanctioned chart drift')
+                        bad(f't6 A9: inline-config section [{k}] carries {v!r}, expected the content of record {HYGIENE[k]!r} — the hygiene exemptions are value-exact, other [actions]/[cron.*] content is unsanctioned chart drift')
                 obj = dict(obj)
                 obj['stringData'] = {k: v for k, v in sd.items() if k not in grown}
                 return obj
