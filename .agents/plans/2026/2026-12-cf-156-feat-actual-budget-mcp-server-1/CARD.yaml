@@ -1,0 +1,138 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-06T17:03-07:00, from get_card_details via agent-board-coord run -1 (session ses_db2347d72ffej6tBwVfBPtNE9u)
+# writer: agent-board-coord (run -1, cf-156-feat-actual-budget-mcp-server-1)   role: claimed card of this run
+id: itMHzqvEWzc6LAWvh
+card_number: 156
+title: "Actual Budget MCP server"
+description: |
+  So I'd like to do a couple of things. First, I need to set up a third actual-budget instance like I have a second for bri. This should be for wuulf. 
+
+  Additionally, I need to you research MCP servers for Actual Budget. Chatting about the items is neet, but what I'm really after is giving the agent access to a couple of exports that has payments grouped together vs another that is more item level but not bank balanced, and then having it reconcile the lists and split and assign items in actual budget. Please research this space.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -13
+parent_id: null
+label_ids: [G7mzkC, PnhFKk]
+labels:
+  G7mzkC: "Pipeline: Local"
+  PnhFKk: "Provider: Local"
+custom_fields:
+  "Priority": "5"
+  "slug": "cf-156-feat-actual-budget-mcp-server"
+slug_stack:
+  - "cf-156-feat-actual-budget-mcp-server"
+current_slug: "cf-156-feat-actual-budget-mcp-server"
+checklists:
+  - id: LPatxS5f82wxMryod
+    title: "Model(s)"
+    items:
+      - title: "Qwen Dense"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: d5XmTPRgArcfrWS4Y
+    title: "Services"
+    items:
+      - title: "home"
+        finished: true
+      - title: "agent context"
+        finished: true
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CurateForest.com"
+        finished: false
+  - id: SgeY89R4DBDpRKLFk
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+  - id: KmLXxcfY8u43DDmix
+    title: "Lifecycle"
+    items:
+      - title: "Exploration"
+        finished: true
+      - title: "Pre Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Post Research"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+      - title: "Follow-up cards created"
+        finished: false
+      - title: "Human in the Loop"
+        finished: false
+      - title: "Kickoff (rename + worktree)"
+        finished: false
+  - id: Bhmj93mSfSHtXp54Q
+    title: "Human in the Loop"
+    items:
+      - title: "Pre Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: true
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []
