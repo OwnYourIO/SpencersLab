@@ -153,6 +153,28 @@ else
   start_server opencode opencode serve --hostname 127.0.0.1 --port 4096
   if wait_for_http 'http://127.0.0.1:4096/global/health'; then
     log 'OpenCode server is up on 127.0.0.1:4096'
+    # Register this server as the CLI's background service so `opencode api`
+    # (the pipeline agents' session-ops surface) reuses it instead of its
+    # ensure() spawning a detached `opencode serve --service` — a second
+    # runtime over the same database whose boot re-attaches every busy
+    # session at once (the 2026-12-06 retry storm, invisible to the UI).
+    # The CLI ignores OPENCODE_HOST; discovery reads the registration file,
+    # validated against the server's own /api/info pid and version. The file
+    # lives on the home PVC, so it is rewritten every boot: the pid and port
+    # it names are only valid for this pod.
+    oc_reg_dir="${XDG_STATE_HOME:-$HOME/.local/state}/opencode"
+    if mkdir -p "$oc_reg_dir" &&
+       oc_info=$(curl -fsS -u "opencode:${OPENCODE_SERVER_PASSWORD}" http://127.0.0.1:4096/api/info 2>/dev/null || true) &&
+       oc_ver=$(printf '%s' "$oc_info" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p') &&
+       oc_pid=$(printf '%s' "$oc_info" | sed -n 's/.*"pid":\([0-9]*\).*/\1/p') &&
+       [ -n "$oc_ver" ] && [ -n "$oc_pid" ]; then
+      ( umask 077; printf '{"id":"workspace-boot-4096","version":"%s","url":"http://127.0.0.1:4096","pid":%s,"password":"%s"}\n' \
+          "$oc_ver" "$oc_pid" "$OPENCODE_SERVER_PASSWORD" > "$oc_reg_dir/service.json" ) &&
+        log "OpenCode CLI service registered: :4096 pid $oc_pid version $oc_ver" ||
+        log 'WARN: could not write the registration file'
+    else
+      log 'WARN: could not read /api/info; opencode api calls will spawn a second server'
+    fi
     # --foreground so OpenChamber does not daemonize away from the log pipe;
     # OPENCODE_SKIP_START keeps it off its own managed OpenCode instance,
     # which would compete with the one above for the workspace.

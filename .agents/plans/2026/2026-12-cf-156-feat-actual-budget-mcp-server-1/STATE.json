@@ -1,0 +1,165 @@
+{
+  "feature": "cf-156-feat-actual-budget-mcp-server-1",
+  "plan_status": "draft",
+  "updated_at": "2026-12-06T17:15:56-07:00",
+  "coord_session": null,
+  "coord_session_reason": "session-rename-skipped (the card's merged 'Kickoff (rename + worktree)' Lifecycle item is unchecked — no sessionID captured, no in-work mark; this run's slug-stack line lands as the bare slug)",
+  "kickoff": {
+    "card": "itMHzqvEWzc6LAWvh",
+    "card_number": 156,
+    "card_key": "AD-156",
+    "board": "AI-Dev (TNQJ2BrXenZovngTS)",
+    "repo_identity": "SpencersLab (default picker — card carries no Repo: label; AGENTS.md 'Repo identity: SpencersLab' agrees)",
+    "run_identity": "run -1 — new sequential run per D11: the slug stack's newest line names cf-156-feat-actual-budget-mcp-server, whose folder 2026/2026-11-cf-156-feat-actual-budget-mcp-server/ reads plan_status complete; owner-directed resume of AD-156",
+    "slug": "cf-156-feat-actual-budget-mcp-server-1",
+    "type": "feat",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "session_origin_leg": "leg 2 — no 'Session origin:' line rode the launch; scripts/session-origin.sh run once at claim (2026-12-06T17:11-07:00)",
+    "origin_dir": "/home/coder/SpencersLab",
+    "worktree": null,
+    "worktree_reason": "worktree-creation-skipped (the card's merged 'Kickoff (rename + worktree)' Lifecycle item is unchecked — D28 uncommitted-in-place posture, zero commits)",
+    "branch": "main",
+    "branch_source": "launch-checkout (Worktree Creation unchecked)",
+    "commits": "none",
+    "posture": "uncommitted, in place, on main in the landing checkout; the coordinator makes ZERO commits — the never-advance-main law is honoured by that absence, never by refusing to work; the step-9 report hands back the uncommitted tree with its changed-file list instead of a branch-readiness report; chunk and final reviews read the working diff (git status --porcelain + git diff, the chunk's changed-file list from the dev's hand-back)",
+    "priority": {
+      "raw": 5,
+      "class": "default"
+    },
+    "provider": "Local (label 'Provider: Local' consumed; no provider question)",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-27b-radiance",
+      "code": "gpu-ai/qwen3.8-27b-radiance",
+      "local": true,
+      "checklist_route": "gpu-ai/qwen3.8-27b-radiance (Model(s) = Qwen Dense + Local; D20)",
+      "fallback": "openrouter/qwen/qwen3.8-27b on a loud 502 — the q27 pod rests at replicas 0 in git (pipeline-models recorded hazard); a fallback is stated in RESULT, never silent (the 2026-11-24 precedent on this card)",
+      "route_outcome": "CARD ROUTE DOWN at 2026-12-06T17:16-07:00: the first launch on gpu-ai/qwen3.8-27b-radiance (exploration scout, session ses_db2297544ffeR2FcSqITcuP8mo) died on its FIRST model call — 'peer proxy error: dial tcp 10.43.250.159:8000: connect: connection refused' (the q27 peer parked at replicas 0; zero tokens, zero work written). Per the recorded fallback law the run routes EVERY tier to openrouter/qwen/qwen3.8-27b (same dense family, hosted) from this point on; stated here and in the run's final RESULT, never silent. A later launch may re-probe the card route only if the owner's scale act lands in-run — not assumed, not retried on speculation."
+    },
+    "claim": {
+      "set_id": "fc9d695b-3898-4140-ab5a-58cdc4369a60",
+      "registered_at": "2026-12-06T17:09:47.237-07:00",
+      "pipelines": null,
+      "note": "owner-directed takeover: the claim answered ok:false already_registered naming the live C05-resume generation (session ses_df5c1ae05ffeSLzsRbuB90nyt3, set f8ba71ae-bfab-47ab-a6f9-495201a8a15e, registered 2026-12-06T16:18:46-07:00). Per the registry contract the row records this run's newest registration; that generation turns superseded (its next registry write answers RUN SUPERSEDED). The owner's launch directive is the human word that two runs share this card. Takeover recorded in the claim comment (2026-12-06T17:12-07:00 — verified the NEWEST comment on the card at the refresh below).",
+      "refresh": {
+        "at": "2026-12-06T17:15:56-07:00",
+        "answer": "ok, refreshed:true — same set fc9d695b-3898-4140-ab5a-58cdc4369a60 (re-claim of this session's own card)",
+        "owner_attestation": "owner instruction 2026-12-06: the prior resume attempt (the C05 generation, set f8ba71ae) 'claimed it minutes ago and died in a server restart mid-kickoff (registration dead, never wrote a claim comment)' — a fresh registration is the only door; already_registered naming that dead holder is informative, newest registration wins, the takeover is recorded in the claim comment + STATE kickoff.claim. Registry evidence at the refresh: THIS session's row fc9d695b is the current live occupant (lastSeen 17:12:25-07:00); the row's superseded chain still names f8ba71ae as the generation this run replaced; no third-generation attempt appears on the row. The claim comment (FGQXYz3jzCHfyBe9i) is present and newest on the card, so the takeover record stands without a duplicate comment.",
+        "stamp_note": "the 17:20/17:22/17:24 stamps written to stages.exploration attempt rows earlier this turn ran ahead of the workspace clock (estimated, not date-verified) — the attempt-1 launch died at its first model call and attempt-2 was relaunched immediately after; treat those attempt stamps as ~17:14-17:16, not as measured instants"
+      }
+    },
+    "board_context": {
+      "collected": "2026-12-06T17:07:31.159-07:00",
+      "producer": "launch brief (dev-boards)",
+      "note": "starting map only; the card's live list, checklists and fields were re-read at claim (get_card + get_card_details, single call) and drive every consumption decision"
+    },
+    "preload": {
+      "at": "2026-12-06T17:10-07:00",
+      "tool": "preload_board",
+      "scope": [
+        "In Process"
+      ],
+      "cards": null,
+      "cards_note": "not tallied — the payload is deliberately not persisted (only the lean stamp is); dependency universe read: no edge touches this card, gate vacuously satisfied, no inbound related-to, no sibling group",
+      "degraded": false
+    },
+    "card_details": {
+      "at": "2026-12-06T17:03-07:00 (the single claim-time call, made just ahead of the registration)",
+      "tool": "get_card_details",
+      "degraded": false,
+      "note": "source of the CARD.yaml dump written once the folder holds it (this one)"
+    },
+    "landing_facts_at_claim": {
+      "main": "102c2cdde — carries the prior run's C01-C04 content (7cbc1e51a wuulf instance + MCP server / 95473c9e0 secrets into chart + owner's names / a0595bd34 per-app delivery path + record f817878af)",
+      "ticket_branch": "cf-156-feat-actual-budget-mcp-server @ 2055e506c = a merge of newer main into the old ticket branch (the C05 generation's sync act, 2026-12-06); NO C05 work commit on it; checked out in the old worktree /home/coder/.local/share/opencode/worktree/e32e19/cf-156-feat-actual-budget-mcp-server, which carries one uncommitted records edit to the prior run's STATE.json",
+      "prior_run_folder": "2026/2026-11-cf-156-feat-actual-budget-mcp-server/ — plan_status complete, C01-C04 all done + APPROVED; the open owner ask (today's C05 RESUME comment on the card): the MCP server visible in OpenChamber in TWO privilege tiers — readonly (the existing wuulf-budget entry, --enable-write absent) + admin/write (a wuulf-budget-admin hivetools entry with --enable-write) + the two OpenChamber client entries (the machine-global opencode config leg was never done by the owner, hence invisible)"
+    }
+  },
+  "open_ask_digest": {
+    "note": "what this run plans around (compaction-safe digest — the full context is the card's comment history, the prior run's folder, and the live card)",
+    "card_request": "third actual-budget instance for wuulf (DONE, landed) + research MCP servers for Actual Budget + give the agent access to exports (payments-grouped vs item-level) to reconcile/split/assign items (researched by the prior run; the delivery landed as the s-stefanov/actual-mcp hivetools server, wuulf-only, read-only tier)",
+    "open_owner_ask": "C05 (today's RESUME comment, 2026-12-06): the MCP server visible in OpenChamber in TWO privilege tiers — readonly (the existing wuulf-budget entry, --enable-write absent) + admin/write (a new wuulf-budget-admin hivetools entry carrying --enable-write) + the two OpenChamber client entries (the machine-global opencode config leg was never done by the owner, hence invisible). The key has no read/write axis: --enable-write is the sole boundary, no re-minted credential.",
+    "prior_run_deferred_still_open": "SDK version leg (the v1.15.1 image bundles @actual-app/api exactly 26.10.0 — re-check for a release carrying 26.12+ before the admin tier is trusted for real work, a post-sync live check, owner-tracked) + the post-merge live verification follow-ups named in the prior final review (ExternalSecret Ready flips, pod first logs, SSO login end-to-end — the owner verified the Actual Budget side working today, per the RESUME comment)",
+    "history_digest": "2026-11-23 exploration + pre-research (STORM, 26 sources, server shortlist put to the owner) -> 2026-11-24 owner picked the server path, plan approved (reworked round: s-stefanov/actual-mcp + wuulf-only enable-openid fix) -> C01 wuulf instance APPROVED -> C02 MCP server APPROVED (dev_done_blocked on the owner's Bitwarden mint, then landed) -> 2026-11-26 rework round 1 (owner: nothing on proxy-remote; owner-minted items renamed; secrets + PVC into the chart; UUIDs into custom-values) -> C03 APPROVED -> final re-run APPROVED, card to Review -> 2026-11-26/27 owner post-merge: live deploy FAILED (per-app delivery path) -> C04 replan + amendment (per-release SSO secret, shared source, release-prefixed names, aislop pragma ruling) -> 2026-11-30 C04 DONE + final round-3 APPROVED, plan_status complete, card to Review (branch-only, unpushed) -> owner merged C01-C04 to main (7cbc1e51a / 95473c9e0 / a0595bd34 + f817878af) -> 2026-12-06 owner relaunch of the prior coord session with the C05 scope (claim f8ba71ae, merged main into the old branch) -> 2026-12-06T17:09 THIS RUN (run -1) owner-directed takeover (claim fc9d695b; the prior generation superseded)"
+  },
+  "checklists_consumed": {
+    "Type": [
+      "feat"
+    ],
+    "Services": [
+      "home",
+      "agent context"
+    ],
+    "Model(s)": [
+      "Qwen Dense",
+      "Local (gpu-ai)"
+    ],
+    "Lifecycle_checked_in_card_order": [
+      "Exploration",
+      "Pre Research",
+      "Planning",
+      "Post Research",
+      "Test Writing",
+      "Chunk Development",
+      "Chunk Review",
+      "Final Review"
+    ],
+    "Lifecycle_unchecked": [
+      "Agent Decides Research",
+      "Deployment",
+      "Single Session",
+      "Follow-up cards created",
+      "Human in the Loop",
+      "Kickoff (rename + worktree)"
+    ],
+    "Human_in_the_Loop_checked": [
+      "Pre Research",
+      "Planning",
+      "Final Review",
+      "Deployment"
+    ],
+    "stop_points": [
+      "after Pre Research (HITL — the question round lands here)",
+      "after Planning (= the plan-approval pause, pipeline gate, always applies)",
+      "after Final Review (HITL)",
+      "after Deployment (VACUOUS — stage unchecked)"
+    ],
+    "checklist_ids": {
+      "Model(s)": "LPatxS5f82wxMryod",
+      "Services": "d5XmTPRgArcfrWS4Y",
+      "Type": "SgeY89R4DBDpRKLFk",
+      "Lifecycle": "KmLXxcfY8u43DDmix",
+      "Human in the Loop": "Bhmj93mSfSHtXp54Q"
+    },
+    "transition_note": "the card's Lifecycle is the cutover-era mixed shape: legacy timing items Pre Research / Post Research are consumed as research-round timings around planning (the prior run's owner-approved consumption, kept), and the merged 'Kickoff (rename + worktree)' item unchecked takes BOTH leading gates' unchecked consequences (D15/D28)"
+  },
+  "stages": {
+    "exploration": {
+      "status": "running",
+      "attempt_1": {
+        "session": "ses_db2297544ffeR2FcSqITcuP8mo",
+        "model": "gpu-ai/qwen3.8-27b-radiance",
+        "launched_at": "2026-12-06T17:14-07:00",
+        "outcome": "DEAD ON FIRST MODEL CALL — peer proxy connection refused on the q27 peer (route_down recorded in kickoff.models.route_outcome); zero work written; no partial artifacts"
+      },
+      "attempt_2": {
+        "session": "ses_db227eaeaffevcL1567YWW6bRq",
+        "model": "openrouter/qwen/qwen3.8-27b",
+        "launched_at": "2026-12-06T17:22-07:00",
+        "note": "FRESH relaunch on the documented fallback route (kickoff.models.route_outcome); identical full brief, clean start"
+      },
+      "artifact": "EXPLORE.md (folder /home/coder/SpencersLab/.agents/plans/2026/2026-12-cf-156-feat-actual-budget-mcp-server-1/)"
+    },
+    "research_pre": {
+      "status": "pending"
+    },
+    "planning": {
+      "status": "pending"
+    },
+    "research_post": {
+      "status": "pending"
+    },
+    "test_writing": {
+      "status": "pending"
+    }
+  }
+}
