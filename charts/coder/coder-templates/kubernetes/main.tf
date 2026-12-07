@@ -181,6 +181,12 @@ resource "coder_agent" "main" {
     OPENCODE_BINARY          = "/usr/local/bin/opencode"
     OPENCODE_SERVER_USERNAME = "opencode"
     OPENCODE_SERVER_PASSWORD = random_password.opencode_server.result
+    # The boot server self-registers as the CLI's background service (see the
+    # startup script); the CLI's ensure() treats a version mismatch as
+    # "replace" — SIGTERM the registered pid, i.e. this server, taking
+    # OpenChamber's backend with it. The npm pins below are the version
+    # contract, so the CLI must not update itself past the running server.
+    OPENCODE_DISABLE_AUTOUPDATE = "1"
     OPENCHAMBER_UI_PASSWORD  = random_password.openchamber_ui.result
     # The owner's IANA zone (cf-96 OQ5, grounded in renovate.json's
     # `timezone`). The agent exports its env to every process it launches, so

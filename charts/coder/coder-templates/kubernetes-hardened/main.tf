@@ -220,6 +220,12 @@ resource "coder_agent" "main" {
     OPENCODE_BINARY          = "/usr/local/bin/opencode"
     OPENCODE_SERVER_USERNAME = "opencode"
     OPENCODE_SERVER_PASSWORD = random_password.opencode_server.result
+    # The boot server self-registers as the CLI's background service (baked
+    # startup script); the CLI's ensure() treats a version mismatch as
+    # "replace" — SIGTERM the registered pid, i.e. this server, taking
+    # OpenChamber's backend with it. The image's pinned npm globals are the
+    # version contract, so the CLI must not update itself past the server.
+    OPENCODE_DISABLE_AUTOUPDATE = "1"
     OPENCHAMBER_UI_PASSWORD  = random_password.openchamber_ui.result
     # Git identity for the baked startup script (git config --global),
     # sourced explicitly from the workspace owner.

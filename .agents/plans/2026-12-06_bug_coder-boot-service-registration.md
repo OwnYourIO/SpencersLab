@@ -69,9 +69,41 @@ current pod. Failure to register logs a WARN and never aborts startup.
 ## Known constraints
 
 - If the CLI's version ever diverges between the registered server and the
-  calling client, `ensure()` will replace (SIGTERM) the registered pid. Both
-  sides come from the same pinned `@opencode/cli` npm package, so they cannot
-  diverge inside one workspace.
+  calling client, `ensure()` will replace (SIGTERM) the registered pid —
+  closed by the `OPENCODE_DISABLE_AUTOUPDATE` follow-up below.
 - The stale `job` rows (`running`) from the incident remain in the DB; with the
   single runtime they get finalized when their parents next process the
   deliveries. They no longer create a second runtime.
+
+## Follow-up hardening (same day, branch `bug-coder-cli-autoupdate-pin`)
+
+Full-context audit of `opencode api` usage (owner ruling: KEEP the CLI path,
+no curl migration): ~15 grant rows across the coord family + reconciler +
+fuser, 5 contract texts (kickoff in-work mark, boards no-op/archive, the
+card-reconcile loop tick, fuser hand-back), and 4 wrapper scripts
+(`agent-board-coord-gate.sh`, `kickoff-warm-location.sh`,
+`board-preload-probe.sh`, `session-origin.sh`). All of it is now safe because
+discovery lands on the registered boot server — the grants stay as-is.
+
+Residual hazard found by the audit: `ensure()` treats a CLI-vs-server VERSION
+mismatch as "replace" — SIGTERM the registered pid, which is now the boot
+server itself (taking OpenChamber's backend down). Drift was observed live
+today (CLI `2.4.4` in logs vs server `2.4.5`), and the CLI ships an
+auto-updater. Fix: `OPENCODE_DISABLE_AUTOUPDATE = "1"` in the `coder_agent`
+env map of BOTH templates (name verified against the binary's env strings),
+making the npm pins the single version contract.
+
+Validation: helm lint 0 failures; `tests/templates/coder-hardened.sh` 40/41
+(the 1 fail is the pre-existing missing-terraform-env prerequisite);
+`tests/coder/coder-template-*.sh` all pass; `tests/coder-workspace/` suites
+carry PRE-EXISTING failures from the merged #165 pin migration (stale
+expected versions 2.1.4/2.5.1 + old debian comment shape — test debt on that
+lane, not this change).
+
+## Rollout status (updated 2026-12-06 evening)
+
+Registration fix: MERGED (449a2857a), chart bumped 2026.12.5, template
+version `449a285` published, and LIVE — build 382's startup log shows
+`OpenCode CLI service registered: :4096 pid 838`. Storm replay eliminated at
+the source; the 18:19 restart re-attached the pipeline tail on ONE server with
+healthy inference (5-7 s requests vs the 9 m stalls).
