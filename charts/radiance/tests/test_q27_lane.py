@@ -191,20 +191,33 @@ def test_c144_q27_guaranteed_pair_with_overlay_pinned_claim():
     mechanism). The rendered pair equals exactly {cpu 8, memory the ruled band
     (40Gi since [2026-12-03 D27]), claim 1} in BOTH requests and limits; the independence proof re-pinned under
     C03/D35 (the chart ships no claim to track) is the test_c144_ pair of
-    legs below."""
+    legs below.
+    [2026-12-07 cf-161 D39-B, dated: owner ruling B ("Do 20GB") split the
+    MEMORY pair — requests 20Gi, limits hold 40Gi (Burstable by ruling, the
+    era name guaranteed_pair survives as this leg's identity) — so each side
+    now derives from its OWN Q9_PAIR_TABLE column. The CLAIM pair stays EQUAL
+    1/1 (an extended resource, untouched by the band ruling) and cpu is
+    untouched; the overlay-authored duty, the pin-1 mechanism and the drift
+    teeth are unchanged.]"""
     res = R.resources(R.serve_container(R.deployment(_q27_docs())))
     # cf-161 C04 co-move (dated): the claim KEY follows the per-lane pool
     # authority (q27 repoints onto the W7900 pool, Q5/Q6); the leg's law —
     # overlay-PINNED claim 1, pair exact, cpu inherited — is unchanged.
     # Designed-RED until the claim pair moves: the tree still authors r9700.
-    want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": R.Q27_MEMORY,
+    q27_pair = R.Q9_PAIR_TABLE[R.Q27_APP_NAME]
+    want = {"cpu": str(R.SCALARS["cpuCores"]), "memory": q27_pair[0],
             R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
     assert res.get("requests") == want, (
         f"cf-144 C01 AC2: q27 requests {res.get('requests')} != {want} — the ruled-band pair authored "
         "at the overlay, cpu chart-INHERITED (non-subtractable, D26), the claim OVERLAY-PINNED "
-        "at 1 (post-flip inheritance renders the chart's 2 — wrong)"
+        "at 1 (post-flip inheritance renders the chart's 2 — wrong); [2026-12-07 D39-B] the "
+        "request face is the owner-ruled 20Gi, the limit holds 40Gi — table-derived per side"
     )
-    assert res.get("limits") == want, f"cf-144 C01 AC2: q27 limits {res.get('limits')} != {want}"
+    want_lim = dict(want, memory=q27_pair[1])
+    assert res.get("limits") == want_lim, (
+        f"cf-144 C01 AC2: q27 limits {res.get('limits')} != {want_lim} — the limit face holds "
+        "the 40Gi cgroup ceiling (D39-B: only the reservation face moved)"
+    )
 
 
 @helm_skip
@@ -215,7 +228,11 @@ def test_c144_q27_subtree_authors_the_claim_pin_exactly():
     pin; this leg pins the authored map itself. C03 carrier re-aim: the chart
     ships no resources map any more (mechanism-only shell), so cpu is
     AUTHORED beside the pair too — the exactness is unchanged, the map grew
-    the one key inheritance used to supply."""
+    the one key inheritance used to supply.
+    [2026-12-07 cf-161 D39-B, dated: the band ruling B pair is a SPLIT —
+    requests memory 20Gi, limits memory 40Gi — each map checked against its
+    OWN table column; cpu/claim exactness unchanged (claim stays 1/1 — the
+    ruling moves the memory reservation, no other byte).]"""
     block = R.q27_service_block()
     assert isinstance(block, dict), (
         "cf-144 C01: no radiance-q27 subtree — designed-red naming C01"
@@ -223,12 +240,14 @@ def test_c144_q27_subtree_authors_the_claim_pin_exactly():
     res = block["app-template"]["controllers"]["radiance"]["containers"]["radiance"]["resources"]
     # cf-161 C04 co-move (dated): pool KEY follows the per-lane authority map;
     # the authored-exactness bar (map has exactly cpu+memory+claim) unchanged.
-    want = {"cpu": R.Q27_CPU, "memory": R.Q27_MEMORY, R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
-    for m in ("requests", "limits"):
+    q27_pair = R.Q9_PAIR_TABLE[R.Q27_APP_NAME]
+    for m, mem in (("requests", q27_pair[0]), ("limits", q27_pair[1])):
+        want = {"cpu": R.Q27_CPU, "memory": mem, R.LANE_POOL_CLAIM[R.Q27_APP_NAME]: "1"}
         assert res.get(m) == want, (
             f"cf-144 C01 AC2: q27 subtree {m} is {res.get(m)!r}, want exactly {want!r} — "
             "the overlay authors the ruled-band pair PLUS the explicit claim-1 pin (P05); cpu joins the "
-            "map because the C03 shell ships none to inherit (the exactness bar stands)"
+            "map because the C03 shell ships none to inherit (the exactness bar stands); "
+            "[2026-12-07 D39-B] memory is per-side from the pair table (20Gi/40Gi by ruling)"
         )
 
 

@@ -873,3 +873,98 @@ MemAvailable >~100) + six-point PRE-LEG read.
   ruling supersedes the shortfall acceptance by construction. One consistent law stands: the
   bar follows the env (D-16), the print adjudicates. Floor-4 is annotated as a dated era
   record, never erased. An owner word overrides this and the flip is one fixture-leg law.
+
+## D38 (2026-12-06) — owner ruling: RAM for 10 offloaded sessions (KV-thrash fix)
+
+- Owner field read (lc lane serving live, D37 caps in effect): the cap of 3 is CORRECT and
+  working, but with ~8 sessions queued behind it the lane thrashes on KV-cache use and runs
+  prefill HARD — the D34 saturation family (evicted sessions return to full-recompute prefill,
+  EXPLORE §D34 mechanism). Ruling: increase system RAM so the lane supports 10 OFFLOADED
+  sessions, and configure it as such. The cap of 3 does NOT move.
+- Interpretation to resolve by grounding (scout, EXPLORE §D38): what "offloaded session" maps
+  to in the 2.4.x radiance engine — session/checkpoint-slot parking in host RAM (the boot
+  "keeps N" line and the ~8.9 GiB checkpoint-slot line), the host-pool tier, or a session
+  store knob in the 12-key optional authorable set (§D34 census); and whether 10 means TOTAL
+  (3 running + 7 parked) or 10 PARKED on top of 3 — the RAM math differs, price both.
+- Node-fit ceiling to verify honestly: guest allocatable 172.65 GiB, co-tenants 22.60, PLE
+  pin 47.68, current band 120Gi (D36-A), RAM-placement gate demand 94.3 class; observed real
+  prompts run 285-502k tokens, so worst-case-per-session arithmetic (RESEARCH ~64 KiB/token
+  family figure, i4r-class ratio) may bound below 10 — if it does, the wave ships the honest
+  ceiling with ranked options, never a config that boot-refuses (the D32/D33 law: annotate
+  physics, never ship inert levers).
+- Live state at ruling: i4r drained 0/0, long-context SERVING (fleet + all agents run on it),
+  zero restarts, boot banner rotated (printed M / keeps unread — headroom print owed next boot).
+
+## D38 DECIDED (2026-12-06, owner answers to the batched round after EXPLORE §D38)
+
+- **Option O2 RULED**: radiance-long-context RADIANCE_PREFIX_CACHE_MIB 16384 -> 30720 — ONE
+  value byte (services/gpu/prod/values.yaml ≈:3746), band 120Gi UNTOUCHED, seqs cap 3
+  UNTOUCHED, fn and radiance-i4r tiers STAY 16384 (O2-alt trio-symmetric declined; O1 minimum
+  and O3 worst-case declined). Demand math: 77.87 + 30.72 fits the 120Gi cgroup with the live
+  printed pin 88.19 / PIN slack 31.8; parkable tokens ~2.04M -> ~3.8M (tier print 16.00 ->
+  ~28.00 GiB), covering 10 sessions at full 524k windows (28.8 GiB worst) and 10-parked-plus-3
+  at realistic contexts. The ONLY authorable parking knob; the ~64 KiB/token figure is the
+  q27 family (flash parks at 8.2275 KiB/token print-exact — corrected in §D38, roster :73).
+- **U-42 RULED: accept tail-recompute** beyond the park ceiling; the checkpoint store stays
+  engine-auto (30 slots, far above the 10); the --checkpoint-slots FORM arm (O4) is NOT
+  commissioned; the banked D34 prefill-room-gate ticket stays unfiled.
+- **U-41 (O3-only pre-sync read) NOT NEEDED** by this option row.
+- Boot-read note: the owed Step-0 six-point read was COMPLETED during the scout (log tail
+  survived): M 3.0 POOL_OK at bar, keeps 9 / 10 per seq / 30 slots, ram copy 47.68 GiB in
+  21.4 s, memlock unlimited, Unevictable 88.21 — D37 live shape confirmed owner-free.
+- Print-figure note (coord, DEV round): 30720 MiB prints ~30.00 GiB nominal (MiB/1024); the
+  ruling's "~28.00" is the conservative prose figure. Riders carry both honestly; the boot
+  print adjudicates, and the post-sync `I kv tiers:` line (tier GiB / entries / parkable
+  tokens) is this row's receipt.
+
+## D39 (2026-12-07) — W7900 passthrough debug session; image bump; q27 band
+
+- Hardware timeline (coord-run debug, owner-executed legs, all dates 2026-12-07):
+  (1) XFX R9700 (host `83:00.0`) enumerated but ASIC-dead after the owner's work window —
+  guest probe died `discovery failed: -2`, bare-metal host probe `failed to read discovery
+  info from memory, vram size read: 0` — config-space alive, MMIO dead; FIXED by full power
+  drain (+ reseat); pool back to `amd.com/gpu-r9700: 2`, long-context lane re-Running.
+  (2) W7900 (`86:00.0`) had NEVER been in the VM in >=7 days (host `amdgpu` owned it every
+  boot; the C04 `7448/00` pair-ASSUMED row had never received its verification print).
+  Attaching it made VM 118 refuse to boot — OVMF GOP option-ROM execution hang; FIXED by
+  `qm set 118 --hostpci2 0000:86:00.0,pcie=1,rombar=0`. Then in-guest `PSP create ring
+  failed` / `psp reg (0x16080) wait timed out` survived driver-bound handoffs; FIXED only by
+  a FULL 12V power drain with vfio-first binding (host never touches the card:
+  `/etc/modprobe.d/vfio-w7900.conf`, ids=1002:7448,1002:ab30 + softdep + initramfs rebuild).
+  After that boot: `card2` alive in-guest and the node advertises **`amd.com/gpu-w7900: 1`** —
+  THE C04 VERIFICATION RECEIPT, U-44 CLOSED.
+  (3) Residual owner firmware item (filed U-51): in-guest the W7900 shows `WARN small-bar`
+  (256 MiB of 47.98 GiB VRAM visible; engine keeps kernel args pinned host-side, dispatch
+  penalty). Routes: OVMF ReBAR (efitype 4m + current ovmf pkg) / host BIOS Above-4G+ReBAR.
+- Engine law recorded (drain family): AMD passthrough cards that change driver ownership
+  (host amdgpu <-> vfio) need a full 12V-off cycle before the new owner's PSP/ASIC init is
+  trustworthy; `discovery -2` and `PSP ring timeout` are both members of one latch class.
+- Owner ruling A (option a): radiance image bump **2.4.1 -> 2.6.0** fleet-wide. Trigger: q27
+  first-ever boot failed `shape this kernel does not serve` — `dflash.blk.*` weights stored
+  2-plane, host kernels (`avx_gemm_nt_q`) have no join layout (`abi/rad_planes.h`). RESEARCH
+  round 6: 2.5.0 shipped libgeneric plane kernels + gfx11 coherence fixes + Qwen4 arch;
+  2.6.0 (2026-12-05, tag 63965a4e, = Docker `latest`) is the hard floor for the
+  qwen4-35b-a3b-iqr-v4 pack. The 2.6.0 q27 boot print adjudicates U-43 (load succeeds = no
+  TP1 re-export needed; same failure = file layout is TP2-only, route b returns).
+- Owner ruling B: q27 memory band **20Gi** ("Do 20GB", 2026-12-07). Live pod had run request
+  10Gi / limit 40Gi (Burstable, manual); repo pair was 40Gi. Chart semantics (atomic pair vs
+  request/limit split) decided by the dev lane; no chart redesign in scope.
+- D40 scope ruled by owner answers (2026-12-07 batched round): the EIGHTH radiance release
+  serves **Qwen4-35B-A3B** (MoE 35B/3B active, native 1M ctx — RESEARCH R6 corrections:
+  bandwidth ceilings ~10x the dense-model assumption; W7900 is 864 GB/s, R9700 640) on the
+  W7900 pool: quant **iq4r-v4** (DFlash2 in-pack), context **native 1M** (U-47 ruled toward
+  the full window — the KV-streaming FORM question lands in the batched D40 plan round),
+  **ROUTED IN THE CATALOG** — owner: "I'd like it in the catalog, out of there is where I do
+  my testing"; the UNROUTED-first default is REJECTED, the M9 ladder re-rank (arithmetically
+  full; slot proposal = weakest parked lane's rungs, D40 plan round) is in scope.
+- Subagent routing (2026-12-07, owner instruction): all subagent work uses
+  openrouter/qwen/qwen3.8-flash while this window's endpoint churn stands — supersedes D37's
+  gpu-ai/lane routing for DISPATCHED subagents (the fleet itself still serves on the
+  long-context lane; this is a dispatch-path ruling, not a fleet one).
+- D39 SCOPE AMENDMENT (owner, 2026-12-07, batched answer after DEV round 1): ruling B
+  covers ALL THREE 27B lanes — q27-tp2 and q27-i4r take the same requests 20Gi / limits
+  40Gi split (each rests at 0 replicas today; the trio then shares one Burstable band law;
+  q27 landed by DEV round 1, the pair rides a scope-amendment micro-lane AFTER the TEST
+  re-pin completes on the as-dispatched q27-alone bytes, then one REVIEW covers the whole
+  wave). Rejected-by-implication: keeping the resting pair at Guaranteed 40/40 while the
+  serving twin is Burstable 20/40 — the trio's ledger reads better as one law.

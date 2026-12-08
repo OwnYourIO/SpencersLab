@@ -9,11 +9,15 @@
 #
 # cf-161 C02 re-anchor (2026-11-30, dated — replaced, never silently deleted):
 # the 1.17.0-era figures above (tag 1.17.0, manifest 6fb0e99b…, index
-# c2acbaa3…) are the CLOSED provenance; the ledger now rides the Q1 pin trio —
+# c2acbaa3…) are the CLOSED provenance; the ledger rode the Q1 pin trio —
 # 2.4.1 with manifest 31011253… and index 35eeee19… (Docker Hub API, re-
 # verified 2026-11-30 per the C02 precondition; the retired digests are BAN
-# needles: R.REFUSED_IMAGE_DIGESTS). The pack ledger moves with the Q3 pack
-# swap (IQR-V4 flash, IQ8R-DFlash q27 — registry-grounded bytes/LFS).
+# needles: R.REFUSED_IMAGE_DIGESTS). [2026-12-07 cf-161 D39-A, dated: owner
+# ruling A moved the trio 2.4.1 -> 2.6.0 — manifest faa9d6fd…, index
+# b613c282… (Docker Hub, RESEARCH round 6 [S16]); the 2.4.1 pair joined the ban
+# needles and the values ledger is the authority the constants mirror.] The
+# pack ledger moves with the Q3 pack swap (IQR-V4 flash, IQ8R-DFlash q27 —
+# registry-grounded bytes/LFS).
 #
 # Red state at handoff (designed): every leg red until C02 lands. Pure file
 # reads — no helm, no skip.
@@ -64,8 +68,8 @@ def test_renovate_pin_comment_parses():
                if re.match(r"^\s*tag:\s*[\"']?" + re.escape(R.IMAGE_TAG) + r"[\"']?\s*(#.*)?$", ln)]
     assert tag_idx, (
         f"C02 AC5 / cf-161: no image tag line `tag: {R.IMAGE_TAG}` in charts/radiance/values.yaml "
-        "— designed-red naming C02's pin trio (the 1.17.0 pin the line still carries is boot-"
-        "incompatible with the rad-yaml FORM)"
+        "— the pin trio is a DECISIONS move, never a drive-by (the 1.17.0 boot-incompatibility "
+        "that motivated the C02 trio is era; a lagging line still reddens here)"
     )
     window = " ".join(ln for i in tag_idx for ln in lines[max(0, i - 6):i + 1])
     assert re.search(
@@ -110,8 +114,9 @@ def test_both_digests_ledgered_and_labeled():
     )
     retired = [d for d in digests if any(d.startswith(p) for p in R.REFUSED_IMAGE_DIGESTS)]
     assert not retired, (
-        f"cf-161 C02 AC3: the retired 1.17.0 digests {retired} still ride the ledger — a stale "
-        "digest next to a 2.4.1 tag is exactly the ambiguity the labeled ledger exists to kill"
+        f"cf-161 C02 AC3: the retired digests {retired} still ride the ledger — a stale "
+        f"digest next to the live {R.IMAGE_TAG} tag is exactly the ambiguity the labeled "
+        "ledger exists to kill (the ban set grows with every pin move: 1.17.0, then [2026-12-07 D39-A] 2.4.1)"
     )
     flat = " ".join(text.split())
     assert re.search(r"(?i)(amd64|image[- ]?manifest)", flat) and re.search(r"(?i)index", flat), (

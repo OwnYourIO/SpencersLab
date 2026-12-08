@@ -82,7 +82,7 @@ LANES = (
     "radiance-q27-tp2",    # 27b-TP2 — seqs fallback
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
     "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 20 (owner 2026-12-02 admission ruling 12, raised to 20 by the 2026-12-03 D26 session-cap ruling). [2026-12-05 D34, dated: the capacity ruling back to 8 RETIRED that env line — fallback-equal authors nothing (the ENV_DEFAULTED/D-20 law) — the 12/20 wordings above were the lane's only env-authoring window at that point. [2026-12-05 D35, dated: the capacity cap RE-AUTHORED this lane's env at 4 — below the fallback, so the ENV_DEFAULTED law requires the line again; the bar resolves to 4 THROUGH that env while the five no-env lanes ride the fallback 8. The read-don't-write law (D-16) is untouched — author a lane env and its bar follows, never the reverse. [2026-12-06 cf-161 D37, dated: the cap steps 4 -> 3 — env and bar both move to 3 by the same law; the era chain above is unchanged.]]]
-    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)] [2026-12-05 D36, dated: authors RADIANCE_NGRAM_PLACEMENT ram — the default boot IS the fleet's first ram boot — and rides the 120Gi pair (owner CHOICE D36-A)] [2026-12-06 cf-161 D37, dated: the seqs digit above is "3" since the cap step — bar 3 through the same env; the accepted-M-shortfall floor follows the cap to 3 (DECISIONS D37 addendum), floor-4 being the bar-8 era record]
+    "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)] [2026-12-05 D36, dated: authors RADIANCE_NGRAM_PLACEMENT ram — the default boot IS the fleet's first ram boot — and rides the 120Gi pair (owner CHOICE D36-A)] [2026-12-06 cf-161 D37, dated: the seqs digit above is "3" since the cap step — bar 3 through the same env; the accepted-M-shortfall floor follows the cap to 3 (DECISIONS D37 addendum), floor-4 being the bar-8 era record] [2026-12-06 owner ruling D38, dated: authors RADIANCE_PREFIX_CACHE_MIB "30720" — the park-tier raise, this lane the fleet's only off-family tier (fn, radiance-i4r and the q27 trio keep 16384 by ruling; flash-tp1 authors no tier byte). No bar, band or gate ROW resolves from it: ITEM6 reads the lane's boot log, never a tier digit.]
 )
 
 FN_LANE = "radiance"
@@ -335,6 +335,17 @@ do
   # legitimately still print it; a WARN_OK at a 16384 lane is likewise
   # record-only until calibrated). Markers stay the carriers; nothing here
   # asserts a fleet-wide expectation the rulings contradicted.]
+  # [2026-12-06 owner ruling D38, dated — census rider: the fleet is now TWO-
+  # tier — five lanes (fn, radiance-i4r, q27, q27-tp2, q27-i4r) still author the
+  # 16384 tier, radiance-long-context authors 30720 (the park-tier raise), and
+  # radiance-flash-tp1 authors no tier byte at all. This gate reads band ROWS and
+  # the per-lane boot log, never a fleet tier digit — the wording above is era
+  # for the fleet census; the resolver and awk mechanics are UNTOUCHED. Park-capacity
+  # law (U-42, owner ruling 2026-12-06, dated): a session parked past the tier's
+  # ceiling comes back as ACCEPTED tail-recompute — the checkpoint store stays
+  # engine-auto (the item-5 slot print, no authorable size: --checkpoint-slots has
+  # no FORM arm, the D34 class) — so a WARN here reads as tier retirement
+  # pressure, never as a knob this wave turns.]
   wline=$(grep -Ei 'prefix[ -]?cache' "$tmp/boot.log" 2>/dev/null | grep -Ei 'smaller|tier|warning|less' | head -1 || true)
   if [ -n "$wline" ]; then
     echo "ITEM6: WARN_OK $wline" >> "$log"
@@ -454,8 +465,15 @@ except ImportError as _e:  # absence is not a pass (D49): no import, no gate
         "receipt_gate: radiance_testlib must import — the held-band cross-check "
         f"cannot verify the spec table without it ({_e})"
     ) from _e
-_HELD_BAND = {lane: int(req[:-2]) for lane, (req, _lim) in _R.Q9_PAIR_TABLE.items()}
-_HELD_BAND[_R.Q27_I4R_APP_NAME] = int(_R.Q27_I4R_MEMORY[:-2])
+# [2026-12-07 cf-161 D39-B, dated: HELD is the LIMIT face — item 4's law is
+# `limit - printed-pinned >= 4`, so this cross-check reads the table's limits
+# column. The D27-era requests-side derivation read the same number while
+# every pair was uniform; ruling B's split (q27 20Gi/40Gi) exposed the
+# latent misread — the block's held-40 literal IS the limit and stays.
+# radiance-q27-i4r joined Q9_PAIR_TABLE at D39, so its MEMORY-constant
+# completion folds into the table here (test_d10 mirrors — one mapping,
+# cross-checked); only the two 120Gi lanes still complete from constants.]
+_HELD_BAND = {lane: int(lim[:-2]) for lane, (_req, lim) in _R.Q9_PAIR_TABLE.items()}
 _HELD_BAND[_R.I4R_APP_NAME] = int(_R.I4R_MEMORY[:-2])
 _HELD_BAND[_R.LONGCTX_APP_NAME] = int(_R.LONGCTX_MEMORY[:-2])
 for _name, _held, _id, _ctx in _specs:

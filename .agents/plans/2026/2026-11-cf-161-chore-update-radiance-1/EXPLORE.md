@@ -2539,3 +2539,298 @@ values file), and a render diff that must show exactly the intended lines and no
 * Not researched here (would need `agent-research`): whether any upstream radiance release after
   v2.4.1 adds a shared/pinnable host-table path that would make two ram lanes cheaper — today's tag
   refuses it for host-gather models.
+
+## D38 RAM for 10 offloaded sessions ground-read — the parking mechanism, the price, the honest ceiling (2026-12-06, agent-explore, live pod + live TSDB + repo tree, read-only)
+
+Brief: DECISIONS **D38** (owner ruling 2026-12-06) — cap 3 stands; ~8 sessions queued behind the
+serving long-context lane thrash the KV cache and force hard prefill (the §D34 family); raise
+system RAM to support **10 offloaded sessions** and configure it. Read first: §D30/§D32/§D34/§D36
+(cited, not restated), RESEARCH R1 §4, Round 4 (session retention), Round 5. Surfaces used:
+**`readonly-gpu-kubernetes` WAS in this session's catalog** (unlike the coordinator's) — probed
+`pods_list`/`pods_get`/`pods_log` (tail 8000, all 1378 lines returned); `readonly-global-grafana`
+(uid `prometheus`, instant queries); repo tree at branch tip (D37 wave landed, PR #167 merged per
+STATE pr_leg — the live pod proves the sync ran). Engine citations stay against the v2.4.1 tag per
+§D32's line-stability note; the tree at /tmp was not re-fetched this run (nothing needed beyond
+prior reads).
+
+**HEADLINE (live boot receipts — the banner the dispatch called rotated is READABLE, 2026-12-06):**
+the sole radiance pod `gpu-radiance-long-context-546d56bc49-lxwhs` (node `gpu`, Running 1/1,
+**0 restarts**, started **2026-12-06T20:37:36Z**, ~88 min at read) carries EXACTLY the tree bytes
+(17-entry env census below; `pods_get` resources 120Gi/120Gi), and its log tail still contains the
+full boot banner. Verbatim prints that decide D38 arithmetic:
+- `I kv: the pool backs 100% of the worst case (3 sequences all at 524288 tokens), 3.0 full-length
+  sessions` — **the printed M is 3.0, exactly at the D37 bar 3** (the ~3.x/~4.2 predictions were
+  right-shaped; POOL_OK passes at-bar, print-authoritative). **VRAM side has NO overcommit at
+  seqs-3 — the thrash the owner sees is the HOST side, below.**
+- `I checkpoint slots: auto: 30 linear-state snapshot(s) of 112.73 MiB in pinned host memory
+  (3.30 GiB), none of it on the card; 10 a sequence for --max-num-seqs 3: geometric-backoff keeps 9
+  for a 524288-token session at a 4096-token interval, and one more for a running turn` — the
+  "keeps N / N per seq / total-slots" print the D36 Q4 list predicted, landed byte-true at seqs 3.
+- `I kv tiers: a finished conversation's KV is copied to host memory at once (16.00 GiB, 509848
+  entries, 2039392 tokens of context) … One entry is 32.91 KiB` — **THE OFFLOAD POOL: 2,039,392
+  parkable tokens.** Observed traffic ~11 live sessions × ~210k–275k tokens (my log read; dispatch
+  says 285k–502k prompts, cache hits to 282,624) demands ~2.7–3 M tier tokens: **the tier is the
+  saturating store — parked conversations get LRU-retired at the tail and return to full-recompute
+  prefill. That IS the D38 "thrashing on the kv cache … running prefill HARD".**
+- `I placement: n-gram table copied into pinned memory the cards read, 47.68 GiB in 21.4 s` (the
+  ram-boot receipt, inside the +12–40 s band); `system … cgroup memory 120.00 GiB | memlock
+  unlimited`; `memory … ttm.pages_limit 86.32 GiB | **pinned by this process 88.19 GiB**`.
+- Live node (this session, TSDB instant): guest MemTotal **172.65** / MemAvailable **61.08** /
+  Unevictable **88.21 GiB** (corroborates 88.19), swap 0, allocatable 172.65, node requests in
+  force **142.60 GiB** (120 lane + 22.60 co-tenants — the §D36 census holds exactly); lc pod WS
+  **91.0 GiB**. No `W prefix cache:`/`host tier … is full` line yet in this 88-min log (451
+  warn-regex hits are all boot/report/request lines — the tier is full-capacity-bound, the warning
+  class is the eviction one, §D34 Q2).
+- **Correction to carry: the printed pin is 88.19, not the ~92.7–93.8 class.** The §D36 sum charged
+  the gate's configured pool term (25.19); the live boot re-split the pool to 10,157/10,107 MiB
+  per rank (experts overflow is smaller at seqs-3/524288 — "weights by tier … host pool 10.48 GiB"
+  a rank) and the tier/store are as predicted. PIN slack at the 120 pair is therefore **31.8 GiB**,
+  not 27 — every option below is anchored on the live 88.19 (print law governs).
+
+### Q1 — MECHANISM: what a "parked/offloaded session" IS on 2.4.x, and every authorable key
+
+A parked session = a conversation NOT holding a running seq slot (finished turn or preempted/queued
+return), whose reusable state lives in TWO host-RAM stores (both `HostArena` pinned slots,
+`core/mem/hostarena.h:1-13`, §D30 Q2):
+1. **Attention KV → the prefix-cache host tier** (`--prefix-cache-mib`): copy-on-finish, restore
+   over PCIe (~10–15 ms vs minutes of re-prefill — RESEARCH R4.4). Boot line: the `I kv tiers: …
+   2039392 tokens of context` print; the `W kv tiers … is full` / `W prefix cache: … erased with no
+   copy` warnings (§D34 Q2) are its saturation faces. TTL (`--prefix-cache-ttl`, authored 0 = keep
+   until memory wanted, §D26 Q2) gates its LIFETIME, not its size.
+2. **Linear (GDN) state → the checkpoint slot store** (`--checkpoint-slots` auto): the `keeps 9 …
+   10 a sequence … 30 slots` print above. Hybrid caveat (R4.1): warm return needs BOTH the tier
+   blocks AND a reachable snapshot; "There is no tier below the store; a retired snapshot is gone".
+   The engine HAS the row: `kv tiers: a session's linear state is saved to host memory — 30
+   snapshot slot(s) … and a full store retires the least recently used` (live print).
+The `/sessions` table is a LABEL view with no capacity knob and no pinning (§D26 Q3; R4.1e).
+
+**The FULL authorable set (serve FORM, `charts/radiance/values.yaml`) — 6 required + 12 optional,
+line-by-line, with the offload verdict for each candidate:**
+
+| # | env key | FORM line | class | offload role | FORM arm TODAY? |
+|---|---|---|---|---|---|
+| 1 | `RADIANCE_MODEL_PATH` | :242 | required `:?` | none | — |
+| 2 | `RADIANCE_SERVED_ID` | :243 | required `:?` | none | — |
+| 3 | `RADIANCE_TP` | :244 | required `:?` | none | — |
+| 4 | `RADIANCE_MAX_MODEL_LEN` | :245 | required `:?` | sets the window the ladder keeps against (ctx↑ → keeps 9) | — |
+| 5 | `RADIANCE_KV_CACHE_DTYPE` | :246 | required `:?` | sets the per-token PARK rate (i4r, §4.2) | — |
+| 6 | `RADIANCE_MAX_NUM_SEQS` | :363 (`:-8` fallback) | required (always rendered) | sizes the AUTO store (seqs × (keeps+1)) — cap 3 is FROZEN by ruling | :363 |
+| 7 | `RADIANCE_TP_WIRE` | :289–290 | optional | none | yes |
+| 8 | `RADIANCE_HOST_POOL_MIB` | :291–292 | optional | **NOT the session store** — weights/experts pool ("the wrong ledger", RESEARCH §4.3; §D32 Q2: 54 MiB free, no move safe) | yes |
+| 9 | `RADIANCE_KV_RESIDENT` | :293–294 | optional | WRONG MACHINE + mutually exclusive — enabling streaming TURNS THE HOST TIER OFF (config.cpp:149–150, §D26 Q1c); active-seq mirror, not parking | yes (unauthored on lc) |
+| 10 | `RADIANCE_PREFIX_CACHE_MIB` | :295–296 | optional | **THE OFFLOAD POOL** (tier size, pinned host, global not ×tp) | **yes** |
+| 11 | `RADIANCE_PREFIX_CACHE_TTL` | :305–306 | optional | retention lifetime — already 0 (keep until wanted) | yes (authored 0) |
+| 12 | `RADIANCE_PLACEMENT` | :307–308 | optional | expert tiering, not sessions | yes |
+| 13 | `RADIANCE_NGRAM_PLACEMENT` | :309–310 | optional | PLE table (ram = the 47.68 pin) — competes for the band, parks nothing | yes |
+| 14 | `RADIANCE_NUM_SPECULATIVE_TOKENS` | :311–312 | optional | none | yes |
+| 15 | `RADIANCE_MAX_NUM_BATCHED_TOKENS` | :313–314 | optional | prefill chunk size (§D34 Q6 trade) | yes |
+| 16 | `RADIANCE_CHECKPOINT_INTERVAL` | :315–316 | optional | ladder DENSITY (interval ↑ → fewer slots/session) — not a size knob | yes (authored 4096) |
+| 17 | `RADIANCE_ROPE_SCALING` | :328–329 | optional | window reach | yes |
+| 18 | `RADIANCE_GPU_HEADROOM_MIB` | :335–337 (`memory:` scope) | optional | VRAM reserve | yes |
+
+**ENGINE-ONLY (the D34 lesson re-flagged — no FORM arm exists; authoring any of these is a
+`--prefill-room-gate`-class chart edit):** `--checkpoint-slots` (config.cpp:226–230 — the ACTUAL
+store-size knob; auto = seqs × (keeps+1) is why 10 parked sessions outgrow the 30-slot store while
+the cap stays 3), `--prefill-room-gate`, `--preempt-wait-ms`, `--max-queued-requests` (auto 24 =
+8×3, live print), `--long-prefill-token-threshold`, `--mixed-step-target-ms`,
+`--host-headroom-mib` (the 4 GiB gate margin, §D32 Q1). **No key in the 18-key set is named for a
+"session store" — the parking capacity IS #10 (attention) + the engine-only slots knob (linear).**
+
+### Q2 — ARITHMETIC: price of ONE parked session, then both readings
+
+Per-token park rate, derivation steps (all sourced):
+```
+dtype ratio (RESEARCH §4.2, rad_kv_i4r.h): 260/516 = 0.5039
+i4r attention/card: (7.36 − 0.83) × 0.5039 + 0.83 = 3.29 + 0.83 = 4.12 KiB/token   [A1]
+tier slot holds BOTH ranks' shards (R4.1): 2 × 4.12                    = 8.24 KiB/token
+live tier print identity: 32.91 KiB per 4-token entry → 32.91/4        = 8.2275 KiB/token  ✓ 0.2 % apart
+tokens per tier MiB: 2,039,392 / 16,384 MiB                            = 124.47 tokens/MiB
+```
+Linear-state ladder: keeps **9** × 112.73 MiB/slot = 1,014.6 MiB = **0.991 GiB per session**
+(window-driven, cap-blind — a 300 k-token park keeps the same 9; slot bytes ctx-blind, §D36).
+
+| Cost of ONE parked session | attention (tokens × 8.2275 KiB) | + ladder | total |
+|---|---|---|---|
+| **worst case** — full window 524,288 tok | 524,288 × 8.2275 KiB = 4,313,572 KiB = **4.114 GiB** | 0.991 | **5.11 GiB** |
+| **realistic** — ~300,000 tok (dispatch mean) | 300,000 × 8.2275 KiB = 2,468,250 KiB = **2.354 GiB** | 0.991 | **3.35 GiB** |
+
+**Reading A — 10 TOTAL (3 running + 7 parked):** tier demand 7 × 4.114 = **28.80 GiB** worst /
+7 × 2.354 = **16.48 GiB** realistic (note: realistic EXCEEDS today's 16.00 — the measured squeeze);
+store 7 × 9 + 3 = **66 slots** = 66 × 112.73 MiB = 7,440 MiB = **7.27 GiB** (auto: 30).
+**Reading B — 10 PARKED + 3 running = 13 (the ruling's literal words):** tier demand
+10 × 4.114 = **41.14 GiB** worst (10 × 524,288 = 5,242,880 tok) / 10 × 2.354 = **23.54 GiB**
+realistic (3,000,000 tok); store 10 × 9 + 3 = **93 slots** = 10,484 MiB = **10.24 GiB**.
+Tier MiB solves as tokens ÷ 124.47: 3.67 M → 29,485 MiB (⇒ 30720); 3.00 M → 24,102 (⇒ 24576);
+5.24 M → 42,121 (⇒ 43008). The 93-slot store fits under the ⅛-MemTotal share cap (196 slots at
+172.65 GiB, §D36) — the cap never binds; the ABSENT FORM ARM does.
+The launch-brief "~64 KiB/token family figure" is **NOT a RESEARCH figure** — the only ~64 KiB/token
+in the folder is the **q27 27B-dense** effective cost (roster :73, "~64 KiB effective cost"). The
+flash-family sourced figures are the 4.12/8.2275 KiB above; using 64 would overprice a full-window
+park 8× (32 GiB). Nothing bounds "10" below at the realistic mix; the worst case binds at the tier
+ceiling, not at physics (Q4).
+
+### Q3 — LANE BUDGET: today's composition, what "increase system RAM" means, gate scaling
+
+Live lc lane env (pod `pods_get` == tree `services/gpu/prod/values.yaml` :3639–3795, byte-equal):
+MODEL_PATH :3639 · KV `i4r` :3653 · SERVED_ID :3655 · TP 2 :3662 · TP_WIRE wht6 :3664 · LEN 524288
+:3675 · ROPE yarn:2 :3686 · **SEQS 3** :3722 · **HOST_POOL 24576** :3728 · GPU_HEADROOM 96 :3730 ·
+**PREFIX_CACHE_MIB 16384** :3745 · **TTL 0** :3750 · PLACEMENT expert_tiered :3757 · **NGRAM ram**
+:3788 · SPEC 3 :3790 · BATCHED 2048 :3792 · **CHECKPOINT_INTERVAL 4096** :3794; `RADIANCE_KV_RESIDENT`
+ABSENT (fleet-wide it rides ONLY radiance-flash-tp1 :2555). Band: `guaranteedMemoryGi: 120` :3554,
+pair `120Gi/120Gi` :3835–3842.
+
+Today's printed pin **88.19 live** (prediction lineage 93.8→92.7→88.19 above) composes: host pool
++ embeddings ≈ **21.0** (re-split, gate CHARGED 25.19) + prefix tier **16.00** + store **3.30** +
+staging **0.50** + PLE table **47.68**. **The OFFLOAD pool per Q1 = the 16.00 GiB tier + the 3.30
+GiB store = 19.30 of it; the other 68.89 GiB is engine machinery that parks nothing.**
+"Increase system RAM" concretely = **(tier ↑ via #10 (the only authorable parking knob), band ↑
+only when the PIN/cgroup faces demand it, store ↑ = NOT authorable today (engine-only
+`--checkpoint-slots`)**; host-pool ↑ is the wrong ledger, a "session-store key" does not exist.
+Gate scaling (§D32 Q1 formula, round-5 corrected): node face `avail − (25.19 + T + 1.0) − 4 ≥
+47.68` ⇒ **demand = 77.87 + T** (GiB) — scales **1:1 with tier T**, blind to band, blind to store
+(the gate charges the 8-slot floor; the store's OWN open re-check runs later against remaining
+room, §D36); cgroup face `room ≈ limit − ~2 ≥ 77.87 + T` — scales 1:1 with T, moved 1:1 by band L;
+PIN `L − (68.89 + T + store) ≥ 4` anchored on the live 88.19; requests `L + 22.60 ≤ 172.65`.
+Host-pool/store moves: pool is 1:1 on demand too (in `still`) but buys zero park room; the store
+adds to demand only post-gate.
+
+### Q4 — NODE FIT: the ceilings, in binding order
+
+1. **Requests (scheduler):** L ≤ 172.65 − 22.60 = **150.05 → 150 Gi max band** (U-35-backed
+   allocatable; co-tenants 22.60; the exactly-one-110+-boot + two-ram co-boot laws (D36) are
+   UNTOUCHED by a tier/band move — no second ram lane appears).
+2. **cgroup gate face at boot** (the tightest): T ≤ L − 2 − 77.87 ⇒ **L=120 → T ≤ ~40 GiB**;
+   L=130 → 50.1.
+3. **node gate face:** T ≤ avail_boot − 77.87. Conservative avail print = the lane-less **128.05**
+   (§D36) ⇒ **T ≤ ~50** (zero margin at 50); today's add-back post-drain ≈ 61.08 + 88.2 ≈ 149
+   (ESTIMATE) ⇒ ~71 at that face — print adjudicates, plan on 128.05. U-39 ordering (drain the old
+   pod first) applies to EVERY option; Recreate gives the ordering, the READ is owner.
+4. **PIN face:** L=120 → T ≤ ~43.8 (store unchanged); L=130 → 53.8.
+**Is 10-offload fundable?** Realistic mix (300 k mean), reading B: tier 24,102 MiB — **YES today**,
+even 30720 (3.82 M tokens) with every face green and NO band move. Worst case full window, reading
+B: tier 42,121 MiB — **at the edge**: fundable ONLY with the band → **130** (152.60/172.65 ✓) and a
+boot margin of ~8 GiB against the 128.05 print (CrashLoop risk if co-tenants grow; U-35 physical
+face — pve-gpu printed 92.13 total — is the owner's standing read). **Honest ceiling: T ≈ 42 GiB
+with band 130 (10 × 524,288 + 3 running, zero store growth); T ≈ 36–38 GiB keeps every margin
+comfortable at L=120; the LINEAR half (93 slots for 10 full ladders) is NOT fundable by any
+authorable byte today — it needs the `--checkpoint-slots` FORM arm or acceptance of tail-recompute
+returns.**
+
+### Q5 — ROUTER SIDE: where the "8 behind" physically live, plainly
+
+**Inside the engine, nowhere in the router.** The `peers.radiance` hop
+(`services/gpu/prod/values.yaml:683–692`) is a pure pass-through proxy (proxy → lc svc, timeouts
+1800/30, `setParams priority? 5` floor): llama-swap supervises and caches ONLY models it starts —
+peers entries hold no queue, no conversation cache, no session files (chart `values.yaml:191–193`
+peer schema — no cache/queue keys; `globalTTL: 0` + ttl-0s are ruled IRRELEVANT to peers, RESEARCH
+R4.1b twice-over; the matrix concurrency at chart :872 governs supervised llama.cpp models only).
+The waiters sit in the engine's scheduler `waiting_` + the admission line (`--max-queued-requests`
+auto 24 ≫ 8, §D34 Q4) — and their REUSABLE STATE is exactly the two stores of Q1: today's 2.04 M
+tokens + 30 slots, while 8+11 sessions want ~2.7 M+ tokens. The "8 GiB conversation cache parks ~2
+256k conversations / disk session files" note is the **strata engine** (`strata-parallel-tuning-run-
+book.md:369`, `strata-host-prep-gpu-ai.md:222/:352–357` — and there the HIP engine REFUSES
+`--slot-save-path`); radiance v2.4.1 has no disk session files at all ("Nothing goes to disk",
+R4.1). **Verdict: the lc-lane RAM move helps the waiters directly (raises warm-return capacity); a
+router-side move is NOT required in addition — none exists to make.** The residual router-adjacent
+truth: OpenCode-side client timeouts are what convert queue into aborts (§D34 Q4) — unchanged lever
+set.
+
+### Q6 — RANKED OPTIONS (tier is the lever; band only where a face forces it)
+
+| # | Move (exact bytes) | Q2 fit | boot gates | risk | inert-lever check |
+|---|---|---|---|---|---|
+| **O2 ★ RECOMMENDED** | **lc tier 30720**: `services/gpu/prod/values.yaml:3746` `"16384"`→`"30720"` + dated D38 bracket (+ comment repricing :3732–3744 "~2M tokens" → ~3.82M); band STAYS 120 | 3,823,125 tok = 7.3 full-window parks (covers reading-A WORST 3.67 M) or 12.7 @300k (covers reading-B realistic with 37 % margin) | demand 107.9 vs 128.05 (margin 20.2); cgroup room ~118 ✓; pin 102.2, slack 17.8 ✓; requests 142.60 unchanged; boot +~1–3 s arena pin (ESTIMATE) | LOW; two-ram law untouched; HOST_POOL plant axis stays outside the set | tier IS the parking lot (live print shows it saturating) — not inert |
+| O1 minimum | same byte to **24576** | 3,058,761 tok = exactly 10 @300k (2 % margin — thin vs the 285–502k spread) | demand 101.9, slack 23.8 — all green, band 120 | LOWEST but tightest fit | same |
+| O2-alt trio-symmetric | O2's value on **fn :1855 + i4r :3378 + lc :3745** together | as O2 | fn (disk, 110): pin ~79 slack ~31 ✓; i4r ~102.9/120 ✓ (both rest at 0) | LOW; costs 2 resting lanes' prose | **zero pair-law churn** (all three equal → no new leaf); rope_channel fn fixture re-pin instead |
+| O3 worst-case | lc tier **43008** + band **120→130** (`:3837`/`:3841` pair + `:3554` mirror, request==limit) | 5,352,243 tok = 10 × 524,288 + 2.1 % | demand 119.9 vs 128.05 → margin **8.2** (thin; CrashLoop if co-tenants grew — U-39 read decisive); cgroup 128 ✓; pin 114.2, slack 15.8; requests 152.60/172.65 ✓ | MED — U-35 physical face (host printed 92.13 total) worsens per GiB; d10/receipt/relocation/roster band cascade | same lever, deeper |
+| O4 = O2 + store arm | NEW OPTIONAL arm `RADIANCE_CHECKPOINT_SLOTS` beside chart :315–316 + lc env ~96–100 | completes the linear half (93-slot demand) | gate charges the 8-slot floor regardless (§D36); store-open room fits at 130 and at 120/T≤30; pin +7.3 → 109.5, slack 10.5 at L=120/T=30720 | chart-FORM edit = every release renders it (prefill-room-gate class): serve_args/c03-shell/prose-guard blast radius; recommend a SEPARATE chunk or ticket | arm genuinely new — flag, do not ship blind |
+| O5 do-nothing | no bytes; file the banked `--prefill-room-gate` graceful-saturation ticket (D34, STATE deferred) | 0 — 10 parks impossible at 2.04 M tokens | none | the observed thrash continues (tier-bound); gate fixes VIOLENCE not CAPACITY | complementary, not a substitute |
+
+**Recommended: O2** (lc 30720, band untouched). Store caveat rides O2 honestly: parked returns beyond
+~3 sessions keep fewer than the full 9-slot ladder → tail recompute up to `interval × rungs` tokens
+— the OWNER decision is O4 or accept. If the owner wants fn/i4r symmetric: O2-alt.
+
+### AUTHORITY-MOVE LIST — DEV lane (every prose site whose words move with O2/O3)
+
+- `services/gpu/prod/values.yaml`: **:3745–3746** (the value byte + D38 bracket); :3732–3744 (D26
+  rider — "+12 GiB… holds ~2M tokens" reprices to 30 GiB/~3.8M, and the "rides fn's envelope" claim
+  becomes per-lane); **:3461–3475 lane header** ("EXACTLY FOUR authored serving differences" → FIVE
+  since lc now authors a tier value fn does not, plus the fold sentence); :3489–3498 D37 rider chain
+  (era chain gains the tier move as a capacity act); :3796–3834 band brackets + `:3837/:3841` +
+  `:3554` mirror **only for O3** (O2 touches no band byte); the ~2M sentences at :1840 (fn) and
+  :3369 (i4r) stay TRUE under O2-lc-only, gain "the depth lane now authors 30720" riders at
+  :3732-3744 only; grep `"16384"|"2M tokens"` services-side catches the rest (q27 trio :2319/:2769/
+  :2945 UNTOUCHED — the trio's 40Gi bands CANNOT take the raise: 16 tier + 16 pool inside 40 is
+  already the funded ledger, D27).
+- `charts/radiance/templates/NOTES.txt` :107–117 + :300–309 — "All seven lanes now author 16384"
+  becomes false for lc → dated rider (two-tier fleet: six lanes 16384, the depth lane 30720).
+- `.agents/notes/radiance-multi-instance-roster.md` :76 (lc row: the D26 rider's tier clause +
+  authored-diff count) and the D36/D37 cells quoting "prefix tier 16384 UNTOUCHED per ruling" (:75/
+  :76) — annotate as era, never erase; the q27 row :71 stays.
+- `.agents/notes/radiance-on-target-acceptance.md` :295–307 (lc boot-expectation list: the `I kv
+  tiers:` expectation → "(30.00 GiB, ~955,800 entries, ~3,823,000 tokens)" — print adjudicates;
+  the pin expectation → 88.19 + 14 ≈ ~102 class) + the :730/:743/:790 witnesses (read first: if a
+  captured-era block, leave + rider; :743 fleet prose sentence co-moves).
+- `.agents/notes/radiance-host-tuning.md` — grep `16384`/tier-census lines, dated riders only.
+
+### AUTHORITY-MOVE LIST — TEST lane (constants, rows, teeth, receipts)
+
+- `radiance_testlib.py`: NEW `LONGCTX_PREFIX_CACHE_MIB = "30720"` (dated) in the longctx constant
+  block (~:1040–1060); `longctx_profile()` :1830–1860 gains `"--prefix-cache-mib":
+  LONGCTX_PREFIX_CACHE_MIB` — authored diffs 4→5, refusal class **seventh→eighth** (wording
+  precedent :1734–1742); **FLASH_PAIR_LAW fn↔lc row** (~:2245–2270): `value_leaves` +=
+  `prefix-cache-mib`, `authored 6→7` (count law len(moved 5)+len(added 1)+1), dated D38 rider;
+  `fifth_plant (HOST_POOL_MIB, 43000)` **stays valid** (pool moves nowhere — U-40 axis NOT re-forged;
+  do NOT plant the now-DECLARED tier axis); fn↔i4r + q27 rows ZERO edits (O2 lc-only). O2-alt
+  instead: FULL_PROFILE :232 → 30720, pair rows ZERO churn, `test_rope_channel.py` :64 fn fixture
+  re-pin (its :80/:112/:126 q27 rows stay 16384).
+- `test_i4r_acceptance.py` :298–306 `_fold_leg` gains the tier arm + the `value_leaves` assertion;
+  plant legs :321–340 unchanged. `test_receipt_gate.py` / `receipt_gate.py`: no tier digit exists in
+  ITEMS/_HELD_BAND (band-only) — only the ITEM6 :330–335 "the fleet tier is 16384" WORDING → dated
+  rider (owner-run file, maintained truth site, D35 precedent). O3 additionally: `LONGCTX_MEMORY`
+  :1042 → 130Gi cascade = the full D36 list (d10 rows, receipt lc `|120|`→`|130|`, relocation :201,
+  roster :162–171, resting :248–250/:297–299 prose) — that cascade is why O2's no-band shape is the
+  cheap landing.
+- Guards: `tests/notes/radiance-runbook.sh` :656–665 needle `prefix-cache[^.]{0,220}16384` — stays
+  green while the runbook note's 4096→16384 history sentence survives within the window; if dev
+  rewrites that sentence, needle co-moves (twin law). relocation/roster guards: cells are BANDs,
+  zero tier rows (grep-verified) — untouched under O2. `test_resting_lanes` :330–383 host-pool
+  teeth: green (pool fixed). `test_d10`: untouched (no band move under O2).
+- Teeth (4): (a) revert lc tier → fold leg + pair row + profile red; (b) FOREIGN plant (fn 30720) →
+  rope_channel fn fixture + undeclared-leaf red; (c) testlib constant moved without the value byte
+  → profile mismatch red; (d) under O3, one-sided band edit → import death naming the row (D33
+  precedent). Battery: radiance 392P/0F EXACT (no count move), llama-swap 521P/9S zero-delta,
+  receipt rc 0 / rc 1×7, six guards rc 0, surface 9-ok, aislop 0/0; bracket-count scan per the
+  D35 law.
+
+### ANSWER TABLE (the settled facts)
+
+| Ask | Settled answer |
+|---|---|
+| Q1 mechanism | Parked session = host-tier attention blocks (`--prefix-cache-mib`, live print 2,039,392 tokens) + checkpoint-store linear slots (30 × 112.73 MiB, "keeps 9 … 10 a sequence" print READ live); booter of both = the tier-FULL/eviction prints; no "session store" key exists — the authorable offload knob is `RADIANCE_PREFIX_CACHE_MIB` (`charts/radiance/values.yaml:295–296`), and the linear-size knob `--checkpoint-slots` is ENGINE-ONLY (D34 class) |
+| Q1 census | 6 required (`:242–246` + `:363`) + 12 optional (`:289–337`) — full table above; host-pool ≠ offload, kv-resident would DISABLE the tier |
+| Q2 price | 4.114 GiB (worst, 524,288) / 2.354 GiB (~300k) attention + 0.991 GiB ladder per park; A-total 16.5–28.8 GiB tier + 66 slots; B-parked 23.5–41.1 GiB + 93 slots; "~64 KiB/token" is NOT flash-family (it is the q27 roster :73 figure) — flash parks at 8.2275 KiB/token (print-exact) |
+| Q3 budget | Live pin **88.19** (not 93.8 — pool re-split correction banked) inside 120: tier 16 + store 3.3 = 19.3 of it are the OFFLOAD half; "increase system RAM" = tier ↑ (1:1 on demand `77.87+T`, cgroup room, PIN) + band only past T≈40 + store only via NEW arm; host-pool move buys zero |
+| Q4 ceiling | Requests 150.05 max band; cgroup T ≤ ~40 at 120 / ~50 at 130; node face T ≤ ~50 on the 128.05 print; **10 @ realistic: YES today; 10 × full-window: only at 43008 + band 130, margin 8.2; the 93-slot linear store: NOT fundable by any shipped byte** |
+| Q5 router | Waiters live in the ENGINE (scheduler queue, max-queued 24); llama-swap peers are pure proxies — no queue/cache/session-file surface exists; the RAM move helps the waiters; NO router-side move required; strata's 8 GiB cache note is a different engine |
+| Q6 | **O2: lc `RADIANCE_PREFIX_CACHE_MIB` 16384→30720, band untouched** (O1 24576 minimum, O2-alt trio, O3 43008+130 worst-case, O4 store-arm follow-on, O5 prefill-room-gate ticket complementary) |
+
+### Scout notes / open questions
+
+- **The printed M (3.0) and keeps/slots banner the dispatch called unreadable ARE in the current
+  `pods_log` tail** (1378 lines) — the six-point RAM read is now half owner-verified live: ram echo
+  ✓, 21.4 s load line ✓, `cgroup memory 120.00 GiB` ✓, memlock unlimited ✓, pin 88.19 ✓ (M ✓ 3.0 —
+  at-bar POOL_OK). The owner still owes nothing there except the `/proc` VmLck glance.
+- **U-41 (owner, decisive only for O3):** at tier ≥ 42 GiB the boot margin against the last
+  lane-less print is ~8 GiB — run the U-39 read (`MemAvailable` after drain) before such a sync;
+  and the U-35 physical face (pve-gpu 92.13 total print) argues against deeper pins without a PVE
+  check. needs-research: no.
+- **U-42 (owner ruling folded into the wave):** accept tail-recompute returns for parked sessions
+  beyond ~3 (store auto 30, no knob) or commission the `--checkpoint-slots` FORM arm (O4 — a chart
+  edit with its own blast radius; shape it like the banked prefill-room-gate ticket, possibly in
+  that same ticket).
+- Whether upstream ≥2.4.2 added a session/park knob was NOT researched (out of scout scope —
+  prior §D34/§D36 notes keep the question open for `agent-research` if the owner wants the O4 arm
+  validated against a newer tag first).
+- Live-state stamps: pod start 2026-12-06T20:37:36Z, TSDB instant ~21:5xZ this session; i4r
+  confirmed absent from `pods_list` (drained 0/0, D38 premise true).

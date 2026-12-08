@@ -278,7 +278,11 @@ assert config_diff({"tp": "2"}, {"tp": "2"}) == ({}, {}), \
 # the testlib constants re-pinned at C01; this arm pins the CHAIN'S
 # INTEGRITY). hostPoolMib enters the env as the MODEL TOTAL (2.4.1 reads the
 # total; the roster ledger states it per rank and the step-5 prose documents
-# the per-rank→total derivation — both figures are the same ruling). The 8 is
+# the per-rank→total derivation — both figures are the same ruling.
+# [2026-12-07 cf-161 D39-A, dated: the pin stands at 2.6.0 now — the model-total
+# reading is grounded on the 2.4.1 bytes and the chain legs above derive from
+# the live render, so no constant carries the version; the boot print re-verifies
+# it on the new trio (U-43's adjudication family)]). The 8 is
 # FORM-fixed (the FORM's own shipping byte, not env-fed) and the tp 2 is the
 # topology flip — both stable, so they stay constants. The guaranteedMemoryGi
 # arm stays on the BLOCK scalar (110 HELD, P11 print-gated): memory is pod
@@ -425,7 +429,11 @@ for ln in rb.splitlines():
         errs.append(f"an UN-annotated gpu-ai-radiance peer URL survives (line: {ln.strip()[:90]!r}) — annotate-never-rewrite allows the history line, silence does not")
 
 # Triple digest ledger, PAIRED across surfaces (chunk T3; cf-161 C02: the pair
-# is the testlib's 2.4.1 pin trio constants, injected above — era law intact):
+# is the testlib's pin trio constants, injected above — era law intact;
+# [2026-12-07 cf-161 D39-A, dated: those constants are the 2.6.0 trio now —
+# owner ruling A moved the pin, the chart values ledger is the authority this
+# arm mirrors, and the 2.4.1 pair is the cited era. The runbook NOTE's Engine
+# image row must carry the same trio — the note-cite leg rides the note lane]):
 MANIFEST = rad_manifest
 INDEX = rad_index
 for where, hay in (("the runbook", rb), ("the radiance chart", rc_text)):

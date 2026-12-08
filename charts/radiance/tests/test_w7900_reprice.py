@@ -94,7 +94,15 @@ def test_c04_q27_lane_restates_the_w7900_host_premise():
     card — the restated premise (and with it, the computed re-price or a dated
     keep-with-rationale) is C04-dev's byte. The lane's Guaranteed memory pair
     must survive the restatement (re-prices may reshape figures, never drop
-    the request==limit pair)."""
+    the request==limit pair).
+    [2026-12-07 cf-161 D39-B, dated: owner ruling B ("Do 20GB") REPLACED the
+    uniform reading for q27 — requests 20Gi / limits 40Gi, the fleet's first
+    ruled SPLIT (Burstable by ruling; the trio-scope amendment moves -tp2/-i4r
+    the same way in a follow-on DEV micro-lane — their uniform cells re-pin on
+    the next test-lane touch). This leg stays symmetry-aware and DERIVED: each
+    side is pinned to its OWN Q9_PAIR_TABLE column, so a re-price may still
+    reshape figures only through the table — and the q27 trio siblings hold
+    uniform pairs until the amendment lands, each through its own row.]"""
     text = R.lane_region_text(R.Q27_APP_NAME)
     assert _PREMISE_POOL.search(text) and _PREMISE_CARD.search(text), (
         "cf-161 C04 AC4: radiance-q27's lane region carries no W7900 / 48 GB host premise — "
@@ -110,7 +118,7 @@ def test_c04_q27_lane_restates_the_w7900_host_premise():
         if isinstance(node, dict):
             for k, v in node.items():
                 if k in ("requests", "limits") and isinstance(v, dict):
-                    res_maps.append(v)
+                    res_maps.append((k, v))
                 else:
                     _find(v)
         elif isinstance(node, list):
@@ -118,11 +126,17 @@ def test_c04_q27_lane_restates_the_w7900_host_premise():
                 _find(item)
 
     _find(block)
-    mem_pairs = [m.get("memory") for m in res_maps if m.get("memory")]
-    assert mem_pairs and len(set(mem_pairs)) == 1, (
-        f"C04 AC4: radiance-q27's memory pair no longer resolves to ONE authored figure "
-        f"across requests/limits ({mem_pairs!r}) — the Q9 pair table (roster T2 binds it) needs "
-        "request==limit to survive the W7900 restatement, whatever it is repriced to"
+    # [2026-12-07 D39-B, dated: the uniformity law `len(set(pairs)) == 1` named
+    # the PRE-split pair; the table now spells q27 (20Gi, 40Gi) — per side.]
+    ruled_req, ruled_lim = R.Q9_PAIR_TABLE[R.Q27_APP_NAME]
+    req_mem = {v.get("memory") for k, v in res_maps if k == "requests" and v.get("memory")}
+    lim_mem = {v.get("memory") for k, v in res_maps if k == "limits" and v.get("memory")}
+    assert req_mem == {ruled_req} and lim_mem == {ruled_lim}, (
+        f"C04 AC4: radiance-q27's authored memory sides {sorted(req_mem | lim_mem)} do not "
+        f"resolve to the ruled pair {ruled_req!r}/{ruled_lim!r} (Q9_PAIR_TABLE, the single source "
+        "the roster T2 binds) — [2026-12-07 D39-B] the pair is a ruled SPLIT, requests 20Gi beside "
+        "the 40Gi cgroup ceiling; a figure moved off its own column is drift, re-prices reshape "
+        "the TABLE (with its ruling), never a silent byte"
     )
 
 

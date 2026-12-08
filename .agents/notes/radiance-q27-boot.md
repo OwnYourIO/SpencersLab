@@ -353,6 +353,14 @@ Read, in order:
    item the receipt gate reads — console and gate moved to 40Gi/16384
    together, dated D27; the funded ledger lives once at the radiance-q27
    lane's D27 bracket in services values.]
+   [2026-12-07 cf-161 D39-B, dated: owner ruling B ("Do 20GB", DECISIONS
+   D39) split this lane's pair the same day — the LIVE shape is request
+   20Gi / limit 40Gi, Burstable BY RULING. The R19-Q3 bar still reads the
+   LIMIT face (40), so the ≤ ~36 GiB printed-pinned verdict, the 28–32
+   GiB budget and the PIN_OK gate item are UNCHANGED; the 40Gi/40Gi above
+   is its same-day pre-split record. The q27-tp2 and q27-i4r lanes take
+   the same split by the same-date scope amendment — one band law for the
+   trio, stated once at the services lane brackets.]
 4. **The checkpoint-slot count print.** The startup log says what it chose
    (each slot 144 MiB on q27, R19-Q1(ii)); UNVERIFIED-4 covers the count
    at the shipped default interval — paste the line, expect it may differ
@@ -389,6 +397,10 @@ Read, in order:
    [2026-12-03 cf-161 D27 — dated: the LIVE pair is 40Gi request==limit;
    the 24Gi above and in the C04 annotation below are the pre-D27 record.
    Same ruling, one ledger: the radiance-q27 lane's D27 bracket.]
+   [2026-12-07 cf-161 D39-B, dated: this jsonpath read now expects the
+   SPLIT pair — request 20Gi / limit 40Gi (owner ruling B, DECISIONS D39;
+   the memory pair no longer EQUAL, the claim pair still is); the
+   request==limit expectation above is the same-day pre-split record.]
    [2026-11-30 cf-161 C04 — dated annotation, the step text above stays as
    the gpu-ai-era record: this console is the C04 deploy console. On the gpu
    VM the q27 lane now claims the W7900 repoint, so the reads above expect

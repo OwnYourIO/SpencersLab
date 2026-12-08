@@ -292,22 +292,54 @@ def test_c05_lane_pair_is_guaranteed_on_the_renamed_pool(name):
     """C05 AC1: memory request==limit (Guaranteed) at the specced figure, and the GPU
     claim pair on the RENAMED pool at the lane's card count, in the shipped QUOTED
     form — an unquoted pair is a different Helm type and a straggler on the retired
-    pool is a pod that PENDINGs forever (C01 R-Q5)."""
+    pool is a pod that PENDINGs forever (C01 R-Q5).
+    [2026-12-07 cf-161 D39-B + scope amendment, dated — DERIVED conversion:
+    "request==limit" was the Guaranteed-era spelling; owner ruling B made all
+    three 27B lanes a ruled SPLIT (20Gi requests / 40Gi limits) while fn-class,
+    flash-TP1 and the 120-class pair (radiance-i4r, radiance-long-context) stay
+    uniform. The arm now DERIVES each lane's expected pair from Q9_PAIR_TABLE
+    (rows outside the table complete uniformly from the LANES ceiling scalar —
+    the same single-source idiom test_d10 uses) and keeps map-equality ONLY
+    where the ruled pair agrees: uniform where the values agree, split where
+    the table says split. A silent split on a uniform row still reddens the
+    equality arm; a split smuggled onto the claim or cpu face reddens the
+    residual-equality arm (kubelet rejects requests != limits for extended
+    resources, and the D27 OOM sentence prices the LIMIT face — the 40Gi
+    ceiling survives the ruling). The law survives the next band move because
+    the move edits the table, not this leg — identity is DATA.]"""
     spec = R.lane(name)
     res = _container(name).get("resources", {})
     req, lim = res.get("requests"), res.get("limits")
-    assert req and lim and req == lim, (
-        f"C05: {name} resources are requests={req} limits={lim} — the pair must be EQUAL "
-        "(Guaranteed QoS); a burstable lane OOM-kills the card it is holding"
+    assert req and lim, (
+        f"C05: {name} ships no requests/limits maps — the band cannot be checked"
     )
-    assert req.get("memory") == spec["memory"], (
-        f"C05: {name} memory {req.get('memory')!r}, want {spec['memory']!r} "
-        "(the 110Gi class is the fn working set this lane re-boots; the q27 trio rides its "
-        "RULED band — 24Gi adjudicated era, 40Gi since [2026-12-03 D27]; radiance-i4r rides "
-        "its OWN ruled 120Gi since [2026-12-05 D33: the RAM-ngram PIN-law band]; "
-        "radiance-long-context rides its OWN ruled 120Gi since [2026-12-05 D36: its own "
-        "RAM-ngram ruling — owner CHOICE D36-A, symmetry + seqs headroom])"
+    req_want, lim_want = R.Q9_PAIR_TABLE.get(name, (spec["memory"], spec["memory"]))
+    assert req.get("memory") == req_want, (
+        f"C05: {name} requests memory {req.get('memory')!r}, want the ruled pair's request "
+        f"face {req_want!r} (Q9_PAIR_TABLE — the trio rides the owner-ruled 20Gi/40Gi split "
+        "since [2026-12-07 D39-B]; uniform rows keep their own figure on both faces)"
     )
+    assert lim.get("memory") == lim_want, (
+        f"C05: {name} limits memory {lim.get('memory')!r}, want the ruled pair's limit face "
+        f"{lim_want!r} (the cgroup ceiling is what the D27 OOM sentence prices; a ceiling "
+        "moved without its ruling reddens here)"
+    )
+    if req_want == lim_want:
+        assert req == lim, (
+            f"C05: {name} is a UNIFORM ruled pair ({req_want!r} both faces) but the maps "
+            f"diverge — requests={req} limits={lim}: a Guaranteed row must be EQUAL; an "
+            "unruled split is exactly the drift this arm polices. A new ruled split enters "
+            "the law through the table with its ruling, never by unpinning this arm."
+        )
+    else:
+        req_rest = {k: v for k, v in req.items() if k != "memory"}
+        lim_rest = {k: v for k, v in lim.items() if k != "memory"}
+        assert req_rest == lim_rest, (
+            f"C05: {name} is a ruled-SPLIT row ({req_want!r}/{lim_want!r}) but its non-memory "
+            f"bytes diverge — requests={req_rest} limits={lim_rest}: the split is the MEMORY "
+            "face only (the claim pair must stay EQUAL — kubelet rejects requests != limits "
+            'for extended resources — and cpu rides the same pair)'
+        )
     # cf-161 C04 repair (targeted per coord, ban lifted for this leg only):
     # the claim KEY is per-lane — the TP1 lanes ride the W7900 pool, the TP2
     # lanes r9700 (authority: radiance_testlib.LANE_POOL_CLAIM). Every needle

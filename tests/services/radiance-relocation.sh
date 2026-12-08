@@ -185,19 +185,34 @@ doc = yaml.safe_load(open(os.environ["GPU_VALS_ARG"])) or {}
 # radiance_testlib.LONGCTX_MEMORY (bash-twin law again); p4's memory comparison
 # stays byte-identical, and p4's pair-skew sed tooth stays fn-scoped: the
 # FIRST memory: "110Gi" hit is fn's block, above every flash sibling.]
+# [2026-12-07 cf-161 D39-B, dated: the q27 MEM cell becomes the fleet's first
+# owner-ruled SPLIT — "20Gi", "40Gi" (request 20Gi by "Do 20GB", limit holds the
+# cgroup ceiling; DECISIONS D39). The tuple was already (requests, limits), so
+# p4's comparison logic stays byte-identical; the python twin is
+# radiance_testlib.Q9_PAIR_TABLE (bash-twin law). SCOPE AMENDMENT (DECISIONS
+# D39): -q27-tp2 and -q27-i4r take the same split in a follow-on DEV micro-lane
+# — their cells stay uniform at today's bytes and re-pin on the next test-lane
+# touch. [2026-12-07 cf-161 TEST-micro, dated: LANDED — the two trio-pair
+# cells below re-pin to the split with the python twin table, the roster T2
+# dict and the c05 pair arm; one band law now reads across three rows here.]]
 TABLE = {
     "radiance":         {"tp": "2", "claim": "2", "replicas": 0, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
-    "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("40Gi", "40Gi"),
+    "radiance-q27":     {"tp": "1", "claim": "1", "replicas": 0, "mem": ("20Gi", "40Gi"),
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
     "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
-    "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "40Gi"),
+    "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),
+                         # [2026-12-07 cf-161 TEST-micro, dated: 40Gi/40Gi ->
+                         # the ruled split, DECISIONS D39 scope amendment]
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
     # cf-161 first round's rebased fifth (geometry identical to its q27-TP2
     # sibling) joins the pair read at rework C03, closing the loop that
     # predates it; the rework sixth mirrors fn (D12).
-    "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("40Gi", "40Gi"),
+    "radiance-q27-i4r": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),
+                         # [2026-12-07 cf-161 TEST-micro, dated: the same
+                         # split by the same ruling — trio-symmetric, row
+                         # above]
                          "pack": "qwen3.8-27b-iq8r-dflash.rad", "lfs": "9388f4c0"},
     # [2026-12-05 owner ruling D35, dated]: replicas cells move with the boot-
     # lane flip — i4r 1 -> 0 (RESTS), long-context 0 -> 1 (default boot); the
@@ -231,7 +246,9 @@ for lane, want in TABLE.items():
     req, lim = res.get("requests") or {}, res.get("limits") or {}
     if (str(req.get("memory")), str(lim.get("memory"))) != want["mem"]:
         errs.append(f"{lane}: memory pair {req.get('memory')!r}/{lim.get('memory')!r} != the Q9 table "
-                    f"{want['mem'][0]}/{want['mem'][1]} — AC5 (request==limit keeps the Guaranteed booking)")
+                    f"{want['mem'][0]}/{want['mem'][1]} — AC5 (each side against its OWN table column; "
+                    "uniform pairs keep the Guaranteed booking, [2026-12-07 D39-B] the q27 row is the "
+                    "owner-ruled 20Gi/40Gi SPLIT — a side moved without its ruling reddens here)")
     pool = POOL_BY_LANE.get(lane, POOL)
     if str(req.get(pool)) != want["claim"] or str(lim.get(pool)) != want["claim"]:
         errs.append(f"{lane}: claim {req.get(pool)!r}/{lim.get(pool)!r} on pool {pool!r} != the byte-moved {want['claim']!r} "
@@ -281,7 +298,10 @@ if want p4; then
   # rulings — the q27 trio rides the 40Gi band (D27) and the replicas law is
   # D29's (fn rests 0, i4r boots 1, five park). Comparison logic byte-identical;
   # this string is the ok-line's display truth, never a check.
-  ok "p4: the four relocated lanes carry EXACTLY the Q9 pair table (110/110, 40/40, 110/110, 40/40; replicas per [2026-12-05 D35]: fn 0, long-context 1, the rest 0 — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
+  # [2026-12-07 cf-161 D39-B, dated: q27's cell is the ruled 20Gi/40Gi SPLIT —
+  # the trio-scope amendment moves -tp2/-i4r the same way (DEV micro-lane); the
+  # replicas law is D35's since (long-context boots). Display string only.]
+  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120; replicas per [2026-12-05 D35]: fn 0, long-context 1, the rest 0 — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
 fi
 
 # --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----

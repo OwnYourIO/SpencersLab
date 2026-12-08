@@ -481,7 +481,7 @@ app-template:
           image:
             repository: docker.io/stilldeadcode/radiance
             # renovate: datasource=docker depName=docker.io/stilldeadcode/radiance
-            tag: "2.4.1"
+            tag: "2.6.0"
             pullPolicy: IfNotPresent
             # DIGEST LEDGER (D2 — tag pin + digests-in-comment, NO digest
             # field: the repo has no image.digest precedent). Which is which
@@ -492,15 +492,33 @@ app-template:
             # beside a live tag is the exact ambiguity a labeled ledger exists
             # to kill):
             #   amd64 IMAGE MANIFEST:
-            #     sha256:31011253951c17a48e75dffa45fe48db4ef58768ca2b9ff83e6abb2770ad831f
-            #   tag INDEX (manifest-list wrapper — what `radiance:2.4.1`
+            #     sha256:faa9d6fdc7cccf7dd180270893461c48e81061db1df3e2df60a49045daaf8f6a
+            #   tag INDEX (manifest-list wrapper — what `radiance:2.6.0`
             #   itself resolves to; a digest pin rides the manifest form as
-            #   2.4.1@sha256:31011253...):
-            #     sha256:35eeee1966e4f6e04173922e0acbe277ec6f3dc63f123adf43943273b7247db7
+            #   2.6.0@sha256:faa9d6fd...):
+            #     sha256:b613c28243102b0f748582cd52a9bdac086789f50e0d5ff370016fd152a39c4e
             # Tag-rebuild caution (the unified-vulkan-262 precedent: a tag
             # CAN be rebuilt in place upstream, silently changing bytes under
             # a held pin) — this ledger is the forensic anchor for exactly
             # that case; a digest retarget is a DECISIONS line, not a drive-by.
+            # [2026-12-07 cf-161 D39-A, dated: owner ruling moved this pin
+            # 2.4.1 -> 2.6.0 fleet-wide. This line is the image's ONLY
+            # composing site — the lane subtrees carry no per-release image
+            # override, so one byte moves all seven releases. TRIGGER: the
+            # q27 lane's first-ever boot failed `shape this kernel does not
+            # serve` — dflash.blk.* weights stored 2-plane, host
+            # avx_gemm_nt_q kernels with no join layout (abi/rad_planes.h) —
+            # an engine-version refusal, not a file-format dead end. 2.5.0
+            # landed the libgeneric plane kernels plus the gfx11 coherence
+            # fixes; 2.6.0 (2026-12-05, tag 63965a4e, Docker `latest`) is
+            # the qwen4-35b-a3b pack floor (RESEARCH round 6). The pair
+            # above was read off the Docker Hub API 2026-12-07 [S16]; the
+            # 2.4.1 pair (31011253/35eeee19) is CLOSED provenance, retired
+            # from these bytes by the ledger law above. The 2.6.0 q27 boot
+            # print adjudicates U-43. The v2.4.1 evidence cites elsewhere in
+            # this file and in the lane blocks stand as the pinned-era reads
+            # — re-confirmed or superseded by each lane's own boot print on
+            # this image, not rewritten here.]
           # INVOCATION ONLY (D43, mirroring the D35 init law): the serve
           # argv composes in the mounted FORM above, so the container names
           # the file it runs and `args` stays absent — whatever rendered here

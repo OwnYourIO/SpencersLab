@@ -55,6 +55,22 @@ again — one lane, owner-priced, no agent discretion. The pins DERIVE the pair
 from R.LONGCTX_MEMORY (one source); a leg still demanding 110 for this lane
 would be the pass-on-stale class. Every OTHER lane's row, fn's 110 scalar leg,
 and all no-helpful-re-pin teeth bite exactly as before.]
+[2026-12-07 human **cf-161 D39-B — THE OWNED SPLIT, dated authority**: the
+radiance-q27 pair moves request-side ONLY — 40Gi -> 20Gi requests beside the
+held 40Gi limit (owner "Do 20GB", DECISIONS D39; the live pod had run a manual
+10Gi/40Gi Burstable shape, the ruling prices the reservation face). The D27
+rider's path again — owner-gated, no agent discretion — with one new shape: the
+pair is NOT uniform, so this leg pins each SIDE against the pair table's own
+column ([0]/[1] from Q9_PAIR_TABLE, the single source; radiance-q27-i4r's row
+joined the table here, the MEMORY-constant completion retires for it alone).
+SCOPE AMENDMENT (DECISIONS D39, owner 2026-12-07): -q27-tp2 and -q27-i4r take
+the same split in a follow-on DEV micro-lane — their cells stay at today's
+bytes here and re-pin on the next test-lane touch. [2026-12-07 TEST-micro,
+dated: LANDED — the micro's values bytes and the table cells moved together,
+so these two ids now read radiance-q27-tp2-20Gi-40Gi and
+radiance-q27-i4r-20Gi-40Gi by DERIVATION, no literal here.] Every OTHER lane's
+row, fn's 110 scalar leg, and all no-helpful-re-pin teeth bite exactly as
+before.]
 [cf-161 C03 re-freeze, dated: the rebased fifth lane radiance-q27-i4r keeps
 the 24Gi band — the D10 law carries verbatim across the rebase; its leg is
 designed-red naming C03 until the block lands.]
@@ -80,7 +96,10 @@ import radiance_testlib as R
 
 # The pair table (cf-160 Q9; the D10/D7 era name HELD_MEMORY survives as the
 # leg's identity): fn + flash-TP1 hold the 110Gi working-set class, the 27b
-# lanes their RULED band ([2026-12-03 D27: 40Gi, was the 24Gi era]). Values
+# lanes their RULED band ([2026-12-03 D27: 40Gi, was the 24Gi era; [2026-12-07
+# D39-B, dated: the values below are (requests, limits) PAIRS now — q27's row
+# is the owner-ruled 20Gi/40Gi split, the uniform rows still pin request==limit
+# through equal columns.]]). Values
 # match R.Q9_PAIR_TABLE — the SINGLE source; a
 # divergence here reddens the Q9 conformance legs, this dict no longer
 # duplicates it for the four relocated lanes. The rebased q27-i4r lane holds
@@ -91,9 +110,20 @@ import radiance_testlib as R
 # D32/D33, PIN-law pricing ~111 GiB runtime anon makes 120 mandatory); the
 # dict below DERIVES the lane's pair from R.I4R_MEMORY, so the current truth
 # flows with the constant and this sentence is era from this wave on.]
-HELD_MEMORY = {lane: req for lane, (req, _lim) in R.Q9_PAIR_TABLE.items()}
-HELD_MEMORY[R.Q27_I4R_APP_NAME] = R.Q27_I4R_MEMORY
-HELD_MEMORY[R.I4R_APP_NAME] = R.I4R_MEMORY
+HELD_MEMORY = dict(R.Q9_PAIR_TABLE)
+# [2026-12-07 cf-161 D39-B, dated — pair form, per-side pinning: the dict's
+# values are now the ruled (requests, limits) PAIRS, not one held scalar. The
+# q27 row is the fleet's first owner-ruled SPLIT (20Gi/40Gi, "Do 20GB"); the
+# uniform rows still express request==limit, so the leg's drift teeth bite
+# exactly as before on every unruled byte. radiance-q27-i4r completes through
+# the table now (its row joined it at D39 — the constant override retired);
+# the two 120Gi lanes complete from their own MEMORY constants as before,
+# pair-shaped. SCOPE AMENDMENT (DECISIONS D39, owner 2026-12-07): -tp2 and
+# -i4r take the same split via a follow-on DEV micro-lane — the table cells
+# and the guard twins re-pin on the next test-lane touch. [2026-12-07
+# TEST-micro, dated: LANDED — the cells, the guard twins (roster T2,
+# relocation p4) and the c05 pair arm re-pinned on this touch together.]]
+HELD_MEMORY[R.I4R_APP_NAME] = (R.I4R_MEMORY, R.I4R_MEMORY)
 # C04's depth lane mirrors fn's 110Gi band too (D12: same pack, pool, posture —
 # the doubled window changes what the context COSTS, not the admitted band).
 # [2026-12-05 D36, dated: that mirroring STANDS as the labeled D12 record — the
@@ -101,7 +131,7 @@ HELD_MEMORY[R.I4R_APP_NAME] = R.I4R_MEMORY
 # CHOICE D36-A — the D33 i4r shape); the dict below DERIVES the pair from
 # R.LONGCTX_MEMORY, so the current truth flows with the constant and this
 # sentence is era from this wave on.]
-HELD_MEMORY[R.LONGCTX_APP_NAME] = R.LONGCTX_MEMORY
+HELD_MEMORY[R.LONGCTX_APP_NAME] = (R.LONGCTX_MEMORY, R.LONGCTX_MEMORY)
 
 
 def _lane_app(name: str) -> dict:
@@ -111,25 +141,36 @@ def _lane_app(name: str) -> dict:
     return block.get("app-template") or {}
 
 
-@pytest.mark.parametrize("lane,mem", sorted(HELD_MEMORY.items()))
-def test_d10_held_memory_pair_is_unmoved_in_the_values_file(lane, mem):
+@pytest.mark.parametrize(
+    "lane,pair", sorted(HELD_MEMORY.items()),
+    # Tuple values lose pytest's readable id (the old [lane-40Gi] shape came
+    # from the scalar); the ids keep the leg's cross-handoff naming stable.
+    ids=[f"{lane}-{req}-{lim}" for lane, (req, lim) in sorted(HELD_MEMORY.items())])
+def test_d10_held_memory_pair_is_unmoved_in_the_values_file(lane, pair):
     """Q9 pair pin (era: D10 held memory): the authored resource pair equals
-    the re-pin table on BOTH maps (the Guaranteed law). Under cf-160 the
-    justification moved (150 GB premise, receipt-gated), the numbers did not;
-    a later un-ruled re-pin reddens this leg in the values file before it
-    ever reaches the render. U-1's allocatable print materially below premise
+    the re-pin table on BOTH maps — each side against its OWN column. Under
+    cf-160 the justification moved (150 GB premise, receipt-gated), the numbers
+    did not; a later un-ruled re-pin reddens this leg in the values file before
+    it ever reaches the render. U-1's allocatable print materially below premise
     sends the table back via NEEDS_INFO — a test-session edit, never a dev
-    value tweak past this bar."""
+    value tweak past this bar.
+    [2026-12-07 cf-161 D39-B, dated: "both maps equal" was the Guaranteed-era
+    spelling of the law; the owner ruling B split made it false for q27 (the
+    20Gi/40Gi pair IS the ruled shape there), so the leg pins per side from
+    the pair table — same drift coverage, and a split moved without a ruling
+    reddens exactly the side that moved.]"""
     app = _lane_app(lane)
     cont = (((app.get("controllers") or {}).get("radiance") or {}).get("containers") or {}).get("radiance") or {}
     res = cont.get("resources") or {}
-    for side in ("requests", "limits"):
+    req_want, lim_want = pair
+    for side, mem in (("requests", req_want), ("limits", lim_want)):
         got = (res.get(side) or {}).get("memory")
         assert got == mem, (
             f"cf-160 Q9/D10: {lane} resources.{side}.memory is {got!r}, want the table's {mem!r} — "
             "the pairs move only by the batched Q9 ruling riding the U-1 receipt (D7/D10 boot-print "
-            "law stands for every OTHER wave; cf-143 D28(6)/cf-144 P11). The context figure "
-            "(RADIANCE_MAX_MODEL_LEN) is the bug ticket's own print-gated lever"
+            "law stands for every OTHER wave; cf-143 D28(6)/cf-144 P11; [2026-12-07 D39-B] the q27 "
+            "request face is owner-ruled 20Gi beside its 40Gi limit — a split pair, not drift). The "
+            "context figure (RADIANCE_MAX_MODEL_LEN) is the bug ticket's own print-gated lever"
         )
 
 

@@ -352,12 +352,26 @@ IMAGE_REPO = "docker.io/stilldeadcode/radiance"
 # [cf-161 C02 (Q1 ruling / R7)]: tag + digests re-stamped to 2.4.1, grounded
 # against the Docker Hub API (amd64 manifest + tag index, fetched 2026-11-30;
 # EXPLORE §9 captured the same pair — re-verified per the C02 precondition).
-IMAGE_TAG = "2.4.1"
-AMD64_IMAGE_MANIFEST = "sha256:31011253951c17a48e75dffa45fe48db4ef58768ca2b9ff83e6abb2770ad831f"
-INDEX_DIGEST = "sha256:35eeee1966e4f6e04173922e0acbe277ec6f3dc63f123adf43943273b7247db7"
-# The retired 1.17.0 digests: ban needles — the digest ledger must name the
-# 2.4.1 pair above, never these (C02 AC3).
-REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3")
+# [2026-12-07 cf-161 D39-A, dated — owner ruling A, option a: the pin trio moves
+# 2.4.1 -> 2.6.0 fleet-wide. Trigger: q27's first 2.4.1 boot died "shape this
+# kernel does not serve" (abi/rad_planes.h 2-plane dflash tensors vs the avx
+# kernels); RESEARCH round 6 — 2.5.0 landed the libgeneric plane kernels, 2.6.0
+# (2026-12-05, tag 63965a4e, Docker `latest`) is the qwen4-35b-a3b pack floor.
+# The bytes below are READ from charts/radiance/values.yaml (Docker Hub,
+# 2026-12-07, [S16]) — the values ledger is the authority, this is its mirror.
+# The 2.4.1 trio (31011253/35eeee19) retires with the tag per the file's own
+# CLOSED-provenance ledger law; the coupling bytes (Chart.yaml appVersion,
+# services/monitoring dashboard url) move per the G6 one-commit law — the D39
+# wave carries them in its follow-on dev leg.]
+IMAGE_TAG = "2.6.0"
+AMD64_IMAGE_MANIFEST = "sha256:faa9d6fdc7cccf7dd180270893461c48e81061db1df3e2df60a49045daaf8f6a"
+INDEX_DIGEST = "sha256:b613c28243102b0f748582cd52a9bdac086789f50e0d5ff370016fd152a39c4e"
+# The retired 1.17.0 and 2.4.1 digests: ban needles — the digest ledger must
+# name the 2.6.0 pair above, never these (C02 AC3; [2026-12-07 cf-161 D39-A,
+# dated: the 2.4.1 pair joined the needles as its tag closed — short-prefix
+# form, so the chart's D39 rider naming 31011253/35eeee19 as retired provenance
+# stays outside the needle match by design]).
+REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3", "sha256:31011253", "sha256:35eeee19")
 
 # The peer URL the NOTES print + C04's evidence consume (appset name
 # derivation: serviceName + appName (gpu + radiance since cf-160 C02), no
@@ -456,6 +470,13 @@ Q27_ABSENT_FLAGS = (
     "--num-speculative-tokens",
 )
 
+Q27_REQUEST = "20Gi"    # [2026-12-07 cf-161 D39-B, dated: owner band ruling B
+#                        # ("Do 20GB") — the fleet's FIRST ruled request/limit SPLIT:
+#                        # the requests side moves 40Gi -> 20Gi, the limits side
+#                        # STAYS 40Gi (DECISIONS D39; the live pod had run request
+#                        # 10Gi / limit 40Gi Burstable — the ruling prices the
+#                        # reservation face down, the cgroup ceiling holds). The
+#                        # pair rides Q9_PAIR_TABLE below; per-side legs derive.]
 Q27_MEMORY = "40Gi"     # [2026-12-03 D27, dated: owner-ruled band move 24Gi -> 40Gi —
 #                        # the D10/Q9 owner-gated path, authority DECISIONS D27 (option B
 #                        # of the D26 hold); printed budget 28-32 GiB (tier 16 + slot store
@@ -467,6 +488,11 @@ Q27_MEMORY = "40Gi"     # [2026-12-03 D27, dated: owner-ruled band move 24Gi -> 
 #                        # D26). C03 moved the chart to a mechanism-only shell:
 #                        # the subtree now AUTHORS cpu beside the pair, so the
 #                        # exactness leg must count it.
+#                        # [2026-12-07 cf-161 D39-B, dated: ruling B splits the
+#                        # pair — this constant is the LIMIT/ceiling face (the
+#                        # receipt gate's held figure, item-4's `limit - printed
+#                        # >= 4` law); the requests side is Q27_REQUEST beside it.
+#                        # The D54(3) request==limit reading is pre-D39 era.]
 Q27_CPU = "8"           # the subtree's authored cpu pair value (post-C03)
 Q27_REPLICAS = 0        # the shipped resting state (D54(1) pod-swap); the
 #                        # 125.08-110-4.125-1.158 = 9.80 GiB node-free headroom
@@ -532,10 +558,27 @@ Q9_PAIR_TABLE = {
     # [2026-12-03 D27, dated: the q27 trio rows re-pin 24Gi -> 40Gi by the owner
     # band ruling (DECISIONS D27) — the SINGLE source the d10 params and the
     # q27 pair legs derive; the 110Gi-class rows are unmoved.]
+    # [2026-12-07 cf-161 D39-B, dated: owner ruling B splits the q27 row to
+    # 20Gi/40Gi (request/limit, "Do 20GB") — the trio's first non-Guaranteed
+    # pair; per-side legs read [0]/[1] now, never one column for both. SCOPE
+    # AMENDMENT (DECISIONS D39, owner 2026-12-07): the -tp2 and -i4r rows take
+    # the SAME split in a follow-on DEV micro-lane — these cells are pinned at
+    # the current bytes; the next test-lane touch re-pins them together with
+    # the roster T2 dict, the relocation p4 TABLE, the guard Q9_PAIRS array,
+    # the Q27_TP2/I4R_MEMORY constants and test_resting_lanes' c05 pair arm.]
+    # [2026-12-07 cf-161 TEST-micro, dated: LANDED — the two cells below ride
+    # the trio constants with the q27 row (one band law, three lanes, one
+    # constant pair: a future trio move edits the constants, never a cell
+    # here); the guard twins and the c05 arm re-pin on the same touch.]
     "radiance": ("110Gi", "110Gi"),
-    "radiance-q27": ("40Gi", "40Gi"),
+    "radiance-q27": (Q27_REQUEST, Q27_MEMORY),
     "radiance-flash-tp1": ("110Gi", "110Gi"),
-    "radiance-q27-tp2": ("40Gi", "40Gi"),
+    "radiance-q27-tp2": (Q27_REQUEST, Q27_MEMORY),
+    # [2026-12-07 cf-161 TEST lane, dated: q27-i4r joins the table so the trio's
+    # ruled pair lives in ONE source — the consumer that completed it from
+    # Q27_I4R_MEMORY (test_d10/receipt_gate) folds here; today's bytes are the
+    # uniform 40Gi pair, the D39-amendment split rides the micro-lane.]
+    "radiance-q27-i4r": (Q27_REQUEST, Q27_MEMORY),
 }
 Q27_CATALOG_PRIOS = {   # OQ-16 approved: each STRICTLY below fn's 9/5/1,
     "urgent": 8,        # higher-wins polarity NOT inverted, fn rows
@@ -912,9 +955,22 @@ FLASH_TP1_TRANSCRIPTION = ("e7536b2c9^", "charts/radiance/values.yaml")
 Q27_TP2_APP_NAME = "radiance-q27-tp2"
 Q27_TP2_RELEASE = CLUSTER + "-" + Q27_TP2_APP_NAME       # gpu home since cf-160 C02
 Q27_TP2_SERVED_ID = "qwen3.8-27b-radiance-tp2"
-Q27_TP2_MEMORY = "40Gi"             # [2026-12-03 D27: trio band move 24Gi -> 40Gi, owner-ruling
+Q27_TP2_MEMORY = Q27_MEMORY         # [2026-12-03 D27: trio band move 24Gi -> 40Gi, owner-ruling
 #                        # authority DECISIONS D27 — same ruling as Q27_MEMORY beside it]
                         # q27's pair held (D28(6): the boot print adjudicates)
+# [2026-12-07 cf-161 D39-B + scope amendment, dated: the trio-split ruling
+# extends to this lane — today's bytes are still the uniform 40Gi pair, the
+# micro-lane's bytes are 20Gi/40Gi; the pair law lives in Q9_PAIR_TABLE (the
+# per-side legs derive), this constant stays the ceiling-face and the
+# LANES-spec scalar until the micro re-pin flips both together.]
+# [2026-12-07 cf-161 TEST-micro, dated: the re-pin LANDED, and the RESOLUTION
+# on this constant is ALIASING, not flipping — it stays the ceiling face (one
+# literal, at Q27_MEMORY, the trio's shared band law) and never becomes a
+# request expectation. Grep-verified at this touch: the LANES memory key
+# feeds only the shape leg's boot-face class read and the c05 pair arm, and
+# that arm now derives per-side from Q9_PAIR_TABLE — no consumer reads the
+# scalar on the request face. The flip above predates that derivation and is
+# its era record.]
 Q27_TP2_CLAIM_COUNT = "2"           # both cards: the TP2 shape of the same pool
 Q27_TP2_PEER_FLOOR = 2              # == this lane's own default class
 Q27_TP2_CATALOG_PRIOS = {"urgent": 6, "default": 2, "low": 1}
@@ -943,10 +999,22 @@ Q27_TP2_EXTRA_FLAGS = ("--tp", "2", "--tp-wire", "wht6")   # the ONLY add over t
 Q27_I4R_APP_NAME = "radiance-q27-i4r"
 Q27_I4R_RELEASE = CLUSTER + "-" + Q27_I4R_APP_NAME   # gpu home — U-6's gpu-ai naming is retired with the rebase
 Q27_I4R_SERVED_ID = "qwen3.8-27b-radiance-i4r"
-Q27_I4R_MEMORY = "40Gi"              # [2026-12-03 D27: trio band move 40Gi pair, owner-ruling
+Q27_I4R_MEMORY = Q27_MEMORY         # [2026-12-03 D27: trio band move 40Gi pair, owner-ruling
 #                                      # authority DECISIONS D27 — the D10 exception path, not a violation]
 #                                      # the q27-TP2 held pair (D10 law: no memory value moves in C03;
 #                                      the C04 48 GB re-pricing is that chunk's own receipt-gated act)
+# [2026-12-07 cf-161 D39-B + scope amendment, dated: this lane's row now lives
+# IN Q9_PAIR_TABLE (the pair's single source, uniform 40Gi/40Gi at today's
+# bytes); the amendment's 20Gi/40Gi split rides the micro-lane, which flips the
+# table row and this ceiling-face constant together — the d10/receipt_gate
+# constant-completion overrides retired with the row joining the table.]
+# [2026-12-07 cf-161 TEST-micro, dated: the micro landed, and its RESOLUTION
+# on this constant is ALIASING, not flipping — the table row split, this
+# ceiling face held (aliased to Q27_MEMORY: the trio's one band law keeps one
+# literal). The pair expectation for every per-side leg derives from
+# Q9_PAIR_TABLE now; grep-verified, no consumer reads this scalar on the
+# request face, and the boot-face class read only ever sees a booted lane —
+# the trio rests at 0. The flip above was the pre-derivation expectation.]
 Q27_I4R_CLAIM_COUNT = "2"            # both cards: the TP2 shape of the same pool (NOTES at-most-one-TP2-up)
 Q27_I4R_KV_DTYPE = "i4r"             # the lane's AUTHORED RADIANCE_KV_CACHE_DTYPE value (C03)
 # i6r is the ruled FALLBACK VALUE for this same input (acceptance bar miss ->
@@ -1091,6 +1159,12 @@ LONGCTX_MEMORY = "120Gi"               # [2026-12-05 owner ruling D36 — CHOICE
 #                        # ruling; the boot print adjudicates. The D12 fn-byte mirror is
 #                        # history at the band — the D33 I4R_MEMORY shape, the SECOND
 #                        # owner-gated move on the D10 owned path (test_d10 rider).]
+#                        # [2026-12-06 owner ruling D38, dated: the "prefix tier 16384
+#                        # UNTOUCHED" clause above is the D36-era state at the BAND move — the
+#                        # band still stands 120Gi untouched, but D38 later moved THIS lane's
+#                        # prefix-cache tier 16384 -> 30720 (LONGCTX_PREFIX_CACHE_MIB), the
+#                        # park-tier raise for ~10 offloaded sessions. The host pool 24576 is
+#                        # the byte that stayed; the tier is now this lane's own.]
 LONGCTX_CLAIM_COUNT = "2"
 LONGCTX_KV_DTYPE = "i4r"
 LONGCTX_CTX = 524288                    # authored DATA (env line + one ctx constant, D3)
@@ -1121,6 +1195,18 @@ LONGCTX_MAX_NUM_SEQS = "3"              # [2026-12-05 D35, dated: owner capacity
 # flash-TP1 keep their explicit-disk witnesses, the q27 trio its BAR class;
 # the boot print adjudicates.]
 LONGCTX_NGRAM_PLACEMENT = "ram"
+LONGCTX_PREFIX_CACHE_MIB = "30720"      # [2026-12-06 owner ruling D38, dated — the park-tier
+#                        # raise: the fleet authored one 16384 tier fleet-wide since D26; this
+#                        # lane moves OFF-family to 30720 so the host prefix-cache tier — the
+#                        # ONLY authorable parking knob (the engine's session store is auto-30
+#                        # and --checkpoint-slots has no FORM arm, D34 class) — funds ~10
+#                        # offloaded sessions at the 524288 window (DECISIONS D38 DECIDED O2).
+#                        # fn and radiance-i4r and the q27 trio STAY 16384 BY RULING (lc-only):
+#                        # the raise is AUTHORABLE truth for this lane, tail-recompute returns
+#                        # beyond the park ceiling are ACCEPTED (U-42). The band (120Gi) is
+#                        # UNTOUCHED — a tier move, not a band move. The boot print (~30.00 GiB
+#                        # nominal / ~28 conservative prose) adjudicates; the post-sync
+#                        # `I kv tiers:` line is this row's receipt.]
 LONGCTX_PEER_FLOOR = 0                  # the ruled trio's default rung (D18's 3/0/0)
 LONGCTX_CATALOG_PRIOS = {"urgent": 3, "default": 0, "low": 0}
 LONGCTX_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
@@ -1848,11 +1934,18 @@ def longctx_profile() -> dict:
     set (the I4R_MEMORY precedent).] [2026-12-06 cf-161 D37, dated: the cap
     steps 4 -> 3 — --max-num-seqs is 3 (LONGCTX_MAX_NUM_SEQS), still below the
     fallback so the env stays authored; the refusal class and every law here
-    are unchanged, only the digit rides.]"""
+    are unchanged, only the digit rides.] [2026-12-06 owner ruling D38, dated —
+    the SAME data channel the D33/D36 moves rode: the park-tier raise MAKES the
+    refused seventh the ruled seventh — --prefix-cache-mib 16384 -> 30720
+    (LONGCTX_PREFIX_CACHE_MIB), the lane's own off-family tier while fn keeps the
+    fleet 16384, so the refusal class shifts seventh -> eighth and the
+    FLASH_PAIR_LAW row carries the same move as DATA. The band move is NOT this
+    ruling — 120Gi rides resources untouched; the tier is argv-fed here.]"""
     return {**FULL_PROFILE, "--kv-cache-dtype": LONGCTX_KV_DTYPE,
             "--max-model-len": str(LONGCTX_CTX), "--rope-scaling": LONGCTX_ROPE,
             "--max-num-seqs": LONGCTX_MAX_NUM_SEQS,
             "--ngram-placement": LONGCTX_NGRAM_PLACEMENT,
+            "--prefix-cache-mib": LONGCTX_PREFIX_CACHE_MIB,
             "--served-model-name": LONGCTX_SERVED_ID}
 
 
@@ -2369,13 +2462,31 @@ FLASH_PAIR_LAW = {
     # <-> lc 3 now; the leaf set, the authored count (6) and the re-forged
     # fifth_plant are unchanged, and the "seqs 4" wording above is the
     # D35-era print.]
+    # [2026-12-06 owner ruling D38, dated — the SAME data channel the D36 ngram
+    # move on this row rode]: the park-tier raise authors --prefix-cache-mib
+    # 30720 on the depth lane while fn keeps the fleet 16384, so prefix-cache-mib
+    # JOINS this pair's value leaves and authored moves 6 -> 7 — the count law
+    # authored = len(moved) + len(added) + 1 (identity) reads 5 + 1 + 1. This is
+    # DATA only: no `if lane ==` branch, the row STRUCTURE bytes are untouched.
+    # fn <-> radiance-i4r stays UNTOUCHED (both tiers 16384 — the raise is lc-only
+    # by ruling). fifth_plant NOT re-forged (U-40 rationale moved in-place, see
+    # below): the pool axis is still the most-frozen byte strictly outside this
+    # pair's declared sets.
     ("radiance", LONGCTX_APP_NAME): {"value_leaves": {"kv-cache-dtype", "max-model-len",
-                                                      "max-num-seqs", "ngram-placement"},
-                                     "added_leaves": {"rope-scaling"}, "authored": 6,
+                                                      "max-num-seqs", "ngram-placement",
+                                                      "prefix-cache-mib"},
+                                     "added_leaves": {"rope-scaling"}, "authored": 7,
                                      # the pair declares no host-pool axis (both members
                                      # compose the family 24576) — a planted pool move is
                                      # the smuggled-axis tooth since D36 (was: ngram ram,
-                                     # which D36 RULED into the declared set)
+                                     # which D36 RULED into the declared set). [2026-12-06
+                                     # D38 rationale, dated: the prefix-cache tier moved
+                                     # INTO the declared set this ruling (fn 16384 <-> lc
+                                     # 30720), so planting it would collide with real
+                                     # authored state, not smuggle; the host pool stays the
+                                     # most-frozen byte outside every set — 24576 family-wide,
+                                     # no ruling has ever let a lane author its own pool —
+                                     # so the axis stays 43000 (the TP1 sibling's real byte).]
                                      "fifth_plant": (ENV_PREFIX + "HOST_POOL_MIB", "43000")},
     (Q27_TP2_APP_NAME, Q27_I4R_APP_NAME): {"value_leaves": {"kv-cache-dtype"},
                                            "added_leaves": set(), "authored": 2},

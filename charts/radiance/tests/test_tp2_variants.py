@@ -189,7 +189,14 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
     D35-era print. The default plant below is the seqs axis and reaches only
     the two q27 rows, the only ones carrying no fifth_plant; both compose the
     fallback 8, so its planted 4 stays a real delta outside their declared
-    sets.] The fifth-leaf refusal the plants exercise
+    sets.] [2026-12-06 owner ruling D38, dated: fn↔radiance-long-context is 7
+    now (the park-tier raise authors prefix-cache-mib 30720 on the depth lane
+    while fn keeps 16384 — the row's DATA carries it, this leg reads the rows);
+    fn↔radiance-i4r STAYS 4 (both tiers 16384 — the raise is lc-only); the
+    6 above is the D36/D37-era print; the fn↔long-context fifth_plant stays the
+    host-pool axis (the now-declared tier is no longer a smuggle candidate).
+    The default plant below is still the seqs axis reaching only the two q27
+    rows — unchanged.] The fifth-leaf refusal the plants exercise
     per pair is asserted here once more through the data channel: a planted
     off-set axis (row["fifth_plant"] — seqs unless the row's own leaves own
     seqs) lands OUTSIDE the declared set. All pairs green at once, or the
@@ -216,8 +223,9 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
         assert authored == row["authored"], (
             f"cf-161 C04 AC1: [{base}↔{var}] states {authored} authored differences, want the "
             f"ruled {row['authored']} — the rows' counts are DATA (D35: fn↔i4r 4, "
-            "fn↔long-context 5; the leg's docstring carries the era list), drift is a "
-            "ruling, not a fix"
+            "fn↔long-context 5; [2026-12-06 D38: that pair is 7 since the park-tier "
+            "raise authored the depth lane's tier leaf]; the leg's docstring "
+            "carries the era list), drift is a ruling, not a fix"
         )
         plant_env, plant_val = row.get("fifth_plant", (R.ENV_PREFIX + "MAX_NUM_SEQS", "4"))
         fifth = R.pair_fold_diff(base, var, var_env={plant_env: plant_val})

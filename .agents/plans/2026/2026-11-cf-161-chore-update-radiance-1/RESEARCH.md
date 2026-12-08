@@ -2369,3 +2369,514 @@ Web:
 | libr4d ships a device kernel ⇒ `ngram_device` true ⇒ rlimit-exempt pinned copy | SOURCED (tree) → INFERRED (this box) | 6/10 | Band resolution at declare is not observable without `/diagnostics` — U-32 |
 | `ram=DIR` sharing is refused for this model as configured | SOURCED | 8/10 | Conditional on `ngram_device` being false; the error text is explicit either way |
 | Engram's 1.9-2.8 % bounds the lever | SOURCED | 8/10 | Different hardware/module placement; direction and order of magnitude transfer, magnitude does not exactly |
+
+---
+
+## Qwen4-35B on radiance / W7900 research round (2026-12-07)
+
+Round 6 of this run (`agent-research`, 2026-12-07). Brief: evaluate running **Qwen4 35B** on the
+radiance engine as a NEW dedicated **TP1 lane on the Radeon Pro W7900** (48 GB), stood up the same
+way the seven existing radiance releases are (chart entry + values block + the documented trio),
+and answer five questions: model/architecture status, `.rad` build availability + the plane-layout
+lesson, 48 GB sizing math and honest throughput, the engine-version support matrix, and a lane
+design sketch with its test-surface blast radius.
+
+**Method note.** STORM pass, five lenses (model-card reader, pack-ledger auditor, engine-release
+historian, sizing accountant, repo-law auditor). Every engine claim was read **today (2026-12-07)**
+from `codeberg.org/StillDeadcode/radiance` at the pinned tags named per source; every pack fact
+from the live `huggingface.co` cards/API; every repo fact from this worktree at `file:line`.
+Evidence classes continue the register: **[S#]** SOURCED (web primary, read 2026-12-07),
+**[R path:line]** REPO file fact, **[M]** measured receipts carried from rounds 1–5 (cited, not
+re-derived), **[A]** my arithmetic, **[I]** inference.
+
+### R6.0 TL;DR (round 6)
+
+1. **The lane idea is sound — but the brief's model assumption was not.** "Qwen4 35B" is
+   **Qwen4-35B-A3B**: an **MoE** (35B total, **3B active** per token, 256 routed experts top-8+1,
+   plus 20B n-gram-embedding + 2B MTP), hybrid Gated-DeltaNet + sparse attention, **native
+   1,048,576-token context, vision tower, Apache-2.0**, released ~2026-12-04 [S1][S2]. The brief's
+   "dense 35 GB at 8-bit → 14–15 tok/s ceiling" framing is void: decode reads ~3B active params,
+   and the 8-bit container's resident part is ~35.4 GiB **with the 19.07 GiB n-gram table streamed
+   from disk** [S4][S5].
+2. **Model files exist and are ready to fetch the way every lane already fetches.**
+   `StillDeadcode/qwen4-35b-a3b-iqr-v4` ships a 15-rung `.rad` ladder (iq2r → iq8r, **every file
+   DFlash2-drafter-in-pack, TP1/TP2/TP4-compatible**, ungated) [S4][S6]; `StillDeadcode/qwen4-35b-a3b-iq8r-rtn`
+   ships the calibration-free 54.19 GiB IQ8R (2.5.0+) [S5]; community IQ4R/IQ8R builds exist too
+   [S3]. Exact byte/SHA ledger for the lane's `radianceFetch:` block is captured in R6.2.
+3. **radiance 2.4.1 cannot run this model — full stop — and that is what the owner hit today.**
+   Qwen4-35B support **landed in 2.5.0** (2026-12-04: "Qwen4-35B-A3B support. Full serving on
+   arch/qwen4exp_fp8 (qwen4_moe) … TP1/TP2/TP4 … all four KV cache formats"), expanded in **2.6.0**
+   (2026-12-05, current `latest`) [S7][S8]; the iqr-v4 packs state **"Needs radiance 2.6.0 or
+   newer"** [S4]. `qwen4_moe` maps onto the **same arch plugin (`qwen4exp_fp8`) the fn family
+   already runs** [S8]. 2.5.0 also carries the gfx10/gfx11 coherence fixes, the libr3d R3dTab
+   zero-init fix and the TP-sharding fix for BF16-protected MoE experts — the exact refusal class
+   of today's "shape this kernel does not serve" (`abi/rad_planes.h`) — and rotated i6r/i4r KV for
+   the q27 family [S7]. **A W7900 TP1 lane therefore requires the image bump as a hard
+   precondition**, and the 2.6.0 digests for the chart ledger are recorded below.
+4. **The card math is better than the brief assumed — in both directions.** The W7900 is
+   **864 GB/s** (384-bit @ 18 Gbps, Navi 31/gfx1100) [S10][S11], not ~512, and the R9700 is
+   **640 GB/s** [S12][S13], not ~576 — so the W7900 lane is the **bandwidth king** of the pool
+   (1.35×) with 1.5× the VRAM, but it is one GPU generation older (RDNA3: `libr3d` is "the only
+   device library on gfx110x", the image ships gfx11-**generic** code, no FP8 hardware path)
+   [S8][S9]. On ~44.7 GiB usable: `iq8r-v4` (est. ~35.4 GiB resident) fits with ~2–3 i8 sessions at
+   262144 or ~5–6 at i4r; `iq4r-v4` (est. ~21.5) leaves ~7 i8 sessions of room [A]. Upstream
+   measured **one R9700 TP1: 138 tok/s, 215 with MTP depth 2** on iq4r — the honest W7900 band is
+   ~110–215 (iq4r) / ~95–190 (iq8r) per stream, print-gated, since the repo carries ZERO W7900 perf
+   data (round-6 U note; test law forbids encoding throughput into profiles) [S3][R
+   services/gpu/prod/values.yaml:2376, charts/radiance/tests/test_w7900_reprice.py:1-14].
+5. **The blockers are not model-side — they are pool-side and law-side.** The node at the last
+   live read advertises **NO `amd.com/gpu-w7900`** key (the card is not passed through into the gpu
+   VM; the 7448/00 ids row shipped, the advertisement did not) [R DECISIONS.md:196-199,
+   EXPLORE.md:286,302-305,397] — the owner's hardware leg gates everything. And an eighth release
+   shifts EVERY count-named guard in the test bed (roster "seven claimants" grammar, `ALL_LANE_NAMES`
+   tuples, the "seven radiance hops" parity leg, the receipt-gate lane map, and the FULL catalog
+   ladder M9) — design sketch + blast-radius list in R6.5. **Recommendation: yes, plan it** —
+   TP1, `iq8r-v4-df2` preferred rung (or `iq4r-v4-df2` for KV headroom), `tp: 1`, i8 KV, 262144
+   first window, `ngram-placement: disk`, `num-speculative-tokens: 2`, replicas 0, W7900 claim 1 —
+   as the EIGHTH release of `charts/radiance`, resting, UNROUTED until its boot receipts, on 2.6.0.
+
+### R6.1 Q1 — Qwen4 35B: release status, architecture, context, MoE-vs-dense, vision
+
+| Aspect | Fact | Class |
+|---|---|---|
+| Identity | **Qwen4-35B-A3B** — Qwen Team, released **December 2026** (announcement blog "Welcome Qwen 4" ≈2026-12-04; bibtex month=December year=2026) [S1][S2] | SOURCED |
+| Openness | Apache-2.0 open weights (`Qwen/Qwen4-35B-A3B`); flagship **Qwen4-Max** stays API-only; Qwen4 arch already shipped in Qwen3.8-Flash-Next lineage ("Built on the same architecture and training techniques") [S1][S2] | SOURCED |
+| MoE vs dense | **MoE, not dense.** 35B total / **3B activated**; 256 routed experts, **top-8 routed + 1 shared**, expert intermediate 512; hidden dim 2048; 40 layers [S1][S4] | SOURCED |
+| Extra params | +**20B n-gram embedding** (PLE: "N-gram Embedding: 10,000,000 bigrams/trigrams at layer 2"; the containers stream a 160M × 128 E4M3 table = **19.07 GiB**) + **2B MTP** layer (block 40) [S1][S4][S5] | SOURCED |
+| Layout | Hybrid: `10 × (3 × (Gated DeltaNet → MoE) → 1 × (Qwen Sparse Attention → MoE))` — 30 linear-attention (GDN) layers + **10 QSA sparse-attention layers**; QSA: 16 Q / **2 KV heads**, head_dim 256, indexer MQA 4Q/1 shared-K, budget 512 blocks / 2048 tokens [S1] | SOURCED |
+| Context | **1,048,576 native** ("Context Length: 1,048,576 natively"; pack ladder serve example uses `max-model-len: 1048576`) [S1][S4] | SOURCED |
+| Vision | **Yes** — "Causal Language Model with Vision Encoder"; the radiance containers bundle the **full BF16 vision tower (333 tensors)**; HF pipeline tag `image-text-to-text` [S1][S4][S5] | SOURCED |
+| radiance arch name | `model_type: qwen4_moe` **maps to `qwen4exp`** — same plugin `arch/qwen4exp_fp8` the fleet's fn/flash lanes run (2.4.1 boot prints `arch=qwen4exp` [M rounds 1–5]). ARCHITECTURES @ v2.6.0: "Qwen4-35B-A3B (the same architecture at hidden 2048, 40 layers, 256 experts … QSA on 4-token pages at 4, 6, 8 and 12 queries a KV head, **so any of TP1/2/4**)" [S8] | SOURCED |
+| 2.4.1 support | **None.** The Qwen4-35B support statement first appears in the **2.5.0** release commit; the 2.4.1-era plugin list the fleet sees (incl. the `qwen35_w8a8@0.1.0` thin-wrapper) has no `qwen4_moe` claim. 2.5.0 even DELETED `arch/qwen35_w8a8/*` (multi-claim `RadArchClaim` consolidation) [S7][S8] | SOURCED (2.5.0/2.6.0 refs) + [I] for the exact 2.4.1 refusal wording |
+| Drafter | **DFlash2 merged in every published container** (`RadixArk/Qwen4-35B-A3B-Dflash2`, MXFP4 linears + 2-bit draft head; the iqr-v4 files are all `*-df2.rad`) **plus the native MTP** layer; the TP1 perf table is MTP-depth-driven [S3][S4][S5] | SOURCED |
+
+### R6.2 Q2 — model-file availability and the plane-layout lesson
+
+**The fetch endpoints the fleet already uses resolve fine for Qwen4.** The fetch FORM substitutes
+`radianceFetch.url` verbatim (`charts/radiance/values.yaml:153-196`, `services/gpu/prod/values.yaml:2146`
+— `https://huggingface.co/StillDeadcode/<repo>/resolve/main/<file>.rad`); I probed both Qwen4 repos
+via the same HF API today with no auth — **ungated, public, LFS-resolvable** [S5][S6].
+
+**Builds that exist (StillDeadcode, the fleet's pack author):**
+
+| repo (created) | files | engine req | note |
+|---|---|---|---|
+| `qwen4-35b-a3b-iq8r-rtn` (2026-12-04) | `qwen4-35b-a3b-iq8r-df2.rad` — **58,201,735,168 B (54.19 GiB)**, lfs `0d1e5635e201971665c6e304e85fe039d8a2bbbe8d857a19f70318e9b0428494` | **2.5.0+** [S5] | data-free RTN int8 + Hadamard, DFlash2 merged, bf16 vision, serve example is `tp: 2`, i8, `max-model-len: 200000`, `max-num-seqs: 16`, `checkpoint-slots: 32` |
+| `qwen4-35b-a3b-iqr-v4` (2026-12-05) | **15-rung ladder** iq2r/iq2r-l/iq3r-s/iq3r/iq3r-l/iq4r-s/iq4r/iq4r-l/iq5r-s/iq5r/iq6r-s/iq6r/iq6r-l/iq7r/iq8r — every `*-v4-df2.rad`, GPTQ-calibrated on 12.32M tokens incl. four ~1M-context agentic traces | **2.6.0+** [S4][S6] | size + published quality ladder (file GiB / est. VRAM GiB / KL / top-1): iq4r 40.52/**~21.5**/0.0216/95.12 % · iq5r 44.26/~25.2/0.0150/95.94 % · iq6r 46.75/~27.7/0.0139/96.11 % · iq7r 49.91/~30.8/0.0126/96.29 % · **iq8r 54.50/~35.4/0.0122/96.35 %** — est. VRAM = file minus the 19.07 GiB streamed PLE table [A-verified on the tree bytes] |
+
+**Ledger rows for the lane's `radianceFetch:` (tree API, read today)** [S6]:
+- `qwen4-35b-a3b-iq8r-v4-df2.rad` — 58,520,846,336 B, lfs `8992ff09e47b95135af4a12f24722be0d100519fc85200b172105831dbd54ca3`
+- `qwen4-35b-a3b-iq4r-v4-df2.rad` — 43,512,446,976 B, lfs `22a77600f3848e6697bef8ca68754bc30a5f8e51a539c4a38ae07a61c35d2c43`
+- `qwen4-35b-a3b-iq5r-v4-df2.rad` — 47,526,395,904 B, lfs `e6abbefcff71b7fb0978d29cb52947af217eaa1bb7818e1537804e0abdd6c536`
+(PLE table 19.07 GiB streamed from the container at `ngram-placement: disk` — same host-read machine
+as fn's 47.68 GiB table, half the size, round-5 [M]; fetch + BusyBox hash at 1000m ≈ hash-class
+2.8–6.5 min for 54.5 GiB [A on [M]'s §D4 scaling].)
+
+**Plane layout — what a W7900 TP1 lane actually needs.** Read `abi/rad_planes.h` @ v2.6.0 today
+[S9]: `rad.planes` is **not a TP-shard format** — it is the *joined form of one weight operand that
+takes several planes* ("scale,zero", "codes,table", "every plane of an fp8 lm head"); the entries
+carry "this rank's extents", and **"a selection of one plane is not joined"** (single-plane is
+stored as-is). `rad_moe_cb_check` in the same header validates exactly the 2-plane
+`codes`+`table` / `scale`+`scale.1` forms for `moe_gemm_q` against libref/libavx rows. So: the
+published containers are **TP-degree-agnostic by design** — ARCHITECTURES "any of TP1/2/4" [S8],
+the iqr-v4 card's "**TP1/TP2/TP4 compatible**" line (for the 32 measured BF16 super-outlier
+experts, but in the sense of one file serving any degree) [S4], and the 2.5.0 commit "…for
+TP1/TP2/TP4" [S7]. **The owner's crash today is therefore best read as an ENGINE-VERSION refusal,
+not a file-format dead end:** on 2.4.1 the kernel catalogue has no qwen4_moe rows at all, and the
+plane-joined `moe_gemm_q` shapes that Qwen4's IQR-V4 experts use arrive with the 2.5.0 libgeneric
+refit ("Extracted libgeneric … sinking behind libr4d, libhalo and libr3d", new
+`libr3d/r3dh_moe_gemm_q.hip` + `r3dh_iqr_layout.cpp` + `r3dh_i8_layout.cpp`, `abi/rad_planes.h`
+touched in the same commit) [S7]. Which exact file the owner pointed at a TP1 lane today, and
+whether it was a pre-sharded TP2 export (none is published by StillDeadcode that I could find),
+stays **U-43**. The repo's own precedent frame: the "refuses at startup by the name of the first
+such weight" pack-refusal class (run0, cited round 1 §Relationship) [M] — a stale-kernel boot is
+LOUD by design, so the first boot on the right image IS the receipt (Q6 compute-and-go law, [R
+.agents/notes/radiance-multi-instance-roster.md:9-10]).
+
+### R6.3 Q3 — sizing math on 48 GB, KV budgets, honest throughput
+
+**Card facts (corrected against the brief):**
+
+| | Radeon Pro W7900 | Radeon AI PRO R9700 | Class |
+|---|---|---|---|
+| Silicon | Navi 31, **gfx1100**, RDNA3 | gfx1201, RDNA4 | [S10][S12] |
+| VRAM | **48 GB** GDDR6 ECC | 32 GB GDDR6 | [S10][S12] |
+| Bus × speed | 384-bit @ 18 Gbps eff. | 256-bit @ 20.1 Gbps eff. | [S10][S12] |
+| Bandwidth | **864 GB/s** (0.384×18/8… = 384·18/8; Tom's HW datasheet figure) | **640 GB/s** | [S10][S11][S12][S13] |
+| radiance kernel lib | `libr3d` — "the only device library on gfx110x", libhalo-ported; image ships `gfx11-generic` | `libr4d` (the fleet's live path [M]) | [S8][S9] |
+
+The brief's ~512 GB/s (W7900) and ~576 GB/s (R9700) are both wrong; the ratio W7900:R9700 is
+**1.35× bandwidth, 1.5× VRAM** [A]. RDNA3 counterweights: no FP8 tensor path (fp8 KV is off the
+table for this family anyway — the fleet pair is i8/i4r), gfx11-**generic** codegen in the image
+(not gfx1100-tuned), and zero measured radiance throughput on W7900 anywhere ("zero W7900 perf
+data exists (RESEARCH §6, confidence 2/10)" [R services/gpu/prod/values.yaml:2376]).
+
+**Weights-side fit** (claimable ~44.7 GiB [R services/gpu/prod/values.yaml:2372]; est.-VRAM column
+[S4], which excludes the streamed 19.07 GiB PLE table):
+
+| rung | resident weights | 44.7 − weights | i8 sessions @262144 (~3.2 GiB ea [A]) | i4r sessions (~1.62 GiB ea [A]) |
+|---|---|---|---|---|
+| iq4r-v4 | ~21.5 GiB | ~23.2 | **~7** | ~14 (VRAM-persists past the M-bar story) |
+| iq6r-v4 | ~27.7 | ~17.0 | ~5 | ~10 |
+| iq8r-v4 | ~35.4 | ~9.3 | **~2–3** (tight, print-gated) | **~5–6** |
+| iq8r-rtn (54.19) | ~35.1 (same split [A]) | ~9.6 | as iq8r-v4 | — |
+
+**KV per-token estimate [A, boot-print-gated — the rounds' standing law]:** TP1 puts BOTH kv heads
+on the one rank (the [M] fleet print 7.36 KiB/token is a **per-rank TP2** figure — the one-kv-head
+per rank 516 B i8 row × 13 layers + 0.83 KiB indexer reproduces it exactly, round 1 §4.1; TP1
+doubles the attn part to 2 × 516 B/layer). For qwen4_moe: 11 kv_attn-binding layers (10 QSA + the
+MTP head — the flash doc's "12 QSA layers plus the MTP head" pattern at 40-layer geometry [S14 §2])
+→ i8 ≈ 11 × 2 × 516 = **11,352 B ≈ 11.1 KiB** + indexer ~0.7 KiB ≈ **~12 KiB/token at i8 TP1**;
+at i4r ≈ 11 × 2 × 260 + 0.7 ≈ **~6.3 KiB/token** (row formula 260/516 — round 1 [S7]). So one
+262144 session ≈ **3.1–3.4 GiB (i8)** or ~1.6 GiB (i4r); one **1,048,576** session ≈ **12–14 GiB
+(i8)** / ~6.3 GiB (i4r) [A]. (±: the indexer group's per-layer digest for the 128-dim indexer is
+unmeasured — the boot print names it, round-1 A1 class.)
+
+**Does 262144-ctx i8 KV fit?** Yes on any rung up to iq8r — but the honest comparison for the
+owner is the **q27 contrast**: the dense q27 family costs ~64 KiB effective per token (16 full
+attention layers) — one 262144 q27 session ≈ 16 GiB and the lane's pool only funded ~335–409K
+aggregate tokens [R services/gpu/prod/values.yaml:2189-2212]. Qwen4's hybrid attention is ~5×
+cheaper per session — **that is what the W7900 lane is FOR**: it buys DEPTH (multi-session long
+context, up to the native 1M) rather than weight bytes on silicon. 48 GB at 8-bit with a ~12
+KiB/token KV profile is the first single-card configuration in the lab where an 8-bit 35B-class
+model coexists with several 262k sessions, or one ~1M session (35.4 + 12–14 ≈ 47.4–49.4 —
+**over** 44.7 at i8; a 1M session wants either the i4r rung (35.4 + 6.3 ≈ 41.7 fits [A]) or
+`kv-resident` host streaming, which the arch supports (§4.5 `qwen4exp_fp8` sets `kv_stream_ok`;
+only tp:1/tp:2 streamed paths are tested [S14]; host mirror ~6.8 KiB/retained-token/rank [S14 §3.9]
+≈ 7.2 GiB for one 1M i8 session — and the **D18 memlock drop-in landed**, `memlock unlimited` +
+Unevictable 88.21 observed at the lc boot [R DECISIONS.md §D38 DECIDED boot-read note], so the
+round-2 pinned-RAM blocker is closed for this lane).
+
+**Decode throughput — honest expectations [A][I]:** bandwidth-bound single-stream ceiling =
+active-bytes-per-token ÷ card bandwidth. ~3B active params: iq8r reads ≈ 3.1–3.4 GB/token →
+W7900 ceiling ≈ **255–280 tok/s**; iq4r ≈ 1.6–1.7 GB → ceiling ≈ 510. Real efficiency at
+single-stream decode lands ~35–55 % of the naive ceiling — anchored by the ONLY comparable upstream
+TP1 measurement: **one R9700, iq4r-v4: 138 tok/s unspeculated, 215 at `num-speculative-tokens: 2`,
+204 at 3** [S3] (138 ÷ 640-vs-1.65-GB ceiling ≈ 35 %). Scaling by bandwidth and discounting RDNA3
+(libgeneric-sunk shared kernels help, but gfx11-generic codegen + older WMMA path hurt): W7900
+iq4r ≈ **110–215 tok/s**, iq8r ≈ **95–190 tok/s** per stream [I]; the DFlash2/MTP uplift is a
+measured ×1.5–1.6 on this model [S3]. Fleet comparables for the owner's judgement: fn/i4r at TP2
+serve ~117 tok/s per-request lines / 259 aggregate [M round 3 R3.5], and the long-context lane's
+profile is 524288-window depth at cap-3 [R roster row 7]. **The repo test law forbids encoding any
+throughput figure into a lane profile** [R test_w7900_reprice.py:1-14] — the band above is
+decision-support only, adjudicated by first boot (Q6 compute-and-go).
+
+### R6.4 Q4 — engine-version support matrix (Qwen4, rad_planes, gfx1100; q27-relevant changelog)
+
+Release chain (Codeberg tags, all fetched today) [S7][S8][S15]:
+
+| tag | date | Qwen4 / plane / gfx11-relevant content |
+|---|---|---|
+| **2.4.1** (current pin) | 2026-11-29 | no `qwen4_moe` support; `arch/qwen35_w8a8` thin wrapper still present (matches the fleet boot list [M, brief]); libr3d exists but the joined-plane MoE rows are narrower |
+| **2.5.0** | 2026-12-04 | **"Qwen4-35B-A3B support. Full serving on arch/qwen4exp_fp8 (qwen4_moe)"** — tokenizer-compat auto-discovery, 4-token-page QSA at gqa 4 and 8 **across all four KV formats (bf16/i8/i6r/i4r) for TP1/TP2/TP4**; DFlash2 drafter support (`h128_gqa8w` attention + df2 recipe); IQR-V4 recipe + Gram calibration script; IQ8R recipe "with checkpoint-slots guidance"; **libgeneric extraction sunk behind libr4d/libhalo/libr3d** (new `libr3d/r3dh_moe_gemm_q.hip`, `r3dh_iqr_layout.cpp`, `r3dh_i8_layout.cpp` + wa16/w2a8 rows); **ABI 47** (`RadArchClaim` multi-claim; qwen35_w8a8/qwen35moe_* wrapper dirs collapsed); **fixes: gfx10/gfx11 chained-kernel scalar GL1 coherence, libr3d R3dTab padding zero-init (closes #764), TP sharding of BF16-protected MoE experts (#693), Qwen3.8-Flash-Next GDN decode band-ceiling shape check**; **rotated i6r/i4r KV on Qwen3.8-27B (`qwen35_fp8`) (#771)** — the q27 lanes' ruled i6r fallback dtype lands on the dense-27B family here too |
+| **2.6.0** (latest; `latest` moved with it 2026-12-05) | 2026-12-05 | QWEN4-35B.md expansion (validated TP1 generation+vision check, **R9700 TP1 decode table, "Set num-speculative-tokens: 2 for this model rather than leaving it at auto"**); new `libcdna` (CDNA1/MI100) + `libv20`; QSA shape additions `r4d_attn_paged_h256_gqa1.hip`, `halo/r4d_attn_paged_h256_gqa{4,8}_bs4.hip`; `tools/pad_tp.py`/`pad_verify.py` touched (TP padding verification); checkpoint-store / prefix-file / parcel modules; DISAGG + CPU-TAIL docs |
+
+Docker Hub image ledger for the chart's DIGEST-LEDGER shape (tag pin + digests-in-comment law, [R
+charts/radiance/values.yaml:486-503]; both fetched today) [S16]:
+- `2.6.0` amd64 IMAGE MANIFEST `sha256:faa9d6fdc7cccf7dd180270893461c48e81061db1df3e2df60a49045daaf8f6a`; tag INDEX `sha256:b613c28243102b0f748582cd52a9bdac086789f50e0d5ff370016fd152a39c4e`
+- `2.5.0` manifest `sha256:25cdef937223b303d6c8657c902da018179a4af2bc97e3ad2c20450027cb82d1`; index `sha256:8d34f9aeff9848da8b3bb7a0f5bccc69293bb238c43f9aca82286343834ce30d`
+
+**Support verdict:** `qwen4_moe` serving = **2.5.0 minimum** (rtn pack states 2.5.0+) [S5],
+**2.6.0 for the published IQR-V4 ladder** (pack states 2.6.0+) [S4]. The image bundles kernels for
+`gfx1201, gfx12-generic, gfx11-generic, gfx1151` [S8] — the W7900 (gfx1100) runs the
+**gfx11-generic / libr3d** path, which is shipped and README-listed ("AMD RDNA3 (`gfx110x`):
+`libr3d`") but has **no Qwen4-specific validation published** (all Qwen4 perf/quality checks are
+R9700) [S3][S8]. That is the honest residual risk of this lane, not the model or the file.
+The q27-crash-adjacent image bump (the owner's parallel ask) rides the same facts: 2.5.0+ is the
+plane/gfx11 fix wave, 2.6.0 adds the QSA shape rows; ABI 47 means everything in the image rebuilds
+together — no mixed-ABI exposure inside one `docker.io/stilldeadcode/radiance` tag.
+
+### R6.5 Q5 — lane design sketch (ready to plan) + everything else a new release must move
+
+**Recommended profile block — EIGHTH release of `charts/radiance`, resting, unrouted-first.** Shape
+faithful to the q27 block ([R services/gpu/prod/values.yaml:2092-2399]) — chart is mechanism, the
+lane subtree is data:
+
+```yaml
+# services/gpu/prod/values.yaml — charts: map (beside radiance-long-context, :237-240)
+radiance-q435:                      # owner names the lane; appset derives gpu-radiance-q435
+  namespace: default
+  ServerSideApply: "false"
+  chart: radiance                   # one chart, eight releases — no chart dir is created
+
+# lane subtree (foot of file, after radiance-long-context):
+radiance-q435:
+  app-template:
+    modelPath: /models/radiance/qwen4-35b-a3b-iq8r-v4-df2.rad
+    radianceFetch:
+      lfsSha: 8992ff09e47b95135af4a12f24722be0d100519fc85200b172105831dbd54ca3
+      url: https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iqr-v4/resolve/main/qwen4-35b-a3b-iq8r-v4-df2.rad
+      marker: /models/radiance/.staged-$LFS_SHA
+    controllers:
+      radiance:
+        replicas: 0                 # resting-lane law; owner scale act flips it
+        containers:
+          radiance:
+            env:                    # REQUIRED five + the lane's authored leaves
+              - {name: RADIANCE_MODEL_PATH,  value: /models/radiance/qwen4-35b-a3b-iq8r-v4-df2.rad}
+              - {name: RADIANCE_KV_CACHE_DTYPE, value: "i8"}     # i4r open per R6.3
+              - {name: RADIANCE_SERVED_ID,   value: qwen4-35b-radiance}
+              - {name: RADIANCE_TP,          value: "1"}         # EQUALS the pod claim
+              - {name: RADIANCE_MAX_MODEL_LEN, value: "262144"}  # 1M open question U-47
+              - {name: RADIANCE_NGRAM_PLACEMENT, value: "disk"}  # the 19.07 GiB PLE table
+              - {name: RADIANCE_NUM_SPECULATIVE_TOKENS, value: "2"}  # upstream TP1 ruling [S3]
+              - {name: RADIANCE_PREFIX_CACHE_MIB, value: "8192"}     # OWNER-RULE — see band note
+              - {name: RADIANCE_PREFIX_CACHE_TTL, value: "0"}       # fleet TTL-0 era [R D26]
+            resources:
+              requests: {cpu: "8", memory: "40Gi", amd.com/gpu-w7900: "1"}
+              limits:   {cpu: "8", memory: "40Gi", amd.com/gpu-w7900: "1"}   # Guaranteed pair law
+```
+
+No `RADIANCE_HOST_POOL_MIB`/`RADIANCE_PLACEMENT` (all ~16.25 GiB of experts are inside the
+resident weights — no host tiering needed at TP1-iq8r [A on S4/S5]); no `RADIANCE_TP_WIRE` (TP1);
+no `RADIANCE_ROPE_SCALING` (native 1M trained, no extension needed — the YaRN question is moot for
+this model, and round-1's "no YaRN kernel row attested for gfx11" warning [M] never fires here).
+The FORM's five-required-env guards and the fallback-8 seqs byte are unchanged
+[R charts/radiance/values.yaml:242-246, 363]. **Missing FORM arms to decide at planning:**
+`checkpoint-slots` (both pack cards serve with `checkpoint-slots: 32`; the FORM has NO arm —
+accept the engine-auto slots instead, or author a new OPTIONAL arm = chart change with suite
+teeth) and `kv-host-tokens` (needed only under the 1M streaming profile, U-47) [R
+charts/radiance/values.yaml:288-337].
+
+**Sizing verdicts:**
+- **PVC:** the 300 GiB `llama-swap` claim holds fn 113.32 + q27 28.76 = 142.08 GiB [R
+  services/gpu/prod/values.yaml:2132-2136]; +54.5 (iq8r-v4) → **196.6 / 300** — fits with ~103 GiB
+  headroom [A]; first boot downloads + hashes once, marker-skip after (fetch FORM law). U-3's
+  owner df-check rides the same boot.
+- **Host RAM:** node allocatable **172.65 GiB**, standing co-tenant requests **22.60 GiB** (46
+  pods), long-context pair **120 GiB booted by default** (D35/D36 law) [R values D27/D33/D36
+  brackets, roster :71-76]. A 40Gi pair beside the booting lc lane sums **182.60 > 172.65 —
+  SCHEDULE-blocked as the fleet stands**, exactly the D36 co-boot class; the lane therefore ships
+  replicas 0 and co-boots only with the owner's deliberate scale-down (the switch law is
+  load-bearing for scheduling). A ≤28Gi band that would co-exist is NOT recommended: the pack's
+  load path + prefix tier + checkpoint store price 40Gi-class by the q27 D27 precedent [R
+  values:2274-2277]. **Band print adjudicates (D28(6)/D30 law).**
+- **Pool:** `amd.com/gpu-w7900` claim "1" — but the live advertisement at the last read is
+  **ABSENT** (7448 card not visible in the VM; ids row shipped, node still exposes only
+  `amd.com/gpu` + `amd.com/gpu-r9700`) [R DECISIONS D8/D10 :186-199, EXPLORE :286, :302-305, :397].
+  **Owner hardware leg first** (passthrough + reboot window); the Q5/Q6 compute-and-go discipline
+  then verifies at deploy: no `gpu-w7900` print → lane Pends LOUD, row re-ruled, never guessed.
+
+**The trio, stated exactly:** (1) **chart entry** — the `charts:` map stanza above; NO new
+`charts/<name>` dir (the roster `chart: radiance` override is the sanctioned one-chart-many-lanes
+law [R values:159-181]); (2) **values block** — the subtree above (the appset's `index $.Values
+$appName` channel [R values:1529]); (3) **proxy entry** — **the documented SKIP**: radiance lanes
+carry no ingress host (keyless cluster-internal posture; a host would publish the surface the
+peers hops exist to keep private) [R values:285-291, charts/radiance/values.yaml:658-663]; the
+route to the engine is the llama-swap `peers:` hop. No secrets → no custom-values leg (trio law's
+skip) [R values:149-152].
+
+**What ELSE must change (the count-law blast radius of release #8) — every guard that enumerates:**
+- `tests/notes/radiance-roster.sh` — the SEVEN-claimant grammar (`:10-11,38-45,332-343`), the
+  seven-lane claim table bound at three surfaces (`:465-507`), T2 re-derives every claim count /
+  replicas / served id / memory pair from the tree — all shift SIX→EIGHT-era re-pin (the C04
+  precedent wave).
+- `charts/radiance/tests/radiance_testlib.py` — `NEW_LANE_NAMES`/`ALL_LANE_NAMES`
+  (`:1269,1317`), `TP1_LANE_NAMES` += this lane (`:1334`, it joins the W7900 pool tuple),
+  `LANE_POOL_CLAIM`/`LANE_CONTEXT`/`LANE_KV_AUTHORED` asserts (`:1338-1372`), and the fleet-count
+  prose the suite pins ("all seven bars ride the fallback" `:1009-1017`; the `FLASH_PAIR_LAW` data
+  row `:1864-1873`).
+- `charts/radiance/tests/receipt_gate.py` — `LANES` tuple + `EXPECTED_SERVED` map (six lanes at
+  262144 + the depth lane's 524288 `:98-103,227`) gains an EIGHTH row keyed to this lane's
+  profile; the seqs-bar law (fallback 8 here — the lane authors nothing) and the NEAR_FULL item
+  (`:190`) re-target per-lane; `test_w7900_reprice.py` premise legs (pool token + 48 GB figure
+  named beside the lane's bytes) apply by shape.
+- `charts/llama-swap/tests/` — "seven radiance hops + one strata hop" parity (`test_config_parity.py:334`)
+  → eight hops IF routed; `test_new_roster.py:186` "main alternation += all seven"; a new
+  `evidence/radiance-q435-peers-expected.yaml` per the D13 per-peer-key law (evidence files exist
+  one-per-hop). **The UNROUTED precedent is sanctioned and recommended first:** radiance-i4r
+  "Shipped UNROUTED: no catalog row carries the id yet, so the peers floor 1 is inert — C04 lands
+  the trio and flips floor and rows together" [R roster :75] — the q435 lane can boot, prove its
+  receipts, then route.
+- `tests/pipeline-models/surface.sh` M9 (the catalog ladder) — **rungs are FULL** (urgent
+  9/8/7/6/5/4/3, default 5/4/3/2/1/0/0; the single named `default==low==0` exception is already
+  spent on radiance-long-context; a second non-strict trio reddens by design, and an eighth
+  strict trio is arithmetically impossible — negative rungs barred) [R DECISIONS D11]. Routing
+  decision is the owner's: re-rank all eight, widen the named list by a dated NAMED amendment, or
+  ship UNROUTED (recommended).
+- `.agents/notes/radiance-multi-instance-roster.md` — SEVEN→EIGHT claimants, the row, the
+  steady-state bookings (this lane spans pools vs the TP2 tier: claims never contend with R9700
+  lanes once the pool exists; the RAM rows above bind), and the never-default law (six of seven
+  rest at 0 → seven of eight).
+- `charts/radiance/templates/NOTES.txt` — the era-marker grammar ("SEVENTH release" wave,
+  `:25-42`) gains its EIGHTH marker + the TP1-on-W7900 booking sentences.
+- Renovate note: the `# renovate: datasource=docker depName=docker.io/stilldeadcode/radiance` pin
+  at `charts/radiance/values.yaml:483-484` manages the image bump fleet-wide in ONE place — a new
+  release adds no pin, it inherits the chart's (this is why the image-tag question is chart-side,
+  not lane-side, and why the parallel freshness answer lands on every lane at once).
+
+### R6.6 Contradictions and how to weigh them
+
+1. **Brief's "~512 GB/s / 35 GB dense / 14–15 tok/s"** vs [S10][S11] (864 GB/s) and [S1][S3] (MoE,
+   138–215 tok/s measured on the slower R9700 at 4-bit). Weight: **sources win**; the brief's frame
+   understates the lane by ~10×. Kept the arithmetic visible so the owner can see exactly which
+   premise moved.
+2. **"57B params"** (orcarouter blog [S17]) vs the model card's "35B with 3B activated, plus 20B
+   n-gram embedding and 2B MTP" [S1]. Weight: card is authority; 57 = 35+20+2 reads as the
+   third-party's total-params sum [I].
+3. **iq8r-rtn's `tp: 2` serve example** vs "TP1/TP2/TP4 compatible" (iqr-v4 card) / "any of TP1/2/4"
+   (ARCHITECTURES) [S5][S4][S8]. Weight: the rtn card is WIP-updated (README 1,631 bytes; the doc
+   calls the same recipe) and the ARCHITECTURES line is arch-level, not file-level; the ladder card
+   is the one that names TP-compat explicitly. **Recommend the ladder file for the lane; rtn
+   stays the fallback** [I].
+4. **2.5.0 vs 2.6.0 requirement** — two different packs, two different stated minima [S4][S5];
+   consistent, not conflicting: pin **2.6.0** and both are satisfiable.
+5. **README "libr3d … the only device library on gfx110x"** vs every Qwen4 number measured on
+   RDNA4 [S8][S3]. Weight: support is real (arch + kernels shipped); **validation on gfx1100 is
+   not published** — the honest risk statement for the plan, closed only by the lane's own boot +
+   receipts (U-45).
+
+### R6.7 Implications for the plan (what the planner should decide differently)
+
+1. The lane is a **real candidate, not a research dead end** — files, engine support, host fit, and
+   the trio shape all exist; the two gates are the **owner's hardware leg** (gpu-w7900
+   advertisement) and the **image bump** (2.6.0), neither of which is code-shaped.
+2. **Pack choice = rung choice = product choice**: iq8r-v4 = quality-first with a tight 2–3-session
+   i8 envelope; iq4r-v4 = the measured 138/215-tok/s profile with ~7-session room. One lane per
+   rung, family law (the q27 i8↔i4r pair precedent) says the repo tolerates twin-lane families —
+   but the W7900 pool has ONE slot, so **at most one TP1-35B lane, and it contends the pool with
+   q27/flash-tp1** (today's absent-pool mootness aside).
+3. **Author `num-speculative-tokens: 2`** (upstream's dated TP1 ruling [S3]) — and note the q27
+   contrast: on this family the flag DOES own the MTP drafter depth (unlike q27's "the flag simply
+   doesn't own the drafter" [R values:2180-2182]); the DFlash2 head rides in-pack regardless.
+   Interaction of MTP-depth vs the in-pack DFlash2 on one boot is UNPUBLISHED — U-46.
+4. `max-model-len: 262144` first (fleet-uniform with the receipt gate and every `limit.context`
+   expectation), the 1M window only after receipts — a 1M-authored lane hits the round-1 §7.5
+   per-lane-gate problem (`EXPECTED_SERVED`/catalog-context collisions) plus the untested-ish
+   streamed path on RDNA3: **two owner rulings, not one** [I].
+5. The lane authors **its own prefix-cache tier** (the pod-cgroup math is its own; do not
+   harmonize with the flash pair — D38's "do not harmonize" precedent) and inherits the TTL-0 era
+   byte [R roster :76, DECISIONS D26/D38].
+6. Ship **resting + UNROUTED** first (replicas 0, no catalog trio, no peers hop, or an inert-hop
+   row per the i4r precedent); the trio-flip-with-receipts sequence (C03→C04) is the rehearsed
+   path and dodges the M9 ladder fight until the owner has a boot print to rank by.
+7. **All count guards re-pin in one wave** (the C04 "SEVEN→" precedent wave): roster note,
+   roster.sh grammar, radiance_testlib tuples, receipt_gate map, NOTES.txt markers, (if routed)
+   llama-swap parity + evidence file. A plan that adds the subtree without them is designed-red
+   BY CONSTRUCTION — the suite re-derives from the tree every run [R roster note :19-21].
+
+### R6.8 Open questions (round 6)
+
+- **U-43 [owner]** What exact file + lane produced today's "shape this kernel does not serve"
+  crash — the rtn 54.19 GiB file, a community build, or a TP2-sharded export from somewhere
+  outside the StillDeadcode roster? The published ladder is TP-flexible [S4][S6], so if a
+  TP2-only export exists it is not from the pack author; this determines whether the lesson
+  generalizes beyond "2.4.1 ≠ qwen4".
+- **U-44 [owner, hardware]** Is the W7900 passed through (or planned to be) into the gpu VM? Every
+  live read says NO (virtio GPU only, pool absent, both existing TP1 lanes un-schedulable today)
+  [R DECISIONS D8/D10, EXPLORE :302-305, :397]. The q27 + flash-tp1 rows ride on this same answer —
+  one leg closes three lane premises.
+- **U-45 [boot receipt]** Does the gfx11-generic/libr3d catalogue SERVE every `qwen4_moe` row the
+  boot plan requests (no host-kernel fallback for the hot path)? All published Qwen4 evidence is
+  RDNA4 [S3]. The boot's kernel-plugin lines + `/diagnostics` answer it in one read (round-1
+  receipt-gate idiom).
+- **U-46 [boot receipt]** On a pack with BOTH the in-pack DFlash2 head and the native MTP: does
+  `num-speculative-tokens: 2` drive MTP (per [S3]'s table), coexist, or conflict with the df2
+  weights (the q27 law "the flag simply doesn't own the drafter" was about a DIFFERENT drafter
+  class)? The boot's drafter line names it.
+- **U-47 [owner ruling]** Window: 262144 first (recommended, fleet-uniform), and does the lane
+  ever author 1M — and if so via i4r-KV-resident (fits: est. 41.7 GiB [A]) or `kv-resident`
+  streaming (needs a new FORM arm for `kv-host-tokens`, and [S14 §6.3] says the streamed path is
+  tested at tp1/tp2 — fine for this shape)?
+- **U-48 [owner ruling]** `checkpoint-slots: 32` appears in both pack serve examples but the FORM
+  authors no such channel [R charts/radiance/values.yaml:288-337] — accept engine-auto slots
+  (recommended first boot) or commission a new OPTIONAL arm (chart change + suite teeth)?
+- **U-49 [owner ruling]** Memory band 40Gi pair + replicas 0 + deliberate scale-up (D36 co-boot
+  math says 182.60 > 172.65 while lc boots); the boot print adjudicates, the D28(6)/D30 law holds.
+- **U-50 [owner ruling]** Routing: ship UNROUTED first (recommended — i4r precedent), or re-rank
+  the M9 catalog for an eighth trio / widen the named default==low==0 exception [R DECISIONS D11].
+
+### R6.9 Sources (all read 2026-12-07; tags pinned per item)
+
+- [S1] https://huggingface.co/Qwen/Qwen4-35B-A3B (card) — December 2026 release, Apache-2.0,
+  "35B with 3B activated, plus 20B n-gram embedding and 2B MTP", 40 layers, `10 × (3 × (GDN → MoE)
+  → 1 × (Qwen Sparse Attention → MoE))`, 256 experts / 8+1, hidden 2048, QSA 16Q/2KV head 256 +
+  indexer 4Q/1KV head 128, "Budget: 512 blocks or 2048 tokens", **context 1,048,576 native**,
+  vision-encoder model type, Qwen4-Max pointer, reasoning_effort levels.
+- [S2] https://huggingface.co/blog/qwen4 ("Welcome Qwen 4", ≈2026-12-04) — multimodal MoE,
+  1M-token window; llama.cpp/ollama/unsloth/mlx support lines.
+- [S3] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/docs/QWEN4-35B.md —
+  `qwen4_moe`→`qwen4exp` plugin mapping, tokenizer-compat, IQR-V4 + IQ8R recipes,
+  42,168,680,448 B / 39.27 GiB validated export, "All 20,992 routed projections matched their
+  expected plane layouts", "the RDNA4 kernel catalogue provides this combination", TP1 int8-KV
+  generation+vision check, **R9700 TP1 decode table (138/215/204/192/173 at spec 0/2/3/4/5)** and
+  "Set num-speculative-tokens: 2", davetha community builds, PLE table 19.07 GiB.
+- [S4] https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iqr-v4/raw/main/README.md — "Needs
+  radiance 2.6.0 or newer", full rung table (size / est. VRAM / KL / top-1), "32 measured BF16
+  super-outlier routed experts … TP1/TP2/TP4 compatible", "Rungs up to iq5r-v4 / iq6r-s-v4 fit
+  comfortably on a single 32 GB card (tp: 1, ngram-placement: disk)", serve example (`tp: 1`,
+  `max-model-len: 1048576`, `checkpoint-slots: 32`, `num-speculative-tokens: 3` on 2×R9700),
+  bf16 vision tower (333 tensors), DFlash2 in every file.
+- [S5] https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iq8r-rtn/raw/main/README.md — 54.19 GiB
+  file, "radiance … (2.5.0+, AMD RDNA4 / ROCm)", RTN+Hadamard composition table, serve example
+  (`tp: 2`, `max-num-seqs: 16`, 200000, `checkpoint-slots: 32`), "Context | 262,144+ tokens
+  (trained up to 1M)".
+- [S6] https://huggingface.co/api/models/StillDeadcode/qwen4-35b-a3b-iqr-v4/tree/main?recursive=true&blobs=true
+  and …/qwen4-35b-a3b-iq8r-rtn/tree/main?recursive=true&blobs=true — exact byte sizes + LFS oids
+  (ledger rows in R6.2); https://huggingface.co/api/models?author=StillDeadcode&limit=150 — full
+  author roster, both Qwen4 packs created 2026-12-04/05, trending top-2.
+- [S7] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=v2.6.0&limit=40 —
+  the **v2.5.0 commit message** (Qwen4 support text, libgeneric extraction, ABI 47, the
+  gfx10/gfx11/libr3d fixes, #693/#764/#771/#801/#802/#808 PR attributions, i6r/i4r on Qwen3.8-27B)
+  and the v2.6.0 file lists (`libcdna/`, `libv20/`, `r4d_attn_paged_h256_gqa1`,
+  `halo_attn_paged_h128_gqa8w` modified, `pad_tp.py`, ckpt_store, DISAGG/CPU-TAIL).
+- [S8] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/docs/ARCHITECTURES.md —
+  `qwen4exp_fp8` row (arch ids `qwen4exp`,`qwen4_moe`; "any of TP1/2/4"; QSA page grammar),
+  ABI 47, the `linear_retired` refusal rule, full plugin table.
+- [S9] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/abi/rad_planes.h — joined-plane
+  form: `rad.planes` header/entries ("this rank's extents"), **"a selection of one plane is not
+  joined"**, `rad_moe_cb_check` (moe_gemm_q 2-plane codes+table / scale+scale.1 validation,
+  libref+libavx); https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/docs/KERNELS.md —
+  libr3d = "AMD RDNA3 (gfx1100..1103 …), libhalo's, ported; the only device library on gfx110x".
+- [S10] https://www.techpowerup.com/gpu-specs/radeon-pro-w7900.c4147 — W7900: Navi 31 RDNA3,
+  48 GB GDDR6, **384-bit @ 2250 MHz (18 Gbps effective)**;
+  https://www.tomshardware.com/.../radeon-pro-w7900-dual-slot... — "**864 GB/s**" datasheet figure;
+  https://www.amd.com/en/products/graphics/workstations/radeon-pro/w7900.html — 48 GB GDDR6, RDNA3.
+- [S11] bandwidth arithmetic [A]: 384 × 18e9 / 8 = 864 GB/s (and 512 GB/s would need 10.7 Gbps —
+  refuted by both sources).
+- [S12] https://www.techpowerup.com/gpu-specs/radeon-ai-pro-r9700.c4290 — R9700: 32 GB,
+  256-bit @ 20.1 Gbps = 640 GB/s, RDNA4;
+  [S13] https://localaimaster.com/blog/radeon-ai-pro-r9700-local-ai — "32GB of GDDR6 on a 256-bit
+  bus at **640 GB/s** … RDNA 4" (cites Phoronix + AMD datasheet).
+- [S14] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/docs/KV-STREAMING.md — §2
+  per-token tables ("12 QSA layers plus the MTP head bind kv_attn"; 6.55 + 0.83 KiB per rank at
+  tp2), §3.8 host gate + "host-pool-mib sizes the experts' tier and cannot make room", §3.9 floors
+  + "only tp: 1 and tp: 2 have run" (§6.3), §4.5 `qwen4exp_fp8` sets `kv_stream_ok`, decode-table
+  arithmetic.
+- [S15] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/tags?per_page=60 — tag chain +
+  dates (v2.5.0 2026-12-04, v2.6.0 2026-12-05, v2.4.1 2026-11-29).
+- [S16] https://hub.docker.com/v2/repositories/stilldeadcode/radiance/tags?page_size=60 — image
+  digests for 2.5.0/2.6.0 (both forms, chart-ledger shape), `latest` == 2.6.0 since 2026-12-05.
+- [S17] https://www.orcarouter.ai/blog/qwen4-35b-a3b-open-weights-release — third-party
+  "57B params / 106 GiB BF16" framing (weighed against [S1] in R6.6.2).
+- Repo [R], read this session: `.agents/plans/2026/2026-11-cf-161-chore-update-radiance-1/`
+  {RESEARCH.md rounds 1–5, DECISIONS.md D8/D10/D11/D26/D27/D34–D38, EXPLORE.md §Live receipts/
+  §D26/§D38, STATE.json}; `.agents/notes/radiance-multi-instance-roster.md`;
+  `services/gpu/prod/values.yaml` (charts: map :150-241; q27 block :2092-2399; fn/flash/lc blocks;
+  ingress skip :285-291; fetch URLs :1588/:2146/:2453/:2662/:2842/:3040/:3547);
+  `charts/radiance/values.yaml` (FORM :204-368, image/digests :480-503, init :586-650, persistence
+  :665-711); `charts/radiance/tests/` {receipt_gate.py :92-227, radiance_testlib.py :1009-1372,
+  test_w7900_reprice.py :1-60}; `tests/notes/radiance-roster.sh` :10-507;
+  `charts/llama-swap/tests/` {test_config_parity.py :334, test_new_roster.py :186, evidence/};
+  `charts/radiance/templates/NOTES.txt` :25-42.
+
+### R6.10 Confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---|---|
+| Qwen4-35B-A3B = MoE (3B active), 1M native ctx, vision, Apache-2.0, Dec-2026 | SOURCED (card+blog+qwencloud) | 9/10 | Model card is first-party; blog corroborates; one third-party "57B" sum reconciled. |
+| radiance support: none in 2.4.1, full TP1/TP2/TP4 in 2.5.0, packs want 2.5.0+/2.6.0+ | SOURCED (tag msgs + 2.6.0 docs + pack cards) | 9/10 | Four independent sources agree; the exact 2.4.1 refusal string isn't in the docs — U-43. |
+| Published pack ledger (files/bytes/LFS shas, ungated) | SOURCED (HF API, today) | 10/10 | Direct tree reads; sha values are the API's `lfs.oid`. |
+| TP-flexibility of the published files (what the W7900 TP1 lane needs) | SOURCED (card + ARCHITECTURES + 2.5.0 msg) | 8/10 | "TP1/TP2/TP4 compatible" is explicit for the ladder; rtn card silent — ladder preferred; boot verifies. |
+| rad_planes = joined weight-operand form, not TP-degree format | SOURCED (v2.6.0 header) | 9/10 | Verbatim header text; the owner's crash mapping is [I]. |
+| W7900 864 GB/s / 48 GB / gfx1100; R9700 640 GB/s | SOURCED (TechPowerUp + Tom's HW + AMD page) | 9/10 | Three-source agreement; brief's 512 refuted arithmetically. |
+| iq8r fits one 48 GB card (~35.4 est. + ~3.2 GiB/session i8); 1M needs i4r or streaming | SOURCED (pack table) + ARITHMETIC | 7/10 | est.-VRAM is the author's number; my ~12 KiB/token KV estimate has the indexer-head uncertainty (U-45); boot print closes. |
+| Throughput band 95–215 tok/s (rung-dependent), spec-2 uplift ~1.5× | MEASURED-on-R9700 × bandwidth scaling, INFERRED for gfx1100 | 5/10 | Zero W7900 Qwen4 data anywhere (repo law even forbids encoding it — deliberately decision-only); [S3]'s 35 % efficiency anchor is one build. |
+| Pool premise: gpu-w7900 currently absent on node gpu | REPO (live receipts, 2026-11-30/12-02) | 8/10 | Receipts are 7 days old; the owner's today-crash hints a card may now be visible — U-44 settles it. |
+| Count-law blast radius of release #8 (7→8 everywhere incl. FULL M9 ladder) | REPO (guards enumerated by content) | 9/10 | Read the suites directly; the UNROUTED-first path demonstrably shrinks the llama-swap half (i4r precedent). |
+| Host-RAM: 40Gi pair co-boot-blocked at 182.60 > 172.65 while lc boots | REPO + ARITHMETIC | 9/10 | D36 co-tenant census is fresh (2026-12-05); resting-lane discipline resolves it. |
+
+**Adjacent (not core):** the same 2.5.0 wave lands rotated i6r/i4r KV on Qwen3.8-27B (#771) —
+directly relevant to the q27 lanes' ruled "one-line edit to i6r" fallback, which the fleet note
+today sources to 2.4.0; an image bump silently strengthens that fallback [S7] (owner's parallel
+freshness question, cited here for the record only).

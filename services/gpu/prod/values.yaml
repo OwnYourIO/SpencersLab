@@ -2089,6 +2089,17 @@ radiance:
 # ~25 = 105 row stays RAM-feasible but stays claim-blocked, 2 + 2 > 2).
 # The cells stand as their era's record — the live ledger is in the three
 # q27 lanes' D27 brackets.]
+# [2026-12-07 cf-161 D39-B, dated: PARTIAL supersede for the live pointer —
+# radiance-q27's band is now its own D39 bracket (request 20Gi / limit
+# 40Gi); the ruling text names that lane's block and its live pod, so
+# radiance-q27-tp2 and radiance-q27-i4r STAY on their 40/40 D27 pairs.]
+# [2026-12-07 cf-161 D39-B AMENDMENT, dated: the same-day owner batched
+# answer (DECISIONS D39 SCOPE AMENDMENT) widened ruling B to ALL THREE 27B
+# lanes — radiance-q27-tp2 and radiance-q27-i4r take the same request 20Gi /
+# limit 40Gi split in their own brackets, so the trio shares one Burstable
+# band law. The STAY sentence above is the q27-alone-era record, annotated
+# not erased; rejected-by-implication was the resting pair keeping
+# Guaranteed 40/40 while the serving twin moved.]
 radiance-q27:
   app-template:
     # The pack ledger's home AND the fetch FORM's PACK (the chart-side FORM
@@ -2122,6 +2133,12 @@ radiance-q27:
     # needs radiance >= 1.2.3; this image is 2.4.1 — and the vision tower too,
     # so the catalog's [text,image] claim rides this receipt, retired by C16's
     # smoke leg on failure.
+    # [2026-12-07 cf-161 D39-A, dated: "this image is 2.4.1" above is the
+    # pinned-era read — the owner ruling moved the chart pin to 2.6.0 today
+    # (single composing site, charts/radiance/values.yaml image ledger), so
+    # the >= 1.2.3 floor holds a fortiori and this pack's first boot on the
+    # new image is the U-43 adjudicator for the 2-plane-dflash refusal class
+    # that ended the 2.4.1 attempt.]
     # [2026-11-30 cf-161 C02 (R3) — pack swap BY RULING, the retired ledger
     # recorded not erased]: this lane served the 27b MXFP4-trunk container
     # (19,377,119,232 bytes, 18.05 GiB, lfs a4908940…) until the 2.x move, and
@@ -2304,6 +2321,13 @@ radiance-q27:
               # blocked; the deliberate scale-up discipline is UNCHANGED,
               # still load-bearing. The 150 > ~140 arithmetic above stands
               # as the ~140-era record.]
+              # [2026-12-07 cf-161 D39-B, dated: this lane's band ruling
+              # split the pair this sum priced — request 20Gi, limit stays
+              # 40Gi (the resources bracket); reservation sums read 120 + 20
+              # against allocatable while the worst-case cgroup sums (the
+              # 160 above) are UNCHANGED — U-39 drain-first ordering and the
+              # pinned-budget-vs-ceiling laws stand untouched; node face and
+              # the boot print adjudicate.]
               # [2026-12-05 cf-161 D36, dated — CO-BOOT LAW CORRECTION of the
               # epoch-B rider above, the fleet's one statement of it (annotate
               # never rewrite): the "(160) is SCHEDULABLE again" verdict
@@ -2384,9 +2408,32 @@ radiance-q27:
               # era and stand as its record — at 40Gi the ledger is the
               # 28-32 GiB printed budget with ~8 slack, the boot print
               # adjudicates (D28(6)), the D30 print-vs-cgroup law governs.]
+              # [2026-12-07 cf-161 D39-B, dated: owner band ruling on this
+              # block ("Do 20GB"). Chart semantics read first per the
+              # dispatch: requests/limits are SEPARATE authored lines in the
+              # lane subtree — charts/radiance ships no resources map at all
+              # (:554 "No resources here (C03)") — so the request==limit pair
+              # above was the repo's Guaranteed LAW written as bytes, not one
+              # chart value, and the separate-knob form lands: request 20Gi,
+              # limit stays 40Gi. History this supersedes: the live pod ran
+              # request 10 / limit 40 manually (Burstable), the repo pair was
+              # 40/40. The lane is memory-Burstable BY RULING now; the claim
+              # pair stays EQUAL (kubelet rejects requests != limits for
+              # extended resources — amd.com/gpu-w7900 "1"/"1" unchanged),
+              # cpu pair unchanged. Reservation drops 40 -> 20, so the
+              # PRE-entry's 150-sum scheduling statement re-derives on the
+              # reservation face (110 + 20 fits allocatable; the LIMIT face —
+              # the 28-32 GiB printed budget vs the 40 cgroup ceiling — is
+              # untouched and its <= limit-4 slack law still holds); node
+              # face + boot print adjudicate. Same-date hardware receipt this
+              # block recited as ASSUMED above: the node NOW ADVERTISES
+              # amd.com/gpu-w7900: 1 — the C04 7448/00 verification receipt,
+              # U-44 CLOSED (route: full 12V drain + vfio-first binding +
+              # rombar=0); residual in-guest small-bar WARN (256 MiB of
+              # 47.98 GiB) is owner firmware item U-51.]
               requests:
                 cpu: "8"
-                memory: "40Gi"
+                memory: "20Gi"
                 amd.com/gpu-w7900: "1"
               limits:
                 cpu: "8"
@@ -2793,9 +2840,19 @@ radiance-q27-tp2:
               # relocation cell above and the "24Gi stands" arithmetic are
               # the pre-D27 record, annotated not erased; cpu and the
               # quoted claim "2" unchanged, pair stays EQUAL (Guaranteed).]
+              # [2026-12-07 cf-161 D39-B AMENDMENT, dated: the owner scope
+              # amendment (DECISIONS D39) extends ruling B to this lane —
+              # request 40Gi -> 20Gi, limit holds 40Gi; memory-Burstable BY
+              # RULING, trio-symmetric — the one funded ledger and the
+              # scheduling consequence ride the radiance-q27 lane's D39-B
+              # bracket. Claim pair stays EQUAL ("2"/"2" — kubelet rejects
+              # requests != limits for extended resources), cpu untouched;
+              # the lane rests at 0 replicas today, so the split moves no
+              # live pod. The D27 EQUAL-pair bracket above is its era
+              # record.]
               requests:
                 cpu: "8"
-                memory: "40Gi"
+                memory: "20Gi"
                 amd.com/gpu-r9700: "2"
               limits:
                 cpu: "8"
@@ -2968,9 +3025,20 @@ radiance-q27-i4r:
               # consequence: one statement at the radiance-q27 lane,
               # pointed to. Smaller-KV watch-the-print reason stands; the
               # print now rides the 40Gi era.]
+              # [2026-12-07 cf-161 D39-B AMENDMENT, dated: the owner scope
+              # amendment (DECISIONS D39) extends ruling B here too —
+              # request 40Gi -> 20Gi, limit holds 40Gi; memory-Burstable BY
+              # RULING, trio-symmetric — the one funded ledger rides the
+              # radiance-q27 lane's D39-B bracket. The OOM sentence above
+              # prices the LIMIT face: the 40Gi cgroup ceiling and its
+              # <= limit-4 slack law stand untouched; the reservation
+              # drops 40 -> 20. Claim pair stays EQUAL ("2"/"2"), cpu
+              # untouched; the lane rests at 0 replicas today, so the
+              # split moves no live pod. The pair-EQUAL law above is
+              # superseded for the memory face by ruling.]
               requests:
                 cpu: "8"
-                memory: "40Gi"
+                memory: "20Gi"
                 amd.com/gpu-r9700: "2"
               limits:
                 cpu: "8"
@@ -3496,6 +3564,17 @@ radiance-i4r:
 # and bar sit at 3 together) is a receipt-gate law, not this
 # lane's bar. The lane-header entry and the env entry carry the live
 # digits.]
+# [2026-12-06 cf-161 D38 — owner ruling O2, dated: the FOUR above is the
+# C04-era authored set (kv, id, window, rope); the lane has since been
+# ruled past it — the seqs line (D35, capped 3 by D37, rider above) and
+# this row: the lane now AUTHORS a prefix-cache tier value fn does not
+# (30720 here vs fn's 16384, BY RULING — the park-tier raise, EXPLORE
+# §D38). The fold sentence above ("a fifth leaf reddens as a smuggled
+# per-lane arm") is therefore the C04-era refusal law: the ruled chain has
+# since joined the fold's set as DATA, and the live counts are carried in
+# radiance_testlib.FLASH_PAIR_LAW (this pair's authored count moves 6 -> 7
+# with the prefix-cache-mib leaf, the TEST lane's re-pin). Nothing here
+# changes what the lane IS — the depth product above stands.]
 # [2026-12-01 cf-161 C04, G4 prose law] the header states this lane's own
 # authority figures so the prose guard can bind them: it claims 2 of the
 # amd.com/gpu-r9700 pool, authors kv-cache-dtype i4r, and serves the
@@ -3635,6 +3714,15 @@ radiance-long-context:
             # leaves (kv/id/window/rope) are unchanged; the seqs half stays
             # the fallback 8 and its bar stays 8 — D26's session raise names
             # the serving i4r lane only.]
+            # [2026-12-06 cf-161 D38 — owner ruling O2, dated: the "pair-
+            # invariant against fn" clause above is the D26-era state — the
+            # lane now authors 30720 where fn keeps 16384 BY RULING, so the
+            # tier byte IS an authored difference now (the fold counts it in
+            # radiance_testlib.FLASH_PAIR_LAW, authored 6 -> 7, the TEST
+            # lane's re-pin; EXPLORE §D38). The entry COUNT is unchanged at
+            # seventeen (fn's fifteen + this lane's rope and D35 seqs
+            # lines) — a value moved, no new channel. [review-R1 dated
+            # correction, 2026-12-06]]
             env:
               - name: RADIANCE_MODEL_PATH
                 value: /models/radiance/qwen3.8-next-flash-iqr-v4.rad
@@ -3742,8 +3830,41 @@ radiance-long-context:
               # doubled window costs DEVICE pool tokens, not tier tokens:
               # the arena is sized in blocks, so the ~2M-token figure is
               # unchanged by rope scaling.]
+              # [2026-12-06 cf-161 D38 — owner ruling O2, dated: this byte
+              # moves 16384 -> 30720, the PARK-TIER raise so the lane holds
+              # 10 OFFLOADED sessions (DECISIONS D38; EXPLORE §D38 is the
+              # arithmetic home). The cap 3 stands — this moves the HOST
+              # parking half, not the VRAM side: a parked conversation's
+              # attention KV lives in this tier at 8.2275 KiB/token, the
+              # live print-exact flash-family rate (32.91 KiB per 4-token
+              # entry); the ~64 KiB/token figure quoted at the D38 ruling
+              # is the q27 27B-dense family's cost (roster row :73), not
+              # this lane's. Tier print expectation 16.00 -> ~28.00 GiB
+              # per the ruling's quote; 30720 MiB is 30.00 nominal with
+              # ~955,800 entries and ~3,823,000 parkable tokens where the
+              # live boot printed 2,039,392: 7.3 full-window parks or
+              # ~12.7 at the observed ~300k mean — reading-A worst (7 x
+              # 524288 = 3.67M tokens) and reading-B realistic (10 x
+              # ~300k = 3.00M) both fit. Past the park ceiling tail-
+              # recompute returns are ACCEPTED (U-42 ruled): the store
+              # stays the engine-auto 30 slots and --checkpoint-slots is
+              # ENGINE-ONLY — no FORM arm exists and none is
+              # commissioned, the §D34 prefill-room-gate class. Gates at
+              # the UNTOUCHED 120Gi pair: node-gate demand 77.87 + ~30
+              # ~= 107.9 against the 128.05 lane-less print; cgroup room
+              # ~= 118 fits; PIN: the live print sits 88.19 with slack
+              # 31.8, the raise moves the expectation to a ~102.2 class
+              # with slack ~= 17.8 >= 4; requests 142.60/172.65
+              # unchanged; boot +~1-3 s arena pin (estimate). fn and
+              # radiance-i4r tiers STAY 16384 BY RULING (O2-alt trio-
+              # symmetric declined; do not harmonize): the fleet is two-
+              # tier now — five lanes at 16384, this lane at 30720,
+              # radiance-flash-tp1 authors no tier by its streaming gate.
+              # The D12 mirror above therefore holds for the host POOL,
+              # not the tier; U-41 (the O3-only pre-sync read) is not
+              # needed for this row. The boot print adjudicates.]
               - name: RADIANCE_PREFIX_CACHE_MIB
-                value: "16384"
+                value: "30720"
               # [2026-12-03 cf-161 D26 — TTL 0 (owner "keep until memory
               # wanted"; rad_core.h:1149-1151): this lane's finished long
               # conversations are exactly the retention the ruling funds.]
@@ -3785,6 +3906,12 @@ radiance-long-context:
               # EXPECTATIONS off the same arithmetic; the boot print
               # adjudicates the row, and the >= 4 GiB PIN law only gains
               # slack from the smaller store.]
+              # [2026-12-06 cf-161 D38 — owner ruling O2, dated: the tier
+              # clause of that D36 recitation is the D36-era posture — the
+              # tier byte above moved to 30720 this wave (the park-tier
+              # raise); the host pool 24576 stays UNTOUCHED by ruling, and
+              # the D37 store term above is untouched too (the store stays
+              # engine-auto 30).]
               - name: RADIANCE_NGRAM_PLACEMENT
                 value: ram
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
@@ -3819,6 +3946,11 @@ radiance-long-context:
               # wants ~= 94.3 GiB node-available (the U-39 ordering rider at the
               # replicas block is the owner leg), the cgroup face passes at this
               # pair. Host pool 24576 + prefix tier 16384 UNTOUCHED per ruling.
+              # [2026-12-06 cf-161 D38 — owner ruling O2, dated: that tier
+              # clause is the D36-era posture; the depth lane's tier byte now
+              # reads 30720 (the park-tier raise, EXPLORE §D38 — the pair
+              # here is UNMOVED at 120Gi and the gate demand 77.87 + T with
+              # T ~= 30 still passes this cgroup face).]
               # The co-boot rows above only grow (fn + this lane 110 + 120 +
               # ~25; radiance-i4r + this lane 120 + 120 + ~25) — every
               # no-co-boot verdict stands and claims close them first. The

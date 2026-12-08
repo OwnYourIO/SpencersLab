@@ -5,7 +5,7 @@
 apiVersion: v2
 name: radiance
 version: 2026.12.21
-appVersion: "2.4.1"
+appVersion: "2.6.0"
 dependencies:
 # The repo app-template idiom: the single dep bundles the common chart
 # internally (which generates no k8s objects of its own), so the workload

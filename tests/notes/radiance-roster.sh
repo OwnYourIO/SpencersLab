@@ -111,8 +111,24 @@ SERVED_ID_ENV="RADIANCE_SERVED_ID"
 # clears only on a DRAINED node (160 <= 172.65); the schedule law is unchanged
 # (EXPLORE §D36 census). The T4 needles keep matching byte-for-byte — the note
 # now carries the 120Gi cell and these corrections verbatim (dev lane's file).]
-Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=40Gi/40Gi"
-          "radiance-flash-tp1=110Gi/110Gi" "radiance-q27-tp2=40Gi/40Gi")
+# [2026-12-07 cf-161 D39-B, dated: owner ruling B ("Do 20GB") SPLITS the q27
+# row — request 20Gi beside the held 40Gi limit, the fleet's first ruled
+# non-uniform pair; the guard-side cells re-pin here and the T2 comparison
+# logic stays byte-identical. The note's q27 row head cell is the ruling's
+# mirror (the mrow arm binds it to the table) — the note-cite leg rides the
+# note lane's file, named in the TEST handoff. SCOPE AMENDMENT (DECISIONS D39):
+# the -tp2 row takes the same split via a follow-on DEV micro-lane; these cells
+# re-pin on the next test-lane touch. [2026-12-07 TEST-micro, dated: LANDED —
+# both moved cells re-pin below together with the python twin table, the full-
+# check loop and the c05 pair arm; radiance-q27-i4r joins the twin tables at
+# the same touch (see the loop header).]]
+Q9_PAIRS=("radiance=110Gi/110Gi" "radiance-q27=20Gi/40Gi"
+          # [2026-12-07 cf-161 TEST-micro, dated: the array is the bash twin of
+          # radiance_testlib.Q9_PAIR_TABLE (bash-twin law); the -tp2 cell splits
+          # and the -q27-i4r row joins with the lane's binding below,
+          # trio-symmetric.]
+          "radiance-flash-tp1=110Gi/110Gi" "radiance-q27-tp2=20Gi/40Gi"
+          "radiance-q27-i4r=20Gi/40Gi")
 PREMISE_TERMS=("139.7" "137.5" "112.5")
 
 checks=0
@@ -170,8 +186,23 @@ def pool_of(key):
 # cf-160 batched Q9 pair table (C02 AC5): lane -> (requests, limits) strings.
 # [2026-12-03 D27: trio pairs 40Gi/40Gi by the owner band ruling (D27) — the
 # 24Gi cells were the era; the live gpu values ship 40Gi and T2 re-derives.]
-Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("40Gi", "40Gi"),
-      "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("40Gi", "40Gi"),
+# [2026-12-07 cf-161 D39-B, dated: the q27 row is the owner-ruled SPLIT
+# ("Do 20GB") — 20Gi requests / 40Gi limits, per-column already the shape of
+# this dict; T2's tree read re-derives. The -tp2 cell is uniform at today's
+# bytes; the D39 scope amendment's split re-pins it on the next test-lane
+# touch, together with the bash Q9_PAIRS row above and the python twin table.
+# [2026-12-07 cf-161 TEST-micro, dated: LANDED — the -tp2 cell below splits to
+# 20Gi/40Gi with its -q27 sibling, and radiance-q27-i4r joins the dict with
+# its loop binding (the i4r-row question the DEV micro handed this lane is
+# settled BIND, not grammar-arm-only: the amendment made the lane a ruled
+# split, and an unbound row is exactly the drift class a split needs policed;
+# the trio shares one band law so T2 checks all three lanes identically — the
+# relocation p4 already names all three; the note row was pre-pinned to the
+# split bytes by the DEV micro, so the binding verifies rather than asks).]]
+Q9 = {"radiance": ("110Gi", "110Gi"), "radiance-q27": ("20Gi", "40Gi"),
+      "radiance-flash-tp1": ("110Gi", "110Gi"), "radiance-q27-tp2": ("20Gi", "40Gi"),
+      "radiance-q27-i4r": ("20Gi", "40Gi"),   # [2026-12-07 TEST-micro, dated:
+      # the trio's fifth-row join at the amendment touch — see the header rider]
       # rework C03 (D12): fn's flash KV sibling mirrors fn's pair exactly;
       # C04: the depth lane mirrors it too (same pack/pool/posture — the
       # doubled window prices what a context COSTS, not the admitted band).
@@ -212,8 +243,13 @@ errs = []
 rows = {}
 # radiance-i4r joined the full-check loop at rework C03 and radiance-
 # long-context at C04 (subtrees on the tree — cells bind to tree reads, not
-# to prose memory).
+# to prose memory). radiance-q27-i4r joins at the [2026-12-07 cf-161
+# TEST-micro] touch: the D39-B scope amendment split its pair, the lane block
+# has been a gpu-tree byte since cf-161 landed it, and the trio symmetry the
+# ruling names wants all three trio lanes value-bound (the fp_row grammar arm
+# below stays as the branch-pending fallback its era built, never silent).
 for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
+            "radiance-q27-i4r",
             "radiance-i4r", "radiance-long-context"):
     rows[key] = lane(doc, key)
 
@@ -275,6 +311,9 @@ for key, want in rows.items():
 
 # cf-161 q27-i4r (the rebased fifth, landed cf-161 round one): row-check with
 # the branch-pending arm kept as the tree-read fallback. Never silent.
+# [2026-12-07 cf-161 TEST-micro, dated: since the loop binding above, this arm
+# is the SECOND check on the row, not the only one — the value columns ride
+# T2 proper now; the grammar stays for the branch-pending era it was built in.]
 fp_row = find_row("radiance-q27-i4r")
 if fp_row is None:
     errs.append("no roster table row names 'radiance-q27-i4r' — every landed claimant carries its row (cf-160 C02 era: this grammar held even while the lane was branch-pending)")
@@ -349,7 +388,7 @@ if want t2; then
   rc=0
   check_rows "$NOTE" || rc=$?
   case "$rc" in
-    0) ok "T2: every roster row matches services/gpu/prod/values.yaml (claim counts, replicas, served ids AND the batched-Q9 memory pairs re-derived from the new home; strata verified ABSENT from the gpu pool; the fifth lane grammar-pending — AC1/AC5)" ;;
+    0) ok "T2: every roster row matches services/gpu/prod/values.yaml (claim counts, replicas, served ids AND the batched-Q9 memory pairs re-derived from the new home; strata verified ABSENT from the gpu pool; all seven claimant lanes value-bound since [2026-12-07 D39-B TEST-micro] — the fifth-lane grammar arm stays as the branch-pending fallback — AC1/AC5)" ;;
     *) fail "T2: the roster table drifted from the shipped gpu values (diagnostics above) — C02 AC5 counts against the new tree" ;;
   esac
 fi

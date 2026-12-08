@@ -652,14 +652,19 @@ def test_c03_render_holds_the_pinned_invariants(key, release):
     # fixture exactly as before. fn's ruled band equals its fixture byte, so for
     # fn this is the identical law; for q27 it is the dated move, pinned here and
     # at its authored-scalar home (test_d10) — never silently free.]
-    ruled_mem = R.Q9_PAIR_TABLE[key][0]
+    # [2026-12-07 cf-161 D39-B, dated: the q27 row is now a SPLIT pair — each
+    # rendered side is checked against its OWN table column, the uniform rows
+    # (fn here) pass through unchanged.]
+    ruled_pair = R.Q9_PAIR_TABLE[key]
     for m in ("requests", "limits"):
+        want_mem = ruled_pair[0] if m == "requests" else ruled_pair[1]
         wres = dict((wctr.get("resources", {}) or {}).get(m) or {})
         gres = dict((gctr.get("resources", {}) or {}).get(m) or {})
-        assert gres.get("memory") == ruled_mem, (
+        assert gres.get("memory") == want_mem, (
             f"C03 invariance [{release}]: render memory {gres.get('memory')!r}, want the ruled "
-            f"band {ruled_mem!r} (Q9_PAIR_TABLE; [2026-12-03 D27] moved q27 24Gi -> 40Gi by owner "
-            "ruling — the fixture byte is era, the table is law)"
+            f"band {want_mem!r} (Q9_PAIR_TABLE; [2026-12-03 D27] moved q27 24Gi -> 40Gi by owner "
+            "ruling; [2026-12-07 D39-B] split the pair to 20Gi requests / 40Gi limits — the "
+            "fixture byte is era, the table is law)"
         )
         wres.pop("memory", None)
         gres.pop("memory", None)

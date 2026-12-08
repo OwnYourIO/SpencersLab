@@ -84,7 +84,7 @@ default any more, so read the lane you installed:
                      carries its seqs cap at 3, not 4 — the line stays
                      authored (3 is below the fallback 8) and the lane's
                      bar follows it; nothing else in this row moves.]
-  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.] [2026-12-06 cf-161 D37 owner ruling, dated: this lane's seqs cap steps 4 -> 3 — the line stays authored (3 is below the fallback 8), its receipt bar follows to 3, and the checkpoint store this boot expects is ~30 slots at the printed 10-a-sequence rate (~3.30 GiB, pin class ~= 92.7 GiB) where the D36 read priced 40 / 4.40 at seqs 4; every one of those is an EXPECTATION and the boot print adjudicates it.]
+  radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.] [2026-12-06 cf-161 D37 owner ruling, dated: this lane's seqs cap steps 4 -> 3 — the line stays authored (3 is below the fallback 8), its receipt bar follows to 3, and the checkpoint store this boot expects is ~30 slots at the printed 10-a-sequence rate (~3.30 GiB, pin class ~= 92.7 GiB) where the D36 read priced 40 / 4.40 at seqs 4; every one of those is an EXPECTATION and the boot print adjudicates it.] [2026-12-06 cf-161 D38 owner ruling O2, dated: this lane's tier byte moves 16384 -> 30720 (the park-tier raise for 10 offloaded sessions, DECISIONS D38) — the store row above is unmoved (the store stays engine-auto 30 slots — tier-blind, and the cap that sizes it is UNMOVED by this wave), but the PIN expectation grows with the tier term: the live boot read 88.19 at the 16 GiB tier, so the raised tier expects a ~102 class pin, the >= 4 GiB slack ~17.8 inside the UNMOVED 120Gi pair; print adjudicates.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
@@ -117,6 +117,18 @@ is DATA, not FORM — the chart renders no byte of a memory pair, every lane
 keeps the same optional-channel law. All seven lanes now author 16384
 (flash-tp1's tier stays absent by its streaming gate) with TTL 0, the
 D26-era "waits for an owner band move" note closed same-day by D27]
+[2026-12-06 cf-161 D38 owner ruling O2, dated: the "all seven author 16384"
+sentence above is the D27-era fleet record — the fleet is TWO-TIER now:
+FIVE lanes keep 16384 (fn, radiance-i4r, the q27 trio), radiance-
+long-context authors 30720 (the park-tier raise for 10 offloaded
+sessions; DECISIONS D38; the lane comments in
+services/gpu/prod/values.yaml carry the arithmetic once), and
+radiance-flash-tp1 still authors no tier byte by its streaming gate —
+five plus one plus one is the seven-lane count. The size byte was never
+an authored leaf while it pair-moved; it IS one now on the
+fn<->long-context pair — radiance_testlib.FLASH_PAIR_LAW carries that as
+DATA. The channel's OPTIONAL FORM law is
+unchanged.]
 [2026-12-05 cf-161 D33 + D34 owner rulings, dated — the fold's VALUE-LEAF
 SET after two waves: D33 authored the lane's own RADIANCE_NGRAM_PLACEMENT
 (ram), a value leaf joining; D34 then RETIRED the lane's seqs env (the
@@ -157,6 +169,14 @@ an owner DATA re-rule, the suite's pair rows re-pin in the test lane.]
 [2026-12-06 cf-161 D37 owner ruling, dated: the fifth leaf's VALUE steps
 4 -> 3 with the sibling lane's; the FIVE-difference set and the fold's
 refusal of a sixth are unchanged — the digit is data, the leaf set is law.]
+[2026-12-06 cf-161 D38 owner ruling O2, dated — the era chain of THAT rider
+is what moved, not its law: the depth pair's leaf set is DATA and has grown
+since the FIVE print above — the ngram-ram leaf joined at D36 and the
+prefix-cache-mib leaf joins at D38 (lc authors 30720 while fn keeps 16384,
+the park-tier raise, DECISIONS D38). The live authored count for this pair
+is carried in radiance_testlib.FLASH_PAIR_LAW (authored 6 -> 7, the TEST
+lane's re-pin; EXPLORE §D38); the refusal law itself — an UNruled leaf is
+a smuggled per-lane arm — is unchanged.]
 The chart
 knowing nothing about any of these pairs is the law, not an accident: a
 per-lane dtype arm in the FORM would be a lane's profile duplicated into the
@@ -342,6 +362,15 @@ fold sees one fallback-composed seqs byte on every lane; by the D-16
 per-lane law that lane's receipt bar resolves 8 from the fallback and the
 boot print adjudicates (derived M ~8.4). The
 12-era and 20-era wording above stands as dated record.]
+[2026-12-06 cf-161 D38 owner ruling O2, dated: this page's KV-retention
+sentence above — "the host tier's size moves 4096 -> 16384 on the three
+110Gi-class flash lanes" — is the D26-era record read forward: the depth
+lane now stands ALONE off the family tier, 30720 by the park-tier raise
+for 10 offloaded sessions (DECISIONS D38; EXPLORE §D38 prices it — 8.2275
+KiB/token print-exact, ~2.04M -> ~3.82M parkable tokens, the live 88.19
+pin leaving the UNTOUCHED 120Gi pair's gate faces green). fn and
+radiance-i4r keep 16384 BY RULING; the q27 trio and the absent-byte law
+do not move at all.]
 [2026-12-05 cf-161 D35 owner ruling, dated: the uniform-8 era is same-week
 record — BOTH 110+-class lanes, radiance-i4r and radiance-long-context,
 now AUTHOR seqs 4 (below the fallback, so the ENV_DEFAULTED/D-20 law

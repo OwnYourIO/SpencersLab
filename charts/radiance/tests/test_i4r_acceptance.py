@@ -120,6 +120,10 @@ def test_c03_roster_note_publishes_the_acceptance_criterion():
 # admission ruling D24 adds a THIRD authored leaf to the i4r pair (its seqs
 # 12) — the fold leg names the ruled leaf set as DATA; this banner keeps the
 # shipped C03 pair's count as its historical wording.]
+# [2026-12-06 owner ruling D38, dated: the two counts above are era — the rows
+# now read 4 (fn↔radiance-i4r, unchanged) and 7 (fn↔radiance-long-context, the
+# park-tier raise authored the depth lane's prefix-cache-mib). Still pair-scoped
+# DATA, still no generalized fleet count — the law this banner guards is unchanged.]
 # =============================================================================
 
 import yaml  # noqa: E402  (module-top imports above predate this append)
@@ -297,7 +301,9 @@ def test_c04_long_context_pair_fold_kv_ctx_rope_and_identity():
     """C04 AC1: the fn↔radiance-long-context pair deltas are the THREE value
     leaves (kv, ctx) + the ROPE leaf present on the variant side only (a
     present-vs-absent byte is structural, never a value delta) — FOUR authored
-    differences counting identity (D1/D2)."""
+    differences counting identity (D1/D2). [2026-12-06 owner ruling D38, dated:
+    five value leaves now — kv, ctx, seqs, ngram, prefix-cache-mib — plus rope
+    and the folded identity, the ruled seven; the body riders carry the chain.]"""
     # [2026-12-05 owner ruling D35, dated]: seqs 4 authored (capacity cap) adds
     # the max-num-seqs value leaf (fn 8 <-> lc 4) — five authored differences,
     # the rope byte stays the only structural (added) leaf.
@@ -310,18 +316,26 @@ def test_c04_long_context_pair_fold_kv_ctx_rope_and_identity():
     # [2026-12-06 cf-161 D37, dated: the seqs digit rides the constant (3 now,
     # fn 8 <-> lc 3) — the six authored differences and the leaf sets stand;
     # the "seqs 4" wording above is the D35-era print.]
+    # [2026-12-06 owner ruling D38, dated — the SAME data channel the D36 rider
+    # rode: the park-tier raise authors --prefix-cache-mib 30720 on the depth
+    # lane while fn keeps the fleet 16384, so a PAIRED prefix-cache-mib value leaf
+    # joins and the authored count moves six -> seven (5 value leaves + the rotary
+    # added leaf + identity). The values below derive from the two ruled profiles;
+    # the leg's "THREE value leaves" name stays the C04 era, this rider is the law.]
     _fold_leg(FN_LANE_KEY, R.LONGCTX_APP_NAME,
               {"kv-cache-dtype": ("i8", R.LONGCTX_KV_DTYPE),
                "max-model-len": (str(R.I4R_CTX), str(R.LONGCTX_CTX)),
                "max-num-seqs": (R.MAX_NUM_SEQS_DEFAULT, R.LONGCTX_MAX_NUM_SEQS),
                "ngram-placement": (R.FULL_PROFILE["--ngram-placement"],
-                                   R.LONGCTX_NGRAM_PLACEMENT)},
+                                   R.LONGCTX_NGRAM_PLACEMENT),
+               "prefix-cache-mib": (R.FULL_PROFILE["--prefix-cache-mib"],
+                                    R.LONGCTX_PREFIX_CACHE_MIB)},
               {"rope-scaling"},
-              "same pack, depth lane: the ruled six authored differences, the rotary the "
-              "only added leaf (chunks/C04.md + D35 + D36)")
+              "same pack, depth lane: the ruled seven authored differences, the rotary the "
+              "only added leaf (chunks/C04.md + D35 + D36 + D38)")
     law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
     assert law["value_leaves"] == {"kv-cache-dtype", "max-model-len", "max-num-seqs",
-                                   "ngram-placement"} \
+                                   "ngram-placement", "prefix-cache-mib"} \
         and law["added_leaves"] == {"rope-scaling"}
     diff = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME)
     rope_vals = [v for p, v in diff["only_var"].items() if p == ROPE_LEAF]
@@ -338,7 +352,12 @@ def test_c04_long_context_pair_plants_redden_both_ways():
     the ngram axis below; 2026-12-05 D36, dated: the ngram plant became RULED
     data in turn — the depth lane authors ram now — and the outside-set plant
     moved again, to the host-pool axis (U-40). [2026-12-06 cf-161 D37: the
-    seqs leaf stays declared at 3 — the digit moves, the sets do not.]]"""
+    seqs leaf stays declared at 3 — the digit moves, the sets do not.]
+    [2026-12-06 owner ruling D38, dated: the park-tier raise moved the prefix-
+    cache tier INTO this pair's declared set (fn 16384 <-> lc 30720), so the
+    tier is no longer a smuggle candidate; the host-pool axis stays the outside-
+    set plant — it is still the most-frozen byte the pair declares no leaf for,
+    exactly as the paragraph below recites.]]"""
     law = _law((FN_LANE_KEY, R.LONGCTX_APP_NAME))
     no_rope = R.pair_fold_diff(FN_LANE_KEY, R.LONGCTX_APP_NAME,
                                var_env={"RADIANCE_ROPE_SCALING": None})
@@ -394,7 +413,10 @@ def test_flash_pair_delta_sets_are_pair_scoped_data():
     TP2 pair (q27↔q27-TP2, ruled 3 authored differences) joins as DATA per
     chunks/C04.md ("the set is DATA in the testlib, not an `if lane ==`
     branch"); the generalized all-pairs walk with the ruled counts lives in
-    test_tp2_variants (C04 Tests)."""
+    test_tp2_variants (C04 Tests). [2026-12-06 owner ruling D38, dated: the
+    depth pair's set spelled now is kv + ctx + seqs + ngram + prefix-cache-mib
+    values + the rope added leaf — the "kv+ctx+rope" above is the C03-era shape;
+    still derived from the map, still no generalized fleet count.]"""
     law = R.FLASH_PAIR_LAW
     assert len(law) == 4, f"four sibling pairs share the fold law, found {sorted(law)}"
     sizes = {pair: (len(v["value_leaves"]), len(v["added_leaves"])) for pair, v in law.items()}
