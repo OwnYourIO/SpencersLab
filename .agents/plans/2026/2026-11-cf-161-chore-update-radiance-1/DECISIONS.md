@@ -1059,3 +1059,115 @@ MemAvailable >~100) + six-point PRE-LEG read.
   110+-class boot) and SEVEN of EIGHT rest at 0. D40's 'first LANDING COMMIT carries
   replicas 1' rider stays as dated history — it happened, the boot print is what closed
   it — and this park is its sequel, not a correction of it.
+
+## D43 (2026-12-08) — owner: q27 regular drops to the v4 i4r rung
+
+- **Owner request 2026-12-08, 'drop the 27b regular model to i4r', executed on the
+  `radiance-q27` lane alone.** The pack re-read first (the D40/D42 law: bytes before
+  prose): `StillDeadcode/qwen3.8-27b-iqr-v4` publishes a 15-file `.rad` ladder whose
+  4-bit band is a THREE-rung sub-ladder, so the word 'i4r' names a band, not a file —
+  `qwen3.8-27b-iq4r-s-v4.rad` 16,512,413,696 B (4.142 bpw / KL 0.00643 / top-1
+  97.12 %), `qwen3.8-27b-iq4r-v4.rad` 17,626,689,536 B (4.473 / 0.00444 / 97.69 %),
+  `qwen3.8-27b-iq4r-l-v4.rad` 18,700,496,896 B (4.793 / 0.00297 / 98.07 %), each with
+  its own lfs oid. The wave's decision rule (one unambiguous match proceeds, several
+  stop for the owner) therefore fired; asked in-session, the owner chose the band's
+  LARGE rung: **`qwen3.8-27b-iq4r-l-v4.rad`, lfs sha256
+  `d57d1428218e20a4cd578c3e286f30a2e566e589c832bf5004f49e164cb48ae4`** — not the
+  plain rung the card's own `--tp 1` serve example names and this run recommended.
+  The same shape sits on the q435 card, and there the fleet took the plain rung;
+  here the owner overrode the precedent, so the rung word may never be re-derived
+  from a band name again.
+- **The four bytes** (`services/gpu/prod/values.yaml`, `radiance-q27:` subtree):
+  `modelPath`, env `RADIANCE_MODEL_PATH`, `radianceFetch.url`, `radianceFetch.lfsSha`
+  all move to that file (the fetch block carries no size scalar — the FORM's
+  verification envelope is sha-only, so three paths and one sha are the whole byte
+  set). Weights 27.58 → 17.42 GiB: 29,618,270,208 / 1,073,741,824 = 27.58,
+  18,700,496,896 / 1,073,741,824 = 17.42, and the difference
+  10,917,773,312 / 1,073,741,824 = 10.17 GiB back on the shared claim. The lane
+  parks at replicas 0, so the cost is one 17.42 GiB fetch at the next owner
+  scale-up, then the `$LFS_SHA`-keyed marker skips it.
+- **Why.** The owner's testing posture: this lane is the next hand-scale boot on the
+  W7900, and at the unchanged 262144 window the iq8r rung priced 27.58 + ~16.0
+  ≈ 43.58 GiB against the card's ~44.7 usable — the borderline the C04 rider
+  recorded. The ruled rung prices 17.42 + ~16.0 = 33.42 and leaves ~11.3 GiB of
+  face. The trade is quality for headroom, priced by the card's own private-split
+  ladder (4.793 bpw / KL 0.00297 / top-1 98.07 % against iq8r-v4's 8.040 / 0.00046
+  / 99.22 %); no throughput or capacity gain is claimed — the zero-W7900-perf-data
+  law (RESEARCH §6, 2/10) is untouched and the boot print still adjudicates.
+- **Drafter channel unchanged.** Every rung of this card merges the
+  `z-lab/Qwen3.8-27B-DFlash2` block-diffusion drafter, and the card states its
+  channel verbatim: 'Its linears are OCP-MXFP4; its vocabulary head is 2-bit codes,
+  and the engine rescores their top 32 candidates against the model's own head' —
+  the encoding ROUND 8 proved has a device row on this card. So the drafter stays
+  ON and no `RADIANCE_NUM_SPECULATIVE_TOKENS` byte is authored (the flag does not
+  own an in-pack drafter, §R19-Q5). The card's `--kv-cache-dtype fp8` serve byte is
+  NOT copied: fp8 is refused for both shipped families (chart KV dtype law).
+- **Stays untouched, proven by the render and not by intent:** kv `i8`, ctx
+  `262144`, the 20Gi request / 40Gi limit Burstable band, the `amd.com/gpu-w7900`
+  1/1 claim pair, cpu 8, `replicas 0`, served id `qwen3.8-27b-radiance`, its
+  catalog trio 8/4/0, the llama-swap peers hop plus its evidence file, and the
+  chart-default render. `radiance-q27-tp2` and `radiance-q27-i4r` keep their
+  retired `iq8r-dflash` pack bytes — the trio move and U-53's same-file TP2 A/B
+  remain owner-owned (owner-optional, as D40 left them). The superseded iq8r-v4
+  file stays on the shared llama-swap claim serving no lane until the owner's U-3
+  df-check deletes it; the face census rider sits at the q435 lane's block.
+- **Receipts.** `pytest charts/radiance/tests -q` 418 passed (no param-count
+  shift); `pytest charts/llama-swap/tests -q` 521 passed / 9 skipped, which is the
+  proof the llama-swap side needed no move (the serve id did not change); the eight
+  CI guards rc 0, `surface.sh` 9 ok + M9 ok, `receipt_gate --commands` rc 0 and
+  `--gate` rc 1 on its eight designed absences; of the eight CI-shape lane renders
+  exactly one moved (q27) and seven are byte-identical to their HEAD renders.
+
+## D44 (2026-12-08) — owner ruling: fleet image 2.7.0 (gfx1100 kernel close)
+
+- **Owner ruling 2026-12-08 (DECISIONS '## ROUND 10 verdict' + RESEARCH ROUND 10):
+  bump the radiance fleet image 2.6.0 -> 2.7.0 so the parked q435 lane can boot.**
+  2.7.0 closes BOTH gfx1100 kernel gaps that gated the q435 (qwen4-35b-a3b) boot at
+  2.6.0 — (a) the trellis MoE row `moe_gemm_iqr`, behind `#ifdef R3D_EXPERT_IQR`
+  compiled only when `gfx1100` rode `R3D_GPU_TARGETS` (the gate now removed / the
+  target bundled for gfx1100), and (b) the `gqa8/bs4` gated-attention row (libhalo's
+  `attn_decode_ghq_h256_gqa8_bs4` page row now served on libr3d for gfx1100).
+  Upstream **#989** is the same-file boot; U-58 closes at this bump.
+- **STEP 0 digest truth (the D39 ledger law — both digests, verified live off the
+  Docker Hub API 2026-12-08).** Token flow auth.docker.io -> `/v2/stilldeadcode/
+  radiance/manifests/2.7.0` with the OCI-index + docker-list Accept pair. The two
+  identities, recorded in the D39 grammar in `charts/radiance/values.yaml`:
+  **amd64 IMAGE MANIFEST `sha256:f5f8d668324d6c36366ebe2a0664a303711ace06fe5e38bdeb68cceb6951a890`**
+  (the pin form, `radiance:2.7.0@sha256:f5f8d66...`) and **tag INDEX
+  `sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14`**.
+  The index digest matches the ROUND 10 quote (bb04d773). Both API reads returned
+  matching `Docker-Content-Digest` headers (index GET + the amd64 manifest GET by
+  its own digest); the two-digest ledger shape (manifest + index) is confirmed.
+- **The bytes — single composing site + G6 coupling.** `charts/radiance/values.yaml`
+  `tag: "2.6.0" -> "2.7.0"` at the one image line (the lane subtrees carry NO image
+  override — one byte moves all eight releases), the digest pair swapped to the 2.7.0
+  values, and a dated D44 ledger rider (the 2.6.0 pair faa9d6fd/b613c282 retired as
+  CLOSED provenance, named bare-hex so it stays outside the ban-needle match). The
+  D2 ledger intro stays byte-unchanged (the D39 grammar). Coupling bytes move with
+  it: `Chart.yaml appVersion "2.6.0" -> "2.7.0"` (appVersion tracks the engine tag
+  per `test_contract`), `services/monitoring/prod/values.yaml` radiance dashboard
+  url `raw/tag/v2.6.0 -> raw/tag/v2.7.0` (v2.7.0 raw URL verified HTTP 200 upstream
+  before the bump). Test authorities re-pinned to the values ledger (its mirror):
+  `radiance_testlib` IMAGE_TAG/AMD64_IMAGE_MANIFEST/INDEX_DIGEST, and the 2.6.0 pair
+  faa9d6fd/b613c282 added to REFUSED_IMAGE_DIGESTS (the ban set grows with the tag;
+  every tooth kept). `Chart.yaml version` (calendar) is NOT touched — CI credit.
+- **Why (boot + cost).** The fleet bumps so the parked q435 lane can boot; the pack
+  is already staged on the face so its re-boot fetches zero. The sync that carries
+  the image leaf bounces all eight lanes (strategy Recreate) — including the serving
+  `radiance-long-context` lane (one dispatch-502 window) — and self-heals the
+  hand-scaled `radiance-q27` back to `replicas: 0`, which frees the single W7900 for
+  the q435 lane (the switch law: a hand scale is re-applied over by the sync). The
+  q435 re-boot itself is an owner scale act (separate from the bump), the pack already
+  staged, so zero fetch. The D43 q27 iq4r-l rung (17.42 GiB) rides the same sync.
+- **Receipts.** `helm lint`/`helm template charts/radiance` rc 0; the eight CI-shape
+  lane renders all carry `radiance:2.7.0` and, per lane, the image line is the ONLY
+  delta vs the D43 head (img-diff 2 lines = 1 removed + 1 added, other-diff 0);
+  `services/gpu/prod/values.yaml` is a ZERO-DIFF file (the image is a chart-value
+  leaf, not a lane byte); the GPU appset render is byte-identical to D43 and the
+  monitoring appset render differs on the single dashboard-url line; `pytest
+  charts/radiance/tests -q` 418 passed; `pytest charts/llama-swap/tests -q` 521 passed
+  / 9 skipped; the seven radiance/gpu bash guards rc 0 (relocation reports 8 ok);
+  `surface.sh` 9 ok + `M9` ok (M8[C05] the pre-existing quoted red, untouched);
+  `receipt_gate --commands` rc 0 / `--gate` rc 1 on its eight designed absences;
+  `npx aislop ci --changes` 0 errors / 0 warnings; bracket census net-0; the two
+  `.jsonc` surfaces untouched.

@@ -363,15 +363,26 @@ IMAGE_REPO = "docker.io/stilldeadcode/radiance"
 # CLOSED-provenance ledger law; the coupling bytes (Chart.yaml appVersion,
 # services/monitoring dashboard url) move per the G6 one-commit law — the D39
 # wave carries them in its follow-on dev leg.]
-IMAGE_TAG = "2.6.0"
-AMD64_IMAGE_MANIFEST = "sha256:faa9d6fdc7cccf7dd180270893461c48e81061db1df3e2df60a49045daaf8f6a"
-INDEX_DIGEST = "sha256:b613c28243102b0f748582cd52a9bdac086789f50e0d5ff370016fd152a39c4e"
+# [2026-12-08 cf-161 D44, dated — owner ruling: the pin trio moves 2.6.0 ->
+# 2.7.0 fleet-wide so the parked q435 lane can boot. RESEARCH round 10: 2.7.0
+# closes both gfx1100 kernel gaps that gated the q435 boot at 2.6.0 (the trellis
+# MoE row's R3D_EXPERT_IQR gate and the gqa8/bs4 gated-attention row), upstream
+# #989 same-file boot. The bytes below are re-READ from charts/radiance/values.yaml
+# (Docker Hub index bb04d773 + amd64 manifest f5f8d668, verified live 2026-12-08)
+# — the values ledger stays the authority, this is its mirror; the 2.6.0 trio
+# faa9d6fd/b613c282 retires to the ban needles below; coupling bytes (Chart.yaml
+# appVersion, services/monitoring dashboard url) ride the G6 one-commit law here.]
+IMAGE_TAG = "2.7.0"
+AMD64_IMAGE_MANIFEST = "sha256:f5f8d668324d6c36366ebe2a0664a303711ace06fe5e38bdeb68cceb6951a890"
+INDEX_DIGEST = "sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14"
 # The retired 1.17.0 and 2.4.1 digests: ban needles — the digest ledger must
-# name the 2.6.0 pair above, never these (C02 AC3; [2026-12-07 cf-161 D39-A,
+# name the 2.7.0 pair above, never these (C02 AC3; [2026-12-07 cf-161 D39-A,
 # dated: the 2.4.1 pair joined the needles as its tag closed — short-prefix
 # form, so the chart's D39 rider naming 31011253/35eeee19 as retired provenance
-# stays outside the needle match by design]).
-REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3", "sha256:31011253", "sha256:35eeee19")
+# stays outside the needle match by design] [2026-12-08 cf-161 D44, dated: the
+# 2.6.0 pair faa9d6fd/b613c282 joined the needles as its tag closed; the chart's
+# D44 rider names it bare-hex, so it stays outside the needle match by design]).
+REFUSED_IMAGE_DIGESTS = ("sha256:6fb0e99b", "sha256:c2acbaa3", "sha256:31011253", "sha256:35eeee19", "sha256:faa9d6fd", "sha256:b613c282")
 
 # The peer URL the NOTES print + C04's evidence consume (appset name
 # derivation: serviceName + appName (gpu + radiance since cf-160 C02), no
@@ -411,13 +422,20 @@ Q27_SERVED_ID = "qwen3.8-27b-radiance"       # honest-id law (D7 pattern): the s
 # owner-optional) — so the family now serves TWO packs and the shared pack
 # constant splits: the Q27_* set below is the q27 lane's OWN (v4) pack, and
 # Q27_DFLASH_* below is the retired file the two TP2 siblings still serve.
-Q27_MODEL_PATH = "/models/radiance/qwen3.8-27b-iq8r-v4.rad"   # the chart's model dir idiom;
+# [2026-12-08 cf-161 D43 — PACK RUNG DROP BY OWNER RULING, dated, annotate never
+# rewrite: the same lane moves again inside the same card — to that ladder's
+# i4r rung at its large (-l) depth, qwen3.8-27b-iq4r-l-v4.rad. The card publishes
+# a 15-rung ladder whose 4-bit band is three files (plain, -s and -l), so the rung
+# word alone does not name a byte and the four pack constants below are the pin.
+# Only Q27_* moves: Q27_DFLASH_* and the two TP2 siblings' pack bytes stay as D40
+# left them, so the family still serves two packs and the split stays load-bearing.]
+Q27_MODEL_PATH = "/models/radiance/qwen3.8-27b-iq4r-l-v4.rad"   # the chart's model dir idiom;
 #                                             # the anchor trap runs in REVERSE here: the
 #                                             # overlay carries the path LITERALLY
 Q27_PACK_REPO = "StillDeadcode/qwen3.8-27b-iqr-v4"
-Q27_PACK_FILE = "qwen3.8-27b-iq8r-v4.rad"
-Q27_PACK_BYTES = 29_618_270_208              # ~27.58 GiB (exact quotient; HF tree API)
-Q27_PACK_LFS_SHA = "474cb9fc49714a56455a26c0ab3049bd029dc1abae31e4eb9cc66026f0edf04d"
+Q27_PACK_FILE = "qwen3.8-27b-iq4r-l-v4.rad"
+Q27_PACK_BYTES = 18_700_496_896              # ~17.42 GiB (exact quotient; HF tree API)
+Q27_PACK_LFS_SHA = "d57d1428218e20a4cd578c3e286f30a2e566e589c832bf5004f49e164cb48ae4"
 Q27_PACK_URL = f"https://huggingface.co/{Q27_PACK_REPO}/resolve/main/{Q27_PACK_FILE}"
 
 # The retired iq8r-dflash file: still SERVED by radiance-q27-tp2 and radiance-
@@ -2648,6 +2666,15 @@ FLASH_PAIR_LAW = {
                                        # (the pair genuinely differs on model now),
                                        # not a weakened check: a planted ctx or kv
                                        # move is still outside this declared set.]
+                                       # [2026-12-08 cf-161 D43, dated — the q27
+                                       # member moved its pack again (iq8r-v4 ->
+                                       # iq4r-l-v4) while this sibling kept the
+                                       # dflash file, so the row's shape is
+                                       # unchanged: {tp, model} value leaves, one
+                                       # added leaf, authored 4. The model leaf
+                                       # stays a delta by the SAME mechanism, and
+                                       # the leg compares rendered values, so the
+                                       # new byte needs no data move here.]
                                        },
     # [2026-12-02 owner ruling, dated]: the lane authors RADIANCE_MAX_NUM_SEQS
     # 12, 20 since [2026-12-03, D26: the session-cap ruling], so max-num-seqs

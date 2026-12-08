@@ -62,7 +62,14 @@ TP1 lanes co-boot, read it as the one-pool era.]
  nothing else: the pack stays staged on the face, the catalog row stays
  registered and the peers hop stays pinned, so the id is routable the moment an
  owner scales the lane up. Everything else that marker counts — three W7900
- claimants, five R9700, the three context figures — is unmoved.]
+ claimants, five R9700, the three context figures — is unmoved.] [2026-12-08
+  cf-161 D44 owner ruling, dated: the fleet image pin moved 2.6.0 -> 2.7.0
+  (RESEARCH round 10: 2.7.0 closes both gfx1100 kernel gaps — the trellis MoE
+  row and the gqa8/bs4 gated-attention row; upstream #989 same-file boot). The
+  q435 park HOLDS (replicas 0): the boot is now gated on an owner scale act,
+  not an engine refusal, and its pack is staged so that scale-up fetches
+  nothing. The eight-lane counts this marker names are unmoved by the image
+  bump — only the engine leaf moves.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -85,6 +92,16 @@ default any more, so read the lane you installed:
                      replicas 0 by default; the D28 route moved the
                      fleet-default id to radiance-i4r below]
   radiance-q27       27B dense TP1 — rests at replicas 0, the swap lane
+                     [2026-12-08 cf-161 D43 owner ruling, dated: this lane's pack
+                     drops from the v4 ladder's iq8r rung to its i4r rung — the
+                     large (-l) depth of that band. Weights 27.58 → 17.42 GiB, so
+                     the one-time first fetch is 17.42 GiB and the W7900 keeps
+                     roughly 11 GiB more card face at the same window; the
+                     drafter ships merged in the rung, so speculation stays on
+                     with no flag authored. KV i8, the 262144 window, the
+                     20Gi/40Gi band, the served id, replicas 0 and the peers hop
+                     are all unmoved by the ruling; only the pack changed. The
+                     two TP2 siblings still stage the retired dflash pack.]
   radiance-flash-tp1 flash-next TP1 — rests at 0, the single-card twin
   radiance-q27-tp2   27B dense TP2, kv i8 — rests at 0, the two-card twin
   radiance-q27-i4r   27B dense TP2, kv i4r — rests at 0, the smaller-KV twin
@@ -119,7 +136,13 @@ default any more, so read the lane you installed:
                      the fetch marker means a scale-up downloads nothing — and
                      the catalog row and the peers hop stay routed, so this id
                      answers the loud 502 while the lane rests, like every parked
-                     lane.] Its 19.07 GiB n-gram table is read from disk through
+                     lane.] [2026-12-08 cf-161 D44 owner ruling, dated: the fleet image pin moved
+                      2.6.0 -> 2.7.0, which closes both kernel gaps above — the
+                      trellis MoE row and the gqa8/bs4 gated-attention row
+                      (RESEARCH round 10; upstream #989 same-file boot) — so the
+                      2.6.0 startup refusal is now the cited era. Scaling up is
+                      the owner's to run; the pack is staged so the boot fetches
+                      nothing, and U-58 closes at this bump.] Its 19.07 GiB n-gram table is read from disk through
                      a bounded cache, so the table asks the node for no host
                      memory; the lane requests 24 GiB and may use 40. It claims
                      the same single W7900 as the other TP1 lanes, so this lane UP

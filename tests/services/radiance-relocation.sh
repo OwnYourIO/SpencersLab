@@ -209,7 +209,11 @@ TABLE = {
                          # lfs 474cb9fc…) to restore the drafter. The two TP2
                          # siblings keep the dflash rung by the same ruling, so
                          # their rows below are untouched — one lane's pack.]
-                         "pack": "qwen3.8-27b-iq8r-v4.rad", "lfs": "474cb9fc"},
+                         # [2026-12-08 cf-161 D43, dated: the same lane drops to
+                         # that ladder's i4r rung at its large depth (18,700,496,896 B,
+                         # lfs d57d1428…); the sibling rows below stay on dflash by
+                         # the same non-move ruling.]
+                         "pack": "qwen3.8-27b-iq4r-l-v4.rad", "lfs": "d57d1428"},
     "radiance-flash-tp1": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("110Gi", "110Gi"),
                          "pack": "qwen3.8-next-flash-iqr-v4.rad", "lfs": "25aff8c9"},
     "radiance-q27-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),

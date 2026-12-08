@@ -683,7 +683,7 @@ grafana:
             value: Prometheus
     inference:
       radiance:
-        # Pinned to the radiance TAG v2.6.0 — the same release the
+        # Pinned to the radiance TAG v2.7.0 — the same release the
         # charts/radiance image pin holds (cf-143 C02 ledger; bumped with
         # the cf-161 C02 pin trio — the tag-coupling law files the dashboard
         # of the SAME release the image pin holds).
@@ -692,8 +692,12 @@ grafana:
         # it; the v2.6.0 raw URL verified HTTP 200 upstream 2026-12-07 before
         # the bump, same discipline the C02 leg recorded for v2.4.1 — the byte
         # was v2.4.1 with the previous pin, that pairing is the cited era.]
+        # [2026-12-08 cf-161 D44, dated: the owner fleet-pin ruling moved
+        # 2.6.0 -> 2.7.0 (RESEARCH round 10: closes both gfx1100 kernel gaps);
+        # the coupling law moves this URL with it; the v2.7.0 raw URL verified
+        # HTTP 200 upstream 2026-12-08 before the bump.]
         # renovate can't track a raw URL: bump this WITH the image pin.
-        url: https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/deploy/grafana/radiance.json
+        url: https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.7.0/deploy/grafana/radiance.json
         datasource: Prometheus
       radiance-fleet:
         # Inline json: instead of a fetched url: — no upstream project publishes

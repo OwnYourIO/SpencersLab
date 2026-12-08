@@ -341,7 +341,9 @@ def test_c15_q27_init_carries_the_four_pack_literals():
     chart-owned FORM with this lane's scalars substituted (the configMap
     carrier; the anchor pair helper refuses the interim command shape and a
     missing carrier, both naming C03 round 2) — pins the pack ledger as
-    runnable values — LFS_SHA the IQ8R-DFlash pointer (R.Q27_PACK_LFS_SHA,
+    runnable values — LFS_SHA the live pack's pointer (R.Q27_PACK_LFS_SHA;
+    named IQ8R-DFlash when this leg was written, re-pointed twice since by
+    owner ruling, D40 then D43, the constant being the authority),
     .staged-<sha> success artifact, URL the HF resolve path (the marker
     accepts the $-interpolated fn idiom or the expanded form, same three
     shapes the fn marker law accepted)."""
@@ -455,22 +457,28 @@ def test_c15_q27_pack_ledger_comment_verbatim():
     30,876,340,224 / 28.76 pair joins the dated-annotation class above: the
     rider may quote it as what the lane used to carry, it is no longer the
     living figure. The law is one class wider than any pair: repo, file, FULL
-    sha and a size that matches the constant.] A truncated ledger is the
-    drift class this ticket keeps paying for."""
+    sha and a size that matches the constant.] [2026-12-08 cf-161 D43, dated:
+    the owner's rung drop moves the LIVING pair a third time — 18,700,496,896 B
+    / 17.42 GiB, the v4 ladder's i4r rung at its large depth — and the D40
+    29,618,270,208 / 27.58 pair joins that dated-annotation class.] A truncated
+    ledger is the drift class this ticket keeps paying for."""
     flat = " ".join(R.q27_region_text().split())
     assert R.Q27_PACK_REPO in flat, "cf-143 C15: the q27 ledger omits the HF repo"
     assert R.Q27_PACK_FILE in flat, "cf-143 C15: the q27 ledger omits the pack file name"
     # [2026-12-08 cf-161 D40, dated — the pack-swap rider states the v4 size in
     # GiB ("Size moves 28.76 -> 27.59 GiB"), not as a raw byte count; the D35-era
-    # iq8r-dflash ledger spelled it both ways. The verbatim-completeness law is
+    # iq8r-dflash ledger spelled it both ways (the D43 rider does too, so either
+    # arm answers today). The verbatim-completeness law is
     # "the ledger carries the LIVE pack's SIZE" — the raw-byte OR the GiB spelling
     # satisfies it. The GiB arm compares against the constant's exact quotient
-    # (29,618,270,208 / 2^30 = 27.5842) with a 0.01 GiB tolerance, because the
-    # D40 authority prose (RESEARCH ROUND 7/8 item O2, the values.yaml rider and
+    # (since D43, 18,700,496,896 / 2^30 = 17.4162; the D40 constant divided to
+    # 27.5842) with a 0.01 GiB tolerance, because the D40 authority prose
+    # (RESEARCH ROUND 7/8 item O2, the values.yaml rider and
     # the roster note) all quote 27.59 — one hundredth of a GiB of human rounding,
     # recorded as a DEV-prose nit in the hand-back rather than a second authority.
-    # The tolerance is presentation only: the retired 28.76 / 18.05 pairs sit
-    # 1.18 / 9.53 GiB away and still refuse, and a ledger that states NO size for
+    # The tolerance is presentation only: the retired 18.05 / 27.58 / 28.76
+    # figures sit 0.63 / 10.17 / 11.34 GiB away from the live quotient and so
+    # still refuse, and a ledger that states NO size for
     # its live pack is exactly the truncated-ledger drift this leg exists to catch.]
     bytes_pat = f"{R.Q27_PACK_BYTES:,}".replace(",", "[,_]?")
     gib_exact = R.Q27_PACK_BYTES / 2**30

@@ -101,7 +101,15 @@ kept as history, and the swap SHRINKS the fetch (28.76 → 27.59 GiB), so the fr
 space read below gets easier, never harder. The old file stays on the shared
 claim until the owner's U-3 disk-free check retires it, and the lane's siblings
 (`radiance-q27-tp2`, `radiance-q27-i4r`) keep the dflash pack by the same ruling
-— a trio move is a later wave]. Read the free space BEFORE
+— a trio move is a later wave] [2026-12-08 cf-161 D43: the lane's service ledger
+now stages `qwen3.8-27b-iq4r-l-v4.rad` — 18,700,496,896 bytes (18,700,496,896 /
+1,073,741,824 = 17.42 GiB), lfs `sha256:d57d1428…8ae4`, ungated — the owner's rung
+drop to the v4 ladder's i4r rung at its large depth, which keeps the merged
+DFlash2 drafter (OCP-MXFP4 linears, 2-bit head). The iq8r-v4 byte and its
+27.58 GiB figure above are the D40-era receipt, kept as history. This SHRINKS the
+fetch again (27.58 → 17.42 GiB, 10.17 GiB back), and it leaves the superseded
+iq8r-v4 file on the shared claim serving no lane until the U-3 check deletes it;
+the siblings' dflash pack is untouched by the ruling.] Read the free space BEFORE
 scaling up:
 
 ```bash
@@ -112,7 +120,10 @@ df -h "$(ls -d /var/lib/rancher/k3s/storage/*llama-swap* | head -1)"
 Paste back the available figure: the first boot needs ~18 GiB of free
 space on top of fn's pack and the strata tables already on the claim —
 the fetch resumes across retries, so tight-but-not-zero space recovers;
-a full claim just loops the init.
+a full claim just loops the init. [2026-12-08 cf-161 D43, dated: these
+space and hash digits ride the pack's size, not the lane's shape, and they
+re-true at the ruled rung — 17.42 GiB to stage; through the whole iq8r-v4
+era this paragraph read some 10 GiB low.]
 
 First boot of the `.rad` is NOT a cold engine start — it is a download: the
 `radiance-fetch` init pulls ~18 GiB (curl-resume), then runs the portable
@@ -259,7 +270,7 @@ server:
   host: "::"
 models:
   qwen3.8-27b-radiance:
-    model: "/models/radiance/qwen3.8-27b-iq8r-v4.rad"
+    model: "/models/radiance/qwen3.8-27b-iq4r-l-v4.rad"
     tp: 1
     max-model-len: 262144
     max-num-seqs: 8
@@ -309,12 +320,21 @@ ledger; the mxfp4 figures above are the first-boot era's receipt, kept as
 history), and [2026-12-08 cf-161 D40] with it again to
 `/models/radiance/qwen3.8-27b-iq8r-v4.rad` (29,618,270,208 B = 27.59 GiB as the
 ledger states it, lfs `474cb9fc…0edf04d` — the owner's drafter-restoring swap,
-the witness above carrying the current byte); the kv byte became `i8` under the cf-161 rulings; the 1.x
+the witness above carrying the current byte), and [2026-12-08 cf-161 D43 owner
+ruling] once more to `/models/radiance/qwen3.8-27b-iq4r-l-v4.rad` (18,700,496,896 B
+= 17.42 GiB, lfs `d57d1428…8ae4`) — the rung drop to the v4 ladder's i4r band at its
+large depth, chosen by the owner against that band's plain and `-s` neighbours, its
+drafter riding the same merged OCP-MXFP4 channel, and THIS byte the witness above
+now carries; the kv byte became `i8` under the cf-161 rulings; the 1.x
 flat-flag form and its REFUSED `fp8` dtype retired outright, 2.4.1 refusing
 that CLI. The PREDICTED-NOT-TO-FIT posture is untouched by the move: same
 sizing, the 2.x boot print adjudicates both paths (D2 law unchanged), on the
 27.59 GiB pack [2026-12-08 cf-161 D40: was 28.76 GiB on the C02-era dflash
-file — the sizing law is unchanged by the swap, which SHRINKS the weights].
+file — the sizing law is unchanged by the swap, which SHRINKS the weights]
+[2026-12-08 cf-161 D43, dated: the pack this sentence priced is now 17.42 GiB, so
+the 262144 window has ~10 GiB more card face under it than the digits above did —
+the posture, the ruling and the print-adjudicates law are unchanged, and nothing
+here claims a throughput or capacity gain from the smaller pack].
 
 ```bash
 kubectl -n default logs deploy/gpu-radiance-q27 -c radiance | head -120

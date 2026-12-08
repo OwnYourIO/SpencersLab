@@ -481,7 +481,7 @@ app-template:
           image:
             repository: docker.io/stilldeadcode/radiance
             # renovate: datasource=docker depName=docker.io/stilldeadcode/radiance
-            tag: "2.6.0"
+            tag: "2.7.0"
             pullPolicy: IfNotPresent
             # DIGEST LEDGER (D2 — tag pin + digests-in-comment, NO digest
             # field: the repo has no image.digest precedent). Which is which
@@ -492,11 +492,11 @@ app-template:
             # beside a live tag is the exact ambiguity a labeled ledger exists
             # to kill):
             #   amd64 IMAGE MANIFEST:
-            #     sha256:faa9d6fdc7cccf7dd180270893461c48e81061db1df3e2df60a49045daaf8f6a
-            #   tag INDEX (manifest-list wrapper — what `radiance:2.6.0`
+            #     sha256:f5f8d668324d6c36366ebe2a0664a303711ace06fe5e38bdeb68cceb6951a890
+            #   tag INDEX (manifest-list wrapper — what `radiance:2.7.0`
             #   itself resolves to; a digest pin rides the manifest form as
-            #   2.6.0@sha256:faa9d6fd...):
-            #     sha256:b613c28243102b0f748582cd52a9bdac086789f50e0d5ff370016fd152a39c4e
+            #   2.7.0@sha256:f5f8d66...):
+            #     sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14
             # Tag-rebuild caution (the unified-vulkan-262 precedent: a tag
             # CAN be rebuilt in place upstream, silently changing bytes under
             # a held pin) — this ledger is the forensic anchor for exactly
@@ -520,6 +520,22 @@ app-template:
             # this file and in the lane blocks stand as the pinned-era reads
             # — re-confirmed or superseded by each lane's own boot print on
             # this image, not rewritten here.]
+            # [2026-12-08 cf-161 D44, dated: owner ruling moved this pin
+            # 2.6.0 -> 2.7.0 fleet-wide so the parked q435 lane can boot. Same
+            # single composing site (the D39-A law): one byte moves all eight
+            # releases (the q435 eighth joined at D40). TRIGGER (RESEARCH
+            # round 10): 2.7.0 closes BOTH gfx1100 kernel gaps that gated the
+            # q435 boot at 2.6.0 — the trellis MoE row (moe_gemm_iqr, behind
+            # the R3D_EXPERT_IQR gate that compiled out unless gfx1100 rode the
+            # chip-target list, now built for gfx1100) and the gqa8/bs4 gated-
+            # attention row (libhalo's bs4 page row served on libr3d for
+            # gfx1100). Upstream #989 is the same-file boot; the q435 pack is
+            # already staged on the face, so its re-boot is an owner scale act
+            # with zero fetch. The pair above was read off the Docker Hub API
+            # 2026-12-08 (index bb04d773, amd64 manifest f5f8d668); the 2.6.0
+            # pair (faa9d6fd/b613c282) is CLOSED provenance, retired from these
+            # bytes by the ledger law above. U-58 closes at this bump; it
+            # re-opens only on a new refusal class at the q435 boot print.]
           # INVOCATION ONLY (D43, mirroring the D35 init law): the serve
           # argv composes in the mounted FORM above, so the container names
           # the file it runs and `args` stays absent — whatever rendered here

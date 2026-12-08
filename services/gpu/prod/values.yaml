@@ -2164,7 +2164,7 @@ radiance-q27:
     # pack truth (modelPath / env / composed --model) that the dual-edit
     # legs red on any half-move, this lane's twin of the fn law (cf-143 §D54-A/B
     # history: this key alone once rendered nothing; D35/D43 made it real).
-    modelPath: /models/radiance/qwen3.8-27b-iq8r-v4.rad
+    modelPath: /models/radiance/qwen3.8-27b-iq4r-l-v4.rad
     # THE FETCH SCALARS (C03 round 2, owner ruling D35): the chart ships the
     # staging FORM (charts/radiance/values.yaml, configMaps.radiance-fetch) and
     # this block answers the lane values it substitutes — PACK is the modelPath
@@ -2234,9 +2234,38 @@ radiance-q27:
     # gfx11-only coverage gap from a file unserved everywhere (U-53) stays an
     # owner-optional scale act, and a trio move rides one later wave together
     # with its ledger.]
+    # [2026-12-08 cf-161 D43 — PACK RUNG DROP BY OWNER RULING ("drop the 27b
+    # regular model to i4r"), annotate never rewrite: the file below is the v4
+    # ladder's i4r rung at its LARGE depth, qwen3.8-27b-iq4r-l-v4.rad —
+    # 18,700,496,896 bytes (18,700,496,896 / 1,073,741,824 = 17.42 GiB), lfs
+    # sha256 d57d1428218e20a4cd578c3e286f30a2e566e589c832bf5004f49e164cb48ae4,
+    # ungated (both re-read against the HF tree API the same day). The rung's
+    # name is the file's name: the same card also publishes qwen3.8-27b-iq4r-v4.rad
+    # (4.473 bpw) and qwen3.8-27b-iq4r-s-v4.rad (4.142), and the owner picked the
+    # -l rung of that band, so the exact leaf — not the band — is the pin. Weights
+    # move 27.58 -> 17.42 GiB, which is 10,917,773,312 B back on the shared claim
+    # (10,917,773,312 / 1,073,741,824 = 10.17 GiB) and the same 17.42 GiB as the
+    # one-time first-boot fetch before marker-skip. The drafter stays ON: this
+    # card merges the z-lab/Qwen3.8-27B-DFlash2 block-diffusion drafter into every
+    # rung and states its channel as "Its linears are OCP-MXFP4; its vocabulary
+    # head is 2-bit codes, and the engine rescores their top 32 candidates against
+    # the model's own head" — the encoding ROUND 8 found served on this card, so
+    # no RADIANCE_NUM_SPECULATIVE_TOKENS byte is authored here either. Quality at
+    # the rung, off the card's private-split ladder: 4.793 bpw, KL 0.00297, top-1
+    # 98.07 %, with the vocabulary-weighted head the ladder carries below IQ6R-L;
+    # the iq8r-v4 rung this replaces reads 8.040 / 0.00046 / 99.22 %. UNCHANGED BY
+    # THIS RULING: kv i8, ctx 262144, the 20Gi/40Gi band, replicas 0, the served
+    # id qwen3.8-27b-radiance with its catalog trio and its peers hop. The card's
+    # serve example is this rung class at `--tp 1` and it prices every rung up to
+    # IQ5R inside one 32 GB card, so the W7900 face is roomier than the iq8r rung
+    # this lane carried; the card's `--kv-cache-dtype fp8` byte is NOT copied —
+    # fp8 is refused for both shipped families (charts/radiance/values.yaml, the
+    # KV dtype law). The retired iq8r-v4 file stays on the shared claim beside the
+    # dflash file until the owner's U-3 df-check retires them, and radiance-q27-tp2
+    # and radiance-q27-i4r keep their pack bytes untouched, as under D40.]
     radianceFetch:
-      lfsSha: 474cb9fc49714a56455a26c0ab3049bd029dc1abae31e4eb9cc66026f0edf04d
-      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-iqr-v4/resolve/main/qwen3.8-27b-iq8r-v4.rad
+      lfsSha: d57d1428218e20a4cd578c3e286f30a2e566e589c832bf5004f49e164cb48ae4
+      url: https://huggingface.co/StillDeadcode/qwen3.8-27b-iqr-v4/resolve/main/qwen3.8-27b-iq4r-l-v4.rad
       marker: /models/radiance/.staged-$LFS_SHA
     controllers:
       radiance:
@@ -2318,7 +2347,7 @@ radiance-q27:
             # every D8 receipt item is present.
             env:
               - name: RADIANCE_MODEL_PATH
-                value: /models/radiance/qwen3.8-27b-iq8r-v4.rad
+                value: /models/radiance/qwen3.8-27b-iq4r-l-v4.rad
               - name: RADIANCE_KV_CACHE_DTYPE
                 value: "i8"
               - name: RADIANCE_SERVED_ID
@@ -2474,6 +2503,14 @@ radiance-q27:
               # weights) land borderline, so 262144 keeps its ruling and the
               # print adjudicates. No throughput or capacity gain is claimed —
               # zero W7900 perf data exists (RESEARCH §6, confidence 2/10).
+              # [2026-12-08 cf-161 D43, dated — the weights term of that sum is
+              # era record twice over (D40 put 27.58 GiB there, this wave puts
+              # 17.42): at the ruled rung the documented pair reads 16.0 + 17.42
+              # = 33.42 GiB against the W7900's ~44.7 usable, about 11.3 GiB of
+              # card face, where the 28.76-era digits read borderline. The
+              # borderline verdict is retired by the arithmetic, not by a print —
+              # the 262144 ruling and the print-adjudicates law (D2) are
+              # unchanged, and no throughput claim rides the smaller pack.]
               # [2026-12-03 cf-161 D27 — THE BAND RULING this pair's
               # print-gate awaited (D10/Q9): 24Gi -> 40Gi request==limit,
               # pair stays EQUAL (Guaranteed law untouched), cpu and the
@@ -4102,6 +4139,12 @@ radiance-q435:
     # the q27 lane off it — plus the 27.58 GiB v4 replacement) and this pack's
     # 40.52 GiB: 210.19 GiB written, and all of it served, because every file on
     # the face is at least one lane's live pack.
+    # [2026-12-08 cf-161 D43, dated — that census is the D40-era face and its
+    # "every file is someone's live pack" clause stopped holding the day the q27
+    # lane dropped to the iq4r-l rung: the face now also carries that 17.42 GiB
+    # file, and the 27.58 GiB iq8r-v4 it replaces serves no lane until the owner's
+    # U-3 df-check deletes it. Written total 113.32 + 28.76 + 27.58 + 17.42 +
+    # 40.52 = 227.60 GiB of the 300 GiB claim; served-only would read 200.02.]
     modelPath: /models/radiance/qwen4-35b-a3b-iq4r-v4-df2.rad
     # The four DATA answers the chart's generic staging FORM substitutes (its
     # configMaps.radiance-fetch carrier owns the mechanism, the lane owns these).

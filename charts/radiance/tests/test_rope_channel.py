@@ -81,7 +81,10 @@ PRE_CHUNK_LEAVES = {
         # (29,618,270,208 B). The two TP2 siblings below keep the dflash path by
         # the same ruling (a trio move is one later wave), which is why their
         # model leaves are NOT touched — one lane's pack, not the family's.]
-        "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-v4.rad",
+        # [2026-12-08 cf-161 D43, dated — the THIRD ruled re-pin: the same owner
+        # route drops this lane to the v4 ladder's i4r rung at its large depth
+        # (18,700,496,896 B), the siblings' leaves untouched again.]
+        "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq4r-l-v4.rad",
         "models.<ID>.prefix-cache-mib": "16384",
         "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "1",
