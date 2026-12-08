@@ -237,6 +237,11 @@ def test_c05_no_phantom_catalog_entries(catalog):
     # posture-neutral: a catalog row is served only while a peers hop names its
     # wire id, and the rendered-hop equality assert below is what keeps this from
     # becoming a blanket allowance.]
+    # [2026-12-08 cf-161 D42, dated: the eighth lane is now resting too — the park
+    # moved it inside RESTING_RADIANCE_LANES, so the union this loop reads carries
+    # the same six names as before. The routing law is still posture-neutral: the
+    # parked lane's rows stay in the catalog and its hop stays pinned, so a request
+    # for the id reaches the hop and answers 502 until an owner scales the lane up.]
     for lane in L.EVIDENCED_RADIANCE_LANES:
         lane_ev = L.radiance_lane_peers_evidence(lane)
         lane_wire = set(lane_ev["models_allowed"])

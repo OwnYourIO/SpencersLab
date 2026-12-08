@@ -958,15 +958,23 @@ def expected_radiance_q27_peer(ev: dict, models: list) -> dict:
 # ---------------------------------------------------------------------------
 
 RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-i4r",
-                           "radiance-i4r", "radiance-long-context")
+                           "radiance-i4r", "radiance-long-context", "radiance-q435")
 
 # [2026-12-08 cf-161 D40, dated: the EIGHTH lane carries a per-lane evidence file
-# exactly like the resting five, but it is NOT resting — the owner's boot-now
-# ruling ships radiance-q435 at replicas 1. Keeping it out of
-# RESTING_RADIANCE_LANES is the point: every resting-posture leg (replicas 0,
-# 502-while-idle, the scale-act law) must keep reading the resting set, and the
-# legs that only need "which lanes carry one-key evidence" read the union below.]
-BOOT_NOW_RADIANCE_LANES = ("radiance-q435",)
+# exactly like the resting five, but it was NOT resting then — the owner's
+# boot-now ruling shipped radiance-q435 at replicas 1. Keeping it out of
+# RESTING_RADIANCE_LANES was the point at that moment: every resting-posture leg
+# (replicas 0, 502-while-idle, the scale-act law) had to keep reading the resting
+# set, and the legs that only need "which lanes carry one-key evidence" read the
+# union below.]
+# [2026-12-08 cf-161 D42, dated: the park moves the lane along that design, it does
+# not bend it. radiance-q435 rests at replicas 0 on its boot refusal, so it now
+# BELONGS in the resting tuple — the posture it was excluded for failing is the
+# posture it holds — and no lane carries the boot-now exception, so the tuple below
+# is empty. The membership gate, the parity/blast-radius hop loops and the catalog
+# phantom allowlist all read the UNION, so moving the name between the two tuples
+# changes no wave set: the lane still owns its evidence file and its hop.]
+BOOT_NOW_RADIANCE_LANES = ()
 
 # One authority for "every radiance lane that owns a peers evidence file" —
 # resting plus the dated boot-now exception. Derived, never re-spelled.

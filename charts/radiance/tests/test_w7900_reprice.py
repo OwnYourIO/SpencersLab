@@ -184,7 +184,12 @@ def test_c04_no_lane_marked_up_for_the_w7900_move():
     battery read. So each TP1 lane must ship at its OWN ruled default: a lane
     whose ruling says 0 that arrives at 1 is exactly the drift this leg was
     written to refuse (a hand-flipped replica riding a re-price commit), and it
-    still reddens. What changed is only that one lane's ruling is now 1.]"""
+    still reddens. What changed is only that one lane's ruling is now 1.]
+    [2026-12-08 cf-161 D42, dated: that lane's ruling is 1 no longer — the park put
+    radiance-q435 back to replicas 0, so the table admits NO exception today and the
+    leg refuses any W7900 lane that arrives UP. The derivation is what makes that
+    true without an edit here: re-booting any of the three is a row in
+    D29_DEFAULT_REPLICAS first, never a value in this file.]"""
     for lane in R.TP1_LANE_NAMES:
         block = R.lane_block(lane)
         assert isinstance(block, dict), f"C04: no {lane}: block to read the resting bit"

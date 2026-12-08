@@ -3556,3 +3556,351 @@ for Qwen4" gap are.
 | libavx host fallback for mxfp4 gemm + dflash head ops | SOURCED ([S48]) | 9/10 | Read the registry rows; did not open `avx_gemm.cpp` to confirm the numeric kernel, only that the row + dtype accept-list exist. |
 | q435 df2 EXPECTED to boot TP1 on gfx1100 (rows + fallback + `--tp 1` example) | SOURCED formats + INFERRED gfx11 coverage | 7/10 (up from round 7's O2 6/10) | Rows/fallback/example all present; the ONLY gap is the un-published gfx11 QSA-shape coverage for gqa-8/4-token-pages (U-45/U-54). A W7900 Q435 boot closes it — and is gated on the gpu-w7900 advertisement (U-55). |
 | Q435 uses the OCP-MXFP4 df2 channel (distinct from the refused w4nla8h table-codebook) | SOURCED ([S49][S45]) | 10/10 | Pack README states "OCP-MXFP4 linears + 2-bit draft head"; libr3d row dtype check confirms e2m1+e8m0. |
+
+## ROUND 9 (2026-12-08): q435 declare-refusal — spec-block arithmetic + gfx1100 kernel scope (U-45/U-46/U-54 adjudication)
+
+Round 9 of this run (`agent-research`, 2026-12-08). Brief: adjudicate the **FIX PATH for the q435
+boot refusal** on the W7900 — the DFlash2 block arithmetic (U-46) and the 81-op declare dump
+(U-45/U-54). Evidence home: `EXPLORE.md` §D40 addendum 2026-12-08 ~15:45Z (read first; the verbatim
+log block there is this round's input). Five questions: legal spec values (Q1), whether the 81-op
+class stops the boot after a spec fix (Q2 — load-bearing), upstream state (Q3), the ranked option
+table (Q4), verdict (Q5).
+
+**Method note.** Engine facts read **today (2026-12-08)** from
+`codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/<path>` per-file (the route that worked in
+rounds 6-8) plus the `contents` API listings and the `commits?sha=main` list; the root README gives
+the published image's kernel bundle. Pack facts re-read from the live HF README (no auth). Repo
+bytes read from this worktree at `file:line`. Evidence classes continue: **[S##]** SOURCED (read
+2026-12-08; the register extends round 8's [S49] — re-read files keep their earlier numbers),
+**[R path:line]** REPO file fact, **[M]** measured receipts (rounds 1-8 + the §D40 addendum's pod
+reads), **[A]** arithmetic, **[I]** inference. The raw route began returning HTTP 429 late in the
+session; every claim below rests on a fetch that returned 200 and was read, not inferred.
+
+### R9.0 TL;DR (round 9) — the Q5 verdict, verbatim
+
+1. **Q5 (the single recommendation):** **do NOT re-boot q435 on the W7900 at 2.6.0 — park it.**
+   The byte set that fixes what the log names is `RADIANCE_NUM_SPECULATIVE_TOKENS: "3"` (the shipped
+   `"2"` is arithmetically illegal for a DFlash2 head: `block = drafts + 1` must be a power of two
+   ≥ 2 [S50]); it is correct, fleet-consistent and pack-documented — and it does **not** boot the
+   lane. **Honest probability the lane boots on the W7900 with any byte set at 2.6.0: ≤ 5 %; with
+   the spec fix alone: ~0 %.** The stop byte is `replicas: 0` on the lane (owner leg — D40's
+   boot-now ruling is owner-owned), because the crash-looper holds the single-card `amd.com/gpu-w7900`
+   pool that the q27 O2 wave (D41) needs [R charts/radiance/tests/radiance_testlib.py:1562 TP1_LANE_NAMES,
+   :1559 "the ONE TP1 lane shipped at replicas 1"].
+2. **Q2 (the load-bearing answer): the 81 op forms are NOT inert declares — they stop the boot
+   next, after the spec fix.** All 81 are TRUNK forms (`blk.N.ffn_gate_up_exps.0` /
+   `blk.N.ffn_down_exps.0` for the routed experts of every layer + the gated-attention decode form;
+   none is a `dflash.*`/`mtp.*` drafter form, which is why spec 0 does not remove them either). Once
+   `declare` completes, the core collects the same per-band misses and **refuses startup on any device
+   hole**: "A hole refuses startup: the bands come from this run's limits, so a request can land in
+   one, and that step would fail at issue and stop the engine" → `not starting: the kernel libraries
+   loaded have no kernel for the device band(s) above, and this model needs them` [S58
+   core/engine_bringup.cpp:1896-1931]. Expected next print after the byte fix = that ERR block, then
+   the STARTUP REPORT, then exit 1.
+3. **Q2a — no fallback exists for the trellis MoE.** The only gfx11 kernel for `moe_gemm_q` over
+   IQR/trellis experts is the row `moe_gemm_iqr`, and it is compiled only under
+   `#ifdef R3D_EXPERT_IQR`, which CMake sets **only when `gfx1100` is in the library's target list**
+   [S51 libr3d/r3d_rows.cpp:880-895, 1967-1976; S52 libr3d/CMakeLists.txt:211-218, 232-234]. The
+   published `stilldeadcode/radiance` image "bundles kernels for `gfx1201`, `gfx12-generic`,
+   `gfx11-generic` and `gfx1151`" [S53 README.md:22] — **no `gfx1100` chip target**, so that branch
+   (dense + expert IQR rows) is out of the shipped `libr3d.so`. The boot's own reason list proves it:
+   the 6 device refusals are exactly libr3d's other `moe_gemm_q` rows (`fp8a8f32`, `mxfp4a8`, `w4a8`,
+   the no-layout-hook `i8a8` row refusing the 3-plane trellis operand, `w4nl*a8i8h`, `w4a4`) with no
+   IQR row among them [M §D40 log]. **Host: none** — `libavx` has zero `iqr|trellis|i8a8h` rows and no
+   `attn_paged_gate*` row [S48]; **libref: none** (no `i8a8h`/trellis anywhere) [S59], so even
+   `--debug-accept-reference-kernels` is empty of use, and the chart's serve FORM has no
+   `server.kernels`/debug arm to pass it through anyway [R charts/radiance/values.yaml:288-335].
+4. **Q2b — `block_size=4` is model geometry, not our byte.** QSA compresses **4-token blocks** and
+   "the plugin asks for 4 through the attention op's `block_size` parameter"; the page size is "a
+   kernel constant" and the rows must agree [S55 docs/QSA.md:3-9, 132-140]. **Every attention row in
+   libr3d pins `C_EQ("block_size", 16)`** [S51 libr3d/r3d_rows.cpp:1042-1126, ghq rows 2352-2366] —
+   including `attn_decode_ghq_h256_gqa8_i8`, which matches our refused form on every other key
+   (window 0, head_dim 256, gqa 8, q_len ≤ 8, bf16/i8, group 128, sigmoid). The 4-token geometry IS
+   in the gfx11 *family* catalogue — but only in **libhalo** (`attn_decode_ghq_h256_gqa8_bs4_i8`
+   [S56 libhalo/halo_rows.cpp:3439-3443]), whose mask is `^gfx115` (gfx1151/1152, Strix Halo), not
+   `gfx1100` [S47 KERNELS.md]. There is **no env/YAML channel** for the page size or the attention
+   backend, and QSA cannot be turned off: "There is deliberately no force-dense switch, since above
+   the bound dense attention is not the trained model" [S50 arch/qwen4exp_fp8.cpp:945-961].
+5. **Q3 — nothing is in flight.** `main` after the 2.6.0 tag (`63965a4e2c`, 2026-12-05) carries
+   exactly one commit: `9daa52a91e` 2026-12-05 "docs: bring README, spec.md, and docs/ up to date
+   with 2.6.0" [S60]. **No 2.6.1/2.7, no gfx11 QSA rows, no gfx1100-bundling change.** The pack card
+   is tagged `rdna4` and claims only 32 GB (R9700-class) single-card and 2×R9700 operation — it never
+   claims W7900/RDNA3 [S49].
+
+### R9.1 Q1 — the legal spec values, and what the docs recommend for this pack
+
+**The arithmetic, verbatim** [S50 `arch/qwen4exp_fp8/qwen4exp_fp8.cpp`]:
+
+* `:401` `dc.block = ctx->max_spec + 1;` — the query block is drafts + 1.
+* `:417-427` *"The query block must be a power of two: the convolution masks a row's position with
+  `block_size - 1`, so any other value convolves one sequence's block into the next"* →
+  `if (dc.block < 2 || (dc.block & (dc.block - 1)))` prints the §D40 log's sentence and returns
+  `RAD_E_UNSUPPORTED`. `:2004` (`RAD_ARCH_TRY(declare_dflash2(...))`) is the frame the log names.
+* Therefore **legal `num-speculative-tokens` = {0, 1, 3, 7, 15, 31, …}** (block 2, 4, 8, 16, 32;
+  `0` skips the drafter entirely — `if (m.n_taps > 0)` gates `declare_dflash2` at :2003). **`2` is
+  not in the set** (block 3), and neither is 4/5/6 — the `QWEN4-35B.md` table's 4 and 5 are
+  unreachable with a DFlash2 head [A].
+* Away from the trained block is **legal and only a note**: `:428-431` `if (trained > 0 && trained
+  != dc.block) rad_note(b, "DFlash2 was trained at block_size %lld (%lld draft tokens) and runs at
+  %lld; it accepts less away from its trained block length")`. So byte 3 prints
+  `DFlash2 was trained at block_size 8 (7 draft tokens) and runs at 4; …` and continues; byte 7
+  prints nothing.
+
+**What the docs recommend.**
+
+* Pack card [S49]: the serve example on this very file is `tp: 1`, `kv-cache-dtype: i8`,
+  `ngram-placement: disk`, **`num-speculative-tokens: 3`**; and *"On 2x R9700,
+  `num-speculative-tokens: 3` avoids 256E MoE fan-out and the M=8 tile boundary vs `auto` (7)"* —
+  i.e. `auto` = 7 drafts (the trained block 8), and upstream's own preference is **3**, for a stated
+  MoE/tile reason.
+* `QWEN4-35B.md` [S46:76-81] measures *"On one R9700 at tp 1, the IQ4R-V4 build decoded fastest with
+  **MTP depth 2**"* (138/215/204/192/173 tok/s at 0/2/3/4/5) and says *"Set
+  num-speculative-tokens: 2 for this model rather than leaving it at auto"*. **That sentence is
+  about the checkpoint's own serial MTP head**, whose depth is unconstrained: `:1986-1993` declares
+  `dd.kind = RAD_DRAFT_SERIAL; dd.depth = ctx->max_spec` with no power-of-two law. The df2 pack
+  replaces that head — `:2005-2007` *"the DFlash2 drafter replaces the checkpoint's `mtp.` head,
+  which is not loaded"* — so on **this** container the DFlash2 block law governs and **2 is
+  unrepresentable**. **U-46 closes on this reading:** the byte drives DFlash2 (not MTP) for
+  `…-iq4r-v4-df2.rad`, and the legal neighbours of 2 are 1 and 3.
+* **Fleet consistency:** every other radiance lane authors `"3"` [R services/gpu/prod/values.yaml:1920
+  fn, :2688 flash-tp1, :3567 i4r, :3999 long-context]; q435 alone authors `"2"` [R :4237-4238], and
+  the testlib constant is pinned to it with the note "upstream's dated single-card ruling (RESEARCH
+  [S3]); U-46 open" [R charts/radiance/tests/radiance_testlib.py:1277].
+
+**Verdict (Q1):** the best byte is **`RADIANCE_NUM_SPECULATIVE_TOKENS: "3"`** (block 4) — legal, the
+pack's documented value, fleet-uniform, and 215-vs-204 tok/s is an RDNA4 MTP measurement with no
+bearing on a DFlash2 block; `"7"` (trained block 8) is the only alternative and is *worse* by the
+pack card's own 256E-fan-out/M-tile reason [S49]. Expected print with 3: the trained-block `rad_note`
+above, then the drafter line for `'dflash2'`. **This byte is required but not sufficient.**
+
+### R9.2 Q2 — the 81-op class: when a form is "needed", and what happens with no kernel
+
+**The three phases, from the source:**
+
+1. **declare-time.** The arch plugin declares ops with geometries; `Builder` builds a **band table**
+   per ranged parameter from the *candidate kernels' own constraint values* and resolves each band in
+   both domains [S59 core/plugin/bands.cpp — "Declare always completes and reports the full miss
+   list … Builder collects the bands' miss strings and reports once per graph"; S61
+   core/plugin/select.cpp `row_matches`/`scan_rows`: "Every row considered goes into
+   `t.candidates` and each distinct refusal into `misses`"]. A plugin-side refusal
+   (`RAD_E_UNSUPPORTED` from `declare_dflash2`) stops the boot **here** — this is the boot we have.
+2. **graph time (the next stop).** After declare returns OK, the core prints `declare: N ops, …`
+   [S58 :1990], then the miss report [S58 :101-162 `miss_report`] and the **fatal check** at
+   :1917-1930: `if (!m.device.empty() && !cfg_.debug_graph) … RAD_ERR("not starting: the kernel
+   libraries loaded have no kernel for the device band(s) above, and this model needs them"); return
+   RAD_E_UNSUPPORTED`. A band with a host kernel and no device kernel is explicitly **"Not a hole"**
+   (host-only ops line, :141-144); a band with **neither** — the §D40 dump's own wording, "no kernel
+   in the loaded libraries, on the card or on the host" — is a hole. [I, high] **The spec fix moves
+   the death from phase 1 to phase 2; it does not remove it.**
+3. **first-run/issue-time.** `core/runtime/issue.cpp:762` "issued at N, which kernel … does not
+   serve" (round 7 [S38]) — reachable only when the graph had no hole. Not our case.
+
+**Is any of the 81 drafter-related? No.** The names in the dump are trunk weights
+(`blk.0…blk.39.ffn_gate_up_exps.0` / `…ffn_down_exps.0` and the gated-attention decode form); the
+drafter's own declarations happen **after** them (`:2003-2008`, and the MTP head at :1986-1993, both
+past the trunk), and they would name `dflash.*`/`mtp.*`. Counting: 40 layers × the routed-expert pair
+= 80, + 1 gated-attention form = the reported **81** [A]. Every token of every request issues these.
+
+**R9.2.a — `moe_gemm_q … dtype=i8a8h` over 3 planes of trellis: hard-required, no alternative.**
+libr3d's registered `moe_gemm_q` rows and their dtype bands [S51]:
+
+| row | dtype band | verdict on our form |
+|---|---|---|
+| `moe_gemm_q_e4m3` | `fp8a8f32` | refused by dtype |
+| `moe_gemm_mxfp4a8` | `mxfp4a8` | refused by dtype |
+| `moe_gemm_w4a8` | `w4a8` | refused by dtype |
+| `moe_gemm_i8a8` | `i8a8 i8a8h` | **dtype fits, no layout hook** → "reads 'blk.0.ffn_gate_up_exps.0.weight' as stored, and it is 3 planes of trellis:…" |
+| `moe_gemm_w4nl` | `w4nl64a8i8h w4nl32a8i8h` | refused by dtype |
+| `moe_gemm_w4a4` | `w4a4` | refused by dtype |
+| `moe_gemm_iqr` (`#ifdef R3D_EXPERT_IQR`) | `i8a8h` + trellis layout/relayout hooks (`codes` u4 2-6 bits, `tcq_code=mad`, scales f32 a row + f32 a 128-K block) | **serves exactly this form — and is not in the loaded library** |
+
+`cMoeGemmIqr` = `{M≥1, N%16, K%128, 1≤n_expert≤512, top_k≥1, group=128, dtype i8a8h, 128≤a_group≤256}`
+[S51:888-891] — our form (N=1024, K=2048, n_expert=256, top_k=8, group=128, a_group=128, M=2048)
+satisfies every key [A]; its absence from the printed refusal list therefore means **the row is not
+in the loaded `.so`**, and [S52]+[S53] name the build-time reason (no `gfx1100` target in the
+published image → `R3D_EXPERT_IQR` off). No runtime fallback exists: `rad-convert`-time quantisation
+is the only re-pack route (the engine refuses to quantise at load: "nothing is quantised at load"
+[S58 :1975-1986]), the host and oracle libraries carry no trellis expert row [S48][S59], and
+`placement`/expert-tiering moves bytes between tiers without changing their form (rounds 5-6 [M]).
+**Conclusion: with the shipped image, the `iq4r-v4` routed experts are unservable on `gfx1100`, on the
+card and on the host.**
+
+**R9.2.b — `attn_paged_gate_had_quant gqa=8 block_size=4`: ours is not an authored byte.**
+`block_size` is `RAD_DERIVED` for paged attention ("the container's cache geometry, admitted by a
+constraint that only refuses its absence" [S51:199]) and the plugin *pins* it to 4 for QSA [S55:137-139];
+a pinned derived key is matched as a predicate (S61 `unsupplied_derived`/`row_matches` skip rule), so
+libr3d's `C_EQ("block_size", 16)` rows refuse it — the log's `gqa == 6, have 8; block_size == 16,
+have 4` is exactly the gqa-6 row's and the gqa-8 row's reasons concatenated. `block_size=16` is
+**not authorable in this repo**: no `RADIANCE_BLOCK_SIZE`/page env exists in the chart's serve FORM
+(the full optional-arm list is tp-wire, host-pool-mib, kv-resident, prefix-cache-mib,
+prefix-cache-ttl, placement, ngram-placement, num-speculative-tokens, max-num-batched-tokens,
+checkpoint-interval, rope-scaling, gpu-headroom-mib [R charts/radiance/values.yaml:288-335]), and the
+engine's page size comes from the resolved kernel, not the operator [S55:137-140, 169-173]. The only
+geometry lever is `--max-model-len` at or below the QSA exactness bound (`budget + ratio - 1` ≈ 2051
+tokens [S50:945-957][S55:3-5]), which at best trades the lane's reason to exist for nothing: the
+routed-expert rows are missing regardless, and it is **not proven** that the page geometry changes
+there. **No non-QSA attention family serves this arch either**: libr3d's plain `attn_paged` i8 rows
+(`attn_decode_h128_gqa4_i8`, `attn_decode_h256_gqa{2,6,8}_i8`) all pin block 16 as well [S51:1042-1126].
+
+**R9.2.c — is `qwen4exp_fp8` supported on RDNA3 at all?** The docs scope it to RDNA4 for exactly the
+two things this pack needs: *"The model has eight query heads per KV head and uses four-token QSA
+pages. **The RDNA4 kernel catalogue provides this combination** for BF16 and int8 KV caches"*
+[S46 QWEN4-35B.md:39], and QSA's kernels are named as *"libr4d's `qsa_block_key`, `qsa_score`,
+`qsa_select`, `qsa_work` and `qsa_tail_store`"* [S55:7-9] — the only `qsa_*` rows outside libr4d are
+the **host** rows in libavx [S48:446-460], and `libr3d/r3d_rows.cpp` contains **zero** `qsa` rows
+(grep over the whole file). The plugin table itself advertises the family capability without an arch
+caveat ("QSA on 4-token pages at 4, 6, 8 and 12 queries a KV head" [S54 ARCHITECTURES.md]), and the
+image matrix [S53:7-12] lists RDNA3 = `libr3d` without scoping models; the *hardware* matrix that
+matters is the one quoted first. libr3d's own README confirms the library's open edges ("The other
+`w4a8` weight forms … outstanding"; **"A draft path that pays"** — on the development part the
+drafter does not repay its head read [S57:671-695]). [I] Reading: `qwen4exp` + `iq*r-v4` + QSA is an
+**RDNA4 (and Strix-Halo for the page geometry) workload**; RDNA3 desktop cards are not a published
+target for it, and nothing in the repo contradicted that until this boot.
+
+### R9.3 Q3 — upstream state (2026-12-08)
+
+* **Commits since v2.6.0:** one, and it is docs — `9daa52a91e` (2026-12-05T19:52Z) *"docs: bring
+  README, spec.md, and docs/ up to date with 2.6.0"*; the tag `63965a4e2c` (2.6.0, 2026-12-05T18:53Z)
+  is still the last code commit; before it `e96d7d3f0f` (2.5.0) and `fe12b49a61` (2.4.1) [S60].
+  **No 2.6.1/2.7 in flight, no in-tree work on gfx11 QSA page rows or a gfx1100-bundled image.**
+* **Pack hardware claims** [S49]: tags `radiance rocm amd **rdna4** iqr speculative-decoding dflash2
+  vision`; "**Needs radiance 2.6.0 or newer**"; "Rungs up to `iq5r-v4` / `iq6r-s-v4` fit comfortably
+  on a single **32 GB card** (`tp: 1`, `ngram-placement: disk`)"; `iq4r-v4-df2` = 40.52 GiB on file,
+  **est. VRAM ~21.5 GiB**, KL mean 0.02164 / top-1 95.12 %. **No W7900/RDNA3 claim anywhere** in the
+  card, and `QWEN4-35B.md` validates on CPU + R9700 only [S46:43-53].
+* **Recovery knobs in the docs/source:** `RADIANCE_DF2_REPL` (drafter KV replication under TP — not
+  a scope knob [S50:390]), `RADIANCE_HC_WRITE_READ`, `RADIANCE_CALIB_LAYERS` [S50:318,1655] — none
+  touches kernel scope. The scope-side knobs are `--kernels` / `server.kernels` (library hierarchy,
+  "first matching kernel row wins" [S47]) and `--debug-accept-reference-kernels` ("Without a device
+  kernel library the engine refuses ops only a reference library implements" [S52:10-12]), plus
+  `--debug-graph`, which prints the graph and its holes *without serving anything* [S58:1917-1920].
+  **None of them can serve these two forms**: libref and libavx carry no trellis `moe_gemm_q` row and
+  no `attn_paged_gate*` row [S48][S59], and neither knob is reachable through the chart's serve FORM
+  [R charts/radiance/values.yaml:288-335]. `RADIANCE_ALLOW_*` / `--arch-override` **do not exist**.
+
+### R9.4 Q4 — the option table (ranked, costed, honest)
+
+| # | option | byte(s) | cost / risk | BOOT-TIME EVIDENCE EXPECTATION | P(boots) |
+|---|---|---|---|---|---|
+| **O0** | **Park + stop the bleeding: q435 `replicas: 0`** (owner leg — reverses D40's boot-now by ruling, not by drift) | [R services/gpu/prod/values.yaml:4128 `replicas: 1`→`0`] + [R charts/radiance/tests/radiance_testlib.py:1286 `Q435_REPLICAS = 0`] with the dated supersede-bracket on the D40 rider (:4106-4127) | Costs the owner the Qwen4-35B proof-of-life on the W7900; frees the single-card pool for the q27 O2 wave; catalog row + peers already ride floor 0 (`Q435_PEER_FLOOR = 0` [R testlib:1291]) so routes 502 loud by law | no boot; `Application` returns Healthy, no `BackOff` events, W7900 claim released (pod count 0 on `amd.com/gpu-w7900`) | n/a |
+| **O1** | **Spec fix only: `"2"` → `"3"`** (keep replicas 1) | [R services/gpu/prod/values.yaml:4237-4238] + [R charts/radiance/tests/radiance_testlib.py:1277 `Q435_NUM_SPECULATIVE_TOKENS = "3"`] (composed-vector equality test re-derives from the profile; the rider text "upstream's dated single-card ruling" gets the dated rewrite) | One byte, zero download; **dies one phase later**; keeps the W7900 pool hostage for every cycle | `declare: … ops …` **passes**, `DFlash2 was trained at block_size 8 (7 draft tokens) and runs at 4 …`, drafter line `'dflash2'`, then `E …: NN device band(s) resolved to no kernel -- a request that lands in one of them cannot run:` + `E not starting: the kernel libraries loaded have no kernel for the device band(s) above, and this model needs them` → exit 1 | **≈ 0 %** |
+| **O2** | **Spec fix + one receipt boot, then O0** (bank the phase-2 print, then park) | O1's two bytes, one sync, then O0's byte | ~1 s of engine time and one pod cycle (init is marker-skip [M §D40: fetch Completed exit 0, marker `.staged-$LFS_SHA`]) | as O1 — and the printed band list is the artifact to attach to the upstream ask (R9.6) | ≈ 0 % (its purpose is the print) |
+| **O3** | **Spec-0 (drafter off)** | [R :4237-4238 `value: "0"`] + testlib re-pin | Loses the drafter's uplift for nothing: **the 81 forms are trunk forms, so nothing vanishes** (R9.2). Contrast with q27, where spec-0 DID work because the refused weights were `dflash.blk.*` [round 7 R7.4] | same refuse, and **no** `speculation:`/drafter line; the same `moe_gemm_q`/`attn_paged_gate_had_quant` bands still listed | **0 %** |
+| **O4** | **Block_size re-author (4 → 16)** | **no such byte exists** (R9.2.b) | n/a — the page size is QSA kernel geometry pinned by the plugin; no env, no FORM arm, no `--block-size`; a forced 16 would contradict the QSA kernels even if it resolved | — | 0 % |
+| **O5** | **Move the lane to the R9700 pool** (RDNA4 — the only pool that CAN serve it) | `RADIANCE_TP: "1"→"2"` + claims `amd.com/gpu-w7900: 1/1` → `amd.com/gpu-r9700: 2/2` [R :4264/:4268] **and** the pool-law edit (`Q435_APP_NAME` out of `TP1_LANE_NAMES`, into `TP2_LANE_NAMES`/`LANE_POOL_CLAIM` [R testlib:1562-1570]) **and** scaling `radiance-long-context` to 0 (it holds 2 of 2 `amd.com/gpu-r9700` at replicas 1 [R services/gpu/prod/values.yaml:4052/4056, :3765]) | **Highest boot odds, highest price.** VRAM is not the blocker: the pack is 40.52 GiB on file but **est. ~21.5 GiB VRAM** with the 19.07 GiB PLE streamed at `disk`, and the card publishes single-32 GB-card TP1 serving + `QWEN4-35B.md` publishes **one-R9700 tp1 decode tables for this exact file** [S49][S46:76-81]. The price: the fleet loses its long-context lane — the 113.32 GiB flash pack's only UP home (TP2, 2×32 GiB) and, per AGENTS.md + this session's own model id, the surface that serves the launcher/agent models. Two TP1-style claims cannot co-boot with it (2+1 > 2, the claim-block the pool map encodes) | on any RDNA4 card: `kernel selection … libr4d`, `QSA: sparse past 2051 tokens …`, `speculation: 'dflash2' …`, then the kv-tiers/plan lines and a served `/health` | **high on RDNA4** (published-validated config), **but only by displacing lc** |
+| **O6** | **Upstream ask** (Codeberg issue; the exact two-row ask in R9.6) | zero local | Indefinite wait; O0 while waiting. Note the ask is *two* independent gaps — a bundled-image change (gfx1100 target so `R3D_EXPERT_IQR` compiles) and a libhalo→libr3d port of the `bs4` attention rows | n/a (O0 runs meanwhile) | n/a |
+
+**Rejected by evidence:** `--debug-accept-reference-kernels`/`server.kernels: …,libref` (no trellis
+row in libref [S59]; unreachable through the FORM), `placement: expert_tiered`-style expert moves
+(tiering does not re-encode [S58:1975-1986]), a `RADIANCE_*` scope switch (no such env exists), and
+forcing dense QSA (explicitly refused by design [S50:951-952]).
+
+### R9.5 Contradictions and how to weigh them
+
+1. **Round 8's "q435 df2 EXPECTED to boot TP1 on gfx1100 (7/10)" [RESEARCH R8.7] vs this round's
+   ≤5 %.** Weight: **round 8 is REVOKED for the W7900.** Its read was correct as far as it went —
+   the MXFP4 drafter rows, the w2a8 head row and the IQR *trunk* rows are on libr3d — but it treated
+   the routed experts as trunk-shaped and the QSA page geometry as "unmeasured". Both are kernel-scope
+   facts, not measurement gaps: the trellis expert row is compiled out of the shipped image and every
+   libr3d attention row pins a 16-token page. The boot print (U-45/U-54) is what downgraded the claim.
+2. **Pack card "fit comfortably on a single 32 GB card (`tp: 1`)" [S49] vs the W7900's 47.98 GiB
+   refusing to boot.** Both true — "single card" in that sentence is an RDNA4 (R9700) statement; the
+   card's `rdna4` tag and the absence of any RDNA3 number settle it [S49][S46:39].
+3. **`QWEN4-35B.md` "set `num-speculative-tokens: 2`" [S46:81] vs the engine refusing 2 [S50:417-427].**
+   Not a conflict once the head is identified: 2 was measured on the **serial MTP head**; the df2
+   container replaces it with DFlash2 (`:2005-2007`), whose block must be a power of two. A doc that
+   describes two drafters without restating the block law is the trap this lane walked into — worth
+   naming in the upstream ask as a docs nit alongside the kernel asks.
+4. **The §D40 rider's own expectation** ("a refusal naming an `attn.*` weight is the only bad branch
+   expected — a new U-line, not a pack defect" [R services/gpu/prod/values.yaml:4118-4126]) vs the
+   observed dump being 80/81 **MoE**. Weight: the byte is superseded by the log; the defect class is
+   *kernel scope on gfx1100*, and it is neither pack-side nor repo-side.
+
+### R9.6 Implications for the plan (byte-level, DEV/owner-ready)
+
+1. **Recommend to the owner (this wave): O0 + O6, with O2 as the optional one-cycle receipt.**
+   q435 is not a byte bug and no byte in the repo makes the W7900 serve it at 2.6.0. The pool law and
+   the crash-loop interact: while q435 holds `amd.com/gpu-w7900: 1`, `radiance-q27` (D41, the O2 pack
+   swap the owner ruled in D40) and `radiance-flash-tp1` cannot take the card, and the Application
+   stays `Degraded` with `BackOff` events every cycle [M §D40 pod facts].
+2. **O0 byte pair (park):** `services/gpu/prod/values.yaml` q435 subtree `replicas: 1` → `0`
+   (:4128) and `charts/radiance/tests/radiance_testlib.py` `Q435_REPLICAS = 1` → `0` (:1286), each
+   with the dated supersede-bracket citing ROUND 9 (annotate, never erase: the D40 boot-now rider at
+   :4106-4127 and :1286-1290 stays as history). A hand `kubectl scale` is NOT the stop: D40's own
+   wording is that the sync "re-applies git over a hand-scaled" lane [DECISIONS:985-988], so the
+   repo byte is the only durable one.
+3. **If a spec byte is landed regardless (O1/O2), the exact byte is `"3"`, in both homes:**
+   `services/gpu/prod/values.yaml:4238 value: "2"` → `"3"` **and**
+   `charts/radiance/tests/radiance_testlib.py:1277 Q435_NUM_SPECULATIVE_TOKENS = "2"` → `"3"`;
+   the composed vector then matches the fleet (1920/2688/3567/3999 all `"3"`), the serve FORM renders
+   `num-speculative-tokens: 3` between `ngram-placement` and `max-num-batched-tokens`
+   [R charts/radiance/values.yaml:311-312], and the rider text "upstream's dated single-card ruling"
+   must be rewritten with today's citation ([S49] pack example + [S50] block law), keeping the
+   legality note ("drafts must satisfy drafts+1 = 2^k").
+4. **Upstream ask (O6), two separable rows, quotable as-is:**
+   * *Bundling*: publish the image with the `gfx1100` chip target (today `gfx1201`, `gfx12-generic`,
+     `gfx11-generic`, `gfx1151` [S53:22]); `libr3d` gates its dense **and** routed IQR rows on
+     `"gfx1100" IN_LIST R3D_GPU_TARGETS` [S52:211-218, 232-234], so an RDNA3 desktop card with the
+     shipped image cannot read IQR-V4 trellis weights — routed experts included. Ask: state that in
+     the docs, or build the chip target.
+   * *Port*: libhalo carries the four-token-page gated-attention decode rows
+     (`attn_decode_ghq_h256_gqa8_bs4_i8` [S56:3439]); libr3d is "libhalo's, ported" [S47] but its
+     attention rows all pin `block_size 16` [S51:1042-1126], so `qwen4exp`'s QSA geometry has no
+     gfx1100 attention. Attach the boot's band dump (O2) and the `81 op form(s)` block.
+5. **DECISIONS/roster wording the coord should use (coord-owned):** U-45/U-54 close **NEGATIVE for
+   `gfx1100`** — the gap is *kernel scope*, proven at v2.6.0 source level (rows compiled out / page
+   pin), not an unmeasured shape; U-46 closes **ANSWERED** — the byte drives the DFlash2 head
+   (`m.n_taps > 0` replaces the MTP head), legal values are `drafts = 2^k − 1`, and `"2"` was never
+   representable; q435 becomes **"pack-landed, engine-scope-blocked, replicas 0"**, with the pack
+   bytes (modelPath/url/lfsSha/marker) untouched and re-usable the moment an RDNA4 slot or a new
+   image exists.
+6. **Adjacent (friction trail for the log):** the illegal `"2"` has a traceable home — round 6's
+   q435 sketch authored `RADIANCE_NUM_SPECULATIVE_TOKENS "2"` with the note "upstream TP1 ruling
+   [S3]" [RESEARCH.md:2622], i.e. `QWEN4-35B.md`'s "set 2" sentence, which measures the **serial MTP
+   head** and was carried onto a container whose head is **DFlash2** (block = drafts + 1 must be a
+   power of two). Lesson for future lanes: read the drafter's block law off the pack's drafter type
+   (`df2` ⇒ `2^k − 1`), never off a doc table that names a depth without naming its head.
+
+### R9.7 Open questions (round 9)
+
+* **U-56 [owner] Does the fleet park q435 (O0) or displace `radiance-long-context` for it (O5)?**
+  Both are owner-owned: O0 reverses D40's boot-now ruling, O5 costs the fleet's only long-context
+  lane (and the model the agent sessions themselves ride). Research recommends O0 + O6.
+* **U-57 [boot receipt, optional] The exact phase-2 band dump** — one O2 boot turns R9.0/2's
+  prediction into a receipt. Not required for the decision; required if the upstream issue should
+  quote the engine's own words.
+* **U-58 [upstream, indefinite] gfx1100 kernel scope** — image bundle + `bs4` attention port
+  (R9.6/4). Repo-side, nothing to do but watch `main` (today: one docs commit past 2.6.0).
+* **U-51 unchanged** (small-bar / Resizable BAR firmware, owner firmware, non-fatal) [M §D40].
+
+### R9.8 Sources (round 9; register continues [S49] — re-read files keep their round-7/8 numbers)
+
+- [S50] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/arch/qwen4exp_fp8/qwen4exp_fp8.cpp — 2,510 lines. `:401` `dc.block = ctx->max_spec + 1`; `:417-427` power-of-two block check + the log's verbatim sentence + `RAD_E_UNSUPPORTED`; `:428-431` trained-block note; `:390` `RADIANCE_DF2_REPL`; `:2003-2008` `declare_dflash2` at :2004, "the DFlash2 drafter replaces the checkpoint's `mtp.` head"; `:1986-1995` serial MTP head `dd.depth = ctx->max_spec` (no block law); `:939-961` QSA budget/ratio, exactness bound `budget + ratio - 1`, "There is deliberately no force-dense switch"; `:318`/`:1655` the only other `getenv` arms.
+- [S51] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/libr3d/r3d_rows.cpp — 2,981 lines. `:199` block_size is RAD_DERIVED (container cache geometry); `:880-895` `#ifdef R3D_EXPERT_IQR` + `IQR_GATE_CONSTRAINTS` + `cMoeGemmIqr` (dtype `i8a8h`); `:896-902` `cMoeGemmI8A8` (`i8a8 i8a8h`, no layout hook); `:1042-1126` every attention constraint pins `C_EQ("block_size", 16)` (gqa 6/8 h256 i8/bf16, h128 gqa4, window rows); `:1557-1562` dense IQR gemm rows also under `R3D_DENSE_IQR`; `:1967-1976` `moe_gemm_iqr` row (trellis `tcq_code=mad`, codes 2-6 bits, layout/relayout/unrelayout hooks) inside `#ifdef R3D_EXPERT_IQR`; `:2352-2366` `attn_decode_ghq_h256_gqa{6,8}_i8` rows; zero `qsa` rows in the file.
+- [S52] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/libr3d/CMakeLists.txt — 255 lines. `:1-14` "libr3d serves RDNA3 only … A build targeting other cards skips libr3d. Without a device kernel library the engine refuses ops only a reference library implements, unless `--debug-accept-reference-kernels`"; `:26-33` `rad_plugin_gpu_targets(R3D_GPU_TARGETS "^gfx11")`; `:211-218` IQR units + layout sources added **only** `if("gfx1100" IN_LIST R3D_GPU_TARGETS)`; `:232-234` `target_compile_definitions(libr3d PRIVATE R3D_DENSE_IQR R3D_EXPERT_IQR)` under the same condition.
+- [S53] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/README.md — `:7-12` hardware support list (RDNA4 libr4d; RDNA3 libr3d; RDNA3.5 libhalo; CDNA1; CPU libavx); `:22` "The `stilldeadcode/radiance` image bundles kernels for `gfx1201`, `gfx12-generic`, `gfx11-generic` and `gfx1151`".
+- [S54] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/docs/ARCHITECTURES.md — `qwen4exp_fp8` row: "`qwen4exp`, `qwen4_moe` … QSA on 4-token pages at 4, 6, 8 and 12 queries a KV head, so any of TP1/2/4 … IQR-V4 / W4-W6 / int8 experts, PLE n-gram table, vision, DFlash2 / MTP drafter"; EXL3-V3 rows scoped to RDNA4; retire list (legacy block-FP8 / MXFP4 trunk / M2XFP4 / ParoQuant refused at startup).
+- [S55] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/docs/QSA.md — `:1-9` "A small **indexer** scores 4-token blocks … The kernels are **libr4d's** `qsa_block_key`, `qsa_score`, `qsa_select`, `qsa_work` and `qsa_tail_store`; the sparse attention is the ordinary `attn_paged`"; `:132-140` "With the full-attention KV group paged at 4 … The page size is a kernel constant … their rows declare `C_EQ("block_size", 4)` … the core takes it from the resolved attention kernel, and the plugin asks for 4 … a row claiming 16 against a kernel compiled at 4 resolves at declare and fails at issue"; `:169-173` group page size from the first later-declared op with a `block_size`.
+- [S56] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/libhalo/halo_rows.cpp — `:858-918` `C_EQ("block_size", 4)` attention constraints for gqa 12/6; `:3415`/`:3439` `attn_decode_ghq_h256_gqa8_bs4_{bf16kv,i8}` rows on `attn_paged_gate_had_quant` (the refused op, at page 4 — libhalo's arch mask is `^gfx115`).
+- [S57] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/libr3d/README.md — 695 lines; `:157-181` what gfx11 lacks and its software substitutes; `:315-397` the MoE row inventory (bf16, e4m3, mxfp4a8, w4a8, w4a4, mod4 — the trellis/expert-IQR row is absent from the prose list); `:671-695` "What is not here yet" (other `w4a8` forms outstanding; "A draft path that pays" — on the development part the drafter does not repay the head read).
+- [S58] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/core/engine_bringup.cpp — re-read at new lines: `:101-162` `miss_report` (device holes / host-only "Not a hole" / host-site-execution lines); `:1896-1931` "Declare always completes and reports the full miss list" + "**A hole refuses startup** … `not starting: the kernel libraries loaded have no kernel for the device band(s) above, and this model needs them`" → `RAD_E_UNSUPPORTED`; `:1975-1988` refused checkpoint weights, "nothing is quantised at load"; `:1990` `declare: … ops, … weights`; `:2006` `if (cfg_.n_spec <= 0 …) drafter_ = RadDrafterDecl{}`.
+- [S59] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.6.0/libref/ref_registry.cpp + …/libref/ref_moe.cpp — `ref_moe_gemm_q` exists as a codebook-hook row; **zero** `i8a8h`/`trellis`/`iqr`/`attn_paged_gate` occurrences in either file → the oracle carries no trellis expert or gated-attention row (so no `libref` stand-in).
+- [S60] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=main&limit=30 — head `9daa52a91e` 2026-12-05T19:52Z "docs: bring README, spec.md, and docs/ up to date with 2.6.0"; then `63965a4e2c` 2.6.0, `e96d7d3f0f` 2.5.0, `fe12b49a61` 2.4.1. (`releases.rss` fetch failed — not needed: the commit list settles "nothing in flight".)
+- Re-read today, numbers kept: [S38] `core/runtime/issue.cpp` abort text; [S40] `core/plugin/select.cpp` (`row_matches`, `unsupplied_derived`, "each distinct refusal into `misses`", fold_key); [S44] libr3d contents listing (`r3dh_moe_gemm_iqr.hip` 40,391 B, `r3dh_moe_iqr.hip`, `r3d_iqr_layout.cpp` present in-tree); [S46] `docs/QWEN4-35B.md` (`:39` RDNA4-catalogue sentence, `:43-53` validated export + TP1 gen check, `:76-81` one-R9700 tp1 decode table); [S47] `docs/KERNELS.md` (libhalo `^gfx115`, libr3d `^gfx11` "the only device library on gfx110x", libavx production host, libref refused in production, spechub `^gfx1[12]`); [S48] `libavx/avx_registry.cpp` (`:446-460` host `qsa_*` rows; `:483` `avx_moe_gemm_q`; zero `iqr|trellis|i8a8h|attn_paged_gate`); [S49] pack README (tags incl. `rdna4`; "Needs radiance 2.6.0 or newer"; ladder `iq4r-v4-df2` 40.52 GiB / ~21.5 GiB VRAM / KL 0.02164 / top-1 95.12 %; serve block `tp: 1`, `num-speculative-tokens: 3`; "On 2x R9700 … 3 avoids 256E MoE fan-out and the M=8 tile boundary vs `auto` (7)"; single-32 GB-card statement); [S31]/[S33]/[S35]/[S36] round-7 join/layout facts, unchanged.
+- Repo [R], read this session: `services/gpu/prod/values.yaml` (lane subtrees: fn 1594-2153 claim r9700 1998/2002; q27 2154-2532 claim w7900 2508/2512; flash-tp1 2533-2755 claim w7900 2744/2748; q27-tp2 2756-2954 claim r9700 2932/2936; q27-i4r 2955-3167 claim r9700 3124/3128; i4r 3168-3672 claim r9700 3606/3610; **long-context 3673-4071 replicas 1 at :3765, claim `amd.com/gpu-r9700: 2` at :4052/4056, fn-pack rider :3674-3690**; **q435 4072-4302 pack :4097-4103, boot-now rider :4106-4127, replicas 1 :4128, spec byte :4237-4238, resources/claims :4240-4270**); `charts/radiance/values.yaml` serve FORM optional arms :288-335; `charts/radiance/tests/radiance_testlib.py` (`:234` fleet default "3", `:1250-1297` q435 constants, `:1277` spec pin, `:1286` replicas pin, `:1300-1328` profile, `:1542-1570` pool authority + `TP1_LANE_NAMES`, `:1580-1600` `LANE_CONTEXT`); `.agents/plans/…/EXPLORE.md` §D40 addendum (verbatim log, pod facts, classification); `DECISIONS.md` :976-1002 (D40 block, U-45/U-54 as "the ONLY open kernel item").
+
+### R9.9 Confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---:|---|
+| Legal spec values = `2^k − 1` (1/3/7/15…); `2` illegal for DFlash2; trained block ≠ hard requirement | SOURCED ([S50:401,417-431]) | 10/10 | The check and the note are read verbatim; the log's own sentence is the runtime print of that branch. |
+| Best byte for the lane is 3 (fleet-uniform, pack-documented, `auto`=7 is worse by the card's reason) | SOURCED ([S49][S46][R values.yaml]) | 9/10 | The 215-vs-204 tok/s ordering is an RDNA4 **MTP** measurement; no RDNA3 DFlash2 depth sweep exists. Boot-neutrality is certain; speed ranking is not measured here. |
+| The 81 forms are trunk forms → spec-0 does not remove them; a spec fix moves the death to the band-hole check | SOURCED + ARITHMETIC ([S50:2003-2008][S58:1896-1931][M dump]) | 9/10 | Weight names are `blk.*` (trunk) and the drafter declares come last; the one unread detail is the exact print site of the "81 op form(s)" line (Codeberg began returning 429 before I located it). Raised by the O2 receipt boot (U-57). |
+| `moe_gemm_iqr` (the only trellis expert row for gfx11) is absent from the shipped `libr3d.so` | SOURCED + OBSERVED ([S51:880-895,1967-1976][S52:211-218,232-234][S53:22][M refusal list]) | 9/10 | Proven by elimination (6 printed reasons = the 6 registered rows) + the image's target list; not proven by reading the shipped `.so` (no image pull possible here; 429 blocked the last confirming reads). `r3d_selftest <home>/kernels/libr3d.so --case moe_gemm_iqr` on the card would settle it in one line. |
+| No host/oracle stand-in for either class (so no libref or `--debug-accept-reference-kernels` rescue) | SOURCED ([S48][S59]) | 9/10 | Grepped the registries for `i8a8h|trellis|iqr|attn_paged_gate`; all zero. |
+| `block_size` is not authorable: QSA pins 4, libr3d pins 16, libhalo has the bs4 row behind a `^gfx115` mask | SOURCED ([S51:199,1042-1126][S55:132-140][S56:3439][S47]) | 10/10 | Read in all three libraries plus the doc sentence "a row claiming 16 against a kernel compiled at 4 resolves at declare and fails at issue". |
+| No QSA off-switch; dense-only deployment is refused by design | SOURCED ([S50:945-961]) | 10/10 | Explicit comment plus the note's two branches. |
+| Nothing upstream in flight (main = 2.6.0 + one docs commit) | SOURCED ([S60]) | 9/10 | The commits list is the repo's own head; `releases.rss` did not fetch — the commit list is the stronger fact anyway. |
+| Pack is viable on ONE R9700 (est. 21.5 GiB VRAM at tp1, published one-R9700 tp1 tables) | SOURCED ([S49][S46:76-81]) | 9/10 | Card's own estimate + upstream's measurement; our 1M-window/16384-tier posture adds KV that the card's number does not price (round 6 [M] sizes the pool, not the row). |
+| O0's stop-bleeding byte is `replicas: 0` (a hand scale is re-applied over by the sync) | REPO + DECISIONS ([R values.yaml:4128][R testlib:1286][DECISIONS:985-988]) | 10/10 | The rider states the sync-over-hand-scale law for this lane family. |
+| P(boot on W7900 with spec fix alone) ≈ 0 %; ≤ 5 % for any byte set at 2.6.0 | [I] on the sourced mechanism | 9/10 | The residual is the unread print site and the unread shipped `.so` symbol table; both are covered by one O2 receipt boot. |

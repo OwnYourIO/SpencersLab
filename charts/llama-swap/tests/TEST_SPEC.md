@@ -4788,6 +4788,17 @@ legs that mean "which lanes own one-key evidence" read the union
 carve's per-hop check, the catalog phantom allowlist); the legs that mean
 "resting" still read the five.
 
+**[2026-12-08 cf-161 D42, dated — the tuple is SIX now; the paragraph above is the
+D40-day record.]** The owner ruled the park after the q435 boot receipt refused the
+W7900 (the loaded kernel libraries have no gfx1100 row for this model's trunk op
+forms), so `radiance-q435` now HOLDS the posture it was excluded for failing: it joins
+`RESTING_RADIANCE_LANES` (six names) and `BOOT_NOW_RADIANCE_LANES` is empty. That is
+the split working, not a bend in it — it exists precisely so a lane moves between the
+tuples when its boot state moves, and everything that means "owns one-key evidence"
+reads the derived `EVIDENCED_RADIANCE_LANES` union, which carries the same six names
+either way. No wave set, golden key set or phantom allowlist moved, and no leg count
+changed: radiance 418 passed, llama-swap 521 passed / 9 skipped at these bytes.
+
 **Wave sets and the golden.** `_assert_strata_peers` (gpu) and
 `test_t3_golden_relocation_shapes` now pin the NINE-key subtree (eight radiance
 hops + strata), derived from the evidenced tuple rather than a fresh literal;

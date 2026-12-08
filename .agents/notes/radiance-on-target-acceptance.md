@@ -459,6 +459,16 @@ The pinned-RAM ceiling all of this rides on: RAM − RAM/64 − 1.5 GiB ≈
 > q435 lane ships at replicas 1 by the owner's dated boot-now ruling — the fleet's
 > only exception to the resting-lane law, which the note records as an exception
 > and not a new default.
+>
+> **[2026-12-08 cf-161 D42, dated — that exception is CLOSED; the lane is PARKED.]**
+> The bracket above is the boot-now day's record. `radiance-q435` now rests at
+> `replicas: 0`: its receipt boot printed the refusal — the loaded kernel libraries
+> have no gfx1100 row for this model's trunk op forms and the published image bundles
+> no gfx1100 target, so no byte in git boots it on that card at 2.6.0 (DECISIONS D42;
+> U-58 watches upstream). Nothing in this note's runbook steps changes: booting a lane
+> is still an owner scale act and its boot print is still the receipt, the pack stays
+> staged so a scale-up downloads nothing, and the census is back to ONE release booting
+> by default (`radiance-long-context`) with SEVEN of EIGHT at 0.
 
 Digest pairing law: each ledger digest above appears 1:1 in its chart
 (`charts/radiance/values.yaml`, `charts/amd-gpu/values.yaml`) beside the

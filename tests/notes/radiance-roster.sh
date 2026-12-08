@@ -53,6 +53,15 @@
 # outside the depth lane, and it is a small-class lane, so the one-110+-class-boot
 # schedule law stands).
 #
+# cf-161 D42 (owner ruling 2026-12-08) moves ONE cell of that binding: the
+# radiance-q435 replicas value re-pins 1 -> 0 — the park, on the boot receipt (no
+# gfx1100 kernel for this model's trunk op forms). Nothing in this checker changes:
+# the replicas cell is READ from services/gpu/prod/values.yaml and compared to the
+# note's row, so the T2 leg became the machine check of the park the moment the
+# byte moved, and the D40 paragraph above stands as the landing round's record.
+# Every other q435 cell — claim 1, W7900, 24Gi/40Gi, ctx 1048576, the served id —
+# is unmoved, as is the TP1 tuple of three.
+#
 # cf-161 C04 adds T5 (claim-math parity): the seven-lane claim table bound to
 # THREE surfaces — values-derived per-lane GPU claims (TP1×2 -> the W7900 pool
 # at claim 1, TP2×5 -> the R9700 pool at claim 2; tuple five lanes deep since
@@ -275,7 +284,9 @@ rows = {}
 # [2026-12-08 cf-161 D40, dated: radiance-q435 joins the value-bound loop with
 # its subtree on the tree — no branch-pending state exists for a landed lane.
 # Its replicas cell binds to 1 (the boot-now ruling), which is what makes this
-# loop the machine check of that ruling rather than a prose promise.]
+# loop the machine check of that ruling rather than a prose promise. The loop
+# reads the byte, so [2026-12-08 cf-161 D42]'s park needs no edit here: the same
+# loop is now the machine check of the resting ruling.]
 for key in ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
             "radiance-q27-i4r",
             "radiance-i4r", "radiance-long-context", "radiance-q435"):

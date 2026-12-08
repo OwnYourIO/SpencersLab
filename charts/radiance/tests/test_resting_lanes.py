@@ -59,9 +59,11 @@ LANE_NAMES = R.NEW_LANE_NAMES
 def _lane_peers_hop_text(name: str) -> str:
     """The peers.<name> hop block (the hop key line plus its header comment) of the
     router section — the home of the card-alternation / loud-502-by-design sentence for
-    the boot-now lane. The lane subtree states the pod truth; the hop states the routing
-    truth, and the D40 boot-now lane carries its 502 law there (the alternation with
-    radiance-q27 on the one-card w7900 pool). Reads by content, never a site list."""
+    the lanes whose lane block does not carry it. The lane subtree states the pod truth;
+    the hop states the routing truth, and radiance-q435 carries its 502 law and its
+    w7900 card-alternation sentence there (it landed as the D40 boot-now lane, which is
+    why the sentence went to the hop; the park left it there). Reads by content, never a
+    site list."""
     lines = R.SERVICE_VALUES.read_text().splitlines()
     # The hop key lives under llama-swap config peers, indented; find the line whose
     # stripped text is exactly "<name>:" AND whose following line is a proxy URL (so we
@@ -319,6 +321,11 @@ def test_d29_default_shape_boots_exactly_one_lane():
     # boot-now exception(s) all carry a small band, every booted row agrees with
     # its spec resting flag, and no lane outside the ruled-defaults boots. A
     # second 110+-class boot (the class this leg exists to refuse) still reddens.]
+    # [2026-12-08 cf-161 D42, dated: the boot-now exception above is CLOSED by
+    # owner ruling — radiance-q435 parks at replicas 0 after its boot receipt — so
+    # the small-class boot set is empty and the leg reads exactly one booted row,
+    # the 110+-class one. The ruling chain above stays as written; every pin here
+    # derives from D29_DEFAULT_REPLICAS and the spec resting flags.]
     big_booted = [n for n in booted if int(R.LANES[n]["memory"].rstrip("Gi")) >= 110]
     assert len(big_booted) == 1, (
         f"D29: booted lanes {booted} carry {len(big_booted)} 110+-class rows, want EXACTLY "
@@ -331,10 +338,15 @@ def test_d29_default_shape_boots_exactly_one_lane():
         "law is the 110+-class law; a small lane is not the ruled 110-class boot"
     )
     small_booted = [n for n in booted if int(R.LANES[n]["memory"].rstrip("Gi")) < 110]
-    assert small_booted == [R.Q435_APP_NAME], (
-        f"D29: booted small-class rows {small_booted}, want EXACTLY the one dated D40 "
-        "boot-now exception (radiance-q435) — a new small-class default-boot lane is a "
-        "ruling, never drift (the boot-now exception is named in D29_DEFAULT_REPLICAS)"
+    # [2026-12-08 cf-161 D42, dated: the D40 boot-now exception this arm pinned to
+    # radiance-q435 is CLOSED by owner ruling — the lane parks at replicas 0 after
+    # its boot receipt, so the small-class boot set is EMPTY. The arm keeps its
+    # refusal power: it derives from D29_DEFAULT_REPLICAS and still reddens on any
+    # small-class lane that boots by default, which is a ruling, never drift.]
+    assert small_booted == [], (
+        f"D29: booted small-class rows {small_booted}, want NONE since the [2026-12-08 cf-161 D42] "
+        "park closed the D40 boot-now exception — a small-class default-boot lane is a "
+        "ruling, never drift (every lane's boot state is DATA in D29_DEFAULT_REPLICAS)"
     )
 
 
@@ -711,7 +723,10 @@ def test_c05_lane_region_carries_the_idle_and_scale_laws(name):
     idle story for a lane that boots at 1 (its hop serves while q27 rests, and 502s when the
     card is handed back). So the 502 arm reads the lane's block OR its hop comment; the
     scale arm is unchanged. This is not a weakening: a lane missing the loud-by-design law
-    in BOTH surfaces still reddens.]"""
+    in BOTH surfaces still reddens.]
+    [2026-12-08 cf-161 D42, dated: the lane now rests at 0, so its 502 sentence is its
+    own parked-lane truth rather than an alternation story, and the hop still carries
+    it — the arm reads both surfaces, unchanged.]"""
     region = R.lane_region_text(name)
     surfaces = region + "\n" + _lane_peers_hop_text(name)
     assert re.search(r"(?i)502", surfaces) and re.search(r"(?i)idle|no endpoints|replicas 0|at 0\b", surfaces), (

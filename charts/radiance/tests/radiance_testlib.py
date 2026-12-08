@@ -1248,15 +1248,17 @@ LONGCTX_PEERS_EVIDENCE = (
 LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, same kv, different ctx
 
 # --- cf-161 D40: the EIGHTH release (radiance-q435) -----------------------------
-# The owner-ruled boot-now lane (DECISIONS D40, 2026-12-08): Qwen4-35B-A3B on
-# the single-card W7900 pool, iq4r-v4 rung, native 1M window with NO rotary
-# override, the family 16384 park tier, disk ngram (the 19.07 GiB PLE table
-# streams through a bounded O_DIRECT row cache, so it carries NO host-RSS term),
-# spec depth 2. seqs is UNAUTHORED because the owner's 8 IS the FORM fallback
-# (ENV_DEFAULTED/D-20 — a fallback-equal byte would pin the lane if the chart
-# fallback ever moves). replicas 1 is the one owner boot-now exception to the
-# resting-lane law, and it is the fleet's exception, NOT a new default (the
-# resting-lane law is unchanged for every future lane).
+# The PARKED lane (parked by DECISIONS D42, 2026-12-08; landed under DECISIONS
+# D40's boot-now ruling): Qwen4-35B-A3B on the single-card W7900 pool, iq4r-v4
+# rung, native 1M window with NO rotary override, the family 16384 park tier,
+# disk ngram (the 19.07 GiB PLE table streams through a bounded O_DIRECT row
+# cache, so it carries NO host-RSS term), spec depth 3 — the DFlash2 legal block
+# (drafts + 1 is a power of two; the byte is 2^k - 1). seqs is UNAUTHORED because
+# the owner's 8 IS the FORM fallback (ENV_DEFAULTED/D-20 — a fallback-equal byte
+# would pin the lane if the chart fallback ever moves). replicas 0: the boot
+# receipt refused the card (no gfx1100 kernel for this model's trunk op forms),
+# so the D40 boot-now exception to the resting-lane law is CLOSED and the fleet
+# again rests SEVEN of EIGHT lanes with exactly one default boot.
 Q435_APP_NAME = "radiance-q435"
 Q435_RELEASE = CLUSTER + "-" + Q435_APP_NAME
 Q435_SERVED_ID = "qwen4-35b-radiance"
@@ -1274,7 +1276,12 @@ Q435_CLAIM_COUNT = "1"                       # one of the one-card W7900 pool
 Q435_NGRAM_PLACEMENT = "disk"                # the bounded row-cache posture (RESEARCH ROUND 8)
 Q435_PREFIX_CACHE_MIB = "16384"             # the family figure by ruling (fn/i4r/q27 trio keep it)
 Q435_PREFIX_CACHE_TTL = "0"                 # the fleet-wide retention era (D26)
-Q435_NUM_SPECULATIVE_TOKENS = "2"           # upstream's dated single-card ruling (RESEARCH [S3]); U-46 open
+Q435_NUM_SPECULATIVE_TOKENS = "3"           # [2026-12-08 cf-161 D42, dated: 2 -> 3. DFlash2's query
+#                        # block is drafts + 1 and must be a power of two, so the legal depths are
+#                        # 2^k - 1 (0/1/3/7) and "2" was never representable on this pack; 3 is the
+#                        # pack card's own serve example and every other lane's byte. U-46 ANSWERED
+#                        # by the boot receipt — the old "upstream's dated single-card ruling" was
+#                        # the SERIAL-MTP depth in docs/QWEN4-35B.md, a head this pack replaces.]
 # NO seqs byte: RADIANCE_MAX_NUM_SEQS is UNAUTHORED because 8 IS the fallback.
 Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: owner option A —
 #                        # the requests face reserves this lane's own class (tier 16 + the engine-
@@ -1283,11 +1290,13 @@ Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: 
 #                        # 24 + 22.60 co-tenants = 166.60 <= 172.65; a 40Gi request would sum
 #                        # 182.60 and Pend (the D36 class).]
 Q435_MEMORY_LIMIT = "40Gi"                   # the cgroup ceiling — keeps the >= 4 GiB PIN-law slack
-Q435_REPLICAS = 1                            # [2026-12-08 cf-161 D40, dated: the boot-now ruling —
-#                        # replicas 1 from the first sync: the fleet's first LANDING COMMIT to
-#                        # carry 1 (D29 and D35 raised existing lanes 0 -> 1 by ruling, in a
-#                        # later commit). The resting-lane law YIELDS to this one dated exception
-#                        # (the w7900 pool alternation with radiance-q27 is what makes it safe).]
+Q435_REPLICAS = 0                            # [2026-12-08 cf-161 D42, dated: 1 -> 0 — the PARK, by
+#                        # owner ruling after the boot receipt (the lane booted once; 81 trunk op forms
+#                        # have no kernel on gfx1100 or on the host, and the published image bundles no
+#                        # gfx1100 target — RESEARCH ROUND 9). The D40 boot-now ruling this byte carried
+#                        # at LANDING stands as history, not drift: this was the fleet's first landing
+#                        # commit to ship replicas 1 by rule, and the print it asked for closed the rule.
+#                        # The resting-lane law needs no exception any more.]
 Q435_PEER_FLOOR = 0                          # the ruled trio's default rung (named 2/0/0, ladder O1)
 Q435_CATALOG_PRIOS = {"urgent": 2, "default": 0, "low": 0}   # the THIRD named no-cheap-queue trio
 Q435_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
@@ -1304,9 +1313,11 @@ def q435_profile() -> dict:
     the native 1M window, the lane's own served id, and — the three OPTIONAL
     leaves this lane authors that fn shares the value of by coincidence, listed
     so the fold sees them: ngram-placement disk (fn disk too — same value, NOT a
-    delta), prefix-cache-mib 16384 (fn 16384 — same, NOT a delta), and the two
-    GENUINE value deltas over fn are --num-speculative-tokens 3->2 and the model
-    pack/ctx/id identity. The expert family (placement, host-pool, gpu-headroom,
+    delta), prefix-cache-mib 16384 (fn 16384 — same, NOT a delta), and
+    --num-speculative-tokens 3 (fn 3 — same since cf-161 D42 legalised this
+    lane's depth, NOT a delta; the 2 this lane shipped with was never a legal
+    DFlash2 ask). The ONE genuine delta over fn is the pack/ctx/served-id
+    identity. The expert family (placement, host-pool, gpu-headroom,
     max-num-batched-tokens, checkpoint-interval) is ABSENT — at TP1 iq4r the
     routed experts sit inside the resident weights, so no host tier to size; a
     byte here would be the inert-lever class the suite refuses. seqs is NOT in
@@ -1466,13 +1477,15 @@ LANES = {
         "peer_url": Q435_PEER_URL,
         "evidence": Q435_PEERS_EVIDENCE,
         "pack": Q435_PACK,                   # a NEW pack no sibling shares — a REAL fetch
-        # [2026-12-08 cf-161 D40, dated]: False — the owner boot-now ruling lands
-        # this lane at replicas 1 from the first sync, the fleet's first LANDING
-        # COMMIT to carry 1 BY RULING (D29 and D35 raised existing lanes 0 -> 1 in a
-        # later commit, never by a scale act). It is the one dated exception
-        # to the resting-lane law; the w7900 pool alternation with radiance-q27 is
-        # what makes it safe (q435 UP == q27 REST on the one card).
-        "resting": False,
+        # [2026-12-08 cf-161 D42, dated]: True — the park. The D40 owner boot-now
+        # ruling (below, kept as the record) landed this lane at replicas 1 from
+        # its LANDING COMMIT, the fleet's first commit to carry 1 by rule; the boot
+        # print that ruling asked for refused the card — the loaded kernel
+        # libraries have no gfx1100 row for this model's trunk op forms — so the
+        # exception closed itself and the lane rests like its seven siblings. Its
+        # w7900 pool alternation with radiance-q27 and radiance-flash-tp1 is
+        # unchanged law: whichever of the three goes UP, the other two rest.
+        "resting": True,
     },
 }
 NEW_LANE_NAMES = tuple(LANES)
@@ -1508,17 +1521,16 @@ D29_DEFAULT_REPLICAS = {
                                  # lane identity MOVED here (the D29 law itself
                                  # is PRESERVED: exactly ONE 110+-class lane
                                  # boots by default; the five-zero shape holds)
-    Q435_APP_NAME: 1,            # [2026-12-08 cf-161 D40, dated]: the owner
-                                 # BOOT-NOW ruling — replicas 1 from the first
-                                 # sync. This is the fleet's ONE dated exception
-                                 # to the resting-lane law, the first LANDING COMMIT
-                                 # to carry 1 BY RULING (long-context has carried 1 by
-                                 # ruling since D35, never by a scale act).
-                                 # It does NOT break the one-110+-class-boot law
-                                 # this dict encodes: q435 is a 24Gi-class lane
-                                 # on the w7900 pool, so the booted rows are one
-                                 # 110+-class (long-context) + one small-class
-                                 # boot-now — the shape leg derives the split.
+    Q435_APP_NAME: 0,            # [2026-12-08 cf-161 D42, dated]: 1 -> 0 — the PARK by owner
+                                 # ruling, after the boot receipt (the loaded kernel libraries have no
+                                 # gfx1100 row for this model's trunk op forms; RESEARCH ROUND 9). The
+                                 # dict is back to its pre-D40 shape: exactly ONE booted row, and it is
+                                 # the 110+-class one. [2026-12-08 cf-161 D40, dated — the row as it
+                                 # landed: the BOOT-NOW ruling put replicas 1 in the first sync, the
+                                 # fleet's one dated exception to the resting-lane law and its first
+                                 # LANDING COMMIT to carry 1 by ruling. That exception is what the
+                                 # shape leg's small-class arm reads; with the park it derives to the
+                                 # empty set, and the arm still refuses any new small-class boot.]
 }
 
 # The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
@@ -1556,9 +1568,13 @@ assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
 # W7900 TP1 lane (claim 1, RADIANCE_TP 1). Every per-TP1 leg now reads it: the
 # M-bar loop, the kv-as-given loop (it authors i8), and the host-premise loop
 # (its block names the W7900 pool token + the 48 GB card figure). The boot-now
-# ruling makes q435 the ONE TP1 lane shipped at replicas 1 (the q27/resting TP1
-# lanes stay 0), so the "no W7900 lane marked up" leg names it as the dated
+# ruling then made q435 the ONE TP1 lane shipped at replicas 1 (the q27/resting
+# TP1 lanes stayed 0), so the "no W7900 lane marked up" leg named it as the dated
 # exception rather than a drift.]
+# [2026-12-08 cf-161 D42, dated: the park closes that exception — all three TP1
+# lanes now ship at 0, so the "no W7900 lane marked up" leg admits no exception at
+# all. Its membership is unchanged: the lane keeps its W7900 claim, its TP1
+# geometry and its routed id while it rests.]
 TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME, Q435_APP_NAME)
 TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME, I4R_APP_NAME,
                   LONGCTX_APP_NAME)

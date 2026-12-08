@@ -53,6 +53,16 @@ TP1 lanes co-boot, read it as the one-pool era.]
  release: three lanes now claim the one-card W7900 pool, five hold the two-card
  R9700 pool, six lanes hold the trained 262144, the depth lane holds 524288 and
  this lane holds 1048576.]
+[2026-12-08 cf-161 D42 era marker — the boot count in the marker above is the
+ D40-day record. ONE release boots by default: radiance-long-context, the one
+ 110+-class boot. SEVEN of the eight rest at 0, because radiance-q435 parked —
+ the shipped image has no gfx1100 kernel for this model's routed-expert or
+ gated-attention forms, so no byte in git boots it on that card at 2.6.0
+ (DECISIONS D42; U-58 watches upstream). The park moves one replicas byte and
+ nothing else: the pack stays staged on the face, the catalog row stays
+ registered and the peers hop stays pinned, so the id is routable the moment an
+ owner scales the lane up. Everything else that marker counts — three W7900
+ claimants, five R9700, the three context figures — is unmoved.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -99,17 +109,28 @@ default any more, so read the lane you installed:
                      bar follows it; nothing else in this row moves.]
   radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.] [2026-12-06 cf-161 D37 owner ruling, dated: this lane's seqs cap steps 4 -> 3 — the line stays authored (3 is below the fallback 8), its receipt bar follows to 3, and the checkpoint store this boot expects is ~30 slots at the printed 10-a-sequence rate (~3.30 GiB, pin class ~= 92.7 GiB) where the D36 read priced 40 / 4.40 at seqs 4; every one of those is an EXPECTATION and the boot print adjudicates it.] [2026-12-06 cf-161 D38 owner ruling O2, dated: this lane's tier byte moves 16384 -> 30720 (the park-tier raise for 10 offloaded sessions, DECISIONS D38) — the store row above is unmoved (the store stays engine-auto 30 slots — tier-blind, and the cap that sizes it is UNMOVED by this wave), but the PIN expectation grows with the tier term: the live boot read 88.19 at the 16 GiB tier, so the raised tier expects a ~102 class pin, the >= 4 GiB slack ~17.8 inside the UNMOVED 120Gi pair; print adjudicates.]
 
-  radiance-q435      Qwen 4 35B A3B MoE TP1, kv i8, ctx 1048576 — UP in git
-                     (replicas 1, owner ruling 2026-12-08): the fleet's first
-                     native-1M lane, the first model on a pack no other lane
-                     fetches, and the first release whose LANDING COMMIT carries
-                     replicas 1 (the depth lane has carried the git default 1
-                     since D35). Its 19.07 GiB n-gram table is read from disk
-                     through a bounded cache, so the table asks the node for no
-                     host memory; the lane requests 24 GiB and may use 40. It
-                     claims the same single W7900 as the other TP1 lanes, so
-                     this lane UP means radiance-q27 RESTS — one card serves
-                     one lane.
+  radiance-q435      Qwen 4 35B A3B MoE TP1, kv i8, ctx 1048576 — rests at
+                     replicas 0, parked. [2026-12-08 cf-161 D42 owner ruling,
+                     dated: the loaded kernel libraries have no gfx1100 row for
+                     this model's routed-expert or gated-attention op forms, so
+                     the engine refuses startup on this card at 2.6.0 whatever
+                     the bytes say. U-58 watches upstream. Scaling up waits for a
+                     gfx1100 image or an RDNA4 slot. The pack stays on the face —
+                     the fetch marker means a scale-up downloads nothing — and
+                     the catalog row and the peers hop stay routed, so this id
+                     answers the loud 502 while the lane rests, like every parked
+                     lane.] Its 19.07 GiB n-gram table is read from disk through
+                     a bounded cache, so the table asks the node for no host
+                     memory; the lane requests 24 GiB and may use 40. It claims
+                     the same single W7900 as the other TP1 lanes, so this lane UP
+                     means radiance-q27 RESTS — one card serves one lane.
+                     [2026-12-08 cf-161 D40 owner ruling, dated — the row as it
+                     landed: UP in git at replicas 1, the fleet's first native-1M
+                     lane, the first model on a pack no other lane fetches, and
+                     the first release whose LANDING COMMIT carried replicas 1
+                     (the depth lane has carried the git default 1 since D35).
+                     That commit shipped and booted; its boot print is what moved
+                     this row to rest, and the text above is the live state.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
@@ -253,6 +274,12 @@ unchanged — the live lane DOWN, then the other UP — with one new fact to exp
 this lane's git default is replicas 1, so the sync that brings it up re-applies
 0 to a hand-scaled radiance-q27 and that hand-scale is what returns to rest, not
 the other way round.]
+[2026-12-08 cf-161 D42 owner ruling, dated: the sentence above naming a TP1 lane
+that boots is the boot-now day's record. radiance-q435 now rests at replicas 0,
+so no TP1 lane boots by default and this alternation is currently exercised by
+nobody — the law is unchanged, only its schedule. When an owner scales one TP1
+lane up, the other two stay blocked on the claim, and the sync still re-applies
+git over any hand-scale.]
 
 MEMORY MATH — the pool fits the two TP1 lanes side by side, the node's RAM
 does not: at the transcribed numbers, fn's 110 GiB pair beside q27's 24 GiB,

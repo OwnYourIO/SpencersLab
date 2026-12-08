@@ -1000,3 +1000,62 @@ MemAvailable >~100) + six-point PRE-LEG read.
 - First-boot receipts owed (ROUND 8 residuals, boot-gated): gfx11 QSA gqa-8/four-token-
   page rows (U-45/U-54 — the ONLY open kernel item; GEMM/MXFP4 rows proven present) and
   the kv-tiers print. Fetch = 43.5 GB one-time init download (marker-skip law).
+
+## D40 boot receipt (2026-12-08, ROUND 9): q435 CANNOT boot on the W7900 at 2.6.0 — U-45/U-54/U-46 CLOSED
+
+- Live receipt (EXPLORE §D40 addendum, verbatim): W7900 Healthy/rank 0, fetch+hash gate PASSED, engine
+  dies in ~1s at declare. Stopper 1: RADIANCE_NUM_SPECULATIVE_TOKENS "2" is arithmetically illegal —
+  DFlash2 needs block=drafts+1 power of two (legal: 0/1/3/7; trained 8; fleet df2 lanes author 3).
+  U-46 ANSWERED: the correct byte is "3"; "2" was never representable (round 8's "EXPECTED to boot"
+  revoked). Stopper 2 (decisive): 81 TRUNK op forms (40x2 MoE trellis moe_gemm_iqr/i8a8h + gated-attn
+  decode) have NO kernel on gfx1100 or host; engine_bringup refuses startup on device holes. The
+  published image bundles gfx1201/gfx12-generic/gfx11-generic/gfx1151 — NO gfx1100 target;
+  R3D_EXPERT_IQR not set for gfx1100; QSA bs4 attention row lives in libhalo (^gfx115) only; no host
+  i8a8h/trellis rows, no QSA off-switch, no server.kernels arm. P(boot on W7900, any bytes, 2.6.0)
+  <= 5%; spec fix alone ~= 0%. U-45/U-54 CLOSED NEGATIVE for gfx1100 (kernel scope, not geometry).
+- small-bar WARN (U-51) present again, still non-fatal. Upstream main = 2.6.0 + docs only: NOTHING in
+  flight for gfx1100 rows (U-58 watch). Options table R9: O0 park (replicas 1->0 + Q435_REPLICAS pin,
+  RECOMMENDED + O6 upstream ask) | O1 spec 3 only (~0%) | O2 receipt boot then park | O3 spec 0 (0%) |
+  O4 block-size byte DOES NOT EXIST | O5 R9700 TP2 (boots, but evicts radiance-long-context = the
+  fleet serving lane AND this run's dispatch model) | O6 upstream gfx1100 bundling + libhalo->libr3d
+  bs4 port, indefinite. Owner decision pending (park vs receipt-boot vs displace).
+
+## D42 (2026-12-08) — owner ruling O2: spec 3 + park
+
+- **Two bytes on the q435 lane, one wave (owner ruling O2, 'receipt boot, then park',
+  2026-12-08).** `services/gpu/prod/values.yaml` q435 subtree:
+  `RADIANCE_NUM_SPECULATIVE_TOKENS` "2" -> "3" AND `replicas` 1 -> 0. The correct spec
+  byte ships regardless of the park. DFlash2's query block is `drafts + 1` and must be a
+  power of two — the convolution masks a row's position with `block_size - 1`, so any
+  other value convolves one sequence's block into the next (radiance 2.6.0
+  `arch/qwen4exp_fp8.cpp:401,417-427`, RESEARCH ROUND 9 [S50]) — so the legal depths are
+  `2^k - 1` = {0, 1, 3, 7} and "2" was never representable on a `…-df2` pack. 3 is this
+  pack card's own serve example, the fleet-uniform byte (fn / flash-tp1 / i4r /
+  long-context all author 3), and it dodges the 256E MoE fan-out and the M=8 tile
+  boundary that the trained block 8 (7 drafts) pays; 7 is the only legal alternative and
+  the pack card declines it for that reason. U-46 ANSWERED: the byte drives the DFlash2
+  head (which replaces the checkpoint's serial MTP head), and the `QWEN4-35B.md` "set 2"
+  sentence that sourced the 2 measures that MTP head, whose depth carries no block law.
+- **The park, and the U-numbers it closes.** The receipt boot ran and printed the
+  refusal: W7900 Healthy at rank 0, the 40.52 GiB fetch and its hash gate passed, the
+  engine stopped ~1 s into `declare`. 81 TRUNK op forms — the per-layer routed-expert
+  `moe_gemm_q` pair on 3-plane trellis `i8a8h`, plus the `attn_paged_gate_had_quant`
+  decode row — resolve to no kernel on gfx1100 and none on the host, and
+  `core/engine_bringup.cpp:1896-1931` refuses startup on a device hole rather than serve
+  a request that would fail at issue. The published image bundles gfx1201,
+  gfx12-generic, gfx11-generic and gfx1151 and NO gfx1100 target, so the `gfx1100`-gated
+  libr3d IQR expert rows are out of the shipped `libr3d.so`; every libr3d attention row
+  pins `block_size 16` against this model's QSA 4 (the bs4 rows live in libhalo,
+  `^gfx115`); libavx and libref carry no trellis or gated-attention row, and the chart's
+  serve FORM has no `server.kernels` arm. P(boot on the W7900, any byte set, 2.6.0)
+  <= 5 %; the spec fix alone is ~0 %. U-45 / U-54 CLOSED NEGATIVE for gfx1100 (kernel
+  scope, not geometry); U-51's small-bar WARN repeats and stays non-fatal; U-58 is the
+  upstream watch — an image with the gfx1100 chip target and a libhalo→libr3d bs4
+  attention port, indefinite. The lane parks at replicas 0 with its pack STAGED on the
+  face (the fetch marker-skip law means a future scale-up downloads nothing) and its
+  catalog trio and peers hop still ROUTED, so the id answers the loud 502 until an owner
+  scales it up; the w7900 one-card alternation law is untouched. Fleet boot census after
+  the park: ONE release boots by default again (radiance-long-context, the one
+  110+-class boot) and SEVEN of EIGHT rest at 0. D40's 'first LANDING COMMIT carries
+  replicas 1' rider stays as dated history — it happened, the boot print is what closed
+  it — and this park is its sequel, not a correction of it.

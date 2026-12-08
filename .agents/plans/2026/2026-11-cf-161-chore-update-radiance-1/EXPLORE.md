@@ -3563,3 +3563,147 @@ git used read-only (`log`/`status`/`merge-base`); MCP probes were `resources_lis
 node/pod reads 2026-12-08 ~09:3xZ UTC, TSDB instants same window, HF tree API + README fetched today
 (the only two web reads).
 
+---
+
+## Addendum 2026-12-08 ~15:45Z — q435 boot-failure EVIDENCE (owner-reported "issue with the card")
+
+Evidence-only addendum from the post-merge scout (PR #186 landed, pack downloaded, boot fails).
+Requested launch path `cf-161-chore-update-radiance-2` does not exist as a worktree (verified via
+`worktree_list`); the cluster read is checkout-independent. All stamps UTC.
+
+### Pod facts (`readonly-gpu-kubernetes` pods_get, namespace default)
+
+- Pod `gpu-radiance-q435-6c47cd49d-pp22d`, node `gpu`, `startTime 2026-12-08T15:19:38Z`,
+  phase Running, **ready 0/1, CrashLoopBackOff, radiance restartCount 6** (back-off 5m0s).
+- initContainer `radiance-fetch`: **Completed exit 0**, startedAt `15:19:39Z` finishedAt `15:34:03Z`
+  (curl-resume of `qwen4-35b-a3b-iq4r-v4-df2.rad`, 100% of 40.52G, last line
+  `radiance staging: complete`). The fetch FORM (values.yaml staging script) prints
+  `radiance staging: sha256 MISMATCH expected=$LFS_SHA actual=$actual` + exit 1 on a hash-gate
+  failure — so `complete` + exit 0 IS the hash-gate-passed receipt.
+- Container `radiance` (`stilldeadcode/radiance:2.6.0` @ digest `b613c282…`): every instance
+  exits 1 **within the same second it starts** (last: startedAt=finishedAt=`2026-12-08T15:39:41Z`,
+  reason Error). Previous-instance log (`pods_log previous`) is byte-identical in its tail —
+  deterministic boot refusal, not a flake.
+- GPU allocation is HEALTHY: `allocatedResourcesStatus` `amd.com/gpu-w7900` →
+  `{"health":"Healthy","resourceID":"0000:03:00.0"}`; requests 8 CPU / 24Gi, limits 40Gi + 1×gpu-w7900.
+- ArgoCD: `tms@spencerslab.com initiated sync to main (bbb97814e811…)` at `15:19:38`;
+  app health `Progressing -> Degraded` at `15:29:39`. Only Warning event:
+  `BackOff — Back-off restarting failed container radiance` at `2026-12-08 15:41:03`.
+  No scheduling/sandbox/device events — pod scheduled instantly (`15:19:38.730`).
+
+### VERBATIM decisive log lines (pods_log container=radiance, tail 200; same in previous)
+
+```
+radiance serve: rendered /tmp/radiance.yaml for model /models/radiance/qwen4-35b-a3b-iq4r-v4-df2.rad — exec radiance --config /tmp/radiance.yaml
+W device: card 0 (0000:03:00.0) has a PCI BAR smaller than its VRAM (Resizable BAR off, or the slot's window too small), so kernel arguments stay in pinned host memory and every dispatch reads them across the link, which costs launch rate. Above 4G Decoding and Resizable BAR in the firmware setup remove the difference where the slot allows it
+I device: AQL backend, 1 device(s) [0:gfx1100]
+I model: qwen4exp  arch=qwen4exp  quant=bf16  40 layers  1048576 ctx
+radiance: DFlash2's convolution masks the block position with block_size - 1, so the query block has to be a power of two. This serve asks for 2 draft tokens, which makes it 3; the checkpoint was trained at 8 (7 draft tokens).
+radiance: declare: unsupported, from qwen4exp_fp8.cpp:2004
+E qwen4exp_fp8: rad_arch_declare returned unsupported
+E     81 op form(s) it declared before stopping have no kernel in the loaded libraries, on the card or on the host; a plugin that needs one of them stops where it finds that (the first 16):
+E       moe_gemm_q             N=1024 K=2048 n_expert=256 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=2048  [device] -> dtype in {fp8a8f32}, have i8a8h; dtype in {mxfp4a8}, have i8a8h; dtype in {w4a8}, have i8a8h; reads 'blk.0.ffn_gate_up_exps.0.weight' as stored, and it is 3 planes of trellis:codes=u4[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128; dtype in {w4nl64a8i8h w4nl32a8i8h}, have i8a8h; dtype in {w4a4}, have i8a8h
+E       moe_gemm_q             N=2048 K=512 n_expert=256 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=2048  [device] -> dtype in {fp8a8f32}, have i8a8h; dtype in {mxfp4a8}, have i8a8h; dtype in {w4a8}, have i8a8h; reads 'blk.0.ffn_down_exps.0.weight' as stored, and it is 3 planes of trellis:codes=u4[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128; dtype in {w4nl64a8i8h w4nl32a8i8h}, have i8a8h; dtype in {w4a4}, have i8a8h
+E       attn_paged_gate_had_quant q_len=1 head_dim=256 gqa=8 causal=1 window=0 n_head=16 block_size=4 max_seqs=2048 max_ctx=1048576 q_dtype=bf16 kv_dtype=i8 group=128 act=sigmoid  [device] -> gqa == 6, have 8; block_size == 16, have 4
+…(the moe_gemm_q pair repeats per layer block: blk.1 … blk.7, gate_up N=1024 K=2048 + down N=2048 K=512 — 15 of the first 16 lines are that pair)
+I STARTUP REPORT -- radiance 2.6.0 -- STARTUP STOPPED; this is what it had resolved when it did
+I   --num-speculative-tokens           2                                           [models.qwen4-35b-radiance.num-speculative-tokens]
+I   --kv-cache-dtype                   i8                                          [models.qwen4-35b-radiance.kv-cache-dtype]
+I   --ngram-placement                  disk                                        [models.qwen4-35b-radiance.ngram-placement]
+I   --prefix-cache-mib                 16384                                       [models.qwen4-35b-radiance.prefix-cache-mib]
+I   --prefix-cache-ttl                 0 (never)                                   [models.qwen4-35b-radiance.prefix-cache-ttl]
+I   --max-model-len                    1048576                                     [models.qwen4-35b-radiance.max-model-len]
+I   --max-num-seqs                     8                                           [models.qwen4-35b-radiance.max-num-seqs]
+I   --tp                               1                                           [models.qwen4-35b-radiance.tp]
+I   chained launches                   on
+I   max-in-flight                      8
+I   card 0000:03:00.0  rank 0 (device 0)  gfx1100 "AMD Radeon Pro W7900"  47.98 GiB VRAM (BAR 256.00 MiB)  NUMA -1  driver amdgpu card2
+I   WARN small-bar: card 0000:03:00.0 (rank 0): the host and the other cards see 256.00 MiB of its 47.98 GiB of VRAM
+W startup report: small-bar: card 0000:03:00.0 (rank 0): the host and the other cards see 256.00 MiB of its 47.98 GiB of VRAM. Fix: enable Resizable BAR ("Re-Size BAR Support" and "Above 4G Decoding") in the firmware setup
+E startup stopped: unsupported (the reason is said above the startup report)
+E model qwen4-35b-radiance: not loaded: startup failed with unsupported (see the log)
+E no model started
+```
+
+Full report facts: two other cards visible `not serving` (01:00.0, 02:00.0 — the 7551s),
+host RAM 172.65 GiB / 41.32 available, cgroup memory 40.00 GiB, iommu off, HIP 7.16.26385.
+NO kv-tiers/card-memory plan lines appear — startup died at arch `declare`, before any VRAM
+allocation. NO HIP/hipError, no vfio/amdgpu device-not-found, no OOM, no 1048576-window
+alloc failure in ANY instance's log.
+
+### Classification
+
+**Boot-refusal (engine config/scope), not device-absent, not scheduling, not OOM.** The card is
+allocated Healthy, visible to the engine as rank 0 (gfx1100, 47.98 GiB), and startup reaches the
+full hardware report. The stop the engine itself names ("the reason is said above the startup
+report") is the **DFlash2 draft-block arithmetic: `--num-speculative-tokens 2` makes the query
+block 2+1=3, not a power of two** (checkpoint trained at block 8 = 7 draft tokens; the fleet's
+other lanes ship 3 → block 4, which passes). Independently, the same declare dump lists **81 op
+forms with no kernel on gfx1100** — the q27-class "shapes this kernel does not serve": (a)
+`moe_gemm_q … dtype=i8a8h` reading `blk.N.ffn_{gate_up,down}_exps.0.weight` as **3 planes of
+trellis** (codes=u4[1x1], scale=f32[1x*], trellis=i8{65536x1}, trellis.mad=u32{2x1},
+scale.col=f32[*x128]/fwht128) where device libs serve only fp8a8f32/mxfp4a8/w4a8/w4nl*a8i8h/w4a4,
+and (b) `attn_paged_gate_had_quant … gqa=8 … block_size=4 → gqa == 6, have 8; block_size == 16,
+have 4` (the U-45/U-54 scope line). Whether (a)/(b) would stop the boot on their own if spec were
+fixed is NOT answered by this log — the engine stopped at the DFlash2 arithmetic first. The
+small-bar WARN (U-51 class, BAR 256 MiB of 47.98 GiB) is present and is NOT the stopper.
+
+### Repo corroboration + fleet context (same reads, 2026-12-08 ~15:45Z)
+
+- `charts/radiance/tests/radiance_testlib.py:1277` — `Q435_NUM_SPECULATIVE_TOKENS = "2"`
+  annotated "upstream's dated single-card ruling (RESEARCH [S3]); **U-46 open**"; fleet default
+  elsewhere is `"3"` (testlib:234). The rendered option trace `[models.qwen4-35b-radiance.num-speculative-tokens]`
+  matches — the shipped env `RADIANCE_NUM_SPECULATIVE_TOKENS=2` is what the engine refused.
+- Node `gpu` GPU fleet now: `gpu-radiance-long-context-546d9dbbd-89sqm` Running 1/1 (33m);
+  `gpu-llama-swap-6cf6b59b84-sxbnv` Running 1/1 (21m); **q27 lanes: no pods (replicas 0 — confirmed)**;
+  all other radiance lanes parked (no pods). Device plugin
+  `gpu-amd-gpu-device-plugin-daemonset-zhb4f` Running (42 restarts, last 14h — pre-dates this
+  lane, allocation status Healthy above).
+- Unrelated live noise on the cluster: mcp-wekan-* pods CrashLoopBackOff (pre-existing).
+
+Scout hygiene: this addendum is the ONLY write; MCP probes were `pods_list_in_namespace`,
+`pods_get`, `pods_log` (current + previous + init), `events_list` on the gpu cluster — read-only
+tier only; no repo edits, no fixes.
+
+### Re-capture 2026-12-08 ~16:40Z — richer facts from the same refusal (read-only, no mutation)
+
+Second capture of the SAME crash-looping instance for the U-57 receipt-boot attempt (owner-directed).
+Pod `gpu-radiance-q435-6c47cd49d-pp22d`, node `gpu`, `restartCount 17`, last instance
+`startedAt == finishedAt == 2026-12-08T16:36:44Z` exit 1, `previous` and current log tails
+byte-identical — the refusal is deterministic ~80 min after the first capture. The full 110-line
+print adds five facts the tail-200 excerpt above did not carry:
+
+- **(a) No `libref` workaround exists to try.** `--kernels libavx@0.1.0,libr3d@0.1.0,spechub@0.1.0,`
+  `libgeneric@0.1.0,libref@0.1.0 [auto]` — the loader puts `libref` and `libgeneric` in the loaded set
+  by itself. ROUND 9 argued from source that `libref` carries no trellis/gated-attention row and that
+  the serve FORM has no `server.kernels` arm to add it; the print settles it from the other side — the
+  library is ALREADY loaded and still leaves all 81 holes. Do not spend a cycle on that lever.
+- **(b) The plugin declines are printed, not just inferable from KERNELS.md masks:**
+  `I plugin 'glm' declines this machine and is not loaded`, `I plugin 'libhalo' declines this machine
+  and is not loaded`, `I plugin 'libr4d' declines this machine and is not loaded`. `libhalo` is exactly
+  the library holding the bs4 gated-attention rows (R9.2b), so the machine-readable proof of the
+  `^gfx115` mask gap is now quotable.
+- **(c) The refusal self-truncates.** The dump line reads "…(the first 16):", so 16 of the 81 forms are
+  all any log will ever carry, at ANY spec byte. The remaining 65 are unobtainable from logs; only the
+  plugin's declare sequence or an upstream debug flag can enumerate them. The 80-of-81 MoE share is
+  arithmetic, not a count from the log: 2 expert forms x 40 layers (`I model: … 40 layers`) + 1
+  attention form = 81.
+- **(d) `note power-cap-below-default` is intentional, not drift.** The report notes the W7900 power cap
+  at 220 W against a 241 W default. Owner states this is his deliberate cap. Recorded here so the
+  engine's note is never re-read as an incident or a new U-line. It bears on clocks under sustained load,
+  not on this boot refusal.
+- **(e) The phase-2 print is NOT banked — the pipeline has no cluster write surface.** Mutation was
+  attempted per plan and stopped: no `kubectl` on PATH (nor `oc`/`argocd`/`flux`), no `~/.kube/config`,
+  `KUBECONFIG` unset, and the session catalog holds NO admin-tier server at all — only
+  `readonly-gpu-kubernetes` (13 verbs, all list/get/log/top). `admin-gpu-kubernetes`,
+  `admin-dev-kubernetes`, `admin-global-wekan` and `admin-global-grafana` each return zero tools.
+  A Coder workspace SA token is mounted at `/var/run/secrets/kubernetes.io/serviceaccount/token` and the
+  API at 10.43.0.1:443 answers TCP; it was deliberately NOT used — driving a live Deployment through an
+  incidentally-mounted workspace token bypasses the MCP privilege-tier model, and AGENTS.md keeps
+  ArgoCD as the only applier. **Audit flag for the owner:** confirm that token carries no cluster write
+  rights (this session did not test it, by design). Left state: `replicas 1`, spec `"2"`, nine env
+  entries, image `2.6.0`, `resourceVersion 200031487` — zero writes issued.
+
+Artifact written this round: `UPSTREAM-gfx1100-q435.md` in this ticket folder (the Codeberg ask,
+owner-leg filing). Probes stayed read-only: `resources_get`, `resources_list`, `pods_get`, `pods_log`
+(current + previous), `events_list`.
