@@ -1365,12 +1365,17 @@ for _consumer, names in gated.items():
 # no event term (a job gated on the event never materializes on the other
 # event), no set-emptiness term (the run-5 != '[]' class), no per-vertex
 # steps./matrix. context (C16-3). The guard must also come from the shipped
-# byte-roster — the widened root form, the narrow (no-null) form, or the
-# prod form — so a hand-widened or hand-narrowed spelling cannot slip in.
+# byte-roster — the widened root form, the narrow (no-null) form, the prod
+# form, or the caller's prod-or-dev work form — so a hand-widened or
+# hand-narrowed spelling cannot slip in. The work form joined the roster on
+# 2026-12-08 for build-charts' changes root alone: dev-role fans died at
+# graph build when the prod-guarded root skipped without registering its
+# outputs (see the rider in the workflow and per_job below).
 WIDE = "vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
 NARROW = "contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')"
 PROD = "contains(vars.ROLE, 'prod')"
-ROLE_GUARDS = {WIDE, NARROW, PROD}
+WORK = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
+ROLE_GUARDS = {WIDE, NARROW, PROD, WORK}
 
 
 def _role_true(expr, role):
@@ -1379,7 +1384,7 @@ def _role_true(expr, role):
     form is true for None and '' alike."""
     if expr == WIDE:
         return role is None or role == '' or 'dev' in role or 'prod' in role
-    if expr == NARROW:
+    if expr in (NARROW, WORK):
         return bool(role) and ('dev' in role or 'prod' in role)
     if expr == PROD:
         return bool(role) and 'prod' in role
@@ -1411,10 +1416,18 @@ for fname in sorted(callee_files):
         if expr is None:
             continue
         per_file = {'build-containers.yaml': WIDE, 'coder-template-push.yaml': NARROW, 'build-charts.yaml': PROD}
+        # 2026-12-08 graph-feed rider: build-charts' changes root carries the
+        # WORK byte — the caller arms the call on dev too, and a skipped root
+        # registers no outputs while Forgejo evaluates build's
+        # strategy.matrix eagerly (the dev-role fan died at graph build).
+        # The write jobs stay on the file's PROD byte.
+        per_job = {('build-charts.yaml', 'changes'): WORK}
         if fname in per_file:
-            need(str(expr) == per_file[fname],
-                 f'{fname}: job {jid} job-level if: {expr!r}, expected the file byte {per_file[fname]!r} (C16 AC2 byte-roster: '
-                 'containers carries the widened root form, coder the narrow no-null form, charts the prod form)')
+            want = per_job.get((fname, jid), per_file[fname])
+            need(str(expr) == want,
+                 f'{fname}: job {jid} job-level if: {expr!r}, expected the roster byte {want!r} (C16 AC2 byte-roster: '
+                 'containers carries the widened root form, coder the narrow no-null form, charts the prod form '
+                 'with the changes root on the work byte)')
         else:
             need(str(expr) in ROLE_GUARDS,
                  f'{fname}: job {jid} job-level if: {expr!r} is outside the role-guard byte-roster {sorted(ROLE_GUARDS)} — '
@@ -1426,8 +1439,11 @@ for fname in sorted(callee_files):
     # unconstrained. For every FIRING role (dev, prod, 'dev,prod') EVERY
     # declared job of the called file must materialize. PASS is expected of
     # build-containers.yaml and coder-template-push.yaml for every role;
-    # build-charts.yaml passes for prod-containing roles and its prod guards
-    # read FALSE for the pure-dev role — that is the ALLOW-LISTED recorded
+    # build-charts.yaml passes for prod-containing roles; since the
+    # 2026-12-08 graph-feed rider its changes root materializes on the
+    # pure-dev role too (feeding build's eagerly-evaluated matrix), while
+    # the write jobs' prod guards read FALSE there — that is the
+    # ALLOW-LISTED recorded
     # residual (C15 review note 7 / OQ-C16-a coord-accepted: main-sync gates
     # the build-charts CALL on prod, so a firing prod fan never leaves a
     # charts child unmaterialized; the two sanctioned levers — narrow the
@@ -1490,7 +1506,7 @@ PY
 then
   fail "t23: see the t23 detail above"
 fi
-ok "t23: the close-fence law + the C16 materialization law — every callee reached through either armed consumer's needs: (derived from the CALL edges; C28/D81 re-keyed the roster with the writer, the owner ruling 2026-12-05 adds the coder→containers edge) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts-on-dev false is the cited OQ-C16-a allow-list); the advance-marker re-truth site retired WITH the job (the close law lives callee-side now), the push-argocd region keeps the dead-phrase sweep and the cited-evidence tense law; both C19 arms stay byte-frozen at their derived values and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
+ok "t23: the close-fence law + the C16 materialization law — every callee reached through either armed consumer's needs: (derived from the CALL edges; C28/D81 re-keyed the roster with the writer, the owner ruling 2026-12-05 adds the coder→containers edge) ends in an if-FREE terminal on the first-declared root; every callee job guard is the file's role byte, or the charts changes root on the 2026-12-08 graph-feed work byte (AC2 roster) with no event/set/per-vertex term, and the closure simulation (AC3) proves every declared child materializes on every firing role (the charts WRITE jobs' on-dev false is the cited OQ-C16-a allow-list); the advance-marker re-truth site retired WITH the job (the close law lives callee-side now), the push-argocd region keeps the dead-phrase sweep and the cited-evidence tense law; both C19 arms stay byte-frozen at their derived values and push-argocd stays token-free (D49/D52/D54, AC2/AC3/AC5)"
 
 # --- t25: the timeout blast-radius grid (C17 A3, AC4) --------------------------------
 # Job-level timeout-minutes on EVERY job of the four files per the Task-3 table

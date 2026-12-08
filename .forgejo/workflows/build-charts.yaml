@@ -115,7 +115,17 @@ on:
 
 jobs:
   changes:
-    if: contains(vars.ROLE, 'prod')
+    # Graph-feed rider (2026-12-08: dev-role fans of the main-sync call died
+    # at graph build after a652e19b2). Forgejo evaluates build's
+    # strategy.matrix even for a job it is about to skip, and a skipped
+    # upstream registers no outputs — so a prod-only guard here took the
+    # whole called workflow down. Detection is pure-read (the git
+    # tag-ledger walk via scripts/forgejo-tag-state.sh — no secrets, no
+    # writes), so it runs on dev||prod, exactly the caller's guard byte in
+    # main-sync.yaml, ONLY to feed the graph; the WRITE jobs (build credit,
+    # publish) stay prod-only, so the lane's narrow-on-unset law still
+    # governs everything that touches main or the registries.
+    if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     # Display name (the family display law, owner ruling 2026-12-06).

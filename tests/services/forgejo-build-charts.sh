@@ -4,7 +4,9 @@
 # pipeline running on Forgejo Actions with DUAL publish, reconciled to the
 # cf-6 conventions that landed on main. The invariants pinned here are the
 # ones that keep the design safe — the ROLE-MEMBERSHIP guard on every job
-# (contains(vars.ROLE, 'prod'), the repo-wide shape of the AGENTS.md Forge
+# (contains(); the write jobs on the prod-only byte and the pure-read
+# changes root on the caller's prod-or-dev byte since the 2026-12-08
+# graph-feed rider — the repo-wide shape of the AGENTS.md Forge
 # Actions law: guards test membership, never equality, and never an instance
 # URL; this workflow stays NARROW on unset — a bump/publish pipeline must
 # not fire unconfigured, the opposite polarity of build-containers.yaml's
@@ -393,6 +395,14 @@ if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 GUARD = "contains(vars.ROLE, 'prod')"
+# Graph-feed rider (2026-12-08): the changes root guards the CALLER's byte
+# because main-sync arms the build-charts call on dev too, and a skipped
+# root registers no outputs while Forgejo still evaluates build's
+# strategy.matrix eagerly — dev-role fans died at graph build. The WRITE
+# jobs stay on the prod-only byte; the re-pin follows the workflow, the
+# narrow-on-unset law is untouched (an unset ROLE renders both clauses
+# false).
+GUARD_DETECT = "contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')"
 raw = open(sys.argv[1]).read()
 doc = yaml.safe_load(raw) or {}
 jobs = doc.get('jobs')
@@ -423,8 +433,9 @@ for name, job in jobs.items():
         # guard drift; leg t51 owns its full shape pin.
         need(if_expr == '', f'lane-complete.if is {if_expr!r} — a guarded terminal IS the bug D49 names (an if:-skipped child never lets the wrapper close)')
         continue
-    need((job or {}).get('if') == GUARD,
-         f"{name}.if is {(job or {}).get('if')!r}, expected {GUARD!r} — every GUARDED job carries exactly the membership guard (AGENTS Forge Actions law: contains(), never equality; has-changes gating belongs to step-level ifs; lane-complete is the one guard-free job by D49, checked above)")
+    want = GUARD_DETECT if name == 'changes' else GUARD
+    need((job or {}).get('if') == want,
+         f"{name}.if is {(job or {}).get('if')!r}, expected {want!r} — every GUARDED job carries exactly its roster byte (AGENTS Forge Actions law: contains(), never equality; has-changes gating belongs to step-level ifs; lane-complete is the one guard-free job by D49, checked above; the changes widening is the 2026-12-08 graph-feed rider)")
 # Equality-as-live-guard is banned (D31): scan every live if, job and step.
 # Not a raw-text ban — comments may discuss the retired equality polarity (the
 # AGENTS sequencing note does), only executable positions must not use it.
@@ -440,8 +451,11 @@ for expr in live_ifs:
         # deliberate opposite) has no place here.
         need('== null' not in expr and '!= null' not in expr,
              f'a live if carries an unset-widen clause ({expr!r}) — build-charts.yaml is narrow-on-unset by the bump-is-a-state-change reading (D31/D32)')
-# The dev instance receives the synced copy and must fire no job here.
-need("vars.ROLE == 'dev'" not in raw, 'a job guards on vars.ROLE == dev (the dev stage must fire nothing)')
+# The dev instance receives the synced copy: since the 2026-12-08 graph-feed
+# rider the pure-read changes root fires there too (it feeds the matrix the
+# old skip used to poison), while every write leg stays prod-only; either
+# way the equality spelling is banned repo-wide.
+need("vars.ROLE == 'dev'" not in raw, "a job guards on vars.ROLE == dev (the equality form is the dev-stage breaker class D31 retired; the membership idiom is the only shape)")
 # The header must carry the substring caveat: contains() is a substring test,
 # so a future role word CONTAINING prod would silently widen these guards —
 # the caveat is the AGENTS law this file is held to.
@@ -451,7 +465,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: the four prescribed jobs (three work — per-object credit retired bump/publish-tag into the build cell per owner ruling 2026-12-05, the merged publisher retired the two-leg publish split per owner ruling 2026-12-06, the build leg guard carries the role guard too — + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
+ok "t3: the four prescribed jobs (three work — per-object credit retired bump/publish-tag into the build cell per owner ruling 2026-12-05, the merged publisher retired the two-leg publish split per owner ruling 2026-12-06, the build leg guard carries the role guard too — + C15/D49 lane-complete) EXACTLY, the changes job byte-equal the caller's prod-or-dev graph-feed guard (2026-12-08 rider: Forgejo evaluates build's strategy.matrix eagerly and a skipped upstream registers no outputs) while the write jobs stay byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev equality guard absent; substring caveat present"
 
 # --- t4: runner labels ---------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
