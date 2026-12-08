@@ -41,6 +41,10 @@ forgejo:
   # Rootless image (chart default) — runs as uid 1000.
   image:
     rootless: true
+    # Major jump 15.0.10→17.0.2, owner ruling 2026-12-08 (cancel API +
+    # workflow_call stuck-caller fixes; plan .agents/notes/2026-12-08-forgejo-upgrade-plan.md).
+    # The chart auto-appends -rootless, so the tag stays bare.
+    tag: "17.0.2"
 
   # Wrapper-named data PVC; the chart creates it (persistence.create) with
   # helm.sh/resource-policy: keep so data survives a release deletion.
