@@ -11,9 +11,13 @@
 # (Y.M.N, version: line only) fast-forward-pushed to Forgejo main with that
 # chart's own healed Chart.lock, then the immutable ledger tag
 # charts/<name>/<Y.M.N> minted AT THE LANDED COMMIT — and only after every
-# cell is green do the two publisher legs run a batched, all-green publish
-# of the CREDITED set: GitHub Releases + gh-pages index (the byte-stable
-# consumer contract) and this instance's Helm package registry.
+# cell is green does ONE merged publisher job run the batched, all-green
+# publish of the CREDITED set to BOTH destinations: GitHub Releases + the
+# gh-pages index (the byte-stable consumer contract) and this instance's
+# Helm package registry. One package cycle feeds both destinations: they
+# read the same .cr-release-packages tarballs (owner ruling 2026-12-06:
+# same packaging, different destinations, so one job holds the whole
+# publish tail).
 #
 # PER-OBJECT CREDIT LAW (owner ruling 2026-12-05 — supersedes the batch
 # graph test-build → bump → publish → publish-tag, and supersedes D70's
@@ -37,17 +41,27 @@
 # mint verb's equal-peel credit and refusal classification (D70 shape,
 # kept) make a re-fire of a credited chart green without double-bumping.
 #
-# BATCHED ALL-GREEN PUBLISH: the publisher legs wait for EVERY cell
-# (needs: build) — a chart that failed its smoke publishes nothing — and
-# they publish the CREDITED set, re-derived hermetically on the landed main
-# tip as the charts/*/Chart.yaml diff between the event sha and main, never
-# the event's changed set. A fan that credited nothing publishes nothing:
-# the publish legs run, report, and end green (the D52 posture).
+# BATCHED ALL-GREEN PUBLISH: the one publisher job waits for EVERY cell
+# (needs: [build, changes]) — a failed cell publishes nothing. It ships
+# the CREDITED set, re-derived hermetically as the charts/*/Chart.yaml
+# diff between the event sha and main, never the event's changed set.
+# A fan that credited nothing publishes nothing: the publish job runs,
+# reports, and ends green (the D52 posture).
+#
+# CREDENTIAL TOPOLOGY (owner ruling 2026-12-06 — supersedes D22's
+# separate-jobs split FOR THE CHARTS LANE'S MERGED PUBLISHER): one job
+# holds both CR_TOKEN (GitHub) and FORGE_PUSH_TOKEN (instance). The
+# containment that preserves D22's intent within the job: each token binds
+# ONLY on its own destination's steps as step-level env, never at job
+# level, so no step command can read the other forge's credential.
 #
 # RECOVERY LAW (the accepted price of credit-before-publish): a tag now
-# precedes the publish, so a red publisher leg can leave its charts bumped
-# AND tagged but UNPUBLISHED — and the next ledger fan will NOT re-cover
-# them, because the tag IS credit. The recovery is a manual
+# precedes the publish, so a red publisher can leave its charts bumped AND
+# tagged but UNPUBLISHED — and the next ledger fan will NOT re-cover
+# them, because the tag IS credit. Under the merged publisher a GitHub-side
+# death also skips the instance block (steps run in sequence), so the
+# accepted index/registry-shaped hole story now covers BOTH destinations
+# from one job (owner ruling 2026-12-06). The recovery is a manual
 # workflow_dispatch (or a workflow_call with select=) naming those charts:
 # the select arm re-enters them, the cell credits the NEXT calendar version
 # (the ledger is authoritative; the unpublished version stays an
@@ -77,9 +91,12 @@
 # image dies at its first command-not-found, loud and early. The bake retires
 # TOOL downloads, not DATA ones: the credit leg still reads the published
 # index (bounded --retry, D37), and the helm dependency updates — the build
-# smoke, the credit cell's per-chart lock heal, and the publishers' ephemeral
-# whole-tree heal — fetch repo indexes and subchart tarballs, the same
-# upstream-egress class cr's Build() already pays per chart per fire (D47).
+# smoke, the credit cell's per-chart lock heal, and the publisher's
+# check-on-demand heal of the drift set it scans offline — fetch repo
+# indexes and subchart tarballs, the same upstream-egress class cr's
+# Build() already pays per chart per fire (D47). On a healthy tree the
+# publisher's share of that is zero calls: the credit path heals what it
+# credits, the pre-check finds nothing else (owner ruling 2026-12-06).
 name: Build Charts
 on:
   workflow_call:
@@ -101,6 +118,8 @@ jobs:
     if: contains(vars.ROLE, 'prod')
     timeout-minutes: 10
     runs-on: ubuntu-24.04
+    # Display name (the family display law, owner ruling 2026-12-06).
+    name: detect charts
     outputs:
       charts: ${{ steps.detect.outputs.CHARTS }}
       has_changes: ${{ steps.detect.outputs.HAS_CHANGES }}
@@ -390,12 +409,15 @@ jobs:
             # Per-chart lock heal on the tip (D47.1, reshaped by the credit
             # law): the credit commit carries ONLY this chart's own lock —
             # the whole-tree self-heal retired from the credit path because
-            # a matrix cell must not stage a sibling's files. The publishers
-            # run the ephemeral whole-tree pass before cr package, where
-            # Build() actually consumes the locks. dependency update is the
-            # only regen verb, a byte-no-op on a fresh lock, and auto-adds
-            # unknown repos. No retries: an upstream egress blip reddens
-            # this cell loudly and a re-fire is the recovery (D45 FINDING-2).
+            # a matrix cell must not stage a sibling's files. This per-chart
+            # heal is also WHY the publisher's blanket pass retired: every
+            # credited chart lands on main already carrying its fresh lock,
+            # so the publisher only re-checks offline and re-heals what
+            # still drifts (owner ruling 2026-12-06). dependency update is
+            # the only regen verb, a byte-no-op on a fresh lock, and
+            # auto-adds unknown repos. No retries: an upstream egress blip
+            # reddens this cell loudly and a re-fire is the recovery
+            # (D45 FINDING-2).
             if [ "$debug" = "true" ]; then
               helm dependency update "charts/$chart"
             else
@@ -618,19 +640,23 @@ jobs:
           bash scripts/forgejo-tag-state.sh mint "charts/$chart" "$PEEL_V" "$LANDED"
           echo "credit: charts/$chart/$PEEL_V minted at ${LANDED:0:12}"
 
-  release:
+  publish:
     if: contains(vars.ROLE, 'prod')
-    timeout-minutes: 15
+    # 15→10 on the check-on-demand measured shape (owner ruling
+    # 2026-12-06): the blanket 385 s heal wall is gone, a healthy fan
+    # publishes in ~1 min, and even the pathological all-75-drift ceiling
+    # (~7.5 min) fits the fleet non-build floor of 10.
+    timeout-minutes: 10
     needs: [build, changes]
     runs-on: ubuntu-24.04
-    env:
-      # The only GitHub-side credential of this workflow (D16): bound once at
-      # job level, serving cr's Releases/Pages writes and the gh-pages push
-      # remote's credential slot (main-sync's proven push shape). The
-      # instance leg never sees it, and this leg never sees the instance pair
-      # (D22) — cross-forge identities must not mix.
-      CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
-      PUSH_URL: ${{ vars.PUSH_URL_GH }}
+    # ONE publisher for both destinations (owner ruling 2026-12-06: the
+    # combined publisher supersedes D22's cross-forge identity separation
+    # for this lane). Containment: each token binds step-level on its own
+    # destination's steps only, never at job level, so no step command can
+    # read the other forge's credential.
+    # Display name (the family display law, owner ruling 2026-12-06): a
+    # non-matrix job renders the name exactly.
+    name: publish charts
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -638,7 +664,7 @@ jobs:
           # V-6-1 law for this workflow: full depth everywhere. Here it is
           # load-bearing for git negotiation itself — the main-tip re-read
           # and cr's pages worktree/pull sequence cannot run against a
-          # one-commit clone (main-sync.yaml's paid lesson, same class).
+          # one-commit clone (main-sync.yaml's proven push shape).
           # show-progress: false drops the fetch progress block; the per-ref
           # summary it still emits is a documented residual (D7: no quiet
           # surface on the action).
@@ -662,24 +688,56 @@ jobs:
           # The event checkout predates the credit pushes; publish exactly
           # main's tip. Detached-HEAD checkout: re-read through the explicit
           # remote-tracking refspec, never a bare pull (V-6-3), and the tag
-          # fetch precedes any cr invocation in cr-running legs (V-6-2 guard).
+          # fetch precedes any cr invocation in cr-running legs (V-6-2).
           git fetch origin refs/heads/main:refs/remotes/origin/main
           git reset --hard refs/remotes/origin/main
           # The explicit tag fetch is the ~976 ln/fan-push ref enumeration
           # (LOGSPAM's biggest "ours" source): -q is the silent default — a
           # non-tty fetch still lists every new ref without --quiet, only -q
-          # is fully quiet — DEBUG=true re-arms the per-ref summary.
+          # is fully quiet — DEBUG=true re-arms the per-ref summary. Neither
+          # the credited-set derivation (a Chart.yaml diff) nor any cr verb
+          # reads refs/tags — the index work answers from the releases API
+          # and the publish/gh-pages ref — so the fetch is V-6-2 belt, not
+          # input. Run 562 measured it at ~0.3 s (the full-depth checkout
+          # already carries the tag set), so narrowing it buys nothing
+          # measurable; it stays.
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             git fetch --tags
           else
             git fetch --tags -q
           fi
+      - name: Fetch the gh-pages branch
+        env:
+          # Step-level GitHub-side credential binding (owner ruling
+          # 2026-12-06: the merged publisher supersedes D22's separate-jobs
+          # split for this lane; inside the job each token binds ONLY on its
+          # destination's steps, never at job level, so the instance PAT is
+          # absent from every GitHub step env and vice versa).
+          CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
+          PUSH_URL: ${{ vars.PUSH_URL_GH }}
+        run: |
+          set -euo pipefail
+          # cr's pages worktree is built from the LOCAL remote-tracking ref
+          # and cr never fetches, so gh-pages rides a named remote: cr's
+          # default remote is origin, the Forgejo checkout here, and
+          # publishing the index there would be silently wrong. The fetch
+          # sits in setup, ahead of the lock check and the package legs —
+          # a credential or PUSH_URL misconfiguration then dies in seconds
+          # instead of after the publish tail (the family run 556 died in).
+          # --no-tags: the branch ref is the whole payload; auto-followed
+          # tags are the ~800-ref enumeration the LOGSPAM law bars (run 556
+          # paid it) and cr reads none of them.
+          rest="${PUSH_URL#https://}"
+          git remote add publish "https://x-access-token:${CR_TOKEN}@${rest}"
+          git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages --no-tags
       - name: Add repositories
         run: |
           set -euo pipefail
           # The per-row registration (the cf-77/D45 recipe) moved verbatim to
           # scripts/forgejo-helm-repo-add.sh — the drift class the extraction
-          # kills (C04 task 3).
+          # kills (C04 task 3). Once per fan: the same registration serves
+          # the packaging below and the registry upload after it (owner
+          # ruling 2026-12-06: one package cycle, both destinations).
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             bash scripts/forgejo-helm-repo-add.sh
           else
@@ -699,10 +757,10 @@ jobs:
           set -euo pipefail
           # The publish set is CREDIT, not the event's changed set: every
           # cell that landed pushed a version: change to its Chart.yaml onto
-          # main, and the fetch step above put this checkout at that tip, so
-          # the hermetic read is the charts/*/Chart.yaml diff between the
+          # main, and the pick-up step above put this checkout at that tip,
+          # so the hermetic read is the charts/*/Chart.yaml diff between the
           # event sha and main. An empty set (nothing credited, e.g. the
-          # sentinel fire) skips the publishes GREEN (D52 posture kept).
+          # sentinel fire) skips both destination blocks GREEN (D52).
           CREDITED=$(git diff --name-only "$EVENT_SHA" refs/remotes/origin/main -- 'charts/*/Chart.yaml' | \
             cut -d'/' -f2 | sort -u | grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' || true)
           RESULT='[]'
@@ -719,38 +777,117 @@ jobs:
             echo "credited set: $RESULT"
           fi
           echo "CREDITED=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-      - name: Heal locks, package, publish GitHub Releases and the Pages index
+      - name: Check locks, heal on demand, package, publish GitHub Releases and the Pages index
         if: steps.credited.outputs.HAS_CREDITED == 'true'
         env:
           CREDITED_JSON: ${{ steps.credited.outputs.CREDITED }}
+          # GitHub-side credential, step-level (owner ruling 2026-12-06,
+          # D22 contained inside the merged publisher — see the fetch step).
+          CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
         run: |
           set -euo pipefail
-          # Ephemeral whole-tree lock heal (D47.1 re-homed by the credit
-          # law): cr package Build()s every credited chart from Chart.lock,
-          # and a drifted lock ANYWHERE in the tree poisons that Build
-          # whatever this fan credited — the credit path heals only each
-          # cell's own chart. The pass is ephemeral ON PURPOSE: publishers
-          # push nothing to main, so a chronic drift surfaces from the next
-          # credit's per-chart heal and from the pre-merge suite's
-          # lock-consistency leg, never as a silent main commit. No retries:
-          # an upstream egress blip reddens this leg loudly and a re-fire is
-          # the recovery (D45 FINDING-2; the posture cr already has).
+          # Check-on-demand lock care (D47.1, re-homed by the owner rulings
+          # of 2026-12-05/06): per-object credit lands every credited chart
+          # on main carrying its OWN freshly healed lock, so the blanket
+          # 75-chart pass the timing round parallelised at -P4 had become a
+          # ~385 s egress tax paid against drift the credit path no longer
+          # leaves. What runs instead: an OFFLINE pre-check across charts/*,
+          # a heal of ONLY the drift set it names — normally empty, so the
+          # healthy fan fires zero network calls — then the package legs
+          # below. Everything stays ephemeral: the publisher publishes main,
+          # it never moves it (the credit cells own every main write); a
+          # chronic drift surfaces from the next credit's per-chart heal and
+          # from the pre-merge suite's lock-consistency leg, never as a
+          # silent main commit.
+          # The pre-check compares each Chart.yaml dependencies: block
+          # against the (name, version, repository) triples its Chart.lock
+          # persisted, in declaration order — everything a lock entry
+          # carries that this layer can see. tags/enabled also feed the
+          # digest cr recomputes WITHOUT landing in the lock file, and the
+          # digest itself is helm's own hash: drift of that class is
+          # invisible offline, and the retry belt in the cr block below is
+          # its cover. A chart with no dependencies needs no lock at all:
+          # skipped, no network, no digest check at package time. A dep
+          # chart whose lock is missing or disagrees with its Chart.yaml IS
+          # the heal set.
+          # Python is stdlib-only: python3 is on the job image but pyyaml
+          # is NOT guaranteed there — the same law the credit-step heredoc
+          # obeys.
+          HEAL_SET=$(python3 - <<'PY'
+          import glob, os, re
+
+
+          def scalar(v):
+              v = v.strip()
+              if v[:1] in ('"', "'"):
+                  q = v[0]
+                  end = v.find(q, 1)
+                  return v[1:end] if end > 0 else v
+              return v.split(' #')[0].strip()
+
+
+          def triples(path):
+              got, inside = [], False
+              with open(path) as f:
+                  for raw in f:
+                      line = raw.rstrip('\n')
+                      if not inside:
+                          inside = line.startswith('dependencies:')
+                          continue
+                      if re.match(r'^[A-Za-z_][A-Za-z0-9_-]*:', line):
+                          break
+                      s = line.strip()
+                      m = re.match(r'-? ?name:(.*)$', s)
+                      if m:
+                          got.append([scalar(m.group(1)), '', ''])
+                          continue
+                      m = re.match(r'(version|repository):(.*)$', s)
+                      if m and got:
+                          got[-1][1 if m.group(1) == 'version' else 2] = scalar(m.group(2))
+              return [tuple(t) for t in got]
+
+
+          drift = []
+          for cy in sorted(glob.glob('charts/*/Chart.yaml')):
+              want = triples(cy)
+              if not want:
+                  continue
+              lock = os.path.join(os.path.dirname(cy), 'Chart.lock')
+              if not os.path.exists(lock) or triples(lock) != want:
+                  drift.append(os.path.dirname(cy))
+          for d in drift:
+              print(d)
+          PY
+          )
+          n_drift=0
+          for d in $HEAL_SET; do
+            n_drift=$((n_drift + 1))
+          done
+          echo "lock-check: $n_drift chart(s) drifted from their locks"
+          # Heal on demand: only the drift set takes the network. The
+          # drifted set is normally empty, and THAT is why the loop runs
+          # sequentially — the -P4 fleet retired with the blanket glob it
+          # parallelised (run 562: 385 s for 75 updates; a healthy fan now
+          # pays none). The per-chart loud death survives (D45 FINDING-2):
+          # the red names the chart, the tail is bounded, and a re-fire is
+          # the recovery. No retries: an upstream egress blip reddens this
+          # leg loudly, the posture every dep-update call here already has.
           if [ "${{ vars.DEBUG }}" = "true" ]; then
-            for lock in charts/*/Chart.lock; do
-              helm dependency update "charts/$(basename "$(dirname "$lock")")"
+            for d in $HEAL_SET; do
+              helm dependency update "$d"
             done
           else
+            : > dep-heal.log
             n_heal=0
-            : > self-heal.log
-            for lock in charts/*/Chart.lock; do
-              if ! helm dependency update "charts/$(basename "$(dirname "$lock")")" >> self-heal.log 2>&1; then
-                printf 'self-heal: helm dependency update FAILED for charts/%s — red, no retries, re-fire is the recovery (D45 FINDING-2; log tail follows)\n' "$(basename "$(dirname "$lock")")" >&2
-                tail -n 20 self-heal.log >&2
+            for d in $HEAL_SET; do
+              if ! helm dependency update "$d" >> dep-heal.log 2>&1; then
+                printf 'lock-heal: helm dependency update FAILED for %s — red, no retries, re-fire is the recovery (D45 FINDING-2; log tail follows)\n' "$d" >&2
+                tail -n 20 dep-heal.log >&2
                 exit 1
               fi
               n_heal=$((n_heal + 1))
             done
-            echo "self-heal: $n_heal lock(s) updated (verbose: self-heal.log)"
+            echo "lock-heal: $n_heal lock(s) updated (verbose: dep-heal.log)"
           fi
           # Explicit GitHub literals, never forge-context identity: the
           # consumer contract (index asset URLs, renovate, ArgoCD) is
@@ -759,40 +896,54 @@ jobs:
           # main-sync fans them out, so cr's default (empty target_commitish,
           # GitHub resolves the default-branch head) is the one shape that
           # can never reference a commit GitHub has not seen.
-          # Package the credited set only: the derivation step's DNS-safe,
+          # Package the credited set ONCE: the derivation step's DNS-safe,
           # Chart.yaml-gated output drives one cr package per credited chart
-          # in detection order. Uncredited charts cost nothing — the upload
-          # de-duplicates with --skip-existing, and cr index --push
-          # regenerates the gh-pages index from the repository's release
-          # assets, so a chart skipped this fire keeps its published tgz in
-          # the index.
+          # in detection order. This loop is the workflow's only package
+          # site — the registry step below uploads these SAME
+          # .cr-release-packages tarballs (owner ruling 2026-12-06: same
+          # packaging, different destinations). Uncredited charts cost
+          # nothing — the upload de-duplicates with --skip-existing, and cr
+          # index --push regenerates the gh-pages index from the
+          # repository's release assets, so a chart skipped this fire keeps
+          # its published tgz in the index. The publish remote and its
+          # gh-pages tracking ref arrived in the setup steps (t17 order:
+          # remote add, then fetch, then cr index).
+          # Retry belt: cr re-digests Chart.lock inside Build(), and the
+          # drift class the offline pre-check cannot see (see above) dies
+          # here lock-flavored. Exactly one fix-up is sanctioned —
+          # dependency update for the DYING chart, then ONE repack — and
+          # any other death is immediate-loud: a credential or registry
+          # error dressed as lock noise must not spend an egress
+          # round-trip or bury the real message under a second attempt.
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
               cr package "charts/$c"
             done
             cr upload --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --skip-existing --token "$CR_TOKEN"
-            # gh-pages is pushed to GitHub through the credential slot (the
-            # proven main-sync push shape) and cr's pages worktree is pointed
-            # at that named remote: cr's default remote is origin, which here
-            # is the Forgejo checkout — publishing the index there would be
-            # silently wrong. cr builds its worktree from the LOCAL
-            # remote-tracking ref and never fetches it, so fetch gh-pages
-            # through the new remote before invoking cr index. --no-tags:
-            # the branch ref is the whole payload; auto-followed tags are
-            # the ~800-ref enumeration the LOGSPAM law bars (run 556 paid
-            # it here) and cr reads none of them.
-            rest="${PUSH_URL#https://}"
-            git remote add publish "https://x-access-token:${CR_TOKEN}@${rest}"
-            git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages --no-tags
             cr index --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --push --remote publish --token "$CR_TOKEN"
           else
             n_pkg=0
+            n_retry=0
             for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
-              if ! cr package "charts/$c" >> cr-release.log 2>&1; then
-                printf 'release: the package leg FAILED for charts/%s — the captured tail follows; a captured death must reach the job log\n' "$c" >&2
-                tail -n 20 cr-release.log >&2
-                exit 1
+              if ! cr package "charts/$c" > cr-pkg.log 2>&1; then
+                if ! grep -Eiq 'digest|lock|dependenc|mismatch' cr-pkg.log; then
+                  printf 'release: the package leg FAILED for charts/%s — the captured tail follows; a captured death must reach the job log\n' "$c" >&2
+                  tail -n 20 cr-pkg.log >&2
+                  exit 1
+                fi
+                if ! helm dependency update "charts/$c" >> cr-pkg.log 2>&1; then
+                  printf 'release: the retry heal FAILED for charts/%s — lock-flavored death, dead egress: red, re-fire is the recovery (captured tail follows)\n' "$c" >&2
+                  tail -n 20 cr-pkg.log >&2
+                  exit 1
+                fi
+                if ! cr package "charts/$c" >> cr-pkg.log 2>&1; then
+                  printf 'release: the package leg FAILED for charts/%s after one lock retry — the captured tail follows; a captured death must reach the job log\n' "$c" >&2
+                  tail -n 20 cr-pkg.log >&2
+                  exit 1
+                fi
+                n_retry=$((n_retry + 1))
               fi
+              cat cr-pkg.log >> cr-release.log
               n_pkg=$((n_pkg + 1))
             done
             if ! cr upload --owner OwnYourIO --git-repo SpencersLab --package-path .cr-release-packages --skip-existing --token "$CR_TOKEN" >> cr-release.log 2>&1; then
@@ -800,9 +951,6 @@ jobs:
               tail -n 20 cr-release.log >&2
               exit 1
             fi
-            rest="${PUSH_URL#https://}"
-            git remote add publish "https://x-access-token:${CR_TOKEN}@${rest}"
-            git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages --no-tags
             # Run 556 died on this leg at exit 1, within a second of its
             # last visible line: the error text rode only the captured log.
             # The tail is what makes the next such death self-evidencing.
@@ -811,140 +959,14 @@ jobs:
               tail -n 20 cr-release.log >&2
               exit 1
             fi
-            echo "release: packaged $n_pkg chart(s); upload ok; index pushed (verbose: cr-release.log)"
-          fi
-
-  forgejo-publish:
-    if: contains(vars.ROLE, 'prod')
-    timeout-minutes: 15
-    needs: [build, changes]
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          # V-6-1 law for this workflow: full depth everywhere — the
-          # main-tip re-read below is a git negotiation that a one-commit
-          # clone cannot serve.
-          # show-progress: false drops the fetch progress block; the per-ref
-          # summary it still emits is a documented residual (D7: no quiet
-          # surface on the action).
-          fetch-depth: 0
-          show-progress: false
-      - name: Pick up the credited commits and ledger tags
-        run: |
-          set -euo pipefail
-          # Package exactly main's tip: explicit remote-tracking refspec on
-          # the detached-HEAD checkout, never a bare pull (V-6-3), and the
-          # tag fetch precedes any cr invocation in cr-running legs (V-6-2).
-          git fetch origin refs/heads/main:refs/remotes/origin/main
-          git reset --hard refs/remotes/origin/main
-          # The explicit tag fetch is the ~976 ln/fan-push ref enumeration
-          # (LOGSPAM's biggest "ours" source): -q is the silent default — a
-          # non-tty fetch still lists every new ref without --quiet, only -q
-          # is fully quiet — DEBUG=true re-arms the per-ref summary.
-          if [ "${{ vars.DEBUG }}" = "true" ]; then
-            git fetch --tags
-          else
-            git fetch --tags -q
-          fi
-      - name: Add repositories
-        run: |
-          set -euo pipefail
-          # The per-row registration (the cf-77/D45 recipe) moved verbatim to
-          # scripts/forgejo-helm-repo-add.sh — the drift class the extraction
-          # kills (C04 task 3).
-          if [ "${{ vars.DEBUG }}" = "true" ]; then
-            bash scripts/forgejo-helm-repo-add.sh
-          else
-            if ! bash scripts/forgejo-helm-repo-add.sh > repo-add.log 2>&1; then
-              printf 'repo-add: registration FAILED — the captured tail follows; a captured death must reach the job log (run 549 died at exit 1 with no evidence)\n' >&2
-              tail -n 20 repo-add.log >&2
-              exit 1
-            fi
-            n_repos=$(grep -c . repo-add.log || true)
-            echo "repo-add: $n_repos repo(s) processed (verbose: repo-add.log)"
-          fi
-      - name: Derive the credited set
-        id: credited
-        env:
-          EVENT_SHA: ${{ forgejo.sha }}
-        run: |
-          set -euo pipefail
-          # The publish set is CREDIT, not the event's changed set (the
-          # release leg's identical derivation — same read, same law): every
-          # cell that landed pushed a version: change to its Chart.yaml
-          # onto main, and the fetch step above put this checkout at that
-          # tip, so the hermetic read is the charts/*/Chart.yaml diff
-          # between the event sha and main. An empty set (nothing credited,
-          # e.g. the sentinel fire) skips the publishes GREEN (D52).
-          CREDITED=$(git diff --name-only "$EVENT_SHA" refs/remotes/origin/main -- 'charts/*/Chart.yaml' | \
-            cut -d'/' -f2 | sort -u | grep -E '^[a-z0-9]+(-[a-z0-9]+)*$' || true)
-          RESULT='[]'
-          for c in $CREDITED; do
-            if [ -f "charts/$c/Chart.yaml" ]; then
-              RESULT=$(echo "$RESULT" | jq -c --arg c "$c" '. + [$c]')
-            fi
-          done
-          if [ "$RESULT" = '[]' ]; then
-            echo 'HAS_CREDITED=false' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            echo 'credited set empty — nothing to publish (green, D52)'
-          else
-            echo 'HAS_CREDITED=true' >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-            echo "credited set: $RESULT"
-          fi
-          echo "CREDITED=$RESULT" >> "${GITHUB_OUTPUT:-$FORGEJO_OUTPUT}"
-      - name: Heal locks and package charts
-        if: steps.credited.outputs.HAS_CREDITED == 'true'
-        env:
-          CREDITED_JSON: ${{ steps.credited.outputs.CREDITED }}
-        run: |
-          set -euo pipefail
-          # Ephemeral whole-tree lock heal (D47.1 re-homed): cr package
-          # Build()s from Chart.lock and a drifted lock anywhere poisons it;
-          # the pass never commits (see the release leg's full note).
-          if [ "${{ vars.DEBUG }}" = "true" ]; then
-            for lock in charts/*/Chart.lock; do
-              helm dependency update "charts/$(basename "$(dirname "$lock")")"
-            done
-          else
-            n_heal=0
-            : > self-heal.log
-            for lock in charts/*/Chart.lock; do
-              if ! helm dependency update "charts/$(basename "$(dirname "$lock")")" >> self-heal.log 2>&1; then
-                printf 'self-heal: helm dependency update FAILED for charts/%s — red, no retries, re-fire is the recovery (D45 FINDING-2; log tail follows)\n' "$(basename "$(dirname "$lock")")" >&2
-                tail -n 20 self-heal.log >&2
-                exit 1
-              fi
-              n_heal=$((n_heal + 1))
-            done
-            echo "self-heal: $n_heal lock(s) updated (verbose: self-heal.log)"
-          fi
-          # Package the credited set only: the derivation step's DNS-safe,
-          # Chart.yaml-gated output drives one cr package per credited chart
-          # in detection order. cr package is offline (Chart.lock build +
-          # helm package); the tarballs feed the registry curl below, whose
-          # skip-if-in-index guard narrows naturally — an uncredited chart
-          # costs nothing and a retry never churns a published version.
-          if [ "${{ vars.DEBUG }}" = "true" ]; then
-            for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
-              cr package "charts/$c"
-            done
-          else
-            n_pkg=0
-            for c in $(echo "$CREDITED_JSON" | jq -r '.[]'); do
-              if ! cr package "charts/$c" >> cr-forgejo-publish.log 2>&1; then
-                printf 'forgejo-publish: the package leg FAILED for charts/%s — the captured tail follows; a captured death must reach the job log\n' "$c" >&2
-                tail -n 20 cr-forgejo-publish.log >&2
-                exit 1
-              fi
-              n_pkg=$((n_pkg + 1))
-            done
-            echo "forgejo-publish: packaged $n_pkg chart(s) (verbose: cr-forgejo-publish.log)"
+            echo "release: packaged $n_pkg chart(s) ($n_retry lock-retried); upload ok; index pushed (verbose: cr-release.log)"
           fi
       - name: Push packages to the instance Helm registry
         if: steps.credited.outputs.HAS_CREDITED == 'true'
         env:
+          # Instance-side credential, step-level (owner ruling 2026-12-06:
+          # D22 contained inside the merged publisher — see the fetch step;
+          # the GitHub PAT is absent from this step's env).
           # The Actions job token's package permission check is unimplemented
           # upstream — the same fact build-containers.yaml already pays with
           # FORGE_PUSH_TOKEN (a human-minted, non-admin write:package PAT on
@@ -955,6 +977,13 @@ jobs:
           FORGE_PKG_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
         run: |
           set -euo pipefail
+          # REUSES the .cr-release-packages tarballs the GitHub block's
+          # packaging loop produced — the credited set is packaged ONCE per
+          # fan and both destinations read the same directory (owner ruling
+          # 2026-12-06; the packaging is offline, a Chart.lock build +
+          # helm package). The skip-if-in-index guard below narrows
+          # naturally: an uncredited chart costs nothing and a retry never
+          # churns a published version.
           # Location from runner-injected env at runtime, credential from the
           # PAT: no instance URL literal enters the synced file (D14's
           # portable half). The owner is the literal lowercase curatedforest
@@ -1002,6 +1031,8 @@ jobs:
     needs: changes
     timeout-minutes: 10
     runs-on: ubuntu-24.04
+    # Display name (the family display law, owner ruling 2026-12-06).
+    name: charts lane complete
     steps:
       - name: lane complete
         run: |

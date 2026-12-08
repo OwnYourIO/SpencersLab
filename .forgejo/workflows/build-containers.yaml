@@ -144,6 +144,8 @@ jobs:
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
     timeout-minutes: 10
     runs-on: ubuntu-24.04
+    # Display name (the family display law, owner ruling 2026-12-06).
+    name: detect containers
     outputs:
       changed-containers: ${{ steps.detect.outputs.changed-containers }}
       nmap: ${{ steps.ledger.outputs.nmap }}
@@ -305,9 +307,9 @@ jobs:
     needs: detect-changes
     runs-on: ubuntu-24.04
     # The runner appends the matrix value to this name per cell, so a generic
-    # name reads "release images (wekan-mcp)" on real cells and "release
-    # images (none)" on the D52 sentinel — the designed nothing-to-run pass.
-    name: release images
+    # name reads "release containers (wekan-mcp)" on real cells and "release
+    # containers (none)" on the D52 sentinel — the designed nothing-to-run pass.
+    name: release containers
     strategy:
       # One container's build failure must not cancel its siblings'.
       fail-fast: false
@@ -549,9 +551,9 @@ jobs:
     needs: detect-changes
     runs-on: ubuntu-24.04
     # The runner appends the matrix value to this name per cell, so a generic
-    # name reads "build PR images (wekan-mcp)" on real cells and "build PR
-    # images (none)" on the D52 sentinel — the designed nothing-to-run pass.
-    name: build PR images
+    # name reads "build PR containers (wekan-mcp)" on real cells and "build PR
+    # containers (none)" on the D52 sentinel — the designed nothing-to-run pass.
+    name: build PR containers
     strategy:
       # One container's build failure must not cancel its siblings'.
       fail-fast: false
@@ -617,6 +619,8 @@ jobs:
     needs: detect-changes
     timeout-minutes: 10
     runs-on: ubuntu-24.04
+    # Display name (the family display law, owner ruling 2026-12-06).
+    name: containers lane complete
     steps:
       - name: lane complete
         run: |

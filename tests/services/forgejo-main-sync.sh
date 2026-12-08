@@ -1509,8 +1509,8 @@ TIME = {'main-sync.yaml': {'push-mirrors': 90, 'build-containers': 90, 'build-ch
                            'push-coder-templates': 90, 'push-argocd': 90},  # C28: advance-marker 10 retired with the job
         'build-containers.yaml': {'detect-changes': 10, 'build-release': 10, 'build-pr': 30,
                                   'lane-complete': 10},
-        'build-charts.yaml': {'changes': 10, 'build': 15, 'release': 15,
-                              'forgejo-publish': 15, 'lane-complete': 10},
+        'build-charts.yaml': {'changes': 10, 'build': 15, 'publish': 10,
+                              'lane-complete': 10},
         'coder-template-push.yaml': {'detect-changes': 10, 'push': 30, 'lane-complete': 10}}
 # The step-3s as (file, lowercased step name) -> count: five diag + four
 # leg guards. The OWNER RULING 2026-12-05 credit fold deletes the charts
@@ -1543,7 +1543,7 @@ step3 = {}
 for fname, want_jobs in TIME.items():
     jobs = (yaml.safe_load(open(os.path.join(fleet, fname))) or {}).get('jobs') or {}
     need(set(jobs) == set(want_jobs),
-         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 19-job map (C28 dropped advance-marker); a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
+         f'{fname}: job set {sorted(jobs)} != the timeout-grid set {sorted(want_jobs)} — the grid pins the 16-job map (C28 dropped advance-marker, the 2026-12-06 merged publisher collapsed the charts row 5→4); a job added or renamed must join the table first (C17 Task 3; C25 publish-tag)')
     for jn, want_to in want_jobs.items():
         got = jobs[jn].get('timeout-minutes')
         need(got == want_to,
@@ -1562,12 +1562,12 @@ for fname, want_jobs in TIME.items():
             step3[(fname, nm)] = step3.get((fname, nm), 0) + 1
 need(step3 == NINE,
      f'step-level timeout map {step3} != the nine named diag/leg-guard steps {NINE} — exactly nine 3-minute steps fleet-wide (five diag: containers detect/release/pr + coder detect/push; four leg guards: containers release/pr, charts build [the publish-tag guard died with the job, owner ruling 2026-12-05], coder push)')
-print('  (17 job timeouts + 9 step timeouts verified across the four files)')
+print('  (16 job timeouts + 9 step timeouts verified across the four files)')
 PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row; the credit fold's charts row {10,15,15,15,10}) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync's five call jobs all 90, containers {10,10,30,10} with build-release at the owner fail-early ceiling of 10, charts {10,15,15,15,10} after bump/publish-tag died into the matrix cell, coder {10,30,10}); step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4 — the credit step rides that pattern ban) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row; the credit fold's charts row {10,15,15,15,10}; the 2026-12-06 merged publisher takes the charts row to {10,15,15,10}, the same day's check-on-demand ruling to {10,15,10,10} — the 385 s blanket-heal wall the 15 covered is gone) — every job of the four workflows carries timeout-minutes EXACTLY per the Task-3 table (main-sync's five call jobs all 90, containers {10,10,30,10} with build-release at the owner fail-early ceiling of 10, charts {10,15,10,10} after bump/publish-tag died into the matrix cell, the two publishers merged into one, and the heal retired to check-on-demand, coder {10,30,10}); step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4 — the credit step rides that pattern ban) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper

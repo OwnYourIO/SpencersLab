@@ -574,8 +574,10 @@ change.
   the clock fails loud), commits it path-limited, fast-forward-pushes that
   one bump onto main (a refused push re-loops against the new tip, never
   overwrites), and mints the chart's own ledger tag at the LANDED sha
-  (never the event sha, D70). The publishers run only after the whole
-  matrix and ship the CREDITED set — re-derived hermetically as the
+  (never the event sha, D70). The single merged publisher job (owner
+  ruling 2026-12-06: one job packages the CREDITED set once and ships it
+  to both destinations, each credential bound step-level only) runs after
+  the whole matrix and ships the CREDITED set — re-derived hermetically as the
   `charts/*/Chart.yaml` diff between the event sha and main's tip — via
   GitHub Releases + the gh-pages index through cr (consumer contract
   byte-stable, release tag `<chart>-<version>`) AND the instance's Helm

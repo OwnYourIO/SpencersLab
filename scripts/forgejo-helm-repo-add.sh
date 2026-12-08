@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Helm repository registration for .forgejo/workflows/build-charts.yaml:
-# the "Add repositories" step shared by the test-build, release and
-# forgejo-publish jobs — the triple-duplicated loop the C04 extraction
-# retired (the cf-77/D45 fix had to be applied at three sites; the
-# extraction kills the drift class). Run at the checked-out repo root.
+# the "Add repositories" step the build cell runs per chart and the merged
+# publisher runs once per fan (owner ruling 2026-12-06: one registration
+# serves the packaging and both destination legs) — the loop the C04
+# extraction retired from three duplicated sites (the cf-77/D45 fix had to
+# be applied at three sites; the extraction kills the drift class). Run at
+# the checked-out repo root.
 # Pure shell + coreutils: the runner image ships the toolchain (the D33
 # bake), so this script adds nothing but the helm repo calls themselves.
 #

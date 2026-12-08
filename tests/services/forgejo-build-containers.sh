@@ -546,10 +546,17 @@ need(set(jobs) == {'detect-changes', 'build-release', 'build-pr', 'lane-complete
 out = (detect.get('outputs') or {}).get('changed-containers')
 need(isinstance(out, str) and 'steps.' in out,
      f'detect-changes.outputs.changed-containers is {out!r}, expected a steps.<id> reference (the detector emits it via GITHUB_OUTPUT)')
-# The two matrix legs carry GENERIC display names: the runner appends the
-# matrix value per cell, so the cell identity rides the suffix and the D52
-# sentinel reads "<name> (none)" (the family display law).
-DISPLAY = {'build-release': 'release images', 'build-pr': 'build PR images'}
+# All four jobs carry GENERIC container-worded display rows (the family
+# display law, owner ruling 2026-12-06): the matrix cells render "<name>
+# (<container>)" with the runner appending the matrix value per cell, so the
+# D52 sentinel reads "release containers (none)"/"build PR containers
+# (none)"; the two non-matrix jobs render their name exactly.
+DISPLAY = {'detect-changes': 'detect containers', 'build-release': 'release containers',
+           'build-pr': 'build PR containers', 'lane-complete': 'containers lane complete'}
+for jn_dsp, want_name in DISPLAY.items():
+    got_name = (jobs.get(jn_dsp) or {}).get('name')
+    need(got_name == want_name,
+         f"{jn_dsp}.name is {got_name!r}, expected the container-worded display row {want_name!r} (owner ruling 2026-12-06: every lane carries lane-worded expansion display rows — the containers lane says CONTAINERS, not images)")
 for name in ('build-release', 'build-pr'):
     build = jobs[name] or {}
     needs = build.get('needs')
@@ -580,7 +587,7 @@ PY
   then
     return 1
   fi
-  ok "t5: job set is the EXACT C02 trio + lane-complete; every job guard is the role-only byte (the run-5 '[]' short-circuit is FATAL per D52); both build jobs need the detect, matrix fromJSON with fail-fast false and the generic display names (runner appends the matrix value per cell — 'release images (none)'/'build PR images (none)' ARE the nothing-to-run reads) [C02 AC2; C16 AC1/AC2; run -5 both-trees form]"
+  ok "t5: job set is the EXACT C02 trio + lane-complete; every job guard is the role-only byte (the run-5 '[]' short-circuit is FATAL per D52); both build jobs need the detect, matrix fromJSON with fail-fast false, and all FOUR jobs carry the container-worded display rows (owner ruling 2026-12-06 — the runner appends the matrix value per cell, so 'release containers (none)'/'build PR containers (none)' ARE the nothing-to-run reads, and detect/lane render 'detect containers'/'containers lane complete') [C02 AC2; C16 AC1/AC2; run -5 both-trees form]"
 }
 
 # C16 AC4: the event/set decisions the job guards lost live at STEP level —

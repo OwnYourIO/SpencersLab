@@ -260,6 +260,62 @@
 # evidence shows them correct (derived ["llama-swap"], healed 75 locks); all
 # other legs byte-unchanged except this header.
 #
+# OWNER RULING 2026-12-06 — MERGED PUBLISHER + PARALLEL HEAL + DISPLAY
+# NAMES (this carrier): the release and forgejo-publish jobs merge into ONE
+# publish job (same packaging, two destinations: one package cycle, both
+# consumers read the same .cr-release-packages dir; the job holds BOTH
+# credentials — D22's separate-jobs split SUPERSEDED for the charts lane,
+# contained by step-level env bindings so each token exists only on its
+# destination's steps). Run 562 measured each old publisher at ~7 min with
+# the 75-chart sequential heal alone at 385 s (90% of the wall), so the
+# whole-tree heal runs xargs -P4 with fail-file collection (the loud
+# per-chart FAILED idiom survives, naming every failed chart). The gh-pages
+# --no-tags fetch moved from inside the cr block to its own setup step
+# (fail-fast on credential/URL misconfiguration before the heal; the t17
+# remote-add < fetch < cr-index order law holds across steps). Fives become
+# FOURS: t3 inventory {changes, build, publish, lane-complete}; t6/t10/t12/
+# t14/t15/t17/t19/t22/t35/t36/t37/t42/t43/t46/t47/t50/t51/t54/t58/t59
+# re-aimed onto the single job; t8 re-keyed to the within-job containment
+# law + the D22-supersession comment pin; t9/t47 needs [build, changes] on
+# publish; t36 HAS_CREDITED gates 3->2; t40 checkouts 4->3; t41 -q census
+# 3->2 and pick-ups 2->1; t45 recount charts 16->13 / TOTAL 49->46
+# (measured on the staged merge); t54 grid {10,15,15,10}; NEW t60 executes
+# the merged chain — derive over a real git fixture (t46 harness), package
+# ONCE through the GitHub step with a stub cr, then the registry step
+# uploads the SAME .cr-release-packages tarballs (one package invocation
+# per credited chart for BOTH destinations, file-wide package-site census
+# one). Display rows (D31 expansion display law): changes -> 'detect
+# charts', publish -> 'publish charts', lane-complete -> 'charts lane
+# complete', build stays 'build charts'; the containers lane renames its
+# matrix rows to 'release containers' / 'build PR containers'.
+# The fleet-side timeout grid (forgejo-main-sync.sh t25) re-pins in the
+# same commit.
+#
+# OWNER RULING 2026-12-06 (second) — CHECK-ON-DEMAND HEAL + PACKAGE RETRY
+# BELT (this carrier): "would it make sense to drop the whole-tree heal if
+# they're already managed by the bump?" — yes, and the blanket heal retires
+# into three parts inside the publish step: (1) an OFFLINE python pre-check
+# (stdlib-only, pyyaml not guaranteed on the job image) compares each Chart.yaml
+# dependencies: block against its Chart.lock's (name, version, repository)
+# triples; no-dependency charts are skipped outright (no lock is needed,
+# no network is touched); (2) only the DRIFT SET gets helm dependency
+# update — expected size 0 on a healthy tree, so the -P4 fleet of the
+# timing round dies with the glob it parallelised (t22 re-pinned, t42 (iii)
+# and t50 re-aimed onto the $HEAL_SET loop with the FINDING-2 belt intact);
+# (3) a retry belt around cr package: a lock-flavored death (digest|lock|
+# dependenc|mismatch) earns exactly ONE dependency update + repack, any
+# other death is immediate-loud (no masking real errors, no infinite
+# retry). The belt exists because digest drift (tags/enabled fields enter
+# the digest WITHOUT appearing in the lock) is invisible offline. NEW t61
+# executes the pre-check carrier (t25 seam) over a drift fixture AND over
+# the real committed tree (heal set must be empty); NEW t62 executes the
+# belt: lockdeath-then-success heals once and repacks once, non-lock dies
+# with zero helm calls, always-lock dies after EXACTLY two package calls.
+# The step renames to 'Check locks, heal on demand, package, publish…' —
+# t8/t42/t43/t58/t59/t60 name cites re-aimed. The publish job timeout
+# drops 15->10 on the measured shape (heal phase seconds on a healthy
+# tree); t54 and main-sync t25 re-pin the grid in the same commit.
+#
 # Run from anywhere in the worktree:
 #   bash tests/services/forgejo-build-charts.sh
 set -euo pipefail
@@ -350,16 +406,16 @@ def need(cond, msg):
 
 need(isinstance(jobs, dict), 'no jobs: mapping')
 # The job inventory the ruling prescribes; a renamed or extra job reddens
-# here. OWNER RULING 2026-12-05 shrinks the set to FIVE: the four work jobs
-# (the build cell carries the per-object credit the bump + publish-tag jobs
-# used to hold as batch stages) plus the always-materializing terminal
-# lane-complete (the wrapper close). C14's interim advance-marker allowance
-# stays dead vocabulary — that job left the file at D56's aggregate move
-# (t32 is now the no-hidden-writer fence), and anything else extra, renamed
-# or missing is a rogue surface.
-INVENTORY = {'changes', 'build', 'release', 'forgejo-publish', 'lane-complete'}
+# here. OWNER RULING 2026-12-06 merges the two publishers: the set is FOUR
+# — detect, the build cell (per-object credit), the single merged publisher
+# (same packaging, both destinations), plus the always-materializing
+# terminal lane-complete (the wrapper close). C14's interim advance-marker
+# allowance stays dead vocabulary — that job left the file at D56's
+# aggregate move (t32 is now the no-hidden-writer fence), and anything else
+# extra, renamed or missing is a rogue surface.
+INVENTORY = {'changes', 'build', 'publish', 'lane-complete'}
 need(set(jobs) == INVENTORY,
-     f'jobs keys are {sorted(jobs)}, expected EXACTLY the five-job inventory {sorted(INVENTORY)} (four work jobs — per-object credit retired bump and publish-tag into the build cell, owner ruling 2026-12-05 — plus the C15/D49 lane-complete; the old advance-marker allowance is dead, a missing terminal re-opens the unclosable-wrapper class)')
+     f'jobs keys are {sorted(jobs)}, expected EXACTLY the four-job inventory {sorted(INVENTORY)} (three work jobs — per-object credit retired bump and publish-tag into the build cell, owner ruling 2026-12-05; the merged publisher retired the release/forgejo-publish split, owner ruling 2026-12-06 — plus the C15/D49 lane-complete; the old advance-marker allowance is dead, a missing terminal re-opens the unclosable-wrapper class)')
 for name, job in jobs.items():
     if_expr = str((job or {}).get('if') or '')
     if name == 'lane-complete':
@@ -395,7 +451,7 @@ PY
 then
   fail "t3: see the t3 detail above"
 fi
-ok "t3: the five prescribed jobs (four work — per-object credit retired bump/publish-tag into the build cell per owner ruling 2026-12-05, the build leg guard carries the role guard too — + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
+ok "t3: the four prescribed jobs (three work — per-object credit retired bump/publish-tag into the build cell per owner ruling 2026-12-05, the merged publisher retired the two-leg publish split per owner ruling 2026-12-06, the build leg guard carries the role guard too — + C15/D49 lane-complete) EXACTLY, every guarded job byte-equal contains(vars.ROLE, 'prod'), lane-complete guard-FREE by the close rule (equality/null-widen live guards absent); dev guard absent; substring caveat present"
 
 # --- t4: runner labels ---------------------------------------------------------
 if ! python3 - "$WF" <<'PY'
@@ -472,12 +528,12 @@ def need(cond, msg):
         sys.exit(1)
 
 
-for jn in ('build', 'release', 'forgejo-publish'):
+for jn in ('build', 'publish'):
     runs = [str(s.get('run', '')) for s in (jobs.get(jn) or {}).get('steps', [])
             if isinstance(s, dict) and 'run' in s]
     n = sum(r.count(SCRIPT) for r in runs)
     need(n >= 1,
-         f'{jn} carries {n} {SCRIPT!r} invocation(s), expected at least one (one per repo-add-bearing job; the C02 capture duplicates the line across the guard arms — t42 pins the guard context; C04 task 3, AC3)')
+         f'{jn} carries {n} {SCRIPT!r} invocation(s), expected at least one (one per repo-add-bearing job; the C02 capture duplicates the line across the guard arms — t42 pins the guard context; C04 task 3, AC3; the merged publisher runs the registration ONCE, owner ruling 2026-12-06)')
 
 blob = '\n'.join(str(s.get('run', '')) for j in jobs.values() if isinstance(j, dict)
                  for s in (j.get('steps') or []) if isinstance(s, dict) and 'run' in s)
@@ -486,11 +542,18 @@ need('helm dependency list' not in code,
      'a run block still runs the inline `helm dependency list` loop — the loop moved VERBATIM to scripts/forgejo-helm-repo-add.sh (C04 task 3); an inline survivor is the triple-duplication returning (the D45 drift class)')
 need('helm repo add' not in code,
      'a run block still runs an inline `helm repo add` — the per-row registration (cf-77/D45 recipe) lives in the extracted script, byte-faithful')
+# The merge also halves the REGISTRATION sites: build + publish carry the
+# script exactly twice file-wide per leg-arm (2 arms each) — a third job
+# invoking it means the publisher split grew back.
+n_sites = sum(1 for jn, job in jobs.items() for s in (job or {}).get('steps', [])
+              if isinstance(s, dict) and SCRIPT in str(s.get('run', '')))
+need(n_sites == 2,
+     f'{n_sites} steps invoke {SCRIPT!r}, expected exactly 2 (the build cell + the merged publisher — one repo-add-bearing job per lane job; a third site is the retired split regrowing)')
 PY
 then
   fail "t6: see the t6 detail above"
 fi
-ok "t6: at least one scripts/forgejo-helm-repo-add.sh invocation in build, release and forgejo-publish; the inline repo-add loop is absent from every run block (C04 AC3 — the D45 recipe moves verbatim to the script)"
+ok "t6: scripts/forgejo-helm-repo-add.sh invoked in build and in the merged publish job only (two repo-add-bearing steps, the publisher once per fan); the inline repo-add loop is absent from every run block (C04 AC3 — the D45 recipe moves verbatim to the script; owner ruling 2026-12-06)"
 
 # --- t7: per-object credit — matrix cell with bounded FF-only loop (owner ruling 2026-12-05) --
 if ! python3 - "$WF" <<'PY'
@@ -600,14 +663,15 @@ then
 fi
 ok "t7: the build cell is a fail-fast:false matrix with an opportunistic per-chart concurrency group and the generic display name 'build charts' (runner appends the matrix value — the sentinel reads 'build charts (none)'); the credit step holds the in-loop remote-tip fetch + bounded retry + RE-DERIVATION + HEAD:refs/heads/main FF push, and the mint pins the LANDED sha; zero secrets in the job; no force/merge file-wide"
 
-# --- t8: credential topology (the D31 reconciled shape) -----------------------
+# --- t8: credential topology — merged publisher, step-level containment (D22 superseded 2026-12-06) ---
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 raw = open(sys.argv[1]).read()
 jobs = (yaml.safe_load(raw) or {}).get('jobs') or {}
-rel = yaml.dump(jobs.get('release') or {})
-fp = yaml.dump(jobs.get('forgejo-publish') or {})
+pub = jobs.get('publish') or {}
+pub_dump = yaml.dump(pub)
+steps = {str(s.get('name', '')): s for s in (pub.get('steps') or []) if isinstance(s, dict)}
 
 
 def need(cond, msg):
@@ -622,17 +686,55 @@ def count(key):
     return len(re.findall(re.escape(key) + r'(?![0-9A-Za-z_])', raw))
 
 
-# One credential per direction, each bound once. The bump and instance legs
-# reference PUSH_TOKEN_GH nowhere; cross-forge identities must never mix.
-# The instance half is the SHIPPED cf-6 secret FORGE_PUSH_TOKEN (D31:
-# PUSH_TOKEN_FJ/FJ_PACKAGE_USER retired — cf-6 already ships the PAT).
-for key, own, other in (('secrets.PUSH_TOKEN_GH', rel, fp),
-                        ('secrets.FORGE_PUSH_TOKEN', fp, rel),
-                        ('vars.PUSH_URL_GH', rel, fp)):
-    n = count(key)
-    need(n == 1, f'{key} occurs {n} times file-wide, expected exactly once (single env binding in its own leg — main-sync t5 style)')
-    need(key in own, f'{key} is not referenced under its own job')
-    need(key not in other, f'{key} leaks into the other leg (identities must not cross)')
+# Owner ruling 2026-12-06 supersedes D22's separate-jobs split FOR THE
+# CHARTS LANE'S MERGED PUBLISHER: one job holds both destination
+# credentials. The ruling must be RECORDED in the file (header law block
+# and the job's step comments carry it) — an unrecorded supersession reads
+# as a D22 violation.
+need(re.search(r'(?i)supersedes D22', raw) and '2026-12-06' in raw,
+     'the merged publisher carries no D22-supersession record (owner ruling 2026-12-06) — one job holding CR_TOKEN and FORGE_PUSH_TOKEN is sanctioned ONLY while the file states the ruling and the containment')
+# No job-level env on the publisher: containment is per-step, never the
+# whole job (a job-level binding would put both tokens in EVERY step env).
+need(not (pub.get('env') or {}),
+     'publish carries job-level env — the merged publisher binds each token STEP-level only (owner ruling 2026-12-06 containment); a job-level block hands every step the other destination\'s credential')
+
+
+def step_env(part):
+    for name, s in steps.items():
+        if part.lower() in name.lower():
+            return s.get('env') or {}
+    return {}
+
+
+gh_fetch = step_env('Fetch the gh-pages')
+gh_pub = step_env('Check locks, heal on demand, package, publish')
+fj_push = step_env('Push packages to the instance')
+need(gh_fetch and gh_pub and fj_push,
+     f'the publisher step roster drifted ({sorted(steps)}) — t8 addresses the GitHub legs and the instance leg by name')
+
+# PUSH_TOKEN_GH: bound step-level on exactly the two GitHub-side steps,
+# referenced nowhere else (the instance step env must not see it, and no
+# other job may read a GitHub credential).
+need(count('secrets.PUSH_TOKEN_GH') == 2,
+     f'secrets.PUSH_TOKEN_GH occurs {count("secrets.PUSH_TOKEN_GH")} times file-wide, expected exactly 2 (the gh-pages fetch step + the GitHub publish step — the merged publisher\'s two GitHub-side bindings, owner ruling 2026-12-06)')
+need('secrets.PUSH_TOKEN_GH' in str(gh_fetch.get('CR_TOKEN', '')) and 'secrets.PUSH_TOKEN_GH' in str(gh_pub.get('CR_TOKEN', '')),
+     'a GitHub-side publisher step lost its step-level CR_TOKEN binding (gh-pages fetch / cr upload+index)')
+need('PUSH_TOKEN_GH' not in str(fj_push),
+     'the instance registry step env reads PUSH_TOKEN_GH — cross-forge identities must not mix even inside the merged job (the containment half of the 2026-12-06 ruling)')
+
+# PUSH_URL_GH: one binding (the fetch step — the remote URL is written once
+# into .git/config and reused by cr index).
+need(count('vars.PUSH_URL_GH') == 1 and 'PUSH_URL' in gh_fetch and 'PUSH_URL' not in gh_pub and 'PUSH_URL' not in fj_push,
+     'PUSH_URL_GH is not bound exactly once on the gh-pages fetch step — the credential-slot remote is added in setup and cr reads it from the repo config, no other step needs the URL')
+
+# FORGE_PUSH_TOKEN: the instance PAT rides exactly the registry step.
+need(count('secrets.FORGE_PUSH_TOKEN') == 1 and 'FORGE_PUSH_TOKEN' in str(fj_push.get('FORGE_PKG_TOKEN', '')),
+     f'secrets.FORGE_PUSH_TOKEN is not bound exactly once on the instance registry step (occurrences: {count("secrets.FORGE_PUSH_TOKEN")}) — the shipped cf-6 PAT stays the sole instance package credential, step-level (D31 + owner ruling 2026-12-06 containment)')
+for other_name, other in steps.items():
+    if 'Push packages' in other_name:
+        continue
+    need('FORGE_PUSH_TOKEN' not in str(other.get('env') or {}),
+         f'{other_name!r} env reads FORGE_PUSH_TOKEN — the instance PAT belongs to the registry step alone')
 
 # Retired bindings may not re-enter: a comment MAY name them to explain the
 # retirement, but no secrets./vars. reference to the dead pair is allowed.
@@ -644,18 +746,19 @@ for dead in (r'(?:secrets|vars)\.PUSH_TOKEN_FJ\b', r'(?:secrets|vars)\.FJ_PACKAG
 # token (identity comes from the password half — the same fact cf-6's docker
 # login states; the username carries no secret). Both the index read and the
 # upload must use the one form; a bare-token or context-identity user fails.
-fp_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('forgejo-publish') or {}).get('steps', [])
+fp_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                     if isinstance(s, dict) and 'run' in s)
 users = re.findall(r'--user\s+"([^"]*)"', fp_runs)
-need(users, 'forgejo-publish curls carry no --user basic-auth pair — the push needs FORGE_PUSH_TOKEN bound as "forge:$TOKEN"')
+need(users, 'the publisher curls carry no --user basic-auth pair — the push needs FORGE_PUSH_TOKEN bound as "forge:$TOKEN"')
 for u in users:
     need(u == 'forge:${FORGE_PKG_TOKEN}',
-         f'forgejo-publish --user value {u!r}, expected the literal cosmetic "forge:" paired with the bound FORGE_PKG_TOKEN step env (D31 carrier)')
+         f'publisher --user value {u!r}, expected the literal cosmetic "forge:" paired with the bound FORGE_PKG_TOKEN step env (D31 carrier)')
 # The automatic job token stays OFF the package legs: its permission check is
 # an unimplemented upstream TODO, so a package push with it 401s (V-2).
+fj_body = str((steps.get('Push packages to the instance Helm registry') or {}).get('run', ''))
 for tok in ('github.actor', 'github.token', 'GITHUB_ACTOR', 'GITHUB_TOKEN'):
-    need(tok not in fp_runs,
-         f'forgejo-publish reads {tok} — the automatic workflow token is the REFUTED package credential (V-2; AGENTS credential law); FORGE_PUSH_TOKEN is load-bearing, never "fix" it back')
+    need(tok not in fj_body,
+         f'the instance registry step reads {tok} — the automatic workflow token is the REFUTED package credential (V-2; AGENTS credential law); FORGE_PUSH_TOKEN is load-bearing, never "fix" it back')
 
 # Reserved-prefix keys and the automatic-token secrets may not appear anywhere
 # (main-sync t5 law); nor may any forge URL literal (portability law — hosts
@@ -670,15 +773,14 @@ PY
 then
   fail "t8: see the t8 detail above"
 fi
-ok "t8: each credential bound exactly once in its own leg (PUSH_TOKEN_GH | FORGE_PUSH_TOKEN); --user pairs forge: with the bound token; retired FJ bindings banned; no auto-token on the package legs; no reserved-prefix key, no URL literal"
+ok "t8: the merged publisher holds both destination credentials per owner ruling 2026-12-06 (D22 supersession recorded in the file) with step-level containment — job-level env absent, PUSH_TOKEN_GH exactly twice (gh-pages fetch + GitHub publish), PUSH_URL_GH once on the fetch step, FORGE_PUSH_TOKEN once on the registry step and on no other step; --user pairs forge: with the bound token; retired FJ bindings banned; no auto-token on the registry leg; no reserved-prefix key, no URL literal"
 
-# --- t9: needs-graph independence + explicit GitHub identity (AC8/AC9) -----------
+# --- t9: merged-publisher needs + explicit GitHub identity (AC8/AC9; merge 2026-12-06) ---
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-rel = jobs.get('release') or {}
-fp = jobs.get('forgejo-publish') or {}
+pub = jobs.get('publish') or {}
 
 
 def need(cond, msg):
@@ -694,48 +796,44 @@ def needs_of(job):
     return [n] if isinstance(n, str) else list(n)
 
 
-rn, fn = needs_of(rel), needs_of(fp)
-# D13: two independent parallel legs. A registry outage reddens ONLY
-# forgejo-publish; the GitHub publish never waits on it and vice versa.
-need('forgejo-publish' not in rn and 'release' not in fn,
-     f'release needs {rn} / forgejo-publish needs {fn} — the two publish legs must not need each other (independent failure domains)')
-# Per-object credit (owner ruling 2026-12-05): both publishers ride the build
-# cells and the detect job; publishing before EVERY cell is green, or without
-# the changes answer the credited-set diff rides, is the broken shape. The
-# C25-D4 needs set (bump + both publishers + changes on a separate tag job)
-# is superseded: minting moved INTO the cell, ahead of the publishes; the
-# half-published-fan class became the RECOVERY LAW (header), and the
-# double-bump belt survives inside the credit step (t55).
-need(sorted(rn) == ['build', 'changes'],
-     f'release.needs is {rn!r}, expected exactly build+changes (the batched all-green publish: every cell green before any publish runs)')
-need(sorted(fn) == ['build', 'changes'],
-     f'forgejo-publish.needs is {fn!r}, expected exactly build+changes (the batched all-green publish: every cell green before any publish runs)')
+# Owner ruling 2026-12-06 merges the publishers: ONE job, needs exactly
+# build+changes (the batched all-green publish stands — a red cell
+# publishes nothing). The retired independence clause (the two legs never
+# needing each other, D13) is superseded: the merged job accepts the
+# sequential destination blocks, and the recovery law covers both
+# destinations from one red (header).
+pn = needs_of(pub)
+need(sorted(pn) == ['build', 'changes'],
+     f'publish.needs is {pn!r}, expected exactly build+changes (the batched all-green publish on the merged job: every cell green before any publish runs, owner ruling 2026-12-06)')
+need(pub.get('name') == 'publish charts',
+     f"publish.name is {pub.get('name')!r}, expected the display row 'publish charts' (D31 expansion display rows, owner ruling 2026-12-06)")
 
-rel_dump = yaml.dump(rel)
+pub_dump = yaml.dump(pub)
 # The GITHUB_REPOSITORY owner trap: on the prod instance the forge context is
 # CuratedForest/... — cr must be pointed at the explicit GitHub literals.
-need('github.repository_owner' not in rel_dump and 'github.repository' not in rel_dump,
-     'the release leg reads forge-context repository identity — owner/repo must be the explicit OwnYourIO/SpencersLab literals')
-need('OwnYourIO' in rel_dump and 'SpencersLab' in rel_dump,
-     'the release leg lacks the explicit OwnYourIO/SpencersLab literals')
+need('github.repository_owner' not in pub_dump and 'github.repository' not in pub_dump,
+     'the publisher reads forge-context repository identity — owner/repo must be the explicit OwnYourIO/SpencersLab literals')
+need('OwnYourIO' in pub_dump and 'SpencersLab' in pub_dump,
+     'the publisher lacks the explicit OwnYourIO/SpencersLab literals')
 
-rel_runs = '\n'.join(str(s.get('run', '')) for s in rel.get('steps', []) if isinstance(s, dict) and 'run' in s)
+pub_runs = '\n'.join(str(s.get('run', '')) for s in pub.get('steps', []) if isinstance(s, dict) and 'run' in s)
 # The gh-pages push goes to the credential-slot GitHub remote (main-sync's
-# proven shape), never to the Forgejo checkout's origin.
-need('x-access-token:' in rel_runs,
-     'the release leg has no x-access-token: credential-slot push (the gh-pages remote must ride PUSH_URL_GH + PUSH_TOKEN, not origin)')
+# proven shape), never to the Forgejo checkout's origin. The remote add now
+# rides the setup fetch step (owner ruling 2026-12-06), before the heal.
+need('x-access-token:' in pub_runs,
+     'the publisher has no x-access-token: credential-slot remote (the gh-pages remote must ride PUSH_URL_GH + PUSH_TOKEN, not origin)')
 PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: release and forgejo-publish are independent and each needs exactly build+changes (the batched all-green publish, owner ruling 2026-12-05); release names the GitHub literals and pushes Pages through the credential slot"
+ok "t9: the merged publisher needs exactly build+changes (the batched all-green publish survives the merge, owner ruling 2026-12-06), renders the display row 'publish charts', names the GitHub literals, and pushes Pages through the credential slot"
 
 # --- t10: instance push target — derived host, LITERAL curatedforest (D31) ----
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-fp = jobs.get('forgejo-publish') or {}
+fp = jobs.get('publish') or {}
 fp_runs = '\n'.join(str(s.get('run', '')) for s in fp.get('steps', [])
                     if isinstance(s, dict) and 'run' in s)
 fp_dump = yaml.dump(fp)
@@ -754,14 +852,14 @@ def need(cond, msg):
 # and the capitalized repository-context owner is not a valid package
 # namespace, so no derivation may be attempted here (D31).
 need(re.search(r'\$\{?GITHUB_SERVER_URL\b', fp_runs) or 'FORGE_SERVER_URL' in fp_dump or 'forgejo.server_url' in fp_dump,
-     'forgejo-publish derives the endpoint host from neither $GITHUB_SERVER_URL nor the server_url step env — the location must be runtime-derived, never literal')
+     'the publisher derives the endpoint host from neither $GITHUB_SERVER_URL nor the server_url step env — the location must be runtime-derived, never literal')
 need('/api/packages/curatedforest/helm/api/charts' in fp_runs,
      'the instance upload URL is not the packages API charts route under the literal lowercase curatedforest namespace (D31: registry names are lowercase-only — cf-6 law, same literal)')
 need('/api/packages/curatedforest/helm/index.yaml' in fp_runs,
      'the instance index read is not the /api/packages/curatedforest/helm/index.yaml route')
 for derived in (r'\$\{?GITHUB_REPOSITORY\b', 'forgejo.repository', 'github.repository'):
     need(not re.search(derived, fp_dump),
-         f'forgejo-publish reads repository context for the owner segment ({derived}) — the namespace is the curatedforest LITERAL; derivation would produce the capitalized CuratedForest form, which is not a valid package name (D31)')
+         f'the publisher reads repository context for the owner segment ({derived}) — the namespace is the curatedforest LITERAL; derivation would produce the capitalized CuratedForest form, which is not a valid package name (D31)')
 PY
 then
   fail "t10: see the t10 detail above"
@@ -815,7 +913,7 @@ def need(cond, msg):
 # comes back empty, cr's lookup_latest_tag collapses to the root commit, and
 # the bump loop cannot negotiate the push. main-sync.yaml is the same lesson
 # already paid — every leg of this workflow needs full depth.
-for jn in ('changes', 'build', 'release', 'forgejo-publish'):
+for jn in ('changes', 'build', 'publish'):
     steps = [s for s in (jobs.get(jn) or {}).get('steps', []) if isinstance(s, dict)]
     checkouts = [s for s in steps if str(s.get('uses', '')).startswith('actions/checkout@')]
     need(checkouts, f'{jn} has no checkout step')
@@ -825,8 +923,9 @@ for jn in ('changes', 'build', 'release', 'forgejo-publish'):
 
 # cr resolves "latest released" from TAGS: without them it re-publishes old
 # versions or fails. Either the checkout fetches tags, or a run step fetches
-# them before cr is invoked.
-for jn, cr_pat in (('release', r'\bcr\s+(upload|index)'), ('forgejo-publish', r'\bcr\s+package')):
+# them before cr is invoked. The merged publisher (owner ruling 2026-12-06)
+# carries all three cr verbs in one job behind one tag fetch.
+for jn, cr_pat in (('publish', r'\bcr\s+(package|upload|index)'),):
     steps = [s for s in (jobs.get(jn) or {}).get('steps', []) if isinstance(s, dict)]
     fetch_tags = any(str(s.get('uses', '')).startswith('actions/checkout@')
                      and (s.get('with') or {}).get('fetch-tags') in (True, 'true')
@@ -885,7 +984,7 @@ if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('forgejo-publish') or {}).get('steps', [])
+runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                  if isinstance(s, dict) and 'run' in s)
 
 
@@ -1139,16 +1238,16 @@ try:
     need(not phantoms,
          f'credit-step parser resolved entry names from the deps-only index ({phantoms}) — versions that were NEVER published read as published; only entry-level name+version pairs may key the lookup')
 
-    # --- carrier B: the forgejo-publish index pre-check's awk program ---
+    # --- carrier B: the instance-registry pre-check's awk program ---
     Q = chr(39)  # the workflow wraps the awk program in single quotes
     awk_src = None
-    for body in run_blocks('forgejo-publish'):
+    for body in run_blocks('publish'):
         for m in re.finditer('awk -v c="\\$chart" -v v="\\$version" ' + Q + '(.*?)' + Q, body, re.S):
             prog = m.group(1)
             if 'name:' in prog and 'version:' in prog and ('nind' in prog or 'RLENGTH' in prog):
                 awk_src = prog
     need(awk_src is not None,
-         'the forgejo-publish upload step embeds no awk index pre-check pairing entry name/version by indentation (RLENGTH/nind) — the overwrite-on-repush anti-churn guard (RESEARCH B4 confirmed: Forgejo CreatePackageOrAddFileToExisting sets OverwriteExisting=true) lives or dies on this lookup')
+         'the publisher upload step embeds no awk index pre-check pairing entry name/version by indentation (RLENGTH/nind) — the overwrite-on-repush anti-churn guard (RESEARCH B4 confirmed: Forgejo CreatePackageOrAddFileToExisting sets OverwriteExisting=true) lives or dies on this lookup')
 
     def awk_hit(chart, version, index_file):
         # exit 0 == the pair IS present in the index (that is how the upload
@@ -1225,7 +1324,7 @@ if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-rel_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('release') or {}).get('steps', [])
+rel_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                      if isinstance(s, dict) and 'run' in s)
 
 
@@ -1237,6 +1336,9 @@ def need(cond, msg):
 
 # Command-line anchored (continuation-joining): the why-comments also NAME
 # these commands, and a substring search would order against the prose.
+# The concatenation spans the publisher's steps in order, so the merge's
+# move of the remote-add/fetch pair from inside the cr block into the
+# setup step keeps the remote add < fetch < cr index order observable.
 lines = [l.strip() for l in rel_runs.splitlines()]
 
 
@@ -1254,7 +1356,7 @@ i_index = cmd_line('cr index')
 need(i_remote is not None, 'no git remote add publish — the Pages push must ride the credential-slot remote, not origin')
 need(i_fetch is not None,
      'no explicit tracking-ref fetch of gh-pages through the publish remote (git fetch publish refs/heads/gh-pages:refs/remotes/publish/gh-pages) — cr builds its pages worktree from the LOCAL remote-tracking ref and never fetches it, so without this line cr index pushes to the wrong forge')
-need(i_index is not None, 'no cr index invocation in the release leg')
+need(i_index is not None, 'no cr index invocation in the publisher job')
 need(i_remote < i_fetch < i_index,
      f'publish-remote fetch mis-ordered (remote add line {i_remote}, fetch line {i_fetch}, cr index line {i_index}) — the fetch must sit between adding the remote and invoking cr index')
 cmd = lines[i_index]
@@ -1372,20 +1474,19 @@ def runs(jn):
                      if isinstance(s, dict))
 
 
-tb, rel, fj = runs('build'), runs('release'), runs('forgejo-publish')
+tb, pub = runs('build'), runs('publish')
 # C04: the inline helm repo-add work (dependency list + repo add) moved
 # verbatim into scripts/forgejo-helm-repo-add.sh; its presence is the
 # script invocation (t6 pins the one-per-job shape, t21 the contract).
+# The merged publisher (owner ruling 2026-12-06) runs the whole baked
+# toolchain in ONE job: repo-add script, cr package/upload/index.
 SCRIPT = 'bash scripts/forgejo-helm-repo-add.sh'
 for cmd in ('helm dependency update', 'helm lint', 'helm package'):
     need(cmd in tb,
          f'build no longer runs {cmd!r} — the flip cannot be satisfied by deleting the work the baked helm serves')
 for cmd in (SCRIPT, 'cr package', 'cr upload', 'cr index'):
-    need(cmd in rel,
-         f'release no longer runs {cmd!r} — the invocation sites are the de-facto toolchain check (D43); the repo-add work rides the extracted script (C04)')
-for cmd in (SCRIPT, 'cr package'):
-    need(cmd in fj,
-         f'forgejo-publish no longer runs {cmd!r} — same law on the instance leg (C04)')
+    need(cmd in pub,
+         f'the merged publisher no longer runs {cmd!r} — the invocation sites are the de-facto toolchain check (D33/D43); the repo-add work rides the extracted script (C04)')
 PY
 then
   fail "t19: see the t19 detail above"
@@ -1613,16 +1714,16 @@ then
 fi
 ok "t21: scripts/forgejo-helm-repo-add.sh carries the detect-script convention (shebang/set -eu/die) and the cf-77/D45 recipe; executed over a stub helm it emits every URL-shaped row (base 3-of-3, single 1, oci-only skipped, empty-REPOSITORY row silent, zero-dep no-op), covers every http(s) Chart.lock URL of the four victim charts, and the next->exit mutation reddens the 3-URL-row battery (C04 AC3, D45 teeth re-pointed)"
 
-# --- t22: the lock-heal law re-homed by per-object credit (C09 D47.1 reshaped) ---
-# Under the credit law the heal splits in two: the CREDIT step heals ITS OWN
-# chart's lock on the REMOTE tip right before deriving the version (the lock
-# rides that cell's commit — path-limited, a cell must never stage a sibling),
-# while both publisher legs run the FULL-TREE heal ephemerally before cr
-# package, where Build() consumes the locks (a drifted lock outside the
-# credited set must not poison a publish). Publishers push nothing to main —
-# the ephemeral pass never commits. The FINDING-2 belt (log truncation, the
-# if ! wrapper, chart-named FAILED, bounded tail, explicit exit 1, the
-# redirect-free DEBUG arm) travels with the whole-tree loop.
+# --- t22: the lock-heal law (C09 D47.1; credit reshaped 2026-12-05; check-
+# on-demand reshaped 2026-12-06) ---
+# The CREDIT step heals ITS OWN chart's lock on the REMOTE tip right
+# before deriving the version (the lock rides that cell's commit —
+# path-limited, a cell must never stage a sibling). The merged publisher
+# no longer blanket-heals: per-object credit made the blanket pass dead
+# weight (owner ruling 2026-12-06), so it scans the tree offline, heals
+# only the drift set it names, and wraps cr package in a one-shot
+# lock-flavored retry belt. The publisher pushes nothing to main — every
+# pass stays ephemeral. The FINDING-2 belt travels with both loops.
 if ! python3 - "$WF" <<'PY'
 import re, sys, yaml
 
@@ -1671,66 +1772,134 @@ need(any(re.search(r'\[\s*-n\s+[^\]]*heal', l, re.I) for _, l in code),
 need('FAILED' in credit and re.search(r'printf .*>&2', credit) and re.search(r'tail -n \d+ dep-heal\.log >&2', credit) and 'exit 1' in credit,
      'the credit per-chart heal else-arm lacks the FINDING-2 belt (chart-named FAILED, bounded tail, exit 1) — the visibility law is per-call, not per-loop')
 
-# --- the publisher legs: the full-tree ephemeral heal with the FINDING-2 belt ---
-for jn in ('release', 'forgejo-publish'):
-    body = next((b for b in step_bodies(jn) if 'charts/*/Chart.lock' in b and 'cr package' in b), None)
+# --- the merged publisher leg: offline pre-check, heal-on-demand, package
+# retry belt (D47.1 re-homed AGAIN by owner ruling 2026-12-06) ---
+# Per-object credit lands every credited chart on main with its OWN fresh
+# lock (the credit pins above), so the 2026-12-06 round retired the blanket
+# whole-tree heal — and with it the xargs -P4 fleet, which only existed
+# because the blanket pass made 75 upstream fetches the publisher's wall.
+# The step now: (1) scans charts/*/Chart.yaml OFFLINE against each
+# Chart.lock's (name, version, repository) triples, skipping
+# dependency-free charts outright; (2) network-heals only the drift set —
+# normally EMPTY, expected cost zero; (3) wraps each cr package in a retry
+# belt: a lock-flavored death earns exactly ONE dependency update +
+# repack, every other death dies immediately. The belt is the cover for
+# digest drift (tags/enabled enter the digest without entering the lock —
+# invisible offline), which is why the grep keeps the digest token.
+for jn in ('publish',):
+    body = next((b for b in step_bodies(jn) if 'HEAL_SET' in b and 'cr package' in b), None)
     need(body is not None,
-         f'{jn} has no run block combining the full-tree charts/*/Chart.lock heal with cr package — D47.1 re-homed: the publishers heal the whole tree ephemerally where Build() consumes the locks')
+         f'{jn} has no run block combining the HEAL_SET pre-check with cr package — D47.1 check-on-demand shape: scan offline, heal the drift set, package with the retry belt, all in the one step')
     pcode = [(i, l) for i, l in enumerate(body.splitlines()) if not l.lstrip().startswith('#')]
-    loop_i = next((i for i, l in pcode if re.search(r'\bfor\s+[A-Za-z_]\w*\s+in\s+charts/\*/Chart\.lock\b', l)), None)
-    cr_i = next((i for i, l in pcode if re.search(r'\bcr package\b', l)), None)
-    need(loop_i is not None and cr_i is not None and loop_i < cr_i,
-         f'{jn}: the heal loop must precede the cr package invocations (loop {loop_i}, cr {cr_i}) — the locks are healed where Build() reads them')
-    end = next((i for i, l in pcode if i > loop_i and re.search(r'\bdone\b', l)), pcode[-1][0])
-    window = '\n'.join(l for i, l in pcode if loop_i <= i <= end)
-    need('helm dependency update' in window,
-         f'{jn}: the Chart.lock glob loop does not invoke `helm dependency update` — the only regen verb')
-    dbg_m = re.search(r'(?m)^(\s*)if \[ "\$\{\{ ?vars\.DEBUG ?\}\}" = "true" \]; then\s*$', body)
-    need(dbg_m is not None, f'{jn}: no line-anchored DEBUG guard on the heal block')
+    ptxt = '\n'.join(l for _, l in pcode)
+    # (1) the pre-check: inline stdlib python captured into HEAL_SET (the
+    # t61 carrier seam), full-tree Chart.yaml scan, blanket glob dead.
+    need(re.search(r"HEAL_SET=\$\(python3 - <<'PY'\n", ptxt),
+         f'{jn}: the pre-check is not a python heredoc captured into HEAL_SET — t61 executes this carrier; a refactor out of the heredoc seam must move the carrier extraction with it')
+    need('import yaml' not in ptxt and 'from yaml' not in ptxt,
+         f'{jn}: the pre-check imports yaml — python3 is on the act job image but pyyaml is NOT guaranteed there (the credit-step heredoc carries the same stdlib-only law); the pre-check must parse with the stdlib')
+    need('charts/*/Chart.yaml' in ptxt,
+         f'{jn}: the pre-check no longer scans charts/*/Chart.yaml — the scan is per-CHART (a lockless dep-chart must be found), not per-LOCK (an unlocked chart is invisible to a lock glob)')
+    need('charts/*/Chart.lock' not in ptxt,
+         f'{jn}: a charts/*/Chart.lock glob survives on code lines — the blanket-heal glob is retired law; the only iteration source below is $HEAL_SET')
+    need('xargs' not in ptxt,
+         f'{jn}: xargs returned — the -P4 fleet died with the blanket heal (expected heal set: 0 charts); nothing here is wide enough to parallelise')
+    pc_i = next(i for i, l in pcode if "HEAL_SET=$(python3" in l)
+    # (2) the heal loop: it iterates $HEAL_SET in BOTH arms, and the whole
+    # block sits between the pre-check and the cr block.
+    guards = []
     lines_ = body.split('\n')
-    i0 = next(i for i, l in enumerate(lines_) if l == dbg_m.group(0).rstrip())
-    depth, else_i, end_i = 0, None, None
-    for i in range(i0, len(lines_)):
-        s = lines_[i].strip()
-        if re.match(r'^if\b.*\bthen$', s):
-            depth += 1
-        elif s == 'else' and depth == 1:
-            else_i = i
-        elif s == 'fi':
-            depth -= 1
-            if depth == 0:
-                end_i = i
-                break
-    need(else_i is not None and end_i is not None and end_i > else_i,
-         f'{jn}: the DEBUG/else two-arm split is not parseable (if/else/fi shape drifted)')
-    else_arm = '\n'.join(lines_[else_i + 1:end_i])
-    debug_arm = '\n'.join(lines_[i0 + 1:else_i])
-    need(': > self-heal.log' in else_arm or ': >self-heal.log' in else_arm,
-         f'{jn}: the non-DEBUG arm never truncates self-heal.log at its start — D46(7): a re-run must not mix failures into one tail')
-    need(re.search(r'if !\s*helm dependency update\s.*>> ?self-heal\.log 2>&1; then', else_arm),
-         f'{jn}: the per-lock call is not wrapped in `if ! helm dependency update ... >> self-heal.log 2>&1; then` — FINDING-2 visibility')
-    need('FAILED' in else_arm and re.search(r'printf .*>&2', else_arm) and 'helm dependency update' in else_arm,
-         f'{jn}: the failure path lacks the chart-named FAILED line on stderr (D45 FINDING-2)')
-    need(re.search(r'tail -n 20 self-heal\.log >&2', else_arm),
-         f'{jn}: the failure path lacks the BOUNDED tail (tail -n 20 to stderr)')
-    need(re.search(r'\bexit 1\b', else_arm),
-         f'{jn}: the failure path lacks an explicit exit 1 — same-red-as-set-e is deliberate posture (D47.1)')
-    need('n_heal' in else_arm and 'self-heal: $n_heal lock(s) updated' in else_arm,
-         f'{jn}: the n_heal counter or the calm echo vanished from the non-DEBUG arm')
-    need('>' not in debug_arm.replace('->', ''),
-         f'{jn}: the DEBUG arm gained a redirect — the belt must NOT be ported there')
+    for i0, l in enumerate(lines_):
+        if re.match(r'^\s*if \[ "\$\{\{ ?vars\.DEBUG ?\}\}" = "true" \]; then\s*$', l):
+            depth, else_i, end_i = 0, None, None
+            for i in range(i0, len(lines_)):
+                s = lines_[i].strip()
+                if re.match(r'^if\b.*\bthen$', s):
+                    depth += 1
+                elif s == 'else' and depth == 1:
+                    else_i = i
+                elif s == 'fi':
+                    depth -= 1
+                    if depth == 0:
+                        guards.append((i0, else_i, i))
+                        break
+    heal_g = next(((a, e, z) for a, e, z in guards
+                   if 'helm dependency update "$d"' in '\n'.join(lines_[a:z + 1])), None)
+    cr_g = next(((a, e, z) for a, e, z in guards
+                 if 'cr package "charts/$c"' in '\n'.join(lines_[a:z + 1])), None)
+    need(heal_g is not None and cr_g is not None,
+         f'{jn}: the DEBUG-guarded heal loop (`helm dependency update "$d"`) or the cr block (`cr package "charts/$c"`) is gone/unparseable — the two-arm capture law covers both')
+    need(pc_i < heal_g[0] < cr_g[0],
+         f'the step order drifted (pre-check {pc_i}, heal {heal_g[0]}, cr block {cr_g[0]}) — scan offline FIRST, heal the drift set, then package where Build() consumes the locks')
+    for g, label in ((heal_g, 'heal'), (cr_g, 'cr')):
+        a, e, z = g
+        if e is not None:
+            dbg_arm = '\n'.join(lines_[a + 1:e])
+            need('>' not in dbg_arm.replace('->', ''),
+                 f'{jn}: the {label} DEBUG arm gained a redirect — the capture belt must NOT be ported there (C02 law)')
+    helse = '\n'.join(lines_[heal_g[1] + 1:heal_g[2]]) if heal_g[1] is not None else ''
+    need('for d in $HEAL_SET' in helse,
+         f'{jn}: the heal loop does not iterate $HEAL_SET — the drift set is the ONLY heal source (heal-on-demand law)')
+    need(re.search(r': > dep-heal\.log\b', helse),
+         f'{jn}: the heal arm never truncates dep-heal.log at its start — D46(7): a re-run must not mix failures into one tail')
+    need(re.search(r'helm dependency update "\$d" >> dep-heal\.log 2>&1', helse),
+         f'{jn}: the per-chart heal is not the captured `helm dependency update "$d" >> dep-heal.log 2>&1` form')
+    need('FAILED' in helse and re.search(r"printf 'lock-heal: helm dependency update FAILED for %s", helse),
+         f'{jn}: the heal failure path lost the chart-named FAILED banner — the visibility law is per-call (D45 FINDING-2)')
+    need(re.search(r'tail -n 20 dep-heal\.log >&2', helse) and re.search(r'\bexit 1\b', helse),
+         f'{jn}: the heal failure path lost the bounded tail or the explicit exit 1 (same-red, re-fire is the recovery)')
+    need('n_heal' in helse and 'lock-heal: $n_heal lock(s) updated' in helse,
+         f'{jn}: the n_heal counter or the calm heal summary vanished from the non-DEBUG arm (C02 AC2 one-line summary)')
+    # WHY comments the next reader needs: why the blanket pass died, why
+    # the heal set is expected empty, why the belt exists at all.
+    need(re.search(r'(?i)per-object credit', body),
+         f'{jn}: the step lost the per-object-credit credit-note — the blanket heal retired BECAUSE the credit path heals each chart on its way to main (owner rulings 2026-12-05/06); say so')
+    need(re.search(r'(?i)normally empty', body),
+         f'{jn}: the heal block lost the normally-empty expectation — the healthy-tree cost claim (zero network) is the design, name it')
+    need(re.search(r'(?i)invisible offline', body),
+         f'{jn}: the step lost the invisible-offline rationale — the retry belt exists because digest drift cannot be seen by the offline pre-check; without the sentence the belt reads as a redundant retry')
+    # (3) the retry belt inside the cr block: two package calls (attempt +
+    # the ONE retry), one heal between them, classification first, and the
+    # counters. The non-DEBUG arm is where the belt lives (DEBUG runs the
+    # bare form; its death is already loud).
+    celse = '\n'.join(lines_[cr_g[1] + 1:cr_g[2]]) if cr_g[1] is not None else ''
+    pkgpat = 'cr package "charts/$c"'
+    need(celse.count(pkgpat) == 2,
+         f'{jn}: the cr else arm carries {celse.count(pkgpat)} package calls, expected exactly 2 (attempt + the ONE retry) — more is the infinite-retry class')
+    belt_grep = re.search(r"grep -Eiq '([^']+)' cr-pkg\.log", celse)
+    need(belt_grep is not None,
+         f'{jn}: the belt lost its captured-stderr classification (grep -Eiq ... cr-pkg.log) — the lock-flavor test is what separates retryable from real errors')
+    if belt_grep:
+        toks = belt_grep.group(1)
+        for tok in ('digest', 'lock', 'dependenc', 'mismatch'):
+            need(tok in toks,
+                 f'{jn}: the belt classification set lost {tok!r} — digest is the offline-invisible class the belt exists to cover; the rest name the lock-shaped errors')
+    gp = re.search(r'if ! (cr package "charts/\$c" > cr-pkg\.log 2>&1)', celse)
+    need(gp is not None,
+         f'{jn}: the first package attempt is not the captured `cr package "charts/$c" > cr-pkg.log 2>&1` — capture first, classify second')
+    need(len(re.findall(r'helm dependency update "charts/\$c"', celse)) == 1,
+         f'{jn}: the belt must carry EXACTLY ONE retry heal for the dying chart')
+    i_grep = celse.find('grep -Eiq')
+    i_heal = celse.find('helm dependency update "charts/$c"')
+    i_retry = celse.find('cr package "charts/$c" >>')
+    need(-1 < i_grep < i_heal < i_retry,
+         f'{jn}: belt order drifted (classify {i_grep}, heal {i_heal}, repack {i_retry}) — classify the captured death, heal ONLY the lock-flavored one, repack ONCE')
+    need('after one lock retry' in celse,
+         f'{jn}: the post-retry death lacks its distinct banner — the reader must be able to tell a non-lock death from a belt-exhausted one')
+    need(re.search(r'n_retry=\$\(\(n_retry \+ 1\)\)', celse) and '$n_retry' in celse,
+         f'{jn}: the n_retry counter or its calm-summary appearance vanished — the retry must be visible in the summary, not silent')
 
-# The ephemeral law: publishers heal locally and push NOTHING to main — no
-# commit path exists in a publisher leg, ever.
-for jn in ('release', 'forgejo-publish'):
-    blob = '\n'.join(step_bodies(jn))
-    need(not re.search(r'\bgit (add|commit|push)\b', blob),
-         f'{jn} carries a git add/commit/push — the whole-tree heal is EPHEMERAL by law: publishers publish main, they never move it (the credit cells own every main write)')
+# The ephemeral law: the publisher heals locally and pushes NOTHING to
+# main — no commit path exists in the publisher job, ever (the credit
+# cells own every main write).
+pub_blob = '\n'.join(step_bodies('publish'))
+need(not re.search(r'\bgit (add|commit|push)\b', pub_blob),
+     'the publish job carries a git add/commit/push — the whole-tree heal is EPHEMERAL by law: the publisher publishes main, it never moves it (the credit cells own every main write)')
 PY
 then
   fail "t22: see the t22 detail above"
 fi
-ok "t22: the credit step heals ITS chart on the remote tip between reset and derivation and path-limited-stages its lock into the guarded commit; both publishers run the full-tree ephemeral heal before cr package with the intact FINDING-2 belt (truncation, if ! wrapper, chart-named FAILED, bounded tail, exit 1, redirect-free DEBUG arm) and carry zero git add/commit/push — the ephemeral law holds (D47.1 re-homed by owner ruling 2026-12-05)"
+ok "t22: the credit step heals ITS chart on the remote tip between reset and derivation and path-limited-stages its lock into the guarded commit; the merged publisher runs the OFFLINE pre-check (stdlib-only heredoc into HEAL_SET, per-Chart.yaml scan, blanket glob and xargs dead), heals ONLY \$HEAL_SET with the intact FINDING-2 belt (truncation, chart-named FAILED, bounded tail, exit 1, calm n_heal summary, redirect-free DEBUG arm), and wraps cr package in the retry belt (captured attempt, digest|lock|dependenc|mismatch classification, exactly ONE heal+repack, distinct after-retry banner, n_retry visible); the step carries the per-object-credit, normally-empty and invisible-offline law sentences and zero git add/commit/push — the ephemeral law holds (D47.1 re-homed by owner rulings 2026-12-05/06)"
 
 # --- t23: the build smoke build->update flip (C09, D47.2) -----------------------
 # A smoke that ABORTS on drift (dependency build digest-checks before any
@@ -2544,7 +2713,7 @@ def run_step(body, credited_json, root):
 
 root = tempfile.mkdtemp(prefix='forgejo-t35-')
 try:
-    for jn in ('release', 'forgejo-publish'):
+    for jn in ('publish',):
         body = package_step_body(jn)
         need(body is not None, f'{jn} has no cr package step to execute (harness fault — t1 owns that red)')
         r, pk = run_step(normalize(body), '["a", "b"]', root)
@@ -2565,7 +2734,7 @@ PY
 then
   fail "t35: see the t35 detail above"
 fi
-ok "t35: executed over a stub cr — CREDITED_JSON [\"a\",\"b\"] packages exactly charts/a then charts/b and nothing else in release + forgejo-publish; the empty set packages nothing (C03 AC1/AC2, credited-set re-aim)"
+ok "t35: executed over a stub cr — CREDITED_JSON [\"a\",\"b\"] packages exactly charts/a then charts/b and nothing else in the merged publisher; the empty set packages nothing (C03 AC1/AC2, credited-set re-aim; the merge deduped the two package legs to one, owner ruling 2026-12-06)"
 
 # --- t36: static pins — credited wiring, glob ban, gates (C03 AC1-AC2/AC5, credit re-aim) ---
 if ! python3 - "$WF" <<'PY'
@@ -2582,12 +2751,12 @@ def need(cond, msg):
         sys.exit(1)
 
 
-# AC1: the CREDITED_JSON env wiring on both publish jobs — step env, pinned
-# by shape: a CREDITED_JSON key bound to steps.credited.outputs.CREDITED (the
-# job's own Derive-the-credited-set step, t46). The old CHARTS_JSON feed off
-# needs.changes.outputs.charts is EXTINCT in this file — the publishers ship
-# the CREDITED set (what actually landed on main), not the detected set.
-for jn in ('release', 'forgejo-publish'):
+# AC1: the CREDITED_JSON env wiring on the merged publisher — step env,
+# pinned by shape: a CREDITED_JSON key bound to steps.credited.outputs.CREDITED
+# (the job's own Derive-the-credited-set step, t46). The old CHARTS_JSON feed
+# off needs.changes.outputs.charts is EXTINCT in this file — the publisher
+# ships the CREDITED set (what actually landed on main), not the detected set.
+for jn in ('publish',):
     job = jobs.get(jn) or {}
     envs = [job.get('env') or {}] + [s.get('env') or {} for s in (job.get('steps') or []) if isinstance(s, dict)]
     wired = any('CREDITED_JSON' in e and 'steps.credited.outputs.CREDITED' in str(e['CREDITED_JSON']) for e in envs)
@@ -2615,10 +2784,12 @@ n = len(re.findall(r"(?m)^\s*if:\s*needs\.changes\.outputs\.has_changes\s*==\s*'
 need(n == 4, f'{n} has_changes step gates, expected exactly 4 — the build job\'s working steps only (C16 AC4 shape kept; the 3 old publish-step and 2 publish-tag occurrences died with the batch graph, owner ruling 2026-12-05); a working step without the byte loses the skip, a gated leg guard loses the REPORT')
 
 # AC2: the publisher working steps gate on the job-local credited verdict —
-# three sites (release package; forgejo-publish package + push). The Derive
-# step itself is UNCONDITIONAL (it is the publisher\'s REPORT/materializer).
+# TWO sites on the merged job (the GitHub package/publish block + the
+# instance registry block; the two publishers' three gates deduped with the
+# jobs, owner ruling 2026-12-06). The Derive step itself is UNCONDITIONAL
+# (it is the publisher's REPORT/materializer).
 m = len(re.findall(r"(?m)^\s*if:\s*steps\.credited\.outputs\.HAS_CREDITED\s*==\s*'true'\s*$", raw))
-need(m == 3, f"{m} steps.credited.outputs.HAS_CREDITED step gates, expected exactly 3 — release package + forgejo-publish package/push (an empty credited set skips the work, t46 derives it; a fourth site means a new gated arm appeared)")
+need(m == 2, f"{m} steps.credited.outputs.HAS_CREDITED step gates, expected exactly 2 — the merged publisher's GitHub block + instance registry block (an empty credited set skips the work, t46 derives it; a third site means a new gated arm appeared or the split regrew)")
 
 # AC2: --skip-existing (GitHub) byte-untouched on every cr upload line
 # (the C02 capture may carry the line in both guard arms — hence the
@@ -2629,14 +2800,15 @@ bad = [l for l in up if '--skip-existing' not in l]
 need(not bad, f'a cr upload line lost --skip-existing: {[l.strip()[:80] for l in bad]} — byte-untouched (C03 task 4)')
 
 # AC2: the instance skip-if-in-index guard stays.
-push = next((str(s.get('run', '')) for s in ((jobs.get('forgejo-publish') or {}).get('steps') or [])
+push = next((str(s.get('run', '')) for s in ((jobs.get('publish') or {}).get('steps') or [])
             if isinstance(s, dict) and 'Push packages' in str(s.get('name', ''))), '')
-need('for pkg in .cr-release-packages/*.tgz' in push, 'the forgejo push leg lost its .cr-release-packages/*.tgz iteration — the skip-if-in-index guard narrows naturally (C03 task 2)')
-need('already in the instance registry' in push, 'the forgejo push leg lost its skip-if-in-index echo — a retry must never churn (C03 task 2)')
+need('for pkg in .cr-release-packages/*.tgz' in push, 'the instance registry block lost its .cr-release-packages/*.tgz iteration — the skip-if-in-index guard narrows naturally (C03 task 2; the merged publisher REUSES the GitHub block\'s tarballs, owner ruling 2026-12-06)')
+need('already in the instance registry' in push, 'the instance registry block lost its skip-if-in-index echo — a retry must never churn (C03 task 2)')
 
 # AC2: the gh-pages cr index --push sequence stays (content-scoped lookup:
-# the credit fold merged the step name into 'Heal locks, package, publish…').
-rel = next((str(s.get('run', '')) for s in ((jobs.get('release') or {}).get('steps') or [])
+# the publish step name re-homed twice since — 'Heal locks…' to 'Check
+# locks, heal on demand, package, publish…' — 'cr index' is the stable key).
+rel = next((str(s.get('run', '')) for s in ((jobs.get('publish') or {}).get('steps') or [])
            if isinstance(s, dict) and 'cr index' in str(s.get('run', ''))), '')
 m = [l for l in rel.splitlines() if 'cr index' in l and not l.strip().startswith('#')]
 need(any('--push' in l and '--remote publish' in l for l in m),
@@ -2654,7 +2826,7 @@ PY
 then
   fail "t36: see the t36 detail above"
 fi
-ok "t36: CREDITED_JSON env bound to steps.credited.outputs.CREDITED on both publish jobs and CHARTS_JSON extinct (owner ruling 2026-12-05), the charts/*/ glob banned off cr package (heal glob + Derive pathspec exempted), the has_changes step-gate literal carried FOUR times (build working steps only) beside THREE steps.credited gates (release package + forgejo-publish package/push), --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5; C16 AC4; credit fold)"
+ok "t36: CREDITED_JSON env bound to steps.credited.outputs.CREDITED on the merged publisher and CHARTS_JSON extinct (owner ruling 2026-12-05), the charts/*/ glob banned off cr package (heal glob + Derive pathspec exempted), the has_changes step-gate literal carried FOUR times (build working steps only) beside TWO steps.credited gates (merged publisher's GitHub block + instance registry block, owner ruling 2026-12-06), --skip-existing / skip-if-in-index / cr index --push byte-untouched, the changes job's DNS-safe + Chart.yaml filter intact (C03 AC1/AC2/AC5; C16 AC4; credit fold)"
 
 # --- t37: comment re-truth — legs name their scope, the D47.1 heal comments stay (credit re-aim) ---
 if ! python3 - "$WF" <<'PY'
@@ -2673,38 +2845,33 @@ def need(cond, msg):
 # The publish legs' comments must name the CREDITED-set scope (the batch-era
 # "changed set" premise is re-truthed where it stated the PUBLISH legs;
 # loose word pin — the comment's wording is dev's, its claim is not).
-for jn in ('release', 'forgejo-publish'):
+for jn in ('publish',):
     body = next((str(s.get('run', '')) for s in ((jobs.get(jn) or {}).get('steps') or [])
                  if isinstance(s, dict) and 'cr package' in str(s.get('run', ''))), '')
     comments = [l for l in body.splitlines() if l.lstrip().startswith('#')]
     need(any('credited' in l.lower() for l in comments),
          f'{jn} cr package step carries no comment naming the credited-set scope (owner ruling 2026-12-05: the publish legs ship the credited set — the premise must be re-truthed in-file)')
 
-# The D47.1 heal rationale survives on BOTH paths, in the shapes the credit
-# law re-homed them to: the credit step carries the PER-CHART heal comment
-# (only this chart's lock rides the commit), each publisher package step the
-# EPHEMERAL WHOLE-TREE one (cr package Build()s from the locks). t22 pins the
-# loop structures; this pin owns the rationale text the suite quotes.
+# The D47.1 heal rationale survives on the merged carrier, in the shapes the
+# owner rulings of 2026-12-05/06 re-homed them to: the credit step carries
+# the PER-CHART heal comment (only this chart's lock rides the commit), the
+# publisher's step the CHECK-ON-DEMAND one — the ephemeral law (it never
+# moves main) and Build() naming where the healed locks are consumed.
+# t22 pins the loop structures; this pin owns the rationale text.
 credit = next((str(s.get('run', '')) for s in ((jobs.get('build') or {}).get('steps') or [])
               if isinstance(s, dict) and s.get('id') == 'credit'), '')
 for frag in ('Per-chart lock heal on the tip (D47.1', 'must not stage a sibling'):
     need(frag in credit, f'the credit step\'s heal comment lost {frag!r} — the per-chart (not whole-tree) rationale is the credit law\'s write-scope boundary')
-for jn in ('release', 'forgejo-publish'):
-    body = next((str(s.get('run', '')) for s in ((jobs.get(jn) or {}).get('steps') or [])
-                 if isinstance(s, dict) and 'cr package' in str(s.get('run', ''))), '')
-    need('Ephemeral whole-tree lock heal (D47.1 re-homed' in body,
-         f"{jn}'s package-step heal comment lost the D47.1 re-home tag — the ephemeral (never-pushed) whole-tree rationale is why publishers cannot drift main")
-for jn, frags in (('release', ('Build()s every credited chart',)),
-                  ('forgejo-publish', ('never commits',))):
+for jn, frags in (('publish', ('Check-on-demand lock care (D47.1', 'never moves it', 'Build()')),):
     body = next((str(s.get('run', '')) for s in ((jobs.get(jn) or {}).get('steps') or [])
                  if isinstance(s, dict) and 'cr package' in str(s.get('run', ''))), '')
     for frag in frags:
-        need(frag in body, f"{jn}'s package-step heal comment lost {frag!r} — the full rationale lives on the release leg, the forgejo leg cross-references it (never commits = no main drift)")
+        need(frag in body, f"{jn}'s package-step heal comment lost {frag!r} — the ephemeral (never-moves-main) check-on-demand rationale is why the publisher cannot drift main, and Build() names where the healed locks are consumed")
 PY
 then
   fail "t37: see the t37 detail above"
 fi
-ok "t37: the publish-leg comments name the credited-set scope; the credit step carries the per-chart heal rationale and both publishers the ephemeral whole-tree rationale (D47.1 re-homed by the credit fold; t22 pins the loops, this pins the text)"
+ok "t37: the merged publisher's comment names the credited-set scope; the credit step carries the per-chart heal rationale and the publisher the check-on-demand rationale in full (D47.1 re-homed by the credit fold, reshaped by the 2026-12-06 owner ruling; t22 pins the loops, this pins the text)"
 
 
 # --- t38: dead-vocabulary census — the marker era has ZERO survivors (C28 re-aim) --
@@ -2852,13 +3019,14 @@ fi
 ok "t39: build-charts.yaml carries no github.event_name / github.event.before / github.sha reference, reads event_name / sha from the forgejo.* family, and carries ZERO forgejo.event.before — the payload detection base retired with the per-object ledger (C04 task 2/AC1; C25/D66-3)"
 
 
-# --- t40: quiet-by-default statics — show-progress x4 + fetch-depth byte-invariance (C02 AC1) ---
+# --- t40: quiet-by-default statics — show-progress x3 + fetch-depth byte-invariance (C02 AC1) ---
 # The full-depth checkouts carry show-progress: false (the action's fetch
 # args carry --progress only when it is true — source-verified); the
 # fetch-depth: 0 lines stay BYTE-UNCHANGED (law). Both removals redden.
-# The credit fold SHRINKS the family SIX→FOUR: the bump and publish-tag jobs
-# (one checkout each) are gone; changes + build + the two publishers all keep
-# full depth (diff base, FF loop, tag peel, cr negotiation — V-6 law intact).
+# The merged publisher SHRINKS the family FOUR→THREE: the release and
+# forgejo-publish jobs shared nothing but identical checkout blocks, and
+# the merge left one (changes + build + the merged publisher — V-6 law
+# intact: diff base, FF loop, tag peel, cr negotiation).
 if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
@@ -2877,36 +3045,36 @@ full = [s for j in jobs.values() if isinstance(j, dict)
         for s in (j.get('steps') or [])
         if isinstance(s, dict) and str(s.get('uses', '')).startswith('actions/checkout@')
         and (s.get('with') or {}).get('fetch-depth') in (0, '0')]
-need(len(full) == 4, f'{len(full)} full-depth (fetch-depth: 0) checkout steps, expected 4 (changes + build + the two publishers; the credit fold deleted the bump and publish-tag checkouts — every surviving checkout stays full-depth, the lane reads history and tags everywhere)')
+need(len(full) == 3, f'{len(full)} full-depth (fetch-depth: 0) checkout steps, expected 3 (changes + build + the merged publisher; the 2026-12-06 merge deleted the second publisher checkout — every surviving checkout stays full-depth, the lane reads history and tags everywhere)')
 for s in full:
     sp = (s.get('with') or {}).get('show-progress')
     need(sp in (False, 'false'),
          f'a full-depth checkout pins show-progress {sp!r}, expected false — the action\'s fetch args emit --progress (the ~976 ln/fan-push block) only when it is true (C02 task a)')
 
 # fetch-depth lines byte-invariant: every fetch-depth line in the file is
-# exactly `fetch-depth: 0` and there are four of them (no shallow creep).
+# exactly `fetch-depth: 0` and there are three of them (no shallow creep).
 fd0 = sum(1 for l in raw.splitlines() if l.strip() == 'fetch-depth: 0')
 fd_any = sum(1 for l in raw.splitlines() if l.strip().startswith('fetch-depth:'))
-need(fd0 == 4, f'{fd0} `fetch-depth: 0` lines, expected 4 — the full-depth law is byte-invariant on every surviving checkout (C02 task a; the credit fold removed exactly the two dead jobs\' lines, no more)')
+need(fd0 == 3, f'{fd0} `fetch-depth: 0` lines, expected 3 — the full-depth law is byte-invariant on every surviving checkout (C02 task a; the merge removed exactly the duplicate publisher checkout\'s line, no more)')
 need(fd_any == fd0, f'{fd_any} fetch-depth lines but only {fd0} are 0 — a shallow fetch-depth has crept in (the full-depth family is full-depth only)')
 PY
 then
   fail "t40: see the t40 detail above"
 fi
-ok "t40: show-progress: false on all four full-depth checkout steps and the fetch-depth: 0 lines byte-invariant (4 of 4 after the credit fold deleted the bump/publish-tag checkouts; no shallow creep) (C02 AC1 statics)"
+ok "t40: show-progress: false on all three full-depth checkout steps and the fetch-depth: 0 lines byte-invariant (3 of 3 after the merged publisher deleted the duplicate checkout; no shallow creep) (C02 AC1 statics)"
 
 # --- t41: executed fetch gate — the explicit tag fetches run -q by default (C02 AC1) ---
-# The release + forgejo-publish "Pick up" steps each carry an explicit
-# `git fetch --tags` (the ~976 ln per-ref enumeration, OQ1's biggest
-# "ours" source), and so does the build job's credit step inside its FF
-# retry loop — THREE -q default arms file-wide. The two "Pick up" bodies
-# run against a fixture remote with NEW refs created after the clone:
+# The merged publisher's "Pick up" step carries an explicit `git fetch
+# --tags` (the ~976 ln per-ref enumeration, OQ1's biggest "ours" source),
+# and so does the build job's credit step inside its FF retry loop — TWO -q
+# default arms file-wide since the 2026-12-06 merge. The pick-up body runs
+# against a fixture remote with NEW refs created after the clone:
 # default (DEBUG unset) must be the -q form — silent, no per-ref lines;
 # DEBUG=true the unquieted form — the per-ref summary must appear
 # (empirically verified mechanism: only -q is fully silent). The credit
 # step's loop body cannot run standalone (it writes main), so its pair is
 # pinned statically on the same shape. The push leg's rebase re-fetch is a
-# fourth, deliberate exception: it carries --tags -q INLINE with the
+# third, deliberate exception: it carries --tags -q INLINE with the
 # refspec (outside this bare-line census) and is NOT DEBUG-gated — the
 # refusal path stays quiet and the refusal itself is announced loudly by
 # the surrounding echo (run 531: hundreds of rejections must not re-flood
@@ -2926,14 +3094,14 @@ def need(cond, msg):
 
 
 nq = sum(1 for l in raw.splitlines() if l.strip() == 'git fetch --tags -q')
-need(nq == 3, f'{nq} `git fetch --tags -q` lines, expected 3 (one per explicit-fetch leg — release + forgejo-publish pick-ups and the credit step\'s FF retry loop; the DEBUG-gated pair\'s default arm; C02 task a, credit-fold census)')
+need(nq == 2, f'{nq} `git fetch --tags -q` lines, expected 2 (the merged publisher\'s pick-up + the credit step\'s FF retry loop; the DEBUG-gated pair\'s default arm; C02 task a, merge census — the duplicate publisher\'s pick-up died with the job)')
 
 picks = [str(s.get('run', '')) for j in jobs.values() if isinstance(j, dict)
          for s in (j.get('steps') or [])
          if isinstance(s, dict) and 'Pick up' in str(s.get('name', ''))
          and 'git fetch origin refs/heads/main:refs/remotes/origin/main' in str(s.get('run', ''))
          and 'git fetch --tags' in str(s.get('run', ''))]
-need(len(picks) == 2, f'{len(picks)} explicit-fetch "Pick up" steps, expected 2 (release + forgejo-publish)')
+need(len(picks) == 1, f'{len(picks)} explicit-fetch "Pick up" steps, expected 1 (the merged publisher — owner ruling 2026-12-06)')
 
 # The credit step carries the same DEBUG-gated pair inside the retry loop,
 # off the raw env binding (debug="${DEBUG:-false}") — static pin (the body
@@ -3010,7 +3178,7 @@ PY
 then
   fail "t41: see the t41 detail above"
 fi
-ok "t41: THREE -q default arms census'd (two pick-ups + the credit FF loop, the loop pinned statically — its body writes main); executed pick-ups over fixture remotes with new refs — the default run is the silent -q form (no per-ref lines) and DEBUG=true runs the unquieted form (per-ref summary for the new tag + branch, both legs) (C02 AC1, credit-fold census)"
+ok "t41: TWO -q default arms census'd (the merged publisher's pick-up + the credit FF loop, the loop pinned statically — its body writes main); executed pick-up over a fixture remote with new refs — the default run is the silent -q form (no per-ref lines) and DEBUG=true runs the unquieted form (per-ref summary for the new tag + branch) (C02 AC1, merge census)"
 
 
 # --- t42: output capture — repo-add + dep-update legs, DEBUG-gated (C02 AC2, credit re-aim) ---
@@ -3214,37 +3382,39 @@ try:
         print('FAIL: t42: an UNGUARDED helm dependency update outside the capture did not reach stdout — the capture teeth cannot bite (the mutant must red)', file=sys.stderr)
         sys.exit(1)
 
-    # (iii) dep-update capture — the release publisher's ephemeral whole-tree
-    # heal loop (the forgejo-publish twin is pinned statically below; the
-    # bump job's full-tree heal MOVED here with the credit fold, D47.1
-    # re-homed — publishers heal the whole tree, credit heals one chart).
-    relheal = step_body('release', 'Heal locks')
-    need(relheal is not None, 'no release Heal-locks package step (harness fault — t22 owns that red)')
+    # (iii) dep-update capture — the merged publisher's heal-on-demand
+    # loop (the 2026-12-06 check-on-demand ruling replaced the blanket
+    # whole-tree pass; the loop iterates the pre-check's HEAL_SET, which
+    # the harness supplies via env — the pre-check itself is executed by
+    # t61, and t42 pins here that the LOOP's capture teeth hold).
+    relheal = step_body('publish', 'Check locks')
+    need(relheal is not None, 'no publisher Check-locks step (harness fault — t22 owns that red)')
     sp = dep_span(relheal)
     if sp is None:
-        print('FAIL: t42: the release whole-tree heal loop carries no DEBUG guard — the heal output must be captured by default (C02 task b; behavior unchanged, D47.1 re-homed by the credit fold)', file=sys.stderr)
+        print('FAIL: t42: the publisher heal loop carries no DEBUG guard — the heal output must be captured by default (C02 task b; behavior unchanged, D47.1 check-on-demand)', file=sys.stderr)
         sys.exit(1)
-    need('charts/*/Chart.lock' in '\n'.join(relheal.splitlines()[sp[0]:sp[1] + 1]),
-         'the release DEBUG guard does not wrap the Chart.lock heal loop — only the heal loop output is captured; its BEHAVIOR is unchanged (D47.1)')
+    need('HEAL_SET' in '\n'.join(relheal.splitlines()[sp[0]:sp[1] + 1]),
+         'the publisher DEBUG guard does not wrap the $HEAL_SET heal loop — only the heal loop output is captured; its BEHAVIOR is unchanged (D47.1)')
     block = '\n'.join(relheal.splitlines()[sp[0]:sp[1] + 1])
     sb3 = make_sandbox(root, with_script=False, with_locks=True)
     pre3 = pre_files(sb3)
-    r = run(normalize(block), sb3, debug=False)
+    heal_env = {'HEAL_SET': 'charts/a charts/b'}
+    r = run(normalize(block), sb3, debug=False, extra_env=heal_env)
     if r.returncode != 0:
-        print(f'FAIL: t42: self-heal leg default run exited {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}) — the captured form must run clean over the fixture locks', file=sys.stderr)
+        print(f'FAIL: t42: lock-heal leg default run exited {r.returncode} ({(r.stderr.strip() or r.stdout.strip())[-140:]!r}) — the captured form must run clean over the fixture locks', file=sys.stderr)
         sys.exit(1)
     if 'TALK: dep update' in r.stdout:
-        print('FAIL: t42: self-heal leg DEFAULT run emitted per-chart chatter on stdout — it must be captured (C02 task b)', file=sys.stderr)
+        print('FAIL: t42: lock-heal leg DEFAULT run emitted per-chart chatter on stdout — it must be captured (C02 task b)', file=sys.stderr)
         sys.exit(1)
     if find_marker(sb3, 'TALK:', pre3) is None:
-        print('FAIL: t42: self-heal leg default run wrote no log file carrying the chatter (C02 task b)', file=sys.stderr)
+        print('FAIL: t42: lock-heal leg default run wrote no log file carrying the chatter (C02 task b)', file=sys.stderr)
         sys.exit(1)
     if not has_count(r.stdout, 2):
-        print(f'FAIL: t42: self-heal leg default summary carries no count matching the fixture (2 locks): {r.stdout.splitlines()!r} — the one-line summary must state the healed-lock count (C02 AC2)', file=sys.stderr)
+        print(f'FAIL: t42: lock-heal leg default summary carries no count matching the fixture (2 charts healed): {r.stdout.splitlines()!r} — the one-line summary must state the healed-lock count (C02 AC2)', file=sys.stderr)
         sys.exit(1)
-    r2 = run(normalize(block), sb3, debug=True)
+    r2 = run(normalize(block), sb3, debug=True, extra_env=heal_env)
     if r2.returncode != 0 or r2.stdout.count('TALK: dep update') < 2:
-        print('FAIL: t42: self-heal leg DEBUG=true run shows no per-chart chatter — the DEBUG arm must run the uncaptured direct form (C02 task b)', file=sys.stderr)
+        print('FAIL: t42: lock-heal leg DEBUG=true run shows no per-chart chatter — the DEBUG arm must run the uncaptured direct form (C02 task b)', file=sys.stderr)
         sys.exit(1)
 
     # (iv) credit-step per-chart heal — the FF loop's dependency update on
@@ -3280,7 +3450,7 @@ try:
         sys.exit(1)
 
     # statics: every (b) site sits inside a DEBUG guard.
-    for jn in ('build', 'release', 'forgejo-publish'):
+    for jn in ('build', 'publish'):
         b = step_body(jn, 'Add repositories')
         lines = (b or '').splitlines()
         idx = [i for i, l in enumerate(lines) if 'bash scripts/forgejo-helm-repo-add.sh' in l and not l.strip().startswith('#')]
@@ -3294,7 +3464,7 @@ try:
     idx = [i for i, l in enumerate(smoke.splitlines()) if 'helm dependency update' in l and not l.strip().startswith('#')]
     need(idx and dep_span(smoke) and all(dep_span(smoke)[0] <= i <= dep_span(smoke)[1] for i in idx),
          'the build smoke helm dependency update call is not inside a vars.DEBUG guard (C02 task b)')
-    for jn, name_part in (('build', 'Credit'), ('release', 'Heal locks'), ('forgejo-publish', 'Heal locks')):
+    for jn, name_part in (('build', 'Credit'), ('publish', 'Check locks')):
         b = step_body(jn, name_part)
         need(b is not None, f'no {jn} {name_part!r} step (harness fault)')
         idx = [i for i, l in enumerate(b.splitlines()) if 'helm dependency update' in l and not l.strip().startswith('#')]
@@ -3307,7 +3477,7 @@ PY
 then
   fail "t42: see the t42 detail above"
 fi
-ok "t42: repo-add + dep-update capture executed over a stub helm (build smoke, release whole-tree heal, credit per-chart heal on the raw-env guard) — default run: no chatter on stdout, log file written, one-line summary; DEBUG=true: chatter uncaptured; unguarded-invocation mutants red; every repo-add and dependency-update verb in the file inside a DEBUG guard (C02 AC2, credit-fold re-aim)"
+ok "t42: repo-add + dep-update capture executed over a stub helm (build smoke, merged-publisher drift-set heal loop on an exported HEAL_SET, credit per-chart heal on the raw-env guard) — default run: no chatter on stdout, log file written, one-line summary; DEBUG=true: chatter uncaptured; unguarded-invocation mutants red; every repo-add and dependency-update verb in the file inside a DEBUG guard (C02 AC2, check-on-demand re-aim)"
 
 
 # --- t43: output capture — the cr package/upload/index echo, DEBUG-gated (C02 AC3, credited re-aim) ---
@@ -3427,13 +3597,14 @@ def run(text, sb, debug):
 
 root = tempfile.mkdtemp(prefix='forgejo-t43-')
 try:
-    for jn in ('release', 'forgejo-publish'):
-        body = step_body(jn, 'Heal locks')
+    for jn in ('publish',):
+        body = step_body(jn, 'Check locks')
         need(body is not None, f'{jn} has no cr package step (harness fault — t35 owns that red)')
         blocks = [b for b in guard_blocks(body) if 'cr ' in '\n'.join(body.splitlines()[b[0]:b[1] + 1])]
         if not blocks:
             print(f'FAIL: t43: {jn} cr sequence carries no vars.DEBUG guard — the cr package/upload/index echo must be captured by default (C02 task c; red until it lands)', file=sys.stderr)
             sys.exit(1)
+        need(len(blocks) == 1, f'{jn}: found {len(blocks)} DEBUG-guarded blocks carrying the cr sequence, expected exactly 1 (the merged publisher — the two publishers\' separate package captures deduped into this one step, owner ruling 2026-12-06)')
         for bi, (i, j) in enumerate(blocks):
             block = '\n'.join(body.splitlines()[i:j + 1])
             sb = make_sandbox(root, f'{jn}{bi}')
@@ -3472,7 +3643,7 @@ PY
 then
   fail "t43: see the t43 detail above"
 fi
-ok "t43: cr capture executed over a stub cr — default run: no cr echo on stdout, log file written, package count 2 summary, the credited-set package shape intact; DEBUG=true: echo uncaptured; unguarded cr package mutant red (C02 AC3, credited-set re-aim)"
+ok "t43: cr capture executed over a stub cr — default run: no cr echo on stdout, log file written, package count 2 summary, the credited-set package shape intact; DEBUG=true: echo uncaptured; unguarded cr package mutant red (C02 AC3, credited-set re-aim; the merged publisher carries the single cr capture, owner ruling 2026-12-06)"
 
 # --- t44: executed diag gates — the heavy dump lines, DEBUG-gated in both files (C02 AC4) ---
 # build-containers + builder-bootstrap diag steps: the three heavy dump lines
@@ -3610,7 +3781,7 @@ then
 fi
 ok "t44: executed diag gates in build-containers + builder-bootstrap — unset variable: no env dump / docker info / buildx version; DEBUG=true: all three fire with their || true posture intact; unguarded docker info mutant red; the one-line ROLE/event echoes stay ungated (C02 AC4, OQ8)"
 
-# --- t45: the set -euo pipefail invariant — 50 workflow run blocks + 6 script lines (C28 recount) ---
+# --- t45: the set -euo pipefail invariant — 46 workflow run blocks + 6 script lines (merge recount) ---
 # D2's law: the quieting redirect does not endorse gating set -e. The
 # occurrence count (C26 recount — MEASURE-wins law stands): 52 workflow run
 # blocks across EIGHT files (build-charts 16→18 at the per-object-tag
@@ -3662,6 +3833,15 @@ ok "t44: executed diag gates in build-containers + builder-bootstrap — unset v
 # (+2) and the release leg merges its old Package/Publish pair (−1).
 # Net −2. Everything else byte-unmoved. MEASURED on the staged credit-fold
 # shape (old numbers taken from the pre-fold baseline tree), MEASURE-WINS.
+# Run-556 fix round: charts 15→16 (Configure Git re-joins the release job),
+# TOTAL 49.
+# OWNER RULING 2026-12-06 (merged publisher): the measure on the staged
+# merge is per-file 13/14/0/8/3/2/3/3 — TOTAL 46. build-charts 16→13,
+# measured per job: changes 1 / build 4 / publish 7 (Configure Git, Pick
+# up, gh-pages fetch, repo-add, Derive, GitHub block, registry block) /
+# lane 1. The two five-block publishers become one seven-block publisher
+# (Checkout is a uses: step, not a run block): −3. Everything else
+# byte-unmoved. MEASURED on the staged merge, MEASURE-WINS.
 # Mutation-proven: flipping one block to `set -u` drops the count by exactly one.
 if ! python3 - <<'PY'
 import os, re, sys, tempfile, yaml
@@ -3675,18 +3855,20 @@ def need(cond, msg):
 FILES = ['build-charts', 'build-containers', 'main-sync', 'coder-template-push', 'builder-bootstrap', 'renovate',
          'push-mirrors', 'push-argocd']
 # C22 recount (MEASURE-wins law stands): the four lane files carry one block
-# per step-bearing job (C18 shape) — build-charts 18 (C25: +2 from the
-# publish-tag leg guard and its mint block), build-containers 14 (C26 had
-# landed 15; C27 −1: the marker-resolver block dies with the aggregate
-# read),
-# main-sync 1 (advance-marker's marker write — byte-frozen, t45's only
-# charts-lane movement is the census comment), coder-template-push 8 (C27:
+# per step-bearing job (C18 shape), moved since by the credit fold and the
+# 2026-12-06 merged publisher — build-charts 13 (C25's 18, minus the C28
+# resolver block, minus the credit fold's bump/publish-tag collapse to 15,
+# plus the run-556 Configure Git to 16, minus the publisher-merge net 3),
+# build-containers 14 (C26 had landed 15; C27 −1: the marker-resolver block
+# dies with the aggregate read),
+# main-sync 0 (C28: the advance-marker write was the file's last run block,
+# pure-call orchestration now), coder-template-push 8 (C27:
 # −1 the resolver block, +2 the ledger + final-mint blocks — the C26
 # containers pair ported); the
 # C18 set-dind-debug lane file and its single run block were RETIRED at C22
 # (RESEARCH R8), so it is no longer in the inventory. The bump sentinel arm
 # stays INLINE (C16-5), the fan-outs and renovate/bootstrap ride unchanged.
-EXPECTED = {'build-charts': 16, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
+EXPECTED = {'build-charts': 13, 'build-containers': 14, 'main-sync': 0, 'coder-template-push': 8,
             'builder-bootstrap': 3, 'renovate': 2, 'push-mirrors': 3, 'push-argocd': 3}
 
 
@@ -3731,12 +3913,12 @@ for f in FILES:
     p = os.path.join(fleet, f + '.yaml')
     need(os.path.isfile(p), f'{p} absent — the C07 fan-out pair is part of the eight-file inventory (C22 retired the set-dind-debug lane; t1 of forgejo-ci-surface fences the same set)')
     c = count_blocks(p)
-    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write; credit fold: charts 17→15; run-556 fix: charts 15→16 Configure Git re-joins the release job)')
+    need(c == EXPECTED[f], f'{f}: {c} run blocks open with `set -euo pipefail`, expected {EXPECTED[f]} (the D2 law — the C02 redirect must not touch errexit; C02 AC6; C28: charts 18→17 resolver block, main-sync 1→0 marker write; credit fold: charts 17→15; run-556 fix: charts 15→16 Configure Git; merged publisher 2026-12-06: charts 16→13 — two five-block publishers become one seven-block publisher)')
     tot += c
     if EXPECTED[f]:
         fc = flipped_count(p, 'set -euo pipefail', 'set -u')
         need(fc == EXPECTED[f] - 1, f'{f}: the set -u flip produced {fc}, expected {EXPECTED[f] - 1} — the count leg must see the flip (mutation tooth)')
-need(tot == 49, f'total workflow run blocks is {tot}, expected 49 (run-556 fix round: build-charts 15→16 — the Configure Git step re-joins the release job, the identity cr index needs to commit the index; the owner-ruling credit fold before it deleted TWO blocks into the credit cell (18→17 at C28, 17→15) — everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
+need(tot == 46, f'total workflow run blocks is {tot}, expected 46 (owner ruling 2026-12-06 merged publisher: build-charts 16→13 — the two five-block publisher jobs become one seven-block job, the shared checkout/repo-add/derive/package cycle now runs once; the credit fold before that deleted TWO blocks into the credit cell (18→17 at C28, 17→15, +1 run-556 Configure Git); everything else byte-unmoved: containers 14, coder 8, bootstrap/renovate/fan-outs 3/2/3/3; MEASURED on the staged shape, MEASURE-wins: if the landed tree measures differently, MEASURE wins and this constant moves with the record)')
 
 
 def script_line_count(path, pat):
@@ -3772,7 +3954,7 @@ PY
 then
   fail "t45: see the t45 detail above"
 fi
-ok "t45: the set -euo pipefail occurrence count is invariant — 48 workflow run blocks across the eight workflow files (15/14/0/8 for the lane files — C25's publish-tag guard+mint joined the charts lane, C26's ledger+mint joined the containers lane, C27 moved the split, C28's marker retirement deletes TWO blocks, and the OWNER RULING 2026-12-05 credit fold takes build-charts 17→15 as the bump/publish-tag jobs collapse into the in-cell credit step (publishers gain their Derive blocks); 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; recounts recorded per MEASURE-WINS on the staged shapes) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every block-bearing file (C02 AC6, D2; C24 roster gain: zero workflow bytes)"
+ok "t45: the set -euo pipefail occurrence count is invariant — 46 workflow run blocks across the eight workflow files (13/14/0/8 for the lane files — C25's publish-tag guard+mint joined the charts lane, C26's ledger+mint joined the containers lane, C27 moved the split, C28's marker retirement deletes TWO blocks, the OWNER RULING 2026-12-05 credit fold takes build-charts 17→15 as the bump/publish-tag jobs collapse into the in-cell credit step (publishers gain their Derive blocks), the run-556 round restores Configure Git (15→16), and the OWNER RULING 2026-12-06 merged publisher takes 16→13 as the two publisher jobs become one; 3/2/3/3 for bootstrap/renovate/fan-outs; the C18 set-dind-debug lane and its single block retired at C22 per RESEARCH R8; recounts recorded per MEASURE-WINS on the staged shapes) + the six script set lines (the two detect scripts, mirror-push.sh, forgejo-tag-state.sh and cf159-tag-bootstrap.sh script-class set -eu, coder-template-push.sh pipefail), with the set -u flip mutation proven on every block-bearing file (C02 AC6, D2; C24 roster gain: zero workflow bytes)"
 
 # --- t46: executed credited-derive battery — the empty and non-empty writes (C05 F1, credit re-aim) --
 # The C05 F1 law survives the fold on a new carrier: a step whose downstream
@@ -3850,7 +4032,7 @@ def run_step(body, sb, event_sha):
 
 root = tempfile.mkdtemp(prefix='forgejo-t46-')
 try:
-    for jn in ('release', 'forgejo-publish'):
+    for jn in ('publish',):
         body = derive_body(jn)
         need(body is not None, f'{jn} has no step id: credited — the Derive-the-credited-set carrier died (t3/t36 own the job/shape red)')
         # (a) EMPTY credited set: nothing landed — must exit 0 GREEN and write
@@ -3863,7 +4045,7 @@ try:
              f'{jn}: the empty-credited run took no calm branch — stdout tail {(r.stdout.strip()[-160:] or "-")!r}')
         written = open(out).read().splitlines() if os.path.exists(out) else []
         need(any(l == 'HAS_CREDITED=false' for l in written),
-             f'{jn}: the output file carries no HAS_CREDITED=false line on the empty set — a never-written key leaves the three gated steps UNRESOLVED (the C05 F1 act class re-homed: {written!r})')
+             f'{jn}: the output file carries no HAS_CREDITED=false line on the empty set — a never-written key leaves the gated steps UNRESOLVED (the C05 F1 act class re-homed: {written!r})')
         need(any(l == 'CREDITED=[]' for l in written),
              f'{jn}: the output file carries no explicit CREDITED=[] on the empty set — the package step consumes the literal array; missing or bare is the F1 bug ({written!r})')
         # (b) NON-EMPTY credited set: a credit commit past the event sha —
@@ -3884,7 +4066,7 @@ PY
 then
   fail "t46: see the t46 detail above"
 fi
-ok "t46: the credited-derive step executed over real git fixtures in BOTH publishers — empty credited set exits GREEN with the explicit HAS_CREDITED=false + CREDITED=[] writes (C05 F1: never leave the three gated steps' expression unresolved), a credit commit past the event sha yields HAS_CREDITED=true + CREDITED naming exactly those charts (the t36/t35 wiring proven at its source; carrier re-aimed from the dead bump step by the credit fold)"
+ok "t46: the credited-derive step executed over real git fixtures in the merged publisher — empty credited set exits GREEN with the explicit HAS_CREDITED=false + CREDITED=[] writes (C05 F1: never leave the gated steps' expression unresolved), a credit commit past the event sha yields HAS_CREDITED=true + CREDITED naming exactly those charts (the t36/t35 wiring proven at its source; carrier re-aimed from the dead bump step by the credit fold, deduped by the 2026-12-06 merge)"
 
 # --- t47: static needs-shape ruling pin — the KEPT skip chain (C05 AC3, D9; credit re-aim) ---
 # The F2 always-run re-aim is REJECTED (D9): a red-smoke fire would let the
@@ -3913,20 +4095,18 @@ def needs(jn):
     return list(n or [])
 
 
-for jn in ('changes', 'build', 'release', 'forgejo-publish', 'lane-complete'):
+for jn in ('changes', 'build', 'publish', 'lane-complete'):
     need(jn in jobs, f'no {jn} job in the workflow (harness fault — t1 owns that red)')
 
 need(needs('build') == ['changes'],
      f"build.needs is {(jobs.get('build') or {}).get('needs')!r}, expected exactly changes — the matrix cell rides the detect output; the skip chain over an empty detected set stays the designed no-op path (D9 posture kept, step-gated since C16)")
-need(needs('release') == ['build', 'changes'],
-     f"release.needs is {(jobs.get('release') or {}).get('needs')!r}, expected exactly [build, changes] — the publish waits for EVERY credit cell (a red cell means an unlanded credit; publishing past it would ship a phantom) and keeps changes for the D54 no-op context")
-need(needs('forgejo-publish') == ['build', 'changes'],
-     f"forgejo-publish.needs is {(jobs.get('forgejo-publish') or {}).get('needs')!r}, expected exactly [build, changes] — same law as the release leg; the two publishers never see each other (cross-forge identity separation, D22)")
+need(needs('publish') == ['build', 'changes'],
+     f"publish.needs is {(jobs.get('publish') or {}).get('needs')!r}, expected exactly [build, changes] — the merged publisher waits for EVERY credit cell (a red cell means an unlanded credit; publishing past it would ship a phantom) and keeps changes for the D54 no-op context (owner ruling 2026-12-06: one job, both destinations)")
 PY
 then
   fail "t47: see the t47 detail above"
 fi
-ok "t47: the needs-shape ruling pin — build [changes], release + forgejo-publish [build, changes] (the publishers ride the WHOLE matrix: a red credit cell publishes nothing; the D9 always-run rejection survives the fold, the batch-era bump/publish-tag lists died with their jobs)"
+ok "t47: the needs-shape ruling pin — build [changes], publish [build, changes] (the merged publisher rides the WHOLE matrix: a red credit cell publishes nothing; the D9 always-run rejection survives the folds, the batch-era bump/publish-tag lists died with their jobs, the two-leg publish split merged 2026-12-06)"
 
 # --- t48: the select static contract (C07 Task 3 + C25-D5 dispatch arm) ----------
 # inputs.select lives under BOTH trigger arms now: workflow_call keeps the
@@ -4142,15 +4322,17 @@ PY
 }
 leg_t49 || fail "t49: see the t49 detail above"
 
-# --- t50: the heal belt EXECUTED — failing/success helm stubs (C14b AC4, credit re-aim) --
+# --- t50: the heal-on-demand belt EXECUTED — failing/success helm stubs (C14b AC4, check-on-demand re-aim) --
 # House method (the mirror suites' PATH-shim family): slice the non-DEBUG
-# arm out of the release publisher's whole-tree heal block (the belt moved
-# from the dead bump job here by the credit fold; the credit step's per-chart
-# twin carries the same FAILED/tail shape, pinned statically by t22), run it
-# in a fake chart tree with a PATH stub for helm. FAILING stub (25 junk
-# lines, exit 1): the belt must die LOUD — rc 1, the chart-named FAILED line
-# on stderr, the tail bounded to 20 junk lines — exactly what run #427 did
-# NOT print. SUCCESS stub: the calm n_heal echo, rc 0, stderr silent.
+# arm out of the merged publisher's drift-set heal block (the 2026-12-06
+# check-on-demand ruling replaced the blanket whole-tree loop; the arm now
+# iterates the pre-check's HEAL_SET, which the harness exports with two
+# charts), run it in a fake chart tree with a PATH stub for helm. FAILING
+# stub (25 junk lines, exit 1): the belt must die LOUD — rc 1, the FAILED
+# line naming the chart on stderr, the tail bounded to 20 junk lines —
+# exactly what run #427 did NOT print. SUCCESS stub: the calm n_heal echo,
+# rc 0, stderr silent. The loop is sequential BY LAW (the drift set is
+# normally empty; the -P4 fleet died with the blanket glob).
 leg_t50() {
   local sdir; sdir=$(mktemp -d /tmp/opencode/bc-t50.XXXXXX) \
     || { printf 'FAIL: t50: harness could not stage the scratch dir\n' >&2; return 1; }
@@ -4161,11 +4343,11 @@ leg_t50() {
 import re, sys, textwrap, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-bodies = [str(s.get('run', '')) for s in (jobs.get('release') or {}).get('steps', [])
+bodies = [str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
           if isinstance(s, dict) and 'run' in s]
-body = next((b for b in bodies if 'self-heal.log' in b), None)
+body = next((b for b in bodies if 'dep-heal.log' in b and 'HEAL_SET' in b), None)
 if body is None:
-    print('FAIL: t50: no release run block mentions self-heal.log — nothing to execute', file=sys.stderr)
+    print('FAIL: t50: no publisher run block combines HEAL_SET with dep-heal.log — nothing to execute', file=sys.stderr)
     sys.exit(1)
 lines_ = body.split('\n')
 try:
@@ -4206,7 +4388,7 @@ PY
     } > "$sdir/bin/helm"
     chmod +x "$sdir/bin/helm"
     local rc=0
-    ( cd "$sdir/repo" && env PATH="$sdir/bin:$PATH" bash "$sdir/arm.sh" ) >"$sdir/$label.out" 2>"$sdir/$label.err" || rc=$?
+    ( cd "$sdir/repo" && env PATH="$sdir/bin:$PATH" HEAL_SET='charts/alpha charts/beta' bash "$sdir/arm.sh" ) >"$sdir/$label.out" 2>"$sdir/$label.err" || rc=$?
     printf '%s' "$rc" > "$sdir/$label.rc"
   }
   # FAILURE case: the belt must speak.
@@ -4229,11 +4411,22 @@ PY
   run_arm ok ok
   [ "$(cat "$sdir/ok.rc")" = 0 ] \
     || { printf 'FAIL: t50: the success arm exited %s — see %s\n' "$(cat "$sdir/ok.rc")" "$sdir/ok.err" >&2; return 1; }
-  grep -q 'self-heal: 2 lock(s) updated' "$sdir/ok.out" \
+  grep -q 'lock-heal: 2 lock(s) updated' "$sdir/ok.out" \
     || { printf 'FAIL: t50: the calm n_heal echo is gone from the success path (belt must not change success behavior) — see %s\n' "$sdir/ok.out" >&2; return 1; }
   [ ! -s "$sdir/ok.err" ] \
     || { printf 'FAIL: t50: the success path printed to stderr — see %s\n' "$(head -c 120 "$sdir/ok.err")" >&2; return 1; }
-  # Truncation proof: the fail run left self-heal.log — a SECOND failing
+  # The EMPTY-set case: a healthy fan hands the loop nothing and the helm
+  # stub must never be reached (the zero-network law of a healthy tree).
+  mkdir -p "$sdir/repo2"
+  printf '#!/usr/bin/env bash\nprintf "HELM-WAS-CALLED\\n" >&2\nexit 0\n' > "$sdir/bin/helm"
+  local rc3=0
+  ( cd "$sdir/repo2" && env PATH="$sdir/bin:$PATH" HEAL_SET='' bash "$sdir/arm.sh" ) >"$sdir/empty.out" 2>"$sdir/empty.err" || rc3=$?
+  [ "$rc3" = 0 ] \
+    || { printf 'FAIL: t50: the empty-HEAL_SET arm exited %s — a healthy tree must run the loop to nothing, not die\n' "$rc3" >&2; return 1; }
+  if grep -q 'HELM-WAS-CALLED' "$sdir/empty.err"; then
+    printf 'FAIL: t50: helm ran with an empty HEAL_SET — the healthy-tree zero-network expectation died\n' >&2; return 1
+  fi
+  # Truncation proof: the fail run left dep-heal.log — a SECOND failing
   # fire must not accumulate the first run'"'"'s junk.
   run_arm fail2 fail
   local j2; j2=$(grep -cE 'stub-helm junk line|cannot fetch dependency' "$sdir/fail2.err" || true)
@@ -4242,7 +4435,7 @@ PY
   rm -rf "$sdir"
 }
 leg_t50 || fail "t50: see the t50 detail above"
-ok "t50: the release whole-tree heal belt executed with PATH-stubbed helm (belt re-homed from the dead bump job by the credit fold) — failing run: rc 1, the chart-named FAILED line on stderr, the tail BOUNDED to exactly 20 junk lines with the root-cause line present, nothing on stdout, a second fire keeping a clean tail (truncation works); success run: the calm n_heal echo, rc 0, stderr silent (C14b AC4, FINDING-2 — the silent death of run #427 is the regression this leg would have caught)"
+ok "t50: the drift-set heal belt executed with PATH-stubbed helm over an exported HEAL_SET (check-on-demand re-aim of the whole-tree belt) — failing run: rc 1, the chart-named FAILED line on stderr, the tail BOUNDED to exactly 20 junk lines with the root-cause line present, nothing on stdout, a second fire keeping a clean tail (truncation works); success run: the calm n_heal echo, rc 0, stderr silent; EMPTY-set run: rc 0 with the helm stub NEVER invoked (the healthy-tree zero-network law) (C14b AC4, FINDING-2 — the silent death of run #427 is the regression this leg would have caught)"
 
 # --- t51: the lane-complete terminal, shape-pinned (C15/D49) --------------------
 # The charts lane joins the close set BEYOND the first live-fire draft
@@ -4276,8 +4469,8 @@ need(order[-1] == 'lane-complete', f'lane-complete is declared at position {orde
 # C25-D4: publish-tag is the LAST work job, declared immediately before the
 # terminal — the declaration order mirrors the fan's terminal sequence and
 # keeps the D49 close law visible in the file shape.
-need(len(order) >= 2 and order[-2] == 'forgejo-publish',
-     f'forgejo-publish is declared at position {order.index("forgejo-publish") + 1} of {len(order)}, expected SECOND-LAST (the credit fold retired publish-tag: the LAST work job is now the instance publisher, declared immediately before the always-runs terminal — lane-complete stays the final job, needs changes-only; the declaration order keeps the D49 close law visible in the file shape)')
+need(len(order) >= 2 and order[-2] == 'publish',
+     f'publish is declared at position {order.index("publish") + 1} of {len(order)}, expected SECOND-LAST (the credit fold retired publish-tag: the LAST work job is now the merged publisher, declared immediately before the always-runs terminal — lane-complete stays the final job, needs changes-only; the declaration order keeps the D49 close law visible in the file shape)')
 job = jobs['lane-complete'] or {}
 need('if' not in job, f'lane-complete carries if: {job.get("if")!r} — a guarded terminal is the unmaterialized-child bug; note the ROOT (changes) IS role-guarded — the guard belongs to the root, never to the close')
 needs = job.get('needs')
@@ -4320,7 +4513,7 @@ PYEOF
 then
   fail "t51: see the t51 detail above"
 fi
-ok "t51: lane-complete LAST-declared with forgejo-publish (the terminal work leg after the credit fold) immediately before it, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, and exactly ONE set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
+ok "t51: lane-complete LAST-declared with publish (the terminal work leg after the merged publisher, owner ruling 2026-12-06) immediately before it, if-free (while its root changes IS role-guarded — the asymmetry IS the rule), needs changes only, ubuntu-24.04, and exactly ONE set -euo pipefail block with BOTH charts+has_changes quoted captures echoed, implicit exit 0; comment names D49/#430/D52/#433/owner-law, no first-live-fan hypothesis phrasing, close claims future-framed unless citing #433/#434 (the charts lane's inclusion rationale recorded under the D52 re-truth; C18: the C17 leading toggle is gone, the verdict body is steps[0] again)"
 
 # --- t52: build materializes (C16 AC4: leg guard + 4 step-level has_changes guards; credit re-aim) --
 # The charts half of the containers t5b battery: the build job keeps its
@@ -4469,12 +4662,14 @@ then
 fi
 ok "t53: the credit step's guard family executed — leaked context literal, non-DNS-safe name, and missing CHART each die LOUD with the crediting-NOTHING verdict, and the tattle shims prove no git/curl/helm/cr call was ever reached (sentinel handling itself moved to the has_changes step gates — t52; C05 F3 re-homed onto the credit cell)"
 
-# --- t54: the timeout grid on this lane (C17 A3, AC4; credit re-aim) --------------
+# --- t54: the timeout grid on this lane (C17 A3, AC4; credit re-aim; merge 2026-12-06; check-on-demand 15→10) --
 # The file-local twin of forgejo-main-sync.sh's t25 cross-file sweep (it
 # exists so a charts-only regression names this file, and so the
 # BUILD_CHARTS_WF mutation override can bite): the
-# {10,15,15,15,10} job map (the credit fold deletes bump 20 and publish-tag
-# 10 — the matrix cell carries the per-chart worst case at 15), and the
+# {10,15,10,10} job map (the credit fold deletes bump 20 and publish-tag
+# 10; the merged publisher deletes one 15; the check-on-demand ruling
+# deletes the measured 385 s heal wall, so publish drops 15→10, the fleet
+# non-build floor), and the
 # file's ONE step-level 3 — the build leg guard only — never on the output
 # writers (#1715 drops a killed step's GITHUB_OUTPUT writes; the credit step
 # writes outputs AND pushes, so it stays bound-free like every writer).
@@ -4482,8 +4677,8 @@ if ! python3 - "$WF" <<'PY'
 import sys, yaml
 
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
-TIME = {'changes': 10, 'build': 15, 'release': 15,
-        'forgejo-publish': 15, 'lane-complete': 10}
+TIME = {'changes': 10, 'build': 15, 'publish': 10,
+        'lane-complete': 10}
 OUT = {'detect changed charts'}
 
 
@@ -4493,11 +4688,11 @@ def need(cond, msg):
         sys.exit(1)
 
 
-need(set(jobs) == set(TIME), f'jobs are {sorted(jobs)}, expected the timeout-grid set {sorted(TIME)} (the credit fold: bump and publish-tag are dead jobs)')
+need(set(jobs) == set(TIME), f'jobs are {sorted(jobs)}, expected the timeout-grid set {sorted(TIME)} (the credit fold: bump and publish-tag are dead jobs; the merged publisher: release and forgejo-publish are dead names)')
 got3 = []
 for jn, jd in sorted(jobs.items()):
     need(jd.get('timeout-minutes') == TIME[jn],
-         f'{jn}: timeout-minutes is {jd.get("timeout-minutes")!r}, expected {TIME[jn]} (the blast-radius table re-aimed by the credit fold: changes 10, build 15 — one chart\'s smoke + 5-attempt credit walk worst case — release/forgejo-publish 15, lane-complete floor 10)')
+         f'{jn}: timeout-minutes is {jd.get("timeout-minutes")!r}, expected {TIME[jn]} (the blast-radius table re-aimed by the credit fold: changes 10, build 15 — one chart\'s smoke + 8-attempt credit walk worst case — publish 10 — the check-on-demand measured shape: a healthy fan is ~1 min of egress (heal set empty, ~30 ms pre-check), the 75-drift pathological ceiling ~7.5 min, the fleet non-build floor is 10 — lane-complete floor 10)')
     steps = jd.get('steps') or []
     for s in steps:
         nm = (s.get('name') or '').strip().lower()
@@ -4513,7 +4708,7 @@ PY
 then
   fail "t54: see the t54 detail above"
 fi
-ok "t54: the timeout grid on this lane — job timeouts exactly {changes 10, build 15, release 15, forgejo-publish 15, lane-complete 10} (the credit fold's five-job grid), and the file's single step-level 3 lands on the build leg guard only (zero on the output writers and everywhere else) [C17 AC4; C18 grid-only; credit-fold re-aim]"
+ok "t54: the timeout grid on this lane — job timeouts exactly {changes 10, build 15, publish 10, lane-complete 10} (the credit fold + merged-publisher four-job grid, owner ruling 2026-12-06; the check-on-demand ruling takes publish 15→10 on the measured shape), and the file's single step-level 3 lands on the build leg guard only (zero on the output writers and everywhere else) [C17 AC4; C18 grid-only; credit-fold + merge + check-on-demand re-aim]"
 
 # --- t55: executed credit-step peel battery (C25-D3/D70 AC3, credit re-aim) ------
 # The mint law re-homed from the deleted publish-tag job into the credit
@@ -5100,23 +5295,23 @@ def step_by_name(jn, part):
     return None
 
 
-release = (jobs.get('release') or {}).get('steps') or []
-names = [str(s.get('name', '')) for s in release if isinstance(s, dict)]
-cfg = step_by_name('release', 'Configure Git')
+publish_steps = (jobs.get('publish') or {}).get('steps') or []
+names = [str(s.get('name', '')) for s in publish_steps if isinstance(s, dict)]
+cfg = step_by_name('publish', 'Configure Git')
 need(cfg is not None,
-     f'release has no Configure Git step (step roster: {names}) — the run-556 class: cr index commits in a worktree of this checkout and dies without a git identity')
+     f'publish has no Configure Git step (step roster: {names}) — the run-556 class: cr index commits in a worktree of this checkout and dies without a git identity')
 body = str(cfg.get('run', ''))
 need('git config user.name' in body and 'git config user.email' in body,
      'the Configure Git step does not set BOTH identity keys — cr commit --signoff needs name and email')
 need(body.strip().startswith('set -euo pipefail'),
      'the Configure Git run does not open with set -euo pipefail (the D2 law applies to every run block)')
 idx_cfg = names.index('Configure Git')
-idx_pub = [i for i, n in enumerate(names) if 'Heal locks, package, publish' in n]
+idx_pub = [i for i, n in enumerate(names) if 'Check locks, heal on demand, package, publish' in n]
 need(len(idx_pub) == 1 and idx_cfg < idx_pub[0],
      f'Configure Git sits at {idx_cfg}, the publish step at {idx_pub} — the identity must be set BEFORE the leg whose cr index commits')
 need(bool(re.search(r'\$\{\{\s*secrets\.PUSH_TOKEN_GH\s*\}\}',
-                     yaml.dump(jobs.get('release') or {}))),
-     'release lost its CR_TOKEN binding — the Configure Git comment rides the same job; harness guard against a clobbered header (D16: the only GitHub-side credential of this workflow)')
+                     yaml.dump(jobs.get('publish') or {}))),
+     'publish lost its CR_TOKEN binding — the Configure Git comment rides the same job; harness guard against a clobbered header (D16: the only GitHub-side credential of this workflow)')
 credit = step_by_name('build', 'Credit')
 need(credit is not None and 'git config user.name' in str(credit.get('run', '')),
      'the build cell credit step no longer configures a git identity — the bump commits (the lane writes to main from there) need it too')
@@ -5169,7 +5364,7 @@ PY
 then
   fail "t58: see the t58 detail above"
 fi
-ok "t58: the release job's Configure Git step pinned by EXECUTION — sliced body applied, cr's exact commit form (git commit --message ... --signoff) in a detached worktree succeeds authored and signed-off as the actor under a home and global config that carry no identity; the identity-less mutant dies on the 'Please tell me who you are' refusal (run 556's exact death reproduced); step ordering (Configure Git before the publish leg) and the credit cell's own identity carrier pinned statically"
+ok "t58: the merged publisher's Configure Git step pinned by EXECUTION — sliced body applied, cr's exact commit form (git commit --message ... --signoff) in a detached worktree succeeds authored and signed-off as the actor under a home and global config that carry no identity; the identity-less mutant dies on the 'Please tell me who you are' refusal (run 556's exact death reproduced); step ordering (Configure Git before the publish leg) and the credit cell's own identity carrier pinned statically"
 
 # --- t59: executed cr-leg failure belts + the --no-tags pages fetch (run 556) -----
 # The #160 round established the law on the repo-add and self-heal legs:
@@ -5177,14 +5372,17 @@ ok "t58: the release job's Configure Git step pinned by EXECUTION — sliced bod
 # ("a captured death must reach the job log"). Run 556 proved the cr legs
 # were the remaining exception: cr index died silently 1.1 s in because its
 # error rode cr-release.log alone. t59 executes the belt on every captured
-# cr leg of both publishers — package/upload/index (release) and package
-# (forgejo-publish) — with a stub cr that dies on one named leg carrying a
-# marker line: the run must exit 1, the failure banner plus the marker must
-# reach STDERR, the calm summary must never print, and the tail must stay
-# bounded (the D46(7) tail -n 20 echo law). The second pin: the publish-
-# remote gh-pages fetch runs --no-tags in both arms — its payload is one
-# branch ref, and the auto-followed tags were ~800 ref lines of LOGSPAM in
-# run 556's job log (the law the pick-up step's -q already honours).
+# cr leg of the merged publisher — package/upload/index (the GitHub block;
+# the instance block reads the same tarballs and holds no captured cr leg
+# since the 2026-12-06 merge) — with a stub cr that dies on one named leg
+# carrying a marker line: the run must exit 1, the failure banner plus the
+# marker must reach STDERR, the calm summary must never print, and the tail
+# must stay bounded (the D46(7) tail -n 20 echo law). The second pin: the
+# publish-remote gh-pages fetch runs --no-tags — its payload is one branch
+# ref, and the auto-followed tags were ~800 ref lines of LOGSPAM in run
+# 556's job log (the law the pick-up step's -q already honours). The merge
+# moved the fetch out of the cr block into a setup step: exactly ONE
+# fetch line file-wide now.
 if ! python3 - "$WF" <<'PY'
 import os, re, shutil, subprocess, sys, tempfile, yaml
 
@@ -5200,10 +5398,17 @@ def need(cond, msg):
 
 raw = open(sys.argv[1]).read()
 fetches = re.findall(r'git fetch[^\n]*refs/heads/gh-pages:refs/remotes/publish/gh-pages[^\n]*', raw)
-need(len(fetches) >= 2,
-     f'expected the gh-pages publish fetch in both arms of the release leg, found {len(fetches)}')
+need(len(fetches) == 1,
+     f'expected the gh-pages publish fetch exactly once (the merged publisher\'s setup step), found {len(fetches)}')
 for f in fetches:
     need('--no-tags' in f, f'the publish-remote fetch runs without --no-tags ({f!r}) — the auto-followed tag enumeration is the LOGSPAM class run 556 paid again')
+# Command-line anchored (the prose names cr index too): the setup fetch must
+# sit above the GitHub block's index invocation in the job's step order.
+lines_ = raw.splitlines()
+i_fetch = next((k for k, l in enumerate(lines_) if l.strip().startswith('git fetch publish')), None)
+i_index = next((k for k, l in enumerate(lines_) if l.strip().startswith('cr index')), None)
+need(i_fetch is not None and i_index is not None and i_fetch < i_index,
+     f'the gh-pages fetch (line {i_fetch}) no longer precedes the cr index command (line {i_index}) — the setup-before-publish order (t17) died with the move')
 
 
 def step_body(jn, name_part):
@@ -5272,10 +5477,9 @@ def run(block, sb):
 root = tempfile.mkdtemp(prefix='forgejo-t59-')
 try:
     for jn, name_part, prefix, dying_legs in (
-            ('release', 'Heal locks', 'release', ('package', 'upload', 'index')),
-            ('forgejo-publish', 'Heal locks', 'forgejo-publish', ('package',))):
+            ('publish', 'Check locks', 'release', ('package', 'upload', 'index')),):
         body = step_body(jn, name_part)
-        need(body is not None, f'{jn}: no Heal-locks step (harness fault)')
+        need(body is not None, f'{jn}: no Check-locks step (harness fault)')
         blocks = [b for b in guard_blocks(body) if 'cr package' in '\n'.join(body.splitlines()[b[0]:b[1] + 1])]
         need(len(blocks) == 1, f'{jn}: found {len(blocks)} DEBUG-guarded blocks carrying the cr legs, expected 1')
         block = normalize('\n'.join(body.splitlines()[blocks[0][0]:blocks[0][1] + 1]))
@@ -5300,6 +5504,452 @@ PY
 then
   fail "t59: see the t59 detail above"
 fi
-ok "t59: every captured cr leg (release package/upload/index, forgejo-publish package) executed with a stub death — exit 1, named failure banner plus the marker tail on stderr, no calm summary, bounded tail -n 20 (the #160 law extended to the cr legs run 556 left silent); the gh-pages publish fetch runs --no-tags in both arms (the ~800-ref tag enumeration is banned)"
+ok "t59: every captured cr leg of the merged publisher (package/upload/index) executed with a stub death — exit 1, named failure banner plus the marker tail on stderr, no calm summary, bounded tail -n 20 (the #160 law extended to the cr legs run 556 left silent); the single gh-pages publish fetch runs --no-tags and precedes the cr index command (the ~800-ref tag enumeration is banned; one fetch line since the 2026-12-06 merge)"
+
+# --- t60: executed MERGED-PUBLISHER chain — derive, package ONCE, both consumers (owner ruling 2026-12-06) ---
+# The merge's core claim: the credited set is DERIVED once, PACKAGED once,
+# and both destinations read the same .cr-release-packages directory. This
+# battery chains the real step bodies end to end over a scratch fixture:
+# (1) the Derive-the-credited-set step on a real git repo (t46 harness)
+#     yields CREDITED=["a","b"];
+# (2) the GitHub block body, run with that CREDITED_JSON over a stub cr that
+#     records argv AND emits one tarball per cr package invocation, performs
+#     EXACTLY one package per credited chart (two total, not four — the
+#     retired split packaged twice);
+# (3) the instance registry body, run in the SAME sandbox with a stub curl,
+#     uploads exactly those two tarballs — a second package invocation count
+#     of zero proves the registry consumed the GitHub block's output, not a
+#     re-packaging;
+# (4) with a pre-seeded instance index carrying a-0.0.1, that tarball is
+#     SKIPPED (skip-if-in-index) and only b is POSTed — the churn guard
+#     survives the merge.
+# Static companion: the file-wide package-site census is ONE step.
+if ! python3 - "$WF" <<'PY'
+import json, os, re, shutil, subprocess, sys, tempfile, yaml
+
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+jobs = doc.get('jobs') or {}
+pub = jobs.get('publish') or {}
+steps = [s for s in (pub.get('steps') or []) if isinstance(s, dict)]
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t60: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+def body_of(part):
+    return next((str(s.get('run', '')) for s in steps if part in str(s.get('name', ''))), None)
+
+
+derive = body_of('Derive the credited set')
+gh = body_of('Check locks, heal on demand, package, publish')
+reg = body_of('Push packages to the instance')
+need(derive and gh and reg, 'the merged publisher lacks the Derive/GitHub/registry steps (harness fault)')
+
+# Static: package happens in ONE step only (both arms are that step).
+pkg_steps = [str(s.get('name', '')) for s in steps if 'cr package' in str(s.get('run', ''))]
+need(pkg_steps == ['Check locks, heal on demand, package, publish GitHub Releases and the Pages index'],
+     f'cr package appears in steps {pkg_steps}, expected exactly the GitHub block — the merged publisher packages ONCE and the registry step reuses the tarballs (owner ruling 2026-12-06)')
+need('cr package' not in reg,
+     'the registry step grew its own cr package loop — that is the duplicated packaging the merge retired')
+
+
+def normalize(text):
+    t = re.sub(r'\$\{\{\s*steps\.credited\.outputs\.CREDITED\s*\}\}', '"$CREDITED_JSON"', text)
+    t = re.sub(r'\$\{\{\s*vars\.DEBUG\s*\}\}', '"$DEBUG"', t)
+    left = [l for l in t.splitlines() if '${{' in l]
+    need(not left, f'unnormalized interpolation survived: {(left[0].strip()[:90] if left else "")!r} — harness fault')
+    return t
+
+
+git = shutil.which('git')
+root = tempfile.mkdtemp(prefix='forgejo-t60-')
+try:
+    # (1) derive over a real repo: base commit = event sha, credit commit =
+    # main tip touching charts/a and charts/b (the t46 fixture shape).
+    sb = os.path.join(root, 'repo')
+    os.makedirs(os.path.join(sb, 'charts', 'a'))
+    subprocess.run([git, 'init', '-q', sb], check=True, capture_output=True)
+    subprocess.run([git, '-C', sb, 'config', 'user.email', 't@example.invalid'], check=True)
+    subprocess.run([git, '-C', sb, 'config', 'user.name', 't'], check=True)
+    open(os.path.join(sb, 'charts', 'a', 'Chart.yaml'), 'w').write('apiVersion: v2\nname: a\nversion: 2026.11.1\n')
+    subprocess.run([git, '-C', sb, 'add', '-A'], check=True)
+    subprocess.run([git, '-C', sb, 'commit', '-qm', 'base'], check=True)
+    event_sha = subprocess.run([git, '-C', sb, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    for c in ('a', 'b'):
+        os.makedirs(os.path.join(sb, 'charts', c), exist_ok=True)
+        open(os.path.join(sb, 'charts', c, 'Chart.yaml'), 'w').write(f'apiVersion: v2\nname: {c}\nversion: 2026.11.2\n')
+    subprocess.run([git, '-C', sb, 'add', '-A'], check=True)
+    subprocess.run([git, '-C', sb, 'commit', '-qm', 'credit'], check=True)
+    tip = subprocess.run([git, '-C', sb, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    subprocess.run([git, '-C', sb, 'update-ref', 'refs/remotes/origin/main', tip], check=True)
+    # two Chart.locks ride the fixture for realism; neither chart declares
+    # dependencies, so the pre-check hands the heal loop an EMPTY set and
+    # the chain below proves the healthy fan fires zero helm calls
+    for c in ('a', 'b'):
+        open(os.path.join(sb, 'charts', c, 'Chart.lock'), 'w').write('dependencies: []\n')
+    outf = os.path.join(sb, 'out.txt')
+    e = os.environ.copy()
+    e['EVENT_SHA'] = event_sha
+    e['GITHUB_OUTPUT'] = outf
+    r = subprocess.run(['bash', '-c', normalize(derive)], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
+    need(r.returncode == 0, f'derive step exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-160:]!r}')
+    written = open(outf).read().splitlines()
+    cred_line = [l for l in written if l.startswith('CREDITED=')]
+    need(len(cred_line) == 1 and json.loads(cred_line[0].split('=', 1)[1]) == ['a', 'b'],
+         f'derive produced {cred_line!r}, expected CREDITED=["a","b"] — the chain input is wrong (harness fault or derive regression)')
+    credited_json = cred_line[0].split('=', 1)[1]
+
+    # stubs: cr records argv and writes one tarball per package; helm/curl/git
+    # record-and-pass; the stubs share the sandbox via env files.
+    shim = os.path.join(sb, 'shim')
+    os.makedirs(shim)
+    rec = os.path.join(sb, 'tools.rec')
+    with open(os.path.join(shim, 'cr'), 'w') as f:
+        f.write('#!/bin/sh\n'
+                'printf "cr %s\\n" "$*" >> "' + rec + '"\n'
+                'if [ "$1" = "package" ]; then\n'
+                '  mkdir -p .cr-release-packages\n'
+                '  b="$(basename "$2")"\n'
+                '  printf \'stub-tgz\\n\' > ".cr-release-packages/${b}-0.0.1.tgz"\n'
+                'fi\n'
+                'exit 0\n')
+    with open(os.path.join(shim, 'helm'), 'w') as f:
+        f.write('#!/bin/sh\nprintf "helm %s\\n" "$*" >> "' + rec + '"\nexit 0\n')
+    with open(os.path.join(shim, 'git'), 'w') as f:
+        f.write('#!/bin/sh\nprintf "git %s\\n" "$*" >> "' + rec + '"\nexit 0\n')
+    with open(os.path.join(shim, 'curl'), 'w') as f:
+        f.write('#!/bin/sh\n'
+                'printf "curl %s\\n" "$*" >> "' + rec + '"\n'
+                'mode=""\n'
+                'target=""\n'
+                'prev=""\n'
+                'for a in "$@"; do\n'
+                '  if [ "$prev" = "-o" ]; then target="$a"; prev=""; continue; fi\n'
+                '  case "$a" in\n'
+                '    --upload-file) mode=POST ;;\n'
+                '    -o) prev=-o ;;\n'
+                '  esac\n'
+                'done\n'
+                'if [ "$mode" = POST ]; then exit 0; fi\n'
+                'if [ -n "$target" ] && [ -n "${STUB_INDEX:-}" ] && [ -f "$STUB_INDEX" ]; then\n'
+                '  cp "$STUB_INDEX" "$target"\n'
+                '  exit 0\n'
+                'fi\n'
+                'exit 1\n')
+    for n in ('cr', 'helm', 'git', 'curl'):
+        os.chmod(os.path.join(shim, n), 0o755)
+
+    e2 = os.environ.copy()
+    e2['PATH'] = shim + os.pathsep + e2['PATH']
+    e2['CREDITED_JSON'] = credited_json
+    e2['CR_TOKEN'] = 'dummy'
+    e2['DEBUG'] = ''
+    # (2) GitHub block: package exactly once per credited chart
+    r = subprocess.run(['bash', '-c', normalize(gh)], cwd=sb, capture_output=True, text=True, env=e2, timeout=120)
+    need(r.returncode == 0, f'GitHub block exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
+    calls = open(rec).read().splitlines() if os.path.exists(rec) else []
+    pk = [l for l in calls if l.startswith('cr package ')]
+    need(pk == ['cr package charts/a', 'cr package charts/b'],
+         f'cr package invocations across the chain are {pk!r}, expected exactly charts/a then charts/b ONCE each — the merged publisher packages the credited set once (owner ruling 2026-12-06); twice means the old two-leg packaging survives somewhere')
+    tgz = sorted(os.listdir(os.path.join(sb, '.cr-release-packages')))
+    need(tgz == ['a-0.0.1.tgz', 'b-0.0.1.tgz'],
+         f'.cr-release-packages holds {tgz!r}, expected exactly the two credited tarballs — the shared directory both destinations read')
+    hcalls = [l for l in calls if l.startswith('helm ')]
+    need(hcalls == [],
+         f'a healthy fixture (no chart declares dependencies) reached helm {hcalls!r} — the check-on-demand law: the pre-check hands the heal loop an EMPTY set, the healthy fan fires ZERO network calls')
+    need(any(l.startswith('cr upload ') for l in calls) and any(l.startswith('cr index ') for l in calls),
+         'the GitHub block ran neither upload nor index — the chain is broken before the destination')
+
+    # (3) registry body in the SAME sandbox: consumes, never re-packages
+    for f_ in (rec,):
+        open(f_, 'w').close()
+    e3 = os.environ.copy()
+    e3['PATH'] = shim + os.pathsep + e3['PATH']
+    e3['FORGE_PKG_TOKEN'] = 'dummy'
+    e3['GITHUB_SERVER_URL'] = 'https://example.invalid'
+    e3.pop('STUB_INDEX', None)
+    r = subprocess.run(['bash', '-c', normalize(reg)], cwd=sb, capture_output=True, text=True, env=e3, timeout=60)
+    need(r.returncode == 0, f'registry block (no index yet) exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
+    calls2 = open(rec).read().splitlines() if os.path.exists(rec) else []
+    need(not any(l.startswith('cr package') for l in calls2),
+         f'the registry block re-packaged ({[l for l in calls2 if l.startswith("cr package")]}!) — the merge law is ONE package cycle; the registry must read .cr-release-packages as produced')
+    posts = [l for l in calls2 if '--upload-file' in l]
+    need(len(posts) == 2,
+         f'registry POSTs are {len(posts)}, expected 2 (one per shared tarball, no index yet): {posts!r}')
+
+    # (4) seeded index: a-0.0.1 already published → skip, POST only b
+    seeded = os.path.join(sb, 'seeded-index.yaml')
+    with open(seeded, 'w') as f:
+        f.write('apiVersion: v1\nentries:\n  a:\n  - apiVersion: v2\n    name: a\n    urls:\n    - https://example.invalid/a-0.0.1.tgz\n    version: 0.0.1\n')
+    e3['STUB_INDEX'] = seeded
+    open(rec, 'w').close()
+    if os.path.exists('/tmp/instance-helm-index.yaml'):
+        os.unlink('/tmp/instance-helm-index.yaml')
+    r = subprocess.run(['bash', '-c', normalize(reg)], cwd=sb, capture_output=True, text=True, env=e3, timeout=60)
+    need(r.returncode == 0, f'registry block (seeded index) exited {r.returncode}: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
+    need('a 0.0.1 already in the instance registry — skipping' in r.stdout,
+         f'the seeded a-0.0.1 was not skipped — the churn guard died with the merge: stdout tail {(r.stdout.strip()[-160:] or "-")!r}')
+    calls3 = open(rec).read().splitlines() if os.path.exists(rec) else []
+    posts3 = [l for l in calls3 if '--upload-file' in l]
+    need(len(posts3) == 1 and 'b-0.0.1.tgz' in ' '.join(posts3),
+         f'POSTs with seeded index: {posts3!r}, expected exactly the b tarball — skip-if-in-index must narrow the shared-dir loop, not re-package')
+finally:
+    shutil.rmtree(root, ignore_errors=True)
+    if os.path.exists('/tmp/instance-helm-index.yaml'):
+        os.unlink('/tmp/instance-helm-index.yaml')
+PY
+then
+  fail "t60: see the t60 detail above"
+fi
+ok "t60: the merged publisher executed end-to-end — derive over a real git fixture yields CREDITED=[a,b]; the GitHub block packages EXACTLY once per credited chart (two invocations total, not the retired split's four) and reaches ZERO helm calls on the dependency-free fixture (the check-on-demand healthy-tree law); the registry step re-PACKAGES nothing and uploads the same two tarballs; a seeded instance index skips the published version (churn guard intact); file-wide package-site census is the one step (owner ruling 2026-12-06: same packaging, different destinations)"
+
+# --- t61: the OFFLINE pre-check carrier EXECUTED — drift named exactly, empty on the real tree --
+# The check-on-demand scanner: the python heredoc the publisher captures
+# into HEAL_SET is extracted (the t25 carrier seam) and RUN against a
+# fixture tree — a version-drifted lock must be named and it alone; a
+# repository drift is drift; a dep chart with NO lock is drift; the
+# dependency-free chart is skipped even lockless (no network, no lock
+# needed); quoted scalars, an oci:// repository, extra dep fields
+# (condition) and the lock's key REORDERING must not false-drift a healthy
+# chart. Then the same carrier runs against the WORKING TREE: the committed
+# 75-chart tree must hand back the EMPTY heal set — the zero-network
+# expectation of a healthy fan, pinned against the real files.
+if ! python3 - "$WF" <<'PY'
+import os, re, subprocess, sys, tempfile, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+bodies = [str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
+          if isinstance(s, dict) and 'run' in s]
+body = next((b for b in bodies if 'HEAL_SET' in b and 'cr package' in b), None)
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: t61: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+need(body is not None, 'no publisher run block combines HEAL_SET with cr package — nothing to extract (harness fault, t22 owns that red)')
+m = re.search(r"HEAL_SET=\$\(python3 - <<'PY'\n(.*?)\nPY\n\s*\)", body, re.S)
+need(m is not None,
+     'the pre-check heredoc is not extractable (HEAL_SET=$(python3 - <<\'PY\' … PY …)) — t61 executes this carrier; t22 pins the same seam')
+src = m.group(1)
+
+root = tempfile.mkdtemp(prefix='forgejo-t61-')
+carrier = os.path.join(root, 'precheck-carrier.py')
+open(carrier, 'w').write(src + '\n')
+
+
+def chart(name, deps, lock):
+    # deps: Chart.yaml dependencies block lines (None = no block at all);
+    # lock: Chart.lock content (None = no lock file).
+    d = os.path.join(root, 'charts', name)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, 'Chart.yaml'), 'w') as f:
+        f.write(f'apiVersion: v2\nname: {name}\nversion: 1.0.0\n')
+        if deps is not None:
+            f.write('dependencies:\n' + deps)
+    if lock is not None:
+        with open(os.path.join(d, 'Chart.lock'), 'w') as f:
+            f.write(lock)
+
+
+CHART_Y = '- name: common\n  version: 1.2.3\n  repository: https://example.invalid/r\n'
+LOCK_Y = ('dependencies:\n- name: common\n  repository: https://example.invalid/r\n'
+          '  version: 1.2.3\ndigest: sha256:0000\ngenerated: "2026-01-01T00:00:00Z"\n')
+chart('good', CHART_Y, LOCK_Y)  # lock reorders the keys — must NOT drift
+chart('driftversion', CHART_Y,
+      LOCK_Y.replace('version: 1.2.3', 'version: 1.2.4'))
+chart('driftrepo', CHART_Y,
+      LOCK_Y.replace('https://example.invalid/r', 'https://moved.invalid/r'))
+chart('nolock', CHART_Y, None)
+chart('nodeps', None, None)  # no dependencies, no lock: skipped, not drift
+chart('nodepslocked', None, 'dependencies: []\ndigest: sha256:0000\ngenerated: "x"\n')
+chart('quoted', '- name: common\n  version: "1.2.3"\n  repository: "https://example.invalid/r"\n  condition: common.enabled\n', LOCK_Y)
+chart('oci', '- name: chart\n  version: 0.1.0\n  repository: oci://ghcr.io/example/charts\n',
+      'dependencies:\n- name: chart\n  repository: oci://ghcr.io/example/charts\n  version: 0.1.0\ndigest: sha256:0000\ngenerated: "x"\n')
+
+r = subprocess.run([sys.executable, carrier], cwd=root, capture_output=True, text=True, timeout=60)
+need(r.returncode == 0, f'carrier exited {r.returncode} on the fixture: {(r.stderr.strip() or r.stdout.strip())[-200:]!r}')
+need(r.stderr == '', f'carrier wrote to stderr on the healthy fixture path: {r.stderr[:200]!r}')
+got = [l for l in r.stdout.splitlines() if l.strip()]
+need(got == ['charts/driftrepo', 'charts/driftversion', 'charts/nolock'],
+     f'heal set is {got!r}, expected exactly the three drifted charts (driftrepo, driftversion, nolock) — the dependency-free and consistent charts must be skipped, and the heal set IS the drift set')
+
+# The real committed tree: the pre-check must return the EMPTY set (every
+# Chart.lock agrees with its Chart.yaml — t24's pre-merge law holds the
+# floor under this). A non-empty answer here means the healthy-fan
+# zero-network projection is false the moment the fan fires.
+r2 = subprocess.run([sys.executable, carrier], cwd=os.getcwd(), capture_output=True, text=True, timeout=120)
+need(r2.returncode == 0, f'carrier exited {r2.returncode} on the committed tree: {(r2.stderr.strip() or r2.stdout.strip())[-200:]!r}')
+need(r2.stdout.strip() == '',
+     f'the committed tree drifts: pre-check names {r2.stdout.split()!r} — a healthy fan must hand the heal loop an EMPTY set; re-heal the named locks (helm dependency update) in this commit, they are publish-poison today')
+PY
+then
+  fail "t61: see the t61 detail above"
+fi
+ok "t61: the pre-check carrier executed — version/repo drift and a missing dep-lock are named EXACTLY (heal set == drift set), the dependency-free chart is skipped lockless, quoted scalars / oci repositories / a condition field / lock key reorder never false-drift; the committed 75-chart tree returns the EMPTY heal set (the healthy-fan zero-network expectation pinned against the real files)"
+
+# --- t62: the cr-package RETRY BELT EXECUTED — lock-flavor retries once, everything else dies first time --
+# The belt's whole claim is a SPLIT: a digest-class death the offline
+# pre-check cannot see earns exactly one heal + one repack, and a real
+# error (credential, registry, whatever else cr says) must die on the
+# FIRST failure with zero helm calls — a belt that retries everything
+# masks real errors and burns the egress budget. Four executed cases over
+# the sliced non-DEBUG cr block with a recording stub cr: lockthenok (heal
+# once, repack once, green, visible in the calm summary), nonlock (rc 1,
+# ONE package call, ZERO helm calls), alwayslock (rc 1 after EXACTLY two
+# package calls — the retry is one, not a loop), healdeath (the retry heal
+# itself dies loud, no blind repack).
+leg_t62() {
+  local sdir; sdir=$(mktemp -d /tmp/opencode/bc-t62.XXXXXX) \
+    || { printf 'FAIL: t62: harness could not stage the scratch dir\n' >&2; return 1; }
+  mkdir -p "$sdir/shim"
+  if ! python3 - "$WF" "$sdir/block.sh" <<'PY'
+import re, sys, textwrap, yaml
+
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
+bodies = [str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
+          if isinstance(s, dict) and 'run' in s]
+body = next((b for b in bodies if 'HEAL_SET' in b and 'cr package' in b), None)
+if body is None:
+    print('FAIL: t62: no publisher run block combines HEAL_SET with cr package — nothing to slice (harness fault)', file=sys.stderr)
+    sys.exit(1)
+lines_ = body.split('\n')
+target = None
+for i0, l in enumerate(lines_):
+    if re.match(r'^\s*if \[ "\$\{\{ ?vars\.DEBUG ?\}\}" = "true" \]; then\s*$', l):
+        depth, end_i = 0, None
+        for i in range(i0, len(lines_)):
+            s = lines_[i].strip()
+            if re.match(r'^if\b.*\bthen$', s):
+                depth += 1
+            elif s == 'fi':
+                depth -= 1
+                if depth == 0:
+                    end_i = i
+                    break
+        if end_i is not None and 'cr package "charts/$c"' in '\n'.join(lines_[i0:end_i + 1]):
+            if target is not None:
+                print('FAIL: t62: two DEBUG-guarded blocks carry cr package — the slice is ambiguous', file=sys.stderr)
+                sys.exit(1)
+            target = (i0, end_i)
+if target is None:
+    print('FAIL: t62: no DEBUG-guarded block carries cr package "charts/$c"', file=sys.stderr)
+    sys.exit(1)
+block = textwrap.dedent('\n'.join(lines_[target[0]:target[1] + 1]))
+block = re.sub(r'\$\{\{ ?vars\.DEBUG ?\}\}', '"$DEBUG"', block)
+if '${{' in block:
+    print('FAIL: t62: unnormalized interpolation survived the slice', file=sys.stderr)
+    sys.exit(1)
+open(sys.argv[2], 'w').write('set -euo pipefail\n' + block + '\n')
+PY
+  then
+    rm -rf "$sdir"; return 1
+  fi
+  cat > "$sdir/shim/cr" <<'STUB'
+#!/bin/sh
+printf 'cr %s\n' "$*" >> "$REC"
+if [ "$1" = "package" ]; then
+  n=0
+  [ -f "$PKG_COUNT" ] && n=$(cat "$PKG_COUNT")
+  n=$((n + 1))
+  printf '%s' "$n" > "$PKG_COUNT"
+  mkdir -p .cr-release-packages
+  b="$(basename "$2")"
+  case "$MODE" in
+    lockthenok|healdeath)
+      if [ "$n" -eq 1 ]; then echo 'Error: cannot load chart: Chart.lock digest mismatch' >&2; exit 7; fi ;;
+    nonlock)
+      if [ "$n" -eq 1 ]; then echo 'Error: unauthorized: the token cannot write packages' >&2; exit 7; fi ;;
+    alwayslock)
+      echo 'Error: cannot load chart: Chart.lock digest mismatch' >&2; exit 7 ;;
+  esac
+  : > ".cr-release-packages/${b}-0.0.1.tgz"
+fi
+exit 0
+STUB
+  cat > "$sdir/shim/helm" <<'STUB'
+#!/bin/sh
+printf 'helm %s\n' "$*" >> "$REC"
+if [ "$MODE" = healdeath ]; then
+  echo 'stub-helm: repository unreachable' >&2
+  exit 9
+fi
+exit 0
+STUB
+  chmod +x "$sdir/shim/cr" "$sdir/shim/helm"
+  mkdir -p "$sdir/repo/charts/a" "$sdir/repo/charts/b"
+  run_belt() { # run_belt <label> <mode>
+    local label="$1" mode="$2"
+    : > "$sdir/$label.rec"
+    local rc=0
+    ( cd "$sdir/repo" && env PATH="$sdir/shim:$PATH" DEBUG='' MODE="$mode" \
+        REC="$sdir/$label.rec" PKG_COUNT="$sdir/$label.pkcount" \
+        CR_TOKEN='dummy' CREDITED_JSON='["a", "b"]' \
+        bash "$sdir/block.sh" ) >"$sdir/$label.out" 2>"$sdir/$label.err" || rc=$?
+    printf '%s' "$rc" > "$sdir/$label.rc"
+  }
+  # case 1: lock-flavored first death → ONE heal, ONE repack, green.
+  run_belt ok lockthenok
+  [ "$(cat "$sdir/ok.rc")" = 0 ] \
+    || { printf 'FAIL: t62: the lockthenok belt exited %s (expected 0 — one heal + one repack must recover the digest class) — see %s\n' "$(cat "$sdir/ok.rc")" "$sdir/ok.err" >&2; return 1; }
+  grep -q '^helm dependency update charts/a$' "$sdir/ok.rec" \
+    || { printf 'FAIL: t62: no per-chart heal ran after the lock-flavored death — see %s\n' "$sdir/ok.rec" >&2; return 1; }
+  [ "$(grep -c '^cr package charts/a$' "$sdir/ok.rec")" = 2 ] \
+    || { printf 'FAIL: t62: charts/a was packaged %s times, expected exactly 2 (attempt + the ONE retry) — see %s\n' "$(grep -c '^cr package charts/a$' "$sdir/ok.rec")" "$sdir/ok.rec" >&2; return 1; }
+  [ "$(grep -c '^cr package charts/b$' "$sdir/ok.rec")" = 1 ] \
+    || { printf 'FAIL: t62: the healthy sibling charts/b ran %s times, expected 1 — the belt belongs to the dying chart only\n' "$(grep -c '^cr package charts/b$' "$sdir/ok.rec")" >&2; return 1; }
+  [ "$(grep -c '^helm dependency update' "$sdir/ok.rec")" = 1 ] \
+    || { printf 'FAIL: t62: %s heal calls ran, expected exactly 1 — one fix-up per belt pass\n' "$(grep -c '^helm dependency update' "$sdir/ok.rec")" >&2; return 1; }
+  local a1 a2 hmid
+  a1=$(grep -n '^cr package charts/a$' "$sdir/ok.rec" | sed -n 1p | cut -d: -f1)
+  a2=$(grep -n '^cr package charts/a$' "$sdir/ok.rec" | sed -n 2p | cut -d: -f1)
+  hmid=$(grep -n '^helm dependency update charts/a$' "$sdir/ok.rec" | sed -n 1p | cut -d: -f1)
+  [ "$a1" -lt "$hmid" ] && [ "$hmid" -lt "$a2" ] \
+    || { printf 'FAIL: t62: heal (%s) does not sit BETWEEN the two package attempts (%s, %s) — classify, heal, THEN repack\n' "$hmid" "$a1" "$a2" >&2; return 1; }
+  grep -q 'packaged 2 chart(s) (1 lock-retried)' "$sdir/ok.out" \
+    || { printf 'FAIL: t62: the calm summary does not disclose the retry — retries must be VISIBLE (n_retry in the summary): %s\n' "$(cat "$sdir/ok.out")" >&2; return 1; }
+  # case 2: a NON-lock death → immediate loud red, zero helm, one call.
+  run_belt nlock nonlock
+  [ "$(cat "$sdir/nlock.rc")" = 1 ] \
+    || { printf 'FAIL: t62: the non-lock death exited %s, expected 1 — real errors must red the step immediately\n' "$(cat "$sdir/nlock.rc")" >&2; return 1; }
+  [ "$(grep -c '^cr package' "$sdir/nlock.rec")" = 1 ] \
+    || { printf 'FAIL: t62: the non-lock death ran %s package calls, expected 1 — a credential-class error dressed as a lock class burns the belt and masks the real fault\n' "$(grep -c '^cr package' "$sdir/nlock.rec")" >&2; return 1; }
+  [ "$(grep -c '^helm ' "$sdir/nlock.rec")" = 0 ] \
+    || { printf 'FAIL: t62: the non-lock death reached helm — the classification failed open\n' >&2; return 1; }
+  grep -q 'the package leg FAILED' "$sdir/nlock.err" \
+    || { printf 'FAIL: t62: the non-lock death printed no package-leg banner — see %s\n' "$sdir/nlock.err" >&2; return 1; }
+  if grep -q 'after one lock retry' "$sdir/nlock.err"; then
+    printf 'FAIL: t62: the non-lock death printed the after-retry banner — it never entered the retry class\n' >&2; return 1
+  fi
+  if grep -q 'packaged' "$sdir/nlock.out"; then
+    printf 'FAIL: t62: the calm summary printed although the package leg died\n' >&2; return 1
+  fi
+  # case 3: persistent lock death → EXACTLY two package calls, then red.
+  run_belt alock alwayslock
+  [ "$(cat "$sdir/alock.rc")" = 1 ] \
+    || { printf 'FAIL: t62: the always-lock death exited %s, expected 1 — a second lock-flavored death is red, no further retry\n' "$(cat "$sdir/alock.rc")" >&2; return 1; }
+  [ "$(grep -c '^cr package charts/a$' "$sdir/alock.rec")" = 2 ] \
+    || { printf 'FAIL: t62: the always-lock belt ran charts/a %s times, expected EXACTLY 2 — the belt is ONE retry, the infinite-retry class starts at 3\n' "$(grep -c '^cr package charts/a$' "$sdir/alock.rec")" >&2; return 1; }
+  [ "$(grep -c '^helm dependency update' "$sdir/alock.rec")" = 1 ] \
+    || { printf 'FAIL: t62: the always-lock belt healed %s times, expected 1\n' "$(grep -c '^helm dependency update' "$sdir/alock.rec")" >&2; return 1; }
+  grep -q 'after one lock retry' "$sdir/alock.err" \
+    || { printf 'FAIL: t62: the belt-exhausted death lacks its distinct banner — the reader cannot tell it from a first-time non-lock death: %s\n' "$(cat "$sdir/alock.err")" >&2; return 1; }
+  # case 4: the retry heal itself dies → loud, no blind repack.
+  run_belt hdeath healdeath
+  [ "$(cat "$sdir/hdeath.rc")" = 1 ] \
+    || { printf 'FAIL: t62: the healdeath belt exited %s, expected 1 — a dead egress on the retry heal is red, same posture as every other helm death\n' "$(cat "$sdir/hdeath.rc")" >&2; return 1; }
+  [ "$(grep -c '^cr package charts/a$' "$sdir/hdeath.rec")" = 1 ] \
+    || { printf 'FAIL: t62: the healdeath belt repacked %s times after a FAILED heal — a blind repack after a dead fix-up is noise, not recovery\n' "$(grep -c '^cr package charts/a$' "$sdir/hdeath.rec")" >&2; return 1; }
+  [ "$(grep -c '^helm dependency update' "$sdir/hdeath.rec")" = 1 ] \
+    || { printf 'FAIL: t62: the healdeath belt healed %s times, expected 1 attempt\n' "$(grep -c '^helm dependency update' "$sdir/hdeath.rec")" >&2; return 1; }
+  rm -rf "$sdir"
+}
+leg_t62 || fail "t62: see the t62 detail above"
+ok "t62: the cr-package retry belt executed four cases — lock-flavored death heals ONCE and repacks ONCE (green, the heal sits between the two package calls, the calm summary names 1 lock-retried); a non-lock death exits 1 with ONE package call and ZERO helm calls (real errors are never masked); an always-lock death exits 1 after EXACTLY two package calls (one retry, never a loop) with its distinct after-retry banner; a dead retry heal dies loud with no blind repack (digest drift is the invisible-offline class this belt exists to cover)"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"
