@@ -79,23 +79,24 @@
 # would publish half a tag set, so runs queue instead. Each runner release
 # polls with 10 pods at capacity 1 each (owner ruling 2026-11-26, scale
 # via slice — D57), so matrix cells spread across pods while every job
-# still lands alone in one pod. A build-release cell gets 30 minutes. The
+# still lands alone in one pod. A build-release cell gets 45 minutes. The
 # owner fail-early ruling 2026-12-04 ("I'd rather it fail early and I can
-# raise it as needed") set 10; this raise is that ruling's own
-# raise-as-needed leg, exercised 2026-12-08 by runs 607/608. Their
-# coder-workspace cell rebuilt cold on the post-17.0.2 runners (~3 min to
-# the first push: ~1½ min build, ~1 min export), its first fresh large
-# layer took ~6½ min to upload to ghcr, and the kill at 600 s landed with
-# the ghcr push incomplete and the forge push
-# never started. With no ledger credit the re-cover law pulls that cell
-# into every fan, so the 10-minute ceiling reddened each fan's whole
-# containers leg. At 30 the run-454 cold cells (13-25 min) fit; that fan's
-# six kills came from a 30-minute workflow-wide timeout-minutes, a key the
-# file no longer carries. The per-object ledger re-covers an early cancel
-# by construction — a cell cancelled before its mint step earns no credit,
-# so its directory stays behind its own ledger base and the next fan
-# rebuilds it. build-pr stays at 30 — the PR lane is byte-frozen by owner
-# ruling; the lanes now share one ceiling.
+# raise it as needed") set 10; both raises since are that ruling's own
+# raise-as-needed leg, exercised the same day. Runs 607/608 died at 600 s
+# mid-upload; run 609 spent the full 30 and still died at 1800 s: the cold
+# coder-workspace cell needs ~3 min to the first upload (~1½ build, ~1
+# export), then a ghcr leg that had pushed 9 fresh blobs (2 to 11 min each
+# over the WAN uplink) with 3 layers still waiting when it was cut — and
+# the LAN forge leg had not started. Cold is the norm here: cells spread
+# across 10 pods and a cold rebuild mints fresh digests for nearly every
+# layer (apt state drifts between builds), so blob reuse is not the norm
+# either. At 45 the observed worst (~30 min upload + the LAN leg + the
+# mint) fits. Run 454's cold cells (13-25 min) stayed inside 30; today's
+# coder-workspace does not — its image grew past that era. The per-object
+# ledger re-covers an early cancel by construction — a cell cancelled
+# before its mint step earns no credit, so its directory stays behind its
+# own ledger base and the next fan rebuilds it. build-pr stays at 30 — the
+# PR lane is byte-frozen by owner ruling.
 # workflow_dispatch shares the release arm: a dispatch from any branch
 # repoints latest and main on both registries and mints a calendar tag in
 # both, and that ledger mint is what moves the object's build state — a
@@ -308,7 +309,7 @@ jobs:
     # never materializes and the caller wrapper waits forever, so the event/set terms
     # live at step level below (the leg guard reports on every fire).
     if: vars.ROLE == null || contains(vars.ROLE, 'dev') || contains(vars.ROLE, 'prod')
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: detect-changes
     runs-on: ubuntu-24.04
     # The runner appends the matrix value to this name per cell, so a generic
