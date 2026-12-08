@@ -12000,6 +12000,18 @@ entries:
   llama-swap:
   - apiVersion: v2
     appVersion: unified-vulkan-266
+    created: "2026-12-08T17:38:33.029552932Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: b437e025ad7b30a57d2e8d6b6507fe564ff929c3a3d695382212f75289f4c2ef
+    name: llama-swap
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/llama-swap-2026.12.24/llama-swap-2026.12.24.tgz
+    version: 2026.12.24
+  - apiVersion: v2
+    appVersion: unified-vulkan-266
     created: "2026-12-08T15:00:07.642079435Z"
     dependencies:
     - name: app-template
@@ -15776,6 +15788,18 @@ entries:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/qdrant-1.0.0/qdrant-1.0.0.tgz
     version: 1.0.0
   radiance:
+  - apiVersion: v2
+    appVersion: 2.6.0
+    created: "2026-12-08T17:38:33.329555826Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: 7057efcbb240f5539bf8a474e6b63f8a468da94e5e934c0248cc66c6f9555e9f
+    name: radiance
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/radiance-2026.12.24/radiance-2026.12.24.tgz
+    version: 2026.12.24
   - apiVersion: v2
     appVersion: 2.6.0
     created: "2026-12-08T15:00:07.903228714Z"
@@ -21687,4 +21711,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-08T16:23:16.786361683Z"
+generated: "2026-12-08T17:38:33.331467315Z"
