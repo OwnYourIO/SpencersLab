@@ -162,7 +162,9 @@ jobs:
     # isolated from the aggregate (D15's property moved with the jobs).
     # C19/D60 made that sentence hold by construction (run #438: the two
     # gated gates then read the whole run, so this red leg froze the tail).
-    timeout-minutes: 90
+    # A call job carries no timeout-minutes: the schema's job one-of admits a
+    # uses: wrapper only as workflow-job, which lacks the key (job-factory has
+    # it). Owner ruling 2026-12-08; the called workflows' own job caps bound the fan.
     uses: ./.forgejo/workflows/push-mirrors.yaml
     secrets: inherit
 
@@ -172,7 +174,6 @@ jobs:
     # ROLE guard inside stays the belt. No runs-on here: the label is what
     # suppresses server expansion of the called jobs (D31).
     if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
-    timeout-minutes: 90
     uses: ./.forgejo/workflows/build-containers.yaml
     secrets: inherit
 
@@ -180,7 +181,6 @@ jobs:
     # Same for the chart builder (the per-object charts/<name> tag-ledger
     # detection inside replaces the retired paths filter).
     if: contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev')
-    timeout-minutes: 90
     uses: ./.forgejo/workflows/build-charts.yaml
     secrets: inherit
 
@@ -209,7 +209,6 @@ jobs:
     # publish live — the designed shape, not a C06 invention.
     needs: build-containers
     if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
-    timeout-minutes: 90
     uses: ./.forgejo/workflows/coder-template-push.yaml
     secrets: inherit
 
@@ -253,6 +252,5 @@ jobs:
     # the fleet at the shipped state through the unchanged gate.
     needs: [build-containers, build-charts]
     if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped') && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
-    timeout-minutes: 90
     uses: ./.forgejo/workflows/push-argocd.yaml
     secrets: inherit
