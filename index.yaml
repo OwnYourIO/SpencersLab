@@ -7764,6 +7764,20 @@ entries:
   forgejo:
   - apiVersion: v2
     appVersion: 15.0.9
+    created: "2026-12-08T15:04:15.639995284Z"
+    dependencies:
+    - name: forgejo
+      repository: oci://code.forgejo.org/forgejo-helm
+      version: 17.3.3
+    description: Wrapper around the official Forgejo OCI chart — CNPG database, Bitwarden
+      ExternalSecrets, Keycloak OIDC source
+    digest: 9a4c7fb5d50b80ac783cb8d521d65dc6dd4247159e12c10230d71d5b0f8a536d
+    name: forgejo
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/forgejo-2026.12.2/forgejo-2026.12.2.tgz
+    version: 2026.12.2
+  - apiVersion: v2
+    appVersion: 15.0.9
     created: "2026-10-25T20:17:43.830408564Z"
     dependencies:
     - name: forgejo
@@ -21659,4 +21673,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-08T15:00:07.90515857Z"
+generated: "2026-12-08T15:04:15.642840292Z"
