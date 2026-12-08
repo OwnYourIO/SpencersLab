@@ -6008,6 +6008,20 @@ entries:
   coder:
   - apiVersion: v2
     appVersion: 2.39.5
+    created: "2026-12-08T16:23:16.78447638Z"
+    dependencies:
+    - name: coder
+      repository: https://helm.coder.com/v2
+      version: 2.39.5
+    description: Wrapper around the official Coder chart — CNPG database + Bitwarden
+      ExternalSecrets for OIDC/PG
+    digest: b6f24548c741e2d9618537ed670362b5a7329ecf2f8ab0e97c2eb503b9eb99c7
+    name: coder
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/coder-2026.12.6/coder-2026.12.6.tgz
+    version: 2026.12.6
+  - apiVersion: v2
+    appVersion: 2.39.5
     created: "2026-12-07T01:21:46.555189723Z"
     dependencies:
     - name: coder
@@ -21673,4 +21687,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-08T15:04:15.642840292Z"
+generated: "2026-12-08T16:23:16.786361683Z"
