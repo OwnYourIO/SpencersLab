@@ -404,13 +404,13 @@ if want t5; then
   sed '/^\*\*Stage gate /s/$/ The later chunks may extend this gate./' "$RC_SRC" >"$TMP/later-outside.md" \
     || fail "t5[cf-106 C05]: the outside-span fabricator itself failed (fixture fault)"
   grep -q 'The later chunks' "$TMP/later-outside.md" \
-    || fail "t5[cf-106 C05]: NEGATIVE CONTROL FAILED — could not fabricate the outside-span `later` (the control proves nothing)"
+    || fail "t5[cf-106 C05]: NEGATIVE CONTROL FAILED — could not fabricate the outside-span \`later\` (the control proves nothing)"
   python3 "$TMP/friction.py" "$TMP/later-outside.md" vocab >/dev/null 2>&1 \
-    || fail "t5[cf-106 C05]: a legitimate `later` in the Stage-gate paragraph (outside the mode run) reddens the sixth-mode ban — the span is still not narrowed"
+    || fail "t5[cf-106 C05]: a legitimate \`later\` in the Stage-gate paragraph (outside the mode run) reddens the sixth-mode ban — the span is still not narrowed"
   sed 's/^\([[:space:]]*1\.[[:space:]]\*\*new session\*\*.*\)$/\1 A collateral mode never exists./' "$RC_SRC" >"$TMP/collateral-in.md" \
     || fail "t5[cf-106 C05]: the collateral fabricator itself failed (fixture fault)"
   grep -q 'A collateral mode' "$TMP/collateral-in.md" \
-    || fail "t5[cf-106 C05]: NEGATIVE CONTROL FAILED — could not fabricate the embedded `later` (the control proves nothing)"
+    || fail "t5[cf-106 C05]: NEGATIVE CONTROL FAILED — could not fabricate the embedded \`later\` (the control proves nothing)"
   python3 "$TMP/friction.py" "$TMP/collateral-in.md" vocab >/dev/null 2>&1 \
     || fail 't5[cf-106 C05]: `collateral` (an embedded, non-word `later`) inside a mode entry reddens the ban — the ban must match the word, not the substring'
   ok "t5[cf-106 C05 AC1]: the five modes (new session / current session / plan only / Inbox card / none) with the none-means-stop semantics are stated in the role contract and the boards override, sources and mirrors alike — the mode list is COUNTED (a sixth entry under any name reddens), the token belt is scoped to that run, and \`later\`/\`collateral\` outside and inside it pass"

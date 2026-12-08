@@ -1517,10 +1517,11 @@ fi
 # already enforced by the filer-backed store, so this leg pins the file and
 # forbids the back door. The new clause pins the rest of the blast radius:
 # nothing under services/, charts/forgejo-runner/ or the infra/gpu
-# custom-values may carry a single diff line against the fork base, except
-# the two C02 flip files (services/{dev,infra}/prod/values.yaml) — the
-# exclusion is path-based (git diff --name-only); their CONTENT is pinned by
-# t12.
+# custom-values may carry a single diff line against the fork base, except the
+# admitted paths (the two C02 flip files services/{dev,infra}/prod/values.yaml
+# and the cf-178 C03 hop file services/gpu/prod/values.yaml) — the exclusion is
+# path-based (git diff --name-only); the CONTENT of each admitted path is
+# pinned by its own suite (t12 for the flip, tests/cf178-hop for the hop).
 if [ -z "$DIFF_BASE" ]; then
   skip "t11: no fork-base ref to diff against; the blast-radius leg was not run (set LFS_DIFF_BASE)"
 else
@@ -1566,14 +1567,20 @@ try:
         bad(f't11: bucket-provisioning machinery appeared in the deployed surface (jobs: {jobs.strip()[:200]!r}, cmds: {bucket_cmds.strip()[:200]!r}) — identity and bucket creation are User actions UA1-UA3 against the gateway shell, never a repo Job')
     ok('t11: no weed/bucket Job or shell command introduced in services or charts/seaweedfs')
 
-    # C02's in-scope set (the forgejo SSA flip, pinned by t12) legitimately
-    # touches exactly the dev + infra service values; every other path in
+    # Admitted paths, each named with its owner and the suite that pins its
+    # CONTENT: the C02 forgejo SSA flip (services/{dev,infra}, t12) and the
+    # cf-178 C03 radiance hop (services/gpu/prod/values.yaml — the hop's
+    # .models == that lane's RADIANCE_SERVED_ID, and since owner ruling D35 the
+    # hop carrying that fact is peers.radiance-long-context with peers.radiance
+    # retired, pinned by tests/cf178-hop/surface.sh H1/H2/H3/H7, not here). An
+    # admit is a scope statement, never a content exemption: every other path in
     # this clause stays byte-pinned against the fork base.
-    c02_in_scope = {'services/dev/prod/values.yaml', 'services/infra/prod/values.yaml'}
-    moved = [m for m in git('diff', '--name-only', base, '--', 'services', 'charts/forgejo-runner', 'custom-values/infra', 'custom-values/gpu').split() if m not in c02_in_scope]
+    admitted = {'services/dev/prod/values.yaml', 'services/infra/prod/values.yaml',
+                'services/gpu/prod/values.yaml'}
+    moved = [m for m in git('diff', '--name-only', base, '--', 'services', 'charts/forgejo-runner', 'custom-values/infra', 'custom-values/gpu').split() if m not in admitted]
     if moved:
-        bad(f't11: {moved} changed against the fork base {base} — out of scope for this ticket (C01: only the forgejo wrapper + the dev slice; C02: only the two forgejo values entries, pinned by t12)')
-    ok('t11: services/ (minus the two C02 flip files), charts/forgejo-runner/ and custom-values/{infra,gpu}/ have zero diff lines against the fork base')
+        bad(f't11: {moved} changed against the fork base {base} — out of scope for this ticket (C01: only the forgejo wrapper + the dev slice; C02: only the two forgejo values entries, pinned by t12; cf-178 C03: only services/gpu/prod/values.yaml, pinned by tests/cf178-hop)')
+    ok('t11: services/ (minus the two C02 flip files and the cf-178 C03 gpu values hop), charts/forgejo-runner/ and custom-values/{infra,gpu}/ have zero diff lines against the fork base')
 
     with open(count_file, 'w') as f:
         f.write(str(ok_n))

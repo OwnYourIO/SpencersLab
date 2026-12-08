@@ -388,7 +388,7 @@ if want t4; then
     || fail "t4[C05 AC4]: the Follow-up cards section must use set_card_labels for parent-label inheritance, gated on the tools/list probe with the comment line as the until-deployed degrade (AD-74 retirement) — unchanged"
   check_pair "t4[cf-124 C08 AC1]" "Follow-?up cards" 1500 \
     'parent_id' 'create_card' 'add_card_dependency' 'fixes' 'child' \
-    || fail "t4[cf-124 C08 AC1]: the follow-up Mechanics does not carry BOTH lineage representations in one span — parent_id on create_card AND a `fixes` edge drawn at creation via add_card_dependency called ON THE CHILD (the stored source is the follow-up card, D25/C06 direction; designed red before C08 dev)"
+    || fail "t4[cf-124 C08 AC1]: the follow-up Mechanics does not carry BOTH lineage representations in one span — parent_id on create_card AND a \`fixes\` edge drawn at creation via add_card_dependency called ON THE CHILD (the stored source is the follow-up card, D25/C06 direction; designed red before C08 dev)"
   check_pair "t4[cf-124 C08 AC2]" "Follow-?up cards" 1200 \
     'not|never' 'gating' 'grouping' \
     || fail "t4[cf-124 C08 AC2]: the non-effects are missing — fixes gates nothing (the gate reads related-to alone) and groups nothing, stated once in the bullet so nobody 'discovers' a new gate (designed red before C08 dev)"
@@ -463,7 +463,7 @@ fi
 if want t8; then
   check_pair "t8[C11 OQ-P3]" "Card pickup" 2600 \
     'block' 'map' 'swimlane' \
-    || fail "t8[C11 OQ-P3]: the TITLE fallback lacks the block-map branch — `list_lists` is due when no block rode the launch OR the blocker's list id is not in the block's map (the block carries only the named swimlane's lists; titles repeat across swimlanes)"
+    || fail "t8[C11 OQ-P3]: the TITLE fallback lacks the block-map branch — \`list_lists\` is due when no block rode the launch OR the blocker's list id is not in the block's map (the block carries only the named swimlane's lists; titles repeat across swimlanes)"
   ok "t8[C11 OQ-P3]: title-map fallback pinned (block's map / named-swimlane scope)"
 fi
 

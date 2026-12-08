@@ -11,11 +11,12 @@
 # ids-resolve-at-apply] t3[AC2 idempotence] t4[AC4 offline/credential-free]
 # t5[AC5 skill text pins] t6[command trio generated+parses, AGENTS discover-
 # ability] t7[swimlaneName:Planning cross-fire guard — RESEARCH F1]
-# t8[AC3 Inbox contract both variants] t9[cf-106 C02 AC1/AC3 — the hand-managed
-# provision skill's three Model(s) default-check citations move to the current
-# vocabulary generation (Qwen Dense), the retired label stays out of this
-# current-state surface, and the Model(s) four-item closure holds — with a
-# Dense-free-copy and a fifth-item-copy control].
+# t8[AC3 Inbox contract both variants] t9[cf-106 C02 AC1/AC3, re-pinned cf-178
+# C02/D18 — the hand-managed provision skill states the four Model(s) options
+# arriving UNCHECKED with no default-check instruction, the retired label stays
+# out of this current-state surface, and the four-item closure holds — with
+# posture-stripped, re-added-default-check, retired-label and fifth-item
+# controls].
 #
 # cf-140 C09 (lineage recorded): the spec grows the Awaiting Answers + Timeout
 # ensures (O3 = PROVISION BOTH, ruled 2026-11-23) into the In Process swimlane
@@ -183,7 +184,7 @@ if want t2; then
   # --dry-run is a documented no-op shape: the deterministic engine IS the dry
   # run (plan Commands + skill step 2), so both invocations must agree.
   run_engine plain "$LIVE_FX" --format json || { cat "$TMP/plain.err" >&2; fail "t2: engine nonzero"; }
-  run_engine dry  "$LIVE_FX" --dry-run --format json || { cat "$TMP/dry.err" >&2; fail "t2[plan Commands]: `python3 scripts/provision-board.py --fixture <live> --dry-run` shape nonzero — the exact invocation the plan's Commands line runs"; }
+  run_engine dry  "$LIVE_FX" --dry-run --format json || { cat "$TMP/dry.err" >&2; fail "t2[plan Commands]: \`python3 scripts/provision-board.py --fixture <live> --dry-run\` shape nonzero — the exact invocation the plan's Commands line runs"; }
   cmp -s "$TMP/plain.json" "$TMP/dry.json" \
     || fail "t2[C01 skill step 2]: --dry-run output differs from the plain run — the engine always emits the plan; the flag must not change it"
   if ! python3 - "$TMP/dry.json" "$LIVE_FX" <<'PY'
@@ -464,21 +465,24 @@ PY
   ok "t8[C01 AC3]: Inbox present -> silent; absent -> exactly one Backlog create, never mirrored/labeled/ruled"
 fi
 
-# --- t10: the hand-managed skill's Model(s) default-check citations follow the
-#     vocabulary generation (cf-106 C02 AC1/AC3) ----------------------------------------
+# --- t9: the hand-managed skill's Model(s) sentence follows the vocabulary
+#     generation (cf-106 C02 AC1/AC3; cf-178 C02/D18 re-pin) ----------------------
 if want t9; then
   [ -f "$SKILL" ] || fail "t9[cf-106 C02]: $SKILL missing — the hand-managed provision skill is a landed surface (cf-90 C01)"
   cat >"$TMP/skillvocab.py" <<'PY'
 # skills/wekan-board-provision/SKILL.md is hand-managed: it never regenerates, so
-# a missed vocabulary place is a PERMANENT drift. Hence the pins are a count plus a
-# closure check, not a presence grep.
+# a missed vocabulary place is a PERMANENT drift. Hence the pins are a closure
+# check plus a posture sentence, not a presence grep.
+# D18 (cf-178 C02) removed the Model(s) DEFAULT CHECK from this generation: the
+# rule provisions four options and nothing arrives checked. Counting "Qwen Dense"
+# citations was the previous generation's shape (three default-check sentences);
+# this one must state the unchecked posture and must not state a default check.
 import re, sys
 text = open(sys.argv[1]).read()
-dense = text.count("Qwen Dense")
-if dense < 3:
-    print(f"the skill names 'Qwen Dense' in {dense} places — three default-check citations "
-          f"(frontmatter description, the checklist-spec paragraph, the artifact-shape "
-          f"sentence) must all read the current vocabulary generation"); sys.exit(1)
+if re.search(r"Qwen Dense[^\n]{0,40}default[- ]check", text, re.I) \
+   or "Default selection: `Qwen Dense`" in text:
+    print("the skill states a Model(s) default check — D18 removed it: the rule carries no checkItem "
+          "extra, nothing arrives checked and the blank defaults govern"); sys.exit(1)
 if "Qwen 27b" in text:
     print("the retired label is still in the hand-managed provision skill — it is a current-state "
           "surface with no alias sentence, so the sweep must reach it"); sys.exit(1)
@@ -489,16 +493,34 @@ if any("Next" in h for h in hits):
     print(f"a Model(s) citation gained a 'Next' option: {hits}"); sys.exit(1)
 if not re.search(r"Model\(s\)[^\n]{0,10}\(4", text):
     print(f"the Model(s) four-item count is gone — the Model(s) checklist stays four items: {hits}"); sys.exit(1)
+if not re.search(r"Model\(s\)[^\n]{0,60}\bunchecked\b", text):
+    print("the Model(s) sentence no longer says the options arrive UNCHECKED — the checked state of the "
+          "rule extras is exactly what this engine diffs, so the posture must read here (D18)"); sys.exit(1)
 print("ok")
 PY
-  # Controls first: a fabricated skill copy that drops the Dense label must FAIL,
-  # and a fabricated fifth-item copy must FAIL — proving the dev-facing pin bites.
-  python3 - "$SKILL" "$TMP/skill-flat.md" <<'PY'
+  # Controls first: fabricated copies, one defect each, must FAIL — proving the
+  # dev-facing pin below bites rather than passing by construction.
+  python3 - "$SKILL" "$TMP/skill-checked.md" <<'PY'
 import sys
-open(sys.argv[2], "w", encoding="utf-8").write(open(sys.argv[1], encoding="utf-8").read().replace("Qwen Dense", "Qwen Something"))
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t.replace("Model(s) (4, arriving unchecked", "Model(s) (4, arriving pre-set", 1))
 PY
-  python3 "$TMP/skillvocab.py" "$TMP/skill-flat.md" >/dev/null 2>&1 \
-    && fail "t9 control: a skill copy with no 'Qwen Dense' anywhere passed the vocabulary pin — the pin is vacuous"
+  python3 "$TMP/skillvocab.py" "$TMP/skill-checked.md" >/dev/null 2>&1 \
+    && fail "t9 control: a skill copy that lost the 'arriving unchecked' posture passed the pin — the posture arm is vacuous"
+  python3 - "$SKILL" "$TMP/skill-defaultcheck.md" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t.replace("Model(s) (4, arriving unchecked", "Model(s) (4, Qwen Dense default-checked", 1))
+PY
+  python3 "$TMP/skillvocab.py" "$TMP/skill-defaultcheck.md" >/dev/null 2>&1 \
+    && fail "t9 control: a skill copy that re-added the Qwen Dense default check passed the pin — D18's ban is inert"
+  python3 - "$SKILL" "$TMP/skill-27b.md" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+open(sys.argv[2], "w", encoding="utf-8").write(t.replace("Model(s) (4, arriving unchecked", "Model(s) (4, Qwen 27b included, arriving unchecked", 1))
+PY
+  python3 "$TMP/skillvocab.py" "$TMP/skill-27b.md" >/dev/null 2>&1 \
+    && fail "t9 control: a skill copy carrying the retired 'Qwen 27b' label passed the pin — the retired-label ban is inert"
   python3 - "$SKILL" "$TMP/skill-fifth.md" <<'PY'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
@@ -506,11 +528,11 @@ open(sys.argv[2], "w", encoding="utf-8").write(t.replace("Model(s) (4,", "Model(
 PY
   python3 "$TMP/skillvocab.py" "$TMP/skill-fifth.md" >/dev/null 2>&1 \
     && fail "t9 control: a skill copy claiming a FIFTH Model(s) item passed the closure pin — AC3's four-option law is not enforced here"
-  ok "t9[cf-106 C02 AC3 control]: the skill vocabulary pin fails a Dense-free copy and a fifth-item copy — the dev-facing pin is non-vacuous"
+  ok "t9[cf-178 C02 AC3 control]: the skill vocabulary pin fails a posture-stripped copy, a re-added default check, a retired-label copy and a fifth-item copy — the dev-facing pin below is non-vacuous"
   if ! python3 "$TMP/skillvocab.py" "$SKILL" >/dev/null 2>&1; then
-    python3 "$TMP/skillvocab.py" "$SKILL" || fail "t9[cf-106 C02 AC1]: the hand-managed provision skill's Model(s) default-check citations did not all move to the Dense generation (reason above; designed red until C02's three literal edits — this skill never regenerates)"
+    python3 "$TMP/skillvocab.py" "$SKILL" || fail "t9[cf-106 C02 AC1, re-pinned cf-178 C02/D18]: the hand-managed provision skill's Model(s) sentence is not this generation's (reason above; this skill never regenerates)"
   fi
-  ok "t9[cf-106 C02 AC1/AC3]: all three provision-skill default-check citations read Qwen Dense, the retired label is absent, and Model(s) stays four items"
+  ok "t9[cf-106 C02 AC1/AC3, re-pinned cf-178 C02/D18]: the provision skill states the four Model(s) options arriving UNCHECKED with no default-check instruction, and the retired label stays out"
 fi
 
 # --- cf-140 C09: Awaiting Answers + Timeout provisioning (O3 = PROVISION BOTH) --

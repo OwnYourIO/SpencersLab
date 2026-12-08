@@ -14,10 +14,12 @@
 #       gate command stays marker-blind (OQ5: GATE SKIP/LIVE never mark)
 #   N4  scheduler docs truth (AC6) — the loop file and AGENTS.md/rules stop
 #       claiming "shipped disabled" as current fact; the live OpenChamber state
-#       and the human-owned hygiene are named; the silence rule rides the
-#       generated sentence. The frontmatter keeps exactly ONE enabled: row;
-#       its value is settled `true` since main 080c9878a (the owner's own
-#       toggle — OQ10 bounds who flips it, not what the bytes may pin).
+#       and the retired loop's owner-ruling guard are named; the silence rule
+#       rides the generated sentence. The frontmatter keeps exactly ONE enabled:
+#       row; its value is settled `false` since cf-178 rulings 5 + 6 of
+#       2026-12-07 (the file is retired in-repo; before that the owner's own
+#       toggle had settled it `true` at main 080c9878a — OQ10 bounds who flips
+#       it, not what the bytes may pin).
 #   N5  RESULT posture intact — the no-op ends still read NEEDS_INFO (C02:
 #       "RESULT stays as today"); the suppression is an ALERT-scope change,
 #       never a status change.
@@ -27,19 +29,27 @@
 #       whole-metadata) stays intact around the new step; PATCH failure
 #       still ends cleanly.
 #
-# Red posture: N1-N4 name not-yet-landed C02 text (plugin predicate, skill
-# subsection, truth sentences) — red before dev, HOLD after. N5 is green now
-# and must stay green (the chunk edits these very passages). N6 (cf-90 C03)
-# is red until the archive-on-no-cards exit text lands; its two HOLD arms —
-# marker-recipe order and the whole-metadata read-merge-write mandate — are
-# green now and must stay green through the C03 edit.
+# Red posture (measured at this tip, not inherited from the plan): N1, N2, N4,
+# N5, N6, N7 and N8 are green. N3 is red for a reason outside this ticket — the
+# marker key appears in .opencode/plugin/card-runner/{reconcile,registry}.ts,
+# beyond the two normative homes plus the reader N3 allows — and it is this
+# suite's FIRST red (D58: a sibling compares first-red identity, not exit
+# status). N8 is a cf-178 C07 re-pin arm (the runner row and the retired file's
+# enabled row both moved, and its drift mutant names the literal the checker
+# pins). N4's legacy-daily-task window reads 'hourly pipeline call' beside
+# 'fresh owner ruling': C07's comment rewrite dropped the word "human-owned"
+# while keeping the constraint it stood for in stronger words (cf-178 D84), so
+# the needle follows the wording the file carries. Every N4 red from here is a
+# REGRESSION — the retired loop's owner-ruling guard, its settled enabled: row,
+# or the scheduler-docs sentence is gone — never a wording to walk past.
 #
 # cf-126 RE-PIN (2026-11-19, agent-test; 2026-11-cf-126-feat-compaction-
 # pipeline-sessions): the ruled marker vocabulary grows to SIX — the owner's
 # OQ10 ruling adds the dispatcher's proxy exit `delegated` (D15). N2/N3/N7
 # re-pin accordingly (designed red until C01 lands the skill text). N4's
 # one-loop-file arm is superseded by Ruling OQ1: the ruled shape is TWO files
-# — pipeline-worker.md byte-untouched PLUS the NEW pipeline-dispatch.md —
+# — pipeline-worker.md PLUS the NEW pipeline-dispatch.md (the arms count the
+# files' presence, never their bytes) —
 # until a future owner ruling git-rms the old file, which re-pins rather
 # than deletes the arm (same settled-value law as the enabled row). N8 is
 # new: the dispatcher loop file's shape, body contract and the old-file-
@@ -373,10 +383,12 @@ if want n4; then
   # Negative arms first: the stale PRESENT-TENSE claims leave. The frontmatter
   # carries exactly one enabled: row, and its value is the settled one: main
   # 080c9878a recorded the human exercising the OQ10-owned toggle (false ->
-  # true, 2026-10-30). The permanent duty is the single authoritative row —
-  # a second row or a silent flip-back mid-file reddens here, while the value
-  # itself tracks landed state and a future deliberate flip re-pins the
-  # settled-value arm rather than deleting it.
+  # true, 2026-10-30), and cf-178 rulings 5 + 6 of 2026-12-07 settled it back
+  # to false — this file is retired IN REPO because both loop files fired the
+  # same hourly slot on 2026-12-04 (D11; the double-taker). The permanent duty
+  # is the single authoritative row — a second row or a silent flip-back
+  # mid-file reddens here — while the value itself tracks landed state: a
+  # future deliberate flip re-pins the settled-value arm, it never deletes it.
   grep -qF 'Shipped DISABLED (D9/Q5)' "$LOOP" \
     && fail "N4[C02 AC6]: $LOOP still asserts 'Shipped DISABLED (D9/Q5)' as current fact — 2026-10-29 OpenChamber state contradicts it (RESEARCH W2 F5)"
   grep -qF 'shipped disabled until the cf-76 live smoke passes' "$RULES_SRC" \
@@ -385,22 +397,42 @@ if want n4; then
     && fail "N4[C02 AC6]: AGENTS.md still carries the stale fallback-entry sentence — regenerate from the rules source"
   [ "$(grep -cE '^enabled: (true|false)$' "$LOOP")" -eq 1 ] \
     || fail "N4[C02 OQ10]: $LOOP does not carry exactly one frontmatter enabled: row — the repo toggle must be a single authoritative line"
-  grep -qE '^enabled: true$' "$LOOP" \
-    || fail "N4[settled 080c9878a]: $LOOP frontmatter is not enabled: true — the human-owned flip landed on main; a future deliberate flip re-pins this arm to the new settled value, it is never deleted"
-  # Positive arms: the verified live state is named, the hygiene is human-owned,
-  # and the silence rule rides the generated sentence.
+  grep -qE '^enabled: false$' "$LOOP" \
+    || fail "N4[settled cf-178 rulings 5 + 6, 2026-12-07]: $LOOP frontmatter is not enabled: false — the retirement landed in-repo (D11's same-slot double firing is the evidence); enabled: true here is the double-taker back on the schedule, and a future deliberate flip re-pins this arm to the new settled value, it is never deleted"
+  # Teeth for the settled row: a planted enabled:true copy must be rejected.
+  sed 's/^enabled: false$/enabled: true/' "$LOOP" >"$TMP/n4-enabled-true.md"
+  if cmp -s "$LOOP" "$TMP/n4-enabled-true.md"; then
+    fail "N4 control: the planted enabled:true copy is byte-identical — the mutant never fired, so the settled-value pin proves nothing"
+  fi
+  if grep -qE '^enabled: false$' "$TMP/n4-enabled-true.md"; then
+    fail "N4 control: a copy with enabled:true still passed the settled-value pin — the arm is vacuous"
+  fi
+  # Positive arms: the verified live state is named, the retired loop's
+  # scheduler state is pinned to a fresh owner ruling, and the silence rule
+  # rides the generated sentence.
   python3 "$TMP/win.py" --ci "$LOOP" 900 'openchamber' 'enabled' '2026-10-29' \
     || fail "N4[C02 AC6]: $LOOP does not state the 2026-10-29 OpenChamber live state (scheduledTasks pipeline-worker enabled at cron 0 * * * *) in its comment block — red before C02 dev"
-  python3 "$TMP/win.py" --ci "$LOOP" 500 'hourly pipeline call' 'human-owned' \
-    || fail "N4[C02 AC6]: the legacy 'Hourly Pipeline call' daily task is not named as human-owned hygiene in $LOOP"
+  python3 "$TMP/win.py" --ci "$LOOP" 500 'hourly pipeline call' 'fresh owner ruling' \
+    || fail "N4[C02 AC6]: the retired loop is not named beside its owner-ruling guard (no re-enable of this loop or its OpenChamber task without a fresh owner ruling — the legacy 'Hourly Pipeline call' daily task is the precedent) in $LOOP"
+  # Teeth for that window (D83): strip the guard phrase from a copy and the same
+  # window must break. The file's other 'fresh owner ruling' is the ruling-chain
+  # sentence 741 chars later — outside the 500 window, so it cannot mask a strip.
+  sed 's/without a fresh owner ruling/without a fresh owner sign-off/' "$LOOP" >"$TMP/n4-noguard.md"
+  if cmp -s "$LOOP" "$TMP/n4-noguard.md"; then
+    fail "N4 control: the guard-stripped copy is byte-identical — the mutant never fired, so the owner-ruling window pin proves nothing"
+  fi
+  if python3 "$TMP/win.py" --ci "$TMP/n4-noguard.md" 500 'hourly pipeline call' 'fresh owner ruling' >/dev/null 2>&1; then
+    fail "N4 control: a copy stripped of 'without a fresh owner ruling' still passed the window — the needle is vacuous"
+  fi
   for f in AGENTS.md "$RULES_SRC"; do
     python3 "$TMP/win.py" --ci "$f" 400 'scheduled' 'no-work' \
       || fail "N4[C02 Tasks]: $f lacks the silence-rule clause (a top-level scheduled-finished push happens unless the coord marked the session no-work) — red before C02 dev"
   done
   # cf-106 C10 pinned ONE loop file; Ruling OQ1 (2026-11-17, cf-126)
   # superseded the single-task shape for the cutover: TWO files —
-  # pipeline-worker.md stays BYTE-UNTOUCHED, the second file carried the
-  # dispatcher task. cf-140 C17 Q-B (RETIRE, ruled) finalizes the shape:
+  # pipeline-worker.md plus the then-new dispatcher task (this arm counts
+  # existence, not bytes: cf-178 rulings 5 + 6 moved the worker's rows).
+  # cf-140 C17 Q-B (RETIRE, ruled) finalizes the shape:
   # the dispatch file is DELETED, the second file is card-reconcile.md —
   # the owner's task-hygiene steps (retire the OpenChamber tasks; never
   # re-approve the C01-rotated dispatch fingerprint) ride the C19 runbook.
@@ -408,7 +440,7 @@ if want n4; then
   # (same settled-value law as the enabled row above).
   n_loop=$(find .agents/loops -maxdepth 1 -name '*.md' 2>/dev/null | wc -l)
   [ "$n_loop" -eq 2 ] && [ -f "$LOOP" ] && [ -f "$LOOPR" ] \
-    || fail "N4[cf-140 C17 re-pin of the cf-126 cutover]: .agents/loops/ holds $n_loop loop files — the final ruled shape is exactly TWO (the byte-untouched pipeline-worker.md + card-reconcile.md; the dispatch file is DELETED by Q-B), red before C17 lands the deletion and HOLD after"
+    || fail "N4[cf-140 C17 re-pin of the cf-126 cutover]: .agents/loops/ holds $n_loop loop files — the final ruled shape is exactly TWO (the retired pipeline-worker.md + card-reconcile.md; the dispatch file is DELETED by Q-B), red before C17 lands the deletion and HOLD after"
   for f in AGENTS.md "$RULES_SRC"; do
     grep -qF 'pipeline-worker-local' "$f" \
       && fail "N4[cf-106 C10 AC4]: $f still names the retired pipeline-worker-local task as part of the live scheduler shape — the pair is superseded by the single runner"
@@ -419,7 +451,7 @@ if want n4; then
     python3 "$TMP/win.py" --ci "$f" 600 'no-work' 'archiv' \
       || fail "N4[cf-106 C03b AC6]: $f states the no-work silence without the archived-exit half (mark AND archive, per the boards skill's Exit step) — red until the C03b wording lands"
   done
-  ok "N4[C02 AC6 + cf-106 C03b/C10]: stale current-tense claims gone, one authoritative settled enabled: row, live state + human-owned hygiene + silence clause recorded, ONE loop file named by the scheduler docs, and the no-work silence stated as the marked+archived exit"
+  ok "N4[C02 AC6 + cf-106 C03b/C10]: stale current-tense claims gone, one authoritative settled enabled: row, live state + the retired loop's owner-ruling guard + silence clause recorded, the two-file loop roster present, and the no-work silence stated as the marked+archived exit"
 fi
 
 # --- N5: RESULT posture unchanged (C02: "RESULT stays as today") ----------------
@@ -551,35 +583,50 @@ PYX
   ok "N7[cf-106 C03b AC1/AC2/AC4/AC5 + cf-126 OQ10]: six-token marker subsection with one shared recipe, plugin comment parity (tokens + crash + reap-ungated), three hourly stop branches citing the marker+archive exit, and the mid-turn limit sentence"
 fi
 
-# --- N8: cf-140 C17 — the worker byte-frozen + the card-reconcile shape arm ----
+# --- N8: cf-140 C17 — the retired worker's ruled rows + the card-reconcile shape arm --
 # The cf-126 C01/C04 dispatch-file arms (frontmatter/tick-body/comment-
 # block/C04-model leg) RETIRE with the file: Q-B deletes it (the C01
 # radiance flip + the C04 27b-radiance leg were the transition's
 # documented state — superseded by the deletion, not re-pinned). The
-# worker's byte-untouched legs survive; its model leg re-points to the
-# 2026-11-22 RADIANCE literal (the 2026-11-09 strata pin predated the
-# radiance ticket, which moved the six carriers and missed this arm —
-# cf140-drift d3 pins the same byte from the drift side). The
-# card-reconcile.md shape arm joins: the successor's frontmatter must
-# carry the five-field shape with its own name/agent and the radiance
-# model row (the Q-A end state — the reconciler surface carries the
-# literal, C06).
+# worker legs survive being retired-in-repo: cf-178 rulings 5 + 6 lifted
+# the byte-freeze "while in it", so this file now pins the two rows the
+# ruling moved (enabled:false, and the model row re-pointed to the served
+# id that cf140-drift d3 pins from the drift side) — value pins, not a
+# freeze; cf178-loops S1 and provider-loops t8 hold the retirement shape
+# and its body stasis. The card-reconcile.md shape arm joins: the
+# successor's frontmatter must carry the five-field shape with its own
+# name/agent and the served model row (the Q-A end state — the reconciler
+# surface carries the literal, C06, on the 2026-12-07 runner ruling).
 if want n8; then
-  # The untouched negative on the OLD file: its own agent + the settled
-  # 2026-11-22 runner literal stay exactly as committed (cf140-drift d3
-  # pins the same bytes from the node-drift side; this leg is the
-  # loop-docs-home half, with the repurposing control below).
+  # The retired file's own agent row and runner row: the agent row never
+  # moved (the retirement flips enabled + model only) and the model row is
+  # pinned to the served literal, end-anchored because the superseded public
+  # id is a literal prefix of it (D83 — an unanchored match here went green
+  # for two rounds while guarding nothing).
   grep -qE '^agent: agent-board-coord$' "$LOOP" \
-    || fail "N8[C01 AC2 negative]: $LOOP's agent row moved — the OLD loop is byte-untouched by law (Ruling OQ1); repurposing it is the rejected shape"
-  grep -qE '^model: gpu-ai/qwen3.8-flash-next-radiance$' "$LOOP" \
-    || fail "N8[cf-140 C17 re-pin of the settled literal]: $LOOP's 2026-11-22 radiance model row moved — the old file changes NEVER; its task's retirement is the owner's C19 runbook step"
+    || fail "N8[C01 AC2 negative]: $LOOP's agent row moved — the retirement touched enabled + model only; repurposing the file is the rejected shape"
+  grep -qE '^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$' "$LOOP" \
+    || fail "N8[cf-178 C07 re-pin of the runner literal]: $LOOP's model row is not the served runner literal — cf-178 rulings 5 + 6 of 2026-12-07 moved it off the superseded 2026-11-22 public id (D35); it moves again only by a fresh owner ruling, never silently"
   sed 's/^agent: agent-board-coord$/agent: agent-board-dispatch/' "$LOOP" >"$TMP/repurposed.md"
   if grep -qE '^agent: agent-board-coord$' "$TMP/repurposed.md"; then
-    fail "N8 control: the fabricated repurposing copy still matched the untouched pin — the negative arm is vacuous"
+    fail "N8 control: the fabricated repurposing copy still matched the agent-row pin — the negative arm is vacuous"
   fi
-  # The successor's shape arm (designed red before C06 dev; the file
-  # lands with C06, its model row carries the radiance literal by the
-  # Q-A ruling — C17's deletion of the dispatch file does not touch it).
+  # Teeth for the model pin (D83): plant the superseded id on a scratch copy —
+  # the end-anchored pin must reject it. The stale id is DERIVED from the served
+  # one (D35 retired it on 2026-12-07) so this suite carries no second runner
+  # byte for a pairing reader to trip over.
+  SERVED="gpu-ai/qwen3.8-flash-next-radiance-long-context"
+  SUPERSEDED="${SERVED%-long-context}"
+  sed "s|^model: ${SERVED}\$|model: $SUPERSEDED|" "$LOOP" >"$TMP/n8-superseded.md"
+  if cmp -s "$LOOP" "$TMP/n8-superseded.md"; then
+    fail "N8 control: the planted superseded id left the copy byte-identical — the mutant never fired, so the pin proves nothing"
+  fi
+  if grep -qE '^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$' "$TMP/n8-superseded.md"; then
+    fail "N8 control: a $LOOP copy carrying the superseded public id still passed the end-anchored pin — the arm is vacuous (D83)"
+  fi
+  # The successor's shape arm: the file landed with C06 and its model row
+  # carries the runner literal, re-ruled 2026-12-07 — C17's deletion of the
+  # dispatch file does not touch it.
   # One shipped checker for the live file AND the mutant (the control runs
   # the same code the live leg runs; a reconstructed check proves nothing).
   cat >"$TMP/n8check.py" <<'PY'
@@ -604,8 +651,8 @@ if fields.get("name") != "card-reconcile":
     errs.append(f"name is {fields.get('name')!r}")
 if fields.get("agent") != "agent-card-reconcile":
     errs.append(f"agent is {fields.get('agent')!r} (the loop task runs the reconciler)")
-if fields.get("model") != "gpu-ai/qwen3.8-flash-next-radiance":
-    errs.append(f"model is {fields.get('model')!r} (the Q-A end state: the reconciler surface carries the radiance literal)")
+if fields.get("model") != "gpu-ai/qwen3.8-flash-next-radiance-long-context":
+    errs.append(f"model is {fields.get('model')!r}, want gpu-ai/qwen3.8-flash-next-radiance-long-context (the Q-A end state on the runner literal the owner ruled 2026-12-07: the reconciler surface carries the served id)")
 if errs:
     print("; ".join(errs))
     sys.exit(1)
@@ -615,13 +662,17 @@ PY
     || fail "N8[C17 AC5, DESIGNED RED]: $LOOPR missing — the successor scheduled-task file is C06's surface (the dispatch file is deleted by Q-B, so the roster's second member is the reconciler's)"
   python3 "$TMP/n8check.py" "$LOOPR" || fail "N8[C17 AC5]: the card-reconcile loop file fails its frontmatter contract (reason above)"
   # Lineage-drift control (fabricated, the SAME shipped checker): the model
-  # row is the Q-A-ruled runner literal — the file comment states it moves
+  # row is the owner-ruled runner literal — the file comment states it moves
   # only by a fresh owner ruling, so a flipped literal is the regression the
   # pin exists to catch. A copy with the row re-pointed to a different lane
   # must redden for the NAMED reason; a pin that cannot see a flipped
   # literal is the un-pinned-dispatch-row class (V2, DECISIONS 2026-11-24).
-  sed 's|^model: gpu-ai/qwen3.8-flash-next-radiance$|model: gpu-ai/qwen3.8-flash|' "$LOOPR" >"$TMP/n8-drift.md"
-  grep -qF 'model: gpu-ai/qwen3.8-flash-next-radiance' "$TMP/n8-drift.md" \
+  # The sed source pattern MUST name the literal the checker now pins: the
+  # 2026-11-22 spelling cannot match a row carrying the served id, so the
+  # mutant would copy the file unchanged and the arm would report a harness
+  # fault instead of proving the guard.
+  sed 's|^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$|model: gpu-ai/qwen3.8-27b-radiance|' "$LOOPR" >"$TMP/n8-drift.md"
+  grep -qF 'model: gpu-ai/qwen3.8-flash-next-radiance-long-context' "$TMP/n8-drift.md" \
     && fail "N8 control: the fabricated lineage copy is byte-identical on the model row — the mutation did not happen (harness fault)"
   if out=$(python3 "$TMP/n8check.py" "$TMP/n8-drift.md" 2>&1); then
     fail "N8 control: a copy with the model row re-pointed to a different lane passed the shipped checker — the lineage pin is vacuous"
@@ -630,7 +681,7 @@ PY
     *"model is"*"radiance"*) ;;
     *) fail "N8 control: the lineage-drift copy reddened for the wrong reason ($out)" ;;
   esac
-  ok "N8[cf-140 C17]: the worker file reads byte-untouched (agent row + the 2026-11-22 radiance literal; the repurposing mutant reddens) and the card-reconcile loop file carries its five-field shape with the radiance model row — a lineage-flipped copy reddens for the named reason; the dispatch-file arms retire with the Q-B deletion"
+  ok "N8[cf-178 C07 re-pin]: the retired worker file keeps its agent row and carries the served runner literal (end-anchored — a planted superseded public id reddens it), and the card-reconcile loop file carries its five-field shape with the same served model row — a lineage-flipped copy reddens for the named reason; the dispatch-file arms retire with the Q-B deletion"
 fi
 
 printf 'PASS: no-op marker contract checks (%d ok)\n' "$checks"

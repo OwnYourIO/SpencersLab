@@ -2,7 +2,12 @@
 
 `scripts/board-checklist-backfill.py` expands existing cards' Lifecycle,
 Human in the Loop and Services checklists onto the generation
-`scripts/provision-board.py` defines. The engine plans offline by default —
+`scripts/provision-board.py` defines — after the owner's 2026-12-06
+vocabulary ruling that is Lifecycle's twelve names (merged `Kickoff (rename +
+worktree)` leading, `Pre Plan Research` and `Post Plan Research` either side
+of `Planning`) and the eleven Human in the Loop stop-point names, nothing
+ticked. The engine imports those lists from the provision spec, so it never
+carries a second copy of the vocabulary. The engine plans offline by default —
 a dry run performs zero network calls — and its apply leg belongs to the
 owner alone, after a board backup. No pipeline run executes the apply, and
 the engine never re-implements the rules import: that stays a human

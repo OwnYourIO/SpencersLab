@@ -544,21 +544,34 @@ TAIL_LOCAL = [sh("git push*", "deny"), sh("git *push*", "deny")]
 TAIL_PR = [sh("git push*main*", "deny"), sh("git * push *main*", "deny"),
            sh("git * push", "deny"), sh("git push -f*", "deny"), sh("git push -P*", "deny"),
            sh("git * push -f*", "deny"), sh("git * push -P*", "deny")]
+# cf-178 C05 ruling 10 / OQ-22: the rows that make the EXISTING git credential
+# reachable. `git credential fill*` is a shell row whose resource starts with
+# "git ", so is_git() counts it, and the coord-pr sequence LEADS with it: the
+# rows were appended just after each file's `shell '*'` baseline, which sits
+# ahead of the `git *` block. The curl row is not a git row (its resource starts
+# with "curl"), so only this one enters the sequence A12 compares in order.
+PR_CRED = sh("git credential fill*", "allow")
 # cf-76 C02 (D7): the pipeline implementers no longer stage or commit — the
 # coordinator is the sole committer (one commit per chunk: code + tests +
 # state). The rows stay as explicit DENIES (fail-loud parity with the push
 # deny), placed where the allows were. The standalone dev trio keeps its
 # allows; tests/standalone-agents/surface.sh S3 pins the deliberate delta.
+# cf-178 ruling 9 (2026-12-06), following the 2026-12-04 ruling that moved
+# agent-dev-pr first, supersedes cf-76 D7 for the -pr lane only: the -pr
+# implementer stages and commits its own chunk work, so add/commit are ALLOW
+# there; the -local twin keeps the commit-less deny posture. The -pr list also
+# declares the credential row in its observed position (after the status/diff/
+# log reads) — an undeclared git row would read as drift.
 DEV_SUFFIX = {
     "devlocal": [sh("git add *", "deny"), sh("git commit *", "deny"), sh("git push*", "deny")],
-    "devpr": [sh("git add *", "deny"), sh("git commit *", "deny"), sh("git push*", "allow"),
+    "devpr": [PR_CRED, sh("git add *", "allow"), sh("git commit *", "allow"), sh("git push*", "allow"),
               sh("git push*main*", "deny"), sh("git push --force*", "deny"), sh("git push -f*", "deny"),
               sh("git push * --force*", "deny"), sh("git push * -f*", "deny")],
 }
 # cf-72 B block totals: 70 rows alias/-local, 75 rows -pr — tails absolute
 # last, variant flip changes ONLY the tail (A12 gitrows pins whole+order per
 # class; the AC6 verdict matrix below pins what the sequence EVALUATES to).
-COORD_SUFFIX = {"local": GIT_SHARED + TAIL_LOCAL, "pr": GIT_SHARED + TAIL_PR}
+COORD_SUFFIX = {"local": GIT_SHARED + TAIL_LOCAL, "pr": [PR_CRED] + GIT_SHARED + TAIL_PR}
 
 def fail(*msgs):
     print("; ".join(str(m) for m in msgs)); sys.exit(1)
@@ -1210,16 +1223,24 @@ if want a11; then
     || fail "A11[C02]: the local description does not name its difference ('commits only, never pushes' — C02 Tasks)"
   python3 "$TMP/win.py" "$DEV_PR_SRC" 600 'pushes' 'remote build/test' \
     || fail "A11[C02]: the pr description does not name its difference ('pushes the ticket branch for remote build/test' — C02 Tasks)"
-  # cf-76 C02 (D7) — the commit-ownership contract in suite form: pipeline
-  # implementers evaluate to DENY for add/commit (work stays in the tree for
-  # the coordinator), the coord family evaluates to ALLOW (coord is the sole
-  # committer, one commit per chunk). Mirrors how the standalone-agents suite
-  # pins its no-git-write roster — verdicts, not row presence alone.
-  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN" "$DEV_PR_SRC" "$DEV_PR_GEN"; do
+  # The commit-ownership contract in suite form, as verdicts not row presence:
+  # the -local implementer evaluates to DENY for add/commit (its work stays in
+  # the tree for its coordinator), the -pr implementer and the coord family
+  # evaluate to ALLOW. cf-76 D7 drew the line at -local vs -pr; the 2026-12-04
+  # ruling moved agent-dev-pr to allow and cf-178 ruling 9 (2026-12-06) moved
+  # the deploy twin onto the same side. Asserting ONE effect for both variants
+  # could only be right for one of them, and it hid which way drift moved.
+  for f in "$DEV_LOCAL_SRC" "$DEV_LOCAL_GEN"; do
     v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
-    [ "$v" = "deny" ] || fail "A11[C02]: $f 'git commit -m x' verdict '$v', want deny (implementers never commit — D7)"
+    [ "$v" = "deny" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git commit -m x' verdict '$v', want deny (the -local variant never commits; its coordinator stages the chunk)"
     v=$(python3 "$TMP/family.py" policy "$f" 'git add -A' 2>/dev/null || true)
-    [ "$v" = "deny" ] || fail "A11[C02]: $f 'git add -A' verdict '$v', want deny (the coordinator stages the chunk)"
+    [ "$v" = "deny" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git add -A' verdict '$v', want deny (the -local variant never stages)"
+  done
+  for f in "$DEV_PR_SRC" "$DEV_PR_GEN"; do
+    v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
+    [ "$v" = "allow" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git commit -m x' verdict '$v', want allow (the -pr implementer commits its own chunk work; owner ruling 2026-12-04 then cf-178 ruling 9)"
+    v=$(python3 "$TMP/family.py" policy "$f" 'git add -A' 2>/dev/null || true)
+    [ "$v" = "allow" ] || fail "A11[C02 + cf-178 ruling 9]: $f 'git add -A' verdict '$v', want allow (the -pr implementer stages its own chunk work)"
   done
   for f in "${CF_SRC[1]}" "${CF_SRC[4]}"; do
     v=$(python3 "$TMP/family.py" policy "$f" 'git commit -m x' 2>/dev/null || true)
@@ -1247,7 +1268,7 @@ open(dst, "w").write("---\n" + yaml.safe_dump(data) + "---\n" + m.group(2))
 PY
   v=$(python3 "$TMP/family.py" policy "$TMP/flip-control.md" 'git commit -m x' 2>/dev/null || true)
   [ "$v" = "allow" ] || fail "A11[C02]: NEGATIVE CONTROL FAILED — flipping the deny row did not move the verdict ('$v'), the matcher is inert"
-  ok "A11[C02]: dev-variant pair carries the declared git rows in order (cf-76: add/commit DENY), effective push AND commit policy per family, the commit-ownership control proves the matcher; the pr-only push-skill wiring + naming descriptions; pre-split files retired"
+  ok "A11[C02 + cf-178 ruling 9]: dev-variant pair carries the declared git rows in order (-local add/commit DENY, -pr add/commit ALLOW), effective push AND commit policy per family, the commit-ownership control proves the matcher; the pr-only push-skill wiring + naming descriptions; pre-split files retired"
 fi
 
 # --- A12: coord family — six files, alias parity, block order, rosters (C03) ----
@@ -2323,13 +2344,24 @@ PY
   # AC4: the dev family gains nothing. Its git-write denies are re-pinned here
   # (not just in A11's row table) so a C04 that touched a dev block reddens
   # the verdicts, which is what a reviewer actually reads.
-  for f in .rulesync/subagents/agent-dev-local.md .rulesync/subagents/agent-dev-pr.md .opencode/agents/agent-dev-local.md .opencode/agents/agent-dev-pr.md; do
+  # cf-178 ruling 9 splits this by variant, and pinning the split is what keeps
+  # the detector alive in BOTH directions: a -local twin that quietly gained
+  # commit rights reddens, and a -pr twin that lost them reddens too. The
+  # superseded blanket "want deny" over all four files was cf-76 D7's posture
+  # and went stale when the 2026-12-04 ruling moved agent-dev-pr to allow.
+  for f in .rulesync/subagents/agent-dev-local.md .opencode/agents/agent-dev-local.md; do
     for c in "git add ." "git commit -m w"; do
       v=$(python3 "$TMP/family.py" policy "$f" "$c" 2>/dev/null || true)
-      [ "$v" = "deny" ] || fail "A17[C04 AC4]: $f answers '$c' with '$v', want deny — the coordinator stays the pipeline's sole chunk committer (C04 grants writes to the standalone code family only)"
+      [ "$v" = "deny" ] || fail "A17[C04 AC4 + cf-178 ruling 9]: $f answers '$c' with '$v', want deny — the -local variant never commits, so its coordinator stays the sole chunk committer"
     done
   done
-  ok "A17[C04 AC2/AC3/AC4/AC5]: the code table (add/commit/checkout allow, the main-advancing floor deny, push ask) and the code-pr table (the shipped dev-pr push tail with main/force deny after the allow) both answer through the shipped matcher on sources and mirrors; no main or force push is allow on either variant; the skill-skeleton delta is exactly /pipeline-push-pr next to /role-code on code-pr only; fabricated push-allow and flipped-tail fixtures both redden; the dev family still denies git writes"
+  for f in .rulesync/subagents/agent-dev-pr.md .opencode/agents/agent-dev-pr.md; do
+    for c in "git add ." "git commit -m w"; do
+      v=$(python3 "$TMP/family.py" policy "$f" "$c" 2>/dev/null || true)
+      [ "$v" = "allow" ] || fail "A17[C04 AC4 + cf-178 ruling 9]: $f answers '$c' with '$v', want allow — the -pr implementer commits its own chunk work (owner ruling 2026-12-04, extended to the deploy twin by cf-178 ruling 9)"
+    done
+  done
+  ok "A17[C04 AC2/AC3/AC4/AC5]: the code table (add/commit/checkout allow, the main-advancing floor deny, push ask) and the code-pr table (the shipped dev-pr push tail with main/force deny after the allow) both answer through the shipped matcher on sources and mirrors; no main or force push is allow on either variant; the skill-skeleton delta is exactly /pipeline-push-pr next to /role-code on code-pr only; fabricated push-allow and flipped-tail fixtures both redden; the -local twin still denies git writes and the -pr twin is allowed to make them"
 fi
 
 # --- A18: cf-106 C04 AC7 (first half) — every agent-* states question: allow --

@@ -127,16 +127,29 @@ opencode:
     - action: shell
       resource: git log *
       effect: allow
-      # Git writes: add/commit denied — the coordinator commits the chunk
-      # once review approves (cf-76 D7, loud-denial parity with the push
-      # denies below); push stays allowed for remote build/test, main/force
-      # still never
+      # Forgejo PR transport (cf-178 ruling 10, narrowed by OQ-22): the only
+      # HTTP-capable shell rows in this block — one host, one repo path prefix,
+      # plus the credential helper the push already uses. Position is
+      # load-bearing: after this file's blocking baseline (last match wins makes
+      # an allow placed above a deny dead code) and ahead of the git write rows.
+    - action: shell
+      resource: curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*
+      effect: allow
+    - action: shell
+      resource: git credential fill*
+      effect: allow
+      # Git writes: add/commit ALLOWED — owner ruling 2026-12-06 (cf-178 ruling
+      # 9) supersedes cf-76 D7 on the -pr deploy lane: this fixer commits its own
+      # fix work and reports its hashes, the same posture as agent-dev-pr. The
+      # plain agent-dev-deploy keeps the deny pair and must not be "fixed" to
+      # match: it never pushes, so the coordinator commits its integration.
+      # Push stays allowed for remote build/test, main/force still never
     - action: shell
       resource: git add *
-      effect: deny
+      effect: allow
     - action: shell
       resource: git commit *
-      effect: deny
+      effect: allow
     - action: shell
       resource: git push*
       effect: allow

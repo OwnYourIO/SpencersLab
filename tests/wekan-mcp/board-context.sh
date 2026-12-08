@@ -465,6 +465,53 @@ for r in b:
             if len(cur) == 1 and cur[0] == DEV_DEPLOY_SETTLED:
                 continue
             print(f"dev-deploy row is neither the TB form nor the pinned settled form (cf-96 final-review Deploy->Deployment vocabulary sweep) — got {cur}; the admission is byte-exact"); sys.exit(1)
+        # cf-178 C05 (rulings 9 + 10) — the agents-sync same-commit law moves
+        # three matrix cells in the commit that changes the rows: coord-pr and
+        # dev-deploy-pr gain the ruling-10 credential/API grant text, and
+        # dev-pr/dev-deploy-pr move add/commit to allow. Admitted ONLY when the
+        # new bytes visibly NAME the ruling (the pinned API prefix or the
+        # credential row) and every changed cell still rides the per-cell bar in
+        # cell_ok above — so this is a documented mover, not a label skip. The
+        # standalone dev-pr row is already outside this walk (the roster
+        # exemption above), so the two movers here are the ones that can bite.
+        # A FOURTH row moving, or these two moving without naming the ruling,
+        # still falls through to the unexplained-drift message below.
+        C05_MOVERS = {"coord-pr", "dev-pr", "dev-deploy-pr"}
+        C05_MARKERS = ("git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab",
+                       "credential fill")
+        def c05_carry(mv, base_row):
+            # Same per-cell discipline as widened_carry, with the reference
+            # idiom widened to the dev family: C05 re-wrote dev-deploy-pr's
+            # launch cell from "as dev-pr (the push allow …)" to
+            # "as dev-pr — `git add *`/`git commit *` ALLOW since …", which is a
+            # rewrite of a reference, not an additive growth, and cell_ok's
+            # idiom tuple only names the coord references. A cell that drops the
+            # reference and the ruling cite, that changes the cell count, or that
+            # renames the row still fails here.
+            bc = [c.strip() for c in mv.strip().strip("|").split("|")]
+            oc = [c.strip() for c in base_row.strip().strip("|").split("|")]
+            if len(bc) != len(oc) or bc[0] != oc[0]:
+                return False
+            for a, bb in zip(oc, bc):
+                al, bl = a.lower(), bb.lower()
+                if a == bb or al in bl:
+                    continue
+                is_ref = al.startswith(("as ", "same as ")) or bl.startswith(("as ", "same as "))
+                names_ruling = ("ruling 9" in bl or "ruling 10" in bl or "cf-178" in bl
+                                or "credential fill" in bl)
+                if is_ref and names_ruling:
+                    continue
+                if names_ruling and not al.startswith("as "):
+                    continue
+                return False
+            return True
+        if label in C05_MOVERS:
+            cur = [x for x in n if x.split("|")[1].strip() == label]
+            if len(cur) == 1 and any(mk in cur[0] for mk in C05_MARKERS) and c05_carry(cur[0], r):
+                continue
+            print(f"the {label} row changed byte-wise without naming the cf-178 C05 ruling-10 grant "
+                  f"(no C05 marker, or a cell that dropped the reference idiom and the ruling cite) — the sanctioned "
+                  f"movers are cf-75/76/board-tick-cleanup/cf-88/cf-90/cf-96/cf-126/cf-140 and cf-178 C05")
         if label in C02_MOVERS:
             cur = [x for x in n if x.split("|")[1].strip() == label]
             if len(cur) == 1 and widened_carry(cur[0], r):
@@ -573,8 +620,9 @@ PY
       || fail "t6[cf-126 C01 + C17]: the gate never names \"$n\" — the explicit enumeration (legend and filter alike) is the not-widened proof"
   done
   ok "t6[cf-126 re-pin, C17 final set]: $GATE_SCRIPT holds the not-widened gate law as CONTENT (exact final quadruple filter — dispatcher out, reconciler in — byte-exact verdicts, marker/board bans, operand defaults, four names in the legend, the retired name uncounted), and both semantic mutants redden"
-  # env -u CHUNK_BASE: same default-shape containment as validation-fix.sh t7 —
-  # an ambient base must not silently re-base these regression children.
+  # CHUNK_BASE is pinned here, not unset: the same default-shape containment
+  # validation-fix.sh t7 asks for — an ambient base must not silently re-base
+  # these regression children, and the guarded children refuse a base-less run.
   # cf-90 selection note (agent-test, mechanical): gate.sh's child runs as an
   # ID SUBSET excluding t17 — t17 is red at pristine main HEAD from the
   # pre-existing warm-location permissions drift tracked outside cf-90 (the
@@ -590,21 +638,27 @@ PY
   # failure for another reason still reads as t6's. Every other agent-perms
   # leg is this chunk's blast radius.
   AP_ALL=$(seq 1 19 | grep -v '^15$' | sed 's/^/A/' | tr '\n' ' ')
+  # gate.sh, agents-md.sh and rulesync-surface.sh now REFUSE a base-less run
+  # (D76a: their HEAD default made the scope diff empty, so each reported green
+  # having read nothing). Unsetting the variable can no longer yield a verdict,
+  # so the chain pins the range itself — the ambient-base containment the note
+  # above asks for is kept, the children just get a base they actually read.
+  CHILD_BASE=$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
   for s in tests/agent-board-coord/gate.sh tests/agent-perms/surface.sh tests/standalone-agents/surface.sh; do
     log="$TMP/$(basename "$s").log"
     if [ "$s" = "tests/agent-board-coord/gate.sh" ]; then
       gate_ids=$(seq 1 20 | grep -v '^17$' | sed 's/^/t/' | tr '\n' ' ')
       # shellcheck disable=SC2086
-      env -u CHUNK_BASE timeout 600 bash "$s" $gate_ids >"$log" 2>&1 \
+      env CHUNK_BASE="$CHILD_BASE" timeout 600 bash "$s" $gate_ids >"$log" 2>&1 \
         || { tail -n 20 "$log" >&2; fail "t6: bash $s (ids minus the pre-existing t17) failed (log: $log)"; }
       continue
     fi
     if [ "$s" = "tests/agent-perms/surface.sh" ]; then
       # shellcheck disable=SC2086
-      env -u CHUNK_BASE timeout 600 bash "$s" $AP_ALL >"$log" 2>&1 \
+      env CHUNK_BASE="$CHILD_BASE" timeout 600 bash "$s" $AP_ALL >"$log" 2>&1 \
         || { tail -n 20 "$log" >&2; fail "t6: bash $s (ids minus A15, cf-106 C08's leg) failed (log: $log)"; }
       a15log="$TMP/agent-perms-A15.log"
-      if env -u CHUNK_BASE timeout 300 bash "$s" A15 >"$a15log" 2>&1; then
+      if env CHUNK_BASE="$CHILD_BASE" timeout 300 bash "$s" A15 >"$a15log" 2>&1; then
         ok "t6: agent-perms A15 reads green — the three-tool normalize has landed, fold A15 back into the subset run above"
       elif grep -qE 'pre-C15|cf-140 C16|cf-106 C01' "$a15log"; then
         # Admitted names, never a blanket skip: pre-C15 = the era gate
@@ -623,7 +677,7 @@ PY
       fi
       continue
     fi
-    if env -u CHUNK_BASE timeout 600 bash "$s" >"$log" 2>&1; then
+    if env CHUNK_BASE="$CHILD_BASE" timeout 600 bash "$s" >"$log" 2>&1; then
       :
     else
       tail -n 20 "$log" >&2

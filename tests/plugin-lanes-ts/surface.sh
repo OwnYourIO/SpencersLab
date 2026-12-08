@@ -187,13 +187,13 @@ fi
 if want n3; then
   [ -f "$VENDORED" ] || fail "n3[AC4]: $VENDORED missing (red before C20 dev vendors typescript-strict — the comment-slop/aislop SHA-pinned pattern)"
   grep -qF 'source:' "$VENDORED" \
-    || fail "n3[AC4]: VENDORED.md lacks the `source:` provenance line (the house pattern)"
+    || fail "n3[AC4]: VENDORED.md lacks the \`source:\` provenance line (the house pattern)"
   grep -qF 'microsoft/typescript-skills' "$VENDORED" \
     || fail "n3[AC4]: VENDORED.md does not name the upstream repo microsoft/typescript-skills (R1's authoritative candidate — the vendoring is a re-fetch at a recorded SHA, never a live pull)"
   grep -qE 'commit:[[:space:]]*[0-9a-f]{40}' "$VENDORED" \
-    || fail "n3[AC4]: VENDORED.md lacks the `commit:` + 40-hex SHA pin (the update procedure is a re-fetch at a NEW SHA, so the old one must be recorded)"
+    || fail "n3[AC4]: VENDORED.md lacks the \`commit:\` + 40-hex SHA pin (the update procedure is a re-fetch at a NEW SHA, so the old one must be recorded)"
   grep -qiF 'license: MIT' "$VENDORED" \
-    || fail "n3[AC4]: VENDORED.md lacks the `license: MIT` line (the vendoring ruling records the license)"
+    || fail "n3[AC4]: VENDORED.md lacks the \`license: MIT\` line (the vendoring ruling records the license)"
   grep -qiF 're-fetch' "$VENDORED" && grep -qiF 're-apply' "$VENDORED" && grep -qiF 'bump' "$VENDORED" \
     || fail "n3[AC4]: VENDORED.md lacks the update-procedure sentence tokens (re-fetch / re-apply / bump — the procedure lives HERE, not the skill body)"
   grep -qE '^\.rulesync/skills/\.curated/?$|^\.rulesync/skills/\.curated/' .gitignore \

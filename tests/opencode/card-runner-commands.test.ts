@@ -1,10 +1,11 @@
 // C15 acceptance checks (2026/2026-11-cf-140-feat-agent-card-reconcile): the
 // lease-era plugin's COMMANDS re-home (h2; the plugin retired with C15) —
 // /pipeline-status (registry grouping)
-// + /pipeline-tick (TICK_PROMPT byte-parity with .agents/loops/
+// + /pipeline-tick (TICK_PROMPT body-parity with .agents/loops/
 // pipeline-worker.md — the D30 pin MIGRATES: the constant + the loop-file
-// bytes + the parity test all move to card-runner; the worker loop file
-// itself stays BYTE-UNTOUCHED) via ctx.command.transform + ctx.session.prompt
+// body bytes + the parity test all move to card-runner; the worker loop
+// file's BODY stays frozen (cf-178 C07 moved its frontmatter + dated note))
+// via ctx.command.transform + ctx.session.prompt
 // on the invocation envelope. /pipeline-reap RETIRES (no locks to reap;
 // dead-run handling is the reconciler's doctrine — the command's absence is
 // noted in the C17 boards-skill rewrite).
@@ -256,8 +257,8 @@ describe("h2: the commands re-home — /pipeline-status registry grouping, /pipe
   });
 });
 
-// --- h2: the D30 pin migrated — TICK_PROMPT ↔ loop file byte parity --------
-describe("h2-parity: the D30 pin re-lands — the loop file byte-untouched + the body carries the constant verbatim (C15 AC3)", () => {
+// --- h2: the D30 pin migrated — TICK_PROMPT ↔ loop file BODY parity ---------
+describe("h2-parity: the D30 pin re-lands — the loop file BODY frozen + the body carries the constant verbatim (C15 AC3)", () => {
   const LOOP = ".agents/loops/pipeline-worker.md";
 
   function parseFrontmatter(text: string): { fields: Record<string, string>; body: string } {
@@ -271,12 +272,26 @@ describe("h2-parity: the D30 pin re-lands — the loop file byte-untouched + the
     return { fields, body: m![2] };
   }
 
-  it("the worker loop file is BYTE-UNTOUCHED (the byte-diff arm — C15 changes nothing in it)", () => {
+  it("the worker loop file's BODY is frozen (the body-diff arm — cf-178 C07 moved frontmatter + the dated note only)", () => {
     // The N-suite (cf-126 C01) pins the same law from the scheduler side;
     // this arm pins it from the C15 succession side — the D30 pin re-lands
-    // in card-runner with the loop file as the untouched baseline.
-    const h = createHash("sha256").update(readFileSync(LOOP)).digest("hex");
-    assert.equal(h, "d0dd6a4eaa2a6cd95bb723c8e68795400d238ac57e28c1add9a1d21c30049b09", `${LOOP} changed in the C15 chunk (sha256 ${h}) — the D30 pin's baseline is byte-frozen; a deliberate future change re-pins this hash in the same commit`);
+    // in card-runner with the loop file's BODY as the frozen baseline.
+    // cf-178 C07 re-pin: rulings 5 + 6 moved the file's enabled row, its runner
+    // row and its dated comment block, so a WHOLE-FILE hash would grade the
+    // retirement itself. The body — everything after the comment block's
+    // closing --> — is the text OpenChamber sends as the task prompt, and that
+    // is what stays frozen, on the same byte cf178-loops S3 and cf140-retire
+    // j7 pin.
+    const rawLoop = readFileSync(LOOP, "utf8");
+    const cut = (t: string): string => t.slice(t.indexOf("-->") + 3);
+    const h = createHash("sha256").update(cut(rawLoop)).digest("hex");
+    assert.equal(h, "a85bff56e839411c9da1ba69207217a4185c2db6f8831503235379bc82acee82", `${LOOP} BODY (everything after the comment block) is not the frozen baseline (sha256 ${h}) — the retirement may move frontmatter + the dated note only; a deliberate body change re-pins this hash in the same commit`);
+    // Bite both ways: the permitted shape must pass the pin and a walk-text
+    // edit must not (a pin that reads the whole file would fail the first leg).
+    const fmOnly = rawLoop.replace(/^enabled: false$/m, "enabled: true");
+    assert.notEqual(fmOnly, rawLoop, "control: no enabled:false row to flip — the frontmatter-only leg never fired, so it proves nothing");
+    assert.equal(createHash("sha256").update(cut(fmOnly)).digest("hex"), h, "control: a frontmatter-only copy failed the BODY pin — the leg pins bytes, not the walk text");
+    assert.notEqual(createHash("sha256").update(cut(rawLoop) + "\nPlant: walk text moved.\n").digest("hex"), h, "control: an appended body line left the BODY hash unchanged — the leg is not reading the body");
   });
 
   it("the shipped body contains the TICK_PROMPT sentence verbatim and carries the body contract tokens (D30)", () => {

@@ -54,6 +54,19 @@ parameter; the direct-probe recipe is in
 | `list_card_activities` | `board_id`, `card_id` | — | a flat list of the card's activity rows: the scoped board export (`fields=activities`, the `cardId` scope key, attachments off — v12.99's streaming exporter scopes its activitySelector to the export's cards) answered, filtered to the card client-side, and slimmed to the seven classifier fields in the wire vocabulary (id, the activity type, `userId`, `cardId`, `value`, `oldValue`, `createdAt` — the exact wire keys are the tool docstring's contract; the activity documents are schemaless server-only collections, so the tool stays dumb and passes the wire names through, only `_id`→`id` normalized); the export's ungated `users[]` section and inline base64 avatars are stripped from the answer (the admin `disableExportAvatars` flag state was never read from the live instance — the O6 probe leg); a bodyless or non-JSON answer, a 200-with-error-body answer (the site-wide "disable all exports" switch is the kill switch), or any 4xx RAISES — the payload carries no degradation flag, so `[]` is a card with no activities | source-only 2026-11 (upstream v12.99 source-check; owner probe C19) |
 | `whoami` | — | — | `{user_id, username}` — the service user's own identity, the unspoofable actor key the self-change filter leans on (an activity's `userId` comes from the bearer token, so the agent's own id must come from the token, not a body field); re-asks the startup-validated `GET /api/user` read per call through the shared client — a token that expired since startup rides the client's refresh-on-401 re-mint, the designed resilience, never a second login the tool performs; a failed route, a 200-with-error-body answer, or a non-user-document answer RAISES (a null `username` is an absent value, not an outage); board-independent — no board argument, no board gate | source-only 2026-11 (upstream v12.99 source-check; owner probe C19) |
 
+> **Board reads and shell spellings (cf-178 D9d).** The two rows above that carry
+> a run's board context — `preload_board` (the scoped claim-time read) and
+> `get_card_details` (one card, every checklist) — are the DESIRED board reads:
+> a pipeline run reaches for these typed shapes rather than combining narrower
+> calls. Neither is a session-API call, and the two surfaces do not mix. Where a run
+> does reach the session API — the OpenCode CLI's `opencode api <verb> /api/…`,
+> not the `tools/list` probe above — never quote the path: a role's session
+> grants are literal-prefix shell rows, so a quoted path matches no allow and
+> falls through to that role's `shell *` deny row — a "wrong format" failure is
+> that grant miss, not a broken route — and a query string is the only sanctioned
+> quoting. The tool arguments below are ordinary MCP JSON, where normal quoting
+> carries no such consequence.
+
 ## Write tools — registered by `_write_tool`, absent from the readonly tier
 
 | tool | required args | optional args | response shape and gotchas | evidence |
@@ -63,7 +76,7 @@ parameter; the direct-probe recipe is in
 | `move_card` | `board_id`, `from_list_id`, `card_id`, `to_list_id` | `to_swimlane_id` | `{moved, card_id, to_list_id}` — `from_list_id` is where the card lives NOW (a stale one 404s "Card not found", observed 2026-10-26); there is no bare `swimlane_id` parameter. The card re-inserts at the TOP of the destination list — round-trip order effects: `skills/wekan-api/references/wekan-mcp-ops.md`. | source-only |
 | `create_list` | `board_id`, `title` | `swimlane_id`, `position` | `{id, title, swimlane_id, sort, positioned, position_error}` — the create POST APPENDS (WeKan sets `sort` from the board-wide live-list count, so on multi-swimlane boards the new column is not necessarily last inside the swimlane); an omitted `swimlane_id` binds the board's default (first) swimlane and the read-back returns which one was bound; `position` (0-based from the left, among the board's live lists) is a second, non-atomic same-board move POST — a failed reposition reports `positioned: false` + `position_error` and leaves the appended list live, never fails the create; a failed read-back nulls the echoed `swimlane_id`/`sort`. | source-only (v12.64 source-check 2026-10-29; live `tools/list` probe post-merge, user-owned) |
 | `add_comment` | `board_id`, `card_id`, `comment` | — | `{id, comment}` — the body argument is `comment`, not `text`; authored by the service user. | source-only |
-| `add_checklist` | `board_id`, `card_id`, `title` | `items` (list of titles) | `{id, title, items_added}` — the manual way to add a checklist when the board rules did not (rules are never retroactive). | source-only |
+| `add_checklist` | `board_id`, `card_id`, `title` | `items` (list of titles) | `{id, title, items_added}` — adds ONE checklist the caller names. Legitimate uses: a NON-standard checklist the human explicitly asked for on that card, or an existing pre-rule card the human asked you to backfill (rules are never retroactive, so a card minted before a rule existed carries none of its sets). On the AI-Dev board the board's card-creation rule already provisions the five standard sets, so hand-adding one of those lands a duplicate — and this surface registers no whole-checklist delete, so the duplicate stays as an empty ghost once its items are removed one by one. Never the fallback for "the rule did not run on my new card": the creation law, its sanctioned exception and the owner-side REST recovery are the `boards` skill's Board facts Creation law (cited, not restated). | source-only; the duplicate consequence observed 2026-12-06 on AD-177 |
 | `add_checklist_item` | `board_id`, `card_id`, `checklist_id`, `title` | — | `{id, checklist_id, title}` — appends one UNCHECKED item (extend option sets on older cards; toggle it to check); WeKan 404s when the checklist does not belong to the card. | source-only |
 | `toggle_checklist_item` | `board_id`, `card_id`, `checklist_id`, `item_id`, `done` | — | `{item_id, done}` — the boolean argument is `done`; the read-side `finished` is not an accepted input name. | source-only |
 | `delete_checklist_item` | `board_id`, `card_id`, `checklist_id`, `item_id` | — | `{deleted, item_id}` — DESTRUCTIVE, no undo, bounded to one item; WeKan 404s when the item does not belong to that card/checklist. | source-only |
@@ -82,6 +95,13 @@ parameter; the direct-probe recipe is in
 
 ## Surface deliberately absent
 
-`delete_board`, `delete_card`, `delete_list`, `remove_member`, attachments,
-webhooks, imports/exports, member/user administration — by design (server.py
-module docstring). Use raw REST through the `wekan-api` skill for those.
+`delete_board`, `delete_card`, `delete_list`, `remove_member`, whole-checklist
+delete (`delete_checklist_item` is bounded to one item, and emptying a
+checklist that way leaves the empty shell on the card), attachments, webhooks,
+imports/exports, member/user administration — by design (server.py
+module docstring). Use raw REST through the `wekan-api` skill for those: it
+registers `DELETE /api/boards/:boardId/cards/:cardId/checklists/:checklistId`,
+which removes a whole checklist and cascades its items (the script
+`skills/wekan-api/scripts/checklists_comments.py` carries it as
+`delete-checklist`), so a duplicated checklist is owner-recoverable through
+that route and never through this surface.

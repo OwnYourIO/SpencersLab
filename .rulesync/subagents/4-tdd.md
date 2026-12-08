@@ -9,7 +9,6 @@ description: >
   red for the right reason. Use after Plan and before Write Code.
 opencode:
   mode: all
-  model: gpu-ai/qwen3.8-flash-next-radiance
   temperature: 0.1
   permission:
     read: allow

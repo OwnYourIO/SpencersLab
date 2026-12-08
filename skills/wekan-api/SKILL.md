@@ -101,7 +101,9 @@ The server exposes 41 typed tools:
   second-leg `sort` write that fires no `moveCard` activity and runs no list
   rules, always answering `position`/`sort`/`positioned`/`position_error` and
   never rolling a created card back),
-  `update_card`, `move_card`, `add_comment`, `add_checklist`,
+  `update_card`, `move_card`, `add_comment`, `add_checklist` (a checklist the
+  human asked for, or a pre-rule card to backfill — never one of the standard
+  sets a createCard rule already provisions on a card you are creating),
   `add_checklist_item`, `toggle_checklist_item`, `delete_checklist_item` (destructive, scoped to
   one item), `create_rule`, `update_rule`, `remove_rule` (marked
   destructive), `create_custom_field`, `set_card_custom_field`,
@@ -128,9 +130,13 @@ Bitwarden — and its errors are sanitized. It targets the bot-enabled instance
 Fall back to this skill's raw REST workflow only when:
 
 - the operation is intentionally omitted from the MCP surface — attachments,
-  webhooks, admin/user management, imports/exports, and entity-level
+  webhooks, admin/user management, imports/exports, entity-level
   destructive ops (`delete_board`, `delete_card`, `delete_list`,
-  `remove_member`); or
+  `remove_member`), and whole-checklist removal
+  (`DELETE /api/boards/:boardId/cards/:cardId/checklists/:checklistId`, which
+  cascades the checklist's items — the MCP surface carries only the
+  item-scoped delete, so emptying a duplicate through it leaves the empty
+  shell on the card); or
 - the MCP server is unavailable, or the task targets a different WeKan
   instance than the lab's.
 
@@ -215,7 +221,7 @@ Every script in `scripts/` uses this convention. `auth.py` validates the token b
 - `auth.py` — `WekanSession` wrapping a pre-obtained bearer token from `WEKAN_TOKEN`; validates by fetching `/api/user` on init and exposes `session.userId` for the other scripts.
 - `boards_crud.py` — list, get, create (with owner + color), copy, export, delete boards; add board members with correct role.
 - `lists_swimlanes_cards_crud.py` — create list + swimlane, create card, move card between lists, update fields, delete.
-- `checklists_comments.py` — add checklist, add items, toggle item state, add comment.
+- `checklists_comments.py` — add checklist, add items, toggle item state, delete a whole checklist (the cascade route), add comment.
 - `webhook_receiver.py` — minimal Flask receiver that returns 200 immediately, verifies optional token, dispatches on activity type. Requires `flask`.
 - `attachments.py` — list attachments on a board, upload a file to a card, download an attachment, delete. Uses `api.py`-style routes for the current WeKan version.
 

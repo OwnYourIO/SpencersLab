@@ -179,8 +179,39 @@ def test_c05_card_asks_already_served_and_routable(catalog, model_id):
 
 # --- AC2: no-phantom drift arm -----------------------------------------------
 
+# [2026-12-07 cf-178 owner ruling D35, dated] Model ids the retirement record
+# covers that NO live peer advertises. Their catalog rows stay on purpose: a
+# runner literal that still asks for the retired public id must answer a loud
+# unknown-model refusal at the router rather than land silently on a lane with a
+# different context window. They are registered BY DECISION, so the no-phantom
+# arm must not report them — and the set is derived (record ids minus everything
+# a live hop advertises) and compared against this literal, so a row that loses
+# its provider without a ruling of its own reddens here instead of joining the
+# allowlist quietly.
+CF178_D35_UNROUTABLE_IDS = frozenset({"qwen3.8-flash-next-radiance"})
 
-def test_c05_no_phantom_catalog_entries(catalog):
+
+def _d35_unroutable_ids() -> frozenset:
+    """Ids from the retired hop's record that no peer in the live gpu render
+    advertises any more. Derived from both sides, so it empties itself if the
+    owner ever gives the id a provider again (and the comparison against the
+    dated literal then forces this file to be re-aimed deliberately)."""
+    record = L.radiance_peers_evidence()
+    live = {mid for hop in (L.rendered_config("gpu").get("peers") or {}).values()
+            for mid in (hop.get("models") or [])}
+    return frozenset(record["models_allowed"]) - live
+
+
+def _phantom_rows(catalog: dict) -> list:
+    """Catalog rows no serving authority can route (the strings name the reason).
+
+    Serving authorities, all read live: the gpu-ai render's own models + aliases,
+    the strata hop, the vllm hop (empty since the cf-143 C01 disable), the q27
+    hop and every resting-lane hop, each hop's wire ids from ITS evidence file
+    (D13 per-key single source) with the rendered list asserted equal to it — so
+    an allowlist cannot outlive a removed peer silently: delete a hop and its
+    rows fall back to phantom-red here. Extracted from the arm so the control arm
+    can inject a violation and prove the checker is not vacuous (F16)."""
     served, aliases = _render_surface()
     peers_routed = set(S.strata_peers_evidence()["models_allowed"])
     # cf-105 C03: the vllm peer is a second serving authority. Its models
@@ -193,24 +224,26 @@ def test_c05_no_phantom_catalog_entries(catalog):
     vllm_wire = set(((L.rendered_config("gpu-ai").get("peers") or {}).get("vllm") or {}).get("models") or [])
     vllm_routed = {k for k, e in catalog.items()
                    if k in vllm_wire or (e or {}).get("modelID") in vllm_wire}
-    # cf-143 C05: peers.radiance is the third serving authority, the same
-    # leg read from the RENDER: its models list names the served wire id
-    # qwen3.8-flash-next-radiance, and the trio rows ride it as key or
-    # modelID carrier (the D7 class-alias pattern mirrors cf-105's D6/D10 —
-    # the wire id serves once, -urgent/-low are body.priority variants of
-    # the same model). Empties with the peer the same way; rows that
-    # outlive a removed peer fall back to phantom-red.
-    # cf-143 C15 RE-PIN (designed-RED until the q27 peer lands): the
-    # allowlist is the UNION of the two radiance peers' wire lists, read
-    # from THEIR evidence files (D13 per-key single source — the q27 trio
-    # rows must route via peers.radiance-q27, and without this union they
-    # would phantom-RED at dev's commit; the render-vs-evidence conformance
-    # is pinned by the parity wave-leg and the q27 per-peer legs, so
-    # routing through the evidence cannot outlive a removed peer silently).
-    # cf-160 C02: the radiance serving authorities live in the GPU render now.
-    rad_wire = set(((L.rendered_config("gpu").get("peers") or {}).get("radiance") or {}).get("models") or [])
-    rad_routed = {k for k, e in catalog.items()
-                  if k in rad_wire or (e or {}).get("modelID") in rad_wire}
+    # cf-143 C05 opened peers.radiance as a third serving authority and cf-160
+    # C02 moved it to the gpu render; cf-178 ruling D26 split its evidence's
+    # models_allowed (union, history) from models_must_include (present tense).
+    # [2026-12-07 cf-178 owner ruling D35, dated — THE HOP IS RETIRED]: the key
+    # must be ABSENT (two providers of one bare id leave it with no unqualified
+    # route at all — internal/router/peer.go:177-185 at the pinned build), so
+    # this leg no longer reads a radiance authority. What the leg used to
+    # guarantee — that the retired trio keeps a catalog row and so fails loud
+    # rather than phantom — moves to the dated CF178_D35_UNROUTABLE_IDS allowlist
+    # below, derived from the same record; the honest id itself is routed by the
+    # surviving lane hop and is covered by the resting-lane loop.
+    d35_unroutable = _d35_unroutable_ids()
+    assert d35_unroutable == CF178_D35_UNROUTABLE_IDS, (
+        f"the provider-less radiance ids {sorted(d35_unroutable)} left the dated allowlist "
+        f"{sorted(CF178_D35_UNROUTABLE_IDS)} — an id that lost its provider needs a ruling and a "
+        "re-pin of this constant (cf-178 D35), and an id that got one back needs this leg retired"
+    )
+    L.retired_peer_absent(L.rendered_config("gpu").get("peers") or {}, L.radiance_peers_evidence())
+    d35_rows = {k for k, e in catalog.items()
+                if k in d35_unroutable or (e or {}).get("modelID") in d35_unroutable}
     q27_ev = L.radiance_q27_peers_evidence()
     q27_wire = set(q27_ev["models_allowed"])
     q27_rendered = ((L.rendered_config("gpu").get("peers") or {}).get("radiance-q27") or {}).get("models") or []
@@ -221,15 +254,15 @@ def test_c05_no_phantom_catalog_entries(catalog):
     )
     q27_routed = {k for k, e in catalog.items()
                   if k in q27_wire or (e or {}).get("modelID") in q27_wire}
-    # cf-radiance C05 landing round (D19): the two RESTING lanes' peers join as
-    # the fourth and fifth serving authorities, the q27 idiom verbatim — wire
-    # ids from each lane's OWN evidence file (D13 per-key single source) with
-    # the rendered peer list asserted equal to it, so the allowlist cannot
-    # outlive a removed peer silently: delete a lane's peers block and its trio
-    # falls back to phantom-red here. Resting posture is deliberate — a peers
-    # entry is an authority, not an endpoint; while the lane rests at replicas 0
-    # the hop answers 502-loud (D20's accepted consequence), and the rows are
-    # routed only through the owner's explicit opt-in.
+    # cf-radiance C05 landing round (D19): the RESTING lanes' peers join as
+    # serving authorities, the q27 idiom verbatim — wire ids from each lane's
+    # OWN evidence file (D13 per-key single source) with the rendered peer list
+    # asserted equal to it, so the allowlist cannot outlive a removed peer
+    # silently: delete a lane's peers block and its trio falls back to
+    # phantom-red here. Resting posture is deliberate — a peers entry is an
+    # authority, not an endpoint; while the lane rests at replicas 0 the hop
+    # answers 502-loud (D20's accepted consequence), and the rows are routed
+    # only through the owner's explicit opt-in.
     resting_routed = set()
     # [2026-12-08 cf-161 D40, dated: the loop reads EVIDENCED_RADIANCE_LANES —
     # resting five plus the boot-now eighth, which owns an evidence file but is
@@ -245,9 +278,9 @@ def test_c05_no_phantom_catalog_entries(catalog):
     for lane in L.EVIDENCED_RADIANCE_LANES:
         lane_ev = L.radiance_lane_peers_evidence(lane)
         lane_wire = set(lane_ev["models_allowed"])
-        # cf-161 C03: all three resting lanes (the rebased radiance-q27-i4r
-        # included) are gpu-homed now — U-6's un-homed special case is retired
-        # with the rebase, so every resting hop reads from the gpu render.
+        # cf-161 C03: all resting lanes are gpu-homed now — U-6's un-homed
+        # special case is retired with the rebase, so every resting hop reads
+        # from the gpu render.
         lane_rendered = ((L.rendered_config("gpu").get("peers") or {}).get(lane) or {}).get("models") or []
         assert lane_rendered == lane_ev["models_allowed"], (
             f"C05/D19: peers.{lane}.models {lane_rendered!r} != its evidence {lane_ev['models_allowed']} "
@@ -258,7 +291,7 @@ def test_c05_no_phantom_catalog_entries(catalog):
     phantoms = []
     for key in sorted(catalog):
         if (key in served or key in aliases or key in peers_routed or key in vllm_routed
-                or key in rad_routed or key in q27_routed or key in resting_routed):
+                or key in d35_rows or key in q27_routed or key in resting_routed):
             continue
         if key.endswith(WORKLOAD_ALIAS_SUFFIXES):
             continue
@@ -266,10 +299,59 @@ def test_c05_no_phantom_catalog_entries(catalog):
             phantoms.append(f"{key} (ruled out in the 2026-10-24 replan — C05 deletes it)")
         else:
             phantoms.append(f"{key} (not served by the gpu-ai render)")
+    return phantoms
+
+
+def test_c05_no_phantom_catalog_entries(catalog):
+    """C05 AC2: the provider catalog registers nothing no authority can route,
+    apart from the ruled-out set and the dated cf-178 D35 provider-less trio."""
+    phantoms = _phantom_rows(catalog)
     assert not phantoms, (
         "catalog names ids nothing serves — C05 AC2 (no entry for a model that "
         "does not serve): " + "; ".join(phantoms)
     )
+
+
+def test_c05_control_injected_violations_are_flagged(catalog):
+    """F16 land-assert for the arm above, on both of its live halves.
+
+    (1) an invented catalog row no authority routes must come back flagged — the
+    checker cannot be vacuous; (2) the dated D35 allowlist must refuse an id that
+    silently loses its provider, proven by patching the retirement record in this
+    process only (the shipped file is never touched)."""
+    injected = "cf178-injected-phantom-id"
+    fake = dict(catalog)
+    fake[injected] = {"name": "cf178 injected", "modelID": injected, "limit": {"context": CTX}}
+    flagged = _phantom_rows(fake)
+    assert any(injected in row for row in flagged), (
+        f"the invented unroutable row {injected!r} was not flagged ({flagged}) — the no-phantom "
+        "checker is vacuous and AC2 protects nothing"
+    )
+    assert not any("cf-178" in row or "radiance" in row for row in flagged), (
+        f"injecting one row also flagged the ruled radiance trio: {flagged}"
+    )
+
+    import llama_swap_testlib as real_l
+
+    real_loader = real_l.radiance_peers_evidence
+    try:
+        real_l.radiance_peers_evidence = lambda: {
+            **real_loader(),
+            "models_allowed": list(real_loader()["models_allowed"]) + ["cf178-lost-provider-id"],
+        }
+        try:
+            _phantom_rows(catalog)
+        except AssertionError as exc:
+            assert "cf178-lost-provider-id" in str(exc), (
+                f"the D35 allowlist leg failed for the wrong reason: {exc}"
+            )
+        else:
+            pytest.fail("a provider-less id outside the dated allowlist was accepted — the D35 "
+                        "leg cannot fire")
+    finally:
+        real_l.radiance_peers_evidence = real_loader
+    # and the shipped tree is back to passing through the same helper
+    assert not _phantom_rows(catalog)
 
 
 def test_c05_removed_ids_never_return(catalog):

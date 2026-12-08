@@ -77,7 +77,14 @@ Verified against WeKan v9.99 (`server/rulesHelper.js`, `server/models/rules.js`)
   automation covers both paths.
 - Rules fire **asynchronously** (roughly 1–2 s after the activity) and are
   **never retroactive** — existing cards need a per-card backfill
-  (`add_checklist`), the rule only covers future events.
+  (`add_checklist`), the rule only covers future events. That sentence is
+  about cards that ALREADY exist: a card you are creating now on a board whose
+  createCard rule provisions the standard sets needs no `add_checklist` call
+  (the creation law is the `boards` skill's Board facts — cited, not
+  restated). A hand-added duplicate is recovered only on the REST side:
+  `DELETE /api/boards/:boardId/cards/:cardId/checklists/:checklistId` removes
+  the whole checklist and cascades its items (the MCP surface offers the
+  item-scoped delete alone, which leaves the emptied shell behind).
 
 Recipes proven on the AI-Dev board:
 

@@ -6,7 +6,6 @@ description: >
   parallel.
 mode: all
 name: 7a-docs-user
-model: gpu-ai/qwen3.8-flash-next-radiance
 temperature: 0.3
 permission:
   read: allow

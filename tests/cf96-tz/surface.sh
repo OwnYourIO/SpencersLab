@@ -227,7 +227,7 @@ if want t3; then
     fail "t3[C09 AC4, cf-126 content re-pin]: the gate grew a displayed-stamp formatter — the gate is epoch-only by construction (OQ4 ruling); the quadruple filter edit must not carry stamp machinery in"
   fi
   grep -qF '$(date +%s%3N)' "$BOARDS_SRC" \
-    || fail "t3[C09 AC4]: the boards no-op-marker recipe must keep the epoch-ms inline (`$(date +%s%3N)`) — pipelineNoop.at stays epoch-ms by definition"
+    || fail "t3[C09 AC4]: the boards no-op-marker recipe must keep the epoch-ms inline (\`\$(date +%s%3N)\`) — pipelineNoop.at stays epoch-ms by definition"
   grep -qF 'Date.now()' "$LOCKS" \
     || fail "t3[C09 AC4]: Date.now() pass-throughs must survive the stamp pass (instants)"
   grep -qF 'mtimeMs' "$LOCKS" \

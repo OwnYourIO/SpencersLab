@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# boards skill — Lifecycle vocabulary (cf-124 re-cut: 13 items, the nine-stage
-# blank default), Stage map, blank defaults, HITL alignment, transitions,
-# cutover (orig. 2026/2026-10-cf-96-feat-dep-tracking-card-pickup, C07).
+# boards skill — Lifecycle vocabulary (owner ruling 2026-12-06 as landed by
+# cf-178 C02: 12 items, the eight-name blank default), Stage map, blank
+# defaults, HITL alignment, transitions, cutover (orig.
+# 2026/2026-10-cf-96-feat-dep-tracking-card-pickup, C07).
 #
 # Pins chunks/C01.md "## Tests" over .rulesync/skills/boards/
-# SKILL.md (+ regenerated mirror). The 13 names in card order are cf-124 C01
-# Task 1's literal list — the batched round is folded (OQ6 user verbatim), so
-# this suite MAY pin the exact list; a checklist renders card order, ORDER
+# SKILL.md (+ regenerated mirror). The 12 names in card order are the ruled
+# list (DECISIONS D13 rulings 2+3), so this suite MAY pin the exact list; a
+# checklist renders card order, ORDER
 # MATTERS, and the engine/artifact copy from the skill's landed text (never
 # retype from memory — the chunk's own note).
 #
@@ -14,8 +15,8 @@
 #  `Pre Research|Post Research|Single Session|Lifecycle` pins):
 #   - tests/agent-board-coord/rulesync-surface.sh c11/c18 — re-pinned with
 #     this suite in the cf-124 C01 wave (same generation on both surfaces).
-#   - tests/agent-board-coord/agents-md.sh c9 — re-pinned to the 13-item
-#     AGENTS.md paragraph in the same wave (cf-124 C01 T4 moves it).
+#   - tests/agent-board-coord/agents-md.sh c9 — re-pinned with this suite in
+#     the same wave (the AGENTS.md paragraph moves with the skill text).
 #   - tests/agent-dev-deploy/surface.sh — cites `Deploy`/`Lifecycle`
 #     wording; the rename to `Deployment` keeps every `Deploy` needle as a
 #     substring → verify at C07 landing, no re-pin expected.
@@ -28,10 +29,10 @@
 #   - tests/wekan-board-provision/fixtures/* + tests/cf90-ledger/readback-
 #     runbook.md — name the CHECKLIST (word `Lifecycle`) only → survives.
 #
-# Red posture (cf-124): t1/t2/t3/t6 DESIGNED RED until C01 dev lands the
-# 13-item generation (the current skill still carries the 11-item list and
-# the seven-stage default; verified at the cutover re-pin). t4/t5/t7 stay
-# green unchanged — their surfaces survive the vocabulary move.
+# Red posture: every arm is a live pin of the landed generation — a red names a
+# regression (or a fresh owner ruling that has not been re-pinned here yet).
+# t4/t5/t7 never named a vocabulary count, so the 2026-12-06 move left them
+# green untouched.
 #
 # Usage:
 #   bash tests/cf96-lifecycle/surface.sh            # t1..t7
@@ -63,17 +64,20 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 TMP=$(mktemp -d /tmp/opencode/cf96-lifecycle-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
 trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
 
-# The 13 canonical names, card order (cf-124 C01 Task 1's landed list, verbatim:
-# the two gated leading stages FIRST, `Single Session` still in the OPT-IN pair's
-# place, `Human in the Loop` LAST). This ONE list is the suite's whole vocabulary
+# The 12 canonical names, card order (the owner's 2026-12-06 ruling as landed
+# by cf-178 C02: the merged `Kickoff (rename + worktree)` LEADS as one gate,
+# `Pre Plan Research`/`Post Plan Research` sit either side of `Planning`,
+# `Single Session` last, and neither `Human in the Loop` nor `Follow-up cards
+# created` is a stage any more). This ONE list is the suite's whole vocabulary
 # pin: t1 (bullet + Stage map), t3 (HITL mirror) and t6's framing all read it, so
 # a vocabulary ruling that moves a name is a one-line re-pin here, never a hunt.
 cat >"$TMP/parse.py" <<'PY'
 import re, sys
 
-STAGES = ["Session Rename", "Worktree Creation", "Exploration", "Agent Decides Research",
-          "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review",
-          "Deployment", "Single Session", "Follow-up cards created", "Human in the Loop"]
+STAGES = ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
+          "Pre Plan Research", "Planning", "Post Plan Research", "Test Writing",
+          "Chunk Development", "Chunk Review", "Final Review", "Deployment",
+          "Single Session"]
 
 def bullet(text, label):
     """The `**label**` bullet text, wrapped lines included, up to the next
@@ -105,9 +109,9 @@ def stage_rows(text):
     return rows
 PY
 
-# --- t1: the 13 items in card order, checklist + Stage map (C01 AC1) -----------------
+# --- t1: the 12 items in card order, checklist + Stage map (C01 AC1) -----------------
 if want t1; then
-  python3 - "$TMP/parse.py" "$SRC" <<'PY' || fail "t1[cf-124 C01 AC1]: the 13-item order pins failed (reason above)"
+  python3 - "$TMP/parse.py" "$SRC" <<'PY' || fail "t1[cf-124 C01 AC1, re-pinned cf-178 C02]: the 12-item order pins failed (reason above)"
 import sys
 sys.path.insert(0, ".")
 ns = {}
@@ -116,15 +120,15 @@ text = open(sys.argv[2]).read()
 b = ns["bullet"](text, "Lifecycle")
 names = ns["checklist_names"](b)
 if names is None:
-    print("t1: the Lifecycle bullet carries no `a` | `b` | … item run — C01 Task 1's 13 named items must render as the checklist line (designed red before C01 dev)"); sys.exit(1)
+    print("t1: the Lifecycle bullet carries no `a` | `b` | … item run — the checklist must render as the pipe-separated line (owner ruling 2026-12-06, landed by cf-178 C02)"); sys.exit(1)
 if names != ns["STAGES"]:
-    print(f"t1: Lifecycle items are {names}, want the 13 in card order {ns['STAGES']} — order matters (card order), `Session Rename` FIRST, `Worktree Creation` second (OQ1 genuine gates), `Human in the Loop` LAST (C01 AC1)"); sys.exit(1)
+    print(f"t1: Lifecycle items are {names}, want the 12 in card order {ns['STAGES']} — order matters (card order), `Kickoff (rename + worktree)` FIRST as one merged gate, `Pre Plan Research` before and `Post Plan Research` after `Planning`, `Single Session` last, and neither `Human in the Loop` nor `Follow-up cards created` is a stage (C01 AC1 as re-ruled 2026-12-06)"); sys.exit(1)
 rows = ns["stage_rows"](text)
 if rows is None:
     print("t1: no Stage map table found"); sys.exit(1)
 got = [r[0] for r in rows]
 if got != ns["STAGES"]:
-    print(f"t1: Stage map rows are {got} — the map must have EXACTLY these 13 rows in this order (AC2: one row per stage, the two new stages at the TOP)"); sys.exit(1)
+    print(f"t1: Stage map rows are {got} — the map must have EXACTLY these 12 rows in this order (AC2: one row per stage, the merged kickoff row at the TOP, the two research-round rows either side of Planning)"); sys.exit(1)
 print("ok")
 PY
   # old 8-item vocabulary survives ONLY inside the transition/cutover text:
@@ -139,15 +143,37 @@ if m:
             print(f"stage map still carries a bare `{badrow}` row — the new map names are the rows; legacy names may live only in the transition/cutover prose"); sys.exit(1)
 print("ok")
 PY
-  ok "t1[cf-124 C01 AC1]: Lifecycle checklist + Stage map carry EXACTLY the 13 items in card order, Session Rename first, Human in the Loop last; old row names gone from the map"
+  # The two retired leading names and the two dropped trailing names may not
+  # re-enter the Stage map as rows: the bullet check above reads the checklist,
+  # this one reads the map, and a re-added row would resurrect a retired gate.
+  python3 - "$TMP/parse.py" "$SRC" <<'PY' || fail "t1[cf-178 C02 negative]: a retired stage name is back as a Stage-map row or a checklist item (reason above)"
+import sys
+sys.path.insert(0, ".")
+ns = {}
+exec(open(sys.argv[1]).read(), ns)
+text = open(sys.argv[2]).read()
+retired = ("Session Rename", "Worktree Creation", "Follow-up cards created", "Human in the Loop")
+rows = [r[0] for r in (ns["stage_rows"](text) or [])]
+leak = [n for n in retired if n in rows]
+if leak:
+    print(f"stage map rows {leak} — ruling 3 dropped these from the stage vocabulary; they may live only in transition prose"); sys.exit(1)
+leak = [n for n in retired if n in ns["checklist_names"](ns["bullet"](text, "Lifecycle"))]
+if leak:
+    print(f"Lifecycle checklist items {leak} — same reason"); sys.exit(1)
+print("ok")
+PY
+  ok "t1[cf-124 C01 AC1, re-pinned cf-178 C02]: Lifecycle checklist + Stage map carry EXACTLY the 12 ruled items in card order, the merged kickoff stage first, Single Session last; the four retired names are gone from both"
 fi
 
-# --- t2: the blank defaults (C01 T1 / AC3: the NINE-stage loop) ----------------------
+# --- t2: the blank defaults (C01 T1 / AC3: the eight-name loop) ----------------------
 # OQ3/D16: the two-member OPT-IN sentence (Deployment + Single Session) is the
 # shipped law the owner kept — `Deployment` staying out of the default is
-# pinned here as the banned member AND by t4's Deployment-row needle.
+# pinned here as the banned member AND by t4's Deployment-row needle. The
+# owner's 2026-12-06 ruling reinstated the two research rounds but kept them
+# OUT of the default, because the default's `Agent Decides Research` decides
+# their timing for it.
 if want t2; then
-  python3 - "$SRC" <<'PY' || fail "t2[cf-124 C01 AC3]: the blank-default pins failed (reason above)"
+  python3 - "$SRC" <<'PY' || fail "t2[cf-124 C01 AC3, re-pinned cf-178 C02]: the blank-default pins failed (reason above)"
 import re, sys
 text = open(sys.argv[1]).read()
 flat = re.sub(r"\s+", " ", text)
@@ -158,22 +184,26 @@ for m in re.finditer(r"Default when nothing is checked", flat):
         default = seg
         break
 if default is None:
-    print("t2: no 'Default when nothing is checked' passage naming Exploration…Final Review — the blank-Lifecycle default must be the NINE-stage list (D16/OQ2: Session Rename, Worktree Creation, Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review; designed red before C01 dev)"); sys.exit(1)
-order = ["Session Rename", "Worktree Creation", "Exploration", "Agent Decides Research",
+    print("t2: no 'Default when nothing is checked' passage naming Exploration…Final Review — the blank-Lifecycle default must be the eight-name standard loop (D16/OQ2 as re-ruled 2026-12-06: Kickoff (rename + worktree), Exploration, Agent Decides Research, Planning, Test Writing, Chunk Development, Chunk Review, Final Review)"); sys.exit(1)
+order = ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research",
          "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review"]
 pos = [default.find(n) for n in order]
 if -1 in pos or pos != sorted(pos):
-    print(f"t2: the nine-stage default list is missing members or out of order in: {default[:400]}"); sys.exit(1)
+    print(f"t2: the eight-name default list is missing members or out of order in: {default[:400]}"); sys.exit(1)
 # The enumeration span runs from the first default stage to the LAST default stage
 # named after the eighth (never to a later 'Final Review' in the HITL sentence).
 end = default.find("Final Review", pos[-1])
 span = default[pos[0]:end + len("Final Review")]
-for banned in ("Pre Research", "Post Research", "Single Session", "Deployment",
+for banned in ("Pre Plan Research", "Post Plan Research", "Single Session", "Deployment",
                "Follow-up cards created", "Human in the Loop"):
     if banned in span:
-        print(f"t2: the default enumeration contains {banned!r} — the blank default is EXACTLY the nine: `Deployment` and `Single Session` stay OPT-IN (D16, the owner's own decline of card #124's ask) and the two trailing checklist names are stages, not defaults (plan Tests negative pin)"); sys.exit(1)
-if not re.search(r"Agent Decides Research.{0,120}(instead|rather than|replaces|not Pre|excluding Pre|— no Pre|without Pre|Pre Research)", default):
-    print("t2: the default passage must state that Agent Decides Research stands in for Pre/Post Research (OQ14/blank-default wording)"); sys.exit(1)
+        print(f"t2: the default enumeration contains {banned!r} — the blank default is EXACTLY the eight: `Deployment` and `Single Session` stay OPT-IN (D16, the owner's own decline of card #124's ask) and the reinstated research rounds stay out because the default's `Agent Decides Research` fixes their timing (plan Tests negative pin)"); sys.exit(1)
+if not re.search(r"eight names|eight stage names", default, re.I):
+    print("t2: the default passage must say the list is EIGHT names (the merged kickoff row folded two gate names into one; no leg was dropped)"); sys.exit(1)
+if not re.search(r"nine legs", default, re.I):
+    print("t2: the eight-name list must be stated as the same NINE LEGS D16/OQ2 defaulted — the equivalence is what stops 'eight' reading as a dropped stage"); sys.exit(1)
+if not re.search(r"Agent Decides Research.{0,200}(instead|rather than|replaces|decides their timing|not Pre|excluding Pre)", default):
+    print("t2: the default passage must state that Agent Decides Research decides the research timing the two reinstated rounds fix (cf-124's reasoning, left standing by the 2026-12-06 ruling)"); sys.exit(1)
 if not re.search(r"opt-?in", flat, re.I):
     print("t2: Single Session must be documented as OPT-IN (never in the blank default)"); sys.exit(1)
 if not re.search(r"[Dd]efault[^\n]{0,160}Final Review|Final Review[^\n]{0,160}default", text):
@@ -182,12 +212,12 @@ if re.search(r"Default: `Plan`", text):
     print("t2: the old HITL default sentence 'Default: `Plan`' survives — the rewrite replaces it with Final Review"); sys.exit(1)
 print("ok")
 PY
-  ok "t2[cf-124 C01 AC3]: blank-Lifecycle = the NINE-stage default list (Session Rename + Worktree Creation in, Deployment/Single Session out, Agent Decides instead of Pre/Post); blank-HITL = Final Review; Single Session opt-in"
+  ok "t2[cf-124 C01 AC3, re-pinned cf-178 C02]: blank-Lifecycle = the EIGHT-name default (merged kickoff in, Deployment/Single Session out, both research rounds out with Agent Decides Research deciding their timing), stated as the same nine legs; blank-HITL = Final Review"
 fi
 
-# --- t3: HITL mirrors the same 13 names + the after-step stop (C01 AC1; was C07 T4 / AC3) --
+# --- t3: HITL = Lifecycle minus the kickoff stage + the after-step stop (C01 AC1; was C07 T4 / AC3) --
 if want t3; then
-  python3 - "$SRC" "$TMP/parse.py" <<'PY' || fail "t3[cf-124 C01]: the HITL alignment pins failed (reason above)"
+  python3 - "$SRC" "$TMP/parse.py" <<'PY' || fail "t3[cf-124 C01, re-pinned cf-178 C02]: the HITL alignment pins failed (reason above)"
 import re, sys
 sys.path.insert(0, ".")
 ns = {}
@@ -195,13 +225,20 @@ exec(open(sys.argv[2]).read(), ns)
 text = open(sys.argv[1]).read()
 b = ns["bullet"](text, "Human in the Loop")
 names = ns["checklist_names"](b)
-if names != ns["STAGES"]:
-    print(f"t3: HITL items are {names} — the batched round mirrors the SAME 13 Lifecycle names (cf-124 C01) (derived from the card's HITL-matches-Lifecycle + OQ6 keep-Single-Session; recorded in DECISIONS)"); sys.exit(1)
+# The mirror law (owner ruling 2026-12-06, ruling 3): HITL is the Lifecycle
+# stage names that can be human stops — Lifecycle minus the merged kickoff
+# stage, because kickoff plumbing is not a stop. The checklist itself stays:
+# it is what supplies the run's stop points.
+want = ns["STAGES"][1:]
+if names != want:
+    print(f"t3: HITL items are {names} — want Lifecycle minus `Kickoff (rename + worktree)` ({want}): the same card order, the kickoff stage absent, nothing else dropped (the 13-name mirror's Lifecycle half was reversed by the owner's 2026-12-06 ruling)"); sys.exit(1)
+if names and names[0] == "Kickoff (rename + worktree)":
+    print("t3: the kickoff stage is back in the HITL mirror — kickoff plumbing is never a human stop"); sys.exit(1)
 if not re.search(r"even if", b or "", re.I) or not re.search(r"AFTER", b or "", re.I):
     print("t3: the HITL bullet must keep the stop rule 'the checked item stops the run AFTER that step (even if a later stage is skipped)' — C07 T4"); sys.exit(1)
 print("ok")
 PY
-  ok "t3[cf-124 C01]: HITL = the same 13 names in order + the AFTER-that-step-even-if-skipped stop rule"
+  ok "t3[cf-124 C01, re-pinned cf-178 C02]: HITL = the 11 Lifecycle-minus-kickoff names in order (kickoff absent) + the AFTER-that-step-even-if-skipped stop rule"
 fi
 
 # --- t4: row semantics — Single Session, Chunk Review, Chunk Development (C07 T2 / AC4) --
@@ -226,11 +263,15 @@ need("Deployment", "push|pipeline-push-pr")
 print("ok")
 PY
   grep -qE '`Final Review`.*planning-tier|planning-tier.*Final Review|Final Review[^\n]*planning tier' "$SRC" \
-    || fail "t4[C07 T2]: the Final Review row must keep the planning-tier model note (today's `Review` row semantics carry over)"
+    || fail "t4[C07 T2]: the Final Review row must keep the planning-tier model note (today's \`Review\` row semantics carry over)"
   ok "t4[C07 AC4]: Single Session preserved-semantics row, OQ15 checked-stages-only on the two chunk rows, Exploration/ADR/Deployment rows pinned"
 fi
 
 # --- t5: the legacy-Research transition + legacy HITL mapping (C07 T5) -----------------
+# The transition's right-hand column names the reinstated round stages: the
+# owner's 2026-12-06 ruling put `Pre Plan Research`/`Post Plan Research` back in
+# the vocabulary, so a legacy card's timing answers now map ONTO real stages
+# instead of names that only existed as transition prose.
 if want t5; then
   python3 - "$SRC" <<'PY' || fail "t5[C07 AC4]: the transition-rule pins failed (reason above)"
 import re, sys
@@ -240,7 +281,7 @@ if not sec:
     print("t5: no Transition section (C07 T5 rewrites the existing one — designed red before C07 dev)"); sys.exit(1)
 s = sec.group(0)
 flat = re.sub(r"\s+", " ", s)
-for pair in (("Before Planning", "Pre Research"), ("After Planning", "Post Research"),
+for pair in (("Before Planning", "Pre Plan Research"), ("After Planning", "Post Plan Research"),
              ("Agent Decides", "Agent Decides Research")):
     if pair[0] not in flat or pair[1] not in flat:
         print(f"t5: the transition maps {pair[0]} → {pair[1]} in the NEW names — pair not co-located"); sys.exit(1)
@@ -248,7 +289,7 @@ if not re.search(r"time[sd]? (the )?research|only time|never gate", flat, re.I):
     print("t5: the timing-only law (checked items time research, never gate stages) must survive the rewrite"); sys.exit(1)
 if not re.search(r"stage list.{0,80}(default|standard)|default.{0,80}(new names|standard)", flat, re.I):
     print("t5: such a card's stage list = the standard default loop IN THE NEW NAMES (C07 T5)"); sys.exit(1)
-for pair in (("Plan", "Planning"), ("PR", "Deployment"), ("Research", "Pre Research")):
+for pair in (("Plan", "Planning"), ("PR", "Deployment"), ("Research", "Pre Plan Research")):
     if not re.search(re.escape(pair[0]) + r"\s*(→|->|maps? to\b|becomes\b|rides\b)[^\n]{0,40}" + re.escape(pair[1]), s):
         print(f"t5: the legacy-HITL mapping {pair[0]}→{pair[1]} is missing (best-guess mapping stands per DECISIONS)"); sys.exit(1)
 # NO Single-Session transition rule (OQ6 keeps the item; nothing migrates)
@@ -263,12 +304,13 @@ PY
   ok "t5[C07]: transition rule rewritten in the new names (timing-only), legacy HITL mapping pinned, no Single-Session transition rule"
 fi
 
-# --- t6: the board-side cutover section + the cf-124 artifact (C01 T1/T3; was C07 T6 / AC5) ----
+# --- t6: the board-side cutover section + the current artifact (C01 T1/T3; was C07 T6 / AC5) ----
 # The rules-import artifact is a RULES envelope — {"rules": [ one createCard
-# rule ]} whose extraActions carry the checklist adds and the single
-# `checkItem` ACTION (Model(s) -> Qwen Dense, D17: the artifact stays
-# vocabulary + one check). It is NOT a wekan-board-snapshot: a `schema` key
-# here would belong to a fixture, never to an import file. The cutover
+# rule ]} whose extraActions carry the checklist adds. Since the owner's
+# 2026-12-06 ruling it carries NO `checkItem` action at all: the pre-ticked
+# Model(s) default that cf-106/cf-124 shipped is gone, nothing arrives checked,
+# and the blank defaults govern. It is NOT a wekan-board-snapshot: a `schema`
+# key here would belong to a fixture, never to an import file. The cutover
 # section cites the artifact by path; this leg follows the citation and
 # checks the file itself at the strictness the cutover posture always had.
 if want t6; then
@@ -286,18 +328,20 @@ sec = re.search(r"(?ms)^#{2,3}[^\n]*cutover[^\n]*\n(.*?)(?=^#{1,4} |\Z)", text)
 if not sec:
     print("t6: no Board-side cutover section"); sys.exit(1)
 s = re.sub(r"\s+", " ", sec.group(0))
-for tok in ("13", "Lifecycle", "Human in the Loop", "board-rules-v12.77", "backup", "createCard"):
+for tok in ("twelve", "eleven", "Lifecycle", "Human in the Loop", "board-rules-v12.99",
+            "zero", "checkItem", "backup", "createCard"):
     if tok not in s:
-        print(f"t6: the cutover section does not name {tok!r} — C01 T1: the section names the 13-item Lifecycle "
-              f"+ matching 13-item HITL + the v12.77 rules-import artifact (C01 T3 produces it) + backup-first, "
-              f"human-only apply (designed red before C01 dev)"); sys.exit(1)
-m = re.search(r"([.\w/-]*board-rules-v12\.77[\w.-]*\.json)", s)
+        print(f"t6: the cutover section does not name {tok!r} — the section names this generation's "
+              f"twelve-name Lifecycle + eleven-name Human in the Loop, the v12.99 rules-import artifact, "
+              f"its ZERO checkItem extras (nothing arrives checked), and backup-first, human-only apply"); sys.exit(1)
+m = re.search(r"([.\w/-]*board-rules-v12\.99[\w.-]*\.json)", s)
 if not m:
-    print("t6: no board-rules-v12.77 artifact path in the cutover section — the pointer must move off the "
-          "v12.65-dense citation onto the 13-item generation (designed red before C01 dev)"); sys.exit(1)
-if "/2026-11-cf-124-feat-checklist-locks-dependency/" not in m.group(1):
-    print(f"t6: the cutover section cites {m.group(1)!r} — the current-generation artifact lives in the cf-124 "
-          "plan folder; older citations stay as applied history (designed red before C01 dev)"); sys.exit(1)
+    print("t6: no board-rules-v12.99 artifact path in the cutover section — the pointer must name the "
+          "generation the vocabulary was re-issued for (the cf-140 v12.78 and cf-124 v12.77 citations "
+          "stay as applied history)"); sys.exit(1)
+if "/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/" not in m.group(1):
+    print(f"t6: the cutover section cites {m.group(1)!r} — the current-generation artifact lives in the "
+          "ticket that re-issued the vocabulary (cf-178 C02); older citations are applied history"); sys.exit(1)
 if not re.search(r"never agent|human-only|human owned|human-owned", s, re.I):
     print("t6: the never-agent-executed posture must survive the update"); sys.exit(1)
 
@@ -308,7 +352,7 @@ def check_artifact(path):
     art = json.load(open(path))
     if not (isinstance(art, dict) and isinstance(art.get("rules"), list)):
         return False, (f"the artifact is {type(art).__name__}, want the rules envelope with a `rules` list "
-                       "(C01 T3: the v12.77 envelope {\"rules\": [one createCard rule]})")
+                       "(C01 T3: the envelope {\"rules\": [one createCard rule]})")
     rules = art["rules"]
     if len(rules) != 1:
         return False, f"the envelope carries {len(rules)} rules, want exactly one createCard rule"
@@ -320,12 +364,10 @@ def check_artifact(path):
                       "is the {rules: [...]} envelope, and an agent feeding a snapshot to Rules -> Import JSON fails"
     acts = [rule.get("action") or {}] + list(rule.get("extraActions") or [])
     checks = [a for a in acts if a.get("actionType") == "checkItem"]
-    if len(checks) != 1:
-        return False, (f"the rule carries {len(checks)} checkItem actions, want exactly one "
-                       "(D17: the artifact is vocabulary + the single Model(s) -> Qwen Dense check; a second "
-                       "would promise a pre-check the inert upstream verb could never deliver)")
-    if not (checks[0].get("checklistName") == "Model(s)" and checks[0].get("checkItemName") == "Qwen Dense"):
-        return False, f"the one checkItem is {checks[0]}, want Model(s) -> Qwen Dense (the shipped default check)"
+    if checks:
+        return False, (f"the rule carries {len(checks)} checkItem action(s), want ZERO — the owner's "
+                       "2026-12-06 ruling drops the pre-checked Model(s) default (D18: the visible check is "
+                       "the human's to set, so the blank defaults govern and nothing arrives checked)")
     return True, ""
 
 
@@ -337,44 +379,44 @@ print("ok")
 PY
   # Controls FIRST (they hold whatever dev lands, and they prove the dev-facing
   # pin below is satisfiable and non-vacuous): a fabricated compliant
-  # envelope+section must PASS the checker; the same fabricate with a SECOND
-  # checkItem must be REJECTED (the plan's negative arm).
-  python3 - "$SRC" "$TMP/t6-boards-compliant.md" "$TMP/t6-art-compliant.json" "$TMP/t6-art-two-check.json" <<'PY'
+  # envelope+section must PASS the checker; the same fabricate with a RE-ADDED
+  # checkItem must be REJECTED (the zero-default-check posture's negative arm).
+  python3 - "$SRC" "$TMP/t6-boards-compliant.md" "$TMP/t6-art-compliant.json" "$TMP/t6-art-checked.json" <<'PY'
 import json, re, sys
 text = open(sys.argv[1]).read()
 sec = re.search(r"(?ms)^#{2,3}[^\n]*cutover[^\n]*\n(.*?)(?=^#{1,4} |\Z)", text).group(0)
 compliant = (
     "### Board-side cutover — human-owned, documented, never agent-executed\n\n"
-    "Aligning the live AI-Dev board with the 13-item design is runbook work: replace the Lifecycle items with "
-    "the 13 names, and the Human in the Loop items with the same 13 names, via the rules-import artifact "
-    "`.agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/board-rules-v12.77-13item.json` — the "
-    "createCard rule, vocabulary only, backup first, human-only apply; agents never mutate board checklists or "
-    "rule extras.\n")
+    "Aligning the live AI-Dev board with this generation is runbook work: replace the Lifecycle items with "
+    "the twelve names above, and the Human in the Loop items with the eleven stop-point names, via the "
+    "rules-import artifact `.agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/"
+    "board-rules-v12.99-research-rounds.json` — the createCard rule with zero checkItem extras, so nothing "
+    "arrives checked; backup first, human-only apply; agents never mutate board checklists or rule extras.\n")
 open(sys.argv[2], "w").write(text.replace(sec, compliant) if sec in text else text + "\n" + compliant)
-rule = {"title": "Std checklists + defaults (v12.77 · 13 items)",
+rule = {"title": "Std checklists + defaults (v12.99 · research rounds, no default check)",
         "trigger": {"activityType": "createCard"},
         "action": {"actionType": "addChecklistWithItems", "checklistName": "Model(s)",
                    "checklistItems": "Qwen Large,Qwen Dense,Qwen Flash,Local (gpu-ai)"},
         "extraActions": [
-            {"actionType": "checkItem", "checklistName": "Model(s)", "checkItemName": "Qwen Dense"},
             {"actionType": "addChecklistWithItems", "checklistName": "Services", "checklistItems": "x"},
             {"actionType": "addChecklistWithItems", "checklistName": "Type", "checklistItems": "feat"},
-            {"actionType": "addChecklistWithItems", "checklistName": "Lifecycle", "checklistItems": "Session Rename"},
+            {"actionType": "addChecklistWithItems", "checklistName": "Lifecycle",
+             "checklistItems": "Kickoff (rename + worktree)"},
             {"actionType": "addChecklistWithItems", "checklistName": "Human in the Loop",
-             "checklistItems": "Session Rename"}]}
+             "checklistItems": "Exploration"}]}
 json.dump({"rules": [rule]}, open(sys.argv[3], "w"))
 two = json.loads(json.dumps(rule))
-two["extraActions"].append({"actionType": "checkItem", "checklistName": "Type", "checkItemName": "feat"})
+two["extraActions"].append({"actionType": "checkItem", "checklistName": "Model(s)", "checkItemName": "Qwen Dense"})
 json.dump({"rules": [two]}, open(sys.argv[4], "w"))
 PY
   python3 "$TMP/t6_check.py" "$TMP/t6-boards-compliant.md" /unused "$TMP/t6-art-compliant.json" >/dev/null 2>&1 \
-    || { python3 "$TMP/t6_check.py" "$TMP/t6-boards-compliant.md" /unused "$TMP/t6-art-compliant.json"; fail "t6 control: a fabricated COMPLIANT cutover + v12.77 envelope failed its own pins — the dev-facing arm below is unsatisfiable (harness fault, report it)"; }
-  if python3 "$TMP/t6_check.py" "$TMP/t6-boards-compliant.md" /unused "$TMP/t6-art-two-check.json" >/dev/null 2>&1; then
-    fail "t6 control: an artifact with a SECOND checkItem PASSED — the single-check arm is inert (the plan's negative arm does not bite)"
+    || { python3 "$TMP/t6_check.py" "$TMP/t6-boards-compliant.md" /unused "$TMP/t6-art-compliant.json"; fail "t6 control: a fabricated COMPLIANT cutover + v12.99 envelope failed its own pins — the dev-facing arm below is unsatisfiable (harness fault, report it)"; }
+  if python3 "$TMP/t6_check.py" "$TMP/t6-boards-compliant.md" /unused "$TMP/t6-art-checked.json" >/dev/null 2>&1; then
+    fail "t6 control: an artifact with a RE-ADDED checkItem PASSED — the zero-default-check arm is inert (the negative arm does not bite)"
   fi
   python3 "$TMP/t6_check.py" "$SRC" "$ROOT" \
-    || fail "t6[cf-124 C01]: the cutover-section / artifact pins failed (reason above; designed red until C01 lands the 13-item cutover text and the cf-124 envelope)"
-  ok "t6[cf-124 C01 T1/T3]: cutover names the 13-item generation and cites the v12.77 artifact inside the cf-124 folder — which exists as the one-createCard rules envelope with exactly one checkItem (Model(s) -> Qwen Dense), backup gate and human-only apply intact; controls: a compliant fabrication passes and a second checkItem is rejected"
+    || fail "t6[cf-178 C02]: the cutover-section / artifact pins failed (reason above; the cutover must name the twelve/eleven generation, cite this ticket's v12.99 envelope, and that envelope must carry zero checkItem extras)"
+  ok "t6[cf-124 C01 T1/T3, re-pinned cf-178 C02]: cutover names the twelve-name Lifecycle + eleven-name HITL, cites the v12.99 artifact inside the cf-178 folder — which exists as the one-createCard rules envelope with ZERO checkItem actions (nothing arrives checked), backup gate and human-only apply intact; controls: a compliant fabrication passes and a re-added checkItem is rejected"
 fi
 
 # --- t7: mirror regenerated (C07 AC6) ---------------------------------------------------

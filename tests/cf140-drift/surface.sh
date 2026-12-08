@@ -6,9 +6,9 @@
 # This suite is the NEW pin home for C01: it does not edit the measured-red
 # suites (noop-marker N8, pipeline-models M8, agents-md c13/c7, provider-loops
 # t14/t6 stay ledgered; C01 dev re-pins N8 and adds the admit lines there per
-# the chunk's own tasks). d3 mirrors the N8 re-pin target state (worker frozen
-# at the radiance literal; the C17 end state: the dispatch file deleted by
-# Q-B, card-reconcile.md carrying the ruled row), d4 mirrors the M8-H pairing
+# the chunk's own tasks). d3 mirrors the N8 re-pin target state (the retired
+# worker row on the served literal; the C17 end state: the dispatch file deleted
+# by Q-B, card-reconcile.md carrying the ruled row), d4 mirrors the M8-H pairing
 # leg (the final six carrier set), d5 proves the cf-140 admit lines are what
 # let this ticket's own committed docs paths through the scope unions, and
 # d6 pins the dispatch file's Q-A ruled value for the transition window
@@ -16,19 +16,20 @@
 #
 # AC trace: d1[AC1 --check green] d2[AC2 source parity + AC3 dispatcher tokens
 # and contiguous runner-model shape] d3[AC4 loop-file mirror of the N8 re-pin
-# target: worker byte-frozen; the C17 end state (dispatch file deleted,
-# card-reconcile.md carrying the ruled row)] d4[AC5 the six-surface
+# target: the retired worker's rows + frozen BODY; the C17 end state (dispatch
+# file deleted, card-reconcile.md carrying the ruled row)] d4[AC5 the six-surface
 # runner-literal pairing — the final M8-H carrier set] d5[AC6 partial — the
 # cf-140 admit lines are present and load-bearing] d6[AC4 transition window:
 # the dispatch file's ruled value pinned while it exists (C01→C16); C17
 # retires the arm].
 #
-# Red posture: designed-red until C01 dev lands the overview.md merge + the
-# dispatch flip + the admit lines; d3's worker leg and d5's control machinery
-# are green at base (the worker file is already radiance; the controls prove
-# the checks bite). d6 is green from the C01 tip (the flip landed with the
-# file); after the C17 deletion the existence guard skips it — the pin dies
-# with the surface, never a false red at C17.
+# Red posture (measured at this tip, not inherited from the plan): d2/d3/d4 are
+# the C07 re-pin arms — they went red when the loop rows and the rules sentence
+# moved to the served id and green again when this suite's RUNNER constant moved
+# with them (cf178-loops S5 is the one-shared-truth guard for that moment). d5
+# is green, d6 skips itself because the dispatch file is gone (the pin died with
+# the surface, by design), and d1 runs rulesync generate --check where the tool
+# resolves; it reports skip rather than a verdict where it does not.
 #
 # Offline-deterministic text pins + the rulesync --check gate (report-only,
 # never a worktree generate — the C01 HARD PRECONDITION). No server, no board
@@ -46,7 +47,7 @@ LOOPD=".agents/loops/pipeline-dispatch.md"
 LOOPR=".agents/loops/card-reconcile.md"
 GATE_SUITE="tests/agent-board-coord/gate.sh"
 AGENTS_MD_SUITE="tests/agent-board-coord/agents-md.sh"
-RUNNER="gpu-ai/qwen3.8-flash-next-radiance"   # Q-A ruling 2026-11-23 (DECISIONS)
+RUNNER="gpu-ai/qwen3.8-flash-next-radiance-long-context"   # cf-178 rulings 5 + 6, 2026-12-07 (DECISIONS D35); the row rode Q-A 2026-11-23
 TICKET_FOLDER=".agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile"
 TICKET_PATH="$TICKET_FOLDER/chunks/C01.md"
 
@@ -130,10 +131,10 @@ if want d1; then
   fi
 fi
 
-# --- d2: the merged paragraph — cf-126 structure + the Q-A radiance literal --
+# --- d2: the merged paragraph — cf-126 structure + the ruled runner literal --
 # One truth, three pins (C01 Notes): the merged text is the cf-126 dispatcher
-# era STRUCTURE (the committed AGENTS.md paragraph wins) carrying the Q-A ruled
-# runner literal — so it simultaneously satisfies agents-md c13 (the wake +
+# era STRUCTURE (the committed AGENTS.md paragraph wins) carrying the owner-
+# ruled runner literal — so it simultaneously satisfies agents-md c13 (the wake +
 # delegated pairing in the SOURCE) and the M8-H pairing law (one byte across
 # carriers). The "runner model" and its backticked literal must be CONTIGUOUS
 # on one line (measured shape detail: the committed paragraph splits them
@@ -153,9 +154,21 @@ if want d2; then
   # merged paragraph keeps the cf-50 scripts/ surface).
   grep -qF 'agent-board-coord-gate.sh' "$SRC" \
     || fail "d2[AC3/t16 leg]: $SRC never names the gate script — the merge dropped the cf-50 scripts/ surface the t16 arm guards"
-  # The Q-A ruled runner literal in the M8-H-matchable contiguous shape.
+  # The owner-ruled runner literal in the M8-H-matchable contiguous shape.
   grep -qF "runner model \`$RUNNER\`" "$SRC" \
-    || fail "d2[AC1/AC2]: $SRC does not carry the contiguous runner-model shape \`runner model \`$RUNNER\`\` — the Q-A ruled value must sit on one line (the M8-H extraction cannot cross a line break; red before the merge lands)"
+    || fail "d2[AC1/AC2]: $SRC does not carry the contiguous runner-model shape \`runner model \`$RUNNER\`\` — the ruled value must sit on one line (the M8-H extraction cannot cross a line break; red before the merge lands)"
+  # Teeth (D83): the id cf-178 superseded is a literal prefix of $RUNNER, so a
+  # `-qF` of the long value is what has to be proved here, not just observed
+  # green. Plant the superseded spelling in a scratch copy of the source — the
+  # same leg must reject it.
+  SUPERSEDED="${RUNNER%-long-context}"
+  sed "s|\`$RUNNER\`|\`$SUPERSEDED\`|g" "$SRC" >"$TMP/d2-oldid.md"
+  if cmp -s "$SRC" "$TMP/d2-oldid.md"; then
+    fail "d2 control: the planted superseded id left the copy byte-identical — the mutant never fired, so the contiguous pin proves nothing"
+  fi
+  if grep -qF "runner model \`$RUNNER\`" "$TMP/d2-oldid.md"; then
+    fail "d2 control: a source copy carrying the superseded runner id still satisfied the contiguous pin — the arm is vacuous (D83)"
+  fi
   # Fabricated-drift control: strip the dedicated-loop-file citation from a
   # temp source copy — the section window must reject it (an uncaught mutant
   # means the pin is satisfiable by file-wide scatter).
@@ -173,8 +186,9 @@ fi
 # the negative leg still expects the worker file at the 2026-11-09 strata-q4
 # literal (the 2026-11-22 ruling moved the six carriers and missed this arm)
 # and the C04-state leg expects the pre-Q-A 27b-radiance value. This arm
-# mirrors the RE-PIN TARGET the chunk orders: the worker file stays byte-
-# frozen at the radiance literal (with the lineage), and the C17 end state
+# mirrors the RE-PIN TARGET the chunk orders: the worker file keeps its agent
+# row and the ruled runner literal with its lineage (cf-178 C07 lifted the whole-
+# file freeze), and the C17 end state
 # pins the dispatch file's DELETION (Q-B) + card-reconcile.md carrying the
 # ruled row. It never pins the dispatch file's mid-window value — that pin is
 # d6, the transition-window leg (V2: a header claiming a value pin this arm
@@ -188,23 +202,28 @@ if want d3; then
   # RETIRE ruled the file is deleted, so the arm was UNWINNABLE — a red no
   # dev could clear. The existence pre-check is gone; the arm now tests the
   # claim it was written for: the deletion itself.
-  # (a) the old file is BYTE-FROZEN — hash parity vs HEAD + the agent row +
-  # the settled 2026-11-22 radiance literal with its lineage note.
+  # (a) the retired file's BODY is untouched since HEAD (hash parity) and its
+  # two ruled rows carry what cf-178 rulings 5 + 6 settled: the agent row it
+  # never moved, and the served runner literal with its lineage note. The old
+  # byte-freeze reading of this leg died with the retirement — provider-loops
+  # t8 is now the arm that proves the delta stayed in frontmatter + comment.
   head_hash=$(git show "HEAD:$LOOP" | sha256sum | cut -d' ' -f1)
   now_hash=$(sha256sum "$LOOP" | cut -d' ' -f1)
   [ "$head_hash" = "$now_hash" ] \
-    || fail "d3[AC4 negative]: $LOOP is not byte-identical to HEAD — the Q-B answer freezes the old file; its task's deletion is the owner's hygiene step, never an edit"
+    || fail "d3[AC4 negative]: $LOOP is not byte-identical to HEAD — this suite edits no loop file; its task's retirement is the owner's hygiene step, never an edit here"
   grep -qE '^agent: agent-board-coord$' "$LOOP" \
-    || fail "d3[AC4 negative]: $LOOP's agent row moved — the old loop is byte-untouched by law (Ruling OQ1); repurposing it is the rejected shape"
+    || fail "d3[AC4 negative]: $LOOP's agent row moved — the retirement touched enabled + model only; repurposing the file is the rejected shape"
   grep -qE "^model: $RUNNER\$" "$LOOP" \
-    || fail "d3[AC4 negative, re-pin target]: $LOOP's model row is not the 2026-11-22 radiance literal — the re-pin the radiance ticket missed (the tick-test assertion's own law: a re-flip re-pins, never deletes)"
-  grep -qi '2026-11-22' "$LOOP" \
-    || fail "d3[AC4 negative]: $LOOP's model-ruling note lost the 2026-11-22 lineage — a re-pin rewrites the byte everywhere at once, and the ruling chain rides the literal"
+    || fail "d3[AC4 negative, re-pin target]: $LOOP's model row is not the served runner literal — cf-178 rulings 5 + 6 moved it off the superseded 2026-11-22 public id (the tick-test assertion's own law: a re-flip re-pins, never deletes)"
+  for cite in '2026-11-22' '2026-12-07'; do
+    grep -qi "$cite" "$LOOP" \
+      || fail "d3[AC4 negative]: $LOOP's model-ruling note lost the $cite lineage — a re-pin rewrites the byte everywhere at once, and the ruling chain rides the literal"
+  done
   # (b) cf-140 C17 re-point (Q-B = RETIRE, ruled): the dispatch file is
   # DELETED — the Q-A flip was the transient doc-truth repair the ruling
   # anticipated ("C01 repairs the doc to the ruled value and C17 then removes
   # it", DECISIONS). The Q-A end state's carrier is card-reconcile.md: its
-  # model row carries the radiance literal (C06), and the C04-state pin
+  # model row carries the runner literal (C06), and the C04-state pin
   # (N8's 27b-radiance leg) retires with the file — the ruling chain is
   # complete, the surface moved.
   [ ! -f "$LOOPD" ] \
@@ -219,7 +238,20 @@ if want d3; then
   if grep -qE '^agent: agent-board-coord$' "$TMP/repurposed.md"; then
     fail "d3 control: the fabricated repurposing copy still matched the untouched pin — the negative arm is vacuous"
   fi
-  ok "d3[cf-140 C17 re-pin of AC4]: the worker file is byte-frozen at the radiance literal (hash + agent row + lineage); the dispatch file is deleted by Q-B and card-reconcile.md carries the ruled model row; the repurposing mutant reddens"
+  # Teeth for the runner-row pins (D83): the superseded id is a literal prefix
+  # of $RUNNER, so plant it on copies of both loop files — the anchored pins
+  # above must reject it, or they are matching by prefix and guarding nothing.
+  SUPERSEDED="${RUNNER%-long-context}"
+  for f in "$LOOP" "$LOOPR"; do
+    sed "s|^model: ${RUNNER}\$|model: $SUPERSEDED|" "$f" >"$TMP/d3-oldrow.md"
+    if cmp -s "$f" "$TMP/d3-oldrow.md"; then
+      fail "d3 control: the planted superseded row left the $f copy byte-identical — the mutant never fired"
+    fi
+    if grep -qE "^model: $RUNNER\$" "$TMP/d3-oldrow.md"; then
+      fail "d3 control: a $f copy carrying the superseded runner id still passed the anchored row pin — the arm is prefix-vacuous (D83)"
+    fi
+  done
+  ok "d3[cf-178 C07 re-pin of AC4]: the retired worker file matches HEAD (hash + agent row + the served runner literal with its 2026-11-22/2026-12-07 lineage); the dispatch file is deleted by Q-B and card-reconcile.md carries the same ruled model row; the repurposing mutant reddens"
 fi
 
 # --- d6: the dispatch runner row's transition-window pin (C01 AC4) ----------
@@ -268,12 +300,12 @@ if want d4; then
 # `model:` row).
 # M8-H's own comparison law: no surface may parse nothing (an extractor that
 # finds nothing is the thing that broke), and the set of parsed literals
-# across all surfaces must be the single Q-A ruled byte.
+# across all surfaces must be the single owner-ruled byte.
 import os
 import re
 import sys
 
-RUNNER = "gpu-ai/qwen3.8-flash-next-radiance"   # Q-A ruling 2026-11-23 (DECISIONS)
+RUNNER = "gpu-ai/qwen3.8-flash-next-radiance-long-context"   # cf-178 rulings 5 + 6, 2026-12-07 (D35); the row rode Q-A 2026-11-23
 SOURCES = {
     ".agents/loops/pipeline-worker.md": r"^model:\s*(\S+)\s*$",
     ".rulesync/rules/overview.md": r"runner model `([^`]+)`",
@@ -308,9 +340,9 @@ assert len(distinct) == 1, (
 )
 cur = next(iter(distinct))
 assert cur == RUNNER, (
-    f"the paired runner literal is {cur}, want {RUNNER} (Q-A ruling 2026-11-23; the chain "
+    f"the paired runner literal is {cur}, want {RUNNER} (cf-178 rulings 5 + 6 of 2026-12-07, D35; the chain "
     "cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance -> 2026-11-23 Q-A flash-next-radiance "
-    "must be cited where the literal lives — a re-pin rewrites the byte everywhere at once, never one surface)"
+    "-> 2026-12-07 the served id must be cited where the literal lives — a re-pin rewrites the byte everywhere at once, never one surface)"
 )
 
 # Teeth: an inventory that cannot fail is the vacuous-needle class FRICTION
@@ -328,7 +360,7 @@ print("ok")
 PY
   python3 "$TMP/pair7.py" \
     || fail "d4[cf-140 C17 re-pin of AC5]: the runner-model literal is not paired across its six surfaces (the final M8-H carrier set; designed red at HEAD until card-reconcile.md lands, C06)"
-  ok "d4[AC5]: the seven runner surfaces carry one byte (the Q-A radiance literal); the planted-dispatch drift is the odd one out"
+  ok "d4[AC5]: the six runner surfaces carry one byte (the served runner literal the owner ruled 2026-12-07); the planted card-reconcile drift is the odd one out"
 fi
 
 # --- d5: the cf-140 admit lines are present and load-bearing (AC6 partial) --

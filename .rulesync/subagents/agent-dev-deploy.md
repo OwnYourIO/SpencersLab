@@ -130,7 +130,9 @@ opencode:
       # Git writes: staged/committed by the coordinator once the chunk's
       # review approves (cf-76 D7) — these explicit denies make a drifted dev
       # fail loudly instead of committing outside the chunk contract, the
-      # same posture as the push deny
+      # same posture as the push deny. This pair stays deny because this
+      # variant never pushes; agent-dev-deploy-pr commits its own fix work
+      # under cf-178 ruling 9, and that is a ruling, not drift to copy here.
     - action: shell
       resource: git add *
       effect: deny

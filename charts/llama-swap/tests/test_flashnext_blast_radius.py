@@ -130,6 +130,10 @@ def test_c03_ac2_non_flashnext_models_identical_gpu_ai():
 # another top-level key, a fourth peer beyond the sanctioned waves, an apiKey
 # on any entry, a byte off strata proxy/timeouts, or a models list outside
 # the sanctioned states — stays RED.
+# [2026-12-07 cf-178 owner ruling D35, dated] The era narrative above keeps
+# `radiance` in its waves as record; the PRESENT law refuses that key outright
+# (the retired hop is enforced by test_config_parity's wave leg and
+# test_peer_uniqueness), so the states below name strata plus lane hops only.
 # The helper READS BOTH EVIDENCE FILES LIVE, so the run-2 re-author of the
 # strata file (proxy URL flipping from gpu-ai-strata to the consolidated
 # gpu-ai-llama-swap-strata name) re-aligns the sanctioned state automatically:
@@ -169,9 +173,10 @@ def _hooks_scoped(h: dict) -> dict:
 def _cf77_peers_carved(base: dict, cur: dict) -> bool:
     """True iff the ONLY top-level base→cur differences are the pinned peers
     delta (cf-77's strata evidence shape + the cf-143 sanctioned wave —
-    {strata} after C01's vllm disable, {strata, radiance} once C04 lands,
-    the radiance entry deep-equal to its own evidence file) plus (from cf-86
-    on) matrix growth that is itself inside the sanctioned additive shape
+    {strata} after C01's vllm disable, plus the lane joins sanctioned since,
+    each deep-equal to its own evidence file and NEVER the cf-178-retired
+    `radiance` key) plus, from cf-86 on, matrix growth that is itself inside
+    the sanctioned additive shape
     (then callers carve `peers` and stay strict on everything else).
     Exactness lives here: key sets and values compared against the evidence
     files, never against a copy of either's contents."""
@@ -212,10 +217,22 @@ def _cf77_peers_carved(base: dict, cur: dict) -> bool:
     # cf-radiance C05 (D19): the wave completes at strata + the FOUR radiance
     # lanes' peers — the two resting lanes' joins are sanctioned siblings;
     # anything outside the listed states still REFUSES the carve.
-    if not isinstance(peers, dict) or set(peers) not in (
-            {"strata"}, {"strata", "radiance"}, {"strata", "radiance", "radiance-q27"},
-            {"strata", "radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"},
-            {"strata", "radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
+    # [2026-12-07 cf-178 owner ruling D35, dated]: the states list loses
+    # `radiance` from every prefix. These states are matched against a LIVE
+    # render, so keeping a retired hop's prefix would not preserve history — it
+    # would license the shape the ruling forbids, which is why the explicit
+    # refusal below sits ahead of the list. The gpu-side seven-key fleet wave is
+    # NOT a state here: this carve runs on the gpu-ai pair (see
+    # test_c03_ac2_matrix_hooks_scalars_identical), and the gpu peers subtree is
+    # pinned by test_c03_ac3_gpu_render_preserved and the parity wave leg.
+    if not isinstance(peers, dict):
+        return False
+    if "radiance" in peers:
+        return False
+    if set(peers) not in (
+            {"strata"}, {"strata", "radiance-q27"},
+            {"strata", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2"},
+            {"strata", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
              "radiance-q27-i4r"}):
         return False
     entry = peers["strata"]
@@ -227,14 +244,12 @@ def _cf77_peers_carved(base: dict, cur: dict) -> bool:
     # or final state exactly (ordered), not merely a subset of the final five.
     if entry["models"] not in evidence["models_states"]:
         return False
-    # cf-143 C04: the radiance peer is pinned to ITS OWN evidence file
-    # (DECISIONS D13 per-key authority), read live — never a copy, so a
-    # test-session re-author re-aligns this carve automatically. The exact
-    # sanctioned block includes the filters floor (keyless, no apiKey).
-    if "radiance" in peers:
-        ev = L.radiance_peers_evidence()
-        if peers["radiance"] != L.expected_radiance_peer(ev, peers["radiance"].get("models")):
-            return False
+    # cf-143 C04: the radiance peer was pinned to ITS OWN evidence file
+    # (DECISIONS D13 per-key authority), read live — never a copy.
+    # [2026-12-07 cf-178 owner ruling D35, dated — LEG RETIRED]: peers.radiance
+    # is refused outright above, so there is no block left to compare; its
+    # evidence file is the retirement record and radiance_peers_evidence() now
+    # demands the marker instead of a shape.
     # cf-143 C15: the same per-key law for the q27 join (its own evidence
     # file; a divergent q27 block REFUSES the carve like any other drift).
     if "radiance-q27" in peers:
@@ -308,9 +323,9 @@ def test_c03_ac2_matrix_hooks_scalars_identical():
     diffs += _cf86_matrix_violations(base, cur)
     if not carved and cur.get("peers") != base.get("peers"):
         diffs.append("peers delta present but NOT the pinned shape (cf-77 strata "
-                     "evidence + cf-143 sanctioned {strata}/{strata, radiance} waves — "
-                     "see the carve-out comment; peers-shape changes route through the "
-                     "test session)")
+                     "evidence + the sanctioned wave states, with cf-178 D35's `radiance` "
+                     "refused outright — see the carve-out comment; peers-shape changes route "
+                     "through the test session)")
     assert not diffs, (
         "gpu-ai: non-models config surface diverged (matrix sets/vars guard the solo-"
         "matrix membership and no-preload rules C03 must keep; hooks.preload and the "
@@ -341,28 +356,33 @@ def test_c03_ac3_gpu_render_preserved():
         if key == "peers" and base.get(key) is None and cur.get(key) is not None:
             # cf-160 C02 sanctioned DELTA on the gpu side: the relocated fleet
             # lands its peers subtree in one wave; cf-161 C03 adds the rebased
-            # fifth radiance hop (radiance-q27-i4r), so the live wave is FIVE
-            # in-cluster radiance hops + the cross-cluster strata hop. Pinned
-            # shape, not a blanket exemption — anything else in the subtree
-            # reddens. The cardinality has ONE authority: the testlib's
-            # RESTING_RADIANCE_LANES (a hardcoded hop list here drifted the
-            # moment C03 homed the sixth key — cf-161 C03 repair).
+            # fifth radiance hop (radiance-q27-i4r). [2026-12-07 cf-178 owner
+            # ruling D35, dated]: the wave is SIX hops + the cross-cluster
+            # strata hop — `radiance` is retired (two providers of one bare id
+            # leave it with no unqualified route), and the fn/q27 era-pinned
+            # loaders keep serving their own keys only. Pinned shape, not a
+            # blanket exemption — anything else in the subtree reddens. The
+            # cardinality has ONE authority: the testlib's lane tuple (a
+            # hardcoded hop list here drifted the moment C03 homed the sixth key
+            # — cf-161 C03 repair). [2026-12-08 cf-161 D40, dated at the merge:
+            # the wave is SEVEN hops + strata — radiance-q435 joined, so the
+            # SIX-hop count above is the D35-day record.]
             hopsw = cur[key]
-            # [2026-12-08 cf-161 D40, dated: EVIDENCED, not RESTING — the eighth
-            # hop boots now and is still a sanctioned member of this wave.]
-            wave = {"radiance", "radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES)
+            # Derived, never re-spelled: the q27 era hop + strata + every lane
+            # that owns a peers evidence file (cf-161 D40 widened the authority
+            # from RESTING to EVIDENCED; cf-178 D35 keeps `radiance` out).
+            wave = {"radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES)
             if set(hopsw) != wave:
                 diffs.append(f"peers: gpu gained {sorted(hopsw)} — want exactly the sanctioned wave "
-                             f"{sorted(wave)} (fn + q27 + the resting lanes per RESTING_RADIANCE_LANES + strata)")
+                             f"{sorted(wave)} (q27 + the evidenced lanes per EVIDENCED_RADIANCE_LANES + "
+                             "strata; peers.radiance is retired by cf-178 D35)")
                 continue
             ok_hops = True
-            for lane in ("radiance", "radiance-q27") + L.EVIDENCED_RADIANCE_LANES:
-                ev = (L.radiance_peers_evidence() if lane == "radiance" else
-                      L.radiance_q27_peers_evidence() if lane == "radiance-q27" else
-                      L.radiance_lane_peers_evidence(lane))
-                build = (L.expected_radiance_peer if lane == "radiance" else
-                         L.expected_radiance_q27_peer if lane == "radiance-q27" else
-                         L.expected_radiance_lane_peer)
+            for lane in ("radiance-q27",) + L.EVIDENCED_RADIANCE_LANES:
+                ev = (L.radiance_q27_peers_evidence() if lane == "radiance-q27"
+                      else L.radiance_lane_peers_evidence(lane))
+                build = (L.expected_radiance_q27_peer if lane == "radiance-q27"
+                         else L.expected_radiance_lane_peer)
                 if hopsw[lane] != build(ev, hopsw[lane].get("models")):
                     ok_hops = False
             if hopsw["strata"].get("proxy") != "https://ai-llama-swap.spencerslab.com":

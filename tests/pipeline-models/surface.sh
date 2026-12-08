@@ -151,7 +151,8 @@
 # `bash tests/pipeline-models/surface.sh M1 M2 M3 M4 M5 M6 M7 M8`
 # (cf-105's M7-before-C04 posture, re-expressed with M8 excluded from the
 # default so the chunk-AC bare runs stay honest). M8's cross-file legs also
-# wait on C04 (peers.radiance) and C02 (the chart scalars/polarity comment)
+# wait on C04 (its peers.radiance hop, retired by cf-178 owner ruling D35) and
+# C02 (the chart scalars/polarity comment)
 # — all predecessors of C05's wave, so C05's bar is a full green.
 #
 # 2026-11-feat-radiance-multi-instance (C02 routing move + C05 four-lane fleet).
@@ -344,9 +345,14 @@ if want m1; then
     # else — the M8-F flip pins that).
     python3 "$TMP/win.py" --ci "$f" 300 'qwen3.8-flash-next-strata-q4' 'alternate' \
       || fail "M1[AC1 re-pinned cf-radiance C02]: $f no longer documents qwen3.8-flash-next-strata-q4 as an alternate in the combination bullet (the 2026-11-22 move demotes the Strata default to ONE documented alternate — it does not delete it)"
-    # Local-only default follows the tier default (27b-q4 → radiance)
-    python3 "$TMP/win.py" --ci "$f" 300 'no model' 'qwen3.8-flash-next-radiance' \
-      || fail "M1[AC1 re-pinned cf-radiance C02]: $f's Local-only/blank default is not gpu-ai/qwen3.8-flash-next-radiance (was qwen3.8-27b-q4; C02 re-cuts it per DECISIONS D4/D16)"
+    # Blank Model(s) / Local-only is INHERIT, not an id (cf-178 C04, ruling 8 +
+    # D35c): the fleet default has no dedicated route alias, so the blank answer
+    # passes no `model` and the provider config resolves it. The superseded
+    # needle demanded the literal gpu-ai/qwen3.8-flash-next-radiance beside
+    # "no model" — that id's own route lost its provider at D35, so the needle
+    # was pinning the retired shape, and AC1/R1 forbid an id here anyway.
+    python3 "$TMP/win.py" --ci "$f" 300 'no model' 'inherit' \
+      || fail "M1[AC1 re-pinned cf-178 C04]: $f's Local-only/blank default is not the inherit rule (blank Model(s) must say pass no \`model\` + inherit; D35 retired the dedicated fleet-default hop, so no id may stand there)"
     # stale q6 mappings removed outright
     grep -qF 'qwen3.8-flash-q6' "$f" && fail "M1[AC1]: $f still references qwen3.8-flash-q6 — C06 drops it outright, not as a fallback"
     grep -qF '27b → `gpu-ai/qwen3.8-27b-q6`' "$f" && fail "M1[AC1]: $f still maps 27b to q6 as the default route"
@@ -357,18 +363,29 @@ if want m1; then
     # DEFAULT-model rows — planning and code — must both carry the radiance
     # lane. The FINAL-review row names the run's planning-tier model, not a
     # literal, so it is excluded by construction.
+    # Tier table (chunk AC1's first sentence, checked structurally). C04's prose
+    # replaced the per-role default table with the Routes table, so the two
+    # DEFAULT-model tiers are now the `route:planning` and `route:code` rows
+    # rather than two `agent-*` rows. The ruling this leg pins is unchanged: the
+    # owner's "for everything" means planning and code resolve to the same served
+    # lane. Asserting the id here is locality-legal — pipeline-models is the ONE
+    # file AC1 allows an id in.
     if ! python3 - "$f" <<'PY'
 import re, sys
-rows = [l for l in open(sys.argv[1]).read().splitlines() if l.lstrip().startswith('| `agent-')]
-tiers = [l for l in rows if 'the run\u2019s planning-tier model' not in l
-         and "planning-tier model" not in l]
-if len(tiers) < 2:
-    print(f"tier table has {len(tiers)} literal-default rows, want the planning + code pair"); sys.exit(1)
-bad = [l for l in tiers if 'gpu-ai/qwen3.8-flash-next-radiance' not in l]
+rows = {}
+for line in open(sys.argv[1], encoding="utf8").read().splitlines():
+    m = re.match(r"^\|\s*`(route:[a-z-]+)`\s*\|(.*)$", line)
+    if m:
+        rows[m.group(1)] = m.group(2)
+missing = [r for r in ("route:planning", "route:code") if r not in rows]
+if missing:
+    print("routes table lacks " + ", ".join(missing)); sys.exit(1)
+SERVED = "qwen3.8-flash-next-radiance-long-context"
+bad = [r for r in ("route:planning", "route:code") if SERVED not in rows[r]]
 if bad:
-    print("tier rows not on gpu-ai/qwen3.8-flash-next-radiance: " + " || ".join(bad)); sys.exit(1)
+    print("default-tier routes not on the served lane: " + ", ".join(bad)); sys.exit(1)
 PY
-    then fail "M1[AC1 cf-radiance C02]: $f's tier table does not put gpu-ai/qwen3.8-flash-next-radiance on BOTH default-model rows (the owner's 'for everything' ruling, DECISIONS D4/D16 — red until C02 lands it)"; fi
+    then fail "M1[AC1 re-pinned cf-178 C04]: $f's routes table does not put the served long-context lane on BOTH default-model routes (route:planning + route:code — the owner's 'for everything' ruling, DECISIONS D4/D16; the table shape moved to aliases, the ruling did not)"; fi
     # The provider-posture sentence still describing the default as the local
     # DENSE route is stale prose about the very row C02 moves.
     phrased 'the local dense route for both tiers' "$f" \
@@ -414,13 +431,23 @@ PY
     # openrouter becomes the documented explicit-choice/fallback provider.
     # cf-radiance C02 re-cuts the blank-Model(s) default: both tiers resolve to
     # the local radiance MoE lane (the D4/D16 "for everything" ruling).
-    python3 "$TMP/win.py" --ci "$f" 700 'no model' 'both tiers' 'qwen3.8-flash-next-radiance' \
-      || fail "M1[AC4 cf-radiance C02]: $f's BLANK Model(s) answer does not resolve to gpu-ai/qwen3.8-flash-next-radiance for BOTH tiers (red until C02 moves the default rows — D4/D16)"
+    # cf-178 C04 re-pin (ruling 8 + D35c): the BLANK Model(s) answer is no
+    # longer an id at all — the fleet default has no dedicated route alias, so a
+    # blank card inherits and the provider config resolves it. The old needle
+    # demanded the retired public id beside the blank case, and that id now has
+    # no provider, so the needle was pinning a shape the owner retired.
+    python3 "$TMP/win.py" --ci "$f" 300 'blank model(s)' 'inherit' 'dedicated route alias' \
+      || fail "M1[AC4 re-pinned cf-178 C04]: $f does not state the blank Model(s) answer as inherit with no dedicated route alias (D35c: the fleet default lost its hop, so a blank card passes no \`model\`)"
+    python3 "$TMP/win.py" --ci "$f" 700 'blank model(s)' 'inherit' 'both tiers' \
+      || fail "M1[AC4 re-pinned cf-178 C04]: $f does not say the inherit answer covers BOTH tiers (the 'for everything' ruling now reads: blank inherits for planning and code alike)"
     python3 "$TMP/win.py" --ci "$f" 700 'gpu-ai' 'default' 'openrouter' 'fallback' \
       || fail "M1[AC4 cf-106 C02]: $f never states the local-first provider posture (gpu-ai is the default, openrouter the documented explicit-choice/fallback) — unchanged by C04 (the lane moves, the posture stands)"
     # An explicit Qwen Dense check WITHOUT Local still routes openrouter — the
     # flip changes the default, not the label's own mapping (chunk AC4).
-    python3 "$TMP/win.py" --ci "$f" 500 'dense' 'openrouter/qwen/qwen3.8-27b' \
+    # Window 500 -> 600 (cf-178 C04): the mapping itself is unchanged and still
+    # asserted by co-location; C04's routes table inserted lines between the
+    # dense row and the hosted row, pushing the pair just past the old span.
+    python3 "$TMP/win.py" --ci "$f" 600 'dense' 'openrouter/qwen/qwen3.8-27b' \
       || fail "M1[AC4 cf-106 C02]: $f no longer maps an explicit Qwen Dense check (no Local) to openrouter/qwen/qwen3.8-27b — the rename keeps the id, only the label moves"
     # Favorited-models table order (cf-106 C02, OQ-7): local rows FIRST, ids and
     # verification notes unchanged — the re-order IS the posture, so it is
@@ -460,11 +487,18 @@ if want m2; then
     grep -qF '`Qwen Flash Next`' "$f" && fail "M2[AC2]: $f gained a 'Qwen Flash Next' option — Q6 veto"
     grep -qF '`Qwen 27b`' "$f" && fail "M2[AC1,AC3 cf-106 C02]: $f still offers the retired 'Qwen 27b' label — the picker's only dense row must read Qwen Dense (OQ-6)"
     grep -qF 'pipeline-models' "$f" || fail "M2[AC2]: $f no longer cites pipeline-models as the mapping authority"
-    # derivation updated: routes to the new ids (cf-radiance C02)
-    grep -qF 'qwen3.8-flash-next-radiance' "$f" \
-      || fail "M2[AC2 re-pinned cf-radiance C02]: $f's derivation never routes the Local/blank default to gpu-ai/qwen3.8-flash-next-radiance (the runner+default move of the 2026-11-22 owner ruling, D4/D16)"
-    grep -qF 'qwen3.8-27b-radiance' "$f" \
-      || fail "M2[AC1 re-pinned cf-radiance C02/D20]: $f's derivation lacks the explicit Dense+Local → gpu-ai/qwen3.8-27b-radiance route (owner ruling 2026-11-22 D20)"
+    # Derivation reads as ALIAS ROUTES + the inherit case (cf-178 C04). The
+    # superseded needles demanded the two id literals here, which is exactly the
+    # shape AC1/R1 retired: ids live in pipeline-models alone, and every other
+    # skill cites the alias. Co-windowed so the routes and the inherit case read
+    # as one derivation passage rather than three scattered hits.
+    python3 "$TMP/win.py" --ci "$f" 400 'route:flash-local' 'route:dense-local' 'inherit' \
+      || fail "M2[AC2 re-pinned cf-178 C04]: $f's derivation does not carry both alias routes beside the inherit case (blank Model(s) → pass no \`model\`; explicit checks → route:*) — pipeline-models owns the ids, this file cites them"
+    # Locality teeth (AC1/R1 law, asserted here so this arm cannot drift back to
+    # the retired shape unnoticed): a served-id literal on the kickoff pair is a
+    # second authority, which is what R1 exists to prevent.
+    grep -qF 'gpu-ai/qwen3.8-' "$f" \
+      && fail "M2[AC1 cf-178 C04]: $f carries a gpu-ai/qwen3.8- id literal — the derivation must name the alias route, ids belong to pipeline-models only"
     # Single-authority bars, radiance era: the alternates and the retired
     # default ids live in pipeline-models only. strata-q4 was the route until
     # 2026-11-22 and is now exactly one documented alternate sentence THERE;
@@ -594,8 +628,10 @@ if want m4; then
   # routing move routes TO must already be served, so the list gains the two
   # radiance wire ids — gpu-ai/qwen3.8-flash-next-radiance (both tiers' default
   # + the runner) and gpu-ai/qwen3.8-27b-radiance (the D20 explicit Dense+Local
-  # route). Both already appear in a serving authority (peers.radiance /
-  # peers.radiance-q27 in the gpu-ai values), which is the point of the guard:
+  # route). Both still appear in a serving authority — the honest id on
+  # peers.radiance-long-context and the 27b id on peers.radiance-q27, both on the
+  # GPU router since the cf-160 relocation (services/gpu/prod/values.yaml; the
+  # gpu-ai overlay carries no radiance hop) — which is the point of the guard:
   # the routing move invents no unserved id. The two NEW lane ids this ticket
   # adds (…-tp1 / …-tp2) are C05's and are pinned in M9, not here — M4 must be
   # green at C02's review.
@@ -626,14 +662,28 @@ if want m4; then
   ok "M4[AC8 + cf-143 C01, ids extended cf-radiance C02]: every contract-named id (the two radiance lanes C02 routes to, qwen3.8-27b-q4 as the background rung, strata-q4/q3 as documented alternates) appears in a serving authority; the vllm-runbook suite is retired while the runbook doc lives with its cf-143 superseded header (the wire id's live-shape absence is pinned by the pytest disable contract)"
 fi
 
-# --- M5: boards skill — Model(s) line re-pinned, routing clauses re-pinned (AC1, AC3) --
+# --- M5: boards skill — Model(s) line + routing clauses (AC1, AC3) --------------------
+# Re-pin note (cf-178 C02, DECISIONS D18, 2026-12-06): boards carries no Model(s)
+# `Default selection: Qwen Dense` and this arm does not ask for one. The owner's
+# ruling removed the pre-check instruction, and `pipeline-models`' own
+# blank-Model(s) answer is the Flash Next radiance lane, so that sentence
+# contradicted the routing authority it cited. The arm pins the landed
+# "NOTHING arrives checked" posture and treats the old literal as a defect.
 if want m5; then
   for f in "$BD_SRC" "$BD_GEN"; do
     [ -f "$f" ] || fail "M5[AC2]: $f missing"
     grep -qF '`Qwen Large` | `Qwen Dense` | `Qwen Flash` | `Local`' "$f" \
       || fail "M5[AC1,AC3 cf-106 C02]: $f's Model(s) checklist option line is not 'Qwen Large | Qwen Dense | Qwen Flash | Local' — the middle label renames per the cf-106 OQ-6 ruling (still exactly four options; red before C02 lands the rename)"
+    # DECISIONS D18 (cf-178 C02, on the owner's ruling): the pre-check
+    # instruction is GONE. The rule provisions four UNCHECKED options and the
+    # blank-Model(s) route is `pipeline-models`' own answer (the Flash Next
+    # radiance lane), so the sentence this arm used to require contradicted the
+    # very routing authority it cited. The arm now pins the landed posture and
+    # REJECTS the retired default-check literal.
+    grep -qF 'NOTHING arrives checked' "$f" \
+      || fail "M5[AC2, re-pinned cf-178 C02/D18]: $f's Model(s) row does not state that NOTHING arrives checked — the rule imports carry no checkItem extra, so the visible check is the human's and the blank defaults govern"
     grep -qF 'Default selection: `Qwen Dense`' "$f" \
-      || fail "M5[AC2 cf-106 C02]: $f's Model(s) line does not state 'Default selection: Qwen Dense' — the checklist default flips with the vocabulary (OQ-7: BOTH defaults flip); red until C02 lands it"
+      && fail "M5[AC2, re-pinned cf-178 C02/D18]: $f re-states the retired 'Default selection: Qwen Dense' default check — D18 removed it, and boards is not the place a default selection may be asserted"
     python3 - "$f" <<'PY' || fail "M5[AC2]: the Model(s) checklist line gained a 'Flash Next' item — the checklist gains NO option (Q6); the combination of the existing checks is the mechanism"
 import sys
 for l in open(sys.argv[1]):
@@ -649,7 +699,7 @@ PY
       || ! python3 "$TMP/win.py" --ci "$f" 1100 'alias' 'temporar' 'rename' \
       || ! python3 "$TMP/win.py" --ci "$f" 1100 'alias' 'catalog' \
       || ! python3 "$TMP/win.py" --ci "$f" 1100 'alias' 'retire'; then
-      fail "M5[AC3 cf-106 C02]: $f carries no current-state alias sentence binding board-spec `Qwen 27b` to `Qwen Dense` that is marked temporary and cites the planned provider-catalog rename it retires with (OQ-6 ruling: no board label is touched, no new option — the alias is written prose; red until C02 writes it)"
+      fail "M5[AC3 cf-106 C02]: $f carries no current-state alias sentence binding board-spec \`Qwen 27b\` to \`Qwen Dense\` that is marked temporary and cites the planned provider-catalog rename it retires with (OQ-6 ruling: no board label is touched, no new option — the alias is written prose; red until C02 writes it)"
     fi
     # Exactly one retired-vocabulary mention stays on the pair: the alias itself.
     # Anything else is current-state prose C02 missed.
@@ -658,10 +708,22 @@ PY
       fail "M5[AC1 cf-106 C02]: $f mentions 'Qwen 27b' $n27 times — only the alias sentence may carry the retired label, every other current-state use must read Qwen Dense"
     fi
     ok "M5[AC3 cf-106 C02]: $f's only 'Qwen 27b' mention is the alias (alias sentence present, temporary-cited, and the retired label appears nowhere else)"
-    # routing paragraph combination clauses (cf-radiance C02 re-pin: the
-    # Flash+Local route moves to the radiance lane)
-    python3 "$TMP/win.py" --ci "$f" 600 'flash' 'local' 'flash-next-radiance' 'assume' \
-      || fail "M5[AC1 re-pinned cf-radiance C02]: $f's routing paragraph lacks the Flash+Local → flash-next-radiance 'assume' clause (2026-11-22 owner ruling, D4/D16)"
+    # Routing-paragraph combination clauses (cf-178 C04 re-pin): the combos are
+    # ROUTES here, and the Local-only answer is the inherit case. The
+    # superseded needle demanded the 'flash-next-radiance' + 'assume' clause,
+    # i.e. an id literal in a second file — precisely the shape AC1/R1 retired
+    # (boards is id-free by design; 'assume' is pipeline-models' phrasing and
+    # M1 pins it there).
+    python3 "$TMP/win.py" --ci "$f" 600 'qwen flash' 'local' 'route:flash-local' 'route:dense-local' \
+      || fail "M5[AC1 re-pinned cf-178 C04]: $f's routing paragraph does not resolve the Flash+Local and Dense+Local combos through the alias routes (the combinations must read as route:* citations, not as id literals)"
+    # Tight window (200): the Dense+Local row, the Local-only inherit case and
+    # its "pass no model" wording must be one passage, not scattered mentions.
+    python3 "$TMP/win.py" --ci "$f" 200 'route:dense-local' 'inherit' 'pass no' \
+      || fail "M5[AC1 cf-178 C04]: $f's Local-only answer is not the inherit case beside the route table (blank/Local-only → pass no \`model\`, per pipeline-models D35c)"
+    # Locality teeth: boards carries NO served-id literal (R1 scans it too;
+    # asserted here so a re-introduced literal is named by this arm as well).
+    grep -qF 'gpu-ai/qwen3.8-' "$f" \
+      && fail "M5[AC1 cf-178 C04]: $f carries a gpu-ai/qwen3.8- id literal — boards cites pipeline-models, it never duplicates its ids"
     # Single-authority (Q1/Q3): boards "references it, never duplicates its
     # table" — the generic escape names no ids, so zero alternate-lane text
     # lives on this pair (strata-q4 joins the q3/strix bars now that the route
@@ -672,8 +734,11 @@ PY
       && fail "M5[AC2]: $f names qwen3.8-flash-next-q3 — the named alternate lives only in the pipeline-models bullet (red before C01)"
     grep -qF 'strix' "$f" \
       && fail "M5[AC3]: $f names strix — only the pipeline-models strata row clause may name it (Q3)"
-    python3 "$TMP/win.py" --ci "$f" 600 'dense' 'local' 'qwen3.8-27b-radiance' 'unless' \
-      || fail "M5[AC2 re-pinned cf-radiance C02/D20]: $f's routing paragraph lacks the Qwen Dense + Local → qwen3.8-27b-radiance unless-another-quant clause (owner ruling 2026-11-22 D20 moves this row; the 10+/background leg is NOT it)"
+    # cf-178 C04 re-pin: same D20 ruling, alias shape — boards cites
+    # route:dense-local and keeps its unless-another-quant escape. The id itself
+    # is pipeline-models' to carry (AC1/R1 locality: boards is id-free by design).
+    python3 "$TMP/win.py" --ci "$f" 400 'dense' 'local' 'route:dense-local' 'unless' \
+      || fail "M5[AC2 re-pinned cf-178 C04]: $f's routing paragraph lacks the Dense + Local → route:dense-local unless-another-quant escape (owner ruling 2026-11-22 D20 stands; only the spelling moved to the alias)"
     grep -qF 'qwen3.8-27b-q4' "$f" \
       && fail "M5[AC2 re-pinned cf-radiance C02]: $f still routes a Local answer to qwen3.8-27b-q4 — every boards route string moves into the radiance family (D4/D16/D20); the class table's background leg lives in pipeline-models alone"
     # The blank-Model(s) card default: either it names the radiance lane or it
@@ -694,7 +759,7 @@ PY
     then fail "M5[AC2 re-pinned cf-radiance C02]: $f's blank-Model(s) card default resolves to nothing current (red until C02: it must name a radiance lane or cite pipeline-models)"; fi
     grep -qF 'qwen3.8-27b-q6' "$f" && fail "M5[AC2]: $f still routes only-Local to qwen3.8-27b-q6 (stale default after C06)"
   done
-  ok "M5[AC1–AC3, re-pinned cf-radiance C02]: boards Model(s) line names the canonical four with Qwen Dense as the default selection (no fifth); the temporary alias sentence binds a live Qwen 27b check and is the retired label's only survivor on the pair; the routing paragraph carries the radiance combination clause and the D20 Dense+Local unless-clause with no strata/q3/strix/27b-q4 restatement, and the blank-card default resolves through a radiance lane or the pipeline-models citation"
+  ok "M5[AC1–AC3, re-pinned cf-radiance C02 + cf-178 C02/D18]: boards Model(s) line names the canonical four with NOTHING arriving checked (no fifth, no default-check literal); the temporary alias sentence binds a live Qwen 27b check and is the retired label's only survivor on the pair; the routing paragraph carries the radiance combination clause and the D20 Dense+Local unless-clause with no strata/q3/strix/27b-q4 restatement, and the blank-card default resolves through a radiance lane or the pipeline-models citation"
 fi
 
 # --- M6: mirror integrity + regeneration contract (AC5) ----------------------------
@@ -798,7 +863,7 @@ open(sys.argv[2], "w").write(m.group(0))
     phrased 'input-only' "$f" \
       && fail "M7[cf-124 C03 AC1]: $f still calls the Priority field 'input-only' — the owner revoked that doctrine (D20); the phrase is the defect now"
     phrased 'never written back' "$f" \
-      && fail "M7[cf-124 C03 AC1]: $f still bars agent writes with 'NEVER written back' — the ban sentence must be replaced by the bounded permission, in the same bullet. The roster's retired-`session` 'never read, never written' clause is a different sentence and must survive (C03 AC5)"
+      && fail "M7[cf-124 C03 AC1]: $f still bars agent writes with 'NEVER written back' — the ban sentence must be replaced by the bounded permission, in the same bullet. The roster's retired-\`session\` 'never read, never written' clause is a different sentence and must survive (C03 AC5)"
     # The launch-prompt block names the Priority value alongside the slug value.
     python3 -c '
 import re, sys
@@ -869,15 +934,18 @@ assert re.search(r"\b10\s*\+", r3), f"class table: background row lacks the 10+ 
   # Cross-file (cf-143 C01 re-pin of the cf-105 peers.vllm floor leg): the
   # vllm era is ABSENT at the live-parse level — peers.vllm gone and no live
   # charts.vllm entry (grep would false-green on the surviving comments; the
-  # parsed shapes are the disable contract, chunks/C01.md AC1). The radiance
-  # floor 5 takes the priority-wiring role in M8 (C04+C05 authority).
+  # parsed shapes are the disable contract, chunks/C01.md AC1).
+  # [2026-12-07 cf-178 owner ruling D35, dated]: the peer that held the
+  # priority-wiring role at floor 5 is RETIRED, so rank 5 is empty fleet-wide and
+  # M8's serving legs cite peers.radiance-q27 at floor 4 plus the honest id's sole
+  # provider at its own floor 0.
   python3 -c '
 import sys, yaml
 svc = yaml.safe_load(open("services/gpu-ai/prod/values.yaml"))
 peer = ((svc.get("llama-swap") or {}).get("config") or {}).get("peers", {})
 assert "vllm" not in peer, "cf-143 C01: llama-swap.config.peers.vllm is still a LIVE key — the vllm (vllm-radiance fork lane) peer must be commented out (Q3)"
 assert "vllm" not in (svc.get("charts") or {}), "cf-143 C01: charts.vllm still live — the ApplicationSet entry must be commented out"
-' || fail "M7[cf-143 C01]: the vllm disable is not live-parsed-absent in services/gpu-ai/prod/values.yaml (the floor-5 wiring role moves to peers.radiance in M8)"
+' || fail "M7[cf-143 C01]: the vllm disable is not live-parsed-absent in services/gpu-ai/prod/values.yaml (the parse-absent vllm peer was cf-143 C01; the floor-5 peer M8 used to cite is itself retired now by cf-178 D35, so rank 5 is empty — M8's serving legs stand on peers.radiance-q27 floor 4 and the honest id's sole provider at floor 0)"
   grep -qF 'qwen3.8-27b-q4' charts/llama-swap/values.yaml \
     || grep -qF 'qwen3.8-27b-q4' services/gpu-ai/prod/values.yaml \
     || fail "M7[AC5]: the background-leg rung qwen3.8-27b-q4 is absent from the serving authorities (chart catalog or gpu-ai overlay)"
@@ -895,11 +963,16 @@ fi
 # the strata-KEEP needles (Q5 made executable), the negative peer-id bar, the
 # four-surface priority coherence (catalog rows / peer floor 5 / class table +
 # per-engine polarity / chart polarity comment — AC4's "one needle set... as a
-# unit"), and the retirement-footnote shape of the vllm class rows in the
-# favorited table ("live-inventory convention; test needle decides exact shape":
+# unit") — the peer-surface leg is SUPERSEDED 2026-12-07 by cf-178 owner ruling
+# D35: the floor-5 hop is retired and rank 5 is empty fleet-wide, so the live
+# peer floors M8 reads are peers.radiance-q27 at 4 and the honest id's sole
+# provider at its own 0 —, and the retirement-footnote shape of the vllm class
+# rows in the favorited table ("live-inventory convention; test needle decides
+# exact shape":
 # vllm ids stay named in pipeline-models prose, never as live table rows).
 # Cross-file legs additionally wait on C02 (chart scalars/polarity comment) and
-# C04 (peers.radiance) — both predecessors of C05's wave, so C05's bar is full
+# C04 (peers.radiance — the hop that leg cited, retired by cf-178 D35) — both
+# predecessors of C05's wave, so C05's bar is full
 # green. The table legs run against SOURCE AND generated mirror (M6's pairsync
 # + generate --check is the mirror-integrity extension the chunk names: a
 # half-regenerate cannot pass M8 + M6 together).
@@ -1141,20 +1214,49 @@ assert "262144" in flat, (
 )
 PY
   # M8-C: serving-fact cross-check (the cf-83 M4 role, radiance era): the wire
-  # id is SERVED via peers.radiance (golden authority), and the strata ids
+  # id is SERVED via a peers hop (golden authority), and the strata ids
   # STILL appear in peers.strata.models (Q5 — the live default lane untouched).
-  python3 - <<'PY' || fail "M8: the radiance wire id is not in peers.radiance.models, or a strata id vanished from peers.strata.models (serving-fact law + Q5 KEEP needle)"
+  # [2026-12-07 cf-178 owner ruling D35, dated — THE PINNED HOP MOVED]: the fn
+  # wire id qwen3.8-flash-next-radiance has NO provider any more (its hop was the
+  # second provider of the honest id, which the pinned router cannot route), so
+  # this leg pins the retirement plus the surviving hop's serving facts. The fn
+  # trio's own rows stay in the catalog and stay unroutable — that is the ruling's
+  # accepted loud-refusal shape, asserted here rather than left to silence.
+  python3 - <<'PY' || fail "M8: peers.radiance survives / the honest id is not served by exactly one hop at its own floor / the fn wire id gained a provider / a strata id vanished from peers.strata.models (serving-fact law + Q5 KEEP needle)"
 import sys, yaml
-ev = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-peers-expected.yaml"))["radiance"]
-# cf-160 C02: peers.radiance + peers.strata ride the GPU router since the
+rec = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-peers-expected.yaml"))["radiance"]
+ev = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-long-context-peers-expected.yaml"))["radiance-long-context"]
+# cf-160 C02: the radiance hops + peers.strata ride the GPU router since the
 # relocation (the gpu-ai golden collapsed to no radiance hop) — read the home.
 svc = yaml.safe_load(open("services/gpu/prod/values.yaml"))
 peers = ((svc.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
-rad = peers.get("radiance")
-assert rad is not None, "peers.radiance missing — C04 must land before C05's bar (wave 3 dep)"
-assert rad.get("models") == ev["models_allowed"], f"peers.radiance.models {rad.get('models')!r} != the evidence-ruled id list"
-floor = ((rad.get("filters") or {}).get("setParams") or {}).get("priority?")
-assert floor == 5, f"peers.radiance priority? floor is {floor!r}, want 5 (Q2 default class under higher-wins — the M8 coherence unit: catalog 9/5/1 + floor 5 + PM table + chart comment)"
+assert "radiance" not in peers, (
+    "peers.radiance is rendered — retired by cf-178 owner ruling D35; two providers of one bare id "
+    "leave that id with NO unqualified route (internal/router/peer.go:177-185 at the pinned build)")
+hop = peers.get("radiance-long-context")
+assert hop is not None, "peers.radiance-long-context missing — the honest id's sole provider is gone"
+# cf-178 C03/D26: the hop equals its evidence's PRESENT-TENSE list — its one
+# served id — while models_allowed is the union of every models_states entry
+# (the ids ever legitimately served), so it bounds the hop, it no longer equals
+# it. The retired public id stays in the retirement record's union and in the
+# catalog on purpose: an old literal must fail loudly at the router, not
+# phantom-red here.
+assert hop.get("models") == ev["models_must_include"], f"peers.radiance-long-context.models {hop.get('models')!r} != the evidence present-tense list {ev['models_must_include']!r}"
+assert set(hop.get("models") or []) <= set(ev["models_allowed"]), f"peers.radiance-long-context.models {hop.get('models')!r} outside the evidenced id union {ev['models_allowed']!r}"
+floor = ((hop.get("filters") or {}).get("setParams") or {}).get("priority?")
+assert floor == ev["filters"]["setParams"]["priority?"], (
+    f"peers.radiance-long-context priority? floor is {floor!r}, want the evidence's "
+    f"{ev['filters']['setParams']['priority?']!r} (the lane's own default class under higher-wins — "
+    "the M8 coherence law holds per lane, and a borrowed rank is a refusal)")
+providers = [n for n, h in peers.items() if set(h.get("models") or []) & set(ev["models_must_include"])]
+assert providers == ["radiance-long-context"], (
+    f"the honest id {ev['models_must_include']} is provided by {providers} — exactly one provider is the "
+    "shape the router can resolve (cf-178 D32/D35)")
+fn_wire = rec["models_states"][0]
+fn_providers = [n for n, h in peers.items() if set(h.get("models") or []) & set(fn_wire)]
+assert not fn_providers, (
+    f"the retired fn wire id {fn_wire} is advertised by {fn_providers} — D35 ruled it provider-less; a "
+    "hop advertising an id its engine does not serve is the dishonest-id shape ruling 4 closed")
 sev = yaml.safe_load(open("charts/llama-swap/tests/evidence/strata-peers-expected.yaml"))["strata"]
 strata_models = (peers.get("strata") or {}).get("models") or []
 assert strata_models in sev["models_states"], f"peers.strata.models {strata_models} left the sanctioned waves (Q5 violation)"
@@ -1344,7 +1446,7 @@ PY
   python3 - <<'PY' || fail "M8[cf-radiance C02 AC4 + cf-140 C17 re-pin]: the runner-model literal is not paired across its six surfaces (single-authority law — one byte, six carriers)"
 import re, sys
 
-RUNNER = "gpu-ai/qwen3.8-flash-next-radiance"  # owner ruling 2026-11-22 (D16)
+RUNNER = "gpu-ai/qwen3.8-flash-next-radiance-long-context"  # cf-178 rulings 5 + 6, 2026-12-07 (D35); the row rode owner ruling 2026-11-22 (D16)
 SOURCES = {
     ".agents/loops/pipeline-worker.md": r"^model:\s*(\S+)\s*$",
     ".rulesync/rules/overview.md": r"runner model `([^`]+)`",
@@ -1381,7 +1483,8 @@ assert len(distinct) == 1, (
 )
 cur = next(iter(distinct))
 assert cur == RUNNER, (
-    f"the paired runner literal is {cur}, want {RUNNER} (owner ruling 2026-11-22; the chain cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance "
+    f"the paired runner literal is {cur}, want {RUNNER} (cf-178 rulings 5 + 6 of 2026-12-07, D35; the chain "
+    "cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance (D16) -> 2026-12-07 the served id "
     "must be cited where the literal lives — a re-pin rewrites the byte everywhere at once, never one surface)"
 )
 
@@ -1403,10 +1506,10 @@ PY
     n=$(printf '%s\n' "$touched" | grep -c . || true)
     [ "$n" -eq 0 ] || [ "$n" -eq 6 ] \
       || fail "M8[cf-radiance C02 AC4]: the range vs $CF143_BASE_SHA moves $n of the 6 runner-literal carriers: $touched — the pairing law moves all six in one commit or none"
-    ok "M8: radiance TWO-trio HOLD (fn 9/5/1 + q27 8/4/0 under un-inverted higher-wins, shared modelIDs, the owner's 262144 ctx figure with the served 200000 scalar reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), [text,image] + tools) + serving cross-check (peers.radiance.models == evidence floor 5; peers.radiance-q27 == its evidence floor 4) + re-frozen delta + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, lane kept served) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg, range-pairing checked vs $CF143_BASE_SHA"
+    ok "M8: radiance TWO-trio HOLD (fn 9/5/1 + q27 8/4/0 under un-inverted higher-wins, shared modelIDs, the owner's 262144 ctx figure with the served 200000 scalar reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), [text,image] + tools) + serving cross-check (peers.radiance ABSENT and the honest id on exactly one hop at its own evidence floor 0 per cf-178 owner ruling D35; peers.radiance-q27 == its evidence floor 4) + re-frozen delta + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, lane kept served) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg, range-pairing checked vs $CF143_BASE_SHA"
   else
     skip "M8: runner-literal range half not run — review sets CF143_BASE_SHA=<merge-base> and re-runs M8 (git diff check, chunks/C02.md Tests)"
-    ok "M8: radiance TWO-trio HOLD (fn 9/5/1 + q27 8/4/0 under un-inverted higher-wins, shared modelIDs, the owner's 262144 ctx figure with the served 200000 scalar reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), [text,image] + tools) + serving cross-check (peers.radiance.models == evidence floor 5; peers.radiance-q27 == its evidence floor 4) + re-frozen delta + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, lane kept served) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg with planted-drift teeth (range half skipped: CF143_BASE_SHA unset)"
+    ok "M8: radiance TWO-trio HOLD (fn 9/5/1 + q27 8/4/0 under un-inverted higher-wins, shared modelIDs, the owner's 262144 ctx figure with the served 200000 scalar reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), [text,image] + tools) + serving cross-check (peers.radiance ABSENT and the honest id on exactly one hop at its own evidence floor 0 per cf-178 owner ruling D35; peers.radiance-q27 == its evidence floor 4) + re-frozen delta + strata DEMOTION shape (PM alternate kept, kickoff/boards barred, lane kept served) + negative peer-id bars + re-pinned class/favorited tables on source AND mirror + chart polarity comment + the runner-literal pairing leg with planted-drift teeth (range half skipped: CF143_BASE_SHA unset)"
   fi
 fi
 
@@ -1855,7 +1958,7 @@ gpu_peers = ((gpu.get("llama-swap") or {}).get("config") or {}).get("peers") or 
 ai_peers = ((ai.get("llama-swap") or {}).get("config") or {}).get("peers") or {}
 errs = []
 # The peer floor is each lane's OWN default-class row (D45, restated by D-22;
-# cf-161 C04 extends the ladder): fn 5 / q27 4 / flash-TP1 3 / 27b-TP2 2 /
+# cf-161 C04 extends the ladder): q27 4 / flash-TP1 3 / 27b-TP2 2 /
 # q27-i4r 1 / radiance-i4r 0 / radiance-long-context 0 — named explicitly so
 # a borrowed rank is a refusal, not a silent drift. cf-160 C02: the four relocated
 # hops are read from the GPU file; cf-161 C03 homes the fifth (i4r) hop on gpu too —
@@ -1863,15 +1966,40 @@ errs = []
 # cf-161 C04: the two flash-sibling floors are their OWN default rung 0 under
 # the D18 swap (the i4r flip 1->0 rode the rows' landing commit — the floor is
 # never a free knob); the named amendment lanes share the zero floor by ruling.
+# [2026-12-07 cf-178 owner ruling D35, dated]: fn's rung-5 peer `radiance` is
+# RETIRED, so the ladder starts at 4 and rank 5 is unoccupied — the fn lane still
+# serves its own id, it just routes no more (its catalog rows are the accepted
+# loud refusal). A re-appearing peers.radiance is refused by the unit below, not
+# silently re-armed by this table.
 # [2026-12-08 cf-161 D40, dated: the eighth hop rides the ladder's own default
 # rung — q435's trio is 2/0/0, so its floor is 0 like the three named lanes; the
 # floors below are named per lane so a borrowed rank stays a refusal.]
-EXPECTED_FLOORS = {"radiance": 5, "radiance-q27": 4, "radiance-flash-tp1": 3,
+EXPECTED_FLOORS = {"radiance-q27": 4, "radiance-flash-tp1": 3,
                    "radiance-q27-tp2": 2, "radiance-q27-i4r": 1,
                    "radiance-i4r": 0, "radiance-long-context": 0,
                    "radiance-q435": 0}
+# cf-178 D35: the retirement unit runs AHEAD of the live-lane loop, because the
+# retired hop's file joins the same evidence family — if that hop came back, the
+# loop below would validate it happily instead of refusing it.
+rec = yaml.safe_load(open("charts/llama-swap/tests/evidence/radiance-peers-expected.yaml"))["radiance"]
+if rec.get("peer_retired") is not True:
+    errs.append("evidence/radiance-peers-expected.yaml carries no peer_retired marker — the retired hop "
+                "reads as a live spec again and the next reader will conform values to it (cf-178 D35)")
+if "radiance" in gpu_peers or "radiance" in ai_peers:
+    errs.append("peers.radiance is rendered on gpu or gpu-ai — retired by cf-178 owner ruling D35: a second "
+                "provider of one bare id leaves that id with NO unqualified route "
+                "(internal/router/peer.go:177-185 at the pinned build)")
+honest = rec["models_must_include"]
+gpu_providers = [n for n, h in gpu_peers.items() if set(h.get("models") or []) & set(honest)]
+if gpu_providers != [rec.get("retired_provided_by")]:
+    errs.append(f"the honest id {honest} is provided by {gpu_providers} on gpu, want exactly "
+                f"{[rec.get('retired_provided_by')]} — zero providers routes nothing and two providers "
+                "route nothing (cf-178 D32/D35)")
+ai_providers = [n for n, h in ai_peers.items() if set(h.get("models") or []) & set(honest)]
+if ai_providers:
+    errs.append(f"gpu-ai peers {ai_providers} advertise {honest} — the fleet left gpu-ai (cf-160 C02 AC4), "
+                "and a hop there duplicates the gpu provider of the same bare id")
 for key, evfile, lane in (
-        ("radiance", "radiance-peers-expected.yaml", "radiance"),
         ("radiance-q27", "radiance-q27-peers-expected.yaml", "radiance-q27"),
         ("radiance-flash-tp1", "radiance-flash-tp1-peers-expected.yaml", "radiance-flash-tp1"),
         ("radiance-q27-tp2", "radiance-q27-tp2-peers-expected.yaml", "radiance-q27-tp2"),
@@ -1893,8 +2021,15 @@ for key, evfile, lane in (
         continue
     if key in ai_peers:
         errs.append(f"gpu-ai config.peers.{key} SURVIVES the strip — a stale hop routes the relocated id to a dead host (AC4 parity)")
-    if p.get("models") != ev["models_allowed"]:
-        errs.append(f"peers.{key}.models {p.get('models')!r} != the evidence id list {ev['models_allowed']!r}")
+    # cf-178 C03/D26: a hop equals its evidence's PRESENT-TENSE list (the one id
+    # the lane serves today); models_allowed is the UNION of every models_states
+    # entry — ids ever legitimately served — so it bounds the hop and no longer
+    # equals it. Lanes whose chain has never moved take the same value from both
+    # fields, so this reads identically for them; only radiance ever grew a state.
+    if p.get("models") != ev["models_must_include"]:
+        errs.append(f"peers.{key}.models {p.get('models')!r} != the evidence present-tense list {ev['models_must_include']!r}")
+    elif not set(p.get("models") or []) <= set(ev["models_allowed"]):
+        errs.append(f"peers.{key}.models {p.get('models')!r} outside the evidenced id union {ev['models_allowed']!r}")
     floor = ((p.get("filters") or {}).get("setParams") or {}).get("priority?")
     want = ev["filters"]["setParams"]["priority?"]
     if floor != want:
@@ -1906,23 +2041,20 @@ for key, evfile, lane in (
     if p.get("apiKey"):
         errs.append(f"peers.{key} carries an apiKey — the lanes are keyless (cf-143 D8)")
     host = (p.get("proxy") or "").split("//")[-1].split(":")[0]
-    # [2026-12-03 D28, dated — NAMED exception, law stays armed for ALL other
-    # peers; the bash twin of the python AC4 arm in charts/llama-swap/tests/
-    # test_config_parity.py, identical in spirit]: the fleet's first public-id
-    # != lane-appName row keeps a DERIVED equality instead of the general law
-    # (host == gpu-<key>), which still governs every other key. [2026-12-05
-    # owner ruling D35, dated: the boot lane MOVED — the exception anchor is
-    # now the radiance-long-context svc (i4r rests; the D28 i4r-era anchor is
-    # record). Two peers, one proxy stays the ruling's shape; a third,
-    # unruled host reddens either way; BOTH twins move together.]
-    if key == "radiance":
-        want_host = ((gpu_peers.get("radiance-long-context") or {}).get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
-        if host.split(".")[0] != want_host:
-            errs.append(f"peers.radiance.proxy host {host!r} != the radiance-long-context peer host {want_host!r} — cf-160 AC4 / [2026-12-05 owner ruling D35]: the ruling named ONLY that svc as the fleet id's home (D28 era record); any other host is key drift that silently breaks the route")
-    else:
-        want_host = "gpu-" + key.replace("_", "-")
-        if host.split(".")[0] != want_host:
-            errs.append(f"peers.{key}.proxy host {host!r} does not derive from the GPU roster key ({want_host}.default.svc…) — cf-160 C02: the appset name is serviceName+appName, a drifting name silently breaks the route")
+    # The general law: host == gpu-<key>, derived from the GPU roster key (the
+    # appset name is serviceName+appName — a drifting name silently breaks the
+    # route).
+    # [2026-12-07 cf-178 owner ruling D35, dated — THE ONE EXCEPTION RETIRED
+    # WITH ITS PEER]: D28/D35 had carved out `radiance`, the fleet-id hop whose
+    # host did NOT derive from its own key (it proxied another lane's svc, so
+    # "two peers, one proxy" was the ruling's shape — the bash twin of the same
+    # clause in charts/llama-swap/tests/test_config_parity.py, moved together).
+    # With that peer retired no non-deriving hop is left, and the survivor the
+    # rulings aimed at — radiance-long-context — satisfies this general form on
+    # its own, which is the stronger place for the fact to live.
+    want_host = "gpu-" + key.replace("_", "-")
+    if host.split(".")[0] != want_host:
+        errs.append(f"peers.{key}.proxy host {host!r} does not derive from the GPU roster key ({want_host}.default.svc…) — cf-160 C02: the appset name is serviceName+appName, a drifting name silently breaks the route")
 fp_ev_path = "charts/llama-swap/tests/evidence/radiance-q27-i4r-peers-expected.yaml"
 try:
     fp_ev = yaml.safe_load(open(fp_ev_path))["radiance-q27-i4r"]

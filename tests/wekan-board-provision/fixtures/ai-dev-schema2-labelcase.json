@@ -1,7 +1,7 @@
 {
   "schema": "wekan-board-snapshot/2",
   "collected_at": "2026-10-31",
-  "provenance": "Fully-provisioned end state for the C01 idempotence gate (AC2): the live snapshot of 2026-10-31 after the engine's 28-action plan (Planning synced from Backlog minus Inbox, Bucket: labels + createCard/moveCard rule pairs per Planning list, Provider: API + Provider: Local labels) has been applied. The engine must emit ZERO actions on it. | cf-96 C08 agent-test synthetic schema-2 variant (checklist_extras per the tests/wekan-board-provision/checklist-cutover.sh ENGINE JSON CONTRACT) | cf-106 C02 agent-test re-pin: the Model(s) items and checked here read `Qwen Dense` (checked [Qwen Dense]) \u2014 the applied state AFTER the USER-owned live checklist rename; boards' transition alias covers the live `Qwen 27b` items until then, so zero actions holds only once the engine spec flips Dense too (designed red before C02 dev). The drift fixture deliberately keeps the retired vocabulary so the engine's drift list must name Model(s). | cf-124 C01 agent-test re-pin: checklist_extras move to the ruled generation \u2014 Services 19 (v1's 15 + the four fixed repo targets, D22), Lifecycle/HITL the 13 names (Session Rename first, Human in the Loop last). Zero actions against the new CHECKLIST_SPEC holds only once C01 dev lands the engine flip (designed red before C01 dev).",
+  "provenance": "Fully-provisioned end state for the C01 idempotence gate (AC2): the live snapshot of 2026-10-31 after the engine's 28-action plan (Planning synced from Backlog minus Inbox, Bucket: labels + createCard/moveCard rule pairs per Planning list, Provider: API + Provider: Local labels) has been applied. The engine must emit ZERO actions on it. | cf-96 C08 agent-test synthetic schema-2 variant (checklist_extras per the tests/wekan-board-provision/checklist-cutover.sh ENGINE JSON CONTRACT) | cf-106 C02 agent-test re-pin: the Model(s) items and checked here read `Qwen Dense` (checked [Qwen Dense]) \u2014 the applied state AFTER the USER-owned live checklist rename; boards' transition alias covers the live `Qwen 27b` items until then, so zero actions holds only once the engine spec flips Dense too (designed red before C02 dev). The drift fixture deliberately keeps the retired vocabulary so the engine's drift list must name Model(s). | cf-124 C01 agent-test re-pin: checklist_extras move to the ruled generation \u2014 Services 19 (v1's 15 + the four fixed repo targets, D22), Lifecycle/HITL the 13 names (Session Rename first, Human in the Loop last). Zero actions against the new CHECKLIST_SPEC holds only once C01 dev lands the engine flip (designed red before C01 dev). | cf-178 C02 agent-test re-pin: the owner's 2026-12-06 ruling moves the applied state to Lifecycle's 12 names (merged `Kickoff (rename + worktree)` first) and the 11 HITL stop-point names, and Model(s) checked goes EMPTY \u2014 the rule imports carry no checkItem, so nothing arrives checked (D18). Zero actions against the re-cut CHECKLIST_SPEC holds only once C02 dev lands the engine flip.",
   "board": {
     "id": "TNQJ2BrXenZovngTS",
     "title": "AI-Dev"
@@ -280,37 +280,34 @@
   "checklist_extras": {
     "Lifecycle": {
       "items": [
-        "Session Rename",
-        "Worktree Creation",
+        "Kickoff (rename + worktree)",
         "Exploration",
         "Agent Decides Research",
+        "Pre Plan Research",
         "Planning",
+        "Post Plan Research",
         "Test Writing",
         "Chunk Development",
         "Chunk Review",
         "Final Review",
         "Deployment",
-        "Single Session",
-        "Follow-up cards created",
-        "Human in the Loop"
+        "Single Session"
       ],
       "checked": []
     },
     "Human in the Loop": {
       "items": [
-        "Session Rename",
-        "Worktree Creation",
         "Exploration",
         "Agent Decides Research",
+        "Pre Plan Research",
         "Planning",
+        "Post Plan Research",
         "Test Writing",
         "Chunk Development",
         "Chunk Review",
         "Final Review",
         "Deployment",
-        "Single Session",
-        "Follow-up cards created",
-        "Human in the Loop"
+        "Single Session"
       ],
       "checked": []
     },
@@ -321,9 +318,7 @@
         "Qwen Flash",
         "Local (gpu-ai)"
       ],
-      "checked": [
-        "Qwen Dense"
-      ]
+      "checked": []
     },
     "Services": {
       "items": [

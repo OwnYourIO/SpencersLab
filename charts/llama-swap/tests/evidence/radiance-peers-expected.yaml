@@ -14,7 +14,11 @@
 # models_states is APPEND-ONLY history; first state = the one-id list ruled
 # by the plan (peer models list exactly [qwen3.8-flash-next-radiance], the
 # served id from --served-model-name, DECISIONS D7 / chunks/C02.md). A peers
-# list matching no sanctioned state is a phantom or a lost entry.
+# list matching no sanctioned state is a phantom or a lost entry. Since the
+# 2026-12-06 RE-PIN below, models_allowed is the UNION of every state (ids ever
+# legitimately served) and models_must_include is the present tense — the one id
+# the hop advertises today; a historical state never licenses it. The testlib
+# loader self-validates the same split, DECISIONS D26.
 #
 # Shape provenance (RESEARCH.md authority, chunks/C04.md): peer entry =
 # required proxy+models (config-schema.v266.json); responseHeader 1800 =
@@ -58,7 +62,58 @@
 # lane. The dedicated peers.radiance-i4r stays pointed at the i4r svc (it
 # answers endpointless while i4r rests — the D28-era fn class, symmetric). The
 # paired golden byte lands in the same round per TEST_SPEC §1.]
+#
+# [2026-12-06 cf-178 ruling 4 (OQ-4/OQ-21) RE-PIN — HONEST-ID RESTORE; the D35
+# premise above is FALSIFIED and stays as dated record] This row's models list
+# moves to the id the hop's engine actually serves,
+# qwen3.8-flash-next-radiance-long-context, as ONE atomic change with the proxy
+# that has pointed at that lane since D35. The premise that kept the public id
+# advertised behind a repointed proxy — that the engine reads the request's
+# model field as echo-only — is falsified on OpenCode's own call path, and R2
+# read the refusals live: the router lists peer lanes only as compound
+# peerID/model ids, the server log refuses the advertised name on 2026-12-04
+# naming -i4r and on 2026-12-05/06 naming -long-context, and the pod validates
+# the requested name against its own RADIANCE_SERVED_ID. RESEARCH.md R2 cites
+# them as [X-L1] (live /v1/models), [X-L2] (the refusal log) and [X-L10] (this
+# hop's proxy vs the served id). A peers hop is therefore .models and .proxy as
+# a pair, never one of them repointed. The field law above splits the two duties
+# — append-only history, models_allowed the union, models_must_include the
+# present tense — because the old pair could only be satisfied by the two-id hop
+# this bracket forbids, and the loader self-validation carries the same split
+# (DECISIONS D26). Consequences C04 owns: the retired public id keeps its
+# catalog row so an old literal fails loudly at the router instead of
+# mysteriously at the client, and the agent prose must stop naming it. Peer KEY,
+# timeouts 1800/30, floor 5 and the keyless posture are UNCHANGED; the paired
+# golden byte (golden/gpu.config.yaml peers.radiance.models) rides this same
+# round per TEST_SPEC §1. Nothing here claims the route works — the hop serves
+# the honest id only after the owner lands it and ArgoCD syncs services/gpu.]
+#
+# [2026-12-07 cf-178 owner ruling — PEER RETIRED, this file is a RECORD] The
+# C03 review (DECISIONS D32) found the pinned router (llama-swap
+# unified-vulkan-266, internal/router/peer.go:177-185) grants NO unqualified
+# route to a bare model id advertised by more than one peer, and
+# ValidatePeerNamespace does not reject the pair because the two FQNs differ —
+# so a duplicated provider validates cleanly and fails only at request time.
+# The cf-178 ruling-4 hop therefore made a SECOND provider of
+# qwen3.8-flash-next-radiance-long-context (peers.radiance beside
+# peers.radiance-long-context, one Service, one id) and that shape is what the
+# owner retired, in favour of the lane-named hop. services/gpu/prod/values.yaml
+# now has NO peers.radiance key; every arm that read this hop asserts its
+# ABSENCE plus the sole-provider fact on the survivor. The fields below stay
+# byte-kept as the record of the shape that hop last held — models_states is
+# still APPEND-ONLY and is NOT edited here, and peer_retired below is the
+# machine-readable marker the loader requires, so this file can never be read
+# as a live hop spec again. The retired id
+# qwen3.8-flash-next-radiance now has no provider at all: its catalog rows are
+# the accepted loud-refusal shape (cf-178 ruling 4b), and the agent-side prose
+# is cf-178 C04's.]
 radiance:
+  # Machine-readable retirement marker (cf-178 D35). radiance_lane_peers_evidence
+  # and radiance_peers_evidence differ on exactly this: the surviving lanes'
+  # loaders refuse a marked file, this loader REQUIRES one.
+  peer_retired: true
+  retired_by: cf-178 owner ruling 2026-12-07 (DECISIONS D35; router rule internal/router/peer.go:177-185 at unified-vulkan-266)
+  retired_provided_by: radiance-long-context  # the sole provider of the honest id now
   proxy: http://gpu-radiance-long-context.default.svc.cluster.local:8000  # [2026-12-05 D35 boot-lane flip; D28 i4r era superseded]
   timeouts:
     responseHeader: 1800
@@ -67,11 +122,19 @@ radiance:
     setParams:
       "priority?": 5
   models_must_include:
-    - qwen3.8-flash-next-radiance
+    - qwen3.8-flash-next-radiance-long-context
   models_allowed:
+    # The retired public id stays listed even though no hop may advertise it
+    # again quietly: dropping it would make a re-introduction a silent edit
+    # instead of one the present-tense leg refuses.
     - qwen3.8-flash-next-radiance
+    - qwen3.8-flash-next-radiance-long-context
   models_states:
     # cf-143 C04 landed (the one-id first state; growth history starts clean —
     # a second radiance arena (e.g. the -urgent wire never joins models: it is
     # the SAME wire id, DECISIONS D7) would be the next appended state):
     - [qwen3.8-flash-next-radiance]
+    # [2026-12-06 cf-178 ruling 4] APPENDED state, first state untouched: the
+    # honest-id state, exactly the RADIANCE_SERVED_ID of the
+    # gpu-radiance-long-context pod this hop's proxy addresses.
+    - [qwen3.8-flash-next-radiance-long-context]

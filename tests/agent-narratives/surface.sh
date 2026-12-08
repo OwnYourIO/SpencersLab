@@ -118,9 +118,11 @@ cd "$(git rev-parse --show-toplevel)"
 # hourly-board-check:38 and forgejo-lfs:94 already use: it follows the branch's
 # own onto-point, so rebase and rotation durability come for free (main and
 # origin/main both answer 51ab56ae073c here — verified, not assumed).
-# NOT the `${CHUNK_BASE:-HEAD}` shape (agents-md.sh:70, gate.sh:149,
-# rulesync-surface.sh:87, agent-perms:195): HEAD compares each body against
-# itself, startswith(self) is trivially true, and the prefix freeze dies
+# NOT the `${CHUNK_BASE:-HEAD}` shape (still live at agent-perms:195,
+# session-origin:148, kickoff-branch:130 and argocd-fanout/disposal:45; the
+# agents-md.sh / gate.sh / rulesync-surface.sh sites this note used to name left
+# the shape at D76a and now exit 2 on an unset base): HEAD compares each body
+# against itself, startswith(self) is trivially true, and the prefix freeze dies
 # vacuously — the inert-pin class this arm has already produced once. Accepted
 # cost, stated not hidden: an upstream edit to a frozen body now lands inside
 # the base and is ABSORBED, not flagged — the guard freezes the branch's
@@ -179,7 +181,7 @@ path, hdr, dst = sys.argv[1], sys.argv[2], sys.argv[3]
 t = open(path, encoding="utf-8").read()
 hits = [m.start() for m in re.finditer(re.escape(hdr), t)]
 if not hits:
-    print(f"{path}: no '{hdr}' section (designed red until C06 dev appends it)"); sys.exit(1)
+    print(f"{path}: no '{hdr}' section (regression: the append is landed contract — every in-scope body carries it since cf-126 C06 shipped, so a missing section is a deletion or a skipped regen, never an expected state)"); sys.exit(1)
 if len(hits) > 1:
     print(f"{path}: '{hdr}' appears {len(hits)} times — exactly ONE section"); sys.exit(1)
 sec = t[hits[0]:]
@@ -237,7 +239,7 @@ if want n1; then
     for f in ".rulesync/subagents/$n.md" ".opencode/agents/$n.md"; do
       [ -f "$f" ] || fail "N1[C06 AC1]: $f missing (harness fault)"
       python3 "$TMP/extract.py" "$f" "$HDR" "$TMP/sec.md" >/dev/null \
-        || fail "N1[C06 AC1]: $f lacks the single final '$HDR' section (designed red; source legs flip with the dev append, mirror legs flip with the rulesync regen — the regen is C06 task 3)"
+        || fail "N1[C06 AC1]: $f lacks the single final '$HDR' section (regression: the source append and the mirror regen both landed — a body without it was edited after the fact, never left pre-C06)"
     done
   done
   ok "N1[C06 AC1 + C17 re-pin]: all forty-eight in-scope surfaces (24 sources + 24 mirrors) carry exactly one '$HDR' section as the final heading; OUT roster + SDLC excluded by roster, frozen in N7"
@@ -497,17 +499,51 @@ PY
 fi
 
 # --- N7: the OUT roster stays byte-frozen (AC5) -------------------------------------
+# cf-178 ruling 17 carve: that ruling ORDERS the deletion of the seven numbered
+# stage agents' `opencode.model:` rows (they carry a retired id and inherit
+# instead), so a byte freeze against the ticket base can never hold for those
+# seven — it reddens on the edit the owner commanded, which is how D47 lost this
+# arm to all three C04 lanes. The freeze is not relaxed, it is re-aimed: each of
+# the seven may show ONLY frontmatter `model:` row removals, so an added line, a
+# modified line, or a deleted non-model line still reddens. 3-plan and 6-review
+# keep their hosted rows (ruling 17 named exactly the seven) and stay byte-frozen
+# with the OUT roster.
+R17_FLIPPED=(0-pipeline 1-feature-generation 2-dependency-map 4-tdd 5-write-code 7a-docs-user 7b-docs-dev)
+n7_r17_delta_only() {
+  python3 - "$1" "$BASE" <<'PY'
+import re, subprocess, sys
+path, base = sys.argv[1], sys.argv[2]
+diff = subprocess.run(["git", "diff", "--unified=0", base, "--", path],
+                      capture_output=True, text=True).stdout
+for line in diff.splitlines():
+    if line.startswith("+") and not line.startswith("+++"):
+        print("added line: " + line[1:80].strip()); sys.exit(1)
+    if line.startswith("-") and not line.startswith("---"):
+        if not re.match(r"^-[\t ]*model:", line):
+            print("removed non-model line: " + line[1:80].strip()); sys.exit(1)
+sys.exit(0)
+PY
+}
 if want n7; then
-  for n in "${OUTSRC[@]}" "${SDLC[@]}"; do
-    for f in ".rulesync/subagents/$n.md"; do
-      [ -f "$f" ] || fail "N7[C06 AC5]: $f missing (harness fault)"
-      git diff --quiet "$BASE" -- "$f" \
-        || fail "N7[C06 AC5/D35]: $f changed vs $BASE — the OUT roster (agent-board: D2's narrow-surface law; agent-fuser; the 0-pipeline SDLC family) is byte-untouched by C06"
-      grep -qF "$HDR" "$f" \
-        && fail "N7[C06 AC5]: $f gained the sanctioned narrative section — OUT of the approved roster; the repo-wide hook covers it without file prose"
-    done
+  for n in "${OUTSRC[@]}" 3-plan 6-review; do
+    f=".rulesync/subagents/$n.md"
+    [ -f "$f" ] || fail "N7[C06 AC5]: $f missing (harness fault)"
+    git diff --quiet "$BASE" -- "$f" \
+      || fail "N7[C06 AC5/D35]: $f changed vs $BASE — the OUT roster (agent-board: D2's narrow-surface law; agent-fuser) and the two legacy keeps 3-plan/6-review (ruling 17 named exactly the seven, not these two) are byte-untouched by this ticket"
+    grep -qF "$HDR" "$f" \
+      && fail "N7[C06 AC5]: $f gained the sanctioned narrative section — OUT of the approved roster; the repo-wide hook covers it without file prose"
   done
-  ok "N7[C06 AC5]: agent-board, agent-fuser and the 0-pipeline SDLC bodies are byte-frozen vs $BASE and carry no narrative section"
+  for n in "${R17_FLIPPED[@]}"; do
+    f=".rulesync/subagents/$n.md"
+    [ -f "$f" ] || fail "N7[C06 AC5]: $f missing (harness fault)"
+    if ! git diff --quiet "$BASE" -- "$f"; then
+      reason=$(n7_r17_delta_only "$f") \
+        || fail "N7[C06 AC5 + cf-178 ruling 17]: $f changed vs $BASE beyond the sanctioned model:-row deletion ($reason) — ruling 17 deletes exactly the opencode.model row so these agents inherit; any other SDLC edit needs its own owner ruling"
+    fi
+    grep -qF "$HDR" "$f" \
+      && fail "N7[C06 AC5]: $f gained the sanctioned narrative section — OUT of the approved roster; the repo-wide hook covers it without file prose"
+  done
+  ok "N7[C06 AC5 + cf-178 ruling 17]: agent-board, agent-fuser and the two legacy keeps are byte-frozen vs $BASE; the seven numbered stage agents moved ONLY by dropping their model: row; no OUT/SDLC file gained the narrative section"
 fi
 
 # --- N8: THE ARTIFACT line, pinned verbatim in the plan's Round-3 section ----------

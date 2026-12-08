@@ -74,7 +74,7 @@ CR_PLUGIN=".opencode/plugin/card-runner/index.ts"
 CR_DIR=".opencode/plugin/card-runner"
 BD_SRC=".rulesync/skills/boards/SKILL.md"
 BD_GEN=".opencode/skills/boards/SKILL.md"
-RUNNER="gpu-ai/qwen3.8-flash-next-radiance"
+RUNNER="gpu-ai/qwen3.8-flash-next-radiance-long-context"   # cf-178 rulings 5 + 6, 2026-12-07 (D35)
 
 checks=0
 FAILED=0
@@ -429,7 +429,22 @@ if want r2; then
   if python3 "$TMP/loop.py" "$TMP/loop-nodelegated.md" "$RUNNER" >/dev/null 2>&1; then
     fail "r2[C06 AC4] NEGATIVE CONTROL FAILED — the delegated-marker-stripped copy passed (the arm is vacuous)"
   fi
-  ok "r2[C06 AC4]: $LOOPR carries the family frontmatter shape (five decided fields, no unknowns), the Q-A-ruled radiance model literal, the D30 body legs, and the owner-legs comment tokens — the marker-stripped copy reddens"
+  # Teeth for the runner literal (D83): the id cf-178's D35 record retired is a
+  # literal prefix of $RUNNER, so the shipped checker must be SHOWN to reject
+  # it — a green run alone cannot tell a value pin from a prefix match.
+  SUPERSEDED="${RUNNER%-long-context}"
+  sed "s|^model: ${RUNNER}\$|model: $SUPERSEDED|" "$LOOPR" >"$TMP/loop-oldrunner.md"
+  if cmp -s "$LOOPR" "$TMP/loop-oldrunner.md"; then
+    fail "r2 control: the planted superseded runner row left the copy byte-identical — the mutant never fired"
+  fi
+  if out=$(python3 "$TMP/loop.py" "$TMP/loop-oldrunner.md" "$RUNNER" 2>&1); then
+    fail "r2 control: a $LOOPR copy whose model row is the superseded id passed the shipped checker — the literal pin is vacuous (D83)"
+  fi
+  case "$out" in
+    *"model is"*) ;;
+    *) fail "r2 control: the superseded-runner copy reddened for the wrong reason ($out)" ;;
+  esac
+  ok "r2[C06 AC4]: $LOOPR carries the family frontmatter shape (five decided fields, no unknowns), the owner-ruled served runner literal, the D30 body legs, and the owner-legs comment tokens — the marker-stripped copy and a superseded-runner copy both redden"
 fi
 
 # --- r3: the body tokens (C06 AC4/AC8) --------------------------------------

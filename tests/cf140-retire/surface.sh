@@ -2,11 +2,11 @@
 # cf-140 C17 — the RETIREMENT suite: Q-B = RETIRE executed (the dispatch
 # agent + its loop file deleted, the wake set shrunk to the reconciler, the
 # gate liveness set final at four names), the boards-skill registration
-# doctrine (the Parallel-pipeline-loops title KEPT — the byte-frozen worker
+# doctrine (the Parallel-pipeline-loops title KEPT — the frozen worker BODY
 # body cites the phrase — lease vocabulary drained, the firewall resume text
 # verbatim, the M7 owner-enforced single-scheduler invariant stated), the
 # AGENTS.md truth, the final TWO-file loop roster with the worker
-# byte-frozen, the drained allow-list grep (AC-final of the retirement),
+# BODY-frozen since cf-178 C07, the drained allow-list grep (AC-final of
 # and the no-op marker contract stability (byte-stable by design).
 #
 # AC trace: j1[AC1 title kept — the frozen citation resolves] j2[AC1 lease-
@@ -47,7 +47,12 @@ GATE="scripts/agent-board-coord-gate.sh"
 PLUGIN_CR=".opencode/plugin/card-runner/index.ts"
 PLUGIN_CR_DIR=".opencode/plugin/card-runner"
 AGENTS_MD="AGENTS.md"
-WORKER_HASH="d0dd6a4eaa2a6cd95bb723c8e68795400d238ac57e28c1add9a1d21c30049b09"
+# cf-178 C07 re-pin: rulings 5 + 6 retired pipeline-worker.md IN REPO
+# (enabled:false) and corrected its dead runner row, both in frontmatter, so a
+# whole-file hash of it can no longer be the pin — it reddened the moment that
+# chunk landed. What still may not move is the BODY (the task prompt), so this
+# constant is the post-`-->` body hash, the same byte cf178-loops S3 ships.
+WORKER_BODY_HASH="a85bff56e839411c9da1ba69207217a4185c2db6f8831503235379bc82acee82"
 # j8's search string — assembled from two halves so this suite (and the N9
 # grep arm, same precedent) cannot self-match the drained grep.
 PL1="pipeline"
@@ -85,7 +90,7 @@ print(m.group(1))
 PY
 
 # --- j1: the section title is KEPT — the frozen worker citation resolves ----
-# The byte-frozen worker loop body cites "Parallel pipeline loops"; a renamed
+# The frozen worker loop BODY cites "Parallel pipeline loops"; a renamed
 # section would break a frozen citation, so the C17 rewrite is IN PLACE under
 # the existing title. Green at HEAD: the pin protects the rewrite.
 if want j1; then
@@ -229,17 +234,49 @@ if want j6; then
   ok "j6[C17 AC4]: the gate's liveness set is exactly the final four names (the dispatch name gone); the stripped-reconciler control reddens"
 fi
 
-# --- j7: the final TWO-file loop roster + the worker byte-frozen (AC5) ----
+# --- j7: the final TWO-file loop roster + the worker BODY frozen (AC5) ----
 if want j7; then
   files=$(ls .agents/loops/ | sort | tr '\n' ' ')
   [ "$files" = "card-reconcile.md pipeline-worker.md " ] \
     || fail "j7[C17 AC5]: .agents/loops/ holds [$files] — want exactly the final TWO (frozen worker + card-reconcile; the dispatch file is DELETED by Q-B). Red before C17 dev deletes it"
-  [ -f "$WORKER" ] || fail "j7[C17 AC5]: $WORKER missing (harness fault — the frozen file is never deleted)"
-  h=$(sha256sum "$WORKER" | cut -d' ' -f1)
-  [ "$h" = "$WORKER_HASH" ] \
-    || fail "j7[C17 AC5]: $WORKER is not byte-identical to the frozen baseline (sha256 $h) — the D30 pin's baseline is byte-frozen; a deliberate future change re-pins this hash in the same commit"
+  [ -f "$WORKER" ] || fail "j7[C17 AC5]: $WORKER missing (harness fault — the retired file is never deleted)"
+  # cf-178 C07 re-pin of this leg: the whole-file pin died with the retirement
+  # (rulings 5 + 6 moved enabled + the runner row + the dated note). The BODY is
+  # still frozen: it is what OpenChamber sends as the task prompt, and a change
+  # to it needs its own owner-approved re-pin here, never a silent rehash.
+  h=$(python3 - "$WORKER" <<'PY'
+import hashlib, sys
+t = open(sys.argv[1], encoding="utf8").read()
+print(hashlib.sha256(t[t.index("-->") + 3:].encode("utf8")).hexdigest())
+PY
+)
+  [ "$h" = "$WORKER_BODY_HASH" ] \
+    || fail "j7[C17 AC5, cf-178 C07 re-pin]: $WORKER's BODY (everything after the comment block) is not the frozen baseline (sha256 $h) — the retirement may move frontmatter + the dated note only; a deliberate body change re-pins this hash in the same commit"
+  # Teeth: the frozen body must actually be the thing pinned.
+  cp "$WORKER" "$TMP/j7-bodymoved.md"; printf '\nPlant: walk text moved.\n' >>"$TMP/j7-bodymoved.md"
+  h2=$(python3 - "$TMP/j7-bodymoved.md" <<'PY'
+import hashlib, sys
+t = open(sys.argv[1], encoding="utf8").read()
+print(hashlib.sha256(t[t.index("-->") + 3:].encode("utf8")).hexdigest())
+PY
+)
+  [ "$h2" != "$WORKER_BODY_HASH" ] \
+    || fail "j7 control: an appended body line left the body hash unchanged — the pin is not reading the body"
+  # And the permitted shape must pass: a frontmatter-only delta is the very
+  # retirement this chunk landed, so a body-only pin has to accept it.
+  sed 's/^enabled: false$/enabled: true/' "$WORKER" >"$TMP/j7-fmonly.md"
+  if ! cmp -s "$WORKER" "$TMP/j7-fmonly.md"; then
+    h3=$(python3 - "$TMP/j7-fmonly.md" <<'PY'
+import hashlib, sys
+t = open(sys.argv[1], encoding="utf8").read()
+print(hashlib.sha256(t[t.index("-->") + 3:].encode("utf8")).hexdigest())
+PY
+)
+    [ "$h3" = "$WORKER_BODY_HASH" ] \
+      || fail "j7 control: a frontmatter-only copy failed the body pin — the leg pins bytes, not the walk text"
+  fi
   [ -f "$LOOPR" ] || fail "j7[C17 AC5]: $LOOPR missing (C06's surface; the roster's second member)"
-  ok "j7[C17 AC5]: the loop roster is the final two files and the worker is byte-frozen (sha256 $WORKER_HASH)"
+  ok "j7[C17 AC5, cf-178 C07 re-pin]: the loop roster is the final two files and the retired worker's BODY is frozen (sha256 $WORKER_BODY_HASH); an appended body line reddens it and a frontmatter-only move passes it"
 fi
 
 # --- j8: the drained allow-list grep — AC-final of the retirement (AC2) ----

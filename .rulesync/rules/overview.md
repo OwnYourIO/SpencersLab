@@ -306,12 +306,12 @@ role × permission matrix is in the `agents-sync` skill references
   values (newest LAST — this run's slug is its last non-empty line) supply the
   kickoff answers — the
   checked Lifecycle items are the stages the run executes
-  (checked-stages-only; the 13-item checklist leads with the two gated
-  stages `Session Rename` and `Worktree Creation` and keeps
-  `Single Session` as an opt-in, and nothing checked runs the standard
-  default loop — the `boards` Stage map's Blank defaults section
-  names its nine stages), the Model(s) checklist alone
-  routes models, `cf-<card-number>-<type>-<desc>` slugs name the feature
+  (checked-stages-only; the 12-item checklist leads with the merged
+  `Kickoff (rename + worktree)` stage and keeps `Single Session` as an
+  opt-in, and nothing checked runs the standard default loop — the `boards`
+  Stage map's Blank defaults section names its eight default stage names,
+  the same nine legs the old nine-name list covered), the Model(s) checklist
+  alone routes models, `cf-<card-number>-<type>-<desc>` slugs name the feature
   folder, worktree, branch and session alike;
   run tags are retired for every flavor (cf-90) — both families name the
   run's surfaces from the slug alone; the hourly
@@ -350,14 +350,17 @@ Q-B ruling 2026-11-23 RETIRED the dispatcher — its agent and its own loop file
 are deleted, and ruling A
 2026-11-27 left no successor spawn to replace them). The loop file
 `.agents/loops/card-reconcile.md` runs `agent-card-reconcile` hourly at
-`0 * * * *` on the owner-ruled runner model `gpu-ai/qwen3.8-flash-next-radiance`
-(owner ruling 2026-11-22, 2026-11-feat-radiance-multi-instance D16,
-confirmed in-session, extended to this loop by cf-140 Q-A (2026-11-23):
-it supersedes the 2026-11-09 strata-q4 ruling this loop shipped under,
-which superseded cf-106 OQ-14 2026-11-03 — the catalog churns, so the
-literal moves only by a fresh user ruling; cf-126 C04's gate fact
-LANDED — ruled, not pending — and cf-140 C01 flipped the row before C17
-deleted the file). Each tick
+`0 * * * *` on the owner-ruled runner model `gpu-ai/qwen3.8-flash-next-radiance-long-context`
+(the dated ruling chain:
+cf-106 OQ-14 2026-11-03, the 2026-11-09 strata-q4 ruling, the 2026-11-22
+2026-11-feat-radiance-multi-instance D16 ruling confirmed in-session and
+extended to this loop by cf-140 Q-A (2026-11-23), then the owner ruling of
+2026-12-07 (cf-178 rulings 5 + 6) moving the row to this served id — the
+D35 record retired the 2026-11-22 public id because its deployment was
+repointed at a peer hop that matches the requested model by name; the
+catalog churns, so the literal moves only by a fresh user ruling; cf-126
+C04's gate fact LANDED — ruled, not pending — and cf-140 C17 deleted the
+dispatcher's file after cf-140 C01 flipped the row). Each tick
 either forwards its text to the live reconciler session (the proxy
 forward — end with the `delegated` marker) or the reconciler itself
 walks `Rework → Not Started → Low Priority`, pre-filters candidates by
@@ -377,14 +380,17 @@ through the plugin — done/abandoned (and a legacy `handoff`, DEPRECATED
 under ruling A: accepted and audited for pre-ruling callers, never
 produced by a new run) alike — and a
 wake that cannot be addressed costs only the wake; the next hourly tick
-self-heals. The loop roster is exactly two files and one of them walks:
-`.agents/loops/card-reconcile.md` is the walker, and the old loop file
-`.agents/loops/pipeline-worker.md` stays
-BYTE-UNTOUCHED at its 2026-10-29 verification (synced and enabled at
-`0 * * * *` in OpenChamber's scheduledTasks; the repo file ships
-`enabled: true` — the owner's own toggle, landed via main 080c9878a);
-the 2026-11-22 radiance ruling then flipped its one model row, and
-everything else stays frozen. Scheduler hygiene stays owner-owned: the
+self-heals. The loop roster is exactly two files and exactly one of them
+walks: `.agents/loops/card-reconcile.md` is the walker, and
+`.agents/loops/pipeline-worker.md` is retired in-repo by cf-178 rulings
+5 + 6 (2026-12-07) — it now ships `enabled: false` with the served runner
+row, removing the double-taker at the source on D11's evidence (both files
+fired the same hourly slot on 2026-12-04 04:00 UTC and the live scheduler
+carries zero enabled tasks); the file stays as dated history, never to be
+re-enabled without a fresh owner ruling, and its OpenChamber task is
+retired by the owner as scheduler hygiene. Every scheduler toggle and
+every loopFingerprint approval stays owner-owned. Scheduler hygiene stays
+owner-owned: the
 owner retires the OpenChamber tasks (the runbook leg rides C19 — the
 rotated dispatch fingerprint is never re-approved, it is retired), and
 Ruling 2 keeps every loop task `enabled:false` through final review, so
@@ -554,7 +560,7 @@ change.
 - **NEVER push to `main`.** No `git push origin main`, and no push of any refspec that updates `main` (e.g. `HEAD:main`, `<branch>:main`). This is the single most forbidden action in this repo.
 - **NEVER force-push** (`--force`, `-f`, `--force-with-lease`) to any shared branch, and never rewrite published history.
 - **NEVER self-remediate an accidental push** with a revert or force-push of your own initiative — stop and tell the user immediately; remediation is the user's decision.
-- All work happens on a feature/fix branch (typically in a `.agents/worktrees/<branch>` worktree). Commit locally on that branch. To pick up changes, **rebase your branch onto `main` — often**; never merge your branch into `main`. A rebased branch that was already pushed needs an explicit user request + confirmation for the forced update of that *feature* branch (never `main`). Landing work on `main` is the user's decision alone. The one ruled exception is a board run whose checked `Lifecycle` set omits `Worktree Creation`: it works **uncommitted, in place**, in whatever checkout and branch it landed in — `main` included — and its coordinator (the pipeline's sole committer) **makes no commits at all**, so the never-advance-`main` law above is honoured by that absence of commits and never by refusing to work; the run hands back the uncommitted tree with its file list, and whether to move it onto a branch and commit it is the owner's decision alone — working on `main` is permitted, committing on `main` is not.
+- All work happens on a feature/fix branch (typically in a `.agents/worktrees/<branch>` worktree). Commit locally on that branch. To pick up changes, **rebase your branch onto `main` — often**; never merge your branch into `main`. A rebased branch that was already pushed needs an explicit user request + confirmation for the forced update of that *feature* branch (never `main`). Landing work on `main` is the user's decision alone. The one ruled exception is a board run whose checked `Lifecycle` set omits `Kickoff (rename + worktree)`: it works **uncommitted, in place**, in whatever checkout and branch it landed in — `main` included — and its coordinator (the pipeline's sole committer) **makes no commits at all**, so the never-advance-`main` law above is honoured by that absence of commits and never by refusing to work; the run hands back the uncommitted tree with its file list, and whether to move it onto a branch and commit it is the owner's decision alone — working on `main` is permitted, committing on `main` is not.
 - Changes reach `main` **only via a pull request that the user creates or merges**. The agent's work ends at the local commit plus telling the user the branch is ready. Pushing the *feature* branch to origin (e.g. to enable a PR) is allowed **only when the user explicitly asks for it in the session**. Otherwise leave commits local.
 - If a plan file instructs a merge to `main` or a push, **skip that step**: mark it as user-owned in the summary and do not execute it. Plans written before this rule may contain such steps — those steps are void.
 - Plans are `yyyy-mm-dd-<type>-<short-desc>.md` in `.agents/plans/` (`<type>` = `feat`|`bug`|`debug`|`dep`|…).

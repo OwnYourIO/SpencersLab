@@ -144,6 +144,17 @@ opencode:
     - action: shell
       resource: git log *
       effect: allow
+      # Forgejo PR transport (cf-178 ruling 10, narrowed by OQ-22): the only
+      # HTTP-capable shell rows in this block — one host, one repo path prefix,
+      # plus the credential helper the push already uses. Position is
+      # load-bearing: after this file's blocking baseline (last match wins makes
+      # an allow placed above a deny dead code) and ahead of the git write rows.
+    - action: shell
+      resource: curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*
+      effect: allow
+    - action: shell
+      resource: git credential fill*
+      effect: allow
       # Git writes: add/commit ALLOWED for the -pr implementer — owner
       # ruling 2026-12-04 supersedes cf-76 D7 on the -pr lane: a -pr run
       # works git + PRs end to end and commits its own chunk work, matching

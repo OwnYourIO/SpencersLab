@@ -196,7 +196,7 @@ reverted; S8 is the only arm that sees that bug.
 | T1 wrong-typed → per-key fallback, NO coercion (×1) | MIG | core t8 |
 | T1 unknown keys ignored (×1) | MIG | core t8 (foreign keys DROPPED — stricter) |
 | T1 reserved maxWorkers passes through (×1) | RET | the reserved key was never implemented; lease config surface dies |
-| T2 loop-file documented fields + decided values (×1) | MIG | commands h2-parity BYTE-UNTOUCHED + tests/card-reconcile r2/r3 (family shape, body) |
+| T2 loop-file documented fields + decided values (×1) | MIG | commands h2-parity BODY-frozen + tests/card-reconcile r2/r3 (family shape, body) |
 | T2 D30 plain-text worker body, never a slash command (×1) | MIG | commands h2-parity (TICK_PROMPT verbatim + contract tokens) |
 | T3 reaps THEN prompts once (×1) | MIG ★ | h2 (prompt-EXACTLY-ONCE on the envelope survives; the reap-half retires via the negative-inventory leg — delta recorded) |
 | T3 tick audits; degrade legs cannot block the prompt (×1) | MIG | h2 "a degraded board/HA leg must never eat the tick" |

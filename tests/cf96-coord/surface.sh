@@ -136,7 +136,7 @@ if want t1; then
   win "t1[C06 AC1]" "$COORD_SRC" "Research" 1600 'per distinct research ask|one `agent-research` session per|per ask' § 'SAME `RESEARCH.md`|same RESEARCH.md|append' \
     || fail "t1[C06 AC1]: the Research section must pin one agent-research session PER ask, all sessions writing into the SAME RESEARCH.md (sections appended/merged per ask)"
   win "t1[C06 AC1]" "$COORD_SRC" "Research" 1600 'serial' § 'Research: Parallel' § 'case-insensitiv' § 'human-owned|never agent-created|human-created' \
-    || fail "t1[C06 AC1]: the section must pin the serial default + the human-created `Research: Parallel` board-label exception (matched case-insensitively like the existing Research label; the label is human-owned, never agent-created)"
+    || fail "t1[C06 AC1]: the section must pin the serial default + the human-created \`Research: Parallel\` board-label exception (matched case-insensitively like the existing Research label; the label is human-owned, never agent-created)"
   python3 - "$BOARDS_SRC" <<'PY' || fail "t1[C06 AC1 negative]: the boards research-only loop text changed shape — C06 T1 leaves that flow UNTOUCHED"
 import re, sys
 t = open(sys.argv[1]).read()
@@ -186,7 +186,7 @@ fi
 # --- t4: the OQ15 done-gate carve-out (C06 T5 / AC4) ----------------------------------
 if want t4; then
   win "t4[C06 AC4-5b]" "$COORD_SRC" "FULL" 2200 'Chunk Review' § 'skip' \
-    || fail "t4[C06 AC4]: step 5b's fresh-review launch is not conditioned on `Chunk Review` being in the checked stage list (unchecked ⇒ skipped, never silently absorbed — the OQ15 ruling)"
+    || fail "t4[C06 AC4]: step 5b's fresh-review launch is not conditioned on \`Chunk Review\` being in the checked stage list (unchecked ⇒ skipped, never silently absorbed — the OQ15 ruling)"
   win "t4[C06 AC4-step7]" "$COORD_SRC" "FULL" 2200 'commands_run' § 'evidence' § 'never on the' \
     || fail "t4[C06 AC4]: step 7 must judge the review-skipped done-gate from the dev's RESULT commands_run evidence — plan Commands + chunk tests ALL passing, judged exactly as review verdicts are judged today (never on the subagent's word)"
   win "t4[C06 AC4]" "$COORD_SRC" "FULL" 3000 'Chunk Review' § 'fresh' § 'unchanged' \

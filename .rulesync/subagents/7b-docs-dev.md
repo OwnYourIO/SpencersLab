@@ -9,7 +9,6 @@ description: >
   passes. Independent of the user-docs agent.
 opencode:
   mode: all
-  model: gpu-ai/qwen3.8-flash-next-radiance
   temperature: 0.1
   permission:
     read: allow

@@ -326,17 +326,23 @@ def _assert_strata_peers(cluster: str, peers, golden_peers) -> None:
         # (radiance-q27-i4r, gpu-homed by the rebase — U-6's unmerged
         # gpu-ai-era sixth key was deleted, its dtype id barred): gpu's wave
         # is SIX keys now by ruling.
+        # [2026-12-07 cf-178 owner ruling D35, dated — SEVEN KEYS]: the eighth,
+        # `radiance`, is retired. It was the cf-178 ruling-4 hop — a second peer
+        # advertising the honest id its lane-named sibling already advertised —
+        # and the pinned router gives a doubly-provided bare id NO unqualified
+        # route (see _assert_radiance_hops). Every surviving lane hop stays.
         assert peers is not None, "cf-160 C02: gpu config.peers missing — the relocation hops have not landed"
         wave = set(peers)
-        # [2026-12-08 cf-161 D40, dated: the wave is NINE keys — the eighth
-        # radiance hop (radiance-q435) joins with its lane. Derived from the
-        # testlib's evidenced-lane tuple so a further lane cannot drift this
-        # literal out of sync with the hop-conformance loop below.]
-        assert wave == {"radiance", "radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES) | {
-            "radiance-flash-tp1", "radiance-q27-tp2"}, (
+        # [2026-12-08 cf-161 D40, dated: the wave takes its EIGHTH radiance hop,
+        # radiance-q435, beside cf-178 D35's retirement of `radiance` — so the
+        # SEVEN-KEY note above is the D35-day record and the wave here is EIGHT:
+        # seven radiance hops + strata. The set is DERIVED from the testlib's
+        # evidenced-lane tuple (plus the q27 era hop and strata) so a further
+        # lane cannot drift this literal out of sync with the hop loop below.]
+        assert wave == {"radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES), (
             f"gpu peer entries {sorted(wave)} are not the cf-160 relocation wave plus cf-161's "
-            "fifth, sixth, seventh and eighth hops — eight radiance hops + one strata hop (designed-red naming C03-dev's "
-            "peers block + the landing-round golden re-capture)"
+            "eighth hop, minus the peer retired by cf-178 D35 — seven radiance hops + one strata "
+            "hop (peers.radiance must be ABSENT: two providers of one bare id leave it unroutable)"
         )
         assert golden_peers == peers, (
             "cf-160 C02: the gpu golden's peers subtree diverges from the fresh render — "
@@ -403,12 +409,20 @@ def _assert_radiance_hops(peers: dict) -> None:
     single source dev conforms values to — never the reverse). Hosts, floors,
     timeouts and the keyless posture all read FROM the evidence files, re-pinned
     to gpu-radiance-* in the cf-160 test round; the floors are each lane's OWN
-    default class (5/4/3/2, D19 ladder — ranks not stolen)."""
-    cases = [("radiance", L.radiance_peers_evidence(), L.expected_radiance_peer),
-             ("radiance-q27", L.radiance_q27_peers_evidence(), L.expected_radiance_q27_peer)]
-    # [2026-12-08 cf-161 D40, dated: evidenced lanes = the resting five + the
-    # boot-now eighth; every one of them owns a per-lane evidence file and its
-    # hop must equal it, resting or not.]
+    default class (5/4/3/2, D19 ladder — ranks not stolen).
+    [2026-12-07 cf-178 owner ruling D35, dated]: the `radiance` row is gone from
+    the cases and from the render — its hop was a SECOND provider of the honest
+    id, which the pinned router leaves with no unqualified route at all. What the
+    row used to enforce did not disappear: the D28/D35 boot-lane host exception
+    below retired with it because the general gpu-<key> law already pins
+    peers.radiance-long-context to gpu-radiance-long-context (the host D35
+    named), and the honest id's sole-provider fact is asserted here explicitly."""
+    L.retired_peer_absent(peers, L.radiance_peers_evidence())
+    cases = [("radiance-q27", L.radiance_q27_peers_evidence(), L.expected_radiance_q27_peer)]
+    # [2026-12-08 cf-161 D40, dated: the loop reads the evidenced-lane union —
+    # every lane that owns a per-lane evidence file has a hop that must equal it,
+    # resting or boot-now; cf-178 D35's retired hop is NOT in that union, it is
+    # enforced by the absence leg above.]
     for lane in L.EVIDENCED_RADIANCE_LANES:   # flash-tp1, q27-tp2, cf-161's rebased i4r fifth
         cases.append((lane, L.radiance_lane_peers_evidence(lane), L.expected_radiance_lane_peer))
     for key, ev, build in cases:
@@ -421,30 +435,19 @@ def _assert_radiance_hops(peers: dict) -> None:
         assert "/v1" not in hop.get("proxy", ""), f"cf-160: peers.{key} proxy carries /v1"
         assert "apiKey" not in hop, f"cf-160: an apiKey on peers.{key} contradicts D8"
         host = (hop.get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
-        # [2026-12-03 D28, dated — NAMED exception, law stays armed]: D28 rules
-        # the fleet id to SERVE FROM the i4r lane, so peers.radiance hosts on
-        # the i4r svc — the fleet's first public-id != lane-appName row. The
-        # general law (host == gpu-<key>) still governs every other key, and
-        # the radiance row keeps a DERIVED equality instead: its host must
-        # equal the ruling's boot-lane peer host exactly — two peers, one
-        # proxy is the ruling's own shape; a third, unruled host reddens
-        # either way. [2026-12-05 owner ruling D35, dated: the boot lane MOVED
-        # — the exception's anchor is now the radiance-long-context svc (i4r
-        # rests); same shape: derived equality against the NAMED peer, the
-        # general gpu-<key> law untouched everywhere else.]
-        if key == "radiance":
-            boot_host = ((peers.get("radiance-long-context") or {}).get("proxy") or "").split("//")[-1].split(":")[0].split(".")[0]
-            assert host == boot_host, (
-                f"cf-160 AC4 / [2026-12-05 owner ruling D35]: peers.radiance host {host!r} != the "
-                f"radiance-long-context peer host {boot_host!r} — D35 named ONLY that svc as the "
-                "fleet id's home (the D28 i4r era is record); any other host is key drift that "
-                "silently breaks the route"
-            )
-        else:
-            assert host == "gpu-" + key.replace("_", "-"), (
-                f"cf-160 AC4: peers.{key} host {host!r} does not derive from the gpu roster key "
-                "(gpu-<appName> — the appset law: key drift silently breaks the route)"
-            )
+        # The general law is host == gpu-<key>, derived from the gpu roster key
+        # (the appset law: key drift silently breaks the route).
+        # [2026-12-07 cf-178 D35, dated — THIS EXCEPTION CLAUSE RETIRED]: the
+        # D28/D35 pair had carved out peers.radiance, the fleet-id hop whose host
+        # did NOT derive from its own key (it proxied another lane's svc, so
+        # "two peers, one proxy" was the ruling's shape). With that peer retired
+        # there is no non-deriving hop left, and the survivor the rulings aimed at
+        # — radiance-long-context — satisfies this general form on its own, which
+        # is the stronger place for the fact to live.
+        assert host == "gpu-" + key.replace("_", "-"), (
+            f"cf-160 AC4: peers.{key} host {host!r} does not derive from the gpu roster key "
+            "(gpu-<appName> — the appset law: key drift silently breaks the route)"
+        )
 
 
 # --- criterion 3: consumer-critical surface ----------------------------------

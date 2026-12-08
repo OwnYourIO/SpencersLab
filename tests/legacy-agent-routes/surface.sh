@@ -2,8 +2,9 @@
 # Legacy SDLC agent default-model routes — cf-161 C01 (chunks/C01.md "## Tests";
 # AC1-AC5; Q7 human ruling 2026-11-30).
 #
-# The live pipeline defaults already ride gpu-ai/qwen3.8-flash-next-radiance
-# (EXPLORE §5); the only remaining agent-EDITABLE default routes are the nine
+# The live pipeline defaults already ride the gpu-ai radiance lane (EXPLORE §5),
+# on the runner literal this suite pins as FLASH; the only remaining agent-
+# EDITABLE default routes are the nine
 # legacy 0-pipeline/1-7b frontmatter model rows in .rulesync/subagents/. Q7
 # ruled: flip the SEVEN `openrouter/qwen/qwen3.8-27b` rows to the radiance
 # flash; KEEP the two `openrouter/qwen/qwen3.8-2.4t-a95b` rows (3-plan,
@@ -22,13 +23,15 @@
 # t4[AC4 generated mirror equals the source per file — sources+generated land
 # in one commit] t5[AC3 SKILL.md posture survives the flip]
 # t6[scope fence — the agent-* family carries NO model row, so the flip cannot
-# leak past the legacy nine] t7[AC5 no collateral move — the scheduled-loop
-# runner rows still name the radiance flash (pinned wholly by
-# tests/provider-loops; this arm is the cheap adjacent invariant)].
+# leak past the legacy nine] t7[AC5 the scheduled-loop rows carry the served
+# runner literal and pipeline-worker.md reads enabled:false — the double-taker
+# guard; tests/provider-loops holds the full loop-file bars].
 #
-# Red posture (designed, per cf-161 test wave): t1/t2/t4 are RED against
-# today's tree until C01 dev flips the seven rows and regenerates; t3/t5/t6/t7
-# are GREEN now and must STAY green (they pin what the flip must not touch).
+# Red posture (measured at this tip, not inherited from the plan): all seven
+# arms are green. t1/t2/t4 were the cf-161 designed reds and landed with that
+# chunk; cf-178 ruling 17 then re-pinned t2/t4 to the model-free inherit shape,
+# and cf-178 C07 re-pointed t7 (see D83 — its old prefix needle had gone green
+# while guarding nothing).
 #
 # Offline-deterministic: text pins over the repo tree, no network, no helm.
 # A reviewer may additionally run `npx rulesync generate --check` (plan
@@ -43,17 +46,57 @@ cd "$(git rev-parse --show-toplevel)"
 
 SUB=".rulesync/subagents"
 GEN=".opencode/agents"
-FLASH="gpu-ai/qwen3.8-flash-next-radiance"
+# The suite's runner-id constant. The name predates the served id and stays
+# because tests/cf178-loops S5 reads this line by name as one of its five
+# shared-truth carriers; the value rides cf-178 rulings 5 + 6 (2026-12-07).
+FLASH="gpu-ai/qwen3.8-flash-next-radiance-long-context"
+# The id D35 retired on 2026-12-07, DERIVED from the served one so this suite
+# carries no second contiguous runner byte. The negative sweeps below name both
+# ids: a dead-id override coming back may arrive as either spelling.
+PUBLIC="${FLASH%-long-context}"
 KEEPER="openrouter/qwen/qwen3.8-2.4t-a95b"
 VICTIM="openrouter/qwen/qwen3.8-27b"
 
 FLIPPED="0-pipeline 1-feature-generation 2-dependency-map 4-tdd 5-write-code 7a-docs-user 7b-docs-dev"
 KEPT="3-plan 6-review"
 
+# Plant fixtures for t7's teeth controls live here; the suite never writes into
+# the repo (D50) and keeps the scratch on failure so a red arm can be inspected.
+TMP=$(mktemp -d /tmp/opencode/legacy-agent-routes-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
+trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
+
 FAILED=0
 checks=0
 ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
-fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
+# This suite stops at first red, so a bare run can hide every arm queued behind
+# the red one (D43's fourth sub-class — t2's abort masked t4 and t5 with no
+# diagnostic at all). `arm` names the arm being entered so `fail` can report
+# which selected arms never executed rather than leaving that inferred.
+ARMS="t1 t2 t3 t4 t5 t6 t7"
+CURRENT=""
+arm() { CURRENT="$1"; }
+fail() {
+  printf 'FAIL: %s\n' "$1" >&2
+  FAILED=1
+  local rest="" a entered=0
+  for a in $ARMS; do
+    if [ -z "${WANT[$a]:-}" ]; then
+      continue
+    fi
+    if [ "$entered" -eq 0 ]; then
+      if [ "$a" = "$CURRENT" ]; then
+        entered=1
+      fi
+      continue
+    fi
+    rest="$rest $a"
+  done
+  if [ -n "$rest" ]; then
+    printf 'note: selected arms did NOT run (suite stops at first red) —%s\n' "$rest" >&2
+    printf 'note: re-run them individually for their own verdicts.\n' >&2
+  fi
+  exit 1
+}
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
@@ -72,12 +115,13 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 src_model() { sed -n 's/^[[:space:]]*model:[[:space:]]*//p' "$1" | head -1; }
 
 # --- t1 [AC1]: no 27b row survives anywhere under .rulesync/subagents/
+arm t1
 if want t1; then
   hits=$(grep -rn "$VICTIM" "$SUB" || true)
   if [ -n "$hits" ]; then
     fail "t1[AC1]: qwen3.8-27b default rows survive in .rulesync/subagents —
 $hits
-(the Q7 ruling flips ALL SEVEN to $FLASH — red designed until C01 lands)"
+(the Q7 flip to $FLASH was itself superseded by cf-178 ruling 17: the seven numbered stage agents ship NO model row and inherit the launcher's session model)"
   fi
   ok "t1[AC1]: zero openrouter/qwen/qwen3.8-27b rows in .rulesync/subagents"
 fi
@@ -85,23 +129,33 @@ fi
 # --- t2 [AC2]: EXACTLY the seven flipped files carry the radiance flash, each
 # on a model: frontmatter line (a prose mention would satisfy a bare grep —
 # the line-shape arm refuses it).
+arm t2
 if want t2; then
-  carriers=$(grep -rlF "$FLASH" "$SUB" | sed "s|$SUB/||; s|\.md$||" | sort | tr '\n' ' ')
-  want_files=$(printf '%s\n' $FLIPPED | sort | tr '\n' ' ')
-  [ "$carriers" = "$want_files" ] || fail \
-    "t2[AC2]: files carrying $FLASH are [$carriers], want exactly [$want_files] (the seven Q7 flips, no more — a SKILL.md-style posture edit or an agent-* row would land here)"
+  # `|| true` is load-bearing: grep exits 1 on no match, and under `set -euo
+  # pipefail` that aborted the whole suite before the designed red below could
+  # print — the D43 fourth sub-class. The arm must report its own verdict and
+  # let the reader see which arms ran.
+  carriers=$(grep -rlE "$FLASH|$PUBLIC" "$SUB" | sed "s|$SUB/||; s|\.md$||" | sort | tr '\n' ' ' || true)
+  # cf-178 ruling 17 re-pin: the seven numbered stage agents ship NO model row and
+  # inherit the launcher's session model, so the correct carrier set is EMPTY.
+  # The old needle demanded all seven carry $FLASH — the pre-ruling shape. Sweeping
+  # both runner spellings (the served id and the one D35 retired) keeps teeth
+  # whichever dead id a frontmatter override comes back as.
+  [ -z "${carriers// /}" ] || fail \
+    "t2[AC2 cf-178 ruling 17]: files still carrying a runner id ($FLASH or the retired $PUBLIC) are [$carriers], want NONE — the legacy stage agents' model rows were deleted so they inherit; a dead-id override came back"
   for f in $FLIPPED; do
     [ -f "$SUB/$f.md" ] || fail "t2[AC2]: $SUB/$f.md missing (harness fault)"
     got=$(src_model "$SUB/$f.md")
-    [ "$got" = "$FLASH" ] || fail \
-      "t2[AC2]: $SUB/$f.md model: is [$got], want [$FLASH] on the frontmatter model line (an extra prose mention does not route anything — the flip is the model row)"
+    [ -z "$got" ] || fail \
+      "t2[AC2 cf-178 ruling 17]: $SUB/$f.md still has a model: row [$got] — inherit is the shipped shape; a frontmatter row here pins an id the catalog may retire"
   done
-  ok "t2[AC2]: exactly the seven flipped files route $FLASH on their model: line"
+  ok "t2[AC2 re-pinned cf-178 ruling 17]: no legacy file carries $FLASH and all seven numbered agents ship model:-free (they inherit the launcher's session model)"
 fi
 
 # --- t3 [AC2b/Q7]: the two kept rows stand (the deviation the owner accepted
 # against the flip-all-nine recommendation — a sweep that flips nine is a Q7
 # violation exactly as loud as one that flips six).
+arm t3
 if want t3; then
   for f in $KEPT; do
     [ -f "$SUB/$f.md" ] || fail "t3[AC2b]: $SUB/$f.md missing (harness fault)"
@@ -116,11 +170,23 @@ fi
 # mirror must equal the source value per legacy file (rulesync output; a
 # mirror lagging its source is exactly the drift `rulesync generate --check`
 # catches in CI, priced here offline for the seven flips AND the two keeps).
+arm t4
 if want t4; then
   for f in $FLIPPED $KEPT; do
     [ -f "$GEN/$f.md" ] || fail "t4[AC4]: $GEN/$f.md missing — the generated agent surface is tracked (fresh clones render from it)"
     s=$(src_model "$SUB/$f.md"); g=$(src_model "$GEN/$f.md")
-    [ -n "$g" ] || fail "t4[AC4]: $GEN/$f.md carries no model: line — the generated mirror lost the row its source has"
+    # Shape law, split by cohort: the seven inherit (both sides empty), the two
+    # keeps carry their hosted row on BOTH sides. Mirror equality below still runs
+    # for all nine, so a mirror lagging its source still reddens this arm.
+    case " $FLIPPED " in
+      *" $f "*)
+        [ -z "$s" ] || fail "t4[AC4 cf-178 ruling 17]: $SUB/$f.md carries a model: row [$s] — the seven are model-free"
+        [ -z "$g" ] || fail "t4[AC4 cf-178 ruling 17]: the mirror $GEN/$f.md carries a model: row [$g] its source no longer has"
+        ;;
+      *)
+        [ -n "$g" ] || fail "t4[AC4]: $GEN/$f.md carries no model: line — the generated mirror lost the row its source has"
+        ;;
+    esac
     [ "$s" = "$g" ] || fail \
       "t4[AC4]: mirror drift on $f — source [$s] vs $GEN/$f.md [$g] (run npx rulesync generate and commit sources+output together)"
   done
@@ -128,9 +194,10 @@ if want t4; then
 fi
 
 # --- t5 [AC3]: the flip deliberately leaves the SKILL.md posture alone — the
-# explicit-choice openrouter rows and the radiance default rows both survive
+# explicit-choice openrouter rows and the radiance alias rows both survive
 # side by side (surface.sh:414-456 owns the deep bars; this arm dies if the
 # flip sweeps posture files).
+arm t5
 if want t5; then
   PM=".rulesync/skills/pipeline-models/SKILL.md"
   PK=".rulesync/skills/pipeline-kickoff/SKILL.md"
@@ -141,28 +208,74 @@ if want t5; then
     || fail "t5[AC3]: $PM lost the explicit-choice/fallback posture sentence — C01 must not touch posture files"
   grep -qF 'openrouter/qwen/qwen3.8-27b' "$PM" \
     || fail "t5[AC3]: $PM lost the hosted dense explicit-choice row — the flip scope is the legacy nine model rows, not the Model(s) grammar"
-  grep -qF "$FLASH" "$PM" || fail "t5[AC3]: $PM no longer defaults to $FLASH (the posture pair must survive intact)"
-  grep -qF "$FLASH" "$PK" || fail "t5[AC3]: $PK kickoff default row moved — outside C01 scope"
-  ok "t5[AC3]: pipeline-models/pipeline-kickoff posture rows intact (explicit-choice openrouter + radiance default)"
+  # Both runner ids must be resolvable in the one file a reader trusts: the
+  # served row (what runs now) and the public id (what old cards, cards'
+  # comments and old STATE.json rows still name). Pinning only the older of
+  # the two would be the D83 class — the short id is a prefix of the long one.
+  grep -qF "$FLASH" "$PM" || fail "t5[AC3 re-pinned cf-178 C07]: $PM no longer carries the served runner id $FLASH — the alias table's first candidate is where a reader resolves what the runner runs"
+  grep -qF "$PUBLIC" "$PM" || fail "t5[AC3]: $PM no longer carries $PUBLIC at all (the retired public id must survive there as a dated alias row — the posture pair is what this leg holds)"
+  # cf-178 C04 re-pin: kickoff no longer carries a model id at all (AC1 locality
+  # puts ids in pipeline-models alone), so the old $FLASH-in-kickoff demand pinned
+  # the retired shape. What must survive is the alias-route derivation plus the
+  # inherit case — that IS the posture, spelled the current way.
+  grep -qF 'route:dense-local' "$PK" \
+    || fail "t5[AC3 re-pinned cf-178 C04]: $PK lost the alias-route derivation — the kickoff posture moved to route:* citations; ids belong to pipeline-models"
+  grep -qiF 'inherit' "$PK" \
+    || fail "t5[AC3 re-pinned cf-178 C04]: $PK lost the inherit case for a blank Model(s) answer (ruling 8 + D35c)"
+  ok "t5[AC3]: posture intact on both files — pipeline-models keeps the explicit-choice openrouter sentence, the hosted dense row and the radiance ids; pipeline-kickoff keeps the alias-route derivation and the inherit case (no id literal there: AC1 locality)"
 fi
 
 # --- t6 [scope fence]: the agent-* family carries no model row at all —
 # routing there is the models skill plus the launch, so a model line appearing
 # under agent-* means the flip (or a future sweep) leaked past the legacy nine.
+arm t6
 if want t6; then
   leaked=$(grep -l "^[[:space:]]*model:" "$SUB"/agent-*.md 2>/dev/null || true)
   [ -z "$leaked" ] || fail "t6[scope]: agent-* sources carry model: rows: $leaked — the agent family routes via the models skill/launch, never frontmatter (EXPLORE §5)"
   ok "t6[scope]: no model: rows in agent-*.md (flip scope cannot leak)"
 fi
 
-# --- t7 [AC5 cheap adjacent invariant]: the scheduled walker's runner model
-# row is NOT part of the flip and still names the radiance flash (the full
-# loop-file bars live in tests/provider-loops/surface.sh — run that suite as
-# the AC5 gate; this arm catches a flip that swept .agents/loops/ too).
+# --- t7 [AC5 cheap adjacent invariant]: the scheduled-loop runner rows and the
+# retirement. The full loop-file bars live in tests/provider-loops/surface.sh;
+# this arm catches (a) a flip or sweep that reached .agents/loops/ too, and
+# (b) the double-taker coming back. cf-178 rulings 5 + 6 inverted its meaning:
+# it used to prove the rows were NOT part of the legacy flip by grepping the
+# then-current runner id, and that needle went green through the re-pin because
+# the superseded public id is a literal prefix of the served one (D83). It now
+# asserts end-anchored rows on BOTH files plus pipeline-worker's enabled:false,
+# and it carries its own plant so the guard cannot go quiet again.
+arm t7
 if want t7; then
-  grep -qF "model: $FLASH" .agents/loops/card-reconcile.md \
-    || fail "t7[AC5]: .agents/loops/card-reconcile.md lost its 'model: $FLASH' row — loops are OUT of C01 scope (the runner rows were the owner ruling 2026-11-22, not legacy residue)"
-  ok "t7[AC5]: scheduled-loop runner rows untouched (radiance flash)"
+  LOOPW=".agents/loops/pipeline-worker.md"
+  LOOPR=".agents/loops/card-reconcile.md"
+  ROW_RE='^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$'
+  for f in "$LOOPW" "$LOOPR"; do
+    [ -f "$f" ] || fail "t7[AC5]: $f missing (harness fault — the loop roster is two files)"
+    grep -qE "$ROW_RE" "$f" \
+      || fail "t7[AC5 cf-178 C07 re-pin]: $f does not carry the served runner row exactly — loops are OUT of the legacy flip's scope, and their rows move only by an owner ruling (rulings 5 + 6 of 2026-12-07 settled this value)"
+  done
+  # The retirement itself: the retired file must read enabled:false. A true here
+  # is the second live walker D11 proved fired on 2026-12-04 04:00 UTC.
+  grep -qE '^enabled: false$' "$LOOPW" \
+    || fail "t7[AC5 cf-178 C07]: $LOOPW is not enabled:false — the retired double-taker is live again; the roster must carry exactly one enabled walker (M7, owner-enforced)"
+  # Plant 1 (needle teeth): a copy whose row is the superseded public id must
+  # fail the row pin — proof the arm is not prefix-green.
+  sed "s|^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context\$|model: $PUBLIC|" "$LOOPR" >"$TMP/t7-oldrow.md"
+  if cmp -s "$LOOPR" "$TMP/t7-oldrow.md"; then
+    fail "t7 control: the planted superseded row left the copy byte-identical — the mutant never fired"
+  fi
+  if grep -qE "$ROW_RE" "$TMP/t7-oldrow.md"; then
+    fail "t7 control: a copy carrying the superseded public id still passed the row pin — the arm is prefix-vacuous (D83)"
+  fi
+  # Plant 2 (retirement teeth): a copy with enabled:true must fail the flag pin.
+  sed 's/^enabled: false$/enabled: true/' "$LOOPW" >"$TMP/t7-enabled.md"
+  if cmp -s "$LOOPW" "$TMP/t7-enabled.md"; then
+    fail "t7 control: the planted enabled:true copy is byte-identical — the mutant never fired"
+  fi
+  if grep -qE '^enabled: false$' "$TMP/t7-enabled.md"; then
+    fail "t7 control: an enabled:true worker copy still passed the retirement pin — the double-taker guard is vacuous"
+  fi
+  ok "t7[AC5 cf-178 C07 re-pin]: both loop rows carry the served runner literal end-anchored (a planted superseded id reddens the pin) and pipeline-worker.md reads enabled:false (a planted enabled:true reddens that pin too); the full loop bars stay in tests/provider-loops"
 fi
 
 printf 'PASS: legacy agent default-route checks (%d ok)\n' "$checks"

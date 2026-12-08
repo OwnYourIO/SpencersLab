@@ -834,10 +834,37 @@ RADIANCE_PEERS_EVIDENCE = TESTS_DIR / "evidence" / "radiance-peers-expected.yaml
 
 
 def radiance_peers_evidence() -> dict:
-    """Load + self-validate the radiance peer evidence (the strata loader's
-    laws, copied: a non-empty duplicate-free models_states chain whose last
-    state equals models_allowed). Raises AssertionError naming the file —
-    fixture breakage is loud, never a silent default."""
+    """Load + self-validate the RETIREMENT RECORD of the former peers.radiance
+    hop. Raises AssertionError naming the file — fixture breakage is loud, never
+    a silent default.
+
+    [2026-12-07 cf-178 owner ruling D35 — NOW A RECORD, NOT A LIVE SPEC] The
+    pinned router (llama-swap unified-vulkan-266, internal/router/peer.go
+    177-185) gives a bare model id advertised by two peers NO unqualified route,
+    so the cf-178 ruling-4 hop became a second provider of the honest id and the
+    owner retired the `radiance` peer key instead. `peer_retired` is required
+    here for exactly that reason: an unmarked file would read as a live hop spec,
+    and the next reader would conform values to a peer that must not exist. The
+    honest-id duty this loader used to gate now runs on the SURVIVING hop via
+    radiance_lane_peers_evidence() + expected_radiance_lane_peer(), which carry
+    the same present-tense law below.
+    [2026-12-06 cf-178 C03, DECISIONS D26 — LOADER AMENDMENT] The strata law
+    this loader copied (`states[-1] == models_allowed`, every state a subset)
+    is unsatisfiable the moment a hop's advertised id legitimately changes:
+    models_states is append-only history whose first entry names the retired
+    id, models_allowed has to keep covering every historical state, and the
+    hop must advertise only what its engine serves. The single shape that
+    satisfied all three was a hop advertising history AND present together —
+    the two-id row the honest-id law forbids. So the two duties are split:
+    models_allowed is the UNION of every state (its documented meaning — the
+    ids ever legitimately served), and the present tense is models_must_include,
+    exactly one id, which must equal the newest sanctioned state. History stops
+    dictating the present and the thing actually being protected gets a tighter
+    guard than it had.
+    Chronology is NOT what this loader pins — a reversed two-state chain would
+    still satisfy every leg here. The order of the chain is held by
+    tests/cf178-hop/surface.sh H2's history-first leg and by the catalog
+    conformance pin in test_catalog_contract."""
     if not RADIANCE_PEERS_EVIDENCE.is_file():
         raise AssertionError(
             f"{RADIANCE_PEERS_EVIDENCE.name} evidence is missing (cf-143 C04 — test-session property)"
@@ -846,42 +873,82 @@ def radiance_peers_evidence() -> dict:
     if not isinstance(data, dict) or not isinstance(data.get("radiance"), dict):
         raise AssertionError(f"{RADIANCE_PEERS_EVIDENCE.name} must carry a radiance: mapping")
     ev = data["radiance"]
+    if ev.get("peer_retired") is not True:
+        raise AssertionError(
+            f"{RADIANCE_PEERS_EVIDENCE.name}: radiance carries no peer_retired marker — the peer was "
+            "RETIRED by cf-178 owner ruling D35 (a second provider of one bare id gets it no route at "
+            "all), so an unmarked file reads as a live hop spec and would put the hop back"
+        )
+    for field in ("retired_by", "retired_provided_by"):
+        if not ev.get(field):
+            raise AssertionError(
+                f"{RADIANCE_PEERS_EVIDENCE.name}: peer_retired without {field} — the retirement names "
+                "no authority or no sole surviving provider, so the record cannot be traced"
+            )
     states = ev.get("models_states")
     if not isinstance(states, list) or not states:
         raise AssertionError(
             f"{RADIANCE_PEERS_EVIDENCE.name} needs models_states — every wave's exact "
             "ordered peer list is pinned so consumers stay wave-correct"
         )
-    final = ev.get("models_allowed")
-    if not isinstance(final, list) or not final or states[-1] != final:
-        raise AssertionError(
-            f"{RADIANCE_PEERS_EVIDENCE.name}: last models_states must equal models_allowed "
-            "(the ruled final peer set)"
-        )
-    for i, ids in enumerate(states):
+    history: list = []
+    for idx, ids in enumerate(states):
         if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids):
-            raise AssertionError(f"models_states[{i}] must be a non-empty duplicate-free list")
-        if not set(ids) <= set(final):
-            raise AssertionError(f"models_states[{i}] names a peer outside the final set")
+            raise AssertionError(f"models_states[{idx}] must be a non-empty duplicate-free list")
+        history += [mid for mid in ids if mid not in history]
+    allowed = ev.get("models_allowed")
+    if not isinstance(allowed, list) or not allowed or len(set(allowed)) != len(allowed):
+        raise AssertionError(
+            f"{RADIANCE_PEERS_EVIDENCE.name}: models_allowed must be a non-empty duplicate-free list"
+        )
+    if sorted(allowed) != sorted(history):
+        raise AssertionError(
+            f"{RADIANCE_PEERS_EVIDENCE.name}: models_allowed {allowed} must be exactly the union of "
+            f"models_states {history} — it lists the ids ever legitimately served, so an entry no "
+            "state carries is a phantom allowance and a state id it drops re-pegs history as unserved"
+        )
+    present = ev.get("models_must_include")
+    if not isinstance(present, list) or len(present) != 1 or not present[0]:
+        raise AssertionError(
+            f"{RADIANCE_PEERS_EVIDENCE.name}: models_must_include must name exactly one served id "
+            f"(one hop, one served id — the honest-id law), got {present!r}"
+        )
+    if states[-1] != present:
+        raise AssertionError(
+            f"{RADIANCE_PEERS_EVIDENCE.name}: newest models_states {states[-1]} != models_must_include "
+            f"{present} — the newest state IS the present tense, so appending a state without moving "
+            "models_must_include leaves what the hop serves today unpinned"
+        )
     return ev
 
 
-def expected_radiance_peer(ev: dict, models: list) -> dict:
-    """The sanctioned rendered peers.radiance block for one models list:
-    proxy/timeouts/filters verbatim from the evidence, models REQUIRED to be
-    one of the states lists (the wave law). The evidence file is the single
-    source — this derives nothing it does not read."""
-    if models not in ev["models_states"]:
+def retired_peer_absent(peers: dict, ev: dict, key: str = "radiance") -> None:
+    """The D35 enforcement half of the retirement record: a retired peer key must
+    be GONE from a rendered config, and its last advertised id must survive under
+    exactly ONE provider. Raises AssertionError naming the offending peers — the
+    duplicate-provider shape that broke routing (D32) is the failure this refuses,
+    so re-adding the hop cannot pass by being byte-correct on its own."""
+    if key in peers:
         raise AssertionError(
-            f"peers.radiance models {models} is not one of the sanctioned peer waves "
-            f"{ev['models_states']} — wave changes route through the test session"
+            f"peers.{key} is rendered — retired by cf-178 owner ruling D35 ({ev['retired_by']}); "
+            "a second provider of one bare id gets that id NO unqualified route in the pinned router"
         )
-    return {
-        "proxy": ev["proxy"],
-        "models": models,
-        "timeouts": ev["timeouts"],
-        "filters": ev["filters"],
-    }
+    honest = list(ev["models_must_include"])
+    providers = [name for name, hop in (peers or {}).items()
+                 if set(hop.get("models") or []) & set(honest)]
+    if providers != [ev["retired_provided_by"]]:
+        raise AssertionError(
+            f"the honest id {honest} must be provided by exactly {ev['retired_provided_by']!r}, got "
+            f"{providers} — zero providers routes nothing and two providers route nothing (D32)"
+        )
+
+
+# RETIRED 2026-12-07 (cf-178 owner ruling D35): expected_radiance_peer() built the
+# sanctioned block for peers.radiance, a key that must now be ABSENT from every
+# render (retired_peer_absent enforces that instead). Its present-tense law —
+# one id, equal to the evidence's models_must_include — did not shrink: it moved
+# onto expected_radiance_lane_peer() below, which now gates every surviving lane
+# hop including the one that actually serves the honest id.
 
 
 # ---------------------------------------------------------------------------
@@ -985,10 +1052,22 @@ def radiance_lane_peers_evidence(lane: str) -> dict:
     """Load + self-validate one evidenced lane's peer evidence (the q27 loader's
     laws verbatim: a non-empty duplicate-free models_states chain whose last
     state equals models_allowed). Fixture breakage is loud, never silent.
+
     [2026-12-08 cf-161 D40, dated: the membership gate widens from the RESTING
     tuple to EVIDENCED_RADIANCE_LANES — the eighth lane owns an evidence file but
     boots now, so the resting tuple could not carry it without making every
-    resting-posture leg lie.]"""
+    resting-posture leg lie.]
+    [2026-12-07 cf-178 owner ruling D35 — THE HONEST-ID DUTY LIVES HERE NOW]
+    `peers.radiance` is retired, so the hop that actually serves
+    qwen3.8-flash-next-radiance-long-context is this family's
+    `radiance-long-context` entry; the cf-178 D26 law (models_allowed is the
+    UNION of the append-only chain, models_must_include is the one-id present
+    tense and equals the newest state) was promoted from the retired hop's
+    loader onto these lanes rather than left behind with it — every lane file
+    already satisfies it, so the promotion costs no fixture edit and buys the
+    same guard on all five hops instead of one. A lane file that ever carries
+    `peer_retired` is refused here: retired peers belong to
+    radiance_peers_evidence(), not to a live-hop loader."""
     if lane not in EVIDENCED_RADIANCE_LANES:
         raise AssertionError(
             f"{lane!r} is not an evidenced radiance lane {EVIDENCED_RADIANCE_LANES} — the fn/q27 "
@@ -1001,22 +1080,41 @@ def radiance_lane_peers_evidence(lane: str) -> dict:
     if not isinstance(data, dict) or not isinstance(data.get(lane), dict):
         raise AssertionError(f"{path.name} must carry a {lane}: mapping")
     ev = data[lane]
+    if ev.get("peer_retired"):
+        raise AssertionError(
+            f"{path.name}: a live lane loader cannot read a RETIRED peer (peer_retired is set) — "
+            "retired hops are records, enforced through radiance_peers_evidence()"
+        )
     states = ev.get("models_states")
     if not isinstance(states, list) or not states:
         raise AssertionError(
             f"{path.name} needs models_states — every wave's exact ordered peer list is pinned "
             "so consumers stay wave-correct"
         )
-    final = ev.get("models_allowed")
-    if not isinstance(final, list) or not final or states[-1] != final:
-        raise AssertionError(
-            f"{path.name}: last models_states must equal models_allowed (the ruled final peer set)"
-        )
-    for i, ids in enumerate(states):
+    history: list = []
+    for idx, ids in enumerate(states):
         if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids):
-            raise AssertionError(f"{path.name} models_states[{i}] must be a non-empty duplicate-free list")
-        if not set(ids) <= set(final):
-            raise AssertionError(f"{path.name} models_states[{i}] names a peer outside the final set")
+            raise AssertionError(f"{path.name} models_states[{idx}] must be a non-empty duplicate-free list")
+        history += [mid for mid in ids if mid not in history]
+    final = ev.get("models_allowed")
+    if not isinstance(final, list) or not final or len(set(final)) != len(final):
+        raise AssertionError(f"{path.name}: models_allowed must be a non-empty duplicate-free list")
+    if sorted(final) != sorted(history):
+        raise AssertionError(
+            f"{path.name}: models_allowed {final} must be exactly the union of models_states "
+            f"{history} — ids ever legitimately serve, no phantom allowance, no dropped history (D26)"
+        )
+    present = ev.get("models_must_include")
+    if not isinstance(present, list) or len(present) != 1 or not present[0]:
+        raise AssertionError(
+            f"{path.name}: models_must_include must name exactly one served id (one hop, one served "
+            f"id — the honest-id law), got {present!r}"
+        )
+    if states[-1] != present:
+        raise AssertionError(
+            f"{path.name}: newest models_states {states[-1]} != models_must_include {present} — the "
+            "newest state IS the present tense (D26)"
+        )
     return ev
 
 
@@ -1025,11 +1123,27 @@ def expected_radiance_lane_peer(ev: dict, models: list) -> dict:
     radiance builder's shape (proxy/models/timeouts/filters read from that
     lane's own evidence). The floor inside filters is the lane's OWN default
     class (3 / 2 per D28/D45), never fn's 5 or q27's 4 — the per-lane
-    coherence law this family is built on."""
+    coherence law this family is built on.
+    [2026-12-07 cf-178 D35] Carries the honest-id law the retired radiance hop
+    used to gate: one id, and EQUAL to the evidence's present-tense list, so a
+    retired id or a retired+served union is refused on the hop that really
+    serves the id (D26)."""
+    if len(models) != 1:
+        raise AssertionError(
+            f"peers models {models} is not a one-id list — one hop serves one id, so a "
+            "retired+served union is refused whatever the evidence's present-tense field says "
+            "(the honest-id law, cf-178 D26)"
+        )
     if models not in ev["models_states"]:
         raise AssertionError(
             f"models {models} is not one of the sanctioned peer waves {ev['models_states']} "
             "— wave changes route through the test session"
+        )
+    if models != ev["models_must_include"]:
+        raise AssertionError(
+            f"peers models {models} is not the present-tense served set {ev['models_must_include']} "
+            "— a hop advertises exactly the one id its engine serves; retired ids stay in "
+            "models_states as record, never in the hop (cf-178 D26/D35)"
         )
     return {
         "proxy": ev["proxy"],
@@ -1037,6 +1151,24 @@ def expected_radiance_lane_peer(ev: dict, models: list) -> dict:
         "timeouts": ev["timeouts"],
         "filters": ev["filters"],
     }
+
+
+def duplicate_peer_models(peers: dict) -> dict:
+    """{model id: [peers advertising it]} for every id NOT provided by exactly one
+    peer — the cross-peer uniqueness invariant the pinned router enforces at
+    resolution time (llama-swap unified-vulkan-266, internal/router/peer.go
+    177-185: `if len(routes) != 1 { continue }`). An id with two providers gets NO
+    unqualified route, and ValidatePeerNamespace does not reject the pair because
+    the two FQNs differ, so the config validates, the sync succeeds and the
+    failure appears only at request time — the shape cf-178 D32 was raised for.
+    An id repeated inside ONE peer's list lands here too (two routes, one peer),
+    which is why the count is of ROUTES and not of distinct peer names. Empty dict
+    means unique; this derives nothing it does not read."""
+    routes: dict = {}
+    for name, hop in (peers or {}).items():
+        for mid in ((hop or {}).get("models") or []):
+            routes.setdefault(mid, []).append(name)
+    return {mid: names for mid, names in routes.items() if len(names) != 1}
 
 
 # --- HF loader-pick simulation (llama.cpp common/download.cpp@889edf43) -----

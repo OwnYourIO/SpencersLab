@@ -8,7 +8,6 @@ description: >
   the start of any new feature, before dependency mapping or planning.
 opencode:
   mode: all
-  model: gpu-ai/qwen3.8-flash-next-radiance
   temperature: 0.2
   permission:
     read: allow

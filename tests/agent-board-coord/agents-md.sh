@@ -54,20 +54,41 @@
 # permissions-matrix/base drift tracked OUTSIDE cf-90 — cf-90 chunk gates
 # never run those ids (the selection notes live in gate.sh's cf-90 header).
 #
+# cf-178 C07 RE-PIN (2026-12-07, the C07 test round): c11's runner needle moves
+# to the served id the owner ruled (rulings 5 + 6, D35) and gains a 2026-12-07
+# chain window alongside the 2026-11-22 one. The needle this replaces named the
+# superseded public id, a literal PREFIX of what ships — the D83 class, and the
+# blame dates say it was LATENT, not live: the worker row last moved at
+# dcf9526ea (2026-11-22), the reconcile row and this sentence at 7a3aa3e30
+# (2026-11-30), and all of them only at dbd5c3e6c, so the unanchored pin was
+# vacuous for exactly ONE commit — opened and closed inside this chunk. The
+# anchoring rule and the plant both stay: a rules copy carrying the short id
+# must fail the window, or the suite says so out loud.
+#
 # c1 runs rulesync generate twice via the PATH/npx ladder; the first run may
 # materialize pending generation, so the gate is that the SECOND run changes
 # nothing. rulesync is ask-gated in unattended subagent shells, so an
 # unresolvable binary skips with a warning (t14 precedent).
 #
 # CHUNK_BASE=<ref> makes the scope and additive-only checks diff against that
-# commit (review passes the pre-chunk commit); default HEAD.
+# commit (review passes the pre-chunk commit); REQUIRED, see the guard below.
 #
-# Usage: bash tests/agent-board-coord/agents-md.sh            # c1..c9
-#        bash tests/agent-board-coord/agents-md.sh c3 c5      # subset
+# Usage: env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh   # c1..c9
+#        env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh c3 c5
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BASE="${CHUNK_BASE:-HEAD}"
+# CHUNK_BASE is the range this suite grades: c7's scope set and c8's section
+# walk both diff $CHUNK_BASE..HEAD. With the old HEAD default that diff is empty
+# for every committed file, so c7 saw only untracked paths and c8 printed "AGENTS.md
+# shows no delta vs HEAD" without reading a section — a green that meant nothing
+# was looked at (D76a; the same law coord-inwork i4 ships). Exit 2 is this suite's
+# harness-fault code, so a missing input is never reported as a code regression.
+if [ -z "${CHUNK_BASE:-}" ]; then
+  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. c7's changed-path set and c8's AGENTS.md section walk both diff \$CHUNK_BASE..HEAD, and the HEAD default makes that diff empty for every committed file: c7 admits nothing and c8 skips its walk. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/agent-board-coord/agents-md.sh" >&2
+  exit 2
+fi
+BASE="$CHUNK_BASE"
 FEATURE=".agents/plans/2026/2026-10-feat-board-coord-intake"
 # Reused as a regression gate by the later cf-50 gate ticket sharing this
 # branch: its plan folder and in-scope surface must pass c7, or the
@@ -475,6 +496,16 @@ fi
 # post-loop pin below reddens any non-comment delta of that file, and its
 # needs-scoped C19 gate bytes stay owned by forgejo-main-sync.sh t3. A future
 # real edit joins with its own era admit.
+# cf-178 C04 (2026-12-07, D41/D44): .agents/plans/templates/STATE.json joins as
+# an EXACT path for the kickoff.session_model + kickoff.resolved_models keys the
+# plan lane (code-pr, commit 2409fc751) added — `.agents/plans/templates/**` is
+# the code-pr lane's grant and this union's base is the branch base, so the
+# committed template edit is a changed path of this ticket (cf-140 C05's
+# templates/PLAN.md line is the precedent). The admit is a SCOPE statement, not
+# a content exemption: what pins the template's CONTENT is
+# tests/cf178-model-routes R5, which parses the four resolved_models keys and
+# refuses a dropped one; every other byte of that file stays unpinned by this
+# suite and unowned by this union.
 if want c7; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -550,16 +581,18 @@ if want c7; then
       .agents/plans/2026-11-07-bug-question-notify-instance-fanout.md|\
       .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
       .agents/plans/templates/PLAN.md|\
+      .agents/plans/templates/STATE.json|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
+      .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
       .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
       .gitignore|package.json|package-lock.json|tsconfig.opencode.json|\
       .opencode/plugin/package.json|.opencode/plugin/pipeline-locks/*) : ;;
-      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union)" ;;
+      *) fail "c7: path outside C04's in-scope set: $p (base: $BASE; cf-124 plan-folder + cf-143 radiance + cf-55 chart-half + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits and cf-161 plan-folder admit and cf-159 C28 push-argocd comment-only admit in the union and cf-178 plan-folder admit and cf-178 C04 templates/STATE.json admit)" ;;
     esac
   done <"$TMP/changed.txt"
   # cf-159 C28 era pin: the push-argocd.yaml admit is COMMENT-ONLY — the one
@@ -641,17 +674,18 @@ if want c9; then
   for f in AGENTS.md "$RULES_SRC"; do
     python3 "$TMP/negwin.py" --ci "$f" 400 'lifecycle' 'checked' \
       || fail "c9[cf-58 C05]: $f lacks the Lifecycle wording (checked-stages-only — the board-coord bullet rewrite; red before C05)"
-    # cf-124 C01 re-pin: the paragraph now names the 13-item generation — the
-    # count, the nine-stage default, and the two gated leading stages. These
-    # move the pins where the contract moved; the old counts become rejects.
-    python3 "$TMP/negwin.py" --ci "$f" 700 'lifecycle' '13-item' \
-      || fail "c9[cf-124 C01]: $f's board-coord paragraph does not name the 13-item checklist (the cf-124 vocabulary generation; red until C01 moves overview.md and regenerates)"
-    python3 "$TMP/negwin.py" --ci "$f" 700 'default' 'nine stages' \
-      || fail "c9[cf-124 C01]: $f never pairs the default loop with the nine stages the Blank defaults section names (D16; red until C01 dev)"
-    python3 "$TMP/negwin.py" --ci "$f" 1200 'lifecycle' 'session rename' 'worktree creation' \
-      || fail "c9[cf-124 C01]: $f's stage sentence never names the two gated leading stages (Session Rename + Worktree Creation, D15) — the paragraph must show what the checklist now starts with (red until C01 dev)"
-    if grep -qE 'the 11-item checklist|seven stages' "$f"; then
-      fail "c9[cf-124 C01 negative]: $f still carries the pre-cf-124 counts (11-item checklist / seven stages) — this is a current-state summary surface; the generation move must rewrite it in the same commit"
+    # cf-178 C02 re-pin (DECISIONS D13 rulings 2+3): the paragraph names the
+    # 12-item generation — the merged leading stage, the eight-name default
+    # stated as the same nine legs. The pins move where the contract moved; the
+    # superseded counts become rejects.
+    python3 "$TMP/negwin.py" --ci "$f" 700 'lifecycle' '12-item' \
+      || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f's board-coord paragraph does not name the 12-item checklist (the generation the owner ruled on 2026-12-06)"
+    python3 "$TMP/negwin.py" --ci "$f" 900 'default' 'eight default stage names' 'nine legs' \
+      || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f never pairs the blank default with the eight names AND the nine legs they cover — the equivalence is what stops 'eight' reading as a dropped stage (D16/P8)"
+    python3 "$TMP/negwin.py" --ci "$f" 1200 'lifecycle' 'kickoff (rename + worktree)' \
+      || fail "c9[cf-124 C01, re-pinned cf-178 C02]: $f's stage sentence never names the merged leading stage — the paragraph must show what the checklist starts with (the two separate leading gates are gone)"
+    if grep -qE 'the 11-item checklist|the 13-item checklist|seven stages|nine-stage default' "$f"; then
+      fail "c9[cf-124 C01 negative, widened cf-178 C02]: $f still carries a superseded count (11-item / 13-item checklist, seven stages, nine-stage default) — this is a current-state summary surface; the generation move must rewrite it in the same commit"
     fi
     if grep -qE 'Model\(s\)[[:space:]]*/[[:space:]]*Research([[:space:]]*/[[:space:]]*Human| checklists)' "$f"; then
       fail "c9[cf-58 C05]: $f still enumerates the retired Research CHECKLIST (Model(s)/Research/... or 'Research checklists') — the LABEL wording may stay, the checklist enumeration must become Lifecycle"
@@ -664,7 +698,7 @@ standalone = [l for l in hits if "agent-" not in l]
 sys.exit(0 if standalone else 1)
 PY
   done
-  ok "c9: AGENTS.md + rules carry the cf-124 Lifecycle wording (13-item checklist, nine-stage default, the two gated leading stages named, old counts rejected), the retired Research-checklist enumeration is gone, and the standalone dev family has its own entry"
+  ok "c9: AGENTS.md + rules carry the cf-178 Lifecycle wording (12-item checklist, the eight-name default stated as the nine legs it covers, the merged leading stage named, superseded counts rejected), the retired Research-checklist enumeration is gone, and the standalone dev family has its own entry"
 fi
 
 # --- c10: the worker alert sentence covers every stop path (cf-106 C03b AC6/AC7) -------
@@ -705,12 +739,18 @@ if want c11; then
   # claim must be present on each so a one-sided edit reddens).
   for f in "$RULES_SRC" AGENTS.md; do
     [ -f "$f" ] || fail "c11[cf-106 C10 AC4]: $f missing (harness fault)"
-    python3 "$TMP/negwin.py" --ci "$f" 900 'loop' 'gpu-ai/qwen3.8-flash-next-radiance' \
-      || fail "c11[cf-106 C10 AC4, re-pinned 2026-11-22]: $f does not pair the loop/worker paragraph with the owner-ruled runner model gpu-ai/qwen3.8-flash-next-radiance — the runner literal moved cf-106 OQ-14 2026-11-03 (27b-q4) -> owner ruling 2026-11-09 (strata-q4) -> owner ruling 2026-11-22 (radiance, 2026-11-feat-radiance-multi-instance D16); red until C02 edits the rules source and regenerates"
+    # The needle is the COMPLETE served id, never its superseded prefix: D35
+    # retired gpu-ai/qwen3.8-flash-next-radiance and that string is a literal
+    # prefix of what ships, so the old needle stayed green through the re-pin
+    # (D83). The plant below is this arm's proof of teeth.
+    python3 "$TMP/negwin.py" --ci "$f" 900 'loop' 'gpu-ai/qwen3.8-flash-next-radiance-long-context' \
+      || fail "c11[cf-106 C10 AC4, re-pinned cf-178 C07]: $f does not pair the loop/worker paragraph with the owner-ruled runner model gpu-ai/qwen3.8-flash-next-radiance-long-context — the runner literal moved cf-106 OQ-14 2026-11-03 (27b-q4) -> owner ruling 2026-11-09 (strata-q4) -> owner ruling 2026-11-22 (radiance, 2026-11-feat-radiance-multi-instance D16) -> owner rulings 5 + 6 of 2026-12-07 (cf-178, the served id, D35)"
     # The paragraph must cite the chain, not just the newest date: the
     # supersession is by citation, never by deletion (D23).
-    python3 "$TMP/negwin.py" --ci "$f" 1200 'gpu-ai/qwen3.8-flash-next-radiance' '2026-11-22' \
-      || fail "c11[cf-106 C10 AC4, re-pinned 2026-11-22]: $f names the radiance runner literal without the dated ruling behind it (2026-11-22) in the same paragraph"
+    python3 "$TMP/negwin.py" --ci "$f" 1200 'gpu-ai/qwen3.8-flash-next-radiance-long-context' '2026-11-22' \
+      || fail "c11[cf-106 C10 AC4, re-pinned cf-178 C07]: $f names the served runner literal without the dated ruling behind the row it superseded (2026-11-22) in the same paragraph"
+    python3 "$TMP/negwin.py" --ci "$f" 1200 'gpu-ai/qwen3.8-flash-next-radiance-long-context' '2026-12-07' \
+      || fail "c11[cf-178 C07 AC3]: $f names the served runner literal without the ruling that moved the row to it (2026-12-07) in the same paragraph — the chain must end where the literal lives"
     python3 "$TMP/negwin.py" --ci "$f" 1200 'runner model' 'cf-106 OQ-14' \
       || fail "c11[cf-106 C10 AC4, re-pinned 2026-11-22]: $f's runner-model sentence lost the chain origin (cf-106 OQ-14) — the 2026-11-22 ruling supersedes 2026-11-09, which superseded OQ-14; the paragraph keeps the chain"
     python3 "$TMP/negwin.py" --ci "$f" 900 'loop' 'one' 'pipeline-worker.md' \
@@ -732,6 +772,19 @@ if want c11; then
       grep -qF "$tok" "$f" || fail "c11[cf-106 C10 AC4]: $f lost the '$tok' sentence — the gate/Timeout wording stays accurate, C10 does not rewrite it"
     done
   done
+  # Teeth (D83): a needle that is a prefix of what ships is green without
+  # guarding. Plant the superseded id into a scratch copy of the rules source —
+  # the served-id window must fail against it. The superseded spelling is
+  # DERIVED from the served one so this suite carries no contiguous stale byte.
+  SERVED_ID="gpu-ai/qwen3.8-flash-next-radiance-long-context"
+  SUPERSEDED_ID="${SERVED_ID%-long-context}"
+  sed "s|$SERVED_ID|$SUPERSEDED_ID|g" "$RULES_SRC" >"$TMP/c11-oldid.md"
+  if cmp -s "$RULES_SRC" "$TMP/c11-oldid.md"; then
+    fail "c11 control: the planted superseded id left the rules copy byte-identical — the mutant never fired, so the runner needle proves nothing"
+  fi
+  if python3 "$TMP/negwin.py" --ci "$TMP/c11-oldid.md" 900 'loop' "$SERVED_ID" >/dev/null 2>&1; then
+    fail "c11 control: a rules copy whose runner row is the superseded public id still satisfied the needle — the arm is prefix-vacuous (D83)"
+  fi
   # Fabricated-drift control: restoring the pair sentence must redden the sweep.
   python3 - "$RULES_SRC" "$TMP/rules-pair.md" <<'PY'
 import sys
@@ -770,40 +823,42 @@ PY
     cat "$TMP/noroute.out" >&2
     fail "c11 control: the deleted copy failed the arm without a missing-needle naming one of the three alternatives — the failure is not the arm's"
   fi
-  ok "c11[cf-106 C10 AC4, re-pinned 2026-11-22]: the worker paragraph names one loop file, the ruled gpu-ai/qwen3.8-flash-next-radiance model with its dated ruling chain, and per-card Provider routing on rules source and generated AGENTS.md, keeps the gate/Timeout sentences, a fabricated pair sentence is rejected, and deleting the routing sentence reddens the routing arm"
+  ok "c11[cf-106 C10 AC4, re-pinned cf-178 C07]: the worker paragraph names one loop file, the served gpu-ai/qwen3.8-flash-next-radiance-long-context runner row with its dated ruling chain (2026-11-22 row it superseded and the 2026-12-07 move to it), and per-card Provider routing on rules source and generated AGENTS.md — a copy carrying the superseded prefix id reddens the needle, a fabricated pair sentence is rejected, and deleting the routing sentence reddens the routing arm"
 fi
 
 # --- c12: cf-124 C05 — the feature-branch hard rule gains the gated-mint clause --
-# C05 appends to the hard rule (overview.md:418 → AGENTS.md) that a board run
-# whose checked set omits `Worktree Creation` works UNCOMMITTED, IN PLACE, in
-# whatever checkout it lands in (main included) and its coordinator makes NO
-# COMMITS, so never-advance-`main` is honoured by the absence of commits.
-# Needles only (the law is the semantic pairing, never a prose copy); designed
-# red before C05 dev. The shipped feature-branch law must survive intact.
+# C05 appends to the hard rule (overview.md → AGENTS.md) that a board run whose
+# checked set omits the merged `Kickoff (rename + worktree)` stage works
+# UNCOMMITTED, IN PLACE, in whatever checkout it lands in (main included) and
+# its coordinator makes NO COMMITS, so never-advance-`main` is honoured by the
+# absence of commits. cf-178 C02 moved the needle: the two separate leading
+# gates are one stage now, and the opt-out consequence is unchanged (D28).
+# Needles only (the law is the semantic pairing, never a prose copy).
+# The shipped feature-branch law must survive intact.
 if want c12; then
-  # Window-bite proof (self-contained, holds today and after C05): the SAME
-  # needles must read clean when co-located and must fail when the commit-rule
-  # spelling is moved >1200 chars away — proof c12 demands co-location, not
-  # file-wide scatter (the c10/c11 control discipline).
+  # Window-bite proof (self-contained, holds today and after any re-word): the
+  # SAME needles must read clean when co-located and must fail when the
+  # commit-rule spelling is moved >1200 chars away — proof c12 demands
+  # co-location, not file-wide scatter (the c10/c11 control discipline).
   python3 - "$TMP/c12-co.md" "$TMP/c12-moved.md" <<'PY'
 import sys
-clause = "A board run whose checked set omits `Worktree Creation` works uncommitted, in place, in whatever branch it landed in, main included, and its coordinator makes no commits at all."
+clause = "A board run whose checked set omits `Kickoff (rename + worktree)` works uncommitted, in place, in whatever branch it landed in, main included, and its coordinator makes no commits at all."
 pad = " ".join(f"filler {k}" for k in range(400))
 open(sys.argv[1], "w").write(clause + "\n")
 head, _, tailc = clause.partition("no commits")
 open(sys.argv[2], "w").write(head + pad + "no commits" + tailc + "\n")
 PY
-  python3 "$TMP/negwin.py" --ci "$TMP/c12-co.md" 900 'worktree creation' 'uncommitted' >/dev/null 2>&1 \
-    || fail "c12 control: the fabricated co-located clause failed its own window — the pin is unsatisfiable by the planned C05 sentence (harness fault)"
+  python3 "$TMP/negwin.py" --ci "$TMP/c12-co.md" 900 'kickoff (rename + worktree)' 'uncommitted' >/dev/null 2>&1 \
+    || fail "c12 control: the fabricated co-located clause failed its own window — the pin is unsatisfiable by the ruled sentence (harness fault)"
   python3 "$TMP/negwin.py" --ci "$TMP/c12-co.md" 900 'uncommitted' 'no commits' >/dev/null 2>&1 \
     || fail "c12 control: the compliant copy lost the zero-commit pairing — fabricate fault (harness)"
-  if python3 "$TMP/negwin.py" --ci "$TMP/c12-moved.md" 900 'worktree creation' 'no commits' >/dev/null 2>&1; then
+  if python3 "$TMP/negwin.py" --ci "$TMP/c12-moved.md" 900 'kickoff (rename + worktree)' 'no commits' >/dev/null 2>&1; then
     fail "c12 control: the moved copy satisfied the 900-char window across 1200+ chars of filler — the co-location pin is inert"
   fi
   for f in "$RULES_SRC" AGENTS.md; do
     [ -f "$f" ] || fail "c12[cf-124 C05]: $f missing (harness fault)"
-    python3 "$TMP/negwin.py" --ci "$f" 900 'worktree creation' 'uncommitted' \
-      || fail "c12[cf-124 C05 AC1/AC2]: $f's feature-branch rule does not pair the unchecked Worktree Creation with the uncommitted-in-place posture (D28; red until C05 edits the rules source and regenerates)"
+    python3 "$TMP/negwin.py" --ci "$f" 900 'kickoff (rename + worktree)' 'uncommitted' \
+      || fail "c12[cf-124 C05 AC1/AC2, re-pinned cf-178 C02]: $f's feature-branch rule does not pair the unchecked merged kickoff stage with the uncommitted-in-place posture (D28)"
     # Zero-commit rule, one honest spelling per window call (negwin needles are
     # literal — the c11 routing-alternation discipline).
     if ! { python3 "$TMP/negwin.py" --ci "$f" 900 'uncommitted' 'no commits' \
@@ -819,7 +874,7 @@ PY
     grep -qF 'feature/fix branch' "$f" \
       || fail "c12[cf-124 C05 negative]: $f lost the feature/fix-branch hard rule the D28 clause extends — the amendment rides beside the law, never replaces it"
   done
-  ok "c12[cf-124 C05 AC1/AC2]: the feature-branch hard rule carries the gated-mint clause — unchecked Worktree Creation pairs with uncommitted-in-place work, a zero-commit spelling, and main named in the same breath, while the feature/fix-branch law survives (rules source + generated AGENTS.md; red until C05 edits and regenerates); the window control proves co-location is required"
+  ok "c12[cf-124 C05 AC1/AC2, re-pinned cf-178 C02]: the feature-branch hard rule carries the gated-mint clause — the unchecked merged kickoff stage pairs with uncommitted-in-place work, a zero-commit spelling, and main named in the same breath, while the feature/fix-branch law survives (rules source + generated AGENTS.md); the window control proves co-location is required"
 fi
 
 # --- c13: cf-126 C01 AC7 — the worker paragraph states the dispatcher model ----

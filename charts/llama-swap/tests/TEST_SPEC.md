@@ -4763,7 +4763,83 @@ no-cheap-queue exception naming BOTH flash lanes at EXACTLY urgent > default
 to "five strict trios + two named no-cheap-queue trios". M9-C carries all
 SEVEN floors (5/4/3/2/1 + the two named 0s).
 
-### 13.4 cf-161 D40 landing round — the NINE-key wave, the boot-now lane, the D40 re-freeze (test session, 2026-12-08)
+### 13.4 cf-178 C03 fix round 2 — `peers.radiance` retired, the honest-id duty moves, cross-peer uniqueness gets an arm (test session, 2026-12-07)
+
+**The topology fact (owner ruling D35, from the D32 review blocker).** The pinned
+router build (`ghcr.io/mostlygeek/llama-swap unified-vulkan-266`,
+`internal/router/peer.go:177-185`) grants a bare model id advertised by more than
+one peer NO unqualified route, and `ValidatePeerNamespace` does not reject the
+pair because the two fully-qualified names differ: the config validates, the
+ArgoCD sync succeeds, the request fails. The cf-178 ruling-4 hop
+(`peers.radiance` → `gpu-radiance-long-context`, advertising the same id as
+`peers.radiance-long-context`) was exactly that shape, so the owner retired the
+`radiance` peer key. Present law, enforced everywhere below:
+
+- `peers.radiance` is ABSENT from every render and every golden.
+- `qwen3.8-flash-next-radiance-long-context` has EXACTLY ONE provider peer
+  (`radiance-long-context`), floor 0, timeouts 1800/30, no apiKey, no `/v1`.
+- `qwen3.8-flash-next-radiance` has NO provider at all. Its three catalog rows
+  stay registered on purpose — the accepted loud-refusal shape (ruling 4b); the
+  agent-side prose is cf-178 C04's.
+
+**Evidence: one file became a record.** `evidence/radiance-peers-expected.yaml`
+is now the retirement RECORD: it carries `peer_retired: true`, `retired_by` and
+`retired_provided_by`, and its `models_states` stays APPEND-ONLY and UNEDITED.
+`radiance_peers_evidence()` REQUIRES the marker (an unmarked file would read as a
+live hop spec and get the hop put back); `expected_radiance_peer()` is gone. The
+honest-id duty that loader used to gate lives on the SURVIVING lane family
+instead: `radiance_lane_peers_evidence()` now runs the D26 laws (models_allowed is
+the union of the chain; `models_must_include` is exactly one id and equals the
+newest state), refuses a `peer_retired` file, and `expected_radiance_lane_peer()`
+carries the one-id present-tense equality. Every lane file already satisfied
+those laws, so the promotion cost no fixture edit and guards five hops instead of
+one. Chronology is still NOT a loader duty — it is `tests/cf178-hop/surface.sh`
+H2's history-first leg plus the catalog conformance pin (N1).
+
+**The new standing invariant (D36).** `test_peer_uniqueness.py` asserts, over
+both cluster renders AND both goldens, that no model id has more than one provider
+peer (`llama_swap_testlib.duplicate_peer_models`). This is the control that did
+not exist when the tree drifted into the D32 shape: chart pytest, the radiance
+chart's 392 and the hop suite all stayed green through it. Its land-asserts plant
+a synthetic second hop on every source (so the one-peer gpu-ai render has teeth
+too), a re-added `peers.radiance`, and a provider-less honest id. Cross-peer
+uniqueness is deliberately NOT duplicated as a bash arm (D36: the render layer is
+its home); `tests/pipeline-models/surface.sh` M9-C and `tests/cf178-hop` H3/H7
+pin the narrower D35 facts (retired key absent, sole provider) on the values and
+record sides, which the pytest layer reads as fixtures, not as authority.
+
+**Re-pinned arms (all five baseline reds are green).** `test_radiance_peer.py`
+T1 split into the retirement leg and the survivor block-exact leg (floor 0, not
+the retired hop's 5); T3's golden key set is SEVEN; T4's derived proxy equality
+re-anchors on `radiance-long-context` and its own evidence file.
+`test_config_parity.py`'s gpu wave is seven keys and `_assert_radiance_hops`
+dropped both the retired case and the D28/D35 named host exception — the general
+`gpu-<key>` law already pins the host D35 named. `test_catalog_contract.py`'s
+no-phantom arm swapped the radiance routing authority for the dated
+`CF178_D35_UNROUTABLE_IDS` set (derived: record ids minus everything a live hop
+advertises) and gained an injection control.
+`test_flashnext_blast_radius.py`'s carve states lost `radiance` from every prefix
+and refuse the key outright; `test_c03_ac3_gpu_render_preserved` derives the wave
+from `RESTING_RADIANCE_LANES` at seven keys.
+`charts/radiance/tests/test_peers_stability.py` compares the record's union as a
+SET (N2 — the loader's union law is order-insensitive, so a re-wrap is not a
+change in meaning).
+
+**Baseline counts after this round.** `charts/llama-swap/tests`: 539 collected —
+530 passed / 9 skipped (was 530 collected: 5 failed / 516 passed / 9 skipped).
+The +9 are new arms, not re-counted old ones: `test_peer_uniqueness.py` 7, the T1
+split 1, the catalog injection control 1. `charts/radiance/tests`: 392 (unchanged).
+`tests/cf178-hop/surface.sh`: 16 ok (was 13) — H2 gained the lane-file present-tense
+plant, H3 gained the retired-re-add and orphan-provider controls. H1/H2/H3 now run
+on `peers.radiance-long-context` (checkers take the hop key as an argument; the
+laws are the ones round 1 pinned).
+`tests/pipeline-models/surface.sh`: bare 9 ok; M9 green (was red on the retired
+hop); M8's first red is the C05 prose leg in `.rulesync/skills/pipeline-models/`
+— C04's ownership, not a serving fact.
+### 13.5 cf-161 D40 landing round — the NINE-key wave, the boot-now lane, the D40 re-freeze (test session, 2026-12-08)
+
+*[Read this section beside §13.6: the key counts below are main's lineage, where
+`peers.radiance` was still live. The merged tree is eight keys, not nine.]*
 
 **The wave.** The owner's batched D40 round lands the EIGHTH radiance release,
 `radiance-q435` (Qwen4-35B-A3B, TP1, the single-card `amd.com/gpu-w7900` pool,
@@ -4817,3 +4893,54 @@ the q435 trio (`CTX_BY_ROW` at 1048576 — the family's SECOND divergence, with 
 own planted-collapse tooth), census 24, floors to eight, shadow/matrix and
 serving-authority bars extended, and both frozen deltas (M8-A2, M9-B) advanced
 past the new trio so the live delta stays EMPTY.
+### 13.6 cf-178 × cf-161 merge — the EIGHT-key wave, one derived authority (test session, 2026-12-08)
+
+§13.4 and §13.5 are each a true record of the lineage they were written on. The
+merge lands both changes at once — cf-178 D35 retires `peers.radiance` and cf-161
+D40 lands `radiance-q435` — so the wave at these bytes is neither seven nor nine.
+
+**The wave, from the merged files (not from either record).**
+`services/gpu/prod/values.yaml` and `tests/golden/gpu.config.yaml` both carry
+exactly EIGHT peers, and the values↔golden parity leg (`golden_peers == peers`)
+holds on them:
+
+| peer key | floor `priority?` | advertised id |
+|---|---|---|
+| `radiance-q27` | 4 | `qwen3.8-27b-radiance` |
+| `radiance-flash-tp1` | 3 | `qwen3.8-flash-next-radiance-tp1` |
+| `radiance-q27-tp2` | 2 | `qwen3.8-27b-radiance-tp2` |
+| `radiance-q27-i4r` | 1 | `qwen3.8-27b-radiance-i4r` |
+| `radiance-i4r` | 0 | `qwen3.8-flash-next-radiance-i4r` |
+| `radiance-long-context` | 0 | `qwen3.8-flash-next-radiance-long-context` |
+| `radiance-q435` | 0 | `qwen4-35b-radiance` |
+| `strata` | — (no filters block) | the five strata ids verbatim |
+
+`peers.radiance` is the key that is NOT in that table: cf-178 D35 retired it, and
+the D35 legs (`radiance_peers_evidence()` demanding `peer_retired`,
+`retired_peer_absent`, the M9-C unit that runs AHEAD of the lane loop) are what
+keep it out. `qwen3.8-flash-next-radiance-long-context` has exactly one provider,
+`radiance-long-context`.
+
+**One authority for the hop legs.** `EVIDENCED_RADIANCE_LANES` (§13.5) is the
+single source every hop/parity leg iterates: `radiance_lane_peers_evidence`'s
+membership gate, `_assert_radiance_hops`'s cases, `test_t3_golden_relocation_shapes`'s
+per-lane loop and both derived key sets, and the blast-radius `wave`. Where §13.4
+spelled those against `RESTING_RADIANCE_LANES` or a literal key list, the merged
+code reads the union instead; the two tuples are equal today (`BOOT_NOW_RADIANCE_LANES`
+is empty per D42), so no wave set moved — only the spelling, and it is now a
+derived one. `RESTING_RADIANCE_LANES` stays the authority for the RESTING-POSTURE
+legs (replicas 0, 502-while-idle, the scale-act sentence), which is the split's
+whole point.
+
+**`expected_radiance_peer()` stays deleted.** Restoring it to satisfy a nine-key
+hunk would resurrect the hop the owner retired; the retirement is enforced as an
+absence, never as a shape comparison, so no resolution in this merge may re-add it.
+
+**Baseline at the merged bytes.** `charts/llama-swap/tests`: 539 collected — 530
+passed / 9 skipped / 0 failed (identical to §13.4's post-round total: the q435
+legs ride existing parameterized loops, they add no new test functions).
+`tests/pipeline-models/surface.sh`: 9 ok on the default M1–M7 walk; `M8` and `M9`
+green run explicitly (`CF143_BASE_SHA` unset, so M8's range half self-skips), and
+the M9-C peers unit was re-checked for teeth against planted faults — a wrong
+ladder floor, a missing ladder entry, a second provider of the honest id and a
+re-added `peers.radiance` each redden it.

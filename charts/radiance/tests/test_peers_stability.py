@@ -48,10 +48,34 @@ def test_served_id_matches_the_peer_evidence_single_source():
     """The radiance peer evidence (test-session single source, D13) names the
     same id the engine serves: if the chart flips --served-model-name without
     the evidence re-author, this reds BEFORE any render-time mismatch can
-    reach the cluster."""
+    reach the cluster.
+
+    [2026-12-06 cf-178 ruling 4, dated — HONEST-ID re-aim]: this arm compared
+    models_allowed against the FN lane's served id, which only held while the hop
+    kept advertising the fn id across a proxy aimed at another lane — the D28/D35
+    premise R2 falsified at the engine. The hop now advertises the id of the lane
+    its proxy addresses, so the served-id equality moves to the present-tense
+    field and is resolved against THAT lane's render, and models_allowed (the
+    union of the append-only chain, DECISIONS D26) keeps the fn id as record.
+    [2026-12-07 cf-178 owner ruling D35, dated]: this evidence file is now the
+    RETIREMENT RECORD of the `radiance` peer key — charts/llama-swap's loader
+    requires its peer_retired marker and the render legs assert the key's
+    ABSENCE. What stays true of a retired hop is exactly what this chart reads:
+    the honest id it last advertised, and the union that records it; nothing
+    here treats the file as a live hop spec any more.]"""
     ev = R.radiance_peers_evidence()
-    assert ev["models_allowed"] == [R.SERVED_ID], (
-        f"C04 evidence vs C02 id: evidence models_allowed {ev['models_allowed']} != [{R.SERVED_ID!r}]"
+    served_here = R.lane_composition(R.LONGCTX_APP_NAME)["env"].get(R.ENV_SERVED_ID)
+    assert ev["models_must_include"] == [served_here], (
+        f"cf-178 ruling 4: evidence present-tense list {ev['models_must_include']} != "
+        f"[{served_here!r}] — the id the {R.LONGCTX_APP_NAME} engine this hop proxies actually "
+        "serves (the honest-id law; a hop naming another id is refused at the router)"
+    )
+    assert sorted(ev["models_allowed"]) == sorted([R.SERVED_ID, R.LONGCTX_SERVED_ID]), (
+        f"cf-178 D26: evidence models_allowed {ev['models_allowed']} is not the union of the "
+        f"append-only chain ([{R.SERVED_ID}, {R.LONGCTX_SERVED_ID}]) — the fn lane's served id "
+        "stays listed as ever-legitimately-served history, and a third entry is unauthored. "
+        "Compared as sets: the loader's union law (llama_swap_testlib) is order-insensitive, so "
+        "an order-only re-wrap of the file is not a change in meaning and must not redden here"
     )
     # [2026-12-03 D28, dated — DECOUPLING re-aim]: this arm held proxy ==
     # the fn lane's OWN svc DNS because pre-D28 those were ONE fact. D28

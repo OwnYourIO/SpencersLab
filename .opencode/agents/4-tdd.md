@@ -6,7 +6,6 @@ description: >
   red for the right reason. Use after Plan and before Write Code.
 mode: all
 name: 4-tdd
-model: gpu-ai/qwen3.8-flash-next-radiance
 temperature: 0.1
 permission:
   read: allow

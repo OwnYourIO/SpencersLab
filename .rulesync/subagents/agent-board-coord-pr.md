@@ -131,6 +131,17 @@ opencode:
     # investigation — denied ls/pwd probes once masqueraded as a broken env and
     # a healthy run was abandoned. Command pairs: `ls *`/`pwd *` miss the bare
     # forms; `ls*`/`pwd*` would shadow lsof/pwdx-style tools.
+    # Forgejo PR transport (cf-178 ruling 10, narrowed by OQ-22): the only
+    # HTTP-capable shell rows here — one host, one repo path prefix, plus the
+    # credential helper the push already uses. They ride after this block's
+    # `action: '*'` deny baseline (last match wins: an allow above it is dead
+    # code) and ahead of the git floor, so the push denies stay the last rows.
+    - action: shell
+      resource: curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*
+      effect: allow
+    - action: shell
+      resource: git credential fill*
+      effect: allow
     # Git: sole-committer broad write (owner ruling 2026-10-29, card #72) —
     # one `git *` allow closed by a pinned deny floor, not an allow-list.
     # Advancing main needs make-main-HEAD (checkout/switch/worktree-add on a

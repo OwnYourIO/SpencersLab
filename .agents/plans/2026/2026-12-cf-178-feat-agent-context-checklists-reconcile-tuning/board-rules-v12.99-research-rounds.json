@@ -1,0 +1,37 @@
+{
+  "rules": [
+    {
+      "title": "Std checklists + defaults (v12.99 · research rounds, no default check)",
+      "trigger": {
+        "activityType": "createCard"
+      },
+      "action": {
+        "actionType": "addChecklistWithItems",
+        "checklistName": "Model(s)",
+        "checklistItems": "Qwen Large,Qwen Dense,Qwen Flash,Local (gpu-ai)"
+      },
+      "extraActions": [
+        {
+          "actionType": "addChecklistWithItems",
+          "checklistName": "Services",
+          "checklistItems": "backups,dev,gpu,gpu-ai,grow,home,infra,media,monitoring,personal,proxy-backup,proxy-local,proxy-remote,home-assistant,agent context,HomeAssistant,Home-Assistant-Label-based-Features,brother-ptouch-automation,CuratedForest.com"
+        },
+        {
+          "actionType": "addChecklistWithItems",
+          "checklistName": "Type",
+          "checklistItems": "feat,bug,debug,dep,refactor,chore,docs"
+        },
+        {
+          "actionType": "addChecklistWithItems",
+          "checklistName": "Lifecycle",
+          "checklistItems": "Kickoff (rename + worktree),Exploration,Agent Decides Research,Pre Plan Research,Planning,Post Plan Research,Test Writing,Chunk Development,Chunk Review,Final Review,Deployment,Single Session"
+        },
+        {
+          "actionType": "addChecklistWithItems",
+          "checklistName": "Human in the Loop",
+          "checklistItems": "Exploration,Agent Decides Research,Pre Plan Research,Planning,Post Plan Research,Test Writing,Chunk Development,Chunk Review,Final Review,Deployment,Single Session"
+        }
+      ]
+    }
+  ]
+}

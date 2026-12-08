@@ -115,11 +115,17 @@ permissions:
     resource: git log *
     effect: allow
   - action: shell
+    resource: 'curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*'
+    effect: allow
+  - action: shell
+    resource: git credential fill*
+    effect: allow
+  - action: shell
     resource: git add *
-    effect: deny
+    effect: allow
   - action: shell
     resource: git commit *
-    effect: deny
+    effect: allow
   - action: shell
     resource: git push*
     effect: allow

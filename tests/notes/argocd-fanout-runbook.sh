@@ -939,8 +939,15 @@ if want r7; then
     fail "r7: CHUNK_BASE '$FENCE_BASE' does not resolve (review passes the pre-chunk commit; default HEAD)"
   { git diff --name-only "$FENCE_BASE" 2>/dev/null || true; git ls-files --others --exclude-standard; } |
     sort -u > "$WORK/changed.txt"
-  if grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/|\.pipeline/)' "$WORK/changed.txt" | grep -q .; then
-    offenders=$(grep -Ev '^(\.agents/notes/|\.agents/plans/|tests/|\.pipeline/)' "$WORK/changed.txt" | head -20)
+  # The admitted set is the TEST SURFACE plus docs/plans, and "test surface"
+  # includes each chart's tests/ tree: the pipeline's test lane owns
+  # charts/<chart>/tests/** (evidence, goldens, the pytest suites) exactly as it
+  # owns top-level tests/, while charts/<chart>/templates and values.yaml stay
+  # code the fence still catches (cf-178 D27 — chart-side chunks land their test
+  # half in this family, so a fence that admits only ^tests/ reddens on them).
+  SCOPE_ALLOWED='^(\.agents/notes/|\.agents/plans/|tests/|charts/[^/]+/tests/|\.pipeline/)'
+  if grep -Ev "$SCOPE_ALLOWED" "$WORK/changed.txt" | grep -q .; then
+    offenders=$(grep -Ev "$SCOPE_ALLOWED" "$WORK/changed.txt" | head -20)
     fail "r7: runbook-scope change set reaches beyond notes + plans + the test surface (pure-docs chunk by the wave table — code edits route back through coord): $(printf '%s\n' "$offenders" | head -5)"
   fi
   ok "r7: the change set vs $FENCE_BASE stays docs+plans+tests+pipeline (scope fence, cf-159 C08 transfer)"

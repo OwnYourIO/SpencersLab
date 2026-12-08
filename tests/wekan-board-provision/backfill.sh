@@ -139,6 +139,16 @@ for node in ast.walk(tree):
                 vals = [e.value for e in node.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
                 if len(vals) == len(node.value.elts):
                     named[t.id] = vals
+            elif isinstance(t, ast.Name) and isinstance(node.value, ast.Subscript) \
+                    and isinstance(node.value.value, ast.Name) \
+                    and isinstance(node.value.slice, ast.Slice) \
+                    and isinstance(node.value.slice.lower, ast.Constant):
+                # A derived constant (`HITL_ITEMS = LIFECYCLE_ITEMS[1:]`) is still
+                # part of the imported vocabulary; skipping it would drop the whole
+                # checklist out of `spec` below and silence its guards.
+                base = named.get(node.value.value.id)
+                if base is not None:
+                    named[t.id] = base[node.value.slice.lower.value:]
 spec = {}
 for node in ast.walk(tree):
     if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "CHECKLIST_SPEC" for t in node.targets):
@@ -157,11 +167,11 @@ for node in ast.walk(tree):
                         if len(vals) == len(v2.elts):
                             items = vals
                     elif isinstance(v2, ast.Name):
-                        items = named.get(v2.id)  # LIFECYCLE_ITEMS rides a name, not a literal
+                        items = named.get(v2.id)  # both stage lists ride a name, not a literal
                 if items is not None:
                     spec[k.value] = items
-if "Lifecycle" not in spec or len(spec["Lifecycle"]) != 13:
-    print("harness: CHECKLIST_SPEC not readable or not the 13-item generation — re-run after C01 lands")
+if "Lifecycle" not in spec or len(spec["Lifecycle"]) != 12:
+    print("harness: CHECKLIST_SPEC not readable or not the 12-name generation — re-run after cf-178 C02's engine flip")
     sys.exit(1)
 fixture = json.load(open(sys.argv[3]))
 
@@ -193,11 +203,11 @@ for a in plan:
         print(f"C-variant already carries '{a['title']}' (case/whitespace variant) yet an insert was planned — same-title normalized match must be a no-op (AC2)"); sys.exit(1)
 lc = [a for a in plan if a.get("card") == "C-legacy" and a.get("checklist_title") == "Lifecycle"]
 if {norm(a.get("title", "")) for a in lc} != {norm(t) for t in spec["Lifecycle"]} - {"exploration", "agent decides research", "planning", "test writing", "chunk development", "chunk review", "final review", "deployment", "single session"}:
-    print(f"C-legacy Lifecycle inserts are {[a.get('title') for a in lc]} — want exactly the spec names the legacy 11-item list lacks (the four cf-124 additions; the legacy Pre/Post Research items stay, never deleted)"); sys.exit(1)
+    print(f"C-legacy Lifecycle inserts are {[a.get('title') for a in lc]} — want exactly the spec names the legacy card lacks (in the cf-178 generation those are the merged kickoff stage plus the two reinstated research rounds; the legacy card's own retired items stay, never deleted)"); sys.exit(1)
 print("ok")
 PY
   then fail "b2[C07 AC2]: the insert-shape pin failed (reason above)"; fi
-  ok "b2[C07 AC2]: every insert carries an explicit strictly-negative sort and an imported-spec title, case/whitespace variants dedupe to no-op, no action carries tick state, and the legacy card inserts exactly the four cf-124 additions"
+  ok "b2[C07 AC2]: every insert carries an explicit strictly-negative sort and an imported-spec title, case/whitespace variants dedupe to no-op, no action carries tick state, and the legacy card inserts exactly the spec names it lacks (12-name generation, vocabulary imported from provision-board.py)"
 fi
 
 # --- b3: the never-delete law — source scan + help scan, control-proven --------

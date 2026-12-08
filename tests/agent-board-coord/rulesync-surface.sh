@@ -72,19 +72,29 @@
 # doctrine is pinned by test_strata_runbook.py). See the c8 block for why the
 # admits stayed literal rather than manifest-driven.
 #
-# CHUNK_BASE=<ref> narrows the scope checks to "since that commit"; default
-# HEAD = uncommitted working tree. PORT_REF is retained only for c1's
+# CHUNK_BASE=<ref> narrows the scope checks to "since that commit"; REQUIRED,
+# see the guard below. PORT_REF is retained only for c1's
 # provenance comment — cf-58 retired c2's port byte-walk (the sanctioned
 # delta grew; the absolute coord-family guards in agent-perms A12 +
 # coord-inwork i4 + gate t17 are the frontmatter contract now).
 #
 # Usage:
-#   bash tests/agent-board-coord/rulesync-surface.sh            # c1..c25
-#   bash tests/agent-board-coord/rulesync-surface.sh c1 c4 c10 # subset
+#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh   # c1..c25
+#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh c1 c4 c10
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BASE="${CHUNK_BASE:-HEAD}"
+# CHUNK_BASE is the range this suite grades (the honest-input law coord-inwork
+# i4 shipped). A HEAD default is not neutral: `git diff --name-only HEAD` is empty
+# for every committed file, so c8's changed-path set collapses to the untracked
+# files and c26 reads each base blob at HEAD — comparing a surface against itself.
+# Both then report green having read nothing. Exit 2 is this suite's harness-fault
+# code, so a missing input is never mistaken for a code regression.
+if [ -z "${CHUNK_BASE:-}" ]; then
+  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. c8's changed-path set and c26's base-blob reads key on \$CHUNK_BASE, and the HEAD default makes that diff empty for every committed file: c8 admits nothing and c26 compares each file with itself. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/agent-board-coord/rulesync-surface.sh" >&2
+  exit 2
+fi
+BASE="$CHUNK_BASE"
 PORT_REF="${PORT_REF:-916044893}"
 FEATURE=".agents/plans/2026/2026-10-feat-board-coord-intake"
 # This file is reused as a regression gate by the later cf-50 gate ticket,
@@ -738,6 +748,12 @@ if want c8; then
 # (first-build calendar-tag cites). Exact per-file joins, no wildcards;
 # the rebuild round's "NO docker-build or vllm-radiance admits" premise
 # assumed the branch touches neither — C15's fence says otherwise.
+# cf-178 C04 (2026-12-07, agent-test): .agents/plans/templates/STATE.json joins
+# as an EXACT path beside the cf-140 C05 templates/PLAN.md line — the blank
+# boilerplate gained the kickoff.session_model + kickoff.resolved_models keys
+# (AC5, commit 2409fc751), so it is a changed path of this ticket. SCOPE admit
+# only, NOT a content exemption: this union says nothing about the file's bytes,
+# whose shape tests/cf178-model-routes R5 parses and pins.
   c8_admits() {
     case "$1" in
       "$SKILL_SRC"|"$AGENT_SRC"|"$CMD_SRC"|"$PERM_SRC"|"$RULES_SRC"|\
@@ -808,10 +824,12 @@ if want c8; then
       .agents/plans/2026/2026-11-bug-board-preload-lean-consumer/*|\
       .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
       .agents/plans/templates/PLAN.md|\
+      .agents/plans/templates/STATE.json|\
       .openchamber/project.json|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
+      .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
@@ -865,7 +883,7 @@ if want c8; then
       fail "c8: the admit list admits $p — a serving widening grew into a catch-all (scope teeth lost)"
     fi
   done
-  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent) (base: $BASE)"
+  ok "c8: changed paths limited to the ticket's in-scope files incl. the tests-edit-perms D4/D9, cf-75 (skills/wekan-mcp, the card runner plugin, own plan folder), cf-83 D6 (plan folder), cf-85 (own plan folder), cf-72 (own plan folder), the merge-round own-folder admits (cf-68, board-tick-cleanup, cf-88 surface-grants doc), cf-86 (plan folder + declared serving trio + its chart tests tree + its two pinned docs + its C07 image-build surfaces), cf-90 (plan folder + skills/wekan-board-provision admits), cf-96 (plan folder + C09 coder-template pair), the cf-106/cf-123 own-folder admits, the cf-143 radiance admits (plan folder, the two new chart trees, the vllm TEST tree only, three render workflows, three notes docs) and the cf-55 chart-half admits (own folder, Forgejo release builder + composed deleted GitHub twin, C04 infra values file, helm-chart-creation skill, renovate-mcp Dockerfile) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) — charts/vllm/values.yaml, the loki sibling lock, services/gpu, sibling custom-values, the act-base sibling container and the Forgejo-instance chart, and unadmitted container files stay probed OUT; undeclared serving paths still rejected the cf-140 C03 card runner plugin-dir admit (the c7/t14 unions carry it since C01; c8's enumeration predates the ticket — its plan folder joins on the D9 once-per-ticket rule, cf-123/cf-106 precedent; the cf-178 C04 templates/STATE.json line is a scope admit for the kickoff.* keys, not a content exemption — R5 pins that file's shape) (base: $BASE)"
 fi
 
 # --- c9: skill self-declaration + agent skeleton loads (C02 AC5, C03 AC4) -----
@@ -898,18 +916,23 @@ fi
 # cf-58 C05: the third checklist is LIFECYCLE (checked-stages-only,
 # nothing-checked = the standard loop). cf-96 C07 RE-PIN: the intake eight-
 # stage set became ELEVEN items — the ten stages in card order plus Single
-# Session LAST (OQ6 ruling). cf-124 C01 RE-PIN: the generation is now THIRTEEN
-# — `Session Rename` + `Worktree Creation` FIRST (genuine gates, D15) and
-# `Follow-up cards created` + `Human in the Loop` last — with a NINE-stage
-# nothing-checked default (Session Rename first, Final Review last, D16/OQ2;
-# Deployment + Single Session stay the two-member OPT-IN sentence), and
-# Services = derived folders ∪ a FIXED six (D22) with an exactness negative.
+# Session LAST (OQ6 ruling). cf-124 C01 RE-PIN: THIRTEEN — the two gated
+# leading stages FIRST and `Follow-up cards created` + `Human in the Loop`
+# last, with a nine-name nothing-checked default. cf-178 C02 RE-PIN (owner
+# ruling 2026-12-06): TWELVE now — the two leading gates merged into
+# `Kickoff (rename + worktree)` (D15 unchanged: a genuine gate), the
+# reinstated `Pre Plan Research`/`Post Plan Research` either side of
+# `Planning`, and the two trailing checklist names dropped; the blank default
+# is the eight names that cover those same legs (Deployment + Single Session
+# stay the two-member OPT-IN sentence), and HITL mirrors Lifecycle minus the
+# kickoff stage (eleven). Services = derived folders ∪ a FIXED six (D22) with
+# an exactness negative.
 # C06: the Model(s) four-option line stays UNCHANGED while the routing
-# paragraph carries the two combination clauses. The Model(s)/HITL pins hold
-# exactly as before. Re-pin history: cf-83 moved Flash+Local q3 -> strata;
-# 2026-11-feat-radiance-multi-instance (owner rulings 2026-11-22 D16/D20)
-# moved both clauses to the radiance family — the routes move, the option
-# set and Q6 veto guards stay byte-identical.
+# paragraph carries the two combination clauses; the check posture moved to
+# nothing-arrives-checked with D18. Re-pin history: cf-83 moved Flash+Local q3
+# -> strata; 2026-11-feat-radiance-multi-instance (owner rulings 2026-11-22
+# D16/D20) moved both clauses to the radiance family — the routes move, the
+# option set and Q6 veto guards stay byte-identical.
 if want c11; then
   python3 "$TMP/window.py" "$SKILL_GEN" 2500 'Services' 'Type' 'Model(s)' 'Lifecycle' 'Human in the Loop' \
     || fail "c11[C05]: Services/Type/Model(s)/Lifecycle/Human in the Loop do not read as one checklist-definition passage (red before C05 — the Research checklist has not been replaced by Lifecycle)"
@@ -986,19 +1009,23 @@ fi
    grep -qE 'Qwen Large.*Qwen Dense.*Qwen Flash.*Local' "$SKILL_SRC" \
      || fail "c11[cf-106 C02 AC1]: the boards SOURCE Model(s) line is not the four-label Dense set — the source and its generated mirror must carry the same vocabulary"
   grep -qE 'Qwen Large.*Flash Next' "$SKILL_GEN" && fail "c11[C06]: a single passage pairing 'Qwen Large' with 'Flash Next' — the Model(s) checklist gained a fifth option; Q6 vetoed it (combination of existing checks is the mechanism)"
-  python3 "$TMP/window.py" "$SKILL_GEN" 1150 'Session Rename' 'Worktree Creation' 'Exploration' 'Agent Decides Research' 'Planning' 'Test Writing' 'Chunk Development' 'Chunk Review' 'Final Review' 'Deployment' 'Single Session' 'Follow-up cards created' 'Human in the Loop' \
-    || fail "c11[cf-124 C01]: the Lifecycle checklist does not carry its thirteen items in one passage (cf-124 C01 list, card order, Session Rename FIRST, Human in the Loop LAST; red before C01's text + this re-pin)"
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 900 'default' 'nothing is checked' 'session rename' 'worktree creation' 'exploration' 'agent decides research' 'final review' \
-    || fail "c11[cf-124 C01]: no nothing-checked default passage naming the nine-stage blank default (Session Rename first, Final Review last — the cf-124 D16 default loop; red before C01's text + this re-pin)"
+  python3 "$TMP/window.py" "$SKILL_GEN" 1150 'Kickoff (rename + worktree)' 'Exploration' 'Agent Decides Research' 'Pre Plan Research' 'Planning' 'Post Plan Research' 'Test Writing' 'Chunk Development' 'Chunk Review' 'Final Review' 'Deployment' 'Single Session' \
+    || fail "c11[cf-124 C01, re-pinned cf-178 C02]: the Lifecycle checklist does not carry its twelve items in one passage (the ruled list, card order: merged kickoff FIRST, the two research rounds either side of Planning, Single Session LAST)"
+  python3 "$TMP/window.py" --ci "$SKILL_GEN" 900 'default' 'nothing is checked' 'kickoff (rename + worktree)' 'exploration' 'agent decides research' 'final review' \
+    || fail "c11[cf-124 C01, re-pinned cf-178 C02]: no nothing-checked default passage naming the blank default (merged kickoff first, Final Review last — the eight-name D16/OQ2 loop as re-ruled)"
   python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'opt-in' 'Deployment' 'Single Session' \
     || fail "c11[cf-124 C01]: the two-member OPT-IN sentence (Deployment + Single Session, outside the default set) is missing or was rewritten"
-  grep -qE 'Human in the Loop.*`Session Rename` \| `Worktree Creation` \| `Exploration` \| `Agent Decides Research` \| `Planning` \| `Test Writing` \| `Chunk Development` \| `Chunk Review` \| `Final Review` \| `Deployment` \| `Single Session` \| `Follow-up cards created` \| `Human in the Loop`' "$SKILL_GEN" \
-    || fail "c11[cf-124 C01]: the Human in the Loop checklist does not mirror the thirteen Lifecycle names in one passage (the cf-124 13-name mirror, Session Rename first; red before C01 dev)"
-  # cf-106 C02 AC2: the default selection is pinned on SOURCE and MIRROR alike —
-  # the flip must be identical on both (a hand-edited or stale mirror fails here).
+  grep -qE 'Human in the Loop.*`Exploration` \| `Agent Decides Research` \| `Pre Plan Research` \| `Planning` \| `Post Plan Research` \| `Test Writing` \| `Chunk Development` \| `Chunk Review` \| `Final Review` \| `Deployment` \| `Single Session`' "$SKILL_GEN" \
+    || fail "c11[cf-124 C01, re-pinned cf-178 C02]: the Human in the Loop checklist does not mirror the eleven stop-point names in one passage (Lifecycle minus the merged kickoff stage, same card order — ruling 3 keeps the mirror, drops the kickoff stage)"
+  # cf-106 C02 AC2 pinned a Model(s) DEFAULT SELECTION here; cf-178 C02/D18
+  # moved the posture — the rule provisions four UNCHECKED options and the
+  # blank-Model(s) route is pipeline-models' alone. Source and mirror are
+  # pinned alike: a hand-edited or stale mirror fails here.
   for f in "$SKILL_SRC" "$SKILL_GEN"; do
+    grep -qF 'NOTHING arrives checked' "$f" \
+      || fail "c11[cf-178 C02/D18]: $f's Model(s) row does not state that NOTHING arrives checked — the zero-default-check posture is the ruled generation (the visible check is the human's to set)"
     grep -qF 'Default selection: `Qwen Dense`' "$f" \
-      || fail "c11[cf-106 C02 AC2]: $f does not state the Model(s) default selection as Qwen Dense — the checklist default flips with the vocabulary (OQ-7: BOTH defaults flip) and source+mirror must agree; red until C02 + regenerate"
+      && fail "c11[cf-178 C02/D18]: $f re-states the retired 'Default selection: Qwen Dense' default check — D18 removed it, and this is the pair M5 pins"
   done
   grep -qF 'Default: `Final Review`' "$SKILL_GEN" \
     || fail "c11[C07]: the Human in the Loop checklist does not state its default item (Final Review - the C07 blank-HITL default)"
@@ -1012,11 +1039,16 @@ fi
   # here contradicted the suite it rode beside and could only be satisfied by
   # needle-hacking). C02 landed the move (dcf9526ea); both windows now pin the
   # shipped radiance routes.
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 600 'flash' 'local' 'qwen3.8-flash-next-radiance' 'assume' \
-    || fail "c11[C06, re-pinned 2026-11-22 radiance ruling]: the routing paragraph lacks the Flash+Local → qwen3.8-flash-next-radiance assume clause (the runner-literal chain cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance moved this needle; D16)"
-  python3 "$TMP/window.py" --ci "$SKILL_GEN" 600 'local' 'qwen3.8-27b-radiance' 'unless' \
-    || fail "c11[C06, re-pinned 2026-11-22]: the routing paragraph lacks the Qwen Dense+Local → qwen3.8-27b-radiance unless-another-quant clause — owner ruling D20 (2026-11-22) moved this row out of qwen3.8-27b-q4; the 10+/background leg lives in pipeline-models alone and must NOT leak into this window (the M7 law)"
-  ok "c11: five checklist titles with full item sets — Services = regenerated ls services/ folders ∪ the fixed six exactly (unlisted tokens rejected); Lifecycle's thirteen items (cf-124 C01) + nine-stage nothing-checked default + the untouched two-member OPT-IN sentence; Model(s) four options with Qwen Dense as the default selection, source and mirror agreeing and the retired label surviving only as the alias; HITL items mirror the thirteen + Final Review default; combination clauses present on the 2026-11-22 radiance routes (D16/D20 re-pin)"
+  # cf-178 C04 re-pin: the routing paragraph resolves the combinations through
+  # the ALIAS table now, so the boards pair carries no id literal at all (AC1
+  # locality, pinned by tests/cf178-model-routes R1, which scans this mirror).
+  # 'assume' is pipeline-models' phrasing and stays pinned there; the boards
+  # clause is the route citation, and D20's unless-another-quant escape rides it.
+  python3 "$TMP/window.py" --ci "$SKILL_GEN" 600 'flash' 'local' 'route:flash-local' \
+    || fail "c11[C06, re-pinned cf-178 C04]: the routing paragraph does not resolve Flash+Local through route:flash-local (the runner-literal chain cf-106 OQ-14 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance moved this needle twice; C04 moves the SPELLING to the alias, not the ruling)"
+  python3 "$TMP/window.py" --ci "$SKILL_GEN" 400 'local' 'route:dense-local' 'unless' 'quant' \
+    || fail "c11[C06, re-pinned cf-178 C04]: the routing paragraph lacks the Qwen Dense+Local -> route:dense-local unless-another-quant clause (owner ruling 2026-11-22 D20 stands; only the spelling moved to the alias)"
+  ok "c11: five checklist titles with full item sets — Services = regenerated ls services/ folders ∪ the fixed six exactly (unlisted tokens rejected); Lifecycle's twelve items (cf-178 C02) + the eight-name nothing-checked default + the untouched two-member OPT-IN sentence; Model(s) four options arriving unchecked (no default-check literal), source and mirror agreeing and the retired label surviving only as the alias; HITL items mirror the eleven stop-point names + Final Review default; combination clauses present on the 2026-11-22 radiance routes (D16/D20 re-pin)"
 fi
 
 # --- c12: slug/session custom fields, cf- slugs, session-origin URL, no run tag (C02 AC1, cf-50 r2 re-pin) --
@@ -1127,27 +1159,30 @@ if want c16; then
 fi
 
 # --- c18: Lifecycle consumption contract (cf-58 C05; cf-96 C07 re-pin; cf-124
-#       C01 re-pin: 13 rows, the two gated leading stages) ----------------------
+#       C01 re-pin; cf-178 C02 re-pin: 12 rows, one merged kickoff row + the
+#       reinstated research-round rows) ---------------------------------------
 # The agent-side consumption of the checklist restructure, on source AND
-# mirror: the Stage map section (13 rows naming each stage's pipeline agent
-# or action — the single table coords cite, never restate), the transition rule
-# for cards still carrying the legacy Research checklist, the human-owned
-# board-side cutover documentation, the reworded label-trigger sentence, the
-# five-checklists enumeration with Lifecycle in board-coord bodies + boards
-# commands (with the old slash-enumeration gone from those files), and the
-# residual-semantics negative (old Research OPTION strings survive only
-# inside the transition rule's context).
-# cf-124 C01: the map gains `Session Rename` + `Worktree Creation` rows at the
-# TOP (each with a what-runs cite AND an unchecked-consequence clause) and the
-# `Follow-up cards created` + `Human in the Loop` rows at the end; Pre/Post
-# Research rows are gone with the vocabulary. The Worktree Creation row must
-# carry the D28 uncommitted-no-commits consequence and must NOT carry the
-# stop/NEEDS_INFO/branch-precondition phrasing the owner withdrew at approval.
+# mirror: the Stage map section (one row per stage, naming each stage's
+# pipeline agent or action — the single table coords cite, never restate), the
+# transition rule for cards still carrying the legacy Research checklist, the
+# human-owned board-side cutover documentation, the reworded label-trigger
+# sentence, the five-checklists enumeration with Lifecycle in board-coord
+# bodies + boards commands (with the old slash-enumeration gone from those
+# files), and the residual-semantics negative (old Research OPTION strings
+# survive only inside the transition rule's context).
+# cf-124 C01 gave the map two leading gate rows; the owner's 2026-11-30 merge
+# and cf-178 C02 collapsed them into the single `Kickoff (rename + worktree)`
+# row, which carries BOTH legs' checked and unchecked consequences. The
+# reinstated `Pre Plan Research`/`Post Plan Research` rows join; the
+# `Follow-up cards created` and `Human in the Loop` rows leave (ruling 3). The
+# kickoff row must carry the D28 uncommitted-no-commits consequence and must
+# NOT carry the stop/NEEDS_INFO/branch-precondition phrasing the owner withdrew
+# at approval.
 if want c18; then
-  # Control (c18 itself, before touching dev files): the Worktree Creation
-  # row check must ACCEPT D28-verbatim denial posture and REJECT the restored
-  # stop design. The extracted checker below is the one the dev-facing loop
-  # runs; a fabricated row pair proves it bites both ways.
+  # Control (c18 itself, before touching dev files): the kickoff row check must
+  # ACCEPT D28-verbatim denial posture and REJECT the restored stop design. The
+  # extracted checker below is the one the dev-facing loop runs; a fabricated
+  # row pair proves it bites both ways.
   python3 - <<'PY' || fail "c18 control: the withdrawn-wording scan failed its own fabricated pair (the negative arm is inert or reddens compliant denials — report, do not relax)"
 import re, sys
 
@@ -1166,8 +1201,8 @@ def asserted_withdrawn(row):
     return hits
 
 
-ok_row = "| `Worktree Creation` | the kickoff mint (`worktree_create` + the mint script) then warm and `session_move` (`pipeline-kickoff`, cited — never restated here). Unchecked: no mint, no warm, no `session_move` — the run works **uncommitted, in place**, in whatever checkout and branch it landed in, `main` included, with **no branch precondition, no stop and no `NEEDS_INFO` exit**, and the coordinator makes **no commits at all**. |"
-bad_row = "| `Worktree Creation` | the mint runs (`pipeline-kickoff`). Unchecked: the launch checkout must already sit on a non-`main`, non-detached branch; otherwise the run stops and returns RESULT `status: NEEDS_INFO` naming the rule. |"
+ok_row = "| `Kickoff (rename + worktree)` | BOTH kickoff legs as one gate: the kickoff `session_rename` plus the mint (`worktree_create` + the mint script) then warm and `session_move` (`pipeline-kickoff`, cited — never restated here). Unchecked: no mint, no warm, no `session_move`, no `session-rename-skipped` substitute — the run works **uncommitted, in place**, in whatever checkout and branch it landed in, `main` included, with **no branch precondition, no stop and no `NEEDS_INFO` exit**, and the coordinator makes **no commits at all**. |"
+bad_row = "| `Kickoff (rename + worktree)` | the mint runs (`pipeline-kickoff`). Unchecked: the launch checkout must already sit on a non-`main`, non-detached branch; otherwise the run stops and returns RESULT `status: NEEDS_INFO` naming the rule. |"
 if asserted_withdrawn(ok_row):
     print(f"D28-compliant denial row was rejected: {asserted_withdrawn(ok_row)}"); sys.exit(1)
 if not asserted_withdrawn(bad_row):
@@ -1175,7 +1210,7 @@ if not asserted_withdrawn(bad_row):
 print("ok")
 PY
   for f in "$SKILL_SRC" "$SKILL_GEN"; do
-    python3 - "$f" <<'PY' || fail "c18[cf-124 C01]: $f fails the Stage map completeness check (13 rows, each naming its pipeline agent/action + consequence)"
+    python3 - "$f" <<'PY' || fail "c18[cf-124 C01, re-pinned cf-178 C02]: $f fails the Stage map completeness check (12 rows, each naming its pipeline agent/action + consequence)"
 import re, sys
 path = sys.argv[1]
 text = open(path).read()
@@ -1190,23 +1225,24 @@ rows = [l for l in body.splitlines() if l.strip().startswith('|') and not re.mat
 _DEV = 'agent-de' + 'v'  # token assembled to stay clean under agent-perms A13's sweep
 # (stage, needles-that-must-be-present, needles-that-must-BE-ABSENT)
 stage_rows = [
-    ('Session Rename', ['pipeline-kickoff', 'session_rename', 'session-rename-skipped'], []),
-    ('Worktree Creation', ['pipeline-kickoff', 'uncommitted', 'no commits'], None),
+    ('Kickoff (rename + worktree)',
+     ['pipeline-kickoff', 'session_rename', 'worktree_create', 'session-rename-skipped',
+      'uncommitted', 'no commits'], None),
     ('Exploration', ['agent-explore'], []),
     ('Agent Decides Research', ['pipeline-role-coord'], []),
+    ('Pre Plan Research', ['agent-research', 'Planning', 'RESEARCH.md'], []),
     ('Planning', ['agent-plan'], []),
+    ('Post Plan Research', ['Planning', 'RESEARCH.md', 'needs-replan'], []),
     ('Test Writing', ['agent-test'], []),
     ('Chunk Development', [_DEV], []),  # the dev-variant slot; the review lives in the NEXT row
     ('Chunk Review', ['agent-review'], []),
     ('Final Review', ['agent-review'], []),
     ('Deployment', ['push', 'ready'], []),
     ('Single Session', [_DEV, 'review'], []),  # ONE dev-variant session, ONE final review
-    ('Follow-up cards created', ['Inbox'], []),
-    ('Human in the Loop', ['question'], []),
 ]
 # D28's withdrawn design (round-2's stop-with-NEEDS_INFO + branch precondition)
-# must not come back in the row's consequence text. Raw-token bans would also
-# redden the AMENDMENT's own denials ("no stop and no NEEDS_INFO exit" is
+# must not come back in the kickoff row's consequence text. Raw-token bans would
+# also redden the AMENDMENT's own denials ("no stop and no NEEDS_INFO exit" is
 # D28-verbatim posture wording), so an occurrence is asserted only when no
 # denial word precedes it inside its sentence-neighborhood — the house
 # negation-scan pattern (cf96 t5, agent-perms A15).
@@ -1234,14 +1270,17 @@ for stage, tokens, banned in stage_rows:
     row = hit[0]
     if not all(tok in row for tok in tokens):
         missing.append(f"row '{stage}' lacks tokens {tokens}")
-    if banned is None:  # the Worktree Creation row carries the withdrawn-wording scan
+    if banned is None:  # the merged kickoff row carries the withdrawn-wording scan
         bad = asserted_withdrawn(row)
         if bad:
-            missing.append("row 'Worktree Creation' asserts withdrawn stop/NEEDS_INFO/"
-                           "branch-precondition wording (D28 — the owner withdrew the stop at "
+            missing.append("row 'Kickoff (rename + worktree)' asserts withdrawn stop/NEEDS_INFO/"
+                           f"branch-precondition wording (D28 — the owner withdrew the stop at "
                            f"approval): {bad[:2]}")
-if len(rows) < 14:  # 13 stage rows + at least the header row
-    missing.append(f"only {len(rows)} table rows, want 13 stage rows + header")
+# The map is exactly one row per ruled stage plus the header: an extra row
+# resurrects a retired stage, a missing one drops a live gate.
+if len(rows) != len(stage_rows) + 1:
+    missing.append(f"{len(rows)} table rows, want {len(stage_rows)} stage rows + header "
+                   f"(got: {[r.split('`')[1] for r in rows[1:] if '`' in r]})")
 if missing:
     print(f"{path}: stage map incomplete: {'; '.join(missing)}"); sys.exit(1)
 PY
@@ -1278,7 +1317,7 @@ PY
       fail "c18[C05]: $f still carries the old slash-enumeration Model(s)/Research/Human in the Loop — C05 replaced it (the Research LABEL mentions stay; the enumeration must not name a retired checklist)"
     fi
   done
-  ok "c18[cf-124 C01]: Stage map (13 rows naming agents/actions + unchecked consequences — the cf-124 generation), transition rule, human-owned cutover, never-fires sentence, no residual semantics — on boards source+mirror; the six board-coord bodies + both boards commands enumerate Lifecycle"
+  ok "c18[cf-124 C01, re-pinned cf-178 C02]: Stage map (exactly 12 stage rows naming agents/actions + unchecked consequences — the ruled generation, one merged kickoff row carrying both legs, both research-round rows, neither retired row), transition rule, human-owned cutover, never-fires sentence, no residual semantics — on boards source+mirror; the six board-coord bodies + both boards commands enumerate Lifecycle"
 fi
 
 # --- c17: pipeline-models / pipeline-gates byte-unchanged ----------------------
@@ -1308,7 +1347,20 @@ if want c17; then
   ok "c17: no-op — every pipeline skill pair this check ever byte-froze was later re-opened by a sanctioned ticket (kickoff/role-coord cf-52, models cf-58 C06, gates cf-75 C02); each surface now carries its own content suite, and undeclared-surface edits fail at gate t14"
 fi
 
-# --- c19: cf-85 single-`slug` contract across the board surfaces (AC2/AC3/AC4/AC6/AC7/AC10) --
+# --- c19: cf-85 single-write-`slug` contract + the D20 two-field roster -----------
+#    (AC2/AC3/AC4/AC6/AC7/AC10)
+# ROSTER RULING (2026-12-06, DECISIONS D20, answering the D17 escalation): the
+# owner ruled the roster at TWO agent-facing fields — `slug` and `Priority` —
+# matching the live AI-Dev board (verified twice this run through `preload_board`
+# `field_names` and `get_card_details` `custom_fields`) and the doctrine
+# (D11/D12/D19). cf-85's ONE-field count — which this arm used to pin, and which
+# cf-124 kept red "verbatim" as the record of the un-ruled conflict — is the
+# retired state: one, three and four all redden now (each with its own fabricated
+# copy below), as does a bullet that drops either field name. The count leg stays a fence only; the roster bullet's deeper
+# negations (no third field, no `models` field) are tests/agent-perms A15's duty.
+# cf-124's deferred re-pin lands here, so c24 becomes observable for the first
+# time: it is C05-owned and expected to stay red (D20), a newly visible red, not
+# a regression from this arm.
 # The card write-back moves from two custom-field writes (`slug` + `session`)
 # to ONE: `slug` carrying the markdown link `[<slug>](<session link>)`, whose
 # link half is the Config-constants session link (the RAW session id on
@@ -1328,10 +1380,54 @@ CF85_SURF=(
   "$CMD_GEN" .opencode/commands/pipeline-boards-pr.md
 )
 if want c19; then
+  # Reusable roster checker + fabricator pair: the controls run the SAME checker
+  # as the live pin (no self-certification), and every mutation asserts it
+  # actually landed — a no-op plant proves nothing.
+  cat >"$TMP/roster2.py" <<'PY'
+# The D20 roster doctrine: the Board-facts `Custom fields:` bullet counts exactly
+# TWO agent-facing fields and names both of them (`slug`, `Priority`).
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?im)^[ \t]*[-*][ \t]+Custom fields:[ \t]*(.*)$", text)
+if not m:
+    print("no 'Custom fields:' roster bullet — the section moved (harness fault if this fires on the live file)"); sys.exit(1)
+bullet = m.group(1)
+counts = [c.lower() for c in re.findall(r"\bexactly\s+(one|two|three|four|five|1|2|3|4|5)\b", bullet, re.I)]
+if counts != ["two"]:
+    print(f"the roster counts {counts or 'nothing'} — D20 rules exactly TWO fields"); sys.exit(1)
+missing = [f for f in ("`slug`", "`Priority`") if f not in bullet]
+if missing:
+    print(f"the roster bullet does not name {missing}"); sys.exit(1)
+sys.exit(0)
+PY
+  cat >"$TMP/roster_mutate.py" <<'PY'
+import re, sys
+src, outdir, defect = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(src, encoding="utf8").read()
+m = re.search(r"(?m)^[ \t]*[-*][ \t]+Custom fields:.*$", text)
+assert m, f"{src}: no roster line to mutate (harness fault)"
+line = m.group(0)
+if defect == "count_one":
+    new = line.replace("exactly TWO", "exactly one")
+elif defect == "count_three":
+    new = line.replace("exactly TWO", "exactly three")
+elif defect == "count_four":
+    new = line.replace("exactly TWO", "exactly four")
+elif defect == "drop_priority":
+    new = line.replace("`Priority`", "`Class`")
+elif defect == "drop_slug":
+    new = line.replace("`slug`", "`Handle`")
+elif defect == "lower":
+    new = line.replace("exactly TWO", "exactly two")
+else:
+    raise SystemExit(f"unknown defect '{defect}'")
+assert new != line, f"the '{defect}' mutation changed nothing — the roster anchor moved (harness fault)"
+open(f"{outdir}/roster-{defect}.md", "w", encoding="utf8").write(text[:m.start()] + new + text[m.end():])
+PY
   for f in "${CF85_SURF[@]}"; do
     [ -f "$f" ] || fail "c19: $f missing — cf-85 surface list (harness fault)"
     grep -qF '[<slug>](' "$f" \
-      || fail "c19[AC6]: $f never states the combined [<slug>](<session link>) value the single slug field carries (red before the cf-85 flip)"
+      || fail "c19[AC6]: $f never states the combined [<slug>](<session link>) value the slug field carries (red before the cf-85 flip)"
   done
   for f in "${CF85_SKILL[@]}"; do
     wb="$TMP/wb-${f//\//_}.txt"
@@ -1353,16 +1449,29 @@ if want c19; then
       || fail "c19[AC2]: $f's write-back does not state the single upsert writing the [<slug>](...) link as one passage (red before the flip)"
     python3 "$TMP/window.py" --ci "$wb" 300 'list_custom_fields' 'slug' \
       || fail "c19[AC2]: $f's write-back step 1 no longer resolves the slug field id by name with list_custom_fields"
-    # AC3: the Board-facts roster bullet follows the roster from two fields to
-    # the single slug field; counting two is the red state. (The roster bullet
-    # itself, with its third-field and models negations, is pinned by
-    # tests/agent-perms/surface.sh A15 — this leg only fence the count here.)
-    if grep -Eiq 'Custom fields: exactly two' "$f"; then
-      fail "c19[AC3]: $f still counts exactly two custom fields — the roster is the single slug field (red before the flip)"
+    # AC3 (re-pinned per DECISIONS D20): the roster counts exactly TWO fields and
+    # names both. The retired cf-85 count of one reddens, so do three and four
+    # (one fabricated copy per count), and so does a bullet that drops either
+    # field's name.
+    python3 "$TMP/roster2.py" "$f" \
+      || fail "c19[AC3, re-pinned per D20]: $f's Custom-fields roster is not the two-field doctrine (slug + Priority) — reason above"
+    for defect in count_one count_three count_four drop_priority drop_slug; do
+      python3 "$TMP/roster_mutate.py" "$f" "$TMP" "$defect" \
+        || fail "c19 control: could not fabricate the '$defect' roster from $f (harness fault)"
+      python3 "$TMP/roster2.py" "$TMP/roster-$defect.md" >/dev/null 2>&1 \
+        && fail "c19 control: a fabricated roster carrying the '$defect' defect PASSED the two-field pin — the guard is inert (fix the checker, never the doctrine)"
+    done
+    # Satisfiability both ways: the same ruling written in lower case must still
+    # pass, so the pin follows the meaning and not the landed file's caps.
+    python3 "$TMP/roster_mutate.py" "$f" "$TMP" lower \
+      || fail "c19 control: could not build the case-variant roster copy from $f (harness fault)"
+    python3 "$TMP/roster2.py" "$TMP/roster-lower.md" >/dev/null 2>&1 \
+      || fail "c19 control: a lower-case spelling of the ruled two-field roster was rejected — the pin is shape-coupled to the current file"
+    # And no surface may still claim a one-field roster in prose outside the
+    # bullet the checker reads (the retired cf-85 wording is the defect).
+    if grep -Eiq 'exactly one (board-level )?(custom )?field|single (board-level )?custom field' "$f"; then
+      fail "c19[AC3, D20]: $f still asserts a one-field custom-field roster in prose — D20 rules two fields (slug + Priority)"
     fi
-    roster=$(grep -m1 -Ei '^[-*][[:space:]]+Custom fields:' "$f" || true)
-    echo "$roster" | grep -Eiq 'exactly one' \
-      || fail "c19[AC3]: $f's Custom-fields roster bullet does not count exactly one field (red before the flip)"
     # AC4: resume keeps reading legacy bare values (boards skill 'Resume vs new
     # run' is where the parse lives).
     python3 "$TMP/window.py" --ci "$f" 400 'bare' 'link text' 'slug whole' \
@@ -1404,7 +1513,7 @@ PY
   # at 0 = 0 and a summary left on the retired pair would read as consistent.
   for f in "$RULES_SRC" AGENTS.md; do
     [ "$(grep -cF '[<slug>](' "$f")" -ge 1 ] \
-      || fail "c19[AC6]: $f never states the combined [<slug>](<session link>) write-back value — the AGENTS.md board-runs summary must match the skill's one-field posture (red before the flip)"
+      || fail "c19[AC6]: $f never states the combined [<slug>](<session link>) write-back value — the AGENTS.md board-runs summary must match the skill's combined-value write-back (red before the flip)"
   done
   # AC10: the retired pair wording must be gone from every rulesync surface.
   for needle in '`slug` + `session`' '`session` custom'; do
@@ -1416,10 +1525,10 @@ PY
   # neither AC10 needle (both backtick-delimited) would catch it.
   for f in "${CF85_SKILL[@]}"; do
     if grep -Eiq 'slug[ `]*([+/]|and)[ `]*session\b' "$f"; then
-      fail "c19[AC6]: $f still pairs the slug and session custom fields — the frontmatter description carries the one-field roster (red before the flip)"
+      fail "c19[AC6]: $f still pairs the slug and session custom fields — the frontmatter description carries the retired pair roster (red before the flip)"
     fi
   done
-  ok "c19: cf-85 one-field write-back holds across the boards pair, the three twins (+ mirrors) and the two commands (+ mirrors) — combined [<slug>](<session link>) form present, one upsert with no session assignment, single-field roster clause, legacy-bare resume parse, twins identical, retired pair wording absent from .rulesync/.opencode/AGENTS.md"
+  ok "c19: cf-85's single slug write-back holds across the boards pair, the three twins (+ mirrors) and the two commands (+ mirrors) — combined [<slug>](<session link>) form present, one upsert with no session assignment, the D20 two-field roster (slug + Priority) fenced with control-proved bite, legacy-bare resume parse, twins identical, retired pair wording absent from .rulesync/.opencode/AGENTS.md"
 fi
 
 # --- c20: cf-90 C02 naming round — global run-tag retirement + auto-accept ------
@@ -1895,7 +2004,27 @@ MD
         || fail "c24[cf-106 C04]: NEGATIVE CONTROL FAILED — the AC6 wording needles ('$n1' '$n2' '$n3') are unsatisfiable even for a skill that states them"
     fi
   done
-  sed 's/[Ss]ole committer/one of the committers/' "$RC_SRC" >"$TMP/role-coord-hollow.md"
+  # The hollow copy drives the arm's negative control: strip the sole-committer
+  # phrase and the window MUST go red. This used to be
+  # `sed 's/[Ss]ole committer/one of the committers/'` with no `g`, applied to a
+  # Git section rulesync emits as ONE ~4,700-character line. It passes today
+  # because that line happens to hold exactly one spaced occurrence; the moment
+  # anyone writes the phrase twice the strip removes only the first, the window
+  # still passes, and c24 reports NEGATIVE CONTROL FAILED for a reason that has
+  # nothing to do with the contract. Strip every occurrence and assert the count,
+  # so the control measures responsiveness rather than incidental word order, and
+  # fail closed if there was nothing to strip (a control that cannot bite).
+  python3 - "$RC_SRC" "$TMP/role-coord-hollow.md" <<'STRIPPY' \
+    || fail "c24[cf-106 C04]: cannot build the hollow copy — the phrase the control strips is absent, so the control would be vacuous"
+import re, sys
+src, dst = sys.argv[1], sys.argv[2]
+text = open(src, encoding="utf8").read()
+hollow, n = re.subn(r"(?i)sole\s+committer", "one of the committers", text)
+if n < 1:
+    print("no 'sole committer' phrase present to strip"); sys.exit(1)
+sys.stderr.write("c24 hollow-copy control: %d occurrence(s) stripped\n" % n)
+open(dst, "w", encoding="utf8").write(hollow)
+STRIPPY
   python3 "$TMP/window.py" --ci "$TMP/role-coord-hollow.md" 900 'sole committer' 'ticket branch' 'never main' >/dev/null 2>&1 \
     && fail "c24[cf-106 C04]: NEGATIVE CONTROL FAILED — a role-coord copy whose sole-committer sentence was stripped still passes the window"
   ok "c24[cf-106 C04 AC1/AC3/AC5/AC6/AC8]: the code-pr twin has an honest parsed mirror; pipeline-role-coord (source + mirror) states the roster gain, the dev-first preference with the DECISIONS record, the bounded push under the sole-committer rule and the ask-as-deny consequence; pipeline-push-pr brings code-pr into the governed set on both trees; permissions.md carries the code-pr matrix row and a cf-106 drift entry; the wording needles are satisfiable (synthetic compliant skill) and responsive (stripped copy rejected)"

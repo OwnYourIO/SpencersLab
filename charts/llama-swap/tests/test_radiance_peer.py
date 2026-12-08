@@ -5,12 +5,16 @@
 # render and the evidence-sanctioned hosts are gpu-radiance-* (D13 — dev
 # conforms values to the evidence files, never the reverse).
 #
-# The gpu outer llama-swap render must carry peers.{radiance, radiance-q27,
-# radiance-flash-tp1, radiance-q27-tp2} EXACTLY as the four evidence files
-# sanction, PLUS the one cross-cluster peers.strata hop to gpu-ai's
-# ai-llama-swap host (batched Q3; the no-precedent hop — AC6). The gpu-ai
-# render keeps ONLY its in-cluster strata hop, byte-unchanged (AC8): the
-# radiance join moved WITH the fleet, not beside two clusters.
+# The gpu outer llama-swap render must carry peers.{radiance-q27,
+# radiance-flash-tp1, radiance-q27-tp2, radiance-q27-i4r, radiance-i4r,
+# radiance-long-context} EXACTLY as those lanes' evidence files sanction, PLUS
+# the one cross-cluster peers.strata hop to gpu-ai's ai-llama-swap host
+# (batched Q3; the no-precedent hop — AC6). It must NOT carry peers.radiance:
+# the peer was retired by the cf-178 owner ruling D35, because two peers
+# advertising one bare model id leave that id with no unqualified route in the
+# pinned router. The gpu-ai render keeps ONLY its in-cluster strata hop,
+# byte-unchanged (AC8): the radiance join moved WITH the fleet, not beside two
+# clusters.
 #
 # The T3 golden legs mirror the cf-105 T4 capture pattern: re-capture is the
 # landing round's paired obligation; they are red until values + goldens land
@@ -34,65 +38,96 @@ import strata_testlib as S
 _ok, _ok_reason = L.helm_ready()
 pytestmark = pytest.mark.skipif(not _ok, reason=_ok_reason)
 
-SERVED_ID = "qwen3.8-flash-next-radiance"  # C02 --served-model-name, D7 (honest new id)
-RELOCATED_LANES = ("radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2")
+# [2026-12-06 cf-178 ruling 4] Re-pinned to the id the radiance-long-context pod
+# actually serves: a peer hop advertises exactly its engine's --served-model-name
+# (the honest-id law), and the suffix-less public id is retired — it still names
+# a declared catalog row, so an old literal fails loudly at the router.
+SERVED_ID = "qwen3.8-flash-next-radiance-long-context"
+# The id the fleet retired (cf-178 ruling 4b): still a declared catalog row, now
+# served by NO peer, so an old runner literal fails loudly at the router instead
+# of silently landing on a lane that does not hold its context window.
+RETIRED_PUBLIC_ID = "qwen3.8-flash-next-radiance"
 
 
 def _peers(cfg: dict) -> dict:
     return cfg.get("peers") or {}
 
 
-# --- T1: gpu peers.radiance renders exactly the evidence-sanctioned block -------
+# --- T1: the retired hop is ABSENT, the survivor hop is exact -------------------
 
 
-def test_t1_gpu_peers_radiance_block_exact():
-    """cf-160 C02 AC2 (era: cf-143 C04 T1 at gpu-ai): proxy URL with NO /v1
-    (request-path-appends law), single model id, timeouts responseHeader 1800 /
-    connect 30, filters.setParams "priority?" = 5 (radiance's DEFAULT class
-    under the higher-wins polarity), no apiKey (D8 keyless). [2026-12-03 D28,
-    dated: the proxy is the gpu-radiance-i4r Service DNS — owner route flip,
-    the fleet id serves from the i4r lane; the literal below rides the
-    evidence single-source, EXPLORE D28 §1. [2026-12-05 owner ruling D35,
-    dated: the boot-lane flip moves the generic id to the LONG-CONTEXT svc —
-    i4r rests (replicas 0); the literal below is re-pinned, the D28 era above
-    is record; ids/timeouts/floor/keyless unchanged.]"""
-    cfg = L.rendered_config("gpu")
-    peers = _peers(cfg)
-    assert "radiance" in peers, (
-        "cf-160 C02 T1: rendered gpu config has no peers.radiance — the relocation hop is not landed "
-        "(charts.radiance appset entry + peers hop + evidence are one commit wave)"
-    )
+def test_t1_gpu_peers_radiance_hop_retired():
+    """cf-178 owner ruling D35 (from the D32 review blocker): `peers.radiance` is
+    RETIRED — the key must not render at all.
+
+    The pinned router (llama-swap unified-vulkan-266, internal/router/peer.go
+    177-185) gives a bare model id advertised by more than one peer NO unqualified
+    route, and ValidatePeerNamespace cannot see the pair because the two FQNs
+    differ: the config validates, the sync succeeds, requests fail. So the
+    cf-178 ruling-4 hop — a second provider of the honest id beside the
+    lane-named hop — was retired in favour of the lane-named one. This arm
+    enforces the absence AND the sole-provider fact on the survivor, plus the
+    accepted shape of the retired public id (no provider, loud refusal)."""
+    peers = _peers(L.rendered_config("gpu"))
     ev = L.radiance_peers_evidence()
-    peer = peers["radiance"]
-    assert peer == L.expected_radiance_peer(ev, peer.get("models")), (
-        f"cf-160 C02 T1: peers.radiance is {peer} — must be EXACTLY the evidence block "
-        "(evidence/radiance-peers-expected.yaml is the single source; dev conforms values)"
+    L.retired_peer_absent(peers, ev)
+    assert RETIRED_PUBLIC_ID not in {m for hop in peers.values() for m in (hop.get("models") or [])}, (
+        f"{RETIRED_PUBLIC_ID!r} is advertised by a peer — the retirement ruled it provider-less "
+        "(a hop advertising an id its engine does not serve is the dishonest-id shape cf-178 "
+        "ruling 4 removed)"
+    )
+
+
+def test_t1_gpu_survivor_radiance_long_context_block_exact():
+    """cf-160 C02 AC2 (era: cf-143 C04 T1 at gpu-ai), re-aimed by cf-178 D35 onto
+    the hop that now serves the honest id ALONE: proxy URL with NO /v1
+    (request-path-appends law), single model id, timeouts responseHeader 1800 /
+    connect 30, filters.setParams "priority?" = 0 (radiance-long-context's OWN
+    DEFAULT class — the D35 boot lane, which rests nothing and serves at the
+    bottom of the higher-wins ladder), no apiKey (D8 keyless).
+
+    The duties are the ones the retired `peers.radiance` row used to hold; they
+    did not shrink, they moved to the hop whose proxy, models and floor are the
+    present tense (evidence/radiance-long-context-peers-expected.yaml, D13)."""
+    peers = _peers(L.rendered_config("gpu"))
+    assert "radiance-long-context" in peers, (
+        "cf-178 D35: rendered gpu config has no peers.radiance-long-context — the sole provider of "
+        f"{SERVED_ID!r} is gone, so the honest id has no route at all"
+    )
+    ev = L.radiance_lane_peers_evidence("radiance-long-context")
+    peer = peers["radiance-long-context"]
+    assert peer == L.expected_radiance_lane_peer(ev, peer.get("models")), (
+        "cf-178 D35: peers.radiance-long-context is not the evidence-derived sanctioned block "
+        "(evidence/radiance-long-context-peers-expected.yaml is the single source; dev conforms values)"
     )
     assert "/v1" not in peer.get("proxy", ""), (
-        f"cf-160 C02 T1: peer proxy {peer.get('proxy')!r} carries a /v1 suffix — the request "
+        f"cf-178 D35: peer proxy {peer.get('proxy')!r} carries a /v1 suffix — the request "
         "path is appended verbatim, a suffix would double-prefix every route"
     )
     assert peer.get("proxy") == "http://gpu-radiance-long-context.default.svc.cluster.local:8000", (
-        "cf-160 C02 T1 / [2026-12-05 owner ruling D35]: proxy is not the gpu-radiance-long-context "
-        "Service cluster DNS — the D35 boot-lane flip serves the fleet id from the long-context "
-        "lane (i4r rests; appset name law: gpu + appName radiance-long-context); a gpu-ai-, bare-"
-        "gpu-radiance- or D28-era gpu-radiance-i4r host here is a stale hop (the dedicated "
-        "peers.radiance-i4r key, not this one, owns that svc)"
+        "cf-178 D35: proxy is not the gpu-radiance-long-context Service cluster DNS — the roster key "
+        "and the svc must agree (appset name law gpu-<appName>), and D35 kept this lane as the "
+        "honest id's only home"
     )
     assert peer.get("models") == [SERVED_ID], (
-        f"cf-160 C02 T1: models {peer.get('models')!r} must be exactly [{SERVED_ID!r}] — "
+        f"cf-178 D35: models {peer.get('models')!r} must be exactly [{SERVED_ID!r}] — "
         "explicit ids (peers is not a blanket URL proxy) and the id equals the lane's "
-        "RADIANCE_SERVED_ID (the hourly runner's id moves VERBATIM or the loop literal routes to a dead hop)"
+        "RADIANCE_SERVED_ID: the pod validates the requested name, so any other id — the retired "
+        "public one included — answers a loud unknown-model refusal at the router (cf-178 ruling 4)"
     )
     assert peer.get("timeouts") == {"responseHeader": 1800, "connect": 30}, (
-        f"cf-160 C02 T1: timeouts {peer.get('timeouts')!r}, want 1800/30 (cold-load first-byte knob)"
+        f"cf-178 D35: timeouts {peer.get('timeouts')!r}, want 1800/30 (cold-load first-byte knob)"
     )
     floor = ((peer.get("filters") or {}).get("setParams") or {}).get("priority?")
-    assert floor == 5, (
-        f"cf-160 C02 T1: filters.setParams 'priority?' floor is {floor!r}, want 5 — the "
-        "set-if-undefined default class under radiance's higher-wins polarity (D19 ladder, ranks not stolen)"
+    assert floor == 0, (
+        f"cf-178 D35: filters.setParams 'priority?' floor is {floor!r}, want 0 — this lane's own "
+        "default class under radiance's higher-wins polarity (D19 ladder, ranks not stolen)"
     )
-    assert "apiKey" not in peer, "cf-160 C02 T1: a peer apiKey contradicts the keyless ruling D8"
+    assert floor == ((ev.get("filters") or {}).get("setParams") or {}).get("priority?"), (
+        f"cf-178 D35: the rendered floor {floor!r} left the evidence's {ev.get('filters')!r} — the "
+        "evidence file is the single source (D13)"
+    )
+    assert "apiKey" not in peer, "cf-178 D35: a peer apiKey contradicts the keyless ruling D8"
 
 
 # --- T2a: gpu-ai peers.strata PRESENT-and-UNCHANGED (AC8) -----------------------
@@ -170,28 +205,34 @@ def test_t3_golden_relocation_shapes():
     """cf-160 C02 AC2/AC8 golden halves (era: cf-radiance C05 + the U-6
     six-peer gpu-ai capture — CLOSED by the relocation; cf-161 C03 re-freezes
     the gpu shape again): gpu-ai's golden peers collapse to the strata hop
-    alone; gpu's golden carries the NINE-key subtree (eight radiance hops —
+    alone; gpu's golden carries the EIGHT-key subtree (seven radiance hops —
     the four relocated, cf-161's rebased radiance-q27-i4r, the rework round's
-    radiance-i4r, C04's radiance-long-context and the D40 boot-now radiance-q435 —
-    plus strata), and the
-    i4r hop's floor byte at the routed 0 (the golden equals the peers block
-    after the C04 flip — AC6). The capture update rides the landing round as
-    this leg's paired obligation, per TEST_SPEC §1 (never a dev edit):
-    chunks/C03.md/C04.md scope the change EXACTLY ("the golden carries only
-    the new hop"), so the landing move is the surgical peers-block edit of
-    the rendered bytes — a full re-render would fold unrelated model-roster
-    drift into the parity baseline; these arms are red until values +
-    goldens land in one wave."""
+    radiance-i4r, C04's radiance-long-context and D40's radiance-q435 — plus
+    strata), and the i4r hop's floor byte at the routed 0 (the golden equals the
+    peers block after the C04 flip — AC6). The capture update rides the landing
+    round as this leg's paired obligation, per TEST_SPEC §1 (never a dev edit):
+    chunks/C03.md/C04.md scope the change EXACTLY ("the golden carries only the
+    new hop"), so the landing move is the surgical peers-block edit of the
+    rendered bytes — a full re-render would fold unrelated model-roster drift
+    into the parity baseline; these arms are red until values + goldens land in
+    one wave.
+    [2026-12-07 cf-178 owner ruling D35, dated]: `radiance` is retired, so its
+    ABSENCE is part of the capture (a golden that still held it would bless the
+    doubly-provided id the pinned router cannot route). Read beside cf-161 D40's
+    radiance-q435 that makes the capture EIGHT keys, not nine. The per-lane loop
+    walks the evidenced-lane tuple instead of a hand-list, which restores the
+    golden leg for radiance-q27-i4r: cf-161's fifth hop joined the constant, this
+    literal tuple was never updated."""
     gpu_golden = L.golden_config("gpu")
     gp = _peers(gpu_golden)
-    # [2026-12-08 cf-161 D40, dated: NINE keys — eight radiance hops + strata.
-    # The set is derived from the testlib's evidenced-lane tuple so the landing
-    # round that adds a lane cannot leave this literal behind, and the q435 block
-    # below proves the added bytes are ITS evidence, not a copy of a sibling's.]
-    assert set(gp) == {"radiance", "radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES) | {
-        "radiance-flash-tp1", "radiance-q27-tp2"}, (
-        f"cf-160 C02 / cf-161 C03+C04+D40: golden/gpu peers keys {sorted(gp)} — gpu's golden is not yet "
-        "the nine-peer capture (eight radiance + strata); re-capture rides the landing round"
+    # DERIVED, so the landing round that adds a lane cannot leave this literal
+    # behind: the q27 era hop + strata + every lane that owns a peers evidence
+    # file (cf-161 D40). The retired `radiance` has no lane tuple to join — the
+    # absence leg below is what enforces its staying out.
+    assert set(gp) == {"radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES), (
+        f"cf-160 C02 / cf-161 C03+C04+D40 + cf-178 D35: golden/gpu peers keys {sorted(gp)} — gpu's "
+        "golden is not the eight-peer capture (seven radiance hops + strata, peers.radiance retired); "
+        "re-capture rides the landing round"
     )
     ai_golden = L.golden_config("gpu-ai")
     ap = _peers(ai_golden)
@@ -207,10 +248,11 @@ def test_t3_golden_relocation_shapes():
     assert ap == _peers(L.rendered_config("gpu-ai")), (
         "cf-160 C02 AC8: the gpu-ai golden's peers diverge from the fresh render"
     )
-    ev = L.radiance_peers_evidence()
-    assert gp["radiance"] == L.expected_radiance_peer(ev, gp["radiance"].get("models")), (
-        "cf-160 C02 T3: the gpu golden's radiance block is not the evidence-sanctioned shape"
-    )
+    # cf-178 D35: the golden's radiance leg is now an ABSENCE leg — a capture
+    # that still carried the retired hop would bless a second provider of the
+    # honest id, and the parity pair law (golden == render, above) means this is
+    # also where a re-added hop in the golden reddens.
+    L.retired_peer_absent(gp, L.radiance_peers_evidence())
     ev27 = L.radiance_q27_peers_evidence()
     assert gp["radiance-q27"] == L.expected_radiance_q27_peer(ev27, gp["radiance-q27"].get("models")), (
         "cf-160 C02 T3: the golden's radiance-q27 block is not ITS OWN evidence-sanctioned shape "
@@ -244,26 +286,29 @@ def test_t4_gpu_golden_gains_radiance_text():
     radiance text. cf-160 C02 relocates the fleet, so the gpu golden MUST carry
     it — the golden names gpu-radiance-* hop hosts, and gpu-ai's golden may
     name them only as removed history (which a rendered config.yaml never
-    does — comments do not render, so a bare absence check is exact)."""
+    does — comments do not render, so a bare absence check is exact).
+    [2026-12-07 cf-178 owner ruling D35, dated]: the anchor hop moved from the
+    retired `radiance` key to the lane-named hop that serves the honest id, and
+    the derived equality now reads THAT lane's own evidence file."""
     path = L.GOLDEN_DIR / "gpu.config.yaml"
     text = path.read_text()
     # [2026-12-03 D28, dated — MEANINGFUL RE-PIN]: the era check below was the
     # substring "gpu-radiance" in the golden — after the route flip EVERY host
     # in the file contains it, so the substring went VACUOUS (a check that
-    # cannot fail). The replacement is derived, not literal: the golden's
-    # peers.radiance.proxy must EQUAL the evidence-sanctioned proxy exactly
-    # (parsed equality — an evidence-only drift reddens here even when the
-    # render-side pair law is elsewhere satisfied), and the exact URL string
-    # must be legible in the text.
-    ev_proxy = L.radiance_peers_evidence()["proxy"]  # loader returns the radiance block
-    golden_peer_proxy = (_peers(L.golden_config("gpu")).get("radiance") or {}).get("proxy")
+    # cannot fail). The replacement is derived, not literal: the golden hop's
+    # proxy must EQUAL the evidence-sanctioned proxy exactly (parsed equality —
+    # an evidence-only drift reddens here even when the render-side pair law is
+    # elsewhere satisfied), and the exact URL string must be legible in the text.
+    anchor = "radiance-long-context"
+    ev_proxy = L.radiance_lane_peers_evidence(anchor)["proxy"]
+    golden_peer_proxy = (_peers(L.golden_config("gpu")).get(anchor) or {}).get("proxy")
     assert golden_peer_proxy == ev_proxy, (
-        f"cf-160 C02 T4 / D28: the golden peers.radiance.proxy is {golden_peer_proxy!r}, want the "
+        f"cf-178 D35 T4: the golden peers.{anchor}.proxy is {golden_peer_proxy!r}, want the "
         f"evidence-sanctioned {ev_proxy!r} — the evidence file is the single source (D13) and the "
         "golden's paired byte must ride the same wave"
     )
     assert ev_proxy in text, (
-        "cf-160 C02 T4: the gpu golden carries no gpu-radiance hop host matching the evidence "
+        "cf-178 D35 T4: the gpu golden carries no gpu-radiance hop host matching the evidence "
         "proxy — it is not the current-era capture (designed-red until the landing round)"
     )
     assert "gpu-ai-radiance" not in text, (

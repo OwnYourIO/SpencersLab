@@ -218,9 +218,14 @@ def split(p):
 
 a_rows, a_git, a_rest = split(agent)
 s_rows, s_git, s_rest = split(standalone)
+# cf-178 ruling 9 (2026-12-06, after the 2026-12-04 ruling for agent-dev-pr)
+# supersedes cf-76 D7 on the -pr lane: the -pr implementer stages and commits
+# its own chunk work, so its pair is ALLOW. The -local twin keeps deny — its
+# coordinator is still the sole committer — and the standalone family is
+# unchanged by both rulings.
 want = {
     "local": {"git add *": "deny", "git commit *": "deny"},
-    "pr": {"git add *": "deny", "git commit *": "deny"},
+    "pr": {"git add *": "allow", "git commit *": "allow"},
 }[variant]
 for r in a_git:
     if r["effect"] != want[r["resource"]]:
@@ -244,6 +249,29 @@ if len(ga) > 1:
 gi = ga[0]
 if not (gi > 0 and a_rest[gi - 1] == SKILL_ALLOW and gi + 1 < len(a_rest) and a_rest[gi + 1] == AGENTS_DENY):
     print(f"{agent}: the subagents grant must sit between the .rulesync/skills/** allow and the AGENTS.md deny — the position last-match-wins makes load-bearing (A24's contract, mirrored)"); sys.exit(1)
+# cf-178 ruling 10 / OQ-22: the two rows that make the EXISTING git credential
+# reachable are sanctioned on push-capable files ONLY. Sanctioned the same way
+# the grant above is — named exactly, counted, one-directional — so this stays a
+# documented exception rather than a loosened comparison: a widened `curl *`, a
+# second host, a duplicated row, or either row appearing on the standalone or on
+# a -local variant still exits 1.
+HTTP_ROW = {"action": "shell",
+            "resource": "curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*",
+            "effect": "allow"}
+CRED_ROW = {"action": "shell", "resource": "git credential fill*", "effect": "allow"}
+PR_ONLY = [HTTP_ROW, CRED_ROW]
+if variant == "pr":
+    for row in PR_ONLY:
+        n = sum(1 for r in a_rest if r == row)
+        if n != 1:
+            print(f"{agent}: carries {n} copies of the sanctioned -pr row {row['resource']!r}, want exactly one"); sys.exit(1)
+        if any(r == row for r in s_rest):
+            print(f"{standalone}: carries the -pr-only row {row['resource']!r} — ruling 10 grants API reachability to push-capable files, never the standalone family"); sys.exit(1)
+    a_rest = [r for r in a_rest if r not in PR_ONLY]
+else:
+    for row in PR_ONLY:
+        if any(r == row for r in a_rest) or any(r == row for r in s_rest):
+            print(f"{agent}: a -local file carries {row['resource']!r} — the -local lane never pushes and holds no HTTP grant (AC4)"); sys.exit(1)
 a_rest = a_rest[:gi] + a_rest[gi + 1:]
 if a_rest != s_rest:
     i = next((i for i, (x, y) in enumerate(zip(a_rest, s_rest)) if x != y), min(len(a_rest), len(s_rest)))
@@ -417,10 +445,10 @@ if want s3; then
     # its own work). Everything else must still agree, list order included;
     # a silent re-equalization would undo C02, an unlisted drift would hide.
     python3 "$TMP/giteffect.py" "$ADEV_LOCAL" "$DEV_LOCAL" local \
-      || fail "S3[AC1]: dev-local vs agent-dev-local drifted beyond the sanctioned delta set (cf-76 git add/commit effects + cf-140 C05 named subagents grant — see giteffect.py)"
+      || fail "S3[AC1 cf-178 rulings 9 + 10]: dev-local vs agent-dev-local drifted beyond the sanctioned delta set (git add/commit effects + the named subagents grant; NO credential row may appear on a -local file — see giteffect.py)"
     python3 "$TMP/giteffect.py" "$ADEV_PR" "$DEV_PR" pr \
-      || fail "S3[AC1]: dev-pr vs agent-dev-pr drifted beyond the sanctioned delta set (cf-76 git add/commit effects + cf-140 C05 named subagents grant — see giteffect.py)"
-    pinned_note="$pinned_note; dynamic agent-dev pair compare ENGAGED (sanctioned delta set: cf-76 git effects + cf-140 C05 named grant)"
+      || fail "S3[AC1 cf-178 rulings 9 + 10]: dev-pr vs agent-dev-pr drifted beyond the sanctioned delta set (git add/commit effects, the named subagents grant, and the two -pr-only credential rows — see giteffect.py)"
+    pinned_note="$pinned_note; dynamic agent-dev pair compare ENGAGED (sanctioned delta set: git effects (ruling 9 splits -local/-pr) + cf-140 C05 named grant + the two -pr-only credential rows)"
   else
     pinned_note="$pinned_note; agent-dev pair absent (C04 before C02)"
   fi

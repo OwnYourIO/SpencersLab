@@ -294,16 +294,18 @@ fi
 
 # --- t7: existing suites stay green (C02 AC7) -----------------------------------
 if want t7; then
-  # env -u CHUNK_BASE pins the chain to each child suite's documented default
-  # shape: this suite never reads CHUNK_BASE itself, so an ambient base from
-  # the caller's shell re-based the children's scope guards by accident (cf-75
-  # final-review: that leak made t7 read as an independent failure of suites
-  # that were green). Base-shape probes belong in direct suite invocations.
+  # CHILD_BASE pins the chain's range instead of unsetting CHUNK_BASE: three of
+  # the five children (gate.sh, agents-md.sh, rulesync-surface.sh) now refuse a
+  # base-less run — D76a, their HEAD default made the scope diff empty and the
+  # verdict vacuous. The original duty stands: an ambient base from the caller's
+  # shell must not re-base these children by accident (cf-75 final review), and
+  # agent-perms and standalone-agents answer the same tallies at HEAD and here.
+  T7_BASE=$(git merge-base main HEAD 2>/dev/null || git rev-parse HEAD)
   for s in tests/agent-perms/surface.sh tests/standalone-agents/surface.sh \
            tests/agent-board-coord/rulesync-surface.sh tests/agent-board-coord/agents-md.sh \
            tests/agent-board-coord/gate.sh; do
     log="$TMP/$(basename "$s").log"
-    if env -u CHUNK_BASE timeout 600 bash "$s" >"$log" 2>&1; then
+    if env CHUNK_BASE="$T7_BASE" timeout 600 bash "$s" >"$log" 2>&1; then
       :
     else
       tail -n 20 "$log" >&2

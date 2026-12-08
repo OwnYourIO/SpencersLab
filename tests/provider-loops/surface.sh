@@ -13,16 +13,17 @@
 # File edits only — OpenChamber approvals/toggles/fingerprint re-approvals are
 # human hand-offs (USER-owned step 4), never operationed here.
 #
-# AC trace: t1[AC1 single file + frontmatter keys/values] t2[AC2 body: both
-# flavors, ask-on-unlabeled, preload, no-work exit, no slash command] t3[AC6 the
-# model pin re-pinned to the C10 literal, convention comment kept] t4[AC1 one
-# task — the retired pair and its staggered schedule may not come back] t5[AC3
-# boards-skill citation of the rewritten Provider filtering section] t6[AC5 gate
-# script untouched + gate subset green] t7[AC3 negative posture — no
+# AC trace: t1[AC1 single file + frontmatter keys/values, incl. the retired
+# enabled:false row] t2[AC2 body: both flavors, ask-on-unlabeled, preload,
+# no-work exit, no slash command] t3[AC6 the model pin, end-anchored to the
+# served runner literal, convention comment kept] t4[AC1 one task — the retired
+# pair and its staggered schedule may not come back] t5[AC3 boards-skill
+# citation of the rewritten Provider filtering section] t6[AC5 gate script
+# untouched + gate subset green] t7[AC3 negative posture — no
 # current-state text still claims two tasks or an API-only scheduled walk] plus
-# t8[AC4 loop-file state — cf-126 Ruling OQ1 re-pin of the single-file
-# sweep: exactly the two ruled files, worker byte-stable, no third walker;
-# the deleted file's name still lives only in records].
+# t8[AC4 loop-file state — cf-178 C07 re-pin: exactly the two ruled files, the
+# worker's BODY stable vs base (its retirement is frontmatter + comment block
+# only), no third walker; the deleted file's name still lives only in records].
 #
 # cf-123 C02 (ask A: loop header trim): t9[AC4 header weight — the comment
 # block is ≤25 non-empty lines, a re-bloat reddens even if every pinned byte
@@ -30,13 +31,13 @@
 # task is named enabled:false (the 2026-11-07 live probe) and the stale
 # "also enabled" phrasing is gone].
 #
-# Red posture: t1/t2/t3/t7/t8 are designed-red until C10 dev lands the single
-# body, the model flip and the file deletion. t6 is the plan-time red that
-# C01's scope admits clear; it stays green through C10 (the gate is untouched).
-# cf-123: t9/t10 are designed-red until the C02 trim lands; provider-loops t7
-# stays RED through C02's review — its fix is C01's boards-skill frontmatter
-# rider (wave 2), a documented pre-existing main-state red, never a C02 defect
-# (plan Verified facts + C02 AC7).
+# Red posture (measured at this tip, not inherited from the plan): t1/t3/t8 were
+# the three arms C07 moved — the runner row and the worker's enabled flag landed
+# with the chunk, and all three are green again once this suite carried the
+# served literal (cf178-loops S5 is the one-shared-truth guard). t2/t4/t5/t7/
+# t9/t10 are green and stay green; t6 is the pre-existing warm-location gate
+# subset item noted below (its t17 exclusion), green through C07 (the gate is
+# untouched).
 #
 # Selection / known-baseline note (cf-90 FRICTION + DECISIONS): t6 runs
 # tests/agent-board-coord/gate.sh as an ID SUBSET excluding t17 — t17 (like
@@ -181,12 +182,28 @@ if want t1; then
   # Dense/local, superseding cf-86 652ba904c's flash-next-strata) -> owner
   # ruling 2026-11-09 (Strata q4) -> owner ruling 2026-11-22 (radiance,
   # 2026-11-feat-radiance-multi-instance D16, superseding 2026-11-09 under that
-  # ruling's own "moves only by a fresh owner ruling" clause).
+  # ruling's own "moves only by a fresh owner ruling" clause) -> owner rulings
+  # 5 + 6 of 2026-12-07 (cf-178: the row moves to the served id, and this file
+  # is retired in-repo, so its enabled row is the double-taker guard).
+  # The enabled row is the retirement itself: enabled:false here is what keeps
+  # this file from walking beside card-reconcile.md (D11's 2026-12-04 04:00 UTC
+  # same-slot firing is the evidence), so the value is pinned, never dropped.
   fm_check "$API" \
-    "name=pipeline-worker" "schedule=0 * * * *" "enabled=true" \
-    "model=gpu-ai/qwen3.8-flash-next-radiance" "agent=agent-board-coord" \
-    || fail "t1[cf-106 C10 AC1, re-pinned 2026-11-22]: $API frontmatter is not the single-runner shape — one schedule, enabled true, agent agent-board-coord, model gpu-ai/qwen3.8-flash-next-radiance (the runner literal moved cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance; red until C02 lands the move)"
-  ok "t1[cf-106 C10 AC1, re-pinned 2026-11-22]: one loop file, exactly the recognized keys once each, agent agent-board-coord, model gpu-ai/qwen3.8-flash-next-radiance"
+    "name=pipeline-worker" "schedule=0 * * * *" "enabled=false" \
+    "model=gpu-ai/qwen3.8-flash-next-radiance-long-context" "agent=agent-board-coord" \
+    || fail "t1[cf-106 C10 AC1, re-pinned cf-178 C07]: $API frontmatter is not the retired-single-runner shape — one schedule, enabled false (rulings 5 + 6 of 2026-12-07 retire it in-repo; enabled:true here is the double-taker coming back), agent agent-board-coord, model the served runner id (the literal moved cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance -> 2026-12-07 served)"
+  ok "t1[cf-106 C10 AC1, re-pinned cf-178 C07]: one loop file, exactly the recognized keys once each, agent agent-board-coord, enabled false (retired in-repo), model gpu-ai/qwen3.8-flash-next-radiance-long-context"
+  # Teeth (D83): the two rows the retirement moved are compared as parsed VALUES,
+  # so prove it — a copy with enabled:true back must redden the same checker,
+  # not just differ on screen.
+  sed "s/^enabled: false\$/enabled: true/" "$API" >"$TMP/t1-enabled.md"
+  if cmp -s "$API" "$TMP/t1-enabled.md"; then
+    fail "t1 control: the planted enabled:true copy is byte-identical — the mutant never fired, so the pin proves nothing"
+  fi
+  if fm_check "$TMP/t1-enabled.md" "name=pipeline-worker" "schedule=0 * * * *" "enabled=false" \
+       "model=gpu-ai/qwen3.8-flash-next-radiance-long-context" "agent=agent-board-coord" >/dev/null 2>&1; then
+    fail "t1 control: an enabled:true worker copy passed the frontmatter pin — the double-taker guard is vacuous"
+  fi
 fi
 
 # --- t2: the single body carries the C10 contract (AC2) ------------------------
@@ -224,19 +241,38 @@ fi
 # convention comment is part of the contract — each re-pin cites the authority
 # behind the literal it pins, so a silent literal change reddens here. Chain to
 # date: cf-106 OQ-14 2026-11-03 -> owner ruling 2026-11-09 (strata-q4) -> owner
-# ruling 2026-11-22 (radiance, 2026-11-feat-radiance-multi-instance D16).
+# ruling 2026-11-22 (radiance, 2026-11-feat-radiance-multi-instance D16) ->
+# owner rulings 5 + 6 of 2026-12-07 (cf-178: the 2026-11-22 public id is
+# superseded by the served id, D35).
+# The needle is END-ANCHORED on purpose: the superseded public id is a literal
+# prefix of the served one, so an unanchored match would stay green after the
+# row moved back (D83) — the `$` is what gives this arm teeth.
 if want t3; then
-  grep -qE '^model: gpu-ai/qwen3\.8-flash-next-radiance$' "$API" \
-    || fail "t3[cf-106 C10 AC6, re-pinned 2026-11-22]: the runner's model line is not exactly gpu-ai/qwen3.8-flash-next-radiance — owner ruling 2026-11-22 (D16) moves the runner off the 2026-11-09 strata-q4 route (that ruling's own 'moves only by a fresh user ruling' clause is what makes this one authoritative); the catalog churns, so the pin moves only by a fresh user ruling"
+  grep -qE '^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$' "$API" \
+    || fail "t3[cf-106 C10 AC6, re-pinned cf-178 C07]: the runner's model line is not exactly the served id gpu-ai/qwen3.8-flash-next-radiance-long-context — owner ruling 2026-12-07 (cf-178 rulings 5 + 6, D35) moves the runner off the 2026-11-22 public id (that ruling's own 'moves only by a fresh user ruling' clause is what makes this one authoritative); the catalog churns, so the pin moves only by a fresh user ruling"
   grep -E '^[[:space:]]*#' "$0" | grep -qiE 'catalog churns, so (this|the) pin moves only by a fresh user ruling' \
     || fail "t3[cf-106 C10 AC6]: this suite's convention comment is gone — the re-pin must carry the authority for the literal it pins (owner ruling + no silent flips)"
   # The loop file's comment block must carry the whole chain, not just the
   # newest date: D23 supersedes by citation, never by deletion.
-  for cite in 'cf-106 OQ-14' '2026-11-09' '2026-11-22'; do
+  for cite in 'cf-106 OQ-14' '2026-11-09' '2026-11-22' '2026-12-07'; do
     grep -qF "$cite" "$API" \
-      || fail "t3[cf-106 C10 AC6, re-pinned 2026-11-22]: the loop file's comment block does not cite $cite — the runner-literal ruling chain (cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance) must read intact in the file that carries the literal"
+      || fail "t3[cf-106 C10 AC6, re-pinned cf-178 C07]: the loop file's comment block does not cite $cite — the runner-literal ruling chain (cf-106 OQ-14 2026-11-03 -> 2026-11-09 strata-q4 -> 2026-11-22 radiance -> 2026-12-07 served) must read intact in the file that carries the literal"
   done
-  ok "t3[cf-106 C10 AC6, re-pinned 2026-11-22]: model line pinned to gpu-ai/qwen3.8-flash-next-radiance with the fresh-ruling convention comment here and the dated ruling chain in the loop file"
+  # A bare public id may survive in this file only as dated history: prove the
+  # end-anchored pin above is what rejects it by planting it on a scratch copy.
+  # The superseded id is DERIVED from the served one (D35 retired it on
+  # 2026-12-07), so this suite never carries a stale runner byte a pairing
+  # reader could read as a second literal.
+  SERVED="gpu-ai/qwen3.8-flash-next-radiance-long-context"
+  SUPERSEDED="${SERVED%-long-context}"
+  sed "s|^model: ${SERVED}\$|model: $SUPERSEDED|" "$API" >"$TMP/t3-superseded.md"
+  if cmp -s "$API" "$TMP/t3-superseded.md"; then
+    fail "t3 control: the planted superseded id left the copy byte-identical — the mutant never fired, so this arm proves nothing"
+  fi
+  if grep -qE '^model: gpu-ai/qwen3\.8-flash-next-radiance-long-context$' "$TMP/t3-superseded.md"; then
+    fail "t3 control: a copy carrying the superseded public id still passed the end-anchored pin — the arm is vacuous (D83)"
+  fi
+  ok "t3[cf-106 C10 AC6, re-pinned cf-178 C07]: model line end-anchored to the served id (a planted superseded public id reddens it), with the fresh-ruling convention comment here and the dated ruling chain in the loop file"
 fi
 
 # --- t4: one task — the retired pair and its stagger may not come back (AC1) ---
@@ -361,7 +397,10 @@ PY
     [ "$i" -eq 17 ] && continue
     gate_ids="$gate_ids t$i"
   done
-  bash "$GATE_SUITE" $gate_ids >"$TMP/gate.log" 2>&1 \
+  # The base is handed down, not left ambient: gate.sh refuses a base-less run
+  # (D76a — its HEAD default made t14/t12/t17 diff an empty set and report green
+  # without reading anything), and $BASE is this suite's own resolved range.
+  env CHUNK_BASE="$BASE" bash "$GATE_SUITE" $gate_ids >"$TMP/gate.log" 2>&1 \
     || { tail -n 12 "$TMP/gate.log" >&2; fail "t6[cf-106 C10 AC5]: the gate suite (ids excluding the known-red t17) is not green — log above"; }
   ok "t6[cf-106 C10 AC5, cf-126 re-pin]: gate content-law holds vs the shipped script and the gate contract passes (t1..t21 minus the pre-existing t17)"
 fi
@@ -389,18 +428,18 @@ if want t7; then
 fi
 
 # --- t8: the loop-file state is the final two-file set; the retired name lives only in records --
-# cf-126 C01 AC2 / Ruling OQ1 SUPERSESSION, finalized by cf-140 C17 Q-B
-# (RETIRE, ruled): the cutover's transition state (worker + the dedicated
-# pipeline-dispatch.md task) is its END STATE now — the dispatch file is
-# DELETED by Q-B, the scheduled walk is the reconciler's, and
-# .agents/loops/pipeline-worker.md stays BYTE-UNTOUCHED beside
-# card-reconcile.md (the owner's task-hygiene steps — retiring the OpenChamber
-# tasks, never re-approving the C01-rotated dispatch fingerprint — ride the
-# C19 runbook). The law this arm guards — the repo teaches ONE scheduled
-# walk, no duplicate walking file — holds on the CONTENT of the final two-file
-# set: exactly these two named files (a third walker reddens; the controls
-# prove both directions bite), the worker byte-stable vs base, and the
-# retired pipeline-dispatch name still absent from every live surface.
+# cf-126 C01 AC2 / Ruling OQ1, finalized by cf-140 C17 Q-B (RETIRE, ruled) and
+# re-pointed by cf-178 rulings 5 + 6 (2026-12-07): the roster is the two named
+# files — the dispatch file is DELETED by Q-B, the scheduled walk is the
+# reconciler's, and .agents/loops/pipeline-worker.md is RETIRED IN REPO
+# (enabled:false) beside it, its dead runner row corrected while in it. The
+# owner's task-hygiene steps (retiring the OpenChamber tasks, never re-approving
+# a rotated loopFingerprint) ride the C19 runbook. The law this arm guards — the
+# repo teaches ONE scheduled walk, no duplicate walking file — holds on the
+# CONTENT of the final two-file set: exactly these two named files (a third
+# walker reddens; the controls prove both directions bite), the worker's BODY
+# stable vs base (only its frontmatter rows + dated comment block may move), and
+# the retired pipeline-dispatch name still absent from every live surface.
 if want t8; then
   [ -d .agents/loops ] || fail "t8[cf-126 re-pin of cf-106 C10 AC4]: .agents/loops/ is gone (harness fault)"
   cat >"$TMP/loopset.py" <<'PY'
@@ -416,14 +455,58 @@ missing = [n for n in want if n not in names]
 if extra:
     errs.append(f"a third loop file appears ({extra}) — the final ruled state is the two named files (a retired dispatch file creeping back is the Q-B regression); a duplicate walking task is exactly what the one-scheduled-walk law forbids")
 if missing:
-    errs.append(f"missing ruled file(s) {missing} — pipeline-worker.md stays byte-untouched by law, card-reconcile.md is the successor scheduled task (Q-B end state)")
+    errs.append(f"missing ruled file(s) {missing} — pipeline-worker.md stays in the roster as retired history, card-reconcile.md is the successor scheduled task (Q-B end state, cf-178 ruling 5+6)")
 print("; ".join(errs))
 sys.exit(1 if errs else 0)
 PY
+  cat >"$TMP/bodydelta.py" <<'PY'
+# Bounded-retirement checker (the live file AND both control fixtures run this
+# same code). Body = everything after the closing `-->` of the comment block —
+# the same cut cf178-loops S3 uses — so the two suites measure one thing: a
+# frontmatter or comment-block move is allowed, a change to the task prompt is not.
+import sys
+def body(path):
+    text = open(path, encoding="utf8").read()
+    if "-->" not in text:
+        print(f"{path}: no closing comment marker — the header moved, cannot tell body from docs")
+        sys.exit(2)
+    return text[text.index("-->") + 3:]
+a, b = body(sys.argv[1]), body(sys.argv[2])
+if a == b:
+    print("body-stable")
+    sys.exit(0)
+print(f"body changed ({len(a)} -> {len(b)} chars): {a[:60].strip()!r} != {b[:60].strip()!r}")
+sys.exit(1)
+PY
   python3 "$TMP/loopset.py" .agents/loops \
     || fail "t8[cf-126 re-pin of cf-106 C10 AC4]: the loop-file state is not the ruled two-file cutover (reason above)"
-  git diff --quiet "$BASE" -- .agents/loops/pipeline-worker.md \
-    || fail "t8[cf-126 C01 AC2, Ruling OQ1]: .agents/loops/pipeline-worker.md changed since $BASE — the old loop is byte-untouched BY RULING (the rejected shape was repurposing it in place; the dispatcher gets its own file)"
+  # cf-178 C07 MEANING INVERSION (owner rulings 5 + 6): this leg used to demand
+  # the worker file be byte-identical to base ("byte-untouched BY RULING"). That
+  # freeze was lifted "while in it" — the chunk retires the file in-repo
+  # (enabled:false) and corrects its dead model row, both in frontmatter, plus a
+  # dated comment block. What must NOT move is the BODY: the text OpenChamber
+  # sends as the task prompt. So the guard is bounded retirement — the base→
+  # working-tree delta confined to frontmatter + comment block — not a freeze.
+  # cf178-loops S3 pins the absolute body hash; this leg pins the DELTA SHAPE,
+  # so a walk-text edit cannot hide inside a permitted frontmatter edit.
+  git rev-parse --verify "$BASE:$API" >/dev/null 2>&1 \
+    || fail "t8[cf-178 C07]: $BASE:$API does not resolve (harness fault — the base ref predates the file)"
+  git show "$BASE:$API" >"$TMP/t8-base.md" || fail "t8: could not read the base copy (harness fault)"
+  python3 "$TMP/bodydelta.py" "$TMP/t8-base.md" "$API" \
+    || fail "t8[cf-178 C07 re-pin of cf-126 C01 AC2]: $API changed outside its frontmatter + comment block since $BASE — the retirement may move the two ruled rows and the dated note only; the body is the task prompt (HOLD, same law as cf178-loops S3)"
+  # Control: the same checker must reject a body edit dressed as a retirement.
+  cp "$API" "$TMP/t8-bodymoved.md"
+  printf '\nPlant: one extra body sentence — walk text moved.\n' >>"$TMP/t8-bodymoved.md"
+  if python3 "$TMP/bodydelta.py" "$TMP/t8-base.md" "$TMP/t8-bodymoved.md" >/dev/null 2>&1; then
+    fail "t8 control: a copy with an appended body line passed the bounded-retirement checker — the leg is vacuous"
+  fi
+  # And the other direction: a pure frontmatter move must PASS the checker, or
+  # the leg would redden on the very retirement it now authorises.
+  sed 's/^enabled: false$/enabled: true/' "$API" >"$TMP/t8-fmonly.md"
+  if ! cmp -s "$API" "$TMP/t8-fmonly.md"; then
+    python3 "$TMP/bodydelta.py" "$TMP/t8-fmonly.md" "$API" >/dev/null 2>&1 \
+      || fail "t8 control: the bounded-retirement checker reddened on a frontmatter-only delta — it pins bytes, not the body"
+  fi
   # Controls: both directions must bite — a THIRD walker file reddens the
   # set, and the two-file set minus the reconciler file reddens too (a
   # one-sided or absent fixture would prove the checker vacuous).
@@ -469,7 +552,7 @@ PY
   # retirement runbook (dated history is history); never in a live surface.
   strays=$(grep -rln 'pipeline-dispatch' .agents/loops .rulesync .opencode scripts AGENTS.md 2>/dev/null || true)
   [ -z "$strays" ] || { printf '%s\n' "$strays" >&2; fail "t8[cf-140 C17 AC5]: the retired loop file's name still lives in a live surface above — Q-B deleted it; the task-side retirement is the owner's C19 runbook leg"; }
-  ok "t8[cf-140 C17 re-pin of the cf-126 cutover]: the loop-file state is exactly the final two files (no third walker, no missing reconciler, worker byte-stable vs base — both fixture mutants redden for their named reasons); the retired pipeline-dispatch name appears in no live surface"
+  ok "t8[cf-178 C07 re-pin of the cf-126 cutover]: the loop-file state is exactly the final two files (no third walker, no missing reconciler, worker BODY stable vs base — the retirement moved frontmatter + the dated note only; an appended body line reddens the same checker, a frontmatter-only delta passes it); the retired pipeline-dispatch name appears in no live surface"
 fi
 
 # --- t9: header weight guard — the comment block stays lean (cf-123 C02 AC4) --

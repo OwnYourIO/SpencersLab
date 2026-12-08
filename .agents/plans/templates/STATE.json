@@ -5,6 +5,15 @@
   "test_session": null,
   "current_wave": 1,
   "updated_at": "",
+  "kickoff": {
+    "session_model": null,
+    "resolved_models": {
+      "route": null,
+      "plan": null,
+      "code": null,
+      "context": null
+    }
+  },
   "chunks": {
     "C01": {
       "status": "pending",

@@ -97,7 +97,10 @@ PATTERNS = {
 def scan(paths):
     hits = []
     for p in paths:
-        t = open(p, encoding="utf8").read()
+        # errors="replace" so a non-utf8 file (bytecode, a committed binary) is
+        # scanned as text rather than raising: the caller reads a crash as a
+        # contract hit, which accuses the tree of a violation it did not commit.
+        t = open(p, encoding="utf8", errors="replace").read()
         for name, rx in PATTERNS.items():
             for i, line in enumerate(t.splitlines(), 1):
                 if re.search(rx, line):
@@ -133,7 +136,13 @@ fi
 # single home and the .agents/plans/ records are frozen history (both outside
 # this scan's call-shape keying by construction).
 if want a2; then
-  find .rulesync/skills .rulesync/subagents scripts .opencode/plugin -type f 2>/dev/null | sort >"$TMP/live.txt"
+  # __pycache__ is excluded on purpose: any lane that imports a scripts/*.py drops
+  # bytecode there, it is gitignored but NOT filtered by `find`, and a strict
+  # utf-8 read of a .pyc raises UnicodeDecodeError — which this arm's else-branch
+  # then reported as a live-contract VIOLATION, accusing the repo of a cf-85 flip
+  # leftover that never existed (D48: a2's "designed red" was this crash).
+  find .rulesync/skills .rulesync/subagents scripts .opencode/plugin -type f \
+       -not -path '*/__pycache__/*' 2>/dev/null | sort >"$TMP/live.txt"
   [ -s "$TMP/live.txt" ] || fail "a2: the live-contract surface enumeration is empty (harness fault — the four directories must exist)"
   # (a) the sweep is zero at the live surface.
   if python3 "$TMP/scan.py" "$TMP/live.txt" >"$TMP/scan.out" 2>&1; then
@@ -149,7 +158,7 @@ if want a2; then
   printf '\n  - Drift fixture: restore the retired state by calling `set_card_custom_field(boardId, cardId, "session", "<legacy-id>")` to re-record the link.\n' >>"$TMP/boards-drift.md"
   { cat "$TMP/live.txt"; printf '%s\n' "$TMP/boards-drift.md"; } >"$TMP/live-drift.txt"
   if python3 "$TMP/scan.py" "$TMP/live-drift.txt" >"$TMP/scan-drift.out" 2>&1; then
-    fail "a2 control: the injected `set_card_custom_field ... \"session\"` instruction was not caught — the sweep cannot see its own failure class (vacuous)"
+    fail "a2 control: the injected 'set_card_custom_field ... \"session\"' instruction was not caught — the sweep cannot see its own failure class (vacuous)"
   fi
   ok "a2[AC2]: the sweep is zero on the live surface and catches the injected call-shape instruction (the single home stays the retired-posture sentence)"
 fi

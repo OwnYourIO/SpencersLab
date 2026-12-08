@@ -91,6 +91,17 @@ says the head insert did not run — probe first, and there the
 create-then-self-move recipe in `skills/wekan-api/references/wekan-mcp-ops.md`
 is the placement path (the deployed-build lag law above, cited not restated).
 
+**Creating a card.** `create_card` itself adds no checklist. On the AI-Dev
+board the board's card-creation rule provisions the five standard sets moments
+after the create answers, so a hand-run `add_checklist` on a card you just
+created lands a duplicate that the MCP surface has no verb to remove — never
+hand-add a standard set, never pass a `default_checked` answer the human did
+not ask for on that card, and read the item-tick arguments as human-set only.
+The law, its one sanctioned exception (an owner-requested non-standard
+checklist) and the raw-REST route that recovers a duplicate are the `boards`
+skill's Board facts Creation law — cited here, never restated; the row-level
+guidance is `references/call-shapes.md`.
+
 ## C11 read additions (cf-140)
 
 The cf-140 C11 reads — `list_card_activities` and `whoami` (41 = 20 reads

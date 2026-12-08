@@ -40,10 +40,12 @@
 #       sources (generate --check; a hand-edit or unregenerated source still
 #       fails this arm — no blind path whitelist), fail-closed when the
 #       generator is unresolvable (the freeze it replaced was unconditional)
-#   m7  cf-124 C05 — the gated mint leg: the unchecked `Worktree Creation`
-#       span is the D28 uncommitted-in-place, zero-commit posture (controls
-#       prove the arm satisfiable AND the withdrawn-wording negative live);
-#       designed red before C05 dev
+#   m7  cf-124 C05, stage name re-pinned by cf-178 C02 (owner ruling
+#       2026-12-06) — the gated mint leg: the unchecked
+#       `Kickoff (rename + worktree)` span is the D28 uncommitted-in-place,
+#       zero-commit posture (controls prove the arm satisfiable, the
+#       withdrawn-wording negative live, AND the retired standalone gate name
+#       rejected)
 #
 # Red posture (post-landing, 2026-10-26/27): m1–m4 are GREEN — C01's script
 # landed at 5a335aff2, C02's text + third grant landed at c6689202c, and m4
@@ -1124,15 +1126,28 @@ fi
 # rulesync cannot be resolved: a carve that silently degrades to
 # anything-goes would be weaker than the freeze it replaces.
 if want m6; then
-  # Section-scope gate for the pipeline-models carve (written here, run below):
-  # outside the `## Priority class table (board runs)` section the file must
-  # equal $notb byte-for-byte, and the section must still exist in both trees
-  # (fail-closed — a deleted heading could otherwise smuggle a vacuous carve).
+  # Section-scope gate for the pipeline-models carve (written here, run below).
+  # cf-178 C04 re-pin (D47): the match is CONTENT-ANCHORED, not heading-text.
+  # The old arm keyed on `^## Priority class table \(board runs\)`; C04 AC2
+  # renamed that heading to `## Class-lane model table (board runs — Priority ->
+  # llama-swap peer priority)`, so a fully compliant re-cut failed closed — and
+  # because m6 is $BASE-relative it read GREEN in every bare run, hiding that
+  # (F27). A heading string is not the thing worth protecting: the three
+  # load-bearing tables are. Same reasoning for the four authority sections C04
+  # added — a re-cut grows the file, so the arm pins structure, not length.
   cat >"$TMP/m6-pm-carve.py" <<'PY'
-import re, subprocess, sys
+import subprocess, sys
 notb, rels = sys.argv[1], sys.argv[2:]
-PAT = re.compile(r"^## Priority class table \(board runs\)[ \t]*\n(?:.|\n)*?(?=^## |\Z)", re.M)
+# Content anchors: the route authority table (C04's re-cut of the old roles
+# table), the class-lane table, and the favorited-models table. A rename or a
+# re-wording passes; a dropped or replaced-wholesale table does not.
+ANCHORS = (
+    "| Route | Resolves to (candidate ids in preference order) | Used by |",
+    "| Card `Priority` | Class | Model row (this lab) | Radiance `body.priority` |",
+    "| Provider | Model | Usual role |",
+)
 bad = 0
+texts = []
 for rel in rels:
     try:
         base = subprocess.run(["git", "show", f"{notb}:{rel}"], capture_output=True, text=True)
@@ -1141,12 +1156,23 @@ for rel in rels:
         base = base.stdout
     except OSError as e:
         print(f"{rel}: git show failed ({e}) — failing closed"); bad += 1; continue
-    cur = open(rel).read()
-    bs, cs = PAT.search(base), PAT.search(cur)
-    if not bs or not cs:
-        print(f"{rel}: the 'Priority class table' section heading is missing ({'base' if not bs else 'current'} tree) — the carve cannot be verified, failing closed"); bad += 1; continue
-    if base[:bs.start()] + base[bs.end():] != cur[:cs.start()] + cur[cs.end():]:
-        print(f"{rel}: changed content OUTSIDE the sanctioned 'Priority class table' section (kickoff picker mapping, favorited models, or any other part moved)"); bad += 1
+    try:
+        cur = open(rel, encoding="utf8").read()
+    except OSError as e:
+        print(f"{rel}: unreadable ({e}) — failing closed"); bad += 1; continue
+    texts.append(cur)
+    missing = [a[:52] for a in ANCHORS if a not in cur]
+    if missing:
+        print(f"{rel}: load-bearing table(s) no longer present: " + " ;; ".join(missing)); bad += 1
+    bt = sum(1 for l in base.splitlines() if l.startswith("|"))
+    ct = sum(1 for l in cur.splitlines() if l.startswith("|"))
+    if ct < bt:
+        print(f"{rel}: table rows shrank {bt} -> {ct} — a sanctioned re-cut re-cuts content, it does not drop a table"); bad += 1
+if len(texts) == 2:
+    hs = [l for l in texts[0].splitlines() if l.startswith("## ")]
+    hg = [l for l in texts[1].splitlines() if l.startswith("## ")]
+    if hs != hg:
+        print("source and mirror diverge on their section headings — a one-sided rename"); bad += 1
 sys.exit(1 if bad else 0)
 PY
   NOTOUCH=(.rulesync/commands .opencode/commands
@@ -1167,15 +1193,18 @@ PY
            | grep -v -E -e '^\.rulesync/commands/(pipeline|pipeline-pr|wekan-board-provision)\.md$' \
                        -e '^\.opencode/commands/(pipeline|pipeline-pr|wekan-board-provision)\.md$' \
            || true )
-  # cf-124 C03 (owner-approved plan, DECISIONS D20) MANDATES the field.ownership
-  # boundary clause in pipeline-models' `## Priority class table` section — on
-  # source and generated mirror together — so a compliant in-window edit must
-  # not redden this freeze. The carve is SECTION-SCOPED, the same shape as the
-  # cf-76 D7 regeneration carve below: everything OUTSIDE that section, and
-  # every other frozen member, must still equal $notb byte-for-byte; the
-  # section itself keeps M7's content pins in tests/pipeline-models/surface.sh
-  # as its law. Parity needs no twin here: the generate --check below fails on
-  # a one-sided source/mirror edit, so the pair moves together or m6 reddens.
+  # cf-124 C03 (DECISIONS D20) mandated the field.ownership boundary clause in
+  # pipeline-models' class-lane table; cf-178 C04 (AC2, D35, D39) mandates a
+  # wider re-cut of the same file — the route authority table, the discovery-
+  # first procedure, the launch rules and the heading rename to "Class-lane
+  # model table" — on source and generated mirror together. A byte freeze or a
+  # heading-text carve both trip on an edit the owner ordered, which is how D47
+  # lost this arm. The carve therefore pins CONTENT: the three load-bearing
+  # tables must still be there and source/mirror headings must not diverge.
+  # The re-cut's substance is guarded by tests/pipeline-models M1-M9,
+  # tests/cf178-model-routes R1-R8 and rulesync-surface c11. Mirror parity
+  # needs no twin here: the generate --check below fails on a one-sided edit,
+  # so the pair moves together or m6 reddens.
   if [ -n "$moved" ]; then
     pm_outside=$(printf '%s\n' "$moved" | grep -vE -e '^\.rulesync/skills/pipeline-models/SKILL\.md$' -e '^\.opencode/skills/pipeline-models/SKILL\.md$' || true)
     if [ -z "$pm_outside" ] && python3 "$TMP/m6-pm-carve.py" "$notb" \
@@ -1184,7 +1213,7 @@ PY
       moved=""
     elif [ -z "$pm_outside" ]; then
       tail -n 8 "$TMP/m6-pm-carve.out" >&2
-      fail "m6: the pipeline-models delta sits OUTSIDE the sanctioned cf-124 C03/D20 section carve — only the 'Priority class table' section may move, on source AND mirror; revert the rest or route any other wording through the test-owner channel (D21)"
+      fail "m6: the pipeline-models delta is not a sanctioned re-cut — the file must keep all three load-bearing tables (route authority, class-lane Priority, favorited models) and its source/mirror headings must not diverge; revert the damage or route any other structural change through the test-owner channel (D21)"
     fi
   fi
   [ -z "$moved" ] || { printf '%s\n' "$moved" >&2; fail "m6: a no-touch path moved vs $notb — commands dirs/the gate script/pipeline-models (outside its D20 section carve)/pipeline-gates stay untouched (C02 AC6, i5/c17 dependency). The admitted command trio is cf-90-sanctioned: pipeline.md/pipeline-pr.md (C02 run-tag retirement sentence) + the new wekan-board-provision.md (C01)."; }
@@ -1198,7 +1227,7 @@ PY
     || fail "m6: AGENTS.md/.rulesync/rules may only change as a rulesync regeneration, but rulesync is not resolvable here (PATH or npx cache) — the carve cannot be verified, and the arm stays fail-closed (unlike m5's warning-skip, which guards a different duty)"
   timeout 180 $RS6 generate --check >"$TMP/m6-check.log" 2>&1 \
     || { tail -n 15 "$TMP/m6-check.log" >&2; fail "m6: the AGENTS.md/.rulesync/rules delta is NOT regeneration-explained — generate --check is not clean (hand-edit of a generated surface, or a rules edit with no mirror — cf-76 D7 carve)"; }
-  ok "m6[hold]: commands dirs, the gate script and the pipeline-models/gates pairs byte-unchanged vs $notb (merge-window reference when MERGE_HEAD is live), pipeline-models' SKILL.md pair admitted only inside its cf-124 D20 'Priority class table' section carve (everything else equal to $notb, section kept, mirror parity proven by the generate --check); AGENTS.md + .rulesync/rules carry the cf-76 regeneration carve and generate --check proves every delta is the current sources' output (via $RS6)"
+  ok "m6[hold]: commands dirs, the gate script and the pipeline-models/gates pairs byte-unchanged vs $notb (merge-window reference when MERGE_HEAD is live), pipeline-models' SKILL.md pair admitted as a re-cut and pinned by CONTENT (route-authority + class-lane + favorited tables present, source/mirror headings equal — content-anchored since cf-178 C04 proved heading text moves); AGENTS.md + .rulesync/rules carry the cf-76 regeneration carve and generate --check proves every delta is the current sources' output (via $RS6)"
 fi
 
 # --- m7: cf-124 C05 — the gated mint leg carries the D28 posture, not the
@@ -1224,9 +1253,9 @@ bullet = m.group(0)
 um = re.search(r"\bunchecked\b", bullet, re.I)
 if mode == "posture":
     if not um:
-        print(f"{path}: the mint bullet has no unchecked leg — `Worktree Creation` is not yet gated in text (C05 AC1; designed red before C05 dev)")
+        print(f"{path}: the mint bullet has no unchecked leg — the merged `Kickoff (rename + worktree)` gate is not stated in text (C05 AC1)")
         sys.exit(1)
-    for rx, why in ((r"worktree creation", "names the gated stage"),
+    for rx, why in ((r"kickoff \(rename \+ worktree\)", "names the gated stage"),
                     (r"uncommitted", "states the uncommitted-in-place posture (D28)"),
                     (r"no commits", "states the coordinator's zero-commit rule for such a run (D28)"),
                     (r"never[- ]advance[- ]`?main", "keeps the never-advance-main limit in the same breath as the permission (D28's non-relaxation)")):
@@ -1263,10 +1292,12 @@ if hits:
 print("ok")
 PY
   # Controls first: the planned compliant leg must PASS both modes; a copy
-  # restored to the round-2 stop design must redden the withdrawn scan.
-  python3 - "$TMP/m7-compliant.md" "$TMP/m7-withdrawn.md" <<'PY'
+  # restored to the round-2 stop design must redden the withdrawn scan; a copy
+  # still naming the retired standalone gate must redden the posture scan, for
+  # the stage-needle reason and no other.
+  python3 - "$TMP/m7-compliant.md" "$TMP/m7-withdrawn.md" "$TMP/m7-retired-name.md" <<'PY'
 import sys
-HEAD = "- **Worktree + branch**: the leg runs when the card's checked `Lifecycle` includes `Worktree Creation` (the blank default checks it, so the ordinary path is unchanged). "
+HEAD = "- **Worktree + branch**: the leg runs when the card's checked `Lifecycle` set includes `Kickoff (rename + worktree)` (the merged stage carries both kickoff legs; the blank default checks it, so the ordinary path is unchanged). "
 TAIL = "A **resumed** run (worktree + branch present) is unaffected; the checked leg's mechanics above are unchanged. "
 COMPLIANT = HEAD + ("When it is **unchecked**: no `worktree_create`, no mint script, no warm, no `session_move`; "
                    "the run works **in place**, in the checkout and branch it landed in — `main` included, with "
@@ -1277,8 +1308,15 @@ COMPLIANT = HEAD + ("When it is **unchecked**: no `worktree_create`, no mint scr
                    "violation, and the uncommitted handback is the designed outcome, never a failure to report. ") + TAIL
 WITHDRAWN = HEAD + ("When it is **unchecked**: the run may work in the launch checkout only if that checkout already "
                     "sits on a non-`main`, non-detached branch; otherwise it stops and returns RESULT `status: NEEDS_INFO`. ") + TAIL
+# A bullet that still names the STANDALONE `Worktree Creation` gate is the defect
+# the owner's 2026-12-06 ruling created (the name is merged, and boards AC8/V9
+# forbid the retired literal in these files), so the re-pinned stage needle has to
+# reject it. The assert is the land-proof: a plant that does not land proves nothing.
+RETIRED_NAME = COMPLIANT.replace("`Kickoff (rename + worktree)`", "`Worktree Creation`")
+assert RETIRED_NAME != COMPLIANT, "fixture: the retired-gate-name plant did not land (HEAD string moved)"
 open(sys.argv[1], "w").write("# k\n\n" + COMPLIANT + "\n- **Session**: x\n")
 open(sys.argv[2], "w").write("# k\n\n" + WITHDRAWN + "\n- **Session**: x\n")
+open(sys.argv[3], "w").write("# k\n\n" + RETIRED_NAME + "\n- **Session**: x\n")
 PY
   python3 "$TMP/m7_check.py" "$TMP/m7-compliant.md" posture >/dev/null 2>&1 \
     || { python3 "$TMP/m7_check.py" "$TMP/m7-compliant.md" posture; fail "m7 control: the fabricated COMPLIANT D28 leg failed the posture pins — the dev-facing arm is unsatisfiable (harness fault)"; }
@@ -1286,13 +1324,21 @@ PY
     || { python3 "$TMP/m7_check.py" "$TMP/m7-compliant.md" withdrawn; fail "m7 control: the COMPLIANT leg reddened the withdrawn-wording scan — the denial-awareness is broken and would false-red dev (report, never relax the posture pins)"; }
   python3 "$TMP/m7_check.py" "$TMP/m7-withdrawn.md" withdrawn >/dev/null 2>&1 \
     && fail "m7 control: a copy restored to the owner-withdrawn stop design PASSED the negative arm — the guard is inert (D28 wording must never survive a re-wrap)"
+  rc=0
+  retired_out=$(python3 "$TMP/m7_check.py" "$TMP/m7-retired-name.md" posture 2>&1) || rc=$?
+  [ "$rc" -ne 0 ] \
+    || fail "m7 control: a mint bullet naming the retired standalone Worktree Creation gate instead of the merged stage PASSED the posture pins — the re-pinned stage needle is vacuous"
+  case "$retired_out" in
+    *"names the gated stage"*) : ;;
+    *) fail "m7 control: the retired-gate-name copy was rejected for the wrong reason ($retired_out) — the stage needle is not what reddened it, so the arm does not actually police the merged name" ;;
+  esac
   for f in "$KICK_SRC" "$KICK_GEN"; do
     python3 "$TMP/m7_check.py" "$f" posture \
       || fail "m7[cf-124 C05 AC1/AC2]: $f does not gate the mint leg and state the D28 posture (uncommitted, in place, no commits, landing branch-agnostic, never-advance-main kept) in one span (designed red before C05 dev)"
     python3 "$TMP/m7_check.py" "$f" withdrawn \
       || fail "m7[cf-124 C05 AC3]: $f restores a stop / NEEDS_INFO / branch-precondition for the mint-skip case (the owner withdrew it at approval — D28)"
   done
-  ok "m7[cf-124 C05 AC1-AC3]: the kickoff mint bullet is gated on `Worktree Creation` and its unchecked leg is ONE uncommitted-in-place, zero-commit posture with the never-advance-`main` limit kept — on source AND mirror; the denial-aware negative rejects any restored stop/NEEDS_INFO/non-main/detached precondition, proven live by a compliant fabrication (passes both arms) and a withdrawn-design fabrication (reddens)"
+  ok "m7[cf-124 C05 AC1-AC3, stage name re-pinned by cf-178 C02]: the kickoff mint bullet is gated on the merged Kickoff (rename + worktree) stage and its unchecked leg is ONE uncommitted-in-place, zero-commit posture with the never-advance-main limit kept — on source AND mirror; the denial-aware negative rejects any restored stop/NEEDS_INFO/non-main/detached precondition, and the stage needle rejects the retired standalone gate name — proven live by a compliant fabrication (passes both arms), a withdrawn-design fabrication (reddens) and a retired-name fabrication (reddens, for the stage-needle reason)"
 fi
 
 printf 'PASS: kickoff-mints contract checks (%d ok)\n' "$checks"

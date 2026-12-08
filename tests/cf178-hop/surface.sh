@@ -1,0 +1,703 @@
+#!/usr/bin/env bash
+# cf-178 C03 — GitOps: make the radiance hop honest (peers.<lane>.models <->
+# .proxy atomic, evidence-first, Helm-validated) (2026/2026-12-cf-178-feat-agent-
+# context-checklists-reconcile-tuning, C03).
+#
+# Pins chunks/C03.md "## Tests" H1-H6 plus the DECISIONS D26 loader arm H7, and
+# AC1-AC7. The defect (R2, live-verified):
+# services/gpu/prod/values.yaml pointed a radiance hop's .proxy at the
+# gpu-radiance-long-context Service while its .models still advertised
+# qwen3.8-flash-next-radiance — the pod's engine validates the requested name
+# (RADIANCE_SERVED_ID), so the advertised id can never resolve. The fix restores
+# the repo's own honest-id law: a peer's models lists the id its engine actually
+# serves. Evidence-file-first: each hop's evidence file is the single source for
+# its shape and models_states is APPEND-ONLY history.
+#
+# [2026-12-07 cf-178 owner ruling D35, dated — WHICH HOP THIS SUITE PINS NOW]
+# The C03 review (DECISIONS D32) found the pinned router (llama-swap
+# unified-vulkan-266, internal/router/peer.go:177-185) gives a bare model id
+# advertised by TWO peers no unqualified route at all, and ValidatePeerNamespace
+# cannot see the pair (the FQNs differ) — so a duplicated provider validates,
+# syncs clean and fails at request time. The owner retired `peers.radiance`; the
+# honest id's sole provider is the lane-named hop `peers.radiance-long-context`.
+# So H1/H2/H3 run on that survivor (same laws, same checkers, different key +
+# its own evidence file), the append-only/history legs run on the retirement
+# record `radiance-peers-expected.yaml`, and the retired key's ABSENCE plus the
+# sole-provider fact are pinned by H3. Cross-peer uniqueness fleet-wide is the
+# chart render layer's job (charts/llama-swap/tests/test_peer_uniqueness.py,
+# DECISIONS D36) — deliberately not duplicated as a bash arm here.
+#
+# No network, no cluster, no provider call anywhere: every arm parses the YAML /
+# evidence / golden files statically (R2's own proof method, run offline). The
+# live /v1/models re-probe and the ArgoCD sync are OWNER legs (this run is
+# -local); nothing here claims the route works — only that the tree is honest.
+#
+# Red posture: all eight arms are HOLD arms now that C03 landed (values, evidence
+# and golden carry the served id together): each is green today and red the moment
+# its invariant breaks — the false-red trap H0 guards, the honest-id equality H1,
+# the evidence conformance and append-only history H2, the loader's split law
+# (allowed == union, present tense == one served id) H7, the golden/values lockstep
+# H3 mid-edit, the retired-claim sweep H4 against re-legitimising, the catalog
+# presence H5 (C03 must never touch the hand-managed file), the disjoint-surface
+# freeze H6 for the whole ticket.
+#
+# AC trace: H0[C03 Notes/plan Commands prerequisite encoded] H1[AC1 honest-id
+# equality resolved mechanically] H2[AC2 evidence conformance + append-only
+# models_states] H3[AC3/AC4 golden <-> values locality for the pinned hop + the
+# cf-178 D35 retired-key absence and sole provider]
+# H4[AC5 no bare echo-only claim outside a dated superseded/record bracket]
+# H5[C03->C04 contract: both ids stay declared in the catalog] H6[AC7 disjoint
+# surfaces byte-unchanged vs the branch base] H7[DECISIONS D26 loader amendment +
+# D35 retirement: models_allowed is the union of models_states, the hop's current
+# models must equal the one served id, the retirement record must carry its
+# marker, and a re-added or provider-less honest id is refused].
+#
+# Usage:
+#   bash tests/cf178-hop/surface.sh            # H0..H7
+#   bash tests/cf178-hop/surface.sh H1 H2      # subset
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+VALUES="services/gpu/prod/values.yaml"
+EVIDENCE="charts/llama-swap/tests/evidence/radiance-peers-expected.yaml"
+GOLDEN="charts/llama-swap/tests/golden/gpu.config.yaml"
+CATALOG=".opencode/opencode.jsonc"
+SERVED="qwen3.8-flash-next-radiance-long-context"
+PUBLIC="qwen3.8-flash-next-radiance"
+# The hop this suite pins since cf-178 D35, and the key that must stay absent.
+HOP="radiance-long-context"
+RETIRED="radiance"
+HOP_EVIDENCE="charts/llama-swap/tests/evidence/radiance-long-context-peers-expected.yaml"
+BASE="${CHUNK_BASE:-$(git merge-base main HEAD)}"
+
+checks=0
+FAILED=0
+ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
+
+TMP=$(mktemp -d /tmp/opencode/cf178-hop-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
+trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
+
+declare -A WANT=()
+if [ "$#" -eq 0 ]; then
+  for i in 0 1 2 3 4 5 6 7; do WANT["h$i"]=1; done
+else
+  for a in "$@"; do
+    lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+    [[ "$lc" =~ ^h[0-7]$ ]] || fail "unknown check id '$a' (expected H0..H7)"
+    WANT["$lc"]=1
+  done
+fi
+want() { [ -n "${WANT[$1]:-}" ]; }
+
+# H1 checker: resolve proxy host -> serviceName prefix -> charts: release ->
+# RADIANCE_SERVED_ID (all parsed; the values file's own app-name law), then
+# assert models == [served]. Runs identically against a mutant values copy and
+# against any hop key it is handed, so the cf-178 D35 re-aim from the retired
+# `radiance` hop onto its survivor changed the arguments, not the law.
+cat >"$TMP/h1.py" <<'PY'
+import re, sys, yaml
+
+def service_name():
+    for line in open("services/gpu/prod/templates/appset.yaml", encoding="utf8"):
+        m = re.match(r"^\s*-\s+serviceName:\s*(\S+)\s*$", line)
+        if m:
+            return m.group(1)
+    raise AssertionError("no serviceName row parsed from the gpu appset template")
+
+def find_env(node, name):
+    if isinstance(node, dict):
+        if node.get("name") == name:
+            return node.get("value")
+        for v in node.values():
+            r = find_env(v, name)
+            if r is not None:
+                return r
+    elif isinstance(node, list):
+        for v in node:
+            r = find_env(v, name)
+            if r is not None:
+                return r
+    return None
+
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+peers = d["llama-swap"]["config"]["peers"]
+key = sys.argv[2]
+assert key in peers, f"peers.{key} is not rendered — the hop this arm pins is gone (peers: {sorted(peers)})"
+hop = peers[key]
+# cluster DNS: the FIRST label of the proxy host is the Service name
+host = re.match(r"https?://([A-Za-z0-9-]+)(?:\.[^\s/:]+)?(?::\d+)?", hop["proxy"]).group(1)
+svc = service_name()
+assert host.startswith(svc + "-"), f"proxy host {host} lacks the {svc}- serviceName prefix"
+release = host[len(svc) + 1:]
+assert release in d["charts"], f"release {release!r} addressed by the proxy is not in the charts: section"
+served = find_env(d[release], "RADIANCE_SERVED_ID")
+assert served, f"no RADIANCE_SERVED_ID env under the {release} release subtree"
+assert hop["models"] == [served], f'peers.{key}.models {hop["models"]} != [{served}] served by {release}'
+print(f"h1-ok peer={key} release={release} served={served}")
+PY
+
+# H2 checker: evidence conformance against a given values path. LEG tags are
+# asserted by the plant controls below (each plant must trip its own leg), so the
+# check ORDER is load-bearing: append-only and history-first guard the retirement
+# record's shape, then the union laws, then the two laws over what the LIVE hop
+# advertises today.
+cat >"$TMP/h2.py" <<'PY'
+import sys, yaml
+
+vals, hop_ev_path, rec_ev_path, key = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+d = yaml.safe_load(open(vals, encoding="utf8"))
+peers = d["llama-swap"]["config"]["peers"]
+assert key in peers, f"LEG hop-present: peers.{key} is not rendered (peers: {sorted(peers)})"
+hop = peers[key]
+models = list(hop["models"])
+
+# The retirement record: peers.radiance's append-only chain. History legs live
+# here because this hop's id CHANGED once and was then retired — the lane files
+# have single-state chains and cannot show an append.
+rec = yaml.safe_load(open(rec_ev_path, encoding="utf8"))["radiance"]
+rstates = [list(s) for s in rec["models_states"]]
+assert len(rstates) >= 2, (
+    f"LEG append-only: the retirement record's models_states has {len(rstates)} entries — C03 APPENDS "
+    "a state; replacing instead of appending is the contract violation the parity suite cannot see and "
+    "this arm can")
+assert rstates[0] == ["qwen3.8-flash-next-radiance"], (
+    f"LEG history-first: the record's FIRST historical state was rewritten: {rstates[0]}")
+runion = []
+for ids in rstates:
+    runion += [mid for mid in ids if mid not in runion]
+assert sorted(rec["models_allowed"]) == sorted(runion), (
+    f"LEG union: record models_allowed {rec['models_allowed']} is not the union of models_states "
+    f"{runion} — the field lists the ids ever legitimately served (cf-178 D26), so an entry with no "
+    "state is a phantom allowance and a dropped state id re-pegs history as unserved")
+
+# The live hop's own file (D13 per-key single source).
+ev = yaml.safe_load(open(hop_ev_path, encoding="utf8"))[key]
+states = [list(s) for s in ev["models_states"]]
+assert states, f"LEG lane-states: peers.{key} evidence carries no models_states chain"
+lunion = []
+for ids in states:
+    lunion += [mid for mid in ids if mid not in lunion]
+assert sorted(ev["models_allowed"]) == sorted(lunion), (
+    f"LEG union: peers.{key} evidence models_allowed {ev['models_allowed']} is not the union of its "
+    f"models_states {lunion} (cf-178 D26)")
+assert len(ev["models_must_include"]) == 1, (
+    f"LEG present-tense: the evidence's models_must_include {ev['models_must_include']} names more "
+    "than one id — one hop serves one id")
+assert models == list(ev["models_must_include"]), (
+    f"LEG present-tense: values models {models} != the evidenced present-tense list "
+    f"{ev['models_must_include']} — exactly the one served id: a subset is a stale hop, a union is "
+    "the two-id row cf-178 ruling 4 closed, and a historical state never licenses the hop")
+assert sorted(models) in states, (
+    f"LEG wave: sorted(values models) {sorted(models)} equals no sanctioned models_states entry {states}")
+assert set(models) <= set(ev["models_allowed"]), (
+    f"LEG allowed-subset: values models {models} outside models_allowed {ev['models_allowed']}")
+print("h2-ok")
+PY
+
+# H3 checker: golden <-> values lockstep for the pinned hop, plus the cf-178 D35
+# topology (the retired key absent on BOTH sides, the honest id advertised by
+# exactly one peer on both sides). Full render parity belongs to
+# test_config_parity.py; this catches a one-field golden edit and a one-sided
+# re-add of the retired hop.
+cat >"$TMP/h3.py" <<'PY'
+import sys, yaml
+
+vals, gold, key, retired, served = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+vp = yaml.safe_load(open(vals, encoding="utf8"))["llama-swap"]["config"]["peers"]
+gp = yaml.safe_load(open(gold, encoding="utf8"))["peers"]
+for side, peers in (("values", vp), ("golden", gp)):
+    assert retired not in peers, (
+        f"LEG retired-absent: peers.{retired} is back in {side} — retired by cf-178 owner ruling D35; "
+        f"a second peer advertising {served} leaves that id with NO unqualified route "
+        "(internal/router/peer.go:177-185 at the pinned build)")
+    providers = [n for n, h in peers.items() if served in (h.get("models") or [])]
+    assert providers == [key], (
+        f"LEG sole-provider: {served} is advertised by {providers} in {side}, want exactly [{key}] — "
+        "zero providers routes nothing and two providers route nothing (cf-178 D32/D35)")
+hop, gh = vp[key], gp[key]
+assert gh["models"] == hop["models"], f"golden models {gh['models']} != values {hop['models']} — the paired golden byte re-captures in the same round (TEST_SPEC §1)"
+assert gh["proxy"] == hop["proxy"], f"golden proxy {gh['proxy']} != values {hop['proxy']}"
+assert gh.get("timeouts") == hop.get("timeouts"), f"golden timeouts {gh.get('timeouts')} != values {hop.get('timeouts')}"
+assert gh.get("filters") == hop.get("filters"), f"golden filters {gh.get('filters')} != values {hop.get('filters')}"
+print("h3-ok")
+PY
+
+# --- H0: the Helm-validation prerequisite (plan Commands / C03 Notes) -----------------
+# Without the vendored dependency the charts/llama-swap pytest suite reports
+# ~134 FALSE failures (521 passed / 9 skipped is the real baseline). Encoding
+# the prerequisite here turns "the chart lane looks broken" into a named
+# one-command fix instead of a drift investigation — a later run must never
+# read that mass-fail as chart drift. File-existence only, no helm invocation.
+if want h0; then
+  if ! ls charts/llama-swap/charts/*.tgz >/dev/null 2>&1; then
+    fail "H0[prerequisite]: charts/llama-swap/charts/ carries no vendored dependency tgz — run \`helm dependency update charts/llama-swap\` in THIS checkout before any pytest there (the vendored charts/ is gitignored; without it the suite mass-fails ~134 arms that are NOT chart drift). Helm itself lives at ~/.local/bin (export PATH=\$HOME/.local/bin:\$PATH for the helm-guarded legs)."
+  fi
+  grep -q 'helm dependency update charts/llama-swap' charts/llama-swap/tests/TEST_SPEC.md \
+    || fail "H0[prerequisite]: TEST_SPEC.md no longer carries the helm-dependency-update reproduction line — the trap note must stay beside the suite it protects"
+  ok "H0[prerequisite]: the vendored dependency is present and TEST_SPEC names the prerequisite (a mass-fail chart run is checkout state, never chart drift)"
+fi
+
+# --- H1: honest-id equality, resolved mechanically (AC1) -----------------------------
+if want h1; then
+  python3 "$TMP/h1.py" "$VALUES" "$HOP" \
+    || fail "H1[AC1]: peers.$HOP.models does not equal the RADIANCE_SERVED_ID of the release its proxy targets (the honest-id law: a peer advertises exactly what its engine serves; resolution: proxy host -> serviceName+release -> RADIANCE_SERVED_ID env, parsed not grepped. cf-178 D35 moved this arm from the retired \`radiance\` hop onto its surviving provider — the law is unchanged)"
+  # Mutant control 1: the public-id shape (the original R2 defect) through the
+  # SAME checker must be rejected.
+  python3 - "$VALUES" "$TMP/h1-public.yaml" "$HOP" "$PUBLIC" <<'PY'
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+d["llama-swap"]["config"]["peers"][sys.argv[3]]["models"] = [sys.argv[4]]
+yaml.safe_dump(d, open(sys.argv[2], "w"))
+PY
+  python3 "$TMP/h1.py" "$TMP/h1-public.yaml" "$HOP" >/dev/null 2>&1 \
+    && fail "H1 control: reverting models to the public id still passes the checker — the equality is vacuous"
+  # Mutant control 2: the D28/D35-era shape — the hop keeps its honest id but its
+  # proxy is re-pointed at another lane, so mechanical resolution now names a
+  # DIFFERENT served id. Proves the arm follows the proxy rather than matching a
+  # literal id list.
+  python3 - "$VALUES" "$TMP/h1-repoint.yaml" "$HOP" <<'PY'
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+hop = d["llama-swap"]["config"]["peers"][sys.argv[3]]
+hop["proxy"] = "http://gpu-radiance-i4r.default.svc.cluster.local:8000"
+yaml.safe_dump(d, open(sys.argv[2], "w"))
+back = yaml.safe_load(open(sys.argv[2], encoding="utf8"))
+assert back["llama-swap"]["config"]["peers"][sys.argv[3]]["proxy"].endswith("gpu-radiance-i4r.default.svc.cluster.local:8000") \
+    or "gpu-radiance-i4r" in back["llama-swap"]["config"]["peers"][sys.argv[3]]["proxy"], "plant did not land"
+PY
+  python3 "$TMP/h1.py" "$TMP/h1-repoint.yaml" "$HOP" >/dev/null 2>&1 \
+    && fail "H1 control: a hop advertising the long-context id behind the i4r lane's proxy still passes — the arm does not follow the proxy"
+  ok "H1[AC1]: peers.$HOP.models == [the served id of the release its proxy addresses] (public-id revert and proxy-repoint both caught by the same checker)"
+fi
+
+# --- H2: evidence conformance + append-only history (AC2) + the D26 laws ---------------
+if want h2; then
+  rc=0; python3 "$TMP/h2.py" "$VALUES" "$HOP_EVIDENCE" "$EVIDENCE" "$HOP" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    fail "H2[AC2]: the values hop and its evidence file do not conform (models_must_include is the present-tense served id [$SERVED], models_allowed is the UNION of models_states, and the retirement record $EVIDENCE keeps the appended [$SERVED] state beside the historical [$PUBLIC] one — the file's own law is 'conform values to evidence, never the reverse', and models_states is append-only history)"
+  fi
+  # h2_control NAME VALUES HOP_EV REC_EV LEG — a mutant pair must be REJECTED, and
+  # by the leg its plant targets: a control that trips some other leg proves nothing
+  # about the law it was written for (the cf178-checklist-law M1 lesson).
+  h2_control() {
+    local name="$1" v="$2" e="$3" r="$4" leg="$5" out rc=0
+    out=$(python3 "$TMP/h2.py" "$v" "$e" "$r" "$HOP" 2>&1) || rc=$?
+    [ "$rc" -ne 0 ] || fail "H2 control: $name still passes the conformance checker — that leg is vacuous"
+    printf '%s' "$out" | grep -q "LEG $leg" \
+      || { printf '%s\n' "$out" >&2; fail "H2 control: $name was rejected for the wrong reason (want LEG $leg) — the plant no longer isolates its leg"; }
+    ok "H2 control: $name rejected, naming LEG $leg"
+  }
+  # Plants: YAML-mutated COPIES, mutated and land-asserted SEMANTICALLY (a moved
+  # comment or re-indent must never be able to un-arm a control the way a textual
+  # anchor can), then handed to the same checker the live arm ran.
+  python3 - "$EVIDENCE" "$HOP_EVIDENCE" "$TMP" <<'PY' || fail "H2 plants: a models_states/models_allowed shape moved — the controls cannot be built honestly (details above)"
+import sys
+from pathlib import Path
+
+import yaml
+
+rec, lane, tmp = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+PUB = "qwen3.8-flash-next-radiance"
+SRV = PUB + "-long-context"
+
+
+def plant_rec(name, states, allowed):
+    doc = yaml.safe_load(open(rec, encoding="utf8"))
+    doc["radiance"]["models_states"] = states
+    doc["radiance"]["models_allowed"] = allowed
+    # Land-assert: the mutant must hold the shape the control targets, or the
+    # rejection below would prove nothing about that leg.
+    assert doc["radiance"]["models_states"] == states and doc["radiance"]["models_allowed"] == allowed, name
+    yaml.safe_dump(doc, open(tmp / name, "w", encoding="utf8"), sort_keys=True)
+
+
+# Collapse: the appended state substituted for history instead of joining it.
+plant_rec("h2-collapse.yaml", [[PUB]], [PUB, SRV])
+# Union breach: the retired id dropped from models_allowed, history left in place.
+plant_rec("h2-nounion.yaml", [[PUB], [SRV]], [SRV])
+# History rewritten in place: both states name the served id.
+plant_rec("h2-history.yaml", [[SRV], [SRV]], [PUB, SRV])
+
+
+def plant_lane(name, mutate):
+    doc = yaml.safe_load(open(lane, encoding="utf8"))
+    before = yaml.safe_dump(doc, sort_keys=True)
+    mutate(doc)
+    assert yaml.safe_dump(doc, sort_keys=True) != before, f"{name}: the plant changed nothing — the anchor moved"
+    yaml.safe_dump(doc, open(tmp / name, "w", encoding="utf8"), sort_keys=True)
+
+
+def lane_two_id_present(doc):
+    doc["radiance-long-context"]["models_must_include"] = [PUB, SRV]
+    doc["radiance-long-context"]["models_states"] = [[PUB], [PUB, SRV]]
+    doc["radiance-long-context"]["models_allowed"] = [PUB, SRV]
+
+
+plant_lane("h2-lane-two-id.yaml", lane_two_id_present)
+PY
+  h2_control "record models_states collapsed to one entry" "$VALUES" "$HOP_EVIDENCE" "$TMP/h2-collapse.yaml" append-only
+  h2_control "record models_allowed narrowed to the present id" "$VALUES" "$HOP_EVIDENCE" "$TMP/h2-nounion.yaml" union
+  h2_control "record first models_states entry rewritten" "$VALUES" "$HOP_EVIDENCE" "$TMP/h2-history.yaml" history-first
+  # Plant 4: the lane file rewritten so its present tense is a two-id row — the
+  # exact shape cf-178 ruling 4 / D26 closed. The values hop is untouched, so a
+  # checker that only compared hop-vs-union would still pass it.
+  h2_control "lane evidence present tense widened to two ids" "$VALUES" "$TMP/h2-lane-two-id.yaml" "$EVIDENCE" present-tense
+  # Plant 5: the hop advertising the retired+served union (the D26 negative).
+  python3 - "$VALUES" "$TMP/h2-union-hop.yaml" "$HOP" "$PUBLIC" "$SERVED" <<'PY' || fail "H2 plant 5: the values hop moved shape — the two-id control cannot be built"
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+d["llama-swap"]["config"]["peers"][sys.argv[3]]["models"] = [sys.argv[4], sys.argv[5]]
+yaml.safe_dump(d, open(sys.argv[2], "w", encoding="utf8"))
+back = yaml.safe_load(open(sys.argv[2], encoding="utf8"))
+assert back["llama-swap"]["config"]["peers"][sys.argv[3]]["models"] == [sys.argv[4], sys.argv[5]], "plant did not land"
+PY
+  h2_control "hop advertising the retired+served union" "$TMP/h2-union-hop.yaml" "$HOP_EVIDENCE" "$EVIDENCE" present-tense
+  # Plant 6: the hop advertising the retired id alone — history read as present.
+  python3 - "$VALUES" "$TMP/h2-retired-hop.yaml" "$HOP" "$PUBLIC" <<'PY' || fail "H2 plant 6: the values hop moved shape — the retired-id control cannot be built"
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+d["llama-swap"]["config"]["peers"][sys.argv[3]]["models"] = [sys.argv[4]]
+yaml.safe_dump(d, open(sys.argv[2], "w", encoding="utf8"))
+back = yaml.safe_load(open(sys.argv[2], encoding="utf8"))
+assert back["llama-swap"]["config"]["peers"][sys.argv[3]]["models"] == [sys.argv[4]], "plant did not land"
+PY
+  h2_control "hop advertising the retired id alone" "$TMP/h2-retired-hop.yaml" "$HOP_EVIDENCE" "$EVIDENCE" present-tense
+  ok "H2[AC2]: present tense == models_must_include (one id); allowed == union of states on the live hop AND the retirement record; values equals a sanctioned state; record keeps >= 2 states with the historical first entry intact (six plant controls each rejected by their own leg)"
+fi
+
+# --- H3: golden <-> values locality for the hop (AC3/AC4 gate) + D35 topology ---------
+if want h3; then
+  python3 "$TMP/h3.py" "$VALUES" "$GOLDEN" "$HOP" "$RETIRED" "$SERVED" \
+    || fail "H3[AC3/AC4]: the golden gpu.config.yaml is out of lockstep with the values hop, or the cf-178 D35 topology moved (green HOLD today; catches a mid-edit state where only ONE side moved — a hand-edited golden or a forgotten re-capture — and a one-sided re-add of the retired peers.$RETIRED hop)"
+  # Control 1: a golden copy with models advanced but proxy left stale — the
+  # exact partial edit — must be caught by the same checker.
+  python3 - "$VALUES" "$GOLDEN" "$TMP/h3-partial.yaml" "$HOP" <<'PY'
+import sys, yaml, copy
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+hop = d["llama-swap"]["config"]["peers"][sys.argv[4]]
+g2 = copy.deepcopy(yaml.safe_load(open(sys.argv[2], encoding="utf8")))
+g2["peers"][sys.argv[4]]["models"] = ["qwen3.8-flash-next-radiance-tp1"]
+g2["peers"][sys.argv[4]]["proxy"] = "http://gpu-radiance-i4r.default.svc.cluster.local:8000"
+assert hop["models"] != g2["peers"][sys.argv[4]]["models"], "plant is a no-op — the hop already holds it"
+yaml.safe_dump(g2, open(sys.argv[3], "w"))
+PY
+  python3 "$TMP/h3.py" "$VALUES" "$TMP/h3-partial.yaml" "$HOP" "$RETIRED" "$SERVED" >/dev/null 2>&1 \
+    && fail "H3 control: a golden with models changed but proxy stale passes — the locality arm is vacuous"
+  # Control 2: the retired hop re-added to the VALUES side only (the one-sided
+  # shape a dev commit would make) — must be refused, naming the retirement leg.
+  python3 - "$VALUES" "$TMP/h3-values-readd.yaml" "$HOP" "$RETIRED" <<'PY' || fail "H3 plant 2: the values peers moved shape — the re-add control cannot be built"
+import sys, yaml, copy
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+peers = d["llama-swap"]["config"]["peers"]
+assert sys.argv[4] not in peers, "the retired hop is already present — this control is obsolete"
+peers[sys.argv[4]] = copy.deepcopy(peers[sys.argv[3]])
+back = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+yaml.safe_dump(d, open(sys.argv[2], "w", encoding="utf8"))
+assert sys.argv[4] in yaml.safe_load(open(sys.argv[2], encoding="utf8"))["llama-swap"]["config"]["peers"], "plant did not land"
+PY
+  out=$(python3 "$TMP/h3.py" "$TMP/h3-values-readd.yaml" "$GOLDEN" "$HOP" "$RETIRED" "$SERVED" 2>&1) \
+    && fail "H3 control: re-adding peers.$RETIRED to the values side still passes — the D35 absence leg is vacuous"
+  printf '%s' "$out" | grep -q "LEG retired-absent" \
+    || { printf '%s\n' "$out" >&2; fail "H3 control: the values re-add was rejected for the wrong reason (want LEG retired-absent)"; }
+  ok "H3 control: a one-sided re-add of the retired peers.$RETIRED hop is refused, naming LEG retired-absent"
+  # Control 3: the honest id's provider REMOVED (zero providers) — the mirror of
+  # the duplicate the ruling retired.
+  python3 - "$VALUES" "$TMP/h3-orphan.yaml" "$HOP" <<'PY' || fail "H3 plant 3: the values peers moved shape — the orphan control cannot be built"
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1], encoding="utf8"))
+del d["llama-swap"]["config"]["peers"][sys.argv[3]]
+yaml.safe_dump(d, open(sys.argv[2], "w", encoding="utf8"))
+assert sys.argv[3] not in yaml.safe_load(open(sys.argv[2], encoding="utf8"))["llama-swap"]["config"]["peers"], "plant did not land"
+PY
+  out=$(python3 "$TMP/h3.py" "$TMP/h3-orphan.yaml" "$GOLDEN" "$HOP" "$RETIRED" "$SERVED" 2>&1) \
+    && fail "H3 control: dropping the honest id's only provider still passes — the sole-provider leg is vacuous"
+  printf '%s' "$out" | grep -q "LEG sole-provider" \
+    || { printf '%s\n' "$out" >&2; fail "H3 control: the orphan was rejected for the wrong reason (want LEG sole-provider)"; }
+  ok "H3 control: removing the honest id's sole provider is refused, naming LEG sole-provider"
+  ok "H3[AC3/AC4]: golden peers.$HOP models+proxy+timeouts+filters equal the values hop, peers.$RETIRED is absent on both sides and $SERVED has exactly one provider (partial-edit, re-add and orphan controls each caught)"
+fi
+
+# --- H4: retired echo-only claim sweep (AC5) --------------------------------------------
+cat >"$TMP/h4.py" <<'PY'
+import re, sys
+# The falsified premise (R2: the engine CHECKS the requested name) may survive
+# only inside a dated history bracket marked superseded/record — the D28
+# bracket precedent C03 follows. A bare present-tense claim anywhere else
+# re-asserts the lie that killed the route across two repoints.
+for path in sys.argv[1:]:
+    text = open(path, encoding="utf8").read()
+    for m in re.finditer(r"echo[\s#>*`\-]{0,4}only", text, re.I):
+        start = text.rfind("[20", 0, m.start())
+        end = text.find("]", m.end())
+        bracket = text[start:end] if 0 <= start < end else ""
+        if not (bracket and re.search(r"20\d\d-\d\d-\d\d", bracket)
+                and re.search(r"(?i)superseded|record", bracket)):
+            line = text.count("\n", 0, m.start()) + 1
+            print(f"{path}:{line}: echo-only claim outside a dated superseded/record bracket (context {bracket[:90]!r})")
+            sys.exit(1)
+print("h4-ok")
+PY
+if want h4; then
+  python3 "$TMP/h4.py" "$VALUES" "$EVIDENCE" \
+    || fail "H4[AC5]: an ECHO-ONLY assertion survives outside a dated superseded-history bracket (green HOLD today inside the dated D35 brackets; C03's rewrite must keep every survivor bracketed-dated-marked and put the honest-id rule in the live text)"
+  # Control: plant a bare (unbracketed) claim — the sweep must bite.
+  cp "$EVIDENCE" "$TMP/h4-plant.yaml"
+  printf '# the engine treats the request model field as echo-only\n' >>"$TMP/h4-plant.yaml"
+  python3 "$TMP/h4.py" "$TMP/h4-plant.yaml" >/dev/null 2>&1 \
+    && fail "H4 control: a planted bare echo-only line escapes the sweep — vacuous"
+  ok "H4[AC5]: no bare echo-only claim outside a dated superseded/record bracket (planted-sentence control caught)"
+fi
+
+# --- H5: C03 -> C04 contract: both ids stay declared in the catalog ---------------------
+# .opencode/opencode.jsonc is hand-managed and C03 never edits it. The alias
+# table C04 builds and the loud-refusal design both need the two rows: the
+# served id (alias winner resolves) and the retired public id (so the retired
+# route fails loudly at the router, not mysteriously at the client).
+if want h5; then
+  rc=0
+  node -e '
+    const fs = require("fs");
+    const o = eval("(" + fs.readFileSync(process.argv[1], "utf8") + ")");
+    const provs = o.providerMetas || o.providers;
+    const m = provs["gpu-ai"].models;
+    const missing = process.argv.slice(2).filter(k => !m[k]);
+    if (missing.length) { console.log("missing gpu-ai catalog rows: " + missing.join(", ")); process.exit(1); }
+    console.log("h5-ok");
+  ' "$CATALOG" "$SERVED" "$PUBLIC" >"$TMP/h5.log" 2>&1 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    cat "$TMP/h5.log" >&2 || true
+    fail "H5[C03->C04]: the gpu-ai catalog no longer declares both $SERVED and $PUBLIC (JSONC evaluated as an object literal, the M3 method) — both stay declared; a chunk that touched this hand-managed file broke the contract"
+  fi
+  ok "H5[C03->C04]: .opencode/opencode.jsonc declares both the served long-context id and the retired public id under providers.gpu-ai"
+fi
+
+# --- H6: disjoint-surface freeze for the whole ticket (AC7) ------------------------------
+# Per-chunk diff attribution is the scope gates' job (gate t14 / agents-md c7 /
+# rulesync c8, run with CHUNK_BASE by the coord). What belongs in C03's own
+# suite is the invariant that stays true ticket-long: the files C03 must not
+# touch — and that no other cf-178 chunk owns either — are byte-unchanged vs
+# the branch base. .agents/loops/** and .rulesync/** are deliberately absent
+# here: C07 and C02/C04/C05 own legitimate edits there.
+if want h6; then
+  protected=(
+    "charts/radiance"
+    "services/gpu-ai"
+    ".opencode/opencode.jsonc"
+    "charts/llama-swap/values.yaml"
+    "charts/llama-swap/templates"
+    "charts/llama-swap/tests/golden/gpu-ai.config.yaml"
+    "charts/llama-swap/tests/evidence/radiance-long-context-peers-expected.yaml"
+    "charts/llama-swap/tests/evidence/radiance-i4r-peers-expected.yaml"
+  )
+  # ONE admitted path inside the charts/radiance freeze, named file for file:
+  # that chart's own suite READS the retired hop's evidence file — its anchor is
+  # charts/radiance/tests/radiance_testlib.py:66 RAD_PEERS_EVIDENCE, which points
+  # at charts/llama-swap/tests/evidence/radiance-peers-expected.yaml (do not
+  # confuse it with the llama-swap chart's own RADIANCE_PEERS_EVIDENCE in
+  # charts/llama-swap/tests/llama_swap_testlib.py, the loader that validates the
+  # same file) — so ruling 4's RE-PIN forces a re-pin of its served-id arm.
+  # The leg below still freezes every other byte under charts/radiance, so the
+  # admit is one file wide, not a directory exemption.
+  admitted="charts/radiance/tests/test_peers_stability.py"
+  dirty=$(git diff --name-only "$BASE" -- "${protected[@]}" | grep -v "^$admitted$" || true)
+  [ -z "$dirty" ] || { printf '%s\n' "$dirty" >&2; fail "H6[AC7]: a protected read-only surface moved since $BASE — the radiance lanes' RADIANCE_SERVED_IDs and the sibling chart/golden/evidence files are correct as they stand (the hop was the defect); nothing in this ticket edits them"; }
+  rad_extra=$(git diff --name-only "$BASE" -- charts/radiance/tests | grep -v "^$admitted$" || true)
+  [ -z "$rad_extra" ] || { printf '%s\n' "$rad_extra" >&2; fail "H6[AC7]: charts/radiance/tests moved beyond the one admitted evidence-consumption arm ($admitted) — the radiance chart suite has no other reason to change in this ticket"; }
+  [ -f "$admitted" ] || fail "H6[AC7]: the admitted arm $admitted no longer exists — the admit names a dead path and the freeze above would not catch its loss"
+  touched=$(git diff --name-only "$BASE" -- "$VALUES" "$EVIDENCE" "$GOLDEN" | tr '\n' ' ')
+  printf 'info: C03-owned paths already changed vs base: %s\n' "${touched:-none (chunk not run yet)}"
+  ok "H6[AC7]: charts/radiance (bar the one admitted evidence-consumption arm $admitted), services/gpu-ai, the hand-managed catalog, the chart values/templates, the gpu-ai golden and the sibling evidence files are byte-unchanged vs $BASE"
+fi
+
+# --- H7: the D26/D35 loader law — union, one present-tense id, and a marked retirement --
+ # DECISIONS D26 adjudicated that the BLOCKER was the loader's law, not the data:
+# `states[-1] == models_allowed` beside append-only history is satisfiable only by
+# a hop advertising retired id AND served id, which the honest-id law forbids. The
+# amendment moves models_allowed to the union of every state and enforces the
+# present tense separately. DECISIONS D35 then retired the hop whose loader first
+# carried that law, and made the marker on its evidence file the thing that keeps
+# the file from being read as a live spec again. The static arms above cannot see
+# either law — only the loaders enforce them — so this arm drives the REAL ones
+# (charts/llama-swap/tests/llama_swap_testlib.py) over fabricated copies in $TMP,
+# two-sided: the shipped fixtures must load, every breach must be refused, and each
+# plant is land-asserted so a moved anchor breaks the run instead of greening it.
+if want h7; then
+  python3 - "$TMP" "$HOP" <<'PY' || fail "H7[D26/D35]: the radiance evidence loaders do not enforce the amended law and the retirement marker (details above)"
+import copy
+import sys
+from pathlib import Path
+
+tmp = Path(sys.argv[1])
+hop_key = sys.argv[2]
+sys.path.insert(0, "charts/llama-swap/tests")
+import llama_swap_testlib as L   # import-only: these loaders parse YAML — no helm, no network
+
+PUB = "qwen3.8-flash-next-radiance"
+SRV = "qwen3.8-flash-next-radiance-long-context"
+
+live = L.radiance_peers_evidence()   # the retirement record must load under the amended law
+assert live["peer_retired"] is True, f"the record is not marked retired: {live.get('peer_retired')!r}"
+assert live["retired_provided_by"] == hop_key, f"the record names {live['retired_provided_by']!r}, want {hop_key}"
+assert live["models_must_include"] == [SRV], f"present tense is {live['models_must_include']!r}"
+assert set(live["models_allowed"]) == {PUB, SRV}, f"union is {live['models_allowed']!r}"
+assert live["models_states"][0] == [PUB] and live["models_states"][-1] == [SRV], live["models_states"]
+
+lane_ev = L.radiance_lane_peers_evidence(hop_key)
+assert lane_ev["models_must_include"] == [SRV], lane_ev["models_must_include"]
+assert L.expected_radiance_lane_peer(lane_ev, [SRV])["models"] == [SRV], "the present-tense value must build"
+
+# The door D26 closed, tested from both sides on the LIVE lane loader. The first
+# three rows hand the builder a bad models list against the shipped evidence; the
+# fourth hands it a two-id present-tense FIELD of its own — a fixture the loader
+# refuses, so it is unreachable except through a bypass — and demands the refusal
+# anyway, because "one hop, one served id" must not depend on what the evidence
+# happens to say.
+permissive = dict(lane_ev, models_must_include=[PUB, SRV], models_states=[[PUB], [PUB, SRV]],
+                  models_allowed=[PUB, SRV])
+for ev_case, bad, why in (
+        (lane_ev, [PUB, SRV], "a retired+served union against the shipped lane evidence"),
+        (lane_ev, [PUB], "the retired id standing in as the present tense"),
+        (lane_ev, [SRV, SRV], "a duplicated served id"),
+        (permissive, [PUB, SRV], "a two-id hop against permissive evidence")):
+    try:
+        L.expected_radiance_lane_peer(ev_case, bad)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError(f"expected_radiance_lane_peer accepted {bad} — {why}")
+
+import yaml
+record_raw = Path(L.RADIANCE_PEERS_EVIDENCE).read_text()
+lane_raw = (Path(L.TESTS_DIR) / "evidence" / f"{hop_key}-peers-expected.yaml").read_text()
+
+
+def breached(name, raw, top_key, mutate, load):
+    """Plant a breach in a COPY, land-assert the copy holds it, and require the
+    loader to refuse it. `load` re-points the loader at the planted file."""
+    doc = yaml.safe_load(raw)
+    before = copy.deepcopy(doc[top_key])
+    mutate(doc[top_key])
+    assert doc[top_key] != before, f"{name}: the plant changed nothing — the anchor moved"
+    path = tmp / name
+    path.write_text(yaml.safe_dump(doc, sort_keys=True))
+    assert yaml.safe_load(path.read_text())[top_key] == doc[top_key], \
+        f"{name}: the plant did not survive the YAML round-trip"
+    try:
+        load(path, doc)
+    except AssertionError:
+        return
+    raise AssertionError(f"{name}: the loader accepted a breached fixture — its leg is vacuous")
+
+
+def load_record(path, doc):
+    saved = L.RADIANCE_PEERS_EVIDENCE
+    L.RADIANCE_PEERS_EVIDENCE = path
+    try:
+        L.radiance_peers_evidence()
+    finally:
+        L.RADIANCE_PEERS_EVIDENCE = saved
+
+
+def load_lane(path, doc):
+    # radiance_lane_peers_evidence() derives its path from TESTS_DIR, so the
+    # planted file is served from a shadow dir holding nothing but it.
+    shadow = path.parent / ("shadow-" + path.stem)
+    (shadow / "evidence").mkdir(parents=True, exist_ok=True)
+    (shadow / "evidence" / f"{hop_key}-peers-expected.yaml").write_text(path.read_text())
+    saved = L.TESTS_DIR
+    L.TESTS_DIR = shadow
+    try:
+        L.radiance_lane_peers_evidence(hop_key)
+    finally:
+        L.TESTS_DIR = saved
+
+
+def drop_marker(ev):
+    ev.pop("peer_retired", None)
+
+
+def marker_without_authority(ev):
+    ev["retired_by"] = ""
+
+
+def allowed_not_union(ev):
+    ev["models_allowed"] = [SRV]
+
+
+def present_two_ids(ev):
+    ev["models_must_include"] = [PUB, SRV]
+
+
+def present_is_history(ev):
+    ev["models_must_include"] = [PUB]
+
+
+def present_moves_ahead(ev):
+    ev["models_must_include"] = ["qwen3.9-no-such-radiance"]
+
+
+for name, mut in (("h7-unmarked-record.yaml", drop_marker),
+                  ("h7-marker-no-authority.yaml", marker_without_authority),
+                  ("h7-record-allowed-not-union.yaml", allowed_not_union),
+                  ("h7-record-present-two-ids.yaml", present_two_ids),
+                  ("h7-record-present-is-history.yaml", present_is_history),
+                  ("h7-record-present-moves-ahead.yaml", present_moves_ahead)):
+    breached(name, record_raw, "radiance", mut, load_record)
+
+
+def lane_present_two_ids(ev):
+    ev["models_must_include"] = [PUB, SRV]
+    ev["models_states"] = [[PUB], [PUB, SRV]]
+    ev["models_allowed"] = [PUB, SRV]
+
+
+def lane_allowed_not_union(ev):
+    ev["models_allowed"] = list(ev["models_allowed"]) + ["qwen3.9-no-such-radiance"]
+
+
+def lane_newest_moves_ahead(ev):
+    ev["models_states"] = list(ev["models_states"]) + [["qwen3.9-no-such-radiance"]]
+
+
+def lane_marked_retired(ev):
+    # A retired hop cannot be read as a live spec: the lane loader refuses the
+    # marker, which is what keeps the record/live split from degrading.
+    ev["peer_retired"] = True
+
+
+for name, mut in (("h7-lane-present-two-ids.yaml", lane_present_two_ids),
+                  ("h7-lane-allowed-not-union.yaml", lane_allowed_not_union),
+                  ("h7-lane-newest-moves-ahead.yaml", lane_newest_moves_ahead),
+                  ("h7-lane-marked-retired.yaml", lane_marked_retired)):
+    breached(name, lane_raw, hop_key, mut, load_lane)
+
+# D35's own two refusals, on a REAL peers subtree — the gpu golden, read as plain
+# YAML so this arm keeps its no-helm contract (H3 pins the values side statically,
+# test_peer_uniqueness.py and the parity legs pin the render).
+golden_peers = (L.golden_config("gpu").get("peers") or {})
+assert golden_peers, "the gpu golden carries no peers subtree — this arm would pass vacuously"
+L.retired_peer_absent(golden_peers, live)
+for why, mutate in (("the retired key re-added",
+                     lambda p: p.__setitem__("radiance", copy.deepcopy(p[hop_key]))),
+                    ("the sole provider removed", lambda p: p.pop(hop_key))):
+    fake = copy.deepcopy(golden_peers)
+    mutate(fake)
+    try:
+        L.retired_peer_absent(fake, live)
+    except AssertionError:
+        continue
+    raise AssertionError(f"retired_peer_absent accepted {why} — the D35 leg is vacuous")
+
+# And the invariant that made the retirement necessary, on the same subtree:
+# a duplicated provider is what the pinned router cannot resolve.
+dupe = copy.deepcopy(golden_peers)
+dupe["radiance"] = copy.deepcopy(dupe[hop_key])
+assert L.duplicate_peer_models(dupe), "the duplicate the re-add creates is not flagged — the D36 checker is vacuous"
+assert not L.duplicate_peer_models(golden_peers), "the shipped golden already carries a duplicate provider"
+print("h7-ok")
+PY
+  ok "H7[D26/D35]: the record loader requires peer_retired + its authority and still enforces allowed == union(models_states) with a one-id present tense equal to the newest state; the lane loader enforces the same laws and refuses a retired marker; expected_radiance_lane_peer rejects a retired-id, a retired+served-union and a repeated-id current value (one of them against permissive evidence); retired_peer_absent refuses the re-added hop and a provider-less honest id, and duplicate_peer_models flags the duplicate the re-add creates (six record plants, four lane plants, two topology plants and one uniqueness plant, each refused)"
+fi
+
+printf 'PASS: cf-178 C03 radiance-hop honesty checks (%d ok)\n' "$checks"

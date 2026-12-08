@@ -128,7 +128,7 @@
 # Usage (harness conventions from tests/agent-board-coord/rulesync-surface.sh):
 #   bash tests/agent-board-coord/gate.sh                # t1..t20
 #   bash tests/agent-board-coord/gate.sh t4 t9          # subset
-#   CHUNK_BASE=<pre-chunk commit> bash tests/agent-board-coord/gate.sh  # for the BASE-relative guards
+#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/agent-board-coord/gate.sh  # the BASE-relative guards require a base
 # Chunk bases: C02-era guards ran 0ed96ed99/a42dc2896/87617353a; round-2
 # (C03) per-chunk base is 72500166a — t12/t15/t17 freeze against that base's
 # shipped round-1 content, t14 scopes the C03 delta, t18/t19 + strengthened
@@ -154,7 +154,19 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BASE="${CHUNK_BASE:-HEAD}"
+# CHUNK_BASE is the range this suite grades (the honest-input law coord-inwork
+# i4 shipped). A HEAD default is not a neutral choice: `git diff --name-only HEAD`
+# is empty for every committed file, so t14's scope union collapses to the
+# untracked set, t12's agents-sync byte freeze compares each file against
+# itself, and t17 takes its committed branch. All three then report green having
+# read nothing — a false green, worse than the false red it hides. Exit 2 is
+# this suite's harness-fault code (the unresolvable-ref check below already
+# returns it), so a missing input can never be mistaken for a code regression.
+if [ -z "${CHUNK_BASE:-}" ]; then
+  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. t14's scope set, t12's agents-sync byte freeze and t17's forms ladder all diff \$CHUNK_BASE..HEAD, and the HEAD default makes that diff empty for every committed file: each passes because it saw no change at all. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/agent-board-coord/gate.sh" >&2
+  exit 2
+fi
+BASE="$CHUNK_BASE"
 git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 \
   || { echo "harness: CHUNK_BASE '$BASE' is not a commit in this repo" >&2; exit 2; }
 
@@ -1041,6 +1053,12 @@ fi
 # agents-md.sh c7 leg pins that); the file's needs-scoped C19 gate bytes stay
 # owned by forgejo-main-sync.sh t3. A future real edit joins with its own era
 # admit.
+# cf-178 C04 (2026-12-07, agent-test): .agents/plans/templates/STATE.json joins
+# as an EXACT path, on the cf-140 C05 templates/PLAN.md precedent. This is a
+# SCOPE admit only — it says the blank boilerplate's new kickoff.* keys are a
+# legitimate changed path of this ticket (AC5). It exempts no content: the
+# template's shape is policed by tests/cf178-model-routes R5, which parses the
+# file and requires kickoff.session_model plus the four resolved_models keys.
 if want t14; then
   { git diff --name-only "$BASE" || true; git ls-files --others --exclude-standard; } | sort -u >"$TMP/changed.txt"
   while IFS= read -r p; do
@@ -1132,16 +1150,18 @@ if want t14; then
       .agents/plans/2026-11-07-bug-question-notify-instance-fanout.md|\
       .agents/plans/2026/2026-11-cf-140-feat-agent-card-reconcile/*|\
       .agents/plans/templates/PLAN.md|\
+      .agents/plans/templates/STATE.json|\
       .agents/plans/2026/2026-11-cf-160-feat-move-gpus-to-gpu-cluster/*|\
       .agents/plans/2026/2026-11-cf-161-chore-update-radiance/*|\
       .agents/plans/2026/2026-12-cf-168-feat-cards-top-of-lists/*|\
+      .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/*|\
       services/proxy-local/prod/values.yaml|services/proxy-remote/prod/values.yaml|\
       .github/workflows/llama-swap-tools-tests.yaml|\
       .agents/notes/radiance-multi-instance-roster.md|\
       .agents/notes/radiance-q27-boot.md|.agents/notes/radiance-host-tuning.md|\
       .gitignore|package.json|package-lock.json|tsconfig.opencode.json|\
       .opencode/plugin/package.json|.opencode/plugin/pipeline-locks/*) : ;;
-      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit)" ;;
+      *) fail "t14: path outside the ticket's Files in scope: $p (base: $BASE, C02 AC4 + C03 AC5 scope + cf-52 + tests-edit-perms D4/D9 + cf-58 + cf-75 + cf-86 + cf-90 + cf-96 C09 coder-template + cf-96 C11 T5 container-creation-skill + cf-96 final-sweep role-research-skill + cf-124 plan-folder admit + cf-143 radiance-serving admits + cf-55 chart-half admits + cf-140 C20 admits + cf-140 C05 templates/PLAN.md admit + cf-160 relocated-fleet admits + cf-161 plan-folder admit + cf-159 C28 push-argocd comment-only admit + cf-178 plan-folder admit + cf-178 C04 templates/STATE.json scope admit)" ;;
     esac
   done <"$TMP/changed.txt"
   ok "t14: changed paths limited to the ticket's Files in scope, round-2 surfaces, the cf-52 coord-pair widening, the tests-edit-perms D4/D9 widening (three 2026-10-bug-* folders), the kickoff-mints scripts/* admit, the cf-58 agent-surface widening, the cf-75 skill/plugin/gates/review/plan-and-result admits, the cf-75/cf-85/cf-72/board-tick-cleanup own-folder admits, the cf-86 plan-folder/serving-files/docs/image-build-surface admits, the cf-90 folder/provision-skill/role-plan/role-deploy admits, the cf-96 plan-folder + C09 coder-template + C11 T5 container-creation + final-sweep role-research-skill admits, the cf-106 own-folder admit, the cf-123 own-folder admit, the cf-124 own-folder admit, the cf-126 own-folder + C06-round-3 artifact admits (.openchamber/project.json + the canonical fixture, D37), the cf-143 own-folder + new-chart-trees/vllm-tests-era/ render-workflows/radiance-docs admits, and the cf-55 own-folder + chart-half admits (Forgejo release builder, deleted GitHub twin, C04 infra values, helm-chart-creation skill, renovate-mcp comment truth) + the cf-55 fix-round directory admits (charts/forgejo-runner, containers/forgejo-runner) + the cf-123 own-folder admit (bug-board-preload-lean-consumer) + the cf-55 round-4/C09 per-file admits (the three regenerated drift-trio Chart.locks + the two traefik values files, D51-Q1/Q3) + the cf-55 round-4/C12 admit (the renovate workflow's -full image+env pair behind the digest gate, D49, dev 93cb79107) the cf-140 C20 admits (.gitignore, npm surface package.json + package-lock.json, tsconfig.opencode.json, scoped .opencode/plugin/package.json, pipeline-locks type-widening cast) + the cf-159 C28 push-argocd comment-only admit (the build-charts.yaml re-cite, comment-only per the agents-md.sh c7 pin) (whole-ticket scope union; base: $BASE)"
@@ -1277,6 +1297,15 @@ API = [{"action": "shell", "resource": "opencode api get /api/session*", "effect
        {"action": "shell", "resource": "opencode api patch /api/session/*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api post /api/session*", "effect": "allow"},
        {"action": "shell", "resource": "opencode api post /api/session/*", "effect": "allow"}]
+# cf-178 C05 ruling 10 / OQ-22: the two rows that make the git credential the
+# push already uses reachable. Admitted as EXACT strings, never as a class — a
+# widened `curl *`, a second host or any other repo path is still an unadmitted
+# row and lands in `others` below. `git credential fill*` is matched by the
+# existing `git ` prefix filter, so it needs no `others` exemption; it is pinned
+# here by count and effect like the curl row, because its position is what makes
+# it effective under last-match-wins.
+PR_CURL = "curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*"
+PR_CRED = "git credential fill*"
 errs = []
 if perms and perms[0] != {"action": "*", "resource": "*", "effect": "deny"}:
     errs.append("deny-baseline first rule changed")
@@ -1316,8 +1345,23 @@ others = [p.get("resource") for p in perms if p.get("action") == "shell"
           and not str(p.get("resource", "")).startswith(("opencode api", "git "))
           and p.get("resource") != "*"
           and p.get("resource") not in SANCTIONED_SCRIPTS
-          and p.get("resource") != "date *"
+          and p.get("resource") not in ("date *", PR_CURL)
           and not (p.get("resource") in ("ls", "ls *", "pwd", "pwd *") and p.get("effect") == "allow")]
+pr_rows = [q for q in perms if q.get("action") == "shell" and q.get("resource") in (PR_CURL, PR_CRED)]
+if cls == "pr":
+    for want_row in (PR_CURL, PR_CRED):
+        hit = [q for q in perms if q.get("action") == "shell" and q.get("resource") == want_row]
+        if len(hit) != 1:
+            errs.append(f"class pr carries {len(hit)} copies of {want_row}, want exactly one (ruling 10 admits these two rows and nothing else)")
+        elif hit[0].get("effect") != "allow":
+            errs.append(f"class pr's {want_row} effect is {hit[0].get('effect')!r}, want allow")
+    base = next((i for i, q in enumerate(perms) if q.get("action") == "shell" and q.get("resource") == "*"), None)
+    if base is not None:
+        for q in pr_rows:
+            if perms.index(q) < base:
+                errs.append(f"ruling-10 row {q.get('resource')} sits BEFORE the shell '*' baseline at {base} — last-match-wins makes it dead code")
+elif pr_rows:
+    errs.append(f"class local carries a ruling-10 HTTP/credential row ({[q.get('resource') for q in pr_rows]}) — the -local lane never pushes and holds no HTTP grant")
 if others:
     errs.append(f"non-API non-git shell rows present: {others} (coord shell surface = the two API allows + the sanctioned scoped-read family (mint, origin, preload-probe, date) + the four cf-88 diagnostic allows (ls, ls *, pwd, pwd * — the ls row deduped, serving C01's grant duty and the cf-88 pair) + the git block + the ask baseline, nothing more)")
 # 2026-10-27 date-grant re-pin: the kickoff in-work mark embeds

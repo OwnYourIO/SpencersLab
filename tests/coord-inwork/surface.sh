@@ -104,20 +104,32 @@
 # c18, agents-md.sh, tests/pipeline-models/surface.sh). i6 carries the
 # six-family pairs. i7 pins the role-coord contract edits (C03 Git section +
 # alias convention, C05 stage-gate citation, and the no-shell claim's
-# removal). Red posture: i4/i6/i7 red before C03 (family files absent), i7
-# partially red until C05 (stage-gate bullet) — between-chunks red is by
-# design; i1/i2/i3/i5 stay green HOLD.
+# removal). Red posture: none — C03 and C05 have landed, so every arm is a live
+# contract and a red here is a regression, not a between-chunks state.
 #
-# Usage:
-#   bash tests/coord-inwork/surface.sh           # i1..i9
-#   bash tests/coord-inwork/surface.sh i4 i7     # subset
+# Usage (CHUNK_BASE is REQUIRED, see the guard below):
+#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/coord-inwork/surface.sh
+#   env CHUNK_BASE=$(git merge-base main HEAD) bash tests/coord-inwork/surface.sh i4 i7
 # cf-124 C05 adds i9 (captured-sessionID mark keying) — cf-124 chunk Commands
 # select i1 i2 i3 i5 i6 i7 i8 i9 (never whole, so i4's pre-existing red stays
 # outside every cf-124 bar and keeps its verbatim message).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-BASE="${CHUNK_BASE:-HEAD}"
+# CHUNK_BASE is the range this suite grades. Defaulting it to HEAD silently
+# changes what two legs mean: `git diff HEAD -- f` is empty for every committed
+# file, so i5's byte freeze passes without looking at anything, and i4's
+# line-level twin switches from "this file is mid-flight, the absolute presence
+# pin guards it" to "this file is committed, so the literal block must sit at
+# the pinned position". A bare run therefore reported a mix of vacuous greens
+# and one red that blamed the tree for the harness's missing input. Exit 2 is
+# this suite's harness-fault code (same as an unresolvable ref), so a missing
+# input can never be read as a code regression.
+if [ -z "${CHUNK_BASE:-}" ]; then
+  echo "harness: CHUNK_BASE is unset — refusing to report a verdict. The scope legs diff against it, and the HEAD default makes every committed file look unchanged: i5's byte freeze would pass without looking and i4's line-level twin would silently switch to its committed posture. Run it with a base, e.g.: env CHUNK_BASE=\$(git merge-base main HEAD) bash tests/coord-inwork/surface.sh" >&2
+  exit 2
+fi
+BASE="$CHUNK_BASE"
 git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1 \
   || { echo "harness: CHUNK_BASE '$BASE' is not a commit in this repo" >&2; exit 2; }
 
@@ -358,12 +370,33 @@ diag_rows = [p.get("resource") for p in perms if p.get("action") == "shell"
 if diag_rows != ["ls", "ls *", "pwd", "pwd *"]:
     errs.append(f"diagnostic shell rows are {diag_rows}, want exactly ls, ls *, pwd, pwd * in order (the cf-88 union posture)")
 SANCTIONED_SCRIPTS = tuple(SCRIPTS)
+# cf-178 C05 ruling 10 / OQ-22: admitted as EXACT strings, never as a class. A
+# widened `curl *`, a second host or any other repo path still lands in `others`.
+# `git credential fill*` is already covered by the `git ` prefix filter, so it is
+# pinned below by count/effect/position rather than by an `others` exemption.
+PR_CURL = "curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*"
+PR_CRED = "git credential fill*"
 others = [p.get("resource") for p in perms if p.get("action") == "shell"
           and not str(p.get("resource", "")).startswith(("opencode api", "git "))
           and p.get("resource") != "*"
           and p.get("resource") not in SANCTIONED_SCRIPTS
-          and p.get("resource") != "date *"
+          and p.get("resource") not in ("date *", PR_CURL)
           and not (p.get("resource") in ("ls", "ls *", "pwd", "pwd *") and p.get("effect") == "allow")]
+pr_rows = [q for q in perms if q.get("action") == "shell" and q.get("resource") in (PR_CURL, PR_CRED)]
+if cls == "pr":
+    for want_row in (PR_CURL, PR_CRED):
+        hit = [q for q in perms if q.get("action") == "shell" and q.get("resource") == want_row]
+        if len(hit) != 1:
+            errs.append(f"class pr carries {len(hit)} copies of {want_row}, want exactly one (ruling 10 admits these two rows and nothing else)")
+        elif hit[0].get("effect") != "allow":
+            errs.append(f"class pr's {want_row} effect is {hit[0].get('effect')!r}, want allow")
+    base = next((i for i, q in enumerate(perms) if q.get("action") == "shell" and q.get("resource") == "*"), None)
+    if base is not None:
+        for q in pr_rows:
+            if perms.index(q) < base:
+                errs.append(f"ruling-10 row {q.get('resource')} sits BEFORE the shell '*' baseline at {base} — last-match-wins makes it dead code")
+elif pr_rows:
+    errs.append(f"class local carries a ruling-10 HTTP/credential row ({[q.get('resource') for q in pr_rows]}) — the -local lane never pushes and holds no HTTP grant")
 if others:
     errs.append(f"non-API non-git shell rows present: {others} (coord shell surface = the two API allows + the sanctioned scoped-read family (mint, origin, preload-probe, date) + the four cf-88 diagnostic allows (ls, ls *, pwd, pwd * — the ls row deduped, serving C01's grant duty and the cf-88 pair) + the git block + the ask baseline, nothing more)")
 # 2026-10-27 date-grant re-pin: the kickoff in-work mark embeds
@@ -492,8 +525,10 @@ for want in (WANT13,):  # the landed literal is the ONLY sanctioned form (see he
         break
 if not matched_end:
     print("the sanctioned literal family block (SHELL13: thirteen rows / thirty-nine lines, "
-          "post pair and warm interleaved — comments skipped) does not sit "
-          f"after the opencode '*' allow at the pinned position (want under indent '{ind}', got {lines[at:at + 30]})"); sys.exit(1)
+          "post pair and warm interleaved — comments skipped) does not sit DIRECTLY after "
+          "the opencode '*' allow at the pinned position — a ruling-10 curl/credential row "
+          "ahead of the family lands here with the family itself intact "
+          f"(want under indent '{ind}', got {lines[at:at + 30]})"); sys.exit(1)
 # cf-72 B-block re-pin (2026-10-29, card #72): after the matched sanctioned
 # block the only permitted continuation is comment lines (source tree only —
 # the rulesync YAML round-trip strips them from the generated mirror) plus
@@ -581,7 +616,29 @@ TAILS = [[T("git push*", "deny"), T("git *push*", "deny")],
          [T("git push*main*", "deny"), T("git * push *main*", "deny"), T("git * push", "deny"),
           T("git push -f*", "deny"), T("git push -P*", "deny"), T("git * push -f*", "deny"),
           T("git * push -P*", "deny")]]
-k = matched_end
+# cf-178 ruling 10 (narrowed by OQ-22): on the push-capable files the two rows
+# that make the git credential the push already uses reachable sit between the
+# sanctioned family and the git block — the pinned repo-scoped curl allow first,
+# then `git credential fill*`. Sanctioned as these exact rows, in this order,
+# one copy each, and only ahead of a tail that can push: the alias/-local tail
+# must still follow the family directly, because the -local lane never pushes
+# and holds no HTTP grant. Presence itself is pinned by cf178-pr-lane P4,
+# agent-board-coord gate t17 and agent-perms A12 — this leg pins only WHERE they
+# may sit. A third row, one of the two, or a reordering is not the gap and falls
+# through to the git-block walk, which reddens on it.
+GAP10 = [("curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*", "allow"),
+         ("git credential fill*", "allow")]
+def gap_row(pos, res, eff):
+    # The generator single-quotes the curl value and the source does not (rulesync's
+    # dumper quotes it; no WANT13/COMMON row needs quoting, so this gap is the only
+    # place the two trees spell the same row differently). Both spellings are the
+    # same sanctioned row; any other byte is not.
+    head = f"{ind}- action: shell"
+    return lines[pos:pos + 3] in ([head, f"{ind}  resource: {res}", f"{ind}  effect: {eff}"],
+                                  [head, f"{ind}  resource: '{res}'", f"{ind}  effect: {eff}"])
+k = noncomment(matched_end)
+gap10 = all(gap_row(k + 3 * n, res, eff) for n, (res, eff) in enumerate(GAP10))
+k += 3 * len(GAP10) if gap10 else 0
 gi = saw = 0
 chosen = None
 while k < len(lines):
@@ -604,6 +661,9 @@ while k < len(lines):
         k += 3 * len(chosen)
         continue
     break
+if gap10 and chosen is not TAILS[1]:
+    print("the ruling-10 curl/credential rows sit between the sanctioned family and the git block on a file whose push tail is the two-row alias/-local tail — class local never pushes and holds no HTTP grant")
+    sys.exit(1)
 if saw and (gi != len(COMMON) or chosen is None):
     print(f"the git block continues the shell surface but is truncated or reordered (matched {gi} of {len(COMMON)} shared rows, tail {'found' if chosen else 'missing'})"); sys.exit(1)
 PY
@@ -731,7 +791,7 @@ if want i4; then
     # old +6/-0 exact-delta twin died with the splice OR-form).
     if git diff --quiet "$BASE" -- "$f"; then
       python3 "$TMP/atpos.py" "$f" \
-        || fail "i4[C03]: $f has an empty diff vs $BASE but does not carry the thirteen-row literal shell allow family (SHELL13) airectly after the opencode '*' allow"
+        || fail "i4[C03]: $f has an empty diff vs $BASE and its pinned shell-allow block is not the sanctioned SEQUENCE — the thirteen-row literal family (SHELL13) directly after the opencode '*' allow, then the ruling-10 curl/credential gap pair (push-capable files only), then the git block; the atpos.py line above names the failing leg and the rows it found (a misplaced gap pair reads here even with the family intact)"
     fi
   done
   ok "i4[C03]: all twelve coord-family files carry the landed four-row scoped session API family at the pinned position, git-only additional shell rows, variant-correct rosters, and the plan-state/question/deny-baseline shapes; committed files additionally line-twinned at pinned position"
@@ -762,12 +822,77 @@ if want i5; then
              git ls-files --others --exclude-standard -- "${FREEZE_PATHS[@]}"; } \
            | sort -u \
            | grep -v -x -E -e '(\.rulesync|\.opencode)/skills/agents-sync/(SKILL\.md|references/(permissions|pipeline-overview|plan-and-result)\.md)' \
+           | grep -v -x -E -e '\.agents/plans/templates/STATE\.json' \
            || true )
   if [ -n "$moved" ]; then
     printf '%s\n' "$moved" >&2
-    fail "i5: a byte-frozen surface (task 1.6 list, minus the cf-58 and cf-75 departures) changed vs $BASE outside the agents-sync SKILL.md pair + references trio carve — fuser, the rest of agents-sync and templates stay untouched (D8/D12); the carved SKILL.md + permissions.md/pipeline-overview.md/plan-and-result.md four-file set is guarded by t12/A5 pair-equality (SKILL.md mirror integrity rides the generate --check arm — its rulesync transform is not verbatim); gates moved to validation-fix.sh at cf-75 C02"
+    fail "i5: a byte-frozen surface (task 1.6 list, minus the cf-58 and cf-75 departures) changed vs $BASE outside the agents-sync SKILL.md pair + references trio carve and the cf-178 C04 templates/STATE.json carve — fuser, the rest of agents-sync and the other templates files stay untouched (D8/D12); the carved SKILL.md + permissions.md/pipeline-overview.md/plan-and-result.md four-file set is guarded by t12/A5 pair-equality (SKILL.md mirror integrity rides the generate --check arm — its rulesync transform is not verbatim); gates moved to validation-fix.sh at cf-75 C02"
   fi
-  ok "i5: freeze set byte-unchanged vs $BASE (worktree included) except the agents-sync SKILL.md pair + references trio carve — fuser pairs, carve-excluded agents-sync internals, templates; gates/commands/AGENTS/rules/models left at the cf-58/cf-75 re-pins; carved four-file set guarded by t12 + agent-perms A5"
+  # The templates/STATE.json carve is SCOPE, not absolution, so it carries its own
+  # teeth: AC5 sanctions ADDING the kickoff slots and nothing else. The two parsed
+  # objects are compared — every base key outside `kickoff` must be unchanged, no
+  # existing kickoff key may change or vanish, only additions inside `kickoff` are
+  # allowed. An unauthorised edit to the boilerplate (a wave, a chunk row, a
+  # changed default) still reddens this arm, exactly as the freeze intended.
+  # The templates/STATE.json carve is SCOPE, not absolution, so it carries its own
+  # teeth. Comparing the two parsed objects is NOT enough on this branch: the base
+  # template has `kickoff: null`, so every "no base key changed" leg over kickoff
+  # is trivially true and a reviewer could plant an invented id in
+  # kickoff.session_model, delete resolved_models.context, and add a top-level key
+  # with all three passing (N3). The contract is therefore asserted from the SHAPE
+  # AC5 mandates -- kickoff is an object holding exactly session_model (null) and
+  # resolved_models (exactly route/plan/code/context, all null) -- and the key sets
+  # are compared in BOTH directions so removals, renames and additions all bite.
+  # A blank template carrying a real id is exactly the invented default the inherit
+  # ruling retired, so null-valued slots are the invariant, not a suggestion.
+  python3 - ".agents/plans/templates/STATE.json" "$BASE" <<'CARVEPY' \
+    || fail "i5[cf-178 C04 AC5]: the carved .agents/plans/templates/STATE.json violates the kickoff contract (reason above) — AC5 adds kickoff.session_model + kickoff.resolved_models{route,plan,code,context}, null-valued, and nothing else; tests/cf178-model-routes R5 parses the same file and R1 now sweeps it for id literals"
+import json, subprocess, sys
+path, base = sys.argv[1], sys.argv[2]
+shown = subprocess.run(["git", "show", base + ":" + path], capture_output=True, text=True)
+if shown.returncode != 0:
+    print("base has no " + path + " to compare against"); sys.exit(1)
+old = json.loads(shown.stdout)
+with open(path, encoding="utf8") as fh:
+    new = json.load(fh)
+bad = []
+for key, val in old.items():
+    if key == "kickoff":
+        continue
+    if key not in new:
+        bad.append("top-level key " + key + " removed or renamed")
+    elif new[key] != val:
+        bad.append("top-level key " + key + " changed")
+added = sorted(set(new) - set(old) - {"kickoff"})
+if added:
+    bad.append("unsanctioned top-level key(s) " + ", ".join(added))
+k = new.get("kickoff")
+if not isinstance(k, dict):
+    bad.append("kickoff is not an object")
+else:
+    if sorted(k) != ["resolved_models", "session_model"]:
+        bad.append("kickoff keys are " + repr(sorted(k)) + ", want exactly ['resolved_models', 'session_model']")
+    if k.get("session_model") is not None:
+        bad.append("kickoff.session_model must stay null in blank boilerplate (a value here is an invented default): " + repr(k.get("session_model")))
+    rm = k.get("resolved_models")
+    if not isinstance(rm, dict):
+        bad.append("kickoff.resolved_models is not an object")
+    else:
+        if sorted(rm) != ["code", "context", "plan", "route"]:
+            bad.append("resolved_models keys are " + repr(sorted(rm)) + ", want exactly ['code', 'context', 'plan', 'route']")
+        nn = [x for x in rm if rm[x] is not None]
+        if nn:
+            bad.append("resolved_models values must all be null in blank boilerplate: " + ", ".join(nn))
+    if isinstance(old.get("kickoff"), dict):
+        for key, val in old["kickoff"].items():
+            if key not in k:
+                bad.append("kickoff." + key + " removed")
+            elif k[key] != val:
+                bad.append("kickoff." + key + " changed")
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+CARVEPY
+  ok "i5: freeze set byte-unchanged vs $BASE (worktree included) except the agents-sync SKILL.md pair + references trio carve and the cf-178 C04 templates/STATE.json carve — fuser pairs, carve-excluded agents-sync internals, the remaining templates files; gates/commands/AGENTS/rules/models left at the cf-58/cf-75 re-pins; the STATE.json carve re-checked against the AC5 SHAPE (kickoff exactly {session_model:null, resolved_models:{route,plan,code,context} all null}) and both key-set directions, so a kickoff:null base cannot make the legs vacuous"
 fi
 
 # --- i6: regeneration contract (AC6) --------------------------------------------
@@ -863,9 +988,9 @@ if want i8; then
     grep -qiE 'work-complete cleanup' "$f" \
       || fail "i8[C03 AC2]: $f has no work-complete cleanup step (red before C03 dev)"
     grep -qF 'merge-base' "$f" && grep -qF 'name-only' "$f" \
-      || fail "i8[C03 AC2]: $f lacks the content-based landed check recipe (merge-base + changed-paths `--name-only` diff vs main)"
+      || fail "i8[C03 AC2]: $f lacks the content-based landed check recipe (merge-base + changed-paths \`--name-only\` diff vs main)"
     python3 "$TMP/win.py" --ci "$f" 1200 'branch --merged' 'not the gate' \
-      || fail "i8[C03 AC2]: $f never rejects ancestry as the landing gate — `git branch --merged main` NOT being the gate is the ruled shape (squash landings count)"
+      || fail "i8[C03 AC2]: $f never rejects ancestry as the landing gate — \`git branch --merged main\` NOT being the gate is the ruled shape (squash landings count)"
     # cf-126 C05 (D33) RE-PIN: the sequence stays pinned warm-first but the
     # DEFAULT inverts — the closing session STAYS in the ticket worktree and
     # the warm → session_move-home → worktree_remove → branch-delete run is

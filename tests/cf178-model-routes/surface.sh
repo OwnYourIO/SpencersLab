@@ -1,0 +1,628 @@
+#!/usr/bin/env bash
+# cf-178 C04 — prose routing durability: alias routes, discovery-first,
+# inherit-on-blank, resolved_models + live limit.context, dead model rows
+# (2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning, C04).
+#
+# Pins chunks/C04.md "## Tests" R1-R8 + AC1-AC7. After C03 made the wiring
+# honest, the prose must stop hardcoding ids: pipeline-models becomes the ONLY
+# source carrying route ids (behind route:* aliases whose first candidate is
+# the served id), a blank Model(s) means PASS NO MODEL (V2 inherits — ruling 8,
+# DECISIONS P3), the seven numbered stage agents lose their dead `model:` rows
+# (ruling 17), `limit.context` becomes a kickoff-time resolution from the
+# catalog row of the RESOLVED id (ruling 18), and the resolved facts land in
+# `kickoff.session_model` / `kickoff.resolved_models {route,plan,code,context}`.
+#
+# The durability claim this suite encodes: a blank-Model(s) run works whatever
+# the catalog does (zero catalog knowledge, cannot drift); an explicit route
+# can still refuse — then the child's session record + deliverable make it
+# loud (F4/R2), which is what R3's post-launch-confirmation and R4's ceiling
+# sentence pin.
+#
+# Red posture (C04 LANDED, 2026-12-07): R1-R8 are all GREEN on this branch. A red
+# here is now a REGRESSION, not an expected state — most recently every arm was
+# dismissed as "designed red until C04" while the chunk had already shipped, which
+# is how a real defect gets walked past. The pre-C04 shape these arms used to
+# catch — routing literals scattered across skills, no inherit wording, the seven
+# model rows still sitting in the numbered agents — is now itself a regression.
+# R8 is environment-
+# gated: it asserts SHAPE only (never an id value — catalog churn is expected)
+# and prints a skip reason wherever the runner lacks the grant or the session.
+#
+# AC trace: R1[AC1 id locality — candidate ids appear in no other rulesync
+# skill/subagent file] R2[AC2 preference order: served id first; retired public
+# id only in a dated retired/alias sentence] R3[AC3 inherit wording across
+# kickoff/boards(models + spawn)/pipeline-models, source + mirror] R4[AC2
+# discovery-first block: session read, authority ordering, ceiling sentence,
+# grant truth] R5[AC5 STATE slots in template + pipeline-conventions prose]
+# R6[AC2 limit.context declared-vs-resolved law + catalog-row read source]
+# R7[AC4 the seven numbered agents model:-free + a shipped per-file count map
+# so no other agent drifts] R8[shape-only live session-record read where the
+# runner grants it].
+#
+# Offline except R8's single shape-only read (C04's own grant truth: the
+# session read is the one leg a permitted runner has). No provider call, no
+# network anywhere.
+#
+# Usage:
+#   bash tests/cf178-model-routes/surface.sh           # R1..R8
+#   bash tests/cf178-model-routes/surface.sh R1 R2     # subset
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+PM_SRC=".rulesync/skills/pipeline-models/SKILL.md"
+PM_GEN=".opencode/skills/pipeline-models/SKILL.md"
+PK_SRC=".rulesync/skills/pipeline-kickoff/SKILL.md"
+PK_GEN=".opencode/skills/pipeline-kickoff/SKILL.md"
+BD_SRC=".rulesync/skills/boards/SKILL.md"
+BD_GEN=".opencode/skills/boards/SKILL.md"
+PC_SRC=".rulesync/skills/pipeline-conventions/SKILL.md"
+PC_GEN=".opencode/skills/pipeline-conventions/SKILL.md"
+TEMPLATE=".agents/plans/templates/STATE.json"
+SERVED="gpu-ai/qwen3.8-flash-next-radiance-long-context"
+PUBLIC="gpu-ai/qwen3.8-flash-next-radiance"
+NUMBERED="0-pipeline 1-feature-generation 2-dependency-map 4-tdd 5-write-code 7a-docs-user 7b-docs-dev"
+
+checks=0
+FAILED=0
+ok() { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
+fail() { printf 'FAIL: %s\n' "$1" >&2; FAILED=1; exit 1; }
+
+TMP=$(mktemp -d /tmp/opencode/cf178-model-routes-test.XXXXXX) || { echo "harness: mktemp failed" >&2; exit 2; }
+trap '[ "$FAILED" -eq 1 ] || rm -rf "$TMP"' EXIT
+
+declare -A WANT=()
+if [ "$#" -eq 0 ]; then
+  for i in 1 2 3 4 5 6 7 8; do WANT["r$i"]=1; done
+else
+  for a in "$@"; do
+    lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+    [[ "$lc" =~ ^r[1-8]$ ]] || fail "unknown check id '$a' (expected R1..R8)"
+    WANT["$lc"]=1
+  done
+fi
+want() { [ -n "${WANT[$1]:-}" ]; }
+
+# Alias-table reader: the pipeline-models rows that map `route:<name>` to
+# candidate ids in preference order. Absent table => designed-red message
+# naming C04 (R1..R3 all share this reader).
+cat >"$TMP/aliases.py" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf8").read()
+ID = r"(?:gpu-ai|gpu-moe|openrouter)/[A-Za-z0-9._/-]+"
+rows = {}
+for line in text.splitlines():
+    names = re.findall(r"`?(route:[a-z-]+)`?", line)
+    if not names:
+        continue
+    ids = re.findall(ID, line)
+    for n in names:
+        rows.setdefault(n, ids)
+import json
+print(json.dumps(rows))
+PY
+
+# --- R1: id locality — one source file carries the route ids (AC1) -------------------
+if want r1; then
+  ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC")
+  if [ "$(printf '%s' "$ALIASES_JSON" | tr -d '{}\n ')" = "" ]; then
+    fail "R1[AC1]: no route:* alias table parses out of $PM_SRC (regression: the alias table must hold routes with candidate ids in preference order, this file the ONLY source that carries ids)"
+  fi
+  # The locality predicate lives in its own file so the control at the end of
+  # this arm runs THE SHIPPED ARM and not a hand-copied lookalike — a control
+  # that duplicates its arm's logic can drift blind and still print ok (D36).
+  cat >"$TMP/r1_locality.py" <<'LOCALITYPY'
+import json, re, sys
+aliases = json.loads(sys.argv[1])
+ids = sorted({i for cand in aliases.values() for i in cand})
+assert ids, "alias table parsed but carries no candidate ids"
+# boundary-aware: the bare public id must not false-match inside the served
+# long-context id, and vice versa. pipeline-models itself is the ONE allowed
+# carrier and is not in the file list; overview.md's runner row and the loop
+# files are C07's scope, also excluded here.
+bad = []
+for path in sys.argv[2:]:
+    text = open(path, encoding="utf8").read()
+    for i in ids:
+        bare = i.split("/", 1)[1]
+        for rx in (re.escape(i), re.escape(bare) + r"(?![\w./-])"):
+            m = re.search(rx, text)
+            if m:
+                line = text.count("\n", 0, m.start()) + 1
+                bad.append(f"{path}:{line}: {i}")
+                break
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+print(f"locality-ok ({len(ids)} ids over {len(sys.argv) - 2} files)")
+LOCALITYPY
+  # Scope (chunk spec AC1: "per-file counts across .rulesync/**"). The superseded
+  # arm read six named files, so a literal planted in .rulesync/commands/** or a
+  # pipeline-role-* skill hid. The set is every markdown/text file under
+  # .rulesync, every generated skill mirror under .opencode/skills, AGENTS.md, and
+  # the blank plans template. Allow-list — explicit, dated, no globs:
+  #   $PM_SRC / $PM_GEN  the single carrier AC1 names, and its rulesync mirror
+  #   .rulesync/rules/overview.md  the scheduled walker's runner-model row,
+  #                     owned by C07, not this ticket (measured 2026-12-07: the
+  #                     only id-bearing file outside the carrier pair)
+  #   AGENTS.md         the regenerated form of that same C07 runner row
+  # The sweep ALSO covers .agents/plans/templates/STATE.json, the blank kickoff
+  # boilerplate: with the template outside the file list, an id planted in it
+  # passed R1, R2, R5, M1, m6, i5 and t2 at once (N3) — AC1’s one-file law was
+  # simply unenforced there. The template’s slots must be null, so a real id in
+  # it is both a locality breach and an invented default.
+  # The hosted openrouter picker ids need no entry: the alias table names gpu-ai
+  # candidates only, so they are outside this arm's id set by construction.
+  R1_FILES=()
+  while IFS= read -r f; do
+    [ -n "$f" ] && R1_FILES+=("$f")
+  done < <(
+    { find .rulesync -type f \( -name '*.md' -o -name '*.txt' \)
+      find .opencode/skills -name 'SKILL.md'
+      printf 'AGENTS.md\n.agents/plans/templates/STATE.json\n'; } \
+      | grep -v -x -e "$PM_SRC" -e "$PM_GEN" \
+                   -e '.rulesync/rules/overview.md' -e 'AGENTS.md' \
+      | sort -u
+  )
+  # An empty or shrunken set would certify locality vacuously - refuse instead.
+  [ "${#R1_FILES[@]}" -ge 100 ] \
+    || fail "R1[AC1]: the .rulesync scope sweep yielded only ${#R1_FILES[@]} files (want >=100) - the locality claim would be vacuous, refusing to certify it"
+  if ! python3 "$TMP/r1_locality.py" "$ALIASES_JSON" "${R1_FILES[@]}"
+  then fail "R1[AC1]: route-id literals survive outside pipeline-models — the alias table’s candidates must appear in $PM_SRC (and its generated mirror) alone; every other skill and command cites the route name or inherits. Offending paths print above with line and id; an entry belongs here only for a DIFFERENT chunk's sanctioned carrier, named with its chunk and date the way the four below are"; fi
+  # Control: plant the served literal into a pipeline-kickoff copy and run THAT
+  # SHIPPED CHECKER over the same file set — a copy carrying the literal must
+  # go red. The plant is done in python because $SERVED is a slashed
+  # provider/id string `s/…/…/` cannot carry: sed died on "unknown option to
+  # `s''" and, under set -e, aborted the arm, so the suite printed locality-ok
+  # and exited with this control never having run.
+  python3 - "$PK_SRC" "$TMP/r1-kickoff.md" "$SERVED" <<'PLANTPY' \
+    || fail "R1 control: could not plant the literal (fixture fault)"
+import sys
+src, dst, served = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(src, encoding="utf8") as fh:
+    text = fh.read()
+if served not in text:
+    text += "\n<!-- R1 control: " + served + " -->\n"
+with open(dst, "w", encoding="utf8") as fh:
+    fh.write(text)
+PLANTPY
+  grep -qF "$SERVED" "$TMP/r1-kickoff.md" \
+    || fail "R1 control: the planted copy does not carry the literal (fixture fault)"
+  if python3 "$TMP/r1_locality.py" "$ALIASES_JSON" "$TMP/r1-kickoff.md" \
+       "${R1_FILES[@]}" >/dev/null 2>&1; then
+    fail "R1 control: a kickoff copy carrying the served literal still passes the shipped checker over the full .rulesync scope — the locality arm is vacuous"
+  fi
+  ok "R1[AC1]: every alias candidate id appears in pipeline-models (source + its generated mirror) ONLY — ${#R1_FILES[@]} files swept across .rulesync/**, .opencode/skills/** and AGENTS.md on a four-entry dated allow-list; planted-literal control caught"
+fi
+
+# --- R2: preference order after C03 (AC2) ----------------------------------------------
+if want r2; then
+  ALIASES_JSON=$(python3 "$TMP/aliases.py" "$PM_SRC")
+  # The order predicate lives in its own file so the control below re-runs THE
+  # SHIPPED ARM. Its superseded copy carried only the preference-order leg and
+  # none of the dated-retired-sentence leg, so gutting that leg left both the
+  # arm and the control printing ok (the review's double false green).
+  cat >"$TMP/r2_order.py" <<'ORDERPY'
+import json, re, sys
+aliases = json.loads(sys.argv[1])
+text = open(sys.argv[2], encoding="utf8").read()
+served, public = sys.argv[3], sys.argv[4]
+errs = []
+for alias in ("route:planning", "route:code", "route:flash-local"):
+    cand = aliases.get(alias)
+    if not cand:
+        errs.append(f"{alias} absent from the table")
+    elif cand[0] != served:
+        errs.append(f"{alias} first candidate is {cand[0]!r}, want {served!r} (post-C03 the served id leads every radiance alias)")
+# the retired public id may appear only inside a sentence carrying retired/alias
+# wording AND a date (so an old card/STATE reader can resolve what ran, and a
+# fresh reader sees WHY it is dead)
+sent_cut = re.compile(r"[.;]\s")
+for m in re.finditer(re.escape(public) + r"(?![\w.-])", text):
+    start = max((t for t in [text.rfind(".", 0, m.start()), text.rfind(";", 0, m.start()),
+                             text.rfind("\n", 0, m.start())]), default=0)
+    end_c = text.find(".", m.end()); end = end_c if 0 <= end_c else len(text)
+    sentence = text[start:end]
+    if not (re.search(r"(?i)retired|alias", sentence) and re.search(r"20\d\d-\d\d-\d\d", sentence)):
+        errs.append(f"public id appears outside a dated retired/alias sentence: {sentence.strip()[:100]!r}")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+print("order-ok")
+ORDERPY
+  if ! python3 "$TMP/r2_order.py" "$ALIASES_JSON" "$PM_SRC" "$SERVED" "$PUBLIC"
+  then fail "R2[AC2]: the alias table's preference order is wrong or the retired public id floats undated (regression: first candidate on planning/code/flash-local must be $SERVED, and $PUBLIC survives ONLY in a dated retired-alias sentence — OQ-21)"; fi
+  # Control: promote the public id to first candidate in a table copy.
+  rc2=0
+  python3 - "$PM_SRC" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" <<'PY' || rc2=$?
+import sys
+src, dst, served, public = sys.argv[1:5]
+t = open(src, encoding="utf8").read()
+t2 = t.replace(served, "@@TMP@@", 200).replace(public, served, 200).replace("@@TMP@@", public, 200)
+if t2 == t:
+    print("fixture: alias table not landed yet (live arm is red anyway)"); sys.exit(3)
+open(dst, "w", encoding="utf8").write(t2)
+PY
+  if [ "$rc2" -eq 0 ]; then
+    ALIASES_CTRL=$(python3 "$TMP/aliases.py" "$TMP/r2-demoted.md")
+    if python3 "$TMP/r2_order.py" "$ALIASES_CTRL" "$TMP/r2-demoted.md" "$SERVED" "$PUBLIC" >/dev/null 2>&1; then
+      fail "R2 control: swapping served/public in the table still passes the SHIPPED order checker — the order arm is vacuous"
+    fi
+    ok "R2 control: promoting the public id to first candidate reddens the same order arm"
+  else
+    printf 'note: R2 control deferred — alias table lands with C04\n'
+  fi
+  ok "R2[AC2]: served id leads route:planning/route:code/route:flash-local; the retired public id appears only in a dated retired/alias sentence"
+fi
+
+# --- R3: inherit-on-blank stated consistently (AC3) -------------------------------------
+if want r3; then
+  # The kickoff predicate lives in its own file so the control re-runs THE SHIPPED
+  # ARM. Its superseded control copy tested only "inherit" + "no model" and skipped
+  # the old-shape bar below, so gutting that bar left arm and control both green.
+  cat >"$TMP/r3_inherit.py" <<'INHERITPY'
+import re, sys
+t = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf8").read()).lower()
+if not (re.search(r"no .?model.?", t) and "inherit" in t):
+    sys.exit(1)
+# the old shape — blank resolves to a literal — must be gone from kickoff
+if re.search(r"no option checked[^.]{0,160}gpu-ai/", t) or re.search(r"blank[^.]{0,80}defaults? to gpu-ai", t):
+    sys.exit(1)
+INHERITPY
+  for f in "$PK_SRC" "$PK_GEN"; do
+    if ! python3 "$TMP/r3_inherit.py" "$f"; then
+      fail "R3[AC3]: $f does not express the blank-Model(s) answer as NO model argument + inherit (ruling 8 / P3: inheritance is OpenCode V2's documented default — zero catalog knowledge, cannot drift; regression: the inherit clause is missing)"
+    fi
+  done
+  for f in "$BD_SRC" "$BD_GEN"; do
+    # models bullet: blank routes by inheritance citing pipeline-models
+    python3 - "$f" <<'PY' \
+      || fail "R3[AC3]: $f's Card-driven-kickoff models bullet does not route a blank Model(s) by inheritance (regression: the inherit clause is missing)"
+import re, sys
+t = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^- \*\*models\*\*(.*?)(?=^- \*\*|\Z)", t)
+win = (m.group(1) if m else "").lower()
+if not ("inherit" in win and re.search(r"no .?model", win)):
+    sys.exit(1)
+PY
+    # spawn contract paragraph (Reconcile loop): the inherit case, one sentence
+    python3 - "$f" <<'PY' \
+      || fail "R3[AC3]: $f's Reconcile-loop spawn contract lacks the inherit case (blank Model(s) -> POST /api/session with NO model field) — the stripped-spawn-clause control shape this arm must catch"
+import re, sys
+t = open(sys.argv[1], encoding="utf8").read()
+m = re.search(r"(?ms)^## Reconcile loop.*?(?=^## |\Z)", t)
+win = (m.group(0) if m else "").lower()
+if not re.search(r"inherit", win):
+    sys.exit(1)
+PY
+  done
+  # The dead-route literals must be gone from the boards pair's routing prose
+  # (C04 task: the two sentences hardcoding the route become alias/inherit).
+  python3 - "$BD_SRC" "$SERVED" <<'PY' \
+    || fail "R3[AC3]: the boards pair still names route literals in prose (the dead-route sentences are C04's to convert — R1 pins locality strictly, this leg keeps R3 honest when run alone)"
+import sys
+text = open(sys.argv[1], encoding="utf8").read()
+sys.exit(1 if sys.argv[2] in text else 0)
+PY
+  for f in "$BD_SRC" "$BD_GEN"; do
+    grep -qF "$SERVED" "$f" && fail "R3[AC3]: $f still hardcodes the served route literal in prose (alias/inherit wording replaces it — cite pipeline-models)"
+  done
+  # Control: remove the inherit wording from a kickoff copy and run THAT SHIPPED
+  # CHECKER on it. Two fixes over the superseded version: it used
+  # `sed 's/inherit/carry/'`, which replaces one occurrence per line and so left
+  # "inherit" standing elsewhere in the file, and its predicate was a copy that
+  # omitted the shipped arm's old-shape bar, so a gutted bar stayed green twice.
+  python3 - "$PK_SRC" "$TMP/r3-noinherit.md" <<'STRIPPY' \
+    || fail "R3 control: could not strip the inherit wording (fixture fault)"
+import re, sys
+src, dst = sys.argv[1], sys.argv[2]
+text = open(src, encoding="utf8").read()
+stripped = re.sub(r"(?i)inherit\w*", "carry", text)
+if stripped == text:
+    print("fixture: no inherit wording present to strip"); sys.exit(3)
+open(dst, "w", encoding="utf8").write(stripped)
+STRIPPY
+  if python3 "$TMP/r3_inherit.py" "$TMP/r3-noinherit.md" >/dev/null 2>&1; then
+    fail "R3 control: a kickoff copy with every inherit token removed still passes the shipped checker — the inherit arm is vacuous"
+  fi
+  ok "R3[AC3]: blank Model(s) == pass no model + inherit, stated consistently in kickoff, the boards models bullet AND the spawn paragraph (sources + mirrors); route literals gone from boards prose"
+fi
+
+# --- R4: discovery-first block shape (AC2) -----------------------------------------------
+if want r4; then
+  cat >"$TMP/r4_discovery.py" <<'CHECKPY'
+import re, sys
+t = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf8").read())
+errs = []
+if "GET /api/session/" not in t:
+    errs.append("the own-model read `GET /api/session/…` is not spelled out")
+if "data.model" not in t or not all(k in t for k in ("providerID", "variant")):
+    errs.append("the data.model.{providerID,id,variant} shape is not named")
+if not re.search(r"(?i)(live|provider)[^|]{0,80}/v1/models[^.]{0,120}(declared|opencode models|/api/model)", t):
+    errs.append("the authority ORDERING (provider /v1/models live > declared catalog/opencode models > prose) is missing")
+if not (re.search(r"(?i)advertise", t) and re.search(r"(?i)(refus|reject)", t) and re.search(r"(?i)only a step that (actually )?ran", t)):
+    errs.append("the CEILING sentence is missing: a peers proxy can advertise an id its engine refuses, so only a step that actually ran (the session record) is proof")
+if not (re.search(r"(?i)unattended", t) and re.search(r"(?i)(opencode models|curl)[^.]{0,160}(owner|interactive)", t)):
+    errs.append("the GRANT TRUTH is missing: the session read is the only leg an unattended role's shell grant allows; `opencode models` / provider curl are owner/interactive legs")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+CHECKPY
+  if ! python3 "$TMP/r4_discovery.py" "$PM_SRC"; then
+    fail "R4[AC2]: $PM_SRC lacks the discovery-first block in its required shape (regression: this is the answer to the card's 'agents consistently get obtaining this wrong', grounded on R2 [X-L4])"; fi
+  # Control: cut the ceiling sentence and run THAT SHIPPED CHECKER on the copy.
+  # The superseded version ran `sed 's/advertise/promote/'`, which replaces only
+  # the first match per line, and the same sentence also reads "advertised the
+  # long-context id" — still a (?i)advertise hit — so the mutated copy kept
+  # passing and the control could only ever report itself vacuous.
+  python3 - "$PM_SRC" "$TMP/r4-noceiling.md" <<'PLANTPY' \
+    || fail "R4 control: could not cut the ceiling sentence (fixture fault)"
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+lines = open(src, encoding="utf8").readlines()
+kept = [ln for ln in lines if "advertise" not in ln.lower()]
+if len(kept) == len(lines):
+    print("fixture: no line carries the ceiling sentence to cut"); sys.exit(3)
+open(dst, "w", encoding="utf8").writelines(kept)
+PLANTPY
+  if python3 "$TMP/r4_discovery.py" "$TMP/r4-noceiling.md" >/dev/null 2>&1; then
+    fail "R4 control: a copy with the ceiling sentence deleted still passes the shipped checker — the ceiling leg is vacuous"
+  fi
+  ok "R4[AC2]: discovery-first present — session read, authority ordering, ceiling sentence, grant truth (ceiling-strip control caught)"
+fi
+
+# --- R5: STATE slots — template + conventions prose (AC5) ---------------------------------
+if want r5; then
+  # The template-shape predicate lives in its own file so the control re-runs THE
+  # SHIPPED ARM instead of a copy of it; the copy drifted the moment the arm grew.
+  cat >"$TMP/r5_slots.py" <<'SLOTSPY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf8"))
+k = d.get("kickoff")
+if not isinstance(k, dict):
+    print("no kickoff object in the template (the slot home must exist for every later agent)")
+    sys.exit(1)
+if "session_model" not in k:
+    print("kickoff.session_model absent")
+    sys.exit(1)
+rm = k.get("resolved_models")
+if not (isinstance(rm, dict) and {"route", "plan", "code", "context"} <= set(rm)):
+    print(f"kickoff.resolved_models must carry route/plan/code/context, got {rm}")
+    sys.exit(1)
+SLOTSPY
+  if ! python3 "$TMP/r5_slots.py" "$TEMPLATE"
+  then fail "R5[AC5]: $TEMPLATE lacks kickoff.session_model / kickoff.resolved_models{route,plan,code} (regression: the null-value slots must exist — every later leg reads them from STATE.json instead of re-declaring literals)"; fi
+  for f in "$PC_SRC" "$PC_GEN"; do
+    grep -q 'resolved_models' "$f" \
+      || fail "R5[AC5]: $f does not name the kickoff.session_model / kickoff.resolved_models slots (pipeline-conventions is where every later agent reads the STATE contract from)"
+    grep -q 'session_model' "$f" \
+      || fail "R5[AC5]: $f names resolved_models but not session_model (both slots are the contract)"
+  done
+  # Control: drop `context` from a template copy — the four-key leg bites.
+  rc5=0
+  python3 - "$TEMPLATE" "$TMP/r5-nocontext.json" <<'PY' || rc5=$?
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf8"))
+try:
+    del d["kickoff"]["resolved_models"]["context"]
+except (KeyError, TypeError):
+    print("fixture: resolved_models.context not present yet (live arm is red anyway)"); sys.exit(3)
+json.dump(d, open(sys.argv[2], "w"))
+PY
+  if [ "$rc5" -eq 0 ]; then
+    if python3 "$TMP/r5_slots.py" "$TMP/r5-nocontext.json" >/dev/null 2>&1; then
+      fail "R5 control: a resolved_models dict missing 'context' still passes the SHIPPED checker — the key set is not actually enforced"
+    fi
+    ok "R5 control: dropping 'context' from resolved_models reddens the same checker"
+  else
+    printf 'note: R5 control deferred — the slots land with C04\n'
+  fi
+  ok "R5[AC5]: template carries kickoff.session_model + kickoff.resolved_models{route,plan,code,context}; pipeline-conventions names both (source + mirror)"
+fi
+
+# --- R6: limit.context declared-vs-resolved law (AC2, ruling 18) ---------------------------
+if want r6; then
+  # The law predicate lives in its own file so the controls below re-run THE SHIPPED
+  # ARM. Their superseded copies re-implemented a fragment of it, so gutting the
+  # arm still printed both control-ok and the arm's ok (D46 double green).
+  cat >"$TMP/r6_law.py" <<'LAWPY'
+import re, sys
+t = re.sub(r"\s+", " ", open(sys.argv[1], encoding="utf8").read())
+errs = []
+if not re.search(r"(?i)declared", t) or not re.search(r"(?i)resolved", t):
+    errs.append("the declared-vs-resolved framing is missing")
+if "262144" not in t or "524288" not in t:
+    errs.append("the two catalog figures (262144 / 524288) must sit beside the law — the drift note's concrete case")
+if not re.search(r"(?i)(catalog row|row of the .?resolved)[^.]{0,120}(context|window)|resolve[^.]{0,120}catalog row", t):
+    errs.append("the sentence naming the catalog row OF THE RESOLVED id as the read source is missing")
+if not re.search(r"(?i)(unattended|cannot probe)[^.]{0,160}(step that (actually )?ran|proven only by)", t):
+    errs.append("the honest limit is missing: an unattended run cannot probe the provider — only a step that ran proves a window")
+# DIRECTION (D46): a pin that only checks both figures are PRESENT cannot catch
+# them being SWAPPED — that is exactly how the reversed pair shipped past R6.
+# 262144 is the pack's TRAINED base; 524288 is what the catalog row DECLARES.
+if not re.search(r"(?i)declar\w*[^0-9]{0,40}524288", t):
+    errs.append("the direction is unpinned: the DECLARED figure must be 524288 (the shipped row's limit.context)")
+if not re.search(r"(?i)262144[^0-9]{0,90}trained", t):
+    errs.append("the direction is unpinned: 262144 must sit on the TRAINED-base side of the sentence")
+if re.search(r"(?i)declar\w*[^0-9]{0,40}262144", t):
+    errs.append("the direction is INVERTED: 262144 is presented as the declared value — it is the trained base")
+if not re.search(r"(?i)direction[^.]{0,60}never to be inverted", t):
+    errs.append("the clause stating the direction is never to be inverted is missing")
+# Ruling 18's negative: a declared catalog value is never the authority on a lane.
+# This is the leg the chunk spec's 'row is authoritative' mutant must trip. The bar
+# is scoped to the CLAIM, not to the word: "authoritative" is ordinary English
+# elsewhere in this skill family (the boards skill twice, 2-dependency-map, the
+# aislop gate docs), and a file-wide bar fired on those and blamed the limit.context
+# row for a sentence about something else entirely (N2). The [^.]{0,60} span keeps
+# subject and claim inside one sentence, so a nearby word cannot create a hit.
+auth = re.search(r"(?i)\b(row|figure|catalog|declared|table)[^.]{0,60}authoritative", t)
+if auth:
+    errs.append("the file presents a declared figure as the authority on a lane (\"" + auth.group(0).strip()[:80] + "\") — the limit.context value is declared, never authoritative (ruling 18)")
+if errs:
+    print("; ".join(errs)); sys.exit(1)
+LAWPY
+  if ! python3 "$TMP/r6_law.py" "$PM_SRC"
+  then fail "R6[AC2]: pipeline-models lacks the limit.context law in its required shape (regression: the table figures are DECLARED catalog values; the effective window resolves once at kickoff from the catalog row of the RESOLVED id into kickoff.resolved_models.context, with the drift note — ruling 18)"; fi
+  # Control 1 — the chunk spec's mutant: a copy asserting the catalog row IS
+  # authoritative must redden. It runs the SHIPPED checker, not a copy of it.
+  rc6=0
+  python3 - "$PM_SRC" "$TMP/r6-authoritative.md" <<'AUTHPY' || rc6=$?
+import re, sys
+src, dst = sys.argv[1], sys.argv[2]
+text = open(src, encoding="utf8").read()
+m = re.search(r"(?i)^[^\n]*catalog row[^\n]*$", text, re.M)
+if not m:
+    print("fixture: no catalog-row sentence to mutate"); sys.exit(3)
+mutant = m.group(0) + " The catalog row is authoritative for the window a lane serves."
+open(dst, "w", encoding="utf8").write(text[:m.start()] + mutant + text[m.end():])
+AUTHPY
+  if [ "$rc6" -eq 0 ]; then
+    if python3 "$TMP/r6_law.py" "$TMP/r6-authoritative.md" >/dev/null 2>&1; then
+      fail "R6 control: a copy asserting the catalog row is authoritative still passes the shipped checker — the law does not bar the static reading"
+    fi
+  else
+    printf 'note: R6 authority mutant deferred — no catalog-row sentence to mutate\n'
+  fi
+  # Control 2 — erase one catalog figure: the shipped checker must notice.
+  sed 's/262144/262k-declared-only/' "$PM_SRC" >"$TMP/r6-static.md"
+  if cmp -s "$PM_SRC" "$TMP/r6-static.md"; then
+    printf 'note: R6 figure control deferred — the law text lands with C04\n'
+  else
+    if python3 "$TMP/r6_law.py" "$TMP/r6-static.md" >/dev/null 2>&1; then
+      fail "R6 control: erasing a catalog figure still passes the shipped checker — the figures are not actually pinned"
+    fi
+  fi
+  # Control 3 (D46) — the swap the review actually found: figures reversed.
+  # The shipped checker must reject the inverted direction, not just the absence.
+  rc6d=0
+  python3 - "$PM_SRC" "$TMP/r6-swapped.md" <<'SWAPPY' || rc6d=$?
+import sys
+src, dst = sys.argv[1], sys.argv[2]
+text = open(src, encoding="utf8").read()
+if "262144" not in text or "524288" not in text:
+    print("fixture: figures not both present yet (live arm is red anyway)"); sys.exit(3)
+open(dst, "w", encoding="utf8").write(text.replace("262144", "@@A@@").replace("524288", "262144").replace("@@A@@", "524288"))
+SWAPPY
+  if [ "$rc6d" -eq 0 ]; then
+    if python3 "$TMP/r6_law.py" "$TMP/r6-swapped.md" >/dev/null 2>&1; then
+      fail "R6 control: the two figures swapped back still pass the shipped checker — the direction is not pinned (D46)"
+    fi
+  else
+    printf 'note: R6 swap mutant deferred — the figures land with C04\n'
+  fi
+  ok "R6[AC2]: declared-vs-resolved limit.context law present, DIRECTION pinned (524288 declared / 262144 trained, never-invertible clause), catalog-row read source + unattended honest limit; controls caught: row-is-authoritative mutant, figure erase, figure swap"
+fi
+
+# --- R7: frontmatter stasis — seven dead rows gone, no other drift (AC4) --------------------
+if want r7; then
+  # Shipped expectation: ONLY 3-plan and 6-review keep a model row (their
+  # openrouter ids are not the dead radiance literal; ruling 17 named exactly
+  # the seven). Any other file gaining/losing a row reddens here — the silent
+  # twin-widening catcher.
+  # The map leg lives in its own file and takes the tree to scan as an argument,
+  # so the control runs THE SHIPPED LEG over a fabricated tree. Its superseded
+  # copy held a fragment of the predicate, so gutting this leg left both the arm
+  # and the control green (the review's double false green).
+  cat >"$TMP/r7_rows.py" <<'ROWSPY'
+import glob, os, re, sys
+SUBDIR = sys.argv[1] if len(sys.argv) > 1 else ".rulesync/subagents"
+pattern = os.path.join(SUBDIR, "*.md")
+EXPECT = {f: (1 if f in ("3-plan.md", "6-review.md") else 0)
+          for f in sorted(p.split("/")[-1] for p in glob.glob(".rulesync/subagents/*.md"))}
+assert all(EXPECT[f] == 0 for f in
+           ("0-pipeline.md", "1-feature-generation.md", "2-dependency-map.md",
+            "4-tdd.md", "5-write-code.md", "7a-docs-user.md", "7b-docs-dev.md")), "map fault"
+bad = []
+for path in sorted(glob.glob(pattern)):
+    text = open(path, encoding="utf8").read()
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    fm = m.group(1) if m else ""
+    # both shapes: nested `  model:` (opencode: block) and top-level `model:`
+    n = len(re.findall(r"(?m)^\s*model:", fm))
+    want_n = EXPECT.get(path.split("/")[-1])
+    if want_n is None:
+        bad.append(f"{path}: not in the shipped map (new agent file — re-pin deliberately)")
+    elif n != want_n:
+        bad.append(f"{path}: {n} model rows, want {want_n}")
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+print("model-rows-ok")
+ROWSPY
+  if ! python3 "$TMP/r7_rows.py"
+  then fail "R7[AC4]: the per-file model:-row map drifted (regression: ruling 17 deleted the seven radiance rows from 0-pipeline/1-feature-generation/2-dependency-map/4-tdd/5-write-code/7a-docs-user/7b-docs-dev — ruling 17: those rows carry the retired id and cannot launch today; 3-plan/6-review keep their openrouter rows)"; fi
+  for f in .opencode/agents/{0-pipeline,1-feature-generation,2-dependency-map,4-tdd,5-write-code,7a-docs-user,7b-docs-dev}.md; do
+    grep -qE '^\s*model:' "$f" && fail "R7[AC4]: the generated mirror $f still carries a model row (source+mirror move in one commit — regenerate)"
+  done
+  # Control: stage a COPY OF THE WHOLE TREE, prove the clean copy passes the
+  # shipped leg (so the staging is faithful), then plant a top-level model row on
+  # agent-coord and run THE SAME SHIPPED LEG over the tree. A hand-copied
+  # predicate goes green whenever the leg itself is gutted; this cannot.
+  rm -rf "$TMP/r7-tree"
+  mkdir -p "$TMP/r7-tree"
+  cp .rulesync/subagents/*.md "$TMP/r7-tree/" \
+    || fail "R7 control: could not stage the tree (fixture fault)"
+  if ! python3 "$TMP/r7_rows.py" "$TMP/r7-tree" >/dev/null 2>&1; then
+    fail "R7 control: the staged copy of a passing tree fails the shipped leg — the control harness is broken, not the arm"
+  fi
+  python3 - "$TMP/r7-tree/agent-coord.md" <<'PLANT2PY' \
+    || fail "R7 control: could not plant the row (fixture fault)"
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf8").read()
+planted = text.replace("---\n", "---\nmodel: gpu-ai/planted\n", 1)
+if planted == text:
+    print("fixture: no frontmatter to plant into"); sys.exit(3)
+open(path, "w", encoding="utf8").write(planted)
+PLANT2PY
+  if python3 "$TMP/r7_rows.py" "$TMP/r7-tree" >/dev/null 2>&1; then
+    fail "R7 control: a planted model row on agent-coord escapes the SHIPPED map leg — vacuous"
+  fi
+  ok "R7 control: planting a model row on agent-coord reddens the shipped map leg (staged-tree control)"
+  # Second plant, opposite direction, on its OWN fresh staged tree (a shared tree
+  # would not isolate the leg): the map's other half is a LOST row. Without this
+  # the leg could count rows only upward and a silent deletion of one of the two
+  # sanctioned rows — the shape a careless ruling-17 follow-up would produce —
+  # would pass.
+  rm -rf "$TMP/r7-tree-loss"
+  mkdir -p "$TMP/r7-tree-loss"
+  cp .rulesync/subagents/*.md "$TMP/r7-tree-loss/" \
+    || fail "R7 control: could not stage the loss-direction tree (fixture fault)"
+  python3 - "$TMP/r7-tree-loss/3-plan.md" <<'PLANT3PY' \
+    || fail "R7 control: could not strip the row (fixture fault)"
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding="utf8").read()
+stripped, n = re.subn(r"(?m)^\s*model:.*\n", "", text, count=1)
+if n != 1:
+    print(f"fixture: expected one model row on 3-plan.md, stripped {n}"); sys.exit(3)
+open(path, "w", encoding="utf8").write(stripped)
+PLANT3PY
+  if python3 "$TMP/r7_rows.py" "$TMP/r7-tree-loss" >/dev/null 2>&1; then
+    fail "R7 control: deleting 3-plan.md's sanctioned model row escapes the SHIPPED map leg — the map counts upward only and a silent loss passes"
+  fi
+  ok "R7 control: deleting a sanctioned model row also reddens the shipped map leg (loss-direction control)"
+  ok "R7[AC4]: the seven numbered agents (source + mirror) carry no model row; 3-plan/6-review keep theirs; the shipped per-file map catches any other drift"
+fi
+
+# --- R8: live shape-only session read (where the runner grants it) --------------------------
+if want r8; then
+  if [ -z "${OPENCODE_SESSION_ID:-}" ] || ! command -v opencode >/dev/null 2>&1; then
+    printf 'skip: R8 — OPENCODE_SESSION_ID unset or opencode CLI absent (shape read is runner-gated; a bare shell cannot and must not reach it)\n'
+    ok "R8[shape]: skipped with reason (environment lacks the grant/session)"
+  else
+    rc=0
+    timeout 30 opencode api get "/api/session/$OPENCODE_SESSION_ID" >"$TMP/r8.json" 2>"$TMP/r8.err" || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      printf 'skip: R8 — session read failed (%s) — runner without the grant/permission, not a shape violation\n' "$(head -c 160 "$TMP/r8.err" 2>/dev/null || echo unknown)"
+      ok "R8[shape]: skipped with reason (read not permitted here)"
+    elif ! python3 - "$TMP/r8.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf8"))
+m = d["data"]["model"]
+missing = [k for k in ("providerID", "id", "variant") if k not in m]
+assert not missing, f"missing keys {missing}"
+print("shape-ok keys=present (values not printed — catalog churn is expected, only the SHAPE is pinned)")
+PY
+    then fail "R8[shape]: GET /api/session/<id> answered but data.model lacks providerID/id/variant — the discovery-first prose would be teaching a broken read"; fi
+    [ -s "$TMP/r8.json" ] && rm -f "$TMP/r8.json" || true
+    ok "R8[shape]: GET /api/session/<own id> answers data.model.{providerID,id,variant} (shape asserted, never a value)"
+  fi
+fi
+
+printf 'PASS: cf-178 C04 routing-durability checks (%d ok)\n' "$checks"

@@ -1,30 +1,34 @@
 ---
 name: pipeline-worker
 schedule: 0 * * * *
-enabled: true
-model: gpu-ai/qwen3.8-flash-next-radiance
+enabled: false
+model: gpu-ai/qwen3.8-flash-next-radiance-long-context
 agent: agent-board-coord
 ---
 
 <!--
-Single scheduled runner (cf-106 C10). The model is the owner-ruled runner
-literal gpu-ai/qwen3.8-flash-next-radiance (owner ruling 2026-11-22,
-2026-11-feat-radiance-multi-instance D16, confirmed in-session; supersedes
-the Strata-q4 ruling of 2026-11-09, itself superseding cf-106 OQ-14
-2026-11-03); the catalog churns, so it moves only by a fresh owner ruling.
+RETIRED HISTORY (cf-178 rulings 5 + 6, 2026-12-07): this was the second live
+walker — a double-taker. D11's evidence: both files fired the same hourly slot
+on 2026-12-04 04:00 UTC and the live scheduler carries zero enabled tasks. Do
+NOT re-enable this loop or its OpenChamber task without a fresh owner ruling
+(this retirement lands as the AC6 owner leg; the legacy "Hourly Pipeline call"
+daily task, enabled:false per the 2026-11-07 probe, is the precedent). The
+"byte-untouched at its 2026-10-29 verification" wording was written in that
+era and is superseded — the freeze was lifted while in it.
 
-Live state, verified 2026-10-29 against OpenChamber scheduledTasks: this
-file syncs as the "pipeline-worker" task — enabled, cron 0 * * * * UTC,
-agent agent-board-coord. The frontmatter enabled: true is the owner's own
-toggle (080c9878a); scheduler decisions stay human-owned. The legacy
-"Hourly Pipeline call" daily task (enabled:false per the 2026-11-07 live
-probe) is human-owned scheduler hygiene.
+Model row: the served runner literal
+gpu-ai/qwen3.8-flash-next-radiance-long-context (ruling 6). The
+2026-12-07 record retired the id gpu-ai/qwen3.8-flash-next-radiance as
+superseded (D35: its deployment rode the repointed peers.radiance hop, whose
+engine checks the requested model by name and rejects the bare id). Chain of
+the row: cf-106 OQ-14 2026-11-03 -> strata-q4 2026-11-09 -> 2026-11-22
+2026-11-feat-radiance-multi-instance D16, confirmed in-session; the catalog
+churns, so the row moves only by a fresh owner ruling.
 
 Body edits rotate the task's approved loopApprovals fingerprint; a
-fingerprint-mismatched task sits loopApproval:"outdated" with enabled
-forced false until the owner re-approves it. permissionAutoAccept ("Always
-Allow") is a UI-only toggle the file format cannot express; it survives
-loop re-sync, and ledger card L1 tracks removing the need.
+fingerprint-mismatched task sits loopApproval:"outdated" with enabled forced
+false until the owner re-approves. permissionAutoAccept ("Always Allow") is
+UI-only, survives loop re-sync; ledger card L1 tracks removing the need.
 
 Swap target: if a live smoke ever proves slash dispatch from loop text,
 replace the body with the bare command /pipeline-tick and nothing else.

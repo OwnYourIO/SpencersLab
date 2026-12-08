@@ -1,0 +1,177 @@
+# CARD.yaml — the board card this run holds, rendered from get_card_details
+# Schema home: skills/wekan-mcp/SKILL.md (CARD.yaml schema section).
+# Snapshot, never a freeze: the card can change while the run continues, and no
+# mid-session refresh can close that gap. Read this for the request text; re-read
+# the live card before any board write.
+# collected: 2026-12-06T10:01:07-07:00, from get_card_details via agent-board-coord-local (ses_db3b54cc9ffez8ZDSgOcLdsLgr)
+# writer: agent-board-coord-local (ses_db3b54cc9ffez8ZDSgOcLdsLgr)   role: claimed card of this run
+id: b6cg9XYGMe8MqLWF8
+card_number: 178
+title: "Fix agent context: never hand-create card checklists, and reconcile/coord tuning"
+description: |
+  Agent-context fix (board/pipeline machinery, `agent context` service).
+
+  ## Observed (2026-12-06, card AD-177 creation)
+  A session created a card via `dev-boards.create_card` and then hand-added the five standard checklists (Services/Type/Model(s)/Lifecycle/Human in the Loop) with `add_checklist` — not knowing the live createCard rule ALREADY provisions all five sets. Result: four duplicate checklists. The MCP surface has no checklist delete (only `delete_checklist_item`), so the fix was emptying the duplicates item-by-item — leaving four ghost empty checklists on AD-177 that cannot be removed through the agent surface.
+
+  ## Required context change
+  1. In `.rulesync/skills/boards/` (and anything else instructing card creation, e.g. the wekan-mcp skill's card-creation guidance), state explicitly: when creating a card on the AI-Dev board the agent NEVER calls `add_checklist` for the standard sets — the board's multi-action createCard rule provisions all five automatically (live-verified 2026-12-06 on AD-177, card id f2zQ9NF74AB6Akc5N). Only hand-add a checklist if the user explicitly asks for a NON-standard one.
+  2. Never tick checklist items unless the user explicitly requested that choice for the card. Remove the current instruction to pass `default_checked` (Model(s) -> Qwen Dense) on agent-created cards: a blank Model(s) already routes from the standard default selection at kickoff WITHOUT mutating the card (Card-driven kickoff models bullet), so the default check buys nothing and violates the check-only-on-request rule.
+  3. Record why prevention is the only clean path: duplicated checklists cannot be deleted via dev-boards (no delete_checklist tool; item-deletes leave empty ghosts).
+
+  ## Evidence / notes
+  - The createCard rule's checklist provisions work; its checkItem extras stay dormant (upstream WeKan checkListId typo — see the wekan-v12-upgrade ticket), which is exactly why the blank-checklist kickoff defaults exist and are sufficient.
+  - Rulesync sources: edit `.rulesync/skills/...`, then `rulesync generate`, commit sources + generated output together.
+  - Cleanup fact: AD-177 carries four empty ghost checklists (Lifecycle/Type/Services/Human in the Loop with 0 items) — owner-side manual cleanup candidate, not fixable via MCP.
+
+
+  Additionally, I've noticed that the lifecycle list is missing explicit Pre Plan Research and Post Plan Research steps. Can you facilitate adding those to the auto gen rules? I'd like to create a forgejo pipeline that takes the file you create for the rules and, when it changes, adds the rule... Is that possible? Or do I have to go through the UI for some reason? It should also drop the Human In the Loop and Follow up Cards items as those don't really make sense. If you can create a related follow up card to this that investigates and adds/fixes a rule to autocheck items. I _think_ it's possible now, but do research it first to find out. If it's not doable, let me know rather that working around as I have an alternative approach.
+
+  I've also been reflecting on how I've used this so far and have some tweaks to how the reconcile agent should work. It needs to keep track of a couple pieces of information.
+  1. The pipelines currently being worked and count. One of the things the reconcile agent should do is that if there are less than this count, it should find and start a new card (from a currently worked pipeline)
+  2. The current model being used. I've seen agents consistently get obtaining this wrong, so do some research and include in the agent context how to do it right.
+
+  We should additionally note that if a card has no model information checked, then the current model being used should be what's used for the card's session.
+
+  The ultimate idea with the pipelines is that I may have 5 pipelines, but only 3 can run at a time, and I'd like to remain on those 3 pipelines until their is no available pending work, at which point it should pull in a new pipeline. Include a note that any time a PR is created, it should be included as a link in the message to the user. Please do an explore round to see how much we'd need to change. I think we can pull some or all of the pipeline logic out of the coord and into the reconcile agent.
+
+  I know it's not exactly related to the above, but while you're working these, I'd like you to additionally check and ensure that all -pr variants have permissions to use git to commit and push branches. You should also verify it can create and update PRs in forgejo.
+
+  Finally, I noticed the reconcile agent uses the wrong format for opencode api get calls - has been using "s when it should not. Please update the context to make that clear, and that preload_board and get_card_details are the desired tools to use.
+list_id: qZ9CLZqCRbv7NQQ6R
+swimlane_id: jLzy39L7djCRr67SF
+archived: false
+sort: -11
+parent_id: null
+label_ids:
+  - "3PGnrD"
+  - "PnhFKk"
+  - "jXX4GM"
+labels:
+  3PGnrD: "Pipeline: Context"
+  PnhFKk: "Provider: Local"
+  jXX4GM: "Bucket: Context"
+custom_fields:
+  "slug": null
+  "Priority": null
+slug_stack: []
+current_slug: null
+checklists:
+  - id: ytXwhwKsWNJrFvJ6W
+    title: "Model(s)"
+    items:
+      - title: "Qwen Large"
+        finished: false
+      - title: "Qwen Dense"
+        finished: false
+      - title: "Qwen Flash"
+        finished: true
+      - title: "Local (gpu-ai)"
+        finished: true
+  - id: QnMvcW38gvkrdw8zL
+    title: "Services"
+    items:
+      - title: "backups"
+        finished: false
+      - title: "dev"
+        finished: false
+      - title: "gpu"
+        finished: false
+      - title: "gpu-ai"
+        finished: false
+      - title: "grow"
+        finished: false
+      - title: "home"
+        finished: false
+      - title: "infra"
+        finished: false
+      - title: "media"
+        finished: false
+      - title: "monitoring"
+        finished: false
+      - title: "personal"
+        finished: false
+      - title: "proxy-backup"
+        finished: false
+      - title: "proxy-local"
+        finished: false
+      - title: "proxy-remote"
+        finished: false
+      - title: "home-assistant"
+        finished: false
+      - title: "agent context"
+        finished: true
+      - title: "HomeAssistant"
+        finished: false
+      - title: "Home-Assistant-Label-based-Features"
+        finished: false
+      - title: "brother-ptouch-automation"
+        finished: false
+      - title: "CurateForest.com"
+        finished: false
+  - id: dP4q2XmB5s4xiCtYi
+    title: "Type"
+    items:
+      - title: "feat"
+        finished: true
+      - title: "bug"
+        finished: false
+      - title: "debug"
+        finished: false
+      - title: "dep"
+        finished: false
+      - title: "refactor"
+        finished: false
+      - title: "chore"
+        finished: false
+      - title: "docs"
+        finished: false
+  - id: 4rtwxZsjmvSXBrw5Y
+    title: "Lifecycle"
+    items:
+      - title: "Kickoff (rename + worktree)"
+        finished: true
+      - title: "Exploration"
+        finished: true
+      - title: "Agent Decides Research"
+        finished: true
+      - title: "Planning"
+        finished: true
+      - title: "Test Writing"
+        finished: true
+      - title: "Chunk Development"
+        finished: true
+      - title: "Chunk Review"
+        finished: true
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+      - title: "Follow-up cards created"
+        finished: false
+      - title: "Human in the Loop"
+        finished: false
+  - id: G2gzpKjEC8qjFwjPT
+    title: "Human in the Loop"
+    items:
+      - title: "Exploration"
+        finished: false
+      - title: "Agent Decides Research"
+        finished: false
+      - title: "Planning"
+        finished: false
+      - title: "Test Writing"
+        finished: false
+      - title: "Chunk Development"
+        finished: false
+      - title: "Chunk Review"
+        finished: false
+      - title: "Final Review"
+        finished: true
+      - title: "Deployment"
+        finished: false
+      - title: "Single Session"
+        finished: false
+dependencies: []

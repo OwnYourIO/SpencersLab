@@ -147,8 +147,11 @@ charts:
   # Internal shape (no version/repository):
   # the base appset renders a git-path source and derives the Application
   # name serviceName+appName = gpu-radiance (gpu since cf-160 C02; the pre-move
-  # host carried the gpu-ai cluster prefix) — the host of the peers.radiance
-  # hop below; a release name drifting from it silently breaks that route.
+  # host carried the gpu-ai cluster prefix) — was the host of the peers.radiance
+  # hop until cf-178 D35 retired it: no peers hop routes here now, the Service
+  # renders unreferenced by the router (endpointless-fn class, the D28-era
+  # precedent). A release name drifting from it silently breaks any hop derived
+  # through this law.
   # ServerSideApply "false": the llama-swap-family shape (gotcha 6, like
   # the llama-swap entry). Keyless chart (D8): no bitwardenIds here, no
   # custom-values leg — the trio law's documented skip.
@@ -624,88 +627,6 @@ llama-swap:
       # so an id drifting here silently routes gpu-ai/qwen3.8-flash-next-radiance
       # to a dead hop. Keyless (D8), no /v1 (paths append verbatim), no
       # custom-values leg — every cf-143 peer law restated below rides unchanged.
-      # cf-143 C04 — the radiance ENGINE (charts/radiance, C02; D1's naming law
-      # in DECISIONS: the ENGINE, not the fork lane parked in comments on
-      # gpu-ai) joins ADDITIVE beside the cross-cluster strata hop above; Q5's
-      # rule (every strata byte as-is) moved with the hops. Single
-      # source: charts/llama-swap/tests/evidence/radiance-peers-expected.yaml
-      # (D13: the per-peer-key evidence law, this file's sibling — dev
-      # conforms values to it, never the reverse).
-      # proxy = the charts.radiance release's cluster DNS (gpu-radiance — the
-      # gpu name derived by the appset entry above), NO /v1 suffix — the request
-      # path is appended verbatim, a suffix would double-prefix every route
-      # (strata's own law above). models lists served ids explicitly (peers
-      # is not a blanket URL proxy): the one engine --served-model-name id
-      # (D7), and it stays OUT of the outer matrix/models below — peers are
-      # invisible to the solver, so coexistence stays operator discipline,
-      # not a matrix arena. No apiKey: keyless engine + ungated packs (D8).
-      # responseHeader 1800 restates the cold-start knob (strata O2
-      # precedent) for radiance's ~66 GiB-class first load — the chart's
-      # sizing arithmetic (host pool + resident-KV copy + checkpoint slots).
-      # setParams "priority?" = the set-if-undefined floor 5: a client-sent
-      # priority wins. 5 is radiance's DEFAULT class under its higher-wins
-      # polarity (urgent 9 / default 5 / low 1 — RESEARCH RQ2, owner Q2), the
-      # OPPOSITE of the retired fork-lane's 1/5/9 (D1 naming law — the lane
-      # stays parked on gpu-ai), so never read it as a
-      # ported fork-engine number; the per-engine polarity note lives in
-      # pipeline-models (C05).
-      # CUT-OVER HAZARD this join created in its ORIGINAL gpu-ai wave (Q10/Q11 —
-      # annotate-never-rewrite): [2026-11-28 cf-160 C02 the hazard dissolved with
-      # the move — the relocated hops sit on gpu, where strata shares no node
-      # (strata stays APU-side on gpu-ai, its claim retiring with C04), so the
-      # VRAM/RAM contention window closed and only the loud-502 idle law below
-      # still applies at this file. On gpu-ai nothing mitigated it in GitOps (the
-      # runbook's coexistence-envelope section owned the on-target posture].
-      # [2026-12-03 owner ruling D28 — THIS row's proxy is repointed, the
-      # wave's ONLY live byte (DECISIONS D28: "I'm actually using i4r"):
-      # the fleet-default id qwen3.8-flash-next-radiance now SERVES FROM
-      # the gpu-radiance-i4r lane. models UNCHANGED — the public id and
-      # the catalog ids/limits ride untouched. This is the fleet's FIRST
-      # intentional peer-id != engine-served-id row (the law was 7/7
-      # parity — EXPLORE D28 ground-read §2) and it is honest because the
-      # engine's chat handler reads the request's model field as ECHO-
-      # ONLY (v2.4.1 oai.cpp:552-555): the i4r engine accepts the
-      # requested id, echoes it back, and serves its 262144 window
-      # verbatim (D26 receipts), so every client's advertised context
-      # stays true. The i4r lane now answers BOTH public ids on ONE
-      # engine — the seqs-20 admission cap is SHARED between them. The
-      # fn svc loses its last router consumer (this row was its only one,
-      # EXPLORE §1 exhaustive): the gpu-radiance Service still renders,
-      # unreferenced by llama-swap — endpointless at the flip anyway
-      # (live receipt 2026-12-03: the fleet id 502ed "peer proxy error:
-      # dial tcp ... connection refused"), which is the dead default
-      # route D28 heals. This row keeps its floor 5 while the same
-      # lane's radiance-i4r peer floors 0 — two peers, one proxy,
-      # different ids/floors: keyed-map-safe by config (EXPLORE §5), the
-      # wave's render legs witness it locally.]
-      # [2026-12-05 owner ruling D35, dated — THIS row's proxy is
-      # RE-POINTED, again the wave's ONLY live byte: the fleet-default id
-      # now SERVES FROM the gpu-radiance-long-context lane (the D35 boot
-      # flip — i4r rests at 0, the YaRN x2 depth lane boots by default).
-      # The D28 mechanism holds UNCHANGED and is RECITED here, not
-      # re-derived: the engine's chat handler reads the request's model
-      # field as ECHO-ONLY (v2.4.1 oai.cpp:552-555) — the long-context
-      # engine accepts the requested id, echoes it back, and serves its
-      # own window (524288 through the YaRN x2 override) verbatim, so
-      # every client's advertised context stays true. models, the public
-      # id qwen3.8-flash-next-radiance, the 1800/30 timeouts and floor 5
-      # ride UNCHANGED. The fleet's ONE intentional peer-id !=
-      # engine-served-id row MOVES from the i4r era to long-context.
-      # peers.radiance-i4r below is UNTOUCHED: it stays pointed at the
-      # i4r svc and answers the loud 502 while i4r rests at 0 — exactly
-      # the D28-era fn class (endpointless Service, id still advertised),
-      # symmetric, owner-accepted. The D28 bracket above keeps its full
-      # record; its "serves from gpu-radiance-i4r" sentence is the era.]
-      radiance:
-        proxy: http://gpu-radiance-long-context.default.svc.cluster.local:8000
-        models:
-          - qwen3.8-flash-next-radiance
-        timeouts:
-          responseHeader: 1800
-          connect: 30
-        filters:
-          setParams:
-            "priority?": 5
       # cf-143 C15 (D54/D56; §11's second-peer sketch resolved): the q27
       # pod-swap lane joins ADDITIVE beside radiance — charts.radiance-q27
       # above renders the Service this hop points at. SINGLE source:
@@ -899,6 +820,28 @@ llama-swap:
       # two-card pool and their host sums run 110 + 110 + ~25 over the
       # 137.5-class premise, so at most one of them can ever be UP — and
       # nothing routes here by default.
+      # [2026-12-07 cf-178 owner ruling (this ticket's DECISIONS D35): the
+      # peers.radiance hop is RETIRED and this lane-named hop is the SOLE
+      # provider of qwen3.8-flash-next-radiance-long-context.] The pinned
+      # router (llama-swap unified-vulkan-266, internal/router/peer.go
+      # 177-185) grants NO unqualified route to a model id advertised by
+      # more than one peer, and ValidatePeerNamespace does not reject the
+      # duplicate (the two FQNs differ), so a two-provider config would
+      # validate cleanly and fail only at request time — the worst failure
+      # shape for a routing fix. The deleted hop's floor 5 and its D28-era
+      # and cf-161-D35-era dated brackets leave the file because
+      # .agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-
+      # reconcile-tuning/DECISIONS.md is their durable record. This block is
+      # byte-identical to its pre-retirement self: proxy, the one served id,
+      # 1800/30, and this lane's OWN floor 0 under the ruled 3/0/0 trio — no
+      # floor migration, no queue re-pricing, no client rename (nothing in
+      # the repo spells the compound peer/model form). Tree state, not a
+      # running router: no peer in this file provides the fleet-default id
+      # qwen3.8-flash-next-radiance anymore, so a request naming it can only
+      # meet the router's unknown-model rejection — the accepted loud shape
+      # (cf-178 ruling 4b), with cf-178 C04 owning the agent-side prose.
+      # Nothing here claims a verified route: the owner has not merged this
+      # branch or synced services/gpu, so proof is the post-sync re-probe.]
       radiance-long-context:
         proxy: http://gpu-radiance-long-context.default.svc.cluster.local:8000
         models:

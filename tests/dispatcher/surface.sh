@@ -247,10 +247,20 @@ if want d1; then
 fi
 
 # --- D2': the spawn contract's metadata shape + the SMALL-bound note (C07 AC1; re-pointed) ---------------------
+# cf-178 C06 re-pin: the role field's needle was `variant`, and C06's dev round
+# removed that word from the metadata enumeration (cf178-reconcile K5's scatter
+# control holds exactly one `variant` in the Reconcile section — the model-duty
+# shape — so the enumeration now says "which coord role"). The arm kept passing
+# while its `variant` needle was satisfied by `data.model.{providerID,id,variant}`
+# three sentences later: a pin answered by another sentence checks nothing. The
+# replacement pins a word the metadata sentence itself carries, and the new
+# control strips it to prove the arm keys the enumeration. No model identifier
+# is pinned here — the gpu-ai catalog churns by design (AGENTS.md), so a literal
+# id would redden this arm on every legitimate catalog flip.
 if want d2; then
   for f in "$SRC" "$GEN"; do
-    python3 "$TMP/sectwin.py" --ci "$f" 2400 'Reconcile' 'cardNumber' 'slug' 'parent' 'variant' 'location' \
-      || fail "D2[C07 AC1]: $f's spawn contract does not name the creation-metadata shape (card + cardNumber + slug + parent + variant + location) — re-pointed to the Reconcile section (designed red until C07 dev renames it)"
+    python3 "$TMP/sectwin.py" --ci "$f" 2400 'Reconcile' 'cardNumber' 'slug' 'parent' 'coord role' 'location' \
+      || fail "D2[C07 AC1]: $f's spawn contract does not name the creation-metadata shape (card + cardNumber + slug + parent + the coord role + location) — re-pointed to the Reconcile section (designed red until C07 dev renames it)"
     python3 "$TMP/sectwin.py" --ci "$f" 1600 'Reconcile' 'pre-resolved' 'never re-ask' \
       || fail "D2[C07 AC1]: $f's launch brief does not state the pre-resolved checklist answers ride it and are never re-asked (the card-driven-kickoff law)"
     python3 "$TMP/sectwin.py" --ci "$f" 1600 'Reconcile' '3.0' 'small' \
@@ -261,7 +271,12 @@ if want d2; then
   if python3 "$TMP/sectwin.py" --ci "$TMP/d2-off.md" 2400 'Reconcile' 'cardNumber' >/dev/null 2>&1; then
     fail "D2 control: the copy with every cardNumber mention removed still passed — the metadata pin is vacuous"
   fi
-  ok "D2[C07 AC1]: spawn contract pins the metadata shape + the never-re-asked intake + the ~3.0 KB SMALL-bound note in source AND mirror; stripped-cardNumber copy reddens"
+  python3 "$TMP/stripcopy.py" "$SRC" "$TMP/d2-role.md" 'coord role' \
+    || fail "D2 control: could not fabricate the role-field drift copy (anchor missing — the role pin is vacuous)"
+  if python3 "$TMP/sectwin.py" --ci "$TMP/d2-role.md" 2400 'Reconcile' 'cardNumber' 'slug' 'parent' 'coord role' 'location' >/dev/null 2>&1; then
+    fail "D2 control: the copy with every coord-role mention removed still passed the metadata pin — the role field is not pinned"
+  fi
+  ok "D2[C07 AC1]: spawn contract pins the metadata shape + the never-re-asked intake + the ~3.0 KB SMALL-bound note in source AND mirror; stripped-cardNumber and stripped-coord-role copies both redden"
 fi
 
 # --- D3': the variant rule (D18 — Deployment checked => -pr, default => -local) + spawn fields; re-pointed ---
@@ -699,7 +714,8 @@ fi
 # The Reconcile-section doctrine is C07's; this arm pins only the surface
 # that section will reference: the successor loop file + the agent (source +
 # generated mirror) exist and name each other. cf-140 C17 re-point: the
-# loop-file pair is now worker (byte-frozen, never deleted) + card-reconcile;
+# loop-file pair is now worker (this arm checks existence only; its rows
+# moved under cf-178 rulings 5 + 6) + card-reconcile;
 # the dispatch file is the Q-B DELETION (a surviving dispatch file is the
 # Q-B regression).
 if want c6; then
@@ -712,7 +728,7 @@ if want c6; then
   [ -f ".opencode/agents/agent-card-reconcile.md" ] \
     || fail "C6[cf-140 C06]: generated mirror .opencode/agents/agent-card-reconcile.md missing (sources and generated land in the same rulesync generate commit)"
   [ -f .agents/loops/pipeline-worker.md ] \
-    || fail "C6[cf-140 C06]: .agents/loops/pipeline-worker.md missing — the byte-frozen legacy loop is never deleted (harness fault)"
+    || fail "C6[cf-140 C06]: .agents/loops/pipeline-worker.md missing — the retired legacy loop is kept as history and never deleted (harness fault)"
   # The dispatch file's DELETION is C17's pin (t8's two-file set + its
   # fabricated re-creation control, N4's count) — c6 pins the C06 surface
   # only, so it greens at C06's tip with the dispatcher still beside it.
@@ -723,7 +739,7 @@ if want c6; then
   if grep -qE '^agent: agent-card-reconcile$' "$TMP/c6-drift.md"; then
     fail "C6 control: the agent-row re-pointed to a different agent passed the pin — the check is vacuous"
   fi
-  ok "C6[cf-140 C06]: the successor surface exists — card-reconcile.md (agent: agent-card-reconcile) + the agent source + mirror, the byte-frozen worker beside it; the dispatch file's deletion is t8's pin (C17)"
+  ok "C6[cf-140 C06]: the successor surface exists — card-reconcile.md (agent: agent-card-reconcile) + the agent source + mirror, the retired worker file present beside it; the dispatch file's deletion is t8's pin (C17)"
 fi
 
 # --- W1: the Awaiting Answers subsection's clock + fallback chain (C10 AC1) --

@@ -74,37 +74,44 @@ SNAPSHOT_SCHEMA_V2 = "wekan-board-snapshot/2"
 # The Lifecycle stage names exactly as the boards skill (`.rulesync/skills/
 # boards/SKILL.md`) lands them — that text is the authority, copied not
 # retyped (the cf96 cutover suite pins the equality and fails loudly on
-# drift). Thirteen names in card order: the two gated kickoff stages LEAD
-# (genuine gates — cf-124 D15) and `Human in the Loop` closes; `Single
-# Session` keeps its OQ6 slot; the research-round names are NOT stage names
-# (they reach a run only as legacy transition timing). The Human in the Loop
-# checklist mirrors the same thirteen. The createCard extras arrive with
-# ONLY Model(s) → Qwen Dense checked (OQ13's single-check posture, Dense
-# default by the cf-106 OQ-7 ruling) so the blank nine-stage Lifecycle
-# default (D16) and the blank Final Review HITL default govern.
+# drift). Twelve names in card order: the merged `Kickoff (rename + worktree)`
+# LEADS (both kickoff legs as one gate — cf-124 D15's genuine-gate law, the
+# owner's 2026-11-30 merge), and the owner's 2026-12-06 ruling both reinstated
+# `Pre Plan Research`/`Post Plan Research` either side of `Planning` — reversing
+# cf-124's retirement, the pair being the explicit-timing alternative to `Agent
+# Decides Research` — and dropped `Human in the Loop` plus `Follow-up cards
+# created` (the first is the mirror's own name; the second stopped being a
+# stage bit: follow-up creation follows the request). The mirror keeps the
+# eleven stop-point names, Lifecycle minus the kickoff stage — kickoff plumbing
+# is never a human stop — so the two lists differ BY DESIGN and must never be
+# collapsed onto one constant. Nothing arrives checked (the extras carry no
+# `checkItem`), so the blank defaults govern: the eight stage names covering
+# D16's nine default legs, `Final Review` as the blank stop point.
 # Services is the SPLIT law (cf-124 D22): the folder half is DERIVED from
 # `ls services/` — the surface test regenerates it from the repo, so folder
 # drift reddens loudly (D9) — while the six non-folder work targets are
 # FIXED text, deliberately not folder-derived. The four worker-repo names
 # are real checklist targets, not a typo for a later reader to "fix"; their
-# spellings are shared with the boards skill's `Repo:` table. Type carries
+# spellings are shared with the boards skill's `Repo:` table, one canonical
+# spelling per repo (D22: the exact directory basename). Type carries
 # the seven shipped kinds; Model(s) carries the current vocabulary
 # generation — cf-106 renamed the dense label only, no model id moved.
 LIFECYCLE_ITEMS = [
-    "Session Rename",
-    "Worktree Creation",
+    "Kickoff (rename + worktree)",
     "Exploration",
     "Agent Decides Research",
+    "Pre Plan Research",
     "Planning",
+    "Post Plan Research",
     "Test Writing",
     "Chunk Development",
     "Chunk Review",
     "Final Review",
     "Deployment",
     "Single Session",
-    "Follow-up cards created",
-    "Human in the Loop",
 ]
+# Lifecycle minus its leading stage: every stage a run can pause AFTER.
+HITL_ITEMS = LIFECYCLE_ITEMS[1:]
 CHECKLIST_SPEC = {
     "Services": {
         "items": [
@@ -142,21 +149,20 @@ CHECKLIST_SPEC = {
     # Services list above already holds both `gpu` and `gpu-ai`.
     "Model(s)": {
         "items": ["Qwen Large", "Qwen Dense", "Qwen Flash", "Local (gpu-ai)"],
-        "checked": ["Qwen Dense"],
+        "checked": [],
     },
     "Lifecycle": {"items": LIFECYCLE_ITEMS, "checked": []},
-    "Human in the Loop": {"items": LIFECYCLE_ITEMS, "checked": []},
+    "Human in the Loop": {"items": HITL_ITEMS, "checked": []},
 }
-# The rules-import artifact the drift action points the human at: the CURRENT
-# vocabulary generation, re-issued by the ticket that moved the vocabulary
-# (cf-124's 13-item generation, named for the real v12.77 pin, D11).
-# Modify-only and never applied by an agent — the owner imports it after a
-# board backup (the boards runbook governs); the cf-106
-# board-rules-v12.65-dense.json and the cf-96 board-rules-v12.65.json it
-# re-issues stay as the applied history. The import re-titles its rule and
-# rule-title matching is case-insensitive, so until the owner lands the
-# import the next dry-run reports drift — the engine telling the truth.
-RULES_ARTIFACT = ".agents/plans/2026/2026-11-cf-124-feat-checklist-locks-dependency/board-rules-v12.77-13item.json"
+# The rules-import artifact the drift action points the human at: this
+# generation's, re-issued by the ticket that moved the vocabulary (cf-178
+# C02's, named for the deployed v12.99 pin). Modify-only and never applied by
+# an agent — the owner imports it after a board backup, and Rules → Import
+# JSON appends rather than replaces, so the stale rule's extras are cleared
+# first. Every earlier artifact stays as applied history. Rule titles match
+# case-insensitively and the import re-titles, so until the owner lands it the
+# next dry-run reports drift — the engine telling the truth.
+RULES_ARTIFACT = ".agents/plans/2026/2026-12-cf-178-feat-agent-context-checklists-reconcile-tuning/board-rules-v12.99-research-rounds.json"
 
 
 def fail(message):

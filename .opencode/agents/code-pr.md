@@ -70,6 +70,12 @@ permissions:
     resource: git diff*
     effect: allow
   - action: shell
+    resource: 'curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*'
+    effect: allow
+  - action: shell
+    resource: git credential fill*
+    effect: allow
+  - action: shell
     resource: git add*
     effect: allow
   - action: shell

@@ -73,6 +73,17 @@ opencode:
     - action: shell
       resource: git diff*
       effect: allow
+    # Forgejo PR transport (cf-178 ruling 10, narrowed by OQ-22): the only
+    # HTTP-capable shell rows in this block — one host, one repo path prefix,
+    # plus the credential helper the push already uses. Position is
+    # load-bearing: after this file's blocking baseline (last match wins makes
+    # an allow placed above a deny dead code) and ahead of the git write rows.
+    - action: shell
+      resource: curl *https://git.spencerslab.com/api/v1/repos/CuratedForest/SpencersLab/*
+      effect: allow
+    - action: shell
+      resource: git credential fill*
+      effect: allow
     # Git writes (cf-106 OQ-10): the same write surface as `code` — this twin
     # exists for the push route below, nothing else. The pipeline implementer
     # family keeps add/commit denied: the coordinator stays its sole committer.

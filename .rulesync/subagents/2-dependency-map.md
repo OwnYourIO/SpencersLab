@@ -10,7 +10,6 @@ description: >
   after Feature Generation and before Plan.
 opencode:
   mode: all
-  model: gpu-ai/qwen3.8-flash-next-radiance
   temperature: 0
   permission:
     read: allow
