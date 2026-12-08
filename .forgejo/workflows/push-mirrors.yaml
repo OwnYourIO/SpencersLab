@@ -14,16 +14,37 @@
 #
 # Configuration — the FLEET-BLIND key triples (D41, the argocd-sync R8
 # structure with the name family swapped): each destination lives in
-# instance config as MIRROR_PUSH_<NAME>_TARGET (a VAR, the https repo
-# URL), MIRROR_PUSH_<NAME>_TOKEN (a SECRET, the write PAT) and the
-# optional MIRROR_PUSH_<NAME>_BRANCH (a VAR — unset pushes 'upstream' on
-# a TARGET leg). A BRANCH-only triple (TOKEN + BRANCH, no TARGET) is the
-# same-repo destination of the owner ruling 2026-12-04: it ships this
-# repo's HEAD to BRANCH on THIS repository, the destination derived at
-# push time from the runner's GITHUB_SERVER_URL/GITHUB_REPOSITORY
-# context — never from a repo file, so fleet-blindness holds. A non-main
-# BRANCH cannot ping-pong (main-sync fires on main only), and BRANCH=main
-# to the same repo is a plain up-to-date no-op at worst.
+# instance config as MIRROR_PUSH_<NAME>_TARGET (a VAR, TWO FORMS per the
+# owner ruling 2026-12-07: a value carrying :// is the external https
+# repo URL, the D41 shape, BRANCH picking its branch with 'upstream' the
+# default; a scheme-less refs/heads/<branch> ref or DNS-safe branch name
+# is the SAME-REPO destination — the ship spelled right on _TARGET;
+# anything else is ambiguous and config-RED, the parser never guesses
+# host-vs-ref), MIRROR_PUSH_<NAME>_TOKEN (a SECRET, the write PAT —
+# mandatory on an external leg, optional on a same-repo leg) and the
+# optional MIRROR_PUSH_<NAME>_BRANCH (the external destination branch;
+# alone with NO TARGET it is the same-repo ALIAS of the owner ruling
+# 2026-12-04, kept for instances configured since then — TARGET=<ref> is
+# the primary spelling). A same-repo leg ships this repository's HEAD
+# (or the SOURCE tip below) onto the destination ref ON THIS repository.
+# With a TOKEN the destination URL is derived at push time from the
+# runner's GITHUB_SERVER_URL/GITHUB_REPOSITORY context — never from a
+# repo file, so
+# fleet-blindness holds; with NO TOKEN (owner ruling 2026-12-06) the leg
+# pushes plain through the checkout's automatic same-repo origin
+# credential — the mechanism the chart-credit pushes and ledger-tag mints
+# ride — so the dev ship recipe needs no secret. Every audit line
+# announces credential=checkout|token. An optional
+# MIRROR_PUSH_<NAME>_SOURCE (a VAR, owner ruling 2026-12-06) names a
+# branch of THIS repository whose TIP the leg pushes instead of HEAD:
+# legal only on a same-repo leg and never equal to the destination
+# branch, it is what
+# lets a workflow_dispatch fired on main replay the upstream->main ship.
+# Ping-pong stays closed with main-sync's widened push trigger (the same
+# ruling — main AND upstream): every push is plain FF-only, so a fan's
+# own pushes make the follow-on fire's identical pushes up-to-date no-ops
+# — at most one follow-on fan per moved branch, never a loop — and a
+# BRANCH outside the trigger set cannot re-trigger the fan at all.
 # The GitHub twin push became one of this family's destinations at D43:
 # main-sync's direct GitHub push job retired into this fan, and the twin
 # is the ONE destination whose _BRANCH is REQUIRED (main) — the single
@@ -127,7 +148,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP"
           python3 -c '
           import json, os, re
-          sel = re.compile("^MIRROR_PUSH_(.+)_(TARGET|TOKEN|BRANCH)$")
+          sel = re.compile("^MIRROR_PUSH_(.+)_(TARGET|TOKEN|BRANCH|SOURCE)$")
           pairs = {}
           for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
               if sel.match(key):
@@ -201,7 +222,7 @@ jobs:
               # the same segment law the script applies (upper-snake
               # segment, lowercased, underscores to hyphens).
               delivered=$(jq -r 'keys[]' "$pairs" \
-                | sed -n 's/^MIRROR_PUSH_\(.*\)_\(TARGET\|TOKEN\|BRANCH\)$/\1/p' \
+                | sed -n 's/^MIRROR_PUSH_\(.*\)_\(TARGET\|TOKEN\|BRANCH\|SOURCE\)$/\1/p' \
                 | tr 'A-Z_' 'a-z-')
               # for-in over a comma IFS, echoed line-terminated: the
               # retired bare-space form arrives as one invalid item
@@ -226,7 +247,7 @@ jobs:
               else
                 keep_json=$(jq -R . "$keep" | jq -sc .)
                 jq --argjson k "$keep_json" 'with_entries(
-                  (((.key | capture("^MIRROR_PUSH_(?<seg>.+)_(TARGET|TOKEN|BRANCH)$") | .seg // "")
+                  (((.key | capture("^MIRROR_PUSH_(?<seg>.+)_(TARGET|TOKEN|BRANCH|SOURCE)$") | .seg // "")
                     | ascii_downcase | gsub("_"; "-")) as $dest
                    | select($k | index($dest))))' "$pairs" > "$scratch/mirror-pairs.json"
                 chmod 600 "$scratch/mirror-pairs.json"

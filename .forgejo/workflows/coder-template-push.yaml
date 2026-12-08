@@ -136,7 +136,7 @@ on:
         default: ''
         type: string
   # C15/D56: the push arm died — main-sync.yaml's prod-main fan calls
-  # this workflow (the fan entry, main-sync.yaml:174-202); path
+  # this workflow (the fan entry, main-sync.yaml:187-215); path
   # filtering lives in the per-object ledger detection instead. That fan
   # entry needs build-containers (owner ruling 2026-12-05): a fan fire
   # pushes only once the images these templates reference are published,

@@ -9,7 +9,19 @@
 # (vars, optional — unset defaults upstream) — discovered by the "resolve
 # mirror pairs" filter step through the ${{ toJSON(vars) }}/${{ toJSON(secrets)
 # }} context dumps into a 0600 full-key pairs file, consumed ONLY through env
-# MIRROR_PUSH_PAIRS_FILE. The job is fleet-blind: zero names, URLs or
+# MIRROR_PUSH_PAIRS_FILE. Owner ruling 2026-12-06 adds the optional fourth
+# aspect MIRROR_PUSH_<NAME>_SOURCE: a same-repo leg pushes the named
+# branch's tip (origin/<SOURCE> after a targeted fetch) instead of HEAD —
+# the env-var ship of upstream into main, replayable by a dispatch fired on
+# main; placement (same-repo legs only, never equal to the destination
+# branch) and a DNS-shaped
+# value are config-RED classes. TARGET itself is TWO-FORM (owner ruling
+# 2026-12-07, "just use _TARGET"): a value carrying :// is the external
+# https URL as always; a scheme-less refs/heads/<branch> ref or DNS-safe
+# branch name is the SAME-REPO destination (the ship spelled on _TARGET);
+# anything ambiguous reddens — the parser never guesses host-vs-ref. The
+# BRANCH-only triple of 2026-12-04 lives on as the ALIAS (instances were
+# configured with it under that ruling). The job is fleet-blind: zero names, URLs or
 # branches live in the repo; C10's joined-records grammar (MIRROR_PUSH_
 # TARGETS / MIRROR_PUSH_TOKENS) is dead vocabulary, swept everywhere.
 # Postures (D41(2)/(3)): half-pair RED BOTH directions (the argocd validator
@@ -18,9 +30,16 @@
 # argocd-red, because the filter runs earlier in the same job — D42(3)),
 # corrupt JSON / malformed keys / bad values config-RED naming paths, raw
 # KEYS and categories — values and url text NEVER echoed. Owner ruling
-# 2026-12-04 adds the BRANCH-only triple (TOKEN + BRANCH, NO TARGET): a
-# same-repo destination that configures the fleet and pushes this repo's
-# HEAD to BRANCH, derived from the runner's repository context at push time.
+# 2026-12-04 added the same-repo destination (then spelled BRANCH-only);
+# owner ruling 2026-12-06 made the TOKEN optional on it (no TOKEN = plain
+# push via the origin remote on the checkout's automatic same-repo credential
+# — the chart-credit/ledger-mint mechanism; every result line announces
+# credential=checkout|token); owner ruling 2026-12-07 made TARGET itself
+# two-form so the same-repo leg is spelled TARGET=refs/heads/<branch> (or a
+# DNS-safe branch name) as PRIMARY, with the BRANCH-only triple kept as the
+# alias for instances configured under 2026-12-04. Ambiguous TARGET values
+# (host/repo, FQDN without scheme, uppercase/underscore names) are config-
+# RED — the parser never guesses host-vs-ref.
 #
 # Pins, by leg (AC trace: p1[shape] p2[AC-descriptions] p3[guard] p4[AC7 push
 # law] p5[AC1 fleet-blind credentials + github-twin header] p6[AC2/AC3
@@ -32,8 +51,18 @@
 # executed] n16[AC4/AC5 config-red negatives] n17[AC3 paired projection
 # EXECUTED over the shipped block] g1[AC4 github twin EXECUTED — full
 # triple lands main, half pair reds, branchless stays VALID-upstream]
-# g2[BRANCH-only same-repo leg EXECUTED — faked runner context, composed
-# same-repo URL + refspec, calm up-to-date re-fire]):
+# g2[TOKEN-bearing same-repo leg, TARGET short-form PRIMARY spelling,
+# EXECUTED — faked runner context, composed
+# same-repo URL + refspec, calm up-to-date re-fire]
+# p10[SOURCE four-aspect grammar parity across filter/sed/capture/walk +
+# script-side placement+grammar surface] n18[SOURCE placement + grammar
+# matrix EXECUTED, collect-all] n19[TARGET two-form grammar EXECUTED —
+# ref-class REDs, ambiguity REDs, three same-repo spellings parse]
+# g3[the SOURCE ship EXECUTED — dispatch-from-
+# main FF onto origin/upstream tip with the resolved sha in the refspec,
+# calm re-fire, no-SOURCE upstream-tip HEAD leg on the ALIAS spelling,
+# diverged main refused loud
+# target unmoved, origin-less SOURCE refusal beside a running sibling leg]):
 # role-agnostic fire (owner ruling 2026-12-04 retires the prod-only guard,
 # p3 pins the guard-free shape) + never-force + attempt-all-aggregate-red +
 # up-to-date calm
@@ -198,6 +227,15 @@ need(len(exec_lines) == 1, f'{len(exec_lines)} executable git push statements in
 stmt = exec_lines[0]
 need('x-access-token:' in sc,
      'no x-access-token composition in the script — the C06 credential-URL form must travel')
+# The SOURCE leg (owner ruling 2026-12-06) moved the refspec source from a
+# literal HEAD to the srcref variable: HEAD stays the DEFAULT (no-SOURCE
+# lane), a SOURCE leg pushes the resolved origin/<SOURCE> tip. The two-form
+# TARGET (owner ruling 2026-12-07) moved the destination from an inline
+# refs/heads/${branch} build to the validator-resolved dstref (external:
+# refs/heads/$BRANCH default upstream; same-repo: the TARGET ref or the
+# alias branch). The refspec must still interpolate source+destination.
+need(re.search(r'\$\{srcref\}:\$\{dstref\}', stmt),
+     f'the push refspec {stmt.strip()[:120]!r} does not interpolate the validator-resolved \${{srcref}}:\${{dstref}} (owner ruling 2026-12-07: the destination ref is resolved at validation — two-form TARGET — not rebuilt at push time)')
 # The strip composes over the PAIRS-READ url (D42(2)): the source variable
 # of the ${VAR#https://} fragment must be assigned from a jq read of the
 # pairs file, not from an env blob or a per-name lookup.
@@ -210,15 +248,26 @@ need(re.search(r'\b' + re.escape(src) + r'=\$\(jq[^\n]*', code)
      f'the strip source {src!r} is not bound to a pairs-file read (a jq assignment or a record read) — D42(2): values are consumed per-key from MIRROR_PUSH_PAIRS_FILE via jq')
 for pat in ('PUSH_URL_', 'PUSH_TOKEN_'):
     need(pat not in code, f'the script code references {pat} — per-name destination envs are retired (D34, survives D41)')
-need(re.search(r'HEAD:refs/heads/\$\{?[A-Za-z_][A-Za-z0-9_]*', stmt),
-     f'the push refspec {stmt.strip()[:120]!r} does not interpolate the branch from the delivered config (D41: branch = _BRANCH key, default upstream)')
+need(re.search(r'\bsrcref=HEAD\b', code),
+     'the no-SOURCE lane no longer defaults the push source to HEAD (the event-sha push law, D41 verbatim, must stay the default)')
+need(len(re.findall(r'\bgit fetch\b', code)) == 1,
+     'the script does not carry exactly one git fetch statement (the SOURCE leg resolves origin/<SOURCE> through ONE targeted fetch — owner ruling 2026-12-06)')
+# Credential-path law (owner ruling 2026-12-06): the TOKEN-less same-repo
+# lane rides the checkout's own origin credential; a TOKEN composes the
+# x-access-token URL; every result line announces which path ran.
+need(re.search(r'push_target=origin\b', code),
+     'the checkout-credential lane is gone — a same-repo leg without a TOKEN must push plain via the origin remote (the chart-credit/tag-mint mechanism, no secret)')
+need('"https://x-access-token:${tok}@${rest}"' in code,
+     'the TOKEN-bearing lane lost its composed credential URL')
+need(sc.count('credential=%s') == 5,
+     f"the audit grammar names the credential path on {sc.count('credential=%s')} result lines, expected 5 (ok, up-to-date, push-refused, and both SOURCE fetch/resolve refusals) — every leg traceable to the credential it used")
 need('refs/heads/main' not in re.sub(r'(?m)^\s*#.*$', '', sc),
      'a refs/heads/main push refspec entered the script (R2: the mirrors push the configured branch, never main)')
 PY
 then
   fail "p4: see the p4 detail above"
 fi
-ok "p4: zero force spellings, zero ssh:// and zero per-key MIRROR_PUSH_* context refs in workflow+script; one actions/checkout@v7 with the integer fetch-depth: 0; ONE git push statement with the C06 composition over the PAIRS-READ url and a config-interpolated HEAD:refs/heads/<branch> refspec — no :main form, no per-name env prefix (D41/D42)"
+ok "p4: zero force spellings, zero ssh:// and zero per-key MIRROR_PUSH_* context refs in workflow+script; one actions/checkout@v7 with the integer fetch-depth: 0; ONE git push statement over a dual credential path — TOKEN composes the x-access-token URL, a same-repo leg without TOKEN pushes plain via origin (owner ruling 2026-12-06) — with the PAIRS-READ url strip and the \${srcref}:\${dstref} refspec (srcref defaults to HEAD, carries the resolved _SOURCE tip; dstref is the validator-resolved destination — two-form TARGET, owner ruling 2026-12-07); every result line announces credential=checkout|token; no :main form, no per-name env prefix (D41/D42)"
 
 # --- p5: fleet-blind credentials — dead vocabulary swept, dumps only, zero URLs ---
 # D41's AC1 sweep: C10's joined-records names become the flipped bans (zero
@@ -383,7 +432,7 @@ need(any(ln.strip() == 'bash scripts/mirror-push.sh' for ln in bare_calls),
      f'the \'\'|all arm is not the bare unguarded call — delivered-file drive per argocd (lines: {bare_calls})')
 # The paired projection (D29c pairing law over three sides).
 for tok in ('mktemp -d', 'RUNNER_TEMP', 'chmod 600', 'with_entries',
-            'capture("^MIRROR_PUSH_(?<seg>.+)_(TARGET|TOKEN|BRANCH)$")',
+            'capture("^MIRROR_PUSH_(?<seg>.+)_(TARGET|TOKEN|BRANCH|SOURCE)$")',
             'MIRROR_PUSH_PAIRS_FILE="$scratch/mirror-pairs.json"'):
     need(tok in call_body, f'the list-arm projection lacks {tok!r} — D42(5)/(7): paired scratch projection at 0600 under RUNNER_TEMP, capture over the three aspects, the fan call pointed at the scratch file')
 need(not re.search(r'>\s*"\$\{?RUNNER_TEMP\}?/mirror-pairs\.json', call_body),
@@ -445,6 +494,7 @@ PY
     "ROLE": "prod,dev",
     "MIRROR_PUSH_DEV_TARGET": "https://mirror.invalid/dev.git",
     "MIRROR_PUSH_DEV_BRANCH": "mainline",
+    "MIRROR_PUSH_DEV_SOURCE": "upstream",
     "MIRROR_PUSH_X_OTHER": "not-an-aspect",
     "MIRROR_PUSH_TARGETS": "dead-joined-blob",
     "MIRROR_PUSH_low_TARGET": "https://mirror.invalid/low.git"
@@ -456,8 +506,8 @@ PY
   }'
   rc=$(cat "$sdir/sel.rc")
   [ "$rc" = 0 ] || { printf 'FAIL: f1: the filter exited %s on valid blobs — see %s\n' "$rc" "$sdir/sel.log" >&2; return 1; }
-  [ "$(cat "$sdir/sel.out" | tr -d '[:space:]')" = "filter:5keysselected" ] \
-    || { printf 'FAIL: f1: filter stdout is %r, expected ONLY the count line "filter: 5 keys selected" (D42(7): the count print is the sole output — values never ride stdout)\n' "$(head -c 200 "$sdir/sel.out")" >&2; return 1; }
+  [ "$(cat "$sdir/sel.out" | tr -d '[:space:]')" = "filter:6keysselected" ] \
+    || { printf 'FAIL: f1: filter stdout is %r, expected ONLY the count line "filter: 6 keys selected" (D42(7): the count print is the sole output — values never ride stdout)\n' "$(head -c 200 "$sdir/sel.out")" >&2; return 1; }
   if grep -q 'toksekret\|tokpb\|mirror.invalid' "$sdir/sel.out"; then
     printf 'FAIL: f1: the filter leaked a value into stdout\n' >&2; return 1
   fi
@@ -466,8 +516,8 @@ PY
   local mode; mode=$(stat -c '%a' "$pf")
   [ "$mode" = 600 ] || { printf 'FAIL: f1: pairs file mode is %s, expected 600 (D41: the vault dump lands at 0600)\n' "$mode" >&2; return 1; }
   local keys; keys=$(jq -r 'keys | join(",")' "$pf")
-  [ "$keys" = "MIRROR_PUSH_DEV_BRANCH,MIRROR_PUSH_DEV_TARGET,MIRROR_PUSH_DEV_TOKEN,MIRROR_PUSH_low_TARGET,MIRROR_PUSH_proxy_BACKUP_TOKEN" ] \
-    || { printf 'FAIL: f1: selected keys are %s — expected EXACTLY the five family keys, FULL names (D42(1): the file maps the matched FULL key, the script derives segments), sorted (sort_keys), with the foreign ROLE/MIRROR_PUSH_X_OTHER and the DEAD MIRROR_PUSH_TARGETS/TOKENS blobs excluded (the aspect-anchored regex must not match them) and lowercase/mixed segments KEPT per the argocd selector law — note jq re-quotes, order as listed by keys\n' "$keys" >&2; return 1; }
+  [ "$keys" = "MIRROR_PUSH_DEV_BRANCH,MIRROR_PUSH_DEV_SOURCE,MIRROR_PUSH_DEV_TARGET,MIRROR_PUSH_DEV_TOKEN,MIRROR_PUSH_low_TARGET,MIRROR_PUSH_proxy_BACKUP_TOKEN" ] \
+    || { printf 'FAIL: f1: selected keys are %s — expected EXACTLY the six family keys, FULL names (D42(1): the file maps the matched FULL key, the script derives segments), sorted (sort_keys), with the foreign ROLE/MIRROR_PUSH_X_OTHER and the DEAD MIRROR_PUSH_TARGETS/TOKENS blobs excluded (the aspect-anchored regex must not match them), the SOURCE aspect KEPT (owner ruling 2026-12-06) and lowercase/mixed segments KEPT per the argocd selector law — note jq re-quotes, order as listed by keys\n' "$keys" >&2; return 1; }
   local win; win=$(jq -r '.MIRROR_PUSH_DEV_TARGET' "$pf")
   [ "$win" = "https://mirror.invalid/secretx.git" ] \
     || { printf 'FAIL: f1: the same-name collision resolved to %s — the SECRETS loop runs last and WINS (the inherited argocd precedence law, D41)\n' "$win" >&2; return 1; }
@@ -486,7 +536,7 @@ PY
   rm -rf "$sdir"
 }
 leg_f1 || fail "f1: see the f1 detail above"
-ok "f1: the SHIPPED filter body executed against fixture dumps: full-key 5-key selection with sort, the count line as SOLE stdout, 0600, secrets-last collision win, foreign + DEAD-blob keys excluded, lowercase segments kept (the argocd selector law), zero-match -> filter: 0 keys selected + {}, invalid JSON raises loud (AC2 executed)"
+ok "f1: the SHIPPED filter body executed against fixture dumps: full-key 6-key selection with sort, the count line as SOLE stdout, 0600, secrets-last collision win, foreign + DEAD-blob keys excluded, the SOURCE aspect KEPT (owner ruling 2026-12-06), lowercase segments kept (the argocd selector law), zero-match -> filter: 0 keys selected + {}, invalid JSON raises loud (AC2 executed)"
 
 # --- p7: the pairs-file schema + the notes runbook --------------------------------
 # Schema pins: the script consumes ONLY env MIRROR_PUSH_PAIRS_FILE through jq
@@ -763,7 +813,8 @@ leg_n12() {
     || { printf 'FAIL: n12: harness could not stage the scratch world\n' >&2; return 1; }
   write_pairs "$sdir/pairs-empty.json"
   write_pairs "$sdir/pairs-notarget.json" MIRROR_PUSH_GHOST_TOKEN tokgh MIRROR_PUSH_GHOST_BRANCH ''
-  for form in unset empty missing emptymap notarget; do
+  write_pairs "$sdir/pairs-srconly.json" MIRROR_PUSH_GHOST_SOURCE upstream
+  for form in unset empty missing emptymap notarget srconly; do
     rc=0
     case "$form" in
       unset)
@@ -778,6 +829,8 @@ leg_n12() {
         run_mirror "$sdir" "n12-$form" "MIRROR_PUSH_PAIRS_FILE=$sdir/pairs-empty.json" ;;
       notarget)
         run_mirror "$sdir" "n12-$form" "MIRROR_PUSH_PAIRS_FILE=$sdir/pairs-notarget.json" ;;
+      srconly)
+        run_mirror "$sdir" "n12-$form" "MIRROR_PUSH_PAIRS_FILE=$sdir/pairs-srconly.json" ;;
     esac
     [ "$rc" = 0 ] || { printf 'FAIL: n12: the %s fixture exited %s — fully-unconfigured is warn-GREEN, the designed state (D41(3): argocd unset-lane parity; the missing-file half is RULED here per D42(3), not argocd-red)\n' "$form" "$rc" >&2; cat "$sdir/n12-$form.log" >&2; return 1; }
     warns=$(grep -c '^::warning::' "$sdir/n12-$form.log" || true)
@@ -811,20 +864,23 @@ leg_n12() {
     printf 'FAIL: n12: the corrupt-JSON case still ran legs\n' >&2; return 1
   fi
   rm -rf "$sdir"
-  ok "n12: unset/empty env, missing file, {} and a TOKEN-only/empty-BRANCH residue file each warn-GREEN with exactly ONE column-0 ::warning:: naming the MIRROR_PUSH_*_TARGET and MIRROR_PUSH_*_BRANCH families + the notes path, zero dest= lines, zero pushes; corrupt JSON is exit-2 RED naming the PATH (D41(3), D42(3): the unconfigured lane + the engine-surprise sibling; owner ruling 2026-12-04: TOKEN-only stays unconfigured, the kill line names both families)"
+  ok "n12: unset/empty env, missing file, {}, a TOKEN-only/empty-BRANCH residue and a SOURCE-only residue (no BRANCH, no TARGET — no leg can exist, owner ruling 2026-12-06) each warn-GREEN with exactly ONE column-0 ::warning:: naming the MIRROR_PUSH_*_TARGET and MIRROR_PUSH_*_BRANCH families + the notes path, zero dest= lines, zero pushes; corrupt JSON is exit-2 RED naming the PATH (D41(3), D42(3): the unconfigured lane + the engine-surprise sibling; owner ruling 2026-12-04: TOKEN-only stays unconfigured, the kill line names both families)"
 }
 leg_n12 || fail "n12: see the n12 detail above"
 
 # --- n13: half-pair RED, both directions, collected ONE message ----------------
-# D41(2) re-aimed by owner ruling 2026-12-04: a configured fleet (any
-# non-empty TARGET or BRANCH) with a broken segment is RED naming the
-# SEGMENT — TARGET-without-TOKEN (owner: "Fail red"), TOKEN-without-a-
-# TARGET-or-BRANCH, BRANCH-without-TOKEN, and the empty-string==absent
-# port (D42(4)). A BRANCH-only leg whose runner delivers no repository
-# context is the same RED (the ship-noenv fixture: the context is forced
-# empty so the machine's own env cannot decide the leg). Multiple
-# offenders land ONE category-sorted aggregate (argocd's collect-all:
-# first-error-raise hides half a broken fleet).
+# D41(2) re-aimed by owner ruling 2026-12-04 and widened again 2026-12-06: a
+# configured fleet (any non-empty TARGET or BRANCH) with a broken segment is
+# RED naming the SEGMENT — TARGET-without-TOKEN (owner: "Fail red") and
+# TOKEN-without-a-TARGET-or-BRANCH (the half pair both ways), plus the
+# empty-string==absent port (D42(4)). A BRANCH-only leg WITHOUT a TOKEN is
+# NOT a violation any more (owner ruling 2026-12-06): it is the
+# checkout-credential ship leg, valid config — the g3 no-token legs execute
+# it green. A TOKEN-bearing BRANCH-only leg whose runner delivers no
+# repository context stays RED (the ship-noenv fixture: the context is forced
+# empty so the machine's own env cannot decide the leg). Multiple offenders
+# land ONE category-sorted aggregate (argocd's collect-all: first-error-
+# raise hides half a broken fleet).
 leg_n13() {
   local sdir rc
   sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-n13.XXXXXX) \
@@ -836,21 +892,19 @@ leg_n13() {
     MIRROR_PUSH_LONE_TARGET https://mirror.invalid/lone.git
   write_pairs "$sdir/tonly.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
     MIRROR_PUSH_GHOST_TOKEN tokgh
-  write_pairs "$sdir/bonly.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
-    MIRROR_PUSH_PHANTOM_BRANCH sideb
   write_pairs "$sdir/emptytok.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
     MIRROR_PUSH_BROKEN_TARGET https://mirror.invalid/broken.git MIRROR_PUSH_BROKEN_TOKEN ''
   write_pairs "$sdir/multi.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
     MIRROR_PUSH_LONE_TARGET https://mirror.invalid/lone.git \
     MIRROR_PUSH_GHOST_TOKEN tokgh \
-    MIRROR_PUSH_PHANTOM_BRANCH sideb
-  for case in lonet tonly bonly emptytok; do
+    MIRROR_PUSH_SRCX2_TOKEN tokx2 MIRROR_PUSH_SRCX2_SOURCE upstream
+  for case in lonet tonly emptytok; do
     run_mirror "$sdir" "n13-$case" "MIRROR_PUSH_PAIRS_FILE=$sdir/$case.json"
     rc=$(cat "$sdir/n13-$case.rc")
     [ "$rc" = 2 ] || { printf 'FAIL: n13: the %s half-pair fixture exited %s — a configured fleet with a broken segment is config RED exit 2 (D41(2): the C10 warn-green half is DEAD)\n' "$case" "$rc" >&2; cat "$sdir/n13-$case.log" >&2; return 1; }
     local seg
     case "$case" in
-      lonet) seg=lone ;; tonly) seg=ghost ;; bonly) seg=phantom ;; emptytok) seg=broken ;;
+      lonet) seg=lone ;; tonly) seg=ghost ;; emptytok) seg=broken ;;
     esac
     grep -q "$seg" "$sdir/n13-$case.log" \
       || { printf 'FAIL: n13: the %s red does not name the offending SEGMENT %s (the operator must see WHICH destination is misconfigured)\n' "$case" "$seg" >&2; return 1; }
@@ -861,17 +915,18 @@ leg_n13() {
   run_mirror "$sdir" n13-multi "MIRROR_PUSH_PAIRS_FILE=$sdir/multi.json"
   rc=$(cat "$sdir/n13-multi.rc")
   [ "$rc" = 2 ] || { printf 'FAIL: n13: the multi-offender fixture exited %s\n' "$rc" >&2; return 1; }
-  for seg in lone ghost phantom; do
+  for seg in lone ghost srcx2; do
     grep -q "$seg" "$sdir/n13-multi.log" \
       || { printf 'FAIL: n13: the aggregate red omits offender %s — collect-ALL, first-error-raise hides half a broken fleet (argocd stance, D42(3)(iv))\n' "$seg" >&2; return 1; }
   done
-  offenders=$(grep -Ec 'lone|ghost|phantom' "$sdir/n13-multi.log" || true)
+  offenders=$(grep -Ec 'lone|ghost|srcx2' "$sdir/n13-multi.log" || true)
   [ "$offenders" -le 2 ] \
     || { printf 'FAIL: n13: offenders scatter over %s lines — the violations land in ONE category-sorted message (D42(3)(iv): ONE aggregate RED, not per-segment spam)\n' "$offenders" >&2; return 1; }
-  # Owner ruling 2026-12-04: a BRANCH-only leg IS valid config, but only
-  # where the runner can deliver the repository context — the context is
-  # forced empty here so the test host's own env never decides this leg,
-  # and the RED must name the leg with zero pushes run.
+  # A BRANCH-only leg WITH a TOKEN IS valid config, but only where the
+  # runner can deliver the repository context the composed URL needs — the
+  # context is forced empty here so the test host's own env never decides
+  # this leg, and the RED must name the leg with zero pushes run. (The
+  # TOKEN-less same-shape needs no context at all: the g3 no-token legs.)
   write_pairs "$sdir/ship-noenv.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
     MIRROR_PUSH_SHIP_TOKEN tokship MIRROR_PUSH_SHIP_BRANCH ship-main
   run_mirror "$sdir" n13-shipnoenv "MIRROR_PUSH_PAIRS_FILE=$sdir/ship-noenv.json" \
@@ -884,9 +939,131 @@ leg_n13() {
     printf 'FAIL: n13: the no-context fixture still ran push legs — validation gates the whole fleet\n' >&2; return 1
   fi
   rm -rf "$sdir"
-  ok "n13: TARGET-without-TOKEN, TOKEN-without-a-TARGET-or-BRANCH, BRANCH-without-TOKEN and empty-TOKEN-under-TARGET each config-RED exit 2 naming the segment with ZERO legs run (D41(2) both directions + D42(4) empty==absent), the BRANCH-only leg of a context-less runner names itself RED the same way (owner ruling 2026-12-04), and a three-offender fleet lands ONE aggregate naming ALL offenders (argocd collect-all stance)"
+  ok "n13: TARGET-without-TOKEN, TOKEN-without-a-TARGET-or-BRANCH and empty-TOKEN-under-TARGET each config-RED exit 2 naming the segment with ZERO legs run (D41(2) both directions + D42(4) empty==absent); the TOKEN-bearing BRANCH-only leg of a context-less runner names itself RED the same way (the composed URL needs the context — a TOKEN-less BRANCH-only leg needs none and is valid, owner ruling 2026-12-06, g3 executes it); a three-offender fleet lands ONE aggregate naming ALL offenders (argocd collect-all stance)"
 }
 leg_n13 || fail "n13: see the n13 detail above"
+
+# --- n18: SOURCE placement + grammar matrix EXECUTED (owner rulings 2026-12-06/07) --
+# SOURCE is the ship source of a SAME-REPO leg (ref-form TARGET or the
+# alias BRANCH): never on an external leg, never without a destination,
+# never equal to the destination branch, and DNS-shaped
+# (lowercase alnum runs joined by single hyphens). Every violation lands
+# the config RED exit 2 through the ONE aggregate naming the SEGMENT
+# (collect-all, n13's stance), validation gates the fleet (zero legs run),
+# and no message echoes the SOURCE value. The runner context is faked
+# present so the BRANCH-only fixtures name ONLY their SOURCE violation.
+leg_n18() {
+  local sdir
+  sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-n18.XXXXXX) \
+    || { printf 'FAIL: n18: harness could not stage the scratch dir\n' >&2; return 1; }
+  new_scratch "$sdir" \
+    || { printf 'FAIL: n18: harness could not stage the scratch world\n' >&2; return 1; }
+  bad_case() { # bad_case <label> <segment-word> <needle> KEY VALUE [KEY VALUE ...]
+    local label="$1" seg="$2" needle="$3"; shift 3
+    write_pairs "$sdir/$label.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev "$@"
+    run_mirror "$sdir" "$label" "MIRROR_PUSH_PAIRS_FILE=$sdir/$label.json" \
+      GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=fake/repo.git
+    local rc; rc=$(cat "$sdir/$label.rc")
+    [ "$rc" = 2 ] || { printf 'FAIL: n18: the %s SOURCE fixture exited %s, expected 2 — SOURCE violations are config RED (owner ruling 2026-12-06)\n' "$label" "$rc" >&2; cat "$sdir/$label.log" >&2; return 1; }
+    grep -q "$seg" "$sdir/$label.log" \
+      || { printf 'FAIL: n18: the %s red does not name the offender segment %s — see %s\n' "$label" "$seg" "$sdir/$label.log" >&2; return 1; }
+    grep -q "$needle" "$sdir/$label.log" \
+      || { printf 'FAIL: n18: the %s red does not name the class %s — see %s\n' "$label" "$needle" "$sdir/$label.log" >&2; return 1; }
+    if grep -q 'dest=' "$sdir/$label.log" || [ -s "$sdir/$label.rawargv" ]; then
+      printf 'FAIL: n18: the %s fixture still ran push legs — validation gates the whole fleet\n' "$label" >&2; return 1
+    fi
+  }
+  bad_case tgtboth srcx 'SOURCE with an external TARGET' MIRROR_PUSH_SRCX_TARGET https://mirror.invalid/x.git MIRROR_PUSH_SRCX_TOKEN tokx MIRROR_PUSH_SRCX_SOURCE upstream || { rm -rf "$sdir"; return 1; }
+  bad_case tgtbr srcy 'SOURCE with an external TARGET' MIRROR_PUSH_SRCY_TARGET https://mirror.invalid/y.git MIRROR_PUSH_SRCY_TOKEN toky MIRROR_PUSH_SRCY_BRANCH main MIRROR_PUSH_SRCY_SOURCE upstream || { rm -rf "$sdir"; return 1; }
+  bad_case nobr srcz 'SOURCE without a destination' MIRROR_PUSH_SRCZ_TOKEN tokz MIRROR_PUSH_SRCZ_SOURCE upstream || { rm -rf "$sdir"; return 1; }
+  bad_case sameq srcm 'SOURCE equals the destination branch' MIRROR_PUSH_SRCM_TOKEN tokm MIRROR_PUSH_SRCM_BRANCH main MIRROR_PUSH_SRCM_SOURCE main || { rm -rf "$sdir"; return 1; }
+  bad_case eqtgt 'srcy2' 'SOURCE equals the destination branch' MIRROR_PUSH_SRCY2_TARGET ship MIRROR_PUSH_SRCY2_TOKEN toky2 MIRROR_PUSH_SRCY2_SOURCE ship || { rm -rf "$sdir"; return 1; }
+  bad_case bconf srcz2 'BRANCH with a same-repo TARGET' MIRROR_PUSH_SRCZ2_TARGET refs/heads/main MIRROR_PUSH_SRCZ2_TOKEN tokz2 MIRROR_PUSH_SRCZ2_BRANCH other || { rm -rf "$sdir"; return 1; }
+  bad_case gram1 srcu 'DNS-shaped' MIRROR_PUSH_SRCU_TOKEN toku MIRROR_PUSH_SRCU_BRANCH ship MIRROR_PUSH_SRCU_SOURCE Bad_Name || { rm -rf "$sdir"; return 1; }
+  bad_case gram2 srcv 'DNS-shaped' MIRROR_PUSH_SRCV_TOKEN tokv MIRROR_PUSH_SRCV_BRANCH ship MIRROR_PUSH_SRCV_SOURCE "up stream" || { rm -rf "$sdir"; return 1; }
+  # collect-all: two offenders, ONE aggregate naming both.
+  write_pairs "$sdir/multi.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
+    MIRROR_PUSH_SRCW_TOKEN tokw MIRROR_PUSH_SRCW_BRANCH main MIRROR_PUSH_SRCW_SOURCE main \
+    MIRROR_PUSH_SRCX2_TOKEN tokx2 MIRROR_PUSH_SRCX2_SOURCE upstream
+  run_mirror "$sdir" n18-multi "MIRROR_PUSH_PAIRS_FILE=$sdir/multi.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=fake/repo.git
+  rc=$(cat "$sdir/n18-multi.rc")
+  [ "$rc" = 2 ] || { printf 'FAIL: n18: the two-offender SOURCE fleet exited %s\n' "$rc" >&2; return 1; }
+  grep -q 'srcw' "$sdir/n18-multi.log" || { printf 'FAIL: n18: the aggregate omits the SOURCE-equals-BRANCH offender\n' >&2; return 1; }
+  grep -q 'srcx2' "$sdir/n18-multi.log" || { printf 'FAIL: n18: the aggregate omits the SOURCE-without-BRANCH offender (collect-all, D42(3)(iv))\n' >&2; return 1; }
+  offenders=$(grep -Ec 'srcw|srcx2' "$sdir/n18-multi.log" || true)
+  [ "$offenders" -le 2 ] \
+    || { printf 'FAIL: n18: offenders scatter over %s lines — ONE category-sorted aggregate (D42(3)(iv))\n' "$offenders" >&2; return 1; }
+  # The grammar is DNS-LABEL shaped on purpose: a hyphenated source is
+  # VALID config (the executed ship proof rides it in g3, not here).
+  rm -rf "$sdir"
+  ok "n18: SOURCE-with-external-TARGET (with and without BRANCH), SOURCE-without-a-destination, SOURCE-equals-the-destination-branch on BOTH same-repo spellings (alias BRANCH and ref-form TARGET short form), BRANCH-beside-a-same-repo-TARGET, and two grammar breaks (uppercase/underscore run, whitespace) each config-RED exit 2 naming the segment AND the class, zero legs run, in the faked-context configured fleet; a two-offender fleet lands ONE aggregate naming both (collect-all parity with n13)"
+}
+leg_n18 || fail "n18: see the n18 detail above"
+
+# --- n19: the TARGET two-form grammar EXECUTED (owner ruling 2026-12-07) -----------
+# "just use _TARGET": a value with :// is the external URL (D41 law
+# unchanged, n16 owns its value classes); a scheme-less refs/heads/<branch>
+# ref or DNS-safe branch name is the same-repo destination; anything else
+# is ambiguous and RED — the parser never guesses host-vs-ref. RED cases run
+# against the anchor pair (configured fleet, faked context) expecting exit 2
+# naming the segment + class with ZERO legs. GREEN cases prove config
+# ACCEPTANCE: no TOKEN means the checkout lane, and the scratch work repo has
+# no origin remote — the leg is attempted and refuses at runtime (rc 1,
+# dest= line), which is exactly "parsed and fleet-added", never rc 2.
+leg_n19() {
+  local sdir
+  sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-n19.XXXXXX) \
+    || { printf 'FAIL: n19: harness could not stage the scratch dir\n' >&2; return 1; }
+  new_scratch "$sdir" \
+    || { printf 'FAIL: n19: harness could not stage the scratch world\n' >&2; return 1; }
+  red_case() { # red_case <label> <segment> <needle> KEY VALUE [KEY VALUE...]
+    local label="$1" seg="$2" needle="$3"; shift 3
+    write_pairs "$sdir/$label.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev "$@"
+    run_mirror "$sdir" "$label" "MIRROR_PUSH_PAIRS_FILE=$sdir/$label.json" \
+      GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=fake/repo.git
+    local rc; rc=$(cat "$sdir/$label.rc")
+    [ "$rc" = 2 ] || { printf 'FAIL: n19: the %s TARGET fixture exited %s, expected 2 — config RED (owner ruling 2026-12-07)\n' "$label" "$rc" >&2; cat "$sdir/$label.log" >&2; return 1; }
+    grep -q "$seg" "$sdir/$label.log" \
+      || { printf 'FAIL: n19: the %s red does not name the segment %s — see %s\n' "$label" "$seg" "$sdir/$label.log" >&2; return 1; }
+    grep -q "$needle" "$sdir/$label.log" \
+      || { printf 'FAIL: n19: the %s red does not name the class %s — see %s\n' "$label" "$needle" "$sdir/$label.log" >&2; return 1; }
+    if grep -q 'dest=' "$sdir/$label.log" || [ -s "$sdir/$label.rawargv" ]; then
+      printf 'FAIL: n19: the %s fixture still ran legs — validation gates the fleet\n' "$label" >&2; return 1
+    fi
+  }
+  red_case reftag t1 'not a refs/heads/<branch> ref' MIRROR_PUSH_T1_TARGET refs/tags/v1 MIRROR_PUSH_T1_TOKEN tokt1 || { rm -rf "$sdir"; return 1; }
+  red_case refempty t2 'not a refs/heads/<branch> ref' MIRROR_PUSH_T2_TARGET 'refs/heads/' MIRROR_PUSH_T2_TOKEN tok2 || { rm -rf "$sdir"; return 1; }
+  red_case refslash t3 'not a refs/heads/<branch> ref' MIRROR_PUSH_T3_TARGET 'refs/heads/a//b' MIRROR_PUSH_T3_TOKEN tok3 || { rm -rf "$sdir"; return 1; }
+  red_case refdotdot t4 'not a refs/heads/<branch> ref' MIRROR_PUSH_T4_TARGET 'refs/heads/x..y' MIRROR_PUSH_T4_TOKEN tok4 || { rm -rf "$sdir"; return 1; }
+  red_case reflock t5 'not a refs/heads/<branch> ref' MIRROR_PUSH_T5_TARGET 'refs/heads/a.lock' MIRROR_PUSH_T5_TOKEN tok5 || { rm -rf "$sdir"; return 1; }
+  red_case hostrepo t6 'TARGET is ambiguous' MIRROR_PUSH_T6_TARGET 'host/repo' MIRROR_PUSH_T6_TOKEN tok6 || { rm -rf "$sdir"; return 1; }
+  red_case fqdnrepo t7 'TARGET is ambiguous' MIRROR_PUSH_T7_TARGET 'example.com/x' MIRROR_PUSH_T7_TOKEN tok7 || { rm -rf "$sdir"; return 1; }
+  red_case fqdn t8 'TARGET is ambiguous' MIRROR_PUSH_T8_TARGET 'example.com' MIRROR_PUSH_T8_TOKEN tok8 || { rm -rf "$sdir"; return 1; }
+  red_case upper t9 'TARGET is ambiguous' MIRROR_PUSH_T9_TARGET 'Main' MIRROR_PUSH_T9_TOKEN tok9 || { rm -rf "$sdir"; return 1; }
+  red_case under t10 'TARGET is ambiguous' MIRROR_PUSH_T10_TARGET 'under_score' MIRROR_PUSH_T10_TOKEN tok10 || { rm -rf "$sdir"; return 1; }
+  red_case spaced t11 'TARGET is ambiguous' MIRROR_PUSH_T11_TARGET 'a b' MIRROR_PUSH_T11_TOKEN tok11 || { rm -rf "$sdir"; return 1; }
+  # GREEN parses: the three same-repo spellings reach the fleet and attempt
+  # a leg (rc != 2). No TOKEN, no origin remote in this scratch world: the
+  # checkout lane runs and refuses at the push, which is config-accepted.
+  green_case() { # green_case <label> <segment> TARGETVALUE
+    local label="$1" seg="$2" tv="$3"
+    write_pairs "$sdir/$label.json" MIRROR_PUSH_DEV_TARGET https://mirror.invalid/dev.git MIRROR_PUSH_DEV_TOKEN tokdev \
+      "MIRROR_PUSH_${seg^^}_TARGET" "$tv"
+    run_mirror "$sdir" "$label" "MIRROR_PUSH_PAIRS_FILE=$sdir/$label.json" \
+      GITHUB_SERVER_URL= GITHUB_REPOSITORY= FORGEJO_SERVER_URL= FORGEJO_REPOSITORY=
+    local rc; rc=$(cat "$sdir/$label.rc")
+    [ "$rc" != 2 ] || { printf 'FAIL: n19: the %s same-repo TARGET %s was config-REJECTED — see %s\n' "$label" "$tv" "$sdir/$label.log" >&2; return 1; }
+    grep -q "dest=$2 result=refused credential=checkout" "$sdir/$label.log" \
+      || { printf 'FAIL: n19: the %s leg did not reach the fleet as a credential=checkout attempt (rc=%s) — see %s\n' "$label" "$rc" "$sdir/$label.log" >&2; return 1; }
+  }
+  green_case gshort short main || { rm -rf "$sdir"; return 1; }
+  green_case gfull full refs/heads/main || { rm -rf "$sdir"; return 1; }
+  green_case gfeat feat refs/heads/feature/x || { rm -rf "$sdir"; return 1; }
+  rm -rf "$sdir"
+  ok "n19: the TARGET two-form grammar EXECUTED at the config seam — refs/tags, empty tail, //, .., .lock each RED naming the ref class; bare host/repo, FQDN-with-path, bare FQDN, uppercase and underscore names each RED with the ambiguity class (no host-vs-ref guess, zero legs run); the three same-repo spellings (DNS short label, refs/heads/<branch>, slashed feature ref) parse, join the fleet and attempt as credential=checkout legs (rc!=2 with a refused push where the scratch has no origin)"
+}
+leg_n19 || fail "n19: see the n19 detail above"
 
 # --- n14: the branch law EXECUTED (default upstream + override + whitespace) ----
 leg_n14() {
@@ -1164,14 +1341,16 @@ leg_g1() {
 leg_g1 || fail "g1: see the g1 detail above"
 ok "g1: the GitHub twin executed through the unchanged C11 channel — BRANCH=main lands refs/heads/main (rev-parse + argv proof, up-to-date on re-fire), a github half pair REDs naming the segment (D41(2) covers the twin), and the branchless fixture stays VALID-upstream (D41(6): the main-requirement is mint-time checklist, note-pinned in p7, not a validator rule) (AC4, D44(1))"
 
-# --- g2: the BRANCH-only same-repo leg EXECUTED (owner ruling 2026-12-04) --------
-# The g1 shim seam again, with the runner's repository CONTEXT faked onto a
-# scratch bare remote: GITHUB_SERVER_URL + GITHUB_REPOSITORY make the
+# --- g2: the TOKEN-bearing same-repo leg, TARGET short form, EXECUTED ------------
+# (owner rulings 2026-12-04 shape / 2026-12-07 spelling). The g1 shim seam
+# again, with the runner's repository CONTEXT faked onto a scratch bare
+# remote: GITHUB_SERVER_URL + GITHUB_REPOSITORY make the
 # composed same-repo URL verifiable in the raw argv with zero external
-# contact. Teeth: TOKEN + BRANCH with NO TARGET is VALID config and
-# configures the fleet; the composed refspec is HEAD:refs/heads/<BRANCH>;
+# contact. Teeth: TOKEN + TARGET=ship-main (DNS-safe short same-repo form,
+# NO BRANCH key) is VALID config and
+# configures the fleet; the composed refspec is HEAD:refs/heads/<destination>;
 # the ref lands on the remote; the re-fire is the calm up-to-date (the
-# BRANCH=main same-repo no-op shape); the token value never surfaces.
+# same-branch same-repo no-op shape); the token value never surfaces.
 leg_g2() {
   local sdir rc
   sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-g2.XXXXXX) \
@@ -1180,15 +1359,18 @@ leg_g2() {
     || { printf 'FAIL: g2: harness could not stage the scratch world\n' >&2; return 1; }
   mkdir -p "$sdir/fake"
   git init -q --bare "$sdir/fake/repo.git" >/dev/null 2>&1
-  # BRANCH-only triple: no MIRROR_PUSH_SAME_TARGET key is delivered at all.
+  # TOKEN-bearing same-repo leg, PRIMARY TARGET spelling (short DNS form):
+  # no MIRROR_PUSH_SAME_BRANCH key is delivered at all.
   write_pairs "$sdir/bronly-valid.json" \
-    MIRROR_PUSH_SAME_TOKEN toksame MIRROR_PUSH_SAME_BRANCH ship-main
+    MIRROR_PUSH_SAME_TOKEN toksame MIRROR_PUSH_SAME_TARGET ship-main
   run_mirror "$sdir" g2a "MIRROR_PUSH_PAIRS_FILE=$sdir/bronly-valid.json" \
     GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=fake/repo.git
   rc=$(cat "$sdir/g2a.rc")
-  [ "$rc" = 0 ] || { printf 'FAIL: g2: the BRANCH-only run exited %s — TOKEN + BRANCH with NO TARGET is valid config (owner ruling 2026-12-04) — see %s\n' "$rc" "$sdir/g2a.log" >&2; return 1; }
+  [ "$rc" = 0 ] || { printf 'FAIL: g2: the TARGET-short-form run exited %s — TOKEN + TARGET=ship-main with NO BRANCH is valid config (owner ruling 2026-12-07) — see %s\n' "$rc" "$sdir/g2a.log" >&2; return 1; }
   grep -q 'dest=same result=ok' "$sdir/g2a.log" \
     || { printf 'FAIL: g2: no dest=same result=ok audit line — see %s\n' "$sdir/g2a.log" >&2; return 1; }
+  grep -q 'dest=same result=ok credential=token' "$sdir/g2a.log" \
+    || { printf 'FAIL: g2: the TOKEN-bearing same-repo leg did not announce credential=token (owner ruling 2026-12-06 audit grammar) — see %s\n' "$sdir/g2a.log" >&2; return 1; }
   grep -q 'HEAD:refs/heads/ship-main' "$sdir/g2a.rawargv" \
     || { printf 'FAIL: g2: the raw push argv lacks HEAD:refs/heads/ship-main — the BRANCH value drives the refspec (argv: %s)\n' "$(cat "$sdir/g2a.rawargv" 2>/dev/null | head -1)" >&2; return 1; }
   grep -q 'mirror.invalid/fake/repo.git' "$sdir/g2a.rawargv" \
@@ -1199,7 +1381,7 @@ leg_g2() {
   run_mirror "$sdir" g2b "MIRROR_PUSH_PAIRS_FILE=$sdir/bronly-valid.json" \
     GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=fake/repo.git
   rc=$(cat "$sdir/g2b.rc")
-  [ "$rc" = 0 ] || { printf 'FAIL: g2: the BRANCH-only re-fire exited %s — see %s\n' "$rc" "$sdir/g2b.log" >&2; return 1; }
+  [ "$rc" = 0 ] || { printf 'FAIL: g2: the same-repo re-fire exited %s — see %s\n' "$rc" "$sdir/g2b.log" >&2; return 1; }
   grep -q 'dest=same result=up-to-date' "$sdir/g2b.log" \
     || { printf 'FAIL: g2: the re-fire did not classify the calm up-to-date — see %s\n' "$sdir/g2b.log" >&2; return 1; }
   if grep -q 'toksame' "$sdir"/g2a.log "$sdir"/g2b.log; then
@@ -1208,7 +1390,160 @@ leg_g2() {
   rm -rf "$sdir"
 }
 leg_g2 || fail "g2: see the g2 detail above"
-ok "g2: the BRANCH-only same-repo leg EXECUTED through the git shim with a faked runner context — TOKEN + BRANCH and NO TARGET configures the fleet, the composed argv carries the derived same-repo URL and HEAD:refs/heads/ship-main, the ref lands on the scratch remote, the re-fire classifies the calm up-to-date (the BRANCH=main same-repo no-op shape), and the token stays withheld (owner ruling 2026-12-04)"
+ok "g2: the TOKEN-bearing same-repo leg on the PRIMARY TARGET short-form spelling EXECUTED through the git shim with a faked runner context — TOKEN + TARGET=ship-main and NO BRANCH key configures the fleet, the composed argv carries the derived same-repo URL and HEAD:refs/heads/ship-main, the ref lands on the scratch remote, the re-fire classifies the calm up-to-date (the same-branch same-repo no-op shape), and the token stays withheld (owner rulings 2026-12-04/07)"
+
+# --- g3: the SOURCE ship leg EXECUTED (owner ruling 2026-12-06) --------------------
+# The ship design in one fixture: a bare origin carries upstream (2 commits)
+# and main (1 commit); the work repo sits at MAIN's tip — the dispatch-fired-
+# on-main shape, HEAD one behind the ship source. BRANCH=main + SOURCE=upstream
+# resolves origin/upstream through the targeted fetch and FFs main onto its
+# tip. Teeth: the refspec carries the RESOLVED SHA, not HEAD; the re-fire is
+# the calm up-to-date; the no-SOURCE BRANCH-only leg from an UPSTREAM-TIP
+# HEAD (the event-is-upstream shape — the ship's automatic trigger) still
+# ships HEAD:refs/heads/main, proving no event==target assumption exists;
+# a diverged main (dev-only commits ahead) refuses LOUD with main unmoved;
+# and a SOURCE leg whose repository carries no origin remote refuses ALONE
+# while a healthy sibling leg still runs and the aggregate reddens.
+leg_g3() {
+  local sdir rc
+  sdir=$(mktemp -d /tmp/opencode/forgejo-push-mirrors-g3.XXXXXX) \
+    || { printf 'FAIL: g3: harness could not stage the scratch dir\n' >&2; return 1; }
+  rm -rf "$sdir"; mkdir -p "$sdir/bin"
+  git init -q --bare "$sdir/origin.git" >/dev/null 2>&1
+  git init -q "$sdir/work" >/dev/null 2>&1
+  git -C "$sdir/work" config user.email test@example.invalid
+  git -C "$sdir/work" config user.name test
+  echo a > "$sdir/work/a.txt" && git -C "$sdir/work" add -A && git -C "$sdir/work" commit -qm a
+  local C1 C2
+  C1=$(git -C "$sdir/work" rev-parse HEAD)
+  git --git-dir "$sdir/origin.git" fetch -q "$sdir/work" "HEAD:refs/heads/main"
+  echo b > "$sdir/work/b.txt" && git -C "$sdir/work" add -A && git -C "$sdir/work" commit -qm b
+  C2=$(git -C "$sdir/work" rev-parse HEAD)
+  git --git-dir "$sdir/origin.git" fetch -q "$sdir/work" "HEAD:refs/heads/upstream"
+  git -C "$sdir/work" update-ref refs/heads/main "$C1"
+  git -C "$sdir/work" checkout -q main
+  git -C "$sdir/work" remote add origin "$sdir/origin.git"
+  [ "$(git -C "$sdir/work" rev-parse HEAD)" = "$C1" ] \
+    || { printf 'FAIL: g3: harness world mis-staged (HEAD must sit at main tip C1, one behind upstream C2)\n' >&2; rm -rf "$sdir"; return 1; }
+  write_pairs "$sdir/ship.json" MIRROR_PUSH_SAME_TOKEN toksame MIRROR_PUSH_SAME_TARGET refs/heads/main MIRROR_PUSH_SAME_SOURCE upstream
+  # a1: dispatch-from-main — HEAD (C1) sits BEHIND the ship source; SOURCE
+  # fixes the source and main FFs onto the upstream tip.
+  run_mirror "$sdir" g3a "MIRROR_PUSH_PAIRS_FILE=$sdir/ship.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=origin.git
+  rc=$(cat "$sdir/g3a.rc")
+  [ "$rc" = 0 ] || { printf 'FAIL: g3: the dispatch-from-main ship exited %s — see %s\n' "$rc" "$sdir/g3a.log" >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'dest=same result=ok' "$sdir/g3a.log" \
+    || { printf 'FAIL: g3: no dest=same result=ok audit line — see %s\n' "$sdir/g3a.log" >&2; rm -rf "$sdir"; return 1; }
+  grep -q "${C2}:refs/heads/main" "$sdir/g3a.rawargv" \
+    || { printf 'FAIL: g3: the raw argv does not carry the RESOLVED upstream sha as the refspec source (argv: %s) — SOURCE must push the tip of origin/upstream, not HEAD\n' "$(cat "$sdir/g3a.rawargv" | head -1)" >&2; rm -rf "$sdir"; return 1; }
+  if grep -q 'HEAD:refs/heads/main' "$sdir/g3a.rawargv"; then
+    printf 'FAIL: g3: the SOURCE leg pushed HEAD:refs/heads/main — the _SOURCE tip must REPLACE HEAD as the push source\n' >&2; rm -rf "$sdir"; return 1
+  fi
+  [ "$(git --git-dir "$sdir/origin.git" rev-parse refs/heads/main)" = "$C2" ] \
+    || { printf 'FAIL: g3: main did not fast-forward onto the upstream tip\n' >&2; rm -rf "$sdir"; return 1; }
+  # a2: the calm re-fire.
+  run_mirror "$sdir" g3b "MIRROR_PUSH_PAIRS_FILE=$sdir/ship.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=origin.git
+  rc=$(cat "$sdir/g3b.rc")
+  [ "$rc" = 0 ] && grep -q 'dest=same result=up-to-date' "$sdir/g3b.log" \
+    || { printf 'FAIL: g3: the ship re-fire did not classify the calm up-to-date (rc=%s) — see %s\n' "$rc" "$sdir/g3b.log" >&2; rm -rf "$sdir"; return 1; }
+  # a3: the event-is-upstream shape — a plain same-repo leg on the ALIAS
+  # spelling (NO SOURCE)
+  # from an upstream-tip HEAD ships HEAD:refs/heads/main (the automatic
+  # trigger's fire: the checkout IS the upstream tip then). Rewind main,
+  # move HEAD to C2, run.
+  git --git-dir "$sdir/origin.git" update-ref refs/heads/main "$C1"
+  git -C "$sdir/work" checkout -q --detach "$C2"
+  write_pairs "$sdir/plain.json" MIRROR_PUSH_SAME_TOKEN toksame MIRROR_PUSH_SAME_BRANCH main   # alias spelling — regression
+  run_mirror "$sdir" g3c "MIRROR_PUSH_PAIRS_FILE=$sdir/plain.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=origin.git
+  rc=$(cat "$sdir/g3c.rc")
+  [ "$rc" = 0 ] \
+    || { printf 'FAIL: g3: the no-SOURCE upstream-tip ship exited %s — the event-sha HEAD must still ride the plain leg (no event==target assumption) — see %s\n' "$rc" "$sdir/g3c.log" >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'HEAD:refs/heads/main' "$sdir/g3c.rawargv" \
+    || { printf 'FAIL: g3: the no-SOURCE lane lost the HEAD refspec (argv: %s) — srcref defaults to HEAD\n' "$(cat "$sdir/g3c.rawargv" | head -1)" >&2; rm -rf "$sdir"; return 1; }
+  [ "$(git --git-dir "$sdir/origin.git" rev-parse refs/heads/main)" = "$C2" ] \
+    || { printf 'FAIL: g3: the plain upstream-tip ship did not land main at C2\n' >&2; rm -rf "$sdir"; return 1; }
+  # a4: divergence — main carries a dev-only commit ahead of upstream; the
+  # FF is REFUSED loud, main unmoved, token withheld (the expected state
+  # while dev-main carries its own work: loud, never forced).
+  git clone -q -b main "$sdir/origin.git" "$sdir/diverge" >/dev/null 2>&1
+  git -C "$sdir/diverge" config user.email other@example.invalid
+  git -C "$sdir/diverge" config user.name other
+  echo x > "$sdir/diverge/x.txt" && git -C "$sdir/diverge" add -A && git -C "$sdir/diverge" commit -qm x
+  git --git-dir "$sdir/origin.git" fetch -q "$sdir/diverge" "HEAD:refs/heads/main" \
+    || { printf 'FAIL: g3: harness could not advance main for the divergence setup\n' >&2; rm -rf "$sdir"; return 1; }
+  local C3; C3=$(git --git-dir "$sdir/origin.git" rev-parse refs/heads/main)
+  run_mirror "$sdir" g3d "MIRROR_PUSH_PAIRS_FILE=$sdir/ship.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=origin.git
+  rc=$(cat "$sdir/g3d.rc")
+  [ "$rc" != 0 ] || { printf 'FAIL: g3: a ship onto a diverged main went GREEN — the refusal must redden the aggregate (D15 posture)\n' >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'dest=same result=refused' "$sdir/g3d.log" \
+    || { printf 'FAIL: g3: the divergence did not classify dest=same result=refused — see %s\n' "$sdir/g3d.log" >&2; rm -rf "$sdir"; return 1; }
+  [ "$(git --git-dir "$sdir/origin.git" rev-parse refs/heads/main)" = "$C3" ] \
+    || { printf 'FAIL: g3: the refused ship MOVED main — that is a force, whatever it is spelled\n' >&2; rm -rf "$sdir"; return 1; }
+  if grep -q 'toksame' "$sdir"/g3*.log; then
+    printf 'FAIL: g3: the token value toksame reached script output (never-echo law)\n' >&2; rm -rf "$sdir"; return 1
+  fi
+  if grep -qE -- '--force|(^| )-f( |$)' "$sdir"/g3*.rawargv; then
+    printf 'FAIL: g3: a force spelling reached the git argv\n' >&2; rm -rf "$sdir"; return 1
+  fi
+  grep -q 'dest=same result=ok credential=token' "$sdir/g3a.log" \
+    || { printf 'FAIL: g3: the TOKEN-bearing ship did not announce credential=token — see %s\n' "$sdir/g3a.log" >&2; rm -rf "$sdir"; return 1; }
+  # a6: the TOKEN-less same-repo leg (owner ruling 2026-12-06) — the
+  # ship WITHOUT a secret: NO TOKEN key delivered, every repository-context
+  # env forced empty (the composed path cannot be what runs), push plain on
+  # the origin remote with the checkout's own credential. Event-shape HEAD
+  # sits at the upstream tip; main is rewound to C1 → FF lands.
+  git --git-dir "$sdir/origin.git" update-ref refs/heads/main "$C1"
+  write_pairs "$sdir/notoken.json" MIRROR_PUSH_SAME_TARGET main
+  run_mirror "$sdir" g3f "MIRROR_PUSH_PAIRS_FILE=$sdir/notoken.json" \
+    GITHUB_SERVER_URL= GITHUB_REPOSITORY= FORGEJO_SERVER_URL= FORGEJO_REPOSITORY=
+  rc=$(cat "$sdir/g3f.rc")
+  [ "$rc" = 0 ] || { printf 'FAIL: g3: the TOKEN-less ship exited %s — a same-repo TARGET leg without TOKEN is VALID config riding the checkout credential (owner rulings 2026-12-06/07) — see %s\n' "$rc" "$sdir/g3f.log" >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'dest=same result=ok credential=checkout' "$sdir/g3f.log" \
+    || { printf 'FAIL: g3: the TOKEN-less ship did not announce credential=checkout — see %s\n' "$sdir/g3f.log" >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'origin HEAD:refs/heads/main' "$sdir/g3f.rawargv" \
+    || { printf 'FAIL: g3: the checkout-credential leg did not push plain via the origin remote (argv: %s)\n' "$(cat "$sdir/g3f.rawargv" | head -1)" >&2; rm -rf "$sdir"; return 1; }
+  [ "$(git --git-dir "$sdir/origin.git" rev-parse refs/heads/main)" = "$C2" ] \
+    || { printf 'FAIL: g3: the TOKEN-less ship did not fast-forward main onto the upstream tip\n' >&2; rm -rf "$sdir"; return 1; }
+  # a7: TOKEN-less + SOURCE — the resolved-shape push rides origin too
+  # (the dispatch-from-main replay without any secret). Rewind main, HEAD
+  # stays at C2's detached tip… the SOURCE resolution must land C2 anyway.
+  git --git-dir "$sdir/origin.git" update-ref refs/heads/main "$C1"
+  git -C "$sdir/work" checkout -q main   # HEAD back to main's C1: source must come from _SOURCE, not HEAD
+  write_pairs "$sdir/notoken-src.json" MIRROR_PUSH_SAME_TARGET refs/heads/main MIRROR_PUSH_SAME_SOURCE upstream
+  run_mirror "$sdir" g3g "MIRROR_PUSH_PAIRS_FILE=$sdir/notoken-src.json" \
+    GITHUB_SERVER_URL= GITHUB_REPOSITORY= FORGEJO_SERVER_URL= FORGEJO_REPOSITORY=
+  rc=$(cat "$sdir/g3g.rc")
+  [ "$rc" = 0 ] || { printf 'FAIL: g3: the TOKEN-less SOURCE ship exited %s — see %s\n' "$rc" "$sdir/g3g.log" >&2; rm -rf "$sdir"; return 1; }
+  grep -q "${C2}:refs/heads/main" "$sdir/g3g.rawargv" \
+    || { printf 'FAIL: g3: the TOKEN-less SOURCE ship lost the resolved sha refspec (argv: %s)\n' "$(cat "$sdir/g3g.rawargv" | head -1)" >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'credential=checkout' "$sdir/g3g.log" \
+    || { printf 'FAIL: g3: the TOKEN-less SOURCE ship did not announce credential=checkout — see %s\n' "$sdir/g3g.log" >&2; rm -rf "$sdir"; return 1; }
+  [ "$(git --git-dir "$sdir/origin.git" rev-parse refs/heads/main)" = "$C2" ] \
+    || { printf 'FAIL: g3: the TOKEN-less SOURCE ship did not land main at the upstream tip\n' >&2; rm -rf "$sdir"; return 1; }
+  # a5: a SOURCE leg whose repo has no origin remote refuses ALONE while a
+  # healthy sibling leg still runs — the attempt-ALL posture over the new
+  # runtime failure class.
+  git -C "$sdir/work" remote remove origin
+  git init -q --bare "$sdir/twin.git" >/dev/null 2>&1
+  write_pairs "$sdir/noremote.json" MIRROR_PUSH_SAME_TOKEN toksame MIRROR_PUSH_SAME_TARGET refs/heads/main MIRROR_PUSH_SAME_SOURCE upstream \
+    MIRROR_PUSH_TWIN_TARGET https://mirror.invalid/twin.git MIRROR_PUSH_TWIN_TOKEN toktwin MIRROR_PUSH_TWIN_BRANCH main
+  run_mirror "$sdir" g3e "MIRROR_PUSH_PAIRS_FILE=$sdir/noremote.json" \
+    GITHUB_SERVER_URL=https://mirror.invalid GITHUB_REPOSITORY=origin.git
+  rc=$(cat "$sdir/g3e.rc")
+  [ "$rc" != 0 ] || { printf 'FAIL: g3: the origin-less SOURCE leg stayed green — a failed source fetch is the loud refused class\n' >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'dest=same result=refused credential=token detail=source fetch failed' "$sdir/g3e.log" \
+    || { printf 'FAIL: g3: the origin-less SOURCE leg did not classify source-fetch refused — see %s\n' "$sdir/g3e.log" >&2; rm -rf "$sdir"; return 1; }
+  grep -q 'dest=twin result=ok' "$sdir/g3e.log" \
+    || { printf 'FAIL: g3: the sibling twin leg did not ATTEMPT after the SOURCE refusal — attempt-ALL is the posture (D23)\n' >&2; rm -rf "$sdir"; return 1; }
+  grep -qiE 'attempted=2 refused=1' "$sdir/g3e.log" \
+    || { printf 'FAIL: g3: the summary does not tally attempted=2 refused=1 — see %s\n' "$sdir/g3e.log" >&2; rm -rf "$sdir"; return 1; }
+  rm -rf "$sdir"
+  ok "g3: the SOURCE ship EXECUTED on a scratch origin — dispatch-from-main FFs main onto origin/upstream's tip with the RESOLVED SHA (not HEAD) in the refspec, the re-fire is the calm up-to-date, the no-SOURCE leg from an upstream-tip HEAD still ships HEAD:refs/heads/main (the automatic trigger's event shape — no event==target assumption), a diverged main refuses LOUD with the target unmoved and zero force spellings, the TOKEN-less ship lands FF via the origin remote with credential=checkout announced and every context env empty (owner ruling 2026-12-06 — the dev recipe needs no secret), the TOKEN-less SOURCE replay resolves origin/upstream and lands it too, and an origin-less SOURCE refusal still runs the sibling twin leg with the aggregate reddening"
+}
+leg_g3 || fail "g3: see the g3 detail above"
 
 # --- p9: grammar parity — blank == all == every delivered ------------------------
 leg_p9() {
@@ -1236,5 +1571,68 @@ leg_p9() {
   ok "p9: blank == all == every delivered destination — THREE on the widened fixture (dev, proxy-backup, the github twin), ON RECORDED full-pair legs (no dead not-configured in a default run), identical audit sets, green (D21 parity survives D41/D43)"
 }
 leg_p9 || fail "p9: see the p9 detail above"
+
+# --- p10: the SOURCE aspect is ONE grammar across filter, script, projection --------
+# Owner ruling 2026-12-06 widened the family to FOUR aspects. The workflow
+# enumerates the set in three places (filter regex, list-arm delivered-sed,
+# jq capture) and the script in its key walk and its malformed-key message —
+# one enumeration drifted from the others would silently drop SOURCE keys at
+# one seam while others carry them (the filter drop is invisible: the leg
+# just reads HEAD). The SOURCE value grammar and the three placement
+# refusals live in the script alone (n18 executes them; g3 ships with them).
+if ! python3 - "$WF" "$SCRIPT" <<'PY'
+import re, sys
+
+wf = open(sys.argv[1]).read()
+sc = open(sys.argv[2]).read()
+
+
+def need(cond, msg):
+    if not cond:
+        print(f'FAIL: p10: {msg}', file=sys.stderr)
+        sys.exit(1)
+
+
+# The four-aspect enumerations, each exactly once, no three-aspect residue.
+need(wf.count('MIRROR_PUSH_(.+)_(TARGET|TOKEN|BRANCH|SOURCE)$') == 1,
+     'the filter regex does not enumerate the four aspects exactly once — SOURCE keys would die at the filter and the leg would silently read HEAD (owner ruling 2026-12-06)')
+need(wf.count(r'\(TARGET\|TOKEN\|BRANCH\|SOURCE\)') == 1,
+     'the list-arm delivered-sed does not enumerate the four aspects exactly once — a SOURCE key would make its segment undelivered and drop announced from select')
+need(wf.count('_(TARGET|TOKEN|BRANCH|SOURCE)$') == 2,
+     f'expected the four-aspect tail exactly twice (filter + jq capture), found {wf.count("_(TARGET|TOKEN|BRANCH|SOURCE)$")}')
+need('(TARGET|TOKEN|BRANCH)$' not in wf and r'\(TARGET\|TOKEN\|BRANCH\)' not in wf,
+     'a three-aspect enumeration survives in the workflow — the family is FOUR aspects now, a stale seam drops SOURCE at that seam only (the silent-HEAD-ship class)')
+# The script: key walk, aspect map, malformed-key message, grammar, placement,
+# fleet tuple, read loop, default source.
+need('MIRROR_PUSH_*_SOURCE)' in sc, 'the script key walk has no SOURCE case — the aspect is dead vocabulary there')
+need(re.search(r'SOURCE\) SRC\[', sc), 'the script never maps the SOURCE aspect onto a per-name value')
+need('_<TARGET|TOKEN|BRANCH|SOURCE>' in sc,
+     'the malformed-key die message still enumerates three aspects — the operator-facing grammar went stale')
+need(sc.count('^[a-z0-9]+(-[a-z0-9]+)*$') == 2,
+     f'the DNS-label grammar appears {sc.count("^[a-z0-9]+(-[a-z0-9]+)*$")} times, expected twice (SOURCE value grammar + same-repo TARGET short form — owner ruling 2026-12-07)')
+need(sc.count('^refs/heads/[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*$') == 1,
+     'the refs/heads/<branch> same-repo grammar is not present exactly once (the full-ref TARGET form, owner ruling 2026-12-07)')
+need("'://'*)" in sc and "refs/*)" in sc,
+     'the two-form TARGET discriminator lost a case arm — :// marks external, refs/ marks the same-repo full-ref form (owner ruling 2026-12-07)')
+for cls in ('SOURCE with an external TARGET', 'SOURCE without a destination',
+            'SOURCE equals the destination branch',
+            'TARGET is ambiguous', 'not a refs/heads/<branch> ref',
+            'BRANCH with a same-repo TARGET'):
+    need(cls in sc, f'the collect-all validator lost the {cls!r} violation class')
+need('${src}"' in sc or '|${src}"' in sc,
+     'the FLEET tuple no longer carries the src field (the fourth pipe-delimited side) — the push walk reads src and would be starved')
+need('read -r name url dstref src' in sc,
+     'the push walk no longer reads the fourth src field off the (name|url|dstref|src) tuple')
+need('srcref=HEAD' in sc, 'the no-SOURCE lane lost its HEAD default (the event-sha push law)')
+# Headers name the fourth aspect the way they name the other three.
+wf_head = '\n'.join(ln for ln in wf.splitlines() if ln.lstrip().startswith('#'))
+sc_head = '\n'.join(ln for ln in sc.splitlines() if ln.lstrip().startswith('#'))
+need('_SOURCE' in wf_head, 'the workflow header never names the _SOURCE aspect (D41(7)/Task 2: the Configuration paragraph is the key schema)')
+need('_SOURCE' in sc_head, 'the script header never names the _SOURCE aspect (the config paragraph is the schema of record)')
+PY
+then
+  fail "p10: see the p10 detail above"
+fi
+ok "p10: the four-aspect enumeration is ONE family across all five seams (filter regex, delivered-sed, jq capture, script key walk, malformed-key message) with the three-aspect residue swept; the TARGET two-form discriminator (:// external, refs/ full ref, DNS label short form, else ambiguous-RED) and the six violation classes (three SOURCE placements + ambiguity + ref grammar + BRANCH-with-same-repo-TARGET) sit in the script once each per their grammars; the FLEET tuple and push walk carry dstref+src; srcref defaults to HEAD; both headers name _SOURCE (owner rulings 2026-12-06/07)"
 
 printf 'PASS: forgejo-push-mirrors checks (%d ok)\n' "$checks"

@@ -76,6 +76,12 @@
 # byte-pin (suite 23 -> 24). The push-argocd gate bytes are untouched: the
 # coder lane stays OUT of the fleet gate, which still waits on the two release
 # builders alone.
+# Owner ruling 2026-12-06 (env-var ship, no new lane): the push trigger widens
+# to [main, upstream] so an upstream push fires the fan and the delivered
+# BRANCH-only mirror keys do the fast-forward — t2 re-pins the branch pair and
+# t21 re-cites the coder fan-entry range the header growth shifted (the
+# designed duty). The five-job, five-call shape and every gate byte are
+# untouched.
 #
 # Purely static — no network, no runner; bash reads the file, python3 parses
 # it per leg. (The C21 t24 exec sub-leg retired WITH the lane at C22; the
@@ -136,8 +142,8 @@ need(set(trig) == {'push', 'workflow_dispatch'},
      f'on: keys are {sorted(map(str, trig))}, expected exactly push + workflow_dispatch')
 push = trig['push']
 need(isinstance(push, dict), 'push: is not a mapping')
-need(push.get('branches') == ['main'],
-     f'push.branches is {push.get("branches")!r}, expected exactly [main]')
+need(push.get('branches') == ['main', 'upstream'],
+     f'push.branches is {push.get("branches")!r}, expected exactly [main, upstream] (owner ruling 2026-12-06: the upstream arm is the dev ship trigger — an upstream push fires the fan at the upstream tip and the BRANCH-only ship leg FFs main onto it; repos without an upstream branch, prod, never see the second arm)')
 # D30 (OQ-C07-b NARROW, closing the D26-vs-D27 tension): the fan entry stays
 # INPUT-FREE. The dispatch lane already runs the whole fan; each workflow's
 # own dispatch is the build-time accept D26 enumerated. A select input here
@@ -151,7 +157,7 @@ PY
 then
   fail "t2: see the t2 detail above"
 fi
-ok "t2: on: carries exactly push.branches == [main] plus an input-free workflow_dispatch — no select, no forwarding surface (D27/D30: main-sync is the input-free fan entry)"
+ok "t2: on: carries exactly push.branches == [main, upstream] plus an input-free workflow_dispatch — no select, no forwarding surface (D27/D30: main-sync is the input-free fan entry; the upstream arm is owner ruling 2026-12-06's env-var ship trigger)"
 
 # --- t3: jobs + the guard classes (C28: five jobs, three guard forms) ---------------
 # The class model after D43/C28 (work/push) and the owner ruling 2026-12-05

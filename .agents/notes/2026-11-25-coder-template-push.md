@@ -77,7 +77,7 @@ postures in §9 are those answers, not open questions).
 No webhook to add and nothing to enable — the jobs are the mechanism:
 
 - Triggers: `workflow_call` — main-sync.yaml's prod-main fan calls the
-  workflow (the fan entry, `main-sync.yaml:174-202`; the call forwards
+  workflow (the fan entry, `main-sync.yaml:187-215`; the call forwards
   nothing — no `with:` inputs, no path gate at the call site — so
   path filtering lives in the per-object ledger diff (§3) instead. Since the
   owner ruling 2026-12-05 that fan entry carries `needs: build-containers`,

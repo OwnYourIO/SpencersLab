@@ -8,8 +8,21 @@
 # warn line, and a dev instance may carry its own key triples — a
 # BRANCH-only triple (TOKEN + BRANCH, no TARGET) ships this repo's HEAD
 # to a branch of the SAME repository, which is how the dev instance
-# carries its own upstream->main leg. Ping-pong stays closed: main-sync
-# fires on main only, so a non-main BRANCH cannot re-trigger this fan.
+# carries its own upstream->main leg. Owner ruling 2026-12-06 widened
+# this fan's push trigger to main AND upstream: an upstream-branch push
+# fires the fan at the upstream tip (the event sha IS that tip), the
+# ship leg's plain push fast-forwards main onto it, and that push fires
+# exactly one follow-on main fan whose every leg reads up-to-date — the
+# walk ends there. A repo without an upstream branch (prod) never sees
+# the second arm: zero behavior change there. Ping-pong stays closed:
+# every leg push is plain FF-only, so the follow-on fan moves nothing
+# and cannot re-arm itself; a BRANCH outside {main, upstream} triggers
+# no fan at all. The ship fire stays cheap on dev: the containers lane
+# keeps its dev-role ["none"] collapse regardless of tree, the chart
+# builder is prod-guarded inside, the coder lane is ledger-silent unless
+# upstream actually moved a template, and the ArgoCD fan-out's own roster
+# ref gate (allowed_refs, main only) rejects an upstream-ref fire with
+# zero API calls — the follow-on main fan carries the sync.
 # D43 retired the direct GitHub push job — the GitHub twin is a mirror
 # destination now. The guarded jobs key off the instance-side repo
 # variable ROLE (prod on infra, a non-prod value on the dev server). An
@@ -128,7 +141,7 @@
 
 on:
   push:
-    branches: [main]
+    branches: [main, upstream]
   workflow_dispatch: {}
 
 jobs:
@@ -232,6 +245,12 @@ jobs:
     # A mirror leg is visible and isolated again (D15/D44(4)); builder red
     # still holds the fleet, and a red coder leg holds nothing back — that
     # builder sits outside this gate by design.
+    # The upstream fire of the owner ruling 2026-12-06 trigger arm needs
+    # NO carve-out here: the fan-out script's own roster gate reads the
+    # event ref, refs/heads/upstream is not in allowed_refs (main only),
+    # and that leg exits green with zero API calls. The ship's FF onto
+    # main fires the follow-on fan whose ref IS main — the sync reaches
+    # the fleet at the shipped state through the unchanged gate.
     needs: [build-containers, build-charts]
     if: (!cancelled() && (needs.build-containers.result == 'success' || needs.build-containers.result == 'skipped') && (needs.build-charts.result == 'success' || needs.build-charts.result == 'skipped')) && (contains(vars.ROLE, 'prod') || contains(vars.ROLE, 'dev'))
     timeout-minutes: 90
