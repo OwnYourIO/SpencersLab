@@ -48,7 +48,7 @@ variable "opencode_version" {
   type        = string
   description = "Pinned OpenCode 2 version (npm @opencode/cli; the old opencode-ai package is V1-only). OpenChamber 2.x requires >= 2.0.15."
   # renovate: datasource=npm depName=@opencode/cli
-  default = "2.4.5"
+  default = "2.4.6"
 }
 
 variable "openchamber_version" {
