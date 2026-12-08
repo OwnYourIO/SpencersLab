@@ -23,6 +23,15 @@
 # annotation. The digest makes a rebuild reproducible; the annotations are how
 # renovate keeps both current.
 #
+# Layer order: ascending measured bump frequency over the image's history
+# (rebuild 2026-10-20 -> 2026-12-08): fj/kubectl/helm/user edits 0, node/go/uv
+# pins 1 each, openchamber 2, opencode 3, workspace-startup.sh edits 5. A fan
+# re-runs the changed instruction and every later one, so the most-edited
+# inputs sit last: a renovate pin bump re-ships its own layer plus the 7 KB
+# COPY after it, and a script-only fan re-ships just those 7 KB.
+# Cadence weights the ties: node monthly, go twice-monthly, uv weekly;
+# openchamber daily-ish, opencode multi-daily (kept deeper than openchamber).
+#
 # No ENTRYPOINT: the Coder template supplies the agent bootstrap and calls
 # /usr/local/bin/workspace-startup.sh itself.
 
@@ -116,6 +125,47 @@ RUN apt-get update \
  && rm /usr/lib/python3.13/EXTERNALLY-MANAGED \
  && rm -rf /var/lib/apt/lists/*
 
+RUN curl -fsSL -o /tmp/fj.tar.gz "https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/${FJ_VERSION}/forgejo-cli-x86_64-linux.tar.gz" \
+ && echo "${FJ_SHA256}  /tmp/fj.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/fj.tar.gz -C /tmp fj \
+ && install -m 0755 /tmp/fj /usr/local/bin/fj \
+ && rm -f /tmp/fj.tar.gz /tmp/fj \
+ && fj version | grep -qx "fj ${FJ_VERSION}"
+
+RUN curl -fsSL -o /tmp/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+ && curl -fsSL -o /tmp/kubectl.sha256 "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256" \
+ && echo "$(cat /tmp/kubectl.sha256)  /tmp/kubectl" | sha256sum -c - \
+ && install -m 0755 /tmp/kubectl /usr/local/bin/kubectl \
+ && rm -f /tmp/kubectl /tmp/kubectl.sha256 \
+ && kubectl version --client | grep -q "${KUBECTL_VERSION}"
+
+RUN curl -fsSL -o "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz" "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" \
+ && curl -fsSL -o "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum" "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum" \
+ && (cd /tmp && sha256sum -c "helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum") \
+ && tar -xzf "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz" -C /tmp linux-amd64/helm \
+ && install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm \
+ && rm -rf "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz" "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum" /tmp/linux-amd64 \
+ && helm version --short | grep -q "^${HELM_VERSION}"
+
+# coder at 1000:1000: the pod's runAsUser and the home PVC ownership both
+# assume that id. Debian slim ships no uid-1000 account, so it is created
+# outright. -m seeds /home/coder from /etc/skel at build time; the startup
+# script re-seeds from /etc/skel on first boot because the PVC shadows that
+# copy on existing workspaces.
+# Core dumps are off: workspace PVCs otherwise fill up with multi-GB cores.
+RUN groupadd --gid 1000 coder \
+ && useradd --uid 1000 --gid 1000 --create-home --home-dir /home/coder --shell /bin/bash coder \
+ && test "$(id -u coder)" = "1000" \
+ && test "$(id -g coder)" = "1000" \
+ && install -d -m 0755 /etc/security/limits.d \
+ && printf '%s\n' '* hard core 0' '* soft core 0' > /etc/security/limits.d/99-nocore.conf \
+ && printf '%s\n' \
+         '# pipx-installed tools and ~/bin on PATH. Harmless when the directories do not exist.' \
+         'export PATH="$HOME/.local/bin:$HOME/bin:$PATH"' \
+         '# Keep core dumps off (see /etc/security/limits.d/99-nocore.conf).' \
+         'ulimit -S -c 0 2>/dev/null || true' \
+         > /etc/profile.d/dev-tools.sh
+
 # Checksums are fetched from each vendor's own channel instead of being
 # hardcoded, so a renovate bump cannot strand the build on a stale hash. The
 # version assertion at the end of every layer is the real drift gate: it fails
@@ -151,21 +201,6 @@ RUN curl -fsSL -o /tmp/go.tar.gz "https://go.dev/dl/go${GO_VERSION}.linux-amd64.
  && rm -f /tmp/go.tar.gz /tmp/go.json \
  && /usr/local/go/bin/go version | grep -q "go${GO_VERSION} "
 
-RUN curl -fsSL -o "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz" "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" \
- && curl -fsSL -o "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum" "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum" \
- && (cd /tmp && sha256sum -c "helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum") \
- && tar -xzf "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz" -C /tmp linux-amd64/helm \
- && install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm \
- && rm -rf "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz" "/tmp/helm-${HELM_VERSION}-linux-amd64.tar.gz.sha256sum" /tmp/linux-amd64 \
- && helm version --short | grep -q "^${HELM_VERSION}"
-
-RUN curl -fsSL -o /tmp/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
- && curl -fsSL -o /tmp/kubectl.sha256 "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256" \
- && echo "$(cat /tmp/kubectl.sha256)  /tmp/kubectl" | sha256sum -c - \
- && install -m 0755 /tmp/kubectl /usr/local/bin/kubectl \
- && rm -f /tmp/kubectl /tmp/kubectl.sha256 \
- && kubectl version --client | grep -q "${KUBECTL_VERSION}"
-
 RUN curl -fsSL -o /tmp/uv-x86_64-unknown-linux-gnu.tar.gz "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz" \
  && curl -fsSL -o /tmp/uv-x86_64-unknown-linux-gnu.tar.gz.sha256 "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-gnu.tar.gz.sha256" \
  && (cd /tmp && sha256sum -c "uv-x86_64-unknown-linux-gnu.tar.gz.sha256") \
@@ -175,44 +210,42 @@ RUN curl -fsSL -o /tmp/uv-x86_64-unknown-linux-gnu.tar.gz "https://github.com/as
  && uv --version | grep -q "${UV_VERSION}" \
  && uvx --version | grep -q "${UV_VERSION}"
 
-RUN curl -fsSL -o /tmp/fj.tar.gz "https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/${FJ_VERSION}/forgejo-cli-x86_64-linux.tar.gz" \
- && echo "${FJ_SHA256}  /tmp/fj.tar.gz" | sha256sum -c - \
- && tar -xzf /tmp/fj.tar.gz -C /tmp fj \
- && install -m 0755 /tmp/fj /usr/local/bin/fj \
- && rm -f /tmp/fj.tar.gz /tmp/fj \
- && fj version | grep -qx "fj ${FJ_VERSION}"
-
 # --ignore-scripts keeps install-time code from running unreviewed
-# (supply-chain stance). @opencode/cli ships a stub that exits 1 until its
-# postinstall has copied the platform binary into bin/, so that copy is run
-# explicitly; @openchamber/web ships no install scripts. Both version probes
-# are hard assertions: a half-installed CLI would only surface inside a user's
-# workspace.
-RUN npm install -g --ignore-scripts "@opencode/cli@${OPENCODE_VERSION}" "@openchamber/web@${OPENCHAMBER_VERSION}" \
- && (opencode --version || node /usr/local/lib/node_modules/@opencode/cli/postinstall.mjs) \
- && opencode --version | grep -q "${OPENCODE_VERSION}" \
+# (supply-chain stance); @openchamber/web ships no install scripts. The
+# version probe is a hard assertion — a half-installed CLI would only surface
+# inside a user's workspace — and it runs after the prune, so the pruned tree
+# is what got proven. The prune drops the platform shards this linux-x64
+# runtime can never load (win32/darwin prebuilds, musl and non-x64 native
+# packages); a future layout that matches nothing costs size only, never a
+# broken run.
+RUN npm install -g --ignore-scripts --no-fund --no-audit "@openchamber/web@${OPENCHAMBER_VERSION}" \
+ && find /usr/local/lib/node_modules/@openchamber/web/node_modules \
+        \( -name 'win32-*' -o -name '*-win32-*' -o -name 'darwin-*' -o -name '*-darwin-*' \
+           -o -name 'freebsd-*' -o -name '*-freebsd-*' -o -name '*-musl' -o -name '*linuxmusl*' \
+           -o -name 'linux-arm' -o -name '*-linux-arm' -o -name 'arm' -o -name 'arm64' \
+           -o -name 'ia32' -o -name 'ppc64' -o -name 'riscv64' -o -name 's390x' \) \
+        -prune -exec rm -rf {} + \
  && openchamber --version | grep -qx "${OPENCHAMBER_VERSION}" \
- && npm cache clean --force
+ && rm -rf /root/.npm /root/.cache /tmp/node-compile-cache
 
-# coder at 1000:1000: the pod's runAsUser and the home PVC ownership both
-# assume that id. Debian slim ships no uid-1000 account, so it is created
-# outright. -m seeds /home/coder from /etc/skel at build time; the startup
-# script re-seeds from /etc/skel on first boot because the PVC shadows that
-# copy on existing workspaces.
-# Core dumps are off: workspace PVCs otherwise fill up with multi-GB cores.
-RUN groupadd --gid 1000 coder \
- && useradd --uid 1000 --gid 1000 --create-home --home-dir /home/coder --shell /bin/bash coder \
- && test "$(id -u coder)" = "1000" \
- && test "$(id -g coder)" = "1000" \
- && install -d -m 0755 /etc/security/limits.d \
- && printf '%s\n' '* hard core 0' '* soft core 0' > /etc/security/limits.d/99-nocore.conf \
- && printf '%s\n' \
-         '# pipx-installed tools and ~/bin on PATH. Harmless when the directories do not exist.' \
-         'export PATH="$HOME/.local/bin:$HOME/bin:$PATH"' \
-         '# Keep core dumps off (see /etc/security/limits.d/99-nocore.conf).' \
-         'ulimit -S -c 0 2>/dev/null || true' \
-         > /etc/profile.d/dev-tools.sh
+# @opencode/cli ships a stub that exits 1 until its postinstall has copied the
+# platform binary into bin/, so that copy is run explicitly. npm installs every
+# linux-x64 platform package it can (glibc/musl and baseline variants are
+# indistinguishable to its os/cpu filter — three full copies of the binary land
+# under node_modules); they are dead weight once bin/opencode.exe exists. The
+# version assertion AFTER the prune is the gate: if the runtime ever resolves
+# through the platform packages instead of the copy, this build dies.
+RUN npm install -g --ignore-scripts --no-fund --no-audit "@opencode/cli@${OPENCODE_VERSION}" \
+ && (opencode --version || node /usr/local/lib/node_modules/@opencode/cli/postinstall.mjs) \
+ && rm -rf /usr/local/lib/node_modules/@opencode/cli/node_modules \
+ && opencode --version | grep -q "${OPENCODE_VERSION}" \
+ && rm -rf /root/.npm /root/.cache /tmp/.bun-* /tmp/node-compile-cache
 
+# The startup-script COPY is the last content layer because over the measured
+# window (see the header) it is the most-edited input in this directory —
+# 5 script commits against 3 opencode and 2 openchamber pin bumps — and the
+# layer is 7 KB: a script-only fan re-ships the COPY and nothing else, while
+# an npm bump adds at most these 7 KB to its own re-ship.
 COPY --chmod=0755 workspace-startup.sh /usr/local/bin/workspace-startup.sh
 
 # HOME/USER/XDG/TMPDIR/PATH for non-login shells and for the agent, which does

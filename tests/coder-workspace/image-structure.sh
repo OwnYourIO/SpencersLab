@@ -520,5 +520,26 @@ EOF
   fi
 fi
 
+# --- criterion 8: layer order = measured bump frequency (2026-12-08) --------
+# The fan re-runs and re-ships a changed instruction and every later one, so
+# the census (fj/kubectl/helm/user 0 edits, node/go/uv pins 1 each,
+# openchamber 2, opencode 3, startup-script edits 5 in 2026-10-20 ->
+# 2026-12-08) is the ordering contract: all download layers above the npm
+# pair, opencode deeper than openchamber, and the 7 KB startup COPY as the
+# last content instruction — a script-only fan then re-ships 7 KB, not the
+# npm layers.
+oc_line=$(grep -nF 'npm install -g --ignore-scripts --no-fund --no-audit "@openchamber/web@' "$DOCKERFILE" | head -n 1 | cut -d: -f1 || true)
+op_line=$(grep -nF 'npm install -g --ignore-scripts --no-fund --no-audit "@opencode/cli@' "$DOCKERFILE" | head -n 1 | cut -d: -f1 || true)
+cp_line=$(grep -nxF 'COPY --chmod=0755 workspace-startup.sh /usr/local/bin/workspace-startup.sh' "$DOCKERFILE" | head -n 1 | cut -d: -f1 || true)
+dl_last=$(grep -n '^RUN curl' "$DOCKERFILE" | tail -n 1 | cut -d: -f1 || true)
+after_copy=$(awk -v n="${cp_line:-0}" 'NR > n && /^(RUN|COPY)[[:space:]]/' "$DOCKERFILE")
+if [ -n "$oc_line" ] && [ -n "$op_line" ] && [ -n "$cp_line" ] && [ -n "$dl_last" ] \
+  && [ "$dl_last" -lt "$oc_line" ] && [ "$oc_line" -lt "$op_line" ] && [ "$op_line" -lt "$cp_line" ] \
+  && [ -z "$after_copy" ]; then
+  pass "c8: layer order matches the measured census — downloads (last RUN curl $dl_last) < openchamber ($oc_line) < opencode ($op_line) < startup COPY ($cp_line), COPY the last content instruction"
+else
+  fail "c8: layer order drifted from the measured census (want every RUN curl download before the openchamber npm RUN, that before the opencode npm RUN, and the startup COPY last of RUN/COPY — got downloads_last=${dl_last:-?} openchamber=${oc_line:-?} opencode=${op_line:-?} copy=${cp_line:-?} after='${after_copy:0:80}'"
+fi
+
 echo "=== image-structure: $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ]

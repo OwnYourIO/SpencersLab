@@ -3503,6 +3503,7 @@ leg_t22() {
 #!/usr/bin/env bash
 printf 'DOCKER %s\n' "$*" >> "$ORDER_LOG"
 case "$*" in
+  *'manifest inspect'*) [ "${DOCKER_MANIFEST_RC:-0}" -eq 0 ] || exit "$DOCKER_MANIFEST_RC" ;;
   *build*) [ "${DOCKER_BUILD_RC:-0}" -eq 0 ] || exit "$DOCKER_BUILD_RC" ;;
 esac
 exit 0
@@ -3610,6 +3611,35 @@ STUB
   [ "$today_reg" != "$prevy" ] || { printf 'FAIL: t21 harness: prev-month equals today-month (clock seam), cannot prove the pairing law\n' >&2; return 1; }
   grep -F "${today_reg}." <<<"$pushes" \
     && { printf 'FAIL: t22: the cell pushed a calendar tag dated TODAY while the nmap entry carries the previous month — the registry tag derives from the nmap entry (lossless 20yy reformat, C26-D3 one-date law), never a second date read\n' >&2; return 1; }
+  # INLINE-CACHE wiring: the build line carries the instance-registry :main
+  # as the cache source (LAN pull) plus the inline export arg, and the
+  # existence probe ran before the build. A missing :main must reach the
+  # plain shape — the FIRST-FAN scenario below covers that answer.
+  local buildline probe_at build_at
+  buildline=$(grep -m1 '^DOCKER build ' "$log" | sed 's/^DOCKER build //' || true)
+  grep -Fq -- '--cache-from forge.invalid/curatedforest/alpha:main' <<<"$buildline" \
+    || { printf 'FAIL: t22: no --cache-from on the forge :main — the inline layer cache is the cold-pod answer, pulled from the instance registry over LAN, and must ride every build whose :main exists (build: %s)\n' "$buildline" >&2; return 1; }
+  grep -Fq -- '--build-arg BUILDKIT_INLINE_CACHE=1' <<<"$buildline" \
+    || { printf 'FAIL: t22: the build line exports no inline cache — a fan whose cache never lands leaves the next cold pod re-shipping every blob (build: %s)\n' "$buildline" >&2; return 1; }
+  probe_at=$(grep -n '^DOCKER manifest inspect forge.invalid/curatedforest/alpha:main' "$log" | head -1 | cut -d: -f1 || true)
+  build_at=$(grep -n '^DOCKER build ' "$log" | head -1 | cut -d: -f1 || true)
+  [ -n "$probe_at" ] && [ -n "$build_at" ] && [ "$probe_at" -lt "$build_at" ] \
+    || { printf 'FAIL: t22: the :main cache-source probe did not precede the build (probe=%s build=%s)\n' "${probe_at:-none}" "${build_at:-none}" >&2; return 1; }
+  # FIRST-FAN: a cell whose instance-registry :main does not exist yet (the
+  # probe answers nonzero) builds plain — no cache source to fail on — and
+  # still publishes the six-tag mirror.
+  rm -f "$log"; : > "$log"
+  local rc4=0
+  ( cd "$fx" && env GITHUB_OUTPUT="$TMP/t22-out4" ORDER_LOG="$log" DOCKER_BUILD_RC=0 DOCKER_MANIFEST_RC=1 \
+      CURL_TAKEN='' PATH="$stubs:$PATH" GITHUB_SHA="$sha" "${ENVS[@]}" bash "$body" ) \
+    || rc4=$?
+  [ "$rc4" -eq 0 ] \
+    || { printf 'FAIL: t22: the first-fan scenario exited %d — an absent :main must degrade to the plain build, not die (order log: %s)\n' "$rc4" "$(tail -5 "$log")" >&2; return 1; }
+  grep -Fq -- '--cache-from' "$log" \
+    && { printf 'FAIL: t22: the first-fan scenario still passed --cache-from — the probe answer decides the cache wiring, not the flag list\n' >&2; return 1; }
+  local npush4; npush4=$(grep -c '^DOCKER push ' "$log" || true)
+  [ "$npush4" -eq 6 ] \
+    || { printf 'FAIL: t22: the first-fan scenario pushed %d tags, expected the six-tag mirror (the cache probe is its only difference from the green path)\n' "$npush4" >&2; return 1; }
   # RED-BUILD: a failed docker build must fail the STEP (no silencer between
   # the build and the mint — the mint step never runs because this step dies).
   rm -f "$log"; : > "$log"
@@ -3636,7 +3666,7 @@ STUB
     || { printf 'FAIL: t22: the cell published although alpha had NO nmap entry — a touched object without a resolved ledger N dies LOUD at the cell (chunk Notes-for-dev: the nmap entry for a touched object with an unreachable ledger dies at the cell, never silently at N=1)\n' >&2; return 1; }
   ! grep -q '^DOCKER push ' "$log" \
     || { printf 'FAIL: t22: pushes ran although alpha had NO nmap entry — the die-LOUD must precede any publish\n' >&2; return 1; }
-  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry with ghcr first, the calendar tag pairs the nmap entry (no second clock read), a failed build fails the step with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AC2; order law]"
+  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry with ghcr first, the calendar tag pairs the nmap entry (no second clock read), the build carries the inline-cache wiring behind a :main probe (probe-before-build, absent on the first fan, which still publishes the six-tag mirror), a failed build fails the step with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AC2; order law]"
 }
 
 # stage_c26_chain <job> <body-out> <env-out> <nmap> <changed> <cell> <server> <sha>

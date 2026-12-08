@@ -90,8 +90,13 @@
 # the LAN forge leg had not started. Cold is the norm here: cells spread
 # across 10 pods and a cold rebuild mints fresh digests for nearly every
 # layer (apt state drifts between builds), so blob reuse is not the norm
-# either. At 45 the observed worst (~30 min upload + the LAN leg + the
-# mint) fits. Run 454's cold cells (13-25 min) stayed inside 30; today's
+# either. The build step answers that from the registry side: each cell
+# imports the inline layer cache of its own :main from the instance
+# registry (a LAN pull, not the WAN uplink), so unchanged instructions keep
+# their published digests even on a cold pod and a fan uploads only the
+# layers it changed. At 45 the observed worst (~30 min
+# upload + the LAN leg + the mint) fits. Run 454's cold cells (13-25 min)
+# stayed inside 30; today's
 # coder-workspace does not — its image grew past that era. The per-object
 # ledger re-covers an early cancel by construction — a cell cancelled
 # before its mint step earns no credit, so its directory stays behind its
@@ -516,10 +521,29 @@ jobs:
           for tag in $ghcr_tags $forge_tags; do
             build_args+=(-t "$tag")
           done
-          # No buildx cache flags: the runner's docker-data volume persists
-          # the daemon's layer store across jobs, which already warms the
-          # classic-store build.
-          docker build "${build_args[@]}" "containers/${{ matrix.container }}"
+          # Inline layer cache, sourced from this cell's :main on the
+          # instance registry: the cache PULL rides the LAN instead of the
+          # constrained WAN uplink that made cold builds slow. The release
+          # publishes :main to both registries in the same step, so this
+          # side's tag exists whenever ghcr's does — a fresh image's probe
+          # miss keeps the plain-build path, and drift between the two
+          # :main tags costs hit-rate, never correctness. Cells spread
+          # across the release's pods and each pod's docker-data store
+          # starts empty; without a cache source every fan re-runs every
+          # RUN — apt mirror drift included — and re-uploads every blob,
+          # while with it unchanged instructions keep their published
+          # digests even on a cold pod and a single-pin fan uploads its
+          # one new layer, not the image. The manifest-inspect probe keeps
+          # a cell's first fan plain — a cache source that does not exist
+          # is a build error there, not a warning — and the inline export
+          # rides the pushed image's own config: no new registry tag, no
+          # cache image, no retention surface. The probe reads through the
+          # forge-push login this job's belt step already established.
+          cache_flags=()
+          if docker manifest inspect "$forge_image:main" >/dev/null 2>&1; then
+            cache_flags=(--cache-from "$forge_image:main" --build-arg BUILDKIT_INLINE_CACHE=1)
+          fi
+          docker build "${cache_flags[@]}" "${build_args[@]}" "containers/${{ matrix.container }}"
           # ghcr first: a half-failed run leaves the gap on the forge side,
           # the newer line the fleet's pins have not adopted.
           for tag in $ghcr_tags; do

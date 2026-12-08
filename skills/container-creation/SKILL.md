@@ -115,8 +115,14 @@ an `on:` filter.
       never counts commits: an empty commit list is not an empty range.
    Only strict DNS-safe names with a `Dockerfile` are accepted — the
    gate applies to every source, a dispatch's named list included.
-2. Builds `containers/<name>/Dockerfile` with plain `docker build` (the
-   runner's persistent dind layer store is the build cache).
+2. Builds `containers/<name>/Dockerfile` with plain `docker build`, with
+   the cell's own published `ghcr.io/ownyourio/<name>:main` imported as an
+   inline layer cache when that tag exists (a probe decides; the first fan
+   of a new image builds plain). Cells spread across the release's pods and
+   each pod's dind store starts empty, so the registry-side inline cache —
+   not the docker-data volume — is the cache a fan usually hits: unchanged
+   instructions keep their published digests and the fan uploads only the
+   layers it changed.
 3. **On a main/dispatch build with `prod` in `ROLE`** it pushes three tags
    — `:yy.mm.N`, `:latest`, `:main` — to **both** registries,
    `ghcr.io/ownyourio/<name>` and `<instance-host>/curatedforest/<name>`:
