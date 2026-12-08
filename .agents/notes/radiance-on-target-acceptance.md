@@ -449,6 +449,16 @@ The pinned-RAM ceiling all of this rides on: RAM − RAM/64 − 1.5 GiB ≈
 > YaRN x2 rotary override, every other lane still at the trained 262144). Read
 > every per-combination cell there against the two pools and the per-lane
 > context; the roster note carries the dated corrections.
+>
+> **[2026-12-08 cf-161 D40, dated — the count is EIGHT now, same law.]** The
+> roster authority re-froze a third time with the eighth release, `radiance-q435`
+> (Qwen4-35B-A3B TP1 on the single-card W7900 pool, its native 1048576 window —
+> the fleet's THIRD served context). Two cells of this note's own arithmetic are
+> unchanged by it and one is not: the pool still holds three TP1 claimants
+> against one card, so the at-most-one-UP rule per pool is what governs, and the
+> q435 lane ships at replicas 1 by the owner's dated boot-now ruling — the fleet's
+> only exception to the resting-lane law, which the note records as an exception
+> and not a new default.
 
 Digest pairing law: each ledger digest above appears 1:1 in its chart
 (`charts/radiance/values.yaml`, `charts/amd-gpu/values.yaml`) beside the

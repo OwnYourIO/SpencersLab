@@ -961,6 +961,10 @@ MemAvailable >~100) + six-point PRE-LEG read.
   openrouter/qwen/qwen3.8-flash while this window's endpoint churn stands — supersedes D37's
   gpu-ai/lane routing for DISPATCHED subagents (the fleet itself still serves on the
   long-context lane; this is a dispatch-path ruling, not a fleet one).
+  **[2026-12-08 owner instruction, dated annotation: RETIRED — 'go back to using the local
+  long-context radiance model'. Dispatch routing from 2026-12-08 onward returns to
+  gpu-ai/qwen3.8-flash-next-radiance-long-context per D37. The openrouter era above stays
+  as the dated record of 2026-12-07/08 dispatches.]**
 - D39 SCOPE AMENDMENT (owner, 2026-12-07, batched answer after DEV round 1): ruling B
   covers ALL THREE 27B lanes — q27-tp2 and q27-i4r take the same requests 20Gi / limits
   40Gi split (each rests at 0 replicas today; the trio then shares one Burstable band law;
@@ -968,3 +972,31 @@ MemAvailable >~100) + six-point PRE-LEG read.
   re-pin completes on the as-dispatched q27-alone bytes, then one REVIEW covers the whole
   wave). Rejected-by-implication: keeping the resting pair at Guaranteed 40/40 while the
   serving twin is Burstable 20/40 — the trio's ledger reads better as one law.
+
+## D40 (2026-12-08) — owner batched round: q435 lane RULED; q27 fix = straight to O2
+
+- U-43 CLOSED NEGATIVE at live read (scout pods_log: q27 on 2.6.0 still dies 'shape this
+  kernel does not serve'; ROUND 7 proved the w4nla8h table-codebook has no join layout on
+  ANY host or device kernel — the file is unservable on TP1 anywhere, no re-export
+  published). **q27 fix = O2 directly (owner, no staged O1)**: pack swap to
+  `qwen3.8-27b-iq8r-v4.rad` (29,618,270,208 B, lfs 474cb9fc...0edf04d — ROUND 7/8
+  verified) — the v4 recipe merges the drafter as OCP-MXFP4, the channel ROUND 8 proved
+  PRESENT in libr3d at v2.6.0. Wave D41.
+- **D40 = q435 lane LANDS AT SCALE 1 (owner explicit)**: replicas 1 from the first sync —
+  the resting-lane law yields to the owner's boot-now ruling; q435 claims the w7900 pool
+  and q27 must be at 0 (repo already says 0 — the sync self-heals the owner's manual
+  crash-looping scale; that IS the card hand-off).
+- Naming/window RULED: key `radiance-q435`, Application `gpu-radiance-q435`, served id
+  `qwen4-35b-radiance`, trio modelID==served-id, `RADIANCE_MAX_MODEL_LEN "1048576"`
+  (native 1M, no rope; Q6: ~1.9 full windows fit the ~23.2 GiB VRAM slack).
+- seqs RULED 8 = FLEET FALLBACK, therefore NOT AUTHORED (ENV_DEFAULTED/D-20 law — the
+  lane simply omits the key; owner rationale: real windows well below 1M). Catalog RULED:
+  named 2/0/0 append (ladder option O1, D18/Q1 named-exception precedent, no landed row
+  moves).
+- Host model per ROUND 8: PLE 19.07 GiB streams via the bounded O_DIRECT 64 MiB row cache
+  — NO host-RSS term; ngram-placement stays disk. Requests/limits pair + PREFIX_CACHE_MIB
+  parking ride the owner's open #5 (menu: tier 16384 fits today at requests 24Gi/limits
+  40Gi; 32768+ needs a VM RAM bump — host-side owner leg; boot print adjudicates).
+- First-boot receipts owed (ROUND 8 residuals, boot-gated): gfx11 QSA gqa-8/four-token-
+  page rows (U-45/U-54 — the ONLY open kernel item; GEMM/MXFP4 rows proven present) and
+  the kv-tiers print. Fetch = 43.5 GB one-time init download (marker-skip law).

@@ -40,6 +40,19 @@ TP1 lanes co-boot, read it as the one-pool era.]
  rope channel; every other lane still renders without the key). Where a
  sentence below prices one context figure fleet-wide, read it per-lane: six
  lanes hold the trained 262144, the depth lane holds 524288.]
+ [2026-12-08 cf-161 D40 era marker — the roster gained its EIGHTH release and
+ the fleet's THIRD context figure: radiance-q435 serves Qwen 4 35B A3B on the
+ W7900 at 1048576 tokens, the length that model is trained at, so it authors no
+ rotary override at all. It also lands at replicas 1 by owner ruling — the first
+ release whose LANDING COMMIT carries 1 (D29 and D35 raised two existing releases
+ from 0 to 1 by ruling in later commits, never by an operator scale act). The
+ fleet therefore boots TWO releases by default — radiance-long-context, the one
+ 110+-class boot, and this lane, the dated small-class boot-now — and SIX of the
+ eight rest at 0. Where a sentence below counts two TP1 lanes, seven
+ releases, one context per lane, or "all seven" of anything, read it per this
+ release: three lanes now claim the one-card W7900 pool, five hold the two-card
+ R9700 pool, six lanes hold the trained 262144, the depth lane holds 524288 and
+ this lane holds 1048576.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -86,11 +99,29 @@ default any more, so read the lane you installed:
                      bar follows it; nothing else in this row moves.]
   radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.] [2026-12-06 cf-161 D37 owner ruling, dated: this lane's seqs cap steps 4 -> 3 — the line stays authored (3 is below the fallback 8), its receipt bar follows to 3, and the checkpoint store this boot expects is ~30 slots at the printed 10-a-sequence rate (~3.30 GiB, pin class ~= 92.7 GiB) where the D36 read priced 40 / 4.40 at seqs 4; every one of those is an EXPECTATION and the boot print adjudicates it.] [2026-12-06 cf-161 D38 owner ruling O2, dated: this lane's tier byte moves 16384 -> 30720 (the park-tier raise for 10 offloaded sessions, DECISIONS D38) — the store row above is unmoved (the store stays engine-auto 30 slots — tier-blind, and the cap that sizes it is UNMOVED by this wave), but the PIN expectation grows with the tier term: the live boot read 88.19 at the 16 GiB tier, so the raised tier expects a ~102 class pin, the >= 4 GiB slack ~17.8 inside the UNMOVED 120Gi pair; print adjudicates.]
 
+  radiance-q435      Qwen 4 35B A3B MoE TP1, kv i8, ctx 1048576 — UP in git
+                     (replicas 1, owner ruling 2026-12-08): the fleet's first
+                     native-1M lane, the first model on a pack no other lane
+                     fetches, and the first release whose LANDING COMMIT carries
+                     replicas 1 (the depth lane has carried the git default 1
+                     since D35). Its 19.07 GiB n-gram table is read from disk
+                     through a bounded cache, so the table asks the node for no
+                     host memory; the lane requests 24 GiB and may use 40. It
+                     claims the same single W7900 as the other TP1 lanes, so
+                     this lane UP means radiance-q27 RESTS — one card serves
+                     one lane.
+
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
 verification, the first boot print the receipt); the five TP2 lanes hold the
 two-card R9700 pool alone — repointing the TP1 lanes frees both R9700 cards
 for the TP2 tier, which is the point of the move.
+[2026-12-08 cf-161 D40, dated: "the TP1 pair" and "the five TP2 lanes" above are
+the seven-lane count. The W7900 now hosts THREE TP1 lanes — radiance-q27,
+radiance-flash-tp1 and radiance-q435 — and the R9700 pair still holds the five
+TP2 lanes. The card count did not move, so the booking tightened instead of
+loosening: at most ONE of the three TP1 lanes is UP at a time, each claiming 1
+of 1, and the pod that arrives first holds the card.]
 
 Each KV pair is stated per pair, and no count generalizes across pairs or
 fleet-wide. The q27 pair — radiance-q27-tp2 and radiance-q27-i4r — is the TWO
@@ -129,6 +160,13 @@ an authored leaf while it pair-moved; it IS one now on the
 fn<->long-context pair — radiance_testlib.FLASH_PAIR_LAW carries that as
 DATA. The channel's OPTIONAL FORM law is
 unchanged.]
+[2026-12-08 cf-161 D40 owner ruling, dated — the eight-lane census of that same
+byte: SIX lanes author 16384 (fn, radiance-i4r, the q27 trio and radiance-q435),
+radiance-long-context still stands alone at 30720, and radiance-flash-tp1 still
+authors no tier byte — six plus one plus one is the eight-lane count. The new
+lane takes the family figure by its own ruling and not by harmonisation: what
+its tier costs sits inside its own 24 GiB request and 40 GiB ceiling, and its
+lane block carries that arithmetic once.]
 [2026-12-05 cf-161 D33 + D34 owner rulings, dated — the fold's VALUE-LEAF
 SET after two waves: D33 authored the lane's own RADIANCE_NGRAM_PLACEMENT
 (ram), a value leaf joining; D34 then RETIRED the lane's seqs env (the
@@ -207,6 +245,14 @@ the host MEMORY MATH below prices that row. The swap
 order survives the shape change: the live lane scales DOWN before the other
 scales UP, and every sync re-applies git over a hand-scale — OutOfSync through
 a switch window is the parked swap, not a defect to chase.
+[2026-12-08 cf-161 D40 owner ruling, dated: the TP1 count in this paragraph is
+the seven-lane era. radiance-q435 joins the W7900 pool as the THIRD TP1 lane and
+the rule reads the same, only wider: one card, claim 1 each, so at most one of
+the three is UP and the other two are blocked on the claim. The swap order is
+unchanged — the live lane DOWN, then the other UP — with one new fact to expect:
+this lane's git default is replicas 1, so the sync that brings it up re-applies
+0 to a hand-scaled radiance-q27 and that hand-scale is what returns to rest, not
+the other way round.]
 
 MEMORY MATH — the pool fits the two TP1 lanes side by side, the node's RAM
 does not: at the transcribed numbers, fn's 110 GiB pair beside q27's 24 GiB,
@@ -253,7 +299,20 @@ row closes a third time and for a new reason: both lanes now pin a PRIVATE
 lanes are 2 × 94.3 GiB of node demand over a 172.65 GiB guest. The
 exactly-ONE-110+-class boot law is a hard RAM constraint now, not only a
 claim and a schedule one. The sums above naming 110 + 110 stand as their
-era's record.] The same handshake runs against strata on
+era's record.]
+[2026-12-08 cf-161 D40 owner ruling, dated — the row no earlier paragraph priced,
+because the lane is new: radiance-q435 requests 24 GiB and is allowed 40, and it
+shares the W7900 with radiance-q27 and radiance-flash-tp1. Read the node face
+with it booted beside the lane that starts by default: 120 (radiance-long-
+context) + 24 + 22.60 of standing co-tenant requests = 166.60 against the node's
+172.65 allocatable, so it schedules with its co-tenants in place. That is the
+arithmetic that made 24 the request rather than 40: 120 + 40 + 22.60 = 182.60
+would sit Pending, the same class the correction above names. The card face
+closes the row before memory is even read — two of the three W7900 lanes can
+never co-schedule, so this lane UP means one of the other two REST. Inside its
+own ceiling the 40 GiB leaves room over what the lane pins; the boot print
+adjudicates that figure, as it adjudicates every figure on this page.]
+The same handshake runs against strata on
 this node: 110 + 64 + 6.3 = 180.3 > 125.08, and the owner's manual strata
 scale-down is the protocol (the cutover is a real either/or at 110).
 
@@ -390,3 +449,13 @@ would still project nothing — 3 is not 8), the two bars follow their envs
 to 3 by the D-16 per-lane law, and the boot prints adjudicate. The chart's
 shipped fallback digit is UNMOVED at 8: this is lane DATA, not a FORM
 change.]
+[2026-12-08 cf-161 D40 owner ruling, dated — the census gains a lane and no
+digit: radiance-q435 authors no session-count entry, because the number the
+owner chose for it IS this page's shipped fallback, and a byte equal to the
+fallback projects nothing (authoring it would pin the lane if the shipped figure
+ever moved). The live split therefore reads SIX lanes composing the fallback and
+TWO still authoring 3 — radiance-i4r and radiance-long-context — with the
+fallback itself UNMOVED at 8 and each lane's receipt bar resolving from its own
+env, or from its absence. The same ruling set this lane's context at 1048576:
+the family's second divergence from 262144, and the one that needs no rotary
+override because the model is trained that long.]

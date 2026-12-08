@@ -245,7 +245,10 @@ def _cf77_peers_carved(base: dict, cur: dict) -> bool:
     # diff loop once sanctioned, so each resting lane's block must be deep-equal
     # to its own evidence HERE — a mutated resting peer would otherwise ride the
     # carve in silently (the same reasoning that put the fn/q27 arms inside).
-    for lane in L.RESTING_RADIANCE_LANES:
+    # [2026-12-08 cf-161 D40, dated: the carve's per-hop check reads the
+    # evidenced lanes (resting five + the boot-now eighth) — a mutated q435 peer
+    # must not ride the carve in silently either.]
+    for lane in L.EVIDENCED_RADIANCE_LANES:
         if lane in peers:
             ev_lane = L.radiance_lane_peers_evidence(lane)
             if peers[lane] != L.expected_radiance_lane_peer(ev_lane, peers[lane].get("models")):
@@ -345,13 +348,15 @@ def test_c03_ac3_gpu_render_preserved():
             # RESTING_RADIANCE_LANES (a hardcoded hop list here drifted the
             # moment C03 homed the sixth key — cf-161 C03 repair).
             hopsw = cur[key]
-            wave = {"radiance", "radiance-q27", "strata"} | set(L.RESTING_RADIANCE_LANES)
+            # [2026-12-08 cf-161 D40, dated: EVIDENCED, not RESTING — the eighth
+            # hop boots now and is still a sanctioned member of this wave.]
+            wave = {"radiance", "radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES)
             if set(hopsw) != wave:
                 diffs.append(f"peers: gpu gained {sorted(hopsw)} — want exactly the sanctioned wave "
                              f"{sorted(wave)} (fn + q27 + the resting lanes per RESTING_RADIANCE_LANES + strata)")
                 continue
             ok_hops = True
-            for lane in ("radiance", "radiance-q27") + L.RESTING_RADIANCE_LANES:
+            for lane in ("radiance", "radiance-q27") + L.EVIDENCED_RADIANCE_LANES:
                 ev = (L.radiance_peers_evidence() if lane == "radiance" else
                       L.radiance_q27_peers_evidence() if lane == "radiance-q27" else
                       L.radiance_lane_peers_evidence(lane))

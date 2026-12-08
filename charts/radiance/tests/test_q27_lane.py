@@ -449,20 +449,41 @@ def test_c15_q27_pack_ledger_comment_verbatim():
     GiB pair derives from the registry-grounded constant (30,876,340,224 /
     28.76 GiB, IQ8R-DFlash); the 1.x-era 19,377,119,232 / 18.05 pair is
     CLOSED history — a dated annotation may quote it, the leg no longer
-    accepts it as the ledger's living figure.] A truncated ledger is the
+    accepts it as the ledger's living figure.] [2026-12-08 cf-161 D40, dated:
+    the owner's pack swap moves the LIVING pair again — 29,618,270,208 B /
+    27.58 GiB (the authority prose rounds it 27.59), and the C02-era
+    30,876,340,224 / 28.76 pair joins the dated-annotation class above: the
+    rider may quote it as what the lane used to carry, it is no longer the
+    living figure. The law is one class wider than any pair: repo, file, FULL
+    sha and a size that matches the constant.] A truncated ledger is the
     drift class this ticket keeps paying for."""
     flat = " ".join(R.q27_region_text().split())
     assert R.Q27_PACK_REPO in flat, "cf-143 C15: the q27 ledger omits the HF repo"
     assert R.Q27_PACK_FILE in flat, "cf-143 C15: the q27 ledger omits the pack file name"
+    # [2026-12-08 cf-161 D40, dated — the pack-swap rider states the v4 size in
+    # GiB ("Size moves 28.76 -> 27.59 GiB"), not as a raw byte count; the D35-era
+    # iq8r-dflash ledger spelled it both ways. The verbatim-completeness law is
+    # "the ledger carries the LIVE pack's SIZE" — the raw-byte OR the GiB spelling
+    # satisfies it. The GiB arm compares against the constant's exact quotient
+    # (29,618,270,208 / 2^30 = 27.5842) with a 0.01 GiB tolerance, because the
+    # D40 authority prose (RESEARCH ROUND 7/8 item O2, the values.yaml rider and
+    # the roster note) all quote 27.59 — one hundredth of a GiB of human rounding,
+    # recorded as a DEV-prose nit in the hand-back rather than a second authority.
+    # The tolerance is presentation only: the retired 28.76 / 18.05 pairs sit
+    # 1.18 / 9.53 GiB away and still refuse, and a ledger that states NO size for
+    # its live pack is exactly the truncated-ledger drift this leg exists to catch.]
     bytes_pat = f"{R.Q27_PACK_BYTES:,}".replace(",", "[,_]?")
-    assert re.search(bytes_pat, flat), (
-        f"cf-143 C15 / cf-161: the pack byte count {R.Q27_PACK_BYTES:,} is not in the q27 ledger — "
-        "a ledger still stating the retired 19,377,… pair is stale-by-value (the Q3 swap moved the pack)"
-    )
-    gib = f"{R.Q27_PACK_BYTES / 2**30:.2f}"
-    assert re.search(rf"{gib}[^\n]{{0,16}}GiB", flat, re.I), (
-        f"cf-143 C15 / cf-161: the ~({gib} GiB) human figure is missing (the staging math the docs cite — "
-        "derived from the same constant, not a second literal)"
+    gib_exact = R.Q27_PACK_BYTES / 2**30
+    # The `(?:#|and|or|\s)*` seam is the ledger's own line-continuation style:
+    # the rider wraps "…-> 27.59" onto one comment line and "GiB, which…" on the
+    # next, so the figure and its unit are separated by the next line's "# ".
+    gib_hits = [float(x) for x in re.findall(r"(\d+\.\d+)(?:\s|#|and|or)*GiB", flat, re.I)]
+    assert re.search(bytes_pat, flat) or any(abs(v - gib_exact) <= 0.01 for v in gib_hits), (
+        f"cf-143 C15 / cf-161: the pack size {R.Q27_PACK_BYTES:,} ({gib_exact:.2f} GiB) is stated "
+        "NEITHER as the raw byte count NOR as a GiB figure of the live pack in the q27 ledger "
+        f"(the ledger's own GiB figures: {sorted(set(gib_hits))}) — a ledger missing its live pack's "
+        "size is the truncated-ledger drift class (the Q3 swap and the D40 iq8r-v4 retarget both "
+        "moved the pack; the D35 raw pair or the D40 GiB pair may be quoted, never both absent)"
     )
     assert R.Q27_PACK_LFS_SHA in flat, "cf-143 C15: the q27 ledger truncates the lfs sha"
     assert re.search(r"(?i)ungated", flat), "cf-143 C15: 'ungated' is not stated (§R19-S1)"

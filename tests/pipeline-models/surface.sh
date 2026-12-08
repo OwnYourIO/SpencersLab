@@ -1051,17 +1051,22 @@ const C04_REWORK_BASE_KEYS = I4R_C03_BASE_KEYS.concat(
      "qwen3.8-flash-next-radiance-i4r-low",
      "qwen3.8-flash-next-radiance-long-context", "qwen3.8-flash-next-radiance-long-context-urgent",
      "qwen3.8-flash-next-radiance-long-context-low"]);
+// cf-161 D40 RE-FREEZE (2026-12-08, same precedent, one step up): the base gains
+// the eighth trio — the q435 rows land WITH the lane — so the live delta stays
+// EMPTY added + the vllm trio removed, and a ninth trio still refuses.
+const D40_BASE_KEYS = C04_REWORK_BASE_KEYS.concat(
+    ["qwen4-35b-radiance", "qwen4-35b-radiance-urgent", "qwen4-35b-radiance-low"]);
 const liveKeys = Object.keys(models).sort();
-const added = liveKeys.filter(k => !C04_REWORK_BASE_KEYS.includes(k));
-const removed = C04_REWORK_BASE_KEYS.filter(k => !liveKeys.includes(k));
+const added = liveKeys.filter(k => !D40_BASE_KEYS.includes(k));
+const removed = D40_BASE_KEYS.filter(k => !liveKeys.includes(k));
 const wantAdded = [].sort();
 const wantRemoved = ['qwen3.8-27b-vllm', 'qwen3.8-27b-vllm-urgent', 'qwen3.8-27b-vllm-low'].sort();
 const deltaOk = (add, rem) =>
   JSON.stringify(add) === JSON.stringify(wantAdded) && JSON.stringify(rem) === JSON.stringify(wantRemoved);
 if (!deltaOk(added, removed))
-  errs.push(`live catalog rows added vs the cf-161 C04 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six and the C04 six; the frozen delta bars an extra row as firmly as it bars a missing one; all seven trios live inside the re-frozen base)`);
+  errs.push(`live catalog rows added vs the cf-161 D40 re-frozen base are ${JSON.stringify(added)}, want NONE (the base carries the C05 six, the C04 six and the D40 trio; the frozen delta bars an extra row as firmly as it bars a missing one; all eight trios live inside the re-frozen base)`);
 if (JSON.stringify(removed) !== JSON.stringify(wantRemoved))
-  errs.push(`live catalog rows removed vs the cf-161 C04 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the designed catalog-red window closed when the trios landed; every other row stays live, strata AND all seven radiance trios included)`);
+  errs.push(`live catalog rows removed vs the cf-161 D40 re-frozen base are ${JSON.stringify(removed)}, want exactly the vllm trio (the designed catalog-red window closed when the trios landed; every other row stays live, strata AND all eight radiance trios included)`);
 // Teeth (M9-A2's philosophy carried onto the freeze): the planted seventh row
 // MUST fail the equality. If a future edit loosens the gate to a superset
 // check, this arm reddens first — a delta that cannot refuse growth is a
@@ -1071,7 +1076,7 @@ if (deltaOk(added.concat(['qwen3.8-planted-seventh']).sort(), removed))
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/rad-catalog.js" "$CAT" \
-    || fail "M8: the radiance catalog contract is violated (SEVEN trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on six lanes with the long-context trio the FIRST divergence at 524288, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-161 C04 re-frozen base (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + M8 header)"
+    || fail "M8: the radiance catalog contract is violated (EIGHT trios under one ladder: fn 9/5/1 + q27 8/4/0 + flash-tp1 7/3/2 + q27-tp2 6/2/1 + q27-i4r 5/1/0 + i4r 4/0/0 + long-context 3/0/0 + q435 2/0/0 via M9 — shared modelIDs, higher-wins un-inverted, ctx 262144 the owner's trained figure on six lanes with the long-context trio the FIRST divergence at 524288 and the q435 trio the SECOND at 1048576, the served 200000 reconciled in prose (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure), input [text,image], tools true; frozen delta vs the cf-161 C04 re-frozen base (added == NONE, an extra row refuses) — chunks/C05.md Tests + chunks/C15.md T5 + M8 header)"
   # M8-B: the ctx axis, both ends + the documented divergence. The cf-143 leg
   # asserted catalog ctx == the shipped maxModelLen; the owner's 2026-11-22
   # catalog edit (b3d7fada8, D27) makes the two figures deliberately different,
@@ -1434,6 +1439,9 @@ fi
 #   q27-i4r  (landed)    5       1       0      1   # D-22 authorized 2026-11-24, cf-161 C03 rebased
 #   radiance-i4r  (new)  4       0       0      0   # D18 swap 2026-12-01: the concurrency lane
 #   long-context (new)   3       0       0      0   # D18 swap: the depth specialist ranks below
+#   q435        (new)    2       0       0      0   # cf-161 D40 2026-12-08: the eighth
+#                                                    # engine, the THIRD named no-cheap-queue
+#                                                    # trio (owner ladder ruling O1)
 #
 # D19's shipped collision (fn low 1 == 27b-tp2 low 1) and the zero-low ties
 # are accepted NAMED ties: seven lanes are seven separate engines with seven
@@ -1445,6 +1453,12 @@ fi
 # flash siblings' default == low == 0 is the dated NAMED no-cheap-queue
 # amendment (D18/D19), naming BOTH lanes — strict comparison stands for the
 # other five, and a planted third non-strict trio still reddens.
+# [2026-12-08 cf-161 D40, dated: the fleet is EIGHT engines and the zero-low set
+# is FIVE (the four above plus qwen4-35b-radiance), so the pairwise closure is
+# the low-1 pair + C(5,2) = 10, ELEVEN named pairs. q435 is the THIRD lane named
+# in the no-cheap-queue amendment (owner ladder ruling O1 — its 2/0/0 was ruled,
+# not derived), so the strict comparison now stands for the other five trios,
+# exactly the shape the C04 paragraph describes with two named lanes.]
 #
 # The low rungs 2 and 1 sit inside the shipped, smoke-proven range (fn's low has
 # served 1 since cf-143; the ladder keeps 0 for q27). The on-target smoke read
@@ -1473,7 +1487,8 @@ function load(p) { return eval('(' + fs.readFileSync(p, 'utf8') + ')'); }
 const o = load(process.argv[2]);
 const models = (((o.providerMetas || o.providers || {})['gpu-ai'] || {}).models) || {};
 
-// The five lanes of the radiance family, lane rank order (fn first). The fifth
+// The radiance family lanes, lane rank order (fn first). [2026-12-08 cf-161 D40:
+// EIGHT lanes now — the q435 trio joins at urgent 2.] The fifth
 // trio 5/1/0 floor 1 is AUTHORIZED 2026-11-24 (D-22) — urgent 5 and default 1
 // cross-lane unique and strictly decreasing below 27b-TP2's 6/2, and low 0
 // TIES q27's low 0 (the second NAMED low tie, accepted below). The twelve
@@ -1492,6 +1507,11 @@ const LANES = [
   // OWN default rung (0 under the swap either way), never a borrowed rank.
   { base: 'qwen3.8-flash-next-radiance-i4r', urgent: 4, def: 0, low: 0, floor: 0 },
   { base: 'qwen3.8-flash-next-radiance-long-context', urgent: 3, def: 0, low: 0, floor: 0 },
+  // cf-161 D40 (owner batched round 2026-12-08): the eighth engine joins at the
+  // NEXT rung down — urgent 2 is cross-lane unique and strictly below the depth
+  // lane's 3, and its default == low == 0 is the THIRD named no-cheap-queue trio
+  // (ladder ruling O1), its floor is its OWN default rung 0, never borrowed.
+  { base: 'qwen4-35b-radiance', urgent: 2, def: 0, low: 0, floor: 0 },
 ];
 // D47 ctx law, value half: the trained-window figure every radiance row must
 // carry. Stated for ALL four lanes (the family-wide law); the six NEW rows are
@@ -1504,9 +1524,17 @@ const LANES = [
 // silently collapsing to the family default is exactly what the ctx teeth
 // below refuse; a pattern borrowed from the receipt gate's CTX_BY_ROW.]
 const CTX_FIGURE = 262144;
+// [2026-12-08 cf-161 D40, dated: the family's SECOND ctx divergence — the eighth
+// lane serves its native 1M window (Qwen4 is trained at 1M, no rope override), so
+// its trio maps to 1048576. The family figure 262144 stays the law for the other
+// six lanes; a divergence row collapsing back to the family default is the drift
+// the ctx teeth refuse.]
 const CTX_BY_ROW = { 'qwen3.8-flash-next-radiance-long-context': 524288,
                      'qwen3.8-flash-next-radiance-long-context-urgent': 524288,
-                     'qwen3.8-flash-next-radiance-long-context-low': 524288 };
+                     'qwen3.8-flash-next-radiance-long-context-low': 524288,
+                     'qwen4-35b-radiance': 1048576,
+                     'qwen4-35b-radiance-urgent': 1048576,
+                     'qwen4-35b-radiance-low': 1048576 };
 function ctxFor(key) { return CTX_BY_ROW[key] || CTX_FIGURE; }
 // [2026-11-23 bug-radiance-27b-context-window D4/D9 — dated per-lane
 // annotation, value UNCHANGED]: pre-C02 the single served figure was 200000 on
@@ -1559,8 +1587,11 @@ const errs = [];
 // (seven trios). The frozen delta catches growth anywhere; the census
 // catches a mix moving INSIDE the family at constant total.
 const famRows = Object.keys(models).filter(k => k.includes('radiance')).length;
-if (famRows !== 21)
-  errs.push(`radiance-family catalog rows: ${famRows}, want 21 — seven trios: five strict + the two named no-cheap-queue lanes (fifteen → twenty-one moved at cf-161 C04, DECISIONS D18)`);
+// [2026-12-08 cf-161 D40, dated: 21 -> 24 — the eighth trio lands with the lane,
+// so the census reads EIGHT trios: five strict + the THREE named no-cheap-queue
+// lanes (i4r, long-context per D18; q435 per ladder ruling O1).]
+if (famRows !== 24)
+  errs.push(`radiance-family catalog rows: ${famRows}, want 24 — eight trios: five strict + the three named no-cheap-queue lanes (fifteen → twenty-one at cf-161 C04, twenty-one → twenty-four at cf-161 D40)`);
 const rows = {};
 for (const lane of LANES) {
   for (const [suffix, prio] of [['-urgent', lane.urgent], ['', lane.def], ['-low', lane.low]]) {
@@ -1616,6 +1647,14 @@ const ACCEPTED_LOW_TIES = [
   ['qwen3.8-27b-radiance-i4r', 'qwen3.8-flash-next-radiance-i4r'],
   ['qwen3.8-27b-radiance-i4r', 'qwen3.8-flash-next-radiance-long-context'],
   ['qwen3.8-flash-next-radiance-i4r', 'qwen3.8-flash-next-radiance-long-context'],
+  // [2026-12-08 cf-161 D40, dated: the zero-low set gains its FIFTH member
+  // (qwen4-35b-radiance at the ruled low 0), so the pairwise closure gains its
+  // four new pairs — eleven named pairs over eight engines. An omitted pair here
+  // reddens CI; the python twin checks the same set in both directions.]
+  ['qwen3.8-27b-radiance', 'qwen4-35b-radiance'],
+  ['qwen3.8-27b-radiance-i4r', 'qwen4-35b-radiance'],
+  ['qwen3.8-flash-next-radiance-i4r', 'qwen4-35b-radiance'],
+  ['qwen3.8-flash-next-radiance-long-context', 'qwen4-35b-radiance'],
 ];
 function lowTieErrors(lanes) {
   // PAIRWISE (D19): every colliding PAIR must be named, not just a collision
@@ -1643,8 +1682,13 @@ function lowTieErrors(lanes) {
 // carry default == low == 0. Naming is the whole point — the strict law
 // stands for the other five trios, and a third collapsing lane reddens
 // below (fail text: five strict trios + two named no-cheap-queue trios).
+// [2026-12-08 cf-161 D40, dated: the amendment names a THIRD lane —
+// qwen4-35b-radiance (2/0/0, owner ladder ruling O1). Naming is still the whole
+// point: the strict law stands for the other five trios and a fourth collapsing
+// lane reddens below.]
 const NAMED_NO_CHEAP_QUEUE = ['qwen3.8-flash-next-radiance-i4r',
-                              'qwen3.8-flash-next-radiance-long-context'];
+                              'qwen3.8-flash-next-radiance-long-context',
+                              'qwen4-35b-radiance'];
 for (const cls of ['urgent']) {
   const seen = new Map();
   for (const lane of LANES) {
@@ -1730,6 +1774,15 @@ errs.push(...lowTieErrors(LANES));  // LIVE read (cf-161 C04 fix round: the pair
     console.log(`M9-A2 ctx teeth vacuous: a planted collapse of ${depth} to the family figure ${CTX_FIGURE} went unreported`);
     process.exit(1);
   }
+  // cf-161 D40: the SECOND divergence gets its own tooth — a q435 row collapsing
+  // to the family figure is the same drift class, one lane later.
+  const native = 'qwen4-35b-radiance';
+  if (!models[native]) {
+    errs.push(`ctx teeth cannot run: ${native} row is absent — the D40 ctx divergence is unexercised until the row lands`);
+  } else if (!ctxValueErr(native, { ...models[native], limit: { ...models[native].limit, context: CTX_FIGURE } })) {
+    console.log(`M9-A2 ctx teeth vacuous: a planted collapse of ${native} to the family figure ${CTX_FIGURE} went unreported`);
+    process.exit(1);
+  }
   const stripped = rawSrc.split('\n').map(l => /^\s*\/\//.test(l) ? '' : l).join('\n');
   if (!ctxProseErrors(stripped, models).length) {
     console.log('M9-A2 ctx teeth vacuous: a catalog with every commentary line stripped went unreported (the JSON bodies still spell 262144 — only the prose carries the served figure)');
@@ -1739,13 +1792,13 @@ errs.push(...lowTieErrors(LANES));  // LIVE read (cf-161 C04 fix round: the pair
 if (errs.length) { console.log(errs.join('; ')); process.exit(1); }
 JS
   node "$TMP/fleet.js" "$CAT" \
-    || fail "M9[C05 + cf-161 C03/C04]: the seven-lane radiance fleet contract is violated (five strict trios + two named no-cheap-queue trios under one higher-wins ladder — fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · q27-i4r 5/1/0 · radiance-i4r 4/0/0 · long-context 3/0/0, TEST_SPEC §3; plus the D47 ctx law PER ROW — six lanes' rows at 262144, the depth trio at its ruled 524288, BOTH figures named in the governing commentary) — designed-red naming C05 until D19's six rows land"
+    || fail "M9[C05 + cf-161 C03/C04/D40]: the eight-lane radiance fleet contract is violated (five strict trios + three named no-cheap-queue trios under one higher-wins ladder — fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · q27-i4r 5/1/0 · radiance-i4r 4/0/0 · long-context 3/0/0 · q435 2/0/0, TEST_SPEC §3; plus the D47 ctx law PER ROW — six lanes' rows at 262144, the depth trio at its ruled 524288, the q435 trio at its native 1048576, BOTH figures named in the governing commentary) — designed-red naming C05 until D19's six rows land"
   # M9-B: the frozen-delta law, re-frozen at the pre-ticket catalog (the cf-143
   # C15 precedent): base := the C15 base + the q27 trio, so the delta is exactly
   # the SIX new trio rows and nothing else. A seventh row can only arrive as a
   # deliberate later wave.
   python3 - "$CAT" <<'PY' \
-    || fail "M9[C05 + cf-161 C04]: the live gpu-ai row set is not the re-frozen base plus NO added rows (D19 delta contract, C04 re-freeze)"
+    || fail "M9[C05 + cf-161 C04/D40]: the live gpu-ai row set is not the re-frozen base plus NO added rows (D19 delta contract, D40 re-freeze)"
 import re, subprocess, sys
 # Parse the gpu-ai model keys with the same eval-as-object-literal trick the
 # node legs use, but from python via node (single parser, no second dialect).
@@ -1779,12 +1832,16 @@ base |= {"qwen3.8-flash-next-radiance-i4r", "qwen3.8-flash-next-radiance-i4r-urg
          "qwen3.8-flash-next-radiance-long-context",
          "qwen3.8-flash-next-radiance-long-context-urgent",
          "qwen3.8-flash-next-radiance-long-context-low"}
+# cf-161 D40 re-freeze (2026-12-08, same precedent, one step up): the eighth
+# trio lands WITH its lane, so the base carries it and the live delta stays
+# EMPTY — a ninth trio or a fourth row still refuses the exact equality.
+base |= {"qwen4-35b-radiance", "qwen4-35b-radiance-urgent", "qwen4-35b-radiance-low"}
 want_removed = {"qwen3.8-27b-vllm", "qwen3.8-27b-vllm-urgent", "qwen3.8-27b-vllm-low"}
 added = set(live) - base
 removed = base - set(live)
-assert added == want_added, (f"rows added vs the cf-161 C04 re-frozen base: {sorted(added)} — want NONE "
-                             "(the base carries the C05 six and the C04 six; a row beyond them is a wave the "
-                             "test session did not author)")
+assert added == want_added, (f"rows added vs the cf-161 D40 re-frozen base: {sorted(added)} — want NONE "
+                             "(the base carries the C05 six, the C04 six and the D40 trio; a row beyond them "
+                             "is a wave the test session did not author)")
 assert removed == want_removed, f"rows removed vs the frozen base: {sorted(removed)} — want only the cf-143 vllm disable"
 PY
   # M9-C: peers <-> evidence for the two new lanes, in law order, plus the KEEP
@@ -1806,9 +1863,13 @@ errs = []
 # cf-161 C04: the two flash-sibling floors are their OWN default rung 0 under
 # the D18 swap (the i4r flip 1->0 rode the rows' landing commit — the floor is
 # never a free knob); the named amendment lanes share the zero floor by ruling.
+# [2026-12-08 cf-161 D40, dated: the eighth hop rides the ladder's own default
+# rung — q435's trio is 2/0/0, so its floor is 0 like the three named lanes; the
+# floors below are named per lane so a borrowed rank stays a refusal.]
 EXPECTED_FLOORS = {"radiance": 5, "radiance-q27": 4, "radiance-flash-tp1": 3,
                    "radiance-q27-tp2": 2, "radiance-q27-i4r": 1,
-                   "radiance-i4r": 0, "radiance-long-context": 0}
+                   "radiance-i4r": 0, "radiance-long-context": 0,
+                   "radiance-q435": 0}
 for key, evfile, lane in (
         ("radiance", "radiance-peers-expected.yaml", "radiance"),
         ("radiance-q27", "radiance-q27-peers-expected.yaml", "radiance-q27"),
@@ -1817,7 +1878,10 @@ for key, evfile, lane in (
         # cf-161 rework: both flash siblings ride the same unit (evidence
         # first, hop == evidence, floor == the ladder's own rung).
         ("radiance-i4r", "radiance-i4r-peers-expected.yaml", "radiance-i4r"),
-        ("radiance-long-context", "radiance-long-context-peers-expected.yaml", "radiance-long-context")):
+        ("radiance-long-context", "radiance-long-context-peers-expected.yaml", "radiance-long-context"),
+        # cf-161 D40: the eighth hop rides the same unit (evidence FIRST, law
+        # order — the file below is the single source the hop conforms to).
+        ("radiance-q435", "radiance-q435-peers-expected.yaml", "radiance-q435")):
     try:
         ev = yaml.safe_load(open(f"charts/llama-swap/tests/evidence/{evfile}"))[lane]
     except FileNotFoundError:
@@ -1909,14 +1973,18 @@ for o in outers:
     ids |= model_ids(o)
 for wire in ("qwen3.8-flash-next-radiance-tp1", "qwen3.8-27b-radiance-tp2",
              "qwen3.8-27b-radiance-i4r", "qwen3.8-flash-next-radiance-i4r",
-             "qwen3.8-flash-next-radiance-long-context"):
+             "qwen3.8-flash-next-radiance-long-context",
+             # cf-161 D40: the eighth wire id joins the bar — a local id of this
+             # name would shadow its own unqualified peer.
+             "qwen4-35b-radiance"):
     assert wire not in ids, f"{wire} is a LOCAL llama-swap model id — it would shadow its own unqualified peer"
     assert not any(wire in str(o.get("matrix", "")) for o in outers), f"{wire} appears in an outer matrix — peers stay out of the arena"
 PY
   # M9-E: the serving-fact guard extended to the new ids (the C05 half of the
   # M4 no-op guard — every id the tables name must be served somewhere).
   for id in qwen3.8-flash-next-radiance-tp1 qwen3.8-27b-radiance-tp2 \
-            qwen3.8-flash-next-radiance-i4r qwen3.8-flash-next-radiance-long-context; do
+            qwen3.8-flash-next-radiance-i4r qwen3.8-flash-next-radiance-long-context \
+            qwen4-35b-radiance; do
     grep -qF "$id" services/gpu/prod/values.yaml \
       || fail "M9[C05 AC2 + cf-160 C02]: '$id' is absent from the gpu serving authority (peers + lane block) — the relocation moved the authority; the tables must never name an unserved id"
   done
@@ -1938,7 +2006,7 @@ PY
     python3 "$TMP/win.py" --ci "$f" 900 'qwen3.8-27b-radiance-tp2' '502' \
       || fail "M9[C05]: $f names the 27b-TP2 lane without the 502-while-idle law (the resting lane refuses loudly — same sentence q27's row carries)"
   done
-  ok "M9[C05 + cf-161 C03/C04]: seven-trio radiance fleet — five strict trios + two named no-cheap-queue trios (fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · q27-i4r 5/1/0 · radiance-i4r 4/0/0 · long-context 3/0/0 — urgent cross-lane unique and strictly decreasing, the def column unique outside the two NAMED zero lanes (AC5; a planted third non-strict trio refuses), no negative rung, ALL SEVEN low-column pairs named pairwise per D-19/D-22 + the D19 zero-low closure, floors 5/4/3/2/1 + the two named 0s == each lane's own default row; D47 ctx PER ROW: six lanes' rows at 262144, the depth trio at its ruled 524288 (the family's first divergence, D18), both figures named in the governing commentary, three ctx teeth self-proven (planted 200000, planted depth-collapse, stripped prose); radiance census 21 rows = 15 → 21 at C04; frozen delta vs the C04-re-frozen base == NO added rows + evidence-first peers unit for all SEVEN floors (no /v1, no apiKey, roster-derived hosts, strata wave kept) + shadow/matrix bars for every new wire id + serving-authority guard + the PM opt-in/502-while-idle sentences on source and mirror — designed-red naming C05 for the C05 rows (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure))"
+  ok "M9[C05 + cf-161 C03/C04/D40]: eight-trio radiance fleet — five strict trios + three named no-cheap-queue trios (fn 9/5/1 · q27 8/4/0 · flash-tp1 7/3/2 · q27-tp2 6/2/1 · q27-i4r 5/1/0 · radiance-i4r 4/0/0 · long-context 3/0/0 · q435 2/0/0 — urgent cross-lane unique and strictly decreasing, the def column unique outside the three NAMED zero lanes (AC5; a planted third non-strict trio refuses), no negative rung, ALL ELEVEN low-column pairs named pairwise per D-19/D-22 + the D19/D40 zero-low closure, floors 5/4/3/2/1 + the three named 0s == each lane's own default row; D47 ctx PER ROW: six lanes' rows at 262144, the depth trio at its ruled 524288 (the family's first divergence, D18) and the q435 trio at its native 1048576 (the second, D40), both figures named in the governing commentary, four ctx teeth self-proven (planted 200000, planted depth-collapse, planted native-collapse, stripped prose); radiance census 24 rows = 15 → 21 at C04 → 24 at D40; frozen delta vs the D40-re-frozen base == NO added rows + evidence-first peers unit for all EIGHT floors (no /v1, no apiKey, roster-derived hosts, strata wave kept) + shadow/matrix bars for every new wire id + serving-authority guard + the PM opt-in/502-while-idle sentences on source and mirror — designed-red naming C05 for the C05 rows (2026-11-23 D14: post-C02 the served figure is 262144 PROVISIONAL, print pending — C04 D8 receipt gate; 200000 is the superseded pre-C02 figure))"
 fi
 
 printf 'PASS: pipeline-models contract checks (%d ok)\n' "$checks"

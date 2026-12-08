@@ -4762,3 +4762,47 @@ no-cheap-queue exception naming BOTH flash lanes at EXACTLY urgent > default
 == low == 0; a planted THIRD non-strict trio reddens. Ladder messages re-pin
 to "five strict trios + two named no-cheap-queue trios". M9-C carries all
 SEVEN floors (5/4/3/2/1 + the two named 0s).
+
+### 13.4 cf-161 D40 landing round — the NINE-key wave, the boot-now lane, the D40 re-freeze (test session, 2026-12-08)
+
+**The wave.** The owner's batched D40 round lands the EIGHTH radiance release,
+`radiance-q435` (Qwen4-35B-A3B, TP1, the single-card `amd.com/gpu-w7900` pool,
+served id `qwen4-35b-radiance`), and swaps the `radiance-q27` LANE's pack to
+`qwen3.8-27b-iq8r-v4.rad` — the two TP2 siblings keep the dflash rung by the
+same ruling, so one lane's pack moves, not the family's.
+
+**Evidence FIRST (law order, D13).** New single-source file
+`evidence/radiance-q435-peers-expected.yaml`: proxy
+`http://gpu-radiance-q435.default.svc.cluster.local:8000` (no `/v1`), one-id
+models wave, timeouts 1800/30 cloned from fn, floor `priority? = 0` (its own
+default rung under the ruled 2/0/0 trio), keyless. The values hop conforms to it.
+
+**The boot-now lane, and why `RESTING_RADIANCE_LANES` stays at FIVE.** D40
+ships q435 at `replicas: 1` by owner ruling — the fleet's only exception to the
+resting-lane law. Putting it in the RESTING tuple would have made every
+resting-posture leg (replicas-0 truth, 502-while-idle, the scale-act sentence)
+lie about a lane that boots, so the testlib gains a second tuple,
+`BOOT_NOW_RADIANCE_LANES`, and a derived `EVIDENCED_RADIANCE_LANES` union. The
+legs that mean "which lanes own one-key evidence" read the union
+(`radiance_lane_peers_evidence`'s gate, the parity hop loop, the blast-radius
+carve's per-hop check, the catalog phantom allowlist); the legs that mean
+"resting" still read the five.
+
+**Wave sets and the golden.** `_assert_strata_peers` (gpu) and
+`test_t3_golden_relocation_shapes` now pin the NINE-key subtree (eight radiance
+hops + strata), derived from the evidenced tuple rather than a fresh literal;
+`test_flashnext_blast_radius`'s sanctioned `wave` follows the same union. The
+gpu golden's peers subtree took its surgical one-block edit (`radiance-q435`,
+floor 0) — the paired obligation §1 and C03/C04 established: rendered bytes for
+the new hop only, never a full re-capture that would fold roster drift in.
+
+**Catalog axis (pipeline-models mirror).** `test_catalog_family` counts the
+family row-count state machine DERIVED (15 unrouted → 21 at C04 → 24 at D40,
+three rows per routed trio) so a half-landing still reddens; the named
+no-cheap-queue set gains its third lane; the tie-set leg reads the M9 array with
+comment lines skipped (a bracketed dated rider was being parsed as an empty pair)
+— eleven named pairs over five zero-low lanes. `surface.sh` M9 re-freezes with
+the q435 trio (`CTX_BY_ROW` at 1048576 — the family's SECOND divergence, with its
+own planted-collapse tooth), census 24, floors to eight, shadow/matrix and
+serving-authority bars extended, and both frozen deltas (M8-A2, M9-B) advanced
+past the new trio so the live delta stays EMPTY.

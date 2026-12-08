@@ -125,3 +125,17 @@ jobs:
         run: |
           python3 -c "import yaml; d=yaml.safe_load(open('services/gpu/prod/values.yaml')); yaml.safe_dump(d.get('radiance-long-context') or {}, open('/tmp/radiance-long-context-vals.yaml','w'))"
           helm template gpu-radiance-long-context charts/radiance -f /tmp/radiance-long-context-vals.yaml --set domain=spencerslab.com --set clusterName=gpu
+
+      # cf-161 D40 (DECISIONS D40, owner batched round 2026-12-08): the eighth
+      # release gets the same extraction+render leg as its seven siblings — same
+      # chart dir via the roster chart: override, the lane existing only as a
+      # service block. Same gotcha-14 hardening (d.get(...) or {} yields {} before
+      # a subtree lands and the overlay after). This lane is the fleet's first
+      # W7900-pod off the two shared packs and the first at the native 1M window:
+      # its render is the CI witness that the lane's env composes at all, since
+      # the context figure is what the suite's per-lane ctx authority reads from
+      # this lane. Steps only: the trigger paths stay pinned.
+      - name: helm template (q435 service-level values)
+        run: |
+          python3 -c "import yaml; d=yaml.safe_load(open('services/gpu/prod/values.yaml')); yaml.safe_dump(d.get('radiance-q435') or {}, open('/tmp/radiance-q435-vals.yaml','w'))"
+          helm template gpu-radiance-q435 charts/radiance -f /tmp/radiance-q435-vals.yaml --set domain=spencerslab.com --set clusterName=gpu

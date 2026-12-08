@@ -312,13 +312,60 @@ else:
         only_note = {f"{k[0]} {k[1]}": v for k, v in (note_ms - landed_ms).items()}
         only_landed = {f"{k[0]} {k[1]}": v for k, v in (landed_ms - note_ms).items()}
         errs.append(f"note args block != the q27 COMPOSED vector: note-side {only_note}, composed-side {only_landed}")
+    # [2026-12-08 cf-161 D40, dated — the second half of the same block, which the
+    # flag walk could never see: the rad-yaml transport moved every real serve
+    # byte into the rendered-config witness (model, tp, ctx, kv, tier, ttl) and
+    # left `--config` as the only flag, so comparing flags alone bound NONE of
+    # them — the owner's pack swap landed here as present-tense prose naming a
+    # pack the lane no longer carries while this leg stayed green. The law is the
+    # one the block's own header already claims (a machine witness): every key the
+    # note states equals the lane's rendered config. The tooth below proves the
+    # comparison bites.]
+    wlines = shipped[0].splitlines()
+    wstart = next((i for i, ln in enumerate(wlines) if ln.startswith("server:")), None)
+    if wstart is None:
+        errs.append("the shipped block carries no rendered-config witness (no `server:` line) — with the "
+                    "rad-yaml transport the config IS the witness, so the leg cannot bind the serve bytes")
+    else:
+        try:
+            witness = yaml.safe_load("\n".join(wlines[wstart:]))
+        except yaml.YAMLError as exc:
+            witness = None
+            errs.append(f"the note's rendered-config witness does not parse: {exc}")
+        cfg = R.lane_rendered_config(R.Q27_APP_NAME)["cfg"]
+
+        def _drift(left, right):
+            bad = {}
+            for section in ("server", "models"):
+                w, c = (left.get(section) or {}), (right.get(section) or {})
+                for key in sorted(set(w) | set(c)):
+                    if w.get(key) != c.get(key):
+                        bad[f"{section}.{key}"] = (w.get(key), c.get(key))
+            return bad
+
+        if witness is not None:
+            bad = _drift(witness, cfg)
+            if bad:
+                errs.append(f"the note's rendered-config witness != the q27 lane's rendered config "
+                            f"(lane key: note/lane): {bad} — the witness is machine-bound truth (pack byte, "
+                            "tp, ctx, kv dtype, tier, ttl): a ruling that moves a byte moves the note too")
+            # Self-proving tooth (D49): a planted pack path in the witness must
+            # produce the model drift — an equality that cannot refuse a moved
+            # pack byte is an inventory print, not a check.
+            planted = {"server": dict((witness.get("server") or {})),
+                       "models": {k: dict(v) for k, v in (witness.get("models") or {}).items()}}
+            _mk = next(iter(planted["models"]))
+            planted["models"][_mk]["model"] = "/models/radiance/planted-stale.rad"
+            if not any(k.startswith("models.") for k in _drift(planted, cfg)):
+                errs.append("T2 tooth vacuous: planting a different pack path in the witness produced no "
+                            "model drift — the config-witness comparison cannot refuse a moved pack byte")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
   if [ "$rc" -ne 0 ]; then
     fail "T2: the one-block law or the composed-vector equality is violated (C16 T2 / C06 idiom, D43-anchored — diagnostics above)"
   fi
-  ok "T2: exactly one fenced q27 args block, and its flag/value multiset EQUALS the vector the compose wrapper produces from the q27 lane env"
+  ok "T2: exactly one fenced q27 args block equal to the composed vector, AND its rendered-config witness (pack path, tp, ctx, kv dtype, tier, ttl) equal to the q27 lane's rendered config — the rad-yaml transport moved the serve bytes there, so the witness binds them [2026-12-08 cf-161 D40: the arm that caught the pack-swap staleness class, tooth self-proven]"
 fi
 
 # --- T3: OWNER-EXECUTED marker law on scale/sync/df + the DOWN-first order --------

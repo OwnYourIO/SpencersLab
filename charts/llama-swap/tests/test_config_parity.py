@@ -328,10 +328,14 @@ def _assert_strata_peers(cluster: str, peers, golden_peers) -> None:
         # is SIX keys now by ruling.
         assert peers is not None, "cf-160 C02: gpu config.peers missing — the relocation hops have not landed"
         wave = set(peers)
-        assert wave == {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-                        "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "strata"}, (
+        # [2026-12-08 cf-161 D40, dated: the wave is NINE keys — the eighth
+        # radiance hop (radiance-q435) joins with its lane. Derived from the
+        # testlib's evidenced-lane tuple so a further lane cannot drift this
+        # literal out of sync with the hop-conformance loop below.]
+        assert wave == {"radiance", "radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES) | {
+            "radiance-flash-tp1", "radiance-q27-tp2"}, (
             f"gpu peer entries {sorted(wave)} are not the cf-160 relocation wave plus cf-161's "
-            "fifth, sixth and seventh hops — seven radiance hops + one strata hop (designed-red naming C03-dev's "
+            "fifth, sixth, seventh and eighth hops — eight radiance hops + one strata hop (designed-red naming C03-dev's "
             "peers block + the landing-round golden re-capture)"
         )
         assert golden_peers == peers, (
@@ -402,7 +406,10 @@ def _assert_radiance_hops(peers: dict) -> None:
     default class (5/4/3/2, D19 ladder — ranks not stolen)."""
     cases = [("radiance", L.radiance_peers_evidence(), L.expected_radiance_peer),
              ("radiance-q27", L.radiance_q27_peers_evidence(), L.expected_radiance_q27_peer)]
-    for lane in L.RESTING_RADIANCE_LANES:   # flash-tp1, q27-tp2, cf-161's rebased i4r fifth
+    # [2026-12-08 cf-161 D40, dated: evidenced lanes = the resting five + the
+    # boot-now eighth; every one of them owns a per-lane evidence file and its
+    # hop must equal it, resting or not.]
+    for lane in L.EVIDENCED_RADIANCE_LANES:   # flash-tp1, q27-tp2, cf-161's rebased i4r fifth
         cases.append((lane, L.radiance_lane_peers_evidence(lane), L.expected_radiance_lane_peer))
     for key, ev, build in cases:
         hop = peers[key]

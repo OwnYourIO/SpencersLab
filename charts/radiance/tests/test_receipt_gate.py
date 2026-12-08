@@ -80,7 +80,13 @@ import radiance_testlib as R
 # not already pin.]
 HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110",
             "radiance-q27-tp2": "24", "radiance-q27-i4r": "24",
-            "radiance-i4r": "110", "radiance-long-context": "110"}
+            "radiance-i4r": "110", "radiance-long-context": "110",
+            # [2026-12-08 cf-161 D40, dated: the eighth lane's fixture held byte
+            # is its OWN limit face 40Gi (the boot-now lane that boots at 1). This
+            # is the era fixture map, NOT the cross-checked authority — the real
+            # block is import-pinned against Q9_PAIR_TABLE by receipt_gate's
+            # cross-check; the byte here only synthesizes the gate-leg boot log.]
+            "radiance-q435": "40"}
 
 # The fractional print shapes (i4r's 8.0 AT the bar, long-context's 6.5 in the
 # ruled G2 band floor-4<=M<8) ride the C05 legs as EXPLICIT plants — the
@@ -156,13 +162,21 @@ def _lane_ctx(lane: str) -> int:
 
 
 def _lane_authors_rope(lane: str) -> bool:
-    """The rope witness direction is read from the lane's OWN authored data
-    (its values block carries RADIANCE_ROPE_SCALING or it does not) — never
-    a site list, never a constant of this file."""
+    """The rope witness direction is read from the lane's OWN authored env —
+    never a site list, never a constant of this file.
+    [2026-12-08 cf-161 D40, dated: the read moves from a block-text substring to
+    the parsed env list, the same authority receipt_gate.lane_authors_rope uses.
+    The eighth lane names RADIANCE_ROPE_SCALING in its ABSENCES paragraph (an
+    absence law), which a raw substring read as authoring — the fixture would
+    then print ROPE_OK for a lane that authors no rope env and the gate's own
+    parsed check would refuse the print. The law is unchanged: authorship is an
+    env entry, naming an absence is not. Deriving it from the doc also means the
+    next lane that rules rope follows automatically.]"""
     try:
-        return "RADIANCE_ROPE_SCALING" in R.lane_block_text(lane)
+        block = R.lane_block(lane)
     except AssertionError:
-        return False  # block not landed (pre-C03/C04): the lane prints NO_ROPE
+        return False
+    return G.lane_authors_rope(lane, {lane: block} if block else {})
 
 
 def _lane_print(lane: str, *, pool_m: str | None = "auto", pool_pct: str = "41", smoke: int = 8,
@@ -217,6 +231,11 @@ def _served_id(lane: str) -> str:
         "radiance-q27-i4r": "qwen3.8-27b-radiance-i4r",
         "radiance-i4r": R.I4R_SERVED_ID,
         "radiance-long-context": R.LONGCTX_SERVED_ID,
+        # [2026-12-08 cf-161 D40, dated: the eighth entry, from the testlib
+        # constant — ITEM8's print is the lane's own served id and the gate
+        # compares it against the block's per-lane id, so the fixture follows
+        # the ruling with no literal of its own.]
+        "radiance-q435": R.Q435_SERVED_ID,
     }[lane]
 
 
@@ -531,22 +550,27 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     )
 
 
-def test_receipt_gate_lanes_are_exactly_the_seven_ruled_lanes():
+def test_receipt_gate_lanes_are_exactly_the_eight_ruled_lanes():
     """D8: the block and the gate share the lane set — and it is exactly the
     ruled lanes (the four context-window lanes, cf-161's rebased fifth, the
-    rework round's sixth and C04's depth seventh), nothing more, nothing less. Cross-pinned against
+    rework round's sixth, C04's depth seventh, and the D40 eighth q435), nothing
+    more, nothing less. Cross-pinned against
     testlib's composition lanes so a lane rename cannot drift the two artifacts
     apart."""
     assert set(G.LANES) == set(R.COMPOSITION_LANES), (
         "the gate's lane set and the testlib roster diverged — the fifth lane is the cf-161 "
         f"i4r rebase on both sides: {set(G.LANES) ^ set(R.COMPOSITION_LANES)}")
     assert R.Q27_I4R_APP_NAME in G.LANES, "the rebased fifth lane must ride the gate (U-6's slot is retired)"
-    assert len(G.LANES) == len(set(G.LANES)) == 7
+    # [2026-12-08 cf-161 D40, dated: 7 -> 8 — the q435 lane joins the held set
+    # because it is a live lane that BOOTS now (the owner boot-now ruling), and
+    # the receipt gate enumerates every live lane's boot receipt.]
+    assert len(G.LANES) == len(set(G.LANES)) == 8
     # cf-161 rework: the lanes join by name, not by count drift.
     assert "radiance-i4r" in G.LANES and "radiance-long-context" in G.LANES
+    assert R.Q435_APP_NAME in G.LANES, "the eighth (D40) lane must ride the gate"
 
 
-def test_command_block_enumerates_all_seven_lanes_and_the_receipt_dir():
+def test_command_block_enumerates_all_eight_lanes_and_the_receipt_dir():
     """The pre-authored block: every lane enumerated with held + served
     facts, the eight-session smoke gated to fn (cf-161 re-anchor restoring
     D9(b)), the logs written to tests/radiance-receipt/ — and NEVER to
@@ -905,10 +929,10 @@ def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
     assert diags_empty, "the gate must still refuse when the logs dir holds nothing"
 
 
-def test_c05_block_surface_seven_lanes_both_ctx_and_both_items():
-    """C05 AC7: the block enumerates the seven lanes, spells BOTH context
-    figures across the fleet (262144 six times, 524288 once — the proof the
-    per-lane authority never collapsed back to uniform), emits BOTH new
+def test_c05_block_surface_eight_lanes_both_ctx_and_both_items():
+    """C05 AC7: the block enumerates the eight lanes, spells ALL THREE context
+    figures across the fleet (262144 six times, 524288 once, 1048576 once — the
+    proof the per-lane authority never collapsed back to uniform), emits BOTH new
     witness items, keeps the smoke loop fn-only, and still never writes
     under evidence/. Designed-red across C03/C04/C05, green at C05 close."""
     block = G.RECEIPT_COMMAND_BLOCK
@@ -920,16 +944,21 @@ def test_c05_block_surface_seven_lanes_both_ctx_and_both_items():
     # "|110|" spec line died at D36 (radiance-i4r and radiance-long-context
     # both ride ruled 120 pairs now), so the era filter starved the census it
     # claimed to read. The law is what the docstring always spelled: parse
-    # EVERY name|held|id|ctx line, then count ctx figures across all seven.
+    # EVERY name|held|id|ctx line, then count ctx figures across every lane.
+    # [2026-12-08 cf-161 D40, dated: 7 -> 8 lines, and a THIRD ctx figure — the
+    # eighth lane's native 1048576 (the family's second ctx divergence). The
+    # census stays an exact count: family figure six times, 524288 once, 1048576
+    # once — each divergence spelled EXACTLY once, never a fleet collapse.]
     spec_lines = [ln for ln in block.splitlines() if _rx.match(r'\s*"[a-z0-9-]+\|\d+\|', ln)]
-    assert len(spec_lines) == 7, (
+    assert len(spec_lines) == 8, (
         f"C05 AC7: the block spells {len(spec_lines)} name|held|id|ctx spec lines, want "
-        "EXACTLY 7 — the census walker reads every lane, never a band-digit subset")
+        "EXACTLY 8 — the census walker reads every lane, never a band-digit subset")
     ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1) for ln in spec_lines]
     assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 6 \
-        and ctxs.count(str(R.LONGCTX_CTX)) == 1, \
-        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure six times and the " \
-        f"524288 EXACTLY once — exactly one lane may spell the doubled window"
+        and ctxs.count(str(R.LONGCTX_CTX)) == 1 \
+        and ctxs.count(str(R.Q435_CTX)) == 1, \
+        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure six times, the 524288 " \
+        f"EXACTLY once, and the 1048576 EXACTLY once — each ctx divergence spelled exactly once"
     assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"
     assert "NO_ROPE" in block, "C05 AC7: the block must EMIT the explicit NO_ROPE marker when absent"
     assert 'if [ "$name" = "radiance" ]' in block, "C05 AC7/D9(b): the smoke stays fn-only"

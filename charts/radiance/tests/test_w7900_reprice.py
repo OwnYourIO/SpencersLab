@@ -175,7 +175,16 @@ def test_c04_no_lane_marked_up_for_the_w7900_move():
     UP is a separate owner Deployment step after the accepted receipt print.
     Both repointed lanes must still render RESTING (replicas 0 in the shipped
     block). GREEN today (both lanes rest); if C04's values edit flips a
-    replica, this refuses the commit's shape."""
+    replica, this refuses the commit's shape.
+    [2026-12-08 cf-161 D40, dated rider — the admitted exception is the RULED
+    default, derived, never named: the eighth lane (radiance-q435) ships at
+    replicas 1 by the owner's dated BOOT-NOW ruling (DECISIONS D40), and the
+    single authority for "which lanes boot" is R.D29_DEFAULT_REPLICAS — the same
+    table the render-replicas law (test_c03_generic_shell) and the resting-lane
+    battery read. So each TP1 lane must ship at its OWN ruled default: a lane
+    whose ruling says 0 that arrives at 1 is exactly the drift this leg was
+    written to refuse (a hand-flipped replica riding a re-price commit), and it
+    still reddens. What changed is only that one lane's ruling is now 1.]"""
     for lane in R.TP1_LANE_NAMES:
         block = R.lane_block(lane)
         assert isinstance(block, dict), f"C04: no {lane}: block to read the resting bit"
@@ -183,8 +192,10 @@ def test_c04_no_lane_marked_up_for_the_w7900_move():
         doc = block.get("app-template") or {}
         controllers = doc.get("controllers") or {}
         replicas = [c.get("replicas") for c in controllers.values() if isinstance(c, dict)]
-        assert all(r in (0, None) for r in replicas), (
-            f"C04 AC4: {lane} ships replicas {replicas!r} with the W7900 move — lanes stay "
-            f"RESTING in-commit (raw hint: {raw[:120]!r}); lane-UP waits for the owner's "
-            "first-boot receipt (Q6 compute-and-go posture)"
+        ruled = R.D29_DEFAULT_REPLICAS.get(lane, 0)
+        assert all(r in (ruled, 0, None) for r in replicas), (
+            f"C04 AC4: {lane} ships replicas {replicas!r} with the W7900 move, its ruled default "
+            f"being {ruled!r} (raw hint: {raw[:120]!r}); a W7900 lane may ship UP only where the "
+            "owner's ruled-defaults table says so (D29/D40 boot-now) — lane-UP otherwise waits for "
+            "the owner's first-boot receipt (Q6 compute-and-go posture)"
         )

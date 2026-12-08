@@ -91,7 +91,17 @@ lane's service ledger now stages `qwen3.8-27b-iq8r-dflash.rad` —
 mxfp4 byte and the 18.05 GiB figure are the first-boot era's receipt, kept
 as history; the scale act re-reads free space against the bigger pack, and
 fn's pack likewise moved (113.60 → 113.32 GiB, the iqr-v4 swap — the runbook's
-step-1 table carries the trio)]. Read the free space BEFORE
+step-1 table carries the trio)] [2026-12-08 cf-161 D40: the lane's service
+ledger now stages `qwen3.8-27b-iq8r-v4.rad` — 29,618,270,208 bytes (the ledger
+and this note state the size as 27.59 GiB; the exact quotient is 27.58), lfs
+`sha256:474cb9fc…0edf04d`, ungated — the owner's pack swap, which RESTORES the
+drafter (the v4 recipe merges it as OCP-MXFP4, so the lane needs no spec-0
+escape). The dflash byte and the 28.76 GiB figure above are the C02-era receipt,
+kept as history, and the swap SHRINKS the fetch (28.76 → 27.59 GiB), so the free
+space read below gets easier, never harder. The old file stays on the shared
+claim until the owner's U-3 disk-free check retires it, and the lane's siblings
+(`radiance-q27-tp2`, `radiance-q27-i4r`) keep the dflash pack by the same ruling
+— a trio move is a later wave]. Read the free space BEFORE
 scaling up:
 
 ```bash
@@ -249,7 +259,7 @@ server:
   host: "::"
 models:
   qwen3.8-27b-radiance:
-    model: "/models/radiance/qwen3.8-27b-iq8r-dflash.rad"
+    model: "/models/radiance/qwen3.8-27b-iq8r-v4.rad"
     tp: 1
     max-model-len: 262144
     max-num-seqs: 8
@@ -296,11 +306,15 @@ line): the 2026-11-23 figure survives inside the new shape as the
 `/models/radiance/qwen3.8-27b-iq8r-dflash.rad` (30,876,340,224 B =
 28.76 GiB, lfs `9388f4c0…dfcc` — registry-grounded in the lane's service
 ledger; the mxfp4 figures above are the first-boot era's receipt, kept as
-history) and the kv byte became `i8` under the cf-161 rulings; the 1.x
+history), and [2026-12-08 cf-161 D40] with it again to
+`/models/radiance/qwen3.8-27b-iq8r-v4.rad` (29,618,270,208 B = 27.59 GiB as the
+ledger states it, lfs `474cb9fc…0edf04d` — the owner's drafter-restoring swap,
+the witness above carrying the current byte); the kv byte became `i8` under the cf-161 rulings; the 1.x
 flat-flag form and its REFUSED `fp8` dtype retired outright, 2.4.1 refusing
 that CLI. The PREDICTED-NOT-TO-FIT posture is untouched by the move: same
 sizing, the 2.x boot print adjudicates both paths (D2 law unchanged), on the
-28.76 GiB pack.
+27.59 GiB pack [2026-12-08 cf-161 D40: was 28.76 GiB on the C02-era dflash
+file — the sizing law is unchanged by the swap, which SHRINKS the weights].
 
 ```bash
 kubectl -n default logs deploy/gpu-radiance-q27 -c radiance | head -120

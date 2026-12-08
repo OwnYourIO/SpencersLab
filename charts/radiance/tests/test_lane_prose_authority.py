@@ -322,7 +322,16 @@ def test_c04_lane_block_windows_partition_the_file():
                 f"bleed: {b}'s header claims appear inside {a}'s block window"
             )
     rope = R.ENV_PREFIX + "ROPE_SCALING"
-    authors = [l for l in R.ALL_LANE_NAMES if rope in R.lane_block_text(l)]
+    # [2026-12-08 cf-161 D40, dated — the check moves from "the token string
+    # appears anywhere in the block" to "the block AUTHORS a RADIANCE_ROPE_SCALING
+    # env line". The eighth lane (radiance-q435) carries the rope channel in its
+    # ABSENCES paragraph (an absence law: "no RADIANCE_ROPE_SCALING ... the model
+    # is trained at the window below"), which a bare substring scan read as
+    # authoring — the same class this file's block-boundary law exists to police.
+    # The law is unchanged: exactly ONE lane authors the rope env; naming its
+    # absence is not authoring. Matching the env-list line is the faithful read.]
+    authors = [l for l in R.ALL_LANE_NAMES
+               if re.search(r"name:\s*" + re.escape(rope) + r"\b", R.lane_block_text(l))]
     assert authors == [R.LONGCTX_APP_NAME], (
         f"the rotary env token is authored on {authors}, want exactly the depth lane — "
         "one authoring lane, and the block reader cannot fake it with neighbour bleed"

@@ -83,6 +83,7 @@ LANES = (
     "radiance-q27-i4r",    # 27b-TP2 + authored i4r KV — seqs fallback (the D-20 seqs story re-anchored: see below)
     "radiance-i4r",        # flash TP2 + authored i4r KV (cf-161 rework C03) — authored seqs 20 (owner 2026-12-02 admission ruling 12, raised to 20 by the 2026-12-03 D26 session-cap ruling). [2026-12-05 D34, dated: the capacity ruling back to 8 RETIRED that env line — fallback-equal authors nothing (the ENV_DEFAULTED/D-20 law) — the 12/20 wordings above were the lane's only env-authoring window at that point. [2026-12-05 D35, dated: the capacity cap RE-AUTHORED this lane's env at 4 — below the fallback, so the ENV_DEFAULTED law requires the line again; the bar resolves to 4 THROUGH that env while the five no-env lanes ride the fallback 8. The read-don't-write law (D-16) is untouched — author a lane env and its bar follows, never the reverse. [2026-12-06 cf-161 D37, dated: the cap steps 4 -> 3 — env and bar both move to 3 by the same law; the era chain above is unchanged.]]]
     "radiance-long-context",  # flash TP2 depth lane: i4r KV + 524288 via yarn:2 (cf-161 C04). [2026-12-05 D35, dated: authors RADIANCE_MAX_NUM_SEQS "4" (capacity cap — first authored seqs line, bar resolves to 4 through it) and carries the default-boot replicas (the D29 boot-lane identity moved here)] [2026-12-05 D36, dated: authors RADIANCE_NGRAM_PLACEMENT ram — the default boot IS the fleet's first ram boot — and rides the 120Gi pair (owner CHOICE D36-A)] [2026-12-06 cf-161 D37, dated: the seqs digit above is "3" since the cap step — bar 3 through the same env; the accepted-M-shortfall floor follows the cap to 3 (DECISIONS D37 addendum), floor-4 being the bar-8 era record] [2026-12-06 owner ruling D38, dated: authors RADIANCE_PREFIX_CACHE_MIB "30720" — the park-tier raise, this lane the fleet's only off-family tier (fn, radiance-i4r and the q27 trio keep 16384 by ruling; flash-tp1 authors no tier byte). No bar, band or gate ROW resolves from it: ITEM6 reads the lane's boot log, never a tier digit.]
+    "radiance-q435",  # [2026-12-08 cf-161 D40 — the EIGHTH release: Qwen4-35B-A3B TP1 on the single-card W7900 pool, iq4r-v4 pack, native 1048576 ctx (no rope), i8 KV, disk ngram (the 19.07 GiB PLE table streams through a bounded row cache — no host-RSS term), park tier 16384, TTL 0, spec depth 2. seqs UNAUTHORED — the owner's 8 IS the shipped fallback (ENV_DEFAULTED/D-20: a fallback-equal byte authors nothing), so its M bar resolves to the fallback 8 through the FORM like the other no-env lanes. The receipt gate's held band is the LIMIT face 40Gi (requests 24Gi is the reservation; item 4 prices the ceiling — the D39-B held-band law). It joins the held set BECAUSE it is a live lane that boots now (the owner boot-now ruling), not a parked spec.]
 )
 
 FN_LANE = "radiance"
@@ -104,6 +105,9 @@ LANE_CONTEXT = {
     # The first non-uniform figure (D18): the depth lane's doubled window. The
     # import-time anti-drift asserts bind this row to testlib's LANE_CONTEXT.
     "radiance-long-context": 524288,
+    # [2026-12-08 cf-161 D40, dated: the eighth lane's native 1M window — the
+    # family's SECOND ctx divergence, the eighth LANE_CONTEXT row.]
+    "radiance-q435": 1048576,
 }
 
 
@@ -199,7 +203,7 @@ ITEMS = (
 )
 
 # The pre-authored command block (D8). The owner runs it ONCE at the scale
-# act; it enumerates ALL SEVEN lanes, captures the eleven-item set per lane
+# act; it enumerates ALL EIGHT lanes, captures the eleven-item set per lane
 # (items 1-9 plus the C05 rope and pin/RLIMIT witnesses, items 10-11) plus
 # the eight-admitted-sessions smoke for fn (cf-161 re-anchor,
 # restoring D9(b) after D-16), and writes tests/radiance-receipt/<lane>.log.
@@ -221,11 +225,13 @@ cd "$(git rev-parse --show-toplevel)"
 mkdir -p tests/radiance-receipt
 # cf-160 C02 (2026-11-28): the relocated lanes' Services/Deployments are named
 # gpu-<key> on the gpu cluster; override RAD_GATE_PREFIX=gpu-ai to run the
-# gate against the pre-move fleet. All seven lanes (both cf-161 rework lanes
-# included) are gpu-homed — no leg of this block targets another cluster.
-# The per-lane ctx authority carries SEVEN entries and does NOT collapse back
-# to uniform: 262144 on six lanes, the depth lane's ruled 524288, and the fn
-# smoke's near-full 262143 make three distinct figures in the block.
+# gate against the pre-move fleet. All eight lanes (both cf-161 rework lanes
+# and the D40 eighth included) are gpu-homed — no leg of this block targets
+# another cluster.
+# The per-lane ctx authority carries EIGHT entries and does NOT collapse back
+# to uniform: 262144 on six lanes, the depth lane's ruled 524288, the eighth
+# lane's native 1048576, and the fn smoke's near-full 262143 make four distinct
+# figures in the block.
 RELEASE_PREFIX="${RAD_GATE_PREFIX:-gpu}"
 
 # Per-lane spec: <name>|<held GiB>|<served id>|<served ctx> (the fourth field
@@ -260,7 +266,8 @@ for spec in \
   "radiance-q27-tp2|40|qwen3.8-27b-radiance-tp2|262144" \
   "radiance-q27-i4r|40|qwen3.8-27b-radiance-i4r|262144" \
   "radiance-i4r|120|qwen3.8-flash-next-radiance-i4r|262144" \
-  "radiance-long-context|120|qwen3.8-flash-next-radiance-long-context|524288"
+  "radiance-long-context|120|qwen3.8-flash-next-radiance-long-context|524288" \
+  "radiance-q435|40|qwen4-35b-radiance|1048576"
 do
   name=${spec%%|*}; rest=${spec#*|}; held=${rest%%|*}; rest=${rest#*|}; id=${rest%%|*}; ctx=${rest#*|}
   log=tests/radiance-receipt/$name.log
@@ -761,7 +768,8 @@ assert _SHIPPED_SPLIT.get("radiance-long-context") and not _SHIPPED_SPLIT[FN_LAN
 )
 
 def _pool_diags(lane: str, text: str, bar: int) -> tuple[list[str], list[str]]:
-    """The per-lane fit adjudication — all seven lanes (pre-fix the M check
+    """The per-lane fit adjudication — all eight lanes, the set read from LANES
+    (seven until the 2026-12-08 cf-161 D40 eighth) (pre-fix the M check
     was fn-only, which let a non-fn lane's POOL_OK presence certify an
     under-funded pool). The machine decision: M parses and M >= the lane's OWN
     configured seqs (the bar argument). The owner's read: N% < 100 (or absent)

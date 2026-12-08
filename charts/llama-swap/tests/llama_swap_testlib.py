@@ -960,14 +960,30 @@ def expected_radiance_q27_peer(ev: dict, models: list) -> dict:
 RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-i4r",
                            "radiance-i4r", "radiance-long-context")
 
+# [2026-12-08 cf-161 D40, dated: the EIGHTH lane carries a per-lane evidence file
+# exactly like the resting five, but it is NOT resting — the owner's boot-now
+# ruling ships radiance-q435 at replicas 1. Keeping it out of
+# RESTING_RADIANCE_LANES is the point: every resting-posture leg (replicas 0,
+# 502-while-idle, the scale-act law) must keep reading the resting set, and the
+# legs that only need "which lanes carry one-key evidence" read the union below.]
+BOOT_NOW_RADIANCE_LANES = ("radiance-q435",)
+
+# One authority for "every radiance lane that owns a peers evidence file" —
+# resting plus the dated boot-now exception. Derived, never re-spelled.
+EVIDENCED_RADIANCE_LANES = RESTING_RADIANCE_LANES + BOOT_NOW_RADIANCE_LANES
+
 
 def radiance_lane_peers_evidence(lane: str) -> dict:
-    """Load + self-validate one resting lane's peer evidence (the q27 loader's
+    """Load + self-validate one evidenced lane's peer evidence (the q27 loader's
     laws verbatim: a non-empty duplicate-free models_states chain whose last
-    state equals models_allowed). Fixture breakage is loud, never silent."""
-    if lane not in RESTING_RADIANCE_LANES:
+    state equals models_allowed). Fixture breakage is loud, never silent.
+    [2026-12-08 cf-161 D40, dated: the membership gate widens from the RESTING
+    tuple to EVIDENCED_RADIANCE_LANES — the eighth lane owns an evidence file but
+    boots now, so the resting tuple could not carry it without making every
+    resting-posture leg lie.]"""
+    if lane not in EVIDENCED_RADIANCE_LANES:
         raise AssertionError(
-            f"{lane!r} is not a resting radiance lane {RESTING_RADIANCE_LANES} — the fn/q27 "
+            f"{lane!r} is not an evidenced radiance lane {EVIDENCED_RADIANCE_LANES} — the fn/q27 "
             "files have their own era-pinned loaders, this one serves only the C05 siblings"
         )
     path = TESTS_DIR / "evidence" / f"{lane}-peers-expected.yaml"

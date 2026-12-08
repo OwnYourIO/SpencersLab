@@ -2834,3 +2834,732 @@ set.
   validated against a newer tag first).
 - Live-state stamps: pod start 2026-12-06T20:37:36Z, TSDB instant ~21:5xZ this session; i4r
   confirmed absent from `pods_list` (drained 0/0, D38 premise true).
+
+## §D40 (2026-12-08) — qwen4-35b-a3b lane grounding
+
+Brief: DECISIONS **D40 scope** (owner batched round 2026-12-07, DECISIONS.md:952-959) — the
+EIGHTH radiance release serves **Qwen4-35B-A3B** on the W7900 pool, quant **iq4r-v4**, context
+**native 1M (MAX_MODEL_LEN 1048576 ruled)**, **ROUTED IN THE CATALOG** (the UNROUTED-first
+default REJECTED; the M9 ladder re-rank is in scope). READ-ONLY scout: repo reads + read-only git
++ read-only MCP probes (`readonly-gpu-kubernetes`, `readonly-global-grafana` uid `prometheus`) +
+the two HF web fetches named in §Q2. **Every `file:line` below was re-derived against the CURRENT
+tree bytes** (tip `1192ceb82`, D39 wave `013ef7116` landed) — the R6.5 sketch cites are PRE-D39
+and moved; the drift map is §Q1.7. The ONLY file this scout wrote is this section.
+
+### §Q1 — RELEASE TRIO INSERT SITES (the eighth release's three legs)
+
+**Leg 1 — the appset release list.** `services/gpu/prod/values.yaml`, the `charts:` map opened at
+**:52**; the seven radiance entries sit contiguously at **:155 (radiance — keyless, chart==appName),
+:178-181 (radiance-q27), :189-192 (radiance-flash-tp1), :193-196 (radiance-q27-tp2), :206-209
+(radiance-q27-i4r), :221-224 (radiance-i4r), :237-240 (radiance-long-context)**. There is **no
+ordered list and no shared key array** — the map IS the roster, each entry exactly three keys
+(`namespace: default`, `ServerSideApply: "false"`, `chart: radiance`; the fn entry omits the third
+by law, relocation.sh:84-86). **Insertion anchor: after :240** (before the blank :241 and the
+`# External charts (with version and repository)` block that opens :242 — the radiance septet must
+stay contiguous). Pattern to copy: the seventh entry's dated header comment **:226-236** ("the
+SEVENTH release of the same chart dir … appName half the base generator concatenates with the
+serviceName into gpu-radiance-long-context … a drift here silently sends that hop to a Service
+that never renders") — the eighth header must restate it for `radiance-q435` and the
+`peers.radiance-q435` hop (§Q1 leg-2).
+
+**Leg 2 — the lane subtree (the DATA home).** All seven lane subtrees live at the foot of the SAME
+file: `radiance:` :1543, `radiance-q27:` :2103, `radiance-flash-tp1:` :2461, `radiance-q27-tp2:`
+:2684, `radiance-q27-i4r:` :2878, `radiance-i4r:` :3085, `radiance-long-context:` :3590, whose last
+byte is the `limits:` map closing at **:3974**; **:3976-4003** is the k8s-monitoring owner-ask
+comment and **:4004** the `k8s-monitoring:` subtree. **Insertion anchor: after :3974 / before the
+:3975 blank + :3976 comment** — i.e. the eighth subtree goes LAST among the radiance blocks,
+keeping the fleet contiguous and above the monitoring trailer.
+
+**The exact block grammar a new lane must follow** (parsed from the current bytes, all seven lanes;
+the tree truth, python-parsed this session):
+
+```
+radiance-<short>:
+  app-template:
+    modelPath: /models/radiance/<file>.rad      # the fetch PACK and the served path, ONE fact
+    radianceFetch:
+      lfsSha: <64-hex>                          # charts/radiance/values.yaml:160,190-194
+      url:  https://huggingface.co/StillDeadcode/<repo>/resolve/main/<file>.rad   # :161
+      marker: /models/radiance/.staged-$LFS_SHA # :162,195 — $LFS_SHA interpolates at boot
+    [guaranteedMemoryGi: <int>]                 # 3 of 7 lanes author it: fn :1685, i4r :3130,
+    [cpuCores: 8]                               #      long-context :3633 (the q27 family omits)
+    controllers:
+      radiance:
+        replicas: <0|1>
+        containers:
+          radiance:
+            env:                                # REQUIRED five + this lane's authored leaves
+              - {name: RADIANCE_MODEL_PATH,          value: /models/radiance/<file>.rad}
+              - {name: RADIANCE_KV_CACHE_DTYPE,      value: "i8"|"i4r"}
+              - {name: RADIANCE_SERVED_ID,           value: <served-id>}
+              - {name: RADIANCE_TP,                  value: "1"|"2"}   # EQUALS the pod claim
+              - {name: RADIANCE_MAX_MODEL_LEN,       value: "<ctx>"}
+              [RADIANCE_TP_WIRE | RADIANCE_HOST_POOL_MIB | RADIANCE_KV_RESIDENT |
+               RADIANCE_PREFIX_CACHE_MIB | RADIANCE_PREFIX_CACHE_TTL | RADIANCE_PLACEMENT |
+               RADIANCE_NGRAM_PLACEMENT | RADIANCE_NUM_SPECULATIVE_TOKENS |
+               RADIANCE_MAX_NUM_BATCHED_TOKENS | RADIANCE_CHECKPOINT_INTERVAL |
+               RADIANCE_ROPE_SCALING | RADIANCE_GPU_HEADROOM_MIB | RADIANCE_MAX_NUM_SEQS]
+            resources:
+              requests: {cpu: "8", memory: "<XGi>", amd.com/gpu-<pool>: "<1|2>"}
+              limits:   {cpu: "8", memory: "<XGi>", amd.com/gpu-<pool>: "<1|2>"}
+```
+
+The env-class law is the chart FORM, `charts/radiance/values.yaml`: the FIVE required `:?` guards at
+**:242-246** (model path, served id, tp, ctx, kv dtype — the kv input was moved INTO the required
+class by the owner 2026-11-30, "pass the kv value in like the model", :240-241), the TWELVE optional
+arms at **:289-337** (absent-means-absent; the rope arm is the single-dash special case :328), the
+FALLBACK class of exactly one byte — `printf "    max-num-seqs: ${RADIANCE_MAX_NUM_SEQS:-8}"` at
+**:363**. Chart top-level keys (all mechanism): `radianceFetch` empty defaults :135-143,
+`configMaps.radiance-fetch` :146-368, `monitoring` :378, `global` :381, `defaultPodOptions` :387,
+`controllers` :468, `service` :670, `persistence` :683.
+
+**`chart: radiance` override + Application naming — where it happens.**
+`charts/base/templates/appset-charts.yaml`: `charts:` iterated at **:16**, the opt-out gate :19,
+`appName: {{ $appName }}` :20, the version/repository/chart `hasKey` branches **:21-29** (the
+`chart:` key is the ONE that lets eight releases share one chart dir — :27-28), the per-app values
+merge `values: {{ merge $extraValues (index $.Values $appName) | toJson }}` at **:36** (THIS is how
+the leg-2 subtree reaches the Application), and the **Application name template at :42**:
+`name: "{{ .serviceName }}-{{ .appName }}"` → `gpu` (services/gpu/prod/templates/appset.yaml:17) +
+`radiance-q435` = **`gpu-radiance-q435`**, which MUST equal the peers hop host or the route silently
+breaks (the appset name law, recited at services values :214-217, :230-233). The git-path/chart
+branch is :64-70; :67 resolves `chart` else `appName`.
+
+**Leg 3 — the proxy entry: the documented SKIP.** Radiance lanes carry NO ingress host (the trio
+rule's third leg is skipped by the internal-only ruling): services values **:289-293** ("deliberately
+NO ingress host of their own for the radiance lanes or the strata hop — the trio leg stays skipped"),
+`charts/radiance/values.yaml:670-681` (`service.radiance` — "NO ingress anywhere on this lane … a
+host here would publish it"). No secrets ⇒ no `custom-values/` leg (relocation p6 :324-349 enforces
+the OVERRIDE-placeholder 1:1 only). **The route to a new lane is the llama-swap `peers:` hop**,
+services values `config.peers` opened **:588**, hops at :683/:725/:758/:768/:806/:846/**:886-895**
+— the eighth hop appends after **:895** (before the :897 router-claimless comment block), shape =
+the lc hop verbatim (proxy/models/timeouts 1800/30/filters.setParams `"priority?"`).
+
+**§Q1.7 — R6.5 sketch cite drift (all PRE-D39; use these instead).**
+
+| Sketch cite (RESEARCH:2596-2638) | Current bytes |
+|---|---|
+| `charts:` map ":150-241", beside lc ":237-240" | charts: opens :52; lc entry **:237-240** ✓ still correct |
+| "lane subtree (foot of file, after radiance-long-context)" | lc subtree **:3590-3974**; eighth inserts **:3975** (file has since grown: 4007 lines) |
+| q27 block ":2092-2399" | **radiance-q27: :2103-2447** |
+| "chart FORM :242-246, :363" | ✓ unchanged (`:?` guards :242-246; seqs fallback :363) |
+| "radianceFetch substitutions values.yaml:153-196" | ✓ :153-196; and services-side q27 fetch **:2161-2164** |
+| "charts.radiance override law values:159-181" | charts.radiance entry **:155-156**, q27 override **:178-181** |
+| "appset `index $.Values $appName` values:1529" | it lives in **charts/base/templates/appset-charts.yaml:36** (the cite in R6.5 pointed at a services comment) |
+| "ingress skip values:285-291" | **:289-293** |
+| "chart pin + digests values.yaml:483-484/:480-503" | pin **:482-484** (`tag: "2.6.0"` at :484), ledger **:486-511** |
+| "peers.radiance :643-652 / peers.radiance-i4r :806-815" | peers.radiance **:683-693**, radiance-i4r **:846-856**, lc **:886-895** |
+| "catalog: services/gpu/prod/values.yaml llama-swap block" | WRONG HOME — the catalog is **`.opencode/opencode.jsonc`** (see §Q4) |
+
+### §Q2 — FETCH MECHANICS + THE q435 PACK TRUTH (re-verified today)
+
+**The pattern (current q27 lane).** The chart ships ONE generic fetch FORM in the ConfigMap carrier
+`configMaps.radiance-fetch.data."fetch.sh"` — `charts/radiance/values.yaml:153-196`: four
+substitutions `PACK={{ .Values.modelPath }}` **:159**, `LFS_SHA=` **:160**, `URL=` **:161**,
+`MARKER=` **:162**; a LOUD all-four guard **:163-166** ("the release block must author modelPath
+plus radianceFetch lfsSha/url/marker" — an empty scalar trips at container start, never a quiet
+sibling fetch); marker-skip short circuit **:168-171** (`[ -f "$MARKER" ] && [ -f "$PACK" ]` →
+`exit 0`); curl-resume fetch with the rc-33 tolerance **:173-182**; the BusyBox-grammar hash gate
+**:183-194** (`sha256sum "$PACK" | cut -d' ' -f1`, plain string equality, MISMATCH exits 1); and
+`touch "$MARKER"` **:195** — **the marker is written only after the checksum passes**, and it is the
+C06 landed-file provenance receipt. The init that runs it: `initContainers.radiance-fetch`
+**:604-666** — `docker.io/curlimages/curl` repository **:616**, renovate pin **:617**, `tag: "8.23.0"`
+**:618**, manifest digest **:620**, BusyBox-applet premise **:621-627**; `command: [sh,
+/scripts/fetch.sh]` **:635-637**; `resources` **:639-660** with **1000m/2Gi EQUAL both sides**
+(requests :655-657, limits :658-660; the pod-class law :640-654 — the hash is CPU-quota-bound,
+one core is the whole gain). Lane-side the block is only the four DATA scalars: services values
+q27 **:2112 (modelPath)** + **:2161-2164** (`lfsSha: 9388f4c0d1a0…badfcc`, url
+`…/StillDeadcode/qwen3.8-27b-iq8r-dflash/resolve/main/qwen3.8-27b-iq8r-dflash.rad`, marker
+`/models/radiance/.staged-$LFS_SHA`); the other six repeat the triple at :1586-1589, :2498-2501,
+:2707-2710, :2897-2900, :3106-3109, :3613-3616. `marker: /models/radiance/.staged-$LFS_SHA` is
+byte-identical in all seven (a lane fact by D35; the `$LFS_SHA` interpolates at boot so the
+`.staged-<sha>` name stays ONE fact written once).
+
+**lfsSha pinning law (what D40 must obey).** The 64-hex LFS oid is authored ONCE per pack family in
+the lane's `radianceFetch.lfsSha` and is the hash authority; the relocation guard binds it as a
+8-hex PREFIX per lane (`tests/services/radiance-relocation.sh:198-228` `"lfs": "25aff8c9"/"9388f4c0"`),
+the evidence comment/`pack:` cells bind the file name; the fetch FORM refuses on mismatch
+(charts values :190-194). A pack retarget therefore moves `modelPath` + env `RADIANCE_MODEL_PATH` +
+`radianceFetch.url` + `radianceFetch.lfsSha` + the TABLE cells together (the dual-edit legs).
+
+**q435 pack truth — re-verified 2026-12-08 via
+`https://huggingface.co/api/models/StillDeadcode/qwen4-35b-a3b-iqr-v4/tree/main?recursive=true&blobs=true`
+(ungated, anonymous).** The ladder holds 15 `.rad` files, every one `*-v4-df2.rad`; the iq4r rung is:
+
+| fact | value (live API read) |
+|---|---|
+| **exact file name** | `qwen4-35b-a3b-iq4r-v4-df2.rad` — **CONFIRMED** (the expected `…-iq4r-v4-df2.rad` is right down to the `-df2`) |
+| **LFS sha256 (oid)** | `22a77600f3848e6697bef8ca68754bc30a5f8e51a539c4a38ae07a61c35d2c43` |
+| **size** | 43,512,446,976 B = **40.52 GiB** (est. resident VRAM **~21.5 GiB** — the pack card's own column, file minus the 19.07 GiB streamed PLE table; RESEARCH:2465) |
+| URL | `https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iqr-v4/resolve/main/qwen4-35b-a3b-iq4r-v4-df2.rad` |
+| marker | `/models/radiance/.staged-$LFS_SHA` (fleet-identical) |
+
+* Rung variants that exist beside it (do NOT confuse them with the plain rung): `iq4r-s-v4-df2.rad`
+  (42,569,121,792 B, lfs `42cb90a4ed635a80…`) and `iq4r-l-v4-df2.rad` (44,850,429,952 B, lfs
+  `eeb308f498bdc3e0…`). The ruled **iq4r** rung = the plain `iq4r-v4-df2` row above; `-s`/`-l` are
+  different quality/size points of the same quant and would be a different lane.
+* **The sketch (RESEARCH:2603-2624) authored the iq8r rung** — `qwen4-35b-a3b-iq8r-v4-df2.rad`, lfs
+  `8992ff09e47b9513…`, 58,520,846,336 B — verified present but SUPERSEDED by the D40 iq4r ruling.
+  The `modelPath`/`url`/`lfsSha` triple must be re-cut to the iq4r row; the sketch's served id
+  `qwen4-35b-radiance` (§Q7) and `tp: 1` stay as authored.
+* The pack card's serve example (fetched today, README.md) is `tp: 1`, `max-model-len: 1048576`,
+  `kv-cache-dtype: i8`, `ngram-placement: disk`, `checkpoint-slots: 32`, `num-speculative-tokens: 3`,
+  models entry key `qwen4-35b-a3b`; the card says **"Needs radiance 2.6.0 or newer"** — the chart pin
+  IS 2.6.0 (`charts/radiance/values.yaml:484`, D39-A), so the image precondition is already true.
+* **PVC face:** the shared `llama-swap` claim measures **300Gi** (live PVC read: capacity 300Gi,
+  request 300Gi). Occupied per the lane blocks: flash pack 113.32 GiB + q27 pack 28.76 GiB = 142.08
+  (services values **:2150-2153**; RESEARCH:2642-2643). + 40.52 (iq4r-v4) = **182.60 / 300 GiB** —
+  ~117 GiB headroom, fits. First boot downloads + hashes ONCE (the marker-skip law, fetch FORM
+  :168-171); the 1000m-single-core hash class scales from the 113.6-GiB ~5.8-13.6 min bound
+  (RESEARCH:2472-2473) → **~2.1-4.9 min at 40.52 GiB**. `persistence.models` mounts the same claim
+  read-only for serve, writable for the init (`charts/radiance/values.yaml:683-733`).
+* **PACK-SKIP discipline:** q435's pack is NEW (no lane shares it), so — unlike the lc block's
+  pack-skip paragraph **:3599-3605**) — the new subtree must state a REAL fetch, not a marker-skip.
+
+### §Q3 — COUNT-GUARD CENSUS 7→8 (every byte that names a count, a lane set, or a per-lane row)
+
+Registry-derived (grows automatically once `LANES`/`ALL_LANE_NAMES` gains the lane — no edit):
+`NEW_LANE_NAMES` :1337, `ALL_LANE_NAMES` :1385, the `LANE_CONTEXT`/`LANE_POOL_CLAIM`/
+`LANE_KV_AUTHORED` import asserts :1386-1391/:1409-1411/:1440-1442, the cross-pin loop :1434-1438,
+`lane_context()` :1444-1457, `LANE_IDENTITY_LITERALS` :2191, the alias loop :2641-2644, and every
+`@pytest.mark.parametrize` leg (test_c03_generic_shell 13 legs, test_serve_args :252/:280/:351,
+test_scrape_annotations :386, test_rope_channel :172, test_lane_prose_authority :167/:303/:317-325,
+test_render :636/:713/:755, test_resting_lanes :56/:64-65). **Everything below is LITERAL and reddens
+until re-pinned.**
+
+Python authorities — `charts/radiance/tests/radiance_testlib.py`
+- :557-585 **`Q9_PAIR_TABLE`** — 5 rows today (fn 110/110, the q27 trio 20/40 ×3, flash-TP1 110/110);
+  a lane absent from it is completed from its own MEMORY constant by the consumers → q435 needs a row.
+- :471/:472 `Q27_REQUEST`/`Q27_MEMORY`; :1337 `NEW_LANE_NAMES`; :1355-1374 **`D29_DEFAULT_REPLICAS`**
+  (7 keys; +q435: 0); :1376-1384 **`LANE_KV_AUTHORED`** (7); :1385 `ALL_LANE_NAMES`;
+  :1402 **`TP1_LANE_NAMES`** (q27, flash-TP1 — q435 JOINS → every TP1 leg grows); :1403-1404
+  **`TP2_LANE_NAMES`** (5 — stays 5); :1405-1408 **`LANE_POOL_CLAIM`**; :1420-1430 **`LANE_CONTEXT`**
+  (7 rows, lc's 524288 the only divergence → q435's figure is the SECOND divergence);
+  :1963-1972 **`COMPOSITION_LANES`** (7 → 8, each profile resolver + docs resolver);
+  :2180-2185 **`all_ruled_profiles()`** (7-tuple → 8); :2401-2460 **`FLASH_PAIR_LAW`** (4 pair rows —
+  q435 derives from NO landed lane, so a NEW pair row is a design decision, see §Q6.3);
+  :1241-1336 the `LANES` spec dict (release/ctx/served_id/memory/claim/floor/prios/roster/peer_url/
+  evidence/pack/resting) — the eighth entry; a new `Q435_*` constant block in the :1145-1216 lc shape.
+- Prose-count pins that read "seven": :1077-1085 (the seqs-8-everywhere census), :1932-1941 (the
+  refusal-class ordinal "seventh → eighth"), :988/:1240 headers.
+
+Receipt gate — `charts/radiance/tests/receipt_gate.py`
+- :78-86 **`LANES`** tuple (7 names, ladder order) → 8, with the eighth's dated comment.
+- :97-107 **`LANE_CONTEXT`** (7 rows) → +`"radiance-q435": <ctx>`.
+- :157-176 **`ACCEPTED_SHORTFALL`** — key set EXACTLY {long-context}; if q435 needs a shortfall band
+  (1M-window print) it joins here with a dated owner basis (§Q6).
+- :178-196 `ITEMS` — **item 4 (:185) and item 9 (:190) strings name the band classes and
+  "near-262144"**; item 9's wording is per-lane-derived but the DESC string is a literal.
+- :202 "it enumerates ALL SEVEN lanes"; :224-226 "All seven lanes… / The per-lane ctx authority
+  carries SEVEN entries"; :256-263 **the `for spec in` block — 7 `name|held|id|ctx` rows → 8**;
+  :438-449 the import-time `_specs` ↔ `LANE_CONTEXT` equality (regex grammar
+  `"([a-z0-9-]+)\|([0-9]+)\|([^|"]+)\|([0-9]+)"` :441 — a lane name must match `[a-z0-9-]+`);
+  :476-487 **`_HELD_BAND`** (from Q9_PAIR_TABLE + :477/:478 the I4R/LONGCTX completions — q435 rides
+  the table if it has a row, else needs a :477-shape line); :647 `for lane in LANES`; :757-764 the
+  per-lane fit adjudication docstring "all seven lanes"; :743/:830 smoke + block-surface strings.
+
+Python legs with literal counts — `charts/radiance/tests/`
+- `test_receipt_gate.py`:534-546 **`test_receipt_gate_lanes_are_exactly_the_seven_ruled_lanes`** —
+  :540 `set(G.LANES) == set(R.COMPOSITION_LANES)`, **:544 `len(G.LANES) == len(set(G.LANES)) == 7`**,
+  :546 the two-name membership assert; :549-556 `test_command_block_enumerates_all_seven_lanes_…`;
+  :908-930 **`test_c05_block_surface_seven_lanes_both_ctx_and_both_items`** — **:925
+  `len(spec_lines) == 7`**, :928-931 the ctx census `count(262144) == 6 and count(LONGCTX_CTX) == 1`
+  (both digits move the moment q435 carries a different ctx); :83/:122/:219/:237/:506-509/:375-377
+  (the "seven of eight admitted" smoke leg — 7 is the fallback-8 arithmetic, RECHECK not blind-pin);
+  :473-475 the four-lane `services` fixture (a fallback-bearer set — q435 authors seqs → check).
+- `test_catalog_family.py`:37-43 **`BASE_IDS`** (5), :45-52 **`LANDED_TRIO_RUNGS`** (5 trios
+  byte-pinned under D27), :56-61 **`NEW_TRIOS`** (2), :81-96 the row-count state machine **`want = 21
+  if routed else 15`** → **24**, :156-175 the tie-set equality (docstring ":161 … = SEVEN" pairs → 11).
+- `test_d10_no_memory_move.py`:110-129 **`HELD_MEMORY = dict(Q9_PAIR_TABLE)`** + :124/:129 the
+  I4R/LONGCTX completions (q435 rides the table, else a :124-shape line) and the derived parametrize
+  :132-138 (ids fold `radiance-q435-20Gi-40Gi`-class — no literal to change).
+- `test_resting_lanes.py`:266-270 **`set(R.D29_DEFAULT_REPLICAS) == {"radiance", Q27} | set(LANE_NAMES)`**
+  + the "seven-lane roster" docstring :243; :729-743 **the CI-step legs** (`d.get('<lane>') or {}` +
+  `helm template gpu-radiance-<lane>` per lane — parameterized, so the WORKFLOW file is the byte).
+- `test_w7900_reprice.py`:57-59 `set(TP1_LANE_NAMES) <= set(RG.LANES)` (auto), :63-65/:79-86/:125-135/
+  :160-170/:175-185 the per-TP1-lane M-bar/kv/premise loops (**q435 joining TP1_LANE_NAMES makes all
+  of these read it — the W7900/48 GB host premise MUST be authored in the new block or these redden**).
+- `test_lane_prose_authority.py`:55 (covered-set message), :176-180 **`covered == set(LANE_POOL_CLAIM)
+  == set(LANE_KV_AUTHORED)`**, :303/:317-321 bleed walks, :325-328 **the rope authoring set `authors
+  == [LONGCTX_APP_NAME]`** — TRUE only while q435 authors NO rope (verified: the fleet's only
+  RADIANCE_ROPE_* byte is services values **:3774** on lc; the FORM arm is charts values :328-329),
+  :153 `_opposite_pool_lane`. Plus the **lane-header prose contract**: the new block's header must
+  name its pool token, its kv dtype word and its ctx figure (§D35's G4 law; a header with ZERO
+  parseable claims reddens at :50-55 — silence cannot green a lane).
+- `test_rope_channel.py`:164-172 the "seven lanes now — six no-rope plus the depth lane" census
+  sentence (+ :172 loop). `test_i4r_acceptance.py`:301-340 the fn↔lc fold legs, **:421 `len(law) == 4`**
+  (FLASH_PAIR_LAW pair count → 5 IF a q435 pair row lands). `test_tp2_variants.py`:179-192 the
+  authored-count prose. `test_catalog_contract.py`:234-245 the RESTING_RADIANCE_LANES evidence→peers
+  authority walk (parameterized — needs the lane's EVIDENCE FILE). `test_peers_stability.py`:60-76
+  (D35 route-home equality; unchanged unless the boot identity moves). `test_resource_name_identity.py`
+  :188-212 the TP2-pool loop + :236 `len(pools) == 3` (unchanged), :199 loop. `test_render.py`:640/691-698
+  (the "five today, SEVEN from C03/C04" prose → EIGHT-era sentence), :713/:755 loops.
+- Evidence fixtures `charts/radiance/tests/evidence/` = the two pre-move renders only (fn, q27) —
+  **no new fixture is required by lane count**; the new-lane fixture class is the llama-swap side.
+
+llama-swap suite — `charts/llama-swap/tests/`
+- `llama_swap_testlib.py`:960-961 **`RESTING_RADIANCE_LANES`** (5 names) → 6 (+ `radiance-q435`);
+  :964-998 `radiance_lane_peers_evidence(lane)` (path = `evidence/<lane>-peers-expected.yaml` —
+  **the eighth evidence YAML is a test-session property, D13 single source, and MUST land BEFORE the
+  values hop**); :999-1010 `expected_radiance_lane_peer`.
+- `test_config_parity.py`:331-333 **the peers wave set equality** `{"radiance", "radiance-q27",
+  "radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-i4r", "radiance-i4r",
+  "radiance-long-context", "strata"}` → EIGHT radiance hops + strata = **9 keys**; :334 the fail text
+  "seven radiance hops + one strata hop"; :425-432 the D35 route-home exception (lc-anchored).
+- `test_radiance_peer.py`:38 `RELOCATED_LANES` (4), :175/:186-188 **"the EIGHT-key subtree (seven
+  radiance hops … + strata)"** → nine-key + **the paired golden re-capture**
+  `golden/gpu.config.yaml` :802-873 (peers keys `radiance…radiance-q27-tp2, strata` — add the eighth
+  hop block; the golden is the capture-gated twin, landing round only); :214-216 the lane loop.
+- `test_flashnext_blast_radius.py`:216-218 and :348/:354 — the sanctioned peers-wave CARVE tuples
+  (literal sets; the :348 form is `{"radiance","radiance-q27","strata"} | RESTING_RADIANCE_LANES`
+  = derived, the :216-218 tuple list is LITERAL → +1 state). `test_strata_wiring.py`:181-187 — the
+  same literal wave-carve ladder (gpu-ai file; **check whether the eighth hop belongs in a gpu-ai
+  carve state at all — it does not: gpu-ai hosts only strata, services/gpu-ai/prod/values.yaml:680-692**).
+- `test_new_roster.py`:186 — "main alternation += all seven": that counts the **35B GGUF LADDER
+  rungs**, not radiance lanes — **NOT a D40 byte** (researcher-list item, reclassified).
+
+Bash guards
+- `tests/notes/radiance-roster.sh`: grammar/count literals :10-11, :38-45, :66-82 (`I4R_CLAIMANT`),
+  :125-127 **`Q9_PAIRS`** (bash twin, 5 rows → 6), :178-181 **`pool_by_lane`** (bash twin of
+  LANE_POOL_CLAIM — q435 → W7900), :196-215 **the python `Q9` dict** (7 rows → 8), :251-253 **the
+  full-check key tuple** (7 → 8), :317-324 the `fp_row` grammar arm, :371-377 **T1's claimant loop**
+  (`radiance radiance-q27 … radiance-long-context strata` → +`radiance-q435`; the ok-line text
+  "names all seven claimants" :382), :391 the T2 ok text ("all seven claimant lanes value-bound"),
+  :504-530 **T5** — `TP1` :523 and `TP2` :524-525 tuples (TP1 += q435), the WANT map :526-528, the
+  diagnostics text :546, the ok-line :594.
+- `tests/services/radiance-relocation.sh`: :57-73 **p1's `want` charts-roster dict** (7 entries → 8;
+  the fail text ":87 one chart dir, seven releases"), :75/:88-91 the shape checks, :103/:109 the
+  four-name loops (gpu-ai-strip era, likely unchanged), :154-238 **p4's `TABLE`** (7 rows → 8: tp,
+  claim, replicas, mem pair, pack, lfs prefix, [ctx]) + :235-237 `POOL_BY_LANE`, :264-280 the ctx
+  legs, :285-304 the p4 ok-line, :371-382 p6/p7 (no lane bytes), :399-421 **p8's `want` appName
+  list** (7 sorted names → 8; + the per-key `chart: radiance` loop :420-421), :452-475 the teeth.
+- `tests/pipeline-models/surface.sh` — **M9's whole ladder surface** (the researcher's list, refined):
+  :185 `CAT=".opencode/opencode.jsonc"`; **:1482-1494 the `LANES` array** (7 trios, urgent
+  9/8/7/6/5/4/3, def 5/4/3/2/1/0/0, low 1/0/2/1/0/0/0, floors); **:1506-1509 `CTX_FIGURE`/`CTX_BY_ROW`**
+  (lc the only divergence → q435's figure joins); :1560-1563 **the family census `famRows !== 21` → 24**;
+  :1589-1604 the class-column law text; **:1606-1619 `ACCEPTED_LOW_TIES`** (7 named pairs → 11, §Q4);
+  :1620-1644 `lowTieErrors` pairwise walk (derived); **:1646-1647 `NAMED_NO_CHEAP_QUEUE`** (2 lanes →
+  3 IF q435 lands default==low==0); :1648-1700 the column/within-lane legs; :1699/:1708/:1720-1735 the
+  TEETH (a planted third non-strict trio — the plant target may need re-aiming once three trios are
+  named); **:1745-1787 the frozen delta** (`C04_REWORK_BASE_KEYS` :1045-1053, `wantAdded = []` :1057 —
+  **an eighth trio RE-FREEZES the base, D20 precedent**; today wantAdded is EMPTY, :1748 "plus NO
+  added rows"); :1793-1826 the peers↔evidence unit loop (**add the eighth tuple**, :1809-1811
+  `EXPECTED_FLOORS` += q435's own default rung); :1851-1857 the D35 route-host exception;
+  :1909-1913 the shadow/matrix bars (+= the new wire id); :1917-1928 the serving-authority ids
+  (+= the new id); :1934-1939 the pipeline-models sentences; :1742/:1941 the two ok/fail LITERALS
+  ("seven-lane radiance fleet contract", "seven-trio radiance fleet — five strict + two named…").
+  **M8's** `CTX_BY_ROW` :937-944 (five rows) — check whether q435's rows belong there too (M8 governs
+  the pre-D19 five; M9 carries the rest).
+- `.agents/notes/` (the prose authorities, annotate-never-rewrite): `radiance-multi-instance-roster.md`
+  **:1 title, :35 "seven claimants", :41-43, the 8-column table :68-76 (ADD ROW :77 for q435),
+  :119-142 the steady-state co-boot table (+q435 rows), :155-171 the memory math (172.65/22.60 sums),
+  :191-196, :296-314 the ladder/tie paragraph ("seven named pairs over seven engines" → eleven/eight),
+  **:317 "Six of the seven radiance releases rest at 0" → "Seven of the eight"**;
+  `radiance-on-target-acceptance.md` :443-451 (the SEVEN-claimant count paragraph), :276-295, :765,
+  :810, :901, :1042, :1269-1315 (the q27 ledger rows), :447-450; `radiance-q27-boot.md` (q27-scoped,
+  no fleet count — verified zero lane-count literals naming the fleet); `radiance-host-tuning.md`
+  (grep for tier/lane censuses before touching); `radiance-second-gpu-tp2.md` (tp2 doc, no fleet
+  count). `charts/radiance/templates/NOTES.txt`: **:25-42 the era-marker grammar (add the EIGHTH
+  marker), :57-87 the per-release list (add the eighth line), :91 "the five TP2 lanes", :117-127
+  "All seven lanes now author 16384 / five plus one plus one is the seven-lane count", :144-160 the
+  fold/ladder prose, :191-205 CLAIM MATH ("Five releases are TP2 … the two TP1 lanes" → SIX TP2 /
+  THREE TP1), :222-250 the co-boot rows, :300-320 the seqs ladder, :359/:382 the
+  "ALL SEVEN compose the fallback" sentences** (all move to eight-era with dated riders).
+- CI: `.github/workflows/radiance-render-tests.yaml` — 7 per-lane extraction+render steps at
+  :63/:76/:86/:91/:101/:111/**:124-127** (file ends :127) → **append the eighth step pair** after
+  :127, the `d.get('radiance-q435') or {}` hardening idiom (gotcha 14) verbatim; the trigger PATHS
+  (:17-27) need NO change (test_contract.py:116-121 pins them byte-exact, and test_contract.py:146
+  only asserts `>= 2` template steps, so no count byte there).
+
+**Missed by the researcher's list** (found this sweep): `radiance_testlib.all_ruled_profiles()`
+:2180-2185; `LANE_IDENTITY_LITERALS` :2187-2191 (the new pack/served literals join the BAN — the
+FORM must never name them, D35 teeth); `receipt_gate.py` :224-226 and :757-764 prose; the
+`_specs` regex grammar :441 (lane names must be `[a-z0-9-]+` — `radiance-q435` fits);
+`test_receipt_gate.py`:473-475 fixture; `test_flashnext_blast_radius.py`:216-218 carve tuples;
+`radiance-roster.sh` :371-382 T1 claimant loop (a name-set, not just grammar); NOTES :91/:127
+count sentences; the `test_new_roster.py`:186 reclassification above; `services/gpu/prod/values.yaml`
+prose counts :225, :857, :2742, :2927, :3389-3403, :3723, :3787 (annotate-class).
+
+### §Q4 — CATALOG HOME, ROWS TODAY, AND WHAT "ARITHMETICALLY FULL" MEANS
+
+**The real home is `.opencode/opencode.jsonc`** — providers.gpu-ai.models (opened :87/:103); the
+radiance family occupies **:727-1021** as seven trios (each = base row + `-urgent` + `-low`,
+`modelID` == the served id, `limit.context`, `body.priority`). The llama-swap `config.models:` in
+services/gpu/prod/values.yaml:462+ is the **GGUF/local catalog** (families **:423-460**) and carries NO
+radiance row — radiance ids reach the router ONLY through `config.peers:` hops (:588-895). M9/M8
+read the jsonc via `$CAT` (surface.sh:185). `gpu-ai` in the provider name is a ROUTING identity,
+not a cluster (AGENTS.md; pipeline-models SKILL :20).
+
+Rows today (21), with the priority ladder and the peer floors:
+
+| rank | lane | urgent | default | low | peer floor | row lines |
+|---|---|---|---|---|---|---|
+| 1 | radiance (fn) | 9 | 5 | 1 | 5 (:692) | :727-748 |
+| 2 | radiance-q27 | 8 | 4 | 0 | 4 (:734) | :783-802 |
+| 3 | radiance-flash-tp1 | 7 | 3 | 2 | 3 (:767) | :853-872 |
+| 4 | radiance-q27-tp2 | 6 | 2 | 1 | 2 (:777) | :874-893 |
+| 5 | radiance-q27-i4r | 5 | 1 | 0 | 1 (:815) | :921-940 |
+| 6 | radiance-i4r | 4 | 0 | 0 | 0 (:855) | :981-1000 |
+| 7 | radiance-long-context | 3 | 0 | 0 | 0 (:895) | :1002-1021 |
+| **8** | **radiance-q435** | **2 (or 3 via re-rank)** | **0** | **0** | **0** | **insert after :1021** |
+
+Floors verified live at the bytes quoted; `radiance.peers` proxies the LC svc since D35 (:684) —
+that exception (surface.sh:1851-1857) is the only peer-id≠served-id divergence and q435 must NOT
+be swept into it.
+
+**"Arithmetically full", concretely.** The M9-A2 law set (surface.sh:1648-1700): (i) urgent column
+cross-lane UNIQUE and strictly decreasing in lane rank; (ii) DEFAULT column cross-lane unique and
+strictly decreasing **among UNNAMED lanes only**, with each NAMED no-cheap-queue lane pinned at 0;
+(iii) every trio strictly decreasing within the lane; (iv) **no negative rung, ever**
+(:1696-1698 — the catalog has only ever shipped 0..9); (v) LOW ties legal only pairwise-named in
+`ACCEPTED_LOW_TIES` (:1606-1644, D19); (vi) the census (21 → 24) and the frozen-delta equality
+(:1745-1787). With (ii)+(iii)+(iv): the five unnamed lanes have consumed defaults 5,4,3,2,1 — a
+SIXTH strict trio needs a default rung **and** a strictly lower low, i.e. two unused non-negative
+values below its urgent. Below rank 7's urgent 3 the values 2/1/0 are the only remaining rungs, and
+1 is spent by lane 5's default… precisely: an eighth lane ranked last may take urgent 2 and default
+1 ONLY if rung 1 is vacated → **default rung 1 is occupied by q27-i4r, so the only way to make a
+STRICT eighth trio is to move a landed row.** The law is therefore "full" for strict trios and
+**open** for the named shape: q435 = urgent 2 / default 0 / low 0 is legal **only if the dated NAMED
+amendment is widened to name it** (the "already spent on long-context" phrasing in R6.5 means the
+exception must be NAMED, not that the list is capped at two). There is no memory/pool budget in
+this arithmetic — M9 is purely the rung/ladder law; the seqs-blind note (EXPLORE §D34 Q5) holds.
+
+**Concrete options to make room (owner picks):**
+
+| Opt | Shape | Rung arithmetic | Ties to name | What it costs |
+|---|---|---|---|---|
+| **O1 APPEND-NAMED** (rec) | q435 **2/0/0**, floor 0; join `NAMED_NO_CHEAP_QUEUE` (3 lanes) | urgent 9>8>7>6>5>4>3>2 ✓ unique ✓; def 0 == low 0 ✓ (named); no negatives | zero-low set grows to 5 lanes {q27, q27-i4r, radiance-i4r, lc, q435} → **C(5,2)=10 pairs + the low-1 pair fn↔q27-tp2 = 11** | rows 21→24, census + famRows 24, M9 LANES +1, base RE-FREEZE (+3 keys, `wantAdded` stays EMPTY), roster/NOTES text, evidence file, hop floor 0, and the :1699 tooth target re-checked (a planted THIRD non-strict trio must still redden → the plant stays on a still-strict lane: q27-tp2 works) |
+| **O2 RE-RANK-PARKED** (the owner's "weakest parked lane's rungs") | q435 takes **3/0/0** (long-context's rung), long-context demoted **2/0/0** | urgent ladder 9/8/7/6/5/4/**3**/**2** still unique + decreasing ✓ | same 11 pairs (the zero-low set is the same 5 lanes) | O1's cost **+ moves a LANDED row** (long-context def/low unchanged, urgent 3→2): `test_catalog_family.LANDED_TRIO_RUNGS`/`NEW_TRIOS` and every "ranks never stolen" sentence re-argue; D19/D11 precedent is grow-DOWNWARD, so this needs its own dated DECISIONS line |
+| **O3 FREE-1-APPEND** | demote q27-i4r 5/1/0 → **5/0/0** (joins the named set), q435 = **2/1/0** | def rung 1 vacated → q435 gets a strict trio 2>1>0 ✓ | q27-i4r joins the zero-low set → **11 pairs again**, plus a NEW low-1… no: q27-i4r low stays 0 and q435 low 0 → the same 5-lane set = 10 pairs + fn↔q27-tp2 = 11 | O1's cost **+ re-rank of a LANDED strict row** (q27-i4r default 1→0 breaks its strict trio → it must join the NAMED list: the exception set becomes 3 again) AND the q27-i4r peer floor 1→0 (floors move with rows, :1809-1811) — the most churn, fewest new shapes |
+| **O4 UNROUTED-FIRST** | no rows/hops, inert floor | n/a | none | **REJECTED by the owner** (DECISIONS:957-959) — recorded, not offered |
+
+Every option also needs: catalog TRIO × 3 rows with `limit.context` = the lane's ctx (§Q6 — 1M makes
+it the family's SECOND CTX divergence, so `CTX_BY_ROW` :1507-1509 and `LANE_CONTEXT` both grow), the
+serving-authority ids (:1917-1928) and the shadow bars (:1909-1913) extended to the new wire id, the
+pipeline-models tables (`.rulesync/skills/pipeline-models/SKILL.md` :45-48 class table + :62-66 lane
+rows — the lane's row + its never-a-default/502 sentences, then `rulesync generate` for the
+`.opencode/skills` twin), the peers hop + evidence YAML, and the `ACCEPTED_LOW_TIES` pairwise set.
+
+### §Q5 — NODE MEMORY FACE (post-D39 reality, all numbers read THIS session)
+
+Live bytes (node `gpu`, kubectl + TSDB instant 2026-12-08):
+- allocatable **181035784Ki = 172.6492 GiB** (node object read directly; the repo's `181035592Ki`
+  in roster :156/:169 and acceptance :1305 is a 192 KiB-older print — same 172.65 law, annotate
+  where touched, never re-baseline silently). capacity == allocatable (k3s single node).
+- **`amd.com/gpu-w7900: 1` ADVERTISED and schedulable** (capacity AND allocatable = 1; live scheduled
+  w7900 requests currently 0-1); `amd.com/gpu-r9700: 2`; bare `amd.com/gpu: 0`. **U-44 closed at the
+  API level** — the D40 lane's pool premise is TRUE today, and the q27 TP1 lane is on the card NOW
+  (its boot banner names `card 0000:03:00.0 rank 0 gfx1100 "AMD Radeon Pro W7900" 47.98 GiB VRAM
+  (BAR 256.00 MiB)`, `power cap 220 W`, `WARN small-bar` — the U-51 firmware item live).
+- **Live scheduled requests = 162.60 GiB of 172.65 → headroom 10.05 GiB.** Composition read THIS
+  session: `gpu-radiance-long-context-dbd69d9c8-nldcf` **120Gi req / 120Gi lim, Running 1/1**
+  (amd.com/gpu-r9700 2); `gpu-radiance-q27-69bd6cc76f-pz5gp` **20Gi req / 40Gi lim, Scheduled,
+  0/1 CrashLoopBackOff** (amd.com/gpu-w7900 1 — see §D40-LIVE: it is crash-looping on the plane
+  class, but its reservation IS charged); fn / i4r / q27-tp2 / q27-i4r / flash-tp1 all **0/0**;
+  co-tenants **22.60 GiB** across ~88 non-radiance pods (`22.5957` measured — the D36 census holds
+  exactly: 120 + 20 + 22.60 = 162.60). CPU requests **24.94 of 28 allocatable** (radiance 16,
+  non-radiance 8.94). Two stale Failed pod objects (an old lc 120Gi, a pre-D39 q27 40Gi) sit in etcd
+  and are excluded by phase — the reason an unfiltered sum reads 302.60. **Dispatch-premise
+  correction:** "trio 0/0" is right, but q27 is NOT resting — it is live-scaled at the D39-B
+  20Gi/40Gi bytes, so the committed face is 162.60, not 142.60.
+- Node memory face: MemTotal 172.65, **MemAvailable 57.23**, **Unevictable 88.20**, lc container
+  working set **91.52 GiB**. (pve-gpu host prints 68.8 available — the U-35 physical face stays
+  owner-side, unchanged since D36.)
+
+**The q435 host-RAM demand model (what the pod actually charges the node for).**
+| term | host bytes | why |
+|---|---|---|
+| weights (iq4r-v4, ~21.5 GiB est. resident) | **0 on host** — on-CARD VRAM | resident-by-claim at TP1; the est.-VRAM column is the author's own (RESEARCH:2465) — NOT host RAM |
+| PLE n-gram table 19.07 GiB | **~80 MiB + per-thread rings/bounce** (disk placement) | `ngram-placement: disk` = the shipped default posture; O_DIRECT row cache `2^19 × 160 B = 80 MiB`, a compile-time constant with NO knob (RESEARCH:2074-2079, :2178), `io_uring` per rank-thread rings :2085-2088 (which is why seccomp stays Unconfined, charts values :465-466). The 47.68 GiB pinned COPY is the FLASH pack's ram class — never this lane's, unless `ram` is ruled |
+| prefix-cache tier `RADIANCE_PREFIX_CACHE_MIB` = T MiB | **T GiB, host-pinned 1:1** | the ONLY authorable parking knob (§D38 Q1); it lands inside the pod cgroup, so the cgroup gate is `T + store + base` vs the LIMIT |
+| checkpoint store (engine-auto) | seqs × (keeps+1) slots × ~112.73 MiB | lc's live print: "30 slots of 112.73 MiB = 3.30 GiB, 10 a sequence, keeps 9" (§D38 headline); at a 1M window keeps grows (~10-11) → ~2-4 GiB at cap 2-3, print-gated |
+| engine anon class | **~1-5 GiB** (the fleet's "base ~1-5" term, q27 ledger **:2293**) | allocator/graph/staging (the fn print books "step staging 0.50") |
+| host-side KV streaming (kv-resident) | **only if authored** (~6.8 KiB/retained-token/rank ≈ 7.2 GiB per 1M i8 window, RESEARCH:2545) | the flash-TP1 precedent authors 32768; **and enabling it DISABLES the prefix tier** (§D38 Q1c, config.cpp:149-150) — mutually exclusive, decide one |
+| host pool (`RADIANCE_HOST_POOL_MIB`) | 0 — NOT authored | at TP1-iq4r the experts are inside the resident weights (RESEARCH:2630) |
+
+**REQUESTS-CAP table** (limits fixed 40Gi; allocatable 172.65; today's committed 142.60):
+
+| requests | node sum (lc 120 + co 22.60 + R) | schedulable? | honesty |
+|---|---|---|---|
+| **8 GiB** | 150.60 | **YES** (22.05 free) | UNDER-RESERVED: the pod's own class is tier 8 + store ~3 + anon 1-5 ≈ **12-16 GiB** — a 8Gi reservation books the node below the pod's expectation, the §D36 class of optimism |
+| **10 GiB** | 152.60 | **YES** (20.05 free) | still below the 12-16 class; acceptable only if the tier drops to ~4 GiB |
+| **16 GiB** | 158.60 | **YES** (14.05 free) | **the honest floor at tier 8192**: covers tier 8 + store ~3 + anon 1-5 with slack |
+| (ref) 20 GiB | 162.60 | YES (10.05) | the D39-B trio shape — trio-symmetric if the owner wants one band law |
+| (ref) 40 GiB | 182.60 | **NO** — Pends | the D36/D39 co-boot class, unchanged |
+
+**The face the numbers move on (read this before the table).** q435 claims `amd.com/gpu-w7900 "1"`
+and the pool is 1 — **q27's live 20Gi reservation and q435 can NEVER co-schedule** (claim math
+closes the row first, the 2-pool law at NOTES :199-205). So the honest co-boot face is
+**lc 120 + q435 R + co-tenants 22.60 = 142.60 + R** (q27 DOWN), i.e. all of 8 / 10 / 16 / 20
+schedule; with q27 left up NOTHING schedules (the pod just Pends on the card, not on RAM). The
+limits face is separate from scheduling: `lc 120 + q435 lim 40 + co 22.60 = 182.60` is a cgroup
+SUM, adjudicated by the print-vs-cgroup law (D30), not by the scheduler — at a pinned class of
+~11-13 GiB, **limits 40Gi passes the `limit − printed-pinned ≥ 4` law with ~27 slack**; a 20Gi limit
+would be thin (20 − 12 ≈ 8) and the trio's own ledger already printed why 16+16 inside 40 is the
+funded floor (§D38 note).
+
+**Recommendation (owner call):** `requests {cpu:"8", memory:"16Gi", amd.com/gpu-w7900:"1"}` /
+`limits {cpu:"8", memory:"40Gi", amd.com/gpu-w7900:"1"}` — Burstable BY AUTHORED BYTES (the shape
+D39-B already set fleet-wide, so the ledger reads one law: the trio at 20/40, this lane at 16/40
+because its pinned class is smaller), the extended-resource pair stays EQUAL (kubelet rejects
+requests≠limits for extended resources — the D39-B rider), it schedules next to the booted lc lane
+with 14.05 GiB of node margin **once q27 is scaled down for the card**, and the boot print
+adjudicates (D28(6)/D30). If the owner prefers band symmetry over reservation honesty, 20/40 also
+schedules (162.60 ≤ 172.65); 40/40 does not (182.60 — the D36 class).
+
+### §Q6 — THE 1M CONTEXT SHAPE (MAX_MODEL_LEN 1048576, ruled)
+
+**KV math (R6.3:2524-2533, restated for the lane).** i8 KV at TP1 = 11 kv_attn-binding layers × 2
+heads × 516 B ≈ 11,352 B + ~0.7 KiB indexer ≈ **~12 KiB/token** → **one full 1,048,576-token window
+≈ 12.3 GiB (band 12-14)**. Card face: claimable **~44.7** − iq4r resident **~21.5** = **~23.2 GiB
+VRAM slack** → **~1.8-1.9 full 1M windows at i8** (at i4r KV, ~6.3 GiB/window → ~3.7). So **the VRAM
+slack funds ONE full window with headroom, and TWO only at the optimistic end of the ± band** — the
+print's `kv: the pool backs N% of the worst case (X sequences all at 1048576 tokens), M full-length
+sessions` line adjudicates (the whole fleet's standing law).
+
+**Anything else to author for the 1M face?** **NO.** (a) **Rope: none** — Qwen4 is trained native
+1,048,576 (RESEARCH:2447 [S1]), so the YaRN question is moot (R6.5:2632-2633 states it; the fleet's
+only rope byte is lc's `yarn:2` at services values **:3774**, the FORM's optional arm at charts
+:328-329, and the guard `test_lane_prose_authority.py:325-328` PINS that the rope token appears on
+lc alone → the q435 block MUST NOT mention `RADIANCE_ROPE_SCALING` in its header prose or the leg
+reddens). (b) **No `kv-host-tokens`** — no FORM arm exists (grep: zero hits anywhere; the optional
+set is the 12 arms at charts values :289-337); streaming would be authored via `RADIANCE_KV_RESIDENT`
+(:293-294) which DISABLES the host tier — a decision, not a default. (c) **`checkpoint-slots: 32`**
+appears in the pack's serve example but has **NO FORM arm** (U-48) → the store stays engine-auto
+(the §D34/D38 class; a chart arm would be its own ticket). (d) `ngram-placement` MUST be authored
+`disk` (the 19.07 GiB streamed-table premise of the whole sizing) — an ABSENT byte is the engine
+default, and the fleet authors `disk` explicitly on fn/flash-tp1/lc (the D33 review fix law: those
+disk lines are PAIR-LAW WITNESSES, and the q27 trio's silence is a family fact, not a template).
+(e) `num-speculative-tokens`: upstream's dated TP1 ruling says **2** (RESEARCH [S3] QWEN4-35B.md)
+while the ladder card's own example says 3 (2×R9700, "avoids 256E fan-out") — U-46 open; author 2
+per [S3] and let the drafter line name the class.
+
+**The seqs cap for this lane (recommendation).** Fleet today: **five lanes compose the fallback 8
+by omitting the env line; two author `3`** (services values **:3417** i4r, **:3810** lc) — so the
+law is: an authorable sub-fallback value MUST be an env line (ENV_DEFAULTED/D-20; a fallback-equal
+8 authors NOTHING). Grounding the ratio: `--max-queued-requests` is **auto = 8 × seqs**
+(config.cpp:1727, live print `160 [auto]` at seqs 20 — EXPLORE §D34:1939, §D38:2634), and the D38
+finding is decisive that **waiters live in the ENGINE scheduler queue** (auto 24 at seqs 3, EXPLORE
+§D38 Q5/:2727) — llama-swap peers are pure proxies, so a low cap costs QUEUE depth, not refusals.
+But an uncapped lane does not just queue: at 1M windows the KV pool is the admission ceiling and the
+D34 saturation class (pool 100% → preemption by FULL recompute + prefix flush) re-arms, which is
+exactly what D37/D38 ruled DOWN twice. **Recommendation: author `RADIANCE_MAX_NUM_SEQS: "2"`** —
+the VRAM-slack ratio says 1.8-1.9 full windows, so cap 2 makes the worst case honest (the print
+lands M ≈ 1.8-2.0 against bar 2, the receipt gate's item-3 machine bar resolves THROUGH the env,
+D-16), while cap 3 would author a worst case (3 × 12.3 = 37 GiB) the card cannot hold and force a
+named shortfall (the `ACCEPTED_SHORTFALL` key set grows — receipt_gate.py:157-176 — and the tie
+"band never touches the other lanes" wording co-moves). Auto-derivatives to state in the block:
+queue `8 × 2 = 16`, `--max-n` stays at its floor 8, the checkpoint store expects ~2 × (keeps+1) slots
+(~4-4.5 GiB pinned at a 1M window, keeps ≈ 10-11 — the print names it). **Recommend 2, not 8, not
+3** — and if the owner rules a KV-streaming profile instead (§Q6b), the cap question re-prices with
+it and the tier byte must go.
+
+### §Q7 — LANE NAME AND SERVED ID (confirmations)
+
+- **Appset key `radiance-q435`** (owner's word in the brief; the D-naming precedent is DECISIONS:28-30
+  — "appset key `radiance-long-context`, Application `gpu-radiance-long-context`, served id …,
+  catalog trio `<served-id>{,-urgent,-low}` with `modelID` == the served id (the R6
+  served-id-is-the-entry-key law + the D7 shared-modelID law both hold)"). The key is also the
+  appName half the generator concatenates with serviceName `gpu` → **Application `gpu-radiance-q435`**
+  (charts/base/templates/appset-charts.yaml:42), and the peers hop's proxy host MUST equal it
+  (services values :214-217/:230-233; relocation p8 :399-421 pins the appName list and the
+  `chart: radiance` override per key).
+- **`radiance-q435` vs `radiance-q4-35b`** — either parses (`[a-z0-9-]+` at receipt_gate.py:441;
+  k8s name limits fine), but the SHORT form matches the established rhythm (`radiance-q27`,
+  `radiance-i4r`, `radiance-flash-tp1`) and keeps every 100-char guard line readable;
+  `radiance-q4-35b`'s extra dash is legal but unprecedented. Recommend **`radiance-q435`**
+  (and note: the roster tables bind rows on the FIRST cell, so the key is a needle — roster.sh:317-324).
+- **Served id `qwen4-35b-radiance`** (the sketch's) — fits the fleet grammar `<model>-radiance[-variant]`
+  (qwen3.8-flash-next-radiance, qwen3.8-27b-radiance, qwen3.8-27b-radiance-tp2, …); the pack's own
+  entry key is `qwen4-35b-a3b`, which we DON'T copy (the -radiance suffix is the router-visible
+  law). The id is authored ONLY as the `RADIANCE_SERVED_ID` env (charts values :243/:359 — the id
+  IS the config `models:` entry key on 2.x, the served-id law at :348-350) and as `modelID`/row
+  keys in the jsonc; it must appear in no FORM byte (`LANE_IDENTITY_LITERALS` ban, testlib :2187-2191)
+  and no chart NOTES line (the D35 law: NOTES may name lanes, never served-id literals).
+- **Catalog trio `modelID == served id` law**: M9 pins it per row (surface.sh:1576-1578 "modelID is
+  X, want the lane's shared wire id — honest-id law"), the trio suffixes are exactly
+  `<served-id>`, `<served-id>-urgent`, `<served-id>-low`, and M9-D bars the wire id from any LOCAL
+  llama-swap model id/matrix (`qwen4-…` is clear: no local family carries it — verified against
+  charts/llama-swap/values.yaml families; the qwen4exp ARCH NAME at :727 is a different surface,
+  an arch not an id).
+
+### §D40-LIVE — PRE-FLIGHT STATE AT SCOUT TIME (2026-12-08, read-only cluster + git)
+
+**The D38+D39 wave LANDED and SYNCED.** origin/main head `310a8e56f` carries
+`d11e75f8d feat(gpu): cf-161 D38+D39 - lc park-tier 30720 + radiance 2.6.0 bump + 27B trio band
+20/40 (#182)` and the CI credit `e6755b980 chore(release): bump charts/radiance -> 2026.12.22`;
+our branch commit 013ef7116 is not an ancestor by the squash-content law (verified
+`git merge-base --is-ancestor` → false, the #182 content-landing precedent). Live corroboration:
+the long-context pod `gpu-radiance-long-context-dbd69d9c8-nldcf` runs **1/1, 0 restarts** on
+`docker.io/stilldeadcode/radiance:2.6.0`, and the q27 pod's container imageID tail
+`…152a39c4e` is BYTE-EQUAL to the chart ledger's 2.6.0 tag-INDEX digest tail
+(`charts/radiance/values.yaml:499`) — the ledger verifies against the node.
+
+**⚠ THE q27 LANE IS CRASH-LOOPING ON 2.6.0 AND U-43'S ADJUDICATION CAME BACK NEGATIVE.**
+`gpu-radiance-q27-69bd6cc76f-pz5gp` (node gpu, requests `cpu 8 / memory 20Gi / amd.com/gpu-w7900 1`,
+limits 40Gi, image 2.6.0) sits **0/1 CrashLoopBackOff, 11 restarts**, and its current container log
+(155 lines, read whole) ends:
+
+```
+I model: qwen35  arch=qwen35  quant=w8a8_fwht128  64 layers  262144 ctx
+I speculation: depth 7, this drafter's own operating point (--num-speculative-tokens N overrides it)
+E declare: 'dflash.fc.weight' takes 2 planes of 'dflash.fc.weight' as one weight, and the host
+  kernels reading it (avx_gemm_nt_q) have no layout that joins them (abi/rad_planes.h)
+E declare: 'dflash.blk.<N>.{attn_q,attn_k,attn_v,attn_output,ffn_gate_up,ffn_down}.weight' … (the
+  same E-declare repeats across the drafter's blocks)
+I   card 0000:03:00.0 rank 0 (device 0) gfx1100 "AMD Radeon Pro W7900" 47.98 GiB VRAM (BAR 256.00 MiB)
+I   power cap 220 W (default 241 W, max 241 W) | runtime pm active | iommu group none
+I   WARN small-bar: the host and the other cards see 256.00 MiB of its 47.98 GiB of VRAM
+E startup stopped: shape this kernel does not serve (the reason is said above the startup report)
+E model qwen3.8-27b-radiance: not loaded: startup failed with shape this kernel does not serve (see the log)
+E no model started
+```
+
+Consequences D40 must not skip:
+1. **DECISIONS D39-A's U-43 branch resolved to "same failure → route b returns"** for the q27 pack:
+   the 2.6.0 bump did NOT clear the `dflash.*` joined-plane / host-`avx_gemm_nt_q` refusal on the
+   W7900 (gfx1100). The pack's arch is `qwen35 w8a8_fwht128`, i.e. the dense-27B family, and the
+   offending tensors are the **in-pack DFlash2 drafter**'s, read by the HOST avx kernel path.
+2. **The q435 pack is the SAME drafter family** — every ladder file is `*-v4-df2.rad` with the
+   RadixArk DFlash2 head merged (RESEARCH R6.1:2451). It would run TP1 on the SAME card. The
+   identical refusal class is therefore LIVE RISK for the eighth lane, not a closed question. The
+   difference on the record is arch (`qwen4_moe`→`qwen4exp` vs `qwen35`) and the drafter's quant
+   (MXFP4 linears + 2-bit head vs the w8a8 path) — whether 2.6.0's libgeneric/libr3d carries the
+   joined-plane rows for the q435 drafter on gfx1100 is NOT established by anything in this folder.
+   → **needs-research: YES** (a source read at tag v2.6.0: `abi/rad_planes.h` + the libr3d/libgeneric
+   row tables + `arch/qwen4exp_fp8`'s drafter path; the scout did not read upstream source this run).
+   Cheap pre-flight instead: the owner's one-liner on the W7900 host, or a one-pod hand-render of
+   the q435 block BEFORE the lane joins the fleet.
+3. The boot print also restates two known node facts as LIVE: `small-bar` (U-51 open — 256 MiB of
+   47.98 GiB visible, arguments pinned host-side, dispatch penalty) and the W7900 **power cap
+   220 W below its 241 W default** — the D39 hardware session's "260/260/220 W" figure, now with a
+   print; the recite-it-now conditional still did not fire (the roster note names zero power facts).
+4. The pod that is crash-looping carries the D39-B **20Gi requests / 40Gi limits** split — the band
+   ruling is live and holds; the lane's failure is the shape class, not the band.
+
+### DEV AUTHORITY MOVES (D40's byte list, ordered)
+
+1. **`services/gpu/prod/values.yaml`** — (a) charts: entry `radiance-q435: {namespace, SSA "false",
+   chart: radiance}` after **:240** with the eighth-release header comment patterned on :226-236;
+   (b) lane subtree `radiance-q435:` inserted at **:3975** (between lc's closing `amd.com/gpu-r9700:
+   "2"` and the :3976 monitoring comment), carrying the block's `modelPath` + the four fetch
+   scalars (iq4r-v4-df2 triple), replicas 0, the five required env + authored leaves
+   (`KV i8`, `SERVED_ID qwen4-35b-radiance`, `TP "1"`, `MAX_MODEL_LEN "1048576"`,
+   `NGRAM_PLACEMENT "disk"`, `NUM_SPECULATIVE_TOKENS "2"`, `MAX_NUM_SEQS "2"`,
+   `PREFIX_CACHE_MIB "8192"`, `PREFIX_CACHE_TTL "0"`; NO rope, NO host pool, NO placement,
+   NO kv-resident), and `resources` 8/16Gi/w7900-1 + 8/40Gi/w7900-1, with the W7900/48 GB host
+   premise NAMED in the block (test_w7900_reprice legs demand it); (c) `peers.radiance-q435` hop
+   after **:895** (proxy `http://gpu-radiance-q435.default.svc.cluster.local:8000`, no /v1, models
+   [the served id], timeouts 1800/30, `priority?: 0`). NO ingress, NO custom-values leg.
+2. **`.opencode/opencode.jsonc`** — the trio (3 rows) after **:1021**, `modelID: qwen4-35b-radiance`,
+   `limit.context: 1048576`, `body.priority` per the ruled option (O1: 2/0/0), plus the governing
+   commentary that names BOTH ctx figures (the D47 prose half, surface.sh:1533+).
+3. **`charts/radiance/templates/NOTES.txt`** — EIGHTH era-marker after :42, the lane-list line after
+   :87, and the dated riders on :91 / :117-127 / :191-205 / :222-250 / :300-320 / :359 / :382
+   (six→seven TP2, two→three TP1, the tier census, the seqs census, the ctx census).
+4. **`charts/radiance/values.yaml`** — NO byte (the chart is mechanism; the image pin :484 already
+   2.6.0). Only if the owner commissions a `checkpoint-slots` FORM arm — a separate ticket (U-48).
+5. **`charts/radiance/tests/radiance_testlib.py`** — the `Q435_*` constant block (mirror the
+   LONGCTX block shape :1145-1216), the `LANES` entry **:1325-1336**, `D29_DEFAULT_REPLICAS` :1355,
+   `LANE_KV_AUTHORED` :1376, `TP1_LANE_NAMES` :1402 (+q435), `LANE_POOL_CLAIM` :1405 (derived),
+   `LANE_CONTEXT` :1420-1430, `COMPOSITION_LANES` :1963-1972 + `q435_profile()`,
+   `all_ruled_profiles()` :2180-2185, `LANE_IDENTITY_LITERALS` :2187-2191, `Q9_PAIR_TABLE` :557-585,
+   `FLASH_PAIR_LAW` :2401-2460 (only if a pair row is designed), the seqs/tier census prose
+   :1077-1085, and the refusal-class ordinal :1932-1941.
+6. **`charts/radiance/tests/receipt_gate.py`** — `LANES` :78-86, `LANE_CONTEXT` :97-107,
+   `ACCEPTED_SHORTFALL` :157-176 (only if a shortfall floor is ruled), the spec block :256-263 (an
+   eighth `name|held|id|ctx` row), ITEMS wording :185/:190, `_HELD_BAND` completion :476-487, the
+   census prose :202/:224-226/:757-764.
+7. **`charts/radiance/tests/test_*.py`** — catalog_family (BASE_IDS/NEW_TRIOS/census 21→24/tie set),
+   receipt_gate (:544 `== 7`→`== 8`, :534/:549 names, :925 `== 7`→8, :928-931 ctx census, the fixtures),
+   resting_lanes (D29 equality + docstrings), rope_channel (:167 census), i4r_acceptance (:421 pair
+   count if a pair lands), tp2_variants (:179-192 counts), catalog_contract/peers_stability
+   (route-equality legs), d10 (HELD_MEMORY route), w7900_reprice (premise legs for the new TP1),
+   lane_prose_authority (covered set + the rope-solo assert stays true automatically),
+   render/scrape/serve_args (registry-driven, verify-only).
+8. **`charts/llama-swap/tests/`** — NEW `evidence/radiance-q435-peers-expected.yaml` (test-session
+   property, D13, lands FIRST), `llama_swap_testlib.RESTING_RADIANCE_LANES` :960-961,
+   `test_config_parity` :331-334 wave set + fail text, `test_radiance_peer` :186-189 (+ the
+   `golden/gpu.config.yaml` :802-873 peers re-capture in the landing round),
+   `test_flashnext_blast_radius` :216-218 carve tuples, `test_strata_wiring` (verify gpu-ai carries
+   NO new hop).
+9. **`tests/pipeline-models/surface.sh`** — M9 LANES :1482-1494, CTX_BY_ROW :1507-1509, census
+   :1562, ACCEPTED_LOW_TIES :1606-1619, NAMED_NO_CHEAP_QUEUE :1646-1647, teeth targets :1699-1735,
+   the frozen base :1045-1057 + wantAdded :1057 (RE-FREEZE), the evidence/floor loops :1809-1826,
+   shadow + serving ids :1909-1928, the ok/fail literals :1742/:1941; **M8's CTX_BY_ROW :937-944
+   check**; then `.rulesync/skills/pipeline-models/SKILL.md` (:45-48, :62-66) + `rulesync generate`
+   so the `.opencode/skills` twin lands in the same commit.
+10. **`tests/notes/radiance-roster.sh`** (:10-11, :38-45, Q9_PAIRS :125, pool_by_lane :178-181,
+    Q9 dict :196-215, loop :251-253, T1 names :371-382, T2 ok :391, T5 tuples :523-528 + :546/:594)
+    and **`tests/services/radiance-relocation.sh`** (p1 want :66-73 + :87 text, TABLE :198-228,
+    POOL_BY_LANE :235-237, ctx legs :264-280, p8 want :412 + loop :420-421, ok lines).
+11. **`.github/workflows/radiance-render-tests.yaml`** — the eighth extraction+render step pair after
+    :127 (paths untouched).
+12. **`.agents/notes/radiance-multi-instance-roster.md`** (:1, :35-43, table row after :76, the
+    co-boot table :119-142, memory math :155-171, ladder/tie paragraph :296-314, never-default
+    :317) and **`.agents/notes/radiance-on-target-acceptance.md`** (:443-451 claimant count, the
+    q435 boot-expectation list ride — a NEW per-lane receipt section, the Step-0 six-point shape).
+13. **`charts/radiance/Chart.yaml`** version byte: UNTOUCHED (CI credit law); `appVersion` already
+    2.6.0 (D39) — no change unless the owner bumps again.
+
+### OPEN FOR OWNER
+
+**(A) Q4 — the ladder option (pick one):**
+- **O1 APPEND-NAMED 2/0/0 (RECOMMENDED)** — the only shape that adds a trio WITHOUT moving a landed
+  row; widens the dated NAMED no-cheap-queue amendment to three lanes; ACCEPTED_LOW_TIES 7 → 11
+  pairwise pairs; rows 21 → 24; the frozen base re-freezes with `wantAdded` EMPTY.
+- O2 RE-RANK-PARKED — q435 takes long-context's rung 3, lc demotes to 2: same cost **plus** a
+  re-argument of "the ladder grows downward, ranks are never stolen" (D19/D11) around a row that has
+  already shipped.
+- O3 FREE-1-APPEND — demote q27-i4r 5/1/0 → 5/0/0 (joins the named set, its peer floor follows
+  1→0) so q435 can be a STRICT 2/1/0; the most bytes, and it costs a resting lane's default class.
+- (UNROUTED-FIRST is recorded as REJECTED by the owner, DECISIONS:957-959 — listed for completeness.)
+
+**(B) Q5 — the requests choice:** **16Gi requests / 40Gi limits RECOMMENDED** (the honest floor at
+tier 8192: tier 8 + store ~3 + anon 1-5 ≈ 12-16, and it schedules with 14.05 GiB of node margin on
+the ONLY face that exists — lc 120 + q435 R + co-tenants 22.60 = 142.60 + R, because q27 and q435
+ contend the ONE-card W7900 and can never co-schedule). 8Gi/10Gi also SCHEDULE but book the node
+BELOW the pod's own class; 20Gi/40Gi (trio-symmetric) schedules; 40/40 does NOT (182.60 — Pending,
+the D36 class). Limits stay 40Gi in every case (the PIN law needs it). Confirm: requests 8 | 10 | 16
+| 20 and cpu 8 (fleet-uniform) — note cpu requests already read 24.94 of 28 with q27 up, so the
+scale-q27-DOWN act is a scheduling prerequisite for this lane, not a KV courtesy.
+
+**(B2) Q5 — a live state the brief did not carry:** q27 is UP right now (1 replica, 20Gi/40Gi,
+CrashLoopBackOff on the plane class — §D40-LIVE). Owner call: scale it to 0 before the q435 lane is
+brought up (the switch law), and decide whether the q27 df2 failure gates the q435 df2 lane's
+authoring at all (item E below).
+
+**(C) Q6 — the seqs cap:** **author `RADIANCE_MAX_NUM_SEQS "2"` (RECOMMENDED)** — VRAM slack ~23.2
+GiB ÷ ~12.3 GiB per full 1M window = 1.8-1.9, so 2 is the honest worst case and the engine's own
+queue (auto `--max-queued-requests` = 8×seqs = 16) holds the waiters without refusals; 3 would
+author a 37 GiB worst case the card cannot hold (the D34 saturation class the owner ruled against in
+D37/D38) and would need an `ACCEPTED_SHORTFALL` floor keyed to this lane (receipt_gate.py:157-176 —
+today EXACTLY {long-context}); 8 (composing the fallback) authors nothing and admits a 150 KiB-class
+worst case on a 23 GiB pool. Also decide the two adjacent 1M-face terms with it:
+`PREFIX_CACHE_MIB 8192` (parking) vs `KV_RESIDENT` (streaming) — mutually exclusive on this engine.
+
+**(D) Q2 follow-up (needs research, NOT owner-side):** whether the qwen4 arch reads the PLE table at
+19.07 GiB under `ngram-placement: disk` exactly the way flash does (the 80 MiB row-cache constant and
+the O_DIRECT path are FLASH-pack source reads — RESEARCH Round 5 [libavx/avx_ngram.cpp], pinned at
+v2.4.1/v2.6.0 for the flash family). If the q435 disk placement instead lands the table in page
+cache, the host model in §Q5 gains ~19 GiB and the requests floor moves with it. The first boot's
+`I placement:` line is the cheap receipt; a source read at v2.6.0 for `qwen4exp_fp8`'s ngram path is
+the research leg. → `needs-research: yes`, routed to `agent-research`.
+
+**(E) §D40-LIVE (needs research, decisive for the lane's premise):** the q27 df2 pack STILL refuses
+on 2.6.0 on this exact card (`shape this kernel does not serve`, `dflash.*` 2-plane vs host
+`avx_gemm_nt_q`, `abi/rad_planes.h`) — so the question is whether 2.6.0's **libr3d / libgeneric**
+rows join planes for the DFlash2 drafter on gfx1100 at all, or whether the refusal is a
+qwen35-arch/w8a8-path particular. Every published ladder file is `*-df2.rad`, so the eighth lane
+inherits the same drafter class. If the answer is "no rows on gfx1100", the q435 lane must ship
+either with the drafter off (an untested shape — the pack ships it IN-PACK, so "off" may not be an
+authorable state) or the premise "the W7900 pool hosts a df2 TP1 lane" returns to the owner.
+→ `needs-research: yes`: read `abi/rad_planes.h`, the libr3d/libgeneric row tables and
+`arch/qwen4exp_fp8`'s drafter path at tag v2.6.0. Owner-free alternative: one hand-rendered pod on
+the q435 block BEFORE any fleet byte lands (the Q6 compute-and-go discipline).
+
+Scout hygiene notes: this section is the ONLY write (annotate-never-rewrite everywhere else);
+git used read-only (`log`/`status`/`merge-base`); MCP probes were `resources_list`/`pods_get`/
+`pods_log`/`nodes_stats_summary`/`query_prometheus` only — no admin surface, no exec; live stamps:
+node/pod reads 2026-12-08 ~09:3xZ UTC, TSDB instants same window, HF tree API + README fetched today
+(the only two web reads).
+

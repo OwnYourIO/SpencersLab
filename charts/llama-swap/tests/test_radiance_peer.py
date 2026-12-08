@@ -170,9 +170,10 @@ def test_t3_golden_relocation_shapes():
     """cf-160 C02 AC2/AC8 golden halves (era: cf-radiance C05 + the U-6
     six-peer gpu-ai capture — CLOSED by the relocation; cf-161 C03 re-freezes
     the gpu shape again): gpu-ai's golden peers collapse to the strata hop
-    alone; gpu's golden carries the EIGHT-key subtree (seven radiance hops —
+    alone; gpu's golden carries the NINE-key subtree (eight radiance hops —
     the four relocated, cf-161's rebased radiance-q27-i4r, the rework round's
-    radiance-i4r, and C04's radiance-long-context — plus strata), and the
+    radiance-i4r, C04's radiance-long-context and the D40 boot-now radiance-q435 —
+    plus strata), and the
     i4r hop's floor byte at the routed 0 (the golden equals the peers block
     after the C04 flip — AC6). The capture update rides the landing round as
     this leg's paired obligation, per TEST_SPEC §1 (never a dev edit):
@@ -183,10 +184,14 @@ def test_t3_golden_relocation_shapes():
     goldens land in one wave."""
     gpu_golden = L.golden_config("gpu")
     gp = _peers(gpu_golden)
-    assert set(gp) == {"radiance", "radiance-q27", "radiance-flash-tp1", "radiance-q27-tp2",
-                       "radiance-q27-i4r", "radiance-i4r", "radiance-long-context", "strata"}, (
-        f"cf-160 C02 / cf-161 C03+C04: golden/gpu peers keys {sorted(gp)} — gpu's golden is not yet "
-        "the eight-peer capture (seven radiance + strata); re-capture rides the landing round"
+    # [2026-12-08 cf-161 D40, dated: NINE keys — eight radiance hops + strata.
+    # The set is derived from the testlib's evidenced-lane tuple so the landing
+    # round that adds a lane cannot leave this literal behind, and the q435 block
+    # below proves the added bytes are ITS evidence, not a copy of a sibling's.]
+    assert set(gp) == {"radiance", "radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES) | {
+        "radiance-flash-tp1", "radiance-q27-tp2"}, (
+        f"cf-160 C02 / cf-161 C03+C04+D40: golden/gpu peers keys {sorted(gp)} — gpu's golden is not yet "
+        "the nine-peer capture (eight radiance + strata); re-capture rides the landing round"
     )
     ai_golden = L.golden_config("gpu-ai")
     ap = _peers(ai_golden)
@@ -211,8 +216,7 @@ def test_t3_golden_relocation_shapes():
         "cf-160 C02 T3: the golden's radiance-q27 block is not ITS OWN evidence-sanctioned shape "
         "(D13 per-key; floor 4, no /v1, no apiKey)"
     )
-    for lane in ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-i4r",
-                 "radiance-long-context"):
+    for lane in L.EVIDENCED_RADIANCE_LANES:
         ev_lane = L.radiance_lane_peers_evidence(lane)
         assert gp[lane] == L.expected_radiance_lane_peer(ev_lane, gp[lane].get("models")), (
             f"cf-160 C02 T3: the golden's {lane} block is not ITS OWN evidence-sanctioned shape "

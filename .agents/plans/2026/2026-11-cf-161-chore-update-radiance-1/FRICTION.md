@@ -231,3 +231,31 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
 - [coord D38, 2026-12-06, STORM ATTRITION]: harness storms cancelled five TEST dispatches in a row — and the cancel-notices proved UNRELIABLE: ses_db2095c7b reported cancelled, later RESURRECTED and returned the DONE hand-back, while ses_db208dd1 never reported at all. Laws: (1) on any cancel-notice, git status the tree BEFORE relaunching — zero-write death and partial-write death need different responses; (2) write every relaunch brief ADOPT-FIRST ("verify at the bytes, complete only gaps, one file at a time") so a kill mid-run leaves an adoptable disk state — this made five deaths cost zero work; (3) late DONEs arriving after a cancel are valid if their claims byte-verify — the reviewer's independent md5 baselines settled attribution.
 - [coord D38, 2026-12-06, MACHINE-BUS HYGIENE]: hand-editing STATE.json three times in a rotating-permission session produced TWO trailing-comma slips and one UNESCAPED inner-quote defect (`DECISIONS "D38 DECIDED"` inside a JSON string) — my own python parse attempt was permission-denied, so the defects shipped until the reviewer ran json.load as its step 1 and filed BLOCKER-1. Laws: (1) after ANY hand-edit of STATE.json, get a machine parse before relying on it — if the coord shell cannot run python, the very next lane dispatch carries a parse-check instruction; (2) never place double quotes inside JSON string values — use single quotes for quoted section names; (3) reviewer-run json.load on STATE stays a standing review step for wave R1s.
 - [review D38, 2026-12-06, CLAIM-DISCIPLINE WORKS]: the masked-guard FRICTION candidate the coord logged (guards printing FAIL: then exiting rc0) did NOT reproduce under the reviewer's forced-self-abort re-test (rc 1 correct, `fail()` is `exit 1`) — the candidate died before entering the log as law, exactly the cite-and-retest bar. Bonus catch: a harness grep-PREVIEW glitch showed a stale byte value (`16384` where sed/cat -A/live-import all read `30720`) — re-read exact bytes, never trust one preview channel (adopted by the stood-down lane's own record).
+- [coord D40, 2026-12-08, DISPATCH-CLASS ROSTER]: three `agent-dev-local` launches answered plain `Permission denied: subagent` before the cause was read — the `-pr` class coord session ships a CLASS-GATED subagent roster (its available list carries `agent-dev-pr`/`code-pr`, NOT `agent-dev-local`; #182's landing lane was the same `agent-dev-pr`), so the refusal was a class mismatch, not churn. Law: when a subagent launch is refused with no reason, check the session's AVAILABLE-subagent list BEFORE retrying; the `-pr`-class `agent-dev-pr` keeps the no-commits law identical (coord stays sole committer), so the wave brief is unchanged except the agent name.
+- [dev D40, 2026-12-08, RC-CAPTURE TRAP]: a guard loop printed `echo "$(basename $g) rc=$?"` — the command substitution runs FIRST and resets `$?`, so a genuinely-failing guard (radiance-relocation rc 1) reported rc=0. Law: capture `rc=$?` on its own line immediately after the command, before ANY substitution in the message; the lane re-ran and caught the real rc.
+- [dev D40-fix, 2026-12-08, WORKTREE TOOLBOX DEGRADATION]: in this worktree the edit tool answered `Permission denied` on every repo path for one whole lane (writes to /tmp succeeded), and the guard scripts are mode 0644 so a bare-path run answers rc 126 — invoke them as `bash <path>`. Law: when edit is denied repo-wide, fall back to anchor-checked scripts (single-hit assertion per site, then ast.parse / yaml.safe_load / json.loads re-validation after every pass — the D33 'never trust replace chains blind' gate); when a guard answers 126, suspect the mode before suspecting the wave.
+- [test D40 wave, 2026-12-08, three records]: (1) **a comment can forge an
+  authorship**: three legs asked "does this lane author env X?" with a
+  block-text substring read, and the eighth lane's ABSENCES paragraph (it names
+  rope/seqs/placement to say they are absent) made every one of them answer YES —
+  the rope-authorship leg reddened, and the two others (the receipt-gate fixture's
+  rope direction, the rope-absence skip) would have gone FAIL-OPEN: a lane that
+  authors nothing would print ROPE_OK, and a lane with no rope would be exempted
+  from the no-rope-leaf check. Law: authorship questions read the PARSED env
+  (`radiance_testlib.lane_authored_env_names`), never a text scan of a block that
+  is full of prose about what the lane does not do. (2) **a machine witness with
+  no flags binds nothing**: the boot note's T2 compared the fenced block's flag
+  multiset against the composed vector, but since the rad-yaml transport the only
+  flag is `--config` — every real serve byte (pack path, tp, ctx, kv, tier, ttl)
+  moved into the rendered-config witness where no leg read it, so the owner's pack
+  swap sat in the note as present-tense prose naming a retired pack while the
+  guard stayed green for three rounds. Law: when a transport moves bytes out of a
+  shape a leg reads, the LEG moves too; the re-pin added the config-equality arm
+  plus a planted-pack tooth, and the tooth was proven against a stale-path copy.
+  (3) **presentation vs authority**: the v4 pack's exact quotient is 27.58 GiB
+  while every D40 surface (RESEARCH O2, the values rider, the roster note) quotes
+  27.59. The byte constant stays the authority and the ledger leg now accepts the
+  size in either unit within 0.01 GiB — the drift is recorded as a DEV-prose nit
+  for the owner instead of being smuggled in as a second authority or papered
+  over by a loose needle (the retired 28.76 / 18.05 pairs still refuse by 1.18 /
+  9.53 GiB).

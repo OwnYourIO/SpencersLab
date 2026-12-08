@@ -398,14 +398,37 @@ Q27_SERVED_ID = "qwen3.8-27b-radiance"       # honest-id law (D7 pattern): the s
 # the "DFlash2 head ships inside the .rad" property (services note :1749
 # carries onto the replacement). Size + LFS sha REGISTRY-GROUNDED 2026-11-30
 # (HF tree API, LFS pointer of qwen3.8-27b-iq8r-dflash.rad) — never invented.
-Q27_MODEL_PATH = "/models/radiance/qwen3.8-27b-iq8r-dflash.rad"   # the chart's model dir idiom;
+# [2026-12-08 cf-161 D40 — PACK SWAP BY OWNER RULING ("go straight to O2"),
+# dated, annotate never rewrite]: radiance-q27 retargets to the ladder's iq8r
+# RUNG — qwen3.8-27b-iq8r-v4.rad, the v4 recipe that merges the DFlash2 drafter
+# as OCP-MXFP4 (RESEARCH ROUND 7/8: the old iq8r-dflash file's 16-level table-
+# codebook drafter has no join layout on any host/device kernel 2.6.0 ships, so
+# it cannot boot anywhere; the v4 rung is the fix). The four pack bytes move
+# TOGETHER (modelPath, env RADIANCE_MODEL_PATH, radianceFetch.url, radianceFetch.
+# lfsSha) or the dual-edit legs redden. SIBLING LANES: radiance-q27-tp2 and
+# radiance-q27-i4r keep the RETIRED iq8r-dflash file UNTOUCHED by this ruling
+# (owner: a trio move rides one later wave; U-53's same-file TP2 A/B stays
+# owner-optional) — so the family now serves TWO packs and the shared pack
+# constant splits: the Q27_* set below is the q27 lane's OWN (v4) pack, and
+# Q27_DFLASH_* below is the retired file the two TP2 siblings still serve.
+Q27_MODEL_PATH = "/models/radiance/qwen3.8-27b-iq8r-v4.rad"   # the chart's model dir idiom;
 #                                             # the anchor trap runs in REVERSE here: the
 #                                             # overlay carries the path LITERALLY
-Q27_PACK_REPO = "StillDeadcode/qwen3.8-27b-iq8r-dflash"
-Q27_PACK_FILE = "qwen3.8-27b-iq8r-dflash.rad"
-Q27_PACK_BYTES = 30_876_340_224              # ~28.76 GiB (registry-grounded, see above)
-Q27_PACK_LFS_SHA = "9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc"
+Q27_PACK_REPO = "StillDeadcode/qwen3.8-27b-iqr-v4"
+Q27_PACK_FILE = "qwen3.8-27b-iq8r-v4.rad"
+Q27_PACK_BYTES = 29_618_270_208              # ~27.58 GiB (exact quotient; HF tree API)
+Q27_PACK_LFS_SHA = "474cb9fc49714a56455a26c0ab3049bd029dc1abae31e4eb9cc66026f0edf04d"
 Q27_PACK_URL = f"https://huggingface.co/{Q27_PACK_REPO}/resolve/main/{Q27_PACK_FILE}"
+
+# The retired iq8r-dflash file: still SERVED by radiance-q27-tp2 and radiance-
+# q27-i4r (their pack bytes are UNCHANGED by the D40 ruling — owner, 2026-12-08).
+# This is the q27 lane's OWN retired ledger kept live as the TP2 siblings'
+# single source; a later trio move retires it to REFUSED_PACKS with its ruling.
+Q27_DFLASH_MODEL_PATH = "/models/radiance/qwen3.8-27b-iq8r-dflash.rad"
+Q27_DFLASH_PACK_REPO = "StillDeadcode/qwen3.8-27b-iq8r-dflash"
+Q27_DFLASH_PACK_FILE = "qwen3.8-27b-iq8r-dflash.rad"
+Q27_DFLASH_PACK_BYTES = 30_876_340_224       # ~28.76 GiB (registry-grounded, D35 era)
+Q27_DFLASH_PACK_LFS_SHA = "9388f4c0d1a050b1254f5a9c0e47b7fbf753248792a29b5072f9698957badfcc"
 
 # The D54-ratified serving profile (owner recipe MINUS the --api-key rider —
 # D54(2) keyless; host normalized to the lane's `::` idiom — plan OQ-15
@@ -579,6 +602,14 @@ Q9_PAIR_TABLE = {
     # Q27_I4R_MEMORY (test_d10/receipt_gate) folds here; today's bytes are the
     # uniform 40Gi pair, the D39-amendment split rides the micro-lane.]
     "radiance-q27-i4r": (Q27_REQUEST, Q27_MEMORY),
+    # [2026-12-08 cf-161 D40, dated: the eighth lane joins with its OWN ruled
+    # Burstable pair — requests 24Gi (the lane's reservation: 16 GiB park tier +
+    # the engine-auto slot store + engine anon) beside the 40Gi cgroup ceiling
+    # (owner option A, the shape D39-B set for the 27B trio). The literals mirror
+    # Q435_MEMORY_REQUEST / Q435_MEMORY_LIMIT in the q435 constant block below;
+    # the anti-drift import cross-check (receipt_gate _HELD_BAND + test_d10)
+    # binds this row to those constants. The claim pair stays EQUAL 1/1.]
+    "radiance-q435": ("24Gi", "40Gi"),
 }
 Q27_CATALOG_PRIOS = {   # OQ-16 approved: each STRICTLY below fn's 9/5/1,
     "urgent": 8,        # higher-wins polarity NOT inverted, fn rows
@@ -1216,6 +1247,86 @@ LONGCTX_PEERS_EVIDENCE = (
 )
 LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, same kv, different ctx
 
+# --- cf-161 D40: the EIGHTH release (radiance-q435) -----------------------------
+# The owner-ruled boot-now lane (DECISIONS D40, 2026-12-08): Qwen4-35B-A3B on
+# the single-card W7900 pool, iq4r-v4 rung, native 1M window with NO rotary
+# override, the family 16384 park tier, disk ngram (the 19.07 GiB PLE table
+# streams through a bounded O_DIRECT row cache, so it carries NO host-RSS term),
+# spec depth 2. seqs is UNAUTHORED because the owner's 8 IS the FORM fallback
+# (ENV_DEFAULTED/D-20 — a fallback-equal byte would pin the lane if the chart
+# fallback ever moves). replicas 1 is the one owner boot-now exception to the
+# resting-lane law, and it is the fleet's exception, NOT a new default (the
+# resting-lane law is unchanged for every future lane).
+Q435_APP_NAME = "radiance-q435"
+Q435_RELEASE = CLUSTER + "-" + Q435_APP_NAME
+Q435_SERVED_ID = "qwen4-35b-radiance"
+Q435_MODEL_PATH = "/models/radiance/qwen4-35b-a3b-iq4r-v4-df2.rad"   # the ruled iq4r rung
+Q435_PACK_REPO = "StillDeadcode/qwen4-35b-a3b-iqr-v4"
+Q435_PACK_FILE = "qwen4-35b-a3b-iq4r-v4-df2.rad"
+Q435_PACK_BYTES = 43_512_446_976             # 40.52 GiB (HF tree API read 2026-12-08)
+Q435_PACK_LFS_SHA = "22a77600f3848e6697bef8ca68754bc30a5f8e51a539c4a38ae07a61c35d2c43"
+Q435_PACK_URL = f"https://huggingface.co/{Q435_PACK_REPO}/resolve/main/{Q435_PACK_FILE}"
+Q435_PACK = (Q435_MODEL_PATH, Q435_PACK_REPO, Q435_PACK_BYTES, Q435_PACK_LFS_SHA)
+Q435_KV_DTYPE = "i8"                         # the pack card's own serve example (required input)
+Q435_CTX = 1048576                           # the native 1M window — the family's SECOND ctx divergence
+Q435_TP = "1"                                # single W7900, EQUALS the pod claim (cross-channel law)
+Q435_CLAIM_COUNT = "1"                       # one of the one-card W7900 pool
+Q435_NGRAM_PLACEMENT = "disk"                # the bounded row-cache posture (RESEARCH ROUND 8)
+Q435_PREFIX_CACHE_MIB = "16384"             # the family figure by ruling (fn/i4r/q27 trio keep it)
+Q435_PREFIX_CACHE_TTL = "0"                 # the fleet-wide retention era (D26)
+Q435_NUM_SPECULATIVE_TOKENS = "2"           # upstream's dated single-card ruling (RESEARCH [S3]); U-46 open
+# NO seqs byte: RADIANCE_MAX_NUM_SEQS is UNAUTHORED because 8 IS the fallback.
+Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: owner option A —
+#                        # the requests face reserves this lane's own class (tier 16 + the engine-
+#                        # auto slot store + engine anon, order 20-24 GiB); Burstable BY RULING,
+#                        # the shape D39-B set for the 27B trio. SCHEDULABILITY binds: 120 (lc) +
+#                        # 24 + 22.60 co-tenants = 166.60 <= 172.65; a 40Gi request would sum
+#                        # 182.60 and Pend (the D36 class).]
+Q435_MEMORY_LIMIT = "40Gi"                   # the cgroup ceiling — keeps the >= 4 GiB PIN-law slack
+Q435_REPLICAS = 1                            # [2026-12-08 cf-161 D40, dated: the boot-now ruling —
+#                        # replicas 1 from the first sync: the fleet's first LANDING COMMIT to
+#                        # carry 1 (D29 and D35 raised existing lanes 0 -> 1 by ruling, in a
+#                        # later commit). The resting-lane law YIELDS to this one dated exception
+#                        # (the w7900 pool alternation with radiance-q27 is what makes it safe).]
+Q435_PEER_FLOOR = 0                          # the ruled trio's default rung (named 2/0/0, ladder O1)
+Q435_CATALOG_PRIOS = {"urgent": 2, "default": 0, "low": 0}   # the THIRD named no-cheap-queue trio
+Q435_ROSTER = {"namespace": "default", "ServerSideApply": "false", "chart": "radiance"}
+Q435_PEER_URL = f"http://{Q435_RELEASE}.default.svc.cluster.local:8000"   # NO /v1
+Q435_PEERS_EVIDENCE = (
+    REPO_ROOT / "charts" / "llama-swap" / "tests" / "evidence" / "radiance-q435-peers-expected.yaml"
+)
+
+
+def q435_profile() -> dict:
+    """The eighth lane's ruled profile, DERIVED from fn's FULL_PROFILE by
+    EXACTLY the authored deltas this lane carries (no smuggled per-lane arm):
+    TP 2->1 (one W7900, no tp-wire — one card splits nothing), the iq4r-v4 pack,
+    the native 1M window, the lane's own served id, and — the three OPTIONAL
+    leaves this lane authors that fn shares the value of by coincidence, listed
+    so the fold sees them: ngram-placement disk (fn disk too — same value, NOT a
+    delta), prefix-cache-mib 16384 (fn 16384 — same, NOT a delta), and the two
+    GENUINE value deltas over fn are --num-speculative-tokens 3->2 and the model
+    pack/ctx/id identity. The expert family (placement, host-pool, gpu-headroom,
+    max-num-batched-tokens, checkpoint-interval) is ABSENT — at TP1 iq4r the
+    routed experts sit inside the resident weights, so no host tier to size; a
+    byte here would be the inert-lever class the suite refuses. seqs is NOT in
+    this dict: the lane authors no env and composes the fallback 8 through the
+    FORM, the ENV_DEFAULTED/D-20 law."""
+    return {
+        "--model": Q435_MODEL_PATH,
+        "--port": "8000",
+        "--host": "::",
+        "--tp": Q435_TP,
+        "--max-model-len": str(Q435_CTX),
+        "--max-num-seqs": MAX_NUM_SEQS_DEFAULT,   # fallback 8, composed — no env authored
+        "--kv-cache-dtype": Q435_KV_DTYPE,
+        "--prefix-cache-mib": Q435_PREFIX_CACHE_MIB,
+        "--prefix-cache-ttl": Q435_PREFIX_CACHE_TTL,
+        "--ngram-placement": Q435_NGRAM_PLACEMENT,
+        "--num-speculative-tokens": Q435_NUM_SPECULATIVE_TOKENS,
+        "--served-model-name": Q435_SERVED_ID,
+    }
+
 # The KV dtype vocabulary (RESEARCH §4, 2.4.1): accepted for our families and
 # refused. The refused set is a BAN list for rendered configs AND chart bytes;
 # the accepted set is what the i4r acceptance spec may name.
@@ -1264,7 +1375,13 @@ LANES = {
         "roster": Q27_TP2_ROSTER,
         "peer_url": Q27_TP2_PEER_URL,
         "evidence": Q27_TP2_PEERS_EVIDENCE,
-        "pack": (Q27_MODEL_PATH, Q27_PACK_REPO, Q27_PACK_BYTES, Q27_PACK_LFS_SHA),
+        # [2026-12-08 cf-161 D40, dated: this TP2 sibling keeps the RETIRED
+        # iq8r-dflash pack — the q27 pack swap moved radiance-q27 to iq8r-v4 but
+        # the ruling leaves -tp2/-i4r untouched (a trio move is one later wave).
+        # So this lane's pack tuple is the retained dflash set, NOT the q27
+        # lane's now-v4 Q27_* pack constants.]
+        "pack": (Q27_DFLASH_MODEL_PATH, Q27_DFLASH_PACK_REPO,
+                 Q27_DFLASH_PACK_BYTES, Q27_DFLASH_PACK_LFS_SHA),
         "resting": True,
     },
     Q27_I4R_APP_NAME: {
@@ -1278,10 +1395,12 @@ LANES = {
         "roster": Q27_I4R_ROSTER,
         "peer_url": Q27_I4R_PEER_URL,
         "evidence": Q27_I4R_PEERS_EVIDENCE,
-        # pack-shared with its q27 siblings (D-4 carries): the same
-        # iq8r-dflash pack on one PVC, marker-skip makes a co-boot a
-        # no-download — not a new pack.
-        "pack": (Q27_MODEL_PATH, Q27_PACK_REPO, Q27_PACK_BYTES, Q27_PACK_LFS_SHA),
+        # pack-shared with its q27-TP2 sibling (D-4 carries): the same
+        # RETIRED iq8r-dflash pack on one PVC, marker-skip makes a co-boot a
+        # no-download — not a new pack. The q27 lane moved to iq8r-v4 (D40);
+        # these two TP2 siblings stay on dflash by ruling.
+        "pack": (Q27_DFLASH_MODEL_PATH, Q27_DFLASH_PACK_REPO,
+                 Q27_DFLASH_PACK_BYTES, Q27_DFLASH_PACK_LFS_SHA),
         "resting": True,
     },
     I4R_APP_NAME: {
@@ -1333,6 +1452,28 @@ LANES = {
         # to this lane (replicas 0 -> 1); the D35 generic-route home.
         "resting": False,
     },
+    Q435_APP_NAME: {
+        "release": Q435_RELEASE,
+        "ctx": Q435_CTX,
+        "served_id": Q435_SERVED_ID,
+        "memory": Q435_MEMORY_LIMIT,        # the ceiling face (a SPLIT pair; the request
+        #                        # face is Q435_MEMORY_REQUEST, riding Q9_PAIR_TABLE — per-side
+        #                        # legs derive, never this scalar on the request face)
+        "claim": Q435_CLAIM_COUNT,
+        "floor": Q435_PEER_FLOOR,
+        "prios": Q435_CATALOG_PRIOS,
+        "roster": Q435_ROSTER,
+        "peer_url": Q435_PEER_URL,
+        "evidence": Q435_PEERS_EVIDENCE,
+        "pack": Q435_PACK,                   # a NEW pack no sibling shares — a REAL fetch
+        # [2026-12-08 cf-161 D40, dated]: False — the owner boot-now ruling lands
+        # this lane at replicas 1 from the first sync, the fleet's first LANDING
+        # COMMIT to carry 1 BY RULING (D29 and D35 raised existing lanes 0 -> 1 in a
+        # later commit, never by a scale act). It is the one dated exception
+        # to the resting-lane law; the w7900 pool alternation with radiance-q27 is
+        # what makes it safe (q435 UP == q27 REST on the one card).
+        "resting": False,
+    },
 }
 NEW_LANE_NAMES = tuple(LANES)
 
@@ -1367,6 +1508,17 @@ D29_DEFAULT_REPLICAS = {
                                  # lane identity MOVED here (the D29 law itself
                                  # is PRESERVED: exactly ONE 110+-class lane
                                  # boots by default; the five-zero shape holds)
+    Q435_APP_NAME: 1,            # [2026-12-08 cf-161 D40, dated]: the owner
+                                 # BOOT-NOW ruling — replicas 1 from the first
+                                 # sync. This is the fleet's ONE dated exception
+                                 # to the resting-lane law, the first LANDING COMMIT
+                                 # to carry 1 BY RULING (long-context has carried 1 by
+                                 # ruling since D35, never by a scale act).
+                                 # It does NOT break the one-110+-class-boot law
+                                 # this dict encodes: q435 is a 24Gi-class lane
+                                 # on the w7900 pool, so the booted rows are one
+                                 # 110+-class (long-context) + one small-class
+                                 # boot-now — the shape leg derives the split.
 }
 
 # The AUTHORED kv input per lane (owner 2026-11-30): every lane passes its
@@ -1381,6 +1533,7 @@ LANE_KV_AUTHORED = {
     Q27_I4R_APP_NAME: Q27_I4R_KV_DTYPE,
     I4R_APP_NAME: I4R_KV_DTYPE,
     LONGCTX_APP_NAME: LONGCTX_KV_DTYPE,
+    Q435_APP_NAME: Q435_KV_DTYPE,   # [2026-12-08 cf-161 D40: the eighth lane authors i8]
 }
 ALL_LANE_NAMES = ("radiance", Q27_APP_NAME) + NEW_LANE_NAMES
 assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
@@ -1399,7 +1552,14 @@ assert set(LANE_KV_AUTHORED) == set(ALL_LANE_NAMES), (
 # the 1-card w7900 pool (at most one TP1 UP), and both TP1s off r9700 free
 # the two R9700 cards for the TP2 tier — the arithmetic C04's NOTES/roster
 # co-move states.
-TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME)
+# [2026-12-08 cf-161 D40, dated: q435 JOINS TP1_LANE_NAMES — a single-card
+# W7900 TP1 lane (claim 1, RADIANCE_TP 1). Every per-TP1 leg now reads it: the
+# M-bar loop, the kv-as-given loop (it authors i8), and the host-premise loop
+# (its block names the W7900 pool token + the 48 GB card figure). The boot-now
+# ruling makes q435 the ONE TP1 lane shipped at replicas 1 (the q27/resting TP1
+# lanes stay 0), so the "no W7900 lane marked up" leg names it as the dated
+# exception rather than a drift.]
+TP1_LANE_NAMES = (Q27_APP_NAME, FLASH_TP1_APP_NAME, Q435_APP_NAME)
 TP2_LANE_NAMES = ("radiance", Q27_TP2_APP_NAME, Q27_I4R_APP_NAME, I4R_APP_NAME,
                   LONGCTX_APP_NAME)
 LANE_POOL_CLAIM = {
@@ -1427,6 +1587,10 @@ LANE_CONTEXT = {
     # The first fleet divergence (D18: the depth lane's doubled window; the
     # anti-drift cross-pin below and the receipt block row carry the figure).
     LONGCTX_APP_NAME: LONGCTX_CTX,
+    # [2026-12-08 cf-161 D40, dated: the SECOND ctx divergence — the eighth
+    # lane's native 1M window (qwen4 is trained at 1048576, no rope override).
+    # A different-context lane is a ROW here, not a new law.]
+    Q435_APP_NAME: Q435_CTX,
 }
 # [cf-161 C01-minor2]: the registry's per-spec ctx and the LANE_CONTEXT row
 # are one fact stated twice — they must agree wherever both surfaces carry a
@@ -1471,6 +1635,37 @@ def lane_block(name: str) -> dict | None:
     if not SERVICE_VALUES.is_file():
         return None
     return yaml.safe_load(SERVICE_VALUES.read_text()).get(name)
+
+
+def _env_entries(node):
+    """Every {name, value} env entry anywhere under a parsed node — the lane's
+    env rides app-template controllers/containers paths that move, so the walk
+    is generic (the same shape receipt_gate uses for its M bar)."""
+    if isinstance(node, dict):
+        for key, val in node.items():
+            if key == "env" and isinstance(val, list):
+                for entry in val:
+                    if isinstance(entry, dict):
+                        yield entry
+            else:
+                yield from _env_entries(val)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _env_entries(item)
+
+
+def lane_authored_env_names(name: str) -> set[str]:
+    """The env token names this lane's parsed block ACTUALLY AUTHORS.
+    [2026-12-08 cf-161 D40, dated: the reason this exists as a helper is the
+    eighth lane — its ABSENCES paragraph names tokens it does not set (no rope,
+    no seqs, no placement), so a block-text substring read reports an absent env
+    as authored. Authorship is an env entry in the parsed document; naming an
+    absence in prose is not. Any "does this lane set X?" question goes through
+    here so the eighth lane's prose never fakes authorship again.]"""
+    block = lane_block(name)
+    if block is None:
+        return set()
+    return {e.get("name") for e in _env_entries(block) if e.get("name")}
 
 
 def lane_region_text(name: str) -> str:
@@ -1859,9 +2054,16 @@ def q27_tp2_profile() -> dict:
     (by derivation from Q27_PROFILE, now the fallback 8), no second literal;
     the retired U-6 child re-override trap (fp8v4 back to 8) is gone with the
     re-freeze — the i4r sibling changes ONLY kv + identity (q27_i4r_profile),
-    which is the owner's anti-duplication criterion."""
-    return {**Q27_PROFILE, "--tp": "2", "--tp-wire": "wht6",
-            "--served-model-name": Q27_TP2_SERVED_ID}
+    which is the owner's anti-duplication criterion.
+    [2026-12-08 cf-161 D40, dated — the pack SPLIT forces a model override here:
+    the D40 ruling retargets radiance-q27 to the iq8r-v4 file but leaves this
+    TP2 sibling on iq8r-dflash (a trio move is a later wave). The q27-tp2 model
+    can no longer ride the Q27_PROFILE --model by inheritance (that constant is
+    now the q27 lane's v4 pack); this lane authors its OWN model leaf = the
+    retained dflash pack. tp-wire/tp/served-id stay the only other deltas; the
+    -i4r sibling inherits the dflash model by derivation, unchanged.]"""
+    return {**Q27_PROFILE, "--model": Q27_DFLASH_MODEL_PATH, "--tp": "2",
+            "--tp-wire": "wht6", "--served-model-name": Q27_TP2_SERVED_ID}
 
 
 def q27_i4r_profile() -> dict:
@@ -1968,6 +2170,7 @@ COMPOSITION_LANES = {
     Q27_I4R_APP_NAME: (q27_i4r_profile, lambda: render_lane(Q27_I4R_APP_NAME)[0]),
     I4R_APP_NAME: (i4r_profile, lambda: render_lane(I4R_APP_NAME)[0]),
     LONGCTX_APP_NAME: (longctx_profile, lambda: render_lane(LONGCTX_APP_NAME)[0]),
+    Q435_APP_NAME: (q435_profile, lambda: render_lane(Q435_APP_NAME)[0]),
 }
 
 
@@ -2181,16 +2384,21 @@ def all_ruled_profiles() -> tuple:
     """Every lane's ruled profile — the cheap-fake ban scans the union so a
     carrier cannot restate a SIBLING's values to fake the compose."""
     return (FULL_PROFILE, Q27_PROFILE, flash_tp1_profile(), q27_tp2_profile(),
-            q27_i4r_profile(), i4r_profile(), longctx_profile())
+            q27_i4r_profile(), i4r_profile(), longctx_profile(), q435_profile())
 
 
 # Identities no serve-FORM byte (or comment) may carry: the FORM renders paths
 # and ids from env, so one literal here is a lane pinned into the chart.
 # [cf-161: the pack identities gained the RETIRED pack file names — a FORM that
 # still names a startup-refused pack is the boot-killer RESEARCH §5 records].
+# [2026-12-08 cf-161 D40, dated: the eighth lane's served id + the iq8r-v4 pack
+# path join the ban — a FORM carrying qwen4-35b-radiance or the q435 model path
+# is a lane pinned into the mechanism (D35 teeth); the iq8r-dflash path the two
+# TP2 siblings still serve is Q27_DFLASH_MODEL_PATH, not a FORM byte either.]
 LANE_IDENTITY_LITERALS = (MODEL_PATH, Q27_MODEL_PATH, SERVED_ID, Q27_SERVED_ID,
                           FLASH_TP1_SERVED_ID, Q27_TP2_SERVED_ID, Q27_I4R_SERVED_ID,
-                          I4R_SERVED_ID, LONGCTX_SERVED_ID)
+                          I4R_SERVED_ID, LONGCTX_SERVED_ID,
+                          Q435_MODEL_PATH, Q435_SERVED_ID, Q27_DFLASH_MODEL_PATH)
 REFUSED_PACK_LITERALS = REFUSED_PACKS + tuple(f"{p}.rad" for p in REFUSED_PACKS)
 
 
@@ -2408,8 +2616,23 @@ FLASH_PAIR_LAW = {
     # pair joins the data at C04 so ONE generalized leg
     # walks every sibling pair — the set stays DATA, never an `if lane ==`
     # branch, and a fifth leaf on any pair still reddens.
-    (Q27_APP_NAME, Q27_TP2_APP_NAME): {"value_leaves": {"tp"},
-                                       "added_leaves": {"tp-wire"}, "authored": 3},
+    (Q27_APP_NAME, Q27_TP2_APP_NAME): {"value_leaves": {"tp", "model"},
+                                       "added_leaves": {"tp-wire"}, "authored": 4,
+                                       # [2026-12-08 cf-161 D40, dated — the pair-
+                                       # law DATA moves because ONE member moved:
+                                       # the owner pack swap retargets radiance-q27
+                                       # to the iq8r-v4 file while radiance-q27-tp2
+                                       # keeps the iq8r-dflash file (the ruling
+                                       # names the q27 block; the trio move is a
+                                       # later wave). So the rendered --model leaf
+                                       # is now a genuine value delta for this pair
+                                       # — the model joins value_leaves and authored
+                                       # moves 3 -> 4 (moved {tp, model} + added
+                                       # {tp-wire} + folded identity). This is DATA
+                                       # (the pair genuinely differs on model now),
+                                       # not a weakened check: a planted ctx or kv
+                                       # move is still outside this declared set.]
+                                       },
     # [2026-12-02 owner ruling, dated]: the lane authors RADIANCE_MAX_NUM_SEQS
     # 12, 20 since [2026-12-03, D26: the session-cap ruling], so max-num-seqs
     # joins this pair's value leaves and the authored

@@ -58,6 +58,12 @@ NEW_TRIOS = {
                        R.I4R_CATALOG_PRIOS["low"]), R.I4R_CTX),
     R.LONGCTX_SERVED_ID: ((R.LONGCTX_CATALOG_PRIOS["urgent"], R.LONGCTX_CATALOG_PRIOS["default"],
                            R.LONGCTX_CATALOG_PRIOS["low"]), R.LONGCTX_CTX),
+    # [2026-12-08 cf-161 D40, dated: the eighth trio — the q435 lane, rungs
+    # 2/0/0 (the THIRD named no-cheap-queue lane, ladder option O1) at the
+    # native 1M ctx (1048576, the family's SECOND ctx divergence). The routed
+    # row count moves 21 -> 24.]
+    R.Q435_SERVED_ID: ((R.Q435_CATALOG_PRIOS["urgent"], R.Q435_CATALOG_PRIOS["default"],
+                        R.Q435_CATALOG_PRIOS["low"]), R.Q435_CTX),
 }
 
 
@@ -78,9 +84,13 @@ def _prio(entry: dict) -> int:
 
 
 def test_radiance_family_row_count_tracks_the_routed_state():
-    """15 today (five trios), 21 from C04 (seven) — and NEVER a state where
-    only one of the two new trios landed (D20: C04 lands SIX rows in one
-    commit; the count IS the delta's teeth beside surface.sh's M9 freeze)."""
+    """15 today (five trios), 21 from C04 (seven), 24 from D40 (eight) — and
+    NEVER a state where only one of a wave's trios landed (D20: C04 lands SIX rows
+    in one commit; the count IS the delta's teeth beside surface.sh's M9 freeze).
+    [2026-12-08 cf-161 D40, dated: the q435 trio (three rows) rides the D40 wave,
+    so the routed count is 21 + 3 = 24 once its served id is present; the
+    flash-pair half-landing guard (i4r/LONGCTX) is UNTOUCHED — q435 is its own
+    later wave, not part of the C04 pair-law.]"""
     rows = R.catalog_rows()
     fam = _family(rows)
     present = {served: all(k in rows for k in (served, served + "-urgent", served + "-low"))
@@ -89,7 +99,9 @@ def test_radiance_family_row_count_tracks_the_routed_state():
         f"half the flash family landed: {present} — C04 lands BOTH trios and the peer flip "
         "in one commit; the frozen delta bars half-moves"
     )
-    want = 21 if _routed(rows) else 15
+    # The count derives from the trios present: five landed + one trio per routed
+    # NEW_TRIOS entry (3 rows each). 15 unrouted, 21 from C04, 24 from D40.
+    want = len(BASE_IDS) * 3 + sum(3 for served, ok in present.items() if ok)
     assert len(fam) == want, (
         f"radiance family has {len(fam)} rows, want {want} in the current routed state "
         f"(new-row presence {present}); D20: the family has shipped non-negative rungs only"
@@ -145,12 +157,18 @@ def test_new_trio_rungs_and_per_trio_ctx_match_the_ruling():
 def _accepted_low_ties() -> set:
     """The M9 array, read from the surface that enforces it (tests/pipeline-
     models/surface.sh is the authority; reading it here makes the python leg
-    an equality, not a re-spelling)."""
+    an equality, not a re-spelling).
+    [2026-12-08 cf-161 D40, dated: the reader drops `//` comment lines before the
+    pair scan — a dated rider that spells a bracketed era tag (the house style)
+    was itself being read as an empty pair by the bracket walk. Comment lines
+    carry no pairs in any era, so skipping them is not a loosening: an omitted
+    PAIR still reddens, in this direction and in M9's.]"""
     text = (R.REPO_ROOT / "tests" / "pipeline-models" / "surface.sh").read_text()
     block = re.search(r"const ACCEPTED_LOW_TIES = \[(.*?)\];", text, re.DOTALL)
     assert block, "ACCEPTED_LOW_TIES array not found in tests/pipeline-models/surface.sh"
+    body = "\n".join(ln for ln in block.group(1).splitlines() if not ln.strip().startswith("//"))
     return {frozenset(re.findall(r"'([^']+)'", pair))
-            for pair in re.findall(r"\[([^\]]+)\]", block.group(1))}
+            for pair in re.findall(r"\[([^\]]+)\]", body)}
 
 
 def test_tie_set_equals_the_live_low_column_both_directions():
@@ -188,7 +206,12 @@ def test_default_column_named_zero_law():
     named lanes (AC5: "their 0s are the exception; every other lane's
     default is unique" — the two named rungs may share the floor)."""
     rows = R.catalog_rows()
-    named_zero = {R.I4R_SERVED_ID, R.LONGCTX_SERVED_ID}
+    named_zero = {R.I4R_SERVED_ID, R.LONGCTX_SERVED_ID, R.Q435_SERVED_ID}
+    # [2026-12-08 cf-161 D40, dated: the named no-cheap-queue set grows to THREE
+    # lanes — q435 joins with its ruled 2/0/0 (default == low == 0 by the dated
+    # amendment, the third named exception per owner ladder ruling O1, D18/Q1
+    # precedent). The law is unchanged: default collapses into low ONLY on the
+    # named lanes; an unnamed collapse still reddens.]
     collapse = []
     defaults = {}
     for served in list(LANDED_TRIO_RUNGS) + list(NEW_TRIOS):

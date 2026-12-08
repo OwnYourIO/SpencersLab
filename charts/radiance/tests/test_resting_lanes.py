@@ -55,6 +55,36 @@ helm_skip = pytest.mark.skipif(not _ok, reason=_reason)
 
 LANE_NAMES = R.NEW_LANE_NAMES
 
+
+def _lane_peers_hop_text(name: str) -> str:
+    """The peers.<name> hop block (the hop key line plus its header comment) of the
+    router section — the home of the card-alternation / loud-502-by-design sentence for
+    the boot-now lane. The lane subtree states the pod truth; the hop states the routing
+    truth, and the D40 boot-now lane carries its 502 law there (the alternation with
+    radiance-q27 on the one-card w7900 pool). Reads by content, never a site list."""
+    lines = R.SERVICE_VALUES.read_text().splitlines()
+    # The hop key lives under llama-swap config peers, indented; find the line whose
+    # stripped text is exactly "<name>:" AND whose following line is a proxy URL (so we
+    # land on the peers hop, not the top-level lane block).
+    start = None
+    for i, ln in enumerate(lines):
+        if ln.strip() == f"{name}:" and i + 1 < len(lines) and "proxy:" in lines[i + 1]:
+            start = i
+            break
+    if start is None:
+        return ""
+    top = start
+    while top > 0 and (lines[top - 1].strip() == "" or lines[top - 1].lstrip().startswith("#")):
+        top -= 1
+    end = start + 1
+    indent = len(lines[start]) - len(lines[start].lstrip())
+    while end < len(lines):
+        cur = lines[end]
+        if cur.strip() and (len(cur) - len(cur.lstrip())) <= indent:
+            break
+        end += 1
+    return "\n".join(lines[top:end])
+
 # [2026-12-03 D29, dated]: the resting/boot split DERIVES from the ruled-defaults
 # single source (R.D29_DEFAULT_REPLICAS) — D29 promotes radiance-i4r, the D28
 # route home, to the fleet's default-boot lane, so it leaves the resting
@@ -274,16 +304,37 @@ def test_d29_default_shape_boots_exactly_one_lane():
     )
     booted = sorted(n for n, v in R.D29_DEFAULT_REPLICAS.items() if v == 1)
     spec_booted = sorted(n for n, s in R.LANES.items() if not s["resting"])
-    assert booted == spec_booted and len(booted) == 1, (
+    assert booted == spec_booted, (
         f"D29: default-boot lanes {booted}, want EXACTLY the spec's non-resting lane(s) "
-        f"{spec_booted} — the ruling boots exactly one 110+-class lane; fn rests, the "
-        "five-0 rest stays rest (identity is DATA: D28 route home was i4r, D35 moved it "
-        "to radiance-long-context)"
+        f"{spec_booted} — the ruling boots the default-shape lanes and no other (identity is "
+        "DATA: D28 route home was i4r, D35 moved it to radiance-long-context)"
     )
-    boot_mem = R.LANES[booted[0]]["memory"]
+    # [2026-12-08 cf-161 D40, dated — the one-boot law is the ONE-110+-CLASS law,
+    # and that law still holds with exactly one booted lane at or above the 110
+    # band. The eighth lane (radiance-q435) is a second booted row ONLY as the
+    # owner's dated boot-now exception (DECISIONS D40), and it is a 24Gi-class
+    # lane on the w7900 pool — NOT an 110+-class lane — so it does not co-boot
+    # beside the depth lane and the D27 schedule-block law is untouched. The leg
+    # therefore pins: EXACTLY ONE booted lane carries the 110+-class band, the
+    # boot-now exception(s) all carry a small band, every booted row agrees with
+    # its spec resting flag, and no lane outside the ruled-defaults boots. A
+    # second 110+-class boot (the class this leg exists to refuse) still reddens.]
+    big_booted = [n for n in booted if int(R.LANES[n]["memory"].rstrip("Gi")) >= 110]
+    assert len(big_booted) == 1, (
+        f"D29: booted lanes {booted} carry {len(big_booted)} 110+-class rows, want EXACTLY "
+        "one — the one-boot law is the one-110+-class-boot law; a second large boot (110 + 40 "
+        "never co-schedule) is arithmetic the owner ruled away (D27/D36)"
+    )
+    boot_mem = R.LANES[big_booted[0]]["memory"]
     assert int(boot_mem.rstrip("Gi")) >= 110, (
-        f"the default-boot lane {booted[0]} holds {boot_mem} — the one-boot law is the "
-        "110+-class law; a small lane booted by default is not the ruled shape"
+        f"the 110+-class default-boot lane {big_booted[0]} holds {boot_mem} — the one-boot "
+        "law is the 110+-class law; a small lane is not the ruled 110-class boot"
+    )
+    small_booted = [n for n in booted if int(R.LANES[n]["memory"].rstrip("Gi")) < 110]
+    assert small_booted == [R.Q435_APP_NAME], (
+        f"D29: booted small-class rows {small_booted}, want EXACTLY the one dated D40 "
+        "boot-now exception (radiance-q435) — a new small-class default-boot lane is a "
+        "ruling, never drift (the boot-now exception is named in D29_DEFAULT_REPLICAS)"
     )
 
 
@@ -472,8 +523,15 @@ def test_c05_q27_tp2_profile_is_the_q27_array_plus_the_tp_pair():
     same derivation (this leg reads R.Q27_PROFILE, which now carries the
     fallback 8), so the equality re-derives with no literal here — the whole
     point of the derived profile. q27_i4r_profile() diverges ONLY by the kv
-    input and identity (no seqs re-override), and the next leg pins that."""
+    input and identity (no seqs re-override), and the next leg pins that.
+    [2026-12-08 cf-161 D40, dated — the pack split adds the model leaf here: the
+    D40 ruling retargets the q27 LANE to iq8r-v4 but leaves this TP2 sibling on
+    iq8r-dflash, so the TP2 profile no longer inherits q27's --model (that
+    constant is now v4); it authors the retained dflash model. The leg's want
+    therefore carries Q27_DFLASH_MODEL_PATH beside the TP pair — a real, ruled
+    per-lane fact, derived from the constant, not a literal.]"""
     want = dict(R.Q27_PROFILE)
+    want["--model"] = R.Q27_DFLASH_MODEL_PATH
     want["--tp"] = "2"
     want["--tp-wire"] = "wht6"
     want["--served-model-name"] = R.lane(R.Q27_TP2_APP_NAME)["served_id"]
@@ -626,12 +684,17 @@ def test_c05_lane_pack_is_the_named_pack_with_the_skip_law(name):
         f"want [{path!r}] — the pack path reaches the engine through env now"
     )
     region = R.lane_region_text(name)
+    # [2026-12-08 cf-161 D40, dated: the byte-count needle is comma-tolerant —
+    # the q435 block states the pack size the human-readable way (43,512,446,976)
+    # while the earlier lanes state it plain (30876340224). One number, two
+    # spellings; the q27 ledger-verbatim leg already uses this exact idiom, so
+    # this is form tolerance, not a value loosening — a wrong digit still misses.]
     for needle, what in (
-        (repo, "the pack repo"),
-        (str(size), "the pack byte count"),
-        (sha, "the pack LFS sha"),
+        (re.escape(repo), "the pack repo"),
+        (f"{size:,}".replace(",", "[,_]?"), "the pack byte count"),
+        (re.escape(sha), "the pack LFS sha"),
     ):
-        assert needle in region, f"C05: the {name} block never states {what} ({needle}) — the init script's own verification authority is this ledger"
+        assert re.search(needle, region), f"C05: the {name} block never states {what} ({needle}) — the init script's own verification authority is this ledger"
     assert re.search(r"(?i)marker|skip|already|same pack|one PVC|shared volume", region), (
         f"C05: the {name} block lacks the pack-skip paragraph (the marker file makes a co-boot with "
         "its sibling a no-download — without the sentence a reader assumes a second 120 GiB fetch)"
@@ -641,10 +704,18 @@ def test_c05_lane_pack_is_the_named_pack_with_the_skip_law(name):
 @pytest.mark.parametrize("name", LANE_NAMES)
 def test_c05_lane_region_carries_the_idle_and_scale_laws(name):
     """C05 AC5/AC7: two sentences must be readable where the owner edits — the 502-while-idle
-    law (the hop is loud, never silent) and the scale-act discipline (0 is git resting state)."""
+    law (the hop is loud, never silent) and the scale-act discipline (0 is git resting state).
+    [2026-12-08 cf-161 D40, dated: the boot-now eighth lane (radiance-q435) states its
+    loud-502-by-design and switch discipline on its OWN peers hop (where the q27↔q435
+    card-alternation law lives), not in the lane subtree — because the alternation IS the
+    idle story for a lane that boots at 1 (its hop serves while q27 rests, and 502s when the
+    card is handed back). So the 502 arm reads the lane's block OR its hop comment; the
+    scale arm is unchanged. This is not a weakening: a lane missing the loud-by-design law
+    in BOTH surfaces still reddens.]"""
     region = R.lane_region_text(name)
-    assert re.search(r"(?i)502", region) and re.search(r"(?i)idle|no endpoints|replicas 0|at 0\b", region), (
-        f"C05: the {name} block never states the 502-while-idle law — a peer whose lane is at 0 answers "
+    surfaces = region + "\n" + _lane_peers_hop_text(name)
+    assert re.search(r"(?i)502", surfaces) and re.search(r"(?i)idle|no endpoints|replicas 0|at 0\b", surfaces), (
+        f"C05: the {name} block/hop never states the 502-while-idle law — a peer whose lane is at 0 answers "
         "the peer-proxy error and llama-swap neither health-checks nor hides it (the loud-by-design law)"
     )
     assert re.search(r"(?i)owner|scale|never a git default|human", region), (

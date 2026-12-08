@@ -1020,6 +1020,64 @@
           "limit": { "context": 524288 },
           "body": { "priority": 0 }
         },
+        // cf-161 D40 (DECISIONS D40, owner batched round 2026-12-08): the EIGHTH
+        // trio registers radiance-q435 — Qwen4-35B-A3B on the single-card W7900
+        // pool — under the ruled ladder option O1: urgent 2 / default 0 / low 0,
+        // peers floor 0. It is the THIRD lane carried by the dated NAMED
+        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling):
+        // default 0 == low 0 is legal ONLY because the amendment names this lane.
+        // The rung arithmetic is why it must be named — the urgent ladder reads
+        // 9/8/7/6/5/4/3/2 (cross-lane unique, strictly decreasing, ranks never
+        // stolen) and the five unnamed lanes have consumed defaults 5/4/3/2/1, so
+        // an eighth STRICT trio needs a rung and a strictly lower rung below its
+        // urgent and none are free: it could only be made by moving a landed row,
+        // which the ruling declined. The zero-low set is five lanes, so
+        // the pairwise closure is C(5,2) plus the rung-1 fn-low ↔ q27-TP2-low
+        // pair, eleven named pairs over eight engines and eight separate queues.
+        // D47's ctx pair, stated where these rows sit: this trio carries
+        // limit.context 1048576 on all three rows — the window the model is
+        // TRAINED at and the window the lane serves (RADIANCE_MAX_MODEL_LEN
+        // 1048576 authored with NO rotary override), so the family figure 262144
+        // does not reach here and the served-admission figure the family
+        // commentary still names, 200000, is the superseded pre-C02 number: this
+        // lane's trained and served windows are one figure and no truncation
+        // class exists at the row's ceiling. A client budgets against each row's
+        // own number — the depth trio's 524288 and this trio's 1048576 are the
+        // family's two divergences, the other six trios stay at 262144.
+        // Idle law, with this lane's exception stated: it is one of TWO releases
+        // that BOOT at replicas 1 by owner ruling (radiance-long-context since
+        // D35, this lane since D40) and the first whose LANDING COMMIT carries
+        // 1, so its hop serves from the first sync rather than answering the
+        // loud 502 peer-proxy error
+        // its resting siblings do. The card it serves on is the same one-card
+        // W7900 that qwen3.8-27b-radiance claims, so those two lanes ALTERNATE:
+        // while this one serves, the q27 hop is endpointless, and every sync
+        // re-applies git over a hand-scale. The claim arithmetic lives in the lane
+        // subtrees, never here. The family's acceptance law rides this id too —
+        // the owner-run quality A/B before an id carries real traffic, published
+        // in the roster note — and the first boot's print is this lane's receipt
+        // for the window and the drafter its rows assume.
+        "qwen4-35b-radiance": {
+          "modelID": "qwen4-35b-radiance",
+          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
+        "qwen4-35b-radiance-urgent": {
+          "modelID": "qwen4-35b-radiance",
+          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 2 }
+        },
+        "qwen4-35b-radiance-low": {
+          "modelID": "qwen4-35b-radiance",
+          "name": "Qwen 4 35B A3B (Radiance TP1 lane, W7900) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 1048576 },
+          "body": { "priority": 0 }
+        },
         "ornith-1.5-122b-strata-q4": {
           "modelID": "ornith-1.5-122b-strata-q4",
           "name": "Ornith 1.5 122B (Strata q36 UD-Q4_K_XL arena, R9700)",

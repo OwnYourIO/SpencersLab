@@ -231,7 +231,13 @@ def test_c05_no_phantom_catalog_entries(catalog):
     # the hop answers 502-loud (D20's accepted consequence), and the rows are
     # routed only through the owner's explicit opt-in.
     resting_routed = set()
-    for lane in L.RESTING_RADIANCE_LANES:
+    # [2026-12-08 cf-161 D40, dated: the loop reads EVIDENCED_RADIANCE_LANES —
+    # resting five plus the boot-now eighth, which owns an evidence file but is
+    # NOT resting (it ships at replicas 1). The routing law it enforces is
+    # posture-neutral: a catalog row is served only while a peers hop names its
+    # wire id, and the rendered-hop equality assert below is what keeps this from
+    # becoming a blanket allowance.]
+    for lane in L.EVIDENCED_RADIANCE_LANES:
         lane_ev = L.radiance_lane_peers_evidence(lane)
         lane_wire = set(lane_ev["models_allowed"])
         # cf-161 C03: all three resting lanes (the rebased radiance-q27-i4r

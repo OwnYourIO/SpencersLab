@@ -72,11 +72,16 @@ PRE_CHUNK_LEAVES = {
         "models.<ID>.kv-cache-dtype": "i8",
         "models.<ID>.max-model-len": "262144",
         "models.<ID>.max-num-seqs": "8",
-        "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-dflash.rad",
         # [2026-12-03, D26: tier HELD at 4096 — the band ledger rules the flash
         # lanes up, not this one — TTL 0 joins. [2026-12-03 D27: the trio flip
         # D26 pre-authorized is FUNDED — this byte moves 4096 -> 16384 inside
         # the ruled 40Gi band, owner ruling DECISIONS D27]]
+        # [2026-12-08 cf-161 D40, dated — the SECOND ruled re-pin of this pin:
+        # the owner's pack swap moves the q27 LANE's --model to the iq8r-v4 file
+        # (29,618,270,208 B). The two TP2 siblings below keep the dflash path by
+        # the same ruling (a trio move is one later wave), which is why their
+        # model leaves are NOT touched — one lane's pack, not the family's.]
+        "models.<ID>.model": "/models/radiance/qwen3.8-27b-iq8r-v4.rad",
         "models.<ID>.prefix-cache-mib": "16384",
         "models.<ID>.prefix-cache-ttl": "0",
         "models.<ID>.tp": "1",
@@ -171,7 +176,13 @@ def test_c01_rope_is_an_absent_flag_rule_not_a_leaf_path():
     render when a lane authors a value."""
     for lane in R.ALL_LANE_NAMES:
         try:
-            if "RADIANCE_ROPE_SCALING" in R.lane_block_text(lane):
+            # [2026-12-08 cf-161 D40, dated: authorship is the PARSED env, not a
+            # block-text substring — the eighth lane names RADIANCE_ROPE_SCALING
+            # in its ABSENCES paragraph, and a text read would have exempted it
+            # from this very check (a fail-open the eighth lane's prose creates).
+            # The exemption law is unchanged: only a lane that AUTHORS the env may
+            # carry the leaf.]
+            if ROPE_ENV in R.lane_authored_env_names(lane):
                 continue
         except AssertionError:
             pass  # no values block on disk: the render below cannot carry the leaf either
@@ -313,17 +324,25 @@ def test_c01_seqs_reader_ignores_rope_shapes():
 
 
 _CAT_CTX_BASE = 262144  # the owner's catalog figure for every radiance family
-#                       row (b3d7fada8, protected by D27); the single admitted
-#                       divergence is the long-context trio's per-lane figure.
+#                       row (b3d7fada8, protected by D27); the admitted
+#                       divergences are the long-context trio's per-lane figure
+#                       and — since D40 — the eighth lane's native 1M window.
 
 
 def _expected_catalog_ctx(row_key: str) -> int:
     """Per-lane ctx authority for the catalog rows: every radiance family row
     is the base figure EXCEPT the long-context trio (524288 once C04 lands
-    it — the only ctx divergence the ruling admits). Derived from constants,
-    never a site-list."""
+    it) and the q435 trio (1048576 once D40 lands it — the two ctx divergences
+    the rulings admit). Derived from constants, never a site-list."""
     if row_key.startswith(R.LONGCTX_SERVED_ID):
         return R.LONGCTX_CTX
+    # [2026-12-08 cf-161 D40, dated: the eighth lane's family prefix is
+    # qwen4-35b-radiance — the Qwen4 model family at its native 1M window, the
+    # second ctx divergence the owner ruled. The 1048576 figure is 7 digits, so
+    # the 6-digit _PROSE_CTX_RE census never reads it; only this per-row arm and
+    # the leaf arms do.]
+    if row_key.startswith(R.Q435_SERVED_ID):
+        return R.Q435_CTX
     return _CAT_CTX_BASE
 
 

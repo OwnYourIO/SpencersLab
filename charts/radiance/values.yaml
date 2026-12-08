@@ -504,7 +504,8 @@ app-template:
             # [2026-12-07 cf-161 D39-A, dated: owner ruling moved this pin
             # 2.4.1 -> 2.6.0 fleet-wide. This line is the image's ONLY
             # composing site — the lane subtrees carry no per-release image
-            # override, so one byte moves all seven releases. TRIGGER: the
+            # override, so one byte moves all eight releases (seven until the
+            # 2026-12-08 cf-161 D40 eighth, radiance-q435). TRIGGER: the
             # q27 lane's first-ever boot failed `shape this kernel does not
             # serve` — dflash.blk.* weights stored 2-plane, host
             # avx_gemm_nt_q kernels with no join layout (abi/rad_planes.h) —
