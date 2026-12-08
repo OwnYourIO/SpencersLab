@@ -15790,6 +15790,18 @@ entries:
   radiance:
   - apiVersion: v2
     appVersion: 2.7.0
+    created: "2026-12-08T21:43:14.767515704Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: 48f2cfcdea9de842cc377bb7ba458f5ed04243b54ac4b9b530b89a5267e4f58b
+    name: radiance
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/radiance-2026.12.26/radiance-2026.12.26.tgz
+    version: 2026.12.26
+  - apiVersion: v2
+    appVersion: 2.7.0
     created: "2026-12-08T19:16:17.166853837Z"
     dependencies:
     - name: app-template
@@ -21723,4 +21735,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-08T19:16:17.168710125Z"
+generated: "2026-12-08T21:43:14.769376613Z"
