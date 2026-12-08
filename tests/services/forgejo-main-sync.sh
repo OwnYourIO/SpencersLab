@@ -1542,7 +1542,7 @@ import os, sys, yaml
 fleet = os.path.dirname(os.path.abspath(sys.argv[1]))
 TIME = {'main-sync.yaml': {'push-mirrors': None, 'build-containers': None, 'build-charts': None,
                            'push-coder-templates': None, 'push-argocd': None},  # None = MUST carry NONE (owner ruling 2026-12-08, workflow-job declares no timeout-minutes); C28: advance-marker retired with the job
-        'build-containers.yaml': {'detect-changes': 10, 'build-release': 10, 'build-pr': 30,
+        'build-containers.yaml': {'detect-changes': 10, 'build-release': 30, 'build-pr': 30,
                                   'lane-complete': 10},
         'build-charts.yaml': {'changes': 10, 'build': 15, 'publish': 10,
                               'lane-complete': 10},
@@ -1586,7 +1586,7 @@ for fname, want_jobs in TIME.items():
                  f'{fname}:{jn}: carries timeout-minutes {got!r} — a uses: wrapper validates as the schema\'s workflow-job branch, whose property set declares no timeout-minutes (only job-factory declares it), so the key makes the whole file schema-invalid and the web editor refuses it (owner ruling 2026-12-08). Bound the work on the called workflow\'s own jobs instead')
         else:
             need(got == want_to,
-                 f'{fname}:{jn}: timeout-minutes is {got!r}, expected {want_to} (blast-radius sizing: build-pr 30 under the PR-lane freeze, build-release 10 at the owner fail-early ruling 2026-12-04, 10-min floor on non-build lanes)')
+                 f'{fname}:{jn}: timeout-minutes is {got!r}, expected {want_to} (blast-radius sizing: build-pr 30 under the PR-lane freeze, build-release 30 after the owner fail-early ruling 2026-12-04\'s raise-as-needed leg ran on runs 607/608, 10-min floor on non-build lanes)')
         for s in (jobs[jn].get('steps') or []):
             if 'timeout-minutes' not in s:
                 continue
@@ -1606,7 +1606,7 @@ PY
 then
   fail "t25: see the t25 detail above"
 fi
-ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row; the credit fold's charts row {10,15,15,15,10}; the 2026-12-06 merged publisher takes the charts row to {10,15,15,10}, the same day's check-on-demand ruling to {10,15,10,10} — the 385 s blanket-heal wall the 15 covered is gone; owner ruling 2026-12-08 strips main-sync's five 90s) — every job of the three BUILDER workflows carries timeout-minutes EXACTLY per the Task-3 table (containers {10,10,30,10} with build-release at the owner fail-early ceiling of 10, charts {10,15,10,10} after bump/publish-tag died into the matrix cell, the two publishers merged into one, and the heal retired to check-on-demand, coder {10,30,10}), and main-sync's five call jobs carry NONE: the schema's job one-of admits a uses: wrapper only as workflow-job, which declares no timeout-minutes, so wearing the key invalidates the whole file in the web editor — the grid still names all five rows, precisely so a re-added timeout reddens; step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4 — the credit step rides that pattern ban) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
+ok "t25: the timeout grid (C17 AC4; C25 charts row; C28 drops the marker writer's row; the credit fold's charts row {10,15,15,15,10}; the 2026-12-06 merged publisher takes the charts row to {10,15,15,10}, the same day's check-on-demand ruling to {10,15,10,10} — the 385 s blanket-heal wall the 15 covered is gone; owner ruling 2026-12-08 strips main-sync's five 90s) — every job of the three BUILDER workflows carries timeout-minutes EXACTLY per the Task-3 table (containers {10,30,30,10} with build-release back at 30 through the fail-early ruling's raise-as-needed leg (2026-12-08, runs 607/608: the cold coder-workspace rebuild died mid-push at 600 s twice), charts {10,15,10,10} after bump/publish-tag died into the matrix cell, the two publishers merged into one, and the heal retired to check-on-demand, coder {10,30,10}), and main-sync's five call jobs carry NONE: the schema's job one-of admits a uses: wrapper only as workflow-job, which declares no timeout-minutes, so wearing the key invalidates the whole file in the web editor — the grid still names all five rows, precisely so a re-added timeout reddens; step-level 3 lands on exactly the nine output-free diag/leg-guard steps; zero step timeouts on the named output-producing steps, on the C26 nmap=/tag-state steps (pattern-banned, C26-D1/D4 — the credit step rides that pattern ban) or anywhere else (a timeout-kill is terminal, D52-safe — the wrapper still closes)"
 
 # --- t26: the five uses: call jobs carry NO steps (C17-3, engine truth) --------------
 # A called-workflow job has no step list of its own: adding one to a wrapper
