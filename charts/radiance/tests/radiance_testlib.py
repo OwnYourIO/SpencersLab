@@ -1277,6 +1277,10 @@ LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, 
 # receipt refused the card (no gfx1100 kernel for this model's trunk op forms),
 # so the D40 boot-now exception to the resting-lane law is CLOSED and the fleet
 # again rests SEVEN of EIGHT lanes with exactly one default boot.
+# [2026-12-08 cf-161 D45 owner ruling, dated: the "spec depth 3" the paragraph
+# above recites is the D42-era record — the constant below now reads 0 (drafting
+# off), because on 2.7.0 the drafter's own attn_paged band is the only refusal
+# left and depth 0 is the only depth that boots (RESEARCH ROUND 12).]
 Q435_APP_NAME = "radiance-q435"
 Q435_RELEASE = CLUSTER + "-" + Q435_APP_NAME
 Q435_SERVED_ID = "qwen4-35b-radiance"
@@ -1294,12 +1298,22 @@ Q435_CLAIM_COUNT = "1"                       # one of the one-card W7900 pool
 Q435_NGRAM_PLACEMENT = "disk"                # the bounded row-cache posture (RESEARCH ROUND 8)
 Q435_PREFIX_CACHE_MIB = "16384"             # the family figure by ruling (fn/i4r/q27 trio keep it)
 Q435_PREFIX_CACHE_TTL = "0"                 # the fleet-wide retention era (D26)
-Q435_NUM_SPECULATIVE_TOKENS = "3"           # [2026-12-08 cf-161 D42, dated: 2 -> 3. DFlash2's query
+Q435_NUM_SPECULATIVE_TOKENS = "0"           # [2026-12-08 cf-161 D42, dated: 2 -> 3. DFlash2's query
 #                        # block is drafts + 1 and must be a power of two, so the legal depths are
 #                        # 2^k - 1 (0/1/3/7) and "2" was never representable on this pack; 3 is the
 #                        # pack card's own serve example and every other lane's byte. U-46 ANSWERED
 #                        # by the boot receipt — the old "upstream's dated single-card ruling" was
 #                        # the SERIAL-MTP depth in docs/QWEN4-35B.md, a head this pack replaces.]
+#                        # [2026-12-08 cf-161 D45 owner ruling, dated: 3 -> 0 —
+#                        # drafting off, and on 2.7.0 this is the boot byte. The
+#                        # image bump closed the MoE class; the ONE band the stock
+#                        # receipt still refuses is the drafter's own attn_paged
+#                        # (h128 gqa8 window 2048 i8, q_len = drafts + 1). libr3d
+#                        # at 2.7.0 registers no (h128, gqa8, i8) row at ANY
+#                        # q_len and depth 7 cuts TWO bands, so 0 is the only
+#                        # depth whose drafter is never declared (RESEARCH ROUND
+#                        # 12). The leaf is a genuine delta over fn from here —
+#                        # restoration is the 2.7.1 image byte plus 0 -> 7.]
 # NO seqs byte: RADIANCE_MAX_NUM_SEQS is UNAUTHORED because 8 IS the fallback.
 Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: owner option A —
 #                        # the requests face reserves this lane's own class (tier 16 + the engine-
@@ -1340,7 +1354,12 @@ def q435_profile() -> dict:
     routed experts sit inside the resident weights, so no host tier to size; a
     byte here would be the inert-lever class the suite refuses. seqs is NOT in
     this dict: the lane authors no env and composes the fallback 8 through the
-    FORM, the ENV_DEFAULTED/D-20 law."""
+    FORM, the ENV_DEFAULTED/D-20 law. [2026-12-08 cf-161 D45 owner ruling, dated
+    — the spec sentence above is the D42-era record: this lane now authors 0
+    while fn authors 3, so --num-speculative-tokens JOINS the genuine deltas
+    over fn (the drafter is off to boot — libr3d@2.7.0 serves no windowed
+    h128/gqa8/i8 row at any q_len, RESEARCH ROUND 12). FLASH_PAIR_LAW needs no
+    move: q435 is not a member of any declared pair.]"""
     return {
         "--model": Q435_MODEL_PATH,
         "--port": "8000",

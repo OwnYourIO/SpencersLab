@@ -1171,3 +1171,126 @@ MemAvailable >~100) + six-point PRE-LEG read.
   `receipt_gate --commands` rc 0 / `--gate` rc 1 on its eight designed absences;
   `npx aislop ci --changes` 0 errors / 0 warnings; bracket census net-0; the two
   `.jsonc` surfaces untouched.
+
+## D45 (2026-12-08) — owner: spec 0, boot the lane
+
+- **OWNER RULING 2026-12-08: "Land spec 0 — boot it".** ONE byte, on the lane that
+  syncs: `services/gpu/prod/values.yaml` q435 subtree `RADIANCE_NUM_SPECULATIVE_TOKENS`
+  **"3" -> "0"**, with its rider rewritten to the boot truth (the D40/D42 riders stay
+  as the dated 2.6.0-era record, annotated — never edited). The derived authorities
+  move with it: `radiance_testlib.Q435_NUM_SPECULATIVE_TOKENS` "3" -> "0" (the
+  `q435_profile()` composed vector and every render leg read that constant), the
+  lane-header + profile docstring recitations, `receipt_gate.py`'s q435 comment
+  recitation, the NOTES.txt q435 row and the roster-note heading rider. Replicas stay
+  0 — the repo's resting law is untouched; the boot is the owner's scale act.
+- **The ENV_DEFAULTED check first (D34 law).** The chart ships NO fallback byte for
+  this channel: `RADIANCE_NUM_SPECULATIVE_TOKENS` is an OPTIONAL arm
+  (`charts/radiance/values.yaml` — absent-means-absent, `[ -n "${…:-}" ]`), so the
+  fallback is the engine's own default and that default is drafting-on (auto depth
+  from the pack), never 0. A fallback-equal retirement is therefore impossible: the
+  0 has to be AUTHORED, exactly as the TTL 0 byte is authored beside it (a "0" is a
+  VALUE, passes `-n` and renders). The lane keeps nine env entries; the ABSENCES
+  paragraph gains nothing.
+- **The gate logic (RESEARCH ROUND 12, the row table).** The stock-2.7.0 boot
+  (imageID index digest `sha256:bb04d773…`, `--num-speculative-tokens 3`) printed
+  `declare: 1726 ops`, resolved EVERY expert band — the MoE class ROUND 10 closed is
+  boot-proven closed — and refused exactly ONE device band: `attn_paged
+  head_dim=128 gqa=8 window=2048 block_size=16 kv i8 q_len=4`. That band is the
+  DFlash2 DRAFTER'S OWN attention (`q_len 4` = draft block = 3 + 1; the declare is
+  `dflash_decl_attn_paged`, `RAD_NOWEIGHTS`). libr3d at 2.7.0 registers **no
+  (h128, gqa 8, i8) row at ANY q_len** — the row table over all 44 candidate
+  `attn_paged` rows reproduces the log's six refusals in the log's order — so no
+  depth keeps the drafter and boots: spec 1 → one hole, spec 3 → the observed hole,
+  spec 7 → TWO bands (q_len 5 and 8, both holes, strictly worse), spec 15 → three.
+  Spec 0 removes the drafter's declare entirely (`ctx->max_spec > 0` gates the tap
+  parse, `m.n_taps > 0` gates `declare_dflash2`), so the op instance and the only
+  hole cease to exist. The 341 host bands are accepted placement, not holes (a host
+  miss is never a hole; `device_holes` skips a device miss a host kernel covers —
+  this band's host stand-in is weightless, so it is the one hole).
+- **Cost and the falsified rider.** Drafting off costs decode speed only, never
+  output (#989 prices the drafter at 2.66 tok/step, 33.5 % accepted at depth 7).
+  The D40-era sentence "Zero would NOT fix the refusal this lane hit … switching
+  the drafter off removes nothing" is FALSIFIED by this boot print and is annotated
+  as such in place: it measured the 2.6.0 trunk-shaped holes and is not portable
+  across images.
+- **U-58 RE-SCOPED, not closed.** Its gfx1100-kernel-scope leg CLOSED at the 2.7.0
+  bump (all expert bands resolve), and it now reads: **the 2.7.1 tag carrying
+  `attn_decode_h128_gqa8w_i8` + `attn_prefill_h128_gqa8w_i8`** (the two rows libhalo
+  already ships and the #989 fork already ported into libr3d; maintainer closed #989
+  with "the fix will be released with the next update"). Today nothing newer than
+  v2.7.0 is published (tags, main head, Docker Hub all checked at ROUND 12).
+- **Restoration pair (planned bytes, NOT authored in this wave):** the image bump to
+  that 2.7.1 tag at the chart's one pin, and this lane's depth **0 -> 7**. Both move
+  together; a depth move without the rows re-opens two bands, and the rows without
+  the depth leave drafting at the current byte.
+- **U-61 OWED at this boot** (new, boot-gated): the FIRST boot past `declare` must
+  print `I model loaded` and the `kv tiers:` lines — the 40 GiB cgroup against the
+  40.52 GiB pack, the ~18.53 GiB on-card split and the 16 GiB parking tier at 1M
+  ctx is arithmetic source cannot settle (ROUND 12 R12.9). The absence of the
+  `W declare: … resolved to nothing` line is the declare-pass proof; no load/tier
+  print has ever existed for this lane.
+
+## Ticket-doc fold (2026-12-08, wave D45) — coord-copy sections unioned in, append-only
+
+- Placement: the two sections below are the coordinator worktree's DECISIONS content that
+  `main` never carried (its copies were permission-denied at write time). Both are dated
+  2026-12-08, the same day as the D43/D44/D45 sections above, so the fold law's date test
+  does not put them FIRST and they append after — nothing above them is edited or deleted.
+  Their home for the record: `D43-era receipts` documents the double scale-act that
+  precedes the D43 ruling's commit, and `ROUND 10 verdict` is the research that triggered
+  D44 (RESEARCH ROUND 10). The fold also carried RESEARCH.md (ROUND 10/11/12, byte-prefix
+  verified + md5-equal to the coord copy), EXPLORE.md (the spec-3 phase-2 receipt block plus
+  the 2.7.0 boot receipt block, coord bytes a strict prefix), FRICTION.md and STATE.json
+  (branch already the strict superset — coord bytes a prefix / no coord-unique key, so both
+  copied nothing).
+## D43-era receipts (2026-12-08, owner double scale-act; scout-recovered via Loki, EXPLORE 3711-3865)
+
+- PHASE-2 RECEIPT BANKED (q435, legal spec 3, pod 556cdc7cc-xz62b): DFlash2 guard passes, boot
+  reaches sampler, refusal is 'W declare: 192 device band(s) and 343 host band(s) resolved to
+  nothing' + ~76k-line per-tensor MoE-plane enumeration (the phase-1 'first 16' truncation is ABSENT
+  at this phase) -> 'E startup stopped: shape this kernel does not serve'. R9's predicted 'not
+  starting: ...device band(s)' wording did NOT print — the receipt replaces that prediction, cited
+  as such. Enumeration is MoE-only (attn/drafter lines 0); treated as weight-band artifact, NOT
+  proof the attn form resolves (R10 adjudicating from source). U-45/U-54 boot-PROVEN negative;
+  host fallback ALSO absent (343 host bands). The UPSTREAM-gfx1100-q435.md phase-2 slot fills from
+  the EXPLORE block at the next docs fold.
+- q27 v4 BOOT RECEIPT (owner live): radiance-q27 Running on the W7900 with iq8r-v4 — loaded 29.6 s,
+  47.18 GiB — U-43's v4 path boot-PROVEN; the dense family serves gfx1100. LIVE DRIFT: replicas 1
+  is hand-applied, git keeps 0 (resting law); next sync self-heals unless the owner rules otherwise
+  (transient OutOfSync view).
+- Loki radiance ingestion WORKS (456k lines retained for a deleted pod): queries need the
+  structured-metadata FIELD FILTER (pod="..."), not the label selector (pod=~ silently returns 0).
+  The standing 'log pipeline dead' note is RETIRED.
+- D43 wave (owner ruling, this date): q27 regular drops to the v4 i4r rung — byte-truth-first lane
+  in flight.
+- [2026-12-08, dated annotation] INCIDENT: after the #191 merge/sync the GPU cluster became
+  unreachable from the pipeline (llama.spencerslab.com AND graphs.spencerslab.com both TCP-refuse at
+  10.0.77.54; HA/searxng/wekan routes fine — scoped to the gpu cluster, not the lab). Two review
+  dispatches died mid-run on ECONNREFUSED (their gpu-ai routing). OWNER DISPATCH RULING 2026-12-08:
+  'use openrouter's models as local is down' — subagent launches return to
+  openrouter/qwen/qwen3.8-flash until the fleet is back (the fleet down also means this session's
+  own dispatch model lane is out of service). Review #191 relaunched fresh on openrouter,
+  adopt-first, cluster-reads forbidden.
+
+## ROUND 10 verdict (2026-12-08): the 35b gap CLOSED upstream mid-round — 2.7.0 is the fix (U-58 closed)
+
+- Distance per family, source-proven at v2.6.0 vs v2.7.0: MoE trellis (80/81 forms) = ONE BUILD
+  FLAG — the kernels are RDNA3 ISA (wmma_i32_16x16x16_iu8_w32, v_dot2acc_f32_f16, DPP16,
+  v_permlanex16; zero gfx12-only instructions), byte-identical 2.6.0->2.7.0 while the
+  gfx1100-target gate was DELETED — policy, not hardware. attn ghq gqa8/bs4 = SMALL PORT
+  (page-parameter instantiation of the running gfx11 split-KV body), shipped in 2.7.0 as
+  attn_decode_ghq_h256_gqa8_bs4_i8. QSA core/drafter/router/PLE: zero distance at 2.6.0.
+- PUBLISHED MID-ROUND: tag 2.7.0 at 17:06:07Z, Docker Hub image 18:01:29Z — ~56 min before our own
+  spec-3 receipt boot. Upstream issue #989 independently booted THIS EXACT FILE on a 7900 XTX
+  (RDNA3 class) at 142.9/95.9 tok/s. The owner's 'not much' bet: RIGHT, with the mechanism
+  correction that on 2.6.0 bytes the gap was ABSOLUTE for every repo byte (both phases boot-proven);
+  the distance was never engineering, it was the release train.
+- Consequences: U-58 CLOSED (re-opens only on a new refusal class at the bump boot).
+  UPSTREAM-gfx1100-q435.md SUPERSEDED BEFORE FILING — owner leg becomes a closure/thanks comment on
+  #989, not a new issue (its docs ask 4 — per-arch matrix — partially open, worth one line there).
+  DIY build retired (a 2.6.0-based build would still die on the absent rows).
+- U-59 = the fix wave, D39-A pattern: image 2.6.0 -> 2.7.0 (digest sha256:bb04d773... — re-verify
+  at wave time) at the single composing site + digest ledger + testlib pins; then the q435 re-boot
+  at spec 3 AFTER q27 is re-parked (one-card W7900 alternation). q27-v4-on-W7900 boot receipt stands
+  (Q1: dense family clean on gfx1100; its ghq geometry gqa-6/bs16 has an unconditional row — the
+  27b premise never touched any gap).

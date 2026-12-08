@@ -4305,6 +4305,11 @@ radiance-q435:
               # op forms the engine could not serve are trunk weights, not
               # drafter forms, so switching the drafter off removes nothing
               # (RESEARCH ROUND 9).
+              # [2026-12-08 cf-161 D45, dated annotation — the four sentences
+              # above are the 2.6.0 era and are FALSIFIED for this image by the
+              # 2.7.0 boot print: on 2.7.0 the one band still refused IS a
+              # drafter form (the drafter's own attn_paged), so depth 0 is
+              # exactly the escape this card needs (RESEARCH ROUND 12).]
               # [2026-12-08 cf-161 D42, dated — why this byte moved 2 -> 3: the
               # 2 came from docs/QWEN4-35B.md's "set num-speculative-tokens: 2",
               # which measures the checkpoint's SERIAL MTP head, a depth with no
@@ -4312,8 +4317,35 @@ radiance-q435:
               # law governs and 2 was never a representable ask — the boot
               # refused it at declare, which is what closed U-46.] The lane parks
               # on the kernel-scope gap above, never on this byte.
+              # [2026-12-08 cf-161 D45, dated annotation — that last sentence is
+              # the 2.6.0 census and no longer holds: the image bump closed the
+              # kernel-scope gap, and the byte below is now the ONLY thing
+              # standing between this lane and a boot.]
+              # SPECULATION DEPTH 0 — DRAFTING OFF, and on 2.7.0 this byte IS
+              # the boot gate (cf-161 D45, owner ruling 2026-12-08: "land spec
+              # 0 — boot it"). The stock-2.7.0 boot receipt (imageID index
+              # digest sha256:bb04d773…, the D44 ledger pair, verified against
+              # the pod) printed 1726 ops, resolved EVERY expert band, and
+              # refused exactly ONE device band: attn_paged head_dim 128 gqa 8
+              # window 2048 block_size 16 kv i8 q_len 4 — the DFlash2 DRAFTER'S
+              # OWN attention (q_len 4 is the draft block, 3 drafts + 1).
+              # libr3d at 2.7.0 registers no (h128, gqa 8, i8) row at ANY q_len:
+              # the ROUND 12 row table over all 44 candidate attn_paged rows
+              # reproduces this log's six refusals in this log's order. No legal
+              # depth but 0 serves the band — depth 7 (block 8) cuts TWO bands
+              # (q_len 5 and 8) and so ADDS holes. At 0 the drafter is never
+              # declared: ctx->max_spec > 0 gates the tap parse and m.n_taps > 0
+              # gates declare_dflash2 (RESEARCH ROUND 12 [S99]), so the op
+              # instance and with it the only hole cease to exist. The cost is
+              # decode speed only, never output: upstream #989 prices the
+              # drafter at 2.66 tok/step with 33.5 % accepted at depth 7.
+              # RESTORATION PAIR, for when the row ships (planned bytes, NOT
+              # authored now): bump the image at the chart's one pin to the
+              # 2.7.1 tag carrying the attn_decode/attn_prefill h128 gqa8w i8
+              # rows and move this byte 0 -> 7. U-58 is that watch; the
+              # maintainer closed #989 promising the fix in the next update.
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
-                value: "3"
+                value: "0"
             resources:
               # cpu 8 with 24 GiB requested and 40 GiB allowed, and the W7900
               # claim EQUAL at 1 in both maps (kubelet rejects requests !=

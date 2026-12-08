@@ -51,6 +51,15 @@ ruling in later commits, not after a scale act). Because it claims the same sing
 card as `radiance-q27`, the two rows ALTERNATE — this lane UP is that lane at
 REST, and the sync carrying this row re-applies 0 to a hand-scaled q27. The
 heading text above stays as it shipped; this bracket is the count's home.]
+[2026-12-08 cf-161 D45 owner ruling, dated: `radiance-q435` boots at spec 0 —
+DRAFTING OFF pending the engine row. The stock-2.7.0 boot resolved every expert
+band and refused ONE device band, the DFlash2 drafter's own `attn_paged`
+(head_dim 128, gqa 8, window 2048, i8), for which libr3d at 2.7.0 registers no
+row at any q_len (RESEARCH ROUND 12); depth 0 is the only byte whose drafter is
+never declared. Drafting returns with the 2.7.1 image carrying the h128/gqa8
+windowed rows, by the pair: image bump plus depth 0 -> 7, and U-58 is re-scoped
+to that tag. This table has no draft/spec cell, so this bracket is where that
+truth lives.]
 
 [radiance, radiance-q27, radiance-flash-tp1, radiance-q27-tp2] — four releases off
 the one `charts/radiance` chart, per the roster `chart:` override — relocated as-is

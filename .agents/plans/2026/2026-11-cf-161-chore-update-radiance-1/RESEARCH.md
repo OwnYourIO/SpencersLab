@@ -3904,3 +3904,1128 @@ forcing dense QSA (explicitly refused by design [S50:951-952]).
 | Pack is viable on ONE R9700 (est. 21.5 GiB VRAM at tp1, published one-R9700 tp1 tables) | SOURCED ([S49][S46:76-81]) | 9/10 | Card's own estimate + upstream's measurement; our 1M-window/16384-tier posture adds KV that the card's number does not price (round 6 [M] sizes the pool, not the row). |
 | O0's stop-bleeding byte is `replicas: 0` (a hand scale is re-applied over by the sync) | REPO + DECISIONS ([R values.yaml:4128][R testlib:1286][DECISIONS:985-988]) | 10/10 | The rider states the sync-over-hand-scale law for this lane family. |
 | P(boot on W7900 with spec fix alone) ≈ 0 %; ≤ 5 % for any byte set at 2.6.0 | [I] on the sourced mechanism | 9/10 | The residual is the unread print site and the unread shipped `.so` symbol table; both are covered by one O2 receipt boot. |
+
+## ROUND 10 (2026-12-08): gfx1100 35b-support distance — the 27b analogy tested
+
+Round 10 of this run (`agent-research`, 2026-12-08, ~17:00-18:40Z). Brief: quantify **how far out**
+radiance is from serving `qwen4-35b-a3b-iq4r-v4-df2.rad` (`qwen4exp_fp8`) on `gfx1100` (W7900), and
+adjudicate the owner's bet — *"the 27b model works, so I'll bet it's not much"*. Six questions:
+the 27b analogy at op level (Q1), the COMPLETE 2.6.0 gap set from source (Q2), ISA feasibility of
+the gated kernels (Q3), upstream intent/velocity (Q4), the DIY-build option (Q5), per-family distance
+verdict (Q6). Mid-round the phase-2 spec-3 receipt landed (`EXPLORE.md:3711-3865`, read verbatim)
+and the 27b lane booted on the same card — both folded in; the round's upstream reads then discovered
+that **radiance 2.7.0 was published DURING this round** (tag 17:06:07Z, Docker Hub push 18:01:29Z,
+both verified by this session) and that it closes both gap families for `gfx11-generic` — read with
+byte-level diffs.
+
+**Method note.** Engine facts read **today** at `raw/tag/v2.6.0/<path>` AND `raw/tag/v2.7.0/<path>`
+(byte-compared across tags), plus the `contents`, `tags`, `commits?sha=main`, **`issues`** (route
+WORKS this round — round 9 had not probed it) and the **Docker Hub tags API**. `commits` HTML
+route threw the cookie-challenge interstitial once (noted; the API route answered). The 2.6.0 file
+reads re-open `r3d_rows.cpp` FULLY (all 8 `#ifdef` regions + every attention constraint),
+`libr3d/CMakeLists.txt` (the full gate), `libhalo/halo_rows.cpp` (bs4 inventory + `rad_plugin_open`
+decline text), `libhalo/CMakeLists.txt`, `arch/rad_block_attn_gated_q.h`, `arch/qwen35_fp8`,
+`arch/qwen4exp_fp8` (full RAD_OP census + `kv_block`), `libr3d/r3d_i8_gemm_rows.h`,
+`libgeneric/gen_rows.cpp` + its CMakeLists, the gated `.hip` kernel bodies (ISA reads), and the root
+`Dockerfile`/`build.sh`/`CMakeLists.txt` (DIY build). Classes continue: **[S##]** SOURCED (register
+extends [S60]; it starts at **[S62]** because R9's prose used [S61] dangling for the file registered
+as [S40] — this round claims S62+ to keep both readable), **[R]** REPO file fact, **[M]** measured
+receipts (rounds 1-9 + `EXPLORE.md:3568-3709` + `EXPLORE.md:3711-3865` + this session's
+`pods_list_in_namespace` re-read ~18:2xZ), **[A]** arithmetic, **[I]** inference.
+
+### R10.0 TL;DR (round 10) — the Q6 verdict, verbatim
+
+1. **Distance per family (2.6.0, the running image), each with its receipt class:**
+   * **`moe_gemm_q i8a8h` trellis (80 of the 81 forms, and the whole ~41k-line / 48,347-measured
+     phase-2 enumeration)** — distance = **ONE BUILD FLAG**, 10/10 conf. The row `moe_gemm_iqr`
+     and its kernel exist, are RDNA3-ISA code (`wmma_i32_16x16x16_iu8_w32`, LDS tiles, a no-matrix
+     dot path) and are byte-IDENTICAL between v2.6.0 and v2.7.0 [S66]; 2.6.0 compiled them only
+     under `if("gfx1100" IN_LIST R3D_GPU_TARGETS)` and the shipped image's target list
+     (`gfx1201;gfx12-generic;gfx11-generic;gfx1151` — note `gfx1151` matches `^gfx11`, `gfx1100`
+     never appears) left the flag off [S52][S53][S76]. **v2.7.0 deleted the gate**: sources added
+     unconditionally, `R3D_DENSE_IQR R3D_EXPERT_IQR` defined unconditionally [S63]. POLICY, not
+     hardware — and upstream itself just moved it, no ISA change anywhere in the files.
+   * **`attn_paged_gate_had_quant` h256/gqa8/block_size=4 (the 81st form)** — distance = **A SMALL
+     KERNEL PORT (a page-parameter instantiation, not new math)**, 10/10 conf. In 2.6.0 every
+     libr3d attention constraint pins `C_EQ("block_size", 16)` (all of `r3d_rows.cpp:1041-1126`,
+     re-read whole) and the bs4 rows live only in libhalo (`attn_decode_ghq_h256_gqa8_bs4_i8`
+     [S56]), whose `rad_plugin_open` declines gfx1100 by KFD-topology **for loader-ordering
+     reasons** — "coming first, [it] would fix the schema of every op it declares. Declining here
+     keeps it out entirely, so a gfx110x card gets libr3d" — NOT ISA (its kernels use "the gfx11
+     wave32 instructions shared by RDNA3 and Strix Halo"; libr3d already compiles four of libhalo's
+     sources verbatim [S52][S76]). **v2.7.0 shipped exactly that port**: `r3d_attn_decode_h256.hip`
+     grew 88,606→105,745 B adding `r3d_rad_attn_decode_ghq_h256_gqa8_bs4_i8` entries on the SAME
+     split-KV body — "libr4d's split-KV decode on the gfx11 wave matrix, so it compiles for
+     gfx11-generic; no retune" — plus the `bs4` row set [S64][S65].
+   * **`hc_read/hc_write/hc_write_read/hc_enter/hc_project` + `qsa_score` device rows** — absent
+     from 2.6.0 libr3d AND libgeneric (row tables read), host-served at 2.6.0 (their forms are NOT
+     among the 81, whose membership rule is "no kernel … on the card OR on the host" [S58][M]) —
+     i.e. NOT boot-stoppers, a per-step CPU performance path if the two boot-stoppers were fixed
+     alone. v2.7.0 adds all as libr3d device rows [S64]. Distance was the same release.
+   * **QSA indexer (`qsa_block_key/select/work/tail_store`), DFlash2 head ops, MoE router/scatter/
+     gather, PLE embed** — **ZERO distance at 2.6.0**: libgeneric (`^gfx`, hardware-neutral,
+     LOADED on this card per both boot logs) carries the qsa_* and dflash_* device rows [S75][M];
+     the drafter's planes are boot-proven (the FULL phase-2 enumeration contains ZERO `dflash`
+     lines — weight-backed refusals enumerate ALL tensors, so absence here IS proof) [M]; PLE is
+     host-by-design (round 8). No trellis-plane refusal ever names them.
+2. **The bet, answered in one paragraph:** **"Not much" is RIGHT — but not because the engineering
+   distance was small at the bytes you were running; because it was never an engineering distance at
+   all.** On the 2.6.0 image the two boots proved the gap is absolute for any repo byte (no
+   `RADIANCE_*` lever can compile a row back into a shipped `.so`): the routed experts' trellis rows
+   are absent from the loaded library AND the host (the `343 host band(s) … resolved to nothing`
+   banner is the runtime face of round 9's "no host stand-in"), and the QSA page geometry has no
+   libr3d row at 2.6.0. That is why round 9 said ≤5 % and re-parked the lane — and it stands for
+   2.6.0. But the owner's instinct that the card itself is not the problem was exactly correct:
+   the refused kernels are RDNA3 ISA by construction (byte-identical files, gfx11 WMMA + dot2, no
+   gfx12-only instructions — upstream's own CMake header names them), and **radiance 2.7.0,
+   published ~56 minutes BEFORE the phase-2 receipt boot (image pushed 18:01:29Z vs boot
+   18:02:22Z), closed both families for the `gfx11-generic` bundle** — un-gating the IQR rows and
+   porting the bs4 attention into libr3d, while an independent RDNA3 owner on a 7900 XTX booted
+   THIS EXACT FILE at 142.9/95.9 tok/s on a merged pre-release tree (upstream #989 [S67]). The
+   distance today is one image-tag byte plus one owner boot; the 27b analogy then predicts the 35b
+   correctly, because q27's LIVE boot on this very card+image (29.6 s, 47.18 GiB, Running 1/1 —
+   receipted this round) proves every family the 35b needs EXCEPT exactly those two, and those two
+   are now shipped.
+3. **Cheapest experiment that most reduces uncertainty (already ranked, R10.5):** bump the chart
+   image ledger to `radiance:2.7.0` + re-boot q435 at spec 3 (owner legs; PR #188 already banks the
+   park + legal depth). A boot that fails on 2.7.0 would need a NEW refusal class — everything
+   predicted is receipted elsewhere.
+
+### R10.1 Q1 — the 27b analogy: per-op requirement set on this exact card+image, and its receipt
+
+The 27b lanes (D41 swap, now LIVE) run `qwen3.8-27b-iq8r-v4.rad` (lfs `474cb9fc…04d`, round 7
+[S20]), arch `qwen35_fp8`, boot label `quant=w8a8_fwht128` [M EXPLORE:3403], TP1, i8 KV, the
+published 2.6.0 image. Its per-op requirement set, mapped against the 2.6.0 gfx1100-loaded rows:
+
+| 27b requirement | declaring home | gfx1100 row at 2.6.0 | gate state |
+|---|---|---|---|
+| dense trunk `gemm_nt_q` i8a8/i8a8h (w8a8+fwht128 trunk) | `qwen35_fp8` via `ActQ::declare_qs` | `gemm_nt_q_i8a8`, `gemm_nt_q_iq8r_halo_m16/_tiled`, `halo_i8a8_m16/_tiled`, `native` — **unconditional** units `r3d_gemm_i8a8` + `r3dh_gemm_i8a8` + `r3dh_i8_layout.cpp` [S52][S74] | compiled-present |
+| gated attention `attn_paged_gate_had_quant` **h256 gqa6 block_size 16**, i8 KV | shared `AttnGatedQ` (`rad_block_attn_gated_q.h`); 27b geometry named verbatim upstream: "the entry points at the end instantiate it at gqa 6 (Qwen3.8-27B)" [S65] | `attn_decode_ghq_h256_gqa6_i8` (+ gqa8, + plain h256 gqa6/8 i8 decode+prefill, h128 gqa4) — **unconditional** [S51 reread :1041-1126, :2216-2362] | compiled-present |
+| page size | `qwen35_fp8` pins `kv_block = 4` ONLY under `RAD_I4R/RAD_I6R` KV [S73 :1222,:1460]; the lane authors **i8** → default `RAD_KV_BLOCK` 16 [S72 :55-66] | matches the bs16 pins of every libr3d attention row | no conflict |
+| DFlash2 drafter (v4-ladder: OCP-MXFP4 linears + 2-bit head) | `rad_block_dflash2.h` | `r3d_gemm_mxfp4a8` (unconditional; header names "a DFlash2 drafter's planes"), `r3d_gemm_nt_q_w2a8`, spechub `^gfx1[12]`, libgeneric `dflash_*` [S44][S45][S75] | compiled-present |
+| MoE / QSA / PLE / HC | — | **the dense 27b declares none of these** (they are qwen4exp families; `qwen35_fp8`'s RAD_OP census carries no `moe_gemm_q`, no `qsa_*`, no `hc_*`) [S73 grep] | N/A |
+
+**Verdict (Q1):** the premise was **(a) source-proven likely AND (c)-immune** — the 27b hits NONE of
+the three candidate secret gaps: no trellis `moe_gemm_q` (no MoE at all), attention at **gqa 6 = the
+mirror of the refused gqa-8 row's "have 8"** (its own row exists at bs16), and no `block_size 4`
+(page 4 is qwen4exp-QSA-only in the plugin). Round 9 could only say this was UNRECEIPTED ("no
+q27-v4-on-W7900 boot has happened"); as of ~18:07Z that statement is superseded by a receipt —
+`gpu-radiance-q27-596d57cd58-8vbzc`, `RADIANCE_MODEL_PATH=/models/radiance/qwen3.8-27b-iq8r-v4.rad`,
+`I model qwen3.8-27b-radiance: loaded on card(s) 0 in 29.6 s, holding 47.18 GiB … ready`
+[M EXPLORE:3845-3853], and this session's own read: **Running 1/1, 0 restarts, age 15m** (~18:2xZ).
+The two EARLIER q27 deaths were the OTHER pack (`qwen3.8-27b-iq8r-dflash.rad`, the `w4nla8h`
+table-codebook drafter — round 7), a different class, closed by the same v4-ladder swap. So "the 27b
+works" is now PROVEN to mean: card, driver, image, i8/mxfp4/w2a8 gemm rows, ghq-h256-gqa6-bs16
+attention, the DFlash2 head, host PLE-class ops, the whole non-MoE non-QSA stack — all healthy on
+this exact card+image.
+
+### R10.2 Q2 — the complete 35b gap table at 2.6.0 (source), and what phase 2 proved about each row
+
+The `qwen4exp_fp8` plugin's declared families (full `RAD_OP`/`declare_*` census of [S50] + its
+shared blocks [S72] + header model map "reused … new: the gated residual (`rad_block_hc.h`), the
+n-gram / PLE layer, QSA's indexer (`rad_qsa.h`), gqa 12 …" [S50:1-84]), each mapped to the
+2.6.0 libraries loaded on this card (`libavx, libr3d, spechub, libgeneric, libref` — the `--kernels`
+line [M EXPLORE:3770]):
+
+| op family (q435 uses) | declaring file:line (2.6.0) | row home on gfx1100 | 2.6.0 gate state | phase-2 receipt |
+|---|---|---|---|---|
+| `moe_gemm_q` dtype `i8a8h`, 3-plane trellis experts (80 forms; `blk.0..39.ffn_{gate_up,down}_exps.0`, N1024/K2048 + N2048/K512, n_expert 256, top_k 8) | [S50 MoE block `rad_block_moe_q.h` via `moe_eff/moe_hr/moe_sff declare_qs`] | libr3d `moe_gemm_iqr` — **`#ifdef R3D_EXPERT_IQR`**, set only `if("gfx1100" IN_LIST …)` [S51 :1967-1976; S52 :211-218,232-234] | **flag-gated → ABSENT from the shipped `.so`**; libgeneric has ZERO `moe_gemm*` (grep, [S75]); libavx/libref none ([S48][S59]) | **BOOT-PROVEN** the killer: `W declare: 192 device band(s) and 343 host band(s) resolved to nothing` + ~41k `takes 3 planes … trellis … and no op reads it` lines (40×2×256×{weight,scale} = 40,960; 48,347 enum lines measured in one 300 ms window) → `E startup stopped: shape this kernel does not serve` [M EXPLORE:3763-3844] |
+| `attn_paged_gate_had_quant` h256 **gqa 8 block_size 4** i8 KV (q435 pins page 4: `lay.attn.kv_block = 4` [S50 :1540, :1946]; every libr3d attn constraint pins `block_size == 16` [S51 reread]) | [S50]+[S72 :504-509] | **ABSENT-IN-SOURCE for libr3d at 2.6.0**; the bs4 row exists ONLY in libhalo (`:3439` row + wrapper unit `halo_attn_paged_h256_gqa8_bs4.hip` = `#define G8_BLOCK_SIZE 4` + `#include "halo_attn_paged_gqa8.hip"`) [S56][S71] | **target-masked** (`^gfx115` + KFD decline) — boot prints `I plugin 'libhalo' declines this machine` [M] | **source-proven; NOT visible in the phase-2 dump** — the enumeration is weight-backed plane refusals, and an attention op has no weight operand, so its absence there proves nothing (brief's caveat, upheld). Its band IS among the 192 (the banner does not itemize; `--debug-graph` would). At phase 1 (spec 2) it IS directly printed: the `gqa == 6, have 8; block_size == 16, have 4` line [M EXPLORE:3607] |
+| `qsa_score` (indexer scorer) | `rad_qsa.h` via `m.qsa` [S50 :143,936-944] | libr3d 2.6.0: **zero `qsa_*` rows** (grep whole file); libgeneric rows for `qsa_block_key/select/work/tail_store` but **no `qsa_score`** [S75]; libavx host rows present ([S48] census) | **ABSENT-IN-SOURCE (device)**; host-served → not a hole (its form is not among the 81 = proof the host has it [A on the dump's membership rule]) | silent (not in either dump) |
+| `hc_read/hc_write/hc_write_read/hc_enter/hc_project` (gated residual, 96+1 connections) | `rad_block_hc.h` [S50 :34-38] | libr3d 2.6.0: extern decls only, **ROW table: zero `hc_*` rows** (grep `ROW_DEV(…, "hc_` = 0 hits at 2.6.0, 7 hits at 2.7.0 [S64]); libgeneric `mhc_*` is a different family | **ABSENT-IN-SOURCE (device)**; host-served, same 81-absence proof | silent |
+| QSA indexer rest (`qsa_block_key/select/work/tail_store`) | `rad_qsa.h` | **libgeneric** device rows `gen_qsa_*` (`^gfx` = every target) [S75] | compiled-present | silent ✓ |
+| trunk dense `gemm_nt_q`/`gemm` — BF16 trunk + i8 shared-expert bridge ("BF16-trunk-to-IQR-experts bridge" is exactly what the 2.5.0 changelog ships [S77]) | [S50 :1122-1290 `declare_qs`; header format table :40-58] | unconditional bf16/i8/mxfp4/w2a8 rows (`r3dh_gemm_bf16_*`, `r3d_gemm_i8a8`, halo_iq8r/native rows) [S52][S74] | compiled-present | **BOOT-PROVEN joined** — zero non-`ffn_*_exps` lines in the full enumeration [M] |
+| MoE routing/aux (`router_topk`, `router_gemm_topk_scatter`, `moe_scatter`, `moe_gather`, `expert_scale`) | [S50 MoE block] | libr3d units 149-157 unconditional; libgeneric router rows too [S52][S75] | compiled-present | silent ✓ |
+| DFlash2 drafter (spec 3: active; MXFP4 linears + 2-bit head) | [S50 :380-553] | `r3d_gemm_mxfp4a8`/`_w2a8` + spechub + libgeneric `dflash_*` (round 8) | compiled-present | **BOOT-PROVEN joined** (zero `dflash.*` enumeration lines at spec 3 [M]) — R8's drafter verdict RE-CONFIRMED at runtime, on the legal block |
+| PLE `embed_lookup_q` (19.07 GiB table) | `rad_block_ple.h` | host `avx_embed_lookup_q` by design + libgeneric `embed_lookup_q_bf16` [S48][S75] | host-only = "Not a hole" | silent ✓ (round 8 model unchanged) |
+| vision tower (`mm-max-patches 16384 [auto]` printed) | `rad_block_vit.h` — "declared **only when the container carries one and the deployment asked for media**" [S50 :82-83] | (h72/h384/conv rows exist unconditional) | **not declared** (serve FORM requests no media) — zero vision lines in either boot | N/A ✓ |
+
+**The "self-truncates at 16" narrative, corrected as the brief asked:** the 16-line cap was a
+**phase-1 artifact** — the declare-time op-form miss dump in the spec-2 boot truncates at 16 of 81.
+At spec 3 the boot reaches the weight-plane join check and prints a FULL, untruncated per-tensor
+enumeration (~76k lines/boot; every line `blk.N.ffn_gate_up_exps.<0..255>.*` or `…ffn_down_exps.*`,
+trellis planes; count of non-MoE enumeration lines across the whole pod life: ZERO) [M
+EXPLORE:3833-3844]. So the formerly-unobtainable 65 forms are STILL unobtainable — they were never
+hidden lines, they were the same two per-layer MoE shapes repeated to 80 [A]; and the phase-2 print
+proves the gap set has **no additional weight-backed missing family at all** (attention/drafter/
+trunk/vision tensors are all either absent from the dump for non-weight reasons or proven joined).
+U-45/U-54's CLOSED-NEGATIVE status is now boot-proven at BOTH illegal-spec (phase 1) and legal-spec
+(phase 2) bytes: nothing in the repo boots `q435` on the **2.6.0** image.
+
+### R10.3 Q3 — ISA feasibility: the exclusions were POLICY, and upstream proved it with bytes
+
+* **The gated expert kernel is RDNA3 code by lineage and by instruction.** `r3dh_moe_gemm_iqr.hip`
+  header: "Ported from libhalo/halo_moe_iqr.hip … verbatim … Derived from libr4d/r4d_moe_iqr.hip
+  … then ported to gfx1151 … the tile path's unit goes through **gfx11's fragments** (`r3dh_wmma.h`)
+  … a run of one or two rows takes no tile at all (`dot_run`: hash·activation byte 'dotted … in one
+  instruction'); a longer run … through the wave's LDS … eight WMMA steps" [S71]. Instruction census
+  over the file: `wmma_i32_16x16x16_iu8_w32` (the int8 wave-matrix — libr3d's CMake header names
+  "the 16x16x16 v_wmma wave-matrix family" as an instruction RDNA3 HAS), zero gfx12-only mnemonics
+  (grep `gfx12|global_load_tr` = none). CMake header (both tags): "The kernels do not use gfx12-only
+  instructions such as `global_load_tr_b128`, and they **decode every quantised weight in software**:
+  the lane map, not a missing instruction, is the reason" [S52:1-7].
+* **The libhalo exclusion is loader politics, not silicon.** "RDNA 3 (gfx110x) is libr3d's: it
+  carries libhalo's kernels and runs the local models end to end at libhalo's speed on gfx1100";
+  the decline text: "the library would still load and, coming first, fix the schema of every op it
+  declares. Declining here keeps it out entirely" [S56:4726-4750][S52:1-3,199-205]. Historic receipt:
+  2.4.0 ran libhalo "extended to the whole gfx11 family (RDNA 3 / 3.5 including gfx1100)" [S77] —
+  the 2.5.0 refactor wave re-scoped it; the ISA never objected.
+* **The decisive experiment already ran:** radiance 2.7.0's libr3d diff is **zero kernel rewrites**
+  — `r3dh_moe_gemm_iqr.hip`, `r3dh_gemm_iqr.hip`, `halo_attn_paged_h256_gqa8_bs4.hip` are **byte-
+  identical 2.6.0→2.7.0** (`cmp` clean [S66]); the CMake `IN_LIST` gate is simply GONE (0 hits
+  [S63]); the bs4 attention arrives as new entry points on the existing h256 split-KV body —
+  "One body serves every queries-per-KV-head ratio … compiles for gfx11-generic; **no retune**"
+  [S65]. Distance answer for the Q3 question *policy vs hardware*: **policy/packaging for the MoE
+  rows, and a small (page-parameter) instantiation for the attention** — both now closed upstream
+  without touching a single instruction.
+* Host side: 343 host bands resolving to nothing confirms at runtime there is no avx/ref trellis
+  stand-in (R9's [S48][S59] greps; libgeneric has `embed_lookup_iqr` and `dequant_w4` but no
+  `moe_gemm`/`gemm_nt_q` rows [S75]) — the trellis gap is device-only AND host-only-empty, which is
+  why the phase-2 stop is fatal rather than a degraded-host boot.
+
+### R10.4 Q4 — upstream intent + velocity (the answer is: same-day)
+
+* **2.7.0 shipped mid-round**: commit `Radiance 2.7.0` created 2026-12-08T18:06:07+01:00 (=17:06:07Z);
+  Docker Hub tag `stilldeadcode/radiance:2.7.0` pushed **18:01:29Z**, digest index
+  `sha256:bb04d773ddae…`, 435.6 MB compressed [S62][S68] — i.e. ~56 min BEFORE the phase-2 receipt
+  boot (18:02:22Z) and ~29 h after 2.6.0.
+* **What it changed for us** (reads at `raw/tag/v2.7.0`): the IQR un-gate (R10.3), the full bs4
+  attention row family incl. `attn_decode_ghq_h256_gqa8_bs4_i8` + i4r/i6r/gqa4/gqa12 companions, the
+  `qsa_score` + `hc_*` libr3d device rows, `r3dh_logits_vocab.hip` + `logits_gemm_vocab_iqr`
+  now unconditional, and an `r3dh_hc_layout.cpp` host layout [S63][S64][S65]. Image bundle list
+  UNCHANGED (`gfx1201;gfx12-generic;gfx11-generic;gfx1151` [S69]) — the chip target `gfx1100` is
+  still not bundled, but is now IRRELEVANT: the rows moved into the family build. libhalo stays
+  `^gfx115` [S70]. This lands essentially every ask in `UPSTREAM-gfx1100-q435.md` (asks 2 and 3
+  fully; ask 1 mooted by ask 2's shape; ask 4 partially — the README bundle line still doesn't
+  spell out what gfx11-generic can now serve).
+* **Issue #989 "Qwen4-35B IQ4R-V4 on 7900xtx"** (open, filed 16:22Z today): an independent RDNA3
+  user built `docker/build.sh -t gfx1100` on a hand-merged tree (#934 + #866 + #869 + #870 + #860)
+  and SERVES the official `qwen4-35b-a3b-iq4r-v4-df2`: load 25 s, **142.9 tok/s short / 95.9 tok/s
+  at 8K**, needle found; 18.53 GiB weights + 3.19 GiB KV on-card; names our exact diagnosis —
+  "a `gfx11-generic` build — stock or #934 — has **no IQR rows at all**. libr3d/CMakeLists.txt gates
+  the IQR sources on the literal gfx1100 target, and the Docker default is gfx11-generic, so the
+  shipped image cannot read any trellis weight" — and flags the hc_write_read/qsa_score extras;
+  a second user (berturion) corroborates + asks for the published-image target-list flip [S67].
+  #989's numbers price our re-boot expectation (the W7900 is ≥ the XTX on VRAM 48 vs 24 GiB, capped
+  220 W vs 305 W — decode class ~90-140 tok/s per stream is the honest band [I]).
+* Intent read: 2.4.0 already carried gfx1100-wide libhalo; the 2.5.0 scoping comment claimed
+  libr3d "runs the local models … on gfx1100"; the Qwen4-on-RDNA3 gap drew a filed issue and a
+  same-day release. **The fastest realistic path (image tag) is now open, not theoretical.** No
+  roadmap statement was found (no 2.7.0 release-notes text exists in-tree; the tags+diff are the
+  record [S62][S77]).
+
+### R10.5 Q5 — the DIY build: still on the table, now unnecessary
+
+Documented build: root `Dockerfile` (multi-stage: custom ffmpeg → **libLLVM rebuilt from ROCm at
+the clang-reported commit for byte-reproducible device code** → build on `rocm/dev-ubuntu-24.04:
+10.1.0-full` + g++-14 → host ctest gate → scratch runtime) with `ARG GPU_TARGETS="gfx1201;
+gfx12-generic;gfx11-generic;gfx1151"` — a gfx1100-included build is ONE build-arg:
+`docker buildx build --build-arg GPU_TARGETS="gfx1201;gfx12-generic;gfx11-generic;gfx1100;gfx1151"`
+(2.6.0 byte) or `docker/build.sh -t gfx1100` on bare metal (#989's exact invocation). Cost/risk
+[S76]: device TU = 2-3 GB RAM/job (the Dockerfile warns to lower `-j` on a serving host); two
+toolchain stages before the engine compiles at all (hours on a first build, ccache mounts after);
+ROCm userspace pinned 10.1.0-full and "must be supported by the host's amdgpu driver — move both
+together" (the VM runs HIP 7.16.26385 with the current image, so same-base = no new driver leg
+[M]); and at 2.6.0 the build ALONE was still not sufficient — the bs4 attention rows and the hc/
+qsa_score device rows did not exist in libr3d at that tag, so a DIY 2.6.0+gfx1100 image would boot
+the experts and still die on the phase-1 attn form (the 81st). **The safe ordering the brief asks
+about resolves cleanly:** (1) q27 boot first — DONE, and it was informative in exactly the way Q1
+predicted (proved the whole shared family on this card+image; it could never have tested the two
+q435-only families); (2) NOT a DIY build — it is now dominated by (3) **the 2.7.0 published image
+(one chart ledger byte pair + digest, D39-A precedent; then the owner's replicas byte)**. A custom
+build is the fallback only if the lab must stay on 2.6.0 AND gains nothing from a bump — do not
+spend it.
+
+### R10.6 Contradictions and how to weigh them (round 10)
+
+1. **R9's predicted phase-2 wording** ("not starting: the kernel libraries loaded have no kernel for
+   the device band(s)…") vs the observed (`W declare: 192 device band(s) and 343 host band(s)
+   resolved to nothing` + full per-tensor enumeration + `shape this kernel does not serve`). Weight:
+   the boot wins — R9 predicted the band-hole fatal (bringup `:1917-1930`), but the weight-plane
+   join refusal fires first (the q27-class path), so the band ERR never prints; the W banner is the
+   collector, `--debug-graph` the full list. The prediction's SUBSTANCE (boot still dies; ≤5 % for
+   any 2.6.0 byte set) is confirmed at both phases; its literal print expectation is corrected.
+2. **"81 op forms" (phase 1) vs "192 device + 343 host bands" (phase 2)** — not a growth, two
+   counters: op-FORMS (dedup by shape+weight) vs op-BANDS (forms × resolved band tables, split
+   device/host domains). [A] 80 forms × 2 M-bands + the attention forms' bands is the right shape of
+   arithmetic for 192; the banner does not itemize — family attribution stays source-side.
+3. **Absence of attention lines in the phase-2 dump** read as "attention fixed" — REJECTED: weight
+   planes are weight-backed; the attn op has no weight operand, so the dump structurally cannot name
+   it (the brief's caveat, upheld). The 2.6.0 source read is the authority: page-4 attention is
+   still unserved at 2.6.0; it is closed only at 2.7.0 [S51 reread vs S64].
+4. **Round 9 "no gfx1100 chip target ⇒ IQR compiled out" vs 2.7.0 shipping with the SAME bundle
+   list and IQR present** — no conflict: 2.7.0 moved the gate's CONTENT into the family build
+   (the chip target became unnecessary). README:24's list is unchanged in both [S53][S69].
+5. **Pack card "rdna4"-tagged / "RDNA4 kernel catalogue provides this combination" [S46][S49] vs
+   today's RDNA3 serves** — the docs were describing the 2.6.0 catalogue truthfully; 2.7.0 extends
+   the gfx11 catalogue without (yet) a doc sentence — the bundle-line/docs ask (#989 berturion's Q2,
+   our ask 4) remains legitimately open for docs.
+
+### R10.7 Implications for the plan (coord/owner-ready)
+
+1. **The upstream ask file (`UPSTREAM-gfx1100-q435.md`) is superseded before filing** — asks 2 and 3
+   are IN 2.7.0 as of 17:06Z today. Owner decision: file a THANK-YOU/closure comment on #989 (where
+   the same receipts already live) instead of a new issue; optionally keep the docs half (ask 4:
+   one line under README:24 saying what gfx11-generic 2.7+ serves). No phase-2 receipt paste needed
+   — #989 already carries the RDNA3 class evidence.
+2. **The q435 lane's next state changes from "parked, blocked on upstream" to "parked, unblocked by
+   an image bump":** bump `charts/radiance/values.yaml` image ledger 2.6.0→2.7.0 (digest
+   `sha256:bb04d773…` [S68]; a D39-A-shaped wave: ledger + any testlib pins + digest receipts),
+   then the owner's two bytes (`replicas 0→1`) on the spec-3 template #188 shipped. Park law stays:
+   the W7900 is single-card — q27 must re-park for q435 to boot (the 18:07 alternation already
+   proved the hand-leg works both ways).
+3. **Expectation on the re-boot (for the boot note):** past `declare:`, `speculation: 'dflash2' …`
+   at block 4 (spec 3), QSA dense-exact ≤2051 tokens; decode in the ~90-140 tok/s band [I on S67];
+   a NEW refusal class (anything not named in R10.2) would be the surprise worth filing — otherwise
+   U-58 closes on the bump's receipt.
+4. **Closures the coord can record (coord-owned wording):** Q1 verdict (a)+RECEIPTED (q27 live, this
+   round); U-58 **ANSWERED — closed by upstream v2.7.0** (both gap families, source-proven at
+   v2.7.0 bytes; boot receipt pending on the lane's own bump); the owner's bet adjudicated **RIGHT**
+   with the mechanism correction in R10.0/2; the "self-truncates at 16" phrasing is now scoped to
+   phase 1 only (R10.2).
+
+### R10.8 Open questions (round 10)
+
+* **U-59 [owner, now the one cheap leg] Bump the image ledger to 2.7.0 (fleet-wide wave per D39-A
+  law) and re-boot q435 at spec 3 after re-parking q27.** Research recommends; the wave (chart +
+  digest + any pins) is dev/test-owned, the scale the owner's. Expected outcome: serves.
+* **U-58 CLOSED** by v2.7.0 source state [S62-S66]; re-opens only if the bump boot shows a new class.
+* **U-51 unchanged** (small-bar, owner firmware) [M].
+* (Residual, cheap-to-close-later) whether 2.7.0's `r3dh_moe_gemm_iqr` path hits the 35b's exact
+  `N=1024 K=2048 n_expert=256 top_k=8` via the wide `cMoeGemmIqr` row — #989's successful boot of
+  this file at tp1 makes it near-certain [S67]; the lane's own boot print closes it.
+
+### R10.9 Sources (round 10; register extends [S60] from [S62] — [S61] was used in R9 prose for the file registered as [S40]; re-read files keep their numbers)
+
+- [S62] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/tags?limit=10 — head **`v2.7.0`**, then v2.6.0…v1.17.0.
+- [S63] raw@v2.7.0 `libr3d/CMakeLists.txt` — IQR units + layouts + `r3dh_logits_vocab.hip` added UNconditionally (:220-225); `target_compile_definitions(libr3d PRIVATE R3D_DENSE_IQR R3D_EXPERT_IQR)` (:239); `IN_LIST` count = 0; comment :217-219 "On every gfx11 target the dense and routed IQR rows add their reversible host weight layouts".
+- [S64] raw@v2.7.0 `libr3d/r3d_rows.cpp` (263,663 B vs 2.6.0's 217,538) — `block_size==4` constraint set (gqa 4/6/8/12 × {i8,bf16,i4r,i6r}); `attn_decode_ghq_h256_gqa8_bs4_i8` row on `attn_paged_gate_had_quant` (:2851-2856, entry `r3d_rad_attn_decode_ghq_h256_gqa8_bs4_i8`); `moe_gemm_iqr` :2206; new device rows `qsa_score_bf16` :2866, `hc_enter/hc_write/hc_project/hc_read/hc_read_e4m3/hc_write_read_e4m3` :3195-3241.
+- [S65] raw `libr3d/r3d_attn_decode_h256.hip` both tags — 88,606 B (2.6.0) → 105,745 B (2.7.0); header "One body serves every queries-per-KV-head ratio; the entry points at the end instantiate it at gqa 6 (Qwen3.8-27B) … libr4d's split-KV decode on the gfx11 wave matrix, so it compiles for gfx11-generic; no retune"; 9 `gqa8_bs4` symbols at :1860-1898.
+- [S66] `cmp` byte-comparisons, this session: `libr3d/r3dh_moe_gemm_iqr.hip`, `libr3d/r3dh_gemm_iqr.hip`, `libhalo/halo_attn_paged_h256_gqa8_bs4.hip` — IDENTICAL v2.6.0 vs v2.7.0.
+- [S67] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/issues/989 (+ comments) — "Qwen4-35B IQ4R-V4 on 7900xtx": 7900 XTX (`docker/build.sh -t gfx1100`, merged #934+#866+#869+#870+#860) serves the OFFICIAL `qwen4-35b-a3b-iq4r-v4-df2`: 25 s load, 142.9 tok/s short / 95.9 tok/s 8K, needle found, 18.53 GiB weights + 3.19 GiB KV on card; finding 1 = the gfx1100-literal CMake gate vs gfx11-generic Docker default; berturion comment (24 GB XTX deployment question, DOCKER.md RDNA3-claim citation). Created 17:22:34+01:00 (=16:22Z).
+- [S68] https://hub.docker.com/v2/repositories/stilldeadcode/radiance/tags?name=2.7 — tag `2.7.0`, pushed `2026-12-08T18:01:29Z`, index digest `sha256:bb04d773ddae7dd2ad0f4d66b82f8140be32bc5331b3533747ad7cbcc28c4a14`, 435,640,826 B.
+- [S69] raw@v2.7.0 `Dockerfile` (:188 `ARG GPU_TARGETS="gfx1201;gfx12-generic;gfx11-generic;gfx1151"` — unchanged) + `README.md` (:24 bundle sentence — unchanged).
+- [S70] raw@v2.7.0 `libhalo/CMakeLists.txt` — still `rad_plugin_gpu_targets(HALO_GPU_TARGETS "^gfx115")` (:28); header repeats "RDNA 3 (gfx110x) is libr3d's: it carries libhalo's kernels and runs the local models end to end at libhalo's speed on gfx1100".
+- [S71] raw@v2.6.0 kernel headers — `libr3d/r3dh_moe_gemm_iqr.hip` (genealogy libr4d→libhalo→gfx1151→r3dh; dot path no matrix instruction; LDS tile + eight WMMA steps; "about 300 vector instructions a unit and lane" decode cost; `wmma_i32_16x16x16_iu8_w32`) + `libhalo/halo_attn_paged_h256_gqa8_bs4.hip` (wrapper: `#define G8_BLOCK_SIZE 4`, `#include "halo_attn_paged_gqa8.hip"`; "Qwen4-35B-A3B's QSA layers at one or two ranks (16 query heads over 2)").
+- [S72] raw@v2.6.0 `arch/rad_block_attn_gated_q.h` — `kv_block` doc (:55-66): "The KV page in tokens; 0 means RAD_KV_BLOCK (16). Qwen4-Exp's QSA selects 4-token blocks … rows must carry a matching C_EQ("block_size", …) or nothing resolves"; ghq op name selection on `q8_rot` (:640, :662); `RAD_INT("block_size", kv_block > 0 ? kv_block : 16)` (:509).
+- [S73] raw@v2.6.0 `arch/qwen35_fp8/qwen35_fp8.cpp` — `kv_block = 4` only under `RAD_I4R/RAD_I6R` (:1222, :1460); i6r/i4r geometry check names libr4d's h256 gqa{6,12} bs4 rows (:507-520); zero `moe_gemm_q`/`qsa_*`/`hc_*` declarations (whole-file grep).
+- [S74] raw@v2.6.0 `libr3d/r3d_i8_gemm_rows.h` — IQ8R rows `gemm_nt_q_iq8r_halo_m16/_tiled` + `gemm_nt_q_i8a8` + native/halo_i8a8 rows: dtype `i8a8 i8a8h`, unconditional (referenced from kKernels outside any #ifdef; units `r3dh_gemm_i8a8`/`r3d_gemm_i8a8` in R3D_UNITS base list).
+- [S75] raw@v2.6.0 `libgeneric/CMakeLists.txt` ("hardware-neutral … gfx9/gfx11/gfx12 … `^gfx`", ranked after the chip lib) + `gen_rows.cpp` (126 KB; `qsa_block_key_bf16`, `qsa_select_i32`, `qsa_work_bf16/_f32`, `qsa_tail_store_bf16/_f32`, `dflash_conv/select/tree/markov_*`, `embed_lookup_iqr`, `embed_lookup_q_bf16`, router family, ple_* , kv_store_i8 — and ZERO `attn_paged*`/`moe_gemm*`/`gemm_nt_q`/`hc_*`/`qsa_score` rows).
+- [S76] raw@v2.6.0 root `Dockerfile` + `build.sh` + `CMakeLists.txt:28-77` + `cmake/RadAddPlugin.cmake` — DIY build process, GPU_TARGETS build-arg, ROCm 10.1.0-full pin + host-driver law, libLLVM-rebuild reproducibility stage, "A device-kernel translation unit takes 2-3 GB of RAM under hipcc", `-v /my/plugins:/plugins -e RADIANCE_HOME=` mount note; targets-selection defaults when no card is enumerated.
+- [S77] raw@v2.6.0 `libr3d/r3d_rows.cpp` re-read FULLY + `libhalo/halo_rows.cpp` re-read — 2.6.0 attention constraints ALL pin `block_size 16` (:1041-1126); 8 `#ifdef` regions (:49/774/880/1307/1557/1648/1967 — the dense+expert IQR line sets); `libhalo` bs4 row inventory (:3229-3443); `rad_plugin_open` decline rationale + KFD topology test (:4726-4750); 2.4.0 changelog "libhalo extended to the whole gfx11 family (RDNA 3 / 3.5 including gfx1100)" via the commits?sha=main fetch this round (head commit `Radiance 2.7.0` 18:06:07+01:00; full 2.5.0/2.4.0 messages) [commits API worked; HTML commits route threw the cookie challenge once].
+- [S78] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/issues?state=open&limit=50 — route WORKS; adjacent open items incl. #987 "libr3d: moe_gemm_i8a8 takes a_group 256 (IQ8R's activation)", #990 idle-VRAM, #966 RDNA2 ask.
+- Repo/[M] this session: `EXPLORE.md:3568-3709` (phase-1 + re-capture), **`EXPLORE.md:3711-3865` (the spec-3 phase-2 receipt — cited block throughout)**, `UPSTREAM-gfx1100-q435.md` (ask superseded per R10.7/1), and a live `pods_list_in_namespace` read (~18:2xZ): `gpu-radiance-q27-596d57cd58-8vbzc` **Running 1/1, 0 restarts, age 15m** (+ lc Running; q435 absent/parked).
+
+### R10.10 Confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---:|---|
+| 27b premise (a): no secret gap; every 27b family unconditional on gfx1100 | SOURCED ([S52][S65][S71-S74]) + BOOT RECEIPT ([M]) | 10/10 | Live pod + engine's own "gqa 6 (Qwen3.8-27B)" header; two prior deaths were the other pack's class. |
+| 2.6.0 hard gap set = exactly trellis `moe_gemm_q` (80 forms) + ghq h256 gqa8 bs4 (1 form); hc/qsa_score host-only; QSA-core/drafter/PLE/router served | SOURCED (whole-file row reads) + BOOT (both phases) | 10/10 | Enumeration completeness (all tensors printed, zero non-expert lines) + the 81-count arithmetic; attn family's proof stays source-side by its nature (R10.6/3). |
+| Distance = one build flag (MoE rows) / small page-parameter instantiation (attn), NOT ISA | SOURCED ([S52:1-7][S63][S65][S66]) | 10/10 | Byte-identical kernel bodies 2.6.0→2.7.0 while the gate vanished is the proof; instructions named. |
+| v2.7.0 closes both families for the published gfx11-generic image | SOURCED ([S62-S70]) + third-party boot of THIS file on gfx1100-class hardware ([S67]) | 9/10 | Not yet booted on THIS W7900 by us; #989 booted the exact file on a 7900 XTX with the same row set. Our bump-boot closes it. |
+| The bet ("not much") adjudicated RIGHT, with the 2.6.0-absolute-gap correction | [I] on R9 + this round's receipts | 9/10 | The bet was unverifiable at authoring time (2.6.0 gap was absolute); it is right as of the 2.7.0 byte — the paragraph states both readings so no decision rode on luck. |
+| Re-boot expectation ~90-140 tok/s decode band | [I] on [S67] (XTX 305 W) | 6/10 | Different card/cap (W7900 220 W owner cap, 48 GiB); lane's own boot is the receipt. |
+| DIY 2.6.0+gfx1100 build would NOT suffice (no bs4/hc rows at that tag) | SOURCED ([S51 reread] — rows ABSENT-IN-SOURCE at 2.6.0) | 9/10 | #989 needed the five-PR merge stack, corroborating exactly this. |
+| Ask-file supersession + U-58 closure wording | SOURCED ([S63-S69]) | 9/10 | Owner still decides whether/where to say thanks on #989; docs ask 4 stays partially open. |
+
+## ROUND 11 (2026-12-08): q435 fast-death on 2.7.0 — candidate causes pre-derived
+
+Round 11 of this run (`agent-research`, 2026-12-08). Brief: q435 now **boots on the new image
+`radiance:2.7.0` and dies within ~1 s** (exit Error, 8 restarts, CrashLoopBackOff). Pre-derive the
+candidate causes **from source** so the coord acts the instant the owner's log lands. The exact log is
+fetched separately; nothing here reads it. Context that gates the reasoning: the long-context lane
+booted 2.7.0 CLEAN on the same FORM globals, so the image, shared globals and dense-family paths are
+fine and the cause is q435-SPECIFIC; ROUND 10 established 2.7.0 closes the kernel gap and upstream
+#989 booted this exact file on a 7900 XTX, so "the gap" is not the default theory — the brief asked to
+suspect a 2.7.0 **config-interface** change.
+
+**Method note.** Engine facts read **today** by `curl` of `…/raw/tag/v2.6.0/<path>` and
+`…/raw/tag/v2.7.0/<path>` **into local files and byte-diffed with `diff`/`cmp`** (the routes proven in
+rounds 8-10; **no 429 this round — every fetch returned 200**), plus the `contents`/`commits`/`issues`
+APIs and the full #989 body+comment re-read. Repo bytes read from this worktree at `file:line` and the
+git ledger from `git merge-base`/`git log`. Classes continue: **[S79…]** SOURCED (register resumes
+after [S78]), **[R path:line]** REPO file fact, **[M]** measured receipts (rounds 1-10 + the §D40
+phase-1/phase-2 verbatim blocks), **[A]** arithmetic, **[I]** inference.
+
+### R11.0 TL;DR (round 11) — the ranked verdict, verbatim
+
+1. **The strongest prior (Q2: 2.7.0 rejects spec depth 3) is REFUTED at source, and the ONLY
+   q435-specific <1 s fast-kill left once the gap is closed is the DFlash2 block arithmetic — which
+   fires iff the byte is still `2`.** The 2.7.0 DFlash2 guard (`arch/qwen4exp_fp8/qwen4exp_fp8.cpp:415-429`)
+   is **byte-identical** to 2.6.0's `:417-431` [S79][S80]: only `block < 2 || (block & (block-1))`
+   returns `RAD_E_UNSUPPORTED`; a trained-block mismatch (`trained != dc.block`) is a non-fatal
+   `rad_note`. So **depth 3 (block 4) is legal on 2.7.0** and does not stop the boot; the
+   "must equal trained-1 = 7 / auto-adapt" theory is **false**. #989's depth-7 line is davetha's
+   drafter observation, not a requirement. **The fatal byte is `2` (block 3)** — and **this branch
+   still ships it**: `services/gpu/prod/values.yaml:4238 value: "2"`, `replicas: 1` at `:4128`,
+   `radiance_testlib.py:1277 Q435_NUM_SPECULATIVE_TOKENS = "2"`, and **PR#188 (merge `4de54e3f5`, the
+   spec-3 + park byte D42 ruled) is NOT an ancestor of HEAD `5b764fed2`** (`git merge-base
+   --is-ancestor` = NO) [R]. **If the tree that synced to 2.7.0 carries this lane subtree, the ~1 s
+   deterministic death is the SAME phase-1 DFlash2 arithmetic refusal on the new image — an image bump
+   does not fix an illegal byte.** This is candidate #1 and it is not a 2.7.0 change at all.
+2. **Every OTHER config-interface candidate the brief asked about is ruled out for q435's composed
+   flags.** `core/config.cpp` 2.6.0→2.7.0 adds exactly three new options — `--reasoning-effort-budgets`
+   (opt_custom), `--draft-depth-lawless` (opt_int_z, default 0 = off) and `--control-vector-file`
+   (opt_str, default `discovery`) — **none composed by the serve FORM**; the names, macros, types and
+   numeric bounds of all ten options q435 actually renders (`tp, max-model-len, max-num-seqs,
+   kv-cache-dtype, prefix-cache-mib, prefix-cache-ttl, ngram-placement, num-speculative-tokens,
+   checkpoint-interval, mm-max-patches`) are **byte-identical across the tags** [S81]. No rename, no
+   removal, no retyping, no newly-REQUIRED companion, no tightened range. The two new *cross-option*
+   refusals (`--control-vector-file` with `--control-vector disabled`, and `--draft-verify` requires
+   `--draft-coupling`) fire only on options the FORM never sets [S81]. **So there is no 2.7.0
+   arg-rejection that would print "unrecognized option" or "requires X" for q435.**
+3. **Pack/format-version bump (Q4) is ruled out by the byte-diff; `RAD_ABI_VERSION 48→49` is NOT it.**
+   `core/format/radfile.cpp` is **byte-identical** 2.6.0 vs 2.7.0 (`cmp` clean) [S84]; the reader gate is
+   `hdr_->version != RAD_FORMAT_VER` against the `.rad` header `version` field, and that constant is
+   unchanged, so the pack opens exactly as the phase-2 receipt already proved it does. `abi/rad_abi.h`
+   `RAD_ABI_VERSION` moved 48→49 [S85] but that is the **engine↔plugin ABI** (both baked into the one
+   image and self-consistent), not the container format. #989 opening the same official `…-df2` file
+   corroborates. **No `rad-convert` re-run is needed.**
+4. **The new 2.7.0 startup machinery (plugin-options resolver, checkpoint-dtype, sparse-prefill
+   `gather_rows` op, drafter-coupling, vision-tower sizing) is present but INERT for q435's profile,
+   and cannot fast-kill it** (Q3/Q5, detail in R11.2/R11.4). The `resolve_plugin_options` block refuses
+   only options the operator **sets** — q435's FORM composes zero plugin-options, so it returns OK and
+   prints `plugin options:` lines [S82][S83]. The new `gather_rows` device op resolves on gfx1100 via
+   `libgeneric` `gather_rows_bf16` (`^gfx`, loaded) [S86][S87]. No `RADIANCE_*` env was renamed or
+   flipped; the only new arch `getenv` is `RADIANCE_CALIB_DIR` (additive, default off) [S79].
+5. **The kernel-scope class can only SHRINK, and on the published image both former stoppers are now
+   served** — so a 2.7.0 boot at spec 3 SHOULD get PAST `declare` into load. `moe_gemm_iqr`
+   (`cMoeGemmIqr`: `i8a8h`, group 128, a_group 128-256, N%16, K%128, n_expert≤512) serves q435's exact
+   `N=1024/2048 K=2048/512 n_expert=256 top_k=8 a_group=128`, and `libr3d/CMakeLists.txt:220-239` now
+   adds the IQR `.hip` sources and `R3D_EXPERT_IQR` **unconditionally** (the `gfx1100 IN_LIST` gate is
+   gone) [S88]. `attn_decode_ghq_h256_gqa8_bs4_i8` (`cAttnDecodeGqH256G8Bs4I8`: window 0 / head_dim 256
+   / gqa 8 / block_size 4 / causal≥0 / q_len≤8 / bf16 / i8 / group 128 / sigmoid) matches q435's
+   refused 81st form **key-for-key** [S89]. A row table can fill a band, never re-open one (a hole needs
+   zero rows device AND host). **Therefore: if the log shows the phase-2 MoE banner again, the running
+   container is NOT actually 2.7.0** (stale tag/digest) — that is candidate #2, an image-identity
+   problem, not a values.yaml change.
+6. **Net ranked action (top-3)**:
+   **(1)** confirm the booting Deployment's `--num-speculative-tokens` and `image` from the log's
+   `STARTUP REPORT`/`CONFIGURATION` block; if `2` → land the #188 spec-3 byte on the syncing branch
+   (one-byte, values.yaml + testlib); **(2)** if `3` but the MoE `…trellis… resolved to nothing` banner
+   still prints → the image did not actually move to the 2.7.0 digest `sha256:bb04d773…` — reconcile the
+   deployment image, not the env; **(3)** if spec 3 AND image 2.7.0 AND it still dies <1 s on a string
+   NOT in this round's LOG-SHAPES key → genuinely-new class, paste it and re-open research.
+
+### R11.1 The four q435-only paths, and which are closed on 2.7.0 (why lc-clean proves little)
+
+lc is a **dense `qwen35_fp8` pack**: `kv-cache-dtype i4r`, `tp 2`, `rope-scaling yarn:2`,
+`placement expert_tiered`, `ngram-placement ram`, `host-pool-mib 24576`, `prefix-cache-mib 30720`,
+`max-num-batched-tokens 2048`, `checkpoint-interval 4096` [R services/gpu/prod/values.yaml:3823-4003]
+— a *different arch and a different value set* from q435 (`i8`, `tp 1`, `disk`, no placement/host-pool/
+batched/checkpoint) [R :4175-4238]. lc booting clean at 2.7.0 therefore validates only: the image pulls
+and runs, the `server:` scope + `tp/max-model-len/kv-cache-dtype` render parses, and the dense row set
+resolves. It exercises **none** of the four q435-only families. Those four, and their 2.7.0 state:
+
+| q435-only path | 2.6.0 state (receipted) | 2.7.0 source state | verdict for a <1 s death |
+|---|---|---|---|
+| **DFlash2 block arithmetic** (`declare_dflash2`, arch `:415-429`) | fatal at spec 2 (block 3) — the phase-1 stop | **byte-identical guard**; spec 3→block 4 legal, trained-block is a note | **the only q435-specific <1 s killer left** — fires iff byte = `2` [S79][S80] |
+| **MoE trellis `moe_gemm_q i8a8h`** (80/81 forms) | hole — row compiled out (gfx1100 gate off) | row **served** (`cMoeGemmIqr`), `.hip` + `R3D_EXPERT_IQR` compiled **unconditionally** on gfx11-generic | CLOSED [S88] — a <1 s phase-2 print here ⇒ wrong image |
+| **QSA bs4 gated attention** (the 81st form) | hole — every libr3d attn pinned bs16 | `attn_decode_ghq_h256_gqa8_bs4_i8` shipped, constraints match exactly | CLOSED [S89] |
+| **QSA indexer / drafter / PLE / router** | served (libgeneric `^gfx`, host) | unchanged, served | never was the killer |
+
+### R11.2 Q3 — new 2.7.0 startup validation, and why none fast-kills q435 (source, item by item)
+
+The 2.7.0 `core/engine_bringup.cpp` grew 240 diff lines and the arch 183; every new guard was checked
+against q435's FORM profile (`tp 1`, no `--calib-dir`, no control vector, no media, no
+`--draft-coupling`, `checkpoint-interval` unset→default):
+
+* **`resolve_plugin_options`** (new bringup `:1120-1145`; `core/plugin/options.cpp`) — walks
+  `cfg_.plugin_options` (operator-set only) against the plugins' declared schema and returns
+  `RAD_E_INVAL` for an unknown plugin/option/bad value [S82]. **q435's FORM composes no
+  `plugin-options` block, so the settings map is empty → the loop body never runs → RAD_OK.** Inert.
+* **`--draft-coupling` guards** (arch `:516`, `:1909`, `RAD_MTP_COUPLE_MAX_ROUNDS`) — enter only under
+  `ctx->draft_coupling`; the FORM never sets it, so `drf.kind = RAD_DRAFT_BLOCK` declares normally and
+  the depth check is skipped [S79]. (This is the one place a spec depth *could* become fatal — but only
+  with coupling ON, which the lane does not use.)
+* **new `gather_rows` op** (`hc_out_gather` / `op_gather_h`, arch `:1758-1805`, declared when
+  `!m.has_tail_tap`) — resolves on gfx1100: `libgeneric` `gather_rows_bf16` (`cAttnUmt5`/`cGenRows8`,
+  dtype bf16, `^gfx`, loaded on this card per `--kernels`) and libr3d `gather_rows_bf16` and libavx host
+  all carry it [S86][S87]. **Not a new hole.**
+* **`--checkpoint-dtype` + `ck_layer_bytes_per_state`** (bringup `:5854-5876`, `:6018-6029`) — a new KV
+  slot **sizing** term, not a declare guard; q435 does not author `checkpoint-interval`, so it runs the
+  default path [S83].
+* **vision-tower `enc_merge`** (arch `:2568`) — the FORM requests no media, so `VisionTower::present`
+  is false and nothing declares (R10.2 unchanged).
+* **image-filter `max_tok/max_seqs` override** (bringup `:1470-1486`) — `pb.gen_filter` is false for a
+  language pack; skipped.
+
+### R11.3 Q4/Q5 — format version and env/default flips (both negative)
+
+* **Q4:** `radfile.cpp` byte-identical across the tags; `.rad` `version != RAD_FORMAT_VER` → `RAD_ERR …
+  -- convert it again with rad-convert`, `RAD_E_FORMAT`, fires at **file open, before `I model:`**
+  [S84]. Since the constant is unchanged and the 2.6.0 phase-2 receipt proved the pack opens, the pack
+  is fine; `RAD_ABI_VERSION 48→49` [S85] is image-internal.
+* **Q5:** no `RADIANCE_*` rename; the arch env census 2.6.0 `{RADIANCE_CALIB_LAYERS, RADIANCE_DF2_REPL,
+  RADIANCE_HC_WRITE_READ}` → 2.7.0 adds `RADIANCE_CALIB_DIR` only (additive, calib-mode, default off)
+  [S79]. `ngram-placement` / `checkpoint` / `draft-depth-lawless` defaults unchanged (`draft-depth-lawless`
+  is the only new numeric default and it is `0`, off). **No flipped default bites MoE/QSA.**
+
+### R11.4 Contradictions and how to weigh them (round 11)
+
+1. **Brief's "suspect a 2.7.0 config-interface change" vs this round's "no such change touches q435".**
+   Weight: the diff wins. 2.7.0's config/arg surface is stable for every flag q435 sets; the only
+   q435-specific <1 s source path is the DFlash2 block guard, which 2.6.0 already had and which is fatal
+   **only at the illegal byte `2`**. The most probable reading is therefore *byte/state*, not *interface*.
+2. **ROUND 10 "2.7.0 is the fix, U-58 closed, expected to boot" vs a live <1 s death.** Weight: both
+   stand — R10 closed the **kernel-scope** class (true, re-confirmed on the published gfx11-generic
+   source here [S88][S89]); a <1 s crash is a *different, earlier* class that R10 did not cover (R10
+   assumed spec 3, and the branch still ships spec 2 [R]).
+3. **#989 depth 7 vs legal 3.** Not a conflict: 7 is davetha's drafter's chosen depth; legality is the
+   power-of-two rule only. And #989 ran a **DIY `-t gfx1100` build on a hand-merged 5-PR tree, NOT the
+   published image** (berturion's unanswered Q2 asks exactly whether the *stock* image serves trellis on
+   RDNA3) [S90] — so #989 does not prove the published image's digest matches the 2.7.0 source we read.
+   That residual is why candidate #2 (image identity) is kept live.
+
+### R11.5 Implications for the coord/owner (byte-level, log-first)
+
+1. **One log line decides everything: read the 2.7.0 pod's `STARTUP REPORT` / `CONFIGURATION` block.**
+   `--num-speculative-tokens N` and the report header `radiance X.Y.Z` tell you, together, which branch
+   the death is on:
+   * `N = 2` → DFlash2 arithmetic refusal (candidate #1). Fix = the #188 byte pair **on the branch that
+     syncs** — `services/gpu/prod/values.yaml:4238 "2"→"3"` and
+     `charts/radiance/tests/radiance_testlib.py:1277 "2"→"3"`; not on HEAD `5b764fed2` yet [R].
+   * `N = 3` + a `device band(s) … resolved to nothing` / `…trellis… no op reads it` line → the running
+     image is not the 2.7.0 digest (candidate #2). Fix = reconcile the Deployment image tag/digest to
+     `sha256:bb04d773…` [R10 S68]; **not** a q435 env edit.
+   * `N = 3` + image `2.7.0` + a **new** refusal string → candidate #3, genuinely new class; re-open
+     research with the paste.
+2. **Do NOT pre-emptively change any OTHER q435 value.** ctx 1048576, kv i8, i8-at-1M, prefix-cache
+   16384/ttl 0, ngram disk are **not** implicated by any 2.7.0 source change (R11.2/R11.3); changing them
+   on a fast-death that is actually spec-2 or wrong-image would only add noise and cost a re-sync.
+3. **The one-byte fix is spec depth, and the correct value is `3`** (block 4, a power of two; `2` is
+   block 3, illegal; `7`/block 8 is legal but the pack card declines it for the 256E fan-out —
+   unchanged from R9/D42). The brief's "one-byte fix if 2.7.0 requires 7" is **not** the shape: 2.7.0
+   requires a power-of-two block, and 3 satisfies it.
+
+### R11.6 LOG SHAPES TO MATCH (verbatim first-lines, for the owner's paste)
+
+* **A — DFlash2 block arithmetic (spec 2 / block 3) — candidate #1, <1 s, `unsupported`:**
+  ```
+  radiance: DFlash2's convolution masks the block position with block_size - 1, so the query block has
+  to be a power of two. This serve asks for 2 draft tokens, which makes it 3; the checkpoint was trained
+  at 8 (7 draft tokens).
+  radiance: declare: unsupported, from qwen4exp_fp8.cpp:<NNNN>
+  E qwen4exp_fp8: rad_arch_declare returned unsupported
+  …
+  E startup stopped: unsupported (the reason is said above the startup report)
+  ```
+  NOTE: the `qwen4exp_fp8.cpp:<NNNN>` line number DIFFERS on 2.7.0 (the file grew ~94 lines) — match on
+  the **sentence**, not the digit. The STARTUP REPORT will read `radiance 2.7.0` and
+  `--num-speculative-tokens 2`. [M phase-1 shape; [S79]]
+* **B — kernel gap still open (wrong/old image) — <1 s, `shape this kernel does not serve`:**
+  ```
+  W declare: 192 device band(s) and 343 host band(s) resolved to nothing; run with --debug-graph …
+  E     'blk.0.ffn_gate_up_exps.0.weight' takes 3 planes … trellis:codes=u4[1x1],… and no op reads it
+  E startup stopped: shape this kernel does not serve
+  ```
+  Report reads `radiance 2.6.0` (or a pre-fix 2.7.0 without the un-gate) → image-identity problem. [M
+  phase-2 shape; [S88]]
+* **C — pack/format (RULED OUT by byte-diff, listed only to recognise-and-dismiss):**
+  ```
+  E <model path>: .rad version N, and this build reads only M, which holds encodings rather than
+    kernel layouts -- convert it again with rad-convert
+  ```
+  Fires at file open, **before** `I model:`. Should NOT appear; if it does, the source read is wrong and
+  research re-opens. [S84]
+* **D — arg/config rejection (RULED OUT for the composed set, to recognise-and-dismiss):** a line like
+  `radiance: unknown option '<flag>'` or `…: <flag> is not an option of plugin …` or `--X requires --Y`.
+  None can come from the ten flags the FORM composes on 2.7.0 [S81][S82].
+* **The success shape (what 2.7.0 + spec 3 SHOULD print, to confirm a boot):**
+  `radiance 2.7.0` report, `QSA: sparse past 2051 tokens …`, `speculation: 'dflash2' …` at block 4,
+  then the kv-tiers/card-memory plan lines and a served `/health` — none of which the two 2.6.0 deaths
+  ever reached. [R10.7]
+
+### R11.7 What the source CANNOT settle (must wait for the owner's log)
+
+1. **Which spec byte the booting Deployment actually runs.** This branch ships `2`; the branch the
+   owner synced to 2.7.0 may or may not have taken #188's `3`. Only the log's `CONFIGURATION` line (or a
+   Deployment read) decides candidate #1 vs #2/#3.
+2. **Whether the running container is the 2.7.0 digest.** Source proves 2.7.0 *closes* both kernel
+   families, but cannot see the pod's actual image/digest. #989's DIY `-t gfx1100` tree is not the stock
+   image, so a stale pull would masquerade as "2.7.0 didn't help". The `radiance X.Y.Z` report line closes
+   it.
+3. **Any genuinely-new 2.7.0 refusal class.** The 660 KB of new/changed bringup+arch rows were diffed at
+   the guard level and none fires on q435's profile, but that is absence-of-evidence over a large diff,
+   not a line-by-line proof against every runtime path. A <1 s crash at spec 3 on a verified 2.7.0 image
+   with a string outside R11.6's key A/C/D is exactly the new class to paste back.
+
+### R11.8 Sources (round 11; register resumes after [S78])
+
+- [S79] raw@v2.7.0 `arch/qwen4exp_fp8/qwen4exp_fp8.cpp` — 2,604 lines (156,850 B). `:399` `dc.block =
+  ctx->max_spec + 1`; `:415-429` the DFlash2 power-of-two guard + `RAD_E_UNSUPPORTED` + the trained-block
+  `rad_note` (non-fatal); `:409-414` selector-geometry guard (unchanged); `:516`/`:1909`
+  `--draft-coupling` `RAD_MTP_COUPLE_MAX_ROUNDS` guards (coupling-only); `:1758-1805` new `gather_rows`
+  sparse-prefill op; `:2568` vision `enc_merge`; env census adds `RADIANCE_CALIB_DIR`. 183-line diff vs
+  2.6.0 (drafter_geom TP-replication refactor, calib-ctx, cvec-cast row-gates, sparse-tail mixer, vision).
+- [S80] raw@v2.6.0 `arch/qwen4exp_fp8/qwen4exp_fp8.cpp` — 2,510 lines. `:417-431` block guard region —
+  **`diff` shows the trained/block region byte-identical to v2.7.0 `:415-429`.**
+- [S81] raw@v2.6.0 & v2.7.0 `core/config.cpp` (125,906 B → 130,440 B) — full `diff` = 103 lines: new
+  `parse_reasoning_effort_budgets` + `opt_custom("--reasoning-effort-budgets")`,
+  `opt_int_z("--draft-depth-lawless", 0, RAD_MTP_COUPLE_MAX_ROUNDS, "off")`,
+  `opt_str("--control-vector-file")`, `--allow-open-loopback` text, `--control-vector-file`×disabled
+  refusal. `comm -13`/`comm -23` over all `opt_*("--name")`: **zero renames/removals**; every q435 flag's
+  macro+bounds identical (`max-num-seqs` 1..INT64_MAX, `max-model-len` 0..INT64_MAX,
+  `num-speculative-tokens` auto 0..INT32_MAX, `prefix-cache-mib`/`ttl` 0..INT32_MAX,
+  `checkpoint-interval` 0..INT64_MAX).
+- [S82] raw@v2.7.0 `core/plugin/options.cpp` + `contents/core/plugin` — `resolve_plugin_options`
+  `:180-252`: refuses unknown plugin (`:197`)/unknown option (`:211`)/bad value (`:220`) **only for
+  operator-set keys**; empty settings → OK.
+- [S83] raw@v2.6.0 & v2.7.0 `core/engine_bringup.cpp` (393,543 → 400,617 B) — 240-line diff: new
+  plugin-options block `:1120-1145`; `--control-vector-file` + CAST/token-gate refusals
+  (`:1262`, `:1860`); sidecar `added_entries`; image-filter `max_tok/max_seqs` override `:1470-1486`;
+  `checkpoint-dtype`/`ck_layer_bytes_per_state` sizing `:5854`, `:6018-6029`; kv_ceiling `fixed_up`; D2D
+  bandwidth `kTimed` loop; mover stream rebind. No new declare-time refusal on q435's profile.
+- [S84] raw@v2.6.0 & v2.7.0 `core/format/radfile.cpp` — **`cmp` IDENTICAL (68,620 B)**. Version gate
+  `:207-216` (`magic != RAD_MAGIC` → `not a .rad container`; `version != RAD_FORMAT_VER` → `…convert it
+  again with rad-convert`, `RAD_E_FORMAT`).
+- [S85] raw@v2.6.0 & v2.7.0 `abi/rad_abi.h` — `RAD_ABI_VERSION` 48 → 49 (engine↔plugin ABI).
+- [S86] raw@v2.7.0 `libgeneric/gen_rows.cpp` (126,364 B) — `gather_rows_bf16` `:1559` + `:2151`,
+  constraints `cAttnUmt5` `:123` (`bf16`) and `cGenRows8` `:150` (`bf16`, n%8); still zero
+  `attn_paged*`/`moe_gemm*`/`gemm_nt_q`/`hc_*`/`qsa_score` device rows (matches R10 [S75]).
+- [S87] raw@v2.7.0 `libr3d/r3d_rows.cpp` (263,663 B) — `gather_rows_bf16` `:3497`.
+- [S88] raw@v2.7.0 `libr3d/r3d_rows.cpp` + `libr3d/CMakeLists.txt` — `cMoeGemmIqr` `:889-892` (`i8a8h`,
+  group 128, a_group 128-256, N%16, K%128, n_expert≤512); `moe_gemm_iqr` row `:2202` inside `#ifdef
+  R3D_EXPERT_IQR` (`:2202-2211`); CMake adds `r3d_gemm_iqr.hip`/`r3dh_moe_iqr.hip`/`r3dh_moe_gemm_iqr.hip`
+  `:220-223` and `target_compile_definitions(libr3d PRIVATE R3D_DENSE_IQR R3D_EXPERT_IQR)` `:239`
+  **unconditionally** (no `IN_LIST gfx1100`); `r3d_attn_decode_h256|` in the family target list `:87`.
+- [S89] raw@v2.7.0 `libr3d/r3d_rows.cpp` — `attn_decode_ghq_h256_gqa8_bs4_i8` row `:2851` on
+  `attn_paged_gate_had_quant`; constraints `cAttnDecodeGqH256G8Bs4I8` `:1298-1302` (`window 0`,
+  `head_dim 256`, `gqa 8`, `block_size 4`, `causal≥0`, `q_len≤8`, `q_dtype bf16`, `kv_dtype i8`,
+  `group 128`, `act sigmoid`) — the refused form exactly. Family inventory: 2.7.0 ships 14
+  `attn_paged_gate_had_quant` rows (2.6.0: only gqa6_i8 + gqa8_i8); `qsa_score_bf16` `:2866`; `hc_*`
+  device rows `:3195-3241`.
+- [S90] Codeberg issues API — `/issues/989` body + `/issues/989/comments` (re-read). Official
+  `qwen4-35b-a3b-iq4r-v4-df2` line: load 25 s, 142.9/95.9 tok/s, 18.53 GiB + 3.19 GiB KV; "DFlash2
+  drafter (davetha's): **depth 7**"; build `docker/build.sh -t gfx1100 -j 8` on hand-merged
+  #934+#866+#869+#870+#860 (NOT the published image). berturion comment 18:26Z asks whether a stock
+  `docker pull` serves trellis on RDNA3 (unanswered).
+- Repo [R], read this session: `services/gpu/prod/values.yaml` q435 subtree env `:4175-4238` (i8 / tp 1
+  / ctx 1048576 / ngram disk / prefix 16384 / ttl 0 / **`RADIANCE_NUM_SPECULATIVE_TOKENS "2"` at
+  :4237-4238**), `replicas: 1` `:4128`; lc subtree env `:3823-4003` (i4r / tp 2 / yarn:2 /
+  expert_tiered / ram / host-pool 24576 / prefix 30720 / batched 2048 / checkpoint 4096); q27 lane anchor
+  `:2017`. `charts/radiance/values.yaml` serve FORM: REQUIRED guards model/id/tp/ctx/kv `:242-246`,
+  OPTIONAL arms `:288-337` (tp-wire, host-pool-mib, kv-resident, prefix-cache-mib/-ttl, placement,
+  ngram-placement, num-speculative-tokens, max-num-batched-tokens, checkpoint-interval, rope-scaling) +
+  memory block `:334-337`, printf spine `:356-368` (server: port 8000/host `::`; models/<id>:
+  model/tp/max-model-len/max-num-seqs `${:-8}`/kv-cache-dtype). `charts/radiance/tests/radiance_testlib.py`
+  `:1277 Q435_NUM_SPECULATIVE_TOKENS = "2"`, `:1286 Q435_REPLICAS = 1`, `:1326` composed-vector entry.
+  **Git:** branch `cf-161-chore-update-radiance-1`, HEAD `5b764fed2`; `git merge-base --is-ancestor
+  4de54e3f5 HEAD` → **NO** (PR#188 spec-3+park is not in this branch); `--num-speculative-tokens`-line
+  history shows the lane added at `5b764fed2`.
+- [M] this ticket's `EXPLORE.md §D40` phase-1 (`:3596-3626`, spec 2, `unsupported`, 81 forms incl.
+  `attn_paged_gate_had_quant … block_size=4 → have 4`) and phase-2 (`:3749-3813`, spec 3, `shape this
+  kernel does not serve`, `radiance 2.6.0`) verbatim blocks — the shapes the LOG-SHAPES key matches
+  against.
+
+### R11.9 Confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---:|---|
+| 2.7.0 does NOT reject spec 3; the DFlash2 block guard is byte-identical & fatal only at block 3 (spec 2) | SOURCED (byte `diff` of the guard region) [S79][S80] | 10/10 | Read verbatim at both tags; `rad_note` vs `RAD_E_UNSUPPORTED` distinction is explicit in the source. |
+| No 2.7.0 config-interface change rejects q435's composed flags (no rename/remove/retype/retighten/newly-required) | SOURCED (full `diff` of config.cpp option registrations) [S81][S82] | 10/10 | `comm` over every `opt_*("--name")` = zero delta; the three new options are none-in-FORM; the plugin-options resolver refuses only operator-set keys. |
+| Pack-format theory (Q4) ruled out; `RAD_ABI_VERSION` is not the `.rad` version | SOURCED (`cmp` byte-identical radfile.cpp; version gate reads `RAD_FORMAT_VER`) [S84][S85] | 9/10 | `RAD_FORMAT_VER` literal not isolated as a `#define` (not needed — the whole reader file is byte-identical, so its value cannot have changed); #989 opening the same file corroborates. |
+| New 2.7.0 startup surfaces (plugin-options / checkpoint-dtype / gather_rows / coupling / vision) are inert on q435's profile | SOURCED (guard-level diff of bringup + arch + libgeneric rows) [S82][S83][S86][S87][S89] | 8/10 | Diffed the guard conditions, not every downstream use; residual = a runtime path inside 660 KB of changed code that fires only at q435's exact values. Raised by the owner's log. |
+| The kernel-scope class can only shrink; both former stoppers served on gfx11-generic 2.7.0 | SOURCED (`cMoeGemmIqr`/`cAttnDecodeGqH256G8Bs4I8` constraints vs the refused forms; CMake un-gate) [S88][S89] | 9/10 | Source-level only — does not prove the *pulled* digest carries it (#989 was a DIY -t gfx1100 tree, berturion's Q2 open). The pod's `radiance X.Y.Z` line closes it. |
+| This branch still ships spec `2` + replicas 1; PR#188 not an ancestor of HEAD | REPO + git ([R], `merge-base` NO) | 10/10 | Direct file read + git query. Does NOT prove what the *synced* cluster ran — that is the owner's Deployment/log (R11.7 #1). |
+| Most-probable cause is byte/state (spec 2, or wrong image), not a 2.7.0 interface change | [I] on the above | 8/10 | Two-of-three: strongly constrained by what the source rules OUT; the actual log is the tie-breaker the brief already has en route. |
+
+## ROUND 12 (2026-12-08): 2.7.0 single-band refusal — windowed attn at draft depth
+
+Round 12 of this run (`agent-research`, 2026-12-08, ~13:15-14:10Z). Brief: the q435 boot on the **stock
+`radiance:2.7.0`** image at `--num-speculative-tokens 3 --kv-cache-dtype i8 --max-model-len 1048576
+--max-num-seqs 8 --prefix-cache-mib 16384 --ngram-placement disk` printed `declare: 1726 ops`, resolved
+**every** expert band (the ROUND 10/11 MoE-trellis finding is boot-confirmed closed) and refused on
+exactly **one device band** plus 341 non-hole bands. Six questions: enumerate the `attn_paged` row
+table (Q1), the `q_len` band arithmetic and what each spec depth asks for (Q2), whether the 341 host
+bands are a latent runtime hole (Q3), every other repo-settable knob plus the post-2.7.0 upstream state
+(Q4), what #989 actually ran (Q5), and one ranked byte verdict (Q6).
+
+**Method note.** Engine/library facts read **today** by `curl` of
+`codeberg.org/StillDeadcode/radiance/raw/tag/v2.7.0/<path>` into `/tmp` (routes proven R8-R11; **every
+fetch returned 200, no 429 this round**), then the row/constraint tables were **parsed and evaluated in
+Python against the refused band** — i.e. the refusal list below is *computed* from the source's
+constraint arrays with the engine's own first-failing-constraint rule, and matched against the owner's
+paste [S91][S92]. Plus the Codeberg `tags`/`commits?sha=main`/`issues/989`(+comments)/`pulls/<n>` APIs,
+the Docker Hub tags API, and the #989 reporter's fork branch source. Repo bytes read from this worktree
+at `file:line`. Evidence classes continue: **[S91…]** SOURCED (register resumes after [S78]/[S90]),
+**[R path:line]** REPO file fact, **[M]** measured receipts (rounds 1-11 + the owner's 2.7.0 paste),
+**[A]** arithmetic, **[I]** inference.
+
+### R12.0 TL;DR (round 12) — the Q6 verdict, verbatim
+
+1. **Q6 (the single recommendation): `RADIANCE_NUM_SPECULATIVE_TOKENS: "3" → "0"`** on the branch that
+   syncs (plus `radiance_testlib.py` re-pin and the rider rewrite) — **it is the ONLY byte that boots
+   this lane on the stock 2.7.0 image at the ruled `i8` cache**, because the band belongs to the
+   **DFlash2 drafter's own attention** and at spec 0 the drafter is never declared (`ctx->max_spec > 0`
+   gates the tap parse, `m.n_taps > 0` gates `declare_dflash2`) [S99][S96]. Cost: DFlash2 drafting,
+   i.e. decode speed only (#989 measured the drafter at 2.66 tok/step, 33.5 % accepted at depth 7)
+   [S109]; output correctness is untouched.
+2. **The row-table evidence line (the decision):** for the refused geometry
+   `head_dim 128 · gqa 8 · window 2048 · block_size 16 · causal 1 · q_dtype bf16 · kv_dtype i8`,
+   libr3d @v2.7.0 yields **NO ROW at q_len = 1, 2, 4, 5, 8, 16, 17 or 32**, and the computed
+   first-failure set is **exactly the six strings in the paste, in the paste's order**:
+   `kv_dtype in {bf16}, have i8` (`attn_paged_bf16_decode`) · `kv_dtype in {fp8_e4m3}, have i8`
+   (`attn_paged_fp8_decode`) · `window == 0, have 2048` (the 16 h256 window-0 rows) · `head_dim == 256`
+   (`attn_decode_h256_gqa2_*`, `attn_window_h256_gqa2_*`) · `head_dim == 512` (`attn_window_h512_gqa8_*`)
+   · `gqa == 4, have 8` (`attn_decode_h128_gqa4_{bf16kv,i8}`) [S91].
+3. **Q2: `q_len` is NOT the discriminator, so spec 7 does not fix it.** `q_len` never appears among the
+   refusals; the drafter's band range is `RAD_RANGE("q_len", 1, block)` with `block = max_spec + 1`
+   [S96][S99], and band edges come only from candidate rows' own `q_len` values [S93]. Spec 1 → one band
+   at `q_len=2` (hole), spec 3 → one at 4 (observed), **spec 7 → two bands (5 and 8), both holes — the
+   log gets WORSE**, spec 15 → four. The only depth that removes the band is **0**, and only because it
+   removes the drafter. The brief's "trained block 8 ⇒ rows exist at 8" is **REFUTED**: no h128/gqa8/i8
+   row exists at 8 either [S91].
+4. **The missing row is a libr3d registration gap, not a missing kernel — and someone has already
+   written it.** libhalo @v2.7.0 carries `attn_decode_h128_gqa8w_i8` / `attn_prefill_h128_gqa8w_i8`
+   (`window >= 1, head_dim 128, gqa 8, block_size 16, q_len <= 8 / >= 17, kv i8`) with the comment
+   *"A DFlash2 drafter's sliding window: head_dim 128, 8 queries per kv head … RadixArk/Qwen4-35B-A3B-
+   Dflash2, 16 over 2, window 2048"* [S100]; libr3d has **zero** `gqa8w` rows (its `R3D_WIN_ROW` list
+   instantiates only (256,2) and (512,8), "as Gemma 4 asks") [S91]. The #989 reporter's fork branch
+   `roblem/radiance:rdna3-934-stack` **adds exactly those two rows to libr3d on op `attn_paged`, riding
+   the already-compiled generic kernel `r3d_rad_attn_decode_h128` / `r3d_rad_attn_prefill_h128`** — the
+   same kernels the stock bf16/fp8 rows use — "the window is a launch argument, so one kernel serves
+   every window >= 1" [S111][S91].
+5. **Q5: #989 ran `tp 1, int8 KV, greedy` with the DFlash2 drafter at `depth 7`** — same cache dtype as
+   us, deeper drafting — but on a hand-merged 5-PR tree they built themselves (`docker/build.sh
+   -t gfx1100 -j 8`), "no single PR produces it", and libhalo is **not even built** for a `gfx1100`
+   target (`HALO_GPU_TARGETS "^gfx115"`) [S109][S101][S102]. So their boot passed because their **libr3d
+   carried the h128 gqa8 rows**, not because of a depth or dtype choice; the maintainer closed #989 at
+   21:16+01, i.e. **after** the v2.7.0 tag commit (18:06+01), saying *"the fix will be released with the
+   next update"* [S109]. There is **nothing newer to pull**: `main`'s head IS the v2.7.0 tag commit, the
+   newest tag is v2.7.0 (no 2.7.1), and Docker Hub carries 48 tags with 2.7.0/latest newest — no nightly
+   channel [S106][S107][S108].
+6. **Q3: the 341 is benign by construction.** `Program::device_holes` returns a device miss as a hole
+   only when no host kernel stands in **or** the op carries no weights; a HOST miss is never a hole
+   ("No host kernel only removes host-site execution for this op; its weights may still live in the host
+   and SSD tiers") [S93][S94]. Our band got the suffix *"its host kernel cannot stand in…"* precisely
+   because libavx resolves `attn_paged` for it (`cPagedBlock` = `block_size >= 1` only) while the
+   drafter's declare is `RAD_NOWEIGHTS` [S103][S96]. And the `W declare:` line exists only because
+   `dev != 0` — with zero holes it drops to Debug, so **the line's absence is the boot-proof** [S94].
+7. **Q4: the other levers are dead ends, one at a price.** `--prefill-interleave` is scheduler pacing
+   (decode-only steps after a prefill chunk), zero geometry [S105]. `block_size` is `RAD_KV_BLOCK = 16`,
+   an enum inside the arch plugin, and the drafter's declare pins it; `window` comes from the pack
+   metadata — and a hypothetical window **0** still has **no row** for h128 gqa8 i8 [S97][S91].
+   `kv-cache-dtype fp8` is refused twice over (no fp8 leg at the trunk's h256 geometries → new holes;
+   and this repo bans it: `KV_DTYPES_REFUSED = ("fp8", …)`) [R charts/radiance/tests/radiance_testlib.py:1333-1341][S91].
+   `kv-cache-dtype bf16` **does** boot (the generic `attn_paged_bf16_decode` has no `window`/`gqa` key,
+   and the trunk has bf16 rows at h256/bs4/gated) but doubles every KV byte on the fleet's 1M-token lane
+   — ~12.3 KiB/token today [R services/gpu/prod/values.yaml:4213] — and `bf16` is this suite's
+   *sentinel* value, "accepted by the engine, ruled by NO lane" [R radiance_testlib.py:1343-1346].
+   `i4r`/`i6r` cannot help: `drafter_kv_group` **forces the drafter to i8** under a rotated trunk
+   [S97]. **Rejected: (a) spec 7, (c) any dtype swap. Recommended: (b) spec 0**, with (d) park staying
+   valid as the zero-churn alternative and a DIY/next-release image as the only route that keeps the drafter.
+
+### R12.1 Q1 — the `attn_paged` row table for the gfx11-generic bundle (the decision)
+
+The refused op is the **plain `attn_paged`** (not `attn_paged_gate_had_quant`, not `_qrow`/`_tree`).
+Libraries loaded on this card at 2.7.0: `libr3d` (`^gfx11`, "the only device library on gfx110x"),
+`libgeneric` (`^gfx`), `libavx` (host) [M R9/R11][S103][S104]. `libgeneric` @v2.7.0 has **zero**
+`attn_paged` rows (grep count 0) [S104], `libhalo` is `^gfx115` and is not in the shipped image for
+gfx1100 [S101][S102] — and `scan_rows` skips device rows with no code object for this device *before*
+they can even register a refusal, so **the candidate set is libr3d's 44 `attn_paged` rows** [S92].
+
+Refused band (the paste, verbatim keys): `head_dim=128 gqa=8 causal=1 window=2048 n_head=16
+block_size=16 max_seqs=8 max_ctx=1048576 q_dtype=bf16 kv_dtype=i8 q_len=4`.
+
+Every candidate row, its constraint tuple, and the FIRST failing key for this band (the engine reports
+one reason per row, deduped — `row_matches` returns at the first failure; `scan_rows` pushes each
+distinct string into `misses`) [S92]:
+
+| row (libr3d @v2.7.0, line) | head_dim | gqa | window | block_size | q_len | kv | first refusal for our band |
+|---|---|---|---|---|---|---|---|
+| `attn_paged_bf16_decode` :2418 (c :1308) | 128 | — | — | — | ≤ 16 | **bf16** | `kv_dtype in {bf16}, have i8` |
+| `attn_paged_bf16_prefill` :2424 (c :1310) | 128 | — | — | — | ≥ 17 | **bf16** | `kv_dtype in {bf16}, have i8` |
+| `attn_paged_fp8_decode` :2430 (c :1312) | 128 | — | — | — | ≤ 16 | **fp8_e4m3** | `kv_dtype in {fp8_e4m3}, have i8` |
+| `attn_paged_fp8_prefill` :2436 (c :1315) | 128 | — | — | — | ≥ 17 | **fp8_e4m3** | `kv_dtype in {fp8_e4m3}, have i8` |
+| `attn_decode_h256_gqa6_i8` :2447 | 256 | 6 | **== 0** | 16 | ≤ 10 | i8 | `window == 0, have 2048` |
+| 12 × `attn_{decode,prefill}_h256_gqa{4,6,8,12}_bs4_i{4,6}r` :2453-2543 | 256 | var | **== 0** | 4 | var | i4r/i6r | `window == 0, have 2048` |
+| `attn_decode_h256_gqa{8,12}_i8`, `attn_prefill_h256_gqa{6,8,12}_i8` :2597-2621 | 256 | var | **== 0** | 16 | ≤ 8 / — | i8 | `window == 0, have 2048` |
+| `attn_prefill_h256_gqa{8,12}_bf16kv`, `attn_decode_h256_gqa{8,12}_bf16kv`, `attn_{prefill,decode}_h256_gqa6_bf16kv` :2627-2721 | 256 | var | **== 0** | 16 | var | bf16 | `window == 0, have 2048` |
+| `attn_decode_h256_gqa8_bs4_i8` :2827, `attn_prefill_h256_gqa8_bs4_i8` :2833 (+bf16 twins :2839/:2845) | 256 | 8 | **== 0** | 4 | ≤ 8 / — | i8/bf16 | `window == 0, have 2048` |
+| `attn_decode_h256_gqa2_i8` :2651 (c :1190) | 256 | 2 | ≥ 0 | 16 | ≤ 32 | i8 | `head_dim == 256, have 128` |
+| `attn_decode_h256_gqa2_bf16kv` :2657 | 256 | 2 | ≥ 0 | 16 | ≤ 32 | bf16 | `head_dim == 256, have 128` |
+| `attn_window_h256_gqa2_{bf16kv,i8kv}` :2696-2697 (c :1204-1205) | 256 | 2 | ≥ 0 | 16 | any | bf16/i8 | `head_dim == 256, have 128` |
+| `attn_window_h512_gqa8_{bf16kv,i8kv}` :2698-2699 (c :1206-1207) | 512 | 8 | ≥ 0 | 16 | any | bf16/i8 | `head_dim == 512, have 128` |
+| **`attn_decode_h128_gqa4_bf16kv` :2742 / `attn_decode_h128_gqa4_i8` :2748** (c :1181/:1186) | **128** | **4** | **≥ 0** | **16** | **≤ 16** | bf16 / **i8** | **`gqa == 4, have 8`** |
+
+* Computed refusals for the band = the six distinct strings, and their **order matches the paste
+  exactly** (bf16, fp8, window, 256, 512, gqa 4), which is the scan-order signature of `misses` — the
+  enumeration is therefore complete, not partial [S91][S92][M].
+* **Answer to "which `q_len` values does it cover / is there ANY row at ANY `q_len`?"** The rows that
+  reach the `q_len` test are refused earlier; the probe ran `q_len ∈ {1,2,4,5,8,16,17,32}` and every one
+  is **NO ROW**, with the same refusal set. **There is no `attn_paged` row for (h128, gqa 8, i8) at any
+  q_len, windowed or not** — setting `window = 0` only drops the `window == 0` string and still returns
+  NO ROW [S91].
+* **Answer to "is there a row at q_len=4 for h256?"** Yes, several: `attn_decode_h256_gqa8_i8`
+  (`window 0, bs 16, q_len ≤ 8`), `attn_decode_h256_gqa8_bs4_i8` (`window 0, bs 4, q_len ≤ 8`) and the
+  gated `attn_decode_ghq_h256_gqa8_bs4_i8` (`q_len ≤ 8`) all admit q_len 4 — that is exactly the trunk's
+  QSA geometry being served at draft depth (the trunk's own bands resolve). **Draft-block-depth rows
+  exist only at the trunk's h256 geometries; at h128 the only q_len ≤ 16 rows are gqa-4 or
+  cache-pinned-bf16/fp8.** The `attn_paged_qrow` family does not rescue it either: libr3d registers qrow
+  rows only at (h256, gqa 2) [S91].
+
+**Whose op this is (identity proof, so the fix is not mis-aimed).** The plain-`attn_paged` declare with
+`n_head=16 · head_dim=128 · gqa=8 · window=2048 · block_size=16 · max_ctx=1048576 · q_len range 1..block`
+and **no weights** is the DFlash2 drafter's, from `dflash_decl_attn_paged`:
+`RAD_PARAMS(RAD_RANGE("q_len", 1, block), RAD_INT("head_dim", …), RAD_INT("gqa", …),
+RAD_INT("causal", causal), RAD_INT("window", window), RAD_INT("n_head", …),
+RAD_INT("block_size", RAD_KV_BLOCK), RAD_INT("max_seqs", …), RAD_INT("max_ctx", …), …)` with
+`RAD_NOWEIGHTS`; `window` is the drafter's `dc.window` (the checkpoint's `swa_window_size`, 2048) and the
+KV group is `drafter_kv_group` [S96][S99][S97]. The trunk's own declare uses
+`RAD_RANGE("q_len", 1, g.max_tok)` at the trunk geometry [S98].
+
+### R12.2 Q2 — the `q_len` band arithmetic, and what each depth would request
+
+Bands are built **from the candidate kernels' own constraint values**, clamped to the declared range,
+and each band is resolved at its **upper bound** ("The bucket boundaries are the candidate kernels' own
+constraint values"; `case RAD_C_LE: add(c.ival); RAD_C_GE: add(c.ival - 1); RAD_C_EQ: add(v-1); add(v)`;
+`if (b >= lo && b < hi)`) [S93].
+
+| `--num-speculative-tokens` | `block = max_spec+1` [S99] | drafter `q_len` bands (edges from {5, 8, 10, 16, 17-1} clamped under `hi`) | resolves? |
+|---|---|---|---|
+| **0** | — (drafter never declared: `max_spec > 0` gates the tap parse, `n_taps > 0` gates `declare_dflash2`) [S99] | **no such op instance** | **YES — the band ceases to exist** |
+| 1 | 2 | one band, resolved at `q_len=2` | NO — same six refusals |
+| **3 (now)** | 4 | one band, resolved at `q_len=4` | NO — the observed refusal |
+| 7 (trained block) | 8 | **two** bands: `[1,5]` @5 and `(5,8]` @8 (edge 5 from the gqa-12 rows' `q_len ≤ 5`) | NO — **two** device bands, strictly worse |
+| 15 | 16 | three bands @5, @10, @16 | NO — three device bands |
+
+* So the arithmetic the brief asked for holds (`q_len band upper bound = 1 + num-speculative-tokens`,
+  `build_bands` appending `hi` and cutting at candidate values), and it explains why the log shows
+  **exactly one** device band at `q_len=4`: with `hi = 4` no candidate `q_len` value falls inside `[1,4)`,
+  so the table collapses to one band [S93][A].
+* **Which spec values produce a band that resolves: only 0.** Spec 7 does not "keep the drafter" — it
+  doubles the hole count. This is the round's decisive negative.
+* Related knobs checked: `--draft-window fixed|adaptive` and `--draft-depth0` choose the drafting depth
+  **per step at run time**; the declare still covers the full block, so the band still exists [S105].
+  `--draft-depth-lawless` (new in 2.7.0, default off) touches the coupling-depth bound, not rows [R11 [S81]].
+  `--max-num-batched-tokens` moves `g.max_tok` (the **trunk's** `q_len` range), never the drafter's
+  `block` [S98][S96].
+
+### R12.3 Q3 — the 341 "host band(s) resolved to nothing": verified non-fatal, with two wording caveats
+
+* The line itself: `RAD_LOG_AT(dev ? Log::Warn : Log::Debug, "declare: %zu device band(s) and %zu host
+  band(s) resolved to nothing; run with --debug-graph for the full list", dev, prog_.misses.size() - dev)`
+  where `dev = prog_.device_holes(device_is_host()).size()` and the comment says **"Host-only misses are
+  not a hole"** [S94]. Two consequences: **(i)** the count printed in the "host" slot is
+  `total misses − holes = 342 − 1 = 341`, i.e. *misses that are not holes*, dominated by host-domain
+  bands (a device miss a host kernel covers also lands in there); **(ii)** with `dev = 0` the line is
+  **Debug**, i.e. invisible at default verbosity — that absence is the boot proof [S94][M].
+* Why a host miss is never fatal, in the engine's own words: *"No device kernel is fatal. No host kernel
+  only removes host-site execution for this op; its weights may still live in the host and SSD tiers and
+  stage to the device"* [S93]; `device_holes` skips a device miss when `host_kernel &&
+  (host_backend || !weightless)` [S94]; `miss_report` prints the host line at INFO as *"Their weights may
+  still be tiered to host or SSD — only the arithmetic is pinned to the device"* [S95]. **No latent
+  runtime hole**: the arithmetic for those bands can only run on the card, and the card resolves them.
+* Our band got the *"(its host kernel cannot stand in: the op has no weights for the planner to place on
+  the host)"* suffix **because a host kernel DOES exist for it**: `avx_attn_paged` is constrained only by
+  `cPagedBlock = { block_size >= 1 }` ("paged causal / sliding-window attention, any query length") — and
+  the drafter's declare is `RAD_NOWEIGHTS`, so `weightless` is true and `host_backend` false → hole
+  [S103][S96][S94]. This is the only clause of the paste that was not already understood, and it confirms
+  the hole is *device-shaped*, not "no kernel anywhere" as in the 2.6.0 phase-2 print.
+* Spot classification of the 10 named ops (numerator caveat: `host_ops` is a **name**-deduped list, the
+  denominator counts declared instances, so "10 of 1726" = ten distinct op **names** with ≥1 host-missed
+  band). Checked against libavx @v2.7.0's registry: `gdn_conv_recurrent_update_had`,
+  `gated_had_quant_i8g`, `gate_had_quant_i8g`, `ngram_hint`, `qk_norm_rope_gate`,
+  `qk_norm_rope_gate_kv_store`, `attn_paged_gate_had_quant`, `qkv_norm_rope_kv_store`, `add_rmsnorm` have
+  **zero** host rows (9 of 10); `moe_gemm_q` has one host row whose constraints refuse the bands it
+  cannot serve. All ten are device-only arithmetic (quantiser epilogues, fused norm+rope+kv-store, the
+  gated attention, the delta-net conv update, the PLE hint) [S103][M].
+* Not reachable from the chart: the per-band split needs `--debug-graph`, and the serve FORM composes no
+  such arm (its whole optional set is tp-wire, host-pool-mib, gpu-headroom-mib, kv-resident,
+  prefix-cache-mib/-ttl, placement, ngram-placement, num-speculative-tokens, max-num-batched-tokens,
+  checkpoint-interval, rope-scaling) [R charts/radiance/values.yaml:288-340].
+
+### R12.4 Q4 — every other repo-settable knob, and the post-2.7.0 state
+
+| knob | can it reshape the band? | evidence |
+|---|---|---|
+| `--prefill-interleave N\|auto[:S]` | **No.** Scheduler pacing ("decode-only steps after each prefill chunk, at most 64"), no geometry key involved | [S105:400-412, 721-731] |
+| attention `block_size` (16 vs 4) | **No, and it wouldn't help.** The drafter's declare pins `RAD_KV_BLOCK`, an enum `= 16` in the plugin; the trunk's is read back from the resolved kernel (`rad_kv_block_size`). Probe at `block_size=4` on the drafter geometry: still **NO ROW** | [S97:913][S96][S91] |
+| `window` (2048) | **No.** It is pack metadata (`draft.use_sliding_window` → `draft.dflash_config.swa_window_size` → `draft.sliding_window`), no CLI/YAML arm; and the band with `window = 0` also has **no row** (only the `window == 0` string disappears) | [S99:405-407][S91] |
+| `n_head` / `gqa` / `head_dim` | **No.** Drafter geometry comes from `draft.*` metadata via `drafter_geom`, with divisibility refusals under TP; no override | [S97:2020-2047] |
+| `--kv-cache-dtype fp8` (E4M3) | **No, doubly.** It serves the drafter band (`attn_paged_fp8_decode`) but the trunk's h256 rows have no fp8 leg (`attn_paged` covers bf16/fp8_e4m3/i4r/i6r/i8, `attn_paged_gate_had_quant` only bf16/i4r/i6r/i8 → the trunk holes instead), and the repo bans it: `KV_DTYPES_REFUSED = ("fp8", …)` "E4M3-plugin families only — NONE of ours" | [S91][R radiance_testlib.py:1333-1341] |
+| `--kv-cache-dtype bf16` | **Yes it boots** — `attn_paged_bf16_decode` carries no `window`/`gqa`/`block_size` key (so window 2048 and gqa 8 are admitted) and the trunk has bf16 rows at h256/bs4 plain+gated. **Price:** doubles every KV byte on the 1M lane (~12.3 KiB/token today, so the 16 GiB tier parks ~0.68M instead of ~1.36M tokens), against the reason the lane exists; and `bf16` is the suite's `KV_SENTINEL` — "accepted by the engine, ruled by NO lane", planted to prove a value is *sourced*, so making it a real lane byte collides with the C03 AC3 sweep idiom | [S91][S97:2061][R services/gpu/prod/values.yaml:4210-4216][R radiance_testlib.py:1343-1346] |
+| `--kv-cache-dtype i4r` / `i6r` | **No.** `drafter_kv_group` forces the drafter's cache to `RAD_I8` under a rotated trunk ("the rotated rows are at the trunk's geometry only") → the same band, the same hole | [S97:2053-2069] |
+| `--kernels LIST` / `--debug-*` | Unreachable: the serve FORM composes no such arm, and the shipped image's `libhalo` has no gfx1100 code object to point it at anyway (default `GPU_TARGETS='gfx1201;gfx12-generic;gfx11-generic;gfx1151'`, libhalo gate `^gfx115`, and `scan_rows` skips device rows with no object for this device) | [R charts/radiance/values.yaml:288-340][S102][S101][S92] |
+| **newer than 2.7.0** | **Nothing published.** `commits?sha=main` head = `d6be929d09` *"Radiance 2.7.0"* = the v2.7.0 tag commit (2026-12-08T18:06+01) → **zero commits after the tag**; `tags` newest = v2.7.0 (no 2.7.1); Docker Hub = 48 tags, newest `2.7.0`/`latest`, no nightly/dev channel. But #989 was closed 2026-12-08T21:16+01 with *"This issue has been fixed and the fix will be released with the next update"* — the fix exists **outside** every published surface, and the reporter's branch already carries the rows | [S106][S107][S108][S109][S111] |
+
+**The exact upstream ask, now with its diff already written.** Add to `libr3d/r3d_rows.cpp` (op
+`attn_paged`, priority band `R3D_PRIO_ATTN_DECODE + 5` / `R3D_PRIO_ATTN_PREFILL`, kernels
+`r3d_rad_attn_decode_h128` + `r3d_rad_attn_prefill_h128`, shape `r3d_shape_attn_paged_i8`):
+
+```
+cAttnDecodeH128G8wI8  = window >= 1, head_dim == 128, gqa == 8, block_size == 16,
+                        causal >= 0, q_len <= 16, q_dtype bf16, kv_dtype i8
+cAttnPrefillH128G8wI8 = window >= 1, head_dim == 128, gqa == 8, block_size == 16,
+                        causal == 1,              q_dtype bf16, kv_dtype i8
+```
+
+— the two rows libhalo already ships as `attn_{decode,prefill}_h128_gqa8w_i8` and the #989 fork already
+ported into libr3d (`attn_decode_h128_gqa8w_i8` :2922, `attn_prefill_h128_gqa8w_i8` :2928, plus the
+`attn_qrow_h128_gqa8_*` trio) [S100][S111]. No new kernel: the generic h128 decode/prefill kernels are
+in the shipped `libr3d.so` today, used by the bf16 and fp8 rows, and the window is a launch argument
+[ S91][S111].
+
+### R12.5 Q5 — #989 verbatim, and why their boot is not a counter-example
+
+> "Tried: #934 merged with #866, #869, #870 and #860. … I resolved the merge by hand … The numbers below
+> come from that tree; **no single PR produces it**." · "**Built `docker/build.sh -t gfx1100 -j 8`**." ·
+> "**tp 1, int8 KV, greedy.** Qwen4 places 18.53 GiB of weights on card plus a **3.19 GiB KV pool**; the
+> rest in the pinned host pool." · "**DFlash2 drafter (davetha's): depth 7, 2.66 tok/step, 33.5 %
+> accepted**, per-position 0.70/0.71/0.57/0.63/0.73/0.60/0.50, step 15–26 ms." · their row list for
+> stock+#934 names "`qsa_score`/`hc_write` M=2048 and `attn_paged` h256 gqa8 block_size=4" (the trunk,
+> which stock 2.7.0 now carries) [S109].
+
+* **Depth 7 + int8 KV** — they ran *deeper* drafting on the *same* cache class we are ruled to, so the
+  difference is not depth (which R12.2 proves cannot help) and not dtype. It is the **libr3d row set**.
+* A `-t gfx1100` build does **not** produce libhalo (`HALO_GPU_TARGETS "^gfx115"` → "not built"), so
+  their drafter can only have been served by **libr3d** rows — and their branch carries exactly the
+  h128 gqa8 rows stock lacks [S101][S111].
+* berturion's follow-up (stock `docker pull` + trellis on RDNA3) and the maintainer's close ("fixed, …
+  released with the next update") date the fix **after** the 2.7.0 tag [S109].
+* Residual honesty: I did not diff their whole branch against v2.7.0; what I read is the row tables of
+  stock `libr3d`, stock `libhalo` and their `libr3d`. That is enough to settle "which rows", not to
+  reconstruct their whole tree.
+
+### R12.6 Q6 — ranked byte verdict, each with its boot-time expectation
+
+| # | option | byte(s) | verdict | BOOT-TIME EXPECTATION | boot? |
+|---|---|---|---|---|---|
+| **O-a** | **spec 3 → 7** (keep the drafter) | `values.yaml` spec `"7"` + testlib re-pin | **REJECTED by the table**: no row at q_len 8, and `hi=8` cuts **two** bands | `E rank 0: 2 device band(s) resolved to no kernel` (bands `q_len=5` and `q_len=8`, same six refusals) → `E not starting: …` | **0 %** |
+| **O-b** | **spec 3 → 0** (RECOMMENDED) | `values.yaml` `"3"→"0"` + testlib `Q435_NUM_SPECULATIVE_TOKENS = "0"` + rider rewrite | Drafter never declared → the op instance, and with it the only hole, does not exist | **The `W declare: 1 device band(s) …` line is ABSENT** (it drops to Debug at `dev = 0`); `E …device band(s) resolved to no kernel` absent; `I declare: N ops, N weights, N buffers, N KV groups` appears; `I host-site execution: 10 of 1726 …` stays (informational); no `speculation`/`dflash2` drafter line; then `load: …` and `kv tiers: …` lines and a served `/health` | **high for the declare gate**; the load/tier legs are a first-time receipt (R11.7 caveat stands) |
+| **O-c1** | **kv → fp8 (E4M3)** | `RADIANCE_KV_CACHE_DTYPE: "fp8"` | **REJECTED twice**: trunk h256 plain+gated rows have no fp8 leg (moves the hole from 1 drafter band to the whole trunk), and the repo's ban list refuses the byte | `E … device band(s) …` with `kv_dtype in {bf16}\|{i4r}\|{i6r}\|{i8}, have fp8_e4m3` and `window == 0, have 2048`-shaped reasons at h256; CI also fails the `KV_DTYPES_REFUSED` sweep | 0 % |
+| **O-c2** | **kv → bf16** | `RADIANCE_KV_CACHE_DTYPE: "bf16"` | **Boots, at a real price**: doubles every KV byte on the 1M lane (tier parks ~half the tokens), abandons the ruled i8 posture, and hijacks the suite's `KV_SENTINEL` value; also forfeits the lane's stated reason to exist | same "W line absent" proof as O-b, plus ~2× the printed KV pool (`#989`'s 3.19 GiB at i8 ⇒ ~6.4 GiB at their size) and `kv tiers:` holding fewer tokens | yes (not recommended) |
+| **O-e** | **custom image carrying the rows** (DIY `-t gfx1100`, e.g. the #989 branch, or the maintainer's next release when it lands) | an image tag/digest byte, not a serve byte | **The only route that keeps i8 AND the drafter.** Third-party code and a container-creation lane; watch `tags` + Docker Hub (today: nothing newer than 2.7.0) | with the rows present, `I declare: …` passes with 0 device bands **and** the `speculation: 'dflash2' …` line at block 4 or 8 | yes, pending an image |
+| **O-d** | **none — park pending the upstream row** | `replicas: 0` (already D42's ruling) | Zero churn, zero risk; keeps the W7900 pool free for the q27 wave; the pack stays staged so a future scale-up downloads nothing | no boot; Application Healthy, no `BackOff`, card stays as ruled | n/a |
+
+**Recommendation: O-b — author `RADIANCE_NUM_SPECULATIVE_TOKENS: "0"`** (boot the lane at the ruled i8/1M
+posture, drafting off), **and keep O-d as the owner's equally valid alternative** if a drafting-less q435
+proof-of-life is not worth a boot cycle; **file O-e as the tracked upstream item** (U-58's successor),
+since it is the only way the drafter returns on this card. **Do not** touch the cache dtype.
+
+### R12.7 Contradictions and how to weigh them
+
+1. **This brief's own hypothesis** ("q_len=4 IS the gap; spec 7 → rows exist at 8, the keep-the-drafter
+   fix") **vs the computed table.** Weight: **the table wins** — the engine's refusal set contains no
+   `q_len` reason at any depth, and the h128 i8 lattice simply has no gqa-8 entry. The brief's premise
+   that "the trained block" is what the catalogue reserves rows for is true for the **trunk** (h256
+   bs4, `q_len ≤ 8`) and false for the **drafter's windowed h128** geometry.
+2. **ROUND 9's "spec-0 loses the drafter's uplift *for nothing* (the 81 forms are trunk forms)" vs
+   round 12's "spec 0 is curative".** Both stand, scoped: on **2.6.0** the holes were trunk MoE forms
+   that no depth removes; on **2.7.0** the MoE class is closed and the *only* remaining hole is
+   drafter-shaped, so depth 0 now removes the whole hole. Cite forward with the version attached — the
+   sentence is not portable across images.
+3. **ROUND 11's "kernel-scope class CLOSED" vs this refusal.** Partially revoked: R11 read
+   `attn_decode_ghq_h256_gqa8_bs4_i8` ([S89]) as closing "the 81st form", but that row is the **trunk's
+   gated** attention; the boot's remaining band is the **drafter's plain `attn_paged` at h128/gqa8/
+   window 2048**, a different op-and-geometry that R11 never enumerated. R11's candidate #1 (spec 2) and
+   #2 (wrong image) are both closed out by the paste (`--num-speculative-tokens 3`, `radiance 2.7.0`) →
+   candidate #3 ("genuinely new class") is what landed, and this round names it.
+4. **"`libr3d` carries libhalo's kernels and runs the local models at libhalo's speed on gfx1100, so the
+   two libraries no longer overlap"** (libhalo's CMake header) **vs a row libr3d does not carry.** Both
+   true: the *kernels* are ported (the generic h128 decode/prefill pair is in libr3d and the window is a
+   launch argument); the **row registrations** for (h128, gqa 8, i8, windowed) were not. That is exactly
+   the failure mode the upstream comment cannot see [S101][S111][S91].
+
+### R12.8 Implications for the coord/owner (byte-level)
+
+1. **If O-b is ruled, the byte pair and its rider (both homes, on the branch that syncs):**
+   `services/gpu/prod/values.yaml` q435 subtree `RADIANCE_NUM_SPECULATIVE_TOKENS` → `"0"` (this branch's
+   copy still reads `"2"` at :4237-4238) and `charts/radiance/tests/radiance_testlib.py:1277`
+   `Q435_NUM_SPECULATIVE_TOKENS = "0"`; the composed-vector test re-derives from the profile, so the
+   pair is mandatory. The rider sentence *"— … which is why this lane needs no depth-0 escape"*
+   (values.yaml:4229-4234) is **now falsified by the boot and must be rewritten**, annotated not erased:
+   depth 0 is exactly the escape this card needs, because libr3d registers no h128/gqa8 windowed i8
+   attention row for the DFlash2 head (cite this round [S91][S96][S99]).
+2. **Sync-target drift is now confirmed twice over.** The booted engine printed `radiance 2.7.0` and
+   `--num-speculative-tokens 3`, while this worktree (HEAD `5b764fed2`) still carries chart image tag
+   `"2.6.0"` [R charts/radiance/values.yaml:484] and spec `"2"`, and `git merge-base --is-ancestor
+   4de54e3f5 HEAD` is **NO** (PR#188's spec-3+park bytes are not in this branch) [R]. Any fix byte must
+   land on the branch the cluster syncs from, or it will not be the byte that boots.
+3. **Byte census after O-b:** the lane serves the 35B at `i8`/1M/`max_seqs 8` with no drafter. #989's
+   measurement prices what is given up (2.66 tok/step, 33.5 % accepted **at depth 7**; libr3d's own README
+   says the draft path does not repay its head read on the development part [R9 [S57]]) — decode speed
+   only, output unchanged.
+4. **Upstream bookkeeping (coord-owned wording).** U-58 (gfx1100 kernel scope) should be re-scoped, not
+   closed: the **MoE/expert leg is CLOSED on 2.7.0** (this boot resolved all expert bands at 1726 ops) and
+   a **new leg opens**: "libr3d lacks the DFlash2 drafter's windowed h128 gqa8 attention rows; the row
+   spec and a working port are public (#989 branch); maintainer promised the fix in the next update".
+   Suggested U-numbers: **U-59** owner — land spec 0, or stay parked (D42) until the rows ship? **U-60** —
+   which branch is the sync target for the 2.7.0+spec-3 bytes? **U-61** — optional receipt that
+   load/`kv tiers` complete at 1M/i8 once declare passes (source cannot settle it).
+5. **Do not** pre-emptively change ctx (1048576), kv dtype (i8), prefix tier (16384) or ngram placement:
+   none of them is implicated by the row table — every one of those bytes leaves the same six refusals.
+
+### R12.9 What source cannot settle
+
+1. **Whether the boot completes past declare at spec 0.** The refusal stops the engine before any load
+   line, so the 40 GiB cgroup vs the 40.52 GiB pack / 18.53 GiB-on-card + KV-pool arithmetic at 1M ctx +
+   a 16 GiB prefix tier remains a receipt, not a reading (rounds 6-8 sized the pool, not this row).
+2. **The exact band split of the 341 non-hole misses** (needs `--debug-graph`, which the FORM cannot
+   pass) and, with it, the confirmation that every one of those bands is device-resolved.
+3. **Whether #989's depth-7 run declared the drafter at (h128, gqa 8, window 2048) or at a variant** —
+   the fork's rows prove what they *added*, and their log line ("depth 7 … 2.66 tok/step") proves the
+   drafter ran; only their tree's full diff would close the chain end to end.
+4. **When "the next update" ships.** Tags and Docker Hub are checked for today (2026-12-08): v2.7.0 is
+   both the newest tag and `main`'s head; no 2.7.1, no nightly.
+
+### R12.10 Sources (round 12; register resumes after [S90])
+
+- [S91] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.7.0/**libr3d/r3d_rows.cpp** (263,663 B,
+  fetched 200 today). Attention constraint sets: `cAttnDecodeH128G4Bf16` :1181, `cAttnDecodeH128G4I8`
+  :1186 (`window ≥ 0, head_dim 128, gqa 4, block 16, causal ≥ 0, q_len ≤ 16, q bf16, kv bf16|i8`),
+  `cAttnDecodeH256Gqa2I8` :1190, `R3D_WIN_C` macro :1199-1203 + its four instantiations :1204-1207
+  ((256,2),(512,8) only — "as Gemma 4 asks"), `cAttnBf16Decode` :1308 / `cAttnBf16Prefill` :1310 /
+  `cAttnFp8Decode` :1312 / `cAttnFp8Prefill` :1315 (each: `q_dtype`, `kv_dtype`, `head_dim 128`, `q_len`
+  band — **no `window`, no `gqa`, no `block_size` key**). Rows: :2418/:2424/:2430/:2436 (generic h128
+  decode/prefill, bf16 + fp8), :2447-2543 (h256 window-0, bs16/bs4 i8/i4r/i6r), :2597-2621 (h256 gqa8/12
+  i8), :2627-2645 + :2715-2725 (h256 bf16), :2651/:2657 (h256 gqa2, `window ≥ 0`), :2663/:2669
+  (`attn_paged_qrow` h256 gqa2), `R3D_WIN_ROW` macro :2676 + instantiations :2696-2699 ("libhalo's
+  windowed kernels (`r3dh_attn_window.hip`) under `attn_paged`"), :2742/:2748 (`attn_decode_h128_gqa4_*`
+  — "window taken from the launch argument (0 = full attention)"), :2755-2857 (`attn_paged_gate_had_quant`
+  family), :2827-2851 (`attn_{decode,prefill}_h256_gqa8_bs4_{i8,bf16kv}`). **Zero `gqa8w` hits; zero
+  `h128 … gqa 8` rows.** Op→kv coverage census (parsed): `attn_paged` bf16/fp8_e4m3/i4r/i6r/i8;
+  `attn_paged_gate_had_quant` bf16/i4r/i6r/i8; `attn_paged_{qrow,qrow_tree,tree}` bf16/i8; `kv_store*` and
+  `qk_norm_rope_gate_kv_store*` i4r/i6r only.
+- [S92] …/raw/tag/v2.7.0/**core/plugin/select.cpp** (536 lines). `row_matches` returns at the **first**
+  failing constraint (one reason per row) :24-56; `scan_rows` "Every row considered goes into
+  `t.candidates` and each distinct refusal into `misses`" :66-70, dedup `if (std::find(misses->begin(),
+  misses->end(), whynot) == misses->end())` :215, device rows with no code object for this registry
+  skipped **before** accounting :191-194, other-domain rows "neither candidates nor refusals" :195-196,
+  hierarchy break only once a match exists :198-203; `Registry::select` joins `misses` with `"; "` :139.
+- [S93] …/raw/tag/v2.7.0/**core/plugin/bands.cpp** (181 lines). "The bucket boundaries are the candidate
+  kernels' own constraint values. There is no power-of-two ladder or bucket-count policy here" :6-9;
+  `collect()` clamps `b >= lo && b < hi` and treats `LE→v`, `GE→v-1`, `EQ→v-1,v` :60-95; `assemble()`
+  resolves each band at `b.hi` in both domains :100-121; the closing law "No device kernel is fatal. No
+  host kernel only removes host-site execution for this op; its weights may still live in the host and SSD
+  tiers and stage to the device (§5.1)" :163-167.
+- [S94] …/raw/tag/v2.7.0/**core/build/rad_builder.cpp** (166,238 B). `Program::Miss::line()` (the
+  `%-22s %s [%s] -> %s` band line) :41-44; `Program::device_holes(bool host_backend)` :47-64 —
+  `host_kernel = no_host.count({index, span}) == 0`, `weightless = ops[index].weights.empty()`,
+  `if (host_kernel && (host_backend || !weightless)) continue;`; the declare report :2985-2995 —
+  `const size_t dev = prog_.device_holes(...).size();` then
+  `RAD_LOG_AT(dev ? Log::Warn : Log::Debug, "declare: %zu device band(s) and %zu host band(s) resolved to
+  nothing; …", dev, prog_.misses.size() - dev)` with the comment "A device miss a host kernel stands in
+  for is not a hole … Host-only misses are not a warning".
+- [S95] …/raw/tag/v2.7.0/**core/engine_bringup.cpp** (400,617 B). `MissReport` :87-101; `miss_report`
+  :103-160 — the device-hole suffix *"(its host kernel cannot stand in: the op has no weights for the
+  planner to place on the host)"* :118-121, the `host-only ops … Not a hole` line :140-152, and
+  *"host-site execution: %zu of %zu declared ops have no host kernel (%s). Their weights may still be
+  tiered to host or SSD — only the arithmetic is pinned to the device"* :159-161 (numerator
+  `host_ops.size()` — a **name**-deduped list :130-137, :155-158, capped at 16 names); the refusal block
+  :1999-2023 (`"%s: %zu device band(s) resolved to no kernel — a request that lands in one of them cannot
+  run"` :2004, `"not starting: the kernel libraries loaded have no kernel for the device band(s) above,
+  and this model needs them"` :2021); `RAD_INFO("declare: %zu ops, %zu weights, %zu buffers, %zu KV
+  groups")` :2084; `load:` progress lines :4443/:4457/:5054; `kv tiers:` lines :5712-5751.
+- [S96] …/raw/tag/v2.7.0/**arch/common/rad_block_dflash_common.h**. `dflash_decl_attn_paged` :143-163 —
+  the `attn_paged` declare quoted in R12.1, `RAD_RANGE("q_len", 1, block)`,
+  `RAD_INT("block_size", RAD_KV_BLOCK)`, `RAD_NOWEIGHTS` (and the `attn_paged_sink` twin when a sink
+  weight exists).
+- [S97] …/raw/tag/v2.7.0/**arch/common/rad_arch.h** (114,253 B). `enum { RAD_KV_BLOCK = 16 };` :913;
+  `Geom::kv_dtype` default `"bf16"` :994; `rad_kv_cache_dtype` :1140-1160; `drafter_geom` head/KV
+  division from `draft.*` metadata :2020-2047; `drafter_kv_group` :2053-2071 — *"Its dtype is
+  --kv-cache-dtype, like every attention cache … Under a rotated trunk (i4r / i6r) the drafter keeps the
+  int8 cache"*, `d.dtype = (ctx->kv_dtype == RAD_I4R || ctx->kv_dtype == RAD_I6R) ? RAD_I8 :
+  rad_kv_cache_dtype(ctx, RAD_BF16)`, `d.kind = window > 0 ? RAD_KV_WINDOW : RAD_KV_FULL`.
+- [S98] …/raw/tag/v2.7.0/**arch/common/rad_block_attn_q.h**. The trunk's paged-attention declare
+  :236-252 — `RAD_RANGE("q_len", 1, g.max_tok)`, `RAD_INT("window", src.window)`,
+  `RAD_INT("block_size", RAD_KV_BLOCK)`; the `kv_store` side reads back the resolved `block_size` :236,
+  :261, :280.
+- [S99] …/raw/tag/v2.7.0/**arch/qwen4exp_fp8/qwen4exp_fp8.cpp** (156,850 B). `:399` `dc.block =
+  ctx->max_spec + 1;`; `:405-407` the drafter window from `draft.use_sliding_window` /
+  `draft.dflash_config.swa_window_size` / `draft.sliding_window`; `:415-429` the block power-of-two law +
+  trained-block `rad_note`; `:442-443` `drafter_kv_group(b, nm, ctx, dg, dc.window, base_layer,
+  &m.kv_draft)` — *"The window bounds the cache: the drafter's 2048-token window, not the context
+  length"*; `:540` `drf.depth = ctx->max_spec`; `:1331` `if (ctx->max_spec > 0) { … m.n_taps =
+  parse_layer_ids(…) }`; `:2060-2061` `if (m.n_taps > 0) { RAD_ARCH_TRY(declare_dflash2(...)); }`.
+- [S100] …/raw/tag/v2.7.0/**libhalo/halo_rows.cpp** (356,177 B). The DFlash2 drafter window rows :700-720
+  (`cAttnDecodeH128Gqa8wI8` = `window ≥ 1, head_dim 128, gqa 8, block 16, causal ≥ 0, q_len ≤ 8, i8`;
+  `cAttnPrefillH128Gqa8w{I8,Bf16}` = `window ≥ 1 … causal 1`), declared as rows at :2861-2883; the
+  `attn_paged_qrow` h128 gqa8 trio :644-657 + :2919-2935 with the comment *"The 31B's DFlash drafter: 64
+  heads over 8 kv heads, sliding layers over 2048 … at a block of 16. Under `attn_paged_qrow`, which no
+  host library declares, so a drafter asking for it learns whether a card serves it"*; the window-row
+  instantiation list :3077-3087 (libhalo covers (128,1),(128,4),(128,16),(256,1/2/4/8),(512,1/2/4/8),(512,16)).
+- [S101] …/raw/tag/v2.7.0/**libhalo/CMakeLists.txt** :1-6 and :28 — *"libhalo serves RDNA 3.5 (gfx115x …)
+  only … RDNA 3 (gfx110x) is libr3d's: it carries libhalo's kernels and runs the local models end to end
+  at libhalo's speed on gfx1100"*; `rad_plugin_gpu_targets(HALO_GPU_TARGETS "^gfx115")`.
+- [S102] …/raw/tag/v2.7.0/**docker/build.sh** :13, :29, :39, :74 — default
+  `TARGETS='gfx1201;gfx12-generic;gfx11-generic;gfx1151'`, overridden by `-t`.
+- [S103] …/raw/tag/v2.7.0/**libavx/avx_registry.cpp** (58,459 B). `cPagedBlock[] = { RAD_CGE("block_size",
+  1) }` :30 and the "Every row is domain HOST … unconstrained, except `block_size` on `attn_paged` and
+  `kv_store`" note :34-37; `avx_attn_paged` :376-379 ("paged causal / sliding-window attention, any query
+  length"); op-availability census for the 10 named ops: 9 with **zero** host rows, `moe_gemm_q` with 1.
+- [S104] …/raw/tag/v2.7.0/**libgeneric/gen_rows.cpp** (126,364 B) — `grep -c 'attn_paged'` = **0** device
+  rows (matches R10 [S75]/R11 [S86]).
+- [S105] …/raw/tag/v2.7.0/**core/config.cpp** (130,440 B). `parse_kv_cache_dtype` :415-428 (accepts
+  `bf16, i8, i6r, i4r, fp8`; `fp8_v4`/`k6_v4` refused: "the packed caches are no longer served; i8 is the
+  8-bit cache"); the `--kv-cache-dtype` help (default `bf16`) :795-802; `parse_prefill_interleave`
+  :400-412 + `opt_custom("--prefill-interleave", …)` :721-731 ("decode-only steps after each prefill
+  chunk … at most 64"); `--draft-window fixed|adaptive` :1147; `--draft-depth0` :1168-1174 ("under
+  --draft-window adaptive the window may also choose depth 0 … The output is the same"); `opt_custom("--kernels", LIST)` :650.
+- [S106] https://codeberg.org/api/v1/repos/StillDeadcode/radiance/commits?sha=main&limit=25 — head
+  `d6be929d09` *"Radiance 2.7.0"* 2026-12-08T18:06+01, i.e. **the tag commit itself**; before it
+  `9daa52a91e` (docs), `63965a4e2c` (2.6.0) … → **zero commits after v2.7.0**.
+- [S107] …/repos/StillDeadcode/radiance/tags (30 entries) — newest `v2.7.0` (2026-12-08T18:06+01), then
+  v2.6.0, v2.5.0, v2.4.1 … **no 2.7.1**.
+- [S108] https://hub.docker.com/v2/repositories/stilldeadcode/radiance/tags — `count 48`; newest entries
+  `latest`, `2.7.0`, `2.6.0`, `2.5.0` … → no nightly/dev tag channel.
+- [S109] Codeberg issues API `issues/989` + `issues/989/comments` — title *"Qwen4-35B IQ4R-V4 on
+  7900xtx"*, **CLOSED**. Body lines quoted in R12.5 ("tp 1, int8 KV, greedy", "depth 7, 2.66 tok/step,
+  33.5 % accepted", "Built `docker/build.sh -t gfx1100 -j 8`", "no single PR produces it", the 18.53 GiB
+  + 3.19 GiB split, finding 1 (image bundles no `gfx1100`) and finding 2's row list. Comments:
+  berturion 2026-12-08T18:26+01 (stock-image question, MX3.2/MX2.8 question, "i8 KV");
+  roblem 20:57+01 (fork branch `rdna3-934-stack`); **StillDeadcode 21:16+01: "This issue has been fixed
+  and the fix will be released with the next update."**
+- [S110] Codeberg `pulls/{860,866,869,870}` — #860 *"libr3d: QFN rows (hc, gqa12 attention, qsa_score) and
+  IQR on every gfx11 target"*, #866 *"arch: guard optional hc_write_read…"*, #869 *"libr3d: hc_read and
+  mtp_enter, ported from libhalo"*, #870 *"libr3d: gqa 8 h256 attention over a 4-token page
+  (Qwen4-35B-A3B)"* — all `state: closed`, API `merged_at` unset. **None of the four titles claims an
+  h128 gqa8 windowed row**, which is consistent with stock 2.7.0 carrying #870's h256 bs4 rows and still
+  lacking the drafter's.
+- [S111] https://codeberg.org/roblem/radiance/raw/branch/rdna3-934-stack/**libr3d/r3d_rows.cpp** (285,124
+  B, fetched 200). Adds to libr3d: `cAttnDecodeH128G8wI8` = `window ≥ 1, head_dim 128, gqa 8, block 16,
+  causal ≥ 0, q_len ≤ 16, q bf16, kv i8` :1113-1116 and `cAttnPrefillH128G8wI8` :1117-1120; rows
+  `attn_decode_h128_gqa8w_i8` :2922 and `attn_prefill_h128_gqa8w_i8` :2928 on op **`attn_paged`**, kernels
+  `r3d_rad_attn_decode_h128` / `r3d_rad_attn_prefill_h128` (the same generic kernels the stock bf16/fp8
+  rows use), shape `r3d_shape_attn_paged_i8`, with the header comment *"The DFlash2 drafter's windowed gqa
+  8 (RadixArk/Qwen4-35B-A3B-Dflash2, 16 heads over 2, window 2048) … the window is a launch argument, so
+  one kernel serves every window >= 1, and the rows are the generic entries with the decode and prefill
+  bands' q_len bounds"* :2916-2920; plus `attn_decode_h128_gqa8_i8` :2989 / `attn_prefill_h128_gqa8_i8`
+  :2995 (`window == 0`) and `attn_qrow_h128_gqa8_{bf16kv,i8}` :2737/:2743.
+- Repo [R], read this session in the `cf-161-chore-update-radiance-1` worktree (HEAD `5b764fed2`):
+  `services/gpu/prod/values.yaml` q435 subtree — KV-class rider :4170-4176 (`i8`, "a REQUIRED per-lane
+  input (owner 2026-11-30, 'pass the kv value in like the model')"), parking-tier rider with the
+  **~12.3 KiB/token** figure :4210-4216, TTL 0 :4222-4224, the spec rider whose "needs no depth-0 escape"
+  sentence this round falsifies :4229-4236, `RADIANCE_NUM_SPECULATIVE_TOKENS value: "2"` :4237-4238,
+  `replicas: 1` :4128; `charts/radiance/values.yaml` image `tag: "2.6.0"` :484 and the serve FORM's
+  REQUIRED (:242-246) / OPTIONAL arms (:288-340); `charts/radiance/tests/radiance_testlib.py`
+  `Q435_KV_DTYPE = "i8"` :1270, `Q435_NUM_SPECULATIVE_TOKENS = "2"` :1277, `Q435_REPLICAS = 1` :1286,
+  `KV_DTYPES_ACCEPTED = ("bf16","i8","i6r","i4r")` :1333, `KV_DTYPES_REFUSED = ("fp8", …)` :1341,
+  `KV_SENTINEL = "bf16"` with "accepted by the engine, ruled by NO lane" :1343-1346, the composed profile
+  :1316-1330; `.agents/plans/…/DECISIONS.md` D40 :976-1022, D42 *"owner ruling O2: spec 3 + park"*
+  :1023-1062; git (read-only): `merge-base --is-ancestor 4de54e3f5 HEAD` → **NO**.
+- [M] the owner's 2.7.0 paste (this brief): `W declare: 1 device band(s) and 341 host band(s) resolved
+  to nothing`; the single `E` band line with its six reasons and the "cannot stand in" suffix;
+  `I host-site execution: 10 of 1726 declared ops have no host kernel (gdn_conv_recurrent_update_had,
+  moe_gemm_q, gated_had_quant_i8g, ngram_hint, qk_norm_rope_gate, qk_norm_rope_gate_kv_store,
+  gate_had_quant_i8g, attn_paged_gate_had_quant, qkv_norm_rope_kv_store, add_rmsnorm)`;
+  `STARTUP REPORT -- radiance 2.7.0 | --num-speculative-tokens 3 | --kv-cache-dtype i8 |
+  --max-model-len 1048576 | --max-num-seqs 8 | --prefix-cache-mib 16384 | --ngram-placement disk`;
+  and the prior rounds' §D40 phase-1/phase-2 blocks.
+
+### R12.11 Confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---:|---|
+| The refused band is the DFlash2 drafter's plain `attn_paged` (h128 gqa8 window 2048 page 16, weightless) | SOURCED (`dflash_decl_attn_paged`, `drafter_kv_group`, the paste's key-by-key match) [S96][S97][M] | 10/10 | Every printed key is emitted by that one declare site; the trunk's declare differs in range and geometry. |
+| NO row serves it at any `q_len`, and the six printed reasons are the complete first-failure set | SOURCED + COMPUTED (parser over all 44 `attn_paged` rows × {1,2,4,5,8,16,17,32}) reproducing the paste's set **and its order** [S91][S92][M] | 10/10 | Reproduced the runtime string set exactly; the only assumption is that `libr3d` is the sole device candidate source, itself checked [S104][S101][S92]. |
+| `q_len` band upper bound = 1 + spec depth; spec 7 → **two** holes, spec 15 → three; only spec 0 removes the band | SOURCED + ARITHMETIC [S93][S96][S99] | 10/10 | Edges are candidate values clamped to `[1, hi)`; the observed single band at `q_len=4` is that arithmetic's own confirmation. A `--debug-graph` run at depth 7 would raise it to a receipt. |
+| Spec 0 removes the drafter's ops (so the boot passes the declare gate) | SOURCED (`max_spec > 0` gate, `n_taps > 0` gate) [S99] | 9/10 | The two gates are read verbatim; what is not proven is the *rest* of the boot (load, tiers, VRAM) — R12.9 #1. A receipt boot raises it. |
+| bf16 cache would also boot; fp8 would move the hole to the trunk; i4r/i6r force the drafter back to i8 | SOURCED (row census + `drafter_kv_group` + `parse_kv_cache_dtype`) [S91][S97][S105] | 9/10 | Row-level, not runtime: a bf16 boot's KV/quality cost is arithmetic and fleet policy, not kernel scope. `fp8` → `fp8_e4m3` geometry spelling is [I] from the flag help + the row vocabulary. |
+| The 341 host bands are not a latent runtime hole; the `W declare:` line vanishes at 0 holes | SOURCED [S93][S94][S95] | 10/10 | `device_holes` cannot return a host miss; the log level is `dev ? Warn : Debug`. |
+| The fix is a libr3d row registration, already written publicly; nothing newer than 2.7.0 is published | SOURCED [S100][S111][S106][S107][S108][S109] | 9/10 | Fork branch read directly; the maintainer's "next update" is a promise, not a tag. Re-check `tags`/Docker Hub before any "is it out yet" claim. |
+| #989 booted the drafter at depth 7 + int8 because its tree carried these rows (not because of depth/dtype) | SOURCED + [I] [S109][S101][S111] | 8/10 | Their libhalo cannot build for `gfx1100`; stock libr3d has no serving row; their branch adds exactly the needed rows. Not proven: that their run used the same `swa_window_size`/head geometry (their log line is quoted, their band dump is not). |
+| This worktree is not the sync target (image tag 2.6.0, spec "2", PR#188 not an ancestor) | REPO + git [R] | 10/10 | Direct reads; the booted engine's own report line contradicts this tree. |
+| O-b is the right single recommendation (boot now, drafting off) | [I] on the sourced options | 8/10 | It is a judgement call over fleet value, and D42 already parks the lane — the owner may prefer O-d. Both are byte-cheap; neither can be settled from source. |

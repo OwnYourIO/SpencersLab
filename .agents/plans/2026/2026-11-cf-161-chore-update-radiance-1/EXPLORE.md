@@ -3707,3 +3707,173 @@ print adds five facts the tail-200 excerpt above did not carry:
 Artifact written this round: `UPSTREAM-gfx1100-q435.md` in this ticket folder (the Codeberg ask,
 owner-leg filing). Probes stayed read-only: `resources_get`, `resources_list`, `pods_get`, `pods_log`
 (current + previous), `events_list`.
+
+### spec-3 phase-2 receipt 2026-12-08 ~18:15Z — THE PHASE-2 BOOT HAPPENED AND IS NOW BANKED
+
+PR #188 (merge `4de54e3f5`, `fix(gpu): park radiance-q435 … + legal spec depth`) is merged and
+SYNCED. The (e) section above said phase-2 was unbanked — it is banked now, recovered from **Loki**
+(`readonly-global-grafana`, datasource `Loki` uid `P8E80F9AEF21F6940`) after the API-served pod was
+already deleted. All stamps UTC, reads ~18:05–18:17Z.
+
+**Live Deployment state (cluster gpu, ns default, `resources_get apps/v1 Deployment`):**
+`gpu-radiance-q435` — `spec.replicas: 0`, generation 6, observedGeneration 6, resourceVersion
+200107502, pod template env `RADIANCE_NUM_SPECULATIVE_TOKENS="3"` (9 RADIANCE_* vars), image
+`docker.io/stilldeadcode/radiance:2.6.0`. Two ReplicaSets exist: `6c47cd49d` (OLD spec-2 template,
+created ~15:17, 0/0) and `556cdc7cc` (NEW spec-3 template, created ~17:54, 0/0). No q435 pods exist
+now — the deployment is parked exactly as #188 authored it.
+
+**Owner-action timeline (events_list + RS events + ArgoCD Application events, all verbatim from
+`involvedObject` events):**
+- `17:10:17` — Argo app Synced→OutOfSync (git moved) and Degraded→Healthy; RS 6c47cd49d deleted pod
+  `pp22d` — the crash-loop parked (replicas→0).
+- `17:47:01` — `mcp-bot initiated sync to main (4de54e3f5…)`, completed same second, AND
+  `Scaled up replica set gpu-radiance-q435-6c47cd49d from 0 to 1` — a scale-up on the **OLD spec-2
+  RS**: the owner's first hand-scale ran the OLD bytes (FailedScheduling insufficient
+  `amd.com/gpu-w7900`/cpu/memory at 17:47:01.75, scheduled 17:47:06). Pod `6c47cd49d-6cfwm` lived
+  17:47–17:54 (radiance container started 17:52:48). **This was NOT the spec-3 boot.**
+- `17:54:52` — `tms@spencerslab.com initiated sync` → `Scaled down 6c47cd49d 1→0`, pod 6cfwm
+  deleted; #188 template bytes now live (new RS 556cdc7cc, spec "3", replicas 0). Synced+Healthy.
+- `18:02:21` — `Scaled up replica set 556cdc7cc from 0 to 1` — **owner hand-scale on the NEW
+  spec-3 template**: pod `gpu-radiance-q435-556cdc7cc-xz62b` (UID 1704911f-0b51-4e7a-8617-1205d17a1442).
+  radiance container instances at `18:02:22.342, 18:02:24.366, 18:02:38.032, 18:03:02.024,
+  18:03:45.033, 18:05:07.052` (kubelet back-off ladder; one BackOff event 18:06:12). All six died
+  ~45 ms after their startup report with `E no model started`; the seventh restart never ran.
+- `18:07:09` — `Scaled down 556cdc7cc 1→0` + pod xz62b deleted (re-park; Synced+Healthy 18:07:09) —
+  **and in the same second** `gpu-radiance-q27-596d57cd58-8vbzc` startTime 18:07:09 (q27 hand-scaled
+  to 1, live deploy `replicas: 1`, gen 18): the W7900 one-card alternation, done by hand.
+
+**THE PRIZE — spec-3 phase-2 print, VERBATIM** (instance `18:03:45.033→18:03:46.341`, byte-equal in
+all six instances; from Loki; `radiance serve: rendered /tmp/radiance.yaml for model
+/models/radiance/qwen4-35b-a3b-iq4r-v4-df2.rad — exec radiance --config /tmp/radiance.yaml` precedes):
+
+```
+I device: AQL backend, 1 device(s) [0:gfx1100]
+I fleet: 1 model(s) on card(s) 0; queue-reserve 8 hardware queue(s) (328.00 MiB of a card, offload leaves 4) on card(s) 0; 1 load now, the rest on demand
+I model qwen4-35b-radiance: loading on card(s) 0
+I model: qwen4exp  arch=qwen4exp  quant=bf16  40 layers  1048576 ctx
+I plugin 'glm' declines this machine and is not loaded
+I plugin 'libhalo' declines this machine and is not loaded
+I plugin 'libr4d' declines this machine and is not loaded
+I vocab: end-of-generation also on <|endoftext|>=248044 (a control token the container declares neither as eos nor eot; without this a turn ending on it runs on)
+I vocab: 248077 tokens, bos=-1 eos=248046
+I gbnf: vocabulary index built in 65 ms, 26.11 MiB
+I chained launches: on -- the model's plugin measured a gain with them; their packets keep the packet processor's acquire (a row that chains does not acquire for its scalar loads itself)
+I control vectors: not loaded (no --control-vector); a request that asks for one is refused
+I sampler: 248320-token vocabulary (248320 this rank), 32 rows, 7760 mask words (30.31 KiB per row)
+W declare: 192 device band(s) and 343 host band(s) resolved to nothing; run with --debug-graph for the full list
+[≈tens of thousands of enumerated lines follow; shape verbatim, see the op-form note below:]
+E     'blk.0.ffn_gate_up_exps.0.weight' takes 3 planes of 'blk.0.ffn_gate_up_exps.0.weight' (trellis:codes=u4[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128) as one weight and no op reads it, so nothing says how they are stored
+E     'blk.0.ffn_gate_up_exps.0.scale' takes 2 planes of 'blk.0.ffn_gate_up_exps.0.weight' (trellis:…same…) as one weight and no op reads it, so nothing says how they are stored
+I STARTUP REPORT -- radiance 2.6.0 -- STARTUP STOPPED; this is what it had resolved when it did
+I CONFIGURATION -- every option not at its default, the value in force, and where it came from
+I   --model                            /models/radiance/qwen4-35b-a3b-iq4r-v4-df2.rad  [models.qwen4-35b-radiance.model]
+I   --kernels                          libavx@0.1.0,libr3d@0.1.0,spechub@0.1.0,libgeneric@0.1.0,libref@0.1.0  [auto]
+I                                        every kernel library under --radiance-home, in the loader's order (a reference implementation last); architecture plugin qwen4exp_fp8@0.1.0
+I   --tp                               1                                           [models.qwen4-35b-radiance.tp]
+I   --shard-trunk                      off                                         [auto]
+I   --shard-attn                       off                                         [auto]
+I   --p2p                              n/a                                         [auto]
+I   --prefill-interleave               auto:1                                      [auto]
+I   --max-num-seqs                     8                                           [models.qwen4-35b-radiance.max-num-seqs]
+I   --max-model-len                    1048576                                     [models.qwen4-35b-radiance.max-model-len]
+I   --kv-cache-dtype                   i8                                          [models.qwen4-35b-radiance.kv-cache-dtype]
+I   --ngram-placement                  disk                                        [models.qwen4-35b-radiance.ngram-placement]
+I   --prefix-cache-mib                 16384                                       [models.qwen4-35b-radiance.prefix-cache-mib]
+I   --prefix-cache-ttl                 0 (never)                                   [models.qwen4-35b-radiance.prefix-cache-ttl]
+I   --num-speculative-tokens           3                                           [models.qwen4-35b-radiance.num-speculative-tokens]
+I   --host                             ::                                          [server.host]
+I   --port                             8000                                        [server.port]
+I   --served-model-name                qwen4-35b-radiance                          [models.qwen4-35b-radiance]
+I   --mm-max-patches                   16384                                       [auto]
+I   179 options at their default (-v lists every option; /diagnostics carries them all)
+I ENVIRONMENT -- the RADIANCE_* variables set, by name; their values are not shown
+I   RADIANCE_KV_CACHE_DTYPE  RADIANCE_MAX_MODEL_LEN  RADIANCE_MODEL_PATH  RADIANCE_NGRAM_PLACEMENT
+I   RADIANCE_NUM_SPECULATIVE_TOKENS  RADIANCE_PREFIX_CACHE_MIB  RADIANCE_PREFIX_CACHE_TTL
+I   RADIANCE_SERVED_ID  RADIANCE_TP   (printed one-per-line by the engine; condensed here)
+I DERIVED -- what startup worked out that no single option states
+I   chained launches                   on
+I   max-in-flight                      8        (ceiling --max-num-seqs 8)
+I HARDWARE
+I   host      AMD EPYC 7663 56-Core Processor | 28 cores, 28 threads | RAM 172.65 GiB, 40.85 GiB available | swap none
+I   system    kernel 7.3.0-1-default | unknown | no container seen | cgroup memory 40.00 GiB | memlock unlimited
+I   memory    huge pages always (defrag madvise, shmem never) | ttm.pages_limit 86.32 GiB | pinned by this process 2.47 MiB
+I   iommu     off | amdgpu cwsr_enable 1 | cpu governor unknown | io_uring available
+I   runtime   HIP 7.16.26385 | backend device | media decoders libavformat 62.12.103
+I   card 0000:01:00.0  not serving  0x1002:0x7551  31.86 GiB VRAM   [7551 pair, power cap 260 W of 300 W]
+I   card 0000:02:00.0  not serving  0x1002:0x7551  31.86 GiB VRAM
+I   card 0000:03:00.0  rank 0 (device 0)  gfx1100 "AMD Radeon Pro W7900"  47.98 GiB VRAM (BAR 256.00 MiB)  NUMA -1  driver amdgpu card2
+I       power  cap 220 W (default 241 W, max 241 W) | runtime pm active | iommu group none
+I FINDINGS -- 1 warning, 1 note
+I   WARN small-bar: card 0000:03:00.0 (rank 0): the host and the other cards see 256.00 MiB of its 47.98 GiB of VRAM
+I   note power-cap-below-default: card 0000:03:00.0 (rank 0): the power cap is 220 W, below the card's default of 241 W
+W startup report: small-bar: card 0000:03:00.0 (rank 0): … Fix: enable Resizable BAR ("Re-Size BAR Support" and "Above 4G Decoding") in the firmware setup
+E startup stopped: shape this kernel does not serve (the reason is said above the startup report)
+E model qwen4-35b-radiance: not loaded: startup failed with shape this kernel does not serve (see the log)
+E no model started
+```
+
+(Report section condensed only where marked; the E-declare stop pair, the CONFIGURATION/ENVIRONMENT/
+DERIVED/HARDWARE/FINDINGS lines, and `--num-speculative-tokens 3` trace are verbatim from Loki. The
+`W device:` small-bar lead line before `I device:` is byte-identical to the 15:45 section's copy.)
+
+**Brief-expectation adjudication — what the phase-2 print actually is:**
+- The DFlash2 block-arithmetic refusal line (…query block … asks for 2 … trained at 8…) is GONE —
+  spec 3 (block 4) passes the guard and the boot proceeds past it. Confirmed on all six instances.
+- The predicted wording "not starting: the kernel libraries loaded have no kernel for the device
+  band(s) above, and this model needs them" **did NOT print**. The actual device-band statement is
+  `W declare: 192 device band(s) and 343 host band(s) resolved to nothing; run with --debug-graph
+  for the full list`, and the stop line is the q27-class pair `E startup stopped: shape this kernel
+  does not serve` (spec 2 had stopped earlier with `unsupported`).
+- The trained-block note ("DFlash2 was trained at block_size 8 … runs at 4") **did NOT print** — the
+  engine says nothing about the trained block once the depth is legal. No drafter/`I speculation:`
+  line prints either (spechub is in the loaded set per `--kernels`; silent).
+- No kv-tiers / card-memory plan lines: startup still dies at declare, before any VRAM allocation.
+  **U-45/U-54 CLOSED NEGATIVE is now boot-proven on the legal-spec byte too** (P(boot) stays ≤5%).
+
+**Op-form dump question (the "self-truncates at 16" item):** under spec 3 the `81 op form(s) …
+(the first 16)` dump **is absent entirely** — 2.6.0 replaced it with the band banner plus a FULL
+per-tensor enumeration (no 16-line truncation): Loki holds ~456,000 lines for pod xz62b (~76k per
+boot; measured 48,347 enumeration lines inside one 300 ms window). Every enumeration line is a
+MoE-expert plane note; the distinct LINE shapes are exactly:
+`E     '<tensor>' takes N planes of '<tensor>' (trellis:codes=u4[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128) as one weight and no op reads it, so nothing says how they are stored`
+for `blk.<0..39>.ffn_gate_up_exps.<0..255>.{weight=3 planes, scale=2 planes}` and the same two forms
+for `blk.<N>.ffn_down_exps.<0..255>.*`. **No attn and no drafter tensors appear in the enumeration**
+(count of enumeration lines not matching `ffn_gate_up_exps|ffn_down_exps` = 0 across the whole pod
+life; the spec-2 `attn_paged_gate_had_quant` op-form row has no spec-3 counterpart) — so "more attn
+forms visible past the spam": NO, the opposite: attn never reaches the print, only the MoE trunk
+does. `--debug-graph` is the engine's own pointer for the full band list; logs will not carry more.
+
+**Fleet + node context (same reads):** radiance pods in ns default — `gpu-radiance-long-context-
+546d9dbbd-89sqm` Running 1/1 (age 3h, r9700 TP2 pair); `gpu-radiance-q27-596d57cd58-8vbzc` Running
+1/1 0 restarts, startTime 18:07:09Z, env `RADIANCE_MODEL_PATH=/models/radiance/qwen3.8-27b-iq8r-v4.rad`
++ served id `qwen3.8-27b-radiance`, and Loki shows it BOOTS: `I model qwen3.8-27b-radiance: loaded on
+card(s) 0 in 29.6 s, holding 47.18 GiB … ready` — the iq8r-v4 swap (this branch's `5b764fed2` byte,
+live-hand-applied by the owner) resolves the df2 plane refusal for the 27B lane; q435 parked; the six
+other lanes have no pods. Node `gpu`: `amd.com/gpu-w7900` capacity 1 / allocatable 1 — currently
+held by the q27 pod (requests 1×gpu-w7900). q435 can only come back up by another q27 park.
+
+Scout hygiene this round: ONE append (this block), everything else read-only. MCP probes: gpu
+`resources_get` (Deployment×2, Node), `pods_list_in_namespace`, `resources_list` (ReplicaSet),
+`events_list`, `pods_get`, `nodes_log` (kubelet file proxy — deleted pod's /var/log/pods dir GC'd,
+route dead); Grafana `list_datasources` + Loki `query_loki_logs`/`query_loki_stats` (range +
+count_over_time). Zero writes to the cluster; zero repo edits outside this file. Gotchas: the pod
+name is Loki STRUCTURED metadata, not a stream label — selector `|~` field-filter works, label
+selector returns 0; `pods_list_in_namespace` returns `{columns,items}` flat rows, not k8s objects.
+Side observation: Loki holds 654 lines for the 17:47 old-spec pod `6cfwm` but decisive-line greps
+(`DFlash2|num-speculative|no model started|op form`) match none of them — ingestion shape unclear;
+that pod ran the OLD spec-2 RS anyway and its boot class is already banked twice above, so the
+receipt does not depend on it.
+
+## 2026-12-08 ~20:05Z — q435 STOCK-2.7.0 boot receipt (owner kubectl paste + scout MCP read, wave D44 fleet)
+Decisive pair: 'STARTUP REPORT -- radiance 2.7.0' + '--num-speculative-tokens 3'; pod imageID
+sha256:bb04d773ddae...c4a14 (stock 2.7.0 index, ledger-matched). MoE trellis gap CLOSED at boot
+(1726 ops, all expert bands resolved — R10/R11 flag-deletion confirmed). ONE fatal device band:
+attn_paged head_dim=128 gqa=8 causal=1 window=2048 n_head=16 block_size=16 max_seqs=8
+max_ctx=1048576 q_dtype=bf16 kv_dtype=i8 q_len=4 [device] -> kv_dtype in {bf16}, have i8;
+kv_dtype in {fp8_e4m3}, have i8; window == 0, have 2048; head_dim == 256, have 128;
+head_dim == 512, have 128; gqa == 4, have 8 (host stand-in impossible: no weights to place).
+E not starting: the kernel libraries loaded have no kernel for the device band(s) above.
+q_len=4 = draft block (1+3) = the DRAFTER'S OWN attention band (R12). 341 host-nothing bands =
+accepted placement, not holes. <1s fast-death class, pre-allocation: no kv-tiers print exists.
+RS lineage: rev2 landed spec 2->3 (17:54Z), rev3 changed image only (19:19Z) — sync faithful.
+small-bar (U-51) + power-cap notes repeat, both owner-intentional/non-fatal.

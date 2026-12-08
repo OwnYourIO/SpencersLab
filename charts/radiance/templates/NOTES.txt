@@ -142,7 +142,25 @@ default any more, so read the lane you installed:
                       (RESEARCH round 10; upstream #989 same-file boot) — so the
                       2.6.0 startup refusal is now the cited era. Scaling up is
                       the owner's to run; the pack is staged so the boot fetches
-                      nothing, and U-58 closes at this bump.] Its 19.07 GiB n-gram table is read from disk through
+                      nothing, and U-58 closes at this bump.] [2026-12-08
+                      cf-161 D45 owner ruling, dated: the lane BOOTS NOW, at
+                      spec 0 — DRAFTING OFF pending the engine row. The
+                      stock-2.7.0 boot receipt (imageID index digest
+                      sha256:bb04d773…, authored at the depth-3 byte) printed
+                      1726 ops with every expert band resolved and refused
+                      exactly ONE device band: the DFlash2 drafter's own
+                      attn_paged (head_dim 128, gqa 8, window 2048, i8, q_len
+                      4), for which libr3d at 2.7.0 registers no row at any
+                      q_len (RESEARCH ROUND 12). Depth 0 is the only byte
+                      whose drafter is never declared, so the band ceases to
+                      exist; drafting returns with the 2.7.1 image carrying
+                      the h128/gqa8 windowed rows, by the pair: image bump
+                      plus this lane's depth 0 -> 7. The clause above is the
+                      bump-day reading — U-58 is RE-SCOPED to that tag, not
+                      closed. Operator view of the first boot past declare: no
+                      declare band line at all, then the model-loaded and
+                      kv-tiers prints — the receipt this lane still owes.]
+                     Its 19.07 GiB n-gram table is read from disk through
                      a bounded cache, so the table asks the node for no host
                      memory; the lane requests 24 GiB and may use 40. It claims
                      the same single W7900 as the other TP1 lanes, so this lane UP
