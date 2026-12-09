@@ -225,7 +225,16 @@ default any more, so read the lane you installed:
                      observed looping is documented in the values rider and NOT
                      authored; and these four bytes do not bound output length — the
                      runaway ceiling stays the router-side clamp this same wave
-                     carries (D47).]
+                     carries (D47).] [2026-12-09 cf-161 D49 owner ruling, dated: the
+                     owner's real-use test looped almost immediately under this vendor
+                     set on the quantized pack, so the four env bytes now carry the
+                     FALLBACK SET — temp 0.7, top-p 0.8, top-k 20, min-p 0.05 — authored
+                     exactly as the D48 record planned ("author it as env if loops show
+                     up in practice"); "NOT authored" above is the landing-era record.
+                     If this belt also loops, the next tiers are the
+                     reasoning-effort-budgets channel (ROUND 16), the router clamp (D47,
+                     in place), and the caller-naming leg (R14.6) — DECISIONS D49
+                     carries the ladder.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the

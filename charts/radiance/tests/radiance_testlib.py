@@ -1341,10 +1341,16 @@ Q435_HC_WRITE_READ = "0"                     # [2026-12-08 cf-161 D46 owner ruli
 # not the env names' (RADIANCE_TEMPERATURE composes `temp`, [S145][S151]). Strings,
 # like every other authored numeric here: the FORM interpolates them verbatim and the
 # profile law compares the parsed leaf against this text.
-Q435_TEMP = "1.0"
-Q435_TOP_P = "0.95"
+# [2026-12-09 cf-161 D49 owner ruling, dated — the four bytes now carry the FALLBACK SET:
+# temp 0.7, top-p 0.8, top-k 20 (unchanged), min-p 0.05. The owner's real-use test saw the
+# vendor thinking-mode set loop almost immediately on the quantized pack — the condition D48
+# reserved for authoring ("author it as env if loops show up in practice"). The vendor
+# numbers above are the D48 landing record; DECISIONS D49 carries the ladder if this set
+# also loops.]
+Q435_TEMP = "0.7"
+Q435_TOP_P = "0.8"
 Q435_TOP_K = "20"
-Q435_MIN_P = "0.0"
+Q435_MIN_P = "0.05"
 Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: owner option A —
 #                        # the requests face reserves this lane's own class (tier 16 + the engine-
 #                        # auto slot store + engine anon, order 20-24 GiB); Burstable BY RULING,
@@ -1409,7 +1415,10 @@ def q435_profile() -> dict:
     belong in this dict exactly as the sizing leaves do, and the rendered env grows
     TEN -> FOURTEEN with the sampler channels last. They are a genuine delta over fn,
     which authors no sampler byte and therefore serves the model card's own numbers —
-    the `model` default the engine's docs column names [S151].]"""
+    the `model` default the engine's docs column names [S151].] [2026-12-09 cf-161 D49
+    owner ruling, dated — the four leaves now carry the FALLBACK SET (the owner's real-use
+    test looped under the vendor set on the quantized pack); only the constants moved and
+    this dict derives from them, so no key and no derivation law moves here.]"""
     return {
         "--model": Q435_MODEL_PATH,
         "--port": "8000",

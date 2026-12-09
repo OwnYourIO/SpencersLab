@@ -5741,3 +5741,176 @@ QWEN4-35B.md, #989 body, #989 comments, 2× searxng, 1 blog grep.)*
 re-read — zero sampler tokens; [S153] searxng hit ollama.com `MobiusDevelopment/Qwen4-35B-A3B-Uncensored-A8E4-128K`;
 [S154] searxng second query — no engine-side discussion; [S155] `carteakey.dev` RTX-4070 run log (temp 1.0,
 greedy code, spec 3).)*
+
+## ROUND 16 (2026-12-09): loop-penalty surfaces — what radiance actually offers
+
+**Owner question:** is there a flag that penalizes loops SPECIFICALLY on radiance?
+
+**F-TIME headline:** no newer tag. Codeberg git-tags newest = **v2.7.0**; Docker Hub
+`stilldeadcode/radiance` newest = **2.7.0** (+ `latest`, nothing above). All verdicts below pin to **v2.7.0**.
+
+### R16.0 TLDR — YES/NO per surface
+
+| Surface | Verdict | One line + cite |
+|---|---|---|
+| config-scope penalty key (`models.<id>.…`) | **NO** (confirms R15) | `models.<id>` carries only temp/top-p/top-k/min-p + reasoning-effort-budgets; GUIDE whole-file grep `penalt\|presence\|frequenc\|repetit` = **0 hits** [S160][S151] |
+| per-request penalty fields (`/v1/completions`, `/v1/chat/completions`) | **NOT WIRED** | the OpenAI front `core/server/front.cpp` (58 kB) parses **zero** penalty/dry/ngram/xtc/typical JSON keys; GUIDE request examples expose only `max_tokens` + `reasoning` → an OpenAI `presence_penalty` is **not honored** [S161][S160] |
+| server-wide scope (`server:` block) | **NO sampler keys** | `server:` table = host/port/api-key/log/max-body-mib/… only — no penalty/temp-class key; server-wide tier is built-in/plugin, not YAML [S160] |
+| ngram-based internal suppression | **YES in the engine, but OFF + unwired** | sampler implements a **windowed no-repeat n-gram ban** (`ngram_ban_n`>0, default 0=off) **plus** rep/freq/pres penalties + **DRY** + **XTC** + **typical_p** — genuine anti-loop stages — none reachable from config/front in v2.7.0 [S159] |
+| `reasoning-effort-budgets` as practical belt | **YES — and the only injectable one** | bounds the reasoning leg; per-request override `"reasoning":{"min_tokens":N,"max_tokens":M}` **is** documented, so the router CAN inject this belt even though it cannot inject a penalty [S150][S160] |
+
+**Net answer to the owner:** a per-request/config **loop-penalty flag that radiance acts on does not exist in v2.7.0** — the penalties/DRY/ngram-ban/XTC math is compiled into the sampler but has no surface switch yet. The one loop-shaped lever the router hop *can* set is the per-request `reasoning.max_tokens` bound, not a penalty.
+
+### R16.1 Sampler-source hunt — the engine DOES implement loop penalties
+
+File: `core/sample/sampler.cpp` @v2.7.0 (79 490 B) [S159]. The `SamplingParams` the sampler consumes
+carries, and validates (`refuse(...)`), the following **anti-loop** knobs — none of which appear in any
+doc surface:
+
+- **repetition / frequency / presence penalties + window** — gate at L470–472:
+  `penalties_on(sp) = sp.penalty_last_n != 0 && (sp.rep_penalty != 1.0f || sp.freq_penalty != 0.0f || sp.pres_penalty != 0.0f)`;
+  L515 `rep_penalty must be > 0`; GPU op `sample_penalties` (L291). L469 comment: *"requires a positive
+  multiplier; a negative one would reward repetition."* So the classic llama.cpp trio
+  (`repetition_penalty`/`frequency_penalty`/`presence_penalty` + `penalty_last_n`) is a **real sampler
+  stage**, values copied to device at L913–921.
+- **DRY** (Don't Repeat Yourself — an explicit repetition-suppression sampler) — L476
+  `dry_on = dry_multiplier > 0 && dry_base >= 1.0 && dry_penalty_last_n != 0`; device op via the DRY
+  history path L722–731.
+- **windowed no-repeat n-gram ban** — L479–484 *"The windowed no-repeat-ngram ban: n-gram length 0 is off
+  (the request default). A window <= 0 searches the whole history"*; gate `ngram_ban_on(sp) = sp.ngram_ban_n > 0`;
+  op `sample_ngram_ban` (L293), buffers `sampler.ngram` / `sampler.ngram_wl` (L215–218). **This is a
+  dedicated loop-killer** — it bans any n-gram already seen in the window.
+- **XTC** (remove high-probability non-top candidates to break loops) — L504–507 `xtc_probability`,
+  `xtc_threshold` ∈ [0,1], op `sample_xtc` (L302).
+- **typical_p** (locally-typical sampling) — L501, op `sample_typical` (L301).
+
+So the answer to the brief's KEY QUESTION is a qualified **YES**: the engine implements multiple loop
+penalties (rep/freq/pres, DRY, an **n-gram ban**, XTC), *not* only speculative-draft ngram. The blocker is
+exposure, not implementation (R16.2/R16.3).
+
+### R16.2 Per-request API params — the OpenAI front parses NONE of them
+
+There is **no `docs/OPENAI-API.md`** (R15's guess that 404'd was correct — the `docs/` listing has 21
+files, none an API reference) [S160]. The request surface is therefore `core/server/front.cpp` @v2.7.0
+(58 182 B) — the handler for `POST /v1/chat/completions` + `POST /v1/completions` — grepped for the exact
+JSON keys `presence_penalty`/`frequency_penalty`/`repetition_penalty`/`rep_penalty`/`penalty_last_n`/
+`ngram_ban*`/`ngram_window`/`dry_*`/`xtc_*`/`typical_p` and for the loose tokens `penal|ngram|dry|xtc|typical_p|
+presence|frequenc|repetit`: **zero hits** [S161]. The GUIDE's request examples likewise carry only
+`max_tokens` and a `reasoning` object [S160]:
+
+- `curl ... /v1/chat/completions ... "max_tokens": 128` (GUIDE L249–253).
+- reasoning per-request override (GUIDE L269–271): *"override either bound with
+  `"reasoning":{"min_tokens":128,"max_tokens":2048}` … `max_tokens: -1` means no thinking maximum."*
+
+**Verdict — honored / accepted-ignored / refused:** the OpenAI front **does not read any penalty field**, so a
+client-sent `presence_penalty` (an OpenAI standard) is **not honored**. Whether it is silently *ignored* or
+*rejected* depends on the strictness of the JSON body reader in `core/server/http.cpp`/`iface.h`, which this
+round could not fetch (budget cap) — but on either behaviour it has **no effect on sampling**. The sampler's
+`SamplingParams.penalty*` fields therefore look populated from a path **outside** the OpenAI front (engine-
+side defaults = all-off, per `ngram_ban_on`/`penalties_on`), or from a control-vector/admin surface not on the
+documented request. **No byte exists today for the router (D47 `setParams`) to inject a loop penalty that
+radiance acts on.** Do not author one into the YAML filters — it would be inert.
+
+### R16.3 Server-scope block — infrastructure only, no sampler keys
+
+GUIDE.md `#### \`server:\`` table [S160], verbatim keys and nothing else:
+`host`, `port`, `api-key`/`api-key-env`, `radiance-home`, `kernels`, `download-dir`, `log`,
+`max-body-mib`, `allow-host`, `trusted-proxy`, `no-cors`,
+`DO_NOT_USE..._enable_remote_dashboard_access_without_apikey`, `live`. **No** `temp`/`top-p`/any `*penalty*`
+lives here. This closes the round-15 resolution-order loose end: the tiers are *"model → server-wide →
+plugin default"*, but the **server-wide tier is not a user-editable YAML key** — it is the engine/plugin
+built-in, and nothing penalty-shaped can be placed there. (`plugin-options:` at GUIDE L180 is the *plugin*
+tier, likewise not a sampler-penalty surface.) → **Server scope is not a loop-penalty lever.**
+
+### R16.4 ngram machinery — drafting vs suppression (both exist, separate systems)
+
+Two unrelated n-gram systems; the brief's `ngram_hint`/`ngram-placement` are the drafting pair:
+
+1. **Speculative drafting** — `core/sched/ngram.cpp`/`ngram.h` (scheduler side) + the pack-card's
+   `ngram-placement`/`num-speculative-tokens` [S148]. Draft-token prediction only; no repetition penalty.
+2. **Sampler no-repeat ban** — `sampler.ngram` / `sampler.ngram_wl` buffers + `sample_ngram_ban` op +
+   `ngram_ban_n`/`ngram_window` in `SamplingParams` [S159]. This **is** repetition suppression (bans any
+   n-gram already in the window), the true anti-loop n-gram lever. Default `ngram_ban_n = 0` = off, and
+   (per R16.2/R16.3) not reachable from config or the OpenAI front in v2.7.0.
+
+So: n-grams are used for **both** drafting and, separately, suppression — the suppression path exists but
+is dark.
+
+### R16.5 reasoning-effort-budgets + other loop-shaped brakes (one line each)
+
+- **`reasoning-effort-budgets`** (model scope) — exact accepted shape is the docs' own example
+  `high: {min-tokens: 512, max-tokens: 8192}` [S150][S151]; keys are hyphenated `min-tokens`/`max-tokens` at
+  the model scope and snake-case `min_tokens`/`max_tokens` inside the per-request `"reasoning":{...}` object
+  [S160]. **Function as a loop brake?** Partially — it bounds only the **thinking leg** (reason~*gen*
+  runaway's *reason* half). For the family's observed non-stopping shape (R14) it caps the reasoning burst but
+  not a final-answer loop; it is a **token bound, not a repetition penalty** — it stops "too much," not
+  "same thing again." It is, however, the **only** loop-shaped lever the router CAN set per-request today.
+- **Draft-depth "lawless" semantics** (`num-speculative-tokens`) — not a brake; raising it can *amplify* a
+  loop's visible length (drafts repeat faster). Not recommended as a loop control [S148][S155].
+- **Chained launches / MTP couple** (`mtp_couple_evidence.h` in the sampler dir) — speculative-draft coupling,
+  drafting-only, not an anti-loop brake.
+- No other loop-shaped brake surfaced in the fetched sampler/GUIDE windows.
+
+### R16.6 Definitive negative table + paste-ready upstream-ask paragraph
+
+| Surface | Searched where | Result |
+|---|---|---|
+| `models.<id>` penalty key | GUIDE.md full (25 782 B) + its `models` table [S160][S151] | **absent** — only temp/top-p/top-k/min-p + reasoning-effort-budgets |
+| per-request penalty field | `core/server/front.cpp` full (58 182 B) grep [S161]; GUIDE request examples [S160] | **absent / not honored** — front parses no penalty/ngram/dry/xtc/typical |
+| `server:` block penalty | GUIDE `#### server:` table [S160] | **absent** — infra keys only |
+| `plugin-options:` penalty | GUIDE L180 [S160] | **not a sampler-penalty surface** (plugin tier) |
+| sampler ngram = suppression? | `core/sample/sampler.cpp` [S159] | **present but dark** — engine implements it, no config/front switch |
+| a newer tag changed any of this | Codeberg git-tags + Docker Hub tags [S156][S157] | **no** — v2.7.0 is newest; verdicts pin to v2.7.0 |
+
+**Upstream-ask paragraph (paste into #989 — do NOT rewrite the superseded `UPSTREAM-gfx1100-q435.md`; this is
+additive).** It is stronger than "add a penalty": the math already ships, only the plumbing is missing.
+
+> radiance's sampler already implements repetition/frequency/presence penalties with a window
+> (`core/sample/sampler.cpp` op `sample_penalties` → `rep_penalty`/`freq_penalty`/`pres_penalty`/
+> `penalty_last_n`), a **windowed no-repeat n-gram ban** (`ngram_ban_n`/`ngram_window`), **DRY**, **XTC** and
+> **typical_p** — but none are wired to a config key or the OpenAI request body in v2.7.0
+> (`docs/GUIDE.md` `models`/`server` tables expose only temp/top-p/top-k/min-p; `core/server/front.cpp`
+> parses no penalty field). For loop-prone reasoning-MoE quants like Qwen4-35B-A3B, whose base model card
+> recommends `presence_penalty` 0–2 to curb endless repetition (noting support "varies according to
+> inference frameworks"), could these existing sampler stages be exposed as optional per-request fields
+> (`repetition_penalty`/`presence_penalty`/`frequency_penalty`/`penalty_last_n`) and/or `models.<id>` keys,
+> defaulting off? That would give operators an engine-side anti-loop belt with no router-side hack.
+
+### R16.7 Boot/log expectation
+
+Nothing to change on boot for a penalty today (no surface). `radiance --config radiance.yaml --check`
+still prints only the four resolved sampler rows `temp`/`top-p`/`top-k`/`min-p` (source `model`) + the
+`reasoning-effort-budgets` bounds [S150][S151] — a penalty key would be **refused as an unknown key** at
+`--check` (refuses unknown keys [S151]), so an authored penalty cannot half-apply. **If** upstream wires a
+lever, the expectation is: (a) a new row in the `--check` resolved-options report naming the penalty +
+source tier, and (b) — only then — `SamplingParams.penalty*`/`ngram_ban_n` non-default in the per-request
+trace at `log: debug`. Until both appear, treat any injected penalty as inert.
+
+### R16.8 Evidence table + register + fetch ledger
+
+| # | Source (fetched 2026-12-09, live) | What it says | Weight |
+|---|---|---|---|
+| S156 | `https://codeberg.org/api/v1/repos/StillDeadcode/radiance/tags?limit=50` | newest git tag = **v2.7.0** (then 2.6.0, 2.5.0, …) — no 2.7.1+ | time-pin |
+| S157 | Docker Hub `auth.docker.io` token + `registry-1.docker.io/v2/stilldeadcode/radiance/tags/list` | tags end `…2.6.0, 2.7.0, latest` — **no 2.7.1** image | time-pin |
+| S158 | `…/git/trees/v2.7.0?recursive=true` (grep paths) | sampler lives at `core/sample/sampler.{cpp,h}`; ngram at `core/sched/ngram.*` (drafting); server at `core/server/front.cpp` | map |
+| S159 | raw@v2.7.0 `core/sample/sampler.cpp` (79 490 B) | engine **implements** rep/freq/pres penalties + DRY + **no-repeat ngram ban** + XTC + typical_p; each gated by its own `*_on(sp)`; `ngram_ban_n` default 0 = off | PRIMARY |
+| S160 | raw@v2.7.0 `docs/GUIDE.md` (25 782 B, whole-file grep this round) | **0 hits** for penalt/presence/frequenc/repetit; `server:` table infra-only; request shows only `max_tokens` + `reasoning{min_tokens,max_tokens}` | engine authority |
+| S161 | raw@v2.7.0 `core/server/front.cpp` (58 182 B, grep) | **0 hits** for any penalty/ngram/dry/xtc/typical JSON key or token | engine authority |
+
+*(Fetch ledger: 12 network calls total this round, all ≤20 s with head/tail windows or /tmp-local grep —
+Codeberg tags, releases/latest (empty), Docker auth, Docker tags/list, docs/ contents, root contents ×2
+(both empty), git/trees recursive ×2, sampler.cpp, GUIDE.md, front.cpp. F-COMMUNITY (searxng) was skipped at
+the 12-call cap; R15 [S154] already established no radiance-engine sampling/penalty discussion exists yet —
+engine too young — so no concrete community answer was expected.)*
+*(Register continues: [S156] Codeberg `…/tags?limit=50` (newest v2.7.0); [S157] Docker Hub tags/list (newest
+2.7.0); [S158] `…/git/trees/v2.7.0?recursive=true` path grep; [S159] raw@v2.7.0 `core/sample/sampler.cpp`
+(79 490 B; penalties_on L470-472, dry_on L476, ngram_ban_on L483-484, validate/refuse L493-525, device copy
+L913-923, ops L291-302); [S160] raw@v2.7.0 `docs/GUIDE.md` whole (0 penalty hits; `server:` table L~86-100;
+request `reasoning` override L269-271); [S161] raw@v2.7.0 `core/server/front.cpp` (58 182 B; 0 penalty hits).
+Reuse: [S150][S151] for reasoning-effort-budgets shape & resolution order; [S148][S149][S155] for the pack/
+base-card drafting-vs-sampling facts.)*
+
+**Round-16 verdict (pin v2.7.0):** the engine *contains* real loop penalties (rep/freq/pres, DRY, an
+explicit no-repeat n-gram ban, XTC, typical_p) but **exposes none** on config / request / server surfaces —
+so "a flag to penalize loops on radiance" is **NO today, YES-pending-upstream-plumbing**; the only live,
+router-injectable loop-shaped brake is per-request `reasoning.max_tokens`.

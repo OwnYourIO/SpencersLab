@@ -4381,14 +4381,30 @@ radiance-q435:
               # bounds the thinking leg is reasoning-effort-budgets — the docs' own
               # example is high: {min-tokens: 512, max-tokens: 8192} [S150] —
               # documented as the optional server belt, and NOT authored now.
+              # FALLBACK SET AUTHORED (cf-161 D49, owner ruling 2026-12-09: "try the
+              # fallback set — generation is looping almost right away"). Owner
+              # real-use test 2026-12-09: the vendor thinking-mode set looped almost
+              # immediately on the quantized pack, so these four bytes now carry the
+              # fallback set documented above — temp 0.7, top-p 0.8, top-k 20, min-p
+              # 0.05 — authored exactly as that paragraph planned ("author it as env
+              # if loops show up in practice, not before"). This is R15.3's flagged
+              # early-loop risk for quantized MoE materializing. IF the belt also
+              # loops, the next tiers are: (a) the reasoning-effort-budgets channel,
+              # the server-side bound on the thinking leg (ROUND 16); (b) the
+              # router-side max_tokens clamp, already in place (D47); (c) the
+              # caller-naming leg (R14.6). Loop-shape data point for the record: the
+              # loop appeared under temp 1.0 — contrary to the community
+              # near-greedy-feeds-repetition folklore, and consistent with [S155]'s
+              # greedy-code observation being throughput-only. The D48 text above
+              # stands as the landing-era record.
               - name: RADIANCE_TEMPERATURE
-                value: "1.0"
+                value: "0.7"
               - name: RADIANCE_TOP_P
-                value: "0.95"
+                value: "0.8"
               - name: RADIANCE_TOP_K
                 value: "20"
               - name: RADIANCE_MIN_P
-                value: "0.0"
+                value: "0.05"
             resources:
               # cpu 8 with 24 GiB requested and 40 GiB allowed, and the W7900
               # claim EQUAL at 1 in both maps (kubelet rejects requests !=

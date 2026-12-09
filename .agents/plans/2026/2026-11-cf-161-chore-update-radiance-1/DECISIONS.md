@@ -1493,3 +1493,37 @@ MemAvailable >~100) + six-point PRE-LEG read.
   so a second assertion would only restate the first. NOTES.txt and the roster note carry dated
   riders at the cells that spoke present tense about this lane's env; the roster guard's needles
   bind replicas, memory, ctx and served id, none of which moved.
+
+## D49 (2026-12-09) — owner: fallback sampling set (vendor set looped)
+
+- **THE OBSERVATION, as boot-era evidence.** OWNER RULING 2026-12-09: "try the fallback set —
+  generation is looping almost right away". The owner's real-use turns on the booted q435 hit the
+  loop almost immediately under the D48 vendor thinking-mode set (1.0 / 0.95 / 20 / 0.0), on THIS
+  quantized pack. R15.3 flagged exactly this: nobody published numbers for the pack, and a quantized
+  MoE CAN loop earlier than BF16 — "that is exactly what the fallback set is for". The D48 fallback
+  policy said author-on-observation ("author it as env if loops show up in practice, not before");
+  practice showed up.
+- **THE SWAP.** `radiance-q435` now authors the documented fallback set: `RADIANCE_TEMPERATURE`
+  "0.7", `RADIANCE_TOP_P` "0.8", `RADIANCE_TOP_K` "20" (unchanged), `RADIANCE_MIN_P` "0.05" — the
+  base card's non-thinking numbers [S149] with `presence_penalty` 1.5 replaced by the min-p 0.05
+  tail trim (the [I] substitution, still untested beyond this wave until the next real turns). The
+  serve-FORM channels, the composed-config keys, the env count (FOURTEEN) and the seven sibling
+  lanes all stay byte-identical in shape: only four values and their riders move.
+- **LOOP-SHAPE DATA POINT for the record.** The loop appeared under temp 1.0, NOT at near-greedy —
+  contrary to the community near-greedy-feeds-repetition folklore [I:9/10] that shaped D48's avoid
+  band, and consistent with [S155]'s greedy-code observation being throughput-only. On this quant
+  the degeneration is not temperature-band-gated; the sampler set is a shaping lever, not a cure.
+- **NEXT-TIER LADDER if the belt also loops.** (a) the `reasoning-effort-budgets` channel — the
+  server-side bound on the thinking leg, the only model-scope knob of that shape [S150], documented
+  since ROUND 16 and still not authored; (b) the router-side `max_tokens` clamp — already in place
+  (D47), so a runaway stays capped regardless; (c) the caller-naming leg (R14.6 `ps auxww`) — the
+  degenerate-prompt source stays unidentified and is an owner leg.
+- **VENDOR-SET KNOWLEDGE for the 2.7.1 era.** For any future base/BF16 run: the vendor thinking-mode
+  set was authored here first (D48) and looped on the iq4r-v4 quant within real-use turns (D49). On
+  THIS quant the shipped set is 0.7 / 0.8 / 20 / 0.05. Whether the loop is quant-induced or
+  base-inherent is not settled by one data point; the 2.7.1-era owner should re-test the vendor set
+  on any un-quantized reload before assuming either set.
+- **TEST CONTRACT, mechanical only.** The four `Q435_*` constants move and `q435_profile()` follows
+  them by derivation (D33's derive-not-pin law — no profile literal exists); no leg, needle or
+  table moved, and no test count changes. NOTES.txt, the testlib header and the values rider carry
+  dated riders; the D48 text stands as the landing record, annotate-never-rewrite.
