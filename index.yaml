@@ -2751,6 +2751,25 @@ entries:
   base:
   - apiVersion: v2
     appVersion: 1.0.31
+    created: "2026-12-09T06:55:16.26844633Z"
+    dependencies:
+    - name: argo-cd
+      repository: https://argoproj.github.io/argo-helm
+      version: 10.20.6
+    - name: cert-manager
+      repository: https://charts.jetstack.io
+      version: v1.21.3
+    - condition: gateway-api-crds.enabled
+      name: gateway-api-crds
+      repository: https://charts.christianhuth.de
+      version: 1.2.5
+    digest: f6638a4c62ade1dbd7b0d871dbe40c4c3e456d56a307eb332fcd34cb51b16419
+    name: base
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/base-2026.12.2/base-2026.12.2.tgz
+    version: 2026.12.2
+  - apiVersion: v2
+    appVersion: 1.0.31
     created: "2026-11-26T17:16:56.509914486Z"
     dependencies:
     - name: argo-cd
@@ -15843,6 +15862,18 @@ entries:
   radiance:
   - apiVersion: v2
     appVersion: 2.7.0
+    created: "2026-12-09T06:55:16.498044959Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: a61830295a8fcac3c032dc30b49f1668b773f9966519c77b0e77902b66e74613
+    name: radiance
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/radiance-2026.12.30/radiance-2026.12.30.tgz
+    version: 2026.12.30
+  - apiVersion: v2
+    appVersion: 2.7.0
     created: "2026-12-09T05:59:27.155414807Z"
     dependencies:
     - name: app-template
@@ -21824,4 +21855,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-09T05:59:27.157482269Z"
+generated: "2026-12-09T06:55:16.501402901Z"
