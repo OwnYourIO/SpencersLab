@@ -924,3 +924,44 @@ and not re-litigated. The chunk-authoring decisions (execution shape only):
 - **Wave-5 wording preserved as history:** the C05/C06 chunk files, their table rows,
   Commands blocks and the F4/OQ-F folds stay byte-untouched (done chunks); C07's
   edits are additive folds, exactly as waves 3–5 handled their predecessors.
+
+## 2026-12-09 — C08: the C07 wording amendment (owner-approved); our own records contradicted each other and the newer one lost
+
+- **Owner ruling (verbatim):** *"That's not how this is supposed to work. Credentials go
+  in the MCP server."* Its **substance is untouched** by this amendment — the budget
+  clients carry no token and no headers. What changes is one word-level mistake in how
+  "credential-free" was written into config and then into the suite.
+- **The contradiction, on our own page.** This file said, on 2026-12-06 (C06-era, "Client
+  config facts that bind C06"): **"`oauth: false` is REQUIRED (the server 404s the OIDC
+  discovery route)"**. On 2026-12-07 the C07 fold pinned the opposite: *"s8 client legs
+  invert to sibling key-set equality (`{type,url,disabled,timeout}` exactly — `oauth` or
+  `headers` present FAILS)"*. Retiring the *credential* was right; retiring the *key*
+  along with it was wrong, and the suite hardened the mistake. Both statements were in
+  the same file; the newer, more specific one won, and the AC made the wrong belief
+  uncatchable.
+- **Mechanism, now proven rather than inferred.** OpenCode v2.4.5 docs: *"Remote servers
+  use OAuth by default… enabled for remote servers unless `oauth` is `false`"* — **omitting
+  the key ARMS OAuth**. The credential-free shape is therefore `oauth: false` **and** no
+  headers, not "no oauth key". The control that settles eager-vs-triggered: `dev-boards`
+  also omits `oauth` and shows connected, because it has never answered 401 — so OAuth is
+  **401-triggered, not eager**, and the defect needed both halves (a 401 window *and* the
+  missing key) to persist.
+- **The failure chain the owner saw:** during the merge→sync window the live servers still
+  carried `--enable-bearer`, so anonymous calls got **401** → OpenCode ran OAuth discovery
+  (`/.well-known/oauth-authorization-server` → **404** on this stack) → fell through to
+  **Dynamic Client Registration** → the Go server answered `404 page not found`, with a
+  **Sign in** badge on a server that needs no sign-in. The message was accurate about the
+  404 and misleading about the remedy.
+- **Stickiness, proven:** after the sync the endpoints answer **400 on GET** and **200 +
+  `mcp-session-id`** on an anonymous `initialize` — zero 401s, zero `www-authenticate` —
+  yet `opencode mcp list` still reports both entries as needing authentication. A `/mcps`
+  reconnect clears it today; `oauth: false` is what stops it re-arming.
+- **Rejected:** re-adding `headers` + bearer (reverses the owner's ruling and resurrects
+  the token-file leg). Also rejected: sweeping `oauth: false` onto the six working
+  dev-cluster entries "for uniformity" — changing config that works to fix config that
+  doesn't is the failure class this ticket has already been bitten by twice.
+- **Standing lesson for how ACs get written:** an assertion that pins a shape *exactly*
+  (key-set equality, "present FAILS") encodes the author's belief more firmly than the
+  config it guards, and it will green-light a regression of that belief. Where a prior
+  record states a requirement, a later inversion must cite and refute it explicitly, not
+  silently overwrite it.

@@ -479,6 +479,24 @@ history, `cad58eb6e` / `f3c6976c3`, planned against `origin/main` tip `d2f22e08a
    NOTICE (STATE `resume_2026_12_07_wave6`): the BEARER Bitwarden item (`075f18ca`)
    becomes UNREFERENCED — archiving it is the owner's act; agents never touch the
    vault.**
+8. **VERIFIED-LIVE (2026-12-09, EXPLORE §C08 §B; owner synced `home-hivetools`
+   18:21:35Z + `home-wuulf-budget` 18:21:41Z + `home` umbrella to `571a83a8` = the
+   PR #175 merge):** C05/C06/C07 are LIVE — `mcp-wuulf-budget` runs args `["--sse"]`
+   with 1 secret, `mcp-wuulf-budget-admin` exists with `["--sse","--enable-write"]`
+   (21 s Ready, no bearer-era 5-minute stall — confirmed bearer artifact); both
+   public endpoints answer **HTTP 400 on GET** and **200 + `mcp-session-id` on an
+   anonymous `initialize`**, ZERO 401s / no `www-authenticate` — the credential-free
+   posture proven end to end (the DCR-404/Sign-in-badge symptom was the merge→sync
+   401 window meeting the client's ARMED OAuth; the client-shape half is C08).**
+   **P6 STILL OUTSTANDING:** the 18:21 syncs were **not prune-enabled** — the stale
+   `mcp-actual-budget` STILL exists (old bearer-era spec) and STILL dual-mounts
+   `home-wuulf-budget-mcp-data` alongside the live pod (two-writers-on-one-cache
+   class, harmless only while neither authenticates data ops), and the deleted
+   bearer ExternalSecret STILL refreshes hourly; both Applications sit OutOfSync on
+   exactly those one object each. Both clear only via **PRUNE-enabled syncs of
+   `home-hivetools` + `home-wuulf-budget`**. **P6 remains BEFORE P5** (the ordering
+   law from Prerequisites 5/6 stands). Home-cluster ArgoCD Applications live in
+   namespace `default`, not `argocd` (EXPLORE §D).
 
 **Pin freeze (2026-12-06, binding for C05/C06, restated):** the Actual server stays
 `26.10.0@sha256:24645e97` and the MCP image stays `sstefanov/actual-mcp:v1.15.1` (the
@@ -756,6 +774,24 @@ Repo-wide set (dev runs while implementing; review re-runs as the first step of 
   client token (endpoint unauthenticated by ruling — OQ-C retired): `tools/list` at
   `https://mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp` after the owner
   syncs; data ops still wait for P5.
+- **C08 validation (the `oauth:false` restoration, wave 7 — WORDING AMENDMENT to the
+  C07 shape above: the C07 sentence "both budget entries carry exactly the sibling
+  key-set {type,url,disabled,timeout}, no `oauth`" is superseded — omitting the key
+  ARMS OAuth on OpenCode v2.4.5; the credential-free form is `oauth: false` + no
+  headers; mechanism + live proof in EXPLORE §C08 and DECISIONS 2026-12-09):**
+  `.opencode/opencode.jsonc` via the string-aware strip — BOTH budget entries carry
+  key-set exactly `{disabled,timeout,type,url,oauth}` with `oauth === false` REQUIRED
+  and `headers` ABSENT (two separate suite assertions, tests ~:1186–1198); the raw
+  quoted-key scan now expects `"oauth":` count == 2 and `"headers":` count == 0
+  (tests ~:1321–1328); the six dev-cluster entries parse-equal to the pre-C08
+  baseline (owner REJECTED fleet-wide `oauth:false`); comment block states the
+  OAuth-default-armed fact + sticky needs_auth + `/mcps` reconnect relief, with zero
+  "bearer" occurrences in the file; records leg — fleet row/intro wording fixed where
+  it implied "no oauth key", `npx rulesync@37.0.0 generate --check` exit 0, AGENTS.md
+  character-identical to source hunks; suite 0-fail (last chunk — nothing stays
+  designed-red); `npx aislop@0.20.0 ci --changes` exit 0, `aislop-ignore` count still
+  exactly 1; `charts/`, `custom-values/`, `services/` diffs EMPTY (no cluster
+  surface).
 
 ## Skills (named per stage — a fresh session loads these)
 - C01: `helm-chart-creation` (the service trio + custom-values plumbing;
@@ -817,6 +853,7 @@ Repo-wide set (dev runs while implementing; review re-runs as the first step of 
 | C05 | Admin privilege tier (2026-12-06 owner resume ruling): `hivetools.mcp.wuulf-budget-admin` — clone of the readonly entry + `--enable-write` + `ACTUAL_SYNC_TTL_MS: "0"` + `emptyDir /data` (no second PVC — no chart/sentinel change) + the identical shared-bearer `secrets:` triples + the `# oidc:` markers; suite re-pin (per-entry polarity, same-tag leg, admin polarity legs; s6 does NOT grow); one coordinator commit | M | 5 | [C01, C02, C03, C04] | data + interface: the admin entry clones the C02/C04 readonly entry byte-for-byte except the four deltas (its secrets triples and the 65-check suite baseline are that entry's reviewed shape); the suite re-pin must pin both keys against the C04-renamed map; the suite is authored before dev (card's Test Writing stage) |
 | C06 | OpenChamber client registration for BOTH tiers in the **PROJECT** config `.opencode/opencode.jsonc` (owner ruling 2026-12-07 — machine-local fleet NOT touched): `readonly-home-wuulf-budget` / `admin-home-wuulf-budget`, `type remote`, `oauth: false`, `{file:}` bearer template (zero token bytes in git; the secret file stays outside the repo, dropped by the owner — Prerequisite 7) + the `.rulesync/rules/overview.md` description-widening + fleet-table row + `rulesync generate` (AGENTS.md same commit). Fully repo-side; executed by `agent-dev-local` inside the worktree | M | 5 | [C01, C02, C03, C04] | interface: the registered names/URLs must match C04's rename (`/wuulf-budget`) and C05's new key (`/wuulf-budget-admin`) and the fleet row documents both; the entries' validation is config-parse + shape + catalog presence, so C06 does not wait for C05's deploy — only the authenticated `tools/list` smoke does (P5 + Prerequisite 7 gated). C05 and C06 are otherwise mutually independent (disjoint files, different executors) and may run in parallel; the one test session authors both wave-5 suite deltas, so the C06-scoped section is designed-red during C05 review (C02 precedent) |
 | C07 | Credential-free clients (2026-12-07 wave-6 owner ruling): both hivetools entries lose `--enable-bearer` (readonly `["--sse"]`, admin `["--sse","--enable-write"]`) + drop to exactly ONE secret (the key triple); the bearer plumbing DELETED (chart template + sentinel + per-app UUID — C04 dead-config lesson, same-sync prune safe); project-config entries reduce to the sibling shape (no `oauth`/`headers`, comment rewritten); the four `bearer'd` places in overview.md + fleet row de-bearer'd via pinned rulesync; suite bearer legs inverted (args polarity, exactly-1-secret, s6 sentinel 3→2, s8 sibling-shape, bearer sweep zero); one coordinator commit | M | 6 | [C01, C02, C03, C04, C05, C06] | data + interface: C07 deletes precisely what C02/C03 wired (bearer ES trio) and rewrites precisely what C05/C06 committed (args/secrets lists, the two project-config entries, the records row) — every touched byte is an artifact of the done chunks, and the suite inverts legs the earlier waves pinned green |
+| C08 | `oauth:false` restoration — the C07 WORDING AMENDMENT (owner-approved 2026-12-09; STATE `approval_2026_12_09_wave7`, mechanism in DECISIONS 2026-12-09 + EXPLORE §C08): add `"oauth": false` to both budget client entries (key-set `{type,url,oauth,disabled,timeout}`, headers STAY absent — the credential-free substance of C07 untouched; OpenCode v2.4.5 arms OAuth by default on remote servers, omitting the key was the defect behind the sticky needs_auth/DCR-404 badge); comment block records the fact + stickiness + `/mcps` relief; two over-tight s8 legs re-pinned (~:1186–1198 to `oauth===false` REQUIRED **and** `headers` ABSENT as separate assertions; ~:1321–1328 raw scan to oauth-count==2 + headers-count==0); fleet row + intro wording where it implies "no oauth key"; fleet-wide `oauth:false` on the six working siblings REJECTED by owner. One coordinator commit | S | 7 | [C01, C02, C03, C04, C05, C06, C07] | interface: C08 amends precisely C07's project-config shape and the two s8 legs C07 inverted — the over-tight key-set equality encoded C07's word-level mistake and would green-light its regression; nothing else in the six done chunks moves |
 
 ## Wave order
 1. C01
@@ -835,6 +872,12 @@ Repo-wide set (dev runs while implementing; review re-runs as the first step of 
    gate is GONE from the smoke path — the owner sequence collapses to P6 → syncs →
    unauthenticated `tools/list`, with P5 still gating data ops; the 26.12 pin path
    (staged proof T1–T6 → merge → P5 → canary) is unchanged by C07)
+7. C08 (the 2026-12-09 owner-approved WORDING AMENDMENT to C07 — S, last chunk again:
+   `oauth: false` restored on the two budget client entries (credential-free substance
+   untouched — headers stay absent), two s8 legs re-pinned (designed-red pre-dev, the
+   suite ends 0-fail after), records wording amended where it implies "no oauth key";
+   no cluster surface — the endpoints were VERIFIED LIVE open before this wave, see
+   Prerequisites 8; fleet-wide sibling hardening REJECTED by the owner)
 
 ## Open questions (resolved at the plan-approval pause 2026-11-24; rework fold 2026-11-24; C03 replan 2026-11-26; C04 replan 2026-11-27)
 - **OQ1 (Bitwarden item name + shape) — resolved as the plan guessed:** two items,
@@ -962,10 +1005,27 @@ the records fold with it:
 - **OQ-F-6 unchanged** — the 26.12 pin-scope choice remains the open owner leg on
   the pin path (Pin-freeze paragraph); C07 touches no pin.
 - **No blocking open questions for C07 execution:** every delta (args, secrets,
-  deleted trio, jsonc shape, records wording) is fixed by the ruling; the one
+  deleted trio, jsonc sibling shape, records wording) is fixed by the ruling; the one
   evidence correction (the repo's single aislop directive lives on the SSO-release
   template, so the count stays 1 after C07 — not 0 as the resume summary's
   shorthand said) is grounded in `chunks/C07.md` and verified by the grep leg.
+
+**Open questions — C08 amendment (2026-12-09).** Owner-approved (STATE
+`approval_2026_12_09_wave7`); nothing new opens:
+
+- **OQ-C is now DOUBLY MOOT** — its residual branch asked whether the ToolHive proxy
+  STRIPS a client `Authorization` header; with no client header sent at all (C07) and
+  OAuth disarmed by `oauth: false` (C08), the branch can never be reached. Retired,
+  history kept.
+- **The DCR-404 finding is CLOSED by C08** — the Sign-in badge + "Dynamic Client
+  Registration rejected (HTTP 404)" was the merge→sync 401 window meeting the client's
+  ARMED OAuth (omitted key = armed per OpenCode v2.4.5); server-side half resolved by
+  the 2026-12-09 syncs (verified open), client-side recurrence guard is C08. The
+  sticky badge itself clears today via `/mcps` reconnect (relief already given to the
+  owner).
+- **Fleet-wide `oauth:false` on the six working dev-cluster siblings: REJECTED by the
+  owner** (recorded in `chunks/C08.md` + DECISIONS 2026-12-09 — the dev-boards control
+  proves OAuth is 401-triggered, not eager; do not re-litigate).
 
 ## Risks / assumptions
 - **SDK/server version drift** (RESEARCH C1, updated by R1): the upstream MCP image
@@ -1144,6 +1204,25 @@ the records fold with it:
   "home-wuulf-budget-mcp-bearer" not found` until both settle — same self-healing
   window class as the C04 envFrom flip. No data risk: Secrets are credentials only,
   the caches (PVC/emptyDir) are untouched.
+- **Client-state stickiness (C08, proven 2026-12-09): the badge is not evidence.**
+  A persisted `needs_auth` state survives the cause being fixed — after the syncs
+  removed every 401 source, `opencode mcp list` STILL reported both budget entries as
+  needing authentication (the endpoints answered 400/200-anonymous in the same
+  minute). A `/mcps` reconnect clears a stale state; `oauth: false` is what stops the
+  state ever being SET (it disarms the OAuth path a transient 401 walks into). The
+  2026-12-07 cross-Application prune window named above is exactly such a transient —
+  it MATERIALIZED on 2026-12-09 (merge→sync 401 window) and, meeting the
+  OAuth-armed-by-omission client, produced the owner-visible DCR-404 badge that
+  became C08. Expect the window again at any future multi-Application change; read
+  the ENDPOINT, not the badge.
+- **The over-tight-AC lesson (C08, pointer — DECISIONS 2026-12-09 carries it in
+  full):** an assertion pinning a shape EXACTLY ("key-set equals ..., presence
+  FAILS") encodes the author's belief more firmly than the config it guards — C07's
+  s8 inversion pinned the word-level mistake and GREEN-LIGHTED the regression it
+  caused. Where a prior record states a requirement, a later inversion must cite and
+  refute it explicitly (the Commands C08 block does), and polarity legs are written
+  as SEPARATE assertions (oauth===false REQUIRED; headers ABSENT) so either half
+  reddening is diagnosable.
 
 ### Validation status (C05, 2026-12-07 — reviewed APPROVED, round 1)
 

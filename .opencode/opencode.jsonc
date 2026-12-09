@@ -89,12 +89,24 @@
       // MCP layer, like every other ToolHive server here. The one credential
       // is the server-side budget-scoped Actual key, and the tier boundary is
       // the server's --enable-write flag, not anything a client sends.
+      // Credential-free therefore means oauth: false PRESENT with no headers
+      // key — NOT the absence of the oauth key: OpenCode v2.4.5 uses OAuth by
+      // default on remote servers and keeps it armed unless oauth is false,
+      // so one transient 401 window sends an armed client down OAuth
+      // discovery and Dynamic Client Registration on a server publishing no
+      // OAuth metadata (the "Sign in" badge and its 404 error). The
+      // needs_auth state is sticky — it survives its own cause being fixed,
+      // so a stale badge describes client state, not live server behavior:
+      // verify the endpoint (GET answers 400, an anonymous initialize
+      // returns a session id), then a /mcps reconnect clears the badge.
+      // With oauth: false armed OAuth cannot re-arm on a future 401 window.
       // Sign-in, if it lands, is platform Keycloak OIDC: uncomment the
       // # oidc: marker blocks on the two hivetools entries in
       // services/home/prod/values.yaml.
       "readonly-home-wuulf-budget": {
         "type": "remote",
         "url": "https://mcp.home-lab.spencerslab.com/wuulf-budget/mcp",
+        "oauth": false,
         "disabled": false,
         "timeout": {
           "catalog": 60000,
@@ -104,6 +116,7 @@
       "admin-home-wuulf-budget": {
         "type": "remote",
         "url": "https://mcp.home-lab.spencerslab.com/wuulf-budget-admin/mcp",
+        "oauth": false,
         "disabled": false,
         "timeout": {
           "catalog": 60000,
