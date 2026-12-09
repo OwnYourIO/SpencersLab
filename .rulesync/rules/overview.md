@@ -482,7 +482,9 @@ machine-local global config (`~/.config/opencode/opencode.json`, NOT
 version-controlled) — visible to every project. The 6 dev-cluster servers
 (`mcp.dev.scifi.farm`) and the two credential-free home-cluster Actual Budget
 servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`, over the
-home public ingress, no client credential — server-side auth only) are
+home public ingress, no client credential — OAuth disarmed explicitly via
+`oauth: false`, the credential-free form (OpenCode arms OAuth by default on
+remote servers); server-side auth only) are
 project-local in `.opencode/opencode.jsonc`
 (version-controlled), so budget MCP access exists only in this repo's
 sessions; this repo sees the full fleet because project config
@@ -525,7 +527,7 @@ The coord family (all six variants) additionally carry the tier-less `global-*` 
 | `readonly-global-homeassistant` | Only for Home Assistant work (`charts/home-assistant`, zigbee2mqtt, music-assistant, or the live HA instance) — inspection |
 | `admin-global-homeassistant` | Home Assistant changes (automations, entities, service calls) |
 | `readonly-global-wekan` / `admin-global-wekan` | WeKan boards/cards — readonly for inspection, admin for card mutations |
-| `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` | Actual Budget (wuulf) MCP over the home public ingress `mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp` — readonly tier inspects, admin tier writes (server-side `--enable-write`); no client credential — unauthenticated at the MCP layer (platform-standard; sign-in path is platform Keycloak OIDC), credentials server-side only; project-scoped (in `.opencode/opencode.jsonc`, not the machine fleet) |
+| `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` | Actual Budget (wuulf) MCP over the home public ingress `mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp` — readonly tier inspects, admin tier writes (server-side `--enable-write`); no client credential; client config carries `oauth: false` (the credential-free form — OpenCode arms OAuth by default on remote servers, so the explicit disarm, not the key's absence, is what makes them credential-free) — unauthenticated at the MCP layer (platform-standard; sign-in path is platform Keycloak OIDC), credentials server-side only; project-scoped (in `.opencode/opencode.jsonc`, not the machine fleet) |
 | `dev-<service>` (playwright, renovate, searxng, boards) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |
 
 **Keep these lists current:** when a task uses a skill or MCP server not listed

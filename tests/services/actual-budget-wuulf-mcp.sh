@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C01–C07 acceptance checks (2026-11-cf-156 feat-actual-budget-mcp-server):
+# C01–C08 acceptance checks (2026-11-cf-156 feat-actual-budget-mcp-server):
 # the wuulf-budget third Actual Budget instance (C01 — the service-trio mirror
 # of the live bri-budget precedent, plus the R2 criterion: wuulf comes up
 # WITHOUT the broken 01-enable-openid initContainer, while both existing
@@ -63,6 +63,25 @@
 # release template — the planner's grounded correction) is a regression pin,
 # green now and after: C07 deletes no directive.
 #
+# Wave 7 (chunks/C08.md, owner-approved 2026-12-09 WORDING AMENDMENT to C07;
+# supersedes the wave-6 "last chunk" claim above): C07 retired the oauth KEY
+# along with the credential, but OpenCode v2.4.5 arms OAuth for remote servers
+# UNLESS oauth is false — omitting the key was the defect's client half (a 401
+# window + armed OAuth = discovery 404, DCR "404 page not found", a STICKY
+# Sign-in badge). The credential-free shape is oauth:false PRESENT and headers
+# ABSENT. The two over-tight s8 legs (per-entry key-set equality; raw stray-
+# key scan that reddened ANY "oauth":) are re-pinned into TWO independent
+# assertions — (a) oauth === false REQUIRED on both budget entries, (b)
+# headers ABSENT on both — plus the combined key-set leg and a raw count scan
+# ("oauth"==2, "headers"==0). Do NOT collapse the halves back into one
+# key-set equality: that equality is what green-lit this bug (DECISIONS
+# 2026-12-09 standing lesson). The six dev-cluster siblings stay byte-untouched
+# and the suite demands NOTHING of them either way — but their byte-pin vs the
+# committed baseline legitimately reddens the fleet-wide oauth:false sweep the
+# owner REJECTED. C08 is the LAST chunk: pre-C08 tree, the oauth-halves are
+# the ONLY reds (tagged [C08]); after C08 dev the suite ends 0 fail with no
+# designed-reds.
+#
 # Hermetic (per the chunks' Tests sections): greps + python3/PyYAML structure
 # asserts only; no cluster access, no helm in this suite. The render checks
 # (the C04 live-path proof, the bri/umbrella byte-parity, the collision and
@@ -83,10 +102,10 @@
 # Each check prints one pass/fail line; any fail makes the script exit
 # non-zero. Run from anywhere in the worktree:
 #   bash tests/services/actual-budget-wuulf-mcp.sh
-# Gate greps (machine-readable, per the wave-6 brief):
-#   C07 pre-dev shape: every red line names [C07] —
-#     bash tests/services/actual-budget-wuulf-mcp.sh | grep '^fail: ' | grep -vF '[C07]'   => empty
-#   C07 review / final gate (last chunk, no designed-reds):
+# Gate greps (machine-readable, per the wave-7 brief):
+#   C08 pre-dev shape: every red line names [C08] —
+#     bash tests/services/actual-budget-wuulf-mcp.sh | grep '^fail: ' | grep -vF '[C08]'   => empty
+#   C08 review / final gate (last chunk, no designed-reds):
 #     bash tests/services/actual-budget-wuulf-mcp.sh | grep -c '^fail: '  => 0
 
 set -u
@@ -1100,15 +1119,16 @@ if home is not None:
 else:
     bad('s7: unassessable — the home service values did not parse (see precondition fail above)')
 
-# --- s8 [C06+C07]: the OpenCode PROJECT config + records --------------------
+# --- s8 [C06+C07+C08]: the OpenCode PROJECT config + records ----------------
 # .opencode/opencode.jsonc is hand-managed JSONC (a bare json.load raises —
 # FRICTION 2026-12-06). C06 registered the two budget clients WITH a bearer
-# header; C07 (2026-12-07 ruling) retires the client auth — the entries
-# reduce to the sibling key-set and the records describe the credential-free
-# posture. The wave-5 designed-red machinery is HISTORY (both entries landed;
-# C07 is the last chunk): the sfx on an absent entry now reads REGRESSION.
-# Wave-6 inverted legs carry the [C07] tag; the parse, entropy and
-# dev-cluster-regression legs are guards that must stay green throughout.
+# header; C07 (2026-12-07 ruling) retired client auth; C08 (2026-12-09
+# wording amendment) restored oauth:false as part of the credential-free
+# shape (v2.4.5 arms OAuth unless oauth is false) while headers stay absent.
+# The designed-red machinery is HISTORY (C08 is the last chunk): the sfx on
+# an absent entry reads REGRESSION. Wave-6 legs carry [C07], the re-pinned
+# client-shape legs [C08]; the parse, entropy and dev-cluster-regression legs
+# are guards that must stay green throughout.
 def jsonc_strip(text):
     # String-aware comment strip: the // inside https:// URLs and the
     # {file:...} braces live inside JSON strings and must survive (the
@@ -1149,7 +1169,7 @@ PRE_KEYS = ['readonly-dev-kubernetes', 'admin-dev-kubernetes', 'dev-playwright',
             'dev-renovate', 'dev-searxng', 'dev-boards']
 NEW_URLS = {'readonly-home-wuulf-budget': 'https://mcp.home-lab.spencerslab.com/wuulf-budget/mcp',
             'admin-home-wuulf-budget': 'https://mcp.home-lab.spencerslab.com/wuulf-budget-admin/mcp'}
-DR = ' — entry absent; C06 landed both, so a missing one is a REGRESSION (no chunk is pending: C07 is the last)'
+DR = ' — entry absent; both landed with C06, so a missing one is a REGRESSION (C08 is the last chunk: nothing is pending)'
 C06_FILES = (ocj_p, ov_p, ag_p)
 
 ocj = None
@@ -1183,19 +1203,36 @@ if isinstance(servers, dict):
             ref_to = sorted(t0['timeout'])
             break
 
-    SIBLING_KEYS = ['disabled', 'timeout', 'type', 'url']
+    # [C08 RE-PIN] (2026-12-09 wording amendment, chunks/C08.md): the C07
+    # key-set equality encoded "no OAuth configuration" as "no oauth key" and
+    # thereby GREEN-LIT the defect. OpenCode v2.4.5 arms OAuth for remote
+    # servers unless oauth is false — the credential-free shape is
+    # oauth:false PRESENT and headers ABSENT. Split into two independent
+    # assertions so either half of a future regression reddens on its own
+    # (standing lesson, DECISIONS 2026-12-09: never collapse these back into
+    # one equality), plus the combined-shape leg over the amended key-set.
+    BUDGET_KEYS = ['disabled', 'oauth', 'timeout', 'type', 'url']
     for key, want_url in NEW_URLS.items():
         ent = servers.get(key)
         absent = not isinstance(ent, dict)
         e2 = {} if absent else ent
         sfx = DR if absent else ''
-        # [C07 INVERSION]: sibling shape — exactly {type,url,disabled,timeout}.
-        # oauth or headers PRESENT fails: the C06 client-auth chain is retired
-        # (credential-free endpoint; sign-in, if ever, is platform OIDC).
-        if sorted(e2) == SIBLING_KEYS:
-            ok(f's8 [C07]: {key} carries exactly the sibling key-set {SIBLING_KEYS} (no oauth, no headers — credential-free client per the 2026-12-07 ruling)')
+        # (a) oauth === false REQUIRED (absent OR true fails — absent ARMS OAuth)
+        if 'oauth' in e2 and e2['oauth'] is False:
+            ok(f's8 [C08]: {key} carries the explicit oauth: false — the credential-free form per the 2026-12-09 amendment (v2.4.5 arms OAuth for remote servers unless oauth is false; a transient 401 otherwise sticks the client needs-auth)')
         else:
-            bad(f's8 [C07]: {key} key-set is {sorted(e2)}, want exactly {SIBLING_KEYS} — oauth/headers must be GONE{sfx}')
+            bad(f's8 [C08]: {key} oauth got {e2.get("oauth", "<absent>")!r}, want the explicit boolean false — omitting the key ARMS OAuth (OpenCode v2.4.5 default), and one 401 window then sticks the entry in needs-auth{DR if absent else ""}')
+        # (b) headers ABSENT (the credential-free substance of 2026-12-07)
+        if 'headers' not in e2:
+            ok(f's8 [C08]: {key} carries NO headers key (no client Authorization — the 2026-12-07 ruling stands; oauth:false without headers IS credential-free)')
+        else:
+            hkeys = sorted(e2['headers']) if isinstance(e2.get('headers'), dict) else repr(e2.get('headers'))
+            bad(f's8 [C08]: {key} has a headers key ({hkeys}) — client credentials are retired; the amended shape is oauth:false AND no headers')
+        # (c) combined-shape leg over the amended key-set
+        if sorted(e2) == BUDGET_KEYS:
+            ok(f's8 [C08]: {key} key-set is exactly {BUDGET_KEYS} (the amended credential-free shape: oauth present-false + headers absent together)')
+        else:
+            bad(f's8 [C08]: {key} key-set is {sorted(e2)}, want exactly {BUDGET_KEYS} (2026-12-09 amendment: oauth PRESENT at false, headers absent){sfx}')
         if e2.get('type') == 'remote':
             ok(f's8 [C06]: {key} type is remote')
         else:
@@ -1318,14 +1355,22 @@ if tot2:
     bad(f's8 [C07]: {tot2} case-insensitive "bearer" line(s) in { {k: v for k, v in bany.items() if v} } — the records must describe the CREDENTIAL-FREE posture (C07 AC4: "bearer" appears in none of the three files)')
 else:
     ok('s8 [C07]: "bearer" appears in NEITHER the project config NOR the records — the description states the credential-free posture')
-# [C07 NEW]: no oauth/headers KEYS anywhere in the project config (quoted-key
-# form scanned in the raw text — prose mentions in comments stay legal).
+# [C08 RE-PIN]: the C07 stray-key scan fails on ANY "oauth": — it would red
+# the fix. Split to match leg 1's two halves: "oauth" appears EXACTLY twice
+# (the two budget entries — a third is the explicitly REJECTED fleet-wide
+# spread or an unplanned entry, a fewer is a lost disarm), "headers" stays
+# zero-hit. Quoted-key scan: prose in comments stays legal.
 ojtext = open(ocj_p).read() if os.path.isfile(ocj_p) else ''
-stray_keys = [pat for pat in (r'"oauth"\s*:', r'"headers"\s*:') if re.search(pat, ojtext)]
-if stray_keys:
-    bad(f's8 [C07]: oauth/headers keys still present in the project config ({stray_keys}) — C07 removes both from the budget entries (siblings carry no such keys)')
+oauth_n = len(re.findall(r'"oauth"\s*:', ojtext))
+headers_n = len(re.findall(r'"headers"\s*:', ojtext))
+if oauth_n == 2:
+    ok('s8 [C08]: exactly two "oauth" keys in the project config (the two budget entries carry the false-disarm; a missing one or the rejected sibling spread fails here)')
 else:
-    ok('s8 [C07]: no "oauth" and no "headers" key anywhere in the project config')
+    bad(f's8 [C08]: "oauth" key count is {oauth_n}, want exactly 2 (the two budget entries per the 2026-12-09 amendment — a third occurrence means the REJECTED fleet-wide config or a new entry; fewer means an entry lost its OAuth disarm)')
+if headers_n == 0:
+    ok('s8 [C08]: zero "headers" keys in the project config (no client Authorization header anywhere — the credential-free substance stands)')
+else:
+    bad(f's8 [C08]: "headers" key count is {headers_n}, want 0 — a restored headers block reverses the 2026-12-07 ruling (caught also by the per-entry leg)')
 
 # [C06 records]: the rules source AND the generated AGENTS.md must tell the
 # truth about the project config: both names in the fleet table, and the
