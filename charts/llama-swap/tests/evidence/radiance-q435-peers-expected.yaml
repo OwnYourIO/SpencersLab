@@ -41,6 +41,17 @@
 # together; prose, rows, and floor move together or the C02 prose guard / catalog
 # legs redden.
 #
+#
+# filters.setParams "max_tokens?" = 2048 (cf-161 D47, 2026-12-09) is the SOFT
+# request cap on this hop: the "?" suffix is set-if-undefined, so it prices only a
+# request that omits max_tokens and leaves every client that sends its own number
+# byte-untouched. The owner ruling is RESEARCH R14.0/R14.1 — the runaway waves come
+# from inside the router pod and omit the key, and the engine answers an omitted
+# max_tokens with its context/4 default (256000 at the lane's 1M window), so one
+# wave costs 15-25k tokens and holds all --max-num-seqs 8 slots; at 2048 the same
+# wave ends in seconds. This is a filter byte, not an engine byte: no env entry and
+# no replicas move rides it, and the sibling hops keep their own filters unchanged.
+#
 # models_states is APPEND-ONLY history; the seeded state is the one-id list the
 # honest-id law rules. A second arena would be the next appended state.
 radiance-q435:
@@ -51,6 +62,7 @@ radiance-q435:
   filters:
     setParams:
       "priority?": 0
+      "max_tokens?": 2048
   models_must_include:
     - qwen4-35b-radiance
   models_allowed:

@@ -5029,3 +5029,715 @@ since it is the only way the drafter returns on this card. **Do not** touch the 
 | #989 booted the drafter at depth 7 + int8 because its tree carried these rows (not because of depth/dtype) | SOURCED + [I] [S109][S101][S111] | 8/10 | Their libhalo cannot build for `gfx1100`; stock libr3d has no serving row; their branch adds exactly the needed rows. Not proven: that their run used the same `swa_window_size`/head geometry (their log line is quoted, their band dump is not). |
 | This worktree is not the sync target (image tag 2.6.0, spec "2", PR#188 not an ancestor) | REPO + git [R] | 10/10 | Direct reads; the booted engine's own report line contradicts this tree. |
 | O-b is the right single recommendation (boot now, drafting off) | [I] on the sourced options | 8/10 | It is a judgement call over fleet value, and D42 already parks the lane — the owner may prefer O-d. Both are byte-cheap; neither can be settled from source. |
+
+## ROUND 13 (2026-12-08): q435 spec-0 load-phase refusal — hc_norm on the mapped tier
+
+**TLDR.** Declare passing at spec 0 is real; the death is ONE kernel row short. `hc_write_read`
+(the fused gated-residual op `qwen4exp` declares) has NO bf16 device row in **libr3d** — the
+library the W7900/gfx1100 runs — so it resolves host-only, `pin_mapped` then drags that op's four
+operand weights (incl. `blk.N.ffn_hc_norm.weight`) onto the **mapped tier**, and the mapped tier
+reads the container in place while the hc_norm gain is stored BF16 and declared **F32** (widened at
+load) → `RAD_E_STATE`. The fix is ONE engine process-env line on the q435 lane:
+**`RADIANCE_HC_WRITE_READ: "0"`** (the pair runs unfused; #989's own reporter names this knob). No
+`--placement` / host-pool / ngram value CAN fix it — `pin_mapped` runs before every strategy and
+budget (`preplaced()`), so placement is causally irrelevant here. Owner question: author
+`replicas: 1` in the SAME wave, or the boot receipt has no subject after the sync.
+
+### R13.1 Q1 — MECHANISM: the exact chain, sourced at v2.7.0
+
+The error string is `core/engine_bringup.cpp:4804-4810`; its `(widened at load)` argument is
+`w.widen ? "widened at load" : …` [S115]. Four links, each read in source:
+
+1. **`blk.N.ffn_hc_norm.weight` is declared F32 and stored BF16 ⇒ `w.widen = true`.**
+   `HyperConn::declare`: `/* F32 like every norm gain in this tree. */ w_norm = decl_w(b, nn,
+   RAD_F32, {HN}, RAD_ACCESS_PER_TOKEN, RAD_SHARD_NONE, grp_model());` [S118:284-285]. The
+   container plane is bf16 — the pack card states "**Pure BF16 hyper-connection mixers**
+   (`*_hc_down.weight`, `*_hc_up.weight`)" (the norm gain rides the same bf16 hyper-connection
+   family) [S126], and the engine's own `(widened at load)` text is the direct confirmation.
+   `rad_builder.cpp:203-205` sets `const bool widen = w.n_sel == 1 && d->dtype == RAD_F32 &&
+   (p0.dtype == RAD_BF16 || p0.dtype == RAD_F16);` and `:222` stores it [S117]. Therefore
+   `weight_file_direct()` is FALSE: `return w.identity && !w.widen && !w.narrow &&
+   w.row_order.empty() && (shard NONE || world_size <= 1)` [S114:266-272] — the one predicate the
+   mapped tier and the file tier both gate on ("the bytes can be read where they lie").
+2. **"Mapped tier" = the mmap of the `.rad` container**, not a fallback tier: "A weight no device
+   kernel can read is pinned to the container's mapping before any budget is consulted … This is
+   not a fallback tier: these bytes are never copied into a pool, so no pool is charged for them"
+   [S112:298-306]; the load publishes `w.ptr` straight out of the plane ("The mapped tier is
+   published, not loaded: the container stays mmapped for the engine's life") [S115:4827-4841]. A
+   mapped weight therefore MUST be container-direct — and hc_norm is not.
+3. **Why placement routed it there: `hc_write_read` is declared but device-unserved on gfx1100.**
+   `qwen4exp` folds the previous connection's write into the next read (`declare_wread`, operands
+   `wts[4] = { w_norm, w_down, w_up, w_inj }` [S118:426-429]) and at 2.7.0 declares it with
+   `RAD_STR("mix", mix_e4m3 ? "e4m3" : "bf16")` [S118:437]. This pack keeps the mixing matrices
+   bf16 ⇒ `mix = "bf16"`. **libr3d registers `hc_write_read` under `cHcReadE4m3` ONLY** —
+   `C_IN("mix", "e4m3")` [S120:1661-1665, 3237-3241]; there is NO `hc_write_read_bf16` row (libr4d,
+   the RDNA4 library, has one: `r4d_rows.cpp:4351` [S121]). `libavx` registers the host row
+   (`ROWL("avx_hc_write_read", "hc_write_read", …)`) [S123], so the op resolves HOST-ONLY and the
+   engine prints exactly the scout's line: `host-only ops: hc_write_read resolved a host kernel and
+   no device one, so the planner places that op's arithmetic on the host and its weights in the
+   container's mapping. Not a hole.` [S115:138-147]. `resolve_sites` then clears `device_ok_` for
+   EVERY operand of that op [S112:153-168] and `pin_mapped` marks the unit `Tier::Mapped /
+   Site::Host`, reason "no device kernel for its op; read from the container's mapping"
+   [S112:311-330]. **The routing is placement-proof:** `mapped_unit(host_only, direct, host_backend)
+   { return host_only && (direct || !host_backend); }` [S113:313-315] — on a device backend a
+   host-only unit is mapped *regardless of `direct`*; `pin_mapped` runs before `build_classes` /
+   `assign_*` ("Before build_classes and assign: mapped units get no class and no budget")
+   [S112:1264-1267]; and every strategy skips it (`preplaced() { return tier == Tier::Mapped ||
+   host_forced; }`, honoured by `assign_all_vram` and the tiered fill) [S113:89-91][S112:579-581,
+   735-739].
+4. **The kill.** Load walks each rank's weights and refuses the mismatch: `if ((w.tier ==
+   Tier::Mapped && (!direct || !e)) || …) RAD_ERR("rank %d: '%s' was placed on the %s tier, which
+   reads the container where it lies, and its stored form is not the container's (%s)", …,
+   w.widen ? "widened at load" : …); return RAD_E_STATE;` [S115:4802-4812], and `RAD_E_STATE`
+   formats as "called in the wrong phase" [S116]. That is the observed `E startup stopped: called in
+   the wrong phase` → exit 1 — deterministic, not OOM, not racy.
+
+**Why this appeared AT THE BUMP (U-58's re-open clause, answered).** 2.6.0's `declare_wread` began
+`if (!c.inject || !mix_e4m3 || …) return RAD_OK;` and hardcoded `RAD_STR("mix", "e4m3")` — for a
+bf16-mixer pack the fused op was **never declared**, so nothing could be pinned. 2.7.0 dropped the
+`!mix_e4m3` precondition, made `mix` conditional, and guarded with `rad_op_declared` + `RAD_OP_OPT`
+(the #866 shape) [S118:422-429][S124]. But `rad_op_declared` only asks whether *any row for the op
+name survives the device filter* [S117:934-945] — libr3d's `hc_write_read_e4m3` row does survive on
+gfx1100 (it is a `^gfx11` row), so the op IS declared and then resolves host-only. The guard catches
+"no row at all", not "a row that cannot match the declared geometry". #989's tree escaped because
+the reporter's merged libr3d carries hc_read rows and NO hc_write_read row at all (`grep
+'"hc_write_read"'` = 0 there) [S130], i.e. `rad_op_declared` answered false — exactly why their note
+reads "needs no `RADIANCE_HC_WRITE_READ=0` knob once #866's guard is in: the pair runs unfused"
+[S129]. Corollary: this class was **latent on every gfx11 card with a bf16-mixer qwen4exp pack**;
+the bump only got the boot far enough to reach LOAD.
+
+**Cheap next-boot witness.** The planner also records the unfit note (planner.cpp:355-357, "…and its
+stored form is not the container's (a relayout, a dtype conversion or a shard)"), aggregated into
+the plan report's `DID NOT FIT` block [S112:350-357, 1488-1496]; the scout's tail did not show it.
+`--debug-placement` is a real 2.7.0 option [S131] — the full report or that flag names the pinned hc
+units in one line.
+
+**Byte arithmetic corroboration (the print agrees with the source).** Pinned hc units = the
+`hc_ffn`/`hc_mix` connections' {norm, down, up, inject} at `n_embd` 2048, `hc_count` 4, `hc_lowrank`
+256 [S119:606-612][S127 recipe note]: per connection ≈ 4 MiB down + 4 MiB up + 32 KiB norm + 64 KiB
+inject ≈ 8.19 MiB; 40 layers × 2 connections ≈ 80 units ≈ **0.64 GiB**. The print's mapped tier is
+19.70 GiB minus the 19.07 GiB n-gram table = **0.63 GiB** [M]. And the refusal naming
+`blk.0.ffn_hc_norm.weight` (NOT `attn_hc_norm`) is predicted too: `declare_wread` is called for
+`hc_mix` and `hc_ffn` only, never `hc_attn` [S119:1541-1544, 1678-1679].
+
+### R13.2 Q2 — the placement/region knob space of 2.7.0, and what each candidate would do
+
+Every placement/region channel the 2.7.0 engine accepts (read from the `core/config.cpp` option
+table [S131]; the chart's serve FORM renders the config-flag ones from `RADIANCE_*` env,
+`charts/radiance/values.yaml` OPTIONAL arms [R]):
+
+| knob | accepted values | effect on THIS refusal |
+|---|---|---|
+| `--placement` / `RADIANCE_PLACEMENT` | **`all_vram` \| `layer_offload` \| `expert_tiered` \| `auto`** (`strategy_parse` planner.cpp:66-73) — those four, nothing else | NONE. `pin_mapped` precedes the strategy and `preplaced()` makes every strategy skip the unit. Expert tiering moves ROUTED EXPERTS, not a host-only op's weights. |
+| `--host-pool-mib` / `RADIANCE_HOST_POOL_MIB` | model total, split by tp (`N / --tp` each) | NONE. The mapped tier is charged to no pool by design; a pool cannot receive a unit the planner pinned first. |
+| `--ngram-placement` / `RADIANCE_NGRAM_PLACEMENT` | `auto \| vram \| ram [\=DIR] \| disk [\=DIR]` | NONE for hc_norm (different unit). Only moves the 19.07 GiB table. |
+| `--embedding-placement` | `ram` (default) \| `vram` (`auto` was REMOVED, config.cpp:434-437) | NONE; already `ram [auto]` (970 MiB pinned). |
+| `--vision-tower-placement` | `vram` (default) \| `ram` | NONE; already `vram [auto]` (852 MiB). |
+| `--weights-disk-tier` (file tier) | flag | WORSE — the SSD branch of the same check refuses a non-direct, non-relaid unit, and `weight_file_relaid` is false for `widen` (rad_core.h:626-632). |
+| `--draft-expert-placement` (`auto\|host`), `--copyless-residents`, `--expert-pin-top/-split/-profile`, `--kv-resident`, `--prefix-cache-mib/-host-mib/-ttl`, `--gpu-headroom-mib`, `--gpu-memory-mib`, `--host-headroom-mib` | per help text | NONE; none touches a preplaced unit. |
+| **`RADIANCE_HC_QUANT_E4M3=1`** (process env; `getenv` in arch + builder) | `1` or unset | **FIXES IT.** Declares the mixing matrices E4M3 ⇒ `mix:"e4m3"` ⇒ libr3d's `hc_read_e4m3`/`hc_write_read_e4m3` device rows match (`n % 512 == 0` → 2048 ✓, `lowrank % 64 == 0 && ≤ 512` → 256 ✓, `hc 2..4` ✓) ⇒ hc_write_read gets a DEVICE kernel ⇒ no host-only op ⇒ hc family lands in the weights pool and is widened there. |
+| **`RADIANCE_HC_WRITE_READ=0`** (process env, qwen4exp arch) | `0`, or unset = ON | **FIXES IT.** `hc_wread_on()` false ⇒ `declare_wread` never runs ⇒ no `hc_write_read` op exists ⇒ `w_norm/w_down/w_up/w_inj` keep `device_ok_` (rows `hc_read_bf16` + `hc_write_bf16` DO exist in libr3d) ⇒ weights pool, widened there, **zero numerics change**. |
+
+**There is NO `--hc-*` / `--hyper-connection-*` / `--ple-*` / mapped-tier flag in 2.7.0** — the full
+option dump contains no `--hc-…` name, and the two HC switches above are environment variables read
+directly by the engine process, not config keys [S125][S131]. Repo consequence: no serve FORM arm is
+possible or needed (`exec radiance --config "$cfg"` inherits the container env — verified: no
+`env -i`, no `unset` anywhere in the FORM), BUT the suite's single-source env law
+(`test_c03_generic_shell.py:475-497`: "extra (second-channel or unmapped)" + `unmapped = [k for k in
+got if k.startswith(R.ENV_PREFIX) and k not in R.ENV_TO_FLAG]`) REDDENS any `RADIANCE_*` name
+outside the ruled contract → the wave must add an **engine-env (passthrough, no flag) class** to
+`radiance_testlib.py` with its own teeth. A "helpful" `--hc-write-read` opt arm would be a lie: no
+such flag exists. And **`NGRAM_PLACEMENT=ram` is not even a candidate**: a 19.07 GiB pinned copy
+inside this pod's 40 GiB cgroup is the D30/D36 PIN-law class this ticket already refused — and it
+does not touch hc_norm at all.
+
+### R13.3 Q3 — who runs qwen4exp now; pack/doc serve examples; #989; upstream state
+
+- **Pack card serve example for OUR exact file** (`StillDeadcode/qwen4-35b-a3b-iqr-v4`,
+  `qwen4-35b-a3b-iq4r-v4-df2.rad`, 40.52 GiB, est. VRAM ~21.5 GiB) [S126]:
+  ```yaml
+  models:
+    qwen4-35b-a3b:
+      model: /models/qwen4-35b-a3b-iq4r-v4-df2.rad
+      tp: 1
+      max-model-len: 1048576
+      kv-cache-dtype: i8
+      ngram-placement: disk
+      checkpoint-slots: 32
+      num-speculative-tokens: 3
+  ```
+  **No `placement`. No `host-pool-mib`.** The lane's authoring matches the card (spec 0 is our R12
+  move), and the card is an RDNA4/R9700 story — as written it cannot boot on RDNA3. The card also
+  states "Needs radiance 2.6.0 or newer" and "**Pure BF16 hyper-connection mixers**
+  (`*_hc_down.weight`, `*_hc_up.weight`)" — the premise of this refusal, from the pack itself.
+- **`docs/QWEN4-35B.md`**: conversion/calibration/quality only — no serve block, no placement or
+  host-pool guidance; its only serve-side sentence is the dated `Set num-speculative-tokens: 2 …
+  rather than leaving it at auto` (already superseded for `…-df2` packs by R9/R10) [S125].
+- **`#989` verbatim** (their gfx1100 stack; "Built `docker/build.sh -t gfx1100 -j 8`") [S129]:
+  "tp 1, int8 KV, greedy. **Qwen4 places 18.53 GiB of weights on card plus a 3.19 GiB KV pool; the
+  rest in the pinned host pool.**" — their on-card figure ≈ our post-fix ~18.7 GiB (18.04 + the
+  ~0.6 GiB hc family), i.e. **their hc weights were device-resident: exactly what the fix restores**.
+  And: "**`hc_write_read` needs no `RADIANCE_HC_WRITE_READ=0` knob once #866's guard is in: the pair
+  runs unfused and the model still serves at the speeds above.**" — upstream's own reporter names our
+  byte. Numbers: official container 25 s load, 142.9 tok/s short decode, 95.9 tok/s at 8K, needle
+  found; davetha's container 169.9/105.4. Finding 2 also: "#934 alone stops at `hc_write_read`
+  (72×, then prefill needs `qsa_score`/`hc_write` M=2048 and `attn_paged` h256 gqa8 block_size=4)".
+  **No hc_norm / mapped-tier line appears anywhere in their report**, and the maintainer's last
+  comment is "This issue has been fixed and the fix will be released with the next update" (= 2.7.0).
+- **Known-issue search: nothing.** Codeberg exposes no issues-search endpoint (`/issues/search` →
+  HTTP 404 [S129]), so the negative is a walk of the 50 most recent open+closed issues: no `hc_norm`,
+  `mapped tier`, `widened`, `wrong phase` or `ffn_hc_norm` report. Nearest titles: **#995 open**
+  "2.7.0: Flash-Next prefill about a third slower than 2.6.0 on dual R9700 (tp 2, expert_tiered)",
+  and closed #964 / #973. **Nothing is published after the tag**: `commits?sha=main` head is
+  `d6be929d09 "Radiance 2.7.0" 2026-12-08T18:06+01` = the tag commit itself, zero commits after it,
+  no 2.7.1 tag and no nightly channel [S129] (re-read today; same reading as R12 [S106][S107][S108]).
+  `pulls/{860,866,869,870,934}`: 860/866/869/870 `state: closed, merged: false` (#866 = "arch: guard
+  optional hc_write_read with `rad_op_declared` and `RAD_OP_OPT`"), #934 `open` — i.e. the tag took
+  those rows only PARTIALLY (libr3d got `hc_read_bf16` but not `hc_write_read_bf16`).
+
+### R13.4 Q4 — healthy-lane contrast (the answer is NOT "expert_tiered")
+
+- `arch/qwen4exp_fp8` serves **both** Qwen3.8-Flash-Next and Qwen4-35B-A3B (`model_type: qwen4_moe →
+  qwen4exp`; ARCHITECTURES.md:14 — "the same architecture at hidden 2048, 40 layers, 256 experts")
+  [S125], so the healthy `radiance-long-context` lane IS this architecture and DOES carry
+  `ffn_hc_norm` tensors. It escapes for TWO independent reasons: (i) it runs on the **R9700 /
+  gfx1201 → libr4d**, which registers `hc_write_read_bf16` [S121], and (ii) its pack stores the
+  mixing matrices as **E4M3** ("…the lm_head int8; **hyper-connection mixing matrices E4M3**";
+  recipe `*_hc_down.weight rtn codes=fp8_e4m3 group=128 scale=f32`, `*_hc_up … group=80`) [S127] —
+  which matches `hc_write_read_e4m3`, a row BOTH libraries have. Either alone prevents the pin.
+- Repo bytes [R]: `radiance-long-context` authors `RADIANCE_PLACEMENT: expert_tiered` (:3960) and
+  `RADIANCE_HOST_POOL_MIB: "24576"` (:3898) — and per R13.2 those two bytes have ZERO causal bearing
+  on this class. **"expert_tiered keeps the hc weights in VRAM/host pool" is FALSE**; `pin_mapped`
+  ignores placement entirely. The contrast explains nothing about this refusal.
+- The three q27 lanes are `qwen35_fp8`/`qwen35_bf16`, which declare **no hyper-connections at all** —
+  grep for `hc_norm` / `HyperConn` / `hyper_connection` in both arch files returns **0 hits** (their
+  norms are `input_layernorm` / `post_attention_layernorm`, qwen35_fp8.cpp:458/:1010/:1023).
+  `HyperConn` appears only in `deepseek41`, `ernie55`, `glm5next`, `hyv4flash`, `raon1mini` and
+  `qwen4exp_fp8`, and `declare_wread` is called ONLY from `qwen4exp_fp8` [S118][S119]. So the 27b
+  lanes can never see an `ffn_hc_norm` tensor: **the refusal is qwen4exp-only, and inside qwen4exp
+  only on a `^gfx11` card with a bf16-mixer pack** — exactly one lane in this fleet: q435. (And the
+  q27 lane authors no placement either, exactly as the record says; that fact is irrelevant here.)
+- Carry-forward: any future qwen4exp-rung move onto the W7900 pool inherits this byte, so the lane
+  comment should state WHY, not just that.
+
+### R13.5 Q5 — verdict table + ONE recommended wave
+
+| # | repo byte(s) | source evidence | expected placement-print change | risk / cost (1M math) | boot expectation |
+|---|---|---|---|---|---|
+| **1 (RECOMMENDED)** | `RADIANCE_HC_WRITE_READ: "0"` on the q435 lane | [S119:321-324][S120:3237-3241][S123][S125:335][S129] | `I host-only ops:` line **gone**; `mapped` 19.70 → **~19.07 GiB** (n-gram only); `VRAM 18.04 → ~18.7 GiB`; `mover took … static vram` up ~0.64 GiB | +1 launch per connection at decode steps ≤16 rows (`kHcWreadRows = 16`); **zero numerics change**; the ~0.64 GiB of new statics comes off the KV plane (≈5 % of one full window at ~12.3 KiB/token); if the card cannot fund the statics the engine refuses with the shortfall named [S132] | **Boots past LOAD.** The next unknown is the KV/session ledger and the serve gate, not the tier law (7/10) |
+| 2 | `RADIANCE_HC_QUANT_E4M3: "1"` | [S117:208-212][S118:272-282][S120:1661-1665][S125:334] | as #1, **and `hc_write_read` resolves device** (fusion kept) | Quantises the mixing matrices BF16→E4M3 at load = a served-numerics change against a container whose published KL table was measured with BF16 mixers; the arch gate needs `hc 2..4 && n%512==0 && lowrank%64==0 && ≤512` (inferred satisfied: 4 / 2048 / 256) | Boots; halves the HC weight stream (upstream's stated 640→320 MiB/step) — keep as the perf A/B, owner-ruled, NOT the boot byte |
+| 3 | `RADIANCE_PLACEMENT: expert_tiered` (clone the lc lane) | [S112:1264-1267][S113:313-315, 89-91] | unchanged; mapped still 19.70 GiB | **Identical crash**, plus a host-pool byte and real pinned-RAM cost; at TP1 with all experts resident it is also the inert-lever class the suite refuses | **Dies at the same line** (9/10) |
+| 4 | author / grow `RADIANCE_HOST_POOL_MIB` | as #3 | unchanged | A pool can never receive a preplaced unit; and this lane has no host expert tier to size | **Dies the same way** (9/10) |
+| 5 | `RADIANCE_NGRAM_PLACEMENT: ram` (the 19.07 GiB table) | [S112:319-349][S131:854-869] | hc_norm still mapped; only the table tier moves | 19.07 GiB pinned inside a 40 GiB cgroup (D30/D36 PIN-law class) + the engine's `lockable_room` node gate (D32) | **Dies the same way, and worse** (9/10) |
+| 6 | `--weights-disk-tier` (file tier) | [S114:626-632][S115:4802-4803] | — | The SSD branch refuses a widened, non-relaid unit for the same reason | refuses (8/10) |
+| 7 | nothing repo-side (park) | U-58 clause | — | lane stays `replicas: 0`; the owner's hand-scale dies at the next sync | no boot |
+
+**RECOMMENDED WAVE — one env line (plus the test authority it implies).** On the q435 lane's `env:`
+block, after `RADIANCE_NUM_SPECULATIVE_TOKENS` (main @ `services/gpu/prod/values.yaml`:4347-4348):
+
+```yaml
+              - name: RADIANCE_HC_WRITE_READ
+                value: "0"
+```
+
+WHY-comment content: `hc_write_read` has no bf16 device row in libr3d (the `^gfx11` library this
+W7900 runs) ⇒ host-only ⇒ `pin_mapped` pins the hyper-connection weights into the container mapping
+⇒ the F32-declared / BF16-stored `blk.*.ffn_hc_norm.weight` is widened at load and the mapped tier
+cannot widen ⇒ `RAD_E_STATE`. Cite GUIDE.md:335 (the engine documents the switch), #989 (the
+reporter's own unfused-pair RDNA3 receipt, 18.53 GiB on card) and RESEARCH §R13. Pair it with
+`radiance_testlib.py` work: a `Q435_HC_WRITE_READ = "0"` constant, an engine-env class in the env
+contract (name allow-list + `0|1` value teeth + `expected_env` projection — these names map to NO
+flag), and the lane's ABSENCES paragraph noting this byte is a process env, not a FORM arm.
+
+**Standing owner question (one line, batched).** Does `replicas: 0 → 1` ride the SAME wave? Git keeps
+0 (`origin/main`:4195; `Q435_REPLICAS = 0` in the testlib), the live Deployment is a hand-scale, and
+the Application has no automated `syncPolicy`, so the running pod survives only until the next manual
+sync re-applies 0. **Recommendation: same wave** — the HC byte exists to buy a boot receipt and a
+parked lane prints nothing, and the owner already said "set the scale to 1" (D40's boot-now ruling is
+the precedent for a ruled 1 riding its landing commit, dated so the fleet census reads the exception,
+not a new default). Conditions to carry: the W7900 is a one-card pool shared with `radiance-q27` and
+`radiance-flash-tp1` (both 0 in git) so the switch law (live lane DOWN first) still governs;
+`Q435_REPLICAS` and every resting-census/prose leg that reads it move with the byte; and a pre-sync
+VRAM-slack read is worth it, since #1 raises the statics floor ~0.64 GiB while U-51's small-bar WARN
+keeps card-side capacity an open variable.
+
+**If the wave boots, still owed:** the `kv tiers:` / `pool-backs` receipt (this lane's PROVISIONAL
+opener), and the drafter stays OFF (`spec 0`) until a release ships BOTH the libr3d h128-gqa8
+windowed attention row (R12) and `hc_write_read_bf16` (this round).
+
+**Upstream ask (only if the owner wants it filed — it is NOT needed to boot).** One paragraph, on
+#989 or as a new issue: *"Stock 2.7.0 on gfx1100 refuses to load a qwen4exp container that keeps its
+hyper-connection mixing matrices in BF16 (e.g. `qwen4-35b-a3b-iq4r-v4-df2.rad`):
+`HyperConn::declare_wread` now declares `hc_write_read` with `mix:"bf16"` (2.6.0 gated it on
+`mix_e4m3`), but `libr3d` registers `hc_write_read` only under `cHcReadE4m3`
+(`C_IN("mix","e4m3")`, r3d_rows.cpp:3237) while `libr4d` has `hc_write_read_bf16`
+(r4d_rows.cpp:4351). The op therefore resolves host-only (libavx `avx_hc_write_read`), `pin_mapped`
+puts its operands on the mapped tier, and `blk.*.ffn_hc_norm.weight` — declared F32, stored BF16, so
+`w.widen` and `weight_file_direct()` is false — dies the mapped-tier in-place check: `'…' was placed
+on the mapped tier, which reads the container where it lies, and its stored form is not the
+container's (widened at load)` → `E startup stopped: called in the wrong phase` (RAD_E_STATE), exit
+1. `rad_op_declared` guards 'no row for the op', not 'no row matching the declared geometry', so the
+#866 guard does not cover this. Two candidate fixes: register `hc_write_read_bf16` in libr3d (the
+`cHcRead` row — one line, mirroring libr4d), or make `pin_mapped` treat a non-direct host-only unit
+as pool-bound instead of mapping it. `RADIANCE_HC_WRITE_READ=0` is the working workaround and is what
+we run."* **Park guidance if the owner declines both:** keep `replicas: 0`, leave the pack staged
+(marker-skip ⇒ no re-download), and re-test at the next tag — no repo byte other than #1 or #2 can
+boot this.
+
+### R13.6 Contradictions, implications, opens
+
+- **Corrects the dispatch's own premise.** Candidates (a) `expert_tiered` and (b) "host-pool catches
+  hc_norm" are FALSE against source (R13.2), and (c) `NGRAM_PLACEMENT=ram` is a different
+  (already-refused) problem. Only the two `RADIANCE_HC_*` process envs move the tier at all.
+- **Refines R12.9/R12.11.** "Spec 0 → the boot passes the declare gate" stands, and this round
+  discharges R12's stated residual ("what is not proven is the rest of the boot") with a named cause
+  and a byte. R12's O-b recommendation is now overtaken: the lane has a second, independent blocker.
+- **Fleet lesson for bump waves.** A tag bump can change WHICH OPS the arch declares (2.6.0→2.7.0
+  dropped `declare_wread`'s `!mix_e4m3` precondition), so a bump-boot receipt must read the
+  `host-only ops:` line and the tier table, not merely the absence of `unsupported`. Bank it in the
+  wave runbook: "declare PASS + load refusal" is a placement/tier class, not a kernel-holes class.
+- **Pack-choice implication (owner-optional, not this wave).** Any q435-rung container whose recipe
+  quantises the HC mixers to E4M3 (as the in-tree `data/recipes/qwen4-35b-a3b-iqr-v4.recipe:26-27`
+  and the whole flash family do) is immune on RDNA3 by construction; `RADIANCE_HC_QUANT_E4M3=1` is
+  the load-time equivalent of that recipe line. Worth a later A/B, not a boot byte.
+- **Opens.** O-1: the scout's full plan report / `--debug-placement` tail (expected `DID NOT FIT: N x
+  blk.*.ffn_hc_norm.weight … must be read from the container's mapping`) — one read raises R13.1 to
+  10/10. O-2: the container's real `qwen4exp.hc_count` / `hc_lowrank` / hidden width (R13.2's e4m3
+  gate check is inferred from recipes/docs: 4 / 256 / 2048). O-3: whether the ~0.64 GiB statics rise
+  moves the printed session count on the W7900 (the boot print adjudicates, per the standing law).
+
+### R13.7 Sources (round 13; register resumes after [S111] — the real tail; re-read files keep their earlier numbers)
+
+- [S112] https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.7.0/**core/place/planner.cpp**
+  (76,976 B, HTTP 200 today). Mapped-tier header :298-306; `Planner::pin_mapped` :307-365
+  (`host_only`/`stored` :311-318, `Tier::Mapped` + `Site::Host` + reason :326-330, unfit note
+  :350-357, "grouped with a weight only a host kernel can read" WARN :358-363); `resolve_sites`
+  :149-176 (`device_ok` cleared per operand :162-168; host-only-op rationale :145-148);
+  `weight_footprint` :180-283 (mapped excluded from statics :220-253); `strategy_parse` /
+  `strategy_name` :59-73; `assign_all_vram` :577-595 (preplaced skip :579-581, `RAD_E_NOMEM`
+  shortfall note :586-592); tiered fill skips preplaced :731-794; `note_unfit` :874-899; plan() order
+  `resolve_sites → build_units → pin_mapped → build_classes` :1264-1267; report `DID NOT FIT` block
+  :1488-1496.
+- [S113] …/v2.7.0/**core/place/planner.h** (27,941 B). `MoveUnit::preplaced()` :89-91; `pinned` /
+  `host_forced` :85-91; `file_direct` :100-105; **`mapped_unit()`** :313-315 (verbatim
+  `return host_only && (direct || !host_backend);`); `host_ok_` / `device_ok_` :329-331;
+  `assign_all_vram` / `assign_expert_tiered` :345-347; `Plan::ngram_copy_*` :251-256.
+- [S114] …/v2.7.0/**core/rad_core.h**. `weight_plane_bytes` :260-264; **`weight_file_direct`**
+  :266-272; `weight_file_relaid` :626-632 (returns false for `widen`).
+- [S115] …/v2.7.0/**core/engine_bringup.cpp** (400,617 B). `miss_report` host-only line :138-147;
+  host-site-execution line :147-161; **the refusal :4795-4812** (sidecar variant :4795-4801, the
+  Mapped/SSD condition :4802-4803, the `(widened at load)` argument list :4806-4810, `return
+  RAD_E_STATE` :4811); mapped-tier publish path :4827-4841; `w.tier/site/slab_slot` copied from
+  `Plan::weight[]` and `file_offset` set :4778-4792.
+- [S116] …/v2.7.0/**abi/rad_types.h** :38 (`RAD_E_STATE = -16, /* called in the wrong phase */`) and
+  :76 (`case RAD_E_STATE: return "called in the wrong phase";`).
+- [S117] …/v2.7.0/**core/build/rad_builder.cpp** (166,238 B). widen / narrow / `RADIANCE_HC_QUANT_E4M3`
+  detection :203-223; identity + `stored_dtype`/`stored_bytes` :256-267; **`Builder::op_declared`**
+  :934-945 (device filter, `rows_for(op)` emptiness only); `rad_op_declared` :3060-3063; unresolved
+  optional op → null handle :928-932.
+- [S118] …/v2.7.0/**arch/common/rad_block_hc.h** (34,153 B). `Src {norm, mix_down, mix_up, inject_w}`
+  :105-110; mixing dtype read :262-271; `RADIANCE_HC_QUANT_E4M3` gate :272-282 (`c.hc 2..4 &&
+  n_embd % 512 == 0 && lowrank % 64 == 0 && lowrank <= 512`); **`w_norm` declared `RAD_F32`**
+  :284-285; operand list :300-301; `hc_read` declare incl. `RAD_STR("mix", mix_e4m3 ? "e4m3" :
+  "bf16")` :319-329; `declare_wread` :422-446 (guards `rad_op_declared` + `RAD_OP_OPT`, operands
+  `{w_norm, w_down, w_up, w_inj}`).
+- [S119] …/v2.7.0/**arch/qwen4exp_fp8/qwen4exp_fp8.cpp** (156,850 B). `kHcWreadRows = 16` :319-320;
+  **`hc_wread_on()` reading `RADIANCE_HC_WRITE_READ`** :321-324; hc geometry from
+  `qwen4exp.hc_count` / `hc_lowrank` :606-612; `declare_wread` call sites :1541-1544 (`hc_mix`,
+  `l > 0`) and :1678-1679 (`hc_ffn`); hc weight maps :1529 (`attn_hyper_connection.hc_norm.weight` →
+  `hc_attn_norm.weight`), :1658 (`mlp_hyper_connection…` → `hc_ffn_norm.weight`), final mixer
+  :1774-1786.
+- [S120] …/v2.7.0/**libr3d/r3d_rows.cpp** (263,663 B). `cHcPlain` :1640-1642; `cHcRead` :1656-1660
+  (`C_IN("mix","bf16")`); `cHcReadE4m3` :1661-1665 (`C_DIV("n",512)`, `C_DIV("lowrank",64)`,
+  `C_LE("lowrank",512)`, `C_IN("mix","e4m3")`); rows `hc_enter_bf16` :3195, `hc_write_bf16` :3201,
+  `hc_project_bf16` :3207, `mtp_enter_bf16/e4m3` :3213/:3219, **`hc_read_bf16` :3225**,
+  `hc_read_e4m3` :3231, **`hc_write_read_e4m3` :3237-3241 — the ONLY `hc_write_read` row in libr3d**
+  (`grep -c 'ROW_DEV_NOTUNE("hc_'` = 6; no bf16 fused row).
+- [S121] …/v2.7.0/**libr4d/r4d_rows.cpp**. `cHcRead` :1431-1435; `hc_read_bf16` :4339,
+  `hc_read_e4m3` :4345, **`hc_write_read_bf16` :4351-4355** (`R4D_PRIO_ONLY, cHcRead,
+  r4d_rad_hc_write_read`), `hc_write_read_e4m3` :4357-4360; row-name census :5936-5937.
+- [S122] …/v2.7.0/**libr3d/CMakeLists.txt** :11-31 ("libr4d is the kernel library for gfx12, libr3d
+  for gfx11"; `rad_plugin_gpu_targets(R3D_GPU_TARGETS "^gfx11")` — `^gfx11` matches gfx1100 …
+  gfx1151 and `gfx11-generic`) and …/**libr4d/CMakeLists.txt** :1-20 (`"^gfx12"` only).
+- [S123] …/v2.7.0/**libavx/avx_registry.cpp** (58,459 B): `ROWL("avx_hc_read", "hc_read", …)` :125,
+  `SIMPLE("avx_hc_write", …)` :129, **`ROWL("avx_hc_write_read", "hc_write_read", …)` :131-134** —
+  the host row that makes the op resolvable-but-host-only on gfx1100. The SAME file at **v2.6.0**
+  has `hc_read` :124 and `hc_write` :128 only — NO `hc_write_read` row.
+- [S124] …/raw/tag/**v2.6.0**/arch/common/rad_block_hc.h :421-433 — `declare_wread` began
+  `if (!c.inject || !mix_e4m3 || !inj_prev_ || …) return RAD_OK;` and hardcoded `RAD_STR("mix",
+  "e4m3")`; plus …/raw/tag/v2.6.0/libr3d/r3d_rows.cpp — **zero** `hc_*` rows
+  (`grep -c '"hc_read"\|"hc_write_read"\|"hc_write"'` = 0). The 2.6.0→2.7.0 delta is the regression
+  surface for R13.1's last paragraph.
+- [S125] …/v2.7.0/**docs/GUIDE.md** :334 (`RADIANCE_HC_QUANT_E4M3=1: opt-in load-time
+  BF16-to-E4M3 quantisation for hyper-connection hc_read weights`) and :335
+  (`RADIANCE_HC_WRITE_READ=0: disable the fused hc_write_read hyper-connection op in qwen4exp_fp8
+  (enabled by default)`); :330-340 the env/troubleshooting block (no `--hc-*` flag);
+  **docs/ARCHITECTURES.md** :14 (qwen4exp_fp8 ↔ `qwen4exp`/`qwen4_moe`, "Qwen3.8-Flash-Next MoE and
+  Qwen4-35B-A3B … the same architecture at hidden 2048, 40 layers, 256 experts"); **docs/QWEN4-35B.md**
+  (full text read: convert/calibrate/KL + "On one R9700 at tp 1 … Set num-speculative-tokens: 2";
+  no serve block, no placement/host-pool); **docs/PLUGIN.md** :74 (the mapped tier named as "a table
+  read in place from the container").
+- [S126] https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iqr-v4/raw/main/README.md (the q435 pack
+  card, read today): "Pure BF16 hyper-connection mixers (`*_hc_down.weight`, `*_hc_up.weight`)"; the
+  file table row `qwen4-35b-a3b-iq4r-v4-df2.rad | 40.52 | ~21.5`; "Needs radiance 2.6.0 or newer";
+  the Serve yaml quoted in R13.3 (tp 1, 1048576, i8, `ngram-placement: disk`, `checkpoint-slots: 32`,
+  `num-speculative-tokens: 3`; NO placement, NO host pool); "Rungs up to iq5r-v4 … fit comfortably on
+  a single 32 GB card".
+- [S127] https://huggingface.co/StillDeadcode/qwen3.8-next-flash-iqr-v4/raw/main/README.md +
+  `qwen4exp-iqr-v4.recipe` (the fleet's flash pack): "…the lm_head int8; **hyper-connection mixing
+  matrices E4M3**"; recipe `*_hc_down.weight rtn codes=fp8_e4m3 group=128 scale=f32`,
+  `*_hc_up.weight rtn codes=fp8_e4m3 group=80 scale=f32`. Repo side:
+  `data/recipes/qwen4-35b-a3b-iqr-v4.recipe:26-27`, `data/recipes/qwen4-35b-a3b-iq8r.recipe:3`
+  ("hidden 2048, 40 layers, 256 experts of 512 at top-8, **hc_lowrank 256**"),
+  `qwen4moe35b-w4nl64-i8-gptq.recipe:14` ("hc_lowrank is 256, not 320"), and every `qwen4exp-*.recipe`
+  (all E4M3 for `*_hc_down`/`*_hc_up`).
+- [S128] …/v2.7.0/**arch/qwen35_fp8/qwen35_fp8.cpp** and **arch/qwen35_bf16/qwen35_bf16.cpp** — grep
+  `hc_norm|HyperConn|hyper_connection` = **0 hits** in both (norms are `input_layernorm` /
+  `post_attention_layernorm`, qwen35_fp8.cpp:458/:1010/:1023); `grep -c HyperConn` across `arch/*`:
+  qwen4exp_fp8 24, every other arch 0; `declare_wread` call sites exist only in `qwen4exp_fp8`.
+- [S129] Codeberg API reads today: `commits?sha=main&limit=8` → head `d6be929d09 "Radiance 2.7.0"
+  2026-12-08T18:06+01:07`, behind it `9daa52a91e` (docs) and `63965a4e2c` (2.6.0) ⇒ **zero commits
+  after v2.7.0**; `issues?state=all&limit=50` → no hc_norm / mapped-tier / widened / wrong-phase
+  title, nearest **#995 open** ("2.7.0: Flash-Next prefill about a third slower than 2.6.0 on dual
+  R9700 (tp 2, expert_tiered)") and closed #964/#973; `issues/search?q=…` → **HTTP 404** (no search
+  endpoint ⇒ the negative results are list-walks, not searches); `issues/989` + `/comments` (quotes
+  in R13.3; StillDeadcode 2026-12-08T21:16+01 "This issue has been fixed and the fix will be released
+  with the next update"); `pulls/{860,866,869,870,934}` → 860/866/869/870 `state: closed,
+  merged: false`, #934 `open`.
+- [S130] https://codeberg.org/roblem/radiance/raw/branch/rdna3-934-stack/**libr3d/r3d_rows.cpp**
+  (285,124 B, HTTP 200): `hc_read_bf16` :3537, `hc_read_e4m3` :3543, `hc_enter_bf16` :3549,
+  `hc_write_bf16` :3555, `hc_project_bf16` :3561 and **no `hc_write_read` row at all**; that branch's
+  `libavx/avx_registry.cpp` also has no `hc_write_read` row (grep = 0). Explains why #989's tree
+  never hits the mapped-tier pin: `rad_op_declared` answers false, so the op is never declared.
+- [S131] …/v2.7.0/**core/config.cpp** (130,440 B). `--placement` :971-977 (`all_vram | layer_offload
+  | expert_tiered | auto`); `--host-pool-mib` :822-830; `--host-headroom-mib` :832;
+  `--embedding-placement` :834-840 with its parser's "`auto` was removed" :434-437;
+  `--vision-tower-placement` :841-849; `--ngram-placement` :854-869
+  (`auto|vram|ram|ram=DIR|disk[=DIR]`); `--weights-disk-tier` :871-875; `--copyless-residents` :1022;
+  `--draft-expert-placement` :1691-1697; the complete option dump contains **no `--hc-*` name**;
+  `getenv` in this file only for `--api-key-env` :524, `RADIANCE_HOME` :1808 and `RADIANCE_KERNELS`
+  :1814 ⇒ the HC switches are arch/builder process env, never config keys.
+- [S132] …/v2.7.0/**core/mem/vram_budget.h** :18-45 — "Static weights come off the top … They are a
+  floor, not a share … If they do not fit, startup refuses with the shortfall named", plus the
+  `mapped_unit` cross-reference at :43. Backs R13.5's cost note (new statics trade against the KV
+  plane, and an unfundable statics floor is a loud refusal, never a silent stall).
+- Repo [R], read this session (coord worktree `cf-161-chore-update-radiance-1`, HEAD `5b764fed2`;
+  `origin/main` = `5b968ceb7` over `68a5eba6f` "fix(gpu): q435 spec 0 — boot the lane (drafter row
+  absent until 2.7.1)"): `services/gpu/prod/values.yaml` — the q435 lane authors `RADIANCE_MODEL_PATH
+  / KV_CACHE_DTYPE / SERVED_ID / TP / MAX_MODEL_LEN / NGRAM_PLACEMENT(disk) / PREFIX_CACHE_MIB(16384)
+  / PREFIX_CACHE_TTL(0) / NUM_SPECULATIVE_TOKENS` and **no `RADIANCE_PLACEMENT`, no
+  `RADIANCE_HOST_POOL_MIB`, no `RADIANCE_HC_*`** (worktree :4229-4245; main :4235-4348);
+  `replicas: 1` in this worktree (:4128) vs **`replicas: 0` on main (:4195)**;
+  `radiance-long-context` authors `RADIANCE_HOST_POOL_MIB "24576"` (:3898) + `RADIANCE_PLACEMENT
+  expert_tiered` (:3960); `radiance-i4r` the same pair (:1872/:1916); `radiance-flash-tp1`
+  `expert_tiered` + `host-pool 43000` (:2667/:2669); the three q27 lanes author neither.
+  `charts/radiance/values.yaml` — image `tag: "2.6.0"` here (:484) vs **`"2.7.0"` on main**; serve
+  FORM REQUIRED guards (:242-246) and the OPTIONAL `opts` arms (:288-340 — ten arms, none HC);
+  `exec radiance --config "$cfg"` (:368) ⇒ container env reaches the engine unscrubbed (no `env -i`,
+  no `unset` in the FORM). `charts/radiance/tests/test_c03_generic_shell.py:475-497` — the
+  single-source env leg and its `unmapped` assertion; `charts/radiance/tests/radiance_testlib.py` —
+  `ENV_PREFIX` / `ENV_REQUIRED` / `ENV_OPTIONAL` / `ENV_TO_FLAG` / `expected_env` /
+  `lane_authored_env_names` (worktree :1657, :1895-2000; main :1926-1951) and the `Q435_*` block
+  (main :1284-1336: `Q435_REPLICAS = 0` :1325, `Q435_NUM_SPECULATIVE_TOKENS = "0"` :1301,
+  `Q435_PACK` :1288-1293).
+- [M] the coord's round-13 brief, verbatim evidence (pod `gpu-radiance-q435-5c6748fb57-ljffr`,
+  radiance 2.7.0, deterministic, previous==current): `I declare: 1594 ops, 42205 weights, 271
+  buffers, 8 KV groups`; `attn_paged_gate_had_quant → attn_decode_ghq_h256_gqa8_bs4_i8`; NO
+  `unsupported` anywhere; `--placement all_vram [auto] — 18.07 GiB of weights fit the 18.12 GiB
+  weights pool`; `I placement: n-gram table (19.07 GiB) disk: as asked`; `--embedding-placement ram
+  [auto]` (970 MiB); `--vision-tower-placement vram [auto]` (852 MiB); `I host-only ops: hc_write_read
+  resolved a host kernel and no device one, so the planner places that op's arithmetic on the host
+  and its weights in the container's mapping. Not a hole.`; `I mover: 0 slab slots, 1 pinned pool
+  slots, 18.07 GiB static vram`; `I load: rank 0, mover took 18.07 GiB, weights pool 52.47 MiB free
+  of 18.12 GiB`; `E rank 0: 'blk.0.ffn_hc_norm.weight' was placed on the mapped tier, which reads the
+  container where it lies, and its stored form is not the container's (widened at load)` → `E startup
+  stopped: called in the wrong phase` → exit 1 (~4 s); `weights by tier VRAM 18.04 GiB, host pool
+  970.00 MiB, container on disk 0 B, mapped 19.70 GiB (rank 0)`; lane env census (MODEL_PATH
+  iq4r-v4-df2, KV i8, TP 1, MAX_MODEL_LEN 1048576, NGRAM_PLACEMENT disk, PREFIX_CACHE_MIB 16384,
+  TTL 0, SPEC 0, no RADIANCE_PLACEMENT authored); cgroup 40 GiB, NOT OOM, node RAM fine.
+
+### R13.8 Confidence per finding (peer review)
+
+| Finding | Class | Conf. | Weakest point / what raises it |
+|---|---|---:|---|
+| hc_norm is F32-declared, BF16-stored ⇒ `w.widen` ⇒ not container-direct | SOURCED (`rad_block_hc.h:284`, `rad_builder.cpp:203-222`, `rad_core.h:266-272`) + the engine's own `(widened at load)` string [S112-118][S126][M] | 10/10 | That text is emitted from exactly one branch; no inference involved. |
+| It reached the mapped tier because `hc_write_read` is host-only (libr3d has no bf16 fused row) | SOURCED (`r3d_rows.cpp:3237` vs `r4d_rows.cpp:4351`; `avx_registry.cpp:131`; `pin_mapped`; `mapped_unit`) + the printed `host-only ops: hc_write_read` [S115][S118-123] | 10/10 | Printed line, row census and pin code agree; the 0.63 GiB mapped residual and the `ffn`-not-`attn` naming corroborate independently. |
+| No `--placement` / host-pool / ngram value can move it (pin precedes strategy; `preplaced()`) | SOURCED (`planner.cpp:1264-1267, 579-581, 731-739`; `planner.h:89-91, 313-315`) [S112][S113] | 10/10 | Code path, not behaviour inference. |
+| `RADIANCE_HC_WRITE_READ=0` boots it (pair unfused, zero numerics change) | SOURCED (`qwen4exp_fp8.cpp:321-324`, GUIDE.md:335) + [S129]'s unfused-pair gfx1100 receipt at 142.9 tok/s + [S130] (their tree never declares the op) | 9/10 | Nobody has run THAT env on stock 2.7.0 — #989 reaches the identical state by having no row at all. A boot raises it to 10/10; residual risk is only "what is the next gate". |
+| `RADIANCE_HC_QUANT_E4M3=1` would also boot it | SOURCED (`rad_block_hc.h:272-282`, `rad_builder.cpp:208-212`, `r3d_rows.cpp:1661-1665`); gate values INFERRED (4 / 256 / 2048 from recipes+docs) | 7/10 | `hc_count`/`hc_lowrank` are container metadata, unread here; if the gate fails the byte is INERT — the class the suite refuses. |
+| The 2.6.0→2.7.0 delta (`!mix_e4m3` precondition dropped) is why the class surfaced at the bump | SOURCED (v2.6.0 vs v2.7.0 `rad_block_hc.h`, `libavx/avx_registry.cpp`, `libr3d/r3d_rows.cpp`) [S123][S124] | 9/10 | 2.6.0 could never be observed booting this file (declare died on the MoE rows), so "could not occur there" is source-based, not receipt-based. |
+| No upstream issue or commit fixes this; nothing published after v2.7.0 | SOURCED (Codeberg commits/issues/PRs APIs; `issues/search` 404 ⇒ list-walk) [S129] | 8/10 | Negative from a 50-issue walk plus a dead search endpoint; a tag published tomorrow moves it. Re-check `tags` + Docker Hub before any "is it out yet". |
+| Long-context / i4r / fn are immune via chip (libr4d `hc_write_read_bf16`) AND pack (E4M3 mixers); the q27 lanes carry no hc tensors at all | SOURCED [S121][S126][S127][S128] + repo bytes [R] | 9/10 | The flash pack's mixer format is read from its card/recipe, not from the served container's tensor table. |
+| Cost of the fix: ~0.64 GiB statics move mapped→VRAM, the KV plane gives up the difference; +1 launch/connection at decode ≤16 rows | SOURCED (`weight_footprint`, `vram_budget.h`) + ARITHMETIC on the print's tier figures [S112][S132][M] | 8/10 | The byte estimate comes from geometry (hc 4, lowrank 256, n 2048) landing on the print's 0.63 GiB; the boot print adjudicates. |
+| Same-wave `replicas: 1` is the right call | [I] on the owner's "set the scale to 1" + D40's precedent + no `syncPolicy` [R] | 7/10 | Owner's decision; the one-card W7900 pool law (q27 / flash-tp1) must be honoured at the sync either way. |
+
+## ROUND 14 (2026-12-09): served-but-looping — router probe waves + non-stopping degenerate prompt
+
+### R14.0 TL;DR (round 14)
+
+1. **The router is NOT the caller — there is no llama-swap probe to switch off.** The running
+   binary is llama-swap **v265 / commit `d1e743f`** (its own `/api/version`; the image tag says
+   `unified-vulkan-266`) [S133]. Grep of that exact commit — and of tags v266 and `main` (v280)
+   — finds **no test-generation, no watchdog, no probe-prompt, no self-issued chat completion**:
+   the only requests llama-swap originates are `GET checkEndpoint` (default `/health`) and
+   `GET /v1/models` catalog reads [S134][S135]. So **no config key can disable it, because the
+   feature does not exist** — and per-model probe-disable (Q1's ask) is not a thing in this
+   router.
+2. **Live proof the waves bypass the router's request path**: the wave of 16 q435 requests that
+   died at `107.86 s` left **no access-log line** in the router (longest logged request 40.02 s,
+   all `200`), and the router's activity store holds **0 rows** for `qwen4-35b-radiance` against
+   **112 rows** for the long-context peer over the same window [S139][S140]. The router logs every
+   request except `/wol-health|/api/performance|/metrics` prefixes [S136], so a proxied chat POST
+   always leaves a line. `/running` is `[]` — the pod has **no child processes** — and the pod has
+   exactly one container [S141]. The calls come from the llama-swap pod's network namespace
+   (`10.42.0.195`) without going through its HTTP server; **who exactly, source cannot settle**
+   (see R14.6, owner leg named there).
+3. **The token burn is engine-side and self-limiting at the router's deadline**: `max_tokens=256000`
+   in the engine line is NOT the caller's number and NOT llama-swap's default — no llama-swap code
+   path writes `max_tokens` unless a filter does [S134][S137] — so it is radiance's own default for
+   an omitted `max_tokens` at `--max-model-len 1048576` (1024000/4; R14.2). The probe omits
+   `max_tokens`; that is the whole reason one runaway turn costs 15–25 k tokens.
+4. **Kill switch 1 (router, zero cost to real traffic)** — `peers.radiance-q435.filters.setParams`
+   gains the **soft** key `"max_tokens?": 2048`. `?` = *set-if-undefined* (issue #1052): applied
+   only when the request body does not carry the parameter [S137][S138], so a real client that
+   sends `max_tokens: 32000` is untouched, while every probe that omits it self-limits at 2048.
+   Byte + placement in R14.4.
+5. **Kill switch 2 (engine)** — radiance-side stop/sampling knob: see R14.2 verdict (docs
+   prescription for `qwen4exp` chat + `--reasoning-effort-budgets`), byte in R14.5.
+6. **Verdict on the owner's real question** ("does the runaway threaten real requests?"): **yes,
+   conditionally, and it is already doing it** — while a wave holds all `--max-num-seqs 8` slots,
+   a real q435 turn queues (the wave's own tail shows `gen=0 … ttft=-`: requests that never got a
+   slot), and the hop's `responseHeader: 1800` means a queued real request waits up to 30 min
+   before the router gives up. Real traffic that we OBSERVED finishing was traffic to the
+   long-context peer, not to q435. Boundary conditions in R14.5.
+
+### R14.1 Q1 — the router-side probe: what it is, and what key would tame it
+
+**Answer: nothing in llama-swap does this; the ask has no key.** Verified three ways.
+
+*(a) The deployed binary.* `GET /api/version` on the live router answers
+`{"build_date":"2026-10-14T08:30:34Z","commit":"d1e743f","version":"v265"}` [S133] — one release
+*behind* the `unified-vulkan-266` tag the image is named after, which is the same content-mutable
+tag behaviour cf-bug-llama-swap-echo-proxy-port recorded for `unified-vulkan-262` [R].
+
+*(b) That commit's source.* Grepping the whole tree at `d1e743f` for
+`testgeneration|test_generation|TestPrompt|probe|warmup|smoke|sanity|dummy request` returns, in
+server code, only `internal/capcompat` **capability probers**, and those are documented and coded
+as GET-only: `capcompat.Client.GetBody/GetJSON` issue `http.MethodGet` [S134]. Enumerating every
+outbound call in the server package of that commit:
+
+| Call site | Method | Purpose |
+|---|---|---|
+| `internal/process/process_command.go:628` | GET `checkEndpoint` | "is the child up" gate; default `/health`, set to `"none"` to skip [S134] |
+| `internal/capcompat/capcompat.go:272` | GET | capability probe of a *local* upstream (`/props`, `/v1/models`) [S134] |
+| `internal/router/peer_catalog.go` | GET | peer `/v1/models` catalog read [S135] |
+| `internal/server/api.go` | GET `/` | internal shutdown drain request [S135] |
+
+The only code in the repository that **constructs** a chat-completion body is `cmd/` tooling that
+is not the server: `cmd/misc/benchmark-chatcompletion` (`max_tokens:100`, non-stream, a fixed
+9-word prompt) and `cmd/test-concurrency` (`-max-tokens` default 256) [S134]. Neither is a server
+feature, neither is started by `run.sh` (the entrypoint maps only
+`config|config-dir|listen|tls-*|listen-tailcat|watch-config`, and explicitly refuses to map
+`-validate`/`-version`) [S134]. `grep '"messages"'` over the server tree at that commit: **zero
+hits** [S134]. Same in v266 and in `main` [S135].
+
+*(c) The live router.* Three independent reads, all negative for the router as caller:
+
+- **Access log** (`logToStdout: proxy,http`, `logLevel: info`): its middleware prints **one line
+  per request** — including client-abandoned ones, which it marks 499 — and skips only the
+  `requestLogPathSkips` prefixes `/wol-health`, `/api/performance`, `/metrics` [S136]. The last
+  400 lines of the running pod contain 0 lines matching the in-flight wave's duration (`107.86 s`)
+  while the engine had just printed 16 `done … 107.86s` lines for `qwen4-35b-radiance`; every POST
+  line is `200` from `10.0.77.54` and ≤ 40.02 s [S140].
+- **Activity store** (`/api/metrics/activity`, SQLite-backed): `?model=qwen4-35b-radiance` → **0
+  rows**; unfiltered → 112 rows, all `qwen3.8-flash-next-radiance-long-context`, every one
+  `src:"xff:10.0.77.54"` [S139]. Peer traffic IS recorded under the plain model id (the
+  long-context lane is also a peer), so the empty result is not a naming artifact.
+- **Process table**: `GET /running` → `{"running":[]}` and the pod has a single container `main`
+  (no sidecar, no shared-process-namespace companion) [S141].
+
+**What this leaves.** The connections genuinely originate in the llama-swap pod's netns
+(`::ffff:10.42.0.195:<ephemeral>`, and `.195` is `gpu-llama-swap-7669c844c8-wnfmc`'s podIP [S141])
+but not through its request chain. Since llama-swap's own code is excluded (b) and the pod has no
+other supervised process (c), the caller is a process inside that container that the pipeline has
+no way to name from outside — **`pod exec` is granted to no MCP tier in this repo**, so naming it
+is an owner leg (exact command in R14.6). The overlapping-pod-CIDR alternative (a *dev*-cluster pod
+also numbered `10.42.0.195`) is checked and **not supported by the pod inventory**: the dev cluster
+has no pod at `.195` and its `default`-ns pods sit at `.2`–`.254` in a visibly different allocation
+[S141].
+
+**The two keys the brief asked about, for the record** (both are *router→upstream* health knobs,
+neither is the wave):
+
+| Key | Where it goes | What it does |
+|---|---|---|
+| `checkEndpoint` | per **model** only (`models.<id>.checkEndpoint`), default `/health`, `"none"` to skip | the only self-issued upstream request llama-swap makes for a model it starts [S134] |
+| `healthCheckTimeout` | top level (ours: `3600`) | how long to wait for that GET to answer 200 during a load [S142] |
+
+`peers.<id>` entries have **no** `checkEndpoint` and no health prober at all — a peer is a URL, not
+a supervised process — so the q435 hop, being a **peer** (`peers.radiance-q435`, rendered at
+ConfigMap lines 1214-1221 [S142]), is not probed by llama-swap in any shape. That is the sentence
+to carry into the plan: **"turn off the llama-swap probe" is not an available action.**
+
+### R14.2 Q2 — radiance-side docs pass: UNRESOLVED (lane attrition, recorded)
+Five research dispatches died silently in this window (three full rounds, one fill, one strict 5-fetch micro) while a concurrent read-only probe completed — dispatch path healthy, research-class workloads failing; retry when lanes recover. Deferred: --reasoning-effort-budgets semantics/recommended chat values; docs sampling for qwen4exp; whether request-level stop lists are honored. Already established WITHOUT docs: the engine auto-adds 248044 as end-of-generation (its own boot line exists to stop 'runs on' for that token); real templated traffic terminates (finish=tool_calls); the runaway is confined to template-less degenerate prompts that OMIT max_tokens, capped by radiance's own context/4 default (R14.0 item 3). The D47 decision does not block on this section (R14.5).
+
+### R14.3 Q3 — repo-side knobs, costed [coord synthesis of R14.0/1]
+(a) Router SOFT clamp (RECOMMENDED, zero cost to evidenced real traffic): peers.radiance-q435.filters.setParams gains "max_tokens?": 2048. Soft ? = set-if-undefined (llama-swap #1052 [S137][S138]); observed real clients send explicit max_tokens (opencode lines; healthy shape gen=207), untouched. Runaway wave cost caps ~2,048 tok (~40 s) vs 15-25k (~108-300 s). (b) checkEndpoint 'none': NOT applicable — q435 is a peer, never probed (R14.1). (c) stop-list injection: UNRESOLVED (hinges on R14.2; engine self-handles EOG, may be moot). (d) Authoring max-num-seqs > 8: declined — owner ruled 8 (= fallback, ENV_DEFAULTED/D-20) and (a) bounds waves to seconds. (e) Lowering hop responseHeader 1800: declined as primary — fails clients sooner, doesn't stop waves. (f) Engine byte (reasoning budget/sampling): DEFERRED pending R14.2 retry — no authoring from unverified semantics (depth-2 lesson).
+
+### R14.4 Byte spec for the clamp [coord synthesis]
+Home: services/gpu/prod/values.yaml, llama-swap config peers.radiance-q435.filters.setParams (today {'priority?': 0}, ~:936-945). Add "max_tokens?": 2048. Re-pin homes: charts/llama-swap/tests hop-shape constants + evidence/radiance-q435-peers-expected.yaml filter block + golden if it carries filters; grep-the-PHRASE for needle pairs (D33). Boot proof: rendered ConfigMap carries the key; runtime proof: engine req line prints max_tokens=2048 where 256000. No engine env change, no replicas change.
+
+### R14.5 Ranked actions + boundary conditions [coord synthesis]
+1. NOW (D47): router clamp (R14.3a/R14.4) — ends token burn + starvation, zero cost. 2. Owner leg (independent): name the caller in the llama-swap pod (R14.6) — root-cause before further configure-around-mystery. 3. DEFERRED: R14.2 retry, engine byte only with cited semantics. 4. PARKED: metrics (R14.7), U-58/2.7.1 drafter depth, U-3 df-check (incl. stranded iq8r-v4), U-51 ReBAR, U-53 sibling A/B. Boundary: runaway threatens real q435 requests WHILE waves live (up to 8 concurrent hold ALL slots; queue-tail gen=0 ttft=-; queued client waits up to 1800 s hop); long-context peer unaffected (112 clean rows). Post-clamp starvation window ~seconds.
+
+### R14.6 Owner legs (exact commands)
+1) kubectl -n default exec deploy/gpu-llama-swap -- sh -c 'ps auxww' 2) kubectl -n default exec deploy/gpu-llama-swap -- sh -c 'ss -tnp 2>/dev/null | grep :8000 || cat /proc/net/tcp | head -30' 3) helper named => report cmdline; decision disable vs keep-clamped; crude interim pause: kubectl -n default rollout restart deploy gpu-llama-swap. 4) Optional upstream courtesy (radiance): context/4 default for omitted max_tokens makes omitting clients expensive at 1M ctx — worth a line in the #989-adjacent thread.
+
+### R14.7 Metrics gap (one paragraph, parked)
+up{job='radiance'} zero targets despite k8s.grafana.com/scrape annotations and historical radiance:* series in the TSDB (scout, LIVE-Q435-LOOP file): next wave — check whether 2.7.0 needs an explicit metrics flag the serve FORM does not pass (same posture on lc lane = fleet-wide, not q435-specific), and whether the scrape target port/path drifted at the cf-160 relocation. One docs grep + one Application diff; no action this round.
+
+### R14.8 Engine default-sampling keys (research retry, budgeted)
+
+Budgeted retry (hard cap 4 fetches, run 2026-12-08) of the question: which radiance 2.7.0 config keys carry **server-side default sampling** and **default max-tokens** inside the `models.<id>:` scope our chart renders.
+
+**Fetch ledger**
+- F1 `docs/OPENAI-API.md` @ `v2.7.0` → **404 — file does not exist on the tag** [S143].
+- F2 `docs/` contents listing @ `v2.7.0` (the sanctioned 404-fallback call) → files present: `ARCHITECTURES.md`, `CPU-TAIL.md`, `DIAGNOSE.md`, `DISAGG.md`, `DOCKER.md`, `GUIDE.md` (25.8 kB), `IMPLEMENTATION.md`, `IQR.md`, `KERNELS.md`, `KV-STREAMING.md`, … (listing truncated at the 10 kB read cap; no `OPENAI-API.md`/`QWEN4-35B.md` in the visible alphabetical head) [S144].
+- F3 `docs/GUIDE.md` @ `v2.7.0` (first 10 kB) → **hit**: §2 *Configuration (`radiance.yaml`)* carries scope tables `server:`, *Top level*, `memory:`/`cards:`, `scheduler:` and **`models.<id>:` (per-model keys)**; the per-model table's last visible row is ``temp`, `top-p`, `top-k`, `min-p` | model | Default sampler…`` — window cuts mid-sentence [S145].
+- F4 HF pack README (`Radiance-Qwen/qwen4-35b-a3b-iqr-v4`) → **refused**: body `Invalid username or password.` (29 B); skipped per plan, not hunted [S146].
+
+**(1) Engine config keys for default sampling** — only four are seen in source, all in the **`models.<id>:`** scope (the exact scope our chart renders), hyphen-spelled, with `temp` — **not** `temperature` [S145]:
+
+| Engine key | Scope | Default (docs col.) | Accepted range | Per-request override | Cite |
+|---|---|---|---|---|---|
+| `temp` | `models.<id>:` | `model` (= model-card/built-in) | not shown in window [S145] | request `temperature` wins over the server default [I] | [S145] |
+| `top-p` | `models.<id>:` | `model` | not shown | request `top_p` wins [I] | [S145] |
+| `top-k` | `models.<id>:` | `model` | not shown | request `top_k` wins [I] | [S145] |
+| `min-p` | `models.<id>:` | `model` | not shown | request `min_p` wins [I] | [S145] |
+
+`presence_penalty` / `repetition_penalty` / `frequency_penalty` / `seed` are **not seen** as config keys in any fetched window — treated as unavailable, not guessed [S143–S146]. (The `server:` table portion fetched shows no sampling keys either.)
+
+**(2) Server-side default max-tokens: ABSENT-IN-SOURCE/DOCS.** No `max-tokens`/`max_tokens` key occurs anywhere in the fetched GUIDE.md window (server/top-level/scheduler tables + most of the per-model table), and the two planned sampling docs files do not exist on the tag. Caveat: GUIDE.md is 25.8 kB and only 10 kB was fetched, plus unlisted docs exist past the truncated directory listing — "absent" is proven only for the window [S144][S145]. **Consequence: the observed runaway (no client `max_tokens` + reasoning) cannot be hard-capped by these keys — a sampler default never bounds token count; the cap stays client/router-side.**
+
+**(3) Prescribed chat sampling:** none named in any fetched source (no model-specific numbers in the GUIDE.md window; pack README refused; no `QWEN4-35B.md` fetched). No numbers to quote.
+
+**(4) D48 byte proposal (kept to keys actually seen; OPTIONAL class, absent-means-absent):**
+
+```yaml
+# inside models.qwen4-35b-radiance: — rendered ONLY when the env is set
+temp: <RADIANCE_TEMPERATURE>   # engine key spelling is `temp`
+top-p: <RADIANCE_TOP_P>
+top-k: <RADIANCE_TOP_K>
+min-p: <RADIANCE_MIN_P>
+```
+
+Env channel (serve FORM): `RADIANCE_TEMPERATURE` → `temp:`, `RADIANCE_TOP_P` → `top-p:`, `RADIANCE_TOP_K` → `top-k:`, `RADIANCE_MIN_P` → `min-p:`; empty/unset env omits the key entirely, leaving the docs default `model`. Env-name spellings are our choice [I]; key spellings and scope are [S145]. **Rejected-on-absence (do NOT render):** `max-tokens`/`default-max-tokens` (no server key seen), `presence_penalty`, `repetition_penalty`, `frequency_penalty`, `seed`, `temperature` (wrong spelling — `temp`). No doc-prescribed values exist, so the chart ships no values — owner picks them at deploy.
+
+**(5) Boot print to confirm:** on next boot the model-load config dump must show the four sampler values for the lane equal to the rendered ones rather than the `model` fallback — the exact line format is not seen in the fetched window [I]; any per-model line naming `temp`/`top-p`/`top-k`/`min-p` (or a "Default sampler" echo) is the check.
+
+*(Register: [S143] raw@v2.7.0 `docs/OPENAI-API.md` → `Not found.`; [S144] Codeberg contents API `docs?ref=v2.7.0` (GUIDE.md 25 782 B; listing truncated at read cap); [S145] raw@v2.7.0 `docs/GUIDE.md` bytes 1–10 000, §2 Key Reference; [S146] HF raw README refused. All four budgeted fetches used.)*
+
+---
+
+## ROUND 15 (2026-12-09): coding tuning for qwen4-35b-a3b — recommended server-side sampling
+
+**Question:** one defensible `(temp, top-p, top-k, min-p)` recommendation for running `qwen4-35b-a3b`
+(the `StillDeadcode/qwen4-35b-a3b-iqr-v4` pack, arch `qwen4exp` / `model_type: qwen4_moe`, base
+`Qwen/Qwen4-35B-A3B`) for **agentic coding** on radiance 2.7.0, plus a fallback set. The four keys are
+proven engine-accepted at `models.<id>:` scope [S145]; the owner authors whatever we recommend.
+
+### R15.0 TLDR — the verdict
+
+**RECOMMENDED (agentic coding, thinking mode — the model's default):**
+
+| key | value | why |
+|---|---|---|
+| `temp` | `1.0` | Qwen's own published Thinking-Mode number [S149] — the base model is RL-trained expecting it |
+| `top-p` | `0.95` | same card [S149] |
+| `top-k` | `20` | same card [S149] |
+| `min-p` | `0.0` | same card [S149]; no anti-loop belt needed in thinking mode (pp 0.0 there) |
+
+**FALLBACK (when loops appear, or non-thinking / `reasoning_effort: "off"` runs):**
+`temp: 0.7`, `top-p: 0.8`, `top-k: 20`, `min-p: 0.05` — the card's Non-thinking numbers [S149] with
+`presence_penalty: 1.5` **replaced** by `min-p: 0.05`, because radiance 2.7.0 has no penalty keys at
+`models.<id>` scope [S145][S143–S146] and the card itself says support "varies according to inference
+frameworks". The min-p substitution is [I] (see R15.3).
+
+**AVOID:** temp ≤ 0.5 or ≥ 1.3 (near-greedy feeds repetition degeneration on RL'd MoE-reasoning families
+[I:9/10]; >1.2 leaves the trained envelope); `top-p` < 0.7 (crushes tool-call tail); `min-p` > 0.1
+[eats the low-probability tail tool grammars need] [I:7/10]; hand-porting the card's
+`presence_penalty`/`repetition_penalty` into radiance config — keys do not exist there [S145].
+
+**Confidence:** HIGH that the recommended set is the vendor-correct baseline for this exact base model
+(direct quote from `Qwen/Qwen4-35B-A3B`, the pack's declared base_model [S147]); MEDIUM on the fallback
+min-p belt [I]; the pack card itself ships NO sampler guidance [S148].
+
+*(Skeleton written before further fetches; sections below refined per source.)*
+
+### R15.1 Evidence table (per brief source)
+
+| # | Source (fetched 2026-12-09, live) | What it says | Weight |
+|---|---|---|---|
+| S-a [S147] | `https://huggingface.co/api/models/StillDeadcode/qwen4-35b-a3b-iqr-v4` (correct org — R14.8's 404 was the wrong path; the *file* that refused then is readable now) | `cardData.base_model: ["Qwen/Qwen4-35B-A3B","RadixArk/Qwen4-35B-A3B-Dflash2"]`, apache-2.0, updated 2026-12-06; 15-rung ladder siblings | fixes the base model = `Qwen/Qwen4-35B-A3B` |
+| S-a [S148] | `https://huggingface.co/StillDeadcode/qwen4-35b-a3b-iqr-v4/raw/main/README.md` (3 949 B, read whole) | **NO sampling guidance at all.** Serve example carries only `tp/max-model-len/kv-cache-dtype/ngram-placement/checkpoint-slots/num-speculative-tokens`. Only sampler-adjacent line: "On 2x R9700, `num-speculative-tokens: 3` avoids 256E MoE fan-out and the M=8 tile boundary vs `auto` (7)" — that IS our hardware | sampler authority passes to the BASE card |
+| S-b [S149] | `https://huggingface.co/Qwen/Qwen4-35B-A3B/raw/main/README.md` (16 kB) — API-usage tip + §Best Practices 1, verbatim, twice | "Thinking Mode: `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.0`, `presence_penalty=0.0`, `repetition_penalty=1.0`" / "Non-thinking Mode: `temperature=0.7`, `top_p=0.80`, `top_k=20`, `min_p=0.0`, `presence_penalty=1.5`, `repetition_penalty=1.0`"; repetition belt: "adjust the `presence_penalty` between 0 and 2 to reduce endless repetition… may occasionally result in language mixing and a slight decrease in model performance"; "support for sampling parameters varies according to inference frameworks"; `reasoning_effort` default `high` (xhigh/high/low/off); agentic caution: "lower reasoning effort does not always reduce overall task completion time… insufficient analysis, more failures, repeated retries"; output-length rec: 262 144 reasoning / 131 072 final. **No separate coding sampler set** — coding runs under the Thinking numbers | PRIMARY |
+| S-b2 [S155] | `https://carteakey.dev/blog/local-inference/running-qwen4-35b-a3b-on-an-rtx-4070/` | Independent operator of the SAME base model (Unsloth UD-Q4_K_XL + Q8_0 PLE, Strata): "my real sampling (**temperature 1.0**)"; code probes deliberately **greedy**; draft depth 3 beats 5 once sampled prose joins (acceptance 72→77 %) | corroboration |
+| S-c [S151] | `https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.7.0/docs/GUIDE.md` — **FULL 25 782 B fetched** (closes R14.8's 10 kB-window caveat) | `models.<id>` table verbatim: "`temp`, `top-p`, `top-k`, `min-p` — default `model` — Default sampler parameters"; default `model` = model-card/built-in sampler. **No** `presence_penalty`/`repetition_penalty`/`frequency_penalty`/`seed` keys, **no** server default max-tokens anywhere in the full file (`max_tokens` occurs only as request field and inside `reasoning-effort-budgets`). Resolution order: "the model's own value, the server-wide value, the plugin's declared default"; `radiance --config radiance.yaml --check` "prints each model's resolved options and where each value came from", rerun before server start / on reload / on engine start, and it refuses unknown keys | engine authority |
+| S-c2 [S150] | `https://codeberg.org/StillDeadcode/radiance/raw/tag/v2.7.0/docs/QWEN4-35B.md` (10 136 B, whole; file DOES exist on v2.7.0 — R14.8's truncated listing hid it past `KV-STREAMING.md`) | Family doc: tokenizer-compat, QSA, TP; **zero sampling numbers** (grep temp/top_p/min_p/penalty/repetition — no hits); says `num-speculative-tokens: 2` "rather than leaving it at auto" (vs pack card's 3-for-2×R9700 — pack is hardware-specific, and [S155] independently found 3 > 5; not our deliverable, noted); `reasoning-effort-budgets` example `high: {min-tokens: 512, max-tokens: 8192}` = the ONLY thinking-token bound at model scope | engine per-family guidance = none |
+| S-d [S152] | Codeberg API `/issues/989` + `/issues/989/comments` (re-read: 66-line body + 3 comments) | **Zero sampler mentions** — no temp/top_p/min_p/sampling/penalty/repetition/loop tokens anywhere. Reporter's usage is throughput + needle only. Confirms R14's note: nobody on the thread reported numbers beyond greedy | empty |
+| S-e [S153] | searxng → `https://ollama.com/MobiusDevelopment/Qwen4-35B-A3B-Uncensored-A8E4-128K` | Community Claude-Code config for a third-party abliterated repack: "Default sampling: temperature 0.6, top_p 0.95, top_k 20, min_p 0" — llama.cpp-convention floor, NOT vendor numbers; treat as the low-temp edge of the community band | weak (different weights) |
+| S-e2 [S154] | searxng → 'radiance qwen4 sampling …' | No radiance-engine sampling discussion exists yet (engine too young) — second search: nothing concrete | empty |
+
+### R15.2 Authoring shapes + boot-print expectation
+
+The four keys render at `models.qwen4-35b-a3b:` (chart env channel `RADIANCE_TEMPERATURE` → `temp:` etc.,
+per R14.8 [S145]):
+
+```yaml
+models:
+  qwen4-35b-a3b:
+    temp: 1.0     # top-p: 0.95  top-k: 20  min-p: 0.0
+```
+
+Boot print: `radiance --config radiance.yaml --check` — which also runs before the server starts and on
+every engine start [S151] — "prints each model's resolved options and where each value came from". The
+four lines `temp` / `top-p` / `top-k` / `min-p` will therefore show in that per-model resolved-options
+report with source `model` (the model scope) instead of the `model`-card default. Exact line formatting of
+that print is NOT byte-established in the fetched window [I]; the docs sentence is the evidence. The known
+`model: qwen4exp arch=qwen4exp … ctx` boot line is unaffected. A typo'd key dies at `--check` (refuses
+unknown keys), so an authored set cannot silently half-apply.
+
+### R15.3 What the sources did NOT establish (the honest leaps)
+
+1. **Nobody published numbers for THIS pack.** The pack card ships none [S148]; we extrapolate the BASE
+   model's published set to the quant — the leap is small ([I]: IQR-V4 measured top-1 agreement 93–96 % on
+   the ladder [S148], sampler behavior follows the argmax envelope), but a quantized MoE CAN loop earlier
+   than BF16; that is exactly what the fallback set is for.
+2. **No coding-specific vendor numbers** — Qwen publishes ONE set per thinking-mode, no coding section
+   [S149]. "Coding = thinking set" is [I] from the card's agentic framing + default `reasoning_effort: high`.
+3. **The repetition belt cannot be ported**: the card's loop lever is `presence_penalty` (0–2), radiance has
+   no penalty keys [S151]. Substituting `min-p: 0.05` in the fallback is **[I], not sourced anywhere** — it is
+   the common community tail-trim, untested on this stack. First sourced lever that DOES exist:
+   `reasoning-effort-budgets` bounds the thinking leg, and R14 already ruled the runaway cap client-side.
+4. **No live measurement on our pods** — recommendation is doc-level; owner authors, boot verifies.
+
+### R15.4 Implications for the plan
+
+- Chunk authoring set: `temp: 1.0`, `top-p: 0.95`, `top-k: 20`, `min-p: 0.0` at the model scope — keys and
+  hyphen spellings already proven [S145][S151]. Values from [S149], rendering shapes from R14.8.
+- Ship the fallback set as a documented alternative (comment or values knob), not as the default.
+- R14's non-stopping runaway is NOT fixed by these keys — sampler defaults never bound token count [R14.8];
+  the `reasoning-effort-budgets` row [S150][S151] is the model-scope knob that at least bounds the thinking
+  leg if the owner wants a server-side belt (`high: {min-tokens: 512, max-tokens: 8192}` is the docs' own
+  example shape [S150]).
+
+*(Fetch ledger: 10 network calls, all ≤20 s — HF API, pack README, Qwen card, GUIDE.md full,
+QWEN4-35B.md, #989 body, #989 comments, 2× searxng, 1 blog grep.)*
+*(Register: [S147] HF API `models/StillDeadcode/qwen4-35b-a3b-iqr-v4`; [S148] raw README of the pack
+(3 949 B, whole); [S149] `Qwen/Qwen4-35B-A3B` raw README (16 181 B, sampling windows :115–119, :251–268);
+[S150] raw@v2.7.0 `docs/QWEN4-35B.md` (10 136 B, whole); [S151] raw@v2.7.0 `docs/GUIDE.md` FULL 25 782 B
+(bytes 10 001–25 782 examined — closes [S145]'s window caveat); [S152] Codeberg API `issues/989` + comments
+re-read — zero sampler tokens; [S153] searxng hit ollama.com `MobiusDevelopment/Qwen4-35B-A3B-Uncensored-A8E4-128K`;
+[S154] searxng second query — no engine-side discussion; [S155] `carteakey.dev` RTX-4070 run log (temp 1.0,
+greedy code, spec 3).)*

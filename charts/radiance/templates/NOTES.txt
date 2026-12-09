@@ -210,6 +210,22 @@ default any more, so read the lane you installed:
                      (the depth lane has carried the git default 1 since D35).
                      That commit shipped and booted; its boot print is what moved
                      this row to rest, and the text above is the live state.]
+                     [2026-12-09 cf-161 D48 owner ruling, dated: the lane authors
+                     the VENDOR SAMPLING SET — temp 1.0, top-p 0.95, top-k 20, min-p
+                     0.0 — the base model's published thinking-mode numbers [S149],
+                     carried by four new serve-FORM channels that compose temp /
+                     top-p / top-k / min-p inside the model entry (the engine's own
+                     spellings; 2.7.0 has no penalty key, no seed key and no
+                     server-side max-tokens key [S151]). No other lane authors a
+                     sampler byte, so no other lane's serving numbers move. Boot
+                     expectation: the resolved-options print of `radiance --config
+                     <file> --check` names these four keys for this model with their
+                     source, and it refuses unknown keys BEFORE the server starts, so
+                     a mis-spelled channel cannot half-apply. The fallback set for
+                     observed looping is documented in the values rider and NOT
+                     authored; and these four bytes do not bound output length — the
+                     runaway ceiling stays the router-side clamp this same wave
+                     carries (D47).]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the

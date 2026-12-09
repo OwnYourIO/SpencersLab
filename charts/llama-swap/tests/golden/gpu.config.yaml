@@ -863,6 +863,7 @@ peers:
   radiance-q435:
     filters:
       setParams:
+        max_tokens?: 2048
         priority?: 0
     models:
     - qwen4-35b-radiance

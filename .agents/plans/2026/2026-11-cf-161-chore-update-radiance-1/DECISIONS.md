@@ -1270,7 +1270,9 @@ MemAvailable >~100) + six-point PRE-LEG read.
   'use openrouter's models as local is down' — subagent launches return to
   openrouter/qwen/qwen3.8-flash until the fleet is back (the fleet down also means this session's
   own dispatch model lane is out of service). Review #191 relaunched fresh on openrouter,
-  adopt-first, cluster-reads forbidden.
+  adopt-first, cluster-reads forbidden. [UPDATE same-date: fleet back ~19:19Z; owner confirmed
+  local routing again; openrouter interlude closed. NOTE: fleet fan-out syncs on EVERY main push —
+  hand-scales are transient across merges; git is truth.]
 
 ## ROUND 10 verdict (2026-12-08): the 35b gap CLOSED upstream mid-round — 2.7.0 is the fix (U-58 closed)
 
@@ -1382,3 +1384,112 @@ MemAvailable >~100) + six-point PRE-LEG read.
   GiB (n-gram only) with VRAM statics up ~0.64 GiB — that pair of prints is this wave's
   own proof. Once they land, `receipt_gate.py --gate` starts draining its eight designed
   absences lane by lane.
+
+## U-61 REDEEMED (2026-12-09 03:44Z): q435 SERVES — first boot ever; new defect = request loop
+
+- #195 merged+synced; pod gpu-radiance-q435-58c9bff99b-w8hxf Running/Ready restartCount 0:
+  'loaded on card(s) 0 in 92.2 s, holding 47.14 GiB'; kv tiers: host park 16.00 GiB = 1,567,504
+  tokens; kv_attn full 10 layers page 40.31 KiB 2.36M tokens; serves /v1/chat/completions with
+  tools+reasoning; server listening :8000. W7900 held alone; alternation law in effect (q27 parked).
+  The D40->D46 arc is CLOSED boot-side: every refusal class adjudicated and fixed (planes ->
+  spec-block -> MoE flag -> hc mapped-tier), U-58 remainder is 2.7.1-only (drafter depth).
+- NEW DEFECT (owner: 'loops and does not exit'), scout-classified (LIVE-Q435-LOOP-2026-12-09.md):
+  llama-swap (image unified-vulkan-266) fires internal probes AT ITSELF (client IP = its own pod):
+  msgs=1 prompt=39 tok max_tokens=256000 chat stream; qwen4exp never reaches eos on that degenerate
+  prompt (finish=abort at client deadline, gen climbs; 25 calls, ~98k tokens burned, waves up to 8
+  = ALL seq slots). REAL traffic unaffected (opencode 200s; healthy sibling shape finish=tool_calls
+  gen=207). Two stacked causes under R14: router-side probe config (kill-switch sought) + engine/
+  model non-stop on template-less short prompts (community configs: sampling/eos/reasoning-budget).
+  Owner-side candidate mitigations pending R14: hop filters.setParams max_tokens clamp vs probe
+  disable. Side-gap: up{job='radiance'} zero targets (metrics leg) — rides R14 Q4.
+
+## D47 (2026-12-09) — owner "address it": soft max_tokens clamp on the q435 hop + the R13/R14 fold
+
+- **THE DEFECT, as R14 settled it.** q435's first boot (U-61) was healthy; what the owner saw as
+  "loops and does not exit" is an INBOUND wave of degenerate one-message prompts that never stop
+  generating and die on their client's deadline (`finish=abort`). R14.1 DISPROVED the router-as-caller
+  guess the scout had recorded: the deployed llama-swap (v265 / `d1e743f`) originates no chat
+  completion at all — its only self-issued calls are `GET checkEndpoint` and `GET /v1/models` — and
+  the waves leave no access-log line and no activity row, so they enter the engine from inside the
+  router pod's network namespace WITHOUT passing its request chain. Who exactly, source cannot settle:
+  naming the process is an owner leg (R14.6, `ps auxww` in the pod).
+- **THE BYTE**: `services/gpu/prod/values.yaml`, `peers.radiance-q435.filters.setParams` gains
+  `"max_tokens?": 2048` beside the lane's own `"priority?": 0`. The `?` suffix is **set-if-undefined**
+  (llama-swap #1052), so the filter writes the number only into a body that carries none. Observed
+  real clients send explicit `max_tokens` (the opencode lines; the healthy sibling shape gen=207),
+  so real traffic is byte-untouched; the runaway omits it and the engine answers an omission with its
+  own `context/4` default — 256000 at this lane's 1M window — which is the whole reason one wave cost
+  15-25k tokens. **Clamp effect: a wave now self-limits near 2,048 tokens (~40 s) instead of 15-25k
+  (~108-300 s).** No engine env byte, no replicas byte, no sibling hop moves.
+- **BOUNDARY (R14.5), why this was worth a byte at all.** While waves live they threaten real q435
+  requests: up to 8 concurrent probes hold ALL `--max-num-seqs 8` slots (the wave's own tail printed
+  `gen=0 … ttft=-`), and the hop's `responseHeader: 1800` means a queued real client waits up to 30 min.
+  The long-context peer was never affected (112 clean activity rows). Post-clamp the starvation window
+  is seconds, not minutes.
+- **REJECTED / DEFERRED, with the reason.** `checkEndpoint: "none"` is NOT applicable — a peer is a URL,
+  never probed (R14.1). Authoring `max-num-seqs > 8` is declined: 8 is the owner's ruled value and equal
+  to the shipped fallback (ENV_DEFAULTED/D-20), and the clamp already bounds a wave to seconds.
+  Lowering the hop's `responseHeader` is declined as a primary — it fails clients sooner and stops
+  nothing. Stop-list injection and any engine byte (reasoning budget / sampling) are DEFERRED: the
+  docs pass on those semantics died with the research lanes (R14.2 UNRESOLVED), and this lane does not
+  author config from unverified semantics — the depth-2 lesson of this ticket.
+- **OWNER LEGS THAT REMAIN** (R14.6): (1) name the caller — `kubectl -n default exec
+  deploy/gpu-llama-swap -- sh -c 'ps auxww'`, then the socket table; root-cause before any further
+  configure-around-mystery. (2) Optional upstream courtesy: radiance pricing an omitted `max_tokens` at
+  `context/4` makes an omitting client expensive at 1M ctx — one line in the #989-adjacent thread.
+- **THE FOLD (this commit's first half).** `main` had fallen behind the coordinator worktree's ticket
+  record while the research lanes were dying, so RESEARCH ROUND 13/14, the U-61 receipt, the
+  D43-era-receipts fleet-recovery annotation and the LIVE-Q435-LOOP scout file were unioned onto the
+  branch append-only (annotate-never-rewrite; every touched file is additions-only, the single touched
+  line grows from a byte-prefix of itself). R14.2-R14.7 are **coordinator synthesis of the banked
+  evidence, labeled as such** — five research dispatches died silently in that window (FRICTION entry of
+  the same date), and the parts docs alone could settle stay marked UNRESOLVED rather than guessed.
+
+## D48 (2026-12-09) — owner: vendor coding sampling built into #198
+
+- **THE RULING.** "Just build the vendor coding set into 198" — the D48 sampling wave lands **on
+  the existing branch of open PR #198**, not on a fresh branch off main. The earlier D48 attempt
+  that stopped on a brief demanding a new branch carrying #198 was right to stop on its own brief;
+  this ruling supersedes that brief, and it is the reason this wave has no branch, no worktree and
+  no PR of its own. The commit that precedes it on this branch is the RESEARCH fold of R14.8 and
+  ROUND 15, the round that settled the numbers.
+- **THE FOUR BYTES.** `radiance-q435` authors `RADIANCE_TEMPERATURE` "1.0", `RADIANCE_TOP_P`
+  "0.95", `RADIANCE_TOP_K` "20", `RADIANCE_MIN_P` "0.0". Values are the **published thinking-mode
+  numbers of the base model** `Qwen/Qwen4-35B-A3B` [S149] — the pack's own declared base
+  (`StillDeadcode/qwen4-35b-a3b-iqr-v4` ships no sampler guidance at all [S148]) — rendered at the
+  engine's own key spellings `temp` / `top-p` / `top-k` / `min-p` in the `models.<id>:` scope
+  [S145][S151]. Thinking mode IS the coding regime here: the card publishes one set per mode,
+  `reasoning_effort` defaults high, and there is no separate coding section to prefer.
+- **WHY NOT A LOWER TEMP.** The instinct to cool an RL'd MoE reasoner that was seen looping is the
+  wrong lever: near-greedy **feeds** repetition degeneration on this family [I:9/10], and `temp`
+  at or below 0.5 sits outside the trained envelope. Independent corroboration for 1.0 on this
+  exact base model: [S155].
+- **FALLBACK POLICY — DOCUMENTED, NOT AUTHORED.** The card's non-thinking set (temp 0.7, top-p 0.8,
+  top-k 20) becomes the fallback **only if loops appear in practice**, and its
+  `presence_penalty 1.5` is replaced by `min-p: 0.05` because radiance 2.7.0 has no penalty key at
+  this scope [S151]. That substitution is [I] — a community tail-trim, untested on this stack —
+  which is exactly why it lives in the lane-block comment and not in the env list. Authoring an
+  unresearched belt is the depth-2 lesson this ticket has already paid for once (R14.2).
+- **WHAT IT DOES NOT FIX, stated plainly.** A sampler default never bounds token count: there is no
+  server-side max-tokens key in 2.7.0 [S151], so the R14 runaway ceiling **stays the D47 router-side
+  `max_tokens?` clamp this same PR carries**. The one model-scope knob that bounds the thinking leg
+  is `reasoning-effort-budgets` (docs example `high: {min-tokens: 512, max-tokens: 8192}` [S150]);
+  it is documented as the optional server belt and NOT authored now. The unidentified caller
+  (R14.6 `ps auxww`) and the 2.7.1 drafter/fused-pair rows (U-58) remain owner legs untouched by
+  this wave.
+- **THE CHANNEL, and why the seven siblings are byte-untouched.** The four arms join the serve
+  FORM's OPTIONAL class — absent-means-absent, the same law as `prefix-cache-mib` — so the chart
+  ships **no sampler values** and every lane that authors nothing keeps the model card's own
+  sampler, which is what seven of the eight rows do. No values in the FORM is not caution, it is
+  the D43 no-lane-data law. `radiance --config <file> --check` prints each model's resolved options
+  with their source and refuses unknown keys [S151], so a mis-spelled key dies before the server
+  starts instead of half-applying.
+- **TEST CONTRACT, mechanical only.** `ENV_OPTIONAL` gains the four channels (their flag spelling
+  IS the engine key spelling), `YAML_KEY_BY_FLAG` gains the four leaves, `q435_profile()` gains the
+  four leaves — it is the composed-config vector, so an authored env that composes a leaf must
+  appear there or the set-equality law reads the render as unruled — and the lane's rendered env
+  moves TEN -> FOURTEEN. No leg was skipped, narrowed or deleted, and no new leg was authored: the
+  C03 single-source and composed-profile legs already derive the whole contract from these tables,
+  so a second assertion would only restate the first. NOTES.txt and the roster note carry dated
+  riders at the cells that spoke present tense about this lane's env; the roster guard's needles
+  bind replicas, memory, ctx and served id, none of which moved.

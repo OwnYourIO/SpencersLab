@@ -314,6 +314,22 @@ app-template:
               max-num-batched-tokens: $RADIANCE_MAX_NUM_BATCHED_TOKENS"
           [ -n "${RADIANCE_CHECKPOINT_INTERVAL:-}" ] && opts="$opts
               checkpoint-interval: $RADIANCE_CHECKPOINT_INTERVAL"
+          # cf-161 D48 (2026-12-09): the sampler channels join this same OPTIONAL
+          # class. 2.7.0 spells the four keys at models.<id> scope temp / top-p /
+          # top-k / min-p, all defaulting to `model` — the model card's own sampler
+          # [S145][S151] — so absent-means-absent here means "serve the card's
+          # numbers", and no shipped byte belongs in this FORM. A lane that authors
+          # a wrong key spelling never sees it applied: the resolved-options print
+          # of `radiance --config <file> --check` names each key and its source and
+          # refuses unknown keys before the server starts.
+          [ -n "${RADIANCE_TEMPERATURE:-}" ] && opts="$opts
+              temp: $RADIANCE_TEMPERATURE"
+          [ -n "${RADIANCE_TOP_P:-}" ] && opts="$opts
+              top-p: $RADIANCE_TOP_P"
+          [ -n "${RADIANCE_TOP_K:-}" ] && opts="$opts
+              top-k: $RADIANCE_TOP_K"
+          [ -n "${RADIANCE_MIN_P:-}" ] && opts="$opts
+              min-p: $RADIANCE_MIN_P"
           # The rope arm is OPTIONAL-class like its neighbours; two of its
           # bytes carry suite teeth. The unset guard spells a single dash:
           # the suite's sourcing sweep refuses any VAR:- byte on this

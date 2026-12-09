@@ -1335,6 +1335,16 @@ Q435_HC_WRITE_READ = "0"                     # [2026-12-08 cf-161 D46 owner ruli
 #                        # refuses with RAD_E_STATE (RESEARCH ROUND 13). "0" runs the pair unfused at
 #                        # identical numerics; the fusion returns with a libr3d hc_write_read_bf16 row
 #                        # (the same 2.7.1 watch as the drafter rows, U-58).]
+# THE VENDOR SAMPLING SET (cf-161 D48, owner ruling 2026-12-09 — the four OPTIONAL
+# leaves this lane authors beside its four sizing leaves). Values are the base
+# model's published THINKING-mode numbers [S149]; the key spellings are the engine's,
+# not the env names' (RADIANCE_TEMPERATURE composes `temp`, [S145][S151]). Strings,
+# like every other authored numeric here: the FORM interpolates them verbatim and the
+# profile law compares the parsed leaf against this text.
+Q435_TEMP = "1.0"
+Q435_TOP_P = "0.95"
+Q435_TOP_K = "20"
+Q435_MIN_P = "0.0"
 Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: owner option A —
 #                        # the requests face reserves this lane's own class (tier 16 + the engine-
 #                        # auto slot store + engine anon, order 20-24 GiB); Burstable BY RULING,
@@ -1393,7 +1403,13 @@ def q435_profile() -> dict:
     its own process environment, 2.7.0 has no --hc-* flag to render it into, and
     the radiance.yaml this vector projects therefore holds no hc leaf, which is
     the passthrough proof the C03 render legs charge. expected_env adds it through
-    the ENV_PASSTHROUGH class, never through a flag.]"""
+    the ENV_PASSTHROUGH class, never through a flag.] [2026-12-09 cf-161 D48 owner
+    ruling, dated — the vector gains FOUR leaves, the vendor sampling set (Q435_TEMP
+    and siblings): keys the engine does have flags for, at models.<ID> scope, so they
+    belong in this dict exactly as the sizing leaves do, and the rendered env grows
+    TEN -> FOURTEEN with the sampler channels last. They are a genuine delta over fn,
+    which authors no sampler byte and therefore serves the model card's own numbers —
+    the `model` default the engine's docs column names [S151].]"""
     return {
         "--model": Q435_MODEL_PATH,
         "--port": "8000",
@@ -1406,6 +1422,13 @@ def q435_profile() -> dict:
         "--prefix-cache-ttl": Q435_PREFIX_CACHE_TTL,
         "--ngram-placement": Q435_NGRAM_PLACEMENT,
         "--num-speculative-tokens": Q435_NUM_SPECULATIVE_TOKENS,
+        # cf-161 D48: the four sampler leaves. This dict is the COMPOSED-CONFIG
+        # vector, so an authored env must appear here as its engine key or the
+        # set-equality law reads the render as carrying an unruled leaf.
+        "--temp": Q435_TEMP,
+        "--top-p": Q435_TOP_P,
+        "--top-k": Q435_TOP_K,
+        "--min-p": Q435_MIN_P,
         "--served-model-name": Q435_SERVED_ID,
     }
 
@@ -2012,6 +2035,15 @@ ENV_OPTIONAL = {
     ENV_PREFIX + "NUM_SPECULATIVE_TOKENS": "--num-speculative-tokens",
     ENV_PREFIX + "MAX_NUM_BATCHED_TOKENS": "--max-num-batched-tokens",
     ENV_PREFIX + "CHECKPOINT_INTERVAL": "--checkpoint-interval",
+    # cf-161 D48 (2026-12-09): the four sampler channels join the OPTIONAL class on
+    # the same absent-means-absent law. The flag spelling is the ENGINE key spelling
+    # — 2.7.0 names these temp / top-p / top-k / min-p at models.<id> scope and has
+    # no temperature/penalty/seed keys at all [S145][S151] — so a lane that authors
+    # nothing serves the model card's sampler, which is what seven of eight lanes do.
+    ENV_PREFIX + "TEMPERATURE": "--temp",
+    ENV_PREFIX + "TOP_P": "--top-p",
+    ENV_PREFIX + "TOP_K": "--top-k",
+    ENV_PREFIX + "MIN_P": "--min-p",
     # cf-161 C01 (D2): the rotary-override channel joins the OPTIONAL class
     # exactly like its neighbours — a lane that authors no override renders no
     # rope byte, and a :? guard here would force every lane to author one (the
@@ -2597,6 +2629,14 @@ YAML_KEY_BY_FLAG = {
     "--num-speculative-tokens": "num-speculative-tokens",
     "--max-num-batched-tokens": "max-num-batched-tokens",
     "--checkpoint-interval": "checkpoint-interval",
+    # cf-161 D48: the sampler leaves compose at models.<ID> under the engine's own
+    # hyphen spellings, which are NOT the flag-shaped names the env channels carry
+    # (RADIANCE_TEMPERATURE renders `temp`, [S145][S151]) — the table, not the env
+    # name, is what pins the leaf.
+    "--temp": "temp",
+    "--top-p": "top-p",
+    "--top-k": "top-k",
+    "--min-p": "min-p",
     # cf-161 C01: the FORM composes this key under models.<ID> when the lane
     # authors the env; the token NEVER appears in the serve FORM bytes (the
     # arm writes the YAML key), so the legacy-token scan keeps passing.

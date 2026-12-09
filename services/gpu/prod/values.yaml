@@ -891,6 +891,12 @@ llama-swap:
         filters:
           setParams:
             "priority?": 0
+            # [2026-12-09 cf-161 D47, owner request 'loops and does not exit',
+            # RESEARCH R14.0/R14.1]: the runaway waves omit max_tokens, and the
+            # engine prices an omitted one at its context/4 default (256000 here).
+            # The '?' suffix is set-if-undefined, so a client that sends its own
+            # max_tokens is untouched while every wave self-limits at 2048.
+            "max_tokens?": 2048
 
   # cf-160 C01 (owner batched Q2): the gpu router pod is CLAIM-LESS — the
   # cf-143 C10/D26 per-cluster bare amd.com/gpu limits ADD that stood here is
@@ -4158,13 +4164,14 @@ radiance-q435:
         replicas: 1
         containers:
           radiance:
-            # The lane's serving SPECIFICS (D43 shape, like every sibling): TEN
+            # The lane's serving SPECIFICS (D43 shape, like every sibling): FOURTEEN
             # env entries — the five REQUIRED inputs the chart-owned serve FORM
-            # guards (pack path, served id, tp, context, KV dtype), the four
-            # OPTIONAL leaves this lane authors, and ONE engine process env the
-            # FORM renders no flag for (RADIANCE_HC_WRITE_READ, at the foot of the
-            # list). The suite drives THIS rendered env through the shipped FORM,
-            # so an extra entry is as red as a drifted value.
+            # guards (pack path, served id, tp, context, KV dtype), the eight
+            # OPTIONAL leaves this lane authors (the four sizing leaves, then the
+            # four sampler channels at the foot of the list), and ONE engine process
+            # env the FORM renders no flag for (RADIANCE_HC_WRITE_READ). The suite
+            # drives THIS rendered env through the shipped FORM, so an extra entry
+            # is as red as a drifted value.
             #
             # ABSENCES stay contract, env-shaped — the radiance-q27 block owns
             # the dense-family version of this list and each entry below is a
@@ -4351,6 +4358,37 @@ radiance-q435:
               # beside the h128-gqa8 attention rows, and then this byte goes.]
               - name: RADIANCE_HC_WRITE_READ
                 value: "0"
+              # THE VENDOR SAMPLING SET (cf-161 D48, owner ruling 2026-12-09: "just
+              # build the vendor coding set into 198"). Four bytes, the numbers Qwen
+              # publishes for Qwen/Qwen4-35B-A3B — the base model this pack declares
+              # [S149] — in THINKING mode, which is the mode agentic coding runs in:
+              # the card ships one set per mode, `reasoning_effort` defaults high,
+              # and there is no separate coding section to prefer over it. temp 1.0
+              # is not a loose default here, it is what the RL stage trained
+              # against; the band to AVOID is temp <= 0.5 (near-greedy feeds the
+              # repetition degeneration on RL'd MoE-reasoning families [I:9/10]) and
+              # above ~1.3 (outside the trained envelope). The card's own loop lever
+              # is `presence_penalty`, which radiance 2.7.0 has no key for at this
+              # scope [S151], so nothing here ports it. FALLBACK SET, DELIBERATELY
+              # IN COMMENT ONLY — author it as env if loops show up in practice, not
+              # before: temp 0.7, top-p 0.8, top-k 20, min-p 0.05, the card's
+              # non-thinking numbers with its presence_penalty 1.5 replaced by a
+              # min-p tail trim, and that substitution is [I], a community habit
+              # untested on this stack, not a vendor number. What these four bytes
+              # do NOT do is bound token count: a sampler default never caps output
+              # (R14.8), so the runaway ceiling stays the router-side max_tokens
+              # clamp this PR also carries (D47). The one model-scope knob that
+              # bounds the thinking leg is reasoning-effort-budgets — the docs' own
+              # example is high: {min-tokens: 512, max-tokens: 8192} [S150] —
+              # documented as the optional server belt, and NOT authored now.
+              - name: RADIANCE_TEMPERATURE
+                value: "1.0"
+              - name: RADIANCE_TOP_P
+                value: "0.95"
+              - name: RADIANCE_TOP_K
+                value: "20"
+              - name: RADIANCE_MIN_P
+                value: "0.0"
             resources:
               # cpu 8 with 24 GiB requested and 40 GiB allowed, and the W7900
               # claim EQUAL at 1 in both maps (kubelet rejects requests !=

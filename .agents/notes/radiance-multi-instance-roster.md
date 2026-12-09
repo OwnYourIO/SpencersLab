@@ -68,6 +68,14 @@ lane also authors one env byte no other row carries: `RADIANCE_HC_WRITE_READ`
 library has no bf16 row for it and the mapped tier cannot widen the gain that op
 pins (RESEARCH ROUND 13). This table has no env cell, so this bracket is that
 truth's home; the row's Replicas cell and its last column carry the boot.]
+[2026-12-09 cf-161 D48 owner ruling, dated: the "one env byte" above is that
+ruling's count and reads FIVE today — the hc switch plus the vendor sampling set
+this lane authors (`RADIANCE_TEMPERATURE` 1.0, `RADIANCE_TOP_P` 0.95,
+`RADIANCE_TOP_K` 20, `RADIANCE_MIN_P` 0.0), which compose the engine's own
+`temp` / `top-p` / `top-k` / `min-p` keys at the model entry [S145][S151][S149].
+Still no env cell in this table: the sampler truth lives in that row's last
+column, and no sibling lane authors a sampler byte, so no other row's numbers
+move.]
 
 [radiance, radiance-q27, radiance-flash-tp1, radiance-q27-tp2] — four releases off
 the one `charts/radiance` chart, per the roster `chart:` override — relocated as-is
@@ -113,7 +121,7 @@ hyper-connection op, and the lane now authors `RADIANCE_HC_WRITE_READ` "0" to ru
 that pair unfused — same numerics, about 0.64 GiB of hyper-connection weights
 onto the card off the KV plane (RESEARCH ROUND 13). The alternation is unchanged:
 this row UP means `radiance-q27` and `radiance-flash-tp1` rest, and the sync
-carrying it re-applies 0 over a hand-scaled q27.] Catalog trio 2 / 0 / 0 (D40 ladder option O1, the THIRD lane named by the no-cheap-queue amendment), peers floor 0, seqs unauthored so the bar resolves from the shipped fallback. The pack is a REAL fetch — 40.52 GiB, one download and one hash, then marker-skip, so a future scale-up re-reads the file and downloads nothing. |
+carrying it re-applies 0 over a hand-scaled q27.] Catalog trio 2 / 0 / 0 (D40 ladder option O1, the THIRD lane named by the no-cheap-queue amendment), peers floor 0, seqs unauthored so the bar resolves from the shipped fallback. The pack is a REAL fetch — 40.52 GiB, one download and one hash, then marker-skip, so a future scale-up re-reads the file and downloads nothing. [2026-12-09 cf-161 D48 owner ruling, dated: the row now carries the VENDOR SAMPLING SET — temp 1.0 / top-p 0.95 / top-k 20 / min-p 0.0, the published thinking-mode numbers of `Qwen/Qwen4-35B-A3B`, the base model this pack declares [S149]; thinking mode is the mode agentic coding runs in, and near-greedy is the wrong lever on an RL'd MoE reasoner. Radiance 2.7.0 has no penalty or seed key at this scope and no server-side max-tokens key [S151], so these four bytes bound nothing about output length — the runaway ceiling stays the router-side clamp of D47 — and the fallback set for an observed loop is documented in the lane block rather than authored here.] |
 
 Peer URLs are the Application-name Service routes without a `/v1` suffix (request
 paths append verbatim); the public chain stays `https://llama.spencerslab.com/v1`
