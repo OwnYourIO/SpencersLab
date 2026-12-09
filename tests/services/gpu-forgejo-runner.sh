@@ -742,6 +742,12 @@ fi
 # SIGKILL) as an exactly-once -/+ pair in templates/secret-runner.yaml,
 # plus the exact two-line maxUnavailable: 1 podDisruptionBudget block in
 # the chart values (voluntary-eviction floor, dossier thread 4 Leg B).
+# TENTH class (runner job-cap raise, owner 2026-12-09): the config-template
+# timeout swap (30m -> 45m — act_runner ends jobs at runner.timeout whatever
+# the workflow's timeout-minutes asks, so the cap sits level with the 45m
+# build-release file ceiling; at 30m runs 609/622 died at exactly 1800 s) as
+# an exactly-once -/+ pair in templates/secret-runner.yaml, the ninth-class
+# drain-swap shape.
 # A partial hunk, a second occurrence, foreign indent, or
 # the shape under any other top-level block stays red. The original hazards (a
 # shared-chart fork, a cross-instance or rolling ref, gpu-attributed wiring
@@ -1155,8 +1161,46 @@ try:
     if PDB_LINES.issubset(pdb_add):
         nonlab = [l for l in nonlab if not (l.startswith('+') and l[1:] in PDB_LINES)]
         ok('g7: ninth class (run524 dossier drain hygiene 2026-12-05) — the maxUnavailable: 1 podDisruptionBudget pair added as the exact two-line set under charts/forgejo-runner/values.yaml alone (voluntary-eviction floor; dossier thread 4 Leg B)')
+    # TENTH class (runner job-cap raise, owner ruling 2026-12-09): the
+    # config-template timeout swap 30m -> 45m. act_runner ends a job at
+    # runner.timeout whatever the workflow's timeout-minutes asks, so the
+    # cap must sit at or above the file-side 45m build-release ceiling (the
+    # 2026-12-08 #189/#190 ladder); at 30m it killed the long container
+    # builds at exactly 1800 s with the files asking for 45 (runs 609/622).
+    # Value-exact, file-scoped, its own removal half — the ninth-class
+    # drain-swap precedent: the 30m line may vanish only as one half of the
+    # exactly-once swap pair in templates/secret-runner.yaml; a reversed or
+    # half hunk and any stray copy elsewhere stay red by name.
+    TMO_OLD = '            timeout: 30m'
+    TMO_NEW = '            timeout: 45m'
+    tmo_old, tmo_new, tmo_wrong, tmo_stray, cur = [], [], [], [], None
+    for l in diff_text.splitlines():
+        if l.startswith('+++ b/'):
+            cur = l[6:]
+        elif l[:1] in '+-' and l[1:].strip():
+            t = l[1:]
+            if t in (TMO_OLD, TMO_NEW):
+                if not (cur or '').endswith('templates/secret-runner.yaml'):
+                    tmo_stray.append(f'{cur}: {t.strip()}')
+                elif l.startswith('-') and t == TMO_OLD:
+                    tmo_old.append(cur)
+                elif l.startswith('+') and t == TMO_NEW:
+                    tmo_new.append(cur)
+                else:
+                    tmo_wrong.append(f'{cur}: {l[:1]} {t.strip()}')
+    if tmo_stray:
+        bad(f'g7: timeout job-cap lines moved outside templates/secret-runner.yaml: {tmo_stray[:2]} — the tenth-class permission is the swap pair in the config template alone (the review-r1 compound-shape lesson)')
+    if tmo_wrong:
+        bad(f'g7: timeout swap pair moved the wrong way ({tmo_wrong[:2]}) — the tenth class is exactly -30m/+45m; a revert is a fresh owner ruling with a suite amendment, not a silent hunk')
+    if len(tmo_old) != len(tmo_new):
+        bad(f'g7: timeout swap pair is half-present (removed 30m x{len(tmo_old)}, added 45m x{len(tmo_new)}) — the tenth class sanctions only the whole pair, exactly once each')
+    if tmo_old and tmo_new and len(tmo_old) == len(tmo_new) == 1:
+        nonlab = [l for l in nonlab if not (l[:1] in '+-' and l[1:] in (TMO_OLD, TMO_NEW))]
+        ok('g7: tenth class (runner job-cap raise 2026-12-09) — the config-template timeout swap (30m -> 45m, level with the 45m build-release file ceiling) as the exact pair in templates/secret-runner.yaml alone')
+    elif tmo_old:
+        bad(f'g7: timeout swap pair occurs {len(tmo_old)}x — the tenth class sanctions exactly one swap')
     if nonlab:
-        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair, drain swap + PDB pair); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
+        bad(f'g7: charts/forgejo-runner diff moves non-comment, non-label lines: {nonlab[:4]} — only the labels list, its comments, and the sanctioned line classes may change (cf-6 docker_host line, run-3 MTU pair, C22 debug-switch sets, docuum sidecar block, PVC retention pair, drain swap + PDB pair, timeout swap); the image pins, the gid-2375 stamp, the labels and the --mtu line stay byte-untouched (renovate law)')
     ok(f'g7: charts/forgejo-runner diff is a bounded edit set ({len(imgs)} docker:// lines at cap 8, infra-instance calendar refs in / superseded pins out, ubuntu-22.04 stable, {len(sanctioned)}/1 sanctioned docker_host line, nothing else moved)')
 
     # C16/D57 fifth class, gpu leg: services/gpu gains its OWN positional

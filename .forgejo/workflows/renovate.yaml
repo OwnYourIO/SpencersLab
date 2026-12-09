@@ -61,7 +61,7 @@ jobs:
   renovate:
     if: contains(vars.ROLE, 'dev')
     runs-on: ubuntu-24.04
-    # No timeout-minutes: the lab runner's own 30m job ceiling bounds the
+    # No timeout-minutes: the lab runner's own 45m job ceiling bounds the
     # pass, and a restated value would drift from the runner config.
     container:
       image: ghcr.io/renovatebot/renovate:44.181.5-full
