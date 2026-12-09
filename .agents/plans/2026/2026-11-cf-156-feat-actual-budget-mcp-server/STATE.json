@@ -1,6 +1,6 @@
 {
   "feature": "cf-156-feat-actual-budget-mcp-server",
-  "plan_status": "approved",
+  "plan_status": "complete",
   "approval_2026_12_07_wave6": {
     "at": "2026-12-07T13:05:00-07:00",
     "by": "owner (question tool, in-session)",
@@ -179,7 +179,17 @@
   "coord_session": null,
   "test_session": "ses_dd1a4ba2fffelbURR7X6nDokM7",
   "test_session_note": "re-assigned at the C04 re-pin round (2026-11-30): this session is the single author of record for every later test fix on this ticket. Predecessors: ses_df1f0c304ffe61hq5LzFUdMdyO (C01-C03 original, bound to the landing checkout), ses_de9fa4ee1ffeb7H4DQM18LdC85 (C03 re-pin, bound to the pre-rebase tree).",
-  "current_wave": 6,
+  "current_wave": 7,
+  "final_review_round6": {
+    "at": "2026-12-09T11:40:00-07:00",
+    "session": "ses_da39924a4ffednkCFBBGtaMM1i",
+    "model": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+    "verdict": "APPROVED (whole plan, EIGHT chunks, tip 4bbfe9f40) — round 6 re-earned after C08; rounds 1-5 stand as correct-for-their-state history. Suite 121/0 exit 0 zero skips; aislop@0.20.0 + rulesync@37.0.0 --check both exit 0; full render battery vs git-archive baselines (44-doc hivetools with args/secrets-only differences, wuulf merged live-path exactly 2 ES resolving the real UUIDs with NO bearer ES, bri md5 109d542e on HEAD AND merge-base chart, umbrella object-set EMPTY + Deployment hash identical + 01-enable-openid intact, collision 0 shared, generated-not-literal passes); bearer-family sweeps zero everywhere; jsonc oauth==2 / headers==0 / six non-budget entries byte-identical to origin/main; directive exactly 1; # oidc: exactly 2; pins v1.15.1 + 26.10.0@sha256:24645e97 zero cluster-surface drift (the lone additive v1.15.1 line is the C05 admin clone by design); 22-path scope audit exact; all Card: AD-156 trailers; branch absent on origin beyond the owner's PR #175 push; main never advanced by an agent.",
+    "cross_chunk_judgment": "The eight-chunk system coheres end to end: 2 consumed Bitwarden items (29e97ab5 -> ACTUAL_SESSION_TOKEN; 3f3ebb88 x3 + generated hostname -> the per-release SSO secret; 075f18ca unreferenced per P7) -> per-app custom block -> valuesObject (proven by the no-injection merged render resolving real UUIDs) -> chart-gated templates -> exactly 2 ES -> Secrets -> 2 MCPServers whose ONLY tier difference is --enable-write + TTL-0 + emptyDir, both consuming the identical key triple -> shared ingress (both routes, :8080, live-verified) -> 2 project clients with oauth:false + no headers. Render-only links are each named with a live canary: the authenticated data path (P5 first tool call), the prune residue (P6 — the two apps sit OutOfSync on exactly one stale object each and the dual PVC mount persists until a prune-enabled sync), and the badge clearing (/mcps now; oauth:false permanence after merge+reload). Live-pair safety holds across all eight chunks.",
+    "findings_for_coord_fold": "(1) MINOR, plan-file: Out-of-scope C07 bullet (~L194-196) still states 'no oauth key' as an UNMARKED current-scope claim — routed to the planner with the round-6 fold (Goal L104 twin is inside a dated ruling = history; the Commands C07 sentence is already explicitly superseded). (2) NIT: current_wave was stale at 6 and per-record stamps predate wave 7 — current_wave refreshed to 7 here; NOTE ON HONESTY: no top-level `updated_at` key was located in the STATE regions searched (lines 1-220, 744-770, 1046-1120); the timestamps that exist are the per-record `at` fields, which are append-only history and are NOT rewritten — the wave-7 records carry their own accurate 2026-12-09 stamps. If a top-level updated_at exists in an unsearched region it should be refreshed by whoever next edits STATE, not backdated here. (3) NIT: wave-6-era `at` stamps are internally inconsistent with the commit clock (round-5.at 15:10 names a tip committed 19:30; replan_round5.at 18:57 postdates the 13:05 approval it feeds) — NOT re-stamped: rewriting history stamps would be worse than the inconsistency; annotated here instead, and the convention going forward is to stamp records from the clock at write time. (4) PROCESS: the C08 round-1 verdict lived only in STATE handoffs, never in chunks/C08.md Review notes (role-contract append miss) — routed to the planner to fold alongside the round-6 note.",
+    "approved_covers": "the eight-chunk repo surface at 4bbfe9f40: correctness, both tiers' config shapes, every gate, secrets hygiene (zero token bytes, zero UUID leaks, exactly one directive), aggregate live-pair safety, git posture, records-to-tree consistency, and owner-sequence readability.",
+    "unverified_until_owner": "P6 prune-enabled syncs (retire mcp-actual-budget, end the dual PVC mount, prune the bearer ES/Secret); /mcps reconnect + post-merge reload with oauth:false; P5 paste -> tools/list canary both tiers -> bounded write/read-back; staged 26.12 proof T1-T6 -> pin merge (OQ-F-6) -> T8/T9 canary; wuulf SSO login e2e; main-side prune of the orphan 2026-12-cf-156-...-1/ folder; vault archive of the unreferenced 075f18ca item."
+  },
   "c04_review_round2": {
     "at": "2026-11-30T23:20:00+00:00",
     "session": "ses_dd15be148ffef5BW4gSc2qjqLd",

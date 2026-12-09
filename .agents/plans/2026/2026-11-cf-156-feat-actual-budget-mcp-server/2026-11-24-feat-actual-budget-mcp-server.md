@@ -194,6 +194,11 @@ other server on the platform. P7 is RETIRED.
 - **Per-client auth of any kind on the budget MCP (C07)** — no `{file:}`/`{env:}`
   credential, no `headers`, no `oauth` key: credential-free like the platform fleet
   (owner ruling; the earlier C06 client-auth design is superseded, history kept).
+  **(SUPERSEDED in wording by C08, 2026-12-09: the ruling's substance stands — no
+  client credential, no headers — but the correct credential-free client form is
+  `oauth: false` PRESENT + `headers` ABSENT, NOT the absence of the `oauth` key:
+  OpenCode v2.4.5 arms OAuth by default on remote servers unless `oauth` is `false`
+  (DECISIONS 2026-12-09, EXPLORE §C08, `chunks/C08.md`).)**
 
 ## Verified at planning time (2026-11-24)
 - **26.12.0 is NOT published** — confirmed by the Post Research round (2026-11-24): GitHub
