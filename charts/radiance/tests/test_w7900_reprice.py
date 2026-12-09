@@ -189,7 +189,12 @@ def test_c04_no_lane_marked_up_for_the_w7900_move():
     radiance-q435 back to replicas 0, so the table admits NO exception today and the
     leg refuses any W7900 lane that arrives UP. The derivation is what makes that
     true without an edit here: re-booting any of the three is a row in
-    D29_DEFAULT_REPLICAS first, never a value in this file.]"""
+    D29_DEFAULT_REPLICAS first, never a value in this file.]
+    [2026-12-08 cf-161 D46 owner ruling, dated: the ruled row is 1 again for
+    radiance-q435 ("set the scale for q435 to 1"), so this leg admits exactly that
+    one W7900 exception and still refuses any OTHER lane arriving UP — including the
+    two rows that must keep resting. No byte here moves: the derivation is the
+    point.]"""
     for lane in R.TP1_LANE_NAMES:
         block = R.lane_block(lane)
         assert isinstance(block, dict), f"C04: no {lane}: block to read the resting bit"

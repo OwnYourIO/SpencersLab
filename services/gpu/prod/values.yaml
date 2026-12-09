@@ -4053,7 +4053,13 @@ radiance-long-context:
 # first release whose LANDING COMMIT carried replicas 1 by owner ruling — D29
 # and D35 raised existing lanes from 0 to 1 by ruling in later commits, never
 # by a scale act. That commit shipped and booted; its boot print is what closed
-# the ruling, so this stays as the record and the park is its sequel.] Its place
+# the ruling, so this stays as the record and the park is its sequel.]
+# [2026-12-08 cf-161 D46 owner ruling, dated: IT BOOTS AGAIN at replicas 1, and
+# what lifted is a different refusal from the one the park answered — the 2.7.0
+# image clears the kernel holes and then stops at LOAD on the fused
+# hyper-connection op, which this lane switches off with the authored
+# RADIANCE_HC_WRITE_READ "0" (RESEARCH ROUND 13). Pack, band, catalog trio and
+# peers hop are unmoved.] Its place
 # in the charts: roster is the entry above the external charts, its route is the
 # peers.radiance-q435 hop in the router block, and this block is the lane's DATA.
 # No guaranteedMemoryGi scalar and no cpuCores mirror here — those two are the
@@ -4135,14 +4141,30 @@ radiance-q435:
         # radiance-flash-tp1 claim that same card, so at most ONE of the three is
         # UP, and the switch law (live lane DOWN first, then the other UP) governs
         # any swap. Every sync re-applies git over a hand-scale.
-        replicas: 0
+        # THE SCALE IS 1 AGAIN (cf-161 D46, owner ruling 2026-12-08: "set the
+        # scale for q435 to 1"). The park above was the answer to a refusal that
+        # now has a root cause and a byte (RESEARCH ROUND 13, the env entry
+        # below), so the parked state is no longer what the tree should hold.
+        # This byte also closes a live/git split: the running release is already
+        # hand-scaled to 1 and this Application carries no automated syncPolicy,
+        # so git at 0 left the app in an OutOfSync view that the next manual sync
+        # would have settled back down. The lane therefore boots BY SYNC when
+        # this merges — no owner scale act is owed. This is the second dated
+        # boot-now use of the resting-law yield (the first is the D40 landing
+        # bracket above); the alternation law is untouched by it, since radiance-
+        # q27 and radiance-flash-tp1 both stay at 0 and at most one W7900 lane is
+        # UP. SCHEDULABILITY at 1 is unchanged from the reading below: 120 + 24 +
+        # 22.60 = 166.60 of 172.65 allocatable, cpu 24.94 of 28 with q27 resting.
+        replicas: 1
         containers:
           radiance:
-            # The lane's serving SPECIFICS (D43 shape, like every sibling): the
-            # five REQUIRED inputs the chart-owned serve FORM guards — pack
-            # path, served id, tp, context, KV dtype — plus this lane's authored
-            # OPTIONAL leaves. The suite drives THIS rendered env through the
-            # shipped FORM, so an extra entry is as red as a drifted value.
+            # The lane's serving SPECIFICS (D43 shape, like every sibling): TEN
+            # env entries — the five REQUIRED inputs the chart-owned serve FORM
+            # guards (pack path, served id, tp, context, KV dtype), the four
+            # OPTIONAL leaves this lane authors, and ONE engine process env the
+            # FORM renders no flag for (RADIANCE_HC_WRITE_READ, at the foot of the
+            # list). The suite drives THIS rendered env through the shipped FORM,
+            # so an extra entry is as red as a drifted value.
             #
             # ABSENCES stay contract, env-shaped — the radiance-q27 block owns
             # the dense-family version of this list and each entry below is a
@@ -4161,6 +4183,11 @@ radiance-q435:
             # RADIANCE_GPU_HEADROOM_MIB (co-residency etiquette, moot in a
             # pod-swap); no RADIANCE_MAX_NUM_BATCHED_TOKENS and no
             # RADIANCE_CHECKPOINT_INTERVAL (engine-default-and-receipt-decides).
+            # THE ABSENCE LOGIC DOES NOT REACH RADIANCE_HC_WRITE_READ: this lane
+            # AUTHORS that key, at "0". The engine reads the name from its own
+            # process environment, not from the config the FORM renders, so here an
+            # absent line is not an inert omission — absent is the 2.7.0 default,
+            # the fused pair, and the fused pair is what faults on this card.
             #
             # NO SEQS LINE, BY OWNER RULING (D40): the value the owner chose IS
             # the FORM's shipped fallback, and under the ENV_DEFAULTED/D-20 law
@@ -4288,6 +4315,41 @@ radiance-q435:
               # rows and move this byte 0 -> 7. U-58 is that watch; the
               # maintainer closed #989 promising the fix in the next update.
               - name: RADIANCE_NUM_SPECULATIVE_TOKENS
+                value: "0"
+              # THE FUSED HYPER-CONNECTION PAIR, OFF (cf-161 D46, owner ruling
+              # 2026-12-08). `hc_write_read` is the fused gated-residual op that
+              # qwen4exp declares for each hyper-connection. libr3d — the kernel
+              # library this W7900 (gfx1100) loads — registers that op only under
+              # its e4m3 mixing geometry (`cHcReadE4m3`, `C_IN("mix", "e4m3")`:
+              # r3d_rows.cpp:1661-1665, the row at :3237-3241), and this pack
+              # stores its mixing matrices BF16, so no device row matches what the
+              # arch declares. libavx does carry `avx_hc_write_read`
+              # (avx_registry.cpp:131, new in 2.7.0), so the op resolves HOST-ONLY,
+              # and the planner then places its arithmetic on the host and pins its
+              # four operand weights into the container's mapping — the mapped
+              # tier reads the file in place and is never copied into a pool
+              # (planner.cpp:298-306). `blk.N.ffn_hc_norm.weight` is declared F32
+              # and stored BF16, so the load widens it, and a mapped weight cannot
+              # be widened: engine_bringup.cpp:4802-4812 refuses with "placed on
+              # the mapped tier … (widened at load)" and returns RAD_E_STATE about
+              # one second into LOAD. libr4d (the RDNA4 library) carries
+              # `hc_write_read_bf16` (r4d_rows.cpp:4351), which is why every R9700
+              # lane is immune and this card is not. With this env unset the pair
+              # runs unfused through `hc_read_bf16` + `hc_write_bf16`, both of
+              # which libr3d does register, so the operands keep their device
+              # site: NO numerics change, and the ~0.64 GiB of hyper-connection
+              # statics moves from the mapped tier onto the card. Upstream #989's
+              # reporter runs this same official container with this knob at 0 on
+              # a 7900 XTX and reports 142.9 tok/s short decode and 95.9 tok/s at
+              # 8K. The byte is PROCESS ENV, not a config flag: the arch reads it
+              # with getenv (qwen4exp_fp8.cpp:321-324), GUIDE.md:335 documents it,
+              # and 2.7.0 ships no `--hc-*` option at all — so the serve FORM has
+              # no arm to render and `exec radiance --config` passes this container
+              # env to the engine untouched. [2026-12-08 cf-161 D46, dated:
+              # RESEARCH ROUND 13 is the chain. Retirement condition: the same
+              # 2.7.1 tag U-58 watches needs the libr3d `hc_write_read_bf16` row
+              # beside the h128-gqa8 attention rows, and then this byte goes.]
+              - name: RADIANCE_HC_WRITE_READ
                 value: "0"
             resources:
               # cpu 8 with 24 GiB requested and 40 GiB allowed, and the W7900

@@ -62,6 +62,15 @@
 # Every other q435 cell — claim 1, W7900, 24Gi/40Gi, ctx 1048576, the served id —
 # is unmoved, as is the TP1 tuple of three.
 #
+# cf-161 D46 (owner rulings 2026-12-08) moves that ONE cell back: the q435
+# replicas value re-pins 0 -> 1 ("set the scale for q435 to 1"), and the note's row
+# cell moves with it because T2 reads the tree and compares. The boot byte this
+# ruling rides is an engine process env the table has no cell for
+# (RADIANCE_HC_WRITE_READ "0" — RESEARCH ROUND 13), so it is recorded in the note's
+# heading rider, not in a column. Nothing else in this checker changes: the small
+# class of the booted row is what the one-110+-class-boot schedule law allows, and
+# the third W7900 claimant stays the alternation, not a co-boot.
+#
 # cf-161 C04 adds T5 (claim-math parity): the seven-lane claim table bound to
 # THREE surfaces — values-derived per-lane GPU claims (TP1×2 -> the W7900 pool
 # at claim 1, TP2×5 -> the R9700 pool at claim 2; tuple five lanes deep since

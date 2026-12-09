@@ -1025,7 +1025,7 @@ def expected_radiance_q27_peer(ev: dict, models: list) -> dict:
 # ---------------------------------------------------------------------------
 
 RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-i4r",
-                           "radiance-i4r", "radiance-long-context", "radiance-q435")
+                           "radiance-i4r", "radiance-long-context")
 
 # [2026-12-08 cf-161 D40, dated: the EIGHTH lane carries a per-lane evidence file
 # exactly like the resting five, but it was NOT resting then — the owner's
@@ -1041,7 +1041,12 @@ RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q2
 # is empty. The membership gate, the parity/blast-radius hop loops and the catalog
 # phantom allowlist all read the UNION, so moving the name between the two tuples
 # changes no wave set: the lane still owns its evidence file and its hop.]
-BOOT_NOW_RADIANCE_LANES = ()
+# [2026-12-08 cf-161 D46 owner ruling, dated: the boot-now tuple has its member
+# again. "set the scale for q435 to 1" puts radiance-q435 back at replicas 1 in git
+# (the lane authors RADIANCE_HC_WRITE_READ "0" to survive LOAD — RESEARCH ROUND 13),
+# so it leaves the resting tuple for the same D40 reason and the union is unchanged,
+# which is why no wave set moves.]
+BOOT_NOW_RADIANCE_LANES = ("radiance-q435",)
 
 # One authority for "every radiance lane that owns a peers evidence file" —
 # resting plus the dated boot-now exception. Derived, never re-spelled.

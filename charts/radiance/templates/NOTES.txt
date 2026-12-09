@@ -70,6 +70,19 @@ TP1 lanes co-boot, read it as the one-pool era.]
   not an engine refusal, and its pack is staged so that scale-up fetches
   nothing. The eight-lane counts this marker names are unmoved by the image
   bump — only the engine leaf moves.]
+ [2026-12-08 cf-161 D46 owner ruling, dated — the boot count moves back to TWO
+  releases by default: radiance-long-context (the one 110+-class boot) and
+  radiance-q435 (the dated small-class boot-now). SIX of the eight rest at 0.
+  Two bytes carry the change: the lane authors RADIANCE_HC_WRITE_READ "0", and
+  its replicas byte is 1, so the sync that lands this brings the pod up and the
+  owner owes no scale act. The park the D42 marker above recorded answered a
+  kernel-scope refusal, and the 2.7.0 image closed that; what stopped the lane
+  after the bump was a placement fault instead — the fused hyper-connection op
+  has no bf16 row in the RDNA3 kernel library this card loads, so the planner
+  put that op's weights in the container's mapping, and a mapped weight cannot
+  be widened at load. Switching the fused pair off runs the unfused pair at the
+  same numerics. Counts this marker does not move: three W7900 claimants, five
+  R9700 lanes, three context figures, eight releases.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -160,6 +173,31 @@ default any more, so read the lane you installed:
                       closed. Operator view of the first boot past declare: no
                       declare band line at all, then the model-loaded and
                       kv-tiers prints — the receipt this lane still owes.]
+                     [2026-12-08 cf-161 D46 owner ruling, dated: THE LANE BOOTS — replicas
+                      1 in git, so the sync that lands this starts the pod and no
+                      owner scale act is owed. The lane then cleared declare and
+                      stopped about a second into LOAD: 'blk.0.ffn_hc_norm.weight
+                      was placed on the mapped tier, which reads the container
+                      where it lies, and its stored form is not the container's
+                      (widened at load)'. That is the fused hyper-connection op,
+                      hc_write_read, resolving host-only: the kernel library for
+                      this card registers it only for e4m3 mixing, and this pack
+                      stores its mixing matrices bf16, so the planner put that
+                      op's four weights in the container's mapping — and a mapped
+                      weight is read in place, so it cannot be widened, which is
+                      what a bf16 gain declared as f32 needs. Operator note: this
+                      lane runs its hyper-connection pair UNFUSED, and the env
+                      RADIANCE_HC_WRITE_READ "0" is the byte that does that. It
+                      changes no numbers the model sees, costs one extra launch
+                      per connection on short decode steps, and moves about
+                      0.64 GiB of hyper-connection weights from the mapping onto
+                      the card, so the KV plane gives up that much. Upstream
+                      #989 runs this same container with this same switch on a
+                      7900 XTX at 142.9 tok/s short decode and 95.9 tok/s at 8K.
+                      The fuse returns with the same 2.7.1 tag as the drafter
+                      rows: the library needs its bf16 fused row beside the
+                      h128/gqa8 attention rows, and then this line retires with
+                      the depth byte moving 0 -> 7 (U-58).]
                      Its 19.07 GiB n-gram table is read from disk through
                      a bounded cache, so the table asks the node for no host
                      memory; the lane requests 24 GiB and may use 40. It claims
@@ -321,6 +359,12 @@ so no TP1 lane boots by default and this alternation is currently exercised by
 nobody — the law is unchanged, only its schedule. When an owner scales one TP1
 lane up, the other two stay blocked on the claim, and the sync still re-applies
 git over any hand-scale.]
+[2026-12-08 cf-161 D46 owner ruling, dated: one TP1 lane boots by default again
+— radiance-q435 ships replicas 1 — so this alternation has a schedule again: the
+sync that lands this holds the single W7900 for q435, while radiance-q27 and
+radiance-flash-tp1 rest at 0 and block on the claim. The order above is
+unchanged, and a hand-scale on either of those two returns to rest at the next
+sync.]
 
 MEMORY MATH — the pool fits the two TP1 lanes side by side, the node's RAM
 does not: at the transcribed numbers, fn's 110 GiB pair beside q27's 24 GiB,

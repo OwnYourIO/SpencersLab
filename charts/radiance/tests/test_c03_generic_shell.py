@@ -481,9 +481,13 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
     channel for some value, or an unmapped name the wrapper cannot obey), no
     name authored twice (charged in container_env), and the block-authored
     modelPath ledger equals the env value equals the composed --model (the
-    re-anchored three-place fence that replaces the two-path budget fence)."""
+    re-anchored three-place fence that replaces the two-path budget fence).
+    [2026-12-08 cf-161 D46, dated: the projection now takes the lane's engine
+    process env beside the flag vector, and the unmapped arm admits exactly the
+    ENV_PASSTHROUGH names — a class the lane declares by ruling, not a free pass
+    for unknown tokens (see test_c03_engine_process_env_is_env_only).]"""
     comp = R.lane_composition(name)
-    want = R.expected_env(R.lane_profile(name))
+    want = R.expected_env(R.lane_profile(name), R.lane_env_passthrough(name))
     got = comp["env"]
     missing = {k: v for k, v in want.items() if got.get(k) != v}
     extra = {k: v for k, v in got.items() if k not in want}
@@ -491,7 +495,9 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
         f"C03/D43 [{name}]: rendered RADIANCE_* env diverges from the ruled contract\n"
         f"  missing/incorrect: {missing}\n  extra (second-channel or unmapped): {extra}"
     )
-    unmapped = [k for k in got if k.startswith(R.ENV_PREFIX) and k not in R.ENV_TO_FLAG]
+    unmapped = [k for k in got
+                if k.startswith(R.ENV_PREFIX) and k not in R.ENV_TO_FLAG
+                and k not in R.ENV_PASSTHROUGH]
     assert not unmapped, (
         f"C03/D43 [{name}]: env names outside the ruled contract: {unmapped} — the FORM has no "
         "arm for them (a FORM-fixed flag attempted through env lands here too)"
@@ -510,6 +516,40 @@ def test_c03_rendered_env_is_the_single_sizing_authority(name):
     assert declared in (None, got.get(R.ENV_MODEL_PATH)), (
         f"C03/D43 [{name}]: block modelPath {declared!r} != env value {got.get(R.ENV_MODEL_PATH)!r} "
         "— ledger and served pack are one fact written twice (the era's dual-edit law, env-anchored)"
+    )
+
+
+@helm_skip
+def test_c03_engine_process_env_is_env_only():
+    """D46 engine process env, proven by render: the q435 lane authors
+    RADIANCE_HC_WRITE_READ "0" in its container env and the radiance.yaml the
+    shipped FORM composes carries NO hc leaf. The engine reads that name with
+    getenv and 2.7.0 ships no --hc-* flag, so a FORM arm would render a channel
+    the engine does not accept and a config leaf would mean the chart invented
+    one. The class stays scoped: no other lane renders the name, and the contract
+    map agrees with what the render shows."""
+    hc = R.ENV_HC_WRITE_READ
+    rendered = R.lane_rendered_config(R.Q435_APP_NAME)
+    assert rendered["comp"]["env"].get(hc) == R.Q435_HC_WRITE_READ, (
+        f"D46: the q435 render carries {hc} {rendered['comp']['env'].get(hc)!r}, want the ruled "
+        f"{R.Q435_HC_WRITE_READ!r} — absent here means the fused hyper-connection pair is back "
+        "on, and this card refuses that at LOAD (RESEARCH ROUND 13)"
+    )
+    leaves, _ = R.config_walk(rendered["cfg"])
+    hc_keys = sorted(k for k in leaves if "hc" in k.lower())
+    assert not hc_keys and hc.lower() not in rendered["raw"].lower(), (
+        f"D46: the composed config carries hyper-connection keys {hc_keys} — this name is process "
+        "env only (no --hc-* flag exists in 2.7.0), so a leaf here is a channel the engine ignores"
+    )
+    for name in sorted(R.COMPOSITION_LANES):
+        if name == R.Q435_APP_NAME:
+            continue
+        assert hc not in R.lane_composition(name)["env"], (
+            f"D46: {name} renders {hc} — an engine process env is authored only by the lane whose "
+            "ruling carries it (LANE_ENV_PASSTHROUGH), never picked up by a sibling"
+        )
+    assert set(R.LANE_ENV_PASSTHROUGH) <= set(R.COMPOSITION_LANES), (
+        "D46: LANE_ENV_PASSTHROUGH names a lane the composition roster does not carry"
     )
 
 

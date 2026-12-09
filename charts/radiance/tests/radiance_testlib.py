@@ -1281,6 +1281,14 @@ LONGCTX_PACK = (MODEL_PATH, PACK_REPO, PACK_BYTES, PACK_LFS_SHA)   # same pack, 
 # above recites is the D42-era record — the constant below now reads 0 (drafting
 # off), because on 2.7.0 the drafter's own attn_paged band is the only refusal
 # left and depth 0 is the only depth that boots (RESEARCH ROUND 12).]
+# [2026-12-08 cf-161 D46 owner rulings, dated: this lane BOOTS — the paragraph's
+# "PARKED" and "replicas 0" and "SEVEN of EIGHT" are the D42-era record. The
+# kernel-scope refusal closed at the 2.7.0 bump; what stopped the lane after it
+# was LOAD placing the fused hyper-connection op's weights on the mapped tier,
+# which the owner ruled off with the engine process env below
+# (Q435_HC_WRITE_READ) and back on at replicas 1 ("set the scale for q435 to 1").
+# The fleet census is therefore TWO default boots — this lane and
+# radiance-long-context — and SIX of EIGHT resting.]
 Q435_APP_NAME = "radiance-q435"
 Q435_RELEASE = CLUSTER + "-" + Q435_APP_NAME
 Q435_SERVED_ID = "qwen4-35b-radiance"
@@ -1315,6 +1323,18 @@ Q435_NUM_SPECULATIVE_TOKENS = "0"           # [2026-12-08 cf-161 D42, dated: 2 -
 #                        # 12). The leaf is a genuine delta over fn from here —
 #                        # restoration is the 2.7.1 image byte plus 0 -> 7.]
 # NO seqs byte: RADIANCE_MAX_NUM_SEQS is UNAUTHORED because 8 IS the fallback.
+Q435_HC_WRITE_READ = "0"                     # [2026-12-08 cf-161 D46 owner ruling, dated: the lane
+#                        # authors this ENGINE PROCESS ENV, the only such byte in the fleet. It is NOT a
+#                        # config leaf — 2.7.0 ships no --hc-* flag (docs/GUIDE.md:335 lists the switch
+#                        # as process env only), so it appears in the rendered container env and NEVER
+#                        # in the composed radiance.yaml. Stock 2.7.0 declares the fused hc_write_read
+#                        # op for a bf16-mixer pack, libr3d registers that op under its e4m3 geometry
+#                        # only, the op then resolves host-only and pin_mapped puts the
+#                        # hyper-connection weights on the mapped tier — which reads the container in
+#                        # place and cannot widen the F32-declared/BF16-stored hc_norm gain — and LOAD
+#                        # refuses with RAD_E_STATE (RESEARCH ROUND 13). "0" runs the pair unfused at
+#                        # identical numerics; the fusion returns with a libr3d hc_write_read_bf16 row
+#                        # (the same 2.7.1 watch as the drafter rows, U-58).]
 Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: owner option A —
 #                        # the requests face reserves this lane's own class (tier 16 + the engine-
 #                        # auto slot store + engine anon, order 20-24 GiB); Burstable BY RULING,
@@ -1322,7 +1342,14 @@ Q435_MEMORY_REQUEST = "24Gi"                 # [2026-12-08 cf-161 D40-A, dated: 
 #                        # 24 + 22.60 co-tenants = 166.60 <= 172.65; a 40Gi request would sum
 #                        # 182.60 and Pend (the D36 class).]
 Q435_MEMORY_LIMIT = "40Gi"                   # the cgroup ceiling — keeps the >= 4 GiB PIN-law slack
-Q435_REPLICAS = 0                            # [2026-12-08 cf-161 D42, dated: 1 -> 0 — the PARK, by
+Q435_REPLICAS = 1                            # [2026-12-08 cf-161 D46 owner ruling, dated: 0 -> 1 —
+#                        # "set the scale for q435 to 1". The park below answered a kernel-scope refusal
+#                        # the 2.7.0 bump closed; what stopped the lane after the bump is a LOAD-phase
+#                        # placement fault, and the lane now carries the byte that clears it (the hc
+#                        # passthrough env, Q435_HC_WRITE_READ). The live release is already hand-scaled
+#                        # to 1 with no automated syncPolicy behind it, so this cell is what removes the
+#                        # OutOfSync trap and the lane boots BY SYNC — no owner scale act is owed.]
+#                        # [2026-12-08 cf-161 D42, dated: 1 -> 0 — the PARK, by
 #                        # owner ruling after the boot receipt (the lane booted once; 81 trunk op forms
 #                        # have no kernel on gfx1100 or on the host, and the published image bundles no
 #                        # gfx1100 target — RESEARCH ROUND 9). The D40 boot-now ruling this byte carried
@@ -1359,7 +1386,14 @@ def q435_profile() -> dict:
     while fn authors 3, so --num-speculative-tokens JOINS the genuine deltas
     over fn (the drafter is off to boot — libr3d@2.7.0 serves no windowed
     h128/gqa8/i8 row at any q_len, RESEARCH ROUND 12). FLASH_PAIR_LAW needs no
-    move: q435 is not a member of any declared pair.]"""
+    move: q435 is not a member of any declared pair.] [2026-12-08 cf-161 D46,
+    dated — this dict is the COMPOSED-CONFIG vector: every key is a flag the FORM
+    renders. The lane's rendered env carries a TENTH entry, RADIANCE_HC_WRITE_READ
+    (Q435_HC_WRITE_READ), that is NOT a key here — the engine reads that name from
+    its own process environment, 2.7.0 has no --hc-* flag to render it into, and
+    the radiance.yaml this vector projects therefore holds no hc leaf, which is
+    the passthrough proof the C03 render legs charge. expected_env adds it through
+    the ENV_PASSTHROUGH class, never through a flag.]"""
     return {
         "--model": Q435_MODEL_PATH,
         "--port": "8000",
@@ -1514,6 +1548,12 @@ LANES = {
         "peer_url": Q435_PEER_URL,
         "evidence": Q435_PEERS_EVIDENCE,
         "pack": Q435_PACK,                   # a NEW pack no sibling shares — a REAL fetch
+        # [2026-12-08 cf-161 D46 owner ruling, dated]: False — the lane boots by
+        # default again at replicas 1 ("set the scale for q435 to 1"). The boot byte
+        # that makes it survivable is the hyper-connection passthrough env
+        # (Q435_HC_WRITE_READ), not a change in posture: the sync brings the pod up,
+        # so this flag and D29_DEFAULT_REPLICAS move together, as every boot-state
+        # move does.
         # [2026-12-08 cf-161 D42, dated]: True — the park. The D40 owner boot-now
         # ruling (below, kept as the record) landed this lane at replicas 1 from
         # its LANDING COMMIT, the fleet's first commit to carry 1 by rule; the boot
@@ -1522,7 +1562,7 @@ LANES = {
         # exception closed itself and the lane rests like its seven siblings. Its
         # w7900 pool alternation with radiance-q27 and radiance-flash-tp1 is
         # unchanged law: whichever of the three goes UP, the other two rest.
-        "resting": True,
+        "resting": False,
     },
 }
 NEW_LANE_NAMES = tuple(LANES)
@@ -1558,7 +1598,19 @@ D29_DEFAULT_REPLICAS = {
                                  # lane identity MOVED here (the D29 law itself
                                  # is PRESERVED: exactly ONE 110+-class lane
                                  # boots by default; the five-zero shape holds)
-    Q435_APP_NAME: 0,            # [2026-12-08 cf-161 D42, dated]: 1 -> 0 — the PARK by owner
+    Q435_APP_NAME: 1,            # [2026-12-08 cf-161 D46 owner ruling, dated]: 0 -> 1 — the scale
+                                 # ruling "set the scale for q435 to 1". The park below is the record
+                                 # of the refusal that caused it, and that refusal (no gfx1100 kernel
+                                 # for the trunk op forms) closed at the 2.7.0 bump; what stopped the
+                                 # lane after the bump was the fused hyper-connection pin at LOAD, and
+                                 # the lane now authors the byte that runs that pair unfused
+                                 # (Q435_HC_WRITE_READ). The live release is already hand-scaled to 1
+                                 # and the Application has no automated syncPolicy, so this row is what
+                                 # removes the OutOfSync trap: the lane boots BY SYNC and the owner owes
+                                 # no scale act. The dict now holds TWO booted rows — the 110+-class
+                                 # depth lane and this small-class one — which is the shape the
+                                 # schedule law funds (120 + 24 + 22.60 = 166.60 of 172.65).
+                                 # [2026-12-08 cf-161 D42, dated]: 1 -> 0 — the PARK by owner
                                  # ruling, after the boot receipt (the loaded kernel libraries have no
                                  # gfx1100 row for this model's trunk op forms; RESEARCH ROUND 9). The
                                  # dict is back to its pre-D40 shape: exactly ONE booted row, and it is
@@ -1997,6 +2049,43 @@ ENV_DEFAULTED_BY_FLAG = {flag: (name, default) for name, (flag, default) in ENV_
 REJECTED_DTYPE_VALUE = K6_V4_TOKEN
 ENV_TO_FLAG = {**ENV_REQUIRED, **ENV_OPTIONAL,
                **{name: flag for name, (flag, _default) in ENV_DEFAULTED.items()}}
+# ENGINE PROCESS ENV (cf-161 D46): a name the engine reads out of its own process
+# environment with getenv, so the serve FORM renders no config flag for it and the
+# composed radiance.yaml carries no leaf for it. These keys are AUTHORED in a lane's
+# env list like any other entry, but they live outside ENV_TO_FLAG on purpose —
+# mapping one to a flag would state an option the engine does not have (2.7.0
+# docs/GUIDE.md:335 lists this switch as env only, and its option dump contains no
+# --hc-* name). The tuple is the value vocabulary the projection accepts; an
+# RADIANCE_* name outside this class stays the unmapped-env red the C03 leg charges.
+ENV_HC_WRITE_READ = ENV_PREFIX + "HC_WRITE_READ"
+ENV_PASSTHROUGH = {ENV_HC_WRITE_READ: ("0", "1")}
+assert not (set(ENV_PASSTHROUGH) & set(ENV_TO_FLAG)), (
+    "D46: an engine process env is also mapped to a config flag — one name cannot be "
+    "both channels, and this class exists exactly for the keys the FORM has no arm for"
+)
+
+# Which engine process env each lane authors. A lane with no entry runs the
+# engine's own default for every such switch. Joining is a ruling, and the C03
+# and C05 single-source legs compare this map against the rendered env.
+LANE_ENV_PASSTHROUGH = {
+    # [2026-12-08 cf-161 D46 owner ruling, dated]: the fused hyper-connection pair
+    # has no bf16 device row in the library this W7900 loads, so leaving the switch
+    # at its default parks the lane at LOAD (RESEARCH ROUND 13).
+    Q435_APP_NAME: {ENV_HC_WRITE_READ: Q435_HC_WRITE_READ},
+}
+
+
+def lane_env_passthrough(name: str) -> dict:
+    """The engine process env this lane authors — the names that reach the pod but
+    compose no config flag. Returns an empty dict for a lane that authors none.
+    A name missing from ENV_PASSTHROUGH is a contract gap, so it fails here."""
+    authored = dict(LANE_ENV_PASSTHROUGH.get(name, {}))
+    unknown = sorted(k for k in authored if k not in ENV_PASSTHROUGH)
+    assert not unknown, (
+        f"D46: {name} authors engine process env {unknown} outside the ENV_PASSTHROUGH class "
+        f"{sorted(ENV_PASSTHROUGH)} — widen the class before a lane can carry the name"
+    )
+    return authored
 # FORM-fixed: shipped by the wrapper itself, identical for every lane; a lane
 # that supplies one of these through env is a dual-channel edit and reddens.
 # [2026-11-feat-radiance-fp8v4-lane D-16 (2026-11-23 owner R2) — dated, the class
@@ -2011,7 +2100,7 @@ FORM_FIXED_FLAGS = {
 }
 
 
-def expected_env(profile: dict) -> dict:
+def expected_env(profile: dict, passthrough: dict | None = None) -> dict:
     """Project one ruled profile onto the ruled env contract: every non-FORM
     flag must have exactly one env name; FORM-fixed flags must carry their
     FORM value in the profile (a profile that re-prices a FORM flag is a
@@ -2019,7 +2108,14 @@ def expected_env(profile: dict) -> dict:
     equal to its shipped fallback projects NO env — the lane takes the fallback
     and authors nothing (so an existing lane's only projected line is the seqs
     move, and the new lane projects the dtype and no seqs), and only a value
-    that differs from the fallback becomes an env line."""
+    that differs from the fallback becomes an env line.
+
+    `passthrough` is the lane's engine process env (lane_env_passthrough): names
+    that reach the pod but compose no flag, so they are not keys of `profile`.
+    It is optional and an omitted or empty mapping projects nothing, which is
+    every lane that runs the engine defaults. A name here must be in
+    ENV_PASSTHROUGH, carry a value from that name's vocabulary, and not collide
+    with a flag-projected name — one value, one channel."""
     out = {}
     for flag, value in profile.items():
         if flag in FORM_FIXED_FLAGS:
@@ -2040,6 +2136,20 @@ def expected_env(profile: dict) -> dict:
             f"(hits {names}) — every non-FORM flag of every ruled profile must be env-fed"
         )
         out[names[0]] = str(value)
+    for env_name, value in (passthrough or {}).items():
+        assert env_name in ENV_PASSTHROUGH, (
+            f"D46: {env_name!r} is not an engine process env of the contract "
+            f"({sorted(ENV_PASSTHROUGH)}) — widen ENV_PASSTHROUGH before a lane carries it"
+        )
+        assert str(value) in ENV_PASSTHROUGH[env_name], (
+            f"D46: {env_name} carries {value!r}, want one of "
+            f"{list(ENV_PASSTHROUGH[env_name])} — the engine parses this switch itself"
+        )
+        assert env_name not in out and env_name not in ENV_TO_FLAG, (
+            f"D46: {env_name} is projected both as process env and through a flag — "
+            "one value must have one channel"
+        )
+        out[env_name] = str(value)
     return out
 
 

@@ -343,9 +343,15 @@ def test_d29_default_shape_boots_exactly_one_lane():
     # its boot receipt, so the small-class boot set is EMPTY. The arm keeps its
     # refusal power: it derives from D29_DEFAULT_REPLICAS and still reddens on any
     # small-class lane that boots by default, which is a ruling, never drift.]
-    assert small_booted == [], (
-        f"D29: booted small-class rows {small_booted}, want NONE since the [2026-12-08 cf-161 D42] "
-        "park closed the D40 boot-now exception — a small-class default-boot lane is a "
+    # [2026-12-08 cf-161 D46 owner ruling, dated: the set below is radiance-q435
+    # again — "set the scale for q435 to 1". The pin is the ruled SET, not a count,
+    # so a second small-class lane booting by default still reddens here, and
+    # booted above still derives from D29_DEFAULT_REPLICAS: a small-class lane at
+    # replicas 1 with no row in that table is drift and stays refused.]
+    assert small_booted == [R.Q435_APP_NAME], (
+        f"D29: booted small-class rows {small_booted}, want EXACTLY {[R.Q435_APP_NAME]} per the "
+        "[2026-12-08 cf-161 D46] owner scale ruling (the [2026-12-08 cf-161 D42] park that "
+        "emptied this set is the record between them) — a small-class default-boot lane is a "
         "ruling, never drift (every lane's boot state is DATA in D29_DEFAULT_REPLICAS)"
     )
 
@@ -616,7 +622,7 @@ def test_c05_lane_composes_its_transcribed_profile(name):
     (C03; the four earlier blocks landed with cf-160 C02) and the 2.x FORM has
     not landed (C02)."""
     comp = R.lane_composition(name)
-    want_env = R.expected_env(R.lane_profile(name))
+    want_env = R.expected_env(R.lane_profile(name), R.lane_env_passthrough(name))
     got_env = comp["env"]
     missing = {k: v for k, v in want_env.items() if got_env.get(k) != v}
     extra = {k: v for k, v in got_env.items() if k not in want_env}

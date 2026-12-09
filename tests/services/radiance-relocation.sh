@@ -250,7 +250,14 @@ TABLE = {
     # owner ruling on the boot receipt (no gfx1100 kernel for this model's trunk op
     # forms; RESEARCH ROUND 9). Same law, other direction: this row now binds the
     # resting ruling, so a scale-up that skips the ruling reddens here too.]
-    "radiance-q435": {"tp": "1", "claim": "1", "replicas": 0, "mem": ("24Gi", "40Gi"),
+    # [2026-12-08 cf-161 D46 owner ruling, dated: the cell re-pins 0 -> 1 — "set the
+    # scale for q435 to 1". The boot is safe because the lane also authors the
+    # engine process env that clears the LOAD-phase hyper-connection pin (RESEARCH
+    # ROUND 13), and the byte makes the already-hand-scaled live release permanent
+    # (no automated syncPolicy fights it, so the lane boots BY SYNC). The law is
+    # the same one the D40 and D42 riders bind: an unruled flip either way reddens
+    # here.]
+    "radiance-q435": {"tp": "1", "claim": "1", "replicas": 1, "mem": ("24Gi", "40Gi"),
                       "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600",
                       "ctx": "1048576"},
 }
@@ -285,7 +292,7 @@ for lane, want in TABLE.items():
                     "(the claim COUNT is the TP shape and never moved; the pool KEY is per-lane since "
                     "cf-161 C04: TP1 lanes ride the W7900 pool, TP2 lanes the R9700 pool)")
     if str(ctrl.get("replicas")) != str(want["replicas"]):
-        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} ([2026-12-05 D35]: long-context is the one 110+-class boot (i4r rests); [2026-12-08 D42]: q435 rests too — the park closed the D40 boot-now exception; the rest park)")
+        errs.append(f"{lane}: replicas {ctrl.get('replicas')!r}, want {want['replicas']} ([2026-12-05 D35]: long-context is the one 110+-class boot (i4r rests); [2026-12-08 D46]: q435 boots by rule again at 1 — the owner scale ruling reopened the D42 park; the rest park)")
     envs = {e.get("name"): str(e.get("value")) for e in cont.get("env") or []}
     if envs.get("RADIANCE_TP") != want["tp"]:
         errs.append(f"{lane}: RADIANCE_TP {envs.get('RADIANCE_TP')!r}, want {want['tp']!r}")
@@ -331,7 +338,10 @@ if want p4; then
   # [2026-12-07 cf-161 D39-B, dated: q27's cell is the ruled 20Gi/40Gi SPLIT —
   # the trio-scope amendment moves -tp2/-i4r the same way (DEV micro-lane); the
   # replicas law is D35's since (long-context boots). Display string only.]
-  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120, q435 24/40 per [2026-12-08 D40 owner option A]; replicas per [2026-12-05 D35] + [2026-12-08 D42]: long-context 1 (the one 110+-class boot), q435 0 (the [2026-12-08 D40] boot-now exception closed by the park — the row above pins its landing value as the D40 bracket records), the rest 0 — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
+  # [2026-12-08 cf-161 D46 owner ruling, dated: the display replicas truth is TWO
+  # booted rows again — long-context and q435. Display only; the p4 comparison
+  # reads the table above, which re-pinned with the ruling.]
+  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120, q435 24/40 per [2026-12-08 D40 owner option A]; replicas per [2026-12-05 D35] + [2026-12-08 D46]: long-context 1 (the one 110+-class boot), q435 1 (the [2026-12-08 D46] owner scale ruling — the second dated boot-now use of the resting-law yield, the D42 park between it and the D40 original is record), the rest 0 — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
 fi
 
 # --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----

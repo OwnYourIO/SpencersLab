@@ -1294,3 +1294,91 @@ MemAvailable >~100) + six-point PRE-LEG read.
   at spec 3 AFTER q27 is re-parked (one-card W7900 alternation). q27-v4-on-W7900 boot receipt stands
   (Q1: dense family clean on gfx1100; its ghq geometry gqa-6/bs16 has an unconditional row — the
   27b premise never touched any gap).
+
+## D46 (2026-12-08) — owner: hc_write_read off + q435 back to 1
+
+- **TWO OWNER RULINGS, ONE WAVE, both on the q435 lane** (`services/gpu/prod/values.yaml`,
+  `radiance-q435:` subtree). (1) Author `RADIANCE_HC_WRITE_READ: "0"` — the fused
+  hyper-connection pair is switched off. (2) `replicas` **0 -> 1** ("set the scale for
+  q435 to 1"). Everything else in this wave is the authority those two bytes imply.
+  `RESEARCH.md` ROUND 13 is the authority for the WHY; every file:line below is read
+  there at tag `v2.7.0`.
+- **What the spec-0 boot died on is a placement fault at LOAD, not a kernel hole.**
+  Four links, each source-read: (i) `qwen4exp` folds the previous connection's write
+  into the next read and at 2.7.0 declares that fused op with `mix = "bf16"` for a
+  bf16-mixer pack (`arch/common/rad_block_hc.h:422-446`; 2.6.0 gated the declare on
+  `!mix_e4m3`, so the op was never declared for this pack — the bump is the regression
+  surface); (ii) **libr3d — the library a gfx1100/W7900 loads — registers
+  `hc_write_read` only under its e4m3 geometry** (`libr3d/r3d_rows.cpp:1661-1665`
+  `cHcReadE4m3` / `C_IN("mix","e4m3")`, the row at :3237-3241 is the file's only
+  `hc_write_read`), while libr4d (RDNA4) carries `hc_write_read_bf16`
+  (`libr4d/r4d_rows.cpp:4351`); `libavx` gained the host row in 2.7.0
+  (`libavx/avx_registry.cpp:131`), so the op resolves **host-only**, and
+  `rad_op_declared` only asks whether any row for the NAME survives the device filter
+  — it cannot see "no row matches the declared geometry"; (iii) `resolve_sites` clears
+  `device_ok_` for every operand and `pin_mapped` marks those units `Tier::Mapped /
+  Site::Host` — "these bytes are never copied into a pool"
+  (`core/place/planner.cpp:298-330`), and the routing is placement-PROOF
+  (`mapped_unit()` `planner.h:313-315`, `pin_mapped` runs before `build_classes`/
+  `assign_*` at `planner.cpp:1264-1267`, `preplaced()` at `planner.h:89-91`); (iv)
+  `blk.N.ffn_hc_norm.weight` is declared F32 (`rad_block_hc.h:284-285`) and stored BF16,
+  so `w.widen` is true and `weight_file_direct()` is false (`rad_core.h:266-272`) —
+  and the mapped tier reads the container where the bytes lie, so
+  `core/engine_bringup.cpp:4802-4812` refuses with "'…' was placed on the mapped tier …
+  (widened at load)" and returns `RAD_E_STATE` ("called in the wrong phase"), exit 1,
+  about a second into LOAD. Byte arithmetic corroborates: 40 layers x 2 connections x
+  ~8.19 MiB ~= 0.64 GiB, and the print's mapped tier is 19.70 GiB minus the 19.07 GiB
+  n-gram table = 0.63 GiB.
+- **Why the authored "0" and not another lever.** Unsetting the switch runs the pair
+  UNFUSED through `hc_read_bf16` + `hc_write_bf16`, both of which libr3d does register,
+  so the operands keep a device site: **zero numerics change**, and ~0.64 GiB of hc
+  statics moves mapped -> VRAM (the KV plane gives up the difference; an unfundable
+  statics floor is a loud refusal, `core/mem/vram_budget.h:18-45`). `--placement`,
+  `--host-pool-mib` and `--ngram-placement` CANNOT move a preplaced unit (rejected on
+  source, ROUND 13 Q2); `RADIANCE_HC_QUANT_E4M3=1` would boot too but re-quantises the
+  mixing matrices, i.e. a served-numerics change — kept as a perf A/B, not a boot byte.
+  **PRECEDENT:** upstream #989's reporter runs this exact official container with
+  `RADIANCE_HC_WRITE_READ=0` on a 7900 XTX (RDNA3) at **142.9 tok/s short decode and
+  95.9 tok/s at 8K**, 18.53 GiB on card — their tree reaches the same state by having no
+  `hc_write_read` row at all, which is why the maintainer's note reads "needs no
+  `RADIANCE_HC_WRITE_READ=0` knob once #866's guard is in: the pair runs unfused".
+- **The key is PROCESS ENV, not a config flag — and that is a test-contract fact.**
+  The arch reads it with `getenv` (`arch/qwen4exp_fp8.cpp:321-324`), `docs/GUIDE.md:335`
+  documents it as an env switch, and 2.7.0's option dump contains NO `--hc-*` name, so
+  the chart's serve FORM has no arm to render and the composed `radiance.yaml` carries
+  no leaf (proven by render: the q435 composed config is byte-identical to its base
+  render and names no hc key; only the rendered container env grows). The lane's env
+  goes NINE -> TEN entries and its ABSENCES paragraph now says the absence logic does
+  NOT apply to this key: absent is the 2.7.0 default, the fused pair, the fault. The
+  suite's single-source env law reddens any `RADIANCE_*` name outside the contract, so
+  the wave adds the ENGINE-PROCESS-ENV class it needs: `ENV_PASSTHROUGH` (name -> value
+  vocabulary, asserted disjoint from `ENV_TO_FLAG`), `LANE_ENV_PASSTHROUGH`,
+  `lane_env_passthrough()`, `expected_env(profile, passthrough)`, and the new leg
+  `test_c03_engine_process_env_is_env_only`. No assertion was weakened: an unknown
+  `RADIANCE_*` name is still the unmapped red.
+- **`replicas` 0 -> 1: the byte makes the live truth permanent and the boot is BY SYNC.**
+  The running release is ALREADY hand-scaled to 1 and this Application carries no
+  automated `syncPolicy`, so git at 0 was an OutOfSync trap that the next manual sync
+  would have settled back down. With the byte at 1 the lane boots on the sync that
+  lands this PR and **the owner owes no scale act**. This is the SECOND dated boot-now
+  use of the resting-law yield (the first is D40's landing commit); D42's park stays as
+  the record between them and yields to this ruling again. Fleet census after the wave:
+  **TWO releases boot by default** — `radiance-long-context` (the one 110+-class boot)
+  and `radiance-q435` (the dated small-class boot-now) — and **SIX of EIGHT rest at 0**.
+  The W7900 alternation law is unchanged (`radiance-q27` and `radiance-flash-tp1` stay
+  at 0; at most one of the three is UP; the switch law and re-applying git over a
+  hand-scale both stand), and schedulability reads as before: 120 + 24 + 22.60 = 166.60
+  of 172.65 allocatable, cpu 24.94 of 28 with q27 resting.
+- **U-58 stays RE-OPENED, re-scoped (NOT closed).** The 2.7.1 wish-list now carries TWO
+  gaps for this card: the libr3d `attn_decode`/`attn_prefill` h128-gqa8-windowed i8 rows
+  (D45's re-scope) AND the libr3d `hc_write_read_bf16` row (this round's). Restoring the
+  drafter and the fused pair is therefore ONE future image bump at the chart's single
+  pin, moving `RADIANCE_NUM_SPECULATIVE_TOKENS` 0 -> 7 and retiring this hc byte in the
+  same wave. Nothing published after `v2.7.0` as of this ruling (ROUND 13 re-read of
+  commits/tags/issues: zero commits after the tag, no 2.7.1, no nightly channel).
+- **U-61 receipts OWED at this boot** (carried from D45, now due): the load line
+  ("`I model loaded`" / the mover+load lines), the `kv tiers:` lines, and the ready
+  line. The `I host-only ops:` line must be GONE and the mapped tier must read ~19.07
+  GiB (n-gram only) with VRAM statics up ~0.64 GiB — that pair of prints is this wave's
+  own proof. Once they land, `receipt_gate.py --gate` starts draining its eight designed
+  absences lane by lane.
