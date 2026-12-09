@@ -1,6 +1,6 @@
 ---
 name: container-creation
-description: Add custom-built container images to the SpencersLab repo. Use this skill whenever adding or editing an image under containers/, writing or reviewing a Dockerfile for this repo, publishing to ghcr.io/ownyourio or the instance's own Forgejo registry (same tag set), working with the tag-based build-containers Forgejo workflow, or renovate ARG pins for git-pinned build sources — even if the user doesn't name this skill directly.
+description: Add custom-built container images to the SpencersLab repo. Use this skill whenever adding or editing an image under containers/, writing or reviewing a Dockerfile for this repo, ordering layers or trimming image size, publishing to ghcr.io/ownyourio or the instance's own Forgejo registry (same tag set), working with the tag-based build-containers Forgejo workflow, or renovate ARG pins for git-pinned build sources — even if the user doesn't name this skill directly.
 ---
 
 # Container Creation (SpencersLab)
@@ -115,14 +115,19 @@ an `on:` filter.
       never counts commits: an empty commit list is not an empty range.
    Only strict DNS-safe names with a `Dockerfile` are accepted — the
    gate applies to every source, a dispatch's named list included.
-2. Builds `containers/<name>/Dockerfile` with plain `docker build`, with
-   the cell's own published `ghcr.io/ownyourio/<name>:main` imported as an
-   inline layer cache when that tag exists (a probe decides; the first fan
-   of a new image builds plain). Cells spread across the release's pods and
-   each pod's dind store starts empty, so the registry-side inline cache —
-   not the docker-data volume — is the cache a fan usually hits: unchanged
-   instructions keep their published digests and the fan uploads only the
-   layers it changed.
+2. Builds `containers/<name>/Dockerfile` with plain `docker build`; the release
+   build first imports the cell's own `<instance-host>/curatedforest/<name>:main`
+   as an inline layer cache (`--cache-from … --build-arg BUILDKIT_INLINE_CACHE=1`)
+   behind a `docker manifest inspect` probe: a probe miss (a fresh image, and the
+   PR lane always) builds plain, no cache bootstrap. Cells spread across the
+   release's pods and each pod's dind store starts empty, so this registry-side
+   cache is the one a fan hits — unchanged instructions keep their published
+   digests and only the changed layers re-upload. The source is the instance
+   registry, not ghcr, so the PULL rides the LAN instead of the lab's
+   ~0.66 MB/s WAN up that made a cold fan outlive its job ceiling. The cache
+   rides the published image's own config — no new tag, cache image, retention or
+   ledger surface — and the probe reads through the `forge-push` login the belt
+   step established, host derived in-workflow: no URL literal, no new credential.
 3. **On a main/dispatch build with `prod` in `ROLE`** it pushes three tags
    — `:yy.mm.N`, `:latest`, `:main` — to **both** registries,
    `ghcr.io/ownyourio/<name>` and `<instance-host>/curatedforest/<name>`:
@@ -194,7 +199,10 @@ There is nothing to bump and nothing to tag by hand.
 ## Dockerfile conventions
 
 Look at `containers/traefik-mqtt-allowlist/Dockerfile` and
-`containers/brother-ptouch-automation/Dockerfile` as reference implementations.
+`containers/brother-ptouch-automation/Dockerfile` as reference implementations,
+and `containers/coder-workspace/Dockerfile` (plan
+`.agents/plans/2026-12-08-perf-coder-workspace-slim-cache.md`) as the worked
+example: a large multi-tool image whose layer order and prunes were measured.
 
 ### Base image
 
@@ -237,6 +245,47 @@ USER app
 EXPOSE 8080
 ENTRYPOINT ["python3", "-u", "/app/main.py"]
 ```
+
+That order is a **measurement**, not a category list: a changed instruction and
+everything below it re-runs, and the fan re-uploads every layer that re-ships,
+so the most-frequently-changed content goes last. Census first — `git log -p`
+over the Dockerfile's own history for `+ARG` edits per pin, `git log` per
+build-context file — then break the ties on upstream cadence, never on size. A
+tiny file can dominate: `coder-workspace`'s 7 KB `workspace-startup.sh` COPY was
+its directory's most-edited input (5 script commits against 3+2 npm pin edits)
+and sat above 275 MB of npm layers, so a script-only fan re-shipped 275 MB;
+moved to the last content layer, it re-ships 7 KB. Pin the order with a suite
+criterion so a reshuffle reddens — `tests/coder-workspace/image-structure.sh`
+criterion 8 asserts download `RUN`s < each npm `RUN` < the startup `COPY`, with
+the COPY the last content instruction.
+
+### Multi-platform binary bloat
+
+An npm global that ships a native binary installs every platform package npm
+resolves for it, and npm's `os`/`cpu` filter cannot separate glibc from musl:
+`@opencode/cli` carried four copies of its 272 MB binary in one layer — three
+under `node_modules` plus the postinstall copy, 60% of the image. Remove the
+non-runtime shards after the install (the CLI's whole `node_modules` tree once
+its postinstall has copied the binary out, or a
+`win32`/`darwin`/`freebsd`/`*-musl`/`arm*` name-pattern prune where the tree is
+needed) and put the version assert **after** the prune: the build then
+self-proves the CLI resolves from the copy, and a layout change dies on the PR
+lane. One npm `RUN` per CLI keeps a renovate bump to its own ~125 MB layer
+instead of one shared 644 MB one. Executed idiom:
+`references/image-size-and-cache.md`.
+
+### Measuring a published image
+
+Read the cost off the registry before re-ordering or pruning — no daemon needed,
+and an agent session has none. The pull-scoped token flow under "Consuming the
+image from a Helm chart" also answers `/v2/ownyourio/<name>/manifests/<tag>`: the
+index names the platform children, a child manifest gives `.layers[].size`
+(compressed — sum for the image size), and its config blob's `.history[]` minus
+the `empty_layer` entries names the instruction behind each layer. Size table
+plus bump census is one argument: this read put 60% of `coder-workspace` in one
+npm layer. Measure a `:yy.mm.N`, not the rolling `latest`; the instance registry
+mirrors the tags and answers anonymously, so the read rides the LAN. Commands:
+`references/image-size-and-cache.md`.
 
 ### Non-root user
 
@@ -320,6 +369,10 @@ to keep layers small.
   a zero-binary mechanism (`ADD <url>`; digest-pinned `COPY --from` tool
   image, the forgejo-runner idiom). The dotnet `runtime:10.0` base
   carries neither (cf-133 incident 2, 2026-11-27, exit 127).
+- ❌ Layer order assumed instead of censused — a small file edited daily above
+  a large one edited never re-ships the bulk on every edit (Layer ordering).
+- ❌ An npm global's platform packages left in the image — glibc/musl and
+  win32/darwin copies of one binary (Multi-platform binary bloat).
 
 ## Consuming the image from a Helm chart
 
