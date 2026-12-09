@@ -208,6 +208,18 @@ entries:
   actualbudget:
   - apiVersion: v2
     appVersion: 26.7.0
+    created: "2026-12-09T11:01:59.445383092Z"
+    dependencies:
+    - name: app-template
+      repository: https://bjw-s-labs.github.io/helm-charts/
+      version: 5.0.1
+    digest: e106a50b57d599b900d6ee644b0872bbaa9528806ce57dbec4fc79f7afffed87
+    name: actualbudget
+    urls:
+    - https://github.com/OwnYourIO/SpencersLab/releases/download/actualbudget-2026.12.19/actualbudget-2026.12.19.tgz
+    version: 2026.12.19
+  - apiVersion: v2
+    appVersion: 26.7.0
     created: "2026-12-03T17:28:04.376555683Z"
     dependencies:
     - name: app-template
@@ -21855,4 +21867,4 @@ entries:
     urls:
     - https://github.com/OwnYourIO/SpencersLab/releases/download/zigbee2mqtt-1.0.1/zigbee2mqtt-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-09T06:55:16.501402901Z"
+generated: "2026-12-09T11:01:59.447172678Z"
