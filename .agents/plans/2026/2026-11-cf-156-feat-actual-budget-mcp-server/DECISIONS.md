@@ -659,3 +659,268 @@ secret-actualbudget-sso.yaml` and is rendered by the **base `home` Application**
   diff-empty legs + the generated-not-literal leg), the s5/s6 re-pin spec for a
   fresh Test Writing session, and F4 gated on the MCP container's first
   post-sync logs.
+
+## 2026-12-06 — resume: two-tier ruling, the scout's live findings, and the pin freeze
+
+- **Owner scope ruling (resume):** the budget MCP gets a SECOND privilege tier — a
+  `wuulf-budget-admin` hivetools entry with `--enable-write` — and BOTH tiers get
+  registered as OpenChamber clients. Owner decisions: **share one bearer token across
+  the tiers** (homeassistant precedent; the tier boundary is the flag, not the token),
+  and the client registration is worked by an **agent-dev-local** session (this
+  coordinator session is denied every external-path write post-compaction).
+- **F4 settles inverted (scout, live cluster reads).** The read-only tier is Ready and
+  its public route answers 401, but it has NEVER authenticated: the container's startup
+  warning proves `ACTUAL_SESSION_TOKEN` arrives EMPTY — the Bitwarden LOGIN item
+  `29e97ab5` (actualbudget-mcp-key) has a blank `password` field (owner leg: mint the
+  Actual API key and paste it). The version-mismatch premise was wrong in both
+  directions: the live server is **26.10.0** (not 26.12.x) and the image pins
+  `@actual-app/api` EXACTLY 26.10.0 — they match today.
+- **Pin freeze ruling (binding for C05/C06):** the Actual server stays `26.10.0@sha256:24645e97`
+  and the MCP image stays `v1.15.1`. 26.12.0 published 2026-12-01 (the key-minting
+  enabler) but v1.15.1 still pins the SDK at 26.10.0 with no self-heal, so any server
+  move waits for the agent-research OQ-F verdict (26.10-SDK vs 26.12 server beyond the
+  key route; any newer release carrying a 26.12 SDK). No agent bumps either pin
+  speculatively.
+- **Ship-now ruling (OQ-B):** C05/C06 land ungated by the credential fix — values-only,
+  harms nothing, and the post-credential smoke needs the admin tier already deployed.
+- **The duplicate live server is a real hazard, retired by owner act.** `mcp-actual-budget`
+  (pre-rename) still runs live, sharing `home-wuulf-budget-mcp-data` with the new pod —
+  two writers on one RWO sync cache is the class the scout rules UNSAFE (torn state; the
+  CRDT sync position must belong to one client). It survives because `home-hivetools`
+  was never synced with prune (no automated syncPolicy). Retirement = a prune-enabled
+  ArgoCD sync (owner); C05 must NOT touch it from git beyond what already prunes.
+- **Admin-tier shape (per scout verdicts):** emptyDir `/data` (a second chart-PVC would
+  mean a chart + sentinel change for a disposable client cache; ACTUAL_DATA_DIR is
+  cache, the CRDT log is server-side); `ACTUAL_SYNC_TTL_MS: "0"` on the admin tier for
+  read-after-write (separate caches leave the read tier up to one TTL behind — default
+  60s stands on readonly); identical two-secret triples on both entries = what "shares
+  the bearer" means; the ingress path is `/wuulf-budget-admin` and the proxy Service
+  port is **8080, not 3000** (`references/mcp-servers.md:80` `<mcpPort>` is wrong —
+  separate skill fix, deferred).
+- **Client-config facts that bind C06:** `oauth: false` is REQUIRED (the server 404s the
+  OIDC discovery route); `{file:}` interpolation beats `{env:}` because a missing
+  source silently becomes an EMPTY string — a permanent 401 with no config error; the
+  token file lives outside the repo (`~/.config/opencode/secrets/`, never committed);
+  never reuse the names `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` in the
+  project config (project entries REPLACE same-named global objects wholesale). The
+  fleet-table row goes in `.rulesync/rules/overview.md` + `rulesync generate`, never a
+  hand-edit of AGENTS.md.
+- **OQ-C stays open by design:** whether the ToolHive proxy forwards a client
+  `Authorization` header is unproven; one authenticated call through the public URL
+  after the credentials land settles it. If the header is stripped, no bearer'd client
+  can connect and the answer is OIDC, not a different token.
+- **Takeover recorded:** this session's first registration (f8ba71ae) was superseded by
+  a now-dead spawn from the main checkout; owner answered the sanctioned question YES and
+  the run continues under d18ab5c0 (full lineage in STATE.json `resume_2026_12_06`).
+
+## 2026-12-06 — OQ-F lands: pin-freeze re-ruled to staged-proof, owner sequence rewritten
+
+- **The freeze's release condition is unattainable, so it was re-ruled, not relaxed.**
+  Research (RESEARCH.md [F1]-[F37]) proves no `s-stefanov/actual-mcp` release carries a
+  26.12+ SDK — v1.15.1 is newest on GitHub, Docker Hub and npm, HEAD still pins 26.10.0
+  exactly, and the bump is an open unmerged PR (#272). The 2026-12-06 freeze ("stay on
+  26.10.0 pending research") would therefore block the ticket forever if read literally.
+  Re-ruled to: **proceed only through the staged proof** — throwaway 26.12 server + an
+  imported copy of the wuulf budget, mint a real key there, run the pinned v1.15.1 image
+  through the T1-T9 battery — then merge the pin move, then mint the live key. Still:
+  no agent bumps any pin; every move is owner-executed.
+- **Why the move is safe in the direction we need:** upstream states older clients
+  against newer servers is supported (identical text at the v26.10.0 tag), migrations are
+  CI-enforced additive-only, the sync format header is unchanged and never server-gated,
+  and unknown migrations are "safe to open" with newer messages deferred, not fatal.
+- **Sequencing consequence (binding):** API keys cannot exist on 26.10.0 at all (no key
+  module at the tag), so **P5 (paste the key) is impossible until the server moves** —
+  the owner order is now P6 (prune-sync) → staged 26.12 proof → merge pin → P5 → canary.
+  Key-mint hazard re-confirmed: `enableOpenID`/`disableOpenID` toggles DELETE all API
+  keys (disable also deletes SSO users) — re-mint after any such toggle; pod restarts
+  never wipe.
+- **Open owner ruling (OQ-F-6):** the Actual server pin is chart-level, mirrored by the
+  umbrella — a Renovate bump moves `home-actualbudget`, `bri-budget` AND `wuulf-budget`
+  together; a wuulf-only move means hand-writing the umbrella/chart tag (convention
+  violation, named as such). Owner's call, recorded as a prerequisite, not made here.
+- **Interim credential path closed on evidence:** `ACTUAL_PASSWORD` cannot work on this
+  instance (`/account/login` routes on the active auth row — openid active means no
+  token; `loginWithPassword` requires a password row a fresh OIDC bootstrap lacks). The
+  browser-minted session token remains the excluded class it already was.
+- **Watch item, recorded so nobody builds around it:** upstream PR #281 may close the
+  "statement-lock is UI-only" gap; check it before any custom reconcile-code plan.
+
+## 2026-12-07 — owner ruling: C06 registers in the PROJECT config, not the machine fleet
+
+- **Owner's words:** *"ok, to be clear, this needs to go in the project opencode config,
+  not machine"* — the two MCP client entries land in `.opencode/opencode.jsonc`
+  (version-controlled, this repo's sessions only), read as **wave-5 approval with this
+  revision** (the approval was confirmed again next to the takeover question). The
+  machine-local `~/.config/opencode/opencode.json` is NOT touched.
+- **Consequences (all simplifications):** C06 becomes fully repo-side — dev-local works
+  entirely inside the worktree, no external-path permission needed, the registration is
+  committed and reviewed like any other change. Scope fact stated plainly: budget MCP
+  access then exists **only for sessions in this project**, by the owner's choice.
+- **The scout's "never reuse the names in the project config" warning is moot here** —
+  it guards against a project entry silently REPLACING a same-named global one; no
+  global `readonly-home-wuulf-budget`/`admin-home-wuulf-budget` exists, so nothing is
+  shadowed. The `{file:}` bearer indirection is UNCHANGED (an absolute `~`-path resolves
+  identically from project config; the secret file stays outside the repo — a committed
+  token would violate the secrets hard rule).
+- **Scope-description drift named:** AGENTS.md (generated) describes the project config
+  as "the dev-cluster MCP servers". C06 therefore also updates the rules-source
+  description + fleet table (`.rulesync/rules/overview.md` → `rulesync generate`) to
+  state the file now also carries the two home-cluster bearer'd budget servers.
+- **Test consequence:** the project config is now a REVIEWED ARTIFACT — the suite gains
+  a C06-scoped section asserting the two entries' shape (names, urls, `oauth: false`,
+  `headers.Authorization` uses `{file:}`, zero raw token bytes in git). Designed-reds
+  from the not-yet-implemented later chunk follow the C02 precedent (verdict-scope
+  wording, never a weakened check).
+
+## 2026-12-06 — C05/C06 replan authoring (agent-plan): the wave-5 chunk shapes
+
+The resume scope (two-tier ruling + both-tier client registration, verbatim rulings and
+the scout's live findings in the section above and STATE.json `resume_2026_12_06` /
+`explore_2026_12_06`) is folded into the plan of record IN PLACE as wave 5 — no second
+plan file. The chunk-authoring decisions made here (the scope rulings themselves are
+NOT re-decided, only their execution shape):
+
+- **Two chunks, not one and not three.** C05 (repo: admin entry + suite re-pin, one
+  coordinator commit after review) and C06 (machine-local client registration + the
+  repo fleet-table leg). REJECTED: folding C06 into C05 — different executor
+  (`agent-dev-local` per owner ruling), different write surface (machine-local vs
+  git-tracked), different commit target; REJECTED: a third chunk for the suite re-pin —
+  the established precedent rides the test re-pin inside the chunk it pins, authored by
+  a FRESH Test Writing session before that chunk's dev (C03/C04 pattern). C05 ∥ C06 run
+  in parallel: disjoint file sets, and C06's ACs are config-parse + catalog presence,
+  not reachability — only the authenticated smoke waits for C05's sync + P5.
+- **Admin `/data` = emptyDir, decided at record level** (per the scout verdict, echoed
+  in the resume section above): the chart names its MCP PVC per release, so a second
+  PVC means a chart template + a fourth sentinel + a custom-values mirror — a
+  chart/sentinel change for a disposable client cache (durable state = the server-side
+  CRDT log). Consequences owned: per-start re-download on the admin tier, and an
+  encrypted budget could never skip password re-entry there (OQ-E; wuulf's encryption
+  state unobserved). The readonly tier's PVC claim stays untouched.
+- **`ACTUAL_SYNC_TTL_MS: "0"` on the admin tier only** (the coord decision carried from
+  `explore_2026_12_06`): read-after-write where it matters; the 60 s default stands on
+  readonly, so the readonly tier may trail admin writes by up to one TTL — the designed
+  drift, recorded as a Risk, not a bug.
+- **Suite polarity is per-entry from C05 on:** the global `--enable-write`-absent leg
+  becomes absent-on-readonly / present-on-admin; images compared by EQUALITY + FORMAT,
+  never a tag literal (the 0.4.2 lesson generalized to the second entry); **s6 frozen**
+  — the chart `bitwardenIds` stays exactly three sentinels because the admin tier
+  consumes the EXISTING Secret objects (the identical two triples ARE the shared-bearer
+  design); s7 extends to both keys; the bri/umbrella byte-parity legs untouched.
+- **Prerequisite 4 re-status (correction, history kept):** its 2026-11-26 SATISFIED
+  covered the ITEM MINT; the scout proved the item's `password` field EMPTY (the
+  container's startup warning is the evidence — zero tool calls ever reached Actual).
+  The credential leg re-opens as **P5**, paired with **P6** (prune-enabled sync retiring
+  the live duplicate `mcp-actual-budget` — two writers on the shared RWO cache is the
+  UNSAFE class the moment credentials exist, hence the ORDER: **P6 before P5**).
+- **F4 is RESOLVED, inverted** (pointer added at the follow-ups item; the original text
+  kept): the version-mismatch premise was wrong in both directions — live server
+  26.10.0, image SDK pin exactly 26.10.0, they match today; the blocker was the empty
+  credential. The pin question moved to OQ-F under the pin freeze (server 26.10.0 +
+  image v1.15.1 — no agent bumps speculatively).
+- **The `# oidc:` marker goes on BOTH entries** (admin: required by the platform shape;
+  readonly: retires the carried deferred nit F2 from the 2026-11-25 final review). YAML
+  values comments do not render, so the readonly render stays byte-identical — the
+  C05 render AC says so explicitly to make the nit-fix provably inert.
+- **C06 token discipline (binding for the dev):** the bearer NEVER transits chat — the
+  dev creates `~/.config/opencode/secrets/` (700) + a placeholder file (600) if absent
+  and instructs the owner to paste from Bitwarden; `{file:}` interpolation beats
+  `{env:}` (a missing source silently becomes an empty string = a permanent 401; a file
+  at least has checkable presence + mode). `oauth: false` REQUIRED (server 404s the OIDC
+  discovery). The two client names stay RESERVED for the machine-global config —
+  reusing them in `.opencode/opencode.jsonc` would wholesale-replace the global entries.
+- **Scout artifact routing:** the scout's verbatim EXPLORE section is appended to
+  `EXPLORE.md` by the COORDINATOR (the registered holder) at/before the C05 dev launch —
+  a scout holds no card row and its own append was firewall-denied (FRICTION 2026-12-06;
+  the C02 lesson: no brief may demand a write the target role cannot do).
+- **Model routing for wave 5:** subagent launches ride
+  `gpu-ai/qwen3.8-flash-next-radiance-long-context` (the served radiance-flash row per
+  the STATE.json `model_catalog_drift` record — the owner's 2026-11-30 radiance-flash
+  ruling honored through the served variant; if the catalog churns again, report, don't
+  silently re-route).
+
+## 2026-12-07 — C05 review round: APPROVED round 1; readonly entry raw-byte-identical is cmp-provable
+
+- **The tier boundary is exactly the flag — proven by executing the mutation, not by
+  reading the suite.** Removing `--enable-write` from the ADMIN entry fires EXACTLY ONE
+  red ('admin tier lacks --enable-write [C05 AC1]'); the per-entry pairing legs
+  (`mcp_server_arg_for_app`) make flag polarity mechanically checked in both directions.
+  C06's dev needs no re-derivation of this property.
+- **`grep -c persistentVolumeClaim` over the whole rendered admin doc == 0** is the
+  strongest no-PVC shape proof (the entry has NO volumes stanza of its own — the chart
+  carries the emptyDir `mcp-data` at /data); the suite enforces the repo-side half
+  (no `claimName:` in the VALUES block) which is exactly the half this repo owns.
+- **Readonly untouchedness is cmp-grade**: the rendered `MCPServer/mcp-wuulf-budget`
+  doc (184 lines) is byte-identical pre/post C05 — this is the AC6 invariant any future
+  edit of the hivetools block must re-prove (git baseline + cmp, not visual diff).
+- **The admin ingress path is service-port 8080** (`mcp-mcp-wuulf-budget-admin-proxy`),
+  the per-app proxy service — NOT mcpPort 9609; the chart derives it (proven for the
+  readonly twin by the s2 legs and re-confirmed on the render).
+
+## 2026-12-07 — C07 replan authoring (agent-plan): the wave-6 credential-free fold
+
+The owner ruling (STATE `resume_2026_12_07_wave6`, verbatim: "That's not how this is
+supposed to work. Credentials go in the MCP server" + DROP CLIENT AUTH NOW) is binding
+and not re-litigated. The chunk-authoring decisions (execution shape only):
+
+- **ONE M chunk, C07 (wave 6, depends C01–C06), fully repo-side.** C06's project-config
+  placement made every touched byte a git-tracked artifact, so the retirement is one
+  reviewable commit: values args/secrets + the bearer-trio deletion + the jsonc
+  sibling-shape reduce + the four records legs + the suite re-pin (FRESH Test Writing
+  session first, C02/C05 precedent — C07 being the LAST chunk, no designed-reds remain
+  after it, the suite ends 0-fail). REJECTED: keeping the bearer ExternalSecret chain
+  "parked" (template + sentinel + UUID) in case auth returns — the C04 dead-config
+  lesson is explicit (dead config misled a whole round once); if OIDC ever lands it
+  creates its own wiring, and the `# oidc:` markers are the grep the ruling names.
+  REJECTED: splitting values-flip and plumbing-deletion into two chunks — landing the
+  values flip alone is fine but landing the deletion alone recreates the C03
+  sentinel/sync-error class, and a split review surface buys nothing here.
+- **Evidence correction against the resume shorthand (grounded, recorded):** the resume
+  summary says "the bearer template carried the ONE repo directive — its deletion
+  removes that directive too; directive count 1->0". The tree says otherwise: the
+  single repo-wide `aislop-ignore-next-line` sits on
+  `charts/actualbudget/templates/secret-actualbudget-sso-release.yaml:24` (the SSO
+  template, C04-era, NOT deleted by C07); `secret-actualbudget-mcp-bearer.yaml` carries
+  no directive (grep-verified 2026-12-07), and the suite has no directive-count leg.
+  So the post-C07 count stays exactly **1**, and C07's ACs + an optional new hygiene
+  pin say so. The suite's bearer hygiene legs still all flip to zero-hit (the
+  `--enable-bearer`/`mcp-bearer`/`BEARER_TOKEN`/bearer-UUID sweep).
+- **P7 RETIRED (history kept at the Prerequisite, struck through).** No token file, no
+  owner paste, nothing created under `~/.config/opencode/secrets/`. The bearer
+  Bitwarden item (075f18ca) becomes UNREFERENCED — archiving is owner-only; agents
+  never touch the vault. **OQ-C is MOOT/RETIRED** (no client header exists for the
+  proxy to forward or strip); the smoke becomes an unauthenticated `tools/list` and a
+  401 post-C07 means regression, not design.
+- **Security posture recorded honestly (owner decision):** post-C07 the endpoints are
+  unauthenticated at the MCP layer — the identical posture of every other ToolHive
+  server on the platform; remaining defense = the server-side Actual budget-scoped key
+  (P5: full read+write within the wuulf file, no read/write axis, no other budget
+  reachable), the absent proxy-remote exposure, and which client name a session is
+  granted. Plan Risks carries the paragraph verbatim-in-substance; reviews must treat
+  it as ruled, not as a finding.
+- **Same-sync prune is safe BY THE SAME CHANGE, with one transient named:** the pod env
+  stops referencing the bearer Secret in the same commit the ES template + sentinel +
+  UUID disappear; `deletionPolicy: Delete` retires the derived Secret; bri/umbrella
+  render nothing either way (gate-closed — the deleted template never rendered for
+  them, and their render-parity legs (bri md5 `109d542e…`, umbrella object-set) prove
+  it). Residual window recorded as a Risk: the chart app and the hivetools app sync
+  independently; a pod restart between the ES prune and the MCPServer update can brief
+  `CreateContainerConfigError` until both settle — the C04 envFrom-flip class,
+  self-healing, zero data risk.
+- **Suite re-pin is INVERSIONS of the waves-5 legs, not new surface:** s5 args
+  polarity (`--enable-bearer` presence -> absence; exact per-entry arg lists),
+  exactly-ONE secret per entry (byte-equal single triple — the shared-KEY design
+  replaces the shared-bearer wording), the bearer `moved_shape` leg flips to
+  must-not-exist (the C03 gone-old-files pattern), s6 chart sentinel set 3->2
+  (count-based) + per-app block exactly the two keys + the dead-config check extends
+  to the bearer UUID anywhere in custom-values, the stale sweep gains the bearer family
+  (`--enable-bearer`, `mcp-bearer`, `BEARER_TOKEN`, `075f18ca-…`), s8 client legs
+  invert to sibling key-set equality (`{type,url,disabled,timeout}` exactly — `oauth`
+  or `headers` present FAILS) and the Bearer-occurrence leg inverts to zero
+  occurrences across the three C06/C07 files, records legs re-word to the
+  credential-free description. Bri/umbrella/sentinel-parity and the OIDC/gate legs
+  untouched.
+- **Pin path untouched:** C07 touches no pin; P5/P6/OQ-F-6 and the staged-proof
+  sequence (T1–T6 → merge → P5 → canary) stand as written in the Pin-freeze fold.
+- **Wave-5 wording preserved as history:** the C05/C06 chunk files, their table rows,
+  Commands blocks and the F4/OQ-F folds stay byte-untouched (done chunks); C07's
+  edits are additive folds, exactly as waves 3–5 handled their predecessors.

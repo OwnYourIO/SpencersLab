@@ -14,7 +14,6 @@ sso:
   perReleaseSecret: false
 bitwardenIds:
   actualbudget-mcp-key: OVERRIDE_VIA_CUSTOM_VALUES
-  actualbudget-mcp-bearer: OVERRIDE_VIA_CUSTOM_VALUES
   actualbudget-sso-secret: OVERRIDE_VIA_CUSTOM_VALUES
 app-template:
   global:

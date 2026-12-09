@@ -74,7 +74,11 @@ container images (`containers/`). **ArgoCD applies everything — never
   — rulesync does not own them.
 - `.opencode/opencode.jsonc` — version-controlled OpenCode project config,
   the "dev" half of the agent tool config: the dev-cluster MCP servers
-  (`mcp.dev.scifi.farm`), the gpu-ai provider (this repo's llama endpoint,
+  (`mcp.dev.scifi.farm`) plus the two credential-free home-cluster Actual
+  Budget MCP servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`,
+  project-scoped — budget access exists only in this repo's sessions; no client
+  credential, server-side auth only),
+  the gpu-ai provider (this repo's llama endpoint,
   `llama.spencerslab.com`, served by the **gpu** cluster's llama-swap since
   cf-160, 2026-11-28: the radiance fleet relocated with the GPU VM, batched
   Q7 made this the SOLE public inference host and retired `llama-moe`
@@ -476,8 +480,12 @@ detail:
 Servers are split across two places. The regular fleet lives in the
 machine-local global config (`~/.config/opencode/opencode.json`, NOT
 version-controlled) — visible to every project. The 6 dev-cluster servers
-(`mcp.dev.scifi.farm`) are project-local in `.opencode/opencode.jsonc`
-(version-controlled); this repo sees the full fleet because project config
+(`mcp.dev.scifi.farm`) and the two credential-free home-cluster Actual Budget
+servers (`readonly-home-wuulf-budget` / `admin-home-wuulf-budget`, over the
+home public ingress, no client credential — server-side auth only) are
+project-local in `.opencode/opencode.jsonc`
+(version-controlled), so budget MCP access exists only in this repo's
+sessions; this repo sees the full fleet because project config
 merges over global. Dev-cluster server changes flow through this repo's
 normal branch→merge flow; regular-fleet changes are machine-local edits —
 record them in this repo's AGENTS.md table in the same change.
@@ -517,6 +525,7 @@ The coord family (all six variants) additionally carry the tier-less `global-*` 
 | `readonly-global-homeassistant` | Only for Home Assistant work (`charts/home-assistant`, zigbee2mqtt, music-assistant, or the live HA instance) — inspection |
 | `admin-global-homeassistant` | Home Assistant changes (automations, entities, service calls) |
 | `readonly-global-wekan` / `admin-global-wekan` | WeKan boards/cards — readonly for inspection, admin for card mutations |
+| `readonly-home-wuulf-budget` / `admin-home-wuulf-budget` | Actual Budget (wuulf) MCP over the home public ingress `mcp.home-lab.spencerslab.com/wuulf-budget{,-admin}/mcp` — readonly tier inspects, admin tier writes (server-side `--enable-write`); no client credential — unauthenticated at the MCP layer (platform-standard; sign-in path is platform Keycloak OIDC), credentials server-side only; project-scoped (in `.opencode/opencode.jsonc`, not the machine fleet) |
 | `dev-<service>` (playwright, renovate, searxng, boards) | Dev-cluster utility MCPs over the public ingress `mcp.dev.scifi.farm/<name>/mcp`; tier-less, allowed to pipeline agents via a `dev*` allow rule |
 
 **Keep these lists current:** when a task uses a skill or MCP server not listed
@@ -548,7 +557,8 @@ change.
   `rulesync generate`; edit the sources in `.rulesync/` (rules, subagents,
   commands, skills) and regenerate instead. `rulesync.jsonc` keeps the
   MCP/permissions/hooks features OFF — the repo's MCP config (dev-cluster
-  servers, gpu-ai provider) and repo permissions stay hand-managed in
+  servers, the two credential-free home-cluster Actual Budget servers, gpu-ai
+  provider) and repo permissions stay hand-managed in
   `.opencode/opencode.jsonc`; the regular MCP fleet lives outside the repo
   in the machine-global config. Never run
   `rulesync gitignore` here (it would gitignore `AGENTS.md`).

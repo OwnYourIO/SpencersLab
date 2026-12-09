@@ -80,6 +80,35 @@
           "catalog": 60000,
           "execution": 60000
         }
+      },
+      // Actual Budget (wuulf) MCP, both tiers (cf-156) — project-scoped by
+      // owner ruling: budget access exists only for this project's sessions,
+      // not for the machine fleet. Neither entry carries a client credential
+      // (owner ruling 2026-12-07: credentials go in the MCP server), so the
+      // endpoints sit at the platform fleet posture — unauthenticated at the
+      // MCP layer, like every other ToolHive server here. The one credential
+      // is the server-side budget-scoped Actual key, and the tier boundary is
+      // the server's --enable-write flag, not anything a client sends.
+      // Sign-in, if it lands, is platform Keycloak OIDC: uncomment the
+      // # oidc: marker blocks on the two hivetools entries in
+      // services/home/prod/values.yaml.
+      "readonly-home-wuulf-budget": {
+        "type": "remote",
+        "url": "https://mcp.home-lab.spencerslab.com/wuulf-budget/mcp",
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 60000
+        }
+      },
+      "admin-home-wuulf-budget": {
+        "type": "remote",
+        "url": "https://mcp.home-lab.spencerslab.com/wuulf-budget-admin/mcp",
+        "disabled": false,
+        "timeout": {
+          "catalog": 60000,
+          "execution": 60000
+        }
       }
     }
   },

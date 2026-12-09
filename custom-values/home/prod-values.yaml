@@ -39,7 +39,6 @@ wuulf-budget:
     # the top-level bitwardenIds map is not in that pipeline — so the MCP
     # credential UUIDs live here; a top-level copy would be dead config.
     actualbudget-mcp-key: 29e97ab5-db7f-4214-affd-b50e0032788d
-    actualbudget-mcp-bearer: 075f18ca-a137-415a-9296-b50e0033589c
 
 actualbudget:
   bitwardenIds:

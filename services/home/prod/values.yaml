@@ -1191,23 +1191,29 @@ hivetools:
         bitwardenIdKey: mcp-pg-paperless
         database: paperless
   mcp:
+    # Neither budget tier authenticates at the MCP endpoint (owner ruling
+    # 2026-12-07: credentials go in the MCP server). That is the platform
+    # posture — every other ToolHive server here is credential-free too. The
+    # one credential is server-side: the budget-scoped Actual key, Bitwarden ->
+    # ExternalSecret -> ACTUAL_SESSION_TOKEN, and it caps the blast radius
+    # inside the wuulf file. Sign-in, if it ever lands, is the platform
+    # Keycloak OIDC the commented block below re-enables.
     wuulf-budget:
       enabled: true
       image: sstefanov/actual-mcp:v1.15.1
       transport: streamable-http
       mcpPort: 3000
+      # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
+      # oidc:
+      #   audience: wuulf-budget
       args:
         - --sse
-        - --enable-bearer
       env:
         - name: ACTUAL_SERVER_URL
           value: "http://home-wuulf-budget.default.svc:5006"
         - name: ACTUAL_DATA_DIR
           value: "/data"
       secrets:
-        - name: home-wuulf-budget-mcp-bearer
-          key: BEARER_TOKEN
-          targetEnvName: BEARER_TOKEN
         - name: home-wuulf-budget-mcp-key
           key: ACTUAL_SESSION_TOKEN
           targetEnvName: ACTUAL_SESSION_TOKEN
@@ -1239,6 +1245,58 @@ hivetools:
             - name: actual-budget-mcp-data
               persistentVolumeClaim:
                 claimName: home-wuulf-budget-mcp-data
+
+    # The tier boundary is --enable-write, not a token: both tiers hold the
+    # same server-side Actual key, so the flag alone decides who may write.
+    wuulf-budget-admin:
+      enabled: true
+      image: sstefanov/actual-mcp:v1.15.1
+      transport: streamable-http
+      mcpPort: 3000
+      # OIDC temporarily disabled (2026-09) — uncomment to re-enable.
+      # oidc:
+      #   audience: wuulf-budget-admin
+      args:
+        - --sse
+        - --enable-write
+      env:
+        - name: ACTUAL_SERVER_URL
+          value: "http://home-wuulf-budget.default.svc:5006"
+        - name: ACTUAL_DATA_DIR
+          value: "/data"
+        - name: ACTUAL_SYNC_TTL_MS
+          value: "0"
+      secrets:
+        - name: home-wuulf-budget-mcp-key
+          key: ACTUAL_SESSION_TOKEN
+          targetEnvName: ACTUAL_SESSION_TOKEN
+      resources:
+        limits:
+          cpu: '200m'
+          memory: '256Mi'
+        requests:
+          cpu: '50m'
+          memory: '64Mi'
+      podTemplateSpec:
+        spec:
+          securityContext:
+            fsGroup: 65532
+          containers:
+            - name: mcp
+              securityContext:
+                runAsUser: 65532
+                runAsGroup: 65532
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - mountPath: /data
+                  name: mcp-data
+          volumes:
+            - name: mcp-data
+              emptyDir: {}
 
 # Parked at owner request 2026-12-05: the container never passes its /health
 # readiness probe, so its replica serves nothing. The 0 lives here rather than

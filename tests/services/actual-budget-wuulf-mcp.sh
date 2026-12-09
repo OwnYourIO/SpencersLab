@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C01 + C02 + C03 + C04 acceptance checks (2026-11-cf-156 feat-actual-budget-mcp-server):
+# C01–C07 acceptance checks (2026-11-cf-156 feat-actual-budget-mcp-server):
 # the wuulf-budget third Actual Budget instance (C01 — the service-trio mirror
 # of the live bri-budget precedent, plus the R2 criterion: wuulf comes up
 # WITHOUT the broken 01-enable-openid initContainer, while both existing
@@ -26,6 +26,43 @@
 # re-appeared top-level MCP copy as dead config: a passing suite must mean
 # the placement renders, not merely that some UUID exists somewhere.
 #
+# Wave 5 (2026-12-06/07 rulings, chunks/C05.md + chunks/C06.md): s5 factors its
+# per-entry hivetools legs over BOTH tier keys — the --enable-write polarity is
+# PER-ENTRY now (absent on wuulf-budget = the read-only boundary; present on
+# wuulf-budget-admin = the admin tier; the owner ruling makes the FLAG the
+# boundary and the bearer is shared, hence the identical secrets triples), the
+# two images pair-check by EQUALITY + format only, the admin tier asserts the
+# emptyDir /data cache and the string "0" ACTUAL_SYNC_TTL_MS (read-after-write)
+# while readonly keeps its PVC claim and the 60000 default. s6 stays frozen
+# (exactly three chart sentinels — the admin tier consumes the EXISTING Secret
+# objects, no fourth). s8 is the C06 project-config section: both tiers
+# registered in .opencode/opencode.jsonc + the records legs. Designed shape
+# (C02 precedent, DECISIONS 2026-12-07): on the pre-wave-5 tree ONLY [C05]/[C06]
+# legs are red; at C05 review every remaining fail names [C06]; the 0-fail
+# state arrives after C06 lands — never a weakened check. A scratch simulation
+# repo must create refs/remotes/origin/main (or a main branch) at the baseline
+# commit before running: the s8 dev-cluster-regression leg reads the committed
+# project config via git show (a local git object — still no cluster, no helm).
+#
+# Wave 6 (owner ruling 2026-12-07 "Credentials go in the MCP server" + DROP
+# CLIENT AUTH NOW, chunks/C07.md): the per-client bearer chain is RETIRED, so
+# the bearer-era legs INVERT rather than new surface being invented. s5: args
+# lose --enable-bearer (readonly EXACTLY ["--sse"], admin EXACTLY
+# ["--sse","--enable-write"]), secrets drop to the ONE shared-KEY triple, the
+# bearer ExternalSecret template leg flips to must-not-exist. s6: chart
+# bitwardenIds 3->2, per-app block exactly two keys, the dead-config check
+# extends to the bearer sentinel anywhere in custom-values, and a new sweep
+# pins --enable-bearer/mcp-bearer/BEARER_TOKEN/bearer-UUID at zero hits across
+# services/ charts/ custom-values/. s8: the budget client entries reduce to the
+# sibling key-set {type,url,disabled,timeout} (oauth/headers present FAILS),
+# zero Bearer/bearer occurrences in the three touched files, and the records
+# description legs fail on a still-bearer'd claim. C07 is the LAST chunk: on
+# the pre-C07 tree exactly the inverted [C07] legs are red (bearer wiring still
+# on the tree); after C07 dev the suite must be FULLY GREEN, 0 fail — no
+# designed-reds remain. The aislop directive pin (exactly 1, on the SSO
+# release template — the planner's grounded correction) is a regression pin,
+# green now and after: C07 deletes no directive.
+#
 # Hermetic (per the chunks' Tests sections): greps + python3/PyYAML structure
 # asserts only; no cluster access, no helm in this suite. The render checks
 # (the C04 live-path proof, the bri/umbrella byte-parity, the collision and
@@ -46,6 +83,11 @@
 # Each check prints one pass/fail line; any fail makes the script exit
 # non-zero. Run from anywhere in the worktree:
 #   bash tests/services/actual-budget-wuulf-mcp.sh
+# Gate greps (machine-readable, per the wave-6 brief):
+#   C07 pre-dev shape: every red line names [C07] —
+#     bash tests/services/actual-budget-wuulf-mcp.sh | grep '^fail: ' | grep -vF '[C07]'   => empty
+#   C07 review / final gate (last chunk, no designed-reds):
+#     bash tests/services/actual-budget-wuulf-mcp.sh | grep -c '^fail: '  => 0
 
 set -u
 
@@ -58,8 +100,11 @@ PR="services/proxy-remote/prod/values.yaml"
 CHART="charts/actualbudget/values.yaml"
 SSO_SHARED="services/home/prod/templates/secret-actualbudget-sso.yaml"
 SSO_RELEASE="charts/actualbudget/templates/secret-actualbudget-sso-release.yaml"
+OCJC=".opencode/opencode.jsonc"
+OVERV=".rulesync/rules/overview.md"
+AGMD="AGENTS.md"
 
-for f in "$HOMEV" "$CV" "$PL" "$PR" "$CHART"; do
+for f in "$HOMEV" "$CV" "$PL" "$PR" "$CHART" "$OCJC" "$OVERV" "$AGMD"; do
   [ -f "$f" ] || { echo "fail: precondition: $f is missing"; exit 1; }
 done
 python3 -c 'import yaml' 2>/dev/null || { echo "fail: precondition: python3 with PyYAML is unavailable"; exit 1; }
@@ -128,6 +173,13 @@ STALE_RX='actual-budget-mcp([^a-z-]|$)|actual-budget-mcp-key|claimName:[[:space:
 want_dir_regex "$STALE_RX" services/ 0 's6 [AC5]: the old names (actual-budget-mcp / actual-budget-mcp-key / the old claimName reference) are absent from every services/ file (stale-reference sweep)'
 want_dir_regex "$STALE_RX" charts/ 0 's6 [AC5]: the old names are absent from every charts/ file (stale-reference sweep)'
 want_dir_regex "$STALE_RX" custom-values/ 0 's6 [AC5]: the old names are absent from every custom-values/ file (stale-reference sweep)'
+# [C07 bearer sweep]: the retired chain must leave ZERO references in the
+# deployed surface (ticket records under .agents/ are excepted by scope —
+# history lives there). The suite itself is in tests/, outside these dirs.
+BEARER_RX='--enable-bearer|mcp-bearer|BEARER_TOKEN|075f18ca-a137-415a-9296-b50e0033589c'
+want_dir_regex "$BEARER_RX" services/ 0 's6 [C07]: no bearer-chain reference (--enable-bearer / mcp-bearer / BEARER_TOKEN / the bearer item UUID) anywhere in services/ (C07 AC2 — the chain is DELETED, not parked)'
+want_dir_regex "$BEARER_RX" charts/ 0 's6 [C07]: no bearer-chain reference anywhere in charts/ (the bearer ExternalSecret template and its sentinel must be gone)'
+want_dir_regex "$BEARER_RX" custom-values/ 0 's6 [C07]: no bearer-chain reference anywhere in custom-values/ (the bearer UUID mirror line must be gone)'
 want_count 'OVERRIDE_VIA_CUSTOM_VALUES' "$CV" 0 's6 [AC4]: the custom-values file carries no sentinel VALUES (every mirror is a real UUID)'
 
 # Real Bitwarden UUIDs live only in custom-values/ — the chart and the service
@@ -154,12 +206,26 @@ fi
 want_count 'enable-openid' "$CHART" 0 's4 [R2]: charts/actualbudget values carry no enable-openid reference (the broken step lives only in the umbrella block)'
 want_min 'name: "actualbudget-sso-secret"' "$CHART" 1 's4 [R2]: the SSO envFrom wiring the chart default keeps (secretRef -> actualbudget-sso-secret) is present in the chart values (bri-budget relies on it)'
 
-# --- s1-s7: python structure asserts ------------------------------------------
-python3 - "$HOMEV" "$CV" "$PL" "$PR" "$CHART" "$SSO_SHARED" "$SSO_RELEASE" 2>>"$LOG" <<'PY' | tee -a "$LOG"
-import os, re, sys, yaml
+# --- s8 [C06] shell leg: committed baseline of the project config ------------
+# Byte-parity of the six pre-C06 dev-cluster entries is asserted in python
+# against this extract; an empty extract fails that leg rather than passing it
+# vacuously (the unreadable-baseline rule this suite already applies to sweeps).
+git show origin/main:.opencode/opencode.jsonc > "$WORK/ocj-origin.jsonc" 2>/dev/null \
+  || git show main:.opencode/opencode.jsonc > "$WORK/ocj-origin.jsonc" 2>/dev/null \
+  || : > "$WORK/ocj-origin.jsonc"
+# [C07] wave-5-merged baseline (HEAD) for the insertion-discipline leg: at
+# C07 dev/review time the change is uncommitted, so HEAD is the pre-C07 state;
+# after the coordinator commit the leg compares the file with itself and stays
+# green (insertion-discipline pins survive their own landing, like the
+# origin/main sibling pin).
+git show HEAD:.opencode/opencode.jsonc > "$WORK/ocj-head.jsonc" 2>/dev/null || : > "$WORK/ocj-head.jsonc"
+
+# --- s1-s8: python structure asserts -----------------------------------------
+python3 - "$HOMEV" "$CV" "$PL" "$PR" "$CHART" "$SSO_SHARED" "$SSO_RELEASE" "$OCJC" "$WORK/ocj-origin.jsonc" "$OVERV" "$AGMD" "$WORK/ocj-head.jsonc" 2>>"$LOG" <<'PY' | tee -a "$LOG"
+import json, os, re, sys, yaml
 from yaml.events import AliasEvent, ScalarEvent, SequenceStartEvent, MappingStartEvent
 
-homev, cvp, plp, prp, chartv, sso_shared_p, sso_release_p = sys.argv[1:8]
+homev, cvp, plp, prp, chartv, sso_shared_p, sso_release_p, ocj_p, ocj0_p, ov_p, ag_p, ocjh_p = sys.argv[1:13]
 
 def ok(msg):
     print(f'pass: {msg}')
@@ -432,128 +498,292 @@ else:
         bad('s5 [C04]: the hivetools.mcp map STILL carries the old key actual-budget — the owner ruling is a RENAME (the old object set mcp-actual-budget / path /actual-budget must not keep rendering)')
     else:
         ok('s5 [C04]: the old hivetools.mcp key actual-budget is absent (a rename, not an add — no second server keeps the old public path)')
+    # [C05 key-set]: BOTH tier keys present, the old name still absent. The
+    # map's TOTAL key count stays unpinned on purpose (chunks/C05.md Tests:
+    # other tickets may add home entries — only this pair is this ticket's).
+    if 'wuulf-budget-admin' in mcpmap:
+        ok('s5 [C05]: the hivetools.mcp map carries the key wuulf-budget-admin (derives MCPServer mcp-wuulf-budget-admin, path /wuulf-budget-admin, proxy mcp-mcp-wuulf-budget-admin-proxy)')
+    else:
+        bad(f's5 [C05]: the hivetools.mcp map lacks the key wuulf-budget-admin (keys: {sorted(mcpmap)}) — the C05 admin tier has not landed')
 
 if home is not None:
-    e = mcpmap.get('wuulf-budget') if isinstance(mcpmap, dict) else None
-    if not isinstance(e, dict):
-        bad('s5 [AC1/AC4]: unassessable — hivetools.mcp.wuulf-budget entry missing (see the rename leg above)')
-    else:
+    # [C05 factor]: the shared-polarity per-entry legs run once per tier key
+    # (chunks/C05.md Tests). The readonly tier keeps its pre-C05 criterion
+    # tags; every admin-tier and cross-entry leg carries [C05] so the C05-
+    # review gate can assert "every fail names [C06]" while the admin entry
+    # is still unimplemented (the C03/C04 designed-red pattern).
+    def entry_envmap(e):
+        env = e.get('env')
+        if isinstance(env, list):
+            return {it['name']: it.get('value') for it in env if isinstance(it, dict) and 'name' in it}
+        return dict(env) if isinstance(env, dict) else {}
+
+    def entry_block(key, e, admin):
+        """Per-entry legs for one hivetools.mcp tier key; returns its env map."""
+        def t(base):
+            return 's5 [C05]' if admin else base
+        who = f'mcp.{key}'
+        if not isinstance(e, dict):
+            if admin:
+                bad(f's5 [C05]: unassessable — hivetools.{who} entry missing (the C05 admin tier has not landed)')
+            else:
+                bad('s5 [AC1/AC4]: unassessable — hivetools.mcp.wuulf-budget entry missing (see the rename leg above)')
+            return None
+
         if e.get('enabled') is True:
-            ok('s5 [AC1]: mcp.wuulf-budget is enabled: true')
+            ok(f'{t("s5 [AC1]")}: {who} is enabled: true')
         else:
-            bad(f's5 [AC1]: mcp.wuulf-budget enabled got {e.get("enabled")!r}, want true')
+            bad(f'{t("s5 [AC1]")}: {who} enabled got {e.get("enabled")!r}, want true')
 
         # FORMAT only — the tag VALUE is the dev-time live Docker Hub query
         # (the 0.4.2 lexicographic lesson); pinning a value here would
-        # re-create the stale-pin bug.
+        # re-create the stale-pin bug. The pair's byte-equality is its own
+        # cross-entry leg below; C05 AC2 keeps both entries tag-literal-free.
         img = e.get('image')
         m = re.fullmatch(r'sstefanov/actual-mcp:([A-Za-z0-9][A-Za-z0-9._-]*)', img) if isinstance(img, str) else None
         if not m:
-            bad(f's5 [AC4]: image got {img!r}, want sstefanov/actual-mcp:<pinned-tag>')
+            bad(f'{t("s5 [AC4]")}: {who} image got {img!r}, want sstefanov/actual-mcp:<pinned-tag>')
         elif m.group(1) in ('latest', 'main'):
-            bad(f's5 [AC4]: image tag {m.group(1)!r} is a rolling alias — the pin must be a concrete version tag')
+            bad(f'{t("s5 [AC4]")}: {who} image tag {m.group(1)!r} is a rolling alias — the pin must be a concrete version tag')
         else:
-            ok(f's5 [AC4]: image is sstefanov/actual-mcp:{m.group(1)} — a pinned non-rolling tag (format asserted; the value is the live registry query)')
+            ok(f'{t("s5 [AC4]")}: {who} image is sstefanov/actual-mcp:{m.group(1)} — a pinned non-rolling tag (format asserted; the value is the live registry query)')
 
         if e.get('transport') == 'streamable-http':
-            ok('s5 [AC1]: transport is streamable-http')
+            ok(f'{t("s5 [AC1]")}: {who} transport is streamable-http')
         else:
-            bad(f's5 [AC1]: transport got {e.get("transport")!r}, want streamable-http')
+            bad(f'{t("s5 [AC1]")}: {who} transport got {e.get("transport")!r}, want streamable-http')
+
+        if e.get('mcpPort') == 3000:
+            ok(f's5 [C05]: {who} mcpPort is 3000 (the ToolHive container port; the ingress fronts the proxy Service on 8080, never this)')
+        else:
+            bad(f's5 [C05]: {who} mcpPort got {e.get("mcpPort")!r}, want 3000')
 
         args = e.get('args') or []
         if not isinstance(args, list):
             args = [args]
         if '--sse' not in args:
-            bad(f's5 [AC1]: args lack --sse (got {args})')
+            bad(f'{t("s5 [AC1]")}: {who} args lack --sse (got {args})')
         else:
-            ok('s5 [AC1]: args carry --sse')
-        if '--enable-bearer' not in args:
-            bad(f's5 [AC1]: args lack --enable-bearer (got {args})')
+            ok(f'{t("s5 [AC1]")}: {who} args carry --sse')
+        # [C07 INVERSION]: --enable-bearer was retired by the 2026-12-07 owner
+        # ruling (credential-free clients — the only credential is the
+        # server-side Actual key). Presence now FAILS.
+        if '--enable-bearer' in args:
+            bad(f's5 [C07]: {who} args still carry --enable-bearer — client bearer auth is RETIRED (owner ruling 2026-12-07: credentials go in the MCP server, endpoint is credential-free like the platform fleet)')
         else:
-            ok('s5 [AC1]: args carry --enable-bearer')
-        if '--enable-write' in args:
-            bad('s5 [AC5]: args carry --enable-write — the first tier is read-only BY THE ABSENCE of this flag (the owner ruling); it must not be present')
+            ok(f's5 [C07]: {who} args carry no --enable-bearer (credential-free client posture, C07 AC1)')
+        want_args = ['--sse', '--enable-write'] if admin else ['--sse']
+        if args == want_args:
+            ok(f's5 [C07]: {who} args are EXACTLY {want_args} (C07 AC1 exact list)')
         else:
-            ok('s5 [AC5]: args lack --enable-write — the read-only tier boundary holds')
+            bad(f's5 [C07]: {who} args got {args}, want exactly {want_args}')
+        # Per-entry polarity (C05): the flag's ABSENCE is the read-only tier
+        # boundary, its PRESENCE the deliberate second tier — the owner ruling
+        # makes the flag, not the token, the boundary.
+        if admin:
+            if '--enable-write' not in args:
+                bad(f's5 [C05]: {who} args lack --enable-write — the admin tier IS this flag (C07 keeps it: the sole tier marker in the two-arg list ["--sse", "--enable-write"])')
+            else:
+                ok(f's5 [C05]: {who} args carry --enable-write — the admin tier marker')
+        else:
+            if '--enable-write' in args:
+                bad(f's5 [AC5]: {who} args carry --enable-write — the read-only tier is defined by the ABSENCE of this flag (it belongs to mcp.wuulf-budget-admin only)')
+            else:
+                ok(f's5 [AC5]: {who} args lack --enable-write — the per-entry read-only tier boundary holds')
 
-        env = e.get('env')
-        envmap = {}
-        if isinstance(env, list):
-            for it in env:
-                if isinstance(it, dict) and 'name' in it:
-                    envmap[it['name']] = it.get('value')
-        elif isinstance(env, dict):
-            envmap = env
-
+        envmap = entry_envmap(e)
         su = envmap.get('ACTUAL_SERVER_URL')
         if isinstance(su, str) and 'home-wuulf-budget.default.svc:5006' in su:
-            ok('s5 [AC4]: ACTUAL_SERVER_URL resolves to the C01 in-cluster service (home-wuulf-budget.default.svc:5006)')
+            ok(f'{t("s5 [AC4]")}: {who} ACTUAL_SERVER_URL resolves to the C01 in-cluster service (home-wuulf-budget.default.svc:5006)')
         else:
-            bad(f's5 [AC4]: ACTUAL_SERVER_URL got {su!r}, want a value resolving to home-wuulf-budget.default.svc:5006')
+            bad(f'{t("s5 [AC4]")}: {who} ACTUAL_SERVER_URL got {su!r}, want a value resolving to home-wuulf-budget.default.svc:5006')
 
         dd = envmap.get('ACTUAL_DATA_DIR')
         pts = (e.get('podTemplateSpec') or {}).get('spec') or {}
         containers = [c for c in (pts.get('containers') or []) if isinstance(c, dict)]
         mcp_c = [c for c in containers if c.get('name') == 'mcp']
         if not mcp_c:
-            bad('s5 [AC4]: no container named mcp in podTemplateSpec — the ToolHive contract names the override container mcp')
+            bad(f'{t("s5 [AC4]")}: {who} has no container named mcp in podTemplateSpec — the ToolHive contract names the override container mcp')
         elif isinstance(dd, str):
             mounts = [vm for c in mcp_c for vm in (c.get('volumeMounts') or []) if isinstance(vm, dict)]
             match = [vm for vm in mounts if vm.get('mountPath') == dd]
-            vols = [v for v in (pts.get('volumes') or []) if isinstance(v, dict)]
+            vols = {v.get('name'): v for v in (pts.get('volumes') or []) if isinstance(v, dict)}
             if not match:
-                bad(f's5 [AC4]: ACTUAL_DATA_DIR {dd!r} matches no volumeMount mountPath (mounts: {[vm.get("mountPath") for vm in mounts]})')
+                bad(f'{t("s5 [AC4]")}: {who} ACTUAL_DATA_DIR {dd!r} matches no volumeMount mountPath (mounts: {[vm.get("mountPath") for vm in mounts]})')
             else:
                 vn = match[0].get('name')
-                pv = [v for v in vols if v.get('name') == vn]
-                pvc0 = pv[0].get('persistentVolumeClaim') if pv else None
-                is_pvc = isinstance(pvc0, dict)
-                cn = pvc0.get('claimName') if is_pvc else None
-                if not is_pvc:
-                    bad(f's5 [AC4]: the volume {vn!r} mounted at {dd!r} is not a persistentVolumeClaim entry')
-                elif cn != 'home-wuulf-budget-mcp-data':
-                    bad(f's5 [C03]: the data volume claimName got {cn!r}, want home-wuulf-budget-mcp-data (the release-prefixed name the moved PVC template renders)')
+                v0 = vols.get(vn)
+                if admin:
+                    # C05 AC4: an emptyDir volume named mcp-data mounted at
+                    # /data — disposable client cache, durable state is the
+                    # server-side CRDT log (DECISIONS 2026-12-06).
+                    if vn != 'mcp-data':
+                        bad(f's5 [C05]: {who} data volume is named {vn!r}, want mcp-data (the C05 AC4 emptyDir volume name)')
+                    elif not isinstance(v0, dict) or not isinstance(v0.get('emptyDir'), dict):
+                        bad(f's5 [C05]: {who} data volume {vn!r} is not an emptyDir (got {v0!r})')
+                    else:
+                        ok(f's5 [C05]: {who} mounts emptyDir mcp-data at {dd!r} (the disposable-cache shape; the readonly tier keeps its PVC claim)')
                 else:
-                    ok(f's5 [AC4/C03]: ACTUAL_DATA_DIR {dd!r} equals the data volume mount path, a persistentVolumeClaim with claimName home-wuulf-budget-mcp-data (the release-prefixed 5Gi cache PVC; the pod-local volume name actual-budget-mcp-data is kept per the C03 ruling — not a cluster object)')
+                    pvc0 = (v0 or {}).get('persistentVolumeClaim') if isinstance(v0, dict) else None
+                    is_pvc = isinstance(pvc0, dict)
+                    cn = pvc0.get('claimName') if is_pvc else None
+                    if not is_pvc:
+                        bad(f's5 [AC4]: {who} the volume {vn!r} mounted at {dd!r} is not a persistentVolumeClaim entry')
+                    elif cn != 'home-wuulf-budget-mcp-data':
+                        bad(f's5 [C03]: {who} the data volume claimName got {cn!r}, want home-wuulf-budget-mcp-data (the release-prefixed name the moved PVC template renders)')
+                    else:
+                        ok(f's5 [AC4/C03]: {who} ACTUAL_DATA_DIR {dd!r} equals the data volume mount path, a persistentVolumeClaim with claimName home-wuulf-budget-mcp-data (the release-prefixed 5Gi cache PVC; the pod-local volume name actual-budget-mcp-data is kept per the C03 ruling — not a cluster object)')
         else:
-            bad(f's5 [AC4]: ACTUAL_DATA_DIR env missing or not a string (got {dd!r})')
+            bad(f'{t("s5 [AC4]")}: {who} ACTUAL_DATA_DIR env missing or not a string (got {dd!r})')
 
         if mcp_c:
             sc = mcp_c[0].get('securityContext') or {}
             # The repo-standard security floor (helm-chart-creation: every
-            # container drops ALL capabilities); the runAsUser derivation is a
-            # dev-time image check (C02 Notes item 4), deliberately not pinned.
+            # container drops ALL capabilities) plus the full non-root block
+            # C05 AC3 pins equal across the tier pair. fsGroup stays on the
+            # admin tier for clone fidelity — harmless on an emptyDir.
             caps = ((sc.get('capabilities') or {}).get('drop') or [])
-            if sc.get('allowPrivilegeEscalation') is False and 'ALL' in caps:
-                ok('s5 [repo-standard]: the mcp container carries the security floor (allowPrivilegeEscalation false, capabilities drop ALL)')
+            pod_sc = pts.get('securityContext') or {}
+            diffs = []
+            if sc.get('runAsUser') != 65532:
+                diffs.append(f'runAsUser got {sc.get("runAsUser")!r}, want 65532')
+            if sc.get('runAsGroup') != 65532:
+                diffs.append(f'runAsGroup got {sc.get("runAsGroup")!r}, want 65532')
+            if sc.get('runAsNonRoot') is not True:
+                diffs.append(f'runAsNonRoot got {sc.get("runAsNonRoot")!r}, want true')
+            if sc.get('allowPrivilegeEscalation') is not False:
+                diffs.append(f'allowPrivilegeEscalation got {sc.get("allowPrivilegeEscalation")!r}, want false')
+            if 'ALL' not in caps:
+                diffs.append(f'capabilities drop got {caps!r}, want ALL')
+            if pod_sc.get('fsGroup') != 65532:
+                diffs.append(f'pod fsGroup got {pod_sc.get("fsGroup")!r}, want 65532')
+            if diffs:
+                bad(f'{t("s5 [repo-standard]")}: {who} security floor incomplete — ' + '; '.join(diffs))
             else:
-                bad(f's5 [repo-standard]: the mcp container securityContext lacks the floor (got {sc!r})')
+                ok(f'{t("s5 [repo-standard]")}: {who} carries the security floor (runAsUser/runAsGroup 65532, runAsNonRoot, allowPrivilegeEscalation false, capabilities drop ALL, pod fsGroup 65532)')
 
+        # [C07 INVERSION]: exactly ONE secret per entry — the server-side
+        # Actual key. The bearer triple is retired (nothing consumes
+        # BEARER_TOKEN); a re-added bearer entry lands in `extra` and fails.
         sec = e.get('secrets')
-        if not isinstance(sec, list) or len(sec) != 2:
-            bad(f's5 [AC3/AC4]: secrets must be exactly one entry per credential item (2); got {sec!r}')
+        if not isinstance(sec, list) or len(sec) != 1:
+            bad(f's5 [C07]: {who} secrets must be exactly the ONE server-side credential entry after the bearer retirement (1); got {sec!r}')
         else:
             smap = {it.get('name'): it for it in sec if isinstance(it, dict)}
             want = {
-                'home-wuulf-budget-mcp-bearer': ('BEARER_TOKEN', 'BEARER_TOKEN'),
                 'home-wuulf-budget-mcp-key': ('ACTUAL_SESSION_TOKEN', 'ACTUAL_SESSION_TOKEN'),
             }
             diffs = []
-            for name, (key, tenv) in want.items():
+            for name, (cred_key, tenv) in want.items():
                 it = smap.get(name)
                 if not isinstance(it, dict):
                     diffs.append(f'{name} entry missing')
-                elif it.get('key') != key:
-                    diffs.append(f'{name}.key got {it.get("key")!r}, want {key!r}')
+                elif it.get('key') != cred_key:
+                    diffs.append(f'{name}.key got {it.get("key")!r}, want {cred_key!r}')
                 elif it.get('targetEnvName') != tenv:
                     diffs.append(f'{name}.targetEnvName got {it.get("targetEnvName")!r}, want {tenv!r}')
             extra = sorted(set(smap) - set(want))
             if extra:
-                diffs.append(f'unexpected extra secret entries: {extra}')
+                diffs.append(f'unexpected extra secret entries (a re-added bearer triple fails here): {extra}')
             if diffs:
-                bad('s5 [C03/AC4]: the secrets wiring is wrong — ' + '; '.join(diffs))
+                bad(f's5 [C07]: {who} secrets wiring is wrong — ' + '; '.join(diffs))
             else:
-                ok('s5 [C03/AC4]: secrets carry exactly one entry per credential — home-wuulf-budget-mcp-bearer -> BEARER_TOKEN, home-wuulf-budget-mcp-key -> ACTUAL_SESSION_TOKEN (key-independent release-prefixed target Secrets, untouched by the C04 key rename; the owner-confirmed name->role mapping, OQ3)')
+                ok(f's5 [C07]: {who} secrets carry exactly the ONE credential — home-wuulf-budget-mcp-key -> ACTUAL_SESSION_TOKEN (server-side key per the 2026-12-07 ruling; release-prefixed target Secret untouched by the C04 key rename, OQ3 mapping)')
+        return envmap
+
+    e_ro = mcpmap.get('wuulf-budget') if isinstance(mcpmap, dict) else None
+    e_ad = mcpmap.get('wuulf-budget-admin') if isinstance(mcpmap, dict) else None
+    ctx_ro = entry_block('wuulf-budget', e_ro, False)
+    ctx_ad = entry_block('wuulf-budget-admin', e_ad, True)
+
+    # --- [C05 cross-entry] legs: the pair must agree where the shared design
+    # says so, and must differ exactly on --enable-write / TTL / data volume.
+    im_ro = e_ro.get('image') if isinstance(e_ro, dict) else None
+    im_ad = e_ad.get('image') if isinstance(e_ad, dict) else None
+    if im_ro is None:
+        bad('s5 [C05]: same-tag leg unassessable — the readonly entry carries no image (see the entry legs)')
+    elif im_ad is None:
+        bad('s5 [C05]: same-tag leg unassessable — mcp.wuulf-budget-admin is not landed, so the C05 AC2 image equality cannot hold')
+    elif im_ad != im_ro:
+        bad(f's5 [C05]: admin image {im_ad!r} differs from the readonly pin {im_ro!r} — C05 clones by equality; the pin freeze (DECISIONS 2026-12-06) means NO bump rides the clone')
+    else:
+        ok(f's5 [C05]: both tier entries carry byte-equal images ({im_ad}) — equality-checked, never a tag literal (the 0.4.2 lesson, generalized across the pair)')
+
+    su_ro = (ctx_ro or {}).get('ACTUAL_SERVER_URL')
+    dd_ro = (ctx_ro or {}).get('ACTUAL_DATA_DIR')
+    su_ad = (ctx_ad or {}).get('ACTUAL_SERVER_URL')
+    dd_ad = (ctx_ad or {}).get('ACTUAL_DATA_DIR')
+    if isinstance(su_ad, str) and isinstance(dd_ad, str) and (su_ad, dd_ad) == (su_ro, dd_ro):
+        ok(f's5 [C05]: the pair\'s ACTUAL_SERVER_URL + ACTUAL_DATA_DIR are byte-equal ({su_ad}, {dd_ad}) — the admin tier talks to the same in-cluster service and cache path (C05 AC3)')
+    else:
+        bad(f's5 [C05]: the pair\'s env disagree (admin ACTUAL_SERVER_URL/ACTUAL_DATA_DIR {su_ad!r}/{dd_ad!r} vs readonly {su_ro!r}/{dd_ro!r}) — C05 AC3 clones both by equality')
+
+    sec_ro = e_ro.get('secrets') if isinstance(e_ro, dict) else None
+    sec_ad = e_ad.get('secrets') if isinstance(e_ad, dict) else None
+    if not isinstance(sec_ro, list):
+        bad('s5 [C05]: secrets-identity leg unassessable — the readonly entry has no secrets list (see the entry legs)')
+    elif json.dumps(sec_ad) != json.dumps(sec_ro):
+        bad(f's5 [C05]: the admin secrets list differs from the readonly entry\'s — the IDENTICAL single key triple IS the shared-credential design (post-C07: one server-side Actual key across the tiers, --enable-write the only boundary); admin got {sec_ad!r}')
+    else:
+        ok('s5 [C05]: the two entries\' secrets lists are byte-equal — the same single home-wuulf-budget-mcp-key -> ACTUAL_SESSION_TOKEN triple on both (the shared-KEY design in config shape; C07 keeps this leg with one element)')
+
+    # TTL polarity (DECISIONS 2026-12-06): read-after-write where the writes
+    # happen; the 60 s default stands where the designed drift lives.
+    if ctx_ro is None:
+        bad('s5 [C05]: readonly TTL-absence leg unassessable — the readonly entry env is unassessable (see the entry legs)')
+    elif 'ACTUAL_SYNC_TTL_MS' in ctx_ro:
+        bad(f's5 [C05]: the readonly entry carries ACTUAL_SYNC_TTL_MS ({ctx_ro.get("ACTUAL_SYNC_TTL_MS")!r}) — the 60000 default must stand there; the readonly tier trailing admin writes by up to one TTL is the designed drift, not an oversight')
+    else:
+        ok('s5 [C05]: the readonly entry has no ACTUAL_SYNC_TTL_MS (default 60000 stands — DECISIONS 2026-12-06)')
+    if ctx_ad is None:
+        bad('s5 [C05]: admin TTL leg unassessable — the admin entry is not landed (C05 AC3 requires the string "0" there)')
+    else:
+        ttl = ctx_ad.get('ACTUAL_SYNC_TTL_MS')
+        if isinstance(ttl, str) and ttl == '0':
+            ok('s5 [C05]: mcp.wuulf-budget-admin carries ACTUAL_SYNC_TTL_MS "0" (string) — read-after-write across the two separate caches')
+        else:
+            bad(f's5 [C05]: admin ACTUAL_SYNC_TTL_MS got {ttl!r}, want the STRING "0" (C05 AC3 — an int 0 is not the shape the string-typed env entries carry)')
+
+    if not isinstance(e_ad, dict):
+        bad('s5 [C05]: admin no-PVC leg unassessable — the admin entry is not landed')
+    elif 'persistentVolumeClaim' in json.dumps(e_ad) or 'claimName' in json.dumps(e_ad):
+        bad(f's5 [C05]: the admin entry references persistentVolumeClaim/claimName — two pods sharing one RWO cache is the torn-state class the scout rules UNSAFE; the admin tier takes emptyDir only (home-wuulf-budget-mcp-data belongs to the readonly tier alone)')
+    else:
+        ok('s5 [C05]: the admin entry contains no persistentVolumeClaim/claimName anywhere (the readonly PVC keeps its single claimant)')
+
+    # [C05 markers]: the commented '# oidc:' re-enable marker on BOTH entries
+    # (platform shape; retires the 2026-11-25 final-review nit F2 readonly-
+    # side). Values comments do not render — grep the raw TEXT, a YAML parse
+    # drops them. Render parity for the readonly entry is C05 AC6 (a Commands
+    # proof, not a suite leg).
+    vlines = open(homev).read().splitlines()
+    hv_i = next((i for i, l in enumerate(vlines) if l == 'hivetools:'), None)
+    mc_i = next((i for i in range(hv_i + 1, len(vlines)) if vlines[i] == '  mcp:'), None) if hv_i is not None else None
+    if mc_i is None:
+        bad('s5 [C05]: the oidc-marker legs are unassessable — the hivetools mcp block was not found in the values text')
+    else:
+        for mk in ('wuulf-budget', 'wuulf-budget-admin'):
+            s_i = None
+            for i in range(mc_i + 1, len(vlines)):
+                l = vlines[i]
+                if l.startswith(f'    {mk}:'):
+                    s_i = i
+                    break
+                if l.strip() and not l.startswith('    ') and not l.lstrip().startswith('#'):
+                    break
+            if s_i is None:
+                bad(f's5 [C05]: the oidc-marker leg for {mk} is unassessable — the entry block was not found in the values text')
+                continue
+            e_i = len(vlines)
+            for j in range(s_i + 1, len(vlines)):
+                l = vlines[j]
+                if l.strip() and (len(l) - len(l.lstrip())) <= 4 and not l.lstrip().startswith('#'):
+                    e_i = j
+                    break
+            if any('# oidc:' in b for b in vlines[s_i:e_i]):
+                ok(f's5 [C05]: the {mk} entry carries the commented # oidc: re-enable marker (platform shape; a values comment renders nothing)')
+            else:
+                bad(f's5 [C05]: the {mk} entry lacks the commented # oidc: re-enable marker (the platform shape its siblings carry; retires final-review nit F2 on the readonly side)')
 
     # [C04 envFrom]: the wuulf block REPLACES the chart's one-entry envFrom
     # list (deep-merge list semantics — the list-replacement trap, now the
@@ -628,13 +858,14 @@ if home is not None:
                 'deletionPolicy: Delete',
                 'Boiler plate needed for ArgoCD to not complain about a mismatch.',
                 'ACTUAL_SESSION_TOKEN: "{{ `{{ .token }}` }}"'])
-    moved_shape('charts/actualbudget/templates/secret-actualbudget-mcp-bearer.yaml', 's5 [C03]',
-               r'\{\{\s*\.Release\.Name\s*\}\}-mcp-bearer', 2, 'actualbudget-mcp-bearer',
-               ['name: bitwarden-login', 'conversionStrategy: Default', 'decodingStrategy: None', 'metadataPolicy: None',
-                'creationPolicy: Owner', 'refreshInterval: 1h', 'engineVersion: v2', 'property: password',
-                'deletionPolicy: Delete',
-                'Boiler plate needed for ArgoCD to not complain about a mismatch.',
-                'BEARER_TOKEN: "{{ `{{ .token }}` }}"'])
+    # [C07 INVERSION]: the bearer ExternalSecret template moves from
+    # must-have-shape to MUST-NOT-EXIST (the C03 gone-old-files pattern) —
+    # deleting the values consumers without the template (or vice versa) is
+    # the split-landing the chunk forbids; the sweep leg catches remnants.
+    if os.path.isfile('charts/actualbudget/templates/secret-actualbudget-mcp-bearer.yaml'):
+        bad('s5 [C07]: charts/actualbudget/templates/secret-actualbudget-mcp-bearer.yaml is STILL present — C07 DELETES the bearer ExternalSecret (nothing consumes BEARER_TOKEN after the client-auth retirement; parked plumbing is the C04 dead-config class)')
+    else:
+        ok('s5 [C07]: charts/actualbudget/templates/secret-actualbudget-mcp-bearer.yaml is gone (the bearer chain is deleted, not parked; deletionPolicy Delete retires the derived Secret at sync)')
     moved_shape('charts/actualbudget/templates/pvc-actualbudget-mcp-data.yaml', 's5 [C03]',
                r'\{\{\s*\.Release\.Name\s*\}\}-mcp-data', 1, None,
                ['kind: PersistentVolumeClaim', 'namespace: default', 'ReadWriteOnce', '5Gi'])
@@ -741,11 +972,13 @@ if chart is not None and home is not None and cv is not None:
         bad('s6 [C04]: the chart bitwardenIds map is missing or empty — the MCP + SSO sentinels must live in the chart (the fail-loud guard for a gate-open release without UUIDs)')
     else:
         leaked = sorted(k for k, v in cb.items() if not (isinstance(v, str) and v == SENTINEL))
-        want_keys = {'actualbudget-mcp-key', 'actualbudget-mcp-bearer', 'actualbudget-sso-secret'}
+        # [C07 INVERSION]: the map drops to TWO sentinels — the bearer line
+        # is deleted with its template (count-based: a re-added third fails).
+        want_keys = {'actualbudget-mcp-key', 'actualbudget-sso-secret'}
         if set(cb) != want_keys or leaked:
-            bad(f's6 [C04]: the chart bitwardenIds map is wrong (keys {sorted(cb)}, want exactly the three {sorted(want_keys)}; real values leaked into the tracked chart file: {leaked})')
+            bad(f's6 [C07]: the chart bitwardenIds map is wrong (keys {sorted(cb)}, want exactly the two {sorted(want_keys)} post-C07; real values leaked into the tracked chart file: {leaked})')
         else:
-            ok('s6 [C04]: the chart carries exactly three sentinels (actualbudget-mcp-key / actualbudget-mcp-bearer / actualbudget-sso-secret — count-based, a fourth unpaired sentinel fails here), every value OVERRIDE_VIA_CUSTOM_VALUES (no real UUID leaked into the tracked chart file)')
+            ok('s6 [C07]: the chart carries exactly two sentinels (actualbudget-mcp-key / actualbudget-sso-secret — the C07 bearer-sentinel deletion, count-based: a re-added bearer third fails here), every value OVERRIDE_VIA_CUSTOM_VALUES (no real UUID leaked into the tracked chart file)')
 
         wpb = ((cv.get('wuulf-budget') or {}).get('bitwardenIds')) or {}
         unmirrored = [k for k in cb if not is_uuid(wpb.get(k))]
@@ -754,11 +987,17 @@ if chart is not None and home is not None and cv is not None:
         else:
             ok(f's6 [C04]: every one of the {len(cb)} chart sentinels has a UUID-form mirror in the consuming per-app block wuulf-budget.bitwardenIds (count-based 1:1 on the delivery path)')
 
-        per_key = [k for k in ('actualbudget-mcp-key', 'actualbudget-mcp-bearer', 'actualbudget-sso-secret') if not is_uuid(wpb.get(k))]
+        per_key = [k for k in ('actualbudget-mcp-key', 'actualbudget-sso-secret') if not is_uuid(wpb.get(k))]
         if per_key:
             bad('s6 [C04]: per-app block values are not UUID-form: ' + ', '.join(per_key))
         else:
-            ok('s6 [C04]: the three per-app mirrors (both owner-minted MCP UUIDs + the shared SSO UUID) are UUID-form, not sentinels — the exact values are proven by the C04 live-path render (AC1), never baked here')
+            ok('s6 [C04]: the two per-app mirrors (the owner-minted MCP key UUID + the shared SSO UUID) are UUID-form, not sentinels — the exact values are proven by the C04 live-path render (AC1), never baked here')
+        # [C07 NEW]: the consuming per-app block's key-set is exactly the two
+        # — a leftover bearer UUID mirror here is dead config AND a sweep hit.
+        if set(wpb) != {'actualbudget-mcp-key', 'actualbudget-sso-secret'}:
+            bad(f's6 [C07]: the consuming per-app block wuulf-budget.bitwardenIds keys are {sorted(wpb)}, want exactly [actualbudget-mcp-key, actualbudget-sso-secret] (C07 drops the bearer mirror line)')
+        else:
+            ok('s6 [C07]: the per-app block wuulf-budget.bitwardenIds is exactly the two keys (bearer mirror gone)')
 
     bri_pb = ((cv.get('bri-budget') or {}).get('bitwardenIds')) or {}
     if is_uuid(bri_pb.get('actualbudget-sso-secret')):
@@ -769,13 +1008,21 @@ if chart is not None and home is not None and cv is not None:
     # Dead-config flag: the two MCP UUIDs moved OUT of the top level. A copy
     # left (or re-added) there reaches neither the per-app chart nor any
     # template — dead config is what made the C03 validation green on a
-    # broken deploy, so it fails here.
+    # broken deploy, so it fails here. [C07 extends]: the retired bearer key
+    # may not survive ANYWHERE in custom-values (top level or per-app) — its
+    # consumers (template, sentinel, values entry) are all gone.
     top = cv.get('bitwardenIds') or {}
     dead = [k for k in ('actualbudget-mcp-key', 'actualbudget-mcp-bearer') if k in top]
-    if dead:
-        bad(f's6 [C04]: DEAD top-level custom-values keys {dead} — the MCP UUIDs belong ONLY in the wuulf-budget.bitwardenIds per-app block (the top level is not part of the per-app valuesObject pipeline; dead config misled the C03 round)')
+    bearer_survivors = len(find_keys(cv, 'actualbudget-mcp-bearer'))
+    if dead or bearer_survivors:
+        parts = []
+        if dead:
+            parts.append(f'DEAD top-level custom-values keys {dead}')
+        if bearer_survivors:
+            parts.append(f'actualbudget-mcp-bearer survives at {bearer_survivors} custom-values level(s) (C07 retired every consumer)')
+        bad('s6 [C07]: ' + '; '.join(parts) + ' — the MCP UUIDs belong ONLY in the wuulf-budget.bitwardenIds per-app block (the top level is not part of the per-app valuesObject pipeline; dead config misled the C03 round)')
     else:
-        ok('s6 [C04]: the moved MCP UUID keys are ABSENT from the custom-values top level (no dead config; the per-app block is the only sanctioned placement)')
+        ok('s6 [C07]: no dead MCP keys at the custom-values top level AND actualbudget-mcp-bearer is absent at EVERY level (the per-app block keeps only the two live mirrors)')
     if is_uuid(top.get('actualbudget-sso-secret')):
         ok('s6 [C04]: the top-level actualbudget-sso-secret mirror STAYS (the shared umbrella template consumes top-level — moving it would break the live pair)')
     else:
@@ -831,12 +1078,15 @@ elif chart is None or home is None or cv is None:
 
 # --- s7 [C02 Notes]: ACTUAL_BUDGET_SYNC_ID is deliberately absent -----------
 # The entry lives under the renamed wuulf-budget key since C04 (the lookup
-# follows the rename; the criterion is unchanged).
+# follows the rename; the criterion is unchanged). [C05] extends the loop to
+# BOTH tier keys — the admin clone must not grow a sync id either.
 if home is not None:
-    e = mcpmap.get('wuulf-budget') if isinstance(mcpmap, dict) else None
-    if not isinstance(e, dict):
-        bad('s7: unassessable — hivetools.mcp.wuulf-budget entry missing (see s5)')
-    else:
+    for s7_key, s7_admin in (('wuulf-budget', False), ('wuulf-budget-admin', True)):
+        t7 = 's7 [C05]' if s7_admin else 's7'
+        e = mcpmap.get(s7_key) if isinstance(mcpmap, dict) else None
+        if not isinstance(e, dict):
+            bad(f'{t7}: unassessable — hivetools.mcp.{s7_key} entry missing (see s5)')
+            continue
         env = e.get('env')
         names = []
         if isinstance(env, list):
@@ -844,15 +1094,273 @@ if home is not None:
         elif isinstance(env, dict):
             names = list(env)
         if 'ACTUAL_BUDGET_SYNC_ID' in names:
-            bad('s7 [Notes]: ACTUAL_BUDGET_SYNC_ID is set — it must be deliberately ABSENT (single-budget server; the key per-budget file grant selects wuulf)')
+            bad(f's7 [Notes]: ACTUAL_BUDGET_SYNC_ID is set on mcp.{s7_key} — it must be deliberately ABSENT (single-budget server; the key per-budget file grant selects wuulf)')
         else:
-            ok('s7 [Notes]: ACTUAL_BUDGET_SYNC_ID is absent from the entry env (single-budget server; budget selection rides the key grant)')
+            ok(f's7 [{"C05" if s7_admin else "Notes"}]: ACTUAL_BUDGET_SYNC_ID is absent from the mcp.{s7_key} entry env (single-budget server; budget selection rides the key grant)')
 else:
     bad('s7: unassessable — the home service values did not parse (see precondition fail above)')
+
+# --- s8 [C06+C07]: the OpenCode PROJECT config + records --------------------
+# .opencode/opencode.jsonc is hand-managed JSONC (a bare json.load raises —
+# FRICTION 2026-12-06). C06 registered the two budget clients WITH a bearer
+# header; C07 (2026-12-07 ruling) retires the client auth — the entries
+# reduce to the sibling key-set and the records describe the credential-free
+# posture. The wave-5 designed-red machinery is HISTORY (both entries landed;
+# C07 is the last chunk): the sfx on an absent entry now reads REGRESSION.
+# Wave-6 inverted legs carry the [C07] tag; the parse, entropy and
+# dev-cluster-regression legs are guards that must stay green throughout.
+def jsonc_strip(text):
+    # String-aware comment strip: the // inside https:// URLs and the
+    # {file:...} braces live inside JSON strings and must survive (the
+    # brace-eating hazard; a naive regex strip corrupts both).
+    out = []
+    i, n = 0, len(text)
+    instr = False
+    esc = False
+    while i < n:
+        c = text[i]
+        if instr:
+            out.append(c)
+            if esc:
+                esc = False
+            elif c == '\\':
+                esc = True
+            elif c == '\"':
+                instr = False
+            i += 1
+        elif c == '\"':
+            instr = True
+            out.append(c)
+            i += 1
+        elif c == '/' and i + 1 < n and text[i + 1] == '/':
+            while i < n and text[i] != '\n':
+                i += 1
+        elif c == '/' and i + 1 < n and text[i + 1] == '*':
+            i += 2
+            while i + 1 < n and not (text[i] == '*' and text[i + 1] == '/'):
+                i += 1
+            i += 2
+        else:
+            out.append(c)
+            i += 1
+    return ''.join(out)
+
+PRE_KEYS = ['readonly-dev-kubernetes', 'admin-dev-kubernetes', 'dev-playwright',
+            'dev-renovate', 'dev-searxng', 'dev-boards']
+NEW_URLS = {'readonly-home-wuulf-budget': 'https://mcp.home-lab.spencerslab.com/wuulf-budget/mcp',
+            'admin-home-wuulf-budget': 'https://mcp.home-lab.spencerslab.com/wuulf-budget-admin/mcp'}
+DR = ' — entry absent; C06 landed both, so a missing one is a REGRESSION (no chunk is pending: C07 is the last)'
+C06_FILES = (ocj_p, ov_p, ag_p)
+
+ocj = None
+if not os.path.isfile(ocj_p):
+    bad('s8 [C06]: .opencode/opencode.jsonc is missing — every s8 leg is unassessable')
+else:
+    try:
+        ocj = json.loads(jsonc_strip(open(ocj_p).read()))
+        ok('s8 [C06]: the project config parses after a string-aware comment strip (https:// and the {file:...} braces survive it)')
+    except Exception as ex:
+        bad(f's8 [C06]: the project config does not parse after the strip ({ex}) — every s8 leg is unassessable')
+
+servers = ((ocj.get('mcp') or {}).get('servers')) if isinstance(ocj, dict) else None
+if ocj is not None and not isinstance(servers, dict):
+    bad('s8 [C06]: mcp.servers is missing or not a mapping in the project config')
+
+if isinstance(servers, dict):
+    got = set(servers)
+    missing = sorted((set(PRE_KEYS) | set(NEW_URLS)) - got)
+    extra = sorted(got - (set(PRE_KEYS) | set(NEW_URLS)))
+    if missing or extra:
+        note = DR if set(missing) & set(NEW_URLS) else ' — unexpected keys: C06 adds exactly two entries, nothing more'
+        bad(f's8 [C06]: mcp.servers keys must be the pre-C06 six plus EXACTLY the two budget entries (missing {missing}, unexpected {extra}){note}')
+    else:
+        ok('s8 [C06]: mcp.servers = the pre-C06 six + exactly readonly-home-wuulf-budget and admin-home-wuulf-budget')
+
+    ref_to = None
+    for k in PRE_KEYS:
+        t0 = servers.get(k)
+        if isinstance(t0, dict) and isinstance(t0.get('timeout'), dict):
+            ref_to = sorted(t0['timeout'])
+            break
+
+    SIBLING_KEYS = ['disabled', 'timeout', 'type', 'url']
+    for key, want_url in NEW_URLS.items():
+        ent = servers.get(key)
+        absent = not isinstance(ent, dict)
+        e2 = {} if absent else ent
+        sfx = DR if absent else ''
+        # [C07 INVERSION]: sibling shape — exactly {type,url,disabled,timeout}.
+        # oauth or headers PRESENT fails: the C06 client-auth chain is retired
+        # (credential-free endpoint; sign-in, if ever, is platform OIDC).
+        if sorted(e2) == SIBLING_KEYS:
+            ok(f's8 [C07]: {key} carries exactly the sibling key-set {SIBLING_KEYS} (no oauth, no headers — credential-free client per the 2026-12-07 ruling)')
+        else:
+            bad(f's8 [C07]: {key} key-set is {sorted(e2)}, want exactly {SIBLING_KEYS} — oauth/headers must be GONE{sfx}')
+        if e2.get('type') == 'remote':
+            ok(f's8 [C06]: {key} type is remote')
+        else:
+            bad(f's8 [C06]: {key} type got {e2.get("type")!r}, want remote{sfx}')
+        if e2.get('url') == want_url:
+            ok(f's8 [C06]: {key} url is exactly {want_url} (the ToolHive streamable-http endpoint behind the home ingress)')
+        else:
+            bad(f's8 [C06]: {key} url got {e2.get("url")!r}, want {want_url!r}{sfx}')
+        if 'disabled' in e2 and e2['disabled'] is False:
+            ok(f's8 [C06]: {key} is disabled: false')
+        else:
+            bad(f's8 [C06]: {key} disabled must be the explicit false (got {e2.get("disabled", "<absent>")!r}){sfx}')
+        tmo = e2.get('timeout')
+        if isinstance(tmo, dict) and ref_to and sorted(tmo) == ref_to and all(isinstance(v, int) and not isinstance(v, bool) for v in tmo.values()):
+            ok(f's8 [C06]: {key} carries a timeout block in the existing entries\' shape ({", ".join(ref_to)})')
+        else:
+            bad(f's8 [C06]: {key} timeout block wrong (got {tmo!r}, want the {ref_to!r} key-set with int values like the existing entries){sfx}')
+
+# [C06 regression]: the six pre-C06 dev-cluster entries must be identical to
+# the committed baseline — C06's diff is insertion-only (AC4). An unreadable
+# baseline FAILS the leg (no vacuous pass on a file that cannot be read).
+ocj0 = None
+if not (os.path.isfile(ocj0_p) and open(ocj0_p).read().strip()):
+    bad('s8 [C06]: the origin/main baseline of the project config is unreadable (git show origin/main:.opencode/opencode.jsonc — in a scratch simulation repo create refs/remotes/origin/main or a main branch at the baseline commit first) — the regression leg must not pass on an unreadable baseline')
+else:
+    try:
+        ocj0 = json.loads(jsonc_strip(open(ocj0_p).read()))
+    except Exception as ex:
+        bad(f's8 [C06]: the origin/main project-config baseline does not parse ({ex}) — regression leg unassessable')
+if isinstance(ocj, dict) and isinstance(ocj0, dict):
+    srv0 = ((ocj0.get('mcp') or {}).get('servers')) or {}
+    lost = [k for k in PRE_KEYS if k not in srv0]
+    drift = [k for k in PRE_KEYS if k in srv0
+             and json.dumps(servers.get(k) if isinstance(servers, dict) else None, sort_keys=True) != json.dumps(srv0.get(k), sort_keys=True)]
+    if lost:
+        bad(f's8 [C06]: the origin/main baseline lacks {lost} — the pre-C06 six-key pin must be re-derived against the real baseline (leg fails rather than passing vacuously)')
+    elif drift:
+        bad(f's8 [C06]: dev-cluster entries drifted from origin/main: {drift} (C06 AC4 — the project-config diff is limited to the two inserted budget objects)')
+    else:
+        ok('s8 [C06]: all six pre-C06 dev-cluster entries are identical to the origin/main baseline (normalized compare — C06 must keep it insertion-only)')
+
+# [C07 NEW]: insertion discipline — C07 may touch ONLY the two budget entries
+# (+ their comment block, whose content the word-scan legs pin). Compared
+# against the wave-5-merged HEAD baseline: the whole document minus the two
+# budget entries must be parse-identical. After the coordinator commit HEAD
+# carries the change and the leg compares the file with itself — green.
+ocjh = None
+if not (os.path.isfile(ocjh_p) and open(ocjh_p).read().strip()):
+    bad('s8 [C07]: the wave-5 baseline of the project config (git show HEAD:.opencode/opencode.jsonc) is unreadable — the insertion-discipline leg must not pass on an unreadable baseline')
+else:
+    try:
+        ocjh = json.loads(jsonc_strip(open(ocjh_p).read()))
+    except Exception as ex:
+        bad(f's8 [C07]: the wave-5 project-config baseline does not parse ({ex}) — insertion-discipline leg unassessable')
+if isinstance(ocj, dict) and isinstance(ocjh, dict):
+    def without_budget(d):
+        d2 = json.loads(json.dumps(d))
+        srv = ((d2.get('mcp') or {}).get('servers'))
+        if isinstance(srv, dict):
+            for k in NEW_URLS:
+                srv.pop(k, None)
+        return json.dumps(d2, sort_keys=True)
+    if without_budget(ocj) != without_budget(ocjh):
+        bad('s8 [C07]: the project config changed OUTSIDE the two budget entries — everything else must be parse-identical to the wave-5 baseline (C07 AC4: surgical edit, sibling entries and all other keys untouched)')
+    else:
+        ok('s8 [C07]: everything except the two budget entries is parse-identical to the wave-5 (HEAD) baseline — the C07 project-config diff is surgical')
+elif ocj is None and isinstance(ocjh, dict):
+    bad('s8 [C07]: insertion-discipline leg unassessable — the current project config did not parse (see the parse leg)')
+
+# [C07 hygiene pin]: exactly ONE aislop-ignore directive across charts/ +
+# services/, located on the SSO release template. The planner's grounded
+# correction to the resume shorthand: the bearer template never carried a
+# directive, so C07 must leave the count at 1 (NOT 0) — a drop to 0 means the
+# C04-era SSO pragma got erased (that render breaks), a 2 means someone
+# suppressed new code instead of fixing it.
+dir_hits = []
+for root in ('charts/', 'services/'):
+    for dirpath, _dirs, files in os.walk(root):
+        for fn in files:
+            fp = os.path.join(dirpath, fn)
+            try:
+                if 'aislop-ignore' in open(fp, errors='ignore').read():
+                    dir_hits.append(fp)
+            except OSError:
+                pass
+if len(dir_hits) == 1 and dir_hits[0].endswith('secret-actualbudget-sso-release.yaml'):
+    ok('s8 [C07]: exactly one aislop-ignore directive in charts/ + services/, on secret-actualbudget-sso-release.yaml — the C04-era SSO pragma survives C07 untouched (count stays 1, the bearer template never carried one)')
+else:
+    bad(f's8 [C07]: aislop-directive drift — {len(dir_hits)} hit(s) {dir_hits}; want exactly 1 at charts/actualbudget/templates/secret-actualbudget-sso-release.yaml')
+
+# [C06 hygiene]: zero raw token bytes (AC3). Entropy + Bearer-shape scans over
+# the three files C06 touches; match CONTENT is never echoed (it could be the
+# token itself). The out-of-repo location of the bearer file is pinned by the
+# template-exact leg above (the template names the whole ~/.config path).
+hits = []
+for pth in C06_FILES:
+    if os.path.isfile(pth):
+        n_hits = len(re.findall(r'[A-Za-z0-9+/]{40,}', open(pth).read()))
+        if n_hits:
+            hits.append(f'{pth}: {n_hits} bearer-literal-shaped string(s)')
+    else:
+        hits.append(f'{pth}: missing')
+if hits:
+    bad('s8 [C06]: raw-token candidates where C06 writes (content not echoed; the {file:} template must be the only bearer text) — ' + '; '.join(hits))
+else:
+    ok('s8 [C06]: no bearer-literal-shaped (40+ chars of [A-Za-z0-9+/]) string in the project config or the C06 records files')
+
+# [C07 INVERSION]: zero "Bearer" occurrences (case-sensitive) — the client
+# header is gone — then zero "bearer" case-INsensitive across all three files
+# (AC4: the retired concept may not survive in the records prose either).
+bsens = {pth: sum(1 for l in open(pth).read().splitlines() if re.search(r'Bearer', l)) for pth in C06_FILES}
+tot = sum(bsens.values())
+if tot:
+    bad(f's8 [C07]: {tot} case-sensitive "Bearer" occurrence(s) in { {k: v for k, v in bsens.items() if v} } — the client bearer chain is retired (C07 AC3/AC4: no bearer plumbing, no bearer prose)')
+else:
+    ok('s8 [C07]: zero "Bearer" occurrences in the project config and both records files (the header is gone from the fleet)')
+bany = {pth: sum(1 for l in open(pth).read().splitlines() if re.search(r'(?i)bearer', l)) for pth in C06_FILES}
+tot2 = sum(bany.values())
+if tot2:
+    bad(f's8 [C07]: {tot2} case-insensitive "bearer" line(s) in { {k: v for k, v in bany.items() if v} } — the records must describe the CREDENTIAL-FREE posture (C07 AC4: "bearer" appears in none of the three files)')
+else:
+    ok('s8 [C07]: "bearer" appears in NEITHER the project config NOR the records — the description states the credential-free posture')
+# [C07 NEW]: no oauth/headers KEYS anywhere in the project config (quoted-key
+# form scanned in the raw text — prose mentions in comments stay legal).
+ojtext = open(ocj_p).read() if os.path.isfile(ocj_p) else ''
+stray_keys = [pat for pat in (r'"oauth"\s*:', r'"headers"\s*:') if re.search(pat, ojtext)]
+if stray_keys:
+    bad(f's8 [C07]: oauth/headers keys still present in the project config ({stray_keys}) — C07 removes both from the budget entries (siblings carry no such keys)')
+else:
+    ok('s8 [C07]: no "oauth" and no "headers" key anywhere in the project config')
+
+# [C06 records]: the rules source AND the generated AGENTS.md must tell the
+# truth about the project config: both names in the fleet table, and the
+# opencode.jsonc description widened (no longer dev-cluster-only). AGENTS.md
+# is rulesync output — a leg failing there means generate was not run.
+for label, path in (('.rulesync/rules/overview.md', ov_p), ('generated AGENTS.md', ag_p)):
+    text_r = open(path).read() if os.path.isfile(path) else ''
+    if all(k in text_r for k in NEW_URLS):
+        ok(f's8 [C06]: {label} carries the fleet-table row naming readonly-home-wuulf-budget and admin-home-wuulf-budget')
+    else:
+        bad(f's8 [C06]: {label} does not yet name both budget servers (the fleet table must list them beside the other tiered rows){DR}')
+    lines_r = text_r.splitlines()
+    s_i = next((i for i, l in enumerate(lines_r) if l.startswith('- `.opencode/opencode.jsonc`')), None)
+    if s_i is None:
+        bad(f's8 [C06]: {label} has no .opencode/opencode.jsonc bullet — the widened-description leg is unassessable')
+        continue
+    blk = [lines_r[s_i]]
+    for l in lines_r[s_i + 1:]:
+        if not l.startswith(' ') and (l == '' or l[0] in '-#*' or l[0].isalpha() or l.startswith('**')):
+            break
+        blk.append(l)
+    blk_t = '\n'.join(blk)
+    # [C07 INVERSION]: the bullet must name the servers AND describe the
+    # CREDENTIAL-FREE posture — a still-"bearer'd"/{file:} claim fails now
+    # that the chain is retired (C07 AC4).
+    if 'wuulf' in blk_t.lower() and not re.search(r'(?i)bearer', blk_t) and '{file:' not in blk_t:
+        ok(f's8 [C07]: the {label} .opencode/opencode.jsonc description names the budget servers and states the credential-free posture (no bearer/{{file:}} claim)')
+    elif 'wuulf' not in blk_t.lower():
+        bad(f's8 [C07]: the {label} .opencode/opencode.jsonc description does not name the budget servers — it must replace the dev-cluster-only claim{DR}')
+    else:
+        bad(f's8 [C07]: the {label} .opencode/opencode.jsonc description still claims bearer/{{file:}} client auth — C07 retires the chain, the bullet must describe credential-free servers (sign-in path = platform OIDC)')
 PY
 py_rc=${PIPESTATUS[0]}
 if [ "$py_rc" -ne 0 ]; then
-  fail "s1-s7: the python assert block exited $py_rc (see stderr above) — counted as a failure, not a skip"
+  fail "s1-s8: the python assert block exited $py_rc (see stderr above) — counted as a failure, not a skip"
 fi
 
 # --- final tally ------------------------------------------------------------
