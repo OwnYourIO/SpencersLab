@@ -82,6 +82,22 @@
 # the ONLY reds (tagged [C08]); after C08 dev the suite ends 0 fail with no
 # designed-reds.
 #
+# Wave 8 (owner instruction 2026-12-09, outside the C01–C08 chunk sequence —
+# tag [SYNC-ID]): both tiers now DELIVER ACTUAL_BUDGET_SYNC_ID. The C02-era
+# premise (budget selection rides the key's per-budget file grant, so the sync id
+# stays absent) is falsified by the live probe — an authenticating key still
+# failed every tool call on the example budget id baked into the image. So the
+# s7 leg INVERTS (absent-required -> Secret-sourced-present-required on both
+# tiers, plain-env literal forbidden), the s5 [C07] per-entry secrets count goes
+# 1 -> 2 (both from the one release-prefixed Secret, hence its map is keyed by
+# Secret+key now), and the s5 [C03] template shape leg additionally requires the
+# mcp-key ExternalSecret to pull the item's username field into
+# ACTUAL_BUDGET_SYNC_ID. The sync id is NOT a credential, but it stays out of git
+# by owner ruling: one Bitwarden item (password = key, username = sync id) is the
+# single source, so the UUID-literal sweeps stay at zero hits. Wave 7's "C08 is
+# the last chunk" claim is superseded by this paragraph; the suite still ends 0
+# fail with no designed-reds.
+#
 # Hermetic (per the chunks' Tests sections): greps + python3/PyYAML structure
 # asserts only; no cluster access, no helm in this suite. The render checks
 # (the C04 live-path proof, the bri/umbrella byte-parity, the collision and
@@ -681,33 +697,34 @@ if home is not None:
             else:
                 ok(f'{t("s5 [repo-standard]")}: {who} carries the security floor (runAsUser/runAsGroup 65532, runAsNonRoot, allowPrivilegeEscalation false, capabilities drop ALL, pod fsGroup 65532)')
 
-        # [C07 INVERSION]: exactly ONE secret per entry — the server-side
-        # Actual key. The bearer triple is retired (nothing consumes
-        # BEARER_TOKEN); a re-added bearer entry lands in `extra` and fails.
+        # [C07] + wave 8: exactly TWO entries, both from the same release-
+        # prefixed Secret — the server-side Actual key, plus the budget sync id
+        # that same Bitwarden item's username field carries. A re-added bearer
+        # triple lands in `extra` and fails. Keyed by (Secret name, key) because
+        # both entries share one Secret.
         sec = e.get('secrets')
-        if not isinstance(sec, list) or len(sec) != 1:
-            bad(f's5 [C07]: {who} secrets must be exactly the ONE server-side credential entry after the bearer retirement (1); got {sec!r}')
+        if not isinstance(sec, list) or len(sec) != 2:
+            bad(f's5 [C07]: {who} secrets must be exactly the TWO home-wuulf-budget-mcp-key entries — the key and the sync id (2); got {sec!r}')
         else:
-            smap = {it.get('name'): it for it in sec if isinstance(it, dict)}
+            smap = {(it.get('name'), it.get('key')): it for it in sec if isinstance(it, dict)}
             want = {
-                'home-wuulf-budget-mcp-key': ('ACTUAL_SESSION_TOKEN', 'ACTUAL_SESSION_TOKEN'),
+                ('home-wuulf-budget-mcp-key', 'ACTUAL_SESSION_TOKEN'): 'ACTUAL_SESSION_TOKEN',
+                ('home-wuulf-budget-mcp-key', 'ACTUAL_BUDGET_SYNC_ID'): 'ACTUAL_BUDGET_SYNC_ID',
             }
             diffs = []
-            for name, (cred_key, tenv) in want.items():
-                it = smap.get(name)
+            for (sname, skey), tenv in want.items():
+                it = smap.get((sname, skey))
                 if not isinstance(it, dict):
-                    diffs.append(f'{name} entry missing')
-                elif it.get('key') != cred_key:
-                    diffs.append(f'{name}.key got {it.get("key")!r}, want {cred_key!r}')
+                    diffs.append(f'{sname} -> {skey} entry missing')
                 elif it.get('targetEnvName') != tenv:
-                    diffs.append(f'{name}.targetEnvName got {it.get("targetEnvName")!r}, want {tenv!r}')
+                    diffs.append(f'{sname}/{skey}.targetEnvName got {it.get("targetEnvName")!r}, want {tenv!r}')
             extra = sorted(set(smap) - set(want))
             if extra:
                 diffs.append(f'unexpected extra secret entries (a re-added bearer triple fails here): {extra}')
             if diffs:
                 bad(f's5 [C07]: {who} secrets wiring is wrong — ' + '; '.join(diffs))
             else:
-                ok(f's5 [C07]: {who} secrets carry exactly the ONE credential — home-wuulf-budget-mcp-key -> ACTUAL_SESSION_TOKEN (server-side key per the 2026-12-07 ruling; release-prefixed target Secret untouched by the C04 key rename, OQ3 mapping)')
+                ok(f's5 [C07]: {who} secrets carry exactly the two home-wuulf-budget-mcp-key entries -> ACTUAL_SESSION_TOKEN + ACTUAL_BUDGET_SYNC_ID (server-side key per the 2026-12-07 ruling; the sync id per the 2026-12-09 budget-not-found probe; release-prefixed target Secret untouched by the C04 key rename, OQ3 mapping)')
         return envmap
 
     e_ro = mcpmap.get('wuulf-budget') if isinstance(mcpmap, dict) else None
@@ -742,9 +759,9 @@ if home is not None:
     if not isinstance(sec_ro, list):
         bad('s5 [C05]: secrets-identity leg unassessable — the readonly entry has no secrets list (see the entry legs)')
     elif json.dumps(sec_ad) != json.dumps(sec_ro):
-        bad(f's5 [C05]: the admin secrets list differs from the readonly entry\'s — the IDENTICAL single key triple IS the shared-credential design (post-C07: one server-side Actual key across the tiers, --enable-write the only boundary); admin got {sec_ad!r}')
+        bad(f's5 [C05]: the admin secrets list differs from the readonly entry\'s — the IDENTICAL key + sync-id pairs ARE the shared-credential design (post-C07: one server-side Actual key across the tiers, --enable-write the only boundary); admin got {sec_ad!r}')
     else:
-        ok('s5 [C05]: the two entries\' secrets lists are byte-equal — the same single home-wuulf-budget-mcp-key -> ACTUAL_SESSION_TOKEN triple on both (the shared-KEY design in config shape; C07 keeps this leg with one element)')
+        ok('s5 [C05]: the two entries\' secrets lists are byte-equal — the same home-wuulf-budget-mcp-key -> ACTUAL_SESSION_TOKEN + ACTUAL_BUDGET_SYNC_ID pairs on both (the shared-KEY design in config shape; C07 keeps this leg, wave 8 adds the second pair)')
 
     # TTL polarity (DECISIONS 2026-12-06): read-after-write where the writes
     # happen; the 60 s default stands where the designed drift lives.
@@ -876,7 +893,10 @@ if home is not None:
                 'creationPolicy: Owner', 'refreshInterval: 1h', 'engineVersion: v2', 'property: password',
                 'deletionPolicy: Delete',
                 'Boiler plate needed for ArgoCD to not complain about a mismatch.',
-                'ACTUAL_SESSION_TOKEN: "{{ `{{ .token }}` }}"'])
+                'ACTUAL_SESSION_TOKEN: "{{ `{{ .token }}` }}"',
+                # wave 8: the same item's username field publishes the budget sync id.
+                'secretKey: sync_id', 'property: username',
+                'ACTUAL_BUDGET_SYNC_ID: "{{ `{{ .sync_id }}` }}"'])
     # [C07 INVERSION]: the bearer ExternalSecret template moves from
     # must-have-shape to MUST-NOT-EXIST (the C03 gone-old-files pattern) —
     # deleting the values consumers without the template (or vice versa) is
@@ -1095,10 +1115,14 @@ if chart is not None and home is not None and cv is not None:
 elif chart is None or home is None or cv is None:
     bad('s6: unassessable — one of the chart / home service values / custom-values did not parse (see precondition fail above)')
 
-# --- s7 [C02 Notes]: ACTUAL_BUDGET_SYNC_ID is deliberately absent -----------
-# The entry lives under the renamed wuulf-budget key since C04 (the lookup
-# follows the rename; the criterion is unchanged). [C05] extends the loop to
-# BOTH tier keys — the admin clone must not grow a sync id either.
+# --- s7 [SYNC-ID wave 8 INVERSION]: ACTUAL_BUDGET_SYNC_ID is delivered -------
+# The C02-era premise was that the key's per-budget-file grant selects the
+# budget, so the sync id stays absent. The live probe falsified it: with an
+# authenticating key, every tool call failed on the budget id baked into the
+# image, which names an example budget. So the pin requires the opposite shape
+# on BOTH tier keys: the sync id arrives as a Secret entry of the same release-
+# prefixed Secret the key uses, and never as a plain env value — the values file
+# carries no identifier literals (the s6 UUID-form legs police that too).
 if home is not None:
     for s7_key, s7_admin in (('wuulf-budget', False), ('wuulf-budget-admin', True)):
         t7 = 's7 [C05]' if s7_admin else 's7'
@@ -1112,10 +1136,16 @@ if home is not None:
             names = [it.get('name') for it in env if isinstance(it, dict)]
         elif isinstance(env, dict):
             names = list(env)
+        sec = e.get('secrets')
+        hits = [it for it in sec if isinstance(it, dict) and it.get('key') == 'ACTUAL_BUDGET_SYNC_ID'] if isinstance(sec, list) else []
         if 'ACTUAL_BUDGET_SYNC_ID' in names:
-            bad(f's7 [Notes]: ACTUAL_BUDGET_SYNC_ID is set on mcp.{s7_key} — it must be deliberately ABSENT (single-budget server; the key per-budget file grant selects wuulf)')
+            bad(f's7 [SYNC-ID]: mcp.{s7_key} sets ACTUAL_BUDGET_SYNC_ID as a plain env entry — it must come from the Secret, like the key does')
+        elif len(hits) != 1:
+            bad(f's7 [SYNC-ID]: mcp.{s7_key} secrets must carry exactly ONE ACTUAL_BUDGET_SYNC_ID entry, got {hits!r}')
+        elif hits[0].get('name') != 'home-wuulf-budget-mcp-key' or hits[0].get('targetEnvName') != 'ACTUAL_BUDGET_SYNC_ID':
+            bad(f's7 [SYNC-ID]: mcp.{s7_key} sync-id entry is {hits[0]!r}, want name home-wuulf-budget-mcp-key + targetEnvName ACTUAL_BUDGET_SYNC_ID (the same Secret the key comes from)')
         else:
-            ok(f's7 [{"C05" if s7_admin else "Notes"}]: ACTUAL_BUDGET_SYNC_ID is absent from the mcp.{s7_key} entry env (single-budget server; budget selection rides the key grant)')
+            ok(f's7 [SYNC-ID]: mcp.{s7_key} pins its budget with ACTUAL_BUDGET_SYNC_ID sourced from Secret home-wuulf-budget-mcp-key (no literal in the values file — the image default names an example budget)')
 else:
     bad('s7: unassessable — the home service values did not parse (see precondition fail above)')
 

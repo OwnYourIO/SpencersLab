@@ -1196,8 +1196,11 @@ hivetools:
     # posture — every other ToolHive server here is credential-free too. The
     # one credential is server-side: the budget-scoped Actual key, Bitwarden ->
     # ExternalSecret -> ACTUAL_SESSION_TOKEN, and it caps the blast radius
-    # inside the wuulf file. Sign-in, if it ever lands, is the platform
-    # Keycloak OIDC the commented block below re-enables.
+    # inside the wuulf file. The same ExternalSecret publishes
+    # ACTUAL_BUDGET_SYNC_ID from that item's username field: the image's built-in
+    # default names an example budget, so an unset sync id fails every tool call
+    # with "Budget ... not found" even on a good key. Sign-in, if it ever lands,
+    # is the platform Keycloak OIDC the commented block below re-enables.
     wuulf-budget:
       enabled: true
       image: sstefanov/actual-mcp:v1.15.1
@@ -1217,6 +1220,9 @@ hivetools:
         - name: home-wuulf-budget-mcp-key
           key: ACTUAL_SESSION_TOKEN
           targetEnvName: ACTUAL_SESSION_TOKEN
+        - name: home-wuulf-budget-mcp-key
+          key: ACTUAL_BUDGET_SYNC_ID
+          targetEnvName: ACTUAL_BUDGET_SYNC_ID
       resources:
         limits:
           cpu: '200m'
@@ -1270,6 +1276,9 @@ hivetools:
         - name: home-wuulf-budget-mcp-key
           key: ACTUAL_SESSION_TOKEN
           targetEnvName: ACTUAL_SESSION_TOKEN
+        - name: home-wuulf-budget-mcp-key
+          key: ACTUAL_BUDGET_SYNC_ID
+          targetEnvName: ACTUAL_BUDGET_SYNC_ID
       resources:
         limits:
           cpu: '200m'
