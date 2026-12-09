@@ -4049,7 +4049,7 @@ radiance-long-context:
 # ---------------------------------------------------------------------------
 # THE EIGHTH RELEASE (cf-161 D40, owner batched round 2026-12-08): Qwen4-35B-A3B
 # on the W7900 card. This pod claims 1 of amd.com/gpu-w7900, the single-card
-# pool, and is configured for i8 KV at the model's native 1048576-token window.
+# pool, and is configured for i4r KV at the model's native 1048576-token window.
 # It is the fleet's first lane on a pack no other lane fetches and its first
 # native-1M window, and the third named no-cheap-queue catalog trio, rungs
 # 2 / 0 / 0. IT RESTS (cf-161 D42, 2026-12-08): the shipped image carries no
@@ -4065,7 +4065,15 @@ radiance-long-context:
 # image clears the kernel holes and then stops at LOAD on the fused
 # hyper-connection op, which this lane switches off with the authored
 # RADIANCE_HC_WRITE_READ "0" (RESEARCH ROUND 13). Pack, band, catalog trio and
-# peers hop are unmoved.] Its place
+# peers hop are unmoved.] [2026-12-09 cf-161 D52 owner ruling, dated: the KV
+# word above moved to i4r — the engine's rotated 4-bit cache class, HALF the
+# landing-era 8-bit class's bytes per token, so the cached window roughly
+# doubles and the boot print adjudicates. "I keep saying i4r, do i4r. i4r!" —
+# the ruled word is the engine's KV token, not the weights-vocab iq4r first
+# typed; the rotated rows are source-proven on this card at this trunk
+# geometry, the drafter band keeps its int8 cache by engine law, and only the
+# trunk class moves. Pack quad, band, catalog trio and peers hop byte-untouched.]
+# Its place
 # in the charts: roster is the entry above the external charts, its route is the
 # peers.radiance-q435 hop in the router block, and this block is the lane's DATA.
 # No guaranteedMemoryGi scalar and no cpuCores mirror here — those two are the
@@ -4216,8 +4224,34 @@ radiance-q435:
               # per-lane input (owner 2026-11-30, "pass the kv value in like the
               # model") — the FORM ships no default to ride, and the card's
               # other example dtype is refused for these families on 2.x.
+              # THE KV CLASS — i4r (cf-161 D52, owner ruling 2026-12-09: "I keep
+              # saying i4r, do i4r. i4r!", clarifying the earlier "going to iq4r to
+              # improve the output" as "I'm talking about iq4r for the KV not the
+              # weights"). The engine has no iq4r KV string — iq4r is weights-pack
+              # vocabulary; the legal KV set is bf16/i8/i6r/i4r/fp8
+              # (core/config.cpp:415-428) and i4r maps to RAD_I4R
+              # (core/engine_bringup.cpp:1188-1191), rotated int4 at HD+4 bytes a
+              # row. The rows are proven on this card at this trunk geometry
+              # (h256, gqa 8, window 0, block-size-4 QSA pages): libr3d registers
+              # the i4r decode, prefill and fused-gate rows at
+              # r3d_rows.cpp:2481/:2529/:2783 — boot-safe. The DFlash2 drafter band
+              # keeps its int8 cache AUTOMATICALLY under a rotated trunk
+              # (rad_arch.h:2059-2062), so only the trunk class moves. The docs
+              # ladder is bf16 > i8 > i6r > i4r and docs/QWEN4-35B.md prices the
+              # i8 step at mean KL 0.1366 vs the bf16-KV reference ("the model
+              # amplifies any perturbation") — i4r sits BELOW i8 on fidelity; the
+              # owner was shown that table and ruled the bytes anyway: owner ruled
+              # tradeoff, window up ~2x. Page math: the trunk row goes 516 B ->
+              # 260 B per KV head (2*HD vs HD+4 at HD 256), 40.31 -> 20.31
+              # KiB/token, so the cached window against the i8 boot's 1.57M-token
+              # print roughly doubles, and the two paragraphs below that price at
+              # the 8-bit rate (the window's GiB term, the parking count) read
+              # halved — the boot print adjudicates. Boot receipts owed: the
+              # kv-tiers line and the first turns' loop behavior; the D49 sampler
+              # set and every other byte stand. The paragraph above is the D40
+              # landing-era record, annotate-never-rewrite.
               - name: RADIANCE_KV_CACHE_DTYPE
-                value: "i8"
+                value: "i4r"
               # The served id is this lane's own (the honest-id law — peers and
               # the catalog rows route by it) and it reaches the config as the
               # models: entry key, never as a chart byte.

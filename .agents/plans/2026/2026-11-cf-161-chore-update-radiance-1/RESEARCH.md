@@ -5914,3 +5914,75 @@ base-card drafting-vs-sampling facts.)*
 explicit no-repeat n-gram ban, XTC, typical_p) but **exposes none** on config / request / server surfaces —
 so "a flag to penalize loops on radiance" is **NO today, YES-pending-upstream-plumbing**; the only live,
 router-injectable loop-shaped brake is per-request `reasoning.max_tokens`.
+
+## ROUND 18 — KV-cache dtype vocabulary + gfx1100 row coverage (v2.7.0 source lane, 2026-12-09)
+
+*(Numbering note: ROUND 17 (the q435 loop coherence-audit + PLE source fold) lives in the coordinator
+worktree copy and is deferred to a future append-only fold, two-copies law; its register slots [S162]-[S164]
+are RESERVED here - this round continues the register at [S165]. The PLE verdict's compact form is restored
+in DECISIONS D50 on this branch.)*
+
+**Why asked:** the owner's ruling "going to iq4r to improve the output" was clarified as KV-cache, not
+weights ("I'm talking about iq4r for the KV not the weights"). Authoring a quant byte from an unverified
+vocabulary is the FRICTION-banked depth-2 mistake class, so the wave rode a source read of radiance
+@v2.7.0 (clone d6be929 Radiance 2.7.0, tag v2.7.0) before any byte. [S165][S166]
+
+**Q1 vocabulary (parser parse_kv_cache_dtype, core/config.cpp:415-428 [S165]):** the complete legal
+kv-cache-dtype set is {bf16, i8, i6r, i4r, fp8}; anything else is a parse error; legacy fp8_v4 / k6_v4 are
+explicitly refused (:416-420). String-to-dtype mapping at core/engine_bringup.cpp:1188-1191: i8 to RAD_I8,
+i4r to RAD_I4R, i6r to RAD_I6R, fp8 to RAD_F8E4M3, default RAD_BF16 (abi/rad_types.h). i4r is rotated int4
+(abi/rad_kv_i4r.h; row = head_dim+4 bytes: 260 B at h256). NO 'iq4r' / 'iq4' / 'q4' KV string exists - IQ4R
+is weights-pack vocabulary only (IQR.md tables, recipe names [S166]). state-cache-dtype (config.cpp:803-807)
+has the DISJOINT vocabulary {f32 (default), f16} - no i8/4-bit on the GDN state side.
+
+**Q2 gfx1100 rows (libr3d, RDNA3 ^gfx11 build; README.md:1-5 [S165]):** geometry CORRECTED from source - the
+q435 TRUNK band is head_dim 256, gqa 8, window 0 (full attention + QSA; RAD_INT("window",0) at
+arch/common/rad_block_attn_gated_q.h:565), block_size 4 (QSA page, forced at
+arch/qwen4exp_fp8/qwen4exp_fp8.cpp:1568,:2515). The 'window 2048 / block 16' constants belong to the DFlash2
+drafter group (qwen4exp_fp8.cpp:442) - and the drafter KEEPS i8 AUTOMATICALLY under a rotated trunk
+(arch/common/rad_arch.h:2059-2062), so a trunk KV switch touches only the trunk group. At the true trunk
+geometry libr3d registers rows for bf16, i8, i4r, i6r (decode + prefill + fused-gate; r3d_rows.cpp:1281-1306
+'gqa 8 over a 4-token page (Qwen4-35B-A3B's QSA pages)', rows :2831/:2837/:2843/:2849/:2855/:2861 i8/bf16,
+:2481/:2529/:2783 i4r, :2493/:2541/:2795 i6r). fp8 is REFUSED at this geometry (fp8 attn rows are
+head_dim-128-only, :1312-1317, plus the engine probe gate engine_bringup.cpp:1561-1569). No per-SKU gating
+inside libr3d - rows are family-wide across gfx1100..1103 (CMakeLists.txt:23-28, KERNELS.md:11). Refusal
+mechanics if a row were missing: rotated dtypes on non-opted archs die at declare BY NAME
+(rad_arch.h:1148-1155); no row -> attention unresolved -> group block_size 0 -> RAD_E_NOKERNEL
+(core/mem/kv.cpp:162-168).
+
+**Q3 docs [S166]:** GUIDE.md:133 vocabulary table; :210 'i8 halves KV VRAM with negligible quality loss; i6r
+and i4r (rotated 6-bit/4-bit) compress further for very long contexts'; :339 OOM lever; config help: i6r/i4r
+are '3/4 and half of i8's bytes'. Quality order documented: bf16 > i8 > i6r > i4r - rotated caches are
+justified by BYTES, never by fidelity. QWEN4-35B.md: int8-KV control on this model = mean KL 0.1366 vs the
+BF16-KV reference, 'the model amplifies any perturbation'. NO shipped doc carries any RDNA3/gfx11 i8-KV
+caveat (the upstream-thread 'fails as expected' anecdote is undocumented and contradicts libr3d's family-wide
+rows - recorded, not adopted). No doc names an iq4r-like KV format.
+
+**Q4 the table the ruling was made against (lane anchor i8 = 40.31 KiB/token = 80 head-layers x 516 B,
+abi/rad_builder.h:97-100):**
+
+| value | legal | gfx1100 rows @ q435 trunk | fidelity vs i8 | KiB/token |
+|---|---|---|---|---|
+| bf16 | yes | yes | HIGHER (reference) | 80.00 (~2x) |
+| i8   | yes | yes (was live) | baseline | 40.31 |
+| i6r  | yes | yes | lower | 30.31 |
+| i4r  | yes | yes | lower | 20.31 |
+| fp8  | yes* | NO (h128-only) | - | (40.00) |
+| iq4r | parse error | - | - | - |
+
+Legal + row-covered + documented-higher-than-i8 = {bf16} ONLY; a 4-bit KV exists (i4r) but can only save
+VRAM, never improve output vs i8. The owner saw this table and RULED i4r anyway (DECISIONS D52): window lever
+~2x, fidelity trade by ruling.
+
+*(Register continues: [S165] radiance clone @v2.7.0 source - core/config.cpp:415-428,803-807;
+core/engine_bringup.cpp:1188-1191,1561-1569; abi/rad_types.h, abi/rad_kv_i4r.h, abi/rad_builder.h:97-100;
+arch/common/rad_block_attn_gated_q.h:565, arch/common/rad_arch.h:1148-1155,2059-2062;
+arch/qwen4exp_fp8/qwen4exp_fp8.cpp:442,1568,2515; libr3d r3d_rows.cpp:1281-1317,2481-2861;
+core/mem/kv.cpp:162-168; CMakeLists.txt:23-28; KERNELS.md:11; README.md:1-5. [S166] shipped docs @v2.7.0 -
+docs/GUIDE.md:133,210,339; docs/QWEN4-35B.md int8-KV KL 0.1366 + perturbation warning; IQR.md + recipe names
+for the weights-only IQ4R naming. Banked full write-up: /tmp/opencode/cf161-d52-kv-answer-r2.md (lead copy;
+the FIRST cancelled lane's /tmp draft proved UNTRUSTED - FRICTION 2026-12-09).)*
+
+**Round-18 verdict (pin for D52):** i4r is legal, gfx1100-row-covered at the true trunk geometry, and
+boot-safe by named-row evidence; the drafter stays i8 untouched; price = documented fidelity below i8, reward
+= ~2x cached window (20.31 vs 40.31 KiB/token). Boot prints adjudicate (kv tiers ~2x 1.57M).

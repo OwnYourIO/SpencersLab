@@ -274,3 +274,20 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   and the diff is insertions-only with zero deletions). Law: before any cross-copy fold, ask which
   copy is ahead WHERE — the coordinator tree is not automatically the fuller record, and a marker
   that reads like a placeholder is evidence of divergence, not of content to adopt.
+- [D50/D51, 2026-12-09, RESTORED LEDGER — five findings from the withdrawn-D50 round and the
+  correction, first three recorded on the closed branch cf-161-chore-update-radiance-10]: (a) the
+  research lanes failed the R17.3/.4 fetches (silent zero-write deaths) while the working dev-pr
+  lane completed the same fetch class — when research attrits, route grounded reads into the wave's
+  working lane class. (b) agent-dev-pr hard-denies charts/**/tests/**, tests/**, .agents/plans/*/*
+  (deny, not ask): a wave that re-pins test authorities is at least a dev+test(+coord-bookkeeping)
+  multi-lane wave; do not route test-authority edits into a dev-pr grant (PAID AGAIN at D52 even
+  with the law known — the pre-split must happen at dispatch, not in the brief text). (c) sibling
+  worktree paths come from `git worktree list` verbatim, never composed relative to the coord's own
+  directory. (d) PARAPHRASE DRIFT INVERTED AN OWNER RULING (D51): 'going TO iq4r' shipped as 'going
+  OFF iq4r' inside a launch brief and ran a whole three-lane wave before the owner caught it at the
+  PR; law: dispatch briefs quote the owner VERBATIM with direction words intact, put any
+  interpretation in a clearly-labeled separate paragraph, and a direction-changing interpretation
+  gets a one-line confirm before lanes launch. (e) a CANCELLED lane's /tmp scratch draft is
+  UNTRUSTED — the first D52 fact-find left a partial heading to a wrong Q2 conclusion (missed the
+  bs4/gqa8 row family); the fresh lane caught it by re-verifying from source. /tmp drafts are leads,
+  never banked answers.

@@ -5,7 +5,7 @@
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
   "current_wave": 5,
-  "updated_at": "2026-12-08T23:21:13-07:00",
+  "updated_at": "2026-12-09T21:49:00Z",
   "final_review": "APPROVED round 2, 2026-12-01 (solo per D21). Round 1 (tip 00196171f / tree 20d880bb9) verified the complete owner-ruled end state exact — seven lanes resting (fn 1), five-lane byte-identity (4 minus lines, all sanctioned comment prose), i4r 4/0/0 no-rope native, long-context 3/0/0 quoted yarn:2 at 524288 (the fleet's only rope byte and only ctx divergence), catalog 15->21 with both named no-cheap-queue lanes and all seven pairwise ties closed, memlock zero-pod-spec, scrape 15s umbrella mirroring gpu-ai verbatim, band record-only — and withheld the stamp for ONE blocker: q27-boot T2, the D21 TMPDIR fix's path-equality casualty. Round 2 verifies the repair: narrow dated canon in T2's flag_multiset (tempdir+radiance-serve-* prefix, --config only), full script 6-ok rc 0 solo, before-state reproduced exactly via a canon-neutralised copy, teeth green/red/green via RAD_Q27_NOTE (planted /elsewhere.yaml red quoting the plant, missing --config red, control green), note byte-untouched (zero diff, last commit pre-run), battery re-read 391P/0F + bash family rc 0 + M9 rc 0 + receipt rc 0/rc 1 seven + aislop 100/0e, quoted reds unchanged (amd-gpu 14F, cf160 p3, M8[C05]). Recorded accepted edge: the canon runs both-sided inside flag_multiset, so a note asserting a /tmp/radiance-serve-* path would canon-match — a harness-artifact path class no note can assert as serving truth; the real drift class reddens (planted-path tooth proven). plan_status: complete; landing (PR/merge) and the deferred[] owner legs stay owner-owned.",
   "pr_leg": {
     "pr": 157,
@@ -503,6 +503,42 @@
       ],
       "test_rounds": 0,
       "test_session_note": "no TEST dispatch this wave: the test-plane moves are the four Q435_* constant values, and q435_profile() follows them by the D33 derivation law \u2014 no leg, needle, table or count moved; the C03 single-source and composed-profile legs police the new leaves by construction."
+    },
+    "D50-WAVE": {
+      "status": "withdrawn (restored compactly on this branch 2026-12-09; full record on the closed branch cf-161-chore-update-radiance-10 @ c956af515, PR #204 CLOSED UNMERGED — owner correction D51: ruling was 'going TO iq4r', the launch-brief paraphrase inverted it; main never moved, zero iq5r on main; rung ladder + PLE source truth + #934 facts kept as dated knowledge in DECISIONS D50/D51)",
+      "wave": 27,
+      "depends_on": ["D49-WAVE"],
+      "dev_rounds": 1,
+      "test_rounds": 1,
+      "review_rounds": 0,
+      "last_verdict": "WITHDRAWN BEFORE MERGE. Kept: iq2r..iq8r rung table (iq5r 44.26/25.19/16.13/1.31 at the 41.32 GiB envelope), PLE truth (e4m3 codes + one bf16 scale = 19.074 GiB boot print, hard-gated, per-token live at blk.1), #934 thread facts (RDNA3 out of WIP ~days; hc bf16 follow-up PR; maintainer blesses hc=0; peer hit our exact hc_norm refusal; i8-KV pain elsewhere on RDNA3). Laws banked in FRICTION 2026-12-09.",
+      "handoffs": []
+    },
+    "D51-CORRECTION": {
+      "status": "DONE (restored compactly here; PR #204 closed unmerged with proof-of-state comment; card comment FYDe2gr4DQCgW4wvG; ruling later clarified again by the owner into D52)",
+      "wave": 28,
+      "depends_on": ["D50-WAVE"],
+      "dev_rounds": 0,
+      "test_rounds": 0,
+      "review_rounds": 0,
+      "last_verdict": "OWNER CORRECTION verbatim: 'I don't want iq5r, I sad iq4r!' then 'AH, sorry, I'm talking about iq4r for the KV not the weights.' The ruling was about the KV cache all along; weights stay iq4r-v4-df2 (main proven: pack quad + lfs 22a77600 + sampler 0.7 + zero iq5r). Paraphrase-drift law banked (FRICTION): briefs quote owner verbatim, direction words intact.",
+      "handoffs": []
+    },
+    "D52-WAVE": {
+      "status": "awaiting-review",
+      "wave": 29,
+      "depends_on": ["D51-CORRECTION"],
+      "dev_rounds": 1,
+      "test_rounds": 1,
+      "review_rounds": 0,
+      "review_verdict": "none — one env byte, mechanical truth-aligns, source-grounded vocabulary (RESEARCH ROUND 18); review on request",
+      "last_verdict": "OWNER RULING verbatim: 'I keep saying i4r, do i4r. i4r!' — q435 RADIANCE_KV_CACHE_DTYPE i8 -> i4r (engine legal name; 'iq4r' is weights vocab, parse error for KV — config.cpp:415-428). Boot-safe by named rows: libr3d gfx1100 i4r decode/prefill/fused-gate rows at the TRUE trunk geometry h256/gqa8/window0/QSA block4 (r3d_rows.cpp:2481/:2529/:2783); drafter keeps i8 automatically under a rotated trunk (rad_arch.h:2059-2062); fp8 would have refused (h128-only rows). Price by ruling: pages 40.31 -> 20.31 KiB/token, cached window ~2x vs the 1.57M i8 receipt; docs rank fidelity BELOW i8 (bf16 > i8 > i6r > i4r; GUIDE.md:210) — owner tradeoff, recorded not re-litigated; bf16 stays the documented up-lever if turns degrade. ONE BYTE: values q435 env value i8->i4r + prose-guard header trio word + dated riders; NOTES + roster riders; seven sibling renders byte-identical; census correction kept: i8 authors are fn/q27/flash-tp1/q27-tp2, and radiance-i4r/q27-i4r/long-context ALREADY author i4r (q435 becomes the 4th i4r lane). LANES: dev slice f257bcc4d (grant-floor pre-split honored per D50 law; PR #205 opened at the dev slice with honest pending-lane status), TEST re-pin green (testlib Q435_KV_DTYPE one constant clears six legs 419P/0F + receipt_gate:86 rider + evidence header rider; KV_DTYPES_ACCEPTED already contained i4r — not widened), coord commits both + this ledger + DECISIONS D50/D51/D52 + FRICTION restored-ledger entry + RESEARCH ROUND 18. OWNER LEGS: merge #205 (order vs #206 arbitrary), sync, boot receipts (kv tiers ~2x, n-gram 19.07 unchanged, loop behavior).",
+      "handoffs": [
+        "DEV round 1 (DONE, agent-dev-pr, branch cf-161-chore-update-radiance-11 @ f257bcc4d pushed): setup greps proved main @ 8555ec278 carried q435 kv 'i8' + iq4r-v4-df2 pack BEFORE edits; one-line render diff; sandbox-composed radiance.yaml kv-cache-dtype i4r; 413P/6F all-six-in-the-frozen-constant (handed, not bypassed); 530P/9S; guards 8x rc 0; surface default+M9 rc 0; receipt rc0/rc1-DESIGNED-eight; aislop 0e/0w over 165 files; PR #205 POST 201 -> GET open/mergeable; card comment DzRpPhrZNoRJw9Ttj.",
+        "TEST round 1 (DONE, agent-test, same branch, no commits): three sites re-pinned truth-aligned (testlib:1302 constant+dated rider; receipt_gate:86 in-row rider, machine-bar kv-blind verified; q435 peers evidence header prose+rider); sweep classified every remaining i8 token (other-lane truth / drafter band / dated era / arm ids); teeth untouched. BATTERY: radiance 419P/0F rc 0, llama-swap 530P/9S, relocation 8-ok rc 0, roster 5/runbook 5/q27-boot 6/tp2 3/host-tuning 4/amd-gpu 5/coder 8+3x rc 0, coord-inwork surface rc 0 via its own CHUNK_BASE prescription (rc 2 bare = harness class, not content), M9 rc 0, receipt rc0/rc1-DESIGNED, aislop 0/0, bracket census balanced.",
+        "COORD: commit 1 = the three TEST files; commit 2 = ticket docs (DECISIONS D50/D51/D52, FRICTION restored ledger, STATE rows, RESEARCH ROUND 18 if the edit gate lands). Then fast-forward push via the -pr lane + PR #205 comment flipping the battery paragraph to green; owner merge unblocked after that."
+      ],
+      "test_session_note": "TEST dispatch by role floor (dev-pr grant denies test paths, D50 law pre-split at dispatch); moves are mechanical truth-aligns of existing kv authorities; no leg skipped, narrowed, deleted or added; count unmoved at 419."
     }
   },
   "approval_gate": "ALL GATES RESOLVED as of 2026-12-01T01:13:17Z — final owner round, three rulings (DECISIONS D18), plan_status approved. (1) U-13 memlock: NODE DROP-IN NOW, owner-executed on node gpu (systemd LimitMEMLOCK=infinity on k3s.service + k3s restart; the restart ROLLS EVERY POD ON gpu, fn serving-included, and the owner owns that window); C06 is un-held, ships zero chart and zero node edits, its SPEC witnesses must still pass after the leg, U-9..U-12/U-14 become PRE-LEG baseline reads, and post-leg acceptance is the 8 MiB warning gone plus VmLck > 0. (2) The ladder SWAP: radiance-i4r 4/0/0 and radiance-long-context 3/0/0 (i4r is the concurrency lane with higher expected traffic), the named amendment naming BOTH lanes, and the tie set closed by FIVE new pairs (D19). (3) Scrape: gpu umbrella 15s CONFIRMED with the measured +7.4% ingest price accepted, and gpu-ai's existing 15s block STAYS with no repo change to it. All 7 chunks are launchable; the remaining owner legs (the drop-in, receipt runs, argocd diff, W7900 advertisement, tool-calling A/B) are Deployment/node-stage acts and gate no chunk.",

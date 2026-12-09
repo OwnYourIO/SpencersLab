@@ -1527,3 +1527,63 @@ MemAvailable >~100) + six-point PRE-LEG read.
   them by derivation (D33's derive-not-pin law — no profile literal exists); no leg, needle or
   table moved, and no test count changes. NOTES.txt, the testlib header and the values rider carry
   dated riders; the D48 text stands as the landing record, annotate-never-rewrite.
+
+## D50 (2026-12-09, WITHDRAWN by D51) — pack rung-up to iq5r-v4 executed a misread ruling
+
+- Restored compactly on this branch (main's ledger never carried it: the wave's PR #204 closed
+  UNMERGED). Full record incl. the iq2r..iq8r rung table (file GiB / est on-card / KV-left / 1M
+  sessions at the 41.32 GiB envelope, iq5r = 44.26/25.19/16.13/1.31) lives on the closed branch
+  `cf-161-chore-update-radiance-10` @ c956af515. What stays TRUE as knowledge: the ladder
+  arithmetic; the PLE source truth (container n-gram table = fp8-E4M3 codes + one bf16 scale
+  0.005126953125, 160,003,584 x 128 x 1 B = 19.074 GiB = the boot print; hard-gated RAD_E_INVAL /
+  RAD_E_DTYPE against any dtype mixup; PLE is PER-TOKEN live at blk.1 feeding the residual stream
+  and router logits — a legitimate loop suspect, precision-class); the #934 thread facts (RDNA3
+  support out of WIP in ~days; hc_write_read bf16 row in a separate PR; maintainer blesses
+  RADIANCE_HC_WRITE_READ=0 = our D46; a peer hit our exact hc_norm refusal on stock 2.7.0; i8-KV
+  pain reported on RDNA3 elsewhere).
+
+## D51 (2026-12-09) — OWNER CORRECTION: the D50 ruling was iq4r, not off-it — no main change owed
+
+- **VERBATIM:** owner: "I don't want iq5r, I sad iq4r!" then "AH, sorry, I'm talking about iq4r
+  for the KV not the weights." The D50 launch brief paraphrased 'going TO iq4r' as 'going OFF
+  iq4r' — a paraphrase inverted the direction and a full three-lane wave executed it before the
+  owner caught it at the PR (FRICTION 2026-12-09, paraphrase-drift law: briefs quote the owner
+  verbatim, direction words intact).
+- **STATE:** PR #204 closed UNMERGED after machine-proving main carries the iq4r-v4-df2 pack quad,
+  zero iq5r strings, sampler 0.7 live — closing left exactly the owner-ruled state, no revert
+  owed. Card comment FYDe2gr4DQCgW4wvG.
+
+## D52 (2026-12-09) — owner: q435 KV cache i8 -> i4r (rotated 4-bit; window lever, fidelity trade BY RULING)
+
+- **THE RULING, verbatim:** "I keep saying i4r, do i4r. i4r!" — correcting the coordinator's bf16
+  recommendation in the D52-prep table reply, and clarifying the original ruling ("going to iq4r to
+  improve the output") as "I'm talking about iq4r for the KV not the weights". The owner was shown
+  the docs quality ladder (bf16 > i8 > i6r > i4r, GUIDE.md:210) and ruled i4r ANYWAY: an owner
+  tradeoff decision, recorded not re-litigated. Name correction on the record: the engine has no
+  'iq4r' KV string — iq4r is weights-pack vocabulary; the legal KV set is
+  {bf16, i8, i6r, i4r, fp8} (core/config.cpp:415-428), so the byte is i4r.
+- **THE BYTE:** services/gpu/prod/values.yaml q435 RADIANCE_KV_CACHE_DTYPE "i8" -> "i4r", ONE
+  value byte; pack quad, sampler 0.7/0.8/20/0.05, hc 0, spec 0, ctx 1048576, replicas 1, band
+  24/40, ngram disk, park 16384, ttl 0 all byte-identical; seven sibling renders byte-identical.
+  DEV census correction to the fleet KV picture: the i8 authors are fn/q27/flash-tp1/q27-tp2;
+  radiance-i4r, q27-i4r and long-context ALREADY author i4r — this byte makes q435 the fourth
+  i4r lane, not a lone wolf.
+- **BOOT-SAFETY (source-proven, RESEARCH ROUND 18):** libr3d (gfx1100) registers i4r
+  decode+prefill+fused-gate rows at the TRUE trunk geometry (h256, gqa 8, window 0, QSA
+  block_size 4 — the '2048/16' constants belong to the DFlash2 drafter group, corrected from
+  source; r3d_rows.cpp:2481/:2529/:2783); the drafter keeps i8 automatically under a rotated
+  trunk (rad_arch.h:2059-2062), so the trunk switch touches nothing else. fp8 KV would have
+  REFUSED here (h128-only rows) — vocabulary luck, not chance.
+- **THE PRICE, stated once:** rotated 4-bit pages = 20.31 KiB/token vs i8's 40.31 — cached/parked
+  window roughly DOUBLES (vs the i8 boot receipt's 1.57M tokens), and docs rank fidelity BELOW i8
+  (the same ladder that measures i8-vs-bf16 at mean KL 0.1366 on this model, QWEN4-35B.md:
+  'the model amplifies any perturbation'). If real turns degrade past the current loop baseline,
+  the documented up-lever is bf16 (80 KiB/token, half the window) — now one wave away, all homes
+  pre-grounded.
+- **BOOT RECEIPTS OWED (owner sync):** 'I kv tiers:' ~2x cached-token count vs 1.57M (print
+  adjudicates); 'n-gram table (19.07 GiB)' line unchanged; first real coding turns — loop behavior
+  is the D49-era experiment continuing.
+- **LANE SPLIT + LAW BAITED AGAIN:** the D52 brief named test-plane homes and the agent-dev-pr
+  floor denied them a SECOND time (D50 law: pre-split at launch). Dev slice f257bcc4d: values
+  byte + NOTES + roster + prose-guard header trio; TEST lane re-pins Q435_KV_DTYPE (one constant
+  clears all six legs, 413P/6F -> 419P/0F) + receipt_gate/evidence riders; coord books this row.

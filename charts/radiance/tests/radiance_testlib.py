@@ -1299,7 +1299,12 @@ Q435_PACK_BYTES = 43_512_446_976             # 40.52 GiB (HF tree API read 2026-
 Q435_PACK_LFS_SHA = "22a77600f3848e6697bef8ca68754bc30a5f8e51a539c4a38ae07a61c35d2c43"
 Q435_PACK_URL = f"https://huggingface.co/{Q435_PACK_REPO}/resolve/main/{Q435_PACK_FILE}"
 Q435_PACK = (Q435_MODEL_PATH, Q435_PACK_REPO, Q435_PACK_BYTES, Q435_PACK_LFS_SHA)
-Q435_KV_DTYPE = "i8"                         # the pack card's own serve example (required input)
+Q435_KV_DTYPE = "i4r"                        # [2026-12-09 cf-161 D52 owner ruling, dated: the lane
+#                        # moves i8 -> i4r, the rotated 4-bit trunk cache — rows source-proven on
+#                        # gfx1100 at the bs4/gqa8 geometry (r3d_rows.cpp:2481/:2529/:2783) and the
+#                        # drafter band keeps int8 under a rotated trunk by engine law
+#                        # (rad_arch.h:2059-2062). The pack card's own serve example named above
+#                        # is the landing-era byte; required input either way.]
 Q435_CTX = 1048576                           # the native 1M window — the family's SECOND ctx divergence
 Q435_TP = "1"                                # single W7900, EQUALS the pod claim (cross-channel law)
 Q435_CLAIM_COUNT = "1"                       # one of the one-card W7900 pool

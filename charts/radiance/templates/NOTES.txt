@@ -139,7 +139,7 @@ default any more, so read the lane you installed:
                      bar follows it; nothing else in this row moves.]
   radiance-long-context flash-next TP2, kv i4r, ctx 524288 — rests at 0, the depth lane (YaRN x2 over the trained window) [2026-12-05 cf-161 D35 owner ruling, dated: THIS lane is the DEFAULT BOOT now — replicas 0 -> 1; the fleet-default public id routes here (peers.radiance re-point, echo-only D28 mechanism); it authors seqs 4; the "rests at 0" line above is the pre-D35 record.] [2026-12-05 cf-161 D36 owner ruling, dated: this lane pairs 120Gi/120Gi and authors the n-gram tier RAM-resident (RADIANCE_NGRAM_PLACEMENT ram), which makes the fleet's DEFAULT BOOT its FIRST ram boot — printed pin ~= 93.8 GiB, boot +12-40 s, the table's steady-state READS ended (capacity stays on disk); both figures are arithmetic off the i4r disk-era print, the boot print adjudicates; the 110Gi/disk digits above are the pre-D36 record.] [2026-12-06 cf-161 D37 owner ruling, dated: this lane's seqs cap steps 4 -> 3 — the line stays authored (3 is below the fallback 8), its receipt bar follows to 3, and the checkpoint store this boot expects is ~30 slots at the printed 10-a-sequence rate (~3.30 GiB, pin class ~= 92.7 GiB) where the D36 read priced 40 / 4.40 at seqs 4; every one of those is an EXPECTATION and the boot print adjudicates it.] [2026-12-06 cf-161 D38 owner ruling O2, dated: this lane's tier byte moves 16384 -> 30720 (the park-tier raise for 10 offloaded sessions, DECISIONS D38) — the store row above is unmoved (the store stays engine-auto 30 slots — tier-blind, and the cap that sizes it is UNMOVED by this wave), but the PIN expectation grows with the tier term: the live boot read 88.19 at the 16 GiB tier, so the raised tier expects a ~102 class pin, the >= 4 GiB slack ~17.8 inside the UNMOVED 120Gi pair; print adjudicates.]
 
-  radiance-q435      Qwen 4 35B A3B MoE TP1, kv i8, ctx 1048576 — rests at
+  radiance-q435      Qwen 4 35B A3B MoE TP1, kv i4r, ctx 1048576 — rests at
                      replicas 0, parked. [2026-12-08 cf-161 D42 owner ruling,
                      dated: the loaded kernel libraries have no gfx1100 row for
                      this model's routed-expert or gated-attention op forms, so
@@ -235,6 +235,20 @@ default any more, so read the lane you installed:
                      reasoning-effort-budgets channel (ROUND 16), the router clamp (D47,
                      in place), and the caller-naming leg (R14.6) — DECISIONS D49
                      carries the ladder.]
+                     [2026-12-09 cf-161 D52 owner ruling, dated: this lane's trunk
+                     KV class moved to i4r — the engine's rotated 4-bit cache, HALF
+                     the 8-bit class's bytes per token (trunk row 516 B -> 260 B per
+                     KV head: 40.31 -> 20.31 KiB/token), so the cached window roughly
+                     doubles against the i8-class boot's 1.57M-token print and the
+                     boot print adjudicates. libr3d registers the rotated rows on
+                     this card at this trunk geometry, and the drafter keeps its
+                     int8 cache by engine law, so only the trunk class moves. The
+                     docs fidelity ladder bf16 > i8 > i6r > i4r was put to the owner
+                     and the bytes were ruled anyway: an owner-priced tradeoff of
+                     bytes for window, not an upgrade claim. Pack quad, sampler set,
+                     hc/spec bytes, band and peers hop byte-untouched. Receipts this
+                     boot owes: the kv-tiers line (expect near 2x the cached-token
+                     figure) and the first turns' loop behavior.]
 
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
