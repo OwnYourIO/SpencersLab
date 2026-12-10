@@ -1,0 +1,193 @@
+# charts/ai-router — LiteLLM Proxy front for the gpu-ai fleet (cf-179, D14).
+# ANTI-HYBRID root split (the charts/llama-swap shape): chart-level aux values
+# (domain/bitwardenIds/config) at the root, the whole workload under
+# app-template:. The app-template subchart cannot see these root values, so
+# nothing here may be referenced from inside app-template: except via the
+# parent-side templates (configmap/secret).
+
+# Resolved by the ApplicationSet at deploy time (cluster annotations). Kept
+# sentinel-only: domain references never live in values (helm-chart-creation
+# rule); the D14 host is ai-router.<domain>, wired by C03's trio seats.
+domain: OVERRIDE_VIA_APPSET
+
+# Bitwarden item `litellm` (custom field api_key), owner-minted (OQ-2/D8);
+# real UUID in custom-values/gpu/prod-values.yaml, never here.
+bitwardenIds:
+  litellm: OVERRIDE_VIA_CUSTOM_VALUES
+
+# The LiteLLM declared config, rendered to ConfigMap data.config.yaml by
+# templates/configmap-ai-router.yaml. THIS IS C01's LINT/RENDER FLOOR ONLY:
+# one lane + the mandatory master-key ref. C02 replaces this block with the
+# full lane roster, route:* aliases, the D15 fallback chain and the metrics
+# posture — do not extend it here.
+config:
+  general_settings:
+    # os.environ ref: the value itself arrives only via the pod's
+    # secretKeyRef-fed env (D8) — the proxy refuses to boot keyless.
+    master_key: os.environ/LITELLM_MASTER_KEY
+  model_list:
+    - model_name: qwen3.8-flash-next-radiance-long-context
+      litellm_params:
+        model: hosted_vllm/qwen3.8-flash-next-radiance-long-context
+        api_base: http://gpu-radiance-long-context.default.svc.cluster.local:8000/v1
+        api_key: "none"
+        # Fleet client budget is 2 h (headerTimeout 7200000); LiteLLM's own
+        # default request_timeout is 6000 s — below it (D10).
+        timeout: 7200
+        stream_timeout: 7200
+      model_info:
+        # Pre-call context checks and /v1/model/info need the window
+        # declared; local ids report null otherwise (RESEARCH S30).
+        max_input_tokens: 524288
+
+app-template:
+  # Gate for the k8s.grafana.com/* scrape pair in defaultPodOptions below
+  # (cf-145 D-8 idiom, charts/radiance layout). It MUST live inside this
+  # app-template subtree: the annotations map is tpl'd against the subchart
+  # values, so a top-level gate is unreachable from the render. Exactly two
+  # pair keys — 60 s is the k8s-monitoring v4 annotationAutodiscovery default.
+  monitoring:
+    annotations: true
+
+  global:
+    # D14 naming law: the umbrella seat renders Application/Service
+    # gpu-ai-router (serviceName+appName), and C03's ingress `service:`
+    # literal pins that exact name. Pin it on the chart side too, so every
+    # object name is release-independent (test_render names it under both
+    # test releases).
+    fullnameOverride: gpu-ai-router
+    # The proxy never calls the K8s API (radiance/vllm tokenless precedent).
+    createDefaultServiceAccount: false
+
+  defaultPodOptions:
+    annotations:
+      # D2 swap path: Git -> ConfigMap -> kubelet sync -> reloader restarts
+      # the pod so it re-reads config.yaml. Pod-template placement per the
+      # C01 contract (stakater reloader reads the template annotation).
+      reloader.stakater.com/auto: "true"
+      # Gate-OFF keeps the keys with inert (empty) values — an empty value
+      # is what disables the scrape (charts/vllm/radiance semantics).
+      k8s.grafana.com/scrape: '{{ .Values.monitoring.annotations | ternary "true" "" }}'
+      k8s.grafana.com/metrics.portNumber: '{{ .Values.monitoring.annotations | ternary "4000" "" }}'
+
+  controllers:
+    ai-router:
+      type: deployment
+      replicas: 1
+      # D2: a config-swap restart must never blank the front — the old pod
+      # keeps serving until the new one passes readiness. The library short-
+      # hand surge/unavailable is mandatory here: app-template 5.0.1 renders
+      # rollingUpdate only from those keys (the upstream maxSurge/
+      # maxUnavailable spellings arrive with common 5.1.0); they render to
+      # maxSurge: 1 / maxUnavailable: 0. The quoted "0" is load-bearing:
+      # the class template gates on Go truthiness, so an unquoted 0 is
+      # falsy and the whole maxUnavailable line silently drops.
+      strategy: RollingUpdate
+      rollingUpdate:
+        surge: 1
+        unavailable: "0"
+      containers:
+        main:
+          image:
+            repository: ghcr.io/berriai/litellm
+            # renovate: datasource=docker depName=ghcr.io/berriai/litellm
+            # D9: the Prometheus-metrics fix landed exactly in 1.113.0
+            # (metrics broken v1.110.0-1.112.x). From v1.111.0 the standard
+            # image runs nonroot (uid 65532) by default.
+            tag: v1.113.0
+            pullPolicy: IfNotPresent
+          # The image entrypoint (/app/docker-entrypoint.sh) execs litellm
+          # with these args (verified from the v1.113.0 image config, GHCR
+          # blob, 2026-12-09) — flags only, no verb. num_workers 1 keeps the
+          # single-worker stance structural (no PROMETHEUS_MULTIPROC_DIR,
+          # RESEARCH Q4 note b).
+          args:
+            - "--config"
+            - "/app/config/config.yaml"
+            - "--port"
+            - "4000"
+            - "--num_workers"
+            - "1"
+          env:
+            # Master key arrives ONLY through the Secret rendered by
+            # templates/secret-litellm.yaml (D8 — never a plain value).
+            LITELLM_MASTER_KEY:
+              valueFrom:
+                secretKeyRef:
+                  name: litellm
+                  key: LITELLM_MASTER_KEY
+            # Docs/OpenAPI surfaces off on a public host (RESEARCH Q7).
+            NO_DOCS: "true"
+            NO_OPENAPI: "true"
+            # Bundled cost map: no startup egress dependency; local ids
+            # price at $0 either way (D9/S29).
+            LITELLM_LOCAL_MODEL_COST_MAP: "true"
+          ports:
+            - name: http
+              containerPort: 4000
+              protocol: TCP
+          probes:
+            # NEVER /health as a probe: with D15 health-check routing on it
+            # fans per-lane checks into the proxy's own status (S19/S23).
+            # These two stay cheap and lane-independent; DB-less boot is
+            # fast, so the delays are modest (docs' 120 s is the DB case).
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health/liveness
+                  port: 4000
+                initialDelaySeconds: 30
+                periodSeconds: 15
+                timeoutSeconds: 5
+                failureThreshold: 3
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health/readiness
+                  port: 4000
+                initialDelaySeconds: 10
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 3
+          resources:
+            # Proxy tier (RESEARCH Q6 sizing note), tune from observed use.
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: 1
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            # uvicorn/LiteLLM write temp files; the image is nonroot-native
+            # (>= v1.111.0) and C01 ships no writable /tmp mount, so the
+            # root FS stays writable (the C01 task's sanctioned shape).
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+
+  service:
+    ai-router:
+      controller: ai-router
+      ports:
+        http:
+          port: 4000
+
+  persistence:
+    config:
+      # DIRECTORY mount, never subPath: subPath mounts silently never
+      # receive ConfigMap updates, killing the D2 swap path (EXPLORE
+      # gotcha 2, the 2026-10-17 llama-swap incident). advancedMounts (not
+      # globalMounts) naming the one controller+container explicitly.
+      type: configMap
+      name: ai-router-config
+      advancedMounts:
+        ai-router:
+          main:
+            - path: /app/config
+              readOnly: true

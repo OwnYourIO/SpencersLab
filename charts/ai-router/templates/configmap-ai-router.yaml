@@ -1,0 +1,15 @@
+{{- /*
+The Git-owned LiteLLM config (D2 swap authority). Rendered from the root
+`config:` values; mounted as a DIRECTORY at /app/config (values.persistence),
+never via subPath. toYaml emits no comments — the golden parity law is
+parsed-YAML equality (TEST_SPEC S1). The name is static and release-
+independent, matching the fullnameOverride naming law.
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-router-config
+  namespace: default
+data:
+  config.yaml: |
+{{ .Values.config | toYaml | nindent 4 }}
