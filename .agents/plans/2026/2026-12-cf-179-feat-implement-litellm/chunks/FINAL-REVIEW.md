@@ -147,3 +147,181 @@ byte-freeze arms across the whole diff, not just per commit. Coord may mark
 `plan_status: complete` and proceed to the owner HITL (Final Review stop
 point) and the Deployment stage — push ticket branch + PR remain owner-gated
 downstream and are NOT executed here.
+
+---
+
+# Deployment-delta re-review (2026-12-10, confined, fresh agent-review session)
+
+Scope per launch: the post-rebase functional delta `c31bcd99b..HEAD` at
+reviewed HEAD **3373ca894** (the launch named `1e67e3e05`; the coord's
+ticket-records commit `3373ca894` landed on top between launch and review —
+it touches only DECISIONS.md/FRICTION.md/STATE.json in this ticket folder,
+verified by `--stat`). The approved set rode `8e824dda8` on base
+`8555ec278`; the replay onto main `c31bcd99b` + the three owner-ruled delta
+commits (D29: tp2 parity `6ea268ccb`, gpu-ai-mcp `68e21fe44`, AM-15 re-pins
+`1e67e3e05`) is what this section re-approves.
+
+**Verdict: APPROVED.** No blockers, no majors. Full battery green at HEAD
+under the moved env laws (PATH; `CHUNK_BASE=c31bcd99b` for the range suites);
+the two KNOWN-EXCLUDED main-side llama-swap reds proven not-this-branch by
+own evidence.
+
+## R1. Replay integrity — proven, not trusted
+
+- `git range-diff 8555ec278..8e824dda8 c31bcd99b..b6067aa58`: **34 pairs, 28
+  exact, 6 different** — and the differing pair-set is exactly the declared
+  conflict-file set (`tests/agent-board-coord/agents-md.sh` admit-chain
+  stacks + `tests/pipeline-models/surface.sh` D55-era stacked re-freeze):
+  main merged the 2026-12-09 GitHub-Actions-retirement admits and cf-161 D55's
+  tp2 trio re-freeze between the two bases, and the replay stacks the cf-179
+  additions on top as pure unions. No other file appears in any range-diff
+  hunk.
+- Replay contribution exactly **50 files +10269/−31** at `b6067aa58` —
+  byte-for-byte the STATE `deployment.rebase` figure; whole-delta at HEAD is
+  50 files +10416/−31 (delta nets exactly +147 = tp2 32 + mcp 28 + AM-15
+  141 + ledger 7/1 arithmetic checks out).
+
+## R2. `6ea268ccb` tp2 parity — matches main's reality, obeys every ruling
+
+- **Host/lane**: `services/gpu/prod/values.yaml:284` carries the `charts:`
+  key `radiance-q435-tp2` (`chart: radiance`, no version/repository); the
+  appName law renders `gpu-radiance-q435-tp2` — and the file's own
+  `peers.radiance-q435-tp2` hop proxy (line 985) is the same
+  `http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000`. The chart's
+  `api_base` adds the `/v1` LiteLLM requires. Served id
+  `qwen4-35b-radiance-tp2` matches the catalog row key (bare-id visibility,
+  D7).
+- **Rung 262144 is the catalog truth**: `.opencode/opencode.jsonc:1252-1271` —
+  the tp2 trio carries `limit.context: 262144` on all three rows, so
+  `max_input_tokens: 262144` is the AC3 source read, NOT the TP1's 1048576;
+  the in-file WHY comment states the derivation honestly.
+- **D15/D23**: own parse of the rendered config: 17 chain entries, all
+  strictly monotonic; `lane-q435-tp2 → [lane-long-context]` joins the 262k
+  class in the right position, target budget-neutral (zero chain targets carry
+  `extra_body`/`reasoning_effort`), terminal set unchanged
+  (`lane-q435`, `route:large-context` at 1048576).
+- **Budgets/route law**: route aliases still exactly the 10; no
+  `reasoning_effort`/budget line touched (the +19 is chain 2 + alias 1 + WHY
+  comment 6 + deployment 10); D10 timeouts 7200/7200 identical to the TP1
+  sibling; compat alias `qwen4-35b-radiance-tp2: lane-q435-tp2` is the 9th
+  row in the identical bare-id→lane-group idiom. Golden re-capture (+13)
+  matches the three insertions in the dump idiom; pytest 37/37 at HEAD
+  includes the golden-equality and chain-teeth arms.
+
+## R3. `68e21fe44` gpu-ai-mcp entry — file idiom + docs-cited header
+
+- Shape is the file's own remote-server idiom (the wuulf pair beside it):
+  `type: remote`, `oauth: false` (the explicit-disarm law the wuulf header
+  block documents — armed-OAuth discovery punishment on a no-metadata key
+  server), `disabled: false` (owner: failed-state-until-deploy is the ruled
+  reminder), catalog/execution timeout pair, and the `headers` key where the
+  keyless siblings have none. Key rides `{env:GPU_AI_API_KEY}` — the same leg
+  as the provider `apiKey` (line 169), D8-clean, no secret bytes.
+- Header choice **verified against the live LiteLLM MCP Configuration
+  Reference** (fetched at review): `x-litellm-api-key: Bearer <key>` is the
+  documented gateway-auth form, explicitly "prefer … for MCP traffic so the
+  `Authorization` header stays free for OAuth tokens and upstream
+  credentials"; `/mcp` is the documented streamable-HTTP aggregate endpoint;
+  the entry mirrors the docs' own Cursor client example. Honest posture in
+  the block comment: zero tools until a chart-side `mcp_servers:` block lands
+  (future card) — D29(c) fidelity.
+- Nothing else in the file moved: whole-delta is 104 added / **0 removed**,
+  two pure-insertion hunks (C04 alias block 76 + this 28); the C04 rows and
+  the provider block are byte-unchanged vs origin/main.
+
+## R4. `1e67e3e05` AM-15 era re-pins — teeth live, attributions honest
+
+- **Catalog c3**: census 27/9; SNAPSHOT gains
+  `qwen4-35b-radiance-tp2 {base 0, urgent 2, low 0}` — matches the landed
+  catalog trio bytes exactly (the "parked-TP2 shape" claim is true);
+  deleted-row detection untouched (census equality + per-trio lookup + the
+  same in-suite plant tooth, now worded to 27).
+- **Trio c2**: fingerprint `d7a62f38…→dd882bc2…` with the full dated provenance
+  comment; `radiance-q435-tp2` joins the vanished-enumeration family list AND
+  the appset KEEP dict symmetrically; the "exactly ONE key" law is untouched
+  in code — ai-router stays the only ticket addition.
+- **Contract c2**: census 27→30 row-lines (27 live + 3 commented vllm),
+  arithmetic re-checked against the catalog.
+- **H6 second era class**: the new grammar patterns cover exactly the landed
+  gpu-ai-mcp line shapes with the url frozen as a literal (host move = its own
+  era edit); zero-removal law and OFF-GRAMMAR refusal untouched. **Own four-
+  probe plant run against the real checker in a throwaway worktree**:
+  ground-truth grades `c04-pin-ok (104 added, 0 removed)`; removing the
+  llama `baseURL` line → `REMOVED … add-only` rc=1; a `homepageEnabled`
+  addition → `OFF-GRAMMAR` rc=1; changing the mcp url by one character →
+  `OFF-GRAMMAR` rc=1. The era pin has teeth. (Worktree removed after.)
+- **Base move honest**: `CHUNK_BASE=8555ec278 h6` was observed to redden on
+  the BLANKET leg against main's own radiance files — exactly the wrong-base
+  behavior TEST_SPEC and FRICTION line 12 record; the moved law
+  (`c31bcd99b`) is what every leg here ran on.
+- **D17 untouched**: doctrine c4 (loops byte-identical + planted runner-move
+  refusal) and `.agents/loops/**` zero-delta vs origin/main — the D17-era
+  pins verified untouched-green, as AM-15 claims.
+- All dated attributions (#213, c31bcd99b, owner ruling 2026-12-10,
+  `6ea268ccb`/`68e21fe44`) verified against git facts — honest.
+
+## R5. Battery at HEAD 3373ca894 (PATH law; CHUNK_BASE=c31bcd99b)
+
+| command | result |
+|---|---|
+| `helm dependency update charts/ai-router` + `build` llama-swap / proxy-local / charts/base (single-arg law) | pass |
+| `helm lint charts/ai-router` / `helm template` (canonical + `gpu-ai-router`) | 0 failed / pass / pass |
+| `pytest charts/ai-router/tests -q` | **37 passed** |
+| `tests/litellm-catalog/surface.sh --keep-going` | **MATRIX c1..c5 ALL PASS (9 ok)** |
+| `tests/services/ai-router-trio.sh` | **PASS 7 ok** |
+| `tests/services/litellm-dashboards.sh` | **PASS 5 ok** |
+| `tests/services/ai-router-contract.sh` | **PASS 5 ok** |
+| `… contract.sh checklist` ×2 | **15 items, byte-stable**, item 13 = D27 truth |
+| `tests/cf179-router-doctrine/surface.sh` | **PASS 5 ok** (D17 digests frozen) |
+| `tests/pipeline-models/surface.sh` (+ `M8 M9`) | **9 ok / 2 ok** |
+| `tests/cf178-model-routes` / `cf178-loops` / `cf178-reconcile` | **12 / 6 / 15 ok** |
+| `CHUNK_BASE=c31bcd99b tests/cf178-hop/surface.sh` | **PASS 16 ok** (H6 at moved base) |
+| `CHUNK_BASE=c31bcd99b tests/agent-board-coord/agents-md.sh` | **PASS 14 ok** |
+| `tests/cf140-drift` / `tests/card-reconcile` | **5 / 6 pass** |
+| `tests/services/llama-cutover.sh` | **PASS 5 ok** |
+| `pytest charts/llama-swap/tests -q` | 528 passed, **2 failed = the ruled KNOWN-EXCLUDED**, 9 skipped |
+| `npx rulesync generate --check` | up to date |
+| `npx aislop ci --changes` | **0 errors / 0 warnings / 0 fixable** (170 files) |
+| own render audit (chain monotonicity, aliases, targets) | §R2, clean |
+| own H6 plant matrix (4 probes) | §R4, teeth proven |
+
+The 2 reds: `test_vllm_disable_contract` ×2 read
+`.github/workflows/vllm-render-tests.yaml`, which main's own `fe2b7fec7`
+(#208 Actions retirement) archived to `.github_old/`; `git diff
+origin/main..HEAD --name-only` contains no vllm-workflow path — the branch
+never touches those files, and they were green at the pre-rebase era base.
+KNOWN-EXCLUDED claim verified, owner maintenance routing stands (D29).
+
+## R6. Protected surfaces, whole delta vs origin/main
+
+- `.agents/loops/**`: **zero-delta** (D17 stands).
+- `charts/llama-swap/**`: sole change `tests/test_catalog_contract.py`
+  +104/−8 — the C04-round-approved AM-6 fifth serving authority; serving
+  bytes (values/templates/goldens/Dockerfile) zero-delta. Same record as
+  §2/INFO-F1 of the final review above; main's own new tests (tp2 lane,
+  vllm-red class) are base-side, not self-authored here.
+- `.opencode/opencode.jsonc`: **104/0 add-only** (§R3).
+- Delta file census: 50 files, all mapping to chunk scopes, routed test-lane
+  carries, the C05 rulesync/mirror pair, or coord-owned ticket records —
+  nothing out of scope.
+
+## R7. Findings (none blocking)
+
+- **NIT-D1 (ledger typo)** — TEST_SPEC AM-15 line "(2) … REDDENENS
+  CHARTS-DRIFT" should read `REDDENS`. Prose-only, test-lane owned; ride the
+  next test carry.
+- **NIT-D2 (STATE wording)** — `deployment.era_repins` still reads "AM-15 in
+  flight" while the same ledger commit `3373ca894` records AM-15 as landed at
+  `1e67e3e05`. Coord-owned bookkeeping; align at close-out.
+
+## R8. Verdict
+
+**APPROVED.** The 34-commit replay is proven byte-identical to the approved
+set (full range-diff, not a spot-check), and the three owner-ruled
+Deployment-stage delta commits honor every standing ruling — #213's lane
+mirrored at its catalog truth, the MCP client entry docs- and idiom-clean and
+add-only, and the AM-15 re-pins carrying re-proven teeth with honest dating.
+The full battery is green at HEAD with the two ruled main-side exclusions.
+Coord may proceed to the owner-confirmed force-push of the ticket branch;
+PR #218 becomes mergeable. Push/merge remain owner-gated and are NOT executed
+here.
