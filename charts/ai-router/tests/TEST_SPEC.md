@@ -192,9 +192,46 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   leg isolated via the extracted body: planted-add reddens, dropped route
   row reddens, clean copy green). Bars after AM-6: catalog MATRIX
   c1..c5 ALL PASS (default 9 ok rc 0, kg rc 0, byte-stable); llama-swap
-  530/9; pipeline-models bare 9 ok + M8 M9 2 ok; contract static 13 ok rc 0
-  (fully green — C04's landing flipped c3/c4); trio 7 ok; ai-router pytest
+  530/9; pipeline-models bare 9 ok + M8 M9 2 ok; contract static rc 0 fully
+  green (C04's landing flipped c3/c4) — suite summary 5 ok (its own five
+  arms; the 13 previously cited is the stdout leaf-line aggregate: the
+  delegated trio-seats leg prints 6 lines and the delegated catalog-parity
+  leg 2 through the delegating ok arms, plus the 5 own arms — both numbers
+  honest, different scopes); trio 7 ok; ai-router pytest
   36/36; agents-md 14/14; aislop clean on all touched files.
+* **AM-7 (2026-12-10, C06 hand-back carries, dev 00542959d, coord-routed):**
+  (1) `tests/services/litellm-dashboards.sh` c3's no-renovate leg was
+  VACUOUS (F16): the regex anchored `^    litellm:` at FOUR spaces while the
+  house dashboard entries sit at SIX (`radiance`/`radiance-fleet`/`litellm`
+  under `inference:` at 4) — proven never to match the shipped file or a
+  planted copy. Re-anchored by DERIVED indentation (no hardcoded depth
+  recurrence): locates the unique bare `litellm:` key line LOUD on ambiguity,
+  scans the contiguous comment block above it plus the body down to the next
+  same-or-shallower sibling (verified to reach the entry's end — the C06
+  comment block + inline json). Teeth added in the suite's native folded
+  style, all three reason-checked: planted `# renovate` ABOVE the key and
+  INSIDE the body each redden with the annotation reason (comments are
+  invisible to the YAML parse, so they grade exactly one leg), and a tampered
+  preserved entry reddens with PRE-DRIFT — the fingerprint legs' own tooth.
+  (2) c4's `charts/*.tgz` probe was always-false on this zero-dependency
+  umbrella (no `dependencies:` in Chart.yaml, no charts/ dir) and printed a
+  skip note CLAIMING the legs were skipped while lint+template actually ran
+  and passed — not a vacuous arm (the legs are real and can fail), but a
+  misleading note; the gate now fires only when the umbrella declares
+  subcharts and their tarballs are absent. Arm audit of the rest: c1/c2
+  teeth verified live (plants caught with reason checks), fingerprints
+  self-proven by the new tamper tooth. No silently-vacuous arms remain.
+  Bars after AM-7: dashboards 4 ok rc 0 (was 4 ok with one armed-leg-lie and
+  one always-false skip line); `tests/agent-board-coord/agents-md.sh` c7
+  gained the cf-179 C06 per-ticket admit for services/monitoring/prod/
+  values.yaml (chunks/C06.md "Files in scope" first leg; the FRICTION-line-13
+  class, C03-review-M1 form — the arm was RED on the landed C06 commit
+  without it; its CONTENT is owned by litellm-dashboards.sh c3's pre-C06
+  fingerprints, so the admit is a scope statement, not a content exemption);
+  full battery unchanged-green — catalog kg all-PASS, trio 7, contract
+  summary 5 ok (13-line stdout aggregate, per the AM-6 correction),
+  pipeline-models 9+2, ai-router pytest 36/36, llama-swap 530/9, agents-md
+  14/14 at CHUNK_BASE=8555ec278; aislop clean.
 
 ## 6. Trace: AC → test
 

@@ -190,8 +190,15 @@ PY
 fi
 
 # --- c3: preservation + no-renovate + provider list frozen (AC3/AC4) -----------------
-if want c3; then
-  python3 - "$VALS" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" <<'PY' || fail "c3 (AC3/AC4): a preserved monitoring surface moved or an annotation landed on the inline entry (reason above)"
+# AM-7 (C06 hand-back): the annotation leg anchored `^    litellm:` at FOUR
+# spaces while house dashboard entries sit at SIX (radiance/radiance-fleet/
+# litellm) — the arm could never fire on a correctly-indented entry (F16's
+# vacuous class). Re-anchored by DERIVED indentation, scanning the whole entry
+# (contiguous comment block above the key + body to the next sibling), and
+# moved into a file so the teeth run the SAME checker. The key lookup asserts
+# uniqueness LOUD — a future second `litellm:` line fails the harness instead
+# of silently picking one.
+cat >"$WORK/check_preserve.py" <<'PY'
 import hashlib, json, sys, yaml
 path, dash_sha, prov_sha = sys.argv[1:4]
 d = yaml.safe_load(open(path))
@@ -204,29 +211,92 @@ if hashlib.sha256(json.dumps(rest, sort_keys=True).encode()).hexdigest() != dash
     errs.append("PRE-DRIFT: dashboard entries outside the new litellm key are not byte-identical to the pre-C06 fingerprint")
 if hashlib.sha256(json.dumps(g.get("dashboardProviders"), sort_keys=True).encode()).hexdigest() != prov_sha:
     errs.append("PRE-DRIFT: grafana.dashboardProviders moved — C06 adds NO provider; the inference family already mounts at /var/lib/grafana/dashboards/inference")
-raw = open(path).read()
-import re
-m = re.search(r"^    litellm:\n(?:[ ]{6,}.*\n)*", raw, re.M)
-if m and "# renovate" in m.group(0):
-    errs.append("a # renovate annotation sits on the inline json: entry — annotations belong to gnetId/raw-URL rows only (AC4)")
+lines = open(path).read().splitlines()
+idx = [i for i, ln in enumerate(lines) if ln.strip() == "litellm:"]
+assert len(idx) == 1, f"AM-7 leg cannot locate the entry uniquely: {len(idx)} bare litellm: key lines — re-anchor via the test session"
+ki = idx[0]
+key_indent = len(lines[ki]) - len(lines[ki].lstrip(" "))
+block = []
+j = ki - 1
+while j >= 0:
+    s = lines[j].strip()
+    if s.startswith("#"):
+        block.append(s)
+    elif s:
+        break
+    j -= 1
+k = ki
+while k < len(lines):
+    ln = lines[k]
+    if k > ki and ln.strip() and (len(ln) - len(ln.lstrip(" "))) <= key_indent:
+        break
+    block.append(ln)
+    k += 1
+hits = [b.strip() for b in block if "# renovate" in b]
+if hits:
+    errs.append("a # renovate annotation sits on the inline json: entry — annotations belong to gnetId/raw-URL rows only (AC4): "
+                f"{hits}")
 print(";".join(errs) if errs else "preserved-ok")
 sys.exit(1 if errs else 0)
 PY
-  ok "c3[AC3/AC4]: every pre-existing dashboard entry and the provider list equal their pre-C06 fingerprints, and the inline entry carries no renovate annotation"
+if want c3; then
+  out=$(python3 "$WORK/check_preserve.py" "$VALS" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+    || fail "c3 (AC3/AC4): a preserved monitoring surface moved or an annotation landed on the inline entry (reason above)"
+  # AM-7 teeth (F16, both directions + reason checks): plant a # renovate
+  # annotation ABOVE the key and INSIDE the body — each must redden with the
+  # annotation reason (comments are invisible to the YAML parse, so the
+  # fingerprint legs stay green and cannot mask/cause the fire); plus a
+  # tampered preserved entry proving the fingerprint leg is live. Comments
+  # change no parsed byte, so these plants grade exactly one leg each.
+  python3 - "$VALS" "$WORK/vals-annot-above.yaml" "$WORK/vals-annot-inside.yaml" <<'PY' || fail "c3 teeth harness: could not build the annotation plants"
+import sys
+src, above, inside = sys.argv[1:4]
+lines = open(src).read().splitlines(keepends=True)
+idx = [i for i, ln in enumerate(lines) if ln.strip() == "litellm:"]
+assert len(idx) == 1, f"litellm key not unique: {idx}"
+i = idx[0]
+indent = lines[i][:len(lines[i]) - len(lines[i].lstrip(" "))]
+open(above, "w").write("".join(lines[:i]) + indent + '# renovate: depName="LiteLLM"\n' + "".join(lines[i:]))
+open(inside, "w").write("".join(lines[:i + 1]) + indent + '  # renovate: depName="LiteLLM"\n' + "".join(lines[i + 1:]))
+PY
+  for plant in annot-above annot-inside; do
+    diag=$(python3 "$WORK/check_preserve.py" "$WORK/vals-$plant.yaml" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+      && fail "c3 teeth: the planted $plant # renovate line passed — the annotation leg still cannot fire"
+    printf '%s' "$diag" | grep -qi renovate \
+      || fail "c3 teeth: the $plant plant reddened for the wrong reason: $diag"
+  done
+  python3 - "$VALS" "$WORK/vals-tampered.yaml" <<'PY' || fail "c3 teeth harness: could not tamper a preserved entry"
+import sys, yaml
+src, dst = sys.argv[1:3]
+d = yaml.safe_load(open(src))
+d["grafana"]["dashboards"]["inference"]["am7-tampered"] = {"gnetId": 12345, "revision": 1}
+yaml.safe_dump(d, open(dst, "w"))
+PY
+  diag=$(python3 "$WORK/check_preserve.py" "$WORK/vals-tampered.yaml" "$PRE_DASHBOARDS_SHA" "$PRE_PROVIDERS_SHA" 2>&1) \
+    && fail "c3 teeth: a tampered preserved entry still passed — the fingerprint leg is vacuous"
+  printf '%s' "$diag" | grep -q PRE-DRIFT \
+    || fail "c3 teeth: the tamper reddened for the wrong reason: $diag"
+  ok "c3[AC3/AC4]: every pre-existing dashboard entry and the provider list equal their pre-C06 fingerprints, and the inline entry carries no renovate annotation; planted # renovate lines above the key and in the body redden with the annotation reason, and a tampered preserved entry reddens with PRE-DRIFT (AM-7 — the four-space anchor could never fire)"
 fi
 
 # --- c4: umbrella lint/template smoke (helm-guarded) ----------------------------------
 if want c4; then
   if ! command -v helm >/dev/null 2>&1; then
     skip "c4 needs helm (export PATH=\$HOME/.local/bin:\$PATH) — lint/template leg not run, LOUD"
+  elif grep -q '^dependencies:' services/monitoring/prod/Chart.yaml \
+       && ! ls services/monitoring/prod/charts/*.tgz >/dev/null 2>&1; then
+    # AM-7: the pre-fix probe was UNCONDITIONAL — on this zero-dependency
+    # umbrella (no dependencies: block, no charts/ dir) it always printed a
+    # skip note claiming the legs were skipped while lint+template actually
+    # ran and passed. The tgz gate now fires only when the umbrella really
+    # declares subcharts and their tarballs are absent.
+    skip "c4: the umbrella declares subcharts but charts/*.tgz is empty (run: helm dependency build services/monitoring/prod) — lint/template legs skipped with them, values-level arms above still ran, LOUD"
   else
-    ls services/monitoring/prod/charts/*.tgz >/dev/null 2>&1 \
-      || { skip "c4: monitoring umbrella subcharts missing (run: helm dependency build services/monitoring/prod) — LOUD skip, the values-level arms above still ran"; }
     helm lint services/monitoring/prod --set domain=spencerslab.com --set clusterName=monitoring >/dev/null \
       || fail "c4: helm lint services/monitoring/prod failed with the C06 entry in place"
     helm template monitoring services/monitoring/prod --set domain=spencerslab.com --set clusterName=monitoring >/dev/null \
       || fail "c4: the monitoring umbrella render failed with the C06 entry in place"
-    ok "c4: helm lint + template of services/monitoring/prod pass with the litellm entry in place"
+    ok "c4: helm lint + template of services/monitoring/prod pass with the litellm entry in place (zero-dependency umbrella: the tgz gate stands ready for a declared subchart)"
   fi
 fi
 
