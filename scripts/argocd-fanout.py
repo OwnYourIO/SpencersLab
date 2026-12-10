@@ -12,11 +12,43 @@ port 1:1 from the shipped relay's main.py (root-first -> settle -> re-list
 query AND body, 409 = success, per-target isolation); the HTTP/HMAC/event
 layers drop, and the env-pair discovery plus the ThreadPool fan-out are new.
 
-Exit posture (DECISIONS 2026-11-23, refined vs the relay's all-warn rule):
-0 runtime-green (per-target failures audit honestly, next push self-heals),
-1 config/setup RED (a typo'd category must not silently lose a cluster),
-2 argparse usage. Token values arrive ONLY through the
+Exit posture (owner ruling 2026-12-10, supersedes the 2026-11-23 all-warn-
+green runtime rule): attempt-ALL stays (one target's problem never blocks the
+others), but the job is GREEN only when every target ended `ok` or `disabled`.
+Any `failed` (a runtime error) or `skipped` (a root app that does not track the
+push revision) reddens the exit — reporting green over unexplained trouble is
+the exact failure class this lane refuses. So: 0 = every target ok or
+intentionally disabled; 1 = config/setup RED (a typo'd category must not
+silently lose a cluster) OR any target failed/skipped; 2 = argparse usage. The
+verdict rides the summary line. Token values arrive ONLY through the
 ARGOCD_SYNC_<CAT>_TOKEN keys — never argv, never echoed.
+
+DISABLED (owner ruling 2026-12-10, fleet-grammar parity with the MIRROR_PUSH_*
+family, whose optional third side is _BRANCH): an optional
+ARGOCD_SYNC_<CAT>_DISABLED org var whose bare `true` (case-insensitive) marks a
+target an intentional skip — announced `target=<name> result=disabled`, counted
+green, never dialed. A disabled target needs no URL/TOKEN (disablement
+short-circuits the pair check — clean skip), whereas a NON-disabled target with
+a URL but no creds stays RED exactly as before; any other value is enabled.
+Discovery reads DISABLED in the SAME enumeration pass as URL/TOKEN, so one
+validator body serves every side and both delivery channels (env + pairs file).
+
+PASSES (owner interim ruling 2026-12-10, argocd-fanout lane): application
+GENERATION ORDERING means one root-sync pass can leave some children
+ungenerated when the child sweep re-lists, so the whole attempt-ALL fleet pass
+runs --passes times per fire (default 3) and operators get a converged fleet
+per fire. Only the LAST pass decides the verdict — a target that failed an
+early pass and ended ok reads green (the convergence is the whole point), a
+target failing every pass reads RED under the ruling above, disabled rows
+repeat identically every pass. There is deliberately NO early exit: an
+all-green pass is still followed by the rest (an idle re-sync costs seconds,
+and "needs no retry?" is exactly the kind of heuristic that hides a not-yet-
+generated child; deterministic beats clever). When the ordering fix (app
+sync-wave/depends-on, separate card) lands, the workflow step retires the
+flag to --passes 1; no code change is needed for that. --dry-run stays one
+round: it POSTs nothing, so it has no convergence semantics and repeating
+identical GET reports is noise, not honesty. A config/setup RED precedes the
+passes entirely — a broken pair fails fast on discovery, it is never retried.
 
 R8 (reopen4, RULED 2026-11-26): the job is fleet-blind — its filter step
 serializes the delivered Actions contexts to $RUNNER_TEMP/pairs.json and
@@ -45,11 +77,14 @@ from urllib import error as urlerror
 from urllib import parse as urlparse
 from urllib import request as urlrequest
 
-# R7 endpoint pairs: the broad shape catches every enumeration row the job
-# can receive; SEG/CAT then decide legitimacy — single-underscore joins
-# make the upper-snake -> hyphen category mapping injective, so a real
-# category with an underscore is unrepresentable by design (runbook §8).
-PAIR_KEY_RE = re.compile(r"^ARGOCD_SYNC_(.+)_(URL|TOKEN)$")
+# R7 endpoint pairs, widened by the 2026-12-10 DISABLED side: the broad shape
+# catches every enumeration row the job can receive; SEG/CAT then decide
+# legitimacy — single-underscore joins make the upper-snake -> hyphen category
+# mapping injective, so a real category with an underscore is unrepresentable by
+# design (runbook §8). The third alternative mirrors the MIRROR_PUSH_* family's
+# optional side; the workflow filter step carries the SAME pattern (the runbook
+# parity leg pins the two byte-equal).
+PAIR_KEY_RE = re.compile(r"^ARGOCD_SYNC_(.+)_(URL|TOKEN|DISABLED)$")
 SEG_RE = re.compile(r"^[A-Z0-9](?:_?[A-Z0-9])*$")
 CAT_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$")
 
@@ -182,8 +217,10 @@ def discover_targets(env):
     non-empty URL (scheme, no @/query, slash normalized — relay port) and
     a non-empty JWT-shaped TOKEN, COLLECTING all violations into ONE
     category-sorted ConfigError (first-error-raise hides half a broken
-    fleet). Returns {"targets" (root_app == category), "tokens"} or
-    NOT_CONFIGURED; errors name keys and categories, never values.
+    fleet). A bare-true DISABLED side short-circuits before those checks
+    (owner ruling 2026-12-10): an intentionally-disabled category needs no
+    pair. Returns {"targets" (root_app == category), "tokens", "disabled"}
+    or NOT_CONFIGURED; errors name keys and categories, never values.
     """
     malformed = []
     sides = {}
@@ -204,9 +241,15 @@ def discover_targets(env):
         raise ConfigError("malformed ARGOCD_SYNC_* enumeration keys with values: %s — keys must be ARGOCD_SYNC_<CATEGORY>_<URL|TOKEN> with an upper-snake category" % ", ".join(sorted(malformed)))
     if not any(v for s in sides.values() for k, v in s.items() if k == "TOKEN"):
         return NOT_CONFIGURED
-    targets, tokens, violations = [], {}, []
+    targets, tokens, violations, disabled = [], {}, [], []
     for cat in sorted(sides):
         spec = sides[cat]
+        # Disablement wins over the pair check: a bare-true DISABLED row is an
+        # intentional skip, valid with or without a URL/TOKEN (owner ruling
+        # 2026-12-10). It never reaches the half-config/both-empty lanes.
+        if (spec.get("DISABLED") or "").strip().lower() == "true":
+            disabled.append(cat)
+            continue
         url = spec.get("URL") or ""
         tok = spec.get("TOKEN") or ""
         if not url and not tok:
@@ -234,7 +277,7 @@ def discover_targets(env):
             tokens[cat] = tok
     if violations:
         raise ConfigError("pair integrity: %s" % "; ".join(sorted(violations)))
-    return {"targets": targets, "tokens": tokens}
+    return {"targets": targets, "tokens": tokens, "disabled": disabled}
 
 
 def ref_tail(ref):
@@ -395,9 +438,16 @@ def drive_target(cfg, target, token, tail, dry=False):
     return "ok", "root %s, %d children synced" % (root_phase, children)
 
 
-def fan_out(cfg, tokens, ref, dry=False):
+def fan_out(cfg, tokens, ref, dry=False, passes=1):
+    """Drives every discovered target to its own conclusion (attempt-ALL: one
+    target's problem never blocks another), over `passes` whole-fleet rounds, and
+    reports the LAST round's arithmetic as the run verdict on the summary line.
+    counts keys: ok / skipped / failed / disabled. Only `ok` and the intentional
+    `disabled` read green; any `failed` or `skipped` (a root app that does not
+    track the push revision) in the FINAL round makes the run RED (owner rulings
+    2026-12-10, verdict + interim passes)."""
     tail = ref_tail(ref)
-    counts = {"ok": 0, "skipped": 0, "failed": 0}
+    disabled_names = sorted(cfg.get("disabled", ()))
 
     def one(target):
         # Each worker owns its target's full root->settle->children sequence;
@@ -415,29 +465,72 @@ def fan_out(cfg, tokens, ref, dry=False):
             result, detail = "failed", "%s: %s" % (e.__class__.__name__, _reason(e))
         return target, result, detail, time.monotonic() - started
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=cfg["workers"]) as ex:
-        # as_completed prints each target's line the moment its worker
-        # finishes: global audit-line order is deliberately not pinned
-        # (per-target request order is what the suite asserts server-side).
-        for future in concurrent.futures.as_completed(ex.submit(one, t) for t in cfg["targets"]):
-            target, result, detail, elapsed = future.result()
-            if dry:
-                log("target=%s dry-run root=%s ref=%s elapsed=%.1fs detail=%s"
-                    % (target["name"], target["root_app"], ref, elapsed, detail))
-                continue
-            log("target=%s result=%s root=%s ref=%s elapsed=%.1fs detail=%s"
-                % (target["name"], result, target["root_app"], ref, elapsed, detail))
-            counts[result] += 1
+    def one_pass(p):
+        # Each round re-drives the WHOLE fleet from a fresh listing, so a child
+        # Application that only existed after the previous round's root sync
+        # enters this round's sweep (the ordering gap the interim ruling
+        # converges around). Counts are the round's own ledger; the verdict
+        # reads the last one. dry runs one unmarked round: the pinned report
+        # shape is exactly one eligibility line per target.
+        counts = {"ok": 0, "skipped": 0, "failed": 0, "disabled": 0}
+        pmark = "" if dry else "pass=%d " % p
+        if not dry:
+            log("fan-out pass=%d/%d begin targets=%d disabled=%d"
+                % (p, passes, len(cfg["targets"]), len(disabled_names)))
+
+        # Intentionally-disabled targets: announced in the audit grammar every
+        # round (the row is a constant of the fleet, not of a round), never
+        # dialed, never a RED source. This is the flag's whole purpose — a
+        # ruled-off cluster reads green rather than tripping the skip trap the
+        # summary counts.
+        for name in disabled_names:
+            counts["disabled"] += 1
+            log("target=%s %sresult=disabled root=%s ref=%s elapsed=0.0s detail=intentionally disabled"
+                % (name, pmark, name, ref))
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=cfg["workers"]) as ex:
+            # as_completed prints each target's line the moment its worker
+            # finishes: global audit-line order is deliberately not pinned
+            # (per-target request order is what the suite asserts server-side).
+            for future in concurrent.futures.as_completed(ex.submit(one, t) for t in cfg["targets"]):
+                target, result, detail, elapsed = future.result()
+                if dry:
+                    log("target=%s dry-run root=%s ref=%s elapsed=%.1fs detail=%s"
+                        % (target["name"], target["root_app"], ref, elapsed, detail))
+                    continue
+                log("target=%s %sresult=%s root=%s ref=%s elapsed=%.1fs detail=%s"
+                    % (target["name"], pmark, result, target["root_app"], ref, elapsed, detail))
+                counts[result] += 1
+        if not dry:
+            log("fan-out pass=%d/%d end ok=%d skipped=%d failed=%d disabled=%d"
+                % (p, passes, counts["ok"], counts["skipped"], counts["failed"], counts["disabled"]))
+        return counts
+
+    # No early exit by design (interim ruling 2026-12-10): every round runs even
+    # after an all-green one — an idle re-sync is seconds, and a "did anything
+    # need retrying?" test would re-open the very child-generation blind spot
+    # the repeat exists to cover.
+    counts = one_pass(1)
+    for p in range(2, passes + 1):
+        counts = one_pass(p)
 
     if dry:
         return counts
-    log("fan-out summary: targets=%d ok=%d skipped=%d failed=%d"
-        % (len(cfg["targets"]), counts["ok"], counts["skipped"], counts["failed"]))
-    if counts["skipped"] == len(cfg["targets"]):
+    # Verdict (owner ruling 2026-12-10, read off the FINAL pass only): green
+    # when every target ended ok (disabled already read green). Any failed or
+    # unexplained skip still standing after the last round is real trouble —
+    # an earlier round's failure that converged away is not.
+    red = counts["failed"] > 0 or counts["skipped"] > 0
+    log("fan-out summary: targets=%d ok=%d skipped=%d failed=%d disabled=%d passes=%d verdict=%s"
+        % (len(cfg["targets"]), counts["ok"], counts["skipped"], counts["failed"],
+           counts["disabled"], passes, "RED" if red else "GREEN"))
+    if cfg["targets"] and counts["skipped"] == len(cfg["targets"]):
         # The trackedRepo-mismatch trap ([P §3]): matching nothing anywhere is
-        # almost certainly a drifted tracked_repo, not an empty fleet — stay
-        # green (the push landed) but announce. Printed at column 0, not via
-        # log(): the runner's annotation grammar is line-anchored (review m1).
+        # almost certainly a drifted tracked_repo, not an empty fleet. The verdict
+        # above already reddened this run (skips are unexplained trouble); this
+        # annotation names the likely cause so the operator fixes the roster, not
+        # the clusters. Printed at column 0, not via log(): the runner's
+        # annotation grammar is line-anchored (review m1).
         print("::warning::all %d targets skipped — nothing matched tracked_repo+ref; check the roster against the clusters' live app sources"
               % len(cfg["targets"]), flush=True)
     return counts
@@ -454,6 +547,8 @@ def cmd_check(cfg, tokens):
     print("  %-14s %s" % ("NAME", "URL"))
     for t in cfg["targets"]:
         print("  %-14s %s" % (t["name"], t["url"]))
+    disabled = sorted(cfg.get("disabled", ()))
+    print("disabled: %s" % (", ".join(disabled) if disabled else "none"))
     print("pairs: %d targets discovered (values never printed)" % len(cfg["targets"]))
     return 0
 
@@ -469,8 +564,14 @@ def main(argv=None):
     parser.add_argument("--check", action="store_true",
                         help="parse roster + delivered pairs fully, print the table, exit; zero network")
     parser.add_argument("--dry-run", action="store_true", dest="dry_run",
-                        help="live GETs only: eligibility + would-sync per target, zero POSTs")
+                        help="live GETs only: eligibility + would-sync per target, zero POSTs (one round, --passes does not apply)")
+    parser.add_argument("--passes", type=int, default=3, metavar="N",
+                        help="whole-fleet attempt-ALL rounds per fire (default 3; the verdict reads the LAST round only; retire to 1 when the app-generation ordering fix lands)")
     args = parser.parse_args(argv)
+    if args.passes < 1:
+        # Usage lane (exit 2) like every other argparse rejection: a zero or
+        # negative round count is a typo'd invocation, not a fleet problem.
+        parser.error("--passes must be at least 1")
 
     try:
         cfg = load_roster(args.config)
@@ -495,6 +596,7 @@ def main(argv=None):
         return 0
 
     cfg["targets"] = discovered["targets"]
+    cfg["disabled"] = discovered["disabled"]
     tokens = discovered["tokens"]
 
     if args.check:
@@ -506,8 +608,16 @@ def main(argv=None):
         log("ref %s is not in allowed_refs — fan-out skipped (no API calls)" % args.ref)
         return 0
 
-    fan_out(cfg, tokens, args.ref, dry=args.dry_run)
-    return 0
+    # --dry-run dials one round whatever --passes says: it POSTs nothing, so
+    # repeated identical GET reports are noise, and the runbook's preflight row
+    # expects the one eligibility line per target (interim ruling 2026-12-10).
+    counts = fan_out(cfg, tokens, args.ref, dry=args.dry_run,
+                     passes=1 if args.dry_run else args.passes)
+    # Job exit (owner ruling 2026-12-10): RED if any target failed or skipped
+    # for a non-disablement reason IN THE FINAL PASS — fan_out's counts are the
+    # last round's. ok + disabled are the only green outcomes.
+    # dry-run counts carry no failed/skipped (a report mode), so it stays green.
+    return 1 if (counts["failed"] or counts["skipped"]) else 0
 
 
 if __name__ == "__main__":

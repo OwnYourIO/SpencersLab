@@ -433,7 +433,7 @@ if not p2:
     bad("the landed script's --check pairs line changed shape — r1's pin reads the FILE, and the runbook quotes it")
 if p2.group(1).replace("%d", "11") not in doc_all:
     bad("the runbook's expected --check output line is not the landed `pairs: 11 targets discovered (values never printed)` (byte parity, §2.3 expectation)")
-inv = 'python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF"'
+inv = 'python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3'
 if inv not in wf_raw:
     bad("the LANDED workflow no longer contains the pinned invocation line — r1's parity source moved; re-pin the test session side")
 if "python3 scripts/argocd-fanout.py" not in doc_all:
@@ -536,12 +536,13 @@ if "ARGOCD_PAIRS_FILE" not in sec5:
 if not re.search(r"(?i)--dry-run", sec5):
     bad("§5 dropped the --dry-run live leg (GETs only — the reachability proof)")
 
-# 6. CLI-surface truth: the landed script exposes exactly the four flags and
-#    the runbook must not advertise a CLI pairs flag (DECISIONS (c)).
+# 6. CLI-surface truth: the landed script exposes exactly the five flags and
+#    the runbook must not advertise a CLI pairs flag (DECISIONS (c); the
+#    interim 3-pass ruling 2026-12-10 added --passes and nothing else).
 mod_src = open(os.environ["RB_FANOUT"]).read()
 flags = set(re.findall(r'add_argument\("--([a-z-]+)"', mod_src))
-if flags != {"config", "ref", "check", "dry-run"}:
-    bad("the landed script's flag surface is %s, expected exactly config/ref/check/dry-run — r2's CLI pin must follow the FILE" % sorted(flags))
+if flags != {"config", "ref", "check", "dry-run", "passes"}:
+    bad("the landed script's flag surface is %s, expected exactly config/ref/check/dry-run/passes — r2's CLI pin must follow the FILE" % sorted(flags))
 if re.search(r"--pairs", doc):
     bad("the runbook advertises a --pairs CLI flag — the R8 channel is the ARGOCD_PAIRS_FILE ENV var, the argparse surface is frozen (DECISIONS (c))")
 print("ok: r2")
@@ -549,7 +550,7 @@ PY
   then
     fail "r2: §5's first-dispatch-as-validation contract is violated (reason printed above)"
   fi
-  ok "r2: reopen3-complete SUBJECT revert-fallback (content-locked subject + revert verb + one-commit/zero-impact scope; a dangling hash annotation only passes with the time-bound subject-is-identity qualifier); the four engine-claim tokens (toJSON / filter-count / RUNNER_TEMP / masking-log) as enumerated first-dispatch legs; the fleet-drift honesty line (vault reality, not a repo list, count-as-audit) with NO alert-on-drift softening; the two RULED failed rows intact; §5(b) carries the pairs-file variant; the landed flag surface is four and no --pairs flag is advertised (AC2)"
+  ok "r2: reopen3-complete SUBJECT revert-fallback (content-locked subject + revert verb + one-commit/zero-impact scope; a dangling hash annotation only passes with the time-bound subject-is-identity qualifier); the four engine-claim tokens (toJSON / filter-count / RUNNER_TEMP / masking-log) as enumerated first-dispatch legs; the fleet-drift honesty line (vault reality, not a repo list, count-as-audit) with NO alert-on-drift softening; the two RULED failed rows intact; §5(b) carries the pairs-file variant; the landed flag surface is five (incl. --passes) and no --pairs flag is advertised (AC2)"
 fi
 
 # --- r3: stale-vocabulary sweep — enumeration-era claims die (C15 AC4) --------------

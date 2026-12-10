@@ -14,7 +14,10 @@
 # their bytes). The vault is per-cluster key PAIRS (cf-139 R7):
 # ARGOCD_SYNC_<CAT>_URL as org VARS plus ARGOCD_SYNC_<CAT>_TOKEN as org
 # SECRETS on the prod instance (owner ruling 2026-11-23: org-scoped key
-# hygiene, inherited by the repository here). Scope resolution per source:
+# hygiene, inherited by the repository here). An optional ARGOCD_SYNC_<CAT>_DISABLED
+# org VAR (bare `true`) marks one cluster an intentional skip — announced
+# result=disabled, counted green, never dialed (owner ruling 2026-12-10). Scope
+# resolution per source:
 # vars run repo > org/user > global, secrets repo > owner — moot under the
 # no-repo-twin rule either way: a repo twin of either kind WINS silently, so
 # pair keys must never be created repo-side. The job is FLEET-BLIND
@@ -26,17 +29,20 @@
 # env carries the serialized blobs, and the fan-out step hands the script
 # one path.
 #
-# Failure posture, the ruled two halves — the SCRIPT owns both lanes
-# (DECISIONS 2026-11-23 exit-posture refinement, unchanged through R8): an
-# unconfigured fleet is the designed warn-and-skip-green (the column-0 line
-# comes from the script's own stdout — manual sync or the next push covers
-# it), while setup errors (a half pair, a malformed org key, a broken
-# roster) go RED through the UN-guarded python call, because a typo'd key
-# must not silently lose a cluster every push forever. Per-target runtime
-# failures stay soft inside the script's audit contract (the fan-out is
-# SHA-agnostic, the next push self-heals). Since C14b the caller gate on
-# main-sync is skip-tolerant (D47 symmetry, D48 shipped ahead of the P-1
-# probe — first fan = live-fire): a failed call still reddens the wrapper.
+# Failure posture, the ruled three lanes — the SCRIPT owns all of them
+# (owner ruling 2026-12-10, supersedes the 2026-11-23 all-warn-green runtime
+# rule): an unconfigured fleet is the designed warn-and-skip-green (the column-0
+# line comes from the script's own stdout — manual sync or the next push covers
+# it); setup errors (a half pair, a malformed org key, a broken roster) go RED
+# through the UN-guarded python call, because a typo'd key must not silently
+# lose a cluster every push forever; and — NEW — any target that ends `failed`
+# or `skipped` for a reason other than an explicit ARGOCD_SYNC_<CAT>_DISABLED
+# reddens the exit too (a green over a cluster that did not sync is the exact
+# failure class the fleet lanes refuse). ok + intentional disabled are the only
+# green outcomes; attempt-ALL still holds, so one bad cluster never blocks the
+# rest. Since C14b the caller gate on main-sync is skip-tolerant (D47 symmetry,
+# D48 shipped ahead of the P-1 probe — first fan = live-fire): a failed call
+# still reddens the wrapper.
 #
 # D13's work-class guard travels byte-equal (the owner's D25 if-byte-equal
 # law): the dev stage fans out with ITS OWN ArgoCD key pairs — the pairs are
@@ -108,7 +114,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP"
           python3 -c '
           import json, os, re
-          sel = re.compile("^ARGOCD_SYNC_(.+)_(URL|TOKEN)$")
+          sel = re.compile("^ARGOCD_SYNC_(.+)_(URL|TOKEN|DISABLED)$")
           pairs = {}
           for key, value in json.loads(os.environ.get("VARS_JSON") or "{}").items():
               if sel.match(key):
@@ -158,10 +164,17 @@ jobs:
             ''|all)
               # The ruled invocation, byte-shape (blank = today; all = the
               # same delivered fleet — there is no marker/diff here to
-              # bypass). UN-guarded on purpose: config/setup errors reach the
-              # job exit through the script's own exit code; the unset skip
-              # is the script's warn-green line.
-              python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF"
+              # bypass). --passes 3 is the interim convergence lever (owner
+              # interim ruling 2026-12-10): one round can under-sync because
+              # app GENERATION ORDERING may hide children from an early
+              # sweep; the final round alone decides the verdict. Retire to
+              # --passes 1 when the ordering fix lands. UN-guarded on
+              # purpose: config/setup errors AND the script's own per-target
+              # RED (any failed or unexplained-skip target in the final pass,
+              # owner ruling 2026-12-10) reach the job exit through the
+              # script's exit code; the unset skip is the script's own
+              # warn-green line.
+              python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3
               ;;
             *)
               # List arm (D29c, recut for the R8 delivery): a PAIRED scratch
@@ -180,7 +193,7 @@ jobs:
               # same segment law the script applies (upper snake segment,
               # lowercased, underscores to hyphens).
               delivered=$(jq -r 'keys[]' "$pairs" \
-                | sed -n 's/^ARGOCD_SYNC_\(.*\)_\(URL\|TOKEN\)$/\1/p' \
+                | sed -n 's/^ARGOCD_SYNC_\(.*\)_\(URL\|TOKEN\|DISABLED\)$/\1/p' \
                 | tr 'A-Z_' 'a-z-')
               # for-in over a comma IFS, echoed line-terminated: the retired
               # bare-space form arrives as one invalid item (announced), and
@@ -204,11 +217,11 @@ jobs:
               else
                 keep_json=$(jq -R . "$keep" | jq -sc .)
                 jq --argjson k "$keep_json" 'with_entries(
-                  (((.key | capture("^ARGOCD_SYNC_(?<seg>.+)_(URL|TOKEN)$") | .seg // "")
+                  (((.key | capture("^ARGOCD_SYNC_(?<seg>.+)_(URL|TOKEN|DISABLED)$") | .seg // "")
                     | ascii_downcase | gsub("_"; "-")) as $cat
                    | select($k | index($cat))))' "$pairs" > "$scratch/pairs.json"
                 chmod 600 "$scratch/pairs.json"
-                ARGOCD_PAIRS_FILE="$scratch/pairs.json" python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF"
+                ARGOCD_PAIRS_FILE="$scratch/pairs.json" python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3
               fi
               ;;
           esac

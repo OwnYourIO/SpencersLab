@@ -412,8 +412,8 @@ for ln in blob.splitlines():
 
 # --- the filter block (main t11) -------------------------------------------------
 need(re.search(r'python3\s+-c', fbody), 'the filter step runs no inline python3 -c (a scripts/ helper would defeat the dumb-serializer ruling and the checkout-ordering)')
-need('"^ARGOCD_SYNC_(.+)_(URL|TOKEN)$"' in fbody,
-     'the selection regex literal is not the pinned pair shape (verbatim, double-quoted in python): ^ARGOCD_SYNC_(.+)_(URL|TOKEN)$ — a divergent regex forks the law the script\'s PAIR_KEY_RE enforces')
+need('"^ARGOCD_SYNC_(.+)_(URL|TOKEN|DISABLED)$"' in fbody,
+     'the selection regex literal is not the pinned pair shape (verbatim, double-quoted in python): ^ARGOCD_SYNC_(.+)_(URL|TOKEN|DISABLED)$ — a divergent regex forks the law the script\'s PAIR_KEY_RE enforces (the 2026-12-10 DISABLED side is part of that one law)')
 for tok, why in (('json.loads', 'blobs must be parsed with stdlib json'),
                  ('os.environ.get("VARS_JSON")', 'blob read via env NAME (VARS_JSON)'),
                  ('os.environ.get("SECRETS_JSON")', 'blob read via env NAME (SECRETS_JSON)'),

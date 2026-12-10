@@ -25,7 +25,8 @@
 # Contract source: chunks/C14.md "## Tests" re-pin map + plan "Fan-out INPUT
 # contract" + DECISIONS OQ-A block. AC trace: t1[AC1] t2[AC1 guard] t3–t5[AC7
 # env-channel preservation] t6[AC3] t7[AC4] t8[AC5] t9[AC5] t10–t13[AC5
-# core + channel-independence twins] t14[CLI contract] t15[AC6/AC8].
+# core + channel-independence twins] t14[CLI contract] t15[AC6/AC8] t17[interim
+# 3-pass fan-out ruling 2026-12-10].
 # Ruling (j) survives for BLANKED pairs only (names present, values empty in
 # the map); a DELETED pair leaves discovery silently — t9 pins both classes
 # per ruling, never one against the other.
@@ -107,8 +108,23 @@ resolve_subject() {
   fi
   printf '%s\n' "$out"
 }
-CORE_BASE="${CHUNK_BASE:-$(resolve_subject 'fix(fanout): C12 ruling (j)')}"
-INPUT_BASE="${INPUT_BASE:-$(resolve_subject 'fix(fanout): C12 ruling (j)')}"
+# 2026-12-10 owner ruling (verdict RED + DISABLED): that ruling INTENTIONALLY
+# moves fan_out (verdict + disabled lines), discover_targets + PAIR_KEY_RE (the
+# DISABLED side) and cmd_check (the --check disabled row). Per the C12 precedent
+# an intentional move BUMPS the baseline rather than weakening the leg, so both
+# locks resolved to that ruling's landing commit.
+# Interim owner ruling 2026-12-10 (argocd-fanout lane, stacked on the verdict):
+# the fan-out runs the WHOLE fleet --passes times per fire (default 3) and the
+# verdict reads the FINAL round only. That ruling INTENTIONALLY moves fan_out
+# again (the per-round loop, pass-marked audit lines, extended summary), so per
+# the same precedent CORE bumps to the passes landing commit. INPUT stays at
+# the verdict commit: the passes change moves NO input-layer name
+# (discover_targets, load_roster, cmd_check, regexes, lane constants are
+# byte-untouched by it).
+FANOUT_RULING_BASE='feat(fanout): ruling 2026-12-10 verdict RED + DISABLED'
+FANOUT_PASSES_BASE='feat(fanout): interim 3-pass fan-out per fire'
+CORE_BASE="${CHUNK_BASE:-$(resolve_subject "$FANOUT_PASSES_BASE")}"
+INPUT_BASE="${INPUT_BASE:-$(resolve_subject "$FANOUT_RULING_BASE")}"
 
 checks=0
 
@@ -124,10 +140,10 @@ ok() {
 
 declare -A WANT=()
 if [ "$#" -eq 0 ]; then
-  for i in $(seq 1 15); do WANT["t$i"]=1; done
+  for i in $(seq 1 17); do WANT["t$i"]=1; done
 else
   for a in "$@"; do
-    [[ "$a" =~ ^t([1-9]|1[0-5])$ ]] || fail "unknown test id '$a' (expected t1..t15)"
+    [[ "$a" =~ ^t([1-9]|1[0-7])$ ]] || fail "unknown test id '$a' (expected t1..t17)"
     WANT["$a"]=1
   done
 fi
@@ -210,9 +226,10 @@ PY
   ok "t1: script+roster exist; py_compile clean; import set EXACTLY the shipped stdlib budget; roster is the five globals and a legacy targets-bearing roster goes RED naming the key (AC1, R7 no-back-compat)"
 fi
 
-# --- shared harness for t3..t15 --------------------------------------------------
+# --- shared harness for t3..t17 --------------------------------------------------
 if want t3 || want t4 || want t5 || want t6 || want t7 || want t8 \
-   || want t9 || want t10 || want t11 || want t12 || want t13 || want t14 || want t15; then
+   || want t9 || want t10 || want t11 || want t12 || want t13 || want t14 \
+   || want t15 || want t16 || want t17; then
   cat > "$WORK/harness.py" <<'HARNESS'
 """Stub ArgoCD API + fan-out subprocess driver for the cf-139 R7/R8 contract.
 
@@ -306,6 +323,9 @@ class StubArgo:
     get_code   — non-200 kills the whole list call (401 dead-auth arm)
     get_delay  — stall the list call (timeout arm)
     get_raw    — respond 200 with non-JSON (garbage arm)
+    get_fail_first — answer this many early list calls with a transient 500,
+                 then serve normally (the pass-convergence arm: a target that
+                 fails round 1 and succeeds round 2 must read ok FINAL)
     get_redirect/post_redirect/redirect_to — 3xx door arms (review M2):
                  the redirect TARGET stub records separately, so bearer
                  egress off the discovered origin is observable, not inferred.
@@ -313,7 +333,8 @@ class StubArgo:
 
     def __init__(self, name, records, apps=None, sync_codes=None,
                  get_code=200, get_delay=0.0, get_raw=None,
-                 get_redirect=None, post_redirect=None, redirect_to=None):
+                 get_redirect=None, post_redirect=None, redirect_to=None,
+                 get_fail_first=0):
         self.name = name
         self.records = records
         self.apps = apps or []
@@ -324,6 +345,7 @@ class StubArgo:
         self.get_redirect = get_redirect
         self.post_redirect = post_redirect
         self.redirect_to = redirect_to
+        self.get_fail_first = get_fail_first
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -352,7 +374,10 @@ class StubArgo:
                        "auth": self.headers.get("Authorization")}
                 if path.endswith("/api/v1/applications"):
                     record(outer.records, dict(rec, kind="list"))
-                    if outer.get_redirect:
+                    if outer.get_fail_first > 0:
+                        outer.get_fail_first -= 1
+                        self._send(500, {"error": {"message": "mock transient list failure"}})
+                    elif outer.get_redirect:
                         self._redirect(outer.get_redirect)
                     elif outer.get_delay:
                         time.sleep(outer.get_delay)
@@ -586,7 +611,8 @@ def run_file_core(name, *args, urls=None, config=None, timeout=60):
 
 
 AUDIT_RE = re.compile(
-    r"target=(?P<name>[A-Za-z0-9_.-]+) result=(?P<result>ok|skipped|failed) "
+    r"target=(?P<name>[A-Za-z0-9_.-]+) pass=(?P<pass>\d+) "
+    r"result=(?P<result>ok|skipped|failed|disabled) "
     r"root=(?P<root>\S+) ref=(?P<ref>\S+) elapsed=(?P<elapsed>\d+\.\d)s detail=(?P<detail>.*)$")
 
 
@@ -602,6 +628,19 @@ def audits(text):
 def summary(text):
     m = re.search(r"fan-out summary: targets=(\d+) ok=(\d+) skipped=(\d+) failed=(\d+)", text)
     return m.groups() if m else None
+
+
+def summary_full(text):
+    # The 2026-12-10 ruling extends the pinned line with disabled= + verdict=;
+    # the interim 3-pass ruling threads passes= between them (the verdict
+    # always reads the FINAL pass). summary() above keeps matching the original
+    # four-tuple prefix, so the pre-ruling legs stay untouched while new legs
+    # read the verdict and the pass count.
+    m = re.search(r"fan-out summary: targets=(?P<targets>\d+) ok=(?P<ok>\d+) "
+                  r"skipped=(?P<skipped>\d+) failed=(?P<failed>\d+) "
+                  r"disabled=(?P<disabled>\d+) passes=(?P<passes>\d+) "
+                  r"verdict=(?P<verdict>\w+)", text)
+    return m.groupdict() if m else None
 
 
 def bad(msg):
@@ -737,7 +776,7 @@ sys.path.insert(0, sys.argv[1])
 import harness as h
 
 recs = []
-stub = h.StubArgo("all", recs)
+stub = h.StubArgo("all", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
 stub2 = h.StubArgo("ai", recs, apps=[h.app("gpu-ai", h.REPO, "main", "OutOfSync")])
 stub.start(); stub2.start()
 try:
@@ -1103,10 +1142,16 @@ for s in (dev, media, grow):
 try:
     roster2 = h.make_globals(os.path.join(sys.argv[1], "t5core"), settle_seconds=0.3)
     urls = {"dev": dev.url, "media": media.url, "grow": grow.url}
-    rc, out, err = h.run_core("t5-happy", "--ref", "refs/heads/main", urls=urls, config=roster2)
+    # --passes 1: this leg pins the intra-pass request ORDER (root -> settle ->
+    # re-list -> children); the multi-round semantics belong to t17.
+    rc, out, err = h.run_core("t5-happy", "--ref", "refs/heads/main", "--passes", "1",
+                              urls=urls, config=roster2)
     blob = out + err
-    if rc != 0:
-        h.bad("t5: happy run exited %s (runtime must be green — per-target failures self-heal next push)\n%s" % (rc, blob[:600]))
+    if rc != 1:
+        h.bad("t5: a run whose root is not eligible SKIPS that target — under the 2026-12-10 verdict law an unexplained skip reddens the job (ok/disabled only are green), got exit %s\n%s" % (rc, blob[:600]))
+    sf = h.summary_full(blob)
+    if sf is None or sf["verdict"] != "RED" or sf["disabled"] != "0":
+        h.bad("t5: the happy-core run must carry the extended summary disabled=0 verdict=RED (a skip is now unexplained trouble), got %r" % (sf,))
 
     a = {x["name"]: x for x in h.audits(blob)}
     if set(a) != {"dev", "media", "grow"}:
@@ -1579,7 +1624,7 @@ stub = h.StubArgo("gpu", recs, apps=[
 stub.start()
 try:
     roster = h.make_globals(os.path.join(sys.argv[1], "t10"), settle_seconds=0.0)
-    rc, out, err = h.run_core("t10-prune", "--ref", "refs/heads/main",
+    rc, out, err = h.run_core("t10-prune", "--ref", "refs/heads/main", "--passes", "1",
                               urls={"gpu": stub.url}, config=roster)
     if rc != 0:
         h.bad("t10: run exited %s\n%s" % (rc, (out + err)[:400]))
@@ -1670,7 +1715,7 @@ stub = h.StubArgo("media", recs,
 stub.start()
 try:
     roster = h.make_globals(os.path.join(sys.argv[1], "t11"), settle_seconds=0.0)
-    rc, out, err = h.run_core("t11", "--ref", "refs/heads/main",
+    rc, out, err = h.run_core("t11", "--ref", "refs/heads/main", "--passes", "1",
                               urls={"media": stub.url}, config=roster)
     blob = out + err
     a = h.audits(blob)
@@ -1715,10 +1760,17 @@ try:
                             target_timeout_seconds=0.5)
     urls = {"dev": dev.url, "gpu": gpu.url, "grow": grow.url, "media": media.url,
             "proxy-backup": "http://127.0.0.1:%d" % dead_port}
-    rc, out, err = h.run_core("t12", "--ref", "refs/heads/main", urls=urls, config=roster)
+    # --passes 1: the dev-app1 child-POST count is the isolation witness here;
+    # multi-round behavior is t17's contract (the 3xx phase below stays on the
+    # default rounds — its assertions are presence-based, round-stable).
+    rc, out, err = h.run_core("t12", "--ref", "refs/heads/main", "--passes", "1",
+                              urls=urls, config=roster)
     blob = out + err
-    if rc != 0:
-        h.bad("t12: dead/401/garbage/timeout/refused targets must NOT flip the exit code (R1 self-heal: the next push covers them) — got %s\n%s" % (rc, blob[:500]))
+    if rc != 1:
+        h.bad("t12: failed targets (401/garbage/timeout/refused) REDDEN the job under the 2026-12-10 verdict law, yet attempt-ALL must still complete the healthy target — got exit %s\n%s" % (rc, blob[:500]))
+    sf12 = h.summary_full(blob)
+    if sf12 is None or sf12["verdict"] != "RED":
+        h.bad("t12: a run carrying failed targets must report verdict=RED, got %r" % (sf12,))
     a = {x["name"]: x for x in h.audits(blob)}
     if set(a) != {"dev", "gpu", "grow", "media", "proxy-backup"}:
         h.bad("t12: audit set %s != the 5 targets — every target, healthy or not, gets its line (isolation must not swallow lines)" % sorted(a))
@@ -1762,8 +1814,11 @@ try:
         rc2, out2, err2 = h.run_core("t12-3xx", "--ref", "refs/heads/main",
                                      urls=urls2, config=roster)
         blob2 = out2 + err2
-        if rc2 != 0:
-            h.bad("t12-3xx: a redirecting cluster is a RUNTIME failure — soft lane, exit 0 (got %s)\n%s" % (rc2, blob2[:400]))
+        if rc2 != 1:
+            h.bad("t12-3xx: a redirecting cluster is a FAILED target — under the 2026-12-10 verdict law it REDDENS the job (exit 1), got %s\n%s" % (rc2, blob2[:400]))
+        sfxx = h.summary_full(blob2)
+        if sfxx is None or sfxx["verdict"] != "RED":
+            h.bad("t12-3xx: both redirect-door targets failed, so verdict must be RED, got %r" % (sfxx,))
         a2 = {x["name"]: x for x in h.audits(blob2)}
         if set(a2) != {"gpu", "media"}:
             h.bad("t12-3xx: audits %s, expected both redirect targets" % sorted(a2))
@@ -1797,7 +1852,7 @@ finally:
     for s in (dev, gpu, grow, media):
         s.stop()
 
-print("ok: t12: 401/garbage/timeout/refused neighbors fail in isolation — each audits a reason, the healthy target completes, the summary reconciles, exit stays 0; the closed-port arm is the OQ9 honest-failed posture; the 3xx phase proves redirect containment on BOTH legs (M2): door 3xx audits `applications list HTTP 302` / `sync HTTP 301`, no result=ok, zero requests on the redirect target and its bearer (AC9)")
+print("ok: t12: 401/garbage/timeout/refused neighbors fail in isolation — each audits a reason, the healthy target completes (attempt-ALL), the summary reconciles, verdict=RED (exit 1, owner ruling 2026-12-10); the closed-port arm is the OQ9 honest-failed posture; the 3xx phase proves redirect containment on BOTH legs (M2): door 3xx audits `applications list HTTP 302` / `sync HTTP 301`, no result=ok, zero requests on the redirect target and its bearer (AC9)")
 PY
   then
     fail "t12: the isolation posture is violated (reason printed above)"
@@ -1919,12 +1974,14 @@ try:
     # Two targets: the m1 "exactly once" pin cannot bite on a one-target run.
     roster = h.make_globals(os.path.join(sys.argv[1], "t14"),
                             tracked_repo="https://github.com/OwnYourIO/NeverDeployed.git")
-    rc, out, err = h.run_core("t14", "--ref", "refs/heads/main",
+    # --passes 1: len(a)==2 pins ONE audit line per target (the all-skipped
+    # shape); multi-round arithmetic is t17's contract.
+    rc, out, err = h.run_core("t14", "--ref", "refs/heads/main", "--passes", "1",
                               urls={"dev": stub.url, "grow": stub.url}, config=roster)
     blob = out + err
     a = h.audits(blob)
-    if rc != 0:
-        h.bad("t14: all-skipped exits %s, expected 0 (a runtime-shape miss stays soft; only SETUP errors go red)" % rc)
+    if rc != 1:
+        h.bad("t14: an all-skipped run (drifted tracked_repo) is unexplained trouble — the 2026-12-10 verdict law reddens it (the ::warning:: still announces), expected exit 1, got %s" % rc)
     if not a or any(x["result"] != "skipped" for x in a) or len(a) != 2:
         h.bad("t14: audits %r, expected both targets skipped" % [dict(x) for x in a])
     if "::warning::" not in blob:
@@ -1936,23 +1993,36 @@ try:
         h.bad("t14: the all-skipped ::warning:: is not at column 0 (m1: mid-line the runner grammar ignores it — print the annotation directly, not through log())")
     if h.summary(blob) != ("2", "0", "2", "0"):
         h.bad("t14: summary %r, expected targets=2 ok=0 skipped=2 failed=0" % (h.summary(blob),))
+    sf14 = h.summary_full(blob)
+    if sf14 is None or sf14["verdict"] != "RED" or sf14["skipped"] != "2":
+        h.bad("t14: an all-skipped run must report verdict=RED, skipped=2, got %r" % (sf14,))
 finally:
     stub.stop()
 
-# CLI contract (argparse surface FROZEN by C14 — no --pairs flag: the
-# channel is the ARGOCD_PAIRS_FILE ENV var, DECISIONS (c)).
+# CLI contract (argparse surface frozen by C14 — no --pairs flag: the
+# channel is the ARGOCD_PAIRS_FILE ENV var, DECISIONS (c); widened once by
+# the interim 3-pass ruling 2026-12-10, which ordered exactly one addition,
+# --passes).
 rc, out, err = h.run("t14-help", "--help")
 blob = out + err
 if rc != 0:
     h.bad("t14: --help exited %s\n%s" % (rc, blob[:300]))
-for flag in ("--config", "--ref", "--check", "--dry-run"):
+for flag in ("--config", "--ref", "--check", "--dry-run", "--passes"):
     if flag not in blob:
-        h.bad("t14: --help does not advertise %s (the CLI contract is exactly these four flags + --help — UNCHANGED by R7 AND R8)" % flag)
+        h.bad("t14: --help does not advertise %s (the CLI contract is exactly these five flags + --help — the interim ruling 2026-12-10 added --passes, nothing else)" % flag)
 for flag in ("--token", "--secret", "--vault", "--pairs"):
     if flag in blob:
         h.bad("t14: --help advertises %s — values come ONLY from the environment/pairs file, never argv, and the R8 channel is the ARGOCD_PAIRS_FILE env var, NOT a CLI flag (argparse surface frozen)" % flag)
 if "ARGOCD_SYNC_TOKENS" in blob:
     h.bad("t14: --help still advertises the DEAD blob name — the wording must point at the ARGOCD_SYNC_<CAT>_* pairs")
+# --passes usage lane: a round count below 1 is a typo'd invocation (argparse
+# exit 2), NOT a fleet run and NOT the config lane — zero work precedes it.
+for bad_val in ("0", "-1"):
+    rc, out, err = h.run("t14-passes-%s" % bad_val.strip("-"), "--ref", "refs/heads/main",
+                         "--passes", bad_val,
+                         pairs={"dev": {"url": "http://127.0.0.1:1", "token": h.token_for("dev")}})
+    if rc != 2 or "fan-out pass=" in out + err:
+        h.bad("t14: --passes %s exited %s (expected argparse 2, zero fan-out work)\n%s" % (bad_val, rc, (out + err)[:300]))
 
 rc, out, err = h.run("t14-positional", "refs/heads/main",
                      pairs={"dev": {"url": "http://127.0.0.1:1", "token": h.token_for("dev")}})
@@ -1977,12 +2047,333 @@ rc, out, err = h.run("t14-pairs-flag", "--pairs-file", "/tmp/opencode/nope.json"
 if rc != 2:
     h.bad("t14: a --pairs-file flag exited %s, expected argparse 2 — the channel is the env var (DECISIONS (c)), a new flag is surface churn" % rc)
 
-print("ok: t14: all-skipped audits skipped, warns ONE column-0 ::warning::, summarizes, exits 0; --help shows only the four pinned flags (no --pairs*, no blob wording); positional, --token, --pairs-file and KEY=value argv all exit 2 (AC9, CLI contract frozen by C14)")
+print("ok: t14: all-skipped audits skipped, warns ONE column-0 ::warning::, summarizes verdict=RED (exit 1 under the 2026-12-10 verdict law); --help shows only the five pinned flags incl. --passes (no --pairs*, no blob wording); positional, --token, --pairs-file, KEY=value argv and --passes<1 all exit 2 (AC9, CLI contract: five flags since the interim 3-pass ruling)")
 PY
   then
     fail "t14: the all-skipped/CLI contract is violated (reason printed above)"
   fi
-  ok "t14: all-skipped posture + frozen CLI surface (AC9 + plan (c))"
+  ok "t14: all-skipped posture + CLI surface of five pinned flags incl. --passes (AC9 + plan (c) + interim 3-pass ruling)"
+fi
+
+# --- t16: 2026-12-10 owner ruling — verdict matrix + DISABLED grammar ----------------
+# The new law (only ok/disabled read green; any failed or unexplained-skip target
+# reddens the job; attempt-ALL stays) and the optional ARGOCD_SYNC_<CAT>_DISABLED
+# side, executed end-to-end through the real subprocess so the EXIT CODE the job
+# sees is exactly what is asserted. The run-809 classes are the fixtures: a root
+# that does not track the push revision (home-lab -> skip) and a bearer-blocked
+# cluster (proxy-local -> failed) must both leave the job RED unless the operator
+# marks the cluster DISABLED.
+if want t16; then
+  if ! python3 - "$WORK" <<'PY'
+import os, sys
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+recs = []
+okstub = h.StubArgo("dev", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
+skipstub = h.StubArgo("grow", recs)          # empty apps -> root 'grow' never eligible -> skip
+for s in (okstub, skipstub):
+    s.start()
+closed = h.free_port()                        # nothing listening -> honest failed target
+try:
+    roster = h.make_globals(os.path.join(sys.argv[1], "t16"), settle_seconds=0.0)
+    T = h.token_for
+    byname = lambda blob: {x["name"]: x for x in h.audits(blob)}
+
+    # (a) DISABLED one -> GREEN. dev ok + proxy-local intentionally disabled, and
+    #     the disabled target carries NO URL var at all (the clean-skip decision).
+    rc, out, err = h.run("t16-disabled-green", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": okstub.url, "token": T("dev")}},
+                         raw_env={"ARGOCD_SYNC_PROXY_LOCAL_DISABLED": "true"},
+                         config=roster)
+    blob = out + err
+    if rc != 0:
+        h.bad("t16[a]: ok + intentionally-disabled are the only green outcomes; got rc %s\n%s" % (rc, blob[:400]))
+    a = byname(blob)
+    if set(a) != {"dev", "proxy-local"} or a["dev"]["result"] != "ok" or a["proxy-local"]["result"] != "disabled":
+        h.bad("t16[a]: audits %r, expected dev=ok proxy-local=disabled" % {k: v["result"] for k, v in a.items()})
+    if a["proxy-local"]["detail"] != "intentionally disabled":
+        h.bad("t16[a]: disabled detail %r" % a["proxy-local"]["detail"])
+    if any(r["stub"] == "proxy-local" for r in recs):
+        h.bad("t16[a]: a disabled target was dialed — disablement opens zero sockets")
+    sf = h.summary_full(blob)
+    if sf is None or sf["disabled"] != "1" or sf["verdict"] != "GREEN":
+        h.bad("t16[a]: summary must carry disabled=1 verdict=GREEN, got %r" % (sf,))
+
+    # (b) DISABLED short-circuits the pair check: a disabled row carrying a URL
+    #     but no TOKEN stays a clean green skip, NOT the missing-TOKEN config RED.
+    rc, out, err = h.run("t16-disabled-halfgreen", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": okstub.url, "token": T("dev")}},
+                         raw_env={"ARGOCD_SYNC_GROW_DISABLED": "true",
+                                  "ARGOCD_SYNC_GROW_URL": "http://127.0.0.1:%d" % closed},
+                         config=roster)
+    blob = out + err
+    if rc != 0 or "config:" in blob or "missing TOKEN" in blob:
+        h.bad("t16[b]: a disabled half-config target must clean-skip GREEN (rc 0), not go config-RED; rc %s\n%s" % (rc, blob[:400]))
+    if byname(blob).get("grow", {}).get("result") != "disabled":
+        h.bad("t16[b]: grow must audit disabled (disablement wins over the half pair), got %r" % byname(blob).get("grow"))
+
+    # (c) skip for a reason that is NOT disablement -> RED (the run-809 home-lab class).
+    rc, out, err = h.run("t16-skip-red", "--ref", "refs/heads/main",
+                         pairs={"grow": {"url": skipstub.url, "token": T("grow")}},
+                         config=roster)
+    blob = out + err
+    if rc != 1:
+        h.bad("t16[c]: an unexplained skip (root not eligible) must REDDEN the job, expected rc 1, got %s\n%s" % (rc, blob[:400]))
+    a = byname(blob)
+    if a.get("grow", {}).get("result") != "skipped" or h.summary_full(blob)["verdict"] != "RED":
+        h.bad("t16[c]: grow must audit skipped with verdict=RED, got %r %r" % (a.get("grow"), h.summary_full(blob)))
+
+    # (d) fail-one -> RED, attempt-ALL intact: the healthy target still completes.
+    rc, out, err = h.run("t16-fail-one-red", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": okstub.url, "token": T("dev")},
+                                "media": {"url": "http://127.0.0.1:%d" % closed, "token": T("media")}},
+                         config=roster)
+    blob = out + err
+    a = byname(blob)
+    if rc != 1 or a.get("dev", {}).get("result") != "ok" or a.get("media", {}).get("result") != "failed":
+        h.bad("t16[d]: a failed target reddens the job (rc 1) yet dev must still finish ok (attempt-ALL); rc %s audits %r\n%s" % (rc, {k: v["result"] for k, v in a.items()}, blob[:400]))
+    sf = h.summary_full(blob)
+    if sf["ok"] != "1" or sf["failed"] != "1" or sf["verdict"] != "RED":
+        h.bad("t16[d]: summary must be ok=1 failed=1 verdict=RED, got %r" % (sf,))
+
+    # (e) --check surfaces the disabled row WITHOUT counting it as a target.
+    rc, out, err = h.run("t16-check-disabled", "--check",
+                         pairs={"dev": {"url": okstub.url, "token": T("dev")},
+                                "grow": {"url": skipstub.url, "token": T("grow")}},
+                         raw_env={"ARGOCD_SYNC_GROW_DISABLED": "true"},
+                         config=roster)
+    blob = out + err
+    if rc != 0 or "disabled: grow" not in blob or "pairs: 1 targets discovered" not in blob:
+        h.bad("t16[e]: --check must list grow as disabled, count 1 target, exit 0; rc %s\n%s" % (rc, blob[:400]))
+    if h.STEM in blob:
+        h.bad("t16[e]: --check echoed token material (AC8)")
+
+    # (f) grammar edge: bare true is case-insensitive; a non-"true" value is
+    #     enabled (so it must NOT surface as a disabled row).
+    rc, out, err = h.run("t16-disabled-TRUE", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": okstub.url, "token": T("dev")}},
+                         raw_env={"ARGOCD_SYNC_MEDIA_DISABLED": "TRUE"}, config=roster)
+    blob = out + err
+    if rc != 0 or not any(x["name"] == "media" and x["result"] == "disabled" for x in h.audits(blob)):
+        h.bad("t16[f]: DISABLED=TRUE (uppercase) must read as an intentional skip; rc %s\n%s" % (rc, blob[:300]))
+    rc, out, err = h.run("t16-disabled-onevalue", "--check",
+                         pairs={"dev": {"url": okstub.url, "token": T("dev")}},
+                         raw_env={"ARGOCD_SYNC_MEDIA_DISABLED": "1"}, config=roster)
+    blob = out + err
+    if "disabled: media" in blob or "disabled: true" in blob or "disabled: 1" in blob:
+        h.bad("t16[f]: a non-true DISABLED value must NOT create a disabled row, got:\n%s" % blob[:300])
+    if "disabled: none" not in blob:
+        h.bad("t16[f]: with no disabled target the --check row must read 'disabled: none', got:\n%s" % blob[:300])
+finally:
+    for s in (okstub, skipstub):
+        s.stop()
+
+print("ok: t16: verdict matrix + DISABLED grammar — disabled-one (incl. NO URL, half-config override, uppercase TRUE) is GREEN and undialed; unexplained skip and any failed target are RED while attempt-ALL completes the healthy target; --check surfaces the disabled row without counting it as a target; non-true values stay enabled (owner ruling 2026-12-10)")
+PY
+  then
+    fail "t16: the verdict / DISABLED contract is violated (reason printed above)"
+  fi
+  ok "t16: verdict RED on failed/unexplained-skip + GREEN on ok+disabled; DISABLED grammar (no-url clean skip, half-config override, case-insensitive, non-true=enabled) pinned (owner ruling 2026-12-10)"
+fi
+
+# --- t17: interim owner ruling 2026-12-10 — whole-fleet passes per fire --------------
+# Application GENERATION ORDERING can leave a root's children ungenerated when
+# the same-fire sweep re-lists, so the fan-out repeats the WHOLE attempt-ALL
+# pass --passes times (default 3) and the FINAL round alone decides the verdict.
+# Executed end-to-end through the real subprocess: the exit code, the
+# pass-marked audit grammar, the begin/end round lines, the extended summary and
+# the no-early-exit law are all asserted as operators read them.
+if want t17; then
+  if ! python3 - "$WORK" <<'PY'
+import os, sys
+
+sys.path.insert(0, sys.argv[1])
+import harness as h
+
+roster = h.make_globals(os.path.join(sys.argv[1], "t17"), settle_seconds=0.0)
+T = h.token_for
+closed = h.free_port()  # nothing listening: the always-failing target
+
+
+def by_name_pass(blob):
+    m = {}
+    for x in h.audits(blob):
+        m.setdefault(x["name"], []).append((int(x["pass"]), x["result"]))
+    for v in m.values():
+        v.sort()
+    return m
+
+
+# (a) default is 3 rounds; a pass-1 failure that converges reads GREEN (the
+#     whole point of the interim); an all-green dev target is STILL re-driven
+#     every round (no early exit).
+recs = []
+dev = h.StubArgo("dev", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
+flaky = h.StubArgo("media", recs, apps=[h.app("media", h.REPO, "main", "OutOfSync")],
+                   get_fail_first=1)  # transient: fails its first list call, then serves
+dev.start(); flaky.start()
+try:
+    rc, out, err = h.run("t17-converge", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": dev.url, "token": T("dev")},
+                                "media": {"url": flaky.url, "token": T("media")}},
+                         config=roster)
+    blob = out + err
+    if rc != 0:
+        h.bad("t17[a]: a target that failed pass 1 and ended ok is CONVERGED — the verdict reads the last pass only (exit 0 expected), got %s\n%s" % (rc, blob[:500]))
+    m = by_name_pass(blob)
+    if m.get("dev") != [(1, "ok"), (2, "ok"), (3, "ok")]:
+        h.bad("t17[a]: dev rounds %r, expected ok in every pass=1..3 (the healthy target is re-driven — idle syncs are the accepted cost)" % m.get("dev"))
+    if [r for r in m.get("media", []) if r[0] == 1 and r[1] == "failed"] != [(1, "failed")]:
+        h.bad("t17[a]: media pass-1 line %r, expected one (1, 'failed') round" % m.get("media"))
+    if [p for p, res in m.get("media", []) if p in (2, 3) and res == "ok"] != [2, 3]:
+        h.bad("t17[a]: media must audit ok in passes 2 and 3 after the transient: %r" % m.get("media"))
+    if not any(p == 1 and res == "failed" for p, res in m.get("media", [])):
+        h.bad("t17[a]: the earlier failure must stay visible in the log (honest per-round lines, converging to green)" % ())
+    dl = [l for l in blob.splitlines() if "pass=1" in l and "media" in l]
+    if not dl or "HTTP 500" not in dl[0]:
+        h.bad("t17[a]: the pass-1 media failure line must carry its reason, got %r" % dl)
+    if blob.count(" begin targets=2 disabled=0") != 3 or blob.count(" end ok=") != 3:
+        h.bad("t17[a]: expected three begin + three end round markers, got\n%s" % "\n".join(l for l in blob.splitlines() if "pass=" in l and "target" not in l))
+    if "fan-out pass=3/3 begin" not in blob:
+        h.bad("t17[a]: the third round never ran — the run early-exited, which the ruling forbids (deterministic, no retry heuristic):\n%s" % blob[:500])
+    dget = [r for r in recs if r["stub"] == "dev" and r["method"] == "GET"]
+    dpost = [r for r in recs if r["stub"] == "dev" and r["method"] == "POST"]
+    if len(dget) != 6 or len(dpost) != 3:
+        h.bad("t17[a]: dev saw %d GETs / %d POSTs, expected 2+1 per round × 3 rounds (per-round list, root sync, re-list)" % (len(dget), len(dpost)))
+    fget = [r for r in recs if r["stub"] == "media" and r["method"] == "GET"]
+    if len(fget) != 5:  # pass1: one failing list; passes 2-3: list + post-settle re-list
+        h.bad("t17[a]: the flaky target saw %d GETs, expected 5 (1 failed + 2×2): the failed round must NOT consume later rounds' work" % len(fget))
+    sf = h.summary_full(blob)
+    if sf is None or (sf["targets"], sf["ok"], sf["skipped"], sf["failed"], sf["disabled"], sf["passes"], sf["verdict"]) != ("2", "2", "0", "0", "0", "3", "GREEN"):
+        h.bad("t17[a]: summary %r, expected targets=2 ok=2 skipped=0 failed=0 disabled=0 passes=3 verdict=GREEN (the FINAL pass counts, not any-earlier-failure-reddens-all)" % (sf,))
+    if " disabled=0 passes=3 verdict=GREEN" not in blob:
+        h.bad("t17[a]: the extended summary must read the pinned byte order … disabled=<n> passes=<n> verdict=<X> (operator-grepped grammar):\n%s" % "\n".join(l for l in blob.splitlines() if "fan-out summary" in l))
+finally:
+    dev.stop(); flaky.stop()
+
+# (b) failing EVERY round is real trouble: RED (new verdict policy × passes).
+recs = []
+dev = h.StubArgo("dev", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
+dev.start()
+try:
+    rc, out, err = h.run("t17-failall-red", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": dev.url, "token": T("dev")},
+                                "media": {"url": "http://127.0.0.1:%d" % closed, "token": T("media")}},
+                         config=roster)
+    blob = out + err
+    if rc != 1:
+        h.bad("t17[b]: a target failing all 3 passes must exit RED, got %s\n%s" % (rc, blob[:400]))
+    m = by_name_pass(blob)
+    if m.get("media") != [(1, "failed"), (2, "failed"), (3, "failed")]:
+        h.bad("t17[b]: the dead target must audit failed in EVERY round: %r" % m.get("media"))
+    sf = h.summary_full(blob)
+    if sf is None or (sf["ok"], sf["failed"], sf["passes"], sf["verdict"]) != ("1", "1", "3", "RED"):
+        h.bad("t17[b]: summary %r, expected ok=1 failed=1 passes=3 verdict=RED" % (sf,))
+finally:
+    dev.stop()
+
+# (c) DISABLED is a fleet constant: the same disabled line repeats identically
+#     every round, opens zero sockets, and never moves the verdict.
+recs = []
+dev = h.StubArgo("dev", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
+dev.start()
+try:
+    rc, out, err = h.run("t17-disabled-stable", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": dev.url, "token": T("dev")}},
+                         raw_env={"ARGOCD_SYNC_PROXY_LOCAL_DISABLED": "true"},
+                         config=roster)
+    blob = out + err
+    if rc != 0:
+        h.bad("t17[c]: disabled rows read green in every pass — exit 0 expected, got %s\n%s" % (rc, blob[:400]))
+    m = by_name_pass(blob)
+    if m.get("proxy-local") != [(1, "disabled"), (2, "disabled"), (3, "disabled")]:
+        h.bad("t17[c]: disabled rounds %r, expected the same result=disabled line in passes 1..3" % m.get("proxy-local"))
+    if any(r["stub"] == "proxy-local" for r in recs):
+        h.bad("t17[c]: a disabled target was dialed — disablement opens zero sockets in every round")
+    sf = h.summary_full(blob)
+    if sf is None or (sf["ok"], sf["disabled"], sf["passes"], sf["verdict"]) != ("1", "1", "3", "GREEN"):
+        h.bad("t17[c]: summary %r, expected ok=1 disabled=1 passes=3 verdict=GREEN" % (sf,))
+finally:
+    dev.stop()
+
+# (d) the retirement shape: --passes 1 is the pre-interim single pass (the
+#     value the ordering fix will restore; the flag, not the code, retires it).
+recs = []
+dev = h.StubArgo("dev", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
+dev.start()
+try:
+    rc, out, err = h.run("t17-passes1", "--ref", "refs/heads/main", "--passes", "1",
+                         pairs={"dev": {"url": dev.url, "token": T("dev")}},
+                         config=roster)
+    blob = out + err
+    if rc != 0:
+        h.bad("t17[d]: --passes 1 exited %s\n%s" % (rc, blob[:400]))
+    m = by_name_pass(blob)
+    if m.get("dev") != [(1, "ok")]:
+        h.bad("t17[d]: --passes 1 must run exactly one round: %r" % m.get("dev"))
+    if "fan-out pass=1/1 begin targets=1 disabled=0" not in blob:
+        h.bad("t17[d]: single-round begin line missing:\n%s" % blob[:400])
+    sf = h.summary_full(blob)
+    if sf is None or sf["passes"] != "1" or sf["verdict"] != "GREEN":
+        h.bad("t17[d]: summary %r, expected passes=1 verdict=GREEN" % (sf,))
+finally:
+    dev.stop()
+
+# (e) the count is the flag's: --passes 2 runs two rounds (convergence still
+#     lands — the transient only poisons round 1).
+recs = []
+flaky = h.StubArgo("media", recs, apps=[h.app("media", h.REPO, "main", "OutOfSync")],
+                   get_fail_first=1)
+flaky.start()
+try:
+    rc, out, err = h.run("t17-passes2", "--ref", "refs/heads/main", "--passes", "2",
+                         pairs={"media": {"url": flaky.url, "token": T("media")}},
+                         config=roster)
+    blob = out + err
+    if rc != 0:
+        h.bad("t17[e]: --passes 2 converged run exited %s\n%s" % (rc, blob[:400]))
+    if "fan-out pass=2/2 end ok=1 skipped=0 failed=0 disabled=0" not in blob:
+        h.bad("t17[e]: second round missing or wrong:\n%s" % blob[:400])
+    if "pass=3" in blob:
+        h.bad("t17[e]: --passes 2 ran a third round:\n%s" % blob[:500])
+    sf = h.summary_full(blob)
+    if sf is None or sf["passes"] != "2" or sf["verdict"] != "GREEN":
+        h.bad("t17[e]: summary %r, expected passes=2 verdict=GREEN" % (sf,))
+finally:
+    flaky.stop()
+
+# (f) config RED fails fast, NOT per-round: a broken pair dies in discovery
+#     BEFORE any round exists — one aggregated config line, zero rounds, zero
+#     sockets, no summary (the retry loop never sees a setup error).
+recs = []
+dev = h.StubArgo("dev", recs, apps=[h.app("dev", h.REPO, "main", "OutOfSync")])
+dev.start()
+try:
+    rc, out, err = h.run("t17-config-fast", "--ref", "refs/heads/main",
+                         pairs={"dev": {"url": dev.url, "token": T("dev")},
+                                "grow": {"url": dev.url}},  # missing TOKEN: config RED
+                         config=roster)
+    blob = out + err
+    cfgl = [ln for ln in err.splitlines() if ln.startswith("argocd-fanout config:")]
+    if rc != 1 or len(cfgl) != 1:
+        h.bad("t17[f]: broken pair with default passes must exit ONE config RED (rc %s, %d lines) — a setup error is never retried per round" % (rc, len(cfgl)))
+    if "fan-out pass=" in blob or "fan-out summary" in blob:
+        h.bad("t17[f]: a round or summary line appeared — config RED precedes the passes entirely:\n%s" % blob[:400])
+    if recs:
+        h.bad("t17[f]: %d sockets despite config RED — fail-fast stays fail-closed" % len(recs))
+finally:
+    dev.stop()
+
+# (g) the extended summary grammar: passes= threads between disabled= and
+#     verdict= — pinned as a byte-order substring in arm (a) above.
+
+print("ok: t17: default 3 rounds per fire (begin/end pass=1/3 markers, per-target pass-marked audit lines); fail-then-succeed CONVERGES to ok/GREEN while an earlier-round failure stays visible in the log; failing all rounds is RED; disabled repeats identically every round (zero sockets); --passes 1/2 honored (retirement shape); config RED fails fast with one line, zero rounds; summary extended (… disabled=N passes=N verdict=X)")
+PY
+  then
+    fail "t17: the interim passes contract is violated (reason printed above)"
+  fi
+  ok "t17: 3 passes default, last-pass verdict (convergence GREEN / fail-all RED), disabled stable, --passes 1 retirement shape, config fail-fast (interim ruling 2026-12-10)"
 fi
 
 # --- t15: byte-lock + zero-echo across BOTH channels (C14 AC6/AC8) ------------------

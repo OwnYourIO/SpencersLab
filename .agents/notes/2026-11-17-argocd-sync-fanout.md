@@ -239,12 +239,20 @@ this line at column 0 (human-executed observation, the job's own stdout):
 
 and exits green: zero sockets opened, no table, no summary. The ref comes from the
 fallback chain `EVT_REF → GH_REF → refs/heads/main` (dispatch/first-push), and the
-call `python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF"`
+call `python3 scripts/argocd-fanout.py --config scripts/argocd-fanout.json --ref "$REF" --passes 3`
 is deliberately UN-guarded under `set -euo pipefail` — a RED `sync-fanout` job means a
-pair-integrity or globals problem (§8) naming the category or raw key: fix the org
-pair or the five-globals file. Two honest lanes, per ruling: **config/setup errors go
-RED** (a typo'd org key name must not silently lose a cluster every push forever),
-**per-target runtime failures stay soft** inside the audit contract (job green, §5).
+pair-integrity or globals problem (§8) naming the category or raw key, or a target
+whose FINAL pass did not end ok/disabled (§5). `--passes 3` is the interim
+convergence lever (owner interim ruling 2026-12-10): the whole attempt-ALL fleet
+pass repeats 3 times per fire — app GENERATION ORDERING can leave children
+ungenerated for an early re-list — and only the FINAL round decides the verdict.
+Three honest lanes, per ruling: **config/setup errors go RED** (a typo'd org key
+name must not silently lose a cluster every push forever; the RED fails fast,
+before any round dials), **a target ending the final pass failed or
+unexplained-skipped goes RED** (owner ruling 2026-12-10: no silent green over an
+un-synced cluster — `ok` and an explicit `ARGOCD_SYNC_<CAT>_DISABLED` are the
+only green outcomes), and the **unconfigured fleet stays the warn-green kill
+lane** (§7).
 The mirror itself is unaffected either way: the push jobs complete before the
 fan-out runs.
 
@@ -268,10 +276,12 @@ fan-out runs.
   across run steps ([40][51]); the audit table's names matching the vault rows ⇒
   parse-and-discovery parity end to end; a log value-search finding no raw token
   ⇒ per-value masking survives blob serialization ([40], with §8's escape-free
-  charset edge). The log carries one audit line per discovered cluster —
-  `target=<name> result=<ok|skipped|failed> root=<root-app> ref=<full-ref> elapsed=<N.N>s detail=<...>` —
-  and the roll-up `fan-out summary: targets=11 ok=<n> skipped=<n> failed=<n>`,
-  where `targets=11` is the DISCOVERED pair count — the vault's reality, not a repo
+  charset edge). The log carries one audit line per discovered cluster PER ROUND —
+  `target=<name> pass=<N> result=<ok|skipped|failed|disabled> root=<root-app> ref=<full-ref> elapsed=<N.N>s detail=<...>`,
+  bracketed by `fan-out pass=<N>/<PASSES> begin …` / `… end …` round lines —
+  and the final roll-up `fan-out summary: targets=11 ok=<n> skipped=<n> failed=<n> disabled=<n> passes=<PASSES> verdict=<GREEN|RED>`,
+  where the counts are the FINAL round's and `targets=11` is the DISCOVERED pair
+  count — the vault's reality, not a repo
   list: if the count disagrees with your mental roster, the vault drifted (§8), and
   the run log IS the fleet inventory. Zero filled TOKEN keys gives the §4 warning
   and no roll-up at all; a pair present-but-blanked while others carry values is an
@@ -286,7 +296,8 @@ fan-out runs.
   branch), one commit, zero cluster
   impact; the owner accepted that risk with the no-probe ruling, and the runner
   v13 fail-loud doctrine [53] makes such a failure visible, not silent. Two rows are
-  EXPECTED FAILED by ruling, not regressions:
+  EXPECTED FAILED by ruling, not regressions — under the verdict law each one reddens
+  the run's exit until its cluster is marked `ARGOCD_SYNC_<CAT>_DISABLED=true` (§4):
   `target=proxy-local result=failed` — structural: the hub route 307s to the SSO
   login even WITH a valid bearer (Keycloak middleware reads cookies, not
   Authorization, `UseAuthHeader: "false"`), and the script's no-follow opener turns
@@ -294,9 +305,10 @@ fan-out runs.
   automate too, is the crowdsec-only `git`/`forms` route-exception precedent: a
   separate owner decision outside this ticket (§6 row);
   `target=proxy-backup result=failed` — the OQ9 posture: silent from the runner
-  vantage ([P2] TCP timeout), an honest failed audit line every run, the other
-  clusters proceed, the job stays green, until the owner's reachability check lands
-  its own conclusion.
+  vantage ([P2] TCP timeout), an honest failed audit line in every round, the other
+  clusters still run their full rounds (attempt-ALL), and the run's verdict is
+  RED over it under the 2026-12-10 verdict law — until the owner's reachability check lands
+  its own conclusion (or the cluster carries `ARGOCD_SYNC_PROXY_BACKUP_DISABLED=true`).
 - **(b) Pre-check legs**: the §2.3 sourced-env recipe, `--check` then `--dry-run`,
   plus the `ARGOCD_PAIRS_FILE` file-channel variant (§2.3b) to exercise the CI
   channel itself — `--dry-run` is the live confirmation (or retirement) of both
@@ -398,10 +410,14 @@ back at today's manual workflow.
   No Actions redeliveries exist and the fan-out is stateless (no queue, no replay);
   the next push to main self-heals it (the sweep syncs current git state, whatever
   SHA that is); fallback otherwise = manual sync, as today.
-- **Green job ≠ green fleet, by design**: per-target runtime failures audit honestly
-  and keep the job green (the mirror must never break over the fan-out); an
-  all-failed run (e.g. 11 revoked tokens) still exits 0 — read the `fan-out summary`
-  line, not the job chip. The all-SKIPPED shape additionally prints a
+- **Green job = green fleet, per the 2026-12-10 verdict law**: the job is GREEN
+  only when every target ended its FINAL round `ok` or intentionally `disabled`;
+  any failed or unexplained-skipped target reddens the run (attempt-ALL still
+  completes the whole fleet first, and the mirror fan is unaffected — its jobs
+  finished before the fan-out ran). An all-failed run (e.g. 11 revoked tokens)
+  exits 1 and the `fan-out summary` line says why; a round-1 failure that
+  converged by the final round still reads GREEN (the interim passes ruling).
+  The all-SKIPPED shape additionally prints a
   `::warning::` naming the `tracked_repo`-mismatch trap: `tracked_repo` is the one
   global GitHub URL in the five-globals file, and flipping it is only ever valid in
   lockstep with the clusters' app sources ([P §3]) — never drift it alone.
