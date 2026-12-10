@@ -117,6 +117,30 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   matrix: c1/c2 FAIL(C04 not landed) c3/c4 PASS c5 FAIL(C04-NOT-LANDED).
   Teeth posture intact (all five plants unchanged). No pytest file touched
   (AM-3 is shell-only); suite posture confirmed unchanged by re-run.
+* **AM-4 (2026-12-09, D24 delivery-path ruling, C03 dev 246ea7182 evidence,
+  coord-routed):** (1) trio c4 checker widened to BOTH UUID homes — the
+  top-level `bitwardenIds.litellm` (the sentinel-pairing home the trio law
+  always checked) and the per-app `ai-router.bitwardenIds.litellm` (D24: the
+  ONLY block that reaches the release via the appset element values,
+  searxng precedent); pending posture (commented OQ-2 line) still merge-safe;
+  the synthetic both-forms teeth (top-only GREEN, per-app-only GREEN,
+  planted-absent RED) run in every state (no longer conditional on the owner
+  UUID) and immediately caught the checker's own latent UUID-shape bug
+  (`(-[hex]{4}){4}$` demanded 8-4-4-4-4; UUIDs are 8-4-4-4-12 — never fired
+  before because the pending posture skipped the shape check). (2)
+  `ai-router-contract.sh` checklist 13→14 items: new item 13 names BOTH
+  D24 legs for owner leg 1 (uncomment the top sentinel AND add/confirm the
+  per-app twin, verify greps included, /tmp delivery experiment cited via
+  D24); GO/NO-GO renumbered 14, items 1-12 stable; count fields and the
+  live-skip note updated. (3) While opening c2's teeth (first run that got
+  past the trio delegation), the teeth caught a second latent self-bug: the
+  c2 mini-detector's exit convention was INVERTED (0 meant violation) — fixed,
+  and both the main arm and the mini now assert the `openaiBaseApiUrl:` KEY
+  value (a surviving comment mention can no longer mask a retargeted line).
+  Bars after AM-4: trio 7/7 ok PASS (was 6 ok + a conditional teeth-skip);
+  contract static: c1 ok, c2 main+teeth ok, c3 designed-red via catalog
+  delegation (C04 pending); checklist mode 14 items, byte-stable; pytest
+  36/36 untouched and green; aislop clean on both scripts.
 
 ## 6. Trace: AC → test
 

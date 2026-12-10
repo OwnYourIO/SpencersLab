@@ -143,13 +143,14 @@ print(";".join(errs) if errs else "hub-ok")
 sys.exit(1 if errs else 0)
 PY
 
+# c4 sentinel<->UUID 1:1 checker (D24: both UUID homes accepted — see the
+# D24 note inside for the delivery-lane evidence trail).
 cat >"$WORK/check_sentinel.py" <<'PY'
 import sys, re, yaml
 from pathlib import Path
 chart, cvpath = sys.argv[1:3]
 errs = []
 cv = yaml.safe_load(open(cvpath)) or {}
-cv_bw = (cv.get("bitwardenIds") or {})
 vals_path = Path(chart) / "values.yaml"
 if not vals_path.is_file():
     errs.append("SENTINEL-ABSENT: charts/ai-router/values.yaml missing (C01 not landed)")
@@ -158,14 +159,24 @@ else:
     sent = (vals.get("bitwardenIds") or {}).get("litellm")
     if sent != "OVERRIDE_VIA_CUSTOM_VALUES":
         errs.append(f"chart sentinel is {sent!r}, want exactly OVERRIDE_VIA_CUSTOM_VALUES")
-    uuid_re = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){4}$")
-    leg = cv_bw.get("litellm")
-    pending = re.search(r"^[ \t]*#[ \t]*litellm:.*OQ-2 UUID pending", open(cvpath).read(), re.M)
-    if leg is None and not pending:
-        errs.append("UUID-LEG-MISSING: custom-values/gpu has no bitwardenIds.litellm leg and no documented 'OQ-2 UUID pending' commented posture")
-    if leg is not None:
-        if not uuid_re.match(str(leg)):
-            errs.append(f"bitwardenIds.litellm {str(leg)[:12]!r}... is not a Bitwarden UUID — no secret values in git (only the item id)")
+# D24 (coord ruling; C03 dev 246ea7182 /tmp delivery-path experiment): the
+# release picks up values ONLY via the per-app ai-router.bitwardenIds block
+# (appset element-values lane, searxng precedent); the top-level bitwardenIds
+# map is the sentinel-pairing home the trio law has always checked. Both forms
+# are accepted 1:1 homes — at least one carries the UUID, or the documented
+# pending posture (commented line) stands on either.
+uuid_re = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
+top = (cv.get("bitwardenIds") or {}).get("litellm")
+per = ((cv.get("ai-router") or {}).get("bitwardenIds") or {}).get("litellm")
+for home, leg in (("bitwardenIds.litellm", top), ("ai-router.bitwardenIds.litellm", per)):
+    if leg is not None and not uuid_re.match(str(leg)):
+        errs.append(f"{home} {str(leg)[:12]!r}... is not a Bitwarden UUID — no secret values in git (only the item id)")
+raw = open(cvpath).read()
+pending = re.search(r"^[ \t]*#[ \t]*litellm:.*OQ-2 UUID pending", raw, re.M)
+if top is None and per is None and not pending:
+    errs.append("UUID-LEG-MISSING: custom-values/gpu carries no litellm UUID leg at EITHER D24 home "
+                "(top-level bitwardenIds: OR per-app ai-router.bitwardenIds:) and no documented "
+                "'OQ-2 UUID pending' commented posture")
 print(";".join(errs) if errs else "sentinel-ok")
 sys.exit(1 if errs else 0)
 PY
@@ -302,22 +313,20 @@ fi
 if want c4; then
   out=$(python3 "$WORK/check_sentinel.py" "$AI_CHART" "$CV_GPU" 2>&1) \
     || fail "c4 (AC5): $out"
-  if ! grep -q 'OQ-2 UUID pending' "$CV_GPU"; then
-    python3 - "$CV_GPU" "$WORK/cv-noleg.yaml" <<'PY' || fail "c4 teeth harness: could not strip the litellm leg"
-import re, sys
-src, dst = sys.argv[1:3]
-t = open(src).read()
-out = "\n".join(ln for ln in t.splitlines() if not re.match(r"^[ \t]*litellm:[ \t]", ln))
-assert out != t, "no live litellm leg present to strip"
-open(dst, "w").write(out + "\n")
-PY
-    if python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-noleg.yaml" >/dev/null 2>&1; then
-      fail "c4 teeth: dropping the UUID leg still passed — the 1:1 sentinel arm is vacuous"
-    fi
-    ok "c4 teeth: dropping the UUID leg reddens the 1:1 arm"
-  else
-    skip "c4 teeth: UUID leg still in the documented pending posture — the stripped-copy tooth runs after the owner UUID lands"
+  # D24 both-forms teeth (re-proven even while the owner UUID is pending):
+  # synthetic custom-values states — each accepted home alone satisfies the
+  # 1:1 law, planted-absent (neither home, no pending note) reddens.
+  printf 'bitwardenIds:\n  litellm: 11111111-2222-3333-4444-555555555555\n' >"$WORK/cv-top.yaml"
+  printf 'bitwardenIds: {}\nai-router:\n  bitwardenIds:\n    litellm: 11111111-2222-3333-4444-555555555555\n' >"$WORK/cv-per.yaml"
+  printf 'bitwardenIds: {}\n' >"$WORK/cv-none.yaml"
+  python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-top.yaml" >/dev/null 2>&1 \
+    || fail "c4 teeth: the top-level-only D24 home was refused — the widened checker lost the classic form"
+  python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-per.yaml" >/dev/null 2>&1 \
+    || fail "c4 teeth: the per-app-only D24 home was refused — the delivery-lane form must satisfy the 1:1 law"
+  if python3 "$WORK/check_sentinel.py" "$AI_CHART" "$WORK/cv-none.yaml" >/dev/null 2>&1; then
+    fail "c4 teeth: dropping BOTH D24 homes still passed — the 1:1 sentinel arm is vacuous"
   fi
+  ok "c4 teeth: top-only and per-app-only D24 homes each satisfy the 1:1 law; planted-absent (neither home) reddens"
   ok "c4: the chart sentinel pairs 1:1 with the custom-values litellm UUID leg (or the documented pending posture); no secret value is committed (AC5)"
 fi
 

@@ -6,7 +6,7 @@
 # parity (delegated, not forked). LIVE arms run only behind LITELLM_LIVE=1 —
 # offline every live arm skips with a NAMED note (CI-safe), never silently.
 #
-# The 13-item live checklist (owner leg 2, run at Deployment / after the merge
+# The 14-item live checklist (owner leg 2, run at Deployment / after the merge
 # when ArgoCD syncs gpu-ai-router) is printed verbatim by:
 #   bash tests/services/ai-router-contract.sh checklist
 # Each item carries the exact runnable command or MCP call. Items 1-4 read
@@ -29,7 +29,7 @@
 #   bash tests/services/ai-router-contract.sh c2 c3        # subset
 #   LITELLM_LIVE=1 AI_ROUTER_URL=https://ai-router.spencerslab.com \
 #     LITELLM_MASTER_KEY=*** bash tests/services/ai-router-contract.sh live
-#   bash tests/services/ai-router-contract.sh checklist    # print the 13 items
+#   bash tests/services/ai-router-contract.sh checklist    # print the 14 items
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 
@@ -70,10 +70,10 @@ fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
 # =============================================================================
-# THE LIVE CHECKLIST — 13 items, each with its verbatim command/call.
-# Run order == list order; the owner-go line is item 13 (chunk C07, widened by
-# the C02 review carries: 11 reasoning-effort arrival, 12 effort-levels
-# vocabulary / D23 clamp-deferral receipt).
+# THE LIVE CHECKLIST — 14 items, each with its verbatim command/call.
+# Run order == list order; the owner-go line is item 14. AM-3 added items
+# 11-12 (reasoning-effort arrival, effort-levels vocabulary/D23); AM-4 added
+# item 13 (owner-leg-1 BOTH-legs delivery per D24).
 # =============================================================================
 print_checklist() {
   cat <<'MD'
@@ -174,7 +174,26 @@ offline by the test session 2026-12-09.
     q435 lane's own vocabulary. Pinning model_info.reasoning_effort_levels +
     reasoning_effort_rounding (S31) rides a follow-on card ONLY on this
     receipt — an unbacked pin is exactly what D23 deferred.
-13. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
+13. OWNER LEG 1 — master-key delivery, BOTH D24 legs (DECISIONS D24; the C03
+    dev's /tmp delivery-path experiment at 246ea7182 is the authority): mint the
+    Bitwarden item `litellm` (custom field `api_key`, sk-… value) and land its
+    UUID in custom-values/gpu/prod-values.yaml at BOTH homes —
+    (a) the top-level sentinel twin (the trio c4 1:1 pairing leg):
+          bitwardenIds:
+            litellm: <UUID>
+    (b) the per-app delivery lane (D24: ONLY this block reaches the release's
+        ExternalSecret — appset element values, the searxng precedent):
+          ai-router:
+            bitwardenIds:
+              litellm: <UUID>
+      Verify both after the commit:
+        grep -n -A2 '^ai-router:' custom-values/gpu/prod-values.yaml
+        grep -n '^  litellm:' custom-values/gpu/prod-values.yaml
+      Until the UUID lands both legs stay commented with the
+      'OQ-2 UUID pending' note (merge-safe: the keyless proxy boots LOUD on the
+      NEW host only, no llama-side impact). trio c4 accepts either home; the
+      RELEASE only works with (b).
+14. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
     endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
 
 T1 owner legs (transition card scope, recorded so they are visible here):
@@ -207,8 +226,9 @@ gpu_p, ai_p, pl_p, cat_p = sys.argv[1:5]
 PRE_AI, PRE_PL, PRE_GPU_LLAMA = "$PRE_GPUAI_SHA", "$PRE_PL_LLAMA_BLOCK_SHA", "$PRE_GPU_LLAMA_BLOCK_SHA"
 errs = []
 t_gpu = open(gpu_p).read()
-if "http://gpu-llama-swap.default.svc.cluster.local:8080/v1" not in t_gpu:
-    errs.append("OPENWEBUI: openaiBaseApiUrl no longer points at gpu-llama-swap:8080 (the retarget is T1's, D18)")
+m = re.search(r'openaiBaseApiUrl:\s*"?(\S+?)"?\s*(#.*)?$', t_gpu, re.M)
+if not m or m.group(1) != "http://gpu-llama-swap.default.svc.cluster.local:8080/v1":
+    errs.append(f"OPENWEBUI: openaiBaseApiUrl is {(m.group(1) if m else None)!r}, want the gpu-llama-swap:8080 URL (the retarget is T1's, D18)")
 m = re.search(r"^    llama:\n(?:[ ]{5,}.*\n)*", t_gpu, re.M)
 if not m or hashlib.sha256(m.group(0).encode()).hexdigest() != PRE_GPU_LLAMA:
     errs.append("GPU-LLAMA-DRIFT: the gpu llama ingress block moved (byte-unchanged law)")
@@ -230,11 +250,15 @@ PY
   sed 's#http://gpu-llama-swap.default.svc.cluster.local:8080/v1#http://gpu-ai-router.default.svc.cluster.local:4000/v1#' \
     "$GPU_VALS" >"$WORK/gpu-retarget.yaml"
   if grep -q 'gpu-ai-router.default.svc' "$WORK/gpu-retarget.yaml"; then
-    if python3 - "$WORK/gpu-retarget.yaml" "$AI_VALS" "$PL_VALS" "$CAT" <<PY
-import hashlib, re, sys
-gpu_p = sys.argv[1]
-t_gpu = open(gpu_p).read()
-sys.exit(1 if "http://gpu-llama-swap.default.svc.cluster.local:8080/v1" in t_gpu else 0)
+    # mini-detector mirrors the main c2 checker's convention (0 = untouched-ok,
+    # 1 = violation): on the planted copy it MUST exit 1 (the arm sees the
+    # retarget); exit 0 here would mean the D18 arm is text-blind.
+    if python3 - "$WORK/gpu-retarget.yaml" <<PY
+import re, sys
+t_gpu = open(sys.argv[1]).read()
+m = re.search(r'openaiBaseApiUrl:\s*"?(\S+?)"?\s*(#.*)?$', t_gpu, re.M)
+ok = bool(m) and m.group(1) == "http://gpu-llama-swap.default.svc.cluster.local:8080/v1"
+sys.exit(0 if ok else 1)
 PY
     then
       fail "c2 teeth: the planted Open WebUI retarget escaped — the D18 arm is text-blind"
@@ -288,7 +312,7 @@ print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: 
 sys.exit(0 if colons else 1)
 PY
     ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
-    skip "live items 1-4 + 6-13 are MCP/curl-with-payload probes documented verbatim under 'checklist' (this script prints them)"
+    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 BOTH-legs (D24) delivery item; item 14 is the go/no-go line"
   fi
 fi
 
