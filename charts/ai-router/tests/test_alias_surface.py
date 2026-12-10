@@ -113,9 +113,15 @@ def check_reasoning_placement(cfg) -> list[str]:
 
 def check_metrics(cfg) -> list[str]:
     """AC6 + D11: prometheus callback, open /metrics for the D-8 scrape,
-    allow-list keeps the six routing labels and drops the cardinality pair.
+    allow-list carries the req-3 label floor, drops the cardinality pair.
     Counter names arrive with _total appended (S46) — the config lists base
-    names, the whitelist test is panel-side (C06)."""
+    names, the whitelist test is panel-side (C06).
+    D25 (C06 review, supersedes the RESEARCH Q4 label column): the union floor
+    is requested_model/model_id (alias->deployment views) + fallback_model
+    (the D15 chain view, the one label whose addition D25 commands). The old
+    six-label union was the Q4 erratum's footprint — model_group/api_base/
+    status_code/exception_class are family-specific (see D25_EMITTED below),
+    guaranteed per family by check_label_truth, never by a union promise."""
     ls = cfg.get("litellm_settings") or {}
     errs = []
     if "prometheus" not in (ls.get("callbacks") or []):
@@ -142,10 +148,63 @@ def check_metrics(cfg) -> list[str]:
         kept += labels
     if banned:
         errs.append(f"allow-list groups carrying client_ip/user_agent: {banned} (D11 cardinality guard)")
-    need = {"model_group", "requested_model", "model_id", "api_base", "status_code", "exception_class"}
+    need = {"requested_model", "model_id", "fallback_model"}
     lost = need - set(kept)
     if lost:
-        errs.append(f"allow-list drops routing labels {sorted(lost)} — requirement 3 (alias->deployment) dies without them")
+        errs.append(f"allow-list drops req-3 labels {sorted(lost)} — alias->deployment views ride "
+                    "requested_model/model_id and the D15 chain view needs fallback_model (D25: "
+                    "'add fallback_model to the deployment include_labels so the chain view exists')")
+    return errs
+
+
+# D25 pinned-label truth (C06 review notes, v1.113.0): the per-family label
+# sets from types/integrations/prometheus.py class PrometheusMetricLabels
+# (rows cited per family there) as re-read by the review, corroborated by the
+# review's offender list against the shipped allow-list. The boot law:
+# _validate_single_metric_labels + _parse_prometheus_config RAISE ValueError
+# for any include-label a metric does not emit (integrations/prometheus.py
+# :1369-72, :1456-65, reached from PrometheusLogger.__init__ :1334-1336) —
+# per METRIC, not per group union. A family absent here cannot be graded:
+# extend this table only with review-note line cites, never from memory.
+D25_EMITTED: dict[str, set[str]] = {
+    "litellm_proxy_total_requests_metric": {"requested_model", "status_code", "model_id", "route", "api_provider"},
+    "litellm_proxy_failed_requests_metric": {"requested_model", "exception_status", "model_id", "exception_class"},
+    "litellm_deployment_total_requests": {"model_group", "requested_model", "model_id", "api_base"},
+    "litellm_deployment_failure_responses": {"model_group", "requested_model", "model_id", "api_base", "exception_class"},
+    "litellm_deployment_successful_fallbacks": {"requested_model", "fallback_model", "exception_class", "model_id"},
+    "litellm_deployment_failed_fallbacks": {"requested_model", "fallback_model", "exception_class", "model_id"},
+    "litellm_deployment_state": {"litellm_model_name", "model_id", "api_base", "api_provider"},
+    "litellm_input_tokens_metric": {"model", "requested_model", "model_id"},
+    "litellm_output_tokens_metric": {"model", "requested_model", "model_id"},
+    "litellm_total_tokens_metric": {"model", "requested_model", "model_id"},
+    "litellm_llm_api_time_to_first_token_metric": {"model_group", "model_id", "requested_model"},
+    "litellm_request_queue_time_seconds": {"requested_model", "model", "model_id"},
+}
+
+
+def check_label_truth(cfg) -> list[str]:
+    """D25 boot law: every include_labels entry of a group must sit in the
+    EMITTED set of EVERY metric that group ships. Turning the boot hazard
+    (ValueError at PrometheusLogger init) into a test-caught defect — the F16
+    shape the C06 review deferred asked for. Divergent families want split
+    groups; the message says so per family."""
+    pmc = (cfg.get("litellm_settings") or {}).get("prometheus_metrics_config")
+    errs = []
+    if not isinstance(pmc, list):
+        return ["prometheus_metrics_config missing (D25 law cannot grade)"]
+    for grp in pmc:
+        labels = set(grp.get("include_labels") or [])
+        for m in grp.get("metrics") or []:
+            emitted = D25_EMITTED.get(str(m))
+            if emitted is None:
+                errs.append(f"D25_EMITTED has no row for {m} — extend with review-note cites")
+                continue
+            bad = labels - emitted
+            if bad:
+                errs.append(f"BOOT-HAZARD (D25): group {grp.get('group')!r} includes {sorted(bad)} "
+                            f"for {m}, which does not emit them at v1.113.0 — ValueError at "
+                            f"PrometheusLogger init; intersect per family (split the group if its "
+                            f"members diverge, e.g. fallbacks vs state)")
     return errs
 
 
@@ -349,6 +408,51 @@ def test_ac6_metrics_block():
     planted2 = copy.deepcopy(cfg)
     planted2["litellm_settings"]["require_auth_for_metrics_endpoint"] = True
     assert any("require_auth" in x for x in check_metrics(planted2)), "teeth: auth-gated metrics escaped"
+
+
+def test_d25_label_truth_allow_list_is_emitted_only():
+    """DESIGNED-RED until the C02 config repair (D25 action) lands: the shipped
+    allow-list names labels the pinned v1.113.0 does not emit per family, and
+    LiteLLM validates that at PrometheusLogger init (ValueError, or the
+    prometheus callback dropped — both kill D11's guard and the C06 dashboard).
+    Teeth both ways first: a D25-compliant per-family split passes the SAME
+    checker (the pin is satisfiable, not a permanent fail — the split below is
+    the concrete repair shape), and one planted foreign label reddens it."""
+    cfg = _cfg()
+    compliant = copy.deepcopy(cfg)
+    compliant["litellm_settings"]["prometheus_metrics_config"] = [
+        {"group": "proxy_metrics", "metrics": ["litellm_proxy_total_requests_metric"],
+         "include_labels": ["requested_model", "model_id", "status_code"]},
+        {"group": "proxy_failures", "metrics": ["litellm_proxy_failed_requests_metric"],
+         "include_labels": ["requested_model", "model_id", "exception_class"]},
+        {"group": "deployment_metrics",
+         "metrics": ["litellm_deployment_total_requests", "litellm_deployment_failure_responses"],
+         "include_labels": ["model_group", "requested_model", "model_id", "api_base"]},
+        {"group": "chain_view",
+         "metrics": ["litellm_deployment_successful_fallbacks", "litellm_deployment_failed_fallbacks"],
+         "include_labels": ["requested_model", "model_id", "exception_class", "fallback_model"]},
+        {"group": "lane_state", "metrics": ["litellm_deployment_state"],
+         "include_labels": ["model_id", "api_base"]},
+        {"group": "token_metrics",
+         "metrics": ["litellm_input_tokens_metric", "litellm_output_tokens_metric",
+                     "litellm_total_tokens_metric"],
+         "include_labels": ["requested_model", "model_id"]},
+    ]
+    assert not check_label_truth(compliant), (
+        f"the D25 pin cannot pass a compliant config — permanent fail: {check_label_truth(compliant)}")
+    planted = copy.deepcopy(compliant)
+    planted["litellm_settings"]["prometheus_metrics_config"][0]["include_labels"].append("client_ip")
+    assert any("BOOT-HAZARD" in e and "client_ip" in e for e in check_label_truth(planted)), \
+        "teeth: a planted foreign label escaped the D25 law"
+    errs = check_label_truth(cfg)
+    assert not errs, (
+        "DESIGNED RED (D25, C06 review deferred item): the shipped prometheus_metrics_config "
+        "names labels the pinned tag does not emit per family — boot raises ValueError at "
+        "PrometheusLogger init (prometheus.py:1369-72, :1456-65) or drops the callback. C02 "
+        "config repair: intersect each group's include_labels with D25_EMITTED per family "
+        "(split groups where members diverge — the compliant overlay above is the repair "
+        "shape), add fallback_model for the chain view, then re-capture the golden. Errors:\n"
+        + "\n".join(errs))
 
 
 def test_ac7_class_priority_rungs():

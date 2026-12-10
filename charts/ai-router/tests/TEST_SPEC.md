@@ -232,6 +232,43 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   summary 5 ok (13-line stdout aggregate, per the AM-6 correction),
   pipeline-models 9+2, ai-router pytest 36/36, llama-swap 530/9, agents-md
   14/14 at CHUNK_BASE=8555ec278; aislop clean.
+* **AM-8 (2026-12-10, D25 pinned-label-truth realign, C06 review + coord
+  ruling, test lane FIRST):** (1) dashboards c2 whitelist widened for the
+  D25 histogram truth — `_bucket/_sum/_count` accepted for EXACTLY the two
+  `_histogram_factory` families named by the review (TTFT :755, queue
+  :1043-49); a suffix on a counter family still refuses (surgical, teeth
+  re-proven: TTFT_bucket plant GREEN, proxy_total_bucket plant RED with
+  UNKNOWN). NIT-1 closed: a FOREIGN-METRICS leg (identifier followed by `{`
+  or `[` must be litellm_*) with a planted node_load1 proven to redden with
+  its own reason; residual documented (a bare instant-vector arg with neither
+  brace nor range — no such shape exists in this dashboard). Suffix stripping
+  fixed to real lengths (_bucket/_count are 7 chars, _sum 4 — an early
+  [: -6] version mis-cut and the hist tooth caught it). (2) contract
+  checklist 14→15 items: NEW item 15 = the /metrics LABEL CENSUS (boot-posture
+  Loki scan for the PrometheusLogger ValueError, curl scrape, awk per-family
+  label census, per-FAMILY subset comparison vs the config's include_labels,
+  receipt into the ticket as the D25 erratum's live confirmation + T1 label
+  authority) — GATE: runs BEFORE item 14's GO, stated in item 14's text, the
+  header run-order law, and the skip note; numbering 1-14 stable. (3) pytest
+  audit: only test_alias_surface.py carried the old posture — check_metrics'
+  union floor realigned to the D25 truth {requested_model, model_id,
+  fallback_model} (the old six-label union was the RESEARCH Q4 erratum's
+  footprint; family-specific labels are guaranteed per family, not by union),
+  and the NEW D25_EMITTED table + check_label_truth +
+  test_d25_label_truth_allow_list_is_emitted_only turn the boot hazard
+  (ValueError at PrometheusLogger init, prometheus.py:1369-72/:1456-65) into
+  a test-caught defect: per-family include ⊆ emitted at v1.113.0, table
+  transcribed from the review notes (self-proved — the arm's violation list
+  reproduces the review's offender list exactly). Teeth both ways: a
+  compliant per-family split (the concrete repair shape, also guidance for
+  the config lane) passes the same checker; a planted client_ip reddens.
+  client_ip/user_agent exclusion and require_auth teeth untouched; golden,
+  render, chain and uniqueness suites audited AGNOSTIC (no label pins) and
+  left alone. DESIGNED-REDS left for the config round (both name D25/C02):
+  test_ac6_metrics_block (union lacks fallback_model — the chain-view
+  addition) and test_d25_label_truth_allow_list_is_emitted_only (every
+  offending group/family pair). Posture: 35 passed / 2 designed-failed; the
+  config repair + golden re-capture flips them green.
 
 ## 6. Trace: AC → test
 

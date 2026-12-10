@@ -133,6 +133,15 @@ cat >"$WORK/check_metrics.py" <<'PY'
 import json, re, sys, yaml
 path, wlpath = sys.argv[1:3]
 whitelist = {ln.strip() for ln in open(wlpath) if ln.strip()}
+# D25 (C06 review MAJOR-2, pinned-tag truth): at v1.113.0 TTFT and queue time
+# are _histogram_factory metrics (integrations/prometheus.py:755, :1043-1049)
+# — they export _bucket/_sum/_count and NEVER the bare name. The whitelist
+# accepts exactly those three spellings for these two families; a _bucket on
+# a counter family stays a refusal (the made-up-metric teeth stay real).
+# Re-derive (and widen, with review-note line cites) only when the pinned
+# image moves or the C06 dev's regroup starts using another histogram family.
+HISTOGRAM_FAMILIES = {"litellm_llm_api_time_to_first_token_metric",
+                      "litellm_request_queue_time_seconds"}
 d = yaml.safe_load(open(path))
 entry = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
 if not entry or "json" not in entry:
@@ -154,13 +163,35 @@ unknown = set()
 used = set()
 for e in exprs:
     for m in re.findall(r"\blitellm_[a-z0-9_]+", e):
-        base = m[:-6] if m.endswith("_total") else m
+        base = m.removesuffix("_total")
+        stripped = m
+        for sfx in ("_bucket", "_sum", "_count"):
+            if m.endswith(sfx):
+                stripped = m[: -len(sfx)]
+                break
+        if base not in whitelist and stripped in HISTOGRAM_FAMILIES:
+            base = stripped  # histogram suffix on a HISTOGRAM family only
         used.add(base)
         if base not in whitelist:
             unknown.add(m)
+        elif base in HISTOGRAM_FAMILIES and m not in (base, f"{base}_bucket", f"{base}_sum", f"{base}_count"):
+            unknown.add(m)  # e.g. a _total counter spelling on a histogram family
+# NIT-1 (C06 review, AM-8): a metric selector that is NOT litellm_* sails
+# through the name regex above — this leg closes that lane. Selector shape:
+# an identifier immediately followed by `{` (label matchers) or `[` (range)
+# — the shape every Grafana panel target produces. A bare instant-vector arg
+# with neither is the documented residual (no function in this dashboard
+# takes one; a plant in the teeth proves the arm bites).
+foreign = set()
+for e in exprs:
+    for tok in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*[\{\[]", e):
+        if not tok.startswith("litellm_") and "_" in tok:
+            foreign.add(tok)
 errs = []
+if foreign:
+    errs.append(f"FOREIGN-METRICS: non-litellm metric selectors on a LiteLLM-only dashboard: {sorted(foreign)} (NIT-1)")
 if unknown:
-    errs.append(f"UNKNOWN-METRICS: {sorted(unknown)} are not in the v1.113.0 whitelist (RESEARCH Q4) — a made-up metric renders an empty panel forever")
+    errs.append(f"UNKNOWN-METRICS: {sorted(unknown)} are not in the v1.113.0 whitelist (RESEARCH Q4 + D25 histogram forms) — a made-up metric renders an empty panel forever")
 need_families = {"litellm_proxy_total_requests_metric", "litellm_proxy_failed_requests_metric",
                  "litellm_input_tokens_metric", "litellm_output_tokens_metric",
                  "litellm_deployment_successful_fallbacks", "litellm_deployment_state"}
@@ -186,7 +217,45 @@ PY
     && fail "c2 teeth: the planted litellm_made_up_metric escaped the whitelist — vacuous"
   printf '%s' "$diag" | grep -q UNKNOWN-METRICS \
     || fail "c2 teeth: the plant reddened for the wrong reason: $diag"
-  ok "c2[AC2]: every PromQL metric name on the pinned-image whitelist and the D15/req-3 families are all covered; the planted litellm_made_up_metric reddens"
+  # AM-8 (D25/NIT-1) teeth, three directions: (a) histogram form on a HISTOGRAM
+  # family ACCEPTS (the widening is real); (b) _bucket on a counter family
+  # REFUSES with UNKNOWN (the widening is surgical); (c) a foreign metric
+  # selector REFUSES with FOREIGN (NIT-1's vacuity lane closed).
+  python3 - "$VALS" "$WORK/vals-hist.yaml" "$WORK/vals-countsfx.yaml" "$WORK/vals-foreign.yaml" <<'PY' || fail "c2 teeth harness: could not build the AM-8 plants"
+import sys, yaml
+src, hist, cnt, foreign = sys.argv[1:5]
+d = yaml.safe_load(open(src))
+e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+j = e["json"]
+assert "litellm_llm_api_time_to_first_token_metric{" in j, "TTFT bare-name selector gone — re-anchor the hist plant"
+e["json"] = j.replace("litellm_llm_api_time_to_first_token_metric{",
+                      "litellm_llm_api_time_to_first_token_metric_bucket{", 1)
+yaml.safe_dump(d, open(hist, "w"))
+d = yaml.safe_load(open(src))
+e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+assert "litellm_proxy_total_requests_metric" in e["json"], "counter plant anchor missing"
+e["json"] = e["json"].replace("litellm_proxy_total_requests_metric", "litellm_proxy_total_requests_metric_bucket", 1)
+yaml.safe_dump(d, open(cnt, "w"))
+d = yaml.safe_load(open(src))
+e = ((d.get("grafana") or {}).get("dashboards") or {}).get("inference", {}).get("litellm")
+victim = next(v for v in ("litellm_total_tokens_metric", "litellm_in_flight_requests",
+                          "litellm_overhead_latency_metric", "litellm_deployment_failure_responses")
+              if v in e["json"])
+e["json"] = e["json"].replace(victim, "node_load1", 1)
+assert "node_load1" in e["json"], "foreign plant was a no-op"
+yaml.safe_dump(d, open(foreign, "w"))
+PY
+  python3 "$WORK/check_metrics.py" "$WORK/vals-hist.yaml" "$WORK/whitelist.txt" >/dev/null 2>&1 \
+    || fail "c2 teeth: the TTFT _bucket plant reddened — the D25 histogram widening is not wired"
+  diag=$(python3 "$WORK/check_metrics.py" "$WORK/vals-countsfx.yaml" "$WORK/whitelist.txt" 2>&1) \
+    && fail "c2 teeth: a _bucket on a counter family passed — the widening swallowed the made-up refusal"
+  printf '%s' "$diag" | grep -q UNKNOWN-METRICS \
+    || fail "c2 teeth: the counter-suffix plant reddened for the wrong reason: $diag"
+  diag=$(python3 "$WORK/check_metrics.py" "$WORK/vals-foreign.yaml" "$WORK/whitelist.txt" 2>&1) \
+    && fail "c2 teeth: the planted node_load1 selector escaped — the NIT-1 foreign-metric lane is open"
+  printf '%s' "$diag" | grep -q FOREIGN-METRICS \
+    || fail "c2 teeth: the foreign plant reddened for the wrong reason: $diag"
+  ok "c2[AC2]: every PromQL metric name on the pinned-image whitelist (D25 histogram forms for TTFT/queue; _bucket on a counter still refuses) and the D15/req-3 families are all covered; the planted litellm_made_up_metric, the counter-suffix plant and the planted node_load1 (NIT-1) each redden with their own reason"
 fi
 
 # --- c3: preservation + no-renovate + provider list frozen (AC3/AC4) -----------------

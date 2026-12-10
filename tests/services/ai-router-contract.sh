@@ -6,7 +6,7 @@
 # parity (delegated, not forked). LIVE arms run only behind LITELLM_LIVE=1 —
 # offline every live arm skips with a NAMED note (CI-safe), never silently.
 #
-# The 14-item live checklist (owner leg 2, run at Deployment / after the merge
+# The 15-item live checklist (owner leg 2, run at Deployment / after the merge
 # when ArgoCD syncs gpu-ai-router) is printed verbatim by:
 #   bash tests/services/ai-router-contract.sh checklist
 # Each item carries the exact runnable command or MCP call. Items 1-4 read
@@ -29,7 +29,7 @@
 #   bash tests/services/ai-router-contract.sh c2 c3        # subset
 #   LITELLM_LIVE=1 AI_ROUTER_URL=https://ai-router.spencerslab.com \
 #     LITELLM_MASTER_KEY=*** bash tests/services/ai-router-contract.sh live
-#   bash tests/services/ai-router-contract.sh checklist    # print the 14 items
+#   bash tests/services/ai-router-contract.sh checklist    # print the 15 items
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 
@@ -70,8 +70,9 @@ fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
 # =============================================================================
-# THE LIVE CHECKLIST — 14 items, each with its verbatim command/call.
-# Run order == list order; the owner-go line is item 14. AM-3 added items
+# THE LIVE CHECKLIST — 15 items, each with its verbatim command/call.
+# Run order == list order EXCEPT item 15 (the D25 label-census gate), which
+# must pass BEFORE the owner-go line (item 14). AM-3 added items
 # 11-12 (reasoning-effort arrival, effort-levels vocabulary/D23); AM-4 added
 # item 13 (owner-leg-1 BOTH-legs delivery per D24).
 # =============================================================================
@@ -211,6 +212,42 @@ offline by the test session 2026-12-09.
       RELEASE only works with (b).
 14. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
     endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
+    EXCEPTION to the run-order law: item 15 must have passed BEFORE this line
+    is decided — it is the D25 boot-hazard receipt.
+15. /metrics LABEL CENSUS — D25 boot-hazard receipt (C06 review deferred item;
+    GATE: run after deploy and BEFORE the item 14 GO — the config validates at
+    PrometheusLogger init and _parse_prometheus_config RAISES ValueError on any
+    include-label a metric does not emit (litellm/integrations/prometheus.py
+    :1369-72, :1456-65): the router either dies at boot or comes up with the
+    prometheus callback dropped — either way the C06 dashboard and the D11
+    cardinality guard have nothing to talk to).
+      a. Boot posture: kubectl -n gpu-ai-router get pods — restarts 0; plus the
+         Loki boot scan (readonly-global-grafana query_loki_logs, datasourceUid
+         P8E80F9AEF21F6940):
+           logql: '{app_kubernetes_io_name="ai-router"} |~ "ValueError|prometheus"'
+         any PrometheusLogger ValueError = HARD RED, fix the config, re-boot.
+      b. Scrape (the config keeps require_auth_for_metrics_endpoint: false,
+         D-8; from an allowlisted origin, or in-cluster via
+         http://gpu-ai-router:4000/metrics):
+           curl -sS https://ai-router.spencerslab.com/metrics \
+             -o /tmp/opencode/metrics.txt
+      c. Census the label set each shipped family actually emits — the ten
+         metrics of charts/ai-router/values.yaml prometheus_metrics_config plus
+         the TTFT/queue histograms (expect _bucket/_sum/_count lines, NEVER a
+         bare-name series):
+           awk 'match($0, /^[a-z_]+(\{|_bucket|_sum|_count)/) {
+                  fam = substr($0, 1, index($0, "{") - 1);
+                  lbl = substr($0, index($0, "{") + 1, index($0, "}") - index($0, "{") - 1);
+                  print fam, lbl }' /tmp/opencode/metrics.txt | sort -u
+      d. Compare per FAMILY (the D25 law is per-metric, not per-group-union):
+         every include_labels entry a group configures must appear in that
+         group's EVERY member's observed label set; model_group must appear
+         ONLY where the tag emits it (deployment_total_requests; TTFT/queue
+         histograms), never on the proxy/token/fallback families; the chain
+         view's fallback_model must be present on both fallback families
+         (D25: added to deployment_metrics for exactly this).
+      e. Receipt: paste the per-family table into the ticket — this census is
+         the D25 erratum's live confirmation and the T1 card's label authority.
 
 T1 owner legs (transition card scope, recorded so they are visible here):
   - ~/.config/opencode/opencode.json gpu-ai row (+ gpu-moe disposition U-5) — owner-only.
@@ -328,7 +365,7 @@ print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: 
 sys.exit(0 if colons else 1)
 PY
     ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
-    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 BOTH-legs (D24) delivery item; item 14 is the go/no-go line"
+    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 BOTH-legs (D24) delivery item; item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi
 
