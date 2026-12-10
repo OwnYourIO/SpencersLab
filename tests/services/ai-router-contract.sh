@@ -218,10 +218,12 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
       Verify both after the commit:
         grep -n -A2 '^ai-router:' custom-values/gpu/prod-values.yaml
         grep -n '^  litellm:' custom-values/gpu/prod-values.yaml
-      Until the UUID lands both legs stay commented with the
-      'OQ-2 UUID pending' note (merge-safe: the keyless proxy boots LOUD on the
-      NEW host only, no llama-side impact). trio c4 accepts either home; the
-      RELEASE only works with (b).
+      Until the UUID lands, the top-level leg stays commented with the
+      'OQ-2 UUID pending' note; the per-app (b) block does NOT exist yet —
+      ADD it as part of this leg (D27: only the top-level sentinel ships
+      pre-mint). The pre-mint posture is merge-safe: the keyless proxy boots
+      LOUD on the NEW host only, no llama-side impact. trio c4 accepts either
+      home; the RELEASE only works with (b).
 14. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
     endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
     EXCEPTION to the run-order law: item 15 must have passed BEFORE this line

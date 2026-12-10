@@ -394,6 +394,21 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   AM-13: contract static rc 0 5 ok x2 (verdict-identical), checklist 15 items
   byte-stable x2 with both texts in the printed artifact, full battery
   unchanged-green, aislop clean.
+* **AM-14 (2026-12-10, C07 round-2 review adjudication, pre-merge owner-prose
+  fix):** checklist item 13's "Until the UUID lands BOTH LEGS STAY commented"
+  falsified by the shipped tree + D27 (only the top-level sentinel exists
+  commented at custom-values/gpu/prod-values.yaml:13; the per-app ai-router:
+  twin does NOT exist to "stay" anything — the owner ADDS it at mint). The
+  sentence is owner-facing at the DEPLOY stage (item 13 preconditions items
+  5-12/15a), i.e. it ships through the exact moment the owner reads it — the
+  review ruled REPAIR NOT a T1 ride; reviewer's suggested text landed verbatim
+  in spirit: top-level leg stays commented, per-app (b) block ADDS as part of
+  this leg (D27 cite), merge-safe parenthetical retained. Single-site fix —
+  grep proved no mirrored copy of the sentence survives in the test suite
+  (the other 'both legs' hits are unrelated suites' vocabulary). 15 items and
+  the byte-stability laws unchanged; bars after AM-14: contract static rc 0
+  5 ok, checklist 15 items byte-stable x2 with the corrected sentence in the
+  printed artifact, full battery unchanged-green.
 
 ## 6. Trace: AC → test
 
