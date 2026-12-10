@@ -73,10 +73,12 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 
 # =============================================================================
 # THE LIVE CHECKLIST — 15 items, each with its verbatim command/call.
-# Run order == list order EXCEPT item 15 (the D25 label-census gate), which
-# must pass BEFORE the owner-go line (item 14). AM-3 added items
-# 11-12 (reasoning-effort arrival, effort-levels vocabulary/D23); AM-4 added
-# item 13 (owner-leg-1 BOTH-legs delivery per D24).
+# Run order == list order EXCEPT TWO: item 13 (owner-leg-1 key delivery) must
+# land BEFORE the payload probes (items 5-12, 15a — a not-yet-keyed router
+# answers them with misleading 401s, not contract failures), and item 15 (the
+# D25 label-census gate) must PASS before the owner-go line (item 14). AM-3
+# added items 11-12 (reasoning-effort arrival, effort-levels vocabulary/D23);
+# AM-4 added item 13 (owner-leg-1 BOTH-legs delivery per D24).
 # =============================================================================
 print_checklist() {
   cat <<'MD'
@@ -84,6 +86,12 @@ ai-router live-validation checklist (owner leg 2; run AFTER merge + ArgoCD
 sync of gpu-ai-router; every probe is consequence-free — llama.spencerslab.com
 traffic stays on llama-swap throughout, D14). Baselines below were recorded
 offline by the test session 2026-12-09.
+
+RUN ORDER: list order with TWO exceptions — (i) item 13 (owner-leg-1 master-
+key delivery) lands BEFORE the payload probes (items 5-12, 15a): a not-yet-
+keyed router answers those with misleading 401s, which are posture artifacts,
+not contract failures; (ii) item 15 (the /metrics label census, D25 boot-
+hazard receipt) must PASS before the item 14 GO/NO-GO decision.
 
  1. Prometheus baseline -> litellm_* families appear.
     Baseline (offline-recorded 2026-12-09): ZERO series for {__name__=~"llama_swap.*"}
@@ -250,8 +258,10 @@ offline by the test session 2026-12-09.
       d. Compare per FAMILY (the D25 law is per-metric, not per-group-union):
          every include_labels entry a group configures must appear in that
          group's EVERY member's observed label set; model_group must appear
-         ONLY where the tag emits it (deployment_total_requests, and among the
-         latency row only TTFT — queue does NOT emit it; D25 truth), never on
+         ONLY on its THREE emitters per the D25_EMITTED table
+         (deployment_total_requests, deployment_failure_responses, TTFT — the
+         deployment pair ride the deployment_metrics group,
+         charts/ai-router/values.yaml:80-88), NEVER on queue, lane_state or
          the proxy/token/fallback families; the chain
          view's fallback_model must be present on both fallback families
          (D25: the chain_view group carries it for exactly this — group name as
@@ -375,7 +385,7 @@ print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: 
 sys.exit(0 if colons else 1)
 PY
     ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
-    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 BOTH-legs (D24) delivery item; item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
+    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 BOTH-legs (D24) delivery item and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi
 

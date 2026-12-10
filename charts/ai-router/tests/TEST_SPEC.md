@@ -369,6 +369,31 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   (dashboards 5, trio 7, kg all-PASS, doctrine 5, pm 9+2, model-routes 12,
   loops 6, reconcile 15, hop 16, drift 5, card-reconcile 6, pytest 37/37,
   llama-swap 530/9); aislop clean.
+* **AM-13 (2026-12-10, C07 review carries — MAJOR-1 half + MINOR-3 half):**
+  (1) Checklist item 15d's model_group emitter set CORRECTED to the THREE
+  families my own D25_EMITTED table lists (test_alias_surface.py:172-173,180:
+  deployment_total_requests, deployment_failure_responses, TTFT — the
+  deployment pair ride the deployment_metrics group,
+  charts/ai-router/values.yaml:80-88); the AM-12 wording ("among the latency
+  row only TTFT") dropped failure_responses while claiming table-consistency
+  — that claim is corrected here (the review caught the checklist text lagging
+  the table, not the table being wrong; the per-family config pin and the
+  dashboards arms were already consistent with THREE emitters). (2) The
+  run-order law now carries TWO exceptions AND, per the review's own finding,
+  it previously existed ONLY as a source comment — the printed checklist never
+  stated it; added a RUN ORDER paragraph to the print_checklist heredoc (the
+  owner-facing artifact): (i) item 13 (owner-leg-1 key delivery) lands before
+  the payload probes (items 5-12, 15a) because a not-yet-keyed router answers
+  them with misleading 401s — posture artifacts, not contract failures;
+  (ii) item 15 passes before the item 14 GO. The source-comment law and the
+  live-skip note were synced to the same two exceptions. Verified: printed
+  output grep-shows both corrected texts; 15 items; checklist + static
+  verdict-stable ×2; cross-checked the config's D26 comment (:112-115: the
+  metrics list doubles as the ENABLED set, unlisted families gate to
+  NoOpMetric) — the census's emitted-ceiling framing stands. Bars after
+  AM-13: contract static rc 0 5 ok x2 (verdict-identical), checklist 15 items
+  byte-stable x2 with both texts in the printed artifact, full battery
+  unchanged-green, aislop clean.
 
 ## 6. Trace: AC → test
 
