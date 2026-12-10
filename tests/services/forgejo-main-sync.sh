@@ -299,11 +299,13 @@ ok "t4: no force-push spelling (--force, +refs, push -f) anywhere in $WF"
 # and C12/D43 deleted the LAST push wiring this file had: the GitHub pair
 # under push-gh. The twin rides the mirror fan as the GITHUB key triple,
 # so vars.PUSH_URL_GH / secrets.PUSH_TOKEN_GH join the dead-in-THIS-file
-# matrix (bare and qualified forms, prose included). D44(6) scope law:
-# the KEYS themselves stay alive repo-wide — build-charts (GitHub Releases)
-# and build-containers still consume them; only main-sync's USE died, and
-# this ban is main-sync-file-scoped (the notes' §7 carries the
-# DO-NOT-DELETE truth as its own pin, in forgejo-push-mirrors.sh p7). The
+# matrix (bare and qualified forms, prose included). D44(6) held the KEYS
+# alive repo-wide while build-charts and build-containers consumed them;
+# that era ended at the owner ruling of 2026-12-10 — the two fleet lanes
+# read PUSH_CHART_<NAME>_* / PUSH_CONTAINER_<NAME>_* secrets now and the
+# standing pair is retired repo-wide (deleted instance-side). This ban
+# stays main-sync-file-scoped either way (the notes' §7 keeps the dated
+# DO-NOT-DELETE record, pinned in forgejo-push-mirrors.sh p7). The
 # ArgoCD vault stays the per-cluster key PAIRS pointer (cf-139 R7); the
 # mirror FAMILY pointer + notes path stand.
 if ! python3 - "$WF" <<'PY'
@@ -327,11 +329,13 @@ def count(key):
 
 # C12 (D43): the GitHub pair pin INVERTS — the twin push became a mirror
 # destination, so no GH placement reference may remain in this file. The
-# keys are NOT deleted instance-side (D44(6): build-charts +
-# build-containers consume them); this ban is file-scoped to main-sync.
+# keys are retired repo-wide as of the owner ruling 2026-12-10 (the chart
+# and container fleet lanes read PUSH_CHART_*/PUSH_CONTAINER_* secrets now,
+# the standing pair is deleted instance-side); this ban is file-scoped to
+# main-sync either way.
 for key in ('vars.PUSH_URL_GH', 'secrets.PUSH_TOKEN_GH', 'PUSH_URL_GH', 'PUSH_TOKEN_GH'):
     n = count(key)
-    need(n == 0, f'the GitHub placement {key} occurs {n} time(s) in main-sync.yaml — D43 deleted the push-gh job that wired it; the GitHub twin now rides the mirror fan\'s MIRROR_PUSH_GITHUB_* triple (the instance keys stay alive for the chart/container lanes — D44(6) — but THIS file names nothing push-shaped)')
+    need(n == 0, f'the GitHub placement {key} occurs {n} time(s) in main-sync.yaml — D43 deleted the push-gh job that wired it; the GitHub twin now rides the mirror fan\'s MIRROR_PUSH_GITHUB_* triple (the keys were fully retired by the owner ruling of 2026-12-10 — the fleet lanes read the PUSH_CHART_*/PUSH_CONTAINER_* families — but THIS file names nothing push-shaped)')
 
 # C07 moved five keys OUT: their qualified (wired) forms must be zero here.
 # A re-appearing wiring would re-inline what the extraction deleted.
@@ -427,7 +431,7 @@ PY
 then
   fail "t5: see the t5 detail above"
 fi
-ok "t5: main-sync wires NO push credentials — the GitHub pair pin INVERTED (vars./secrets. and bare PUSH_URL_GH/PUSH_TOKEN_GH zero in THIS file, keys staying alive for the chart/container lanes per D44(6)); ZERO occurrences (qualified AND bare, prose included) of the retired placements, the C10 dead joined-blob spellings, the push-gh name, the dead ARGOCD_SYNC_TOKENS blob, and any per-key vars./secrets.MIRROR_PUSH_* reference; the stale two-push-jobs/GitHub-pair-wired/mirrors-main sentences are re-truthed, the header counts all five jobs as CALL jobs and carries the DATED retirement record (the file's only ci/last-built mention, C28/D81), names the github twin, keeps the MIRROR_PUSH_<NAME>_* family pointer + notes path and the <CAT> pair-family pointer (R7); no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
+ok "t5: main-sync wires NO push credentials — the GitHub pair pin INVERTED (vars./secrets. and bare PUSH_URL_GH/PUSH_TOKEN_GH zero in THIS file, keys now retired repo-wide by the owner ruling 2026-12-10); ZERO occurrences (qualified AND bare, prose included) of the retired placements, the C10 dead joined-blob spellings, the push-gh name, the dead ARGOCD_SYNC_TOKENS blob, and any per-key vars./secrets.MIRROR_PUSH_* reference; the stale two-push-jobs/GitHub-pair-wired/mirrors-main sentences are re-truthed, the header counts all five jobs as CALL jobs and carries the DATED retirement record (the file's only ci/last-built mention, C28/D81), names the github twin, keeps the MIRROR_PUSH_<NAME>_* family pointer + notes path and the <CAT> pair-family pointer (R7); no vars twin, no ARGOCD_HOOK_* residue; no URL literal, no reserved-prefix key, no automatic-token push"
 
 # --- t6: failure semantics (every run block, vacuously true on the pure-call file) ---
 # C28/D81: the file may carry ZERO run blocks (the design now) — the law is

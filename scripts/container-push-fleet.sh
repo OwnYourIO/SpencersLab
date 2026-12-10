@@ -5,6 +5,15 @@
 # R6: the fan-out logic lives HERE, not inline in the workflow — scripts/
 # mirror-push.sh is the mechanism copied, key family swapped).
 #
+#   fleet law THE ENUMERATION IS THE CONFIG (owner ruling 2026-12-10): the
+#           delivered PUSH_CONTAINER_<NAME>_* names ARE the destination set,
+#           nothing is implied by code. ZERO names delivered (no file,
+#           empty file, or only foreign keys) dies LOUD at resolve naming
+#           the namespace to define. The 2026-12-09 ruling's zero-config
+#           BUILT-IN ghcr+forge pair is retired by that ruling — so is the
+#           PUSH_TOKEN_GH channel it read (run 803 died demanding a channel
+#           the owner had intentionally deleted; a fallback that outranks
+#           the owner's own deletions is the failure mode, not the feature).
 #   config PUSH_CONTAINER_PAIRS_FILE — the ONLY config input, the 0600 file
 #           the build-release "resolve container pairs" filter step writes
 #           from the delivered vars+secrets context dumps (the toJSON
@@ -12,13 +21,13 @@
 #           FULL key names to string values, per destination:
 #           PUSH_CONTAINER_<NAME>_REGISTRY — the repository base, TWO FORMS
 #           (mirror's two-form law): an absolute scheme-less registry base
-#           host[/path] (ghcr.io/ownyourio, quay.io/acme teams) or the
-#           keyword 'forge' = THIS instance's registry, resolved at runtime
-#           from the runner-injected GITHUB_SERVER_URL to
-#           <host>/curatedforest (the same-repo derivation mirror-push
-#           applies, with the lane's lowercase namespace literal). The
-#           image reference is <base>/<container>; a scheme in the value is
-#           ambiguous and RED, the parser never guesses.
+#           host[/path] (quay.io/acme teams) or the keyword 'forge' = THIS
+#           instance's registry, resolved at runtime from the runner-
+#           injected GITHUB_SERVER_URL to <host>/curatedforest (the same-
+#           repo derivation mirror-push applies, with the lane's lowercase
+#           namespace literal). The image reference is <base>/<container>;
+#           a scheme in the value is ambiguous and RED, the parser never
+#           guesses.
 #           PUSH_CONTAINER_<NAME>_TOKEN — a SECRET bridged through the
 #           secrets dump (toJSON(secrets)), mandatory: no registry lane
 #           here rides a checkout credential (the Actions job token cannot
@@ -28,50 +37,42 @@
 #           cosmetic on both registries; set it for registries that inspect
 #           the username half).
 #           PUSH_CONTAINER_<NAME>_AUTH — optional manifest-belt auth shape,
-#           basic (default: -u user:token manifest HEADs — today's forge
-#           leg) or bearer (the ghcr token-endpoint dance, token URL
-#           derived as https://<registry-host>/token). Unknown value RED.
+#           basic (default: -u user:token manifest HEADs — the forge leg)
+#           or bearer (the token-endpoint dance, token URL derived as
+#           https://<registry-host>/token). Unknown value RED.
 #           PUSH_CONTAINER_<NAME>_DISABLED — optional; the bare word true
 #           skips the destination (anything else, including TRUE/1/typos,
 #           reads ENABLED — the same bare-`true` law the family rules), the
 #           skip is announced per leg.
 #           <NAME> is an upper-snake segment; the display name is its
-#           lowercased hyphenated form (GHCR becomes ghcr, ACME_TEAMS
-#           becomes acme-teams). The lane is FLEET-BLIND: zero names, hosts
-#           or tokens live in the workflow file.
+#           lowercased hyphenated form (ACME_TEAMS becomes acme-teams). A
+#           NAME equal to an aspect word (REGISTRY, TOKEN) parses — the
+#           final underscore group decides the aspect — but reads as a
+#           stutter in the full key: legal, poor style; name destinations
+#           after registries. The lane is FLEET-BLIND: zero names, hosts or
+#           tokens live in this script or the workflow file.
 #   order legs run in the delivered NAME order (the filter sorts keys, so
-#           alphabetical) — mirror's emit law copied. The BUILT-IN fallback
-#           keeps the lane's established ghcr-first order instead (the
-#           half-failure gap stays on the forge side, the newer line the
-#           fleet's pins have not adopted); with an enumerated fleet the
-#           gap lands on the LAST-pushed name — choose names with the order
-#           you want in mind (the mirror doctrine that ordering is naming
-#           stays in the owner's hands).
-#   bootstrap ZERO PUSH_CONTAINER_* keys delivered (no file, empty file, or
-#           only foreign keys) => the BUILT-IN fleet: ghcr (ghcr.io/
-#           ownyourio, user OwnYourIO, auth bearer, credential env
-#           PUSH_TOKEN_GH) then forge (this instance's curatedforest, user
-#           forge-push, auth basic, credential env FORGE_PUSH_TOKEN) — the
-#           pre-ruling lane byte-equivalent, nothing to configure. Once ANY
-#           name IS configured the enumeration IS the destination set: no
-#           built-in is implied by anything (loud, not silent — resolve
-#           announces mode=enumerated and every delivered name).
+#           alphabetical) — mirror's emit law copied. With one destination
+#           the law is trivially satisfied; with more, the half-failure gap
+#           lands on the LAST-pushed name — choose names with the order you
+#           want in mind (the mirror doctrine that ordering is naming stays
+#           in the owner's hands).
 #   posture mirror's ruled halves: a malformed segment or half-configured
 #           destination (missing REGISTRY or TOKEN, unknown AUTH, scheme in
 #           REGISTRY) is collect-ALL RED naming every offender BEFORE any
-#           push (exit 2, values withheld); a delivered fleet with ZERO
-#           enabled destinations on a real build set dies RED at resolve
-#           (an unreceived build earns no ledger credit — the recovery
-#           law); pushes are attempt-ALL then aggregate-red (one dead
-#           destination never strands the others), every leg announced
+#           push (exit 2, values withheld); zero delivered names is the
+#           same exit-2 family (fleet law above); a delivered fleet with
+#           ZERO enabled destinations on a real build set dies RED at
+#           resolve (an unreceived build earns no ledger credit — the
+#           recovery law); pushes are attempt-ALL then aggregate-red (one
+#           dead destination never strands the others), every leg announced
 #           dest= result=, one summary line. The belt walks stay the
 #           pre-push collision guards: 404-terminated, bounded at 50,
 #           unexpected HTTP codes fatal, a bearer token-endpoint 401/403/
 #           404 reads as no-walkable-line (today's answers preserved).
-#   audit every credential reads either the pairs file (dynamic names) or
-#           the step-env builtin channel (BUILTIN_GH_TOKEN/BUILTIN_FG_TOKEN
-#           for the fallback pair only); values are piped, never argv,
-#           never echoed, and scrub() redacts them from any failure tail.
+#   audit every credential reads the pairs file at call time; values are
+#           piped, never argv, never echoed, and scrub() redacts them from
+#           any failure tail.
 set -eu
 set -f
 
@@ -156,24 +157,13 @@ resolve() {
   fi
 
   entries=''
-  announce=''
   total=0
   enabled=0
-  mode=enumerated
   if [ "${#names[@]}" -eq 0 ]; then
-    # The bootstrap lane: nothing delivered => the built-in pair, in the
-    # lane's established ghcr-first order, credentials from the step-env
-    # builtin channel. This is the zero-config byte-compatibility promise.
-    mode=builtin
-    host=$(inst_host) || die "the built-in fleet needs the instance host and the runner delivers no GITHUB_SERVER_URL/FORGEJO_SERVER_URL"
-    names=(ghcr forge)
-    for n in "${names[@]}"; do
-      case "$n" in
-        ghcr) REG[$n]="ghcr.io/ownyourio"; USR[$n]="OwnYourIO"; AUTH[$n]="bearer"; TOKSEEN[$n]="__builtin__" ;;
-        forge) REG[$n]="$host/curatedforest"; USR[$n]="forge-push"; AUTH[$n]="basic"; TOKSEEN[$n]="__builtin__" ;;
-      esac
-      DIS[$n]=""; SEGOF[$n]="$n"
-    done
+    # Fleet law (owner ruling 2026-12-10): an under-configured fleet is a
+    # CONFIGURATION error, never a synthesized destination set — pushing a
+    # destination the owner deleted is exactly the run-803 class.
+    die "no destinations configured — define PUSH_CONTAINER_<NAME>_REGISTRY + PUSH_CONTAINER_<NAME>_TOKEN (and optional _USER/_AUTH/_DISABLED) as repo vars+secrets; the delivered <NAME> fleet IS the destination set"
   fi
 
   violations=()
@@ -207,11 +197,6 @@ resolve() {
       basic|bearer) : ;;
       *) violations+=("destination \"$name\" AUTH {${auth}} is neither basic nor bearer") ;;
     esac
-    if [ "${#violations[@]}" -gt 0 ] && [ "${mode}" = builtin ]; then
-      # The built-in pair cannot itself go half-configured; this is an
-      # engine-shape fault, not owner config.
-      die "built-in fleet is misconfigured: ${violations[*]}"
-    fi
     state=enabled
     [ "$dis" = "true" ] && state=disabled
     printf 'container-fleet: dest=%s state=%s registry-class=%s auth=%s\n' "$name" "$state" \
@@ -221,10 +206,8 @@ resolve() {
       continue
     fi
     enabled=$((enabled + 1))
-    cred=builtin
-    [ "${mode}" = enumerated ] && cred=pairs
-    e=$(jq -cn --arg n "$name" --arg seg "${SEGOF[$name]}" --arg base "$reg" --arg user "$user" --arg auth "$auth" --arg cred "$cred" \
-        '{name:$n, seg:$seg, base:$base, user:$user, auth:$auth, cred:$cred}')
+    e=$(jq -cn --arg n "$name" --arg seg "${SEGOF[$name]}" --arg base "$reg" --arg user "$user" --arg auth "$auth" \
+        '{name:$n, seg:$seg, base:$base, user:$user, auth:$auth}')
     entries="${entries:+$entries,}$e"
   done
 
@@ -239,28 +222,13 @@ resolve() {
   fi
 
   printf '[%s]' "$entries" | jq . > "$fleet_file"
-  printf 'container-fleet summary: mode=%s total=%d enabled=%d order=%s\n' "$mode" "$total" "$enabled" \
-    "$([ "$mode" = builtin ] && printf 'ghcr-first (built-in law)' || printf 'alphabetical (delivered)')"
+  printf 'container-fleet summary: total=%d enabled=%d order=alphabetical (delivered)\n' "$total" "$enabled"
 }
 
-# token_for prints the credential for one fleet entry: the builtin channel
-# (named env var) or the pairs-file secret key. Value goes to stdout for
-# command substitution ONLY — never logged.
+# token_for prints the credential for one fleet entry from the pairs file.
+# Value goes to stdout for command substitution ONLY — never logged.
 token_for() {
-  local base="$1" user="$2" auth="$3" cred="$4" seg="$5"
-  case "$cred" in
-    builtin)
-      case "$base" in
-        ghcr.io/*) v="${BUILTIN_GH_TOKEN:-}" ;;
-        *)         v="${BUILTIN_FG_TOKEN:-}" ;;
-      esac
-      [ -n "$v" ] || die "the built-in fleet needs the $([ "${base#ghcr.io}" != "$base" ] && echo PUSH_TOKEN_GH || echo FORGE_PUSH_TOKEN) channel and it is empty"
-      printf '%s' "$v"
-      ;;
-    pairs)
-      jq -r --arg k "PUSH_CONTAINER_${seg}_TOKEN" '.[$k] // ""' "$pairs"
-      ;;
-  esac
+  jq -r --arg k "PUSH_CONTAINER_${1}_TOKEN" '.[$k] // ""' "$pairs"
 }
 
 # manifest_code <base-host> <path> <tag> <user> <token> <auth> [bearer_tok]
@@ -289,21 +257,22 @@ belt() {
   month=${entry#20}
   month=${month%.*}
   n=${entry##*.}
-  local free='{}' name base user auth cred seg host path btok code advance
+  local free='{}' name base user auth seg host path btok code advance
   while IFS= read -r row; do
     name=$(printf '%s' "$row" | jq -r '.name'); base=$(printf '%s' "$row" | jq -r '.base')
     user=$(printf '%s' "$row" | jq -r '.user'); auth=$(printf '%s' "$row" | jq -r '.auth')
-    cred=$(printf '%s' "$row" | jq -r '.cred'); seg=$(printf '%s' "$row" | jq -r '.seg')
+    seg=$(printf '%s' "$row" | jq -r '.seg')
     host=${base%%/*}
     path="${base#*/}"
     [ "$path" != "$base" ] || die "destination \"$name\" REGISTRY \"$base\" carries no namespace path"
-    tok=$(token_for "$base" "$user" "$auth" "$cred" "$seg")
+    tok=$(token_for "$seg")
     printf '%s' "$tok" | docker login "$host" -u "$user" --password-stdin
     dn=$n
     btok=''
     if [ "$auth" = bearer ]; then
-      # The ghcr-class token-endpoint dance, token URL derived from the
-      # registry host (today's https://ghcr.io/token preserved for ghcr).
+      # The bearer-class token-endpoint dance, token URL derived from the
+      # registry host (the shape ghcr needed as its auth mode, preserved
+      # for any enumerated bearer destination).
       resp=$(curl -sS -w '\n%{http_code}' "https://$host/token?scope=repository:$path/$CELL:pull")
       code=${resp##*$'\n'}
       case "$code" in
@@ -343,11 +312,11 @@ push() {
   [ -f publish.env ] || die "publish.env is missing — the build step writes it before the push"
   # shellcheck disable=SC1091
   . ./publish.env
-  local attempted=0 refused=0 name base user auth cred seg host tags ok tag tok
+  local attempted=0 refused=0 name base user auth seg host tags ok tag tok
   while IFS= read -r row; do
     name=$(printf '%s' "$row" | jq -r '.name'); base=$(printf '%s' "$row" | jq -r '.base')
     user=$(printf '%s' "$row" | jq -r '.user'); auth=$(printf '%s' "$row" | jq -r '.auth')
-    cred=$(printf '%s' "$row" | jq -r '.cred'); seg=$(printf '%s' "$row" | jq -r '.seg')
+    seg=$(printf '%s' "$row" | jq -r '.seg')
     host=${base%%/*}
     attempted=$((attempted + 1))
     tags=("$base/$CELL:$month.$n" "$base/$CELL:latest" "$base/$CELL:main")

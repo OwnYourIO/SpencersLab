@@ -241,7 +241,8 @@ role × permission matrix is in the `agents-sync` skill references
 - There is no docker daemon in agent sessions (Coder workspace). A
   container chunk's `docker build` AC is CI-primary: the forge's
   `.forgejo/workflows/build-containers.yaml` on the pushed branch,
-  publishing to ghcr and the instance's own Forgejo registry (the GitHub
+  publishing to the enumerated PUSH_CONTAINER_* destination fleet (forge-only
+  per owner ruling 2026-12-10; the GitHub
   `.github_old/workflows/docker-build.yaml` is a `workflow_dispatch`-only
   manual rebuild fallback, archived and unschedulable since the
   2026-12-09 Actions retirement — GitHub reads only `.github/` — with its
@@ -593,22 +594,29 @@ change.
   one bump onto main (a refused push re-loops against the new tip, never
   overwrites), and mints the chart's own ledger tag at the LANDED sha
   (never the event sha, D70). The single merged publisher job (owner
-  ruling 2026-12-06: one job packages the CREDITED set once and ships it
-  to both destinations, each credential bound step-level only) runs after
+  ruling 2026-12-06: one job packages the CREDITED set once; the
+  step-bound credentials of that ruling were retired by the
+  enumeration-only ruling of 2026-12-10 — each destination token now
+  rides its own PUSH_CHART_<NAME>_TOKEN secret through the pairs file)
+  runs after
   the whole matrix and ships the CREDITED set — re-derived hermetically as the
-  `charts/*/Chart.yaml` diff between the event sha and main's tip — via
-  GitHub Releases + the gh-pages index through cr (consumer contract
-  byte-stable, release tag `<chart>-<version>`) AND the instance's Helm
-  package registry (FORGE_PUSH_TOKEN); a red cell publishes nothing and its
+  `charts/*/Chart.yaml` diff between the event sha and main's tip — to the
+  destinations enumerated in the PUSH_CHART_<NAME>_* fleet (a github leg
+  ships Releases + the gh-pages index through cr, release tag
+  `<chart>-<version>`; a helm leg ships the instance's Helm package registry;
+  the lab's fleet is forge-only per owner ruling 2026-12-10);
+  a red cell publishes nothing and its
   un-credited tree is re-covered by the next fan (the recovery law — a lost
   build needs no state surgery, re-fire covers it). GitHub learns the bumps
   via the main-sync fan-out, never a CI push to GitHub. Set
   `version: Y.M.1` (the current stamp) only on a brand-new chart.
   Containers are tag-based: on a `prod`-role instance the main-sync fan (and
   dispatch) build
-  pushes `yy.mm.N` + `:latest` + `:main` to `ghcr.io/ownyourio/<image>` AND
-  the same three tags to that instance's own Forgejo registry as
-  `curatedforest/<image>` (host derived in-workflow — no URL literals in
+  pushes `yy.mm.N` + `:latest` + `:main` to EVERY destination enumerated in
+  the `PUSH_CONTAINER_<NAME>_*` fleet (owner ruling 2026-12-10: the
+  enumeration IS the config, the built-in ghcr+forge fallback retired; the
+  lab's fleet is forge-only — `curatedforest/<image>` on this instance's
+  registry, host derived in-workflow — no URL literals in
   workflows); each image's `N` derives from its OWN immutable
   `containers/<name>/<20yy.M.N>` tags ledger — resolved once per fan by the
   detect job through `scripts/forgejo-tag-state.sh` and minted at the event

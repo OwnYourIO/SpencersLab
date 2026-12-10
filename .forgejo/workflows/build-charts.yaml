@@ -12,9 +12,10 @@
 # chart's own healed Chart.lock, then the immutable ledger tag
 # charts/<name>/<Y.M.N> minted AT THE LANDED COMMIT — and only after every
 # cell is green does ONE merged publisher job run the batched, all-green
-# publish of the CREDITED set to BOTH destinations: GitHub Releases + the
-# gh-pages index (the byte-stable consumer contract) and this instance's
-# Helm package registry. One package cycle feeds both destinations: they
+# publish of the CREDITED set to the ENUMERATED destinations (the
+# PUSH_CHART_<NAME>_* fleet — a github leg ships Releases + the gh-pages
+# index via cr, a helm leg ships the instance Helm registry). One package
+# cycle feeds every destination: they
 # read the same .cr-release-packages tarballs (owner ruling 2026-12-06:
 # same packaging, different destinations, so one job holds the whole
 # publish tail).
@@ -48,12 +49,15 @@
 # A fan that credited nothing publishes nothing: the publish job runs,
 # reports, and ends green (the D52 posture).
 #
-# CREDENTIAL TOPOLOGY (owner ruling 2026-12-06 — supersedes D22's
-# separate-jobs split FOR THE CHARTS LANE'S MERGED PUBLISHER): one job
-# holds both CR_TOKEN (GitHub) and FORGE_PUSH_TOKEN (instance). The
-# containment that preserves D22's intent within the job: each token binds
-# ONLY on its own destination's steps as step-level env, never at job
-# level, so no step command can read the other forge's credential.
+# CREDENTIAL TOPOLOGY (owner rulings 2026-12-06 + 2026-12-10): the merged
+# publisher that supersedes D22's separate-jobs split (2026-12-06) now
+# binds NO destination credential at all — since the enumeration-only
+# ruling of 2026-12-10, every destination's token arrives as its own
+# PUSH_CHART_<NAME>_TOKEN secret through the pairs file and is read inside
+# the fleet script at call time. No step env of the job carries a
+# GitHub-side or instance-side package PAT: the containment the 2026-12-06
+# step-level split enforced is now total (2026-12-06 recorded: one job,
+# each token step-level only; 2026-12-10: no token in any step env).
 #
 # RECOVERY LAW (the accepted price of credit-before-publish): a tag now
 # precedes the publish, so a red publisher can leave its charts bumped AND
@@ -86,13 +90,14 @@
 # the TYPE exists because those two protocols genuinely differ and the
 # parser never guesses one. <NAME>_DISABLED with the bare word true skips
 # a destination (anything else reads enabled), the legs run in delivered
-# (alphabetical) order, and ZERO names delivered leaves the lane on its
-# BUILT-IN pair — GitHub on the proven PUSH_URL/CR_TOKEN channel, then the
-# instance registry on FORGE_PUSH_TOKEN — byte-identical to the pre-ruling
-# publisher, same order, same containment (each credential still binds
-# only its own legs' steps; the built-in channel keeps the D22 posture
-# inside the merged job). Once ANY name is configured the enumeration IS
-# the set. Packaging stays destination-neutral (ONE cr package cycle feeds
+# (alphabetical) order. THE ENUMERATION IS THE DESTINATION SET (owner
+# ruling 2026-12-10): ZERO names delivered dies LOUD at resolve naming the
+# namespace — the 2026-12-09 ruling's zero-config BUILT-IN pair (GitHub on
+# the PUSH_URL/CR_TOKEN channels, then the instance registry on
+# FORGE_PUSH_TOKEN) is retired by that ruling, and so are those channels.
+# A NAME equal to a field word parses but stutters the key (the resolve
+# step's note) — name destinations after registries. Packaging stays
+# destination-neutral (ONE cr package cycle feeds
 # every leg). A credited set over ZERO enabled destinations dies LOUD at
 # the Derive step — credited-but-published-nowhere never leaves quietly;
 # the recovery is enable-or-configure, then re-dispatch the credited
@@ -688,11 +693,11 @@ jobs:
     timeout-minutes: 10
     needs: [build, changes]
     runs-on: ubuntu-24.04
-    # ONE publisher for both destinations (owner ruling 2026-12-06: the
+    # ONE publisher for the whole fleet (owner ruling 2026-12-06: the
     # combined publisher supersedes D22's cross-forge identity separation
-    # for this lane). Containment: each token binds step-level on its own
-    # destination's steps only, never at job level, so no step command can
-    # read the other forge's credential.
+    # for this lane). Containment (owner ruling 2026-12-10, total form):
+    # no destination credential binds on any step at all — each leg's token
+    # rides the pairs file and is read inside the fleet script.
     # Display name (the family display law, owner ruling 2026-12-06): a
     # non-matrix job renders the name exactly.
     name: publish charts
@@ -753,8 +758,11 @@ jobs:
         # and the count is all that echoes — values never reach any later
         # run body or argv, and the dumps stop at this step. The secrets
         # loop runs second so a same-name collision resolves to the secret.
-        # Zero family keys delivered is the BUILT-IN fleet, decided by the
-        # script, not an error here.
+        # Zero family keys delivered is LOUD RED at the script's resolve
+        # step (the enumeration is the config, owner ruling 2026-12-10),
+        # not an error here. The final underscore group of a key is the
+        # field, so a NAME equal to a field word parses but stutters —
+        # legal, poor style; name destinations after registries.
         env:
           VARS_JSON: ${{ toJSON(vars) }}
           SECRETS_JSON: ${{ toJSON(secrets) }}
@@ -781,9 +789,11 @@ jobs:
         env:
           PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
           PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
-        # The fleet decision (owner ruling 2026-12-09): enumerate, collect-
-        # all validate, announce per leg + the mode, write the fleet file.
-        # Zero enabled is NOT decided red here — only the Derive step knows
+        # The fleet decision (owner rulings 2026-12-09/10): enumerate, collect-
+        # all validate, announce per leg + the totals, write the fleet file;
+        # ZERO delivered names is LOUD RED (the enumeration is the config).
+        # Zero ENABLED (a delivered all-disabled fleet) is NOT decided red
+        # here — only the Derive step knows
         # whether anything was credited (an empty credited set over an empty
         # fleet stays the D52 green nothing-to-publish). No step timeout:
         # this file keeps its single step-bound on the build leg guard.
@@ -792,23 +802,19 @@ jobs:
           bash scripts/chart-push-fleet.sh resolve
       - name: Prepare the GitHub destination remotes
         env:
-          # Step-level GitHub-side credential binding (owner ruling
-          # 2026-12-06: the merged publisher supersedes D22's separate-jobs
-          # split for this lane; inside the job each token binds ONLY on its
-          # destination's steps, never at job level, so the instance PAT is
-          # absent from every GitHub step env and vice versa). CR_TOKEN +
-          # PUSH_URL are the BUILT-IN github leg's channels; enumerated legs
-          # read their token from the pairs file inside the script.
-          CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
-          PUSH_URL: ${{ vars.PUSH_URL_GH }}
+          # No credential binding on this step (owner ruling 2026-12-10):
+          # every github leg reads its own PUSH_CHART_<NAME>_TOKEN from the
+          # pairs file inside the script. The 2026-12-06 D22-containment
+          # posture (the instance PAT absent from every GitHub step env) is
+          # now total — no package PAT sits in any step env at all.
           PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
           PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # cr's pages worktree is built from the LOCAL remote-tracking ref
           # and cr never fetches, so gh-pages rides a named remote per
-          # github destination (the built-in keeps the proven 'publish' name
-          # and PUSH_URL slot; enumerated legs compose
+          # github destination (each leg's remote is publish-<name>; the legs
+          # compose
           # https://<host>/<owner>/<repo>.git — mirror's two-form law, the
           # parser never guesses). The prep sits ahead of the lock check and
           # the package legs — a credential or URL misconfiguration dies in
@@ -824,7 +830,7 @@ jobs:
           # scripts/forgejo-helm-repo-add.sh — the drift class the extraction
           # kills (C04 task 3). Once per fan: the same registration serves
           # the packaging below and the registry upload after it (owner
-          # ruling 2026-12-06: one package cycle, both destinations).
+          # ruling 2026-12-06: one package cycle, every destination).
           if [ "${{ vars.DEBUG }}" = "true" ]; then
             bash scripts/forgejo-helm-repo-add.sh
           else
@@ -881,11 +887,11 @@ jobs:
         if: steps.credited.outputs.HAS_CREDITED == 'true'
         env:
           CREDITED_JSON: ${{ steps.credited.outputs.CREDITED }}
-          # GitHub-side credential, step-level (owner ruling 2026-12-06,
-          # D22 contained inside the merged publisher — see the prep step;
-          # 2026-12-09: this is the BUILT-IN github leg's channel, an
-          # enumerated leg's token stays in the pairs file).
-          CR_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
+          # GitHub-side credential: none on this step (owner ruling
+          # 2026-12-10) — every github leg reads its PUSH_CHART_<NAME>_TOKEN
+          # from the pairs file inside the fleet script (the 2026-12-06
+          # step-level containment, D22 contained inside the merged
+          # publisher, is now total).
           PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
           PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
@@ -993,9 +999,9 @@ jobs:
             done
             echo "lock-heal: $n_heal lock(s) updated (verbose: dep-heal.log)"
           fi
-          # Explicit GitHub literals, never forge-context identity: the
-          # consumer contract (index asset URLs, renovate, ArgoCD) is
-          # OwnYourIO/SpencersLab (RESEARCH B1/X5).
+          # Destination-neutral packaging: cr package takes only the chart
+          # directory — the owner/repo of every github leg is fleet data the
+          # script reads from the pairs file (enumeration is the config).
           # No --commit: the credit commits live only on Forgejo main until
           # main-sync fans them out, so cr's default (empty target_commitish,
           # GitHub resolves the default-branch head) is the one shape that
@@ -1050,12 +1056,10 @@ jobs:
             done
             echo "release: packaged $n_pkg chart(s) ($n_retry lock-retried)"
           fi
-          # The github legs are the fleet fan-out (owner ruling 2026-12-09,
+          # The github legs are the fleet fan-out (owner rulings 2026-12-09/10,
           # header: PUSH DESTINATIONS): scripts/chart-push-fleet.sh github
-          # walks the ENABLED github destinations — the built-in leg replays
-          # the proven OwnYourIO/SpencersLab/publish trio on this step's
-          # CR_TOKEN channel byte-equal to the retired inline block, an
-          # enumerated leg ships its own owner/repo/remote/token — with
+          # walks the ENABLED github destinations — each leg ships its own
+          # owner/repo/remote/token from the pairs file — with
           # attempt-ALL then aggregate-red and dest=/result= audit lines.
           # Run 556's lesson stands inside the script: a captured death
           # echoes its tail. Same .cr-release-packages the package loop just
@@ -1064,30 +1068,26 @@ jobs:
       - name: Push packages to the instance Helm registry
         if: steps.credited.outputs.HAS_CREDITED == 'true'
         env:
-          # Instance-side credential, step-level (owner ruling 2026-12-06:
-          # D22 contained inside the merged publisher — see the prep step;
-          # the GitHub PAT is absent from this step's env. Since 2026-12-09
-          # this is the BUILT-IN helm leg's channel; an enumerated helm leg's
-          # token stays in the pairs file and never enters a step env).
-          # The Actions job token's package permission check is unimplemented
-          # upstream — the same fact build-containers.yaml already pays with
-          # FORGE_PUSH_TOKEN (a human-minted, non-admin write:package PAT on
-          # the account owning the curatedforest namespace). The username
+          # No credential binding on this step (owner ruling 2026-12-10):
+          # every helm leg reads its own PUSH_CHART_<NAME>_TOKEN from the
+          # pairs file inside the fleet script, never a step env (the D22
+          # containment posture, taken to its total form). The Actions job
+          # token's package permission check is unimplemented
+          # upstream — the same fact build-containers.yaml pays with a
+          # human-minted, non-admin write:package PAT on the account owning
+          # the curatedforest namespace. The username
           # half of the basic-auth pair is cosmetic — the same
           # identity-from-the-password fact cf-6's docker login states — so
           # the curls inside the script pair the literal "forge" with the
           # token.
-          FORGE_PKG_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
           PUSH_CHART_PAIRS_FILE: ${{ runner.temp }}/chart-pairs.json
           PUSH_CHART_FLEET_FILE: ${{ runner.temp }}/chart-fleet.json
         run: |
           set -euo pipefail
           # The registry legs are the fleet fan-out (owner ruling 2026-12-09,
           # header: PUSH DESTINATIONS): scripts/chart-push-fleet.sh registry
-          # walks the ENABLED helm destinations — the built-in leg is the
-          # proven instance-registry pass byte-equal (authenticated index
-          # read, same-indent name+version skip guard, per-tarball POST), an
-          # enumerated leg speaks the same Forgejo-family package API against
+          # walks the ENABLED helm destinations — each leg speaks the
+          # Forgejo-family package API against
           # its own REGISTRY (two forms: absolute https URL or 'forge') +
           # NAMESPACE + REPO. attempt-ALL then aggregate-red, per-leg audit
           # lines, no force-shaped call anywhere. The step consumes, never

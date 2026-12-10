@@ -6,6 +6,17 @@
 # scripts/mirror-push.sh is the mechanism copied, key family swapped;
 # scripts/container-push-fleet.sh is the lane twin).
 #
+#   fleet law THE ENUMERATION IS THE CONFIG (owner ruling 2026-12-10): the
+#           delivered PUSH_CHART_<NAME>_* names ARE the destination set,
+#           nothing is implied by code. ZERO names delivered (no file,
+#           empty file, or only foreign keys) dies LOUD at resolve naming
+#           the namespace to define. The 2026-12-09 ruling's zero-config
+#           BUILT-IN pair (GitHub OwnYourIO/SpencersLab + the instance
+#           registry) is retired by that ruling — so are the PUSH_URL /
+#           CR_TOKEN / FORGE_PKG_TOKEN step-env channels it read; run 803
+#           died on the container twin demanding a deleted channel, and a
+#           fallback that outranks the owner's own deletions is the
+#           failure mode, not the feature.
 #   config PUSH_CHART_PAIRS_FILE — the ONLY config input, the 0600 file the
 #           publisher's "resolve chart pairs" filter step writes from the
 #           delivered vars+secrets context dumps (the toJSON bridge,
@@ -17,9 +28,7 @@
 #           kind is config, not code: 'github' or 'helm'. Unknown RED.
 #           github legs: _OWNER + _REPO (mandatory), _TOKEN (secret,
 #           mandatory), _HOST (optional, default github.com — the pages
-#           remote composes https://<host>/<owner>/<repo>.git; the BUILT-IN
-#           github leg instead rides the lane's proven PUSH_URL slot, the
-#           instance-side var that already carries the proxy-shaped URL).
+#           remote composes https://<host>/<owner>/<repo>.git).
 #           helm legs: _REGISTRY (mandatory, TWO FORMS per mirror's law:
 #           an absolute https:// URL of a Forgejo-family package API host,
 #           or the keyword 'forge' = this instance's registry, resolved at
@@ -37,26 +46,21 @@
 #           reads ENABLED — the family bare-`true` law), the skip is
 #           announced per leg.
 #           <NAME> is an upper-snake segment, display = lowercased
-#           hyphenated (mirror's injective mapping).
+#           hyphenated (mirror's injective mapping). A NAME equal to a
+#           field word (REGISTRY, TOKEN) parses — the final underscore
+#           group decides the field — but reads as a stutter in the full
+#           key: legal, poor style; name destinations after registries.
 #   order legs run in the delivered NAME order (alphabetical — mirror's
-#           emit law). The BUILT-IN fleet keeps the lane's established
-#           GitHub-first-then-registry order; the merged publisher has
-#           always run the cr block before the registry block from ONE
-#           package cycle, and that cycle is unaffected by order (both
-#           legs read the same .cr-release-packages).
-#   bootstrap ZERO PUSH_CHART_* keys delivered => the BUILT-IN pair
-#           (github OwnYourIO/SpencersLab on the proven PUSH_URL +
-#           CR_TOKEN channel; helm forge/curatedforest/charts on the
-#           FORGE_PKG_TOKEN channel) — the pre-ruling publisher
-#           byte-equivalent, nothing to configure. Once ANY name IS
-#           configured the enumeration IS the destination set: no
-#           built-in is implied (resolve announces mode=enumerated and
-#           every delivered name).
+#           emit law; trivially satisfied at one destination). The merged
+#           publisher runs the cr legs before the registry legs from ONE
+#           package cycle, and that cycle is unaffected by order (every
+#           leg reads the same .cr-release-packages).
 #   posture mirror's halves: malformed segment / unknown TYPE / half
 #           config (missing OWNER/REPO/TOKEN on github, missing
 #           REGISTRY/TOKEN on helm, scheme-less registry, unknown
 #           AUTH-class value) is collect-ALL RED naming every offender
-#           BEFORE any publish (exit 2, values withheld). The
+#           BEFORE any publish (exit 2, values withheld); zero delivered
+#           names is the same exit-2 family (fleet law above). The
 #           zero-enabled decision lives with the WORKFLOW (the Derive
 #           step reddens a credited set over a zero-enabled fleet — the
 #           publisher alone cannot know whether anything was credited,
@@ -67,10 +71,8 @@
 #           lines dest=/result=, one summary line each verb. cr's
 #           --skip-existing and the registry's skip-if-in-index guard
 #           keep an in-place re-run churn-free (unchanged law).
-#   audit builtin credentials read the step-env channels (CR_TOKEN,
-#           PUSH_URL, FORGE_PKG_TOKEN — the existing bindings, the
-#           D22-containment shape the t8 fences pin); dynamic entries
-#           read their _TOKEN value from the pairs file at call time.
+#   audit every credential reads its _TOKEN value from the pairs file at
+#           call time — no destination token ever sits in a step env.
 #           Values are piped or quoted-env only, never argv, never
 #           echoed; scrub() redacts from any failure tail.
 set -eu
@@ -92,14 +94,10 @@ scrub() {
       -e "s|://[^@[:space:]\"]*@|://redacted@|g"
 }
 
-# token_for <cred> <seg> <envname>: pairs-file secret or step-env channel.
+# token_for <seg>: the pairs-file secret key for one destination. Value goes
+# to stdout for command substitution ONLY — never logged.
 token_for() {
-  local cred="$1" seg="$2" envname="$3"
-  if [ "$cred" = builtin ]; then
-    printf '%s' "${!envname:-}"
-  else
-    jq -r --arg k "PUSH_CHART_${seg}_TOKEN" '.[$k] // ""' "$pairs"
-  fi
+  jq -r --arg k "PUSH_CHART_${1}_TOKEN" '.[$k] // ""' "$pairs"
 }
 
 resolve() {
@@ -161,38 +159,29 @@ resolve() {
   total=0
   enabled=0
   n_github=0
-  mode=enumerated
   if [ "${#names[@]}" -eq 0 ]; then
-    mode=builtin
-    names=(github registry)
-    SEGOF[github]=GITHUB; SEGOF[registry]=REGISTRY_LEGACY
-    TYPE[github]=github; OWNER[github]=OwnYourIO; REPO[github]=SpencersLab
-    HOSTV[github]=''; DIS[github]=''
-    TYPE[registry]=helm; REG[registry]=forge; NS[registry]=curatedforest; REPO[registry]=charts
-    DIS[registry]=''
+    # Fleet law (owner ruling 2026-12-10): an under-configured fleet is a
+    # CONFIGURATION error, never a synthesized destination set — pushing a
+    # destination the owner deleted is the run-803 class.
+    die "no destinations configured — define PUSH_CHART_<NAME>_TYPE + PUSH_CHART_<NAME>_REGISTRY (helm) or _OWNER/_REPO (github), each with a PUSH_CHART_<NAME>_TOKEN secret; the delivered <NAME> fleet IS the destination set"
   fi
   violations=()
   for name in "${names[@]}"; do
     total=$((total + 1))
     t="${TYPE[$name]:-}"
     dis="${DIS[$name]:-}"
-    url=''; remote=''; ns=''; apirepo=''; cred=builtin
+    url=''; remote=''; ns=''
+    apirepo=''
     case "$t" in
       github)
         if [ -z "${OWNER[$name]:-}" ] || [ -z "${REPO[$name]:-}" ]; then
           violations+=("destination \"$name\" is TYPE github without OWNER+REPO")
         fi
-        cred=builtin
-        if [ "$mode" = enumerated ]; then
-          cred=pairs
-          h="${HOSTV[$name]:-github.com}"
-          [[ "$h" =~ ^[A-Za-z0-9.-]+$ ]] \
-            || violations+=("destination \"$name\" HOST is not a bare hostname (value withheld)")
-          url="https://${h}/${OWNER[$name]:-}/${REPO[$name]:-}.git"
-          remote="publish-$name"
-        else
-          remote='publish'
-        fi
+        h="${HOSTV[$name]:-github.com}"
+        [[ "$h" =~ ^[A-Za-z0-9.-]+$ ]] \
+          || violations+=("destination \"$name\" HOST is not a bare hostname (value withheld)")
+        url="https://${h}/${OWNER[$name]:-}/${REPO[$name]:-}.git"
+        remote="publish-$name"
         ;;
       helm)
         reg="${REG[$name]:-}"
@@ -209,8 +198,6 @@ resolve() {
         fi
         ns="${NS[$name]:-curatedforest}"
         apirepo="${REPO[$name]:-charts}"
-        cred=builtin
-        [ "$mode" = enumerated ] && cred=pairs
         ;;
       '')
         violations+=("destination \"$name\" has no TYPE (github|helm)")
@@ -219,7 +206,7 @@ resolve() {
         violations+=("destination \"$name\" TYPE {$t} is neither github nor helm")
         ;;
     esac
-    if [ "$mode" = enumerated ] && [ -z "${TOKSEEN[$name]:-}" ]; then
+    if [ -z "${TOKSEEN[$name]:-}" ]; then
       violations+=("destination \"$name\" has no TOKEN (secret)")
     fi
     printf 'chart-fleet: dest=%s state=%s type=%s\n' "$name" "$([ "$dis" = true ] && printf disabled || printf enabled)" "$t"
@@ -231,8 +218,8 @@ resolve() {
     [ "$t" = github ] && n_github=$((n_github + 1))
     e=$(jq -cn --arg n "$name" --arg seg "${SEGOF[$name]}" --arg t "$t" --arg url "$url" \
         --arg remote "$remote" --arg owner "${OWNER[$name]:-}" --arg repo "${REPO[$name]:-}" \
-        --arg ns "$ns" --arg apirepo "$apirepo" --arg cred "$cred" \
-        '{name:$n, seg:$seg, type:$t, url:$url, remote:$remote, owner:$owner, repo:$repo, ns:$ns, apirepo:$apirepo, cred:$cred}')
+        --arg ns "$ns" --arg apirepo "$apirepo" \
+        '{name:$n, seg:$seg, type:$t, url:$url, remote:$remote, owner:$owner, repo:$repo, ns:$ns, apirepo:$apirepo}')
     entries="${entries:+$entries,}$e"
   done
   if [ "${#violations[@]}" -gt 0 ]; then
@@ -240,7 +227,7 @@ resolve() {
     die "fleet integrity: $agg"
   fi
   printf '[%s]' "$entries" | jq . > "$fleet_file"
-  printf 'chart-fleet summary: mode=%s total=%d enabled=%d enabled_github=%d\n' "$mode" "$total" "$enabled" "$n_github"
+  printf 'chart-fleet summary: total=%d enabled=%d enabled_github=%d\n' "$total" "$enabled" "$n_github"
 }
 
 require_fleet() {
@@ -253,19 +240,11 @@ require_fleet() {
 # package tail (the run-556 lesson, unchanged posture).
 prep() {
   require_fleet
-  local row name url remote tok cred rest
+  local row name url remote tok rest
   while IFS= read -r row; do
     name=$(printf '%s' "$row" | jq -r '.name'); url=$(printf '%s' "$row" | jq -r '.url')
-    remote=$(printf '%s' "$row" | jq -r '.remote'); cred=$(printf '%s' "$row" | jq -r '.cred')
-    if [ "$cred" = builtin ]; then
-      # The built-in leg rides the lane's proven PUSH_URL slot (the
-      # instance-side proxy-shaped URL), exactly as the retired fetch step.
-      url="${PUSH_URL:-}"
-      [ -n "$url" ] || die "the built-in github leg needs the PUSH_URL slot (vars.PUSH_URL_GH) and it is empty"
-      tok=$(token_for builtin '' CR_TOKEN)
-    else
-      tok=$(token_for "$cred" "$(printf '%s' "$row" | jq -r '.seg')" '')
-    fi
+    remote=$(printf '%s' "$row" | jq -r '.remote')
+    tok=$(token_for "$(printf '%s' "$row" | jq -r '.seg')")
     [ -n "$tok" ] || die "destination \"$name\" resolved an empty credential"
     rest="${url#https://}"
     git remote add "$remote" "https://x-access-token:${tok}@${rest}"
@@ -276,17 +255,12 @@ prep() {
 
 github() {
   require_fleet
-  local attempted=0 refused=0 row name owner repo remote tok cred detail
+  local attempted=0 refused=0 row name owner repo remote tok detail
   while IFS= read -r row; do
     name=$(printf '%s' "$row" | jq -r '.name'); owner=$(printf '%s' "$row" | jq -r '.owner')
     repo=$(printf '%s' "$row" | jq -r '.repo'); remote=$(printf '%s' "$row" | jq -r '.remote')
-    cred=$(printf '%s' "$row" | jq -r '.cred')
     attempted=$((attempted + 1))
-    if [ "$cred" = builtin ]; then
-      tok=$(token_for builtin '' CR_TOKEN)
-    else
-      tok=$(token_for "$cred" "$(printf '%s' "$row" | jq -r '.seg')" '')
-    fi
+    tok=$(token_for "$(printf '%s' "$row" | jq -r '.seg')")
     [ -n "$tok" ] || { printf 'chart-fleet: dest=%s result=refused detail=empty credential\n' "$name" >&2; refused=1; continue; }
     if ! up=$(cr upload --owner "$owner" --git-repo "$repo" --package-path .cr-release-packages --skip-existing --token "$tok" 2>&1); then
       detail=$(printf '%s' "$up" | scrub | tr '\n' ' ' | cut -c1-160)
@@ -313,11 +287,7 @@ registry() {
     name=$(printf '%s' "$row" | jq -r '.name'); url=$(printf '%s' "$row" | jq -r '.url')
     ns=$(printf '%s' "$row" | jq -r '.ns'); apirepo=$(printf '%s' "$row" | jq -r '.apirepo')
     attempted=$((attempted + 1))
-    if [ "$(printf '%s' "$row" | jq -r '.cred')" = builtin ]; then
-      tok=$(token_for builtin '' FORGE_PKG_TOKEN)
-    else
-      tok=$(token_for pairs "$(printf '%s' "$row" | jq -r '.seg')" '')
-    fi
+    tok=$(token_for "$(printf '%s' "$row" | jq -r '.seg')")
     [ -n "$tok" ] || { printf 'chart-fleet: dest=%s result=refused detail=empty credential\n' "$name" >&2; refused=1; continue; }
     pkg_api="$url/api/packages/$ns/helm/api/$apirepo"
     index_url="$url/api/packages/$ns/helm/index.yaml"

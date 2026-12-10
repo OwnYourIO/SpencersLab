@@ -400,8 +400,11 @@ mitigations:
 If the MCP server is built in this repo (see the `container-creation` skill),
 the forge `build-containers.yaml` workflow is tag-based: a `prod`-role main
 merge (or a `workflow_dispatch` run) publishes the `:yy.mm.N` calendar tag
-plus the rolling `:latest` / `:main` tags to both `ghcr.io/ownyourio/<name>`
-and the instance's own Forgejo registry, and a PR pushes
+plus the rolling `:latest` / `:main` tags to every destination of the
+enumerated `PUSH_CONTAINER_*` fleet (owner ruling 2026-12-10: the
+enumeration IS the config; the lab's fleet is forge-only, so new builds land
+as `<instance-host>/curatedforest/<name>` — older images also exist on
+`ghcr.io/ownyourio/<name>`), and a PR pushes
 `pr-<branch>-<sha>` to the instance registry only.
 
 - **Pin `mcp.<name>.image` to the newest published `:yy.mm.N` calendar tag** —

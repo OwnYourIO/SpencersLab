@@ -1,6 +1,6 @@
 ---
 name: container-creation
-description: Add custom-built container images to the SpencersLab repo. Use this skill whenever adding or editing an image under containers/, writing or reviewing a Dockerfile for this repo, ordering layers or trimming image size, publishing to ghcr.io/ownyourio or the instance's own Forgejo registry (same tag set), working with the tag-based build-containers Forgejo workflow, or renovate ARG pins for git-pinned build sources — even if the user doesn't name this skill directly.
+description: Add custom-built images to the SpencersLab repo. Use this skill whenever adding or editing an image under containers/, writing or reviewing a Dockerfile for this repo, ordering layers or trimming image size, publishing to the enumerated PUSH_CONTAINER_* destination fleet (forge registry; owner ruling 2026-12-10), working with the tag-based build-containers Forgejo workflow, or renovate ARG pins for git-pinned build sources — even if the user doesn't name this skill directly.
 ---
 
 # Container Creation (SpencersLab)
@@ -35,9 +35,11 @@ containers/
 ```
 
 The directory name is significant: it becomes the image name. The container
-above publishes as `ghcr.io/ownyourio/<container-name>` and, with the same
-tags, as `<instance-host>/curatedforest/<container-name>` on the building
-instance's own Forgejo registry.
+above publishes, with the same tags, to every destination of the
+enumerated `PUSH_CONTAINER_<NAME>_*` fleet (owner ruling 2026-12-10: the
+enumeration IS the config; the lab's fleet is forge-only, so images land as
+`<instance-host>/curatedforest/<container-name>` on the building instance's
+own Forgejo registry).
 
 ## Build pipeline
 
@@ -129,8 +131,9 @@ an `on:` filter.
    ledger surface — and the probe reads through the `forge-push` login the belt
    step established, host derived in-workflow: no URL literal, no new credential.
 3. **On a main/dispatch build with `prod` in `ROLE`** it pushes three tags
-   — `:yy.mm.N`, `:latest`, `:main` — to **both** registries,
-   `ghcr.io/ownyourio/<name>` and `<instance-host>/curatedforest/<name>`:
+   — `:yy.mm.N`, `:latest`, `:main` — to **every enumerated destination**
+   (the fleet; the lab's fleet is forge-only, so the live base is
+   `<instance-host>/curatedforest/<name>`):
    - `:yy.mm.N` — the calendar release, and its `N` comes from the image's
      own git-tag ledger: the newest `containers/<name>/<20yy.M.N>` tag
      answered by `scripts/forgejo-tag-state.sh`, one past it for the
@@ -165,10 +168,13 @@ an `on:` filter.
    shadow a rolling or calendar tag, ghcr never sees a PR build, and the PR
    lane mints no ledger tag: that event never earns build credit.
 
-Pushing takes human-minted PATs: `FORGE_PUSH_TOKEN` (non-admin,
-`write:package`) for the instance registry — the Actions job token cannot
-write packages — and `PUSH_TOKEN_GH` for ghcr (the instance's established GitHub-side secret — the
-same name the chart-release and main-sync legs carry). The instance-registry host
+Pushing takes human-minted PATs carried as fleet data: each enumerated
+destination reads its own `PUSH_CONTAINER_<NAME>_TOKEN` secret from the
+pairs file (the forge leg's token is the non-admin `write:package` PAT —
+the value `FORGE_PUSH_TOKEN` carries; the Actions job token cannot write
+packages). The built-in pair's shared channels retired with the built-in
+pair (owner ruling 2026-12-10: the enumeration IS the config). The
+instance-registry host
 is derived from the instance's own server URL inside the workflow; no URL
 literals live in the file.
 
@@ -388,10 +394,13 @@ app-template:
       containers:
         main:
           image:
-            repository: ghcr.io/ownyourio/<container-name>
+            repository: <instance-host>/curatedforest/<container-name>
             # Pinned to the newest immutable :yy.mm.N calendar tag — the repo
-            # standard (see "Image tag pinning" in helm-chart-creation).
-            # Renovate proposes bumps when a newer calendar tag is published.
+            # standard (see "Image tag pinning" in helm-chart-creation); the
+            # ledger tag containers/<name>/20yy.M.N carries the same stamp.
+            # The renovate.json calendar rule still tracks the legacy ghcr
+            # names, so a fleet-registry pin is bumped by reading the ledger
+            # until the owner re-targets that rule (2026-12-10 follow-up).
             tag: 26.11.1
           securityContext:
             allowPrivilegeEscalation: false
@@ -408,35 +417,39 @@ Two ways to reference the image — **pin by default**:
   and the fan that built your merge may still be in flight while you look.
   Name your own build's tag. This is the repo standard: reproducible deploys
   and Renovate-managed upgrades (see the pinned-image rule in the
-  `helm-chart-creation` skill). Grab the tag from the Forgejo run that
-  built your merge, or registry-side anonymously: the pull-scoped token
-  (`GET https://ghcr.io/token?scope=repository:ownyourio/<name>:pull`) plus
-  `GET https://ghcr.io/v2/ownyourio/<name>/tags/list`. Do NOT enumerate
-  with an untagged `docker buildx imagetools inspect` — untagged, it
-  resolves `:latest` (a rolling tag every main build repoints) and lists
-  nothing. Charts still on a legacy `:v<run_number>` pin stay there until
-  the one-time bump PR moves them onto `:yy.mm.N`; meanwhile the calendar
-  versioning rule in `renovate.json` makes Renovate skip those deps
-  silently (no downgrade PRs).
+  `helm-chart-creation` skill). Take the tag from the Forgejo run that
+  built your merge, or read the ledger — the newest
+  `containers/<name>/<20yy.M.N>` git tag (`scripts/forgejo-tag-state.sh
+  latest`) is the same stamp the registry tag carries, so no registry-side
+  enumeration is needed; the pre-push belt is the registry cross-check.
+  Do NOT enumerate with an untagged `docker buildx imagetools inspect` —
+  untagged, it resolves `:latest` (a rolling tag every main build repoints)
+  and lists nothing. Legacy images that still live on ghcr carry their tags
+  in its `tags/list` endpoint the same way. Charts still on a legacy
+  `:v<run_number>` pin stay there until the one-time bump PR moves them
+  onto `:yy.mm.N`; meanwhile the calendar versioning rule in `renovate.json`
+  makes Renovate skip those deps silently (no downgrade PRs).
 - **`:main` + `pullPolicy: Always`** — the mutable rolling tag. Use it only for
   a brand-new container that has no pinned tag yet (or when explicitly asked),
   and leave a note to pin it once a versioned build exists.
   `brother-ptouch-automation` is the standing exception (active development —
   it tracks `latest` + `pullPolicy: Always` on purpose).
 
-The instance registries mirror the same tag set 1:1 as
+The instance registry is the fleet's live destination: images publish as
 `<instance-host>/curatedforest/<name>` and allow anonymous pull (the
-`curatedforest` org is public) — a valid manual pull source for debugging.
-Pins stay on ghcr `:yy.mm.N`: the calendar rule in `renovate.json` tracks
-`ghcr.io/ownyourio/*` only, so a forge-registry pin would sit outside the
-rule until that rule widens.
+`curatedforest` org is public) — the pull source for new work. The
+`renovate.json` calendar rule still tracks `ghcr.io/ownyourio/*` and older
+charts keep ghcr pins; re-targeting those rules and pins to the fleet
+registry is an owner follow-up of the 2026-12-10 forge-only ruling (until
+it lands, a new image's calendar line is not Renovate-tracked — read the
+ledger tag above for bumps).
 
 The change loop when pinned:
 
 1. Edit `containers/<name>/Dockerfile` (or source).
 2. Merge to `main` → a `prod`-role instance rebuilds and repushes the
-   rolling `ghcr.io/ownyourio/<name>:main` and `:latest` plus a fresh
-   calendar `:yy.mm.N` — to ghcr and the instance's own registry alike.
+   rolling `:main` and `:latest` plus a fresh calendar `:yy.mm.N` — to
+   every enumerated destination of the fleet.
 3. Bump `image.tag` in `charts/<name>/values.yaml` to the new `:yy.mm.N`
    (Renovate opens this PR for you once the tag is published).
 

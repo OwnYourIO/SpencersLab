@@ -11,13 +11,15 @@
 # as a substring — "production" would silently widen the prod guards.
 #
 # Tags. A main/dispatch build on a prod-role instance publishes the calendar
-# release yy.mm.N plus the rolling latest and main to ghcr.io/ownyourio AND
-# the same three tags to this instance's own registry under the lowercase
-# curatedforest owner (repository names are lowercase-only), so the local
-# registry is a drop-in pull source alongside ghcr. A pull request on a
+# release yy.mm.N plus the rolling latest and main to EVERY destination in
+# the enumerated PUSH_CONTAINER_* fleet (owner ruling 2026-12-10: the
+# enumeration is the config; the lab's fleet is forge-only — the instance's
+# own registry under the lowercase curatedforest owner, repository names
+# are lowercase-only, host derived in-workflow), so the local registry is
+# the pull source. A pull request on a
 # dev-role instance publishes pr-<branch>-<sha> to the local registry only:
 # a PR can never move a rolling or calendar tag, and the job works with zero
-# ghcr credentials. Per-object state is the tags ledger itself: every
+# extra credentials. Per-object state is the tags ledger itself: every
 # object's own newest containers/<name>/<20yy.M.N> tag derives its base and
 # peels to the exact commit last built (D66) — no aggregate state ref exists
 # on this lane.
@@ -37,20 +39,24 @@
 # advance N, never set it. Every successful build publishes the same N
 # everywhere it pushed, then mints its ledger tag at the event sha (this lane
 # mints no commits); a failed build leaves a gap on a registry, never a
-# clobber and never a tag. The ghcr arm pushes first so a half-failed run
-# gaps the registry with no pinned consumers. Only the calendar tag is
+# clobber and never a tag. Legs run in alphabetical NAME order, so a
+# half-failed run gaps the LAST-pushed destination — ordering is naming
+# (the fleet law below). Only the calendar tag is
 # walked: latest and main are mutable by contract and repoint unconditionally.
 #
 # Credentials. The Actions job token cannot write packages on this build
-# (the registry's permission check for it is an upstream TODO), so the forge
-# registry takes the human-minted FORGE_PUSH_TOKEN PAT — non-admin, owned by
-# an account with write on the curatedforest namespace; docker login reads
-# the identity from the token in the password field, so -u is cosmetic. The
-# same PAT authorizes the belt's manifest reads, so a credential or
-# visibility problem is a fatal HTTP code there, never a belt that silently
-# never walks. PUSH_TOKEN_GH, the instance's shared GitHub-side PAT (the same secret
-# main-sync pushes with and release publishes with; owner ruling 2026-11-22), stays
-# the ghcr credential. Retention is owner-side: forge Cleanup Rules scoped strictly
+# (the registry's permission check for it is an upstream TODO), so every
+# destination carries its own human-minted PUSH_CONTAINER_<NAME>_TOKEN
+# secret, enumerated with the destination and never bound as a step env
+# (owner ruling 2026-12-10: the enumeration IS the config; the built-in
+# fallback's shared channels are retired). docker login reads the identity
+# from the token in the password field, so -u is cosmetic on the forge leg —
+# the same identity-from-the-password fact cf-6 states. The token also
+# authorizes the belt's manifest reads, so a credential or visibility
+# problem is a fatal HTTP code there, never a belt that silently
+# never walks. The PR lane keeps its own FORGE_PUSH_TOKEN login line (the
+# single-destination forge pr- tag; the fleet scripts never run there).
+# Retention is owner-side: forge Cleanup Rules scoped strictly
 # to pr-.* — latest is code-protected, but main and the calendar line survive
 # only while that pattern stays narrow.
 #
@@ -64,18 +70,17 @@
 # RUNNER_TEMP, and scripts/container-push-fleet.sh owns the enumeration,
 # the collect-all validation, the per-leg announcements and the
 # attempt-ALL aggregate exit. Per NAME: _REGISTRY (two forms: an absolute
-# scheme-less registry base like ghcr.io/ownyourio, or the keyword 'forge'
+# scheme-less registry base like quay.io/acme, or the keyword 'forge'
 # = this instance's <host>/curatedforest resolved from the runner context —
 # mirror's two-form law, the parser never guesses), _TOKEN (secret,
 # mandatory), _USER (default login — the identity-from-the-password fact
-# above), _AUTH (basic default | bearer, the ghcr token-endpoint shape),
+# above), _AUTH (basic default | bearer, the token-endpoint shape),
 # _DISABLED (bare `true` skips the destination; anything else reads
-# ENABLED, the skip announced). With ZERO names delivered the lane runs
-# its BUILT-IN fleet byte-identically: ghcr first (the gap law above),
-# then forge, credentials from the same PUSH_TOKEN_GH / FORGE_PUSH_TOKEN
-# channels named in the Credentials paragraph. Once ANY name is configured
-# the enumeration IS the destination set — no built-in is implied, resolve
-# announces mode=enumerated and legs run in alphabetical NAME order (the
+# ENABLED, the skip announced). THE ENUMERATION IS THE DESTINATION SET
+# (owner ruling 2026-12-10): with ZERO names delivered the lane dies LOUD
+# at resolve naming the namespace — the 2026-12-09 ruling's zero-config
+# BUILT-IN ghcr+forge fallback is retired by that ruling, and nothing is
+# implied by code. Legs run in alphabetical NAME order (the
 # delivered order, mirror's law: choose names so the order you want falls
 # out; the half-failure gap lands on the LAST-pushed destination). A
 # delivered fleet whose every name is _DISABLED dies RED at resolve before
@@ -369,8 +374,11 @@ jobs:
         # RUNNER_TEMP, and the count is all that echoes — values never reach
         # any later run body or argv, and the dumps stop at this step. The
         # secrets loop runs second so a same-name collision resolves to the
-        # secret. Zero family keys delivered is the BUILT-IN fleet, decided
-        # by the script, not an error here.
+        # secret. Zero family keys delivered is LOUD RED at the script's
+        # resolve step (the enumeration is the config, owner ruling
+        # 2026-12-10), not an error here. The final underscore group of a
+        # key is the aspect, so a NAME equal to an aspect word parses but
+        # stutters — legal, poor style; name destinations after registries.
         if: forgejo.event_name != 'pull_request' && (vars.ROLE == null || contains(vars.ROLE, 'prod')) && needs.detect-changes.outputs.changed-containers != '["none"]'
         env:
           VARS_JSON: ${{ toJSON(vars) }}
@@ -424,15 +432,16 @@ jobs:
         env:
           PUSH_CONTAINER_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
           PUSH_CONTAINER_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
-        # The fleet decision (owner ruling 2026-12-09): the script enumerates
-        # PUSH_CONTAINER_<NAME>_* out of the filter's pairs file, validates
-        # the whole fleet collect-all BEFORE any work (half-config is RED
-        # naming every offender, mirror's law), announces each leg's
-        # enabled/disabled state and the mode, and dies RED on a delivered
-        # fleet with zero enabled destinations (an unreceived build earns no
-        # ledger credit). Zero names delivered => the BUILT-IN ghcr+forge
-        # pair, the lane byte-identical to the pre-ruling shape. The guard
-        # class rides the release fire set byte-equal to the other steps:
+        # The fleet decision (owner rulings 2026-12-09/10): the script
+        # enumerates PUSH_CONTAINER_<NAME>_* out of the filter's pairs file,
+        # validates the whole fleet collect-all BEFORE any work
+        # (half-config is RED naming every offender, mirror's law),
+        # announces each leg's enabled/disabled state and the totals, and
+        # dies RED on zero delivered names or a delivered fleet with zero
+        # enabled destinations (an unreceived build earns no ledger credit).
+        # Zero names is LOUD RED (owner ruling 2026-12-10 retired the
+        # built-in pair — the enumeration IS the config). The guard class
+        # rides the release fire set byte-equal to the other steps:
         # a PR, dev-role or sentinel fire has no destinations to resolve.
         run: |
           set -euo pipefail
@@ -444,20 +453,21 @@ jobs:
           PUSH_CONTAINER_PAIRS_FILE: ${{ runner.temp }}/container-pairs.json
           PUSH_CONTAINER_FLEET_FILE: ${{ runner.temp }}/container-fleet.json
           PUSH_CONTAINER_FREE_FILE: ${{ runner.temp }}/container-free.json
-          BUILTIN_GH_TOKEN: ${{ secrets.PUSH_TOKEN_GH }}
-          BUILTIN_FG_TOKEN: ${{ secrets.FORGE_PUSH_TOKEN }}
           NMAP_JSON: ${{ needs.detect-changes.outputs.nmap }}
           CELL: ${{ matrix.container }}
-        # The collision belt (D69), now fleet-shaped: registries are CHECKED,
-        # not read — per ENABLED destination the script docker-logs-in and
-        # walks the calendar line from the ledger N while manifests exist,
+        # The collision belt (D69), fleet-shaped: registries are CHECKED,
+        # not read — per ENABLED destination the script docker-logs-in (the
+        # credential reads the pairs file, no destination token is a step
+        # env, owner ruling 2026-12-10) and walks the calendar line from
+        # the ledger N while manifests exist,
         # bounded at 50 advances, the terminal 404 the free N, an unexpected
         # HTTP code fatal (a credential or visibility problem dies loud, never
-        # a belt that silently never walks). The ghcr-class bearer dance keeps
+        # a belt that silently never walks). The bearer-class auth dance keeps
         # its token-endpoint nesting and empty-token guard (auth=bearer); the
-        # forge-class leg walks with basic auth; both write no argv and echo
-        # no values. The per-destination free N lands in the free-N map the
-        # build step unions — every walk finishes before the first push.
+        # basic-class leg walks with -u user:token HEADs; both write no argv
+        # and echo no values. The per-destination free N lands in the free-N
+        # map the build step unions — every walk finishes before the first
+        # push.
         run: |
           set -euo pipefail
           bash scripts/container-push-fleet.sh belt
@@ -526,12 +536,11 @@ jobs:
             cache_flags=(--cache-from "$probe_base/$CELL:main" --build-arg BUILDKIT_INLINE_CACHE=1)
           fi
           docker build "${cache_flags[@]}" "${build_args[@]}" "containers/${{ matrix.container }}"
-          # The push is the fleet fan-out (owner ruling 2026-12-09): the
-          # script walks the ENABLED destinations in fleet order (built-in:
-          # ghcr first, the half-failure gap stays on the unpinned forge
-          # line; enumerated: alphabetical by name, the gap landing on the
-          # LAST destination), attempts every destination even after one
-          # refuses (attempt-ALL then aggregate-red, mirror's posture — a
+          # The push is the fleet fan-out (owner rulings 2026-12-09/10): the
+          # script walks the ENABLED destinations in fleet order
+          # (alphabetical by name, the half-failure gap landing on the
+          # LAST-pushed destination), attempts every destination even after
+          # one refuses (attempt-ALL then aggregate-red, mirror's posture — a
           # dead destination never strands the others' ship), announces
           # dest=/result= per leg plus the summary line, and exits nonzero
           # if any leg refused — so the mint below never runs on an

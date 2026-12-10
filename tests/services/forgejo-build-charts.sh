@@ -12,9 +12,10 @@
 # not fire unconfigured, the opposite polarity of build-containers.yaml's
 # deliberate widen), the bump leg being a single-writer idempotent
 # fast-forward-only loop (concurrency is best-effort; the loop is the safety
-# property), the per-direction credential topology (PUSH_TOKEN_GH serves the
-# GitHub release leg only; the instance package push rides the shipped
-# FORGE_PUSH_TOKEN human-PAT with the cosmetic "forge:" username and the
+# property), the credential topology (enumeration-only since owner ruling
+# 2026-12-10: NO destination credential binds on any step — every leg reads
+# its PUSH_CHART_<NAME>_TOKEN from the pairs file inside the fleet script;
+# the instance package push keeps the cosmetic "forge:" username and the
 # literal lowercase curatedforest namespace — the Actions job token cannot
 # write packages, and the retired PUSH_TOKEN_FJ/FJ_PACKAGE_USER pair must
 # never re-enter as a binding), the output-write compat idiom
@@ -322,9 +323,8 @@
 # push destinations became DATA. A toJSON(vars)+toJSON(secrets) filter step
 # (the push-mirrors.yaml byte-shape) selects the PUSH_CHART_<NAME>_* family
 # into a 0600 pairs file and scripts/chart-push-fleet.sh owns resolve
-# (enumeration + collect-all validation + built-in fallback: GitHub on the
-# proven PUSH_URL/CR_TOKEN slots + the instance registry on FORGE_PUSH_TOKEN),
-# prep (per-github-destination credential-slot remote + --no-tags tracking
+# (enumeration + collect-all validation), prep (per-github-destination
+# credential-slot remote + --no-tags tracking
 # fetch), github (attempt-ALL upload/index legs) and registry (the package-API
 # legs). The scans follow the subject, not the id: t8's credential
 # containment keeps the step-level roster (the prep step supersedes the
@@ -334,9 +334,10 @@
 # / TOTAL 46->49 and joins the two fleet scripts to the script-line inventory; t46/t60 stage the resolve verb before Derive (the credited set over zero
 # enabled destinations dies LOUD at Derive — the publisher alone cannot know
 # whether anything was credited). NEW t63 executes the enumerator against
-# fixture pairs files. Zero-config promise: no PUSH_CHART_* names on the
-# instance leaves the publisher byte-equivalent to the pre-ruling
-# GitHub+registry pair.
+# fixture pairs files. FLEET LAW (owner ruling 2026-12-10): the enumeration
+# IS the config — zero names is LOUD RED, never a synthesis; the 2026-12-09
+# BUILT-IN pair (GitHub on PUSH_URL/CR_TOKEN + the registry on
+# FORGE_PKG_TOKEN) and those step-env channels are retired by that ruling.
 #
 # Run from anywhere in the worktree:
 #   bash tests/services/forgejo-build-charts.sh
@@ -740,39 +741,42 @@ def step_env(part):
     return {}
 
 
-# Fleet era (2026-12-09): the remote add/fetch pair moved into the
-# 'Prepare the GitHub destination remotes' step (scripts/chart-push-fleet.sh
-# prep drives it per enabled github destination; the built-in leg keeps the
-# proven CR_TOKEN + PUSH_URL slots).
+# Fleet era, enumeration-only (owner rulings 2026-12-09/10): the remote
+# add/fetch pair moved into the 'Prepare the GitHub destination remotes'
+# step (scripts/chart-push-fleet.sh prep drives it per enabled github
+# destination); since 2026-12-10 NO credential binds on any publisher step
+# — every leg's token rides the pairs file.
 gh_fetch = step_env('Prepare the GitHub destination remotes')
 gh_pub = step_env('Check locks, heal on demand, package, publish')
 fj_push = step_env('Push packages to the instance')
 need(gh_fetch and gh_pub and fj_push,
      f'the publisher step roster drifted ({sorted(steps)}) — t8 addresses the GitHub legs and the instance leg by name')
 
-# PUSH_TOKEN_GH: bound step-level on exactly the two GitHub-side steps,
-# referenced nowhere else (the instance step env must not see it, and no
-# other job may read a GitHub credential).
-need(count('secrets.PUSH_TOKEN_GH') == 2,
-     f'secrets.PUSH_TOKEN_GH occurs {count("secrets.PUSH_TOKEN_GH")} times file-wide, expected exactly 2 (the gh-pages fetch step + the GitHub publish step — the merged publisher\'s two GitHub-side bindings, owner ruling 2026-12-06)')
-need('secrets.PUSH_TOKEN_GH' in str(gh_fetch.get('CR_TOKEN', '')) and 'secrets.PUSH_TOKEN_GH' in str(gh_pub.get('CR_TOKEN', '')),
-     'a GitHub-side publisher step lost its step-level CR_TOKEN binding (gh-pages fetch / cr upload+index)')
-need('PUSH_TOKEN_GH' not in str(fj_push),
-     'the instance registry step env reads PUSH_TOKEN_GH — cross-forge identities must not mix even inside the merged job (the containment half of the 2026-12-06 ruling)')
+# The retired channels: secrets.PUSH_TOKEN_GH / vars.PUSH_URL_GH /
+# secrets.FORGE_PUSH_TOKEN occur ZERO times file-wide — the built-in pair's
+# step-env channels died with the built-in pair (owner ruling 2026-12-10:
+# the enumeration is the config; the owner deleted the GitHub-side secret).
+need(count('secrets.PUSH_TOKEN_GH') == 0,
+     f'secrets.PUSH_TOKEN_GH occurs {count("secrets.PUSH_TOKEN_GH")} times file-wide, expected ZERO — the built-in github leg and its channel are retired (2026-12-10); a reappearing binding is a resurrected destination the owner deleted')
+need(count('vars.PUSH_URL_GH') == 0,
+     f'vars.PUSH_URL_GH occurs {count("vars.PUSH_URL_GH")} times file-wide, expected ZERO — the gh-pages remote URL is fleet data now (each github leg composes https://<host>/<owner>/<repo>.git from its own keys)')
+need(count('secrets.FORGE_PUSH_TOKEN') == 0,
+     f'secrets.FORGE_PUSH_TOKEN occurs {count("secrets.FORGE_PUSH_TOKEN")} times file-wide, expected ZERO — the chart lane carries no step-bound instance PAT; the helm legs read PUSH_CHART_<NAME>_TOKEN from the pairs file (2026-12-10)')
 
-# PUSH_URL_GH: one binding (the fetch step — the remote URL is written once
-# into .git/config and reused by cr index).
-need(count('vars.PUSH_URL_GH') == 1 and 'PUSH_URL' in gh_fetch and 'PUSH_URL' not in gh_pub and 'PUSH_URL' not in fj_push,
-     'PUSH_URL_GH is not bound exactly once on the gh-pages fetch step — the credential-slot remote is added in setup and cr reads it from the repo config, no other step needs the URL')
-
-# FORGE_PUSH_TOKEN: the instance PAT rides exactly the registry step.
-need(count('secrets.FORGE_PUSH_TOKEN') == 1 and 'FORGE_PUSH_TOKEN' in str(fj_push.get('FORGE_PKG_TOKEN', '')),
-     f'secrets.FORGE_PUSH_TOKEN is not bound exactly once on the instance registry step (occurrences: {count("secrets.FORGE_PUSH_TOKEN")}) — the shipped cf-6 PAT stays the sole instance package credential, step-level (D31 + owner ruling 2026-12-06 containment)')
-for other_name, other in steps.items():
-    if 'Push packages' in other_name:
-        continue
-    need('FORGE_PUSH_TOKEN' not in str(other.get('env') or {}),
-         f'{other_name!r} env reads FORGE_PUSH_TOKEN — the instance PAT belongs to the registry step alone')
+# The pairs-file bindings ARE the credential surface now: resolve, prep,
+# the github leg and the registry leg each carry PAIRS+FLEET file env, and
+# no step env carries a credential-shaped key.
+for sname, senv in steps.items():
+    keys = set((senv or {}).keys())
+    need(not [k for k in keys if k in ('CR_TOKEN', 'PUSH_URL', 'FORGE_PKG_TOKEN', 'GITHUB_TOKEN')],
+         f'{sname!r} binds a retired credential env key {sorted(keys & {"CR_TOKEN", "PUSH_URL", "FORGE_PKG_TOKEN", "GITHUB_TOKEN"})} — enumeration-only fleet: tokens never enter a step env (owner ruling 2026-12-10)')
+for part in ('resolve chart pairs', 'Resolve push destinations', 'Prepare the GitHub',
+             'Check locks', 'Push packages'):
+    senv = step_env(part)
+    need('PUSH_CHART_PAIRS_FILE' in senv or part == 'resolve chart pairs',
+         f'the {part!r} step lost its PUSH_CHART_PAIRS_FILE binding (the pairs file is the lane\'s credential surface; the filter step is the pairs file\'s WRITER and carries the dumps instead)')
+need('toJSON(vars)' in raw and 'toJSON(secrets)' in raw,
+     'the pairs filter (toJSON bridge) left the publish job — without it the enumeration has no input and every leg dies RED')
 
 # Retired bindings may not re-enter: a comment MAY name them to explain the
 # retirement, but no secrets./vars. reference to the dead pair is allowed.
@@ -794,7 +798,7 @@ users = re.findall(r'--user\s+"([^"]*)"', fp_runs)
 need(users, 'the publisher curls carry no --user basic-auth pair — the push needs the token bound as "forge:$TOKEN"')
 for u in users:
     need(re.fullmatch(r'forge:\$\{?(tok|FORGE_PKG_TOKEN)\}?', u),
-         f'publisher --user value {u!r}, expected the literal cosmetic "forge:" paired with the token variable (the built-in leg\'s FORGE_PKG_TOKEN step env or the pairs-file value the script resolves into $tok — the username half carries no secret either way, D31 carrier)')
+         f'publisher --user value {u!r}, expected the literal cosmetic "forge:" paired with the token variable the script resolves from the pairs file into $tok (the username half carries no secret either way, D31 carrier)')
 # The automatic job token stays OFF the package legs: its permission check is
 # an unimplemented upstream TODO, so a package push with it 401s (V-2).
 fj_body = str((steps.get('Push packages to the instance Helm registry') or {}).get('run', ''))
@@ -815,7 +819,7 @@ PY
 then
   fail "t8: see the t8 detail above"
 fi
-ok "t8: the merged publisher holds both destination credentials per owner ruling 2026-12-06 (D22 supersession recorded) with step-level containment — job-level env absent, PUSH_TOKEN_GH exactly twice (destination-remotes prep + GitHub publish), PUSH_URL_GH once on the prep step, FORGE_PUSH_TOKEN once on the registry step and on no other step; the fleet script pairs --user forge: with the resolved token; retired FJ bindings banned; no auto-token on the registry leg; no reserved-prefix key, no URL literal"
+ok "t8: the merged publisher binds NO destination credential — enumeration-only fleet (owner ruling 2026-12-10): secrets.PUSH_TOKEN_GH / vars.PUSH_URL_GH / secrets.FORGE_PUSH_TOKEN occur ZERO times file-wide, no step env carries a retired credential key, every leg reads its PUSH_CHART_<NAME>_TOKEN from the pairs file (the toJSON filter is the credential surface); the D22-supersession record (2026-12-06) stands, taken to its total form; the fleet script pairs --user forge: with the resolved token; retired FJ bindings banned; no auto-token on the registry leg; no reserved-prefix key, no URL literal"
 
 # --- t9: merged-publisher needs + explicit GitHub identity (AC8/AC9; merge 2026-12-06) ---
 if ! python3 - "$WF" <<'PY'
@@ -851,24 +855,26 @@ need(pub.get('name') == 'publish charts',
      f"publish.name is {pub.get('name')!r}, expected the display row 'publish charts' (D31 expansion display rows, owner ruling 2026-12-06)")
 
 pub_dump = yaml.dump(pub)
-# The GITHUB_REPOSITORY owner trap: on the prod instance the forge context is
-# CuratedForest/... — cr must be pointed at the explicit GitHub literals.
+# The GITHUB_REPOSITORY owner trap: on the prod instance the forge context
+# is CuratedForest/... — since owner ruling 2026-12-10 the cr legs take
+# owner/repo from the ENUMERATED fleet keys, so the publisher must read
+# neither the forge context NOR carry repo-identity literals of its own.
 need('github.repository_owner' not in pub_dump and 'github.repository' not in pub_dump,
-     'the publisher reads forge-context repository identity — owner/repo must be the explicit OwnYourIO/SpencersLab literals')
-need('OwnYourIO' in pub_dump and 'SpencersLab' in pub_dump,
-     'the publisher lacks the explicit OwnYourIO/SpencersLab literals')
+     'the publisher reads forge-context repository identity — owner/repo is fleet data (PUSH_CHART_<NAME>_OWNER/REPO), never the checkout context')
+need('OwnYourIO' not in pub_dump and 'SpencersLab' not in pub_dump,
+     'the publisher carries repo-identity literals — the enumeration is the config (owner ruling 2026-12-10): owner/repo ride the fleet keys, nothing is baked into the workflow or its script')
 
 pub_runs = '\n'.join(str(s.get('run', '')) for s in pub.get('steps', []) if isinstance(s, dict) and 'run' in s)
 # The gh-pages push goes to the credential-slot GitHub remote (main-sync's
 # proven shape), never to the Forgejo checkout's origin. The remote add now
 # rides the setup fetch step (owner ruling 2026-12-06), before the heal.
 need('x-access-token:' in pub_runs or 'x-access-token:' in open('scripts/chart-push-fleet.sh').read(),
-     'the publisher composes no x-access-token: credential-slot remote (the gh-pages remote must ride PUSH_URL_GH + PUSH_TOKEN, not origin — the composition moved into the fleet script prep verb on 2026-12-09, the law unchanged)')
+     'the publisher composes no x-access-token: credential-slot remote (the gh-pages remote rides each leg\'s composed https://<host>/<owner>/<repo>.git and its pairs-file token, never origin — the composition lives in the fleet script prep verb, the law unchanged)')
 PY
 then
   fail "t9: see the t9 detail above"
 fi
-ok "t9: the merged publisher needs exactly build+changes (the batched all-green publish survives the merge, owner ruling 2026-12-06), renders the display row 'publish charts', names the GitHub literals, and pushes Pages through the credential slot"
+ok "t9: the merged publisher needs exactly build+changes (the batched all-green publish survives the merge, owner ruling 2026-12-06), renders the display row 'publish charts', reads owner/repo from the fleet keys (no forge context, no repo-identity literals — owner ruling 2026-12-10), and pushes Pages through the credential slot"
 
 # --- t10: instance push target — derived host, LITERAL curatedforest (D31) ----
 if ! python3 - "$WF" <<'PY'
@@ -1384,10 +1390,10 @@ import re, sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get('jobs') or {}
 rel_runs = '\n'.join(str(s.get('run', '')) for s in (jobs.get('publish') or {}).get('steps', [])
                      if isinstance(s, dict) and 'run' in s)
-# 2026-12-09: the remote add, the tracking-ref fetch and cr index all moved
-# into the fleet script (prep + github verbs, one destination loop). The
-# ORDER law scans that executed text; the built-in leg keeps the proven
-# 'publish' remote name, which resolve stamps into the fleet entry.
+# 2026-12-09/10: the remote add, the tracking-ref fetch and cr index all
+# moved into the fleet script (prep + github verbs, one destination loop).
+# The ORDER law scans that executed text; every leg's remote is
+# publish-<name>, stamped into its fleet entry by resolve.
 rel_runs += '\n' + open('scripts/chart-push-fleet.sh').read()
 
 
@@ -1429,8 +1435,8 @@ while cmd.endswith('\\'):
     cmd += ' ' + lines[k]
 need('--remote "$remote"' in cmd,
      f'cr index does not name the destination remote ({cmd[:120]!r}) — its default remote is origin, the Forgejo checkout (the same default-origin trap the wrapper action carried)')
-need("remote='publish'" in rel_runs,
-     "the built-in github leg lost the proven 'publish' remote name — the zero-config lane must compose the same remote the inline era did")
+need('remote="publish-$name"' in rel_runs,
+     "the per-destination remote naming (publish-<name>) is gone — every enumerated github leg gets its own credential-slot remote (the built-in 'publish' remote retired with the built-in leg, owner ruling 2026-12-10)")
 PY
 then
   fail "t17: see the t17 detail above"
@@ -2761,19 +2767,25 @@ def run_step(body, credited_json, root):
         f.write('#!/bin/sh\nexit 0\n')
     for n in ('cr', 'git', 'curl', 'helm'):
         os.chmod(os.path.join(shim, n), 0o755)
-    # 2026-12-09 fleet era: the step tail hands the github legs to the fleet
-    # script; the staging carries the script, gives the fleet files a
-    # RUNNER_TEMP, and runs the resolve verb first (the separate resolve
-    # step in production — an un-resolved fleet is a die-2 by design).
+    # Fleet era, enumeration-only (owner rulings 2026-12-09/10): the step
+    # tail hands the github legs to the fleet script; the staging carries the
+    # script, gives the fleet files a RUNNER_TEMP, writes a one-helm-
+    # destination fixture pairs file (zero names is resolve-RED since
+    # 2026-12-10 — the chain needs an enumerated fleet; an empty github
+    # leg set is a legal no-op pass), and runs the resolve verb first (the
+    # separate resolve step in production — an un-resolved fleet is a die-2
+    # by design).
     os.makedirs(os.path.join(sb, 'scripts'))
     shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
     e = os.environ.copy()
     e['PATH'] = shim + os.pathsep + e['PATH']
     e['CREDITED_JSON'] = credited_json
-    e['CR_TOKEN'] = 'dummy-token'
-    e['PUSH_URL'] = 'https://example.invalid'
     e['RUNNER_TEMP'] = sb
     e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e['PUSH_CHART_PAIRS_FILE'] = os.path.join(sb, 'chart-pairs.json')
+    with open(os.path.join(sb, 'chart-pairs.json'), 'w') as f:
+        f.write('{"PUSH_CHART_FORGE_TYPE": "helm", "PUSH_CHART_FORGE_REGISTRY": "forge", '
+                '"PUSH_CHART_FORGE_TOKEN": "dummy"}')
     e['DEBUG'] = ''  # the platform renders an unset repo variable as empty; a missing env would die under set -u
     subprocess.run(['bash', '-c', 'bash scripts/chart-push-fleet.sh resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
     r = subprocess.run(['bash', '-c', body], cwd=sb, capture_output=True, text=True, env=e, timeout=120)
@@ -2882,9 +2894,9 @@ need('already in the instance registry' in push, 'the instance registry block lo
 # AC2: the gh-pages cr index --push sequence stays (content-scoped lookup:
 # the publish step name re-homed twice since — 'Heal locks…' to 'Check
 # locks, heal on demand, package, publish…' — 'cr index' is the stable key).
-# 2026-12-09: the cr invocation pair lives in the fleet script's github
-# verb (per destination); --remote takes the resolved remote name whose
-# built-in value is the proven 'publish' (pinned in t17).
+# 2026-12-09/10: the cr invocation pair lives in the fleet script's github
+# verb (per destination); --remote takes the resolved remote name, always
+# publish-<name> (pinned in t17).
 rel = open('scripts/chart-push-fleet.sh').read()
 m = [l for l in rel.splitlines() if 'cr index' in l and not l.strip().startswith('#')]
 need(any('--push' in l and '--remote "$remote"' in l for l in m),
@@ -3661,8 +3673,6 @@ def run(text, sb, debug):
     e['PATH'] = os.path.join(sb, 'shim') + os.pathsep + e['PATH']
     e['GITHUB_WORKSPACE'] = sb
     e['FORGEJO_WORKSPACE'] = sb
-    e['CR_TOKEN'] = 'dummy-token'
-    e['PUSH_URL'] = 'https://example.invalid'
     e['CREDITED_JSON'] = '["a", "b"]'
     if debug:
         e['DEBUG'] = 'true'
@@ -4104,13 +4114,19 @@ def run_step(body, sb, event_sha):
     e = os.environ.copy()
     e['EVENT_SHA'] = event_sha
     e['GITHUB_OUTPUT'] = out
-    # 2026-12-09 fleet era: the credited verdict is cross-checked against the
-    # resolved destination fleet (a credited set over zero enabled
-    # destinations dies LOUD); the staging resolves the built-in pair the
-    # same way the job's resolve step does before Derive fires.
+    # Fleet era, enumeration-only (owner rulings 2026-12-09/10): the
+    # credited verdict is cross-checked against the resolved destination
+    # fleet (a credited set over zero enabled destinations dies LOUD); the
+    # staging writes a one-helm-destination fixture pairs file (zero names
+    # is resolve-RED since 2026-12-10) and resolves it the same way the
+    # job's resolve step does before Derive fires.
     e['RUNNER_TEMP'] = sb
     e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e['PUSH_CHART_PAIRS_FILE'] = os.path.join(sb, 'chart-pairs.json')
     e['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    with open(e['PUSH_CHART_PAIRS_FILE'], 'w') as f:
+        json.dump({'PUSH_CHART_FORGE_TYPE': 'helm', 'PUSH_CHART_FORGE_REGISTRY': 'forge',
+                   'PUSH_CHART_FORGE_TOKEN': 'dummy'}, f)
     os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
     shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
     subprocess.run(['bash', '-c', 'bash scripts/chart-push-fleet.sh resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
@@ -5397,9 +5413,9 @@ idx_cfg = names.index('Configure Git')
 idx_pub = [i for i, n in enumerate(names) if 'Check locks, heal on demand, package, publish' in n]
 need(len(idx_pub) == 1 and idx_cfg < idx_pub[0],
      f'Configure Git sits at {idx_cfg}, the publish step at {idx_pub} — the identity must be set BEFORE the leg whose cr index commits')
-need(bool(re.search(r'\$\{\{\s*secrets\.PUSH_TOKEN_GH\s*\}\}',
+need(bool(re.search(r'toJSON\(secrets\)',
                      yaml.dump(jobs.get('publish') or {}))),
-     'publish lost its CR_TOKEN binding — the Configure Git comment rides the same job; harness guard against a clobbered header (D16: the only GitHub-side credential of this workflow)')
+     'publish lost its pairs filter (the toJSON bridge) — enumeration-only fleet: the filter step is this lane\'s whole credential surface (owner ruling 2026-12-10); harness guard against a clobbered publish job')
 credit = step_by_name('build', 'Credit')
 need(credit is not None and 'git config user.name' in str(credit.get('run', '')),
      'the build cell credit step no longer configures a git identity — the bump commits (the lane writes to main from there) need it too')
@@ -5485,9 +5501,9 @@ def need(cond, msg):
 
 
 raw = open(sys.argv[1]).read()
-# 2026-12-09: the tracking-ref fetch rides the fleet script's prep verb
-# (per-destination; the built-in remote name is 'publish', the enumerated
-# ones are publish-<name>); the LOGSPAM --no-tags law scans executed text.
+# 2026-12-09/10: the tracking-ref fetch rides the fleet script's prep verb
+# (per-destination, every remote is publish-<name>); the LOGSPAM --no-tags
+# law scans executed text.
 fetches = re.findall(r'git fetch[^\n]*refs/heads/gh-pages:refs/remotes/(?:publish|\$remote)/gh-pages[^\n]*',
                      raw + open('scripts/chart-push-fleet.sh').read())
 need(len(fetches) == 1,
@@ -5558,8 +5574,6 @@ def make_sandbox(root, label, dying_leg, marker):
 def run(block, sb):
     e = os.environ.copy()
     e['PATH'] = os.path.join(sb, 'shim') + os.pathsep + e['PATH']
-    e['CR_TOKEN'] = 'dummy-token'
-    e['PUSH_URL'] = 'https://example.invalid'
     e['CREDITED_JSON'] = '["a", "b"]'
     e['DEBUG'] = ''
     e['GITHUB_OUTPUT'] = os.path.join(sb, 'out.txt')
@@ -5568,19 +5582,21 @@ def run(block, sb):
 
 root = tempfile.mkdtemp(prefix='forgejo-t59-')
 def run_fleet(sb, verb):
-    # Fleet era (2026-12-09): upload/index are the chart-push-fleet github
-    # verb's captured legs — the run-556 posture (red AND loud, captured
-    # death echoed, no calm summary on a refusal) now lives in the script,
-    # so the belt executes resolve|<verb> with a dying stub cr.
+    # Fleet era, enumeration-only (owner rulings 2026-12-09/10): upload/index
+    # are the chart-push-fleet github verb's captured legs — the run-556
+    # posture (red AND loud, captured death echoed, no calm summary on a
+    # refusal) now lives in the script, so the belt executes resolve|<verb>
+    # over a fixture-enumerated github fleet with a dying stub cr.
     shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'chart-push-fleet.sh'))
     e = os.environ.copy()
     e['PATH'] = os.path.join(sb, 'shim') + os.pathsep + e['PATH']
-    e['CR_TOKEN'] = 'dummy-token'
-    e['PUSH_URL'] = 'https://example.invalid'
     e['RUNNER_TEMP'] = sb
     e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
-    e['PUSH_CHART_PAIRS_FILE'] = ''
+    e['PUSH_CHART_PAIRS_FILE'] = os.path.join(sb, 'chart-pairs.json')
     e['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    with open(e['PUSH_CHART_PAIRS_FILE'], 'w') as f:
+        f.write('{"PUSH_CHART_GH_TYPE": "github", "PUSH_CHART_GH_OWNER": "o", '
+                '"PUSH_CHART_GH_REPO": "r", "PUSH_CHART_GH_TOKEN": "dummy"}')
     r1 = subprocess.run(['bash', 'chart-push-fleet.sh', 'resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
     if r1.returncode != 0:
         return r1
@@ -5719,12 +5735,20 @@ try:
     e = os.environ.copy()
     e['EVENT_SHA'] = event_sha
     e['GITHUB_OUTPUT'] = outf
-    # 2026-12-09 fleet era: Derive cross-checks the credited set against the
-    # resolved fleet; the chain staging resolves the built-in pair first,
-    # exactly as the merged job's step order does.
+    # Fleet era, enumeration-only (owner rulings 2026-12-09/10): Derive
+    # cross-checks the credited set against the resolved fleet; the chain
+    # resolves a fixture-enumerated fleet first (a github leg + the forge
+    # helm leg — zero names is resolve-RED since 2026-12-10), exactly as
+    # the merged job's step order does.
     e['RUNNER_TEMP'] = sb
     e['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e['PUSH_CHART_PAIRS_FILE'] = os.path.join(sb, 'chart-pairs.json')
     e['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
+    with open(e['PUSH_CHART_PAIRS_FILE'], 'w') as f:
+        json.dump({'PUSH_CHART_FG_TYPE': 'helm', 'PUSH_CHART_FG_REGISTRY': 'forge',
+                   'PUSH_CHART_FG_TOKEN': 'dummy',
+                   'PUSH_CHART_GH_TYPE': 'github', 'PUSH_CHART_GH_OWNER': 'o',
+                   'PUSH_CHART_GH_REPO': 'r', 'PUSH_CHART_GH_TOKEN': 'dummy'}, f)
     os.makedirs(os.path.join(sb, 'scripts'), exist_ok=True)
     shutil.copy(os.path.join(os.getcwd(), 'scripts', 'chart-push-fleet.sh'), os.path.join(sb, 'scripts'))
     rres = subprocess.run(['bash', os.path.join(sb, 'scripts', 'chart-push-fleet.sh'), 'resolve'], cwd=sb, capture_output=True, text=True, env=e, timeout=60)
@@ -5780,13 +5804,14 @@ try:
     e2 = os.environ.copy()
     e2['PATH'] = shim + os.pathsep + e2['PATH']
     e2['CREDITED_JSON'] = credited_json
-    e2['CR_TOKEN'] = 'dummy'
     e2['DEBUG'] = ''
-    # 2026-12-09: the block tail hands the github legs to the fleet script;
-    # the chain resolved the built-in fleet above (same sb) — point the
-    # script at it (the workflow's step env passes the path verbatim).
+    # 2026-12-10: the block tail hands the github legs to the fleet script;
+    # the chain resolved the fixture fleet above (same sb) — point the
+    # script at the pairs file and fleet it wrote (the workflow's step env
+    # passes these paths verbatim).
     e2['RUNNER_TEMP'] = sb
     e2['GITHUB_SERVER_URL'] = 'https://forge.invalid'
+    e2['PUSH_CHART_PAIRS_FILE'] = os.path.join(sb, 'chart-pairs.json')
     e2['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     # (2) GitHub block: package exactly once per credited chart
     r = subprocess.run(['bash', '-c', normalize(gh)], cwd=sb, capture_output=True, text=True, env=e2, timeout=120)
@@ -5809,11 +5834,12 @@ try:
         open(f_, 'w').close()
     e3 = os.environ.copy()
     e3['PATH'] = shim + os.pathsep + e3['PATH']
-    e3['FORGE_PKG_TOKEN'] = 'dummy'
     e3['GITHUB_SERVER_URL'] = 'https://example.invalid'
-    # 2026-12-09: the registry step body is the fleet script's registry verb
-    # over the chain's resolved built-in fleet (same sb as derive).
+    # 2026-12-10: the registry step body is the fleet script's registry verb
+    # over the chain's fixture fleet (same sb as derive); each helm leg reads
+    # its token from the pairs file at call time — the verb needs the file.
     e3['RUNNER_TEMP'] = sb
+    e3['PUSH_CHART_PAIRS_FILE'] = os.path.join(sb, 'chart-pairs.json')
     e3['PUSH_CHART_FLEET_FILE'] = os.path.join(sb, 'chart-fleet.json')
     e3.pop('STUB_INDEX', None)
     r = subprocess.run(['bash', '-c', normalize(reg)], cwd=sb, capture_output=True, text=True, env=e3, timeout=60)
@@ -6100,10 +6126,11 @@ ok "t62: the cr-package retry belt executed four cases — lock-flavored death h
 
 # --- t63: the PUSH_CHART_<NAME>_* fleet enumerator EXECUTED (2026-12-09 mirror parity) ---
 # The chart lane's destinations are data: scripts/chart-push-fleet.sh resolve
-# is the contract surface. Zero names is the built-in pair (the byte-
-# compatibility promise: GitHub OwnYourIO/SpencersLab on the publish remote +
-# the instance registry on the forge form); once ANY name arrives the
-# enumeration IS the set; TYPE is mandatory because the two protocols
+# is the contract surface. Zero names is LOUD RED naming the namespace (the
+# enumeration is the config — owner ruling 2026-12-10 retired the built-in
+# pair and its PUSH_URL/CR_TOKEN/FORGE_PKG_TOKEN channels; the lab's fleet
+# is the one forge-form helm destination); the delivered names ARE the set;
+# TYPE is mandatory because the two protocols
 # genuinely differ (cr/GitHub-Pages vs the Forgejo package API); half-config
 # is collect-all RED; DISABLED is bare-true; zero-enabled is resolve's
 # GREEN announcement plus the workflow's Derive RED (the publisher alone
@@ -6144,23 +6171,37 @@ def runr(pairs_json):
     return r, fleet
 
 
-# A: no pairs file => built-in pair, GitHub first (the pre-ruling order),
-# proven channels and the 'publish' remote name.
+# A: no pairs file => LOUD RED naming the namespace (the enumeration is the
+# config — owner ruling 2026-12-10 retired the built-in pair and its
+# channels; nothing is synthesized).
 r, fl = runr(None)
-check(r.returncode == 0 and 'mode=builtin' in r.stdout and fl is not None
-      and [e['name'] for e in fl] == ['github', 'registry']
-      and fl[0]['type'] == 'github' and fl[0]['remote'] == 'publish'
-      and fl[0]['owner'] == 'OwnYourIO' and fl[0]['repo'] == 'SpencersLab' and fl[0]['cred'] == 'builtin'
-      and fl[1]['type'] == 'helm' and fl[1]['url'] == 'https://forge.invalid'
-      and fl[1]['ns'] == 'curatedforest' and fl[1]['apirepo'] == 'charts' and fl[1]['cred'] == 'builtin',
-      't63a-builtin', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
+check(r.returncode == 2 and 'no destinations configured' in r.stderr and fl is None,
+      't63a-zeronames', f'rc={r.returncode} out={r.stdout.strip()!r} err={r.stderr.strip()!r} fleet={fl}')
 
-# B: one helm destination replaces the set; https two-form; defaults apply.
+# A2: pairs file with only foreign keys => same RED (foreign keys are not
+# a destination declaration).
+r, fl = runr({'FOO': 'bar', 'MIRROR_PUSH_A_TARGET': 'x'})
+check(r.returncode == 2 and 'no destinations configured' in r.stderr,
+      't63a2-foreign', f'rc={r.returncode} err={r.stderr.strip()!r}')
+
+# A3: the owner's forge-only fleet (the lab's live shape, owner ruling
+# 2026-12-10): one FORGE helm destination, the keyword REGISTRY resolved
+# from the runner URL, NAMESPACE/REPO at their defaults.
+r, fl = runr({'PUSH_CHART_FORGE_TYPE': 'helm', 'PUSH_CHART_FORGE_REGISTRY': 'forge',
+              'PUSH_CHART_FORGE_TOKEN': 't'})
+check(r.returncode == 0 and fl and [e['name'] for e in fl] == ['forge']
+      and fl[0]['type'] == 'helm' and fl[0]['url'] == 'https://forge.invalid'
+      and fl[0]['ns'] == 'curatedforest' and fl[0]['apirepo'] == 'charts'
+      and 'total=1 enabled=1' in r.stdout,
+      't63a3-forgeonly', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
+
+# B: one helm destination with an absolute URL; defaults apply; the token
+# never echoes.
 r, fl = runr({'PUSH_CHART_HELM2_TYPE': 'helm', 'PUSH_CHART_HELM2_REGISTRY': 'https://helm.example.invalid',
               'PUSH_CHART_HELM2_TOKEN': 'SECRETTOK913'})
-check(r.returncode == 0 and 'mode=enumerated' in r.stdout and fl
+check(r.returncode == 0 and fl
       and [e['name'] for e in fl] == ['helm2'] and fl[0]['url'] == 'https://helm.example.invalid'
-      and fl[0]['ns'] == 'curatedforest' and fl[0]['apirepo'] == 'charts' and fl[0]['cred'] == 'pairs'
+      and fl[0]['ns'] == 'curatedforest' and fl[0]['apirepo'] == 'charts'
       and 'SECRETTOK913' not in r.stdout + r.stderr,
       't63b-onehelm', f'rc={r.returncode} out={r.stdout.strip()!r} fleet={fl}')
 
@@ -6239,6 +6280,6 @@ PY
 then
   fail "t63: see the t63 detail above"
 fi
-ok "t63: the PUSH_CHART_<NAME>_* enumerator executed — no names = the built-in pair (github publish-remote + forge-form registry on the proven channels, byte-compatible); one name replaces the set; TYPE mandatory (github|helm), HOST/NAMESPACE/REPO defaults compose; alphabetical delivered order; bare-true DISABLED skips (TRUE enables); unknown/missing TYPE, OWNER/REPO/REGISTRY/TOKEN gaps, scheme-less helm URL and malformed segments are collect-all RED naming offenders; zero-enabled stays resolve-green (the Derive step owns that RED); values never echoed [2026-12-09 mirror parity]"
+ok "t63: the PUSH_CHART_<NAME>_* enumerator executed — zero names (missing/empty/foreign-only pairs) = LOUD RED 'no destinations configured', never a built-in synthesis (owner ruling 2026-12-10); the owner's forge-only fleet resolves the keyword URL with curatedforest/charts defaults, total=1 enabled=1; one name is the set; TYPE mandatory (github|helm), HOST/NAMESPACE/REPO defaults compose; alphabetical delivered order; bare-true DISABLED skips (TRUE enables); unknown/missing TYPE, OWNER/REPO/REGISTRY/TOKEN gaps, scheme-less helm URL and malformed segments are collect-all RED naming offenders; zero-enabled stays resolve-green (the Derive step owns that RED); values never echoed [2026-12-09 mirror parity; 2026-12-10 enumeration-only]"
 
 printf 'PASS: forgejo-build-charts checks (%d ok)\n' "$checks"

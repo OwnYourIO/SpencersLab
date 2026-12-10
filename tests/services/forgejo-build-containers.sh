@@ -314,22 +314,25 @@
 # destinations became DATA. A toJSON(vars)+toJSON(secrets) filter step (the
 # push-mirrors.yaml byte-shape) selects the PUSH_CONTAINER_<NAME>_* family
 # into a 0600 pairs file and scripts/container-push-fleet.sh owns resolve
-# (enumeration + collect-all validation + built-in fallback), belt (the
-# per-destination collision walk) and push (attempt-ALL aggregate). The
-# static-era legs follow the subject, not the id: t7 re-aims from PAT-in-
-# login-line to the contained BUILTIN_* step-env channel (zero run-body
-# interpolation); t8 pins the trio ASSEMBLED PER FLEET BASE (workflow build
-# args + script push) with the ghcr.io/ownyourio + <host>/curatedforest
-# literals moved into the script's built-in fleet; t11 reads the belt laws
-# from the script (same 50/404/fatal/token-dance tolerance set); r2 orders
-# the verbs resolve<belt<push<mint and bars belt reads in the push verb;
-# r3 moves the RD8 arm order onto the fleet list (built-in names=(ghcr
-# forge), enumerated alphabetical via sort_keys) and extends the || true
-# ban to the fleet lines. NEW leg t28 executes the enumerator against
-# fixture pairs files (built-in/one/many/disabled/bare-true/half-config
-# matrix/all-disabled/malformed/leak checks). Zero-config promise: no
-# PUSH_CONTAINER_* names on the instance leaves the lane byte-equivalent to
-# the pre-ruling ghcr+forge pair.
+# (enumeration + collect-all validation), belt (the per-destination
+# collision walk) and push (attempt-ALL aggregate). The static-era legs
+# follow the subject, not the id: t7 pins the ABSENCE of any credential
+# step-env on the release job (every destination token rides the pairs
+# file, zero run-body interpolation); t8 pins the trio ASSEMBLED PER FLEET
+# BASE (workflow build args + script push) under the strengthened
+# fleet-blind law (no base literal survives in the script at all); t11
+# reads the belt laws from the script (same 50/404/fatal/token-dance
+# tolerance set, defaults basic/login); r2 orders the verbs
+# resolve<belt<push<mint and bars belt reads in the push verb; r3 carries
+# the ordering law on the delivered order (the filter sorts keys, resolve
+# iterates jq keys, so legs run alphabetical by NAME) and extends the
+# || true ban to the fleet lines. Leg t28 executes the enumerator against
+# fixture pairs files (zero-names RED / forge-only green / one / many /
+# disabled / bare-true / half-config matrix / all-disabled / malformed /
+# leak checks). FLEET LAW (owner ruling 2026-12-10): the enumeration IS
+# the config — zero names is LOUD RED, never a synthesized built-in pair;
+# the 2026-12-09 BUILT-IN ghcr+forge fallback and its PUSH_TOKEN_GH
+# channel are retired by that ruling.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -760,15 +763,15 @@ def runs_of(job):
 
 
 ghcr, forge = hits(raw, 'PUSH_TOKEN_GH'), hits(raw, 'FORGE_PUSH_TOKEN')
-need(ghcr == 1,
-     f'secrets.PUSH_TOKEN_GH occurs {ghcr} times file-wide, expected exactly once (AC4: the release job alone logs in to ghcr)')
+need(ghcr == 0,
+     f'secrets.PUSH_TOKEN_GH occurs {ghcr} times file-wide, expected ZERO — the built-in fleet channel died with the built-in fleet (owner ruling 2026-12-10: the enumeration is the config; the secret itself is deleted)')
 # R-A (2026-11-22) retired this name fleet-wide: the instance carries no
 # GHCR_PUSH_PAT, so a mention anywhere — the credential prose included —
 # would have the file teaching a secret that does not exist.
 need(raw.count('GHCR_PUSH_PAT') == 0,
-     f'GHCR_PUSH_PAT occurs {raw.count("GHCR_PUSH_PAT")} time(s) file-wide, comments included, expected zero (the aligned ghcr login is secrets.PUSH_TOKEN_GH — the established GitHub-side PAT main-sync and release already push with)')
-need(forge == 2,
-     f'secrets.FORGE_PUSH_TOKEN occurs {forge} times file-wide, expected twice — exactly one binding per login-bearing job (build-release, build-pr), the dual-registry push credential (AC4)')
+     f'GHCR_PUSH_PAT occurs {raw.count("GHCR_PUSH_PAT")} time(s) file-wide, comments included, expected zero (a retired credential name — the file must not teach a secret that does not exist)')
+need(forge == 1,
+     f'secrets.FORGE_PUSH_TOKEN occurs {forge} times file-wide, expected exactly once — the build-pr inline login only (the release job drives the enumerated fleet, whose tokens ride the pairs file, never a step binding; owner ruling 2026-12-10)')
 
 
 def step_env_refs(job):
@@ -785,25 +788,24 @@ def step_env_refs(job):
     return n, keys
 
 
-# Fleet era (owner ruling 2026-12-09): the release job's PATs no longer sit
-# inline in a docker-login line — the logins live in the fleet script, and
-# the credentials reach it ONLY through step-level env bindings named
-# BUILTIN_* on the belt step (the step whose body calls
-# container-push-fleet.sh belt). The containment intent is stricter than the
-# retired line check: zero secret interpolation reaches any run body of the
-# job (values never enter argv), and no other step of the job sees them.
+# Fleet era, enumeration-only (owner rulings 2026-12-09/10): the release
+# job's logins live in the fleet script and EVERY credential reaches it
+# through the pairs file — no step env of the job binds any PAT. The
+# containment is stricter than the retired BUILTIN_* channel the 2026-12-09
+# era carried: zero secret interpolation reaches any run body (values never
+# enter argv) and no step env names a credential at all.
 rel_n, rel_keys = step_env_refs('build-release')
-need(rel_n == 2 and rel_keys == {'BUILTIN_GH_TOKEN', 'BUILTIN_FG_TOKEN'},
-     f'build-release binds push PATs on {rel_n} env key(s) {sorted(rel_keys)}, expected exactly BUILTIN_GH_TOKEN + BUILTIN_FG_TOKEN (the built-in fleet channel; an enumerated destination reads its token from the pairs file, never a step env)')
+need(rel_n == 0 and not rel_keys,
+     f'build-release binds push PATs on {rel_n} env key(s) {sorted(rel_keys)}, expected ZERO (enumeration-only fleet: every destination reads its PUSH_CONTAINER_<NAME>_TOKEN from the pairs file, never a step env)')
 belt_steps = [s for s in (jobs.get('build-release') or {}).get('steps') or []
               if isinstance(s, dict) and 'container-push-fleet.sh belt' in str(s.get('run') or '')]
 need(len(belt_steps) == 1,
-     f'{len(belt_steps)} steps call container-push-fleet.sh belt, expected exactly one (the login carrier holds the BUILTIN channel)')
+     f'{len(belt_steps)} steps call container-push-fleet.sh belt, expected exactly one (the login carrier reads the pairs file only)')
 for s in belt_steps:
-    need({'BUILTIN_GH_TOKEN', 'BUILTIN_FG_TOKEN'} <= set((s.get('env') or {})),
-         'the belt step does not bind both BUILTIN_* credential channels')
+    need(not [k for k in (s.get('env') or {}) if 'TOKEN' in k.upper() or 'BUILTIN' in k.upper()],
+         'the belt step binds a credential-shaped env key — the built-in channel class is retired (owner ruling 2026-12-10); the belt reads tokens from the pairs file inside the script')
 need(hits(runs_of('build-release'), 'secrets.') == 0,
-     'a secrets.* interpolation sits in a build-release run body — the fleet script reads credentials from the env channel and the pairs file only; interpolation into a body (argv/stdin literal) is retired')
+     'a secrets.* interpolation sits in a build-release run body — the fleet script reads credentials from the pairs file only; interpolation into a body (argv/stdin literal) is retired')
 pr_text = runs_of('build-pr')
 need(hits(pr_text, 'FORGE_PUSH_TOKEN') == 1,
      f'build-pr carries {hits(pr_text, "FORGE_PUSH_TOKEN")} forge-PAT references, expected exactly one login (the PR leg stays inline: one destination, no fleet)')
@@ -828,7 +830,7 @@ PY
   then
     return 1
   fi
-  ok "t7: PUSH_TOKEN_GH once (belt-step BUILTIN channel), retired GHCR_PUSH_PAT nowhere; FORGE_PUSH_TOKEN once per login job — release contained in the env channel with zero run-body interpolation, PR on its docker-login line; script pipes credentials on stdin; automatic tokens absent [C02 AC4, 2026-12-09 fleet re-aim]"
+  ok "t7: PUSH_TOKEN_GH zero file-wide (the built-in channel retired, owner ruling 2026-12-10), GHCR_PUSH_PAT nowhere; FORGE_PUSH_TOKEN exactly once — the build-pr inline login only, the release job binds ZERO credential env keys (every fleet token rides the pairs file); zero run-body secret interpolation; script pipes credentials on stdin; automatic tokens absent [C02 AC4, 2026-12-10 enumeration-only re-aim]"
 }
 
 leg_t8() {
@@ -851,14 +853,15 @@ def runs_of(job):
                      if isinstance(s, dict) and 'run' in s)
 
 
-# C02 AC5, fleet re-aim (owner ruling 2026-12-09): the release tag arms are
-# the trio ASSEMBLED PER DESTINATION — the workflow composes image refs from
-# the fleet file's `.base` values, and the script's push verb replays the
-# same trio for every enabled destination. The per-side static-prefix and
-# push-chain-attribution machinery (ghcr.io/ownyourio + curatedforest
-# literals in the workflow body) dies with the fleet: those two bases are
-# the BUILT-IN fleet now and are pinned in the script below. What survives
-# at workflow level is the trio vocabulary, the ledger-N law and the verbs.
+# C02 AC5, fleet re-aim (owner rulings 2026-12-09/10): the release tag arms
+# are the trio ASSEMBLED PER DESTINATION — the workflow composes image refs
+# from the fleet file's `.base` values, and the script's push verb replays
+# the same trio for every enabled destination. The per-side static-prefix
+# and push-chain-attribution machinery (ghcr.io/ownyourio + curatedforest
+# literals in the workflow body) died with the fleet, and the enumeration-
+# only ruling retired the last base literals: the script is base-blind. What
+# survives at workflow level is the trio vocabulary, the ledger-N law and
+# the verbs.
 rel = runs_of('build-release')
 need(rel, 'no build-release job with run steps — the release tag arms are unpinnable (C02 splits build-and-push into build-release + build-pr)')
 need('latest' in rel, 'build-release never tags latest (D4: main builds repoint :latest on every destination)')
@@ -887,12 +890,14 @@ for verb in ('resolve', 'belt', 'push'):
          f'the release leg never drives the fleet {verb} verb — the fan-out lives in the script (mirror-push D18/cf-139 R6), the workflow carries only the verb calls')
 need('PUSH_CONTAINER_FREE_FILE' in rel and 'jq' in rel,
      'the release leg does not union the per-destination free-N map the belt step wrote — D69 belt-then-union-max must see every destination before the first push')
-# Script side: the BUILT-IN fleet is the pre-ruling pair, byte-equivalent —
-# both bases, the trio, and a push that iterates them.
-need('ghcr.io/ownyourio' in fleet,
-     'the fleet script built-in fleet carries no ghcr base (ghcr.io/ownyourio) — the zero-config promise is that a lane with no PUSH_CONTAINER_* names publishes exactly what it published before the ruling')
+# Script side: the FLEET-BLIND law, enumeration-only (owner ruling
+# 2026-12-10): the script synthesizes NOTHING — no destination base literal
+# survives in it; the forge base derives from the runner URL via the
+# keyword, and a push iterates the fleet file the owner's vars define.
+need('ghcr.io/ownyourio' not in fleet and 'OwnYourIO' not in fleet,
+     "a built-in destination base survives in the fleet script — the zero-config pair is retired (owner ruling 2026-12-10: the enumeration IS the config); the script may not carry any registry base of its own")
 need('/curatedforest' in fleet,
-     'the fleet script built-in fleet derives no forge base from the runner server URL with the lowercase curatedforest namespace (OQ-6/RD6; mirror two-form law)')
+     'the fleet script derives no forge base from the runner server URL with the lowercase curatedforest namespace (OQ-6/RD6; mirror two-form law — the keyword resolves, the literal never ships)')
 need(re.search(r'\$base/\$CELL:\$month\.\$n', fleet),
      'the script push verb composes no calendar trio member — the belt, build and push must all read the same pair (t22 executes this trio; this is its static twin)')
 need(re.search(r'\$base/\$CELL:latest', fleet) and re.search(r'\$base/\$CELL:main', fleet),
@@ -918,7 +923,7 @@ PY
   then
     return 1
   fi
-  ok "t8: build-release assembles the calendar+latest+main trio per destination from the fleet bases (build args + script push), reads the ledger N from nmap and mints via the shared helper; the built-in fleet keeps ghcr.io/ownyourio + <host>/curatedforest; build-pr is a forge-only pr- tag with sanitize+short-sha, no ghcr/rolling token and NO mint verb [C02 AC5; C26-D1/D4; 2026-12-09 fleet]"
+  ok "t8: build-release assembles the calendar+latest+main trio per destination from the fleet bases (build args + script push), reads the ledger N from nmap and mints via the shared helper; the fleet script is BASE-BLIND (no destination literal survives — owner ruling 2026-12-10) with the forge keyword deriving <host>/curatedforest from the runner URL; build-pr is a forge-only pr- tag with sanitize+short-sha, no ghcr/rolling token and NO mint verb [C02 AC5; C26-D1/D4; 2026-12-10 enumeration-only]"
 }
 
 leg_t9() {
@@ -1098,12 +1103,12 @@ for c in reads:
     need(bad is None, f'the belt read {c.strip()!r} carries {bad} — absence must arrive as an HTTP status, never a transport abort')
     need('%{http_code}' in c, f'the belt read {c.strip()!r} does not capture the HTTP code — the 404 that ends the walk must be observable')
 
-# The ghcr-class token dance survives host-derived (the built-in ghcr entry
-# rides auth=bearer with the token URL composed from the registry host —
-# https://ghcr.io/token for ghcr, per-host by construction for any future
-# bearer registry; the parser never hardcodes a token URL).
+# The bearer-class token dance survives host-derived (an enumerated leg
+# with AUTH=bearer gets its token URL composed from the registry host —
+# per-host by construction for any bearer registry; the parser never
+# hardcodes a token URL).
 need('https://$host/token' in fleet,
-     'the bearer token URL is not derived from the destination host — the token endpoint must compose from the REGISTRY (the pre-fleet https://ghcr.io/token literal is the same answer for ghcr, pinned at the built-in auth=bearer below)')
+     'the bearer token URL is not derived from the destination host — the token endpoint must compose from the REGISTRY (the pre-fleet https://ghcr.io/token literal was the same answer for its bearer registry; per-host is the general law)')
 need('401|403|404' in fleet,
      'the token-side 401/403/404 tolerance is gone — a never-pushed image answers DENIED on the token endpoint and that side must fall through un-walked, while any other code stays fatal')
 need('unexpected HTTP' in fleet,
@@ -1121,18 +1126,20 @@ need('404' in belt_body and re.search(r'\b50\b', belt_body) and 'die' in belt_bo
      'the belt walk lost a law: the 404-expectation, the bounded (50) advance and the fatal unexpected code must all stay in the walk (C26-D2)')
 need('/token' in belt_body and 'while' in belt_body,
      'the manifest walk and the token fetch no longer share one body — the bearer would be lost between them and the walk would read anonymously, answering the tolerated 401 forever')
-# The built-in pair keeps the pre-ruling auth shapes: ghcr bearer (the 401-
-# anonymous manifest endpoint), forge basic (the instance registry answers
-# -u user:token HEADs directly).
-need(re.search(r'ghcr\).*AUTH\[\$n\]="bearer"', fleet, re.S),
-     'the built-in ghcr entry lost auth=bearer — its manifest endpoint answers 401 anonymous, the belt needs the token dance (run-0 fact)')
-need(re.search(r'forge\).*AUTH\[\$n\]="basic"', fleet, re.S),
-     'the built-in forge entry lost auth=basic — the instance registry walks with the PAT pair (the cf-6 login fact)')
+# Enumeration-only defaults (owner ruling 2026-12-10 retired the built-in
+# pair): the AUTH/USER defaults machinery stays for enumerated legs —
+# default auth basic (the instance registry answers -u user:token HEADs
+# directly, the cf-6 login fact) and default user login; a bearer leg is
+# config, chosen per destination via AUTH=bearer.
+need(re.search(r'auth="\$\{AUTH\[\$name\]:-basic\}"', fleet),
+     'the enumerated default auth=basic is gone — every destination without an explicit _AUTH must walk the calendar line with the PAT pair (the cf-6 login fact)')
+need(re.search(r'user="\$\{USR\[\$name\]:-login\}"', fleet),
+     'the enumerated default user=login is gone — the identity-from-the-password fact says -u is cosmetic, but the default must stay so a leg never docker-logins with an empty user')
 PY
   then
     return 1
   fi
-  ok "t11: the belt laws live in the fleet script — no tags/list/next-n/union-max vocabulary anywhere in the lane; token + manifest reads capture the HTTP code, carry no fail-flag; the walk keeps 404-expectation, bound 50 and fatal unexpected codes; the host-derived token URL, its 401/403/404 tolerance and empty-token guard stand; built-in auth shapes ghcr=bearer forge=basic [C02 AC5; C26-D2; 2026-12-09 fleet]"
+  ok "t11: the belt laws live in the fleet script — no tags/list/next-n/union-max vocabulary anywhere in the lane; token + manifest reads capture the HTTP code, carry no fail-flag; the walk keeps 404-expectation, bound 50 and fatal unexpected codes; the host-derived token URL, its 401/403/404 tolerance and empty-token guard stand; enumerated defaults auth=basic user=login (the built-in pair's auth shapes retired, owner ruling 2026-12-10) [C02 AC5; C26-D2; 2026-12-10 enumeration-only]"
 }
 
 # --- Run -2 C01 pins (t12-t15): depth, accessors, echo, loud-failure ---------
@@ -1898,24 +1905,26 @@ def statements(text):
     return out
 
 
-# RD8 arm order in the fleet era. The per-line ghcr/forge attribution
-# machinery dies with the static legs (owner ruling 2026-12-09): the push
-# iterates the FLEET ORDER, so the order law is now a property of the fleet
-# list, not of the push lines. Built-in: names=(ghcr forge) — ghcr first,
-# the half-failure gap stays on the forge side (the newer line the pins have
-# not adopted; ghcr stays authoritative for Renovate). Enumerated: the
-# filter writes the pairs file sort_keys=True and resolve iterates jq keys
-# (sorted), so legs run in alphabetical NAME order — the header's naming-
-# is-ordering doctrine. The push verb iterates the fleet file verbatim.
-need(re.search(r'names=\(ghcr forge\)', fleet),
-     'the built-in fleet order is not ghcr-first — RD8: any half-failed run must leave the gap on the forge side, never ghcr (the zero-config lane is exactly the pre-ruling order)')
+# Fleet order in the enumeration-only era (owner ruling 2026-12-10 retired
+# the built-in pair): the push iterates the FLEET ORDER, so the order law
+# is a property of the fleet list, not of the push lines. The filter writes
+# the pairs file sort_keys=True and resolve iterates jq keys (sorted), so
+# legs run in alphabetical NAME order — the header's naming-is-ordering
+# doctrine; the half-failure gap lands on the LAST-pushed name (with the
+# lab's single FORGE destination the law is trivially satisfied, its text
+# stays for every fleet of two or more). The push verb iterates the fleet
+# file verbatim.
+need(re.search(r'die "no destinations configured', fleet),
+     'the zero-names RED died with the built-in fallback — an empty fleet must be LOUD configuration failure, never a synthesized destination set (owner ruling 2026-12-10)')
+need(re.search(r"mode=builtin|names=\(ghcr forge\)", fleet) is None,
+     'a built-in synthesis survived in the fleet script — the enumeration IS the config (owner ruling 2026-12-10); no code path may name destinations of its own')
 need('json.dump(pairs, f, sort_keys=True)' in raw,
      'the container pairs filter does not sort keys — the delivered NAME order (alphabetical) IS the leg order; a hash-order leak makes the gap side non-deterministic (mirror emit law)')
 need("jq -r 'keys[]'" in fleet,
      'resolve does not iterate the pairs keys sorted — enumeration order must equal the delivered (sorted) order, not JSON insertion order')
 push_body = fleet[fleet.index('push() {'):]
 need("jq -c '.[]' \"$fleet_file\"" in push_body,
-     'the push verb does not iterate the fleet file in order — fleet order IS leg order; sorting or reversing here breaks both the RD8 built-in law and the alphabetical delivered law')
+     'the push verb does not iterate the fleet file in order — fleet order IS leg order; sorting or reversing here breaks the alphabetical delivered law')
 # attempt-ALL then aggregate-red: a refused destination marks the run but
 # the loop keeps walking; the aggregate exit carries the red to the mint
 # gate (mint is a separate step that then never fires).
@@ -1940,7 +1949,7 @@ PY
   then
     return 1
   fi
-  ok "r3: fleet order carries the RD8 law (built-in ghcr-first, enumerated alphabetical via sorted keys, push iterates the fleet list), the push keeps attempt-ALL + aggregate exit; no || true on any login/push/derivation/mint/fleet line in the workflow or the script [C02 AC5, RD8, R2 invariant 4; 2026-12-09 fleet]"
+  ok "r3: fleet order carries the delivered-alphabetical law (zero-names RED in place of the retired built-in pair, owner ruling 2026-12-10; alphabetical via sorted keys, push iterates the fleet list), the push keeps attempt-ALL + aggregate exit; no || true on any login/push/derivation/mint/fleet line in the workflow or the script [C02 AC5, RD8, R2 invariant 4; 2026-12-10 enumeration-only]"
 }
 
 leg_r4() {
@@ -3203,15 +3212,16 @@ PY
 }
 
 leg_t28() {
-  # Enumeration battery (owner ruling 2026-12-09, mirror parity): the
+  # Enumeration battery (owner rulings 2026-12-09/10, mirror parity): the
   # PUSH_CONTAINER_<NAME>_* namespace is the lane's destination truth, so
   # the contract is executed against scripts/container-push-fleet.sh
   # resolve with fixture pairs files — the same flat full-key JSON the
-  # toJSON filter writes. Zero names is the built-in pair (the byte-
-  # compatibility promise); once ANY name arrives the enumeration IS the
-  # set; half-config is collect-all RED naming every offender; DISABLED
-  # follows the bare-true law; a fully-disabled fleet dies before the
-  # build; values never echo.
+  # toJSON filter writes. ZERO names is LOUD RED (the enumeration is the
+  # config; the 2026-12-09 built-in ghcr+forge pair is retired by owner
+  # ruling 2026-12-10 — nothing is synthesized, never); the delivered
+  # names ARE the set; half-config is collect-all RED naming every
+  # offender; DISABLED follows the bare-true law; a fully-disabled fleet
+  # dies before the build; values never echo.
   local scr="scripts/container-push-fleet.sh" fx="$TMP/t28-fx"
   [ -f "$WF" ] || { printf 'FAIL: t28: %s does not exist\n' "$WF" >&2; return 1; }
   [ -f "$scr" ] || { printf 'FAIL: t28: %s does not exist (the fleet fan-out home)\n' "$scr" >&2; return 1; }
@@ -3227,28 +3237,40 @@ leg_t28() {
     fi
     rc=0
     out=$("${args[@]}" bash "$scr" resolve 2>&1) || rc=$?
-    fleet=$(jq -c '[.[] | {n: .name, b: .base, u: .user, a: .auth, c: .cred}]' "$fx/fleet.json" 2>/dev/null || echo NULL)
+    fleet=$(jq -c '[.[] | {n: .name, b: .base, u: .user, a: .auth}]' "$fx/fleet.json" 2>/dev/null || echo NULL)
   }
   chk() { [ "$1" = 0 ] || { fails="$fails $2"; printf 't28[%s]: %s\n' "$2" "$3" >&2; }; }
 
-  # A: no pairs file at all => built-in pair, ghcr first, lane order kept.
+  # A: no pairs file at all => LOUD RED naming the namespace (the run-803
+  # class inverted: an empty fleet is a configuration failure, never a
+  # synthesized destination set).
   runr NONE
   local c=0
-  { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=builtin' \
-      && [ "$fleet" = '[{"n":"ghcr","b":"ghcr.io/ownyourio","u":"OwnYourIO","a":"bearer","c":"builtin"},{"n":"forge","b":"forge.invalid/curatedforest","u":"forge-push","a":"basic","c":"builtin"}]' ] ; } || c=1
-  chk $c t28a-builtin "rc=$rc fleet=$fleet out=$(printf '%s' "$out" | tr '\n' '|')"
+  { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'no destinations configured' \
+      && ! printf '%s' "$out" | grep -qi 'builtin\|built-in'; } || c=1
+  chk $c t28a-zeronames "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
-  # B: pairs file with only foreign keys => still built-in (foreign keys are
+  # B: pairs file with only foreign keys => still RED (foreign keys are
   # not a destination declaration).
   runr '{"FOO":"bar","MIRROR_PUSH_A_TARGET":"x"}'
-  c=0; { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=builtin'; } || c=1
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'no destinations configured'; } || c=1
   chk $c t28b-foreign "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
-  # C: one destination => the enumeration IS the set (no built-in implied).
+  # B2: the owner's forge-only fleet (the lab's live shape, owner ruling
+  # 2026-12-10): one FORGE name, the keyword base resolves from the runner
+  # URL, USER explicit, auth basic by default.
+  runr '{"PUSH_CONTAINER_FORGE_REGISTRY":"forge","PUSH_CONTAINER_FORGE_USER":"forge-push","PUSH_CONTAINER_FORGE_TOKEN":"t"}'
+  c=0
+  { [ "$rc" = 0 ] && [ "$fleet" = '[{"n":"forge","b":"forge.invalid/curatedforest","u":"forge-push","a":"basic"}]' ] \
+      && printf '%s' "$out" | grep -q 'total=1 enabled=1'; } || c=1
+  chk $c t28b2-forgeonly "rc=$rc fleet=$fleet out=$(printf '%s' "$out" | tr '\n' '|')"
+
+  # C: one foreign destination => the enumeration IS the set; USER and
+  # AUTH stay at their defaults.
   runr '{"PUSH_CONTAINER_QUAY_REGISTRY":"quay.io/acme","PUSH_CONTAINER_QUAY_TOKEN":"SECRETTOK913"}'
   c=0
-  { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=enumerated' \
-      && [ "$fleet" = '[{"n":"quay","b":"quay.io/acme","u":"login","a":"basic","c":"pairs"}]' ] \
+  { [ "$rc" = 0 ] \
+      && [ "$fleet" = '[{"n":"quay","b":"quay.io/acme","u":"login","a":"basic"}]' ] \
       && ! printf '%s' "$out" | grep -q 'SECRETTOK913'; } || c=1
   chk $c t28c-one "rc=$rc fleet=$fleet; token echoed: $(printf '%s' "$out" | grep -c SECRETTOK913)"
 
@@ -3309,10 +3331,12 @@ leg_t28() {
   runr '{"PUSH_CONTAINER_bad-name_REGISTRY":"a.example/r"}'
   c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'PUSH_CONTAINER_bad-name_REGISTRY'; } || c=1
   chk $c t28n-malformed "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
-  # A malformed key WITHOUT a value is ignored (empty residue, mirror law).
+  # A malformed key WITHOUT a value is ignored unechoed (mirror law) and
+  # the residue is zero names — the zero-names RED answers, not a
+  # synthesis (the empty-file class of case A).
   printf '%s' '{"PUSH_CONTAINER_bad-name_REGISTRY":""}' > "$fx/emptybad.json"
   runr "@$fx/emptybad.json"
-  c=0; { [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'mode=builtin'; } || c=1
+  c=0; { [ "$rc" = 2 ] && printf '%s' "$out" | grep -q 'no destinations configured'; } || c=1
   chk $c t28o-emptyresidue "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
   # P/Q: pairs-file shape REDs — non-string values, invalid JSON.
@@ -3325,7 +3349,7 @@ leg_t28() {
   chk $c t28q-brokenjson "rc=$rc out=$(printf '%s' "$out" | tr '\n' '|')"
 
   [ -z "$fails" ] || { printf 'FAIL: t28: failed cases:%s\n' "$fails" >&2; return 1; }
-  ok "t28: fleet enumeration executed — zero names = built-in ghcr+forge pair (bases, users, auth shapes byte-checked); one name replaces the set; forge two-form resolves from the runner URL; multi-word names hyphenate into alphabetical leg order; bare-true DISABLED skips (TRUE enables); half-config/scheme/AUTH/malformed/non-string/broken-JSON are collect-all RED naming offenders with values withheld; all-disabled dies before the build; tokens never echoed [2026-12-09 mirror parity]"
+  ok "t28: fleet enumeration executed — zero names (missing/empty/foreign-only pairs) = LOUD RED 'no destinations configured', never a built-in synthesis (owner ruling 2026-12-10); the owner's forge-only fleet resolves the keyword base from the runner URL byte-exactly with total=1 enabled=1; one name is the set with login/basic defaults applied; multi-word names hyphenate into alphabetical leg order; bare-true DISABLED skips (TRUE enables); half-config/scheme/AUTH/malformed/non-string/broken-JSON are collect-all RED naming offenders with values withheld; all-disabled dies before the build; tokens never echoed [2026-12-09 mirror parity; 2026-12-10 enumeration-only]"
 }
 
 
@@ -3673,24 +3697,25 @@ STUB
   [ "$rc" -eq 0 ] || { printf 'FAIL: t22: the build step exited %d on green stubs with a walked belt — the ledger N + belt + trio must run offline-executable (order log: %s)\n' "$rc" "$(tail -5 "$log")" >&2; return 1; }
   grep -q 'POISON_TAGS_LIST_READ' "$log" \
     && { printf 'FAIL: t22: the cell read a registry tags/list — the registry tag list died as an N source at C26 (checked, not read, C26-D2)\n' >&2; return 1; }
-  # Trio byte-freeze + pairing + ghcr-first arm order.
+  # Trio byte-freeze + pairing + alphabetical arm order (acme before forge
+  # — the delivered-order law; the gap side is the LAST name).
   local pushes; pushes=$(grep '^DOCKER push ' "$log" | sed 's/^DOCKER push //' || true)
   local npush; npush=$(printf '%s\n' "$pushes" | grep -c . || true)
   [ "$npush" -eq 6 ] || { printf 'FAIL: t22: %d docker push lines, expected the six-tag mirror (three per registry)\n' "$npush" >&2; return 1; }
   local cal="${prevy}.6"
-  grep -Fqx "ghcr.io/ownyourio/alpha:${cal}" <<<"$pushes" \
-    && grep -Fqx "ghcr.io/ownyourio/alpha:latest" <<<"$pushes" \
-    && grep -Fqx "ghcr.io/ownyourio/alpha:main" <<<"$pushes" \
-    || { printf 'FAIL: t22: the ghcr trio is not the byte-frozen mirror at the walked N — expected ghcr.io/ownyourio/alpha:{%s,latest,main}, pushes: %s\n' "$cal" "$pushes" >&2; return 1; }
+  grep -Fqx "acme.example/r/alpha:${cal}" <<<"$pushes" \
+    && grep -Fqx "acme.example/r/alpha:latest" <<<"$pushes" \
+    && grep -Fqx "acme.example/r/alpha:main" <<<"$pushes" \
+    || { printf 'FAIL: t22: the acme trio is not the byte-frozen mirror at the walked N — expected acme.example/r/alpha:{%s,latest,main}, pushes: %s\n' "$cal" "$pushes" >&2; return 1; }
   grep -Fqx "forge.invalid/curatedforest/alpha:${cal}" <<<"$pushes" \
     && grep -Fqx "forge.invalid/curatedforest/alpha:latest" <<<"$pushes" \
     && grep -Fqx "forge.invalid/curatedforest/alpha:main" <<<"$pushes" \
     || { printf 'FAIL: t22: the forge trio is not the byte-frozen mirror at the walked N — expected forge.invalid/curatedforest/alpha:{%s,latest,main}, pushes: %s\n' "$cal" "$pushes" >&2; return 1; }
-  local first_forge last_ghcr
+  local first_forge last_acme
   first_forge=$(grep -n '^DOCKER push forge' "$log" | head -1 | cut -d: -f1)
-  last_ghcr=$(grep -n '^DOCKER push ghcr' "$log" | tail -1 | cut -d: -f1)
-  [ -n "$first_forge" ] && [ -n "$last_ghcr" ] && [ "$last_ghcr" -lt "$first_forge" ] \
-    || { printf 'FAIL: t22: a forge push precedes a ghcr push — RD8 arm order (the gap lands on the registry with no pinned consumers)\n' >&2; return 1; }
+  last_acme=$(grep -n '^DOCKER push acme' "$log" | tail -1 | cut -d: -f1)
+  [ -n "$first_forge" ] && [ -n "$last_acme" ] && [ "$last_acme" -lt "$first_forge" ] \
+    || { printf 'FAIL: t22: a forge push precedes an acme push — alphabetical NAME order (acme < forge as delivered); the half-failure gap belongs to the LAST-pushed destination\n' >&2; return 1; }
   local last_curl first_push
   last_curl=$(grep -n '^CURL .*/manifests/' "$log" | tail -1 | cut -d: -f1 || true)
   first_push=$(grep -n '^DOCKER push ' "$log" | head -1 | cut -d: -f1)
@@ -3755,7 +3780,7 @@ STUB
     || { printf 'FAIL: t22: the cell published although alpha had NO nmap entry — a touched object without a resolved ledger N dies LOUD at the cell (chunk Notes-for-dev: the nmap entry for a touched object with an unreachable ledger dies at the cell, never silently at N=1)\n' >&2; return 1; }
   ! grep -q '^DOCKER push ' "$log" \
     || { printf 'FAIL: t22: pushes ran although alpha had NO nmap entry — the die-LOUD must precede any publish\n' >&2; return 1; }
-  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry with ghcr first, the calendar tag pairs the nmap entry (no second clock read), the build carries the inline-cache wiring behind a :main probe (probe-before-build, absent on the first fan, which still publishes the six-tag mirror), a failed build fails the step with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AC2; order law]"
+  ok "t22: executed belt+order on stub shims — belt walks finish before the first push, both sides walked (the ledger N advanced 20prev.5 -> pushed prev.6), the six pushes are the byte-frozen :yy.mm.N/:latest/:main trio per registry in alphabetical NAME order (acme before forge — the last-pushed name carries the gap), the calendar tag pairs the nmap entry (no second clock read), the build carries the inline-cache wiring behind a :main probe (probe-before-build, absent on the first fan, which still publishes the six-tag mirror), a failed build fails the step with zero pushes, and a cell without its nmap entry dies LOUD [C26-D2/D3; AC2; order law; 2026-12-10 enumeration-only]"
 }
 
 # stage_c26_chain <job> <body-out> <env-out> <nmap> <changed> <cell> <server> <sha>
@@ -3774,11 +3799,12 @@ wf, job, body_out, env_out, nmap, changed, cell, server, sha = sys.argv[1:10]
 jobs = (yaml.safe_load(open(wf)) or {}).get('jobs') or {}
 temp = os.path.join(os.path.dirname(os.path.abspath(body_out)), 'runner-temp')
 os.makedirs(temp, exist_ok=True)
-# Fleet era (owner ruling 2026-12-09): the working chain is the steps that
-# drive the fleet — resolve/belt/push are `container-push-fleet.sh` verb
-# calls whose docker/curl work lives in the script (copied into the staged
-# repo by every caller); the toJSON filter step stays OUT of the chain (the
-# harness writes the empty pairs file = the built-in fleet).
+# Fleet era, enumeration-only (owner rulings 2026-12-09/10): the working
+# chain is the steps that drive the fleet — resolve/belt/push are
+# `container-push-fleet.sh` verb calls whose docker/curl work lives in the
+# script (copied into the staged repo by every caller); the toJSON filter
+# step stays OUT of the chain (the harness writes a fixture pairs file —
+# zero names would be the resolve-RED shape, which t28 covers separately).
 chain = [s for s in (jobs.get(job) or {}).get('steps') or []
          if isinstance(s, dict)
          and ('docker' in str(s.get('run') or '') or 'curl' in str(s.get('run') or '')
@@ -3820,13 +3846,20 @@ for s in chain:
         env[k] = render(str(v))
 # The runner delivers these in production; the fleet script reads them from
 # the environment (mirror's derivation law), so the staging supplies them.
-# An EMPTY pairs file is the built-in fleet — the zero-config lane the
-# staging executes.
+# The fixture pairs file is an ENUMERATED fleet (owner ruling 2026-12-10:
+# zero names is resolve-RED, and t28 covers that shape) — the chain runs a
+# two-destination fleet named acme (external registry base, bearer-class to
+# keep the token dance executed) and forge (the keyword form, last in the
+# alphabetical order whose gap law t22 pins).
 env['RUNNER_TEMP'] = temp
 env['GITHUB_SERVER_URL'] = server.rstrip('/')
-for pair in ('container-pairs.json', 'chart-pairs.json'):
-    with open(os.path.join(temp, pair), 'w') as f:
-        f.write('{}')
+with open(os.path.join(temp, 'container-pairs.json'), 'w') as f:
+    f.write('{"PUSH_CONTAINER_ACME_AUTH": "bearer", "PUSH_CONTAINER_ACME_REGISTRY": '
+            '"acme.example/r", "PUSH_CONTAINER_ACME_TOKEN": "stubpat", '
+            '"PUSH_CONTAINER_FORGE_REGISTRY": "forge", "PUSH_CONTAINER_FORGE_TOKEN": "stubpat"}')
+with open(os.path.join(temp, 'chart-pairs.json'), 'w') as f:
+    f.write('{"PUSH_CHART_FORGE_REGISTRY": "forge", "PUSH_CHART_FORGE_TOKEN": "stubpat", '
+            '"PUSH_CHART_FORGE_TYPE": "helm"}')
 with open(env_out, 'w') as f:
     for k, v in env.items():
         f.write('%s=%s\n' % (k, v))
