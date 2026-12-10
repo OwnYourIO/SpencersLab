@@ -196,7 +196,12 @@ def test_c04_pair_delta_sets_are_generalized_data_all_pairs_green_at_once():
     6 above is the D36/D37-era print; the fn↔long-context fifth_plant stays the
     host-pool axis (the now-declared tier is no longer a smuggle candidate).
     The default plant below is still the seqs axis reaching only the two q27
-    rows — unchanged.] The fifth-leaf refusal the plants exercise
+    rows — unchanged.] [2026-12-10 cf-161 D55 owner rulings, dated: the map is
+    FIVE pairs now — the qwen4 TP pair joins at authored 7 (moved model/tp/ctx/
+    seqs/spec + added tp-wire + folded identity), carrying its OWN fifth_plant on
+    the KV axis because the default seqs plant landed INSIDE its declared set
+    (the D36 lesson, same mechanism). The generalized walk below reads the rows,
+    so the pair arrives with no leg edit.] The fifth-leaf refusal the plants exercise
     per pair is asserted here once more through the data channel: a planted
     off-set axis (row["fifth_plant"] — seqs unless the row's own leaves own
     seqs) lands OUTSIDE the declared set. All pairs green at once, or the

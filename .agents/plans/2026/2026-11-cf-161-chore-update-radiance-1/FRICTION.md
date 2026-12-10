@@ -291,3 +291,26 @@ Friction = anything an agent could not find or had no access to, crashes/tool/MC
   UNTRUSTED — the first D52 fact-find left a partial heading to a wrong Q2 conclusion (missed the
   bs4/gqa8 row family); the fresh lane caught it by re-verifying from source. /tmp drafts are leads,
   never banked answers.
+- [coord D55, 2026-12-10, BRIEF REFERENCES AGE OUT IN HOURS]: the D55 wave brief carried a CI-witness
+  leg pointing at .github/workflows/radiance-render-tests.yaml — retired by #208 the DAY before the
+  spawn (GitHub Actions -> Forgejo migration; the dir is now .github_old and its README bars edits).
+  The dev lane refused to recreate the directory (that would silently re-arm GitHub scheduling the
+  owner had just stopped) and enumerated the leg as owner/coord follow-up instead — the correct call.
+  Law: at dispatch time re-ground every file-path the brief names against the CURRENT tree; a wave
+  brief is a snapshot and the repo moves under it.
+- [dev D55, 2026-12-10, LANE REGISTRATION PAIRS THE CLAIM HEADER]: registering a new lane in the
+  testlib LANES table makes test_lane_prose_authority demand the C02-G4 header claim block (pool, kv,
+  ctx, rungs) ABOVE the lane's top-level key — a lane block authored entirely inside app-template:
+  carries ZERO header claims and reddens only AFTER registration, invisible to the dev slice pre-TEST.
+  Law: new-lane waves author the dated claim header block in the SAME slice as the lane bytes.
+- [test D55, 2026-12-10, UNBOUND AUTHORITIES ONLY TEETH FIND]: the tp2 planted-sha tooth exposed that
+  radianceFetch.lfsSha had no machine consumer (comment grep + a dead p4 table column) — the pack
+  ledger could drift sha-only and stay green. Closed in-wave by binding lfsSha+url into the pack leg
+  and wiring relocation p4 (a test TIGHTENING, dated riders). Law: when adding an authority, name the
+  leg that MACHINERY-consumes it; a byte that only comments know is not pinned.
+- [coord D55a, 2026-12-10, QUANT RULINGS READ LANE-SCOPED UNLESS FLEET-WIDE IS SAID]: 'I don't want
+  ANY i5 or i6 or 8' was briefed fleet-wide (four KV bytes moved before the owner amended: 'just
+  meant for 435, leave i8 in q27 and fn'). Mid-flight amendment was absorbed cleanly (targeted
+  reverts, diff-line census as proof, zero KV-class reds) but the cheap fix is at BRIEF time: an
+  unqualified quant/rung ruling in a conversation about lane X applies to lane X's family; ask the
+  one-line scope question BEFORE dispatch when the wording says ANY/ALL/fleet-style absolutes.

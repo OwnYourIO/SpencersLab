@@ -222,7 +222,11 @@ def test_t3_golden_relocation_shapes():
     radiance-q435 that makes the capture EIGHT keys, not nine. The per-lane loop
     walks the evidenced-lane tuple instead of a hand-list, which restores the
     golden leg for radiance-q27-i4r: cf-161's fifth hop joined the constant, this
-    literal tuple was never updated."""
+    literal tuple was never updated.
+    [2026-12-10 cf-161 D55, dated]: the q435 TP2 sibling's hop joins the capture —
+    NINE keys now, eight radiance hops + strata; the EIGHT-key sentence above is
+    the D40-day record. The re-capture of this wave rode the test lane's golden
+    edit (paired obligation, TEST_SPEC §1)."""
     gpu_golden = L.golden_config("gpu")
     gp = _peers(gpu_golden)
     # DERIVED, so the landing round that adds a lane cannot leave this literal
@@ -230,8 +234,8 @@ def test_t3_golden_relocation_shapes():
     # file (cf-161 D40). The retired `radiance` has no lane tuple to join — the
     # absence leg below is what enforces its staying out.
     assert set(gp) == {"radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES), (
-        f"cf-160 C02 / cf-161 C03+C04+D40 + cf-178 D35: golden/gpu peers keys {sorted(gp)} — gpu's "
-        "golden is not the eight-peer capture (seven radiance hops + strata, peers.radiance retired); "
+        f"cf-160 C02 / cf-161 C03+C04+D40+D55 + cf-178 D35: golden/gpu peers keys {sorted(gp)} — gpu's "
+        "golden is not the nine-peer capture (eight radiance hops + strata, peers.radiance retired); "
         "re-capture rides the landing round"
     )
     ai_golden = L.golden_config("gpu-ai")

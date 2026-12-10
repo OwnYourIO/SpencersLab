@@ -418,7 +418,12 @@ def test_flash_pair_delta_sets_are_pair_scoped_data():
     values + the rope added leaf — the "kv+ctx+rope" above is the C03-era shape;
     still derived from the map, still no generalized fleet count.]"""
     law = R.FLASH_PAIR_LAW
-    assert len(law) == 4, f"four sibling pairs share the fold law, found {sorted(law)}"
+    # [2026-12-10 cf-161 D55, dated: 4 -> 5 — the qwen4 TP pair (radiance-q435,
+    # radiance-q435-tp2) joins as DATA, mirroring the (q27, q27-TP2) row's shape:
+    # same family at two ranks, tp-wire the only added leaf, and five moved value
+    # leaves (model/tp/ctx/seqs/spec) where the q27 pair moved two. The pair-
+    # scoped law is unchanged: the map stays the only count site.]
+    assert len(law) == 5, f"five sibling pairs share the fold law, found {sorted(law)}"
     sizes = {pair: (len(v["value_leaves"]), len(v["added_leaves"])) for pair, v in law.items()}
     assert len({*map(tuple, sizes.values())}) > 1, \
         f"all pairs state the same delta-set size {sizes} — a generalized count crept back in"

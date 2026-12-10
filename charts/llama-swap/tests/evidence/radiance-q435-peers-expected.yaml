@@ -45,7 +45,14 @@
 # legs redden.
 #
 #
-# filters.setParams "max_tokens?" = 2048 (cf-161 D47, 2026-12-09) is the SOFT
+# [2026-12-10 cf-161 D56 owner ruling, dated — REMOVED: "lol max tokens 2048 should
+# be removed." The paragraph below is the D47-era record, kept verbatim per
+# annotate-never-rewrite; the clamp line is GONE from this hop's setParams (and
+# from the tp2 sibling, whose rider cites here) and from the golden capture —
+# priority? 0 stays. The lane's own guardrail story is unchanged: an omitted
+# max_tokens now answers at the engine's context/4 default again, adjudicated at
+# the boot print, not by a router-side filter byte.]
+# filters.setParams "max_tokens?" = 2048 (cf-161 D47, 2026-12-09) was the SOFT
 # request cap on this hop: the "?" suffix is set-if-undefined, so it prices only a
 # request that omits max_tokens and leaves every client that sends its own number
 # byte-untouched. The owner ruling is RESEARCH R14.0/R14.1 — the runaway waves come
@@ -65,7 +72,6 @@ radiance-q435:
   filters:
     setParams:
       "priority?": 0
-      "max_tokens?": 2048
   models_must_include:
     - qwen4-35b-radiance
   models_allowed:

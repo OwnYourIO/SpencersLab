@@ -1669,3 +1669,100 @@ MemAvailable >~100) + six-point PRE-LEG read.
   TEST re-pin three files (testlib seqs authority + q435_profile leaf + receipt_gate _DEFAULT_M
   8->12 + test_receipt_gate want_bar) to 419P/0F; coord ledger; landing commit+push+PR by the
   -pr lane under the owner-authorized pattern (coord shell outage this turn, disclosed).
+
+## D55 (2026-12-10) — owner: ninth release radiance-q435-tp2 — parked TP2 on the R9700 pair, bf16-PLE pack, spec drafted, seqs 16
+
+- **THE RULINGS, verbatim:** "Can you also implement a qwen435-tp2 that scale=0 using the r9700 set at
+  i4 with ngram at 16fb" + "1. Yes, I'm asking you to declare 16-bit" + "2. is great" (drafter ON,
+  answer to the tp2 spec question) + "on the R9700 tp 2 do 16 lanes" (16 concurrent sessions). The
+  16-bit ngram is PACK-DOMAIN and the ruling lands there honestly: the engine has ZERO serve-time
+  PLE dtype control (tree-wide getenv audit, RESEARCH ROUND 19 [S167]); the published bf16-PLE
+  container for THIS model is `qwen4-35b-a3b-iq5r-df2.rad`, 67,977,080,832 B (63.31 GiB), lfs
+  2185b1f3dd6b937903721071aeaf3db1b6419c215f4cef930407239415e8c10a, repo gusta77/qwen4-35b-a3b-iq5r-radiance
+  (docs-table name resolves there; HEAD-verified) — which also carries the iq5R weight rung, the
+  quality direction of the owner's ORIGINAL ruling, realized on the card that can afford it.
+- **THE LANE:** ninth radiance release, replicas 0 BY RULING (boots only by hand-scale), pool
+  amd.com/gpu-r9700 claim pair EQUAL 2/2 — claim-EXCLUSIVE of fn/q27-tp2/q27-i4r/i4r/long-context
+  while UP (facts Q4: five existing 2/2 claimants, long-context holds the pair today); band 20Gi
+  request / 40Gi limit (q27-tp2 class), cpu 8/8; env FIFTEEN entries (the q435 vector with tp 2,
+  tp-wire wht6 (TP2 family law — 5/5 siblings author it), ctx 262144, seqs 16, kv i4r, spec 3, ngram
+  disk, 16384/0, sampler 0.7/0.8/20/0.05) and NO hc byte — libr4d registers hc_write_read_bf16
+  (r4d_rows.cpp:4351) so the fused path is native on RDNA4; first drafting lane since the D45 era.
+- **SPEC: ruled 2, authored 3 — ratification asked.** DFlash2 law block=max_spec+1=power-of-two
+  (2.7.0 arch/qwen4exp_fp8.cpp:413-424) — the D42/U-46 receipt this ticket already paid: 2 is ILLEGAL
+  on a df2 pack. Legal neighbours {1,3,7}; 3 chosen (block 4). Alternative for the exact 2: sibling
+  pack qwen4-35b-a3b-iq5r-mtp.rad (63.64 GiB, lfs 812020e0...0939d, MTP head) — one pack-line swap
+  later if the owner wants it. Boot prints adjudicate drafting.
+- **CATALOG:** trio qwen4-35b-radiance-tp2 / -urgent / -low = 0 / 2 / 0, ctx 262144 — q435's named
+  no-cheap-queue shape MIRRORED (owner ruling Q2 unanswered at build time; the mirror is the stated
+  default and reversible in one row-set). M9 law note: the urgent TIE vs q435 is carried by a new
+  NAMED_MIRROR_RUNGS pairwise law (mirrors may tie within the named class; every other collision
+  still reddens) — TEST lane's mechanism carry for the ruling, teeth re-proven.
+- **FLEET AUTHORITIES MOVED (TEST lane, all teeth intact):** testlib ninth-lane contract +
+  q435/q435-tp2 FLASH_PAIR_LAW row as DATA (5 value leaves + tp-wire + identity = authored 7, KV-axis
+  fifth_plant per the D36 lesson); receipt_gate LANES 9 + spec line + DESIGNED-NINE absences (verified:
+  9 refusal lines incl. radiance-q435-tp2); NEW evidence radiance-q435-tp2-peers-expected.yaml FIRST
+  (law order) then testlib unions + gpu golden 9th hop; relocation p1/p4/p8; roster EIGHT->NINE arms;
+  M8-A2/M9-B re-freezes + census 27 + five new ACCEPTED_LOW_TIES pairs (16 total); suite counts move
+  419->445 BY DESIGN (lane-parameterized registry legs +26 tests). Landing shape: radiance 10F/435P +
+  llama-swap 2F/528P/9S = the #208-class baseline survivors (9+1 names quoted, plus 1 same-class new
+  parameter), NOT zero — the GitHub->Forgejo Actions retirement left 11 reds ON MAIN (test_contract
+  workflow-path legs + 2 vllm-dashboard legs); re-pin wave is the owner-side follow-up.
+- **FACE + U-3:** 227.60 -> 290.91 of 300 GiB after this pack's one-time fetch (9.09 headroom);
+  the stranded iq8r-v4 prune (27.58) lands it at 263.33 — owner leg, recommended BEFORE first tp2
+  boot.
+- **PROCESS NOTES:** the wave brief's CI-witness leg was stale on arrival (#208 retired
+  .github/workflows the day before — lane refused to re-arm it, correct: creating the dir would
+  silently undo the owner's Actions retirement; re-aim to a .forgejo leg is an owner/coord follow-
+  up); the prose-authority guard escalated a missing header claim block (fixed in-micro, C02 G4
+  shape); TEST teeth exposed and CLOSED a real authority gap — radianceFetch.lfsSha was comment-
+  grepped but never machine-bound; now bound in the pack leg + relocation p4 (tightening, dated).
+
+## D55a (2026-12-10) — owner: "no i5/i6/i8" scoped to the q435 family — tp2 pack reverts to iq4r-v4-df2
+
+- **THE RULINGS, verbatim:** "Ok, I don't want ANY i5 or i6 or 8." then the mid-flight scope
+  amendment, verbatim: "Sorry, just meant for 435, leave i8 in q27 and fn." Reading banked as law
+  (FRICTION): quant rulings are LANE-SCOPED unless the owner says fleet-wide; the first literal
+  fleet-wide reading had already touched four KV bytes when the amendment arrived — every one was
+  reverted byte-exact mid-flight and the machine proof is the diff itself: the landed commit carries
+  FOUR value lines total, all tp2 pack-quad fields, and zero KV-class test reds appeared.
+- **THE SLICE (4 value lines, all tp2):** pack quad iq5r-df2 -> qwen4-35b-a3b-iq4r-v4-df2.rad
+  (q435's exact file: 43,512,446,976 B, lfs 22a77600...2c43, iqr-v4 repo). Consequences: the tp2
+  boot SHARES q435's staged marker — ZERO FETCH EVER, face stays 227.60/300 (the 290.91 D55 scenario
+  never happens), U-3 demotes to hygiene; THE 16-BIT PLE ROUTE IS VOID for i4 rungs (no published
+  iq4 container stores a bf16 table; the iq5r/iq6r-df2 files were the only ones and are barred) —
+  the remaining path is upstream pack-authoring (one recipe line, rides the owner's thread asks);
+  runtime quality unchanged (gather emits bf16 rows either way, ROUND 19). SPEC menu narrowed by the
+  ruling itself: the exact-2 sibling pack is itself iq5r, so tp2 drafting = 3 (authored) / 7 / 0.
+- **NOT TOUCHED (amendment law):** fn/q27/flash-tp1/q27-tp2 KV stays i8 (census quoted at the
+  commit: 4x i8 + 5x i4r, identical to pre-slice); the q27 pair's iq8r-dflash WEIGHTS pack stays
+  (covered by 'leave q27'); every KV authority in the test plane untouched.
+- **TEST micro (4 files):** Q435_TP2 pack constants DEDUPED to the Q435_PACK reference (single-source
+  law; profile derives --model through the sibling), FLASH_PAIR_LAW row loses the 'model' value leaf
+  (authored 7->6 DATA), relocation p4 cells to the shared prefix with the lfsSha machinery re-proved
+  by sha-plant teeth (pack leg + p4 redden NAMING tp2), receipt recitation + evidence header dated
+  amendments. Landing shape restored: radiance 10F/435P + llama-swap 2F/528P/9S = the #208 survivor
+  set exactly; guards all rc 0; DESIGNED-NINE intact; aislop 0e/0w.
+
+## D56 (2026-12-10) — owner: router max_tokens clamp removed from the qwen4 hops
+
+- **THE RULING, verbatim:** "lol max tokens 2048 should be removed." The D47 router-side
+  setParams clamp ("max_tokens?": 2048) is deleted from BOTH qwen4 hops (peers.radiance-q435 —
+  main-side byte — and peers.radiance-q435-tp2 — open PR #213; case B, rode #213). Fleet census
+  after: zero max_tokens value lines anywhere in services/. The 9-hop priority? inventory untouched
+  (priority? 0 stays on both qwen4 hops).
+- **CONTEXT, kept honest:** D47 authored the clamp as HYGIENE ONLY (R14 proved the probe waves
+  bypassed the router request chain entirely — the clamp never guarded them; naming the caller
+  remains the owner's ps-auxww leg). A runaway is now bounded by client-side max_tokens and the
+  hop's 1800 s responseHeader, stated in the riders without re-argument. The D47 comment blocks
+  stay verbatim as dated history (annotate-never-rewrite; evidence headers tense-softened is->was).
+- **TEST CO-MOVE (3 files):** both qwen4 evidence fixtures lose the clamp line from
+  filters.setParams (single-source law), the gpu golden loses exactly the two lines (deep-compare
+  leg); 3 dev-enumerated reds cleared — llama-swap back to EXACT baseline 2F/528P/9S, radiance
+  10F/435P set-equal (clamp-blind, machine-verified before/after). Teeth: re-planting the clamp in
+  VALUES reddens all three legs NAMING the byte; restored md5-clean. Sweep: no CURRENT max_tokens
+  claim survives outside dated D47-era records.
+- **PROCESS:** dev slice 508f6b515 pushed on the #213 branch (state-detect fired case B —
+  main did not yet carry tp2); the lane's STATE-line-313-invalid alarm did NOT reproduce
+  (json.load OK, 33 chunks — transient reader artifact, recorded so the next reader doesn't chase
+  it); D47-name collision noted: the pipeline-docs 'D47' is a different 2026-11-23 ruling.

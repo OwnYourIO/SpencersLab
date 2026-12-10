@@ -86,7 +86,10 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
             # is the era fixture map, NOT the cross-checked authority — the real
             # block is import-pinned against Q9_PAIR_TABLE by receipt_gate's
             # cross-check; the byte here only synthesizes the gate-leg boot log.]
-            "radiance-q435": "40"}
+            "radiance-q435": "40",
+            # [2026-12-10 cf-161 D55, dated: the ninth lane's limit face 40Gi
+            # (its 20Gi/40Gi class pair); same era-fixture role, same law.]
+            "radiance-q435-tp2": "40"}
 
 # The fractional print shapes (i4r's 8.0 AT the bar, long-context's 6.5 in the
 # ruled G2 band floor-4<=M<8) ride the C05 legs as EXPLICIT plants — the
@@ -126,10 +129,14 @@ HELD_GIB = {"radiance": "110", "radiance-q27": "24", "radiance-flash-tp1": "110"
 # class" meaning at 3; the era chain is 12 -> 20 -> 8 -> 4 -> 3 and the five
 # no-env lanes keep the class default 8.]
 _DEFAULT_M: dict[str, str] = {"radiance-i4r": "3", "radiance-long-context": "3",
-                              "radiance-q435": "12"}  # [2026-12-09 cf-161 D54 owner ruling,
-# dated: q435 authors seqs 12 ("on the 435 w7900 do 12 lanes" — lanes = concurrent sessions);
-# the synthetic print keeps its "print AT the lane's own bar, integer class" meaning at 12.
-# The class default 8 now carries the five no-env lanes.]
+                              "radiance-q435": "12",  # [2026-12-09 cf-161 D54 owner ruling,
+                              # dated: q435 authors seqs 12 ("on the 435 w7900 do 12 lanes" —
+                              # lanes = concurrent sessions); the synthetic print keeps its
+                              # "print AT the lane's own bar, integer class" meaning at 12.
+                              # The class default 8 now carries the five no-env lanes.]
+                              "radiance-q435-tp2": "16"}  # [2026-12-10 cf-161 D55 owner ruling,
+                              # dated: the q435 TP2 sibling at ITS OWN bar 16 (D-16), the fourth
+                              # entry in the map; the five no-env lanes keep the class default 8.]
 ROPE_MARKER = "rope: YaRN factor 2 over 262144 trained positions -- the rotary reaches 524288"
 
 
@@ -240,6 +247,8 @@ def _served_id(lane: str) -> str:
         # compares it against the block's per-lane id, so the fixture follows
         # the ruling with no literal of its own.]
         "radiance-q435": R.Q435_SERVED_ID,
+        # [2026-12-10 cf-161 D55, dated: the ninth entry, same idiom.]
+        "radiance-q435-tp2": R.Q435_TP2_SERVED_ID,
     }[lane]
 
 
@@ -554,19 +563,25 @@ def test_gate_resolves_every_bar_to_the_chart_fallback_on_the_current_tree():
     # dated: the THIRD authoring lane — q435 at 12, ABOVE the fallback (the two D35-capped lanes
     # sit below it). Fleet split: FIVE compose 8, THREE author (3, 3, 12). Derived from the
     # constant so the leg stays honest, exactly as the riders above law.]
+    want_bar[R.Q435_TP2_APP_NAME] = int(R.Q435_TP2_MAX_NUM_SEQS)  # [2026-12-10 cf-161 D55 owner
+    # ruling, dated: the FOURTH authoring lane — the q435 TP2 sibling at 16 ("on the R9700 tp 2
+    # do 16 lanes"), ABOVE the fallback like its TP1 mirror. Fleet split: FIVE compose 8, FOUR
+    # author (3, 3, 12, 16). Derived from the constant, same law.]
     got_bar = {lane: G.lane_max_num_seqs(lane, chart_text, services)[0] for lane in G.LANES}
     assert got_bar == want_bar, (
         f"per-lane bars {got_bar}, want the fallback 8 except the D35-capped lanes "
         f"({R.I4R_APP_NAME} at {R.I4R_MAX_NUM_SEQS}, {R.LONGCTX_APP_NAME} at "
-        f"{R.LONGCTX_MAX_NUM_SEQS}) and the D54-authored lane ({R.Q435_APP_NAME} at "
-        f"{R.Q435_MAX_NUM_SEQS}) — bars resolve from the shipped values (D-16)"
+        f"{R.LONGCTX_MAX_NUM_SEQS}), the D54-authored lane ({R.Q435_APP_NAME} at "
+        f"{R.Q435_MAX_NUM_SEQS}) and the D55-authored lane ({R.Q435_TP2_APP_NAME} at "
+        f"{R.Q435_TP2_MAX_NUM_SEQS}) — bars resolve from the shipped values (D-16)"
     )
 
 
-def test_receipt_gate_lanes_are_exactly_the_eight_ruled_lanes():
+def test_receipt_gate_lanes_are_exactly_the_nine_ruled_lanes():
     """D8: the block and the gate share the lane set — and it is exactly the
     ruled lanes (the four context-window lanes, cf-161's rebased fifth, the
-    rework round's sixth, C04's depth seventh, and the D40 eighth q435), nothing
+    rework round's sixth, C04's depth seventh, the D40 eighth q435, and — since
+    [2026-12-10 cf-161 D55] — the ninth q435 TP2 sibling), nothing
     more, nothing less. Cross-pinned against
     testlib's composition lanes so a lane rename cannot drift the two artifacts
     apart."""
@@ -577,13 +592,18 @@ def test_receipt_gate_lanes_are_exactly_the_eight_ruled_lanes():
     # [2026-12-08 cf-161 D40, dated: 7 -> 8 — the q435 lane joins the held set
     # because it is a live lane that BOOTS now (the owner boot-now ruling), and
     # the receipt gate enumerates every live lane's boot receipt.]
-    assert len(G.LANES) == len(set(G.LANES)) == 8
+    # [2026-12-10 cf-161 D55, dated: 8 -> 9 — the q435 TP2 sibling joins the held
+    # set as a PARKED-at-landing lane: the gate's job is its log absence too
+    # (absence is never a pass, D49), and a parked lane owes its receipt at the
+    # first owner scale act.]
+    assert len(G.LANES) == len(set(G.LANES)) == 9
     # cf-161 rework: the lanes join by name, not by count drift.
     assert "radiance-i4r" in G.LANES and "radiance-long-context" in G.LANES
     assert R.Q435_APP_NAME in G.LANES, "the eighth (D40) lane must ride the gate"
+    assert R.Q435_TP2_APP_NAME in G.LANES, "the ninth (D55) lane must ride the gate"
 
 
-def test_command_block_enumerates_all_eight_lanes_and_the_receipt_dir():
+def test_command_block_enumerates_all_nine_lanes_and_the_receipt_dir():
     """The pre-authored block: every lane enumerated with held + served
     facts, the eight-session smoke gated to fn (cf-161 re-anchor restoring
     D9(b)), the logs written to tests/radiance-receipt/ — and NEVER to
@@ -942,9 +962,9 @@ def test_c05_no_predicted_or_derived_figure_reaches_any_output(tmp_path):
     assert diags_empty, "the gate must still refuse when the logs dir holds nothing"
 
 
-def test_c05_block_surface_eight_lanes_both_ctx_and_both_items():
-    """C05 AC7: the block enumerates the eight lanes, spells ALL THREE context
-    figures across the fleet (262144 six times, 524288 once, 1048576 once — the
+def test_c05_block_surface_nine_lanes_both_ctx_and_both_items():
+    """C05 AC7: the block enumerates the nine lanes, spells ALL THREE context
+    figures across the fleet (262144 seven times, 524288 once, 1048576 once — the
     proof the per-lane authority never collapsed back to uniform), emits BOTH new
     witness items, keeps the smoke loop fn-only, and still never writes
     under evidence/. Designed-red across C03/C04/C05, green at C05 close."""
@@ -962,15 +982,18 @@ def test_c05_block_surface_eight_lanes_both_ctx_and_both_items():
     # eighth lane's native 1048576 (the family's second ctx divergence). The
     # census stays an exact count: family figure six times, 524288 once, 1048576
     # once — each divergence spelled EXACTLY once, never a fleet collapse.]
+    # [2026-12-10 cf-161 D55, dated: 8 -> 9 lines — the q435 TP2 sibling takes the
+    # FAMILY figure (its trio ctx is the family 262144), so the census reads the
+    # family figure SEVEN times; the two divergence figures keep EXACTLY-once seats.]
     spec_lines = [ln for ln in block.splitlines() if _rx.match(r'\s*"[a-z0-9-]+\|\d+\|', ln)]
-    assert len(spec_lines) == 8, (
+    assert len(spec_lines) == 9, (
         f"C05 AC7: the block spells {len(spec_lines)} name|held|id|ctx spec lines, want "
-        "EXACTLY 8 — the census walker reads every lane, never a band-digit subset")
+        "EXACTLY 9 — the census walker reads every lane, never a band-digit subset")
     ctxs = [_rx.match(r"\s*(\d+)", ln.split("|")[3]).group(1) for ln in spec_lines]
-    assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 6 \
+    assert ctxs.count(str(R.FULL_PROFILE["--max-model-len"])) == 7 \
         and ctxs.count(str(R.LONGCTX_CTX)) == 1 \
         and ctxs.count(str(R.Q435_CTX)) == 1, \
-        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure six times, the 524288 " \
+        f"C05 AC7: ctx census {sorted(ctxs)}, want the family figure seven times, the 524288 " \
         f"EXACTLY once, and the 1048576 EXACTLY once — each ctx divergence spelled exactly once"
     assert "ITEM10" in block and "ITEM11" in block, "C05 AC7: the witness item lines are absent"
     assert "NO_ROPE" in block, "C05 AC7: the block must EMIT the explicit NO_ROPE marker when absent"

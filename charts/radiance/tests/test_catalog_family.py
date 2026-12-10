@@ -64,6 +64,13 @@ NEW_TRIOS = {
     # row count moves 21 -> 24.]
     R.Q435_SERVED_ID: ((R.Q435_CATALOG_PRIOS["urgent"], R.Q435_CATALOG_PRIOS["default"],
                         R.Q435_CATALOG_PRIOS["low"]), R.Q435_CTX),
+    # [2026-12-10 cf-161 D55, dated: the ninth trio — the q435 TP2 lane, rungs
+    # 2/0/0 mirroring its TP1 sibling by ruling (the FOURTH named no-cheap-queue
+    # lane; re-ranking the qwen4 pair is the owner's lever) at the FAMILY ctx
+    # figure 262144 (the pair geometry prices the window, not the model). The
+    # routed row count moves 24 -> 27.]
+    R.Q435_TP2_SERVED_ID: ((R.Q435_TP2_CATALOG_PRIOS["urgent"], R.Q435_TP2_CATALOG_PRIOS["default"],
+                            R.Q435_TP2_CATALOG_PRIOS["low"]), R.Q435_TP2_CTX),
 }
 
 
@@ -84,13 +91,17 @@ def _prio(entry: dict) -> int:
 
 
 def test_radiance_family_row_count_tracks_the_routed_state():
-    """15 today (five trios), 21 from C04 (seven), 24 from D40 (eight) — and
+    """15 today (five trios), 21 from C04 (seven), 24 from D40 (eight), 27 from
+    D55 (nine) — and
     NEVER a state where only one of a wave's trios landed (D20: C04 lands SIX rows
     in one commit; the count IS the delta's teeth beside surface.sh's M9 freeze).
     [2026-12-08 cf-161 D40, dated: the q435 trio (three rows) rides the D40 wave,
     so the routed count is 21 + 3 = 24 once its served id is present; the
     flash-pair half-landing guard (i4r/LONGCTX) is UNTOUCHED — q435 is its own
-    later wave, not part of the C04 pair-law.]"""
+    later wave, not part of the C04 pair-law.]
+    [2026-12-10 cf-161 D55, dated: the q435-tp2 trio rides this wave — 24 + 3 = 27
+    once its served id is present; it is its own pair-mirror wave, not part of
+    the C04 flash-pair guard either.]"""
     rows = R.catalog_rows()
     fam = _family(rows)
     present = {served: all(k in rows for k in (served, served + "-urgent", served + "-low"))
@@ -176,7 +187,12 @@ def test_tie_set_equals_the_live_low_column_both_directions():
     pair reddens the M9 leg in CI, a stale pair reddens HERE (the pair set is
     exactly C(k,2) over the lanes sharing a low rung, no more and no less).
     Today: fn↔q27-tp2 at low 1 and q27↔q27-i4r at low 0. From C04 the four
-    zero-low lanes close C(4,2)=6 pairs plus the low-1 pair = SEVEN."""
+    zero-low lanes close C(4,2)=6 pairs plus the low-1 pair = SEVEN.
+    [2026-12-08 cf-161 D40, dated: five zero-low lanes → C(5,2)=10 + 1 = ELEVEN.
+    2026-12-10 cf-161 D55, dated: six zero-low lanes (the q435 TP2 sibling joins
+    at the ruled low 0, mirroring its TP1 trio) → C(6,2)=15 + 1 = SIXTEEN — the
+    five new pairs are tp2 against every other zero-low lane, derived here and
+    enumerated pairwise in surface.sh's ACCEPTED_LOW_TIES.]"""
     rows = R.catalog_rows()
     lows = {}
     for served in list(LANDED_TRIO_RUNGS) + list(NEW_TRIOS):
@@ -206,12 +222,17 @@ def test_default_column_named_zero_law():
     named lanes (AC5: "their 0s are the exception; every other lane's
     default is unique" — the two named rungs may share the floor)."""
     rows = R.catalog_rows()
-    named_zero = {R.I4R_SERVED_ID, R.LONGCTX_SERVED_ID, R.Q435_SERVED_ID}
+    named_zero = {R.I4R_SERVED_ID, R.LONGCTX_SERVED_ID, R.Q435_SERVED_ID,
+                  R.Q435_TP2_SERVED_ID}
     # [2026-12-08 cf-161 D40, dated: the named no-cheap-queue set grows to THREE
     # lanes — q435 joins with its ruled 2/0/0 (default == low == 0 by the dated
     # amendment, the third named exception per owner ladder ruling O1, D18/Q1
     # precedent). The law is unchanged: default collapses into low ONLY on the
     # named lanes; an unnamed collapse still reddens.]
+    # [2026-12-10 cf-161 D55 owner ruling, dated: FOUR named lanes — the q435 TP2
+    # sibling joins with its ruled 2/0/0 MIRROR of the TP1 trio (named by the
+    # same amendment's mechanism, not derived from it); the strict comparison
+    # stands for the five strict trios.]
     collapse = []
     defaults = {}
     for served in list(LANDED_TRIO_RUNGS) + list(NEW_TRIOS):

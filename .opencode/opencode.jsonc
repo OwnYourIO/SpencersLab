@@ -1120,6 +1120,52 @@
           "limit": { "context": 1048576 },
           "body": { "priority": 0 }
         },
+        // cf-161 D55 (owner rulings 2026-12-09/10): the NINTH trio registers
+        // radiance-q435-tp2 — the same model at TP2 on the two-card R9700 pair, on
+        // the bf16-PLE pack — under 0 / 2 / 0 with peers floor 0. The rung arithmetic
+        // is a MIRROR ruling, not a derived one, and it is flagged as such: the
+        // urgent ladder reads 9/8/7/6/5/4/3/2 across the eight landed trios, so a
+        // strict next rung would be 1, and the wave ruled 2 instead — this lane's
+        // urgent TIES its TP1 sibling's, reading the two qwen4 rows as one model
+        // family sharing a rung rather than two competitors for it. The tie is safe
+        // for the same reason every floor tie here is: each lane queues on its own
+        // pod, so a shared digit never arbitrates between them. Re-ranking the pair
+        // (giving the pair lane 1, or moving either lane) is the owner's lever
+        // alone, and the M9 ladder authority re-pins whichever way it goes.
+        // Default 0 == low 0 makes this the FOURTH lane carried by the dated NAMED
+        // no-cheap-queue amendment (D18's shape, widened by the owner's ruling) —
+        // legal only because the amendment names the lane, and the zero-low set is
+        // now six lanes, so the pairwise closure the M9 arm reads grows with it.
+        // Context: limit.context 262144 on all three rows — this lane serves the
+        // FAMILY figure, not the TP1 trio's native 1048576: the pair geometry costs
+        // the window in per-rank KV and 262144 is the figure that funds drafting and
+        // 16 sessions at once. It is the seventh row-set at the family figure, the
+        // depth trio's 524288 and the q435 trio's 1048576 staying the two
+        // divergences. Idle law: this lane RESTS at replicas 0 by the D55 ruling, so
+        // its hop answers the loud 502 peer-proxy error until an owner scales it up,
+        // and the pair claim means a boot here requires the R9700 pair to be free —
+        // the claim arithmetic lives in the lane subtree, never here.
+        "qwen4-35b-radiance-tp2": {
+          "modelID": "qwen4-35b-radiance-tp2",
+          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - default priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
+        "qwen4-35b-radiance-tp2-urgent": {
+          "modelID": "qwen4-35b-radiance-tp2",
+          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - urgent",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 2 }
+        },
+        "qwen4-35b-radiance-tp2-low": {
+          "modelID": "qwen4-35b-radiance-tp2",
+          "name": "Qwen 4 35B A3B (Radiance TP2 lane, R9700) - low priority",
+          "capabilities": { "input": ["text", "image"], "output": ["text"], "tools": true },
+          "limit": { "context": 262144 },
+          "body": { "priority": 0 }
+        },
         "ornith-1.5-122b-strata-q4": {
           "modelID": "ornith-1.5-122b-strata-q4",
           "name": "Ornith 1.5 122B (Strata q36 UD-Q4_K_XL arena, R9700)",

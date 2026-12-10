@@ -4944,3 +4944,58 @@ green run explicitly (`CF143_BASE_SHA` unset, so M8's range half self-skips), an
 the M9-C peers unit was re-checked for teeth against planted faults — a wrong
 ladder floor, a missing ladder entry, a second provider of the honest id and a
 re-added `peers.radiance` each redden it.
+
+### 13.7 cf-161 D55 landing round — the NINE-key capture, the parked-at-landing lane, the D55 re-freeze (test session, 2026-12-10)
+
+**The wave.** The owner rulings of 2026-12-09/10 land the NINTH radiance release,
+`radiance-q435-tp2` — the q435 model's TP2 sibling on the two-card `amd.com/gpu-r9700`
+pool (served id `qwen4-35b-radiance-tp2`, the `qwen4-35b-a3b-iq5r-df2.rad` pack,
+KV `i4r` at the FAMILY window 262144, `RADIANCE_TP_WIRE wht6` per TP2 sibling
+grammar, spec 3, authored seqs 16, sampler 0.7/0.8/20/0.05, NO hc env — the fused
+pair is native on RDNA4), PARKED AT LANDING at `replicas: 0` by the ruling
+("that scale=0") — the first lane whose landing commit carries no boot-now
+exception at all, so it joins `RESTING_RADIANCE_LANES` (SIX names) directly and
+`BOOT_NOW_RADIANCE_LANES` keeps its single member (`radiance-q435`, booted since
+D46). `EVIDENCED_RADIANCE_LANES` derives to SEVEN and every hop/parity/phantom
+leg follows with no leg edit.
+
+**Evidence FIRST (law order, D13).** New single-source file
+`evidence/radiance-q435-tp2-peers-expected.yaml`: proxy
+`http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000` (no `/v1`), the one-id
+models wave, timeouts 1800/30 cloned from the siblings, floors
+`"priority?": 0` / `"max_tokens?": 2048` (the D47 clamp rides every qwen4 hop),
+keyless. The values hop conforms to it — the hop comment dev authored names this
+file as its single source.
+
+**The golden and the capture.** `golden/gpu.config.yaml` took its surgical
+one-block peers edit (the ninth hop, rendered bytes only — the §1 paired
+obligation, never a full re-capture); `test_t3_golden_relocation_shapes` and
+`_assert_strata_peers` derive the key set from the evidenced tuple, so the
+capture reads NINE keys (eight radiance hops + strata) with the same single
+authority; the blast-radius `wave` states list is gpu-AI-side and moved not at
+all. The `radiance` retirement legs stand unchanged.
+
+**Catalog axis (pipeline-models mirror).** `test_catalog_family` counts the
+family row-count state machine DERIVED (15 → 21 at C04 → 24 at D40 → 27 at D55),
+the named no-cheap-queue set gains its FOURTH lane, and the tie-set closure moves
+to SIXTEEN pairwise names (the q435-tp2 trio against every zero-low lane). M9
+gains the ninth LANES row as the ruled MIRROR trio 2/0/0 — its urgent 2 repeats
+the TP1's rung instead of taking rung 1, and the leg states that as the
+pairwise-NAMED mirror rung (the same name-the-pair mechanism ACCEPTED_LOW_TIES
+uses; every other urgent collision and any non-decreasing step between rungs
+still reddens, rung 1 stays empty BY ruling). M8-A2 and M9-B re-freeze their
+frozen-delta bases with the ninth trio (same one-step-up precedent); the census
+moves 24 → 27. `test_rope_channel`'s per-row ctx map gains the tp2 arm BEFORE
+the q435 arm — `qwen4-35b-radiance-tp2` contains `qwen4-35b-radiance` as a
+prefix, and a prefix walk that tests the shorter family first misreads the tp2
+trio as the 1M lane (the drift this ordering refuses). The pair law joins the
+qwen4 pair as DATA with a fifth_plant on the KV axis (the pair declares seqs,
+so the DEFAULT seqs plant would land inside its set — the D36 lesson, restated).
+
+**Known-red after this wave (the #208 class, owner-side).** `charts/radiance/tests`
+lands at baseline parity PLUS the parameterization facts: the `.github/workflows/`
+tree was retired by #208 (owner ruling 2026-12-09), so every `.github`-reading leg
+stays red at baseline AND the lane-parameterized `test_c05_ci_extracts_and_renders_each_new_lane`
+gains a tenth same-class failure on the new lane's parameter — the lane registry,
+not the workflow, parameterizes it, so a green 9-lane leg would require weakening
+the test (forbidden). The render-witness re-aim is an owner/coord decision.

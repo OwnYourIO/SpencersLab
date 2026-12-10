@@ -1025,7 +1025,13 @@ def expected_radiance_q27_peer(ev: dict, models: list) -> dict:
 # ---------------------------------------------------------------------------
 
 RESTING_RADIANCE_LANES = ("radiance-flash-tp1", "radiance-q27-tp2", "radiance-q27-i4r",
-                           "radiance-i4r", "radiance-long-context")
+                           "radiance-i4r", "radiance-long-context",
+                           # [2026-12-10 cf-161 D55 owner ruling, dated: the NINTH
+                           # lane joins the resting tuple with its OWN evidence file
+                           # — PARKED AT LANDING at replicas 0 by the ruling ("that
+                           # scale=0"), so it belongs here from its landing commit,
+                           # the first lane that needs no boot-now carve at all.]
+                           "radiance-q435-tp2")
 
 # [2026-12-08 cf-161 D40, dated: the EIGHTH lane carries a per-lane evidence file
 # exactly like the resting five, but it was NOT resting then — the owner's

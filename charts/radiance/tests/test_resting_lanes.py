@@ -713,6 +713,22 @@ def test_c05_lane_pack_is_the_named_pack_with_the_skip_law(name):
         (re.escape(sha), "the pack LFS sha"),
     ):
         assert re.search(needle, region), f"C05: the {name} block never states {what} ({needle}) — the init script's own verification authority is this ledger"
+    # [2026-12-10 cf-161 D55 teeth round, dated: the ledger byte is now BOUND, not
+    # just recited. The grep above proves the COMMENT names the sha; it cannot see
+    # the machine byte drift — a one-char edit of the parsed radianceFetch.lfsSha
+    # left every leg green while the init's gate would hash against a sha no
+    # ledger carries (the planted-sha tooth proved the gap). modelPath/env/rendered-
+    # model is the three-place fence the D43 leg owns; this is its fetch-side twin:
+    # the parsed radianceFetch quad vs the lane's tuple, byte for byte.]
+    fetch = ((R.lane_block(name) or {}).get("app-template") or {}).get("radianceFetch") or {}
+    assert fetch.get("lfsSha") == sha, (
+        f"C05/D55: {name} authors radianceFetch.lfsSha {fetch.get('lfsSha')!r}, want the ledger "
+        f"sha {sha!r} — the init gate verifies the pack against THIS byte, so a drifted one "
+        "either re-fetches forever or blesses the wrong file")
+    assert fetch.get("url") == f"https://huggingface.co/{repo}/resolve/main/{path.rsplit('/', 1)[1]}", (
+        f"C05/D55: {name} authors radianceFetch.url {fetch.get('url')!r}, want the tuple's "
+        f"repo+file route — modelPath, served env, ledger prose and fetch URL are ONE fact "
+        "read four times (the D43 served-path law, fetch side)")
     assert re.search(r"(?i)marker|skip|already|same pack|one PVC|shared volume", region), (
         f"C05: the {name} block lacks the pack-skip paragraph (the marker file makes a co-boot with "
         "its sibling a no-download — without the sentence a reader assumes a second 120 GiB fetch)"

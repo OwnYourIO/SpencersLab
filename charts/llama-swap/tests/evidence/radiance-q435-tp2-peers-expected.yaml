@@ -1,0 +1,85 @@
+# Pinned expectation for the ADDITIVE radiance-q435-tp2 peer on the gpu outer
+# llama-swap render (2026/2026-11-cf-161-chore-update-radiance-1, D55; authored
+# by the TEST session, D13 single source — dev conforms services/gpu/prod/
+# values.yaml to this file, never the reverse; the hop comment dev authored
+# cites THIS file as the hop's single source). Consumers read it live (the lane
+# battery's peers==evidence leg, the blast-radius wave, surface.sh parity arms,
+# the catalog phantom arm's serving authorities).
+#
+# Shape = a clone of the sibling radiance hops: proxy is the gpu-radiance-q435-tp2
+# release's cluster DNS on 8000, NO /v1 suffix (request paths append verbatim);
+# the models list carries exactly the lane's one served id; the timeouts clone
+# the siblings (responseHeader 1800 / connect 30); keyless per cf-143 D8.
+#
+# This is the NINTH release, the TP2 sibling of the q435 lane (cf-161 D55, owner
+# rulings 2026-12-09/10: "implement a qwen435-tp2 that scale=0 using the r9700
+# set at i4 with ngram at 16fb"). Qwen4-35B-A3B at world 2 on the two-card
+# amd.com/gpu-r9700 pool, the iq5r-df2 pack (the bf16-PLE rung the 16-bit
+# n-gram ruling is pack-domain for) [2026-12-10 cf-161 D55a owner ruling, dated —
+# that pack clause is the D55-day record: "Ok, I don't want ANY i5 or i6 or 8",
+# scoped "Sorry, just meant for 435, leave i8 in q27 and fn", reverted this lane's
+# quad to the q435 lane's OWN file (qwen4-35b-a3b-iq4r-v4-df2.rad, shared marker,
+# first boot fetches NOTHING); the 16-bit ask is VOID for i4 rungs — pack-domain,
+# ROUND 19 [S167]. Routing bytes unchanged: this file's hop below is untouched],
+# the FAMILY ctx figure 262144 (under the
+# model's trained 1048576 — no rope byte), KV served as i4r, ngram-placement
+# disk, park tier 16384, TTL 0, speculative depth 3 (the DFlash2 block law:
+# drafts + 1 power of two; the D42/U-46 boot receipt prices the digit 2), seqs
+# AUTHORED 16 ("on the R9700 tp 2 do 16 lanes" — D54's concurrent-sessions
+# ruling, so its receipt bar resolves to 16 through the env, the D-16 per-lane
+# law), sampler 0.7/0.8/20/0.05, and NO hc process env (the fused
+# hyper-connection pair is native on RDNA4 — the fleet's only hc byte stays the
+# W7900 lane's).
+#
+# Steady state — PARKED at landing by the D55 ruling ("that scale=0"): replicas
+# 0, so the hop answers the loud 502 peer-proxy error (no endpoints; llama-swap
+# neither health-checks nor hides peers) while the lane rests, exactly like its
+# resting siblings. The park moves no routing byte: the catalog trio registers
+# the id and this hop stays its single-source pin, so an explicit ask reaches
+# the lane the moment an owner scales it up.
+#
+# PAIR LAW, the sentence the W7900 hops do not need: this lane claims 2 of the
+# 2-unit amd.com/gpu-r9700 pool, so it is claim-EXCLUSIVE of every other 2/2
+# claimant (radiance, radiance-q27-tp2, radiance-q27-i4r, radiance-i4r,
+# radiance-long-context) — exactly ONE 2/2 lane is UP at a time; co-boot is
+# possible only across pools with a W7900 claimant.
+#
+# filters.setParams "priority?" = 0 is this lane's OWN default-class rung under
+# the ruled 2/0/0 trio — the FOURTH lane carried by the dated NAMED
+# no-cheap-queue amendment (D18's shape, widened by the D55 owner ruling).
+# default 0 == low 0 is legal ONLY because the amendment names this lane; the
+# D45/D-22 floor law holds — the byte is the lane's own rung, never a borrowed
+# rank. The trio mirrors its TP1 sibling's 0 by ruling, not by arithmetic;
+# re-ranking the qwen4 pair is the owner's lever alone.
+#
+# [2026-12-10 cf-161 D56 owner ruling, dated — REMOVED: "lol max tokens 2048 should
+# be removed." The paragraph below is the D47-era record, kept verbatim per
+# annotate-never-rewrite; the clamp line is gone from this hop (and from the q435
+# sibling, whose file carries the ruling's full rider) and from the golden capture
+# — priority? 0 stays.]
+# filters.setParams "max_tokens?" = 2048 (cf-161 D47) was the SOFT request cap
+# the D47 clamp rode on every qwen4 hop: the "?" suffix is set-if-undefined,
+# so it priced only a request that omits max_tokens (the engine's context/4
+# default would be 65536 at this lane's 262144 window) and left every client
+# that sends its own number byte-untouched.
+#
+# models_states is APPEND-ONLY history; the seeded state is the one-id list the
+# honest-id law rules (peer models exactly [qwen4-35b-radiance-tp2], the
+# --served-model-name this lane authors — distinct from qwen4-35b-radiance,
+# one id advertised by two peers gets no route at all). A second arena would be
+# the next appended state.
+radiance-q435-tp2:
+  proxy: http://gpu-radiance-q435-tp2.default.svc.cluster.local:8000
+  timeouts:
+    responseHeader: 1800
+    connect: 30
+  filters:
+    setParams:
+      "priority?": 0
+  models_must_include:
+    - qwen4-35b-radiance-tp2
+  models_allowed:
+    - qwen4-35b-radiance-tp2
+  models_states:
+    # cf-161 D55 seeded state (the one-id first state):
+    - [qwen4-35b-radiance-tp2]

@@ -83,6 +83,46 @@ TP1 lanes co-boot, read it as the one-pool era.]
   be widened at load. Switching the fused pair off runs the unfused pair at the
   same numerics. Counts this marker does not move: three W7900 claimants, five
   R9700 lanes, three context figures, eight releases.]
+ [2026-12-10 cf-161 D55 owner rulings, dated — the roster gained its NINTH release
+  and the fleet gained two facts no earlier marker counted. radiance-q435-tp2 puts
+  the Qwen 4 35B A3B family on the two-card R9700 pair at TP2, rests at replicas 0
+  by ruling (it boots only on a hand-scale), and is the fleet's FIRST release on a
+  16-bit (bf16) n-gram table — a PACK-domain fact, not a serve-time one: the engine
+  reads the table as the container stores it, so 16 bits arrives only on a pack that
+  stores it (the self-calibrated IQ5R rung) and never through a knob. It is also the
+  first DRAFTING lane this fleet has ADDED since the D45/D46 era; four flash-family
+  lanes already author spec 3 and radiance-q435 authors 0, so drafting covers five
+  lanes after this wave. Where a sentence below counts eight releases, five TP2
+  lanes, five R9700 claimants, six 16384 authors, three seqs authors, or three
+  context figures with their lane counts, read it through this marker: NINE
+  releases, SEVEN resting at 0 and TWO booting by default (radiance-long-context
+  and radiance-q435, unchanged), SIX TP2 lanes — every one of them on the R9700
+  pair, so exactly one is UP at a time — SIX releases claiming that pair, SEVEN
+  lanes authoring the 16384 tier, FOUR authoring a session count, and the three
+  context figures now splitting seven / one / one (seven lanes at 262144, the depth
+  lane at 524288, the TP1 q435 lane at its trained 1048576). The W7900 claim law,
+  the shipped image pin and every other lane's bytes are unmoved by this wave.]
+ [2026-12-10 cf-161 D55a owner ruling, dated — ONE pack moves back and the KV
+  census does NOT move: the ask was "Ok, I don't want ANY i5 or i6 or 8", and the
+  owner scoped it the same day — "Sorry, just meant for 435, leave i8 in q27 and
+  fn." So the ruling reaches the q435 family only: radiance-q435-tp2 retracts the
+  bf16-PLE IQ5R file and reverts to radiance-q435's own iq4r-v4-df2 pack, which
+  makes its n-gram table the e4m3 encoding again (the 16-bit ask was PACK-DOMAIN —
+  RESEARCH ROUND 19 [S167] shows no serve-time key and no engine env reaching the
+  stored dtype — and the IQ5R/IQ6R rungs were this model's only published
+  bf16-PLE containers, so the route that remains is a one-line recipe change plus
+  a rebuild upstream: an owner leg, not a lane byte). Nothing about the running
+  path changes, because the host gather emits bf16 rows either way. The pack is
+  the one the q435 lane already stages, so this lane's first boot fetches nothing
+  and the shared claim stays at the D54 figure 227.60 of 300 GiB — the 290.91 the
+  D55 wave priced never happens and the U-3 prune is hygiene, not a pre-boot gate.
+  FLEET KV, stated so nobody over-reads the ruling: UNCHANGED. The four lanes that
+  author an 8-bit KV class (radiance, radiance-q27, radiance-flash-tp1,
+  radiance-q27-tp2) keep it, the five that author i4r keep it, so both KV pairs
+  still differ by their passed-in digit and the i4r acceptance bar keeps the i8
+  sibling it was defined against. Also unmoved: every context figure, the seqs
+  census (four authors), the tier census (seven at 16384), the pair-claim law, and
+  the drafting byte on the tp2 lane.]
 
 Radiance (2026-11-feat-radiance-multi-instance C03) is ONE ENGINE SHELL with
 several releases, not one pod. The chart ships the MECHANISM — the pinned
@@ -268,6 +308,70 @@ default any more, so read the lane you installed:
                      quad, sampler set, hc/spec bytes, band and peers hop stay
                      byte-untouched.]
 
+   radiance-q435-tp2  Qwen 4 35B A3B MoE TP2, kv i4r, ctx 262144 — rests at
+                     replicas 0, the pair twin. [2026-12-10 cf-161 D55 owner
+                     rulings, dated: the lane landed as the fleet's ninth. Three
+                     facts make it more than the lane above at a second card. (1)
+                     THE TABLE IS 16-BIT: it stages the self-calibrated IQ5R pack
+                     (63.31 GiB), whose n-gram table, router and hyper-connections
+                     are stored bf16, because the owner ruled a 16-bit table and the
+                     engine reads the table exactly as the container stores it — no
+                     serve-time key, and no env name in the whole tree, touches that
+                     dtype, so the ruling is reachable only as a pack. The table is
+                     ~38.14 GiB instead of 19.07 and the row cache holds rows at
+                     double width; the gather output was already bf16, so the
+                     purchase is table fidelity, not speed. (2) THE SHARED CLAIM FACE
+                     SPENDS ITSELF HERE: 227.60 GiB written before this pack, 290.91
+                     after, against the 300 GiB claim — 9.09 GiB of headroom. The U-3
+                     delete of the stranded 27.58 GiB iq8r-v4 (no lane serves it since
+                     the q27 lane dropped to the iq4r-l rung at D43, and the D50 file
+                     meant to replace it was never fetched) takes the face to 263.33,
+                     which is also the served-only figure from this wave on. (3) IT
+                     DRAFTS: spec 3 authored, the first drafting lane this fleet has
+                     added since the D45/D46 era, and the row family the W7900 lane
+                     has been parked without — the DFlash2 drafter's own attn_paged
+                     (h128, gqa 8, windowed, int8 cache) — is registered in the RDNA4
+                     library, which is what makes drafting possible here and not
+                     there. The owner's digit was 2; 2 is a depth this pack cannot
+                     serve (DFlash2's block is drafts + 1 and must be a power of two,
+                     so the legal set is 0/1/3/7, and the TP1 lane's D42 boot refused
+                     2 at declare — U-46). Depth 3 is the rung the four drafting
+                     lanes already serve; the exact 2 needs the sibling MTP-head pack
+                     in place of this one, and the drafter's trained block is 7 —
+                     both one-edit moves, recorded at the lane block for the owner to
+                     pick. The lane authors the tensor wire its TP2 siblings author,
+                     16 sessions by ruling, disk n-gram placement (both ranks gather
+                     through one shared row cache over the same file, so disk stays
+                     one file and nothing pins), the 16384 family tier with TTL 0,
+                     the D49 sampler set, and NO hyper-connection byte: the RDNA4
+                     library has the fused bf16 row, so the engine default is the
+                     working state and the TP1 lane's "0" is that card's workaround,
+                     not a family rule. Claims 2 of 2 on amd.com/gpu-r9700, so a boot
+                     here needs the pair free — one of the six pair claimants DOWN
+                     first, and today that is radiance-long-context, the default-boot
+                     lane. Its host band is 20Gi/40Gi, the q27 TP2 class, and the
+                     table is not an addend of it because the disk placement keeps
+                     the table out of the cgroup. Receipts this lane owes at its
+                     first hand-scale boot: the placement line naming the bf16 table
+                     read from disk, the drafter band resolving at q_len 4 instead of
+                     refusing, and the pool-backs line settling M against bar 16.]
+                     [2026-12-10 cf-161 D55a owner ruling, dated — same-day pack
+                     retraction, q435-family scope ("Ok, I don't want ANY i5 or i6
+                     or 8" + "Sorry, just meant for 435, leave i8 in q27 and fn."):
+                     this lane comes off the IQ5R file, so the pack is the q435
+                     lane's own qwen4-35b-a3b-iq4r-v4-df2 (40.52 GiB, shared marker
+                     — the first boot fetches NOTHING), the n-gram table is the e4m3
+                     encoding streamed from disk and NOT 16-bit, and the 290.91/300
+                     face figure above never comes true (the claim stays at the D54
+                     227.60/300, so U-3 is hygiene, not a pre-boot gate). The
+                     16-bit ask is not abandoned by the engine: it is pack-domain,
+                     the only published bf16-PLE containers for this model are the
+                     ruled-out IQ5R/IQ6R rungs, so the remaining route is a one-line
+                     recipe change plus a rebuild upstream — an owner leg. Runtime
+                     is identical either way, because the host gather emits bf16
+                     rows regardless of the stored width (RESEARCH ROUND 19
+                     [S167]).]
+
 The TP1 pair rides the node's 48 GB W7900 (cf-161 C04, Q5/Q6 compute-and-go:
 the 7448/00 patched-table row assumed, the node's first advertisement is the
 verification, the first boot print the receipt); the five TP2 lanes hold the
@@ -279,6 +383,12 @@ radiance-flash-tp1 and radiance-q435 — and the R9700 pair still holds the five
 TP2 lanes. The card count did not move, so the booking tightened instead of
 loosening: at most ONE of the three TP1 lanes is UP at a time, each claiming 1
 of 1, and the pod that arrives first holds the card.]
+[2026-12-10 cf-161 D55, dated: "the five TP2 lanes" above is the eight-lane count.
+The TP2 tier is SIX releases now, and the sixth — radiance-q435-tp2 — joins the
+R9700 pair, not the W7900: the pair still holds every TP2 lane, so the sentence's
+point (repointing the TP1 lanes freed both R9700s for the TP2 tier) now covers a
+qwen4 pack as well as the flash and 27B families, and at most ONE of the six is UP
+because 2 + 2 is more than the pool has.]
 
 Each KV pair is stated per pair, and no count generalizes across pairs or
 fleet-wide. The q27 pair — radiance-q27-tp2 and radiance-q27-i4r — is the TWO
@@ -324,6 +434,13 @@ authors no tier byte — six plus one plus one is the eight-lane count. The new
 lane takes the family figure by its own ruling and not by harmonisation: what
 its tier costs sits inside its own 24 GiB request and 40 GiB ceiling, and its
 lane block carries that arithmetic once.]
+[2026-12-10 cf-161 D55 owner rulings, dated — the nine-lane census of that same
+byte: SEVEN lanes author 16384 (fn, radiance-i4r, the q27 trio, radiance-q435 and
+now radiance-q435-tp2), radiance-long-context still stands alone at 30720, and
+radiance-flash-tp1 still authors no tier byte — seven plus one plus one is the
+nine-lane count. The new lane takes the family figure like its TP1 sibling, and
+the q27 TP2 pair is the band precedent it lands in: 16 GiB of tier inside a
+20Gi/40Gi pair, the boot print adjudicating.]
 [2026-12-05 cf-161 D33 + D34 owner rulings, dated — the fold's VALUE-LEAF
 SET after two waves: D33 authored the lane's own RADIANCE_NGRAM_PLACEMENT
 (ram), a value leaf joining; D34 then RETIRED the lane's seqs env (the
@@ -422,6 +539,15 @@ sync that lands this holds the single W7900 for q435, while radiance-q27 and
 radiance-flash-tp1 rest at 0 and block on the claim. The order above is
 unchanged, and a hand-scale on either of those two returns to rest at the next
 sync.]
+[2026-12-10 cf-161 D55 owner rulings, dated: "Five releases are TP2" above is the
+eight-lane count. SIX are now, and the sixth is a qwen4 pack — radiance-q435-tp2
+claims the same two R9700s at 2 of 2, so the rule that closes every TP2 row reads
+the same with one more name in it: this lane UP means radiance, radiance-q27-tp2,
+radiance-q27-i4r, radiance-i4r and radiance-long-context are each blocked on the
+claim, and the lane holding the pair comes DOWN before this one arrives. The
+cross-pool rows stay open on claims (a W7900 lane can boot beside it), and the
+lane rests at replicas 0 by ruling, so today this alternation is exercised by
+nobody — the law, not the schedule.]
 
 MEMORY MATH — the pool fits the two TP1 lanes side by side, the node's RAM
 does not: at the transcribed numbers, fn's 110 GiB pair beside q27's 24 GiB,
@@ -481,6 +607,14 @@ closes the row before memory is even read — two of the three W7900 lanes can
 never co-schedule, so this lane UP means one of the other two REST. Inside its
 own ceiling the 40 GiB leaves room over what the lane pins; the boot print
 adjudicates that figure, as it adjudicates every figure on this page.]
+[2026-12-10 cf-161 D55 owner rulings, dated — the row this lane adds to that face
+is the one the claim law makes trivial: radiance-q435-tp2 requests 20 GiB in the
+q27 TP2 band, and as a 2/2 claimant it can only ever be booted beside a W7900 lane
+(the other five pair claimants are blocked on the card, not the RAM). The widest
+such row is 20 + 24 (q435) + 22.60 standing = 66.60 of 172.65 allocatable. What
+the pair exclusivity DOES price is the boot order: with radiance-long-context up
+at 120 GiB, this lane cannot arrive at all until that pod is down, so the sum that
+matters for this lane is the one it lands into, not the sum it adds to.]
 The same handshake runs against strata on
 this node: 110 + 64 + 6.3 = 180.3 > 125.08, and the owner's manual strata
 scale-down is the protocol (the cutover is a real either/or at 110).
@@ -644,3 +778,17 @@ D52 boot receipt) funds 12 sessions at a mean 262144 window, longer tails ride
 the host tier and the auto queue, the pool-backs line settles M against bar
 12 — the D34 seqs-20 thrash class is the cautionary bound, and it lives on the
 110-class TP2 pair's sub-fallback caps, not on this digit.]
+[2026-12-10 cf-161 D55 owner rulings, dated — the census gains a lane and a digit:
+"on the R9700 tp 2 do 16 lanes" (the owner's "lanes" is concurrent sessions, the
+same channel D54 read for the TP1 lane), so radiance-q435-tp2 AUTHORS
+RADIANCE_MAX_NUM_SEQS "16". The split now reads FOUR authoring — radiance-i4r 3,
+radiance-long-context 3, radiance-q435 12, radiance-q435-tp2 16 — and FIVE
+composing the shipped fallback 8 (fn, radiance-q27, radiance-flash-tp1,
+radiance-q27-tp2, radiance-q27-i4r; flash-tp1's streaming gate still authors no
+byte). 16 is above the fallback, so the ENV_DEFAULTED/D-20 law commands the byte
+exactly as it commanded the 12, and each bar resolves per lane (D-16). The digit
+is the fleet's largest and its cheapest at once: 16 × 262144 is ~4.19M tokens of
+full-length worst case, priced by 260 B i4r pages with no pinned n-gram table
+behind them, so the pool-backs line settles M against bar 16 and nothing above
+this rider pre-prices it — the D34 class stays the caution, and it is a class this
+lane reaches only if the print says so.]

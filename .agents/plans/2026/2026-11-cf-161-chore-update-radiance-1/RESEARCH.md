@@ -5986,3 +5986,231 @@ the FIRST cancelled lane's /tmp draft proved UNTRUSTED - FRICTION 2026-12-09).)*
 **Round-18 verdict (pin for D52):** i4r is legal, gfx1100-row-covered at the true trunk geometry, and
 boot-safe by named-row evidence; the drafter stays i8 untouched; price = documented fidelity below i8, reward
 = ~2x cached window (20.31 vs 40.31 KiB/token). Boot prints adjudicate (kv tiers ~2x 1.57M).
+
+## ROUND 19 — ngram dtype control surface + gfx1201 TP2 readiness + fleet capacity (v2.7.0 source lane, 2026-12-10)
+
+*(This round is the D55 authoring authority; the full write-up artifact is /tmp/opencode/cf-161-d54-facts.md.
+Source lane: radiance clone @v2.7.0 - /tmp/opencode/r17x @ d6be929 "Radiance 2.7.0"; fleet cites are
+services/gpu/prod/values.yaml, this branch. Register continues at [S167] - S162-164 stay RESERVED for the
+deferred ROUND 17, S165-166 were used by ROUND 18.)*
+
+**Q1 ngram/PLE dtype control surface - verdict: a 16-bit (bf16) ngram is PACK-domain, never serve-time;
+bf16-PLE recipes exist for qwen4-35b-a3b: iq5r-df2/iq6r-df2.** The table dtype is decided at DECLARE time
+by the container's stored encoding, period. Control surface enumeration (complete):
+- ONE serve-time config key touches the ngram/PLE table: `--ngram-placement WHERE` (core/config.cpp:854-870),
+  parser `parse_ngram_placement` core/config.cpp:445-470. Full value vocabulary:
+  `auto | vram | ram | disk | ram=DIR | disk=DIR` (error string core/config.cpp:465; shared word parser
+  `parse_table_placement` core/config.cpp:44; enum `TablePlacement { Auto, Vram, Ram, Disk }`
+  core/rad_core.h:142). Placement is LOCATION, never dtype (help text core/config.cpp:855-864: auto = first
+  of vram/ram/disk that holds it; vram = full table on every card; ram = pinned host copy, ram=DIR makes it
+  a shared file in a tmpfs so two engines hold ONE table; disk = rows read from the container file on the
+  host). Related but non-ngram: `--embedding-placement` (ram|vram, core/config.cpp:432-440),
+  `--tower-placement` (:848-853). Speculative-decoding `--spec-ngram*` (core/config.cpp:1135-1146) is the
+  prompt-lookup matcher (token-id history), NOT the PLE table. Not a dtype knob.
+- Env knobs: the COMPLETE tree-wide getenv audit (all .cpp/.h, incl. arch/, core/, libr3d/, libr4d/,
+  libavx/, libhalo/, libgeneric/, kernelcommon/, tools/) returns ZERO names mentioning ngram or ple.
+  Nearest-misses, the full env-name audit list (neither touches the table): `RADIANCE_DF2_REPL`
+  (arch/qwen4exp_fp8/qwen4exp_fp8.cpp:390 - DFlash2 drafter layer replication under TP),
+  `RADIANCE_HC_QUANT_E4M3` (arch/common/rad_block_hc.h:275, core/build/rad_builder.cpp:210 - HC stream
+  quant), `RADIANCE_KV_I4R_ROTATE` (abi/rad_kv_i4r.h:135 - KV i4r rotation). This closes the hidden-knob
+  question permanently: no env exists today, and every env site is enumerated above for the audit trail.
+- The BF16 branch is NOT selectable at runtime for an e4m3 container: arch/common/rad_block_ple.h:214-225
+  sets `table_bf16` by READING the weight encoding (`weight_enc(b, tn, &te) && rad_enc_is(&te, "plain") &&
+  te.n_planes == 1 && te.plane[0].dtype == RAD_BF16`); :217-219 declares `RAD_BF16` weights when the
+  container stores plain bf16 ("Or the checkpoint's own bf16 table (102 GB) when the container holds it as
+  shipped", :212-213); the else branch :220-225 declares the e4m3 codes view + the 1-element bf16 scale
+  view. There is no third option, no conversion, no "decode-and-keep-bf16-resident" mode: the layout hook
+  `rad_layout_embed_q` (kernelcommon/rad_gpu_fp8_layout.h:932-936) "reads the table as stored" and accepts
+  exactly the two stored forms (`fp8_e4m3*bf16[*x*]` or plain bf16); libavx host gather accepts the same
+  two forms (libavx/avx_rows.h:48, avx_layout_ngram libavx/avx_ngram.cpp:1401). The RowCache stores the
+  ROW AS STORED (`c->data = anon_array<uint8_t>(RowCache::kRows * (size_t)n)`, avx_ngram.cpp:435 - n =
+  stored row bytes; 160 B for e4m3) and decodes every gather ("Decoding a row takes a few dozen cycles;
+  fetching it is the cost", :17-18). Gather output is bf16 either way: "only the [T, n_embd] bf16 result
+  crosses the link" (:12-13).
+- Answer shapes: (a) config/env on the existing iq4r-v4-df2 pack: IMPOSSIBLE. (b) a different pack storing
+  bf16 PLE: POSSIBLE, recipes already exist for THIS model (qwen4-35b-a3b):
+  data/recipes/qwen4-35b-a3b-iq5r-df2.recipe:36 and data/recipes/qwen4-35b-a3b-iq6r-df2.recipe:76 both
+  `blk.*.ple_ngram.weight cast dtype=bf16` (the other-model file the brief worried about,
+  data/recipes/qwen4exp-u4-w6nl-bf16ple.recipe, is not the only bf16-PLE recipe). (c) authoring: NOT
+  required for bf16 PLE on qwen4-35b-a3b (see b); bf16 PLE specifically on the iq4r-v4 quantization is a
+  one-line recipe edit (data/recipes/qwen4-35b-a3b-iqr-v4.recipe:31 `rtn codes=fp8_e4m3 ...` ->
+  `cast dtype=bf16`) + pack rebuild - the engine reads either without change. Size math for the owner:
+  bf16 doubles the table exactly (e4m3 = 1 B/elem, bf16 = 2). The fleet's disk-streamed 19.07 GiB e4m3
+  plane => ~38.1 GiB on disk and in the shared ram= copy; row-cache footprint doubles (80 MiB -> 160 MiB
+  at 2^19 rows); disk gather per-miss I/O roughly doubles (O_DIRECT spans scale with row bytes). Gather
+  speed itself stays host-bound on fetch, and the GPU-facing result is bf16 unchanged.
+
+**Q2 gfx1201/libr4d row coverage for the q435 trunk geometry - verdict: q435 iq4r-v4-df2 + KV i4r
+DECLARE-RESOLVES on gfx1201; all FOUR kv dtypes (bf16, i8, i4r, i6r) have decode AND prefill rows (plus
+both fused-gate variants) at the trunk geometry on gfx1201; libr4d is developed on the R9700 - our exact
+card.**
+- Row registry (libr4d/r4d_rows.cpp). Constraint tables, exactly window=0, head_dim=256, gqa=8,
+  block_size=4: bf16 :972-983, i8 :985-996, i4r :998-1009, i6r :1011-1022 (each = prefill causal=1,
+  decode q_len<=8, decode_gq +group128/sigmoid; i4r decode caps q_len 8 at :1004/:1008). G4 twins at
+  :946-969 for the TP4 geometry. Registrations
+  attn_prefill/decode/decode_gq/decode_ghq _h256_gqa8_bs4_{bf16kv,i8,i4r,i6r} at :3852-3931 (bf16/i8)
+  and :3936-4009 (i4r/i6r), kernels r4d_rad_attn_{prefill,decode}_h256_gqa8_bs4_{bf16,i8,i4r,i6r} +
+  scratch. Write side: kv_store_i4r / kv_store_i6r rows :2983-2993, constraints cKvStoreI4r/I6r
+  :2482-2485 (block_size>=1, head_dim %64==0 and <=256 -> 256 OK); qk_norm_rope_gate kv i4r/i6r rows
+  constraints :2085-2091. i4r row bytes: K and V rotated to 4-bit midrise codes + one f16 scale per
+  token per head (:2986; abi/rad_kv_i4r.h) = 256*0.5*2 + 4 = 260 B per token/KV-head/layer.
+- Architecture-agnostic: YES. The block_size-4 force is ARCH-side:
+  arch/qwen4exp_fp8/qwen4exp_fp8.cpp:1568 `lay.attn.kv_block = 4;` (comment :1564-1567: "the attention
+  rows must declare the same 4 or nothing resolves"); the QSA key check at :2515
+  `if (layer.attn.kv_block != 4) return 0;`. Arch code is backend-neutral; rows come from the loaded
+  plugin registry. :2519-2520 comment: "gqa 4 and 8 are Qwen4-35B-A3B's (TP4, TP1/2)" - TP1/TP2 serve at
+  gqa 8, TP4 at gqa 4 (KV heads split 2->1 at TP2, replicated at TP4; geom attn_world handling
+  arch/common/rad_arch.h:928-937). head_dim check i4r/i6r requires head_dim==256 exactly
+  (qwen4exp_fp8.cpp:1001-1004) - q435 is 256 OK.
+- gfx1201-specific gates: libr4d/CMakeLists.txt:1-2,20 (`rad_plugin_gpu_targets(R4D_GPU_TARGETS
+  "^gfx12")`), :23 refuses other targets. libr4d/README.md:3: "developed on gfx1201, the Radeon AI PRO
+  R9700". README:273 records gfx1201 ISA quirks already handled in the kernels. docs/KERNELS.md:9:
+  libr4d = production RDNA4 (gfx1200/gfx1201/gfx12-generic).
+- Reporter receipts (RDNA4 / q435): docs/QWEN4-35B.md:39: "The RDNA4 kernel catalogue provides this
+  combination [8 q-heads per kv head, 4-token QSA pages] for BF16 and int8 KV caches. With --max-ctx 4096
+  --max-tok 128 --max-spec 3 --plan-only, both cache types resolve offline... The eight GQA8 kernel
+  entries passed the device numerical checks for prefill, decode and both fused gate variants." (upstream
+  receipts confirm GQA8-Bs4 numerics on R9700 for bf16+i8; i4r/i6r rows are present in the 2.7.0
+  registry - the docs sentence predates them). docs/QWEN4-35B.md:50: Radiance IQR-V4 on R9700 KL 0.03972
+  vs BF16-CPU reference (193/217 top-1). docs/QWEN4-35B.md:102-107: IQ4R-V4 on one R9700 tp1 decode table
+  (138/215/204/192/173 tok/s at n_spec 0..5); "Set num-speculative-tokens: 2". docs/ARCHITECTURES.md:14:
+  "QSA on 4-token pages at 4, 6, 8 and 12 queries a KV head, so any of TP1/2/4". docs/KERNELS.md:43:
+  multi-rank collectives (allreduce/allgather/reduce_scatter) are NOT kbench-covered; verified by
+  multi-GPU `ctest --preset gpu`.
+
+**Q3 TP2 mechanics for qwen4-35b-a3b - verdict: experts HALVE per rank by the parity split; the PLE layer
+is REPLICATED, all ranks gathering through ONE shared row cache; the hc env stays ABSENT (fused on) -
+libr4d registers hc_write_read_bf16 alongside the e4m3 twin our pack needs. No blocking TP2 refusal in
+the declare path.**
+- Config keys (core/config.cpp): `tp` world size {1,2,3,4,8} (docs/GUIDE.md:128; CLI --tp),
+  `--tp-wire exact|wht6` (:656-659) + `--tp-wire-min-kb` (:660-661), `--placement
+  all_vram|layer_offload|expert_tiered|auto` (:971), `--host-pool-mib` (expert pool),
+  `--ngram-placement` (Q1), `kv-cache-dtype`, `max-model-len`/`max-ctx`,
+  `checkpoint-slots`/`checkpoint-interval` (docs/GUIDE.md:212).
+- Split law (arch/qwen4exp_fp8/qwen4exp_fp8.cpp header :64-65): "the router is replicated so both ranks
+  route alike, each rank computes its slice of every routed expert" - parity split, "each rank takes three
+  blocks of the experts of one parity and two of the other's" -> experts HALVE per rank: 15.16/2 =
+  ~7.58 GiB/rank on-card (iq4r-v4). Shared expert: uneven block split shared_place() :356-365 (extra
+  tiles to first ranks). Attention: column/row split with KV heads per rank (1 of 2 at TP2, gqa stays 8,
+  qwen4exp_fp8.cpp:2519-2520). Router + HC gains + PLE layer REPLICATED.
+- PLE table on TP2 (arch/common/rad_block_ple.h:176-195, THE citation): the whole PLE layer is
+  REPLICATED, no collective ("The table is addressed by a token hash every rank computes identically, so a
+  vocabulary shard is useless"); Tier::Mapped; "all ranks gather through one shared row cache over the
+  same file"; "Ranks share that cache: each claims and reads the misses it reaches first... each miss is
+  read once without a cross-rank barrier" (+ libavx/avx_ngram.cpp:26-29). ONE reader per miss
+  process-wide, not two; the 19.07 GiB stays one on-disk file (disk placement) or one shared tmpfs file
+  (ram=DIR). ~63 MiB/rank of replicated PLE projections (:182).
+- hc env on gfx1201: RADIANCE_HC_WRITE_READ (arch/qwen4exp_fp8/qwen4exp_fp8.cpp:321-324) - fused
+  hc_write_read is ON UNLESS env=="0". libr4d registers BOTH fused rows: hc_write_read_bf16
+  (libr4d/r4d_rows.cpp:4351) and hc_write_read_e4m3 (:4357; the form our pack needs:
+  data/recipes/qwen4-35b-a3b-iqr-v4.recipe:26-27 store *_hc_down/up as fp8_e4m3); both are in the
+  row-priority list :5936-5937. Constraints "n multiple of 512 up to 7552, hc 2..4" hold at hidden 2048.
+  => TP2-on-r9700 can leave the hc env ABSENT (fused on). (libr3d has only the e4m3 twin,
+  libr3d/r3d_rows.cpp:3237, no bf16 fused row - the W7900 lane's hc_write_read=0 is a fleet-ops fact,
+  not re-litigated here.)
+- TP2 refusals found in the declare path: none blocking. RADIANCE_DF2_REPL gate
+  (qwen4exp_fp8.cpp:390-396): drafter layer replication auto-on when world>1 AND n_embd<=2048 (q435
+  hidden IS 2048, docs/QWEN4-35B.md:3 -> repl_layers=true; set RADIANCE_DF2_REPL=0 only if you want the
+  plain sharded drafter). divide_or_fail (rad_arch.h:1165-1171) refuses non-divisible head counts;
+  attn_world replication fallback covers world>n_head_kv (rad_arch.h:928-937). MAX_RANKS check :571.
+- KV per rank @262144 ctx, i4r: pure paged full-attention KV = 262144 tok x 10 full-attn layers x
+  1 kv-head/rank x 260 B = ~0.63 GiB/rank (TP1 halves the byte total differently: 2 kv heads = 1.27 GiB;
+  1M ctx TP1 paged KV = ~5.1 GiB - the lane's measured 26.13 GiB "KV plane" is the whole cache ledger
+  incl. GDN states/indexer/checkpoint slots, which scale with checkpoint-slots too: docs/GUIDE.md:212
+  320 slots = 19.8 GiB at tp 2, 32 slots = 1.97 GiB tp1 - cap checkpoint-slots).
+
+**Q4 fleet/capacity for the 'play' posture (all cites services/gpu/prod/values.yaml, this branch) -
+verdict: the r9700 pool is 2 units and a new 2/2 claimant is claim-EXCLUSIVE of every other 2/2
+claimant - the claimant list is fn, q27-tp2, q27-i4r, i4r and long-context (the currently-UP one); the
+TP2 memory band class is 20Gi req / 40Gi lim; honest co-boot sums at scale 1 beside q435 UP (long-context
+necessarily DOWN by pool law) give RAM 22.60 + 120 + 20 = 162.60 <= 172.65 OK.**
+- Today (git-resting): 8 radiance releases (roster :158-256). Per-lane claim bytes: fn (radiance)
+  replicas 0 (:1717) amd.com/gpu-r9700 "2" 110Gi/110Gi (:1949-1956); radiance-q27 replicas 0 (:2225)
+  amd.com/gpu-w7900 "1" (:2499-2503); radiance-flash-tp1 replicas 0 (:2580) amd.com/gpu-w7900 "1"
+  (:2735-2739); radiance-q27-tp2 replicas 0 (:2799) amd.com/gpu-r9700 "2" 20Gi req / 40Gi lim
+  (:2905-2912); radiance-q27-i4r replicas 0 (:2996) amd.com/gpu-r9700 "2" 20Gi req / 40Gi lim
+  (:3097-3104); radiance-i4r replicas 0 (:3255) amd.com/gpu-r9700 "2" 120Gi/120Gi (:3594-3601);
+  radiance-long-context replicas 1 (:3756) amd.com/gpu-r9700 "2" 120Gi/120Gi (:4041-4047) <- UP on r9700;
+  radiance-q435 replicas 1 (:4172) amd.com/gpu-w7900 "1" 120Gi-class (:4467-4471) <- UP on W7900. The
+  tree holds FIVE 2/2 r9700 claimants - fn, q27-tp2, q27-i4r, i4r, long-context - and long-context is
+  the currently-UP one; schedulability line at :4170: "120 + 24 + 22.60 = 166.60 of 172.65 allocatable,
+  cpu 24.94 of 28 with q27 resting".
+- Pool law: the r9700 pool is 2 units (node has the pair since cf-144 C01, :1926-1929); every 2/2
+  claimant is claim-EXCLUSIVE of every other 2/2 claimant (2+2 > 2 Pends). A NEW radiance-q435-tp2
+  authoring amd.com/gpu-r9700 "2"/"2" is EXCLUSIVE of fn, q27-tp2, q27-i4r, i4r AND long-context boots -
+  yes, q27-tp2/q27-i4r included (they author "2" too, :2923, :3115). Co-boot is possible only with the
+  W7900 (1-of-1, separate pool) claimants: q27, flash-tp1, q435 - and the W7900 pool itself admits at
+  most ONE of those at a time (:1915-1917, :4168 "at most one W7900 lane is UP").
+- Memory band for the new lane: the TP2 on-card class precedent is q27-tp2/q27-i4r's requests 20Gi /
+  limits 40Gi (:2907-2912, :3099-3104) - NOT the 110/120 GiB host-pinned class (the 120Gi lanes pin host
+  pools; q435-tp2 on disk ngram placement + all experts on-card pins nothing comparable). CPU pair
+  "8"/"8" per every radiance lane. Honest sums at scale 1 beside q435 UP (long-context necessarily DOWN
+  by pool law): RAM 22.60 + 120 + 20 = 162.60 <= 172.65 OK; CPU standing+q435+new ~= 24.94 + 8 = 32.94 >
+  28 ONLY IF long-context stays counted - with long-context down the UP set is q435(8) + new(8) +
+  standing(~8.94) = ~24.94 <= 28 OK. checkpoint-slots caution: docs/GUIDE.md:212 - 320 slots = 19.8 GiB
+  pinned "on Qwen4-35B-A3B at tp 2"; the 20/40 band covers it but cap slots if the boot print shows
+  drift.
+- On-card weight math per rank (iq4r-v4 pack, from the lane's measured TP1 numbers + split law): experts
+  15.16/2 = 7.58 GiB/rank (parity split, qwen4exp_fp8.cpp:64-65); static 2.96 GiB splits with
+  attention/shared expert but router + PLE projections (~63 MiB, rad_block_ple.h:182) are replicated ->
+  ~9.5-11 GiB/rank on-card (the brief's 10-11 honest). KV i4r: measured plane 26.13 GiB @ 1,048,576 ctx
+  at TP1 -> linear: 262,144 ctx = ~6.53 GiB total, ~3.3 GiB/rank at TP2 (KV heads 2 -> 1 per rank, gqa
+  stays 8, qwen4exp_fp8.cpp:2519-2520). Pure paged full-attention check: 262144 x 10 layers x 260
+  B/token/layer/kv-head x 1 head = ~0.63 GiB/rank (the rest of the plane is the other cache groups incl.
+  GDN-state checkpoints). 1M-ctx variant priced: ~13.1 GiB KV/rank + ~10.5 weights ~= 23.6 GiB/rank
+  against 29.30 claimable / 31.86 usable per 32 GiB card (figures at :2001-2002) - DECLARE-solvable but
+  tight with buffers; 262144 is the comfortable first window, matching q27-tp2's RADIANCE_MAX_MODEL_LEN
+  262144 (:2841-2847 shape).
+
+**D55 authoring facts (lane radiance-q435-tp2, parked scale 0; env vector = q435's 14 entries
+(:4176-4420) with the TP2 idiom applied, every entry gated on the cites above).**
+RADIANCE_MODEL_PATH: /models/radiance/qwen4-35b-a3b-iq4r-v4-df2.rad (same pack; it declare-resolves on
+gfx1201: docs/QWEN4-35B.md:39,:50,:102 receipts + full r4d row set). RADIANCE_TP: "2" (MUST equal the
+claim pin, per-lane law :3039-3040,:4260). RADIANCE_TP_WIRE: wht6 (the TP2 tensor-split idiom;
+:2593-2594 "no wire on TP1"). RADIANCE_KV_CACHE_DTYPE: "i4r" (rows confirmed: r4d_rows.cpp
+:998-1009,:3936-3975). RADIANCE_MAX_MODEL_LEN: "262144" (comfortable; "1048576" is the priced-tight
+variant). RADIANCE_NGRAM_PLACEMENT: disk (keep; the PLE layer is replicated w/ ONE shared row cache over
+the file on TP2 - rad_block_ple.h:176-195 - disk stays one 19.07 GiB file, no per-rank copy; ram=DIR
+would be the shared-pinned variant, ram plain would pin per lane). RADIANCE_HC_WRITE_READ: ABSENT (fused
+on: libr4d has hc_write_read_bf16+_e4m3 rows r4d_rows.cpp:4351,:4357; every r9700 lane omits it; only the
+W7900/libr3d lane authors "0" because the fused pair faults there - fleet record :4201-4205,:4386-4392).
+RADIANCE_PREFIX_CACHE_MIB "16384", PREFIX_CACHE_TTL "0", NUM_SPECULATIVE_TOKENS - follow
+q27-tp2/q435 precedent; note docs/QWEN4-35B.md:108 "Set num-speculative-tokens: 2 for this model"
+(upstream optimum, MTP depth 2; q435 currently authors 0). RADIANCE_SERVED_ID: new id (tp2 sibling -
+q27-tp2 precedent "...-tp2" suffix, :2843 area). Sampler set (TEMPERATURE/TOP_P/TOP_K/MIN_P) as q435's.
+resources: cpu "8"/"8"; memory band 20Gi req / 40Gi lim (q27-tp2/q27-i4r class); claims
+amd.com/gpu-r9700: "2"/"2" (extended resources REQUIRE the equal integer pair, :1920-1923). Pool law:
+exclusive of every other 2/2 claimant UP.
+
+**Q1-owner-answer (ask A, 16-bit ngram on the W7900 q435 lane):** NOT a serve-time change. The
+e4m3->bf16 move requires a pack rebuild: either author bf16-PLE into the v4 recipe (one line,
+data/recipes/qwen4-35b-a3b-iqr-v4.recipe:31 -> `cast dtype=bf16`) or adopt an existing bf16-PLE pack
+(IQ5R/IQ6R, 63.31/67.19 GiB, docs/QWEN4-35B.md:68-77). Cost: table doubles 19.07 -> ~38.14 GiB on disk
+(and in any ram placement copy); gather output and GPU-side bytes unchanged (host gather always emits
+bf16 - avx_ngram.cpp:12-13). At today's disk placement the owner's stated gain is pack-domain, not
+VRAM-domain. The ask is POSSIBLE (path b/c) but never via config/env.
+
+*(Register continues: [S167] radiance clone @v2.7.0 source (clone d6be929 "Radiance 2.7.0",
+/tmp/opencode/r17x) - core/config.cpp:44,432-440,445-470,465,656-661,848-870,971,1135-1146;
+core/rad_core.h:142; core/build/rad_builder.cpp:210; arch/common/rad_block_ple.h:176-195,182,212-225;
+arch/common/rad_block_hc.h:275; arch/common/rad_arch.h:928-937,1165-1171;
+arch/qwen4exp_fp8/qwen4exp_fp8.cpp:64-65,321-324,356-365,390-396,571,1001-1004,1564-1568,2515,2519-2520;
+kernelcommon/rad_gpu_fp8_layout.h:932-936; libavx/avx_rows.h:48; libavx/avx_ngram.cpp:12-13,17-18,26-29,
+435,1401; libr4d/r4d_rows.cpp:946-969,972-983,985-996,998-1009,1011-1022,1004,1008,2085-2091,2482-2485,
+2983-2993,3852-3931,3936-4009,4351,4357,5936-5937; libr4d/CMakeLists.txt:1-2,20,23;
+libr4d/README.md:3,273; libr3d/r3d_rows.cpp:3237; abi/rad_kv_i4r.h:135;
+data/recipes/qwen4-35b-a3b-iq5r-df2.recipe:36; data/recipes/qwen4-35b-a3b-iq6r-df2.recipe:76;
+data/recipes/qwen4-35b-a3b-iqr-v4.recipe:26-27,31; docs/QWEN4-35B.md:3,39,50,68-77,102-108;
+docs/KERNELS.md:9,43; docs/ARCHITECTURES.md:14; docs/GUIDE.md:128,212; plus
+services/gpu/prod/values.yaml (this branch) - :158-256,1717,1915-1929,1949-1956,2001-2002,2225,
+2499-2503,2580,2593-2594,2735-2739,2799,2841-2847,2843,2905-2912,2907-2912,2923,2996,3039-3040,
+3097-3104,3099-3104,3115,3255,3594-3601,3756,4041-4047,4168,4170,4172,4176-4420,4201-4205,4260,
+4386-4392,4467-4471. Banked full write-up: /tmp/opencode/cf-161-d54-facts.md.)*
+
+**Round-19 verdict (pin for D55):** a 16-bit ngram is PACK-domain, never serve-time (bf16-PLE recipes
+already exist: iq5r-df2/iq6r-df2); q435 iq4r-v4-df2 + KV i4r DECLARE-RESOLVES on gfx1201 - all four KV
+dtypes decode+prefill-row-covered at the trunk geometry, libr4d developed on the R9700; TP2 is clean on
+mechanics (experts parity-split ~7.58 GiB/rank, PLE replicated over one shared row cache, hc env ABSENT,
+no blocking refusals); and a radiance-q435-tp2 lane is schedulable - 2/2 r9700, exclusive of fn/q27-tp2/
+q27-i4r/i4r/long-context boots, 20Gi/40Gi band class, RAM 162.60 <= 172.65 with q435 UP and
+long-context DOWN. Boot prints adjudicate.

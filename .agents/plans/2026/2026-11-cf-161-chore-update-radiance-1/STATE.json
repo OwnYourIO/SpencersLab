@@ -5,7 +5,7 @@
   "coord_session": "ses_dd5c877d3ffe97yttRhOaRHd5j",
   "test_session": "ses_dd0d06721ffe7spT02ieL05OZ0",
   "current_wave": 5,
-  "updated_at": "2026-12-10T00:37:57Z",
+  "updated_at": "2026-12-10T15:18:35Z",
   "final_review": "APPROVED round 2, 2026-12-01 (solo per D21). Round 1 (tip 00196171f / tree 20d880bb9) verified the complete owner-ruled end state exact — seven lanes resting (fn 1), five-lane byte-identity (4 minus lines, all sanctioned comment prose), i4r 4/0/0 no-rope native, long-context 3/0/0 quoted yarn:2 at 524288 (the fleet's only rope byte and only ctx divergence), catalog 15->21 with both named no-cheap-queue lanes and all seven pairwise ties closed, memlock zero-pod-spec, scrape 15s umbrella mirroring gpu-ai verbatim, band record-only — and withheld the stamp for ONE blocker: q27-boot T2, the D21 TMPDIR fix's path-equality casualty. Round 2 verifies the repair: narrow dated canon in T2's flag_multiset (tempdir+radiance-serve-* prefix, --config only), full script 6-ok rc 0 solo, before-state reproduced exactly via a canon-neutralised copy, teeth green/red/green via RAD_Q27_NOTE (planted /elsewhere.yaml red quoting the plant, missing --config red, control green), note byte-untouched (zero diff, last commit pre-run), battery re-read 391P/0F + bash family rc 0 + M9 rc 0 + receipt rc 0/rc 1 seven + aislop 100/0e, quoted reds unchanged (amd-gpu 14F, cf160 p3, M8[C05]). Recorded accepted edge: the canon runs both-sided inside flag_multiset, so a note asserting a /tmp/radiance-serve-* path would canon-match — a harness-artifact path class no note can assert as serving truth; the real drift class reddens (planted-path tooth proven). plan_status: complete; landing (PR/merge) and the deferred[] owner legs stay owner-owned.",
   "pr_leg": {
     "pr": 157,
@@ -573,6 +573,55 @@
         "COORD + LANDING: ledger committed (this row + DECISIONS D54); the -pr lane verifies the battery FIRST, commits the 3 TEST files + docs, pushes, opens the PR + card comment; merge order for the owner: #206 independent; #205 already merged; this PR next; D55 (tp2 lane) cuts from main only after this merges (shared testlib authorities)."
       ],
       "test_session_note": "TEST dispatch by role floor (dev-pr grant denies test paths); moves are mechanical truth-aligns of the seqs authorities to the authored 12; no leg skipped, narrowed or deleted; count unmoved at 419."
+    },
+    "D55-WAVE": {
+      "status": "awaiting-review",
+      "wave": 32,
+      "depends_on": ["D54-WAVE"],
+      "dev_rounds": 2,
+      "test_rounds": 1,
+      "review_rounds": 0,
+      "review_verdict": "none — fleet-grows wave (ninth release), review on request; mechanical authorities, source-grounded pack/spec decisions",
+      "last_verdict": "OWNER RULINGS verbatim: 'implement a qwen435-tp2 that scale=0 using the r9700 set at i4 with ngram at 16fb' + 'Yes, I'm asking you to declare 16-bit' + '2 is great' + 'on the R9700 tp 2 do 16 lanes'. Ninth radiance release radiance-q435-tp2: parked (replicas 0), TP2 on the r9700 pair (amd.com/gpu-r9700 claim 2/2, pair-EXCLUSIVE of fn/q27-tp2/q27-i4r/i4r/long-context while UP), pack qwen4-35b-a3b-iq5r-df2.rad 67,977,080,832 B lfs 2185b1f3...c10a (repo gosta77/qwen4-35b-a3b-iq5r-radiance; the bf16-PLE container = the 16-bit declaration, PACK-DOMAIN per ROUND 19: zero serve-time PLE dtype knobs exist), env FIFTEEN (tp 2, tp-wire wht6 family law, kv i4r, ctx 262144, seqs 16, SPEC 3 — ruled 2 is ILLEGAL on df2 per the D42/U-46 block-power-of-two law, ratification asked; -mtp sibling is the one-edit path to an exact 2 — ngram disk, 16384/0, sampler 0.7/0.8/20/0.05, NO hc byte: libr4d carries hc_write_read_bf16, fused-native on RDNA4), band 20Gi/40Gi cpu 8/8, catalog trio 0/2/0 ctx 262144 (q435 named shape MIRRORED, M9 carries it via new NAMED_MIRROR_RUNGS law), peers hop with D47 clamp. FACE 227.60->290.91/300 after first fetch; U-3 prune (27.58 stranded) recommended before first tp2 boot. LANES: dev d4ebcc6a2 + header micro (prose-guard C02-G4 block, escalation closed); TEST 17 files truth-aligned (evidence-first law order, golden 9th hop, relocation/roster/surface M8+M9 re-frozen, DESIGNED-NINE receipt absences verified, teeth a/b/c all bite incl. closing a real lfsSha-unbound gap via test TIGHTENING). LANDS at baseline parity NOT zero: radiance 10F/435P + llama-swap 2F/528P/9S — survivors = 9+1 #208-class workflow-path reds ALREADY RED ON MAIN (GitHub->Forgejo retirement; re-pin wave = owner-side follow-up, names quoted) + 1 same-class new parameter. CI-witness leg VOIDED by #208 (lane refused to re-arm .github/; re-aim to .forgejo = owner/coord follow-up). Suite counts move 419->445 by design (registry-parameterized +26). RESEARCH ROUND 19 (ngram control surface + gfx1201 TP2 authority) folded; ROUND 17 still deferred in coord copy (S162-164 reserved). PACK/FACE/SPEC fields above SUPERSEDED IN PART by D55A-AMENDMENT (same PR #213) — read that row last.",
+      "handoffs": [
+        "DEV round 1 (DONE, d4ebcc6a2): STEP-0 pack facts + sibling TP2 grammar (wht6 5/5) + 9-lane renders with the 8 pre-existing sha256-IDENTICAL incl. composed configs + appset delta EXACTLY 3 regions + jsonc 27 rows 9 trios; reds enumerated for TEST; refused-to-do items reported honestly (CI witness #208; spec 2 illegal).",
+        "DEV micro round (DONE, header block): C02-G4 claim header above the lane key (pool r9700, kv i4r, ctx 262144, rungs 2/0/0 + D55 dated rider), zero non-comment bytes, prose-guard leg restored to green, expect radiance 10F/435P.",
+        "TEST round 1 (DONE, 17 files incl. NEW evidence file): §1 items 1-9 all landed; M9 mirror-rung law + census 27 + 16 tie pairs; relocation p8 CLOSED (wave-class); receipt DESIGNED-NINE; teeth (a) replicas plant (b) sha plant (c) FOREIGN fn plant all bite, values md5-restored; lfsSha/url authority GAP CLOSED (test tightening, dated).",
+        "COORD: ledger (DECISIONS D55 + FRICTION three entries + this row) + RESEARCH ROUND 19 commit; then the -pr landing lane: verify battery, commit test files + docs, push, PR + card comment. OWNER RATIFICATIONS PENDING: spec 3 vs -mtp pack for 2; trio mirror-2 vs rung-1; U-3 prune timing; #208 baseline-red re-pin wave + render-witness re-aim (forgejo leg?)."
+      ],
+      "test_session_note": "TEST dispatch by grant law; fleet-grows authorities are mechanical-but-voluminous (ninth-lane contract, pair DATA, M9 re-freeze); no leg weakened — one leg STRENGTHENED (lfsSha binding) with dated rider; count moves are registry-parameterized by design (445 collected)."
+    },
+    "D55A-AMENDMENT": {
+      "status": "awaiting-review (rides PR #213 as follow-up commits)",
+      "wave": 33,
+      "depends_on": ["D55-WAVE"],
+      "dev_rounds": 1,
+      "test_rounds": 1,
+      "review_rounds": 0,
+      "review_verdict": "none — owner course-correction on the tp2 pack; 4 value lines",
+      "last_verdict": "OWNER RULINGS verbatim: 'Ok, I don't want ANY i5 or i6 or 8.' + amendment 'Sorry, just meant for 435, leave i8 in q27 and fn.' Executed: tp2 pack quad iq5r-df2 -> iq4r-v4-df2 (q435's exact file, shared marker -> ZERO FETCH EVER, face stays 227.60/300, U-3 demoted to hygiene); 16-bit PLE route VOID for i4 rungs (upstream pack-authoring is the only remaining path — added to the owner's thread-ask list); spec menu narrowed to 3/7/0 (the exact-2 pack is itself iq5r, barred). FLEET KV UNTOUCHED (fn/q27/flash-tp1/q27-tp2 stay i8 per amendment; machine-proved: landed diff = 4 value lines total, zero KV-class reds; the mid-flight fleet-wide reverts are recorded in DECISIONS D55a + FRICTION lane-scope law). TEST micro: pack constants deduped to Q435_PACK reference (single-source law), FLASH_PAIR_LAW loses the model leaf (7->6 DATA), relocation p4 cells + lfsSha machinery re-toothed (sha plant reddens NAMING tp2), receipt/evidence dated amendments. Landing parity EXACT: radiance 10F/435P + llama-swap 2F/528P/9S (#208 survivor set), all guards rc 0, DESIGNED-NINE, aislop 0e/0w. Commits: dev b4dc51e8a pushed; TEST 4 files + coord ledger by landing lane; PR #213 follow-up comment carries the amendment. Shas: landing commit C (test) + D (docs) recorded by the landing lane.",
+      "handoffs": [
+        "DEV micro (DONE, b4dc51e8a): pack quad revert + D55a riders + header supersession bracket (four claim sentences byte-untouched, prose-guard green all nine lanes) + NOTES/roster q435-scoped riders; 8 of 9 renders byte-identical, only tp2 moved.",
+        "TEST micro (DONE, 4 files): dedup to Q435_PACK reference, pair-law DATA move, p4 cells, teeth re-proved on the shared prefix, sweep: no current-tense iq5r claim outside dated amendment context.",
+        "COORD: this ledger + landing (commit test files + docs, push ff, PR #213 follow-up comment with the amendment + narrowed spec ask, card follow-up)."
+      ],
+      "test_session_note": "micro re-pin by grant law; teeth intact, one pair-law DATA row moved by derivation; counts unmoved."
+    },
+    "D56-WAVE": {
+      "status": "awaiting-review (rides PR #213 as follow-up commits)",
+      "wave": 35,
+      "depends_on": ["D55A-AMENDMENT"],
+      "dev_rounds": 1,
+      "test_rounds": 1,
+      "review_rounds": 0,
+      "review_verdict": "none — two-value-line removal per owner ruling + fixture co-moves; review on request",
+      "last_verdict": "OWNER RULING verbatim: 'lol max tokens 2048 should be removed.' D47 router clamp deleted from both qwen4 hops (q435 main-side byte + tp2 on the open #213; case B ride). Census after: zero max_tokens value lines in services/; priority? 0 kept everywhere; D47 comments kept as dated history with riders quoting the ruling. Honest context: the clamp was hygiene-only (R14: probe waves bypassed the router chain; caller-naming stays an owner leg); bound after = client max_tokens + 1800 s responseHeader. TEST co-move 3 files (both qwen4 evidence fixtures + gpu golden, exactly 2 golden lines): llama-swap EXACT baseline 2F/528P/9S, radiance 10F/435P set-equal (clamp-blind proven), teeth re-plant reddens 3 legs naming the byte, sweep clean, aislop 0e/0w, DESIGNED-NINE intact. STATE line-313 JSON alarm from a dev lane did NOT reproduce (json.load OK 33/34 chunks — transient artifact, recorded). Dev 508f6b515 pushed; landing = commits C(test x3)+D(docs) + PR #213 follow-up comment + card note. D57 candidate (separate): re-pin the 12 #208-class survivor legs off .github_old retirement so main returns zero-red.",
+      "handoffs": [
+        "DEV slice 508f6b515 (values only, 2 value lines + riders; render delta exactly the 2 removed lines; 8 lane renders byte-identical).",
+        "TEST micro (3 fixture files, per /tmp/opencode/cf161-d56-followup-lanes.md): parity/blast-radius/t3 legs green at baseline; teeth bite naming the byte; values md5 f3a01070.",
+        "COORD: DECISIONS D56 + this row; landing lane commits test+docs, pushes ff, posts #213 follow-up comment + card note."
+      ],
+      "test_session_note": "fixture truth-align only; no leg weakened; both suites at exact baseline parity."
     }
   },
   "approval_gate": "ALL GATES RESOLVED as of 2026-12-01T01:13:17Z — final owner round, three rulings (DECISIONS D18), plan_status approved. (1) U-13 memlock: NODE DROP-IN NOW, owner-executed on node gpu (systemd LimitMEMLOCK=infinity on k3s.service + k3s restart; the restart ROLLS EVERY POD ON gpu, fn serving-included, and the owner owns that window); C06 is un-held, ships zero chart and zero node edits, its SPEC witnesses must still pass after the leg, U-9..U-12/U-14 become PRE-LEG baseline reads, and post-leg acceptance is the 8 MiB warning gone plus VmLck > 0. (2) The ladder SWAP: radiance-i4r 4/0/0 and radiance-long-context 3/0/0 (i4r is the concurrency lane with higher expected traffic), the named amendment naming BOTH lanes, and the tie set closed by FIVE new pairs (D19). (3) Scrape: gpu umbrella 15s CONFIRMED with the measured +7.4% ingest price accepted, and gpu-ai's existing 15s block STAYS with no repo change to it. All 7 chunks are launchable; the remaining owner legs (the drop-in, receipt runs, argocd diff, W7900 advertisement, tool-calling A/B) are Deployment/node-stage acts and gate no chunk.",

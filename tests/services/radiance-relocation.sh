@@ -18,7 +18,7 @@
 #   p6 no new OVERRIDE placeholder without a
 #      custom-values/gpu twin; no hf-token ADD   ↔ AC7 / D8
 #   p7 gpu strata hop + gpu-ai strata hop        ↔ AC6 / AC8
-#   p8 render leg: charts/base over services/gpu renders exactly the eight
+#   p8 render leg: charts/base over services/gpu renders exactly the nine
 #      gpu-radiance* Applications, zero OVERRIDE_ sentinels leak   ↔ AC4 / AC7
 #
 # Designed-RED at test-write: every relocation leg is red until C02 lands (the
@@ -54,12 +54,13 @@ else
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
-# --- p1: the gpu charts: roster carries all eight entries (AC4 trio legs) --------
-# Seven since C04 (six at rework C03); EIGHT since cf-161 D40, when the eighth
-# release (radiance-q435) landed with its charts: entry. The cf-161 first round's
+# --- p1: the gpu charts: roster carries all nine entries (AC4 trio legs) ---------
+# Seven since C04 (six at rework C03), EIGHT since cf-161 D40 when the eighth
+# release (radiance-q435) landed with its charts: entry — and NINE since cf-161
+# D55, when the q435 TP2 sibling landed the same way. The cf-161 first round's
 # q27-i4r joins the shape check too (the p8 wave has pinned it since landing).
 if want p1; then
-  python3 - "$GPU_VALS" <<'PY' || fail "p1: the gpu charts: roster is not the relocated eight (C02 AC4 / rework C03 / C04 / D40)"
+  python3 - "$GPU_VALS" <<'PY' || fail "p1: the gpu charts: roster is not the relocated nine (C02 AC4 / rework C03 / C04 / D40 / D55)"
 import sys, yaml
 doc = yaml.safe_load(open(sys.argv[1])) or {}
 charts = doc.get("charts") or {}
@@ -76,6 +77,9 @@ want = {
     # its entry is the p8 appset wave's peer, so a missing key here is a hop that
     # routes to a release which does not exist.]
     "radiance-q435": "radiance",
+    # [2026-12-10 cf-161 D55, dated: the ninth release — the q435 TP2 sibling —
+    # rides the same chart dir, same appset-name law as its sibling's row above.]
+    "radiance-q435-tp2": "radiance",
 }
 for key, chart in want.items():
     entry = charts.get(key)
@@ -89,13 +93,13 @@ for key, chart in want.items():
         if "chart" in entry:
             errs.append(f"charts.{key} carries a chart: override — the fn entry is keyless (chart==appName)")
     elif entry.get("chart") != chart:
-        errs.append(f"charts.{key} chart= {entry.get('chart')!r}, want {chart!r} (one chart dir, eight releases)")
+        errs.append(f"charts.{key} chart= {entry.get('chart')!r}, want {chart!r} (one chart dir, nine releases)")
     if "version" in entry or "repository" in entry:
         errs.append(f"charts.{key} carries external keys — internal entries only")
 if errs:
     print("; ".join(errs), file=sys.stderr); sys.exit(1)
 PY
-  ok "p1: gpu charts: roster carries radiance (keyless) + the seven chart:radiance overrides, internal shape, SSA false (C02 AC4 / rework C03 / C04 / D40)"
+  ok "p1: gpu charts: roster carries radiance (keyless) + the eight chart:radiance overrides, internal shape, SSA false (C02 AC4 / rework C03 / C04 / D40 / D55)"
 fi
 
 # --- p2: the gpu-ai strip, parsed-absent (AC4) ----------------------------------
@@ -260,6 +264,25 @@ TABLE = {
     "radiance-q435": {"tp": "1", "claim": "1", "replicas": 1, "mem": ("24Gi", "40Gi"),
                       "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600",
                       "ctx": "1048576"},
+    # [2026-12-10 cf-161 D55 owner rulings, dated: the NINTH row — the q435 TP2
+    # sibling. TP2 on the R9700 pair at claim 2 (the tp/q27-tp2 cell shape), the
+    # ruled iq5r-df2 bf16-PLE pack (67,977,080,832 B, lfs 2185b1f3… — a pack no
+    # sibling shares), the FAMILY ctx figure (no ctx cell: 262144 is the row-less
+    # default here — the pair geometry prices the window, this lane is NOT a ctx
+    # divergence), and replicas 0 — PARKED AT LANDING by the ruling ("that
+    # scale=0"), the same bind-the-byte law: an unruled flip either way reddens
+    # here. Memory: the q27 TP2 class pair 20Gi/40Gi (the 16 GiB parking tier is
+    # no addend of the 120-class; the disk-placed table streams).]
+    # [2026-12-10 cf-161 D55a owner ruling, dated — the pack cells MOVED with the
+    # lane's quad the same day the lane landed: "Ok, I don't want ANY i5 or i6 or 8"
+    # (scoped "Sorry, just meant for 435, leave i8 in q27 and fn") reverted the tp2
+    # file to the q435 lane's OWN ledger — this row now reads the SAME pack path and
+    # lfs prefix as radiance-q435 (the q27 pair above is the pack-share precedent:
+    # one ledger, two claimants, shared marker, ZERO fetch ever — the "pack no
+    # sibling shares" sentence above is the D55-day record). The lfsSha ledger
+    # machinery the D55 teeth round armed keeps its bite on the new prefix.]
+    "radiance-q435-tp2": {"tp": "2", "claim": "2", "replicas": 0, "mem": ("20Gi", "40Gi"),
+                          "pack": "qwen4-35b-a3b-iq4r-v4-df2.rad", "lfs": "22a77600"},
 }
 POOL = "amd.com/gpu-r9700"
 # cf-161 C04 (Q5/Q6 wave, dated): the pool claim is PER LANE — the two TP1
@@ -307,6 +330,16 @@ for lane, want in TABLE.items():
                     "524288 is C04's ruling; never a silent move")
     if want["pack"] not in " ".join(envs.values()):
         errs.append(f"{lane}: pack path {want['pack']} absent from the lane env (digest/LFS pointers byte-moved)")
+    # [2026-12-10 cf-161 D55 teeth round, dated: the TABLE's lfs column was a carried
+    # column — nothing consumed it, so a planted one-char lfsSha drift passed p4.
+    # The column is the ledger prefix of the parsed radianceFetch.lfsSha byte (the
+    # init gate's verification authority); read it as bytes now, python-twin of
+    # test_resting_lanes' pack-ledger binding.]
+    fetch = ((block.get("app-template") or {}).get("radianceFetch") or {})
+    if not str(fetch.get("lfsSha", "")).startswith(want["lfs"]):
+        errs.append(f"{lane}: radianceFetch.lfsSha {fetch.get('lfsSha')!r} does not carry the ledger "
+                    f"prefix {want['lfs']!r} — the fetch gate verifies the pack against THIS byte, so a "
+                    "drifted one re-fetches forever or blesses the wrong file (the D55 planted-sha tooth)")
 # The premise arithmetic rides each lane subtree's resources comment (C02:
 # "carried verbatim in each lane subtree's resources comment"). Text scan is
 # the honest layer — YAML parses no comments.
@@ -341,7 +374,7 @@ if want p4; then
   # [2026-12-08 cf-161 D46 owner ruling, dated: the display replicas truth is TWO
   # booted rows again — long-context and q435. Display only; the p4 comparison
   # reads the table above, which re-pinned with the ruling.]
-  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120, q435 24/40 per [2026-12-08 D40 owner option A]; replicas per [2026-12-05 D35] + [2026-12-08 D46]: long-context 1 (the one 110+-class boot), q435 1 (the [2026-12-08 D46] owner scale ruling — the second dated boot-now use of the resting-law yield, the D42 park between it and the D40 original is record), the rest 0 — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
+  ok "p4: the relocated lanes carry EXACTLY the Q9 pair table (fn 110/110, q27 20/40 per [2026-12-07 D39-B], flash-TP1 110/110, q27-TP2 20/40 AND q27-i4r 20/40 per the [2026-12-07 D39-B scope amendment] TEST-micro re-pin, i4r + long-context 120/120, q435 24/40 per [2026-12-08 D40 owner option A], q435-tp2 20/40 per [2026-12-10 D55 — the q27 TP2 class band at the ninth lane]; replicas per [2026-12-05 D35] + [2026-12-08 D46]: long-context 1 (the one 110+-class boot), q435 1 (the [2026-12-08 D46] owner scale ruling — the second dated boot-now use of the resting-law yield, the D42 park between it and the D40 original is record), the rest 0 including the D55 ninth (PARKED AT LANDING, ruling with no exception) — D29's i4r-boot era is record) with TP/claims/replicas/MAX_MODEL_LEN/packs byte-moved, the premise arithmetic at the site, and the planted pair skew reddened by name (C02 AC5)"
 fi
 
 # --- p5: Q11 stay-300Gi — the relocation introduces no 500Gi on the GPU side ----
@@ -436,8 +469,8 @@ fi
 # unfalsifiable by construction. The derivation is re-read where it IS
 # renderable: the ApplicationSet list-generator elements (- appName / chart /
 # namespace / ServerSideApply) are the exact inputs the template concatenates
-# with serviceName, so the eight entries (four cf-160 hops + cf-161's fifth +
-# the rework C03 sixth + the C04 seventh + the D40 eighth) + their chart
+# with serviceName, so the nine entries (four cf-160 hops + cf-161's fifth +
+# the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth) + their chart
 # overrides ARE the
 # gpu-radiance-* release expectation. Teeth:
 # p8_check runs against the current tree AND against HEAD (pre-move) temp
@@ -452,16 +485,18 @@ p8_check() {  # $1 gpu values, $2 gpu-ai values -> 0 when the relocation shape h
   names=$(grep -E '^[[:space:]]*- appName: radiance' <<<"$out" | sed 's/.*appName: //' | sort)
   # [2026-12-08 cf-161 D40, dated: the eighth appName joins the generator wave;
   # the list stays sorted, exactly as the generator emits it.]
-  want=$'radiance\nradiance-flash-tp1\nradiance-i4r\nradiance-long-context\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2\nradiance-q435'
+  # [2026-12-10 cf-161 D55, dated: the ninth joins — radiance-q435-tp2 sorts
+  # right after radiance-q435, as the generator emits it.]
+  want=$'radiance\nradiance-flash-tp1\nradiance-i4r\nradiance-long-context\nradiance-q27\nradiance-q27-i4r\nradiance-q27-tp2\nradiance-q435\nradiance-q435-tp2'
   if [ "$names" != "$want" ]; then
-    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the eight relocated releases (the four cf-160 hops + the cf-161 fifth + the rework C03 sixth + the C04 seventh + the D40 eighth; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
+    printf 'GPU-APPNAME-WAVE: the gpu generator lists radiance appNames [%s] — want exactly the nine relocated releases (the four cf-160 hops + the cf-161 fifth + the rework C03 sixth + the C04 seventh + the D40 eighth + the D55 ninth; appName+serviceName derive the Application names the peers hops route to)\n' "$(printf '%s' "$names" | tr '\n' ' ')" >&2
     return 1
   fi
   # release-name expectation, per element: the chart-dir siblings carry
   # `chart: radiance`; the fn entry is keyless (chart==appName); a missing
   # override points the git-path branch at a non-existent charts/<key> dir.
   for key in radiance-q27 radiance-flash-tp1 radiance-q27-tp2 radiance-q27-i4r radiance-i4r \
-             radiance-long-context radiance-q435; do
+             radiance-long-context radiance-q435 radiance-q435-tp2; do
     if ! grep -A2 "^\s*- appName: $key\$" <<<"$out" | grep -q "^\s*chart: radiance$"; then
       printf 'GPU-CHART-OVERRIDE: - appName: %s without a chart: radiance line — the appset git-path branch would resolve charts/%s (no such dir; the release cannot source)\n' "$key" "$key" >&2
       return 1
@@ -521,7 +556,7 @@ if want p8; then
     printf '%s' "$diag" | grep -q 'GPUAI-STRIP' \
       || { rm -rf "$tdir"; fail "p8 teeth: the pre-move gpu-ai side reddened for the wrong reason: $diag"; }
     rm -rf "$tdir"
-    ok "p8: the gpu appset generator carries exactly the eight radiance appNames (seven chart: radiance siblings, fn keyless — cf-161 fifth + rework C03 sixth + C04 seventh + D40 eighth included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
+    ok "p8: the gpu appset generator carries exactly the nine radiance appNames (eight chart: radiance siblings, fn keyless — cf-161 fifth + rework C03 sixth + C04 seventh + D40 eighth + D55 ninth included) and gpu-ai carries none; sentinel shape clean; both pre-move copies reddened by name (C02 AC4/AC7)"
   fi
 fi
 

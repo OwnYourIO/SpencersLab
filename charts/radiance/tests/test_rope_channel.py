@@ -330,15 +330,30 @@ _CAT_CTX_BASE = 262144  # the owner's catalog figure for every radiance family
 #                       row (b3d7fada8, protected by D27); the admitted
 #                       divergences are the long-context trio's per-lane figure
 #                       and — since D40 — the eighth lane's native 1M window.
+#                       The D55 ninth lane (q435 TP2) is NOT a divergence: the
+#                       family figure covers it — but it needs its OWN arm below,
+#                       spelled BEFORE the q435 arm, because its row prefix
+#                       CONTAINS q435's (qwen4-35b-radiance-tp2 starts with
+#                       qwen4-35b-radiance) and a prefix walk that tests the
+#                       shorter key first misreads the tp2 trio as the 1M lane
+#                       (the red this arm closes: three drift rows at 262144).
 
 
 def _expected_catalog_ctx(row_key: str) -> int:
     """Per-lane ctx authority for the catalog rows: every radiance family row
     is the base figure EXCEPT the long-context trio (524288 once C04 lands
     it) and the q435 trio (1048576 once D40 lands it — the two ctx divergences
-    the rulings admit). Derived from constants, never a site-list."""
+    the rulings admit). Derived from constants, never a site-list. The q435-tp2
+    trio resolves through its OWN family-figure arm, placed FIRST of the qwen4
+    pair for the prefix-containment reason spelled above."""
     if row_key.startswith(R.LONGCTX_SERVED_ID):
         return R.LONGCTX_CTX
+    # [2026-12-10 cf-161 D55 owner ruling, dated: the ninth lane's trio at the
+    # FAMILY figure 262144 — the pair geometry (two R9700s) is what prices the
+    # window under the model's trained 1M, so the same model legitimately reads
+    # 1048576 on the TP1 sibling and 262144 here; neither figure is drift.]
+    if row_key.startswith(R.Q435_TP2_SERVED_ID):
+        return R.Q435_TP2_CTX
     # [2026-12-08 cf-161 D40, dated: the eighth lane's family prefix is
     # qwen4-35b-radiance — the Qwen4 model family at its native 1M window, the
     # second ctx divergence the owner ruled. The 1048576 figure is 7 digits, so

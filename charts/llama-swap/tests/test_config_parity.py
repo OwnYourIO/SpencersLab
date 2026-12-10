@@ -339,9 +339,12 @@ def _assert_strata_peers(cluster: str, peers, golden_peers) -> None:
         # seven radiance hops + strata. The set is DERIVED from the testlib's
         # evidenced-lane tuple (plus the q27 era hop and strata) so a further
         # lane cannot drift this literal out of sync with the hop loop below.]
+        # [2026-12-10 cf-161 D55, dated: the wave takes its NINTH key — the q435
+        # TP2 sibling's hop — so the EIGHT-key note above is the D40-day record
+        # and the wave here is NINE: eight radiance hops + strata.]
         assert wave == {"radiance-q27", "strata"} | set(L.EVIDENCED_RADIANCE_LANES), (
             f"gpu peer entries {sorted(wave)} are not the cf-160 relocation wave plus cf-161's "
-            "eighth hop, minus the peer retired by cf-178 D35 — seven radiance hops + one strata "
+            "eighth and ninth hops, minus the peer retired by cf-178 D35 — eight radiance hops + one strata "
             "hop (peers.radiance must be ABSENT: two providers of one bare id leave it unroutable)"
         )
         assert golden_peers == peers, (
