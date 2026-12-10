@@ -1,0 +1,110 @@
+{
+  "feature": "2026/2026-12-cf-179-feat-implement-litellm",
+  "plan_status": "approved",
+  "plan_approval": { "approved_by": "user", "at": "2026-12-09T19:47:00-07:00", "answer": "Approve — mint T1-T3, start Test Writing", "note": "plan presented after full batched-round absorption; zero residual open questions" },
+  "coord_session": "ses_da4d541c0ffeetV3DU0kmzL5gf",
+  "test_session": null,
+  "current_wave": 1,
+  "updated_at": "2026-12-09T19:45:08-07:00",
+  "kickoff": {
+    "slug": "cf-179-feat-implement-litellm",
+    "type": "feat",
+    "worktree": "cf-179-feat-implement-litellm",
+    "worktree_dir": "/home/coder/SpencersLab/.agents/worktrees/cf-179-feat-implement-litellm",
+    "branch": "cf-179-feat-implement-litellm",
+    "branch_base": "5b968ceb7 (pre-rebase) -> rebased onto origin/main 8555ec278 (cf-178 in-tree) before planning",
+    "origin_dir": "/home/coder/SpencersLab",
+    "models": {
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "lane": "card route Qwen Flash + Local resolved to the owner ruling AD-194 S8 literal - every tier, every launch; the bare qwen3.8-flash-next-radiance id is RETIRED (cf-178 ruling: deployment repointed at a peer hop matching the requested model by name; spawning on it fails instantly)",
+      "variant": "default",
+      "ruling": "owner AD-194 S8, 2026-12-09"
+    },
+    "session_model": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+    "resolved_models": {
+      "route": "route:planning (card route Qwen Flash + Local; AD-194 S8 puts every tier on the same served literal)",
+      "plan": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "code": "gpu-ai/qwen3.8-flash-next-radiance-long-context",
+      "context": null
+    },
+    "local": true,
+    "run_tag": null,
+    "coord_session": "ses_da4d541c0ffeetV3DU0kmzL5gf",
+    "session_origin": "https://openchamber--main--spencerslab-claud--thehackmeister-coder.spencerslab.com",
+    "priority": { "raw": null, "class": "default" },
+    "claim": {
+      "set_id": "f8bdc783-a2b8-48c2-a00e-3a699d54274a",
+      "pipelines": null,
+      "note": "intake path FIRST (reconciler spawn brief, tick 2026-12-09T14:15Z S6). TAKEOVER 1: first registration 047e5d1f-0649-4917-b087-9ed6b3d346d9 was swept status:dead by the location-pinned liveness sweep (cf-164 host-event recurrence - row location stayed /home/coder/SpencersLab after kickoff session_move); owner answered the one sanctioned question YES, re-claim answered takeover:true. AD-194 D1 engine-verb unavailability did NOT materialize in this server process - all four verbs worked. TAKEOVER 2 (plan-session registration): row a0236093-8ff5-4eed-ae69-b3b3f4cd6db3 (coord ses_da4d541c0ffeetV3DU0kmzL5gf) swept status:dead mid-plan at deadAt 1796857852928 (2026-12-09 ~16:10 local; same cf-164 sweep class). Card-runner answered RUN SUPERSEDED on every write incl. /tmp; the one sanctioned question asked once, owner answered YES; the planner sub-session ses_da3885ac3ffeKfwNEcvCwV2wxN re-registered fresh (eca21287-13f9-41b7-9603-3a852376a37d) to land the batched-round absorption. ses_da4d541c0ffeetV3DU0kmzL5gf STAYS the run's coordinator (coord_session below); the registry row names the working session, per the reconciler-doctrine note. TAKEOVER 3 - COORD RESTORED (2026-12-09T19:45:00-07:00, true workspace clock; the board comment for this leg mis-stamped 13:52 - registry/STATE carry the true instant): coord re-registered from ses_da4d541c0ffeetV3DU0kmzL5gf (f8bdc783-a2b8-48c2-a00e-3a699d54274a, row live on coord); planner generation eca21287 superseded - completed and idle, no writes lost; child sessions must not hold the card row (cf-164 why_it_matters)"
+    },
+    "q_round": {
+      "date": "2026-12-09",
+      "record": "owner AD-179 batched round - the answer text is the dated ruling",
+      "answers": {
+        "OQ-1": "FLIPPED: NEW PARALLEL HOST ai-router (public ai-router.spencerslab.com, Application gpu-ai-router); llama.spencerslab.com + llama-swap untouched in-run; consumer transition = later owner phase (follow-on card). Chart name planner's call -> charts/ai-router (D14)",
+        "OQ-2": "yes: ExternalSecret+Bitwarden quartet; owner mints item litellm + returns UUID (owner leg)",
+        "OQ-3": "yes: Git->ConfigMap->reloader sync-and-restart DB-less; Postgres zero-restart = follow-on card",
+        "OQ-4": "FLIPPED: FULL AUTO-ROUTING with fallbacks (card req 4 implemented); loud-502 doctrine REVOKED for the ai-router path, dated amendment D15",
+        "OQ-5": "FLIPPED: KEEP the 8 body.priority trios through the transition; C04 adds alias rows, deletes nothing",
+        "OQ-6": "yes: llama-swap parked supervisor + passthrough; lane retirement = follow-on card",
+        "OQ-7": "yes - dated owner ruling: loop runner literal -> gpu-ai/route:runner, EFFECTIVE AT TRANSITION (route:runner resolves only once the endpoint reaches ai-router); in-run the row stays the raw served literal",
+        "OQ-8": "yes: colon route names, probe-gated (probe rides the new host's live checklist), hyphen fallback",
+        "OQ-9": "approved: planning/final-review=high, explore/research=medium, code/runner=lane default, clamped via reasoning_effort_levels",
+        "OQ-10": "yes, but re-scoped by OQ-1: in-cluster secret ref is a TRANSITION-card fact, not an in-run edit"
+      }
+    },
+    "card": {
+      "id": "Tmoqg6Cj62cbhNrs8",
+      "number": 179,
+      "board_id": "TNQJ2BrXenZovngTS",
+      "link": "https://wekan.spencerslab.com/b/TNQJ2BrXenZovngTS/ai-dev/Tmoqg6Cj62cbhNrs8"
+    },
+    "board_context": {
+      "swimlane_id": "jLzy39L7djCRr67SF",
+      "lists": {
+        "Not Started": "XhDyShvuwhGWzWH2z",
+        "Executing": "qZ9CLZqCRbv7NQQ6R",
+        "Review": "2B6wWGJ8Tetp5QWDJ",
+        "Rework": "y9tsvb3AguKWhzCoF",
+        "Finished": "DHw56fMKy3qyfudz4",
+        "Low Priority": "M4JS9LfaypJbB97At",
+        "Test": "jNYNdCPPkX8Bs95s4",
+        "Awaiting Answers": "W39pzZXaTrNepMWAY",
+        "Timeout": "j8oCkEMX2Y2r8BiYS",
+        "Resume Later": "Hy9AEjEvxqh5ksRgC"
+      },
+      "custom_fields": { "slug": "RaNeqvh9YoT4bnkZ8", "Priority": "fp5vnD5YrA7oAxPiK" }
+    },
+    "preload": { "at": "2026-12-09T07:26:00-07:00", "tool": "preload_board", "cards": 97, "degraded": false },
+    "explore_session": "ses_da3fa2322ffeasdFOUtSnKi7Zm",
+    "research_session": "ses_da39c5c06ffeVO0HJdRnVnL27z",
+    "lifecycle_checked": ["Kickoff (rename + worktree)", "Exploration", "Agent Decides Research", "Planning", "Test Writing", "Chunk Development", "Chunk Review", "Final Review", "Deployment"],
+    "hitl_stop_points": ["Final Review", "Deployment"],
+    "card_services_checked": ["gpu", "proxy-local"],
+    "coord_variant": "coord-pr (agent-board-coord-pr; pushes ticket branch + opens PR at the Deployment stage per pipeline-push-pr)"
+  },
+  "chunks": {
+    "C01": { "status": "pending", "wave": 1, "depends_on": [], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C02": { "status": "pending", "wave": 2, "depends_on": ["C01"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C03": { "status": "pending", "wave": 3, "depends_on": ["C01", "C02"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C04": { "status": "pending", "wave": 3, "depends_on": ["C02"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C05": { "status": "pending", "wave": 4, "depends_on": ["C04"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C06": { "status": "pending", "wave": 3, "depends_on": ["C02"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] },
+    "C07": { "status": "pending", "wave": 4, "depends_on": ["C03", "C04"], "dev_rounds": 0, "review_rounds": 0, "last_verdict": null, "handoffs": [] }
+  },
+  "blocked": [],
+  "follow_on_cards": {
+    "minted_at": "2026-12-09T19:55:00-07:00",
+    "list": "Inbox PjEZ39rXBdpNcpncs (Backlog swimlane MoZHQz3C4dSW4Atya)",
+    "labels": ["Pipeline: AI", "Provider: Local", "Bucket: AI"],
+    "lineage": "parent_id = Tmoqg6Cj62cbhNrs8 + child->parent fixes edge each",
+    "cards": { "T1_transition": "pCWPF8AXwMu22mhS8", "T2_litellm_stage2": "DssTEgqFCXNnDbTuX", "T3_llama_swap_retirement": "xavCA6TypZhpZZ4rK" }
+  },
+  "deferred": [
+    "T1 TRANSITION card (coordinator mints post-approval, Inbox + parent_id + fixes edge): consumers to ai-router - project + machine-local provider endpoints (owner legs), clients to route:* aliases, delete the 8 body.priority trios, loop runner literal -> gpu-ai/route:runner per the 2026-12-09 ruling (D17), Open WebUI backend + in-cluster secret ref (D18), Pictaria in-app config, pipeline-models routes-table flip + pin re-pins",
+    "T2 LiteLLM stage 2 card: Postgres store_model_in_db zero-restart tuning, virtual keys, spend, admin UI + /ui host split (D14), v1.103.0 YAML-vs-API ownership trap (RESEARCH Q2), LITELLM_SALT_KEY immutability, migration Job ArgoCD hooks",
+    "T3 llama-swap lane retirement card (after T1 proves stable): vision/whisper child supervision decision, peers.strata hop + gpu-ai ai-llama-swap ingress entries, llama-swap goldens/tests retirement",
+    "gpu-moe provider row disposition U-5 (owner-only, ~/.config/opencode/opencode.json)"
+  ]
+}
