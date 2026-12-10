@@ -6,7 +6,7 @@
 # parity (delegated, not forked). LIVE arms run only behind LITELLM_LIVE=1 —
 # offline every live arm skips with a NAMED note (CI-safe), never silently.
 #
-# The 11-item live checklist (owner leg 2, run at Deployment / after the merge
+# The 13-item live checklist (owner leg 2, run at Deployment / after the merge
 # when ArgoCD syncs gpu-ai-router) is printed verbatim by:
 #   bash tests/services/ai-router-contract.sh checklist
 # Each item carries the exact runnable command or MCP call. Items 1-4 read
@@ -29,7 +29,7 @@
 #   bash tests/services/ai-router-contract.sh c2 c3        # subset
 #   LITELLM_LIVE=1 AI_ROUTER_URL=https://ai-router.spencerslab.com \
 #     LITELLM_MASTER_KEY=*** bash tests/services/ai-router-contract.sh live
-#   bash tests/services/ai-router-contract.sh checklist    # print the 11 items
+#   bash tests/services/ai-router-contract.sh checklist    # print the 13 items
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 
@@ -70,8 +70,10 @@ fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
 # =============================================================================
-# THE LIVE CHECKLIST — 11 items, each with its verbatim command/call.
-# Run order == list order; the owner-go line is item 11 (chunk C07).
+# THE LIVE CHECKLIST — 13 items, each with its verbatim command/call.
+# Run order == list order; the owner-go line is item 13 (chunk C07, widened by
+# the C02 review carries: 11 reasoning-effort arrival, 12 effort-levels
+# vocabulary / D23 clamp-deferral receipt).
 # =============================================================================
 print_checklist() {
   cat <<'MD'
@@ -141,7 +143,38 @@ offline by the test session 2026-12-09.
     streaming without first token for > 6000 s; the inherited umbrella
     ServiceTransport (responseHeaderTimeout: 0) must carry it; decide the
     keepalive_seconds question (S18) with the observed number.
-11. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
+11. Reasoning-effort ARRIVAL (per-role budgets actually applied — C02 review
+    carry, 2026-12-09; the offline suite pins the CONFIG, this proves the WIRE):
+      curl -sS -D /tmp/opencode/hdrs.txt -o /tmp/opencode/plan-body.json \
+        -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+        -d '{"model":"<route planning alias>","messages":[{"role":"user","content":"ping"}],"max_tokens":8,"stream":false}' \
+        https://ai-router.spencerslab.com/v1/chat/completions
+      CALL=$(grep -i '^x-litellm-call-id:' /tmp/opencode/hdrs.txt | tr -d '\r' | awk '{print $2}')
+      # Loki join on the call id (readonly-global-grafana query_loki_logs,
+      # datasourceUid P8E80F9AEF21F6940):
+      logql: '{app_kubernetes_io_name="ai-router"} |="'"$CALL"'"' | json
+    expect the StandardLoggingPayload-shaped line's model_parameters to show
+    the PLANNING alias default (high) applied with the client sending nothing
+    (S11/S13); repeat with the code alias and expect NO override (lane
+    default, D21). The budget reaching the ENGINE (not just the proxy) rides
+    item 7's accepted-request capture shape.
+12. Per-lane reasoning_effort_levels vocabulary — D23 clamp deferral receipt
+    (C02 review carry): charts/ai-router/values.yaml carries the WHY line
+    naming this probe:
+      grep -n 'reasoning_effort_levels' charts/ai-router/values.yaml
+    In-run the config deliberately does NOT pin per-lane vocabularies or
+    rounding (D23), so probe what each lane actually accepts — off the
+    research alias, one completion per level beyond its medium default:
+      for LV in none low max; do curl -sS -o /dev/null -w "%{http_code} $LV\n" \
+        -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+        -d "{\"model\":\"<route research alias>\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"reasoning_effort\":\"$LV\",\"max_tokens\":8}" \
+        https://ai-router.spencerslab.com/v1/chat/completions; done
+    record ACCEPT / CLAMP / REJECT per level (HTTP code + the item-11 Loki
+    line's applied budget); repeat once over the large-context alias for the
+    q435 lane's own vocabulary. Pinning model_info.reasoning_effort_levels +
+    reasoning_effort_rounding (S31) rides a follow-on card ONLY on this
+    receipt — an unbacked pin is exactly what D23 deferred.
+13. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
     endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
 
 T1 owner legs (transition card scope, recorded so they are visible here):
@@ -255,7 +288,7 @@ print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: 
 sys.exit(0 if colons else 1)
 PY
     ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
-    skip "live items 1-4 + 6-11 are MCP/curl-with-payload probes documented verbatim under 'checklist' (this script prints them)"
+    skip "live items 1-4 + 6-13 are MCP/curl-with-payload probes documented verbatim under 'checklist' (this script prints them)"
   fi
 fi
 

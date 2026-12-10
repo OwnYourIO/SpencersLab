@@ -13,8 +13,15 @@
 # transition-card T1 scope).
 #
 # Run from the repo root:
-#   bash tests/litellm-catalog/surface.sh           # c1..c5
-#   bash tests/litellm-catalog/surface.sh c1 c3     # subset
+#   bash tests/litellm-catalog/surface.sh              # c1..c5, fail-fast (default)
+#   bash tests/litellm-catalog/surface.sh c1 c3        # subset
+#   bash tests/litellm-catalog/surface.sh --keep-going # all wanted arms, then a
+#                                                      # c1..c5 matrix + one exit
+# --keep-going (C02 review carry): runs every wanted arm even after one fails,
+# then prints MATRIX: c1=.. c2=.. .. and exits 1 if any arm failed. Default
+# mode is byte-identical for existing callers: first FAIL prints and the suite
+# exits 1 without touching later arms (each arm runs in a subshell, so the
+# fail() exit semantics are unchanged).
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 
@@ -23,19 +30,23 @@ cd "$(git rev-parse --show-toplevel)"
 CAT=".opencode/opencode.jsonc"
 
 checks=0
+KEEP_GOING=0
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 ok()   { checks=$((checks + 1)); printf 'ok: %s\n' "$1"; }
 skip() { printf 'skip: %s\n' "$1" >&2; }
 
 declare -A WANT=()
-if [ "$#" -eq 0 ]; then
+for a in "$@"; do
+  lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
+  case "$lc" in
+    --keep-going|keep-going|kg) KEEP_GOING=1 ;;
+    c[1-5]) WANT["$lc"]=1 ;;
+    *) fail "unknown check id '$a' (expected C1..C5 or --keep-going)" ;;
+  esac
+done
+# No explicit ids (bare run or --keep-going alone) means all five arms.
+if [ "${#WANT[@]}" -eq 0 ]; then
   for i in 1 2 3 4 5; do WANT["c$i"]=1; done
-else
-  for a in "$@"; do
-    lc=$(printf '%s' "$a" | tr 'A-Z' 'a-z')
-    [[ "$lc" =~ ^c[1-5]$ ]] || fail "unknown check id '$a' (expected C1..C5)"
-    WANT["$lc"]=1
-  done
 fi
 want() { [ -n "${WANT[$1]:-}" ]; }
 
@@ -131,8 +142,10 @@ def parity(models, cfg):
     return sorted(cat_routes - cfg_routes), sorted(cfg_routes - cat_routes), (cat_routes, cfg_routes)
 PY
 
-# --- c1: alias rows == rendered route surface (AC1) -------------------------------
-if want c1; then
+# --- arm bodies (run in subshells; fail() ends the ARM, the dispatcher decides
+#     whether the SUITE ends too — that is all --keep-going changes) -------------
+
+arm_c1() {
   python3 - "$WORK/lib.py" <<'PY' || fail "c1 (AC1): the catalog route rows do not equal the rendered route alias surface (reason above)"
 import sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
@@ -187,10 +200,9 @@ PY
     fail "c1 teeth harness: could not build the bogus-catalog copy"
   fi
   ok "c1: catalog route rows == rendered route alias surface, set-compared with the separator DERIVED from the config (OQ-8 sweep-safe); planted route:bogus control proven able to fire (AC1)"
-fi
+}
 
-# --- c2: limit.context mirrors the config rungs (AC2) ------------------------------
-if want c2; then
+arm_c2() {
   python3 - "$WORK/lib.py" <<'PY' || fail "c2 (AC2): route-row limit.context disagrees with the rendered max_input_tokens (reason above)"
 import sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
@@ -267,10 +279,9 @@ PY
     skip "c2 teeth: no planning route row to plant yet — the main c1/c2 arms are already red (C04 pending)"
   fi
   ok "c2: every route row's limit.context equals the rendered max_input_tokens of its alias (524288/262144/1048576 as applicable) (AC2)"
-fi
+}
 
-# --- c3: the 8 trios + vision/whisper survive D16 ----------------------------------
-if want c3; then
+arm_c3() {
   python3 - "$WORK/lib.py" <<'PY' || fail "c3 (AC3/D16): a preserved catalog surface moved — trio DELETION is transition-card T1 scope, not this run's (reason above)"
 import sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
@@ -349,10 +360,9 @@ PY
     fail "c3 teeth harness: could not build the deleted-trio copy"
   fi
   ok "c3: the 8 body.priority trios (24 rows at the ruled rungs), the 24 vision :caption/:tags rows, whisper-large-v3 and the commented vllm trio all survive byte-true (D16 additive law)"
-fi
+}
 
-# --- c4: jsonc stays parseable + route rows shaped (AC4) ----------------------------
-if want c4; then
+arm_c4() {
   python3 - "$WORK/lib.py" <<'PY' || fail "c4 (AC4): .opencode/opencode.jsonc does not parse comment-stripped, or a route row lacks name/limit.context"
 import sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
@@ -371,10 +381,9 @@ if bad:
 print("c4-ok")
 PY
   ok "c4: the file parses comment-stripped and every route row carries name + integer limit.context (route rows are absent until C04 — the loop is then non-vacuous; c1 is the presence arbiter)"
-fi
+}
 
-# --- c5: no secret value, baseURL unchanged, key env-interp (AC5) -------------------
-if want c5; then
+arm_c5() {
   python3 - "$WORK/lib.py" <<'PY' || fail "c5 (AC5): the key/env or baseURL posture broke, or the C04 key source has not landed (reason above)"
 import re, sys
 sys.path.insert(0, sys.argv[1].rsplit("/", 1)[0])
@@ -439,6 +448,41 @@ PY
     fail "c5 teeth: a planted sk- literal escaped — the AC5 no-secret arm is text-blind"
   fi
   ok "c5: no secret value anywhere in the catalog; any key source sits in the {env:NAME} shape beside ONLY the three preserved settings keys; baseURL is still https://llama.spencerslab.com/v1 (D8/D14, inert until T1)"
+}
+
+# --- dispatcher: default = fail-fast (identical to the pre-carry behavior);
+#     --keep-going = run every wanted arm, then one matrix line + one exit. ----
+declare -A STATUS=()
+run_arm() {
+  local id="$1" rc=0 n=0
+  ( checks=0
+    trap 'printf "%s" "$checks" >"$WORK/armcount.$id" 2>/dev/null || true' EXIT
+    "arm_$id"
+  ) || rc=$?
+  [ -s "$WORK/armcount.$id" ] && n=$(cat "$WORK/armcount.$id")
+  checks=$((checks + n))
+  if [ "$rc" -eq 0 ]; then
+    STATUS["$id"]="PASS"
+  else
+    STATUS["$id"]="FAIL(rc=$rc)"
+    [ "$KEEP_GOING" = 1 ] || exit 1
+  fi
+}
+
+for i in 1 2 3 4 5; do
+  if want "c$i"; then run_arm "c$i"; fi
+done
+
+if [ "$KEEP_GOING" = 1 ]; then
+  line="MATRIX:"; any_fail=0
+  for i in 1 2 3 4 5; do
+    if want "c$i"; then
+      line="$line c$i=${STATUS[c$i]}"
+      case "${STATUS[c$i]}" in PASS*) ;; *) any_fail=1 ;; esac
+    fi
+  done
+  printf '%s\n' "$line" >&2
+  [ "$any_fail" -eq 0 ] || exit 1
 fi
 
 printf 'PASS: cf-179 litellm catalog surface checks (%d ok)\n' "$checks"

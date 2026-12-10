@@ -94,6 +94,29 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   Bars after AM-2: agents-md.sh 14/14 GREEN at CHUNK_BASE=8555ec278 incl.
   c7 over db8115801; suite 18F/18P with ZERO KeyErrors — every designed red
   prints its message; test_render 12/12.
+* **AM-3 (2026-12-09, C02 review carries, coord-routed, shell-side only):**
+  (1) `tests/services/ai-router-contract.sh` checklist widened 11→13 items —
+  new item 11 proves reasoning-effort ARRIVAL (planning alias with a client
+  that sends nothing → the Loki StandardLoggingPayload line joined on
+  x-litellm-call-id must show effort=high applied; code alias must show the
+  lane default, D21) and new item 12 takes the per-lane
+  `reasoning_effort_levels` vocabulary receipt that D23's clamp deferral
+  depends on (one probe per level off the research alias + one over the
+  large-context alias; references the grep-visible
+  `reasoning_effort_levels ... C07` WHY line in values.yaml; pinning
+  levels+rounding rides a follow-on card ONLY on this receipt). GO/NO-GO
+  renumbered 13; items 1-10 unchanged so cross-refs (colon verdict=5, chain
+  probes 8a-c) stay valid. Offline-safe: checklist mode prints text + rc 0,
+  live arms still skip with named notes.
+  (2) `tests/litellm-catalog/surface.sh` gained `--keep-going` (reviewer
+  friction: c1's fail() hid the c3/c4/c5 verdicts): arms moved to functions,
+  each run in a subshell whose fail() exit is captured; default mode is
+  behavior-identical (first FAIL, rc 1, same lines — verified byte-stable
+  across runs), keep-going runs every wanted arm and prints
+  `MATRIX: c1=.. .. c5=..` then exits 1 iff any failed. Current-tree
+  matrix: c1/c2 FAIL(C04 not landed) c3/c4 PASS c5 FAIL(C04-NOT-LANDED).
+  Teeth posture intact (all five plants unchanged). No pytest file touched
+  (AM-3 is shell-only); suite posture confirmed unchanged by re-run.
 
 ## 6. Trace: AC → test
 
