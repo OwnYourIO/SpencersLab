@@ -424,7 +424,7 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   appset KEEP dict and the ok-line; "exactly ONE key" law UNCHANGED —
   q435-tp2 rides the base, ai-router stays the only ticket addition) —
   plants: removing charts.ai-router REDDENS CHARTS-ABSENT, removing the
-  pre-existing searxng seat REDDENENS CHARTS-DRIFT; (3) contract c2 catalog
+  pre-existing searxng seat REDDENS CHARTS-DRIFT; (3) contract c2 catalog
   census 27 -> 30 row-lines (27 live trio + 3 commented vllm) + "9 trios"
   texts; (4) cf178-hop H6 catalog pin widened with the SECOND dated era class
   (gpu-ai-mcp block line-shapes incl. the url literal — an era pin freezes
@@ -450,6 +450,39 @@ green across the whole ticket (byte-frozen surface, D14 — C02 AC9).
   .github/workflows/vllm-render-tests.yaml, archived to .github_old/ by the
   2026-12-09 Actions retirement; explicitly left to their lane, not cf-179
   test-surface).
+* **AM-16 (2026-12-10, card re-open per D31 — test-lane authored suite +
+  mint-package checklist growth):** NEW charts/ai-router/tests/test_mcp_surface.py
+  (2 tests, pytest 37->39) covering the two implementer commits — 89ae5dd4f
+  (MCP Gateway config surface) and 2dcbd77a1 (Postgres PREP). Graders are
+  pure over the rendered config (testlib falsifier law — plants in-memory,
+  never on disk): [1] mcp_servers renders as the top-level MAP with the
+  owner-seeded SIX exact (names, urls, transport http, auth_type none — the
+  seed set IS the D31 ruling); [2] the NO-HYPHEN boot law (LiteLLM
+  validate_mcp_server_name rejects the MCP_TOOL_PREFIX_SEPARATOR '-',
+  mcp_server/utils.py:549-568, values.yaml:39-42 law comment); [3] the
+  credential-free recursive key walk (any key/token/authorization/secret-
+  bearing key in the map is loud); [4] teeth all three ways: renamed
+  hyphenated seed REDDENED NO-HYPHEN, dropped seed REDDENED SEED-MISMATCH,
+  planted api_key REDDENED CREDENTIAL; [5] the with-gate: mcpServers=null
+  renders NO mcp_servers key at all (configmap template :16-19). Task-B leg:
+  ExternalSecret renders EXACTLY the LITELLM_MASTER_KEY leg (salt/DB entries
+  are Helm-comment gated = absent pre-mint), container env stays the shipped
+  four (a bare DATABASE_URL opens Prisma at boot regardless of the flag,
+  proxy_server.py:1905-1915), store_model_in_db STAYS false (D2), the
+  sextet = 3 chart placeholders + 3 commented custom-values sentinels
+  asserted present-COMMENTED and ABSENT-uncommented (pre-mint posture per
+  D24/D27/AM-14). Contract checklist item 13 grew to the D31 MINT PACKAGE:
+  the Bitwarden item `litellm` carries FIELDS api_key AND salt_key (salt_key
+  strong-random NOW — immutable once the first DB key lands, pinning pre-T2
+  costs nothing); at mint uncomment AS ONE PACKAGE (top-level sentinel +
+  per-app twin + salt ES entry + salt env entry); the litellm_database_url
+  lines STAY COMMENTED until T2 provisions live Postgres (source law cited
+  in the item). 15 items, numbering and RUN ORDER unaffected; source comment
+  + offline skip note synced (the MINOR-3 four-places discipline). NIT-D1:
+  the AM-15 'REDDENENS' typo fixed to REDDENS. Bars after AM-16: pytest 39/39,
+  contract static 5 ok, checklist 15 items byte-stable x2, full battery
+  unchanged-green at base c31bcd99b (incl. rulesync generate --check and
+  aislop ci --changes 0/0/0).
 
 ## 6. Trace: AC → test
 

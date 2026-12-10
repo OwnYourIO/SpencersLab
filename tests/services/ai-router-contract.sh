@@ -78,7 +78,8 @@ want() { [ -n "${WANT[$1]:-}" ]; }
 # answers them with misleading 401s, not contract failures), and item 15 (the
 # D25 label-census gate) must PASS before the owner-go line (item 14). AM-3
 # added items 11-12 (reasoning-effort arrival, effort-levels vocabulary/D23);
-# AM-4 added item 13 (owner-leg-1 BOTH-legs delivery per D24).
+# AM-4 added item 13 (owner-leg-1 BOTH-legs delivery per D24; D31/AM-16 grew
+# it to the mint PACKAGE — api_key + salt_key, DB leg commented until T2).
 # =============================================================================
 print_checklist() {
   cat <<'MD'
@@ -203,27 +204,41 @@ hazard receipt) must PASS before the item 14 GO/NO-GO decision.
     q435 lane's own vocabulary. Pinning model_info.reasoning_effort_levels +
     reasoning_effort_rounding (S31) rides a follow-on card ONLY on this
     receipt — an unbacked pin is exactly what D23 deferred.
-13. OWNER LEG 1 — master-key delivery, BOTH D24 legs (DECISIONS D24; the C03
-    dev's /tmp delivery-path experiment at 246ea7182 is the authority): mint the
-    Bitwarden item `litellm` (custom field `api_key`, sk-… value) and land its
-    UUID in custom-values/gpu/prod-values.yaml at BOTH homes —
+13. OWNER LEG 1 — mint package delivery, ONE PACKAGE (D24 legs, GROWN by D31;
+    the C03 dev's /tmp delivery-path experiment at 246ea7182 is the authority
+    for the lane, the v1.113.0 source dig for the salt law): mint the Bitwarden
+    item `litellm` carrying FIELDS api_key AND salt_key — generate a STRONG
+    RANDOM salt_key NOW: LITELLM_SALT_KEY becomes immutable the moment the
+    first DB key lands (docs/proxy/model_management), and pinning it pre-T2
+    costs nothing. Land the ids in custom-values/gpu/prod-values.yaml and
+    uncomment AT MINT AS ONE PACKAGE —
     (a) the top-level sentinel twin (the trio c4 1:1 pairing leg):
           bitwardenIds:
             litellm: <UUID>
+            litellm_salt_key: <SAME UUID — same item, field salt_key>
     (b) the per-app delivery lane (D24: ONLY this block reaches the release's
         ExternalSecret — appset element values, the searxng precedent):
           ai-router:
             bitwardenIds:
               litellm: <UUID>
-      Verify both after the commit:
-        grep -n -A2 '^ai-router:' custom-values/gpu/prod-values.yaml
-        grep -n '^  litellm:' custom-values/gpu/prod-values.yaml
-      Until the UUID lands, the top-level leg stays commented with the
-      'OQ-2 UUID pending' note; the per-app (b) block does NOT exist yet —
-      ADD it as part of this leg (D27: only the top-level sentinel ships
-      pre-mint). The pre-mint posture is merge-safe: the keyless proxy boots
-      LOUD on the NEW host only, no llama-side impact. trio c4 accepts either
-      home; the RELEASE only works with (b).
+              litellm_salt_key: <SAME UUID>
+    (c) the salt ES + env entries: delete the two Helm-comment marker lines
+        around the LITELLM_SALT_KEY blocks (templates/secret-litellm.yaml data
+        leg; charts/ai-router/values.yaml container env leg).
+      THE litellm_database_url LINES STAY COMMENTED UNTIL T2 PROVISIONS A LIVE
+      POSTGRES: a bare DATABASE_URL env opens a Prisma connection at boot
+      REGARDLESS of store_model_in_db (v1.113.0 proxy_server.py:1905-1915;
+      the law comment rides charts/ai-router/values.yaml:23-27) — uncommenting
+      against a dead DSN fails boot loud.
+      Verify after the commit:
+        grep -n -A3 '^ai-router:' custom-values/gpu/prod-values.yaml
+        grep -n '^  litellm' custom-values/gpu/prod-values.yaml
+      Until the UUID lands, the top-level legs stay commented with the
+      pending notes; the per-app (b) block does NOT exist yet — ADD it as
+      part of this leg (D27: only the top-level sentinels ship pre-mint). The
+      pre-mint posture is merge-safe: the keyless proxy boots LOUD on the NEW
+      host only, no llama-side impact. trio c4 accepts either home; the
+      RELEASE only works with (b).
 14. OWNER GO/NO-GO: all green => the T1 transition card is scheduled (the
     endpoint + consumers move). Any red => fix-forward on this lane; T1 blocked.
     EXCEPTION to the run-order law: item 15 must have passed BEFORE this line
@@ -389,7 +404,7 @@ print(f"live-ok: {len(ids)} ids, {len(colons)} colon-spelled — colon verdict: 
 sys.exit(0 if colons else 1)
 PY
     ok "live5: /v1/models answers 401 unauthenticated; every alias+passthrough id appears exactly once with the key"
-    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 BOTH-legs (D24) delivery item and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
+    skip "live items 1-4 + 6-12 are MCP/curl-with-payload probes documented verbatim under 'checklist'; item 13 is the owner-leg-1 mint-PACKAGE delivery (D24 legs, D31 package: api_key+salt_key, DB leg T2-only) and lands BEFORE items 5-12/15a (a not-yet-keyed router 401s misleadingly); item 14 is the go/no-go line; item 15 is the /metrics label-census (D25) gate run before item 14"
   fi
 fi
 
